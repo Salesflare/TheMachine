@@ -44,6 +44,9 @@ object WatchStore {
     private val _talkState = MutableStateFlow<TalkUiState>(TalkUiState.Idle)
     val talkState: StateFlow<TalkUiState> = _talkState.asStateFlow()
 
+    private val _liveTalkState = MutableStateFlow<LiveTalkUiState>(LiveTalkUiState.Idle)
+    val liveTalkState: StateFlow<LiveTalkUiState> = _liveTalkState.asStateFlow()
+
     private val _recordingState = MutableStateFlow<RecordingUiState>(RecordingUiState.Idle)
     val recordingState: StateFlow<RecordingUiState> = _recordingState.asStateFlow()
 
@@ -115,6 +118,10 @@ object WatchStore {
 
     fun setTalkState(state: TalkUiState) {
         _talkState.value = state
+    }
+
+    fun setLiveTalkState(state: LiveTalkUiState) {
+        _liveTalkState.value = state
     }
 
     fun publishRecordingState() {

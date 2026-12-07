@@ -282,19 +282,28 @@ phone over Google's Wearable Data Layer (`MessageClient`, `DataClient`, `Channel
 the Machine directly and never holding Machine credentials.
 
 - **Phone bridge** (`WearBridgeService.kt`, `WearBridgeLogic.kt`, `WearMachineClient.kt`, `WearAudioStore.kt`,
-  `WearSync.kt`, `WearSyncJob.kt`): handles `/machine/wear/talk` (`wear_talk`), `/machine/wear/decide` (strictly
-  `done` and `snooze` only, using `NotificationActions.decide`; never `send` or `prepare`), `/machine/wear/refresh`
-  (`wear_todos`), and chunked meeting audio streams over `ChannelClient` (`/machine/wear/meeting/chunk/<session>/<seq>`
-  -> `wear_meeting_chunk`, then `wear_meeting_finish`). Pushes `/machine/todos` via `DataClient` on FCM wakeups,
-  notification actions, watch actions, and at most every 15 minutes via `WearSyncJob` while a watch is paired.
+  `WearSync.kt`, `WearSyncJob.kt`, `WearTalkProtocol.kt`, `WearTalkSessionLogic.kt`, `WearTalkHost.kt`,
+  `assets/wear-talk-bridge.js`): handles full-duplex live Talk over `ChannelClient` (`/machine/wear/talk/audio/<session>`)
+  by hosting the dashboard's real `talkStart` WebRTC session inside a dedicated offscreen WebView strictly pinned to the
+  saved Machine's origin (denying all phone mic/camera requests, streaming 16 kHz mono PCM16 20 ms frames over Web Audio
+  and `MachineWearTalk` `ArrayBuffer` messages, reusing the Machine's exact `talk_live.py` confirmation/readback/Undo
+  rules without adding any new send path); also handles `/machine/wear/decide` (`done` and `snooze` only, using
+  `NotificationActions.decide`), `/machine/wear/refresh` (`wear_todos`), legacy `/machine/wear/talk` (`wear_talk`), and
+  chunked meeting audio streams (`/machine/wear/meeting/chunk/<session>/<seq>` -> `wear_meeting_chunk`, then
+  `wear_meeting_finish`). Pushes `/machine/todos` via `DataClient` on FCM wakeups, notification actions, watch actions,
+  Talk session end, and at most every 15 minutes via `WearSyncJob` while a watch is paired.
 - **Watch app** (`android/wear/src/main/java/computer/themachine/app/wear/`): Kotlin + Compose Material 3 for Wear OS +
-  Horologist (`WearScreens.kt`), `TalkTileService` (one press to talk via `RecognizerIntent` + Record meeting
-  shortcut), `TodosTileService` (top 3 "For you" to-dos; tapping opens detail with Mark done and Snooze only),
+  Horologist (`WearScreens.kt`), `WearTalkService` + `LiveTalkState` + `WatchTalkProtocol` (full sidebar Talk from
+  `TalkTileService`, `HomeScreen`, or the Wear OS long-press `ASSIST` / `VOICE_COMMAND` option, plus per-to-do Talk from
+  `TodoDetailScreen`; foreground `microphone` service + `OngoingActivity` with Mute/End and stopwatch; 16 kHz mono PCM16
+  20 ms streaming over `ChannelClient`; `VOICE_COMMUNICATION` + hardware AEC + instant `AudioTrack` flush on barge-in;
+  automatic routing to connected Bluetooth earbuds or watch speaker; mic open strictly while Live and unmuted; zero audio
+  stored; refuses plainly with **Phone not connected** when phone is away), `TodosTileService` (top 3 "For you" to-dos),
   `TodoCountComplicationService` (count of "For you" to-dos), `MeetingRecorderService` (explicit press after the
   consent line `"Tell the people in the meeting you're recording."`, foreground `microphone` service + `OngoingActivity`,
   hard 2-hour cap, 30-second 16 kHz mono 16-bit WAV chunks streamed via `ChannelClient`), and offline queueing
-  (`WatchQueueLogic.kt`). Watch tiles and complications never poll (`freshnessIntervalMillis = 0`). Each WAV chunk is
-  deleted from watch and phone private storage (`noBackupFilesDir`) as soon as the Machine confirms receipt.
+  (`WatchQueueLogic.kt`). Watch tiles and complications never poll (`freshnessIntervalMillis = 0`). Each meeting WAV chunk
+  is deleted from watch and phone private storage (`noBackupFilesDir`) as soon as the Machine confirms receipt.
 - **Machine side** (`machine/app/wear.py`): owner-only `wear_talk` (reuses `search_ask.plan` by meaning, no keyword
   lists, choosing Chat vs new to-do), `wear_todos`, `wear_meeting_chunk` (transcribes with the Machine's existing
   configured transcription path: OpenAI, local `faster-whisper`, or OpenClaw's configured audio provider, and discards

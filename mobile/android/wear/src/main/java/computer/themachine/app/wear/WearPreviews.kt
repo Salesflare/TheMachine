@@ -44,17 +44,24 @@ fun HomeScreenPreview() {
 
 @Preview(device = "id:wearos_large_round", showSystemUi = true)
 @Composable
-fun TalkReplyPreview() {
+fun LiveTalkPreview() {
     MachineWearTheme {
         AppScaffold(timeText = { TimeText(timeSource = PreviewClock) }) {
-            TalkScreen(
-                talkState = TalkUiState.Replied(
-                    spokenText = "Did Sam confirm Friday?",
-                    kind = "chat",
-                    reply = "Sam confirmed Friday at 14:00 in the Milan room.",
+            LiveTalkScreen(
+                state = LiveTalkUiState.Live(
+                    main = true,
+                    muted = false,
+                    todoId = "a1b2c3d4e5f60708",
+                    todoTitle = "Reply to Sam about Friday",
+                    elapsedSecs = 252,
+                    limitSecs = 1800,
+                    warnSecs = 1740,
                 ),
-                phoneConnected = true,
-                onTalkAgain = {},
+                onMuteToggle = {},
+                onEnd = {},
+                onUndo = {},
+                onStartAgain = { _, _, _ -> },
+                onRequestMic = { _, _, _ -> },
                 onDone = {},
             )
         }
@@ -69,6 +76,7 @@ fun TodoDetailPreview() {
             TodoDetailScreen(
                 todo = SampleWatchTodos.todos.first(),
                 phoneConnected = true,
+                onTalkClick = {},
                 onMarkDone = {},
                 onSnooze = {},
             )

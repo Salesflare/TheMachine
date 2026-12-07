@@ -4,8 +4,9 @@
     <uses-feature android:name="android.hardware.type.watch" />
     <uses-feature android:name="android.hardware.microphone" android:required="true" />
 
-    <!-- Recording starts only on an explicit press in RecordScreen; foreground mic service keeps recording reliable -->
+    <!-- Recording and Talk start only on explicit user action; foreground mic service keeps audio reliable with screen off -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
@@ -39,6 +40,15 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- Long-press side button / digital assistant option on Wear OS: opens sidebar Talk -->
+            <intent-filter>
+                <action android:name="android.intent.action.ASSIST" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VOICE_COMMAND" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
         </activity>
 
         <!-- Data Layer listener: receives pushed to-dos, Talk replies, action acks and audio deletion confirmations -->
@@ -62,6 +72,12 @@
         <!-- Meeting recorder: explicit press only, visible ongoing indicator, max 2 hours, streams chunks via ChannelClient -->
         <service
             android:name=".MeetingRecorderService"
+            android:exported="false"
+            android:foregroundServiceType="microphone" />
+
+        <!-- Full Talk live: mic only while Live & unmuted, streams PCM16 via ChannelClient to phone, OngoingActivity -->
+        <service
+            android:name=".WearTalkService"
             android:exported="false"
             android:foregroundServiceType="microphone" />
 

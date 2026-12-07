@@ -857,6 +857,9 @@ class WearOsCompanionTest(unittest.TestCase):
         self.assertIn('android:value="false"', manifest)
         self.assertIn('android:allowBackup="false"', manifest)
         self.assertIn('android:foregroundServiceType="microphone"', manifest)
+        self.assertIn('android:name=".WearTalkService"', manifest)
+        self.assertIn('android.intent.action.ASSIST', manifest)
+        self.assertIn('android.intent.action.VOICE_COMMAND', manifest)
         self.assertIn('UPDATE_PERIOD_SECONDS', manifest)
 
         # Watch never talks to the Machine directly or holds credentials; neither side logs user content or audio
@@ -864,11 +867,25 @@ class WearOsCompanionTest(unittest.TestCase):
             text = path.read_text()
             self.assertNotRegex(text, r'CookieManager|HttpURLConnection|api/action|api/session|X-CSRF-Token', path.name)
             self.assertNotRegex(text, r'\bLog\.|printStackTrace|System\.(out|err)', path.name)
-        for name in ('WearBridgeLogic.kt', 'WearBridgeService.kt', 'WearMachineClient.kt', 'WearAudioStore.kt', 'WearSync.kt', 'WearSyncJob.kt'):
+        for name in ('WearBridgeLogic.kt', 'WearBridgeService.kt', 'WearMachineClient.kt', 'WearAudioStore.kt',
+                     'WearSync.kt', 'WearSyncJob.kt', 'WearTalkProtocol.kt', 'WearTalkSessionLogic.kt', 'WearTalkHost.kt'):
             text = (self.APP_SRC / name).read_text()
             self.assertNotRegex(text, r'\bLog\.|printStackTrace|System\.(out|err)', name)
 
-        # Watch only allows Mark done and Snooze (never Send or Do it)
+        # Phone WearTalkHost pins MachineWearTalk to the saved Machine origin, denies phone mic/camera, blocks off-origin navigation
+        host = (self.APP_SRC / 'WearTalkHost.kt').read_text()
+        self.assertIn('request.deny()', host)
+        self.assertIn('"MachineWearTalk"', host)
+        self.assertIn('originOf(sourceOrigin.toString()) != origin', host)
+        self.assertIn('!isMainFrame', host)
+
+        # Watch Talk mic opens strictly while Live and unmuted, and never stores Talk audio on disk
+        self.assertIn('state is LiveTalkUiState.Live && !state.muted', (self.WEAR_SRC / 'LiveTalkState.kt').read_text())
+        talk_svc = (self.WEAR_SRC / 'WearTalkService.kt').read_text()
+        self.assertNotIn('FileOutputStream', talk_svc)
+        self.assertNotIn('writeBytes', talk_svc)
+
+        # Watch direct buttons only allow Mark done and Snooze (sending happens only through Talk's readback + yes + Undo)
         self.assertIn('setOf(ACTION_DONE, ACTION_SNOOZE)', (self.WEAR_SRC / 'WatchProtocol.kt').read_text())
         self.assertIn('setOf("done", "snooze")', (self.APP_SRC / 'WearBridgeLogic.kt').read_text())
 
@@ -896,7 +913,7 @@ class WearOsCompanionTest(unittest.TestCase):
 
         english = parse('values')
         self.assertGreaterEqual(len(english), 35)
-        allow_same = {'app_name', 'talk_kind_chat', 'record_max_label'}
+        allow_same = {'app_name', 'talk_kind_chat', 'talk_live_label', 'record_max_label'}
         for folder in wear_langs:
             with self.subTest(folder=folder):
                 own = parse(folder)

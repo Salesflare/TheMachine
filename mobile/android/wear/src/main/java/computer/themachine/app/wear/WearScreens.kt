@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -12,8 +13,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -146,6 +149,7 @@ fun HomeScreen(
     onTalkClick: () -> Unit,
     onTodosClick: () -> Unit,
     onRecordClick: () -> Unit,
+    liveTalkState: LiveTalkUiState = LiveTalkUiState.Idle,
 ) {
     WearListScreen {
         item {
@@ -162,6 +166,14 @@ fun HomeScreen(
                 ConnectionBanner(phoneConnected, todosState.signedIn, queuedCount)
             }
         }
+        if (liveTalkState is LiveTalkUiState.Live) {
+            item {
+                ActiveLiveTalkBanner(
+                    live = liveTalkState,
+                    onClick = onTalkClick,
+                )
+            }
+        }
         if (recordingState is RecordingUiState.Recording) {
             item {
                 ActiveRecordingBanner(
@@ -171,37 +183,39 @@ fun HomeScreen(
                 )
             }
         }
-        item {
-            // One press to talk (primary button)
-            Button(
-                onClick = onTalkClick,
-                modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = WearColors.Primary,
-                    contentColor = WearColors.OnPrimary,
-                ),
-                icon = {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_mic),
-                        contentDescription = null,
-                        modifier = Modifier.size(22.dp),
-                    )
-                },
-                label = {
-                    Text(
-                        text = stringResource(R.string.talk_button),
-                        maxLines = 1,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                },
-                secondaryLabel = {
-                    Text(
-                        text = stringResource(R.string.talk_prompt),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                },
-            )
+        if (liveTalkState !is LiveTalkUiState.Live) {
+            item {
+                // Talk live (primary button: starts sidebar Talk through For you)
+                Button(
+                    onClick = onTalkClick,
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = WearColors.Primary,
+                        contentColor = WearColors.OnPrimary,
+                    ),
+                    icon = {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_wave),
+                            contentDescription = null,
+                            modifier = Modifier.size(22.dp),
+                        )
+                    },
+                    label = {
+                        Text(
+                            text = stringResource(R.string.talk_button),
+                            maxLines = 1,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    },
+                    secondaryLabel = {
+                        Text(
+                            text = stringResource(R.string.talk_live_subtitle),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    },
+                )
+            }
         }
         item {
             val sub = when {
@@ -304,8 +318,581 @@ private fun ActiveRecordingBanner(
     )
 }
 
+@Composable
+private fun ActiveLiveTalkBanner(
+    live: LiveTalkUiState.Live,
+    onClick: () -> Unit,
+) {
+    val near = LiveTalkLogic.isLastMinute(live.elapsedSecs, live.limitSecs, live.warnSecs)
+    val clock = if (near) {
+        stringResource(R.string.talk_time_left, LiveTalkLogic.formatClock(LiveTalkLogic.remainingSecs(live.elapsedSecs, live.limitSecs)))
+    } else {
+        LiveTalkLogic.formatClock(live.elapsedSecs)
+    }
+    val status = if (live.muted) stringResource(R.string.talk_muted) else stringResource(R.string.talk_live_label)
+    Button(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = if (near) WearColors.OfflineAmber else WearColors.Primary,
+            contentColor = WearColors.OnPrimary,
+        ),
+        icon = {
+            Box(
+                modifier = Modifier
+                    .size(10.dp)
+                    .clip(CircleShape)
+                    .background(WearColors.OnPrimary),
+            )
+        },
+        label = {
+            Text(
+                text = "$status · $clock",
+                maxLines = 1,
+                fontWeight = FontWeight.Bold,
+            )
+        },
+        secondaryLabel = if (live.todoTitle.isNotEmpty()) {
+            {
+                Text(
+                    text = live.todoTitle,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        } else {
+            null
+        },
+    )
+}
+
 /**
- * Feature 1: Talk result screen showing the spoken query and the Machine's short Chat reply or Added to-do confirmation.
+ * Full Talk live screen on Wear OS:
+ * - Live state badge + elapsed clock (with last-minute countdown before 30-min / 10-min limit).
+ * - Current to-do title, spoken-yes prompt, prominent Undo button with countdown after a spoken yes, Mute, and End.
+ * - Plain "Phone not connected" refusal when the phone is away (never starts mic or foreground service).
+ */
+@Composable
+fun LiveTalkScreen(
+    state: LiveTalkUiState,
+    onMuteToggle: (Boolean) -> Unit,
+    onEnd: () -> Unit,
+    onUndo: () -> Unit,
+    onStartAgain: (main: Boolean, todoId: String, todoTitle: String) -> Unit,
+    onRequestMic: (main: Boolean, todoId: String, todoTitle: String) -> Unit,
+    onDone: () -> Unit,
+) {
+    when (state) {
+        is LiveTalkUiState.Live -> {
+            LiveTalkActiveContent(
+                live = state,
+                onMuteToggle = onMuteToggle,
+                onEnd = onEnd,
+                onUndo = onUndo,
+            )
+        }
+        is LiveTalkUiState.PhoneNotConnected -> {
+            ScreenScaffold(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(WearColors.Background),
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(top = 28.dp, bottom = 24.dp, start = 20.dp, end = 20.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(WearColors.Surface)
+                            .padding(horizontal = 10.dp, vertical = 5.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center,
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_phone_off),
+                            contentDescription = null,
+                            tint = WearColors.OfflineAmber,
+                            modifier = Modifier.size(14.dp),
+                        )
+                        Spacer(Modifier.width(5.dp))
+                        Text(
+                            text = stringResource(R.string.phone_not_connected),
+                            color = WearColors.OfflineAmber,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        text = stringResource(R.string.talk_connect_phone),
+                        color = WearColors.OnSurface,
+                        style = MaterialTheme.typography.bodySmall,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(horizontal = 4.dp),
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    Button(
+                        onClick = { onStartAgain(state.main, state.todoId, state.todoTitle) },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 8.dp)
+                            .height(40.dp),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = WearColors.Primary,
+                            contentColor = WearColors.OnPrimary,
+                        ),
+                        label = {
+                            Text(
+                                text = stringResource(R.string.talk_try_again),
+                                modifier = Modifier.fillMaxWidth(),
+                                textAlign = TextAlign.Center,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                            )
+                        },
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    OutlinedButton(
+                        onClick = onDone,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 24.dp)
+                            .height(36.dp),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+                        label = {
+                            Text(
+                                text = stringResource(R.string.done_button),
+                                modifier = Modifier.fillMaxWidth(),
+                                textAlign = TextAlign.Center,
+                                maxLines = 1,
+                            )
+                        },
+                    )
+                }
+            }
+        }
+        is LiveTalkUiState.Connecting -> {
+            WearListScreen {
+                item {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center,
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(9.dp)
+                                .clip(CircleShape)
+                                .background(WearColors.OfflineAmber),
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            text = stringResource(R.string.talk_connecting),
+                            color = WearColors.OnSurface,
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
+                }
+                if (state.todoTitle.isNotEmpty()) {
+                    item {
+                        Text(
+                            text = state.todoTitle,
+                            color = WearColors.OnSurfaceDim,
+                            style = MaterialTheme.typography.bodySmall,
+                            textAlign = TextAlign.Center,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(horizontal = 8.dp),
+                        )
+                    }
+                }
+                item {
+                    Box(
+                        modifier = Modifier.padding(vertical = 8.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        CircularProgressIndicator(modifier = Modifier.size(28.dp))
+                    }
+                }
+                item {
+                    Button(
+                        onClick = onEnd,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 20.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = WearColors.RecordRed,
+                            contentColor = WearColors.OnRecordRed,
+                        ),
+                        label = {
+                            Text(
+                                text = stringResource(R.string.talk_end),
+                                fontWeight = FontWeight.Bold,
+                            )
+                        },
+                    )
+                }
+            }
+        }
+        is LiveTalkUiState.Ended -> {
+            WearListScreen {
+                item {
+                    ListHeader {
+                        Text(
+                            text = stringResource(R.string.talk_ended),
+                            color = WearColors.OnSurface,
+                            style = MaterialTheme.typography.titleSmall,
+                        )
+                    }
+                }
+                if (state.message.isNotEmpty()) {
+                    item {
+                        Text(
+                            text = state.message,
+                            color = WearColors.OnSurfaceDim,
+                            style = MaterialTheme.typography.bodySmall,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.padding(horizontal = 8.dp),
+                        )
+                    }
+                }
+                item {
+                    Button(
+                        onClick = { onStartAgain(state.main, state.todoId, state.todoTitle) },
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = WearColors.Primary,
+                            contentColor = WearColors.OnPrimary,
+                        ),
+                        icon = {
+                            Icon(painter = painterResource(R.drawable.ic_wave), contentDescription = null, modifier = Modifier.size(18.dp))
+                        },
+                        label = { Text(stringResource(R.string.talk_start_again)) },
+                    )
+                }
+                item {
+                    OutlinedButton(
+                        onClick = onDone,
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text(stringResource(R.string.done_button)) },
+                    )
+                }
+            }
+        }
+        is LiveTalkUiState.Error -> {
+            WearListScreen {
+                item {
+                    Text(
+                        text = state.message,
+                        color = WearColors.OfflineAmber,
+                        style = MaterialTheme.typography.bodyMedium,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(horizontal = 8.dp),
+                    )
+                }
+                item {
+                    Button(
+                        onClick = {
+                            if (state.needsMicPermission) {
+                                onRequestMic(state.main, state.todoId, state.todoTitle)
+                            } else {
+                                onStartAgain(state.main, state.todoId, state.todoTitle)
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = WearColors.Primary,
+                            contentColor = WearColors.OnPrimary,
+                        ),
+                        label = {
+                            Text(
+                                text = stringResource(
+                                    if (state.needsMicPermission) R.string.record_allow_mic else R.string.talk_try_again,
+                                ),
+                            )
+                        },
+                    )
+                }
+                item {
+                    OutlinedButton(
+                        onClick = onDone,
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text(stringResource(R.string.done_button)) },
+                    )
+                }
+            }
+        }
+        LiveTalkUiState.Idle -> {
+            WearListScreen {
+                item {
+                    Button(
+                        onClick = { onStartAgain(true, "", "") },
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = WearColors.Primary,
+                            contentColor = WearColors.OnPrimary,
+                        ),
+                        icon = {
+                            Icon(painter = painterResource(R.drawable.ic_wave), contentDescription = null, modifier = Modifier.size(20.dp))
+                        },
+                        label = { Text(stringResource(R.string.talk_button)) },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LiveTalkActiveContent(
+    live: LiveTalkUiState.Live,
+    onMuteToggle: (Boolean) -> Unit,
+    onEnd: () -> Unit,
+    onUndo: () -> Unit,
+) {
+    val near = LiveTalkLogic.isLastMinute(live.elapsedSecs, live.limitSecs, live.warnSecs)
+    val remaining = LiveTalkLogic.remainingSecs(live.elapsedSecs, live.limitSecs)
+    val timeLabel = if (near) {
+        stringResource(R.string.talk_time_left, LiveTalkLogic.formatClock(remaining))
+    } else {
+        LiveTalkLogic.formatClock(live.elapsedSecs)
+    }
+    val statusColor = when {
+        near -> WearColors.OfflineAmber
+        live.muted -> WearColors.OnSurfaceDim
+        else -> WearColors.Primary
+    }
+    val statusWord = if (live.muted) stringResource(R.string.talk_muted) else stringResource(R.string.talk_live_label)
+    val titleText = live.todoTitle.ifBlank {
+        stringResource(if (live.main) R.string.talk_for_you else R.string.talk_button)
+    }
+    val undo = live.undo
+
+    ScreenScaffold(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(WearColors.Background),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(top = 26.dp, bottom = 26.dp, start = 16.dp, end = 16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.SpaceBetween,
+        ) {
+            // Top: Live status dot + timer / last-minute countdown
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Row(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(if (near) Color(0xFF3A2B16) else WearColors.Surface)
+                        .padding(horizontal = 10.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(8.dp)
+                            .clip(CircleShape)
+                            .background(statusColor),
+                    )
+                    Spacer(Modifier.width(5.dp))
+                    Text(
+                        text = statusWord,
+                        color = statusColor,
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        text = timeLabel,
+                        color = if (near) WearColors.OfflineAmber else WearColors.OnSurface,
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = if (near) FontWeight.Bold else FontWeight.Medium,
+                        maxLines = 1,
+                    )
+                }
+            }
+
+            // Middle: current to-do title + confirmation hint or Undo countdown
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 4.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(
+                    text = titleText,
+                    color = WearColors.OnSurface,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    textAlign = TextAlign.Center,
+                    maxLines = if (undo?.kind == TalkUndoKind.UNDO) 1 else 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (undo != null) {
+                    Spacer(Modifier.height(5.dp))
+                    if (undo.kind == TalkUndoKind.UNDO) {
+                        val undoDesc = undo.label.ifBlank {
+                            stringResource(R.string.talk_sending_in, undo.secondsLeft)
+                        }
+                        Text(
+                            text = undoDesc,
+                            color = WearColors.OfflineAmber,
+                            style = MaterialTheme.typography.labelSmall,
+                            textAlign = TextAlign.Center,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Spacer(Modifier.height(5.dp))
+                        Button(
+                            onClick = onUndo,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 20.dp)
+                                .height(36.dp),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = WearColors.OfflineAmber,
+                                contentColor = WearColors.OnPrimary,
+                                iconColor = WearColors.OnPrimary,
+                            ),
+                            icon = {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_undo),
+                                    contentDescription = null,
+                                    tint = WearColors.OnPrimary,
+                                    modifier = Modifier.size(16.dp),
+                                )
+                            },
+                            label = {
+                                Text(
+                                    text = stringResource(R.string.talk_undo),
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                )
+                            },
+                        )
+                    } else {
+                        val statusTint = when (undo.kind) {
+                            TalkUndoKind.SENT, TalkUndoKind.UNDONE -> WearColors.Primary
+                            TalkUndoKind.FAILED -> WearColors.RecordRed
+                            else -> WearColors.OnSurfaceDim
+                        }
+                        val statusText = undo.label.ifBlank {
+                            when (undo.kind) {
+                                TalkUndoKind.GOING -> stringResource(R.string.talk_sending)
+                                TalkUndoKind.SENT -> stringResource(R.string.talk_sent)
+                                TalkUndoKind.FAILED -> stringResource(R.string.talk_send_failed)
+                                TalkUndoKind.UNDONE -> stringResource(R.string.talk_undo_canceled)
+                                TalkUndoKind.UNDO -> ""
+                            }
+                        }
+                        Text(
+                            text = statusText,
+                            color = statusTint,
+                            style = MaterialTheme.typography.labelSmall,
+                            textAlign = TextAlign.Center,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                } else if (live.askingConfirm) {
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = stringResource(R.string.talk_say_yes),
+                        color = WearColors.Primary,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Medium,
+                        textAlign = TextAlign.Center,
+                        maxLines = 1,
+                    )
+                }
+            }
+
+            // Bottom: Mute + End side by side (inset inside round watch bezel curve)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                val muteContent = if (live.muted) WearColors.OfflineAmber else WearColors.OnSurface
+                Button(
+                    onClick = { onMuteToggle(!live.muted) },
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(40.dp),
+                    contentPadding = PaddingValues(horizontal = 6.dp, vertical = 4.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = if (live.muted) WearColors.SurfaceRaised else WearColors.Surface,
+                        contentColor = muteContent,
+                        iconColor = muteContent,
+                    ),
+                    icon = {
+                        Icon(
+                            painter = painterResource(if (live.muted) R.drawable.ic_mic_off else R.drawable.ic_mic),
+                            contentDescription = null,
+                            tint = muteContent,
+                            modifier = Modifier.size(15.dp),
+                        )
+                    },
+                    label = {
+                        Text(
+                            text = stringResource(if (live.muted) R.string.talk_unmute else R.string.talk_mute),
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    },
+                )
+                Button(
+                    onClick = onEnd,
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(40.dp),
+                    contentPadding = PaddingValues(horizontal = 6.dp, vertical = 4.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = WearColors.RecordRed,
+                        contentColor = WearColors.OnRecordRed,
+                        iconColor = WearColors.OnRecordRed,
+                    ),
+                    icon = {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_stop),
+                            contentDescription = null,
+                            tint = WearColors.OnRecordRed,
+                            modifier = Modifier.size(15.dp),
+                        )
+                    },
+                    label = {
+                        Text(
+                            text = stringResource(R.string.talk_end),
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    },
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Legacy quick-ask result screen kept for backwards compatibility.
  */
 @Composable
 fun TalkScreen(
@@ -552,8 +1139,8 @@ fun TodosListScreen(
 }
 
 /**
- * Feature 2: To-do detail screen showing title, one-line summary, and ONLY Mark done and Snooze.
- * Never exposes Send or Do it on the watch (those stay on phone/desktop where the draft can be read).
+ * Feature 2: To-do detail screen showing title, one-line summary, per-to-do Talk, Mark done, and Snooze.
+ * Never exposes a direct Send or Do it button on the watch (sending in Talk follows full readback + spoken yes + Undo).
  */
 @Composable
 fun TodoDetailScreen(
@@ -561,6 +1148,7 @@ fun TodoDetailScreen(
     phoneConnected: Boolean,
     onMarkDone: (WatchTodo) -> Unit,
     onSnooze: (WatchTodo) -> Unit,
+    onTalkClick: ((WatchTodo) -> Unit)? = null,
 ) {
     WearListScreen {
         if (!phoneConnected) {
@@ -606,18 +1194,40 @@ fun TodoDetailScreen(
                 }
             }
         }
+        if (onTalkClick != null) {
+            item {
+                Button(
+                    onClick = { onTalkClick(todo) },
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = WearColors.Primary,
+                        contentColor = WearColors.OnPrimary,
+                    ),
+                    icon = {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_wave),
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    },
+                    label = {
+                        Text(
+                            text = stringResource(R.string.talk_button),
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    },
+                )
+            }
+        }
         item {
-            Button(
+            FilledTonalButton(
                 onClick = { onMarkDone(todo) },
                 modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = WearColors.Primary,
-                    contentColor = WearColors.OnPrimary,
-                ),
                 icon = {
                     Icon(
                         painter = painterResource(R.drawable.ic_check),
                         contentDescription = null,
+                        tint = WearColors.Primary,
                         modifier = Modifier.size(20.dp),
                     )
                 },

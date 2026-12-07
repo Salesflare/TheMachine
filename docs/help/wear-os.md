@@ -18,17 +18,21 @@ The watch never holds your Machine's address, cookies or credentials. Every requ
 3. Open The Machine on the watch once. Its to-dos arrive from your phone by themselves.
 4. Optional: add the **Talk** tile, the **To-dos** tile, and the **To-dos** watch face complication.
 
-## One press to talk
+## Talk live on your wrist
 
-Press **Talk** on the main screen or the **Talk** tile and speak. The watch turns your speech into text and sends it to your phone, and your Machine decides by meaning whether it is a question or a new to-do.
+Tap **Talk** on the main screen or the **Talk** tile, or set The Machine as your watch's long-press digital assistant app, to start the full sidebar Talk. It goes through **For you** one by one, reads and changes drafts, snoozes, marks done, adds to-dos, looks up people, projects, meetings and promises, remembers earlier talks, and supports "do it" and "report a bug". See [Talk live](talk-live.md#on-your-watch).
 
-Questions get a short Chat answer right on the watch. Tasks become a new to-do in **For you**.
+Open any to-do on the watch and tap **Talk** to talk about that to-do alone (up to 10 minutes; sidebar Talk lasts up to 30 minutes, with a last-minute countdown).
+
+Audio uses the watch mic and speaker, or connected Bluetooth earbuds when present, streaming through your paired Android phone. Talk over it to interrupt. The watch mic is on only while **Live** and unmuted, and audio is never stored. An ongoing activity keeps Talk going with the screen off, and saying goodbye ends it.
+
+Sending by voice uses your Machine's same rules: the whole draft is read aloud (recipients, Cc, Bcc, subject, files and text), only a clear yes sends, **Undo** counts down on the watch screen and by voice, and too-long drafts wait for your phone or computer screen.
 
 ## To-dos on your wrist
 
 Add the **To-dos** complication to your watch face to see how many to-dos wait in **For you**. The **To-dos** tile shows the top 3 titles.
 
-Tap any to-do to read its title and one-line summary, then tap **Mark done** or **Snooze**. Sending drafts and **Do it** stay on your phone or computer so nothing goes out without reading it first.
+Tap any to-do to read its title and one-line summary, then tap **Talk**, **Mark done**, or **Snooze**. There is no direct Send button on the watch; sending happens only through Talk's readback and confirmation, or on your phone or computer.
 
 To save battery, the watch never polls on a timer. The phone pushes fresh to-dos when notifications arrive, after an action, and at most every 15 minutes while a watch is paired.
 
@@ -42,4 +46,4 @@ Audio is deleted from both the watch and the phone as soon as your Machine confi
 
 ## When your phone is away
 
-Without your phone nearby, the watch shows **Phone not connected**. Actions like **Mark done**, **Snooze**, spoken messages and recorded meeting clips stay queued privately on the watch and send automatically once your phone reconnects.
+Without your phone nearby, the watch shows **Phone not connected**. Live **Talk** requires the phone and will not start until it reconnects. Actions like **Mark done**, **Snooze**, and recorded meeting clips stay queued privately on the watch and send automatically once your phone reconnects.

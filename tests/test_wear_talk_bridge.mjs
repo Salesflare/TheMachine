@@ -1,0 +1,266 @@
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {createServer} from 'node:http';
+import {dashboardPage} from './dashboard-page.mjs';
+const {chromium} = await import('./browser.mjs');
+
+// End-to-end Chromium test of the Wear OS phone bridge (mobile/android/app/src/main/assets/wear-talk-bridge.js)
+// driving the real dashboard Talk session (dashboard/todos-chat-talk*.js):
+// - Never opens the phone's microphone (getUserMedia is not called).
+// - Sidebar Talk: list_todos, open_todo -> watch receives title, do_it, recall, report_bug, ask_to_send + send_answer
+//   -> watch receives Undo countdown -> watch Undo tap cancels via talk_undo, mute, speech_started emits clear for
+//   instant barge-in, draft_seen stays off, goodbye ends cleanly.
+// - Per-to-do Talk: starts with suggestion_id, hits 10-minute limit and notifies watch.
+// - WebAudio PCM16 loopback: measures real watch -> AudioContext -> MediaStream -> AudioContext -> watch latency.
+const dashboard = await dashboardPage();
+const bridgeSource = await readFile(new URL('../mobile/android/app/src/main/assets/wear-talk-bridge.js', import.meta.url), 'utf8');
+const now = new Date().toISOString();
+const A = 'a1a1a1a1a1a1a1a1', B = 'b2b2b2b2b2b2b2b2';
+const DRAFT = {kind: 'email', label: 'Reply', to: ['dana@example.com'], to_name: 'Dana', from: 'me@example.com',
+  subject: 'Re: Thursday', body: 'Hi Dana, Thursday works. See you then.', revision: 'r1', account_id: 'mail'};
+
+let cards = [];
+const reset = () => {
+  cards = [
+    {id: A, title: 'Reply to Dana about Thursday', body: 'Dana asked about Thursday.', status: 'prepared', scope: 'personal', created_at: now, event_ids: [1], next_actions: [DRAFT]},
+    {id: B, title: 'Book the train tickets', body: 'Two seats to Paris.', status: 'pending', scope: 'personal', created_at: now, event_ids: [2]},
+  ];
+};
+const statusPayload = () => ({
+  talk_ready: true,
+  hours: {days: [1, 2, 3, 4, 5], start: '08:00', end: '23:00', morning: '09:00', timezone: 'Europe/Brussels', digest_at: '08:30'},
+  suggestions: cards, promises: [], suggestion_counts: {}, decisions: [], analyses: [], deliveries: [],
+  review_health: {}, review_runs: [], review_live: {runs: []}, connectors: [], fleet: {on: true, fleets: []},
+});
+
+const actions = [];
+let focus = null, asked = null;
+const server = createServer(async (req, res) => {
+  let body = '';
+  for await (const c of req) body += c;
+  const url = new URL(req.url, 'http://fixture.invalid');
+  res.setHeader('Content-Type', 'application/json');
+  if (url.pathname === '/') { res.setHeader('Content-Type', 'text/html'); res.end(dashboard); return; }
+  if (url.pathname === '/api/status') { res.end(JSON.stringify(statusPayload())); return; }
+  if (url.pathname === '/api/action') {
+    const r = JSON.parse(body);
+    actions.push(r);
+    const a = r.args || {};
+    const card = cards.find(c => c.id === a.suggestion_id);
+    const answer = {
+      talk_start: () => ({
+        id: 'feedfeedfeedfeed', via: 'signin',
+        limit: a.main ? 1800 : 600, warn: a.main ? 1740 : 540, main: !!a.main,
+        tools: [], instructions: 'You are The Machine.', languages: ['en'],
+        turn: {type: 'semantic_vad', eagerness: 'low', create_response: true, interrupt_response: true},
+        notes: {queued: 'Joins.', done: 'Done: {answer}', stopped: 'Stopped.', again: 'Say that again?', sent: 'Sent.', not_sent: 'Not sent.'},
+      }),
+      talk_status: () => ({ready: true, limit: 600, warn: 540}),
+      talk_offer: () => ({sdp: 'v=0\r\nanswer\r\n'}),
+      talk_focus: () => { focus = a.suggestion_id; asked = null; return {ok: true}; },
+      talk_line: () => ({ok: true}),
+      talk_tool: () => {
+        if (a.name === 'recall') return {output: {found: [{from: 'Earlier talk', when: 'Mon', text: 'Decided on Lisbon.'}]}};
+        return {output: {title: cards.find(c => c.id === focus)?.title || '', drafts: []}};
+      },
+      talk_ask_send: () => { asked = 'r1'; return {question: 'Send this reply to Dana by email?', revision: 'r1', say: 'Ask exactly this.'}; },
+      talk_send: () => {
+        if (!asked) return {status: 'not_asked'};
+        asked = null;
+        return {status: 'queued', approval_id: 'voice:1', undo_ms: 10000, undo_seconds: 10,
+          sent: [{suggestion_id: A, approval_id: 'voice:1', to: 'Dana', kind: 'email'}], say: 'Queued.'};
+      },
+      talk_undo: () => ({ok: true}),
+      talk_end: () => ({ok: true}),
+      decide: () => { if (card && a.choice === 'accept') { card.status = 'accepted'; card.preparation_status = 'running'; } return {ok: true}; },
+      bug_send: () => ({ok: true, sent: true}),
+    }[r.action];
+    res.end(JSON.stringify(answer ? answer() : {}));
+    return;
+  }
+  res.end('{}');
+});
+await new Promise(r => server.listen(0, '127.0.0.1', r));
+
+const INIT = () => {
+  const realNow = Date.now;
+  window.__skew = 0;
+  Date.now = () => realNow() + window.__skew;
+  window.__phoneMicCalls = 0;
+  if (!navigator.mediaDevices) navigator.mediaDevices = {};
+  navigator.mediaDevices.getUserMedia = async () => { window.__phoneMicCalls++; throw new Error('phone mic must not be opened'); };
+
+  // Simulated MachineWearTalk native WebMessageListener
+  window.__watchEvents = [];
+  window.__watchPcmOut = [];
+  window.MachineWearTalk = {
+    onmessage: null,
+    postMessage(data) {
+      if (data instanceof ArrayBuffer) {
+        window.__watchPcmOut.push({at: performance.now(), bytes: new Uint8Array(data)});
+      } else if (typeof data === 'string') {
+        try { window.__watchEvents.push(JSON.parse(data)); } catch {}
+      }
+    },
+  };
+  window.__fromWatch = data => window.MachineWearTalk.onmessage?.({data: typeof data === 'string' || data instanceof ArrayBuffer ? data : JSON.stringify(data)});
+
+  // Fake RTCPeerConnection that loops the uplink MediaStream directly back to ontrack so real WebAudio flows end-to-end
+  window.RTCPeerConnection = class {
+    constructor() { this.connectionState = 'new'; this._tracks = []; }
+    addTrack(track, stream) { this._tracks.push(stream); }
+    createDataChannel(label) {
+      const dc = window.__dc = {label, readyState: 'connecting', sent: [], send(x) { this.sent.push(JSON.parse(x)); }, close() { this.readyState = 'closed'; }};
+      this.dc = dc;
+      return dc;
+    }
+    async createOffer() { return {type: 'offer', sdp: 'v=0\r\noffer\r\n'}; }
+    async setLocalDescription() {}
+    async setRemoteDescription() {
+      setTimeout(() => {
+        this.connectionState = 'connected';
+        if (this._tracks[0]) this.ontrack?.({streams: [this._tracks[0]]});
+        this.dc.readyState = 'open';
+        this.dc.onopen?.();
+      }, 30);
+    }
+    close() { this.connectionState = 'closed'; }
+  };
+  window.__say = e => window.__dc.onmessage({data: JSON.stringify(e)});
+};
+
+let browser;
+const pageErrors = [];
+try {
+  browser = await chromium.launch({
+    executablePath: process.env.CHROMIUM_PATH || '/usr/bin/chromium',
+    headless: true,
+    args: ['--no-sandbox', '--disable-dev-shm-usage', '--autoplay-policy=no-user-gesture-required'],
+  });
+  const context = await browser.newContext({viewport: {width: 412, height: 844}, locale: 'en-US', timezoneId: 'Europe/Brussels'});
+  await context.route('**/*', route => new URL(route.request().url()).hostname === '127.0.0.1' ? route.continue() : route.abort());
+  await context.addInitScript(INIT);
+
+  const page = await context.newPage();
+  page.on('pageerror', e => pageErrors.push(e.message));
+  reset();
+  const baseUrl = `http://127.0.0.1:${server.address().port}/`;
+  await page.goto(baseUrl);
+  await page.waitForFunction(() => typeof state === 'object' && Array.isArray(state.suggestions) && state.suggestions.length === 2);
+
+  // Inject wear-talk-bridge.js just as WearTalkHost does
+  await page.evaluate(([src, base]) => { (0, eval)(`(${src})(${JSON.stringify(base)})`); }, [bridgeSource, baseUrl]);
+  await page.waitForFunction(() => window.__watchEvents.some(e => e.type === 'ready'));
+
+  let callSeq = 0;
+  const callTool = async (name, args = {}) => {
+    const id = 'c' + (++callSeq);
+    await page.evaluate(([id, name, args]) => __say({type: 'response.function_call_arguments.done', call_id: id, name, arguments: JSON.stringify(args)}), [id, name, args]);
+    await page.waitForFunction(id => window.__dc.sent.some(x => x.item?.call_id === id), id);
+    return page.evaluate(id => JSON.parse(window.__dc.sent.find(x => x.item?.call_id === id).item.output), id);
+  };
+
+  // --- 1. Sidebar Talk ---
+  await page.evaluate(() => __fromWatch({op: 'start', main: true, todo_id: '', languages: ['en-US']}));
+  await page.waitForFunction(() => window.__watchEvents.some(e => e.type === 'state' && e.state === 'live'));
+  assert.equal(await page.evaluate(() => window.__phoneMicCalls), 0, 'phone mic must never be opened');
+
+  // Verify sidebar Talk tools: list_todos, open_todo, recall, do_it, report_bug
+  const listed = await callTool('list_todos');
+  assert.equal(listed.count, 2);
+  await callTool('open_todo', {id: A});
+  await page.waitForFunction(() => window.__watchEvents.some(e => e.type === 'state' && e.todo_title === 'Reply to Dana about Thursday'));
+
+  const recalled = await callTool('recall', {words: 'offsite'});
+  assert.equal(recalled.found[0].text, 'Decided on Lisbon.');
+
+  // Spoken confirmation + Undo countdown pushed to watch -> watch taps Undo -> calls talk_undo
+  await page.evaluate(() => {
+    __say({type: 'input_audio_buffer.committed', item_id: 'u1'});
+    __say({type: 'conversation.item.input_audio_transcription.completed', item_id: 'u1', transcript: 'Send it to Dana please'});
+  });
+  const askRes = await callTool('ask_to_send');
+  assert.equal(askRes.question, 'Send this reply to Dana by email?');
+  await page.waitForFunction(() => window.__watchEvents.some(e => e.type === 'state' && e.asking === true));
+
+  const sendRes = await callTool('send_answer');
+  assert.equal(sendRes.status, 'queued');
+  await page.waitForFunction(() => window.__watchEvents.some(e => e.type === 'state' && e.undo?.kind === 'undo' && e.undo.label.includes('Dana')));
+
+  // Watch taps Undo button
+  await page.evaluate(() => __fromWatch({op: 'undo'}));
+  await page.waitForFunction(() => window.__watchEvents.some(e => e.type === 'state' && e.undo?.kind === 'undone'));
+  assert.ok(actions.some(a => a.action === 'talk_undo' && a.args.approval_id === 'voice:1'), 'watch Undo must invoke talk_undo');
+
+  // Do it on B and report a bug
+  await callTool('open_todo', {id: B});
+  await page.waitForFunction(() => window.__watchEvents.some(e => e.type === 'state' && e.todo_title === 'Book the train tickets'));
+  const doIt = await callTool('do_it');
+  assert.equal(doIt.started, true);
+  const bug = await callTool('report_bug', {summary: 'Watch mic mute icon clipped', support_report: false, context: false});
+  assert.equal(bug.status, 'sent');
+
+  // Audio bridge round-trip: feed 16 kHz PCM16 tone into watch uplink and verify it loops back to watch downlink
+  const audioRttMs = await page.evaluate(async () => {
+    window.__watchPcmOut.length = 0;
+    const t0 = performance.now();
+    const tone = new Int16Array(320);
+    for (let i = 0; i < 320; i++) tone[i] = Math.round(Math.sin((2 * Math.PI * 440 * i) / 16000) * 16000);
+    for (let f = 0; f < 6; f++) {
+      __fromWatch(tone.buffer.slice(0));
+      await new Promise(r => setTimeout(r, 20));
+    }
+    const deadline = performance.now() + 2000;
+    while (performance.now() < deadline) {
+      const hit = window.__watchPcmOut.find(p => {
+        const s = new Int16Array(p.bytes.buffer, p.bytes.byteOffset, p.bytes.byteLength / 2);
+        for (let i = 0; i < s.length; i++) if (Math.abs(s[i]) > 200) return true;
+        return false;
+      });
+      if (hit) return Math.round(hit.at - t0);
+      await new Promise(r => setTimeout(r, 10));
+    }
+    return -1;
+  });
+  assert.ok(audioRttMs >= 0 && audioRttMs < 500, `expected WebAudio loopback < 500 ms, got ${audioRttMs} ms`);
+
+  // Interruption by talking over it emits clear to flush watch AudioTrack
+  await page.evaluate(() => __say({type: 'input_audio_buffer.speech_started'}));
+  await page.waitForFunction(() => window.__watchEvents.some(e => e.type === 'clear'));
+
+  // Mute toggles track off and notifies watch
+  await page.evaluate(() => __fromWatch({op: 'mute', muted: true}));
+  await page.waitForFunction(() => window.__watchEvents.some(e => e.type === 'state' && e.muted === true));
+  await page.evaluate(() => __fromWatch({op: 'mute', muted: false}));
+  await page.waitForFunction(() => {
+    const states = window.__watchEvents.filter(e => e.type === 'state');
+    return states.length > 0 && states[states.length - 1].muted === false;
+  });
+
+  // Goodbye ends cleanly
+  await page.evaluate(() => {
+    __say({type: 'response.function_call_arguments.done', call_id: 'bye1', name: 'end_talk', arguments: '{}'});
+    __say({type: 'output_audio_buffer.stopped'});
+    __say({type: 'response.done', response: {id: 'rbye', status: 'completed'}});
+  });
+  await page.waitForFunction(() => window.__watchEvents.some(e => e.type === 'ended' && e.reason === 'goodbye'));
+  assert.ok(!actions.some(a => a.action === 'draft_seen'), 'watch Talk must never mark drafts seen via phone WebView');
+
+  // --- 2. Per-to-do Talk (10-minute limit) ---
+  await page.evaluate(() => { window.__watchEvents.length = 0; });
+  await page.evaluate(id => __fromWatch({op: 'start', main: false, todo_id: id, todo_title: 'Reply to Dana about Thursday', languages: ['en']}), A);
+  await page.waitForFunction(() => window.__watchEvents.some(e => e.type === 'state' && e.state === 'live' && e.main === false && e.limit === 600));
+  const perTodoStart = actions.filter(a => a.action === 'talk_start').at(-1);
+  assert.equal(perTodoStart.args.suggestion_id, A);
+  assert.equal(perTodoStart.args.main, undefined);
+
+  // Advance clock past 10 minutes -> ends cleanly with limit message
+  await page.evaluate(() => { window.__skew += 605000; __say({type: 'response.done', response: {id: 'rlim', status: 'completed'}}); });
+  await page.waitForFunction(() => window.__watchEvents.some(e => e.type === 'ended' && e.reason === 'limit' && e.message.includes('10 minutes')));
+
+  assert.deepEqual(pageErrors, []);
+  console.log(`wear talk bridge ok (WebAudio loopback ${audioRttMs} ms)`);
+} finally {
+  if (browser) await browser.close();
+  server.close();
+}

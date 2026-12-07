@@ -31,6 +31,14 @@ It remembers your earlier talks with it. Ask "what did I decide about the offsit
 
 Other pages are fine meanwhile: the bar stays at the bottom, and **Talk** brings you back. This conversation lasts up to 30 minutes. It keeps going in the background on computers and Android. On iPhone, it stops when the app leaves the screen.
 
+## On your watch
+
+On a paired Wear OS watch, **Talk** on the main screen, the **Talk** tile, or the watch's long-press assistant button starts the full sidebar Talk: it goes through **For you** one by one, handles drafts, lookups, earlier talks, "do it", and "report a bug". Opening any to-do on the watch also offers **Talk** for that to-do alone.
+
+Audio uses the watch mic and watch speaker, or connected Bluetooth earbuds when present. The live session runs on the paired phone app; if the phone is not connected, the watch says **Phone not connected** and does not start.
+
+Sending follows the exact same rules: drafts are read out in full with every Cc, Bcc, subject, file and text, a clear yes is required, **Undo** counts down on the watch screen and by voice, and too-long drafts wait for the screen. The watch shows **Live**, the current to-do, **Mute**, **End**, and the last-minute countdown, keeps going with the screen off, and ends on goodbye. See [Wear OS watch app](wear-os.md).
+
 ## Ask for things, and send with a yes
 
 Ask for something, like "write a reply saying Thursday works", and The Machine passes it to the to-do's chat as if you typed it. The chat follows its usual rules.

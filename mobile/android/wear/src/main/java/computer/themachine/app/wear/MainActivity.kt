@@ -1,12 +1,10 @@
 package computer.themachine.app.wear
 
 import android.Manifest
-import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
 import android.os.SystemClock
-import android.speech.RecognizerIntent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -20,8 +18,8 @@ import androidx.wear.compose.material3.AppScaffold
 
 /**
  * Wear OS entry point for The Machine:
- * - One press to talk (from main screen or Talk Tile) via on-watch RecognizerIntent.
- * - "For you" to-dos list and detail screen (Mark done / Snooze only; never Send or Do it).
+ * - Full Talk live (sidebar Talk from Tile, main screen, or long-press side button; per-to-do Talk from detail screen).
+ * - "For you" to-dos list and detail screen (Talk, Mark done, and Snooze; never a direct Send or Do it button).
  * - Meeting notes recording (explicit consent line + explicit Start press -> MeetingRecorderService).
  */
 class MainActivity : ComponentActivity() {
@@ -33,27 +31,16 @@ class MainActivity : ComponentActivity() {
         data object Record : Route()
     }
 
+    private data class PendingTalkStart(
+        val main: Boolean,
+        val todoId: String = "",
+        val todoTitle: String = "",
+    )
+
     private var route by mutableStateOf<Route>(Route.Home)
     private var micGranted by mutableStateOf(false)
     private var startRecordingAfterPermission = false
-
-    private val speechLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        if (result.resultCode == RESULT_OK) {
-            val spoken = result.data
-                ?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
-                ?.firstOrNull()
-                ?.trim()
-                .orEmpty()
-            if (spoken.isNotEmpty()) {
-                route = Route.Talk
-                PhoneBridge.sendTalk(applicationContext, spoken)
-                return@registerForActivityResult
-            }
-        }
-        if (WatchStore.talkState.value is TalkUiState.Idle) {
-            route = Route.Home
-        }
-    }
+    private var pendingTalkAfterPermission: PendingTalkStart? = null
 
     private val permissionsLauncher = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { grants ->
         val mic = grants[Manifest.permission.RECORD_AUDIO] == true || hasMicPermission()
@@ -63,6 +50,23 @@ class MainActivity : ComponentActivity() {
             MeetingRecorderService.start(applicationContext)
         } else {
             startRecordingAfterPermission = false
+        }
+        val talkReq = pendingTalkAfterPermission
+        pendingTalkAfterPermission = null
+        if (talkReq != null) {
+            if (mic) {
+                WearTalkService.requestStart(applicationContext, talkReq.main, talkReq.todoId, talkReq.todoTitle)
+            } else {
+                WatchStore.setLiveTalkState(
+                    LiveTalkUiState.Error(
+                        message = getString(R.string.talk_mic_required),
+                        main = talkReq.main,
+                        todoId = talkReq.todoId,
+                        todoTitle = talkReq.todoTitle,
+                        needsMicPermission = true,
+                    ),
+                )
+            }
         }
     }
 
@@ -77,7 +81,7 @@ class MainActivity : ComponentActivity() {
             MachineWearTheme {
                 val todosState by WatchStore.todos.collectAsState()
                 val phoneConnected by WatchStore.phoneConnected.collectAsState()
-                val talkState by WatchStore.talkState.collectAsState()
+                val liveTalkState by WatchStore.liveTalkState.collectAsState()
                 val recordingState by WatchStore.recordingState.collectAsState()
                 val queuedCount by WatchStore.queuedCount.collectAsState()
 
@@ -94,19 +98,29 @@ class MainActivity : ComponentActivity() {
                             todosState = todosState,
                             phoneConnected = phoneConnected,
                             queuedCount = queuedCount,
+                            liveTalkState = liveTalkState,
                             recordingState = recordingState,
                             nowElapsedMsProvider = { SystemClock.elapsedRealtime() },
-                            onTalkClick = { launchSpeech() },
+                            onTalkClick = { openOrStartSidebarTalk() },
                             onTodosClick = { route = Route.Todos },
                             onRecordClick = { route = Route.Record },
                         )
 
-                        Route.Talk -> TalkScreen(
-                            talkState = talkState,
-                            phoneConnected = phoneConnected,
-                            onTalkAgain = { launchSpeech() },
+                        Route.Talk -> LiveTalkScreen(
+                            state = liveTalkState,
+                            onMuteToggle = { muted -> WearTalkService.setMuted(applicationContext, muted) },
+                            onEnd = { WearTalkService.end(applicationContext) },
+                            onUndo = { WearTalkService.undoSend(applicationContext) },
+                            onStartAgain = { main, todoId, todoTitle ->
+                                startLiveTalk(main, todoId, todoTitle)
+                            },
+                            onRequestMic = { main, todoId, todoTitle ->
+                                requestMicForTalk(main, todoId, todoTitle)
+                            },
                             onDone = {
-                                WatchStore.setTalkState(TalkUiState.Idle)
+                                if (!LiveTalkLogic.isActive(WatchStore.liveTalkState.value)) {
+                                    WatchStore.setLiveTalkState(LiveTalkUiState.Idle)
+                                }
                                 route = Route.Home
                             },
                         )
@@ -126,6 +140,9 @@ class MainActivity : ComponentActivity() {
                                 TodoDetailScreen(
                                     todo = todo,
                                     phoneConnected = phoneConnected,
+                                    onTalkClick = { item ->
+                                        startLiveTalk(main = false, todoId = item.id, todoTitle = item.title)
+                                    },
                                     onMarkDone = { item ->
                                         PhoneBridge.sendDecide(applicationContext, item.id, WatchProtocol.ACTION_DONE)
                                         route = Route.Todos
@@ -171,13 +188,20 @@ class MainActivity : ComponentActivity() {
 
     private fun applyIntent(intent: Intent?) {
         if (intent == null) return
+        val openExisting = intent.getBooleanExtra(EXTRA_OPEN_EXISTING, false)
         val target = intent.getStringExtra(EXTRA_ROUTE) ?: when (intent.action) {
-            ACTION_TALK -> ROUTE_TALK
+            ACTION_TALK, Intent.ACTION_ASSIST, Intent.ACTION_VOICE_COMMAND -> ROUTE_TALK
             ACTION_RECORD -> ROUTE_RECORD
             else -> null
         }
         when (target) {
-            ROUTE_TALK -> launchSpeech()
+            ROUTE_TALK -> {
+                if (openExisting && LiveTalkLogic.isActive(WatchStore.liveTalkState.value)) {
+                    route = Route.Talk
+                } else {
+                    openOrStartSidebarTalk()
+                }
+            }
             ROUTE_TODOS -> route = Route.Todos
             ROUTE_TODO_DETAIL -> {
                 val id = intent.getStringExtra(EXTRA_TODO_ID)
@@ -187,17 +211,34 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun launchSpeech() {
-        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            putExtra(RecognizerIntent.EXTRA_PROMPT, getString(R.string.talk_prompt))
-        }
-        try {
-            speechLauncher.launch(intent)
-        } catch (e: ActivityNotFoundException) {
-            WatchStore.setTalkState(TalkUiState.Error("", getString(R.string.talk_no_speech)))
+    private fun openOrStartSidebarTalk() {
+        if (LiveTalkLogic.isActive(WatchStore.liveTalkState.value)) {
             route = Route.Talk
+            return
         }
+        startLiveTalk(main = true)
+    }
+
+    private fun startLiveTalk(main: Boolean, todoId: String = "", todoTitle: String = "") {
+        route = Route.Talk
+        if (!hasMicPermission()) {
+            requestMicForTalk(main, todoId, todoTitle)
+            return
+        }
+        WearTalkService.requestStart(applicationContext, main, todoId, todoTitle)
+    }
+
+    private fun requestMicForTalk(main: Boolean, todoId: String, todoTitle: String) {
+        if (hasMicPermission()) {
+            WearTalkService.requestStart(applicationContext, main, todoId, todoTitle)
+            return
+        }
+        pendingTalkAfterPermission = PendingTalkStart(main, todoId, todoTitle)
+        val perms = mutableListOf(Manifest.permission.RECORD_AUDIO)
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            perms.add(Manifest.permission.POST_NOTIFICATIONS)
+        }
+        permissionsLauncher.launch(perms.toTypedArray())
     }
 
     private fun requestAndStartRecording() {
@@ -222,6 +263,7 @@ class MainActivity : ComponentActivity() {
 
         const val EXTRA_ROUTE = "route"
         const val EXTRA_TODO_ID = "todo_id"
+        const val EXTRA_OPEN_EXISTING = "open_existing"
 
         const val ROUTE_TALK = "talk"
         const val ROUTE_TODOS = "todos"

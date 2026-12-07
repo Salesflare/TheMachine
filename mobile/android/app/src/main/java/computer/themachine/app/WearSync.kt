@@ -72,6 +72,7 @@ object WearSync {
     @JvmStatic
     fun onSignedOut(context: Context) {
         val app = context.applicationContext
+        WearTalkSessionManager.closeActive()
         WORKER.execute {
             cancelPeriodic(app)
             logic(app).onSignedOut()

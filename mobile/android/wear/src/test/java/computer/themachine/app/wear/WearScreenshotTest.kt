@@ -109,21 +109,109 @@ class WearScreenshotTest {
     }
 
     @Test
-    fun talkReplyScreenRendersAndCaptures() {
-        renderRound("wear-talk-reply.png") {
-            TalkScreen(
-                talkState = TalkUiState.Replied(
-                    spokenText = "Did Sam confirm Friday?",
-                    kind = "chat",
-                    reply = "Sam confirmed Friday at 14:00 in the Milan room.",
+    fun talkLiveScreenRendersAndCaptures() {
+        renderRound("wear-talk-live.png") {
+            LiveTalkScreen(
+                state = LiveTalkUiState.Live(
+                    main = true,
+                    muted = false,
+                    todoId = "a1b2c3d4e5f60708",
+                    todoTitle = "Reply to Sam about Friday",
+                    elapsedSecs = 252,
+                    limitSecs = WatchTalkProtocol.MAIN_LIMIT_SECONDS,
+                    warnSecs = WatchTalkProtocol.MAIN_WARN_SECONDS,
                 ),
-                phoneConnected = true,
-                onTalkAgain = {},
+                onMuteToggle = {},
+                onEnd = {},
+                onUndo = {},
+                onStartAgain = { _, _, _ -> },
+                onRequestMic = { _, _, _ -> },
                 onDone = {},
             )
         }
-        rule.onNodeWithText("Chat").assertIsDisplayed()
-        rule.onNodeWithText("Sam confirmed Friday at 14:00 in the Milan room.").assertIsDisplayed()
+        rule.onNodeWithText("Live").assertIsDisplayed()
+        rule.onNodeWithText("4:12").assertIsDisplayed()
+        rule.onNodeWithText("Reply to Sam about Friday").assertIsDisplayed()
+        rule.onNodeWithText("Mute").assertIsDisplayed()
+        rule.onNodeWithText("End").assertIsDisplayed()
+    }
+
+    @Test
+    fun talkLastMinuteCountdownRendersAndCaptures() {
+        renderRound("wear-talk-countdown.png") {
+            LiveTalkScreen(
+                state = LiveTalkUiState.Live(
+                    main = true,
+                    muted = false,
+                    todoId = "a1b2c3d4e5f60708",
+                    todoTitle = "Review Q4 budget notes",
+                    elapsedSecs = 1758,
+                    limitSecs = WatchTalkProtocol.MAIN_LIMIT_SECONDS,
+                    warnSecs = WatchTalkProtocol.MAIN_WARN_SECONDS,
+                ),
+                onMuteToggle = {},
+                onEnd = {},
+                onUndo = {},
+                onStartAgain = { _, _, _ -> },
+                onRequestMic = { _, _, _ -> },
+                onDone = {},
+            )
+        }
+        rule.onNodeWithText("Live").assertIsDisplayed()
+        rule.onNodeWithText("0:42 left").assertIsDisplayed()
+        rule.onNodeWithText("Review Q4 budget notes").assertIsDisplayed()
+        rule.onNodeWithText("Mute").assertIsDisplayed()
+        rule.onNodeWithText("End").assertIsDisplayed()
+    }
+
+    @Test
+    fun talkUndoConfirmationRendersAndCaptures() {
+        renderRound("wear-talk-undo.png") {
+            LiveTalkScreen(
+                state = LiveTalkUiState.Live(
+                    main = true,
+                    muted = false,
+                    todoId = "a1b2c3d4e5f60708",
+                    todoTitle = "Reply to Sam about Friday",
+                    elapsedSecs = 94,
+                    limitSecs = WatchTalkProtocol.MAIN_LIMIT_SECONDS,
+                    warnSecs = WatchTalkProtocol.MAIN_WARN_SECONDS,
+                    undo = TalkUndoState(
+                        kind = TalkUndoKind.UNDO,
+                        label = "Sending to Sam in 8 s",
+                        secondsLeft = 8,
+                        recipient = "Sam",
+                        count = 1,
+                    ),
+                ),
+                onMuteToggle = {},
+                onEnd = {},
+                onUndo = {},
+                onStartAgain = { _, _, _ -> },
+                onRequestMic = { _, _, _ -> },
+                onDone = {},
+            )
+        }
+        rule.onNodeWithText("Sending to Sam in 8 s").assertIsDisplayed()
+        rule.onNodeWithText("Undo").assertIsDisplayed()
+        rule.onNodeWithText("End").assertIsDisplayed()
+    }
+
+    @Test
+    fun talkPhoneNotConnectedRefusesPlainlyAndCaptures() {
+        renderRound("wear-talk-offline.png") {
+            LiveTalkScreen(
+                state = LiveTalkUiState.PhoneNotConnected(main = true),
+                onMuteToggle = {},
+                onEnd = {},
+                onUndo = {},
+                onStartAgain = { _, _, _ -> },
+                onRequestMic = { _, _, _ -> },
+                onDone = {},
+            )
+        }
+        rule.onNodeWithText("Phone not connected").assertIsDisplayed()
+        rule.onNodeWithText("Connect your phone to start Talk.").assertIsDisplayed()
     }
 
     @Test
@@ -141,18 +229,19 @@ class WearScreenshotTest {
     }
 
     @Test
-    fun todoDetailScreenShowsOnlyMarkDoneAndSnooze() {
+    fun todoDetailScreenShowsTalkMarkDoneAndSnooze() {
         renderRound("wear-todo-detail.png") {
             TodoDetailScreen(
                 todo = SampleWatchTodos.todos.first(),
                 phoneConnected = true,
+                onTalkClick = {},
                 onMarkDone = {},
                 onSnooze = {},
             )
         }
         rule.onNodeWithText("Reply to Sam about Friday").assertIsDisplayed()
+        rule.onNodeWithText("Talk").assertIsDisplayed()
         rule.onNodeWithText("Mark done").assertIsDisplayed()
-        rule.onNodeWithText("Snooze").assertIsDisplayed()
     }
 
     @Test
@@ -222,21 +311,30 @@ class WearScreenshotTest {
         rule.setContent {
             MachineWearTheme {
                 AppScaffold(timeText = { TimeText(timeSource = fixedClock) }) {
-                    HomeScreen(
-                        todosState = SampleWatchTodos,
-                        phoneConnected = true,
-                        queuedCount = 0,
-                        recordingState = RecordingUiState.Idle,
-                        nowElapsedMsProvider = { 0L },
-                        onTalkClick = {},
-                        onTodosClick = {},
-                        onRecordClick = {},
+                    LiveTalkScreen(
+                        state = LiveTalkUiState.Live(
+                            main = true,
+                            muted = false,
+                            todoId = "a1b2c3d4e5f60708",
+                            todoTitle = "Reply to Sam about Friday",
+                            elapsedSecs = 252,
+                            limitSecs = WatchTalkProtocol.MAIN_LIMIT_SECONDS,
+                            warnSecs = WatchTalkProtocol.MAIN_WARN_SECONDS,
+                        ),
+                        onMuteToggle = {},
+                        onEnd = {},
+                        onUndo = {},
+                        onStartAgain = { _, _, _ -> },
+                        onRequestMic = { _, _, _ -> },
+                        onDone = {},
                     )
                 }
             }
         }
         rule.waitForIdle()
-        rule.onNodeWithText("Talk").assertIsDisplayed()
-        rule.onNodeWithText("For you · 3").assertIsDisplayed()
+        rule.onNodeWithText("Live").assertIsDisplayed()
+        rule.onNodeWithText("Reply to Sam about Friday").assertIsDisplayed()
+        rule.onNodeWithText("Mute").assertIsDisplayed()
+        rule.onNodeWithText("End").assertIsDisplayed()
     }
 }

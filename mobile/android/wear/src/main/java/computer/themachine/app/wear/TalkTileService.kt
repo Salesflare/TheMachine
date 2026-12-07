@@ -248,7 +248,7 @@ class TalkTileService : TileService() {
                 ResourceBuilders.ImageResource.Builder()
                     .setAndroidResourceByResId(
                         ResourceBuilders.AndroidImageResourceByResId.Builder()
-                            .setResourceId(R.drawable.ic_mic)
+                            .setResourceId(R.drawable.ic_wave)
                             .build(),
                     )
                     .build(),
