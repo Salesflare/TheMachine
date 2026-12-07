@@ -240,8 +240,46 @@ class WearScreenshotTest {
             )
         }
         rule.onNodeWithText("Reply to Sam about Friday").assertIsDisplayed()
+        rule.onNodeWithText("Due tomorrow").assertIsDisplayed()
         rule.onNodeWithText("Talk").assertIsDisplayed()
         rule.onNodeWithText("Mark done").assertIsDisplayed()
+    }
+
+    @Test
+    fun waitingRecordingsShowWithSendNowAndDiscard() {
+        renderRound("wear-record-pending.png") {
+            RecordScreen(
+                recordingState = RecordingUiState.Idle,
+                phoneConnected = true,
+                micGranted = true,
+                nowElapsedMsProvider = { 0L },
+                onStartRecording = {},
+                onStopRecording = {},
+                onDone = {},
+                pending = listOf(PendingRecording("wear_demo1234", "2026-12-07T10:02:00Z")),
+            )
+        }
+        rule.onNodeWithText("1 recording waiting").assertIsDisplayed()
+        rule.onNodeWithText("Send now").assertIsDisplayed()
+    }
+
+    @Test
+    fun aNoteSaysWhatWasNotSentAndWhy() {
+        renderRound("wear-notice.png") {
+            HomeScreen(
+                todosState = SampleWatchTodos,
+                phoneConnected = true,
+                queuedCount = 0,
+                recordingState = RecordingUiState.Idle,
+                nowElapsedMsProvider = { 0L },
+                onTalkClick = {},
+                onTodosClick = {},
+                onRecordClick = {},
+                notice = "Recording not sent: it was made for another Machine.",
+                pendingRecordings = 1,
+            )
+        }
+        rule.onNodeWithText("Recording not sent: it was made for another Machine.").assertIsDisplayed()
     }
 
     @Test

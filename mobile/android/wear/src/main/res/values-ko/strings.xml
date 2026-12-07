@@ -29,13 +29,6 @@
     <string name="talk_channel">실시간 대화</string>
     <string name="talk_notification_title">대화</string>
     <string name="talk_ongoing_template">대화 #time#</string>
-    <string name="talk_prompt">질문하거나 할 일을 추가해요</string>
-    <string name="talk_thinking">생각하는 중…</string>
-    <string name="talk_again">다시 말하기</string>
-    <string name="talk_kind_chat">채팅</string>
-    <string name="talk_kind_todo">할 일 추가됨</string>
-    <string name="talk_queued">휴대폰이 연결되면 보낼게요.</string>
-    <string name="talk_no_speech">이 워치에서는 음성 인식을 쓸 수 없어요.</string>
     <string name="todos_label">내 확인</string>
     <string name="todos_count_label">할 일</string>
     <string name="todos_more">+%1$d개 더</string>
@@ -43,7 +36,6 @@
     <string name="todo_due">마감 %1$s</string>
     <string name="action_mark_done">완료로 표시</string>
     <string name="action_snooze">미루기</string>
-    <string name="action_queued">휴대폰이 연결되면 보낼게요.</string>
     <string name="action_done">완료로 표시했어요</string>
     <string name="action_snoozed">미뤘어요</string>
     <string name="record_meeting">회의 녹음</string>
@@ -65,6 +57,19 @@
     <string name="record_channel">회의 녹음</string>
     <string name="record_notification_title">회의 녹음 중</string>
     <string name="record_ongoing_template">녹음 중 #time#</string>
+    <string name="todo_overdue">기한 지남</string>
+    <string name="todo_due_today">오늘 마감</string>
+    <string name="todo_due_tomorrow">내일 마감</string>
+    <string name="notice_other_machine">보내지 않았어요: 다른 Machine용이었어요.</string>
+    <string name="notice_recording_other_machine">녹음을 보내지 않았어요: 다른 Machine용이었어요.</string>
+    <string name="notice_not_done">Machine이 이 작업을 하지 못했어요.</string>
+    <string name="record_discard">삭제</string>
+    <string name="record_send_now">지금 보내기</string>
+    <string name="record_pending_one">녹음</string>
+    <string name="record_pending_at">녹음, %1$s</string>
+    <plurals name="record_pending_count">
+        <item quantity="other">녹음 %d개 대기 중</item>
+    </plurals>
     <string name="phone_not_connected">휴대폰 연결 안 됨</string>
     <string name="sign_in_on_phone">휴대폰에서 로그인해요</string>
     <string name="queued_count">%1$d개 전송 대기 중</string>

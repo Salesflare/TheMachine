@@ -44,18 +44,34 @@ class WatchProtocolTest {
     }
 
     @Test
-    fun chunkChannelPathValidatesSessionAndSequence() {
+    fun chunkChannelPathNamesThePairingAndValidatesSessionAndSequence() {
+        val pairing = "0123456789abcdef"
         assertEquals(
-            "/machine/wear/meeting/chunk/wear_12345678/0",
-            WatchProtocol.chunkChannelPath("wear_12345678", 0),
+            "/machine/wear/meeting/chunk/0123456789abcdef/wear_12345678/0",
+            WatchProtocol.chunkChannelPath(pairing, "wear_12345678", 0),
         )
         assertEquals(
-            "/machine/wear/meeting/chunk/wear_12345678/244",
-            WatchProtocol.chunkChannelPath("wear_12345678", 244),
+            "/machine/wear/meeting/chunk/0123456789abcdef/wear_12345678/244",
+            WatchProtocol.chunkChannelPath(pairing, "wear_12345678", 244),
         )
-        assertTrue(runCatching { WatchProtocol.chunkChannelPath("short", 0) }.isFailure)
-        assertTrue(runCatching { WatchProtocol.chunkChannelPath("../escape", 0) }.isFailure)
-        assertTrue(runCatching { WatchProtocol.chunkChannelPath("wear_12345678", 245) }.isFailure)
+        assertTrue(runCatching { WatchProtocol.chunkChannelPath("", "wear_12345678", 0) }.isFailure)
+        assertTrue(runCatching { WatchProtocol.chunkChannelPath("../x", "wear_12345678", 0) }.isFailure)
+        assertTrue(runCatching { WatchProtocol.chunkChannelPath(pairing, "short", 0) }.isFailure)
+        assertTrue(runCatching { WatchProtocol.chunkChannelPath(pairing, "../escape", 0) }.isFailure)
+        assertTrue(runCatching { WatchProtocol.chunkChannelPath(pairing, "wear_12345678", 245) }.isFailure)
+    }
+
+    @Test
+    fun dueDatesReadAsWordsNotIsoDates() {
+        val today = java.time.LocalDate.of(2026, 12, 7) // a Monday
+        val en = java.util.Locale.US
+        assertEquals(DueWords.Overdue, WatchProtocol.dueWords("2026-12-06", today, en))
+        assertEquals(DueWords.Today, WatchProtocol.dueWords("2026-12-07", today, en))
+        assertEquals(DueWords.Tomorrow, WatchProtocol.dueWords("2026-12-08T09:00:00Z", today, en))
+        assertEquals(DueWords.On("Thu"), WatchProtocol.dueWords("2026-12-10", today, en))
+        assertEquals(DueWords.On("jeu."), WatchProtocol.dueWords("2026-12-10", today, java.util.Locale.FRANCE))
+        assertEquals(DueWords.Date(java.time.LocalDate.of(2026, 12, 18)), WatchProtocol.dueWords("2026-12-18", today, en))
+        assertEquals(null, WatchProtocol.dueWords("someday", today, en))
     }
 
     @Test

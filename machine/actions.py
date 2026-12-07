@@ -302,7 +302,6 @@ OWNER_ACTIONS |= SIRI_ACTIONS
 WEAR_ACTIONS = {
     'wear_meeting_chunk',
     'wear_meeting_finish',
-    'wear_talk',
     'wear_todos',
 }
 OWNER_ACTIONS |= WEAR_ACTIONS

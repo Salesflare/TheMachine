@@ -29,13 +29,6 @@
     <string name="talk_channel">实时对话</string>
     <string name="talk_notification_title">对话</string>
     <string name="talk_ongoing_template">对话 #time#</string>
-    <string name="talk_prompt">提问或添加待办</string>
-    <string name="talk_thinking">思考中…</string>
-    <string name="talk_again">再说一次</string>
-    <string name="talk_kind_chat">聊天</string>
-    <string name="talk_kind_todo">已添加待办</string>
-    <string name="talk_queued">已保存，手机连上后自动发送。</string>
-    <string name="talk_no_speech">这块手表无法使用语音识别。</string>
     <string name="todos_label">待你处理</string>
     <string name="todos_count_label">待办</string>
     <string name="todos_more">还有%1$d条</string>
@@ -43,7 +36,6 @@
     <string name="todo_due">截止 %1$s</string>
     <string name="action_mark_done">标记为已完成</string>
     <string name="action_snooze">稍后处理</string>
-    <string name="action_queued">已保存，手机连上后自动发送。</string>
     <string name="action_done">已标记完成</string>
     <string name="action_snoozed">已延后</string>
     <string name="record_meeting">录制会议</string>
@@ -65,6 +57,19 @@
     <string name="record_channel">会议录音</string>
     <string name="record_notification_title">正在录制会议</string>
     <string name="record_ongoing_template">录音中 #time#</string>
+    <string name="todo_overdue">已逾期</string>
+    <string name="todo_due_today">今天截止</string>
+    <string name="todo_due_tomorrow">明天截止</string>
+    <string name="notice_other_machine">未发送：这是给另一台 Machine 的。</string>
+    <string name="notice_recording_other_machine">录音未发送：这是给另一台 Machine 的。</string>
+    <string name="notice_not_done">Machine 无法完成此操作。</string>
+    <string name="record_discard">舍弃</string>
+    <string name="record_send_now">立即发送</string>
+    <string name="record_pending_one">录音</string>
+    <string name="record_pending_at">录音，%1$s</string>
+    <plurals name="record_pending_count">
+        <item quantity="other">%d 段录音等待中</item>
+    </plurals>
     <string name="phone_not_connected">手机未连接</string>
     <string name="sign_in_on_phone">请在手机上登录</string>
     <string name="queued_count">%1$d条等待手机连接</string>

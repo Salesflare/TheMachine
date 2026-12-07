@@ -16,8 +16,6 @@ object WatchProtocol {
     const val CAPABILITY_WATCH = "machine_watch"
 
     const val DATA_TODOS = "/machine/todos"
-    const val PATH_TALK = "/machine/wear/talk"
-    const val PATH_TALK_REPLY = "/machine/wear/talk/reply"
     const val PATH_DECIDE = "/machine/wear/decide"
     const val PATH_ACTION_ACK = "/machine/wear/action/ack"
     const val PATH_REFRESH = "/machine/wear/refresh"
@@ -25,6 +23,7 @@ object WatchProtocol {
     const val PATH_MEETING_ACK = "/machine/wear/meeting/ack"
     const val PATH_MEETING_FINISH = "/machine/wear/meeting/finish"
     const val PATH_MEETING_DONE = "/machine/wear/meeting/done"
+    const val PATH_MEETING_DISCARD = "/machine/wear/meeting/discard"
 
     const val ACTION_DONE = "done"
     const val ACTION_SNOOZE = "snooze"
@@ -38,15 +37,32 @@ object WatchProtocol {
     const val CHUNK_PCM_BYTES = BYTES_PER_SECOND * CHUNK_SECONDS
     const val MAX_RECORDING_MS = 2L * 3_600_000L // hard 2-hour cap
     const val MAX_CHUNKS = 245
-    const val TALK_MAX_CHARS = 2000
 
     val SESSION_ID = Regex("[A-Za-z0-9_-]{8,64}")
     val TODO_ID = Regex("[A-Za-z0-9_-]{1,64}")
 
-    fun chunkChannelPath(sessionId: String, seq: Int): String {
+    /** Opaque id of the Machine the phone was signed in to (from the phone's to-dos push); never a URL. */
+    val PAIRING = Regex("[a-f0-9]{16}")
+
+    /** The channel path for one chunk, naming the pairing the recording was made under. */
+    fun chunkChannelPath(pairing: String, sessionId: String, seq: Int): String {
+        require(PAIRING.matches(pairing)) { "Invalid pairing" }
         require(SESSION_ID.matches(sessionId)) { "Invalid session id" }
         require(seq in 0 until MAX_CHUNKS) { "Invalid chunk seq" }
-        return "$PATH_MEETING_CHUNK_PREFIX$sessionId/$seq"
+        return "$PATH_MEETING_CHUNK_PREFIX$pairing/$sessionId/$seq"
+    }
+
+    /** When a to-do is due, in words: overdue, today, tomorrow, a weekday this week in [locale], else its date. */
+    fun dueWords(due: String, today: java.time.LocalDate, locale: java.util.Locale): DueWords? {
+        val day = runCatching { java.time.LocalDate.parse(due.take(10)) }.getOrNull() ?: return null
+        val days = java.time.temporal.ChronoUnit.DAYS.between(today, day)
+        return when {
+            days < 0 -> DueWords.Overdue
+            days == 0L -> DueWords.Today
+            days == 1L -> DueWords.Tomorrow
+            days < 7 -> DueWords.On(day.dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, locale))
+            else -> DueWords.Date(day) // the screen formats it with the locale's own short date (no year)
+        }
     }
 
     /** Wrap raw 16 kHz mono 16-bit little-endian PCM bytes in a valid 44-byte RIFF/WAVE header. */
@@ -100,30 +116,32 @@ data class WatchTodo(
     val due: String? = null,
 )
 
+sealed class DueWords {
+    data object Overdue : DueWords()
+    data object Today : DueWords()
+    data object Tomorrow : DueWords()
+    data class On(val day: String) : DueWords()
+    data class Date(val day: java.time.LocalDate) : DueWords()
+}
+
 data class WatchTodosState(
     val signedIn: Boolean = true,
     val count: Int = 0,
     val todos: List<WatchTodo> = emptyList(),
     val updatedAt: String = "",
+    /** The Machine the phone is signed in to ([WatchProtocol.PAIRING]); "" until the phone first says. */
+    val pairing: String = "",
 )
-
-sealed class TalkUiState {
-    data object Idle : TalkUiState()
-    data class Sending(val spokenText: String, val queuedOffline: Boolean = false) : TalkUiState()
-    data class Replied(
-        val spokenText: String,
-        val kind: String, // "chat" or "todo"
-        val reply: String,
-        val title: String = "",
-    ) : TalkUiState()
-    data class Error(val spokenText: String, val message: String) : TalkUiState()
-}
 
 data class QueuedWatchAction(
     val id: String,
-    val kind: String, // "decide" or "talk"
+    val kind: String, // "decide"
     val todoId: String = "",
     val action: String = "",
-    val text: String = "",
     val createdAtMs: Long = 0L,
+    /** The Machine it was made for; "" when the watch didn't know yet (it takes the first one the phone names). */
+    val pairing: String = "",
 )
+
+/** A meeting recording on the watch that hasn't reached the Machine yet. */
+data class PendingRecording(val sessionId: String, val startedAt: String)

@@ -60,30 +60,6 @@ object PhoneBridge {
         }
     }
 
-    /** Send spoken text from RecognizerIntent to the phone; queues offline if phone is away. */
-    fun sendTalk(context: Context, spokenText: String) {
-        val app = context.applicationContext
-        val clean = spokenText.trim().take(WatchProtocol.TALK_MAX_CHARS)
-        if (clean.isEmpty()) return
-        val reqId = "talk-${UUID.randomUUID().toString().take(12)}"
-        WatchStore.init(app)
-        WatchStore.setTalkState(TalkUiState.Sending(clean, queuedOffline = false))
-        WORKER.execute {
-            val node = phoneNodeId(app)
-            if (node == null) {
-                WatchStore.enqueueTalk(app, reqId, clean)
-                WatchStore.setTalkState(TalkUiState.Sending(clean, queuedOffline = true))
-                return@execute
-            }
-            val payload = JSONObject().put("id", reqId).put("text", clean)
-            if (!sendJson(app, node, WatchProtocol.PATH_TALK, payload)) {
-                WatchStore.setPhoneConnected(false)
-                WatchStore.enqueueTalk(app, reqId, clean)
-                WatchStore.setTalkState(TalkUiState.Sending(clean, queuedOffline = true))
-            }
-        }
-    }
-
     /**
      * Send Mark done or Snooze for a to-do (never Send or Do it). Applies optimistically and queues offline if the
      * phone is currently away.
@@ -97,13 +73,7 @@ object PhoneBridge {
         requestSurfaceUpdates(app)
         WORKER.execute {
             val node = phoneNodeId(app) ?: return@execute
-            val payload = JSONObject()
-                .put("id", decisionId)
-                .put("todo_id", todoId)
-                .put("action", action)
-            if (!sendJson(app, node, WatchProtocol.PATH_DECIDE, payload)) {
-                WatchStore.setPhoneConnected(false)
-            }
+            flushQueued(app, node)
         }
         return true
     }
@@ -112,9 +82,10 @@ object PhoneBridge {
     fun streamAudioChunk(context: Context, sessionId: String, seq: Int): Boolean {
         val app = context.applicationContext
         val node = phoneNodeId(app) ?: return false
+        val pairing = WatchStore.recordingPairing(app, sessionId).ifEmpty { return false } // waits until the phone names its Machine
         val bytes = WatchStore.readAudioChunk(app, sessionId, seq) ?: return true
         val client = Wearable.getChannelClient(app)
-        val path = WatchProtocol.chunkChannelPath(sessionId, seq)
+        val path = WatchProtocol.chunkChannelPath(pairing, sessionId, seq)
         return runCatching {
             val channel = Tasks.await(client.openChannel(node, path), STREAM_TIMEOUT_SEC, TimeUnit.SECONDS)
             try {
@@ -134,13 +105,30 @@ object PhoneBridge {
     fun sendMeetingFinish(context: Context, sessionId: String, startedAt: String, endedAt: String, totalChunks: Int): Boolean {
         val app = context.applicationContext
         WatchStore.savePendingMeetingFinish(app, sessionId, startedAt, endedAt, totalChunks)
+        WatchStore.refreshPendingRecordings(app)
         val node = phoneNodeId(app) ?: return false
+        return sendFinish(app, node, WatchStore.PendingMeetingFinish(sessionId, startedAt, endedAt, totalChunks))
+    }
+
+    private fun sendFinish(app: Context, node: String, finish: WatchStore.PendingMeetingFinish): Boolean {
+        val pairing = WatchStore.recordingPairing(app, finish.sessionId).ifEmpty { return false }
         val payload = JSONObject()
-            .put("session_id", sessionId)
-            .put("started_at", startedAt)
-            .put("ended_at", endedAt)
-            .put("chunks", totalChunks)
+            .put("session_id", finish.sessionId)
+            .put("pairing", pairing)
+            .put("started_at", finish.startedAt)
+            .put("ended_at", finish.endedAt)
+            .put("chunks", finish.totalChunks)
         return sendJson(app, node, WatchProtocol.PATH_MEETING_FINISH, payload)
+    }
+
+    /** The owner discarded a waiting recording: delete it here, and the phone's copy too when the phone is near. */
+    fun discardRecording(context: Context, sessionId: String) {
+        val app = context.applicationContext
+        WatchStore.discardRecording(app, sessionId)
+        WORKER.execute {
+            val node = phoneNodeId(app) ?: return@execute
+            sendJson(app, node, WatchProtocol.PATH_MEETING_DISCARD, JSONObject().put("session_id", sessionId))
+        }
     }
 
     /** Flush offline queue and any unsent meeting audio chunks when the phone reconnects. */
@@ -156,33 +144,24 @@ object PhoneBridge {
         }
     }
 
+    /** Send every queued Mark done / Snooze with its own id and pairing; each stays queued until the phone acks it. */
     private fun flushQueued(app: Context, node: String) {
         WatchStore.queue().flush { item ->
-            when (item.kind) {
-                WatchQueueLogic.KIND_DECIDE -> sendJson(
-                    app,
-                    node,
-                    WatchProtocol.PATH_DECIDE,
-                    JSONObject().put("id", item.id).put("todo_id", item.todoId).put("action", item.action),
-                )
-                WatchQueueLogic.KIND_TALK -> {
-                    val sent = sendJson(
-                        app,
-                        node,
-                        WatchProtocol.PATH_TALK,
-                        JSONObject().put("id", item.id).put("text", item.text),
-                    )
-                    if (sent) {
-                        val current = WatchStore.talkState.value
-                        if (current is TalkUiState.Sending && current.spokenText == item.text) {
-                            WatchStore.setTalkState(TalkUiState.Sending(item.text, queuedOffline = false))
-                        }
-                    }
-                    sent
-                }
-                else -> true
-            }
+            if (item.pairing.isEmpty()) return@flush true // waits until the phone names its Machine (bindUnpaired)
+            val sent = sendJson(
+                app,
+                node,
+                WatchProtocol.PATH_DECIDE,
+                JSONObject().put("id", item.id).put("todo_id", item.todoId).put("action", item.action).put("pairing", item.pairing),
+            )
+            if (!sent) WatchStore.setPhoneConnected(false)
+            sent
         }
+    }
+
+    /** Send now on the Record screen: try every waiting recording again. */
+    fun retryPending(context: Context) {
+        checkConnectionAndSync(context)
     }
 
     private fun flushPendingRecordings(app: Context, node: String) {
@@ -196,19 +175,7 @@ object PhoneBridge {
                 }
             }
             if (!allStreamed) continue
-            val finish = WatchStore.readPendingMeetingFinish(app, sid)
-            if (finish != null) {
-                sendJson(
-                    app,
-                    node,
-                    WatchProtocol.PATH_MEETING_FINISH,
-                    JSONObject()
-                        .put("session_id", finish.sessionId)
-                        .put("started_at", finish.startedAt)
-                        .put("ended_at", finish.endedAt)
-                        .put("chunks", finish.totalChunks),
-                )
-            }
+            WatchStore.readPendingMeetingFinish(app, sid)?.let { sendFinish(app, node, it) }
         }
     }
 
@@ -219,7 +186,7 @@ object PhoneBridge {
             try {
                 for (item in buffer) {
                     val map = DataMapItem.fromDataItem(item).dataMap
-                    applyTodosDataMap(app, map.getBoolean("signed_in", true), map.getInt("count", 0), map.getString("todos_json", "[]"), map.getString("updated_at", ""))
+                    applyTodosDataMap(app, map.getBoolean("signed_in", true), map.getInt("count", 0), map.getString("todos_json", "[]"), map.getString("updated_at", ""), map.getString("pairing", ""))
                 }
             } finally {
                 buffer.release()
@@ -227,7 +194,7 @@ object PhoneBridge {
         }
     }
 
-    internal fun applyTodosDataMap(context: Context, signedIn: Boolean, count: Int, todosJson: String?, updatedAt: String?) {
+    internal fun applyTodosDataMap(context: Context, signedIn: Boolean, count: Int, todosJson: String?, updatedAt: String?, pairing: String?) {
         val items = runCatching {
             val arr = JSONArray(todosJson ?: "[]")
             (0 until arr.length()).mapNotNull { i ->
@@ -250,6 +217,8 @@ object PhoneBridge {
                 count = count.coerceAtLeast(0),
                 todos = items,
                 updatedAt = updatedAt.orEmpty(),
+                // signed out: keep the last Machine, so what was made for it never goes to the next one
+                pairing = pairing?.takeIf { WatchProtocol.PAIRING.matches(it) } ?: WatchStore.currentPairing(),
             ),
         )
     }

@@ -277,6 +277,11 @@ class TalkTileService : TileService() {
                         MainActivity.EXTRA_ROUTE,
                         ActionBuilders.AndroidStringExtra.Builder().setValue(route).build(),
                     )
+                    .addKeyToExtraMapping(
+                        // this app's own key: only our tile's press starts Talk at once (MainActivity.trustedStart)
+                        MainActivity.EXTRA_LAUNCH_KEY,
+                        ActionBuilders.AndroidStringExtra.Builder().setValue(MainActivity.launchKey(this)).build(),
+                    )
                     .build(),
             )
             .build()

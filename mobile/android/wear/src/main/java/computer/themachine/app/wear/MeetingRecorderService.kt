@@ -68,6 +68,7 @@ class MeetingRecorderService : Service() {
             recording.set(false)
             return
         }
+        WatchStore.bindRecording(applicationContext, sessionId) // only ever sent to the Machine the phone is on now
         WatchStore.publishRecordingState()
 
         val notification = buildOngoingNotification(startedElapsed)

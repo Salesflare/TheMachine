@@ -13,7 +13,7 @@ import java.util.concurrent.TimeUnit
 import org.json.JSONObject
 
 /**
- * WearableListenerService on the phone app: receives Talk requests, Mark done / Snooze actions, refresh requests, and
+ * WearableListenerService on the phone app: receives Talk live channels, Mark done / Snooze actions, refresh requests, and
  * ChannelClient audio chunk streams from the paired Wear OS watch. All work runs off the main thread through
  * WearBridgeLogic using the phone's existing Machine sign-in; the watch never holds credentials.
  */
@@ -33,7 +33,6 @@ class WearBridgeService : WearableListenerService() {
             val logic = WearSync.logic(app)
             WearSync.ensurePeriodic(app)
             when (path) {
-                WearBridgeLogic.PATH_TALK -> logic.handleTalk(nodeId, payload)
                 WearBridgeLogic.PATH_DECIDE -> logic.handleDecide(nodeId, payload)
                 WearBridgeLogic.PATH_REFRESH -> logic.refreshTodos(force = true)
                 WearBridgeLogic.PATH_MEETING_FINISH -> {
@@ -41,6 +40,7 @@ class WearBridgeService : WearableListenerService() {
                         WearSync.scheduleAudioFlush(app)
                     }
                 }
+                WearBridgeLogic.PATH_MEETING_DISCARD -> logic.handleMeetingDiscard(payload)
             }
         }
     }
@@ -54,7 +54,7 @@ class WearBridgeService : WearableListenerService() {
             runCatching { Wearable.getChannelClient(applicationContext).close(channel) }
             return
         }
-        val (sessionId, seq) = parsed
+        val (pairing, sessionId, seq) = parsed
         val nodeId = channel.nodeId
         val app = applicationContext
         executor.execute {
@@ -77,7 +77,7 @@ class WearBridgeService : WearableListenerService() {
                 runCatching { Tasks.await(client.close(channel), 5, TimeUnit.SECONDS) }
             }
             if (bytes != null && bytes.isNotEmpty()) {
-                val confirmed = WearSync.logic(app).handleMeetingChunk(nodeId, sessionId, seq, bytes)
+                val confirmed = WearSync.logic(app).handleMeetingChunk(nodeId, pairing, sessionId, seq, bytes)
                 if (!confirmed) WearSync.scheduleAudioFlush(app)
             }
         }

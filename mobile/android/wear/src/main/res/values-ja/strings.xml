@@ -29,13 +29,6 @@
     <string name="talk_channel">ライブ会話</string>
     <string name="talk_notification_title">会話</string>
     <string name="talk_ongoing_template">会話 #time#</string>
-    <string name="talk_prompt">質問またはToDoを追加</string>
-    <string name="talk_thinking">考えています…</string>
-    <string name="talk_again">もう一度話す</string>
-    <string name="talk_kind_chat">チャット</string>
-    <string name="talk_kind_todo">ToDoを追加しました</string>
-    <string name="talk_queued">スマートフォンが再接続したら送信します。</string>
-    <string name="talk_no_speech">このウォッチでは音声認識を使えません。</string>
     <string name="todos_label">確認待ち</string>
     <string name="todos_count_label">ToDo</string>
     <string name="todos_more">他%1$d件</string>
@@ -43,7 +36,6 @@
     <string name="todo_due">期限 %1$s</string>
     <string name="action_mark_done">完了にする</string>
     <string name="action_snooze">スヌーズ</string>
-    <string name="action_queued">スマートフォンが再接続したら送信します。</string>
     <string name="action_done">完了にしました</string>
     <string name="action_snoozed">スヌーズしました</string>
     <string name="record_meeting">会議を録音</string>
@@ -65,6 +57,19 @@
     <string name="record_channel">会議の録音</string>
     <string name="record_notification_title">会議を録音中</string>
     <string name="record_ongoing_template">録音中 #time#</string>
+    <string name="todo_overdue">期限切れ</string>
+    <string name="todo_due_today">今日まで</string>
+    <string name="todo_due_tomorrow">明日まで</string>
+    <string name="notice_other_machine">送信していません: 別の Machine 用でした。</string>
+    <string name="notice_recording_other_machine">録音は送信していません: 別の Machine 用でした。</string>
+    <string name="notice_not_done">Machine はこれを実行できませんでした。</string>
+    <string name="record_discard">破棄</string>
+    <string name="record_send_now">今すぐ送信</string>
+    <string name="record_pending_one">録音</string>
+    <string name="record_pending_at">録音、%1$s</string>
+    <plurals name="record_pending_count">
+        <item quantity="other">録音 %d 件が待機中</item>
+    </plurals>
     <string name="phone_not_connected">スマートフォン未接続</string>
     <string name="sign_in_on_phone">スマートフォンでログイン</string>
     <string name="queued_count">%1$d件を送信待ち</string>

@@ -885,6 +885,10 @@ class WearOsCompanionTest(unittest.TestCase):
         self.assertNotIn('FileOutputStream', talk_svc)
         self.assertNotIn('writeBytes', talk_svc)
 
+        # Another app launching the exported activity never starts Talk without the owner's tap
+        self.assertIn('!openExisting && trustedStart(intent)', (self.WEAR_SRC / 'MainActivity.kt').read_text())
+        self.assertIn('MainActivity.EXTRA_LAUNCH_KEY', (self.WEAR_SRC / 'TalkTileService.kt').read_text())
+
         # Watch direct buttons only allow Mark done and Snooze (sending happens only through Talk's readback + yes + Undo)
         self.assertIn('setOf(ACTION_DONE, ACTION_SNOOZE)', (self.WEAR_SRC / 'WatchProtocol.kt').read_text())
         self.assertIn('setOf("done", "snooze")', (self.APP_SRC / 'WearBridgeLogic.kt').read_text())
@@ -913,7 +917,7 @@ class WearOsCompanionTest(unittest.TestCase):
 
         english = parse('values')
         self.assertGreaterEqual(len(english), 35)
-        allow_same = {'app_name', 'talk_kind_chat', 'talk_live_label', 'record_max_label'}
+        allow_same = {'app_name', 'talk_live_label', 'record_max_label'}
         for folder in wear_langs:
             with self.subTest(folder=folder):
                 own = parse(folder)

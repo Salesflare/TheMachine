@@ -11,7 +11,7 @@ import org.json.JSONObject
 
 /**
  * HTTP client for the phone's Wear OS bridge: uses the exact same saved Machine URL, WebView sign-in cookies (or
- * Tailscale), CSRF token exchange (api/session -> api/action), and NotificationActions.decide path as the phone app.
+ * Tailscale), CSRF token exchange (api/session -> api/action), and decide body (PushText.decide) as the phone app's buttons.
  * Never follows redirects. Never logs message content or audio.
  */
 internal class WearMachineClient(context: Context) : WearBridgeLogic.MachineClient {
@@ -19,19 +19,24 @@ internal class WearMachineClient(context: Context) : WearBridgeLogic.MachineClie
 
     override fun signedIn(): Boolean = MachinePushService.machine(c) != null
 
-    override fun decide(body: String): Boolean = NotificationActions.decide(c, body)
+    override fun pairing(): String = WearBridgeLogic.pairingOf(MachinePushService.machine(c))
+
+    /** The same decide body NotificationActions sends (PushText.decide), with the Machine's answer kept. */
+    override fun decide(body: String): WearBridgeLogic.Answer = post(body, null, 20_000)
 
     override fun act(
         action: String,
         args: Map<String, Any?>,
         uploadHeader: String?,
         timeoutMs: Int,
-    ): WearBridgeLogic.Answer {
+    ): WearBridgeLogic.Answer =
+        post(JSONObject().put("action", action).put("args", toJson(args)).toString(), uploadHeader, timeoutMs)
+
+    private fun post(body: String, uploadHeader: String?, timeoutMs: Int): WearBridgeLogic.Answer {
         val machine = MachinePushService.machine(c) ?: return WearBridgeLogic.Answer(0, null)
         val session = request(PushText.route(machine, "api/session"), null, null, null, null, SESSION_TIMEOUT, SESSION_BYTES)
         val csrf = session.body?.get("csrf") as? String
         if (session.status != 200 || csrf.isNullOrEmpty()) return session
-        val body = JSONObject().put("action", action).put("args", toJson(args)).toString()
         return request(
             PushText.route(machine, "api/action"),
             body,

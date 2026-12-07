@@ -29,13 +29,6 @@
     <string name="talk_channel">Talk live</string>
     <string name="talk_notification_title">Talk</string>
     <string name="talk_ongoing_template">Talk #time#</string>
-    <string name="talk_prompt">Ask or add a to-do</string>
-    <string name="talk_thinking">Thinking…</string>
-    <string name="talk_again">Talk again</string>
-    <string name="talk_kind_chat">Chat</string>
-    <string name="talk_kind_todo">Added to-do</string>
-    <string name="talk_queued">Saved to send when your phone is back.</string>
-    <string name="talk_no_speech">Speech recognition isn\'t available on this watch.</string>
     <string name="todos_label">For you</string>
     <string name="todos_count_label">To-dos</string>
     <string name="todos_more">+%1$d more</string>
@@ -43,7 +36,6 @@
     <string name="todo_due">Due %1$s</string>
     <string name="action_mark_done">Mark done</string>
     <string name="action_snooze">Snooze</string>
-    <string name="action_queued">Saved to send when your phone is back.</string>
     <string name="action_done">Marked done</string>
     <string name="action_snoozed">Snoozed</string>
     <string name="record_meeting">Record meeting</string>
@@ -65,6 +57,20 @@
     <string name="record_channel">Meeting recording</string>
     <string name="record_notification_title">Recording meeting</string>
     <string name="record_ongoing_template">Recording #time#</string>
+    <string name="todo_overdue">Overdue</string>
+    <string name="todo_due_today">Due today</string>
+    <string name="todo_due_tomorrow">Due tomorrow</string>
+    <string name="notice_other_machine">Not sent: it was for another Machine.</string>
+    <string name="notice_recording_other_machine">Recording not sent: it was made for another Machine.</string>
+    <string name="notice_not_done">Your Machine couldn’t do that.</string>
+    <string name="record_discard">Discard</string>
+    <string name="record_send_now">Send now</string>
+    <string name="record_pending_one">Recording</string>
+    <string name="record_pending_at">Recording, %1$s</string>
+    <plurals name="record_pending_count">
+        <item quantity="one">%d recording waiting</item>
+        <item quantity="other">%d recordings waiting</item>
+    </plurals>
     <string name="phone_not_connected">Phone not connected</string>
     <string name="sign_in_on_phone">Sign in on your phone</string>
     <string name="queued_count">%1$d waiting for phone</string>

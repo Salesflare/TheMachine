@@ -29,13 +29,6 @@
     <string name="talk_channel">Live sprechen</string>
     <string name="talk_notification_title">Sprechen</string>
     <string name="talk_ongoing_template">Sprechen #time#</string>
-    <string name="talk_prompt">Frag etwas oder erstell eine Aufgabe</string>
-    <string name="talk_thinking">Moment…</string>
-    <string name="talk_again">Nochmal sprechen</string>
-    <string name="talk_kind_chat">Chat</string>
-    <string name="talk_kind_todo">Aufgabe erstellt</string>
-    <string name="talk_queued">Gespeichert, bis dein Handy wieder da ist.</string>
-    <string name="talk_no_speech">Spracherkennung ist auf dieser Uhr nicht verfügbar.</string>
     <string name="todos_label">Für dich</string>
     <string name="todos_count_label">Aufgaben</string>
     <string name="todos_more">+%1$d weitere</string>
@@ -43,7 +36,6 @@
     <string name="todo_due">Fällig %1$s</string>
     <string name="action_mark_done">Als erledigt markieren</string>
     <string name="action_snooze">Zurückstellen</string>
-    <string name="action_queued">Gespeichert, bis dein Handy wieder da ist.</string>
     <string name="action_done">Als erledigt markiert</string>
     <string name="action_snoozed">Zurückgestellt</string>
     <string name="record_meeting">Meeting aufnehmen</string>
@@ -65,6 +57,20 @@
     <string name="record_channel">Meeting-Aufnahme</string>
     <string name="record_notification_title">Meeting wird aufgenommen</string>
     <string name="record_ongoing_template">Aufnahme #time#</string>
+    <string name="todo_overdue">Überfällig</string>
+    <string name="todo_due_today">Heute fällig</string>
+    <string name="todo_due_tomorrow">Morgen fällig</string>
+    <string name="notice_other_machine">Nicht gesendet: Es war für eine andere Machine.</string>
+    <string name="notice_recording_other_machine">Aufnahme nicht gesendet: Sie war für eine andere Machine.</string>
+    <string name="notice_not_done">Deine Machine konnte das nicht erledigen.</string>
+    <string name="record_discard">Verwerfen</string>
+    <string name="record_send_now">Jetzt senden</string>
+    <string name="record_pending_one">Aufnahme</string>
+    <string name="record_pending_at">Aufnahme, %1$s</string>
+    <plurals name="record_pending_count">
+        <item quantity="one">%d Aufnahme wartet</item>
+        <item quantity="other">%d Aufnahmen warten</item>
+    </plurals>
     <string name="phone_not_connected">Handy nicht verbunden</string>
     <string name="sign_in_on_phone">Auf dem Handy anmelden</string>
     <string name="queued_count">%1$d wartet aufs Handy</string>

@@ -288,9 +288,11 @@ the Machine directly and never holding Machine credentials.
   saved Machine's origin (denying all phone mic/camera requests, streaming 16 kHz mono PCM16 20 ms frames over Web Audio
   and `MachineWearTalk` `ArrayBuffer` messages, reusing the Machine's exact `talk_live.py` confirmation/readback/Undo
   rules without adding any new send path); also handles `/machine/wear/decide` (`done` and `snooze` only, using
-  `NotificationActions.decide`), `/machine/wear/refresh` (`wear_todos`), legacy `/machine/wear/talk` (`wear_talk`), and
-  chunked meeting audio streams (`/machine/wear/meeting/chunk/<session>/<seq>` -> `wear_meeting_chunk`, then
-  `wear_meeting_finish`). Pushes `/machine/todos` via `DataClient` on FCM wakeups, notification actions, watch actions,
+  `NotificationActions.decide`; acks say done, refused or transient so the watch keeps transient ones under the same
+  decision id), `/machine/wear/refresh` (`wear_todos`), and chunked meeting audio streams
+  (`/machine/wear/meeting/chunk/<pairing>/<session>/<seq>` -> `wear_meeting_chunk`, then `wear_meeting_finish`;
+  `/machine/wear/meeting/discard`). Every queued item carries the pairing (a hash of the saved Machine URL) it was made
+  for; the phone drops items for another Machine and tells the watch, which shows a short note. Pushes `/machine/todos` via `DataClient` on FCM wakeups, notification actions, watch actions,
   Talk session end, and at most every 15 minutes via `WearSyncJob` while a watch is paired.
 - **Watch app** (`android/wear/src/main/java/computer/themachine/app/wear/`): Kotlin + Compose Material 3 for Wear OS +
   Horologist (`WearScreens.kt`), `WearTalkService` + `LiveTalkState` + `WatchTalkProtocol` (full sidebar Talk from
@@ -301,14 +303,15 @@ the Machine directly and never holding Machine credentials.
   stored; refuses plainly with **Phone not connected** when phone is away), `TodosTileService` (top 3 "For you" to-dos),
   `TodoCountComplicationService` (count of "For you" to-dos), `MeetingRecorderService` (explicit press after the
   consent line `"Tell the people in the meeting you're recording."`, foreground `microphone` service + `OngoingActivity`,
-  hard 2-hour cap, 30-second 16 kHz mono 16-bit WAV chunks streamed via `ChannelClient`), and offline queueing
-  (`WatchQueueLogic.kt`). Watch tiles and complications never poll (`freshnessIntervalMillis = 0`). Each meeting WAV chunk
+  hard 2-hour cap, 30-second 16 kHz mono 16-bit WAV chunks streamed via `ChannelClient`; waiting recordings are never
+  deleted by age and show on the Record screen with Send now and Discard), and offline queueing (`WatchQueueLogic.kt`).
+  The exported activity starts Talk without a tap only for its own tile (a private launch key in the tile's extras) or
+  the system's long-press assistant; other apps' launches open the Talk screen. Watch tiles and complications never poll (`freshnessIntervalMillis = 0`). Each meeting WAV chunk
   is deleted from watch and phone private storage (`noBackupFilesDir`) as soon as the Machine confirms receipt.
-- **Machine side** (`machine/app/wear.py`): owner-only `wear_talk` (reuses `search_ask.plan` by meaning, no keyword
-  lists, choosing Chat vs new to-do), `wear_todos`, `wear_meeting_chunk` (transcribes with the Machine's existing
-  configured transcription path: OpenAI, local `faster-whisper`, or OpenClaw's configured audio provider, and discards
-  audio immediately), and `wear_meeting_finish` (matches to the calendar meeting happening at that time via
-  `meeting_notes.match`, saves the verbatim transcript via `Store.save_meeting_notes`, and runs `meeting_writer`).
+- **Machine side** (`machine/app/wear.py`): owner-only `wear_todos`, `wear_meeting_chunk` (transcribes with voice
+  input's own engine choice, `VoiceApp.voice_transcribe`, and discards audio immediately), and `wear_meeting_finish`
+  (matches to a calendar meeting only when exactly one overlaps the recording, via
+  `meeting_notes.match(overlap_only=True)`, else saves them as the owner's own notes; saves the verbatim transcript via `Store.save_meeting_notes`, and runs `meeting_writer`).
 - **Strings**: all strings in `android/wear/src/main/res/values/strings.xml` are translated across the same 10
   languages as `:app` (`values-de`, `values-es`, `values-fr`, `values-it`, `values-ja`, `values-ko`, `values-nl`,
   `values-pt-rBR`, `values-ru`, `values-zh-rCN`), checked by `tests/test_mobile_shell.py`.

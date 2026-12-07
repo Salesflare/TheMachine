@@ -29,13 +29,6 @@
     <string name="talk_channel">Live praten</string>
     <string name="talk_notification_title">Praten</string>
     <string name="talk_ongoing_template">Praten #time#</string>
-    <string name="talk_prompt">Vraag iets of voeg een to-do toe</string>
-    <string name="talk_thinking">Even denken…</string>
-    <string name="talk_again">Opnieuw praten</string>
-    <string name="talk_kind_chat">Chat</string>
-    <string name="talk_kind_todo">To-do toegevoegd</string>
-    <string name="talk_queued">Bewaard tot je telefoon terug is.</string>
-    <string name="talk_no_speech">Spraakherkenning werkt niet op dit horloge.</string>
     <string name="todos_label">Voor jou</string>
     <string name="todos_count_label">To-do\'s</string>
     <string name="todos_more">+%1$d meer</string>
@@ -43,7 +36,6 @@
     <string name="todo_due">Deadline %1$s</string>
     <string name="action_mark_done">Als gedaan markeren</string>
     <string name="action_snooze">Snoozen</string>
-    <string name="action_queued">Bewaard tot je telefoon terug is.</string>
     <string name="action_done">Als gedaan gemarkeerd</string>
     <string name="action_snoozed">Gesnoozed</string>
     <string name="record_meeting">Meeting opnemen</string>
@@ -65,6 +57,20 @@
     <string name="record_channel">Meetingopname</string>
     <string name="record_notification_title">Meeting opnemen</string>
     <string name="record_ongoing_template">Opnemen #time#</string>
+    <string name="todo_overdue">Te laat</string>
+    <string name="todo_due_today">Deadline vandaag</string>
+    <string name="todo_due_tomorrow">Deadline morgen</string>
+    <string name="notice_other_machine">Niet verstuurd: het was voor een andere Machine.</string>
+    <string name="notice_recording_other_machine">Opname niet verstuurd: die was voor een andere Machine.</string>
+    <string name="notice_not_done">Je Machine kon dat niet doen.</string>
+    <string name="record_discard">Weggooien</string>
+    <string name="record_send_now">Nu versturen</string>
+    <string name="record_pending_one">Opname</string>
+    <string name="record_pending_at">Opname, %1$s</string>
+    <plurals name="record_pending_count">
+        <item quantity="one">%d opname wacht</item>
+        <item quantity="other">%d opnames wachten</item>
+    </plurals>
     <string name="phone_not_connected">Telefoon niet verbonden</string>
     <string name="sign_in_on_phone">Log in op je telefoon</string>
     <string name="queued_count">%1$d wacht op telefoon</string>

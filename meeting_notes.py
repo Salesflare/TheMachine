@@ -86,8 +86,10 @@ def candidates(db, start):
     return [dict(r) for r in rows]
 
 
-def match(db, notes):
-    """The calendar event (a dict with id, title, occurred_at, metadata) these notes are of, or None."""
+def match(db, notes, overlap_only=False):
+    """The calendar event (a dict with id, title, occurred_at, metadata) these notes are of, or None. overlap_only: for
+    notes whose times are their only evidence (a watch recording): only a meeting they overlap counts, and only when
+    exactly one does."""
     if notes.get('kind') in PREFIX:  # added to the meeting itself: that meeting, while it is there
         found = meeting(db, _meeting_id(notes.get('source_id')))
         return dict(found) if found else None
@@ -113,7 +115,10 @@ def match(db, notes):
             # One ID can be on several invites (the owner's personal room): the one the meeting ran in comes first
             by_id.append(((overlap <= 0, abs(begun - start)), event))
             continue
-        if abs(begun - start) <= dt.timedelta(minutes=NEAR_MINUTES) or overlap >= 0.5 * max(60, (end - start).total_seconds()):
+        if overlap_only:
+            if overlap > 0:
+                by_time.append((False, event))
+        elif abs(begun - start) <= dt.timedelta(minutes=NEAR_MINUTES) or overlap >= 0.5 * max(60, (end - start).total_seconds()):
             by_time.append((host in _people(em), event))
     if by_id:
         by_id.sort(key=lambda x: x[0])

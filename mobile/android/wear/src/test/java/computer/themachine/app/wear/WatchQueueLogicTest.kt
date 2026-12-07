@@ -6,8 +6,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Unit tests for WatchQueueLogic: offline queueing for Mark done / Snooze / Talk, optimistic to-do hiding, forbidden
- * action rejection (never Send or Do it), and ordered flush on phone reconnect.
+ * Unit tests for WatchQueueLogic: offline queueing for Mark done / Snooze with the Machine they were made for,
+ * optimistic to-do hiding, forbidden action rejection (never Send or Do it), and ordered flush on phone reconnect.
  */
 class WatchQueueLogicTest {
     private class MemoryStorage : WatchQueueLogic.QueueStorage {
@@ -48,12 +48,12 @@ class WatchQueueLogicTest {
     }
 
     @Test
-    fun flushesOldestFirstAndStopsOnTransportFailure() {
+    fun flushesOldestFirstKeepsItemsUntilAckedAndStopsOnTransportFailure() {
         val storage = MemoryStorage()
         val queue = WatchQueueLogic(storage) { 2000L }
-        assertTrue(queue.enqueueTalk("talk-1", "What time is lunch?"))
-        assertTrue(queue.enqueueDecide("wear-2", "todo_a", "done"))
-        assertTrue(queue.enqueueTalk("talk-3", "Remind me to call Alex"))
+        assertTrue(queue.enqueueDecide("wear-1", "todo_a", "done", "0123456789abcdef"))
+        assertTrue(queue.enqueueDecide("wear-2", "todo_b", "snooze", "0123456789abcdef"))
+        assertTrue(queue.enqueueDecide("wear-3", "todo_c", "done", "0123456789abcdef"))
 
         val attempted = mutableListOf<String>()
         val sent = queue.flush { item ->
@@ -61,9 +61,22 @@ class WatchQueueLogicTest {
             item.id != "wear-2" // simulate phone dropping on 2nd item
         }
         assertEquals(1, sent)
-        assertEquals(listOf("talk-1", "wear-2"), attempted)
+        assertEquals(listOf("wear-1", "wear-2"), attempted)
+        assertEquals(3, queue.pending().size) // sent is not done: each waits for the phone's ack
 
-        queue.remove("talk-1")
-        assertEquals(listOf("wear-2", "talk-3"), queue.pending().map { it.id })
+        queue.remove("wear-1")
+        assertEquals(listOf("wear-2", "wear-3"), queue.pending().map { it.id })
+    }
+
+    @Test
+    fun itemsQueuedBeforeTheWatchKnewItsMachineTakeTheFirstOneNamed() {
+        val storage = MemoryStorage()
+        val queue = WatchQueueLogic(storage) { 3000L }
+        assertTrue(queue.enqueueDecide("wear-1", "todo_a", "done"))
+        assertTrue(queue.enqueueDecide("wear-2", "todo_b", "done", "aaaaaaaaaaaaaaaa"))
+        queue.bindUnpaired("not-a-pairing")
+        assertEquals("", queue.pending().first().pairing)
+        queue.bindUnpaired("bbbbbbbbbbbbbbbb")
+        assertEquals(listOf("bbbbbbbbbbbbbbbb", "aaaaaaaaaaaaaaaa"), queue.pending().map { it.pairing })
     }
 }

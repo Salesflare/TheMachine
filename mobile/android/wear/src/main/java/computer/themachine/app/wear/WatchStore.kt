@@ -12,16 +12,17 @@ import org.json.JSONObject
 /**
  * Private watch-side store under noBackupFilesDir:
  * - Caches the latest "For you" to-dos pushed from the phone app via DataClient.
- * - Persists offline actions (Mark done, Snooze, Talk) when the phone is away.
- * - Stages in-flight meeting recording WAV chunks until the Machine confirms receipt via phone ack, then deletes each
- *   chunk file immediately.
+ * - Persists offline actions (Mark done, Snooze) until the phone acks them, each with the pairing it was made for.
+ * - Stages meeting recording WAV chunks until the Machine confirms receipt via phone ack, then deletes each chunk file
+ *   immediately. A recording waiting to send is never deleted by age: it shows on the Record screen with Send now and
+ *   Discard, and goes once sent, discarded, or refused as made for another Machine (with a short note).
  * - Never stores Machine credentials, cookies, or URLs.
  */
 object WatchStore {
     private const val TODOS_FILE = "watch-todos.json"
     private const val QUEUE_FILE = "watch-queue.json"
     private const val AUDIO_DIR = "watch-audio"
-    private const val STALE_AUDIO_MS = 24L * 3_600_000L
+    private const val PAIRING_FILE = "pairing"
 
     @Volatile
     private var appContext: Context? = null
@@ -41,8 +42,12 @@ object WatchStore {
     private val _phoneConnected = MutableStateFlow(true)
     val phoneConnected: StateFlow<Boolean> = _phoneConnected.asStateFlow()
 
-    private val _talkState = MutableStateFlow<TalkUiState>(TalkUiState.Idle)
-    val talkState: StateFlow<TalkUiState> = _talkState.asStateFlow()
+    /** A short note for the owner (something that wasn't sent and why); cleared with a tap. */
+    private val _notice = MutableStateFlow<String?>(null)
+    val notice: StateFlow<String?> = _notice.asStateFlow()
+
+    private val _pendingRecordings = MutableStateFlow<List<PendingRecording>>(emptyList())
+    val pendingRecordings: StateFlow<List<PendingRecording>> = _pendingRecordings.asStateFlow()
 
     private val _liveTalkState = MutableStateFlow<LiveTalkUiState>(LiveTalkUiState.Idle)
     val liveTalkState: StateFlow<LiveTalkUiState> = _liveTalkState.asStateFlow()
@@ -63,6 +68,7 @@ object WatchStore {
             rawTodos = loadTodosFile(app)
             publishTodos()
             _queuedCount.value = queue().pending().size
+            refreshPendingRecordings(app)
         }
     }
 
@@ -82,7 +88,19 @@ object WatchStore {
         init(context)
         rawTodos = state
         saveTodosFile(ctx(), state)
+        queue().bindUnpaired(state.pairing)
         publishTodos()
+    }
+
+    /** The Machine the phone was last signed in to, as the phone named it ("" until it first did). */
+    fun currentPairing(): String = rawTodos.pairing.takeIf { WatchProtocol.PAIRING.matches(it) }.orEmpty()
+
+    fun showNotice(text: String) {
+        _notice.value = text
+    }
+
+    fun clearNotice() {
+        _notice.value = null
     }
 
     fun currentTodos(context: Context): WatchTodosState {
@@ -92,7 +110,7 @@ object WatchStore {
 
     fun enqueueDecide(context: Context, decisionId: String, todoId: String, action: String): Boolean {
         init(context)
-        val ok = queue().enqueueDecide(decisionId, todoId, action)
+        val ok = queue().enqueueDecide(decisionId, todoId, action, currentPairing())
         if (ok) {
             _queuedCount.value = queue().pending().size
             publishTodos()
@@ -100,24 +118,20 @@ object WatchStore {
         return ok
     }
 
-    fun enqueueTalk(context: Context, requestId: String, text: String): Boolean {
+    /**
+     * The phone's answer to a queued Mark done / Snooze: done, refused (dropped with its reason), or made for another
+     * Machine (dropped with a note). Anything else keeps it queued under the same id for the next try.
+     */
+    fun onActionAck(context: Context, id: String, ok: Boolean, permanent: Boolean, dropped: Boolean, error: String) {
         init(context)
-        val ok = queue().enqueueTalk(requestId, text)
-        if (ok) {
-            _queuedCount.value = queue().pending().size
-        }
-        return ok
-    }
-
-    fun removeQueued(context: Context, id: String) {
-        init(context)
-        queue().remove(id)
+        if (!ok && !permanent && !dropped) return
+        queue().remove(id) ?: return
         _queuedCount.value = queue().pending().size
         publishTodos()
-    }
-
-    fun setTalkState(state: TalkUiState) {
-        _talkState.value = state
+        when {
+            dropped -> showNotice(context.getString(R.string.notice_other_machine))
+            !ok -> showNotice(error.ifBlank { context.getString(R.string.notice_not_done) })
+        }
     }
 
     fun setLiveTalkState(state: LiveTalkUiState) {
@@ -135,6 +149,27 @@ object WatchStore {
     private fun sessionDir(context: Context, sessionId: String): File {
         require(WatchProtocol.SESSION_ID.matches(sessionId))
         return File(audioRoot(context), sessionId)
+    }
+
+    /** Tie a new recording to the Machine the phone is signed in to now (or the first one it names, if unknown). */
+    @Synchronized
+    fun bindRecording(context: Context, sessionId: String) {
+        init(context)
+        val dir = sessionDir(context, sessionId)
+        dir.mkdirs()
+        File(dir, PAIRING_FILE).writeText(currentPairing(), StandardCharsets.UTF_8)
+    }
+
+    /** The pairing a recording was made for; "" while neither it nor the watch knows one yet (then it waits). */
+    @Synchronized
+    fun recordingPairing(context: Context, sessionId: String): String {
+        init(context)
+        val f = File(sessionDir(context, sessionId), PAIRING_FILE)
+        val saved = if (f.isFile) runCatching { f.readText(StandardCharsets.UTF_8).trim() }.getOrDefault("") else ""
+        if (WatchProtocol.PAIRING.matches(saved)) return saved
+        val now = currentPairing()
+        if (now.isNotEmpty()) f.writeText(now, StandardCharsets.UTF_8)
+        return now
     }
 
     @Synchronized
@@ -203,20 +238,30 @@ object WatchStore {
 
     @Synchronized
     fun pendingAudioSessions(context: Context): List<String> {
-        init(context)
         val root = audioRoot(context)
         if (!root.isDirectory) return emptyList()
-        val now = System.currentTimeMillis()
-        val out = mutableListOf<String>()
-        for (dir in root.listFiles().orEmpty()) {
-            if (!dir.isDirectory || !WatchProtocol.SESSION_ID.matches(dir.name)) continue
-            if (now - dir.lastModified() > STALE_AUDIO_MS) {
-                dir.deleteRecursively()
-            } else {
-                out.add(dir.name)
-            }
-        }
-        return out.sorted()
+        return root.listFiles().orEmpty()
+            .filter { it.isDirectory && WatchProtocol.SESSION_ID.matches(it.name) }
+            .map { it.name }
+            .sorted()
+    }
+
+    /** Recordings still waiting to reach the Machine (not the one being recorded right now), for the Record screen. */
+    @Synchronized
+    fun refreshPendingRecordings(context: Context) {
+        val active = (recordingTracker.state as? RecordingUiState.Recording)?.sessionId
+        _pendingRecordings.value = pendingAudioSessions(context)
+            .filter { it != active }
+            .map { sid -> PendingRecording(sid, readPendingMeetingFinish(context, sid)?.startedAt.orEmpty()) }
+    }
+
+    /** The owner discarded a waiting recording: its audio goes from the watch now. */
+    @Synchronized
+    fun discardRecording(context: Context, sessionId: String) {
+        init(context)
+        if (!WatchProtocol.SESSION_ID.matches(sessionId)) return
+        sessionDir(context, sessionId).deleteRecursively()
+        refreshPendingRecordings(context)
     }
 
     @Synchronized
@@ -235,12 +280,16 @@ object WatchStore {
     }
 
     @Synchronized
-    fun onMeetingDone(context: Context, sessionId: String, ok: Boolean, matched: Boolean, title: String, writingNotes: Boolean, empty: Boolean, error: String) {
+    fun onMeetingDone(context: Context, sessionId: String, ok: Boolean, matched: Boolean, title: String, writingNotes: Boolean, empty: Boolean, error: String, dropped: Boolean = false) {
         init(context)
-        if (WatchProtocol.SESSION_ID.matches(sessionId) && ok) {
+        if (WatchProtocol.SESSION_ID.matches(sessionId) && (ok || dropped)) {
             sessionDir(context, sessionId).deleteRecursively()
         }
-        if (ok) {
+        refreshPendingRecordings(context)
+        if (dropped) {
+            if ((recordingTracker.state as? RecordingUiState.Finalizing)?.sessionId == sessionId) recordingTracker.reset()
+            showNotice(context.getString(R.string.notice_recording_other_machine))
+        } else if (ok) {
             recordingTracker.onCompleted(sessionId, matched, title, writingNotes, empty)
         } else {
             recordingTracker.onError(error.ifBlank { context.getString(R.string.phone_not_connected) })
@@ -275,6 +324,7 @@ object WatchStore {
                 count = obj.optInt("count", items.size),
                 todos = items,
                 updatedAt = obj.optString("updated_at", ""),
+                pairing = obj.optString("pairing", ""),
             )
         }.getOrDefault(WatchTodosState())
     }
@@ -295,6 +345,7 @@ object WatchStore {
                 .put("count", state.count)
                 .put("todos", arr)
                 .put("updated_at", state.updatedAt)
+                .put("pairing", state.pairing)
             val tmp = File(context.noBackupFilesDir, "$TODOS_FILE.tmp")
             tmp.writeText(obj.toString(), StandardCharsets.UTF_8)
             tmp.renameTo(File(context.noBackupFilesDir, TODOS_FILE))
@@ -310,14 +361,14 @@ object WatchStore {
                     val o = arr.optJSONObject(i) ?: return@mapNotNull null
                     val id = o.optString("id", "")
                     val kind = o.optString("kind", "")
-                    if (id.isEmpty() || kind.isEmpty()) return@mapNotNull null
+                    if (id.isEmpty() || kind != WatchQueueLogic.KIND_DECIDE) return@mapNotNull null
                     QueuedWatchAction(
                         id = id,
                         kind = kind,
                         todoId = o.optString("todo_id", ""),
                         action = o.optString("action", ""),
-                        text = o.optString("text", ""),
                         createdAtMs = o.optLong("created_at", 0L),
+                        pairing = o.optString("pairing", ""),
                     )
                 }
             }.getOrDefault(emptyList())
@@ -333,8 +384,8 @@ object WatchStore {
                             .put("kind", item.kind)
                             .put("todo_id", item.todoId)
                             .put("action", item.action)
-                            .put("text", item.text)
-                            .put("created_at", item.createdAtMs),
+                            .put("created_at", item.createdAtMs)
+                            .put("pairing", item.pairing),
                     )
                 }
                 val tmp = File(file.parentFile, "${file.name}.tmp")

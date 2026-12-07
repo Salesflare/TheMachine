@@ -71,57 +71,47 @@ class WearBackendTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'Only the owner'):
                 self.app.action(name, {}, owner_dashboard=False)
 
-    def test_wear_talk_routes_question_to_chat_and_action_to_todo_by_meaning(self):
-        self.store.commit_page('mail', {}, [{
-            'account_id': 'mail', 'source_id': 'm1', 'kind': 'gmail.message',
-            'occurred_at': '2026-12-07T10:00:00+00:00', 'title': 'Contract status',
-            'body': 'Sam confirmed the contract is signed and sent.', 'deleted': False,
-            'metadata': {'from': 'Sam <sam@acme.example>', 'thread_id': 't1'},
-        }])
-        prompts = []
+    def test_talk_is_the_dashboards_own_talk_live_with_no_one_shot_path(self):
+        self.assertNotIn('wear_talk', actions.OWNER_ACTIONS)
+        self.assertFalse(hasattr(self.app, 'wear_talk'))
 
-        def model(config, prompt):
-            prompts.append(prompt)
-            if 'reply with one JSON object only' in prompt:
-                if 'contract' in prompt.lower():
-                    return json.dumps({'question': True, 'person': None, 'said_by': 'both', 'from': None, 'to': None, 'ago': None, 'about': 'contract', 'where': None, 'connections': []})
-                return json.dumps({'question': False, 'person': None, 'said_by': 'both', 'from': None, 'to': None, 'ago': None, 'about': '', 'where': None, 'connections': []})
-            return 'Sam confirmed the contract is signed. [1]'
+    def test_meeting_clips_use_voice_inputs_own_engine_choice(self):
+        calls = []
+        self.app.voice_transcribe = lambda frames, secs, prefs: (calls.append(prefs['language']), ({'text': ' Hello there. ', 'language': 'nl'}, 'local'))[1]
+        heard = self.app._wear_transcribe(b'\x00\x01' * voice_input.RATE, 1.0, 'nl')
+        self.assertEqual(heard, {'text': 'Hello there.', 'language': 'nl'})
+        self.assertEqual(calls, ['nl'])
+        self.app.voice_transcribe = lambda frames, secs, prefs: (None, None)   # this Machine's own engine still getting ready
+        self.assertEqual(self.app._wear_transcribe(b'\x00\x01' * voice_input.RATE, 1.0), {'pending': True})
 
-        self.app.ask_model = model
-        # Question -> Chat answer, using a single plan turn + one answer turn
-        chat = self.act('wear_talk', {'text': 'Did Sam sign the contract?'})
-        self.assertEqual(chat['kind'], 'chat')
-        self.assertIn('Sam confirmed', chat['reply'])
-        self.assertEqual(len(prompts), 2)
+    def test_a_recording_is_only_matched_to_a_meeting_it_overlaps_alone(self):
+        self.store.commit_page('cal', {}, [
+            a.calendar_event(CAL, raw_event('client', 'Client call', '2026-12-07T10:15:00+00:00', '2026-12-07T11:00:00+00:00'), 'UTC'),
+            a.calendar_event(CAL, raw_event('one', 'Planning', '2026-12-07T12:00:00+00:00', '2026-12-07T13:00:00+00:00'), 'UTC'),
+            a.calendar_event(CAL, raw_event('two', 'Review', '2026-12-07T12:30:00+00:00', '2026-12-07T13:30:00+00:00'), 'UTC'),
+        ])
+        self.app.notes_model = None
+        segments = [{'seq': 0, 'text': 'A private chat.', 'seconds': 30.0}]
+        # Ends at 10:02, the client call starts at 10:15: no overlap, so it is its own notes (the old 20-minute rule matched it)
+        alone = self.act('wear_meeting_finish', {'session_id': 'sess_private1', 'started_at': '2026-12-07T09:55:00+00:00',
+                                                 'ended_at': '2026-12-07T10:02:00+00:00', 'segments': segments})
+        self.assertFalse(alone['matched'])
         with self.store.connect() as db:
-            self.assertEqual(db.execute('SELECT COUNT(*) FROM suggestions').fetchone()[0], 0)
-
-        # Action -> New to-do with via='wear', using only the plan turn
-        prompts.clear()
-        todo = self.act('wear_talk', {'text': 'Call the dentist tomorrow morning'})
-        self.assertEqual(todo['kind'], 'todo')
-        self.assertEqual(todo['reply'], f"Added: {todo['title']}")
-        self.assertEqual(len(prompts), 1)
-        with self.store.connect() as db:
-            meta = json.loads(db.execute("SELECT metadata FROM events WHERE kind='owner.card'").fetchone()[0])
-        self.assertEqual(meta.get('via'), 'wear')
-
-        # Unanswered question stays chat (never silently turned into a to-do)
-        def unanswered_model(config, prompt):
-            if 'reply with one JSON object only' in prompt:
-                return json.dumps({'question': True, 'person': None, 'said_by': 'both', 'from': None, 'to': None, 'ago': None, 'about': 'jupiter', 'where': None, 'connections': []})
-            return 'NONE'
-
-        self.app.ask_model = unanswered_model
-        miss = self.act('wear_talk', {'text': 'Did anyone write about Jupiter?'})
-        self.assertEqual(miss['kind'], 'chat')
-        self.assertIn('found nothing', miss['reply'].lower())
-        with self.store.connect() as db:
-            self.assertEqual(db.execute('SELECT COUNT(*) FROM suggestions').fetchone()[0], 1)
-
-        with self.assertRaises(ValueError):
-            self.act('wear_talk', {'text': '   '})
+            self.assertIsNotNone(db.execute("SELECT 1 FROM events WHERE source_id='wear:sess_private1:transcript'").fetchone())
+            client = db.execute("SELECT * FROM events WHERE source_id='client'").fetchone()
+            self.assertIsNone(meeting_notes.added(db, client, meeting_notes.TRANSCRIPT))
+            # Other notes keep the old rule: a start near the meeting's still counts there
+            probe = {'occurred_at': '2026-12-07T09:55:00+00:00', 'metadata': {'start_at': '2026-12-07T09:55:00+00:00', 'end_at': '2026-12-07T10:02:00+00:00'}}
+            self.assertEqual(meeting_notes.match(db, probe)['source_id'], 'client')
+        # Two meetings overlap it: no guess
+        both = self.act('wear_meeting_finish', {'session_id': 'sess_overlap2', 'started_at': '2026-12-07T12:20:00+00:00',
+                                                'ended_at': '2026-12-07T12:50:00+00:00', 'segments': segments})
+        self.assertFalse(both['matched'])
+        # Exactly one overlaps: that meeting
+        one = self.act('wear_meeting_finish', {'session_id': 'sess_overlap1', 'started_at': '2026-12-07T10:20:00+00:00',
+                                               'ended_at': '2026-12-07T10:40:00+00:00', 'segments': segments})
+        self.assertTrue(one['matched'])
+        self.assertEqual(one['title'], 'Client call')
 
     def test_wear_todos_returns_for_you_count_order_and_summary_without_send_or_do_it(self):
         with self.store.connect() as db:

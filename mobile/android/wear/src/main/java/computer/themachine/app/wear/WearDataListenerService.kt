@@ -12,10 +12,11 @@ import org.json.JSONObject
 /**
  * Receives pushes from the companion phone app over the Wearable Data Layer:
  * - /machine/todos (DataClient): refreshes cached "For you" to-dos, Tiles, and Complication.
- * - /machine/wear/talk/reply: displays the Machine's short reply for one press to talk.
- * - /machine/wear/action/ack: clears confirmed Mark done / Snooze actions from the watch offline queue.
+ * - /machine/wear/action/ack: clears Mark done / Snooze from the watch queue once done, refused (with a note) or
+ *   made for another Machine (with a note); keeps it queued when it couldn't get through.
  * - /machine/wear/meeting/ack: deletes the watch's local WAV chunk immediately once the Machine confirms receipt.
- * - /machine/wear/meeting/done: deletes the session folder and shows the meeting notes confirmation.
+ * - /machine/wear/meeting/done: deletes the session folder and shows the meeting notes confirmation (or, for a
+ *   recording made for another Machine, deletes it with a note).
  * - Capability machine_phone: tracks phone availability and flushes offline actions + pending audio on reconnect.
  */
 class WearDataListenerService : WearableListenerService() {
@@ -32,6 +33,7 @@ class WearDataListenerService : WearableListenerService() {
                     count = map.getInt("count", 0),
                     todosJson = map.getString("todos_json", "[]"),
                     updatedAt = map.getString("updated_at", ""),
+                    pairing = map.getString("pairing", ""),
                 )
                 changed = true
             }
@@ -45,28 +47,17 @@ class WearDataListenerService : WearableListenerService() {
         WatchStore.setPhoneConnected(true)
         val json = runCatching { JSONObject(String(event.data, StandardCharsets.UTF_8)) }.getOrNull() ?: return
         when (event.path) {
-            WatchProtocol.PATH_TALK_REPLY -> {
-                val reqId = json.optString("id", "")
-                if (reqId.isNotEmpty()) WatchStore.removeQueued(app, reqId)
-                val spoken = (WatchStore.talkState.value as? TalkUiState.Sending)?.spokenText.orEmpty()
-                if (json.optBoolean("ok", false)) {
-                    WatchStore.setTalkState(
-                        TalkUiState.Replied(
-                            spokenText = spoken,
-                            kind = json.optString("kind", "chat"),
-                            reply = json.optString("reply", ""),
-                            title = json.optString("title", ""),
-                        ),
-                    )
-                } else {
-                    val error = json.optString("error", "").ifBlank { getString(R.string.phone_not_connected) }
-                    WatchStore.setTalkState(TalkUiState.Error(spoken, error))
-                }
-            }
             WatchProtocol.PATH_ACTION_ACK -> {
                 val id = json.optString("id", "")
                 if (id.isNotEmpty()) {
-                    WatchStore.removeQueued(app, id)
+                    WatchStore.onActionAck(
+                        app,
+                        id,
+                        ok = json.optBoolean("ok", false),
+                        permanent = json.optBoolean("permanent", false),
+                        dropped = json.optBoolean("dropped", false),
+                        error = json.optString("error", ""),
+                    )
                     PhoneBridge.requestSurfaceUpdates(app)
                 }
             }
@@ -88,6 +79,7 @@ class WearDataListenerService : WearableListenerService() {
                     writingNotes = json.optBoolean("writing_notes", false),
                     empty = json.optBoolean("empty", false),
                     error = json.optString("error", ""),
+                    dropped = json.optBoolean("dropped", false),
                 )
             }
         }

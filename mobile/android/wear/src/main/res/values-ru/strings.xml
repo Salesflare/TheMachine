@@ -29,13 +29,6 @@
     <string name="talk_channel">Разговор в реальном времени</string>
     <string name="talk_notification_title">Разговор</string>
     <string name="talk_ongoing_template">Разговор #time#</string>
-    <string name="talk_prompt">Спросите или добавьте задачу</string>
-    <string name="talk_thinking">Думаю…</string>
-    <string name="talk_again">Сказать ещё раз</string>
-    <string name="talk_kind_chat">Чат</string>
-    <string name="talk_kind_todo">Задача добавлена</string>
-    <string name="talk_queued">Сохранено: отправится, когда телефон подключится.</string>
-    <string name="talk_no_speech">Распознавание речи недоступно на этих часах.</string>
     <string name="todos_label">Для вас</string>
     <string name="todos_count_label">Задачи</string>
     <string name="todos_more">Ещё %1$d</string>
@@ -43,7 +36,6 @@
     <string name="todo_due">Срок %1$s</string>
     <string name="action_mark_done">Отметить готовым</string>
     <string name="action_snooze">Отложить</string>
-    <string name="action_queued">Сохранено: отправится, когда телефон подключится.</string>
     <string name="action_done">Отмечено готовым</string>
     <string name="action_snoozed">Отложено</string>
     <string name="record_meeting">Записать встречу</string>
@@ -65,6 +57,22 @@
     <string name="record_channel">Запись встречи</string>
     <string name="record_notification_title">Запись встречи</string>
     <string name="record_ongoing_template">Запись #time#</string>
+    <string name="todo_overdue">Просрочено</string>
+    <string name="todo_due_today">Срок сегодня</string>
+    <string name="todo_due_tomorrow">Срок завтра</string>
+    <string name="notice_other_machine">Не отправлено: это было для другой Machine.</string>
+    <string name="notice_recording_other_machine">Запись не отправлена: она была для другой Machine.</string>
+    <string name="notice_not_done">Machine не смогла это сделать.</string>
+    <string name="record_discard">Удалить</string>
+    <string name="record_send_now">Отправить сейчас</string>
+    <string name="record_pending_one">Запись</string>
+    <string name="record_pending_at">Запись, %1$s</string>
+    <plurals name="record_pending_count">
+        <item quantity="one">%d запись ждёт</item>
+        <item quantity="few">%d записи ждут</item>
+        <item quantity="many">%d записей ждут</item>
+        <item quantity="other">%d записи ждут</item>
+    </plurals>
     <string name="phone_not_connected">Телефон не подключён</string>
     <string name="sign_in_on_phone">Войдите на телефоне</string>
     <string name="queued_count">В очереди: %1$d</string>

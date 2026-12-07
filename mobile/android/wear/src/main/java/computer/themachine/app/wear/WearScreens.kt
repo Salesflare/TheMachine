@@ -28,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -107,6 +108,40 @@ private fun ConnectionBanner(
     }
 }
 
+/** A short note for the owner (what wasn't sent and why); a tap clears it. */
+@Composable
+private fun NoticeChip(text: String, onClick: () -> Unit) {
+    Card(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
+        Text(
+            text = text,
+            color = WearColors.OfflineAmber,
+            style = MaterialTheme.typography.labelSmall,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+}
+
+/** Due date in words, in the watch's language: "Due tomorrow", "Due Thu", "Due Dec 18", "Overdue". */
+@Composable
+fun dueText(due: String): String? {
+    val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
+    return when (val words = WatchProtocol.dueWords(due, java.time.LocalDate.now(), locale)) {
+        null -> null
+        DueWords.Overdue -> stringResource(R.string.todo_overdue)
+        DueWords.Today -> stringResource(R.string.todo_due_today)
+        DueWords.Tomorrow -> stringResource(R.string.todo_due_tomorrow)
+        is DueWords.On -> stringResource(R.string.todo_due, words.day)
+        is DueWords.Date -> stringResource(
+            R.string.todo_due,
+            java.time.format.DateTimeFormatter.ofPattern(
+                android.text.format.DateFormat.getBestDateTimePattern(locale, "MMMd"),
+                locale,
+            ).format(words.day),
+        )
+    }
+}
+
 @Composable
 private fun StatusChip(text: String, tint: Color, iconRes: Int) {
     Row(
@@ -150,6 +185,9 @@ fun HomeScreen(
     onTodosClick: () -> Unit,
     onRecordClick: () -> Unit,
     liveTalkState: LiveTalkUiState = LiveTalkUiState.Idle,
+    notice: String? = null,
+    onNoticeClick: () -> Unit = {},
+    pendingRecordings: Int = 0,
 ) {
     WearListScreen {
         item {
@@ -160,6 +198,9 @@ fun HomeScreen(
                     style = MaterialTheme.typography.titleSmall,
                 )
             }
+        }
+        if (notice != null) {
+            item { NoticeChip(notice, onNoticeClick) }
         }
         if (!phoneConnected || !todosState.signedIn || queuedCount > 0) {
             item {
@@ -271,6 +312,18 @@ fun HomeScreen(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
+                    },
+                    secondaryLabel = if (pendingRecordings > 0) {
+                        {
+                            Text(
+                                text = pluralStringResource(R.plurals.record_pending_count, pendingRecordings, pendingRecordings),
+                                color = WearColors.OfflineAmber,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    } else {
+                        null
                     },
                 )
             }
@@ -892,175 +945,6 @@ private fun LiveTalkActiveContent(
 }
 
 /**
- * Legacy quick-ask result screen kept for backwards compatibility.
- */
-@Composable
-fun TalkScreen(
-    talkState: TalkUiState,
-    phoneConnected: Boolean,
-    onTalkAgain: () -> Unit,
-    onDone: () -> Unit,
-) {
-    WearListScreen {
-        item {
-            ListHeader {
-                Text(
-                    text = stringResource(R.string.talk_button),
-                    color = WearColors.Primary,
-                    style = MaterialTheme.typography.titleSmall,
-                )
-            }
-        }
-        when (talkState) {
-            TalkUiState.Idle -> {
-                item {
-                    Button(
-                        onClick = onTalkAgain,
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = WearColors.Primary,
-                            contentColor = WearColors.OnPrimary,
-                        ),
-                        icon = {
-                            Icon(painter = painterResource(R.drawable.ic_mic), contentDescription = null, modifier = Modifier.size(20.dp))
-                        },
-                        label = { Text(stringResource(R.string.talk_button)) },
-                    )
-                }
-            }
-            is TalkUiState.Sending -> {
-                if (talkState.spokenText.isNotEmpty()) {
-                    item {
-                        Text(
-                            text = "“${talkState.spokenText}”",
-                            color = WearColors.OnSurfaceDim,
-                            style = MaterialTheme.typography.bodySmall,
-                            textAlign = TextAlign.Center,
-                            maxLines = 3,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.padding(horizontal = 4.dp),
-                        )
-                    }
-                }
-                if (talkState.queuedOffline || !phoneConnected) {
-                    item {
-                        StatusChip(
-                            text = stringResource(R.string.phone_not_connected),
-                            tint = WearColors.OfflineAmber,
-                            iconRes = R.drawable.ic_phone_off,
-                        )
-                    }
-                    item {
-                        Text(
-                            text = stringResource(R.string.talk_queued),
-                            color = WearColors.OnSurface,
-                            style = MaterialTheme.typography.bodySmall,
-                            textAlign = TextAlign.Center,
-                        )
-                    }
-                    item {
-                        FilledTonalButton(
-                            onClick = onDone,
-                            modifier = Modifier.fillMaxWidth(),
-                            label = { Text(stringResource(R.string.done_button)) },
-                        )
-                    }
-                } else {
-                    item {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            modifier = Modifier.padding(vertical = 8.dp),
-                        ) {
-                            CircularProgressIndicator(modifier = Modifier.size(28.dp))
-                            Spacer(Modifier.height(8.dp))
-                            Text(
-                                text = stringResource(R.string.talk_thinking),
-                                color = WearColors.OnSurface,
-                                style = MaterialTheme.typography.bodyMedium,
-                            )
-                        }
-                    }
-                }
-            }
-            is TalkUiState.Replied -> {
-                item {
-                    val badge = if (talkState.kind == "todo") {
-                        stringResource(R.string.talk_kind_todo)
-                    } else {
-                        stringResource(R.string.talk_kind_chat)
-                    }
-                    Text(
-                        text = badge,
-                        color = WearColors.OnPrimary,
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(WearColors.Primary)
-                            .padding(horizontal = 8.dp, vertical = 2.dp),
-                    )
-                }
-                item {
-                    Card(
-                        onClick = {},
-                        enabled = false,
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Text(
-                            text = talkState.reply.ifBlank { talkState.title },
-                            color = WearColors.OnSurface,
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
-                    }
-                }
-                item {
-                    Button(
-                        onClick = onTalkAgain,
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = WearColors.Primary,
-                            contentColor = WearColors.OnPrimary,
-                        ),
-                        icon = {
-                            Icon(painter = painterResource(R.drawable.ic_mic), contentDescription = null, modifier = Modifier.size(18.dp))
-                        },
-                        label = { Text(stringResource(R.string.talk_again)) },
-                    )
-                }
-                item {
-                    OutlinedButton(
-                        onClick = onDone,
-                        modifier = Modifier.fillMaxWidth(),
-                        label = { Text(stringResource(R.string.done_button)) },
-                    )
-                }
-            }
-            is TalkUiState.Error -> {
-                item {
-                    Text(
-                        text = talkState.message,
-                        color = WearColors.OfflineAmber,
-                        style = MaterialTheme.typography.bodyMedium,
-                        textAlign = TextAlign.Center,
-                    )
-                }
-                item {
-                    Button(
-                        onClick = onTalkAgain,
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = WearColors.Primary,
-                            contentColor = WearColors.OnPrimary,
-                        ),
-                        label = { Text(stringResource(R.string.talk_again)) },
-                    )
-                }
-            }
-        }
-    }
-}
-
-/**
  * Feature 2: "For you" to-dos list. Tapping any item opens TodoDetailScreen (Mark done / Snooze only).
  */
 @Composable
@@ -1123,10 +1007,10 @@ fun TodosListScreen(
                             overflow = TextOverflow.Ellipsis,
                         )
                     }
-                    if (!todo.due.isNullOrEmpty()) {
+                    dueText(todo.due.orEmpty())?.let { due ->
                         Spacer(Modifier.height(2.dp))
                         Text(
-                            text = stringResource(R.string.todo_due, todo.due),
+                            text = due,
                             color = WearColors.Primary,
                             style = MaterialTheme.typography.labelSmall,
                             maxLines = 1,
@@ -1184,10 +1068,10 @@ fun TodoDetailScreen(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                if (!todo.due.isNullOrEmpty()) {
+                dueText(todo.due.orEmpty())?.let { due ->
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        text = stringResource(R.string.todo_due, todo.due),
+                        text = due,
                         color = WearColors.Primary,
                         style = MaterialTheme.typography.labelSmall,
                     )
@@ -1272,10 +1156,16 @@ fun RecordScreen(
     onStartRecording: () -> Unit,
     onStopRecording: () -> Unit,
     onDone: () -> Unit,
+    pending: List<PendingRecording> = emptyList(),
+    onSendPending: () -> Unit = {},
+    onDiscardPending: (String) -> Unit = {},
 ) {
     WearListScreen {
         when (recordingState) {
             RecordingUiState.Idle -> {
+                if (pending.isNotEmpty()) {
+                    pendingRecordingItems(pending, phoneConnected, onSendPending, onDiscardPending)
+                }
                 item {
                     Text(
                         text = stringResource(R.string.record_meeting),
@@ -1541,4 +1431,70 @@ private fun ActiveRecordingContent(
             },
         )
     }
+}
+
+/**
+ * Recordings waiting on the watch to reach the Machine: never deleted by age. Send now tries again; Discard deletes
+ * one for good (here and on the phone).
+ */
+private fun ScalingLazyListScope.pendingRecordingItems(
+    pending: List<PendingRecording>,
+    phoneConnected: Boolean,
+    onSend: () -> Unit,
+    onDiscard: (String) -> Unit,
+) {
+    item {
+        Text(
+            text = pluralStringResource(R.plurals.record_pending_count, pending.size, pending.size),
+            color = WearColors.OfflineAmber,
+            style = MaterialTheme.typography.labelMedium,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(top = 2.dp),
+        )
+    }
+    item {
+        FilledTonalButton(
+            onClick = onSend,
+            enabled = phoneConnected,
+            modifier = Modifier.fillMaxWidth(),
+            label = {
+                Text(
+                    text = if (phoneConnected) stringResource(R.string.record_send_now) else stringResource(R.string.phone_not_connected),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            },
+        )
+    }
+    items(pending, key = { it.sessionId }) { rec ->
+        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
+            Text(
+                text = recordingLabel(rec.startedAt),
+                color = WearColors.OnSurface,
+                style = MaterialTheme.typography.bodySmall,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                modifier = Modifier.padding(top = 4.dp, bottom = 2.dp),
+            )
+            OutlinedButton(
+                onClick = { onDiscard(rec.sessionId) },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text(stringResource(R.string.record_discard)) },
+            )
+        }
+    }
+}
+
+/** "Recording, Dec 4, 10:02" in the watch's language, from the recording's start time. */
+@Composable
+private fun recordingLabel(startedAt: String): String {
+    val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
+    val at = runCatching {
+        java.time.OffsetDateTime.parse(startedAt).atZoneSameInstant(java.time.ZoneId.systemDefault())
+    }.getOrNull() ?: return stringResource(R.string.record_pending_one)
+    val text = java.time.format.DateTimeFormatter.ofPattern(
+        android.text.format.DateFormat.getBestDateTimePattern(locale, "MMMd jmm"),
+        locale,
+    ).format(at)
+    return stringResource(R.string.record_pending_at, text)
 }

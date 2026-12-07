@@ -15,8 +15,8 @@ internal val SampleWatchTodos = WatchTodosState(
     signedIn = true,
     count = 3,
     todos = listOf(
-        WatchTodo("todo_1", "Reply to Sam about Friday", "Confirm 14:00 at the studio", "2026-12-08"),
-        WatchTodo("todo_2", "Review Q4 budget notes", "Alex shared updated figures", "2026-12-10"),
+        WatchTodo("todo_1", "Reply to Sam about Friday", "Confirm 14:00 at the studio", java.time.LocalDate.now().plusDays(1).toString()),
+        WatchTodo("todo_2", "Review Q4 budget notes", "Alex shared updated figures", java.time.LocalDate.now().plusDays(3).toString()),
         WatchTodo("todo_3", "Pay studio electricity bill", "$142 due Monday"),
     ),
     updatedAt = "2026-12-07T10:00:00Z",

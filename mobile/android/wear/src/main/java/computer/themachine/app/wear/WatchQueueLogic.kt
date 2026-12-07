@@ -3,11 +3,13 @@ package computer.themachine.app.wear
 /**
  * Pure Kotlin offline action queue for the watch.
  *
- * When the phone is away:
- * - Mark done / Snooze actions and spoken Talk messages are queued on the watch (up to MAX_ITEMS).
+ * - Mark done / Snooze are queued on the watch (up to MAX_ITEMS) under one decision id, with the pairing (the Machine
+ *   the phone was signed in to) they were made for.
  * - Queued Mark done / Snooze actions are optimistically hidden from the visible to-do list and count right away.
  * - Forbidden actions (Send, Do it / prepare / accept) are never accepted or queued.
- * - When the phone reconnects, pending items flush oldest-first and drop once confirmed.
+ * - Each flush sends every pending item, oldest first, with its own id; an item leaves only when the phone acks it as
+ *   done, refused, or made for another Machine. A failure to get through keeps it for the next flush (phone back, app
+ *   opened), and the Machine takes the same decision id only once.
  */
 class WatchQueueLogic(
     private val storage: QueueStorage,
@@ -22,7 +24,7 @@ class WatchQueueLogic(
     fun pending(): List<QueuedWatchAction> = storage.load()
 
     @Synchronized
-    fun enqueueDecide(decisionId: String, todoId: String, action: String): Boolean {
+    fun enqueueDecide(decisionId: String, todoId: String, action: String, pairing: String = ""): Boolean {
         if (action !in WatchProtocol.ALLOWED_ACTIONS) return false
         if (!WatchProtocol.TODO_ID.matches(todoId) || !decisionId.startsWith("wear-")) return false
         val current = storage.load().toMutableList()
@@ -36,6 +38,7 @@ class WatchQueueLogic(
                 todoId = todoId,
                 action = action,
                 createdAtMs = clock(),
+                pairing = pairing,
             ),
         )
         trimAndSave(current)
@@ -43,28 +46,20 @@ class WatchQueueLogic(
     }
 
     @Synchronized
-    fun enqueueTalk(requestId: String, text: String): Boolean {
-        val clean = text.trim().take(WatchProtocol.TALK_MAX_CHARS)
-        if (requestId.isBlank() || clean.isEmpty()) return false
-        val current = storage.load().toMutableList()
-        if (current.any { it.id == requestId }) return true
-        current.add(
-            QueuedWatchAction(
-                id = requestId,
-                kind = KIND_TALK,
-                text = clean,
-                createdAtMs = clock(),
-            ),
-        )
-        trimAndSave(current)
-        return true
-    }
-
-    @Synchronized
-    fun remove(id: String) {
+    fun remove(id: String): QueuedWatchAction? {
         val current = storage.load()
-        val next = current.filterNot { it.id == id }
-        if (next.size != current.size) storage.save(next)
+        val gone = current.firstOrNull { it.id == id } ?: return null
+        storage.save(current.filterNot { it.id == id })
+        return gone
+    }
+
+    /** Items queued before the watch knew any pairing belong to the first one the phone names. */
+    @Synchronized
+    fun bindUnpaired(pairing: String) {
+        if (!WatchProtocol.PAIRING.matches(pairing)) return
+        val current = storage.load()
+        if (current.none { it.pairing.isEmpty() }) return
+        storage.save(current.map { if (it.pairing.isEmpty()) it.copy(pairing = pairing) else it })
     }
 
     /** Hide to-dos that the user already marked done or snoozed offline so the watch reflects their tap immediately. */
@@ -85,9 +80,8 @@ class WatchQueueLogic(
     }
 
     /**
-     * Flush queued actions through [sender] oldest-first. Stops on the first transport failure (phone away again) so
-     * ordering is preserved; items sent successfully stay queued for decide only until ack or are removed on send
-     * according to [removeOnSend].
+     * Send queued actions through [sender] oldest-first. Stops on the first transport failure (phone away again).
+     * Items stay queued until the phone's ack removes them ([remove]).
      */
     @Synchronized
     fun flush(sender: (QueuedWatchAction) -> Boolean): Int {
@@ -107,7 +101,6 @@ class WatchQueueLogic(
 
     companion object {
         const val KIND_DECIDE = "decide"
-        const val KIND_TALK = "talk"
         const val MAX_ITEMS = 50
     }
 }

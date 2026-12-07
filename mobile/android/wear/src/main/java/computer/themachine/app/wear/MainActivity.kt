@@ -1,7 +1,9 @@
 package computer.themachine.app.wear
 
 import android.Manifest
+import android.content.Context
 import android.content.Intent
+import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.os.Bundle
 import android.os.SystemClock
@@ -15,10 +17,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
 import androidx.wear.compose.material3.AppScaffold
+import java.security.MessageDigest
+import java.security.SecureRandom
 
 /**
  * Wear OS entry point for The Machine:
  * - Full Talk live (sidebar Talk from Tile, main screen, or long-press side button; per-to-do Talk from detail screen).
+ *   The activity is exported (launcher, assistant), so a launch only starts Talk at once when it is our own: the Talk
+ *   tile (it carries this app's private launch key) or the system's long-press assistant. Any other app's launch opens
+ *   the Talk screen, where the owner taps Talk.
  * - "For you" to-dos list and detail screen (Talk, Mark done, and Snooze; never a direct Send or Do it button).
  * - Meeting notes recording (explicit consent line + explicit Start press -> MeetingRecorderService).
  */
@@ -84,6 +91,8 @@ class MainActivity : ComponentActivity() {
                 val liveTalkState by WatchStore.liveTalkState.collectAsState()
                 val recordingState by WatchStore.recordingState.collectAsState()
                 val queuedCount by WatchStore.queuedCount.collectAsState()
+                val notice by WatchStore.notice.collectAsState()
+                val pendingRecordings by WatchStore.pendingRecordings.collectAsState()
 
                 BackHandler(enabled = route !is Route.Home) {
                     route = when (route) {
@@ -103,7 +112,10 @@ class MainActivity : ComponentActivity() {
                             nowElapsedMsProvider = { SystemClock.elapsedRealtime() },
                             onTalkClick = { openOrStartSidebarTalk() },
                             onTodosClick = { route = Route.Todos },
-                            onRecordClick = { route = Route.Record },
+                            onRecordClick = { openRecord() },
+                            notice = notice,
+                            onNoticeClick = { WatchStore.clearNotice() },
+                            pendingRecordings = pendingRecordings.size,
                         )
 
                         Route.Talk -> LiveTalkScreen(
@@ -167,6 +179,9 @@ class MainActivity : ComponentActivity() {
                                 WatchStore.publishRecordingState()
                                 route = Route.Home
                             },
+                            pending = pendingRecordings,
+                            onSendPending = { PhoneBridge.retryPending(applicationContext) },
+                            onDiscardPending = { sid -> PhoneBridge.discardRecording(applicationContext, sid) },
                         )
                     }
                 }
@@ -196,10 +211,13 @@ class MainActivity : ComponentActivity() {
         }
         when (target) {
             ROUTE_TALK -> {
-                if (openExisting && LiveTalkLogic.isActive(WatchStore.liveTalkState.value)) {
+                if (LiveTalkLogic.isActive(WatchStore.liveTalkState.value)) {
                     route = Route.Talk
-                } else {
+                } else if (!openExisting && trustedStart(intent)) {
                     openOrStartSidebarTalk()
+                } else { // the Talk screen with its Talk button: started by the owner's tap
+                    WatchStore.setLiveTalkState(LiveTalkUiState.Idle)
+                    route = Route.Talk
                 }
             }
             ROUTE_TODOS -> route = Route.Todos
@@ -207,8 +225,29 @@ class MainActivity : ComponentActivity() {
                 val id = intent.getStringExtra(EXTRA_TODO_ID)
                 route = if (!id.isNullOrEmpty()) Route.TodoDetail(id) else Route.Todos
             }
-            ROUTE_RECORD -> route = Route.Record
+            ROUTE_RECORD -> openRecord()
         }
+    }
+
+    private fun openRecord() {
+        WatchStore.refreshPendingRecordings(applicationContext)
+        route = Route.Record
+    }
+
+    /**
+     * Whether this launch may start Talk without a tap: our own Talk tile (its extras carry this app's private launch
+     * key, which other apps can't read), or the system's assistant (long-press) launched by the system or a
+     * preinstalled system app. Another app's launch, or one naming its own referrer, needs the owner's tap.
+     */
+    private fun trustedStart(intent: Intent): Boolean {
+        val key = intent.getStringExtra(EXTRA_LAUNCH_KEY)
+        if (key != null && MessageDigest.isEqual(key.toByteArray(), launchKey(this).toByteArray())) return true
+        if (intent.action != Intent.ACTION_ASSIST && intent.action != Intent.ACTION_VOICE_COMMAND) return false
+        if (intent.hasExtra(Intent.EXTRA_REFERRER) || intent.hasExtra(Intent.EXTRA_REFERRER_NAME)) return false
+        val from = referrer?.takeIf { it.scheme == "android-app" }?.host ?: return false
+        if (from == packageName || from == "android") return true
+        val info = runCatching { packageManager.getApplicationInfo(from, 0) }.getOrNull() ?: return false
+        return info.flags and ApplicationInfo.FLAG_SYSTEM != 0
     }
 
     private fun openOrStartSidebarTalk() {
@@ -264,6 +303,18 @@ class MainActivity : ComponentActivity() {
         const val EXTRA_ROUTE = "route"
         const val EXTRA_TODO_ID = "todo_id"
         const val EXTRA_OPEN_EXISTING = "open_existing"
+        const val EXTRA_LAUNCH_KEY = "launch_key"
+
+        /** This install's private launch key (random, kept in the app's own storage), put in our Talk tile's extras. */
+        @Synchronized
+        fun launchKey(context: Context): String {
+            val prefs = context.applicationContext.getSharedPreferences("watch_launch", Context.MODE_PRIVATE)
+            prefs.getString("key", null)?.let { return it }
+            val bytes = ByteArray(16).also { SecureRandom().nextBytes(it) }
+            val key = bytes.joinToString("") { "%02x".format(it) }
+            prefs.edit().putString("key", key).apply()
+            return key
+        }
 
         const val ROUTE_TALK = "talk"
         const val ROUTE_TODOS = "todos"

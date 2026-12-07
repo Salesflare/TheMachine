@@ -1089,7 +1089,7 @@ class CardsStore:
         title = owner_title(words) if words else None
         stamp, sid = now(), uuid.uuid4().hex[:16]
         meta = {'from_me': True, 'sender_display': 'You', 'card_id': sid, 'origin': 'owner', **({'about': list(about)} if about else {}),
-                **({'area_open': [str(x) for x in area_open][:8]} if area_open else {}), **({'via': via} if via in ('siri', 'android', 'wear') else {})}
+                **({'area_open': [str(x) for x in area_open][:8]} if area_open else {}), **({'via': via} if via in ('siri', 'android') else {})}
         with self.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             body = body_after_title(title, words) or words  # what follows the title; the same words when there is nothing more (shown as none)

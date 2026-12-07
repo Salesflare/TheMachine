@@ -36,7 +36,7 @@ public class NotificationActions extends BroadcastReceiver {
         }).start();
     }
 
-    static boolean decide(Context c, String body) {
+    private static boolean decide(Context c, String body) {
         String machine = MachinePushService.machine(c);
         String session = MachinePushService.request(c, PushText.route(machine, "api/session"), null, null, null);
         if (session == null) return false;

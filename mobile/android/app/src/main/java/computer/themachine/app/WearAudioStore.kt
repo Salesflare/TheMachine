@@ -9,7 +9,8 @@ import org.json.JSONObject
 /**
  * Private, non-backed-up staging area on the phone for watch meeting audio chunks waiting for Machine confirmation
  * (noBackupFilesDir/wear-audio/<sessionId>/). Each .wav file is deleted immediately once the Machine confirms receipt;
- * the whole session folder is deleted once wear_meeting_finish succeeds (or after 24 hours if abandoned).
+ * the whole session folder is deleted once wear_meeting_finish succeeds, when the owner discards it on the watch, on
+ * sign-out, or once the phone is signed in to another Machine than the one in its "pairing" file. Never by age.
  */
 internal class WearAudioStore(context: Context) : WearBridgeLogic.AudioStore {
     private val root = File(context.applicationContext.noBackupFilesDir, "wear-audio")
@@ -131,12 +132,17 @@ internal class WearAudioStore(context: Context) : WearBridgeLogic.AudioStore {
     }
 
     @Synchronized
-    override fun pruneStale(nowMs: Long) {
-        if (!root.isDirectory) return
-        for (dir in root.listFiles().orEmpty()) {
-            if (dir.isDirectory && nowMs - dir.lastModified() > WearBridgeLogic.STALE_SESSION_MS) {
-                dir.deleteRecursively()
-            }
-        }
+    override fun bind(sessionId: String, pairing: String) {
+        if (!WearBridgeLogic.PAIRING.matches(pairing)) return
+        val dir = sessionDir(sessionId)
+        dir.mkdirs()
+        val f = File(dir, "pairing")
+        if (!f.isFile) f.writeText(pairing, StandardCharsets.UTF_8)
+    }
+
+    @Synchronized
+    override fun pairingOf(sessionId: String): String {
+        val f = File(sessionDir(sessionId), "pairing")
+        return if (f.isFile) runCatching { f.readText(StandardCharsets.UTF_8).trim() }.getOrDefault("") else ""
     }
 }

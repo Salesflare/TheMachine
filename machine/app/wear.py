@@ -1,16 +1,15 @@
 """Wear OS companion app (mobile/android/wear): talks only through the owner's phone app, under the owner's sign-in.
 
-- wear_talk: takes spoken words from the watch, chooses by meaning (reusing search_ask.plan, no keyword lists) between
-  a Chat question (search_ask) and a new to-do (card_new_repeating with via 'wear'), and returns a short reply.
+- Talk on the watch is the dashboard's own Talk live, run by the phone app (wear-talk-bridge.js): nothing here.
 - wear_todos: returns the "For you" count and top open to-dos (title, one-line summary, due) using the same rules as
   the dashboard and phone notifications. Never exposes Send or Do it actions; the watch only marks done or snoozes via
   the existing decide action (surface 'wear').
 - wear_meeting_chunk: accepts one 16 kHz mono 16-bit WAV audio chunk from a watch meeting recording, transcribes it
-  through the Machine's configured transcription path (voice_input: OpenAI / local faster-whisper, or OpenClaw's
-  configured audio provider via whatsapp_voice), discards the audio immediately, keeps only the text segment in bounded
+  with the engine Voice input picks (VoiceApp.voice_transcribe: OpenAI, else this Machine's own), discards the audio immediately, keeps only the text segment in bounded
   memory, and returns the text so the phone and watch can delete the audio as soon as the Machine confirms receipt.
 - wear_meeting_finish: joins the session's transcript segments, matches the recording to the calendar meeting happening
-  at that time (meeting_notes.match) when there is one, saves the verbatim transcript through meeting_notes and
+  at that time when exactly one meeting overlaps it (meeting_notes.match, overlap_only: time is its only evidence),
+  else keeps it as its own notes; saves the verbatim transcript through meeting_notes and
   Store.save_meeting_notes, and starts structured note generation (meeting_writer) so notes and follow-up to-dos flow
   through the same pipeline other meeting notes use."""
 from __future__ import annotations
@@ -22,7 +21,6 @@ import io
 import json
 import logging
 import re
-import secrets
 import threading
 import time
 import wave
@@ -33,12 +31,9 @@ import locale_prefs
 import meeting_notes
 import meeting_writer
 import notify
-import search_ask
 import still_needed
 import voice_input
-import whatsapp_voice
 from machine.actions import WEAR_ACTIONS
-from machine.app import ask_connections
 from machine.app.new_cards import owner_card_area
 from machine.cards import NOT_FOR_OWNER_SQL
 from machine.delivery.push import app_next_step
@@ -51,11 +46,9 @@ from timeutil import local_tz, now
 LOG = logging.getLogger('personal-assistant')
 
 SESSION_ID = re.compile(r'[A-Za-z0-9_-]{8,64}')
-TEXT_MAX = 2000
 TODOS_LIMIT = 10
 TITLE_CHARS = 80
 SUMMARY_CHARS = 120
-REPLY_CHARS = 400
 MAX_SESSIONS = 8
 MAX_CHUNKS = 245      # 2 hours at 30 s per chunk, with room for rounding
 MAX_SECONDS = 7300    # 2 hours + rounding
@@ -138,45 +131,7 @@ class WearApp:
             oldest = min(sessions, key=lambda sid: sessions[sid]['updated'])
             sessions.pop(oldest, None)
 
-    # ------------------------------------------------------------------ Feature 1: One press to talk
-
-    def wear_talk(self, args):
-        """Spoken words from the watch: choose by meaning (search_ask.plan, no keyword lists) between Chat
-        (search_ask) and a new to-do (card_new_repeating), and return a short reply."""
-        text = ' '.join(str(args.get('text') or '').split())[:TEXT_MAX]
-        if not text:
-            raise OwnerError(i18n.t('Say something first.'))
-        before = search_ask.earlier(args.get('before'))
-        stand_in = getattr(self, 'ask_model', None)
-        if not stand_in and not has_model(self.config, wait=False):
-            return self._wear_add_todo(text)
-        if len(text.split()) < 2 and not before:
-            return self._wear_add_todo(text)
-        import help_chat
-        _, plan_run = self.search_ask_runners()
-        lang = locale_prefs.language_of(self.config)
-        today = self.search_ask_today()
-        listed = ask_connections.listed(self, None)
-        browsing = any(a.get('service') == 'browser' for a in self.config.get('accounts', []))
-        try:
-            read = search_ask.plan(text, plan_run, today, lang, listed, before, browsing)
-        except (search_ask.Unavailable, help_chat.Unavailable):
-            return self._wear_add_todo(text)
-        if read is None or not read['question']:
-            return self._wear_add_todo(text)
-        answer = self.search_ask(text, area=None, before=before, _planned=read, _counted=True)
-        if answer.get('answer'):
-            return {'kind': 'chat', 'reply': notify.clip(answer['answer'], REPLY_CHARS)}
-        if answer.get('error'):
-            return {'kind': 'chat', 'reply': notify.clip(str(answer.get('message') or i18n.t('Couldn’t reach your Machine. Try again in a moment.')), REPLY_CHARS)}
-        return {'kind': 'chat', 'reply': i18n.t('I found nothing about that.')}
-
-    def _wear_add_todo(self, text):
-        saved = self.card_new_repeating({'text': text, 'via': 'wear'}) if hasattr(self, 'card_new_repeating') else self.new_card({'text': text, 'via': 'wear'})
-        title = notify.clip(saved.get('title') or text, TITLE_CHARS)
-        return {'kind': 'todo', 'id': saved['id'], 'title': title, 'reply': i18n.t('Added: {}', title)}
-
-    # ------------------------------------------------------------------ Feature 2: To-dos on the wrist
+    # ------------------------------------------------------------------ To-dos on the wrist
 
     def wear_todos(self, args):
         """Count of 'For you' to-dos and the top items (title + one-line summary) in the dashboard's order.
@@ -206,50 +161,22 @@ class WearApp:
             items.append(item)
         return {'count': len(ordered), 'todos': items, 'updated_at': current}
 
-    # ------------------------------------------------------------------ Feature 3: Meeting notes
+    # ------------------------------------------------------------------ Meeting notes
 
     def _wear_transcribe(self, frames, seconds, language=''):
-        """Transcribe 16 kHz mono 16-bit PCM using the Machine's configured transcription engine.
-        Audio lives only in memory (or a private mode-0700 temp file deleted before returning)."""
+        """Transcribe 16 kHz mono 16-bit PCM with the engine Voice input picks (VoiceApp.voice_transcribe).
+        Audio lives only in memory (or a private temp file deleted before returning)."""
         stand_in = getattr(self, 'wear_transcriber', None)
         if stand_in is not None:
             return stand_in(frames, seconds, language)
         with self.store.connect() as db:
             prefs = voice_input.prefs(db)
-        lang = prefs['language'] or (language if language in voice_input.LANGUAGES else '')
-        openai = self.voice_openai(True, wait=self.voice_openai() is None, owner=True) if prefs['engine'] == 'auto' else self.voice_openai()
-        engine = voice_input.engine_for(prefs, openai)
-        local_ready = self.dictation.ready(prefs['model'])
-        heard = None
-        if engine == 'openai':
-            try:
-                try:
-                    heard = self.dictation_openai.transcribe(frames, lang, timeout=30 + seconds)
-                except ValueError:
-                    heard = voice_input.openai_transcribe(self.config, self.dictation.root / 'clips', frames, lang)
-            except (ValueError, OwnerError):
-                if prefs['engine'] == 'auto':
-                    self._voice_openai = (time.monotonic() + 3600, False)
-                if not local_ready:
-                    raise
-                heard = None
+        if not prefs['language'] and language in voice_input.LANGUAGES:
+            prefs = {**prefs, 'language': language}
+        heard, _ = self.voice_transcribe(frames, seconds, prefs)
         if heard is None:
-            try:
-                heard = self.dictation.transcribe(frames, prefs['model'], lang, voice_input.timeout_for(seconds))
-            except voice_input.NotReady:
-                if prefs['engine'] == 'auto' and whatsapp_voice.ready(self.config):
-                    folder = whatsapp_voice.private_dir(self.config)
-                    try:
-                        clip = folder / (secrets.token_hex(8) + '.wav')
-                        clip.write_bytes(voice_input.wav_bytes(frames))
-                        text = whatsapp_voice.transcribe(self.config, clip)
-                    finally:
-                        whatsapp_voice.drop(folder)
-                    if text is not None:
-                        return {'text': text, 'language': lang or None}
-                self.dictation.prepare(prefs['model'])
-                return {'pending': True}
-        return {'text': voice_input.clean(heard.get('text') or ''), 'language': heard.get('language') or lang or None}
+            return {'pending': True}
+        return {'text': voice_input.clean(heard.get('text') or ''), 'language': heard.get('language') or prefs['language'] or None}
 
     def wear_meeting_chunk(self, args):
         """Receive and transcribe one audio chunk from a watch meeting recording, then discard the audio."""
@@ -328,7 +255,7 @@ class WearApp:
         calendars = [a['id'] for a in self.config.get('accounts', []) if a.get('service') in CALENDAR_SERVICES]
         with self.store.connect() as db:
             probe = {'occurred_at': started_at, 'metadata': {'start_at': started_at, 'end_at': ended_at}}
-            matched = meeting_notes.match(db, probe)
+            matched = meeting_notes.match(db, probe, overlap_only=True)  # time is the only evidence here
             if matched and calendars:
                 event = meeting_notes.meeting(db, matched['id'])
                 if event and event['account_id'] not in calendars:
