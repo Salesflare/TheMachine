@@ -30,10 +30,14 @@ from __future__ import annotations
 import base64
 import contextlib
 import datetime as dt
+import email.errors
 import email.header
+import email.headerregistry
 import email.parser
 import email.policy
+import email.utils
 import hashlib
+import logging
 import http.client
 import portable
 import json
@@ -50,6 +54,7 @@ import urllib.request
 from pathlib import Path
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
+LOG = logging.getLogger('personal-assistant')
 GRAPH = 'https://graph.microsoft.com/v1.0'
 LOGIN = 'https://login.microsoftonline.com'
 SCOPES_READ = ('User.Read', 'Mail.Read', 'Calendars.Read')
@@ -659,6 +664,8 @@ def attachment(config, credential, account, message_id, attachment_id):
 # ------------------------------------------------------------------------------------------- Gmail shapes
 
 MESSAGE_FIELDS = 'id,conversationId,internetMessageId,parentFolderId,isRead,isDraft,receivedDateTime,lastModifiedDateTime,bodyPreview,webLink,inferenceClassification'
+# a message too large to read whole (_large_payload)
+LARGE_FIELDS = 'subject,from,sender,toRecipients,ccRecipients,bccRecipients,replyTo,sentDateTime,internetMessageId,internetMessageHeaders,body'
 
 
 def _stamp(value, zone=None):
@@ -767,8 +774,54 @@ def gmail_message(config, credential, account, message_id, form='full'):
            'snippet': meta.get('bodyPreview') or '',
            'webLink': web_link(meta.get('webLink'))}
     if form != 'minimal':
-        out['payload'] = payload(call(config, credential, account, 'messages.mime', {'id': message_id}, raw=True))
+        try:
+            out['payload'] = payload(call(config, credential, account, 'messages.mime', {'id': message_id}, raw=True))
+        except GraphError as error:
+            if error.category != 'response_too_large':
+                raise
+            # Over MAX_RESPONSE whole (big files; Outlook takes up to 150 MB): failing it failed every round at this
+            # message, so no mail after it came in. Its text, headers and file names come from Graph's fields instead.
+            LOG.info('outlook message over %d bytes: read without its files', MAX_RESPONSE)
+            out['payload'] = _large_payload(config, credential, account, message_id)
     return out
+
+
+def _address(recipient):
+    """A Graph recipient as header text: "Name <address>", or the address alone."""
+    found = (recipient or {}).get('emailAddress') or {}
+    address, name = str(found.get('address') or ''), str(found.get('name') or '').strip()
+    if not name or name.lower() == address.lower():
+        return address
+    try:
+        return str(email.headerregistry.Address(display_name=name, addr_spec=address))
+    except (ValueError, IndexError, email.errors.HeaderParseError):
+        return address
+
+
+def _large_payload(config, credential, account, message_id):
+    """A message too large to read whole, in payload()'s shape: its own headers (or those from its fields, for sent mail
+    that has none), its body, and each attachment by name and type without its bytes."""
+    meta = call(config, credential, account, 'messages.get', {'id': message_id, '$select': LARGE_FIELDS})
+    headers = [{'name': str(h.get('name')), 'value': _header(str(h.get('name')), str(h.get('value') or ''))}
+               for h in meta.get('internetMessageHeaders') or [] if h.get('name')]
+    have = {h['name'].lower() for h in headers}
+    fields = [('From', [meta.get('from')]), ('Sender', [meta.get('sender')]), ('To', meta.get('toRecipients')),
+              ('Cc', meta.get('ccRecipients')), ('Bcc', meta.get('bccRecipients')), ('Reply-To', meta.get('replyTo')),
+              ('Subject', meta.get('subject')), ('Message-ID', meta.get('internetMessageId'))]
+    for name, value in fields:
+        text = value if isinstance(value, str) else ', '.join(a for a in map(_address, value or []) if a)
+        if text and name.lower() not in have:
+            headers.append({'name': name, 'value': text})
+    if meta.get('sentDateTime') and 'date' not in have:
+        headers.append({'name': 'Date', 'value': email.utils.format_datetime(_stamp(meta['sentDateTime']))})
+    body = meta.get('body') or {}
+    text = str(body.get('content') or '').encode('utf-8')
+    parts = [{'partId': '0', 'mimeType': 'text/html' if str(body.get('contentType')).lower() == 'html' else 'text/plain',
+              'filename': '', 'headers': [], 'body': {'size': len(text), 'data': base64.urlsafe_b64encode(text).decode().rstrip('=')}}]
+    for i, found in enumerate(attachments(config, credential, account, message_id), 1):
+        parts.append({'partId': str(i), 'mimeType': found['mime'], 'filename': found['name'], 'body': {'size': found['size']},
+                      'headers': [{'name': 'Content-Disposition', 'value': 'inline' if found['inline'] else 'attachment'}]})
+    return {'partId': '', 'mimeType': 'multipart/mixed', 'filename': '', 'headers': headers, 'body': {'size': 0}, 'parts': parts}
 
 
 def send_as(me):
