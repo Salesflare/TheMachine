@@ -169,6 +169,13 @@ Machine, an Included AI fallback carries work only while the main model's limit 
 `included`), and the usual pacing holds the rest of the time. Past its cap its check fails, and the limit holds as
 before. The account's AI step offers the same.
 
+**No working AI on a hosted Machine.** While Needs you links to the account's AI step (no model yet, or one that can't
+run), the dashboard reads `GET /_machine/ai` (at most once a minute, `dashboard/shell-ai-offer.js`) and, where the account
+offers Included AI and its month isn't used up, adds **Use Included AI** to that line: it posts `{"source": "included"}`.
+When the view's `lapsed` names the sign-in that ran out (ChatGPT's code expired, Claude's sign-in timed out), the line says
+"Your ChatGPT sign-in didn't finish." and its link reads **Sign in again**. An account without `lapsed` gets the button
+alone.
+
 ### A model per job
 
 Some work may run on a model of its own (`JOBS` in models.py; today `drafts`, the to-dos prepared ahead). `job_models` in config.json names one per job, for example `{"drafts": "openai/gpt-6.1-sol"}`, used when OpenClaw's model allowlist allows it. Without an entry, drafts run as before (the background model, else the main model), except on Included AI, where they run on `included/gpt-6.1-terra` (`INCLUDED_JOBS`). A draft the owner asks for in a chat follows the chat's model. **Settings → Model** names each model at work and what it does: with drafts on a model of their own (`drafts` in the dashboard's `chat_model` view), one line for reading and to-dos and one for drafts; otherwise one line for all three.

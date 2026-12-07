@@ -30,7 +30,9 @@ if(state.skills?.waiting)items.push({home:'settings:skills',text:state.skills.wa
 // signed-out or broken connection, or an AI that can't run (stay), stay: without them the Machine can't work
 if(state.greeting&&state.reviews_on!==false)items.splice(0,items.length,...items.filter(i=>i.conn||i.stay));
 const box=$('#needs-you');
-box.replaceChildren(...items.length?[make('strong',{},'Needs you'),make('ul',{},items.map(i=>make('li',{'data-home':i.home||''},make('span',{},i.text),needsYouAction(i))))]:[]);needsYouPlace()}
+box.replaceChildren(...items.length?[make('strong',{},'Needs you'),make('ul',{},items.map(i=>make('li',{'data-home':i.home||''},make('span',{},i.text),needsYouAction(i))))]:[]);needsYouPlace()
+// No working AI on a hosted Machine: Use Included AI beside its link to the AI step, where the account offers it (shell-ai-offer.js)
+if(manage&&box.querySelector('a[href$="#model"]'))lazyRun('aioffer',()=>aiOffer())}
 // The one link or button on a Needs you line
 const needsYouAction=i=>i.url?make('a',{class:'head-link',href:i.url,...i.blank?{target:'_blank',rel:'noopener'}:{}},i.action||'Open'):i.hosted?hostedReconnectNode(i.hosted,i.action||'Reconnect','head-link')
  :i.reconnect?make('button',{type:'button',class:'head-link','data-reconnect':i.reconnect.connect_name??'','data-account':i.reconnect.id??'',...i.reconnect.signin?{'data-signin':i.reconnect.signin}:{}},i.action||'Reconnect')

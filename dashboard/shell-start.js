@@ -13,7 +13,8 @@ addEventListener('pageshow',e=>{if(e.persisted)refreshWhenReady()});
 addEventListener('online',refreshWhenReady);
 // A tapped notification's view opens at once, before the status comes in (that can take a while): the Calendar, To-dos and
 // the Fleet tab load their own data. Then the cards this device kept last time (if any) while the live ones load.
-if(openPushLink()){openTabLink();openFleetLink()}openDigestLink();  // a digest's own link too: it reads the digest, not the status  // only a notification's own view: other links wait for the status as before
+// Only a notification's own view: other links wait for the status as before; a digest's own link too: it reads the digest, not the status
+if(openPushLink()){openTabLink();openFleetLink()}openDigestLink();
 sessionCheck();
 // The parts for what can stand over the to-dos (the mail check's line, a milestone: dashboard_parts.LAZY_EARLY, fetched with
 // the page) run now, not once the status asks for them: drawn late, they pushed the to-dos already on screen down

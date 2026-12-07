@@ -1,0 +1,4 @@
+/*@lazy*/
+/* Needs you's line with Use Included AI beside its link (shell-ai-offer.js): the two sit level with the words; on a phone they go under them. */
+#needs-you li:has(>[data-ai-offer]) .head-link{margin:0}
+@media(max-width:560px){#needs-you li:has(>[data-ai-offer]){flex-wrap:wrap;row-gap:8px}#needs-you li:has(>[data-ai-offer])>span{flex:1 1 calc(100% - 24px)}#needs-you li:has(>[data-ai-offer])>a{margin-left:18px}}

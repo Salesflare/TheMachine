@@ -7,7 +7,8 @@ const MIC=html`<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" wid
 const CHECK=html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`;
 const MIC_MAX=120,MIC_HOLD=600;
 const micBtn=()=>html`<button type="button" class="chat-mic" data-mic aria-label="Talk" title="Talk">${raw(MIC)}</button>`;
-let mic=null,micPrepped=false,micDemo=false,micUse='';  // the one recording at a time; whether this page asked the Machine; the site's demo (it answers {demo:true}); what a tap does now (voice_view's use)
+// The one recording at a time; whether this page asked the Machine; the site's demo (it answers {demo:true}); what a tap does now (voice_view's use)
+let mic=null,micPrepped=false,micDemo=false,micUse='';
 const MIC_DEMO='Voice input works on your own Machine. This demo can’t listen.';
 // In the mobile app the phone asks itself (window.machinePhone, mobile/www/inject.js): a No there just stops, and only
 // when the phone won't ask again is there one line with Open settings. An app from before that: the old line.
