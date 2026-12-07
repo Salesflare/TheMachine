@@ -12,7 +12,7 @@ Die mobile App öffnet dein persönliches Dashboard. Du bist dort wie im Web ang
 
 Die Aufgabe **Hol mehr aus The Machine heraus** oben unter Aufgaben weist dich darauf hin. Im Browser deines Handys öffnet **Laden** den Store. Wenn dein Handy Desktop-Websites anzeigt, werden beide Store-Links angezeigt. Auf einem Computer erscheint ein QR-Code, den du mit deinem Handy scannen kannst, sowie Links zu beiden Stores.
 
-Auf jedem Handy öffnet [themachine.computer/app](https://themachine.computer/app) den passenden Store. Unter **Einstellungen** findest du bei **Apps** oben beide Stores oder auf einem Handy nur den Store deines Handys. Auf einem Computer findest du dort auch die Desktop-App für Windows, Mac und Linux. Mehr dazu: [Die Desktop-App](desktop-app.md).
+Auf jedem Handy öffnet [themachine.computer/app](https://themachine.computer/app) den passenden Store. Unter **Einstellungen** findest du bei **Apps** oben beide Stores oder auf einem Handy nur den Store deines Handys. Auf einem Computer findest du dort auch die Desktop-App für Windows, Mac und Linux. Mehr dazu: [Desktop-App](desktop-app.md).
 
 ## Verbinden
 

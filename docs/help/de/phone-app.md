@@ -9,7 +9,7 @@ translated: e4aaf9f64fe014d0
 ---
 Installiere The Machine als App auf deinem Handy oder Computer, damit du während deiner [Arbeitszeiten](work-hours.md) bei jeder Aufgabe, jedem Ergebnis und jeder Erinnerung benachrichtigt wirst. Wähle unter [Benachrichtigungen](notifications.md) aus, was gesendet wird.
 
-Die Aufgabe **Hol mehr aus The Machine heraus** ganz oben unter Aufgaben enthält jeweils eine Zeile für **Hol dir die App fürs Handy** (siehe [Die mobile App](mobile-app.md)), **Desktop-App herunterladen** (siehe [Die Desktop-App](desktop-app.md)), **Benachrichtigungen einschalten** und **Auf diesem Computer installieren**. Angezeigt werden nur Optionen, die auf dem jeweiligen Gerät noch nicht eingerichtet sind. Über das × in einer Zeile kannst du sie schließen. Dieselben Optionen findest du unter **Einstellungen**, **Allgemein**, **Dieses Gerät**.
+Die Aufgabe **Hol mehr aus The Machine heraus** ganz oben unter Aufgaben enthält jeweils eine Zeile für **Hol dir die App fürs Handy** (siehe [Die mobile App](mobile-app.md)), **Desktop-App herunterladen** (siehe [Desktop-App](desktop-app.md)), **Benachrichtigungen einschalten** und **Auf diesem Computer installieren**. Angezeigt werden nur Optionen, die auf dem jeweiligen Gerät noch nicht eingerichtet sind. Über das × in einer Zeile kannst du sie schließen. Dieselben Optionen findest du unter **Einstellungen**, **Allgemein**, **Dieses Gerät**.
 
 **Auf diesem Computer installieren** wird nur auf einem Computer ohne Desktop-App angezeigt, zum Beispiel auf einem Chromebook.
 
