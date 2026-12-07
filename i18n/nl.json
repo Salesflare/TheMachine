@@ -9162,6 +9162,10 @@
  },
  "{} picked a time on the booking link.": "{} koos een tijd via de boekingslink.",
  "{} picked this time on your booking link.": "{} koos deze tijd via je boekingslink.",
+ "{} possible doubles": {
+  "one": "{} mogelijk duplicaat",
+  "other": "{} mogelijke duplicaten"
+ },
  "{} probably part of it": "{} hoort er waarschijnlijk bij",
  "{} projects": {
   "one": "{} project",
