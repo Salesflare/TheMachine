@@ -207,6 +207,13 @@ def make_handler(app):
             close_kept(getattr(_REQUEST_TIMING, 'value', None))  # a request before it on this thread that wasn't logged
             _REQUEST_TIMING.value = {'db_wait': 0.0, 'db_held': 0.0, 'db_connections': 0, 'cpu': time.thread_time()}
             ok = super().parse_request()
+            if ok:
+                # A ts.net alias serves the page under dashboard_alias_path (dashboard_base), which a proxy mounted there
+                # takes off. One mounted at / (tailscale serve --set-path /) passes it on: taken off here, so the page's
+                # own links and the address the phone app saved answer the same either way, never a 404.
+                prefix = dashboard_base(app.config, self.headers.get('Host', '')).rstrip('/')
+                if prefix and (self.path == prefix or self.path.startswith(prefix + '/') or self.path.startswith(prefix + '?')):
+                    self.path = '/' + self.path[len(prefix):].lstrip('/')
             _REQUEST_TIMING.value['read'] = ok and self.command == 'GET'  # a read: what it reads twice can be kept (Fleet.meta)
             return ok
 

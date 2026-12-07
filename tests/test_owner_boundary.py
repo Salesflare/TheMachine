@@ -189,6 +189,23 @@ class OwnerBoundary(unittest.TestCase):
         self.assertEqual(a.dashboard_base(config,'assistant.example.com'),'/')
         self.assertEqual(a.dashboard_base(config,'the-machine.ts.net'),'/assistant/')
 
+    def test_alias_answers_with_or_without_its_path_taken_off(self):
+        # tailscale serve mounted at /assistant takes the path off; one mounted at / passes it on. The page on the alias
+        # has <base href="/assistant/">, and the phone app may have saved either address: both answer, never a 404.
+        self.app.config['dashboard_aliases']=['the-machine.example.ts.net:8443']
+        port=self.serve()
+        def get(path,host):
+            conn=http.client.HTTPConnection('127.0.0.1',port)
+            conn.request('GET',path,headers={'Host':host,'Tailscale-User-Login':'owner@example.com','Accept':'text/html'})
+            response=conn.getresponse();response.read();conn.close();return response.status
+        alias='the-machine.example.ts.net:8443'
+        for path in ('/','/assistant','/assistant/','/assistant/?x=1','/manifest.webmanifest','/assistant/manifest.webmanifest'):
+            with self.subTest(path=path):
+                self.assertEqual(get(path,alias),200)
+        self.assertEqual(get('/assistant/nothing-here',alias),404)  # only the prefix comes off
+        self.assertEqual(get('/assistantx',alias),404)
+        self.assertEqual(get('/assistant/','machine.example:8443'),404)  # the dashboard's own host: its own path only
+
     def test_full_approval_document_is_private_exact_escaped_and_immutable(self):
         detail=json.dumps({'tool':'edit','params':{'path':'AGENTS.md','newText':'<script>alert(1)</script>'+'x'*1000}})
         proposal_id=hashlib.sha256(detail.encode()).hexdigest()
