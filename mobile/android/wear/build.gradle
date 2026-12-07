@@ -43,6 +43,8 @@ android {
 
 dependencies {
     implementation "androidx.activity:activity-compose:$androidxActivityVersion"
+    // Horologist and the Wear libraries pull Fragment 1.2.4; the permission request needs 1.3.0+ (release lint stops otherwise).
+    implementation "androidx.fragment:fragment:$androidxFragmentVersion"
     implementation "androidx.core:core-ktx:$androidxCoreVersion"
     implementation "androidx.wear.compose:compose-foundation:$wearComposeVersion"
     implementation "androidx.wear.compose:compose-material3:$wearComposeMaterial3Version"
