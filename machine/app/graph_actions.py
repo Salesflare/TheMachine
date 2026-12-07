@@ -290,7 +290,7 @@ class GraphActionsApp:
     # action name -> the method that handles it, called as method(name, args, owner_dashboard) (App.action)
     ACTIONS = {'graph': 'graph_query_action', 'undo_merge': 'undo_merge_action',
                'remember_fact': 'remember_fact_action', 'recall_learned': 'recall_learned_action', 'forget_learned': 'forget_learned_action', 'graph_summary': 'graph_summary_action', 'project_about': 'project_about_action',
-               'project_split': 'project_split_action',
+               'project_split': 'project_split_action', 'board_stages': 'board_stages_action',
                'graph_fact_unlink': 'graph_fact_unlink_action', 'graph_fact_add': 'graph_fact_add_action', 'unmerge_fact': 'unmerge_fact_action',
                'graph_rename': 'graph_rename_action', 'graph_stage': 'graph_stage_action',
                'graph_org_edit': 'graph_org_edit_action', 'graph_org_wrong': 'graph_org_edit_action',
@@ -1233,6 +1233,35 @@ class GraphActionsApp:
             LOG.info('project split unreadable answer')
             raise OwnerError('That didn’t work. Try again.')
         return {'node_id': 'project:' + str(row['id']), 'name': row['name'], 'parts': parts, 'items': project_split.view(found)}
+
+    BOARD_STAGES_SECONDS = 5  # longer than this and the owner has moved on: the stages every board starts with stay
+
+    def board_stages_action(self, name, args, owner_dashboard=False):
+        """Stages for a new board made in the project dialog (machine/prompts/board_stages.py): one turn on the small
+        model (the background one without it) with the board name and the project's name and description, nothing
+        else. {'stages': [...]}, [] when there is no model, no good answer or none in time: the defaults stay."""
+        if not owner_dashboard:
+            raise OwnerError('Only the owner makes a board, on the dashboard')
+        import locale_prefs
+        import model_service
+        from machine.prompts.board_stages import board_stages_answer, board_stages_prompt
+        from models import background_model, small_model
+        board = str(args.get('name') or '').strip()
+        if not board:
+            return {'stages': []}
+        text = board_stages_prompt(board, args.get('project'), args.get('about'), locale_prefs.language_of(self.config))
+        stand_in = getattr(self, 'stages_model', None)  # a stand-in in tests: (config, prompt)
+        try:
+            if stand_in:
+                answer = stand_in(self.config, text)
+            else:
+                small = small_model(self.config)
+                model, thinking = small if small else ('/'.join(background_model(self.config) or ()) or None, None)
+                answer = model_service.run(self.config, text, model, thinking, timeout=self.BOARD_STAGES_SECONDS, purpose='board_stages')
+        except Exception as error:  # slow or no answer: the defaults stay, nothing said
+            LOG.info('board stages error=%s', type(error).__name__)
+            return {'stages': []}
+        return {'stages': board_stages_answer(answer)}
 
     def graph_fact_unlink_action(self, name, args, owner_dashboard=False):
         if not owner_dashboard:

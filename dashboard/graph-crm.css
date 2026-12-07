@@ -95,6 +95,7 @@
 .ed-projects li span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ed-projects li.muted{padding:6px 10px;border-style:dashed;color:var(--c-text-3)}
 .ed-projects input{display:block;width:100%;margin:0}
+.pj-stages ul{flex-flow:row wrap}.pj-stages li{min-height:30px}.pj-stages li span{flex:none}.pj-stages .pj-stage-add{border:0;padding:0}.pj-stages .pj-stage-add input{width:7em;min-height:30px}
 /*@eager*/
 .ed-note{margin:0;color:var(--c-text-3);font-size:var(--fs-xs)}.ed-note.warn{color:var(--c-orange)}
 .ed-actions{position:sticky;bottom:-16px;z-index:1;display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 -18px -16px;padding:12px 18px 16px;border-top:1px solid var(--c-line);background:var(--surface)}.ed-actions .grow{flex:1}.ed-actions button{margin:0}
