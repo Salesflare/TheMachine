@@ -72,6 +72,7 @@ try{
   assert.equal(await page.locator('#project-form [name=condition]').inputValue(),when);
   assert.equal(await page.locator('#project-form [name=proof]').inputValue(),'link');
   if(process.env.PS_SHOT)await page.locator('#project-dialog').screenshot({path:`${process.env.PS_SHOT}/project-dialog-1280-light.png`});
+  assert.ok(await page.locator('#project-form button.primary').isDisabled(),'Save waits for a change');await page.locator('#project-form [name=notes]').fill('Kickoff soon');
   await page.locator('#project-form button.primary').click();await page.locator('#project-dialog[open]').waitFor({state:'detached'});
   assert.ok(!('condition' in calls.find(c=>c.action==='project_save').args),'unchanged: not sent');
   calls=[];await page.locator('.graph-detail [data-proj-edit]').first().click();await page.locator('#project-dialog[open]').waitFor();

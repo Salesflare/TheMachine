@@ -58,9 +58,11 @@ try{
   // The project page links its organization
   await page.locator('#people-view .proj-org [data-node="org:umicore.example"]').waitFor();
   await fits(page,width+' project');
-  // Edit: the Machine's pick says so; Save without touching it sends no org
+  // Edit: the Machine's pick says so; Save waits for a change, and a save that leaves it alone sends no org
   await page.locator('#people-view [data-proj-edit]').first().click();const d=page.locator('#project-dialog[open]');await d.waitFor();
   assert.match(await d.locator('.ed-org li').textContent(),/Umicore\s*From its people/);
+  assert.ok(await d.locator('button.primary').isDisabled(),'nothing changed yet');
+  await d.locator('textarea[name="notes"]').fill('Kickoff soon');
   calls=[];await d.locator('button.primary').click();await page.locator('#project-dialog[open]').waitFor({state:'detached'});
   assert.equal(calls.filter(c=>c.action==='project_save').length,1);assert.ok(!('org' in calls[0].args),'an untouched organization is not sent');
   // Take it off, search, pick one from the Graph

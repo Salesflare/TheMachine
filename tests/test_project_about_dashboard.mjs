@@ -60,7 +60,9 @@ try{
   assert.equal(await dialog.locator('[data-pj-about-auto]').count(),0);
   assert.equal(await dialog.locator('button.primary').count(),1);
   await fits(page,tag+' editing');await shot(page,`project-about-edit-${tag}`);
-  // Saved unchanged: no description call
+  // Save waits for a change; saved with the description unchanged: no description call
+  assert.ok(await dialog.locator('button.primary').isDisabled(),'nothing changed yet');
+  await dialog.locator('textarea[name=notes]').fill('Kickoff soon');
   await dialog.locator('button.primary').click();await dialog.waitFor({state:'hidden'});
   assert.deepEqual(calls.map(c=>c.action),['project_save']);
   // Changed: the owner's, with Keep it updated
