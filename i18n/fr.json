@@ -9162,6 +9162,10 @@
  },
  "{} picked a time on the booking link.": "{} a choisi un horaire sur le lien de réservation.",
  "{} picked this time on your booking link.": "{} a choisi cet horaire sur votre lien de réservation.",
+ "{} possible doubles": {
+  "one": "{} doublon possible",
+  "other": "{} doublons possibles"
+ },
  "{} probably part of it": "{} en fait probablement partie",
  "{} projects": {
   "one": "{} projet",

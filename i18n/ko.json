@@ -8978,6 +8978,9 @@
  },
  "{} picked a time on the booking link.": "{}님이 예약 링크에서 시간을 선택했어요.",
  "{} picked this time on your booking link.": "{}님이 예약 링크에서 이 시간을 선택했어요.",
+ "{} possible doubles": {
+  "other": "중복 후보 {}개"
+ },
  "{} probably part of it": "{}도 아마 그중 일부예요",
  "{} projects": {
   "other": "{}개 프로젝트"
