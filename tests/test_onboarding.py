@@ -894,6 +894,63 @@ elif "show" in args: print('"ASSISTANT_CONFIG={self.path}" HOME=/elsewhere')''')
         self.assertEqual(onboarding.serve_command({'dashboard_host': 'box.example.ts.net:8443', 'dashboard_path': '/', 'port': 8787}),
                          ['tailscale', 'serve', '--bg', '--https=8443', '--set-path', '/', 'http://127.0.0.1:8787'])
 
+    def test_missing_dashboard_serve_entry_is_put_back(self):
+        from machine.upkeep import serve_heal
+        serve_heal._LAST['at'] = 0.0
+        self.addCleanup(serve_heal._LAST.update, at=0.0)
+        config = {'port': 8787, 'database': str(self.data / 'events.sqlite'), 'dashboard_host': 'my.example.com', 'dashboard_path': '/',
+                  'dashboard_aliases': ['box.example.ts.net:8443', 'box.example.ts.net']}
+        ours = {'TCP': {'8443': {'HTTPS': True}}, 'Web': {'box.example.ts.net:8443': {'Handlers': {
+            '/': {'Proxy': 'http://127.0.0.1:8787'}, '/assistant': {'Proxy': 'http://127.0.0.1:8787'}}}}}
+        wiped = {'TCP': {'4321': {'TCPForward': '127.0.0.1:4321'}}}  # another tool replaced the whole Serve config
+        serve = lambda status: self.stub('tailscale', f'print(json.dumps({status!r}))')
+        # No record and nothing seen: never added, even with the port free (an owner who never had it)
+        serve(wiped)
+        self.assertEqual(serve_heal.heal(config), [])
+        # An install from before: its own :8443 entries are recorded the first time they are seen
+        serve(ours)
+        self.assertEqual(serve_heal.heal(config), [])
+        self.assertEqual(serve_heal.recorded(config), {'on': True, 'paths': ['/', '/assistant']})
+        serve(wiped)
+        commands = serve_heal.heal(config, clock=lambda: 1000.0)
+        self.assertEqual([c[1:] for c in commands], [['serve', '--bg', '--https=8443', '--set-path', p, 'http://127.0.0.1:8787'] for p in ('/', '/assistant')])
+        put_back = [line for line in self.calls().splitlines() if 'status' not in line]
+        self.assertEqual(put_back, ['tailscale serve --bg --https=8443 --set-path / http://127.0.0.1:8787',
+                                    'tailscale serve --bg --https=8443 --set-path /assistant http://127.0.0.1:8787'])  # only adds; never reset/off
+        self.assertEqual(serve_heal.heal(config, clock=lambda: 1000.0 + serve_heal.GAP - 1), [])  # at most once an hour
+        self.assertEqual(len(serve_heal.heal(config, clock=lambda: 1000.0 + serve_heal.GAP)), 2)
+        # doctor: one status read for both lines, and it says so with the command
+        self.config(database=config['database'], dashboard_aliases=config['dashboard_aliases'])
+        text = '\n'.join(f'{m} {t} | {f}' for m, t, f in onboarding.doctor(self.path))
+        self.assertIn("! the dashboard's tailnet address on :8443 (the phone app) is missing from tailscale serve", text)
+        self.assertIn('serve --bg --https=8443 --set-path / http://127.0.0.1:1', text)
+        found = serve_heal.status()
+        # Never on a hosted Machine, nor when turned off in config.json
+        self.assertEqual(serve_heal.missing({**config, 'manage_url': 'https://cloud.example/m'}, found), [])
+        self.assertEqual(serve_heal.missing({**config, 'dashboard_serve_heal': False}, found), [])
+        # Something is on :8443 (the dashboard, or anything else): left alone
+        for status in (ours, {'TCP': {'8443': {'TCPForward': '127.0.0.1:9000'}}},
+                       {'Web': {'box.example.ts.net:8443': {'Handlers': {'/': {'Proxy': 'http://127.0.0.1:9000'}}}}}):
+            with self.subTest(status=status):
+                self.assertEqual(serve_heal.missing(config, status), [])
+        # Serve's state unknown (an error, a blank answer): never read as a free port; an empty config ("null") is free
+        for body, free in (('sys.exit(1)', False), ('print("")', False), ('print("null")', True)):
+            with self.subTest(body=body):
+                self.stub('tailscale', body)
+                self.assertEqual(bool(serve_heal.missing(config, serve_heal.status())), free)
+        # Setup: a No is recorded and kept, a Yes records the mount it made
+        serve_heal.record(config, False)
+        serve(wiped)
+        self.assertEqual(serve_heal.heal(config, clock=lambda: 9e9), [])
+        self.stub('tailscale', '''
+if args[:2] == ["serve", "status"]: print(json.dumps({"Web": {"box.example.ts.net:8443": {"Handlers": {"/": {"Proxy": "http://127.0.0.1:8787"}}}}} if os.path.exists(%r) else {}))
+else: open(%r, "w").close()''' % (str(self.data / 'served'), str(self.data / 'served')))
+        mine = {**config, 'dashboard_host': 'box.example.ts.net:8443', 'dashboard_aliases': []}
+        self.assertIsNone(onboarding.serve_dashboard(mine, FakeUI(yes=[False])))
+        self.assertEqual(serve_heal.recorded(mine), {'on': False, 'paths': []})
+        self.assertEqual(onboarding.serve_dashboard(mine, FakeUI()), 'https://box.example.ts.net:8443/')
+        self.assertEqual(serve_heal.recorded(mine), {'on': True, 'paths': ['/']})
+
     def test_tailscale_serve_says_what_is_in_the_way(self):
         self.stub('tailscale', '''
 if args[:2] == ["serve", "status"]: print("{}")

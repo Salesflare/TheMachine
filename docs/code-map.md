@@ -263,6 +263,8 @@ The full list, computed from the code: `python3 tests/test_architecture.py --own
     more (retention.py runs it; it only reads `agent_jobs`, `suggestions` and `agent_relayed`).
   - `machine/upkeep/memory_rebuild.py`: an OpenClaw memory index rebuild that never ends by itself (the installer
     stops waiting for it) and the quiet night that lets it finish (the retention worker runs it, `background_pause` holds).
+  - `machine/upkeep/serve_heal.py`: the dashboard's `:8443` tailscale serve entry, added back when another tool's Serve
+    config dropped it (the retention worker runs it; `assistant doctor` shows it; never on a hosted Machine).
   - `machine/app/knowledge_export.py` (`KnowledgeExportApp`): Knowledge for another AI (Settings, General, Export) and its
     one-time download; the format is `machine/export/knowledge.py`, with the experience records in
     `machine/export/experience_records.py` ([knowledge-export.md](knowledge-export.md)).

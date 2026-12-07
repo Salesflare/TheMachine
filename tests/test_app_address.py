@@ -65,7 +65,7 @@ class AppAddress(unittest.TestCase):
         status = {'Web': {'desk.tail1234.ts.net:8443': {'Handlers': {'/assistant': {'Proxy': 'http://127.0.0.1:8787'}}},
                           'desk.tail1234.ts.net:443': {'Handlers': {'/': {'Proxy': 'http://127.0.0.1:3000'}}}}}
         with mock.patch.object(onboarding.portable, 'tailscale', return_value='tailscale'), \
-                mock.patch.object(onboarding, 'run', return_value=mock.Mock(stdout=json.dumps(status))):
+                mock.patch.object(onboarding, 'run', return_value=mock.Mock(stdout=json.dumps(status), returncode=0)):
             self.assertEqual(a.fleet_served({}), 'https://desk.tail1234.ts.net:8443/assistant/')
         self.assertIn('self.fleet.served = fleet_served', Path(a.__file__).parent.joinpath('machine/app/fleet.py').read_text())  # the app sets it
 
