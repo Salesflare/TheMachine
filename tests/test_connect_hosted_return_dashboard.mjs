@@ -39,7 +39,8 @@ const server=createServer(async(req,res)=>{
    {name:'whatsapp',service:'whatsapp',group:'chat',label:'WhatsApp',connected:0,broker:false,hosted_signin:'whatsapp'},
    {name:'android',service:'android',group:'other',label:'Android notifications',connected:0,broker:false,hosted_signin:'android',phone_app:true},
    {name:'android_calls',service:'android',group:'other',label:'Android calls',connected:0,broker:false,phone_app:true},
-   {name:'slack',service:'slack',group:'chat',label:'Slack',connected:0,broker:false,hosted_signin:'slack'}]}));return}
+   {name:'slack',service:'slack',group:'chat',label:'Slack',connected:0,broker:false,hosted_signin:'slack'},
+   {name:'google_tasks',service:'google_tasks',group:'work',label:'Google Tasks',connected:1,broker:true,hosted_signin:'google_tasks'}]}));return}
   res.end('{}');return}
  res.end('{}');
 });
@@ -189,6 +190,13 @@ try{
   await needs.first().click();
   await box(page).getByRole('button',{name:'Sign in with Microsoft'}).waitFor({timeout:10000});
   await shot(page,`reconnect-form-${tag}`);
+  // Another Reconnect while that form is open (a banner's): its form opens in its own source's category, never the one before
+  const picked=()=>page.locator('#health .conn-cat[aria-selected="true"]').getAttribute('data-health-pane');
+  assert.equal(await picked(),'mail');
+  await page.evaluate(()=>{const b=document.createElement('button');b.dataset.hostedReconnect='google_tasks';document.body.append(b);b.click();b.remove()});
+  await box(page).locator('h3',{hasText:'Google Tasks'}).waitFor({timeout:10000});
+  await page.waitForFunction(()=>document.querySelector('#health .conn-cat[aria-selected="true"]')?.dataset.healthPane==='work',null,{timeout:5000});
+  assert.equal(await picked(),'work');
   connectors=[];
   // GitHub in Code: its own form here, never a link to the account page
   await page.goto('about:blank');await page.goto(base+'/#connections=code');
