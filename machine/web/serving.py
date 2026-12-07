@@ -270,4 +270,14 @@ def sync_state_shown(state):
 def dashboard_base(config, host):
     """The dashboard's own host serves it at `dashboard_path` (for example / on a custom
     domain); ts.net aliases keep it under `dashboard_alias_path` (/assistant/)."""
-    return config.get('dashboard_path', '/') if host == config.get('dashboard_host') else config.get('dashboard_alias_path', '/assistant/')
+    return config.get('dashboard_path', '/') if host == config.get('dashboard_host') else config.get('dashboard_alias_path') or '/assistant/'
+
+
+def alias_prefix(config, host):
+    """The alias path a request on a configured ts.net alias still carries when the proxy in front is mounted at / (it
+    passes the path on, where one mounted at the alias path takes it off), e.g. '/assistant'; '' for any other host:
+    the dashboard's own host and unknown ones keep exactly the paths they always had."""
+    aliases = config.get('dashboard_aliases') if isinstance(config.get('dashboard_aliases'), list) else []
+    if not host or host == config.get('dashboard_host') or host.lower() not in {str(a).lower() for a in aliases}:
+        return ''
+    return dashboard_base(config, host).rstrip('/')
