@@ -205,6 +205,16 @@ class OwnerBoundary(unittest.TestCase):
         self.assertEqual(get('/assistant/nothing-here',alias),404)  # only the prefix comes off
         self.assertEqual(get('/assistantx',alias),404)
         self.assertEqual(get('/assistant/','machine.example:8443'),404)  # the dashboard's own host: its own path only
+        self.assertEqual(get('/assistant/','127.0.0.1'),403)  # a host that is no alias: its paths as before (here: no owner)
+        # The dashboard's own host on a custom mount its proxy already took off: /api/session stays /api/session
+        self.app.config['dashboard_path']='/api/'
+        self.assertEqual(get('/api/session','machine.example:8443'),200)
+        # An explicit null alias path: the default (dashboard_base), never a 500, not even for /health
+        self.app.config['dashboard_alias_path']=None
+        self.assertEqual(a.dashboard_base(self.app.config,alias),'/assistant/')
+        for path in ('/health','/assistant/','/'):
+            with self.subTest(path=path):
+                self.assertEqual(get(path,alias),200)
 
     def test_full_approval_document_is_private_exact_escaped_and_immutable(self):
         detail=json.dumps({'tool':'edit','params':{'path':'AGENTS.md','newText':'<script>alert(1)</script>'+'x'*1000}})

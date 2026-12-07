@@ -342,7 +342,7 @@ class AiApp:
             found.insert(0, f'https://{mcp}/mcp')
         aliases = [str(h) for h in self.config.get('dashboard_aliases', [])]
         if host in aliases:
-            found.append('https://' + host + str(self.config.get('dashboard_alias_path', '/assistant/')).rstrip('/') + '/mcp')
+            found.append('https://' + host + str(self.config.get('dashboard_alias_path') or '/assistant/').rstrip('/') + '/mcp')
         elif re.fullmatch(r'(127\.0\.0\.1|localhost)(:\d+)?', host or ''):
             found.append('http://' + host + '/mcp')
         return tuple(found)

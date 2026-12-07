@@ -53,6 +53,7 @@ from machine.web.serving import (
     COMPRESS_MIN,
     COMPRESSIBLE,
     content_codings,
+    alias_prefix,
     dashboard_base,
     dashboard_cache_scope,
     dashboard_csrf,
@@ -208,12 +209,13 @@ def make_handler(app):
             _REQUEST_TIMING.value = {'db_wait': 0.0, 'db_held': 0.0, 'db_connections': 0, 'cpu': time.thread_time()}
             ok = super().parse_request()
             if ok:
-                # A ts.net alias serves the page under dashboard_alias_path (dashboard_base), which a proxy mounted there
-                # takes off. One mounted at / (tailscale serve --set-path /) passes it on: taken off here, so the page's
-                # own links and the address the phone app saved answer the same either way, never a 404.
-                prefix = dashboard_base(app.config, self.headers.get('Host', '')).rstrip('/')
+                # A ts.net alias's page names dashboard_alias_path as its base, which a proxy mounted there takes off; one
+                # mounted at / (tailscale serve --set-path /) passes it on: taken off here once (alias_prefix), so the
+                # page's links and the address the phone app saved answer either way, never a 404.
+                prefix = alias_prefix(app.config, self.headers.get('Host', ''))
                 if prefix and (self.path == prefix or self.path.startswith(prefix + '/') or self.path.startswith(prefix + '?')):
-                    self.path = '/' + self.path[len(prefix):].lstrip('/')
+                    rest = self.path[len(prefix):]
+                    self.path = rest if rest.startswith('/') else '/' + rest
             _REQUEST_TIMING.value['read'] = ok and self.command == 'GET'  # a read: what it reads twice can be kept (Fleet.meta)
             return ok
 
