@@ -18,6 +18,7 @@
 | `dashboard_host` | none (required) | Host name the dashboard answers on, with `:port` if not 443 (the installer uses `<machine>.ts.net:8443`) |
 | `dashboard_path` | `/` | Path the dashboard is served under on `dashboard_host` (`/assistant/` with Tailscale Serve `--set-path`) |
 | `dashboard_aliases`, `dashboard_alias_path` | `[]`, `/assistant/` | Extra host names and their path |
+| `dashboard_serve_heal` | `true` | `false`: the service never puts the dashboard's :8443 tailscale serve entry back ([operations](operations.md)) |
 | `port` | `8787` | Local API and dashboard port on 127.0.0.1 |
 | `database` | none | SQLite file; tokens and keys sit next to it |
 | `message_protection` | `true` | Encrypts message contents in the database; `false` opens them again ([below](#message-protection)) |

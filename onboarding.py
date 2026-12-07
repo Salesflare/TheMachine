@@ -2659,15 +2659,9 @@ def first_sync(config, account_ids, since, ui, wait=90):
 
 # ---------------------------------------------------------------- dashboard, USER.md
 
-def dashboard_served(config):
-    """The tailnet URL that proxies to this service, from `tailscale serve status`, or None."""
-    tailscale = portable.tailscale()
-    if not tailscale:
-        return None
-    try:
-        status = json.loads(run([tailscale, 'serve', 'status', '--json'], timeout=15).stdout or '{}')
-    except ValueError:
-        return None
+def dashboard_served(config, found=None):
+    """The tailnet URL that proxies to this service, from `tailscale serve status` (found: one read of it), or None."""
+    status = (found if found is not None else importlib.import_module('machine.upkeep.serve_heal').status()) or {}
     port = str(config.get('port', 8787))
     for host, web in (status.get('Web') or {}).items():
         for path, handler in ((web or {}).get('Handlers') or {}).items():
@@ -2688,10 +2682,10 @@ def reachable(url):
         return False
 
 
-def dashboard_url(config):
+def dashboard_url(config, found=None):
     """Where the dashboard is reachable: your own dashboard_host (Caddy, a custom domain, another
-    proxy) when it answers, else the tailnet address from tailscale serve, else None."""
-    served = dashboard_served(config)
+    proxy) when it answers, else the tailnet address from tailscale serve (found: one read of it), else None."""
+    served = dashboard_served(config, found)
     host = str(config.get('dashboard_host') or '')
     if host and (not served or urllib.parse.urlparse(served).netloc != host):
         url = dashboard_address(config)
@@ -2718,7 +2712,7 @@ def serve_dashboard(config, ui):
         return None
     command = serve_command(config)
     if not ui.yes(f'Make the dashboard reachable on your tailnet? ({" ".join(command)})', True):
-        return None
+        return importlib.import_module('machine.upkeep.serve_heal').record(config, False)  # a No: the service never puts it back by itself
     try:
         result = subprocess.run(command, capture_output=True, text=True, timeout=30)
         output, failed = (result.stdout or '') + (result.stderr or ''), result.returncode
@@ -2737,6 +2731,7 @@ def serve_dashboard(config, ui):
             ui.say('  tailscale serve did not work' + (': ' + output.strip().splitlines()[-1][:300] if output.strip() else '')
                    + '\n    try it yourself: ' + ' '.join(command))
         return None
+    importlib.import_module('machine.upkeep.serve_heal').record(config, [command[-2]])  # the service puts this one back if it goes (serve_heal)
     ui.say(f'  Dashboard: {served} (add it to your phone\'s home screen)')
     return served
 
@@ -3071,13 +3066,13 @@ def doctor(config_path, workspace=None):
     else:
         add('✓', f'checks on, last one {ago(last_review)}')
     # Dashboard and USER.md
-    served = dashboard_url(config)
-    if served:
+    found = importlib.import_module('machine.upkeep.serve_heal').status()
+    if served := dashboard_url(config, found):
         add('✓', f'dashboard {served}')
     else:
         add('!', f'dashboard not reachable at {config.get("dashboard_host") or "your dashboard_host"} nor in tailscale serve', ' '.join(serve_command(config)) + ' (or a custom domain: deploy/Caddyfile)')
-    if put_back := importlib.import_module('machine.upkeep.serve_heal').missing(config):
-        add('!', "the dashboard's tailnet address on :8443 (the phone app) is missing from tailscale serve; the service puts it back by itself", ' '.join(put_back))
+    if put_back := importlib.import_module('machine.upkeep.serve_heal').missing(config, found):
+        add('!', "the dashboard's tailnet address on :8443 (the phone app) is missing from tailscale serve; the service puts it back by itself", '; '.join(' '.join(c) for c in put_back))
     path = user_md_path(workspace)
     known = path.exists() and not user_md_is_template(path)
     if known and not says_how_you_write(path):
