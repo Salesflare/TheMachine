@@ -2700,13 +2700,12 @@ def dashboard_url(config):
     return served
 
 
-def serve_command(config):
+def serve_command(config, https=None, path=None):
     """tailscale serve for the dashboard: on its own port (machine.ts.net:8443), so it is its own origin and
     the installed dashboard app never collides with OpenClaw's web app or anything else on :443."""
-    https = str(config.get('dashboard_host') or '').rpartition(':')[2]
-    path = config.get('dashboard_path', '/').rstrip('/') or '/'
-    return ['tailscale' if shutil.which('tailscale') else portable.tailscale() or 'tailscale', 'serve', '--bg', f'--https={https if https.isdigit() else 443}', '--set-path', path,
-            f'http://127.0.0.1:{config.get("port", 8787)}']
+    https = https or str(config.get('dashboard_host') or '').rpartition(':')[2]
+    path = (path or config.get('dashboard_path', '/')).rstrip('/') or '/'
+    return ['tailscale' if shutil.which('tailscale') else portable.tailscale() or 'tailscale', 'serve', '--bg', f'--https={https if https.isdigit() else 443}', '--set-path', path, f'http://127.0.0.1:{config.get("port", 8787)}']
 
 
 def serve_dashboard(config, ui):
@@ -3077,6 +3076,8 @@ def doctor(config_path, workspace=None):
         add('✓', f'dashboard {served}')
     else:
         add('!', f'dashboard not reachable at {config.get("dashboard_host") or "your dashboard_host"} nor in tailscale serve', ' '.join(serve_command(config)) + ' (or a custom domain: deploy/Caddyfile)')
+    if put_back := importlib.import_module('machine.upkeep.serve_heal').missing(config):
+        add('!', "the dashboard's tailnet address on :8443 (the phone app) is missing from tailscale serve; the service puts it back by itself", ' '.join(put_back))
     path = user_md_path(workspace)
     known = path.exists() and not user_md_is_template(path)
     if known and not says_how_you_write(path):

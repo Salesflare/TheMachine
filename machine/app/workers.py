@@ -389,7 +389,8 @@ class WorkersApp:
 
     def retention_worker(self):
         """Once a day at a quiet hour: old sync history and preparation logs go, the space goes back to the disk and
-        local copies of the database rotate (retention.py). Also the morning's What's new pick. Checks every ten
+        local copies of the database rotate (retention.py). Also the morning's What's new pick and the dashboard's Serve
+        entry (machine/upkeep/serve_heal.py). Checks every ten
         minutes; never stops the service."""
         while not self.stop.wait(600):
             try:  # sign-ins older versions kept only to revoke at Google again: dropped, never revoked (mail_grants.retry)
@@ -429,6 +430,11 @@ class WorkersApp:
                     chat_files.sweep(db, self.config, now())
             except Exception as error:  # noqa: BLE001 - tried again in ten minutes
                 LOG.error('chat files sweep error=%s', type(error).__name__)
+            try:  # the dashboard's :8443 Serve entry (the phone app) that another tool's Serve config dropped
+                from machine.upkeep import serve_heal
+                serve_heal.heal(self.config)
+            except Exception as error:  # noqa: BLE001 - tried again in ten minutes
+                LOG.warning('serve heal error=%s', type(error).__name__)
             try:  # OpenClaw's memory rebuild that never ends by itself: a quiet night for it (machine/upkeep/memory_rebuild.py)
                 self.memory_rebuild_step()
             except Exception as error:  # noqa: BLE001 - tried again in ten minutes

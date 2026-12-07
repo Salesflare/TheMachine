@@ -894,6 +894,42 @@ elif "show" in args: print('"ASSISTANT_CONFIG={self.path}" HOME=/elsewhere')''')
         self.assertEqual(onboarding.serve_command({'dashboard_host': 'box.example.ts.net:8443', 'dashboard_path': '/', 'port': 8787}),
                          ['tailscale', 'serve', '--bg', '--https=8443', '--set-path', '/', 'http://127.0.0.1:8787'])
 
+    def test_missing_dashboard_serve_entry_is_put_back(self):
+        # Another tool replaced the whole Serve config: only its own entry is left, the dashboard's :8443 is gone
+        self.stub('tailscale', '''
+if args[:2] == ["serve", "status"]: print(json.dumps({"TCP": {"4321": {"TCPForward": "127.0.0.1:4321"}}}))''')
+        config = {'port': 8787, 'dashboard_host': 'my.example.com', 'dashboard_path': '/',
+                  'dashboard_aliases': ['box.example.ts.net:8443', 'box.example.ts.net']}
+        from machine.upkeep import serve_heal
+        serve_heal._LAST['at'] = 0.0
+        self.addCleanup(serve_heal._LAST.update, at=0.0)
+        command = serve_heal.heal(config, clock=lambda: 1000.0)
+        # an alias: at its own path, the one its page names as base (dashboard_alias_path)
+        self.assertEqual(command[1:], ['serve', '--bg', '--https=8443', '--set-path', '/assistant', 'http://127.0.0.1:8787'])
+        self.assertEqual([line for line in self.calls().splitlines() if 'status' not in line],
+                         ['tailscale serve --bg --https=8443 --set-path /assistant http://127.0.0.1:8787'])  # only adds; never reset/off
+        self.assertIsNone(serve_heal.heal(config, clock=lambda: 1000.0 + serve_heal.GAP - 1))  # rate-limited
+        self.assertIsNotNone(serve_heal.heal(config, clock=lambda: 1000.0 + serve_heal.GAP))
+        self.config(**{k: v for k, v in config.items() if k != 'port'})
+        text = '\n'.join(f'{m} {t} | {f}' for m, t, f in onboarding.doctor(self.path))
+        self.assertIn("! the dashboard's tailnet address on :8443 (the phone app) is missing from tailscale serve", text)
+        self.assertIn('serve --bg --https=8443 --set-path /assistant http://127.0.0.1:1', text)
+        # The address is the dashboard_host itself: its own path (docs/operations.md, Dashboard by hand)
+        self.assertEqual(serve_heal.missing({'port': 8787, 'dashboard_host': 'box.example.ts.net:8443', 'dashboard_path': '/'})[-3:],
+                         ['--set-path', '/', 'http://127.0.0.1:8787'])
+        # Never on a hosted Machine, nor without a tailnet :8443 address in the config
+        self.assertIsNone(serve_heal.missing({**config, 'manage_url': 'https://cloud.example/m'}))
+        self.assertIsNone(serve_heal.missing({**config, 'dashboard_aliases': ['box.example.ts.net']}))
+        # Something is on :8443 (the dashboard, or anything else): left alone
+        for status in ({'Web': {'box.example.ts.net:8443': {'Handlers': {'/': {'Proxy': 'http://127.0.0.1:8787'}}}}},
+                       {'TCP': {'8443': {'TCPForward': '127.0.0.1:9000'}}},
+                       {'Web': {'box.example.ts.net:8443': {'Handlers': {'/': {'Proxy': 'http://127.0.0.1:9000'}}}}}):
+            with self.subTest(status=status):
+                self.stub('tailscale', f'print(json.dumps({status!r}))')
+                self.assertIsNone(serve_heal.missing(config))
+        self.stub('tailscale', 'sys.exit(1)')  # tailscale not answering: nothing added
+        self.assertIsNone(serve_heal.missing(config))
+
     def test_tailscale_serve_says_what_is_in_the_way(self):
         self.stub('tailscale', '''
 if args[:2] == ["serve", "status"]: print("{}")
