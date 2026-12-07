@@ -4,6 +4,7 @@ downloads anything."""
 import argparse
 import contextlib
 import datetime as dt
+import gc
 import hashlib
 import importlib.util
 import io
@@ -217,13 +218,16 @@ class Linking(unittest.TestCase):
         err = io.StringIO()
         try:
             rpc.process.wait(timeout=5)  # exercise startup with the child already gone
+            gc.collect()  # earlier tests' leftovers warn now, not into the journal captured below
             with contextlib.redirect_stderr(err), mock.patch.object(rpc, 'call') as call:
                 m.call = call
                 result = sm.follow(rpc, m, clock=itertools.count(0, 0.01).__next__)
                 call.assert_not_called()
         finally:
             rpc.close()
-        return result, ss.get_state(m.db).get('error'), err.getvalue()
+        error = ss.get_state(m.db).get('error')
+        m.db.close()
+        return result, error, err.getvalue()
 
     def test_a_device_signal_cli_no_longer_runs_for_stops_for_good_instead_of_restarting(self):
         result, error, journal = self.follow_cli(f'User {NUMBER} is not registered.\n' + 'More diagnostics\n' * 25, 1)

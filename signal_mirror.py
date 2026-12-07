@@ -78,7 +78,8 @@ class Rpc:
         self.process = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, bufsize=1)
         self.answers, self.events, self.next_id, self.lock = {}, queue.Queue(), 0, threading.Lock()
         self.not_registered = False
-        threading.Thread(target=self._read, daemon=True).start()
+        self.reader = threading.Thread(target=self._read, daemon=True)
+        self.reader.start()
         self.stderr_reader = threading.Thread(target=self._read_stderr, daemon=True)
         self.stderr_reader.start()
 
@@ -148,6 +149,11 @@ class Rpc:
             self.process.wait(15)
         except (OSError, subprocess.TimeoutExpired):
             self.process.kill()
+        # The child is gone, so both readers reach the end of their pipe; then close them, or each restart leaks two.
+        for reader, pipe in ((self.reader, self.process.stdout), (self.stderr_reader, self.process.stderr)):
+            reader.join(5)
+            if not reader.is_alive():
+                pipe.close()
 
 
 def media_kind(message):
