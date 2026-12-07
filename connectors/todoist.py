@@ -60,6 +60,7 @@ import abilities
 from machine import kinds as kind_rows
 from machine.dashboard_link import dashboard_link
 from machine.credentials import vault
+import portable
 import task_sync
 from timeutil import local_tz
 
@@ -204,13 +205,12 @@ class Source:
         if path is None:
             yield
             return
-        import fcntl  # noqa: PLC0415 - POSIX only, like the Machine
-        with open(path.with_name('.' + path.name + '.lock'), 'a') as handle:
-            fcntl.flock(handle, fcntl.LOCK_EX)
+        with open(path.with_name('.' + path.name + '.lock'), 'a+b') as handle:
+            portable.lock(handle)
             try:
                 yield
             finally:
-                fcntl.flock(handle, fcntl.LOCK_UN)
+                portable.unlock(handle)
 
     def refresh(self):
         """A new access token from the control plane (it holds the app's secret), kept in the credential file before it

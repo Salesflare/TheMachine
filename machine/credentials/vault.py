@@ -24,7 +24,6 @@ from __future__ import annotations
 
 import base64
 import contextlib
-import fcntl
 import json
 import os
 import secrets
@@ -34,6 +33,7 @@ from pathlib import Path
 
 import message_keyring
 import message_seal
+import portable
 
 VAULT, PREVIOUS, KEY, KEYRING_MARK = 'vault.sealed', 'vault.sealed.prev', 'vault.key', 'vault.keyring'
 LOCK, AUDIT, STATUS = 'vault.lock', 'audit.log', 'status.json'
@@ -238,14 +238,13 @@ class Vault:
     def locked(self, wait=True, name=LOCK):
         """The vault's lock (or another one in its folder, `name`), held across processes; wait=False raises
         BlockingIOError when someone else holds it."""
-        fd = os.open(self.base / name, os.O_RDWR | os.O_CREAT, 0o600)
-        try:
-            fcntl.flock(fd, fcntl.LOCK_EX | (0 if wait else fcntl.LOCK_NB))
-            yield
-        finally:
-            with contextlib.suppress(OSError):
-                fcntl.flock(fd, fcntl.LOCK_UN)
-            os.close(fd)
+        with os.fdopen(os.open(self.base / name, os.O_RDWR | os.O_CREAT, 0o600), 'r+b', buffering=0) as handle:
+            portable.lock(handle, blocking=wait)
+            try:
+                yield
+            finally:
+                with contextlib.suppress(OSError):
+                    portable.unlock(handle)
 
     def exists(self):
         return self.path.exists()

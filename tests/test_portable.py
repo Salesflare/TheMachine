@@ -40,6 +40,17 @@ class LockTest(unittest.TestCase):
             free = subprocess.run([sys.executable, '-c', child, str(path)], cwd=Path(__file__).parent.parent)
             self.assertEqual(free.returncode, 0)
 
+    def test_the_app_imports_without_posix_only_modules(self):
+        # Windows has no fcntl, termios, pwd, grp or resource: a top-level import of one broke every test module that
+        # reaches the sign-in service's vault there. Blocked here on any OS once portable.py, the one place that may
+        # use them, has loaded.
+        child = ('import sys, portable\n'
+                 'for name in ("fcntl", "termios", "pwd", "grp", "resource"):\n    sys.modules[name] = None\n'
+                 'import machine.credentials.vault, machine.main, model_direct, connectors.todoist\n')
+        ran = subprocess.run([sys.executable, '-c', child], cwd=Path(__file__).parent.parent, capture_output=True,
+                             text=True, timeout=120)
+        self.assertEqual(ran.returncode, 0, ran.stderr[-2000:])
+
     def test_a_group_ends_with_its_children(self):
         proc = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)'], **portable.new_group())
         portable.end_group(proc)
