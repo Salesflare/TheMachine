@@ -168,6 +168,7 @@ class Had(ValueError):
 
 
 def ensure(db):
+    own = not db.in_transaction  # its own setup writes are committed below: held open on a read's connection, a Fleet write
     stamps.once(db, 'shared_graph', _ensure, 'team_wants')  # the tables once per schema: a page asked some seven times
     if not db.execute("SELECT 1 FROM share_meta WHERE key='sorter' AND value='2'").fetchone():
         # Sorted again with the tuned review (deals, peers, notifications), before anything goes: every call the review
@@ -175,6 +176,8 @@ def ensure(db):
         db.execute("UPDATE share_threads SET verdict=NULL,sorted_at=NULL WHERE hand IS NULL")
         db.execute("DELETE FROM share_lines")
         db.execute("INSERT OR REPLACE INTO share_meta(key,value) VALUES('sorter','2')")
+    if own and db.in_transaction:  # (fleet_meta, on another connection) in the same read waited out the database's timeout
+        db.commit()
 
 
 def _ensure(db):
@@ -1339,10 +1342,6 @@ class SharedGraph(shared_graph_takeback.TakeBack, shared_graph_boards.TeamBoards
     """Mixed into fleet.Fleet: the rounds, the owner's controls and the team's view."""
 
     # -- keys and members
-    def _graph_db(self):
-        with self.connect() as db:
-            ensure(db)
-
     def graph_secret(self):
         found = self.meta('graph_secret')
         if not found:
@@ -1476,7 +1475,8 @@ class SharedGraph(shared_graph_takeback.TakeBack, shared_graph_boards.TeamBoards
         if not force and stamp - self.last.get('graph', -1e9) < ROUND_EVERY:
             return
         self.last['graph'] = stamp
-        self._graph_db()
+        with self.connect() as db:
+            ensure(db)
         work = lambda: [g for g in (self.directory().get('fleets') or []) if g.get('kind') == 'work' and g.get('id')]
         if not force and any(self._me_in(g) for g in work()):
             self.directory(refresh=True)  # an admin's remove, pause or purge is seen within a round, not at the next directory

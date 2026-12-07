@@ -552,7 +552,8 @@ class SharedGraphMore(base.SharedGraph):
 
     def test_what_s_shared_is_worked_out_again_only_when_what_it_reads_changed(self):
         self.olive_mail()
-        self.own.graph_overview(FLEET)  # the first makes the change counters (in its transaction: nothing kept yet)
+        self.own.graph_overview(FLEET)  # the first makes the change counters (committed by ensure: kept from then on)
+        sg_kept.OVERVIEWS.clear()
         made, real = [], sg.threads_by_view
         titles = lambda view: [x['title'] for x in view['threads']]
         with patch.object(sg, 'threads_by_view', side_effect=lambda db, scope: made.append(1) or real(db, scope)):

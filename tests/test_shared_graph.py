@@ -983,6 +983,24 @@ class SharedGraph(unittest.TestCase):
             view = self.own.team_overview(db, {})
             self.assertEqual([b['name'] for b in view['boards']], [])
 
+    def test_the_team_view_answers_before_the_first_graph_round(self):
+        """The Team view on a Machine with no graph secret yet (no Graph round since it joined) and its share tables
+        new: it shares nothing yet, and it answers at once. It used to make the secret on a second connection while
+        its own read's connection held the share tables' first write, and waited out the database's timeout."""
+        box = self.machine('new9')
+        with box.store.connect() as db:
+            sg.ensure(db)
+            self.assertFalse(db.in_transaction)  # its own setup writes are committed, not held for the read
+            view = box.team_overview(db, {})  # was: sqlite3.OperationalError, database is locked, after 20 s
+        self.assertEqual(view['people'], [])
+        self.assertTrue(box.meta('graph_secret'))
+        with box.store.connect() as db:
+            db.execute('BEGIN')
+            db.execute("DELETE FROM share_meta WHERE key='sorter'")
+            sg.ensure(db)  # inside a caller's transaction: its writes stay the caller's to commit or roll back
+            self.assertTrue(db.in_transaction)
+            db.rollback()
+
     def test_a_teammates_board_tile_says_what_happened_and_whether_it_is_yours(self):
         """On a teammate's Machine a shared board's tile carries its newest shared line (not only its owner's name), and
         Mine / Needs me: on a thread of it, or an open to-do about it. Nothing more is shared for it."""
