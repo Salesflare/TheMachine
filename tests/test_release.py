@@ -631,8 +631,8 @@ class Skill(unittest.TestCase):
         settings = HERE.joinpath('dashboard/settings-ai.js').read_text(encoding='utf-8')
         self.assertIn('releases/latest/download/' + skill_package.NAMES['claude'], settings)
 
-    def test_each_release_carries_the_browser_extension_to_load_by_hand(self):
-        """Until the stores list it, the Chrome and Edge zip goes on each desktop release (docs/help/browser.md)."""
+    def test_each_release_carries_the_browser_extension_zip(self):
+        """The Chrome and Edge zip goes on each desktop release, for checking (people install it from the Chrome Web Store)."""
         workflow = HERE.joinpath('.github/workflows/desktop.yml').read_text(encoding='utf-8')
         self.assertIn('python3 src/extension/package.py extension', workflow)
         self.assertIn('extension/the-machine-browser-history-chrome-*.zip "out/the-machine-browser-extension-', workflow)
@@ -644,7 +644,10 @@ class Skill(unittest.TestCase):
             self.assertEqual(len(chrome), 1)
             with zipfile.ZipFile(chrome[0]) as box:
                 self.assertIn('manifest.json', box.namelist())
-        self.assertIn('github.com/Salesflare/TheMachine/releases', HERE.joinpath('docs/help/browser.md').read_text(encoding='utf-8'))
+        for help_page in ('browser.md', 'tasks-extension.md'):  # where people get them: the store, never the zip
+            text = HERE.joinpath('docs/help', help_page).read_text(encoding='utf-8')
+            self.assertIn('https://chromewebstore.google.com/detail/', text)
+            self.assertNotIn('Load unpacked', text)
 
 
 if __name__ == '__main__':

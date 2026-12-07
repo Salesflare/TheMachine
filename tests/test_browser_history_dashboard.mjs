@@ -54,8 +54,8 @@ try{
   await box.getByText('K7QM-4XPA').waitFor({timeout:10000});
   await box.getByText('https://desk.example.app.themachine.computer/').waitFor();
   assert.equal(await box.getByRole('button',{name:'Copy code'}).count(),1);
-  // getting the extension: its help, which says how to load it by hand until the stores list it
-  assert.equal(await box.getByRole('link',{name:'Install The Machine’s browser extension.'}).getAttribute('href'),'https://themachine.computer/help/browser#before-it-s-in-the-store');
+  // getting the extension: its Chrome Web Store listing (Chrome, Edge, Brave and Arc install from there)
+  assert.equal(await box.getByRole('link',{name:'Install The Machine’s browser extension.'}).getAttribute('href'),'https://chromewebstore.google.com/detail/the-machine-browser-histo/olikfphbjcnnfhkhebflbepmanicjjja');
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'no sideways scroll');
   if(shots)await page.screenshot({path:`${shots}/browser-pair-${width}x${height}.png`});
   // none paired yet: the card says how

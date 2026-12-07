@@ -1,7 +1,10 @@
 # The Machine: Browser history, store listing
 
 What to paste into the Chrome Web Store, Edge Add-ons and Firefox Add-ons (AMO) when the extension is published. Nothing
-here is submitted by the code: publishing is the owner's decision.
+here is submitted by the code: publishing is the owner's decision. Live in the Chrome Web Store (Chrome, Edge, Brave and
+Arc install from there):
+https://chromewebstore.google.com/detail/the-machine-browser-histo/olikfphbjcnnfhkhebflbepmanicjjja. Not in Firefox
+Add-ons yet.
 
 ## Build
 
@@ -14,7 +17,8 @@ cd extension && npm test && npm run package
 plain and unminified, with no build step, no remote code and no `eval`, so the zip is the source.
 
 Each desktop release's GitHub release carries the Chrome and Edge zip, built from its signed tag, as
-`the-machine-browser-extension-<version>.zip` (desktop/README.md, Releases): to load unpacked until the stores list it.
+`the-machine-browser-extension-<version>.zip` (desktop/README.md, Releases), for those who build or check it
+themselves. People install it from the store.
 
 ## Listing
 

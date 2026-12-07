@@ -15,7 +15,9 @@ shared `../address.js`, `../page.css` and `../icons/`. The code is plain and unm
 code and no `eval`, so the zip is the source.
 
 Each desktop release's GitHub release carries it, built from its signed tag, as
-`the-machine-tasks-extension-<version>.zip` (desktop/README.md, Releases): to load unpacked until the stores list it.
+`the-machine-tasks-extension-<version>.zip` (desktop/README.md, Releases), for those who build or check it themselves.
+People install it from the Chrome Web Store (Chrome, Edge, Brave and Arc):
+https://chromewebstore.google.com/detail/the-machine-tasks/bkkdjfaiooboplbdmcnkagpccpgflljd.
 
 ## Listing
 
