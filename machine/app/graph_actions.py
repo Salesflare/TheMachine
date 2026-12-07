@@ -1238,8 +1238,9 @@ class GraphActionsApp:
 
     def board_stages_action(self, name, args, owner_dashboard=False):
         """Stages for a new board made in the project dialog (machine/prompts/board_stages.py): one turn on the small
-        model (the background one without it) with the board name and the project's name and description, nothing
-        else. {'stages': [...]}, [] when there is no model, no good answer or none in time: the defaults stay."""
+        model (the background one without it) with the board name and the project's name, nothing else. {'stages': [...]},
+        [] when there is no model, no good answer, none in time, or stages a save would refuse (graph.clean_stages): the
+        defaults stay."""
         if not owner_dashboard:
             raise OwnerError('Only the owner makes a board, on the dashboard')
         import locale_prefs
@@ -1249,7 +1250,8 @@ class GraphActionsApp:
         board = str(args.get('name') or '').strip()
         if not board:
             return {'stages': []}
-        text = board_stages_prompt(board, args.get('project'), args.get('about'), locale_prefs.language_of(self.config))
+        project = str(args.get('project') or '')
+        text = board_stages_prompt(board, project, locale_prefs.language_of(self.config))
         stand_in = getattr(self, 'stages_model', None)  # a stand-in in tests: (config, prompt)
         try:
             if stand_in:
@@ -1261,7 +1263,12 @@ class GraphActionsApp:
         except Exception as error:  # slow or no answer: the defaults stay, nothing said
             LOG.info('board stages error=%s', type(error).__name__)
             return {'stages': []}
-        return {'stages': board_stages_answer(answer)}
+        stages = board_stages_answer(answer, board, project)
+        try:
+            graph.clean_stages(stages)  # what the save takes, so a stage it would refuse never shows
+        except OwnerError:
+            return {'stages': []}
+        return {'stages': stages}
 
     def graph_fact_unlink_action(self, name, args, owner_dashboard=False):
         if not owner_dashboard:

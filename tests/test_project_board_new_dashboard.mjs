@@ -14,16 +14,18 @@ const day=n=>new Date(Date.now()-n*864e5).toISOString();
 const card={node_id:'project:1',name:'Rollout',board_id:null,stage:null,org:null,org_node:null,value:null,close_date:null,notes:null,people:[],archived:false,outcome:null,outcome_reason:null};
 const project={id:'project:1',kind:'project',name:'Rollout',strength:1,last_at:day(2),signals:3,state:'active',ids:[],links:[],recent:[],around:[],open:{},project:card,board:null};
 const sales={id:7,name:'Sales',stages:[{name:'Lead'},{name:'Won'},{name:'Stalled or declined',side:true}],default:true,stuck:0,projects:[],maybes:[]};
-let boards=[],calls=[];
+let boards=[],calls=[],made=[];
 const server=createServer(async(req,res)=>{let body='';for await(const c of req)body+=c;const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify({suggestions:[],promises:[],connectors:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[]}));return}
  if(url.pathname==='/api/graph'){const n=url.searchParams.get('node');
   res.end(JSON.stringify(n?project:{projects:[{id:'project:1',kind:'project',name:'Rollout',strength:1,last_at:day(2),signals:3}],people:[],quiet:[],new:[],orgs:[],boards,person_names:[],project_names:[]}));return}
  if(url.pathname==='/api/action'){const c=JSON.parse(body||'{}'),a=c.args||{};calls.push(c);
-  if(c.action==='board_stages'){res.end(JSON.stringify({stages:a.name==='Partners'?['Contacted','Agreed','Listed']:[]}));return}
-  if(c.action==='board_save'){res.end(JSON.stringify({board_id:12,name:a.name,added:0,removed:0,moved:[],visibility:'team'}));return}
-  if(c.action==='project_save'){res.end(JSON.stringify({node_id:a.node_id,name:a.name,created:false}));return}
+  if(c.action==='board_stages'){if(a.name==='Slow')await new Promise(r=>setTimeout(r,400));res.end(JSON.stringify({stages:a.name==='Partners'?['Contacted','Agreed','Listed']:a.name==='Slow'?['Asked','Slowly','Late']:[]}));return}
+  if(c.action==='board_save'){made=a.stages.map(s=>s.name);res.end(JSON.stringify({board_id:12,name:a.name,added:0,removed:0,moved:[],visibility:'team'}));return}
+  // like the Machine: a stage that is not on the board is refused (after the board is made)
+  if(c.action==='project_save'){const on=a.board_id===12?made:a.board_id===7?sales.stages.map(s=>s.name):[];if(a.stage&&!on.includes(a.stage)){res.statusCode=400;res.end(JSON.stringify({error:'No such stage'}));return}
+   res.end(JSON.stringify({node_id:a.node_id,name:a.name,created:false}));return}
   res.end('{}');return}
  res.statusCode=url.pathname.startsWith('/brand/')?404:200;res.end('{}')});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
@@ -51,13 +53,13 @@ try{
   // A name typed: the Machine's stages for it, from the name and the project, replace the usual ones
   await page.waitForFunction(()=>document.querySelector('#project-form [data-pj-stages] li span')?.textContent==='Contacted');
   assert.deepEqual(await chips(),['Contacted','Agreed','Listed']);
-  assert.deepEqual(calls.filter(c=>c.action==='board_stages').map(c=>c.args),[{name:'Partners',project:'Rollout',about:''}]);
+  assert.deepEqual(calls.filter(c=>c.action==='board_stages').map(c=>c.args),[{name:'Partners',project:'Rollout'}]);
   await fits(page,tag+' new board');await d.locator('select[name="board"]').scrollIntoViewIfNeeded();await shot(page,`board-new-${tag}`);
   calls=[];await save.click();await page.locator('#project-dialog[open]').waitFor({state:'detached'});
   // The board first, with the stages shown; then the project goes on its first stage
   assert.deepEqual(calls.map(c=>c.action),['board_save','project_save']);
   assert.deepEqual(calls[0].args,{name:'Partners',stages:[{name:'Contacted'},{name:'Agreed'},{name:'Listed'}],side:true,about:''});
-  assert.equal(calls[1].args.board_id,12);assert.equal(calls[1].args.stage,'Started');assert.equal(calls[1].args.node_id,'project:1');
+  assert.equal(calls[1].args.board_id,12);assert.equal(calls[1].args.stage,'','none: the board\'s first stage');assert.equal(calls[1].args.node_id,'project:1');
   // Back to No board: nothing changed, so Save is off again
   await put.click();await d.waitFor();await d.locator('select[name="board"]').selectOption('');assert.ok(await save.isDisabled(),'No board, as it was');
   await d.locator('[data-pj-close]').first().click();await d.waitFor({state:'detached'});
@@ -80,6 +82,13 @@ try{
   assert.equal(await page.evaluate(()=>document.activeElement?.name),'newstage');
   calls=[];await d.locator('input[name="newboard"]').fill('Partners');await page.evaluate(()=>pjStagesAsk());  // what the typing's timer runs
   assert.deepEqual(calls.map(c=>c.action),[],'no suggestion over the owner\'s own');await shot(page,`board-pick-chips-${tag}`);
+  // A stage being typed counts as the owner's; a late reply for a name no longer there never lands
+  await d.locator('[data-pj-close]').first().click();await d.waitFor({state:'detached'});await put.click();await d.waitFor();
+  await d.locator('select[name="board"]').selectOption('new');await d.locator('input[name="newboard"]').fill('Slow');
+  const slow=page.evaluate(()=>pjStagesAsk());await d.locator('input[name="newboard"]').fill('Partners');await slow;
+  assert.deepEqual(await d.locator('[data-pj-stages] li span').allTextContents(),['Started','In progress','Done']);
+  await d.locator('input[name="newstage"]').pressSequentially('L');calls=[];await page.evaluate(()=>pjStagesAsk());
+  assert.deepEqual(calls.map(c=>c.action),[],'a stage being typed');assert.equal(await d.locator('input[name="newstage"]').inputValue(),'L');
   await d.locator('select[name="board"]').selectOption('7');
   calls=[];await save.click();await page.locator('#project-dialog[open]').waitFor({state:'detached'});
   assert.deepEqual(calls.map(c=>[c.action,c.args.board_id,c.args.stage]),[['project_save',7,'Lead']]);

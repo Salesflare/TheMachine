@@ -266,9 +266,9 @@ const BOARD_STAGES=['Started','In progress','Done'];
 const pjStagesIn=p=>html`<legend>Stages</legend><ul>${p.newStages.map((s,i)=>html`<li><span title="${s}">${s}</span>${p.newStages.length>1?html`<button type="button" class="icon" data-pj-stage-drop="${i}" aria-label="Take ${s} off">×</button>`:''}</li>`)}${p.newStages.length<8?html`<li class="pj-stage-add"><input name="newstage" maxlength="30" placeholder="+ Add" aria-label="Add a stage" autocomplete="off"></li>`:''}</ul>`;
 const pjStagesDraw=()=>{const s=$('#project-form [data-pj-stages]');if(!s||!pj)return;const had=document.activeElement?.name==='newstage';setHTML(s,pjStagesIn(pj));if(had)pjFocus('[name="newstage"]')};
 const pjStageAdd=i=>{const v=i.value.trim();if(!v||!pj)return;if(!pj.newStages.some(x=>x.toLowerCase()===v.toLowerCase())&&pj.newStages.length<8)pj.newStages.push(v);pj.stagesMine=true;i.value='';pjStagesDraw()};
-async function pjStagesAsk(){const p=pj,name=p?.newBoard.trim();if(!p||p.board_id!=='new'||p.stagesMine||!name||name===p.stagesFor)return;p.stagesFor=name;const seq=pjStagesAsk.seq=(pjStagesAsk.seq||0)+1;
- let r;try{r=await sharePost('board_stages',{name,project:p.name.trim(),about:(p.about||'').trim()})}catch{return}
- if(seq!==pjStagesAsk.seq||pj!==p||p.stagesMine)return;p.newStages=r?.stages?.length?r.stages.slice(0,8):[...BOARD_STAGES];pjStagesDraw()}
+async function pjStagesAsk(){const p=pj,name=p?.newBoard.trim();if(!p||p.board_id!=='new'||p.stagesMine||!name||name===p.stagesFor)return;p.stagesFor=name;
+ let r;try{r=await sharePost('board_stages',{name,project:p.name.trim()})}catch{return}
+ if(pj!==p||p.stagesMine||p.board_id!=='new'||p.newBoard.trim()!==name)return;  /* only for the name it was asked for */p.newStages=r?.stages?.length?r.stages.slice(0,8):[...BOARD_STAGES];pjStagesDraw()}
 // A project's organization: one from the Graph (search as you type) or a new one, like the people on it. "From its
 // people" says the Machine set it; the owner's pick stays.
 const pjOrgField=p=>{const o=p.org_node,q=(p.orgq||'').trim(),exact=(p.orgHits||[]).some(x=>x.name.toLowerCase()===q.toLowerCase());
@@ -305,6 +305,7 @@ $('#project-form').addEventListener('change',e=>{if(!pj)return;const t=e.target;
 $('#project-form').addEventListener('input',pjChk);$('#project-form').addEventListener('change',pjChk);
 $('#project-form').addEventListener('input',e=>{if(pj&&e.target.name==='orgq'){const q=e.target.value.trim(),x=pj.orgHits.find(x=>x.name.toLowerCase()===q.toLowerCase());
   if(x&&e.inputType!=='insertText'){pjOrgPick(x);pjFocus('[data-pj-org-drop]');return}pjOrgNew();clearTimeout(pjOrgFind.t);pjOrgFind.t=setTimeout(()=>pjOrgFind(q),200);return}
+ if(pj&&e.target.name==='newstage')pj.stagesMine=true;  /* a stage being typed: no suggestion over it */
  if(pj&&e.target.name==='newboard'){clearTimeout(pjStagesAsk.t);pjStagesAsk.t=setTimeout(pjStagesAsk,600)}
  if(pj&&!pj.node_id&&e.target.name==='name')recDupesSoon($('#project-form'),'project');if(!pj||e.target.name!=='person')return;const v=e.target.value.trim().toLowerCase(),x=graphPeopleNames.find(x=>x.name.toLowerCase()===v);
  if(x&&!pj.people.some(y=>y.id===x.id)){pjSync();pj.people.push({id:x.id,name:x.name});pjDraw();pjFocus('[name="person"]')}});
@@ -334,7 +335,7 @@ $('#project-form').addEventListener('submit',async e=>{e.preventDefault();const 
   if(p.board_id==='new'){if(!p.newBoard.trim())return say('Give the board a name.');  /* the board first, then the project goes on it */
    const i=$('#project-form [name="newstage"]');if(i)pjStageAdd(i);  /* a stage typed but not added yet counts */
    const stages=p.newStages.map(name=>({name})),nb=await graphPost('board_save',{name:p.newBoard.trim(),stages,side:true,about:''});
-   p.board_id=nb.board_id;p.stage=BOARD_STAGES[0];(graphMineBoards||=[]).push({id:nb.board_id,name:nb.name,stages})}
+   p.board_id=nb.board_id;p.stage='';  /* none: the project goes on the board's first stage, whatever its stages */(graphMineBoards||=[]).push({id:nb.board_id,name:nb.name,stages})}
   const r=await graphPost('project_save',{...(p.node_id?{node_id:p.node_id}:{}),name:p.name.trim(),board_id:p.board_id||null,stage:p.board_id?p.stage:'',...(p.orgSet?{org:p.org_node?.id||''}:{}),value:String(p.value??'').trim(),close_date:p.close_date||'',notes:p.notes,people:p.people.map(x=>x.id),...(((p.condition||'').trim()!==(p.condition0||'')||(p.condition&&(p.proof||'link')!==(p.proof0||'link')))?{condition:(p.condition||'').trim(),proof:p.proof||'link'}:{})});
   if(p.node_id&&p.about.trim()!==(p.about0?.text||''))await graphPost('project_about',{node_id:p.node_id,op:'edit',text:p.about.trim()});  // the owner's, until Keep it updated
   if(r.created&&p.board_id){const b=(graphMineBoards||[]).find(x=>x.id===p.board_id);if(b){boardShown=b.name;sideStore.set('board-shown',b.name)}}
