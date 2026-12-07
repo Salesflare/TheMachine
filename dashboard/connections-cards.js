@@ -95,9 +95,10 @@ async function connectAddSettled(){for(let n=-1;n!==connectAddSeq;){n=connectAdd
 // + Add shows one view at a time in its box: the grid of sources, or one source's sign-in, form, run or GBrain panel.
 // Another view than before starts at its top, under the top bar, with focus on it (its first field, else its heading):
 // from far down the grid the page would otherwise stay down there, the short view above it and only the footer showing.
-// Back to the grid returns to where it was, on the tile it left from (connectGrid, noted on the tap).
+// Back to the grid returns to where it was, on the tile it left from (connectGrid, noted on the tap). A setup that
+// replaces another of the same view (a second Reconnect) still moves to its own source's category.
 let connectGrid=null;
-function connectDraw(box,kind,h,focus){const was=box.dataset.view;setHTML(box,h);box.dataset.view=kind;if(was===kind)return;if((was||'grid')==='grid'!==(kind==='grid'))renderHealthTabs();
+function connectDraw(box,kind,h,focus){const was=box.dataset.view;setHTML(box,h);box.dataset.view=kind;if(was===kind){if(kind!=='grid'&&connFlowCat()!==connShown)renderHealthTabs();return}if((was||'grid')==='grid'!==(kind==='grid'))renderHealthTabs();
  if(kind==='grid'){const g=connectGrid;connectGrid=null;if(!g||!was)return;const tile=[...box.querySelectorAll('.connect-source')].find(n=>placeSig(n)===g.sig);
   scrollTo(scrollX,g.y);tile?.focus({preventScroll:true});placeNote();return}
  viewTop(box,focus&&box.querySelector(focus))}
