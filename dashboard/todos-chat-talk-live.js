@@ -33,7 +33,7 @@ function talkTick(v){if(talk!==v)return;if(!v.main&&!v.wear&&chatOpen()?.id!==v.
 // the backstop). end_talk ends once its goodbye has been heard; the limit ends it; a waiting note goes when it can.
 function talkDue(v,flush=true){if(talk!==v||v.state!=='live')return false;v.secs=(Date.now()-v.t0)/1000;
  if(v.ending&&(Date.now()-v.ending>10000||!v.playing&&!v.responding&&(v.byeHeard||Date.now()-v.ending>1500))){talkEnd();return true}
- if(v.secs>=v.limit){talkLimitToast=v.main?t('Talk ends after 30 minutes. Start it again to go on.'):t('Talk live ends after 10 minutes. Start it again to go on.');talkEnd();toast(talkLimitToast);return true}
+ if(v.secs>=v.limit){talkEnd();talkLimitToast=v.main?t('Talk ends after 30 minutes. Start it again to go on.'):t('Talk live ends after 10 minutes. Start it again to go on.');toast(talkLimitToast);return true}
  if(flush)talkTellNext(v);return false}
 // The connection or the microphone went away. In the background (a phone's lock screen, an iPhone leaving the app)
 // it ends cleanly and says so, with Start again; on screen it shows the error.

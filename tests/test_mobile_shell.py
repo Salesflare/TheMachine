@@ -856,6 +856,8 @@ class WearOsCompanionTest(unittest.TestCase):
         self.assertIn('com.google.android.wearable.standalone', manifest)
         self.assertIn('android:value="false"', manifest)
         self.assertIn('android:allowBackup="false"', manifest)
+        self.assertIn('android:networkSecurityConfig="@xml/network_security_config"', manifest)
+        self.assertIn('cleartextTrafficPermitted="false"', (self.WEAR / 'src/main/res/xml/network_security_config.xml').read_text())
         self.assertIn('android:foregroundServiceType="microphone"', manifest)
         self.assertIn('android:name=".WearTalkService"', manifest)
         self.assertIn('android.intent.action.ASSIST', manifest)
