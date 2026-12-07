@@ -14,4 +14,4 @@ const fwText=c=>[fwKey(c),...'find' in c?(c.shown||[]).flatMap(x=>[t('Before')+'
 const fileWriteText=a=>(a.changes||[]).map(fwText).join('\n\n');
 // One drive.file can't reach yet carries access (file_writes.access_link): Give access opens the picker, then Save.
 function fileWriteHtml(a){const cs=a.changes||[],go=a.state?.status!=='sent'&&a.access;
- return html`${go?html`<p class="dw-p"><a href="${safeHref(go)}" target="_blank" rel="noreferrer">${t('Give access')}</a></p>`:''}${cs.map((c,i)=>html`<div class="dw-ch">${cs.length>1?html`<div class="dw-n">${t('Change {} of {}',i+1,cs.length)}</div>`:''}${fwChange(c)}</div>`)}`}
+ return html`${go?html`<p class="dw-p"><a href="${safeHref(go)}" target="_blank" rel="noreferrer">${t('Give access')}</a> ${t('to this file, then Save.')}</p>`:''}${cs.map((c,i)=>html`<div class="dw-ch">${cs.length>1?html`<div class="dw-n">${t('Change {} of {}',i+1,cs.length)}</div>`:''}${fwChange(c)}</div>`)}`}

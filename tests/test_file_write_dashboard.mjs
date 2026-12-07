@@ -64,6 +64,7 @@ try{
   const give=box.locator('.dw-p a',{hasText:'Give access'});
   assert.equal(await give.getAttribute('href'),sheet.access);assert.equal(await give.getAttribute('target'),'_blank');
   assert.equal(await give.getAttribute('rel'),'noreferrer');
+  assert.equal(await give.locator('..').innerText(),'Give access to this file, then Save.');  // never a bare link
   const first=box.locator('.fw-t').first();
   assert.deepEqual(await first.locator('thead th').allTextContents(),['Cell','Before','After']);
   assert.deepEqual(await first.locator('tbody tr').first().locator('th,td').allTextContents(),['B2','1,200','1350']);
