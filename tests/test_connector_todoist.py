@@ -70,6 +70,7 @@ class Todoist:
         self.token, self.fail, self.rotate, self.revoked, self.turn = 'Bearer td_access_fixture', None, True, False, 0
         self.projects, self.new_projects, self.sent, self.ran, self.project_limit, self.lose = copy.deepcopy(PROJECTS[:3]), [], [], {}, False, False
         self.premium = False  # Todoist Free: no deadlines
+        self.sections, self.new_sections = [], []
         self.reads, self.cleared = [], []  # one task read fresh (GET), deadlines cleared (POST deadline_date null)
 
     def task_api(self, request):
@@ -101,7 +102,7 @@ class Todoist:
         if kind == 'item_add':
             tid = f'c{len(self.ran) + 1}'
             self.items[tid] = {**item(tid, args['content'], args.get('project_id', 'p-inbox'), labels=args.get('labels', ()), description=args.get('description', '')),
-                               'due': {**args['due'], 'is_recurring': False} if args.get('due') else None}
+                               'due': {**args['due'], 'is_recurring': False} if args.get('due') else None, 'section_id': args.get('section_id')}
             self.changed.append(tid)
             return 'ok', tid
         if kind == 'project_update':
@@ -109,11 +110,23 @@ class Todoist:
             project['name'] = args['name']
             self.new_projects.append(project)
             return 'ok', None
+        if kind == 'section_add':
+            sid = f's{len(self.sections) + 1}'
+            self.sections.append({'id': sid, 'name': args['name'], 'project_id': args['project_id'], 'section_order': args.get('section_order', 1),
+                                  'is_deleted': False, 'is_archived': False})
+            self.new_sections.append(self.sections[-1])
+            return 'ok', sid
+        if kind == 'item_reorder':
+            for row in args['items']:
+                self.change(row['id'], child_order=row['child_order'])
+            return 'ok', None
         if args['id'] not in self.items:
             return {'error_tag': 'ITEM_NOT_FOUND', 'error_code': 22, 'error': 'Task not found', 'http_code': 404}, None
         task = self.items[args['id']]
-        if kind == 'item_move':
-            self.change(args['id'], project_id=args['project_id'])
+        if kind == 'item_move':  # to a project (no section), or to a section (its project): last in it
+            section = next((s for s in self.sections if s['id'] == args.get('section_id')), None)
+            self.change(args['id'], **({'project_id': section['project_id'], 'section_id': section['id']} if section else
+                                       {'project_id': args['project_id'], 'section_id': None}))
             return 'ok', None
         if kind == 'item_update':
             if 'deadline' in args and not self.premium:
@@ -133,6 +146,8 @@ class Todoist:
         status, mapping = {}, {}
         for command in json.loads(form['commands']):
             self.sent.append(command)
+            # a temp_id made earlier in the same request stands for its real id, as in Todoist
+            command = {**command, 'args': {k: mapping.get(v, v) if isinstance(v, str) else v for k, v in command['args'].items()}}
             if command['uuid'] not in self.ran:
                 self.ran[command['uuid']] = self.run(command)
             status[command['uuid']], real = self.ran[command['uuid']]
@@ -188,6 +203,9 @@ class Todoist:
             self.new_projects = []
         if 'items' in wanted:
             answer['items'] = copy.deepcopy(found)
+        if 'sections' in wanted:
+            answer['sections'] = copy.deepcopy(self.sections if full else self.new_sections)
+            self.new_sections = []
         return Response(json.dumps(answer).encode())
 
 
@@ -249,7 +267,7 @@ class TodoistTests(unittest.TestCase):
         for name in ('Home', 'Offsite crew', 'Inbox'):
             self.assertNotIn(name, state)
         self.assertEqual((self.account['member_id'], self.account['email']), (OWNER, 'owner@example.com'))
-        self.assertEqual(self.api.calls[0], {'sync_token': '*', 'resource_types': json.dumps(['user', 'projects', 'items'])})
+        self.assertEqual(self.api.calls[0], {'sync_token': '*', 'resource_types': json.dumps(['user', 'projects', 'items', 'sections'])})
 
     def test_later_syncs_are_incremental_and_a_deleted_task_leaves_a_tombstone(self):
         self.sync()
@@ -572,6 +590,9 @@ class TodoistTests(unittest.TestCase):
     def sent(self, kind):
         return [c for c in self.api.sent if c['type'] == kind]
 
+    def project_moves(self):
+        return [c['args'] for c in self.sent('item_move') if 'project_id' in c['args']]
+
     def test_a_new_to_do_gets_one_copy_in_its_own_project_with_links_back(self):
         self.config['dashboard_host'] = 'machine.example.test'
         sid = self.new_todo(due='2026-12-05')
@@ -579,8 +600,8 @@ class TodoistTests(unittest.TestCase):
         self.assertEqual([c['args'] for c in self.sent('project_add')], [{'name': 'Personal - The Machine'}])  # its area's
         [add] = self.sent('item_add')
         self.assertEqual(add['uuid'], add['temp_id'])
-        self.assertEqual(add['args'], {'content': self.card(sid)['title'], 'labels': ['machine'], 'project_id': 'p-made', 'due': {'date': '2026-12-05'},
-                                       'description': f'[Open in The Machine](https://machine.example.test/#card={sid}) · [Chat](https://machine.example.test/#chat={sid})'})
+        self.assertEqual(add['args'], {'content': self.card(sid)['title'], 'labels': [], 'project_id': 'p-made', 'due': {'date': '2026-12-05'},
+                                       'description': f'[Open in The Machine](https://machine.example.test/#card={sid})'})  # its one link marks it
         made = self.todos()
         self.assertEqual(list(made), ['c2'])  # its real id
         self.assertEqual(made['c2']['id'], sid)
@@ -764,14 +785,15 @@ class TodoistTests(unittest.TestCase):
         self.assertEqual(add['args']['project_id'], 'p-made')
         tid = next(iter(self.todos()))
         self.sync()
-        self.assertEqual(self.sent('item_move'), [])  # still unsure: it stays
+        self.assertEqual(self.project_moves(), [])  # still unsure: it stays
         with self.store.connect() as db:
             db.execute('UPDATE suggestions SET area=? WHERE id=?', (todo_areas.PERSONAL, sid))  # placed: Personal
         self.sync()
-        self.assertEqual([c['args'] for c in self.sent('item_move')], [{'id': tid, 'project_id': 'p-machine'}])
+        self.assertEqual(self.project_moves(), [{'id': tid, 'project_id': 'p-machine'}])
         self.sync()
         self.sync()
-        self.assertEqual(len(self.sent('item_move')), 1)  # read back there: moved once
+        self.assertEqual(len(self.project_moves()), 1)  # read back there: moved once
+        self.assertEqual(self.api.items[tid]['section_id'], self.api.sections[-1]['id'])  # then into its new project's Needs you
         self.assertEqual(len(self.sent('item_add')), 1)
         self.assertEqual(self.api.items[tid]['project_id'], 'p-machine')
         self.assertEqual(self.card(sid)['status'], 'pending')
@@ -785,7 +807,7 @@ class TodoistTests(unittest.TestCase):
         with self.store.connect() as db:
             db.execute("UPDATE suggestions SET area='work:example.test' WHERE id=?", (sid,))
         self.sync()
-        self.assertEqual(self.sent('item_move'), [])
+        self.assertEqual(self.project_moves(), [])
 
     def test_the_project_from_before_is_renamed_to_work_and_keeps_its_tasks(self):
         self.api.projects.append({**copy.deepcopy(PROJECTS[3]), 'name': 'The Machine'})
@@ -893,7 +915,7 @@ class TodoistTests(unittest.TestCase):
         self.assertEqual(len(self.sent('item_add')), 2)  # Later and waiting ones too: not one listed under Done
         self.sync()  # then dated for when they are back
         self.assertEqual(sorted((u['due']['date'], u['labels']) for u in self.updates()),
-                         [('2026-12-10', ['machine']), ('2026-12-11', ['machine', 'waiting'])])
+                         [('2026-12-10', ['machine']), ('2026-12-11', ['machine'])])  # their Later and Waiting sections say why
         with self.store.connect() as db:
             db.execute("UPDATE suggestions SET status='pending',outcome=NULL WHERE id IN (?,?)", (waiting, snoozed))
         self.sync()  # both back: their dates go back
@@ -918,7 +940,7 @@ class TodoistTests(unittest.TestCase):
             db.execute("UPDATE suggestions SET status='prepared',outcome=? WHERE id=?", (json.dumps({'state': 'waiting', 'until': chase}), mine))
         self.sync()
         self.assertEqual(self.sent('item_close'), [])  # stays open there
-        self.assertEqual(self.updates(), [{'id': tid, 'due': {'date': '2026-12-09'}, 'labels': ['machine', 'waiting']}])
+        self.assertEqual(self.updates(), [{'id': tid, 'due': {'date': '2026-12-09'}, 'labels': ['machine']}])  # its Waiting section says why
         self.assertFalse(self.api.items[tid]['checked'])
         self.sync()
         self.assertEqual(self.store.follow_tasks()['edited'], 0)  # its own move read back: not the owner's
@@ -1002,14 +1024,14 @@ class TodoistTests(unittest.TestCase):
         until = self.card(sid)['snoozed_until']
         day, time = task_sync.landing(until)
         self.assertIsNone(time)  # a week lands at the "Snoozes land at" time: the day alone
-        self.assertEqual(self.updates(), [{'id': tid, 'due': {'date': day}, 'labels': ['machine'], 'description': 'Due 2026-12-05\n' + links}])
+        self.assertEqual(self.updates(), [{'id': tid, 'due': {'date': day}, 'labels': [], 'description': 'Due 2026-12-05\n' + links}])
         self.assertNotIn('deadline', self.updates()[0])  # Todoist Free: no deadlines
         self.sync()
         self.assertEqual(self.store.follow_tasks()['edited'], 0)
         self.assertEqual((self.card(sid)['status'], self.card(sid)['due'], self.card(sid)['snoozed_until']), ('snoozed', '2026-12-05', until))
         self.store.decide(sid, 'accept', '', 'u1', 'dashboard')  # unsnoozed early: its date goes back
         self.sync()
-        self.assertEqual(self.updates()[1], {'id': tid, 'due': {'date': '2026-12-05'}, 'labels': ['machine'], 'description': links})
+        self.assertEqual(self.updates()[1], {'id': tid, 'due': {'date': '2026-12-05'}, 'labels': [], 'description': links})
         self.sync()
         self.assertEqual(self.store.follow_tasks()['edited'], 0)
         self.assertEqual(len(self.updates()), 2)
@@ -1199,7 +1221,7 @@ class TodoistTests(unittest.TestCase):
             db.execute("UPDATE suggestions SET status='prepared',outcome=? WHERE id=?", (json.dumps({'state': 'waiting'}), sid))
         self.sync()
         [update] = self.updates()
-        self.assertEqual(update['labels'], ['machine', 'waiting'])
+        self.assertEqual(update['labels'], ['machine'])
         self.assertGreater(update['due']['date'], '2026-12-04')  # never left without a date
         with pinned('2026-12-05T09:00:00+00:00'):
             self.helpers.now = lambda: '2026-12-05T09:00:00+00:00'
@@ -1400,6 +1422,104 @@ class TodoistTests(unittest.TestCase):
         onboarding.disconnect(config_path, self.account['id'])
         self.assertFalse(self.cred.exists())
         self.assertNotIn('todoist', json.loads(config_path.read_text())['credentials'])
+
+    # ------------------------------------------------------------------------------------ order and sections
+
+    def section_items(self, project='p-made'):
+        """{section name: [task ids by child_order]} of a project's open tasks, as Todoist shows them."""
+        names = {s['id']: s['name'] for s in self.api.sections if not s['is_deleted']}
+        out = {}
+        for t in sorted(self.api.items.values(), key=lambda t: (t['child_order'], t['id'])):
+            if t['project_id'] == project and not t['checked'] and not t['is_deleted']:
+                out.setdefault(names.get(t['section_id']), []).append(t['id'])
+        return out
+
+    def three_todos(self):
+        self.config['dashboard_host'] = 'machine.example.test'
+        old, new, due = self.new_todo('Order printer ink'), self.new_todo('Call the plumber'), self.new_todo('Pay the invoice', due='2026-12-05')
+        with self.store.connect() as db:
+            for sid, at in ((old, '2026-12-01T09:00:00+00:00'), (new, '2026-12-03T09:00:00+00:00'), (due, '2026-11-20T09:00:00+00:00')):
+                db.execute('UPDATE suggestions SET created_at=? WHERE id=?', (at, sid))
+        self.sync()  # the copies go
+        self.sync()  # read back: in their section, in order
+        return old, new, due
+
+    def test_copies_stand_in_sections_in_the_dashboards_order(self):
+        old, new, due = self.three_todos()
+        self.assertEqual([(c['args']['name'], c['args']['section_order']) for c in self.sent('section_add')], [('Needs you', 1)])
+        # due by tomorrow first, then newest first: as For you lists them
+        self.assertEqual(self.section_items(), {'Needs you': [self.copy_of(due), self.copy_of(new), self.copy_of(old)]})
+        waiting, snoozed = self.copy_of(new), self.copy_of(old)
+        with self.store.connect() as db:
+            db.execute("UPDATE suggestions SET status='prepared',outcome=? WHERE id=?", (json.dumps({'state': 'waiting', 'until': asked_snooze_time('2026-12-09')}), new))
+        self.store.decide(old, 'snooze', '', 'z1', 'dashboard', snooze_option='1w')
+        self.sync()
+        self.sync()
+        self.assertEqual([c['args']['name'] for c in self.sent('section_add')], ['Needs you', 'Waiting', 'Later'])  # each made once, in order
+        self.assertEqual(self.section_items(), {'Needs you': [self.copy_of(due)], 'Waiting': [waiting], 'Later': [snoozed]})
+        self.assertEqual(self.api.items[waiting]['due']['date'], '2026-12-09')  # dated for when it is back
+        self.assertEqual(self.api.items[waiting]['labels'], [])  # no waiting label: its section says it
+        sent = len(self.api.sent)
+        self.sync()
+        self.sync()
+        self.assertEqual(len(self.api.sent), sent)  # nothing changed: nothing goes
+
+    def test_a_copy_the_owner_moved_stays_until_its_group_changes_and_sections_are_never_deleted(self):
+        old, new, due = self.three_todos()
+        mine = {'id': 'own1', 'name': 'Errands', 'project_id': 'p-made', 'section_order': 9, 'is_deleted': False, 'is_archived': False}
+        self.api.sections.append(mine)
+        self.api.change(self.copy_of(old), section_id='own1')
+        self.sync()
+        self.sync()
+        self.assertEqual(self.api.items[self.copy_of(old)]['section_id'], 'own1')  # the owner's move stands
+        self.store.decide(old, 'snooze', '', 'z1', 'dashboard', snooze_option='1w')
+        self.sync()
+        self.sync()
+        self.assertEqual(self.section_items()['Later'], [self.copy_of(old)])  # its group changed: it goes in
+        self.assertTrue(all(c['type'] in ('item_add', 'item_update', 'item_move', 'item_reorder', 'section_add', 'project_add') for c in self.api.sent))
+        needs = next(s for s in self.api.sections if s['name'] == 'Needs you')
+        for tid in self.section_items()['Needs you']:
+            self.api.change(tid, section_id=None)
+        needs['is_deleted'] = True  # the owner deleted it: made again, its copies back in
+        self.api.new_sections.append(needs)
+        self.sync()
+        self.sync()
+        self.assertEqual(len([s for s in self.api.sections if s['name'] == 'Needs you']), 2)
+        self.assertEqual(self.section_items()['Needs you'], [self.copy_of(due), self.copy_of(new)])
+
+    def test_an_owners_section_named_needs_you_is_used(self):
+        self.api.projects.append(copy.deepcopy(PROJECTS[3]))
+        self.api.sections.append({'id': 'own2', 'name': 'Needs you', 'project_id': 'p-machine', 'section_order': 1, 'is_deleted': False, 'is_archived': False})
+        self.new_todo()
+        self.sync()
+        self.sync()
+        self.assertEqual(self.sent('section_add'), [])
+        sid = next(v['id'] for v in self.todos().values())
+        self.assertEqual(self.section_items('p-machine')['Needs you'], [self.copy_of(sid)])
+
+    def test_copies_from_before_get_one_link_and_lose_the_machines_labels_once(self):
+        self.config['dashboard_host'] = 'machine.example.test'
+        sid = self.new_todo()
+        self.sync()
+        tid = self.copy_of(sid)
+        root = 'https://machine.example.test/'
+        before = f'Due 2026-12-05\n[Open in The Machine]({root}#card={sid}) · [Chat]({root}#chat={sid})\nMy own note'
+        self.api.change(tid, description=before, labels=['machine', 'waiting', 'errand'])  # as an older version left it
+        self.sync()
+        self.sync()
+        [tidy] = [u for u in self.updates() if 'description' in u]
+        self.assertEqual(tidy, {'id': tid, 'description': f'Due 2026-12-05\n[Open in The Machine]({root}#card={sid})\nMy own note', 'labels': ['errand']})
+        self.assertEqual(self.api.reads, [tid])  # read whole first
+        self.sync()
+        self.sync()
+        self.assertEqual(len(self.updates()), 1)  # once
+        self.app.task_sync_step()
+        self.assertEqual(self.app.task_sync_step(), 0)  # its link keeps it from coming in as the owner's own
+        with self.store.connect() as db:  # also once its tie ended
+            db.execute('UPDATE task_links SET unlinked_at=?', (NOW,))
+        self.api.change(tid, content='Call the plumber again')
+        self.sync()
+        self.assertEqual(self.app.task_sync_step(), 0)
 
     def test_task_links_are_in_the_export_and_deletion_inventory(self):
         self.assertEqual(inventory.part_of('task_links'), 'todos')

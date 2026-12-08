@@ -25,6 +25,8 @@ What goes out (write, after each finished read round, while Can do things is on;
   waiting on others, to when it is time to chase them, with a "Waiting on others" line in its notes. The to-do's own
   due date stays as a "Due ..." line there, and all goes back once it is in For you again. Nothing is deleted there.
   Only decisions since writes were turned on go out.
+- The order (arrange, task_sync.layout): Needs you on top in the dashboard's order, then waiting and snoozed ones,
+  with Google's own move, only for tasks whose place changed.
 
 Abilities (abilities.py): Brings in signals is the sync; Can do things is write (its switch on the card).
 
@@ -311,6 +313,8 @@ def sync_round(store, source):
         if not more:
             if writing:
                 write(source, store, state, state['lists'])
+                if arrange(source, store, state, state['lists']):
+                    store.commit_page(aid, state, [], record_sync=False, empty_receipt=False)  # the order written, kept
             return {'mode': mode, 'events': count, 'more': False}
     return {'mode': mode, 'events': count, 'more': True}
 
@@ -388,6 +392,46 @@ def moved_body(link, ask, fresh=None):
     if link['reopen']:
         body.update(STATUSES['reopen'])
     return body, day or '', added
+
+
+def arrange(source, store, state, lists):
+    """The Machine's lists in the dashboard's order (task_sync.layout): Needs you on top, then the ones waiting on
+    others, then the snoozed ones, each dated for when it is back. Google Tasks has no sections, so it is the order
+    alone, with Google's own move (previous: the task it goes after). Only tasks whose place differs from the order
+    last written move (task_sync.moves_for), at most task_sync.ARRANGE_MAX a pass; one the owner dragged stays until
+    the order here changes. Returns how many moved, or True when only the order it keeps changed."""
+    config, mine = source.config, source.account['id']
+    own = places(state, lists)
+    with store.connect() as db:
+        moving = {link['external_id'] for link, _ in task_sync.to_move(db, SERVICE, mine, config.get('accounts', []), own)}
+        wanted = task_sync.layout(db, SERVICE, mine, own, config.get('digest_at', '08:30'))
+    written = state.setdefault('order', {})
+    before = json.dumps(written, sort_keys=True)
+    for lid in list(written):
+        if lid not in wanted:
+            del written[lid]
+    moved = 0
+    for lid, groups in wanted.items():
+        items = [i for i in task_sync.in_order(groups) if i['external_id'] not in moving and identifier(i['meta'].get('remote_id'))]
+        remote = {i['external_id']: i['meta']['remote_id'] for i in items}
+        keys = list(remote)
+        sim = [k for k in written.get(lid, []) if k in remote]
+        for key, before in task_sync.moves_for(sim, keys):
+            if moved >= task_sync.ARRANGE_MAX:
+                break
+            params = {'tasklist': lid, 'task': remote[key], **({'previous': remote[before]} if before else {})}
+            try:
+                source.call('tasks.tasks.move', params, write=True)
+            except source.helpers.SourceError as error:
+                if not refused(error):
+                    raise
+                continue  # moved or deleted since the read: the next read says where it is
+            moved += 1
+            if key in sim:
+                sim.remove(key)
+            sim.insert(sim.index(before) + 1 if before in sim else 0 if not before else len(sim), key)
+        written[lid] = sim
+    return moved or json.dumps(written, sort_keys=True) != before
 
 
 def write(source, store, state, lists):

@@ -25,6 +25,8 @@ Large lists may take a few passes. **Activity** shows how many to-dos came in wh
 
 Your open to-dos show up in Google Tasks too, snoozed and waiting ones included, with their due date and a link back to the to-do in the task's notes: Personal ones in a list called **Personal - The Machine**, Work ones in **Work - The Machine**. You can rename these lists. A to-do whose area isn't certain yet goes to Work, and moves once its area is known.
 
+Copies stand in the same order as your to-dos in The Machine: the ones that need you on top, then waiting ones, then snoozed ones, each with the date it comes back. Drag one elsewhere and it stays there until the order in The Machine changes.
+
 When you snooze a to-do, its copy stays open and moves to the day it comes back. When it waits on others, its copy gets a "Waiting on others" line in its notes and moves to when it's time to check in. The to-do's own due date stays as a "Due" line in the notes. Back in **For you**, only what your Machine added goes.
 
 A to-do that looks done is ticked off in Google Tasks, and opens again if it comes back. A new title here goes to its copy too, unless you changed the title in Google Tasks since: then yours wins.

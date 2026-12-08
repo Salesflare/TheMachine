@@ -433,7 +433,11 @@ class MicrosoftToDo(unittest.TestCase):
             return dict(db.execute('SELECT * FROM suggestions WHERE id=?', (sid,)).fetchone())
 
     def writes_of(self, method, suffix=''):
-        return [(path, body) for m, path, body in self.writes if m == method and path.endswith(suffix)]
+        """The writes of a method, without those that only set a copy's importance (importance_writes)."""
+        return [(path, body) for m, path, body in self.writes if m == method and path.endswith(suffix) and set(body or ()) != {'importance'}]
+
+    def importance_writes(self):
+        return [(path.rsplit('/', 1)[1], body['importance']) for m, path, body in self.writes if m == 'PATCH' and set(body or ()) == {'importance'}]
 
     def test_a_new_todo_creates_the_machine_list_once_with_a_link_and_no_message_text(self):
         self.lists = [row for row in self.lists if row['id'] != 'M']
@@ -452,7 +456,7 @@ class MicrosoftToDo(unittest.TestCase):
         self.assertEqual(path, '/me/todo/lists/M-1/tasks')
         [key] = list(self.links())
         self.assertEqual(body, {
-            'title': 'Call the plumber about the leak',
+            'title': 'Call the plumber about the leak', 'importance': 'high',  # in Needs you
             'dueDateTime': {'dateTime': '2026-12-05T00:00:00', 'timeZone': 'UTC'},
             'linkedResources': [{'applicationName': 'The Machine', 'displayName': 'Open in The Machine',
                                  'externalId': f'tm:{key}', 'webUrl': f'https://machine.example.test/#card={sid}'}],
@@ -590,6 +594,26 @@ class MicrosoftToDo(unittest.TestCase):
         self.assertEqual(len(self.writes_of('PATCH', remote)), 1)  # theirs is newer: it wins
         self.store.follow_tasks('ms_todo')
         self.assertEqual(self.card_by_id(sid)['title'], 'Call Mario about the leak')
+
+    def test_needs_you_copies_are_important_and_snoozed_ones_normal_once_each(self):
+        sid = self.new_todo(due='2026-12-05')
+        self.sync()
+        [key] = list(self.links())
+        remote = json.loads(self.row(key)['metadata'])['remote_id']
+        self.assertEqual(json.loads(self.row(key)['metadata'])['importance'], 'high')  # made important at once
+        self.sync()
+        self.assertEqual(self.importance_writes(), [])
+        self.store.decide(sid, 'snooze', '', 'z1', 'dashboard', snooze_option='1w')
+        self.sync()
+        self.assertEqual(self.importance_writes(), [(remote, 'normal')])  # Later: below the ones that need the owner
+        self.read_back(key, 'm', 'm2', importance='normal')
+        self.sync()
+        self.sync()
+        self.assertEqual(self.importance_writes(), [(remote, 'normal')])  # once
+        self.store.decide(sid, 'accept', '', 'u1', 'dashboard')
+        self.sync()
+        self.sync()
+        self.assertEqual(self.importance_writes(), [(remote, 'normal'), (remote, 'high')])
 
     def test_rich_notes_are_never_written_and_plain_ones_keep_every_byte(self):
         rich, plain = self.new_todo('Book the garage', due='2026-12-05'), self.new_todo('Call the plumber', due='2026-12-05')

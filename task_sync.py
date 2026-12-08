@@ -410,7 +410,7 @@ def made(db, service, account_id, key, external_id, at=None):
                (str(external_id), at or now(), service, str(account_id), NEW + key))
 
 
-WAITING = 'waiting'                 # Todoist's label on a copy whose to-do waits on others
+WAITING = 'waiting'                 # Todoist's label from before on a copy whose to-do waits on others: its section says it now
 WAITING_CATEGORY = 'Waiting'        # Microsoft To Do's category for the same
 WAITING_LINE = 'Waiting on others'  # Google Tasks' line in its notes for the same
 DEADLINE = 'deadline='              # in a mark's added: the Todoist deadline The Machine set ('deadline=2026-12-10')
@@ -605,3 +605,64 @@ def pushed_of(link):
     """(mark, when) of what The Machine last did there for a tie: ('', '') when nothing."""
     mark, _, at = str(link['pushed'] or '').partition('@')
     return mark, at
+
+
+# ------------------------------------------------------------------------------------------- order and groups
+
+# The groups a copy stands in, top to bottom, with the names Todoist's sections get: in For you ("Needs you"), waiting
+# on others, then snoozed. Each app shows them its own way (connectors/<app>.py arrange).
+GROUPS = {'needs': 'Needs you', 'waiting': 'Waiting', 'later': 'Later'}
+ARRANGE_MAX = 50  # tasks one pass moves or changes to put them in order: the rest the next
+
+
+def layout(db, service, account_id, places, digest_at='08:30'):
+    """The Machine's copies in its own projects or lists, in the dashboard's order: {place id: {group: [{external_id,
+    meta}]}} (GROUPS). Needs you as For you lists them (notify.open_order); Waiting and Later by when each is back,
+    the date its copy shows (to_push 'park'). A copy whose to-do looks done, is closed, or is done there stands in
+    none: it stays where it is. places: {project or list id: side} of The Machine's own there. Ids and metadata only."""
+    import notify  # noqa: PLC0415 - notify's imports reach this module
+    out = {}
+    rows = db.execute(f'SELECT l.external_id,s.id,s.status,s.due,s.due_at,s.created_at,s.snoozed_until,s.outcome,s.handled_hint,'
+                      f's.id IN {for_you()} AS for_you,e.metadata AS task_meta FROM task_links l JOIN suggestions s ON s.id=l.suggestion_id '
+                      'JOIN events e ON e.account_id=l.account_id AND e.source_id=?||l.external_id AND e.kind=? AND e.deleted=0 '
+                      "WHERE l.service=? AND l.account_id=? AND l.origin='machine' AND l.unlinked_at IS NULL AND l.external_id NOT LIKE ? "
+                      f'AND s.status IN {todo_states.sql(todo_states.OPEN)}', (SOURCE, kind_of(service), service, str(account_id), NEW + '%'))
+    for r in rows:
+        meta = json.loads(r['task_meta'] or '{}')
+        place = str(meta.get('project_id') or '')
+        if meta.get('done') or place not in places:
+            continue
+        away = None if r['for_you'] else away_of(r, digest_at)
+        if not r['for_you'] and not away:
+            continue
+        group = 'needs' if r['for_you'] else 'waiting' if away['waiting'] else 'later'
+        out.setdefault(place, {}).setdefault(group, []).append({**dict(r), 'meta': meta, 'until': away and away['until']})
+    current = dt.datetime.fromisoformat(now()).astimezone(local_tz())
+    for groups in out.values():
+        for group, items in groups.items():
+            groups[group] = [{'external_id': r['external_id'], 'meta': r['meta']} for r in (
+                notify.open_order(items, current) if group == 'needs' else sorted(items, key=lambda r: (str(r['until']), str(r['created_at']), r['id'])))]
+    return out
+
+
+def in_order(groups):
+    """A place's copies top to bottom, across its groups: [{external_id, meta}]."""
+    return [item for group in GROUPS for item in groups.get(group, ())]
+
+
+def moves_for(current, wanted):
+    """The moves that put `wanted` (keys, top to bottom) in that order, from `current`, the order last written there
+    (keys; ones not in it are unknown and moved): [(key, the key it goes after, or None for the top)]. Only those
+    whose place differs move; a list already in order gives none."""
+    sim = [k for k in current if k in set(wanted)]
+    out = []
+    for i, key in enumerate(wanted):
+        before = wanted[i - 1] if i else None
+        at = sim.index(key) if key in sim else -1
+        if at >= 0 and (sim[at - 1] if at else None) == before:
+            continue
+        if at >= 0:
+            sim.pop(at)
+        sim.insert(sim.index(before) + 1 if before else 0, key)
+        out.append((key, before))
+    return out
