@@ -1,43 +1,47 @@
 ---
 title: Zoom
 area: connections
-summary: De samenvattingen en transcripties van AI Companion van meetings die je host. Het leest alleen.
+summary: AI Companion-samenvattingen en transcripties van meetings die je host, plus je eigen My Notes. De koppeling leest alleen gegevens.
 covers: connector:zoom
-code: connectors/zoom.py, meeting_notes.py, onboarding.py
+code: connectors/zoom.py, meeting_notes.py, meeting_mail.py, onboarding.py
 site: Connect Zoom, More sources, Remove, Sign in with Zoom
-translated: 9533caa1429fb3fc
+translated: 2827abc29672d027
 ---
-## Wat het leest
+## Wat de koppeling leest
 
-De samenvatting van AI Companion van elke Zoom-meeting die je host, en de transcriptie als Zoom die heeft: de laatste 7 dagen als je koppelt, daarna nieuwe zodra ze binnenkomen. Het leest ook je naam en e-mailadres bij Zoom, om te weten van wie de meetings zijn.
+De AI Companion-samenvatting van elke Zoom-meeting die je host, en de transcriptie als Zoom die heeft: de laatste 7 dagen op het moment dat je koppelt, en daarna nieuwe zodra ze binnenkomen. De koppeling leest ook je Zoom-naam en e-mailadres, zodat duidelijk is van wie de meetings zijn.
 
-Voor samenvattingen heb je een betaald Zoom-abonnement nodig, AI Companion aan tijdens de meeting, en geen end-to-end-versleuteling.
+Voor samenvattingen heb je een betaald Zoom-abonnement nodig, moet AI Companion tijdens de meeting zijn ingeschakeld en mag end-to-endencryptie niet zijn ingeschakeld.
 
-## Wat het ermee doet
+Als iemand anders een meeting host, bewaart Zoom je AI-notities (My Notes) in je eigen Zoom-account. Je Machine leest ze voor de Zoom-meetings in je agenda, ook als een ander bedrijf ze host, zodra je Zoom-login toegang geeft tot My Notes.
 
-Elke samenvatting wordt gekoppeld aan de meeting in je agenda. De samenvatting staat in de **Notities** van die meeting en het transcript in **Transcript**, met **Van Zoom** erbij, naast wat jij daar toevoegde. Je Machine maakt to-do's van de volgende stappen die van jou zijn. Er wordt niets verstuurd tot je het verstuurt.
+Zoom stuurt je ook een e-mail wanneer de notities klaar zijn. Als is gecontroleerd dat de e-mail echt van Zoom komt en de samenvatting erin staat, wordt die bij de meeting getoond totdat Zooms eigen versie binnenkomt. Staat er alleen een link in, dan zie je bij de meeting **Notities in Zoom**. Die link opent de notities in Zoom.
 
-## Wat het kan doen
+## Wat de koppeling met de gegevens doet
 
-Het leest alleen. Het maakt, wijzigt of verwijdert nooit iets in Zoom, en het ziet alleen je eigen meetings. Je Zoom-login blijft op je eigen Machine.
+Elke samenvatting wordt gekoppeld aan de meeting in je agenda. De samenvatting staat bij **Notities** van die meeting en de transcriptie bij **Transcript**, met de markering **Van Zoom**, naast alles wat je zelf hebt toegevoegd. Je Machine maakt to-do's van de actiepunten die voor jou zijn. Er wordt niets verstuurd totdat jij het verstuurt.
 
-## Koppelen
+## Wat de koppeling kan doen
+
+De koppeling leest alleen gegevens en alleen van je eigen meetings. Hij maakt, wijzigt of verwijdert nooit iets in Zoom. Je Zoom-login blijft op je Machine.
+
+## De koppeling maken
 
 Op een gehoste Machine:
 
 1. Open je installatiepagina op app.themachine.computer/setup en ga naar **Meer bronnen**.
-2. Open Zoom, kies werk of privé, en druk op **Zoom koppelen**.
-3. Log in bij Zoom en sta The Machine (gemaakt door Salesflare) toe.
+2. Open Zoom, kies werk of persoonlijk en klik op **Zoom koppelen**.
+3. Log in bij Zoom en geef The Machine (gemaakt door Salesflare) toestemming.
 
-Of in het dashboard: **Koppelingen**, **Meetings**, kies Zoom en druk op **Inloggen met Zoom**. Als je klaar bent, ben je terug in het dashboard.
+Of ga in het dashboard naar **Koppelingen**, **Meetings**, kies Zoom en klik op **Inloggen met Zoom**. Daarna ga je terug naar het dashboard.
 
-Op je eigen computer, zodra hij [aan je account gekoppeld is](friends.md#a-machine-on-your-own-computer): open **Koppelingen**, dan **Meetings**, kies Zoom en druk op **Inloggen met Zoom**.
+Op je eigen computer, zodra die [aan je account is gekoppeld](friends.md#a-machine-on-your-own-computer): open **Koppelingen**, daarna **Meetings**, kies Zoom en klik op **Inloggen met Zoom**.
 
-## Verwijderen
+## De koppeling verwijderen
 
-- In het dashboard: **Koppelingen**, open Zoom, **Details**, dan **Ontkoppelen**. Het stopt met lezen. Wat al binnengehaald is, blijft.
-- Op een gehoste Machine kun je ook op **Verwijderen** ernaast drukken op je installatiepagina.
+- In het dashboard: **Koppelingen**, open Zoom, **Details** en daarna **Ontkoppelen**. De koppeling leest dan geen gegevens meer. Wat al is opgehaald, blijft staan.
+- Op een gehoste Machine kun je ook op je installatiepagina op **Verwijderen** naast Zoom klikken.
 
-## Verwijderen op Zoom
+## Zoom verwijderen
 
-Log in op marketplace.zoom.us, open Manage, dan Added Apps, en verwijder The Machine. Het kan dan niets meer lezen. Wat al binnengehaald is, blijft op je Machine tot je het verwijdert: zie [Opzeggen en verwijderen](cancel-and-delete.md).
+Log in op marketplace.zoom.us, open Beheren en daarna Toegevoegde apps, en verwijder The Machine. De koppeling kan dan niets meer lezen. Wat al is opgehaald, blijft op je Machine staan totdat je het verwijdert: zie [Opzeggen en verwijderen](cancel-and-delete.md).

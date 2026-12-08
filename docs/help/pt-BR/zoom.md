@@ -1,43 +1,47 @@
 ---
 title: Zoom
 area: connections
-summary: Os resumos e transcrições do AI Companion das reuniões que você organiza. Ele só lê.
+summary: Os resumos e as transcrições do AI Companion das reuniões que você organiza, além das suas próprias notas em Minhas notas. Ele só lê.
 covers: connector:zoom
-code: connectors/zoom.py, meeting_notes.py, onboarding.py
+code: connectors/zoom.py, meeting_notes.py, meeting_mail.py, onboarding.py
 site: Connect Zoom, More sources, Remove, Sign in with Zoom
-translated: 9533caa1429fb3fc
+translated: 2827abc29672d027
 ---
-## O que ele lê
+## O que ela lê
 
-O resumo do AI Companion de cada reunião do Zoom que você organiza, e a transcrição quando o Zoom tem uma: os últimos 7 dias quando você conecta, e depois as novas conforme chegam. Ele também lê seu nome e e-mail no Zoom, para saber de quem são as reuniões.
+O resumo do AI Companion de cada reunião do Zoom que você organiza e a transcrição, quando houver: dos últimos 7 dias quando você conecta sua conta e, depois, das novas reuniões à medida que acontecem. Ela também lê seu nome e e-mail no Zoom para saber de quem são as reuniões.
 
-Os resumos precisam de um plano pago do Zoom, do AI Companion ativado durante a reunião e da criptografia de ponta a ponta desativada.
+Os resumos exigem um plano pago do Zoom, o AI Companion ativado durante a reunião e a ausência de criptografia de ponta a ponta.
 
-## O que ele faz com eles
+Quando outra pessoa organiza a reunião, o Zoom mantém suas notas de IA (Minhas notas) na sua própria conta do Zoom. Sua Machine as lê para as reuniões do Zoom que estão no seu calendário, inclusive quando outra empresa organiza a reunião, assim que seu acesso ao Zoom permite ler Minhas notas.
 
-Cada resumo é associado à reunião na sua agenda. O resumo aparece nas **Notas** dessa reunião e a transcrição na **Transcrição** dela, marcados **Do Zoom**, ao lado do que você adicionou ali. Sua Machine cria tarefas com os próximos passos que são seus. Nada é enviado até você enviar.
+O Zoom também envia um e-mail quando as notas estão prontas. Quando o e-mail é verificado como sendo realmente do Zoom e contém o resumo, ele aparece na reunião até que a cópia do próprio Zoom chegue. Quando o e-mail contém apenas um link, a reunião mostra **Notas no Zoom**, que abre as notas no Zoom.
 
-## O que ele pode fazer
+## O que ela faz com elas
 
-Ele só lê. Ele nunca cria, muda ou exclui nada no Zoom, e só vê as suas próprias reuniões. Seu login do Zoom fica guardado na sua própria Machine.
+Cada resumo é associado à reunião correspondente no seu calendário. Ele aparece em **Notas** nessa reunião, e a transcrição aparece em **Transcrição**, marcada como **Do Zoom**, junto do que você adicionou. Sua Machine cria tarefas com as próximas etapas que cabem a você. Nada é enviado até você enviar.
+
+## O que ela pode fazer
+
+Ela só lê, e apenas suas próprias reuniões. Nunca cria, altera ou exclui nada no Zoom. Seu acesso ao Zoom fica na sua Machine.
 
 ## Conectar
 
 Em uma Machine hospedada:
 
-1. Abra sua página de configuração em app.themachine.computer/setup e vá em **Mais fontes**.
-2. Abra o Zoom, escolha trabalho ou pessoal, e clique em **Conectar Zoom**.
-3. Entre no Zoom e autorize a The Machine (feita pela Salesflare).
+1. Abra sua página de configuração em app.themachine.computer/setup e acesse **Mais fontes**.
+2. Abra o Zoom, escolha entre uso profissional ou pessoal e selecione **Conectar ao Zoom**.
+3. Entre no Zoom e autorize a The Machine (criada pela Salesflare).
 
-Ou no painel: **Conexões**, **Reuniões**, escolha Zoom e clique em **Entrar com Zoom**. Quando terminar, você volta para o painel.
+Ou, no painel: **Conexões**, **Reuniões**, selecione Zoom e escolha **Entrar com o Zoom**. Quando terminar, você voltará ao painel.
 
-No seu próprio computador, depois que ele estiver [pareado com sua conta](friends.md#a-machine-on-your-own-computer): abra **Conexões**, depois **Reuniões**, escolha Zoom e clique em **Entrar com Zoom**.
+No seu próprio computador, depois que ela estiver [conectada à sua conta](friends.md#a-machine-on-your-own-computer): abra **Conexões**, depois **Reuniões**, selecione Zoom e escolha **Entrar com o Zoom**.
 
 ## Remover
 
-- No painel: **Conexões**, abra Zoom, **Detalhes** e depois **Desconectar**. Ele para de ler. O que ele já trouxe continua.
-- Em uma Machine hospedada, você também pode clicar em **Remover** ao lado dele na sua página de configuração.
+- No painel: **Conexões**, abra o Zoom, acesse **Detalhes** e selecione **Desconectar**. Ela para de ler. O que já foi importado continua lá.
+- Em uma Machine hospedada, você também pode selecionar **Remover** ao lado do Zoom na página de configuração.
 
 ## Desinstalar no Zoom
 
-Entre em marketplace.zoom.us, abra Manage, depois Added Apps, e remova a The Machine. Ela não consegue mais ler nada. O que ela já trouxe fica na sua Machine até você excluir: veja [Cancelar e excluir](cancel-and-delete.md).
+Entre em marketplace.zoom.us, abra Manage, depois Added Apps e remova a The Machine. Ela não poderá mais ler nada. O que já foi importado continua na sua Machine até você excluir: consulte [Cancelar e excluir](cancel-and-delete.md).
