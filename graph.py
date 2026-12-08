@@ -1141,7 +1141,7 @@ def _build(db, config, now, team=(), kin=None, locked=True, history=False):
 
 
 def _build_in(db, config, now, team, kin, locked, history=False):
-    from machine.graph.identities import read_identities
+    from machine.graph.identities import history_rows, read_identities
     from machine.graph.joins import join_identities
     from machine.graph.strength import weigh_contact
     from machine.graph.projects import place_on_projects
@@ -1163,10 +1163,9 @@ def _build_in(db, config, now, team, kin, locked, history=False):
     signals = _signals(db, horizon)  # one statement: its own snapshot, no lock
     # History counts toward people and organizations only (machine/store/graph_history.py); the owner's own addresses,
     # projects and unnamed work stay from signals
-    old = [(r[0], r[1], r[2], parse_time(r[3]), _metadata(r[4])) for r in graph_history.rows(db, horizon)] if history else []
-    old = [r for r in old if r[4] is not None]
-    past = {r[0] for r in old}
     owner = setup.prepare(db, config, signals, team, now, locked)  # writes only what changed (machine/graph/setup.py)
+    old = history_rows(((r[0], r[1], r[2], parse_time(r[3]), r[4]) for r in graph_history.rows(db, horizon)), owner, _metadata) if history else []
+    past = {r[0] for r in old}
     if not locked:
         db.execute('BEGIN')  # deferred: its first read below is the snapshot all of this build is computed from
         seen = _edits(db)
@@ -1175,7 +1174,7 @@ def _build_in(db, config, now, team, kin, locked, history=False):
     lap('setup')
     # The passes (machine/graph/), in the order they run: each one reads what the ones before it found; lap times each.
     (kept, mailings, listed, warmup, gone, per_event, names, x_names, crm_names, paying_names, said_orgs, appears,
-     owner_events, headlines, keys, senders, wrote, call_only) = lap('identities', read_identities(db, signals, old, owner, current, config, past))
+     owner_events, headlines, keys, senders, wrote, call_only) = lap('identities', read_identities(db, signals, old, owner, current, config, past, _metadata))
     del old  # the identities pass is history's only reader: its opened rows (tens of thousands) go before the passes after it
     union, manual, manual_people, joined, asked = lap('joins', join_identities(db, per_event, gone, names, keys, senders,
                                                                                (config.get('booking_links') or {}).values()))

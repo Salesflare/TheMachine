@@ -3,6 +3,7 @@ traffic, meeting rooms and people the owner deleted drop out; names, organizatio
 where each identifier shows up are counted."""
 
 import collections
+import itertools
 
 import graph_joins
 import mail_senders
@@ -11,22 +12,43 @@ from graph import (
     FLOOR, FREEMAIL, GENERIC_NAMES, HALF_LIFE, account_side, forgotten, hidden, not_resources, org_from_name,
     person_name, plain_name, relayed, resources, room_like, thread_key, touches,
 )
-from mail_senders import addresses, automated, list_unsubscribes, mass_mail, owner_kept, relay
+from mail_senders import addresses, automated, list_unsubscribes, mass_mail, owner_kept, relay, unsubscribe_like
 
 # What the passes after this one read of a history row's metadata (graph.thread_key, machine/graph/chat_proof.py,
 # machine/graph/sides.py): a history row keeps only these, so its opened message goes with old (tests/test_history_graph.py)
 LATER = ('thread_id', 'channel_id', 'thread_ts', 'message_ts', 'chat_id', 'conversation_id', 'repo', 'number',
          'recurring_event_id', 'issue_id', 'task_id', 'file_id', 'comment_id', 'headline', 'created', 'updated')
 
-def read_identities(db, signals, old, owner, current, config, past):
-    unsubscribes = list_unsubscribes(db, signals + old, owner)
+def sent_to(kind, m, owner):
+    """The addresses the owner wrote to in a message (read_identities' wrote_to), or None."""
+    if (kind == 'gmail.message' and ('SENT' in (m.get('labels') or ()) or any(a in owner.emails for _, a in addresses(m.get('from'))[:1]))
+            and not automated(m)):
+        return tuple(a for _, a in addresses(m.get('to')) + addresses(m.get('cc')))
+    return None
+
+
+def history_rows(rows, owner, opened):
+    """History rows as read_identities takes them: (event id, account, kind, at, metadata text, unsubscribe-like,
+    sent to). A row's text is parsed here and once more in read_identities' main loop, one row at a time, so a year of
+    parsed metadata (hundreds of MB at 240k rows) is never held whole; what the steps before that loop read is taken now.
+    opened: graph._metadata. A row whose metadata is no JSON is left out."""
+    out = []
+    for event_id, account_id, kind, at, text in rows:
+        m = opened(text)
+        if m is not None:
+            out.append((event_id, account_id, kind, at, text, unsubscribe_like(kind, m, owner), sent_to(kind, m, owner)))
+    return out
+
+
+def read_identities(db, signals, old, owner, current, config, past, opened):
+    unsubscribes = list_unsubscribes(db, signals, owner, [r[0] for r in old if r[5]])
     kept = owner_kept(db)  # whoever the owner's word or work is on stays a person, whatever their mail looks like
     mailings = mail_senders.Hidden(current, HALF_LIFE['person'], FLOOR)  # the senders it leaves out
     listed, wrote_to = set(), set()  # listed: addresses that sent mail a mailing system sent (List-Unsubscribe, List-Id, Precedence bulk): a shared inbox's sign
-    for event_id, _, kind, _, m in signals + old:
-        if (kind == 'gmail.message' and ('SENT' in (m.get('labels') or ()) or any(a in owner.emails for _, a in addresses(m.get('from'))[:1]))
-                and not automated(m) and event_id not in unsubscribes):
-            wrote_to |= {a for _, a in addresses(m.get('to')) + addresses(m.get('cc'))}
+    sent = ((r[0], sent_to(r[2], r[4], owner)) for r in signals)
+    for event_id, to in itertools.chain(sent, ((r[0], r[6]) for r in old)):
+        if to is not None and event_id not in unsubscribes:
+            wrote_to.update(to)
 
     warmup = hidden(db)  # addresses there are a warm-up tool's traffic: nobody in the graph
     rooms = resources(db)  # meeting rooms and other things booked on invites: never people
@@ -48,7 +70,7 @@ def read_identities(db, signals, old, owner, current, config, past):
     senders = collections.defaultdict(list)  # email identifier -> [(at, event id)] of mail it wrote: its own text may carry its number
     wrote = {}  # email identifier -> [last mail it wrote, last one whose sender its mail service checked or None]: which company they are at now
     called, elsewhere = set(), set()  # identifiers on the phone's calls, and on anything else: a number only calls show stays on the Machine
-    for event_id, account_id, kind, at, m in signals + old:  # signals first: the same email as a signal and history counts as the signal
+    for event_id, account_id, kind, at, m in itertools.chain(signals, ((*r[:4], opened(r[4])) for r in old)):  # signals first: the same email as a signal and history counts as the signal
         if kind == 'gmail.message' and m.get('message-id'):
             if m['message-id'] in seen_message_ids:
                 continue  # the same email in two mailboxes counts once
