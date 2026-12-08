@@ -44,6 +44,7 @@ def since(db):
 
 _opened, _opened_lock = {}, threading.Lock()  # database file -> {event id: (fingerprint, opened row)}, in this process
 COLUMNS = 'SELECT id,account_id,kind,occurred_at,metadata FROM events WHERE history=1 AND deleted=0 AND '
+KEEP = True  # False in a process that builds once and ends (graph_apart.py): nothing kept, rows stream one at a time
 
 
 def rows(db, horizon):
@@ -51,19 +52,22 @@ def rows(db, horizon):
     with the metadata opened. [] before the first pass. A history row is sealed, and opening all of them on each build
     (an owner edit rebuilds the Graph) doubled a build's cost, so this process keeps them opened, as text, and opens
     only rows that are new or changed: a row is told by its account, kind, time and its stored, still sealed metadata,
-    so one rewritten in place opens again, and one deleted or no longer history drops out."""
+    so one rewritten in place opens again, and one deleted or no longer history drops out. Without KEEP the rows come
+    one at a time, opened as read: a year of history (tens of thousands of rows) is never held whole a second time."""
     start = since(db)
     if not start:
         return []
+    if not KEEP:
+        return (tuple(r) for r in db.execute(COLUMNS + 'occurred_at>=? ORDER BY occurred_at', (max(start, horizon),)))
     path = next((r[2] for r in db.execute('PRAGMA database_list') if r[1] == 'main'), '')
     raw = db.cursor()
     raw.row_factory = None  # as stored: nothing is opened to tell whether a row changed
-    current = raw.execute(COLUMNS + 'occurred_at>=? ORDER BY occurred_at', (max(start, horizon),)).fetchall()
     with _opened_lock:
         kept = _opened.get(path, {}) if path else {}
-    out, marks = {}, {}
-    for event_id, *row in current:
+    order, out, marks = [], {}, {}
+    for event_id, *row in raw.execute(COLUMNS + 'occurred_at>=? ORDER BY occurred_at', (max(start, horizon),)):  # one row at a time
         mark = hashlib.blake2b(repr(row).encode(), digest_size=16).digest()
+        order.append(event_id)
         hit = kept.get(event_id)
         if hit and hit[0] == mark:
             out[event_id] = hit
@@ -75,7 +79,7 @@ def rows(db, horizon):
         with _opened_lock:
             _opened.clear()  # one database per process: never a second copy kept
             _opened[path] = out
-    return [out[r[0]][1] for r in current if r[0] in out]
+    return [out[i][1] for i in order if i in out]
 
 
 def _open(db, ids):

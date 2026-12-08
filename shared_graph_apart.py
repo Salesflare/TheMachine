@@ -5,7 +5,9 @@ reads the same database (its own read-only connection, the same message key), ru
 result back; the server only waits on the pipe, which leaves Python to the requests.
 
 Nothing changes in what is published: the same code reads the same rows. Where a child can't run (the sandbox refuses
-programs, an install without its interpreter, a child that fails), collect runs in this process as before.
+programs, an install without its interpreter, a child that fails), collect runs in this process as before. A child
+stopped by a signal (the kernel at the service's memory ceiling, or the service stopping) is not: the same reads here
+would need the same memory on top of the server's own, so the round is skipped (Stopped) and the next one reads again.
 
 The request and the answer cross the pipe as pickles of plain values only (dicts, lists, tuples, sets, text, numbers):
 _Plain refuses any class, so a pickle can't make an object or run code."""
@@ -22,6 +24,10 @@ import timeutil
 
 LOG = logging.getLogger('personal-assistant')
 TIMEOUT = 900  # seconds: a child that takes longer is stopped, and this round collects in-process as before
+
+
+class Stopped(Exception):
+    """A child (this one or graph_apart's) was stopped by a signal: nothing this round, and nothing in-process either."""
 
 
 class _Plain(pickle.Unpickler):
@@ -78,6 +84,9 @@ def run(store, scope_args, keys, secret, kept, grants, reads=False):
         child.communicate()
         LOG.warning('shared graph collect in-process reason=timeout')
         return None
+    if child.returncode < 0:
+        LOG.warning('shared graph collect skipped reason=child_stopped code=%s', child.returncode)
+        raise Stopped()
     if child.returncode != 0:
         # the error's type only (the last line's start): never anything it read
         LOG.warning('shared graph collect in-process reason=child_exit code=%s error=%s', child.returncode,
