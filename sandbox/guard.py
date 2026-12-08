@@ -63,11 +63,11 @@ def owner_roots():
 def owners(path, roots=None):
     """True when the path is in a real install's files (owner_roots as the fence found them): the sandbox and its tests
     never write there."""
-    try:
-        path = Path(os.path.abspath(os.fsdecode(path)))
+    try:  # as written and where a symlink leads: a sandbox's USER.md that links to the real one is the real one
+        paths = {Path(os.path.abspath(os.fsdecode(path))), Path(os.path.realpath(os.fsdecode(path)))}
     except (TypeError, ValueError):
         return False
-    return any(path == root or path.is_relative_to(root) for root in (roots or _fenced or owner_roots()))
+    return any(p == root or p.is_relative_to(root) for p in paths for root in (roots or _fenced or owner_roots()))
 
 
 _WRITE_FLAGS = os.O_WRONLY | os.O_RDWR | os.O_CREAT | os.O_TRUNC | os.O_APPEND

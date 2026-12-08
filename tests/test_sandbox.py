@@ -55,23 +55,28 @@ class SealTest(unittest.TestCase):
 
     def test_fence_keeps_a_real_install_untouched(self):
         # OPENCLAW_WORKSPACE names the install, as a real Machine's service sets it; the real home's .openclaw is fenced too
+        # The account's home is a made-up one here (guard.real_home stubbed): no test ever writes near the real home
         with tempfile.TemporaryDirectory() as folder:
-            real, own = Path(folder) / 'real', Path(folder) / 'own'
+            real, own, home = Path(folder) / 'real', Path(folder) / 'own', Path(folder) / 'home'
             (real / 'skills').mkdir(parents=True)
             (real / 'USER.md').write_text('mine')
-            code = ('import os,sys,shutil,sqlite3;sys.path.insert(0,"sandbox");import guard;guard.fence()\n'
-                    f'real,own={str(real)!r},{str(own)!r};os.mkdir(own)\n'
+            (home / '.openclaw/workspace').mkdir(parents=True)
+            (home / '.openclaw/workspace/USER.md').write_text('sentinel')
+            code = ('import os,sys,shutil,sqlite3;from pathlib import Path;sys.path.insert(0,"sandbox");import guard\n'
+                    f'real,own,home={str(real)!r},{str(own)!r},{str(home)!r};guard.real_home=lambda: Path(home);guard.fence()\n'
+                    'os.mkdir(own);os.symlink(real+"/USER.md",own+"/link.md")\n'
                     'for f in (lambda: open(real+"/USER.md","w"), lambda: open(real+"/USER.md","a"), lambda: os.open(real+"/x",os.O_WRONLY|os.O_CREAT),'
                     ' lambda: os.replace(own+"/a",real+"/USER.md"), lambda: os.remove(real+"/USER.md"), lambda: shutil.rmtree(real+"/skills"),'
                     ' lambda: os.mkdir(real+"/new"), lambda: sqlite3.connect(real+"/events.sqlite"),'
-                    ' lambda: open(os.path.join(guard.real_home(),".openclaw/workspace/USER.md"),"w")):\n'
+                    ' lambda: open(home+"/.openclaw/workspace/USER.md","w"), lambda: open(own+"/link.md","w")):\n'
                     '  try: f(); print("open")\n'
                     '  except PermissionError: print("refused")\n'
                     'print(open(real+"/USER.md").read()); open(own+"/USER.md","w").write("sandbox"); print("own")\n')
             done = subprocess.run([sys.executable, '-c', code], cwd=ROOT, capture_output=True, text=True, timeout=30,
                                   env={**os.environ, 'OPENCLAW_WORKSPACE': str(real)})
-            self.assertEqual(done.stdout.split(), ['refused'] * 9 + ['mine', 'own'], done.stderr)
+            self.assertEqual(done.stdout.split(), ['refused'] * 10 + ['mine', 'own'], done.stderr)
             self.assertEqual(sorted(p.name for p in real.iterdir()), ['USER.md', 'skills'])
+            self.assertEqual((home / '.openclaw/workspace/USER.md').read_text(), 'sentinel')
 
     def test_the_sandbox_never_writes_the_profile_into_a_real_workspace(self):
         # The incident: something imported machine.config (WORKSPACE) before load.load moved HOME, so the sandbox's
@@ -85,7 +90,8 @@ class SealTest(unittest.TestCase):
             self.assertNotEqual(done.returncode, 0)
             self.assertIn('imported before the sandbox set HOME', done.stderr)
             self.assertEqual(list(real.iterdir()), [])
-            # in a sandbox process machine.config itself refuses the real home's workspace (it only resolves the path)
+            # in a sandbox process machine.config itself refuses the real home's workspace: this import only resolves the
+            # path (machine.config reads the account's home itself, so it can't be stubbed) and nothing in it writes
             import guard
             mine = {**env, 'THE_MACHINE_SANDBOX': '1', 'OPENCLAW_WORKSPACE': str(guard.real_home() / '.openclaw/workspace')}
             done = subprocess.run([sys.executable, '-c', 'import machine.config'], cwd=ROOT, capture_output=True, text=True, timeout=60, env=mine)

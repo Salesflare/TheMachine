@@ -497,6 +497,7 @@
  "roles to confirm",
  "s links don",
  "s pick, not a redraw",
+ "sandbox: machine.config was imported before the sandbox set HOME (the real workspace)",
  "saved user",
  "short upload",
  "sort is fact, preference, commitment or event",
