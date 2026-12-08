@@ -1,42 +1,42 @@
 ---
 title: Signal-Chats
 area: connections
-summary: Deine Signal-Chats und Gruppen, gelesen als verknüpftes Gerät deines Handys. Antworten erst nach deiner Freigabe.
+summary: Deine Signal-Chats und -Gruppen, gelesen wie auf einem mit deinem Handy verknüpften Gerät. Antworten erst nach deiner Freigabe.
 covers: connector:signal
 code: onboarding.py, signal_setup.py, signal_mirror.py, signal_store.py, signal_send.py
 keywords: Signal, linked device, QR code
-translated: b85609009f246615
+translated: 394f040be6187ec4
 ---
-## Was es liest
+## Was gelesen wird
 
-Deine Chats und Gruppen, als verknüpftes Gerät deines Handys, wie Signal Desktop. Signal gibt einem neu verknüpften Gerät keine älteren Nachrichten, daher liest es ab dem Moment, in dem du es verknüpfst.
+Deine Chats und Gruppen, wie auf einem mit deinem Handy verknüpften Gerät, ähnlich wie bei Signal Desktop. Signal zeigt auf einem neu verknüpften Gerät keine älteren Nachrichten an. Daher liest deine Machine erst ab dem Zeitpunkt, an dem du sie verknüpfst. Eine neue Nachricht erreicht deine Machine innerhalb von etwa 15 Sekunden.
 
-Fotos, Sprachnachrichten und Dateien erscheinen als das, was sie sind („Hat ein Foto gesendet“), nie mit ihrem Inhalt. Einmal ansehbare Medien behalten gar keinen Inhalt. Bearbeitungen und Löschungen folgen dem, was auf deinem Handy passiert ist, und verschwindende Nachrichten gehen von deiner Machine, sobald ihre Zeit abgelaufen ist.
+Fotos, Sprachnachrichten und Dateien werden als das angezeigt, was sie sind („Foto gesendet“), nie mit ihrem Inhalt. Medien zum einmaligen Ansehen werden gar nicht gespeichert. Bearbeitungen und Löschungen entsprechen dem, was auf deinem Handy passiert ist. Verschwindende Nachrichten werden von deiner Machine entfernt, sobald ihr Timer abläuft.
 
-Storys, Reaktionen, Anrufe und Notiz an mich werden übersprungen. Nichts wird als gelesen markiert.
+Stories, Reaktionen, Anrufe und Notiz an mich selbst werden übersprungen. Nichts wird als gelesen markiert.
 
-## Was es senden kann
+## Was gesendet werden kann
 
-Einen Text in einen Chat, den es schon gibt, erst nachdem du ihn in der Aufgabe freigegeben hast. Eine Antwort zitiert die Nachricht, auf die sie antwortet, wenn das hilft. Nachrichten gehen einzeln raus, mit einer Pause dazwischen.
+Eine Textnachricht in einem bereits bestehenden Chat, und nur nachdem du sie in der Aufgabe freigegeben hast. Eine Antwort zitiert die Nachricht, auf die sie antwortet, wenn das hilfreich ist. Nachrichten werden einzeln und mit einer Pause dazwischen gesendet.
 
-Kam eine Aufgabe per E-Mail, aber du schreibst mit dieser Person auf Signal, sag das im Chat der Aufgabe. The Machine findet deinen bestehenden Chat mit ihr und stellt den Entwurf auf Signal um, damit du ihn prüfst und sendest. Sie beginnt nie einen neuen Chat.
+Wenn eine Aufgabe per E-Mail eingegangen ist, du aber mit der Person über Signal sprichst, sag das im Chat der Aufgabe. Deine Machine findet deinen bestehenden Chat mit der Person und stellt den Entwurf auf Signal um, damit du ihn prüfen und senden kannst. Sie beginnt nie einen neuen Chat.
 
-## Verbinden
+## Verknüpfen
 
-1. Öffne im Dashboard **Verbindungen**, dann **Chat**, und wähle Signal-Chats.
-2. Öffne auf deinem Handy in Signal Einstellungen, **Verknüpfte Geräte**, **Neues Gerät verknüpfen**, und scanne den Code.
+1. Öffne im Dashboard **Verbindungen**, dann **Chat**, und wähle Signal-Chats aus.
+2. Öffne auf deinem Handy in Signal **Einstellungen**, **Verknüpfte Geräte**, **Neues Gerät verknüpfen** und scanne den Code.
 
-Du brauchst einen zweiten Bildschirm zum Scannen: Signal verknüpft ein Gerät nur per QR-Code. Oder führe `assistant connect signal` in einem Terminal aus und scanne den Code, der dort erscheint.
+Zum Scannen brauchst du einen zweiten Bildschirm: Signal verknüpft ein Gerät nur über einen QR-Code. Oder führe `assistant connect signal` in einem Terminal aus und scanne den dort angezeigten Code.
 
-Deine Machine behält die Schlüssel des verknüpften Geräts bei sich. Sie verlassen sie nie.
+Deine Machine speichert die Schlüssel des verknüpften Geräts auf sich selbst. Sie verlassen die Machine nie.
 
-## Wenn es aufhört
+## Wenn die Verbindung abbricht
 
-Es nutzt signal-cli, einen inoffiziellen Signal-Client. Deine Machine lädt eine festgelegte Version herunter und prüft ihre Prüfsumme, bevor sie läuft. Signal kann ihn jederzeit nicht mehr akzeptieren.
+Signal verwendet signal-cli, einen inoffiziellen Signal-Client. Deine Machine lädt eine festgelegte Version herunter und prüft vor dem Ausführen ihre Prüfsumme. Signal kann die Unterstützung dafür jederzeit einstellen.
 
-- **Signal hat diese Machine entkoppelt**: Du hast sie auf deinem Handy entfernt, oder Signal hat die Verknüpfung beendet. Tippe in **Verbindungen** auf **Neu verbinden** und scanne einen neuen Code.
-- **Aktualisiere The Machine für Signal**: Signal akzeptiert den Signal-Client dieser Machine nicht mehr. Aktualisiere The Machine.
+- **Signal hat diese Machine entkoppelt**: Du hast sie auf deinem Handy entfernt oder Signal hat die Verknüpfung beendet. Drücke unter **Verbindungen** auf **Neu verbinden** und scanne einen neuen Code.
+- **Aktualisiere The Machine für Signal**: Signal akzeptiert den Signal-Client deiner Machine nicht mehr. Aktualisiere The Machine.
 
 ## Entfernen
 
-**Verbindungen**, Signal-Chats öffnen, **Details**, dann **Trennen**. Deine Machine löscht die Schlüssel und was sie für Signal gespeichert hat. Entferne sie danach auch auf deinem Handy: Signal, Einstellungen, **Verknüpfte Geräte**, tippe auf The Machine und entkopple sie.
+Öffne **Verbindungen**, dann Signal-Chats und **Details**, anschließend **Trennen**. Deine Machine löscht die Schlüssel und alle für Signal gespeicherten Daten. Entferne sie dann auch auf deinem Handy: Öffne Signal, **Einstellungen**, **Verknüpfte Geräte**, tippe auf The Machine und hebe die Verknüpfung auf.
