@@ -32,6 +32,13 @@ RECORDS = meeting_notes.KINDS + ('zoom.transcript', 'google_meet.transcript', 't
 MAIL_AFTER_HOURS = 6  # a notes mail comes within hours of the meeting's end
 MAIL_EARLY_MINUTES = 45  # a call can end before its calendar slot does
 CLEAR_MINUTES = 30  # by time alone, the nearest ending meeting only when the next nearest is this much further
+# Zoom's notes mail says when its meeting began, in the Zoom account's time zone (Zoom's own layout, US style)
+TOLD = re.compile(r'\bTime:\s*(\d{1,2})/(\d{1,2})/(\d{4})\s+(\d{1,2}):(\d{2})\s*([AP]M)\b', re.I)
+ZONES = (dt.timedelta(hours=-12), dt.timedelta(hours=14))  # the time zones a clock time can be in, from UTC
+TOLD_SLACK = dt.timedelta(minutes=30)  # a call starts a while before or after its calendar slot
+MAIL_NOTES_DAYS = 2  # a meeting's notes mail comes within this many days of its end (notes_mail_of)
+ZOOM_SENDER = 'no-reply@zoom.us'
+NAMES = re.compile(r'\bassets for .+ (?:are|is) ready\b', re.I)  # Zoom's subject naming the meeting's topic
 OPEN = todo_states.OPEN  # review.CARD_OPEN, without importing the Store
 
 MAIL_RULE = ('This mail is the meeting app\'s notes of a meeting: the same record as that meeting\'s notes on its '
@@ -98,35 +105,101 @@ def _plain(text):
     return ' '.join(re.sub(r'[^\w]+', ' ', str(text or '').lower()).split())
 
 
+def told_time(row):
+    """When a Zoom notes mail says its meeting began ("Time: 12/07/2026 09:03 AM"), as a clock time in the Zoom account's
+    own time zone, which the mail doesn't name: a naive datetime, or None."""
+    found = TOLD.search(str(row.get('body') or ''))
+    if not found:
+        return None
+    month, day, year, hour, minute, half = found.groups()
+    try:
+        return dt.datetime(int(year), int(month), int(day), int(hour) % 12 + (12 if half.upper() == 'PM' else 0), int(minute))
+    except ValueError:
+        return None
+
+
+def zoom_summary(body):
+    """The meeting summary a Zoom notes mail carries in it: from its Meeting summary heading to its View in Zoom link
+    (Zoom's own layout), or '' when it has none (a meeting the owner joined: its notes are only linked)."""
+    lines = str(body or '').split('\n')
+    head = next((n for n, line in enumerate(lines) if line.strip() == 'Meeting summary'), None)
+    if head is None:
+        return ''
+    end = next((n for n in range(head + 1, len(lines)) if lines[n].strip() == 'View in Zoom'), None)
+    return '\n'.join(lines[head + 1:end]).strip() if end else ''
+
+
 def mail_meeting(db, row):
-    """The owner's calendar meeting (a dict) a meeting app's notes mail is of, or None."""
+    """The owner's calendar meeting (a dict) a meeting app's notes mail is of, or None. A mail that names its meeting
+    is matched by that name only, never another meeting by time: a Zoom mail that says when its meeting began
+    (told_time), by Zoom meeting ID or title among the meetings that began then in any time zone (UTC-12 to UTC+14),
+    so one that came hours later still finds it; one whose subject names its topic (NAMES) or with a Zoom meeting ID, by
+    that among those that ended near when it came. Any other mail: by its title, else by when it came (the meeting
+    that ended just before, alone)."""
     at = meeting_notes.stamp(row['occurred_at'])
     if not at:
         return None
+    told = told_time(row)
+    told = told.replace(tzinfo=dt.timezone.utc) if told and told <= at.replace(tzinfo=None) + ZONES[1] else None
+    since = min(at - dt.timedelta(days=1), told - ZONES[1] - TOLD_SLACK) if told else at - dt.timedelta(days=1)
     found = []
     for event in db.execute("SELECT id,account_id,source_id,title,body,occurred_at,metadata FROM events WHERE kind='calendar.event' "
                             'AND deleted=0 AND occurred_at>=? AND occurred_at<=?',
-                            ((at - dt.timedelta(days=1)).isoformat(), at.isoformat())):
+                            (since.isoformat(), at.isoformat())):
         event = dict(event)
         start, end, m = meeting_notes._span(event)
-        if (not start or m.get('all_day') or m.get('status') == 'cancelled' or not _owned(m) or start > at
-                or not at - dt.timedelta(hours=MAIL_AFTER_HOURS) <= end <= at + dt.timedelta(minutes=MAIL_EARLY_MINUTES)):
+        if not start or m.get('all_day') or m.get('status') == 'cancelled' or not _owned(m) or start > at:
             continue
-        found.append((abs((at - end).total_seconds()), event, m))
+        if told:
+            if told - ZONES[1] - TOLD_SLACK <= start <= told - ZONES[0] + TOLD_SLACK:
+                found.append((None, event, m))
+        elif at - dt.timedelta(hours=MAIL_AFTER_HOURS) <= end <= at + dt.timedelta(minutes=MAIL_EARLY_MINUTES):
+            found.append((abs((at - end).total_seconds()), event, m))
     if not found:
         return None
+    named = _by_name(row, found)
+    if named or told or NAMES.search(str(row.get('title') or '')) or meeting_notes.zoom_ids(row.get('title'), row.get('body')):
+        return named
+    found.sort(key=lambda x: x[0])
+    if len(found) == 1 or found[1][0] - found[0][0] >= CLEAR_MINUTES * 60:
+        return found[0][1]
+    return None
+
+
+def _by_name(row, found):
+    """Of these meetings, the one the mail names by its Zoom meeting ID, else by its title, or None."""
     ids = meeting_notes.zoom_ids(row.get('title'), row.get('body'))
     named = [e for _, e, m in found if ids & meeting_notes.zoom_ids(m.get('location'), e.get('body'))]
     if len(named) == 1:
         return named[0]
     subject = _plain(row.get('title'))
     titled = [e for _, e, _ in found if len(_plain(e['title'])) >= 4 and _plain(e['title']) in subject]
-    if len(titled) == 1:
-        return titled[0]
-    found.sort(key=lambda x: x[0])
-    if len(found) == 1 or found[1][0] - found[0][0] >= CLEAR_MINUTES * 60:
-        return found[0][1]
-    return None
+    return titled[0] if len(titled) == 1 else None
+
+
+def zoom_mail_notes(db, event):
+    """The Zoom notes mail of this calendar meeting (a row of meeting_notes.meeting), for its Notes while Zoom's own record
+    of it isn't here: {'id', 'title', 'text': the summary in it or '', 'url': its link to the notes in Zoom or None},
+    the one with a summary first, else the newest; both from that one mail; or None. Only a mail whose sender was
+    verified (verified_sender.KEY: it passed its DKIM or DMARC check) counts as Zoom's: any other stays a mail.
+    Matched as any notes mail is (mail_meeting)."""
+    start, end, _ = meeting_notes._span(dict(event))
+    if not start:
+        return None
+    best = None
+    for row in db.execute(f"SELECT id,kind,title,body,occurred_at,metadata FROM events WHERE deleted=0 AND kind IN ({','.join('?' * len(MAIL_KINDS))}) "
+                          "AND occurred_at>=? AND occurred_at<=? AND instr(lower(json_extract(metadata,'$.from')),?) ORDER BY occurred_at",
+                          (*MAIL_KINDS, (end - dt.timedelta(minutes=MAIL_EARLY_MINUTES)).isoformat(),
+                           (end + dt.timedelta(days=MAIL_NOTES_DAYS)).isoformat(), ZOOM_SENDER)).fetchall():
+        row, m = dict(row), _meta(row)
+        if not notes_mail(row) or _sender(m) != ZOOM_SENDER or m.get('verified_sender') is not True:
+            continue
+        link = m.get('notes_url')
+        link = link if isinstance(link, str) and re.match(r'https://([a-z0-9-]+\.)*zoom\.us/', link) else None
+        text = zoom_summary(row['body'])
+        if (text or link) and (not best or text or not best['text']) and (mail_meeting(db, row) or {}).get('id') == event['id']:
+            best = {'id': row['id'], 'title': row['title'], 'text': text, 'url': link}
+    return best
 
 
 def _full(db, event_id):

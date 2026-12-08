@@ -1,9 +1,9 @@
 ---
 title: Zoom
 area: connections
-summary: The AI Companion summaries and transcripts of meetings you host. It only reads.
+summary: The AI Companion summaries and transcripts of meetings you host, and your own My Notes. It only reads.
 covers: connector:zoom
-code: connectors/zoom.py, meeting_notes.py, onboarding.py
+code: connectors/zoom.py, meeting_notes.py, meeting_mail.py, onboarding.py
 site: Connect Zoom, More sources, Remove, Sign in with Zoom
 ---
 ## What it reads
@@ -11,6 +11,10 @@ site: Connect Zoom, More sources, Remove, Sign in with Zoom
 The AI Companion summary of each Zoom meeting you host, and its transcript when Zoom has one: the last 7 days when you connect, then new ones as they come in. It also reads your Zoom name and email, to know whose meetings they are.
 
 Summaries need a paid Zoom plan, AI Companion turned on during the meeting, and no end-to-end encryption.
+
+For a meeting someone else hosts, Zoom keeps your AI notes (My Notes) in your own Zoom account. Your Machine reads them for the Zoom meetings in your calendar, also when another company hosts them, once your Zoom sign-in allows reading My Notes.
+
+Zoom also mails you when the notes are ready. When that mail is checked as really from Zoom and has the summary in it, the meeting shows it until Zoom's own copy comes in. When it only has a link, the meeting shows **Notes in Zoom**, which opens them in Zoom.
 
 ## What it does with them
 

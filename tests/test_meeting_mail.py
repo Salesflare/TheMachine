@@ -168,6 +168,84 @@ class MeetingMail(unittest.TestCase):
         self.assertEqual(hints[self.ids['zoom-mail']]['meeting']['event_id'], self.ids['board'])
         self.assertNotIn(self.ids['dana-mail'], hints)
 
+    def joined(self, body, at, **meta):
+        """A meeting the owner joined on someone else's Zoom (no record of it from Zoom), and Zoom's notes mail of it."""
+        self.store.commit_page('cal', {}, [a.calendar_event(WORK, raw('intro', 'Intro call', '2026-10-27T15:00:00+01:00', '2026-10-27T15:30:00+01:00'),
+                                                            'Europe/Brussels')])
+        row = mail('intro-mail', 'Zoom <no-reply@zoom.us>', at, 'Meeting assets for Intro call are ready!', body)
+        row['metadata'].update(meta)
+        self.store.commit_page('mail', {}, [row])
+        self.ids = self.event_ids()
+
+    LINK = 'https://acme.zoom.us/launch/hub?mid=abc&type=my_notes&assetId=n1'
+    # Zoom's layout; the time is the Zoom account's clock (here US Eastern, the meeting began 14:03 UTC)
+    ONLY_LINKED = ('Meeting assets for Intro call are ready!\nReview action items\nMy Notes\nTopic:\nIntro call\nTime:\n10/27/2026 10:03 AM\n'
+                   'View in Zoom\nThank you for choosing Zoom,\nThe Zoom Team')
+
+    def test_a_notes_mail_that_says_when_its_meeting_began_finds_it_in_any_time_zone_hours_later(self):
+        # It came 8 hours after the meeting ended: by when it came alone, no meeting
+        self.joined(self.ONLY_LINKED, '2026-10-27T22:45:00+00:00', notes_url=self.LINK)
+        with self.store.connect() as db:
+            row = meeting_mail._full(db, self.ids['intro-mail'])
+            self.assertEqual(meeting_mail.told_time(row), dt.datetime(2026, 10, 27, 10, 3))
+            self.assertEqual(meeting_mail.mail_meeting(db, row)['id'], self.ids['intro'])
+            # a meeting that began outside every time zone's reach of that clock time is never it
+            far = {**row, 'body': row['body'].replace('10/27/2026', '10/25/2026')}
+            self.assertIsNone(meeting_mail.mail_meeting(db, far))
+
+    def test_a_meeting_whose_notes_are_only_linked_shows_where_they_are(self):
+        import meeting_notes
+        self.joined(self.ONLY_LINKED, '2026-10-27T14:47:00+00:00', notes_url=self.LINK, verified_sender=True)
+        with self.store.connect() as db:
+            found = meeting_notes.read(db, self.ids['intro'])
+        self.assertIsNone(found['zoom'])
+        self.assertEqual(found['notes_link'], {'app': 'Zoom', 'url': self.LINK})
+        with self.store.connect() as db:  # another meeting gets none of it
+            self.assertNotIn('notes_link', meeting_notes.read(db, self.ids['standup']))
+
+    def test_a_notes_mail_with_the_summary_in_it_is_the_meetings_notes_until_zoom_has_its_record(self):
+        import meeting_notes
+        body = self.ONLY_LINKED.replace('View in Zoom\n', 'View in Zoom\nHint: turn on auto-start.\nMeeting summary\nQuick recap\n'
+                                        'The team agreed on the pilot.\nNext steps\nOwner sends the plan.\nView in Zoom\nAI can make mistakes.\n')
+        self.joined(body, '2026-10-27T14:47:00+00:00', notes_url=self.LINK, verified_sender=True)
+        with self.store.connect() as db:
+            found = meeting_notes.read(db, self.ids['intro'])
+        self.assertEqual(found['zoom']['notes']['text'], 'Quick recap\nThe team agreed on the pilot.\nNext steps\nOwner sends the plan.')
+        self.assertEqual((found['zoom']['notes']['id'], found['zoom']['url']), (self.ids['intro-mail'], self.LINK))
+        self.assertNotIn('notes_link', found)
+        with self.store.connect() as db:  # Zoom's own record wins where there is one: the board meeting's summary, not its mail
+            self.assertEqual(meeting_notes.read(db, self.ids['board'])['zoom']['notes']['id'], self.ids['summary:1'])
+
+    def test_a_notes_mail_that_names_its_meeting_never_lands_on_another(self):
+        # Delayed past a later meeting's end: by when it came, the later meeting; by what it names, its own
+        self.store.commit_page('cal', {}, [a.calendar_event(WORK, raw('dinner', 'Dinner planning', '2026-10-27T22:30:00+01:00',
+                                                                      '2026-10-27T23:30:00+01:00'), 'Europe/Brussels')])
+        self.joined(self.ONLY_LINKED, '2026-10-27T22:45:00+00:00', notes_url=self.LINK, verified_sender=True)
+        unnamed = mail('lunch-mail', 'Zoom <no-reply@zoom.us>', '2026-10-27T22:45:00+00:00', 'Meeting assets for Lunch are ready!',
+                       'Meeting assets for Lunch are ready!\nView in Zoom')
+        self.store.commit_page('mail', {}, [unnamed])
+        self.ids = self.event_ids()
+        with self.store.connect() as db:
+            self.assertEqual(meeting_mail.mail_meeting(db, meeting_mail._full(db, self.ids['intro-mail']))['id'], self.ids['intro'])
+            self.assertIsNone(meeting_mail.mail_meeting(db, meeting_mail._full(db, self.ids['lunch-mail'])))
+
+    def test_a_notes_mail_whose_sender_was_not_verified_stays_a_mail(self):
+        import meeting_notes
+        body = self.ONLY_LINKED.replace('View in Zoom\n', 'Meeting summary\nThey agreed.\nView in Zoom\n')
+        self.joined(body, '2026-10-27T14:47:00+00:00', notes_url=self.LINK)
+        with self.store.connect() as db:
+            found = meeting_notes.read(db, self.ids['intro'])
+        self.assertIsNone(found['zoom'])
+        self.assertNotIn('notes_link', found)
+
+    def test_zoom_mail_that_is_no_notes_mail_brings_no_link(self):
+        import meeting_notes
+        self.joined('Your cloud recording is now available.\nTopic:\nIntro call\nTime:\n10/27/2026 10:03 AM', '2026-10-27T14:47:00+00:00', verified_sender=True)
+        with self.store.connect() as db:
+            found = meeting_notes.read(db, self.ids['intro'])
+        self.assertNotIn('notes_link', found)
+        self.assertIsNone(found['zoom'])
+
 
 if __name__ == '__main__':
     unittest.main()

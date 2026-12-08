@@ -5,13 +5,15 @@
 // the promise's page, or the meeting in its own calendar. Meetings load by calendar week (Monday to Monday), the weeks on
 // show in one ask, and are kept for a minute. Today, ‹ › and the view switch stay on top; t, ← → (or k j), a and w do the same. The
 // address holds the view and its week (#calendar?view=week&date=2026-10-26), so back and forward work.
-const CAL_BACK=56,CAL_AHEAD=52;  // how many weeks the agenda runs back (a year of history: docs/help/history.md) and ahead of this one
+// how many weeks the agenda runs back (a year of history: docs/help/history.md) and ahead of this one
+const CAL_BACK=56,CAL_AHEAD=52;
 // calStarts: the first day there are meetings for ({day, joined, history}, api/calendar): a calendar's first read went a week back,
 // its history (history: true) about a year
 let calStarts=null,calCals=[],calWeeks=new Map(),calMeetings=null,calNotes=[],calReturn=false,calRouting=false,calBusy=null,calMoreFailed={},calUp=false,calLastY=0;
 let calMode=['week','month'].includes(sideStore.get('cal-mode'))?sideStore.get('cal-mode'):'agenda';
 const calMid=d=>{const x=new Date(d);x.setHours(0,0,0,0);return x};
-const calAdd=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);x.setHours(0,0,0,0);return x};  // by calendar days, also over a clock change
+// by calendar days, also over a clock change
+const calAdd=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);x.setHours(0,0,0,0);return x};
 const calOf=k=>{const [y,m,d]=String(k).split('-').map(Number);return new Date(y,m-1,d)};
 const calMonday=d=>{const x=calMid(d);return calAdd(x,-((x.getDay()+6)%7))};
 const calDay=n=>calAdd(calMid(new Date()),n);
@@ -19,7 +21,8 @@ const calFirst=d=>new Date(d.getFullYear(),d.getMonth(),1);
 // The week on show (its Monday), the month (its 1st), a phone's three days (the first), and the agenda's days [from, to)
 let calAt=calMonday(new Date()),calMonth=calFirst(new Date()),calStart=calDay(0),calFrom=calDay(0),calTo=calDay(7);
 const calList=()=>calMode==='agenda',calThree=()=>calMode==='week'&&!DESK.matches;
-const calMonthDays=m=>[calMonday(m),calAdd(calMonday(new Date(m.getFullYear(),m.getMonth()+1,0)),7)];  // Monday on or before the 1st to the Monday after the last Sunday
+// Monday on or before the 1st to the Monday after the last Sunday
+const calMonthDays=m=>[calMonday(m),calAdd(calMonday(new Date(m.getFullYear(),m.getMonth()+1,0)),7)];
 const calRange=()=>calMode==='month'?calMonthDays(calMonth):calMode==='week'?(DESK.matches?[calAt,calAdd(calAt,7)]:[calStart,calAdd(calStart,3)]):[calFrom,calTo];
 const calMondays=(from,to)=>{const out=[];for(let d=calMonday(from);d<to;d=calAdd(d,7))out.push(d);return out};
 // Weeks ask together: one ask from the first Monday to the Monday after the last (at most six, a month's view), each
@@ -86,7 +89,8 @@ function calItems(from=calDay(0),to=calDay(1)){const days=[];for(let d=calMid(fr
   // All day, or a day or more (a trip): on every day it covers, as All day with its dates, never as times
   if(m.all_day||b-a>=864e5){const first=localDay(a),last=localDay(new Date(b-1)),span=first!==last?[first,last]:null;
    for(const k of days){const d=calOf(k);if(a<calAdd(d,1)&&b>d)out.push({day:k,kind:'meeting',allDay:true,at:0,m,s,span,promises:[]})}if(s)seen.add(s.id);continue}
-  let day=localDay(a);if(day<days[0]&&b>from)day=days[0];if(!week.has(day))continue;if(s)seen.add(s.id);  // one still going at the start shows on the first day
+  // one still going at the start shows on the first day
+  let day=localDay(a);if(day<days[0]&&b>from)day=days[0];if(!week.has(day))continue;if(s)seen.add(s.id);
   out.push({day,kind:'meeting',at:a.getTime(),m,s,past:b.getTime()<now,promises:[]})}
  for(const s of open){if(seen.has(s.id))continue;
   if(s.status==='snoozed'&&s.snoozed_until){const d=new Date(s.snoozed_until),day=localDay(d);if(week.has(day))out.push({day,kind:s.handoff_wait?'checkin':'back',at:d.getTime(),s});continue}
@@ -120,7 +124,8 @@ function calPlace(loc){const s=String(loc||'').trim(),url=(s.match(/https?:\/\/[
   rest=s.replace(/https?:\/\/[^\s<>"',;]+/gi,' ').split(/\s*[,;|·]\s*|\s{2,}/).map(x=>x.trim()).filter(x=>x&&x.toLowerCase()!==name.toLowerCase()).join(', ');
  return {text:[rest,name].filter(Boolean).join(' · '),rest,name,url}}
 function calParts(it){const hm=v=>humanHM(new Date(v)),late=it.day==='overdue';
- if(it.kind==='note'){const n=it.n,trip=n.kind==='trip'&&!/\btrip$/i.test(n.name);  // "Lisbon trip"; one named "Lisbon trip" already stays as it is
+ // "Lisbon trip"; one named "Lisbon trip" already stays as it is
+ if(it.kind==='note'){const n=it.n,trip=n.kind==='trip'&&!/\btrip$/i.test(n.name);
   return {time:'All day',title:trip?t('{} trip',n.name):n.name,sub:it.span?rangeText(calShort(it.span[0]),calShort(it.span[1])):'',href:'#graph/'+encodeURIComponent(n.id),tone:'note'}}
  if(it.kind==='meeting'){const m=it.m,c=it.s&&CAL_CARD[it.s.status],a=new Date(m.start),b=new Date(m.end),
    when=it.allDay?(it.span?rangeText(calShort(it.span[0]),calShort(it.span[1])):''):!(b>a)?'':rangeText(hm(a),(localDay(b)!==localDay(a)?calShort(localDay(b))+' ':'')+hm(b));
@@ -411,6 +416,8 @@ function calNotesShow(){const n=calNote,d=n?.data,ready=!!d;
    z.hidden=!x||editing;zb.classList.remove('all','cut');zb.classList.toggle('plain',f==='tr');zb.innerHTML=x&&!editing?calNotesHtml(f,x.text):'';q(k+'-more').hidden=true;
    const zl=q(k+'-open'),url=x?.url||d?.[api]?.url;zl.hidden=!url;if(url)Object.assign(zl,{href:url,target:'_blank',rel:'noopener'})}
   const none=q('none');none.hidden=editing||!!added||!!app||!(ready||n?.failed);none.textContent=t(n?.failed?c.failed:c.empty);if(n?.failed)none.insertAdjacentHTML('beforeend',` <button type="button" class="cal-v-retry" data-cal-notes-retry>${esc(t('Try again'))}</button>`);
+  // Notes only linked in their app's mail (a Zoom meeting the owner joined): where they are, in place of No notes yet
+  else if(f==='notes'&&d?.notes_link)setHTML(none,html`<a class="cal-v-link" href="${safeHref(d.notes_link.url)}" target="_blank" rel="noopener noreferrer">${t('Notes in Zoom ↗')}</a>`);
   // Generate notes: a transcript and no notes at all (the owner's or the meeting app's). It runs on The Machine, so the
   // line says how it goes when the dialog opens again (meeting_writer.py)
   if(f==='notes'){const w=d?.writing,busy=calWriting(d),can=ready&&!added&&!app&&!editing&&!!(d.transcript||CAL_APPS.some(([,api])=>d[api]?.transcript));

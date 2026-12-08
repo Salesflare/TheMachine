@@ -147,6 +147,22 @@ def unreadable(payload):
     return ''
 
 
+ZOOM_NOTES = re.compile(r'href=["\'](https://(?:[a-z0-9-]+\.)*zoom\.us/launch/hub\?[^"\'\s<>]+)["\']', re.I)
+
+
+def zoom_notes_link(sender, htmls):
+    """The link to a meeting's notes in Zoom that Zoom's notes mail carries (its View in Zoom): the owner's My Notes
+    first, else the meeting summary. None for any other mail."""
+    if _address(sender) != 'no-reply@zoom.us':
+        return None
+    found = {}
+    for value in htmls:
+        for link in ZOOM_NOTES.findall(value):
+            link = html.unescape(link)
+            found.setdefault(urllib.parse.parse_qs(urllib.parse.urlsplit(link).query).get('type', [''])[0], link)
+    return found.get('my_notes') or found.get('summary')
+
+
 def message_event(account, raw, config=None):
     headers = {h['name'].lower(): h.get('value', '')
                for h in raw.get('payload', {}).get('headers', [])}
@@ -194,6 +210,9 @@ def message_event(account, raw, config=None):
     booked = bookings.read(bodies['text/html'])
     if booked:  # a booking's structured data (flights, hotels, trains, cars): the trip notes are built from it (trip_notes.py)
         metadata['bookings'] = booked
+    notes = zoom_notes_link(headers.get('from', ''), bodies['text/html'])
+    if notes:  # a Zoom notes mail's link to the notes: the meeting shows it when the mail has no summary in it (meeting_mail.py)
+        metadata['notes_url'] = notes
     metadata.update(thread_id=raw.get('threadId'), labels=sorted(raw.get('labelIds', [])),
                     source_url=raw.get('webLink') if account.get('service') in ('outlook', 'imap') else
                     gmail_link(account['email'], raw['id']),
