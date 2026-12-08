@@ -80,7 +80,10 @@ class FakeCRM:
         if crm_id in self.forbidden and path.endswith('/feed'):
             raise a.SourceError('salesflare', 403)
         if path.endswith('/feed'):
-            return self.feeds.get((crm_id, params['types']), [])
+            # Several types: one list, oldest first, the newest `limit` kept (as Salesflare's accountFeed does)
+            types = params['types'] if isinstance(params['types'], list) else [params['types']]
+            rows = [row for kind in types for row in self.feeds.get((crm_id, kind), [])]
+            return sorted(rows, key=lambda row: row.get('time') or '')[-params['limit']:]
         return {**self.accounts[crm_id], 'part_of': crm_id not in self.forbidden}
 
     def join_account(self, crm_id):
@@ -274,7 +277,8 @@ class SalesflareConnector(unittest.TestCase):
         self.run_to_completion(crm)
         self.assertIn('meeting:8', {r['source_id'] for r in self.store.events(['work-crm'])})
         feeds = [(p, q['types']) for p, q in crm.calls if p.endswith('/feed')]
-        self.assertEqual(feeds, [('/accounts/20/feed', 'meeting-live'), ('/accounts/20/feed', 'meeting-phone')])  # no email
+        # One read for both meeting kinds (each is a full meetings query on Salesflare's side), no email
+        self.assertEqual(feeds, [('/accounts/20/feed', ['meeting-live', 'meeting-phone'])])
         self.assertIn('8', self.store.checkpoint('work-crm')['notes_watch'])  # under a day old: its notes may still grow
 
     def test_a_meeting_is_checked_for_notes_at_most_a_week(self):
@@ -316,8 +320,9 @@ class SalesflareConnector(unittest.TestCase):
         crm.accounts[1020]['last_email_date'] = iso(0)  # one new email, on an account well down the list
         crm.calls.clear()
         self.run_to_completion(crm)
-        self.assertEqual([p for p, _ in crm.calls if p != '/accounts'], ['/accounts/1020', '/accounts/1020/feed',
-                                                                         '/accounts/1020/feed', '/accounts/1020/feed'])
+        self.assertEqual([(p, q.get('types')) for p, q in crm.calls if p != '/accounts'],
+                         [('/accounts/1020', None), ('/accounts/1020/feed', 'email'),
+                          ('/accounts/1020/feed', ['meeting-live', 'meeting-phone'])])
         self.assertEqual(len([p for p, _ in crm.calls if p == '/accounts']), 2)
 
     def test_the_list_pages_on_until_it_reaches_the_last_rounds_mark(self):
@@ -940,6 +945,23 @@ class SalesflareConnector(unittest.TestCase):
             source.get('/accounts/7/feed', {'types': 'email'})
         self.assertEqual((raised.exception.status, raised.exception.route, raised.exception.reason),
                          (403, '/accounts/{id}/feed', 'Forbidden'))
+
+    def test_live_and_phone_meetings_come_in_from_one_read(self):
+        from machine.sources import salesflare as sf
+        crm = FakeCRM()
+        crm.feeds[(20, 'meeting-phone')] = [{'id': 11, 'time': iso(7), 'type': 'meeting-phone', 'subject': 'Call',
+                                             'notes': '<p>Budget approved.</p>', 'participants': []}]
+        self.run_to_completion(crm)
+        self.assertTrue({'meeting:7', 'meeting:11'} <= {r['source_id'] for r in self.store.events(['work-crm'])})
+        kinds = [q['types'] for p, q in crm.calls if p == '/accounts/20/feed']
+        self.assertEqual(kinds, [['meeting-live', 'meeting-phone']])
+        # On the wire: the types key repeated, which Salesflare reads as one list
+        source = sf.Salesflare({}, {**ACCOUNT, 'credential': 'salesflare', 'credential_variable': 'K'})
+        with patch('machine.sources.salesflare.credential', return_value='K=secret'), \
+                patch('machine.sources.salesflare.urllib.request.urlopen', side_effect=TimeoutError) as opened, \
+                self.assertRaises(sf.SourceError):
+            source.get('/accounts/20/feed', {'types': sf.SALESFLARE_MEETING_TYPES})
+        self.assertIn('types=meeting-live&types=meeting-phone', opened.call_args[0][0].full_url)
 
     def test_a_5xx_logs_its_route_with_ids_masked(self):
         from machine.sources import salesflare as sf
