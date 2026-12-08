@@ -100,7 +100,7 @@ def _meta(row):
 
 def _automated(kind, meta):
     """No person wrote it to the owner: the gates Graph sharing and follow-ups use, the Machine's own notices, spam
-    and trash."""
+    and trash. A reaction is passed over too (follow_ups.automated): it never says who wrote last, nor is a row's text."""
     return (shared_graph_private.automated_message(meta) or follow_ups.automated(meta) or machine_notice(kind, meta)
             or bool({'SPAM', 'TRASH'} & set(meta.get('labels') or ())))
 

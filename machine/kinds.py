@@ -18,6 +18,9 @@ An event kind's row:
 - markdown: its body renders as markdown (message_view.MARKDOWN_KINDS)
 - media: a photo or file it sent without a caption shows as a chip (message_view.MEDIA_KINDS)
 - messenger: a conversation that reads like its messenger app, bubbles with their times (events-message.js THREAD_IM)
+- reactions: how its source keeps an emoji reaction (machine/reactions.py), for every mail and chat kind: 'stored',
+  a row of its own the connector marks; 'on_message' or 'skipped', kept on the message or left out by the source, so
+  never a message here; 'copy', a teammate's shared copy, as its own source had it
 """
 
 LAYER = 0  # every kind of event and of message, with what the code knows of each (a leaf)
@@ -27,28 +30,28 @@ FAMILIES = (MAIL, CHAT, MEETING, NOTIFICATION, CARD)
 VIEWS = ('email', 'chat', 'notification', 'card')
 TIMELINE_GROUPS = ('email', 'meetings', 'intercom', 'chats', 'other')
 
-_NO = {'via': None, 'send': None, 'timeline': 'other', 'markdown': False, 'media': False, 'messenger': False}
+_NO = {'reactions': None, 'via': None, 'send': None, 'timeline': 'other', 'markdown': False, 'media': False, 'messenger': False}
 
 KINDS = {
     # mail
-    'gmail.message': {**_NO, 'via': 'email', 'service': 'gmail', 'name': 'email', 'view': 'email', 'family': MAIL, 'timeline': 'email', 'send': 'email', 'mark': 'mail'},
-    'outlook.message': {**_NO, 'service': 'outlook', 'name': None, 'view': 'email', 'family': MAIL, 'send': 'email', 'mark': 'outlook'},
-    'ms_graph.message': {**_NO, 'service': 'outlook', 'name': None, 'view': 'email', 'family': MAIL, 'send': 'email', 'mark': 'source'},
-    'imap.message': {**_NO, 'service': 'imap', 'name': None, 'view': 'email', 'family': MAIL, 'mark': 'imap'},
-    'salesflare.email': {**_NO, 'via': 'email', 'service': 'salesflare', 'name': 'CRM email', 'view': 'email', 'family': MAIL, 'timeline': 'email', 'send': 'email', 'mark': 'salesflare'},
-    'fleet.email': {**_NO, 'service': None, 'name': 'email', 'view': 'email', 'family': MAIL, 'mark': 'mail'},
+    'gmail.message': {**_NO, 'reactions': 'stored', 'via': 'email', 'service': 'gmail', 'name': 'email', 'view': 'email', 'family': MAIL, 'timeline': 'email', 'send': 'email', 'mark': 'mail'},
+    'outlook.message': {**_NO, 'reactions': 'stored', 'service': 'outlook', 'name': None, 'view': 'email', 'family': MAIL, 'send': 'email', 'mark': 'outlook'},
+    'ms_graph.message': {**_NO, 'reactions': 'stored', 'service': 'outlook', 'name': None, 'view': 'email', 'family': MAIL, 'send': 'email', 'mark': 'source'},
+    'imap.message': {**_NO, 'reactions': 'stored', 'service': 'imap', 'name': None, 'view': 'email', 'family': MAIL, 'mark': 'imap'},
+    'salesflare.email': {**_NO, 'reactions': 'skipped', 'via': 'email', 'service': 'salesflare', 'name': 'CRM email', 'view': 'email', 'family': MAIL, 'timeline': 'email', 'send': 'email', 'mark': 'salesflare'},
+    'fleet.email': {**_NO, 'reactions': 'copy', 'service': None, 'name': 'email', 'view': 'email', 'family': MAIL, 'mark': 'mail'},
     # chat
-    'slack.message': {**_NO, 'via': 'Slack', 'service': 'slack', 'name': 'Slack', 'view': 'chat', 'family': CHAT, 'timeline': 'chats', 'send': 'slack', 'mark': 'slack', 'markdown': True},
-    'teams.message': {**_NO, 'via': 'Teams', 'service': 'teams', 'name': 'Teams', 'view': 'chat', 'family': CHAT, 'timeline': 'chats', 'send': 'teams', 'mark': 'teams', 'markdown': True, 'messenger': True},
-    'whatsapp.message': {**_NO, 'via': 'WhatsApp', 'service': 'whatsapp', 'name': 'WhatsApp', 'view': 'chat', 'family': CHAT, 'timeline': 'chats', 'send': 'whatsapp', 'mark': 'whatsapp', 'markdown': True, 'media': True, 'messenger': True},
-    'telegram.message': {**_NO, 'via': 'Telegram', 'service': 'telegram', 'name': 'Telegram', 'view': 'chat', 'family': CHAT, 'timeline': 'chats', 'send': 'telegram', 'mark': 'telegram', 'markdown': True, 'media': True, 'messenger': True},
-    'signal.message': {**_NO, 'via': 'Signal', 'service': 'signal', 'name': 'Signal', 'view': 'chat', 'family': CHAT, 'timeline': 'chats', 'send': 'signal', 'mark': 'signal', 'media': True, 'messenger': True},
-    'linkedin.message': {**_NO, 'via': 'LinkedIn', 'service': 'linkedin', 'name': 'LinkedIn', 'view': 'chat', 'family': CHAT, 'timeline': 'chats', 'send': 'linkedin', 'mark': 'linkedin', 'messenger': True},
-    'x.dm': {**_NO, 'via': 'X', 'service': 'x', 'name': 'X message', 'view': 'chat', 'family': CHAT, 'timeline': 'chats', 'send': 'x', 'mark': 'x', 'messenger': True},
+    'slack.message': {**_NO, 'reactions': 'on_message', 'via': 'Slack', 'service': 'slack', 'name': 'Slack', 'view': 'chat', 'family': CHAT, 'timeline': 'chats', 'send': 'slack', 'mark': 'slack', 'markdown': True},
+    'teams.message': {**_NO, 'reactions': 'on_message', 'via': 'Teams', 'service': 'teams', 'name': 'Teams', 'view': 'chat', 'family': CHAT, 'timeline': 'chats', 'send': 'teams', 'mark': 'teams', 'markdown': True, 'messenger': True},
+    'whatsapp.message': {**_NO, 'reactions': 'stored', 'via': 'WhatsApp', 'service': 'whatsapp', 'name': 'WhatsApp', 'view': 'chat', 'family': CHAT, 'timeline': 'chats', 'send': 'whatsapp', 'mark': 'whatsapp', 'markdown': True, 'media': True, 'messenger': True},
+    'telegram.message': {**_NO, 'reactions': 'on_message', 'via': 'Telegram', 'service': 'telegram', 'name': 'Telegram', 'view': 'chat', 'family': CHAT, 'timeline': 'chats', 'send': 'telegram', 'mark': 'telegram', 'markdown': True, 'media': True, 'messenger': True},
+    'signal.message': {**_NO, 'reactions': 'skipped', 'via': 'Signal', 'service': 'signal', 'name': 'Signal', 'view': 'chat', 'family': CHAT, 'timeline': 'chats', 'send': 'signal', 'mark': 'signal', 'media': True, 'messenger': True},
+    'linkedin.message': {**_NO, 'reactions': 'on_message', 'via': 'LinkedIn', 'service': 'linkedin', 'name': 'LinkedIn', 'view': 'chat', 'family': CHAT, 'timeline': 'chats', 'send': 'linkedin', 'mark': 'linkedin', 'messenger': True},
+    'x.dm': {**_NO, 'reactions': 'on_message', 'via': 'X', 'service': 'x', 'name': 'X message', 'view': 'chat', 'family': CHAT, 'timeline': 'chats', 'send': 'x', 'mark': 'x', 'messenger': True},
     'x.mention': {**_NO, 'via': 'X', 'service': 'x', 'name': 'X', 'view': 'card', 'family': CARD, 'timeline': 'chats', 'send': 'x', 'mark': 'x'},
-    'intercom.conversation': {**_NO, 'via': 'Intercom', 'service': 'intercom', 'name': 'Intercom', 'view': 'chat', 'family': CHAT, 'timeline': 'intercom', 'send': 'intercom', 'mark': 'intercom'},
-    'fleet.message': {**_NO, 'service': None, 'name': 'message', 'view': 'chat', 'family': CHAT, 'mark': 'chat', 'markdown': True},
-    'fleet.intercom': {**_NO, 'service': None, 'name': 'Intercom', 'view': 'chat', 'family': CHAT, 'mark': 'intercom'},
+    'intercom.conversation': {**_NO, 'reactions': 'skipped', 'via': 'Intercom', 'service': 'intercom', 'name': 'Intercom', 'view': 'chat', 'family': CHAT, 'timeline': 'intercom', 'send': 'intercom', 'mark': 'intercom'},
+    'fleet.message': {**_NO, 'reactions': 'copy', 'service': None, 'name': 'message', 'view': 'chat', 'family': CHAT, 'mark': 'chat', 'markdown': True},
+    'fleet.intercom': {**_NO, 'reactions': 'copy', 'service': None, 'name': 'Intercom', 'view': 'chat', 'family': CHAT, 'mark': 'intercom'},
     # meetings
     'calendar.event': {**_NO, 'via': 'calendar', 'service': 'calendar', 'name': 'calendar', 'view': 'card', 'family': MEETING, 'timeline': 'meetings', 'mark': 'cal'},
     'outlook.event': {**_NO, 'service': 'outlook', 'name': None, 'view': 'card', 'family': MEETING, 'mark': 'outlook'},

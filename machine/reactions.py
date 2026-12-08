@@ -1,0 +1,84 @@
+"""Reactions: an emoji someone put on a message (WhatsApp, Gmail's emoji reactions, ...). In every messaging app a
+reaction is no message of its own: it sits as a small badge on the message it reacts to. So here:
+
+- A connector that stores a reaction as an event of its own marks it structurally, from the source's own fields, never
+  from words: metadata[KEY] = {'to': the reacted-to message's own id (TARGET_KEYS), 'emoji': the emoji, '' when the
+  reaction was taken back}. Its body stays as the source wrote it, for everything else that reads it.
+- of(kind, metadata) is the one answer to "is this a reaction" for every place that asks: the review never reads one
+  (Store.commit_page marks it reviewed, so it never makes a to-do by itself), the Inbox and the follow-ups pass over it
+  (it never says who wrote last, needs no reply and is no row's preview: follow_ups.automated), and the message viewer
+  draws it as a badge on its message (shown, events-message.js), the latest per person.
+- Every mail and chat kind says how its source keeps reactions (machine/kinds.py's 'reactions', one of WAYS): a row of
+  its own marked as above, kept on the message or left out by the source (so none ever becomes a message here), or a
+  teammate's shared copy. tests/test_reactions.py holds every mail and chat kind to it, so a new connector has to say.
+
+A leaf: plain code over metadata, it imports nothing."""
+import re
+
+LAYER = 0  # whether a message is a reaction, and to what (plain code over its metadata)
+
+KEY = 'reaction'
+# How each kind's source keeps them: machine/kinds.py's 'reactions' field. 'stored': WhatsApp (wacli's ReactionToID and
+# ReactionEmoji, machine/sources/whatsapp.py) and mail (Gmail's emoji reaction part, also in Outlook and IMAP mail read
+# as Gmail's: machine/sources/gmail.py, ms_graph.payload). 'on_message': Slack's reactions field, Teams' reactions
+# (only messageType "message" is read), Telegram's (a reaction only edits the message), LinkedIn's reactionSummaries,
+# X's reaction_create (no message entry). 'skipped': Signal (signal_mirror.py drops reaction envelopes), Intercom, the
+# CRM's copy of an email. 'copy': a Fleet copy.
+WAYS = ('stored', 'on_message', 'skipped', 'copy')
+# The keys a message keeps its own id under, as a reaction names it: a chat's message id, an email's Message-ID
+TARGET_KEYS = ('message_id', 'message-id')
+EMOJI = 32  # characters at most: one emoji with its modifiers
+SAID = 60  # characters of the reacted-to text a reaction shows when its message isn't shown
+# Before reactions were marked, wacli's own fixed text was all a stored WhatsApp reaction had: "Reacted 👍 to …"
+# (its buildDisplayText, the same in every language). Read only for whatsapp.message rows without the mark.
+WACLI = re.compile(r'Reacted ([^\w\s]{1,16}) to ')  # an emoji: never a word ("Reacted badly to ...")
+
+
+def mark(to, emoji):
+    """The metadata a connector stores on a reaction: what it reacts to and the emoji ('' when taken back)."""
+    return {'to': ref(to), 'emoji': ' '.join(str(emoji or '').split())[:EMOJI]}
+
+
+def ref(value):
+    """A message id as reactions compare them: an email's Message-ID without its <>, any id without spaces."""
+    return str(value or '').strip().strip('<>').strip()[:300]
+
+
+def of(kind, meta, body=None):
+    """{'to', 'emoji'} when this message is a reaction, else None. `body` is only read for an older WhatsApp row (WACLI)."""
+    found = meta.get(KEY) if isinstance(meta, dict) else None
+    if isinstance(found, dict):
+        return {'to': ref(found.get('to')), 'emoji': str(found.get('emoji') or '')[:EMOJI]}
+    if kind == 'whatsapp.message' and isinstance(body, str) and not (meta or {}).get('media_type'):
+        old = WACLI.match(body)
+        if old:
+            return {'to': '', 'emoji': old[1]}
+    return None
+
+
+def key_of(meta):
+    """The id a reaction names this message by, '' when it has none."""
+    meta = meta if isinstance(meta, dict) else {}
+    return next((ref(meta[k]) for k in TARGET_KEYS if meta.get(k)), '')
+
+
+def said(kind, meta, body):
+    """A reaction's words for when its message isn't shown: the first SAID characters of what it reacted to, when the
+    source said it (wacli's "Reacted 👍 to <text>"), else ''."""
+    text = str(body or '')
+    old = WACLI.match(text) if kind == 'whatsapp.message' else None
+    text = ' '.join(text[old.end():].split()) if old else ''
+    return text if len(text) <= SAID else text[:SAID - 1].rstrip() + '…'
+
+
+def shown(kind, meta, body):
+    """The viewer's fields (message_view.shape): 'key', the message's own id, and for a reaction 'react': {'to',
+    'emoji', 'said'}. events-message.js puts it on its message as a badge, or one short line when that isn't shown."""
+    out = {}
+    own = key_of(meta)
+    if own:
+        out['key'] = own
+    found = of(kind, meta, body)
+    if found:
+        out['react'] = {**found, 'said': said(kind, meta, body)}
+    return out

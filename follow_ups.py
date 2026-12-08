@@ -119,7 +119,7 @@ import activity_log
 import bounces
 import grant_history
 import mail_senders
-from machine import kinds, todo_states
+from machine import kinds, reactions, todo_states
 from machine.store import decision_rows, todo_moves
 from machine.owner_error import OwnerError
 
@@ -750,7 +750,9 @@ def messages(db, project_id, mine=mine_default):
     rows = db.execute(f"SELECT e.id,e.kind,e.occurred_at,e.metadata FROM events e WHERE e.deleted=0 AND e.kind IN ({marks}) {reports}AND e.id IN ("
                       "SELECT event_id FROM event_projects WHERE project_id=? UNION SELECT event_id FROM graph_events WHERE node_id=? AND probable=0) "
                       'ORDER BY e.occurred_at,e.id', (*MESSAGE_KINDS, int(project_id), 'project:' + str(project_id))).fetchall()
-    return [{'id': r['id'], 'at': r['occurred_at'], 'mine': mine(dict(r)), 'channel': CHANNEL_KINDS.get(r['kind'], 'x')} for r in rows]
+    # a reaction is no message in it: it never says who wrote last (machine/reactions.py)
+    return [{'id': r['id'], 'at': r['occurred_at'], 'mine': mine(dict(r)), 'channel': CHANNEL_KINDS.get(r['kind'], 'x')} for r in rows
+            if not reactions.of(r['kind'], _meta(r['metadata']))]
 
 
 # ------------------------------------------------------------------ earlier sends in the thread
@@ -1103,6 +1105,8 @@ def chat_since(rows, channel_basis):
     out = []
     for r in rows or ():
         msg_id = str(r.get('MsgID') or '')
+        if str(r.get('ReactionToID') or '').strip() or str(r.get('ReactionEmoji') or '').strip():
+            continue  # a reaction is no reply (machine/reactions.py)
         if not msg_id or any(msg_id == s or s.endswith(':' + msg_id) for s in seen if s):
             continue
         try:
@@ -1246,9 +1250,10 @@ def reply_rows(db, action, since):
 
 
 def automated(meta):
-    """A message a program sent: bulk or auto-submitted mail, a no-reply or delivery address, a Slack bot."""
+    """A message a program sent: bulk or auto-submitted mail, a no-reply or delivery address, a Slack bot. Or a reaction
+    (machine/reactions.py): an emoji on a message is no reply, never says who wrote last."""
     address = (ADDRESS.findall(str(meta.get('from') or '')) or [''])[-1]
-    return bool(mail_senders.automated(meta) or (address and (bounces.system_sender(address) or mail_senders.bulk(address)
+    return bool(reactions.of(None, meta) or mail_senders.automated(meta) or (address and (bounces.system_sender(address) or mail_senders.bulk(address)
                                                               or mail_senders.relay(address)))
                 or meta.get('bot_id') or meta.get('subtype') == 'bot_message')
 

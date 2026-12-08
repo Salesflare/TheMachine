@@ -13,6 +13,8 @@ All your mail: the last 7 days when you connect, then everything new, in and out
 
 Promotions, newsletters, Updates and Forums mail get a quick look first: sender, subject and a few words, many at once. When one matters, it is read in full and can become a to-do. Nothing is skipped unseen.
 
+An emoji reaction from Gmail shows as a small emoji under the email it reacts to, not as an email of its own. It never needs a reply and never becomes a to-do.
+
 ## What it can send
 
 An email from a to-do, and only after you approve it. **Do it** prepares a draft; **Review and send** opens it ready to edit, and nothing goes out until you press **Send now**. **Sign in with Google** asks Google for sending too. With your own app on your own computer, the sign-in is read-only until you add sending yourself.

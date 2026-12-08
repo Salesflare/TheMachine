@@ -35,7 +35,7 @@ from machine.sources.gmail import machine_notice
 from machine.sources.phone_calls import KIND as CALL_KIND
 from machine.sources.slack import slack_named, slack_raw_title
 from machine.store import coverage_spans, event_versions, history as history_store, list_refs, row_sides
-from machine import kinds as event_kinds
+from machine import kinds as event_kinds, reactions
 from machine.text import encoded, in_order, same_text
 import meeting_notes
 import message_seal
@@ -686,8 +686,10 @@ class EventsStore:
                     if how == 'revoked':  # revoked before it was ever read here: that it existed is kept, it never had text here
                         event_versions.tombstone(db, new_id, event, values[-1], how)
                 # on the Calendar, edited after a move, The Machine's own mail to the owner, or a version its connector
-                # marks as already reviewed (a watched page's baseline): never a review or a to-do
-                if event['source_id'] in routine or (old and settled) or event.get('reviewed') is True or machine_notice(event['kind'], event['metadata']):
+                # marks as already reviewed (a watched page's baseline), or a reaction (machine/reactions.py): never a
+                # review or a to-do
+                if (event['source_id'] in routine or (old and settled) or event.get('reviewed') is True or machine_notice(event['kind'], event['metadata'])
+                        or reactions.of(event['kind'], event['metadata'], event['body'])):
                     db.execute('UPDATE events SET analyzed_version=version WHERE account_id=? AND source_id=?', (account, event['source_id']))
             if (record_sync and state is not None) or history:  # a successful read: its span, from the checkpoint before it is overwritten below
                 coverage_spans.record(db, self.config, account, now(), read, len(changed), history, state, rules or (), by_rule, filtered, forgotten)

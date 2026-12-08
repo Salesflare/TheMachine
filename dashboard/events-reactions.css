@@ -1,0 +1,8 @@
+/*@lazy*/
+.msg-rx{position:relative;width:max-content;margin-top:6px;font-size:var(--fs-sm);line-height:1.5}
+.msg-rx>summary{padding:0 8px;color:var(--text);font:inherit;border-radius:var(--r-pill);background:var(--surface-2);box-shadow:0 0 0 1px var(--border);white-space:nowrap}
+.msg-rx>summary::before{content:none}
+.msg-rx>p{position:absolute;z-index:3;top:calc(100% + 4px);right:0;display:grid;gap:2px;margin:0;padding:6px 10px;border-radius:10px;background:var(--surface-2);box-shadow:0 2px 10px rgb(0 0 0/.2);white-space:nowrap}
+.convo-im .convo-say:has(>.msg-rx){position:relative;margin-bottom:14px}
+.convo-im .msg-rx{position:absolute;bottom:-16px;right:10px;margin:0}
+.convo-im .me .msg-rx,.convo-im .me .msg-rx>p{right:auto;left:10px}
