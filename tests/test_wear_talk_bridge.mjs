@@ -295,6 +295,7 @@ try {
   assert.equal(summary.j_rate, 16000, JSON.stringify(summary));
   for (const [k, v] of Object.entries(summary)) assert.ok(/^[wpj]_[a-z0-9_]+$/.test(k) && Number.isFinite(v), `${k}=${v}`);
   assert.ok(summary.j_up_pps > 0 && summary.j_dn_in_hz > 0, `the page counted both directions: ${JSON.stringify(summary)}`);
+  assert.ok(summary.j_up_target >= 160 && 'j_dn_gated_hz' in summary && 'j_dn_secs' in summary, JSON.stringify(summary));
 
   // --- 5. Jittery arrivals: the playout buffer plays a tone through bursts without gaps or clicks ---
   const jitter = await page.evaluate(() => {
@@ -330,6 +331,57 @@ try {
   assert.ok(jitter.maxStep < 0.1, `no click: ${JSON.stringify(jitter)}`); // a 440 Hz tone at 0.5 steps at most 0.087
   assert.ok(jitter.longestFlat < 2, `no gap: ${JSON.stringify(jitter)}`);
   assert.ok(jitter.played >= jitter.sent - 64, `all of it plays: ${JSON.stringify(jitter)}`);
+
+  // --- 5b. Delivery as measured from a watch (~45 ms apart, ~100 ms at p95, a 600 ms stall every 12 s): the target
+  // grows to cover it and then plays on, without skipping words or clicking; a lost page block is blended over ---
+  const measured = await page.evaluate(() => {
+    const rate = 16000, block = 1024, packet = 640, packets = 1500;
+    const buf = window.__wearTalkPlayout(rate, block);
+    let seed = 11;
+    const rand = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
+    let at = 0;
+    const arrivals = Array.from({length: packets}, (_, k) => {
+      const hold = k % 300 === 150 ? 600 : rand() < 0.05 ? 60 + rand() * 50 : rand() * 25;
+      return (at = Math.max(at, k * 40 + hold));
+    });
+    const chunk = new Float32Array(block);
+    let next = 0, phase = 0, last = 0, maxStep = 0, started = false;
+    for (let t = 0; t <= packets * 40 + 1500; t++) {
+      while (next < packets && arrivals[next] <= t) {
+        for (let i = 0; i < packet; i++) buf.push(0.5 * Math.sin((2 * Math.PI * 440 * phase++) / rate));
+        next++;
+      }
+      if (t % 64 === 0) {
+        buf.pull(chunk);
+        for (const x of chunk) {
+          if (started) maxStep = Math.max(maxStep, Math.abs(x - last));
+          started = started || x !== 0;
+          last = x;
+        }
+      }
+    }
+    // The page's capture side: a sine in 1024-sample blocks, one block lost (a late main thread), then spliced
+    const frames = [];
+    const down = window.__wearTalkResample.downsampler(16000, f => frames.push(...f));
+    let n = 0;
+    for (let b = 0; b < 12; b++) {
+      const inp = new Float32Array(1024);
+      for (let i = 0; i < inp.length; i++) inp[i] = 0.5 * Math.sin((2 * Math.PI * 440 * n++) / 16000);
+      if (b === 6) continue;
+      if (b === 7) down.splice(inp[0]);
+      down.push(inp);
+    }
+    let downStep = 0;
+    for (let i = 1; i < frames.length; i++) downStep = Math.max(downStep, Math.abs(frames[i] - frames[i - 1]));
+    return {mid: buf.midUnderruns, skips: buf.skips, drops: buf.drops, target: buf.target, maxStep, downStep};
+  });
+  assert.ok(measured.mid <= 3, `runs dry a few times at most: ${JSON.stringify(measured)}`);
+  assert.equal(measured.skips, 0, JSON.stringify(measured));
+  assert.equal(measured.drops, 0, JSON.stringify(measured));
+  assert.ok(measured.target <= 500, `latency stays sane: ${JSON.stringify(measured)}`);
+  assert.ok(measured.maxStep < 0.1, `no click: ${JSON.stringify(measured)}`);
+  // a 440 Hz tone at 0.5 in PCM16 steps at most ~2850 a sample; a lost block unspliced jumps by up to 32767
+  assert.ok(measured.downStep < 3500, `a lost block is blended over: ${JSON.stringify(measured)}`);
 
   // --- 6. Rate conversion: a sine in is the same sine out, across packet and block edges, at the rates phones run ---
   const rates = await page.evaluate(() => {

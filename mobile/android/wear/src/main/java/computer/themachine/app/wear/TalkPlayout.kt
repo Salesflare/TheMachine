@@ -2,40 +2,49 @@ package computer.themachine.app.wear
 
 /**
  * The watch's playout buffer for Talk's voice (16 kHz mono PCM16 from the phone). Packets arrive in bursts over the
- * Data Layer (Bluetooth rounds, a busy phone); writing each one straight to the AudioTrack ran it dry between bursts,
- * and every underrun was a click. Here:
- * - playback starts once [targetMs] is queued, and again after running dry (a short gap, never a click per packet);
- * - a gap fades the last sample to silence and the next stretch fades in from it ([FADE] samples);
- * - the target adapts between [minMs] and [maxMs]: up after a gap, slowly back down after a calm stretch;
- * - more than [maxMs] + [SKEW_MS] queued (the phone's clock a little ahead) skips back to the target, spliced the same way;
+ * Data Layer: measured on a watch, 40 ms packets came ~100 ms apart at p95 and up to ~600 ms apart at worst. A 60-120
+ * ms buffer that skipped anything over 320 ms ran dry mid-word and then threw whole stretches of words away. Here:
+ * - playback starts once [target] ms is queued, and again after running dry;
+ * - running dry within speech (the voice back within [MID_DRY_MS]: a late link, not the end of a reply) raises the
+ *   target by [STEP_UP_MS] up to [maxMs]; [CALM_SECONDS] without one lowers it by [STEP_DOWN_MS] to [minMs];
+ * - a gap fades the last sample to silence over [FADE] samples (10 ms) and the next stretch fades in from it;
+ * - only a backlog past [maxMs] + [SKIP_OVER_MS] (a stuck link, or the phone's clock far ahead) skips back to the
+ *   target, spliced the same way; a burst after a stall plays on in full, and the pause after the reply drains it;
  * - [pull] always fills its chunk (silence when dry), so the AudioTrack plays on without stopping.
  * Pure Kotlin, so JVM tests feed it jittery packet timing directly.
  */
 class TalkPlayout(
     private val sampleRate: Int = WatchTalkProtocol.SAMPLE_RATE_HZ,
-    private val minMs: Int = 60,
-    private val maxMs: Int = 120,
+    private val minMs: Int = 160,
+    startMs: Int = 200,
+    private val maxMs: Int = 500,
 ) {
-    private val cap = sampleRate // one second: a longer burst loses its oldest samples
+    private val cap = sampleRate * 2 // two seconds; past that the oldest samples go
     private val ring = ShortArray(cap)
     private var head = 0
     private var len = 0
     private var playing = false
     private var splice = false
     private var last = 0
-    private var targetMs = minMs
+    private var targetMs = startMs
     private var calmSamples = 0L
+    private var drySamples = Long.MAX_VALUE // silence played since the voice ran dry (MAX: not after a dry run)
 
     @get:Synchronized
     var underruns = 0
         private set
 
-    /** Skipped back to the target (the phone's clock ahead). */
+    /** Ran dry and the voice came back within [MID_DRY_MS]: the link was late mid-speech. */
+    @get:Synchronized
+    var midUnderruns = 0
+        private set
+
+    /** Skipped back to the target (a backlog of more than [maxMs] + [SKIP_OVER_MS]). */
     @get:Synchronized
     var skips = 0
         private set
 
-    /** Samples lost to a full ring (a burst of more than a second). */
+    /** Samples lost to a full ring. */
     @get:Synchronized
     var drops = 0
         private set
@@ -71,11 +80,17 @@ class TalkPlayout(
     fun pull(out: ShortArray): Boolean {
         var i = 0
         if (!playing && len >= samplesFor(targetMs)) {
+            if (drySamples < samplesFor(MID_DRY_MS)) {
+                midUnderruns++
+                targetMs = minOf(maxMs, targetMs + STEP_UP_MS)
+                calmSamples = 0
+            }
             playing = true
             splice = true
+            drySamples = Long.MAX_VALUE
         }
         if (playing) {
-            if (len > samplesFor(maxMs + SKEW_MS)) {
+            if (len > samplesFor(maxMs + SKIP_OVER_MS)) {
                 val drop = len - samplesFor(targetMs)
                 head = (head + drop) % cap
                 len -= drop
@@ -96,12 +111,11 @@ class TalkPlayout(
             if (take < out.size) {
                 playing = false
                 underruns++
-                calmSamples = 0
-                targetMs = minOf(maxMs, targetMs + STEP_MS)
+                drySamples = 0
             } else {
                 calmSamples += take
-                if (calmSamples >= sampleRate * CALM_SECONDS && targetMs > minMs) {
-                    targetMs = maxOf(minMs, targetMs - STEP_MS / 2)
+                if (calmSamples >= sampleRate.toLong() * CALM_SECONDS && targetMs > minMs) {
+                    targetMs = maxOf(minMs, targetMs - STEP_DOWN_MS)
                     calmSamples = 0
                 }
             }
@@ -113,24 +127,28 @@ class TalkPlayout(
             i++
             k++
         }
+        if (!playing && drySamples != Long.MAX_VALUE) drySamples += k
         last = out[out.size - 1].toInt()
         return voiced
     }
 
-    /** Barge-in: what's queued goes; what's playing fades out (no hard cut). */
+    /** Barge-in: what's queued goes; what's playing fades out (no hard cut). Not a late link: the target stays. */
     @Synchronized
     fun clear() {
         head = 0
         len = 0
         playing = false
+        drySamples = Long.MAX_VALUE
     }
 
     private fun clip(v: Int): Short = v.coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt()).toShort()
 
     companion object {
-        const val FADE = 48 // 3 ms at 16 kHz
-        const val STEP_MS = 20
-        const val SKEW_MS = 200
-        const val CALM_SECONDS = 10
+        const val FADE = 160 // 10 ms at 16 kHz: a gap is a soft dip, not a click
+        const val STEP_UP_MS = 100
+        const val STEP_DOWN_MS = 20
+        const val MID_DRY_MS = 800 // the page sends a second of silence after a reply: dry for less is a late link
+        const val SKIP_OVER_MS = 800
+        const val CALM_SECONDS = 20
     }
 }
