@@ -923,8 +923,8 @@ class ViewsStore(ConversationStore):
                  'scope': suggestion_scope(r['account_ids'], self.accounts, r['area']) if getattr(self, 'accounts', None) and r['account_ids'] is not None
                  and not todo_areas.machine_own(r['account_ids'], self.accounts, r['area']) else None} for r in rows]
 
-    def done_counts(self, db):
-        rows = self.done_rows(db)
+    def done_counts(self, db, rows=None):
+        rows = self.done_rows(db) if rows is None else rows  # rows: done_rows already read (the status reads them once)
         return {'all': len(rows), 'work': sum(r['scope'] == 'work' for r in rows), 'personal': sum(r['scope'] == 'personal' for r in rows)}
 
     def done_page(self, cursor=0, limit=30, query='', scope='', only=''):
@@ -1008,7 +1008,8 @@ class ViewsStore(ConversationStore):
                     return dt.datetime.fromisoformat(at) >= day
                 except (TypeError, ValueError):
                     return True  # unreadable: kept, as before
-            recent = {r['id']: r['closed_at'] for n, r in enumerate(self.done_rows(db)[:100]) if n < done or today(r['closed_at'])}
+            closed = self.done_rows(db)  # read once: the Done lists' counts below too
+            recent = {r['id']: r['closed_at'] for n, r in enumerate(closed[:100]) if n < done or today(r['closed_at'])}
             result['suggestions'] = [dict(r) for r in db.execute(f"SELECT * FROM suggestions WHERE status NOT IN {todo_states.sql(todo_states.CLOSED)} OR id IN (SELECT value FROM json_each(?)) ORDER BY created_at DESC", (json.dumps(list(recent)),))]
             revisions = proposals.newest(db, [card['id'] for card in result['suggestions']])
             for card in result['suggestions']:
@@ -1018,7 +1019,7 @@ class ViewsStore(ConversationStore):
                     card['rev'] = revisions[card['id']]
             self.card_views(db, result['suggestions'], jobs=False)
             # How many cards are done or dismissed, per scope: the Done lists' counts; they load the rest a page at a time
-            result['done_counts'] = self.done_counts(db)
+            result['done_counts'] = self.done_counts(db, closed)
             result['clear_pace'] = clear_pace.seconds(db)  # seconds per action, the owner's own: To-dos' time to clear
             result['suggestion_counts'] = {r['status']: r['count'] for r in db.execute('SELECT status,count(*) count FROM suggestions GROUP BY status')}
             result['areas'] = todo_areas.areas(accounts)  # where a to-do can move (More, Move to)

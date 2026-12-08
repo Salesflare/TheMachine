@@ -219,9 +219,11 @@ def stamp(db, tables):
     if db.in_transaction:  # its own changes not committed yet (they could still roll back): nothing kept from them
         return None
     try:
-        rows = dict(db.execute('SELECT name,n FROM data_stamps WHERE name IN (SELECT value FROM json_each(?))',
-                               ('[' + ','.join('"' + t + '"' for t in tables) + ']',)).fetchall())
-        made = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='trigger' AND name LIKE 'stamp\\_%\\_delete' ESCAPE '\\'")}
+        names = '[' + ','.join('"' + t + '"' for t in tables) + ']'
+        rows = dict(db.execute('SELECT name,n FROM data_stamps WHERE name IN (SELECT value FROM json_each(?))', (names,)).fetchall())
+        # only these tables' triggers: every stamp trigger was some 350 rows, read on each status build
+        made = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='trigger' AND name IN "
+                                         "(SELECT 'stamp_'||value||'_delete' FROM json_each(?))", (names,))}
         path = next((r[2] for r in db.execute('PRAGMA database_list') if r[1] == 'main'), '')
     except sqlite3.Error:
         return None

@@ -12,6 +12,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from machine.app import status
+from machine import timing
 import machine.main as machine_main
 
 NOW = dt.datetime.now(dt.timezone.utc).replace(microsecond=0)
@@ -163,6 +164,42 @@ class StatusKept(unittest.TestCase):
         release.set(); first.join(10); late.join(10)
         self.assertEqual(len(out), 1)
         self.assertEqual(len(self.builds), 1, 'the build that ran began after the action: no second one')
+
+    # A poll (a request) with no build running takes the kept one too, and the build runs on the side for its next ask:
+    # each of a build's reads waited its turn behind the service's busy threads, and a poll that built took up to 15 s
+    def polled(self):
+        timing._REQUEST_TIMING.value = spent = {'db_wait': 0.0, 'db_held': 0.0, 'db_connections': 0, 'read': True}
+        try:
+            return self.status()
+        finally:
+            timing._REQUEST_TIMING.value = None
+            timing.close_kept(spent)
+
+    def built_on_the_side(self, count):
+        for _ in range(200):
+            if len(self.builds) >= count and not self.app._status_kept['busy']:
+                return
+            time.sleep(0.05)
+        self.fail('no build on the side')
+
+    def test_a_poll_takes_the_kept_one_and_the_next_poll_the_new_one(self):
+        before = self.polled()
+        self.store.commit_page('work', {}, [mail(1)])  # a worker's commit: a build is due
+        with self.store.connect() as db:
+            self.store.suggest('todo-1', 'Reply to Sam', 'Body', [db.execute('SELECT id FROM events').fetchone()['id']])
+        self.assertEqual(self.polled()['suggestions'], before['suggestions'], 'at once, without waiting for a build')
+        self.built_on_the_side(1)
+        self.assertEqual(len(self.polled()['suggestions']), len(before['suggestions']) + 1)
+        self.assertEqual(len(self.builds), 1)
+
+    def test_after_the_owner_acted_a_poll_waits_for_a_new_build(self):
+        before = self.polled()
+        self.store.commit_page('work', {}, [mail(1)])
+        with self.store.connect() as db:
+            self.store.suggest('todo-1', 'Reply to Sam', 'Body', [db.execute('SELECT id FROM events').fetchone()['id']])
+        self.app.status_written()
+        self.assertEqual(len(self.polled()['suggestions']), len(before['suggestions']) + 1, 'with what the owner just did')
+        self.assertEqual(len(self.builds), 1)
 
     def test_settings_only_parts_come_from_settings_views(self):
         status = self.status()
