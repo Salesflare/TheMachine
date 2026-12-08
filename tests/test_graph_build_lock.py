@@ -102,6 +102,30 @@ class Lock(unittest.TestCase):
         self.assertEqual(len(calls), graph.BUILD_TRIES)  # never a try under the lock throughout
         self.assertEqual(len([c for c in calls if c]), len(calls))  # each computed from a read snapshot
 
+    def test_a_pass_may_write_its_own_temp_tables_but_never_the_store(self):
+        real = crm.decorate
+        refused = []
+
+        def decorate(db, nodes, links):
+            db.execute('CREATE TEMP TABLE IF NOT EXISTS scratch(n INTEGER)')
+            db.execute('INSERT INTO temp.scratch(n) VALUES(1)')
+            db.execute('DROP TABLE temp.scratch')
+            try:
+                db.execute('INSERT INTO probe(at) VALUES(?)', (NOW.isoformat(),))
+            except sqlite3.DatabaseError as error:
+                refused.append(str(error))
+                raise
+            return real(db, nodes, links)
+        with patch.object(crm, 'decorate', decorate), self.store.connect() as db:
+            db.isolation_level = None
+            graph.build(db, {**tg.CONFIG, 'embeddings': {'model': 'test', 'dims': 4}}, NOW.isoformat())
+            self.assertEqual(refused[:1], ['not authorized'])  # the unlocked try: refused, so it tried again
+            self.assertEqual(len(refused), graph.BUILD_TRIES)  # the last try holds the lock throughout and may write
+            db.execute('INSERT INTO probe(at) VALUES(?)', (NOW.isoformat(),))  # the connection writes again after the build
+        self.assertEqual(self.node(KIM)['name'], 'Kim Lee')
+        with self.store.connect() as db:
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM probe').fetchone()[0], 2)
+
     def test_a_build_writes_only_what_changed(self):
         self.build()
         with self.store.connect() as db:

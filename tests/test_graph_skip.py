@@ -91,7 +91,8 @@ class Skip(unittest.TestCase):
             db.isolation_level = None
             _, sql = self.traced(db, lambda: graph.build(db, SETTINGS, NOW.isoformat()))
         self.assertEqual([s for s in sql if s.startswith('BEGIN IMMEDIATE')], ['BEGIN IMMEDIATE'])
-        self.assertFalse([s for s in sql[:sql.index('BEGIN IMMEDIATE')] if re.match(r'\s*(INSERT|UPDATE|DELETE|REPLACE|CREATE TRIGGER)', s, re.I)])
+        self.assertFalse([s for s in sql[:sql.index('BEGIN IMMEDIATE')]  # its own temp tables are no write to the store
+                          if re.match(r'\s*(INSERT|UPDATE|DELETE|REPLACE|CREATE TRIGGER)', s, re.I) and 'temp.' not in s])
 
     def test_a_build_reads_only_what_its_mark_counts(self):
         self.fixture()
@@ -121,6 +122,23 @@ class Skip(unittest.TestCase):
             graph.rename(db, 'email:kim@initech.example', 'Kimberly Lee', NOW.isoformat())  # the owner's edit
             db.commit()
             self.assertFalse(graph_setup.unchanged(db, mark))
+
+    def test_a_mail_that_comes_in_while_the_signals_are_read_is_never_counted_as_read(self):
+        self.fixture()
+        self.build()
+        real = graph._signals
+
+        def signals(db, horizon):
+            found = real(db, horizon)
+            self.add(mail(0, 'Kim Lee <kim@initech.example>', 'sam@acme.com'))  # after the read, before the build's snapshot
+            return found
+        with patch.object(graph, '_signals', signals):
+            mark = self.build()['mark']
+        with self.store.connect() as db:
+            self.assertFalse(graph_setup.unchanged(db, mark))  # the next build reads it, not skips it
+        mark = self.build()['mark']
+        with self.store.connect() as db:
+            self.assertTrue(graph_setup.unchanged(db, mark))
 
     def test_the_worker_skips_a_timed_build_only_while_nothing_changed(self):
         self.fixture()

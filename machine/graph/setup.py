@@ -79,15 +79,42 @@ def unwatched(db):
         or 'stamp_events_shared_insert' not in made
 
 
-def counters(db):
-    """{counter: n} for what a build reads and graph_edits, in the caller's snapshot; None without them."""
+def counters(db, signals_at=None):
+    """{counter: n} for what a build reads and graph_edits, in the caller's snapshot; None without them. signals_at: the
+    events counter when the signals were read, before the snapshot: a mail that came in between was not read, so the
+    mark keeps the older count and the next build runs instead of skipping (tests/test_graph_skip.py)."""
     try:
         found = dict(db.execute('SELECT name,n FROM data_stamps WHERE name IN (SELECT value FROM json_each(?))',
                                 (json.dumps(INPUT_COUNTERS),)).fetchall())
         found['graph_edits'] = graph._edits(db)
     except sqlite3.Error:
         return None
+    if signals_at is not None and 'events_shared' in found:
+        found['events_shared'] = min(found['events_shared'], signals_at)
     return found
+
+
+def events_counter(db):
+    """The events counter now, read before the signals (counters' signals_at); None before the setup made it."""
+    try:
+        row = db.execute("SELECT n FROM data_stamps WHERE name='events_shared'").fetchone()
+    except sqlite3.Error:
+        return None
+    return row[0] if row else None
+
+
+_WRITES = {sqlite3.SQLITE_INSERT, sqlite3.SQLITE_UPDATE, sqlite3.SQLITE_DELETE, sqlite3.SQLITE_CREATE_TABLE,
+           sqlite3.SQLITE_CREATE_INDEX, sqlite3.SQLITE_CREATE_TRIGGER, sqlite3.SQLITE_CREATE_VIEW, sqlite3.SQLITE_DROP_TABLE,
+           sqlite3.SQLITE_DROP_INDEX, sqlite3.SQLITE_DROP_TRIGGER, sqlite3.SQLITE_DROP_VIEW, sqlite3.SQLITE_ALTER_TABLE,
+           sqlite3.SQLITE_REINDEX, sqlite3.SQLITE_ANALYZE, sqlite3.SQLITE_CREATE_VTABLE, sqlite3.SQLITE_DROP_VTABLE}
+
+
+def reads_only(action, first, second, database, source):
+    """The computing part of an unlocked build: no write to the store (main), but its own temporary tables (temp) are
+    fine. PRAGMA query_only refused those too. A refusal reads 'not authorized', which _build treats as 'readonly'."""
+    if action in (sqlite3.SQLITE_ATTACH, sqlite3.SQLITE_DETACH) or (action in _WRITES and database != 'temp'):
+        return sqlite3.SQLITE_DENY
+    return sqlite3.SQLITE_OK
 
 
 def mark(before, pre, post):

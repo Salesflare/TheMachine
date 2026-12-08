@@ -31,7 +31,6 @@ from __future__ import annotations
 
 import array
 import collections
-import contextlib
 import datetime as dt
 import email.utils
 import functools
@@ -1129,13 +1128,13 @@ def _build(db, config, now, team=(), kin=None, locked=True, history=False):
         if locked:
             db.execute('BEGIN IMMEDIATE')
         return _build_in(db, config, now, team, kin, locked, history)
-    except sqlite3.OperationalError as error:
-        if not locked and 'readonly' in str(error):  # something on the way writes after all: the next try holds the lock
+    except sqlite3.DatabaseError as error:  # readonly is an OperationalError, not authorized a DatabaseError
+        if not locked and ('readonly' in str(error) or 'not authorized' in str(error)):  # a write on the way: the next try locks
             raise Outdated() from None
         raise
     finally:
-        with contextlib.suppress(sqlite3.Error):
-            db.execute('PRAGMA query_only=OFF')
+        if not locked:
+            db.set_authorizer(None)
         if db.in_transaction:
             db.execute('ROLLBACK')
 
@@ -1160,17 +1159,18 @@ def _build_in(db, config, now, team, kin, locked, history=False):
     current = parse_time(now)
     tz = owner_tz(config)
     horizon = (current - dt.timedelta(days=HORIZON_DAYS)).isoformat()
+    signals_at = setup.events_counter(db)  # before the signals: the mark never counts mail this build did not read
     signals = _signals(db, horizon)  # one statement: its own snapshot, no lock
     # History counts toward people and organizations only (machine/store/graph_history.py); the owner's own addresses,
     # projects and unnamed work stay from signals
     owner = setup.prepare(db, config, signals, team, now, locked)  # writes only what changed (machine/graph/setup.py)
-    old = history_rows(((r[0], r[1], r[2], parse_time(r[3]), r[4]) for r in graph_history.rows(db, horizon)), owner, _metadata) if history else []
-    past = {r[0] for r in old}
     if not locked:
         db.execute('BEGIN')  # deferred: its first read below is the snapshot all of this build is computed from
         seen = _edits(db)
-        db.execute('PRAGMA query_only=ON')  # computing writes nothing: no lock is taken until the publish
-    before = setup.counters(db)  # what this build is computed from (its mark)
+        db.set_authorizer(setup.reads_only)  # computing writes nothing to the store, only its temp tables: no lock until the publish
+    before = setup.counters(db, signals_at)  # what this build is computed from (its mark)
+    old = history_rows(((r[0], r[1], r[2], parse_time(r[3]), r[4]) for r in graph_history.rows(db, horizon)), owner, _metadata) if history else []
+    past = {r[0] for r in old}
     lap('setup')
     # The passes (machine/graph/), in the order they run: each one reads what the ones before it found; lap times each.
     (kept, mailings, listed, warmup, gone, per_event, names, x_names, crm_names, paying_names, said_orgs, appears,
@@ -1207,7 +1207,7 @@ def _build_in(db, config, now, team, kin, locked, history=False):
         db, nodes, links, kept, node_events, project_events, direct_people, history_events, unnamed))
     took = int((timeutil.clock() - started).total_seconds() * 1000)
     if not locked:  # the publish: a moment under the write lock, and only when nothing it was computed from changed
-        db.execute('PRAGMA query_only=OFF')
+        db.set_authorizer(None)
         db.execute('COMMIT')
         db.execute('BEGIN IMMEDIATE')
         if _edits(db) != seen:
