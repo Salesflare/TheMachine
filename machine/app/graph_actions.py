@@ -701,11 +701,12 @@ class GraphActionsApp:
                 if graph_setup.unchanged(db, kept[1]):
                     return {'skipped': True}
         self.graph_mark = None
-        built = graph_apart.run(self.store, *args, history=True, lock_last=lock_last) if apart else None
+        built = apart_tries(self, args, lock_last) if apart else None
         if built is None:
             with self.store.connect() as db:
                 db.isolation_level = None  # graph.build runs its own transaction
-                built = graph.build(db, *args, history=True, lock_last=lock_last)
+                # each try asks the running config again: a sign-in removed meanwhile never comes back on a retry
+                built = graph.build(db, lambda: self.config, *args[1:], history=True, lock_last=lock_last)
         self.graph_mark = (inputs, built.get('mark'), time.monotonic()) if isinstance(built, dict) else None
         return built
 
@@ -1523,3 +1524,18 @@ class GraphActionsApp:
         """The owner's calling code (32), for a number in the Graph kept without its own; None when unknown."""
         region = crm_fixes.region_of({'country': self.config.get('country'), 'timezone': self.config.get('timezone') or getattr(local_tz(), 'key', '')})
         return crm_fixes.CALLING.get(region or '')
+
+
+def apart_tries(app, args, lock_last):
+    """graph.build's tries, each in a child of its own with the running config as it is then (a child holds a copy:
+    one from before a sign-in was removed never builds a retry). None when no child can build."""
+    last = graph.BUILD_TRIES + (1 if lock_last else 0)
+    for i in range(last):
+        locked = lock_last and i == last - 1  # the last try holds the lock throughout
+        try:
+            return graph_apart.run(app.store, app.config if i else args[0], *args[1:], history=True, lock_last=locked,
+                                   tries=0 if locked else 1)
+        except graph.Outdated:
+            if i == last - 1:
+                raise
+    return None

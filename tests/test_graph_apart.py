@@ -154,6 +154,26 @@ class Apart(unittest.TestCase):
             machine_main.App.graph_build(app)
         run.assert_not_called()  # an owner's edit that waits on the build (graph_build) builds here, as before
 
+    def test_each_try_apart_gets_the_running_config_as_it_is_then(self):
+        """A child holds a copy of the config: a retry after a sign-in was removed goes to a new child with the config
+        without it, never the first child's copy, and the last try holds the lock."""
+        removed = {**CONFIG, 'accounts': CONFIG['accounts'][1:]}
+        app = mock.Mock(store=self.stores[0], config=CONFIG, fleet_addresses=set, fleet_circles=dict)
+        tries = []
+
+        def run(store, config, *args, lock_last, tries=None, **kwargs):
+            calls.append((config, lock_last, tries))
+            if len(calls) == 1:
+                app.config = removed  # removed while the first child computed
+            if len(calls) <= graph.BUILD_TRIES:
+                raise graph.Outdated()
+            return {'people': 1}
+        calls = tries
+        with mock.patch.object(apart, 'run', side_effect=run):
+            self.assertEqual(machine_main.App.graph_build(app, apart=True), {'people': 1})
+        self.assertEqual([c[0] for c in calls], [CONFIG] + [removed] * graph.BUILD_TRIES)
+        self.assertEqual([(c[1], c[2]) for c in calls], [(False, 1)] * graph.BUILD_TRIES + [(True, 0)])
+
 
 class SealedApart(Apart):
     """The child writes a protected store with the same key."""

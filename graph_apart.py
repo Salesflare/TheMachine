@@ -27,7 +27,7 @@ LOG = logging.getLogger('personal-assistant')
 TIMEOUT = 1800  # seconds: a child that takes longer is stopped (its transaction ends with it), and this build runs in-process
 
 
-def run(store, config, now, team, kin, history, lock_last):
+def run(store, config, now, team, kin, history, lock_last, tries=None):
     """graph.build's summary from a child process; raises graph.Outdated where the build would; None when no child
     could build (the caller builds in-process instead)."""
     import graph
@@ -36,7 +36,8 @@ def run(store, config, now, team, kin, history, lock_last):
         return None
     try:
         request = _dumps({'path': str(path), 'key': key, 'protected': bool(getattr(store, 'protected', False)), 'config': config,
-                          'now': now, 'team': set(team or ()), 'kin': kin, 'history': history, 'lock_last': lock_last, 'state': _state()})
+                          'now': now, 'team': set(team or ()), 'kin': kin, 'history': history, 'lock_last': lock_last, 'state': _state(),
+                          'tries': tries})
     except (pickle.PicklingError, TypeError, RuntimeError, AttributeError) as error:  # a setting changing meanwhile
         LOG.info('graph build in-process reason=%s', type(error).__name__)
         return None
@@ -90,8 +91,10 @@ def build(db, request):
     """The child's work: the same build the graph worker runs. {'built': summary} or {'outdated': True}."""
     import graph
     try:
+        tries = request.get('tries')  # one try a child (graph_actions.graph_apart_tries): its config is a copy
         return {'built': graph.build(db, request['config'], request['now'], request['team'], request['kin'],
-                                     history=request['history'], lock_last=request['lock_last'])}
+                                     history=request['history'], lock_last=request['lock_last'],
+                                     **({} if tries is None else {'tries': tries}))}
     except graph.Outdated:
         return {'outdated': True}
 

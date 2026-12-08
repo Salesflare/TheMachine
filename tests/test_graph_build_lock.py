@@ -195,6 +195,10 @@ class Lock(unittest.TestCase):
             db.execute('INSERT INTO temp.fold_a DEFAULT VALUES')
             db.execute('INSERT INTO temp.fold_probe(n) SELECT id FROM temp.fold_a')
             db.execute('CREATE TEMP VIEW fold_seen AS SELECT n FROM temp.fold_probe')
+            db.execute('CREATE TEMP TABLE fold_child(n INTEGER REFERENCES fold_late(id))')  # made before its parent
+            db.execute('CREATE TEMP TABLE fold_late(id INTEGER PRIMARY KEY)')
+            db.execute('INSERT INTO temp.fold_late(id) VALUES(1)')
+            db.execute('INSERT INTO temp.fold_child(n) VALUES(1)')
             made.append(1)
             if len(made) == 1:  # the owner renames Kim meanwhile: this try's publish is turned back
                 with sqlite3.connect(self.path) as other:
@@ -206,6 +210,43 @@ class Lock(unittest.TestCase):
             graph.build(db, tg.CONFIG, NOW.isoformat())
             self.assertEqual(len(made), 2)
             self.assertEqual(db.execute("SELECT name FROM temp.sqlite_master WHERE name LIKE 'fold%'").fetchall(), [])
+            self.assertEqual(db.execute('PRAGMA foreign_keys').fetchone()[0], 1)  # on again after
+
+    def test_a_retry_builds_from_the_config_as_it_is_then(self):
+        from machine.graph import setup as graph_setup
+        self.build()
+        removed = {**tg.CONFIG, 'accounts': [a for a in tg.CONFIG['accounts'] if a.get('id') != 'work']}
+        configs, seen = iter([tg.CONFIG, removed, removed]), []
+        real = graph_setup.prepare
+
+        def prepare(db, config, *args):
+            seen.append([a.get('id') for a in config['accounts']])
+            return real(db, config, *args)
+
+        def rename(other, n):
+            if n == 1:  # a sign-in is removed while the first try computes: its purge moves the fence
+                other.execute('UPDATE graph_nodes SET name=? WHERE id=?', ('Kimberly Lee', KIM))
+        hook, calls = self.during(rename)
+        with hook, patch.object(graph_setup, 'prepare', prepare), self.store.connect() as db:
+            db.isolation_level = None
+            graph.build(db, lambda: next(configs), NOW.isoformat())
+        self.assertEqual(len(seen), 2)
+        self.assertIn('work', seen[0])
+        self.assertNotIn('work', seen[1])  # the retry: the running config, never the copy the first try had
+
+    def test_a_callers_own_authorizer_stays_on_a_locked_build(self):
+        asked = []
+
+        def mine(*args):
+            asked.append(args[0])
+            return sqlite3.SQLITE_OK
+        with self.store.connect() as db:
+            db.isolation_level = None
+            db.set_authorizer(mine)
+            graph.build(db, tg.CONFIG, NOW.isoformat(), tries=0)
+            asked.clear()
+            db.execute('SELECT 1 FROM graph_nodes LIMIT 1').fetchall()
+            self.assertTrue(asked)
 
     def test_the_owners_word_on_an_address_a_domain_or_a_linked_number_meanwhile_fences_the_build(self):
         import own_addresses

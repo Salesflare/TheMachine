@@ -1051,19 +1051,20 @@ class Outdated(Exception):
     computed without writing: build tries again."""
 
 
-def build(db, config, now, team=(), kin=None, history=False, lock_last=True):
-    """Publish one coherent graph. Concurrent edits cannot be overwritten by an older build (graph_edits). team: the
-    addresses of the people in the owner's Fleets, so an address they use too is never the owner's own (own_addresses.py).
-    kin: which of them are in the owner's Work Fleets, Family or Friends (circles), so someone only in Family or
-    Friends is Personal. history: count the history rows a graph pass took in (machine/store/graph_history.py).
-    lock_last=False: Outdated instead of a last try under the write lock throughout (the worker tries again soon)."""
-    for i in range(BUILD_TRIES):
+def build(db, config, now, team=(), kin=None, history=False, lock_last=True, tries=BUILD_TRIES):
+    """Publish one coherent graph. Concurrent edits cannot be overwritten by an older build (graph_edits). config: or a
+    function returning the running one, asked again each try: a retry never builds from a config changed meanwhile. team:
+    the addresses of the people in the owner's Fleets, so an address they use too is never the owner's own. kin: which of
+    them are in the owner's Work Fleets, Family or Friends, so someone only in Family or Friends is Personal. history:
+    count the history rows a pass took in (graph_history.py). lock_last=False: Outdated instead of a last locked try."""
+    current = config if callable(config) else lambda: config
+    for i in range(tries):
         try:
-            return _build(db, config, now, team, kin, locked=False, history=history)
+            return _build(db, current(), now, team, kin, locked=False, history=history)
         except Outdated:
-            if i == BUILD_TRIES - 1 and not lock_last:
+            if i == tries - 1 and not lock_last:
                 raise
-    return _build(db, config, now, team, kin, locked=True, history=history)  # the last try holds the lock throughout
+    return _build(db, current(), now, team, kin, locked=True, history=history)  # the last try holds the lock throughout
 
 
 def _watch(db):
@@ -1136,7 +1137,7 @@ def _build(db, config, now, team=(), kin=None, locked=True, history=False):
             raise Outdated() from None
         raise
     finally:
-        setup.end(db, temps, locked)
+        setup.end(db, temps)
 
 
 def _build_in(db, config, now, team, kin, locked, history=False):
@@ -1168,7 +1169,7 @@ def _build_in(db, config, now, team, kin, locked, history=False):
         db.execute('BEGIN')  # deferred: its first read below is the snapshot all of this build is computed from
         if (seen := _edits(db)) != fence + ours:
             raise Outdated()  # an edit or a removal since the signals were read: read them again
-        db.set_authorizer(setup.reads_only)  # computing writes nothing to the store, only its temp tables: no lock until the publish
+        setup.forbid(db)  # computing writes nothing to the store, only its temp tables: no lock until the publish
     before = setup.counters(db, signals_at)  # what this build is computed from (its mark)
     old = history_rows(((r[0], r[1], r[2], parse_time(r[3]), r[4]) for r in graph_history.rows(db, horizon)), owner, _metadata) if history else []
     past = {r[0] for r in old}
@@ -1208,7 +1209,7 @@ def _build_in(db, config, now, team, kin, locked, history=False):
         db, nodes, links, kept, node_events, project_events, direct_people, history_events, unnamed))
     took = int((timeutil.clock() - started).total_seconds() * 1000)
     if not locked:  # the publish: a moment under the write lock, and only when nothing it was computed from changed
-        db.set_authorizer(None)
+        setup.allow(db)
         db.execute('COMMIT')
         db.execute('BEGIN IMMEDIATE')
         if _edits(db) != seen:

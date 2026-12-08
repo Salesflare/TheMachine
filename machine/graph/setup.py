@@ -78,17 +78,39 @@ def temp_tables(db):
                                              "AND name NOT LIKE 'sqlite\\_%' ESCAPE '\\' ORDER BY rowid")]
 
 
-def end(db, temps, locked):
-    """However a try ends (published, Outdated, an error): writes allowed again when this try forbade them (an unlocked
-    build needs a connection with no authorizer of its own), its transaction closed, and the temp tables and views it
-    made dropped, newest first (a view before what it reads, a child before its parent), also those an unlocked try
-    committed before its publish check, so the next try starts clean."""
-    if not locked:
+_FORBIDDING = set()  # the connections (id) a try set reads_only on, until it allows writes again
+
+
+def forbid(db):
+    """An unlocked try's computing: reads_only, on a connection with no authorizer of its own (SQLite keeps one)."""
+    _FORBIDDING.add(id(db))
+    db.set_authorizer(reads_only)
+
+
+def allow(db):
+    """Writes allowed again, only where this try forbade them: a caller's own authorizer is never cleared."""
+    if id(db) in _FORBIDDING:
+        _FORBIDDING.discard(id(db))
         db.set_authorizer(None)
+
+
+def end(db, temps):
+    """However a try ends (published, Outdated, an error): writes allowed again where this try forbade them, its
+    transaction closed, and the temp tables and views it made dropped, also those an unlocked try committed before its
+    publish check, so the next try starts clean. Foreign keys are off while they go: whatever order they were made in
+    (a child made before its parent too), all of them go."""
+    allow(db)
     if db.in_transaction:
         db.execute('ROLLBACK')
-    for kind, name in reversed([t for t in temp_tables(db) if t not in temps]):
-        db.execute(f'DROP {kind.upper()} IF EXISTS temp."' + name.replace('"', '""') + '"')  # what sqlite_master lists
+    made = [t for t in temp_tables(db) if t not in temps]
+    if made:
+        keys = db.execute('PRAGMA foreign_keys').fetchone()[0]
+        db.execute('PRAGMA foreign_keys=OFF')  # no transaction is open here, so it takes effect
+        try:
+            for kind, name in reversed(made):  # a view before what it reads
+                db.execute(f'DROP {kind.upper()} IF EXISTS temp."' + name.replace('"', '""') + '"')  # what sqlite_master lists
+        finally:
+            db.execute(f'PRAGMA foreign_keys={1 if keys else 0}')
 
 
 def _fenced(db, locked, fence, ours):
