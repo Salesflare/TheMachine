@@ -15,21 +15,34 @@
   // 40 ms at 16 kHz = 1280 bytes PCM16 LE: half the packets of 20 ms frames over the Data Layer (each one a Bluetooth
   // round of its own), still well under the watch's jitter buffer
   const FRAME_SAMPLES = 640;
-  const SILENCE_TAIL_FRAMES = 2;
-  // The watch's audio arrives in bursts (Bluetooth, a busy phone): it plays out of a small buffer that starts once
-  // JITTER_MS is queued, and again after running dry, so a late packet is a short fade, never a click per packet
-  const JITTER_MS = 80;
-  const MAX_QUEUE_MS = 300; // more than this queued (the watch's clock runs a little fast): skipped back to JITTER_MS
-  const FADE = 48; // samples a gap or a skip fades over (3 ms at 16 kHz)
+  // Silent frames still sent after the reply goes quiet (a second): a pause inside a reply arrives as the pause it is,
+  // so the watch's buffer only runs dry when the link is late, and then grows
+  const SILENCE_TAIL_FRAMES = 25;
+  // The watch's audio arrives in bursts over Bluetooth: measured, 40 ms packets ~45 ms apart typically, ~100 ms at
+  // p95 and up to ~600 ms apart now and then. 80 ms of buffer (and skipping past 300) ran dry and spliced every few
+  // seconds. It plays out of a buffer that starts once its target is queued, and again after running dry:
+  // - running dry mid-speech (the voice back within MID_DRY_MS) raises the target by STEP_UP_MS up to MAX_MS;
+  //   CALM_SECONDS without one lowers it by STEP_DOWN_MS to MIN_MS;
+  // - a gap fades out and the next stretch fades in from the last sample played (FADE, 10 ms): no click;
+  // - only a backlog past MAX_MS + SKIP_OVER_MS (a stuck link) skips back to the target, spliced the same way.
+  const MIN_MS = 160;
+  const START_MS = 200;
+  const MAX_MS = 500;
+  const STEP_UP_MS = 100;
+  const STEP_DOWN_MS = 20;
+  const MID_DRY_MS = 800;
+  const SKIP_OVER_MS = 800;
+  const CALM_SECONDS = 20;
+  const FADE = 160;
 
   // The playout buffer for the watch's microphone: push() as packets arrive, pull() fills each audio callback.
   // Exported to the page for its test (tests/test_wear_talk_bridge.mjs); it holds no speech after stop.
   function playoutBuffer(rate, block) {
-    const startAt = Math.ceil((rate * JITTER_MS) / 1000) + block;
-    const maxLen = Math.ceil((rate * MAX_QUEUE_MS) / 1000) + block;
-    const cap = maxLen + rate; // room for a burst of up to a second before pull() skips
+    const samples = ms => Math.ceil((rate * ms) / 1000);
+    const cap = samples(MAX_MS + SKIP_OVER_MS) + block + rate; // room for a burst of a second past the skip line
     const ring = new Float32Array(cap);
-    let head = 0, len = 0, playing = false, last = 0, underruns = 0, skips = 0, drops = 0;
+    let head = 0, len = 0, playing = false, last = 0, underruns = 0, mid = 0, skips = 0, drops = 0;
+    let target = START_MS, calm = 0, dry = Infinity; // dry: silence played since running dry (Infinity: not dry)
     function push(sample) {
       if (len >= cap) { head = (head + 1) % cap; len--; drops++; }
       ring[(head + len) % cap] = sample;
@@ -37,10 +50,14 @@
     }
     function pull(out) {
       let i = 0, splice = false;
-      if (!playing && len >= startAt) playing = splice = true;
+      if (!playing && len >= samples(target) + block) {
+        if (dry < samples(MID_DRY_MS)) { mid++; target = Math.min(MAX_MS, target + STEP_UP_MS); calm = 0; }
+        playing = splice = true;
+        dry = Infinity;
+      }
       if (playing) {
-        if (len > maxLen) { // too far behind: skip to the jitter target, spliced so it doesn't click
-          const drop = len - startAt;
+        if (len > samples(MAX_MS + SKIP_OVER_MS) + block) { // a stuck link: back to the target, spliced
+          const drop = len - samples(target) - block;
           head = (head + drop) % cap;
           len -= drop;
           splice = true;
@@ -55,14 +72,28 @@
         }
         len -= take;
         if (take) last = out[take - 1];
-        if (take < out.length) { playing = false; underruns++; }
+        if (take < out.length) {
+          playing = false;
+          underruns++;
+          dry = 0;
+        } else if ((calm += take) >= rate * CALM_SECONDS && target > MIN_MS) {
+          target = Math.max(MIN_MS, target - STEP_DOWN_MS);
+          calm = 0;
+        }
       }
-      // dry: fade from the last sample to silence, then silence until JITTER_MS is queued again
-      for (let k = 0; i < out.length; i++, k++) out[i] = k < FADE ? last * (1 - k / FADE) : 0;
+      // dry: fade from the last sample to silence, then silence until the target is queued again
+      let k = 0;
+      for (; i < out.length; i++, k++) out[i] = k < FADE ? last * (1 - k / FADE) : 0;
+      if (!playing && dry !== Infinity) dry += k;
       last = out[out.length - 1];
     }
-    function clear() { head = len = 0; playing = false; }
-    return {push, pull, clear, get queued() { return len; }, get underruns() { return underruns; }, get skips() { return skips; }, get drops() { return drops; }};
+    // barge-in or mute: not a late link, so the target stays
+    function clear() { head = len = 0; playing = false; dry = Infinity; }
+    return {
+      push, pull, clear,
+      get queued() { return len; }, get target() { return target; }, get underruns() { return underruns; },
+      get midUnderruns() { return mid; }, get skips() { return skips; }, get drops() { return drops; },
+    };
   }
   window.__wearTalkPlayout = playoutBuffer;
 
@@ -99,7 +130,11 @@
     let acc = new Int16Array(FRAME_SAMPLES), at = 0;
     let sum = 0, count = 0, phase = 0; // averaging: input samples so far; an output is due when phase reaches rate
     let pos = 0, prev = 0; // interpolating (a page slower than 16 kHz): the next output's place, the last sample
+    let last = 0, jump = 0, fade = 0; // after a lost block: the next outputs start from the last one sent
+    const SPLICE = FADE / 2; // 5 ms at 16 kHz
     function emit(s) {
+      if (fade > 0) { s += jump * (fade / SPLICE); fade--; }
+      last = s;
       s = Math.max(-1, Math.min(1, s));
       acc[at++] = s < 0 ? Math.round(s * 32768) : Math.round(s * 32767);
       if (at === FRAME_SAMPLES) {
@@ -133,7 +168,9 @@
         pos -= inp.length;
         prev = inp[inp.length - 1];
       },
-      reset() { at = 0; sum = 0; count = 0; phase = 0; pos = 0; prev = 0; },
+      // The page lost a block (its main thread was late): blend the wave across the hole instead of a step in it
+      splice(next) { if (Number.isFinite(next)) { jump = last - next; fade = SPLICE; } },
+      reset() { at = 0; sum = 0; count = 0; phase = 0; pos = 0; prev = 0; last = 0; jump = 0; fade = 0; },
     };
   }
   window.__wearTalkResample = {upsampler, downsampler};
@@ -166,13 +203,16 @@
     const gaps = msHist(), period = block / rate;
     let lastAt = -1, lastPt = -1, skipped = 0, calls = 0;
     return {
-      tick(playbackTime) {
+      tick(playbackTime) { // returns the blocks lost since the last call
         const now = performance.now();
         calls++;
         if (lastAt >= 0) gaps.add(now - lastAt);
-        if (lastPt >= 0 && playbackTime - lastPt > period * 1.5) skipped += Math.round((playbackTime - lastPt) / period) - 1;
+        let lost = 0;
+        if (lastPt >= 0 && playbackTime - lastPt > period * 1.5) lost = Math.round((playbackTime - lastPt) / period) - 1;
+        skipped += lost;
         lastAt = now;
         lastPt = playbackTime;
+        return lost;
       },
       get calls() { return calls; },
       get skipped() { return skipped; },
@@ -236,7 +276,7 @@
     // Diagnostics (numbers only): what arrives from the watch, how full the buffer runs, what the callbacks do
     const upGaps = msHist(), upFill = msHist(), upClock = blockClock(rate, procSize), downClock = blockClock(rate, procSize);
     let upPackets = 0, upIn = 0, upOut = 0, upLastAt = -1, odd = 0;
-    let downIn = 0, downOut = 0, downPackets = 0, downPeak = 0, downClips = 0, clears = 0;
+    let downIn = 0, downOut = 0, downPackets = 0, downGated = 0, downPeak = 0, downClips = 0, clears = 0, downAt = -1;
     const pushUp = s => { upOut++; up.push(s); };
 
     function pushUplinkPcm16(buffer) {
@@ -288,6 +328,7 @@
       } else if (silentFrames < SILENCE_TAIL_FRAMES) {
         silentFrames++;
       } else {
+        downGated += FRAME_SAMPLES;
         return;
       }
       downPackets++;
@@ -311,10 +352,12 @@
       resetDownlink();
       downSource = ac.createMediaStreamSource(remoteStream);
       downNode = ac.createScriptProcessor(procSize, 1, 1);
+      if (downAt < 0) downAt = performance.now();
       downNode.onaudioprocess = ev => {
-        downClock.tick(ev.playbackTime);
+        const lost = downClock.tick(ev.playbackTime);
         if (!active || active.closed) return;
         const inp = ev.inputBuffer.getChannelData(0);
+        if (lost) down.splice(inp[0]);
         downIn += inp.length;
         down.push(inp);
       };
@@ -337,6 +380,7 @@
     function stats() {
       const secs = Math.max(0.001, (performance.now() - t0) / 1000);
       const ms = s => Math.round(s * 1000);
+      const dnSecs = downAt < 0 ? secs : Math.max(0.001, (performance.now() - downAt) / 1000);
       return {
         j_secs: Math.round(secs),
         j_rate: rate,
@@ -348,10 +392,15 @@
         j_up_gap50: upGaps.p(0.5), j_up_gap95: upGaps.p(0.95), j_up_gapmax: upGaps.max,
         j_up_in_hz: Math.round(upIn / secs), j_up_out_hz: Math.round(upOut / secs),
         j_up_fill50: upFill.p(0.5), j_up_fill95: upFill.p(0.95),
-        j_up_under: up.underruns, j_up_skip: up.skips, j_up_drop: up.drops, j_odd: odd,
+        j_up_under: up.underruns, j_up_mid: up.midUnderruns, j_up_target: up.target,
+        j_up_skip: up.skips, j_up_drop: up.drops, j_odd: odd,
         j_up_cb95: upClock.gaps.p(0.95), j_up_cbmax: upClock.gaps.max, j_up_lost: upClock.skipped,
         j_dn_cb95: downClock.gaps.p(0.95), j_dn_cbmax: downClock.gaps.max, j_dn_lost: downClock.skipped,
-        j_dn_in_hz: Math.round(downIn / secs), j_dn_out_hz: Math.round(downOut / secs),
+        // since the reply's audio was attached: in_hz near 16000 there means the feed keeps real time; gated is the
+        // silence not sent to the watch (so the watch's w_in_hz is out_hz less gated_hz)
+        j_dn_secs: downAt < 0 ? 0 : Math.round((performance.now() - downAt) / 1000),
+        j_dn_in_hz: Math.round(downIn / dnSecs), j_dn_out_hz: Math.round(downOut / dnSecs),
+        j_dn_gated_hz: Math.round(downGated / dnSecs),
         j_dn_pps: Math.round((downPackets / secs) * 10) / 10,
         j_dn_peak: downPeak, j_dn_clip: downClips, j_clears: clears,
       };

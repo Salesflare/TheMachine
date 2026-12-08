@@ -592,12 +592,13 @@ class WearTalkService : Service() {
             am.registerAudioDeviceCallback(cb, null)
         }
 
-        // Room for 80 ms: the playout thread keeps it fed (silence when there's no voice), so it never runs dry
+        // Room for 160 ms: the playout thread keeps it fed (silence when there's no voice), so it never runs dry, and a
+        // write the audio system holds up (measured up to ~190 ms) still leaves sound queued in the track
         val minBuf = AudioTrack.getMinBufferSize(
             WatchTalkProtocol.SAMPLE_RATE_HZ,
             AudioFormat.CHANNEL_OUT_MONO,
             AudioFormat.ENCODING_PCM_16BIT,
-        ).coerceAtLeast(WatchTalkProtocol.FRAME_PCM_BYTES * 4)
+        ).coerceAtLeast(WatchTalkProtocol.FRAME_PCM_BYTES * 8)
 
         val attrs = AudioAttributes.Builder()
             .setUsage(AudioAttributes.USAGE_VOICE_COMMUNICATION)
@@ -715,6 +716,8 @@ class WearTalkService : Service() {
         }
         s.set("bt", if (bluetoothActive) 1 else 0)
         s.set("rtt", lastRttMs)
+        s.set("target", playout.target)
+        s.set("mid_under", playout.midUnderruns)
         val obj = JSONObject().put("op", "stats")
         for ((k, v) in s.summary(playout.underruns, playout.skips, playout.drops)) obj.put(k, v)
         writeControl(obj.toString())

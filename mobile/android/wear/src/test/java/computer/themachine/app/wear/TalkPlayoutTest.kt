@@ -85,7 +85,41 @@ class TalkPlayoutTest {
 
         assertTrue("the stalls ran it dry", playout.underruns >= 1)
         assertTrue("no click across the gaps: ${biggestStep(played)} > $maxStep", biggestStep(played) <= maxStep)
-        assertTrue("the target grew after a gap", playout.target > 60)
+        assertTrue("the target grew after a gap mid-speech", playout.target > 200)
+        assertTrue(playout.midUnderruns >= 1)
+    }
+
+    /** Delivery as measured on a watch: 40 ms packets, ~45 ms apart typically, ~100 ms at p95, a ~600 ms stall now and then. */
+    @Test
+    fun measuredBluetoothJitterPlaysOnceTheTargetSettles() {
+        val random = Random(11)
+        val count = 1500 // 60 s of voice in 40 ms packets
+        val arrivals = LongArray(count)
+        var t = 0L
+        for (k in 0 until count) {
+            // the link delivers in bursts: each packet no earlier than its time, sometimes held back
+            val hold = when {
+                k % 300 == 150 -> 600L
+                random.nextInt(100) < 5 -> random.nextLong(60, 110)
+                else -> random.nextLong(0, 25)
+            }
+            t = maxOf(t, k * 40L + hold)
+            arrivals[k] = t
+        }
+        val playout = TalkPlayout()
+        val chunk = ShortArray(320)
+        val played = ArrayList<Short>()
+        var next = 0
+        for (ms in 0 until count * 40 + 1500 step 20) {
+            while (next < count && arrivals[next] <= ms) playout.push(packet(next++, 640))
+            playout.pull(chunk)
+            played.addAll(chunk.toList())
+        }
+        assertTrue("runs dry a few times at most: ${playout.midUnderruns}", playout.midUnderruns <= 3)
+        assertEquals(0, playout.skips)
+        assertEquals(0, playout.drops)
+        assertTrue("latency stays sane: ${playout.target} ms", playout.target <= 500)
+        assertTrue("no click: ${biggestStep(played.toShortArray())}", biggestStep(played.toShortArray()) <= maxStep)
     }
 
     @Test
@@ -100,10 +134,14 @@ class TalkPlayoutTest {
         assertTrue(biggestStep(played.toShortArray()) <= maxStep)
         assertEquals(0, chunk.last().toInt())
 
-        // Half a second arrives at once: played from the target, not from half a second behind
-        for (k in 0 until 25) playout.push(packet(k))
+        // A burst after a stall plays on in full: no words skipped
+        for (k in 0 until 50) playout.push(packet(k))
         playout.pull(chunk)
-        assertTrue(playout.queuedSamples <= rate * 120 / 1000)
+        assertEquals(0, playout.skips)
+        // Only a backlog past max + 800 ms (a stuck link) is played from the target instead of from that far behind
+        for (k in 0 until 50) playout.push(packet(k))
+        playout.pull(chunk)
+        assertTrue(playout.queuedSamples <= rate * playout.target / 1000)
         assertEquals(1, playout.skips)
     }
 
