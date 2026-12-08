@@ -92,7 +92,8 @@ class Skip(unittest.TestCase):
             _, sql = self.traced(db, lambda: graph.build(db, SETTINGS, NOW.isoformat()))
         self.assertEqual([s for s in sql if s.startswith('BEGIN IMMEDIATE')], ['BEGIN IMMEDIATE'])
         self.assertFalse([s for s in sql[:sql.index('BEGIN IMMEDIATE')]  # its own temp tables are no write to the store
-                          if re.match(r'\s*(INSERT|UPDATE|DELETE|REPLACE|CREATE TRIGGER)', s, re.I) and 'temp.' not in s])
+                          if re.match(r'\s*(INSERT|UPDATE|DELETE|REPLACE|CREATE TRIGGER)', s, re.I)
+                          and not re.match(r'\s*(INSERT(\s+OR\s+\w+)?\s+INTO|UPDATE|DELETE\s+FROM|REPLACE\s+INTO)\s+temp\.', s, re.I)])
 
     def test_a_build_reads_only_what_its_mark_counts(self):
         self.fixture()

@@ -126,6 +126,21 @@ class Lock(unittest.TestCase):
         with self.store.connect() as db:
             self.assertEqual(db.execute('SELECT COUNT(*) FROM probe').fetchone()[0], 2)
 
+    def test_work_removed_while_it_computes_is_never_published_back(self):
+        import work_removal
+
+        def purge(other, n):
+            if n == 1:  # the first build ever: no person yet for the removal to take out of the graph
+                with patch.object(graph, 'build'):  # the removal's own rebuild: this test is about the build already running
+                    work_removal.purge({'database': str(self.path)}, ['work'], store=self.store)
+        hook, calls = self.during(purge)
+        with hook:
+            self.build()
+        self.assertEqual(len(calls), 2)  # computed again from a snapshot without the account
+        self.assertIsNone(self.node(KIM))
+        with self.store.connect() as db:
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM graph_history_events').fetchone()[0], 0)
+
     def test_a_build_writes_only_what_changed(self):
         self.build()
         with self.store.connect() as db:

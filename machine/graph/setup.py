@@ -95,26 +95,28 @@ def counters(db, signals_at=None):
 
 
 def events_counter(db):
-    """The events counter now, read before the signals (counters' signals_at); None before the setup made it."""
-    try:
-        row = db.execute("SELECT n FROM data_stamps WHERE name='events_shared'").fetchone()
-    except sqlite3.Error:
-        return None
-    return row[0] if row else None
+    """The events counter now, read before the signals (counters' signals_at); 0 before the setup made it."""
+    return stamps.counter(db, 'events_shared') or 0
 
 
-_WRITES = {sqlite3.SQLITE_INSERT, sqlite3.SQLITE_UPDATE, sqlite3.SQLITE_DELETE, sqlite3.SQLITE_CREATE_TABLE,
-           sqlite3.SQLITE_CREATE_INDEX, sqlite3.SQLITE_CREATE_TRIGGER, sqlite3.SQLITE_CREATE_VIEW, sqlite3.SQLITE_DROP_TABLE,
-           sqlite3.SQLITE_DROP_INDEX, sqlite3.SQLITE_DROP_TRIGGER, sqlite3.SQLITE_DROP_VIEW, sqlite3.SQLITE_ALTER_TABLE,
-           sqlite3.SQLITE_REINDEX, sqlite3.SQLITE_ANALYZE, sqlite3.SQLITE_CREATE_VTABLE, sqlite3.SQLITE_DROP_VTABLE}
+_READS = {sqlite3.SQLITE_SELECT, sqlite3.SQLITE_READ, sqlite3.SQLITE_FUNCTION, sqlite3.SQLITE_RECURSIVE, sqlite3.SQLITE_SAVEPOINT}
+_READ_PRAGMAS = {'database_list', 'table_info', 'table_xinfo', 'index_list', 'index_info', 'schema_version'}
 
 
 def reads_only(action, first, second, database, source):
-    """The computing part of an unlocked build: no write to the store (main), but its own temporary tables (temp) are
-    fine. PRAGMA query_only refused those too. A refusal reads 'not authorized', which _build treats as 'readonly'."""
-    if action in (sqlite3.SQLITE_ATTACH, sqlite3.SQLITE_DETACH) or (action in _WRITES and database != 'temp'):
+    """The computing part of an unlocked build: reads, and writes to its own temporary tables (temp), nothing else. No
+    write to the store, no writing pragma, no transaction of its own (PRAGMA query_only refused temp tables too). A
+    refusal is SQLITE_AUTH, which _build turns into the next try."""
+    if action in _READS:
+        return sqlite3.SQLITE_OK
+    if action == sqlite3.SQLITE_PRAGMA:
+        name = (first or '').lower()
+        return sqlite3.SQLITE_OK if name in _READ_PRAGMAS and (second is None or name != 'schema_version') else sqlite3.SQLITE_DENY
+    if action == sqlite3.SQLITE_ALTER_TABLE:  # its database is the first argument
+        return sqlite3.SQLITE_OK if first == 'temp' else sqlite3.SQLITE_DENY
+    if action in (sqlite3.SQLITE_ATTACH, sqlite3.SQLITE_DETACH, sqlite3.SQLITE_TRANSACTION):
         return sqlite3.SQLITE_DENY
-    return sqlite3.SQLITE_OK
+    return sqlite3.SQLITE_OK if database == 'temp' else sqlite3.SQLITE_DENY
 
 
 def mark(before, pre, post):

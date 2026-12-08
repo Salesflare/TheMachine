@@ -1128,8 +1128,8 @@ def _build(db, config, now, team=(), kin=None, locked=True, history=False):
         if locked:
             db.execute('BEGIN IMMEDIATE')
         return _build_in(db, config, now, team, kin, locked, history)
-    except sqlite3.DatabaseError as error:  # readonly is an OperationalError, not authorized a DatabaseError
-        if not locked and ('readonly' in str(error) or 'not authorized' in str(error)):  # a write on the way: the next try locks
+    except sqlite3.DatabaseError as error:
+        if not locked and error.sqlite_errorcode == sqlite3.SQLITE_AUTH:  # a write on the way (setup.reads_only): the next try locks
             raise Outdated() from None
         raise
     finally:
