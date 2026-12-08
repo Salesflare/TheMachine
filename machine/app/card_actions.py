@@ -215,7 +215,7 @@ class CardActionsApp:
                'chat_upload': 'chat_upload_action', 'chat_file_remove': 'chat_upload_action', 'decide': 'decide_action',
                # CARD_ACTIONS less the repeat ones (RecurringApp)
                **dict.fromkeys(('card_new', 'card_project', 'card_rename', 'card_move', 'card_report_seen', 'card_use_sources',
-                                'card_merge'), 'card_owner_action')}
+                                'card_merge', 'card_reply'), 'card_owner_action')}
 
     def task_import_action(self, name, args, owner_dashboard=False):
         # a task link someone sent this owner by email (task_invites.py)
@@ -728,6 +728,8 @@ class CardActionsApp:
             raise OwnerError('Cards are added, renamed and merged by the owner, on the dashboard')
         if name == 'card_new':
             return self.card_new_repeating(args)  # recurring_app.py: Repeats, or a rhythm in the words
+        if name == 'card_reply':  # Reply or Follow up on a message in the viewer (new_cards.reply_card)
+            return self.reply_card(args)
         if name == 'card_project':  # the to-do's project, by hand ('' for none): graph.set_card_project
             with self.store.connect() as db:
                 return {'id': str(args.get('suggestion_id') or ''), 'project': graph.set_card_project(db, args.get('suggestion_id'), args.get('project'))}

@@ -39,7 +39,8 @@ const person={id:'wa:3247000001',kind:'person',name:'Bo Lindqvist',strength:2,cl
   {id:last(data.mail.query),account_id:'work',kind:'gmail.message',occurred_at:day('08:45'),title:'Booth for the spring fair',from:'Avery Stone',from_me:false,preview:'Lighting is 300 extra.'},
   {id:last(data.dm.query),account_id:'work-slack',kind:'slack.message',occurred_at:day('06:00'),title:'#DM Kai Moreno: Great',from:'Kai Moreno',from_me:false,dm:true,preview:'Great, thanks'}].sort((a,b)=>b.occurred_at.localeCompare(a.occurred_at))};
 const dashboard=await dashboardPage(),shots=process.env.MESSAGE_OPENED_SHOTS;
-let asked=[],posted=[];
+let asked=[],posted=[],replied=[];
+const body=req=>new Promise(ok=>{let s='';req.on('data',c=>s+=c);req.on('end',()=>{try{ok(JSON.parse(s))}catch{ok({})}})});
 const server=createServer(async(req,res)=>{const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify(state));return}
@@ -48,6 +49,8 @@ const server=createServer(async(req,res)=>{const url=new URL(req.url,'http://fix
   if(!a){res.statusCode=404;res.end('{"error":"Original not available"}');return}
   res.end(JSON.stringify({originals:a.originals,around:a.around}));return}
  if(url.pathname==='/api/email'){res.end('{"html":""}');return}
+ if(req.method==='POST'&&url.pathname==='/api/action'){const b=await body(req);  // Reply: the to-do that answers it (new_cards.reply_card)
+  if(b.action==='card_reply'){replied.push(b.args.event);res.end(JSON.stringify({id:'b2'.repeat(8),existing:replied.length%2===0}));return}posted.push(b.action);res.end('{}');return}
  if(req.method==='POST'){posted.push(url.pathname)}
  const mark=url.pathname.match(/^\/brand\/logos\/mono\/([a-z0-9_-]+)\.svg$/);  // the sources' one-color marks, as the Machine serves them
  if(mark){try{res.setHeader('Content-Type','image/svg+xml');res.end(readFileSync(new URL(`../dashboard/logos/mono/${mark[1]}.svg`,import.meta.url)))}catch{res.statusCode=404;res.end()}return}
@@ -99,7 +102,7 @@ try{
   // An email: its thread folded around it, the opened one open and marked
   await tap('mail');await shot('check-email');
   assert.deepEqual(asked,[data.mail.query]);
-  assert.ok(await box.evaluate(n=>{const k=[...n.children].map(c=>c.matches('.email-main')?'main':c.matches('details.email-near')?'near':'');return k.join(',')==='near,near,main,near'}),'in thread order');
+  assert.ok(await box.evaluate(n=>{const k=[...n.children].filter(c=>!c.matches('.ed-actions')).map(c=>c.matches('.email-main')?'main':c.matches('details.email-near')?'near':'');return k.join(',')==='near,near,main,near'}),'in thread order');
   assert.equal(await box.locator('.email-main').getAttribute('aria-label'),'This message');
   assert.equal(await title.innerText(),'Booth for the spring fair');assert.equal((await box.locator('.email-main').innerText()).includes('Booth for the spring fair'),false,'the subject is said once');
   await centered();await close();await closed();
@@ -121,8 +124,17 @@ try{
   await close();await closed();
   await graph(`[data-event="${last(data.mail.query)}"]`);await shot('graph-email');
   assert.equal(await box.locator('details.email-near').count(),3);await centered();
+  // Reply: at the bottom, in view however long the thread; it makes the to-do (or names the one that has it), closes
+  // the reader and says so with Open, and nothing else is posted
+  const reply=box.locator('[data-reply]');
+  assert.deepEqual(await box.locator('.ed-actions button').allInnerTexts(),['Reply']);assert.ok(await inView(reply),'Reply is in view');
+  await reply.click();await closed();const toast=page.locator('#toast');await toast.locator('[data-toast-open]').waitFor();
+  assert.match(await toast.innerText(),/^Added to your to-dos\./);assert.deepEqual(replied.at(-1),last(data.mail.query));
+  await graph(`[data-event="${last(data.mail.query)}"]`);await reply.click();await closed();
+  await page.waitForFunction(()=>/^Already a to-do\./.test(document.querySelector('#toast').innerText));
+  await graph('[data-events]');assert.equal(await reply.count(),0,'a chat on an account that is not connected here: nothing to answer it with');
   await close();asked=[];await context.close();
  }
- assert.deepEqual(errors,[]);assert.deepEqual(posted,[],'reading one changes nothing');
+ assert.deepEqual(errors,[]);assert.deepEqual(posted,[],'reading one changes nothing');assert.equal(replied.length,2*sizes.length,'only Reply asks for a to-do');
  console.log('message opened dashboard ok');
 }finally{await browser?.close();server.close()}

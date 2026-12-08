@@ -40,6 +40,12 @@ Meetings still to come sit on top under **Coming up**, soonest first; **Show all
 
 Your timelines are yours: the team's Graph shows only what your sharing rules allow. On a page, **Team** above the Timeline adds what teammates shared, each item saying who it came from; **Mine** shows only yours.
 
+### Reply from the timeline
+
+Click a message to read it. **Reply** at the bottom adds a to-do to answer it, with that message attached, as **New to-do** does. The reply is drafted there, on the account and app the message came in on, and goes out only when you press **Send** on the to-do. On your own message it says **Follow up**.
+
+When a to-do already has that message, **Open** in the note takes you to it, and no second one is made. Meetings, notifications and teammates' shared messages have no **Reply**.
+
 ## Work and Personal
 
 The **Work** and **Personal** tabs list people by their Type, the one on their page. Your own pick (**Edit**) wins. Otherwise your Family and Friends, and family or friends to you (a wife, a father), are Personal, whatever address they write from. Your team never gets Personal contacts.

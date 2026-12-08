@@ -2,6 +2,7 @@
 one for a coding agent with its source messages, background and chat (agent_card), and whether a card counts as
 Work. Moved out of assistant.App as is. A mixin of assistant.App (APP_MIXINS)."""
 import datetime as dt
+import email.utils
 import hashlib
 import json
 import sqlite3
@@ -245,6 +246,32 @@ class NewCardsApp:
         if about and getattr(self, 'graph_dirty', None):
             self.graph_dirty.set()  # the card shows on their Graph page after the next build
         return saved
+
+    def reply_card(self, args):
+        """Reply (or Follow up, on the owner's own message) in the message viewer: the to-do that answers this message.
+        The one that already has it as evidence when there is one (missed_work.holder), else a new one made as New to-do
+        makes it, with the message attached (new_card): the review drafts the reply on that message's channel and
+        account, and it goes only on the owner's Send, as every draft does. {'id', 'existing'}."""
+        try:
+            event_id = int(args.get('event'))
+        except (TypeError, ValueError):
+            raise ValueError('event is a message id') from None
+        with self.store.connect() as db:
+            held = missed_work.holder(db, event_id)
+        if held:
+            return {'id': held, 'existing': True}
+        view = next(iter(self.store.event_views([event_id])), None)
+        if not view or not view.get('reply'):  # a kind nothing answers, or an account no longer here (event_views)
+            raise OwnerError('This message can’t be answered from here')
+        mine = view['reply'] == 'follow_up'
+        raw = str((view.get('to') or view.get('chat') if mine else view.get('from')) or '').split(',')[0]
+        name, address = email.utils.parseaddr(raw)
+        who = ' '.join((name or address or raw).split())[:80]
+        if who:
+            text = i18n.t('Follow up with {}', who) if mine else i18n.t('Reply to {}', who)
+        else:
+            text = i18n.t('Follow up on this message') if mine else i18n.t('Reply to this message')
+        return {**self.new_card({'text': text, 'attach': [event_id]}), 'existing': False}
 
     def is_work(self, account_ids):
         if isinstance(account_ids, str):

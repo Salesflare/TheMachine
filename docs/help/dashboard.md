@@ -60,7 +60,7 @@ Open search with `⌘K` on a Mac or `Ctrl K` on Windows and Linux, or the search
 
 Ask a question there too, like the one an empty search suggests, for a short answer from your own messages ([Keyboard and the command palette](keyboard.md)).
 
-**See all results** opens the full list, for all accounts or one. Each result opens in a reader, with a link to where it came from. An empty search shows the newest messages.
+**See all results** opens the full list, for all accounts or one. Each result opens in a reader, with a link to where it came from, and **Reply** for a message a to-do can answer (see [Reply from the timeline](people.md#reply-from-the-timeline)). An empty search shows the newest messages.
 
 A search shows the best match first, and a message whose title has every word you typed is near the top. A phone preview of a message that’s there in full shows once, as that message.
 

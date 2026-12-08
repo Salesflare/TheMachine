@@ -33,6 +33,9 @@ import i18n
 from timeutil import local_day, local_tz, now
 
 ENTRIES = [
+    {'id': 'reply-from-messages', 'date': '2026-12-08', 'weight': 2, 'title': 'Reply from any message',
+     'text': 'Open a message on someone’s timeline or in Search and press Reply. It becomes a to-do with the reply drafted, sent only when you press Send.',
+     'action': {'label': 'Open People', 'run': 'go-people'}, 'art': 'compose'},
     {'id': 'wear-add-todo', 'date': '2026-12-08', 'weight': 2, 'title': 'Add a to-do from your watch',
      'text': 'Press Add a to-do on your Wear OS watch and say it. It reaches your Machine even when your phone was away.',
      'art': 'siri'},

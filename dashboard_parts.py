@@ -52,6 +52,7 @@ LAZY = {
     'logins': ('connections-logins.css', 'connections-logins.js'),
     'loginimport': ('connections-login-import.css', 'connections-login-import.js'),
     'emailframe': ('events-email-frame.js',),
+    'reply': ('events-reply.js',),  # Reply under a message opened outside its to-do; not in 'emailframe', which is at its budget
     'msgview': ('events-message.css', 'events-message.js'),
     'voice': ('todos-chat-voice-rec.js',),
     'ask': ('todos-ask.js',),
