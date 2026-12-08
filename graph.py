@@ -29,6 +29,7 @@ read by a review and kept with that line, where and when it was said; nothing is
 never deleted; links that faded away are just not stored."""
 from __future__ import annotations
 
+import array
 import collections
 import contextlib
 import datetime as dt
@@ -37,12 +38,12 @@ import functools
 import itertools
 import json
 import math
-import operator
 import os
 import re
 import secrets
 import sqlite3
 import struct
+import sys
 import unicodedata
 
 import change_log
@@ -88,6 +89,7 @@ CREATE INDEX IF NOT EXISTS event_projects_project ON event_projects(project_id);
 CREATE TABLE IF NOT EXISTS graph_state(id INTEGER PRIMARY KEY CHECK(id=1),built_at TEXT NOT NULL,signals INTEGER NOT NULL,took_ms INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS person_roles(identifier TEXT PRIMARY KEY,role TEXT NOT NULL,source TEXT NOT NULL,created_at TEXT NOT NULL,run_id TEXT,run_attempt INTEGER);
 CREATE TABLE IF NOT EXISTS graph_unnamed(key INTEGER PRIMARY KEY,event_ids TEXT NOT NULL,people TEXT NOT NULL,titles TEXT NOT NULL,size INTEGER NOT NULL,last_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS graph_probable(event_id INTEGER PRIMARY KEY,mark BLOB NOT NULL,projects TEXT NOT NULL,at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS graph_offers(key INTEGER PRIMARY KEY,size INTEGER NOT NULL,run_id TEXT,offered_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS graph_names(node_id TEXT PRIMARY KEY,name TEXT NOT NULL,created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS graph_role_asks(identifier TEXT PRIMARY KEY,run_id TEXT,asked_at TEXT NOT NULL);
@@ -1017,14 +1019,14 @@ def load_vectors(db, event_ids, settings=None):
     for eid, blob, model, dims in rows:
         if eid not in event_ids or (model, dims) != namespace or dims < 1 or len(blob) != dims * 4:
             continue
-        vector = struct.unpack('<%df' % dims, blob)
-        if all(math.isfinite(v) for v in vector):
-            out[eid] = vector
+        vector = array.array('f', blob if sys.byteorder == 'little' else struct.pack('>%df' % dims, *struct.unpack('<%df' % dims, blob)))
+        if math.isfinite(sum(vector)):  # a float32 sum never overflows: finite only when every value is (a NaN or inf carries through)
+            out[eid] = vector  # 4 bytes a value, not a float object each: a year of signals' vectors in ~15 MB, not ~120
     return out
 
 
 def cosine(a, b):
-    return sum(map(operator.mul, a, b))
+    return math.sumprod(a, b)  # Python 3.12+ (install.sh): in C, about 2.5 times a sum over map
 
 
 def owner_tz(config):
@@ -1152,7 +1154,7 @@ def _build_in(db, config, now, team, kin, locked, history=False):
     from machine.graph.relations import relation_links
     from machine.graph.rows import event_and_unnamed_rows
     from machine.graph.laps import Laps
-    from machine.graph import setup
+    from machine.graph import kept as graph_kept, setup
     started = timeutil.clock()
     lap = Laps()
     current = parse_time(now)
@@ -1180,7 +1182,7 @@ def _build_in(db, config, now, team, kin, locked, history=False):
     (roles, live_roles, pair_day, node_events, event_people, direct_people, next_meeting, accounts, history_events,
      last_day, age, strength, live, signal_events) = lap('strength', weigh_contact(per_event, union, current, tz, past))
     (projects, spread, probable, heat_day, project_events, project_people, project_people_last,
-     unnamed) = lap('projects', place_on_projects(db, signals, config, signal_events, event_people, current, age, owner_events))
+     unnamed, probable_rows) = lap('projects', place_on_projects(db, signals, config, signal_events, event_people, current, age, owner_events))
     lap('decisions', weigh_decisions(db, current, projects, direct_people, age, heat_day, strength, live, manual_people, union))
     side_of_account, project_side, thread_sides, on_projects = lap('sides', read_sides(config, db, spread, per_event, projects,
                                                                                        direct_people))
@@ -1221,6 +1223,7 @@ def _build_in(db, config, now, team, kin, locked, history=False):
     stable = entities.assign(db, nodes, now, joined, gone, keys.signals, links) if entities.on(config) else entities.settle(db)  # permanent ids (entity_ids, off by default)
     graph_joins.keep_private(db, private)
     graph_history.publish(db, history_rows)
+    graph_kept.publish_probable(db, probable_rows)  # what the next build need not compare again (machine/graph/kept.py)
     mailings.publish(db, nodes)  # Hidden senders, under People
     db.execute('INSERT OR REPLACE INTO graph_state(id,built_at,signals,took_ms) VALUES(1,?,?,?)', (now, len(signals), took))
     fill_orgs(db, now)  # projects with no organization yet get their people's, where that is clear

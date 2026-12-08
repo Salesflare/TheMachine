@@ -385,6 +385,7 @@ OTHER_WRITERS = {
     'graph_offers': {'assistant.py'},
     'graph_org_asks': {'assistant.py'},
     'graph_role_asks': {'assistant.py'},
+    'graph_probable': {'machine/graph/kept.py'},  # what a build keeps for the next one, in its publish (graph.py is at its line budget)
     'graph_same': {'graph_publish.py'},
     'graph_unnamed': {'graph_publish.py'},
     'identity_names': {'assistant.py'},

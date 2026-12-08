@@ -195,7 +195,10 @@ The full list, computed from the code: `python3 tests/test_architecture.py --own
     holds every `graph_*` row a sandbox build writes, so a change to a pass shows each row it changes.
     `machine/graph/card_lead.py` is no pass: it orders a to-do's people (`graph.card_people`), who asked first.
     `machine/graph/setup.py` is the setup before the passes (writes only what changed) and a build's mark, by which the
-    graph worker skips a timed build while nothing it reads changed.
+    graph worker skips a timed build while nothing it reads changed. `machine/graph/kept.py` is what a build keeps for
+    the next one (`graph_probable`: each signal's probable projects and a mark of what they were computed from), so a
+    rebuild compares only the signals whose candidates changed; once a week (Sunday 04:00, the owner's time) it computes
+    everything again. `tests/test_graph_kept.py` checks a build that reuses it equals one that keeps nothing.
   - `machine/app/search_ask.py` (`SearchAskApp`): Ask from search: the messages a question in Search finds in the area
     in view and the one-shot turn that answers it (`search_ask.py` has the prompt and the answer).
   - `machine/app/ask_connections.py`: a question about the owner's own mailbox or chat account: the list the first turn
