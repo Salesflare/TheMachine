@@ -1,7 +1,5 @@
 package computer.themachine.app
 
-import java.util.Base64
-
 /**
  * Pure Kotlin logic for the phone's Wear OS bridge (WearBridgeService, WearSync), kept free of Android so JVM unit
  * tests run it directly (WearBridgeLogicTest).
@@ -204,7 +202,7 @@ class WearBridgeLogic(
     fun uploadChunk(nodeId: String?, sessionId: String, seq: Int): Boolean {
         val bytes = audio.readChunk(sessionId, seq) ?: return true
         if (!machine.signedIn()) return false
-        val encoded = Base64.getEncoder().encodeToString(bytes)
+        val encoded = base64(bytes)
         val answer = machine.act(
             "wear_meeting_chunk",
             mapOf("session_id" to sessionId, "seq" to seq, "data" to encoded),
@@ -383,6 +381,24 @@ class WearBridgeLogic(
             val seq = parts[2].toIntOrNull() ?: return null
             if (!PAIRING.matches(pairing) || !SESSION_ID.matches(sessionId) || seq !in 0 until MAX_CHUNKS) return null
             return Triple(pairing, sessionId, seq)
+        }
+
+        private const val B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+
+        /** Standard Base64 with padding: java.util.Base64 needs Android 8 and this app runs from 7 (minSdk 24). */
+        internal fun base64(bytes: ByteArray): String {
+            val out = StringBuilder((bytes.size + 2) / 3 * 4)
+            var i = 0
+            while (i < bytes.size) {
+                val n = bytes.size - i
+                val b = ((bytes[i].toInt() and 0xFF) shl 16) or
+                    ((if (n > 1) bytes[i + 1].toInt() and 0xFF else 0) shl 8) or
+                    (if (n > 2) bytes[i + 2].toInt() and 0xFF else 0)
+                out.append(B64[b shr 18 and 63]).append(B64[b shr 12 and 63])
+                out.append(if (n > 1) B64[b shr 6 and 63] else '=').append(if (n > 2) B64[b and 63] else '=')
+                i += 3
+            }
+            return out.toString()
         }
 
         private fun errorMessage(answer: Answer): String {

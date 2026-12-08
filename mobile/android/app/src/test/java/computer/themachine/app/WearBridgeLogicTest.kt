@@ -338,4 +338,13 @@ class WearBridgeLogicTest {
         assertEquals(1, watch.snapshots.size)
         assertFalse(watch.snapshots[0].signedIn)
     }
+
+    @Test
+    fun audioIsBase64EncodedAsJavasOwnOnEveryAndroidVersion() {
+        val random = java.util.Random(7)
+        for (size in listOf(0, 1, 2, 3, 4, 5, 64, 1001)) {
+            val bytes = ByteArray(size).also { random.nextBytes(it) }
+            assertEquals(java.util.Base64.getEncoder().encodeToString(bytes), WearBridgeLogic.base64(bytes))
+        }
+    }
 }

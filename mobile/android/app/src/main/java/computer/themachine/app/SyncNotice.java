@@ -22,9 +22,11 @@ final class SyncNotice {
     private static final String CHANNEL = "sync", TAG = "sync-repair";
 
     static void repair(Context c) {
-        NotificationManager manager = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O ? c.getSystemService(NotificationManager.class) : null;
-        if (manager != null && manager.getNotificationChannel(CHANNEL) == null) {
-            manager.createNotificationChannel(new NotificationChannel(CHANNEL, c.getString(R.string.sync_channel), NotificationManager.IMPORTANCE_LOW));
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) { // no channels before Android 8
+            NotificationManager manager = c.getSystemService(NotificationManager.class);
+            if (manager != null && manager.getNotificationChannel(CHANNEL) == null) {
+                manager.createNotificationChannel(new NotificationChannel(CHANNEL, c.getString(R.string.sync_channel), NotificationManager.IMPORTANCE_LOW));
+            }
         }
         Intent open = new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         PendingIntent pending = PendingIntent.getActivity(c, TAG.hashCode(), open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
