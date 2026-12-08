@@ -9,7 +9,6 @@ import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.os.Bundle
 import android.os.SystemClock
-import android.speech.RecognizerIntent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -58,7 +57,7 @@ class MainActivity : ComponentActivity() {
 
     /** The system's speech input for Add a to-do: what the owner said becomes the to-do; nothing said goes back home. */
     private val speechLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        val said = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()?.trim().orEmpty()
+        val said = VoiceAddInput.said(result.data)
         when {
             said.isNotEmpty() && PhoneBridge.addTodo(applicationContext, said) -> route = Route.Add
             result.resultCode == Activity.RESULT_OK -> {
@@ -268,17 +267,20 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    /** Add a to-do: the system's speech input at once (one press); its words go in speechLauncher. */
+    /**
+     * Add a to-do: Wear's text input at once (one press; voice, keyboard as fallback, a Send button), or the plain
+     * speech recognizer on a watch without it; the words go in speechLauncher.
+     */
     private fun startVoiceAdd() {
-        val ask = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
-            .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            .putExtra(RecognizerIntent.EXTRA_PROMPT, getString(R.string.add_prompt))
-        try {
-            speechLauncher.launch(ask)
-        } catch (_: ActivityNotFoundException) {
-            WatchStore.setAddState(AddUiState.Failed(getString(R.string.add_no_voice)))
-            route = Route.Add
+        for (ask in listOf(VoiceAddInput.remoteInput(this), VoiceAddInput.speechRecognizer(this))) {
+            try {
+                speechLauncher.launch(ask)
+                return
+            } catch (_: ActivityNotFoundException) {
+            }
         }
+        WatchStore.setAddState(AddUiState.Failed(getString(R.string.add_no_voice)))
+        route = Route.Add
     }
 
     private fun openRecord() {

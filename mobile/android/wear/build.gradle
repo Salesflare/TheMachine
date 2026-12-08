@@ -54,6 +54,7 @@ dependencies {
     implementation "androidx.wear.protolayout:protolayout:$wearProtolayoutVersion"
     implementation "androidx.wear.watchface:watchface-complications-data-source-ktx:$wearWatchfaceVersion"
     implementation "androidx.wear:wear-ongoing:$wearOngoingVersion"
+    implementation "androidx.wear:wear-input:$wearInputVersion"
     implementation "com.google.android.horologist:horologist-compose-layout:$horologistVersion"
     implementation "com.google.android.gms:play-services-wearable:$playServicesWearableVersion"
     implementation "org.jetbrains.kotlinx:kotlinx-coroutines-android:$coroutinesVersion"
