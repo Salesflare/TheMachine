@@ -4,7 +4,7 @@
 // with a draft to change (one small turn). Nothing goes out until Send: that keeps exactly what the window shows as a
 // draft (message_reply_send) and sends that revision (sendConfirmed, Store.confirm_action), so it goes out, shows in
 // Activity and settles like any sent draft. When that confirm doesn't go through, the reply waits in a to-do of its
-// own; no to-do is made otherwise. A lazy part (dashboard_parts.LAZY 'replywin'): the viewer's Reply (events-reply.js)
+// own; no to-do is made otherwise. A lazy part (dashboard_parts.LAZY 'replywin', with events-reply.js): the viewer's Reply
 // and the Inbox's open it.
 async function openReply(id){let r;try{[r]=await Promise.all([sharePost('message_reply',{event:id}),lazyPart('compose')])}catch(e){errCaught(e);toast(e.message,true);return}
  const mail=r.kind==='email',d=$('#send-dialog'),c=$('#send-confirm');if(d.open)d.close();
