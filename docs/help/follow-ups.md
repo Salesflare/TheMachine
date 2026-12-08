@@ -29,6 +29,8 @@ For one project, **Follow-ups…** in its **⋯** on the board or on its page. *
 
 Follow-ups never notify you, by push or email: their drafts wait in your list and the morning digest.
 
+When a to-do already waits on them in that conversation, under **Waiting on others**, the follow-up is that to-do's: it comes back as it would at its chase time, with **Write a short nudge**, instead of a second to-do.
+
 Right before one goes, the thread is checked again. If anyone wrote since the draft, it isn't sent: "Not sent: new message in the thread". The to-do shows that message, who wrote it and when, with **Read it** and **Redo for this message**, which asks for a new draft that takes it into account.
 
 ## Reviewing them

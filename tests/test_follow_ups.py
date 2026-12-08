@@ -415,6 +415,38 @@ class FollowUps(unittest.TestCase):
         self.assertEqual(boards[0]['follow_ups']['next_at'], None)  # both have a to-do out now
         self.assertEqual({p['follow_up']['state'] for p in boards[0]['projects']}, {'open'})
 
+    def test_a_follow_up_due_where_a_to_do_waits_on_them_is_that_to_dos_nudge_not_a_second_to_do(self):
+        # The owner's last message went out from a to-do that now waits on them in the same thread (Waiting on others).
+        # Its follow-up comes due: that to-do comes back with the nudge, and no second follow-up to-do is made beside it.
+        sid = self.store.suggest('acme-wait', 'Wait for the pilot answer', 'Sent the pilot plan.', [self.ev['in1'], self.ev['out1']])['id']
+        with self.store.connect() as db:
+            db.execute("UPDATE suggestions SET status='prepared',outcome=? WHERE id=?",
+                       (json.dumps({'state': 'waiting', 'waiting_on': 'Sam to answer about the pilot', 'until': '2026-11-30T08:30:00+00:00'}), sid))
+        self.turn_on()
+        self.assertEqual(self.app().follow_up_step()['drafted'], 1)  # the other project, on no waiting to-do, gets its follow-up
+        self.assertEqual([c['project_id'] for c in self.cards()], [self.kim])
+        with self.store.connect() as db:
+            row = db.execute('SELECT status,outcome,chat_asks FROM suggestions WHERE id=?', (sid,)).fetchone()
+            self.assertEqual((row['status'], json.loads(row['outcome'])['state']), ('pending', 'still_waiting'))
+            self.assertIn('Write a short nudge', json.loads(row['chat_asks']))
+            self.assertTrue(db.execute("SELECT 1 FROM deliveries WHERE suggestion_id=? AND status='queued'", (sid,)).fetchone())
+            plan = {x['project']['id']: x for x in follow_ups.plan(db, timeutil.now(), {'email'})}
+        self.assertEqual((plan[self.acme]['state'], plan[self.acme]['waits']), ('open', sid))
+        # Later passes: still no second to-do while it is back as Still waiting on
+        self.assertEqual(self.app().follow_up_step()['drafted'], 0)
+        self.assertEqual([c['project_id'] for c in self.cards()], [self.kim])
+
+    def test_a_waiting_to_do_in_another_conversation_leaves_the_follow_up_as_it_was(self):
+        sid = self.store.suggest('kim-wait', 'Wait for the trial answer', 'Asked about the trial.', [self.ev['in2'], self.ev['out2']])['id']
+        with self.store.connect() as db:
+            db.execute("UPDATE suggestions SET status='prepared',outcome=? WHERE id=?",
+                       (json.dumps({'state': 'waiting', 'waiting_on': 'Kim', 'until': '2026-11-30T08:30:00+00:00'}), sid))
+        self.turn_on()
+        self.app().follow_up_step()
+        self.assertEqual([c['project_id'] for c in self.cards()], [self.acme])  # Acme's thread has no waiting to-do
+        with self.store.connect() as db:
+            self.assertEqual(db.execute('SELECT status FROM suggestions WHERE id=?', (sid,)).fetchone()[0], 'pending')  # Kim's came back instead
+
     def test_on_included_ai_follow_ups_keep_to_the_months_room_for_drafts(self):
         # Included AI paces drafts by what is left of its month (App.included_per_day): follow-ups run on the same drafts
         # model, so they start only within that room, counted with the drafts ahead started in 24 hours, also with
