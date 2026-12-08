@@ -76,11 +76,15 @@ class GoogleTasks(unittest.TestCase):
             body = json.loads(request.data.decode()) if request.data else dict(query)
             self.writes.append((method, path, body))
             self.seq += 1
-            if path.endswith('/move'):  # Google's own move between lists: the same task, its id kept
-                lid, tid, target = path.split('/')[2], path.split('/')[4], query['destinationTasklist']
+            if path.endswith('/move'):  # Google's own move between lists (the same task, its id kept), or after `previous` in its list
+                lid, tid, target = path.split('/')[2], path.split('/')[4], query.get('destinationTasklist', path.split('/')[2])
                 if tid not in self.lists.get(lid, {}).get('tasks', {}):
                     raise urllib.error.HTTPError(request.full_url, 404, 'not found', {}, None)
                 self.put(target, self.lists[lid]['tasks'].pop(tid))
+                if 'destinationTasklist' not in query:
+                    order = [k for k in self.lists[lid]['tasks'] if k != tid]
+                    order.insert(order.index(query['previous']) + 1 if query.get('previous') else 0, tid)
+                    self.lists[lid]['tasks'] = {k: self.lists[lid]['tasks'][k] for k in order}
                 return Response(json.dumps(self.lists[target]['tasks'][tid]).encode())
             if path == '/users/@me/lists':
                 lid = f'M-{self.seq}'
@@ -150,6 +154,13 @@ class GoogleTasks(unittest.TestCase):
 
     def writes_of(self, method, suffix=''):
         return [(path, body) for m, path, body in self.writes if m == method and path.endswith(suffix)]
+
+    def list_moves(self):
+        """Moves to another list (Google's own move), not those in order within one (arrange)."""
+        return [(path, body) for path, body in self.writes_of('POST', '/move') if 'destinationTasklist' in body]
+
+    def order_moves(self):
+        return [(path.split('/')[4], body.get('previous')) for path, body in self.writes_of('POST', '/move') if 'destinationTasklist' not in body]
 
     def new_todo(self, text='Call the plumber about the leak', **extra):
         return self.store.owner_card(text, self.account['id'], **extra)['id']
@@ -526,6 +537,31 @@ class GoogleTasks(unittest.TestCase):
         self.assertEqual([p for p, _ in self.writes_of('POST', '/tasks')], [f'/lists/{lid}/tasks'])
         self.assertEqual(len(info['tasks']), 1)
 
+    def test_copies_stand_in_the_dashboards_order_with_waiting_and_snoozed_ones_below(self):
+        old, new, due = self.new_todo('Order printer ink'), self.new_todo('Call the plumber'), self.new_todo('Pay the invoice', due='2026-12-05')
+        with self.store.connect() as db:
+            for sid, at in ((old, '2026-12-01T09:00:00+00:00'), (new, '2026-12-03T09:00:00+00:00'), (due, '2026-11-20T09:00:00+00:00')):
+                db.execute('UPDATE suggestions SET created_at=? WHERE id=?', (at, sid))
+        self.sync()
+        remote = {sid: self.meta(k)['remote_id'] for k, v in self.links().items() for sid in [v['suggestion_id']]}
+        shown = lambda: [t for t in self.lists['M-1']['tasks'] if t in remote.values()]  # noqa: E731
+        self.assertEqual(shown(), [remote[due], remote[new], remote[old]])  # due by tomorrow first, then newest first
+        with self.store.connect() as db:
+            db.execute("UPDATE suggestions SET status='prepared',outcome=? WHERE id=?", (json.dumps({'state': 'waiting', 'until': asked_snooze_time('2026-12-09')}), due))
+        self.store.decide(new, 'snooze', '', 'z1', 'dashboard', snooze_option='3d')
+        self.sync()
+        self.assertEqual(shown(), [remote[old], remote[due], remote[new]])  # Needs you, then Waiting, then Later
+        self.assertEqual(self.lists['M-1']['tasks'][remote[due]]['due'], '2026-12-09T00:00:00.000Z')  # dated for when it is back
+        moves = len(self.order_moves())
+        self.sync()
+        self.sync()
+        self.assertEqual(len(self.order_moves()), moves)  # nothing changed: nothing moves
+        tasks = self.lists['M-1']['tasks']  # the owner drags one to the top: it stays until the order here changes
+        self.lists['M-1']['tasks'] = {remote[new]: tasks[remote[new]], **{k: v for k, v in tasks.items() if k != remote[new]}}
+        self.sync()
+        self.assertEqual(len(self.order_moves()), moves)
+        self.assertEqual(self.list_moves(), [])
+
     def test_a_copy_whose_todo_turns_out_to_be_work_moves_to_the_work_list_with_googles_move(self):
         sid = self.new_todo('Send the quarterly report')
         self.sync()
@@ -536,13 +572,13 @@ class GoogleTasks(unittest.TestCase):
             db.execute('UPDATE suggestions SET area=? WHERE id=?', ('work:example', sid))
         self.sync()
         [(lid, info)] = [(lid, info) for lid, info in self.lists.items() if info['title'] == task_sync.PLACES['work']]
-        self.assertEqual(self.writes_of('POST', '/move'), [(f'/lists/M-1/tasks/{remote}/move', {'destinationTasklist': lid})])
+        self.assertEqual(self.list_moves(), [(f'/lists/M-1/tasks/{remote}/move', {'destinationTasklist': lid})])
         self.assertEqual(self.lists['M-1']['tasks'], {})
         self.assertIn('the owner added this', info['tasks'][remote]['notes'])  # the same task, never made again
         self.assertEqual(self.meta(key)['project_id'], lid)
         self.sync()
         self.app.task_sync_step()
-        self.assertEqual(len(self.writes_of('POST', '/move')), 1)
+        self.assertEqual(len(self.list_moves()), 1)
         self.assertEqual(len(self.writes_of('POST', '/tasks')), 1)
         self.assertIsNone(self.links()[key]['unlinked_at'])
         self.assertEqual(self.card_by_id(sid)['status'], 'pending')

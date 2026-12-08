@@ -21,6 +21,8 @@ What goes out (write, after each finished read round, while Can do things is on;
   moves to the day it is back; waiting on others, to when it is time to chase them, with the category Waiting. The
   to-do's own due date stays as a "Due ..." line in its notes, and all goes back once it is in For you again. Nothing
   of the owner's is deleted there. Only decisions since writes were enabled go out.
+- The order (arrange, task_sync.layout): To Do's API has no order, so a copy in Needs you is important and a waiting or
+  snoozed one normal, set only when that changes.
 
 Abilities (abilities.py): Brings in signals is the sync; Can do things is write (its switch on the card)."""
 import contextlib
@@ -419,6 +421,8 @@ def sync_round(store, source):
             unlink_shared(store, aid, all_lists, known, links, now.isoformat())
             if writing:
                 write(source, store, state, all_lists)
+                if arrange(source, store, state, all_lists):
+                    store.commit_page(aid, state, [], record_sync=False, empty_receipt=False)  # what it set, kept
             return {'mode': mode, 'events': count, 'more': False}
     return {'mode': mode, 'events': count, 'more': True}
 
@@ -527,10 +531,11 @@ def moved_body(link, ask, fresh=None):
     return body, shown[1] or shown[0] or '', added
 
 
-def adding(config, link):
-    """One copy for Microsoft To Do: its title, due date and a Machine linkedResource back to the to-do. No message text."""
+def adding(config, link, needs=False):
+    """One copy for Microsoft To Do: its title, due date and a Machine linkedResource back to the to-do. No message text.
+    needs: its to-do is in Needs you, so it is made important at once (arrange)."""
     key, sid = link['external_id'].removeprefix(task_sync.NEW), link['suggestion_id']
-    body = {'title': ' '.join(str(link['title'] or '').split())[:500] or 'To-do'}
+    body = {'title': ' '.join(str(link['title'] or '').split())[:500] or 'To-do', **({'importance': 'high'} if needs else {})}
     due = due_body(link)
     if due:
         body['dueDateTime'] = due
@@ -547,6 +552,40 @@ def refused(error):
     return isinstance(error.status, int) and 400 <= error.status < 500 and error.status not in (401, 403, 429)
 
 
+def arrange(source, store, state, lists):
+    """Microsoft To Do can't be ordered through its API, so what the dashboard's order says goes in importance
+    (task_sync.layout): high for a copy in Needs you, normal for one waiting on others or snoozed (each dated for when
+    it is back). Only when its group changed since The Machine last set it, and only when the task doesn't show it
+    already: one the owner changed stays until its group changes. At most task_sync.ARRANGE_MAX a pass. Returns how
+    many changed, or True when only what it keeps changed."""
+    config, mine = source.config, source.account['id']
+    own = places(state, lists)
+    with store.connect() as db:
+        wanted = task_sync.layout(db, SERVICE, mine, own, config.get('digest_at', '08:30'))
+    written, now_in, changed = state.get('importance') or {}, {}, 0
+    for lid, groups in wanted.items():
+        for group, items in groups.items():
+            for item in items:
+                key, meta = item['external_id'], item['meta']
+                if written.get(key) == group or not identifier(meta.get('remote_id')):
+                    now_in[key] = written.get(key)
+                    continue
+                importance = 'high' if group == 'needs' else 'normal'
+                if meta.get('importance') != importance:
+                    if changed >= task_sync.ARRANGE_MAX or (ms_graph.left() is not None and ms_graph.left() < 5):
+                        continue  # the next pass
+                    try:
+                        source.call('todo.tasks.update', {'id': lid, 'task': meta['remote_id']}, body={'importance': importance}, write=True)
+                    except source.helpers.SourceError as error:
+                        if error.status != 404 and not refused(error):
+                            raise
+                        continue  # deleted or refused since the read: the next read says what it is
+                    changed += 1
+                now_in[key] = group
+    state['importance'] = {k: v for k, v in now_in.items() if v}
+    return changed or state['importance'] != written
+
+
 def write(source, store, state, lists):
     """One pass of what The Machine says in Microsoft To Do (task_sync.to_copy and to_push), through the client that
     just read it: copies of new to-dos (task_sync.to_copy: every task app that writes gets its own), then closes and
@@ -560,6 +599,7 @@ def write(source, store, state, lists):
         for sid in task_sync.to_copy(db, mine, accounts):
             task_sync.reserve(db, SERVICE, mine, sid, at=at)
         news = [link for link in task_sync.pending(db, SERVICE, mine, accounts) if link['side'] not in blocked][:task_sync.COPY_MAX]
+        needs = {r[0] for r in db.execute(f'SELECT id FROM suggestions WHERE id IN {task_sync.for_you()}')}  # made important at once (arrange)
         stale = state.setdefault('stale_copies', {})  # {key: [list, task]}: old copies of moves whose answer was lost
         for key in list(stale):
             row = db.execute('SELECT metadata FROM events WHERE account_id=? AND source_id=? AND kind=?', (mine, task_sync.SOURCE + key, KIND)).fetchone()
@@ -607,7 +647,7 @@ def write(source, store, state, lists):
             target = targets[side]
             if not target or (ms_graph.left() is not None and ms_graph.left() < 5):
                 return None
-            payload = adding(config, link)
+            payload = adding(config, link, link['suggestion_id'] in needs)
             try:
                 created = source.call('todo.tasks.create', {'id': target}, body=payload, write=True)
             except source.helpers.SourceError as error:
