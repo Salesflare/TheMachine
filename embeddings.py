@@ -814,15 +814,30 @@ def search_words(query):
     return asked or words
 
 
+def title_ids(db, accounts, query, limit):
+    """Keyword matches with every word asked in their title (bm25 first): a meeting, an email or a note searched by its
+    own title. Read in the search index, so it works sealed too."""
+    words = search_words(query)
+    if not words:
+        return []
+    marks = ','.join('?' for _ in accounts)
+    return [r[0] for r in db.execute(
+        'SELECT e.id FROM event_search JOIN events e ON e.id=event_search.rowid WHERE event_search MATCH ? '
+        'AND e.account_id IN (' + marks + ') AND e.deleted=0 ORDER BY event_search.rank LIMIT ?',
+        ('title : (' + message_seal.match(db, words, ' AND ') + ')', *accounts, limit))]
+
+
 def best_word_hits(db, accounts, query, n, pool=30):
-    """The n keyword matches with the most of the words asked, then by bm25: a long mail with the place and the code
-    asked comes before a short line that only names the place."""
+    """The n keyword matches with every word asked in their title first (title_ids), then those with the most of the
+    words asked, then by bm25: a long mail with the place and the code asked comes before a short line that only names
+    the place."""
+    titled = title_ids(db, accounts, query, n)
     words, ids = {w.casefold() for w in search_words(query)}, fts_ids(db, accounts, query, pool)
-    if len(words) < 2 or len(ids) <= 1:
-        return ids[:n]
-    has = {r[0]: words & set(re.findall(r'\w+', f'{r[1]} {r[2]}'.casefold()))
-           for r in db.execute('SELECT id,title,body FROM events WHERE id IN (' + ','.join('?' * len(ids)) + ')', ids)}
-    return sorted(ids, key=lambda i: -len(has.get(i, ())))[:n]
+    if len(words) >= 2 and len(ids) > 1:
+        has = {r[0]: words & set(re.findall(r'\w+', f'{r[1]} {r[2]}'.casefold()))
+               for r in db.execute('SELECT id,title,body FROM events WHERE id IN (' + ','.join('?' * len(ids)) + ')', ids)}
+        ids = sorted(ids, key=lambda i: -len(has.get(i, ())))
+    return (titled + [i for i in ids if i not in titled])[:n]
 
 
 def words_lead(order, word_hits, room):

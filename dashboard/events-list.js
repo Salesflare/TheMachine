@@ -6,9 +6,9 @@ async function search(){let account=$('#account').value||'all';const q=$('#query
  // "Open in …" in the same place on every row that has a link. A message with none (a WhatsApp, Signal or Telegram
  // chat, a phone notification, a note of the Machine's own) has no web address to open.
  const row=(e,later='')=>{const r=e.row||{title:e.title,who:'',text:e.body,url:e.metadata?.source_url||''},link=r.url&&safeURL(r.url),from=r.who&&['whatsapp.message','linkedin.message'].includes(e.kind)?'From '+r.who:r.who;
-  const meta=[account==='all'?evAccountName(e.account_id):'',html`<span>${when(e)}</span>`,from].filter(Boolean).map((x,i)=>i?[' · ',x]:x);
+  const meta=[account==='all'?evAccountName(e.account_id):'',html`<span>${when(e)}</span>`,from,e.record?.label].filter(Boolean).map((x,i)=>i?[' · ',x]:x);
   const said=r.turns?.length?html`<p class="body clamp ev-turns" style="--lines:3" translate="no">${r.turns.map((x,i)=>html`${i?html`<br>`:''}<b>${x.from}</b> ${x.body}`)}</p>`:r.text?html`<p class="body clamp" style="--lines:3" translate="no">${r.text}</p>`:'';
-  return html`<article class="event tap" data-event="${e.id}"${e.kind==='calendar.event'?html` data-meeting`:''} tabindex="0"${later?html` hidden`:''}><div class="event-head"><span class="icon">${markIco(sourceMark(e.kind,e.account_id,e.metadata.package_name))}</span><div><h3 translate="no">${r.title||e.title}</h3><small>${meta}</small></div></div>${said}${link?html`<a class="open" href="${link}" target="_blank" rel="noreferrer">${r.app?t('Open in {} ↗',r.app):t('Open original')}</a>`:''}${e.kind==='android.notification'?html`<p class="note">Phone preview only. Check the app for the full message.</p>`:e.metadata.truncated?html`<p class="note">Some conversation history or text is omitted; check the original.</p>`:''}</article>`};
+  return html`<article class="event tap" data-event="${e.id}"${e.kind==='calendar.event'?html` data-meeting`:e.record?.meeting?html` data-meeting="${e.record.meeting}"`:e.record?html` data-pair="${e.record.open}"`:''} tabindex="0"${later?html` hidden`:''}><div class="event-head"><span class="icon">${markIco(sourceMark(e.kind,e.account_id,e.metadata.package_name))}</span><div><h3 translate="no">${r.title||e.title}</h3><small>${meta}</small></div></div>${said}${link?html`<a class="open" href="${link}" target="_blank" rel="noreferrer">${r.app?t('Open in {} ↗',r.app):t('Open original')}</a>`:''}${e.kind==='android.notification'?html`<p class="note">Phone preview only. Check the app for the full message.</p>`:e.metadata.truncated?html`<p class="note">Some conversation history or text is omitted; check the original.</p>`:''}</article>`};
  /* As on a person's timeline: meetings still to come apart under Coming up, soonest first; the list itself newest first.
     With words searched, the best match first, as the search ranked them */
  function draw(rows){const at=Date.now(),up=q?[]:rows.filter(e=>Date.parse(e.occurred_at)>at).sort((a,b)=>Date.parse(a.occurred_at)-Date.parse(b.occurred_at)),past=q?rows:rows.filter(e=>!(Date.parse(e.occurred_at)>at)).sort((a,b)=>Date.parse(b.occurred_at)-Date.parse(a.occurred_at));
@@ -33,7 +33,7 @@ async function evAnswer(q){const n=++evAsked,box=$('#ev-answer');box.hidden=true
 $('#results').onclick=e=>{const m=e.target.closest('[data-ev-soon]');if(m){for(const a of m.parentElement.querySelectorAll('article[hidden]'))a.hidden=false;m.remove();return}openEventFrom(e)};
 // Any collected message opens in the same reader as a card's originals: the full email, the WhatsApp text, the Slack thread.
 function openEventFrom(e){const a=e.target.closest('article[data-event]');if(!a||e.target.closest('a,button,input'))return false;const title=a.querySelector('h3,h4')?.textContent;
- if(a.dataset.events)openConversation(a);else if('meeting' in a.dataset)openMeeting(a.dataset.meeting||a.dataset.event,title);else openEvent(a.dataset.event,title);return true}
+ if(a.dataset.events)openConversation(a);else('meeting' in a.dataset?openMeeting:openEvent)(a.dataset.meeting||a.dataset.pair||a.dataset.event,title);return true}
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches?.('article[data-event]'))openEventFrom(e)});
 // ev: a message, or several opened together ("20,21": the new ones of one row), the newest last
 const openEvent=(ev,title,local)=>openOriginal(ev,title,false,local);  // local: nothing from outside loads (events-email-frame.js)
@@ -55,7 +55,7 @@ $('#query').onkeydown=e=>{if(e.key==='Enter')search()};
 // the sidebar: the palette's See all results (and a message there), G then E and #messages (#events) open it; an empty
 // search shows the newest.
 function msgSearch(q){$('#query').value=q||'';$('#results').innerHTML='<p class="muted">Loading…</p>';showTab('events');search();scrollTo(0,0)}
-function msgOpen(m){if(m.kind==='calendar.event')openMeeting(m.id,m.title);else openEvent(m.id,m.title)}
+function msgOpen(m,r=m.record||{}){r.meeting||m.kind==='calendar.event'?openMeeting(r.meeting||m.id,m.title):openEvent(r.open||m.id,m.title)}
 // The account a row came from, as its Connections card names it (names.account_card): its own name ("Lumen Labs
 // Slack"), else Work or Personal when the card's title is only its address or its app's name (the row's icon says the
 // app). The address only when another account of that app would read the same. Never an id.

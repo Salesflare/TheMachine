@@ -22,6 +22,7 @@ import datetime as dt
 import hashlib
 import json
 import re
+import i18n
 from machine import kinds as kind_rows
 from machine.owner_error import OwnerError
 
@@ -340,6 +341,68 @@ def read(db, event_id, offset=0, limit=READ_CHARS, field=None):
                                  if key == 'transcript' else {})}
         if found_any:
             out[name] = {'notes': found_any.get('notes'), 'transcript': found_any.get('transcript'), 'url': url}
+    return out
+
+
+# ------------------------------------------------------------------ one row per recording in a list
+FIELD_OF = {NOTES: 'notes', TRANSCRIPT: 'transcript', **{kind: field for app in SOURCES.values() for field, kind in app.items()}}
+_FIELD_WORD = re.compile(r'(?<![a-z])(?:notes|summary|transcript)(?![a-z])')
+
+
+def record_key(row):
+    """((account, app, recording), field) of a meeting's notes or transcript, the same recording for both, or None for
+    anything else. A recording is the meeting it was added to (notes:<id>), Google Meet's conference, else its source
+    id with the field's word left out: a watch's wear:<session>:notes, Zoom's summary:<uuid>, Teams' teams-notes:<id>,
+    Granola's notes:<id>, each with its transcript's."""
+    field = FIELD_OF.get(row.get('kind'))
+    if not field:
+        return None
+    m = row.get('metadata') if isinstance(row.get('metadata'), dict) else json.loads(row.get('metadata') or '{}')
+    added_to = _meeting_id(row.get('source_id')) if row['kind'] in PREFIX else None
+    recording = ('meeting', added_to) if added_to else ('conference', m['conference']) if m.get('conference') else \
+        ('source', _FIELD_WORD.sub('*', str(row.get('source_id') or ''), count=1))
+    return (row.get('account_id'), row['kind'].split('.')[0], recording), field
+
+
+def fold(db, rows):
+    """A list of messages (best first) with one row per meeting recording, in the place of the first of its rows: the
+    calendar meeting it is of (match) when that is in the list too, else its notes, else its transcript. Such a row has
+    record: {notes, transcript: their event ids (None when not in the list), meeting: the calendar meeting's id, else
+    None, open: what the viewer opens without a meeting, "transcript,notes" (the newest last: the notes on top, the
+    transcript below) or the one there is, label: what it holds, in the owner's language}."""
+    keyed, found = [record_key(r) for r in rows], {}
+    for r, k in zip(rows, keyed):
+        if k:
+            found.setdefault(k[0], {}).setdefault(k[1], r)
+    listed = {r['id']: r for r in rows if r.get('kind') == 'calendar.event'}
+    meeting_of = {}
+    for key, both in found.items():
+        meeting = match(db, both.get('notes') or both['transcript'])
+        meeting_of[key] = meeting['id'] if meeting else None
+
+    def unit(r, k):  # what a row is one of: a listed meeting (with its recordings), a recording, else only itself
+        if k:
+            return ('calendar', meeting_of[k[0]]) if meeting_of[k[0]] in listed else ('record', k[0])
+        return ('calendar', r['id']) if r['id'] in listed else None
+    out, shown = [], set()
+    for r, k in zip(rows, keyed):
+        u = unit(r, k)
+        if u in shown:
+            continue
+        recordings = [key for key in found if u and (u == ('record', key) or u == ('calendar', meeting_of[key]))]
+        if not recordings:  # anything else, and a meeting with no recording in the list
+            out.append(r)
+            continue
+        shown.add(u)
+        both = {}
+        for key in recordings:
+            for field, x in found[key].items():
+                both.setdefault(field, x)
+        row = listed[u[1]] if u[0] == 'calendar' else both.get('notes') or both['transcript']
+        notes, said = (both[f]['id'] if f in both else None for f in ('notes', 'transcript'))
+        out.append({**row, 'record': {'notes': notes, 'transcript': said, 'meeting': meeting_of[recordings[0]],
+                                      'open': f'{said},{notes}' if notes and said else str(notes or said),
+                                      'label': i18n.t('Notes and transcript') if notes and said else i18n.t('Notes') if notes else i18n.t('Transcript')}})
     return out
 
 
