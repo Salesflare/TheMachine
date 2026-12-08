@@ -35,6 +35,7 @@ The sandbox uses three ports: the dashboard on the given port, the Network on po
 - **Faked:** an approved send (email, Slack, WhatsApp, LinkedIn, X) is written to `sent.jsonl` in the data folder and shown as sent. Phone and Telegram notifications go there too.
 - **The Network** (`sandbox/stub_network.py`) answers from memory. A teammate's Machine answers your question about three seconds after you ask it. Friend requests, accepting, blocking and seat decisions work.
 - **Sealed:** `sandbox/guard.py` installs a Python audit hook that refuses any connection beyond 127.0.0.1, any name lookup and any program start, whatever code path tries. Each refusal is printed as `sandbox: refused …`. Some status checks start programs (for example the OpenClaw CLI), so a few refusals on startup are normal.
+- **Fenced:** the sandbox's workspace (USER.md, notes, skills) is `workspace/` in its data folder. The same hook refuses any write under your real `~/.openclaw`, the app's data folder or the workspace `OPENCLAW_WORKSPACE` names, and the loader stops if the app's paths were read before it moved `HOME`.
 
 ### Screenshots and layout checks
 

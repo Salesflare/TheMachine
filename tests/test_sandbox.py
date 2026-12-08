@@ -1,5 +1,6 @@
 """The sandbox (sandbox/): its fixture holds nothing real, its seal holds, and every state loads."""
 import json
+import os
 import sqlite3
 import subprocess
 import sys
@@ -51,6 +52,55 @@ class SealTest(unittest.TestCase):
                 '  except PermissionError: print("refused")\n')
         out = subprocess.run([sys.executable, '-c', code], cwd=ROOT, capture_output=True, text=True, timeout=30).stdout.split()
         self.assertEqual(out, ['refused'] * 3)
+
+    def test_fence_keeps_a_real_install_untouched(self):
+        # OPENCLAW_WORKSPACE names the install, as a real Machine's service sets it; the real home's .openclaw is fenced too
+        with tempfile.TemporaryDirectory() as folder:
+            real, own = Path(folder) / 'real', Path(folder) / 'own'
+            (real / 'skills').mkdir(parents=True)
+            (real / 'USER.md').write_text('mine')
+            code = ('import os,sys,shutil,sqlite3;sys.path.insert(0,"sandbox");import guard;guard.fence()\n'
+                    f'real,own={str(real)!r},{str(own)!r};os.mkdir(own)\n'
+                    'for f in (lambda: open(real+"/USER.md","w"), lambda: open(real+"/USER.md","a"), lambda: os.open(real+"/x",os.O_WRONLY|os.O_CREAT),'
+                    ' lambda: os.replace(own+"/a",real+"/USER.md"), lambda: os.remove(real+"/USER.md"), lambda: shutil.rmtree(real+"/skills"),'
+                    ' lambda: os.mkdir(real+"/new"), lambda: sqlite3.connect(real+"/events.sqlite"),'
+                    ' lambda: open(os.path.join(guard.real_home(),".openclaw/workspace/USER.md"),"w")):\n'
+                    '  try: f(); print("open")\n'
+                    '  except PermissionError: print("refused")\n'
+                    'print(open(real+"/USER.md").read()); open(own+"/USER.md","w").write("sandbox"); print("own")\n')
+            done = subprocess.run([sys.executable, '-c', code], cwd=ROOT, capture_output=True, text=True, timeout=30,
+                                  env={**os.environ, 'OPENCLAW_WORKSPACE': str(real)})
+            self.assertEqual(done.stdout.split(), ['refused'] * 9 + ['mine', 'own'], done.stderr)
+            self.assertEqual(sorted(p.name for p in real.iterdir()), ['USER.md', 'skills'])
+
+    def test_the_sandbox_never_writes_the_profile_into_a_real_workspace(self):
+        # The incident: something imported machine.config (WORKSPACE) before load.load moved HOME, so the sandbox's
+        # made-up profile replaced the owner's USER.md and its skills replaced theirs. Now the load stops instead.
+        with tempfile.TemporaryDirectory() as folder:
+            real, sandbox = Path(folder) / 'real', Path(folder) / 'sandbox'
+            real.mkdir()
+            env = {**os.environ, 'OPENCLAW_WORKSPACE': str(real)}
+            early = f'import sys;sys.path.insert(0,"sandbox");import stub_network,load;load.load({str(sandbox)!r}, load.parse_states("busy"))'
+            done = subprocess.run([sys.executable, '-c', early], cwd=ROOT, capture_output=True, text=True, timeout=120, env=env)
+            self.assertNotEqual(done.returncode, 0)
+            self.assertIn('imported before the sandbox set HOME', done.stderr)
+            self.assertEqual(list(real.iterdir()), [])
+            # in a sandbox process machine.config itself refuses the real home's workspace (it only resolves the path)
+            import guard
+            mine = {**env, 'THE_MACHINE_SANDBOX': '1', 'OPENCLAW_WORKSPACE': str(guard.real_home() / '.openclaw/workspace')}
+            done = subprocess.run([sys.executable, '-c', 'import machine.config'], cwd=ROOT, capture_output=True, text=True, timeout=60, env=mine)
+            self.assertIn('imported before the sandbox set HOME', done.stderr)
+            # run.py itself imports nothing that reads machine.config before the load
+            imports = 'import sys;sys.path.insert(0,"sandbox");import run;print("machine.config" in sys.modules)'
+            self.assertEqual(subprocess.run([sys.executable, '-c', imports], cwd=ROOT, capture_output=True, text=True, timeout=60,
+                                            env=env).stdout.strip(), 'False')
+            served = (f'import sys;sys.path.insert(0,"sandbox");import load;config,path=load.load({str(sandbox)!r}, load.parse_states("busy"))\n'
+                      'import assistant;app=assistant.App(config,path);app.skills.sync()')
+            done = subprocess.run([sys.executable, '-c', served], cwd=ROOT, capture_output=True, text=True, timeout=120, env=env)
+            self.assertEqual(done.returncode, 0, done.stderr)
+            self.assertEqual(list(real.iterdir()), [])
+            self.assertIn('Observed from my messages', (sandbox / 'workspace' / 'USER.md').read_text())
+            self.assertTrue((sandbox / 'workspace' / 'skills' / 'the-machine').is_dir())
 
 
 class StatesTest(unittest.TestCase):
