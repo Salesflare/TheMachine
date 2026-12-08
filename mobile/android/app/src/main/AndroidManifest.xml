@@ -82,6 +82,10 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- Long-press the icon: Record meeting (RecordActivity) -->
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
 
             <!-- Back from the account's sign-in, and a link to a Machine of the owner's own (asked before it counts) -->
             <intent-filter>
@@ -185,6 +189,19 @@
             android:foregroundServiceType="connectedDevice"
             android:exported="false" />
 
+        <!-- Record meeting on the phone: its screen, where only Start recording starts it, and the microphone service
+             that records with the screen off, with an ongoing notification (Pause or Resume, Stop) the whole time -->
+        <activity
+            android:name=".RecordActivity"
+            android:label="@string/record_meeting"
+            android:theme="@style/AppTheme.Record"
+            android:launchMode="singleTop"
+            android:exported="false" />
+        <service
+            android:name=".PhoneRecorderService"
+            android:foregroundServiceType="microphone"
+            android:exported="false" />
+
         <!-- Periodic 15-minute to-do refresh and pending watch audio retry (WearSyncJob) -->
         <service
             android:name=".WearSyncJob"
@@ -219,6 +236,9 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
     <uses-permission android:name="android.permission.CHANGE_NETWORK_STATE" />
+    <!-- PhoneRecorderService: Record meeting, started only by the owner's Start recording, goes on with the screen off -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
     <!-- RECORD_AUDIO would otherwise make a microphone required: phones and tablets without one keep the app -->
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
 

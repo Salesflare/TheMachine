@@ -324,6 +324,7 @@ class WearBridgeLogicTest {
         assertEquals("Hiring sync", watch.sent[1].third["title"])
         assertEquals("voice", machine.actions.first { it.first == "wear_meeting_chunk" }.third)
         assertEquals("meeting-notes", machine.actions.first { it.first == "wear_meeting_finish" }.third)
+        assertFalse(machine.actions.first { it.first == "wear_meeting_finish" }.second.containsKey("via")) // the watch's, as before
     }
 
     @Test
@@ -355,6 +356,36 @@ class WearBridgeLogicTest {
         assertTrue(machine.actions.any { it.first == "wear_meeting_finish" })
         assertTrue(audio.allSessions().isEmpty())
         assertEquals(WearBridgeLogic.PATH_MEETING_DONE, watch.sent.last().second)
+    }
+
+    @Test
+    fun aPhoneRecordingGoesTheWatchsWayWithNoWatchToAnswer() {
+        val (logic, machine, pair) = build()
+        val (audio, watch) = pair
+        val phone = "phone_0123456789abcdef"
+        val done = mutableListOf<Pair<String, Map<String, Any?>>>()
+        logic.meetingDone = { sid, body -> done.add(sid to body) }
+        machine.answers["wear_meeting_chunk"] = WearBridgeLogic.Answer(200, mapOf("ok" to true, "text" to "Hello", "seconds" to 30.0))
+        machine.answers["wear_meeting_finish"] = WearBridgeLogic.Answer(200, mapOf("ok" to true, "matched" to true, "title" to "Weekly review"))
+        audio.bind(phone, machineA)
+        audio.saveChunk(phone, 0, ByteArray(64) { 1 })
+        audio.saveChunk(session, 0, ByteArray(64) { 2 })
+        audio.bind(session, machineA)
+
+        // While it records (no finish yet) each clip goes and is deleted, and the recording stays open
+        assertTrue(logic.flushSession(null, phone))
+        assertTrue(audio.pendingChunks(phone).isEmpty())
+        assertTrue(machine.actions.none { it.first == "wear_meeting_finish" })
+
+        // Stopped: the retry job finishes it, and only the watch's own recording answers the watch
+        audio.savePendingFinish(phone, "2026-12-08T10:00:00Z", "2026-12-08T10:00:30Z", 1)
+        assertTrue(logic.flushAllPending(listOf("watch-1")))
+        assertEquals(listOf(phone), done.map { it.first }) // the watch's has no finish yet
+        assertEquals("Weekly review", done[0].second["title"])
+        assertEquals("phone", machine.actions.single { it.first == "wear_meeting_finish" }.second["via"]) // kept as the phone's
+        assertTrue(watch.sent.none { it.third["session_id"] == phone })
+        assertTrue(watch.sent.any { it.first == "watch-1" && it.third["session_id"] == session }) // its clip's ack
+        assertTrue(audio.allSessions().none { it == phone })
     }
 
     @Test

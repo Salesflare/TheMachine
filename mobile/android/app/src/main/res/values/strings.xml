@@ -25,4 +25,28 @@
     <string name="sync_repair">Pair this phone again</string>
     <string name="wear_talk_channel">Talk on your watch</string>
     <string name="wear_talk_on">Talk from your watch is on</string>
+    <!-- Record meeting on the phone (RecordActivity, PhoneRecorderService) -->
+    <string name="record_meeting">Record meeting</string>
+    <string name="record_consent">Tell the people in the meeting you\'re recording.</string>
+    <string name="record_privacy_note">Audio is deleted once your Machine saves the notes. Max 2 hours.</string>
+    <string name="record_start">Start recording</string>
+    <string name="record_stop">Stop</string>
+    <string name="record_active">Recording</string>
+    <string name="record_finishing">Saving notes…</string>
+    <string name="record_done_title">Notes saved</string>
+    <string name="record_done_matched">Saved for %1$s</string>
+    <string name="record_done_empty">No speech detected</string>
+    <string name="record_mic_required">Microphone access is needed to record.</string>
+    <string name="record_channel">Meeting recording</string>
+    <string name="record_notification_title">Recording meeting</string>
+    <string name="record_discard">Discard</string>
+    <string name="record_send_now">Send now</string>
+    <string name="record_pending_one">Recording</string>
+    <string name="record_pending_at">Recording, %1$s</string>
+    <string name="record_pause">Pause</string>
+    <string name="record_resume">Resume</string>
+    <string name="record_paused">Paused</string>
+    <string name="record_paused_call">Paused for a call</string>
+    <string name="record_waiting">Waiting for a connection. It sends by itself.</string>
+    <string name="record_sign_in">Sign in to your Machine in the app first.</string>
 </resources>

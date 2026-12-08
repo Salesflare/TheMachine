@@ -274,6 +274,23 @@ The Machine keeps each call once (its id is the phone, the call id and its time)
 backed by https://themachine.computer/crm. Data safety adds "Calls and messages: Call logs" (collected, optional, App
 functionality). READ_SMS has no CRM exception, and texts already come in through their notifications.
 
+## Record meeting (Android)
+
+The launcher shortcut **Record meeting** opens `RecordActivity`: the watch's consent line, then **Start recording**,
+which alone starts `PhoneRecorderService` (foreground `microphone` service, ongoing notification with the time
+recorded, **Pause** or **Resume**, and **Stop**). It records the watch's format (`PhoneRecording.kt`: 30-second
+16 kHz mono 16-bit WAV clips, at most 2 hours of audio), pauses its microphone while the phone is in a call
+(`AudioManager` mode), and sends the clips the watch's way: `WearAudioStore` (session `phone_…`, bound to the Machine
+the phone is on), `WearBridgeLogic.flushSession`, `wear_meeting_chunk` and `wear_meeting_finish`, each clip deleted once
+the Machine confirms it. `phone.json` keeps its start, last clip and clip count, so a recording the app was closed
+during is finished with what it kept (`PhoneRecorder.finishLeft`, on opening the app or the screen and in
+`WearSyncJob`). It uses the phone's own microphone (or a wired or USB one); a Bluetooth headset's would hear only its
+wearer.
+
+**Play.** `FOREGROUND_SERVICE_MICROPHONE` needs its foreground service declaration (App content): the owner starts the
+recording, the notification shows it the whole time, and Stop ends it. Data safety: "Audio: Voice or sound
+recordings" (collected, optional, App functionality).
+
 ## Wear OS
 
 `android/wear/`: companion app for Wear OS 4+ (`minSdk = 33`), sharing `applicationId "computer.themachine.app"`

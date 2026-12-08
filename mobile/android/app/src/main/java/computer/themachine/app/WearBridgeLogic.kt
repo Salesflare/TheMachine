@@ -14,6 +14,8 @@ package computer.themachine.app
  * - Audio chunks from the watch are deleted from phone storage as soon as the Machine confirms receipt, and the phone
  *   sends an ack so the watch deletes its copy too. A recording waiting to upload is never deleted by time: only once
  *   sent, when the owner discards it on the watch, on sign-out, or after a Machine switch.
+ * - The phone's own meeting recordings (PhoneRecorderService) go the same way: the same store, upload, deletion and
+ *   finish, with no watch to answer.
  * - Background refreshes from the phone are throttled to at most once every 15 minutes unless forced by a push wakeup
  *   or an explicit action.
  */
@@ -251,7 +253,16 @@ class WearBridgeLogic(
         if (SESSION_ID.matches(sessionId)) audio.clearSession(sessionId)
     }
 
-    /** Flush any pending audio chunks and finish request for a recording session. */
+    /** A recording's notes were saved: its session id and the Machine's answer (PhoneRecorder shows it on the phone). */
+    @Volatile
+    var meetingDone: ((String, Map<String, Any?>) -> Unit)? = null
+
+    /**
+     * Flush any pending audio chunks and finish request for a recording session. One at a time: the phone's recorder,
+     * the watch bridge and the retry job may flush the same session together, and a second finish would add the
+     * transcript to the meeting twice.
+     */
+    @Synchronized
     fun flushSession(nodeId: String?, sessionId: String): Boolean {
         if (!machine.signedIn()) return false
         if (!samePairing(audio.pairingOf(sessionId))) {
@@ -274,7 +285,7 @@ class WearBridgeLogic(
                 "started_at" to pending.startedAt,
                 "ended_at" to pending.endedAt,
                 "segments" to segments,
-            ),
+            ) + (if (PhoneRecording.isPhone(sessionId)) mapOf("via" to "phone") else emptyMap()), // kept as the phone's
             uploadHeader = "meeting-notes",
             timeoutMs = 60_000,
         )
@@ -284,6 +295,7 @@ class WearBridgeLogic(
             val title = PushText.clip(answer.body["title"] as? String ?: "", 80)
             val writing = answer.body["writing_notes"] == true
             val empty = answer.body["empty"] == true
+            meetingDone?.invoke(sessionId, answer.body)
             if (nodeId != null) {
                 watch.send(
                     nodeId,
@@ -318,12 +330,12 @@ class WearBridgeLogic(
         }
     }
 
-    /** Flush all pending recording sessions (called by WearSyncJob when network returns). */
+    /** Flush all pending recording sessions (called by WearSyncJob when network returns). The phone's own (PhoneRecording) answer no watch. */
     fun flushAllPending(watchNodeIds: List<String>): Boolean {
         var allDone = true
         val replyNode = watchNodeIds.firstOrNull()
         for (sid in audio.allSessions()) {
-            if (!flushSession(replyNode, sid)) allDone = false
+            if (!flushSession(if (PhoneRecording.isPhone(sid)) null else replyNode, sid)) allDone = false
         }
         return allDone
     }
