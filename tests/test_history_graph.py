@@ -6,6 +6,7 @@ import unittest
 from unittest import mock
 
 import test_graph as tg
+import deletion_reach
 import fleet
 import person_summary
 from machine.store import graph_history
@@ -118,28 +119,58 @@ class HistoryGraph(unittest.TestCase):
     def opened(spy):
         return sum(len(c.args[1]) for c in spy.call_args_list)
 
-    def test_a_build_opens_only_new_or_changed_history_and_equals_one_that_opens_all(self):
+    def same_as_full(self):
+        """Builds with what the last build kept (machine/graph/kept.py), then with nothing kept: the two Graphs are the
+        same. Returns how many history rows the first build opened."""
+        with mock.patch.object(graph_history, 'opened', wraps=graph_history.opened) as opening:
+            self.build()
+        kept = self.graph_tables()
+        with self.store.connect() as db:
+            records = db.execute('SELECT count(*) FROM graph_history_records').fetchone()[0]
+            db.execute('DELETE FROM graph_history_records')
+        with mock.patch.object(graph_history, 'opened', wraps=graph_history.opened) as everything:
+            self.build()
+        self.assertEqual(self.graph_tables(), kept)
+        self.assertEqual(self.opened(everything), records)
+        return self.opened(opening)
+
+    def records(self):
+        with self.store.connect() as db:
+            return {r[0]: r[1] for r in db.execute('SELECT event_id,account_id FROM graph_history_records')}
+
+    def test_a_build_opens_only_new_or_changed_history_and_equals_a_full_rebuild(self):
         self.advance()
-        self.build()  # this process has opened every history row
+        self.assertEqual(self.same_as_full(), 7)  # nothing kept yet: every row opened
+        self.assertEqual(set(self.records()), self.history_ids)
+        self.assertEqual(self.same_as_full(), 0)  # nothing changed
         later = old(60, 'Lee Park <lee@client.example>', 'sam@acme.com')
         self.store.commit_page('work', None, [later], record_sync=False, history=True)
         with self.store.connect() as db:
             ann = db.execute("SELECT id,metadata FROM events WHERE history=1 AND kind='gmail.message' AND json_extract(metadata,'$.from') LIKE 'Ann%'").fetchone()
             db.execute('UPDATE events SET metadata=? WHERE id=?', (json.dumps({**json.loads(ann[1]), 'from': 'Ann Bell-Ray <ann@client.example>'}), ann[0]))
-            db.execute("UPDATE events SET deleted=1 WHERE history=1 AND account_id='home'")  # Pat's two, gone
-            db.execute("INSERT INTO graph_merges(a,b,same,source,created_at) VALUES('email:ann@client.example','email:kim@client.example',0,'owner',?)",
-                       (tg.NOW.isoformat(),))  # an owner edit: the rebuild it starts
-        with mock.patch.object(graph_history, '_open', wraps=graph_history._open) as opening:
-            self.build()
-        self.assertEqual(self.opened(opening), 2)  # Lee's new row and Ann's rewritten one; the rest as this process had them
-        cached = self.graph_tables()
+        self.assertEqual(self.same_as_full(), 2)  # Lee's new row and Ann's rewritten one
         self.assertEqual(self.node('email:ann@client.example')['name'], 'Ann Bell-Ray')
+        for same in (1, 0):  # joined by hand, then told apart: nothing to open again
+            with self.store.connect() as db:
+                db.execute('INSERT OR REPLACE INTO graph_merges(a,b,same,source,created_at) VALUES(?,?,?,?,?)',
+                           ('email:ann@client.example', 'email:kim@client.example', same, 'owner', tg.NOW.isoformat()))
+            self.assertEqual(self.same_as_full(), 0)
+        # the owner writes to the robot now: its old mail counts, from its record (no row opened)
+        self.store.commit_page('work', {}, [mail(1, 'Sam <sam@acme.com>', 'noreply@service.example', ('SENT',))])
+        self.assertEqual(self.same_as_full(), 0)
+        with self.store.connect() as db:  # an account removed: its rows go, with their records (inventory.LINKS)
+            home = [r[0] for r in db.execute("SELECT id FROM events WHERE account_id='home'")]
+            db.executemany('DELETE FROM events WHERE id=?', [(e,) for e in home])
+            deletion_reach.gone(db, 'message', home)
+            deletion_reach.gone(db, 'account', ['home'])
+        self.assertNotIn('home', self.records().values())
+        self.assertEqual(self.same_as_full(), 0)
         self.assertIsNone(self.node('email:pat@gmail.com'))
-        graph_history._opened.clear()  # a new process: every row opened again
-        with mock.patch.object(graph_history, '_open', wraps=graph_history._open) as opening:
-            self.build()
-        self.assertEqual(self.opened(opening), 6)
-        self.assertEqual(self.graph_tables(), cached)
+        with self.store.connect() as db:  # someone deleted permanently: every record goes, and they never come back from one
+            graph.delete_person(db, 'email:ann@client.example', CONFIG, tg.NOW.isoformat())
+            self.assertEqual(db.execute('SELECT count(*) FROM graph_history_records').fetchone()[0], 0)
+        self.assertEqual(self.same_as_full(), len(self.records()))
+        self.assertIsNone(self.node('email:ann@client.example'))
 
     def test_a_page_timeline_shows_the_history_its_last_contact_counts_and_a_model_never_reads_it(self):
         self.advance()

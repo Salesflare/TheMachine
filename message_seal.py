@@ -91,7 +91,8 @@ DERIVED = {'suggestions': ('title', 'body', 'handled_hint', 'owner_words', 'titl
            'leaddelta_people': ('phones', 'title', 'company', 'location', 'moved_from'),  # what LeadDelta lists about a connection (leaddelta_people.py)
 'promises': ('what', 'note', 'refund'), 'profile_runs': ('evidence',),
            'draft_edits': ('before_subject', 'before_body', 'after_subject', 'after_body'),
-           'graph_unnamed': ('titles',), 'preparation_calls': ('params', 'result', 'error'),
+           'graph_unnamed': ('titles',), 'graph_history_records': ('record',),  # what a build keeps of a history row: names, addresses (machine/graph/kept.py)
+           'preparation_calls': ('params', 'result', 'error'),
            'preparation_runs': ('held', 'held_note'),  # a save held for Slack's reads: its draft, and what its run is handed back (handled_check.py)
            # why a run stopped, in the model's words, and what it asks the owner (decisions.preparation_blocked)
            'preparations': ('reason', 'details', 'questions'), 'tool_approval_proposals': ('title', 'detail'),

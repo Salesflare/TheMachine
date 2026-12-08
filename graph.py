@@ -1161,22 +1161,21 @@ def _build_in(db, config, now, team, kin, locked, history=False):
     tz = owner_tz(config)
     horizon = (current - dt.timedelta(days=HORIZON_DAYS)).isoformat()
     signals = _signals(db, horizon)  # one statement: its own snapshot, no lock
-    # History counts toward people and organizations only (machine/store/graph_history.py); the owner's own addresses,
-    # projects and unnamed work stay from signals
-    old = [(r[0], r[1], r[2], parse_time(r[3]), _metadata(r[4])) for r in graph_history.rows(db, horizon)] if history else []
-    old = [r for r in old if r[4] is not None]
-    past = {r[0] for r in old}
     owner = setup.prepare(db, config, signals, team, now, locked)  # writes only what changed (machine/graph/setup.py)
     if not locked:
         db.execute('BEGIN')  # deferred: its first read below is the snapshot all of this build is computed from
         seen = _edits(db)
         db.execute('PRAGMA query_only=ON')  # computing writes nothing: no lock is taken until the publish
     before = setup.counters(db)  # what this build is computed from (its mark)
+    # History counts toward people and organizations only (machine/store/graph_history.py), read through what the last
+    # build kept of it (machine/graph/kept.py); the owner's own addresses, projects and unnamed work stay from signals
+    old, history_kept = graph_kept.history(db, horizon, owner, graph_kept.fresh_since(current, tz), _metadata) if history else ([], None)
     lap('setup')
     # The passes (machine/graph/), in the order they run: each one reads what the ones before it found; lap times each.
     (kept, mailings, listed, warmup, gone, per_event, names, x_names, crm_names, paying_names, said_orgs, appears,
-     owner_events, headlines, keys, senders, wrote, call_only) = lap('identities', read_identities(db, signals, old, owner, current, config, past))
-    del old  # the identities pass is history's only reader: its opened rows (tens of thousands) go before the passes after it
+     owner_events, headlines, keys, senders, wrote, call_only, history_records) = lap('identities', read_identities(db, signals, old, owner, current, config, history_kept))
+    past = {r[0] for r in old}
+    del old, history_kept  # the identities pass is history's only reader: its opened rows (tens of thousands) go before the passes after it
     union, manual, manual_people, joined, asked = lap('joins', join_identities(db, per_event, gone, names, keys, senders,
                                                                                (config.get('booking_links') or {}).values()))
     (roles, live_roles, pair_day, node_events, event_people, direct_people, next_meeting, accounts, history_events,
@@ -1223,7 +1222,7 @@ def _build_in(db, config, now, team, kin, locked, history=False):
     stable = entities.assign(db, nodes, now, joined, gone, keys.signals, links) if entities.on(config) else entities.settle(db)  # permanent ids (entity_ids, off by default)
     graph_joins.keep_private(db, private)
     graph_history.publish(db, history_rows)
-    graph_kept.publish_probable(db, probable_rows)  # what the next build need not compare again (machine/graph/kept.py)
+    graph_kept.publish(db, probable_rows, history_records)  # what the next build need not open or compare again (machine/graph/kept.py)
     mailings.publish(db, nodes)  # Hidden senders, under People
     db.execute('INSERT OR REPLACE INTO graph_state(id,built_at,signals,took_ms) VALUES(1,?,?,?)', (now, len(signals), took))
     fill_orgs(db, now)  # projects with no organization yet get their people's, where that is clear
@@ -4084,6 +4083,7 @@ def delete_person(db, node_id, config, now):
     person_summary.forget(db, ids)
     __import__('leaddelta_people').forget(db, ids, now)  # their LeadDelta connection (here: it imports this module)
     row_sides.forget(db, ids)  # no inferred scope of a fact names them
+    __import__('machine.graph.kept').graph.kept.forget(db)  # nor a history row's record
     entities.forget(db, ids)  # their permanent id and every row that names one of their identifiers
     change_log.forget(db, ids, dropped)  # what their role, organization, name or details were, and changes resting on their messages
     if _table(db, 'network_people'):

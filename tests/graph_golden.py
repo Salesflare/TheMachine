@@ -17,7 +17,8 @@ ROOT = Path(__file__).resolve().parent.parent
 SNAPSHOT = ROOT / 'tests' / 'graph_golden.json'
 BASE = dt.datetime(2026, 3, 10, 9, 30, tzinfo=dt.timezone.utc)
 HISTORY_DAYS = 21
-CLOCK = {'graph_state': ('took_ms',)}  # columns that measure the run itself: left out
+CLOCK = {'graph_state': ('took_ms',),  # columns that measure the run itself: left out
+         'graph_history_records': ('mark', 'record')}  # a digest of the code that made it, and sealed with a fresh nonce
 
 
 def rows(db):

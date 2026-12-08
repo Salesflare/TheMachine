@@ -197,8 +197,10 @@ The full list, computed from the code: `python3 tests/test_architecture.py --own
     `machine/graph/setup.py` is the setup before the passes (writes only what changed) and a build's mark, by which the
     graph worker skips a timed build while nothing it reads changed. `machine/graph/kept.py` is what a build keeps for
     the next one (`graph_probable`: each signal's probable projects and a mark of what they were computed from), so a
-    rebuild compares only the signals whose candidates changed; once a week (Sunday 04:00, the owner's time) it computes
-    everything again. `tests/test_graph_kept.py` checks a build that reuses it equals one that keeps nothing.
+    rebuild compares only the signals whose candidates changed; and `graph_history_records`: each history row's
+    metadata keys the Graph reads and the identifiers on it, sealed, so a rebuild opens only history rows that are new or
+    changed. Once a week (Sunday 04:00, the owner's time) it computes everything again. `tests/test_graph_kept.py` and
+    `tests/test_history_graph.py` check a build that reuses it equals one that keeps nothing.
   - `machine/app/search_ask.py` (`SearchAskApp`): Ask from search: the messages a question in Search finds in the area
     in view and the one-shot turn that answers it (`search_ask.py` has the prompt and the answer).
   - `machine/app/ask_connections.py`: a question about the owner's own mailbox or chat account: the list the first turn

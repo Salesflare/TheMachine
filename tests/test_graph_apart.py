@@ -89,27 +89,6 @@ class Apart(unittest.TestCase):
                 machine_main.App.graph_build(app, apart=True)
         here.assert_not_called()
 
-    def test_the_child_streams_history_and_keeps_none_of_it(self):
-        """In the child (graph_history.KEEP off) history rows come one at a time and no opened copy stays behind; the
-        rows are the ones a build here reads."""
-        from machine.store import graph_history
-        store = self.stores[0]
-        e = tg.mail(30, 'Ann Lee <ann@partner.example>', 'sam@acme.com', thread='old')
-        store.commit_page('work', None, [e], record_sync=False, history=True)
-        horizon = (tg.NOW - tg.dt.timedelta(days=graph.HORIZON_DAYS)).isoformat()
-        with store.connect() as db:
-            graph_history.ensure(db)
-            graph_history.advance(db, horizon, tg.NOW.isoformat(), 10)
-            kept = graph_history.rows(db, horizon)
-            self.addCleanup(setattr, graph_history, 'KEEP', True)
-            graph_history._opened.clear()
-            graph_history.KEEP = False
-            streamed = graph_history.rows(db, horizon)
-            self.assertNotIsInstance(streamed, list)
-            self.assertEqual(list(streamed), kept)
-            self.assertEqual(len(kept), 1)
-            self.assertEqual(graph_history._opened, {})
-
     def test_the_worker_builds_apart_and_here_when_no_child_can(self):
         app = mock.Mock(store=self.stores[0], config=CONFIG, fleet_addresses=set, fleet_circles=dict)
         with mock.patch.object(apart, 'run', return_value=None) as run:

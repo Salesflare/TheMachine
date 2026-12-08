@@ -80,7 +80,7 @@ _BY_PART = {
     'preferences': _names('''learned_fixes learning_changes learning_signals learning_claims learning_change_signals learning_outdated learning_state rule_changes voices voice_merges voice_prefs
         pacing_prefs pacing_starts security_prefs enrich_prefs notify_prefs error_feed_prefs handoff_mail_prefs
         whatsapp_photo_prefs team_learning_prefs digest_interests subs_kept touch_people secondhand_searches'''),
-    'graph': _names('''graph_nodes graph_identifiers graph_edits graph_events graph_history graph_history_events graph_imports graph_links graph_merges graph_names graph_offers
+    'graph': _names('''graph_nodes graph_identifiers graph_edits graph_events graph_history graph_history_events graph_history_records graph_imports graph_links graph_merges graph_names graph_offers
         graph_org_asks graph_probable graph_relations graph_resources graph_role_asks graph_same graph_state graph_unnamed manual_nodes
         hidden_domains identity_names leaddelta_people forgotten_people forgotten_salt owner_numbers person_edits person_facts person_orgs
         person_photo_tries person_photos person_profiles person_roles role_corrections org_aliases org_apart org_edits
@@ -117,7 +117,7 @@ TABLES = {table: part for part, names in _BY_PART.items() for table in names}
 # needs for a while. `ephemeral`: phone notification lines, with a bound. Only the last two go by a clock, and a
 # regenerable cache; a kept table only after a period its owner set (OWNER_LIMIT, kept by default).
 # tests/test_export_complete.py checks each time prune in the code against these lists.
-REGENERABLE = _names('meeting_prep_web opportunity_facts fleet_briefs graph_probable') + list(list_refs.MIRRORS)
+REGENERABLE = _names('meeting_prep_web opportunity_facts fleet_briefs graph_probable graph_history_records') + list(list_refs.MIRRORS)
 OPERATIONAL = _names('''activity_seen ai_activity ai_clients ai_codes ai_event_outbox ai_event_seen ai_event_verified ai_tokens
     ai_writes android_receipts board_fit_undo digest_spend error_feed fault_versions faults fleet_notices gateway_starts
     help_topics learned_drafts load_speed meet_seen network_aliases network_replies network_request_nodes network_sealed
@@ -248,6 +248,7 @@ LINKS = {line.split()[0]: tuple(line.split()[1:]) for line in '''
     grant_history account:account_id
     graph_events person:node_id message:event_id
     graph_history_events person:node_id message:event_id
+    graph_history_records message:event_id account:account_id
     graph_probable message:event_id
     graph_identifiers person:identifier person:node_id
     graph_links person:a person:b

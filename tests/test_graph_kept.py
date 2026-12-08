@@ -1,8 +1,10 @@
 """A Graph build keeps what the next one need not compute again (machine/graph/kept.py): a signal's probable projects.
 Whatever changes between builds (a signal added, a vector made again, a merge and its undo, an account's signals gone,
 a labeled signal deleted), a build that reuses what was kept publishes the same Graph as one that keeps nothing, and
-compares only the signals whose candidates changed."""
+compares only the signals whose candidates changed. What it keeps of history rows: tests/test_history_graph.py."""
+import ast
 import datetime as dt
+from pathlib import Path
 import sys
 import unittest
 from unittest.mock import patch
@@ -107,6 +109,28 @@ class Kept(unittest.TestCase):
         with self.store.connect() as db:  # kept before the last weekly refresh
             db.execute('UPDATE graph_probable SET at=?', (kept.fresh_since(tg.NOW, graph.owner_tz(tg.CONFIG)) - 1,))
         self.assertEqual(self.same_as_full(), 1)
+
+
+    def test_a_history_record_keeps_every_metadata_key_the_graph_reads(self):
+        """Each key the Graph's readers name on a message's metadata (m.get('k'), m['k'], 'k' in m) is one kept.KEYS
+        keeps: a key read but not kept would read as missing on every history row that comes from a record."""
+        root = Path(__file__).resolve().parent.parent
+        named = set()
+        for name in ('graph.py', 'signal_store.py', 'mail_senders.py', 'graph_joins.py', 'verified_sender.py', *(
+                str(p.relative_to(root)) for p in (root / 'machine' / 'graph').glob('*.py'))):
+            for node in ast.walk(ast.parse((root / name).read_text())):
+                if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == 'get':
+                    holder, key = node.func.value, node.args[0] if node.args else None
+                elif isinstance(node, ast.Subscript):
+                    holder, key = node.value, node.slice
+                elif isinstance(node, ast.Compare) and isinstance(node.ops[0], (ast.In, ast.NotIn)):
+                    holder, key = node.comparators[0], node.left
+                else:
+                    continue
+                if isinstance(holder, ast.Name) and holder.id in ('m', 'meta', 'metadata') and isinstance(key, ast.Constant) and isinstance(key.value, str):
+                    named.add(key.value)
+        import verified_sender
+        self.assertEqual(sorted((named | {verified_sender.KEY}) - kept.KEYS), [])
 
 
 if __name__ == '__main__':

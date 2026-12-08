@@ -12,9 +12,14 @@ from graph import (
     person_name, plain_name, relayed, resources, room_like, thread_key, touches,
 )
 from mail_senders import addresses, automated, list_unsubscribes, mass_mail, owner_kept, relay
+from machine.graph.kept import records
 
 
-def read_identities(db, signals, old, owner, current, config, past):
+def read_identities(db, signals, old, owner, current, config, records_kept):
+    """records_kept: what graph_history_records holds of each history row in old (machine/graph/kept.py history), None when
+    the build reads no history. Its last item: the records to keep of them (kept.records)."""
+    past = {r[0] for r in old}
+    made = {}  # history row -> (touches, whether its sender is someone the owner wrote to) worked out again here
     unsubscribes = list_unsubscribes(db, signals + old, owner)
     kept = owner_kept(db)  # whoever the owner's word or work is on stays a person, whatever their mail looks like
     mailings = mail_senders.Hidden(current, HALF_LIFE['person'], FLOOR)  # the senders it leaves out
@@ -69,7 +74,7 @@ def read_identities(db, signals, old, owner, current, config, past):
             continue
         if kind == 'gmail.message' and (m.get('list_unsubscribe') or m.get('list_id') or automated(m)):
             listed |= {'email:' + a for _, a in addresses(m.get('from'))[:1]}
-        found = [t for t in touches(kind, m, owner, wrote_to) if not (t[0].startswith('email:') and t[0].rsplit('@', 1)[1] in warmup) and t[0] not in rooms and not gone(t[0])
+        found = [t for t in _touches(event_id, kind, m, owner, wrote_to, records_kept, made) if not (t[0].startswith('email:') and t[0].rsplit('@', 1)[1] in warmup) and t[0] not in rooms and not gone(t[0])
                  and not (t[0].startswith('email:') and t[0] not in people_kept and room_like(t[0][6:], t[1]))]
         if kind == 'gmail.message' and found and found[0][3] in ('them', 'seen') and not {event_id, found[0][0]} & kept and (why := mass_mail(
                 m, found[0][0][6:], found[0][1], org_from_name(found[0][1], found[0][0].rsplit('@', 1)[1]), wrote_to)):
@@ -97,5 +102,19 @@ def read_identities(db, signals, old, owner, current, config, past):
                     said_orgs[identifier.rsplit('@', 1)[1]][org] += 1
             if identifier.startswith('x:') and m.get('screen_name') and not m.get('from_me'):
                 x_names[identifier] = m['screen_name']
-    return (kept, mailings, listed, warmup, gone, per_event, names, x_names, crm_names, paying_names, said_orgs,
-            appears, owner_events, headlines, keys, senders, wrote, called - elsewhere)
+    return (kept, mailings, listed, warmup, gone, per_event, names, x_names, crm_names, paying_names, said_orgs, appears,
+            owner_events, headlines, keys, senders, wrote, called - elsewhere,
+            None if records_kept is None else records(old, records_kept, made, int(current.timestamp())))
+
+
+def _touches(event_id, kind, m, owner, wrote_to, kept, made):
+    """graph.touches, as a history row's record has them while its sender is as much someone the owner wrote to as
+    when they were worked out (the one thing about the rest of the mail they rest on)."""
+    if kept is None or event_id not in kept:
+        return touches(kind, m, owner, wrote_to)
+    probe = kind == 'gmail.message' and any(a in wrote_to for _, a in addresses(m.get('from'))[:1])
+    had = kept[event_id][1]
+    if had is not None and had[1] == probe:
+        return had[0]
+    made[event_id] = (touches(kind, m, owner, wrote_to), probe)
+    return made[event_id][0]
