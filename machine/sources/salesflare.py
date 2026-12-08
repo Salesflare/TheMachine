@@ -289,6 +289,7 @@ SALESFLARE_NOTES_CHECKS = (dt.timedelta(hours=2), dt.timedelta(days=1), dt.timed
 SALESFLARE_NOTES_FRESH = dt.timedelta(days=1)
 SALESFLARE_FULL_EVERY = 7 * 86400  # seconds between full rounds (see sync_salesflare)
 SALESFLARE_NOTES_WATCHED = 2000  # meetings at most; the ones furthest out go first
+SALESFLARE_MEETING_TYPES = ['meeting-live', 'meeting-phone']  # sent as types=...&types=...
 
 
 def salesflare_watch_notes(state, crm_id, meetings, stamp):
@@ -631,7 +632,8 @@ def sync_salesflare(store, config, account, source=None):
                     state['joined_accounts'] = joined[-500:]
                     LOG.info('salesflare joined account=%s pipeline=%s', crm_id, pipeline)
             emails = salesflare_feed(source, crm_id, 'email', since, until) if email_ids is None or crm_id in email_ids else []
-            meetings = [(k, item) for k in ('meeting-live', 'meeting-phone') for item in salesflare_feed(source, crm_id, k, meeting_since, until)]
+            # Both kinds in one read: each feed read with meetings is one full meetings query on Salesflare's side.
+            meetings = salesflare_feed(source, crm_id, SALESFLARE_MEETING_TYPES, meeting_since, until)
         except SourceError as error:
             if salesflare_hiccup(error):
                 # One slow account must not block the window: Salesflare's feed now and then hangs until its gateway
@@ -703,7 +705,7 @@ def sync_salesflare(store, config, account, source=None):
         for field, listed_stamp in zip(SALESFLARE_SEEN_FIELDS, (window.get('stamps') or {}).get(str(crm_id)) or ()):
             if listed_stamp:  # read in full at this date: not read again until it changes (or a full round)
                 seen.setdefault(field, {})[str(crm_id)] = listed_stamp
-        salesflare_watch_notes(state, crm_id, [item for _, item in meetings], until)
+        salesflare_watch_notes(state, crm_id, meetings, until)
         if state.pop('feed_off', None):  # one read succeeded: the feed is on again, and the round goes on as usual
             LOG.info('salesflare feed on again account=%s', account['id'])
         for item in emails:
@@ -718,7 +720,7 @@ def sync_salesflare(store, config, account, source=None):
             skipped += event is None
             if event is None and email_subject_excluded(config, (item.get('email') or {}).get('subject')):
                 excluded.add('email:' + str(item['id']))
-        for _, item in meetings:
+        for item in meetings:
             try:
                 event = salesflare_meeting_event(account, info, contacts, item)
             except SourceError as error:
