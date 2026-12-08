@@ -248,6 +248,13 @@ fn look(app: &AppHandle) -> Result<(), String> {
     }
     let missed = if found.is_ok() { 0 } else { shared.missed.load(Ordering::Relaxed) + 1 };
     shared.missed.store(missed, Ordering::Relaxed);
+    if machine::soon(found.as_ref().err().map(String::as_str), missed) {
+        let app = app.clone(); // whoever looked: the looker may be waiting its usual time
+        std::thread::spawn(move || {
+            std::thread::sleep(AGAIN);
+            app.state::<Shared>().look_soon();
+        });
+    }
     if found.as_ref().is_err_and(|e| machine::quiet(e, missed)) && shared.problem.lock().unwrap().is_none() {
         return Ok(()); // asked again soon (AGAIN); what the box shows stays
     }
@@ -1198,9 +1205,7 @@ fn watch(app: AppHandle) {
     let looking = app.clone();
     let looker = std::thread::spawn(move || loop {
         let _ = look(&looking);
-        let shared = looking.state::<Shared>();
-        let soon = machine::soon(shared.problem.lock().unwrap().as_deref(), shared.missed.load(Ordering::Relaxed));
-        std::thread::park_timeout(if soon { AGAIN } else { LOOK });
+        std::thread::park_timeout(LOOK);
     });
     *app.state::<Shared>().looker.lock().unwrap() = Some(looker.thread().clone());
     #[cfg(windows)]
