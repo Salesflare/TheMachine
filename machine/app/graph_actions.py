@@ -908,6 +908,10 @@ class GraphActionsApp:
                     self.gbrain_after_build = True
                 self.graph_dirty.set()
                 self.stop.wait(GRAPH_RETRY_SECONDS)
+            except graph_apart.Stopped as stopped:
+                if not (stopped.shutdown or self.stop.is_set()):  # the service stopping took the child with it: no error
+                    LOG.error('graph error=%s signal=%s', type(stopped).__name__, stopped.signal)  # Killed: out of memory
+                wait = 1800
             except Exception as error:
                 LOG.error('graph error=%s', type(error).__name__)
                 wait = 1800

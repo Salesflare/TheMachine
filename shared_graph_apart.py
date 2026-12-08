@@ -17,6 +17,7 @@ import io
 import logging
 import os
 import pickle
+import signal
 import sqlite3
 import subprocess
 import sys
@@ -24,10 +25,31 @@ import timeutil
 
 LOG = logging.getLogger('personal-assistant')
 TIMEOUT = 900  # seconds: a child that takes longer is stopped, and this round collects in-process as before
+# The signals a stopping service sends: systemd stops the whole cgroup at once (KillMode=control-group), the child too,
+# often before the server's own SIGTERM handler has set its stop flag; Ctrl-C reaches the child's process group alike
+SHUTDOWN = (signal.SIGTERM, signal.SIGINT)
 
 
 class Stopped(Exception):
-    """A child (this one or graph_apart's) was stopped by a signal: nothing this round, and nothing in-process either."""
+    """A child (this one or graph_apart's) was stopped by a signal: nothing this round, and nothing in-process either.
+    signal: its number; shutdown: one the service's own stop sends, so no error of ours."""
+
+    def __init__(self, signal=None):
+        super().__init__()
+        self.signal = signal
+
+    @property
+    def shutdown(self):
+        return self.signal in SHUTDOWN
+
+
+class Killed(Stopped):
+    """Stopped by SIGKILL while the service runs on: the kernel's or systemd-oomd's out-of-memory kill, a memory signal."""
+
+
+def stopped(returncode):
+    """The Stopped for a child's negative returncode (-N: signal N)."""
+    return (Killed if -returncode == getattr(signal, 'SIGKILL', 9) else Stopped)(-returncode)
 
 
 class _Plain(pickle.Unpickler):
@@ -86,7 +108,7 @@ def run(store, scope_args, keys, secret, kept, grants, reads=False):
         return None
     if child.returncode < 0:
         LOG.warning('shared graph collect skipped reason=child_stopped code=%s', child.returncode)
-        raise Stopped()
+        raise stopped(child.returncode)
     if child.returncode != 0:
         # the error's type only (the last line's start): never anything it read
         LOG.warning('shared graph collect in-process reason=child_exit code=%s error=%s', child.returncode,
