@@ -209,6 +209,7 @@ class TalkApp:
         given = args.get('args') if isinstance(args.get('args'), dict) else {}
         if tool == 'pick_items':
             return {'output': self.talk_pick_items(args.get('id'), talk_live.subject(found), given)}
+        self.talk.drop_picks_confirm(args.get('id'))   # another tool after the readback: its yes no longer answers it
         out = self.talk_tool(talk_live.subject(found), tool, given, ids=bool(found.get('main')))
         if tool == 'todo_details' and out.get('items'):  # the picks said so far in this conversation
             picks = self.talk.picks(args.get('id'), talk_live.subject(found))
@@ -238,6 +239,7 @@ class TalkApp:
         for p in given:
             picks[p['item']] = '' if p['pick'] == 'none' else p['pick']
         if not any(picks.values()):
+            self.talk.drop_picks_confirm(talk_id, {sid: picks})
             return {'error': 'Nothing is picked yet. Ask what to do with them.'}
         asked = talk_live.pick_question(cleanup, picks)
         self.talk.ask_picks(talk_id, sid, picks, talk_live.pick_digest(cleanup), asked, int(time.time() * 1000))
@@ -518,7 +520,8 @@ class TalkApp:
             # that needs the screen, so the voice says so and goes on instead of getting stuck
             cleanup = view.get('cleanup')
             items = talk_live.pick_view(cleanup, {i['n']: i.get('pick') or '' for i in cleanup['items']}) if cleanup else []
-            screen = '' if items or not full else talk_live.screen_step(view, full['status'], full['body'], bool(self.talk_drafts(suggestion_id)), next_actions.label)
+            runs = full and (full['status'] != 'prepared' or card['preparation_status'] == 'blocked' or talk_live.answered(full['outcome']))
+            screen = '' if items or not full else talk_live.screen_step(view, full['status'], full['body'], bool(self.talk_drafts(suggestion_id)), next_actions.label, runs)
             # The draft's text isn't here: read_draft reads it out (and keeps that it was), so it is never told twice
             return {'title': card['title'] if card else '', 'state': state, 'messages': said[-25:],
                     **({'kind': cleanup['kind'], 'items': items, 'items_note': talk_live.ITEMS_NOTE} if items else {}),
