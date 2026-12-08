@@ -62,7 +62,7 @@ Android应用还可以将手机通知发送到你的Machine，让任何应用中
 
 ## Wear OS手表
 
-Android应用内置适用于Wear OS 4及更高版本的配套应用，无需单独登录。你可以在手腕上完整使用[实时对话](talk-live.md#on-your-watch)，还可以使用复杂功能、磁贴和待办列表（**对话**、**标记为已完成**和**稍后处理**），并录制会议笔记。详见[Wear OS手表应用](wear-os.md)。
+Android应用内置适用于Wear OS 4及更高版本的配套应用，无需单独登录。你可以在手腕上完整使用[实时语音对话](talk-live.md#on-your-watch)，还可以使用复杂功能、磁贴和待办列表（**对话**、**标记为已完成**和**稍后处理**），并录制会议笔记。详见[Wear OS手表应用](wear-os.md)。
 
 ## 分享到The Machine
 
