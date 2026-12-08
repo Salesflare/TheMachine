@@ -78,7 +78,7 @@
     line.classList.toggle('error', !!s.problem);
     line.classList.toggle('greeting', !!s.machine && !s.problem);
     if (!s.machine || s.problem) {
-      line.textContent = !s.machine ? t.signedOut : fill({notowner: t.notIn, off: t.isOff}[s.problem] || t.cantReach, new URL(s.machine).host);
+      line.textContent = !s.machine ? t.signedOut : fill({notowner: t.notIn, off: t.isOff, restarting: t.restarting}[s.problem] || t.cantReach, new URL(s.machine).host);
       return;
     }
     const [plain, named] = known && !count ? t.nothing : t.hello[hour >= 5 && hour < 12 ? 'morning' : hour >= 12 && hour < 18 ? 'afternoon' : 'evening'];
