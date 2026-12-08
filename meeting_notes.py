@@ -307,7 +307,7 @@ def read(db, event_id, offset=0, limit=READ_CHARS, field=None):
     """A meeting and its two records: notes and transcript, each the one added to it ({text, by, at, chars,
     next_offset}, and written_from when The Machine wrote the notes from the transcript, via 'wear' for the owner's watch recording; the transcript also with minutes, how long it runs) or None, and the meeting app's that match it
     under zoom, google_meet, teams and granola ({notes, transcript, url}, each item with its own url, or None). field ('notes' or 'transcript') reads only that one, from offset.
-    Without Zoom's own notes, Zoom's notes mail of the meeting (meeting_mail.zoom_mail_notes): its summary as zoom's
+    Without Zoom's own notes, Zoom's verified notes mail of the meeting (meeting_mail.zoom_mail_notes): its summary as zoom's
     notes (mail: True), or with only a link, notes_link {app, url}."""
     event = meeting(db, event_id)
     if not event:
