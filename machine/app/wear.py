@@ -13,7 +13,8 @@
   at that time when exactly one meeting overlaps it (meeting_notes.match, overlap_only: time is its only evidence),
   else keeps it as its own notes; saves the verbatim transcript through meeting_notes and
   Store.save_meeting_notes, and starts structured note generation (meeting_writer) so notes and follow-up to-dos flow
-  through the same pipeline other meeting notes use."""
+  through the same pipeline other meeting notes use. The owner recorded it, so a step nobody else took on is theirs
+  (meeting_writer._recorder); once the notes are written, wear_notes_ready points to them with a to-do."""
 from __future__ import annotations
 
 import base64
@@ -31,6 +32,7 @@ import wave
 import agent_jobs
 import i18n
 import locale_prefs
+import meeting_mail
 import meeting_notes
 import meeting_writer
 import notify
@@ -41,7 +43,7 @@ from machine.app.new_cards import owner_card_area
 from machine.cards import NOT_FOR_OWNER_SQL
 from machine.delivery.push import app_next_step
 from machine.owner_error import OwnerError
-from machine import todo_states
+from machine import owner_name, todo_states
 from models import has_model
 from sources import CALENDAR_SERVICES
 from timeutil import local_tz, now
@@ -323,7 +325,7 @@ class WearApp:
             if event:
                 has_prior = bool(meeting_notes.added(db, event, meeting_notes.TRANSCRIPT))
                 db.execute('BEGIN IMMEDIATE')
-                saved, write = meeting_notes.plan(db, event['id'], transcript, 'owner', stamp, append=has_prior, field='transcript')
+                saved, write = meeting_notes.plan(db, event['id'], transcript, 'owner', stamp, append=has_prior, field='transcript', via='wear')
                 if write:
                     saved.update(self.store.save_meeting_notes(db, write))
                 writing = False
@@ -379,7 +381,8 @@ class WearApp:
         stand_in = getattr(self, 'notes_model', None)
         run = (lambda prompt: stand_in(self.config, prompt)) if stand_in else self.meeting_write_model
         lang = locale_prefs.language_of(self.config)
-        meeting = {'title': title, 'start': started_at, 'attendees': []}
+        with self.store.connect() as db:  # the owner recorded it: a step nobody took is theirs (meeting_writer._recorder)
+            meeting = {'title': title, 'start': started_at, 'attendees': [], 'recorded_by': owner_name.full_name(self.config, db)}
         minutes = max(1, round(duration / 60)) if duration else None
         pieces = meeting_writer.chunks(transcript)
         try:
@@ -405,6 +408,31 @@ class WearApp:
         with self.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             row = db.execute('SELECT id FROM events WHERE account_id=? AND source_id=?', (account_id, source_id)).fetchone()
-            self.store.save_meeting_notes(db, ('update', row['id'], record) if row else ('insert', record))
+            saved = self.store.save_meeting_notes(db, ('update', row['id'], record) if row else ('insert', record))
         if getattr(self, 'graph_dirty', None):
             self.graph_dirty.set()
+        at = (meeting_notes.stamp(started_at) or meeting_notes.stamp(stamp)).astimezone(local_tz()).strftime('%H:%M')
+        self.wear_notes_ready(saved.get('notes_id'), i18n.t('Notes from your {} recording', at))
+
+    def wear_notes_ready(self, notes_id, title):
+        """A watch recording's notes are written: where to find them. An open to-do from the same meeting
+        (meeting_mail.same_meeting_cards) takes them quietly as its evidence (meeting_mail.joins_quietly); else a to-do
+        `title` whose source opens them, their summary as its body, on the list now since the owner just recorded it.
+        Its phone notification, which the watch shows too, says Notes ready (push.notes_ready). The follow-ups are the
+        review's, as for any meeting's notes. Never raises: the notes are saved whatever happens here."""
+        try:
+            with self.store.connect() as db:
+                row = db.execute('SELECT account_id,body FROM events WHERE id=? AND deleted=0', (notes_id,)).fetchone()
+                same = meeting_mail.same_meeting_cards(db, [notes_id], limit=1) if row else []
+                card = same and db.execute('SELECT id,dedupe_key,title,body FROM suggestions WHERE id=?', (same[0]['id'],)).fetchone()
+            if not row:
+                return None
+            if card:
+                self.store.suggest(card['dedupe_key'], card['title'], card['body'], [notes_id], card_id=card['id'], match=True)
+                return card['id']
+            # work=False: only a new to-do's delivery reads it, and the owner just recorded this, so no hold for a work day
+            return self.store.suggest(meeting_writer.READY_KEY + str(notes_id), notify.clip(title, 90), meeting_writer.summary(row['body']),
+                                      [notes_id], work=False, owner_step=True)['id']
+        except Exception as error:  # noqa: BLE001 - the notes are saved; only the pointer to them is missing
+            LOG.warning('wear notes to-do not made error=%s', type(error).__name__)
+            return None

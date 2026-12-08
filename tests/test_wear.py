@@ -288,6 +288,82 @@ class WearBackendTest(unittest.TestCase):
         self.assertEqual(nt['body'], NOTES)
         self.assertLess(nt['analyzed_version'], nt['version'])
 
+    def test_unmatched_recording_notes_get_a_to_do_that_opens_them_and_say_notes_ready(self):
+        """The owner recorded it: a step nobody took on is theirs, by name, in the shared notes prompt. Once the notes
+        are written a to-do points to them (its source is the notes), on the list now; its phone notification, which the
+        watch shows too, says Notes ready with the recording's title. The review still reads the notes for follow-ups."""
+        self.app.config['owner_name'] = 'Alex Kim'
+        prompts = []
+        self.app.notes_model = lambda config, prompt: (prompts.append(prompt), NOTES)[1]
+        self.act('wear_meeting_finish', {'session_id': 'sess_ready123', 'started_at': '2026-12-07T16:00:00+00:00',
+                                         'ended_at': '2026-12-07T16:20:00+00:00',
+                                         'segments': [{'seq': 0, 'text': 'I will research it. You should do that.', 'seconds': 30.0}]})
+        self.app._wear_notes_thread.join(10)
+        self.assertIn('Alex Kim recorded this meeting and was in it', prompts[0])
+        self.assertIn('**Alex Kim** first, never "Unassigned"', prompts[0])
+        with self.store.connect() as db:
+            notes = db.execute("SELECT id,version,analyzed_version FROM events WHERE source_id='wear:sess_ready123:notes'").fetchone()
+            card = db.execute('SELECT * FROM suggestions').fetchone()
+        self.assertEqual(card['title'], 'Notes from your 16:00 recording')
+        self.assertEqual(json.loads(card['event_ids']), [notes['id']])
+        self.assertEqual(card['body'], 'Reviewed Q1 hiring.')
+        self.assertEqual((card['status'], card['owner_step'], card['deliver_after']), ('pending', 1, None))
+        self.assertEqual(card['source_line'], 'Source: meeting notes · Mon, Dec 7')  # it opens the notes
+        self.assertLess(notes['analyzed_version'], notes['version'])  # the review makes the follow-ups from them
+        self.assertIn(card['id'], [t['id'] for t in self.act('wear_todos', {})['todos']])
+        from machine.delivery import push
+        notice = push.app_notice(self.store, self.app.config, card['id'], 'new', version=2)
+        self.assertEqual((notice['title'], notice['body']), ('Notes ready: Recorded meeting (Dec 07, 16:00)', 'Reviewed Q1 hiring.'))
+        # Written again (the same session asked twice): still one to-do
+        self.app.wear_notes_ready(notes['id'], 'Notes from your 16:00 recording')
+        with self.store.connect() as db:
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM suggestions').fetchone()[0], 1)
+
+    def test_matched_recording_notes_join_the_meetings_open_to_do_or_get_their_own(self):
+        guests = [{'email': 'owner@acme.example', 'self': True}, {'email': 'sam@acme.example', 'displayName': 'Sam Lee'}]
+        self.store.commit_page('cal', {}, [
+            a.calendar_event(CAL, raw_event('ev1', 'Hiring sync', '2026-12-07T14:00:00+00:00', '2026-12-07T15:00:00+00:00', attendees=guests), 'UTC'),
+            a.calendar_event(CAL, raw_event('ev2', 'Pricing review', '2026-12-07T11:00:00+00:00', '2026-12-07T12:00:00+00:00', attendees=guests), 'UTC')])
+        # Hiring sync already has a to-do from Zoom's transcript of it
+        self.store.commit_page('cal', {}, [
+            {'account_id': 'cal', 'source_id': 'transcript:1', 'kind': 'zoom.transcript', 'occurred_at': '2026-12-07T14:01:00+00:00',
+             'title': 'Hiring sync', 'body': 'Sam: I will post the job.',
+             'metadata': {'start_at': '2026-12-07T14:01:00+00:00', 'end_at': '2026-12-07T14:58:00+00:00'}, 'deleted': False}])
+        with self.store.connect() as db:
+            ids = {r['source_id']: r['id'] for r in db.execute('SELECT id,source_id FROM events')}
+        early = self.store.suggest('k:post', 'Post the backend job', 'Agreed in the hiring sync.', [ids['transcript:1']], match=True)
+        prompts = []
+        self.app.notes_model = lambda config, prompt: (prompts.append(prompt), NOTES)[1]
+        self.app.config['owner_name'] = 'Alex Kim'
+        segments = [{'seq': 0, 'text': 'Who posts the job?', 'seconds': 30.0}]
+        for sid, start, end in (('sess_hiring12', '2026-12-07T14:05:00+00:00', '2026-12-07T14:40:00+00:00'),
+                                ('sess_pricing1', '2026-12-07T11:05:00+00:00', '2026-12-07T11:40:00+00:00')):
+            self.assertTrue(self.act('wear_meeting_finish', {'session_id': sid, 'started_at': start, 'ended_at': end, 'segments': segments})['matched'])
+            self.app._meeting_write_thread and self.app._meeting_write_thread.join(10)
+        self.assertTrue(all('**Alex Kim** first' in p for p in prompts) and len(prompts) == 2)
+        with self.store.connect() as db:
+            notes = {r['source_id']: r['id'] for r in db.execute("SELECT id,source_id FROM events WHERE kind='meeting.notes'")}
+            cards = {r['id']: r for r in db.execute('SELECT * FROM suggestions')}
+            via = meeting_notes.read(db, ids['ev1'], 0, 100)['transcript']['via']
+        self.assertEqual(via, 'wear')
+        self.assertEqual(len(cards), 2)
+        # Hiring sync's notes joined its open to-do quietly, as the same meeting's record
+        self.assertIn(notes[f"notes:{ids['ev1']}"], json.loads(cards[early['id']]['event_ids']))
+        self.assertEqual(cards[early['id']]['title'], 'Post the backend job')
+        # Pricing review had none: a to-do of its own that opens them
+        own = next(c for i, c in cards.items() if i != early['id'])
+        self.assertEqual((own['title'], json.loads(own['event_ids'])), ('Notes from Pricing review', [notes[f"notes:{ids['ev2']}"]]))
+
+    def test_notes_from_anywhere_else_keep_unassigned(self):
+        import meeting_writer
+        plain = meeting_writer.notes_prompt({'title': 'Sync', 'start': '2026-12-07', 'attendees': []}, 30, 'text', 'en')
+        self.assertNotIn('recorded this meeting', plain)
+        self.assertIn('"Unassigned" when nobody took it', plain)
+        nameless = meeting_writer.part_prompt({'title': 'Sync', 'start': '2026-12-07', 'recorded_by': ''}, 30, 'text', 1, 2, 'en')
+        self.assertIn('The owner recorded this meeting and was in it', nameless)
+        self.assertIn('**Me** first', nameless)
+        self.assertEqual(meeting_writer.summary('## Summary\nWe met.\n\n## Decisions\n- None'), 'We met.')
+
     def test_meeting_chunk_validation_and_http_upload_headers(self):
         with self.assertRaises(ValueError):
             self.act('wear_meeting_chunk', {'session_id': 'bad', 'seq': 0, 'data': wav_b64(1.0)})

@@ -13,6 +13,7 @@ import urllib.parse
 import agent_jobs
 import fleet
 import i18n
+import meeting_writer
 from machine.cards import NOT_FOR_OWNER_SQL, ask_question, needs_owner, plain
 from machine.config import LOG, ROOT, WORKSPACE
 from machine.delivery import desk
@@ -154,6 +155,16 @@ def shown_as_reminder(row):
     return bool(row.get('reminder') and not row.get('_first'))
 
 
+def notes_ready(db, row):
+    """What the notes a to-do points to are of, when it is the to-do for a watch recording's notes (machine/app/wear.py:
+    the recording's or the meeting's title), else None. Its notification says Notes ready with it."""
+    key = str(row.get('dedupe_key') or '')
+    if not key.startswith(meeting_writer.READY_KEY) or not key[len(meeting_writer.READY_KEY):].isdigit():
+        return None
+    found = db.execute('SELECT title FROM events WHERE id=?', (int(key[len(meeting_writer.READY_KEY):]),)).fetchone()
+    return ' '.join(str(found['title'] or '').split()) or None if found else None
+
+
 def push_notify(store, config, row, sender=None):
     """Phone notification for the installed dashboard app, next to the Telegram one
     . Best effort: never changes the Telegram delivery state."""
@@ -183,10 +194,17 @@ def push_notify(store, config, row, sender=None):
         payload['_state'] = 'ready' if ready and not needs else 'needs'
     else:
         reminder = shown_as_reminder(row)
-        payload = {'title': (i18n.t('Reminder: {}', row['title']) if reminder else row['title']) if text else i18n.t('Reminder') if reminder else i18n.t('New to-do'),
-                   'body': plain(row['body']) if text else '', 'url': notify.todo_link(root, row['id'])}
-        payload['_line'] = (notify.app_line_text('Reminder: {}' if reminder else 'New to-do: {}', row['title']) if text
-                            else i18n.t('Reminder') if reminder else i18n.t('New to-do'))
+        with store.connect() as db:
+            ready = None if reminder else notes_ready(db, row)
+        if ready:  # a watch recording's notes: what they are of, as the watch shows it
+            payload = {'title': i18n.t('Notes ready: {}', ready) if text else i18n.t('Notes ready'),
+                       'body': plain(row['body']) if text else '', 'url': notify.todo_link(root, row['id']),
+                       '_line': notify.app_line_text('Notes ready: {}', ready) if text else i18n.t('Notes ready')}
+        else:
+            payload = {'title': (i18n.t('Reminder: {}', row['title']) if reminder else row['title']) if text else i18n.t('Reminder') if reminder else i18n.t('New to-do'),
+                       'body': plain(row['body']) if text else '', 'url': notify.todo_link(root, row['id'])}
+            payload['_line'] = (notify.app_line_text('Reminder: {}' if reminder else 'New to-do: {}', row['title']) if text
+                                else i18n.t('Reminder') if reminder else i18n.t('New to-do'))
         if notify.kind_of(row) == 'result':  # a reminder for a prepared or stuck to-do: ready or needs-you, as a result says
             payload['_state'] = 'ready' if row.get('status') == 'prepared' and not row.get('needs_owner') else 'needs'
     payload['tag'] = row['id']  # a newer notification for the same card replaces the older one
@@ -451,6 +469,7 @@ def app_notice(store, config, tag, kind=None, version=1):
         browser = (store.suggestion_result(row, db).get('preparation_browser') or {}) if blocked else {}
         row['needs_owner'] = needs_owner(row, db)
         ready_lead = result_lead(db, row)
+        notes_of = notes_ready(db, row)
     if row.get('preparation_status') == agent_jobs.WORKING:  # a job handed off after a stuck run is on it: not Stuck
         lead, buttons = 'Working', ['snooze', 'done']
     elif row['status'] == 'prepared':
@@ -473,6 +492,8 @@ def app_notice(store, config, tag, kind=None, version=1):
              'Reminder': ('Reminder: {}', t('Reminder')), 'Working': ('Working: {}', t('Working'))}
     if lead == 'Ready' and text:  # what it is about leads; the line under it says what is ready (a draft, a result)
         title = notify.clip(row['title'], notify.APP_LINE)
+    elif lead == 'New to-do' and notes_of:  # a watch recording's notes (notes_ready): the watch shows this line too
+        title = notify.app_line_text('Notes ready: {}', notes_of) if text else t('Notes ready')
     elif lead:
         title = notify.app_line_text(leads[lead][0], row['title']) if text else leads[lead][1]
     else:  # what it is is in its title ("Waiting on Sam: the quote"): nothing in front
