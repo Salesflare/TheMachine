@@ -11,7 +11,8 @@ const {chromium}=await import('./browser.mjs');
 // - a chat that stops after its to-do was dismissed says nothing; one that stops on its own is told once, with its title;
 // - one odd word ("Azk.") changes nothing; a short "yes" is never noise; a few German words are "say that again";
 // - report_bug sends the same report as Help's Report a bug, with context only when the owner agreed;
-// - a send by voice shows Undo with its countdown in Talk; tapping it (or undo_send) cancels every send of that yes.
+// - a send by voice shows Undo with its countdown in Talk; tapping it (or undo_send) cancels every send of that yes;
+// - a cleanup's picks by voice: pick_items asks, nothing is saved before the answer, a yes saves and the list refreshes.
 const dashboard=await dashboardPage();
 const now=new Date().toISOString(),A='a1a1a1a1a1a1a1a1',B='b2b2b2b2b2b2b2b2',C='c3c3c3c3c3c3c3c3',E='e5e5e5e5e5e5e5e5',F='f6f6f6f6f6f6f6f6',G='a7a7a7a7a7a7a7a7',H='b8b8b8b8b8b8b8b8',S='d4d4d4d4d4d4d4d4';
 const DRAFT=(to,rev)=>({kind:'email',label:'Reply',to:[to+'@example.com'],to_name:to,from:'me@example.com',subject:'Re: Thursday',body:`Hi ${to}, Thursday works. See you then.`,revision:rev,account_id:'mail'});
@@ -26,10 +27,10 @@ const reset=()=>{cards=[
  {id:G,title:'Find the insurance policy number',body:'For the claim.',status:'pending',scope:'personal',created_at:now,event_ids:[7]},
  {id:S,title:'Renew the parking permit',body:'Expires Friday.',status:'pending',scope:'personal',created_at:now,event_ids:[10]}]};
 const state=()=>({talk_ready:true,hours:{days:[1,2,3,4,5],start:'08:00',end:'23:00',morning:'09:00',timezone:'Europe/Brussels',digest_at:'08:30'},suggestions:cards,promises:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],review_live:{runs:[]},connectors:[],fleet:{on:false,fleets:[]}});
-const actions=[],outbox=[];let focus=null,asked=null;const polls={};
+const actions=[],outbox=[];let focus=null,asked=null,looks=0,statusHits=0;const polls={};
 const server=createServer(async(req,res)=>{let body='';for await(const c of req)body+=c;const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
- if(url.pathname==='/api/status'){res.end(JSON.stringify(state()));return}
+ if(url.pathname==='/api/status'){statusHits++;res.end(JSON.stringify(state()));return}
  if(url.pathname==='/api/action'){const r=JSON.parse(body);actions.push(r);const a=r.args||{},card=cards.find(c=>c.id===a.suggestion_id);
   const answer={
    talk_start:()=>({id:'feedfeedfeedfeed',via:'signin',limit:1800,warn:1740,main:!!a.main,tools:[],instructions:'You are The Machine.',languages:['en','nl'],turn:{type:'semantic_vad',eagerness:'low',create_response:true,interrupt_response:true},
@@ -39,7 +40,7 @@ const server=createServer(async(req,res)=>{let body='';for await(const c of req)
    talk_focus:()=>{focus=a.suggestion_id;asked=null;return {ok:true}},
    talk_line:()=>({ok:true}),
    // send_status: the Machine's outbox, here the send went out at 11:42 UTC (12:42 in Brussels)
-   talk_tool:()=>({output:a.name==='send_status'?(outbox.push(a.args),{state:'sent',to:'Dana',at:'2026-10-31T11:42:00+00:00',time:'12:42',say:'Sent to Dana at 12:42.'}):{title:cards.find(c=>c.id===focus)?.title||'',drafts:[]}}),
+   talk_tool:()=>({output:a.name==='pick_items'?(asked='picks',looks=0,{question:'Mark as spam: Link Deals. Save these picks?',say:'Say exactly this.'}):a.name==='send_status'?(outbox.push(a.args),{state:'sent',to:'Dana',at:'2026-10-31T11:42:00+00:00',time:'12:42',say:'Sent to Dana at 12:42.'}):{title:cards.find(c=>c.id===focus)?.title||'',drafts:[]}}),
    talk_end:()=>({ok:true}),
    card_new:()=>{const id='c0c0c0c0c0c0c0c0';cards.push({id,title:a.text.split('\n')[0],body:a.text,status:'accepted',origin:'owner',scope:'personal',created_at:now,event_ids:[9]});return {id}},
    decide:()=>{if(!card)return {ok:true};const was=card.status;
@@ -56,7 +57,7 @@ const server=createServer(async(req,res)=>{let body='';for await(const c of req)
    card_chat:()=>{const n=polls[a.suggestion_id]=(polls[a.suggestion_id]||0)+1;const busy=n===2;return {session:true,status:busy?'running':'done',active:busy,cursor:'k',items:[]}},
    talk_ask_send:()=>{if(a.ids){asked='all';return {question:'Send both, to Dana and Sam?',revision:'all',say:'Ask exactly this.'}}
     asked='r1';return {question:'Send it to Dana?',revision:'r1',say:'Ask exactly this.'}},
-   talk_send:()=>{if(!asked)return {status:'not_asked'};const all=asked==='all';asked=null;
+   talk_send:()=>{if(!asked)return {status:'not_asked'};if(asked==='picks'){if(++looks<2)return {status:'no_answer'};asked=null;return {status:'saved',say:'Saved.'}}const all=asked==='all';asked=null;
     return {status:'queued',approval_id:'voice:1',undo_ms:10000,undo_seconds:10,sent:all?[{suggestion_id:A,approval_id:'voice:1',to:'Dana',kind:'email'},{suggestion_id:H,approval_id:'voice:2',to:'Sam',kind:'email'}]:[{suggestion_id:A,approval_id:'voice:1',to:'Dana',kind:'email'}],say:'Queued.'}},
    talk_undo:()=>({ok:true}),
    bug_send:()=>({ok:true,sent:true}),
@@ -181,6 +182,16 @@ try{
    assert.equal(actions.filter(x=>x.action==='card_new').length,1,'a bug report is no to-do');
   }
 
+  if(full){
+   // A spam cleanup by voice: pick_items reads the picks back as one question and saves nothing. The owner's answer may
+   // still be on its way, so send_answer looks again while that question is open; a yes saves, and the list refreshes.
+   await call('open_todo',{id:F});
+   const q=await call('pick_items',{picks:[{item:0,pick:'go'}]});assert.equal(q.question,'Mark as spam: Link Deals. Save these picks?');
+   assert.equal(actions.filter(x=>x.action==='talk_send').length,0,'nothing saved before the answer');
+   const hits=statusHits,saved=await call('send_answer');assert.equal(saved.status,'saved',JSON.stringify(saved));
+   assert.equal(actions.filter(x=>x.action==='talk_send').length,2,'looked again while the question was open');
+   await until(()=>statusHits>hits);
+  }
   // A send by voice: Undo with its countdown in Talk; tapping Undo cancels every send of that yes
   await call('ask_to_send_all',{ids:[A,H]});
   assert.ok(await page.evaluate(()=>window.__dc.sent.some(x=>x.type==='session.update'&&x.session?.audio?.input?.turn_detection?.eagerness==='high')),'a lone yes ends the turn sooner');

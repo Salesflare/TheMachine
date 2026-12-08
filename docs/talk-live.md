@@ -78,7 +78,17 @@ OpenAI's server-side turn detection lets the owner interrupt: the voice stops an
 `talk_live.TOOLS`, called by the voice as Realtime function calls:
 
 - `todo_details`: the to-do's title, state, last 25 messages and who its drafts go to (read only, through `talk_tool`).
-  Never a draft's text: `read_draft` reads one out.
+  Never a draft's text: `read_draft` reads one out. A cleanup to-do (spam or newsletters) also has its open `items`
+  (number, sender, what it is, the pick so far) for `pick_items`. A to-do whose next step Talk can't do (Keep or Cancel
+  on subscriptions, a sign-in in the Machine's browser, a draft to copy, a step like Merge fix or a recipient to pick:
+  `talk_live.screen_step` on the to-do's own view) has `screen`, and the voice says it's one for the screen and moves on.
+- `pick_items`: a cleanup to-do's picks by voice, as the owner meant them ("all spam", "keep the second one"). Nothing
+  changes: the Machine keeps the picks for this conversation and returns one question that reads them back
+  (`talk_live.pick_question`; every sender whose mail moves is named). `send_answer` judges the owner's own words as
+  for a send (`clear_answer`, plus "save" or "them", never a choice: "yes, all spam" is a new pick_items); a clear yes
+  saves them through `routine_cleanup`, the same action as Save picks. The yes must answer the readback itself: another
+  tool, or a later question the owner answered, ends it. A change to the items after the question, or clearing every
+  pick, saves nothing.
 - `find_todos`: to-dos by words in their title, by `state`, or both, each with its state in plain words
   (`talk_live.STATES`: prepared, needs you, preparing, waiting on others, snoozed; the old names ready and to decide
   still work (`STATE_ALIASES`); then `talk_live.LOOKS_DONE`, one the

@@ -288,12 +288,11 @@ function talkLine(v,role,text,item){text=talkNoDash(String(text||'').trim());  /
  if(chat&&chatOpen()?.id===v.sid){chat={...chat,items:[...(chat.items||[]),{kind:role==='user'?'you':'reply',text,via:'live',at:Date.now()}]};paintChat();chatToEnd()}}
 // Before anything that changes something: the owner's latest words must be words. A noise dropped after their last line,
 // or one odd word ("azk" taken as "ask"), gets "Sorry, say that again?" and nothing is done.
-const TALK_CHANGES=['create_todo','todo_action','do_it','undo_last_action','report_bug','ask_machine'];
+const TALK_CHANGES=['end_talk','create_todo','todo_action','do_it','undo_last_action','report_bug','ask_machine'];
 const talkUnclear=(v,e)=>v.dropped.has(v.respFor[e.response_id])||!!v.lastUser&&talkWords(v.lastUser).length===1&&!talkShort(v.lastUser);
 async function talkTool(v,e){let args={},output;try{args=JSON.parse(e.arguments||'{}')}catch{}
  // The owner said they're done: it ends the way End does, once its goodbye has been heard (talkTick)
- if(e.name==='end_talk'&&talkUnclear(v,e)){if(v.dc?.readyState==='open'){v.dc.send(JSON.stringify({type:'conversation.item.create',item:{type:'function_call_output',call_id:e.call_id,output:JSON.stringify({error:'What the owner said wasn’t clear, so Talk goes on.',note:v.notes.again||'Say only: "Sorry, say that again?"'})}}));v.dc.send(JSON.stringify({type:'response.create'}))}return}
- if(e.name==='end_talk'){v.ending=Date.now();if(v.dc?.readyState==='open')v.dc.send(JSON.stringify({type:'conversation.item.create',item:{type:'function_call_output',call_id:e.call_id,output:JSON.stringify({ok:true})}}));return}
+ if(e.name==='end_talk'&&!talkUnclear(v,e)){v.ending=Date.now();if(v.dc?.readyState==='open')v.dc.send(JSON.stringify({type:'conversation.item.create',item:{type:'function_call_output',call_id:e.call_id,output:JSON.stringify({ok:true})}}));return}
  if(TALK_CHANGES.includes(e.name)&&talkUnclear(v,e))output={error:'What the owner said wasn’t clear, so nothing was done.',note:v.notes.again||'Say only: "Sorry, say that again?"'};
  else if(e.name==='ask_chat'){const req=String(args.request||'').trim().slice(0,2000);output=req?await talkAsk(v,req):{error:'Say what to ask.'};if(output.ok&&!output.note)output.note=output.queued?v.notes.queued||v.note:v.note}
  else if(e.name==='list_todos'&&v.main)output=talkList();
@@ -311,7 +310,7 @@ async function talkTool(v,e){let args={},output;try{args=JSON.parse(e.arguments|
  else if(e.name==='read_draft')output=await talkAskSend(v,{...args,read:true});
  else if(e.name==='ask_to_send')output=await talkAskSend(v,args);
  else if(e.name==='send_answer')output=await talkAnswer(v);
- else try{output=(await micPost('talk_tool',{id:v.id,name:e.name,args})).output}catch(err){output={error:err.message}}
+ else try{output=talkAsked(v,(await micPost('talk_tool',{id:v.id,name:e.name,args})).output)}catch(err){output={error:err.message}}
  if(output?.card){const card=output.card;delete output.card;if(talk===v&&v.main){talkLog.push({record:card});talkViewPaint()}}  // open_record: shown in the transcript
  if(talk!==v||v.dc?.readyState!=='open')return;
  v.dc.send(JSON.stringify({type:'conversation.item.create',item:{type:'function_call_output',call_id:e.call_id,output:JSON.stringify(output)}}));
@@ -326,9 +325,9 @@ const talkAsking=v=>!!v.asked&&Date.now()-(v.askedAt||0)<180000;  // the Machine
 // to-do's draft shows (Talk's card, its chat), that one is asked about; else the Machine picks it (its only one, or the
 // number the voice gives). The Machine pins the revision; a changed draft is asked about again.
 async function talkAskSend(v,args={}){const b=args.ids||v.wear?null:talkShown(v);b?.closest('.chat-draft')?.scrollIntoView({block:'nearest'});
- try{const r=await micPost('talk_ask_send',{id:v.id,...(args.ids?{ids:args.ids}:{}),...(b?{revision:b.dataset.smart}:{}),...(Number.isInteger(args.draft)?{draft:args.draft}:{}),...(args.read?{read:true}:{})});
-  if(r.question){v.asked=r.revision||'all';v.askedAt=Date.now();talkEager(v,true)}return r}
+ try{return talkAsked(v,await micPost('talk_ask_send',{id:v.id,...(args.ids?{ids:args.ids}:{}),...(b?{revision:b.dataset.smart}:{}),...(Number.isInteger(args.draft)?{draft:args.draft}:{}),...(args.read?{read:true}:{})}))}
  catch(err){return {error:err.message}}}
+const talkAsked=(v,r)=>{if(r?.question){v.asked=r.revision||'all';v.askedAt=Date.now();talkEager(v,true)}return r};
 // While a yes or no is expected, the turn ends sooner after a short answer (semantic_vad's high eagerness): a lone "yes"
 // isn't left waiting for more, so the owner doesn't say it twice. Otherwise Talk waits patiently (low).
 function talkEager(v,on){if(!v.turn||v.dc?.readyState!=='open'||!!v.eager===on)return;v.eager=on;
@@ -340,7 +339,7 @@ async function talkAnswer(v){let r={status:'not_asked'};
   await v.posting;try{r=await micPost('talk_send',{id:v.id})}catch(err){return {error:err.message}}
   if(!['no_answer','not_asked'].includes(r.status))break;await new Promise(ok=>setTimeout(ok,700))}
  if(r.status==='queued'){v.asked=null;v.sent={items:r.sent||[{suggestion_id:v.sid,approval_id:r.approval_id}],until:Date.now()+(r.undo_ms??(r.undo_seconds||10)*1000)};talkPaint();await refresh();if(chatOpen()?.id===v.sid)chatPoll()}
- else if(!['no_answer','not_asked','unclear'].includes(r.status))v.asked=null;
+ else if(!['no_answer','not_asked','unclear'].includes(r.status)){v.asked=null;if(r.status==='saved')refresh()}
  if(!v.asked)talkEager(v,false);
  return r}
 // What the voice asks the chat goes the way a typed message does (chatSubmit's decideOrWait, so it can wait offline

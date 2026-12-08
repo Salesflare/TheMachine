@@ -39,7 +39,7 @@ A sender you picked **Not spam** for isn’t asked about again in that mailbox. 
 
 **Spam** moves only that email, never the rest of its conversation. Mail through a group or mailing list is looked at fresh each time. What you moved to spam yourself also helps it spot similar mail.
 
-Nothing changes until you confirm on the to-do. Tap a sender to read the email first: it stays unread and nothing changes. From Spam cleanup, its images from the web don’t load, so the sender can’t see it was opened. Senders you decided on aren’t asked again. A day without newsletters or spam makes no to-do, and these to-dos never send a notification.
+Nothing changes until you confirm on the to-do, or say yes in [Talk](talk-live.md). Tap a sender to read the email first: it stays unread and nothing changes. From Spam cleanup, its images from the web don’t load, so the sender can’t see it was opened. Senders you decided on aren’t asked again. A day without newsletters or spam makes no to-do, and these to-dos never send a notification.
 
 Once every sender is decided, the to-do says it’s finished and **Mark done** is on it.
 

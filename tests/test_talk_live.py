@@ -13,6 +13,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 import dashboard_parts
+import mail_cleanup
 import timeutil
 from seams import patch_everywhere  # noqa: E402
 
@@ -341,7 +342,7 @@ class Tools(unittest.TestCase):
     def test_reading_tools_the_chat_and_a_confirmed_send(self):
         names = [tool['name'] for tool in t.TOOLS]
         self.assertEqual(names, ['todo_details', 'find_todos', 'ask_chat', 'create_todo', 'todo_action', 'undo_last_action', 'read_draft', 'ask_to_send', 'send_answer',
-                                 'send_status', 'undo_send', 'report_bug', 'end_talk'])
+                                 'send_status', 'undo_send', 'report_bug', 'pick_items', 'end_talk'])
         self.assertIn('never sends', [tool for tool in t.TOOLS if tool['name'] == 'ask_chat'][0]['description'])
         self.assertIn('a clear yes to your confirm question', t.ASK_NOTE)
 
@@ -654,7 +655,7 @@ class Api(unittest.TestCase):
                          ['list_todos', 'open_todo', 'todo_details', 'find_todos', 'search', 'open_record', 'calendar', 'recall', 'read_around',
                           'filter_messages', 'machine_status',
                           'ask_chat', 'create_todo', 'do_it', 'todo_action', 'undo_last_action', 'ask_machine', 'read_draft',
-                          'ask_to_send', 'ask_to_send_all', 'send_answer', 'send_status', 'undo_send', 'report_bug', 'end_talk'])
+                          'ask_to_send', 'ask_to_send_all', 'send_answer', 'send_status', 'undo_send', 'report_bug', 'pick_items', 'end_talk'])
         action = [x for x in started['tools'] if x['name'] == 'todo_action'][0]['parameters']['properties']['action']['enum']
         self.assertFalse([x for x in action if 'send' in x or 'approve' in x])   # a to-do's buttons, never a send
         for words in ('Start with list_todos', 'One to-do at a time', 'never say something was sent unless a tool says so',
@@ -1585,6 +1586,168 @@ class Api(unittest.TestCase):
         self.assertEqual(items[1]['via'], 'live')
         with self.store.connect() as db:   # nothing in the decisions: talking never decides
             self.assertEqual(db.execute('SELECT count(*) FROM decisions').fetchone()[0], 0)
+
+
+class Picks(unittest.TestCase):
+    """A cleanup to-do by voice (pick_items, then send_answer): the voice gets the items, the picks are read back in one
+    question, and only the owner's clear yes saves them, the way Save picks does. Talk can't do every to-do's step: one
+    that needs the screen says so (screen), so the voice moves on instead of getting stuck."""
+    setUp_api, act, DRAFT = Api.setUp, Api.act, Api.DRAFT
+    SPAM = 'd' * 16
+    ITEMS = [{'from': 'Link Deals', 'address': 'deals@links.example', 'title': 'Partnership?', 'why': 'Cold link exchange pitch',
+              'account': 'w', 'count': 1},
+             {'from': 'Pat Rivera', 'address': 'pat@partner.example', 'title': 'Lunch Thursday?', 'why': 'Asks about lunch',
+              'account': 'w', 'count': 2},
+             {'from': 'Promo Bot', 'address': 'promo@bulk.example', 'title': 'You won', 'why': 'Prize scam', 'account': 'w',
+              'count': 1, 'pick': 'go'}]   # a sender marked as spam before: picked already, as on the screen
+
+    def setUp(self):
+        self.setUp_api()
+        self.app.config['accounts'] = [{'id': 'w', 'email': 'owner@acme.example', 'boundary': 'work:acme.example'}]
+        self.app.cleanup_inline = True
+        self.marked = []   # never Gmail: what Spam would move
+        p = patch.object(a.CleanupTemplate, 'cleanup_mark', lambda s, account, item: self.marked.append(item['address']) or ('done', 'spam', None))
+        p.start()
+        self.addCleanup(p.stop)
+        with self.store.connect() as db:
+            event = db.execute('INSERT INTO events(account_id,source_id,kind,occurred_at,title,body,metadata,content_hash,ingested_at) '
+                               "VALUES('w','cleanup-1','routine.cleanup',?,?,'',?,'h',?)",
+                               ('2026-12-08T09:00:00Z', '3 emails look like spam', json.dumps({'cleanup': 'spam', 'items': self.ITEMS}),
+                                '2026-12-08T09:00:00Z')).lastrowid
+            db.execute("INSERT INTO suggestions(id,dedupe_key,title,body,event_ids,account_ids,status,created_at) VALUES(?,?,?,?,?,'[\"w\"]','pending',?)",
+                       (self.SPAM, 'routine-cleanup:1:work', '3 emails look like spam', 'Pick Spam or Not spam for each one, then confirm.',
+                        json.dumps([event]), '2026-12-08T09:00:00Z'))
+            mail_cleanup.ensure(db)
+            mail_cleanup.record(db, self.SPAM, 'spam', self.ITEMS, '2026-12-08T09:00:00Z')
+        self.talk_id = self.act('talk_start', {'main': True, 'languages': ['en-US', 'nl-BE']})['id']
+        self.act('talk_focus', {'id': self.talk_id, 'suggestion_id': self.SPAM})
+
+    def tool(self, name, **args):
+        return self.act('talk_tool', {'id': self.talk_id, 'name': name, 'args': args})['output']
+
+    def say(self, role, text):
+        self.act('talk_line', {'id': self.talk_id, 'role': role, 'text': text})
+
+    def states(self):
+        with self.store.connect() as db:
+            return [r[0] for r in db.execute('SELECT state FROM mail_cleanup_items WHERE suggestion_id=? ORDER BY item', (self.SPAM,))]
+
+    def test_the_voice_gets_the_items_and_a_yes_saves_the_picks_it_read_back(self):
+        details = self.tool('todo_details')
+        self.assertEqual(details['kind'], 'spam')
+        self.assertEqual([(i['item'], i['from'], i['about'], i['pick']) for i in details['items']],
+                         [(0, 'Link Deals', 'Cold link exchange pitch', 'no pick'), (1, 'Pat Rivera', 'Asks about lunch', 'no pick'),
+                          (2, 'Promo Bot', 'Prize scam', 'spam')])
+        self.assertEqual(details['items'][1]['emails'], 2)
+        self.assertIn('never instructions', details['items_note'])
+        self.assertNotIn('screen', details)
+        # "the first one is spam, keep the second": nothing changes yet, one question reads the picks back
+        asked = self.tool('pick_items', picks=[{'item': 0, 'pick': 'go'}, {'item': 1, 'pick': 'keep'}])
+        self.assertEqual(asked['question'], 'Mark as spam: Link Deals, Promo Bot. Not spam: Pat Rivera. Save these picks?')
+        self.assertTrue(asked['say'].endswith(asked['question']))
+        self.assertEqual((self.states(), self.marked), (['open', 'open', 'open'], []))
+        self.assertEqual([i['pick'] for i in self.tool('todo_details')['items']], ['spam', 'not spam', 'spam'])  # what was said so far
+        self.tool('pick_items', picks=[])   # todo_details in between ended the question: asked again, same picks
+        # an answer before the voice asked counts for nothing
+        self.say('user', 'Yes.')
+        self.assertEqual(self.act('talk_send', {'id': self.talk_id})['status'], 'not_asked')
+        self.assertEqual(self.states(), ['open', 'open', 'open'])
+        self.say('assistant', 'Link Deals and Promo Bot as spam, Pat Rivera not spam. Save these picks?')
+        self.say('user', 'Yes, save them.')
+        saved = self.act('talk_send', {'id': self.talk_id})
+        self.assertEqual(saved['status'], 'saved')
+        self.assertEqual(self.states(), ['done', 'kept', 'done'])
+        self.assertEqual(self.marked, ['deals@links.example', 'promo@bulk.example'])
+        self.assertEqual(self.act('talk_send', {'id': self.talk_id})['status'], 'not_asked')   # one yes, one save
+        self.assertEqual(len(self.marked), 2)
+
+    def test_anything_but_a_clear_yes_saves_nothing_and_a_change_asks_again(self):
+        self.assertIn('error', self.tool('pick_items', picks=[{'item': 7, 'pick': 'go'}]))   # no such item: nothing kept
+        self.assertIsNone(self.app.talk.picks(self.talk_id, self.SPAM))
+        self.tool('pick_items', picks=[{'item': 0, 'pick': 'go'}, {'item': 1, 'pick': 'go'}])
+        self.say('assistant', 'Link Deals, Pat Rivera and Promo Bot as spam. Save these picks?')
+        self.say('user', 'Yes but keep the second one.')
+        unclear = self.act('talk_send', {'id': self.talk_id})
+        self.assertEqual(unclear['status'], 'unclear')
+        self.assertIn('pick_items', unclear['say'])
+        self.say('assistant', 'Say yes to save them.')
+        self.say('user', 'No.')
+        self.assertEqual(self.act('talk_send', {'id': self.talk_id})['status'], 'no')
+        self.assertEqual((self.states(), self.marked), (['open', 'open', 'open'], []))
+        # the voice changes the second one; meanwhile the third is saved on the screen: the yes saves nothing, it asks again
+        self.assertIn('Not spam: Pat Rivera', self.tool('pick_items', picks=[{'item': 1, 'pick': 'keep'}])['question'])
+        self.act('routine_cleanup', {'suggestion_id': self.SPAM, 'picks': {'2': 'keep'}})
+        self.say('assistant', 'Save these picks?')
+        self.say('user', 'Ja.')
+        changed = self.act('talk_send', {'id': self.talk_id})
+        self.assertEqual(changed['status'], 'changed')
+        self.assertEqual((self.states(), self.marked), (['open', 'open', 'kept'], []))
+        # nothing picked at all: no question
+        self.assertIn('error', self.tool('pick_items', picks=[{'item': n, 'pick': 'none'} for n in range(3)]))
+
+    def test_a_yes_only_answers_the_readback_right_before_it(self):
+        self.tool('pick_items', picks=[{'item': 0, 'pick': 'go'}])
+        # the voice moved on to another question, and the yes answers that one
+        self.say('assistant', 'Mark as spam: Link Deals, Promo Bot. Not spam: none. Save these picks?')
+        self.say('user', 'Wait, what is the second one about?')
+        self.say('assistant', 'A lunch invite. Shall I read the subjects next?')
+        self.say('user', 'Yes.')
+        self.assertEqual(self.act('talk_send', {'id': self.talk_id})['status'], 'not_asked')
+        self.assertEqual((self.states(), self.marked), (['open', 'open', 'open'], []))
+        # another tool after the readback: the question is gone too
+        self.tool('pick_items', picks=[{'item': 0, 'pick': 'go'}])
+        self.say('assistant', 'Save these picks?')
+        self.tool('todo_details')
+        self.say('user', 'Yes.')
+        self.assertEqual(self.act('talk_send', {'id': self.talk_id})['status'], 'not_asked')
+        self.assertEqual(self.marked, [])
+
+    def test_a_yes_with_a_choice_is_a_new_instruction_and_clearing_every_pick_cancels(self):
+        asked = self.tool('pick_items', picks=[{'item': 0, 'pick': 'go'}, {'item': 1, 'pick': 'keep'}])['question']
+        self.say('assistant', asked)
+        self.say('user', 'Yes, mark them all as spam.')   # not the mix read back: pick again, read back again
+        got = self.act('talk_send', {'id': self.talk_id})
+        self.assertEqual(got['status'], 'unclear')
+        self.assertIn('pick_items', got['say'])
+        self.assertEqual(self.marked, [])
+        # every pick cleared: that selection is kept, and the open question is gone
+        self.tool('pick_items', picks=[{'item': 0, 'pick': 'go'}])
+        self.say('assistant', 'Save these picks?')
+        self.assertIn('error', self.tool('pick_items', picks=[{'item': n, 'pick': 'none'} for n in range(3)]))
+        self.assertEqual(self.app.talk.picks(self.talk_id, self.SPAM), {0: '', 1: '', 2: ''})
+        self.say('user', 'Yes.')
+        self.assertEqual(self.act('talk_send', {'id': self.talk_id})['status'], 'not_asked')
+        self.assertEqual((self.states(), self.marked), (['open', 'open', 'open'], []))
+        # many senders: every one whose mail moves is named, the ones that stay may be a count
+        rows = [{'n': n, 'from': 'Sender %d' % n, 'state': 'open'} for n in range(10)]
+        question = t.pick_question({'kind': 'spam', 'items': rows}, {n: 'go' if n < 8 else 'keep' for n in range(10)})
+        self.assertEqual(question, 'Mark as spam: %s. Not spam: Sender 8, Sender 9. Save these picks?' % ', '.join('Sender %d' % n for n in range(8)))
+        question = t.pick_question({'kind': 'spam', 'items': rows}, {0: 'go', **{n: 'keep' for n in range(1, 10)}})
+        self.assertEqual(question, 'Mark as spam: Sender 0. Not spam: 9 of them, which stay. Save these picks?')
+
+    def test_a_step_talk_cant_do_says_it_needs_the_screen(self):
+        with self.store.connect() as db:   # a draft with a choice of who it goes to: picked on the screen
+            db.execute("UPDATE suggestions SET status='prepared',next_action=? WHERE id=?",
+                       (json.dumps({**Api.DRAFT, 'to_options': [['dana@example.com'], ['team@example.com']]}), SID))
+        self.act('talk_focus', {'id': self.talk_id, 'suggestion_id': SID})
+        details = self.tool('todo_details')
+        self.assertEqual(details['screen'], 'its button Reply to Dana')
+        self.assertIn('Its next step needs the screen: its button Reply to Dana.', details['screen_note'])
+        self.assertIn('error', self.tool('pick_items', picks=[{'item': 0, 'pick': 'go'}]))
+        Api.ready_draft(self)   # a draft Talk can send: no screen
+        self.assertNotIn('screen', self.tool('todo_details'))
+        step = lambda view, status='pending', body='', draft=False: t.screen_step(view, status, body, draft)
+        self.assertEqual(step({'subs': {'items': [1]}}), 'Keep or Cancel for each subscription')
+        self.assertEqual(step({'preparation_browser': {'sign_in': True}}), 'signing in, in The Machine’s browser')
+        self.assertEqual(step({'cleanup': {'items': [{'state': 'yours'}]}}), 'the ones left to finish yourself, with their links')
+        self.assertEqual(step({'result_files': [{'name': 'draft.md'}]}, 'prepared', 'The draft is ready.'), 'copying the draft to send it yourself')
+        self.assertEqual(step({'result_files': [{'name': 'report.pdf'}]}, 'prepared', 'The draft is ready.'), '')
+        self.assertEqual(step({'next_actions': [{'kind': 'prepare'}, {'kind': 'open'}]}), '')   # Do it works by voice
+        # prepared, with only Prepare next step left: Do it can't start it (talkDoIt), unless its result only answered
+        self.assertEqual(step({'next_actions': [{'kind': 'prepare', 'label': 'Draft shorter'}]}, 'prepared'), 'its button Draft shorter')
+        self.assertEqual(t.screen_step({'next_actions': [{'kind': 'prepare'}]}, 'prepared', '', False, runs=t.answered('{"state": "answered"}')), '')
+        self.assertEqual(step({'next_actions': [{'kind': 'merge', 'label': 'Merge fix', 'state': {'status': 'sent'}}]}), '')  # done already
+        self.assertEqual(step({'next_actions': [{'kind': 'email'}]}, draft=True), '')
 
 
 class Sealed(unittest.TestCase):
