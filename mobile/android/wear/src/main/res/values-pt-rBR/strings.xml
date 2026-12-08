@@ -59,6 +59,7 @@
     <string name="record_pause">Pausar</string>
     <string name="record_resume">Retomar</string>
     <string name="record_paused">Pausado</string>
+    <string name="record_resume_failed">O microfone não voltou a ligar. Toque em Retomar de novo.</string>
     <string name="record_active">Gravando</string>
     <string name="record_max_label">Máx. 2:00:00</string>
     <string name="record_streaming">Enviando ao celular</string>

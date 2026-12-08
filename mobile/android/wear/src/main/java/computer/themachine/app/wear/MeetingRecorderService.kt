@@ -83,13 +83,22 @@ class MeetingRecorderService : Service() {
         }
     }
 
+    private val wantPaused = AtomicBoolean(false)
+    @Volatile private var pausedAtMs = 0L
+
     private fun stopRecording() {
         recording.set(false)
     }
 
-    /** Pause stops the microphone and the timer; Resume goes on in the same recording (captureLoop). */
+    /**
+     * Pause stops the microphone and the timer; Resume goes on in the same recording. The capture thread applies it
+     * (captureLoop): it shows Paused only once the mic is off, and Recording only once the mic is back on.
+     */
     private fun setPaused(paused: Boolean) {
-        if (!recording.get() || !WatchStore.recordingTracker.setPaused(paused, SystemClock.elapsedRealtime())) return
+        if (recording.get()) wantPaused.set(paused)
+    }
+
+    private fun showState() {
         WatchStore.publishRecordingState()
         getSystemService(NotificationManager::class.java)?.notify(NOTIFICATION_ID, buildOngoingNotification())
     }
@@ -132,24 +141,34 @@ class MeetingRecorderService : Service() {
 
         try {
             audioRecord.startRecording()
-            var listening = true
+            wantPaused.set(false)
             while (recording.get()) {
                 val tracker = WatchStore.recordingTracker
                 if (tracker.shouldAutoStop(SystemClock.elapsedRealtime()) || seq >= WatchProtocol.MAX_CHUNKS) {
                     recording.set(false)
                     break
                 }
-                if (tracker.paused) { // the microphone is off while paused; the clip goes on after Resume
-                    if (listening) runCatching { audioRecord.stop() }
-                    listening = false
+                if (wantPaused.get() && !tracker.paused) { // the mic goes off first, then it shows Paused
+                    runCatching { audioRecord.stop() }
+                    pausedAtMs = System.currentTimeMillis()
+                    tracker.setPaused(true, SystemClock.elapsedRealtime())
+                    showState()
+                } else if (!wantPaused.get() && tracker.paused) { // Recording shows only once the mic is back on
+                    runCatching { audioRecord.startRecording() }
+                    if (audioRecord.recordingState == AudioRecord.RECORDSTATE_RECORDING) {
+                        tracker.setPaused(false, SystemClock.elapsedRealtime())
+                    } else {
+                        wantPaused.set(true)
+                        tracker.onResumeFailed()
+                    }
+                    showState()
+                }
+                if (tracker.paused) {
                     Thread.sleep(300)
                     continue
                 }
-                if (!listening) {
-                    runCatching { audioRecord.startRecording() }
-                    listening = true
-                }
                 val read = audioRecord.read(readBuf, 0, readBuf.size)
+                if (wantPaused.get()) continue // a read the Pause press cut into is not kept: paused means no audio
                 if (read > 0) {
                     pcmBuffer.write(readBuf, 0, read)
                     if (pcmBuffer.size() >= WatchProtocol.CHUNK_PCM_BYTES) {
@@ -170,7 +189,8 @@ class MeetingRecorderService : Service() {
             recording.set(false)
         }
 
-        val endedIso = Instant.now().toString()
+        // Stopped while paused: the recording ended when the mic went off, so it matches the meeting it was in
+        val endedIso = (if (WatchStore.recordingTracker.paused) Instant.ofEpochMilli(pausedAtMs) else Instant.now()).toString()
         val totalChunks = seq
         val connected = WatchStore.phoneConnected.value
         WatchStore.recordingTracker.onStopping(sessionId, totalChunks, waitingForPhone = !connected)

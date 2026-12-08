@@ -1452,12 +1452,14 @@ private fun ActiveRecordingContent(
         )
         Spacer(Modifier.height(6.dp))
         Text(
-            text = if (phoneConnected) {
+            text = if (recording.resumeFailed) {
+                stringResource(R.string.record_resume_failed)
+            } else if (phoneConnected) {
                 stringResource(R.string.record_streaming)
             } else {
                 stringResource(R.string.record_saved_on_watch)
             },
-            color = if (phoneConnected) WearColors.Primary else WearColors.OfflineAmber,
+            color = if (phoneConnected && !recording.resumeFailed) WearColors.Primary else WearColors.OfflineAmber,
             style = MaterialTheme.typography.labelSmall,
             textAlign = TextAlign.Center,
         )

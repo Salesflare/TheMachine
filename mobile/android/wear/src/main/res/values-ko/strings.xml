@@ -59,6 +59,7 @@
     <string name="record_pause">일시정지</string>
     <string name="record_resume">재개</string>
     <string name="record_paused">일시정지됨</string>
+    <string name="record_resume_failed">마이크가 다시 켜지지 않았습니다. 재개를 다시 눌러 주세요.</string>
     <string name="record_active">녹음 중</string>
     <string name="record_max_label">최대 2:00:00</string>
     <string name="record_streaming">휴대폰으로 보내는 중</string>

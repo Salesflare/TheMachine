@@ -59,6 +59,7 @@
     <string name="record_pause">Пауза</string>
     <string name="record_resume">Продолжить</string>
     <string name="record_paused">На паузе</string>
+    <string name="record_resume_failed">Микрофон не включился. Нажмите «Продолжить» ещё раз.</string>
     <string name="record_active">Запись</string>
     <string name="record_max_label">Макс. 2:00:00</string>
     <string name="record_streaming">Отправка на телефон</string>

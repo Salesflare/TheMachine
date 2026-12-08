@@ -20,6 +20,8 @@ sealed class RecordingUiState {
         /** Time spent in pauses that ended, and when the one going on started (null: recording). */
         val pausedMs: Long = 0L,
         val pausedAtElapsedMs: Long? = null,
+        /** The mic didn't come back on Resume: still paused, nothing recorded, and the owner can try again or stop. */
+        val resumeFailed: Boolean = false,
     ) : RecordingUiState() {
         val paused: Boolean get() = pausedAtElapsedMs != null
 
@@ -77,11 +79,17 @@ class RecordingSessionTracker {
         val current = state as? RecordingUiState.Recording ?: return false
         if (current.paused == paused) return false
         state = if (paused) {
-            current.copy(pausedAtElapsedMs = nowElapsedMs)
+            current.copy(pausedAtElapsedMs = nowElapsedMs, resumeFailed = false)
         } else {
-            current.copy(pausedMs = current.pausedMs + (nowElapsedMs - current.pausedAtElapsedMs!!).coerceAtLeast(0L), pausedAtElapsedMs = null)
+            current.copy(pausedMs = current.pausedMs + (nowElapsedMs - current.pausedAtElapsedMs!!).coerceAtLeast(0L), pausedAtElapsedMs = null, resumeFailed = false)
         }
         return true
+    }
+
+    @Synchronized
+    fun onResumeFailed() {
+        val current = state as? RecordingUiState.Recording ?: return
+        if (current.paused) state = current.copy(resumeFailed = true)
     }
 
     val paused: Boolean get() = (state as? RecordingUiState.Recording)?.paused == true

@@ -62,7 +62,10 @@ class RecordingSessionStateTest {
         assertEquals(30_000L, paused.recordedMs(600_000L)) // the timer stands still while paused
         assertFalse(tracker.shouldAutoStop(1_000L + WatchProtocol.MAX_RECORDING_MS + 60_000L))
 
+        tracker.onResumeFailed() // the mic didn't come back: still paused, and it says so
+        assertTrue((tracker.state as RecordingUiState.Recording).let { it.paused && it.resumeFailed })
         assertTrue(tracker.setPaused(false, 91_000L)) // a minute paused
+        assertFalse((tracker.state as RecordingUiState.Recording).resumeFailed)
         val resumed = tracker.state as RecordingUiState.Recording
         assertEquals("wear_abcdef12", resumed.sessionId)
         assertEquals(1, resumed.chunksSaved) // the same recording, its clips kept in order

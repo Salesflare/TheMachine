@@ -59,6 +59,7 @@
     <string name="record_pause">Pause</string>
     <string name="record_resume">Resume</string>
     <string name="record_paused">Paused</string>
+    <string name="record_resume_failed">The mic didn\'t turn back on. Try Resume again.</string>
     <string name="record_active">Recording</string>
     <string name="record_max_label">Max 2:00:00</string>
     <string name="record_streaming">Sending to phone</string>
