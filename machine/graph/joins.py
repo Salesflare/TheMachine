@@ -46,6 +46,7 @@ def join_identities(db, per_event, gone, names, keys, senders, booking_links=())
     # work with their own address in CC) or one conversation (never through a shared address: graph_joins.py), ...
     for one, other, where in keys.together():
         union.join(one, other, where)
+    keys.named_on.clear()  # together() is its only reader: a name group per conversation goes before the passes after this one
     # ... the same LinkedIn profile, found for both by a lookup, and their WhatsApp number in mail they wrote themselves.
     by_profile = collections.defaultdict(set)
     for r in db.execute("SELECT identifier,profile FROM person_profiles WHERE status='found' AND profile IS NOT NULL"):

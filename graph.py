@@ -1183,8 +1183,8 @@ def _build_in(db, config, now, team, kin, locked, history=False):
     (projects, spread, probable, heat_day, project_events, project_people, project_people_last,
      unnamed, probable_rows) = lap('projects', place_on_projects(db, signals, config, signal_events, event_people, current, age, owner_events))
     lap('decisions', weigh_decisions(db, current, projects, direct_people, age, heat_day, strength, live, manual_people, union))
-    side_of_account, project_side, thread_sides, on_projects = lap('sides', read_sides(config, db, spread, per_event, projects,
-                                                                                       direct_people))
+    side_of_account, project_side, thread_sides, on_projects = lap('sides', read_sides(config, db, spread, per_event, projects, direct_people))
+    del per_event, signal_events  # sides is their last reader: every event's entry goes before the people and publish passes
     (nodes, links, members, inboxes, named, said, related, profiles, wrong, site_logos, edits, stated, named_orgs,
      alike) = lap('people', person_nodes(db, owner, names, strength, union, keys, x_names, roles, last_day, current, tz, listed,
                                          kept, node_events, mailings, appears, kin, thread_sides, on_projects, project_side,
