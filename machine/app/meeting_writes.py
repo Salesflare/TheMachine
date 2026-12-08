@@ -16,6 +16,8 @@ from machine.sources.calendar import calendar_write_events
 from machine.text import encoded
 import meeting_notes
 import meeting_writer
+from machine import owner_name
+import notify
 from models import background_model, has_model
 from sources import CALENDAR_SERVICES, credential, gog_read
 from timeutil import local_tz, now
@@ -110,6 +112,8 @@ class MeetingWritesApp:
                 return
             pieces = meeting_writer.chunks(text)
             total = len(pieces) + 1 if len(pieces) > 1 else 1
+            if meeting.get('via') == 'wear':  # the owner recorded it on their watch: a step nobody took is theirs
+                meeting['recorded_by'] = owner_name.full_name(self.config, db)
             meeting_writer.mark(db, event_id, now(), status='running', total=total, until=None, error=None)
         lang = locale_prefs.language_of(self.config)
         notes_of = parts_done.setdefault(event_id, [])
@@ -159,10 +163,11 @@ class MeetingWritesApp:
                 LOG.info('meeting notes written but notes came in meanwhile; dropped')
                 return
             _, write = meeting_notes.plan(db, event_id, notes, 'machine', now(), field='notes', written_from='transcript')
-            if write:
-                self.store.save_meeting_notes(db, write)
+            saved = self.store.save_meeting_notes(db, write) if write else {}
             meeting_writer.finish(db, event_id)
         LOG.info('meeting notes written parts=%d', len(pieces))
+        if meeting.get('via') == 'wear' and saved.get('notes_id'):  # where to find them (machine/app/wear.py)
+            self.wear_notes_ready(saved['notes_id'], i18n.t('Notes from {}', notify.clip(meeting['title'] or i18n.t('Meeting'), 70)))
         if getattr(self, 'graph_dirty', None):
             self.graph_dirty.set()
 
