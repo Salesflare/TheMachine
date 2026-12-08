@@ -1210,8 +1210,6 @@ def _build_in(db, config, now, team, kin, locked, history=False, still=None):
         db.execute('BEGIN IMMEDIATE')
         if _edits(db) != seen:
             raise Outdated()
-    if still and not still():  # config.json's owner changed since this try read it (setup.build): rolled back
-        raise Outdated()
     pre = setup.counters(db)
     side_rows = side_changes(db, nodes, now)
     if side_rows is not None:
@@ -1228,6 +1226,8 @@ def _build_in(db, config, now, team, kin, locked, history=False, still=None):
     fill_orgs(db, now)  # projects with no organization yet get their people's, where that is clear
     mark = setup.mark(before, pre, setup.counters(db))  # before the fold: what it changes, the next build reads
     fold_self_records(db, owner, now)  # a person made from the owner's own address goes into About you (read as folded: identities.py)
+    if still and not still():  # config.json's owner changed since this try read it (setup.build): all of it rolled back
+        raise Outdated()
     db.execute('COMMIT')
     lap('publish')
     return {'mark': mark,'people': sum(1 for n in nodes if n[1] == 'person'), 'projects': sum(1 for n in nodes if n[1] == 'project'),
