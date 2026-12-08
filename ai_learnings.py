@@ -139,10 +139,18 @@ def briefed_lately(db, connection_id):
     return bool(row) and row['tool'] == 'brief' and row['at'] >= edge
 
 
-def brief_text(name, owner, rules, facts, changes, last, mark):
-    """The brief: about 200 words. owner: {'name', 'timezone', 'language'}; changes: what changed since last (None: a
-    first visit, FIRST_DAYS back): {'todos': (n, titles), 'promises': (n, lines), 'people': (n, names), 'learned': [..]}."""
-    lines = [f'Brief from The Machine for {name}.']
+def neutral(facts):
+    """The facts a brief without a topic gives: how the owner works (preferences) only. A fact about their life (their
+    health, family, plans) comes only when a topic is about it (ai_app.ai_brief_text)."""
+    return [r for r in facts if r.get('fact_kind') == 'preference']
+
+
+def brief_text(name, owner, rules, facts, promises, changes, last, mark, topic=False):
+    """The brief: at most about 200 words. owner: {'name', 'timezone', 'language'}; promises: {'overdue': [..],
+    'soon': [..]}, each (n, lines); changes: what changed since last (None: a first visit, FIRST_DAYS back), or None
+    when the last visit was today: {'todos': (n, titles), 'people': (n, names), 'learned': [..]}. topic: rules, facts
+    and promises are only those the asked topic is about; no changes, and a plain line when none is."""
+    lines = [f'Brief from The Machine for {name}' + (', on the topic asked.' if topic else '.')]
     who = ', '.join(filter(None, (owner.get('name'), owner.get('timezone') and 'time zone ' + owner['timezone'],
                                   owner.get('language') and 'language ' + owner['language'])))
     if who:
@@ -152,17 +160,28 @@ def brief_text(name, owner, rules, facts, changes, last, mark):
         lines += ['Their rules:'] + ['- ' + show(r) for r in rules[:BRIEF_RULES]]
     if facts:
         lines += ['About them:'] + ['- ' + show(r) for r in facts[:BRIEF_FACTS]]
-    head = f'Since your last visit ({last[:10]}):' if last else f'In the last {FIRST_DAYS} days:'
-    new = []
-    for key, one, many in (('todos', 'new to-do', 'new to-dos'), ('promises', f'promise due within {DUE_DAYS} days', f'promises due within {DUE_DAYS} days'),
-                           ('people', 'new person', 'new people')):
-        count, shown = changes[key]
+    said = []
+    for key, one, many in (('overdue', 'overdue promise', 'overdue promises'),
+                           ('soon', f'promise due within {DUE_DAYS} days', f'promises due within {DUE_DAYS} days')):
+        count, shown = promises[key]
         if count:
-            new.append(f'- {count} {one if count == 1 else many}' + (': ' + '; '.join(shown) if shown else ''))
-    if changes['learned']:
-        new.append('- Learned: ' + ', '.join(changes['learned']))
-    lines += [head] + new if new else [head + ' nothing new.']
-    lines.append('Call get_learnings before you draft anything for the owner, search_graph before you answer about someone, '
+            said.append(f'- {count} {one if count == 1 else many}: ' + '; '.join(shown))
+    lines += said
+    if topic:
+        if not (rules or facts or said):
+            lines.append('The Machine has nothing specific on this.')
+    elif changes is not None:
+        head = f'Since your last visit ({last[:10]}):' if last else f'In the last {FIRST_DAYS} days:'
+        new = []
+        for key, one, many in (('todos', 'new to-do', 'new to-dos'), ('people', 'new person', 'new people')):
+            count, shown = changes[key]
+            if count:
+                new.append(f'- {count} {one if count == 1 else many}' + (': ' + '; '.join(shown) if shown else ''))
+        if changes['learned']:
+            new.append('- Learned: ' + ', '.join(changes['learned']))
+        lines += [head] + new if new else [head + ' nothing new.']
+    lines.append(('' if topic else "Call get_brief with the owner's request as its topic for what The Machine knows about it. ")
+                 + 'Call get_learnings before you draft anything for the owner, search_graph before you answer about someone, '
                  'and list_todos for the rest.')
     return '\n'.join(lines)
 

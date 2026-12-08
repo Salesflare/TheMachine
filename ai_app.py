@@ -40,6 +40,7 @@ import pairing
 import person_summary
 import shared_graph
 from machine import todo_states
+from machine.app import ask_memory
 from machine.cards import looks_done, todo_state
 from machine.text import body_after_title, clamp
 from machine.owner_error import OwnerError
@@ -955,7 +956,8 @@ class AiApp:
         return out, i18n.t('{} learnings', len(out['rules']) + len(out['facts']))
 
     def ai_tool_get_brief(self, connection, args):
-        return {'brief': self.ai_brief_text(connection)}, ''
+        topic = ' '.join(str(args.get('topic') or '').split())[:ask_memory.TOPIC_CHARS]
+        return {'brief': self.ai_brief_text(connection, topic)}, ''
 
     def ai_tool_get_spoken_brief(self, connection, args):
         """The morning digest's own parts (App.digest_parts), in the connection's area, said aloud (notify.spoken): for a
@@ -1029,10 +1031,15 @@ class AiApp:
                 ai_access.used(db, connection['id'])
         return text
 
-    def ai_brief_text(self, connection):
-        """Who the owner is, their top rules and facts, and what changed in this connection's area since its last visit:
-        new to-dos and people, promises due soon, what Learning took in. Never a message's subject or text."""
+    def ai_brief_text(self, connection, topic=''):
+        """Who the owner is, their top rules and how they work, their overdue promises and those due soon, and what
+        changed in this connection's area since its last visit on an earlier day: new to-dos and people, what Learning
+        took in. With a topic (the owner's request, as the AI passes it): only the rules, facts and promises it is about
+        (ask_memory.on_topic), or a line that there are none. A promise from a sender the owner doesn't know never.
+        Never a message's subject or text."""
         ids, want = self.ai_accounts(connection, None)
+        tz = timeutil.local_tz()
+        today = timeutil.clock(tz).date()
         with self.store.connect() as db:
             last = ai_learnings.since(db, connection['id'])
             at = last or (timeutil.clock() - dt.timedelta(days=ai_learnings.FIRST_DAYS)).isoformat(timespec='seconds')
@@ -1046,15 +1053,28 @@ class AiApp:
         now = ai_access.stamp()
         todos = [t for t in todos if not (t['deliver_after'] and t['deliver_after'] > now) and self.ai_visible(t['account_ids'], ids, want, t['area'])]
         title = lambda t: mark(ai_learnings.clip(t['title'], 80), marks[t['id']]['title']) if marks[t['id']]['title'] else ai_learnings.clip(t['title'], 80)
-        edge = (timeutil.clock().date() + dt.timedelta(days=ai_learnings.DUE_DAYS)).isoformat()
+        edge = (today + dt.timedelta(days=ai_learnings.DUE_DAYS)).isoformat()
         due = [p for p in self.store.promises() if p['state'] in ('open', 'card') and p['due'] and p['due'] <= edge
-               and self.ai_promise_ok(p, want)]
+               and not p.get('unverified') and self.ai_promise_ok(p, want)]
         changes = {'todos': (len(todos), [title(t) for t in todos[:ai_learnings.BRIEF_TODOS]]),
-                   'promises': (len(due), [mark(ai_learnings.clip(p['what'], 80), 'messages') + f" (due {p['due']})" for p in due[:ai_learnings.BRIEF_PROMISES]]),
                    'people': (people, [mark(', '.join(names), 'messages')] if names else []),  # names their senders chose
                    'learned': ai_learnings.learned_since(rules, facts, said, at)}
+        if topic:
+            found = ask_memory.on_topic(self, topic, rules + facts)
+            rules, facts = [r for r in found if r['kind'] == 'draft'], [r for r in found if r['kind'] == 'fact']
+            due = [x['p'] for x in ask_memory.on_topic(self, topic, [{'id': p['id'], 'text': f"{p['what']} {p['who']}", 'p': p} for p in due], meaning=False)]
+            due.sort(key=lambda p: p['due'])
+        else:
+            facts = ai_learnings.neutral(facts)
+            if last and dt.datetime.fromisoformat(last).astimezone(tz).date() >= today:
+                changes = None  # a visit earlier today: nothing to say since then
+        line = lambda p, word: mark(ai_learnings.clip(p['what'], 80), 'messages') + f" ({word} {p['due']})"
+        late = [p for p in due if p['due'] < today.isoformat()]
+        soon = [p for p in due if p['due'] >= today.isoformat()]
+        promises = {'overdue': (len(late), [line(p, 'was due') for p in late[:ai_learnings.BRIEF_PROMISES]]),
+                    'soon': (len(soon), [line(p, 'due') for p in soon[:ai_learnings.BRIEF_PROMISES]])}
         owner = {'name': owner_name.full_name(self.config), 'timezone': self.config.get('timezone') or '', 'language': self.config.get('language') or ''}
-        return ai_learnings.brief_text(connection['name'], owner, rules, facts, changes, last, mark)
+        return ai_learnings.brief_text(connection['name'], owner, rules, facts, promises, changes, last, mark, bool(topic))
 
     # ------------------------------------------------------------------ messages (with the connection's Messages on)
 

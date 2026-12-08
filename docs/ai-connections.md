@@ -171,7 +171,7 @@ who changed a record outlives the 90 days of Undo.
 | `read_thread` | Read, with Messages on | The thread or chat around one message (`id`), oldest first, up to 30 messages of up to 4000 characters |
 | `why_not` | Read, with Messages on | Why no to-do came of one message (`id`), or of each in its thread (`thread` true): the review's kept reason, or the to-do that did come of it ([Kept experience](#kept-experience)) |
 | `get_learnings` | Read | The owner's rules, general facts and voice per channel, as Learning has them, in the connection's area; optional `query` (every word in it) and `limit` (30, at most 100 of each) ([Learnings and the brief](#learnings-and-the-brief)) |
-| `get_brief` | Read | The brief the server's instructions end with, for apps that don't read those |
+| `get_brief` | Read | The brief the server's instructions end with, for apps that don't read those. With `topic` (the owner's request): only what is about it ([Learnings and the brief](#learnings-and-the-brief)) |
 | `get_spoken_brief` | Read | Off until `ai_spoken_brief` is true ([Behind a flag](#behind-a-flag)). The morning digest said aloud, for a voice assistant's "read me my brief" (Siri, Gemini): the same parts (`App.digest_parts`) in the connection's area, as a few plain sentences in the owner's language (`notify.spoken`): today's meetings still to come, the to-dos ready for their OK, their promises and to-dos due today, what came in since yesterday, and how many more wait. Up to 3 titles a part, no links, ids or markup, each marked as the list tools mark it. Titles only where the digest shows them (`notify_text`); a meeting's as `meeting_titles` has it: one this connection may not read is "a meeting" at its time. Never a message's text |
 | `search_notes` | Read | Listed only while Obsidian is connected ([Behind a flag](#behind-a-flag)). The owner's own notes from their Obsidian vault (`obsidian.note`, through the desktop app), by `query` words, most recently changed first, in the connection's area as its to-dos are (the Obsidian account's Work or Personal), less what today's rules hide and what `knowledge.held` keeps out. Each note's id, name, folder, when it last changed and its first 300 characters, inside `<untrusted>`. Up to `limit` (10, at most 20), with `more` when there are more |
 | `get_note` | Read | Listed only while Obsidian is connected. One note from `search_notes` whole (up to 20,000 characters), as Markdown inside `<untrusted>`: the owner keeps it, but what it says may be copied from anyone. Never written to: the Machine has no way to change a vault |
@@ -262,11 +262,20 @@ Removed and ended ones never go. Used or said last first.
 **The brief** (`ai_learnings.brief_text`, about 200 words): `initialize`'s instructions end with it, and `get_brief`
 gives the same. It holds:
 
-- who the owner is (name, time zone, language), up to 4 rules and 3 facts, marked as above;
-- what changed since this connection's last visit, its newest line in Activity (not a settings change or a sign-in), or
-  in the last 7 days on a first one: new to-dos (up to 3 titles), promises due within 7 days, overdue ones too (up to 3),
-  new people (first seen since, up to 5 names), and what Learning took in (new rules and facts, voices updated);
-- one line on when to call `get_learnings`, `search_graph` and `list_todos`.
+- who the owner is (name, time zone, language), up to 4 rules and 3 facts on how they work (preferences), marked as
+  above. A fact about their life (health, family, plans) only comes with a topic that is about it;
+- open promises, overdue ones apart from those due within 7 days (up to 3 each). Never one from a sender the owner
+  doesn't know (unverified);
+- what changed since this connection's last visit on an earlier day, its newest line in Activity (not a settings change
+  or a sign-in), or in the last 7 days on a first one: new to-dos (up to 3 titles), new people (first seen since, up to
+  5 names), and what Learning took in (new rules and facts, voices updated). Nothing after a visit earlier the same day;
+- one line on when to call `get_brief` with a topic, `get_learnings`, `search_graph` and `list_todos`.
+
+**With a topic.** `get_brief` takes an optional `topic`, the owner's request as the AI passes it (up to 500
+characters). The brief then has the owner line and only the rules, facts and promises the topic is about
+(`ask_memory.on_topic`): by words, as Ask matches facts, and by meaning, the facts' stored vectors against one embedding
+of the topic, when the Machine has embeddings. No changes since the last visit. When nothing matches it says
+"The Machine has nothing specific on this." instead of the usual lines.
 
 All of it is in the connection's area, as the tools give it. To-do titles and promises are marked as their tools mark
 them, and people's names as `messages` (their senders chose them). Never a message's subject or text, with Messages on
