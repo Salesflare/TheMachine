@@ -3,12 +3,14 @@ Last check, an Inbox row. Reply opens a reply window right there (machine/app/me
 send fits (machine/reply_target.py), To and the subject of an email reply in its thread filled in, an empty box, and a
 draft to edit only when asked for. Send keeps exactly what the window showed as a ready draft for the dashboard to
 confirm (confirm_action); no to-do waits before that. No live calls or sends."""
+import email
 import json
 import tempfile
 import unittest
 from pathlib import Path
 
 import machine.main as machine_main
+import next_actions
 from machine import reply_target
 from machine.kinds import KINDS
 from machine.owner_error import OwnerError
@@ -37,6 +39,9 @@ class MessageReply(unittest.TestCase):
             event('w', 'm2', 'gmail.message', '2026-10-21T09:00:00+00:00', 'Re: Acme contract', 'Any news on the contract?',
                   **{'from': 'Owner <owner@acme.example>', 'to': 'Sam Lee <sam@client.example>', 'from_me': True,
                      'message-id': '<m2@acme.example>', 'references': '<m1@client.example>'}),
+            event('w', 'm3', 'gmail.message', '2026-10-21T10:00:00+00:00', 'Pilot plan', 'The plan is attached.',
+                  **{'from': 'Sam Lee <sam@client.example>', 'to': 'owner@acme.example, Lee Park <lee@client.example>',
+                     'cc': 'Theo Park <theo@north.example>, Owner <owner@acme.example>', 'message-id': '<m3@client.example>'}),
             event('w', 'cal', 'calendar.event', '2026-10-22T09:00:00+00:00', 'Contract call', 'Go through the contract.')])
         self.store.commit_page('wa', {}, [event('wa', 'wa1', 'whatsapp.message', '2026-10-18T09:00:00+00:00', 'Robin', 'Dinner Friday?',
                                                 sender_display='Robin', chat_id='3161@s.whatsapp.net', message_id='M1')])
@@ -60,7 +65,7 @@ class MessageReply(unittest.TestCase):
     def test_reply_shows_only_where_a_send_fits(self):
         views = {v['event_id']: v for v in self.store.event_views(list(self.ids.values()))}
         said = {sid: views[i].get('reply') for sid, i in self.ids.items()}
-        self.assertEqual(said, {'m1': 'reply', 'm2': 'follow_up', 'wa1': 'reply', 'cal': None})
+        self.assertEqual(said, {'m1': 'reply', 'm2': 'follow_up', 'm3': 'reply', 'wa1': 'reply', 'cal': None})
         self.assertIsNone(KINDS['calendar.event']['send'])
         # an account no longer connected: nothing to answer from
         self.store.accounts = [a for a in self.app.config['accounts'] if a['id'] != 'wa']
@@ -96,7 +101,8 @@ class MessageReply(unittest.TestCase):
 
     def test_the_window_opens_in_the_thread_with_an_empty_box(self):
         self.assertEqual(self.window('m1'), {'kind': 'email', 'to': 'Sam Lee <sam@client.example>', 'follow_up': False,
-                                             'subject': 'Re: Acme contract', 'from': 'owner@acme.example'})
+                                             'subject': 'Re: Acme contract', 'from': 'owner@acme.example',
+                                             'people': {'to': ['Sam Lee <sam@client.example>'], 'cc': [], 'all': False}})
         self.assertEqual(self.window('m2')['subject'], 'Re: Acme contract')  # one Re:
         self.assertTrue(self.window('m2')['follow_up'])
         self.assertEqual(self.window('wa1'), {'kind': 'whatsapp', 'to': 'Robin', 'follow_up': False})
@@ -127,6 +133,28 @@ class MessageReply(unittest.TestCase):
         [draft] = [json.loads(t['next_action']) for t in self.todos() if t['id'] == chat['suggestion_id']]
         self.assertEqual((draft['kind'], draft['chat_id'], draft['body']), ('whatsapp', '3161@s.whatsapp.net', 'Friday works.'))
 
+    def test_reply_all_and_the_recipients_the_window_shows_are_the_ones_it_sends_to(self):
+        # Reply all, as a mail app's: everyone else it went to in Cc, never the owner; the window starts on it when the
+        # message had a Cc of someone else
+        people = self.window('m3')['people']
+        self.assertEqual(people, {'to': ['Sam Lee <sam@client.example>'], 'cc': ['Lee Park <lee@client.example>', 'Theo Park <theo@north.example>'],
+                                  'all': True})
+        # Send takes the chips the window shows: To, Cc and a Bcc added, each an address, into the mail's headers
+        sent = self.send('m3', subject='Re: Pilot plan', body='Looks good.', to=people['to'], cc=people['cc'][1:], bcc=['ops@acme.example'])
+        [draft] = [json.loads(t['next_action']) for t in self.todos() if t['id'] == sent['suggestion_id']]
+        self.assertEqual((draft['to'], draft['cc'], draft['bcc']), (['sam@client.example'], ['theo@north.example'], ['ops@acme.example']))
+        mail = email.message_from_bytes(next_actions.mime_bytes(draft, {'rfc_message_id': '<id@x>'}))
+        self.assertEqual((mail['To'], mail['Cc']), ('sam@client.example', 'theo@north.example'))
+        # Reply: no Cc
+        sent = self.send('m3', subject='Re: Pilot plan', body='Thanks.', to=people['to'], cc=[])
+        [draft] = [json.loads(t['next_action']) for t in self.todos() if t['id'] == sent['suggestion_id']]
+        self.assertEqual((draft['to'], draft.get('cc') or []), (['sam@client.example'], []))
+        # every chip taken out of To, or none an address: refused, nothing kept
+        for to in ([], ['not an address']):
+            with self.assertRaisesRegex(OwnerError, 'Add who it goes to first'):
+                self.send('m3', subject='Re: Pilot plan', body='Hi', to=to)
+        self.assertEqual(len(self.todos()), 2)
+
     def test_what_nothing_answers_is_refused(self):
         with self.assertRaisesRegex(OwnerError, 'can’t be answered from here'):
             self.window('cal')
@@ -145,7 +173,7 @@ class MessageReply(unittest.TestCase):
 
 
 CHANNELS = [  # (account, service, kind, metadata of the conversation, [(minutes ago, from the owner, text)])
-    ('w', 'gmail', 'gmail.message', {'thread_id': 'T1'}, [(90, False, 'Could you send the quote for the booth?'), (60, True, 'Sent it this morning, see the attachment.')]),
+    ('w', 'gmail', 'gmail.message', {'thread_id': 'T1', 'cc': 'Theo Park <theo@north.example>'}, [(90, False, 'Could you send the quote for the booth?'), (60, True, 'Sent it this morning, see the attachment.')]),
     ('wa', 'whatsapp', 'whatsapp.message', {'chat_id': '3161@s.whatsapp.net', 'chat_name': 'Cleo Ortiz'},
      [(80, False, 'Did you think about the garden layout?'), (70, True, 'ha yes, I thought about that')]),
     ('li', 'linkedin', 'linkedin.message', {'conversation_id': 'li-1', 'chat_name': 'Sam Lee'},

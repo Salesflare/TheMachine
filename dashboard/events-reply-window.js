@@ -9,7 +9,7 @@
 // and the Inbox's open it.
 async function openReply(id){let r;try{[r]=await Promise.all([sharePost('message_reply',{event:id}),lazyPart('compose')])}catch(e){errCaught(e);lazyRun('replyctx',()=>replyFail(e.message));return}
  const mail=r.kind==='email',d=$('#send-dialog'),c=$('#send-confirm');if(d.open)d.close();
- sendBatch=sendTask=sendRevision=null;sendDraft={kind:r.kind,compose:true,go:replySend,event:id,from:r.from,subject:r.subject||'',body:''};
+ sendBatch=sendTask=sendRevision=null;sendDraft={kind:r.kind,compose:true,go:replySend,event:id,from:r.from,subject:r.subject||'',body:'',people:r.people,who:r.to};
  for(const x of ['send-step','send-recipients','send-bounce','send-files','send-ask','send-ask-open','send-edit','send-mailapp'])$('#'+x).hidden=true;
  $('#send-subject-label').hidden=!mail;$('#send-title').textContent=t(r.follow_up?'Follow up':'Reply');$('#send-act').hidden=false;
  c.hidden=c.disabled=false;c.textContent=t('Send now');$('#send-later').hidden=!SOURCE_KINDS.sends[r.kind]?.send_later;
@@ -26,7 +26,7 @@ async function replySend(b,later){const d=sendDraft,mail=d.kind==='email',subjec
  if(body==null){b.disabled=false;return}
  const miss=mail&&!subject?t('Add a subject first.'):!body.trim()?t('Write the message first.'):'';
  if(miss){$('#send-error').textContent=miss;b.disabled=false;return}
- const r=await sharePost('message_reply_send',{event:d.event,subject,body});self.keptGone?.();
+ const r=await sharePost('message_reply_send',{event:d.event,subject,body,...d.sendTo?.()});self.keptGone?.();
  try{await sendConfirmed(r.suggestion_id,r.revision,d.kind,{later,...(r.from_options?.length>1?{sender:d.from}:{})})}
  catch(e){errCaught(e);$('#send-dialog').close();toastOpen(t('Not sent. The reply waits in a to-do.'),r.suggestion_id);await refresh();return}
  await sendDone(later,t('Sending your reply…'))}

@@ -56,6 +56,8 @@ LAZY = {
     # 'emailframe', which is at its budget
     'replywin': ('events-reply.js', 'events-reply-window.js'),
     'replyctx': ('events-reply-context.css', 'events-reply-context.js'),  # the conversation over the reply window's box
+    'replybox': ('events-reply-box.css', 'events-reply-box.js'),  # the reply window's box as a chat app's, "Message" in it
+    'pushed': ('events-pushed.css', 'events-pushed.js'),  # a phone's message and reply window as a screen pushed over the list
     'msgview': ('events-message.css', 'events-message.js'),
     'voice': ('todos-chat-voice-rec.js',),
     'ask': ('todos-ask.js',),
@@ -130,6 +132,7 @@ LAZY_WITH = {
     'kept': ('compose', 'followups'),  # only while their dialogs are open
     'replywin': ('compose',),  # openReply waits for it
     'replyctx': ('compose',),  # replyContext draws only into openReply's open window (replyFail uses none of compose's)
+    'replybox': ('compose', 'msgview'),  # replyContext loads msgview with it, into openReply's open window
     'keptbox': ('kept', 'newtodo'),  # waits for Kept; New to-do's chips only for its own box
     'backup': ('settings',),  # an EXPORT_OPTIONS entry: Settings, Export asks for it
     'restored': ('backup', 'settings'),  # asked for by Settings, Export once the backup part is in; wraps its EXPORT_OPTIONS entry

@@ -1,0 +1,16 @@
+/*@lazy*/
+/* A message, and the reply window over its conversation, as a screen pushed over the list on a phone
+   (events-pushed.js): the whole screen, in from the right and back out, a back arrow left of the title. */
+.pushed-back{display:none}
+@media(max-width:560px){
+dialog.push-screen:not(#_):not(#_){width:100%;max-width:100%;height:100dvh;max-height:100dvh;margin:0;inset:0;border-radius:0;border:0}
+dialog.push-screen:not(#_) .snooze-heading{justify-content:flex-start;align-items:center;gap:4px}
+dialog.push-screen:not(#_) .snooze-heading>div{flex:1 1 auto;min-width:0}dialog.push-screen:not(#_) .snooze-heading h2{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:0}
+dialog.push-screen:not(#_) .snooze-heading>button:last-child{order:-1;font-size:0;width:auto;height:auto;min-width:0;padding:6px;margin:0 0 0 -6px}
+#email-dialog.push-screen[open]{display:flex;flex-direction:column}#email-dialog.push-screen #email-content{flex:1 0 auto;display:flex;flex-direction:column}#email-dialog.push-screen .ed-actions{margin-top:auto}
+dialog.push-screen .pushed-back{display:block;width:22px;height:22px}
+dialog.push-screen .pushed-back svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+@media(prefers-reduced-motion:no-preference){
+dialog.push-screen{translate:100% 0;transition:translate .25s ease-out,display .25s allow-discrete,overlay .25s allow-discrete}
+dialog.push-screen[open]{translate:0}
+@starting-style{dialog.push-screen[open]{translate:100% 0}}}}

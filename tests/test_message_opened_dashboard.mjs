@@ -74,7 +74,8 @@ try{
   const says=()=>box.locator('.convo-say').evaluateAll(l=>l.map(e=>(e.querySelector('.convo-said')||e).innerText.trim()));
   const inView=n=>n.evaluate(e=>{const r=e.getBoundingClientRect(),d=e.closest('dialog').getBoundingClientRect();return r.top>=d.top&&r.bottom<=d.bottom+1});
   // in the middle of the window, wherever the page's content column sits
-  const centered=async()=>{const r=await dialog.evaluate(d=>{const b=d.getBoundingClientRect();return {x:(b.left+b.right)/2,y:(b.top+b.bottom)/2,w:b.width}});
+  const centered=async()=>{await page.waitForFunction(()=>!document.getAnimations().some(a=>a instanceof CSSTransition&&a.playState==='running'));  // a phone's slides in
+   const r=await dialog.evaluate(d=>{const b=d.getBoundingClientRect();return {x:(b.left+b.right)/2,y:(b.top+b.bottom)/2,w:b.width}});
    assert.ok(Math.abs(r.x-width/2)<=8,  // the page keeps a scrollbar's width free on the right
 `the dialog is in the middle at ${width}: ${JSON.stringify(r)}`);if(width>560)assert.ok(Math.abs(r.y-height/2)<=1,`and from top to bottom: ${JSON.stringify(r)}`)};
   await page.goto(`http://127.0.0.1:${server.address().port}/`);
@@ -135,7 +136,7 @@ try{
   assert.equal(await win.locator('#send-title').innerText(),'Reply');assert.equal(await win.locator('#send-subject').inputValue(),'Re: Booth for the spring fair');
   assert.match(await win.locator('#send-head').innerText(),/Avery Stone/);assert.equal((await rich.innerText()).trim(),'');await shot('reply-window');
   await win.locator('#send-draft').click();await page.waitForFunction(()=>/lighting/.test(document.querySelector('#send-rich [contenteditable]').innerText));await shot('reply-drafted');
-  await win.locator('#send-confirm').click();await page.waitForFunction(()=>!document.querySelector('#send-dialog').open);
+  await win.locator('.snooze-heading .reply-go').click();await page.waitForFunction(()=>!document.querySelector('#send-dialog').open);  // a mail app's Send, in the head
   assert.deepEqual(replied.map(x=>x.action),['message_reply','message_reply','message_reply_send','confirm_action']);
   assert.deepEqual([replied[2].args.event,replied[2].args.subject],[last(data.mail.query),'Re: Booth for the spring fair']);assert.match(replied[2].args.body,/lighting/);
   assert.equal(replied[3].args.suggestion_id,'b2'.repeat(8));assert.equal(replied[3].args.revision,'r1');

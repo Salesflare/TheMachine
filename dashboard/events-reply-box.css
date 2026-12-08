@@ -1,0 +1,35 @@
+/*@lazy*/
+/* The reply window's box as a messaging app's or a mail app's (events-reply-box.js). A chat's: a rounded field,
+   "Message" in it, Send round beside it. An email's: From, To and Cc as chips, a page with no frame typed in at its
+   top, the signature, the thread quoted under it behind •••, the two scrolling as one; Send in the head. */
+#send-dialog:is(.reply-chat,.reply-mail) #send-confirm{display:none}
+.reply-go{display:inline-grid;place-items:center;flex:none;width:40px;height:40px;min-height:0;padding:0;border:0;border-radius:50%;background:var(--c-accent,var(--mint));color:var(--on-accent,#fff)}
+.reply-go svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+.reply-go[hidden]{display:none}
+#send-dialog.reply-chat:not(#_):not(#_):not(#_) #send-editor:not([hidden]){display:flex;flex-direction:row;align-items:flex-end;gap:8px}
+#send-dialog.reply-chat:not(#_):not(#_):not(#_) #send-body-label{flex:1 1 auto;min-width:0;margin:0}
+#send-dialog.reply-chat:not(#_):not(#_) #send-body{max-height:calc(6lh + 20px);padding:9px 16px;border-radius:22px}
+.snooze-heading .reply-go{margin:0 4px 0 auto;width:36px;height:36px;background:none;color:var(--c-accent,var(--mint))}
+#send-dialog.reply-mail #send-rich-label{display:none}
+#send-rich-body.reply-blank{position:relative}#send-rich-body.reply-blank::before{position:absolute;content:attr(data-hint);color:var(--faint);pointer-events:none}
+#send-head .reply-to dd{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+.to-chip{display:inline-flex;align-items:center;gap:2px;padding:1px 2px 1px 10px;border:1px solid var(--border);border-radius:999px;background:var(--surface-2)}
+.to-chip button{min-height:0;width:22px;height:22px;padding:0;border:0;border-radius:50%;background:none;color:var(--faint);line-height:1}
+.reply-to input{flex:1 1 8ch;min-width:8ch;min-height:0;padding:2px 0;border:0;background:none;color:var(--text);box-shadow:none}
+.reply-to input.bad{color:var(--danger,#c33)}
+.reply-to select{appearance:auto;width:auto;min-height:0;padding:1px 2px;border:0;background:none;color:var(--muted);font-size:.85rem}
+.reply-more{margin-left:auto;width:28px;height:28px;min-height:0;padding:0;border:0;background:none;color:var(--faint)}
+.reply-more::before{content:'';display:inline-block;width:7px;height:7px;border:solid currentColor;border-width:0 1.6px 1.6px 0;transform:translateY(-2px) rotate(45deg)}
+.reply-more[aria-expanded=true]::before{transform:translateY(2px) rotate(-135deg)}
+#send-dialog.reply-mail:not(#_):not(#_):not(#_) #send-editor:not([hidden]){display:block;flex:1 1 0;min-height:120px;margin:0 0 12px;overflow:auto;overscroll-behavior:contain}
+#send-dialog.reply-mail:not(#_):not(#_):not(#_) #send-rich:not([hidden]){display:grid;margin:0}
+#send-dialog.reply-mail .mail-tools{justify-self:end;padding:0;background:none}
+#send-dialog.reply-mail .mail-tools button{min-height:28px;min-width:28px;padding:0 6px}
+#send-dialog.reply-mail:not(#_):not(#_):not(#_) #send-rich-body{min-height:6lh;max-height:none;padding:4px 0 8px;overflow:visible;border:0;border-radius:0;background:none;box-shadow:none}
+.reply-sig{margin:0 0 8px;color:var(--faint);font-size:.85rem}
+.mail-more{min-height:0;padding:0 10px;border:0;border-radius:999px;background:var(--surface-2);color:var(--muted);line-height:20px;letter-spacing:1px}
+#send-dialog.reply-mail:not(.quote-open):not(#_):not(#_) #send-ctx{display:none}
+#send-dialog.reply-mail:not(#_):not(#_):not(#_) #send-ctx{min-height:0;margin:0;padding:0;overflow:visible;color:var(--muted)}
+.mail-wrote{margin:12px 0 6px}
+.mail-quote blockquote{margin:0 0 0 2px;padding:0 0 0 12px;border-left:1px solid var(--border)}
+.mail-quote .email-text p{margin:0 0 10px}

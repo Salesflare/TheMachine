@@ -15,6 +15,7 @@ import json
 
 import help_chat
 import i18n
+import mail_senders
 from machine import model_reply, owner_name, reply_target
 from machine.kinds import SENDS
 from machine.config import LOG
@@ -53,7 +54,8 @@ class MessageReplyApp:
         if not owner_dashboard:
             raise OwnerError(i18n.t('Only the owner replies, from the dashboard'))
         event_id, view, found = self.message_reply_target(args)
-        out = {'kind': found['kind'], 'to': found['name'], 'follow_up': view['reply'] == 'follow_up', **({'subject': found['subject'], 'from': found['from']} if found['kind'] == 'email' else {})}
+        out = {'kind': found['kind'], 'to': found['name'], 'follow_up': view['reply'] == 'follow_up',
+               **({'subject': found['subject'], 'from': found['from'], 'people': found['people']} if found['kind'] == 'email' else {})}
         if args.get('draft') is True:
             out['body'] = self.message_reply_draft(event_id, view, found)
         return out
@@ -98,6 +100,12 @@ class MessageReplyApp:
             draft['subject'] = ' '.join(str(args.get('subject') or '').split())
             if not draft['subject']:
                 raise OwnerError(i18n.t('Add a subject first.'))
+            # the recipients as the window shows them (Reply or Reply all, chips added or taken out), each an address
+            for field in ('to', 'cc', 'bcc'):
+                if isinstance(args.get(field), list):
+                    draft[field] = list(dict.fromkeys(a for _, a in mail_senders.addresses([str(x) for x in args[field][:20]])))
+            if not draft['to']:
+                raise OwnerError(i18n.t('Add who it goes to first.'))
         # checked before anything is kept, with the message as the record's evidence and the mailbox it goes from
         accounts = list(dict.fromkeys([view['account_id'], draft['account_id']]))
         _, action, _ = self.draft_checked({'event_ids': json.dumps([event_id]), 'account_ids': json.dumps(accounts)},

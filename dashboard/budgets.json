@@ -49,6 +49,8 @@
     "reorder": 1500,
     "replywin": 1400,
     "replyctx": 2090,
+    "replybox": 3800,
+    "pushed": 1450,
     "restored": 1600,
     "inbox": 2700,
     "routines": 11500,
