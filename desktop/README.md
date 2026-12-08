@@ -99,7 +99,8 @@ The robot stands in the bottom right corner, and the first time the window opens
   on your Tailscale network.
 
 The box greets you by the first name your Machine knows, by this computer's clock, and says so when nothing needs you; or
-that you aren't signed in, or that your Machine doesn't answer. Click the robot to open and close it, and drag the robot to
+that you aren't signed in, or that your Machine doesn't answer (only after three tries in a row, a few seconds apart, and
+gone at its next answer), or is restarting. Click the robot to open and close it, and drag the robot to
 move it, also to another monitor. Until you drag it, it stands on the monitor the app's window is on, or was on when you
 minimized or closed it; else on the main one. Dragged, it stays where you put it, and goes back to that rule when that
 monitor isn't there. On Wayland's layer shell (Hyprland, Sway, KDE) a window can't tell where it is, so there it is the

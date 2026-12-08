@@ -13,6 +13,24 @@ use url::Url;
 const UNREACHABLE: &str = "unreachable";
 const NOT_OWNER: &str = "notowner";
 pub const OFF: &str = "off";
+/// What its front (deploy/Caddyfile) answers while the service restarts: a 503 that says so.
+const RESTARTING: &str = "restarting";
+/// How long its status may take. A busy Machine has taken over 40 s, and its dashboard waits for it as long.
+const STATUS_SECONDS: u64 = 60;
+/// How many looks in a row may not get an answer before the box says so: one that is busy or restarting answers again in
+/// a moment. That it is restarting, or doesn't take this computer, is said at once.
+const QUIET: u64 = 2;
+
+/// Whether a look that got no answer (`problem`) is kept from the box for now, as the `missed`th in a row.
+pub fn quiet(problem: &str, missed: u64) -> bool {
+    missed <= QUIET && ![NOT_OWNER, RESTARTING].contains(&problem)
+}
+
+/// Whether it looks again in a moment (main.rs AGAIN) rather than at the usual time: while a miss is kept quiet, and for a
+/// minute while it restarts. One that stays away is asked as often as one that answers.
+pub fn soon(problem: Option<&str>, missed: u64) -> bool {
+    missed > 0 && (missed <= QUIET || problem == Some(RESTARTING) && missed <= 12)
+}
 /// How many to-dos the box lists.
 const LISTED: usize = 3;
 /// How many of the questions before it a question goes with (search_ask.py's BEFORE).
@@ -167,7 +185,11 @@ pub fn redeem(auth: &str) -> Result<String, String> {
 
 impl Machine {
     fn get(&self, path: &str) -> Result<(u16, Value), String> {
-        let mut request = agent(20).get(format!("{}{path}", self.url));
+        self.get_within(path, 20)
+    }
+
+    fn get_within(&self, path: &str, seconds: u64) -> Result<(u16, Value), String> {
+        let mut request = agent(seconds).get(format!("{}{path}", self.url));
         if let Some(cookie) = &self.cookie {
             request = request.header("Cookie", cookie);
         }
@@ -344,9 +366,10 @@ impl Machine {
     }
 
     fn page(&self, path: &str) -> Result<Value, String> {
-        match self.get(path)? {
+        match self.get_within(path, STATUS_SECONDS)? {
             (200, body) if body.is_object() => Ok(body),
             (200, _) => Err(UNREACHABLE.into()),
+            (503, body) if body["restarting"] == true => Err(RESTARTING.into()),
             (status, body) => Err(self.refused(status, &body)),
         }
     }
@@ -557,5 +580,27 @@ mod tests {
         assert_eq!(says(&nobody), (UNREACHABLE.into(), UNREACHABLE.into()));
         let own = Machine { cookie: None, ..answers(&[("/", "404 Not Found", "")]) };
         assert_eq!(own.check().unwrap_err(), "notmachine", "something else answers there");
+    }
+
+    #[test]
+    fn its_front_says_it_restarts() {
+        // deploy/Caddyfile's answer once the service stayed closed for 15 s
+        const CADDY: &str = r#"{"error":"The Machine is restarting. Trying again in a moment.","restarting":true}"#;
+        let restarting = answers(&[("/api/", "503 Service Unavailable\r\nContent-Type: application/json", CADDY)]);
+        assert_eq!(restarting.status(None, "d", false, &[], 0).unwrap_err(), RESTARTING);
+        let other = answers(&[("/api/", "503 Service Unavailable", r#"{"error":"x"}"#)]);
+        assert_eq!(other.status(None, "d", false, &[], 0).unwrap_err(), OFF, "any other 503 is a Machine that is off");
+    }
+
+    #[test]
+    fn a_look_that_got_no_answer_is_asked_again_first() {
+        for problem in [UNREACHABLE, OFF] {
+            assert!(quiet(problem, 1) && quiet(problem, 2), "{problem}: kept from the box, asked again in a moment");
+            assert!(!quiet(problem, 3), "{problem}: the third in a row is said");
+            assert!(soon(None, 1) && soon(Some(problem), 2) && !soon(Some(problem), 3), "{problem}: then asked as usual");
+        }
+        assert!(!quiet(RESTARTING, 1) && !quiet(NOT_OWNER, 1), "said at once");
+        assert!(soon(Some(RESTARTING), 12) && !soon(Some(RESTARTING), 13), "asked again soon for a minute while it restarts");
+        assert!(!soon(None, 0) && !soon(Some(NOT_OWNER), 5), "one that answers, or doesn't take it, is asked as usual");
     }
 }

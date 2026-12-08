@@ -79,6 +79,7 @@ window.MachineText = {
   signedIn: 'Signed in to {}',
   cantReach: 'Can’t reach {}. Check your connection, or Tailscale.',
   isOff: '{} is off or starting.',
+  restarting: 'Your Machine is restarting.',
   notIn: 'Not signed in to {}',
   signInIntro: 'Your Machine, one click away: add to-dos and ask about your messages.',
   welcome: 'You’re in. Write a to-do, or ask about your messages. What’s for you shows here too.',

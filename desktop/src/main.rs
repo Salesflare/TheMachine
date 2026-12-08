@@ -83,6 +83,8 @@ use tauri_plugin_opener::OpenerExt;
 
 /// How often it looks at the dashboard's list. Also when the box opens, and when the installed app is left.
 const LOOK: Duration = Duration::from_secs(30);
+/// How soon it looks again while the Machine doesn't answer: the box's line goes as soon as it does.
+const AGAIN: Duration = Duration::from_secs(5);
 
 /// What the robot's page holds of the Machine's status, and what it has yet to take.
 #[derive(Default)]
@@ -118,6 +120,8 @@ pub struct Shared {
     looker: Mutex<Option<std::thread::Thread>>,
     /// Why the Machine didn't answer the last time, a code of machine.rs.
     problem: Mutex<Option<String>>,
+    /// How many looks in a row got no answer (machine::quiet).
+    missed: AtomicU64,
     /// What is in For you, and whether some of it is new since the person last looked (seen.rs).
     now: Mutex<seen::Seen>,
     /// The Machine whose dashboard has a page for one to-do, once that is known, and the one that is open (card.rs).
@@ -224,7 +228,12 @@ async fn away<T: Send + 'static>(work: impl FnOnce() -> Result<T, String> + Send
 
 async fn with_machine<T: Send + 'static>(app: &AppHandle, work: impl FnOnce(Machine) -> Result<T, String> + Send + 'static) -> Result<T, String> {
     let machine = app.state::<Shared>().machine().ok_or("notowner")?;
-    away(move || work(machine)).await
+    let done = away(move || work(machine)).await;
+    let shared = app.state::<Shared>();
+    if done.is_ok() && shared.problem.lock().unwrap().is_some() {
+        shared.look_soon(); // it answers again: the box's line goes once its status says so
+    }
+    done
 }
 
 fn look(app: &AppHandle) -> Result<(), String> {
@@ -236,6 +245,18 @@ fn look(app: &AppHandle) -> Result<(), String> {
     trace!("look: answered after {} ms, {}", since.elapsed().as_millis(), found.as_ref().err().map_or("ok", |e| e.as_str()));
     if shared.machine().is_none_or(|m| m.url != machine.url) {
         return Ok(()); // signed out meanwhile
+    }
+    let missed = if found.is_ok() { 0 } else { shared.missed.load(Ordering::Relaxed) + 1 };
+    shared.missed.store(missed, Ordering::Relaxed);
+    if machine::soon(found.as_ref().err().map(String::as_str), missed) {
+        let app = app.clone(); // whoever looked: the looker may be waiting its usual time
+        std::thread::spawn(move || {
+            std::thread::sleep(AGAIN);
+            app.state::<Shared>().look_soon();
+        });
+    }
+    if found.as_ref().is_err_and(|e| machine::quiet(e, missed)) && shared.problem.lock().unwrap().is_none() {
+        return Ok(()); // asked again soon (AGAIN); what the box shows stays
     }
     let problem = found.as_ref().err().cloned();
     let was = std::mem::replace(&mut *shared.problem.lock().unwrap(), problem.clone());
@@ -1341,6 +1362,7 @@ fn main() {
                 looking: Mutex::default(),
                 looker: Mutex::default(),
                 problem: Mutex::default(),
+                missed: AtomicU64::new(0),
                 now: Mutex::default(),
                 compact: Mutex::default(),
                 card: Mutex::default(),
