@@ -82,7 +82,7 @@
 | `history_notes` | `true` | Once per mailbox, after its history is in: how you work, learned from the email you wrote yourself, as notes under Learning ([History](help/history.md#notes-from-your-older-email)); `false` turns it off |
 | `social_history_days` | `90` | How far back older LinkedIn and X messages come in as history, read very slowly through the signed-in browser (0 to 365; `0` turns it off; [History](sources.md#history)) |
 | `keep_versions` | `true` | Keep what a signal said before its source changed it ([Earlier readings](intelligence.md#earlier-readings)); `false` stops keeping new ones |
-| `poll_seconds` | `300` | Default source poll interval (per account `poll_seconds` overrides) |
+| `poll_seconds` | `300` | Default source poll interval (per account `poll_seconds` overrides). Gmail reads every minute unless its account sets its own ([Gmail](sources.md#gmail)) |
 | `http_timeout` | `15` | Dashboard request timeout |
 | `slack_thread_retention_days` | `30` | How long known Slack threads are rechecked |
 | `slack_read_seconds` | `180` | At most one Slack history or thread read this often (never under 65 s); see below |

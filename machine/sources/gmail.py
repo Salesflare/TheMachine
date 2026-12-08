@@ -488,7 +488,8 @@ def _sync_mail(store, config, account, microsoft):
     if not (microsoft and (turn.error or turn.stopped())):  # a round Graph failed or that used its time: the next one checks
         taken = {e['source_id'] for e in events}
         events += [e for e in deleted_for_good(store, config, account, next_state) if e['source_id'] not in taken]
-    store.commit_page(account['id'], next_state, events, excluded_source_ids=excluded)
+    # Gmail reads every minute (machine/app/sync.py gmail_pace): an empty read only moves last_success, no Recent syncs row
+    store.commit_page(account['id'], next_state, events, excluded_source_ids=excluded, empty_receipt=microsoft)
     result = {'mode': next_state['mode'], 'events': len(events), 'filtered': len(excluded), 'skipped': sum(skipped.values())}
     if turn.waiting:
         result['waiting'] = len(turn.waiting)
