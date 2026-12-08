@@ -33,6 +33,9 @@ import i18n
 from timeutil import local_day, local_tz, now
 
 ENTRIES = [
+    {'id': 'chats-within-seconds', 'date': '2026-12-08', 'weight': 2, 'title': 'Chat messages within seconds',
+     'text': 'New WhatsApp, Telegram and Signal messages now reach your Machine within about 15 seconds, not a few minutes.',
+     'art': 'chats'},
     {'id': 'imap-mail-at-once', 'date': '2026-12-08', 'weight': 1, 'title': 'Other email arrives at once',
      'text': 'New mail in a mailbox connected as Other email now reaches your Machine within seconds, when your provider supports it.',
      'art': 'mail'},
