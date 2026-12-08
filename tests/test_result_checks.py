@@ -155,6 +155,50 @@ class ResultChecks(unittest.TestCase):
         self.assertIn('We listed Example CRM, at €25.', asked[0])
         self.assertEqual(self.shown_body(), 'It came, but their mail says €30, you sent €25')
 
+    def answer_on_another_todo(self, waits=False):
+        """Their answer came in the thread and asks something back. The review put it on another open to-do of the same
+        exchange (the reply), and also saw it ends this one's wait (looks_handled): one message on two to-dos."""
+        self.waiting(check=None)
+        self.store.commit_page('work', {}, [to.email('m2', '2026-10-17T08:00:00+00:00', sender='sam@partner.example',
+                                                     body='We listed Example CRM. Could you link to us too?')])
+        with self.store.connect() as db:
+            event = db.execute("SELECT id FROM events WHERE source_id='m2'").fetchone()[0]
+        reply = self.store.suggest('reply-link', 'Reply to Sam about linking back', 'Sam listed it and asks for a link back.', [event])['id']
+        if waits:
+            with self.store.connect() as db:
+                db.execute('UPDATE suggestions SET outcome=? WHERE id=?', (json.dumps({'state': 'still_waiting', 'waiting_on': 'Sam'}), reply))
+        self.assertTrue(self.store.looks_handled(self.sid, 'Sam listed it', [event]).get('checking'))
+        return reply
+
+    def test_an_answer_already_on_another_todo_closes_the_wait_instead_of_a_second_todo(self):
+        for answer in ({'state': 'unsure'}, {**tdc.MATCHES, 'owner_owes': 'link back to them'}, {'state': 'differs', 'difference': 'their mail says €30'}):
+            with self.subTest(answer=answer):
+                self.setUp()
+                reply = self.answer_on_another_todo()
+                self.assertEqual(self.checked(answer), 'carried')
+                row = self.suggestion()
+                self.assertEqual(row['status'], 'completed')  # never back as Needs you beside the reply
+                self.assertTrue(row['undo_until'])
+                self.assertIn('Closed by itself: Their answer goes on in “Reply to Sam about linking back”', self.chat())
+                with self.store.connect() as db:
+                    self.assertEqual(db.execute('SELECT status FROM suggestions WHERE id=?', (reply,)).fetchone()[0], 'pending')  # the reply carries on
+                    self.assertIsNone(db.execute("SELECT 1 FROM deliveries WHERE suggestion_id=? AND status='queued'", (self.sid,)).fetchone())
+
+    def test_an_answer_only_on_this_todo_or_another_waiting_one_still_comes_back(self):
+        for waits in (False, True):
+            with self.subTest(other_waits=waits):
+                self.setUp()
+                if waits:
+                    self.answer_on_another_todo(waits=True)
+                else:
+                    self.waiting(check=None)
+                    self.store.commit_page('work', {}, [to.email('m2', '2026-10-17T08:00:00+00:00', sender='sam@partner.example', body='We listed Example CRM.')])
+                    with self.store.connect() as db:
+                        event = db.execute("SELECT id FROM events WHERE source_id='m2'").fetchone()[0]
+                    self.store.looks_handled(self.sid, 'Sam listed it', [event])
+                self.assertEqual(self.checked({'state': 'unsure'}), 'unsure')
+                self.assertEqual(self.suggestion()['status'], 'pending')
+
     def test_a_match_closes_only_on_words_really_in_the_page_and_the_thread(self):
         for name, answer in (('made-up page words', {**tdc.MATCHES, 'shows': 'Example CRM: €25 for small teams'}),
                              ('made-up agreement', {**tdc.MATCHES, 'agreed': 'list Example CRM at €25'}),

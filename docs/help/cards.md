@@ -36,6 +36,8 @@ When a to-do is for a result someone else delivers, like a signed contract, **De
 
 Before it closes, your Machine checks the result against what was agreed in its thread, like the price, text or link you sent. It closes only when they match, and says what it checked. If something differs, they skipped your OK, or your own part of a swap is still open, the to-do comes back and says what.
 
+When their answer is already on another to-do, like a reply to them, the waiting one closes instead and points there, with **Undo**, so one answer makes one to-do.
+
 When the result will show on a public web page that its messages name, like an article that will list you, your Machine reads that page when it is time to chase them. If the page shows it, and didn't when the to-do started waiting, it is checked the same way before it closes. It only reads the page, as any visitor would, and never sends anything.
 
 If the page doesn't show it and the deadline is still ahead, it reads the page once more the morning after the deadline. Otherwise it comes back as before, with "Checked" or "Couldn’t open" and the page in its chat.
