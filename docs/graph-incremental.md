@@ -1,193 +1,243 @@
 # An incremental Graph build (design)
 
-Status: design, not built yet. Phases (a) to (c) below each land as their own pull request. This page describes what
-they build, so reviewers can check it against the code before it's written.
+Status: design, not built yet. This is revision 2, after two independent reviews; the table at the end answers every
+finding. Each step is its own pull request, and each step after (0) starts only if the step before measured a reason
+for it.
 
-## Why
+## Why, and what a build reads
 
-The goal is a rebuild whose time and peak memory stay roughly flat as history grows.
+The goal: a rebuild whose time and peak memory stay roughly flat as a Machine's mail grows.
 
-Today every build reads and parses every history row in the window (`events.history=1`, since `graph_history.since`)
-next to the signals. The passes then keep one entry per row in memory:
+A build reads two kinds of rows:
 
-- `machine/graph/identities.py`: `per_event`, `senders`, `keys`
-- `machine/graph/strength.py`: `node_events`, `history_events`, `pair_day`
+- **Signals.** Every `history=0` row of the last 400 days (`HORIZON_DAYS`, `graph._signals`). Synced rows never turn
+  into history as they age, so on a Machine that has synced for a year, this is nearly everything.
+- **History.** `history=1` rows, which come only from the backfill of mail from before the first import, and from a
+  move. They are read since `graph_history.since`.
 
-These feed `people.py`, `org_nodes.py`, `relations.py`, `lookalike` and `rows.py`, which publishes
-`graph_history_events`. Time and memory grow with history.
+So the design covers all rows a build reads, signals and history alike, with the `history` flag kept on each, because
+live and history results stay separate (`live`, `info.history`, projects and unnamed work read signals only). The first
+revision covered history only. That would have saved almost nothing on a Machine that has synced for a year, and its
+benchmarks, which put most rows in history, would have hidden that.
 
-Caching parsed rows alone (a closed attempt, `graph_history_records`) saved about 10% on rebuilds and cost about 9 s on
-cold builds, because everything after the parse stayed per row. So this design moves the per-row work into stored
-aggregates that a build only updates.
+## Principles
 
-## The idea
+1. **The full build is the reference.** Every step is tested by comparing what it publishes with what today's full
+   build publishes, after every kind of change listed under "Equality tests". It is never compared with its own cache.
+2. **Never add or subtract.** Nothing is kept as a running total. Whatever a build needs per person, day or pair, it
+   computes at build time from compact per-row data (`GROUP BY`), or by computing again the identifiers a change
+   touched.
+   - A removed row then needs no record of what it contributed: its compact rows go, and the next build no longer sees
+     them.
+   - This settles the reviews' deletion findings by construction: rows deleted before the deletion registry runs
+     (`work_removal.py`), revocations that bypass `message:` links, and minimum, maximum, latest-value, bitmask and set
+     fields that cannot be subtracted.
+3. **Changes are found by index, not by scanning.** A queue filled by triggers lists the rows to compute again. A
+   build after only an owner edit reads no rows at all.
+4. **One measured bottleneck at a time.** Each step profiles before and after, at 60k and 240k rows, and the next step
+   only targets what the profile shows.
 
-1. Aggregates are kept per raw identifier (`email:…`, `tel:…`, `x:…`), never per merged node. A merge, a split or an
-   undo (`graph_merges`, the directory, `identity_names`, the joins in `joins.py`) only changes which node an
-   identifier belongs to, so it never rewrites stored aggregates. Each build runs the union as today and sums the
-   identifier aggregates into nodes. Memory then grows with distinct identifiers times active days, not with rows.
-2. Each history row's contribution is stored with a mark (a digest of the raw row and the code and owner context it
-   was computed with, as `machine/graph/kept.py` marks do today). A build compares marks and applies only the rows that
-   are new, changed or gone: it subtracts their old contribution and adds the new one.
-3. Whatever does not reduce to a sum, min or max per identifier is handled explicitly. The next sections list each
-   such case.
-4. Signals (the last 30 days, `HORIZON_DAYS`) stay exactly as they are: read, parsed and passed per row. Only history
-   goes through aggregates.
+## Step (0): stop pinning opened history metadata (a separate PR, not on hold)
 
-## Data structures
+`identities.py` stores each row's opened metadata `m` in `per_event`. For history rows, that keeps every opened message
+alive for the whole build: the `del old` in `graph.py` frees nothing, because `per_event` still points to each `m`.
 
-All tables are derived, rebuildable data:
+The passes after identities read only a few keys of a history row: `graph.thread_key`, `chat_proof` (headline,
+recurring id, created and updated times) and `sides` (thread keys). So step (0) keeps just those keys
+(`identities.LATER`) for history rows. A test scans those readers' code and fails if any key they read is missing.
 
-- Registered in `inventory.REGENERABLE` with `LINKS` lines (`message:event_id`, `account:account_id`), so deletion
-  reach clears them.
-- Listed in `coverage.py` caches.
-- Not exported.
-- Every column that holds an identifier, a name or an organization name is sealed like messages
-  (`message_seal.DERIVED`, the same key and helpers). Lookups by identifier use a keyed digest column (the
-  `mc_words`-style keyed hash the seal already provides), never the identifier in the clear.
+Signals keep their full `m`, because projects and unnamed work read it. The Graph is unchanged, and the golden and
+history tests pass as they are. The PR states peak memory at 60k and 240k history rows.
 
-| Table | One row per | Holds |
-|---|---|---|
-| `graph_row_touches` | history row | `event_id`, `mark`, `account_id`, sealed `touches` (identifier, name, weight, role per person on it, before the build-time filters), `probe` (whether the sender is someone the owner wrote to when computed), `mass_why` (the `mass_mail` reason computed as if the owner never wrote to the sender), `message_id_digest`, `thread_key_digest`, owner-sent flags (for `wrote_to` and `list_unsubscribes`) |
-| `graph_id_days` | identifier, owner-day, account | `weight` (sum of the per-event weights, uncapped), `roles` bits (owner, them, met, seen), `dated` (whether any row that day is a kind not in `UNDATED`) |
-| `graph_id_facts` | identifier | `first_at`, `last_at`, `count`, sealed name counts (the `names` Counter), sealed `said_orgs` contributions, `x_names`, `appears` hints, `listed`, `wrote_last` and `verified_last` (`wrote` in identities.py) |
-| `graph_id_keys` | join key, identifier | what `graph_joins.Keys.see` collects per identifier: thread keys, list ids, sides (`seen_in`), the name seen there |
-| `graph_pair_days` | identifier pair, day | the pair weight inputs of `strength.py`, per pair of identifiers |
-| `graph_mailing_days` | sender identifier, day | mass-mail count and weight, with the reason, for `mail_senders.Hidden`, kept apart so a sender becomes a person again once the owner writes to them |
-| `graph_agg_state` | one row | the code fingerprint and owner context the aggregates were made with, `built_at`, `full_at` (last full recompute) |
+## Step (1): a slim touches table, grouped in SQL
 
-`graph_history_events`, the published membership of history rows in nodes, stays as it is for readers. It is
-maintained in SQL instead of rebuilt from Python lists (see below).
+### graph_touches
 
-## Update rules, per mutation kind
+One row for each pair of a row the build reads (signal or history) and an identifier on it. It stores what `touches`
+gives before anything that depends on other rows is applied, plus the per-row facts the later passes read.
 
-A build reads under its snapshot (BEGIN plus `PRAGMA query_only`), computes the delta, and writes the aggregate changes
-in its publish transaction (BEGIN IMMEDIATE), together with the Graph.
-
-| Mutation | What happens |
+| Column | Holds |
 |---|---|
-| New history row | Compute its touches and contributions, insert into `graph_row_touches`, add to each aggregate. |
-| Changed row (mark differs) | Subtract the stored contribution, using the stored touches, without reopening the old row. Then add the new one. |
-| Deleted row (`deleted=1`, removed, out of the window) | Subtract and delete its `graph_row_touches` row. The window moving forward is the same thing: rows older than `since` are subtracted. Day aggregates can also be filtered by day at read time, so a build never counts an aged-out day even before cleanup. |
-| Account removed | deletion reach (`account:account_id`) deletes the account's `graph_row_touches` and the per-account `graph_id_days` rows in the same transaction as the removal. Aggregates without an account column (`graph_id_facts`, `graph_id_keys`, `graph_pair_days`, `graph_mailing_days`) are recomputed for the identifiers those rows touched, from the remaining `graph_row_touches`. |
-| Forget a person (`graph.delete_person`) | Delete every aggregate row for their identifiers and every `graph_row_touches` row that names them, in the forget transaction. `forgotten()` already filters them at build time, so a later sync row, a stale aggregate or the weekly recompute cannot bring them back. Pair rows with them go too. |
-| Merge, split, undo merge | Nothing stored changes. The union changes at the next build, and node sums follow. `graph_history_events` rows of the identifiers involved are re-pointed in SQL (below). |
-| Owner writes to a sender (`wrote_to` gains an address) | Rows whose `probe` changes, which are only the rows from that sender, are recomputed from their stored touches. Their mass-mail contribution moves from `graph_mailing_days` into the person aggregates, or back the other way. |
-| Code or owner context change (a new rule in `touches`, the owner's addresses) | Everything goes stale. That is a full recompute, the same cost as a build today, once. |
-| A row becomes a duplicate (the same `message-id` in two mailboxes, or a signal already holding it) | Only the first copy counts. Rows sharing a `message_id_digest` form a group. When a group changes, the counted row is chosen again (signals first, then the lowest event id) and the swap is applied as a subtract and an add. |
-| A row becomes an unsubscribe (`list_unsubscribes`) | It counts for nothing, so it is subtracted. The owner-sent flags mark candidates, and only those few titles are read, as today. |
+| `event_id`, `version`, `account_id`, `kind`, `history` | the row and version it was computed from |
+| `at` | the exact `occurred_at`: future meetings, the `at <= current` cut, exact-time fades and same-day ordering need it |
+| `ident` | a 16-byte keyed digest of the complete canonical identifier (new `Sealer.digest`, a subkey derived from the message key, a namespace per key type). Never `mc_words`: that hashes words, so different identifiers can share tokens, and it shows an address's structure. |
+| `identifier`, `name` | sealed like messages (`message_seal.DERIVED`) |
+| `weight`, `role` | today's `touches` result, computed as if the owner had never written to the sender |
+| `weight_wrote`, `role_wrote` | the same for "the owner wrote to the sender". `touches` changes weight (0.15 or 0.30) and bulk gating with `wrote_to`, so both outcomes are stored. Bulk-gated mail keeps its touches with a `gated` flag instead of storing nothing. |
+| `sender` | the sender's `ident`, so a sender entering or leaving `wrote_to` finds its rows by index |
+| `sent_to` | for mail the owner sent, a separate table, `graph_sent_to(event_id, ident)`, holds each To and Cc address. That includes mail with more than 20 recipients, which `touches` drops but `wrote_to` counts. |
+| `msgid`, `thread`, `list_id` | keyed digests, for duplicate suppression, `Keys` and `sides` |
+| `mass_why`, `listed`, `automated`, `unsubscribe` | the per-row flags identities reads, with `listed` set before the touches gate, as today |
+| `facts` | sealed JSON of the few per-row fields other readers need: headline, `screen_name`, `crm_account`, Stripe customer name, verified sender, calendar created and updated times, `channel_id` and the like for thread keys |
 
-## Build-time filters that stay global
+Forgotten identifiers are filtered before a row is ever written, on every path: incremental, weekly and cold. A
+forgotten person is never stored again, not even as a raw touch.
 
-These are applied when summing, never stored into the aggregates, because they change without any history row
-changing:
+### Upkeep: a dirty queue, no subtraction
 
-- `forgotten()`
-- warm-up domains (`hidden()`)
-- rooms and resources
-- `people_kept`
-- `owner_kept` (whoever the owner's word or work is on stays a person; for event ids it names, those few rows'
-  mass-mail flag is overridden at sum time)
+- **Dirty queue.** Triggers on `events` add a row's id to `graph_dirty` on insert, on an update of any column a build
+  reads, and when `history` or `deleted` changes.
+  - The build takes the queue under its snapshot, computes those rows again with today's code, replaces their touch
+    rows in its publish, and clears only the (id, version) pairs it processed.
+  - A row synced during the build stays queued.
+- **Removal, on every path.** An `AFTER DELETE` trigger, and an update trigger on `deleted` and `history`, delete the
+  row's touch and sent rows in the same transaction as the removal. That covers work removal, source revocation and
+  tombstones, account removal, retention and the window moving.
+  - Because nothing is ever subtracted, losing those rows early loses nothing.
+  - `work_removal.purge` empties both tables outright in its transaction. The next build is cold, which also clears
+    whatever belonged to the removed company.
+- **Forget.** `graph.delete_person` deletes, in its transaction, the touch and sent rows whose `ident` is the
+  person's, found through an (`ident`, `event_id`) index, not by opening rows.
+  - Other people's touches on a shared group message stay, unchanged. They were stored per identifier, and no total
+    needs fixing, so nobody is counted twice.
+  - The message is not queued again. If it ever is, the forgotten filter keeps the person out.
+- **Global changes recompute only what they touch.** These change without any row changing:
+  - the owner writes to a sender, or stops (their last sent mail ages out or goes)
+  - warm-up domains
+  - rooms and `people_kept` (`room_like` also uses each row's display name, which is stored)
+  - `owner_kept` ("Show as a person")
+  - the time zone
+  - `owner.names`
+  - an account's Work or Personal side
 
-Filtering is per identifier, so it costs O(identifiers).
+  Each is applied at build time from the stored columns, never baked into stored rows. The few senders or
+  identifiers it affects are found by index. A change to the code fingerprint, or the seal key fingerprint, queues
+  every row: one cold build.
 
-## Combining into nodes, and the per-event cases
+### What the build does with it
 
-`strength.py` works per event in three ways that depend on the union:
+- **identities.** It reads queued rows only, opened and computed as today. For everything else it reads
+  `graph_touches` in chunks of 5,000. It applies, in today's order:
+  - `wrote_to`, from `graph_sent_to`, before duplicate suppression, excluding unsubscribes
+  - duplicates by `msgid`: signals first, then history by `occurred_at`, with `event_id` as tie-breaker. That matches
+    `graph_history.rows`, so a backfilled older copy with a higher id still wins.
+  - the `owner_kept` override, the filters, and `mass_mail` through `Hidden`, from exact times and stored names
+- **Votes.** Names, organization votes, `x_names`, `headlines`, `call_only`, `crm_names`, `paying_names`, `appears`
+  and `wrote` (latest verified sender) are folded from those chunks in today's order. Counters keep today's
+  insertion-order tie-breaking.
+- **Strength.** Computed with `GROUP BY` in SQL over `graph_touches`, joined to a temporary identifier-to-node table
+  the union writes. It keeps today's rules:
+  - every touch adds its weight to its node's owner-local day: two aliases on one mail add both weights
+  - `DAY_CAP` applies per node and day
+  - membership counts a node once per event
+  - pairs come from events with 2 to 8 distinct nodes after the filters, with their own 0.5 cap per UTC day, combining
+    live and history before the cap
+  - `next_meeting` reads rows with `at > current` directly, a small set, each build
 
-1. A node counts once per event, at its highest weight (`people[node] = max(...)`): two addresses of one person on the
-   same mail do not double.
-2. The daily cap `DAY_CAP` applies to the node's day total, after the union.
-3. Pair weights are added only for events with 2 to 8 distinct nodes, scaled by `len(people) - 1`.
+  Python then holds per-node day totals and per-pair day totals, not per-row lists.
+- **graph_history_events.** Rebuilt in SQL for the affected events only, never by an `UPDATE` of `node_id`. A merge of
+  two aliases on one message would collide on the key, and after an undo SQL couldn't tell which alias was direct.
+  - The build stores its own previous identifier-to-node map in `graph_agg_state`, independent of `graph_nodes`,
+    because `graph_fold` rewrites those on a merge.
+  - Affected events: those of changed rows, of identifiers whose node or kept status changed (merge, split, a node
+    crossing the floor, a room or warm-up change), found through the (`ident`, `event_id`) index.
+  - Their memberships are replaced under the current union and kept set. `direct` means that any surviving touch has
+    a role other than `seen`.
 
-For a node made of one identifier (the vast majority), the aggregates give the exact answer:
+### Readers that stay on today's path until they get parity fixtures
 
-- day totals per identifier are the node's day totals
-- the cap applies at sum time
-- pair inputs are stored per identifier pair
+`Keys.see` and `together` (same-message versus exact, account-scoped thread evidence), `chat_proof` (chats, headlines,
+calendar meetings, rivals within 7 days, `_known_before`), `sides` (`share_threads` through `direct_people`),
+`entities` (minimum event id), `lookalike.first_seen` (minimum time) and `decisions` (`direct_people`).
 
-For a node made of several identifiers (a merged person), the build reads that node's rows from `graph_row_touches`
-by event id and recomputes those events exactly, as today. An event that also has other merged nodes on it is
-recomputed whole, and its contribution replaces the aggregate one for every node on it. To get the event size right
-for pair weights, `graph_row_touches` stores the event's identifier list, so the node count is recomputed under the
-current union for the events read.
+In step (1) they get compact per-event entries built from `graph_touches` and `facts`, the same data they read today.
+Step (2) moves them, one at a time, onto indexed queries: thread keys with two or more identifiers sharing a plain
+name, chats and single-guest meetings, a time index for rivals, and per-identifier minimum id and time. Each move
+needs its own parity fixture, and each happens only if the profile still shows the per-event entries.
 
-The cost of this re-read grows with merged people's history, not all history. If a large share of history sits on
-merged people, the benchmark will show it, and the fallback is to store per-node aggregates for stable merges. That
-fallback is not planned unless the numbers ask for it.
+### Publish and concurrency
 
-Faded values (strength, live, mailing strength) are recomputed every build from the day totals with `fade()`, because
-"now" moves. No running decayed sum is kept, so nothing drifts with float rounding.
+- **Snapshot.** Signals and history are read inside the build's snapshot. Today `_signals` and the history read run
+  before `BEGIN`, and they move inside it.
+- **One fence.** A counter, `graph_touch_rev` in `data_stamps`, is bumped by the triggers on every deletion, every
+  `deleted` or `history` flip, forget, `work_removal` and a seal key change. Under the publish lock, if it or `_edits`
+  changed since the snapshot, the build raises `Outdated` and nothing is published: Graph, touch rows and queue alike.
+  `graph.build` already retries on `Outdated`.
+  - That catches an unchanged row revoked mid-build, which a per-row check would miss.
+  - Ordinary sync inserts do not fence: they stay queued.
+- **Two builds at once** (the worker's child and an in-process `graph_action`). Nothing is added, so a second publish
+  of the same queued rows replaces the same rows: nothing is counted twice. The first publish clears the queue entries
+  it processed. The second one finds `graph_touch_rev` unchanged, and its result is the same rows.
 
-Names, organization votes, join keys and `appears` hints are counters and sets per identifier, merged at build time
-exactly as the passes merge them now.
+### Cold builds and the weekly refresh
 
-## graph_history_events in SQL
+- **Weekly.** Once a week, at `kept.fresh_since` (Sunday 04:00 in the owner's time zone, outside 01:30 to 03:30),
+  every row is queued again. This reuses the existing schedule.
+- **Only in the child.** The refresh never runs inside an interactive in-process build (`apart=False`). That build
+  uses the stored rows and leaves the queue to the worker.
+- **Chunks.** Cold and weekly passes run in chunks of 5,000 rows, each committed as it goes with its own short write
+  lock, so peak memory is about one chunk plus the per-node totals.
+  - A crash or out-of-memory kill resumes from the remaining queue, never from zero, so a kill cannot loop.
+  - The Graph publish waits until the queue is empty.
+- **No sampled self-check.** Sampling from the same cache misses extraction and membership errors, and finding
+  identifiers in `events` needs a full scan. Correctness comes from the equality tests and the weekly refresh. A cold
+  rebuild that differs from the incremental state is not checked online.
+- **Error feed.** If a counter should reach the error feed later, it goes through `error_feed.record` with a fixed
+  code. `graph_state` alone never reaches the feed.
 
-The table is O(history) by nature, and readers page through it (`graph.py` reads by node, `message_reads.py`). It is
-maintained in the publish transaction:
+### Export and sealing
 
-- For changed rows: delete their old rows, insert the new ones.
-- For merges and splits: the build writes a temporary identifier-to-node table for identifiers whose node changed, and
-  rewrites `node_id` with one UPDATE joined on it.
-- The `direct` flag is recomputed for re-read events only.
+- **Not in the export copy.** `graph_touches`, `graph_sent_to`, `graph_dirty` and `graph_agg_state` are dropped from
+  the export copy in `moving.py`, before sealed fields are opened. `REGENERABLE` is a retention class and does not do
+  that. A test opens an export archive and finds none of them.
+- **Registries.** `inventory.REGENERABLE` and `LINKS` are registered, digest columns are named `*_hash` (or listed in
+  `plain_columns.CODES`), and `message_seal.protect` and `unprotect` empty the tables. A new key means a cold build,
+  through the key fingerprint in `graph_agg_state`.
 
-In memory a build keeps only per-node `history` count and `first_seen`, which is what `people.py`, `org_nodes.py` and
-`lookalike.first_seen` read. Both come from `graph_id_facts`.
+## Step (2): per-event readers, one at a time
 
-## Concurrency with sync
+Only where step (1)'s profile still shows per-event entries as the cost. The order is `sides`, `Keys`, `chat_proof`,
+then `entities` and `lookalike`. Each is its own PR with parity fixtures.
 
-Sync writes history rows while a build runs.
+## Equality tests (every step)
 
-- The build computes its delta from its snapshot.
-- Its publish writes aggregates for exactly the rows it saw, keyed by event id and mark.
-- A row written or changed after the snapshot has no matching mark yet, so the next build sees it as a delta. It is
-  never lost, and never double counted, because "applied" is the stored mark per row, not a high-water mark.
-- Deletions apply in the deleting transaction (deletion reach), so a build that saw a row and publishes after its
-  deletion would re-add it. To prevent that, the publish checks `graph_row_touches` changes against the live
-  `events.deleted` state for the rows it applies, and skips any row that is gone now. That is one indexed query per
-  applied chunk.
+The Graph tables a build publishes equal today's full build's after each of these:
 
-## Weekly recompute and the self-check
+- **Rows:** a new signal, a new history row, a changed row, a deleted row, an unchanged row revoked during a build,
+  the 400-day window moving, a future meeting crossing now with no row change
+- **Removal:** account removal through `work_removal`, source exclusion and tombstones
+- **Forget:** a forgotten person on a group message (stored rows checked right after, and again after a cold rebuild)
+- **Merges:** merge, split, undo merge, `graph_fold` after a merge, a node crossing the floor
+- **wrote_to:** a first reply to a sender, the last sent mail aging out, a bulk-gated mail whose sender becomes someone
+  the owner wrote to, sent mail with more than 20 recipients
+- **Duplicates:** a backfilled older duplicate with a higher id, an unsubscribe in a duplicate slot
+- **Global changes:** a room or warm-up change, "Show as a person", a time zone change, `owner.names` learned, an
+  account's side change
+- **Rebuilds:** a code change, a seal key change, the weekly refresh, two builds at once
 
-- **Weekly:** once a week (Sunday 04:00 in the owner's time zone, outside 01:30 to 03:30, the same moment as
-  `kept.fresh_since`), the build drops the aggregates and computes them from all history, then the Graph from those.
-  That is a full build today's way, once a week.
-- **Every build:** about 50 identifiers are picked at random, weighted toward recently changed ones and always including
-  any merged node touched by the delta. Their aggregates are computed from scratch from their rows in
-  `graph_row_touches` and the events table, and compared with the stored ones.
-- **On a mismatch:** the build logs it (identifier digest, table, field, never the identifier itself), rebuilds all
-  aggregates, and builds full. A counter in `graph_state` records the fallbacks, so a recurring drift shows up in the
-  error feed instead of hiding.
-- **Memory:** the fallback runs in the `graph_apart` child under the same memory ceiling as today's build.
+## Benchmarks (every step)
 
-## Equality and benchmarks
+Compared with main at 60k and 240k rows. Stores:
 
-- **Phase (a):** for every mutation kind above, aggregates updated step by step equal aggregates computed from
-  scratch. Those kinds are new, changed, deleted, window move, account removal, forget, merge, split, undo merge, owner
-  writes to a sender, code change, duplicate and unsubscribe.
-- **Phases (b) and (c):** the Graph built from aggregates equals a full build, through the same sequence, on the test
-  fixtures and the golden store.
-- **Benchmarks:** synthetic stores of 60k and 240k history rows, against main, measuring peak RSS and wall time of a
-  steady rebuild and of a cold build. The target is that a steady rebuild at 240k costs about what it costs at 60k.
+- history-heavy
+- signal-heavy: a year of sync, all `history=0`
+- fixed identifiers and threads
+- growing identifiers and threads
+- merged-heavy
 
-## Phases
+Measured: peak RSS, wall time, write-lock time, sync write throughput (the triggers), and cold-build peak and time.
 
-- **(a)** The tables, their upkeep from deltas and every mutation kind, the forget, account and deletion-reach paths,
-  sealing, the export class, and the equality tests on the aggregates. The Graph build doesn't read them yet, so
-  nothing user-visible changes, and the aggregates are proven before anything depends on them.
-- **(b)** The identities, joins, strength, people, organizations, lookalike and rows passes read the aggregates, plus
-  the merged-node re-read and `graph_history_events` in SQL. Graph equality against a full build, plus the
-  benchmarks. If this grows past one reviewable PR, it splits by pass.
-- **(c)** The weekly recompute and the sampled self-check with its full fallback and logging.
+## Answers to the reviews
 
-## Risks
-
-- **Equality work concentrates in (b):** the passes are written per event, and every per-event rule must be either
-  decomposed or covered by the re-read. A missed one shows as a Graph difference in the equality tests, not silently.
-- **Merged-heavy owners:** if most history is on merged people, the re-read brings the cost back for them. The
-  benchmarks include a store with merged people.
-- **Cold builds:** a code change to `touches()` or the identities rules makes every mark stale, so the next build is
-  full and writes every aggregate, slower than today's build once. Sealing those writes is part of that cost.
-- **More state to keep correct:** the self-check and the weekly recompute bound how long a drift can last. The
-  equality tests are the main guard.
+| Finding | Answer |
+|---|---|
+| History-only scope; `HORIZON_DAYS` is 400 and signals never turn into history | Agreed. It now covers all rows a build reads, with signal-heavy benchmarks. |
+| Deletion before the registry (`work_removal.py:328`), revocations skipping `message:` links, exclusion and tombstones | No subtraction, so no provenance is needed. Triggers on `events` remove touch rows on every path, and `work_removal` empties the tables. |
+| Forget re-stores forgotten people, double-counts co-participants, has no lookup path | Forgotten ids are filtered before every write. Forget deletes by indexed `ident`. No totals exist, so nothing is double counted. |
+| Minimum, maximum, latest-value, bitmask and set fields can't be subtracted | No subtraction. They are computed at build time from per-row data. |
+| Reject the whole publish when a deletion lands mid-build | Agreed: `graph_touch_rev` plus `_edits` under the publish lock, `Outdated`, and the existing retry. |
+| Two builds double-apply deltas | No deltas are added. A second publish replaces the same rows. |
+| `graph_history_events`: `UPDATE node_id` collides, splits, kept transitions, `graph_fold` | Affected events are rebuilt from indexed touches under the current union and kept set, using the build's own previous map. |
+| Scoring: aliases add both weights; pair cap per UTC day; exact-time fades | Corrected in "Strength"; each rule gets a fixture. |
+| Order of duplicates, unsubscribes and `wrote_to`; backfilled older copies | Today's order, with `event_id` as tie-breaker. `wrote_to` comes from `graph_sent_to` before duplicate suppression. |
+| `wrote_to` changes weights and bulk gating; more than 20 recipients | Both outcomes stored per row, gated rows kept, and `graph_sent_to` holds every recipient. |
+| `owner_kept`, `room_like`, warm-up, rooms and forgotten aren't per-identifier filters | Applied at build time from stored per-row columns (names included). Changes find affected rows by index. |
+| `chat_proof`, `sides.share_threads`, `Keys`, `entities`, `decisions` missing | Listed. They stay on today's data until step (2), with parity fixtures. |
+| Missing outputs: headlines, `call_only`, `next_meeting`, `crm_names`, `paying_names`, `listed` order, Counter ties | Folded from chunks in today's order. `next_meeting` comes from the rows with `at > current`. |
+| Owner context: time zone, `owner.names`, account sides, key changes | Applied at build time. The key fingerprint triggers a cold build. |
+| Mark scan is linear | Replaced by the trigger-filled queue. |
+| Merged-node re-reads, `graph_id_keys` fan-out | No re-read path. `GROUP BY` handles merged nodes the same way. Thread keys are stored per row, and `Keys` moves only in step (2). |
+| Sampled self-check | Dropped. Weekly refresh through `kept.fresh_since`, plus equality tests. |
+| Cold, weekly and fallback memory, and out-of-memory loops | Chunked and resumable from the queue, run in the child only, never in an interactive build. |
+| `mc_words` collisions, key changes, unsealed join keys, export | `Sealer.digest` on whole identifiers, a key fingerprint, keys hashed or sealed, an explicit drop from the export copy, and an archive test. |
+| Phasing: a default-on shadow cache regresses before it helps; phase (b) too big | Step (0) is a standalone win. Step (1) lands with its readers, so it never only adds writes. Step (2) moves readers one at a time. |
