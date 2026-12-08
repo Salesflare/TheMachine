@@ -26,6 +26,7 @@ from machine.config import LOG
 from machine.sources.android import android_app_shown
 from machine.sources.calendar import calendar_owned, expiry_moment
 from machine.kinds import KINDS
+from machine import stamps
 from machine.store import browsing_refs
 from machine.sources.connectors import connector_services, load_connector
 from machine.store.review import CARD_OPEN, own_message
@@ -1174,6 +1175,7 @@ class CardsStore:
             db.execute('DELETE FROM decisions WHERE suggestion_id=?', (suggestion_id,))
             db.execute('DELETE FROM suggestions WHERE id=?', (suggestion_id,))
             db.executemany('DELETE FROM events WHERE id=?', [(i,) for i in words])  # its earlier readings follow by trigger
+            stamps.removed(db)  # a Graph build computing meanwhile never publishes it back
         return True
 
     def report_seen(self, ids):

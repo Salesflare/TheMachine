@@ -158,6 +158,32 @@ class Lock(unittest.TestCase):
         self.assertEqual(reads[1], 0)
         self.assertIsNone(self.node(KIM))
 
+    def test_the_setup_writes_nothing_from_signals_read_before_a_removal(self):
+        import own_addresses
+        from machine.graph import setup as graph_setup
+        from machine.store import core
+        self.build()
+        real, reads, refreshed = graph._signals, [], []
+        real_refresh = own_addresses.refresh
+
+        def signals(db, horizon):
+            found = real(db, horizon)
+            reads.append(1)
+            if len(reads) == 1:  # a message excluded right after the build read it
+                with self.store.connect() as other:
+                    source = other.execute("SELECT source_id FROM events WHERE kind='gmail.message' ORDER BY id LIMIT 1").fetchone()[0]
+                    core.exclude_sources(other, 'work', [source])
+                    other.commit()
+            return found
+
+        def refresh(*args):
+            refreshed.append(len(reads))
+            return real_refresh(*args)
+        with patch.object(graph, '_signals', signals), patch.object(own_addresses, 'refresh', refresh), \
+                patch.object(graph_setup, 'unusable_profiles', lambda db: True):  # a setup that writes
+            self.build()
+        self.assertEqual(refreshed, [2])  # never from the first read: the build read the signals again first
+
     def test_an_excluded_source_or_a_deletion_at_the_source_fences_a_running_build_and_new_mail_does_not(self):
         from machine.store import core
         old = mail(5, 'Bo Park <bo@initech.example>', 'sam@acme.com')

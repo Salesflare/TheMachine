@@ -33,9 +33,11 @@ def learn_sent(owner, sent_by):
             owner.names |= names - {None, ''}
 
 
-def prepare(db, config, signals, team, now, locked):
+def prepare(db, config, signals, team, now, locked, fence=None):
     """The setup, in the build's transaction when locked (all of it, as every build once was). Returns (graph.Owner, how
-    far its own writes moved graph_edits: the publish fence counts those as the build's own)."""
+    far its own writes moved graph_edits: the publish fence counts those as the build's own). fence: graph_edits before
+    the signals were read (before_signals); an edit or removal since then stops the setup before it writes anything
+    derived from them (Outdated: the build reads them again)."""
     ours = 0
     found = own_addresses.evidence(config, signals)
     if locked or unwatched(db) or unusable_profiles(db) or own_addresses.unsaved(
@@ -45,7 +47,7 @@ def prepare(db, config, signals, team, now, locked):
         graph._watch(db)
         stamps.watch(db, GRAPH_INPUTS)
         stamps.watch_events_shared(db)
-        start = graph._edits(db)
+        start = _fenced(db, locked, fence, ours)
         own_addresses.refresh(db, config, signals, team, now, found)  # the owner's own addresses, before anyone is told apart from them
         graph._drop_unusable_profiles(db)
         ours += graph._edits(db) - start
@@ -59,12 +61,22 @@ def prepare(db, config, signals, team, now, locked):
     if locked or graph.self_records(db, owner):
         if not locked:
             db.execute('BEGIN IMMEDIATE')
-        start = graph._edits(db)
+        start = _fenced(db, locked, fence, ours)
         graph.fold_self_records(db, owner, now)  # a person made from the owner's own address goes into About you (2026-10-26)
         ours += graph._edits(db) - start
         if not locked:
             db.execute('COMMIT')
     return owner, ours
+
+
+def _fenced(db, locked, fence, ours):
+    """graph_edits now, in the setup's write; Outdated when anything but the setup's own writes moved it since the
+    signals were read."""
+    edits = graph._edits(db)
+    if not locked and fence is not None and edits != fence + ours:
+        db.execute('ROLLBACK')
+        raise graph.Outdated()
+    return edits
 
 
 def unusable_profiles(db):

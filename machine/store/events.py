@@ -309,6 +309,7 @@ def forget_copied(db, kinds, accounts):
         elif 'account_id' in columns and accounts:
             db.execute('DELETE FROM "' + table + '" WHERE account_id IN (' + ','.join('?' * len(accounts)) + ')', accounts)
     db.execute('DELETE FROM events WHERE ' + which, args)
+    stamps.removed(db)  # a Graph build computing meanwhile never publishes them back
     return True
 
 
@@ -334,6 +335,7 @@ def save_meeting_notes(db, write, keep=True):
         # not a version: notes the owner removed keep no earlier reading (cleared below)
         db.execute(f'UPDATE events SET deleted=1,version=version+1,ingested_at=?,{event_versions.FIRST_SEEN_KEPT} WHERE id=?', (now(), write[1]))
         event_versions.clear(db, write[1])
+        stamps.removed(db)  # a Graph build computing meanwhile never publishes them back
         from machine.store import action_outcomes  # what the owner did elsewhere that rested on them goes with them
         action_outcomes.drop_unproven(db, [write[1]])
         return {}
@@ -837,6 +839,7 @@ class EventsStore:
                         # table: a name sqlite_master lists, quoted as an identifier; the column is fixed
                         db.execute(f'DELETE FROM "{table.replace(chr(34), chr(34) * 2)}" WHERE event_id IN ({marks})', list(twins))
                 db.execute(f'DELETE FROM events WHERE id IN ({marks})', list(twins))
+                stamps.removed(db)  # a Graph build computing meanwhile never publishes links to the twins back
             db.execute('UPDATE events SET account_id=? WHERE account_id=?', (own_id, shared_id))
             for table in sorted(tables):
                 if table not in ('events', *keep_tables) and 'account_id' in tables[table]:

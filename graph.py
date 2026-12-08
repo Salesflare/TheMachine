@@ -1163,7 +1163,7 @@ def _build_in(db, config, now, team, kin, locked, history=False):
     signals = _signals(db, horizon)  # one statement: its own snapshot, no lock
     # History counts toward people and organizations only (machine/store/graph_history.py); the owner's own addresses,
     # projects and unnamed work stay from signals
-    owner, ours = setup.prepare(db, config, signals, team, now, locked)  # writes only what changed (machine/graph/setup.py)
+    owner, ours = setup.prepare(db, config, signals, team, now, locked, fence)  # writes only what changed (machine/graph/setup.py)
     if not locked:
         db.execute('BEGIN')  # deferred: its first read below is the snapshot all of this build is computed from
         if (seen := _edits(db)) != fence + ours:
