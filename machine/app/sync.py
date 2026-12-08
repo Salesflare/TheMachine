@@ -59,6 +59,11 @@ SYNC_LOCKS, SYNC_LOCKS_LOCK = {}, threading.Lock()
 
 
 QUICK_RETRY_SECONDS = 15
+# Gmail: a read is one history.list from the stored cursor (and the identity check, getProfile): about 3 quota units,
+# no message fetched when nothing changed. So it reads every minute (gmail_pace), unless the account sets its own
+# poll_seconds; after failed reads in a row, and while the night pause holds the checks, every poll_seconds as before.
+GMAIL_POLL_SECONDS = 60
+GMAIL_SLOW_AFTER = 2  # failed reads in a row
 NOT_SET_UP_RETRY = 30  # seconds: an account nobody signed in to yet is read again then (nothing is contacted)
 
 
@@ -767,6 +772,19 @@ class SyncApp:
         since = (dt.datetime.fromisoformat(now()) - dt.datetime.fromisoformat(row['last_success'])).total_seconds()
         return max(0, min(delay, delay - since)) + (secrets.randbelow(SALESFLARE_RESTART_SPREAD + 1) if crm else 0)
 
+    def gmail_pace(self, row, delay):
+        """Seconds until a Gmail account's next read after one that worked: GMAIL_POLL_SECONDS, or `delay` (its
+        poll_seconds) right after GMAIL_SLOW_AFTER failed reads in a row (row: its checkpoint before this read) and while
+        the night pause holds the checks (night_hold): what comes in then waits for the morning's check anyway."""
+        if row and (row['failures'] or 0) >= GMAIL_SLOW_AFTER:
+            return delay
+        try:
+            with self.store.connect() as db:
+                night = self.night_hold(db)
+        except (sqlite3.Error, ValueError, TypeError):
+            night = None
+        return delay if night else GMAIL_POLL_SECONDS
+
     def wait_for_retry(self, account, row):
         """Wait until the checkpoint's retry time; True when stopping. An expired Google sign-in
         is retried as soon as the owner signs in again, instead of after the full hour. A source that pushes (the phone
@@ -952,6 +970,8 @@ class SyncApp:
                         delay += secrets.randbelow(SALESFLARE_ROUND_SPREAD + 1)
                     elif account.get('service') in ('ms_todo', 'google_tasks') and not result['events']:
                         delay = max(delay, 600)  # no task changes: read again in ten minutes, or sooner on Check now
+                    if account.get('service') == 'gmail' and 'poll_seconds' not in account and delay > GMAIL_POLL_SECONDS:
+                        delay = self.gmail_pace(row, delay)
                 except SourceError as error:
                     if self.stop.is_set():
                         break
