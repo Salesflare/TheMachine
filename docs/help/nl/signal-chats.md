@@ -1,42 +1,42 @@
 ---
 title: Signal-chats
 area: connections
-summary: Je Signal-chats en groepen, gelezen als gekoppeld apparaat van je telefoon. Antwoordt pas na je goedkeuring.
+summary: Je Signal-chats en -groepen worden gelezen via een gekoppeld apparaat op je telefoon. Antwoorden worden pas verstuurd nadat je ze hebt goedgekeurd.
 covers: connector:signal
 code: onboarding.py, signal_setup.py, signal_mirror.py, signal_store.py, signal_send.py
 keywords: Signal, linked device, QR code
-translated: b85609009f246615
+translated: 394f040be6187ec4
 ---
-## Wat hij leest
+## Wat wordt gelezen
 
-Je chats en groepen, als gekoppeld apparaat van je telefoon, zoals Signal Desktop. Signal geeft een nieuw gekoppeld apparaat geen oudere berichten, dus hij leest vanaf het moment dat je hem koppelt.
+Je chats en groepen, als gekoppeld apparaat van je telefoon, net als Signal Desktop. Signal stuurt geen oudere berichten naar een nieuw gekoppeld apparaat, dus het leest berichten vanaf het moment dat je het koppelt. Een nieuw bericht verschijnt binnen ongeveer 15 seconden op je Machine.
 
-Foto's, spraakberichten en bestanden staan er als wat ze zijn ("Stuurde een foto"), nooit met hun inhoud. Van media voor eenmalige weergave wordt helemaal geen inhoud bewaard. Bewerkingen en verwijderingen volgen wat er op je telefoon gebeurde, en verdwijnende berichten gaan van je Machine zodra hun tijd om is.
+Foto's, spraakberichten en bestanden worden alleen aangeduid met wat ze zijn ("Heeft een foto verstuurd"), nooit met hun inhoud. Media die je maar één keer kunt bekijken, bevat helemaal geen inhoud. Bewerkingen en verwijderingen komen overeen met wat er op je telefoon is gebeurd, en verdwijnende berichten verdwijnen van je Machine zodra de timer afloopt.
 
-Verhalen, reacties, oproepen en Notitie aan mezelf slaat hij over. Niets wordt als gelezen gemarkeerd.
+Verhalen, reacties, oproepen en Note to Self worden overgeslagen. Niets wordt als gelezen gemarkeerd.
 
-## Wat hij kan versturen
+## Wat het kan versturen
 
-Een tekst in een chat die al bestaat, pas nadat je hem op de to-do goedkeurt. Een antwoord citeert het bericht waarop het reageert als dat helpt. Berichten gaan één voor één de deur uit, met een pauze ertussen.
+Een tekstbericht naar een bestaande chat, maar pas nadat je het hebt goedgekeurd in de to-do. Een antwoord bevat een citaat van het bericht waarop je reageert als dat handig is. Berichten worden één voor één verstuurd, met een pauze ertussen.
 
-Kwam een to-do binnen per e-mail maar praat je met die persoon op Signal, zeg het dan in de chat van de to-do. The Machine zoekt je bestaande chat met hen en zet het concept om naar Signal, zodat jij het nakijkt en verstuurt. Hij begint nooit een nieuwe chat.
+Als een to-do via e-mail is binnengekomen, maar je met die persoon praat via Signal, zeg dat dan in de chat van de to-do. The Machine zoekt de bestaande chat met die persoon en zet het concept om naar Signal, zodat je het kunt bekijken en versturen. Er wordt nooit een nieuwe chat gestart.
 
 ## Koppelen
 
-1. Open in het dashboard **Koppelingen**, dan **Chat**, en kies Signal-chats.
-2. Open op je telefoon in Signal Instellingen, **Gekoppelde apparaten**, **Nieuw apparaat koppelen**, en scan de code.
+1. Open in het dashboard **Koppelingen**, ga naar **Chat** en kies Signal-chats.
+2. Open op je telefoon in Signal Instellingen, **Gekoppelde apparaten** en **Nieuw apparaat koppelen**, en scan de code.
 
-Je hebt een tweede scherm nodig om van te scannen: Signal koppelt een apparaat alleen met een QR-code. Of voer `assistant connect signal` uit in een terminal en scan de code die daar verschijnt.
+Scannen kan alleen met een tweede scherm: Signal koppelt een apparaat alleen via een QR-code. Je kunt ook `assistant connect signal` uitvoeren in een terminal en de code scannen die daar wordt weergegeven.
 
-Je Machine bewaart de sleutels van het gekoppelde apparaat bij zichzelf. Ze verlaten hem nooit.
+Je Machine bewaart de sleutels van het gekoppelde apparaat zelf. Ze verlaten je Machine nooit.
 
-## Als hij stopt
+## Als het niet meer werkt
 
-Hij gebruikt signal-cli, een onofficiële Signal-client. Je Machine downloadt een vaste release en controleert de checksum voordat die draait. Signal kan op elk moment stoppen met die client te accepteren.
+The Machine gebruikt signal-cli, een onofficiële Signal-client. Je Machine downloadt een vastgezette release en controleert de checksum voordat hij die uitvoert. Signal kan op elk moment stoppen met ondersteuning ervan.
 
-- **Signal heeft deze Machine ontkoppeld**: je hebt hem op je telefoon verwijderd, of Signal heeft de koppeling beëindigd. Tik in **Koppelingen** op **Opnieuw koppelen** en scan een nieuwe code.
+- **Signal heeft deze Machine ontkoppeld**: je hebt de koppeling op je telefoon verwijderd, of Signal heeft de koppeling beëindigd. Druk in **Koppelingen** op **Opnieuw koppelen** en scan een nieuwe code.
 - **Werk The Machine bij voor Signal**: Signal accepteert de Signal-client van deze Machine niet meer. Werk The Machine bij.
 
 ## Verwijderen
 
-**Koppelingen**, open Signal-chats, **Details**, dan **Ontkoppelen**. Je Machine verwijdert de sleutels en wat hij voor Signal bewaarde. Verwijder hem daarna ook op je telefoon: Signal, Instellingen, **Gekoppelde apparaten**, tik op The Machine en ontkoppel.
+Ga naar **Koppelingen**, open Signal-chats, kies **Details** en daarna **Ontkoppelen**. Je Machine verwijdert de sleutels en alles wat hij voor Signal heeft bewaard. Verwijder de koppeling daarna ook op je telefoon: open Signal, ga naar Instellingen en **Gekoppelde apparaten**, tik op The Machine en verbreek de koppeling.
