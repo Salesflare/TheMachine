@@ -116,6 +116,15 @@ What every pull request needs:
   and the dashboard shows that pick once that day ([Code map](docs/code-map.md)). What isn't picked waits for a later
   morning or expires. `scripts/release.py cut` refuses a release whose new candidates aren't valid.
 
+### Changelog
+
+- Every pull request ends with a `Changelog:` line (the pull request template has it): one plain line a person who
+  uses the app understands, starting with `Added:`, `Improved:` or `Fixed:`, or `Changelog: none` for internal work
+  (tests, CI, refactors, docs only). No names, emails or other personal data. The daily run
+  (`scripts/changelog.py`, in `.github/workflows/translate.yml`) puts it in [docs/changelog.md](docs/changelog.md)
+  as written; without one, the model writes the line from the title and description. Not the same as What's new:
+  the changelog lists everything, What's new picks a few things to tell people in the app.
+
 ### Where code goes
 
 - Put code in the module that owns its domain and tables ([Code map](docs/code-map.md)). `tests/test_architecture.py`
