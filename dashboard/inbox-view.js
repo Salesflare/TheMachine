@@ -3,7 +3,7 @@
 // Rows read like the Last check's (todos-mail-check.js): the source's one-color mark, who, the subject or first words,
 // the time; a tap opens the newest message in the message viewer (openEvent). Paged as it scrolls (pager), so only the
 // rows on screen are ever loaded. Filters: Waiting on me / Waiting on them, a channel; Work or Personal is the sidebar's.
-// Reply is the only action, the message viewer's Reply (card_reply), on what someone else wrote last.
+// Reply is the only action, the message viewer's Reply (a reply window), on what someone else wrote last.
 // A lazy part (dashboard_parts.LAZY 'inbox'), loaded when the tab opens (shell-page-head.js).
 const ib={show:'all',channel:'',channels:[]};
 const IB_SHOW=[['all','All'],['me','Waiting on me'],['them','Waiting on them']];
@@ -34,8 +34,5 @@ document.addEventListener('click',e=>{const b=e.target.closest('#conversations [
  if(e.target.closest('[data-scope]'))setTimeout(()=>{if(!$('#conversations').hidden)inboxView()})});
 document.addEventListener('change',e=>{if(e.target.matches('#conversations .ib-channel'))ibPick('channel',e.target.value)});
 document.addEventListener('click',e=>{const row=e.target.closest('#conversations [data-ib-event]');if(row)openEvent(row.dataset.ibEvent,row.querySelector('.ib-what')?.textContent.trim()||'')});
-// Reply: the message viewer's own (new_cards.reply_card): the to-do that answers it, with the message attached, or the
-// one that already has it; the review drafts the reply, sent only on the owner's Send
-document.addEventListener('click',async e=>{const b=e.target.closest('#conversations [data-ib-reply]');if(!b)return;b.disabled=true;
- try{const r=await sharePost('card_reply',{event:+b.dataset.ibReply});toastOpen(t(r.existing?'Already a to-do.':'Added to your to-dos.'),r.id);pagerDrop('inbox');inboxView();refresh()}
- catch(err){errCaught(err);toast(err.message,true);b.disabled=false}});
+// Reply: the message viewer's own reply window (events-reply-window.js), right here; nothing goes out until Send
+document.addEventListener('click',e=>{const b=e.target.closest('#conversations [data-ib-reply]');if(b)lazyRun('replywin',()=>openReply(+b.dataset.ibReply))});

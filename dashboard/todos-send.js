@@ -178,7 +178,7 @@ addEventListener('resize',()=>{if($('#send-dialog').open)subjectFit()});
 $('#send-confirm').onclick=()=>sendGo();$('#send-later').onclick=()=>lazyRun('sendlater',()=>laterPick(null,sendGo));
 const sendDone=(later,text)=>{$('#send-dialog').close();toast(later?t('Sends {}.',chatUntil(later)):text);return refresh()};
 async function sendGo(later){const b=$('#send-confirm');b.disabled=true;try{
-if(sendDraft?.compose){await composeSend(b,later);return}  // a new email (todos-compose.js, there while it's open)
+if(sendDraft?.compose){await (sendDraft.go||composeSend)(b,later);return}  // a new email (todos-compose.js) or a reply (events-reply-window.js), there while it's open
 if(!$('#send-editor').hidden){const mail=sendDraft.kind==='email',typed=$('#send-body').value,body=mail?mailOut(draftText(sendDraft)):typed===plainDraft(draftText(sendDraft))?draftText(sendDraft):unplainDraft(typed,draftText(sendDraft)),subject=[...TEXT_SENDS,'finish'].includes(sendDraft.kind)?undefined:$('#send-subject').value;
 if(body==null){b.disabled=false;return}
 if(body!==draftText(sendDraft)||subject!==sendDraft.subject){const r=await fleetPost('revise_draft',{suggestion_id:sendTask,revision:sendRevision,body,subject});sendRevision=r.revision;

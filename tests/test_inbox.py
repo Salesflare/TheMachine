@@ -17,7 +17,7 @@ spec = importlib.util.spec_from_file_location('inbox_assistant', Path(__file__).
 a = importlib.util.module_from_spec(spec); spec.loader.exec_module(a)
 NOW = dt.datetime(2026, 11, 9, 15, 11, tzinfo=dt.timezone.utc)
 OWNER = 'owner@lumen.example'
-ACCOUNTS = [{'id': 'work', 'service': 'gmail', 'boundary': 'work:Lumen'}, {'id': 'home', 'service': 'whatsapp', 'boundary': 'personal'}]
+ACCOUNTS = [{'id': 'work', 'service': 'gmail', 'boundary': 'work:Lumen', 'email': OWNER, 'transport': 'gog'}, {'id': 'home', 'service': 'whatsapp', 'boundary': 'personal'}]
 counter = iter(range(1, 10**6))
 
 
@@ -129,15 +129,15 @@ class Inbox(unittest.TestCase):
 
     def test_a_slack_channels_row_goes_by_its_own_slack_thread(self):
         older, newer = self.add(
-            chat('Can you check the invoice?', 'x', minutes_ago=30, kind='slack.message', account='work', channel_id='C1', message_ts='1.0', user_id='U9', sender_display='Rae Fenn'),
-            chat('Lunch at noon?', 'x', minutes_ago=5, kind='slack.message', account='work', channel_id='C1', message_ts='2.0', user_id='U8', sender_display='Ivo Lark'))
+            chat('Can you check the invoice?', 'x', minutes_ago=30, kind='slack.message', account='work', channel_id='C1', message_ts='1.0', user_id='U09RAEFENN', sender_display='Rae Fenn'),
+            chat('Lunch at noon?', 'x', minutes_ago=5, kind='slack.message', account='work', channel_id='C1', message_ts='2.0', user_id='U08IVOLARK', sender_display='Ivo Lark'))
         claim = self.store.begin_analysis(['work'], 120)
         self.store.suggest('work:inv', 'Check the invoice for Rae', 'They asked.', [older])
         self.store.finish_analysis(claim['analysis_id'], 'One to-do.', no_todo=[])
         row, = self.page()['items']
         self.assertEqual(row['id'], newer)
         self.assertEqual((row['state'], row['reply']), ('none', True))  # the other thread's to-do is not this one's
-        self.add(chat('Checked, all fine', 'x', minutes_ago=1, kind='slack.message', account='work', channel_id='C1', message_ts='3.0', thread_ts='1.0', user_id='U9', sender_display='Rae Fenn'))
+        self.add(chat('Checked, all fine', 'x', minutes_ago=1, kind='slack.message', account='work', channel_id='C1', message_ts='3.0', thread_ts='1.0', user_id='U09RAEFENN', sender_display='Rae Fenn'))
         self.assertEqual(self.page()['items'][0]['state'], 'todo')  # a reply in that thread is
 
     def test_waiting_on_me_leaves_out_what_only_copied_the_owner(self):

@@ -27,6 +27,7 @@ import shared_graph_private
 import timeutil
 from machine import kinds as kinds_registry, todo_states
 from machine.sources.gmail import machine_notice
+from machine import reply_target
 from machine.sources.slack import slack_named
 from machine.store import list_refs, message_view, review_whys
 from machine.store.facts import suggestion_scope
@@ -57,11 +58,6 @@ def channel_of(kind):
 
 def channel_name(channel):
     return 'Email' if channel == EMAIL else kinds_registry.SENDS.get(channel, {}).get('name') or channel
-
-
-def replyable(kind):
-    """A Reply on its row: the kind has a send, as the message viewer's Reply needs (Store.event_views, reply_card)."""
-    return bool((kinds_registry.KINDS.get(kind) or {}).get('send'))
 
 
 def cursor_of(text):
@@ -256,13 +252,13 @@ def page(db, accounts, own, slack_ids=(), cursor='', show='all', channel='', are
         if len(items) >= PAGE or read >= SCAN:
             break
     more = last is not None and (len(items) >= PAGE or read >= SCAN)
-    return {'items': _rows(db, items), 'next': f"{last['occurred_at']}|{last['id']}" if more else None,
+    return {'items': _rows(db, items, accounts), 'next': f"{last['occurred_at']}|{last['id']}" if more else None,
             **({} if before else {'channels': channels(accounts)})}
 
 
-def _rows(db, items):
+def _rows(db, items, accounts):
     """The page's rows as the dashboard draws them: the newest message's kind, account and time, who, the subject or
-    first words in plain text, what came of it, and whether Reply fits."""
+    first words in plain text, what came of it, and whether Reply fits (machine/reply_target.py, as the message viewer's)."""
     if not items:
         return []
     bodies = {r['id']: r['body'] for r in db.execute('SELECT id,body FROM events WHERE id IN (SELECT value FROM json_each(?))',
@@ -281,7 +277,8 @@ def _rows(db, items):
         who = message_view.name_only(_who(row, meta, mine, names), names)
         out.append({'id': row['id'], 'kind': row['kind'], 'account': row['account_id'], 'at': row['occurred_at'],
                     'who': who or '', 'what': what[:160], 'mine': bool(mine), 'channel': channel_of(row['kind']),
-                    'reply': replyable(row['kind']) and not mine and found['state'] != 'todo', **found})
+                    'reply': not mine and found['state'] != 'todo' and bool(reply_target.target(row['kind'], row['account_id'], meta, row['title'], mine, accounts)),
+                    **found})
     return out
 
 

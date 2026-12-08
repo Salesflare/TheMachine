@@ -1,0 +1,31 @@
+// Reply on a message (machine/app/message_reply.py, docs/help/people.md): a window right where the message is, in the
+// send dialog every draft uses (todos-send.js, part 'compose'): to whoever the message came from (or went to, on the
+// owner's own: Follow up), in its email thread or chat, with an empty box to write in. Draft it for me fills the box
+// with a draft to change (one small turn). Nothing goes out until Send: that keeps exactly what the window shows as a
+// draft (message_reply_send) and sends that revision (sendConfirmed, Store.confirm_action), so it goes out, shows in
+// Activity and settles like any sent draft. When that confirm doesn't go through, the reply waits in a to-do of its
+// own; no to-do is made otherwise. A lazy part (dashboard_parts.LAZY 'replywin', with events-reply.js): the viewer's Reply
+// and the Inbox's open it.
+async function openReply(id){let r;try{[r]=await Promise.all([sharePost('message_reply',{event:id}),lazyPart('compose')])}catch(e){errCaught(e);toast(e.message,true);return}
+ const mail=r.kind==='email',d=$('#send-dialog'),c=$('#send-confirm');if(d.open)d.close();
+ sendBatch=sendTask=sendRevision=null;sendDraft={kind:r.kind,compose:true,go:replySend,event:id,from:r.from,subject:r.subject||'',body:''};
+ for(const x of ['send-step','send-recipients','send-bounce','send-files','send-ask','send-ask-open','send-edit','send-mailapp'])$('#'+x).hidden=true;
+ $('#send-subject-label').hidden=!mail;$('#send-title').textContent=t(r.follow_up?'Follow up':'Reply');$('#send-act').hidden=false;
+ c.hidden=c.disabled=false;c.textContent=t('Send now');$('#send-later').hidden=!SOURCE_KINDS.sends[r.kind]?.send_later;
+ $('#send-cancel').textContent=t('Cancel');$('#send-error').textContent='';sendFine('');sendFileFirst(false);
+ sendHeader=()=>sendRows([...(mail?[['From',r.from]]:[]),['To',r.to||t('Unknown sender')]]);
+ // Draft it for me: only while this window is open
+ const b=make('button',{type:'button',class:'ghost',id:'send-draft'},t('Draft it for me'));$('#send-cancel').before(b);d.addEventListener('close',()=>b.remove(),{once:true});
+ b.onclick=async()=>{b.disabled=true;b.textContent=t('Drafting…');$('#send-error').textContent='';
+  try{const x=await sharePost('message_reply',{event:id,draft:true});sendDraft.body=x.body;if(mail)mailLoad(x.body);else $('#send-body').value=x.body}
+  catch(e){errCaught(e);$('#send-error').textContent=e.message}b.disabled=false;b.textContent=t('Draft it for me')};
+ d.showModal();editSend()}
+// Send: what the window shows, kept as the reply's draft, then that exact revision confirmed
+async function replySend(b,later){const d=sendDraft,mail=d.kind==='email',subject=mail?$('#send-subject').value.trim():'',body=mail?mailOut(d.body):$('#send-body').value.trim();
+ if(body==null){b.disabled=false;return}
+ const miss=mail&&!subject?t('Add a subject first.'):!body.trim()?t('Write the message first.'):'';
+ if(miss){$('#send-error').textContent=miss;b.disabled=false;return}
+ const r=await sharePost('message_reply_send',{event:d.event,subject,body});self.keptGone?.();
+ try{await sendConfirmed(r.suggestion_id,r.revision,d.kind,{later,...(r.from_options?.length>1?{sender:d.from}:{})})}
+ catch(e){errCaught(e);$('#send-dialog').close();toastOpen(t('Not sent. The reply waits in a to-do.'),r.suggestion_id);await refresh();return}
+ await sendDone(later,t('Sending your reply…'))}

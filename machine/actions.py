@@ -236,7 +236,6 @@ CARD_ACTIONS = {
     'card_rename',
     'card_repeat',
     'card_repeat_skip',
-    'card_reply',
     'card_report_seen',
     'card_use_sources',
     'recurring_method_edit',
@@ -449,6 +448,13 @@ COMPOSE_ACTIONS = {
     'compose_from',
 }
 OWNER_ACTIONS |= COMPOSE_ACTIONS
+# Reply on a message (MessageReplyApp, machine/app/message_reply.py): where the reply goes and a draft to edit, and Send,
+# which keeps the reply as a draft that only confirm_action sends. The owner's own, from the dashboard only.
+REPLY_ACTIONS = {
+    'message_reply',
+    'message_reply_send',
+}
+OWNER_ACTIONS |= REPLY_ACTIONS
 # Send later (SendLaterApp): change the time of a message the owner scheduled, cancel it, or send it now. Scheduling one is
 # confirm_action's, from the dashboard. The owner's own, from the dashboard only.
 SEND_LATER_ACTIONS = {
@@ -522,6 +528,7 @@ DASHBOARD_ACTIONS = frozenset({
     *GRAPH_SHARE_ACTIONS,
     *LEARNING_ACTIONS,
     *MEET_ACTIONS,
+    *REPLY_ACTIONS,
     *ROUTINE_ACTIONS,
     *SEARCH_ASK_ACTIONS,
     *SEND_LATER_ACTIONS,

@@ -98,7 +98,7 @@ def fixture(folder):
              'thread': store.suggest('lists-card', 'Log the release blocker', 'Rui answered.', [ids[lists[-1]['source_id']]])['id']}
     app = object.__new__(machine_main.App)
     app.store = store
-    app.config = {'accounts': [{'id': 'work', 'service': 'gmail', 'email': 'alex@lumen.example'}], 'database': str(Path(folder) / 'events.sqlite')}
+    app.config = {'accounts': [{'id': 'work', 'service': 'gmail', 'email': 'alex@lumen.example', 'transport': 'gog'}], 'database': str(Path(folder) / 'events.sqlite')}
     store.accounts = app.config['accounts']
     return app, cards, ids
 
