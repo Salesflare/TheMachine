@@ -1,7 +1,7 @@
 """Wear OS companion app (mobile/android/wear): talks only through the owner's phone app, under the owner's sign-in.
 
 - Talk on the watch is the dashboard's own Talk live, run by the phone app (wear-talk-bridge.js): nothing here.
-- wear_todos: returns the "For you" count and top open to-dos (title, one-line summary, due) using the same rules as
+- wear_todos: returns the "For you" count and its whole list (title, one-line summary, due) using the same rules as
   the dashboard and phone notifications. Never exposes Send or Do it actions; the watch only marks done or snoozes via
   the existing decide action (surface 'wear').
 - wear_add / wear_undo_add: Add a to-do by voice on the watch: the spoken words become a to-do as New to-do makes it,
@@ -49,7 +49,7 @@ from timeutil import local_tz, now
 LOG = logging.getLogger('personal-assistant')
 
 SESSION_ID = re.compile(r'[A-Za-z0-9_-]{8,64}')
-TODOS_LIMIT = 10
+TODOS_LIMIT = 100  # the whole For you list in practice; keeps the phone's answer and the watch's data item small
 TITLE_CHARS = 80
 SUMMARY_CHARS = 120
 MAX_SESSIONS = 8
@@ -148,11 +148,12 @@ class WearApp:
     # ------------------------------------------------------------------ To-dos on the wrist
 
     def wear_todos(self, args):
-        """Count of 'For you' to-dos and the top items (title + one-line summary) in the dashboard's order: the
-        dashboard's For you count (dashboard/todos-for-you.js), so the watch and the phone app say the same number.
-        That list has every open to-do, also one prepared ahead for later (deliver_after, shown with its time chip),
-        and the Fleet's asks (the To-dos badge's own stand-in for them, fleet.summary). Never exposes Send or Do it
-        actions: the watch only marks done or snoozes via decide."""
+        """Count of 'For you' to-dos and the list itself (title + one-line summary, up to TODOS_LIMIT) in the
+        dashboard's order: the dashboard's For you count (dashboard/todos-for-you.js), so the watch and the phone app
+        say the same number. That list has every open to-do, also one prepared ahead for later (deliver_after, shown
+        with its time chip), and the Fleet's asks (the To-dos badge's own stand-in for them, fleet.summary; counted,
+        not listed: the watch says how many wait on the phone). Never exposes Send or Do it actions: the watch only
+        marks done or snoozes via decide."""
         current = now()
         tz = local_tz()
         local_now = dt.datetime.fromisoformat(current).astimezone(tz)

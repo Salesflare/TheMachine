@@ -1014,7 +1014,9 @@ fun TodosListScreen(
                 ConnectionBanner(phoneConnected, todosState.signedIn, queuedCount)
             }
         }
-        if (todosState.signedIn && todosState.todos.isEmpty()) {
+        // In For you but not on this list: the Fleet's asks, and past the phone's limit (WearBridgeLogic.TODOS_MAX)
+        val more = if (todosState.signedIn && !todosState.updating) todosState.count - todosState.todos.size else 0
+        if (todosState.signedIn && todosState.todos.isEmpty() && more <= 0) {
             item {
                 Text(
                     text = stringResource(if (todosState.updating) R.string.todos_updating else R.string.todos_empty),
@@ -1057,6 +1059,17 @@ fun TodosListScreen(
                         )
                     }
                 }
+            }
+        }
+        if (more > 0) {
+            item {
+                Text(
+                    text = pluralStringResource(R.plurals.todos_more_on_phone, more, more),
+                    color = WearColors.OnSurfaceDim,
+                    style = MaterialTheme.typography.bodySmall,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(vertical = 8.dp),
+                )
             }
         }
     }

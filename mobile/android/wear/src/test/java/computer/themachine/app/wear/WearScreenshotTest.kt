@@ -54,7 +54,13 @@ class WearScreenshotTest {
             }
         }
         rule.waitForIdle()
-        if (filename == null || System.getProperty("captureShots") != "true") return
+        if (filename != null) capture(filename)
+    }
+
+    /** With -PcaptureShots=true, saves what is on screen now as shots/[filename]. */
+    private fun capture(filename: String) {
+        rule.waitForIdle()
+        if (System.getProperty("captureShots") != "true") return
 
         val shotsDir = File(System.getProperty("shotsDir") ?: "shots")
         shotsDir.mkdirs()
@@ -304,6 +310,39 @@ class WearScreenshotTest {
         }
         rule.onNodeWithText("For you · 3").assertIsDisplayed()
         rule.onNodeWithText("Reply to Sam about Friday").assertIsDisplayed()
+    }
+
+    @Test
+    fun aLongForYouListScrollsToItsLastToDo() {
+        val todos = (1..31).map { WatchTodo("todo_$it", "Follow up $it", "Why it matters") }
+        renderRound(null) {
+            TodosListScreen(
+                todosState = SampleWatchTodos.copy(count = 31, todos = todos),
+                phoneConnected = true,
+                queuedCount = 0,
+                onTodoClick = {},
+            )
+        }
+        rule.onNodeWithText("For you · 31").assertIsDisplayed()
+        rule.onNode(hasScrollAction()).performScrollToNode(hasText("Follow up 31"))
+        rule.onNodeWithText("Follow up 31").assertIsDisplayed()
+        capture("wear-todos-long.png")
+        rule.onAllNodesWithText("more on your phone", substring = true).assertCountEquals(0)
+    }
+
+    @Test
+    fun forYouItemsNotOnTheWatchSayWhereTheyAre() {
+        renderRound(null) {
+            TodosListScreen(
+                todosState = SampleWatchTodos.copy(count = 5),
+                phoneConnected = true,
+                queuedCount = 0,
+                onTodoClick = {},
+            )
+        }
+        rule.onNode(hasScrollAction()).performScrollToNode(hasText("2 more on your phone"))
+        rule.onNodeWithText("2 more on your phone").assertIsDisplayed()
+        capture("wear-todos-more.png")
     }
 
     @Test

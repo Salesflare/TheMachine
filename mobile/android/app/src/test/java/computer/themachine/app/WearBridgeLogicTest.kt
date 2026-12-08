@@ -269,6 +269,35 @@ class WearBridgeLogicTest {
     }
 
     @Test
+    fun theWholeForYouListGoesToTheWatchInOrderAndFitsOneDataItem() {
+        val (logic, machine, pair) = build()
+        val watch = pair.second
+        val ids = (0 until 31).map { "%016x".format(it) }
+        val todos = ids.map { mapOf("id" to it, "title" to "To-do $it", "summary" to "Why it matters.") }
+        machine.answers["wear_todos"] = WearBridgeLogic.Answer(200, mapOf("count" to 31, "todos" to todos, "updated_at" to "t1"))
+
+        assertTrue(logic.refreshTodos(force = true))
+        val sent = watch.snapshots.last()
+        assertEquals(31, sent.count)
+        assertEquals(ids, sent.todos.map { it.id }) // as many as the count says, in the Machine's (the dashboard's) order
+
+        // Bounded: the most there can be, at the longest and widest text, still fits one Data Layer item (100 KB)
+        val wide = (0 until WearBridgeLogic.TODOS_MAX).map {
+            WearBridgeLogic.TodoItem("%016x".format(it), "\"界".repeat(40), "/😀".repeat(40), "2026-12-08")
+        }
+        val fit = WearBridgeLogic.fitTodos(wide)
+        assertTrue(fit.size in 1 until wide.size)
+        assertEquals(wide.take(fit.size), fit)
+        val json = fit.joinToString(",", "[", "]") { t ->
+            listOf("id" to t.id, "title" to t.title, "summary" to t.summary, "due" to t.due!!).joinToString(",", "{", "}") { (k, v) ->
+                "\"$k\":\"" + v.replace("\\", "\\\\").replace("\"", "\\\"").replace("/", "\\/") + "\""
+            }
+        }
+        assertTrue(json.toByteArray(Charsets.UTF_8).size <= WearBridgeLogic.TODOS_BYTES)
+        assertEquals(31, WearBridgeLogic.fitTodos(sent.todos).size)
+    }
+
+    @Test
     fun meetingChunkDeletedImmediatelyAfterMachineConfirmsAndRetainedOnOffline() {
         val (logic, machine, pair) = build()
         val (audio, watch) = pair

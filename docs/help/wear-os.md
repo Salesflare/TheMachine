@@ -1,7 +1,7 @@
 ---
 title: Wear OS watch app
 area: getting-started
-summary: Add a to-do by voice, talk to The Machine, handle your top to-dos, and record meeting notes from a Wear OS watch.
+summary: Add a to-do by voice, talk to The Machine, handle your to-dos, and record meeting notes from a Wear OS watch.
 covers: wear-os
 code: machine/app/wear.py, mobile/android/wear/src/main/AndroidManifest.xml, mobile/android/app/src/main/java/computer/themachine/app/WearBridgeService.kt
 order: 3
@@ -40,7 +40,7 @@ Sending by voice uses your Machine's same rules: the whole draft is read aloud (
 
 ## To-dos on your wrist
 
-Add the **To-dos** complication to your watch face to see how many to-dos wait in **For you**: the same number **For you** shows in the app. Tap it to open the watch app. The **To-dos** tile shows the top 3 titles.
+Add the **To-dos** complication to your watch face to see how many to-dos wait in **For you**: the same number **For you** shows in the app. Tap it to open the watch app. The **To-dos** tile shows the top 3 titles, and the watch app lists all of **For you** in the app's order. Asks from your Fleet, and any to-dos past the first 100, stay on your phone; the list ends with how many.
 
 Tap any to-do to read its title, one-line summary and when it's due ("Due tomorrow", "Due Thu"), then tap **Talk**, **Mark done**, or **Snooze**. There is no direct Send button on the watch; sending happens only through Talk's readback and confirmation, or on your phone or computer.
 

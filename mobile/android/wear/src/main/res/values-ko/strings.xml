@@ -81,6 +81,9 @@
     <plurals name="record_pending_count">
         <item quantity="other">녹음 %d개 대기 중</item>
     </plurals>
+    <plurals name="todos_more_on_phone">
+        <item quantity="other">휴대폰에 %d개 더 있어요</item>
+    </plurals>
     <string name="phone_not_connected">휴대폰 연결 안 됨</string>
     <string name="sign_in_on_phone">휴대폰에서 로그인해요</string>
     <string name="queued_count">%1$d개 전송 대기 중</string>

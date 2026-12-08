@@ -82,6 +82,10 @@
         <item quantity="one">%d recording waiting</item>
         <item quantity="other">%d recordings waiting</item>
     </plurals>
+    <plurals name="todos_more_on_phone">
+        <item quantity="one">%d more on your phone</item>
+        <item quantity="other">%d more on your phone</item>
+    </plurals>
     <string name="phone_not_connected">Phone not connected</string>
     <string name="sign_in_on_phone">Sign in on your phone</string>
     <string name="queued_count">%1$d waiting for phone</string>

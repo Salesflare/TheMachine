@@ -1,26 +1,29 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- The Machine's mark, one color: the little tilted computer of the app icon (screen with happy eyes, slot, knob,
+     feet), simplified to read at 24 dp. Tinted by the system on watch faces, tiles and notifications. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
     android:viewportWidth="24"
     android:viewportHeight="24">
-    <!-- Minimal monochrome mark of The Machine for watch face complications and notifications -->
-    <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M11.25,2.5h1.5v2.2h-1.5z" />
-    <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M12,2.5m-1.4,0a1.4,1.4 0,1 1,2.8 0a1.4,1.4 0,1 1,-2.8 0" />
-    <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M6.5,5.5h11A3.5,3.5 0,0 1,21 9v7a3.5,3.5 0,0 1,-3.5 3.5h-11A3.5,3.5 0,0 1,3 16V9A3.5,3.5 0,0 1,6.5 5.5zM6.5,7.3A1.7,1.7 0,0 0,4.8 9v7a1.7,1.7 0,0 0,1.7 1.7h11a1.7,1.7 0,0 0,1.7 -1.7V9a1.7,1.7 0,0 0,-1.7 -1.7h-11z" />
-    <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M9.2,11.6m-1.35,0a1.35,1.35 0,1 1,2.7 0a1.35,1.35 0,1 1,-2.7 0" />
-    <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M14.8,11.6m-1.35,0a1.35,1.35 0,1 1,2.7 0a1.35,1.35 0,1 1,-2.7 0" />
-    <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M9.2,15h5.6a0.8,0.8 0,0 1,0 1.6h-5.6a0.8,0.8 0,0 1,0 -1.6z" />
+    <group
+        android:pivotX="12"
+        android:pivotY="12"
+        android:rotation="-8">
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:fillType="evenOdd"
+            android:pathData="M6.2,3h11.6a3,3 0,0 1,3 3v9.2a3,3 0,0 1,-3 3h-11.6a3,3 0,0 1,-3 -3v-9.2a3,3 0,0 1,3 -3z M7.6,5.2h8.8a1.6,1.6 0,0 1,1.6 1.6v5.2a1.6,1.6 0,0 1,-1.6 1.6h-8.8a1.6,1.6 0,0 1,-1.6 -1.6v-5.2a1.6,1.6 0,0 1,1.6 -1.6z M6.2,14.9h3.6v1.3h-3.6z M16.45,15.55a0.85,0.85 0,1 0,1.7 0a0.85,0.85 0,1 0,-1.7 0z" />
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M2.2,8.2h1.2v3.6h-1.2a0.6,0.6 0,0 1,-0.6 -0.6v-2.4a0.6,0.6 0,0 1,0.6 -0.6z" />
+        <path
+            android:strokeColor="#FFFFFFFF"
+            android:strokeWidth="1.3"
+            android:strokeLineCap="round"
+            android:pathData="M8.4,10.3a1.25,1.25 0,0 1,2.5 0M13.1,10.3a1.25,1.25 0,0 1,2.5 0" />
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M5.4,20.4a2.2,1.6 0,1 0,4.4 0a2.2,1.6 0,1 0,-4.4 0z M14.2,20.4a2.2,1.6 0,1 0,4.4 0a2.2,1.6 0,1 0,-4.4 0z" />
+    </group>
 </vector>
