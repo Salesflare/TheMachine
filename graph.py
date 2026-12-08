@@ -1174,6 +1174,7 @@ def _build_in(db, config, now, team, kin, locked, history=False):
     # The passes (machine/graph/), in the order they run: each one reads what the ones before it found; lap times each.
     (kept, mailings, listed, warmup, gone, per_event, names, x_names, crm_names, paying_names, said_orgs, appears,
      owner_events, headlines, keys, senders, wrote, call_only) = lap('identities', read_identities(db, signals, old, owner, current, config, past))
+    del old  # the identities pass is history's only reader: its opened rows (tens of thousands) go before the passes after it
     union, manual, manual_people, joined, asked = lap('joins', join_identities(db, per_event, gone, names, keys, senders,
                                                                                (config.get('booking_links') or {}).values()))
     (roles, live_roles, pair_day, node_events, event_people, direct_people, next_meeting, accounts, history_events,
@@ -1227,7 +1228,7 @@ def _build_in(db, config, now, team, kin, locked, history=False):
     db.execute('COMMIT')
     lap('publish')
     return {'mark': mark,'people': sum(1 for n in nodes if n[1] == 'person'), 'projects': sum(1 for n in nodes if n[1] == 'project'),
-            'links': len(links), 'signals': len(signals), 'history': len(old), 'probable': len(probable), 'unnamed': len(unnamed_rows), 'same': len(same_rows),
+            'links': len(links), 'signals': len(signals), 'history': len(past), 'probable': len(probable), 'unnamed': len(unnamed_rows), 'same': len(same_rows),
             'joined': sum(1 for _, _, why in union.edges if why in ('message', 'thread', 'profile', 'signature', 'name', 'written', 'booking', 'leaddelta')), 'took_ms': took,
             'passes_ms': lap.ms, **({'entities': stable} if stable else {})}
 

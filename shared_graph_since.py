@@ -117,8 +117,11 @@ def collect(box, fleet, request, round_, state, due):
         top = last['top']
     if found is None:
         # The reads themselves in a process of their own (shared_graph_apart.py): page requests don't wait on them
-        found = apart.run(getattr(box.connect, '__self__', None), request['scope'], request['keys'], request['secret'], request['kept'],
-                          request['grants'], reads=True)
+        try:
+            found = apart.run(getattr(box.connect, '__self__', None), request['scope'], request['keys'], request['secret'],
+                              request['kept'], request['grants'], reads=True)
+        except apart.Stopped:  # never again here on top of the server's own memory: the next round reads again
+            return None, None
         if found is None:  # where a child can't run: here, as before, and then read every round (apart.reading)
             with box.connect() as db:
                 return apart.collect(db, request), None

@@ -81,6 +81,20 @@ class Apart(unittest.TestCase):
         self.assertNotIn('missing', logs.output[0])
 
 
+    def test_a_child_the_kernel_stopped_skips_the_round_and_never_collects_here(self):
+        killed = mock.Mock(returncode=-9, communicate=mock.Mock(return_value=(b'', b'')))
+        with mock.patch.object(subprocess, 'Popen', return_value=killed), self.assertLogs('personal-assistant', 'WARNING') as logs:
+            with self.assertRaises(apart.Stopped):
+                apart.run(self.store, self.scope, KEYS, SECRET, self.kept, self.grants, reads=True)
+        self.assertIn('reason=child_stopped code=-9', logs.output[0])
+        import shared_graph_since as since
+        box = mock.Mock(connect=self.store.connect, meta=mock.Mock(return_value=None))
+        request = {'scope': self.scope, 'keys': ['k'], 'secret': 's', 'kept': self.kept, 'grants': self.grants}
+        with mock.patch.object(apart, 'run', side_effect=apart.Stopped()), mock.patch.object(apart, 'collect') as here:
+            self.assertEqual(since.collect(box, 'f1', request, {'order': [], 'to': [], 'kv': 'k', 'learned': {}}, {}, True), (None, None))
+        here.assert_not_called()
+
+
 class SealedApart(Apart):
     PROTECT = True
 

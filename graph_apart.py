@@ -6,7 +6,9 @@ server only waits on the pipe, which leaves Python to the requests.
 
 Nothing changes in what is built: the same code reads and writes the same rows, in the same transactions, and a build
 that meets an edit is Outdated here as there. Where a child can't run (the sandbox refuses programs, an install
-without its interpreter, a child that fails), the caller builds in-process as before.
+without its interpreter, a child that fails), the caller builds in-process as before. A child stopped by a signal
+(the kernel at the service's memory ceiling, or the service stopping) is not: the same build here would need the same
+memory on top of the server's own, so this round is skipped (Stopped) and the worker tries again later.
 
 Both ways across the pipe are pickles of plain values only (shared_graph_apart._Plain refuses any class)."""
 from __future__ import annotations
@@ -18,7 +20,7 @@ import sqlite3
 import subprocess
 import sys
 
-from shared_graph_apart import _dumps, _loads, _set_state, _state
+from shared_graph_apart import Stopped, _dumps, _loads, _set_state, _state
 
 LOG = logging.getLogger('personal-assistant')
 TIMEOUT = 1800  # seconds: a child that takes longer is stopped (its transaction ends with it), and this build runs in-process
@@ -51,6 +53,9 @@ def run(store, config, now, team, kin, history, lock_last):
         child.communicate()
         LOG.warning('graph build in-process reason=timeout')
         return None
+    if child.returncode < 0:
+        LOG.warning('graph build skipped reason=child_stopped code=%s', child.returncode)
+        raise Stopped()
     if child.returncode != 0:
         # the error's type only (the last line's start): never anything it read
         LOG.warning('graph build in-process reason=child_exit code=%s error=%s', child.returncode,
@@ -91,6 +96,8 @@ def build(db, request):
 
 
 def main():
+    from machine.store import graph_history
+    graph_history.KEEP = False  # this process builds once and ends: history streams, nothing kept for a next build
     request = _loads(sys.stdin.buffer.read())
     _set_state(request['state'])
     db = _connect(request['path'], request['key'], request['protected'])
