@@ -215,6 +215,51 @@ class WearScreenshotTest {
     }
 
     @Test
+    fun talkReconnectingSaysSoAndCaptures() {
+        renderRound("wear-talk-reconnecting.png") {
+            LiveTalkScreen(
+                state = LiveTalkUiState.Live(
+                    main = true,
+                    muted = false,
+                    todoId = "",
+                    todoTitle = "",
+                    elapsedSecs = 252,
+                    limitSecs = WatchTalkProtocol.MAIN_LIMIT_SECONDS,
+                    warnSecs = WatchTalkProtocol.MAIN_WARN_SECONDS,
+                    reconnecting = true,
+                ),
+                onMuteToggle = {},
+                onEnd = {},
+                onUndo = {},
+                onStartAgain = { _, _, _ -> },
+                onRequestMic = { _, _, _ -> },
+                onDone = {},
+            )
+        }
+        rule.onNodeWithText("Reconnecting…").assertIsDisplayed()
+        rule.onNodeWithText("End").assertIsDisplayed()
+    }
+
+    @Test
+    fun talkOpenElsewhereOffersToEndItThereAndCaptures() {
+        renderRound("wear-talk-open-elsewhere.png") {
+            LiveTalkScreen(
+                state = LiveTalkUiState.Error(message = "Talk is open on another device.", main = true, openElsewhere = true),
+                onMuteToggle = {},
+                onEnd = {},
+                onUndo = {},
+                onStartAgain = { _, _, _ -> },
+                onRequestMic = { _, _, _ -> },
+                onDone = {},
+                onTakeOver = { _, _, _ -> },
+            )
+        }
+        rule.onNodeWithText("Talk is open on another device.").assertIsDisplayed()
+        rule.onNodeWithText("End it and start here").assertIsDisplayed()
+        rule.onNodeWithText("Done").assertIsDisplayed()
+    }
+
+    @Test
     fun todosListScreenRendersAndCaptures() {
         renderRound("wear-todos.png") {
             TodosListScreen(

@@ -18,4 +18,6 @@
     <string name="calls_agree">동의</string>
     <string name="sync_channel">동기화</string>
     <string name="sync_repair">이 휴대폰을 다시 연결하세요</string>
+    <string name="wear_talk_channel">워치의 Talk</string>
+    <string name="wear_talk_on">워치에서 Talk 진행 중</string>
 </resources>

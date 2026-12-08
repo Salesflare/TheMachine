@@ -82,4 +82,7 @@
     <string name="tile_todos_desc">Le prime 3 attività da The Machine</string>
     <string name="complication_label">Attività</string>
     <string name="complication_empty">Tutto fatto</string>
+    <string name="talk_reconnecting">Riconnessione…</string>
+    <string name="talk_open_elsewhere">Talk è aperto su un altro dispositivo.</string>
+    <string name="talk_take_over">Chiudilo e inizia qui</string>
 </resources>

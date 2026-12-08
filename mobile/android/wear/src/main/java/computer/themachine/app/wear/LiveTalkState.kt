@@ -53,6 +53,8 @@ sealed class LiveTalkUiState {
         val undo: TalkUndoState? = null,
         val startedElapsedMs: Long = 0L,
         val audioOutputBluetooth: Boolean = false,
+        /** The channel to the phone dropped; the Talk goes on on the Machine while the watch gets it back. */
+        val reconnecting: Boolean = false,
     ) : LiveTalkUiState()
 
     data class Ended(
@@ -69,6 +71,8 @@ sealed class LiveTalkUiState {
         val todoId: String = "",
         val todoTitle: String = "",
         val needsMicPermission: Boolean = false,
+        /** Talk is open on another device (a computer): the owner may end it there and start here. */
+        val openElsewhere: Boolean = false,
     ) : LiveTalkUiState()
 }
 
@@ -90,8 +94,9 @@ data class PhoneTalkStateUpdate(
 )
 
 object LiveTalkLogic {
-    /** Battery & privacy invariant: hardware mic is captured ONLY while Talk is Live and not muted. */
-    fun shouldCaptureMic(state: LiveTalkUiState): Boolean = state is LiveTalkUiState.Live && !state.muted
+    /** Battery & privacy invariant: hardware mic is captured ONLY while Talk is Live, connected and not muted. */
+    fun shouldCaptureMic(state: LiveTalkUiState): Boolean =
+        state is LiveTalkUiState.Live && !state.muted && !state.reconnecting
 
     fun isActive(state: LiveTalkUiState): Boolean =
         state is LiveTalkUiState.Connecting || state is LiveTalkUiState.Live
@@ -186,6 +191,19 @@ object LiveTalkLogic {
         if (u.kind != TalkUndoKind.UNDO) return current
         return current.copy(undo = u.copy(kind = TalkUndoKind.UNDONE, label = canceledLabel, secondsLeft = 0))
     }
+
+    /** The channel dropped while Live: the screen says Reconnecting… and the mic waits (no state otherwise). */
+    fun reduceReconnecting(current: LiveTalkUiState): LiveTalkUiState =
+        if (current is LiveTalkUiState.Live) current.copy(reconnecting = true) else current
+
+    /** The phone says Talk is open on another device: "End it and start here", or Done. */
+    fun reduceOpenElsewhere(current: LiveTalkUiState, message: String): LiveTalkUiState = LiveTalkUiState.Error(
+        message = message,
+        main = mainOf(current),
+        todoId = todoIdOf(current),
+        todoTitle = todoTitleOf(current),
+        openElsewhere = true,
+    )
 
     fun reduceConnectionLost(current: LiveTalkUiState, lostMessage: String): LiveTalkUiState = when (current) {
         is LiveTalkUiState.Connecting -> LiveTalkUiState.PhoneNotConnected(

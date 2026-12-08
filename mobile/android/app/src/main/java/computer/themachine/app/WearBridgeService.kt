@@ -46,8 +46,9 @@ class WearBridgeService : WearableListenerService() {
     }
 
     override fun onChannelOpened(channel: ChannelClient.Channel) {
-        if (WearTalkProtocol.parseTalkChannelPath(channel.path) != null) {
-            WearTalkSessionManager.handleChannel(applicationContext, channel)
+        val talkSession = WearTalkProtocol.parseTalkChannelPath(channel.path)
+        if (talkSession != null) {
+            WearTalkSessionManager.handleChannel(applicationContext, channel, talkSession)
             return
         }
         val parsed = WearBridgeLogic.parseChunkPath(channel.path) ?: run {

@@ -135,6 +135,9 @@ class MainActivity : ComponentActivity() {
                                 }
                                 route = Route.Home
                             },
+                            onTakeOver = { main, todoId, todoTitle ->
+                                startLiveTalk(main, todoId, todoTitle, replace = true)
+                            },
                         )
 
                         Route.Todos -> TodosListScreen(
@@ -258,13 +261,13 @@ class MainActivity : ComponentActivity() {
         startLiveTalk(main = true)
     }
 
-    private fun startLiveTalk(main: Boolean, todoId: String = "", todoTitle: String = "") {
+    private fun startLiveTalk(main: Boolean, todoId: String = "", todoTitle: String = "", replace: Boolean = false) {
         route = Route.Talk
         if (!hasMicPermission()) {
             requestMicForTalk(main, todoId, todoTitle)
             return
         }
-        WearTalkService.requestStart(applicationContext, main, todoId, todoTitle)
+        WearTalkService.requestStart(applicationContext, main, todoId, todoTitle, replace)
     }
 
     private fun requestMicForTalk(main: Boolean, todoId: String, todoTitle: String) {

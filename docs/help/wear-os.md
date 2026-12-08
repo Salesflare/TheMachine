@@ -28,6 +28,8 @@ Open any to-do on the watch and tap **Talk** to talk about that to-do alone (up 
 
 Audio uses the watch mic and speaker, or connected Bluetooth earbuds when present, streaming through your paired Android phone. Talk over it to interrupt. The watch mic is on only while **Live** and unmuted, and audio is never stored. An ongoing activity keeps Talk going with the screen off, and saying goodbye ends it.
 
+If the link to your phone drops for a moment, the watch shows **Reconnecting…** and picks the same Talk back up. If Talk is already open on your computer, the watch offers **End it and start here**.
+
 Sending by voice uses your Machine's same rules: the whole draft is read aloud (recipients, Cc, Bcc, subject, files and text), only a clear yes sends, **Undo** counts down on the watch screen and by voice, and too-long drafts wait for your phone or computer screen.
 
 ## To-dos on your wrist

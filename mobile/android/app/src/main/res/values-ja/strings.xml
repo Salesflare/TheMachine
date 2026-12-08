@@ -18,4 +18,6 @@
     <string name="calls_agree">同意する</string>
     <string name="sync_channel">同期</string>
     <string name="sync_repair">このスマートフォンをもう一度ペアリングしてください</string>
+    <string name="wear_talk_channel">ウォッチの Talk</string>
+    <string name="wear_talk_on">ウォッチから Talk 中</string>
 </resources>

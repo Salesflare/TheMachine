@@ -18,4 +18,6 @@
     <string name="calls_agree">Принять</string>
     <string name="sync_channel">Синхронизация</string>
     <string name="sync_repair">Подключите этот телефон заново</string>
+    <string name="wear_talk_channel">Talk на часах</string>
+    <string name="wear_talk_on">Talk с часов включен</string>
 </resources>

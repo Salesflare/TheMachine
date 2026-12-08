@@ -2,13 +2,20 @@ package computer.themachine.app
 
 import java.io.InputStream
 import java.io.OutputStream
+import java.util.concurrent.ArrayBlockingQueue
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * Pure Kotlin coordinator for one full-duplex Talk live session between the paired Wear OS watch and the phone app's
  * TalkHost (WearTalkHost). Kept free of Android classes so JVM tests exercise audio streaming, control messages,
- * confirmation/Undo forwarding, mute, goodbye, disconnect cleanup, and round-trip latency directly.
+ * confirmation/Undo forwarding, mute, goodbye, disconnect cleanup, reconnects, and round-trip latency directly.
+ *
+ * A session outlives its channel: when the channel drops (Bluetooth hiccup, the watch's radio switching), the Talk on
+ * the Machine keeps going and the watch opens a new channel for the same session ([resume]) within [resumeGraceMs].
+ * Only after that does the session end, and with it the Machine's side (the host's close).
  *
  * Security & privacy invariants:
  * - Watch never receives Machine URLs, cookies, tokens, or OpenAI secrets.
@@ -22,6 +29,7 @@ class WearTalkSessionLogic(
     private val encodeJson: (Map<String, Any?>) -> String,
     private val clockMs: () -> Long = { System.nanoTime() / 1_000_000L },
     private val onFinished: () -> Unit = {},
+    private val resumeGraceMs: Long = RESUME_GRACE_MS,
 ) {
     interface HostCallbacks {
         fun onAudio(pcm16: ByteArray)
@@ -32,7 +40,8 @@ class WearTalkSessionLogic(
     }
 
     interface TalkHost {
-        fun start(main: Boolean, todoId: String, todoTitle: String, languages: List<String>, callbacks: HostCallbacks)
+        /** [replace]: the owner chose "End it and start here" for a Talk open on another device. */
+        fun start(main: Boolean, todoId: String, todoTitle: String, languages: List<String>, callbacks: HostCallbacks, replace: Boolean)
         fun sendAudio(pcm16: ByteArray)
         fun setMuted(muted: Boolean)
         fun undoSend()
@@ -40,94 +49,101 @@ class WearTalkSessionLogic(
         fun close()
     }
 
+    /** One channel's streams; [done] once the session no longer uses them (their owner may close the channel then). */
+    private class Link(val input: InputStream, val output: OutputStream) {
+        val done = CountDownLatch(1)
+    }
+
     private val writeLock = Any()
     private val seqOut = AtomicInteger(0)
     private val closed = AtomicBoolean(false)
+    private val handover = ArrayBlockingQueue<Link>(1)
 
     @Volatile
     private var readerThread: Thread? = null
 
     @Volatile
+    private var link: Link? = null
+
+    @Volatile
+    private var lastState: String? = null
+
+    @Volatile
     var lastRttMs: Int = -1
         private set
 
-    /**
-     * Run the full-duplex session over [input] (watch -> phone) and [output] (phone -> watch) until either side ends
-     * or the channel closes. Always cleans up [host] and invokes [onFinished].
-     */
-    fun run(input: InputStream, output: OutputStream) {
-        readerThread = Thread.currentThread()
-        fun nowTs(): Int = (clockMs() and 0x7FFFFFFFL).toInt()
+    private fun nowTs(): Int = (clockMs() and 0x7FFFFFFFL).toInt()
 
-        fun safeWrite(block: () -> Unit) {
+    /** Writes on the current channel; a failed write means it is gone: the reader stops and waits for the watch. */
+    private fun write(block: (OutputStream) -> Unit) {
+        if (closed.get()) return
+        synchronized(writeLock) {
+            val current = link ?: return
             if (closed.get()) return
-            synchronized(writeLock) {
-                if (closed.get()) return
-                runCatching(block)
-            }
+            runCatching { block(current.output) }.onFailure { runCatching { current.input.close() } }
+        }
+    }
+
+    private fun sendJson(map: Map<String, Any?>) {
+        val json = encodeJson(map)
+        write { WearTalkProtocol.writeJsonFrame(it, seqOut.getAndIncrement(), nowTs(), json) }
+    }
+
+    private fun finish() {
+        closed.set(true)
+        link?.let { runCatching { it.output.close() }; runCatching { it.input.close() } }
+        readerThread?.interrupt()
+    }
+
+    private val callbacks = object : HostCallbacks {
+        override fun onAudio(pcm16: ByteArray) {
+            if (pcm16.isEmpty() || pcm16.size > WearTalkProtocol.MAX_AUDIO_PAYLOAD_BYTES) return
+            write { WearTalkProtocol.writeFrame(it, WearTalkProtocol.TYPE_AUDIO_PCM16, seqOut.getAndIncrement(), nowTs(), pcm16) }
         }
 
-        fun sendError(message: String) {
-            val json = encodeJson(mapOf("op" to "error", "message" to message))
-            safeWrite { WearTalkProtocol.writeJsonFrame(output, seqOut.getAndIncrement(), nowTs(), json) }
+        override fun onStateJson(json: String) {
+            if (json.isEmpty()) return
+            lastState = json // said again to a watch that comes back, so it leaves Reconnecting at once
+            write { WearTalkProtocol.writeJsonFrame(it, seqOut.getAndIncrement(), nowTs(), json) }
         }
 
-        fun sendEnded(reason: String, message: String) {
-            val json = encodeJson(mapOf("op" to "ended", "reason" to reason, "message" to message))
-            safeWrite { WearTalkProtocol.writeJsonFrame(output, seqOut.getAndIncrement(), nowTs(), json) }
+        override fun onClearAudio() {
+            write { WearTalkProtocol.writeFrame(it, WearTalkProtocol.TYPE_CLEAR_AUDIO, seqOut.getAndIncrement(), nowTs()) }
         }
 
-        val callbacks = object : HostCallbacks {
-            override fun onAudio(pcm16: ByteArray) {
-                if (pcm16.isEmpty() || pcm16.size > WearTalkProtocol.MAX_AUDIO_PAYLOAD_BYTES) return
-                safeWrite {
-                    WearTalkProtocol.writeFrame(output, WearTalkProtocol.TYPE_AUDIO_PCM16, seqOut.getAndIncrement(), nowTs(), pcm16)
-                }
-            }
-
-            override fun onStateJson(json: String) {
-                if (json.isEmpty()) return
-                safeWrite {
-                    WearTalkProtocol.writeJsonFrame(output, seqOut.getAndIncrement(), nowTs(), json)
-                }
-            }
-
-            override fun onClearAudio() {
-                safeWrite {
-                    WearTalkProtocol.writeFrame(output, WearTalkProtocol.TYPE_CLEAR_AUDIO, seqOut.getAndIncrement(), nowTs())
-                }
-            }
-
-            override fun onEnded(reason: String, message: String) {
-                sendEnded(reason, message)
-                closed.set(true)
-                runCatching { output.close() }
-                runCatching { input.close() }
-                readerThread?.interrupt()
-            }
-
-            override fun onError(message: String) {
-                sendError(message)
-                closed.set(true)
-                runCatching { output.close() }
-                runCatching { input.close() }
-                readerThread?.interrupt()
-            }
+        override fun onEnded(reason: String, message: String) {
+            sendJson(mapOf("op" to "ended", "reason" to reason, "message" to message))
+            finish()
         }
 
+        override fun onError(message: String) {
+            sendJson(mapOf("op" to "error", "message" to message))
+            finish()
+        }
+    }
+
+    /**
+     * Run the session from its first channel ([input] watch -> phone, [output] phone -> watch) until either side ends,
+     * or the channel drops and no [resume] comes within [resumeGraceMs]. [first] is the start frame when the caller
+     * read it already. Always cleans up [host] and invokes [onFinished].
+     */
+    fun run(input: InputStream, output: OutputStream, first: WearTalkProtocol.TalkFrame? = null) {
+        readerThread = Thread.currentThread()
+        var current = Link(input, output)
+        link = current
         try {
-            val first = WearTalkProtocol.readFrame(input) ?: return
-            if (first.type != WearTalkProtocol.TYPE_CONTROL_JSON) {
-                sendError("Talk live couldn't start. Try again.")
-                return
+            val start = first ?: WearTalkProtocol.readFrame(input) ?: return
+            val startMsg = if (start.type == WearTalkProtocol.TYPE_CONTROL_JSON) {
+                runCatching { parseJson(start.jsonText()) }.getOrDefault(emptyMap())
+            } else {
+                emptyMap()
             }
-            val startMsg = runCatching { parseJson(first.jsonText()) }.getOrDefault(emptyMap())
             if (startMsg["op"] != "start") {
-                sendError("Talk live couldn't start. Try again.")
+                sendJson(mapOf("op" to "error", "message" to "Talk live couldn't start. Try again."))
                 return
             }
             if (!signedIn()) {
-                sendError("Sign in on your phone first.")
+                sendJson(mapOf("op" to "error", "message" to "Sign in on your phone first."))
                 return
             }
 
@@ -135,7 +151,7 @@ class WearTalkSessionLogic(
             val rawTodoId = (startMsg["todo_id"] as? String)?.trim().orEmpty()
             val todoId = if (!main && WearTalkProtocol.TODO_ID.matches(rawTodoId)) rawTodoId else ""
             if (!main && todoId.isEmpty()) {
-                sendError("Pick a to-do first.")
+                sendJson(mapOf("op" to "error", "message" to "Pick a to-do first."))
                 return
             }
             val todoTitle = PushText.clip((startMsg["todo_title"] as? String).orEmpty(), 120)
@@ -145,10 +161,40 @@ class WearTalkSessionLogic(
                 ?.take(8)
                 .orEmpty()
 
-            host.start(main, todoId, todoTitle, languages, callbacks)
+            host.start(main, todoId, todoTitle, languages, callbacks, startMsg["replace"] == true)
 
             while (!closed.get()) {
-                val frame = WearTalkProtocol.readFrame(input) ?: break
+                val ended = pump(current.input)
+                current.done.countDown()
+                if (ended || closed.get()) break
+                // The channel dropped: the Talk goes on while the watch comes back on a new one
+                synchronized(writeLock) { link = null }
+                val next = handover.poll(resumeGraceMs, TimeUnit.MILLISECONDS) ?: break
+                Thread.interrupted() // an interrupt meant for the old channel's read
+                current = next
+                synchronized(writeLock) { link = next }
+                if (closed.get()) break
+                lastState?.let { state -> write { WearTalkProtocol.writeJsonFrame(it, seqOut.getAndIncrement(), nowTs(), state) } }
+            }
+        } catch (_: Exception) {
+            // Channel closed, interrupted or malformed frame: clean up below without logging user data
+        } finally {
+            closed.set(true)
+            synchronized(writeLock) { link = null }
+            current.done.countDown()
+            handover.poll()?.done?.countDown()
+            runCatching { host.close() }
+            runCatching { output.close() }
+            runCatching { input.close() }
+            runCatching { onFinished() }
+        }
+    }
+
+    /** Reads one channel until it ends: true when the session ends (the watch's End), false when the channel dropped. */
+    private fun pump(input: InputStream): Boolean {
+        try {
+            while (!closed.get()) {
+                val frame = WearTalkProtocol.readFrame(input) ?: return false
                 when (frame.type) {
                     WearTalkProtocol.TYPE_AUDIO_PCM16 -> {
                         if (frame.payload.isNotEmpty()) host.sendAudio(frame.payload)
@@ -160,29 +206,40 @@ class WearTalkSessionLogic(
                             "undo" -> host.undoSend()
                             "end" -> {
                                 host.end()
-                                break
+                                return true
                             }
                         }
                     }
                     WearTalkProtocol.TYPE_PING -> {
-                        safeWrite {
-                            WearTalkProtocol.writeFrame(output, WearTalkProtocol.TYPE_PONG, seqOut.getAndIncrement(), frame.timestampMs)
-                        }
+                        write { WearTalkProtocol.writeFrame(it, WearTalkProtocol.TYPE_PONG, seqOut.getAndIncrement(), frame.timestampMs) }
                     }
                     WearTalkProtocol.TYPE_PONG -> {
                         lastRttMs = WearTalkProtocol.rttMs(frame.timestampMs, nowTs())
                     }
                 }
             }
+        } catch (e: IllegalArgumentException) {
+            throw e // a malformed frame is no dropped channel
         } catch (_: Exception) {
-            // Channel closed or malformed frame: clean up below without logging user data
-        } finally {
-            closed.set(true)
-            runCatching { host.close() }
-            runCatching { output.close() }
-            runCatching { input.close() }
-            runCatching { onFinished() }
+            // the channel's stream closed or failed
         }
+        return closed.get()
+    }
+
+    /**
+     * The watch came back on a new channel for this session: the session reads and writes there from now on. Blocks
+     * until the session is done with it (the caller closes that channel afterwards). False when the session is over.
+     */
+    fun resume(input: InputStream, output: OutputStream): Boolean {
+        if (closed.get()) return false
+        val next = Link(input, output)
+        if (!handover.offer(next)) return false
+        // The old channel may not have noticed yet that it's gone: stop its read so the session takes this one
+        link?.let { runCatching { it.input.close() } }
+        while (!next.done.await(1, TimeUnit.SECONDS)) {
+            if (closed.get() && handover.remove(next)) return false
+        }
+        return true
     }
 
     fun close() {
@@ -190,5 +247,59 @@ class WearTalkSessionLogic(
             runCatching { host.close() }
             readerThread?.interrupt()
         }
+    }
+
+    val isClosed: Boolean get() = closed.get()
+
+    companion object {
+        /** How long a dropped channel's Talk waits for the watch to come back (the watch tries for less than this). */
+        const val RESUME_GRACE_MS = 20_000L
+    }
+}
+
+/**
+ * The phone's one Talk session from the watch, by the watch's session ID (the channel's path): a channel that starts
+ * with "resume" joins the session it names; one that starts with "start" replaces whatever was open (a new Talk on the
+ * watch means the old one is gone there).
+ */
+class WearTalkSessions(
+    private val create: () -> WearTalkSessionLogic,
+    private val parseJson: (String) -> Map<String, Any?>,
+    private val encodeJson: (Map<String, Any?>) -> String,
+) {
+    private var active: Pair<String, WearTalkSessionLogic>? = null
+
+    @Synchronized
+    fun busy(): Boolean = active?.second?.isClosed == false
+
+    fun handle(sessionId: String, input: InputStream, output: OutputStream) {
+        val first = WearTalkProtocol.readFrame(input) ?: return
+        val op = if (first.type == WearTalkProtocol.TYPE_CONTROL_JSON) {
+            runCatching { parseJson(first.jsonText())["op"] }.getOrNull()
+        } else {
+            null
+        }
+        if (op == "resume") {
+            val session = synchronized(this) { active?.takeIf { it.first == sessionId }?.second }
+            if (session == null || !session.resume(input, output)) {
+                // Gone (ended, or the phone app restarted): the watch says the connection was lost
+                val json = encodeJson(mapOf("op" to "error", "code" to "gone", "message" to "Talk live lost its connection. Start it again to go on."))
+                runCatching { WearTalkProtocol.writeJsonFrame(output, 0, 0, json) }
+            }
+            return
+        }
+        val session = create()
+        val old = synchronized(this) { active.also { active = sessionId to session } }
+        old?.second?.close()
+        try {
+            session.run(input, output, first)
+        } finally {
+            synchronized(this) { if (active?.second === session) active = null }
+        }
+    }
+
+    fun closeActive() {
+        val old = synchronized(this) { active.also { active = null } }
+        old?.second?.close()
     }
 }

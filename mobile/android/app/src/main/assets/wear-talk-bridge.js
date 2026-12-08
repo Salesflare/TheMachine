@@ -12,10 +12,58 @@
   if (!native) return;
 
   const TARGET_RATE = 16000;
-  const FRAME_SAMPLES = 320; // 20 ms at 16 kHz = 640 bytes PCM16 LE
-  const MAX_RING_MS = 160;
-  const TARGET_RING_MS = 80;
+  // 40 ms at 16 kHz = 1280 bytes PCM16 LE: half the packets of 20 ms frames over the Data Layer (each one a Bluetooth
+  // round of its own), still well under the watch's jitter buffer
+  const FRAME_SAMPLES = 640;
   const SILENCE_TAIL_FRAMES = 2;
+  // The watch's audio arrives in bursts (Bluetooth, a busy phone): it plays out of a small buffer that starts once
+  // JITTER_MS is queued, and again after running dry, so a late packet is a short fade, never a click per packet
+  const JITTER_MS = 80;
+  const MAX_QUEUE_MS = 300; // more than this queued (the watch's clock runs a little fast): skipped back to JITTER_MS
+  const FADE = 48; // samples a gap or a skip fades over (3 ms at 16 kHz)
+
+  // The playout buffer for the watch's microphone: push() as packets arrive, pull() fills each audio callback.
+  // Exported to the page for its test (tests/test_wear_talk_bridge.mjs); it holds no speech after stop.
+  function playoutBuffer(rate, block) {
+    const startAt = Math.ceil((rate * JITTER_MS) / 1000) + block;
+    const maxLen = Math.ceil((rate * MAX_QUEUE_MS) / 1000) + block;
+    const cap = maxLen + rate; // room for a burst of up to a second before pull() skips
+    const ring = new Float32Array(cap);
+    let head = 0, len = 0, playing = false, last = 0, underruns = 0;
+    function push(sample) {
+      if (len >= cap) { head = (head + 1) % cap; len--; }
+      ring[(head + len) % cap] = sample;
+      len++;
+    }
+    function pull(out) {
+      let i = 0, splice = false;
+      if (!playing && len >= startAt) playing = splice = true;
+      if (playing) {
+        if (len > maxLen) { // too far behind: skip to the jitter target, spliced so it doesn't click
+          const drop = len - startAt;
+          head = (head + drop) % cap;
+          len -= drop;
+          splice = true;
+        }
+        const take = Math.min(out.length, len);
+        const jump = splice && take ? last - ring[head] : 0; // a new stretch starts from the last sample played
+        for (; i < take; i++) {
+          const s = ring[head];
+          head = (head + 1) % cap;
+          out[i] = i < FADE ? s + jump * (1 - i / FADE) : s;
+        }
+        len -= take;
+        if (take) last = out[take - 1];
+        if (take < out.length) { playing = false; underruns++; }
+      }
+      // dry: fade from the last sample to silence, then silence until JITTER_MS is queued again
+      for (let k = 0; i < out.length; i++, k++) out[i] = k < FADE ? last * (1 - k / FADE) : 0;
+      last = out[out.length - 1];
+    }
+    function clear() { head = len = 0; playing = false; }
+    return {push, pull, clear, get queued() { return len; }, get underruns() { return underruns; }};
+  }
+  window.__wearTalkPlayout = playoutBuffer;
 
   let active = null;
   let binaryOut = true;
@@ -62,43 +110,33 @@
     if (ac.state === 'suspended') ac.resume().catch(() => {});
 
     const rate = ac.sampleRate || TARGET_RATE;
-    const ringCap = Math.max(1024, Math.ceil((rate * MAX_RING_MS) / 1000));
-    const trimTo = Math.max(512, Math.ceil((rate * TARGET_RING_MS) / 1000));
-    const ring = new Float32Array(ringCap);
-    let rHead = 0, rTail = 0, rLen = 0;
-
-    function pushRing(sample) {
-      if (rLen >= ringCap) {
-        // Bound latency under overrun by trimming oldest queued samples
-        const drop = Math.max(1, rLen - trimTo);
-        rHead = (rHead + drop) % ringCap;
-        rLen -= drop;
-      }
-      ring[rTail] = sample;
-      rTail = (rTail + 1) % ringCap;
-      rLen++;
-    }
+    // ScriptProcessorNode runs on the page's main thread: at 256 samples (16 ms) a busy phone missed callbacks and
+    // both directions crackled. About 64 ms per callback at any rate; the jitter buffer sits on top of it.
+    // (An AudioWorklet would need a script the Machine's page policy loads; this page's policy stays as it is.)
+    const procSize = rate <= 16000 ? 1024 : rate <= 32000 ? 2048 : 4096;
+    const up = playoutBuffer(rate, procSize);
+    let upPrev = 0; // the last sample of the previous packet: resampling runs on across packets
 
     function pushUplinkPcm16(buffer) {
       if (!buffer || buffer.byteLength < 2) return;
       const pcm = new Int16Array(buffer, 0, Math.floor(buffer.byteLength / 2));
       if (rate === TARGET_RATE) {
-        for (let i = 0; i < pcm.length; i++) pushRing(pcm[i] / 32768);
+        for (let i = 0; i < pcm.length; i++) up.push(pcm[i] / 32768);
         return;
       }
       const ratio = rate / TARGET_RATE;
       const outLen = Math.max(1, Math.round(pcm.length * ratio));
       for (let i = 0; i < outLen; i++) {
-        const pos = i / ratio;
+        const pos = (i + 1) / ratio - 1; // -1: between the previous packet's last sample and this one's first
         const idx = Math.floor(pos);
         const frac = pos - idx;
-        const a = pcm[Math.min(idx, pcm.length - 1)] / 32768;
+        const a = idx < 0 ? upPrev : pcm[Math.min(idx, pcm.length - 1)] / 32768;
         const b = pcm[Math.min(idx + 1, pcm.length - 1)] / 32768;
-        pushRing(a + (b - a) * frac);
+        up.push(a + (b - a) * frac);
       }
+      upPrev = pcm[pcm.length - 1] / 32768;
     }
 
-    const procSize = rate <= 16000 ? 256 : 512;
     const dest = ac.createMediaStreamDestination();
     const zero = ac.createGain();
     zero.gain.value = 0;
@@ -107,17 +145,12 @@
     const upNode = ac.createScriptProcessor(procSize, 1, 1);
     upNode.onaudioprocess = ev => {
       const out = ev.outputBuffer.getChannelData(0);
-      if (!active || active.muted || rLen === 0) {
+      if (!active || active.muted) {
+        up.clear();
         out.fill(0);
         return;
       }
-      const take = Math.min(out.length, rLen);
-      for (let i = 0; i < take; i++) {
-        out[i] = ring[rHead];
-        rHead = (rHead + 1) % ringCap;
-      }
-      rLen -= take;
-      if (take < out.length) out.fill(0, take);
+      up.pull(out);
     };
     upNode.connect(dest);
     upNode.connect(zero);
@@ -154,10 +187,21 @@
         let pos = downFrac;
         while (pos < inp.length) {
           const idx = Math.floor(pos);
-          const frac = pos - idx;
-          const a = inp[idx];
-          const b = inp[Math.min(idx + 1, inp.length - 1)];
-          const s = Math.max(-1, Math.min(1, a + (b - a) * frac));
+          let s;
+          if (step > 1) {
+            // Down to 16 kHz: the average over the samples this one stands for (a plain pick folds the voice's
+            // upper range back down as a harsh fizz)
+            const end = Math.min(inp.length, Math.max(idx + 1, Math.floor(pos + step)));
+            let sum = 0;
+            for (let k = idx; k < end; k++) sum += inp[k];
+            s = sum / (end - idx);
+          } else {
+            const frac = pos - idx;
+            const a = inp[idx];
+            const b = inp[Math.min(idx + 1, inp.length - 1)];
+            s = a + (b - a) * frac;
+          }
+          s = Math.max(-1, Math.min(1, s));
           downAcc[downPos++] = s < 0 ? Math.round(s * 32768) : Math.round(s * 32767);
           if (downPos === FRAME_SAMPLES) {
             let peak = 0;
@@ -184,7 +228,7 @@
     }
 
     function stop() {
-      rHead = rTail = rLen = 0;
+      up.clear();
       resetDownlink();
       try { upNode.disconnect(); } catch (e) {}
       try { if (downNode) downNode.disconnect(); } catch (e) {}
@@ -200,6 +244,7 @@
       attachOutput,
       resetDownlink,
       stop,
+      up,
       sampleRate: rate,
     };
   }
@@ -343,6 +388,21 @@
       try { talkEnd(); } catch (e) {}
     }
 
+    // Open on another device (a computer's page)? The owner decides: "End it and start here" sends replace. One the
+    // watch itself lost (the phone went away before it could end it) the Machine ends by itself (surface 'wear').
+    const replace = msg.replace === true;
+    if (!replace) {
+      let open = '';
+      try {
+        const st = await micPost('talk_status', {open: true, ...(main ? {} : {suggestion_id: todoId})});
+        open = st && typeof st.open === 'string' ? st.open : '';
+      } catch (e) {}
+      if (open === 'page') {
+        postJson({type: 'state', state: 'busy', main, muted: false, todo_id: todoId, todo_title: fallbackTitle, secs: 0, limit: main ? 1800 : 600, warn: main ? 1740 : 540, asking: false, per_use: false, undo: null, error: ''});
+        return;
+      }
+    }
+
     let audio;
     try {
       audio = createAudioBridge();
@@ -352,6 +412,7 @@
     }
 
     const session = {
+      wear: null,
       audio,
       muted: false,
       closed: false,
@@ -361,6 +422,7 @@
     active = session;
 
     const wear = {
+      args: replace ? {surface: 'wear', replace: true} : {surface: 'wear'},
       langs: langs.length ? langs : [...(navigator.languages || [])].slice(0, 8),
       mic: async () => audio.stream,
       out: remoteStream => audio.attachOutput(remoteStream),
@@ -373,6 +435,7 @@
       },
       sync: (v, kind, wait) => {
         if (active !== session) return;
+        if (v.id) session.talkId = v.id;
         session.muted = !!v.muted;
         sendState(v, kind, wait);
       },
@@ -393,6 +456,7 @@
       },
     };
 
+    session.wear = wear;
     try {
       if (main && typeof talkLog !== 'undefined' && Array.isArray(talkLog)) talkLog = [];
       await talkStart(main, main ? null : todoId, wear);
@@ -403,6 +467,24 @@
         postJson({type: 'error', message: (e && e.message) ? String(e.message) : 'Talk live couldn’t start. Try again.'});
       }
     }
+  }
+
+  // The watch is gone for good (its channel didn't come back): end the conversation on the Machine too, and say
+  // when that went out so the phone can close this page (closing it first left the Machine's side open, and the
+  // watch's next start found Talk "already open").
+  async function release() {
+    const v = typeof talk !== 'undefined' ? talk : null;
+    const ours = v && active && v.wear === active.wear;
+    // Ended already (End on the watch, the limit) still counts: its own talk_end may not have gone out yet
+    const id = (ours && v.id) || (active && active.talkId) || '';
+    if (ours) {
+      v.ended = true; // ended below, and waited for (the Machine takes a second end as done)
+      try { talkEnd(); } catch (e) {}
+    }
+    if (id && typeof micPost === 'function') {
+      try { await micPost('talk_end', {id}); } catch (e) {}
+    }
+    postJson({type: 'released'});
   }
 
   native.onmessage = event => {
@@ -445,6 +527,9 @@
           active.audio.stop();
           postJson({type: 'ended', reason: 'user', message: ''});
         }
+        break;
+      case 'release':
+        release();
         break;
       case 'ping':
         postJson({type: 'pong', ts: msg.ts || 0});

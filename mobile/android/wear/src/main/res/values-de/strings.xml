@@ -81,4 +81,7 @@
     <string name="tile_todos_desc">Deine Top 3 Aufgaben von The Machine</string>
     <string name="complication_label">Aufgaben</string>
     <string name="complication_empty">Alles erledigt</string>
+    <string name="talk_reconnecting">Neu verbinden…</string>
+    <string name="talk_open_elsewhere">Talk ist auf einem anderen Gerät offen.</string>
+    <string name="talk_take_over">Dort beenden und hier starten</string>
 </resources>

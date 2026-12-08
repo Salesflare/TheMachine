@@ -23,6 +23,7 @@ import android.media.audiofx.AcousticEchoCanceler
 import android.media.audiofx.NoiseSuppressor
 import android.os.IBinder
 import android.os.PowerManager
+import android.os.Process
 import android.os.SystemClock
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
@@ -35,7 +36,6 @@ import java.io.InputStream
 import java.io.OutputStream
 import java.util.Locale
 import java.util.UUID
-import java.util.concurrent.ArrayBlockingQueue
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
@@ -59,7 +59,13 @@ class WearTalkService : Service() {
     private val micActive = AtomicBoolean(false)
     private val writeLock = Any()
     private val seqOut = AtomicInteger(0)
-    private val playbackQueue = ArrayBlockingQueue<ByteArray>(PLAYBACK_QUEUE_FRAMES)
+    private val playout = TalkPlayout()
+
+    @Volatile
+    private var lastInboundElapsed: Long = 0L
+
+    @Volatile
+    private var lostSinceElapsed: Long = 0L
 
     @Volatile
     private var channel: ChannelClient.Channel? = null
@@ -104,7 +110,7 @@ class WearTalkService : Service() {
                 val main = intent.getBooleanExtra(EXTRA_MAIN, true)
                 val todoId = intent.getStringExtra(EXTRA_TODO_ID).orEmpty()
                 val todoTitle = intent.getStringExtra(EXTRA_TODO_TITLE).orEmpty()
-                startSession(nodeId, main, todoId, todoTitle)
+                startSession(nodeId, main, todoId, todoTitle, intent.getBooleanExtra(EXTRA_REPLACE, false))
             }
             ACTION_TOGGLE_MUTE -> {
                 val current = WatchStore.liveTalkState.value
@@ -123,7 +129,7 @@ class WearTalkService : Service() {
         return START_NOT_STICKY
     }
 
-    private fun startSession(nodeId: String, main: Boolean, todoId: String, todoTitle: String) {
+    private fun startSession(nodeId: String, main: Boolean, todoId: String, todoTitle: String, replace: Boolean) {
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             WatchStore.setLiveTalkState(
                 LiveTalkUiState.Error(
@@ -145,54 +151,89 @@ class WearTalkService : Service() {
         if (!running.compareAndSet(false, true)) return
 
         sessionStartedElapsed = SystemClock.elapsedRealtime()
+        lostSinceElapsed = 0L
         WatchStore.setLiveTalkState(LiveTalkUiState.Connecting(main, todoId, todoTitle))
 
         val notification = buildOngoingNotification(live = false, muted = false, startedElapsed = sessionStartedElapsed)
         startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)
         acquireWakeLock()
 
-        readerThread = Thread({ runChannelSession(nodeId, main, todoId, todoTitle) }, "MachineTalkIO").apply {
+        readerThread = Thread({ runChannelSession(nodeId, main, todoId, todoTitle, replace) }, "MachineTalkIO").apply {
             start()
         }
     }
 
-    private fun runChannelSession(nodeId: String, main: Boolean, todoId: String, todoTitle: String) {
+    /**
+     * One Talk: the first channel starts it on the phone; when a channel drops while Live, the watch says
+     * Reconnecting… and opens a new one for the same session ("resume") for up to [RECONNECT_WINDOW_MS], while the
+     * phone keeps the Talk on the Machine going. Only then is the connection lost.
+     */
+    private fun runChannelSession(nodeId: String, main: Boolean, todoId: String, todoTitle: String, replace: Boolean) {
         val app = applicationContext
         val client = Wearable.getChannelClient(app)
         val sessionId = "talk_${UUID.randomUUID().toString().replace("-", "").take(16)}"
         val path = WatchTalkProtocol.talkChannelPath(sessionId)
+        val startMsg = JSONObject()
+            .put("op", "start")
+            .put("main", main)
+            .put("todo_id", todoId)
+            .put("todo_title", todoTitle)
+            .put("languages", JSONArray().put(Locale.getDefault().toLanguageTag()))
+            .put("replace", replace)
+            .toString()
 
-        var opened: ChannelClient.Channel? = null
+        var node = nodeId
+        var resuming = false
         try {
-            opened = Tasks.await(client.openChannel(nodeId, path), CHANNEL_TIMEOUT_SEC, TimeUnit.SECONDS)
-            channel = opened
-            val inStream = Tasks.await(client.getInputStream(opened), CHANNEL_TIMEOUT_SEC, TimeUnit.SECONDS)
-            val outStream = Tasks.await(client.getOutputStream(opened), CHANNEL_TIMEOUT_SEC, TimeUnit.SECONDS)
-            inputStream = inStream
-            outputStream = outStream
-
             setupAudioOutput()
             startPlaybackThread()
-
-            val langs = JSONArray().put(Locale.getDefault().toLanguageTag())
-            val startMsg = JSONObject()
-                .put("op", "start")
-                .put("main", main)
-                .put("todo_id", todoId)
-                .put("todo_title", todoTitle)
-                .put("languages", langs)
-            writeControl(startMsg.toString())
-            writePing()
-
-            readLoop(inStream)
+            startHeartbeat()
+            while (running.get()) {
+                var opened: ChannelClient.Channel? = null
+                try {
+                    opened = Tasks.await(client.openChannel(node, path), CHANNEL_TIMEOUT_SEC, TimeUnit.SECONDS)
+                    channel = opened
+                    val inStream = Tasks.await(client.getInputStream(opened), CHANNEL_TIMEOUT_SEC, TimeUnit.SECONDS)
+                    val outStream = Tasks.await(client.getOutputStream(opened), CHANNEL_TIMEOUT_SEC, TimeUnit.SECONDS)
+                    inputStream = inStream
+                    outputStream = outStream
+                    lastInboundElapsed = SystemClock.elapsedRealtime()
+                    writeControl(if (resuming) JSONObject().put("op", "resume").toString() else startMsg)
+                    writePing()
+                    readLoop(inStream)
+                } catch (_: Exception) {
+                    // the channel couldn't open, or dropped
+                } finally {
+                    closeChannelResources(client, opened)
+                }
+                if (!running.get()) break
+                val current = WatchStore.liveTalkState.value
+                if (current !is LiveTalkUiState.Live) {
+                    // Dropped before it was live: the phone is away
+                    val next = LiveTalkLogic.reduceConnectionLost(current, getString(R.string.talk_connection_lost))
+                    WatchStore.setLiveTalkState(next)
+                    if (next is LiveTalkUiState.PhoneNotConnected) WatchStore.setPhoneConnected(false)
+                    break
+                }
+                val now = SystemClock.elapsedRealtime()
+                if (lostSinceElapsed == 0L) lostSinceElapsed = now
+                if (now - lostSinceElapsed > RECONNECT_WINDOW_MS) {
+                    WatchStore.setLiveTalkState(LiveTalkLogic.reduceConnectionLost(current, getString(R.string.talk_connection_lost)))
+                    break
+                }
+                resuming = true
+                val next = LiveTalkLogic.reduceReconnecting(current)
+                WatchStore.setLiveTalkState(next)
+                syncMicCapture(next)
+                playout.clear()
+                runCatching { Thread.sleep(RECONNECT_PAUSE_MS) }
+                node = PhoneBridge.phoneNodeId(app) ?: node
+            }
         } catch (_: Exception) {
             if (running.get()) {
-                val next = LiveTalkLogic.reduceConnectionLost(
-                    WatchStore.liveTalkState.value,
-                    getString(R.string.talk_connection_lost),
+                WatchStore.setLiveTalkState(
+                    LiveTalkLogic.reduceConnectionLost(WatchStore.liveTalkState.value, getString(R.string.talk_connection_lost)),
                 )
-                WatchStore.setLiveTalkState(next)
-                if (next is LiveTalkUiState.PhoneNotConnected) WatchStore.setPhoneConnected(false)
             }
         } finally {
             running.set(false)
@@ -200,14 +241,37 @@ class WearTalkService : Service() {
             val endState = WatchStore.liveTalkState.value
             val drainMs = if (endState is LiveTalkUiState.Ended && endState.reason == "goodbye") GOODBYE_DRAIN_MS else 0L
             teardownAudioOutput(drainMs)
-            closeChannelResources(client, opened)
+            channel = null
             cleanupForeground()
+        }
+    }
+
+    /**
+     * Pings the phone every [HEARTBEAT_MS] (it answers each); a channel that hears nothing for [SILENT_LOST_MS] is
+     * treated as dropped, so a link that died without closing doesn't leave Talk hanging on "Live".
+     */
+    private fun startHeartbeat() {
+        Thread({
+            while (running.get()) {
+                try {
+                    Thread.sleep(HEARTBEAT_MS)
+                } catch (_: InterruptedException) {
+                    break
+                }
+                if (inputStream == null) continue
+                writePing()
+                if (SystemClock.elapsedRealtime() - lastInboundElapsed > SILENT_LOST_MS) runCatching { inputStream?.close() }
+            }
+        }, "MachineTalkBeat").apply {
+            isDaemon = true
+            start()
         }
     }
 
     private fun readLoop(input: InputStream) {
         while (running.get()) {
             val frame = WatchTalkProtocol.readFrame(input) ?: break
+            lastInboundElapsed = SystemClock.elapsedRealtime()
             when (frame.type) {
                 WatchTalkProtocol.TYPE_AUDIO_PCM16 -> {
                     if (frame.payload.isNotEmpty()) enqueuePlayback(frame.payload)
@@ -226,13 +290,6 @@ class WearTalkService : Service() {
                 WatchTalkProtocol.TYPE_CONTROL_JSON -> {
                     handlePhoneControl(frame.jsonText())
                 }
-            }
-        }
-        if (running.get()) {
-            val current = WatchStore.liveTalkState.value
-            if (LiveTalkLogic.isActive(current)) {
-                val next = LiveTalkLogic.reduceConnectionLost(current, getString(R.string.talk_connection_lost))
-                WatchStore.setLiveTalkState(next)
             }
         }
     }
@@ -259,10 +316,23 @@ class WearTalkService : Service() {
                 } else {
                     null
                 }
+                if (obj.optString("state") == "busy") {
+                    // Talk is open on another device: the owner chooses (End it and start here, or Done)
+                    WatchStore.setLiveTalkState(LiveTalkLogic.reduceOpenElsewhere(current, getString(R.string.talk_open_elsewhere)))
+                    stopMicCapture()
+                    running.set(false)
+                    return
+                }
+                // Back after a reconnect: a Mute pressed meanwhile stays (the phone hears it next), never undone by
+                // the phone's last word from before
+                val heldMute = (current as? LiveTalkUiState.Live)?.takeIf { it.reconnecting }?.muted
+                if (heldMute != null && heldMute != obj.optBoolean("muted", false)) {
+                    CONTROL_WORKER.execute { writeControl(JSONObject().put("op", "mute").put("muted", heldMute).toString()) }
+                }
                 val update = PhoneTalkStateUpdate(
                     state = obj.optString("state", "connecting"),
                     main = obj.optBoolean("main", LiveTalkLogic.mainOf(current)),
-                    muted = obj.optBoolean("muted", false),
+                    muted = heldMute ?: obj.optBoolean("muted", false),
                     todoId = obj.optString("todo_id", ""),
                     todoTitle = obj.optString("todo_title", ""),
                     elapsedSecs = obj.optInt("secs", 0),
@@ -276,6 +346,7 @@ class WearTalkService : Service() {
                 val wasLive = current is LiveTalkUiState.Live
                 val wasMuted = (current as? LiveTalkUiState.Live)?.muted ?: false
                 val next = LiveTalkLogic.reducePhoneState(current, update, nowMs, bluetoothActive)
+                if (next is LiveTalkUiState.Live) lostSinceElapsed = 0L
                 WatchStore.setLiveTalkState(next)
                 syncMicCapture(next)
                 if (next is LiveTalkUiState.Live && (!wasLive || wasMuted != next.muted)) {
@@ -306,7 +377,12 @@ class WearTalkService : Service() {
                 running.set(false)
             }
             "error" -> {
-                val msg = obj.optString("message", "").ifBlank { getString(R.string.talk_failed) }
+                // "gone": the phone no longer has this Talk (a reconnect came too late): said in the watch's language
+                val msg = if (obj.optString("code") == "gone") {
+                    getString(R.string.talk_connection_lost)
+                } else {
+                    obj.optString("message", "").ifBlank { getString(R.string.talk_failed) }
+                }
                 val next = LiveTalkLogic.reducePhoneState(
                     current,
                     PhoneTalkStateUpdate(
@@ -395,19 +471,21 @@ class WearTalkService : Service() {
     }
 
     private fun micCaptureLoop() {
+        Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_AUDIO)
         val minBuf = AudioRecord.getMinBufferSize(
             WatchTalkProtocol.SAMPLE_RATE_HZ,
             AudioFormat.CHANNEL_IN_MONO,
             AudioFormat.ENCODING_PCM_16BIT,
-        ).coerceAtLeast(WatchTalkProtocol.FRAME_PCM_BYTES * 2)
+        ).coerceAtLeast(MIC_FRAME_BYTES)
 
+        // A quarter second of room: a send that waits on Bluetooth for a moment no longer overruns the recorder
         val recorder = try {
             AudioRecord(
                 MediaRecorder.AudioSource.VOICE_COMMUNICATION,
                 WatchTalkProtocol.SAMPLE_RATE_HZ,
                 AudioFormat.CHANNEL_IN_MONO,
                 AudioFormat.ENCODING_PCM_16BIT,
-                (minBuf * 2).coerceAtLeast(WatchTalkProtocol.FRAME_PCM_BYTES * 4),
+                (minBuf * 2).coerceAtLeast(WatchTalkProtocol.SAMPLE_RATE_HZ / 2),
             )
         } catch (_: SecurityException) {
             micActive.set(false)
@@ -431,7 +509,7 @@ class WearTalkService : Service() {
             null
         }
 
-        val frame = ByteArray(WatchTalkProtocol.FRAME_PCM_BYTES)
+        val frame = ByteArray(MIC_FRAME_BYTES)
         try {
             recorder.startRecording()
             while (micActive.get() && running.get()) {
@@ -495,11 +573,12 @@ class WearTalkService : Service() {
             am.registerAudioDeviceCallback(cb, null)
         }
 
+        // Room for 80 ms: the playout thread keeps it fed (silence when there's no voice), so it never runs dry
         val minBuf = AudioTrack.getMinBufferSize(
             WatchTalkProtocol.SAMPLE_RATE_HZ,
             AudioFormat.CHANNEL_OUT_MONO,
             AudioFormat.ENCODING_PCM_16BIT,
-        ).coerceAtLeast(WatchTalkProtocol.FRAME_PCM_BYTES * 2)
+        ).coerceAtLeast(WatchTalkProtocol.FRAME_PCM_BYTES * 4)
 
         val attrs = AudioAttributes.Builder()
             .setUsage(AudioAttributes.USAGE_VOICE_COMMUNICATION)
@@ -515,8 +594,7 @@ class WearTalkService : Service() {
             .setAudioAttributes(attrs)
             .setAudioFormat(format)
             .setTransferMode(AudioTrack.MODE_STREAM)
-            .setBufferSizeInBytes(minBuf.coerceAtLeast(WatchTalkProtocol.FRAME_PCM_BYTES * 4))
-            .setPerformanceMode(AudioTrack.PERFORMANCE_MODE_LOW_LATENCY)
+            .setBufferSizeInBytes(minBuf)
             .build()
         track.play()
         audioTrack = track
@@ -542,45 +620,36 @@ class WearTalkService : Service() {
         WatchStore.setLiveTalkState(LiveTalkLogic.reduceLocalAudioRoute(WatchStore.liveTalkState.value, bluetoothActive))
     }
 
+    /** Plays 20 ms at a time out of [playout] (silence when dry); the AudioTrack's blocking write keeps the pace. */
     private fun startPlaybackThread() {
-        playbackQueue.clear()
+        playout.clear()
         playbackThread = Thread({
-            while (running.get() || playbackQueue.isNotEmpty()) {
-                val pcm = try {
-                    playbackQueue.poll(100, TimeUnit.MILLISECONDS)
-                } catch (_: InterruptedException) {
-                    break
-                } ?: continue
-                val track = audioTrack ?: continue
-                runCatching { track.write(pcm, 0, pcm.size, AudioTrack.WRITE_BLOCKING) }
+            Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_AUDIO)
+            val chunk = ShortArray(WatchTalkProtocol.FRAME_SAMPLES)
+            while (!Thread.currentThread().isInterrupted) {
+                val track = audioTrack ?: break
+                playout.pull(chunk)
+                if (track.write(chunk, 0, chunk.size, AudioTrack.WRITE_BLOCKING) < 0) break
             }
         }, "MachineTalkPlay").apply { start() }
     }
 
     private fun enqueuePlayback(pcm: ByteArray) {
-        while (!playbackQueue.offer(pcm)) {
-            playbackQueue.poll() // drop oldest frame to keep latency tightly bounded
-        }
+        playout.push(pcm)
     }
 
     private fun clearPlaybackBuffer() {
-        playbackQueue.clear()
-        val track = audioTrack ?: return
-        runCatching {
-            track.pause()
-            track.flush()
-            track.play()
-        }
+        playout.clear()
     }
 
     private fun teardownAudioOutput(drainMs: Long) {
         if (drainMs > 0L) {
             val deadline = SystemClock.elapsedRealtime() + drainMs
-            while (playbackQueue.isNotEmpty() && SystemClock.elapsedRealtime() < deadline) {
+            while (playout.queuedSamples > 0 && SystemClock.elapsedRealtime() < deadline) {
                 runCatching { Thread.sleep(20) }
             }
         }
-        playbackQueue.clear()
+        playout.clear()
         playbackThread?.interrupt()
         playbackThread = null
 
@@ -757,12 +826,17 @@ class WearTalkService : Service() {
         const val EXTRA_TODO_ID = "todo_id"
         const val EXTRA_TODO_TITLE = "todo_title"
         const val EXTRA_MUTED = "muted"
+        const val EXTRA_REPLACE = "replace"
 
         private const val CHANNEL_ID = "wear_live_talk"
         private const val NOTIFICATION_ID = 7402
         private const val CHANNEL_TIMEOUT_SEC = 10L
-        private const val PLAYBACK_QUEUE_FRAMES = 16 // 320 ms max playback buffer
         private const val GOODBYE_DRAIN_MS = 350L
+        private const val MIC_FRAME_BYTES = WatchTalkProtocol.FRAME_PCM_BYTES * 2 // 40 ms: half the packets of 20 ms
+        private const val RECONNECT_WINDOW_MS = 15_000L // the phone keeps the Talk 20 s (WearTalkSessionLogic.RESUME_GRACE_MS)
+        private const val RECONNECT_PAUSE_MS = 1_000L
+        private const val HEARTBEAT_MS = 3_000L
+        private const val SILENT_LOST_MS = 10_000L
 
         private val CONTROL_WORKER = Executors.newSingleThreadExecutor()
 
@@ -776,6 +850,7 @@ class WearTalkService : Service() {
             main: Boolean,
             todoId: String = "",
             todoTitle: String = "",
+            replace: Boolean = false,
         ) {
             val app = context.applicationContext
             WatchStore.init(app)
@@ -815,6 +890,7 @@ class WearTalkService : Service() {
                     putExtra(EXTRA_MAIN, main)
                     putExtra(EXTRA_TODO_ID, todoId)
                     putExtra(EXTRA_TODO_TITLE, todoTitle)
+                    putExtra(EXTRA_REPLACE, replace)
                 }
                 ContextCompat.startForegroundService(app, intent)
             }

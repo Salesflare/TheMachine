@@ -434,6 +434,7 @@ fun LiveTalkScreen(
     onStartAgain: (main: Boolean, todoId: String, todoTitle: String) -> Unit,
     onRequestMic: (main: Boolean, todoId: String, todoTitle: String) -> Unit,
     onDone: () -> Unit,
+    onTakeOver: (main: Boolean, todoId: String, todoTitle: String) -> Unit = { _, _, _ -> },
 ) {
     when (state) {
         is LiveTalkUiState.Live -> {
@@ -654,10 +655,10 @@ fun LiveTalkScreen(
                 item {
                     Button(
                         onClick = {
-                            if (state.needsMicPermission) {
-                                onRequestMic(state.main, state.todoId, state.todoTitle)
-                            } else {
-                                onStartAgain(state.main, state.todoId, state.todoTitle)
+                            when {
+                                state.needsMicPermission -> onRequestMic(state.main, state.todoId, state.todoTitle)
+                                state.openElsewhere -> onTakeOver(state.main, state.todoId, state.todoTitle)
+                                else -> onStartAgain(state.main, state.todoId, state.todoTitle)
                             }
                         },
                         modifier = Modifier.fillMaxWidth(),
@@ -668,7 +669,11 @@ fun LiveTalkScreen(
                         label = {
                             Text(
                                 text = stringResource(
-                                    if (state.needsMicPermission) R.string.record_allow_mic else R.string.talk_try_again,
+                                    when {
+                                        state.needsMicPermission -> R.string.record_allow_mic
+                                        state.openElsewhere -> R.string.talk_take_over
+                                        else -> R.string.talk_try_again
+                                    },
                                 ),
                             )
                         },
@@ -719,11 +724,15 @@ private fun LiveTalkActiveContent(
         LiveTalkLogic.formatClock(live.elapsedSecs)
     }
     val statusColor = when {
-        near -> WearColors.OfflineAmber
+        live.reconnecting || near -> WearColors.OfflineAmber
         live.muted -> WearColors.OnSurfaceDim
         else -> WearColors.Primary
     }
-    val statusWord = if (live.muted) stringResource(R.string.talk_muted) else stringResource(R.string.talk_live_label)
+    val statusWord = when {
+        live.reconnecting -> stringResource(R.string.talk_reconnecting)
+        live.muted -> stringResource(R.string.talk_muted)
+        else -> stringResource(R.string.talk_live_label)
+    }
     val titleText = live.todoTitle.ifBlank {
         stringResource(if (live.main) R.string.talk_for_you else R.string.talk_button)
     }
@@ -765,14 +774,16 @@ private fun LiveTalkActiveContent(
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
                     )
-                    Spacer(Modifier.width(6.dp))
-                    Text(
-                        text = timeLabel,
-                        color = if (near) WearColors.OfflineAmber else WearColors.OnSurface,
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = if (near) FontWeight.Bold else FontWeight.Medium,
-                        maxLines = 1,
-                    )
+                    if (!live.reconnecting) {
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            text = timeLabel,
+                            color = if (near) WearColors.OfflineAmber else WearColors.OnSurface,
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = if (near) FontWeight.Bold else FontWeight.Medium,
+                            maxLines = 1,
+                        )
+                    }
                 }
             }
 

@@ -900,7 +900,7 @@ class Talk:
         self.config, self.run, self.clock = config or {}, runner, clock
         self.hold = holder or (lambda env: Held(self.config.get('_node') or 'node', env))
         self.lock, self.asking = threading.Lock(), threading.Lock()
-        self.open = {}      # talk ID -> {'suggestion_id', 'started', 'secret', 'offer_url', 'offer_headers', 'voice_session_id', 'via', 'offered',
+        self.open = {}      # talk ID -> {'suggestion_id', 'started', 'secret', 'offer_url', 'offer_headers', 'voice_session_id', 'via', 'offered', 'surface',
                             # 'held' (its helper, which keeps the session's Gateway connection)} (+ 'main' and 'focus' for the
                             # main conversation, whose suggestion_id is '')
         self.ready = None   # (good until, {'ready', 'model'}) from the Gateway's catalog
@@ -939,18 +939,37 @@ class Talk:
             if release:
                 self.asking.release()
 
-    def start(self, suggestion_id, env, voice='cedar', languages=('en',)):
+    def same(self, suggestion_id):
+        """The open conversation a new one with this subject would clash with (the main one: suggestion_id ''), or None."""
+        main = not suggestion_id
+        return next(((k, v) for k, v in self.open.items() if (v.get('main') if main else v['suggestion_id'] == suggestion_id)), None)
+
+    def where(self, suggestion_id=''):
+        """Where the conversation with this subject is open: its surface ('wear' for the watch, '' for a page), None if none."""
+        with self.lock:
+            found = self.same(suggestion_id)
+        return None if found is None else found[1].get('surface', '')
+
+    def start(self, suggestion_id, env, voice='cedar', languages=('en',), surface='', replace=False):
         """A new conversation about this to-do, or the main one (suggestion_id None): its ID for the dashboard, never
-        the session's secret."""
+        the session's secret. surface 'wear': started from the watch (through the phone). The watch has one phone and
+        one Talk at a time, so its own open conversation with this subject is one it lost (the phone went away before
+        it could end it): it ends here. One open elsewhere ends only with replace (the owner's "End it and start here")."""
         main = suggestion_id is None
         if not main and not re.fullmatch(r'[a-f0-9]{16}', str(suggestion_id or '')):
             raise ValueError('Unknown suggestion')
         suggestion_id = '' if main else suggestion_id
+        surface = 'wear' if surface == 'wear' else ''
         self.sweep()
         with self.lock:
-            if main and any(t.get('main') for t in self.open.values()):
+            clash = self.same(suggestion_id)
+        if clash and (replace or surface and clash[1].get('surface') == surface):
+            self.end(clash[0], env)
+            clash = None
+        with self.lock:
+            if clash and main:
                 raise OwnerError('Talk is already open. End it first.')
-            if not main and any(t['suggestion_id'] == suggestion_id for t in self.open.values()):
+            if clash:
                 raise OwnerError('A live conversation is already open for this to-do. End it first.')
             if len(self.open) >= 2:
                 raise OwnerError('Two live conversations are already open. End one first.')
@@ -972,7 +991,7 @@ class Talk:
                                   'offer_url': made.get('offer_url'), 'offer_headers': made.get('offer_headers') or {},
                                   'voice_session_id': made.get('voice_session_id'), 'via': made.get('via'), 'offered': False, 'held': held,
                                   'limit': MAIN_LIMIT_SECONDS if main else LIMIT_SECONDS, 'languages': list(languages or ['en']),
-                                  'read': {}, **({'main': True, 'focus': None} if main else {})}
+                                  'read': {}, 'surface': surface, **({'main': True, 'focus': None} if main else {})}
         return {'id': talk_id, 'via': made.get('via'), 'model': str(made.get('model') or '')[:80]}
 
     def get(self, talk_id, suggestion_id=None):

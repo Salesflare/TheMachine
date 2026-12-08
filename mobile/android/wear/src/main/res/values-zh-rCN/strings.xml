@@ -80,4 +80,7 @@
     <string name="tile_todos_desc">来自The Machine的前3条待办</string>
     <string name="complication_label">待办</string>
     <string name="complication_empty">已全部处理</string>
+    <string name="talk_reconnecting">正在重新连接…</string>
+    <string name="talk_open_elsewhere">Talk 已在另一台设备上打开。</string>
+    <string name="talk_take_over">结束并在这里开始</string>
 </resources>

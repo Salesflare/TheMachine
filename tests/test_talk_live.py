@@ -673,6 +673,30 @@ class Api(unittest.TestCase):
         # A to-do's own conversation can still open next to it
         self.assertTrue(self.act('talk_start', {'suggestion_id': SID})['id'])
 
+    def test_the_watch_replaces_its_own_lost_talk_and_asks_before_ending_one_elsewhere(self):
+        """The phone went away before it could end the watch's Talk: the watch's next start ends that one, not "already
+        open". One open on a page stays until the owner says "End it and start here" (replace)."""
+        self.assertEqual(self.act('talk_status', {'open': True})['open'], '')
+        lost = self.act('talk_start', {'main': True, 'surface': 'wear'})['id']
+        self.assertEqual(self.act('talk_status', {'open': True})['open'], 'wear')
+        again = self.act('talk_start', {'main': True, 'surface': 'wear'})['id']
+        self.assertNotEqual(again, lost)
+        self.assertEqual(list(self.app.talk.open), [again])
+        self.assertEqual(self.gateway.calls[-2]['method'], 'end')   # the lost one ended on the Gateway's side too
+        self.act('talk_end', {'id': again})
+        page = self.act('talk_start', {'main': True})['id']
+        self.assertEqual(self.act('talk_status', {'open': True})['open'], 'page')
+        self.assertNotIn('open', self.act('talk_status', {}))
+        with self.assertRaisesRegex(ValueError, 'Talk is already open'):
+            self.act('talk_start', {'main': True, 'surface': 'wear'})
+        self.assertIn(page, self.app.talk.open)
+        here = self.act('talk_start', {'main': True, 'surface': 'wear', 'replace': True})['id']
+        self.assertEqual(list(self.app.talk.open), [here])
+        # a to-do's own: the same per subject
+        todo = self.act('talk_start', {'suggestion_id': SID, 'surface': 'wear'})['id']
+        self.assertEqual(self.act('talk_status', {'open': True, 'suggestion_id': SID})['open'], 'wear')
+        self.assertNotEqual(self.act('talk_start', {'suggestion_id': SID, 'surface': 'wear'})['id'], todo)
+
     def test_the_page_status_says_whether_talk_can_show(self):
         self.assertIs(self.app.talk_ready(), True)   # known (setUp asked): the sidebar's Talk shows
         self.app._talk = t.Talk({}, runner=Gateway(ready=False))

@@ -178,6 +178,13 @@
             </intent-filter>
         </service>
 
+        <!-- While the phone carries the watch's Talk: the app stays in the foreground (WearTalkForeground). The
+             watch's microphone, never the phone's. -->
+        <service
+            android:name=".WearTalkForeground"
+            android:foregroundServiceType="connectedDevice"
+            android:exported="false" />
+
         <!-- Periodic 15-minute to-do refresh and pending watch audio retry (WearSyncJob) -->
         <service
             android:name=".WearSyncJob"
@@ -207,6 +214,11 @@
     <!-- Talk and dictation in the Machine's page: asked the first time, granted to the Machine's own address only -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <!-- WearTalkForeground: the phone stays in the foreground while it carries the watch's Talk (a connected device;
+         CHANGE_NETWORK_STATE is the type's prerequisite, granted at install) -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
+    <uses-permission android:name="android.permission.CHANGE_NETWORK_STATE" />
     <!-- RECORD_AUDIO would otherwise make a microphone required: phones and tablets without one keep the app -->
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
 

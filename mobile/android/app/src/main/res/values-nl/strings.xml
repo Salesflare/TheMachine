@@ -18,4 +18,6 @@
     <string name="calls_agree">Akkoord</string>
     <string name="sync_channel">Synchroniseren</string>
     <string name="sync_repair">Koppel deze telefoon opnieuw</string>
+    <string name="wear_talk_channel">Talk op je horloge</string>
+    <string name="wear_talk_on">Talk vanaf je horloge staat aan</string>
 </resources>

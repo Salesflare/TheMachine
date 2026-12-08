@@ -799,9 +799,12 @@ class IOSNotifications(unittest.TestCase):
         self.assertNotIn('One-time codes stay out', (res / 'values/strings.xml').read_text())
         # staying alive the plain way: Android rebinds the listener (on disconnect, each start, each upload run); no
         # foreground service, no ongoing notification, no battery-exemption permission. Setup's battery step opens the
-        # app's own settings page, skipped when the phone already counts the app as unrestricted
+        # app's own settings page, skipped when the phone already counts the app as unrestricted. The one foreground
+        # service is the watch's Talk while it runs (a connected device), never the uploads
         self.assertNotIn('REQUEST_IGNORE_BATTERY_OPTIMIZATIONS', manifest)
-        self.assertNotIn('FOREGROUND_SERVICE', manifest)
+        self.assertEqual(re.findall(r'android:foregroundServiceType="([^"]+)"', manifest), ['connectedDevice'])
+        self.assertEqual(sorted(set(re.findall(r'android\.permission\.(FOREGROUND_SERVICE\w*)', manifest))),
+                         ['FOREGROUND_SERVICE', 'FOREGROUND_SERVICE_CONNECTED_DEVICE'])
         for name in ('NotificationReader', 'PhoneUpload', 'PhoneQueue', 'PhoneLink'):
             self.assertNotIn('startForeground', (app / f'{name}.java').read_text(), name)
         self.assertIn('NotificationReader.reattach(c);', upload)
@@ -870,7 +873,8 @@ class WearOsCompanionTest(unittest.TestCase):
             self.assertNotRegex(text, r'CookieManager|HttpURLConnection|api/action|api/session|X-CSRF-Token', path.name)
             self.assertNotRegex(text, r'\bLog\.|printStackTrace|System\.(out|err)', path.name)
         for name in ('WearBridgeLogic.kt', 'WearBridgeService.kt', 'WearMachineClient.kt', 'WearAudioStore.kt',
-                     'WearSync.kt', 'WearSyncJob.kt', 'WearTalkProtocol.kt', 'WearTalkSessionLogic.kt', 'WearTalkHost.kt'):
+                     'WearSync.kt', 'WearSyncJob.kt', 'WearTalkProtocol.kt', 'WearTalkSessionLogic.kt', 'WearTalkHost.kt',
+                     'WearTalkForeground.kt'):
             text = (self.APP_SRC / name).read_text()
             self.assertNotRegex(text, r'\bLog\.|printStackTrace|System\.(out|err)', name)
 

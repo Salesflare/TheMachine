@@ -75,6 +75,7 @@ internal class WearTalkHost(context: Context) : WearTalkSessionLogic.TalkHost {
         todoTitle: String,
         languages: List<String>,
         callbacks: WearTalkSessionLogic.HostCallbacks,
+        replace: Boolean,
     ) {
         this.callbacks = callbacks
         val machineUrl = MachinePushService.machine(app)
@@ -97,6 +98,7 @@ internal class WearTalkHost(context: Context) : WearTalkSessionLogic.TalkHost {
             .put("todo_id", todoId)
             .put("todo_title", todoTitle)
             .put("languages", langArr)
+            .put("replace", replace)
 
         mainHandler.post { initWebView(baseUrl, origin) }
         mainHandler.postDelayed(loadTimeoutRunnable, LOAD_TIMEOUT_MS)
@@ -167,7 +169,13 @@ internal class WearTalkHost(context: Context) : WearTalkSessionLogic.TalkHost {
             "MachineWearTalk",
             setOf(origin),
         ) { _, message, sourceOrigin, isMainFrame, reply ->
-            if (closed.get() || !isMainFrame || originOf(sourceOrigin.toString()) != origin) return@addWebMessageListener
+            if (!isMainFrame || originOf(sourceOrigin.toString()) != origin) return@addWebMessageListener
+            if (closed.get()) {
+                // Closing: only the page's word that the Machine's side is ended counts now
+                val text = message.data
+                if (text != null && runCatching { JSONObject(text).optString("type") }.getOrNull() == "released") destroy()
+                return@addWebMessageListener
+            }
             replyProxy.set(reply)
             if (supportsArrayBuffer && message.type == WebMessageCompat.TYPE_ARRAY_BUFFER) {
                 val pcm = message.arrayBuffer
@@ -253,11 +261,32 @@ internal class WearTalkHost(context: Context) : WearTalkSessionLogic.TalkHost {
         postString(JSONObject().put("op", "end").toString())
     }
 
+    /**
+     * Ends the Talk on the Machine too, then destroys the page. Destroying it at once (as before) cut off the page's
+     * own end call, so the Machine kept the conversation open and the watch's next start was refused as "already
+     * open". The page says "released" once its end call went out; at most [RELEASE_WAIT_MS].
+     */
     override fun close() {
         if (!closed.compareAndSet(false, true)) return
+        callbacks = null
         mainHandler.removeCallbacks(loadTimeoutRunnable)
+        val proxy = replyProxy.get()
+        if (proxy == null || !bridgeReady.get()) {
+            destroy()
+            return
+        }
+        mainHandler.post { runCatching { proxy.postMessage(JSONObject().put("op", "release").toString()) } }
+        mainHandler.postDelayed(destroyRunnable, RELEASE_WAIT_MS)
+    }
+
+    private val destroyed = AtomicBoolean(false)
+    private val destroyRunnable = Runnable { destroy() }
+
+    private fun destroy() {
+        if (!destroyed.compareAndSet(false, true)) return
         replyProxy.set(null)
         mainHandler.post {
+            mainHandler.removeCallbacks(destroyRunnable)
             val wv = webView
             webView = null
             if (wv != null) {
@@ -291,6 +320,7 @@ internal class WearTalkHost(context: Context) : WearTalkSessionLogic.TalkHost {
 
     companion object {
         private const val LOAD_TIMEOUT_MS = 30_000L
+        private const val RELEASE_WAIT_MS = 3_000L
 
         internal fun originOf(url: String?): String? {
             if (url.isNullOrBlank()) return null
@@ -310,35 +340,48 @@ internal class WearTalkHost(context: Context) : WearTalkSessionLogic.TalkHost {
 internal object WearTalkSessionManager {
     private const val STREAM_TIMEOUT_SEC = 15L
     private val executor = Executors.newCachedThreadPool()
-    private val activeSession = AtomicReference<WearTalkSessionLogic?>(null)
+    private val parse: (String) -> Map<String, Any?> = { raw -> GeminiLink.plain(JSONObject(raw)) }
+    private val encode: (Map<String, Any?>) -> String = { map -> WearMachineClient.toJson(map).toString() }
 
-    fun handleChannel(context: Context, channel: ChannelClient.Channel) {
+    @Volatile
+    private var sessions: WearTalkSessions? = null
+
+    private fun sessions(app: Context): WearTalkSessions = sessions ?: synchronized(this) {
+        sessions ?: WearTalkSessions(
+            create = {
+                // While Talk runs, the phone app is a foreground service: in the background Android slowed its audio
+                // (the crackle) and froze it after a while (the lost connection). Started while Play services still
+                // delivers the watch's channel, so Android lets it start.
+                WearTalkForeground.start(app)
+                WearTalkSessionLogic(
+                    signedIn = { MachinePushService.machine(app) != null },
+                    host = WearTalkHost(app),
+                    parseJson = parse,
+                    encodeJson = encode,
+                    clockMs = { SystemClock.elapsedRealtime() },
+                    onFinished = {
+                        if (sessions?.busy() != true) WearTalkForeground.stop(app)
+                        WearSync.logic(app).refreshTodos(force = true)
+                    },
+                )
+            },
+            parseJson = parse,
+            encodeJson = encode,
+        ).also { sessions = it }
+    }
+
+    fun handleChannel(context: Context, channel: ChannelClient.Channel, sessionId: String) {
         val app = context.applicationContext
         executor.execute {
             val client = Wearable.getChannelClient(app)
             val wakeLock = acquireWakeLock(app)
-            var session: WearTalkSessionLogic? = null
             try {
                 val input = Tasks.await(client.getInputStream(channel), STREAM_TIMEOUT_SEC, TimeUnit.SECONDS)
                 val output = Tasks.await(client.getOutputStream(channel), STREAM_TIMEOUT_SEC, TimeUnit.SECONDS)
-                val host = WearTalkHost(app)
-                val created = WearTalkSessionLogic(
-                    signedIn = { MachinePushService.machine(app) != null },
-                    host = host,
-                    parseJson = { raw -> GeminiLink.plain(JSONObject(raw)) },
-                    encodeJson = { map -> WearMachineClient.toJson(map).toString() },
-                    clockMs = { SystemClock.elapsedRealtime() },
-                    onFinished = {
-                        WearSync.logic(app).refreshTodos(force = true)
-                    },
-                )
-                session = created
-                activeSession.getAndSet(created)?.close()
-                created.run(input, output)
+                sessions(app).handle(sessionId, input, output)
             } catch (_: Exception) {
                 // Channel closed or unavailable
             } finally {
-                if (session != null) activeSession.compareAndSet(session, null)
                 runCatching { Tasks.await(client.close(channel), 5, TimeUnit.SECONDS) }
                 releaseWakeLock(wakeLock)
             }
@@ -346,7 +389,7 @@ internal object WearTalkSessionManager {
     }
 
     fun closeActive() {
-        activeSession.getAndSet(null)?.close()
+        sessions?.closeActive()
     }
 
     private fun acquireWakeLock(app: Context): PowerManager.WakeLock? = runCatching {
