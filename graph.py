@@ -1159,14 +1159,15 @@ def _build_in(db, config, now, team, kin, locked, history=False):
     current = parse_time(now)
     tz = owner_tz(config)
     horizon = (current - dt.timedelta(days=HORIZON_DAYS)).isoformat()
-    signals_at = setup.events_counter(db)  # before the signals: the mark never counts mail this build did not read
+    signals_at, fence = setup.before_signals(db, locked)  # the mark never counts, nor the publish misses, what came meanwhile
     signals = _signals(db, horizon)  # one statement: its own snapshot, no lock
     # History counts toward people and organizations only (machine/store/graph_history.py); the owner's own addresses,
     # projects and unnamed work stay from signals
-    owner = setup.prepare(db, config, signals, team, now, locked)  # writes only what changed (machine/graph/setup.py)
+    owner, ours = setup.prepare(db, config, signals, team, now, locked)  # writes only what changed (machine/graph/setup.py)
     if not locked:
         db.execute('BEGIN')  # deferred: its first read below is the snapshot all of this build is computed from
-        seen = _edits(db)
+        if (seen := _edits(db)) != fence + ours:
+            raise Outdated()  # an edit or a removal since the signals were read: read them again
         db.set_authorizer(setup.reads_only)  # computing writes nothing to the store, only its temp tables: no lock until the publish
     before = setup.counters(db, signals_at)  # what this build is computed from (its mark)
     old = history_rows(((r[0], r[1], r[2], parse_time(r[3]), r[4]) for r in graph_history.rows(db, horizon)), owner, _metadata) if history else []

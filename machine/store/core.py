@@ -95,6 +95,8 @@ def exclude_sources(db, account, source_ids, reason='account_content_filter'):
         knowledge.mark_private_gone(db, removed, now())
     for event_id in removed:
         db.execute('DELETE FROM events WHERE id=?', (event_id,))
+    if removed and taken_out:
+        stamps.removed(db)  # a Graph build computing meanwhile never publishes them back
     if removed:
         # Keep historical review receipts, but clearly mark evidence that
         # the owner excluded. No source text is retained in these receipts.

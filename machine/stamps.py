@@ -308,3 +308,13 @@ def _made_on(db, name, version):
         db.__dict__.setdefault('_once_made', {})[name] = version
     except AttributeError:
         pass
+
+
+def removed(db):
+    """Something a running Graph build may have read is gone for good (work removal, an excluded source, a deletion at
+    its source): graph_edits moves, so that build never publishes it back (graph.build's publish fence). New mail stays
+    out of it: it only makes the next build run (the events counter)."""
+    try:
+        db.execute('UPDATE graph_edits SET n=n+1 WHERE id=1')
+    except sqlite3.OperationalError:  # no Graph built here yet
+        pass

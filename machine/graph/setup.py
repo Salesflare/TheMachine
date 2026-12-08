@@ -34,7 +34,9 @@ def learn_sent(owner, sent_by):
 
 
 def prepare(db, config, signals, team, now, locked):
-    """The setup, in the build's transaction when locked (all of it, as every build once was). Returns graph.Owner."""
+    """The setup, in the build's transaction when locked (all of it, as every build once was). Returns (graph.Owner, how
+    far its own writes moved graph_edits: the publish fence counts those as the build's own)."""
+    ours = 0
     found = own_addresses.evidence(config, signals)
     if locked or unwatched(db) or unusable_profiles(db) or own_addresses.unsaved(
             db, own_addresses.detect(config, own_addresses.fetched(db, config), found, team)):
@@ -43,8 +45,10 @@ def prepare(db, config, signals, team, now, locked):
         graph._watch(db)
         stamps.watch(db, GRAPH_INPUTS)
         stamps.watch_events_shared(db)
+        start = graph._edits(db)
         own_addresses.refresh(db, config, signals, team, now, found)  # the owner's own addresses, before anyone is told apart from them
         graph._drop_unusable_profiles(db)
+        ours += graph._edits(db) - start
         if not locked:
             db.execute('COMMIT')
     owner = graph.Owner(config, db)
@@ -55,10 +59,12 @@ def prepare(db, config, signals, team, now, locked):
     if locked or graph.self_records(db, owner):
         if not locked:
             db.execute('BEGIN IMMEDIATE')
+        start = graph._edits(db)
         graph.fold_self_records(db, owner, now)  # a person made from the owner's own address goes into About you (2026-10-26)
+        ours += graph._edits(db) - start
         if not locked:
             db.execute('COMMIT')
-    return owner
+    return owner, ours
 
 
 def unusable_profiles(db):
@@ -94,13 +100,22 @@ def counters(db, signals_at=None):
     return found
 
 
-def events_counter(db):
-    """The events counter now, read before the signals (counters' signals_at); 0 before the setup made it."""
-    return stamps.counter(db, 'events_shared') or 0
+def before_signals(db, locked):
+    """Before a build reads the signals: (the events counter, graph_edits) as they are, its mark's floor and its publish
+    fence. A first build installs the counters now, so nothing that comes in while it reads goes uncounted."""
+    if unwatched(db):
+        if not locked:
+            db.execute('BEGIN IMMEDIATE')
+        graph._watch(db)
+        stamps.watch(db, GRAPH_INPUTS)
+        stamps.watch_events_shared(db)
+        if not locked:
+            db.execute('COMMIT')
+    return stamps.counter(db, 'events_shared'), graph._edits(db)
 
 
-_READS = {sqlite3.SQLITE_SELECT, sqlite3.SQLITE_READ, sqlite3.SQLITE_FUNCTION, sqlite3.SQLITE_RECURSIVE, sqlite3.SQLITE_SAVEPOINT}
-_READ_PRAGMAS = {'database_list', 'table_info', 'table_xinfo', 'index_list', 'index_info', 'schema_version'}
+_READS = {sqlite3.SQLITE_SELECT, sqlite3.SQLITE_READ, sqlite3.SQLITE_FUNCTION, sqlite3.SQLITE_RECURSIVE}
+_READ_PRAGMAS = {'database_list', 'table_info'}  # what the passes read; a new one adds its own
 
 
 def reads_only(action, first, second, database, source):
@@ -111,7 +126,7 @@ def reads_only(action, first, second, database, source):
         return sqlite3.SQLITE_OK
     if action == sqlite3.SQLITE_PRAGMA:
         name = (first or '').lower()
-        return sqlite3.SQLITE_OK if name in _READ_PRAGMAS and (second is None or name != 'schema_version') else sqlite3.SQLITE_DENY
+        return sqlite3.SQLITE_OK if name in _READ_PRAGMAS else sqlite3.SQLITE_DENY
     if action == sqlite3.SQLITE_ALTER_TABLE:  # its database is the first argument
         return sqlite3.SQLITE_OK if first == 'temp' else sqlite3.SQLITE_DENY
     if action in (sqlite3.SQLITE_ATTACH, sqlite3.SQLITE_DETACH, sqlite3.SQLITE_TRANSACTION):

@@ -34,6 +34,7 @@ from machine.sources.exclusions import (CONNECTED_APPS, CONNECTED_APPS_VERSION, 
 from machine.sources.gmail import machine_notice
 from machine.sources.phone_calls import KIND as CALL_KIND
 from machine.sources.slack import slack_named, slack_raw_title
+from machine import stamps
 from machine.store import coverage_spans, event_versions, history as history_store, list_refs, row_sides
 from machine import kinds as event_kinds
 from machine.text import encoded, in_order, same_text
@@ -665,6 +666,8 @@ class EventsStore:
                     if how and not db.execute('SELECT deleted FROM events WHERE id=?', (old['id'],)).fetchone()[0]:
                         import experience  # it imports the store's modules
                         gone_found.update(experience.messages(db, [old['id']]))
+                    if event['deleted'] and not db.execute('SELECT deleted FROM events WHERE id=?', (old['id'],)).fetchone()[0]:
+                        stamps.removed(db)  # deleted at its source: a Graph build computing meanwhile never publishes it back
                     # The reading about to go is kept first, in this transaction: both or neither (event_versions.py)
                     if keeping:
                         event_versions.keep(db, old['id'], values[-1])

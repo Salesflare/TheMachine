@@ -141,6 +141,43 @@ class Lock(unittest.TestCase):
         with self.store.connect() as db:
             self.assertEqual(db.execute('SELECT COUNT(*) FROM graph_history_events').fetchone()[0], 0)
 
+    def test_work_removed_right_after_the_signals_are_read_is_never_published_back(self):
+        import work_removal
+        real, reads = graph._signals, []
+
+        def signals(db, horizon):
+            found = real(db, horizon)
+            reads.append(len(found))
+            if len(reads) == 1:  # before the build's snapshot opens: it must read them again
+                with patch.object(graph, 'build'):
+                    work_removal.purge({'database': str(self.path)}, ['work'], store=self.store)
+            return found
+        with patch.object(graph, '_signals', signals):
+            self.build()
+        self.assertEqual(len(reads), 2)
+        self.assertEqual(reads[1], 0)
+        self.assertIsNone(self.node(KIM))
+
+    def test_an_excluded_source_or_a_deletion_at_the_source_fences_a_running_build_and_new_mail_does_not(self):
+        from machine.store import core
+        old = mail(5, 'Bo Park <bo@initech.example>', 'sam@acme.com')
+        self.add(old)
+        self.build()
+
+        def edits():
+            with self.store.connect() as db:
+                return db.execute('SELECT n FROM graph_edits WHERE id=1').fetchone()[0]
+        start = edits()
+        self.add(mail(1, 'Ann Bell <ann@client.example>', 'sam@acme.com'))  # new mail: the next build runs, no fence
+        self.assertEqual(edits(), start)
+        self.add({**old, 'deleted': True})  # deleted at its source
+        self.assertEqual(edits(), start + 1)
+        with self.store.connect() as db:
+            source = db.execute("SELECT source_id FROM events WHERE kind='gmail.message' AND deleted=0 ORDER BY id LIMIT 1").fetchone()[0]
+            core.exclude_sources(db, 'work', [source])
+            db.commit()
+        self.assertEqual(edits(), start + 2)
+
     def test_a_build_writes_only_what_changed(self):
         self.build()
         with self.store.connect() as db:

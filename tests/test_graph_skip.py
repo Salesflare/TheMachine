@@ -126,17 +126,17 @@ class Skip(unittest.TestCase):
 
     def test_a_mail_that_comes_in_while_the_signals_are_read_is_never_counted_as_read(self):
         self.fixture()
-        self.build()
         real = graph._signals
 
         def signals(db, horizon):
             found = real(db, horizon)
             self.add(mail(0, 'Kim Lee <kim@initech.example>', 'sam@acme.com'))  # after the read, before the build's snapshot
             return found
-        with patch.object(graph, '_signals', signals):
-            mark = self.build()['mark']
-        with self.store.connect() as db:
-            self.assertFalse(graph_setup.unchanged(db, mark))  # the next build reads it, not skips it
+        for first in (True, False):  # the first build ever (its counters made only now) and a later one
+            with patch.object(graph, '_signals', signals):
+                mark = self.build()['mark']
+            with self.store.connect() as db:
+                self.assertFalse(graph_setup.unchanged(db, mark), first)  # the next build reads it, not skips it
         mark = self.build()['mark']
         with self.store.connect() as db:
             self.assertTrue(graph_setup.unchanged(db, mark))
