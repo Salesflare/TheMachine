@@ -137,3 +137,5 @@ Someone your Machine updated today has a small dot in the People list, and **Upd
 ## A to-do about someone
 
 **New to-do** in the **⋯** menu of a person, organization or project starts a to-do about them.
+
+**Follow up** in the same menu, or in a project tile's **⋯** on the board, starts it already worded, like *Follow up with Ada*. Your Machine finds the conversation and drafts the message. It's sent only when you press **Send** on the to-do.

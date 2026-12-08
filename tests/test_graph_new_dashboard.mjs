@@ -15,7 +15,7 @@ const ada=node('person','person:a','Ada Lovelace',{ids:['email:ada@umicore.examp
 const umi=node('org','org:umicore.example','Umicore',{domain:'umicore.example',profile:{website:'https://umicore.example'},manual:true});
 const nodes={'person:a':ada,'org:umicore.example':umi,'email:rae@umber.example':node('person','email:rae@umber.example','Rae Vos',{manual:true}),'org:named:corner-bakery':node('org','org:named:corner-bakery','Corner Bakery',{manual:true})};
 const stages=[{name:'Discovery'},{name:'Demo'},{name:'Won'}];
-const boards=[{id:1,name:'Sales',stages,default:true,stuck:0,maybes:[],projects:[]}];
+const boards=[{id:1,name:'Sales',stages,default:true,stuck:0,maybes:[],projects:[{id:'project:7',name:'Website relaunch',stage:'Demo',days:3}]}];
 let calls=[];
 const server=createServer(async(req,res)=>{let body='';for await(const c of req)body+=c;const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
@@ -85,6 +85,12 @@ try{
   await page.locator('#people-view .org-page').waitFor();await click('#people-view .org-actions .person-menu summary');
   assert.ok(await page.locator('#people-view [data-org-delete]').isVisible());await click('#people-view [data-card-here]');await page.locator('#new-card').waitFor();
   assert.deepEqual(await page.evaluate(()=>nc.about),[{id:'org:named:corner-bakery',name:'Corner Bakery'}]);await page.keyboard.press('Escape');
+  // Follow up: New to-do about them, already worded, ready to add (the review drafts the message; it is sent from the to-do)
+  const worded=async(about,text)=>{await page.locator('#new-card[open]').waitFor();assert.deepEqual(await page.evaluate(()=>nc.about),about);
+   assert.equal(await page.locator('#nc-text').inputValue(),text);assert.equal(await page.locator('#nc-add').isDisabled(),false)};
+  await page.locator('#new-card[open]').waitFor({state:'detached'});await click('#people-view .org-actions .person-menu summary');await shot(page,`follow-up-menu-${tag}`);
+  await click('#people-view [data-follow-up]');await worded([{id:'org:named:corner-bakery',name:'Corner Bakery'}],'Follow up with Corner Bakery');await shot(page,`follow-up-${tag}`);
+  await page.keyboard.press('Escape');await page.locator('#new-card[open]').waitFor({state:'detached'});
   // Organizations and projects heads; New project opens the project dialog
   await page.evaluate(()=>{graphBack('orgs')});await page.locator('#page-head [data-graph-new="org"]').waitFor({state:'attached'});
   await page.evaluate(()=>{sideStore.set('projects-view','list');document.querySelector('[data-graph-sub="projects"]').click()});
@@ -92,6 +98,10 @@ try{
   await page.keyboard.press('Escape');await page.locator('#project-dialog[open]').waitFor({state:'detached'});
   // A board shows its own New project, not a second one in the head
   await page.evaluate(()=>projectsViewSet('board'));assert.equal(await page.locator('#page-head [data-graph-new]').count(),0);
+  // A tile's ⋯ has Follow up too, and it opens the to-do, not the project
+  await click('#people-view .tile-menu summary');await shot(page,`follow-up-tile-menu-${tag}`);await click('#people-view .tile-menu [data-follow-up]');
+  await worded([{id:'project:7',name:'Website relaunch'}],'Follow up on Website relaunch');assert.equal(await page.evaluate(()=>graphNode),'');
+  await page.keyboard.press('Escape');await page.locator('#new-card[open]').waitFor({state:'detached'});
   // The board's ⋯ menu stays on the screen and closes on Escape
   await click('#people-view .board-menu summary');{const r=await page.locator('#people-view .board-menu .fact-menu-list').boundingBox();assert.ok(r.x>=0&&r.x+r.width<=width,'the board menu fits '+JSON.stringify(r))}
   await page.keyboard.press('Escape');assert.equal(await page.locator('#people-view .board-menu[open]').count(),0,'Escape closes the menu');
