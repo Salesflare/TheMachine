@@ -83,7 +83,7 @@ Controles blijven passende projecten toevoegen en in een fase plaatsen. Als ze t
 
 Een nieuw bord, of een voorgesteld bord dat je opslaat, doorzoekt één keer je hele geschiedenis. Er wordt één project gemaakt per passende organisatie en elk project wordt in een fase geplaatst. In de kop staat ‘Je geschiedenis doorzoeken…’ terwijl dat gebeurt. Daarna zie je hoeveel projecten zijn toegevoegd en hoeveel er op je wachten. Op een bord dat alleen voor jou zichtbaar is, blijven de gevonden projecten ook alleen voor jou zichtbaar.
 
-Met **Opvolging…** in het **⋯**-menu van een bord wordt automatisch opgevolgd als iemand niet antwoordt. Zie [Opvolgingen](follow-ups.md).
+Met **Opvolging…** in het **⋯**-menu van een bord wordt automatisch opgevolgd als iemand niet antwoordt. Zie [Opvolging](follow-ups.md).
 
 ## Klaar als
 
