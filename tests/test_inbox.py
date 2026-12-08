@@ -85,7 +85,8 @@ class Inbox(unittest.TestCase):
         self.assertNotIn('why', rows['Hello'])  # quality or nothing: a two-word label is no reason
         self.assertEqual({k: rows['Bringing snacks on Friday'][k] for k in ('state', 'who', 'channel')}, {'state': 'unchecked', 'who': 'Ivo Lark', 'channel': 'whatsapp'})
 
-        self.assertEqual([r['id'] for r in self.page(show='me')['items']], [bare, why, wa])  # the last word is theirs, no open to-do
+        # a reply is expected: an open to-do, or a message to the owner no check has read yet; a check's no action is not
+        self.assertEqual([r['id'] for r in self.page(show='me')['items']], [wa, todo])
         self.assertEqual([r['id'] for r in self.page(show='them')['items']], [late])
         self.assertEqual([r['id'] for r in self.page(channel='whatsapp')['items']], [wa])
         self.assertEqual([r['id'] for r in self.page(area='personal')['items']], [wa])
@@ -117,6 +118,33 @@ class Inbox(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.page(show='everyone')
         self.assertEqual(set(inbox.THREAD_SQL), {k for keys in inbox.check_now.THREAD_FIELDS.values() for k in keys})  # every thread key has its fixed SQL
+
+    def test_an_automated_message_never_hides_the_conversation_under_it(self):
+        person, = self.add(mail('Mila Under <mila@north.example>', 'Pricing', 'p', minutes_ago=100))
+        self.add(mail('Tool <no-reply@tool.example>', 'Re: Pricing', 'p', minutes_ago=1))  # a notification on the thread
+        self.add(*[mail(f'P{i} <p{i}@x.example>', f'Note {i}', f't{i}', minutes_ago=2 + i) for i in range(inbox.PAGE)])
+        first = self.page()
+        self.assertNotIn(person, [r['id'] for r in first['items']])  # 30 newer threads fill the first page
+        self.assertEqual([r['id'] for r in self.page(cursor=first['next'])['items']], [person])  # the notification after the cursor is no row
+
+    def test_a_slack_channels_row_goes_by_its_own_slack_thread(self):
+        older, newer = self.add(
+            chat('Can you check the invoice?', 'x', minutes_ago=30, kind='slack.message', account='work', channel_id='C1', message_ts='1.0', user_id='U9', sender_display='Rae Fenn'),
+            chat('Lunch at noon?', 'x', minutes_ago=5, kind='slack.message', account='work', channel_id='C1', message_ts='2.0', user_id='U8', sender_display='Ivo Lark'))
+        claim = self.store.begin_analysis(['work'], 120)
+        self.store.suggest('work:inv', 'Check the invoice for Rae', 'They asked.', [older])
+        self.store.finish_analysis(claim['analysis_id'], 'One to-do.', no_todo=[])
+        row, = self.page()['items']
+        self.assertEqual(row['id'], newer)
+        self.assertEqual((row['state'], row['reply']), ('none', True))  # the other thread's to-do is not this one's
+        self.add(chat('Checked, all fine', 'x', minutes_ago=1, kind='slack.message', account='work', channel_id='C1', message_ts='3.0', thread_ts='1.0', user_id='U9', sender_display='Rae Fenn'))
+        self.assertEqual(self.page()['items'][0]['state'], 'todo')  # a reply in that thread is
+
+    def test_waiting_on_me_leaves_out_what_only_copied_the_owner(self):
+        to_me, cc = self.add(mail('Mila Under <mila@north.example>', 'Quote', 'q'),
+                             mail('Rae Fenn <rae@delta.example>', 'Status', 's', to='Kim Low <kim@delta.example>', cc=OWNER))
+        self.assertEqual([r['id'] for r in self.page(show='me')['items']], [to_me])
+        self.assertEqual({r['id'] for r in self.page()['items']}, {to_me, cc})
 
     def test_off_by_default_and_the_owners_only(self):
         self.assertFalse(inbox.on({}))

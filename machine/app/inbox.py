@@ -17,6 +17,7 @@ teammate's shared messages (fleet.*) are not the owner's conversations and stay 
 from __future__ import annotations
 
 import datetime as dt
+import email.utils
 import heapq
 import json
 
@@ -77,7 +78,7 @@ def _walk(db, account_id, kinds, before):
     """One account's conversation messages, newest first, from before (occurred_at, id) on, CHUNK at a time."""
     marks = ','.join('?' * len(kinds))
     while True:
-        where, args = ('', []) if before is None else (' AND (occurred_at<? OR (occurred_at=? AND id<?))', [before[0], before[0], before[1]])
+        where, args = ('', []) if before is None else (' AND (occurred_at,id)<(?,?)', list(before))
         rows = db.execute(f'SELECT id,account_id,kind,occurred_at,title,metadata,history,analyzed_version,version FROM events '
                           f'WHERE account_id=? AND deleted=0 AND kind IN ({marks}){where} ORDER BY occurred_at DESC,id DESC LIMIT ?',
                           (account_id, *kinds, *args, CHUNK)).fetchall()
@@ -107,25 +108,38 @@ def _automated(kind, meta):
 THREAD_SQL = {key: f"json_extract(metadata,'$.{key}')" for key in ('thread_id', 'conversation_id', 'chat_id', 'channel_id')}
 
 
-def _thread_query(db, row, field, extra, args):
+def _thread_query(db, row, field, extra, args, columns='id'):
     group = check_now.source_group(row['kind'])
     same = [k for k in KINDS if check_now.source_group(k) == group]
-    return db.execute(f"SELECT id FROM events WHERE account_id=? AND deleted=0 AND {THREAD_SQL[field[0]]}=? "
+    return db.execute(f"SELECT {columns} FROM events WHERE account_id=? AND deleted=0 AND {THREAD_SQL[field[0]]}=? "
                       f"AND kind IN ({','.join('?' * len(same))}){extra}", (row['account_id'], field[1], *same, *args))
 
 
 def _shown_before(db, row, meta, cursor):
-    """Whether this message's thread has a message at or after the cursor (the last one read): an earlier page had it."""
+    """Whether this message's thread has a message a row could be at or after the cursor (the last one read): an
+    earlier page had the thread. An automated one there never counts, as it never makes a row (page)."""
     field = check_now.thread_field(row['kind'], meta)
-    return bool(field) and bool(_thread_query(db, row, field, ' AND (occurred_at>? OR (occurred_at=? AND id>=?)) LIMIT 1',
-                                              (cursor[0], cursor[0], cursor[1])).fetchone())
+    if not field:
+        return False
+    later = _thread_query(db, row, field, ' AND (occurred_at,id)>=(?,?) ORDER BY occurred_at,id LIMIT ?', (*cursor, THREAD_IDS), 'id,kind,metadata')
+    return any(not _automated(r['kind'], _meta(r)) for r in later)
+
+
+def slack_thread(meta):
+    """A Slack message's thread in its channel: the thread's first message's stamp, or its own when it starts none."""
+    return str(meta.get('thread_ts') or meta.get('message_ts') or '')
 
 
 def _thread_ids(db, row, meta):
+    """The newest messages of row's conversation, the ones its to-do is looked up by. A Slack channel's row goes by
+    its newest message's Slack thread only: a to-do on another thread in the same channel is not this one's."""
     field = check_now.thread_field(row['kind'], meta)
     if not field:
         return [row['id']]
-    return [r[0] for r in _thread_query(db, row, field, ' ORDER BY occurred_at DESC,id DESC LIMIT ?', (THREAD_IDS,))] or [row['id']]
+    found = _thread_query(db, row, field, ' ORDER BY occurred_at DESC,id DESC LIMIT ?', (THREAD_IDS,), 'id,metadata').fetchall()
+    if row['kind'] == 'slack.message':
+        found = [r for r in found if slack_thread(_meta(r)) == slack_thread(meta)]
+    return [r['id'] for r in found] or [row['id']]
 
 
 def _todos(db, ids):
@@ -187,6 +201,20 @@ def outcome(db, row, meta, mine, ids, current):
     return {'state': 'none', **({'why': why} if why else {})}
 
 
+def waiting_on_me(kind, meta, mine, found, own):
+    """Waiting on me: a reply from the owner is expected. Its open to-do says so; else someone else wrote last, no
+    check has read it yet, and an email has the owner among its To (only cc'd expects nothing). A check that read it
+    and made no to-do (its reason), a done or not-needed to-do, or the owner's own last word: nothing waits on them."""
+    if found['state'] == 'todo':
+        return True
+    if mine or found['state'] != 'unchecked':
+        return False
+    if check_now.source_group(kind) != EMAIL:
+        return True
+    to = {address.casefold() for _, address in email.utils.getaddresses([str(meta.get('to') or '')])}
+    return bool(to & {str(a).casefold() for a in own})
+
+
 def _who(row, meta, mine, names):
     """Who the conversation is with, by name: the sender of a message to the owner, the people the owner's own went to
     (message_view's rules: never an id, a relay or a bare address when a name is known)."""
@@ -216,13 +244,14 @@ def page(db, accounts, own, slack_ids=(), cursor='', show='all', channel='', are
         last = row
         meta = _meta(row)
         key = check_now._thread_key(row['account_id'], row['kind'], meta, row['id'])
-        if key not in seen:
+        # a thread's row is its newest message a person wrote: an automated one after it (a notification on the
+        # thread, a bounce) is passed over, not taken as the thread's
+        if key not in seen and not _automated(row['kind'], meta):
             seen.add(key)
-            if not (before and _shown_before(db, row, meta, before)) and not _automated(row['kind'], meta):
+            if not (before and _shown_before(db, row, meta, before)):
                 mine = own_message({'kind': row['kind'], 'metadata': meta}, slack_ids, own) or check_now._from_owner(meta, own)
                 found = outcome(db, row, meta, mine, _thread_ids(db, row, meta), current)
-                waiting_me = not mine and found['state'] != 'todo'
-                if show == 'all' or (show == 'me' and waiting_me) or (show == 'them' and found['state'] == 'them'):
+                if show == 'all' or (show == 'me' and waiting_on_me(row['kind'], meta, mine, found, own)) or (show == 'them' and found['state'] == 'them'):
                     items.append((row, meta, mine, found))
         if len(items) >= PAGE or read >= SCAN:
             break
