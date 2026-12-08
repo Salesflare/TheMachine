@@ -47,10 +47,10 @@ EVENTS_STAGED = (
     'probable INTEGER NOT NULL,direct INTEGER NOT NULL,PRIMARY KEY(node_id,event_id))',
     'INSERT INTO temp.staged_graph_events(node_id,event_id,at,probable,direct) VALUES(?,?,?,?,?) ON CONFLICT(node_id,event_id) '
     'DO UPDATE SET probable=min(probable,excluded.probable),direct=max(direct,excluded.direct)',
-    'DELETE FROM graph_events WHERE NOT EXISTS (SELECT 1 FROM staged_graph_events s WHERE s.node_id=graph_events.node_id '
+    'DELETE FROM graph_events WHERE NOT EXISTS (SELECT 1 FROM temp.staged_graph_events s WHERE s.node_id=graph_events.node_id '
     'AND s.event_id=graph_events.event_id)',
     'INSERT OR REPLACE INTO graph_events(node_id,event_id,at,probable,direct) SELECT node_id,event_id,at,probable,direct '
-    'FROM staged_graph_events s WHERE NOT EXISTS (SELECT 1 FROM graph_events g WHERE g.node_id=s.node_id AND g.event_id=s.event_id '
+    'FROM temp.staged_graph_events s WHERE NOT EXISTS (SELECT 1 FROM graph_events g WHERE g.node_id=s.node_id AND g.event_id=s.event_id '
     'AND g.at IS s.at AND g.probable IS s.probable AND g.direct IS s.direct)',
     'DROP TABLE temp.staged_graph_events',
 )

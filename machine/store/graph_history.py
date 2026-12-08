@@ -114,9 +114,9 @@ def publish(db, history_rows):
                'at TEXT NOT NULL,direct INTEGER NOT NULL,PRIMARY KEY(node_id,event_id))')
     db.execute('DELETE FROM temp.staged_history_events')
     db.executemany('INSERT OR IGNORE INTO temp.staged_history_events(node_id,event_id,at,direct) VALUES(?,?,?,?)', history_rows)
-    db.execute('DELETE FROM graph_history_events WHERE NOT EXISTS (SELECT 1 FROM staged_history_events s '
+    db.execute('DELETE FROM graph_history_events WHERE NOT EXISTS (SELECT 1 FROM temp.staged_history_events s '
                'WHERE s.node_id=graph_history_events.node_id AND s.event_id=graph_history_events.event_id)')
     db.execute('INSERT OR REPLACE INTO graph_history_events(node_id,event_id,at,direct) SELECT node_id,event_id,at,direct '
-               'FROM staged_history_events s WHERE NOT EXISTS (SELECT 1 FROM graph_history_events g WHERE g.node_id=s.node_id '
+               'FROM temp.staged_history_events s WHERE NOT EXISTS (SELECT 1 FROM graph_history_events g WHERE g.node_id=s.node_id '
                'AND g.event_id=s.event_id AND g.at IS s.at AND g.direct IS s.direct)')
     db.execute('DROP TABLE temp.staged_history_events')
