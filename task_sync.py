@@ -154,8 +154,10 @@ def made_copies(db, suggestion_id):
 
 def keep_copies(db, rows):
     """Puts back made_copies' rows after a deletion took them with their to-do."""
-    for row in rows:
-        db.execute(f"INSERT OR IGNORE INTO task_links({','.join(row)}) VALUES({','.join('?' * len(row))})", list(row.values()))
+    db.executemany('INSERT OR IGNORE INTO task_links(service,account_id,external_id,list_id,suggestion_id,origin,remote_version,'
+                   'created_at,updated_at,unlinked_at,pushed) VALUES(?,?,?,?,?,?,?,?,?,?,?)',
+                   [(r['service'], r['account_id'], r['external_id'], r['list_id'], r['suggestion_id'], r['origin'], r['remote_version'],
+                     r['created_at'], r['updated_at'], r['unlinked_at'], r['pushed']) for r in rows])
 
 
 def linked(db, service, account_id):
