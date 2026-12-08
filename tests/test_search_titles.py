@@ -11,6 +11,7 @@ import test_embeddings as te
 
 emb = te.emb
 import meeting_notes  # noqa: E402
+from connectors import notion  # noqa: E402
 from machine.web.handler import make_handler  # noqa: E402
 
 START = '2026-11-02T07:58:00+00:00'
@@ -108,7 +109,10 @@ class SearchTitles(unittest.TestCase):
                  (('meeting.notes', 'wear:sess_b:notes'), ('meeting.transcript', 'wear:sess_b:transcript')),
                  (('zoom.summary', 'summary:9f'), ('zoom.transcript', 'transcript:9f')),
                  (('teams.notes', 'teams-notes:m1'), ('teams.transcript', 'teams-transcript:m1')),
-                 (('granola.notes', 'notes:7e'), ('granola.transcript', 'transcript:7e'))]
+                 (('granola.notes', 'notes:7e'), ('granola.transcript', 'transcript:7e')),
+                 # Notion AI meeting notes: its notes and transcript, keyed by the meeting block as connectors/notion.py writes them
+                 *[tuple((kind, notion.event({'id': 'a'}, kind, 'b1' * 16, '2026-12-08T09:00:00+00:00', 'Sync', 'x', {})['source_id'])
+                         for kind in ('notion.notes', 'notion.transcript'))]]
         for notes, said in pairs:
             with self.subTest(kind=notes[0]):
                 (one, field), (other, other_field) = key(*notes), key(*said)
