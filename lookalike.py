@@ -117,11 +117,12 @@ def imitations(first_seen, own=(), known=()):
         for key in _keys(domain):
             by_key[key].add(domain)
     out = {}
-    for domain in sorted(order, key=order.get):
+    rank = lambda d: (order[d], d)  # the same answer every run: a tie in when two showed up goes by name, not hash order
+    for domain in sorted(order, key=rank):
         if domain in own:
             continue
         earlier = sorted({d for key in _keys(domain) for d in by_key[key]
-                          if d != domain and order[d] < order[domain] and confusable(d, domain)}, key=order.get)
+                          if d != domain and order[d] < order[domain] and confusable(d, domain)}, key=rank)
         if earlier:
             out[domain] = earlier[0]
     return out

@@ -60,6 +60,20 @@ class Domains(unittest.TestCase):
         # Both dealt with: first seen is the tie-break
         self.assertEqual(lookalike.imitations(times, known=set(times)), {'oduyafinance.example': 'oduya-finance.example'})
 
+    def test_a_tie_in_when_two_showed_up_gives_the_same_answer_in_every_process(self):
+        """Two domains it could imitate, seen at the same moment: the answer is the same whatever the hash seed (it
+        once came from set order, so the same store built a different Graph from run to run)."""
+        import os
+        import subprocess
+        import sys
+        script = ('import json, lookalike; print(json.dumps(lookalike.imitations({"acrne.example": "2026-01-01", '
+                  '"acrne.test": "2026-01-01", "acme.co": "2026-01-01", "acme-co.example": "2026-01-01", "acme.example": "2026-02-01"})))')
+        root = Path(__file__).parent.parent
+        answers = {subprocess.run([sys.executable, '-c', script], cwd=root, capture_output=True, text=True, check=True,
+                                  env={**os.environ, 'PYTHONHASHSEED': str(seed), 'PYTHONPATH': str(root)}).stdout for seed in range(1, 9)}
+        self.assertEqual(len(answers), 1, answers)
+        self.assertEqual(json.loads(answers.pop())['acme.example'], 'acrne.example')  # the first by name of the tied ones it is confusable with
+
 
 class Senders(unittest.TestCase):
     def setUp(self):
