@@ -196,6 +196,50 @@ class GoogleTasks(unittest.TestCase):
         self.sync()
         self.assertEqual(self.writes_of('PATCH', tid)[3][1], {'status': 'completed'})
 
+    def test_a_later_to_do_gets_a_dated_copy_and_one_that_looks_done_is_ticked_off_until_it_is_back(self):
+        later = self.new_todo('Book the garage')
+        self.store.decide(later, 'snooze', '', 'z1', 'dashboard', snooze_option='1w')
+        self.sync()
+        [key] = list(self.links())
+        lid, tid = self.copy_there(key)
+        self.sync()  # then dated for when it is back
+        day = task_sync.landing(self.card_by_id(later)['snoozed_until'])[0]
+        self.assertEqual(self.writes_of('PATCH', tid)[0][1]['due'], f'{day}T00:00:00.000Z')
+        self.store.decide(later, 'accept', '', 'u1', 'dashboard')
+        with self.store.connect() as db:
+            db.execute("UPDATE suggestions SET status='prepared',outcome=? WHERE id=?", (json.dumps({'state': 'already_done'}), later))
+        self.sync()
+        self.assertEqual(self.writes_of('PATCH', tid)[-1][1], {'status': 'completed'})
+        self.sync()
+        self.assertEqual(self.store.follow_tasks('google_tasks')['closed'], 0)  # its own tick read back
+        self.assertEqual(self.card_by_id(later)['status'], 'prepared')
+        with self.store.connect() as db:
+            db.execute("UPDATE suggestions SET status='pending',outcome=NULL WHERE id=?", (later,))
+        self.sync()
+        self.assertEqual(self.lists[lid]['tasks'][tid]['status'], 'needsAction')
+
+    def test_a_new_title_here_goes_to_the_copy_unless_the_owner_changed_it_there_since(self):
+        sid = self.new_todo('Call the plumber')
+        self.sync()
+        [key] = list(self.links())
+        lid, tid = self.copy_there(key)
+        self.sync()
+        self.store.follow_tasks('google_tasks')
+        self.store.rename_card(sid, 'Call the plumber about the leak', decision_id='r1')
+        self.sync()
+        self.assertEqual(self.writes_of('PATCH', tid), [(f'/lists/{lid}/tasks/{tid}', {'title': 'Call the plumber about the leak'})])
+        self.sync()
+        self.store.follow_tasks('google_tasks')
+        self.sync()
+        self.assertEqual(len(self.writes_of('PATCH', tid)), 1)  # read back: nothing goes again
+        self.assertEqual(self.card_by_id(sid)['title'], 'Call the plumber about the leak')
+        self.owner_moves(key, title='Call Mario about the leak')
+        self.store.rename_card(sid, 'Fix the kitchen leak', decision_id='r2')
+        self.sync()
+        self.assertEqual(len(self.writes_of('PATCH', tid)), 1)  # the owner's edit there is newer: it wins
+        self.store.follow_tasks('google_tasks')
+        self.assertEqual(self.card_by_id(sid)['title'], 'Call Mario about the leak')
+
     def test_long_notes_are_read_whole_and_only_the_machines_lines_come_and_go(self):
         sid = self.new_todo(due='2026-12-05')
         self.sync()

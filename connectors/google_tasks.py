@@ -18,6 +18,8 @@ What goes out (write, after each finished read round, while Can do things is on;
   only the title, due date and, in notes, a link back to the to-do and its key (tm:<key>), never message text, so a
   copy moved to another list keeps its tie and a lost create answer settles on the next read without a duplicate. A
   copy whose to-do turns out to be on the other side moves to that list (task_sync.to_move; Google's own move).
+- A copy's title follows its to-do's new one (task_sync.to_retitle), unless the owner changed it in Google Tasks
+  since: then theirs wins.
 - Done or Not needed here, also from another task app, completes the task there (owner-made tasks only on the owner's own decision); Undo reopens
   it. A copy whose to-do leaves For you stays open (moved_body): snoozed, its due date moves to the day it is back;
   waiting on others, to when it is time to chase them, with a "Waiting on others" line in its notes. The to-do's own
@@ -411,9 +413,13 @@ def write(source, store, state, lists):
                 pushes.append((link, meta, ask, mark))
             else:
                 task_sync.unlink(db, SERVICE, mine, link['external_id'], at=at)  # its list is gone: never written to
+        titles = [(link, json.loads(link['task_meta'] or '{}'), title) for link, title in task_sync.to_retitle(db, SERVICE, mine, accounts)
+                  if link['external_id'] not in moving]
+        titles = [(link, meta, title) for link, meta, title in titles if meta.get('project_id') in lists and identifier(meta.get('remote_id'))]
     pushes = pushes[:PUSH_MAX]
+    titles = titles[:max(0, PUSH_MAX - len(pushes))]
     sides = {link['side'] for link in news} | {side for _, side in moves}
-    if not sides and not pushes:
+    if not sides and not pushes and not titles:
         return 0
     written, created_events, before_lists = 0, [], [state.get(key) for key in LIST_KEYS.values()]
     try:
@@ -485,6 +491,15 @@ def write(source, store, state, lists):
                 written -= 1  # Google refused it: marked, never sent again
             with store.connect() as db:
                 task_sync.mark(db, SERVICE, mine, link['external_id'], mark, at=at)
+            written += 1
+        for link, meta, title in titles:  # read back, the new title is the to-do's own: nothing is marked
+            try:
+                source.call('tasks.tasks.patch', {'tasklist': meta['project_id'], 'task': meta['remote_id']},
+                            body={'title': title}, write=True)
+            except source.helpers.SourceError as error:
+                if not refused(error):
+                    raise
+                continue  # moved, deleted or refused since the read: the next read says what it is
             written += 1
     finally:
         if created_events or [state.get(key) for key in LIST_KEYS.values()] != before_lists:

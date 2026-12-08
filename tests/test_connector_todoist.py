@@ -118,8 +118,10 @@ class Todoist:
         if kind == 'item_update':
             if 'deadline' in args and not self.premium:
                 return {'error_tag': 'PREMIUM_ONLY', 'error_code': 32, 'error': 'Premium only feature', 'http_code': 403}, None
-            fields = {k: args[k] for k in ('labels', 'description', 'deadline') if k in args}
-            self.change(args['id'], due={**args['due'], 'is_recurring': False} if args.get('due') else None, **fields)
+            fields = {k: args[k] for k in ('labels', 'description', 'deadline', 'content') if k in args}
+            if 'due' in args:
+                fields['due'] = {**args['due'], 'is_recurring': False} if args['due'] else None
+            self.change(args['id'], **fields)
             return 'ok', None
         if kind == 'item_close' and (task['due'] or {}).get('is_recurring'):
             self.change(args['id'], completed_count=task['completed_count'] + 1, due={**task['due'], 'date': '2026-12-05T18:00:00'})
@@ -878,17 +880,39 @@ class TodoistTests(unittest.TestCase):
     def copy_of(self, sid):
         return next(k for k, v in self.todos().items() if v['id'] == sid)
 
-    def test_only_to_dos_in_for_you_get_copies_and_one_that_waits_stays_open_labeled_until_it_is_back(self):
+    def test_later_and_waiting_to_dos_get_dated_copies_and_one_that_looks_done_is_ticked_off_until_it_is_back(self):
         waiting = self.new_todo('Hear back from the landlord')
         snoozed = self.new_todo('Book the garage')
+        done = self.new_todo('Pay the window cleaner')
         with self.store.connect() as db:
-            db.execute("UPDATE suggestions SET status='prepared',outcome=? WHERE id=?", (json.dumps({'state': 'waiting'}), waiting))
-            db.execute("UPDATE suggestions SET status='snoozed' WHERE id=?", (snoozed,))
+            db.execute("UPDATE suggestions SET status='prepared',outcome=? WHERE id=?",
+                       (json.dumps({'state': 'waiting', 'until': asked_snooze_time('2026-12-11')}), waiting))
+            db.execute("UPDATE suggestions SET status='snoozed',snoozed_until=? WHERE id=?", (asked_snooze_time('2026-12-10'), snoozed))
+            db.execute("UPDATE suggestions SET status='prepared',outcome=? WHERE id=?", (json.dumps({'state': 'already_done'}), done))
         self.sync()
-        self.assertEqual(self.sent('item_add'), [])
+        self.assertEqual(len(self.sent('item_add')), 2)  # Later and waiting ones too: not one listed under Done
+        self.sync()  # then dated for when they are back
+        self.assertEqual(sorted((u['due']['date'], u['labels']) for u in self.updates()),
+                         [('2026-12-10', ['machine']), ('2026-12-11', ['machine', 'waiting'])])
+        with self.store.connect() as db:
+            db.execute("UPDATE suggestions SET status='pending',outcome=NULL WHERE id IN (?,?)", (waiting, snoozed))
+        self.sync()  # both back: their dates go back
+        self.sync()
+        self.assertEqual(self.store.follow_tasks()['edited'], 0)
+        self.assertEqual(len(self.updates()), 4)
+        self.assertEqual(self.sent('item_close'), [])
+        with self.store.connect() as db:  # the done one is out of Done again: it gets its copy
+            db.execute("UPDATE suggestions SET status='pending',outcome=NULL WHERE id=?", (done,))
+        self.sync()
+        self.assertEqual(len(self.sent('item_add')), 3)
+        for sid in (waiting, snoozed, done):
+            self.store.decide(sid, 'complete', '', 'c-' + sid, 'dashboard')
+        self.sync()
+        self.assertEqual(len(self.sent('item_close')), 3)
         mine = self.new_todo('Call the plumber')
         self.sync()
         tid = self.copy_of(mine)
+        self.api.sent.clear()
         chase = asked_snooze_time('2026-12-09')  # when it is time to chase them
         with self.store.connect() as db:  # the plumber answers: waiting on them now
             db.execute("UPDATE suggestions SET status='prepared',outcome=? WHERE id=?", (json.dumps({'state': 'waiting', 'until': chase}), mine))
@@ -901,11 +925,10 @@ class TodoistTests(unittest.TestCase):
         self.assertEqual(self.card(mine)['status'], 'prepared')
         self.assertEqual(len(self.updates()), 1)
         with self.store.connect() as db:  # back in For you
-            db.execute("UPDATE suggestions SET status='pending',outcome=NULL WHERE id IN (?,?)", (mine, waiting))
+            db.execute("UPDATE suggestions SET status='pending',outcome=NULL WHERE id=?", (mine,))
         self.sync()
         self.assertEqual(self.updates()[1], {'id': tid, 'due': None, 'labels': ['machine']})  # its date and label back
         self.assertEqual(self.sent('item_uncomplete'), [])
-        self.assertEqual(len(self.sent('item_add')), 2)  # the one that was waiting gets its copy now; the snoozed one waits
         self.sync()
         self.assertEqual(self.store.follow_tasks()['edited'], 0)
         self.assertEqual(self.card(mine)['status'], 'pending')
@@ -913,6 +936,60 @@ class TodoistTests(unittest.TestCase):
         self.store.decide(mine, 'complete', '', 'c1', 'dashboard')  # only a real done closes it
         self.sync()
         self.assertEqual([c['args'] for c in self.sent('item_close')], [{'id': tid}])
+
+    def test_a_copy_whose_to_do_looks_done_is_ticked_off_without_closing_it_and_opens_when_it_is_back(self):
+        sid = self.new_todo('Pay the window cleaner')
+        self.sync()
+        tid = self.copy_of(sid)
+        with self.store.connect() as db:
+            db.execute("UPDATE suggestions SET status='prepared',outcome=? WHERE id=?", (json.dumps({'state': 'already_done'}), sid))
+        self.sync()
+        self.assertEqual([c['args'] for c in self.sent('item_close')], [{'id': tid}])
+        self.assertTrue(self.api.items[tid]['checked'])
+        self.sync()  # read back: The Machine's own tick, not the owner's Done
+        self.app.task_sync_step()
+        self.assertEqual(self.card(sid)['status'], 'prepared')
+        self.sync()
+        self.assertEqual(len(self.sent('item_close')), 1)  # once
+        with self.store.connect() as db:  # new work on it: open again here, so there too
+            db.execute("UPDATE suggestions SET status='pending',outcome=NULL WHERE id=?", (sid,))
+        self.sync()
+        self.assertEqual([c['args'] for c in self.sent('item_uncomplete')], [{'id': tid}])
+        self.assertFalse(self.api.items[tid]['checked'])
+        self.sync()
+        self.app.task_sync_step()
+        self.assertEqual(self.card(sid)['status'], 'pending')
+        self.store.decide(sid, 'complete', '', 'c1', 'dashboard')
+        self.sync()
+        self.assertEqual(len(self.sent('item_close')), 2)  # a real Done closes it as ever
+
+    def test_a_new_title_here_goes_to_the_copy_unless_the_owner_changed_it_there_since(self):
+        sid = self.new_todo('Call the plumber')
+        self.sync()
+        tid = self.copy_of(sid)
+        self.sync()
+        self.app.task_sync_step()  # followed once: its title there is known
+        self.store.rename_card(sid, 'Call the plumber about the leak', decision_id='r1')
+        self.sync()
+        self.assertEqual([u for u in self.updates() if 'content' in u], [{'id': tid, 'content': 'Call the plumber about the leak'}])
+        self.assertEqual(self.api.items[tid]['content'], 'Call the plumber about the leak')
+        self.sync()  # read back: the to-do's own title, nothing changes here and nothing goes again
+        self.app.task_sync_step()
+        self.sync()
+        self.assertEqual(len([u for u in self.updates() if 'content' in u]), 1)
+        self.assertEqual(self.card(sid)['title'], 'Call the plumber about the leak')
+        self.api.change(tid, content='Call Mario about the leak')  # the owner's edit there
+        self.store.rename_card(sid, 'Fix the kitchen leak', decision_id='r2')  # and one here before it was followed
+        self.sync()
+        self.assertEqual(len([u for u in self.updates() if 'content' in u]), 1)  # theirs is newer: not overwritten
+        self.app.task_sync_step()
+        self.assertEqual(self.card(sid)['title'], 'Call Mario about the leak')
+        self.sync()
+        self.assertEqual(len([u for u in self.updates() if 'content' in u]), 1)
+        self.store.decide(sid, 'complete', '', 'c1', 'dashboard')
+        self.store.rename_card(sid, 'Called Mario', decision_id='r3')
+        self.sync()
+        self.assertEqual(len([u for u in self.updates() if 'content' in u]), 1)  # a closed one's copy keeps its title
 
     def test_a_snooze_moves_the_copys_date_and_keeps_the_due_date_in_its_description(self):
         self.config['dashboard_host'] = 'machine.example.test'
