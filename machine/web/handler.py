@@ -620,6 +620,8 @@ def make_handler(app):
                     rows = rows + app.search_browsing(query)
                 rows = [{**r, 'body': whatsapp_voice.listed(whatsapp_images.listed(shown_body(r.get('body'))[0]), r.get('metadata'))} for r in rows]  # read by people: no model marker
                 with app.store.connect() as db:  # row: how it reads in Messages, by the viewer's rules for its kind (message_view.list_row)
+                    if not kind:  # a meeting's notes and transcript are one row (meeting_notes.fold)
+                        rows = meeting_notes.fold(db, rows)
                     shown = message_view.list_rows(db, rows)
                 self.output(200, [{**r, 'row': row} for r, row in zip(rows, shown)])
             except (ValueError, sqlite3.OperationalError):

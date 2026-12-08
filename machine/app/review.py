@@ -1152,8 +1152,10 @@ class ReviewApp:
             # The dashboard waits for it: a slow embedding server falls back to keywords in seconds, not minutes.
             # words: those keywords alone, at once (the dashboard shows them while meaning is still on its way).
             if args.get('words'):
-                with self.store.connect() as db:
-                    found, semantic = [(i, None) for i in embeddings.fts_ids(db, selected, str(args['query']), min(int(args.get('limit') or 40), 40))], False
+                with self.store.connect() as db:  # a title with every word asked leads, as below
+                    found = embeddings.words_lead(embeddings.fts_ids(db, selected, str(args['query']), min(int(args.get('limit') or 40), 40)),
+                                                  embeddings.best_word_hits(db, selected, str(args['query']), 1), 3)
+                    found, semantic = [(i, None) for i in found], False
             else:
                 found, semantic = self.related(selected, (), str(args['query']), min(int(args.get('limit') or 40), 40), timeout=8 if args.get('full') else 30)
             order, starts = [i for i, _ in found], embeddings.starts(found)
