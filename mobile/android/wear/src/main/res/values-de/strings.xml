@@ -82,6 +82,10 @@
         <item quantity="one">%d Aufnahme wartet</item>
         <item quantity="other">%d Aufnahmen warten</item>
     </plurals>
+    <plurals name="todos_more_on_phone">
+        <item quantity="one">%d weitere auf dem Handy</item>
+        <item quantity="other">%d weitere auf dem Handy</item>
+    </plurals>
     <string name="phone_not_connected">Handy nicht verbunden</string>
     <string name="sign_in_on_phone">Auf dem Handy anmelden</string>
     <string name="queued_count">%1$d wartet aufs Handy</string>

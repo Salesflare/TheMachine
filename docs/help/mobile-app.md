@@ -61,7 +61,7 @@ The Android app can also bring your phone's notifications to your Machine, so me
 
 ## Wear OS watch
 
-The Android app ships with a companion app for Wear OS 4 and up, with no separate sign-in: full [Talk live](talk-live.md#on-your-watch) from your wrist, a complication and tile for your top to-dos (**Talk**, **Mark done**, and **Snooze**), and meeting note recording. See [Wear OS watch app](wear-os.md).
+The Android app ships with a companion app for Wear OS 4 and up, with no separate sign-in: full [Talk live](talk-live.md#on-your-watch) from your wrist, a complication, tile and list for your to-dos (**Talk**, **Mark done**, and **Snooze**), and meeting note recording. See [Wear OS watch app](wear-os.md).
 
 ## Share to The Machine
 

@@ -82,6 +82,10 @@
         <item quantity="one">%d opname wacht</item>
         <item quantity="other">%d opnames wachten</item>
     </plurals>
+    <plurals name="todos_more_on_phone">
+        <item quantity="one">Nog %d op je telefoon</item>
+        <item quantity="other">Nog %d op je telefoon</item>
+    </plurals>
     <string name="phone_not_connected">Telefoon niet verbonden</string>
     <string name="sign_in_on_phone">Log in op je telefoon</string>
     <string name="queued_count">%1$d wacht op telefoon</string>

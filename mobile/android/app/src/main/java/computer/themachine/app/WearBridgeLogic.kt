@@ -94,7 +94,7 @@ class WearBridgeLogic(
             val summary = PushText.clip(m["summary"] as? String ?: "", 120)
             val due = (m["due"] as? String)?.take(10)?.takeIf { it.isNotEmpty() }
             TodoItem(id = id, title = title, summary = summary, due = due)
-        }.take(TODOS_MAX)
+        }.take(TODOS_MAX).let(::fitTodos)
         lastRefreshMs = now
         watch.pushTodos(TodoSnapshot(signedIn = true, count = count, todos = items, updatedAt = updatedAt, pairing = machine.pairing()))
         return true
@@ -353,7 +353,22 @@ class WearBridgeLogic(
         const val PATH_MEETING_DISCARD = "/machine/wear/meeting/discard"
 
         const val MIN_REFRESH_MS = 15 * 60_000L
-        const val TODOS_MAX = 10
+        /** The whole For you list in practice (the Machine's wear.TODOS_LIMIT); the watch says how many more there are. */
+        const val TODOS_MAX = 100
+
+        /** What the to-dos may take of their one Data Layer item (at most 100 KB), with room for its other fields. */
+        const val TODOS_BYTES = 80_000
+
+        /** The to-dos, in order, that fit [budget] bytes as the watch's JSON: long titles end the list early, never past the limit. */
+        fun fitTodos(items: List<TodoItem>, budget: Int = TODOS_BYTES): List<TodoItem> {
+            var used = 0
+            return items.takeWhile { item ->
+                used += 48 + listOf(item.id, item.title, item.summary, item.due.orEmpty()).sumOf { text ->
+                    text.toByteArray(Charsets.UTF_8).size + text.count { it == '"' || it == '\\' || it == '/' || it < ' ' } * 5 // escaped, at most 6 bytes
+                }
+                used <= budget
+            }
+        }
         const val ADD_TEXT_MAX = 2000 // New to-do's own limit
         const val MAX_CHUNKS = 245
         const val MAX_CHUNK_BYTES = 4 * 1024 * 1024

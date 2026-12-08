@@ -38,7 +38,7 @@ Nothing on your phone. It only reads notifications and, once you say yes, your c
 
 Notifications then come in as they arrive. When the phone is offline, the app keeps them and sends them later. The card is named after the phone's model and says Waiting for the phone until the phone first sends.
 
-With a Wear OS watch paired to the same Android phone, install The Machine on the watch too for voice capture, top to-dos, and meeting notes. See [Wear OS watch app](wear-os.md).
+With a Wear OS watch paired to the same Android phone, install The Machine on the watch too for voice capture, your to-dos, and meeting notes. See [Wear OS watch app](wear-os.md).
 
 ### Or through the OpenClaw app
 

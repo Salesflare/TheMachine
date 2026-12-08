@@ -83,6 +83,11 @@
         <item quantity="many">%d registrazioni in attesa</item>
         <item quantity="other">%d registrazioni in attesa</item>
     </plurals>
+    <plurals name="todos_more_on_phone">
+        <item quantity="one">Altre %d sul telefono</item>
+        <item quantity="many">Altre %d sul telefono</item>
+        <item quantity="other">Altre %d sul telefono</item>
+    </plurals>
     <string name="phone_not_connected">Telefono non connesso</string>
     <string name="sign_in_on_phone">Accedi sul telefono</string>
     <string name="queued_count">%1$d in attesa del telefono</string>

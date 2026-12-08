@@ -81,6 +81,9 @@
     <plurals name="record_pending_count">
         <item quantity="other">%d 段录音等待中</item>
     </plurals>
+    <plurals name="todos_more_on_phone">
+        <item quantity="other">另有 %d 项在手机上</item>
+    </plurals>
     <string name="phone_not_connected">手机未连接</string>
     <string name="sign_in_on_phone">请在手机上登录</string>
     <string name="queued_count">%1$d条等待手机连接</string>

@@ -226,6 +226,27 @@ class WearBackendTest(unittest.TestCase):
         self.addCleanup(lambda: delattr(self.app, 'fleet'))
         self.assertEqual(self.act('wear_todos', {})['count'], len(shown) + 2)
 
+    def test_watch_lists_every_for_you_to_do_in_the_dashboards_order(self):
+        """A long For you list reaches the watch whole: it used to stop at the first ten while the count said more."""
+        at = lambda days: (NOW + dt.timedelta(days=days)).isoformat()
+        with self.store.connect() as db:
+            for n in range(35):
+                sid = f'{n:016x}'
+                due = at(n % 3 - 1)[:10] if n % 4 == 0 else None  # some overdue, due today or tomorrow, sorted first
+                db.execute('INSERT INTO suggestions(id,dedupe_key,title,body,event_ids,account_ids,status,created_at,due) '
+                           "VALUES(?,?,?,?,'[]',?,?,?,?)",
+                           (sid, 'k:' + sid, f'To-do {n}', 'Why.', json.dumps(['mail']), 'pending', at(-n / 10), due))
+        shown = dashboard_for_you(self.store.snapshot(self.app.config['accounts']))
+        self.assertEqual(len(shown), 35)
+        out = self.act('wear_todos', {})
+        self.assertEqual(out['count'], 35)
+        self.assertEqual([t['id'] for t in out['todos']], shown)
+
+        # Bounded: past the limit the list stops there, the count still says all
+        with patch('machine.app.wear.TODOS_LIMIT', 20):
+            out = self.act('wear_todos', {})
+        self.assertEqual((out['count'], [t['id'] for t in out['todos']]), (35, shown[:20]))
+
     def test_meeting_recording_matches_calendar_saves_transcript_and_writes_notes(self):
         guests = [{'email': 'owner@acme.example', 'self': True}, {'email': 'sam@acme.example', 'displayName': 'Sam Lee'}]
         self.store.commit_page('cal', {}, [

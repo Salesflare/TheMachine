@@ -81,6 +81,9 @@
     <plurals name="record_pending_count">
         <item quantity="other">録音 %d 件が待機中</item>
     </plurals>
+    <plurals name="todos_more_on_phone">
+        <item quantity="other">ほか %d 件はスマートフォンで</item>
+    </plurals>
     <string name="phone_not_connected">スマートフォン未接続</string>
     <string name="sign_in_on_phone">スマートフォンでログイン</string>
     <string name="queued_count">%1$d件を送信待ち</string>
