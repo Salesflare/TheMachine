@@ -38,7 +38,7 @@ En un reloj Wear OS emparejado, **Hablar** en la pantalla principal, el mosaico 
 
 El audio se reproduce con el micrófono y el altavoz del reloj, o con unos auriculares Bluetooth conectados, si los hay. La sesión en vivo se ejecuta en la app del móvil emparejado. Si el móvil no está conectado, el reloj muestra **Teléfono sin conexión** y no inicia la sesión.
 
-El envío sigue exactamente las mismas reglas: los borradores se leen completos, con cada Cc, Bcc, asunto, archivo y texto. Hace falta un sí claro. **Deshacer** muestra una cuenta atrás en la pantalla del reloj y también por voz. Si el borrador es demasiado largo, tendrás que revisarlo en la pantalla. El reloj muestra **En marcha**, la tarea actual, **Silenciar**, **Terminar** y la cuenta atrás del último minuto. La sesión sigue aunque la pantalla esté apagada y termina cuando te despides. Consulta [App de Wear OS para el reloj](wear-os.md).
+El envío sigue exactamente las mismas reglas: los borradores se leen completos, con cada Cc, Bcc, asunto, archivo y texto. Hace falta un sí claro. **Deshacer** muestra una cuenta atrás en la pantalla del reloj y también por voz. Si el borrador es demasiado largo, tendrás que revisarlo en la pantalla. El reloj muestra **En marcha**, la tarea actual, **Silenciar**, **Terminar** y la cuenta atrás del último minuto. La sesión sigue aunque la pantalla esté apagada y termina cuando te despides. Consulta [App para relojes Wear OS](wear-os.md).
 
 ## Pide cosas y da el visto bueno para enviar
 
