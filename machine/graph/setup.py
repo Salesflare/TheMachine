@@ -18,7 +18,7 @@ from machine import stamps
 # What a build reads besides events (counted by events_shared: what a message shows, not the review's bookkeeping on it)
 GRAPH_INPUTS = tuple(sorted({
     *graph.GRAPH_WATCHED, 'contact_marks', 'crm_tags', 'decision_annotations', 'decisions', 'event_projects', 'event_vectors',
-    'forgotten_salt', 'graph_events', 'graph_history', 'graph_history_events', 'graph_links', 'graph_unnamed', 'leaddelta_people', 'mail_hidden',
+    'forgotten_salt', 'graph_events', 'graph_history', 'graph_history_events', 'graph_links', 'graph_probable', 'graph_unnamed', 'leaddelta_people', 'mail_hidden',
     'mail_shown', 'org_aliases', 'org_profiles', 'own_address_choices', 'own_address_fetched', 'own_addresses', 'own_domains',
     'owner_numbers', 'person_facts', 'person_photos', 'person_profiles', 'project_org_backfill', 'promises', 'share_private',
     'share_threads', 'side_rule', 'suggestions'}))
