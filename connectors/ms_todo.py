@@ -14,6 +14,8 @@ What goes out (write, after each finished read round, while Can do things is on;
   settles on the next read without duplicating. A copy whose to-do turns out to be on the other side moves to that list:
   To Do has no move, so it is made there again and The Machine's old copy deleted (not one the owner added notes, a
   reminder or a file to; a lost answer is settled next pass through stale_copies).
+- A copy's title follows its to-do's new one (task_sync.to_retitle), unless the owner changed it in To Do since:
+  then theirs wins.
 - Done or Not needed here, also from another task app, completes the task there (owner-made tasks only on the owner's own decision; repeating tasks
   wait for Undo); Undo reopens it. A copy whose to-do leaves For you stays open (moved_body): snoozed, its due date
   moves to the day it is back; waiting on others, to when it is time to chase them, with the category Waiting. The
@@ -577,10 +579,17 @@ def write(source, store, state, lists):
                 task_sync.unlink(db, SERVICE, mine, link['external_id'], at=at)  # list is shared or gone: never written to
             else:
                 pushes.append((link, lid, remote, ask, mark))
+        titles = []
+        for link, title in task_sync.to_retitle(db, SERVICE, mine, accounts):
+            meta = json.loads(link['task_meta'] or '{}')
+            if link['external_id'] not in moving and link['external_id'] not in stale and private(lists.get(meta.get('project_id'))) \
+                    and identifier(meta.get('remote_id')):
+                titles.append((link, meta['project_id'], meta['remote_id'], title))
     pushes = pushes[:PUSH_MAX]
+    titles = titles[:max(0, PUSH_MAX - len(pushes))]
     # the Work list from before is renamed also with nothing to send
     sides = {link['side'] for link in news} | {side for _, side in moves} | ({'work'} if state.get('rename') else set())
-    if not sides and not pushes and not stale:
+    if not sides and not pushes and not stale and not titles:
         return 0
     written, created_events = 0, []
     try:
@@ -680,6 +689,16 @@ def write(source, store, state, lists):
                 raise
             with store.connect() as db:
                 task_sync.mark(db, SERVICE, mine, link['external_id'], done, at=at)
+            written += 1
+        for link, lid, remote, title in titles:  # read back, the new title is the to-do's own: nothing is marked
+            if ms_graph.left() is not None and ms_graph.left() < 5:
+                break
+            try:
+                source.call('todo.tasks.update', {'id': lid, 'task': remote}, body={'title': title}, write=True)
+            except source.helpers.SourceError as error:
+                if error.status != 404 and not refused(error):
+                    raise
+                continue  # deleted or refused since the read: the next read says what it is
             written += 1
     finally:
         store.commit_page(mine, state, created_events, record_sync=False, empty_receipt=False)  # where copies go, kept

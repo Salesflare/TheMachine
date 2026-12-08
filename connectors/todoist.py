@@ -19,6 +19,8 @@ What goes out (write, after each read, while the connection's Can do things is o
   and links to the to-do and its chat as the description: nothing the to-do's messages say. Each goes out once:
   task_links holds its uuid first (the outbox), and Todoist runs a command uuid once, so a lost answer is sent again
   safely. A copy whose to-do turns out to be on the other side moves to that project (item_move, task_sync.to_move).
+- A copy's title follows its to-do's new one (item_update content, task_sync.to_retitle), unless the owner changed it
+  in Todoist since: then theirs wins.
 - A to-do closed here since writing was on, done or Not needed, also from another task app, closes its task there
   (item_close), the owner's own too; Undo here opens it again (item_uncomplete). A copy whose to-do leaves For you
   stays open: snoozed, its date moves to the snooze's day (and time, unless it lands at the "Snoozes land at" time);
@@ -485,6 +487,8 @@ def write(source, store, state, projects):
                 task_sync.unlink(db, 'todoist', mine, link['external_id'], at=at)  # its project is shared now: never written to
             else:
                 pushes.append((link, ask, mark))
+        titles = [(link, title) for link, title in task_sync.to_retitle(db, 'todoist', mine, accounts)
+                  if not projects.get(str(json.loads(link['task_meta'] or '{}').get('project_id') or ''), {}).get('shared')]
     # the Work project from before is renamed also with nothing to send
     sides = {link['side'] for link in news} | {side for _, side in moves} | ({'work'} if state.get('rename') else set())
     targets = {side: destination(source, state, projects, side) for side in sorted(sides)}
@@ -507,6 +511,9 @@ def write(source, store, state, projects):
         added, done, clear = moving(link, ask, mark, at, state.get('deadlines'), fresh)
         commands += added
         updates[(link['external_id'], mark)] = (added[-1]['uuid'], done, clear, 'deadline' in added[-1]['args'])
+    # a to-do's new title (task_sync.to_retitle): read back, it is the to-do's own, so nothing is marked
+    commands += [{'type': 'item_update', 'uuid': command_id(link['external_id'], f'title:{task_sync.title_print(title)}:{at}'),
+                  'args': {'id': link['external_id'], 'content': title}} for link, title in titles]
     commands = commands[:100]  # Todoist's most per request: the rest goes next time
     if not commands:
         return 0

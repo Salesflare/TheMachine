@@ -23,11 +23,13 @@ Large lists may take a few passes. **Activity** shows how many to-dos came in wh
 
 ## Your to-dos in Microsoft To Do
 
-Your to-dos in **For you** show up in Microsoft To Do too, with their due date and a link back to the to-do: Personal ones in a list called **Personal - The Machine**, Work ones in **Work - The Machine**. You can rename these lists. A to-do whose area isn't certain yet goes to Work, and moves once its area is known.
+Your open to-dos show up in Microsoft To Do too, snoozed and waiting ones included, with their due date and a link back to the to-do: Personal ones in a list called **Personal - The Machine**, Work ones in **Work - The Machine**. You can rename these lists. A to-do whose area isn't certain yet goes to Work, and moves once its area is known.
 
 What the to-do's messages say stays here. A list called **The Machine** from before becomes **Work - The Machine**, with its tasks.
 
 When you snooze a to-do, its copy stays open and moves to the day it comes back. When it waits on others, its copy gets the category **Waiting** and moves to when it's time to check in. The to-do's own due date stays as a "Due" line in the task's notes, unless the notes have formatting: those are never changed. Back in **For you**, only what your Machine added goes.
+
+A to-do that looks done is ticked off in Microsoft To Do, and opens again if it comes back. A new title here goes to its copy too, unless you changed the title in Microsoft To Do since: then yours wins.
 
 If one of these lists is shared, no copies go there. Moving a copy to another of your own unshared lists keeps the link. Moving a task to a shared list, or sharing its list, stops your Machine from changing it.
 
