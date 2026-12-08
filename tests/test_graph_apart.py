@@ -110,6 +110,40 @@ class Apart(unittest.TestCase):
             self.assertEqual(len(kept), 1)
             self.assertEqual(graph_history._opened, {})
 
+    def test_a_child_the_service_stop_took_is_no_error_and_an_out_of_memory_kill_is(self):
+        """systemd stops the whole cgroup at once, the build child too (SIGTERM), often before the server's own handler
+        set its stop flag: no error report. A SIGKILL while the service runs (out of memory) still is one, by its name."""
+        import threading
+        import signal as signals
+        from machine.faults import FaultLog
+        store = mock.Mock(spec=['record_fault', 'record_error'])
+        log = FaultLog(store, root=Path(apart.__file__).parent)
+
+        def worker(code, stop_set=False):
+            store.reset_mock()
+            stop = threading.Event()
+            rounds = iter([True])  # one round, then the service stops and the worker ends
+            app = mock.Mock(stop=stop, graph_freshness=lambda: None)
+            app.graph_dirty.wait = lambda _: next(rounds, None) or stop.set()
+            child = mock.Mock(returncode=code, communicate=mock.Mock(return_value=(b'', b'')))
+
+            def build(*_, **__):
+                if stop_set:
+                    stop.set()
+                return apart.run(self.stores[0], CONFIG, tg.NOW.isoformat(), set(), {}, history=True, lock_last=True)
+            app.graph_build = build
+            with mock.patch.object(subprocess, 'Popen', return_value=child), self.assertLogs('personal-assistant', 'WARNING'):
+                apart.LOG.addHandler(log)  # as the service's (watch_faults), next to assertLogs' own
+                machine_main.App.graph_worker(app)
+            return [c.args[1] for c in store.record_error.call_args_list]
+
+        self.assertEqual(worker(-signals.SIGTERM), [])  # the service stopping, its stop flag not set yet
+        self.assertEqual(worker(-signals.SIGINT), [])
+        self.assertEqual(worker(-signals.SIGHUP, stop_set=True), [])  # anything once the service is stopping
+        self.assertEqual(worker(-signals.SIGKILL), ['Killed.graph_worker'])
+        self.assertEqual(worker(-signals.SIGSEGV), ['Stopped.graph_worker'])
+        self.assertIsInstance(apart.stopped(-signals.SIGKILL), apart.Stopped)  # every caller that skips a Stopped round skips this too
+
     def test_the_worker_builds_apart_and_here_when_no_child_can(self):
         app = mock.Mock(store=self.stores[0], config=CONFIG, fleet_addresses=set, fleet_circles=dict)
         with mock.patch.object(apart, 'run', return_value=None) as run:
