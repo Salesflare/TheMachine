@@ -88,6 +88,21 @@ class Crm(unittest.TestCase):
             tile = next(t for b in graph.boards(db, tg.NOW.isoformat()) for t in b['projects'] if t['id'] == p['node_id'])
             self.assertEqual(tile['owner_name'], 'Ola Berg')
 
+    def test_edit_saving_another_projects_name_says_it_exists_and_changes_nothing(self):
+        self.act('board_save', name='Sales', stages=['Lead', 'Won'])
+        a = self.act('project_save', name='Globex pilot', board_id=1, notes='First')
+        b = self.act('project_save', name='Umber deal', board_id=1, stage='Won')
+        # what Edit sends: every field, the name now the other project's (any case); it was "Unknown project" and no save
+        for name in ('Umber deal', 'umber DEAL'):
+            with self.assertRaisesRegex(ValueError, 'There is a project called "(?i:umber deal)" already'):
+                self.act('project_save', node_id=a['node_id'], name=name, board_id=1, stage='Lead', org='', value='', close_date='', notes='First', people=[])
+        with self.store.connect() as db:
+            self.assertEqual([tuple(r) for r in db.execute('SELECT name,stage FROM projects ORDER BY id')], [('Globex pilot', 'Lead'), ('Umber deal', 'Won')])
+        # its own name in another case, and a new name, still save
+        self.assertEqual(self.act('project_save', node_id=a['node_id'], name='GLOBEX pilot', board_id=1, stage='Lead')['name'], 'GLOBEX pilot')
+        self.assertEqual(self.act('project_save', node_id=a['node_id'], name='Globex rollout', board_id=1, stage='Lead')['node_id'], a['node_id'])
+        self.assertNotEqual(b['node_id'], a['node_id'])
+
     def test_a_picked_owner_goes_with_a_shared_record_only_as_a_member_id(self):
         self.assertEqual(shared_graph.owner_pick({'owner': 'm-kim', 'owner_name': 'Kim Vale'}), {'owner_pick': 'm-kim'})
         self.assertEqual(shared_graph.owner_pick({}), {})
