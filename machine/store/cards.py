@@ -262,16 +262,34 @@ def return_waiting(db):
                                       "AND json_extract(outcome,'$.state')='waiting'").fetchall()
             if '' < str(json.loads(row['outcome']).get('until') or '') <= stamp and not done_checks.holds(row, stamp) and not result_checks.pending(row, stamp)]
     for row in rows:
-        who = str(json.loads(row['outcome']).get('waiting_on') or '')[:200]
-        db.execute('UPDATE suggestions SET outcome=? WHERE id=?', (encoded({'state': 'still_waiting', 'waiting_on': who}), row['id']))
-        todo_moves.transition(db, row['id'], todo_states.PENDING, 'chase_time', at=stamp)
-        if row['done_when']:  # still no result (outcomes.py): a nudge is one tap in its chat, drafted only when they ask
-            db.execute('UPDATE suggestions SET chat_asks=? WHERE id=?', (encoded([outcomes.nudge_ask()]), row['id']))
-        decision_rows.write(db, 'update:' + uuid.uuid4().hex, row['id'], 'update', 'Brought back: still waiting on ' + who, 'assistant', stamp, who=decision_rows.BY_RULE)
-        db.execute("INSERT INTO deliveries(suggestion_id,status,updated_at) VALUES(?,'queued',?) ON CONFLICT(suggestion_id) DO UPDATE SET "
-                   "status=CASE WHEN status IN ('sending') THEN status ELSE 'queued' END,reminder=1,error=NULL,"
-                   "needs_edit=CASE WHEN message_id IS NULL THEN needs_edit ELSE 1 END,updated_at=excluded.updated_at", (row['id'], stamp))
+        bring_back(db, row, stamp)
     return len(rows)
+
+
+def follow_up_due(db, suggestion_id, stamp):
+    """A follow-up came due for the thread this to-do waits on (follow_ups.waiting_todo): the follow-up is this to-do's
+    own nudge, so it comes back now as return_waiting brings it back, with the nudge one tap away, instead of a second
+    to-do beside it. Not while its page or what came is still to be checked (then a later pass). True when it came back."""
+    row = db.execute("SELECT id,outcome,done_when,done_check,result_check FROM suggestions WHERE id=? AND status='prepared' AND handled_hint IS NULL "
+                     "AND json_extract(outcome,'$.state')='waiting'", (suggestion_id,)).fetchone()
+    if not row or done_checks.holds(row, stamp) or result_checks.pending(row, stamp):
+        return False
+    bring_back(db, row, stamp, 'follow_up_due', nudge=True)
+    return True
+
+
+def bring_back(db, row, stamp, why='chase_time', nudge=False):
+    """One to-do waiting on someone else back as an open to-do that says whom it still waits on, with one notification.
+    The nudge is one chat tap when it waits for a result (done_when) or when nudge says so."""
+    who = str(json.loads(row['outcome']).get('waiting_on') or '')[:200]
+    db.execute('UPDATE suggestions SET outcome=? WHERE id=?', (encoded({'state': 'still_waiting', 'waiting_on': who}), row['id']))
+    todo_moves.transition(db, row['id'], todo_states.PENDING, why, at=stamp)
+    if row['done_when'] or nudge:  # still no result (outcomes.py): a nudge is one tap in its chat, drafted only when they ask
+        db.execute('UPDATE suggestions SET chat_asks=? WHERE id=?', (encoded([outcomes.nudge_ask()]), row['id']))
+    decision_rows.write(db, 'update:' + uuid.uuid4().hex, row['id'], 'update', 'Brought back: still waiting on ' + who, 'assistant', stamp, who=decision_rows.BY_RULE)
+    db.execute("INSERT INTO deliveries(suggestion_id,status,updated_at) VALUES(?,'queued',?) ON CONFLICT(suggestion_id) DO UPDATE SET "
+               "status=CASE WHEN status IN ('sending') THEN status ELSE 'queued' END,reminder=1,error=NULL,"
+               "needs_edit=CASE WHEN message_id IS NULL THEN needs_edit ELSE 1 END,updated_at=excluded.updated_at", (row['id'], stamp))
 
 
 def owner_title(words, limit=90):

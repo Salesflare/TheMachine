@@ -29,7 +29,9 @@ A project is due (schedule) when the owner wrote last, nobody answered for `days
 since their last reply, its stage is on, and it isn't won, lost, Stalled, archived or owned by a teammate (their own
 Machine follows up, so two Machines never both do). A waiting point (the owner's last message) is followed up once at
 most: follow_up_cards is UNIQUE on (project, that message); the follow-up the owner sends is the next waiting point.
-Waiting points older than STALE_DAYS past their date are left alone: turning follow-ups on never chases old threads,
+When an open to-do already waits on them in that conversation (waiting_todo: Waiting on others, or back as Still
+waiting on), a due follow-up is that to-do's nudge: it comes back with the nudge offered (cards.follow_up_due) and no
+follow-up to-do is made beside it. Waiting points older than STALE_DAYS past their date are left alone: turning follow-ups on never chases old threads,
 and a round only ends by itself (note, Stalled) after a follow-up that went out from here.
 
 A bounced address (bounces.py) gets no follow-up by email. When the person has another working address the follow-up
@@ -1353,6 +1355,22 @@ def open_card(db, project_id):
                       'ORDER BY f.created_at DESC LIMIT 1', (project_id,)).fetchone()
 
 
+def waiting_todo(db, after_event):
+    """An open to-do that already waits on them in this waiting point's conversation: the message itself, or another one
+    of its email thread, is on it, and it is Waiting on others (or back as Still waiting on). A follow-up there is that
+    to-do's own nudge, never a second to-do beside it. Its id, newest first, or None."""
+    row = db.execute("SELECT account_id,json_extract(metadata,'$.thread_id') thread FROM events WHERE id=?", (after_event,)).fetchone()
+    if not row:
+        return None
+    found = db.execute(
+        "SELECT s.id FROM ref_suggestion_events j JOIN suggestions s ON s.id=j.suggestion_id WHERE s.handled_hint IS NULL "
+        "AND ((s.status='prepared' AND json_extract(s.outcome,'$.state')='waiting') OR (s.status='pending' AND json_extract(s.outcome,'$.state')='still_waiting')) "
+        "AND (j.ref=? OR (? IS NOT NULL AND j.ref IN (SELECT id FROM events WHERE account_id=? AND deleted=0 AND json_extract(metadata,'$.thread_id')=?))) "
+        "AND s.id NOT IN (SELECT suggestion_id FROM follow_up_cards WHERE state='open') ORDER BY s.created_at DESC LIMIT 1",
+        (after_event, row['thread'], row['account_id'], row['thread'])).fetchone()
+    return found[0] if found else None
+
+
 def plan(db, now, sendable, mine=mine_default, own=None, work=None, only=None):
     """Every project follow-ups are on for, with where it stands: [{'project', 'board', 'settings', 'source', 'state',
     'next_at', 'n', 'after', 'after_at', 'channel', 'reason', 'pause'}]. state as schedule's, or 'off' with a reason, 'open'
@@ -1400,6 +1418,10 @@ def plan(db, now, sendable, mine=mine_default, own=None, work=None, only=None):
             ended = db.execute('SELECT n,moved,judged,at FROM follow_up_ends WHERE project_id=? AND after_event=?', (pid, found['after'])).fetchone()
             if ended:
                 found = {**found, 'state': 'stopped', 'next_at': None, 'end': dict(ended)}
+        if found['state'] == 'due' and found['after'] is not None:
+            waits = waiting_todo(db, found['after'])
+            if waits:  # an open to-do waits on them in this conversation: the follow-up is its nudge (App.follow_up_step brings it back)
+                found = {**found, 'state': 'open', 'next_at': None, 'waits': waits}
         if found['state'] == 'ended':
             # Only a round that went out from here ends by itself: a follow-up sent since their last reply
             theirs = max((m['at'] for m in msgs if not m['mine']), default='')
