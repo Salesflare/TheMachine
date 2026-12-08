@@ -17,7 +17,18 @@ sealed class RecordingUiState {
         val startedAtIso: String,
         val chunksSaved: Int = 0,
         val chunksAcked: Int = 0,
-    ) : RecordingUiState()
+        /** Time spent in pauses that ended, and when the one going on started (null: recording). */
+        val pausedMs: Long = 0L,
+        val pausedAtElapsedMs: Long? = null,
+        /** The mic didn't come back on Resume: still paused, nothing recorded, and the owner can try again or stop. */
+        val resumeFailed: Boolean = false,
+    ) : RecordingUiState() {
+        val paused: Boolean get() = pausedAtElapsedMs != null
+
+        /** Time recorded at [nowElapsedMs]: the timer, which stops while paused, and the 2-hour cap. */
+        fun recordedMs(nowElapsedMs: Long): Long =
+            (nowElapsedMs - startedAtElapsedMs - pausedMs - (pausedAtElapsedMs?.let { nowElapsedMs - it } ?: 0L)).coerceAtLeast(0L)
+    }
 
     data class Finalizing(
         val sessionId: String,
@@ -59,8 +70,29 @@ class RecordingSessionTracker {
 
     fun shouldAutoStop(nowElapsedMs: Long): Boolean {
         val current = state as? RecordingUiState.Recording ?: return false
-        return nowElapsedMs - current.startedAtElapsedMs >= WatchProtocol.MAX_RECORDING_MS
+        return current.recordedMs(nowElapsedMs) >= WatchProtocol.MAX_RECORDING_MS
     }
+
+    /** Pause (true) or Resume (false) the recording going on; the same recording goes on, clips in order. */
+    @Synchronized
+    fun setPaused(paused: Boolean, nowElapsedMs: Long): Boolean {
+        val current = state as? RecordingUiState.Recording ?: return false
+        if (current.paused == paused) return false
+        state = if (paused) {
+            current.copy(pausedAtElapsedMs = nowElapsedMs, resumeFailed = false)
+        } else {
+            current.copy(pausedMs = current.pausedMs + (nowElapsedMs - current.pausedAtElapsedMs!!).coerceAtLeast(0L), pausedAtElapsedMs = null, resumeFailed = false)
+        }
+        return true
+    }
+
+    @Synchronized
+    fun onResumeFailed() {
+        val current = state as? RecordingUiState.Recording ?: return
+        if (current.paused) state = current.copy(resumeFailed = true)
+    }
+
+    val paused: Boolean get() = (state as? RecordingUiState.Recording)?.paused == true
 
     @Synchronized
     fun onChunkSaved(sessionId: String, seq: Int) {

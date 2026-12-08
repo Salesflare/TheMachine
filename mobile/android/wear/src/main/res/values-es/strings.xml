@@ -56,6 +56,10 @@
     <string name="record_privacy_note">El audio se borra cuando tu Machine guarda las notas. Máx. 2 horas.</string>
     <string name="record_start">Empezar a grabar</string>
     <string name="record_stop">Detener</string>
+    <string name="record_pause">Pausar</string>
+    <string name="record_resume">Reanudar</string>
+    <string name="record_paused">En pausa</string>
+    <string name="record_resume_failed">El micrófono no se volvió a encender. Vuelve a tocar Reanudar.</string>
     <string name="record_active">Grabando</string>
     <string name="record_max_label">Máx. 2:00:00</string>
     <string name="record_streaming">Enviando al móvil</string>

@@ -495,7 +495,35 @@ class WearScreenshotTest {
         }
         rule.onNodeWithText("Recording").assertIsDisplayed()
         rule.onNodeWithText("14:28").assertIsDisplayed()
-        rule.onNodeWithText("Stop").assertIsDisplayed()
+        rule.onNodeWithText("Pause").assertIsDisplayed()
+        rule.onNodeWithText("Stop").assertExists()
+    }
+
+    @Test
+    fun pausedRecordingStopsItsTimerAndOffersResume() {
+        val fakeStart = 10_000L
+        val pausedAt = fakeStart + (14 * 60 + 28) * 1000L
+        renderRound("wear-recording-paused.png") {
+            RecordScreen(
+                recordingState = RecordingUiState.Recording(
+                    sessionId = "wear_demo1234",
+                    startedAtElapsedMs = fakeStart,
+                    startedAtIso = "2026-12-07T10:00:00Z",
+                    chunksSaved = 28,
+                    chunksAcked = 28,
+                    pausedAtElapsedMs = pausedAt,
+                ),
+                phoneConnected = true,
+                micGranted = true,
+                nowElapsedMsProvider = { pausedAt + 5 * 60_000L },
+                onStartRecording = {},
+                onStopRecording = {},
+                onDone = {},
+            )
+        }
+        rule.onNodeWithText("Paused").assertIsDisplayed()
+        rule.onNodeWithText("14:28").assertIsDisplayed()
+        rule.onNodeWithText("Resume").assertIsDisplayed()
     }
 
     @Test
