@@ -10,7 +10,7 @@ import mail_senders
 import verified_sender
 from graph import (
     FLOOR, FREEMAIL, GENERIC_NAMES, HALF_LIFE, account_side, forgotten, hidden, not_resources, org_from_name,
-    person_name, plain_name, relayed, resources, room_like, thread_key, touches,
+    person_name, plain_name, relayed, resources, room_like, self_records, thread_key, touches,
 )
 from mail_senders import addresses, automated, list_unsubscribes, mass_mail, owner_kept, relay, unsubscribe_like
 
@@ -57,6 +57,9 @@ def read_identities(db, signals, old, owner, current, config, past, opened):
     named_rooms = {r[0] for r in db.execute('SELECT node_id,name FROM graph_names') if str(r[0]).startswith('email:') and room_like('', r[1])}
     rooms |= {i for i in named_rooms if i not in people_kept}
     gone = forgotten(db)  # people the owner deleted permanently: never added again
+    folded = set(self_records(db, owner))  # into About you at this build's publish: read as done, never joining anyone
+    if folded:
+        gone = (lambda forgot: lambda identifier: identifier in folded or forgot(identifier))(gone)
 
     # Who: identifiers per signal, joined into people.
     seen_message_ids = set()

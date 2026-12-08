@@ -51,6 +51,7 @@ import portable
 import sources
 import task_sync
 import timeutil
+from machine import stamps
 from machine.store import entities, review_whys
 
 LOG = logging.getLogger('personal-assistant')
@@ -356,6 +357,7 @@ def purge(config, account_ids, store=None, keep=(), fleets=None):
             deletion_reach.gone(db, kind, values)
         change_log.prune(db)  # what the notes and promises that went said before (a lesson held back keeps its own)
         dropped = {table: ids - _file_rows(db, tables).get(table, set()) for table, ids in held.items()}
+        stamps.removed(db)  # in this transaction: a Graph build computing from before it never publishes it back
         db.execute('COMMIT')
         counts['events'], counts['cards'] = len(events), len(cards)
     _drop_files(config, dropped, jobs)

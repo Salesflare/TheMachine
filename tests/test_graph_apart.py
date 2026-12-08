@@ -10,6 +10,7 @@ from unittest import mock
 import test_graph as tg
 import graph
 import graph_apart as apart
+from machine.app import graph_actions
 import timeutil
 import machine.main as machine_main
 
@@ -154,6 +155,21 @@ class Apart(unittest.TestCase):
             machine_main.App.graph_build(app)
         run.assert_not_called()  # an owner's edit that waits on the build (graph_build) builds here, as before
 
+    def test_each_try_apart_is_a_child_of_its_own_and_the_mark_is_the_published_tries(self):
+        """The worker's tries are graph.build's (graph_setup.build), each one in a child of its own that reads
+        config.json's owner itself; the last holds the lock. The keep mark is the owner the published try built from."""
+        app = mock.Mock(store=self.stores[0], config=CONFIG, fleet_addresses=set, fleet_circles=dict, config_path='/no/config.json')
+        calls = []
+
+        def run(store, config, *args, lock_last, tries=None, saved=None, **kwargs):
+            calls.append((lock_last, tries, saved))
+            if len(calls) <= graph.BUILD_TRIES:
+                raise graph.Outdated()
+            return {'people': 1, 'identity': 'published'}
+        with mock.patch.object(apart, 'run', side_effect=run):
+            self.assertEqual(machine_main.App.graph_build(app, apart=True), {'people': 1, 'identity': 'published'})
+        self.assertEqual(calls, [(False, 1, '/no/config.json')] * graph.BUILD_TRIES + [(True, 0, '/no/config.json')])
+        self.assertEqual(app.graph_mark[0], graph_actions._inputs((CONFIG, None, set(), {}), 'published'))
 
 class SealedApart(Apart):
     """The child writes a protected store with the same key."""

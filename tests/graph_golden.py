@@ -18,12 +18,14 @@ SNAPSHOT = ROOT / 'tests' / 'graph_golden.json'
 BASE = dt.datetime(2026, 3, 10, 9, 30, tzinfo=dt.timezone.utc)
 HISTORY_DAYS = 21
 CLOCK = {'graph_state': ('took_ms',)}  # columns that measure the run itself: left out
+COUNTERS = {'graph_edits'}  # the publish fence (graph._watch): how many writes it saw, never what the Graph holds
 
 
 def rows(db):
     """{table: sorted rows} of every graph_* table."""
     out = {}
-    for table in [r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table' AND name LIKE 'graph%' ORDER BY name")]:
+    for table in [r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table' AND name LIKE 'graph%' ORDER BY name")
+                  if r[0] not in COUNTERS]:
         columns = [r[1] for r in db.execute(f'PRAGMA table_info({table})') if r[1] not in CLOCK.get(table, ())]
         found = [list(r) for r in db.execute(f"SELECT {','.join(columns)} FROM {table}")]
         out[table] = {'columns': columns, 'rows': sorted(found, key=lambda r: json.dumps(r))}

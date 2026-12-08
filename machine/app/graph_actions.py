@@ -694,19 +694,23 @@ class GraphActionsApp:
         here (graph_setup.unchanged: the database's change counters, the config and the owner's Fleets), for up to
         GRAPH_KEEP_SECONDS, after which a build counts the time gone by: {'skipped': True}."""
         args = (self.config, now(), self.fleet_addresses(), self.fleet_circles())
-        inputs = hashlib.blake2b(json.dumps([args[0], args[2], args[3]], sort_keys=True, default=_plain).encode(), digest_size=16).digest()
+        saved = getattr(self, 'config_path', None)  # each try builds from the owner config.json has (graph_setup.build)
+        inputs = _inputs(args, graph_setup.owner_config(args[0], saved)[1])
         kept = self.__dict__.get('graph_mark')
         if keep and kept and kept[0] == inputs and time.monotonic() - kept[2] < GRAPH_KEEP_SECONDS:
             with self.store.connect() as db:
                 if graph_setup.unchanged(db, kept[1]):
                     return {'skipped': True}
         self.graph_mark = None
-        built = graph_apart.run(self.store, *args, history=True, lock_last=lock_last) if apart else None
+        # each try in a child of its own, which reads config.json's owner itself: the same tries as here
+        built = graph_setup.build(None, *args, True, lock_last, run=lambda locked: graph_apart.run(
+            self.store, *args, history=True, lock_last=locked, tries=0 if locked else 1, saved=saved)) if apart else None
         if built is None:
             with self.store.connect() as db:
                 db.isolation_level = None  # graph.build runs its own transaction
-                built = graph.build(db, *args, history=True, lock_last=lock_last)
-        self.graph_mark = (inputs, built.get('mark'), time.monotonic()) if isinstance(built, dict) else None
+                built = graph.build(db, *args, history=True, lock_last=lock_last, saved=saved)
+        # the owner the published try built from: never the one from before its retries
+        self.graph_mark = (_inputs(args, built.get('identity')), built.get('mark'), time.monotonic()) if isinstance(built, dict) else None
         return built
 
     def graph_event_lines(self, event_ids, keep_order=False):
@@ -1523,3 +1527,9 @@ class GraphActionsApp:
         """The owner's calling code (32), for a number in the Graph kept without its own; None when unknown."""
         region = crm_fixes.region_of({'country': self.config.get('country'), 'timezone': self.config.get('timezone') or getattr(local_tz(), 'key', '')})
         return crm_fixes.CALLING.get(region or '')
+
+
+def _inputs(args, identity):
+    """What graph_build's keep compares: the config but its owner (whose digest, identity, is config.json's), the Fleets."""
+    rest = {k: v for k, v in args[0].items() if k not in graph_setup.IDENTITY}
+    return hashlib.blake2b(json.dumps([rest, args[2], args[3], identity], sort_keys=True, default=_plain).encode(), digest_size=16).digest()
