@@ -123,6 +123,18 @@ class WearBackendTest(unittest.TestCase):
             self.assertEqual(db.execute('SELECT status FROM suggestions WHERE id=?', (late['id'],)).fetchone()[0], 'pending')
             self.assertEqual(db.execute('SELECT count(*) FROM suggestions').fetchone()[0], 2)
 
+    def test_undo_after_the_review_filled_it_in_still_removes_it(self):
+        made = self.act('wear_add', {'id': 'wear-add-fill3456', 'text': 'Ask the landlord about the heating'})
+        with self.store.connect() as db:
+            card = db.execute('SELECT * FROM suggestions WHERE id=?', (made['id'],)).fetchone()
+            ids = json.loads(card['event_ids'])
+            evidence = db.execute(f"SELECT * FROM events WHERE id IN ({','.join('?' * len(ids))})", ids).fetchall()
+            self.store.fill_owner_card(db, card, 'Heating repair with the landlord', 'Email them to book a visit', ids, ['mail'],
+                                       evidence, None, False, None, ids)
+            self.assertEqual(db.execute('SELECT choice,surface FROM decisions WHERE suggestion_id=?', (made['id'],)).fetchall()[0][:], ('update', 'automatic'))
+        self.assertEqual(self.act('wear_undo_add', {'id': 'wear-add-fill3456'}), {'ok': True})
+        self.assertEqual(self.left_of(made['id'], 'landlord'), [])
+
     def left_of(self, card, words):
         """Every table and column that still holds this to-do's id or its words."""
         found = []
