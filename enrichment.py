@@ -381,7 +381,10 @@ def due(db, now, limit, countries=True):
     rows = db.execute("SELECT n.id,d.value domain,n.strength,json_extract(n.info,'$.paying') paying FROM graph_nodes n,"
                       "json_each(coalesce(json_extract(n.info,'$.domains'),json_array(json_extract(n.info,'$.domain')))) d "
                       "LEFT JOIN org_profiles p ON p.domain=d.value "
-                      "WHERE n.kind='org' AND d.value IS NOT NULL AND (p.domain IS NULL OR (p.status NOT IN ('error','wrong') AND p.fetched_at<?) OR (p.status='error' AND p.fetched_at<?))",
+                      # history never makes a look-up (machine/store/graph_history.py): info.live is set only when history
+                      # counts in the node, and 0 when only history does; one the owner made is theirs to look up
+                      "WHERE n.kind='org' AND d.value IS NOT NULL AND (coalesce(json_extract(n.info,'$.live'),1)>0 OR json_extract(n.info,'$.manual')) "
+                      "AND (p.domain IS NULL OR (p.status NOT IN ('error','wrong') AND p.fetched_at<?) OR (p.status='error' AND p.fetched_at<?))",
                       (fresh, retry)).fetchall()
     if limit <= 0:
         return []
