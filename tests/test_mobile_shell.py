@@ -906,6 +906,40 @@ class WearOsCompanionTest(unittest.TestCase):
         self.assertIn("Tell the people in the meeting you\\'re recording.", en_strings)
         self.assertIn('>Phone not connected<', en_strings)
 
+    def test_the_watch_gets_its_to_dos_without_the_phone_app_opening(self):
+        # The watch app installing or coming back gets its to-dos at once, every push from the Machine moves them, and
+        # a WorkManager refresh (kept across reboots and updates) runs every 15 minutes: none waits for the app to open
+        service = (self.APP_SRC / 'WearBridgeService.kt').read_text()
+        self.assertIn('WearSync.ensurePeriodic(app)\n                WearSync.logic(app).refreshTodos(force = true)', service)
+        sync = (self.APP_SRC / 'WearSync.kt').read_text()
+        self.assertIn('enqueueUniquePeriodicWork(PERIODIC_WORK, ExistingPeriodicWorkPolicy.KEEP', sync)
+        self.assertIn('refreshTodos(force = true)', (self.APP_SRC / 'WearRefreshWorker.kt').read_text())
+        push = (self.APP_SRC / 'MachinePushService.java').read_text()
+        received = push[push.index('public void onMessageReceived'):push.index('static void show(')]
+        self.assertIn('WearSync.onPush(getApplicationContext());', received)
+        # The watch asks when its app, tile or complication opens on stale to-dos, and says Updating… until the first come
+        for name in ('MainActivity.kt', 'TodosTileService.kt', 'TodoCountComplicationService.kt'):
+            self.assertIn('PhoneBridge.refreshIfStale(applicationContext)', (self.WEAR_SRC / name).read_text(), name)
+        self.assertIn('>Updating…<', (self.WEAR / 'src/main/res/values/strings.xml').read_text())
+
+    def test_add_a_to_do_by_voice_is_homes_first_button_and_its_own_tile(self):
+        screens = (self.WEAR_SRC / 'WearScreens.kt').read_text()
+        home = screens[screens.index('fun HomeScreen('):screens.index('private fun ActiveRecordingBanner(')]
+        self.assertLess(home.index('R.string.add_todo'), home.index('R.string.talk_button'))
+        self.assertLess(home.index('R.string.talk_button'), home.index('R.string.todos_label'))
+        self.assertLess(home.index('R.string.todos_label'), home.index('R.string.record_meeting'))
+        manifest = (self.WEAR / 'src/main/AndroidManifest.xml').read_text()
+        self.assertIn('android:name=".AddTodoTileService"', manifest)
+        tile = (self.WEAR_SRC / 'AddTodoTileService.kt').read_text()
+        self.assertIn('MainActivity.ROUTE_ADD', tile)
+        self.assertIn('MainActivity.EXTRA_LAUNCH_KEY', tile)  # only our own tile opens the speech input at once
+        # one press, speak, added: the words go through the phone (wear_add), queued on the watch while it's away
+        self.assertIn('RecognizerIntent.ACTION_RECOGNIZE_SPEECH', (self.WEAR_SRC / 'MainActivity.kt').read_text())
+        self.assertIn('WatchStore.enqueueAdd(app, addId, text)', (self.WEAR_SRC / 'PhoneBridge.kt').read_text())
+        self.assertIn('machine.act("wear_add"', (self.APP_SRC / 'WearBridgeLogic.kt').read_text())
+        # the complication's tap opens Home, where the owner picks what to do
+        self.assertIn('MainActivity.ROUTE_HOME', (self.WEAR_SRC / 'TodoCountComplicationService.kt').read_text())
+
     def test_every_phone_language_has_every_wear_string_translated(self):
         import xml.etree.ElementTree as ET
         app_res = MOBILE / 'android/app/src/main/res'

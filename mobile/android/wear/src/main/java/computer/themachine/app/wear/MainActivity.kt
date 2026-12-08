@@ -1,12 +1,15 @@
 package computer.themachine.app.wear
 
 import android.Manifest
+import android.app.Activity
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.os.Bundle
 import android.os.SystemClock
+import android.speech.RecognizerIntent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -22,6 +25,9 @@ import java.security.SecureRandom
 
 /**
  * Wear OS entry point for The Machine:
+ * - Add a to-do by voice, the first and biggest button on Home (and its own tile): the system's speech input, then the
+ *   words go to the Machine through the phone (queued on the watch while the phone is away), and Added shows the
+ *   to-do's title with Undo.
  * - Full Talk live (sidebar Talk from Tile, main screen, or long-press side button; per-to-do Talk from detail screen).
  *   The activity is exported (launcher, assistant), so a launch only starts Talk at once when it is our own: the Talk
  *   tile (it carries this app's private launch key) or the system's long-press assistant. Any other app's launch opens
@@ -32,6 +38,7 @@ import java.security.SecureRandom
 class MainActivity : ComponentActivity() {
     private sealed class Route {
         data object Home : Route()
+        data object Add : Route()
         data object Talk : Route()
         data object Todos : Route()
         data class TodoDetail(val id: String) : Route()
@@ -48,6 +55,20 @@ class MainActivity : ComponentActivity() {
     private var micGranted by mutableStateOf(false)
     private var startRecordingAfterPermission = false
     private var pendingTalkAfterPermission: PendingTalkStart? = null
+
+    /** The system's speech input for Add a to-do: what the owner said becomes the to-do; nothing said goes back home. */
+    private val speechLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        val said = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()?.trim().orEmpty()
+        when {
+            said.isNotEmpty() && PhoneBridge.addTodo(applicationContext, said) -> route = Route.Add
+            result.resultCode == Activity.RESULT_OK -> {
+                WatchStore.setAddState(AddUiState.Failed(getString(R.string.add_not_heard)))
+                route = Route.Add
+            }
+            route == Route.Add && WatchStore.addState.value is AddUiState.Failed -> Unit // Try again, then back: stays
+            else -> route = Route.Home
+        }
+    }
 
     private val permissionsLauncher = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { grants ->
         val mic = grants[Manifest.permission.RECORD_AUDIO] == true || hasMicPermission()
@@ -93,6 +114,7 @@ class MainActivity : ComponentActivity() {
                 val queuedCount by WatchStore.queuedCount.collectAsState()
                 val notice by WatchStore.notice.collectAsState()
                 val pendingRecordings by WatchStore.pendingRecordings.collectAsState()
+                val addState by WatchStore.addState.collectAsState()
 
                 BackHandler(enabled = route !is Route.Home) {
                     route = when (route) {
@@ -116,6 +138,17 @@ class MainActivity : ComponentActivity() {
                             notice = notice,
                             onNoticeClick = { WatchStore.clearNotice() },
                             pendingRecordings = pendingRecordings.size,
+                            onAddClick = { startVoiceAdd() },
+                        )
+
+                        Route.Add -> AddScreen(
+                            state = addState,
+                            onUndo = { PhoneBridge.undoAdd(applicationContext) },
+                            onDone = {
+                                WatchStore.setAddState(AddUiState.Idle)
+                                route = Route.Home
+                            },
+                            onTryAgain = { startVoiceAdd() },
                         )
 
                         Route.Talk -> LiveTalkScreen(
@@ -199,6 +232,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         micGranted = hasMicPermission()
+        PhoneBridge.refreshIfStale(applicationContext) // back from the background: onCreate and onNewIntent ask already
     }
 
     private fun applyIntent(intent: Intent?) {
@@ -220,12 +254,27 @@ class MainActivity : ComponentActivity() {
                     route = Route.Talk
                 }
             }
+            ROUTE_HOME -> route = Route.Home
+            ROUTE_ADD -> if (!openExisting && trustedStart(intent)) startVoiceAdd() else route = Route.Home
             ROUTE_TODOS -> route = Route.Todos
             ROUTE_TODO_DETAIL -> {
                 val id = intent.getStringExtra(EXTRA_TODO_ID)
                 route = if (!id.isNullOrEmpty()) Route.TodoDetail(id) else Route.Todos
             }
             ROUTE_RECORD -> openRecord()
+        }
+    }
+
+    /** Add a to-do: the system's speech input at once (one press); its words go in speechLauncher. */
+    private fun startVoiceAdd() {
+        val ask = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+            .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            .putExtra(RecognizerIntent.EXTRA_PROMPT, getString(R.string.add_prompt))
+        try {
+            speechLauncher.launch(ask)
+        } catch (_: ActivityNotFoundException) {
+            WatchStore.setAddState(AddUiState.Failed(getString(R.string.add_no_voice)))
+            route = Route.Add
         }
     }
 
@@ -316,6 +365,8 @@ class MainActivity : ComponentActivity() {
             return key
         }
 
+        const val ROUTE_HOME = "home"
+        const val ROUTE_ADD = "add"
         const val ROUTE_TALK = "talk"
         const val ROUTE_TODOS = "todos"
         const val ROUTE_TODO_DETAIL = "todo_detail"

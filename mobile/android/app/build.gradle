@@ -41,6 +41,7 @@ dependencies {
     implementation "androidx.webkit:webkit:$androidxWebkitVersion"
     implementation "com.google.firebase:firebase-messaging:$firebaseMessagingVersion"  // a push token asked for in the Machine's page
     implementation "com.google.android.gms:play-services-wearable:$playServicesWearableVersion"  // Wear OS companion (WearBridgeService)
+    implementation "androidx.work:work-runtime:$workVersion"  // the watch's to-dos every 15 minutes, app closed or not (WearRefreshWorker)
     implementation "androidx.appfunctions:appfunctions:$appFunctionsVersion"  // Gemini on Android 16+ (MachineFunctions.kt)
     ksp "androidx.appfunctions:appfunctions-compiler:$appFunctionsVersion"
     testImplementation "junit:junit:$junitVersion"

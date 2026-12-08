@@ -1,7 +1,5 @@
 package computer.themachine.app
 
-import java.util.Base64
-
 /**
  * Pure Kotlin logic for the phone's Wear OS bridge (WearBridgeService, WearSync), kept free of Android so JVM unit
  * tests run it directly (WearBridgeLogicTest).
@@ -135,6 +133,49 @@ class WearBridgeLogic(
         }
     }
 
+    /**
+     * Add a to-do by voice on the watch (wear_add): the owner's spoken words, under the watch's own id for this add, so
+     * asking again after a lost answer gives the same to-do. Made for another Machine: dropped, as a decide is. The ack
+     * (PATH_ADD_ACK) carries the to-do's id and title for the watch's Added, or why not; neither ok nor permanent keeps
+     * it queued on the watch for the next try.
+     */
+    fun handleAdd(nodeId: String, payload: Map<String, Any?>) {
+        val addId = (payload["id"] as? String)?.trim().orEmpty()
+        val text = (payload["text"] as? String)?.trim().orEmpty()
+        fun ack(ok: Boolean, error: String = "", permanent: Boolean = false, dropped: Boolean = false, todo: Map<String, Any?>? = null) =
+            watch.send(nodeId, PATH_ADD_ACK, mapOf("id" to addId, "ok" to ok, "permanent" to permanent, "dropped" to dropped, "error" to error,
+                "todo_id" to (todo?.get("id") as? String ?: ""), "title" to PushText.clip(todo?.get("title") as? String ?: "", 80)))
+        if (!DECISION_ID.matches(addId) || text.isEmpty() || text.length > ADD_TEXT_MAX) return ack(false, "Say it again, a bit shorter.", permanent = true)
+        if (!machine.signedIn()) return ack(false, "Sign in on your phone first.")
+        if (!samePairing(payload["pairing"] as? String)) return ack(false, dropped = true)
+        val answer = machine.act("wear_add", mapOf("id" to addId, "text" to text))
+        when {
+            answer.status == 200 && TODO_ID.matches(answer.body?.get("id") as? String ?: "") -> {
+                ack(true, todo = answer.body)
+                refreshTodos(force = true)
+            }
+            answer.status == 400 -> ack(false, errorMessage(answer), permanent = true)
+            else -> ack(false, errorMessage(answer))
+        }
+    }
+
+    /** Undo on the watch's Added (wear_undo_add): once, while the owner waits; its ack says whether it went. */
+    fun handleUndoAdd(nodeId: String, payload: Map<String, Any?>) {
+        val addId = (payload["id"] as? String)?.trim().orEmpty()
+        fun ack(ok: Boolean, error: String = "") =
+            watch.send(nodeId, PATH_ADD_ACK, mapOf("id" to addId, "undo" to true, "ok" to ok, "permanent" to true, "error" to error))
+        if (!DECISION_ID.matches(addId)) return ack(false, "Couldn't undo it.")
+        if (!machine.signedIn()) return ack(false, "Sign in on your phone first.")
+        if (!samePairing(payload["pairing"] as? String)) return ack(false, "Couldn't undo it.")
+        val answer = machine.act("wear_undo_add", mapOf("id" to addId))
+        if (answer.status == 200) {
+            ack(true)
+            refreshTodos(force = true)
+        } else {
+            ack(false, errorMessage(answer))
+        }
+    }
+
     /** Handle one streamed WAV audio chunk received over ChannelClient. Returns false only when it should be retried. */
     fun handleMeetingChunk(nodeId: String?, pairing: String, sessionId: String, seq: Int, wavBytes: ByteArray): Boolean {
         if (!SESSION_ID.matches(sessionId) || seq !in 0 until MAX_CHUNKS || wavBytes.isEmpty() || wavBytes.size > MAX_CHUNK_BYTES) {
@@ -161,7 +202,7 @@ class WearBridgeLogic(
     fun uploadChunk(nodeId: String?, sessionId: String, seq: Int): Boolean {
         val bytes = audio.readChunk(sessionId, seq) ?: return true
         if (!machine.signedIn()) return false
-        val encoded = Base64.getEncoder().encodeToString(bytes)
+        val encoded = base64(bytes)
         val answer = machine.act(
             "wear_meeting_chunk",
             mapOf("session_id" to sessionId, "seq" to seq, "data" to encoded),
@@ -301,6 +342,9 @@ class WearBridgeLogic(
         const val DATA_TODOS = "/machine/todos"
         const val PATH_DECIDE = "/machine/wear/decide"
         const val PATH_ACTION_ACK = "/machine/wear/action/ack"
+        const val PATH_ADD = "/machine/wear/add"
+        const val PATH_UNDO_ADD = "/machine/wear/add/undo"
+        const val PATH_ADD_ACK = "/machine/wear/add/ack"
         const val PATH_REFRESH = "/machine/wear/refresh"
         const val PATH_MEETING_CHUNK_PREFIX = "/machine/wear/meeting/chunk/"
         const val PATH_MEETING_ACK = "/machine/wear/meeting/ack"
@@ -310,6 +354,7 @@ class WearBridgeLogic(
 
         const val MIN_REFRESH_MS = 15 * 60_000L
         const val TODOS_MAX = 10
+        const val ADD_TEXT_MAX = 2000 // New to-do's own limit
         const val MAX_CHUNKS = 245
         const val MAX_CHUNK_BYTES = 4 * 1024 * 1024
 
@@ -336,6 +381,24 @@ class WearBridgeLogic(
             val seq = parts[2].toIntOrNull() ?: return null
             if (!PAIRING.matches(pairing) || !SESSION_ID.matches(sessionId) || seq !in 0 until MAX_CHUNKS) return null
             return Triple(pairing, sessionId, seq)
+        }
+
+        private const val B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+
+        /** Standard Base64 with padding: java.util.Base64 needs Android 8 and this app runs from 7 (minSdk 24). */
+        internal fun base64(bytes: ByteArray): String {
+            val out = StringBuilder((bytes.size + 2) / 3 * 4)
+            var i = 0
+            while (i < bytes.size) {
+                val n = bytes.size - i
+                val b = ((bytes[i].toInt() and 0xFF) shl 16) or
+                    ((if (n > 1) bytes[i + 1].toInt() and 0xFF else 0) shl 8) or
+                    (if (n > 2) bytes[i + 2].toInt() and 0xFF else 0)
+                out.append(B64[b shr 18 and 63]).append(B64[b shr 12 and 63])
+                out.append(if (n > 1) B64[b shr 6 and 63] else '=').append(if (n > 2) B64[b and 63] else '=')
+                i += 3
+            }
+            return out.toString()
         }
 
         private fun errorMessage(answer: Answer): String {

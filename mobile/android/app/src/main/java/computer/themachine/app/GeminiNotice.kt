@@ -22,6 +22,7 @@ object GeminiNotice {
     /** Whether a held send can be shown: notifications on for the app and this channel not turned off. */
     fun canShow(c: Context): Boolean {
         if (!NotificationManagerCompat.from(c).areNotificationsEnabled()) return false
+        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.O) return true // no channels before Android 8
         val channel = c.getSystemService(NotificationManager::class.java)?.getNotificationChannel(CHANNEL)
         return channel == null || channel.importance != NotificationManager.IMPORTANCE_NONE
     }
@@ -79,6 +80,7 @@ object GeminiNotice {
     }
 
     private fun channel(c: Context) {
+        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.O) return // no channels before Android 8
         val manager = c.getSystemService(NotificationManager::class.java) ?: return
         if (manager.getNotificationChannel(CHANNEL) == null) {
             manager.createNotificationChannel(NotificationChannel(CHANNEL, c.getString(R.string.assistant_send_channel),

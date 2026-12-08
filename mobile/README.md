@@ -292,8 +292,11 @@ the Machine directly and never holding Machine credentials.
   decision id), `/machine/wear/refresh` (`wear_todos`), and chunked meeting audio streams
   (`/machine/wear/meeting/chunk/<pairing>/<session>/<seq>` -> `wear_meeting_chunk`, then `wear_meeting_finish`;
   `/machine/wear/meeting/discard`). Every queued item carries the pairing (a hash of the saved Machine URL) it was made
-  for; the phone drops items for another Machine and tells the watch, which shows a short note. Pushes `/machine/todos` via `DataClient` on FCM wakeups, notification actions, watch actions,
-  Talk session end, and at most every 15 minutes via `WearSyncJob` while a watch is paired.
+  for; the phone drops items for another Machine and tells the watch, which shows a short note. Pushes `/machine/todos` via `DataClient` when the watch app installs or reconnects
+  (`onCapabilityChanged`), on every FCM message from the Machine, notification actions, watch actions, Talk session end,
+  and every 15 minutes via `WearRefreshWorker` (WorkManager, kept across reboots and updates) while a watch is paired;
+  none of these needs the phone app open. `WearSyncJob` only retries waiting meeting audio. The count is the dashboard's
+  **For you** count (`wear_todos`).
 - **Watch app** (`android/wear/src/main/java/computer/themachine/app/wear/`): Kotlin + Compose Material 3 for Wear OS +
   Horologist (`WearScreens.kt`), `WearTalkService` + `LiveTalkState` + `WatchTalkProtocol` (full sidebar Talk from
   `TalkTileService`, `HomeScreen`, or the Wear OS long-press `ASSIST` / `VOICE_COMMAND` option, plus per-to-do Talk from
@@ -301,12 +304,16 @@ the Machine directly and never holding Machine credentials.
   20 ms streaming over `ChannelClient`; `VOICE_COMMUNICATION` + hardware AEC + instant `AudioTrack` flush on barge-in;
   automatic routing to connected Bluetooth earbuds or watch speaker; mic open strictly while Live and unmuted; zero audio
   stored; refuses plainly with **Phone not connected** when phone is away), `TodosTileService` (top 3 "For you" to-dos),
-  `TodoCountComplicationService` (count of "For you" to-dos), `MeetingRecorderService` (explicit press after the
+  `TodoCountComplicationService` (count of "For you" to-dos; a tap opens Home), **Add a to-do** (Home's first button and
+  `AddTodoTileService`: the system speech input, then `/machine/wear/add` queued on the watch under its `wear-add-` id;
+  the phone calls `wear_add`, whose to-do id comes from that id, and `/machine/wear/add/undo` calls `wear_undo_add`), `MeetingRecorderService` (explicit press after the
   consent line `"Tell the people in the meeting you're recording."`, foreground `microphone` service + `OngoingActivity`,
   hard 2-hour cap, 30-second 16 kHz mono 16-bit WAV chunks streamed via `ChannelClient`; waiting recordings are never
   deleted by age and show on the Record screen with Send now and Discard), and offline queueing (`WatchQueueLogic.kt`).
   The exported activity starts Talk without a tap only for its own tile (a private launch key in the tile's extras) or
-  the system's long-press assistant; other apps' launches open the Talk screen. Watch tiles and complications never poll (`freshnessIntervalMillis = 0`). Each meeting WAV chunk
+  the system's long-press assistant; other apps' launches open the Talk screen. Watch tiles and complications never poll (`freshnessIntervalMillis = 0`);
+  opening the app, the To-dos tile or the complication on to-dos older than 15 minutes (or none yet, shown as
+  **Updating…**) sends one `/machine/wear/refresh`, at most once a minute (`PhoneBridge.refreshIfStale`). Each meeting WAV chunk
   is deleted from watch and phone private storage (`noBackupFilesDir`) as soon as the Machine confirms receipt.
 - **Machine side** (`machine/app/wear.py`): owner-only `wear_todos`, `wear_meeting_chunk` (transcribes with voice
   input's own engine choice, `VoiceApp.voice_transcribe`, and discards audio immediately), and `wear_meeting_finish`

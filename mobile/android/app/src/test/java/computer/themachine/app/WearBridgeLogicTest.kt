@@ -142,6 +142,40 @@ class WearBridgeLogicTest {
     }
 
     @Test
+    fun addByVoiceGoesToItsOwnMachineOnceWithTitleBackAndUndo() {
+        val (logic, machine, pair) = build()
+        val watch = pair.second
+        val add = mapOf("id" to "wear-add-12345678", "text" to "Call the plumber", "pairing" to machineA)
+
+        machine.answers["wear_add"] = WearBridgeLogic.Answer(0, null) // Machine unreachable: kept on the watch, same id
+        logic.handleAdd("watch-1", add)
+        var ack = watch.sent.last().third
+        assertEquals(listOf(false, false, false), listOf(ack["ok"], ack["permanent"], ack["dropped"]))
+
+        machine.answers["wear_add"] = WearBridgeLogic.Answer(200, mapOf("id" to todoA, "title" to "Call the plumber"))
+        logic.handleAdd("watch-1", add)
+        ack = watch.sent.last().third
+        assertEquals(WearBridgeLogic.PATH_ADD_ACK, watch.sent.last().second)
+        assertEquals(listOf(true, todoA, "Call the plumber"), listOf(ack["ok"], ack["todo_id"], ack["title"]))
+        assertEquals(listOf(mapOf<String, Any?>("id" to "wear-add-12345678", "text" to "Call the plumber")),
+            machine.actions.filter { it.first == "wear_add" }.map { it.second }.distinct())
+
+        logic.handleAdd("watch-1", add + ("pairing" to machineB)) // made for another Machine: never goes here
+        assertEquals(true, watch.sent.last().third["dropped"])
+        logic.handleAdd("watch-1", add + ("text" to "  "))
+        assertEquals(true, watch.sent.last().third["permanent"])
+        assertEquals(2, machine.actions.count { it.first == "wear_add" }) // neither of those two reached the Machine
+
+        logic.handleUndoAdd("watch-1", mapOf("id" to "wear-add-12345678", "pairing" to machineA))
+        ack = watch.sent.last().third
+        assertEquals(listOf(true, true), listOf(ack["undo"], ack["ok"]))
+        assertEquals(mapOf<String, Any?>("id" to "wear-add-12345678"), machine.actions.last { it.first == "wear_undo_add" }.second)
+        machine.answers["wear_undo_add"] = WearBridgeLogic.Answer(400, mapOf("error" to "Too late to undo. Mark it done instead."))
+        logic.handleUndoAdd("watch-1", mapOf("id" to "wear-add-12345678", "pairing" to machineA))
+        assertEquals("Too late to undo. Mark it done instead.", watch.sent.last().third["error"])
+    }
+
+    @Test
     fun decideKeepsTransientFailuresQueuedAndSaysWhyOnRefusal() {
         val (logic, machine, pair) = build()
         val watch = pair.second
@@ -303,5 +337,14 @@ class WearBridgeLogicTest {
         assertTrue(audio.allSessions().isEmpty())
         assertEquals(1, watch.snapshots.size)
         assertFalse(watch.snapshots[0].signedIn)
+    }
+
+    @Test
+    fun audioIsBase64EncodedAsJavasOwnOnEveryAndroidVersion() {
+        val random = java.util.Random(7)
+        for (size in listOf(0, 1, 2, 3, 4, 5, 64, 1001)) {
+            val bytes = ByteArray(size).also { random.nextBytes(it) }
+            assertEquals(java.util.Base64.getEncoder().encodeToString(bytes), WearBridgeLogic.base64(bytes))
+        }
     }
 }

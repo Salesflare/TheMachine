@@ -34,6 +34,8 @@ class WearBridgeService : WearableListenerService() {
             WearSync.ensurePeriodic(app)
             when (path) {
                 WearBridgeLogic.PATH_DECIDE -> logic.handleDecide(nodeId, payload)
+                WearBridgeLogic.PATH_ADD -> logic.handleAdd(nodeId, payload)
+                WearBridgeLogic.PATH_UNDO_ADD -> logic.handleUndoAdd(nodeId, payload)
                 WearBridgeLogic.PATH_REFRESH -> logic.refreshTodos(force = true)
                 WearBridgeLogic.PATH_MEETING_FINISH -> {
                     if (!logic.handleMeetingFinish(nodeId, payload)) {
@@ -89,9 +91,9 @@ class WearBridgeService : WearableListenerService() {
         executor.execute {
             if (capabilityInfo.nodes.isEmpty()) {
                 WearSync.cancelPeriodic(app)
-            } else {
+            } else { // the watch app just installed or came back: its to-dos now, not after the phone app opens
                 WearSync.ensurePeriodic(app)
-                WearSync.logic(app).refreshTodos(force = false)
+                WearSync.logic(app).refreshTodos(force = true)
             }
         }
     }

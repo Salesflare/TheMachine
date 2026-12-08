@@ -167,10 +167,11 @@ class NewCardsApp:
                 'task': card_task(card), 'note': note, 'about': agent_about(card, views), 'history': agent_history(*chat, skip=note),
                 'message_kinds': [v['kind'] for v in views]}
 
-    def new_card(self, args):
+    def new_card(self, args, suggestion_id=None):
         """New card: what the owner typed, with optional Work or Personal, a due date (YYYY-MM-DD; the dashboard reads
         "Friday" or "in 2 weeks" into one) and, when the owner gave a time ("15:00", "in 2 hours"), due_at, people, organizations or a project from the Graph, and messages to attach (mail, Slack, WhatsApp, any kind: message_hits).
-        It is a normal card (Store.owner_card); the next review fills it in."""
+        It is a normal card (Store.owner_card); the next review fills it in. suggestion_id: the id it takes, from the
+        caller (never the request's args): a watch's add asks again under the same one when its first answer got lost."""
         accounts = self.config.get('accounts', [])
         if not accounts:
             raise OwnerError('Connect a source first')
@@ -234,7 +235,8 @@ class NewCardsApp:
                 texts = chat_files.texts(db, self.config, draft, files)
         saved = self.store.owner_card(args.get('text'), account, work=work, due=due, about=about, attach=attach, project=project,
                                       files=(draft, files) if files else None, due_at=due_at,
-                                      area_open=area_open, file_texts=texts, via=args.get('via'))
+                                      area_open=area_open, file_texts=texts, via=args.get('via'),
+                                      suggestion_id=suggestion_id)
         if attach:  # a message a review read and left without a to-do: a miss the learning loop reads (missed_work.passed_over)
             with self.store.connect() as db:
                 db.execute('BEGIN IMMEDIATE')

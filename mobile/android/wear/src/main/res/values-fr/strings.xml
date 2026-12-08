@@ -33,6 +33,17 @@
     <string name="todos_count_label">Tâches</string>
     <string name="todos_more">+%1$d de plus</string>
     <string name="todos_empty">Tout est à jour</string>
+    <string name="todos_updating">Mise à jour…</string>
+    <string name="add_todo">Ajouter une tâche</string>
+    <string name="add_prompt">Qu’y a-t-il à faire ?</string>
+    <string name="add_adding">Ajout…</string>
+    <string name="add_added">Ajoutée</string>
+    <string name="add_undone">Annulé</string>
+    <string name="add_failed">Non ajoutée</string>
+    <string name="add_waiting_phone">Elle ira à votre Machine quand votre téléphone sera de retour.</string>
+    <string name="add_not_heard">Je n’ai pas compris.</string>
+    <string name="add_no_voice">Cette montre n’a pas de saisie vocale.</string>
+    <string name="tile_add_desc">Dites une tâche et votre Machine l’ajoute</string>
     <string name="todo_due">Échéance %1$s</string>
     <string name="action_mark_done">Marquer comme fait</string>
     <string name="action_snooze">Mettre en attente</string>

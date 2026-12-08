@@ -33,6 +33,17 @@
     <string name="todos_count_label">Attività</string>
     <string name="todos_more">+%1$d altre</string>
     <string name="todos_empty">Tutto fatto</string>
+    <string name="todos_updating">Aggiornamento…</string>
+    <string name="add_todo">Aggiungi attività</string>
+    <string name="add_prompt">Cosa c\'è da fare?</string>
+    <string name="add_adding">Aggiunta…</string>
+    <string name="add_added">Aggiunta</string>
+    <string name="add_undone">Annullato</string>
+    <string name="add_failed">Non aggiunta</string>
+    <string name="add_waiting_phone">Arriva alla tua Machine quando il telefono torna disponibile.</string>
+    <string name="add_not_heard">Non ho capito.</string>
+    <string name="add_no_voice">Questo orologio non ha l\'input vocale.</string>
+    <string name="tile_add_desc">Di\' un\'attività e la tua Machine la aggiunge</string>
     <string name="todo_due">Scadenza %1$s</string>
     <string name="action_mark_done">Segna come fatta</string>
     <string name="action_snooze">Posticipa</string>

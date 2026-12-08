@@ -17,7 +17,7 @@ import androidx.wear.watchface.complications.datasource.ComplicationRequest
 import androidx.wear.watchface.complications.datasource.SuspendingComplicationDataSourceService
 
 /**
- * Watch face complication displaying the count of "For you" to-dos from the Machine.
+ * Watch face complication displaying the count of "For you" to-dos from the Machine. A tap opens the app's Home.
  * Updated purely via DataClient pushes from the phone (UPDATE_PERIOD_SECONDS = 0 in manifest).
  */
 class TodoCountComplicationService : SuspendingComplicationDataSourceService() {
@@ -25,15 +25,18 @@ class TodoCountComplicationService : SuspendingComplicationDataSourceService() {
 
     override suspend fun onComplicationRequest(request: ComplicationRequest): ComplicationData? {
         WatchStore.init(applicationContext)
+        PhoneBridge.refreshIfStale(applicationContext) // the watch face asks: fresh ones from the phone when these are stale
         val state = WatchStore.currentTodos(applicationContext)
-        return buildData(request.complicationType, state.count, state.signedIn)
+        return buildData(request.complicationType, state.count, state.signedIn, state.updating)
     }
 
-    private fun buildData(type: ComplicationType, count: Int, signedIn: Boolean): ComplicationData? {
-        val countText = WatchProtocol.formatComplicationCount(count, signedIn)
+    private fun buildData(type: ComplicationType, count: Int, signedIn: Boolean, updating: Boolean = false): ComplicationData? {
+        val countText = WatchProtocol.formatComplicationCount(count, signedIn, updating)
         val label = getString(R.string.complication_label)
         val desc = if (!signedIn) {
             getString(R.string.sign_in_on_phone)
+        } else if (updating) {
+            getString(R.string.todos_updating)
         } else if (count == 0) {
             getString(R.string.complication_empty)
         } else {
@@ -44,7 +47,7 @@ class TodoCountComplicationService : SuspendingComplicationDataSourceService() {
             this,
             201,
             Intent(this, MainActivity::class.java).apply {
-                putExtra(MainActivity.EXTRA_ROUTE, MainActivity.ROUTE_TODOS)
+                putExtra(MainActivity.EXTRA_ROUTE, MainActivity.ROUTE_HOME) // Home: the owner picks what to do there
                 addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_NEW_TASK)
             },
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,

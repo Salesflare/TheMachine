@@ -33,6 +33,9 @@ import i18n
 from timeutil import local_day, local_tz, now
 
 ENTRIES = [
+    {'id': 'wear-add-todo', 'date': '2026-12-08', 'weight': 2, 'title': 'Add a to-do from your watch',
+     'text': 'Press Add a to-do on your Wear OS watch and say it. It reaches your Machine even when your phone was away.',
+     'art': 'siri'},
     {'id': 'wear-os-talk', 'date': '2026-12-07', 'weight': 2, 'title': 'Talk live on your Wear OS watch',
      'text': 'Go through your to-dos by voice from your watch, hear drafts read out in full, and send with a spoken yes and Undo.',
      'action': {'label': 'Open Apps', 'run': 'go-settings-apps'}, 'art': 'siri'},

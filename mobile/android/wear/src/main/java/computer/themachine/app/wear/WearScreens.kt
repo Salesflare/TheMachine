@@ -172,7 +172,8 @@ private fun StatusChip(text: String, tint: Color, iconRes: Int) {
 }
 
 /**
- * Main screen: one-press Talk, To-dos summary with count, and Record meeting (or live recording banner).
+ * Main screen: Add a to-do by voice first and biggest, then Talk, the To-dos summary with its count, and Record meeting
+ * (or the live recording banner).
  */
 @Composable
 fun HomeScreen(
@@ -188,6 +189,7 @@ fun HomeScreen(
     notice: String? = null,
     onNoticeClick: () -> Unit = {},
     pendingRecordings: Int = 0,
+    onAddClick: () -> Unit = {},
 ) {
     WearListScreen {
         item {
@@ -224,21 +226,47 @@ fun HomeScreen(
                 )
             }
         }
+        item {
+            // Add a to-do (the main action: one press, say it, added)
+            Button(
+                onClick = onAddClick,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(64.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = WearColors.Primary,
+                    contentColor = WearColors.OnPrimary,
+                ),
+                icon = {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_add),
+                        contentDescription = null,
+                        modifier = Modifier.size(26.dp),
+                    )
+                },
+                label = {
+                    Text(
+                        text = stringResource(R.string.add_todo),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        fontWeight = FontWeight.SemiBold,
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                },
+            )
+        }
         if (liveTalkState !is LiveTalkUiState.Live) {
             item {
-                // Talk live (primary button: starts sidebar Talk through For you)
-                Button(
+                // Talk live: starts sidebar Talk through For you
+                FilledTonalButton(
                     onClick = onTalkClick,
                     modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = WearColors.Primary,
-                        contentColor = WearColors.OnPrimary,
-                    ),
                     icon = {
                         Icon(
                             painter = painterResource(R.drawable.ic_wave),
                             contentDescription = null,
-                            modifier = Modifier.size(22.dp),
+                            tint = WearColors.Primary,
+                            modifier = Modifier.size(20.dp),
                         )
                     },
                     label = {
@@ -263,9 +291,10 @@ fun HomeScreen(
                 !todosState.signedIn -> stringResource(R.string.sign_in_on_phone)
                 todosState.todos.isNotEmpty() -> todosState.todos.first().title
                 !phoneConnected -> stringResource(R.string.phone_not_connected)
+                todosState.updating -> stringResource(R.string.todos_updating)
                 else -> stringResource(R.string.todos_empty)
             }
-            val countBadge = if (todosState.signedIn) "${stringResource(R.string.todos_label)} · ${todosState.count}" else stringResource(R.string.todos_label)
+            val countBadge = if (todosState.signedIn && !todosState.updating) "${stringResource(R.string.todos_label)} · ${todosState.count}" else stringResource(R.string.todos_label)
             FilledTonalButton(
                 onClick = onTodosClick,
                 modifier = Modifier.fillMaxWidth(),
@@ -957,7 +986,7 @@ fun TodosListScreen(
     WearListScreen {
         item {
             ListHeader {
-                val title = if (todosState.signedIn) {
+                val title = if (todosState.signedIn && !todosState.updating) {
                     "${stringResource(R.string.todos_label)} · ${todosState.count}"
                 } else {
                     stringResource(R.string.todos_label)
@@ -977,7 +1006,7 @@ fun TodosListScreen(
         if (todosState.signedIn && todosState.todos.isEmpty()) {
             item {
                 Text(
-                    text = stringResource(R.string.todos_empty),
+                    text = stringResource(if (todosState.updating) R.string.todos_updating else R.string.todos_empty),
                     color = WearColors.OnSurfaceDim,
                     style = MaterialTheme.typography.bodyMedium,
                     textAlign = TextAlign.Center,
@@ -1497,4 +1526,121 @@ private fun recordingLabel(startedAt: String): String {
         locale,
     ).format(at)
     return stringResource(R.string.record_pending_at, text)
+}
+
+/**
+ * Add a to-do: the short confirmation after the owner said it. Adding (with a line when it waits on the watch for the
+ * phone), Added with the to-do's title, Undone, or why it wasn't added. Undo while it's new; Done goes home.
+ */
+@Composable
+fun AddScreen(
+    state: AddUiState,
+    onUndo: () -> Unit,
+    onDone: () -> Unit,
+    onTryAgain: () -> Unit,
+) {
+    val heading = when (state) {
+        is AddUiState.Adding, AddUiState.Idle -> stringResource(R.string.add_adding)
+        is AddUiState.Added, is AddUiState.Undoing -> stringResource(R.string.add_added)
+        AddUiState.Undone -> stringResource(R.string.add_undone)
+        is AddUiState.Failed -> stringResource(R.string.add_failed)
+    }
+    val words = when (state) {
+        is AddUiState.Adding -> state.text
+        is AddUiState.Added -> state.title
+        is AddUiState.Undoing -> state.title
+        is AddUiState.Failed -> state.message
+        else -> ""
+    }
+    WearListScreen {
+        item {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 4.dp, vertical = 4.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                if (state is AddUiState.Added || state is AddUiState.Undoing) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_check),
+                        contentDescription = null,
+                        tint = WearColors.Primary,
+                        modifier = Modifier.size(28.dp),
+                    )
+                    Spacer(Modifier.height(4.dp))
+                }
+                Text(
+                    text = heading,
+                    color = if (state is AddUiState.Failed) WearColors.OfflineAmber else WearColors.Primary,
+                    style = MaterialTheme.typography.titleSmall,
+                    textAlign = TextAlign.Center,
+                )
+                if (words.isNotEmpty()) {
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = words,
+                        color = WearColors.OnSurface,
+                        style = if (state is AddUiState.Failed) MaterialTheme.typography.bodySmall else MaterialTheme.typography.titleMedium,
+                        textAlign = TextAlign.Center,
+                        maxLines = 4,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                if (state is AddUiState.Adding && state.queued) {
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = stringResource(R.string.add_waiting_phone),
+                        color = WearColors.OnSurfaceDim,
+                        style = MaterialTheme.typography.labelSmall,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+            }
+        }
+        if (state is AddUiState.Adding || state is AddUiState.Added || state is AddUiState.Undoing) {
+            item {
+                FilledTonalButton(
+                    onClick = onUndo,
+                    enabled = state !is AddUiState.Undoing,
+                    modifier = Modifier.fillMaxWidth(),
+                    icon = {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_undo),
+                            contentDescription = null,
+                            tint = WearColors.Primary,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    },
+                    label = { Text(text = stringResource(R.string.talk_undo)) },
+                )
+            }
+        }
+        if (state is AddUiState.Failed) {
+            item {
+                Button(
+                    onClick = onTryAgain,
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = WearColors.Primary,
+                        contentColor = WearColors.OnPrimary,
+                    ),
+                    icon = {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_add),
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    },
+                    label = { Text(text = stringResource(R.string.talk_try_again), fontWeight = FontWeight.SemiBold) },
+                )
+            }
+        }
+        item {
+            OutlinedButton(
+                onClick = onDone,
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text(text = stringResource(R.string.done_button)) },
+            )
+        }
+    }
 }

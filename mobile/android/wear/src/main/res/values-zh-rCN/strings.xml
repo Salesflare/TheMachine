@@ -33,6 +33,17 @@
     <string name="todos_count_label">待办</string>
     <string name="todos_more">还有%1$d条</string>
     <string name="todos_empty">已全部处理</string>
+    <string name="todos_updating">正在更新…</string>
+    <string name="add_todo">添加待办</string>
+    <string name="add_prompt">要做什么？</string>
+    <string name="add_adding">正在添加…</string>
+    <string name="add_added">已添加</string>
+    <string name="add_undone">已撤销</string>
+    <string name="add_failed">未添加</string>
+    <string name="add_waiting_phone">手机恢复连接后会发送到 Machine。</string>
+    <string name="add_not_heard">没听清。</string>
+    <string name="add_no_voice">这块手表没有语音输入。</string>
+    <string name="tile_add_desc">说出待办，Machine 会添加</string>
     <string name="todo_due">截止 %1$s</string>
     <string name="action_mark_done">标记为已完成</string>
     <string name="action_snooze">稍后处理</string>
