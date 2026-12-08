@@ -102,6 +102,68 @@ class StatusKept(unittest.TestCase):
         self.assertEqual(len(out), 6)
         self.assertEqual(len(self.builds), 1, 'six tabs asking at once: one build')
 
+    # A busy Machine commits every few seconds (the Network's rounds, syncs, reviews): builds ran back to back, and a request
+    # that came during one waited for it and then for its own, up to 45 s, past the desktop robot's 20 s
+    def slow_first_build(self):
+        built, building, release = self.app.status_built, threading.Event(), threading.Event()
+
+        def slow(done):
+            if not building.is_set():
+                building.set(); release.wait(10)
+            return built(done)
+        self.app.status_built = slow
+        return building, release
+
+    def asked(self):
+        out = []
+        thread = threading.Thread(target=lambda: out.append(self.status()))
+        thread.start()
+        return thread, out
+
+    def test_a_request_while_a_build_runs_takes_the_kept_one_at_once(self):
+        before = self.status()
+        building, release = self.slow_first_build()
+        self.addCleanup(release.set)
+        self.store.commit_page('work', {}, [mail(1)])  # a worker's commit: a build is due
+        first, _ = self.asked(); self.assertTrue(building.wait(10))
+        self.store.commit_page('work', {}, [mail(2)])  # and another one while it runs
+        late, out = self.asked(); late.join(2)
+        self.assertFalse(late.is_alive(), 'never queued behind the build that runs')
+        self.assertEqual(out[0]['suggestions'], before['suggestions'])
+        release.set(); first.join(10)
+        self.assertEqual(len(self.builds), 1)
+
+    def test_after_the_owner_acted_a_request_waits_for_a_build_begun_after(self):
+        before = self.status()
+        building, release = self.slow_first_build()
+        self.addCleanup(release.set)
+        self.store.commit_page('work', {}, [mail(1)])
+        first, _ = self.asked(); self.assertTrue(building.wait(10))
+        self.app.status_written()  # the owner's action, while the build runs
+        with self.store.connect() as db:
+            ids = [r['id'] for r in db.execute('SELECT id FROM events')]
+        self.store.suggest('todo-1', 'Reply to Sam', 'Body', ids[:1])
+        self.app.status_written()
+        late, out = self.asked(); late.join(0.5)
+        self.assertTrue(late.is_alive(), 'neither the kept one nor the running build: both began before the action')
+        release.set(); first.join(10); late.join(10)
+        self.assertEqual(len(out[0]['suggestions']), len(before['suggestions']) + 1, 'with what the owner just did')
+        self.assertEqual(len(self.builds), 2)
+
+    def test_a_request_after_a_build_begun_after_the_action_takes_that_one(self):
+        self.status()
+        self.app.status_written()
+        building, release = self.slow_first_build()
+        self.addCleanup(release.set)
+        self.store.commit_page('work', {}, [mail(1)])
+        first, _ = self.asked(); self.assertTrue(building.wait(10))
+        self.store.commit_page('work', {}, [mail(2)])  # a worker's commit during it
+        late, out = self.asked(); late.join(0.5)
+        self.assertTrue(late.is_alive(), 'the kept one began before the action')
+        release.set(); first.join(10); late.join(10)
+        self.assertEqual(len(out), 1)
+        self.assertEqual(len(self.builds), 1, 'the build that ran began after the action: no second one')
+
     def test_settings_only_parts_come_from_settings_views(self):
         status = self.status()
         for key in SETTINGS_ONLY:
@@ -153,6 +215,38 @@ class StatusKept(unittest.TestCase):
         self.status()
         self.assertIsNone(self.app.status_recent(None))
         self.assertNotIn('_kept', self.status())
+
+
+class OwnerActionMarks(unittest.TestCase):
+    """The web server marks the owner's own actions (StatusApp.status_written) as they start and end; an agent's does not."""
+    def setUp(self):
+        import assistant as a
+        import served
+        self.temp = tempfile.TemporaryDirectory(); self.addCleanup(self.temp.cleanup)
+        self.app = object.__new__(a.App)
+        self.app.store, self.app.token, self.app.stop = a.Store(Path(self.temp.name) / 'events.sqlite'), 'test-token', threading.Event()
+        self.app.graph_dirty, self.app.owner_token = threading.Event(), 'owner-key'
+        self.app.config = {'accounts': [], 'tailscale_owner': 'owner@example.com', 'dashboard_host': 'machine.example:8443',
+                           'port': 0, 'http_timeout': 1, 'digest_at': '08:30'}
+        self.marks = []
+        marking = patch.object(a.App, 'status_written', lambda app: self.marks.append(time.monotonic())); marking.start(); self.addCleanup(marking.stop)
+        self.port = served.serve(self, a)
+
+    def post(self, headers):
+        import http.client
+        import json
+        conn = http.client.HTTPConnection('127.0.0.1', self.port, timeout=10)
+        conn.request('POST', '/api/action', json.dumps({'action': 'whats_new_seen', 'args': {}}), {'Content-Type': 'application/json', **headers})
+        response = conn.getresponse(); response.read(); conn.close()
+        return response.status
+
+    def test_a_dashboard_action_marks_and_an_agent_s_does_not(self):
+        from machine.web.serving import dashboard_csrf
+        self.assertEqual(self.post({'Host': 'machine.example:8443', 'Tailscale-User-Login': 'owner@example.com',
+                                    'Origin': 'https://machine.example:8443', 'X-CSRF-Token': dashboard_csrf('test-token', 'owner@example.com')}), 200)
+        self.assertEqual(len(self.marks), 2, 'as it starts and as it ends')
+        self.post({'Authorization': 'Bearer test-token'})
+        self.assertEqual(len(self.marks), 2)
 
 
 if __name__ == '__main__':

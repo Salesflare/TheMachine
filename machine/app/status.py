@@ -390,22 +390,34 @@ class StatusApp:
             stamps.watch(db, [t for t in status_tables(db) if stamps.IDENTIFIER.fullmatch(t)])
             stamps.watch_activity_opened(db)  # STATUS_NARROW's part: activity_seen's opens of a to-do
 
+    def status_written(self):
+        """The owner's dashboard or app posted an action (api/action, called as it starts and as it ends): a status asked
+        after it waits for a build begun after it (status_kept), so what they just did shows."""
+        self.__dict__['_status_written'] = time.monotonic()
+
     def status_kept(self, done):
         """The status as built from the database and config (status_built), kept until either changes: the dashboard
         asks on every load, poll and action, and from each open tab, and built each one in full (half a second quiet, up
         to half a minute while the Machine was busy). One build at a time: a request that comes while one runs waits for
         it, and takes it when nothing changed since or when it started after the request came; a change during a build
-        makes the next request build again. Shared by threads; handed out as is, so status_fresh copies what it changes."""
+        makes the next request build again. While a build runs, a request takes the kept one at once when the owner did
+        nothing since it began (status_written) and it is under STATUS_RECENT old: on a busy Machine the Network, syncs
+        and reviews commit every few seconds, so builds ran back to back and each request waited for the one running
+        and then its own (up to 45 s, past the desktop robot's 20 s). Shared by threads; handed out as is, so
+        status_fresh copies what it changes."""
         kept = self.__dict__.setdefault('_status_kept', {'lock': threading.Condition(), 'busy': False, 'last': None})
-        came = time.monotonic()
+        came, written, waited = time.monotonic(), self.__dict__.get('_status_written', float('-inf')), False
         with kept['lock']:
             while True:
                 mark, last = self.status_mark(done, kept), kept['last']
                 if last and last['done'] == done and mark is not None and (last['mark'] == mark or last['started'] >= came):
                     return last['result']
+                if (kept['busy'] or waited) and last and last['done'] == done and last['started'] > max(written, came - STATUS_RECENT):
+                    return last['result']  # the build that runs (or just ran) is for the next ask
                 if not kept['busy']:
                     break
                 kept['lock'].wait(30)
+                waited = True
             kept['busy'], started = True, time.monotonic()
         result = None
         try:
