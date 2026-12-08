@@ -50,13 +50,13 @@ something that never holds per-row history state in Python gets there.
     owner wrote to. It keeps the text, and the main loop parses it again one row at a time.
   - `Keys.see` keeps a message's name groups only when one name is on two identities.
   - Peak at 240k: 1335 → 1097 MB, with the Graph equal.
-- **(0b): free per-event entries after their last reader.** `Keys.named_on` goes after joins; `per_event` and
+- **(0b): free per-event entries after their last reader** (#2581). `Keys.named_on` goes after joins; `per_event` and
   `signal_events` go after sides.
-- **(0c): diff the per-event tables in SQL.** `graph_events` and `graph_history_events` go through a temporary table,
+- **(0c): diff the per-event tables in SQL** (#2582). `graph_events` and `graph_history_events` go through a temporary table,
   so the build no longer holds the new rows and the old ones as two dictionaries at publish.
 
-Together, (0a) to (0c) reach about 950 MB at 240k: a fixed-seed prototype measured 964. That is not under 500, which
-is what step (1) is for.
+Measured together, with the Graph equal to main's: 504 → 381 MB at 60k and 1337 → 823 MB at 240k. 60k is under the
+target; 240k is not, and step (1) is for that.
 
 ## Step (1): history folded once, read as totals
 
