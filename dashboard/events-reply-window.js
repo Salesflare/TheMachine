@@ -7,7 +7,7 @@
 // Activity and settles like any sent draft. When that confirm doesn't go through, the reply waits in a to-do of its
 // own; no to-do is made otherwise. A lazy part (dashboard_parts.LAZY 'replywin', with events-reply.js): the viewer's Reply
 // and the Inbox's open it.
-async function openReply(id){let r;try{[r]=await Promise.all([sharePost('message_reply',{event:id}),lazyPart('compose')])}catch(e){errCaught(e);toast(e.message,true);return}
+async function openReply(id){let r;try{[r]=await Promise.all([sharePost('message_reply',{event:id}),lazyPart('compose')])}catch(e){errCaught(e);lazyRun('replyctx',()=>replyFail(e.message));return}
  const mail=r.kind==='email',d=$('#send-dialog'),c=$('#send-confirm');if(d.open)d.close();
  sendBatch=sendTask=sendRevision=null;sendDraft={kind:r.kind,compose:true,go:replySend,event:id,from:r.from,subject:r.subject||'',body:''};
  for(const x of ['send-step','send-recipients','send-bounce','send-files','send-ask','send-ask-open','send-edit','send-mailapp'])$('#'+x).hidden=true;
@@ -18,7 +18,7 @@ async function openReply(id){let r;try{[r]=await Promise.all([sharePost('message
  // Draft it for me: only while this window is open
  const b=make('button',{type:'button',class:'ghost',id:'send-draft'},t('Draft it for me'));$('#send-cancel').before(b);d.addEventListener('close',()=>b.remove(),{once:true});
  b.onclick=async()=>{b.disabled=true;b.textContent=t('Drafting…');$('#send-error').textContent='';
-  try{const x=await sharePost('message_reply',{event:id,draft:true});sendDraft.body=x.body;if(mail)mailLoad(x.body);else $('#send-body').value=x.body}
+  try{const x=await sharePost('message_reply',{event:id,draft:true});sendDraft.body=x.body;if(mail)mailLoad(x.body);else{$('#send-body').value=x.body;$('#send-body').dispatchEvent(new Event('input'))}}
   catch(e){errCaught(e);$('#send-error').textContent=e.message}b.disabled=false;b.textContent=t('Draft it for me')};
  d.showModal();editSend();lazyRun('replyctx',()=>replyContext(id))}  // the conversation over the box
 // Send: what the window shows, kept as the reply's draft, then that exact revision confirmed

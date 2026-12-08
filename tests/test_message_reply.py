@@ -151,7 +151,8 @@ CHANNELS = [  # (account, service, kind, metadata of the conversation, [(minutes
     ('li', 'linkedin', 'linkedin.message', {'conversation_id': 'li-1', 'chat_name': 'Sam Lee'},
      [(120, True, 'Thanks for connecting, Sam.'), (50, False, 'Happy to talk next week about the pilot.')]),
     ('tg', 'telegram', 'telegram.message', {'chat_id': '7001', 'chat_kind': 'private', 'chat_name': 'Ivo Lark'},
-     [(45, False, 'Are we still on for Friday?'), (44, False, 'I can bring the projector')]),
+     # a long chat: the window shows what is around the last message, and older ones as it's scrolled up
+     [(75 - i, i % 3 == 0, f'Planning note {i + 1}') for i in range(28)] + [(45, False, 'Are we still on for Friday?'), (44, False, 'I can bring the projector')]),
     ('sg', 'signal', 'signal.message', {'chat_id': 'sig-1', 'chat_kind': 'private', 'chat_name': 'Nell Ortiz'},
      [(40, False, 'The keys are under the mat'), (39, True, 'Perfect, thanks!')]),
     ('tm', 'teams', 'teams.message', {'chat_id': '19:abc@thread.v2', 'chat_kind': 'oneOnOne', 'chat_name': 'Kai Moreno'},
@@ -200,7 +201,14 @@ def dump_channels(folder, now='2026-12-08T15:00:00+00:00'):
         db.execute("INSERT INTO identity_names(identifier,name,checked_at) VALUES('slack:U09RAEFENN','Rae Fenn','2026-12-08')")
     inbox_page = json.loads(json.dumps(app.inbox_page({})))
     ids = [r['id'] for r in inbox_page['items']]
-    return json.dumps({'inbox': inbox_page, 'originals': {f'event={i}': asked(app, f'event={i}')[1] for i in ids},
+    found = {f'event={i}': asked(app, f'event={i}')[1] for i in ids}
+    for i in ids:  # scrolled up: older ones, page by page, as the window asks for them
+        query, around = f'event={i}', found[f'event={i}']['around']
+        while around and around.get('earlier'):
+            query = f'event={i}&before={next(o["event_id"] for o in around["before"] if o.get("event_id") is not None)}'
+            found[query] = asked(app, query)[1]
+            around = found[query]['around']
+    return json.dumps({'inbox': inbox_page, 'originals': found,
                        'reply': {i: app.action('message_reply', {'event': i}, owner_dashboard=True) for i in ids}})
 
 

@@ -129,7 +129,7 @@ LAZY_WITH = {
     'obsidian': ('connections',),  # the same
     'kept': ('compose', 'followups'),  # only while their dialogs are open
     'replywin': ('compose',),  # openReply waits for it
-    'replyctx': ('compose',),  # drawn only into openReply's open window
+    'replyctx': ('compose',),  # replyContext draws only into openReply's open window (replyFail uses none of compose's)
     'keptbox': ('kept', 'newtodo'),  # waits for Kept; New to-do's chips only for its own box
     'backup': ('settings',),  # an EXPORT_OPTIONS entry: Settings, Export asks for it
     'restored': ('backup', 'settings'),  # asked for by Settings, Export once the backup part is in; wraps its EXPORT_OPTIONS entry

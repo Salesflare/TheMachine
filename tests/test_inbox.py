@@ -162,6 +162,21 @@ class Inbox(unittest.TestCase):
                          {sent: (True, 'follow_up'), wa: (True, 'follow_up'), dm: (True, 'follow_up'), post: (True, '')})  # a channel post names no one
         self.assertEqual((got[dm]['who'], got[post]['who']), ('Rae Fenn', '#general'))  # never "Unknown sender" or an id
 
+    def test_a_row_never_says_its_senders_name_twice(self):
+        # "Dana Fox  Dana Fox: Can I..." reads as "Dana Fox  Can I...", on any channel; a name that only starts the same is kept
+        ACCOUNTS.append({'id': 'ic', 'service': 'intercom', 'boundary': 'work:Lumen'})
+        self.addCleanup(ACCOUNTS.pop)
+        ic, wa = self.add(
+            {'account_id': 'ic', 'source_id': 'ic1', 'kind': 'intercom.conversation', 'occurred_at': (NOW - dt.timedelta(minutes=5)).isoformat(),
+             'title': 'Billing question', 'body': 'Dana Fox: Can I change my plan mid-month?', 'deleted': False,
+             'metadata': {'conversation_id': 'ic-1', 'contact_name': 'Dana Fox', 'from_name': 'Dana Fox', 'last_author_type': 'user'}},
+            chat('ivo lark: bringing snacks', 'g2', sender_display='Ivo Lark'))
+        got = {r['id']: (r['who'], r['what']) for r in self.page()['items']}
+        self.assertEqual(got[ic], ('Dana Fox', 'Can I change my plan mid-month?'))
+        self.assertEqual(got[wa], ('Ivo Lark', 'bringing snacks'))
+        self.assertEqual(inbox.unnamed('Dana Foxworth: hi', 'Dana Fox'), 'Dana Foxworth: hi')
+        self.assertEqual(inbox.unnamed('Dana Fox:', 'Dana Fox'), 'Dana Fox:')  # nothing after it: kept as it is
+
     def test_waiting_on_me_leaves_out_what_only_copied_the_owner(self):
         to_me, cc = self.add(mail('Mila Under <mila@north.example>', 'Quote', 'q'),
                              mail('Rae Fenn <rae@delta.example>', 'Status', 's', to='Kim Low <kim@delta.example>', cc=OWNER))

@@ -260,6 +260,13 @@ def page(db, accounts, own, slack_ids=(), cursor='', show='all', channel='', are
             **({} if before else {'channels': channels(accounts)})}
 
 
+def unnamed(what, who):
+    """A row's first words without its sender's name in front ("Dana Fox: Can I..." under Dana Fox): the row names them."""
+    name = ' '.join(str(who or '').split())
+    rest = what[len(name) + 1:].strip() if name and what[:len(name) + 1].casefold() == (name + ':').casefold() else ''
+    return rest or what
+
+
 def _rows(db, items, accounts):
     """The page's rows as the dashboard draws them: the newest message's kind, account and time, who, the subject or
     first words in plain text, what came of it, and whether Reply fits (machine/reply_target.py, as the message viewer's)."""
@@ -280,7 +287,7 @@ def _rows(db, items, accounts):
             what = check_now._who_and_what({**shown, 'title': shown.get('title') or ''}, meta)[1]
         who = message_view.name_only(_who(row, meta, mine, names), names)
         out.append({'id': row['id'], 'kind': row['kind'], 'account': row['account_id'], 'at': row['occurred_at'],
-                    'who': who or '', 'what': what[:160], 'mine': bool(mine), 'channel': channel_of(row['kind']),
+                    'who': who or '', 'what': unnamed(what, who)[:160], 'mine': bool(mine), 'channel': channel_of(row['kind']),
                     'reply': ('follow_up' if mine else 'reply') if reply_target.target(row['kind'], row['account_id'], meta, row['title'], mine, accounts) else '',
                     **found})
     return out
