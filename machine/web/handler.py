@@ -1392,10 +1392,16 @@ def make_handler(app):
                         request['args']['automated'] = bool(AUTOMATED_AGENT.search(self.headers.get('User-Agent') or ''))
                     if request['action'] == 'push_subscribe':  # whether it can be the desktop app's computer
                         request['args']['computer'] = desk.computer(self.headers.get('User-Agent'))
-                # an agent's call: the run it works for, as the plugin named it (run_stamp.py), out of its arguments
-                with decision_rows.tapped(request.get('args') if dashboard else None, self.headers.get('User-Agent')), \
-                        run_stamp.bound(None if dashboard else request.get('args')):
-                    result = app.action(request['action'], request.get('args', {}), owner_dashboard=bool(dashboard))
+                if dashboard:  # the owner's own action: the status asked after it shows it (status_written), as it starts and ends
+                    app.status_written()
+                try:
+                    # an agent's call: the run it works for, as the plugin named it (run_stamp.py), out of its arguments
+                    with decision_rows.tapped(request.get('args') if dashboard else None, self.headers.get('User-Agent')), \
+                            run_stamp.bound(None if dashboard else request.get('args')):
+                        result = app.action(request['action'], request.get('args', {}), owner_dashboard=bool(dashboard))
+                finally:
+                    if dashboard:
+                        app.status_written()
                 # what a review, preparation or other agent reads names Slack members, never their ids
                 self.output(200, result if dashboard else app.store.slack_named_out(result))
             except (ValueError, KeyError, TypeError, sqlite3.OperationalError, sqlite3.IntegrityError) as error:
