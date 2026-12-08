@@ -118,8 +118,36 @@ class Lock(unittest.TestCase):
             self.assertLessEqual(graph._edits(db) - edits, 3)  # her row, not every row again
 
     def test_a_signal_on_a_node_twice_keeps_the_confirmed_label(self):
-        rows = [('project:1', 7, '2026-01-02', 1, 0), ('project:1', 7, '2026-01-03', 0, 0), ('project:1', 7, '2026-01-04', 1, 1)]
-        self.assertEqual(graph_publish._events(rows), {('project:1', 7): ('project:1', 7, '2026-01-02', 0, 1)})
+        """graph_events is diffed in SQL through a temporary table: rows on one node and signal merge (the first time,
+        a confirmed label over a probable one, direct when any is), the same rows again write nothing, and a row no
+        longer there goes."""
+        rows = [('project:1', 7, '2026-01-02', 1, 0), ('project:1', 7, '2026-01-03', 0, 0), ('project:1', 7, '2026-01-04', 1, 1),
+                ('project:1', 8, '2026-01-05', True, False)]
+        self.build()
+        with self.store.connect() as db:
+            db.execute('DELETE FROM graph_events')
+            self.assertEqual(graph_publish.replace(db, 'graph_events', rows), 2)
+            self.assertEqual(sorted(map(tuple, db.execute('SELECT * FROM graph_events'))),
+                             [('project:1', 7, '2026-01-02', 0, 1), ('project:1', 8, '2026-01-05', 1, 0)])
+            self.assertEqual(graph_publish.replace(db, 'graph_events', rows), 0)
+            self.assertEqual(graph_publish.replace(db, 'graph_events', rows[:3]), 1)
+            self.assertEqual(sorted(map(tuple, db.execute('SELECT * FROM graph_events'))), [('project:1', 7, '2026-01-02', 0, 1)])
+            self.assertIsNone(db.execute("SELECT 1 FROM sqlite_temp_master WHERE name='staged_graph_events'").fetchone())
+
+    def test_history_links_keep_the_first_row_for_a_node_and_write_only_what_changed(self):
+        from machine.store import graph_history
+        self.build()
+        with self.store.connect() as db:
+            graph_history.ensure(db)
+            rows = [('email:a@x.example', 1, '2025-01-01', 1), ('email:a@x.example', 1, '2025-02-01', 0), ('email:b@x.example', 2, '2025-03-01', 0)]
+            graph_history.publish(db, rows)
+            self.assertEqual(sorted(map(tuple, db.execute('SELECT * FROM graph_history_events'))),
+                             [('email:a@x.example', 1, '2025-01-01', 1), ('email:b@x.example', 2, '2025-03-01', 0)])
+            kept = sorted(map(tuple, db.execute('SELECT rowid,* FROM graph_history_events')))
+            graph_history.publish(db, rows)
+            self.assertEqual(sorted(map(tuple, db.execute('SELECT rowid,* FROM graph_history_events'))), kept)  # the same rows: none written again
+            graph_history.publish(db, rows[2:])
+            self.assertEqual(sorted(map(tuple, db.execute('SELECT * FROM graph_history_events'))), [('email:b@x.example', 2, '2025-03-01', 0)])
 
     def test_only_edits_to_the_graph_are_counted(self):
         with self.store.connect() as db:  # the triggers exist once a build ran: a sync's or the review's write is no edit

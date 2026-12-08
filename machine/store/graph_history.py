@@ -108,11 +108,15 @@ def advance(db, horizon, at, step=STEP):
 
 def publish(db, history_rows):
     """The node -> history row links of a build, in place of the last build's: only what changed is written, as most
-    builds (an owner edit) change few of them."""
-    wanted = {}
-    for node_id, event_id, at, direct in history_rows:
-        wanted.setdefault((node_id, event_id), (at, direct))
-    had = {(r[0], r[1]): (r[2], r[3]) for r in db.execute('SELECT node_id,event_id,at,direct FROM graph_history_events')}
-    db.executemany('DELETE FROM graph_history_events WHERE node_id=? AND event_id=?', [k for k in had if k not in wanted])
-    db.executemany('INSERT OR REPLACE INTO graph_history_events(node_id,event_id,at,direct) VALUES(?,?,?,?)',
-                   [(*k, *v) for k, v in wanted.items() if had.get(k) != v])
+    builds (an owner edit) change few of them. The rows go to a temporary table (the first for a node and row counts)
+    and the difference is taken in SQL: a year of them is never held as two dictionaries at once."""
+    db.execute('CREATE TEMP TABLE IF NOT EXISTS staged_history_events(node_id TEXT NOT NULL,event_id INTEGER NOT NULL,'
+               'at TEXT NOT NULL,direct INTEGER NOT NULL,PRIMARY KEY(node_id,event_id))')
+    db.execute('DELETE FROM temp.staged_history_events')
+    db.executemany('INSERT OR IGNORE INTO temp.staged_history_events(node_id,event_id,at,direct) VALUES(?,?,?,?)', history_rows)
+    db.execute('DELETE FROM graph_history_events WHERE NOT EXISTS (SELECT 1 FROM staged_history_events s '
+               'WHERE s.node_id=graph_history_events.node_id AND s.event_id=graph_history_events.event_id)')
+    db.execute('INSERT OR REPLACE INTO graph_history_events(node_id,event_id,at,direct) SELECT node_id,event_id,at,direct '
+               'FROM staged_history_events s WHERE NOT EXISTS (SELECT 1 FROM graph_history_events g WHERE g.node_id=s.node_id '
+               'AND g.event_id=s.event_id AND g.at IS s.at AND g.direct IS s.direct)')
+    db.execute('DROP TABLE temp.staged_history_events')

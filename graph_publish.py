@@ -34,21 +34,36 @@ UPDATES = {
 }
 
 
-def _events(rows):
-    """graph_events rows as the old INSERT ... ON CONFLICT left them: the first row's time, a confirmed label over a
-    probable one (min probable), direct when any row is (max direct)."""
-    out = {}
-    for row in rows:
-        key = (row[0], int(row[1]))
-        was = out.get(key)
-        out[key] = (key[0], key[1], row[2], int(row[3]), int(row[4])) if was is None else \
-            (*key, was[2], min(was[3], int(row[3])), max(was[4], int(row[4])))
-    return out
-
-
 def _same(value):
     """A value as SQLite gives it back: a bool is an integer there."""
     return int(value) if isinstance(value, bool) else value
+
+
+# graph_events, a row per node and signal (hundreds of thousands): the build's rows go to a temporary table, merged as
+# the old INSERT ... ON CONFLICT left them (the first row's time, a confirmed label over a probable one, direct when any row is), and the difference is taken in SQL, so the build never holds them, and what the table has, as two
+# dictionaries at once. Written out like TABLES.
+EVENTS_STAGED = (
+    'CREATE TEMP TABLE IF NOT EXISTS staged_graph_events(node_id TEXT NOT NULL,event_id INTEGER NOT NULL,at TEXT NOT NULL,'
+    'probable INTEGER NOT NULL,direct INTEGER NOT NULL,PRIMARY KEY(node_id,event_id))',
+    'INSERT INTO temp.staged_graph_events(node_id,event_id,at,probable,direct) VALUES(?,?,?,?,?) ON CONFLICT(node_id,event_id) '
+    'DO UPDATE SET probable=min(probable,excluded.probable),direct=max(direct,excluded.direct)',
+    'DELETE FROM graph_events WHERE NOT EXISTS (SELECT 1 FROM staged_graph_events s WHERE s.node_id=graph_events.node_id '
+    'AND s.event_id=graph_events.event_id)',
+    'INSERT OR REPLACE INTO graph_events(node_id,event_id,at,probable,direct) SELECT node_id,event_id,at,probable,direct '
+    'FROM staged_graph_events s WHERE NOT EXISTS (SELECT 1 FROM graph_events g WHERE g.node_id=s.node_id AND g.event_id=s.event_id '
+    'AND g.at IS s.at AND g.probable IS s.probable AND g.direct IS s.direct)',
+    'DROP TABLE temp.staged_graph_events',
+)
+
+
+def _staged_events(db, rows):
+    create, stage, delete, insert, drop = EVENTS_STAGED
+    db.execute(create)
+    db.execute('DELETE FROM temp.staged_graph_events')
+    db.executemany(stage, ((row[0], int(row[1]), row[2], int(row[3]), int(row[4])) for row in rows))
+    out = db.execute(delete).rowcount + db.execute(insert).rowcount
+    db.execute(drop)
+    return out
 
 
 def replace(db, table, rows):
@@ -56,7 +71,7 @@ def replace(db, table, rows):
     the difference. Returns how many rows were written or deleted."""
     keyed, select, delete, insert = TABLES[table]
     if table == 'graph_events':
-        new = _events(rows)
+        return _staged_events(db, rows)
     else:
         new = {}
         for row in rows:
