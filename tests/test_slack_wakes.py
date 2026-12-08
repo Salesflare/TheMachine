@@ -45,6 +45,20 @@ class Woken(base.Base):
         machine_app_sync.sync_slack(self.store, {}, TEAM, self.slack)
         self.assertEqual(len(self.slack.calls), 1)  # once read, it rests as before
 
+    def test_a_reply_in_an_older_thread_reads_that_thread_and_reads_stay_due_while_a_wake_waits(self):
+        self.wake({'source': 'slack', 'account': KEY, 'conversation': 'C0HALVORS1', 'thread': '1764000000.000100'})
+        for _ in range(5):  # the conversation's page, then the thread's
+            if not machine_app_sync.sync_slack(self.store, {}, TEAM, self.slack)['more']:
+                break
+        replies = [p for m, p in self.slack.calls if m == 'conversations.replies']
+        self.assertEqual([p['ts'] for p in replies], ['1764000000.000100'])  # a two-week-old thread, read for its reply
+        self.wake({'source': 'slack', 'account': KEY, 'conversation': 'C0HALVORS1'})
+        slack_source.slack_read_now('work-slack', 'C0OTHER001')  # one more ask, for a conversation not read yet
+        self.store.commit_page('work-slack', {**self.store.checkpoint('work-slack'), 'channels': self.store.checkpoint('work-slack')['channels'] + [
+            {'id': 'C0OTHER001', 'name': 'other', 'type': 'channel', 'threads': [], 'last_scan': f'{time.time() - 60:.6f}',
+             'due': time.time() + DAY, 'next_full': time.time() + DAY}]}, [])
+        self.assertTrue(machine_app_sync.sync_slack(self.store, {}, TEAM, self.slack)['more'])  # the other ask still waits
+
     def test_another_sign_in_an_unknown_conversation_or_a_bad_wake_reads_nothing(self):
         self.wake({'source': 'slack', 'account': 't0other01:u0riley01', 'conversation': 'C0HALVORS1'},
                   {'source': 'slack', 'account': KEY, 'conversation': 'C0NOTHERE1'},
@@ -53,6 +67,16 @@ class Woken(base.Base):
         self.assertEqual(slack_source.READ_NOW, {})
         machine_app_sync.sync_slack(self.store, {}, TEAM, self.slack)
         self.assertEqual(self.slack.calls, [])
+
+
+class Drain(unittest.TestCase):
+    def test_wakes_on_another_node_come_along_with_its_drain(self):
+        import fleet
+        relay = fleet.NetworkClient.__new__(fleet.NetworkClient)
+        relay.url, relay.urls, relay.drained, relay.clock = 'https://a.example/api/fleet', ['https://a.example/api/fleet', 'https://b.example/api/fleet'], 0, lambda: 10_000
+        relay._call = lambda url, method, path, body, timeout: {'wakes': [{'source': 'slack', 'conversation': 'C0B'}]}
+        found = relay._drain('/inbox?wait=25', {'wakes': [{'source': 'slack', 'conversation': 'C0A'}]})
+        self.assertEqual([w['conversation'] for w in found['wakes']], ['C0A', 'C0B'])
 
 
 class Inbox(unittest.TestCase):
