@@ -116,6 +116,7 @@ class Inbox(unittest.TestCase):
             self.page(cursor='nope')
         with self.assertRaises(ValueError):
             self.page(show='everyone')
+        self.assertEqual(set(inbox.THREAD_SQL), {k for keys in inbox.check_now.THREAD_FIELDS.values() for k in keys})  # every thread key has its fixed SQL
 
     def test_off_by_default_and_the_owners_only(self):
         self.assertFalse(inbox.on({}))

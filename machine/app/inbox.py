@@ -103,10 +103,15 @@ def _automated(kind, meta):
             or bool({'SPAM', 'TRASH'} & set(meta.get('labels') or ())))
 
 
+# A thread's key as SQL, one fixed expression per key of check_now.THREAD_FIELDS: written out, so the indexes on these
+# expressions (events_thread and the like) serve the lookup, and no other text ever reaches the query
+THREAD_SQL = {key: f"json_extract(metadata,'$.{key}')" for key in ('thread_id', 'conversation_id', 'chat_id', 'channel_id')}
+
+
 def _thread_query(db, row, field, extra, args):
     group = check_now.source_group(row['kind'])
     same = [k for k in KINDS if check_now.source_group(k) == group]
-    return db.execute(f"SELECT id FROM events WHERE account_id=? AND deleted=0 AND json_extract(metadata,'$.{field[0]}')=? "
+    return db.execute(f"SELECT id FROM events WHERE account_id=? AND deleted=0 AND {THREAD_SQL[field[0]]}=? "
                       f"AND kind IN ({','.join('?' * len(same))}){extra}", (row['account_id'], field[1], *same, *args))
 
 
