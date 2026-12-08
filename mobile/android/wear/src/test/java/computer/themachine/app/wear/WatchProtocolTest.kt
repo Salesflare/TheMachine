@@ -86,5 +86,27 @@ class WatchProtocolTest {
         assertEquals("0", WatchProtocol.formatComplicationCount(0, signedIn = true))
         assertEquals("3", WatchProtocol.formatComplicationCount(3, signedIn = true))
         assertEquals("99+", WatchProtocol.formatComplicationCount(140, signedIn = true))
+        assertEquals("…", WatchProtocol.formatComplicationCount(0, signedIn = true, updating = true))
+    }
+
+    @Test
+    fun beforeTheFirstToDosItSaysUpdatingNotZero() {
+        assertTrue(WatchTodosState().updating) // just installed: nothing from the phone yet
+        assertFalse(WatchTodosState(count = 0, updatedAt = "2026-12-08T06:00:00+00:00").updating) // a real 0
+        assertFalse(WatchTodosState(signedIn = false).updating) // signed out says so instead
+    }
+
+    @Test
+    fun opensAskThePhoneOnlyWhenStaleAndAtMostOnceAMinute() {
+        val now = java.time.OffsetDateTime.parse("2026-12-08T06:00:00+00:00").toInstant().toEpochMilli()
+        val fresh = WatchTodosState(count = 4, updatedAt = "2026-12-08T05:50:00.123456+00:00") // as the Machine writes it
+        val stale = WatchTodosState(count = 4, updatedAt = "2026-12-08T05:44:59+00:00")
+        assertFalse(WatchProtocol.shouldAsk(fresh, now, 0L))
+        assertTrue(WatchProtocol.shouldAsk(stale, now, 0L))
+        assertTrue(WatchProtocol.shouldAsk(WatchTodosState(), now, 0L)) // never had any
+        assertTrue(WatchProtocol.shouldAsk(WatchTodosState(signedIn = false), now, 0L)) // the phone may be signed in now
+        assertTrue(WatchProtocol.shouldAsk(fresh.copy(updatedAt = "garbled"), now, 0L))
+        assertFalse(WatchProtocol.shouldAsk(stale, now, now - 30_000L)) // asked half a minute ago
+        assertTrue(WatchProtocol.shouldAsk(stale, now, now - WatchProtocol.ASK_GAP_MS))
     }
 }

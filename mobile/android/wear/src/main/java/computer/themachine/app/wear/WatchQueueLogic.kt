@@ -3,6 +3,8 @@ package computer.themachine.app.wear
 /**
  * Pure Kotlin offline action queue for the watch.
  *
+ * - Add a to-do (spoken words) is queued the same way, under its own wear-add- id, so the phone and the Machine take
+ *   it once however often it is sent.
  * - Mark done / Snooze are queued on the watch (up to MAX_ITEMS) under one decision id, with the pairing (the Machine
  *   the phone was signed in to) they were made for.
  * - Queued Mark done / Snooze actions are optimistically hidden from the visible to-do list and count right away.
@@ -41,6 +43,17 @@ class WatchQueueLogic(
                 pairing = pairing,
             ),
         )
+        trimAndSave(current)
+        return true
+    }
+
+    @Synchronized
+    fun enqueueAdd(addId: String, text: String, pairing: String = ""): Boolean {
+        val words = text.trim()
+        if (!addId.startsWith("wear-add-") || words.isEmpty() || words.length > WatchProtocol.ADD_TEXT_MAX) return false
+        val current = storage.load().toMutableList()
+        if (current.any { it.id == addId }) return true
+        current.add(QueuedWatchAction(id = addId, kind = KIND_ADD, text = words, createdAtMs = clock(), pairing = pairing))
         trimAndSave(current)
         return true
     }
@@ -101,6 +114,8 @@ class WatchQueueLogic(
 
     companion object {
         const val KIND_DECIDE = "decide"
+        const val KIND_ADD = "add"
+        val KINDS = setOf(KIND_DECIDE, KIND_ADD)
         const val MAX_ITEMS = 50
     }
 }

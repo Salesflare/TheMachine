@@ -33,6 +33,17 @@
     <string name="todos_count_label">Aufgaben</string>
     <string name="todos_more">+%1$d weitere</string>
     <string name="todos_empty">Alles erledigt</string>
+    <string name="todos_updating">Wird aktualisiert…</string>
+    <string name="add_todo">Aufgabe hinzufügen</string>
+    <string name="add_prompt">Was ist zu tun?</string>
+    <string name="add_adding">Wird hinzugefügt…</string>
+    <string name="add_added">Hinzugefügt</string>
+    <string name="add_undone">Rückgängig gemacht</string>
+    <string name="add_failed">Nicht hinzugefügt</string>
+    <string name="add_waiting_phone">Geht an deine Machine, sobald dein Handy wieder da ist.</string>
+    <string name="add_not_heard">Nicht verstanden.</string>
+    <string name="add_no_voice">Diese Uhr hat keine Spracheingabe.</string>
+    <string name="tile_add_desc">Sag eine Aufgabe und deine Machine fügt sie hinzu</string>
     <string name="todo_due">Fällig %1$s</string>
     <string name="action_mark_done">Als erledigt markieren</string>
     <string name="action_snooze">Zurückstellen</string>

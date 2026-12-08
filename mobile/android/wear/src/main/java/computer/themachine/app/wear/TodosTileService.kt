@@ -10,6 +10,7 @@ import androidx.wear.protolayout.LayoutElementBuilders
 import androidx.wear.protolayout.ModifiersBuilders
 import androidx.wear.protolayout.ResourceBuilders
 import androidx.wear.protolayout.TimelineBuilders
+import androidx.wear.tiles.EventBuilders
 import androidx.wear.tiles.RequestBuilders
 import androidx.wear.tiles.TileBuilders
 import androidx.wear.tiles.TileService
@@ -25,6 +26,7 @@ import com.google.common.util.concurrent.ListenableFuture
 class TodosTileService : TileService() {
     override fun onTileRequest(requestParams: RequestBuilders.TileRequest): ListenableFuture<TileBuilders.Tile> {
         WatchStore.init(applicationContext)
+        PhoneBridge.refreshIfStale(applicationContext)
         val state = WatchStore.currentTodos(applicationContext)
         val connected = WatchStore.phoneConnected.value
         val round = requestParams.deviceConfiguration.screenShape == DeviceParametersBuilders.SCREEN_SHAPE_ROUND
@@ -32,6 +34,8 @@ class TodosTileService : TileService() {
 
         val headerText = if (!state.signedIn) {
             getString(R.string.app_name)
+        } else if (state.updating) {
+            getString(R.string.todos_label)
         } else {
             "${getString(R.string.todos_label)} · ${state.count}"
         }
@@ -58,6 +62,9 @@ class TodosTileService : TileService() {
         when {
             !state.signedIn -> {
                 column.addContent(statusText(getString(R.string.sign_in_on_phone)))
+            }
+            state.updating -> {
+                column.addContent(statusText(getString(if (connected) R.string.todos_updating else R.string.phone_not_connected)))
             }
             topThree.isEmpty() -> {
                 val msg = if (!connected) getString(R.string.phone_not_connected) else getString(R.string.todos_empty)
@@ -132,6 +139,12 @@ class TodosTileService : TileService() {
             .setTileTimeline(timeline)
             .build()
         return Futures.immediateFuture(tile)
+    }
+
+    /** Swiped to: fresh to-dos from the phone when the ones here are stale (the tile itself never polls). */
+    @Deprecated("Still sent by the Wear OS versions this app supports")
+    override fun onTileEnterEvent(requestParams: EventBuilders.TileEnterEvent) {
+        PhoneBridge.refreshIfStale(applicationContext)
     }
 
     override fun onTileResourcesRequest(requestParams: RequestBuilders.ResourcesRequest): ListenableFuture<ResourceBuilders.Resources> =

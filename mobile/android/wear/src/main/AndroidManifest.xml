@@ -82,6 +82,22 @@
             android:exported="false"
             android:foregroundServiceType="microphone" />
 
+        <!-- Tile: Add a to-do: one press opens the speech input; the words become a to-do on the Machine -->
+        <service
+            android:name=".AddTodoTileService"
+            android:description="@string/tile_add_desc"
+            android:exported="true"
+            android:icon="@drawable/ic_machine_monochrome"
+            android:label="@string/add_todo"
+            android:permission="com.google.android.wearable.permission.BIND_TILE_PROVIDER">
+            <intent-filter>
+                <action android:name="androidx.wear.tiles.action.BIND_TILE_PROVIDER" />
+            </intent-filter>
+            <meta-data
+                android:name="androidx.wear.tiles.PREVIEW"
+                android:resource="@drawable/ic_machine_monochrome" />
+        </service>
+
         <!-- Tile 1: One press to talk (+ shortcut to Record meeting consent screen) -->
         <service
             android:name=".TalkTileService"

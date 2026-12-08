@@ -4,6 +4,11 @@ import android.app.job.JobInfo
 import android.app.job.JobScheduler
 import android.content.ComponentName
 import android.content.Context
+import androidx.work.Constraints
+import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.NetworkType
+import androidx.work.PeriodicWorkRequest
+import androidx.work.WorkManager
 import com.google.android.gms.tasks.Tasks
 import com.google.android.gms.wearable.CapabilityClient
 import com.google.android.gms.wearable.PutDataMapRequest
@@ -15,13 +20,16 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * Coordinates Wearable Data Layer pushes from the phone to a paired Wear OS watch:
- * - Pushes "For you" to-dos via DataClient (/machine/todos) on FCM push, notification actions, watch actions, and at
- *   most every 15 minutes via WearSyncJob (scheduled only while a paired watch with machine_watch capability exists).
+ * Coordinates Wearable Data Layer pushes from the phone to a paired Wear OS watch, none of them needing the phone app
+ * to be open:
+ * - Pushes "For you" to-dos via DataClient (/machine/todos) when the watch app first connects (WearBridgeService), when
+ *   the watch asks (its app, tile or complication opening on stale data), on every push from the Machine, notification
+ *   actions, watch actions, and every 15 minutes via WearRefreshWorker (only while a paired watch has the app).
  * - Never runs polling loops on the watch, and adds zero network overhead on phones without a paired watch.
  */
 object WearSync {
-    private const val PERIODIC_JOB = 7321
+    private const val OLD_PERIODIC_JOB = 7321
+    private const val PERIODIC_WORK = "wear-todos"
     private const val FLUSH_JOB = 7322
     private const val BACKOFF_MS = 60_000L
     private const val TASK_TIMEOUT_SEC = 10L
@@ -79,20 +87,24 @@ object WearSync {
         }
     }
 
-    /** Schedule the 15-minute periodic sync job (only when a paired watch is present). */
+    /**
+     * The 15-minute refresh (WearRefreshWorker), only while a paired watch has the app. WorkManager keeps it across
+     * reboots and app updates, so the watch stays current without the phone app being opened. Kept as it is when it
+     * runs already (KEEP).
+     */
     internal fun ensurePeriodic(context: Context) {
-        val scheduler = context.getSystemService(JobScheduler::class.java) ?: return
-        if (scheduler.getPendingJob(PERIODIC_JOB) != null) return
-        val info = JobInfo.Builder(PERIODIC_JOB, ComponentName(context, WearSyncJob::class.java))
-            .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
-            .setPeriodic(WearBridgeLogic.MIN_REFRESH_MS)
-            .setPersisted(false)
-            .build()
-        runCatching { scheduler.schedule(info) }
+        runCatching {
+            val work = PeriodicWorkRequest.Builder(WearRefreshWorker::class.java, WearBridgeLogic.MIN_REFRESH_MS, TimeUnit.MILLISECONDS)
+                .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+                .build()
+            WorkManager.getInstance(context).enqueueUniquePeriodicWork(PERIODIC_WORK, ExistingPeriodicWorkPolicy.KEEP, work)
+        }
+        context.getSystemService(JobScheduler::class.java)?.cancel(OLD_PERIODIC_JOB) // app 22's JobScheduler one
     }
 
     internal fun cancelPeriodic(context: Context) {
-        context.getSystemService(JobScheduler::class.java)?.cancel(PERIODIC_JOB)
+        runCatching { WorkManager.getInstance(context).cancelUniqueWork(PERIODIC_WORK) }
+        context.getSystemService(JobScheduler::class.java)?.cancel(OLD_PERIODIC_JOB)
     }
 
     /** Schedule a retry job for pending meeting audio chunks when the phone regains network. */

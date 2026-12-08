@@ -52,7 +52,11 @@ public class MachinePushService extends MessagingService {
     public void onMessageReceived(@NonNull RemoteMessage message) {
         super.onMessageReceived(message); // Capacitor's: the page's own listeners, while it runs
         Map<String, String> data = message.getData();
-        if (message.getNotification() != null || !"1".equals(data.get("fetch"))) return; // the phone shows that one itself
+        // Any push from the Machine means its to-dos moved: the watch gets them now, also for one the phone shows itself
+        if (message.getNotification() != null || !"1".equals(data.get("fetch"))) {
+            WearSync.onPush(getApplicationContext());
+            return; // the phone shows that one itself
+        }
         show(getApplicationContext(), data);
     }
 
@@ -65,7 +69,10 @@ public class MachinePushService extends MessagingService {
             WearSync.onPush(c);
             return;
         }
-        if (!NotificationManagerCompat.from(c).areNotificationsEnabled()) return;
+        if (!NotificationManagerCompat.from(c).areNotificationsEnabled()) { // nothing to show here, but the watch still moves
+            WearSync.onPush(c);
+            return;
+        }
         Notice notice = fetchNotice(c, tag, kind);
         if (notice == null) {
             // No answer yet (the phone's network still waking up, the Machine busy): the fixed words now, so the

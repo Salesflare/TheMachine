@@ -19,6 +19,10 @@ object WatchProtocol {
     const val PATH_DECIDE = "/machine/wear/decide"
     const val PATH_ACTION_ACK = "/machine/wear/action/ack"
     const val PATH_REFRESH = "/machine/wear/refresh"
+    const val PATH_ADD = "/machine/wear/add"
+    const val PATH_UNDO_ADD = "/machine/wear/add/undo"
+    const val PATH_ADD_ACK = "/machine/wear/add/ack"
+    const val ADD_TEXT_MAX = 2000 // New to-do's own limit
     const val PATH_MEETING_CHUNK_PREFIX = "/machine/wear/meeting/chunk/"
     const val PATH_MEETING_ACK = "/machine/wear/meeting/ack"
     const val PATH_MEETING_FINISH = "/machine/wear/meeting/finish"
@@ -101,11 +105,30 @@ object WatchProtocol {
         }
     }
 
-    fun formatComplicationCount(count: Int, signedIn: Boolean): String = when {
+    fun formatComplicationCount(count: Int, signedIn: Boolean, updating: Boolean = false): String = when {
         !signedIn -> "--"
+        updating -> "…"
         count <= 0 -> "0"
         count > 99 -> "99+"
         else -> count.toString()
+    }
+
+    /** The phone refreshes the watch every 15 minutes; to-dos older than that are stale. */
+    const val STALE_MS = 15 * 60_000L
+
+    /** At most one ask a minute, however often the tile, complication and app open. */
+    const val ASK_GAP_MS = 60_000L
+
+    /**
+     * Whether opening the app, a tile or the complication asks the phone for fresh to-dos: never had any, signed out
+     * (the phone may be signed in now), or older than [STALE_MS] by the Machine's own time ([WatchTodosState.updatedAt]).
+     * Not again within [ASK_GAP_MS] of the last ask.
+     */
+    fun shouldAsk(state: WatchTodosState, nowMs: Long, lastAskMs: Long): Boolean {
+        if (lastAskMs > 0L && nowMs - lastAskMs in 0 until ASK_GAP_MS) return false
+        if (!state.signedIn || state.updating) return true
+        val at = runCatching { java.time.OffsetDateTime.parse(state.updatedAt).toInstant().toEpochMilli() }.getOrNull() ?: return true
+        return nowMs - at >= STALE_MS
     }
 }
 
@@ -131,17 +154,35 @@ data class WatchTodosState(
     val updatedAt: String = "",
     /** The Machine the phone is signed in to ([WatchProtocol.PAIRING]); "" until the phone first says. */
     val pairing: String = "",
-)
+) {
+    /** No to-dos from the phone yet (just installed): "Updating…", never a count of 0 that isn't one. */
+    val updating: Boolean get() = signedIn && updatedAt.isEmpty()
+}
 
 data class QueuedWatchAction(
     val id: String,
-    val kind: String, // "decide"
+    val kind: String, // "decide" or "add"
     val todoId: String = "",
     val action: String = "",
+    /** An add's spoken words. */
+    val text: String = "",
     val createdAtMs: Long = 0L,
     /** The Machine it was made for; "" when the watch didn't know yet (it takes the first one the phone names). */
     val pairing: String = "",
 )
+
+/**
+ * Add a to-do by voice: what the Added screen shows. Adding while the phone has it (queued: the phone is away, and it
+ * goes when it's back), Added with the Machine's title, Undoing, Undone, or Failed with why.
+ */
+sealed class AddUiState {
+    data object Idle : AddUiState()
+    data class Adding(val id: String, val text: String, val queued: Boolean = false) : AddUiState()
+    data class Added(val id: String, val title: String) : AddUiState()
+    data class Undoing(val id: String, val title: String) : AddUiState()
+    data object Undone : AddUiState()
+    data class Failed(val message: String) : AddUiState()
+}
 
 /** A meeting recording on the watch that hasn't reached the Machine yet. */
 data class PendingRecording(val sessionId: String, val startedAt: String)

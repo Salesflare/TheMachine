@@ -46,6 +46,7 @@ object PhoneBridge {
     /** One-shot refresh check when the user opens the watch app (never polled in a loop). */
     fun checkConnectionAndSync(context: Context) {
         val app = context.applicationContext
+        lastAskMs = System.currentTimeMillis() // it asks itself: refreshIfStale need not ask again right after
         WORKER.execute {
             WatchStore.init(app)
             readCachedDataItem(app)
@@ -57,6 +58,25 @@ object PhoneBridge {
             flushPendingRecordings(app, node)
             sendJson(app, node, WatchProtocol.PATH_REFRESH, JSONObject())
             requestSurfaceUpdates(app)
+        }
+    }
+
+    @Volatile
+    private var lastAskMs = 0L
+
+    /**
+     * The app, the To-dos tile or the complication opened: ask the phone for fresh to-dos when the ones here are stale
+     * or never came (WatchProtocol.shouldAsk). One message, no loop; the phone answers through DataClient.
+     */
+    fun refreshIfStale(context: Context) {
+        val app = context.applicationContext
+        WatchStore.init(app)
+        val now = System.currentTimeMillis()
+        if (!WatchProtocol.shouldAsk(WatchStore.currentTodos(app), now, lastAskMs)) return
+        lastAskMs = now
+        WORKER.execute {
+            val node = phoneNodeId(app) ?: return@execute
+            sendJson(app, node, WatchProtocol.PATH_REFRESH, JSONObject())
         }
     }
 
@@ -144,17 +164,56 @@ object PhoneBridge {
         }
     }
 
-    /** Send every queued Mark done / Snooze with its own id and pairing; each stays queued until the phone acks it. */
+    /**
+     * Add a to-do from the owner's spoken words: queued on the watch under its own id (so it goes once, also after the
+     * phone was away), then sent to the phone, which makes it on the Machine (wear_add) and answers with its title.
+     */
+    fun addTodo(context: Context, text: String): Boolean {
+        val app = context.applicationContext
+        val addId = "wear-add-${UUID.randomUUID().toString().replace("-", "").take(16)}"
+        WatchStore.init(app)
+        if (!WatchStore.enqueueAdd(app, addId, text)) return false
+        WORKER.execute {
+            val node = phoneNodeId(app) ?: return@execute WatchStore.onAddWaiting(addId)
+            flushQueued(app, node)
+        }
+        return true
+    }
+
+    /** Undo on the Added screen: what is still on the watch just goes; one the Machine made, the phone takes back. */
+    fun undoAdd(context: Context) {
+        val app = context.applicationContext
+        val now = WatchStore.addState.value
+        if (!WatchStore.undoAdd(app) || now !is AddUiState.Added) return
+        sendUndoAdd(app, now.id)
+    }
+
+    internal fun sendUndoAdd(app: Context, addId: String) {
+        WORKER.execute {
+            val node = phoneNodeId(app)
+            val sent = node != null && sendJson(app, node, WatchProtocol.PATH_UNDO_ADD, JSONObject().put("id", addId).put("pairing", WatchStore.currentPairing()))
+            if (!sent) WatchStore.onAddAck(app, addId, undo = true, ok = false, permanent = true, dropped = false, error = app.getString(R.string.phone_not_connected), title = "")
+        }
+    }
+
+    /** Send every queued Mark done / Snooze / Add with its own id and pairing; each stays queued until the phone acks it. */
     private fun flushQueued(app: Context, node: String) {
         WatchStore.queue().flush { item ->
             if (item.pairing.isEmpty()) return@flush true // waits until the phone names its Machine (bindUnpaired)
-            val sent = sendJson(
-                app,
-                node,
-                WatchProtocol.PATH_DECIDE,
-                JSONObject().put("id", item.id).put("todo_id", item.todoId).put("action", item.action).put("pairing", item.pairing),
-            )
-            if (!sent) WatchStore.setPhoneConnected(false)
+            val sent = if (item.kind == WatchQueueLogic.KIND_ADD) {
+                sendJson(app, node, WatchProtocol.PATH_ADD, JSONObject().put("id", item.id).put("text", item.text).put("pairing", item.pairing))
+            } else {
+                sendJson(
+                    app,
+                    node,
+                    WatchProtocol.PATH_DECIDE,
+                    JSONObject().put("id", item.id).put("todo_id", item.todoId).put("action", item.action).put("pairing", item.pairing),
+                )
+            }
+            if (!sent) {
+                WatchStore.setPhoneConnected(false)
+                if (item.kind == WatchQueueLogic.KIND_ADD) WatchStore.onAddWaiting(item.id)
+            }
             sent
         }
     }

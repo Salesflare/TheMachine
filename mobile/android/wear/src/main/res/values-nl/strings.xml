@@ -33,6 +33,17 @@
     <string name="todos_count_label">To-do\'s</string>
     <string name="todos_more">+%1$d meer</string>
     <string name="todos_empty">Alles bij</string>
+    <string name="todos_updating">Bijwerken…</string>
+    <string name="add_todo">To-do toevoegen</string>
+    <string name="add_prompt">Wat moet er gebeuren?</string>
+    <string name="add_adding">Toevoegen…</string>
+    <string name="add_added">Toegevoegd</string>
+    <string name="add_undone">Ongedaan gemaakt</string>
+    <string name="add_failed">Niet toegevoegd</string>
+    <string name="add_waiting_phone">Gaat naar je Machine zodra je telefoon er weer is.</string>
+    <string name="add_not_heard">Niet verstaan.</string>
+    <string name="add_no_voice">Dit horloge heeft geen spraakinvoer.</string>
+    <string name="tile_add_desc">Zeg een to-do en je Machine voegt hem toe</string>
     <string name="todo_due">Deadline %1$s</string>
     <string name="action_mark_done">Als gedaan markeren</string>
     <string name="action_snooze">Snoozen</string>

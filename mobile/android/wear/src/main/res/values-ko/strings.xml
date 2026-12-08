@@ -33,6 +33,17 @@
     <string name="todos_count_label">할 일</string>
     <string name="todos_more">+%1$d개 더</string>
     <string name="todos_empty">모두 완료했어요</string>
+    <string name="todos_updating">업데이트 중…</string>
+    <string name="add_todo">할 일 추가</string>
+    <string name="add_prompt">무엇을 해야 하나요?</string>
+    <string name="add_adding">추가하는 중…</string>
+    <string name="add_added">추가됨</string>
+    <string name="add_undone">취소됨</string>
+    <string name="add_failed">추가되지 않음</string>
+    <string name="add_waiting_phone">휴대폰이 다시 연결되면 Machine으로 보내요.</string>
+    <string name="add_not_heard">알아듣지 못했어요.</string>
+    <string name="add_no_voice">이 시계에는 음성 입력이 없어요.</string>
+    <string name="tile_add_desc">할 일을 말하면 Machine이 추가해요</string>
     <string name="todo_due">마감 %1$s</string>
     <string name="action_mark_done">완료로 표시</string>
     <string name="action_snooze">미루기</string>

@@ -4,6 +4,8 @@
 - wear_todos: returns the "For you" count and top open to-dos (title, one-line summary, due) using the same rules as
   the dashboard and phone notifications. Never exposes Send or Do it actions; the watch only marks done or snoozes via
   the existing decide action (surface 'wear').
+- wear_add / wear_undo_add: Add a to-do by voice on the watch: the spoken words become a to-do as New to-do makes it,
+  once per watch id however often the phone asks again; its Undo takes it back while it is still new.
 - wear_meeting_chunk: accepts one 16 kHz mono 16-bit WAV audio chunk from a watch meeting recording, transcribes it
   with the engine Voice input picks (VoiceApp.voice_transcribe: OpenAI, else this Machine's own), discards the audio immediately, keeps only the text segment in bounded
   memory, and returns the text so the phone and watch can delete the audio as soon as the Machine confirms receipt.
@@ -21,6 +23,7 @@ import io
 import json
 import logging
 import re
+import sqlite3
 import threading
 import time
 import wave
@@ -54,6 +57,17 @@ MAX_CHUNKS = 245      # 2 hours at 30 s per chunk, with room for rounding
 MAX_SECONDS = 7300    # 2 hours + rounding
 SESSION_TTL = 4 * 3600
 SEGMENT_CHARS = 8000
+ADD_ID = re.compile(r'wear-[A-Za-z0-9-]{4,59}')  # the phone's own check (WearBridgeLogic.DECISION_ID)
+UNDO_ADD_MINUTES = 10
+ADDED_BY_MISTAKE = 'Added by mistake'  # an Undo's feedback: not a judgment of the to-do (graph/decisions.py skips it)
+
+
+def _wear_add_card(add_id):
+    """The to-do id a watch add takes: from the watch's id for it, so the same add is one to-do however often it's asked."""
+    add_id = str(add_id or '')
+    if not ADD_ID.fullmatch(add_id):
+        raise ValueError('id is the watch\'s wear- id for this add')
+    return hashlib.sha256(('wear-add:' + add_id).encode()).hexdigest()[:16]
 
 
 def _read_wav_pcm(data):
@@ -134,8 +148,11 @@ class WearApp:
     # ------------------------------------------------------------------ To-dos on the wrist
 
     def wear_todos(self, args):
-        """Count of 'For you' to-dos and the top items (title + one-line summary) in the dashboard's order.
-        Never exposes Send or Do it actions: the watch only marks done or snoozes via decide."""
+        """Count of 'For you' to-dos and the top items (title + one-line summary) in the dashboard's order: the
+        dashboard's For you count (dashboard/todos-for-you.js), so the watch and the phone app say the same number.
+        That list has every open to-do, also one prepared ahead for later (deliver_after, shown with its time chip),
+        and the Fleet's asks (the To-dos badge's own stand-in for them, fleet.summary). Never exposes Send or Do it
+        actions: the watch only marks done or snoozes via decide."""
         current = now()
         tz = local_tz()
         local_now = dt.datetime.fromisoformat(current).astimezone(tz)
@@ -143,9 +160,8 @@ class WearApp:
         with self.store.connect() as db:
             rows = [dict(r) for r in db.execute(
                 f'SELECT s.*,{agent_jobs.shown_preparation(db, card="s.id")} preparation_status,p.reason preparation_reason '
-                f'FROM (SELECT * FROM suggestions WHERE status IN {open_sql} AND NOT {NOT_FOR_OWNER_SQL} '
-                'AND (deliver_after IS NULL OR deliver_after<=?) LIMIT 2000) s '
-                'LEFT JOIN preparations p ON p.suggestion_id=s.id', (current,))]
+                f'FROM (SELECT * FROM suggestions WHERE status IN {open_sql} AND NOT {NOT_FOR_OWNER_SQL} LIMIT 2000) s '
+                'LEFT JOIN preparations p ON p.suggestion_id=s.id')]
             folded = still_needed.folded(db, current, tz) if rows else set()
             rows = [r for r in rows if r['id'] not in folded]
             still_needed.older(db, rows, current, tz)
@@ -159,7 +175,49 @@ class WearApp:
             if row.get('due'):
                 item['due'] = str(row['due'])[:10]
             items.append(item)
-        return {'count': len(ordered), 'todos': items, 'updated_at': current}
+        fleet = getattr(self, 'fleet', None)
+        asks = fleet.summary()['waiting'] if fleet else 0
+        return {'count': len(ordered) + asks, 'todos': items, 'updated_at': current}
+
+    # ------------------------------------------------------------------ Add a to-do by voice
+
+    def wear_add(self, args):
+        """Add a to-do from the watch: the owner's spoken words, as New to-do takes them (new_card). id: the watch's
+        own id for this add (wear-…), kept while it waits for the phone. The to-do's id comes from it (_wear_add_card),
+        so asking again after a lost answer gives the same to-do, never a second one."""
+        text = ' '.join(str(args.get('text') or '').split())
+        if not text:
+            raise OwnerError(i18n.t('Say what needs doing'))
+        card = _wear_add_card(args.get('id'))
+        with self.store.connect() as db:
+            made = db.execute('SELECT id,title FROM suggestions WHERE id=?', (card,)).fetchone()
+        if not made:
+            try:
+                saved = self.new_card({'text': text}, suggestion_id=card)
+                made = {'id': saved['id'], 'title': saved['title']}
+            except sqlite3.IntegrityError:  # the same add, asked twice at once: the first one made it
+                with self.store.connect() as db:
+                    made = db.execute('SELECT id,title FROM suggestions WHERE id=?', (card,)).fetchone()
+                if not made:
+                    raise
+        return {'id': made['id'], 'title': made['title']}
+
+    def wear_undo_add(self, args):
+        """Undo on the watch's Added: the to-do that add made goes, as Not needed under the watch's own source (so no
+        learning reads it as a bad suggestion), while it is still new: open and untouched, within UNDO_ADD_MINUTES."""
+        card = _wear_add_card(args.get('id'))
+        with self.store.connect() as db:
+            row = db.execute('SELECT status,created_at FROM suggestions WHERE id=?', (card,)).fetchone()
+        if not row:
+            raise OwnerError(i18n.t('That to-do is no longer there'))
+        if row['status'] == todo_states.REJECTED:
+            return {'ok': True}
+        made = dt.datetime.fromisoformat(row['created_at'])
+        late = dt.datetime.fromisoformat(now()) - made > dt.timedelta(minutes=UNDO_ADD_MINUTES)
+        if row['status'] != todo_states.PENDING or late:
+            raise OwnerError(i18n.t('Too late to undo. Mark it done instead.'))
+        self.store.decide(card, 'reject', ADDED_BY_MISTAKE, 'wear-undo-' + card, 'wear')
+        return {'ok': True}
 
     # ------------------------------------------------------------------ Meeting notes
 

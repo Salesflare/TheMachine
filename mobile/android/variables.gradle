@@ -12,6 +12,7 @@ ext {
     androidxWebkitVersion = '1.14.0'
     firebaseMessagingVersion = '25.0.1'
     playServicesWearableVersion = '19.0.0'
+    workVersion = '2.10.1'
     wearComposeVersion = '1.5.0'
     wearComposeMaterial3Version = '1.5.0'
     wearTilesVersion = '1.5.0'

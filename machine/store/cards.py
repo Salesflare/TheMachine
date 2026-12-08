@@ -1064,7 +1064,7 @@ class CardsStore:
             return True
 
     def owner_card(self, text, account_id, work=False, due=None, about=(), attach=(), project=None, files=None, due_at=None, area_open=False,
-                   file_texts=None, accepted=False, via=None, title_kept=False, then=None, placed=None):
+                   file_texts=None, accepted=False, via=None, title_kept=False, then=None, placed=None, suggestion_id=None):
         """A card the owner makes themselves (New card on the dashboard). It goes through suggest() like every card, with
         their words as its first evidence: a signal of kind owner.card, left for the next review to fill in. Nothing is
         sent: the card is already on their screen (delivery not_sent) and its buttons need their tap as on any card.
@@ -1079,7 +1079,7 @@ class CardsStore:
         words are a title they gave elsewhere (a task of theirs in a task app): it stays, the review's waits behind it.
         then(db, id): run in the same transaction once the to-do is saved (tying it to that task, task_sync.link).
         placed: (account ids, area) it is pinned to, as a move is: a task app's own account (its evidence) never
-        decides its area (task_sync.py)."""
+        decides its area (task_sync.py). suggestion_id: the id it takes (16 hex characters), else a new one."""
         words = '\n'.join(' '.join(line.split()) for line in str(text or '').strip().splitlines()).strip()
         words = re.sub(r'\n{3,}', '\n\n', words)
         if not words and not (files and files[1]):
@@ -1087,7 +1087,9 @@ class CardsStore:
         if len(words) > OWNER_WORDS_MAX:
             raise OwnerError(f'Keep it under {OWNER_WORDS_MAX} characters')
         title = owner_title(words) if words else None
-        stamp, sid = now(), uuid.uuid4().hex[:16]
+        if suggestion_id is not None and not re.fullmatch(r'[0-9a-f]{16}', str(suggestion_id)):
+            raise ValueError('suggestion_id is 16 hex characters')
+        stamp, sid = now(), suggestion_id or uuid.uuid4().hex[:16]
         meta = {'from_me': True, 'sender_display': 'You', 'card_id': sid, 'origin': 'owner', **({'about': list(about)} if about else {}),
                 **({'area_open': [str(x) for x in area_open][:8]} if area_open else {}), **({'via': via} if via in ('siri', 'android') else {})}
         with self.connect() as db:

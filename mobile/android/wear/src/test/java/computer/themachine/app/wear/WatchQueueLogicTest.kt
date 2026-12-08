@@ -79,4 +79,27 @@ class WatchQueueLogicTest {
         queue.bindUnpaired("bbbbbbbbbbbbbbbb")
         assertEquals(listOf("bbbbbbbbbbbbbbbb", "aaaaaaaaaaaaaaaa"), queue.pending().map { it.pairing })
     }
+
+    @Test
+    fun addsWaitOnTheWatchOnceUnderTheirOwnIdUntilThePhoneAnswers() {
+        val storage = MemoryStorage()
+        val queue = WatchQueueLogic(storage) { 1000L }
+
+        assertFalse(queue.enqueueAdd("wear-add-1234", "   "))
+        assertFalse(queue.enqueueAdd("wear-1234", "Call the plumber")) // not an add's id
+        assertFalse(queue.enqueueAdd("wear-add-1234", "x".repeat(WatchProtocol.ADD_TEXT_MAX + 1)))
+        assertTrue(queue.enqueueAdd("wear-add-1234", "  Call the plumber ", "aaaaaaaaaaaaaaaa"))
+        assertTrue(queue.enqueueAdd("wear-add-1234", "Call the plumber", "aaaaaaaaaaaaaaaa")) // the same add: kept once
+        assertEquals(listOf(QueuedWatchAction("wear-add-1234", WatchQueueLogic.KIND_ADD, text = "Call the plumber", createdAtMs = 1000L,
+            pairing = "aaaaaaaaaaaaaaaa")), queue.pending())
+
+        val raw = WatchTodosState(signedIn = true, count = 1, todos = listOf(WatchTodo("todo_a", "Reply to Sam", "")))
+        assertEquals(raw, queue.applyOptimistic(raw)) // an add hides nothing
+
+        assertEquals(0, queue.flush { false }) // phone away: it stays
+        assertEquals(1, queue.flush { true })
+        assertEquals(1, queue.pending().size) // only the phone's answer takes it off
+        queue.remove("wear-add-1234")
+        assertTrue(queue.pending().isEmpty())
+    }
 }

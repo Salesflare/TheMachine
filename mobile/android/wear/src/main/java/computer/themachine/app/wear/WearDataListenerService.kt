@@ -61,6 +61,23 @@ class WearDataListenerService : WearableListenerService() {
                     PhoneBridge.requestSurfaceUpdates(app)
                 }
             }
+            WatchProtocol.PATH_ADD_ACK -> {
+                val id = json.optString("id", "")
+                if (id.isNotEmpty()) {
+                    val takeBack = WatchStore.onAddAck(
+                        app,
+                        id,
+                        undo = json.optBoolean("undo", false),
+                        ok = json.optBoolean("ok", false),
+                        permanent = json.optBoolean("permanent", false),
+                        dropped = json.optBoolean("dropped", false),
+                        error = json.optString("error", ""),
+                        title = json.optString("title", ""),
+                    )
+                    if (takeBack != null) PhoneBridge.sendUndoAdd(app, takeBack)
+                    PhoneBridge.requestSurfaceUpdates(app)
+                }
+            }
             WatchProtocol.PATH_MEETING_ACK -> {
                 val sid = json.optString("session_id", "")
                 val seq = json.optInt("seq", -1)

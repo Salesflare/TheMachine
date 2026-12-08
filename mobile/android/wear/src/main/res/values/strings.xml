@@ -33,6 +33,17 @@
     <string name="todos_count_label">To-dos</string>
     <string name="todos_more">+%1$d more</string>
     <string name="todos_empty">All clear</string>
+    <string name="todos_updating">Updating…</string>
+    <string name="add_todo">Add a to-do</string>
+    <string name="add_prompt">What needs doing?</string>
+    <string name="add_adding">Adding…</string>
+    <string name="add_added">Added</string>
+    <string name="add_undone">Undone</string>
+    <string name="add_failed">Not added</string>
+    <string name="add_waiting_phone">Goes to your Machine when your phone is back.</string>
+    <string name="add_not_heard">Didn\'t catch that.</string>
+    <string name="add_no_voice">This watch has no voice input.</string>
+    <string name="tile_add_desc">Say a to-do and your Machine adds it</string>
     <string name="todo_due">Due %1$s</string>
     <string name="action_mark_done">Mark done</string>
     <string name="action_snooze">Snooze</string>

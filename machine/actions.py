@@ -301,9 +301,11 @@ SIRI_ACTIONS = {
 OWNER_ACTIONS |= SIRI_ACTIONS
 # Wear OS companion app (machine/app/wear.py): through the owner's phone app, under the owner's sign-in.
 WEAR_ACTIONS = {
+    'wear_add',
     'wear_meeting_chunk',
     'wear_meeting_finish',
     'wear_todos',
+    'wear_undo_add',
 }
 OWNER_ACTIONS |= WEAR_ACTIONS
 # Skills (skills.py): writing, sharing and installing them is the owner's own, from the dashboard. The agent can only

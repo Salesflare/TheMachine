@@ -7,9 +7,14 @@ import android.graphics.Paint
 import android.graphics.Path
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performScrollToNode
 import androidx.wear.compose.material3.AppScaffold
 import androidx.wear.compose.material3.TimeSource
 import androidx.wear.compose.material3.TimeText
@@ -39,7 +44,8 @@ class WearScreenshotTest {
         override fun currentTime(): String = "10:09"
     }
 
-    private fun renderRound(filename: String, content: @Composable () -> Unit) {
+    /** Renders [content]; with -PcaptureShots=true also saves it as shots/[filename] (null: render only). */
+    private fun renderRound(filename: String?, content: @Composable () -> Unit) {
         rule.setContent {
             MachineWearTheme {
                 AppScaffold(timeText = { TimeText(timeSource = fixedClock) }) {
@@ -48,7 +54,7 @@ class WearScreenshotTest {
             }
         }
         rule.waitForIdle()
-        if (System.getProperty("captureShots") != "true") return
+        if (filename == null || System.getProperty("captureShots") != "true") return
 
         val shotsDir = File(System.getProperty("shotsDir") ?: "shots")
         shotsDir.mkdirs()
@@ -103,9 +109,36 @@ class WearScreenshotTest {
                 onRecordClick = {},
             )
         }
+        rule.onNodeWithText("Add a to-do").assertIsDisplayed()
         rule.onNodeWithText("Talk").assertIsDisplayed()
+        // Add a to-do is the first and biggest button, above Talk
+        val add = rule.onNodeWithText("Add a to-do").fetchSemanticsNode().boundsInRoot
+        val talk = rule.onNodeWithText("Talk").fetchSemanticsNode().boundsInRoot
+        assertTrue(add.top < talk.top && add.height > talk.height)
+        // For you and Record meeting follow, a scroll away
+        rule.onNode(hasScrollAction()).performScrollToNode(hasText("Record meeting"))
         rule.onNodeWithText("For you · 3").assertIsDisplayed()
         rule.onNodeWithText("Record meeting").assertIsDisplayed()
+    }
+
+    @Test
+    fun addedSaysTheToDosTitleWithUndo() {
+        renderRound("wear-add-added.png") {
+            AddScreen(state = AddUiState.Added("wear-add-12345678", "Call the plumber about the leak"), onUndo = {}, onDone = {}, onTryAgain = {})
+        }
+        rule.onNodeWithText("Added").assertIsDisplayed()
+        rule.onNodeWithText("Call the plumber about the leak").assertIsDisplayed()
+        rule.onNodeWithText("Undo").assertIsDisplayed()
+    }
+
+    @Test
+    fun anAddWaitingForThePhoneSaysSoWithUndo() {
+        renderRound("wear-add-waiting.png") {
+            AddScreen(state = AddUiState.Adding("wear-add-12345678", "Book the dentist", queued = true), onUndo = {}, onDone = {}, onTryAgain = {})
+        }
+        rule.onNodeWithText("Adding…").assertIsDisplayed()
+        rule.onNodeWithText("Goes to your Machine when your phone is back.").assertIsDisplayed()
+        rule.onNodeWithText("Undo").assertIsDisplayed()
     }
 
     @Test
@@ -261,6 +294,35 @@ class WearScreenshotTest {
         }
         rule.onNodeWithText("1 recording waiting").assertIsDisplayed()
         rule.onNodeWithText("Send now").assertIsDisplayed()
+    }
+
+    @Test
+    fun beforeTheFirstToDosHomeSaysUpdatingNotZero() {
+        renderRound(null) {
+            HomeScreen(
+                todosState = WatchTodosState(),
+                phoneConnected = true,
+                queuedCount = 0,
+                recordingState = RecordingUiState.Idle,
+                nowElapsedMsProvider = { 0L },
+                onTalkClick = {},
+                onTodosClick = {},
+                onRecordClick = {},
+            )
+        }
+        rule.onNode(hasScrollAction()).performScrollToNode(hasText("Updating…"))
+        rule.onNodeWithText("Updating…").assertIsDisplayed()
+        rule.onAllNodesWithText("For you · 0").assertCountEquals(0)
+    }
+
+    @Test
+    fun beforeTheFirstToDosTheListSaysUpdatingNotZero() {
+        renderRound("wear-todos-updating.png") {
+            TodosListScreen(todosState = WatchTodosState(), phoneConnected = true, queuedCount = 0, onTodoClick = {})
+        }
+        rule.onNodeWithText("For you").assertIsDisplayed()
+        rule.onNodeWithText("Updating…").assertIsDisplayed()
+        rule.onAllNodesWithText("For you · 0").assertCountEquals(0)
     }
 
     @Test

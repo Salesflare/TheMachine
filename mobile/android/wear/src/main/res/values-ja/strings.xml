@@ -33,6 +33,17 @@
     <string name="todos_count_label">ToDo</string>
     <string name="todos_more">他%1$d件</string>
     <string name="todos_empty">すべて完了</string>
+    <string name="todos_updating">更新中…</string>
+    <string name="add_todo">ToDoを追加</string>
+    <string name="add_prompt">何をしますか？</string>
+    <string name="add_adding">追加中…</string>
+    <string name="add_added">追加しました</string>
+    <string name="add_undone">取り消しました</string>
+    <string name="add_failed">追加できませんでした</string>
+    <string name="add_waiting_phone">スマートフォンが戻るとMachineに送られます。</string>
+    <string name="add_not_heard">聞き取れませんでした。</string>
+    <string name="add_no_voice">この時計には音声入力がありません。</string>
+    <string name="tile_add_desc">ToDoを話すとMachineが追加します</string>
     <string name="todo_due">期限 %1$s</string>
     <string name="action_mark_done">完了にする</string>
     <string name="action_snooze">スヌーズ</string>

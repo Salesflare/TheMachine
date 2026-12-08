@@ -12,7 +12,7 @@ import org.json.JSONObject
 /**
  * Private watch-side store under noBackupFilesDir:
  * - Caches the latest "For you" to-dos pushed from the phone app via DataClient.
- * - Persists offline actions (Mark done, Snooze) until the phone acks them, each with the pairing it was made for.
+ * - Persists offline actions (Mark done, Snooze, Add a to-do) until the phone acks them, each with the pairing it was made for.
  * - Stages meeting recording WAV chunks until the Machine confirms receipt via phone ack, then deletes each chunk file
  *   immediately. A recording waiting to send is never deleted by age: it shows on the Record screen with Send now and
  *   Discard, and goes once sent, discarded, or refused as made for another Machine (with a short note).
@@ -57,6 +57,13 @@ object WatchStore {
 
     private val _queuedCount = MutableStateFlow(0)
     val queuedCount: StateFlow<Int> = _queuedCount.asStateFlow()
+
+    /** Add a to-do by voice: what the Added screen shows. */
+    private val _addState = MutableStateFlow<AddUiState>(AddUiState.Idle)
+    val addState: StateFlow<AddUiState> = _addState.asStateFlow()
+
+    /** Adds the owner undid while they were still on their way: taken back as soon as the phone says they're made. */
+    private val undoAfterAck = java.util.Collections.synchronizedSet(mutableSetOf<String>())
 
     fun init(context: Context) {
         val app = context.applicationContext
@@ -131,6 +138,80 @@ object WatchStore {
         when {
             dropped -> showNotice(context.getString(R.string.notice_other_machine))
             !ok -> showNotice(error.ifBlank { context.getString(R.string.notice_not_done) })
+        }
+    }
+
+    /** Queue the owner's spoken words as a new to-do under a fresh wear-add- id; the Added screen shows it at once. */
+    fun enqueueAdd(context: Context, addId: String, text: String): Boolean {
+        init(context)
+        val ok = queue().enqueueAdd(addId, text, currentPairing())
+        if (ok) {
+            _queuedCount.value = queue().pending().size
+            _addState.value = AddUiState.Adding(addId, text.trim(), queued = !_phoneConnected.value || currentPairing().isEmpty())
+        }
+        return ok
+    }
+
+    fun setAddState(state: AddUiState) {
+        _addState.value = state
+    }
+
+    /** The phone couldn't be reached for this add: it waits on the watch (the Added screen says so). */
+    fun onAddWaiting(id: String) {
+        val now = _addState.value
+        if (now is AddUiState.Adding && now.id == id) _addState.value = now.copy(queued = true)
+    }
+
+    /**
+     * The phone's answer to an add or its Undo. An add made (ok) leaves the queue and the Added screen shows the
+     * Machine's title; refused or for another Machine, it leaves with why; anything else stays queued under the same
+     * id. Returns the id to take back at once when the owner undid it while it was on its way, else null.
+     */
+    fun onAddAck(context: Context, id: String, undo: Boolean, ok: Boolean, permanent: Boolean, dropped: Boolean, error: String, title: String): String? {
+        init(context)
+        val now = _addState.value
+        if (undo) {
+            if (now is AddUiState.Undoing && now.id == id) {
+                _addState.value = if (ok) AddUiState.Undone else AddUiState.Failed(error.ifBlank { context.getString(R.string.notice_not_done) })
+            }
+            return null
+        }
+        if (!ok && !permanent && !dropped) {
+            onAddWaiting(id)
+            return null
+        }
+        queue().remove(id)
+        _queuedCount.value = queue().pending().size
+        if (undoAfterAck.remove(id)) return if (ok) id else null
+        val mine = now is AddUiState.Adding && now.id == id
+        val why = if (dropped) context.getString(R.string.notice_other_machine) else error.ifBlank { context.getString(R.string.add_failed) }
+        when {
+            mine && ok -> _addState.value = AddUiState.Added(id, title.ifBlank { (now as AddUiState.Adding).text })
+            mine -> _addState.value = AddUiState.Failed(why)
+            !ok -> showNotice(why)
+        }
+        return null
+    }
+
+    /**
+     * Undo on the Added screen. Still waiting on the watch: it just leaves the queue (and, should the phone have made it
+     * meanwhile, is taken back when its answer comes). Added: the phone takes it back; returns true when that is needed.
+     */
+    fun undoAdd(context: Context): Boolean {
+        init(context)
+        return when (val now = _addState.value) {
+            is AddUiState.Adding -> {
+                undoAfterAck.add(now.id)
+                queue().remove(now.id)
+                _queuedCount.value = queue().pending().size
+                _addState.value = AddUiState.Undone
+                false
+            }
+            is AddUiState.Added -> {
+                _addState.value = AddUiState.Undoing(now.id, now.title)
+                true
+            }
+            else -> false
         }
     }
 
@@ -361,12 +442,13 @@ object WatchStore {
                     val o = arr.optJSONObject(i) ?: return@mapNotNull null
                     val id = o.optString("id", "")
                     val kind = o.optString("kind", "")
-                    if (id.isEmpty() || kind != WatchQueueLogic.KIND_DECIDE) return@mapNotNull null
+                    if (id.isEmpty() || kind !in WatchQueueLogic.KINDS) return@mapNotNull null
                     QueuedWatchAction(
                         id = id,
                         kind = kind,
                         todoId = o.optString("todo_id", ""),
                         action = o.optString("action", ""),
+                        text = o.optString("text", ""),
                         createdAtMs = o.optLong("created_at", 0L),
                         pairing = o.optString("pairing", ""),
                     )
@@ -384,6 +466,7 @@ object WatchStore {
                             .put("kind", item.kind)
                             .put("todo_id", item.todoId)
                             .put("action", item.action)
+                            .put("text", item.text)
                             .put("created_at", item.createdAtMs)
                             .put("pairing", item.pairing),
                     )

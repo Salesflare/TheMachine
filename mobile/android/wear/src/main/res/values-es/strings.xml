@@ -33,6 +33,17 @@
     <string name="todos_count_label">Tareas</string>
     <string name="todos_more">+%1$d más</string>
     <string name="todos_empty">Todo al día</string>
+    <string name="todos_updating">Actualizando…</string>
+    <string name="add_todo">Añadir tarea</string>
+    <string name="add_prompt">¿Qué hay que hacer?</string>
+    <string name="add_adding">Añadiendo…</string>
+    <string name="add_added">Añadida</string>
+    <string name="add_undone">Deshecho</string>
+    <string name="add_failed">No se añadió</string>
+    <string name="add_waiting_phone">Llegará a tu Machine cuando vuelva tu móvil.</string>
+    <string name="add_not_heard">No te he entendido.</string>
+    <string name="add_no_voice">Este reloj no tiene entrada de voz.</string>
+    <string name="tile_add_desc">Di una tarea y tu Machine la añade</string>
     <string name="todo_due">Vence %1$s</string>
     <string name="action_mark_done">Marcar como hecha</string>
     <string name="action_snooze">Posponer</string>

@@ -6,7 +6,9 @@ import datetime as dt
 import http.client
 import importlib.util
 import json
+import os
 from pathlib import Path
+import subprocess
 import tempfile
 import threading
 import unittest
@@ -35,6 +37,24 @@ NOTES = '## Summary\n\nReviewed Q1 hiring.\n\n## Decisions\n\n- Open two backend
 def wav_b64(seconds=2.0):
     frames = b'\x00\x01' * int(voice_input.RATE * seconds)
     return base64.b64encode(voice_input.wav_bytes(frames)).decode('ascii')
+
+
+# The dashboard's own For you rule (dashboard/todos-for-you.js), run by itself on a status payload at the pinned time,
+# with the few names it asks of a page (as tests/test_for_you_rules_dashboard.mjs gives them)
+FOR_YOU_JS = '''const vm=require('vm'),fs=require('fs');const [file,now,status]=process.argv.slice(1);
+const N=Date.parse(now),R=Date,D=class extends R{constructor(...a){a.length?super(...a):super(N)}static now(){return N}};
+const c=vm.createContext({Date:D});vm.runInContext(`class SafeHTML{constructor(t){this.title=t}}
+const TODO={CLOSED:['completed','rejected'],OPEN_NOT_SNOOZED:['pending','accepted','prepared','instructions']},SENDS=['email','whatsapp'];
+const t=(k,...a)=>Array.isArray(k)?k[1]:k;const fuGroupCard=(g,all)=>new SafeHTML(g);let state={};`,c);
+vm.runInContext(fs.readFileSync(file,'utf8'),c);
+console.log(vm.runInContext(`(s=>{state=s;wakeDue(state.suggestions);return todoLists(state.suggestions,[],null).fuv.foryou.map(x=>x.id)})(${status})`,c).join(','))'''
+
+
+def dashboard_for_you(status):
+    """The ids For you shows on the dashboard (and the phone app, which is the dashboard) for this status."""
+    out = subprocess.run(['node', '-e', FOR_YOU_JS, str(ROOT / 'dashboard' / 'todos-for-you.js'), NOW.isoformat(), json.dumps(status, default=str)],
+                         capture_output=True, text=True, check=True, env={**os.environ, 'TZ': 'UTC'}).stdout.strip()
+    return out.split(',') if out else []
 
 
 def raw_event(source_id, title, start, end, **extra):
@@ -70,6 +90,32 @@ class WearBackendTest(unittest.TestCase):
             self.assertIn(name, actions.DASHBOARD_ACTIONS)
             with self.assertRaisesRegex(ValueError, 'Only the owner'):
                 self.app.action(name, {}, owner_dashboard=False)
+
+    def test_add_by_voice_makes_one_owner_to_do_per_watch_id_and_undo_takes_it_back(self):
+        made = self.act('wear_add', {'id': 'wear-add-1234abcd', 'text': '  Call the  plumber about the leak '})
+        self.assertEqual(made['title'], 'Call the plumber about the leak')
+        again = self.act('wear_add', {'id': 'wear-add-1234abcd', 'text': 'Call the plumber about the leak'})  # the answer got lost
+        self.assertEqual(again, made)
+        with self.store.connect() as db:
+            rows = db.execute("SELECT id,origin,status,deliver_after FROM suggestions").fetchall()
+        self.assertEqual([(r['id'], r['origin'], r['status'], r['deliver_after']) for r in rows], [(made['id'], 'owner', 'pending', None)])
+        self.assertIn(made['id'], [t['id'] for t in self.act('wear_todos', {})['todos']])
+        for bad in ({'id': 'wear-add-1234abcd', 'text': '  '}, {'id': 'nope', 'text': 'x'}):
+            with self.assertRaises(ValueError):
+                self.act('wear_add', bad)
+
+        self.assertEqual(self.act('wear_undo_add', {'id': 'wear-add-1234abcd'}), {'ok': True})
+        self.assertEqual(self.act('wear_undo_add', {'id': 'wear-add-1234abcd'}), {'ok': True})  # asked twice: still one
+        with self.store.connect() as db:
+            self.assertEqual(db.execute('SELECT status FROM suggestions WHERE id=?', (made['id'],)).fetchone()[0], 'rejected')
+            undo = db.execute('SELECT choice,feedback,source FROM decisions WHERE suggestion_id=?', (made['id'],)).fetchall()
+        self.assertEqual([tuple(r) for r in undo], [('reject', 'Added by mistake', 'wear')])
+
+        late = self.act('wear_add', {'id': 'wear-add-late5678', 'text': 'Book the dentist'})
+        with pinned(NOW + dt.timedelta(minutes=11)), self.assertRaisesRegex(ValueError, 'Too late to undo'):
+            self.act('wear_undo_add', {'id': 'wear-add-late5678'})
+        with self.store.connect() as db:
+            self.assertEqual(db.execute('SELECT status FROM suggestions WHERE id=?', (late['id'],)).fetchone()[0], 'pending')
 
     def test_talk_is_the_dashboards_own_talk_live_with_no_one_shot_path(self):
         self.assertNotIn('wear_talk', actions.OWNER_ACTIONS)
@@ -143,6 +189,42 @@ class WearBackendTest(unittest.TestCase):
         with self.store.connect() as db:
             dec = db.execute("SELECT actor,surface FROM decisions WHERE id='wear-12345678'").fetchone()
         self.assertEqual((dec['actor'], dec['surface']), (decision_rows.OWNER, 'wear'))
+
+    def test_watch_count_is_the_dashboards_for_you_count(self):
+        """The watch's number is the phone app's For you number: the same to-dos, by the dashboard's own rule, on rows
+        stored as the Machine stores them. One prepared ahead for later (deliver_after) is in For you already, with its
+        time chip; the watch left those out, so it said fewer than the phone."""
+        at = lambda days: (NOW + dt.timedelta(days=days)).isoformat()
+        later = (NOW + dt.timedelta(hours=3)).isoformat()
+        rows = [  # id, status, created, due, handled_hint, outcome, deliver_after, snoozed_until
+            ('a' * 16, 'pending', at(-0.1), None, None, None, None, None),
+            ('b' * 16, 'pending', at(-0.2), None, None, None, later, None),  # prepared ahead, for the morning
+            ('c' * 16, 'prepared', at(-0.3), None, None, None, later, None),  # prepared ahead, and ready
+            ('d' * 16, 'accepted', at(-0.4), None, None, None, later, None),  # still being prepared ahead
+            ('e' * 16, 'pending', at(-3), at(1)[:10], None, None, None, None),  # due tomorrow
+            ('f' * 16, 'pending', at(-20), None, None, None, None, None),  # older: in Older, not For you
+            ('1' * 16, 'pending', at(-20), at(0)[:10], None, None, None, None),  # older but due today: For you
+            ('2' * 16, 'prepared', at(-1), None, None, json.dumps({'state': 'waiting'}), None, None),  # Waiting on others
+            ('3' * 16, 'pending', at(-1), None, 'Sam replied', None, None, None),  # looks done
+            ('4' * 16, 'snoozed', at(-1), None, None, None, None, at(2)),
+            ('6' * 16, 'completed', at(-1), None, None, None, None, None),
+        ]
+        with self.store.connect() as db:
+            for sid, status, created, due, hint, outcome, deliver_after, snoozed in rows:
+                db.execute('INSERT INTO suggestions(id,dedupe_key,title,body,event_ids,account_ids,status,created_at,due,handled_hint,outcome,deliver_after,snoozed_until,resume_status) '
+                           "VALUES(?,?,?,?,'[]',?,?,?,?,?,?,?,?,?)",
+                           (sid, 'k:' + sid, 'To-do ' + sid[0], 'Why.', json.dumps(['mail']), status, created, due, hint, outcome, deliver_after, snoozed,
+                            'pending' if snoozed else None))
+        shown = dashboard_for_you(self.store.snapshot(self.app.config['accounts']))
+        self.assertEqual(sorted(shown), sorted(['a' * 16, 'b' * 16, 'c' * 16, 'd' * 16, 'e' * 16, '1' * 16]))  # the rule as the dashboard has it
+        out = self.act('wear_todos', {})
+        self.assertEqual(out['count'], len(shown))
+        self.assertEqual({t['id'] for t in out['todos']}, set(shown))
+
+        # The Fleet's asks count in For you as in the To-dos badge (fleet.summary)
+        self.app.fleet = type('Fleet', (), {'summary': lambda self: {'on': True, 'waiting': 2}})()
+        self.addCleanup(lambda: delattr(self.app, 'fleet'))
+        self.assertEqual(self.act('wear_todos', {})['count'], len(shown) + 2)
 
     def test_meeting_recording_matches_calendar_saves_transcript_and_writes_notes(self):
         guests = [{'email': 'owner@acme.example', 'self': True}, {'email': 'sam@acme.example', 'displayName': 'Sam Lee'}]
