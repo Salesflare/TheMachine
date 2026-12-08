@@ -221,7 +221,7 @@ fun HomeScreen(
         if (recordingState is RecordingUiState.Recording) {
             item {
                 ActiveRecordingBanner(
-                    startedAtElapsedMs = recordingState.startedAtElapsedMs,
+                    recording = recordingState,
                     nowElapsedMsProvider = nowElapsedMsProvider,
                     onClick = onRecordClick,
                 )
@@ -363,16 +363,14 @@ fun HomeScreen(
 
 @Composable
 private fun ActiveRecordingBanner(
-    startedAtElapsedMs: Long,
+    recording: RecordingUiState.Recording,
     nowElapsedMsProvider: () -> Long,
     onClick: () -> Unit,
 ) {
-    var elapsed by remember(startedAtElapsedMs) {
-        mutableLongStateOf((nowElapsedMsProvider() - startedAtElapsedMs).coerceAtLeast(0L))
-    }
-    LaunchedEffect(startedAtElapsedMs) {
+    var elapsed by remember(recording) { mutableLongStateOf(recording.recordedMs(nowElapsedMsProvider())) }
+    LaunchedEffect(recording) {
         while (true) {
-            elapsed = (nowElapsedMsProvider() - startedAtElapsedMs).coerceAtLeast(0L)
+            elapsed = recording.recordedMs(nowElapsedMsProvider())
             delay(1000L)
         }
     }
@@ -393,7 +391,7 @@ private fun ActiveRecordingBanner(
         },
         label = {
             Text(
-                text = "${stringResource(R.string.record_active)} · ${WatchProtocol.formatElapsed(elapsed)}",
+                text = "${stringResource(if (recording.paused) R.string.record_paused else R.string.record_active)} · ${WatchProtocol.formatElapsed(elapsed)}",
                 maxLines = 1,
                 fontWeight = FontWeight.Bold,
             )
@@ -1210,6 +1208,7 @@ fun RecordScreen(
     onStartRecording: () -> Unit,
     onStopRecording: () -> Unit,
     onDone: () -> Unit,
+    onPauseRecording: (Boolean) -> Unit = {},
     pending: List<PendingRecording> = emptyList(),
     onSendPending: () -> Unit = {},
     onDiscardPending: (String) -> Unit = {},
@@ -1292,6 +1291,7 @@ fun RecordScreen(
                         phoneConnected = phoneConnected,
                         nowElapsedMsProvider = nowElapsedMsProvider,
                         onStopRecording = onStopRecording,
+                        onPauseRecording = onPauseRecording,
                     )
                 }
             }
@@ -1405,16 +1405,17 @@ private fun ActiveRecordingContent(
     phoneConnected: Boolean,
     nowElapsedMsProvider: () -> Long,
     onStopRecording: () -> Unit,
+    onPauseRecording: (Boolean) -> Unit,
 ) {
-    var elapsed by remember(recording.startedAtElapsedMs) {
-        mutableLongStateOf((nowElapsedMsProvider() - recording.startedAtElapsedMs).coerceAtLeast(0L))
-    }
-    LaunchedEffect(recording.startedAtElapsedMs) {
+    // The time recorded: it stops while paused and goes on from there after Resume
+    var elapsed by remember(recording) { mutableLongStateOf(recording.recordedMs(nowElapsedMsProvider())) }
+    LaunchedEffect(recording) {
         while (true) {
-            elapsed = (nowElapsedMsProvider() - recording.startedAtElapsedMs).coerceAtLeast(0L)
+            elapsed = recording.recordedMs(nowElapsedMsProvider())
             delay(1000L)
         }
     }
+    val tint = if (recording.paused) WearColors.OnSurfaceDim else WearColors.RecordRed
     Column(
         modifier = Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -1427,12 +1428,12 @@ private fun ActiveRecordingContent(
                 modifier = Modifier
                     .size(10.dp)
                     .clip(CircleShape)
-                    .background(WearColors.RecordRed),
+                    .background(tint),
             )
             Spacer(Modifier.width(6.dp))
             Text(
-                text = stringResource(R.string.record_active),
-                color = WearColors.RecordRed,
+                text = stringResource(if (recording.paused) R.string.record_paused else R.string.record_active),
+                color = tint,
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.Bold,
             )
@@ -1461,6 +1462,26 @@ private fun ActiveRecordingContent(
             textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(10.dp))
+        FilledTonalButton(
+            onClick = { onPauseRecording(!recording.paused) },
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp),
+            icon = {
+                Icon(
+                    painter = painterResource(if (recording.paused) R.drawable.ic_record else R.drawable.ic_pause),
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp),
+                )
+            },
+            label = {
+                Text(
+                    text = stringResource(if (recording.paused) R.string.record_resume else R.string.record_pause),
+                    fontWeight = FontWeight.Bold,
+                )
+            },
+        )
+        Spacer(Modifier.height(6.dp))
         Button(
             onClick = onStopRecording,
             modifier = Modifier

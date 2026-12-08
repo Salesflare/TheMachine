@@ -46,4 +46,29 @@ class RecordingSessionStateTest {
         tracker.reset()
         assertEquals(RecordingUiState.Idle, tracker.state)
     }
+
+    @Test
+    fun pauseStopsTheTimerAndTheCapAndResumeGoesOnInTheSameRecording() {
+        val tracker = RecordingSessionTracker()
+        assertFalse(tracker.setPaused(true, 0L)) // nothing recording
+        assertTrue(tracker.start("wear_abcdef12", 1_000L, "2026-12-08T10:00:00Z"))
+        tracker.onChunkSaved("wear_abcdef12", 0)
+
+        assertTrue(tracker.setPaused(true, 31_000L)) // 30 s recorded
+        assertFalse(tracker.setPaused(true, 32_000L)) // already paused
+        assertTrue(tracker.paused)
+        val paused = tracker.state as RecordingUiState.Recording
+        assertEquals(30_000L, paused.recordedMs(31_000L))
+        assertEquals(30_000L, paused.recordedMs(600_000L)) // the timer stands still while paused
+        assertFalse(tracker.shouldAutoStop(1_000L + WatchProtocol.MAX_RECORDING_MS + 60_000L))
+
+        assertTrue(tracker.setPaused(false, 91_000L)) // a minute paused
+        val resumed = tracker.state as RecordingUiState.Recording
+        assertEquals("wear_abcdef12", resumed.sessionId)
+        assertEquals(1, resumed.chunksSaved) // the same recording, its clips kept in order
+        assertEquals(40_000L, resumed.recordedMs(101_000L))
+        // the 2-hour cap counts time recorded, not the minute paused
+        assertFalse(tracker.shouldAutoStop(1_000L + WatchProtocol.MAX_RECORDING_MS + 59_999L))
+        assertTrue(tracker.shouldAutoStop(1_000L + WatchProtocol.MAX_RECORDING_MS + 60_000L))
+    }
 }

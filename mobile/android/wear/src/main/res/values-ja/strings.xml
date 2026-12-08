@@ -56,6 +56,9 @@
     <string name="record_privacy_note">音声はMachineがメモを保存すると削除されます。最長2時間。</string>
     <string name="record_start">録音を開始</string>
     <string name="record_stop">停止</string>
+    <string name="record_pause">一時停止</string>
+    <string name="record_resume">再開</string>
+    <string name="record_paused">一時停止中</string>
     <string name="record_active">録音中</string>
     <string name="record_max_label">最長 2:00:00</string>
     <string name="record_streaming">スマートフォンに送信中</string>

@@ -308,7 +308,7 @@ the Machine directly and never holding Machine credentials.
   `AddTodoTileService`: the system speech input, then `/machine/wear/add` queued on the watch under its `wear-add-` id;
   the phone calls `wear_add`, whose to-do id comes from that id, and `/machine/wear/add/undo` calls `wear_undo_add`), `MeetingRecorderService` (explicit press after the
   consent line `"Tell the people in the meeting you're recording."`, foreground `microphone` service + `OngoingActivity`,
-  hard 2-hour cap, 30-second 16 kHz mono 16-bit WAV chunks streamed via `ChannelClient`; waiting recordings are never
+  hard 2-hour cap on time recorded, Pause (mic off, timer stopped) and Resume in the same recording, 30-second 16 kHz mono 16-bit WAV chunks streamed via `ChannelClient`; waiting recordings are never
   deleted by age and show on the Record screen with Send now and Discard), and offline queueing (`WatchQueueLogic.kt`).
   The exported activity starts Talk without a tap only for its own tile (a private launch key in the tile's extras) or
   the system's long-press assistant; other apps' launches open the Talk screen. Watch tiles and complications never poll (`freshnessIntervalMillis = 0`);

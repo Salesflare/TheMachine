@@ -56,6 +56,9 @@
     <string name="record_privacy_note">Audio is deleted once your Machine saves the notes. Max 2 hours.</string>
     <string name="record_start">Start recording</string>
     <string name="record_stop">Stop</string>
+    <string name="record_pause">Pause</string>
+    <string name="record_resume">Resume</string>
+    <string name="record_paused">Paused</string>
     <string name="record_active">Recording</string>
     <string name="record_max_label">Max 2:00:00</string>
     <string name="record_streaming">Sending to phone</string>

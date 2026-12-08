@@ -56,6 +56,9 @@
     <string name="record_privacy_note">내 Machine이 메모를 저장하면 오디오는 바로 삭제돼요. 최대 2시간.</string>
     <string name="record_start">녹음 시작</string>
     <string name="record_stop">중지</string>
+    <string name="record_pause">일시정지</string>
+    <string name="record_resume">재개</string>
+    <string name="record_paused">일시정지됨</string>
     <string name="record_active">녹음 중</string>
     <string name="record_max_label">최대 2:00:00</string>
     <string name="record_streaming">휴대폰으로 보내는 중</string>
