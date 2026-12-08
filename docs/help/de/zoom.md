@@ -1,43 +1,47 @@
 ---
 title: Zoom
 area: connections
-summary: Zusammenfassungen und Transkripte deiner Meetings, die du hostest. Die KI-Assistentin liest nur.
+summary: Zusammenfassungen und Transkripte von Meetings, die du veranstaltest, sowie deine eigenen My Notes von AI Companion. Die Verbindung liest nur Daten.
 covers: connector:zoom
-code: connectors/zoom.py, meeting_notes.py, onboarding.py
+code: connectors/zoom.py, meeting_notes.py, meeting_mail.py, onboarding.py
 site: Connect Zoom, More sources, Remove, Sign in with Zoom
-translated: 9533caa1429fb3fc
+translated: 2827abc29672d027
 ---
-## Was sie liest
+## Was gelesen wird
 
-Die Zusammenfassung von AI Companion zu jedem Zoom-Meeting, das du hostest, und das Transkript, sofern Zoom eins erstellt hat: die letzten 7 Tage ab dem Zeitpunkt, an dem du Zoom verbindest, danach neue Zusammenfassungen und Transkripte, sobald sie verfügbar sind. Außerdem liest sie deinen Zoom-Namen und deine E-Mail-Adresse, damit sie weiß, wem die Meetings gehören.
+Die Zusammenfassung von AI Companion für jedes Zoom-Meeting, das du veranstaltest, und das Transkript, sofern Zoom eines erstellt: die letzten 7 Tage ab dem Zeitpunkt der Verbindung und danach neue Meetings, sobald sie verfügbar sind. Außerdem liest die Verbindung deinen Zoom-Namen und deine E-Mail-Adresse, um zu erkennen, zu welchen Meetings du gehörst.
 
-Für Zusammenfassungen brauchst du einen kostenpflichtigen Zoom-Tarif. AI Companion muss während des Meetings eingeschaltet sein, und die Ende-zu-Ende-Verschlüsselung darf nicht aktiviert sein.
+Für Zusammenfassungen brauchst du einen kostenpflichtigen Zoom-Tarif. AI Companion muss während des Meetings aktiviert sein, und die Ende-zu-Ende-Verschlüsselung darf nicht aktiv sein.
 
-## Was sie damit macht
+Bei einem Meeting, das jemand anderes veranstaltet, speichert Zoom deine KI-Notizen (My Notes) in deinem eigenen Zoom-Konto. Deine Machine liest sie für Zoom-Meetings in deinem Kalender, auch wenn sie von einem anderen Unternehmen veranstaltet werden, sobald deine Zoom-Anmeldung das Lesen von My Notes erlaubt.
 
-Jede Zusammenfassung wird dem entsprechenden Meeting in deinem Kalender zugeordnet. Sie erscheint unter „**Notizen**“ des Meetings und das Transkript unter „**Transkript**“. Beides ist mit „**Von Zoom**“ gekennzeichnet und steht neben allem, was du hinzugefügt hast. Deine Machine erstellt aus den nächsten Schritten, die dich betreffen, Aufgaben. Nichts wird gesendet, bevor du es sendest.
+Zoom schickt dir außerdem eine E-Mail, sobald die Notizen bereit sind. Wenn bestätigt wurde, dass die E-Mail tatsächlich von Zoom stammt, und sie die Zusammenfassung enthält, wird sie beim Meeting angezeigt, bis Zooms eigene Kopie eintrifft. Enthält sie nur einen Link, wird beim Meeting **Notizen in Zoom** angezeigt. Damit öffnest du die Notizen in Zoom.
 
-## Was sie kann
+## Was damit geschieht
 
-Sie liest nur und greift nur auf deine eigenen Meetings zu. Sie erstellt, ändert oder löscht nichts in Zoom. Deine Zoom-Anmeldung bleibt auf deiner Machine.
+Jede Zusammenfassung wird dem passenden Meeting in deinem Kalender zugeordnet. Sie erscheint in **Notizen** dieses Meetings und das Transkript unter **Transkript**, gekennzeichnet mit **Von Zoom**, neben allem, was du hinzugefügt hast. Deine Machine erstellt aus den nächsten Schritten, die du übernehmen sollst, Aufgaben. Es wird nichts gesendet, bevor du es sendest.
 
-## Verbinden
+## Was die Verbindung kann
+
+Sie liest nur Daten und nur zu deinen eigenen Meetings. In Zoom erstellt, ändert oder löscht sie nichts. Deine Zoom-Anmeldung bleibt auf deiner Machine.
+
+## Verbindung herstellen
 
 Auf einer gehosteten Machine:
 
-1. Öffne deine Einrichtungsseite unter app.themachine.computer/setup und gehe zu „**Weitere Quellen**“.
-2. Öffne Zoom, wähle „Arbeit“ oder „Privat“ und drücke auf „**Zoom verbinden**“.
-3. Melde dich bei Zoom an und erlaube The Machine von Salesflare.
+1. Öffne deine Einrichtungsseite unter app.themachine.computer/setup und gehe zu **Weitere Quellen**.
+2. Öffne Zoom, wähle „Geschäftlich“ oder „Persönlich“ und tippe auf „Zoom verbinden“.
+3. Melde dich bei Zoom an und erteile The Machine (entwickelt von Salesflare) die Berechtigung.
 
-Oder im Dashboard: Öffne „**Verbindungen**“, dann „**Meetings**“, wähle Zoom aus und drücke auf „**Mit Zoom anmelden**“. Danach kehrst du zum Dashboard zurück.
+Oder im Dashboard: **Verbindungen**, **Meetings**, Zoom auswählen und auf „Mit Zoom anmelden“ tippen. Danach kehrst du zum Dashboard zurück.
 
-Auf deinem eigenen Computer, sobald er [mit deinem Konto gekoppelt ist](friends.md#a-machine-on-your-own-computer): Öffne „**Verbindungen**“, dann „**Meetings**“, wähle Zoom aus und drücke auf „**Mit Zoom anmelden**“.
+Auf deinem eigenen Computer, nachdem du ihn [mit deinem Konto gekoppelt hast](friends.md#a-machine-on-your-own-computer): Öffne **Verbindungen**, dann **Meetings**, wähle Zoom und tippe auf „Mit Zoom anmelden“.
 
 ## Verbindung entfernen
 
-- Im Dashboard: Öffne „**Verbindungen**“, dann Zoom und „**Details**“. Wähle anschließend „**Trennen**“. Die Machine liest dann nichts mehr. Was sie bereits übernommen hat, bleibt erhalten.
-- Auf einer gehosteten Machine kannst du auch auf deiner Einrichtungsseite neben Zoom auf „**Entfernen**“ drücken.
+- Im Dashboard: **Verbindungen** öffnen, Zoom auswählen, **Details** und dann **Trennen**. Die Verbindung liest dann keine Daten mehr. Bereits übertragene Daten bleiben erhalten.
+- Auf einer gehosteten Machine kannst du auf deiner Einrichtungsseite auch neben Zoom auf **Entfernen** tippen.
 
 ## In Zoom deinstallieren
 
-Melde dich unter marketplace.zoom.us an, öffne „Verwalten“ und dann „Hinzugefügte Apps“ und entferne The Machine. Sie kann dann nichts mehr lesen. Was sie bereits übernommen hat, bleibt auf deiner Machine, bis du es löschst. Mehr dazu unter [Kündigen und löschen](cancel-and-delete.md).
+Melde dich unter marketplace.zoom.us an, öffne „Verwalten“ und dann „Hinzugefügte Apps“ und entferne The Machine. Die Verbindung kann dann nichts mehr lesen. Bereits übertragene Daten bleiben auf deiner Machine, bis du sie löschst. Weitere Informationen findest du unter [Kündigen und löschen](cancel-and-delete.md).
