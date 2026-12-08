@@ -1,17 +1,12 @@
 """The links between people: seen together, and relations a review or the owner read in the messages."""
 
-import collections
 import json
 
-from graph import FLOOR, HALF_LIFE, fade
+from graph import FLOOR
 
 
-def relation_links(pair_day, age, related, union, kept, links, nodes):
-    pairs = collections.defaultdict(float)
-    pair_last = {}
-    for (a, b, day), weight in pair_day.items():
-        pairs[(a, b)] += fade(weight, age(day), HALF_LIFE['pair'])
-        pair_last[(a, b)] = max(pair_last.get((a, b), day), day)
+def relation_links(pairs, pair_last, related, union, kept, links, nodes):
+    """pairs, pair_last: how much two people were seen together, faded, and the last day (machine/graph/strength.py)."""
     # Relations a review or the owner read in the messages ("assistant of", "sister of", "introduced by").
     relations = {}
     for r in related:

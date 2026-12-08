@@ -248,8 +248,7 @@
     ["sig:5a5d1e00-0000-4000-8000-00000000da0a", 317, "2026-03-10T05:10:00+00:00", 0, 1],
     ["sig:5a5d1e00-0000-4000-8000-00000000da0a", 318, "2026-03-10T05:12:00+00:00", 0, 1],
     ["tg:7001", 269, "2026-03-09T22:30:00+00:00", 0, 1],
-    ["tg:7001", 270, "2026-03-09T22:35:00+00:00", 0, 1],
-    ["tg:7001", 5, "2026-03-01T09:00:00+00:00", 0, 1]
+    ["tg:7001", 270, "2026-03-09T22:35:00+00:00", 0, 1]
   ]},
   "graph_history": {"columns": ["id", "since", "at"], "rows": [
     [1, "2025-02-03T09:30:00+00:00", "2026-03-10T09:30:00+00:00"]
@@ -268,7 +267,8 @@
     ["email:lotte@saffronsync.example", 381, "2026-02-05T08:00:00+00:00", 1],
     ["email:owen@brackenridge.example", 396, "2026-01-29T08:00:00+00:00", 1],
     ["email:rowan@otterlymail.example", 360, "2026-01-23T08:00:00+00:00", 1],
-    ["email:rowan@otterlymail.example", 361, "2026-02-07T07:53:00+00:00", 1]
+    ["email:rowan@otterlymail.example", 361, "2026-02-07T07:53:00+00:00", 1],
+    ["tg:7001", 5, "2026-03-01T09:00:00+00:00", 1]
   ]},
   "graph_identifiers": {"columns": ["identifier", "node_id"], "rows": [
     ["email:anouk@vantagerail.example", "email:anouk@vantagerail.example"],
@@ -640,7 +640,7 @@
     ["project:8", "project", "Paperkite", 0.1942, "2026-03-09", 1, null, 0, null, "{\"closed_at\": null, \"created_at\": \"2026-03-10T09:30:00+00:00\", \"probable\": 0, \"board_id\": 1, \"stage\": \"Contacted\", \"next_meeting\": null}"],
     ["project:9", "project", "Quillfeather", 0.1818, "2026-03-07", 1, null, 0, null, "{\"closed_at\": null, \"created_at\": \"2026-03-10T09:30:00+00:00\", \"probable\": 0, \"board_id\": 1, \"stage\": \"Contacted\", \"next_meeting\": null}"],
     ["sig:5a5d1e00-0000-4000-8000-00000000da0a", "person", "Dana Kerrigan", 0.6, "2026-03-10", 2, null, 0, null, "{\"ids\": [\"sig:5a5d1e00-0000-4000-8000-00000000da0a\"], \"org\": null, \"org_by\": null, \"has_headline\": false, \"wrote\": 0, \"heard\": 1, \"met\": 0, \"engaged\": false, \"accounts\": [\"home-signal\"], \"next_meeting\": null, \"colleague\": false, \"role\": null, \"role_by\": null, \"role_id\": null, \"identifiers\": [\"sig:5a5d1e00-0000-4000-8000-00000000da0a\"], \"hints\": [], \"seen_only\": false, \"profile\": null, \"edited\": [], \"side\": \"personal\", \"side_by\": null, \"side_why\": \"account\", \"manual\": false, \"notes\": null, \"phones\": [], \"emails\": []}"],
-    ["tg:7001", "person", "Sam Whitlock", 0.8645, "2026-03-09", 3, null, 0, null, "{\"ids\": [\"Telegram\"], \"org\": null, \"org_by\": null, \"has_headline\": false, \"wrote\": 0, \"heard\": 2, \"met\": 0, \"engaged\": false, \"accounts\": [\"home-telegram\"], \"next_meeting\": null, \"colleague\": false, \"role\": null, \"role_by\": null, \"role_id\": null, \"identifiers\": [\"tg:7001\"], \"hints\": [], \"seen_only\": false, \"profile\": null, \"edited\": [], \"side\": \"personal\", \"side_by\": null, \"side_why\": \"account\", \"manual\": false, \"notes\": null, \"phones\": [], \"emails\": []}"]
+    ["tg:7001", "person", "Sam Whitlock", 0.8645, "2026-03-09", 2, null, 0, null, "{\"ids\": [\"Telegram\"], \"org\": null, \"org_by\": null, \"has_headline\": false, \"wrote\": 0, \"heard\": 1, \"met\": 0, \"engaged\": false, \"accounts\": [\"home-telegram\"], \"next_meeting\": null, \"colleague\": false, \"role\": null, \"role_by\": null, \"role_id\": null, \"identifiers\": [\"tg:7001\"], \"hints\": [], \"seen_only\": false, \"profile\": null, \"edited\": [], \"side\": \"work\", \"side_by\": null, \"side_why\": \"project\", \"manual\": false, \"notes\": null, \"phones\": [], \"emails\": [], \"history\": 1, \"live\": 0.5938}"]
   ]},
   "graph_offers": {"columns": ["key", "size", "run_id", "offered_at"], "rows": [
 
@@ -664,7 +664,7 @@
     ["email:nina.k@saltmarshmedia.example", "email:nina@saltmarshmedia.example", "Similar name, both at saltmarshmedia.example", 1.1468]
   ]},
   "graph_state": {"columns": ["id", "built_at", "signals"], "rows": [
-    [1, "2026-03-10T09:30:00+00:00", 424]
+    [1, "2026-03-10T09:30:00+00:00", 423]
   ]},
   "graph_unnamed": {"columns": ["key", "event_ids", "people", "titles", "size", "last_at"], "rows": [
 

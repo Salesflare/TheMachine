@@ -5,7 +5,7 @@ tests/graph_golden.json, so a change to how the Graph is built (graph.py) shows 
     python3 tests/graph_golden.py --write    store them as the snapshot, after a change meant to change the Graph
 
 The scenario: the sandbox's all state (sandbox/load.py), loaded at BASE; its signals older than HISTORY_DAYS turned
-into history and all of it taken in (machine/store/graph_history.py); a rebuild with the owner's Fleets (team, kin),
+into history and all of it taken in (machine/store/graph_history.py), one of them labeled to a board; a rebuild with the owner's Fleets (team, kin),
 as the Graph worker runs it. Nothing in it reads the clock: the same rows on every run, machine and time zone."""
 import datetime as dt
 import json
@@ -59,6 +59,9 @@ def build():
         horizon = (BASE - dt.timedelta(days=graph.HORIZON_DAYS)).isoformat()
         with assistant.Store(config['database']).connect() as db:
             db.execute('UPDATE events SET history=1 WHERE occurred_at<?', ((BASE - dt.timedelta(days=HISTORY_DAYS)).isoformat(),))
+            # An older chat on a personal account, labeled to a board: who is on it is Work all the same (read_sides)
+            db.execute('UPDATE events SET history=1 WHERE id=5')
+            db.execute("INSERT INTO event_projects(event_id,project_id,source,created_at) VALUES(5,7,'owner',?)", (now,))
             while graph_history.advance(db, horizon, now):
                 pass
         with assistant.Store(config['database']).connect() as db:

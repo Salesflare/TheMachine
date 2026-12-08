@@ -103,6 +103,20 @@ def bulk(address):
     return bool(BULK.search(address))
 
 
+BULK_LABELS = {'CATEGORY_PROMOTIONS', 'CATEGORY_SOCIAL', 'CATEGORY_FORUMS', 'CATEGORY_UPDATES'}
+
+
+def received(m, owner):
+    """(sender, gated) of mail someone sent the owner, the only mail whose Graph touches depend on whom the owner wrote
+    to (graph._touches): it counts in full once the owner wrote to that sender, and a gated one (a Promotions tab's, a
+    bulk sender's) only then. None for any other mail (sent, spam or trash, from the owner)."""
+    labels = set(m.get('labels') or ())
+    sender = addresses(m.get('from'))[:1]
+    if labels & {'SPAM', 'TRASH'} or 'SENT' in labels or not sender or sender[0][1] in owner.emails or owner.mine(sender[0][1]):
+        return None
+    return sender[0][1], bool(labels & BULK_LABELS or bulk(sender[0][1]))
+
+
 def automated(m):
     """Mail a program sent, not a person: Precedence bulk, junk or list (Gmail's out-of-office reply is "bulk"), or
     Auto-Submitted. The owner's own auto-reply goes to the address the mail came back from, often a bounce address

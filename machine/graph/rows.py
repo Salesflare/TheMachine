@@ -4,8 +4,10 @@ node's signals and history, and unnamed work."""
 import json
 import re
 
+from machine.store import graph_history
 
-def event_and_unnamed_rows(db, nodes, links, kept, node_events, project_events, direct_people, history_events, unnamed):
+
+def event_and_unnamed_rows(db, nodes, links, kept, node_events, project_events, direct_people, fold, unnamed):
     from crm import decorate  # organizations folded into the one they are part of, and who owns each record
     nodes, links = decorate(db, nodes, links)
     kept |= {n[0] for n in nodes}
@@ -15,13 +17,13 @@ def event_and_unnamed_rows(db, nodes, links, kept, node_events, project_events, 
             # Complete membership for old task evidence; only readers cap display lists.
             # direct: the person was in contact with the owner on it, not merely on it.
             event_rows += [(node, e, at.isoformat(), guess, int(node in direct_people.get(e, ()))) for at, e, guess in sorted(items)]
-    history_rows = [(node, e, at.isoformat(), int(node in direct_people.get(e, ()))) for node, items in history_events.items() if node in kept for at, e in items]
+    graph_history.stage(db, fold.history_rows(kept))  # grouped and staged now: the publish only diffs, under the lock
     names_of = {n[0]: n[2] for n in nodes}
     unnamed_rows = []
     for group, people, last in unnamed:
         unnamed_rows.append((min(group), json.dumps(sorted(group)), json.dumps([names_of[p] for p in people if p in names_of][:4]),
                              json.dumps(unnamed_titles(db, group)), len(group), last.isoformat()))
-    return (nodes, links, kept, event_rows, history_rows, unnamed_rows)
+    return (nodes, links, kept, event_rows, unnamed_rows)
 
 
 def unnamed_titles(db, group):

@@ -40,6 +40,12 @@ LIST_ID = re.compile(r'<([^<>\s]+)>\s*$')
 email_first = lambda identifier: (not identifier.startswith('email:'), identifier)
 
 
+def list_of(m):
+    """The address a mailing list's List-Id names ('' for none), as an address with '.' for '@' (Keys.see)."""
+    listed = str(m.get('list_id') or '').strip().lower()
+    return (LIST_ID.search(listed).group(1) if LIST_ID.search(listed) else listed).strip('.')
+
+
 class Keys:
     """One build's join keys. owner: graph.Owner (its names are never a person's); plain_name, account_side and
     freemail come from graph.py, which imports this module."""
@@ -53,18 +59,20 @@ class Keys:
         self.signals = collections.defaultdict(set)  # identifier -> the signals it is on
         self.threads = collections.defaultdict(set)  # identifier -> its conversations; conversation -> its signals
         self._shared, self._known = {}, None
+        self._keys = {}  # each conversation's key once, however many rows and identifiers carry it
 
-    def see(self, event_id, account_id, kind, m, found, key, exact):
-        """One signal's identities (graph.touches) and its conversation (graph.thread_key)."""
-        listed = str(m.get('list_id') or '').strip().lower()
-        listed = (LIST_ID.search(listed).group(1) if LIST_ID.search(listed) else listed).strip('.')
+    def see(self, event_id, account_id, kind, listed, found, key, exact):
+        """One signal's identities (graph.touches), the list it came through (list_of) and its conversation
+        (graph.thread_key, its key as one build's digest: machine/graph/fold.py)."""
         side = 'work' if kind.startswith(CRM_KINDS) else self.side_of_account.get(account_id)
         here = collections.defaultdict(set)  # full name -> this message's identifiers under it
+        if key:
+            thread = self._keys.setdefault((account_id, key), (account_id, key))
         for identifier, name, _, _ in found:
             self.signals[identifier].add(event_id)
             if key:
-                self.threads[identifier].add((account_id, key))
-                self.threads[(account_id, key)].add(event_id)
+                self.threads[identifier].add(thread)
+                self.threads[thread].add(event_id)
             if side:
                 self.seen_in[identifier].add(side)
             if listed and identifier.startswith('email:') and identifier[6:].replace('@', '.') == listed:
@@ -74,7 +82,7 @@ class Keys:
                 self.carried[identifier].add(full)
                 here[full].add(identifier)
                 if key and exact:
-                    self.named_on[('thread', account_id, key)][full].add(identifier)
+                    self.named_on[('thread', *thread)][full].add(identifier)
         if any(len(group) > 1 for group in here.values()):  # together() joins only a name on two of them: most messages keep nothing
             self.named_on[('message', event_id)] = here
 

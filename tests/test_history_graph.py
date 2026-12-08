@@ -1,11 +1,8 @@
 """History in the Graph (machine/store/graph_history.py): older mail counts toward closeness, last talked, who knows whom and
 the people and organizations, by counting only; never toward projects, "new", reviews, lookups or the Network, and
 Fleet answers read it under the same rules as signals. Nothing of it before a graph pass took it in."""
-import ast
-import inspect
 import json
 import unittest
-from pathlib import Path
 from unittest import mock
 
 import test_graph as tg
@@ -117,67 +114,51 @@ class HistoryGraph(unittest.TestCase):
             return {t: [tuple(r) for r in db.execute(f'SELECT * FROM {t} ORDER BY 1,2,3')]
                     for t in ('graph_nodes', 'graph_links', 'graph_events', 'graph_history_events', 'graph_same', 'graph_unnamed')}
 
-    @staticmethod
-    def opened(spy):
-        return sum(len(c.args[1]) for c in spy.call_args_list)
+    def parsing(self):
+        """Build once: the history metadata parsed."""
+        parsed, real = [], graph._metadata
 
-    def test_a_build_opens_only_new_or_changed_history_and_equals_one_that_opens_all(self):
+        def counting(text):
+            parsed.append(text)
+            return real(text)
+        with self.store.connect() as db, mock.patch.object(graph, '_metadata', counting):
+            db.isolation_level = None
+            texts = {r[0] for r in db.execute('SELECT metadata FROM events WHERE history=1')}
+            graph.build(db, CONFIG, tg.NOW.isoformat(), history=True)
+            self.assertEqual(db.execute("SELECT name FROM sqlite_temp_master WHERE type='table'").fetchall(), [])
+        return sorted(t for t in parsed if t in texts), sorted(texts)
+
+    def test_a_build_reads_and_opens_each_history_row_once(self):
+        """Each history row is read once and its metadata parsed once (machine/graph/fold.py), however many passes count
+        it; its temporary tables go with the build, and the next build starts from nothing: the same Graph."""
         self.advance()
-        self.build()  # this process has opened every history row
-        later = old(60, 'Lee Park <lee@client.example>', 'sam@acme.com')
-        self.store.commit_page('work', None, [later], record_sync=False, history=True)
+        parsed, texts = self.parsing()
+        self.assertEqual(parsed, texts)  # each once
+        built = self.graph_tables()
+        self.assertEqual(self.parsing(), (texts, texts))  # nothing kept from the last build
+        self.assertEqual(self.graph_tables(), built)
+
+    def test_old_promotions_mail_counts_once_the_owner_wrote_to_its_sender_later(self):
+        """Whom the owner wrote to is known only once all history is read: a Promotions mail read before the owner's
+        answer to its sender counts once that answer is read, and in full; without it, it counts for nothing."""
+        deals = old(140, 'Dana Deals <dana@shop.example>', 'sam@acme.com', labels=('INBOX', 'CATEGORY_PROMOTIONS'))
+        self.store.commit_page('work', None, [deals], record_sync=False, history=True)
+        self.advance()
+        self.build()
+        self.assertIsNone(self.node('email:dana@shop.example'))
+        answer = old(130, 'Sam <sam@acme.com>', 'dana@shop.example', labels=('SENT',))
+        self.store.commit_page('work', None, [answer], record_sync=False, history=True)
+        self.advance()
+        self.build()
+        dana = self.node('email:dana@shop.example')
+        self.assertEqual(dana['name'], 'Dana Deals')
         with self.store.connect() as db:
-            ann = db.execute("SELECT id,metadata FROM events WHERE history=1 AND kind='gmail.message' AND json_extract(metadata,'$.from') LIKE 'Ann%'").fetchone()
-            db.execute('UPDATE events SET metadata=? WHERE id=?', (json.dumps({**json.loads(ann[1]), 'from': 'Ann Bell-Ray <ann@client.example>'}), ann[0]))
-            db.execute("UPDATE events SET deleted=1 WHERE history=1 AND account_id='home'")  # Pat's two, gone
-            db.execute("INSERT INTO graph_merges(a,b,same,source,created_at) VALUES('email:ann@client.example','email:kim@client.example',0,'owner',?)",
-                       (tg.NOW.isoformat(),))  # an owner edit: the rebuild it starts
-        with mock.patch.object(graph_history, '_open', wraps=graph_history._open) as opening:
-            self.build()
-        self.assertEqual(self.opened(opening), 2)  # Lee's new row and Ann's rewritten one; the rest as this process had them
-        cached = self.graph_tables()
-        self.assertEqual(self.node('email:ann@client.example')['name'], 'Ann Bell-Ray')
-        self.assertIsNone(self.node('email:pat@gmail.com'))
-        graph_history._opened.clear()  # a new process: every row opened again
-        with mock.patch.object(graph_history, '_open', wraps=graph_history._open) as opening:
-            self.build()
-        self.assertEqual(self.opened(opening), 6)
-        self.assertEqual(self.graph_tables(), cached)
+            ids = {r[0] for r in db.execute("SELECT event_id FROM graph_history_events WHERE node_id='email:dana@shop.example'")}
+            self.assertEqual(len(ids), 2)  # her mail and the answer
 
-    def test_a_history_row_keeps_every_metadata_key_the_later_passes_read(self):
-        """A history row reaches the passes after identities with only identities.LATER of its metadata: each key
-        graph.thread_key and the passes given per_event read (m.get('k'), m['k'], 'k' in m) is one of them, or it would
-        read as missing."""
-        from machine.graph import identities
-        root = Path(__file__).resolve().parent.parent
-        passes = ('joins.py', 'chat_proof.py', 'strength.py', 'sides.py')
-        sources = [inspect.getsource(graph.thread_key), *((root / 'machine' / 'graph' / f).read_text() for f in passes)]
-        named = set()
-        for source in sources:
-            for node in ast.walk(ast.parse(source)):
-                if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == 'get':
-                    holder, key = node.func.value, node.args[0] if node.args else None
-                elif isinstance(node, ast.Subscript):
-                    holder, key = node.value, node.slice
-                elif isinstance(node, ast.Compare) and len(node.ops) == 1 and isinstance(node.ops[0], (ast.In, ast.NotIn)):
-                    holder, key = node.comparators[0], node.left
-                else:
-                    continue
-                if isinstance(holder, ast.Name) and holder.id == 'm' and isinstance(key, ast.Constant) and isinstance(key.value, str):
-                    named.add(key.value)
-        self.assertTrue(named)
-        self.assertEqual(sorted(named - set(identities.LATER)), [])
-        # and those passes are the only ones per_event goes to: a new one must be scanned too
-        build = ast.parse(inspect.getsource(graph._build_in))
-        given = {n.func.id for n in ast.walk(build) if isinstance(n, ast.Call) and isinstance(n.func, ast.Name)
-                 and any(isinstance(a, ast.Name) and a.id == 'per_event' for a in n.args)}
-        self.assertEqual(given, {'join_identities', 'weigh_contact', 'read_sides'})
-
-    def test_a_history_row_reaches_the_later_passes_slim_and_the_graph_is_the_same_as_with_all_of_it(self):
-        """After identities a history row holds only identities.LATER of its metadata and a signal all of it; and the
-        Graph, with old chats, a meeting and threads the owner called personal (sides reads their thread), is the one
-        a build keeping all of it makes."""
-        from machine.graph import identities, joins
+    def test_history_reaches_joins_chat_proof_and_sides(self):
+        """The passes after identities read history from the build's tables: an old LinkedIn headline, a meeting, and
+        a thread the owner's review called personal (sides), as a signal's would."""
         li = tg.linkedin(100, 'conv-kim', 'Kim Lee', 'Hi', headline='Buyer at Client')
         meeting = {'account_id': 'work', 'source_id': 'old-meet', 'kind': 'calendar.event', 'occurred_at': tg.at(95), 'title': 'Call',
                    'body': '', 'deleted': False, 'metadata': {'created': tg.at(97), 'updated': tg.at(96), 'attendees': [
@@ -186,55 +167,33 @@ class HistoryGraph(unittest.TestCase):
             self.store.commit_page(e['account_id'], None, [e], record_sync=False, history=True)
         with self.store.connect() as db:
             db.execute('CREATE TABLE IF NOT EXISTS share_threads(thread TEXT PRIMARY KEY,verdict TEXT,hand TEXT,hand_at TEXT,event_id INTEGER,at TEXT NOT NULL)')
-            for (t,) in db.execute("SELECT json_extract(metadata,'$.thread_id') FROM events WHERE history=1 AND kind='gmail.message'").fetchall():
+            for (t,) in db.execute("SELECT json_extract(metadata,'$.thread_id') FROM events WHERE history=1 AND account_id='home'").fetchall():
                 db.execute("INSERT OR REPLACE INTO share_threads(thread,verdict,at) VALUES(?,'personal',?)", ('gm:' + t, tg.NOW.isoformat()))
         self.advance()
-        seen, real = [], joins.join_identities
-
-        def spy(db, per_event, *args, **kwargs):
-            seen.append({e: m for e, (_, _, _, m, _) in per_event.items()})
-            return real(db, per_event, *args, **kwargs)
-        with mock.patch.object(joins, 'join_identities', spy):
-            self.build()
-        slim = self.graph_tables()
-        history = {e: m for e, m in seen[0].items() if e in self.history_ids}
-        live = {e: m for e, m in seen[0].items() if e not in self.history_ids}
-        self.assertTrue(history and live)
-        self.assertTrue(all(set(m) <= set(identities.LATER) for m in history.values()))
-        self.assertTrue(any('from' in m for m in live.values()))  # a signal keeps all of its metadata
+        self.build()
+        pat = self.node('email:pat@gmail.com')
         with self.store.connect() as db:
-            every = {k for (m,) in db.execute('SELECT metadata FROM events') if m for k in json.loads(m)}
-        graph_history._opened.clear()
-        with mock.patch.object(identities, 'LATER', tuple(sorted(every))):
-            self.build()
-        self.assertEqual(self.graph_tables(), slim)
+            info = json.loads(db.execute("SELECT info FROM graph_nodes WHERE id='email:pat@gmail.com'").fetchone()[0])
+            self.assertEqual((info['side'], info['side_why']), ('personal', 'review'))
+            self.assertTrue(db.execute("SELECT 1 FROM graph_nodes WHERE id='li:conv-kim' OR info LIKE '%li:conv-kim%'").fetchone())
+        self.assertTrue(pat)
 
-    def test_history_is_held_as_text_and_what_comes_before_the_main_loop_is_read_once(self):
-        """identities.history_rows: a history row's metadata stays text until read_identities' main loop parses it,
-        one row at a time; whether it could be an unsubscribe and whom the owner wrote to are taken at that first
-        read, and an unsubscribe sent in history is still found by its subject."""
+    def test_an_unsubscribe_sent_in_history_is_found_by_its_subject(self):
         from machine.graph import identities
         unsub = {**old(60, 'Sam <sam@acme.com>', 'unsub-9@list.example', labels=('SENT',)), 'title': 'unsubscribe'}
         self.store.commit_page('work', None, [unsub], record_sync=False, history=True)
         self.advance()
-        held, found, real, listed = [], [], identities.history_rows, identities.list_unsubscribes
-
-        def rows(*args):
-            held.extend(real(*args))
-            return held
+        found, listed = [], identities.list_unsubscribes
 
         def unsubscribes(*args):
             found.append(listed(*args))
             return found[-1]
-        with mock.patch.object(identities, 'history_rows', rows), mock.patch.object(identities, 'list_unsubscribes', unsubscribes):
+        with mock.patch.object(identities, 'list_unsubscribes', unsubscribes):
             self.build()
-        self.assertTrue(held and all(isinstance(r[4], str) for r in held))
         with self.store.connect() as db:
             unsub_id = db.execute('SELECT id FROM events WHERE source_id=?', (unsub['source_id'],)).fetchone()[0]
         self.assertIn(unsub_id, found[0])
-        by_id = {r[0]: r for r in held}
-        self.assertTrue(by_id[unsub_id][5])
-        self.assertIn('kim@client.example', {a for r in held if r[6] for a in r[6]})  # the owner wrote to Kim in history
+        self.assertIsNone(self.node('email:unsub-9@list.example'))  # no one the owner wrote to
 
     def test_a_page_timeline_shows_the_history_its_last_contact_counts_and_a_model_never_reads_it(self):
         self.advance()

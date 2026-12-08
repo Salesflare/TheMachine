@@ -101,7 +101,8 @@ class Skip(unittest.TestCase):
         with self.store.connect() as db:
             db.isolation_level = None
             _, sql = self.traced(db, lambda: graph.build(db, SETTINGS, NOW.isoformat()))
-        read = {t.lower() for s in sql for t in re.findall(r'\b(?:FROM|JOIN)\s+(?!temp\.)([A-Za-z_]\w*)', s)}  # temp.x: the build's own scratch, no input
+        read = {t.lower() for s in sql for t in set(re.findall(r'\b(?:FROM|JOIN)\s+(?!temp\.)([A-Za-z_]\w*)', s))  # temp.x: the build's own scratch, no input
+                - set(re.findall(r'\b([A-Za-z_]\w*)\s+AS\s+\(', s))}  # nor a WITH table the statement makes itself
         self.assertGreater(len(read), 10, 'the tables a build reads')
         self.assertEqual(read - set(graph_setup.GRAPH_INPUTS) - UNCOUNTED, set(), 'add these to graph_setup.GRAPH_INPUTS')
 

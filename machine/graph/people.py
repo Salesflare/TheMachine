@@ -129,7 +129,7 @@ def person_nodes(db, owner, names, strength, union, keys, x_names, roles, last_d
                 **({'call_only': sorted(i for i in group if i in call_only)} if call_only & set(group) else {}),  # numbers only the phone's calls show
                 **contacts}
         if history_events.get(node):
-            info.update(history=len(history_events[node]), live=round(live[node], 4))
+            info.update(history=history_events[node], live=round(live[node], 4))
         if len(group) > 1:
             info['joined'] = [{'a': x, 'b': y, 'a_shown': shown_id(x, x_names), 'b_shown': shown_id(y, x_names), 'why': JOINED_WHY.get(why, 'joined'),
                                'by': why} for x, y, why in joined.get(node, ()) if why]

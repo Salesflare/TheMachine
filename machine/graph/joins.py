@@ -16,7 +16,7 @@ def join_identities(db, per_event, gone, names, keys, senders, booking_links=())
     # Not the same, and an undone merge; and never an address with one at a domain imitating it, by any join but the
     # owner's own merge (lookalike.py): the imitation would read as the real contact
     union = Union((frozenset((r['a'], r['b'])) for r in merges if not r['same']), refuse=lookalike.apart_people)
-    known = {identifier for (_, _, _, _, found) in per_event.values() for identifier, _, _, _ in found}
+    known = per_event.identifiers()  # signals and history (machine/graph/fold.py: Events)
     for identifier in sorted(known):
         union.find(identifier)
     for r in merges:
@@ -46,7 +46,7 @@ def join_identities(db, per_event, gone, names, keys, senders, booking_links=())
     # work with their own address in CC) or one conversation (never through a shared address: graph_joins.py), ...
     for one, other, where in keys.together():
         union.join(one, other, where)
-    keys.named_on = None  # together() is its only reader: the name groups go before the passes after this one, and a later read fails
+    keys.named_on = keys._keys = None  # together() is its only reader: the name groups go before the passes after this one, and a later read fails
     # ... the same LinkedIn profile, found for both by a lookup, and their WhatsApp number in mail they wrote themselves.
     by_profile = collections.defaultdict(set)
     for r in db.execute("SELECT identifier,profile FROM person_profiles WHERE status='found' AND profile IS NOT NULL"):

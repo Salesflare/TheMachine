@@ -60,7 +60,7 @@ import help_search
 import lookalike
 import mail_senders
 import openclaw_records
-from mail_senders import AUTOMATED_PRECEDENCE, BULK, RELAY, address_name, addresses, automated, bulk, list_unsubscribes, mass_mail, owner_kept, relay, shared_inbox  # noqa: F401
+from mail_senders import AUTOMATED_PRECEDENCE, BULK, BULK_LABELS, RELAY, address_name, addresses, automated, bulk, list_unsubscribes, mass_mail, owner_kept, received, relay, shared_inbox  # noqa: F401
 import person_summary
 from machine import services as service_registry, stamps, todo_states
 from machine.kinds import BROWSING, KINDS, of
@@ -145,7 +145,6 @@ FLOOR = 0.01            # faded below this: not stored
 HORIZON_DAYS = 400      # older signals have faded far below the floor anyway
 EVENTS_PER_NODE = 40
 NEW = "signals<=3 AND last_at>=? AND json_extract(info,'$.history') IS NULL"  # New this week: never someone history knows
-BULK_LABELS = {'CATEGORY_PROMOTIONS', 'CATEGORY_SOCIAL', 'CATEGORY_FORUMS', 'CATEGORY_UPDATES'}
 
 FREEMAIL = {'gmail.com', 'googlemail.com', 'hotmail.com', 'hotmail.be', 'outlook.com', 'outlook.be', 'live.com', 'live.be', 'msn.com',
             'yahoo.com', 'yahoo.fr', 'icloud.com', 'me.com', 'mac.com', 'proton.me', 'protonmail.com', 'telenet.be', 'skynet.be',
@@ -480,8 +479,9 @@ def _touches(kind, m, owner, wrote_to):
             return [('email:' + a, n, WEIGHTS['owner'] * share, 'owner') for n, a in to] + [('email:' + a, n, 0.3 * share, 'owner') for n, a in cc]
         if not sender or owner.mine(sender[0][1]):
             return []
-        name, addr = sender[0]
-        if (labels & BULK_LABELS or bulk(addr)) and addr not in wrote_to:
+        name = sender[0][0]
+        addr, gated = received(m, owner)
+        if gated and addr not in wrote_to:
             return []
         direct = any(owner.mine(a) for _, a in to)
         # Unsolicited mail counts half until the owner has written to them.
@@ -1125,11 +1125,11 @@ def _build(db, config, now, team=(), kin=None, locked=True, history=False, still
             db.execute('BEGIN IMMEDIATE')
         return _build_in(db, config, now, team, kin, locked, history, still)
     finally:
-        setup.end(db, temps)
+        setup.end(db, temps)  # history's fold_* tables go with the try (machine/graph/fold.py)
 
 
 def _build_in(db, config, now, team, kin, locked, history=False, still=None):
-    from machine.graph.identities import history_rows, read_identities
+    from machine.graph.identities import read_identities
     from machine.graph.joins import join_identities
     from machine.graph.strength import weigh_contact
     from machine.graph.projects import place_on_projects
@@ -1142,7 +1142,7 @@ def _build_in(db, config, now, team, kin, locked, history=False, still=None):
     from machine.graph.relations import relation_links
     from machine.graph.rows import event_and_unnamed_rows
     from machine.graph.laps import Laps
-    from machine.graph import kept as graph_kept, setup
+    from machine.graph import fold as folding, kept as graph_kept, setup
     started = timeutil.clock()
     lap = Laps()
     current = parse_time(now)
@@ -1161,22 +1161,22 @@ def _build_in(db, config, now, team, kin, locked, history=False, still=None):
         if not locked:  # computing writes nothing to the store, only its temp tables: no lock until the publish
             db.set_authorizer(setup.reads_only)
         before = setup.counters(db, signals_at)  # what this build is computed from (its mark)
-        old = history_rows(((r[0], r[1], r[2], parse_time(r[3]), r[4]) for r in graph_history.rows(db, horizon)), owner, _metadata) if history else []
-        past = {r[0] for r in old}
+        fold = folding.Fold(db)  # history, read once into this build's temp tables (machine/graph/fold.py); numbers thread keys too
         lap('setup')
         # The passes (machine/graph/), in the order they run: each one reads what the ones before it found; lap times each.
         (kept, mailings, listed, warmup, gone, per_event, names, x_names, crm_names, paying_names, said_orgs, appears,
-         owner_events, headlines, keys, senders, wrote, call_only) = lap('identities', read_identities(db, signals, old, owner, current, config, past, _metadata))
-        del old  # the identities pass is history's only reader: its opened rows (tens of thousands) go before the passes after it
-        union, manual, manual_people, joined, asked = lap('joins', join_identities(db, per_event, gone, names, keys, senders,
+         owner_events, headlines, keys, senders, wrote, call_only) = lap('identities', read_identities(
+            db, signals, graph_history.rows(db, horizon) if history else (), owner, current, config, tz, fold, graph_history.opener(db, _metadata)))
+        events = folding.Events(per_event, fold)  # per_event: the signals that count; history's rows are in the fold
+        union, manual, manual_people, joined, asked = lap('joins', join_identities(db, events, gone, names, keys, senders,
                                                                                    (config.get('booking_links') or {}).values()))
-        (roles, live_roles, pair_day, node_events, event_people, direct_people, next_meeting, accounts, history_events,
-         last_day, age, strength, live, signal_events) = lap('strength', weigh_contact(per_event, union, current, tz, past))
+        (roles, live_roles, pairs, pair_last, node_events, event_people, direct_people, next_meeting, accounts, history_events,
+         first_seen, last_day, age, strength, live) = lap('strength', weigh_contact(per_event, union, current, tz, fold))
         (projects, spread, probable, heat_day, project_events, project_people, project_people_last,
-         unnamed, probable_rows) = lap('projects', place_on_projects(db, signals, config, signal_events, event_people, current, age, owner_events))
+         unnamed, probable_rows) = lap('projects', place_on_projects(db, signals, config, per_event, event_people, current, age, owner_events))
         lap('decisions', weigh_decisions(db, current, projects, direct_people, age, heat_day, strength, live, manual_people, union))
-        side_of_account, project_side, thread_sides, on_projects = lap('sides', read_sides(config, db, spread, per_event, projects, direct_people))
-        del per_event, signal_events  # sides is their last reader: every event's entry goes before the people and publish passes
+        side_of_account, project_side, thread_sides, on_projects = lap('sides', read_sides(config, db, spread, per_event, projects, direct_people, fold))
+        del per_event, events  # sides is their last reader: every event's entry goes before the people and publish passes
         (nodes, links, members, inboxes, named, said, related, profiles, wrong, site_logos, edits, stated, named_orgs,
          alike) = lap('people', person_nodes(db, owner, names, strength, union, keys, x_names, roles, last_day, current, tz, listed,
                                              kept, node_events, mailings, appears, kin, thread_sides, on_projects, project_side,
@@ -1186,7 +1186,7 @@ def _build_in(db, config, now, team, kin, locked, history=False, still=None):
                                                                       named, paying_names, profiles, said_orgs, inboxes, mailings,
                                                                       nodes, stated, strength))
         # Of two confusable domains, the one the owner wrote to, met or paid by comes first, whichever wrote first
-        lap('lookalikes', lookalike.mark(nodes, lookalike.first_seen(strength, node_events, history_events), owner.domains, FREEMAIL,
+        lap('lookalikes', lookalike.mark(nodes, lookalike.first_seen(strength, node_events, {n: [(at, None)] for n, at in first_seen.items()}), owner.domains, FREEMAIL,
                                          {n for n, r in roles.items() if r.get('owner') or r.get('met')}, set(paying_names)))  # no review role, no "Same person?"
         same_rows, nodes, kept = lap('same_person', find_same_people(event_people, node_events, project_people, alike, union, infos,
                                                                      x_names, nodes, [config.get('owner_name'), *owner.names], asked))
@@ -1194,9 +1194,9 @@ def _build_in(db, config, now, team, kin, locked, history=False, still=None):
                                                edits, links, members, inboxes, profiles, site_logos, org_name, paying_names,
                                                wrong, current, projects, project_events, tz, kept, project_people,
                                                project_people_last))
-        lap('relations', relation_links(pair_day, age, related, union, kept, links, nodes))
-        nodes, links, kept, event_rows, history_rows, unnamed_rows = lap('rows', event_and_unnamed_rows(
-            db, nodes, links, kept, node_events, project_events, direct_people, history_events, unnamed))
+        lap('relations', relation_links(pairs, pair_last, related, union, kept, links, nodes))
+        nodes, links, kept, event_rows, unnamed_rows = lap('rows', event_and_unnamed_rows(  # history's rows staged
+            db, nodes, links, kept, node_events, project_events, direct_people, fold, unnamed))
         took = int((timeutil.clock() - started).total_seconds() * 1000)
     except sqlite3.DatabaseError as error:
         if not locked and getattr(error, 'sqlite_errorcode', None) == sqlite3.SQLITE_AUTH:  # a write refused by this try's guard: the next try locks
@@ -1219,7 +1219,7 @@ def _build_in(db, config, now, team, kin, locked, history=False, still=None):
     graph_publish.publish(db, same_rows, nodes, links, event_rows, unnamed_rows)  # only what changed: a short write lock
     stable = entities.assign(db, nodes, now, joined, gone, keys.signals, links) if entities.on(config) else entities.settle(db)  # permanent ids (entity_ids, off by default)
     graph_joins.keep_private(db, private)
-    graph_history.publish(db, history_rows)
+    graph_history.publish(db)  # staged by the rows pass, before the lock
     graph_kept.publish_probable(db, probable_rows)  # what the next build need not compare again (machine/graph/kept.py)
     mailings.publish(db, nodes)  # Hidden senders, under People
     db.execute('INSERT OR REPLACE INTO graph_state(id,built_at,signals,took_ms) VALUES(1,?,?,?)', (now, len(signals), took))
@@ -1231,7 +1231,7 @@ def _build_in(db, config, now, team, kin, locked, history=False, still=None):
     db.execute('COMMIT')
     lap('publish')
     return {'mark': mark,'people': sum(1 for n in nodes if n[1] == 'person'), 'projects': sum(1 for n in nodes if n[1] == 'project'),
-            'links': len(links), 'signals': len(signals), 'history': len(past), 'probable': len(probable), 'unnamed': len(unnamed_rows), 'same': len(same_rows),
+            'links': len(links), 'signals': len(signals), 'history': fold.read, 'probable': len(probable), 'unnamed': len(unnamed_rows), 'same': len(same_rows),
             'joined': sum(1 for _, _, why in union.edges if why in ('message', 'thread', 'profile', 'signature', 'name', 'written', 'booking', 'leaddelta')), 'took_ms': took,
             'passes_ms': lap.ms, **({'entities': stable} if stable else {})}
 
