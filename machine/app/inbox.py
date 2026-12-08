@@ -37,7 +37,7 @@ from machine.app import handled_check
 from machine.sources.slack import slack_name_table, slack_named
 from machine.store import list_refs, message_view, review_whys
 from machine.store.facts import suggestion_scope
-from machine.store.review import owner_wrote
+from machine.store.review import intercom_admin_ids, owner_wrote
 
 PAGE = 30          # threads per page
 CHUNK = 100        # messages per account per read while walking
@@ -242,6 +242,8 @@ def waiting_on_me(kind, meta, mine, found, own):
 def _who(row, meta, mine, names):
     """Who the conversation is with, by name: the sender of a message to the owner, the people the owner's own went to
     (message_view's rules: never an id, a relay or a bare address when a name is known)."""
+    if row['kind'] in message_view.INTERCOM_KINDS:  # whoever wrote last, a support conversation is with its customer
+        return message_view.intercom_customer(meta)
     if mine and row['kind'] == 'slack.message':  # a DM's other person as slack_named names the DM, else its channel
         place = ' '.join(str(meta.get('channel_name') or '').split())
         return '' if graph.slack_dm_user(meta) else place[3:] if place.startswith('DM ') else '#' + place if place else ''
@@ -256,7 +258,7 @@ def page(db, accounts, own, slack_ids=(), cursor='', show='all', channel='', are
     """One page of the Inbox: {'items': [...], 'next': cursor or None, 'channels': [[id, name]] the owner has}.
     accounts: the readable connected accounts; own: the owner's addresses; slack_ids: their Slack user ids;
     show: all, me (Waiting on me) or them (Waiting on them); channel: email or a chat app; area: work or personal;
-    owner_names: the owner's own names (an Intercom turn of theirs). A page holds up to PAGE matching rows; `next` is
+    owner_names: the owner's own names (left out of a Slack group DM's title). A page holds up to PAGE matching rows; `next` is
     there only when one more matches after them, so a page is never empty with more to load."""
     if show not in SHOWS:
         raise ValueError('show is all, me or them')
@@ -271,6 +273,7 @@ def page(db, accounts, own, slack_ids=(), cursor='', show='all', channel='', are
         late = ((current - dt.timedelta(days=LATE_DAYS - 1)).astimezone(dt.timezone.utc).isoformat(), 0)  # a day's margin for any offset
         start = min(before, late) if before else late
     may = _may(show, db, current, own)
+    intercom_ids = intercom_admin_ids(accounts)  # the owner's own Intercom admin: a conversation they wrote last in is theirs
     walks = [_walk(db, a['id'], kinds, start) for a in picked] if kinds else []
     items, seen = [], set()
     for row in heapq.merge(*walks, key=lambda r: (r['occurred_at'], r['id']), reverse=True):
@@ -281,7 +284,7 @@ def page(db, accounts, own, slack_ids=(), cursor='', show='all', channel='', are
         if key in seen or not last_word(row['kind'], meta):
             continue
         seen.add(key)
-        mine = owner_wrote(row['kind'], meta, slack_ids, own)
+        mine = owner_wrote(row['kind'], meta, slack_ids, own, intercom_ids)
         # what the row alone rules out costs no lookup; an earlier page's thread (or one too recent for Waiting on
         # them) is checked next, then what came of it
         if may and not may(row, meta, mine):
@@ -345,11 +348,6 @@ GROUP_CHATS = ('group', 'meeting', 'channel')  # a chat_kind with more than one 
 MEMBERS = 3  # a Slack group DM's members named in its title, then "+2"
 
 
-def _is_owner(name, owner_names):
-    name = ' '.join(str(name or '').split()).casefold()
-    return bool(name) and name in {' '.join(str(n).split()).casefold() for n in owner_names if n}
-
-
 def _conversation(db, row, meta, slack_ids, owner_names=()):
     """A group conversation's own title: "#channel", a Slack group DM's other members by first name ("Ana, Yuri, Ivo,
     +2", as Slack lists them), a group chat's name. '' for a one-to-one chat or mail (its other person titles it) and
@@ -383,7 +381,8 @@ def _rows(db, items, accounts, slack_ids=(), owner_names=()):
     """The page's rows as the dashboard draws them: the newest message's kind, account and time, who, the subject or
     first words in plain text, what came of it, and whether Reply fits (machine/reply_target.py, as the message viewer's).
     A group or channel is titled by its own name (_conversation), its newest message's words led by who wrote them; an
-    Intercom conversation shows its newest turn, the owner's own as theirs (owner_names: the names they go by)."""
+    Intercom conversation shows its newest turn, a teammate's led by their name. owner_names: the names the owner goes
+    by, so a Slack group DM's slug never lists them."""
     if not items:
         return []
     bodies = {r['id']: r['body'] for r in db.execute('SELECT id,body FROM events WHERE id IN (SELECT value FROM json_each(?))',
@@ -403,8 +402,7 @@ def _rows(db, items, accounts, slack_ids=(), owner_names=()):
             last = turns[-1] if turns else {'body': '', 'role': 'customer', 'from': ''}
             what = check_now._snippet(last['body'])
             if last['role'] != 'customer':
-                mine = mine or _is_owner(last['from'], owner_names)
-                by = '' if mine else last['from']
+                by = '' if mine else last['from']  # the owner's own (owner_wrote, by their admin id): "You:"
         else:
             what = check_now._who_and_what({**shown, 'title': shown.get('title') or ''}, meta)[1]
         who = message_view.name_only(_who(row, meta, mine, names), names)

@@ -12,6 +12,7 @@ from pathlib import Path
 from seams import patch_everywhere
 
 from machine.app import inbox
+from machine.store import review
 
 spec = importlib.util.spec_from_file_location('inbox_assistant', Path(__file__).parent.parent.joinpath('assistant.py'))
 a = importlib.util.module_from_spec(spec); spec.loader.exec_module(a)
@@ -243,20 +244,35 @@ class Inbox(unittest.TestCase):
         self.assertEqual(len(rows), len(inbox.KINDS) - 1)  # every kind made its row
         self.assertEqual({r['kind'] for r in rows if not r['who'] or r['who'] == inbox.UNKNOWN_SENDER}, set())  # a known name titles it
         self.assertEqual({r['kind'] for r in rows if not r['what'].endswith('Newest words')}, set())
-        ACCOUNTS.append({'id': 'ic', 'service': 'intercom', 'boundary': 'work:Lumen'})
+
+    def test_an_intercom_conversation_is_the_owners_when_their_admin_wrote_last(self):
+        # stored as one row with its turns: the row shows the newest turn, a teammate's led by their name; who wrote
+        # last goes by the admin id the connector keeps (the connected account's own admin, or an address of the
+        # owner's on that admin), never by a name. An older row without it goes by its latest team reply.
+        ACCOUNTS.append({'id': 'ic', 'service': 'intercom', 'boundary': 'work:Lumen', 'admin_id': '42', 'reply_admin_id': '42'})
         self.addCleanup(ACCOUNTS.pop)
-        meta = {'conversation_id': 'ic-9', 'contact_name': 'Dana Fox', 'from_name': 'Dana Fox', 'from': 'dana@fox.example', 'contact_email': 'dana@fox.example',
-                'author_roles': {'Dana Fox': 'customer', 'Sam Team': 'team', 'Owner Person': 'team'}}
-        body = 'Can I change my plan?\n1796000000 · Sam Team · comment: Yes, from next month.\n1796000100 · Dana Fox · comment: Thanks!'
-        ic, = self.add({'account_id': 'ic', 'source_id': 'ic9', 'kind': 'intercom.conversation', 'occurred_at': NOW.isoformat(),
-                        'title': 'Plan', 'body': body, 'deleted': False, 'metadata': meta})
-        row = lambda: next(r for r in self.page()['items'] if r['id'] == ic)
-        self.assertEqual((row()['who'], row()['what'], row()['mine']), ('Dana Fox', 'Thanks!', False))
-        for said_by, want in (('Sam Team', ('Sam: Glad to help.', False)), ('Owner Person', ('Glad to help.', True))):
-            with self.store.connect() as db:
-                db.execute('UPDATE events SET body=? WHERE id=?', (body + f'\n1796000200 · {said_by} · comment: Glad to help.', ic))
-                got = next(r for r in inbox.page(db, ACCOUNTS, [OWNER], current=NOW, owner_names=['Owner Person'])['items'] if r['id'] == ic)
-            self.assertEqual((got['what'], got['mine']), want)
+        base = {'contact_name': 'Dana Fox', 'from_name': 'Dana Fox', 'from': 'dana@fox.example', 'contact_email': 'dana@fox.example',
+                'author_roles': {'Dana Fox': 'customer', 'Sam Team': 'team', 'Owner Person': 'team'}, 'admin_emails': {'9': OWNER}}
+        said = 'Can I change my plan?\n1796000000 · Sam Team · comment: Yes, from next month.\n1796000100 · Dana Fox · comment: Thanks!'
+        cases = {  # conversation: (who wrote last and how it is stored, the preview, mine)
+            'customer': ('Dana Fox', {'last_author_type': 'user'}, 'Thanks!', False),
+            'teammate': ('Sam Team', {'last_author_type': 'admin', 'last_admin_id': '7'}, 'Sam: Glad to help.', False),
+            'owner': ('Owner Person', {'last_author_type': 'admin', 'last_admin_id': '42'}, 'Glad to help.', True),
+            'by address': ('Owner Person', {'last_author_type': 'admin', 'last_admin_id': '9'}, 'Glad to help.', True),
+            'older row': ('Owner Person', {'last_author_type': 'admin', 'team_reply': {'admin_id': '42', 'at': 1796000200, 'name': 'Owner Person'}, 'customer_at': 1796000100}, 'Glad to help.', True),
+            'older, customer after': ('Dana Fox', {'last_author_type': 'admin', 'team_reply': {'admin_id': '42', 'at': 1796000200, 'name': 'Owner Person'}, 'customer_at': 1796000300}, 'Thanks!', False)}
+        ids = {}
+        for n, (case, (by, facts, _, _)) in enumerate(cases.items()):
+            body = said if by == 'Dana Fox' else said + f'\n1796000200 · {by} · comment: Glad to help.'
+            ids[case], = self.add({'account_id': 'ic', 'source_id': f'ic{n}', 'kind': 'intercom.conversation', 'occurred_at': (NOW - dt.timedelta(days=5, minutes=n)).isoformat(),
+                                   'title': 'Plan', 'body': body, 'deleted': False, 'metadata': {**base, 'conversation_id': f'ic-{n}', **facts}})
+        got = {r['id']: r for r in self.page()['items']}
+        self.assertEqual({case: (got[ids[case]]['who'], got[ids[case]]['what'], got[ids[case]]['mine']) for case in cases},
+                         {case: ('Dana Fox', what, mine) for case, (_, _, what, mine) in cases.items()})
+        owners = {ids[c] for c, (_, _, _, mine) in cases.items() if mine}
+        self.assertEqual({r['id'] for r in self.page(show='them')['items']}, owners)  # five days since the owner's word
+        self.assertTrue(owners.isdisjoint(r['id'] for r in self.page(show='me')['items']))
+        self.assertEqual(review.intercom_admin_ids([{'service': 'intercom', 'admin_id': '5', 'shared': True, 'reply_admin_id': '6'}]), {'6'})  # a teammate's shared token: not theirs
 
     def test_waiting_on_me_leaves_out_what_only_copied_the_owner(self):
         to_me, cc = self.add(mail('Mila Under <mila@north.example>', 'Quote', 'q'),
