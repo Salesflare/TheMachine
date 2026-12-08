@@ -215,7 +215,7 @@ class CardActionsApp:
                'chat_upload': 'chat_upload_action', 'chat_file_remove': 'chat_upload_action', 'decide': 'decide_action',
                # CARD_ACTIONS less the repeat ones (RecurringApp)
                **dict.fromkeys(('card_new', 'card_project', 'card_rename', 'card_move', 'card_report_seen', 'card_use_sources',
-                                'card_merge', 'card_reply'), 'card_owner_action')}
+                                'card_merge'), 'card_owner_action')}
 
     def task_import_action(self, name, args, owner_dashboard=False):
         # a task link someone sent this owner by email (task_invites.py)
@@ -251,70 +251,7 @@ class CardActionsApp:
         (body,title),_=undated_card(str(args['body']),args['title'] if isinstance(args.get('title'),str) else None)
         args={**args,'body':body,**({'title':title} if title is not None else {})}
         if args.get('next_action') and args.get('next_actions'):raise ValueError('Use next_action or next_actions, not both')
-        with self.store.connect() as db:
-            emails=db.execute("SELECT e.metadata,e.account_id,e.source_id,e.title FROM events e JOIN json_each(?) ids ON ids.value=e.id WHERE e.kind='gmail.message' ORDER BY e.occurred_at DESC",(row['event_ids'],)).fetchall()
-        options=thread_recipients(emails,[a.get('email','') for a in self.config['accounts']])
-        for key in ('next_actions','next_action'):  # a reply always answers its email, in its thread (next_actions.fill_reply)
-            if args.get(key):args={**args,key:reply_to_newest(emails,next_actions.fill_reply(args[key],replied_to(emails)))}
-        with self.store.connect() as db:  # never a bounced address as To when the person has a working one (bounces.py)
-            for key in ('next_actions','next_action'):
-                if args.get(key):
-                    steered,options=bounces.steer(db,args[key],options)
-                    args={**args,key:steered}
-            if not args.get('next_actions') and not args.get('next_action'):options=bounces.steer(db,None,options)[1]
-        with self.store.connect() as db:
-            senders=own_addresses.senders(db,self.config)
-        with self.store.connect() as db:
-            threads={m['conversation_id']:{'account_id':r[0],'name':m.get('chat_name') or 'LinkedIn conversation'} for r in db.execute(
-                "SELECT e.account_id,e.metadata FROM events e JOIN json_each(?) ids ON ids.value=e.id WHERE e.kind='linkedin.message' ORDER BY e.occurred_at",(row['event_ids'],))
-                for m in (json.loads(r[1]),) if m.get('conversation_id')}
-            x_threads={'mentions':{},'dms':{}}
-            for kind,account_id,body,m in ((r[0],r[1],r[2],json.loads(r[3])) for r in db.execute(
-                "SELECT e.kind,e.account_id,e.body,e.metadata FROM events e JOIN json_each(?) ids ON ids.value=e.id WHERE e.kind IN ('x.mention','x.dm') ORDER BY e.occurred_at",(row['event_ids'],))):
-                if kind=='x.mention' and m.get('tweet_id') and m.get('screen_name'):
-                    x_threads['mentions'][m['tweet_id']]={'account_id':account_id,'screen_name':m['screen_name'],'name':str(m.get('from') or '').rsplit(' (@',1)[0],
-                                                         'text':re.split(r'\n\n\[(?:Quoting|In reply to)',body or '')[0][:280]}
-                elif kind=='x.dm' and m.get('conversation_id'):
-                    x_threads['dms'][m['conversation_id']]={'account_id':account_id,'name':m.get('chat_name') or 'X conversation'}
-            whatsapp_chats={m['chat_id']:{'account_id':r[0],'name':m.get('chat_name') or 'WhatsApp chat'} for r in db.execute(
-                "SELECT e.account_id,e.metadata FROM events e JOIN json_each(?) ids ON ids.value=e.id WHERE e.kind='whatsapp.message' ORDER BY e.occurred_at",(row['event_ids'],))
-                for m in (json.loads(r[1]),) if m.get('chat_id')}
-            telegram_chats={m['chat_id']:{'account_id':r[0],'name':m.get('chat_name') or 'Telegram chat'} for r in db.execute(
-                "SELECT e.account_id,e.metadata FROM events e JOIN json_each(?) ids ON ids.value=e.id WHERE e.kind='telegram.message' ORDER BY e.occurred_at",(row['event_ids'],))
-                for m in (json.loads(r[1]),) if m.get('chat_id')}
-            signal_chats={m['chat_id']:{'account_id':r[0],'name':m.get('chat_name') or 'Signal chat'} for r in db.execute(
-                "SELECT e.account_id,e.metadata FROM events e JOIN json_each(?) ids ON ids.value=e.id WHERE e.kind='signal.message' ORDER BY e.occurred_at",(row['event_ids'],))
-                for m in (json.loads(r[1]),) if m.get('chat_id')}
-            # The task's Intercom conversations, with the customer's address: an email to them is checked against
-            # replying in Intercom (next_actions.validate). One a handoff carried that this Machine doesn't read
-            # (fleet.intercom) can't be replied to here.
-            intercom_conversations={m['conversation_id']:{'account_id':r[0] if r[2]=='intercom.conversation' else None,
-                                                          'name':message_view.intercom_customer(m) or 'Intercom conversation',
-                                                          'contact':str(m.get('contact_email') or '').lower()} for r in db.execute(
-                "SELECT e.account_id,e.metadata,e.kind FROM events e JOIN json_each(?) ids ON ids.value=e.id WHERE e.kind IN ('intercom.conversation','fleet.intercom') ORDER BY e.kind='intercom.conversation',e.occurred_at",(row['event_ids'],))
-                for m in (json.loads(r[1]),) if m.get('conversation_id')}
-            # The task's Teams chats (1:1, group, meeting; never a channel thread), and whether each connection can send
-            # yet: one from before ChatMessage.Send says replies need a Reconnect (connectors/teams.py missing_by_scope)
-            teams_chats={m['chat_id']:{'account_id':r[0],'name':m.get('chat_name') or 'Teams chat',
-                                       'can_send':((core_checkpoint(db,r[0]) or {}).get('missing') or {}).get('replies')!='reconnect'} for r in db.execute(
-                "SELECT e.account_id,e.metadata FROM events e JOIN json_each(?) ids ON ids.value=e.id WHERE e.kind='teams.message' ORDER BY e.occurred_at",(row['event_ids'],))
-                for m in (json.loads(r[1]),) if m.get('chat_id') and m.get('chat_kind')!='channel'}
-            docs=doc_comments(self.config,db,row['event_ids'])
-            # The owner talks to this person on WhatsApp although the task came in another way: their existing chat.
-            whatsapp_chats.update(owner_whatsapp_chats(self.config,db,args.get('next_actions',args.get('next_action')),whatsapp_chats))
-            telegram_chats.update(owner_telegram_chats(self.config,db,args.get('next_actions',args.get('next_action')),telegram_chats))
-            signal_chats.update(owner_signal_chats(self.config,db,args.get('next_actions',args.get('next_action')),signal_chats))
-            calendar_events=calendar_write_events(db,calendar_write_ids(args.get('next_actions',args.get('next_action'))),self.owner_emails())
-            spots=reply_spots(self.config,db,row['event_ids'])  # a Slack reply in its message's thread, a WhatsApp one quoting it
-            linear_issues=linear_writes.issues_of(db,row['event_ids'])
-            doc_files=doc_write_files(db,row['event_ids'],self.config,doc_writes.area(self.config,json.loads(row['account_ids'] or '[]')),args['suggestion_id'])
-        # A doc write: the owner's Docs connections, and each doc an edit names read now, its version pinned (doc_writes.py)
-        doc_context=doc_writes.context(self.config,load_connector('docs'),CONNECTOR_HELPERS,doc_files,args.get('next_actions',args.get('next_action')),
-                                       doc_writes.area(self.config,json.loads(row['account_ids'] or '[]')))
-        # A Linear change: the to-do's own issues, and the team's states, people or teams read now (linear_writes.py)
-        linear_context=linear_writes.context(self.config,load_connector('linear'),CONNECTOR_HELPERS,linear_issues,args.get('next_actions',args.get('next_action')),
-                                             doc_writes.area(self.config,json.loads(row['account_ids'] or '[]')))
-        action=next_actions.validate(args.get('next_actions',args.get('next_action')),self.config,json.loads(row['account_ids']),options,threads,x_threads,whatsapp_chats,intercom_conversations,calendar_events,docs,senders,replied_to(emails),telegram_chats,doc_context,spots,signal_chats,linear_context,teams_chats)
+        args,action,spots=self.draft_checked(row,args)
         for item in next_actions.actions(action):
             if item['kind']=='handoff' and not (getattr(self,'fleet',None) and self.fleet.teammate(item)):
                 raise OwnerError('Hand off through The Machine only to a teammate in a Work Fleet (their email as listed); use a Slack message or email for anyone else')
@@ -531,6 +468,78 @@ class CardActionsApp:
             saved.update(what_applied(saved, args))
         return saved
 
+    def draft_checked(self, row, args):
+        """A draft checked as every draft is before it is kept (next_actions.validate), with what the to-do's own
+        messages give it: an email reply's thread and recipients, the chats, conversations and doc comments it may go to,
+        a Slack thread or WhatsApp quote. row: the to-do's account_ids and event_ids. (args with its draft as completed
+        here, the checked action, the reply spots). A run's save (save_prepared) and the reply window
+        (message_reply.py) both take it."""
+        with self.store.connect() as db:
+            emails=db.execute("SELECT e.metadata,e.account_id,e.source_id,e.title FROM events e JOIN json_each(?) ids ON ids.value=e.id WHERE e.kind='gmail.message' ORDER BY e.occurred_at DESC",(row['event_ids'],)).fetchall()
+        options=thread_recipients(emails,[a.get('email','') for a in self.config['accounts']])
+        for key in ('next_actions','next_action'):  # a reply always answers its email, in its thread (next_actions.fill_reply)
+            if args.get(key):args={**args,key:reply_to_newest(emails,next_actions.fill_reply(args[key],replied_to(emails)))}
+        with self.store.connect() as db:  # never a bounced address as To when the person has a working one (bounces.py)
+            for key in ('next_actions','next_action'):
+                if args.get(key):
+                    steered,options=bounces.steer(db,args[key],options)
+                    args={**args,key:steered}
+            if not args.get('next_actions') and not args.get('next_action'):options=bounces.steer(db,None,options)[1]
+        with self.store.connect() as db:
+            senders=own_addresses.senders(db,self.config)
+        with self.store.connect() as db:
+            threads={m['conversation_id']:{'account_id':r[0],'name':m.get('chat_name') or 'LinkedIn conversation'} for r in db.execute(
+                "SELECT e.account_id,e.metadata FROM events e JOIN json_each(?) ids ON ids.value=e.id WHERE e.kind='linkedin.message' ORDER BY e.occurred_at",(row['event_ids'],))
+                for m in (json.loads(r[1]),) if m.get('conversation_id')}
+            x_threads={'mentions':{},'dms':{}}
+            for kind,account_id,body,m in ((r[0],r[1],r[2],json.loads(r[3])) for r in db.execute(
+                "SELECT e.kind,e.account_id,e.body,e.metadata FROM events e JOIN json_each(?) ids ON ids.value=e.id WHERE e.kind IN ('x.mention','x.dm') ORDER BY e.occurred_at",(row['event_ids'],))):
+                if kind=='x.mention' and m.get('tweet_id') and m.get('screen_name'):
+                    x_threads['mentions'][m['tweet_id']]={'account_id':account_id,'screen_name':m['screen_name'],'name':str(m.get('from') or '').rsplit(' (@',1)[0],
+                                                         'text':re.split(r'\n\n\[(?:Quoting|In reply to)',body or '')[0][:280]}
+                elif kind=='x.dm' and m.get('conversation_id'):
+                    x_threads['dms'][m['conversation_id']]={'account_id':account_id,'name':m.get('chat_name') or 'X conversation'}
+            whatsapp_chats={m['chat_id']:{'account_id':r[0],'name':m.get('chat_name') or 'WhatsApp chat'} for r in db.execute(
+                "SELECT e.account_id,e.metadata FROM events e JOIN json_each(?) ids ON ids.value=e.id WHERE e.kind='whatsapp.message' ORDER BY e.occurred_at",(row['event_ids'],))
+                for m in (json.loads(r[1]),) if m.get('chat_id')}
+            telegram_chats={m['chat_id']:{'account_id':r[0],'name':m.get('chat_name') or 'Telegram chat'} for r in db.execute(
+                "SELECT e.account_id,e.metadata FROM events e JOIN json_each(?) ids ON ids.value=e.id WHERE e.kind='telegram.message' ORDER BY e.occurred_at",(row['event_ids'],))
+                for m in (json.loads(r[1]),) if m.get('chat_id')}
+            signal_chats={m['chat_id']:{'account_id':r[0],'name':m.get('chat_name') or 'Signal chat'} for r in db.execute(
+                "SELECT e.account_id,e.metadata FROM events e JOIN json_each(?) ids ON ids.value=e.id WHERE e.kind='signal.message' ORDER BY e.occurred_at",(row['event_ids'],))
+                for m in (json.loads(r[1]),) if m.get('chat_id')}
+            # The task's Intercom conversations, with the customer's address: an email to them is checked against
+            # replying in Intercom (next_actions.validate). One a handoff carried that this Machine doesn't read
+            # (fleet.intercom) can't be replied to here.
+            intercom_conversations={m['conversation_id']:{'account_id':r[0] if r[2]=='intercom.conversation' else None,
+                                                          'name':message_view.intercom_customer(m) or 'Intercom conversation',
+                                                          'contact':str(m.get('contact_email') or '').lower()} for r in db.execute(
+                "SELECT e.account_id,e.metadata,e.kind FROM events e JOIN json_each(?) ids ON ids.value=e.id WHERE e.kind IN ('intercom.conversation','fleet.intercom') ORDER BY e.kind='intercom.conversation',e.occurred_at",(row['event_ids'],))
+                for m in (json.loads(r[1]),) if m.get('conversation_id')}
+            # The task's Teams chats (1:1, group, meeting; never a channel thread), and whether each connection can send
+            # yet: one from before ChatMessage.Send says replies need a Reconnect (connectors/teams.py missing_by_scope)
+            teams_chats={m['chat_id']:{'account_id':r[0],'name':m.get('chat_name') or 'Teams chat',
+                                       'can_send':((core_checkpoint(db,r[0]) or {}).get('missing') or {}).get('replies')!='reconnect'} for r in db.execute(
+                "SELECT e.account_id,e.metadata FROM events e JOIN json_each(?) ids ON ids.value=e.id WHERE e.kind='teams.message' ORDER BY e.occurred_at",(row['event_ids'],))
+                for m in (json.loads(r[1]),) if m.get('chat_id') and m.get('chat_kind')!='channel'}
+            docs=doc_comments(self.config,db,row['event_ids'])
+            # The owner talks to this person on WhatsApp although the task came in another way: their existing chat.
+            whatsapp_chats.update(owner_whatsapp_chats(self.config,db,args.get('next_actions',args.get('next_action')),whatsapp_chats))
+            telegram_chats.update(owner_telegram_chats(self.config,db,args.get('next_actions',args.get('next_action')),telegram_chats))
+            signal_chats.update(owner_signal_chats(self.config,db,args.get('next_actions',args.get('next_action')),signal_chats))
+            calendar_events=calendar_write_events(db,calendar_write_ids(args.get('next_actions',args.get('next_action'))),self.owner_emails())
+            spots=reply_spots(self.config,db,row['event_ids'])  # a Slack reply in its message's thread, a WhatsApp one quoting it
+            linear_issues=linear_writes.issues_of(db,row['event_ids'])
+            doc_files=doc_write_files(db,row['event_ids'],self.config,doc_writes.area(self.config,json.loads(row['account_ids'] or '[]')),args['suggestion_id'])
+        # A doc write: the owner's Docs connections, and each doc an edit names read now, its version pinned (doc_writes.py)
+        doc_context=doc_writes.context(self.config,load_connector('docs'),CONNECTOR_HELPERS,doc_files,args.get('next_actions',args.get('next_action')),
+                                       doc_writes.area(self.config,json.loads(row['account_ids'] or '[]')))
+        # A Linear change: the to-do's own issues, and the team's states, people or teams read now (linear_writes.py)
+        linear_context=linear_writes.context(self.config,load_connector('linear'),CONNECTOR_HELPERS,linear_issues,args.get('next_actions',args.get('next_action')),
+                                             doc_writes.area(self.config,json.loads(row['account_ids'] or '[]')))
+        action=next_actions.validate(args.get('next_actions',args.get('next_action')),self.config,json.loads(row['account_ids']),options,threads,x_threads,whatsapp_chats,intercom_conversations,calendar_events,docs,senders,replied_to(emails),telegram_chats,doc_context,spots,signal_chats,linear_context,teams_chats)
+        return args,action,spots
+
     def revise_draft_action(self, name, args, owner_dashboard=False):
         if not owner_dashboard:raise OwnerError('Drafts are edited in the dashboard')
         return self.store.revise_draft(args['suggestion_id'],args['revision'],'dashboard',args.get('subject'),args.get('body'))
@@ -728,8 +737,6 @@ class CardActionsApp:
             raise OwnerError('Cards are added, renamed and merged by the owner, on the dashboard')
         if name == 'card_new':
             return self.card_new_repeating(args)  # recurring_app.py: Repeats, or a rhythm in the words
-        if name == 'card_reply':  # Reply or Follow up on a message in the viewer (new_cards.reply_card)
-            return self.reply_card(args)
         if name == 'card_project':  # the to-do's project, by hand ('' for none): graph.set_card_project
             with self.store.connect() as db:
                 return {'id': str(args.get('suggestion_id') or ''), 'project': graph.set_card_project(db, args.get('suggestion_id'), args.get('project'))}

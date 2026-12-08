@@ -42,9 +42,11 @@ Your timelines are yours: the team's Graph shows only what your sharing rules al
 
 ### Reply from the timeline
 
-Click a message to read it. **Reply** at the bottom adds a to-do to answer it, with that message attached, as **New to-do** does. The reply is drafted there, on the account and app the message came in on, and goes out only when you press **Send** on the to-do. On your own message it says **Follow up**.
+Click a message to read it. **Reply** at the bottom opens a reply window right there. An email reply goes in its thread, with **To** and **Subject** filled in. A chat reply goes to the same chat on LinkedIn, WhatsApp, Slack and the like. On your own message it says **Follow up**.
 
-When a to-do already has that message, **Open** in the note takes you to it, and no second one is made. Meetings, notifications and teammates' shared messages have no **Reply**.
+Write your reply in the box, or press **Draft it for me** for a draft you can change. Nothing goes out until you press **Send now** or **Send later**. It shows in Activity like any message you send. If it can't go out, it waits in a to-do so you can send it from there.
+
+**Reply** shows only where The Machine can send the answer. Meetings, notifications and teammates' shared messages have none.
 
 ## Work and Personal
 

@@ -1,0 +1,85 @@
+"""Where a reply to one collected message goes, for Reply on a message opened outside its to-do (the message viewer, the
+Inbox): the draft's fields without its text, as a to-do's draft has them (next_actions.validate), and who it reaches.
+One answer for every place that offers Reply (Store.event_views, machine/app/inbox.py) and for the reply window that
+sends it (machine/app/message_reply.py), so Reply shows only where a send fits. Plain code, no table."""
+import re
+
+import mail_senders
+import next_actions
+from machine.kinds import KINDS
+
+LAYER = 1  # where a reply to a message goes (plain code over a message's metadata and the owner's accounts)
+
+PLACES = ('chat_id', 'conversation_id', 'comment_id')  # the metadata key a chat, conversation or doc comment is kept by
+SLACK_USER = re.compile(r'[UW][A-Z0-9]{6,20}')
+
+
+def reply_subject(title):
+    """The subject a reply in the thread takes: the message's own, with one Re: in front."""
+    title = ' '.join(str(title or '').split())[:240]
+    return title if next_actions.REPLY_PREFIX.match(title) else ('Re: ' + title if title else 'Re:')
+
+
+def bare_subject(title):
+    """A message the Machine can't thread a reply to (no Message-ID, a CRM's copy): a new email under its subject, without
+    Re:, which would read as a reply that answers no email (next_actions.unlinked_reply)."""
+    text = ' '.join(str(title or '').split())
+    while (found := next_actions.SUBJECT_PREFIX.match(text)):
+        text = text[found.end():].strip()
+    return text[:240]
+
+
+def _mailbox(account, accounts):
+    """The mailbox an email reply goes from: the one the message came in on when it can send, else the owner's usual
+    one for that side (next_actions.sending_account: a CRM's copy of an email has no mailbox of its own)."""
+    if account and next_actions.mail_account(account) and account.get('email'):
+        return account
+    return next_actions.sending_account({'accounts': accounts}, [account['id']] if account else [])
+
+
+def target(kind, account_id, m, title, mine, accounts):
+    """{'kind', 'account_id', ..., 'to': who it reaches, as the window's To line} for a reply to this message, or None
+    when nothing here can answer it: its kind has no send (machine/kinds.py), its connection is gone, or the message
+    names no one to answer (the owner's own Slack or X post, a Teams channel thread). mine: the owner wrote it, so
+    the reply follows up with whoever it went to."""
+    send = (KINDS.get(kind) or {}).get('send')
+    account = next((a for a in accounts if a.get('id') == account_id), None)
+    if not send or not account or not isinstance(m, dict):
+        return None
+    if send == 'email':
+        people = mail_senders.recipients(m.get('to') if mine else m.get('reply-to') or m.get('from'))
+        found = mail_senders.addresses(people)
+        box = _mailbox(account, accounts)
+        if not found or not box:
+            return None
+        mid = str(m.get('message-id') or '').strip()
+        threaded = bool(next_actions.MESSAGE_ID.fullmatch(mid))
+        refs = [r for r in str(m.get('references') or m.get('in-reply-to') or '').split() if next_actions.MESSAGE_ID.fullmatch(r)]
+        # a follow-up goes to everyone it went to; a reply to who wrote it (their Reply-To first)
+        to = list(dict.fromkeys(a for _, a in found))[:20] if mine else [found[0][1]]
+        out = {'kind': 'email', 'account_id': box['id'], 'to': to, 'subject': reply_subject(title) if threaded else bare_subject(title)}
+        if threaded:  # in the thread: the next_actions.fill_reply headers, set from the message itself
+            out.update(label='Send reply', in_reply_to=mid, references=' '.join([*refs[-1:], mid]))
+        return {**out, 'name': ', '.join(people[:len(to)])[:300], 'from': box['email']}
+    if send == 'slack':
+        user = str(m.get('user_id') or '')
+        who = ' '.join(str(m.get('sender_display') or '').split())
+        if mine or not SLACK_USER.fullmatch(user) or not 2 <= len(who) <= 100:
+            return None
+        return {'kind': 'slack', 'account_id': account['id'], 'user_id': user, 'to_name': who, 'name': who}
+    if send == 'x' and KINDS[kind]['view'] == 'card':  # a post that mentions the owner: a reply under it
+        post = str(m.get('tweet_id') or '')
+        return None if mine or not post else {'kind': 'x', 'account_id': account['id'], 'reply_to': post,
+                                              'name': '@' + str(m['screen_name']) if m.get('screen_name') else ''}
+    # in its chat, conversation or comment thread, by the id its source keeps (a Teams channel thread goes as before)
+    key = next((k for k in PLACES if m.get(k)), None)
+    if not key or m.get('chat_kind') == 'channel':
+        return None
+    name = (m.get('chat_name') or m.get('contact_name') or m.get('contact_email') or m.get('doc_title')
+            or ('' if mine else m.get('sender_display') or m.get('from')))
+    return {'kind': send, 'account_id': account['id'], key: str(m[key]), 'name': ' '.join(str(name or '').split())[:200]}
+
+
+def fields(found):
+    """The draft's own fields of a target (what next_actions.validate takes), without what the window shows."""
+    return {k: v for k, v in found.items() if k not in ('name', 'from')}

@@ -44,6 +44,7 @@ from machine.app.follow_ups import FollowUpsApp
 from machine.app.graph_actions import GraphActionsApp
 from machine.app.history import HistoryApp
 from machine.app.inbox import InboxApp
+from machine.app.message_reply import MessageReplyApp
 from machine.app.knowledge_export import KnowledgeExportApp
 from machine.app.mail import MailApp
 from machine.app.meeting_writes import MeetingWritesApp
@@ -166,6 +167,7 @@ APP_MIXINS += (NotificationsApp, SettingsActionsApp)
 APP_MIXINS += (RecapSettingsApp,)
 APP_MIXINS += (SearchAskApp, FamilyQuestionsApp)
 APP_MIXINS += (InboxApp,)
+APP_MIXINS += (MessageReplyApp,)
 APP_MIXINS += (ReviewSavesApp,)
 APP_MIXINS += (CalendarClashesApp,)
 APP_MIXINS += (MeetingPrepApp,)
