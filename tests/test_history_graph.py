@@ -93,6 +93,22 @@ class HistoryGraph(unittest.TestCase):
             self.assertNotIn('email:ann@client.example', [r[0] for r in picked])
             self.assertNotIn('email:ann@client.example', [p['id'] for p in person_summary.active(db, tg.NOW)])
 
+    def test_an_organization_known_only_from_history_is_never_looked_up(self):
+        import enrichment
+        for e in (old(60, 'Lee Park <lee@vendor.example>', 'sam@acme.com'),
+                  old(59, 'Sam <sam@acme.com>', 'lee@vendor.example', labels=('SENT',))):
+            self.store.commit_page(e['account_id'], None, [e], record_sync=False, history=True)
+        self.advance()
+        self.build()
+        with self.store.connect() as db:
+            info = json.loads(db.execute("SELECT info FROM graph_nodes WHERE id='org:vendor.example'").fetchone()[0])
+            self.assertEqual(info['live'], 0)  # on the Graph, from history alone
+            picked = enrichment.due(db, tg.NOW.isoformat(), 50, countries=False)
+            self.assertIn('client.example', picked)  # its people write now too: looked up as before
+            self.assertNotIn('vendor.example', picked)
+            db.execute("UPDATE graph_nodes SET info=json_set(info,'$.manual',json('true')) WHERE id='org:vendor.example'")
+            self.assertIn('vendor.example', enrichment.due(db, tg.NOW.isoformat(), 50, countries=False))  # the owner made it
+
     def graph_tables(self):
         with self.store.connect() as db:
             return {t: [tuple(r) for r in db.execute(f'SELECT * FROM {t} ORDER BY 1,2,3')]
