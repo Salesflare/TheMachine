@@ -71,6 +71,8 @@ class Pace(unittest.TestCase):
 
     def test_an_empty_read_is_two_calls_and_fetches_nothing(self):
         google = FakeGoogle()
+        with self.store.connect() as db:
+            checked = db.execute("SELECT last_success FROM checkpoints WHERE account_id='work-gmail'").fetchone()[0]
         with patch_everywhere(sources, 'gog_read', google):
             started = time.process_time()
             for _ in range(60):  # an hour at one a minute
@@ -78,6 +80,22 @@ class Pace(unittest.TestCase):
             cpu = time.process_time() - started
         self.assertEqual(result, {'mode': 'incremental', 'events': 0, 'filtered': 0, 'skipped': 0})
         self.assertEqual(google.calls, {'gmail.users.getProfile': 60, 'gmail.users.history.list': 60})
+        with self.store.connect() as db:  # no Recent syncs row per empty read: the last check is last_success, in place
+            self.assertEqual(db.execute("SELECT count(*) FROM sync_activity WHERE account_id='work-gmail' AND at>?",
+                                        (checked,)).fetchone()[0], 0)
+            self.assertGreater(db.execute("SELECT last_success FROM checkpoints WHERE account_id='work-gmail'").fetchone()[0], checked)
+        mail = {'id': 'new', 'threadId': 'new', 'internalDate': '1791540000000', 'labelIds': ['INBOX'], 'snippet': 'Hi',
+                'payload': {'headers': [{'name': 'From', 'value': 'a@example.net'}, {'name': 'Subject', 'value': 'Hi'}],
+                            'mimeType': 'text/plain', 'body': {'data': 'SGk='}}}
+        def brings_one(config, account, api, version, method, params, scope):
+            if method == 'gmail.users.history.list':
+                return {'historyId': '501', 'history': [{'messagesAdded': [{'message': {'id': 'new', 'labelIds': ['INBOX']}}]}]}
+            return mail if method == 'gmail.users.messages.get' else google(config, account, api, version, method, params, scope)
+        with patch_everywhere(sources, 'gog_read', brings_one):
+            self.assertEqual(machine_sources_gmail.sync_gmail(self.store, {}, ACCOUNT)['events'], 1)
+        with self.store.connect() as db:  # a read that brought something keeps its row
+            self.assertEqual(db.execute("SELECT signals FROM sync_activity WHERE account_id='work-gmail' AND at>? AND status='success'",
+                                        (checked,)).fetchall()[0][0], 1)
         print(f'\ngmail pace: 60 empty reads, {sum(google.calls.values())} calls (~180 quota units), {cpu:.2f} s CPU in this process')
 
 
