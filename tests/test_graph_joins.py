@@ -264,26 +264,24 @@ class Joins(unittest.TestCase):
         self.assertEqual({k: v[1] for k, v in self.people().items()}, {'email:jan@client.example': ['email:jan@client.example'], 'wa:32470000021': ['wa:32470000021']})
         self.assertEqual(self.asked(), [('email:jan@client.example', 'wa:32470000021', 'Same name')])
 
-    def test_the_name_groups_go_when_the_joins_pass_is_done_and_nothing_after_it_reads_them(self):
-        """A build frees Keys.named_on after the joins pass (its only reader, through together()): nothing else in
-        the code reads either, and the joins it made stay."""
+    def test_the_name_groups_go_when_the_joins_pass_is_done_and_its_joins_stay(self):
+        """A build drops Keys.named_on after the joins pass, its only reader (through together()), so a later read
+        fails; the join it made from a name on two addresses in one message stays."""
         from unittest import mock
         from machine.graph import joins
-        self.add(mail(2, 'Kim Colleague <kim@acme.example>', 'sam@acme.example'), chat(1, '32470000041', 'Kim Colleague'))
-        held, real = [], joins.join_identities
+        self.add(mail(2, 'Jan Peeters <jan@client.example>', 'sam@acme.example', cc='Jan Peeters <jan@home.example>'))
+        before, after, real = [], [], joins.join_identities
 
         def spy(db, per_event, gone, names, keys, *args):
+            before.append(sorted(k for k in keys.named_on if k[0] == 'message'))
             out = real(db, per_event, gone, names, keys, *args)
-            held.append(dict(keys.named_on))
+            after.append(keys.named_on)
             return out
         with mock.patch.object(joins, 'join_identities', spy):
             self.build()
-        self.assertEqual(held, [{}])
-        self.one({'email:kim@acme.example': ['email:kim@acme.example', 'wa:32470000041']})
-        root = Path(__file__).resolve().parent.parent
-        readers = sorted(str(f.relative_to(root)) for f in root.rglob('*.py') if 'tests' not in f.parts and '.git' not in f.parts
-                         and ('named_on' in (text := f.read_text(errors='replace')) or '.together()' in text))
-        self.assertEqual(readers, ['graph_joins.py', 'machine/graph/joins.py'])
+        self.assertEqual(len(before[0]), 1)  # the message with Jan Peeters on both addresses
+        self.assertEqual(after, [None])
+        self.one({'email:jan@client.example': ['email:jan@client.example', 'email:jan@home.example']})
 
     def test_not_the_same_is_never_rejoined_by_evidence(self):
         self.jan()
