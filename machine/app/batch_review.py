@@ -19,7 +19,9 @@ claim's first page left out for its size (claim_reply.fit left_out) are read wit
 Only a run with nothing that needs lookups goes this way (batch_fits): boards to sort or suggest, a board's look
 through the history, project organizations to check, roles to find for people on open to-dos (the rest wait for the
 roles run, App.roles_backlog_step), unnamed work, possibly slipped mail and drafts to learn from go to the agent turn
-as before. Anything that fails here (no model, an answer that can't be read twice, a
+as before. A claim only an agent turn can take, seen when it is read before any call (a body too long to read whole
+here, context that leaves too little room for messages: HandOver), goes to an agent turn in the same run, no failure.
+Anything that fails here (no model, an answer that can't be read twice, a
 finish still refused, any other error, the setup's included) ends the run with an error, its type in the error
 reports (a finish still refused, NotFinished, works as meant: logged only): its claim goes back, unreviewed, and the
 next run is an agent turn, which resumes it. So does a batched run
@@ -74,8 +76,10 @@ BATCH_FAILS = 2      # batched runs in a row that failed on one claim: that clai
 clock = time.monotonic
 
 
-class Unread(ValueError):
-    """A message's body is too long to read whole in a batched run: the run ends with an error, the next is an agent turn."""
+class HandOver(ValueError):
+    """The claim, read before any call, is one only an agent turn can take (a body too long to read whole here, or
+    context that leaves too little room for messages): the agent turn takes it in the same run (App.review_step), so
+    the run is no failure. Its one argument is a fixed reason of this code."""
 
 
 class TimeUp(ValueError):
@@ -317,25 +321,34 @@ class BatchReviewApp:
                                      purpose='batch_review')
         return model_reply.ask(turn, prompt, model_reply.read)
 
-    def batch_review(self, run, request, memory, parts, extras=''):
+    def batch_review(self, run, request, memory_rows, parts, extras=''):
         """The run's review as batched calls: a receipt like the Gateway runner's final one ({'status': 'ok'}, or
-        {'status': 'error', 'error', 'error_phase'}). Never raises: whatever fails, its setup included, ends the run with
-        an error, its claim goes back and the next run is an agent turn (batch_failed). With batching always on, an
-        error that escaped would leave the run starting and its claim running, and the next run batched again."""
-        run_id = run['run_id']
+        {'status': 'error', 'error', 'error_phase'}), or None when its claim, read before any call or record, is one
+        only an agent turn takes (HandOver): review_step then starts that agent turn in the same run, which resumes the
+        claim. Never raises: whatever else fails, its setup included, ends the run with an error, its claim goes back
+        and the next run is an agent turn (batch_failed). With batching always on, an error that escaped would leave
+        the run starting and its claim running, and the next run batched again. memory_rows: what it reads of what was
+        learned (Recalled.rows)."""
+        run_id, session = run['run_id'], REVIEW_SESSION_PREFIX + run['run_id']
         sent, used = None, []  # what the calls used, also those of a run that failed after them
         self.__dict__.pop('_batch_claim', None)
         try:
             model = self.batch_review_model(request)
+            try:
+                read = self.batch_read(run_id, session, parts, extras)
+            except HandOver as why:  # nothing recorded yet: the run is the agent turn's from its start
+                self.__dict__.pop('_batch_claim', None)
+                LOG.info('batch review handed over to an agent turn in this run reason=%s', why.args[0])
+                return None
             started = now()
             sent = {**request, 'kind': 'review', 'action': 'start', **(dict(zip(('provider', 'model'), model[0].split('/', 1))) if model[0] else {})}
             self.background_started()
-            memory_use.record(self.store, 'review', memory.rows(), run_id)  # what this run read of what was learned
+            memory_use.record(self.store, 'review', memory_rows, run_id)  # what this run read of what was learned
             with self.store.connect() as db:
                 run_record.capture(db, self.config, sent, {'status': 'admitted'}, self.store.code_version, started)
                 run_stamp.given(db, run_id, [('review.batch_instructions', instructions())], started)
                 note_history.given(db, run_id, 'review', started, self.config)  # which USER.md it reads, as an agent review's run
-            receipt = self.batch_review_claim(run_id, REVIEW_SESSION_PREFIX + run_id, model, parts, extras, used)
+            receipt = self.batch_review_claim(run_id, session, model, read, used)
         except Exception as error:  # noqa: BLE001 (any failure, a bug included, hands the claim to an agent turn)
             receipt = self.batch_failed(error)
         try:
@@ -362,9 +375,6 @@ class BatchReviewApp:
             if isinstance(error, NotFinished):  # a finish still refused after its told-back round: handed over as meant
                 LOG.info('batch review handed over: finish still refused')
                 return {'status': 'error', 'error': 'runtime_error', 'error_phase': 'runtime'}
-            if isinstance(error, Unread):  # a body only an agent turn reads whole: handed over as meant
-                LOG.info('batch review handed over: body too long to read whole')
-                return {'status': 'error', 'error': 'runtime_error', 'error_phase': 'runtime'}
             # a malformed answer names what was wrong (malformed: fixed words of this code), so its cause can be found
             kind = type(error).__name__ + (f'.{error.args[0]}' if isinstance(error, MalformedAnswer) and error.args else '')
             inner, step = failed_at(error)
@@ -383,14 +393,15 @@ class BatchReviewApp:
                 pass
         return {'status': 'error', 'error': 'runtime_error', 'error_phase': 'runtime'}
 
-    def batch_review_claim(self, run_id, session, model, parts, extras, used=None):
+    def batch_read(self, run_id, session, parts, extras):
+        """The run's claim, read whole as the calls will show it, before any call: a dict for batch_review_claim, None
+        when there is nothing to claim (or another review's claim runs). Raises HandOver when only an agent turn can
+        take it."""
         host = {'_review_session': session, '_review_run': run_id}
-        timeout = int((self.config.get('review_worker') or {}).get('timeout_seconds') or RUN_TIMEOUT)
-        deadline = clock() + max(60, timeout - FINISH_RESERVE)  # each call ends by it; the finish fits after it
         accounts = [a['id'] for a in self.config['accounts']]
         claim = self.action('begin_analysis', {'account_ids': accounts, 'limit': 120, **host})
         if claim.get('busy') or not claim.get('analysis_id'):
-            return {'status': 'ok'}  # nothing to claim, or another review's claim runs: as an agent turn ends then
+            return None
         self._batch_claim = claim['analysis_id']  # whose failure batch_failed counts
         views = list(claim.get('events') or ())
         for page in range(1, int(claim.get('pages') or 1)):
@@ -402,19 +413,28 @@ class BatchReviewApp:
         views += self.batch_left_out(claim, accounts, {v.get('id') for v in views})
         unread, never = self.batch_whole_bodies(views, accounts)
         if never:
-            raise Unread('body_unread')  # only an agent turn reads it: the next run is one
+            raise HandOver('body_unread')  # a body too long to read whole here: only an agent turn reads it
         status = self.action('status', {'_review_session': session})
-        answers = Answers(used)
-        answers.released |= unread  # not read whole for want of room: never judged on part of it, the next run takes it
-        ids = [v['id'] for v in views if isinstance(v.get('id'), int)]
-        views = [v for v in views if v.get('id') not in unread]
         first_look = bool(self.store.first_look_run(run_id))
         context = dict(preferences=parts.get('preferences') or '', facts=parts.get('facts') or '', promises=parts.get('promises') or '',
                        batch_facts=parts.get('batch_facts') or '', sources=parts.get('sources') or '', notes=parts.get('notes') or '',
                        handoffs=parts.get('handoffs') or '', teammates=extras, first_look=first_look, owner=self.batch_owner_md())
         room = PROMPT_CHARS - len(batch_prompt(accounts, [], status, claim, **context))  # for messages, in every call
         if room < MIN_ROOM:
-            raise TooLong(f'room={room}')
+            raise HandOver('no_room')  # too little room for messages
+        return dict(host=host, accounts=accounts, claim=claim, views=views, unread=unread, status=status, context=context, room=room)
+
+    def batch_review_claim(self, run_id, session, model, read, used=None):
+        if read is None:
+            return {'status': 'ok'}  # nothing to claim, or another review's claim runs: as an agent turn ends then
+        host, accounts, claim, views, unread, status, context, room = (read[k] for k in (
+            'host', 'accounts', 'claim', 'views', 'unread', 'status', 'context', 'room'))
+        timeout = int((self.config.get('review_worker') or {}).get('timeout_seconds') or RUN_TIMEOUT)
+        deadline = clock() + max(60, timeout - FINISH_RESERVE)  # each call ends by it; the finish fits after it
+        answers = Answers(used)
+        answers.released |= unread  # not read whole for want of room: never judged on part of it, the next run takes it
+        ids = [v['id'] for v in views if isinstance(v.get('id'), int)]
+        views = [v for v in views if v.get('id') not in unread]
         for n, part in enumerate(chunks(views, chars=min(BATCH_CHARS, room))):
             batch = {v['id'] for v in part if isinstance(v.get('id'), int)}
             if n >= MAX_CHUNKS or clock() >= deadline:  # past a bound: released for the next run, in their place
