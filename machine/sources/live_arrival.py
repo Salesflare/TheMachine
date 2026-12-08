@@ -23,11 +23,16 @@ FULL_SLACK = 30  # seconds: a round's own read, a little early, is the full one
 
 
 def stores():
-    """service -> (the store's database file, its messages table)."""
+    """service -> (the store's database file, the query for its newest message row)."""
     import signal_store  # noqa: PLC0415 - the mirrors' modules, only when a store is looked at
     import telegram_store  # noqa: PLC0415
-    return {'whatsapp': ('wacli.db', 'messages'), 'telegram': (telegram_store.DB_NAME, 'messages'),
-            'signal': (signal_store.DB_NAME, 'signal_messages')}
+    return {'whatsapp': ('wacli.db', NEWEST['messages']), 'telegram': (telegram_store.DB_NAME, NEWEST['messages']),
+            'signal': (signal_store.DB_NAME, NEWEST['signal_messages'])}
+
+
+# each store's newest message row, as fixed queries
+NEWEST = {'messages': 'SELECT coalesce(max(rowid), 0) FROM messages',
+          'signal_messages': 'SELECT coalesce(max(rowid), 0) FROM signal_messages'}
 
 
 def files_seen(path):
@@ -43,11 +48,11 @@ def files_seen(path):
     return tuple(seen)
 
 
-def newest(path, table):
+def newest(path, query):
     """The store's newest message row (0 when it has none), read-only; None when it can't be read."""
     try:
         with contextlib.closing(sqlite3.connect(f'file:{path}?mode=ro', uri=True, timeout=2)) as db:
-            return db.execute(f'SELECT coalesce(max(rowid), 0) FROM {table}').fetchone()[0]  # noqa: S608 - a fixed name
+            return db.execute(query).fetchone()[0]
     except sqlite3.Error:
         return None
 
