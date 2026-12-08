@@ -20,4 +20,28 @@
     <string name="sync_repair">Associez de nouveau ce téléphone</string>
     <string name="wear_talk_channel">Talk sur ta montre</string>
     <string name="wear_talk_on">Talk depuis ta montre est en cours</string>
+    <!-- Record meeting on the phone (RecordActivity, PhoneRecorderService) -->
+    <string name="record_meeting">Enregistrer la réunion</string>
+    <string name="record_consent">Prévenez les participants que vous enregistrez.</string>
+    <string name="record_privacy_note">L\'audio est supprimé dès que votre Machine enregistre les notes. Max 2 h.</string>
+    <string name="record_start">Démarrer</string>
+    <string name="record_stop">Arrêter</string>
+    <string name="record_active">Enregistrement</string>
+    <string name="record_finishing">Enregistrement des notes…</string>
+    <string name="record_done_title">Notes enregistrées</string>
+    <string name="record_done_matched">Enregistré pour %1$s</string>
+    <string name="record_done_empty">Aucune voix détectée</string>
+    <string name="record_mic_required">L\'accès au micro est nécessaire pour enregistrer.</string>
+    <string name="record_channel">Enregistrement de réunion</string>
+    <string name="record_notification_title">Enregistrement en cours</string>
+    <string name="record_discard">Supprimer</string>
+    <string name="record_send_now">Envoyer</string>
+    <string name="record_pending_one">Enregistrement</string>
+    <string name="record_pending_at">Enregistrement, %1$s</string>
+    <string name="record_pause">Mettre en pause</string>
+    <string name="record_resume">Reprendre</string>
+    <string name="record_paused">En pause</string>
+    <string name="record_paused_call">En pause pendant un appel</string>
+    <string name="record_waiting">En attente de connexion. L\'envoi se fera tout seul.</string>
+    <string name="record_sign_in">Connectez-vous d\'abord à votre Machine dans l\'app.</string>
 </resources>

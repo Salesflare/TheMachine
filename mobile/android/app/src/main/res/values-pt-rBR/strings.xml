@@ -20,4 +20,28 @@
     <string name="sync_repair">Pareie este celular de novo</string>
     <string name="wear_talk_channel">Talk no seu relógio</string>
     <string name="wear_talk_on">Talk do seu relógio está ativo</string>
+    <!-- Record meeting on the phone (RecordActivity, PhoneRecorderService) -->
+    <string name="record_meeting">Gravar reunião</string>
+    <string name="record_consent">Avise as pessoas na reunião que você está gravando.</string>
+    <string name="record_privacy_note">O áudio é apagado assim que sua Machine salvar as notas. Máx. 2 horas.</string>
+    <string name="record_start">Iniciar gravação</string>
+    <string name="record_stop">Parar</string>
+    <string name="record_active">Gravando</string>
+    <string name="record_finishing">Salvando notas…</string>
+    <string name="record_done_title">Notas salvas</string>
+    <string name="record_done_matched">Salvas para %1$s</string>
+    <string name="record_done_empty">Nenhuma fala detectada</string>
+    <string name="record_mic_required">É preciso permitir o microfone para gravar.</string>
+    <string name="record_channel">Gravação de reunião</string>
+    <string name="record_notification_title">Gravando reunião</string>
+    <string name="record_discard">Descartar</string>
+    <string name="record_send_now">Enviar agora</string>
+    <string name="record_pending_one">Gravação</string>
+    <string name="record_pending_at">Gravação, %1$s</string>
+    <string name="record_pause">Pausar</string>
+    <string name="record_resume">Retomar</string>
+    <string name="record_paused">Pausado</string>
+    <string name="record_paused_call">Pausado durante uma ligação</string>
+    <string name="record_waiting">Aguardando conexão. Será enviada sozinha.</string>
+    <string name="record_sign_in">Primeiro entre na sua Machine pelo app.</string>
 </resources>

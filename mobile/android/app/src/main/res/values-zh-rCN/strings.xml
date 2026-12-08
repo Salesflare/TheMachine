@@ -20,4 +20,28 @@
     <string name="sync_repair">请重新配对这部手机</string>
     <string name="wear_talk_channel">手表上的 Talk</string>
     <string name="wear_talk_on">手表上的 Talk 正在进行</string>
+    <!-- Record meeting on the phone (RecordActivity, PhoneRecorderService) -->
+    <string name="record_meeting">录制会议</string>
+    <string name="record_consent">请告知参会人员你正在录音。</string>
+    <string name="record_privacy_note">你的Machine保存笔记后会立即删除音频。最长2小时。</string>
+    <string name="record_start">开始录音</string>
+    <string name="record_stop">停止</string>
+    <string name="record_active">录音中</string>
+    <string name="record_finishing">正在保存笔记…</string>
+    <string name="record_done_title">笔记已保存</string>
+    <string name="record_done_matched">已保存至%1$s</string>
+    <string name="record_done_empty">未检测到语音</string>
+    <string name="record_mic_required">需要麦克风权限才能录音。</string>
+    <string name="record_channel">会议录音</string>
+    <string name="record_notification_title">正在录制会议</string>
+    <string name="record_discard">舍弃</string>
+    <string name="record_send_now">立即发送</string>
+    <string name="record_pending_one">录音</string>
+    <string name="record_pending_at">录音，%1$s</string>
+    <string name="record_pause">暂停</string>
+    <string name="record_resume">继续</string>
+    <string name="record_paused">已暂停</string>
+    <string name="record_paused_call">因通话已暂停</string>
+    <string name="record_waiting">正在等待网络连接，会自动发送。</string>
+    <string name="record_sign_in">请先在应用中登录你的Machine。</string>
 </resources>

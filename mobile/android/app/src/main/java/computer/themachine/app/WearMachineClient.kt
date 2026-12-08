@@ -29,11 +29,14 @@ internal class WearMachineClient(context: Context) : WearBridgeLogic.MachineClie
         args: Map<String, Any?>,
         uploadHeader: String?,
         timeoutMs: Int,
+        pinnedTo: String?,
     ): WearBridgeLogic.Answer =
-        post(JSONObject().put("action", action).put("args", toJson(args)).toString(), uploadHeader, timeoutMs)
+        post(JSONObject().put("action", action).put("args", toJson(args)).toString(), uploadHeader, timeoutMs, pinnedTo)
 
-    private fun post(body: String, uploadHeader: String?, timeoutMs: Int): WearBridgeLogic.Answer {
+    /** One address for the session and the action; a pinned request goes nowhere unless that address is its Machine. */
+    private fun post(body: String, uploadHeader: String?, timeoutMs: Int, pinnedTo: String? = null): WearBridgeLogic.Answer {
         val machine = MachinePushService.machine(c) ?: return WearBridgeLogic.Answer(0, null)
+        if (pinnedTo != null && WearBridgeLogic.pairingOf(machine) != pinnedTo) return WearBridgeLogic.Answer(0, null)
         val session = request(PushText.route(machine, "api/session"), null, null, null, null, SESSION_TIMEOUT, SESSION_BYTES)
         val csrf = session.body?.get("csrf") as? String
         if (session.status != 200 || csrf.isNullOrEmpty()) return session

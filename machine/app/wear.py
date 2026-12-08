@@ -17,7 +17,7 @@
   (meeting_writer._recorder); once the notes are written, wear_notes_ready points to them with a to-do.
 - The desktop app records meetings through the same two actions, under the owner's sign-in: via 'desktop' (kept with
   the transcript, meeting_notes.OWN_RECORDINGS), and event_id, the calendar meeting it offered to record (desk.call),
-  which names the meeting where time alone can't."""
+  which names the meeting where time alone can't. The phone app records the same way, via 'phone'."""
 from __future__ import annotations
 
 import base64
@@ -307,7 +307,7 @@ class WearApp:
         ended_at = _iso_utc(args.get('ended_at'), stamp)
         duration = round(sum(float(c.get('seconds') or 0.0) for c in merged.values()))
         calendars = [a['id'] for a in self.config.get('accounts', []) if a.get('service') in CALENDAR_SERVICES]
-        via = meeting_notes.OWN_RECORDINGS[1] if args.get('via') == meeting_notes.OWN_RECORDINGS[1] else meeting_notes.OWN_RECORDINGS[0]
+        via = args.get('via') if args.get('via') in meeting_notes.OWN_RECORDINGS else meeting_notes.OWN_RECORDINGS[0]
         with self.store.connect() as db:
             probe = {'occurred_at': started_at, 'metadata': {'start_at': started_at, 'end_at': ended_at}}
             named = meeting_notes.meeting(db, args['event_id']) if type(args.get('event_id')) is int else None

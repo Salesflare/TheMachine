@@ -30,9 +30,9 @@ NOTES, TRANSCRIPT = 'meeting.notes', 'meeting.transcript'
 ADDED = NOTES
 FIELDS = {'notes': NOTES, 'transcript': TRANSCRIPT}  # the field's name in the API, and its kind
 PREFIX = {NOTES: 'notes:', TRANSCRIPT: 'transcript:'}
-# Where the owner recorded a meeting themselves (machine/app/wear.py): their watch, or the desktop app. A step nobody
-# else took on is theirs (meeting_writer._recorder), and its notes get a to-do that opens them (wear_notes_ready).
-OWN_RECORDINGS = ('wear', 'desktop')
+# Where the owner recorded a meeting themselves (machine/app/wear.py): their watch, the desktop app, or their phone. A
+# step nobody else took on is theirs (meeting_writer._recorder), and its notes get a to-do that opens them (wear_notes_ready).
+OWN_RECORDINGS = ('wear', 'desktop', 'phone')
 ZOOM = {'notes': 'zoom.summary', 'transcript': 'zoom.transcript'}
 GOOGLE_MEET = {'notes': 'google_meet.notes', 'transcript': 'google_meet.transcript'}
 TEAMS = {'notes': 'teams.notes', 'transcript': 'teams.transcript'}  # Copilot's notes, Teams' transcript (connectors/teams.py)

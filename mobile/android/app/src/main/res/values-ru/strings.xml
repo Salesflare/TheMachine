@@ -20,4 +20,28 @@
     <string name="sync_repair">Подключите этот телефон заново</string>
     <string name="wear_talk_channel">Talk на часах</string>
     <string name="wear_talk_on">Talk с часов включен</string>
+    <!-- Record meeting on the phone (RecordActivity, PhoneRecorderService) -->
+    <string name="record_meeting">Записать встречу</string>
+    <string name="record_consent">Предупредите участников встречи, что ведётся запись.</string>
+    <string name="record_privacy_note">Аудио удаляется, как только ваша Machine сохранит заметки. Макс. 2 часа.</string>
+    <string name="record_start">Начать запись</string>
+    <string name="record_stop">Остановить</string>
+    <string name="record_active">Запись</string>
+    <string name="record_finishing">Сохранение заметок…</string>
+    <string name="record_done_title">Заметки сохранены</string>
+    <string name="record_done_matched">Сохранено для %1$s</string>
+    <string name="record_done_empty">Речь не обнаружена</string>
+    <string name="record_mic_required">Для записи нужен доступ к микрофону.</string>
+    <string name="record_channel">Запись встречи</string>
+    <string name="record_notification_title">Запись встречи</string>
+    <string name="record_discard">Удалить</string>
+    <string name="record_send_now">Отправить сейчас</string>
+    <string name="record_pending_one">Запись</string>
+    <string name="record_pending_at">Запись, %1$s</string>
+    <string name="record_pause">Пауза</string>
+    <string name="record_resume">Продолжить</string>
+    <string name="record_paused">На паузе</string>
+    <string name="record_paused_call">На паузе из-за звонка</string>
+    <string name="record_waiting">Ждём подключения. Отправится само.</string>
+    <string name="record_sign_in">Сначала войдите в свою Machine в приложении.</string>
 </resources>

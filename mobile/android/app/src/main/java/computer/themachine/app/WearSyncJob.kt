@@ -10,6 +10,7 @@ import android.app.job.JobService
 class WearSyncJob : JobService() {
     override fun onStartJob(params: JobParameters): Boolean {
         val app = applicationContext
+        PhoneRecorder.finishLeft(app) // a phone recording the app was closed during: finished with the clips it kept
         Thread {
             var retry = false
             try {

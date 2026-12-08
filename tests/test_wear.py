@@ -433,11 +433,13 @@ class WearBackendTest(unittest.TestCase):
         self.assertTrue(any('**Alex Kim** first' in p for p in prompts))  # the owner recorded it: a step nobody took is theirs
         self.assertEqual(card['title'], 'Notes from Review')
         self.assertEqual(json.loads(unmatched['metadata'])['via'], 'desktop')
-        # Anything else in via is the watch, as before
+        # The phone app's recording is kept as the phone's; anything else in via is the watch, as before
         self.app.notes_model = None
-        self.act('wear_meeting_finish', {'session_id': 'sess_other01', 'via': 'phone', 'started_at': '2026-12-07T18:00:00+00:00',
-                                         'ended_at': '2026-12-07T18:10:00+00:00', 'segments': segments})
+        for session, via in (('sess_phone01', 'phone'), ('sess_other01', 'pager')):
+            self.act('wear_meeting_finish', {'session_id': session, 'via': via, 'started_at': '2026-12-07T18:00:00+00:00',
+                                             'ended_at': '2026-12-07T18:10:00+00:00', 'segments': segments})
         with self.store.connect() as db:
+            self.assertIsNotNone(db.execute("SELECT 1 FROM events WHERE source_id='phone:sess_phone01:transcript'").fetchone())
             self.assertIsNotNone(db.execute("SELECT 1 FROM events WHERE source_id='wear:sess_other01:transcript'").fetchone())
 
     def test_notes_from_anywhere_else_keep_unassigned(self):

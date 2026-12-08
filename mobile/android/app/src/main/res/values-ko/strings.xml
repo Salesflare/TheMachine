@@ -20,4 +20,28 @@
     <string name="sync_repair">이 휴대폰을 다시 연결하세요</string>
     <string name="wear_talk_channel">워치의 Talk</string>
     <string name="wear_talk_on">워치에서 Talk 진행 중</string>
+    <!-- Record meeting on the phone (RecordActivity, PhoneRecorderService) -->
+    <string name="record_meeting">회의 녹음</string>
+    <string name="record_consent">회의 참석자에게 녹음 중이라고 알려 주세요.</string>
+    <string name="record_privacy_note">내 Machine이 메모를 저장하면 오디오는 바로 삭제돼요. 최대 2시간.</string>
+    <string name="record_start">녹음 시작</string>
+    <string name="record_stop">중지</string>
+    <string name="record_active">녹음 중</string>
+    <string name="record_finishing">메모 저장 중…</string>
+    <string name="record_done_title">메모 저장됨</string>
+    <string name="record_done_matched">%1$s에 저장했어요</string>
+    <string name="record_done_empty">음성이 감지되지 않았어요</string>
+    <string name="record_mic_required">녹음하려면 마이크 권한이 필요해요.</string>
+    <string name="record_channel">회의 녹음</string>
+    <string name="record_notification_title">회의 녹음 중</string>
+    <string name="record_discard">삭제</string>
+    <string name="record_send_now">지금 보내기</string>
+    <string name="record_pending_one">녹음</string>
+    <string name="record_pending_at">녹음, %1$s</string>
+    <string name="record_pause">일시정지</string>
+    <string name="record_resume">재개</string>
+    <string name="record_paused">일시정지됨</string>
+    <string name="record_paused_call">통화 중이라 일시정지됨</string>
+    <string name="record_waiting">연결을 기다리는 중이에요. 자동으로 보내져요.</string>
+    <string name="record_sign_in">먼저 앱에서 내 Machine에 로그인하세요.</string>
 </resources>

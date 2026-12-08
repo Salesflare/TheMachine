@@ -66,6 +66,7 @@ object WearSync {
     @JvmStatic
     fun onOpened(context: Context) {
         val app = context.applicationContext
+        PhoneRecorder.finishLeft(app) // the phone's own recordings, watch or not
         WORKER.execute {
             val l = logic(app)
             val watchNodes = watchNodeIds(app)

@@ -800,11 +800,12 @@ class IOSNotifications(unittest.TestCase):
         # staying alive the plain way: Android rebinds the listener (on disconnect, each start, each upload run); no
         # foreground service, no ongoing notification, no battery-exemption permission. Setup's battery step opens the
         # app's own settings page, skipped when the phone already counts the app as unrestricted. The one foreground
-        # service is the watch's Talk while it runs (a connected device), never the uploads
+        # services are the watch's Talk while it runs (a connected device) and Record meeting while it records (the
+        # microphone), never the uploads
         self.assertNotIn('REQUEST_IGNORE_BATTERY_OPTIMIZATIONS', manifest)
-        self.assertEqual(re.findall(r'android:foregroundServiceType="([^"]+)"', manifest), ['connectedDevice'])
+        self.assertEqual(re.findall(r'android:foregroundServiceType="([^"]+)"', manifest), ['connectedDevice', 'microphone'])
         self.assertEqual(sorted(set(re.findall(r'android\.permission\.(FOREGROUND_SERVICE\w*)', manifest))),
-                         ['FOREGROUND_SERVICE', 'FOREGROUND_SERVICE_CONNECTED_DEVICE'])
+                         ['FOREGROUND_SERVICE', 'FOREGROUND_SERVICE_CONNECTED_DEVICE', 'FOREGROUND_SERVICE_MICROPHONE'])
         for name in ('NotificationReader', 'PhoneUpload', 'PhoneQueue', 'PhoneLink'):
             self.assertNotIn('startForeground', (app / f'{name}.java').read_text(), name)
         self.assertIn('NotificationReader.reattach(c);', upload)
@@ -909,6 +910,38 @@ class WearOsCompanionTest(unittest.TestCase):
         en_strings = (self.WEAR / 'src/main/res/values/strings.xml').read_text()
         self.assertIn("Tell the people in the meeting you\\'re recording.", en_strings)
         self.assertIn('>Phone not connected<', en_strings)
+
+    def test_record_meeting_on_the_phone_goes_the_watchs_way(self):
+        import xml.etree.ElementTree as ET
+        manifest = (MOBILE / 'android/app/src/main/AndroidManifest.xml').read_text()
+        self.assertIn('android:name=".PhoneRecorderService"\n            android:foregroundServiceType="microphone"', manifest)
+        self.assertIn('android.permission.FOREGROUND_SERVICE_MICROPHONE', manifest)
+        self.assertIn('android:name=".RecordActivity"', manifest)
+        # Only Start recording on its screen starts it, after the consent line; nothing else in the app does
+        starts = [p.name for p in self.APP_SRC.iterdir() if 'PhoneRecorderService.start(' in p.read_text()]
+        self.assertEqual(starts, ['RecordActivity.kt'])
+        screen = (self.APP_SRC / 'RecordActivity.kt').read_text()
+        self.assertIn('setText(R.string.record_consent)', screen)
+        # The watch's format and path: the same store, upload, deletion on confirmation and finish
+        service = (self.APP_SRC / 'PhoneRecorderService.kt').read_text()
+        self.assertIn('FOREGROUND_SERVICE_TYPE_MICROPHONE', service)
+        self.assertIn('store.bind(sessionId, pairing)', service)
+        self.assertIn('logic(app).flushSession(null, sessionId)', (self.APP_SRC / 'PhoneRecorder.kt').read_text())
+        for name in ('PhoneRecorderService.kt', 'PhoneRecorder.kt', 'PhoneRecording.kt', 'RecordActivity.kt'):
+            self.assertNotRegex((self.APP_SRC / name).read_text(), r'\bLog\.|printStackTrace|System\.(out|err)', name)
+        # Every phone language has the recorder's strings, translated
+        res = MOBILE / 'android/app/src/main/res'
+        parse = lambda folder: {e.get('name'): (e.text or '') for e in ET.parse(res / folder / 'strings.xml').getroot().iter('string')}
+        english = {k: v for k, v in parse('values').items() if k.startswith('record_')}
+        self.assertIn("Tell the people in the meeting you\\'re recording.", english.values())
+        for folder in sorted(p.name for p in res.glob('values-*') if (p / 'strings.xml').exists()):
+            with self.subTest(folder=folder):
+                own = parse(folder)
+                for key, en in english.items():
+                    self.assertTrue(own.get(key, '').strip(), f'{folder}:{key}')
+                    self.assertNotIn('—', own[key])
+                    if key not in ('record_pending_one',):
+                        self.assertNotEqual(own[key].strip(), en.strip(), f'{folder}:{key} not translated')
 
     def test_the_watch_gets_its_to_dos_without_the_phone_app_opening(self):
         # The watch app installing or coming back gets its to-dos at once, every push from the Machine moves them, and
