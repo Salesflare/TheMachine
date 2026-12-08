@@ -113,15 +113,20 @@ def last_word(kind, meta):
 # A thread's key as SQL, one fixed expression per key of check_now.THREAD_FIELDS: written out, so the indexes on these
 # expressions (events_thread and the like) serve the lookup, and no other text ever reaches the query
 THREAD_SQL = {key: f"json_extract(metadata,'$.{key}')" for key in ('thread_id', 'conversation_id', 'chat_id', 'channel_id')}
+# A thread's messages from a point on, oldest or newest first: one whole query per key and order, made once here.
+# +account_id: the thread key's index finds the thread's few messages; by account_id alone SQLite walked the whole
+# account's messages in time order for each row (about a quarter second per thread on tens of thousands)
+THREAD_QUERIES = {(key, order): "SELECT id,kind,metadata FROM events WHERE +account_id=? AND deleted=0 AND " + sql + "=? "
+                  "AND kind IN (SELECT value FROM json_each(?)) AND (occurred_at,id)>=(?,?) "
+                  "ORDER BY occurred_at " + order + ",id " + order + " LIMIT ?"
+                  for key, sql in THREAD_SQL.items() for order in ('ASC', 'DESC')}
 
 
-def _thread_query(db, row, field, extra, args, columns='id'):
+def _thread_query(db, row, field, since=('', 0), order='DESC'):
+    """Up to THREAD_IDS messages of row's thread (field: check_now.thread_field) at or after since, in this order."""
     group = check_now.source_group(row['kind'])
     same = [k for k in KINDS if check_now.source_group(k) == group]
-    # +account_id: the thread key's index finds the thread's few messages; by account_id alone SQLite walked the whole
-    # account's messages in time order for each row (about a quarter second per thread on tens of thousands)
-    return db.execute(f"SELECT {columns} FROM events WHERE +account_id=? AND deleted=0 AND {THREAD_SQL[field[0]]}=? "
-                      f"AND kind IN ({','.join('?' * len(same))}){extra}", (row['account_id'], field[1], *same, *args))
+    return db.execute(THREAD_QUERIES[field[0], order], (row['account_id'], field[1], json.dumps(same), *since, THREAD_IDS))
 
 
 def _shown_before(db, row, meta, cursor):
@@ -130,7 +135,7 @@ def _shown_before(db, row, meta, cursor):
     field = check_now.thread_field(row['kind'], meta)
     if not field:
         return False
-    later = _thread_query(db, row, field, ' AND (occurred_at,id)>=(?,?) ORDER BY occurred_at,id LIMIT ?', (*cursor, THREAD_IDS), 'id,kind,metadata')
+    later = _thread_query(db, row, field, cursor, 'ASC')
     return any(last_word(r['kind'], _meta(r)) for r in later)
 
 
@@ -145,7 +150,7 @@ def _thread_ids(db, row, meta):
     field = check_now.thread_field(row['kind'], meta)
     if not field:
         return [row['id']]
-    found = _thread_query(db, row, field, ' ORDER BY occurred_at DESC,id DESC LIMIT ?', (THREAD_IDS,), 'id,metadata').fetchall()
+    found = _thread_query(db, row, field).fetchall()
     if row['kind'] == 'slack.message':
         found = [r for r in found if slack_thread(_meta(r)) == slack_thread(meta)]
     return [r['id'] for r in found] or [row['id']]
@@ -316,7 +321,7 @@ def _open_threads(db):
     """The open to-dos' messages: (their ids, every thread key value they have). A row whose thread value is none of
     these has no open to-do on its thread (_thread_ids only finds messages with the row's own value)."""
     ids = set()
-    for (text,) in db.execute(f"SELECT event_ids FROM suggestions WHERE status IN ({','.join('?' * len(todo_states.OPEN))})", todo_states.OPEN):
+    for (text,) in db.execute('SELECT event_ids FROM suggestions WHERE status IN (SELECT value FROM json_each(?))', (json.dumps(todo_states.OPEN),)):
         try:
             ids |= {int(i) for i in json.loads(text or '[]') if str(i).isdigit()}
         except (TypeError, ValueError):

@@ -205,13 +205,11 @@ class Inbox(unittest.TestCase):
         sent, = self.add(mail('Mila Under <mila@north.example>', 'Hi', 'hi'))
         with self.store.connect() as db:
             row = db.execute('SELECT * FROM events WHERE id=?', (sent,)).fetchone()
-            for field in inbox.THREAD_SQL:
-                inbox._thread_query(db, row, (field, 'x'), '', ()).fetchall()
-                plan = ' '.join(str(tuple(r)) for r in db.execute(
-                    f"EXPLAIN QUERY PLAN SELECT id FROM events WHERE +account_id=? AND deleted=0 AND {inbox.THREAD_SQL[field]}=? ORDER BY occurred_at DESC,id DESC LIMIT 1", ('work', 'x')))
+            for (field, order), sql in inbox.THREAD_QUERIES.items():
+                inbox._thread_query(db, row, (field, 'x'), order=order).fetchall()
+                plan = ' '.join(str(tuple(r)) for r in db.execute('EXPLAIN QUERY PLAN ' + sql, ('work', 'x', '["gmail.message"]', '', 0, 5)))
                 self.assertNotIn('events_account_time', plan)
-        source = Path(inbox.__file__).read_text()
-        self.assertIn('WHERE +account_id=? AND deleted=0 AND {THREAD_SQL[field[0]]}=?', source)  # the query the test planned
+                self.assertIn('USING INDEX events_', plan)
 
     def test_a_group_is_titled_by_its_name_and_its_newest_words_by_who_wrote_them(self):
         ACCOUNTS.append({'id': 'sl', 'service': 'slack', 'boundary': 'work:Lumen'})
