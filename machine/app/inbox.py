@@ -17,12 +17,12 @@ teammate's shared messages (fleet.*) are not the owner's conversations and stay 
 from __future__ import annotations
 
 import datetime as dt
-import email.utils
 import heapq
 import json
 
 import check_now
 import follow_ups
+import mail_senders
 import shared_graph_private
 import timeutil
 from machine import kinds as kinds_registry, todo_states
@@ -211,7 +211,7 @@ def waiting_on_me(kind, meta, mine, found, own):
         return False
     if check_now.source_group(kind) != EMAIL:
         return True
-    to = {address.casefold() for _, address in email.utils.getaddresses([str(meta.get('to') or '')])}
+    to = {address.casefold() for _, address in mail_senders.addresses(meta.get('to'))}
     return bool(to & {str(a).casefold() for a in own})
 
 
