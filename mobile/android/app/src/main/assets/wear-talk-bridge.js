@@ -29,9 +29,9 @@
     const maxLen = Math.ceil((rate * MAX_QUEUE_MS) / 1000) + block;
     const cap = maxLen + rate; // room for a burst of up to a second before pull() skips
     const ring = new Float32Array(cap);
-    let head = 0, len = 0, playing = false, last = 0, underruns = 0;
+    let head = 0, len = 0, playing = false, last = 0, underruns = 0, skips = 0, drops = 0;
     function push(sample) {
-      if (len >= cap) { head = (head + 1) % cap; len--; }
+      if (len >= cap) { head = (head + 1) % cap; len--; drops++; }
       ring[(head + len) % cap] = sample;
       len++;
     }
@@ -44,6 +44,7 @@
           head = (head + drop) % cap;
           len -= drop;
           splice = true;
+          skips++;
         }
         const take = Math.min(out.length, len);
         const jump = splice && take ? last - ring[head] : 0; // a new stretch starts from the last sample played
@@ -61,9 +62,124 @@
       last = out[out.length - 1];
     }
     function clear() { head = len = 0; playing = false; }
-    return {push, pull, clear, get queued() { return len; }, get underruns() { return underruns; }};
+    return {push, pull, clear, get queued() { return len; }, get underruns() { return underruns; }, get skips() { return skips; }, get drops() { return drops; }};
   }
   window.__wearTalkPlayout = playoutBuffer;
+
+  // Watch (16 kHz) -> the page's rate: linear, and it runs on across packets (the first output point of a packet sits
+  // between the previous packet's last sample and this one's first), so a packet edge is no step in the wave.
+  function upsampler(rate) {
+    const ratio = rate / TARGET_RATE;
+    let prev = 0;
+    return (pcm, push) => {
+      if (!pcm.length) return;
+      if (rate === TARGET_RATE) {
+        for (let i = 0; i < pcm.length; i++) push(pcm[i] / 32768);
+        return;
+      }
+      const outLen = Math.max(1, Math.round(pcm.length * ratio));
+      for (let i = 0; i < outLen; i++) {
+        const pos = (i + 1) / ratio - 1;
+        const idx = Math.floor(pos);
+        const frac = pos - idx;
+        const a = idx < 0 ? prev : pcm[Math.min(idx, pcm.length - 1)] / 32768;
+        const b = pcm[Math.min(idx + 1, pcm.length - 1)] / 32768;
+        push(a + (b - a) * frac);
+      }
+      prev = pcm[pcm.length - 1] / 32768;
+    };
+  }
+
+  // The page's rate -> 16 kHz PCM16 frames of FRAME_SAMPLES for the watch. Down: the average over the samples one
+  // output stands for (a plain pick folds the voice's upper range back down as a harsh fizz). The average, the read
+  // position and a part-filled frame all carry over to the next block: an average cut short at each block's end (as
+  // before) put a small step in the wave every block, a faint click train at 44.1 and 48 kHz.
+  function downsampler(rate, onFrame) {
+    const step = rate / TARGET_RATE;
+    let acc = new Int16Array(FRAME_SAMPLES), at = 0;
+    let sum = 0, count = 0, phase = 0; // averaging: input samples so far; an output is due when phase reaches rate
+    let pos = 0, prev = 0; // interpolating (a page slower than 16 kHz): the next output's place, the last sample
+    function emit(s) {
+      s = Math.max(-1, Math.min(1, s));
+      acc[at++] = s < 0 ? Math.round(s * 32768) : Math.round(s * 32767);
+      if (at === FRAME_SAMPLES) {
+        onFrame(acc);
+        acc = new Int16Array(FRAME_SAMPLES);
+        at = 0;
+      }
+    }
+    return {
+      push(inp) {
+        if (step > 1) {
+          for (let i = 0; i < inp.length; i++) {
+            sum += inp[i];
+            count++;
+            phase += TARGET_RATE; // whole numbers: no drift however long it runs
+            if (phase >= rate) {
+              emit(sum / count);
+              sum = 0;
+              count = 0;
+              phase -= rate;
+            }
+          }
+          return;
+        }
+        while (pos <= inp.length - 1) {
+          const idx = Math.floor(pos), f = pos - idx;
+          const a = idx < 0 ? prev : inp[idx];
+          emit(f ? a + (inp[idx + 1] - a) * f : a);
+          pos += step;
+        }
+        pos -= inp.length;
+        prev = inp[inp.length - 1];
+      },
+      reset() { at = 0; sum = 0; count = 0; phase = 0; pos = 0; prev = 0; },
+    };
+  }
+  window.__wearTalkResample = {upsampler, downsampler};
+
+  // Audio diagnostics for the summary the Machine logs at the end (numbers only: no audio, no words).
+  // Milliseconds 0-1000 (a longer one counts as 1000), for p50/p95 without keeping every value.
+  function msHist() {
+    const c = new Uint32Array(1001);
+    let n = 0, max = 0;
+    return {
+      add(ms) {
+        const v = Math.max(0, Math.min(1000, Math.round(ms)));
+        c[v]++;
+        n++;
+        if (v > max) max = v;
+      },
+      p(q) {
+        if (!n) return 0;
+        const k = Math.ceil(q * n);
+        for (let i = 0, s = 0; i < c.length; i++) if ((s += c[i]) >= k) return i;
+        return 1000;
+      },
+      get n() { return n; },
+      get max() { return max; },
+    };
+  }
+  // A ScriptProcessorNode's callbacks: their spacing, and blocks it skipped (its playbackTime jumped by more than one
+  // block: the main thread came too late and that block's audio was lost, a click)
+  function blockClock(rate, block) {
+    const gaps = msHist(), period = block / rate;
+    let lastAt = -1, lastPt = -1, skipped = 0, calls = 0;
+    return {
+      tick(playbackTime) {
+        const now = performance.now();
+        calls++;
+        if (lastAt >= 0) gaps.add(now - lastAt);
+        if (lastPt >= 0 && playbackTime - lastPt > period * 1.5) skipped += Math.round((playbackTime - lastPt) / period) - 1;
+        lastAt = now;
+        lastPt = playbackTime;
+      },
+      get calls() { return calls; },
+      get skipped() { return skipped; },
+      gaps,
+    };
+  }
+  window.__wearTalkDiag = {msHist, blockClock};
 
   let active = null;
   let binaryOut = true;
@@ -115,26 +231,24 @@
     // (An AudioWorklet would need a script the Machine's page policy loads; this page's policy stays as it is.)
     const procSize = rate <= 16000 ? 1024 : rate <= 32000 ? 2048 : 4096;
     const up = playoutBuffer(rate, procSize);
-    let upPrev = 0; // the last sample of the previous packet: resampling runs on across packets
+    const upsample = upsampler(rate);
+    const t0 = performance.now();
+    // Diagnostics (numbers only): what arrives from the watch, how full the buffer runs, what the callbacks do
+    const upGaps = msHist(), upFill = msHist(), upClock = blockClock(rate, procSize), downClock = blockClock(rate, procSize);
+    let upPackets = 0, upIn = 0, upOut = 0, upLastAt = -1, odd = 0;
+    let downIn = 0, downOut = 0, downPackets = 0, downPeak = 0, downClips = 0, clears = 0;
+    const pushUp = s => { upOut++; up.push(s); };
 
     function pushUplinkPcm16(buffer) {
       if (!buffer || buffer.byteLength < 2) return;
+      if (buffer.byteLength % 2) odd++;
+      const now = performance.now();
+      if (upLastAt >= 0) upGaps.add(now - upLastAt);
+      upLastAt = now;
+      upPackets++;
       const pcm = new Int16Array(buffer, 0, Math.floor(buffer.byteLength / 2));
-      if (rate === TARGET_RATE) {
-        for (let i = 0; i < pcm.length; i++) up.push(pcm[i] / 32768);
-        return;
-      }
-      const ratio = rate / TARGET_RATE;
-      const outLen = Math.max(1, Math.round(pcm.length * ratio));
-      for (let i = 0; i < outLen; i++) {
-        const pos = (i + 1) / ratio - 1; // -1: between the previous packet's last sample and this one's first
-        const idx = Math.floor(pos);
-        const frac = pos - idx;
-        const a = idx < 0 ? upPrev : pcm[Math.min(idx, pcm.length - 1)] / 32768;
-        const b = pcm[Math.min(idx + 1, pcm.length - 1)] / 32768;
-        up.push(a + (b - a) * frac);
-      }
-      upPrev = pcm[pcm.length - 1] / 32768;
+      upIn += pcm.length;
+      upsample(pcm, pushUp);
     }
 
     const dest = ac.createMediaStreamDestination();
@@ -144,12 +258,14 @@
 
     const upNode = ac.createScriptProcessor(procSize, 1, 1);
     upNode.onaudioprocess = ev => {
+      upClock.tick(ev.playbackTime);
       const out = ev.outputBuffer.getChannelData(0);
       if (!active || active.muted) {
         up.clear();
-        out.fill(0);
+        up.pull(out); // fades from the last sample to silence: a mute mid-word is no click
         return;
       }
+      upFill.add((up.queued * 1000) / rate);
       up.pull(out);
     };
     upNode.connect(dest);
@@ -157,14 +273,29 @@
 
     let downSource = null;
     let downNode = null;
-    let downAcc = new Int16Array(FRAME_SAMPLES);
-    let downPos = 0;
-    let downFrac = 0;
     let silentFrames = SILENCE_TAIL_FRAMES;
+    const down = downsampler(rate, frame => {
+      let peak = 0;
+      for (let i = 0; i < FRAME_SAMPLES; i++) {
+        const v = Math.abs(frame[i]);
+        if (v > peak) peak = v;
+        if (v >= 32767) downClips++;
+      }
+      downOut += FRAME_SAMPLES;
+      if (peak > downPeak) downPeak = peak;
+      if (peak > 0) {
+        silentFrames = 0;
+      } else if (silentFrames < SILENCE_TAIL_FRAMES) {
+        silentFrames++;
+      } else {
+        return;
+      }
+      downPackets++;
+      postPcm(frame);
+    });
 
     function resetDownlink() {
-      downPos = 0;
-      downFrac = 0;
+      down.reset();
       silentFrames = SILENCE_TAIL_FRAMES;
     }
 
@@ -180,48 +311,12 @@
       resetDownlink();
       downSource = ac.createMediaStreamSource(remoteStream);
       downNode = ac.createScriptProcessor(procSize, 1, 1);
-      const step = rate / TARGET_RATE;
       downNode.onaudioprocess = ev => {
+        downClock.tick(ev.playbackTime);
         if (!active || active.closed) return;
         const inp = ev.inputBuffer.getChannelData(0);
-        let pos = downFrac;
-        while (pos < inp.length) {
-          const idx = Math.floor(pos);
-          let s;
-          if (step > 1) {
-            // Down to 16 kHz: the average over the samples this one stands for (a plain pick folds the voice's
-            // upper range back down as a harsh fizz)
-            const end = Math.min(inp.length, Math.max(idx + 1, Math.floor(pos + step)));
-            let sum = 0;
-            for (let k = idx; k < end; k++) sum += inp[k];
-            s = sum / (end - idx);
-          } else {
-            const frac = pos - idx;
-            const a = inp[idx];
-            const b = inp[Math.min(idx + 1, inp.length - 1)];
-            s = a + (b - a) * frac;
-          }
-          s = Math.max(-1, Math.min(1, s));
-          downAcc[downPos++] = s < 0 ? Math.round(s * 32768) : Math.round(s * 32767);
-          if (downPos === FRAME_SAMPLES) {
-            let peak = 0;
-            for (let i = 0; i < FRAME_SAMPLES; i++) {
-              const v = Math.abs(downAcc[i]);
-              if (v > peak) peak = v;
-            }
-            if (peak > 0) {
-              silentFrames = 0;
-              postPcm(downAcc);
-            } else if (silentFrames < SILENCE_TAIL_FRAMES) {
-              silentFrames++;
-              postPcm(downAcc);
-            }
-            downAcc = new Int16Array(FRAME_SAMPLES);
-            downPos = 0;
-          }
-          pos += step;
-        }
-        downFrac = pos - inp.length;
+        downIn += inp.length;
+        down.push(inp);
       };
       downSource.connect(downNode);
       downNode.connect(zero);
@@ -238,11 +333,37 @@
       try { ac.close(); } catch (e) {}
     }
 
+    // The page's part of the summary (j_): per second figures over the Talk's length
+    function stats() {
+      const secs = Math.max(0.001, (performance.now() - t0) / 1000);
+      const ms = s => Math.round(s * 1000);
+      return {
+        j_secs: Math.round(secs),
+        j_rate: rate,
+        j_block: procSize,
+        j_base_lat: ms(ac.baseLatency || 0),
+        j_out_lat: ms(ac.outputLatency || 0),
+        j_hidden: document.visibilityState === 'hidden' ? 1 : 0,
+        j_up_pps: Math.round((upPackets / secs) * 10) / 10,
+        j_up_gap50: upGaps.p(0.5), j_up_gap95: upGaps.p(0.95), j_up_gapmax: upGaps.max,
+        j_up_in_hz: Math.round(upIn / secs), j_up_out_hz: Math.round(upOut / secs),
+        j_up_fill50: upFill.p(0.5), j_up_fill95: upFill.p(0.95),
+        j_up_under: up.underruns, j_up_skip: up.skips, j_up_drop: up.drops, j_odd: odd,
+        j_up_cb95: upClock.gaps.p(0.95), j_up_cbmax: upClock.gaps.max, j_up_lost: upClock.skipped,
+        j_dn_cb95: downClock.gaps.p(0.95), j_dn_cbmax: downClock.gaps.max, j_dn_lost: downClock.skipped,
+        j_dn_in_hz: Math.round(downIn / secs), j_dn_out_hz: Math.round(downOut / secs),
+        j_dn_pps: Math.round((downPackets / secs) * 10) / 10,
+        j_dn_peak: downPeak, j_dn_clip: downClips, j_clears: clears,
+      };
+    }
+
     return {
       stream: dest.stream,
       pushUplinkPcm16,
       attachOutput,
       resetDownlink,
+      cleared() { clears++; },
+      stats,
       stop,
       up,
       sampleRate: rate,
@@ -430,6 +551,7 @@
         if (active !== session || session.closed) return;
         if (type === 'input_audio_buffer.speech_started' || type === 'output_audio_buffer.cleared') {
           audio.resetDownlink();
+          audio.cleared();
           postJson({type: 'clear'});
         }
       },
@@ -472,7 +594,18 @@
   // The watch is gone for good (its channel didn't come back): end the conversation on the Machine too, and say
   // when that went out so the phone can close this page (closing it first left the Machine's side open, and the
   // watch's next start found Talk "already open").
-  async function release() {
+  // With it goes one audio summary for the Machine's log: the watch's (w_) and the phone's (p_) numbers the phone
+  // passes in, and this page's (j_). Numbers only: no audio, no words.
+  function audioSummary(passed) {
+    const out = {};
+    if (passed && typeof passed === 'object') {
+      for (const [k, x] of Object.entries(passed)) if (/^[wp]_[a-z0-9_]{1,30}$/.test(k) && Number.isFinite(x)) out[k] = x;
+    }
+    try { if (active && active.audio && active.audio.stats) Object.assign(out, active.audio.stats()); } catch (e) {}
+    return out;
+  }
+
+  async function release(passed) {
     const v = typeof talk !== 'undefined' ? talk : null;
     const ours = v && active && v.wear === active.wear;
     // Ended already (End on the watch, the limit) still counts: its own talk_end may not have gone out yet
@@ -482,7 +615,7 @@
       try { talkEnd(); } catch (e) {}
     }
     if (id && typeof micPost === 'function') {
-      try { await micPost('talk_end', {id}); } catch (e) {}
+      try { await micPost('talk_end', {id, audio: audioSummary(passed)}); } catch (e) {}
     }
     postJson({type: 'released'});
   }
@@ -529,7 +662,7 @@
         }
         break;
       case 'release':
-        release();
+        release(msg.stats);
         break;
       case 'ping':
         postJson({type: 'pong', ts: msg.ts || 0});

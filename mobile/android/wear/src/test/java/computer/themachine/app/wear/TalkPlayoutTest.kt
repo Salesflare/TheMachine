@@ -104,5 +104,55 @@ class TalkPlayoutTest {
         for (k in 0 until 25) playout.push(packet(k))
         playout.pull(chunk)
         assertTrue(playout.queuedSamples <= rate * 120 / 1000)
+        assertEquals(1, playout.skips)
+    }
+
+    /** Hands out [step] bytes a read, as a channel does with what has arrived: frames split at any byte. */
+    private class Trickle(private val bytes: ByteArray, private val step: Int) : java.io.InputStream() {
+        private var pos = 0
+
+        override fun read(): Int = if (pos < bytes.size) bytes[pos++].toInt() and 0xFF else -1
+
+        override fun read(b: ByteArray, off: Int, len: Int): Int {
+            if (pos >= bytes.size) return -1
+            val n = minOf(len, step, bytes.size - pos)
+            System.arraycopy(bytes, pos, b, off, n)
+            pos += n
+            return n
+        }
+    }
+
+    @Test
+    fun aSineSplitAtOddBytesOnTheWireComesOutTheSameSine() {
+        // 40 ms packets (as the phone sends them) on one stream, read back a few bytes at a time
+        val wire = java.io.ByteArrayOutputStream()
+        val count = 50
+        for (k in 0 until count) WatchTalkProtocol.writeFrame(wire, WatchTalkProtocol.TYPE_AUDIO_PCM16, k, k * 40, packet(k, 640))
+        for (step in listOf(1, 3, 7, 641)) {
+            val input = Trickle(wire.toByteArray(), step)
+            val playout = TalkPlayout()
+            val stats = TalkAudioStats({ 0L })
+            val chunk = ShortArray(320)
+            val played = ArrayList<Short>()
+            while (true) {
+                val frame = WatchTalkProtocol.readFrame(input) ?: break
+                stats.voiceIn(frame.payload)
+                playout.push(frame.payload)
+                // played as it arrives, never running dry
+                while (playout.queuedSamples >= playout.target * rate / 1000 + chunk.size) {
+                    playout.pull(chunk)
+                    played.addAll(chunk.toList())
+                }
+            }
+            assertEquals(0, playout.underruns)
+            assertEquals(0, playout.skips)
+            // Sample for sample the sine that went in (the first few fade in from silence)
+            for (i in TalkPlayout.FADE until played.size) {
+                val want = (sin(2 * PI * hz * i / rate) * amp).roundToInt()
+                assertTrue("step $step sample $i: ${played[i]} vs $want", abs(played[i] - want) <= 1)
+            }
+            assertEquals(count * 640, played.size + playout.queuedSamples)
+            assertEquals(0, stats.summary(0, 0, 0)["w_odd"])
+        }
     }
 }

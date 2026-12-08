@@ -110,6 +110,41 @@ class WearTalkProtocolTest {
         }
     }
 
+    /** A channel stream hands out whatever has arrived: [step] bytes a read, so frames split at any byte (odd too). */
+    private class Trickle(private val bytes: ByteArray, private val step: Int) : java.io.InputStream() {
+        private var pos = 0
+
+        override fun read(): Int = if (pos < bytes.size) bytes[pos++].toInt() and 0xFF else -1
+
+        override fun read(b: ByteArray, off: Int, len: Int): Int {
+            if (pos >= bytes.size) return -1
+            val n = minOf(len, step, bytes.size - pos)
+            System.arraycopy(bytes, pos, b, off, n)
+            pos += n
+            return n
+        }
+    }
+
+    @Test
+    fun framesSplitAtAnyByteComeOutWhole() {
+        val out = ByteArrayOutputStream()
+        val audio = List(4) { k -> ByteArray(1280) { i -> ((i * 13 + k) and 0xFF).toByte() } }
+        audio.forEachIndexed { k, pcm -> WearTalkProtocol.writeFrame(out, WearTalkProtocol.TYPE_AUDIO_PCM16, k, k * 40, pcm) }
+        WearTalkProtocol.writeJsonFrame(out, 9, 9, """{"op":"stats","w_under":1}""")
+        val wire = out.toByteArray()
+        for (step in listOf(1, 2, 3, 7, 13, 641, 1291)) {
+            val input = Trickle(wire, step)
+            for ((k, pcm) in audio.withIndex()) {
+                val frame = WearTalkProtocol.readFrame(input)!!
+                assertEquals("step $step", WearTalkProtocol.TYPE_AUDIO_PCM16, frame.type)
+                assertEquals(k, frame.seq)
+                assertArrayEquals("step $step frame $k", pcm, frame.payload)
+            }
+            assertEquals("""{"op":"stats","w_under":1}""", WearTalkProtocol.readFrame(input)!!.jsonText())
+            assertNull(WearTalkProtocol.readFrame(input))
+        }
+    }
+
     @Test
     fun rttCalculationClampsNegativeAndMeasuresDelta() {
         assertEquals(14, WearTalkProtocol.rttMs(1000, 1014))

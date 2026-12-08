@@ -87,6 +87,22 @@ def known_addresses(db, addresses):
     return out
 
 
+AUDIO_KEY = re.compile(r'[wpj]_[a-z0-9_]{1,30}')
+
+
+def talk_audio_summary(raw):
+    """The numbers of a watch Talk's audio summary, for one log line: short known-shaped names, finite numbers, at
+    most 80; anything else (text, nesting) is dropped, so nothing said or named reaches the log."""
+    out = {}
+    for key, value in list(raw.items())[:200]:
+        if len(out) >= 80:
+            break
+        if isinstance(key, str) and AUDIO_KEY.fullmatch(key) and isinstance(value, (int, float)) and not isinstance(value, bool):
+            if value == value and abs(value) < 1e9:
+                out[key] = round(value, 1) if isinstance(value, float) else value
+    return out
+
+
 class TalkApp:
     # action name -> the method that handles it, called as method(name, args, owner_dashboard) (App.action)
     ACTIONS = {**dict.fromkeys(TALK_ACTIONS, 'talk_actions_action')}
@@ -170,6 +186,10 @@ class TalkApp:
         if name == 'talk_offer':
             return self.talk.offer(args.get('id'), args.get('sdp'), env)
         if name == 'talk_end':
+            if isinstance(args.get('audio'), dict):
+                # The watch Talk's audio summary from the phone (sample rates, packet timing, buffer fill, underruns):
+                # numbers under short names only, one line, so a crackle report can be read from the log
+                LOG.info('talk wear audio %s', json.dumps(talk_audio_summary(args['audio']), separators=(',', ':'), sort_keys=True))
             return self.talk.end(args.get('id'), env)
         if name == 'talk_line':
             with self.store.connect() as db:

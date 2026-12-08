@@ -47,6 +47,9 @@ class WearTalkSessionLogic(
         fun undoSend()
         fun end()
         fun close()
+
+        /** The latest audio summary (numbers only), handed on with the close for the Machine's log. */
+        fun stats(json: String) {}
     }
 
     /** One channel's streams; [done] once the session no longer uses them (their owner may close the channel then). */
@@ -58,6 +61,11 @@ class WearTalkSessionLogic(
     private val seqOut = AtomicInteger(0)
     private val closed = AtomicBoolean(false)
     private val handover = ArrayBlockingQueue<Link>(1)
+    private val stats = WearTalkStats(clockMs)
+
+    private fun handStats() {
+        runCatching { host.stats(encodeJson(stats.summary())) }
+    }
 
     @Volatile
     private var readerThread: Thread? = null
@@ -98,7 +106,9 @@ class WearTalkSessionLogic(
     private val callbacks = object : HostCallbacks {
         override fun onAudio(pcm16: ByteArray) {
             if (pcm16.isEmpty() || pcm16.size > WearTalkProtocol.MAX_AUDIO_PAYLOAD_BYTES) return
+            val before = clockMs()
             write { WearTalkProtocol.writeFrame(it, WearTalkProtocol.TYPE_AUDIO_PCM16, seqOut.getAndIncrement(), nowTs(), pcm16) }
+            stats.down(pcm16.size, clockMs() - before)
         }
 
         override fun onStateJson(json: String) {
@@ -172,6 +182,7 @@ class WearTalkSessionLogic(
                 val next = handover.poll(resumeGraceMs, TimeUnit.MILLISECONDS) ?: break
                 Thread.interrupted() // an interrupt meant for the old channel's read
                 current = next
+                stats.reconnected()
                 synchronized(writeLock) { link = next }
                 if (closed.get()) break
                 lastState?.let { state -> write { WearTalkProtocol.writeJsonFrame(it, seqOut.getAndIncrement(), nowTs(), state) } }
@@ -183,6 +194,7 @@ class WearTalkSessionLogic(
             synchronized(writeLock) { link = null }
             current.done.countDown()
             handover.poll()?.done?.countDown()
+            handStats()
             runCatching { host.close() }
             runCatching { output.close() }
             runCatching { input.close() }
@@ -197,11 +209,18 @@ class WearTalkSessionLogic(
                 val frame = WearTalkProtocol.readFrame(input) ?: return false
                 when (frame.type) {
                     WearTalkProtocol.TYPE_AUDIO_PCM16 -> {
-                        if (frame.payload.isNotEmpty()) host.sendAudio(frame.payload)
+                        if (frame.payload.isNotEmpty()) {
+                            stats.up(frame.payload.size)
+                            host.sendAudio(frame.payload)
+                        }
                     }
                     WearTalkProtocol.TYPE_CONTROL_JSON -> {
                         val msg = runCatching { parseJson(frame.jsonText()) }.getOrDefault(emptyMap())
                         when (msg["op"]) {
+                            "stats" -> {
+                                stats.watch(msg)
+                                handStats()
+                            }
                             "mute" -> host.setMuted(msg["muted"] == true)
                             "undo" -> host.undoSend()
                             "end" -> {
@@ -233,9 +252,11 @@ class WearTalkSessionLogic(
     fun resume(input: InputStream, output: OutputStream): Boolean {
         if (closed.get()) return false
         val next = Link(input, output)
+        // The old channel may not have noticed yet that it's gone: stop its read so the session takes this one. Read
+        // before the handover: after it the session may already have switched to the new one, which must stay open.
+        val old = link
         if (!handover.offer(next)) return false
-        // The old channel may not have noticed yet that it's gone: stop its read so the session takes this one
-        link?.let { runCatching { it.input.close() } }
+        old?.let { runCatching { it.input.close() } }
         while (!next.done.await(1, TimeUnit.SECONDS)) {
             if (closed.get() && handover.remove(next)) return false
         }
@@ -244,6 +265,7 @@ class WearTalkSessionLogic(
 
     fun close() {
         if (closed.compareAndSet(false, true)) {
+            handStats()
             runCatching { host.close() }
             readerThread?.interrupt()
         }

@@ -24,9 +24,12 @@ import com.google.android.gms.wearable.ChannelClient
 import com.google.android.gms.wearable.Wearable
 import java.io.ByteArrayOutputStream
 import java.nio.charset.StandardCharsets
+import java.util.concurrent.ArrayBlockingQueue
 import java.util.concurrent.Executors
+import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
 import org.json.JSONArray
 import org.json.JSONObject
@@ -179,7 +182,7 @@ internal class WearTalkHost(context: Context) : WearTalkSessionLogic.TalkHost {
             replyProxy.set(reply)
             if (supportsArrayBuffer && message.type == WebMessageCompat.TYPE_ARRAY_BUFFER) {
                 val pcm = message.arrayBuffer
-                if (pcm.isNotEmpty()) callbacks?.onAudio(pcm)
+                if (pcm.isNotEmpty()) toWatch(pcm)
                 return@addWebMessageListener
             }
             val text = message.data ?: return@addWebMessageListener
@@ -210,10 +213,15 @@ internal class WearTalkHost(context: Context) : WearTalkSessionLogic.TalkHost {
                     runCatching { Base64.decode(b64, Base64.DEFAULT) }
                         .getOrNull()
                         ?.takeIf { it.isNotEmpty() }
-                        ?.let { callbacks?.onAudio(it) }
+                        ?.let { toWatch(it) }
                 }
             }
-            "clear" -> callbacks?.onClearAudio()
+            "clear" -> {
+                // Barge-in: the voice still waiting goes, and the clear keeps its place after what was written
+                val cb = callbacks
+                audioWriter.queue.clear()
+                if (cb != null) runCatching { audioWriter.execute { cb.onClearAudio() } }
+            }
             "state" -> {
                 if (obj.optString("state", "") == "error") {
                     val msg = obj.optString("error", "").ifBlank { "Talk live couldn't start. Try again." }
@@ -231,6 +239,33 @@ internal class WearTalkHost(context: Context) : WearTalkSessionLogic.TalkHost {
                 callbacks?.onError(msg)
             }
         }
+    }
+
+    /**
+     * The voice for the watch, written on its own thread. The page's messages arrive on the main thread, and the
+     * Data Layer write blocks while Bluetooth is busy: written there, the main thread stalled, and with it the
+     * watch's microphone on its way into the page (both directions stuttered together). At most [AUDIO_QUEUE]
+     * packets wait (about 2 s, more than the watch keeps); past that the oldest goes.
+     */
+    private fun toWatch(pcm: ByteArray) {
+        val cb = callbacks ?: return
+        runCatching { audioWriter.execute { if (!closed.get()) cb.onAudio(pcm) } }
+    }
+
+    private val dropped = AtomicInteger(0)
+    private val audioWriter = ThreadPoolExecutor(1, 1, 0L, TimeUnit.MILLISECONDS, ArrayBlockingQueue(AUDIO_QUEUE)) { task, pool ->
+        if (!pool.isShutdown) {
+            pool.queue.poll()
+            dropped.incrementAndGet()
+            pool.execute(task)
+        }
+    }
+
+    @Volatile
+    private var lastStats: String = ""
+
+    override fun stats(json: String) {
+        lastStats = json
     }
 
     override fun sendAudio(pcm16: ByteArray) {
@@ -275,7 +310,9 @@ internal class WearTalkHost(context: Context) : WearTalkSessionLogic.TalkHost {
             destroy()
             return
         }
-        mainHandler.post { runCatching { proxy.postMessage(JSONObject().put("op", "release").toString()) } }
+        val release = JSONObject().put("op", "release")
+        runCatching { release.put("stats", JSONObject(lastStats.ifEmpty { "{}" }).put("p_dn_drop", dropped.get())) }
+        mainHandler.post { runCatching { proxy.postMessage(release.toString()) } }
         mainHandler.postDelayed(destroyRunnable, RELEASE_WAIT_MS)
     }
 
@@ -285,6 +322,7 @@ internal class WearTalkHost(context: Context) : WearTalkSessionLogic.TalkHost {
     private fun destroy() {
         if (!destroyed.compareAndSet(false, true)) return
         replyProxy.set(null)
+        audioWriter.shutdownNow()
         mainHandler.post {
             mainHandler.removeCallbacks(destroyRunnable)
             val wv = webView
@@ -321,6 +359,7 @@ internal class WearTalkHost(context: Context) : WearTalkSessionLogic.TalkHost {
     companion object {
         private const val LOAD_TIMEOUT_MS = 30_000L
         private const val RELEASE_WAIT_MS = 3_000L
+        private const val AUDIO_QUEUE = 50
 
         internal fun originOf(url: String?): String? {
             if (url.isNullOrBlank()) return null

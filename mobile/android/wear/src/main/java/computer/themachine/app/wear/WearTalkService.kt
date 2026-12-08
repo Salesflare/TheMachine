@@ -62,6 +62,9 @@ class WearTalkService : Service() {
     private val playout = TalkPlayout()
 
     @Volatile
+    private var stats = TalkAudioStats({ SystemClock.elapsedRealtime() })
+
+    @Volatile
     private var lastInboundElapsed: Long = 0L
 
     @Volatile
@@ -152,6 +155,7 @@ class WearTalkService : Service() {
 
         sessionStartedElapsed = SystemClock.elapsedRealtime()
         lostSinceElapsed = 0L
+        stats = TalkAudioStats({ SystemClock.elapsedRealtime() })
         WatchStore.setLiveTalkState(LiveTalkUiState.Connecting(main, todoId, todoTitle))
 
         val notification = buildOngoingNotification(live = false, muted = false, startedElapsed = sessionStartedElapsed)
@@ -222,6 +226,7 @@ class WearTalkService : Service() {
                     break
                 }
                 resuming = true
+                stats.reconnected()
                 val next = LiveTalkLogic.reduceReconnecting(current)
                 WatchStore.setLiveTalkState(next)
                 syncMicCapture(next)
@@ -252,6 +257,7 @@ class WearTalkService : Service() {
      */
     private fun startHeartbeat() {
         Thread({
+            var beats = 0
             while (running.get()) {
                 try {
                     Thread.sleep(HEARTBEAT_MS)
@@ -260,6 +266,7 @@ class WearTalkService : Service() {
                 }
                 if (inputStream == null) continue
                 writePing()
+                if (++beats % STATS_EVERY_BEATS == 0) writeStats()
                 if (SystemClock.elapsedRealtime() - lastInboundElapsed > SILENT_LOST_MS) runCatching { inputStream?.close() }
             }
         }, "MachineTalkBeat").apply {
@@ -274,9 +281,13 @@ class WearTalkService : Service() {
             lastInboundElapsed = SystemClock.elapsedRealtime()
             when (frame.type) {
                 WatchTalkProtocol.TYPE_AUDIO_PCM16 -> {
-                    if (frame.payload.isNotEmpty()) enqueuePlayback(frame.payload)
+                    if (frame.payload.isNotEmpty()) {
+                        stats.voiceIn(frame.payload)
+                        enqueuePlayback(frame.payload)
+                    }
                 }
                 WatchTalkProtocol.TYPE_CLEAR_AUDIO -> {
+                    stats.cleared()
                     clearPlaybackBuffer()
                 }
                 WatchTalkProtocol.TYPE_PING -> {
@@ -436,6 +447,7 @@ class WearTalkService : Service() {
         }
         CONTROL_WORKER.execute {
             if (sendEndToPhone) {
+                writeStats()
                 writeControl(JSONObject().put("op", "end").toString())
             }
             runCatching { inputStream?.close() }
@@ -509,6 +521,10 @@ class WearTalkService : Service() {
             null
         }
 
+        stats.set("rec_hz", recorder.sampleRate)
+        stats.set("rec_buf", recorder.bufferSizeInFrames * 1000 / recorder.sampleRate.coerceAtLeast(1))
+        stats.set("aec", if (aec == null) -1 else if (aec.enabled) 1 else 0)
+        stats.set("ns", if (ns == null) -1 else if (ns.enabled) 1 else 0)
         val frame = ByteArray(MIC_FRAME_BYTES)
         try {
             recorder.startRecording()
@@ -520,6 +536,7 @@ class WearTalkService : Service() {
                     filled += n
                 }
                 if (filled == frame.size && micActive.get() && running.get()) {
+                    val before = SystemClock.elapsedRealtime()
                     safeWrite { out ->
                         WatchTalkProtocol.writeFrame(
                             out,
@@ -529,11 +546,13 @@ class WearTalkService : Service() {
                             frame,
                         )
                     }
+                    stats.micFrame(frame, SystemClock.elapsedRealtime() - before)
                 }
             }
         } catch (_: Exception) {
             // Stopped or stream closed
         } finally {
+            stats.micPaused()
             micActive.set(false)
             runCatching { aec?.release() }
             runCatching { ns?.release() }
@@ -598,6 +617,8 @@ class WearTalkService : Service() {
             .build()
         track.play()
         audioTrack = track
+        stats.set("trk_hz", track.sampleRate)
+        stats.set("trk_buf", track.bufferSizeInFrames * 1000 / track.sampleRate.coerceAtLeast(1))
     }
 
     private fun selectOutputDevice(am: AudioManager) {
@@ -628,8 +649,12 @@ class WearTalkService : Service() {
             val chunk = ShortArray(WatchTalkProtocol.FRAME_SAMPLES)
             while (!Thread.currentThread().isInterrupted) {
                 val track = audioTrack ?: break
-                playout.pull(chunk)
-                if (track.write(chunk, 0, chunk.size, AudioTrack.WRITE_BLOCKING) < 0) break
+                val queued = playout.queuedSamples
+                val voiced = playout.pull(chunk)
+                val before = SystemClock.elapsedRealtime()
+                val wrote = track.write(chunk, 0, chunk.size, AudioTrack.WRITE_BLOCKING)
+                if (wrote < 0) break
+                stats.played(wrote, if (voiced) queued else -1, SystemClock.elapsedRealtime() - before)
             }
         }, "MachineTalkPlay").apply { start() }
     }
@@ -679,6 +704,20 @@ class WearTalkService : Service() {
         safeWrite { out ->
             WatchTalkProtocol.writeJsonFrame(out, seqOut.getAndIncrement(), nowTs(), json)
         }
+    }
+
+    /** The watch's audio numbers for the phone (and from there the Machine's log): no audio, no words. */
+    private fun writeStats() {
+        val s = stats
+        audioTrack?.let { track ->
+            runCatching { s.set("trk_under", track.underrunCount) }
+            runCatching { s.set("dev", track.routedDevice?.type ?: -1) }
+        }
+        s.set("bt", if (bluetoothActive) 1 else 0)
+        s.set("rtt", lastRttMs)
+        val obj = JSONObject().put("op", "stats")
+        for ((k, v) in s.summary(playout.underruns, playout.skips, playout.drops)) obj.put(k, v)
+        writeControl(obj.toString())
     }
 
     private fun writePing() {
@@ -836,6 +875,7 @@ class WearTalkService : Service() {
         private const val RECONNECT_WINDOW_MS = 15_000L // the phone keeps the Talk 20 s (WearTalkSessionLogic.RESUME_GRACE_MS)
         private const val RECONNECT_PAUSE_MS = 1_000L
         private const val HEARTBEAT_MS = 3_000L
+        private const val STATS_EVERY_BEATS = 2 // the audio numbers every 6 s, so a lost link still leaves recent ones
         private const val SILENT_LOST_MS = 10_000L
 
         private val CONTROL_WORKER = Executors.newSingleThreadExecutor()

@@ -276,10 +276,25 @@ try {
 
   // --- 4. The watch is gone for good: the phone releases the Talk, the Machine's side with it, before the page closes ---
   const endsBefore = actions.filter(a => a.action === 'talk_end').length;
-  await page.evaluate(() => __fromWatch({op: 'release'}));
+  // The phone hands the watch's and its own audio numbers along; they reach the Machine with the page's, numbers only
+  await page.evaluate(async () => {
+    const tone = new Int16Array(640);
+    for (let i = 0; i < 640; i++) tone[i] = Math.round(Math.sin((2 * Math.PI * 440 * i) / 16000) * 8000);
+    for (let f = 0; f < 15; f++) { __fromWatch(tone.buffer.slice(0)); await new Promise(r => setTimeout(r, 40)); }
+    await new Promise(r => setTimeout(r, 300));
+  });
+  await page.evaluate(() => __fromWatch({op: 'release', stats: {w_trk_hz: 16000, w_under: 2, p_up_gap95: 61, w_said: 'hello', x_other: 1, p_nested: {a: 1}}}));
   await page.waitForFunction(() => window.__watchEvents.some(e => e.type === 'released'));
   const ended = actions.filter(a => a.action === 'talk_end');
   assert.ok(ended.length > endsBefore && ended.at(-1).args.id === 'feedfeedfeedfeed', 'release ends the Talk on the Machine');
+  const summary = ended.at(-1).args.audio;
+  assert.equal(summary.w_trk_hz, 16000);
+  assert.equal(summary.w_under, 2);
+  assert.equal(summary.p_up_gap95, 61);
+  assert.ok(!('w_said' in summary) && !('x_other' in summary) && !('p_nested' in summary), JSON.stringify(summary));
+  assert.equal(summary.j_rate, 16000, JSON.stringify(summary));
+  for (const [k, v] of Object.entries(summary)) assert.ok(/^[wpj]_[a-z0-9_]+$/.test(k) && Number.isFinite(v), `${k}=${v}`);
+  assert.ok(summary.j_up_pps > 0 && summary.j_dn_in_hz > 0, `the page counted both directions: ${JSON.stringify(summary)}`);
 
   // --- 5. Jittery arrivals: the playout buffer plays a tone through bursts without gaps or clicks ---
   const jitter = await page.evaluate(() => {
@@ -315,6 +330,67 @@ try {
   assert.ok(jitter.maxStep < 0.1, `no click: ${JSON.stringify(jitter)}`); // a 440 Hz tone at 0.5 steps at most 0.087
   assert.ok(jitter.longestFlat < 2, `no gap: ${JSON.stringify(jitter)}`);
   assert.ok(jitter.played >= jitter.sent - 64, `all of it plays: ${JSON.stringify(jitter)}`);
+
+  // --- 6. Rate conversion: a sine in is the same sine out, across packet and block edges, at the rates phones run ---
+  const rates = await page.evaluate(() => {
+    const {upsampler, downsampler} = window.__wearTalkResample;
+    const out = {};
+    // Watch -> page: 16 kHz packets of 640 samples, up to the page's rate
+    for (const rate of [16000, 44100, 48000]) {
+      const up = upsampler(rate), got = [];
+      for (let k = 0; k < 25; k++) {
+        const pcm = new Int16Array(640);
+        for (let i = 0; i < 640; i++) pcm[i] = Math.round(16000 * Math.sin((2 * Math.PI * 440 * (k * 640 + i)) / 16000));
+        up(pcm, s => got.push(s));
+      }
+      // output n stands for input time (n + 1) / ratio - 1 (one sample late at 16 kHz, a constant delay)
+      const ratio = rate / 16000;
+      let err = 0, step = 0;
+      for (let n = 10; n < got.length; n++) {
+        const want = (16000 / 32768) * Math.sin((2 * Math.PI * 440 * ((n + 1) / ratio - 1)) / 16000);
+        err = Math.max(err, Math.abs(got[n] - want));
+        step = Math.max(step, Math.abs(got[n] - got[n - 1]));
+      }
+      out['up' + rate] = {n: got.length, want: Math.round(16000 * ratio), err, step};
+    }
+    // Page -> watch: blocks of the page's rate down to 16 kHz frames of 640
+    for (const [rate, block] of [[16000, 1024], [48000, 4096], [44100, 4096]]) {
+      const frames = [];
+      const down = downsampler(rate, f => frames.push(Int16Array.from(f)));
+      let t = 0;
+      for (let b = 0; b < Math.ceil(rate / block); b++) {
+        const inp = new Float32Array(block);
+        for (let i = 0; i < block; i++, t++) inp[i] = 0.5 * Math.sin((2 * Math.PI * 440 * t) / rate);
+        down.push(inp);
+      }
+      const all = frames.flatMap(f => Array.from(f));
+      const step = rate / 16000;
+      let err = 0, jump = 0;
+      for (let n = 1; n < all.length; n++) {
+        // output n averages the input samples from ceil(n*step) up to (not including) ceil((n+1)*step): its center
+        const center = step > 1 ? (Math.ceil(n * step - 1e-9) + Math.ceil((n + 1) * step - 1e-9) - 1) / 2 : n;
+        const want = 0.5 * 32767 * Math.sin((2 * Math.PI * 440 * center) / rate);
+        err = Math.max(err, Math.abs(all[n] - want));
+        jump = Math.max(jump, Math.abs(all[n] - all[n - 1]));
+      }
+      out['down' + rate] = {n: all.length, err, jump};
+    }
+    return out;
+  });
+  for (const rate of [16000, 44100, 48000]) {
+    const r = rates['up' + rate];
+    assert.equal(r.n, r.want, `up ${rate}: every packet makes its share: ${JSON.stringify(r)}`);
+    assert.ok(r.err < 0.004, `up ${rate}: the same sine: ${JSON.stringify(r)}`);
+    // 440 Hz at 16000/32768 steps at most 0.0844 per 16 kHz sample; less at a higher rate
+    assert.ok(r.step < 0.0844 * 16000 / rate + 0.002, `up ${rate}: no step at packet edges: ${JSON.stringify(r)}`);
+  }
+  for (const rate of [16000, 44100, 48000]) {
+    const r = rates['down' + rate];
+    assert.ok(Math.abs(r.n - 16000) <= 640 * 2, `down ${rate}: a second in is a second out: ${JSON.stringify(r)}`);
+    assert.ok(r.err < 0.01 * 32767, `down ${rate}: the same sine: ${JSON.stringify(r)}`);
+    // the tone itself steps up to 0.173 of its amplitude per 16 kHz sample (a little more where 44.1 kHz windows vary)
+    assert.ok(r.jump < 0.5 * 32767 * 0.2, `down ${rate}: no step at block or frame edges: ${JSON.stringify(r)}`);
+  }
 
   assert.deepEqual(pageErrors, []);
   console.log(`wear talk bridge ok (WebAudio loopback ${audioRttMs} ms)`);
