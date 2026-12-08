@@ -38,7 +38,7 @@ Auf einer gekoppelten Wear OS-Uhr startet **Sprechen** auf dem Hauptbildschirm, 
 
 Der Ton läuft über das Mikrofon und den Lautsprecher der Uhr oder, falls verbunden, über Bluetooth-Ohrhörer. Die Live-Sitzung läuft in der App auf dem gekoppelten Handy. Ist das Handy nicht verbunden, zeigt die Uhr **Handy nicht verbunden** an und startet nicht.
 
-Beim Senden gelten genau dieselben Regeln: Entwürfe werden vollständig vorgelesen, einschließlich aller Cc- und Bcc-Empfänger, des Betreffs, der Dateien und des Textes. Du musst klar zustimmen. **Rückgängig** zählt auf dem Bildschirm der Uhr und per Sprachansage herunter. Zu lange Entwürfe warten auf dem Bildschirm. Auf der Uhr siehst du **Live**, die aktuelle Aufgabe, **Stummschalten**, **Beenden** und den Countdown der letzten Minute. Die Sitzung läuft bei ausgeschaltetem Bildschirm weiter und endet, wenn du dich verabschiedest. Weitere Informationen findest du unter [Wear OS-Uhren-App](wear-os.md).
+Beim Senden gelten genau dieselben Regeln: Entwürfe werden vollständig vorgelesen, einschließlich aller Cc- und Bcc-Empfänger, des Betreffs, der Dateien und des Textes. Du musst klar zustimmen. **Rückgängig** zählt auf dem Bildschirm der Uhr und per Sprachansage herunter. Zu lange Entwürfe warten auf dem Bildschirm. Auf der Uhr siehst du **Live**, die aktuelle Aufgabe, **Stummschalten**, **Beenden** und den Countdown der letzten Minute. Die Sitzung läuft bei ausgeschaltetem Bildschirm weiter und endet, wenn du dich verabschiedest. Weitere Informationen findest du unter [Wear OS App für die Uhr](wear-os.md).
 
 ## Um Dinge bitten und dem Senden zustimmen
 

@@ -38,7 +38,7 @@ Op een gekoppeld Wear OS-horloge start **Praten** op het hoofdscherm, de tegel *
 
 Het geluid wordt opgenomen met de microfoon en afgespeeld via de luidspreker van het horloge, of via een gekoppelde Bluetooth-oortelefoon als die verbonden is. De livesessie draait in de app op de gekoppelde telefoon. Als de telefoon geen verbinding heeft, zegt het horloge **Telefoon niet verbonden** en start de sessie niet.
 
-Versturen werkt precies volgens dezelfde regels: concepten worden volledig voorgelezen, inclusief elke Cc, Bcc, het onderwerp, bestanden en tekst. Je moet duidelijk ja zeggen. De aftelling van **Ongedaan maken** verschijnt op het horlogescherm en is ook te horen. Concepten die te lang zijn, wachten tot je het scherm opent. Op het horloge zie je **Live**, de huidige to-do, **Dempen**, **Stoppen** en de aftelling van de laatste minuut. De sessie gaat door als het scherm uitstaat en wordt beëindigd als je gedag zegt. Bekijk de [Wear OS-app voor je horloge](wear-os.md).
+Versturen werkt precies volgens dezelfde regels: concepten worden volledig voorgelezen, inclusief elke Cc, Bcc, het onderwerp, bestanden en tekst. Je moet duidelijk ja zeggen. De aftelling van **Ongedaan maken** verschijnt op het horlogescherm en is ook te horen. Concepten die te lang zijn, wachten tot je het scherm opent. Op het horloge zie je **Live**, de huidige to-do, **Dempen**, **Stoppen** en de aftelling van de laatste minuut. De sessie gaat door als het scherm uitstaat en wordt beëindigd als je gedag zegt. Bekijk de [Wear OS-watchapp](wear-os.md).
 
 ## Vraag iets en verstuur met een ja
 
