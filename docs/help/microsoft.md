@@ -3,7 +3,7 @@ title: Microsoft Outlook and Calendar
 area: connections
 summary: Outlook mail and meetings, for Microsoft 365 and Outlook.com. Sends an email only after you approve it.
 covers: connector:outlook, connector:outlook_calendar
-code: ms_graph.py, ms_photos.py, onboarding.py
+code: ms_graph.py, ms_photos.py, onboarding.py, mail_wake.py
 site: Connect Microsoft, Copy link, I'm the admin: approve now, Disconnect, Sign in with Microsoft, Use your own app
 order: 12
 ---
@@ -11,6 +11,8 @@ order: 12
 
 - **Outlook**: all your mail, the last 7 days when you connect, then everything new.
 - **Outlook Calendar**: your meetings, read only.
+
+New mail usually comes in within a minute: Microsoft tells the hosting service that your inbox has new mail, without any of it, and the hosting service tells your Machine to check. If that isn't set up, your Machine checks every 5 minutes.
 
 Mail in Other and newsletters get a quick look first: sender, subject and a few words. When one matters, it's read in full and can become a to-do.
 

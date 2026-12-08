@@ -20,6 +20,7 @@ import graph
 import handoff_mail
 import i18n
 import locale_prefs
+import mail_wake
 from machine.actions import CONTACT_ACTIONS
 from machine.cards import card_task, plain
 from machine.config import LOG
@@ -157,7 +158,42 @@ class FleetApp:
             self.fleet.notify_hold, self.fleet.hold_moved = self.question_notify_hold, self.question_moved  # an answer that goes by itself
             self.fleet.watch_connects = True  # and picked up a moment after consent, apart from the Fleet's loop (connects_watch)
             self.fleet.support_read = self.support_read  # Support access: the team's read, while the owner allows it (fleet.py)
+            self.fleet.woken = self.fleet_woken  # a source with news for this Machine: read it now
             self.meet_attach(lambda: dict(WORK_HOURS), local_tz)  # scheduling with Machines outside the Fleets (meet_app.py)
+
+    def fleet_woken(self, items):
+        """Wakes from the control plane (its cloud/wakes.py): a source's own notice that it has news for this Machine,
+        with no content. Each goes to its source's handler (slack_woken, outlook_woken), which reads that now."""
+        for item in items[:50]:
+            source = item.get('source') if isinstance(item, dict) else None
+            handler = getattr(self, f'{source}_woken', None) if source in ('slack', 'outlook') else None
+            try:
+                if handler:
+                    handler(item)
+            except (ValueError, OSError, KeyError, TypeError, AttributeError, sqlite3.Error) as error:
+                LOG.error('wake source=%s error=%s', source, type(error).__name__)
+
+    def outlook_woken(self, item):
+        """Graph told the control plane of new mail in an Outlook inbox (mail_wake.py): that mailbox is checked now.
+        A lifecycle notice (renew) has its subscription renewed at the next mail wake round (mail_wake_worker)."""
+        account_id = mail_wake.account_for(self.fleet.meta, item.get('route'))
+        if account_id is None:
+            return
+        if item.get('renew'):
+            mail_wake.renew_soon(self.fleet.meta, self.fleet.set_meta, account_id)
+        else:
+            self.collector_wake(account_id)
+
+    def mail_wake_worker(self):
+        """Outlook new-mail wakes (mail_wake.round): every few minutes, while this Machine is on the Network (hosted, or
+        paired). A lifecycle notice's renewal waits for the next round: Graph sends it well before the end."""
+        while not self.stop.wait(mail_wake.EVERY_SECONDS):
+            fleet_now = getattr(self, 'fleet', None)
+            if fleet_now is not None and mail_wake.mailboxes(self.config):
+                try:
+                    mail_wake.round(fleet_now.relay, fleet_now.meta, fleet_now.set_meta, self.config)
+                except (ValueError, OSError, KeyError, TypeError, sqlite3.Error) as error:
+                    LOG.error('mail wake round error=%s', type(error).__name__)
 
     def fleet_live(self):
         """Paired just now from the dashboard (pairing.py): the Fleet starts without a restart, with everything that
