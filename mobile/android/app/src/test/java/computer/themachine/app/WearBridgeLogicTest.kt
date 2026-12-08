@@ -34,10 +34,13 @@ class WearBridgeLogicTest {
             args: Map<String, Any?>,
             uploadHeader: String?,
             timeoutMs: Int,
+            pinnedTo: String?,
         ): WearBridgeLogic.Answer {
+            if (pinnedTo != null && pinnedTo != pairingNow) return WearBridgeLogic.Answer(0, null) // like WearMachineClient
             actions.add(Triple(action, args, uploadHeader))
-            return answers[action] ?: WearBridgeLogic.Answer(200, mapOf("ok" to true))
+            return (answers[action] ?: WearBridgeLogic.Answer(200, mapOf("ok" to true))).also { afterAct?.invoke(action) }
         }
+        var afterAct: ((String) -> Unit)? = null
 
         override fun decide(body: String): WearBridgeLogic.Answer {
             decided.add(body)
@@ -386,6 +389,22 @@ class WearBridgeLogicTest {
         assertTrue(watch.sent.none { it.third["session_id"] == phone })
         assertTrue(watch.sent.any { it.first == "watch-1" && it.third["session_id"] == session }) // its clip's ack
         assertTrue(audio.allSessions().none { it == phone })
+    }
+
+    @Test
+    fun aMachineSwitchMidUploadSendsNothingMoreToTheNewMachine() {
+        val (logic, machine, pair) = build()
+        val (audio, _) = pair
+        val phone = "phone_0123456789abcdef"
+        audio.bind(phone, machineA)
+        audio.saveChunk(phone, 0, ByteArray(64) { 1 })
+        audio.saveChunk(phone, 1, ByteArray(64) { 2 })
+        audio.savePendingFinish(phone, "2026-12-08T10:00:00Z", "2026-12-08T10:01:00Z", 2)
+        // The owner picks another Machine while the first clip is on its way
+        machine.afterAct = { machine.pairingNow = WearBridgeLogic.pairingOf("https://b.example/") }
+        logic.flushSession(null, phone)
+        assertEquals(listOf("wear_meeting_chunk"), machine.actions.map { it.first }) // only the first clip, to its own Machine
+        assertTrue(machine.actions.none { it.first == "wear_meeting_finish" })
     }
 
     @Test

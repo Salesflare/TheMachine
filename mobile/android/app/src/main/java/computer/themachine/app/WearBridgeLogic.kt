@@ -29,7 +29,8 @@ class WearBridgeLogic(
         fun signedIn(): Boolean
         /** Opaque id of the Machine the phone is signed in to now ("" when none). */
         fun pairing(): String
-        fun act(action: String, args: Map<String, Any?>, uploadHeader: String? = null, timeoutMs: Int = 20_000): Answer
+        /** [pinnedTo]: a recording's pairing; the request goes only to that Machine, else Answer(0, null) and it waits. */
+        fun act(action: String, args: Map<String, Any?>, uploadHeader: String? = null, timeoutMs: Int = 20_000, pinnedTo: String? = null): Answer
         fun decide(body: String): Answer
     }
 
@@ -210,6 +211,7 @@ class WearBridgeLogic(
             mapOf("session_id" to sessionId, "seq" to seq, "data" to encoded),
             uploadHeader = "voice",
             timeoutMs = 120_000,
+            pinnedTo = audio.pairingOf(sessionId), // a Machine switch mid-upload never sends it to the new one
         )
         if (answer.status == 200 && answer.body?.get("ok") == true) {
             val text = answer.body["text"] as? String ?: ""
@@ -288,6 +290,7 @@ class WearBridgeLogic(
             ) + (if (PhoneRecording.isPhone(sessionId)) mapOf("via" to "phone") else emptyMap()), // kept as the phone's
             uploadHeader = "meeting-notes",
             timeoutMs = 60_000,
+            pinnedTo = audio.pairingOf(sessionId),
         )
         if (answer.status == 200 && answer.body?.get("ok") == true) {
             audio.clearSession(sessionId) // all audio and temp text removed once Machine confirms
