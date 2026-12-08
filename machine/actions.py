@@ -236,6 +236,7 @@ CARD_ACTIONS = {
     'card_rename',
     'card_repeat',
     'card_repeat_skip',
+    'card_reply',
     'card_report_seen',
     'card_use_sources',
     'recurring_method_edit',

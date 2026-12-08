@@ -60,6 +60,7 @@ from machine.store import outcomes
 from machine.store import history as history_store
 from machine.store import graph_identifiers
 from machine import names, stamps
+from machine.kinds import KINDS
 from machine.store.cards import source_kind, source_lead, use_view
 from machine.store.conversation import ConversationStore
 from machine.store.decisions import checking_in, handoff_wait, handoffs_of, owner_area_open, send_retry_ok, skill_update_view, UNDO_MERGE
@@ -509,7 +510,8 @@ class ViewsStore(ConversationStore):
     """Store methods for what the dashboard shows, with a source message's conversation (ConversationStore)."""
 
     def event_views(self, ids):
-        """Collected messages, in the given order, for reading on the dashboard."""
+        """Collected messages, in the given order, for reading on the dashboard. reply: 'reply', or 'follow_up' on the
+        owner's own message, when a to-do can answer it (its kind's send, machine/kinds.py) from an account still here."""
         ids = [int(i) for i in ids]
         with self.connect() as db:
             rows = slack_named(db, [dict(r) for r in db.execute('SELECT id,account_id,source_id,kind,occurred_at,title,body,metadata FROM events WHERE id IN (' + ','.join('?' for _ in ids) + ')', ids)]) if ids else []
@@ -518,6 +520,7 @@ class ViewsStore(ConversationStore):
                       for r in rows if r['kind'] == 'whatsapp.message'}  # a WhatsApp photo the Machine kept (whatsapp_images.py)
         own |= {str(a.get('email') or '').lower() for a in self.accounts if a.get('service', 'gmail') in MAIL_SERVICES and '@' in str(a.get('email') or '')}
         rows.sort(key=lambda r: ids.index(r['id']))
+        here = {a.get('id') for a in self.accounts}
         result = []
         for r in rows:
             m = json.loads(r['metadata'])
@@ -556,6 +559,7 @@ class ViewsStore(ConversationStore):
                            'url': url if isinstance(url, str) and urllib.parse.urlsplit(url).scheme == 'https' else None,
                            'event_id': r['id'], 'gmail': {'account_id': r['account_id'], 'message_id': r['source_id']} if r['kind'] == 'gmail.message' else None,
                            **({'photo': photo} if photo else {}), **media,
+                           **({'reply': 'follow_up' if mine else 'reply'} if KINDS.get(r['kind'], {}).get('send') and r['account_id'] in here else {}),
                            **chat_view(r['kind'], m, body, r['occurred_at'])}, m))
         mail = [o for o in result if o.get('view') == 'email']
         rest = [o for o in result if o.get('view') != 'email']
