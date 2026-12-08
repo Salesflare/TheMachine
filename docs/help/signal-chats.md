@@ -8,7 +8,7 @@ keywords: Signal, linked device, QR code
 ---
 ## What it reads
 
-Your chats and groups, as a linked device of your phone, like Signal Desktop. Signal gives a new linked device no older messages, so it reads from the moment you link it.
+Your chats and groups, as a linked device of your phone, like Signal Desktop. Signal gives a new linked device no older messages, so it reads from the moment you link it. A new message reaches your Machine within about 15 seconds.
 
 Photos, voice messages and files show as what they are ("Sent a photo"), never their content. View-once media keeps no content at all. Edits and deletes follow what happened on your phone, and disappearing messages go from your Machine when their timer is up.
 

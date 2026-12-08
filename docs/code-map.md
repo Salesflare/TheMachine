@@ -313,7 +313,7 @@ The full list, computed from the code: `python3 tests/test_architecture.py --own
   chats by default, the provider's setting to turn it off, and Done), `machine/sources/android.py` and `gateway.py` (the Android
   notification feed and the Gateway journal source), `machine/sources/phone_app.py`, `phone_words.py` and `machine/app/phone_notifications.py`
   (Android notifications from The Machine app: device tokens, the upload, its sync, its own setup words), `machine/sources/obsidian.py` and `machine/app/obsidian.py` (Obsidian notes the desktop app reads from a vault), `machine/sources/obsidian_local.py` (Obsidian from a folder on the Machine, or Obsidian Sync), `machine/sources/browser_history.py` and `machine/app/browser_history.py` (Browser history from The Machine's browser extension: pairing codes, browser tokens, the upload, its rules, its sync), `machine/sources/connectors.py` (connector plugins and helpers,
-  hosted sign-ins, silent failures, read windows, the connector prompt lines) and `whatsapp.py` (the WhatsApp source),
+  hosted sign-ins, silent failures, read windows, the connector prompt lines) and `whatsapp.py` (the WhatsApp source), `machine/sources/live_arrival.py` (new WhatsApp, Telegram and Signal messages within seconds: the watch on their local stores that wakes a collector, and a woken read's window),
   `machine/delivery/` (`push.py`: phone pushes, app notices, reminders and setup hints; `telegram.py`: Telegram sends;
   `deliver.py`: the delivery loop, Fleet pushes and uncertain sends), `machine/actions.py` (the `*_ACTIONS` sets: who
   may call which action), `machine/store/core.py` (`StoreCore`: opening the database, its schema, message protection,

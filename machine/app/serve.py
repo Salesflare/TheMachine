@@ -104,6 +104,7 @@ class ServeApp:
             # Brings in signals off (abilities.py): no sync; a Docs connection still checks what it may do, now and then
             threading.Thread(target=self.collector if abilities.signals_on(account) else self.ability_checker, args=(account,),
                              daemon=True).start()
+        threading.Thread(target=self.live_arrival_worker, name='live-arrival', daemon=True).start()  # chats within seconds
         threading.Thread(target=self.delivery_worker, daemon=True).start()
         # The running service checks on its Machine turns through one long-running helper (run_status.py); an App
         # made elsewhere (tests, tools) runs the program for each check, as before.

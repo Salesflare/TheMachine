@@ -9,6 +9,7 @@ from pathlib import Path
 import re
 import sqlite3
 
+from machine.sources import live_arrival
 from machine.sources.rows import Skips
 from machine.text import encoded
 from sources import SourceError
@@ -124,16 +125,20 @@ def sync_signal(store, config, account, source=None):
     state_ = source.profile()
     stamp = dt.datetime.fromisoformat(now())
     after = (stamp - dt.timedelta(days=config.get('bootstrap_days', 7))).isoformat()
-    rows = source.messages(after)
+    start, full = live_arrival.window(store, config, account, stamp)  # woken by a new message: only what is new
+    rows = source.messages(start.isoformat())
     skipped = Skips('signal_invalid_message')  # a row it can't take is counted, never failing the poll
     events = list({e['source_id']: e for e, _ in skipped.every(rows, signal_event, account)}.values())
     checkpoint = store.checkpoint(account['id']) or {}
-    skipped.check().note(checkpoint)
-    checkpoint.update(mode='incremental', after=after, before=stamp.isoformat(), retained_days=config.get('bootstrap_days', 7),
-                      available_messages=len(rows), source_latest_message=max((e['occurred_at'] for e in events), default=None),
-                      mirror_last_ok=state_.get('last_ok'), linked_at=state_.get('linked_at'),
-                      account_name=state_.get('name'),  # the linked account's own name, for its card (machine/names.py)
-                      coverage='Seven-day reread of the Signal mirror store, from the moment of linking. Nothing here talks to Signal.')
+    if full:
+        skipped.check().note(checkpoint)
+    else:
+        skipped.check()
+    live_arrival.keep_read(checkpoint, full, after, stamp.isoformat(), max((e['occurred_at'] for e in events), default=None),
+                           retained_days=config.get('bootstrap_days', 7), available_messages=len(rows),
+                           coverage='Seven-day reread of the Signal mirror store, from the moment of linking. Nothing here talks to Signal.')
+    checkpoint.update(mirror_last_ok=state_.get('last_ok'), linked_at=state_.get('linked_at'),
+                      account_name=state_.get('name'))  # the linked account's own name, for its card (machine/names.py)
     store.commit_page(account['id'], checkpoint, events)
     return {'mode': 'incremental', 'events': len(events), 'skipped': sum(skipped.values())}
 
