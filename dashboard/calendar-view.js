@@ -399,8 +399,7 @@ function calNotesPoll(){clearTimeout(calNotesTimer);const n=calNote;if(!calWriti
  calNotesTimer=setTimeout(async()=>{if(calNote!==n||!$('#cal-view').open)return;let d=null;try{d=await request('api/meeting-notes?event='+encodeURIComponent(n.m.id))}catch{}
   if(calNote!==n)return;if(d){const had=!!n.data.notes;n.data=d;if(d.notes&&!had){calNotesMark(n.m,calNotesMarks(d));toast('Notes written.')}if(!n.editing.notes){calNotesShow();calNotesFit()}}calNotesPoll()},3000)}
 // A transcript reads as it was written, line by line; notes are Markdown
-// The meeting apps whose notes and transcripts match a meeting: the block's id, and its key in the API
-const CAL_APPS=[['zoom','zoom'],['meet','google_meet'],['teams','teams'],['granola','granola']];
+// The meeting apps' blocks under Notes and Transcript: CAL_APPS (shell-page-head.js)
 const calNotesHtml=(f,text)=>f==='tr'?esc(text):chatMarkdown(text);
 function calNotesShow(){const n=calNote,d=n?.data,ready=!!d;
  for(const [f,c] of Object.entries(CAL_FIELDS)){const added=d?.[c.api],editing=!!n?.editing[f],q=id=>$('#cal-v-'+f+'-'+id);
@@ -410,7 +409,7 @@ function calNotesShow(){const n=calNote,d=n?.data,ready=!!d;
   const nact=q('in').querySelector('.cal-v-nact');let after=nact,app=null;
   for(const [k,api] of CAL_APPS){const x=d?.[api]?.[c.api],z=q(k),zb=q(k+'-body');app=app||x;if(added){after.after(z);after=z}else nact.before(z);
    z.hidden=!x||editing;zb.classList.remove('all','cut');zb.classList.toggle('plain',f==='tr');zb.innerHTML=x&&!editing?calNotesHtml(f,x.text):'';q(k+'-more').hidden=true;
-   const zl=q(k+'-open'),url=x?.url||d?.[api]?.url;zl.hidden=!url;if(url)zl.href=url}
+   const zl=q(k+'-open'),url=x?.url||d?.[api]?.url;zl.hidden=!url;if(url)Object.assign(zl,{href:url,target:'_blank',rel:'noopener'})}
   const none=q('none');none.hidden=editing||!!added||!!app||!(ready||n?.failed);none.textContent=t(n?.failed?c.failed:c.empty);if(n?.failed)none.insertAdjacentHTML('beforeend',` <button type="button" class="cal-v-retry" data-cal-notes-retry>${esc(t('Try again'))}</button>`);
   // Generate notes: a transcript and no notes at all (the owner's or the meeting app's). It runs on The Machine, so the
   // line says how it goes when the dialog opens again (meeting_writer.py)

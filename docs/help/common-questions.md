@@ -60,7 +60,7 @@ Not possible: The Machine doesn't set an automatic reply. Set it in Gmail or Out
 
 ## Join a call or a meeting
 
-Not possible: The Machine doesn't sit in on calls. It prepares you before a meeting and reads the summary or transcript after, from [Zoom](zoom.md), [Google Meet](google-meet.md), [Teams](teams.md) or [Granola](granola.md).
+Not possible: The Machine doesn't sit in on calls. It prepares you before a meeting and reads the summary or transcript after, from [Zoom](zoom.md), [Google Meet](google-meet.md), [Teams](teams.md), [Granola](granola.md) or [Notion](notion.md).
 
 ## Print
 

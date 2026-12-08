@@ -143,6 +143,11 @@ SAMPLES = {
     'teams.transcript': ev('teams', 'tt1', 'teams.transcript', 'Planning', 'Kit: Hello', **{}),
     'granola.notes': ev('granola', 'gn1', 'granola.notes', 'Quarterly review', '## Action items\n\n- Send the pricing by Friday', **{}),
     'granola.transcript': ev('granola', 'gt1', 'granola.transcript', 'Quarterly review', "Kit: I'll send the pricing by Friday.", **{}),
+    'notion.notes': ev('notion', 'nn1', 'notion.notes', 'Quarterly review', '# Quarterly review\n  - Send the pricing by Friday',
+                       provider='notion', file_id='1' * 32, doc_title='Quarterly review'),
+    'notion.transcript': ev('notion', 'nt1', 'notion.transcript', 'Quarterly review',
+                            "[00:01] Kit: I'll send the pricing by Friday.\n- [ ] Kit sends the pricing", provider='notion', file_id='1' * 32,
+                            doc_title='Quarterly review'),
     # a transcript the owner pasted on a meeting (meeting_notes.py), with its raw stamps
     'meeting.transcript': ev('cal', 'transcript:1', 'meeting.transcript', 'Weekly sync',
                              '[0:00:00] Kit Navarro: Morning all.\n[0:00:03] Kit Navarro: Shall we start with the export fix?\n'
@@ -162,6 +167,8 @@ SAMPLES = {
                       **{'provider': 'notion', 'source_url': 'https://www.notion.so/Write-the-launch-notes-4'}),
     'notion.page': ev('notion', 'n4', 'notion.page', 'Partner pricing', 'Kit Navarro added “Partner pricing” in Notion.',
                       **{'provider': 'notion', 'source_url': 'https://www.notion.so/Partner-pricing-5'}),
+    'notion.page#own': ev('notion', 'n6', 'notion.page', 'Launch plan', '## Next steps\n- [ ] Send Avery the **deck**\n- [x] Book the venue',
+                          **{'provider': 'notion', 'own': True, 'source_url': 'https://www.notion.so/Launch-plan-7'}),
     'notion.edit': ev('notion', 'n5', 'notion.edit', 'Pricing page', 'Kit Navarro changed “Pricing page”, which you asked to have changed.',
                       **{'provider': 'notion', 'source_url': 'https://www.notion.so/Pricing-page-6'}),
     'obsidian.note': ev('obsidian', 'o1', 'obsidian.note', 'Spring fair', '# Spring fair\n\n- [ ] Ask Avery for the **booth** quote\n- [x] Book the van',
@@ -274,6 +281,11 @@ class Rules(unittest.TestCase):
         self.assertEqual([c['source_line'] for c in cards], ['Source: email from Avery Stone · Sun, Nov 8 (+1 more)',
                                                               'Source: email from nobody@unknown.example · Sun, Nov 8',
                                                               'Source: email from Avery Stone · Sun, Nov 8'])
+
+    def test_a_notion_pages_text_reads_as_markdown_with_its_boxes(self):
+        o = self.items['notion.page#own']
+        self.assertEqual(o['format'], 'markdown')
+        self.assertEqual(o['body'], '## Next steps\n- ☐ Send Avery the **deck**\n- ☑ Book the venue')
 
     def test_every_kind_reads_in_its_declared_view(self):
         for kind, o in self.items.items():

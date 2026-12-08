@@ -1,9 +1,9 @@
 ---
 title: Notion
 area: connections
-summary: Comments, mentions and tasks assigned to you in Notion. Replies, new pages, edits and marking tasks done wait for your OK.
+summary: Your Notion pages, comments, mentions and tasks assigned to you. Replies, new pages, edits and marking tasks done wait for your OK.
 covers: connector:notion
-code: connectors/notion.py, doc_writes.py, notion_heads_up.py
+code: connectors/notion.py, doc_writes.py, notion_heads_up.py, meeting_notes.py
 site: Sign in with Notion, Connect, More sources, Remove
 ---
 ## What it reads
@@ -12,16 +12,20 @@ The pages your Notion connection can see. It brings in:
 
 - Comments on your pages, replies in discussions you're in, and comments that mention you. One that needs you becomes a to-do.
 - Database items assigned to you, with their due date and status. Each becomes a to-do, and its due date shows in **Calendar**. When the item is done in Notion, the to-do closes by itself. **Undo** opens it again.
-- New pages someone else adds that you can see.
+- Pages you wrote or edited in the last 2 days, with their text. An open checkbox, an action item or a follow-up after a meeting can become a to-do. The rest is context.
+- New pages someone else adds that you can see, with their text. In a database, only rows an app made, like a notes app.
+- Meeting notes: Notion AI meeting notes, and transcript pages a notes app writes, for example as rows in a meeting database. They show on the meeting in **Calendar**, marked **From Notion**, like Zoom or Granola notes. Only action items that are yours become to-dos. Ticked boxes and items for others are context.
 - A quiet heads-up when someone changes a page you asked to have changed. It never buzzes.
+
+Pages work like [Obsidian](obsidian.md) notes. When you edit a page, the same page updates. When your Machine works on a to-do, it reads the pages that bear on it, in the to-do's area only. When you first connect, your pages come in as context only, so they don't fill your to-dos.
 
 The first sync goes back 7 days. People link to your [Graph](graph.md) by their email address. When Notion doesn't share one, only by a full name exactly one person in your Graph has.
 
-To use it only for doing things, turn off **Read comments and mentions** under **Details**.
+To use it only for doing things, turn off **Read pages and comments** under **Details**.
 
 ## What it can do
 
-When a to-do or a meeting needs a page's text, your Machine reads that one page, only while it works on it. Of a file on that page it sees only the name. It finds pages by their title, not the files on them.
+When a to-do or a meeting needs another page, your Machine reads that one page, only while it works on it. Of a file on a page it sees only the name. It finds pages by their title, not the files on them.
 
 Each of these waits for your OK on its to-do:
 
