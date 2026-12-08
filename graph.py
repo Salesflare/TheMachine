@@ -1226,8 +1226,8 @@ def _build_in(db, config, now, team, kin, locked, history=False, still=None):
     mailings.publish(db, nodes)  # Hidden senders, under People
     db.execute('INSERT OR REPLACE INTO graph_state(id,built_at,signals,took_ms) VALUES(1,?,?,?)', (now, len(signals), took))
     fill_orgs(db, now)  # projects with no organization yet get their people's, where that is clear
-    fold_self_records(db, owner, now)  # a person made from the owner's own address goes into About you, when published (setup.prepare)
-    mark = setup.mark(before, pre, setup.counters(db))
+    mark = setup.mark(before, pre, setup.counters(db))  # before the fold: what it changes, the next build reads
+    fold_self_records(db, owner, now)  # a person made from the owner's own address goes into About you (read as folded: identities.py)
     db.execute('COMMIT')
     lap('publish')
     return {'mark': mark,'people': sum(1 for n in nodes if n[1] == 'person'), 'projects': sum(1 for n in nodes if n[1] == 'project'),

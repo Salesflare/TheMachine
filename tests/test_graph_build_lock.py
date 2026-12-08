@@ -142,6 +142,20 @@ class Lock(unittest.TestCase):
         with self.store.connect() as db:
             self.assertEqual(db.execute('SELECT COUNT(*) FROM graph_history_events').fetchone()[0], 0)
 
+    def test_work_removed_from_an_account_with_no_messages_sends_a_running_build_back(self):
+        """Its to-dos and their decisions (a project's) go with no message deleted: the purge moves the fence itself."""
+        import work_removal
+        self.build()
+
+        def purge(other, n):
+            if n == 1:
+                with patch.object(graph, 'build'):
+                    work_removal.purge({'database': str(self.path)}, ['calendar-only'], store=self.store)
+        hook, calls = self.during(purge)
+        with hook:
+            self.build()
+        self.assertEqual(len(calls), 2)  # computed again from after the removal
+
     def test_work_removed_right_after_the_signals_are_read_is_never_published_back(self):
         import work_removal
         real, reads = graph._signals, []
@@ -295,6 +309,28 @@ class Lock(unittest.TestCase):
                     graph.build(db, with_alias, NOW.isoformat(), saved=path)  # a clean build
                     self.assertEqual([r[0] for r in db.execute('SELECT name FROM manual_nodes WHERE identifier=?', ('email:' + alias,))], ['Ann Alias'])
                     self.assertEqual(db.execute("SELECT COUNT(*) FROM self_record_backups").fetchone()[0], 0)
+
+    def test_a_contact_merged_with_an_address_that_becomes_the_owners_stays_and_the_next_build_runs(self):
+        """A person made from an address the owner merged with Kim: once that address is the owner's, the build folds it
+        into About you at its publish and computes as if it already had, so Kim stays; the fold counts as a change."""
+        from machine.graph import setup as graph_setup
+        mine = {**tg.CONFIG, 'owner_emails': ['alias@acme.com']}
+        path = self.config_file(tg.CONFIG)
+        with self.store.connect() as db:
+            db.execute("INSERT INTO manual_nodes(identifier,kind,name,created_at) VALUES('email:alias@acme.com','person','Kim',?)", (NOW.isoformat(),))
+            db.execute("INSERT INTO graph_merges(a,b,same,created_at,source) VALUES('email:alias@acme.com',?,1,?,'owner')", (KIM, NOW.isoformat()))
+        self.build()
+        self.save_config(path, mine)  # the address becomes the owner's
+        with self.store.connect() as db:
+            db.isolation_level = None
+            built = graph.build(db, mine, NOW.isoformat(), saved=path)
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM self_record_backups').fetchone()[0], 1)
+            self.assertFalse(graph_setup.unchanged(db, built['mark']))  # folding in changed what the next build reads
+        self.assertIsNotNone(self.node(KIM))  # published by the build that folded, not only the next one
+        with self.store.connect() as db:
+            db.isolation_level = None
+            again = graph.build(db, mine, NOW.isoformat(), saved=path)
+            self.assertTrue(graph_setup.unchanged(db, again['mark']))
 
     def test_a_callers_own_authorizer_stays_on_a_locked_build(self):
         asked = []
