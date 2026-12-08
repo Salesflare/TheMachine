@@ -1,8 +1,11 @@
 """History in the Graph (machine/store/graph_history.py): older mail counts toward closeness, last talked, who knows whom and
 the people and organizations, by counting only; never toward projects, "new", reviews, lookups or the Network, and
 Fleet answers read it under the same rules as signals. Nothing of it before a graph pass took it in."""
+import ast
+import inspect
 import json
 import unittest
+from pathlib import Path
 from unittest import mock
 
 import test_graph as tg
@@ -140,6 +143,26 @@ class HistoryGraph(unittest.TestCase):
             self.build()
         self.assertEqual(self.opened(opening), 6)
         self.assertEqual(self.graph_tables(), cached)
+
+    def test_a_history_row_keeps_every_metadata_key_the_later_passes_read(self):
+        """A history row reaches the passes after identities with only identities.LATER of its metadata: each key
+        graph.thread_key, chat_proof and sides read (m.get('k'), m['k']) is one of them, or it would read as missing."""
+        from machine.graph import identities
+        root = Path(__file__).resolve().parent.parent
+        sources = [inspect.getsource(graph.thread_key), *((root / 'machine' / 'graph' / f).read_text() for f in ('chat_proof.py', 'sides.py'))]
+        named = set()
+        for source in sources:
+            for node in ast.walk(ast.parse(source)):
+                if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == 'get':
+                    holder, key = node.func.value, node.args[0] if node.args else None
+                elif isinstance(node, ast.Subscript):
+                    holder, key = node.value, node.slice
+                else:
+                    continue
+                if isinstance(holder, ast.Name) and holder.id == 'm' and isinstance(key, ast.Constant) and isinstance(key.value, str):
+                    named.add(key.value)
+        self.assertTrue(named)
+        self.assertEqual(sorted(named - set(identities.LATER)), [])
 
     def test_a_page_timeline_shows_the_history_its_last_contact_counts_and_a_model_never_reads_it(self):
         self.advance()
