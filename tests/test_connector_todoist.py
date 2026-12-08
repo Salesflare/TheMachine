@@ -678,6 +678,24 @@ class TodoistTests(unittest.TestCase):
         self.assertEqual(self.card(sid)['status'], 'rejected')
         self.assertEqual(self.sent('item_delete'), [])
 
+    def test_an_undone_add_closes_its_copy_once_and_never_comes_back(self):
+        sid = self.new_todo()
+        self.sync()
+        tid = next(iter(self.todos()))
+        self.assertTrue(self.store.take_back_owner_card(sid, 10))  # the watch's Undo of its add
+        self.sync()
+        self.app.task_sync_step()
+        self.assertEqual([c['args'] for c in self.sent('item_close')], [{'id': tid}])
+        self.assertTrue(self.api.items[tid]['checked'])
+        self.sync()  # read back: nothing more, and no to-do from it
+        self.assertEqual(self.app.task_sync_step(), 0)
+        self.assertEqual(len(self.sent('item_close')), 1)
+        self.assertEqual(self.sent('item_delete'), [])
+        self.assertNotIn(tid, self.todos())  # its tie ended with the close
+        with self.store.connect() as db:
+            self.assertIsNone(db.execute('SELECT 1 FROM suggestions WHERE id=?', (sid,)).fetchone())
+            self.assertIsNotNone(db.execute('SELECT unlinked_at FROM task_links WHERE external_id=?', (tid,)).fetchone()[0])
+
     def test_a_shared_project_gets_no_copies_and_copies_go_to_the_inbox(self):
         self.new_todo()
         self.sync()

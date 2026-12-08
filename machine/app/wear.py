@@ -61,7 +61,6 @@ SESSION_TTL = 4 * 3600
 SEGMENT_CHARS = 8000
 ADD_ID = re.compile(r'wear-[A-Za-z0-9-]{4,59}')  # the phone's own check (WearBridgeLogic.DECISION_ID)
 UNDO_ADD_MINUTES = 10
-ADDED_BY_MISTAKE = 'Added by mistake'  # an Undo's feedback: not a judgment of the to-do (graph/decisions.py skips it)
 
 
 def _wear_add_card(add_id):
@@ -206,20 +205,11 @@ class WearApp:
         return {'id': made['id'], 'title': made['title']}
 
     def wear_undo_add(self, args):
-        """Undo on the watch's Added: the to-do that add made goes, as Not needed under the watch's own source (so no
-        learning reads it as a bad suggestion), while it is still new: open and untouched, within UNDO_ADD_MINUTES."""
-        card = _wear_add_card(args.get('id'))
-        with self.store.connect() as db:
-            row = db.execute('SELECT status,created_at FROM suggestions WHERE id=?', (card,)).fetchone()
-        if not row:
-            raise OwnerError(i18n.t('That to-do is no longer there'))
-        if row['status'] == todo_states.REJECTED:
-            return {'ok': True}
-        made = dt.datetime.fromisoformat(row['created_at'])
-        late = dt.datetime.fromisoformat(now()) - made > dt.timedelta(minutes=UNDO_ADD_MINUTES)
-        if row['status'] != todo_states.PENDING or late:
-            raise OwnerError(i18n.t('Too late to undo. Mark it done instead.'))
-        self.store.decide(card, 'reject', ADDED_BY_MISTAKE, 'wear-undo-' + card, 'wear')
+        """Undo on the watch's Added: the to-do that add made (its id comes from the watch's id for the add) goes as if
+        it was never added (Store.take_back_owner_card), while it is still new: open and untouched, within
+        UNDO_ADD_MINUTES. Asked again after it went: done already. One still waiting on the watch never comes here: the
+        watch drops it from its queue (WatchStore.undoAdd)."""
+        self.store.take_back_owner_card(_wear_add_card(args.get('id')), UNDO_ADD_MINUTES)
         return {'ok': True}
 
     # ------------------------------------------------------------------ Meeting notes

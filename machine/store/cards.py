@@ -11,6 +11,7 @@ import sqlite3
 import uuid
 
 import chat_files
+import deletion_reach
 import family_done
 import graph
 import i18n
@@ -1126,6 +1127,36 @@ class CardsStore:
             if accepted:
                 todo_moves.transition(db, sid, todo_states.ACCEPTED, 'owner_do_it', only=todo_states.PENDING, at=stamp)
         return {'id': sid, 'status': saved['status'], 'title': title, 'event_id': cursor.lastrowid, **({'files': kept} if kept else {})}
+
+    def take_back_owner_card(self, suggestion_id, minutes):
+        """Undo of an add: a to-do the owner just made (owner_card) goes as if it was never added, while it is still
+        new: open, nothing done on it but The Machine's own updates (a review filling it in), within `minutes`. The
+        to-do, its owner.card words, those updates and every row the registry ties to them go (deletion_reach.gone): no
+        Not needed, no history line, nothing any learning reads. A copy a task app already has stays tied until that
+        app's next pass closes it there (task_sync.to_push). False when it is gone already; OwnerError when it is
+        too late."""
+        with self.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            row = db.execute('SELECT status,origin,created_at,event_ids FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
+            if not row:
+                return False
+            late = dt.datetime.fromisoformat(now()) - dt.datetime.fromisoformat(row['created_at']) > dt.timedelta(minutes=minutes)
+            if (row['origin'] != 'owner' or row['status'] != todo_states.PENDING or late or db.execute(
+                    "SELECT 1 FROM decisions WHERE suggestion_id=? AND (choice!='update' OR surface IS NOT ?) LIMIT 1",
+                    (suggestion_id, decision_rows.AUTOMATIC)).fetchone()):
+                raise OwnerError(i18n.t('Too late to undo. Mark it done instead.'))
+            words = [r[0] for r in db.execute("SELECT e.id FROM events e JOIN json_each(?) j ON j.value=e.id WHERE e.kind='owner.card' AND e.source_id=?",
+                                              (row['event_ids'] or '[]', 'owner:' + suggestion_id))]
+            updates = [r[0] for r in db.execute('SELECT id FROM decisions WHERE suggestion_id=?', (suggestion_id,))]
+            copies = task_sync.made_copies(db, suggestion_id)
+            deletion_reach.gone(db, 'decision', updates)
+            deletion_reach.gone(db, 'todo', [suggestion_id])
+            deletion_reach.gone(db, 'message', words)
+            task_sync.keep_copies(db, copies)  # tied until their app's next pass closes them there (to_push), then their ties end
+            db.execute('DELETE FROM decisions WHERE suggestion_id=?', (suggestion_id,))
+            db.execute('DELETE FROM suggestions WHERE id=?', (suggestion_id,))
+            db.executemany('DELETE FROM events WHERE id=?', [(i,) for i in words])  # its earlier readings follow by trigger
+        return True
 
     def report_seen(self, ids):
         """The owner saw what their confirmed steps did (Just done, Got it): those to-dos stay only in Done."""

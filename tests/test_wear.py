@@ -19,6 +19,7 @@ spec = importlib.util.spec_from_file_location('wear_assistant', ROOT / 'assistan
 a = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(a)
 
+import graph  # noqa: E402
 import meeting_notes  # noqa: E402
 import served  # noqa: E402
 import timeutil  # noqa: E402
@@ -104,18 +105,48 @@ class WearBackendTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 self.act('wear_add', bad)
 
-        self.assertEqual(self.act('wear_undo_add', {'id': 'wear-add-1234abcd'}), {'ok': True})
-        self.assertEqual(self.act('wear_undo_add', {'id': 'wear-add-1234abcd'}), {'ok': True})  # asked twice: still one
         with self.store.connect() as db:
-            self.assertEqual(db.execute('SELECT status FROM suggestions WHERE id=?', (made['id'],)).fetchone()[0], 'rejected')
-            undo = db.execute('SELECT choice,feedback,source FROM decisions WHERE suggestion_id=?', (made['id'],)).fetchall()
-        self.assertEqual([tuple(r) for r in undo], [('reject', 'Added by mistake', 'wear')])
+            graph.build(db, self.app.config, NOW.isoformat())  # a Graph build read it in the meantime
+        self.assertEqual(self.act('wear_undo_add', {'id': 'wear-add-1234abcd'}), {'ok': True})
+        self.assertEqual(self.act('wear_undo_add', {'id': 'wear-add-1234abcd'}), {'ok': True})  # asked twice: still gone
+        self.assertEqual(self.left_of(made['id'], 'plumber'), [])  # as if never added: no Not needed, no history, no event
+        self.assertNotIn(made['id'], [t['id'] for t in self.act('wear_todos', {})['todos']])
 
         late = self.act('wear_add', {'id': 'wear-add-late5678', 'text': 'Book the dentist'})
         with pinned(NOW + dt.timedelta(minutes=11)), self.assertRaisesRegex(ValueError, 'Too late to undo'):
             self.act('wear_undo_add', {'id': 'wear-add-late5678'})
+        touched = self.act('wear_add', {'id': 'wear-add-note9012', 'text': 'Renew the parking permit'})
+        self.store.decide(touched['id'], 'snooze', '', 'owner-snooze-1', 'dashboard')  # the owner did something with it since
+        with self.assertRaisesRegex(ValueError, 'Too late to undo'):
+            self.act('wear_undo_add', {'id': 'wear-add-note9012'})
         with self.store.connect() as db:
             self.assertEqual(db.execute('SELECT status FROM suggestions WHERE id=?', (late['id'],)).fetchone()[0], 'pending')
+            self.assertEqual(db.execute('SELECT count(*) FROM suggestions').fetchone()[0], 2)
+
+    def test_undo_after_the_review_filled_it_in_still_removes_it(self):
+        made = self.act('wear_add', {'id': 'wear-add-fill3456', 'text': 'Ask the landlord about the heating'})
+        with self.store.connect() as db:
+            card = db.execute('SELECT * FROM suggestions WHERE id=?', (made['id'],)).fetchone()
+            ids = json.loads(card['event_ids'])
+            evidence = db.execute(f"SELECT * FROM events WHERE id IN ({','.join('?' * len(ids))})", ids).fetchall()
+            self.store.fill_owner_card(db, card, 'Heating repair with the landlord', 'Email them to book a visit', ids, ['mail'],
+                                       evidence, None, False, None, ids)
+            self.assertEqual(db.execute('SELECT choice,surface FROM decisions WHERE suggestion_id=?', (made['id'],)).fetchall()[0][:], ('update', 'automatic'))
+        self.assertEqual(self.act('wear_undo_add', {'id': 'wear-add-fill3456'}), {'ok': True})
+        self.assertEqual(self.left_of(made['id'], 'landlord'), [])
+
+    def left_of(self, card, words):
+        """Every table and column that still holds this to-do's id or its words."""
+        found = []
+        with self.store.connect() as db:
+            tables = [r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'")]
+            for table in tables:
+                columns = [r[1] for r in db.execute(f'PRAGMA table_info("{table}")')]
+                for column in columns:
+                    if db.execute(f'SELECT 1 FROM "{table}" WHERE CAST("{column}" AS TEXT) LIKE ? OR CAST("{column}" AS TEXT) LIKE ? LIMIT 1',
+                                  (f'%{card}%', f'%{words}%')).fetchone():
+                        found.append((table, column))
+        return found
 
     def test_talk_is_the_dashboards_own_talk_live_with_no_one_shot_path(self):
         self.assertNotIn('wear_talk', actions.OWNER_ACTIONS)

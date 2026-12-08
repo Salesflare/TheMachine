@@ -31,7 +31,7 @@ for the to-dos already copied elsewhere, COPY_MAX a pass. Copies go to two proje
 The Machine". They are its own by the ids in the connection's checkpoint (adopt), so the owner may rename them freely.
 A copy whose to-do later turns out to be, or is moved to, the other side moves there (to_move, in each app); one the
 owner moved elsewhere stays. A to-do closed here, done or Not needed, closes its task in every app (Undo here opens
-them again). One closed from a task app (done or deleted there) closes the tasks in the other apps the same way,
+them again); one taken back by an Undo of its add closes them too, and their ties end. One closed from a task app (done or deleted there) closes the tasks in the other apps the same way,
 never again in the app it came from, so it never comes back as a second decision. A repeating task waits for the
 Undo: closing it moves it on. Only decisions made since writing there was on count. Only a real Done or Not needed
 closes a copy: one whose to-do is snoozed or waits on others stays open, its date moved to when the to-do is back
@@ -57,6 +57,7 @@ OVERDUE_DAYS = 14   # one due longer ago than this is backlog: context only
 ADOPT_MAX = 25      # owner tasks made into to-dos per pass: a first sync with many due tasks fills in over a few passes
 COPY_MAX = 25       # copies of to-dos made (or moved) there per pass: a first pass with many open to-dos fills in over a few
 NEW = 'new:'
+TAKEN_BACK = 'close:taken-back'  # to_push's mark for a copy whose to-do an Undo of its add took back
 PLACES = {'work': 'Work - The Machine', 'personal': 'Personal - The Machine'}  # the names its own projects or lists get
 FORMER = 'The Machine'  # the one project or list from before: renamed to the Work one, keeping its id and tasks
 
@@ -142,6 +143,21 @@ def of_card(db, suggestion_id):
     """The tasks a to-do is tied to now, as dicts."""
     return [dict(r) for r in db.execute('SELECT * FROM task_links WHERE suggestion_id=? AND unlinked_at IS NULL ORDER BY created_at',
                                         (str(suggestion_id),))]
+
+
+def made_copies(db, suggestion_id):
+    """The copies made there of a to-do (not those still on their way), as dicts: what an Undo of its add keeps
+    (keep_copies) when the to-do goes, so to_push closes them there."""
+    return [dict(r) for r in db.execute("SELECT * FROM task_links WHERE suggestion_id=? AND origin='machine' AND unlinked_at IS NULL "
+                                        'AND external_id NOT LIKE ?', (str(suggestion_id), NEW + '%'))]
+
+
+def keep_copies(db, rows):
+    """Puts back made_copies' rows after a deletion took them with their to-do."""
+    db.executemany('INSERT OR IGNORE INTO task_links(service,account_id,external_id,list_id,suggestion_id,origin,remote_version,'
+                   'created_at,updated_at,unlinked_at,pushed) VALUES(?,?,?,?,?,?,?,?,?,?,?)',
+                   [(r['service'], r['account_id'], r['external_id'], r['list_id'], r['suggestion_id'], r['origin'], r['remote_version'],
+                     r['created_at'], r['updated_at'], r['unlinked_at'], r['pushed']) for r in rows])
 
 
 def linked(db, service, account_id):
@@ -458,6 +474,17 @@ def to_push(db, service, account_id, at, since, digest_at='08:30'):
             out.append(({**dict(r), 'reopen': bool(meta.get('done')) and pushed.startswith('away:')}, 'back', 'back:' + at))
         elif pushed.startswith('close:') and not meta.get('recurring') and str(r['last_at'] or '') >= since:
             out.append((dict(r), 'reopen', 'open:' + pushed[len('close:'):]))
+    # A copy whose to-do was taken back (an Undo of its add: Store.take_back_owner_card): the to-do is gone, so it
+    # closes there once, as a Not needed would; its tie ends once that went (mark)
+    for r in db.execute("SELECT l.*,e.metadata AS task_meta,e.body AS task_body FROM task_links l JOIN events e ON e.account_id=l.account_id "
+                        'AND e.source_id=?||l.external_id AND e.kind=? AND e.deleted=0 WHERE l.service=? AND l.account_id=? '
+                        "AND l.origin='machine' AND l.unlinked_at IS NULL AND l.external_id NOT LIKE ? "
+                        'AND NOT EXISTS (SELECT 1 FROM suggestions s WHERE s.id=l.suggestion_id)',
+                        (SOURCE, kind_of(service), service, str(account_id), NEW + '%')):
+        if json.loads(r['task_meta'] or '{}').get('done'):
+            unlink(db, service, account_id, r['external_id'], at=at)  # closed there already
+        else:
+            out.append((dict(r), 'close', TAKEN_BACK))
     return out
 
 
@@ -490,6 +517,8 @@ def mark(db, service, account_id, external_id, pushed, at=None):
     at = at or now()
     db.execute('UPDATE task_links SET pushed=?,updated_at=? WHERE service=? AND account_id=? AND external_id=?',
                (f'{pushed}@{at}', at, service, str(account_id), str(external_id)))
+    if pushed.startswith(TAKEN_BACK):  # its to-do is gone: the tie ends with the close
+        unlink(db, service, account_id, external_id, at=at)
 
 
 def notes_wanted(link, ask, waiting_line=False):
