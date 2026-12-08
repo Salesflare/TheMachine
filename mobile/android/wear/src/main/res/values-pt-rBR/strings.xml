@@ -35,6 +35,8 @@
     <string name="todos_empty">Tudo em dia</string>
     <string name="todos_updating">Atualizando…</string>
     <string name="add_todo">Adicionar tarefa</string>
+    <string name="add_listening">Ouvindo…</string>
+    <string name="add_keyboard">Teclado</string>
     <string name="add_prompt">O que precisa ser feito?</string>
     <string name="add_adding">Adicionando…</string>
     <string name="add_added">Adicionada</string>

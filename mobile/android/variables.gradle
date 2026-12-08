@@ -19,6 +19,7 @@ ext {
     wearProtolayoutVersion = '1.3.0'
     wearWatchfaceVersion = '1.2.1'
     wearOngoingVersion = '1.0.0'
+    wearInputVersion = '1.2.0'
     horologistVersion = '0.7.15'
     coroutinesVersion = '1.10.2'
     junitVersion = '4.13.2'

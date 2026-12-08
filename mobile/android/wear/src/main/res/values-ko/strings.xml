@@ -35,6 +35,8 @@
     <string name="todos_empty">모두 완료했어요</string>
     <string name="todos_updating">업데이트 중…</string>
     <string name="add_todo">할 일 추가</string>
+    <string name="add_listening">듣는 중…</string>
+    <string name="add_keyboard">키보드</string>
     <string name="add_prompt">무엇을 해야 하나요?</string>
     <string name="add_adding">추가하는 중…</string>
     <string name="add_added">추가됨</string>

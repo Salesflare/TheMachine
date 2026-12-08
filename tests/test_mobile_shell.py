@@ -938,7 +938,25 @@ class WearOsCompanionTest(unittest.TestCase):
         self.assertIn('MainActivity.ROUTE_ADD', tile)
         self.assertIn('MainActivity.EXTRA_LAUNCH_KEY', tile)  # only our own tile opens the speech input at once
         # one press, speak, added: the words go through the phone (wear_add), queued on the watch while it's away
-        self.assertIn('RecognizerIntent.ACTION_RECOGNIZE_SPEECH', (self.WEAR_SRC / 'MainActivity.kt').read_text())
+        # it listens in our own screen (SpeechRecognizer, no system confirm step that turns into Search) and adds when
+        # speech ends; Keyboard and a watch without a recognizer or the mic get Wear's text input with a Send action
+        main = (self.WEAR_SRC / 'MainActivity.kt').read_text()
+        start = main[main.index('private fun startVoiceAdd()'):main.index('private fun startTextAdd()')]
+        self.assertIn('SpeechRecognizer.isRecognitionAvailable(this)', start)
+        self.assertIn('voiceAdd.start()', start)
+        self.assertIn('startTextAdd()', start)
+        session = (self.WEAR_SRC / 'VoiceAddSession.kt').read_text()
+        self.assertIn('RecognitionListener', session)
+        self.assertIn('RecognizerIntent.EXTRA_PARTIAL_RESULTS, true', session)
+        self.assertIn('override fun onResults(', session)
+        self.assertIn('!add(text)', session)
+        voice_input = (self.WEAR_SRC / 'VoiceAddInput.kt').read_text()
+        self.assertIn('RemoteInputIntentHelper.createActionRemoteInputIntent()', voice_input)
+        self.assertIn('setInputActionType(EditorInfo.IME_ACTION_SEND)', voice_input)
+        self.assertNotIn('IME_ACTION_SEARCH', voice_input)
+        text_add = main[main.index('private fun startTextAdd()'):]
+        self.assertLess(text_add.index('VoiceAddInput.remoteInput('), text_add.index('VoiceAddInput.speechRecognizer('))
+        self.assertIn('android.speech.RecognitionService', manifest)  # isRecognitionAvailable needs to see it
         self.assertIn('WatchStore.enqueueAdd(app, addId, text)', (self.WEAR_SRC / 'PhoneBridge.kt').read_text())
         self.assertIn('machine.act("wear_add"', (self.APP_SRC / 'WearBridgeLogic.kt').read_text())
         # the complication's tap opens Home, where the owner picks what to do

@@ -10,7 +10,7 @@ android {
         applicationId "computer.themachine.app"
         minSdk = 33 // Wear OS 4
         targetSdk = rootProject.ext.targetSdkVersion
-        versionCode 100012
+        versionCode 100014
         versionName "1.0"
     }
 
@@ -54,6 +54,7 @@ dependencies {
     implementation "androidx.wear.protolayout:protolayout:$wearProtolayoutVersion"
     implementation "androidx.wear.watchface:watchface-complications-data-source-ktx:$wearWatchfaceVersion"
     implementation "androidx.wear:wear-ongoing:$wearOngoingVersion"
+    implementation "androidx.wear:wear-input:$wearInputVersion"
     implementation "com.google.android.horologist:horologist-compose-layout:$horologistVersion"
     implementation "com.google.android.gms:play-services-wearable:$playServicesWearableVersion"
     implementation "org.jetbrains.kotlinx:kotlinx-coroutines-android:$coroutinesVersion"

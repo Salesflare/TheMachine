@@ -35,6 +35,8 @@
     <string name="todos_empty">Alles bij</string>
     <string name="todos_updating">Bijwerken…</string>
     <string name="add_todo">To-do toevoegen</string>
+    <string name="add_listening">Luistert…</string>
+    <string name="add_keyboard">Toetsenbord</string>
     <string name="add_prompt">Wat moet er gebeuren?</string>
     <string name="add_adding">Toevoegen…</string>
     <string name="add_added">Toegevoegd</string>

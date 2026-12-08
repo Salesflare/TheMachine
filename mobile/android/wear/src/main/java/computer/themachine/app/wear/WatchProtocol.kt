@@ -172,11 +172,13 @@ data class QueuedWatchAction(
 )
 
 /**
- * Add a to-do by voice: what the Added screen shows. Adding while the phone has it (queued: the phone is away, and it
+ * Add a to-do by voice: what the Add screen shows. Listening with the words so far and the voice level (0..1),
+ * Adding while the phone has it (queued: the phone is away, and it
  * goes when it's back), Added with the Machine's title, Undoing, Undone, or Failed with why.
  */
 sealed class AddUiState {
     data object Idle : AddUiState()
+    data class Listening(val partial: String = "", val level: Float = 0f) : AddUiState()
     data class Adding(val id: String, val text: String, val queued: Boolean = false) : AddUiState()
     data class Added(val id: String, val title: String) : AddUiState()
     data class Undoing(val id: String, val title: String) : AddUiState()

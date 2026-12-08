@@ -148,6 +148,33 @@ class WearScreenshotTest {
     }
 
     @Test
+    fun listeningShowsTheWordsSoFarWithKeyboard() {
+        renderRound("wear-add-listening.png") {
+            AddScreen(state = AddUiState.Listening("Call the plumber about", 0.6f), onUndo = {}, onDone = {}, onTryAgain = {})
+        }
+        rule.onNodeWithText("Listening…").assertIsDisplayed()
+        rule.onNodeWithText("Call the plumber about").assertIsDisplayed()
+        rule.onNodeWithText("Keyboard").assertIsDisplayed()
+    }
+
+    @Test
+    fun listeningBeforeWordsShowsThePrompt() {
+        renderRound("wear-add-listening-empty.png") {
+            AddScreen(state = AddUiState.Listening(), onUndo = {}, onDone = {}, onTryAgain = {})
+        }
+        rule.onNodeWithText("What needs doing?").assertIsDisplayed()
+    }
+
+    @Test
+    fun notHeardOffersTryAgainAndKeyboard() {
+        renderRound("wear-add-not-heard.png") {
+            AddScreen(state = AddUiState.Failed("Didn't catch that."), onUndo = {}, onDone = {}, onTryAgain = {})
+        }
+        rule.onNodeWithText("Try again").assertIsDisplayed()
+        rule.onNodeWithText("Keyboard").assertExists()
+    }
+
+    @Test
     fun talkLiveScreenRendersAndCaptures() {
         renderRound("wear-talk-live.png") {
             LiveTalkScreen(
