@@ -34,7 +34,6 @@ from machine.sources.exclusions import (CONNECTED_APPS, CONNECTED_APPS_VERSION, 
 from machine.sources.gmail import machine_notice
 from machine.sources.phone_calls import KIND as CALL_KIND
 from machine.sources.slack import slack_named, slack_raw_title
-from machine import stamps
 from machine.store import coverage_spans, event_versions, history as history_store, list_refs, row_sides
 from machine import kinds as event_kinds
 from machine.text import encoded, in_order, same_text
@@ -308,8 +307,7 @@ def forget_copied(db, kinds, accounts):
             db.execute('DELETE FROM "' + table + '" WHERE event_id IN (SELECT id FROM events WHERE ' + which + ')', args)
         elif 'account_id' in columns and accounts:
             db.execute('DELETE FROM "' + table + '" WHERE account_id IN (' + ','.join('?' * len(accounts)) + ')', accounts)
-    if db.execute('DELETE FROM events WHERE ' + which, args).rowcount:
-        stamps.removed(db)  # a Graph build computing meanwhile never publishes them back (nothing gone: no fence)
+    db.execute('DELETE FROM events WHERE ' + which, args)
     return True
 
 
@@ -335,7 +333,6 @@ def save_meeting_notes(db, write, keep=True):
         # not a version: notes the owner removed keep no earlier reading (cleared below)
         db.execute(f'UPDATE events SET deleted=1,version=version+1,ingested_at=?,{event_versions.FIRST_SEEN_KEPT} WHERE id=?', (now(), write[1]))
         event_versions.clear(db, write[1])
-        stamps.removed(db)  # a Graph build computing meanwhile never publishes them back
         from machine.store import action_outcomes  # what the owner did elsewhere that rested on them goes with them
         action_outcomes.drop_unproven(db, [write[1]])
         return {}
@@ -668,8 +665,6 @@ class EventsStore:
                     if how and not db.execute('SELECT deleted FROM events WHERE id=?', (old['id'],)).fetchone()[0]:
                         import experience  # it imports the store's modules
                         gone_found.update(experience.messages(db, [old['id']]))
-                    if event['deleted'] and not db.execute('SELECT deleted FROM events WHERE id=?', (old['id'],)).fetchone()[0]:
-                        stamps.removed(db)  # deleted at its source: a Graph build computing meanwhile never publishes it back
                     # The reading about to go is kept first, in this transaction: both or neither (event_versions.py)
                     if keeping:
                         event_versions.keep(db, old['id'], values[-1])
@@ -839,7 +834,6 @@ class EventsStore:
                         # table: a name sqlite_master lists, quoted as an identifier; the column is fixed
                         db.execute(f'DELETE FROM "{table.replace(chr(34), chr(34) * 2)}" WHERE event_id IN ({marks})', list(twins))
                 db.execute(f'DELETE FROM events WHERE id IN ({marks})', list(twins))
-                stamps.removed(db)  # a Graph build computing meanwhile never publishes links to the twins back
             db.execute('UPDATE events SET account_id=? WHERE account_id=?', (own_id, shared_id))
             for table in sorted(tables):
                 if table not in ('events', *keep_tables) and 'account_id' in tables[table]:

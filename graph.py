@@ -1126,17 +1126,17 @@ def _build(db, config, now, team=(), kin=None, locked=True, history=False):
     """Recompute graph_nodes, graph_links and graph_events. Returns a short summary. locked: in one write transaction
     throughout; else computed from a read snapshot and published only when no edit came meanwhile (Outdated)."""
     from machine.graph import setup  # a cycle at import time (setup imports graph)
-    temps = setup.temp_tables(db)
+    temps = set(setup.temp_tables(db))
     try:
         if locked:
             db.execute('BEGIN IMMEDIATE')
         return _build_in(db, config, now, team, kin, locked, history)
     except sqlite3.DatabaseError as error:
-        if not locked and error.sqlite_errorcode == sqlite3.SQLITE_AUTH:  # a write on the way (setup.reads_only): the next try locks
+        if not locked and getattr(error, 'sqlite_errorcode', None) == sqlite3.SQLITE_AUTH:  # a write on the way (setup.reads_only): the next try locks
             raise Outdated() from None
         raise
     finally:
-        setup.end(db, temps)
+        setup.end(db, temps, locked)
 
 
 def _build_in(db, config, now, team, kin, locked, history=False):

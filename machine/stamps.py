@@ -311,10 +311,23 @@ def _made_on(db, name, version):
 
 
 def removed(db):
-    """Something a running Graph build may have read is gone for good (work removal, an excluded source, a deletion at
-    its source): graph_edits moves, so that build never publishes it back (graph.build's publish fence). New mail stays
-    out of it: it only makes the next build run (the events counter)."""
+    """Something a running Graph build may have read is gone for good, beyond the messages watch_removals counts (work
+    removal of an account with no messages): graph_edits moves, so that build never publishes it back (graph.build's
+    publish fence). New mail stays out of it: it only makes the next build run (the events counter)."""
     try:
         db.execute('UPDATE graph_edits SET n=n+1 WHERE id=1')
     except sqlite3.OperationalError:  # no Graph built here yet
         pass
+
+
+REMOVALS = ('graph_removed_events_delete', 'graph_removed_events_update')
+
+
+def watch_removals(db, quiet_kinds):
+    """A message gone for good, however it goes (deleted, or marked deleted: an exclusion, a deletion at its source, an
+    undone to-do, a purge, any new path too) moves graph_edits, so a Graph build computing from an older read never
+    publishes it back. quiet_kinds: kinds no build reads (the owner's browsing). Made after graph_edits (graph._watch)."""
+    quiet = ','.join("'" + kind.replace("'", "''") + "'" for kind in quiet_kinds) or "''"  # fixed kind names, not values
+    for name, when in ((REMOVALS[0], f'AFTER DELETE ON events WHEN old.deleted=0 AND old.kind NOT IN ({quiet})'),
+                       (REMOVALS[1], f'AFTER UPDATE OF deleted ON events WHEN old.deleted=0 AND new.deleted!=0 AND old.kind NOT IN ({quiet})')):
+        db.execute(f'CREATE TRIGGER IF NOT EXISTS {name} {when} BEGIN UPDATE graph_edits SET n=n+1 WHERE id=1; END')

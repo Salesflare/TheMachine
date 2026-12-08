@@ -190,7 +190,11 @@ class Lock(unittest.TestCase):
         made = []
 
         def decorate(db, nodes, links):
-            db.execute('CREATE TEMP TABLE fold_probe(n INTEGER)')  # no IF NOT EXISTS: a leftover would stop the next try
+            db.execute('CREATE TEMP TABLE fold_a(id INTEGER PRIMARY KEY AUTOINCREMENT)')  # SQLite's temp.sqlite_sequence too
+            db.execute('CREATE TEMP TABLE fold_probe(n INTEGER REFERENCES fold_a(id))')  # no IF NOT EXISTS: a leftover would stop the next try
+            db.execute('INSERT INTO temp.fold_a DEFAULT VALUES')
+            db.execute('INSERT INTO temp.fold_probe(n) SELECT id FROM temp.fold_a')
+            db.execute('CREATE TEMP VIEW fold_seen AS SELECT n FROM temp.fold_probe')
             made.append(1)
             if len(made) == 1:  # the owner renames Kim meanwhile: this try's publish is turned back
                 with sqlite3.connect(self.path) as other:
@@ -198,9 +202,10 @@ class Lock(unittest.TestCase):
             return real(db, nodes, links)
         with patch.object(crm, 'decorate', decorate), self.store.connect() as db:
             db.isolation_level = None
+            self.assertEqual(db.execute('PRAGMA foreign_keys').fetchone()[0], 1)  # a parent dropped before its child fails
             graph.build(db, tg.CONFIG, NOW.isoformat())
             self.assertEqual(len(made), 2)
-            self.assertEqual(db.execute("SELECT COUNT(*) FROM temp.sqlite_master WHERE name='fold_probe'").fetchone()[0], 0)
+            self.assertEqual(db.execute("SELECT name FROM temp.sqlite_master WHERE name LIKE 'fold%'").fetchall(), [])
 
     def test_the_owners_word_on_an_address_a_domain_or_a_linked_number_meanwhile_fences_the_build(self):
         import own_addresses
@@ -243,6 +248,19 @@ class Lock(unittest.TestCase):
             core.exclude_sources(db, 'work', [source])
             db.commit()
         self.assertEqual(edits(), start + 2)
+        with self.store.connect() as db:  # any path, a new one too: SQL straight on the table moves it all the same
+            first, second = [r[0] for r in db.execute("SELECT id FROM events WHERE kind='gmail.message' AND deleted=0 ORDER BY id LIMIT 2")]
+            db.execute('UPDATE events SET deleted=1 WHERE id=?', (first,))
+            db.execute('UPDATE events SET deleted=1 WHERE id=?', (first,))  # already gone: no second move
+            db.execute('DELETE FROM events WHERE id=?', (first,))
+            db.execute('DELETE FROM events WHERE id=?', (second,))
+            db.commit()
+        self.assertEqual(edits(), start + 4)
+        self.add({**mail(1, 'Ann Bell <ann@client.example>', 'sam@acme.com'), 'kind': 'browser.visit', 'source_id': 'visit-1'})
+        with self.store.connect() as db:  # the owner's browsing, which no build reads, never does
+            self.assertEqual(db.execute("DELETE FROM events WHERE kind='browser.visit'").rowcount, 1)
+            db.commit()
+        self.assertEqual(edits(), start + 4)
 
     def test_a_build_writes_only_what_changed(self):
         self.build()

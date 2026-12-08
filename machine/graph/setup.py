@@ -14,6 +14,7 @@ import sqlite3
 import graph
 import own_addresses
 from machine import stamps
+from machine.kinds import BROWSING
 
 # What a build reads besides events (counted by events_shared: what a message shows, not the review's bookkeeping on it)
 GRAPH_INPUTS = tuple(sorted({
@@ -44,13 +45,10 @@ def prepare(db, config, signals, team, now, locked, fence=None):
     derived from them (Outdated: the build reads them again)."""
     ours = 0
     found = own_addresses.evidence(config, signals)
-    if locked or unwatched(db) or unusable_profiles(db) or own_addresses.unsaved(
+    if locked or unusable_profiles(db) or own_addresses.unsaved(  # the counters: before_signals
             db, own_addresses.detect(config, own_addresses.fetched(db, config), found, team)):
         if not locked:
             db.execute('BEGIN IMMEDIATE')
-        graph._watch(db)
-        stamps.watch(db, GRAPH_INPUTS)
-        stamps.watch_events_shared(db)
         start = _fenced(db, locked, fence, ours)
         own_addresses.refresh(db, config, signals, team, now, found)  # the owner's own addresses, before anyone is told apart from them
         graph._drop_unusable_profiles(db)
@@ -74,18 +72,23 @@ def prepare(db, config, signals, team, now, locked, fence=None):
 
 
 def temp_tables(db):
-    """The connection's temp tables before a build: the ones the build makes go when it ends (end)."""
-    return {r[0] for r in db.execute("SELECT name FROM temp.sqlite_master WHERE type='table'")}
+    """The connection's temp tables and views, newest last (SQLite's own, like sqlite_sequence, aside): the ones a
+    build makes go when it ends (end)."""
+    return [(r[0], r[1]) for r in db.execute("SELECT type,name FROM temp.sqlite_master WHERE type IN ('table','view') "
+                                             "AND name NOT LIKE 'sqlite\\_%' ESCAPE '\\' ORDER BY rowid")]
 
 
-def end(db, temps):
-    """However a try ends (published, Outdated, an error): writes allowed again, its transaction closed, and the temp
-    tables it made dropped, also those an unlocked try committed before its publish check, so the next try starts clean."""
-    db.set_authorizer(None)
+def end(db, temps, locked):
+    """However a try ends (published, Outdated, an error): writes allowed again when this try forbade them (an unlocked
+    build needs a connection with no authorizer of its own), its transaction closed, and the temp tables and views it
+    made dropped, newest first (a view before what it reads, a child before its parent), also those an unlocked try
+    committed before its publish check, so the next try starts clean."""
+    if not locked:
+        db.set_authorizer(None)
     if db.in_transaction:
         db.execute('ROLLBACK')
-    for name in sorted(temp_tables(db) - temps):
-        db.execute('DROP TABLE IF EXISTS temp."' + name.replace('"', '""') + '"')  # a name sqlite_master lists
+    for kind, name in reversed([t for t in temp_tables(db) if t not in temps]):
+        db.execute(f'DROP {kind.upper()} IF EXISTS temp."' + name.replace('"', '""') + '"')  # what sqlite_master lists
 
 
 def _fenced(db, locked, fence, ours):
@@ -93,8 +96,7 @@ def _fenced(db, locked, fence, ours):
     signals were read."""
     edits = graph._edits(db)
     if not locked and fence is not None and edits != fence + ours:
-        db.execute('ROLLBACK')
-        raise graph.Outdated()
+        raise graph.Outdated()  # rolled back as the try ends (end)
     return edits
 
 
@@ -113,7 +115,7 @@ def unwatched(db):
         return True
     return any(f'graph_edit_{t}_insert' not in made for t in graph.GRAPH_WATCHED if t in tables) \
         or any(f'stamp_{t}_insert' not in made for t in GRAPH_INPUTS if t in tables) \
-        or 'stamp_events_shared_insert' not in made
+        or 'stamp_events_shared_insert' not in made or ('events' in tables and not set(stamps.REMOVALS) <= made)
 
 
 def counters(db, signals_at=None):
@@ -141,6 +143,8 @@ def before_signals(db, locked):
         graph._watch(db)
         stamps.watch(db, GRAPH_INPUTS)
         stamps.watch_events_shared(db)
+        if 'events' in {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}:
+            stamps.watch_removals(db, BROWSING)
         if not locked:
             db.execute('COMMIT')
     return stamps.counter(db, 'events_shared'), graph._edits(db)

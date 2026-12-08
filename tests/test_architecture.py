@@ -724,25 +724,6 @@ class Architecture(unittest.TestCase):
         self.assertEqual(sorted(read - set(graph.GRAPH_WATCHED) - {'org_profiles'}), [])
         self.assertEqual(sorted(set(setup.OWNER_TABLES) - set(graph.GRAPH_WATCHED)), [])
 
-    def test_every_removal_of_a_message_fences_a_running_graph_build(self):
-        """A message that goes for good (deleted, or marked deleted) may already be in a Graph build computing from an
-        older read: the function that removes it calls stamps.removed, so that build never publishes it back
-        (graph.build's publish fence). New mail never does: it only makes the next build run."""
-        removal = re.compile(r'DELETE\s+FROM\s+"?events"?(?![\w"])|UPDATE\s+events\s+SET\s+deleted\s*=\s*1', re.I)
-        missing = []
-        for name in python_files(tests=False):
-            source = (ROOT / name).read_text(encoding='utf-8')
-            if not removal.search(source):
-                continue
-            for node in nodes(name):
-                if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and not any(
-                        isinstance(inner, (ast.FunctionDef, ast.AsyncFunctionDef)) and inner is not node and removal.search(ast.get_source_segment(source, inner) or '')
-                        for inner in ast.walk(node)):
-                    body = ast.get_source_segment(source, node) or ''
-                    if removal.search(body) and 'stamps.removed(' not in body:
-                        missing.append(f'{name}:{node.lineno} {node.name}')
-        self.assertEqual(missing, [], 'these remove messages without stamps.removed(db) in the same function')
-
     def test_only_the_owner_writes_a_table(self):
         creates, writes = schema_and_writes()
         for table, modules in sorted(writes.items()):
