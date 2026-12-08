@@ -927,7 +927,16 @@ class WearOsCompanionTest(unittest.TestCase):
         self.assertIn('FOREGROUND_SERVICE_TYPE_MICROPHONE', service)
         self.assertIn('store.bind(sessionId, pairing)', service)
         self.assertIn('logic(app).flushSession(null, sessionId)', (self.APP_SRC / 'PhoneRecorder.kt').read_text())
-        for name in ('PhoneRecorderService.kt', 'PhoneRecorder.kt', 'PhoneRecording.kt', 'RecordActivity.kt'):
+        # Quick Settings and the home-screen widget only open that screen; only the system binds the tile
+        tile = (self.APP_SRC / 'RecordTile.kt').read_text()
+        self.assertNotIn('PhoneRecorderService', tile)
+        self.assertIn('Intent(this, RecordActivity::class.java)', tile)
+        self.assertIn('Intent(context, RecordActivity::class.java)', tile)
+        self.assertIn('android:name=".RecordTile"', manifest)
+        self.assertIn('android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"', manifest)
+        self.assertRegex(manifest, r'android:name="\.RecordWidget"\s+android:label="@string/record_meeting"\s+android:exported="false"')
+        self.assertIn('android:updatePeriodMillis="0"', (MOBILE / 'android/app/src/main/res/xml/record_widget.xml').read_text())
+        for name in ('PhoneRecorderService.kt', 'PhoneRecorder.kt', 'PhoneRecording.kt', 'RecordActivity.kt', 'RecordTile.kt'):
             self.assertNotRegex((self.APP_SRC / name).read_text(), r'\bLog\.|printStackTrace|System\.(out|err)', name)
         # Every phone language has the recorder's strings, translated
         res = MOBILE / 'android/app/src/main/res'

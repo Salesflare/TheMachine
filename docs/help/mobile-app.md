@@ -61,7 +61,7 @@ The Android app can also bring your phone's notifications to your Machine, so me
 
 ## Record meeting notes (Android)
 
-Touch and hold The Machine's icon and tap **Record meeting**. The screen reminds you to tell the people in the meeting that you're recording. Recording starts only when you tap **Start recording**.
+Touch and hold The Machine's icon and tap **Record meeting**, or add the **Record meeting** tile to Quick Settings or the widget to your home screen. The screen reminds you to tell the people in the meeting that you're recording. Recording starts only when you tap **Start recording**.
 
 It keeps recording with the screen off or in another app. The notification shows the time, **Pause** or **Resume**, and **Stop**. A call pauses it, and it goes on when the call ends. Up to 2 hours of audio.
 

@@ -276,7 +276,8 @@ functionality). READ_SMS has no CRM exception, and texts already come in through
 
 ## Record meeting (Android)
 
-The launcher shortcut **Record meeting** opens `RecordActivity`: the watch's consent line, then **Start recording**,
+The launcher shortcut **Record meeting**, the Quick Settings tile (`RecordTile`, on while it records) and the 1x1
+home-screen widget (`RecordWidget`, no timed updates) only open `RecordActivity`: the watch's consent line, then **Start recording**,
 which alone starts `PhoneRecorderService` (foreground `microphone` service, ongoing notification with the time
 recorded, **Pause** or **Resume**, and **Stop**). It records the watch's format (`PhoneRecording.kt`: 30-second
 16 kHz mono 16-bit WAV clips, at most 2 hours of audio), pauses its microphone while the phone is in a call
