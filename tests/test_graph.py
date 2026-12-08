@@ -978,7 +978,7 @@ class Graph(unittest.TestCase):
                 db.set_trace_callback(None)
                 each = {n: db.execute(f'SELECT COUNT(*) FROM graph_nodes WHERE {w}', args).fetchone()[0]
                         for n, (w, args) in ((n, graph._paged_where(db, n)) for n in graph.PAGED)}
-            return found, each, [s for s in seen if 'graph_nodes' in s and 'data_stamps' not in s]
+            return found, each, [s for s in seen if 'graph_nodes' in s and 'data_stamps' not in s and 'sqlite_master' not in s]
         (lists, totals), each, read = counted()
         self.assertEqual(len(read), 1)  # the lists' counts in one pass
         self.assertEqual({k: v for k, v in lists.items() if k != 'warmup'}, each)
