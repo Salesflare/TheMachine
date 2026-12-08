@@ -8,7 +8,7 @@ order: 13
 ---
 ## What it reads
 
-Your inbox and your Sent folder: the last 7 days when you connect, then everything new. Mail you send counts too, so it learns how you write and what you promised. Other folders aren't read.
+Your inbox and your Sent folder: the last 7 days when you connect, then everything new. New mail reaches your Machine within seconds when your provider supports it (most do), else within 5 minutes. Mail you send counts too, so it learns how you write and what you promised. Other folders aren't read.
 
 Nothing is changed in your mailbox, apart from a copy of what The Machine sends, in your Sent folder. Mail isn't marked read.
 

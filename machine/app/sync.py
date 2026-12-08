@@ -906,6 +906,8 @@ class SyncApp:
     def collector(self, account, at_once=False):
         """at_once: changed while the app runs (WorkersApp.swap_accounts: signed in again, moved), it reads at once."""
         source = self.slack_source(account) if account.get('service') == 'slack' else None
+        if account.get('service') == 'imap' and not account.get('shared') and self.__dict__.get('collector_wakes') is not None:
+            threading.Thread(target=self.imap_idler, args=(account,), name='imap-idle', daemon=True).start()  # new mail at once
         report = sync_report_service(account)  # the service, never the id; own:<service> for an owner's own connector
         try:
             wait = 0 if at_once else self.resume_wait(account)

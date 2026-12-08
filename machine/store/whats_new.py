@@ -33,6 +33,9 @@ import i18n
 from timeutil import local_day, local_tz, now
 
 ENTRIES = [
+    {'id': 'imap-mail-at-once', 'date': '2026-12-08', 'weight': 1, 'title': 'Other email arrives at once',
+     'text': 'New mail in a mailbox connected as Other email now reaches your Machine within seconds, when your provider supports it.',
+     'art': 'mail'},
     {'id': 'talk-cleanup-picks', 'date': '2026-12-08', 'weight': 2, 'title': 'Sort spam and newsletters by voice',
      'text': 'In Talk, say "all spam" or "keep the second one". It reads your picks back and saves them after your yes.',
      'art': 'siri'},

@@ -20,6 +20,7 @@ import email.policy
 import hashlib
 import imaplib
 import re
+import select
 import socket
 import ssl
 import threading
@@ -778,6 +779,85 @@ def gmail_call(config, credential, account, method, params):
         raise
     except Exception as error:  # noqa: BLE001 - imaplib, the socket, TLS: all as content-free labels
         raise failure(error) from None
+
+
+# New mail at once: IMAP IDLE (RFC 2177) on a connection of its own, since the kept one above reads between its waits.
+# The server tells it of each new message in INBOX (* n EXISTS), which wakes the account's read; the IDLE is ended and
+# sent again every IDLE_SECONDS (servers may drop one after 30 minutes). A server without IDLE keeps the 5-minute reads.
+IDLE_SECONDS = 25 * 60
+IDLE_LOOK = 30  # seconds: how often a waiting IDLE checks it should still go on
+EXISTS = re.compile(rb'\* \d+ EXISTS', re.I)
+
+
+class _Lines:
+    """The IDLE connection's lines, read straight from its socket with a time limit (imaplib's own reads have none)."""
+    def __init__(self, sock):
+        self.sock, self.buffer = sock, b''
+
+    def get(self, seconds):
+        """The next line, or None when none came within `seconds`. A closed connection raises imap_network."""
+        end = time.monotonic() + seconds
+        while b'\r\n' not in self.buffer:
+            if not (getattr(self.sock, 'pending', None) and self.sock.pending()):  # TLS holds decrypted bytes of its own
+                left = end - time.monotonic()
+                if left <= 0 or not select.select([self.sock], [], [], left)[0]:
+                    return None
+            data = self.sock.recv(65536)
+            if not data:
+                raise ImapError('imap_network')
+            self.buffer += data
+        line, _, self.buffer = self.buffer.partition(b'\r\n')
+        return line
+
+
+def idle(config, credential, account, wake, running):
+    """Waits for new mail in INBOX and calls wake() for each that comes in, while running() holds; then logs out.
+    'unsupported' when the server has no IDLE. Raises ImapError (a refused login counts as the reads' do, login_failure)."""
+    try:
+        password = credential(config, account['credential']) if account.get('credential') else ''
+    except (OSError, KeyError):
+        raise ImapError('imap_password_missing') from None
+    conn = open_connection(account, password)
+    try:
+        offered = b' '.join(d for d in _ok(conn.capability()) if isinstance(d, bytes)).upper().split()
+        if b'IDLE' not in offered:
+            return 'unsupported'
+        _ok(conn.select('INBOX', readonly=True))  # EXAMINE: nothing marked read
+        lines, rounds = _Lines(conn.sock), 0
+        while running():
+            rounds += 1
+            tag = b'IDLE%d' % rounds
+            conn.send(tag + b' IDLE\r\n')
+            answer = lines.get(TIMEOUT)
+            if answer is None or not answer.startswith(b'+'):
+                raise ImapError('imap_refused')
+            end = time.monotonic() + IDLE_SECONDS
+            while running() and (left := end - time.monotonic()) > 0:
+                line = lines.get(min(left, IDLE_LOOK))
+                if line is None:
+                    continue
+                if EXISTS.fullmatch(line):
+                    wake()
+                elif line.upper().startswith(b'* BYE'):
+                    raise ImapError('imap_network')
+            conn.send(b'DONE\r\n')
+            while True:
+                line = lines.get(TIMEOUT)
+                if line is None:
+                    raise ImapError('imap_network')
+                if line.startswith(tag + b' '):
+                    if not line[len(tag) + 1:].upper().startswith(b'OK'):
+                        raise ImapError('imap_refused')
+                    break
+                if EXISTS.fullmatch(line):  # came in as it ended
+                    wake()
+        return 'stopped'
+    except ImapError:
+        raise
+    except Exception as error:  # noqa: BLE001 - imaplib, the socket, TLS: all as content-free labels
+        raise failure(error) from None
+    finally:
+        _close(conn)
 
 
 def check(config, credential, account):
