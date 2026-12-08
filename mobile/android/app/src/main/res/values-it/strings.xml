@@ -18,4 +18,6 @@
     <string name="calls_agree">Accetto</string>
     <string name="sync_channel">Sincronizzazione</string>
     <string name="sync_repair">Associa di nuovo questo telefono</string>
+    <string name="wear_talk_channel">Talk sull’orologio</string>
+    <string name="wear_talk_on">Talk dall’orologio è attivo</string>
 </resources>

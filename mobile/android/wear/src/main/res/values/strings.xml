@@ -92,4 +92,7 @@
     <string name="tile_todos_desc">Your top 3 to-dos from The Machine</string>
     <string name="complication_label">To-dos</string>
     <string name="complication_empty">All clear</string>
+    <string name="talk_reconnecting">Reconnecting…</string>
+    <string name="talk_open_elsewhere">Talk is open on another device.</string>
+    <string name="talk_take_over">End it and start here</string>
 </resources>

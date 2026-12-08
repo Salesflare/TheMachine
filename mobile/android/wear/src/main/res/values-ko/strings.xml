@@ -91,4 +91,7 @@
     <string name="tile_todos_desc">The Machine의 상위 할 일 3개</string>
     <string name="complication_label">할 일</string>
     <string name="complication_empty">모두 완료했어요</string>
+    <string name="talk_reconnecting">다시 연결 중…</string>
+    <string name="talk_open_elsewhere">Talk가 다른 기기에서 열려 있어요.</string>
+    <string name="talk_take_over">종료하고 여기서 시작</string>
 </resources>

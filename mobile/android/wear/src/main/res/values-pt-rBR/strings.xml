@@ -93,4 +93,7 @@
     <string name="tile_todos_desc">Suas 3 principais tarefas da The Machine</string>
     <string name="complication_label">Tarefas</string>
     <string name="complication_empty">Tudo em dia</string>
+    <string name="talk_reconnecting">Reconectando…</string>
+    <string name="talk_open_elsewhere">O Talk está aberto em outro dispositivo.</string>
+    <string name="talk_take_over">Encerrar e começar aqui</string>
 </resources>

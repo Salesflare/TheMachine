@@ -23,4 +23,6 @@
     <string name="calls_agree">Agree</string>
     <string name="sync_channel">Syncing</string>
     <string name="sync_repair">Pair this phone again</string>
+    <string name="wear_talk_channel">Talk on your watch</string>
+    <string name="wear_talk_on">Talk from your watch is on</string>
 </resources>

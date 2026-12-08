@@ -31,6 +31,7 @@ class WearTalkSessionLogicTest {
         var startTodoId: String = ""
         var startTodoTitle: String = ""
         var startLanguages: List<String> = emptyList()
+        var startReplace: Boolean? = null
 
         override fun start(
             main: Boolean,
@@ -38,7 +39,9 @@ class WearTalkSessionLogicTest {
             todoTitle: String,
             languages: List<String>,
             callbacks: WearTalkSessionLogic.HostCallbacks,
+            replace: Boolean,
         ) {
+            startReplace = replace
             startMain = main
             startTodoId = todoId
             startTodoTitle = todoTitle
@@ -248,6 +251,102 @@ class WearTalkSessionLogicTest {
         }
     }
 
+    private class Pipe {
+        val watchOut = PipedOutputStream()
+        val phoneIn = PipedInputStream(watchOut, 65_536)
+        val phoneOut = PipedOutputStream()
+        val watchIn = PipedInputStream(phoneOut, 65_536)
+
+        fun drop() {
+            watchOut.close()
+            watchIn.close()
+        }
+    }
+
+    @Test
+    fun aDroppedChannelResumesTheSameTalkAndOnlyAnUnansweredDropEndsIt() {
+        val host = FakeTalkHost()
+        val finished = CountDownLatch(1)
+        val sessions = WearTalkSessions(
+            create = { WearTalkSessionLogic({ true }, host, ::simpleParse, ::simpleEncode, onFinished = { finished.countDown() }, resumeGraceMs = 1_500) },
+            parseJson = ::simpleParse,
+            encodeJson = ::simpleEncode,
+        )
+        val first = Pipe()
+        val runner = Thread { sessions.handle("talk_aaaaaaaaaaaa", first.phoneIn, first.phoneOut) }.apply { start() }
+        WearTalkProtocol.writeJsonFrame(first.watchOut, 0, 1, """{"op":"start","main":true,"replace":true}""")
+        assertTrue(host.started.await(5, TimeUnit.SECONDS))
+        assertEquals(true, host.startReplace) // the owner's "End it and start here" reaches the Machine's start
+        val cb = host.callbacksRef.get()!!
+        cb.onStateJson("""{"op":"state","state":"live","main":true,"muted":false}""")
+        assertTrue(WearTalkProtocol.readFrame(first.watchIn)!!.jsonText().contains("live"))
+
+        // The watch's channel drops: the Talk stays (host open), and audio meanwhile goes nowhere
+        first.drop()
+        Thread.sleep(200)
+        cb.onAudio(ByteArray(640))
+        assertFalse(host.closed.get())
+
+        // A new channel for the same session: the last state comes again at once, then audio flows both ways
+        val second = Pipe()
+        val resumer = Thread { sessions.handle("talk_aaaaaaaaaaaa", second.phoneIn, second.phoneOut) }.apply { start() }
+        WearTalkProtocol.writeJsonFrame(second.watchOut, 0, 2, """{"op":"resume"}""")
+        val again = WearTalkProtocol.readFrame(second.watchIn)!!
+        assertTrue(again.jsonText().contains("\"live\""))
+        val mic = ByteArray(1280) { 3 }
+        WearTalkProtocol.writeFrame(second.watchOut, WearTalkProtocol.TYPE_AUDIO_PCM16, 1, 3, mic)
+        cb.onAudio(ByteArray(1280) { 5 })
+        assertEquals(WearTalkProtocol.TYPE_AUDIO_PCM16, WearTalkProtocol.readFrame(second.watchIn)!!.type)
+        val deadline = System.currentTimeMillis() + 3000
+        while (host.audioReceived.isEmpty() && System.currentTimeMillis() < deadline) Thread.sleep(5)
+        assertArrayEquals(mic, host.audioReceived.last())
+        assertTrue(sessions.busy())
+
+        // A resume for another session is told it's gone (the watch says the connection was lost)
+        val stranger = Pipe()
+        val strangerThread = Thread { sessions.handle("talk_bbbbbbbbbbbb", stranger.phoneIn, stranger.phoneOut) }.apply { start() }
+        WearTalkProtocol.writeJsonFrame(stranger.watchOut, 0, 4, """{"op":"resume"}""")
+        assertTrue(WearTalkProtocol.readFrame(stranger.watchIn)!!.jsonText().contains("gone"))
+        strangerThread.join(3000)
+
+        // Dropped again and nobody comes back within the grace: the Talk ends, the Machine's side with it
+        second.drop()
+        assertTrue(finished.await(5, TimeUnit.SECONDS))
+        assertTrue(host.closed.get())
+        runner.join(3000)
+        resumer.join(3000)
+        assertFalse(runner.isAlive)
+        assertFalse(resumer.isAlive)
+        assertFalse(sessions.busy())
+    }
+
+    @Test
+    fun aNewStartFromTheWatchReplacesTheTalkItLost() {
+        val hosts = CopyOnWriteArrayList<FakeTalkHost>()
+        val sessions = WearTalkSessions(
+            create = { WearTalkSessionLogic({ true }, FakeTalkHost().also { hosts.add(it) }, ::simpleParse, ::simpleEncode, resumeGraceMs = 60_000) },
+            parseJson = ::simpleParse,
+            encodeJson = ::simpleEncode,
+        )
+        val old = Pipe()
+        Thread { sessions.handle("talk_cccccccccccc", old.phoneIn, old.phoneOut) }.start()
+        WearTalkProtocol.writeJsonFrame(old.watchOut, 0, 1, """{"op":"start","main":true}""")
+        while (hosts.isEmpty()) Thread.sleep(5)
+        assertTrue(hosts[0].started.await(5, TimeUnit.SECONDS))
+        old.drop() // lost, and its grace is long
+
+        val fresh = Pipe()
+        Thread { sessions.handle("talk_dddddddddddd", fresh.phoneIn, fresh.phoneOut) }.start()
+        WearTalkProtocol.writeJsonFrame(fresh.watchOut, 0, 1, """{"op":"start","main":true}""")
+        while (hosts.size < 2) Thread.sleep(5)
+        assertTrue(hosts[1].started.await(5, TimeUnit.SECONDS))
+        val deadline = System.currentTimeMillis() + 3000
+        while (!hosts[0].closed.get() && System.currentTimeMillis() < deadline) Thread.sleep(5)
+        assertTrue("the lost Talk is ended (and with it the Machine's side)", hosts[0].closed.get())
+        assertFalse(hosts[1].closed.get())
+        WearTalkProtocol.writeJsonFrame(fresh.watchOut, 1, 2, """{"op":"end"}""")
+    }
+
     @Test
     fun measuresFullDuplexFrameRoundTripLatencyOverPipedStreams() {
         val watchOut = PipedOutputStream()
@@ -259,7 +358,7 @@ class WearTalkSessionLogicTest {
         val echoHost = object : WearTalkSessionLogic.TalkHost {
             val started = CountDownLatch(1)
             @Volatile var cb: WearTalkSessionLogic.HostCallbacks? = null
-            override fun start(main: Boolean, todoId: String, todoTitle: String, languages: List<String>, callbacks: WearTalkSessionLogic.HostCallbacks) {
+            override fun start(main: Boolean, todoId: String, todoTitle: String, languages: List<String>, callbacks: WearTalkSessionLogic.HostCallbacks, replace: Boolean) {
                 cb = callbacks
                 started.countDown()
             }

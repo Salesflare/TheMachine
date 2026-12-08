@@ -94,4 +94,7 @@
     <string name="tile_todos_desc">Три главные задачи из The Machine</string>
     <string name="complication_label">Задачи</string>
     <string name="complication_empty">Всё готово</string>
+    <string name="talk_reconnecting">Переподключение…</string>
+    <string name="talk_open_elsewhere">Talk открыт на другом устройстве.</string>
+    <string name="talk_take_over">Завершить и начать здесь</string>
 </resources>

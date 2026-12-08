@@ -92,4 +92,7 @@
     <string name="tile_todos_desc">Je top 3 to-do\'s van The Machine</string>
     <string name="complication_label">To-do\'s</string>
     <string name="complication_empty">Alles bij</string>
+    <string name="talk_reconnecting">Opnieuw verbinden…</string>
+    <string name="talk_open_elsewhere">Talk staat open op een ander apparaat.</string>
+    <string name="talk_take_over">Daar stoppen en hier starten</string>
 </resources>

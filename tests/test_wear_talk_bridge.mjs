@@ -12,6 +12,8 @@ const {chromium} = await import('./browser.mjs');
 //   instant barge-in, draft_seen stays off, goodbye ends cleanly.
 // - Per-to-do Talk: starts with suggestion_id, hits 10-minute limit and notifies watch.
 // - WebAudio PCM16 loopback: measures real watch -> AudioContext -> MediaStream -> AudioContext -> watch latency.
+// - Open on a computer: busy, then "End it and start here" (replace); release ends the Machine's side.
+// - Jittery packet arrivals play through the playout buffer without gaps or clicks.
 const dashboard = await dashboardPage();
 const bridgeSource = await readFile(new URL('../mobile/android/app/src/main/assets/wear-talk-bridge.js', import.meta.url), 'utf8');
 const now = new Date().toISOString();
@@ -34,7 +36,7 @@ const statusPayload = () => ({
 });
 
 const actions = [];
-let focus = null, asked = null;
+let focus = null, asked = null, openWhere = '';
 const server = createServer(async (req, res) => {
   let body = '';
   for await (const c of req) body += c;
@@ -55,7 +57,7 @@ const server = createServer(async (req, res) => {
         turn: {type: 'semantic_vad', eagerness: 'low', create_response: true, interrupt_response: true},
         notes: {queued: 'Joins.', done: 'Done: {answer}', stopped: 'Stopped.', again: 'Say that again?', sent: 'Sent.', not_sent: 'Not sent.'},
       }),
-      talk_status: () => ({ready: true, limit: 600, warn: 540}),
+      talk_status: () => ({ready: true, limit: 600, warn: 540, ...(a.open ? {open: openWhere} : {})}),
       talk_offer: () => ({sdp: 'v=0\r\nanswer\r\n'}),
       talk_focus: () => { focus = a.suggestion_id; asked = null; return {ok: true}; },
       talk_line: () => ({ok: true}),
@@ -206,7 +208,7 @@ try {
     const t0 = performance.now();
     const tone = new Int16Array(320);
     for (let i = 0; i < 320; i++) tone[i] = Math.round(Math.sin((2 * Math.PI * 440 * i) / 16000) * 16000);
-    for (let f = 0; f < 6; f++) {
+    for (let f = 0; f < 15; f++) { // 300 ms: past the jitter buffer's start (80 ms and one audio callback)
       __fromWatch(tone.buffer.slice(0));
       await new Promise(r => setTimeout(r, 20));
     }
@@ -257,6 +259,62 @@ try {
   // Advance clock past 10 minutes -> ends cleanly with limit message
   await page.evaluate(() => { window.__skew += 605000; __say({type: 'response.done', response: {id: 'rlim', status: 'completed'}}); });
   await page.waitForFunction(() => window.__watchEvents.some(e => e.type === 'ended' && e.reason === 'limit' && e.message.includes('10 minutes')));
+
+  // --- 3. Open on a computer: the watch is asked (busy), and "End it and start here" replaces it ---
+  await page.evaluate(() => { window.__watchEvents.length = 0; });
+  openWhere = 'page';
+  const startsBefore = actions.filter(a => a.action === 'talk_start').length;
+  await page.evaluate(() => __fromWatch({op: 'start', main: true, todo_id: '', languages: ['en']}));
+  await page.waitForFunction(() => window.__watchEvents.some(e => e.type === 'state' && e.state === 'busy'));
+  assert.equal(actions.filter(a => a.action === 'talk_start').length, startsBefore, 'busy elsewhere: no start without the owner');
+  await page.evaluate(() => __fromWatch({op: 'start', main: true, todo_id: '', languages: ['en'], replace: true}));
+  await page.waitForFunction(() => window.__watchEvents.some(e => e.type === 'state' && e.state === 'live'));
+  const replaced = actions.filter(a => a.action === 'talk_start').at(-1);
+  assert.equal(replaced.args.replace, true);
+  assert.equal(replaced.args.surface, 'wear');
+  openWhere = '';
+
+  // --- 4. The watch is gone for good: the phone releases the Talk, the Machine's side with it, before the page closes ---
+  const endsBefore = actions.filter(a => a.action === 'talk_end').length;
+  await page.evaluate(() => __fromWatch({op: 'release'}));
+  await page.waitForFunction(() => window.__watchEvents.some(e => e.type === 'released'));
+  const ended = actions.filter(a => a.action === 'talk_end');
+  assert.ok(ended.length > endsBefore && ended.at(-1).args.id === 'feedfeedfeedfeed', 'release ends the Talk on the Machine');
+
+  // --- 5. Jittery arrivals: the playout buffer plays a tone through bursts without gaps or clicks ---
+  const jitter = await page.evaluate(() => {
+    const rate = 16000, block = 1024, packet = 640, packets = 150;
+    const buf = window.__wearTalkPlayout(rate, block);
+    let seed = 7;
+    const rand = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
+    let prev = 0;
+    const arrivals = Array.from({length: packets}, (_, k) => (prev = Math.max(prev, k * 40 + Math.floor(rand() * 61))));
+    const out = [];
+    const chunk = new Float32Array(block);
+    let next = 0, phase = 0;
+    const endMs = packets * 40 + 400;
+    for (let t = 0; t <= endMs; t++) {
+      while (next < packets && arrivals[next] <= t) {
+        for (let i = 0; i < packet; i++) buf.push(0.5 * Math.sin((2 * Math.PI * 440 * phase++) / rate));
+        next++;
+      }
+      if (t % 64 === 0) { buf.pull(chunk); out.push(...chunk); }
+    }
+    const first = out.findIndex(x => x !== 0);
+    let last = out.length - 1;
+    while (last > 0 && Math.abs(out[last]) < 1e-9) last--;
+    let maxStep = 0, flat = 0, longestFlat = 0;
+    for (let i = first + 1; i <= last; i++) {
+      maxStep = Math.max(maxStep, Math.abs(out[i] - out[i - 1]));
+      flat = out[i] === 0 ? flat + 1 : 0;
+      longestFlat = Math.max(longestFlat, flat);
+    }
+    return {underruns: buf.underruns, maxStep, longestFlat, played: last - first + 1, sent: packets * packet};
+  });
+  assert.equal(jitter.underruns, 1, `only the end runs dry: ${JSON.stringify(jitter)}`);
+  assert.ok(jitter.maxStep < 0.1, `no click: ${JSON.stringify(jitter)}`); // a 440 Hz tone at 0.5 steps at most 0.087
+  assert.ok(jitter.longestFlat < 2, `no gap: ${JSON.stringify(jitter)}`);
+  assert.ok(jitter.played >= jitter.sent - 64, `all of it plays: ${JSON.stringify(jitter)}`);
 
   assert.deepEqual(pageErrors, []);
   console.log(`wear talk bridge ok (WebAudio loopback ${audioRttMs} ms)`);

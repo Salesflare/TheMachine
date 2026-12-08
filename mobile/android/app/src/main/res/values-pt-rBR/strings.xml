@@ -18,4 +18,6 @@
     <string name="calls_agree">Concordo</string>
     <string name="sync_channel">Sincronização</string>
     <string name="sync_repair">Pareie este celular de novo</string>
+    <string name="wear_talk_channel">Talk no seu relógio</string>
+    <string name="wear_talk_on">Talk do seu relógio está ativo</string>
 </resources>

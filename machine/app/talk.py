@@ -123,7 +123,14 @@ class TalkApp:
         the audio goes directly between the browser and OpenAI."""
         env = self.talk_env()
         if name == 'talk_status':
-            return self.talk_view(check=True)
+            view = self.talk_view(check=True)
+            if args.get('open'):
+                # Where the main conversation (or this to-do's) is open now: 'wear', 'page' or '' (none), for the
+                # watch's "End it and start here"
+                sid = str(args.get('suggestion_id') or '')
+                where = self.talk.where(sid if re.fullmatch(r'[a-f0-9]{16}', sid) else '')
+                view['open'] = '' if where is None else where or 'page'
+            return view
         if name == 'talk_start':
             # A to-do's own conversation, or the main one (Talk in the sidebar: main=True, no to-do)
             main = args.get('main') is True
@@ -140,7 +147,7 @@ class TalkApp:
             # What the owner speaks: the UI language, Voice input's language, the locale's and the browser's languages
             browser = [str(x)[:20] for x in args.get('languages') or [] if isinstance(x, str)][:8] if isinstance(args.get('languages'), list) else []
             spoken = talk_live.spoken(language, voice_prefs['language'], locale_prefs.view().get('locale'), browser)
-            started = self.talk.start(None if main else sid, env, voice, spoken)
+            started = self.talk.start(None if main else sid, env, voice, spoken, surface=str(args.get('surface') or ''), replace=args.get('replace') is True)
             LOG.info('talk live start via=%s main=%s', started.get('via'), main)
             view = self.talk_view()
             return {**started, 'voice': voice, 'speed': talk_live.SPEED, 'turn': talk_live.TURN, 'per_use': started.get('via') == 'key',

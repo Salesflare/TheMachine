@@ -91,4 +91,7 @@
     <string name="tile_todos_desc">The Machineの上位3件のToDo</string>
     <string name="complication_label">ToDo</string>
     <string name="complication_empty">すべて完了</string>
+    <string name="talk_reconnecting">再接続中…</string>
+    <string name="talk_open_elsewhere">Talk は別のデバイスで開いています。</string>
+    <string name="talk_take_over">終了してここで開始</string>
 </resources>

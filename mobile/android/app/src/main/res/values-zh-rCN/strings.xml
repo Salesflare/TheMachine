@@ -18,4 +18,6 @@
     <string name="calls_agree">同意</string>
     <string name="sync_channel">同步</string>
     <string name="sync_repair">请重新配对这部手机</string>
+    <string name="wear_talk_channel">手表上的 Talk</string>
+    <string name="wear_talk_on">手表上的 Talk 正在进行</string>
 </resources>

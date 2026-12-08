@@ -93,4 +93,7 @@
     <string name="tile_todos_desc">Vos 3 premières tâches dans The Machine</string>
     <string name="complication_label">Tâches</string>
     <string name="complication_empty">Tout est à jour</string>
+    <string name="talk_reconnecting">Reconnexion…</string>
+    <string name="talk_open_elsewhere">Talk est ouvert sur un autre appareil.</string>
+    <string name="talk_take_over">L’arrêter et commencer ici</string>
 </resources>
