@@ -38,7 +38,7 @@ Em um relógio Wear OS pareado, **Conversar** na tela principal, o bloco **Conve
 
 O áudio usa o microfone e o alto-falante do relógio ou, se houver, fones Bluetooth conectados. A sessão ao vivo é executada no app do celular pareado. Se o celular não estiver conectado, o relógio mostra **Telefone não conectado** e não inicia a sessão.
 
-O envio segue exatamente as mesmas regras: os rascunhos são lidos por inteiro, incluindo cada Cc, Bcc, assunto, arquivo e texto; é preciso confirmar claramente; **Desfazer** mostra uma contagem regressiva na tela do relógio e por voz; e rascunhos longos demais ficam aguardando na tela. O relógio mostra **Ao vivo**, a tarefa atual, **Silenciar**, **Encerrar** e a contagem regressiva do último minuto. A conversa continua com a tela apagada e termina quando você diz tchau. Consulte o artigo [App para relógio Wear OS](wear-os.md).
+O envio segue exatamente as mesmas regras: os rascunhos são lidos por inteiro, incluindo cada Cc, Bcc, assunto, arquivo e texto; é preciso confirmar claramente; **Desfazer** mostra uma contagem regressiva na tela do relógio e por voz; e rascunhos longos demais ficam aguardando na tela. O relógio mostra **Ao vivo**, a tarefa atual, **Silenciar**, **Encerrar** e a contagem regressiva do último minuto. A conversa continua com a tela apagada e termina quando você diz tchau. Consulte o artigo [App para relógios Wear OS](wear-os.md).
 
 ## Peça o que quiser e confirme antes de enviar
 

@@ -39,7 +39,7 @@ Niente sul tuo telefono. Legge solo le notifiche e, dopo che dai il consenso, le
 
 Le notifiche vengono inoltrate man mano che arrivano. Quando il telefono è offline, l’app le conserva e le invia in seguito. La scheda prende il nome dal modello del telefono e mostra **In attesa del telefono** finché il telefono non invia la prima notifica.
 
-Se hai abbinato uno smartwatch Wear OS allo stesso telefono Android, installa The Machine anche sull’orologio per acquisire la voce, visualizzare le attività principali e prendere appunti delle riunioni. Consulta [App per orologio Wear OS](wear-os.md).
+Se hai abbinato uno smartwatch Wear OS allo stesso telefono Android, installa The Machine anche sull’orologio per acquisire la voce, visualizzare le attività principali e prendere appunti delle riunioni. Consulta [App Wear OS per smartwatch](wear-os.md).
 
 ### Oppure tramite l’app OpenClaw
 

@@ -38,7 +38,7 @@ Su un orologio Wear OS associato, **Parla** nella schermata principale, il riqua
 
 L’audio usa il microfono e l’altoparlante dell’orologio oppure, se presenti, gli auricolari Bluetooth collegati. La sessione dal vivo viene eseguita nell’app del telefono associato. Se il telefono non è connesso, sull’orologio compare **Telefono non connesso** e la sessione non si avvia.
 
-Per l’invio valgono le stesse regole: le bozze vengono lette per intero, inclusi tutti i destinatari in Cc e Ccn, l’oggetto, i file e il testo; serve una conferma chiara; **Annulla** mostra un conto alla rovescia sullo schermo dell’orologio e a voce; le bozze troppo lunghe restano in attesa sullo schermo. L’orologio mostra **Dal vivo**, l’attività corrente, **Silenzia**, **Termina** e il conto alla rovescia dell’ultimo minuto. La conversazione continua anche a schermo spento e termina quando dici «ciao». Scopri di più nell’articolo [App per orologio Wear OS](wear-os.md).
+Per l’invio valgono le stesse regole: le bozze vengono lette per intero, inclusi tutti i destinatari in Cc e Ccn, l’oggetto, i file e il testo; serve una conferma chiara; **Annulla** mostra un conto alla rovescia sullo schermo dell’orologio e a voce; le bozze troppo lunghe restano in attesa sullo schermo. L’orologio mostra **Dal vivo**, l’attività corrente, **Silenzia**, **Termina** e il conto alla rovescia dell’ultimo minuto. La conversazione continua anche a schermo spento e termina quando dici «ciao». Scopri di più nell’articolo [App Wear OS per smartwatch](wear-os.md).
 
 ## Fai una richiesta e conferma l’invio
 
