@@ -43,6 +43,8 @@ pub struct Say {
     /// What Snooze offers: each with its name, as the dashboard's.
     pub snooze: Vec<(String, String)>,
     pub meeting: Option<Meeting>,
+    /// A meeting going on now that it offers to record (record.rs): Record, Dismiss.
+    pub record: Option<crate::record::Call>,
     /// What Join opens: the page names no address.
     #[serde(skip)]
     pub link: Option<String>,
@@ -155,7 +157,8 @@ impl Speaking {
         let before = self.queue.len();
         let (kept, mut fresh) = sort(&self.got, notices);
         let open = |key: &str| fresh.iter().any(|n| n["key"] == key);
-        self.queue.retain(|s| s.key.as_deref().map_or(s.told.as_deref() == meeting, open));
+        // An offer to record stays while its meeting is the one going on (record.rs)
+        self.queue.retain(|s| s.record.as_ref().map_or_else(|| s.key.as_deref().map_or(s.told.as_deref() == meeting, open), |c| crate::record::offered(c.event).is_some()));
         fresh.retain(|n| !self.queue.iter().chain(&self.now).any(|s| s.key.as_deref() == n["key"].as_str()));
         self.got = kept;
         self.asked = Some(at);
@@ -304,6 +307,24 @@ pub fn came(app: &AppHandle, machine: &Machine, notices: &Value, meeting: &Value
     if had {
         shared.look_soon(); // it says so right away: then the browser doesn't get it too when the computer sleeps meanwhile
     }
+    later(app, next);
+}
+
+/// A meeting going on now, to record (record.rs): in the robot's bubble, as soon as it may speak while that meeting is on;
+/// without a robot, in a notification of the system with Record and Dismiss.
+pub fn offer(app: &AppHandle, call: crate::record::Call) {
+    let shared = app.state::<Shared>();
+    let say = Say { id: format!("{}{}", crate::record::OFFER, call.event), told: Some(call.told()), record: Some(call), ..Say::default() };
+    if no_robot(&shared) {
+        if crate::notify::may(app) {
+            note(&shared, "offered to record a meeting, in a notification");
+            let _ = app.emit_to("robot", "notify", say); // its page has the words
+        }
+        return;
+    }
+    note(&shared, "offers to record a meeting");
+    shared.speaking.lock().unwrap().add(say);
+    shared.speaking.lock().unwrap().asked = Some(Instant::now());
     later(app, next);
 }
 

@@ -33,6 +33,9 @@ import i18n
 from timeutil import local_day, local_tz, now
 
 ENTRIES = [
+    {'id': 'desktop-record-meetings', 'date': '2026-12-09', 'weight': 2, 'title': 'Record meetings in the desktop app',
+     'text': 'On Linux, the robot offers to record your Zoom, Meet or Teams call, with no bot joining. Notes and to-dos land as from your watch.',
+     'art': 'meeting'},
     {'id': 'phone-record-offer', 'date': '2026-12-09', 'weight': 2, 'title': 'Record in-person meetings on your phone',
      'text': 'At an in-person meeting on your calendar, the Android app asks to record it. Tap, then Start recording. The notes go to that meeting.',
      'art': 'meeting'},

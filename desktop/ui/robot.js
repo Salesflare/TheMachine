@@ -36,7 +36,27 @@
   const take = () => { turn = turn.then(news).catch(() => {}); };
   listen('news', take).then(take);
   // Without a robot the system says what it would
-  listen('notify', e => { const [title, line] = window.Parts.said(e.payload); invoke('robot_notify', {id: e.payload.id, title, line: line || ''}); });
+  listen('notify', e => { const [title, line] = window.Parts.said(e.payload); invoke('robot_notify', {id: e.payload.id, title, line: line || '', buttons: e.payload.record ? [t.recordThis, t.dismiss] : null}); });
+
+  // While a meeting is recorded: a red dot and its time under the robot; a click opens the box with Pause and Stop
+  const rec = document.getElementById('rec'), recTime = document.getElementById('rec-time');
+  let recording = null;
+  const clock = s => { s = Math.floor(s); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = String(s % 60).padStart(2, '0'); return h ? `${h}:${String(m).padStart(2, '0')}:${x}` : `${m}:${x}`; };
+  function tick() {
+    if (!recording?.on) return;
+    recTime.textContent = clock(recording.before + (recording.paused ? 0 : Math.max(0, Date.now() - recording.since) / 1000));
+  }
+  function recorded(s) {
+    recording = s;
+    rec.hidden = !s.on;
+    rec.classList.toggle('paused', !!s.paused);
+    robot.classList.toggle('recording', !!s.on);
+    robot.setAttribute('aria-description', s.on ? (s.paused ? t.recordingPaused : t.recording) : '');
+    tick();
+  }
+  setInterval(tick, 1000);
+  listen('recording', e => recorded(e.payload));
+  invoke('record_state').then(recorded);
   listen('asks', () => invoke('robot_notify', {id: 'browser', title: window.MachineText.setBrowser, line: window.MachineText.setBrowserHint}));
 
   robot.addEventListener('pointerdown', e => {

@@ -50,6 +50,7 @@ mod one;
 use tauri_plugin_single_instance as _; // the other builds' (one.rs)
 mod place;
 mod quit;
+mod record;
 mod saved;
 mod seen;
 mod settings;
@@ -303,6 +304,9 @@ fn ask_status(app: &AppHandle, shared: &Shared, machine: &Machine) -> Result<(Va
     let mut status = machine.status(since.as_deref(), &desk, up, &speak::got(shared), none)?;
     let said = (status["notices"].take(), status["meeting"].take()); // not part of the status
     let browser = status["browser"].take();
+    if let Some(call) = record::came(&status["call"].take()) { // a meeting going on now, offered once (record.rs)
+        speak::offer(app, call);
+    }
     if up && !said.0.is_null() { // it is only told when it may speak, which it may not with the dashboard in front
         speak::unsure(app, browser.as_u64().unwrap_or(0));
     }
@@ -424,8 +428,11 @@ fn robot_list(app: AppHandle, machine: String, todos: Option<Vec<machine::Todo>>
 
 /// Without a robot: the system tells it (notify.rs), in its page's words.
 #[tauri::command]
-fn robot_notify(app: AppHandle, id: String, title: String, line: String) {
-    if id == notify::ASKS {
+fn robot_notify(app: AppHandle, id: String, title: String, line: String, buttons: Option<Vec<String>>) {
+    let offer = id.strip_prefix(record::OFFER).and_then(|e| e.parse::<i64>().ok()).and_then(record::offered);
+    if let (Some(_), Some([yes, no])) = (offer, buttons.as_deref()) {
+        notify::show_asking(&id, &title, &line, &[("record".into(), yes.clone()), ("dismiss".into(), no.clone())]);
+    } else if id == notify::ASKS {
         notify::show(&id, &title, &line);
     } else if todo_id(&id).is_ok() {
         notify::show(&id, &title, &line);
@@ -1311,6 +1318,7 @@ fn main() {
             robot_state, robot_grab, robot_drag, robot_drop, robot_click, robot_menu, robot_take, robot_list, robot_given, box_given, box_state, box_look, box_fit, box_draft, box_close,
             connect, sign_in, add_todo, add_file, remove_file, take_screenshot, todo_quick, todo_decide, todo_undo, ask, open_dashboard, menu_item,
             card_open, card_place, card_close, set_speaks, bubble_state, bubble_fit, bubble_hold, bubble_open, bubble_join, bubble_done,
+            record::record_state, record::record_offered, record::record_start, record::record_pause, record::record_stop, record::record_discard,
             robot_notify, app_state, app_retry, app_account, settings::settings_state, settings::settings_set, settings::settings_fit, updates::update_apply,
             vault::vault_state, vault::vault_set
         ])
@@ -1436,6 +1444,7 @@ fn main() {
             #[cfg(any(windows, target_os = "macos"))]
             tray(app.handle())?;
             notify::start(app.handle());
+            record::started(app.handle());
             if let Some(place) = std::env::args().nth(1).and_then(|a| link::place(&a)) {
                 dash::show(app.handle(), &place); // started by a to-do's link (link.rs)
             } else if opens {
@@ -1476,6 +1485,7 @@ fn main() {
                 _ => {}
             }
             if let RunEvent::Exit = event {
+                record::quitting(); // the last clip is kept, and goes at the next start
                 notify::quits();
                 if app.state::<Shared>().saved.lock().unwrap().window.is_some() {
                     app.state::<Shared>().save(); // its place

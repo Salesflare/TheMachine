@@ -21,6 +21,11 @@ button,input,textarea{font:inherit;color:inherit}
 .robot #robot.over{box-shadow:inset 0 0 0 2px var(--accent)}
 #face.carried,#face.carried+#dot{opacity:0}
 #dot{position:absolute;right:14px;top:10px;width:13px;height:13px;border-radius:50%;background:var(--dot);border:2px solid #fff}
+#rec{position:absolute;left:50%;bottom:2px;transform:translateX(-50%);display:flex;align-items:center;gap:4px;padding:1px 7px 1px 5px;border-radius:9px;background:var(--surface);color:var(--text);font:600 11px/16px system-ui,sans-serif;font-variant-numeric:tabular-nums;box-shadow:0 1px 3px rgba(0,0,0,.25);white-space:nowrap}
+#rec i{width:8px;height:8px;border-radius:50%;background:#e5372f}
+#rec.paused i{background:var(--text-3)}
+@media (prefers-reduced-motion:no-preference){#rec:not(.paused) i{animation:rec 1.6s ease-in-out infinite}}
+@keyframes rec{50%{opacity:.35}}
 
 .box main{margin:14px;width:340px;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:10px 12px 12px}
 .crowded #added,.crowded #ready,.crowded #answer{display:none}
@@ -112,6 +117,15 @@ body.settings{background:var(--page)}
 
 #signin p:empty,#said:empty{display:none}
 #notice-text{margin-bottom:10px}
+#rec-bar{display:flex;align-items:center;gap:8px;margin:0 0 10px}
+#rec-now{flex:1;min-width:0;display:flex;align-items:center;gap:6px;margin:0;font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#rec-now i{flex:none;width:9px;height:9px;border-radius:50%;background:#e5372f}
+#rec-bar.paused #rec-now i{background:var(--text-3)}
+#rec-what{overflow:hidden;text-overflow:ellipsis}
+#rec-pause{border-radius:10px;padding:7px 12px;background:var(--raised);font-weight:500}
+#rec-bar .primary{padding:7px 12px}
+#rec-waits{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:12px;color:var(--text-3)}
+#rec-waits p{flex:1;margin:0}
 #signin-intro{color:var(--text-2);margin-bottom:10px}
 #by-account,#by-address{display:flex;gap:8px;margin-bottom:8px}
 #address,#compose{background:var(--raised);border:1px solid var(--line);border-radius:10px}

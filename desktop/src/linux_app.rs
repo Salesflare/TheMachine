@@ -396,10 +396,10 @@ fn follow(bus: &Connection) -> zbus::Result<()> {
         let (header, body) = (message.header(), message.body());
         match header.member().map(|m| m.as_str().to_string()).as_deref() {
             Some("ActionInvoked") => {
-                if let Ok((number, _)) = body.deserialize::<(u32, String)>() {
+                if let Ok((number, action)) = body.deserialize::<(u32, String)>() {
                     let todo = SHOWN.lock().unwrap().iter().find(|(n, _)| *n == number).map(|(_, id)| id.clone());
                     if let Some(id) = todo {
-                        notify::opened(&id);
+                        notify::acted(&id, &action);
                     }
                 }
             }
@@ -422,14 +422,20 @@ pub fn notices_lets() -> Lets {
 }
 
 pub fn notice(id: &str, title: &str, line: &str) {
+    notice_asking(id, title, line, &[]);
+}
+
+/// With buttons of its own, each (its key, its words), instead of Open.
+pub fn notice_asking(id: &str, title: &str, line: &str, buttons: &[(String, String)]) {
     let (id, title, line) = (id.to_string(), title.to_string(), line.to_string());
+    let actions: Vec<String> = if buttons.is_empty() { vec!["default".into(), "Open".into()] } else { buttons.iter().flat_map(|(k, w)| [k.clone(), w.clone()]).collect() };
     std::thread::spawn(move || {
         let Some(bus) = BUS.lock().unwrap().clone() else { return };
         let was = SHOWN.lock().unwrap().iter().find(|(_, of)| *of == id).map_or(0, |(n, _)| *n);
         // A desktop may take the line for HTML: what would be a tag stays what it is
         let line = line.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;");
         let hints = HashMap::from([("suppress-sound", Value::from(true)), ("desktop-entry", Value::from("computer.themachine.desktop"))]);
-        let shown = proxy(&bus).and_then(|p| p.call::<_, _, u32>("Notify", &("The Machine", was, "", title, line, vec!["default", "Open"], hints, -1i32)));
+        let shown = proxy(&bus).and_then(|p| p.call::<_, _, u32>("Notify", &("The Machine", was, "", title, line, actions, hints, -1i32)));
         NONE.store(shown.is_err(), Ordering::Relaxed);
         if let Ok(number) = shown {
             let mut all = SHOWN.lock().unwrap();

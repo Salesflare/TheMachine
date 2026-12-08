@@ -2,9 +2,9 @@
 title: The desktop app
 area: getting-started
 summary: The Machine on Windows, Mac and Linux: your dashboard in a window of its own, and a robot in a corner of the screen.
-code: desktop/README.md, desktop/src/link.rs, dashboard/settings-desk-link.js, desktop/src/updates.rs, desktop/windows/hooks.nsh, desktop/linux/PKGBUILD, desktop/tools/version.py
+code: desktop/README.md, desktop/src/record.rs, desktop/src/link.rs, dashboard/settings-desk-link.js, desktop/src/updates.rs, desktop/windows/hooks.nsh, desktop/linux/PKGBUILD, desktop/tools/version.py
 order: 3
-keywords: desktop, computer, windows, mac, macos, mac app store, linux, omarchy, arch, ubuntu, debian, appimage, robot, download, install
+keywords: desktop, computer, record meeting, meeting notes, zoom, meet, teams, windows, mac, macos, mac app store, linux, omarchy, arch, ubuntu, debian, appimage, robot, download, install
 ---
 The desktop app opens your dashboard in a window of its own. A small robot stands in a corner of the screen: click it to add a to-do, ask about your messages, or see what is for you. It is a prototype.
 
@@ -61,5 +61,15 @@ To have the dashboard as an app of Chrome or Edge instead, see [Install the app]
 The robot goes away while the app's window is in front, and comes back when another window is, or when you minimize or close it. With more than one monitor it stands on the one the app's window is on, until you drag it elsewhere (on Hyprland, Sway and KDE on the main one). To turn it off or on: Settings (Ctrl+comma, or Command-comma on a Mac), Show the robot.
 
 Its box says when your Machine is restarting, or doesn't answer three tries in a row. The line goes as soon as it answers.
+
+## Record a meeting
+
+On Linux, the app can record a call with no bot joining it: your microphone and what your computer plays, in one track.
+
+When a Zoom, Meet or Teams meeting on your calendar is going on, the robot asks whether to record it (without the robot, a notification does). It never records until you say Record. Meetings whose notes already come from Zoom, Meet or Teams aren't offered; Record a meeting in the robot's menu records any call.
+
+While it records, the robot shows a red dot and the time. Click it to pause or stop. It stops by itself when the call ends, or after 2 hours. Tell the people in the meeting you're recording.
+
+Your Machine gets the sound in 30-second clips, keeps only the text, and makes the notes and to-dos as for a recording from your [watch](wear-os.md). Without a connection the clips wait on your computer and go later.
 
 The app's notifications follow the **Desktop** column in **Settings**, **Notifications** of the dashboard. See [Notifications](notifications.md).

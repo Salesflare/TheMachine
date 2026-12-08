@@ -88,6 +88,31 @@ pub fn quits() {
     system::notices_clear();
 }
 
+/// One that asks, with its own buttons: Linux's only, for now. Elsewhere a plain one.
+pub fn show_asking(id: &str, title: &str, line: &str, buttons: &[(String, String)]) {
+    #[cfg(target_os = "linux")]
+    system::notice_asking(id, title, line, buttons);
+    #[cfg(not(target_os = "linux"))]
+    {
+        let _ = buttons;
+        system::notice(id, title, line);
+    }
+}
+
+/// One of its buttons was pressed: Open (default), or one of its own.
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+pub fn acted(id: &str, action: &str) {
+    if let (Some(app), Some(event)) = (APP.get(), id.strip_prefix(crate::record::OFFER).and_then(|e| e.parse::<i64>().ok())) {
+        let record = action == "record";
+        return later(app, move |app| {
+            if let Err(e) = crate::record::answered(app, event, record) {
+                crate::record::failed(app, e); // the box says so
+            }
+        });
+    }
+    opened(id);
+}
+
 /// One was tapped.
 pub fn opened(id: &str) {
     if let (Some(app), ASKS) = (APP.get(), id) {

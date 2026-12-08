@@ -20,7 +20,8 @@
   new ResizeObserver(fit).observe($('panel'));
   setInterval(fit, 10000); // its window knows this page still is there
   // As long as it isn't hovered
-  function stay(ms) { left = ms; since = Date.now(); clearTimeout(timer); if (!over && !busy && !waits) timer = setTimeout(done, ms); }
+  // An offer to record stays while its meeting is on, or until it is answered
+  function stay(ms) { left = ms; since = Date.now(); clearTimeout(timer); if (!over && !busy && !waits && !say?.record) timer = setTimeout(done, ms); }
   function done() { clearTimeout(timer); say = null; $('panel').hidden = true; invoke('bubble_done'); }
   function hovered(on) {
     if (on === over) return;
@@ -34,6 +35,7 @@
   $('panel').addEventListener('pointerenter', () => told || hovered(true));
   $('panel').addEventListener('pointerleave', () => told || hovered(false));
   listen('touched', () => { if (waits) { waits = false; stay(left); } });
+  setInterval(() => { if (say?.record && !(Date.parse(say.record.end) > Date.now())) done(); }, 15000);
   // A meeting's minutes while it waits
   setInterval(() => {
     if (!waits || !say?.meeting) return;
@@ -67,6 +69,11 @@
   const isSnooze = q => q.act.startsWith('snooze') && say.snooze.length;
   // Snooze's choices under the buttons, as in the box
   function drawn() {
+    if (say.record) {
+      $('buttons').replaceChildren(Object.assign(button(t.recordThis, () => answer(true), true), {id: 'record'}), Object.assign(button(t.dismiss, () => answer(false)), {id: 'record-no'}));
+      $('choices').hidden = true;
+      return fit();
+    }
     const buttons = [button(say.meeting ? t.openBrief : say.opens, open, true), ...(say.meeting?.join ? [Object.assign(button(t.join, join), {id: 'join'})] : []), ...say.quick.map(q => {
       const b = button(q.name, () => (isSnooze(q) ? pick(!picks) : decide(q)));
       if (isSnooze(q)) b.setAttribute('aria-expanded', String(picks));
@@ -81,7 +88,14 @@
     fit();
   }
   function pick(on) { picks = on; waits = false; drawn(); stay(STAYS); }
+  // Record starts it at once; the robot then shows it is recording
+  async function answer(record) {
+    const of = say;
+    hold();
+    try { await invoke('record_offered', {event: of.record.event, record}); if (say === of) done(); } catch (e) { if (say === of) fail(e); }
+  }
   async function open() {
+    if (say.record) return answer(true);
     try { await invoke('bubble_open', {todo: say.id}); done(); } catch (e) { fail(e); }
   }
   async function join() {
