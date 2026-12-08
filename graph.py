@@ -3665,17 +3665,16 @@ def save_project(db, args, now):
     """The owner's project, new or edited, like a deal in a CRM: its name, board and stage (a move by hand), organization
     (owner_org: an org:… node id, a website or the name of one in the graph; the owner's pick stays), value, expected close date (YYYY-MM-DD),
     notes and the people on it (person node ids). Fields left out stay as they are."""
-    node = args.get('node_id')
-    if node:
-        row = project_row(db, node)
-        if 'name' in args and str(args['name'] or '').strip() != row['name']:
-            rename(db, 'project:' + str(row['id']), args['name'], now)
+    node, name = args.get('node_id'), re.sub(r'\s+', ' ', str(args.get('name') or '')).strip()
+    row = project_row(db, node) if node else None  # Edit never joins two projects by a name (rename would, and this row is gone)
+    if (not row or 'name' in args) and name and db.execute('SELECT 1 FROM projects WHERE name=? COLLATE NOCASE AND id!=?', (name, row['id'] if row else 0)).fetchone():
+        raise OwnerError(f'There is a project called "{name}" already')
+    if row:
+        if 'name' in args and name != row['name']:
+            rename(db, 'project:' + str(row['id']), name, now)
     else:
-        name = re.sub(r'\s+', ' ', str(args.get('name') or '')).strip()
         if not name or len(name) > 60:
             raise OwnerError('Give the project a name (up to 60 characters)')
-        if db.execute('SELECT 1 FROM projects WHERE name=? COLLATE NOCASE', (name,)).fetchone():
-            raise OwnerError(f'There is a project called "{name}" already')
         pid = db.execute("INSERT INTO projects(name,created_at,made_by) VALUES(?,?,'owner')", (name, now)).lastrowid
         row = db.execute('SELECT * FROM projects WHERE id=?', (pid,)).fetchone()
     pid, node = row['id'], 'project:' + str(row['id'])
