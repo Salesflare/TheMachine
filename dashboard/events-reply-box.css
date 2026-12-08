@@ -3,7 +3,7 @@
    "Message" in it, Send round beside it. An email's: From, To and Cc as chips, a page with no frame typed in at its
    top, the signature, the thread quoted under it behind •••, the two scrolling as one; Send in the head. */
 #send-dialog:is(.reply-chat,.reply-mail) #send-confirm{display:none}
-.reply-go{display:inline-grid;place-items:center;flex:none;width:40px;height:40px;min-height:0;padding:0;border:0;border-radius:50%;background:var(--c-accent,var(--mint));color:var(--on-accent,#fff)}
+.reply-go{display:inline-grid;place-items:center;flex:none;width:40px;height:40px;min-height:0;padding:0;border:0;border-radius:50%;background:var(--c-accent,var(--mint));color:var(--charcoal)}
 .reply-go svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
 .reply-go[hidden]{display:none}
 #send-dialog.reply-chat:not(#_):not(#_):not(#_) #send-editor:not([hidden]){display:flex;flex-direction:row;align-items:flex-end;gap:8px}
@@ -16,7 +16,7 @@
 .to-chip{display:inline-flex;align-items:center;gap:2px;padding:1px 2px 1px 10px;border:1px solid var(--border);border-radius:999px;background:var(--surface-2)}
 .to-chip button{min-height:0;width:22px;height:22px;padding:0;border:0;border-radius:50%;background:none;color:var(--faint);line-height:1}
 .reply-to input{flex:1 1 8ch;min-width:8ch;min-height:0;padding:2px 0;border:0;background:none;color:var(--text);box-shadow:none}
-.reply-to input.bad{color:var(--danger,#c33)}
+.reply-to input.bad{color:var(--orange)}
 .reply-to select{appearance:auto;width:auto;min-height:0;padding:1px 2px;border:0;background:none;color:var(--muted);font-size:.85rem}
 .reply-more{margin-left:auto;width:28px;height:28px;min-height:0;padding:0;border:0;background:none;color:var(--faint)}
 .reply-more::before{content:'';display:inline-block;width:7px;height:7px;border:solid currentColor;border-width:0 1.6px 1.6px 0;transform:translateY(-2px) rotate(45deg)}
