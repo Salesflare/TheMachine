@@ -1491,6 +1491,22 @@ class Api(unittest.TestCase):
                          [('event', 'Talked live'), ('you', 'What does Dana want?'), ('reply', 'She asks if Thursday works.')])
         self.assertTrue(all(i['at'] for i in said))
 
+    def test_a_watch_talks_audio_summary_is_one_log_line_of_numbers(self):
+        started = self.act('talk_start', {'suggestion_id': SID})
+        audio = {'w_trk_hz': 16000, 'p_up_gap95': 61, 'j_rate': 16000, 'j_up_pps': 24.96, 'j_hidden': True,
+                 'w_said': 'Reply to Dana', 'j_up_gap50': float('nan'), 'Bad Key': 1, 'j_nested': {'x': 1}}
+        with self.assertLogs('personal-assistant', 'INFO') as logs:
+            self.assertEqual(self.act('talk_end', {'id': started['id'], 'audio': audio}), {'ok': True})
+        line = [m for m in logs.output if 'talk wear audio' in m]
+        self.assertEqual(len(line), 1)
+        self.assertEqual(json.loads(line[0].split('talk wear audio ', 1)[1]),
+                         {'j_rate': 16000, 'j_up_pps': 25.0, 'p_up_gap95': 61, 'w_trk_hz': 16000})
+        # A second end (the phone's, after the page's own) is fine; one without a summary logs nothing
+        with self.assertNoLogs('personal-assistant', 'INFO'):
+            self.assertEqual(self.act('talk_end', {'id': started['id']}), {'ok': True})
+        from machine.app.talk import talk_audio_summary
+        self.assertEqual(len(talk_audio_summary({f'w_k{i}': i for i in range(500)})), 80)
+
     def test_the_voice_is_cedar_unless_the_owner_picks_another(self):
         started = self.act('talk_start', {'suggestion_id': SID})
         self.assertEqual((started['voice'], self.gateway.calls[-1]['voice']), ('cedar', 'cedar'))

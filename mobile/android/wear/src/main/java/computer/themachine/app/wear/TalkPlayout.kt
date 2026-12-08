@@ -30,6 +30,16 @@ class TalkPlayout(
     var underruns = 0
         private set
 
+    /** Skipped back to the target (the phone's clock ahead). */
+    @get:Synchronized
+    var skips = 0
+        private set
+
+    /** Samples lost to a full ring (a burst of more than a second). */
+    @get:Synchronized
+    var drops = 0
+        private set
+
     @get:Synchronized
     val queuedSamples: Int get() = len
 
@@ -48,6 +58,7 @@ class TalkPlayout(
                 head = (head + 1) % cap
                 len--
                 splice = true
+                drops++
             }
             ring[(head + len) % cap] = s
             len++
@@ -69,6 +80,7 @@ class TalkPlayout(
                 head = (head + drop) % cap
                 len -= drop
                 splice = true
+                skips++
             }
             val take = minOf(out.size, len)
             val jump = if (splice && take > 0) last - ring[head] else 0

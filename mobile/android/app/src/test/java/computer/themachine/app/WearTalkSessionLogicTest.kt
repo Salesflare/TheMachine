@@ -69,6 +69,12 @@ class WearTalkSessionLogicTest {
         override fun close() {
             closed.set(true)
         }
+
+        val statsJson = CopyOnWriteArrayList<String>()
+
+        override fun stats(json: String) {
+            statsJson.add(json)
+        }
     }
 
     private fun simpleParse(raw: String): Map<String, Any?> {
@@ -394,5 +400,50 @@ class WearTalkSessionLogicTest {
         // Pure framing + piped stream loopback must stay far under one 20 ms audio frame (< 10 ms)
         assertTrue("Expected p50 < 10000 us, got $p50Us us", p50Us < 10_000L)
         assertTrue("Expected p95 < 20000 us, got $p95Us us", p95Us < 20_000L)
+    }
+
+    @Test
+    fun theWatchsAudioNumbersReachTheHostWithThePhonesOwnNumbersOnly() {
+        val pipe = Pipe()
+        val host = FakeTalkHost()
+        val now = java.util.concurrent.atomic.AtomicLong(0L)
+        val logic = WearTalkSessionLogic({ true }, host, ::simpleParse, ::simpleEncode, clockMs = { now.get() })
+        val phoneThread = Thread { logic.run(pipe.phoneIn, pipe.phoneOut) }.apply { start() }
+        WearTalkProtocol.writeJsonFrame(pipe.watchOut, 0, 1, """{"op":"start","main":true}""")
+        assertTrue(host.started.await(5, TimeUnit.SECONDS))
+        for (i in 0 until 10) {
+            now.addAndGet(40)
+            WearTalkProtocol.writeFrame(pipe.watchOut, WearTalkProtocol.TYPE_AUDIO_PCM16, i + 1, i, ByteArray(1280))
+            val deadline = System.currentTimeMillis() + 2000
+            while (host.audioReceived.size <= i && System.currentTimeMillis() < deadline) Thread.sleep(2)
+        }
+        // Only numbers under w_ names pass: words never reach the log
+        WearTalkProtocol.writeJsonFrame(pipe.watchOut, 20, 2, """{"op":"stats","w_trk_hz":16000,"w_under":3,"w_said":"hello","x_other":1}""")
+        val deadline = System.currentTimeMillis() + 3000
+        while (host.statsJson.isEmpty() && System.currentTimeMillis() < deadline) Thread.sleep(5)
+        val stats = simpleParse(host.statsJson.last())
+        assertEquals(16000, stats["w_trk_hz"])
+        assertEquals(3, stats["w_under"])
+        assertFalse(stats.containsKey("w_said"))
+        assertFalse(stats.containsKey("x_other"))
+        assertFalse(stats.containsKey("op"))
+        assertEquals(40, stats["p_up_gap50"])
+        assertEquals(0, stats["p_odd"])
+        WearTalkProtocol.writeJsonFrame(pipe.watchOut, 21, 3, """{"op":"end"}""")
+        phoneThread.join(5000)
+        assertTrue(host.closed.get())
+        assertTrue(host.statsJson.size >= 2) // once more right before the close, for the page's summary
+        pipe.drop()
+    }
+
+    @Test
+    fun msHistogramPercentilesAreBounded() {
+        val h = MsHistogram()
+        assertEquals(0, h.p(0.5))
+        for (v in 1..100) h.add(v.toLong())
+        h.add(5_000)
+        assertEquals(51, h.p(0.5))
+        assertEquals(96, h.p(0.95))
+        assertEquals(1000, h.max)
     }
 }
