@@ -330,7 +330,10 @@ def event(account, raw, helpers):
                 # How the first message came: customer_initiated, admin_initiated, operator_initiated, automated, campaigns_initiated
                 'delivered_as': str(source.get('delivered_as') or '')[:40],
                 'subject': ' '.join(plain(raw.get('title') or source.get('subject') or '').split())[:300],
-                'last_author_type': str(last.get('type') or '') if isinstance(last, dict) else '', 'parts_returned': len(parts),
+                'last_author_type': str(last.get('type') or '') if isinstance(last, dict) else '',
+                # the teammate who wrote last, by admin id: whether that is the owner (review.owner_wrote) needs no name
+                'last_admin_id': str(last.get('id') or '')[:20] if isinstance(last, dict) and last.get('type') == 'admin' else '',
+                'parts_returned': len(parts),
                 'parts_reported': reported, 'truncated': truncated, 'source_redacted': bool(source.get('redacted')),
                 **handled_facts(raw, parts, reported > len(parts) or len(parts) >= MAX_PARTS),
                 'source_url': f"{app}/a/inbox/{account['workspace_id']}/inbox/shared/all/conversation/{cid}"}
