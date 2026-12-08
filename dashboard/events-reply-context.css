@@ -1,0 +1,8 @@
+/*@lazy*/
+/* The conversation over the reply window's box (events-reply-context.js): the viewer's look (events-message.css and
+   todos-cards.css style #send-ctx as #email-content) in a quiet well that scrolls by itself. On a phone it gives way
+   to the box as the keyboard takes the screen, never under a few lines. */
+#send-dialog .send-ctx{position:relative;max-height:min(38dvh,340px);margin:0 0 12px;padding:4px 12px 12px;overflow:auto;overscroll-behavior:contain;border:1px solid var(--border);border-radius:12px;background:var(--surface-2);font-size:.92rem}
+#send-ctx .convo-turn:first-child,#send-ctx .convo-day:first-child{margin-top:8px}
+#send-ctx .email{margin:8px 0 0}
+@media(max-width:560px){#send-dialog:not(#_):not(#_) .send-ctx{flex:0 1 auto;min-height:88px;max-height:none}}

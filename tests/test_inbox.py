@@ -78,10 +78,13 @@ class Inbox(unittest.TestCase):
         self.assertEqual(got['channels'], [['email', 'Email'], ['whatsapp', 'WhatsApp']])
         rows = self.rows()
         self.assertEqual(rows['Re: Pricing for our team'], {**rows['Re: Pricing for our team'], 'state': 'answered', 'who': 'Mila Under', 'mine': True})
-        self.assertEqual({k: rows['Proposal'][k] for k in ('state', 'days', 'who', 'reply')}, {'state': 'them', 'days': 5, 'who': 'Rae Fenn', 'reply': False})
+        self.assertEqual({k: rows['Proposal'][k] for k in ('state', 'days', 'who', 'reply')}, {'state': 'them', 'days': 5, 'who': 'Rae Fenn', 'reply': 'follow_up'})
+        # every row a send can answer has its action, its to-do's too: Follow up where the owner wrote last
+        self.assertEqual(rows['Re: Pricing for our team']['reply'], 'follow_up')
         self.assertEqual({k: rows['Contract'][k] for k in ('state', 'todo', 'title', 'reply', 'who')},
-                         {'state': 'todo', 'todo': made['id'], 'title': 'Send Yara the signed contract', 'reply': False, 'who': 'Yara Oak'})
-        self.assertEqual({k: rows['Re: Trial seats'][k] for k in ('state', 'why', 'reply')}, {'state': 'none', 'why': 'Only cc’d, Robin is answering', 'reply': True})
+                         {'state': 'todo', 'todo': made['id'], 'title': 'Send Yara the signed contract', 'reply': 'reply', 'who': 'Yara Oak'})
+        self.assertEqual({k: rows['Re: Trial seats'][k] for k in ('state', 'why', 'reply')}, {'state': 'none', 'why': 'Only cc’d, Robin is answering', 'reply': 'reply'})
+        self.assertEqual({k: rows['Bringing snacks on Friday'][k] for k in ('mine', 'reply')}, {'mine': False, 'reply': 'reply'})  # Not checked yet
         self.assertNotIn('why', rows['Hello'])  # quality or nothing: a two-word label is no reason
         self.assertEqual({k: rows['Bringing snacks on Friday'][k] for k in ('state', 'who', 'channel')}, {'state': 'unchecked', 'who': 'Ivo Lark', 'channel': 'whatsapp'})
 
@@ -136,9 +139,28 @@ class Inbox(unittest.TestCase):
         self.store.finish_analysis(claim['analysis_id'], 'One to-do.', no_todo=[])
         row, = self.page()['items']
         self.assertEqual(row['id'], newer)
-        self.assertEqual((row['state'], row['reply']), ('none', True))  # the other thread's to-do is not this one's
+        self.assertEqual((row['state'], row['reply']), ('none', 'reply'))  # the other thread's to-do is not this one's
         self.add(chat('Checked, all fine', 'x', minutes_ago=1, kind='slack.message', account='work', channel_id='C1', message_ts='3.0', thread_ts='1.0', user_id='U09RAEFENN', sender_display='Rae Fenn'))
         self.assertEqual(self.page()['items'][0]['state'], 'todo')  # a reply in that thread is
+
+    def test_the_owners_last_word_reads_as_theirs_with_follow_up_in_every_channel(self):
+        # their own last message, in mail, a chat and a Slack DM: "mine" (the row's "You: ...") and Follow up to the
+        # other person; a Slack DM's other person comes from its channel ("DM U..."), named as the DM is
+        ACCOUNTS.append({'id': 'sl', 'service': 'slack', 'boundary': 'work:Lumen'})
+        self.addCleanup(ACCOUNTS.pop)
+        sent, wa, dm, post = self.add(
+            mail(f'Owner <{OWNER}>', 'Quote', 'quote', minutes_ago=40, to='Mila Under <mila@north.example>', labels=('SENT',)),
+            chat('ha yes, I thought about that', '3161@s.whatsapp.net', minutes_ago=30, from_me=True),
+            chat('Sent it over', 'D1', minutes_ago=20, kind='slack.message', account='sl', channel_id='D1', channel_name='DM U09RAEFENN',
+                 conversation_type='dm', message_ts='1.0', user_id='U0OWNER001'),
+            chat('Shipped today', 'C1', minutes_ago=10, kind='slack.message', account='sl', channel_id='C1', channel_name='general',
+                 message_ts='2.0', user_id='U0OWNER001'))
+        with self.store.connect() as db:
+            db.execute("INSERT INTO identity_names(identifier,name,checked_at) VALUES('slack:U09RAEFENN','Rae Fenn','2026-11-09')")
+            got = {r['id']: r for r in inbox.page(db, ACCOUNTS, [OWNER], slack_ids=['U0OWNER001'], current=NOW)['items']}
+        self.assertEqual({i: (got[i]['mine'], got[i]['reply']) for i in (sent, wa, dm, post)},
+                         {sent: (True, 'follow_up'), wa: (True, 'follow_up'), dm: (True, 'follow_up'), post: (True, '')})  # a channel post names no one
+        self.assertEqual((got[dm]['who'], got[post]['who']), ('Rae Fenn', '#general'))  # never "Unknown sender" or an id
 
     def test_waiting_on_me_leaves_out_what_only_copied_the_owner(self):
         to_me, cc = self.add(mail('Mila Under <mila@north.example>', 'Quote', 'q'),

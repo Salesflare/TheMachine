@@ -55,6 +55,7 @@ LAZY = {
     # Reply under a message opened outside its to-do and the reply window it opens (also from an Inbox row); not in
     # 'emailframe', which is at its budget
     'replywin': ('events-reply.js', 'events-reply-window.js'),
+    'replyctx': ('events-reply-context.css', 'events-reply-context.js'),  # the conversation over the reply window's box
     'msgview': ('events-message.css', 'events-message.js'),
     'voice': ('todos-chat-voice-rec.js',),
     'ask': ('todos-ask.js',),
@@ -128,6 +129,7 @@ LAZY_WITH = {
     'obsidian': ('connections',),  # the same
     'kept': ('compose', 'followups'),  # only while their dialogs are open
     'replywin': ('compose',),  # openReply waits for it
+    'replyctx': ('compose',),  # drawn only into openReply's open window
     'keptbox': ('kept', 'newtodo'),  # waits for Kept; New to-do's chips only for its own box
     'backup': ('settings',),  # an EXPORT_OPTIONS entry: Settings, Export asks for it
     'restored': ('backup', 'settings'),  # asked for by Settings, Export once the backup part is in; wraps its EXPORT_OPTIONS entry

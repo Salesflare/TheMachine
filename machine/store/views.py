@@ -68,7 +68,7 @@ from machine.store.events import SET_ASIDE_AFTER
 from machine.store.facts import suggestion_scope
 from machine.store import message_view
 from machine.store import browsing_refs, proposals, review_last_look, send_later
-from machine.store.review import own_message, REVIEW_SESSION_PREFIX
+from machine.store.review import own_message, owner_wrote, REVIEW_SESSION_PREFIX
 from machine.text import _address
 import meeting_prep
 import bring_in
@@ -525,7 +525,7 @@ class ViewsStore(ConversationStore):
         for r in rows:
             m = json.loads(r['metadata'])
             url = m.get('source_url')
-            mine = m.get('from_me') or r['kind'] == 'gmail.message' and own_message({'kind': r['kind'], 'metadata': m}, own=own)
+            mine = owner_wrote(r['kind'], m, self.owner_user_ids, own)
             if r['kind'] == 'android.notification':
                 m['app_name'] = android_app_shown(m.get('package_name'), m.get('app_name'))  # its app by name, never the package
             # A chat message is said by a person, never by its channel or chat (an unnamed Slack sender stays blank)

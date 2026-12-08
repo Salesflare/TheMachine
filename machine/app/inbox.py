@@ -22,6 +22,7 @@ import json
 
 import check_now
 import follow_ups
+import graph
 import mail_senders
 import shared_graph_private
 import timeutil
@@ -31,7 +32,7 @@ from machine import reply_target
 from machine.sources.slack import slack_named
 from machine.store import list_refs, message_view, review_whys
 from machine.store.facts import suggestion_scope
-from machine.store.review import own_message
+from machine.store.review import owner_wrote
 
 PAGE = 30          # threads per page
 SCAN = 600         # messages read for one page at most: a page of rarer threads (a filter) may come back short, with more
@@ -214,6 +215,9 @@ def waiting_on_me(kind, meta, mine, found, own):
 def _who(row, meta, mine, names):
     """Who the conversation is with, by name: the sender of a message to the owner, the people the owner's own went to
     (message_view's rules: never an id, a relay or a bare address when a name is known)."""
+    if mine and row['kind'] == 'slack.message':  # a DM's other person as slack_named names the DM, else its channel
+        place = ' '.join(str(meta.get('channel_name') or '').split())
+        return '' if graph.slack_dm_user(meta) else place[3:] if place.startswith('DM ') else '#' + place if place else ''
     if mine:
         return message_view.went_to(row['kind'], meta, names)
     if check_now.source_group(row['kind']) == EMAIL:
@@ -245,7 +249,7 @@ def page(db, accounts, own, slack_ids=(), cursor='', show='all', channel='', are
         if key not in seen and not _automated(row['kind'], meta):
             seen.add(key)
             if not (before and _shown_before(db, row, meta, before)):
-                mine = own_message({'kind': row['kind'], 'metadata': meta}, slack_ids, own) or check_now._from_owner(meta, own)
+                mine = owner_wrote(row['kind'], meta, slack_ids, own)
                 found = outcome(db, row, meta, mine, _thread_ids(db, row, meta), current)
                 if show == 'all' or (show == 'me' and waiting_on_me(row['kind'], meta, mine, found, own)) or (show == 'them' and found['state'] == 'them'):
                     items.append((row, meta, mine, found))
@@ -277,7 +281,7 @@ def _rows(db, items, accounts):
         who = message_view.name_only(_who(row, meta, mine, names), names)
         out.append({'id': row['id'], 'kind': row['kind'], 'account': row['account_id'], 'at': row['occurred_at'],
                     'who': who or '', 'what': what[:160], 'mine': bool(mine), 'channel': channel_of(row['kind']),
-                    'reply': not mine and found['state'] != 'todo' and bool(reply_target.target(row['kind'], row['account_id'], meta, row['title'], mine, accounts)),
+                    'reply': ('follow_up' if mine else 'reply') if reply_target.target(row['kind'], row['account_id'], meta, row['title'], mine, accounts) else '',
                     **found})
     return out
 

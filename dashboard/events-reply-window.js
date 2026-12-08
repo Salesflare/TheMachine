@@ -1,6 +1,7 @@
 // Reply on a message (machine/app/message_reply.py, docs/help/people.md): a window right where the message is, in the
 // send dialog every draft uses (todos-send.js, part 'compose'): to whoever the message came from (or went to, on the
-// owner's own: Follow up), in its email thread or chat, with an empty box to write in. Draft it for me fills the box
+// owner's own: Follow up), in its email thread or chat, with the conversation over an empty box to write in (part
+// 'replyctx', events-reply-context.js). Draft it for me fills the box
 // with a draft to change (one small turn). Nothing goes out until Send: that keeps exactly what the window shows as a
 // draft (message_reply_send) and sends that revision (sendConfirmed, Store.confirm_action), so it goes out, shows in
 // Activity and settles like any sent draft. When that confirm doesn't go through, the reply waits in a to-do of its
@@ -19,7 +20,7 @@ async function openReply(id){let r;try{[r]=await Promise.all([sharePost('message
  b.onclick=async()=>{b.disabled=true;b.textContent=t('Drafting…');$('#send-error').textContent='';
   try{const x=await sharePost('message_reply',{event:id,draft:true});sendDraft.body=x.body;if(mail)mailLoad(x.body);else $('#send-body').value=x.body}
   catch(e){errCaught(e);$('#send-error').textContent=e.message}b.disabled=false;b.textContent=t('Draft it for me')};
- d.showModal();editSend()}
+ d.showModal();editSend();lazyRun('replyctx',()=>replyContext(id))}  // the conversation over the box
 // Send: what the window shows, kept as the reply's draft, then that exact revision confirmed
 async function replySend(b,later){const d=sendDraft,mail=d.kind==='email',subject=mail?$('#send-subject').value.trim():'',body=mail?mailOut(d.body):$('#send-body').value.trim();
  if(body==null){b.disabled=false;return}

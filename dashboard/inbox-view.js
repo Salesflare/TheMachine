@@ -3,7 +3,8 @@
 // Rows read like the Last check's (todos-mail-check.js): the source's one-color mark, who, the subject or first words,
 // the time; a tap opens the newest message in the message viewer (openEvent). Paged as it scrolls (pager), so only the
 // rows on screen are ever loaded. Filters: Waiting on me / Waiting on them, a channel; Work or Personal is the sidebar's.
-// Reply is the only action, the message viewer's Reply (a reply window), on what someone else wrote last.
+// Reply is the only action, the message viewer's (a reply window), on every row a send can answer: Follow up when the
+// owner wrote last.
 // A lazy part (dashboard_parts.LAZY 'inbox'), loaded when the tab opens (shell-page-head.js).
 const ib={show:'all',channel:'',channels:[]};
 const IB_SHOW=[['all','All'],['me','Waiting on me'],['them','Waiting on them']];
@@ -16,8 +17,9 @@ const ibTodo=(word,r)=>html`<b>${t(word)}</b> <a href="#card=${r.todo}" translat
 function ibOutcome(r){
  return r.state==='todo'?ibTodo('To-do',r):r.state==='done'?ibTodo('Done',r):r.state==='dismissed'?ibTodo('Not needed',r):r.state==='answered'?t('Answered'):
   r.state==='them'?t(['Waiting on them · {} day','Waiting on them · {} days'],r.days):r.state==='unchecked'?t('Not checked'):r.why?html`${t('No action')} · <span translate="no">${r.why}</span>`:t('No action')}
-function ibRow(r){const mail=r.channel==='email',who=(r.who&&sender(r.who))||t('Unknown sender'),what=r.what||(mail?t('(no subject)'):'');
- return html`<div class="ib-item"><button type="button" class="ib-row" data-ib-event="${r.id}"><span class="ib-src"><span class="icon">${markIco(sourceMark(r.kind,r.account))}</span></span><b class="ib-who" translate="no">${who}</b><span class="ib-what" translate="no">${what}</span><time class="ib-at">${ibAt(r.at)}</time></button><p class="ib-out${r.state==='todo'||r.state==='them'?' ib-strong':''}"><span>${ibOutcome(r)}</span>${r.reply?html`<button type="button" class="ghost ib-reply" data-ib-reply="${r.id}">${t('Reply')}</button>`:''}</p></div>`}
+// The owner's own last word reads as theirs, as a chat app's list has it ("You: ..."), and its action is Follow up
+function ibRow(r){const mail=r.channel==='email',who=(r.who&&sender(r.who))||t('Unknown sender'),said=r.what||(mail?t('(no subject)'):''),what=r.mine?t('You: {}',said):said;
+ return html`<div class="ib-item"><button type="button" class="ib-row" data-ib-event="${r.id}"><span class="ib-src"><span class="icon">${markIco(sourceMark(r.kind,r.account))}</span></span><b class="ib-who" translate="no">${who}</b><span class="ib-what" translate="no">${what}</span><time class="ib-at">${ibAt(r.at)}</time></button><p class="ib-out${r.state==='todo'||r.state==='them'?' ib-strong':''}"><span>${ibOutcome(r)}</span>${r.reply?html`<button type="button" class="ghost ib-reply" data-ib-reply="${r.id}">${t(r.reply==='reply'?'Reply':'Follow up')}</button>`:''}</p></div>`}
 function ibLoad(cursor){const q=new URLSearchParams({cursor,show:ib.show,channel:ib.channel,area:ibArea()});
  return request('api/inbox?'+q).then(r=>{if(r.channels){const had=ib.channels.length;ib.channels=r.channels;if(!had&&r.channels.length>1)ibBar()}return r})}
 function ibBar(){const bar=$('#ib-bar');if(!bar)return;

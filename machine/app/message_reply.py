@@ -20,6 +20,7 @@ from machine.kinds import SENDS
 from machine.config import LOG
 from machine.owner_error import OwnerError
 from machine.prompts import bias, message_reply as reply_prompt
+from machine.sources.slack import slack_named
 from machine.store.voices import EVENT_CHANNELS, voice_lines
 from models import has_model
 
@@ -37,8 +38,9 @@ class MessageReplyApp:
         except (TypeError, ValueError):
             raise ValueError('event is a message id') from None
         view = next(iter(self.store.event_views([event_id])), None)
-        with self.store.connect() as db:
+        with self.store.connect() as db:  # the message as the viewer had it (slack_named), so both find the same target
             row = db.execute('SELECT account_id,kind,title,metadata FROM events WHERE id=? AND deleted=0', (event_id,)).fetchone()
+            row = row and slack_named(db, [dict(row)])[0]
         found = view and view.get('reply') and row and reply_target.target(
             row['kind'], row['account_id'], json.loads(row['metadata'] or '{}'), row['title'], view['reply'] == 'follow_up',
             self.config.get('accounts', []))
