@@ -1,8 +1,11 @@
 """History in the Graph (machine/store/graph_history.py): older mail counts toward closeness, last talked, who knows whom and
 the people and organizations, by counting only; never toward projects, "new", reviews, lookups or the Network, and
 Fleet answers read it under the same rules as signals. Nothing of it before a graph pass took it in."""
+import ast
+import inspect
 import json
 import unittest
+from pathlib import Path
 from unittest import mock
 
 import test_graph as tg
@@ -140,6 +143,71 @@ class HistoryGraph(unittest.TestCase):
             self.build()
         self.assertEqual(self.opened(opening), 6)
         self.assertEqual(self.graph_tables(), cached)
+
+    def test_a_history_row_keeps_every_metadata_key_the_later_passes_read(self):
+        """A history row reaches the passes after identities with only identities.LATER of its metadata: each key
+        graph.thread_key and the passes given per_event read (m.get('k'), m['k'], 'k' in m) is one of them, or it would
+        read as missing."""
+        from machine.graph import identities
+        root = Path(__file__).resolve().parent.parent
+        passes = ('joins.py', 'chat_proof.py', 'strength.py', 'sides.py')
+        sources = [inspect.getsource(graph.thread_key), *((root / 'machine' / 'graph' / f).read_text() for f in passes)]
+        named = set()
+        for source in sources:
+            for node in ast.walk(ast.parse(source)):
+                if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == 'get':
+                    holder, key = node.func.value, node.args[0] if node.args else None
+                elif isinstance(node, ast.Subscript):
+                    holder, key = node.value, node.slice
+                elif isinstance(node, ast.Compare) and len(node.ops) == 1 and isinstance(node.ops[0], (ast.In, ast.NotIn)):
+                    holder, key = node.comparators[0], node.left
+                else:
+                    continue
+                if isinstance(holder, ast.Name) and holder.id == 'm' and isinstance(key, ast.Constant) and isinstance(key.value, str):
+                    named.add(key.value)
+        self.assertTrue(named)
+        self.assertEqual(sorted(named - set(identities.LATER)), [])
+        # and those passes are the only ones per_event goes to: a new one must be scanned too
+        build = ast.parse(inspect.getsource(graph._build_in))
+        given = {n.func.id for n in ast.walk(build) if isinstance(n, ast.Call) and isinstance(n.func, ast.Name)
+                 and any(isinstance(a, ast.Name) and a.id == 'per_event' for a in n.args)}
+        self.assertEqual(given, {'join_identities', 'weigh_contact', 'read_sides'})
+
+    def test_a_history_row_reaches_the_later_passes_slim_and_the_graph_is_the_same_as_with_all_of_it(self):
+        """After identities a history row holds only identities.LATER of its metadata and a signal all of it; and the
+        Graph, with old chats, a meeting and threads the owner called personal (sides reads their thread), is the one
+        a build keeping all of it makes."""
+        from machine.graph import identities, joins
+        li = tg.linkedin(100, 'conv-kim', 'Kim Lee', 'Hi', headline='Buyer at Client')
+        meeting = {'account_id': 'work', 'source_id': 'old-meet', 'kind': 'calendar.event', 'occurred_at': tg.at(95), 'title': 'Call',
+                   'body': '', 'deleted': False, 'metadata': {'created': tg.at(97), 'updated': tg.at(96), 'attendees': [
+                       {'email': 'sam@acme.com', 'self': True}, {'email': 'kim@client.example'}]}}
+        for e in (li, meeting):
+            self.store.commit_page(e['account_id'], None, [e], record_sync=False, history=True)
+        with self.store.connect() as db:
+            db.execute('CREATE TABLE IF NOT EXISTS share_threads(thread TEXT PRIMARY KEY,verdict TEXT,hand TEXT,hand_at TEXT,event_id INTEGER,at TEXT NOT NULL)')
+            for (t,) in db.execute("SELECT json_extract(metadata,'$.thread_id') FROM events WHERE history=1 AND kind='gmail.message'").fetchall():
+                db.execute("INSERT OR REPLACE INTO share_threads(thread,verdict,at) VALUES(?,'personal',?)", ('gm:' + t, tg.NOW.isoformat()))
+        self.advance()
+        seen, real = [], joins.join_identities
+
+        def spy(db, per_event, *args, **kwargs):
+            seen.append({e: m for e, (_, _, _, m, _) in per_event.items()})
+            return real(db, per_event, *args, **kwargs)
+        with mock.patch.object(joins, 'join_identities', spy):
+            self.build()
+        slim = self.graph_tables()
+        history = {e: m for e, m in seen[0].items() if e in self.history_ids}
+        live = {e: m for e, m in seen[0].items() if e not in self.history_ids}
+        self.assertTrue(history and live)
+        self.assertTrue(all(set(m) <= set(identities.LATER) for m in history.values()))
+        self.assertTrue(any('from' in m for m in live.values()))  # a signal keeps all of its metadata
+        with self.store.connect() as db:
+            every = {k for (m,) in db.execute('SELECT metadata FROM events') if m for k in json.loads(m)}
+        graph_history._opened.clear()
+        with mock.patch.object(identities, 'LATER', tuple(sorted(every))):
+            self.build()
+        self.assertEqual(self.graph_tables(), slim)
 
     def test_a_page_timeline_shows_the_history_its_last_contact_counts_and_a_model_never_reads_it(self):
         self.advance()

@@ -13,6 +13,10 @@ from graph import (
 )
 from mail_senders import addresses, automated, list_unsubscribes, mass_mail, owner_kept, relay
 
+# What the passes after this one read of a history row's metadata (graph.thread_key, machine/graph/chat_proof.py,
+# machine/graph/sides.py): a history row keeps only these, so its opened message goes with old (tests/test_history_graph.py)
+LATER = ('thread_id', 'channel_id', 'thread_ts', 'message_ts', 'chat_id', 'conversation_id', 'repo', 'number',
+         'recurring_event_id', 'issue_id', 'task_id', 'file_id', 'comment_id', 'headline', 'created', 'updated')
 
 def read_identities(db, signals, old, owner, current, config, past):
     unsubscribes = list_unsubscribes(db, signals + old, owner)
@@ -78,7 +82,7 @@ def read_identities(db, signals, old, owner, current, config, past):
             continue
         if kind == 'linkedin.message' and isinstance(m.get('headline'), str) and m['headline'].strip() and not m.get('group'):
             headlines.add('li:' + str(m['conversation_id']))
-        per_event[event_id] = (kind, at, account_id, m, found)
+        per_event[event_id] = (kind, at, account_id, {k: m[k] for k in LATER if k in m} if event_id in past else m, found)
         (called if kind == 'android.call' else elsewhere).update(t[0] for t in found)
         keys.see(event_id, account_id, kind, m, found, *thread_key(kind, m))
         if kind == 'gmail.message' and found[0][3] in ('them', 'seen') and found[0][0].startswith('email:') and event_id not in past:
