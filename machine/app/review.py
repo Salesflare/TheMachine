@@ -609,6 +609,9 @@ class ReviewApp:
             with self.store.connect() as db:
                 looking = db.execute("SELECT 1 FROM board_backfills WHERE state='running' LIMIT 1").fetchone()
             left = {}
+            # A batched run's calls have their own, larger budget (batch_review.PROMPT_CHARS): they get these blocks
+            # whole, and what they read of what was learned, whatever the agent prompt leaves out for its limit
+            whole, whole_rows = {key: parts.get(key) for key in REVIEW_TRIM}, memory.rows()
             parts = fit_review_parts(build, parts, limit - (BACKFILL_MIN_ROOM if looking else 0), memory, left)
             room = block_room(build, parts, 'backfill', limit, graph_board_reviews.BACKFILL_CHARS)
             parts['backfill'] = self.backfill_text(run['run_id'], chars=room) if looking and room >= BACKFILL_MIN_ROOM // 2 else ''
@@ -695,9 +698,14 @@ class ReviewApp:
             if getattr(self, 'review_squeeze', 1.0) == 1.0:  # once, not on every smaller retry after it
                 LOG.error('review prompt too long chars=%s limit=%s', len(request['message']), PROMPT_LIMIT)
             receipt = {'status': 'error', 'error': 'prompt_too_long', 'error_phase': 'runtime'}
-        elif batch is not None:  # its own calls, ended here: a final receipt like the runner's (batch_review.py)
-            receipt = self.batch_review(run, request, memory, parts, batch)
+        elif batch is not None:
+            # its own calls, ended here: a final receipt like the runner's (batch_review.py); None when the claim is
+            # one only an agent turn takes: that turn starts below, in this run, and resumes the claim
+            receipt = self.batch_review(run, request, whole_rows, {**parts, **whole}, batch)
+            batch = None if receipt is None else batch
         else:
+            receipt = None
+        if receipt is None:
             if request['action'] == 'start':  # what this start offers; a retry resends the first start's, with its own list
                 request['_offered'] = offered_edits
                 request['_memory'] = memory.rows()

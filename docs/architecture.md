@@ -185,13 +185,15 @@ oldest signal from a person has waited `max_wait_minutes` (15), it starts a revi
   does (who they are, what matters, what to leave alone, their own rules; up to the same 40,000 characters), right
   after the fixed rules so it stays in the cached prefix, and the run records which version it read. Every call's
   whole prompt stays within the model runner's 200,000 characters: the messages per call shrink to the room USER.md
-  and the rest leave, a run with too little room goes to the agent turn, and a follow-up that would pass it is not sent. The answer goes through the actions an agent turn calls
+  and the rest leave, and a follow-up that would pass it is not sent. The answer goes through the actions an agent turn calls
   (suggest with done_check, looks_handled, promise with a refund, remember_fact, handoff_on_it, graph for a role a
   message shows, finish_analysis) under the run's stamp, so dedupe, the newer-message and automated-mail checks, Work
   or Personal, Work Fleet sharing, the proposal log and the run record stay where they are. A batch with a meeting's
   notes or transcript gets the meeting notes rule. A clipped body is read page by page, up to 30,000 characters
   for the claim; one that doesn't fit what is left waits for the next run, unreviewed, and a run with a body longer than
-  that hands its claim to an agent turn: a message is never judged on part of its body.
+  that hands its claim to an agent turn in the same run, no failure: a message is never judged on part of its body.
+  The same goes for a run whose context leaves too little room for messages. Each call gets the run's preferences,
+  promises, facts and notes whole, also when the agent prompt's smaller limit leaves some out.
 
   What a check tells back goes to the model in at most two short calls more, and so does an answer entry in the
   wrong shape. A to-do still refused after them leaves its messages deferred for a later review (a save that failed

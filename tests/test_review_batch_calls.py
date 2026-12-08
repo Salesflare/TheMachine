@@ -547,12 +547,38 @@ class BatchedReview(unittest.TestCase):
         self.assertEqual(left[0]['deferrals'], 0)
         self.assertIn(left[0]['id'], ids.values())
 
-    def test_a_body_too_long_to_read_whole_in_a_batched_run_goes_to_an_agent_turn(self):
+    def test_a_body_too_long_to_read_whole_goes_to_an_agent_turn_in_the_same_run_with_no_failure(self):
+        # 2026-12: the hand-over ended the run as runtime_error ("The last check failed."), reported it, rechecked the
+        # AI and counted a failure on the claim; the agent turn only came with the next run
         self.commit(message('one', 'Long', 'word ' * 8000))
         model = Model()
-        result, _ = self.review(model)
-        self.assertEqual((result, model.prompts), ('error', []))
+        with self.assertLogs('personal-assistant', 'INFO') as logs:
+            result, runner = self.review(model, Runner('admitted'))
+        self.assertEqual((result, model.prompts, [r['action'] for r in runner.requests]), ('admitted', [], ['start']))
+        self.assertIn('handed over to an agent turn in this run reason=body_unread', '\n'.join(logs.output))
+        run_id = self.run_id()
+        self.assertEqual(self.rows('SELECT status,error FROM review_runs'), [{'status': 'running', 'error': None}])
+        # the claim stays this run's, for its agent turn to resume (Store.begin_analysis), with no failure counted
+        self.assertEqual(self.rows('SELECT status,owner_run,failures FROM analyses'), [{'status': 'running', 'owner_run': run_id, 'failures': 0}])
+        self.assertEqual(self.rows('SELECT kind FROM error_feed'), [])
+        self.assertEqual(self.rows("SELECT ref FROM run_inputs WHERE run_id=? AND kind='instructions' AND ref='review.batch_instructions'", run_id), [])
+        self.assertTrue(self.app.batch_review_on())  # nothing failed batched
         self.assertEqual(self.rows('SELECT count(*) n FROM events WHERE analyzed_version<version')[0]['n'], 1)
+
+    def test_blocks_the_agent_prompt_leaves_out_for_its_limit_still_reach_the_batched_calls(self):
+        ids = self.commit(message('one', 'Intro', "I'll send you the deck by Monday. Sam"))
+        self.review(Model({'promises': [{'direction': 'theirs', 'event_id': ids['one'], 'who': 'Sam', 'what': 'Send the deck', 'due': '2026-12-07'}],
+                           'no_todo': [{'event_id': ids['one'], 'why': 'Sam will send the deck'}]}))
+        self.commit(message('two', 'Lunch', 'Lunch on Friday?'))
+        self.app.review_squeeze = 0.02  # the agent prompt's limit leaves every block it can do without out
+        model = Model(lambda prompt: {'no_todo': []})
+        later = dt.datetime.fromisoformat(a.now()) + dt.timedelta(hours=1)
+        with patch_everywhere(a, 'now', return_value=later.isoformat()), self.assertLogs('personal-assistant', 'INFO') as logs:
+            result, _ = self.review(model)
+        self.assertIn('left out', '\n'.join(logs.output))
+        self.assertEqual((result, len(model.prompts)), ('ok', 1))
+        self.assertIn('Send the deck', model.prompts[0])  # the open promise, in the batched call's own budget
+        self.assertIn('promise', {r['kind'] for r in self.rows('SELECT kind FROM memory_use WHERE run_id=?', self.run_id())})
 
     def test_batches_are_bounded_by_count_and_size(self):
         views = [{'id': i, 'body': 'x' * 10} for i in range(95)]
