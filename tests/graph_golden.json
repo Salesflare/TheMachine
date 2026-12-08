@@ -1,7 +1,4 @@
 {
-  "graph_edits": {"columns": ["id", "n"], "rows": [
-    [1, 231]
-  ]},
   "graph_events": {"columns": ["node_id", "event_id", "at", "probable", "direct"], "rows": [
     ["email:anouk@vantagerail.example", 195, "2026-03-09T11:30:00+00:00", 0, 1],
     ["email:anouk@vantagerail.example", 303, "2026-03-10T03:10:00+00:00", 0, 1],
