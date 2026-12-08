@@ -33,6 +33,9 @@ import i18n
 from timeutil import local_day, local_tz, now
 
 ENTRIES = [
+    {'id': 'task-apps-same-order', 'date': '2026-12-08', 'weight': 2, 'title': 'Task apps in the same order',
+     'text': 'Copies in Todoist, Microsoft To Do and Google Tasks now follow your to-dos’ order: Needs you on top, then Waiting and Later. Each has one link back.',
+     'action': {'label': 'Open Connections', 'run': 'go-connections'}, 'art': 'taskimport'},
     {'id': 'task-apps-match-the-machine', 'date': '2026-12-08', 'weight': 2, 'title': 'Task apps match your to-dos',
      'text': 'Todoist, Microsoft To Do and Google Tasks now get snoozed and waiting to-dos too, and new titles. A title you change there wins.',
      'action': {'label': 'Open Connections', 'run': 'go-connections'}, 'art': 'taskimport'},

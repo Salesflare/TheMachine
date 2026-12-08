@@ -31,11 +31,13 @@ Todoist holds Work and Personal alike, so each task goes to Work or Personal by 
 
 ## Your to-dos in Todoist
 
-Your open to-dos show up in Todoist too, snoozed and waiting ones included, with the label **machine** and their due date: Personal ones in a project called **Personal - The Machine**, Work ones in **Work - The Machine**. You can rename these projects. A to-do whose area isn't certain yet goes to Work, and moves once its area is known.
+Your open to-dos show up in Todoist too, snoozed and waiting ones included, with their title and due date: Personal ones in a project called **Personal - The Machine**, Work ones in **Work - The Machine**. You can rename these projects. A to-do whose area isn't certain yet goes to Work, and moves once its area is known.
 
-On Todoist's free plan, when there's no room for another project, they go to your Inbox, and so do they once you share that project. Each one links back to its to-do and its chat.
+On Todoist's free plan, when there's no room for another project, they go to your Inbox, and so do they once you share that project. Each one has one **Open in The Machine** link in its description. A copy made without that link gets the label **machine** instead.
 
-When you snooze a to-do, its copy stays open and moves to the day it comes back. When it waits on others, its copy gets the label **waiting** and moves to when it's time to check in. The to-do's own due date stays as the task's deadline (Todoist Pro and Business, unless it has one of yours) or a "Due" line in its description. Back in **For you**, only what your Machine added goes.
+When you snooze a to-do, its copy stays open and moves to the day it comes back. When it waits on others, its copy moves to when it's time to check in. The to-do's own due date stays as the task's deadline (Todoist Pro and Business, unless it has one of yours) or a "Due" line in its description. Back in **For you**, only what your Machine added goes.
+
+In each project your Machine adds three sections, in the same order as your to-dos in The Machine: **Needs you** on top, then **Waiting**, then **Later** (snoozed), each with the date it comes back. They're made once and never deleted, and your own sections stay as they are. Drag a copy elsewhere and it stays there until its to-do moves to another section.
 
 A to-do that looks done is ticked off in Todoist, and opens again if it comes back. A new title here goes to its copy too, unless you changed the title in Todoist since: then yours wins.
 

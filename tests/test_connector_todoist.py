@@ -915,7 +915,7 @@ class TodoistTests(unittest.TestCase):
         self.assertEqual(len(self.sent('item_add')), 2)  # Later and waiting ones too: not one listed under Done
         self.sync()  # then dated for when they are back
         self.assertEqual(sorted((u['due']['date'], u['labels']) for u in self.updates()),
-                         [('2026-12-10', ['machine']), ('2026-12-11', ['machine', 'waiting'])])
+                         [('2026-12-10', ['machine']), ('2026-12-11', ['machine'])])  # their Later and Waiting sections say why
         with self.store.connect() as db:
             db.execute("UPDATE suggestions SET status='pending',outcome=NULL WHERE id IN (?,?)", (waiting, snoozed))
         self.sync()  # both back: their dates go back

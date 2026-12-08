@@ -490,7 +490,8 @@ def write(source, store, state, projects):
         db.execute('BEGIN IMMEDIATE')
         for sid in task_sync.to_copy(db, mine, accounts):
             task_sync.reserve(db, 'todoist', mine, sid, at=at)
-        news = task_sync.pending(db, 'todoist', mine, accounts)[:task_sync.COPY_MAX]
+        needs = {r[0] for r in db.execute(f'SELECT id FROM suggestions WHERE id IN {task_sync.for_you()}')}  # straight into Needs you
+        news =task_sync.pending(db, 'todoist', mine, accounts)[:task_sync.COPY_MAX]
         moves = task_sync.to_move(db, 'todoist', mine, accounts, places)
         pushes = []
         for link, ask, mark in task_sync.to_push(db, 'todoist', mine, at, since, config.get('digest_at', '08:30')):
@@ -504,8 +505,8 @@ def write(source, store, state, projects):
     sides = {link['side'] for link in news} | {side for _, side in moves} | ({'work'} if state.get('rename') else set())
     targets = {side: destination(source, state, projects, side) for side in sorted(sides)}
     news = [link for link in news if targets[link['side']] is not False]
-    commands = [adding(config, link, targets[link['side']], ((state.get('sections') or {}).get(targets[link['side']]) or {}).get('needs'))
-                for link in news]
+    commands = [adding(config, link, targets[link['side']], ((state.get('sections') or {}).get(targets[link['side']]) or {}).get('needs')
+                       if link['suggestion_id'] in needs else None) for link in news]
     # a move again is harmless, so each pass's has its own uuid (one keyed by place alone would skip a later move back)
     commands += [{'type': 'item_move', 'uuid': command_id(link['external_id'], f'move:{targets[side]}:{at}'),
                   'args': {'id': link['external_id'], 'project_id': targets[side]}} for link, side in moves if targets[side]]
