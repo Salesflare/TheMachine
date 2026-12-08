@@ -691,6 +691,39 @@ class Architecture(unittest.TestCase):
                     self.assertEqual(len(modules), 1, f'{table} is created in {sorted(modules)}. One module owns a table '
                                                       'and creates it in its ensure(db); the others call that.')
 
+    def test_every_table_the_graph_setup_reads_moves_the_publish_fence(self):
+        """The Graph setup (machine/graph/setup.py prepare, and all it calls in graph.py, own_addresses.py and itself)
+        reads the owner's identities before the build's snapshot opens: each table it reads is in graph.GRAPH_WATCHED,
+        so a write to it meanwhile (a sync keeping the owner's number, a choice in Settings) sends the build back."""
+        import graph
+        from machine.graph import setup
+        modules = {'graph': 'graph.py', 'own_addresses': 'own_addresses.py', 'setup': 'machine/graph/setup.py'}
+        defs = {}
+        for module, name in modules.items():
+            source = (ROOT / name).read_text(encoding='utf-8')
+            for node in ast.parse(source).body:
+                if isinstance(node, (ast.FunctionDef, ast.ClassDef)):
+                    defs[module, node.name] = node
+        todo, seen, text = [('setup', 'prepare')], set(), []
+        while todo:
+            key = todo.pop()
+            if key in seen or key not in defs:
+                continue
+            seen.add(key)
+            for inner in ast.walk(defs[key]):
+                if isinstance(inner, ast.Constant) and isinstance(inner.value, str):
+                    text.append(inner.value)
+                elif isinstance(inner, ast.Attribute) and isinstance(inner.value, ast.Name) and inner.value.id in modules:
+                    todo.append((inner.value.id, inner.attr))
+                elif isinstance(inner, ast.Name):
+                    todo.append((key[0], inner.id))
+        read = set(re.findall(r'\b(?:FROM|JOIN)\s+([a-z_][a-z0-9_]*)\b', ' '.join(text))) - {
+            'json_each', 'pragma_table_info', 'sqlite_master', 'graph_edits'}  # graph_edits: the fence itself
+        # org_profiles: an enrichment cache whose unusable rows the setup clears; nothing about the owner comes from it
+        self.assertTrue({'own_address_choices', 'owner_numbers', 'manual_nodes'} <= read, read)  # the scan finds them
+        self.assertEqual(sorted(read - set(graph.GRAPH_WATCHED) - {'org_profiles'}), [])
+        self.assertEqual(sorted(set(setup.OWNER_TABLES) - set(graph.GRAPH_WATCHED)), [])
+
     def test_every_removal_of_a_message_fences_a_running_graph_build(self):
         """A message that goes for good (deleted, or marked deleted) may already be in a Graph build computing from an
         older read: the function that removes it calls stamps.removed, so that build never publishes it back

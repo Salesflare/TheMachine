@@ -202,11 +202,12 @@ class Lock(unittest.TestCase):
             self.assertEqual(len(made), 2)
             self.assertEqual(db.execute("SELECT COUNT(*) FROM temp.sqlite_master WHERE name='fold_probe'").fetchone()[0], 0)
 
-    def test_the_owners_word_on_an_address_or_a_domain_meanwhile_fences_the_build(self):
+    def test_the_owners_word_on_an_address_a_domain_or_a_linked_number_meanwhile_fences_the_build(self):
         import own_addresses
         for write in ("INSERT OR REPLACE INTO own_address_choices(address,choice,at) VALUES('kim@initech.example','remove','x')",
-                      "INSERT OR REPLACE INTO own_domains(domain,at) VALUES('initech.example','x')"):
-            with self.subTest(write=write.split()[4]):
+                      "INSERT OR REPLACE INTO own_domains(domain,at) VALUES('initech.example','x')",
+                      lambda other: graph.keep_linked_number(other, '15550100:12@s.whatsapp.net', 'x')):  # a WhatsApp sync
+            with self.subTest(write=write.split()[4] if isinstance(write, str) else 'owner_numbers'):
                 self.build()
                 with self.store.connect() as db:
                     own_addresses.ensure(db)
@@ -217,7 +218,7 @@ class Lock(unittest.TestCase):
                     reads.append(1)
                     if len(reads) == 1:  # Not mine, or a company domain, in Settings right after the build read the signals
                         with sqlite3.connect(self.path) as other:
-                            other.execute(write)
+                            other.execute(write) if isinstance(write, str) else write(other)
                     return found
                 with patch.object(graph, '_signals', signals):
                     self.build()

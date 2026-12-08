@@ -23,6 +23,10 @@ GRAPH_INPUTS = tuple(sorted({
     'owner_numbers', 'person_facts', 'person_photos', 'person_profiles', 'project_org_backfill', 'promises', 'share_private',
     'share_threads', 'side_rule', 'suggestions'}))
 INPUT_COUNTERS = ('events_shared', *GRAPH_INPUTS)
+# What the setup reads to know the owner (graph.Owner, own_addresses.py): in graph.GRAPH_WATCHED, so whatever writes them
+# (a sync keeping a linked number, Settings, the setup itself) moves the publish fence; made before their triggers, so a
+# table's first row counts too (owner_numbers last: graph.SCHEMA makes it with the store). tests/test_architecture.py fails when the setup reads a table not watched.
+OWNER_TABLES = ('own_addresses', 'own_address_choices', 'own_address_fetched', 'own_domains', 'owner_numbers')
 
 
 def learn_sent(owner, sent_by):
@@ -105,7 +109,7 @@ def unwatched(db):
     """Whether a counter a build needs is missing (graph_edits' and those of GRAPH_INPUTS): made in the setup's write."""
     tables = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
     made = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='trigger'")}
-    if 'graph_edits' not in tables or 'data_stamps' not in tables or not db.execute('SELECT 1 FROM graph_edits WHERE id=1').fetchone():
+    if not set(OWNER_TABLES[:-1]) <= tables or 'graph_edits' not in tables or 'data_stamps' not in tables or not db.execute('SELECT 1 FROM graph_edits WHERE id=1').fetchone():
         return True
     return any(f'graph_edit_{t}_insert' not in made for t in graph.GRAPH_WATCHED if t in tables) \
         or any(f'stamp_{t}_insert' not in made for t in GRAPH_INPUTS if t in tables) \
@@ -133,6 +137,7 @@ def before_signals(db, locked):
     if unwatched(db):
         if not locked:
             db.execute('BEGIN IMMEDIATE')
+        own_addresses.ensure(db)  # owner_numbers: graph.SCHEMA, made with the store (Store.ensure)
         graph._watch(db)
         stamps.watch(db, GRAPH_INPUTS)
         stamps.watch_events_shared(db)

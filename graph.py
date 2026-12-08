@@ -1042,7 +1042,8 @@ BUILD_TRIES = 2
 # events, the review's labels and enrichment are not overwritten by a build either, and are in the next one.
 GRAPH_WATCHED = ('graph_nodes', 'graph_same', 'graph_merges', 'graph_names', 'graph_relations', 'identity_names', 'manual_nodes',
                  'org_edits', 'person_edits', 'person_orgs', 'person_roles', 'project_people', 'projects', 'forgotten_people',
-                 'graph_resources', 'hidden_domains', 'record_owners', 'own_address_choices', 'own_domains')  # the last two: the owner's word on their addresses
+                 'graph_resources', 'hidden_domains', 'record_owners',  # and below, the owner's own identities the setup reads (tests/test_architecture.py)
+                 'own_addresses', 'own_address_choices', 'own_address_fetched', 'own_domains', 'owner_numbers')
 
 
 class Outdated(Exception):
@@ -2638,7 +2639,7 @@ def keep_linked_number(db, jid, now):
     number = linked_number(jid)
     if number:
         db.execute('CREATE TABLE IF NOT EXISTS owner_numbers(number TEXT PRIMARY KEY,source TEXT NOT NULL,at TEXT NOT NULL)')
-        db.execute("INSERT INTO owner_numbers(number,source,at) VALUES(?,'whatsapp',?) ON CONFLICT(number) DO UPDATE SET source='whatsapp'", (number, now))
+        db.execute("INSERT INTO owner_numbers(number,source,at) VALUES(?,'whatsapp',?) ON CONFLICT(number) DO UPDATE SET source='whatsapp' WHERE source!='whatsapp'", (number, now))
     return number
 
 
