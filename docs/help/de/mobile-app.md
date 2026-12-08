@@ -62,7 +62,7 @@ Die Android-App kann auch die Benachrichtigungen deines Handys an deine Machine 
 
 ## Wear OS-Uhr
 
-Die Android-App enthält eine Begleit-App für Wear OS 4 und höher. Eine separate Anmeldung ist nicht nötig. Damit kannst du [Live sprechen](talk-live.md#on-your-watch), eine Komplikation und Kachel für deine wichtigsten Aufgaben verwenden (**Sprechen**, **Als erledigt markieren** und **Zurückstellen**) und Meeting-Notizen aufnehmen. Siehe [Wear OS-App für die Uhr](wear-os.md).
+Die Android-App enthält eine Begleit-App für Wear OS 4 und höher. Eine separate Anmeldung ist nicht nötig. Damit kannst du [Live sprechen](talk-live.md#on-your-watch), eine Komplikation und Kachel für deine wichtigsten Aufgaben verwenden (**Sprechen**, **Als erledigt markieren** und **Zurückstellen**) und Meeting-Notizen aufnehmen. Siehe [Wear OS App für die Uhr](wear-os.md).
 
 ## Mit The Machine teilen
 

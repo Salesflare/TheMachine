@@ -39,7 +39,7 @@ Nada en tu móvil. Solo lee las notificaciones y, cuando das permiso, tus llamad
 
 Las notificaciones se reciben en cuanto llegan. Si el móvil no tiene conexión, la app las guarda y las envía más tarde. La tarjeta lleva el nombre del modelo del móvil y muestra Esperando al teléfono hasta que este envía algo por primera vez.
 
-Si tienes un reloj Wear OS vinculado al mismo móvil Android, instala también The Machine en el reloj para capturar voz, consultar tus tareas principales y tomar notas de reuniones. Consulta [App de reloj para Wear OS](wear-os.md).
+Si tienes un reloj Wear OS vinculado al mismo móvil Android, instala también The Machine en el reloj para capturar voz, consultar tus tareas principales y tomar notas de reuniones. Consulta [App para relojes Wear OS](wear-os.md).
 
 ### O con la app OpenClaw
 
