@@ -85,6 +85,7 @@ LAZY = {
     'msshare': ('todos-milestone-share.css', 'todos-milestone-share.js'),
     'recipe': ('todos-recipe.css', 'todos-recipe.js'),
     'routines': ('routines-page.css', 'routines-page.js'),
+    'inbox': ('inbox-view.css', 'inbox-view.js'),
     'routinetodos': ('todos-cleanup.css', 'todos-cleanup.js', 'todos-routine-change.js', 'todos-facebook-birthdays.js'),
     'digest': ('todos-digest.css', 'todos-digest.js'),
     'secondhand': ('todos-secondhand.css', 'todos-secondhand.js'),

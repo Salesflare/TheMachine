@@ -369,6 +369,7 @@ def make_handler(app):
             '/api/merge-diff': 'get_api_merge_diff',
             '/approval': 'get_approval',
             '/api/events': 'get_api_events',
+            '/api/inbox': 'get_api_inbox',
             '/api/account': 'get_api_account',
             '/api/settings': 'get_api_settings',
             '/api/activity': 'get_api_activity',
@@ -626,6 +627,15 @@ def make_handler(app):
                 self.output(200, [{**r, 'row': row} for r, row in zip(rows, shown)])
             except (ValueError, sqlite3.OperationalError):
                 self.output(400, {'error': 'Select accounts and use a valid search'})
+
+        def get_api_inbox(self, path):
+            # the Inbox: every conversation and what came of it, a page at a time (machine/app/inbox.py); the owner's only
+            args = {k: v[0] for k, v in urllib.parse.parse_qs(path.query).items()}
+            try:
+                found = app.inbox_page(args)
+                self.output(200, found) if found is not None else self.output(404, {'error': 'Not found'})
+            except (ValueError, sqlite3.OperationalError):
+                self.output(400, {'error': 'Not an inbox page'})
 
         def get_api_account(self, path):
             self.output(200, app.account_view())

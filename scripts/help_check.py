@@ -111,6 +111,7 @@ FEATURES = {
 }
 # Features that exist in the code but have no article yet, each with the reason. Keep this short.
 PENDING = {
+    'tab:conversations': 'The Inbox is behind a flag (machine/app/inbox.py); its article comes when it is on for everyone',
 }
 # Where app text may live: the dashboard and the code that writes what it shows.
 TEXT_FILES = ('dashboard.html', '*.py', 'machine/**/*.py', '*.mjs', 'connectors/*.py', 'integrations/*.py', 'openclaw-plugin/*.ts', 'install.sh',

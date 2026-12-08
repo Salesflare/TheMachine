@@ -1,6 +1,6 @@
 // Links to a tab or a sub-tab: #todos, #messages (also #events), #graph, #graph=orgs, #learning=changes (also
 // #feedback), #connections, #connections=chat (and the tabs' own ids).
-const TAB_LINKS={inbox:'inbox',todos:'inbox',suggestions:'inbox',calendar:'calendar',routines:'routines',events:'events',messages:'events',graph:'people',people:'people',learning:'feedback',feedback:'feedback',connections:'health',health:'health'};
+const TAB_LINKS={inbox:'inbox',todos:'inbox',suggestions:'inbox',conversations:'conversations',calendar:'calendar',routines:'routines',events:'events',messages:'events',graph:'people',people:'people',learning:'feedback',feedback:'feedback',connections:'health',health:'health'};
 // A Graph sub-page (People, Organizations, Projects) shows at once: its pane is drawn already, or the page
 // says it's loading; the Graph's quiet refresh comes after. The switch never waits for the Machine's answer.
 // A Connections kind (a link, Details, the palette) leaves a setup left open there, as the side list does; + Add keeps it.

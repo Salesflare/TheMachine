@@ -20,7 +20,6 @@ document.addEventListener('toggle',e=>{const d=e.target;if(!(d instanceof HTMLDe
 let graphBoards=[],boardShown=sideStore.get('board-shown')||'',boardStage={},boardOpen=new Set(),fitsOpen=new Set(),fitsPicked=new Map(),fitsGoing=new Set();
 const projView=()=>graphBoards.length?(sideStore.get('projects-view')==='list'?'list':'board'):'list';
 const shortDay=v=>v?localeDate(new Date(String(v).length<=10?v+'T12:00':v),DL,{weekday:'short',day:'numeric',month:'short'}):'';  /* Fri, Oct 23 */
-const seenBy=(v,names)=>v==='only_you'?html`<span class="seen-by">${LOCK}Only you</span>`:v==='people'?html`<span class="seen-by">${LOCK}${names?.length?'Shared with '+namesLine(names):'Chosen teammates'}</span>`:html`<span class="seen-by">Team</span>`;
 const namesLine=n=>n.length<3?n.join(' and '):n.slice(0,-1).join(', ')+' and '+n[n.length-1];
 // Projects by hand, like a deal in any CRM: make one (from the board, a stage, a person or an organization), edit its
 // name, board and stage, organization, value, people and notes, mark it Won or Lost with why, archive or delete it.
@@ -88,9 +87,7 @@ $('nav').addEventListener('click',e=>{const t=e.target.closest('button');if(t?.d
 // owner's own changes redraw it at once (people() or refresh() after each), and opening a record or list always loads it.
 const GRAPH_POLL_MS=60000;let graphLoadedAt=0;
 let graphSkip=false,graphAt=0,graphScroll=null,graphShown='',graphNode='',graphDrawn='',graphRequest=0,graphPane=localStorage.getItem('graph-pane')||'';
-// Sub-tabs, as in Fleet: a pill row over panes that are all drawn at once and shown one at a time. A badge only
-// counts what needs the owner (a source with a problem, friend requests), never a total.
-const subTabs=(label,attr,panes,current)=>html`<div class="sub-tabs" role="tablist" aria-label="${label}">${panes.map(p=>html`<button type="button" role="tab" ${attr}="${p.id}" aria-selected="${p.id===current}"><span class="ell">${p.label}</span>${p.badge?html` <span class="badge${p.warn?html` warn`:''}">${p.badge}</span>`:''}</button>`)}</div>`;
+// A row of sub-tabs (subTabs, graph-lists.js; Fleet's) fades at an edge with more to scroll, its picked one in view
 function tabsFade(row){const max=row.scrollWidth-row.clientWidth;row.classList.toggle('more-left',row.scrollLeft>2);row.classList.toggle('more-right',row.scrollLeft<max-2)}
 function tabsShow(row){if(!row)return;const t=row.querySelector('[aria-selected="true"]');if(t&&row.scrollWidth>row.clientWidth)row.scrollLeft=Math.max(0,t.offsetLeft-row.offsetLeft-(row.clientWidth-t.offsetWidth)/2);tabsFade(row)}
 const allTabsFade=()=>document.querySelectorAll('.fleet-tabs,.sub-tabs').forEach(tabsFade);

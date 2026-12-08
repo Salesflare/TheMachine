@@ -116,12 +116,24 @@ def _from_owner(meta, own):
     return bool({'SENT', 'DRAFT'} & set(meta.get('labels') or ())) or meta.get('from_me') is True or _sender(meta.get('from'))[1] in own
 
 
+THREAD_FIELDS = {'email': ('thread_id', 'conversation_id'), 'chat': ('conversation_id', 'chat_id', 'channel_id', 'thread_id')}
+
+
+def thread_field(kind, meta):
+    """(metadata key, value) that keys a message's email thread, chat or channel, or None (a notification, an update,
+    a message without one): the same pick as _thread_key, for a lookup of the thread's messages by its index."""
+    return next(((field, meta[field]) for field in THREAD_FIELDS.get(source_group(kind), ()) if meta.get(field)), None)
+
+
 def _thread_key(account_id, kind, meta, event_id):
     """One row per email thread, chat or channel; a phone notification or an update is a row of its own."""
-    group = source_group(kind)
-    keyed = (meta.get('thread_id') or meta.get('conversation_id')) if group == 'email' else \
-        (meta.get('conversation_id') or meta.get('chat_id') or meta.get('channel_id') or meta.get('thread_id')) if group == 'chat' else None
-    return (account_id, group, str(keyed or f'event:{event_id}'))
+    found = thread_field(kind, meta)
+    return (account_id, source_group(kind), str(found[1] if found else f'event:{event_id}'))
+
+
+def reason_shown(why):
+    """A check's reason for no to-do as a row shows it: quality or nothing, so a reason under three words is None."""
+    return why if why and len(why.split()) >= 3 else None
 
 
 def _snippet(text, size=160):
@@ -290,7 +302,7 @@ def _mail_view(db, review, items, batch, mail, current, own):
     # to-dos first, then the newest thread first
     for thread in sorted(sorted(threads.values(), key=lambda t: t['last'], reverse=True), key=lambda t: 'todo' in t, reverse=True):
         why = thread['why']
-        if why and (len(why.split()) < 3 or said[' '.join(why.casefold().split()).rstrip('.')] >= SAME_WHY):
+        if why and (not reason_shown(why) or said[' '.join(why.casefold().split()).rstrip('.')] >= SAME_WHY):
             why = None
         row = {'from': thread['from'], 'subject': thread['subject'][:160], 'source': thread['source'], 'kind': thread['kind'], 'event': thread['open'],
                'at': thread['last'], 'account': thread['account']}
