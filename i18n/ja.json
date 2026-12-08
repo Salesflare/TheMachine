@@ -3780,6 +3780,7 @@
  "Not someone to hand this to": "これを引き継ぐ相手ではありません",
  "Not something this Machine connects this way.": "このMachineでは、この方法で接続できません。",
  "Not sorted yet": "まだ分類されていません",
+ "Not sorted: {}": "未整理：{}",
  "Not sorted: {}{}": "未分類：{}{}",
  "Not spam": "迷惑メールではない",
  "Not started yet": "まだ開始していません",
