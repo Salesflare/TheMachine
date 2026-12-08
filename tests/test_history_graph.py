@@ -209,6 +209,33 @@ class HistoryGraph(unittest.TestCase):
             self.build()
         self.assertEqual(self.graph_tables(), slim)
 
+    def test_history_is_held_as_text_and_what_comes_before_the_main_loop_is_read_once(self):
+        """identities.history_rows: a history row's metadata stays text until read_identities' main loop parses it,
+        one row at a time; whether it could be an unsubscribe and whom the owner wrote to are taken at that first
+        read, and an unsubscribe sent in history is still found by its subject."""
+        from machine.graph import identities
+        unsub = {**old(60, 'Sam <sam@acme.com>', 'unsub-9@list.example', labels=('SENT',)), 'title': 'unsubscribe'}
+        self.store.commit_page('work', None, [unsub], record_sync=False, history=True)
+        self.advance()
+        held, found, real, listed = [], [], identities.history_rows, identities.list_unsubscribes
+
+        def rows(*args):
+            held.extend(real(*args))
+            return held
+
+        def unsubscribes(*args):
+            found.append(listed(*args))
+            return found[-1]
+        with mock.patch.object(identities, 'history_rows', rows), mock.patch.object(identities, 'list_unsubscribes', unsubscribes):
+            self.build()
+        self.assertTrue(held and all(isinstance(r[4], str) for r in held))
+        with self.store.connect() as db:
+            unsub_id = db.execute('SELECT id FROM events WHERE source_id=?', (unsub['source_id'],)).fetchone()[0]
+        self.assertIn(unsub_id, found[0])
+        by_id = {r[0]: r for r in held}
+        self.assertTrue(by_id[unsub_id][5])
+        self.assertIn('kim@client.example', {a for r in held if r[6] for a in r[6]})  # the owner wrote to Kim in history
+
     def test_a_page_timeline_shows_the_history_its_last_contact_counts_and_a_model_never_reads_it(self):
         self.advance()
         self.build()

@@ -145,14 +145,19 @@ RELAY = re.compile(r'^operator\+[^@]*@intercom\.io$|@(?:[\w-]+\.)*intercom-mail\
                    r'|^0[0-9a-f]{15}-[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}-0{6}@', re.I)
 
 
-def list_unsubscribes(db, signals, owner):
+def unsubscribe_like(kind, m, owner):
+    """Whether a message could be an unsubscribe the owner's mail app sent (list_unsubscribes reads its subject)."""
+    return (kind == 'gmail.message' and not m.get('in-reply-to') and not m.get('cc')
+            and ('SENT' in (m.get('labels') or ()) or any(owner.mine(a) for _, a in addresses(m.get('from'))[:1]))
+            and len(addresses(m.get('to'))) == 1)
+
+
+def list_unsubscribes(db, signals, owner, more=()):
     """Event ids of the unsubscribes the owner's mail app sent for them: a new mail (no reply) from the owner to one
     address, with "unsubscribe" as its whole subject, as a list's List-Unsubscribe link asks. It goes to an address
     made for that one list and recipient (unsub-4cca9a1c.z83o@bnc3.mail.example): nobody they wrote to. Only those
-    few mails' subjects are read."""
-    ids = [e for e, _, kind, _, m in signals if kind == 'gmail.message' and not m.get('in-reply-to') and not m.get('cc')
-           and ('SENT' in (m.get('labels') or ()) or any(owner.mine(a) for _, a in addresses(m.get('from'))[:1]))
-           and len(addresses(m.get('to'))) == 1]
+    few mails' subjects are read. more: ids already found unsubscribe_like (history, machine/graph/identities.py)."""
+    ids = [e for e, _, kind, _, m in signals if unsubscribe_like(kind, m, owner)] + list(more)
     found = set()
     for start in range(0, len(ids), 500):
         chunk = ids[start:start + 500]

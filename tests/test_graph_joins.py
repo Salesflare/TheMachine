@@ -240,6 +240,20 @@ class Joins(unittest.TestCase):
             keys.see(3, 'work', 'calendar.event', {}, [('email:jan@client.example', 'Jan Peeters', 1, 'met'), ('wa:32470000021', 'Jan Peeters', 1, 'met')], None, False)
             self.assertTrue(keys.agree(db, {'email:jan@client.example'}, {'wa:32470000021'}))
 
+    def test_a_message_keeps_its_names_only_when_one_is_on_two_identities_and_the_joins_are_the_same(self):
+        """Keys.see keeps a message's names (together() joins a name on two identities in one message) only when one
+        is: a message with one identity per name holds nothing, and the pairs together() gives are unchanged."""
+        with self.store.connect() as db:
+            keys = graph.graph_joins.Keys(self.config, graph.Owner(self.config, db), graph.plain_name, graph.account_side, graph.FREEMAIL)
+            keys.see(1, 'work', 'gmail.message', {}, [('email:jan@client.example', 'Jan Peeters', 1, 'them')], 't1', True)
+            keys.see(2, 'work', 'calendar.event', {}, [('email:jan@client.example', 'Jan Peeters', 1, 'met'),
+                                                       ('email:jan@home.example', 'Jan Peeters', 1, 'met'),
+                                                       ('email:kim@client.example', 'Kim Lee', 1, 'met')], None, False)
+            keys.see(3, 'work', 'gmail.message', {}, [('email:jan.p@client.example', 'Jan Peeters', 1, 'them')], 't1', True)
+            self.assertEqual(sorted(k for k in keys.named_on if k[0] == 'message'), [('message', 2)])
+            self.assertEqual(list(keys.together()), [('email:jan@client.example', 'email:jan@home.example', 'message'),
+                                                     ('email:jan.p@client.example', 'email:jan@client.example', 'thread')])
+
     def test_a_colleague_with_only_the_name_stays_one(self):
         self.add(mail(2, 'Kim Colleague <kim@acme.example>', 'sam@acme.example'), chat(1, '32470000041', 'Kim Colleague'))
         self.one({'email:kim@acme.example': ['email:kim@acme.example', 'wa:32470000041']})

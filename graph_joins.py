@@ -59,6 +59,7 @@ class Keys:
         listed = str(m.get('list_id') or '').strip().lower()
         listed = (LIST_ID.search(listed).group(1) if LIST_ID.search(listed) else listed).strip('.')
         side = 'work' if kind.startswith(CRM_KINDS) else self.side_of_account.get(account_id)
+        here = collections.defaultdict(set)  # full name -> this message's identifiers under it
         for identifier, name, _, _ in found:
             self.signals[identifier].add(event_id)
             if key:
@@ -71,9 +72,11 @@ class Keys:
             full = self.plain_name(name) if name and '@' not in str(name) else None
             if full and full not in self.owner.names:
                 self.carried[identifier].add(full)
-                self.named_on[('message', event_id)][full].add(identifier)
+                here[full].add(identifier)
                 if key and exact:
                     self.named_on[('thread', account_id, key)][full].add(identifier)
+        if any(len(group) > 1 for group in here.values()):  # together() joins only a name on two of them: most messages keep nothing
+            self.named_on[('message', event_id)] = here
 
     def people(self, identifier):
         return own_addresses.people(self.carried.get(identifier, ()))
