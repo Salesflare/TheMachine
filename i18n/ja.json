@@ -7832,6 +7832,7 @@
  "You see each question and choose": "質問を一つずつ確認して選べます",
  "You see each to-do to accept or decline.": "ToDoを一件ずつ確認して、受け入れるか断るか選べます。",
  "You signed in as {}, not {}": "{1}ではなく{0}としてログインしています",
+ "You: {}": "自分：{}",
  "Your AI account is out of credits. Add credits with your provider, and your first look starts by itself.": "AIアカウントのクレジットがありません。プロバイダーでクレジットを追加すると、初回の確認が自動で始まります。",
  "Your AI account is out of credits. Your first look starts by itself once it has credits again.": "AIアカウントのクレジットがありません。クレジットが補充されると、初回の確認が自動で始まります。",
  "Your AI didn’t answer a short test. Sign in again or use another AI.": "AIが短いテストに応答しませんでした。もう一度ログインするか、別のAIを使ってください。",
