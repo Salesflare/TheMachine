@@ -421,6 +421,12 @@ class AgentJobs(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
+        # Remote results are fetched by hand. A job's worker calls watch() after it set the link a test waits for, so
+        # the stand-in stays until every worker has ended (cleanups run in reverse): no poller outlives the test.
+        import agent_remote
+        no_watch = patch.object(agent_remote, 'watch', lambda jobs: None)
+        no_watch.start()
+        self.addCleanup(no_watch.stop)
         self.addCleanup(lambda: [t.join(10) for t in threading.enumerate() if t.name == 'agent-job'])
         root = Path(self.tmp.name)
         self.bin = root / 'bin'
@@ -590,12 +596,11 @@ class AgentJobs(unittest.TestCase):
         import agent_remote
         jobs = self.jobs(claude={'place': 'remote', 'session': 'https://claude.ai/code/session_01AbCdEfGh1234', 'device': 'Laptop'})
         self.assertEqual(jobs.tools()[0], {'id': 'claude', 'name': 'Claude Code', 'place': 'remote', 'device': 'Laptop'})
-        with patch.object(agent_remote, 'watch', lambda jobs: None):  # fetched by hand below
-            job = wait(jobs, jobs.start(self.sid, 'claude', 'Reply to Sam with the numbers')['id'], done=('waiting', 'failed'))
-            end = time.time() + 10
-            while not jobs.get(job['id'])['url'] and time.time() < end:  # waiting from the start; the link once it is sent
-                time.sleep(0.05)
-            job = jobs.get(job['id'])
+        job = wait(jobs, jobs.start(self.sid, 'claude', 'Reply to Sam with the numbers')['id'], done=('waiting', 'failed'))
+        end = time.time() + 10
+        while not jobs.get(job['id'])['url'] and time.time() < end:  # waiting from the start; the link once it is sent
+            time.sleep(0.05)
+        job = jobs.get(job['id'])
         self.assertEqual(job['status'], 'waiting', job)
         self.assertEqual((job['url'], job['app'], job['device']), ('https://claude.ai/code/session_01AbCdEfGh1234', 'Open in Claude', 'Laptop'))
         call = self.calls('claude')[0]
@@ -632,11 +637,10 @@ class AgentJobs(unittest.TestCase):
     def test_an_ack_failure_is_retried_after_recreating_the_jobs(self):
         import agent_remote
         jobs = self.jobs(claude={'place': 'remote', 'session': 'session_01AbCdEfGh1234'})
-        with patch.object(agent_remote, 'watch', lambda jobs: None):
-            job = wait(jobs, jobs.start(self.sid, 'claude', 'Summarize')['id'], done=('waiting', 'failed'))
-            end = time.time() + 10
-            while not jobs.get(job['id'])['url'] and time.time() < end:
-                time.sleep(.05)
+        job = wait(jobs, jobs.start(self.sid, 'claude', 'Summarize')['id'], done=('waiting', 'failed'))
+        end = time.time() + 10
+        while not jobs.get(job['id'])['url'] and time.time() < end:
+            time.sleep(.05)
         with jobs.connect() as db:
             digest = db.execute('SELECT token_hash FROM agent_jobs WHERE id=?', (job['id'],)).fetchone()[0]
         self.reported.append({'ticket_hash': digest, 'report': 1, 'summary': 'Ready', 'draft': 'The draft'})
@@ -780,8 +784,7 @@ class AgentJobs(unittest.TestCase):
         self.assertEqual(set(net.sent[-1][1]['keys']), {'v', 'box', 'sign', 'sig'})  # public halves only
         home._where['at'] = None
         self.assertEqual(home.tools(wait=True), [{'id': 'codex', 'name': 'Codex', 'place': 'device', 'device': 'Laptop'}])
-        with patch.object(agent_remote, 'watch', lambda jobs: None):
-            job = wait(home, home.start(self.sid, 'codex', 'Fix the typo in README')['id'], done=('waiting', 'failed'))
+        job = wait(home, home.start(self.sid, 'codex', 'Fix the typo in README')['id'], done=('waiting', 'failed'))
         self.assertEqual((job['status'], job['device'], job['can_follow_up']), ('waiting', 'Laptop', False), job)
         self.assertEqual(self.calls('codex'), [])  # nothing ran on the hosted Machine
         handed(home, job['id'])
@@ -822,8 +825,7 @@ class AgentJobs(unittest.TestCase):
         hosted = dict(self.config, manage_url='https://app.example.test/setup', agents={})
         home = agent_jobs.AgentJobs(self.store.connect, hosted, Path(self.tmp.name) / 'hosted-jobs',
                                     card=lambda sid: {'card': {'title': 'Fix'}, 'drafts': [], 'links': [], 'files': [], 'messages': ''}, network=net.hosted)
-        with patch.object(agent_remote, 'watch', lambda jobs: None):
-            job = wait(home, home.start(self.sid, 'codex', 'Fix it')['id'], done=('waiting', 'failed'))
+        job = wait(home, home.start(self.sid, 'codex', 'Fix it')['id'], done=('waiting', 'failed'))
         handed(home, job['id'])
         [ticket] = net.jobs
         net.jobs[ticket]['running'] = 'Editing README.md'
@@ -833,14 +835,12 @@ class AgentJobs(unittest.TestCase):
         self.assertEqual(agent_remote.fetch(home), 1)
         self.assertEqual((home.get(job['id'])['status'], home.get(job['id'])['error']), ('failed', 'Codex is not signed in here'))
         # Cancel here: the Network hears it
-        with patch.object(agent_remote, 'watch', lambda jobs: None):
-            second = wait(home, home.retry(job['id'])['id'], done=('waiting', 'failed'))
-            handed(home, second['id'], before=ticket)  # the retry's own hand-off, not the first one's ticket
+        second = wait(home, home.retry(job['id'])['id'], done=('waiting', 'failed'))
+        handed(home, second['id'], before=ticket)  # the retry's own hand-off, not the first one's ticket
         home.cancel(second['id'])
         self.assertIn(('hosted', {'action': 'cancel', 'ticket_hash': ticket_of(home, second['id'])}), net.sent)
 
     def test_a_cancel_while_the_hand_off_goes_out_stops_it_there_too(self):
-        import agent_remote
         net = FakeNetwork(device=True)
         hosted = dict(self.config, manage_url='https://app.example.test/setup', agents={})
         home = agent_jobs.AgentJobs(self.store.connect, hosted, Path(self.tmp.name) / 'hosted-jobs',
@@ -852,13 +852,12 @@ class AgentJobs(unittest.TestCase):
                 release.wait(10)
             return net.hosted(body)
         home._network = slow
-        with patch.object(agent_remote, 'watch', lambda jobs: None):
-            job_id = home.start(self.sid, 'codex', 'Fix it')['id']
-            self.assertTrue(sending.wait(10))
-            home.cancel(job_id)  # no ticket yet: nothing to cancel on the Network so far
-            release.set()
-            job = wait(home, job_id, done=('cancelled',))
-            handed(home, job_id)
+        job_id = home.start(self.sid, 'codex', 'Fix it')['id']
+        self.assertTrue(sending.wait(10))
+        home.cancel(job_id)  # no ticket yet: nothing to cancel on the Network so far
+        release.set()
+        job = wait(home, job_id, done=('cancelled',))
+        handed(home, job_id)
         self.assertEqual(job['status'], 'cancelled')
         self.assertIn(('hosted', {'action': 'cancel', 'ticket_hash': ticket_of(home, job_id)}), net.sent)
 
