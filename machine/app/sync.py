@@ -518,6 +518,25 @@ class SyncApp:
                              (str(job_id),)).fetchone() if job_id else None
             return slack_evidence_threads(db, json.loads(row[0] or '[]')) if row else {}
 
+    def slack_woken(self, item):
+        """Slack told the control plane of a new message in a conversation this Slack sign-in is in (fleet_woken): that
+        conversation is read first at the next read Slack allows (slack_read_now), and a resting collector wakes for it.
+        Only a conversation this Machine already reads: a wake never adds one."""
+        import slack_api
+        channel_id = str(item.get('conversation') or '')
+        for account in self.config.get('accounts') or ():
+            if account.get('service') != 'slack' or not slack_api.key(account) or slack_api.key(account) != item.get('account'):
+                continue
+            channel = next((c for c in (self.store.checkpoint(account['id']) or {}).get('channels') or () if c.get('id') == channel_id), None)
+            if not channel or channel.get('error'):
+                continue
+            if slack_read_asked(account['id'], channel) is None:
+                slack_read_drop(account['id'], channel_id)  # an earlier ask that was read already: ask anew
+            slack_read_now(account['id'], channel_id)
+            wakes = self.__dict__.get('collector_wakes') or {}
+            if account['id'] in (self.__dict__.get('collector_resting') or ()) and account['id'] in wakes:
+                wakes[account['id']].set()
+
     def slack_waiting_in(self, wait, ask=False):
         """([names], when this run first asked) of the conversations a run_slack_wait asked for that Slack hasn't read
         since. One Slack refused (cannot_read) is no wait: the run says plainly it couldn't read it. ask: ask again for
