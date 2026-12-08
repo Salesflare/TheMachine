@@ -43,7 +43,7 @@ class ZoomTests(unittest.TestCase):
         self.listed = {'summaries': [{'meeting_uuid': UUID, 'summary_last_modified_time': '2026-10-23T08:50:00Z'}], 'next_page_token': ''}
         self.summary, self.transcript, self.list_status, self.instances_status = dict(SUMMARY), True, 200, 200
         self.previous = [{'id': 81234567890, 'start_time': '2026-10-23T08:00:00Z'}]
-        self.calls, self.broker_calls = [], []
+        self.calls, self.broker_calls, self.scopes, self.notes = [], [], None, {}
         patch('urllib.request.urlopen', side_effect=self.respond).start()
         self.addCleanup(patch.stopall)
 
@@ -55,7 +55,8 @@ class ZoomTests(unittest.TestCase):
             sent = json.loads(request.data)
             self.broker_calls.append(sent)
             return Response(json.dumps({'access_token': 'access-' + sent['refresh_token'], 'expires_in': 3600,
-                                        'refresh_token': 'refresh-' + str(len(self.broker_calls) + 1)}).encode())
+                                        'refresh_token': 'refresh-' + str(len(self.broker_calls) + 1),
+                                        **({'scopes': self.scopes} if self.scopes is not None else {})}).encode())
         self.assertEqual(request.get_method(), 'GET')  # nothing is ever written to Zoom
         self.assertTrue(url.netloc.endswith('zoom.us'))
         self.assertNotIn('refresh', request.full_url)
@@ -69,6 +70,13 @@ class ZoomTests(unittest.TestCase):
             return Response(json.dumps({'id': 'h1', 'email': 'owner@acme.example'}).encode())
         if url.path == '/v2/users/me/meetings':
             return Response(json.dumps({'meetings': self.previous}).encode())
+        if url.path == '/v2/my_notes/notes':
+            meeting = urllib.parse.parse_qs(url.query)['meeting_id'][0]
+            return Response(json.dumps({'notes': [n for n, _ in self.notes.get(meeting, [])]}).encode())
+        if url.path.startswith('/v2/my_notes/notes/') and url.path.endswith('/content'):
+            self.assertEqual(urllib.parse.parse_qs(url.query), {'include': ['transcript']})
+            note = url.path.split('/')[4]
+            return Response(json.dumps(next(c for ns in self.notes.values() for n, c in ns if n['note_id'] == note)).encode())
         if url.path == '/v2/past_meetings/81234567890':
             return Response(json.dumps({'uuid': UUID, 'start_time': '2026-10-23T08:00:00Z'}).encode())
         if url.path == '/v2/past_meetings/81234567890/instances':
@@ -641,6 +649,67 @@ class RecurringAndPersonalRoom(MatonFake, unittest.TestCase):
         with patch.object(zoom, 'MAX_MEETINGS', 3):  # the room and the two one-offs fill it; only the resting meeting is left
             zoom.sync(self.store, self.config, self.account, self.helpers)
         self.assertTrue(self.store.checkpoint(self.account['id'])['coverage_complete'])
+
+
+JOINED = '85550001111'  # a meeting on someone else's Zoom account that the owner joined
+NOTE = {'note_id': 'note-1', 'note_name': 'Intro call', 'note_link': 'https://docs.zoom.us/doc/note-1',
+        'created_time': '2026-10-22T14:01:00Z', 'modified_time': '2026-10-22T14:40:00Z'}
+CONTENT = {'note_id': 'note-1', 'note_name': 'Intro call', 'note_url': 'https://docs.zoom.us/doc/note-1',
+           'manual_note_content': 'Ask about the pilot price.', 'generated_note_content': '## Quick recap\n\nThey agreed on a pilot.',
+           'transcript': {'items': [{'text': 'Shall we start', 'speaker_id': 's1'}, {'text': 'with a pilot?', 'speaker_id': 's1'},
+                                    {'text': 'Yes.', 'speaker_id': 's2'}],
+                          'speakers': [{'speaker_id': 's1', 'display_name': 'Robin'}, {'speaker_id': 's2', 'display_name': 'Sam'}]}}
+
+
+class MyNotesTests(unittest.TestCase):
+    """The owner's own My Notes, read for their calendar's Zoom meetings: also those someone else hosted, which have no
+    meeting summary the owner may read."""
+    respond, sync, rows = ZoomTests.respond, ZoomTests.sync, ZoomTests.rows
+
+    def setUp(self):
+        ZoomTests.setUp(self)
+        self.notes = {JOINED: [(NOTE, CONTENT)],
+                      # the same meeting ID used days before (a recurring meeting): not this meeting's note
+                      JOINED + '-old': []}
+        self.notes[JOINED].append(({**NOTE, 'note_id': 'note-0', 'created_time': '2026-10-15T14:01:00Z'}, {**CONTENT, 'note_id': 'note-0'}))
+        meeting = lambda source, start, end, where: {
+            'account_id': 'cal', 'source_id': source, 'kind': 'calendar.event', 'occurred_at': start, 'title': 'Intro call',
+            'body': 'Join: ' + where, 'metadata': {'end_at': end, 'location': where, 'organizer': {'email': 'host@other.example'},
+                                                  'attendees': [{'email': 'owner@acme.example', 'self': True}]}, 'deleted': False}
+        self.store.commit_page('cal', {}, [
+            meeting('intro', '2026-10-22T14:00:00+00:00', '2026-10-22T14:30:00+00:00', f'https://other.zoom.us/j/{JOINED}'),
+            # the meeting the owner hosted: its summary is read, so My Notes is not asked for it
+            meeting('sprint', '2026-10-23T08:00:00+00:00', '2026-10-23T08:45:00+00:00', 'https://acme.zoom.us/j/81234567890')])
+
+    def test_without_the_my_notes_scopes_nothing_more_is_asked(self):
+        self.scopes = ['user:read:user', 'meeting:read:summary']
+        self.sync()
+        self.assertFalse([c for c in self.calls if 'my_notes' in c])
+        self.assertEqual([r['kind'] for r in self.rows() if 'notes:' in r['source_id']], [])
+
+    def test_the_owners_notes_of_a_meeting_they_joined_become_its_notes_and_transcript(self):
+        import meeting_notes
+        self.scopes = ['user:read:user', 'meeting:read:summary', 'my_notes:read:note', 'my_notes:read:content']
+        self.sync()
+        self.assertEqual([c for c in self.calls if 'my_notes' in c], ['/v2/my_notes/notes', '/v2/my_notes/notes/note-1/content'])
+        with self.store.connect() as db:
+            intro = db.execute("SELECT id FROM events WHERE source_id='intro'").fetchone()['id']
+            found = meeting_notes.read(db, intro)
+        self.assertEqual(found['zoom']['notes']['text'], '## Quick recap\n\nThey agreed on a pilot.\n\nAsk about the pilot price.')
+        self.assertEqual(found['zoom']['transcript']['text'], 'Robin: Shall we start with a pilot?\nSam: Yes.')
+        self.assertEqual(found['zoom']['url'], 'https://docs.zoom.us/doc/note-1')
+        meta = json.loads(next(r for r in self.rows() if r['kind'] == 'zoom.summary' and 'pilot' in r['body'])['metadata'])
+        self.assertEqual((meta['calendar_event_id'], meta['meeting_id'], meta['host_email']), ('intro', JOINED, 'host@other.example'))
+        # the next run reads it again only when Zoom says it was edited
+        self.calls.clear()
+        self.sync()
+        self.assertEqual([c for c in self.calls if 'my_notes' in c], ['/v2/my_notes/notes'])
+        self.notes[JOINED][0] = ({**NOTE, 'modified_time': '2026-10-23T09:00:00Z'}, {**CONTENT, 'manual_note_content': 'Pilot price: ask.'})
+        self.calls.clear()
+        self.sync()
+        self.assertEqual([c for c in self.calls if 'my_notes' in c], ['/v2/my_notes/notes', '/v2/my_notes/notes/note-1/content'])
+        with self.store.connect() as db:
+            self.assertTrue(meeting_notes.read(db, intro)['zoom']['notes']['text'].endswith('Pilot price: ask.'))
 
 
 if __name__ == '__main__':

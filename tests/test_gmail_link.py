@@ -2,6 +2,7 @@
 the address encoded and the API's hex message id (the form the Gmail app on a phone opens). The phone-only link to
 Gmail's old mobile site (/mail/mu/mp/...#cv/...) is gone: it ended in an unrelated msgid: search. Android's browser
 hands the link to the Gmail app (test_gmail_app_dashboard.mjs), the phone app too (test_mobile_shell.py)."""
+import base64
 import sys
 import tempfile
 import unittest
@@ -42,6 +43,25 @@ class GmailLink(unittest.TestCase):
         row = message_view.list_row('gmail.message', 'Account notice', 'Hello.', mail['metadata'])
         self.assertEqual((row['url'], row['app']), (GMAIL, 'Gmail'))
         self.assertNotIn('phone_url', row)
+
+    def test_zooms_notes_mail_keeps_its_link_to_the_notes(self):
+        # Zoom's notes mail of a meeting the owner joined has no summary in it, only the link: the meeting shows it
+        my_notes = 'https://acme.zoom.us/launch/hub?mid=abc%3D&amp;type=my_notes&amp;assetId=n1'
+        summary = 'https://us02web.zoom.us/launch/hub?type=summary&amp;mid=abc%3D'
+        page = (f'<a href="https://acme.zoom.us/launch/aic?mid=abc">Review action items</a><a href="{summary}">View in Zoom</a>'
+                f'<a href="{my_notes}">View in Zoom</a><a href="https://zoom.us/launch/hub.evil.example/x">x</a>')
+        raw = {'id': '18c0ffee00000003', 'threadId': '18c0ffee00000003', 'internalDate': '1762962960000', 'labelIds': ['INBOX'],
+               'payload': {'mimeType': 'text/html', 'headers': [{'name': 'Subject', 'value': 'Meeting assets for Intro call are ready!'},
+                                                                 {'name': 'From', 'value': 'Zoom <no-reply@zoom.us>'}],
+                           'body': {'data': base64.urlsafe_b64encode(page.encode()).decode()}}}
+        found = message_event({'id': 'work', 'email': 'owner@example.com'}, raw)['metadata']
+        self.assertEqual(found['notes_url'], 'https://acme.zoom.us/launch/hub?mid=abc%3D&type=my_notes&assetId=n1')
+        page = page.replace(f'<a href="{my_notes}">View in Zoom</a>', '')
+        raw['payload']['body']['data'] = base64.urlsafe_b64encode(page.encode()).decode()
+        self.assertEqual(message_event({'id': 'work', 'email': 'owner@example.com'}, raw)['metadata']['notes_url'], summary.replace('&amp;', '&'))
+        # the same links from anyone else: no notes link
+        raw['payload']['headers'][1]['value'] = 'Zoom <no-reply@zoom.example>'
+        self.assertNotIn('notes_url', message_event({'id': 'work', 'email': 'owner@example.com'}, raw)['metadata'])
 
 
 if __name__ == '__main__':

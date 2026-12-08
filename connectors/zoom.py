@@ -22,7 +22,9 @@ instance is read (GET /past_meetings/{id}). Transcripts are not read: their down
 gets the Maton key. The Maton key only ever goes to api.maton.ai.
 
 Scopes (granular, user level): user:read:user, meeting:read:list_summaries, meeting:read:summary,
-meeting:read:list_meetings, meeting:read:list_past_instances, cloud_recording:read:meeting_transcript.
+meeting:read:list_meetings, meeting:read:list_past_instances, cloud_recording:read:meeting_transcript; and for the
+owner's own My Notes, when granted: my_notes:read:note, my_notes:read:content (sync_my_notes). A meeting someone else
+hosts has no summary this sign-in may read: the owner's My Notes of it are in their own account.
 
 Each run lists the summaries made since the last one (an overlap window; the first run reads bootstrap_days back) and
 reads each new or edited one. When the summaries list is not open to this sign-in, past meetings and their instances
@@ -72,6 +74,11 @@ FAILING_KEEP = 100
 TRANSCRIPT_BYTES = 2_000_000
 TRANSCRIPT_CHARS = 400_000  # a long meeting's whole transcript: the meeting's Transcript (meeting_notes.py)
 SEEN_KEEP = 500
+# The owner's own My Notes (also of meetings someone else hosted): the list scope and the content scope, each under its
+# granular or its classic name
+MY_NOTES_SCOPES = (('my_notes:read:note', 'my_notes:read'), ('my_notes:read:content', 'my_notes_content:read'))
+NOTES_MEETINGS = 30  # calendar meetings a run asks My Notes for, newest first
+NOTE_EARLY, NOTE_LATE = dt.timedelta(hours=1), dt.timedelta(hours=12)  # a note made this near a meeting is of that meeting
 _tokens = {}
 _lock = threading.Lock()
 
@@ -126,8 +133,17 @@ def broker_token(config, account, helpers, fresh=False):
         rotated = answer.get('refresh_token')
         if isinstance(rotated, str) and rotated and rotated != kept:
             mail_grants.rotate(config, 'zoom', email, kept, rotated)
-        _tokens[email] = (access, time.monotonic() + max(0, int(answer.get('expires_in') or 0) - 120))
+        scopes = answer.get('scopes')
+        _tokens[email] = (access, time.monotonic() + max(0, int(answer.get('expires_in') or 0) - 120),
+                          frozenset(str(s) for s in scopes) if isinstance(scopes, list) else frozenset())
         return access
+
+
+def granted(config, account, helpers, wanted):
+    """Whether the sign-in was granted one of these scopes, as the broker said with its last token."""
+    broker_token(config, account, helpers)
+    hit = _tokens.get(str(account.get('email') or '').strip().lower())
+    return bool(hit and hit[2] & set(wanted))
 
 
 def maton_key(config, account, helpers):
@@ -346,6 +362,27 @@ class Source:
                 return None  # no summary for this meeting (AI Companion was off, or it is not ready yet)
             raise
 
+    def my_notes(self, meeting_id):
+        """The owner's own My Notes for a Zoom meeting ID (also one someone else hosted): [{note_id, note_name,
+        created_time, modified_time}]."""
+        try:
+            page = self.get('/my_notes/notes', {'meeting_id': meeting_id})
+        except self.helpers.SourceError as error:
+            if error.status in (400, 403, 404):
+                return []
+            raise
+        return [n for n in page.get('notes') or [] if isinstance(n, dict) and isinstance(n.get('note_id'), str) and n['note_id']]
+
+    def note(self, note_id):
+        """One of the owner's My Notes: its AI notes, their own and its transcript, or None."""
+        try:
+            found = self.get(f"/my_notes/notes/{urllib.parse.quote(note_id, safe='')}/content", {'include': 'transcript'})
+        except self.helpers.SourceError as error:
+            if error.status in (400, 403, 404):
+                return None
+            raise
+        return found if isinstance(found, dict) else None
+
     def transcript(self, uuid):
         """The meeting's transcript as plain text, or None when Zoom has none for it or this sign-in may not read it."""
         try:
@@ -454,6 +491,112 @@ def events_for(account, found, transcript, helpers):
     return out
 
 
+def note_transcript(found):
+    """A My Notes transcript ({items, speakers}) as 'Speaker: words' lines, a speaker's run joined."""
+    if not isinstance(found, dict):
+        return ''
+    names = {s.get('speaker_id'): ' '.join(str(s.get('display_name') or '').split()) for s in found.get('speakers') or [] if isinstance(s, dict)}
+    lines, last = [], None
+    for item in found.get('items') or []:
+        said = ' '.join(str((item or {}).get('text') or '').split()) if isinstance(item, dict) else ''
+        if not said:
+            continue
+        who = names.get(item.get('speaker_id')) or ''
+        if lines and who == last:
+            lines[-1] += ' ' + said
+        else:
+            lines.append(f'{who}: {said}' if who else said)
+            last = who
+    return '\n'.join(lines)
+
+
+def note_events(account, event, begun, ended, meeting_id, listed, found, people=None):
+    """The events of one of the owner's My Notes: its notes (Zoom's AI notes, then the owner's own) and its
+    transcript, tied to the calendar meeting it was found for (calendar_event_id: meeting_notes.match)."""
+    note_id = listed['note_id']
+    notes = '\n\n'.join(x.strip() for x in (found.get('generated_note_content'), found.get('manual_note_content')) if isinstance(x, str) and x.strip())
+    said = note_transcript(found.get('transcript'))
+    link = found.get('note_url') or listed.get('note_link')
+    host = urllib.parse.urlsplit(link) if isinstance(link, str) else None
+    topic = ' '.join(str(found.get('note_name') or listed.get('note_name') or event.get('title') or 'Zoom meeting').split())
+    meta = {'meeting_id': meeting_id, 'start_at': begun.isoformat(), 'end_at': ended.isoformat(), 'calendar_event_id': str(event.get('source_id') or ''),
+            'note_id': note_id, 'my_notes': True, 'edited_at': str(listed.get('modified_time') or ''), **(people or {}),
+            'host_email': str(((people or {}).get('organizer') or {}).get('email') or '').lower(),
+            **({'source_url': link} if host and host.scheme == 'https' and str(host.hostname).endswith('zoom.us') else {})}
+    out = []
+    if notes:
+        out.append({'account_id': account['id'], 'source_id': source_id('notes', note_id), 'kind': 'zoom.summary', 'occurred_at': begun.isoformat(),
+                    'title': topic[:1000], 'body': notes[:40000], 'metadata': meta, 'deleted': False})
+    if said:
+        out.append({'account_id': account['id'], 'source_id': source_id('transcript', note_id), 'kind': 'zoom.transcript', 'occurred_at': begun.isoformat(),
+                    'title': topic[:1000], 'body': said[:TRANSCRIPT_CHARS], 'deleted': False,
+                    'metadata': {**{k: v for k, v in meta.items() if k not in ('edited_at', 'source_url')},
+                                 **({'source_url': meta['source_url']} if 'source_url' in meta else {}), 'truncated': len(said) > TRANSCRIPT_CHARS}})
+    return out
+
+
+def zoom_meetings(store, start, end):
+    """The owner's calendar meetings that ended in the window and name a Zoom meeting ID (their join link), newest
+    first, at most NOTES_MEETINGS: [(event, start, end, ids, its people)]. Left out: one a meeting summary of the owner's own
+    already covers (a meeting they hosted)."""
+    import meeting_mail
+    import meeting_notes  # the app's own matching, loaded when needed
+    out, have = [], set()
+    with store.connect() as db:
+        summaries = []
+        for r in db.execute("SELECT metadata FROM events WHERE kind='zoom.summary' AND deleted=0 AND occurred_at>=? AND occurred_at<=?",
+                            ((start - dt.timedelta(days=1)).isoformat(), end.isoformat())):
+            m = json.loads(r['metadata'] or '{}')
+            if isinstance(m, dict) and not m.get('my_notes'):
+                summaries.append((re.sub(r'\D', '', str(m.get('meeting_id') or '')), stamp(m.get('start_at'))))
+        rows = db.execute("SELECT id,source_id,title,body,occurred_at,metadata FROM events WHERE kind='calendar.event' AND deleted=0 "
+                          'AND occurred_at>=? AND occurred_at<=? ORDER BY occurred_at DESC',
+                          ((start - dt.timedelta(days=1)).isoformat(), end.isoformat())).fetchall()
+        for event in map(dict, rows):
+            begun, ended, m = meeting_notes._span(event)
+            if not begun or m.get('all_day') or m.get('status') == 'cancelled' or not start <= ended <= end or not meeting_mail._owned(m):
+                continue
+            ids = sorted(meeting_notes.zoom_ids(m.get('location'), event.get('body')))
+            near = dt.timedelta(hours=meeting_notes.SAME_ID_HOURS)
+            if not ids or (tuple(ids), begun) in have or any(i in ids and at and abs(at - begun) <= near for i, at in summaries):
+                continue
+            have.add((tuple(ids), begun))
+            out.append((event, begun, ended, ids, meeting_notes._people_meta(m)))
+            if len(out) >= NOTES_MEETINGS:
+                break
+    return out
+
+
+def sync_my_notes(store, config, account, helpers, source, start, end, state):
+    """The owner's own My Notes of their calendar's Zoom meetings that ended in the window, those they joined but did not
+    host too: Zoom keeps them in the owner's account, not in the host's meeting summary. Asked by the meeting's Zoom ID
+    (Zoom lists My Notes by meeting only); a note made around that meeting is read when it is new or edited. Only when
+    the sign-in was granted the My Notes scopes (MY_NOTES_SCOPES). Returns how many events it kept."""
+    if source.maton or not all(granted(config, account, helpers, wanted) for wanted in MY_NOTES_SCOPES):
+        return 0
+    seen, count, reads = dict(state.get('notes_seen') or {}), 0, 0
+    for event, begun, ended, ids, people in zoom_meetings(store, start, end):
+        for meeting_id in ids[:2]:
+            for listed in source.my_notes(meeting_id):
+                made, key = stamp(listed.get('created_time')), source_id('notes', listed['note_id'])
+                edited = str(listed.get('modified_time') or 'read')
+                if not made or not begun - NOTE_EARLY <= made <= ended + NOTE_LATE or seen.get(key) == edited or reads >= MAX_MEETINGS:
+                    continue
+                reads += 1
+                found = source.note(listed['note_id'])
+                events = note_events(account, event, begun, ended, meeting_id, listed, found, people) if found else []
+                if not events:
+                    continue  # nothing in it yet: asked again next run
+                seen.pop(key, None)
+                seen[key] = edited
+                seen = dict(list(seen.items())[-SEEN_KEEP:])
+                state['notes_seen'] = seen
+                store.commit_page(account['id'], state, events)
+                count += len(events)
+    state['notes_seen'] = seen
+    return count
+
+
 def sync(store, config, account, helpers):
     source = Source(config, account, helpers)
     state = dict(store.checkpoint(account['id']) or {})
@@ -508,6 +651,8 @@ def sync(store, config, account, helpers):
         if listed_by == 'past_meetings':  # only once this run's meetings are all read: a failed or cut run tries again
             state['rooms_from'], done = source.rooms_next
             state['rooms_listed'] = state.get('rooms_listed') or done
+    # the first run with the My Notes scopes looks back as far as a first run does
+    count += sync_my_notes(store, config, account, helpers, source, start if 'notes_seen' in state else min(start, first), now, state)
     store.commit_page(account['id'], state, [])
     if getattr(source, 'limited', None):
         raise source.limited  # what was found is read and kept: the collector waits out the rate limit (Retry-After)
