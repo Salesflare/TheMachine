@@ -27,7 +27,7 @@ LOG = logging.getLogger('personal-assistant')
 TIMEOUT = 1800  # seconds: a child that takes longer is stopped (its transaction ends with it), and this build runs in-process
 
 
-def run(store, config, now, team, kin, history, lock_last, tries=None):
+def run(store, config, now, team, kin, history, lock_last, tries=None, saved=None, saved_at=None):
     """graph.build's summary from a child process; raises graph.Outdated where the build would; None when no child
     could build (the caller builds in-process instead)."""
     import graph
@@ -37,7 +37,7 @@ def run(store, config, now, team, kin, history, lock_last, tries=None):
     try:
         request = _dumps({'path': str(path), 'key': key, 'protected': bool(getattr(store, 'protected', False)), 'config': config,
                           'now': now, 'team': set(team or ()), 'kin': kin, 'history': history, 'lock_last': lock_last, 'state': _state(),
-                          'tries': tries})
+                          'tries': tries, 'saved': None if saved is None else str(saved), 'saved_at': saved_at})
     except (pickle.PicklingError, TypeError, RuntimeError, AttributeError) as error:  # a setting changing meanwhile
         LOG.info('graph build in-process reason=%s', type(error).__name__)
         return None
@@ -94,7 +94,8 @@ def build(db, request):
         tries = request.get('tries')  # one try a child (graph_actions.graph_apart_tries): its config is a copy
         return {'built': graph.build(db, request['config'], request['now'], request['team'], request['kin'],
                                      history=request['history'], lock_last=request['lock_last'],
-                                     **({} if tries is None else {'tries': tries}))}
+                                     **({} if tries is None else {'tries': tries}), saved=request.get('saved'),
+                                     saved_at=request.get('saved_at'))}
     except graph.Outdated:
         return {'outdated': True}
 

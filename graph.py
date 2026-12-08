@@ -1051,20 +1051,11 @@ class Outdated(Exception):
     computed without writing: build tries again."""
 
 
-def build(db, config, now, team=(), kin=None, history=False, lock_last=True, tries=BUILD_TRIES):
-    """Publish one coherent graph. Concurrent edits cannot be overwritten by an older build (graph_edits). config: or a
-    function returning the running one, asked again each try: a retry never builds from a config changed meanwhile. team:
-    the addresses of the people in the owner's Fleets, so an address they use too is never the owner's own. kin: which of
-    them are in the owner's Work Fleets, Family or Friends, so someone only in Family or Friends is Personal. history:
-    count the history rows a pass took in (graph_history.py). lock_last=False: Outdated instead of a last locked try."""
-    current = config if callable(config) else lambda: config
-    for i in range(tries):
-        try:
-            return _build(db, current(), now, team, kin, locked=False, history=history)
-        except Outdated:
-            if i == tries - 1 and not lock_last:
-                raise
-    return _build(db, current(), now, team, kin, locked=True, history=history)  # the last try holds the lock throughout
+def build(db, config, now, team=(), kin=None, history=False, lock_last=True, **tries):
+    """Publish one coherent graph: concurrent edits are never overwritten by an older build (graph_edits). The tries,
+    the config each one builds from and what the connection must be: machine/graph/setup.py build."""
+    from machine.graph import setup  # a cycle at import time (setup imports graph)
+    return setup.build(db, config, now, team, kin, history, lock_last, **tries)
 
 
 def _watch(db):
@@ -1123,7 +1114,7 @@ def _drop_unusable_profiles(db):
             db.execute("UPDATE org_profiles SET status='none',profile=NULL WHERE domain=? AND status='found'", (r['domain'],))
 
 
-def _build(db, config, now, team=(), kin=None, locked=True, history=False):
+def _build(db, config, now, team=(), kin=None, locked=True, history=False, still=None):
     """Recompute graph_nodes, graph_links and graph_events. Returns a short summary. locked: in one write transaction
     throughout; else computed from a read snapshot and published only when no edit came meanwhile (Outdated)."""
     from machine.graph import setup  # a cycle at import time (setup imports graph)
@@ -1131,16 +1122,12 @@ def _build(db, config, now, team=(), kin=None, locked=True, history=False):
     try:
         if locked:
             db.execute('BEGIN IMMEDIATE')
-        return _build_in(db, config, now, team, kin, locked, history)
-    except sqlite3.DatabaseError as error:
-        if not locked and getattr(error, 'sqlite_errorcode', None) == sqlite3.SQLITE_AUTH:  # a write on the way (setup.reads_only): the next try locks
-            raise Outdated() from None
-        raise
+        return _build_in(db, config, now, team, kin, locked, history, still)
     finally:
         setup.end(db, temps)
 
 
-def _build_in(db, config, now, team, kin, locked, history=False):
+def _build_in(db, config, now, team, kin, locked, history=False, still=None):
     from machine.graph.identities import history_rows, read_identities
     from machine.graph.joins import join_identities
     from machine.graph.strength import weigh_contact
@@ -1169,50 +1156,58 @@ def _build_in(db, config, now, team, kin, locked, history=False):
         db.execute('BEGIN')  # deferred: its first read below is the snapshot all of this build is computed from
         if (seen := _edits(db)) != fence + ours:
             raise Outdated()  # an edit or a removal since the signals were read: read them again
-        setup.forbid(db)  # computing writes nothing to the store, only its temp tables: no lock until the publish
-    before = setup.counters(db, signals_at)  # what this build is computed from (its mark)
-    old = history_rows(((r[0], r[1], r[2], parse_time(r[3]), r[4]) for r in graph_history.rows(db, horizon)), owner, _metadata) if history else []
-    past = {r[0] for r in old}
-    lap('setup')
-    # The passes (machine/graph/), in the order they run: each one reads what the ones before it found; lap times each.
-    (kept, mailings, listed, warmup, gone, per_event, names, x_names, crm_names, paying_names, said_orgs, appears,
-     owner_events, headlines, keys, senders, wrote, call_only) = lap('identities', read_identities(db, signals, old, owner, current, config, past, _metadata))
-    del old  # the identities pass is history's only reader: its opened rows (tens of thousands) go before the passes after it
-    union, manual, manual_people, joined, asked = lap('joins', join_identities(db, per_event, gone, names, keys, senders,
-                                                                               (config.get('booking_links') or {}).values()))
-    (roles, live_roles, pair_day, node_events, event_people, direct_people, next_meeting, accounts, history_events,
-     last_day, age, strength, live, signal_events) = lap('strength', weigh_contact(per_event, union, current, tz, past))
-    (projects, spread, probable, heat_day, project_events, project_people, project_people_last,
-     unnamed, probable_rows) = lap('projects', place_on_projects(db, signals, config, signal_events, event_people, current, age, owner_events))
-    lap('decisions', weigh_decisions(db, current, projects, direct_people, age, heat_day, strength, live, manual_people, union))
-    side_of_account, project_side, thread_sides, on_projects = lap('sides', read_sides(config, db, spread, per_event, projects, direct_people))
-    del per_event, signal_events  # sides is their last reader: every event's entry goes before the people and publish passes
-    (nodes, links, members, inboxes, named, said, related, profiles, wrong, site_logos, edits, stated, named_orgs,
-     alike) = lap('people', person_nodes(db, owner, names, strength, union, keys, x_names, roles, last_day, current, tz, listed,
-                                         kept, node_events, mailings, appears, kin, thread_sides, on_projects, project_side,
-                                         accounts, side_of_account, headlines, live_roles, next_meeting, manual_people,
-                                         history_events, live, joined, wrote, call_only))
-    org_name, infos = lap('organizations', place_in_organizations(manual, named_orgs, owner, warmup, members, crm_names, edits,
-                                                                  named, paying_names, profiles, said_orgs, inboxes, mailings,
-                                                                  nodes, stated, strength))
-    # Of two confusable domains, the one the owner wrote to, met or paid by comes first, whichever wrote first
-    lap('lookalikes', lookalike.mark(nodes, lookalike.first_seen(strength, node_events, history_events), owner.domains, FREEMAIL,
-                                     {n for n, r in roles.items() if r.get('owner') or r.get('met')}, set(paying_names)))  # no review role, no "Same person?"
-    same_rows, nodes, kept = lap('same_person', find_same_people(event_people, node_events, project_people, alike, union, infos,
-                                                                 x_names, nodes, [config.get('owner_name'), *owner.names], asked))
-    lap('org_nodes', org_and_project_nodes(heat_day, history_events, live, named_orgs, said, manual, nodes, named, last_day,
-                                           edits, links, members, inboxes, profiles, site_logos, org_name, paying_names,
-                                           wrong, current, projects, project_events, tz, kept, project_people,
-                                           project_people_last))
-    lap('relations', relation_links(pair_day, age, related, union, kept, links, nodes))
-    nodes, links, kept, event_rows, history_rows, unnamed_rows = lap('rows', event_and_unnamed_rows(
-        db, nodes, links, kept, node_events, project_events, direct_people, history_events, unnamed))
-    took = int((timeutil.clock() - started).total_seconds() * 1000)
+    try:
+        if not locked:  # computing writes nothing to the store, only its temp tables: no lock until the publish
+            db.set_authorizer(setup.reads_only)
+        before = setup.counters(db, signals_at)  # what this build is computed from (its mark)
+        old = history_rows(((r[0], r[1], r[2], parse_time(r[3]), r[4]) for r in graph_history.rows(db, horizon)), owner, _metadata) if history else []
+        past = {r[0] for r in old}
+        lap('setup')
+        # The passes (machine/graph/), in the order they run: each one reads what the ones before it found; lap times each.
+        (kept, mailings, listed, warmup, gone, per_event, names, x_names, crm_names, paying_names, said_orgs, appears,
+         owner_events, headlines, keys, senders, wrote, call_only) = lap('identities', read_identities(db, signals, old, owner, current, config, past, _metadata))
+        del old  # the identities pass is history's only reader: its opened rows (tens of thousands) go before the passes after it
+        union, manual, manual_people, joined, asked = lap('joins', join_identities(db, per_event, gone, names, keys, senders,
+                                                                                   (config.get('booking_links') or {}).values()))
+        (roles, live_roles, pair_day, node_events, event_people, direct_people, next_meeting, accounts, history_events,
+         last_day, age, strength, live, signal_events) = lap('strength', weigh_contact(per_event, union, current, tz, past))
+        (projects, spread, probable, heat_day, project_events, project_people, project_people_last,
+         unnamed, probable_rows) = lap('projects', place_on_projects(db, signals, config, signal_events, event_people, current, age, owner_events))
+        lap('decisions', weigh_decisions(db, current, projects, direct_people, age, heat_day, strength, live, manual_people, union))
+        side_of_account, project_side, thread_sides, on_projects = lap('sides', read_sides(config, db, spread, per_event, projects, direct_people))
+        del per_event, signal_events  # sides is their last reader: every event's entry goes before the people and publish passes
+        (nodes, links, members, inboxes, named, said, related, profiles, wrong, site_logos, edits, stated, named_orgs,
+         alike) = lap('people', person_nodes(db, owner, names, strength, union, keys, x_names, roles, last_day, current, tz, listed,
+                                             kept, node_events, mailings, appears, kin, thread_sides, on_projects, project_side,
+                                             accounts, side_of_account, headlines, live_roles, next_meeting, manual_people,
+                                             history_events, live, joined, wrote, call_only))
+        org_name, infos = lap('organizations', place_in_organizations(manual, named_orgs, owner, warmup, members, crm_names, edits,
+                                                                      named, paying_names, profiles, said_orgs, inboxes, mailings,
+                                                                      nodes, stated, strength))
+        # Of two confusable domains, the one the owner wrote to, met or paid by comes first, whichever wrote first
+        lap('lookalikes', lookalike.mark(nodes, lookalike.first_seen(strength, node_events, history_events), owner.domains, FREEMAIL,
+                                         {n for n, r in roles.items() if r.get('owner') or r.get('met')}, set(paying_names)))  # no review role, no "Same person?"
+        same_rows, nodes, kept = lap('same_person', find_same_people(event_people, node_events, project_people, alike, union, infos,
+                                                                     x_names, nodes, [config.get('owner_name'), *owner.names], asked))
+        lap('org_nodes', org_and_project_nodes(heat_day, history_events, live, named_orgs, said, manual, nodes, named, last_day,
+                                               edits, links, members, inboxes, profiles, site_logos, org_name, paying_names,
+                                               wrong, current, projects, project_events, tz, kept, project_people,
+                                               project_people_last))
+        lap('relations', relation_links(pair_day, age, related, union, kept, links, nodes))
+        nodes, links, kept, event_rows, history_rows, unnamed_rows = lap('rows', event_and_unnamed_rows(
+            db, nodes, links, kept, node_events, project_events, direct_people, history_events, unnamed))
+        took = int((timeutil.clock() - started).total_seconds() * 1000)
+    except sqlite3.DatabaseError as error:
+        if not locked and getattr(error, 'sqlite_errorcode', None) == sqlite3.SQLITE_AUTH:  # a write refused by this try's guard: the next try locks
+            raise Outdated() from None
+        raise
+    finally:
+        if not locked:
+            db.set_authorizer(None)  # the guard this try set, and only that: the connection has none of its own
     if not locked:  # the publish: a moment under the write lock, and only when nothing it was computed from changed
-        setup.allow(db)
         db.execute('COMMIT')
         db.execute('BEGIN IMMEDIATE')
-        if _edits(db) != seen:
+        if _edits(db) != seen or (still and not still()):  # still: the owner's identities as saved, unchanged (setup.build)
             raise Outdated()
     pre = setup.counters(db)
     side_rows = side_changes(db, nodes, now)

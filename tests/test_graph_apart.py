@@ -10,6 +10,7 @@ from unittest import mock
 import test_graph as tg
 import graph
 import graph_apart as apart
+from machine.app import graph_actions
 import timeutil
 import machine.main as machine_main
 
@@ -173,6 +174,7 @@ class Apart(unittest.TestCase):
             self.assertEqual(machine_main.App.graph_build(app, apart=True), {'people': 1})
         self.assertEqual([c[0] for c in calls], [CONFIG] + [removed] * graph.BUILD_TRIES)
         self.assertEqual([(c[1], c[2]) for c in calls], [(False, 1)] * graph.BUILD_TRIES + [(True, 0)])
+        self.assertEqual(app.graph_mark[0], graph_actions._inputs(removed, (None, None, set(), {})))  # the winning try's
 
 
 class SealedApart(Apart):

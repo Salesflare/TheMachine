@@ -2,6 +2,7 @@
 dashboard write on meanwhile. Only a short prepare and the publish take the lock. An edit to the graph committed
 while it computed is never overwritten by the older graph: it is computed again, and after BUILD_TRIES the last try
 holds the lock throughout, as every build did before."""
+import os
 import sqlite3
 import unittest
 from unittest.mock import patch
@@ -233,6 +234,34 @@ class Lock(unittest.TestCase):
         self.assertEqual(len(seen), 2)
         self.assertIn('work', seen[0])
         self.assertNotIn('work', seen[1])  # the retry: the running config, never the copy the first try had
+
+    def test_a_sign_in_removed_from_config_json_meanwhile_is_never_built_from_again(self):
+        import json
+        import tempfile
+        self.build()
+        folder = tempfile.mkdtemp()
+        self.addCleanup(__import__('shutil').rmtree, folder)
+        path = os.path.join(folder, 'config.json')
+        removed = {**tg.CONFIG, 'accounts': [a for a in tg.CONFIG['accounts'] if a.get('id') != 'work']}
+        with open(path, 'w') as handle:
+            json.dump(tg.CONFIG, handle)
+        running, used = [tg.CONFIG], []
+
+        def remove(other, n):
+            if n == 1:  # saved by any writer while the first try computes; the running config follows it
+                with open(path, 'w') as handle:
+                    json.dump(removed, handle)
+                running[0] = removed
+        hook, calls = self.during(remove)
+        with hook, self.store.connect() as db:
+            db.isolation_level = None
+            graph.build(db, lambda: running[0], NOW.isoformat(), saved=path, used=used)
+        self.assertEqual(len(calls), 2)  # the first try never published: config.json's owner changed under it
+        self.assertEqual(used, [tg.CONFIG, removed])
+        running[0] = tg.CONFIG  # a running config that has not caught up: no try builds from it
+        with self.store.connect() as db, self.assertRaises(graph.Outdated):
+            db.isolation_level = None
+            graph.build(db, lambda: running[0], NOW.isoformat(), saved=path)
 
     def test_a_callers_own_authorizer_stays_on_a_locked_build(self):
         asked = []

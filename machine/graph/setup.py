@@ -71,6 +71,72 @@ def prepare(db, config, signals, team, now, locked, fence=None):
     return owner, ours
 
 
+# The parts of the config that say who the owner is (graph.Owner, own_addresses.configured, the accounts' own sign-ins)
+IDENTITY = ('accounts', 'owner_emails', 'not_owner_emails', 'owner_phones', 'owner_name')
+
+
+def build(db, config, now, team, kin, history, lock_last, tries=None, saved=None, saved_at=None, used=None):
+    """graph.build's tries: BUILD_TRIES (tries) computed from a read snapshot, then one under the write lock throughout
+    (unless lock_last=False: Outdated). The connection carries no authorizer of its own: an unlocked try guards its
+    computing with reads_only and lifts it after. config: or a function returning the running one, asked again at each
+    try. saved: config.json's path: a try whose owner identities there (IDENTITY) changed while it computed never
+    publishes (Outdated), so a sign-in any writer removed, another process too, never comes back with an older copy.
+    saved_at: what saved held when the caller read config (a child's one try). used: gets each try's config, the
+    winning one last (what the caller's keep compares)."""
+    tries = graph.BUILD_TRIES if tries is None else tries
+    current = config if callable(config) else lambda: config
+    last = tries + (1 if lock_last or not tries else 0)
+    for i in range(last):
+        locked = i == tries
+        at = saved_at if i == 0 and saved_at is not None else saved_identity(saved)
+        built_from = current()
+        if left_behind(built_from, saved):
+            raise graph.Outdated()  # the running config still has an account config.json no longer has: it follows first
+        if used is not None:
+            used.append(built_from)
+        try:
+            return graph._build(db, built_from, now, team, kin, locked=locked, history=history,
+                                still=None if saved is None else lambda: saved_identity(saved) == at)
+        except graph.Outdated:
+            if i == last - 1:
+                raise
+    raise graph.Outdated()
+
+
+def identity(config):
+    """A digest of who the config says the owner is (IDENTITY)."""
+    import hashlib
+    part = {k: config.get(k) for k in IDENTITY} if isinstance(config, dict) else None
+    return hashlib.blake2b(json.dumps(part, sort_keys=True, default=str).encode(), digest_size=16).hexdigest()
+
+
+def left_behind(config, path):
+    """Whether config lists an account config.json at path no longer has (removed by any writer, the running config not
+    caught up yet). Accounts only the running config has (being set up) are no reason; an unreadable file is none."""
+    import os
+    if not isinstance(path, (str, os.PathLike)) or not isinstance(config, dict):
+        return False
+    try:
+        with open(path, encoding='utf-8') as handle:
+            saved = json.load(handle)
+        kept = {a.get('id') for a in saved.get('accounts') or [] if isinstance(a, dict)}
+    except (OSError, ValueError, AttributeError):
+        return False
+    return any(isinstance(a, dict) and a.get('id') not in kept for a in config.get('accounts') or [])
+
+
+def saved_identity(path):
+    """identity() of config.json as saved at path now; None without a path or a readable file (nothing to compare)."""
+    import os
+    if not isinstance(path, (str, os.PathLike)):
+        return None
+    try:
+        with open(path, encoding='utf-8') as handle:
+            return identity(json.load(handle))
+    except (OSError, ValueError):
+        return None
+
+
 def temp_tables(db):
     """The connection's temp tables and views, newest last (SQLite's own, like sqlite_sequence, aside): the ones a
     build makes go when it ends (end)."""
@@ -78,28 +144,10 @@ def temp_tables(db):
                                              "AND name NOT LIKE 'sqlite\\_%' ESCAPE '\\' ORDER BY rowid")]
 
 
-_FORBIDDING = set()  # the connections (id) a try set reads_only on, until it allows writes again
-
-
-def forbid(db):
-    """An unlocked try's computing: reads_only, on a connection with no authorizer of its own (SQLite keeps one)."""
-    _FORBIDDING.add(id(db))
-    db.set_authorizer(reads_only)
-
-
-def allow(db):
-    """Writes allowed again, only where this try forbade them: a caller's own authorizer is never cleared."""
-    if id(db) in _FORBIDDING:
-        _FORBIDDING.discard(id(db))
-        db.set_authorizer(None)
-
-
 def end(db, temps):
-    """However a try ends (published, Outdated, an error): writes allowed again where this try forbade them, its
-    transaction closed, and the temp tables and views it made dropped, also those an unlocked try committed before its
+    """However a try ends (published, Outdated, an error; graph._build_in lifts its own guard): its transaction closed, and the temp tables and views it made dropped, also those an unlocked try committed before its
     publish check, so the next try starts clean. Foreign keys are off while they go: whatever order they were made in
     (a child made before its parent too), all of them go."""
-    allow(db)
     if db.in_transaction:
         db.execute('ROLLBACK')
     made = [t for t in temp_tables(db) if t not in temps]
