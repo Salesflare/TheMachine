@@ -109,7 +109,7 @@ class TodoStates(Base):
         with self.db() as db:
             made = {self.key[todo] for *_, todo in ai_events.todos_created(self.app, db, connection, {}, at - dt.timedelta(hours=2), at)}
         self.assertEqual(made, OPEN_LIST)
-        with patch.object(ai_learnings, 'brief_text', side_effect=lambda *args: args[4]):
+        with patch.object(ai_learnings, 'brief_text', side_effect=lambda *args: args[5]):
             changes = self.app.ai_brief_text(connection)
         self.assertEqual(changes['todos'][0], len(OPEN_LIST))
 

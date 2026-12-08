@@ -238,9 +238,12 @@ TOOLS = {
                               "for the owner.", {
         'type': 'object', 'properties': {'query': {'type': 'string', 'description': 'Words to find; left out: all of them, used last first'},
                                          'limit': {'type': 'integer', 'minimum': 1, 'maximum': 100}}}),
-    'get_brief': ('read', "A short brief: who the owner is, their top rules, and what changed since this connection's last visit "
-                          "(new to-dos, promises coming due, new people, what The Machine learned). The same as the server's "
-                          "instructions, for apps that don't read those.", {'type': 'object', 'properties': {}}),
+    'get_brief': ('read', "A short brief from The Machine. Give topic, the owner's request in their words, to get only the "
+                          "rules, facts and promises about it, or a line that it has nothing specific. Without topic: who the "
+                          "owner is, their top rules, overdue promises and those due soon, and what changed since this "
+                          "connection's last visit, as at the start of the chat.", {
+        'type': 'object', 'properties': {'topic': {'type': 'string', 'description': "What the owner asked you, in a sentence: "
+                                                                                     "the brief then holds only what is about it"}}}),
     'get_spoken_brief': ('read', "The owner's daily brief to read aloud, for \"read me my brief\": today's meetings still to come, "
                                  "the to-dos ready for their OK, their promises and to-dos due today, and what came in since "
                                  "yesterday, in a few short plain sentences in the owner's language, without links or ids. Say it "

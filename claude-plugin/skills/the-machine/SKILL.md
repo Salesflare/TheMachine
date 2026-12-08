@@ -12,7 +12,8 @@ owner.
 ## At the start of a chat
 
 Read the brief: the server's instructions end with it, or call `get_brief`. It says who the owner is, their top rules,
-and what changed since your last visit. Don't repeat it back unless they ask. Some connections don't have `get_brief`
+and what changed since your last visit. Once you know what the owner wants, call `get_brief` with their request as
+`topic`: it then gives only the rules, facts and promises about it. Don't repeat it back unless they ask. Some connections don't have `get_brief`
 or the other learning tools yet (ChatGPT lists a new tool only once OpenAI approves it): then start with `list_todos`.
 
 ## Before you draft anything for the owner

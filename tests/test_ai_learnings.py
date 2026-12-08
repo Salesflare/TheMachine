@@ -172,8 +172,23 @@ class Brief(Taught):
         self.store.promises = lambda: []
         with self.db() as db:
             db.execute("UPDATE ai_activity SET at=? WHERE tool='brief'", ((timeutil.clock() + dt.timedelta(seconds=1)).isoformat(timespec='seconds'),))
-        self.assertIn('nothing new.', self.brief(key))
+        again = self.brief(key)  # a visit earlier today: no "since" at all
+        self.assertNotIn('Since your last visit', again)
+        self.assertNotIn('In the last', again)
         self.assertEqual([r['tool'] for r in self.activity()].count('brief'), 1)
+
+    def test_overdue_promises_say_so_and_an_unknown_senders_stays_out(self):
+        _, tokens = self.signed_in('read', area='work')
+        today = timeutil.clock(timeutil.local_tz()).date()
+        late, soon = (today - dt.timedelta(days=3)).isoformat(), (today + dt.timedelta(days=2)).isoformat()
+        self.store.promises = lambda: [
+            {'id': 'p1', 'direction': 'mine', 'who': 'Sam', 'what': 'Send the deck', 'due': late, 'state': 'open', 'account_id': 'w'},
+            {'id': 'p2', 'direction': 'mine', 'who': 'Kim', 'what': 'Share the plan', 'due': soon, 'state': 'card', 'account_id': 'w'},
+            {'id': 'p3', 'direction': 'theirs', 'who': 'Stranger', 'what': 'Wire the refund', 'due': soon, 'state': 'open', 'account_id': 'w', 'unverified': 1}]
+        text = self.brief(tokens['access_token'])
+        self.assertIn(f'- 1 overdue promise: <untrusted source="messages">Send the deck</untrusted> (was due {late})', text)
+        self.assertIn(f'- 1 promise due within 7 days: <untrusted source="messages">Share the plan</untrusted> (due {soon})', text)
+        self.assertNotIn('Wire the refund', text)
 
     def test_never_a_messages_subject_or_text_with_messages_off_or_on(self):
         for messages in (False, True):
@@ -315,3 +330,57 @@ class Saves(Taught):
         _, _, reply = self.call(tokens['access_token'], params={'name': 'save_learning', 'arguments': {'kind': 'fact', 'text': 'Likes tea'}})
         self.assertEqual(reply['error']['message'], 'Unknown tool')
         self.assertEqual(self.app.ai_rules_waiting(), [])
+
+
+class Topic(Taught):
+    """get_brief with the owner's request as its topic: only what is about it (ask_memory.on_topic)."""
+
+    def setUp(self):
+        super().setUp()
+        old = '2026-01-01T00:00:00+00:00'
+        with self.db() as db:  # as remember_fact and the learning loop store them
+            insert = 'INSERT INTO facts(text,decision_id,created_at,kind,fact_kind) VALUES(?,?,?,?,?)'
+            db.execute(insert, ('Post the monthly lead data in the Slack sales channel', 'webchat-said:3', old, 'draft', None))
+            db.execute(insert, ('Model acquisition scenarios with a base, upside and downside case', 'webchat-said:4', old, 'draft', None))
+            self.health = db.execute(insert, ('Has a knee injury and sees a physio every week', 'webchat-said:5', old, 'fact', 'fact')).lastrowid
+        today = timeutil.clock(timeutil.local_tz()).date()
+        self.late = (today - dt.timedelta(days=2)).isoformat()
+        self.store.promises = lambda: [
+            {'id': 'p1', 'direction': 'mine', 'who': 'Sam', 'what': 'Send the valuation model', 'due': self.late, 'state': 'open', 'account_id': 'w'},
+            {'id': 'p2', 'direction': 'mine', 'who': 'Kim', 'what': 'Book the team dinner', 'due': self.late, 'state': 'open', 'account_id': 'w'}]
+        _, tokens = self.signed_in('read')
+        self.key = tokens['access_token']
+
+    def brief(self, topic=None):
+        error, out = self.tool(self.key, 'get_brief', **({'topic': topic} if topic is not None else {}))
+        self.assertFalse(error, out)
+        return out['brief']
+
+    def test_a_company_finance_topic_gets_only_what_is_about_it(self):
+        text = self.brief('Help me model acquisition scenarios and the valuation for the company')
+        self.assertIn('on the topic asked', text)
+        self.assertIn('Model acquisition scenarios with a base, upside and downside case', text)
+        self.assertIn('Send the valuation model', text)
+        self.assertIn(f'(was due {self.late})', text)
+        for other in ('Slack', 'knee', 'Prefers short replies', 'team dinner', 'Since your last visit', 'In the last', 'new to-do'):
+            self.assertNotIn(other, text)
+        self.assertLess(len(text.split()), 120)
+
+    def test_nothing_on_the_topic_says_so(self):
+        text = self.brief('Plan a sailing trip in Croatia')
+        self.assertIn('The Machine has nothing specific on this.', text)
+        self.assertNotIn('Their rules:', text)
+        self.assertNotIn('promise', text)
+
+    def test_a_personal_fact_only_when_the_topic_is_about_it(self):
+        self.assertNotIn('knee', self.brief())  # no topic: how they work only
+        self.assertIn('Prefers short replies', self.brief())
+        self.assertIn('Has a knee injury', self.brief('Which knee exercises can I do with my physio this week?'))
+
+    def test_by_meaning_too(self):
+        """With embeddings, a fact close in meaning to the topic comes without a shared word."""
+        with patch('machine.app.ask_memory._chat_vector', return_value=[1.0]), \
+                patch('machine.app.ask_memory._near_current', return_value={self.health: 0.7}):
+            text = self.brief('Am I fit enough for the marathon?')
+        self.assertIn('Has a knee injury', text)
+        self.assertNotIn('Slack', text)

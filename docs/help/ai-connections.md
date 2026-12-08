@@ -23,7 +23,7 @@ A draft waits until you read it and press Send yourself. A connected AI never se
 
 ## What it learns from you
 
-When a chat starts, the AI gets a short brief: who you are, your top rules, and what changed since its last visit. It can also read what **Learning** has: your rules, general facts and how you write in each channel. So it writes the way you would.
+When a chat starts, the AI gets a short brief: who you are, your top rules, promises coming due, and what changed since its last visit. Once it knows what you asked, it can get a brief on just that topic. It can also read what **Learning** has: your rules, general facts and how you write in each channel. So it writes the way you would.
 
 With **Read & edit**, it can save what you settle in the chat. A fact goes in right away, with **Undo** in **Activity**. A rule steers your Machine's own work, so it waits in **Learning** until you press **Approve** or **Dismiss**. It never changes how you write.
 
