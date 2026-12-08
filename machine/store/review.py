@@ -470,6 +470,14 @@ def own_message(event, owner_slack_ids=(), own=()):
     return bool(m.get('from_me'))
 
 
+def owner_wrote(kind, meta, owner_slack_ids=(), own=()):
+    """Whether a screen shows a message as the owner's (an Inbox row's "You:", Follow up instead of Reply in the message
+    viewer and on an Inbox row): own_message, or mail of theirs in any mailbox, sent, a draft or from an address of
+    theirs (own). One answer for both, so a row and the message it opens never disagree."""
+    return (own_message({'kind': kind, 'metadata': meta}, owner_slack_ids, own) or bool({'SENT', 'DRAFT'} & set(meta.get('labels') or ()))
+            or meta.get('from_me') is True or bool(own) and _address(meta.get('from')) in own)
+
+
 CARD_OPEN = todo_states.OPEN
 
 

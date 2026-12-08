@@ -1,0 +1,16 @@
+/*@lazy*/
+/* The conversation over the reply window's box (events-reply-context.js): the viewer's look (events-message.css and
+   todos-cards.css style #send-ctx as #email-content), scrolling by itself. The box is a chat app's
+   (a line, growing as it's typed in, replyContext's grow) or a mail app's (a few more lines, growing to its cap); the
+   conversation takes the rest, and on a phone gives way as the keyboard takes the screen, never under a few lines. */
+/* the window's main area, as a chat app's: the conversation fills the height between the head and the box, its
+   messages at the bottom, over the box pinned under it */
+@media(min-width:561px){#send-dialog[open]:has(#send-ctx){display:flex;flex-direction:column;height:min(900px,calc(100dvh - 24px))}}
+#send-dialog:has(#send-ctx)>*{flex-shrink:0}
+#send-dialog:not(#_):not(#_) .send-ctx{position:relative;display:flex;flex-direction:column;flex:1 1 0;min-height:88px;max-height:none;margin:0 0 12px;padding:0 2px 8px;overflow:auto;overscroll-behavior:contain;font-size:.92rem}
+#send-ctx>:first-child{margin-top:auto}
+#send-ctx .convo-turn:first-child,#send-ctx .convo-day:first-child{margin-top:8px}
+#send-ctx .email{margin:8px 0 0}
+#send-dialog:not(#_):not(#_):has(#send-ctx) :is(#send-editor,#send-body-label,#send-rich){flex:0 0 auto}
+#send-dialog:not(#_):not(#_):has(#send-ctx) #send-body{flex:0 0 auto;min-height:calc(1lh + 20px);max-height:40dvh;resize:none;overflow:auto}
+#send-dialog:not(#_):not(#_):has(#send-ctx) #send-rich-body{flex:0 0 auto;min-height:min(calc(8lh + 24px),calc(var(--vv-h,100dvh)*.3));max-height:45dvh}

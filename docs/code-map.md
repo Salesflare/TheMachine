@@ -188,7 +188,8 @@ The full list, computed from the code: `python3 tests/test_architecture.py --own
     `inbox` flag: every mail and chat thread, newest first, with what came of it (its to-do, Answered, Waiting on them,
     No action and the check's reason), paged by the newest message's time; plain code, no model call.
   - `machine/app/message_reply.py` (`MessageReplyApp`): Reply on a message opened outside its to-do (the message
-    viewer, an Inbox row): the reply window (`dashboard/events-reply-window.js`, in the send dialog), its Draft it for
+    viewer, an Inbox row): the reply window (`dashboard/events-reply-window.js`, in the send dialog, the conversation
+    over its box, older ones as it's scrolled up, from `dashboard/events-reply-context.js`), its Draft it for
     me turn (`machine/prompts/message_reply.py`), and Send, which keeps what the window shows as a draft that only
     `confirm_action` sends; where a reply goes is `machine/reply_target.py` (also the Reply gate in `Store.event_views`
     and the Inbox); no table.

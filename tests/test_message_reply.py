@@ -68,6 +68,32 @@ class MessageReply(unittest.TestCase):
         # a message naming no one to answer (no sender address): no Reply either
         self.assertIsNone(reply_target.target('gmail.message', 'w', {'from': 'nobody'}, 'Hi', False, ACCOUNTS))
 
+    def test_slack_reply_and_follow_up_go_where_the_viewer_says(self):
+        # the viewer and the window read a Slack message the same way (slack_named): the owner's own in a DM is a
+        # Follow up to the DM's other person, named as the DM is; theirs a Reply to them; the owner's own channel post
+        # names no one, so neither offers it
+        self.app.config['accounts'].append({'id': 'sl', 'service': 'slack', 'boundary': 'work:Acme'})
+        self.store.owner_user_ids = {'U0OWNER001'}
+        dm = dict(channel_id='D1', channel_name='DM U09RAEFENN', conversation_type='dm')
+        self.store.commit_page('sl', {}, [
+            event('sl', 's1', 'slack.message', '2026-10-23T09:00:00+00:00', 'DM', 'Sent it over', user_id='U0OWNER001', message_ts='1.0', **dm),
+            event('sl', 's2', 'slack.message', '2026-10-23T09:05:00+00:00', 'DM', 'Got it', user_id='U09RAEFENN', message_ts='2.0', **dm),
+            event('sl', 's3', 'slack.message', '2026-10-23T09:10:00+00:00', 'general', 'Shipped', user_id='U0OWNER001', message_ts='3.0',
+                  channel_id='C1', channel_name='general')])
+        with self.store.connect() as db:
+            db.execute("INSERT INTO identity_names(identifier,name,checked_at) VALUES('slack:U09RAEFENN','Rae Fenn','2026-10-23')")
+            self.ids.update({r['source_id']: r['id'] for r in db.execute("SELECT id,source_id FROM events WHERE account_id='sl'")})
+        views = {v['event_id']: v.get('reply') for v in self.store.event_views([self.ids[s] for s in ('s1', 's2', 's3')])}
+        self.assertEqual([views[self.ids[s]] for s in ('s1', 's2', 's3')], ['follow_up', 'reply', None])
+        self.assertEqual(self.window('s1'), {'kind': 'slack', 'to': 'Rae Fenn', 'follow_up': True})
+        self.assertEqual(self.window('s2'), {'kind': 'slack', 'to': 'Rae Fenn', 'follow_up': False})
+        with self.assertRaisesRegex(OwnerError, 'can’t be answered from here'):
+            self.window('s3')
+        self.send('s1', body='Any news?')
+        [todo] = self.todos()
+        draft = json.loads(todo['next_action'])
+        self.assertEqual((draft['kind'], draft['user_id']), ('slack', 'U09RAEFENN'))  # to them, never to the owner
+
     def test_the_window_opens_in_the_thread_with_an_empty_box(self):
         self.assertEqual(self.window('m1'), {'kind': 'email', 'to': 'Sam Lee <sam@client.example>', 'follow_up': False,
                                              'subject': 'Re: Acme contract', 'from': 'owner@acme.example'})
@@ -116,6 +142,74 @@ class MessageReply(unittest.TestCase):
         with self.assertRaisesRegex(OwnerError, 'Add a subject first'):
             self.send('m1', subject='', body='Hi')
         self.assertEqual(self.todos(), [])
+
+
+CHANNELS = [  # (account, service, kind, metadata of the conversation, [(minutes ago, from the owner, text)])
+    ('w', 'gmail', 'gmail.message', {'thread_id': 'T1'}, [(90, False, 'Could you send the quote for the booth?'), (60, True, 'Sent it this morning, see the attachment.')]),
+    ('wa', 'whatsapp', 'whatsapp.message', {'chat_id': '3161@s.whatsapp.net', 'chat_name': 'Cleo Ortiz'},
+     [(80, False, 'Did you think about the garden layout?'), (70, True, 'ha yes, I thought about that')]),
+    ('li', 'linkedin', 'linkedin.message', {'conversation_id': 'li-1', 'chat_name': 'Sam Lee'},
+     [(120, True, 'Thanks for connecting, Sam.'), (50, False, 'Happy to talk next week about the pilot.')]),
+    ('tg', 'telegram', 'telegram.message', {'chat_id': '7001', 'chat_kind': 'private', 'chat_name': 'Ivo Lark'},
+     # a long chat: the window shows what is around the last message, and older ones as it's scrolled up
+     [(75 - i, i % 3 == 0, f'Planning note {i + 1}') for i in range(28)] + [(45, False, 'Are we still on for Friday?'), (44, False, 'I can bring the projector')]),
+    ('sg', 'signal', 'signal.message', {'chat_id': 'sig-1', 'chat_kind': 'private', 'chat_name': 'Nell Ortiz'},
+     [(40, False, 'The keys are under the mat'), (39, True, 'Perfect, thanks!')]),
+    ('tm', 'teams', 'teams.message', {'chat_id': '19:abc@thread.v2', 'chat_kind': 'oneOnOne', 'chat_name': 'Kai Moreno'},
+     [(35, True, 'Can you review the deck?'), (30, False, 'Reviewed, two small notes in the doc.')]),
+    ('sl', 'slack', 'slack.message', {'channel_id': 'D1', 'channel_name': 'DM U09RAEFENN', 'conversation_type': 'dm'},
+     [(25, False, 'Is the build out?'), (20, True, 'Yes, it went out an hour ago')]),
+]
+NAMES = {'w': 'Mila Under', 'wa': 'Cleo Ortiz', 'li': 'Sam Lee', 'tg': 'Ivo Lark', 'sg': 'Nell Ortiz', 'tm': 'Kai Moreno', 'sl': 'Rae Fenn'}
+
+
+def dump_channels(folder, now='2026-12-08T15:00:00+00:00'):
+    """A conversation on every channel The Machine sends on, as the dashboard reads it for Reply and Follow up: the
+    Inbox page (api/inbox), each row's message opened (api/originals?event=) and its reply window (message_reply), all
+    from the real handlers. test_reply_channels_dashboard.mjs reads it. All names and messages are made up."""
+    import datetime as dt
+    from test_message_context import asked
+    at = lambda m: (dt.datetime.fromisoformat(now) - dt.timedelta(minutes=m)).isoformat()
+    owner = 'owner@acme.example'
+    store = machine_main.Store(Path(folder) / 'e.sqlite')
+    app = object.__new__(machine_main.App)
+    app.store = store
+    app.config = {'accounts': [{'id': x, 'service': s, 'boundary': 'work:Acme', **({'email': owner, 'transport': 'gog'} if s == 'gmail' else {})}
+                               for x, s, *_ in CHANNELS] + [{'id': 'ic', 'service': 'intercom', 'boundary': 'work:Acme'}],
+                  'inbox': True, 'database': str(Path(folder) / 'e.sqlite')}
+    store.accounts = app.config['accounts']
+    store.owner_user_ids = {'U0OWNER001'}
+    for account, _, kind, base, said in CHANNELS:
+        name = NAMES[account]
+        rows = []
+        for i, (ago, me, text) in enumerate(said):
+            if kind == 'gmail.message':
+                meta = {**base, 'from': f'Owner <{owner}>' if me else f'{name} <mila@north.example>', 'to': f'{name} <mila@north.example>' if me else owner,
+                        'labels': ['SENT'] if me else ['INBOX'], 'message-id': f'<{account}{i}@x.example>'}
+                title = ('Re: ' if i else '') + 'Booth quote'
+            elif kind == 'slack.message':
+                meta = {**base, 'user_id': 'U0OWNER001' if me else 'U09RAEFENN', 'message_ts': f'{i + 1}.0'}
+                title = 'DM'
+            else:
+                meta = {**base, 'from_me': me, 'sender_display': '' if me else name, 'message_id': f'{account}{i}'}
+                title = name
+            rows.append(event(account, f'{account}{i}', kind, at(ago), title, text, **meta))
+        store.commit_page(account, {}, rows)
+    store.commit_page('ic', {}, [event('ic', 'ic0', 'intercom.conversation', at(15), 'Billing question', 'Dana Fox: Can I change my plan mid-month?',
+                                       conversation_id='ic-1', contact_name='Dana Fox', from_name='Dana Fox', last_author_type='user')])
+    with store.connect() as db:
+        db.execute("INSERT INTO identity_names(identifier,name,checked_at) VALUES('slack:U09RAEFENN','Rae Fenn','2026-12-08')")
+    inbox_page = json.loads(json.dumps(app.inbox_page({})))
+    ids = [r['id'] for r in inbox_page['items']]
+    found = {f'event={i}': asked(app, f'event={i}')[1] for i in ids}
+    for i in ids:  # scrolled up: older ones, page by page, as the window asks for them
+        query, around = f'event={i}', found[f'event={i}']['around']
+        while around and around.get('earlier'):
+            query = f'event={i}&before={next(o["event_id"] for o in around["before"] if o.get("event_id") is not None)}'
+            found[query] = asked(app, query)[1]
+            around = found[query]['around']
+    return json.dumps({'inbox': inbox_page, 'originals': found,
+                       'reply': {i: app.action('message_reply', {'event': i}, owner_dashboard=True) for i in ids}})
 
 
 if __name__ == '__main__':

@@ -6,6 +6,7 @@ import re
 
 import mail_senders
 import next_actions
+from graph import SOMEONE_ON_SLACK
 from machine.kinds import KINDS
 
 LAYER = 1  # where a reply to a message goes (plain code over a message's metadata and the owner's accounts)
@@ -40,8 +41,9 @@ def _mailbox(account, accounts):
 def target(kind, account_id, m, title, mine, accounts):
     """{'kind', 'account_id', ..., 'to': who it reaches, as the window's To line} for a reply to this message, or None
     when nothing here can answer it: its kind has no send (machine/kinds.py), its connection is gone, or the message
-    names no one to answer (the owner's own Slack or X post, a Teams channel thread). mine: the owner wrote it, so
-    the reply follows up with whoever it went to."""
+    names no one to answer (the owner's own post in a Slack channel or on X, a Teams channel thread). m: the
+    message's metadata as the dashboard shows it (slack_named). mine: the owner wrote it (review.owner_wrote), so the
+    reply follows up with whoever it went to."""
     send = (KINDS.get(kind) or {}).get('send')
     account = next((a for a in accounts if a.get('id') == account_id), None)
     if not send or not account or not isinstance(m, dict):
@@ -62,9 +64,12 @@ def target(kind, account_id, m, title, mine, accounts):
             out.update(label='Send reply', in_reply_to=mid, references=' '.join([*refs[-1:], mid]))
         return {**out, 'name': ', '.join(people[:len(to)])[:300], 'from': box['email']}
     if send == 'slack':
-        user = str(m.get('user_id') or '')
-        who = ' '.join(str(m.get('sender_display') or '').split())
-        if mine or not SLACK_USER.fullmatch(user) or not 2 <= len(who) <= 100:
+        # a reply to who wrote it; a follow-up on the owner's own in a DM to its other person, named as the DM is
+        # (both as slack_named shows the message); the owner's own in a channel names no one
+        dm = str(m.get('channel_name') or '')
+        user = str((m.get('dm_user_id') if mine else m.get('user_id')) or '')
+        who = ' '.join((dm[3:] if mine and dm.startswith('DM ') else '' if mine else str(m.get('sender_display') or '')).split())
+        if not SLACK_USER.fullmatch(user) or not 2 <= len(who) <= 100 or who == SOMEONE_ON_SLACK:
             return None
         return {'kind': 'slack', 'account_id': account['id'], 'user_id': user, 'to_name': who, 'name': who}
     if send == 'x' and KINDS[kind]['view'] == 'card':  # a post that mentions the owner: a reply under it

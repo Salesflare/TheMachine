@@ -86,8 +86,8 @@ p.querySelector('button').onclick=()=>{delete box.dataset.filled;setHTML(box,htm
 // A Slack thread shown after the channel's messages before it (thread: true, machine/store/conversation.py) starts
 // under an In thread line (plain: those came in another thread above). Each sender has the avatar circle with their initials, as people have elsewhere.
 // One link opens the whole thread where it lives. Slack's :emoji: codes read as emoji (chatEmoji).
-const THREAD_APP={Slack:'Slack',WhatsApp:'WhatsApp',Telegram:'Telegram',Signal:'Signal',Intercom:'Intercom',LinkedIn:'LinkedIn','X message':'X',Teams:'Teams'};
 const THREAD_VIA={Slack:'slack',WhatsApp:'whatsapp',Telegram:'telegram',Signal:'signal',Intercom:'intercom',LinkedIn:'linkedin','X message':'x',Teams:'teams'};
+const THREAD_APP=k=>THREAD_VIA[k]&&(k==='X message'?'X':k);  // the app a chat kind is in, by name
 // Messenger chats (convo-im, events-message.css) read like their app: the other side's bubbles on the left under their
 // name and avatar, the owner's on the right in the accent, each bubble with its own time. Slack and Intercom keep a
 // run's time on its name line.
@@ -142,7 +142,7 @@ for(const o of msgs){const at=Date.parse(o.occurred_at),day=convoDay(at),you=o.f
  const kind=only&&o.media&&!said.links.length?' convo-say-media':only&&said.links.length?' convo-say-link':'';
  turns.at(-1).says.push(html`<div class="convo-say${kind}${marked?quiet?' convo-from':' convo-main':''}${o.note?' convo-note':''}"${marked&&!quiet?html` aria-label="${mark||t('The message this to-do is about')}"`:''}>${im?html`<div class="convo-said">${say}</div><span class="convo-t">${time}</span>`:say}</div>`);prev=o}
 // titled: the dialog's title names the conversation already, so the line above it names only the app (and its channel)
-const app=THREAD_APP[first.kind]||first.app||src,title=titled?app:head?chatTitle(first):'';
+const app=THREAD_APP(first.kind)||first.app||src,title=titled?app:head?chatTitle(first):'';
 const url=[first,...[...items].reverse()].find(o=>o?.url&&safeURL(o.url))?.url;
 return html`<div class="convo${im?' convo-im':''}">${title?html`<p class="convo-chat">${viaIco(THREAD_VIA[first.kind],true)}<span translate="no">${title}</span>${im&&app&&!sameText(app,title)?html`<span class="convo-app">${app}</span>`:''}${first.via?html`<span class="msg-via">${t('via {}',first.via)}</span>`:''}</p>`:''}${earlier?earlierButton():''}${days.map(d=>html`<p class="convo-day"><span>${d.day}</span></p>${d.turns.map(x=>x.thread?html`<p class="convo-day convo-thread"><span>${t('In thread')}</span></p>`:html`<div class="convo-turn${x.me?' me':''}">${x.meta}${x.says}</div>`)}`)}${url?html`<a class="convo-source read-original ${openVia(first)}" href="${url}" target="_blank" rel="noreferrer">${app?t('Open in {} ↗',app):t('Open original')}</a>`:''}</div>`}
 // A to-do's chat sources by conversation: the to-do's own conversation first, each one thread.
