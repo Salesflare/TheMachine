@@ -309,6 +309,15 @@ WEAR_ACTIONS = {
     'wear_undo_add',
 }
 OWNER_ACTIONS |= WEAR_ACTIONS
+# The LinkedIn welcome's card (machine/app/linkedin_welcome.py): its texts, cap and source, Approve and turn on, Pause,
+# Resume and Stop. A standing approval that sends by itself: the owner's own, from the dashboard only.
+LINKEDIN_WELCOME_ACTIONS = {
+    'linkedin_welcome_approve',
+    'linkedin_welcome_save',
+    'linkedin_welcome_state',
+    'linkedin_welcome_view',
+}
+OWNER_ACTIONS |= LINKEDIN_WELCOME_ACTIONS
 # Skills (skills.py): writing, sharing and installing them is the owner's own, from the dashboard. The agent can only
 # propose one (skill_propose), which waits for the owner's Approve.
 # Everything else OpenClaw has (skill_installed*, skill_hub_*): shown read-only; OpenClaw's own on/off and ClawHub install, on the owner's tap.
@@ -528,6 +537,7 @@ DASHBOARD_ACTIONS = frozenset({
     *GBRAIN_ACTIONS,
     *GRAPH_SHARE_ACTIONS,
     *LEARNING_ACTIONS,
+    *LINKEDIN_WELCOME_ACTIONS,
     *MEET_ACTIONS,
     *REPLY_ACTIONS,
     *ROUTINE_ACTIONS,

@@ -111,7 +111,7 @@
 | `message_key_store` | file | `keyring` keeps the message key in your desktop keyring ([below](#the-key-in-your-keyring-linux-desktop)) |
 | `first_profile` | `true` | Without the guided setup, draft how you write into `USER.md` by itself once reviews are on ([Operations](operations.md#your-own-instructions-usermd-and-overlays)) |
 | `linkedin_inbox`, `x_inbox` | the bundled readers | Paths of the LinkedIn and X readers (`integrations/`) |
-| `linkedin_welcome` | off | The [LinkedIn welcome](sources.md#linkedin) sequence may run once you approve it |
+| `linkedin_welcome` | off | The [LinkedIn welcome](sources.md#linkedin): its card on the LinkedIn connection and the `start_linkedin_welcome` tool for connected AIs; it runs once you approve it there |
 | `linkedin_welcome_dry_run` | off | The LinkedIn welcome runs every step but sends nothing, and logs what it would send |
 | `voice_python` | the service's Python | The Python that makes [voice input](voice.md)'s virtualenv (3.12 or newer, with `venv`) |
 | `language` | from `locale`, else English | The dashboard's language (Settings, General) |

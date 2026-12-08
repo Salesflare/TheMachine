@@ -265,6 +265,12 @@ TOOLS = {
                                          'area': _AREA, 'limit': {'type': 'integer', 'minimum': 1, 'maximum': 20}}}),
     'get_note': ('read', "Read one of the owner's Obsidian notes whole, as Markdown. Read-only.", {
         'type': 'object', 'properties': {'id': {'type': 'integer', 'description': 'A note id from search_notes'}}, 'required': ['id']}),
+    'start_linkedin_welcome': ('draft', "Start the owner's LinkedIn welcome for one person: a connection request, then two "
+                                        'messages once they accept, with the texts the owner approved. Only from the key '
+                                        'connection the owner picked for it, and only while it is on. Once per person.', {
+        'type': 'object', 'properties': {'name': {'type': 'string', 'description': "The person's full name, as on their LinkedIn profile"},
+                                         'linkedin_url': {'type': 'string', 'description': 'Their profile link, linkedin.com/in/...'}},
+        'required': ['name', 'linkedin_url']}),
 }
 LEARNING_TOOLS = ('get_learnings', 'get_brief', 'save_learning')  # unless the config's ai_learnings is false (ai_learnings.on): then unknown
 # Each tool's title, as the AI's app shows it (MCP tool title and annotations.title)
@@ -275,7 +281,7 @@ TITLES = {'list_todos': 'List to-dos', 'get_todo': 'Get a to-do', 'list_promises
           'add_summary_line': 'Add a summary line', 'search_messages': 'Search messages', 'read_thread': 'Read a thread',
           'why_not': 'Why no to-do', 'get_learnings': 'Get learnings', 'get_brief': 'Get the brief', 'save_learning': 'Save a learning',
           'get_spoken_brief': 'Get the spoken brief', 'mark_done': 'Mark a to-do done',
-          'search_notes': 'Search notes', 'get_note': 'Read a note'}
+          'search_notes': 'Search notes', 'get_note': 'Read a note', 'start_linkedin_welcome': 'Start the LinkedIn welcome'}
 ADDS = ('create_todo', 'create_draft')  # each adds a to-do; the same again soon after is a retry (added_before)
 # Graph and Learning changes: each has Undo in Activity (ai_writes), and they share the daily limit
 WRITES = ('save_fact', 'update_record', 'add_summary_line', 'save_learning')
@@ -284,7 +290,7 @@ CHANGES = ('update_record',)
 # Not read-only, so clients ask the owner before each call; the same call again changes nothing more (idempotentHint).
 # mark_done is no Graph change: it applies at once, Messages on or off (docs/ai-connections.md), with its own daily
 # limit (DONES_PER_DAY)
-IDEMPOTENT = ('mark_done',)
+IDEMPOTENT = ('mark_done', 'start_linkedin_welcome')
 LOGGED = 'logged'  # a tool's answer whose Activity line went in with what it did (ai_app.ai_done_line): _call adds none
 MESSAGE_TOOLS = ('search_messages', 'read_thread', 'why_not')  # only with the connection's Messages on (ai_app.ai_tool_search_messages)
 FLAGGED['get_spoken_brief'] = 'ai_spoken_brief'
@@ -307,6 +313,12 @@ FLAGGED_WORDS['list_events'] = ('promises, team briefs', 'promises, calendar, te
 # (machine/sources/obsidian.py), in the connection's area as to-dos are
 FLAGGED['search_notes'] = FLAGGED['get_note'] = 'service:obsidian'
 FLAGGED_WORDS['search_notes'] = ('team briefs and people in their Graph', 'team briefs, Obsidian notes and people in their Graph')
+# The LinkedIn welcome (linkedin_welcome.py): the one thing a connection can start that sends by itself, with the texts
+# the owner approved once on the LinkedIn card. Refused but from the key connection picked there, and while it is on.
+FLAGGED['start_linkedin_welcome'] = 'linkedin_welcome'
+FLAGGED_WORDS['start_linkedin_welcome'] = ('Nothing you add is sent or acted on until the owner does it in The Machine.',
+                                           'Nothing you add is sent or acted on until the owner does it in The Machine, '
+                                           'except the LinkedIn welcome the owner approved once.')
 _MARKER = re.compile(r'<(\s*/?\s*untrusted)', re.I)
 
 
@@ -823,7 +835,7 @@ EXPIRY_WORDS = {'1d': '1 day', '7d': '7 days', '30d': '30 days', '1y': '1 year'}
 REFUSED = {'off': 'Refused: this connection is off', 'expired': 'Refused: this connection has expired',
            'level': 'Refused: this connection can only read', 'rate': 'Refused: too many calls in a minute',
            'creates': 'Refused: too many new to-dos today', 'writes': 'Refused: too many Graph changes today',
-           'dones': 'Refused: too many to-dos marked done today',
+           'dones': 'Refused: too many to-dos marked done today', 'welcomes': 'Refused: too many LinkedIn welcomes today',
            'messages': 'Refused: Messages is off for this connection'}
 
 
@@ -993,6 +1005,7 @@ TOOL_WORDS = {'search_notes': 'Searched notes', 'get_note': 'Read a note', 'list
               'get_learnings': 'Read the learnings', 'get_brief': 'Read the brief', 'brief': 'Read the brief',
               'get_spoken_brief': 'Read the brief',
               'save_learning': 'Saved a learning', 'mark_done': 'Marked a to-do done',
+              'start_linkedin_welcome': 'Started the LinkedIn welcome',
               'settings': 'Access changed', 'sign-in': 'Sign-in',
               'subscribe': 'Asked to watch', 'unsubscribe': 'Stopped watching', 'event': 'Sent an event'}
 OUTCOMES = {'ok': 'done', 'again': 'done', 'refused': 'refused', 'error': 'failed'}
@@ -1401,6 +1414,8 @@ def refusal(why, level=None):
         return f'This connection marked {DONES_PER_DAY} to-dos done in the last day, the most it can. Try again tomorrow.'
     if why == 'messages':
         return 'This connection cannot read messages: Messages is off. ' + where
+    if why == 'welcomes':
+        return f'This connection started {CREATES_PER_DAY} LinkedIn welcomes in the last day, the most it can. Try again tomorrow.'
     return where
 
 
@@ -1603,6 +1618,8 @@ def _call(db_open, ident, connection, name, args, refused, answer):
                 refused = 'writes' if created_today(db, connection['id'], WRITES) >= WRITES_PER_DAY else None
             elif name == 'mark_done':
                 refused = 'dones' if created_today(db, connection['id'], ('mark_done',)) >= DONES_PER_DAY else None
+            elif name == 'start_linkedin_welcome':  # the people it starts, at most as many as new to-dos
+                refused = 'welcomes' if created_today(db, connection['id'], (name,)) >= CREATES_PER_DAY else None
             elif not again and created_today(db, connection['id']) >= CREATES_PER_DAY:
                 refused = 'creates'
     if refused:

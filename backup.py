@@ -414,6 +414,9 @@ def _revoke(db, config, grant):
                 account.pop(key, None)
             return True
         return False
+    if (kind, ref, setting) == ('machine', 'linkedin_welcome', 'linkedin_welcome'):
+        import linkedin_welcome  # noqa: PLC0415 - off after the snapshot: Resume can't bring back what the owner stopped
+        return _has(db, 'linkedin_welcome') and linkedin_welcome.withdraw(db)
     if (kind, ref) == ('machine', 'config'):
         import grant_history  # noqa: PLC0415
         if setting == 'paired' and gone and (config.get('credentials') or {}).get('fleet'):
@@ -706,6 +709,9 @@ def apply_journal(store, config_path, found, workspace=None, message_key=None):
         if _has(db, 'browser_devices'):
             from machine.sources import browser_history  # noqa: PLC0415
             done['browsers'] = browser_history.revoke(store, why='restored', db=db)
+        if _has(db, 'linkedin_welcome'):  # what it sent after the snapshot isn't known here: it waits for the owner's Resume
+            import linkedin_welcome  # noqa: PLC0415
+            linkedin_welcome.pause(db, 'restored')
     lists, key = _lists(found, config, message_key)
     if found.get('lists') and not lists:
         done['not_applied'].append('connections')  # made with another key: what went after the snapshot can't be told

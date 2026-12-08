@@ -29,7 +29,9 @@ from pathlib import Path
 
 import abilities
 import activity_log
+import crm
 import enrichment
+import grant_history
 import graph
 import i18n
 from timeutil import in_hours, is_work_day, local_tz, now as now_iso
@@ -54,7 +56,8 @@ WHY = {'replied': 'They wrote back', 'name': 'The LinkedIn profile has another n
        'unclear': 'Unclear whether it went out', 'expired': 'Didn’t accept within 21 days', 'stopped': 'Sequence stopped',
        'signed-out': 'LinkedIn is signed out in your Machine’s browser', 'security-check': 'LinkedIn asked for a security check',
        'limit': 'LinkedIn’s invite limit was reached', 'failed': 'LinkedIn couldn’t be reached', 'changed': 'Texts or timing changed',
-       'off': 'Can do things is off for LinkedIn', 'source': 'Added through a key that isn’t approved'}
+       'off': 'Can do things is off for LinkedIn', 'source': 'Added through a key that isn’t approved',
+       'restored': 'Restored from a backup: sends after it aren’t known here'}
 PAUSES = {'signed-out', 'security-check', 'limit', 'failed'}
 
 
@@ -84,10 +87,18 @@ def settings(db):
             'state': r['state'], 'why': r['why']}
 
 
-def _put(db, s, at):
+def _put(db, s, at, by):
     db.execute('INSERT OR REPLACE INTO linkedin_welcome(id,texts,cap,source,account,revision,approved,state,why,updated_at) VALUES(1,?,?,?,?,?,?,?,?,?)',
                (json.dumps(s['texts'], ensure_ascii=False, sort_keys=True), s['cap'], s['source'], s.get('account'), s['revision'], s['approved'],
                 s['state'], s['why'], at))
+    grant_history.note(db, 'linkedin_welcome', by, s['why'] or '')  # a standing approval: on or off, and the hash of what was approved
+
+
+def approved_hash(s):
+    """What the owner approved, as a hash: the texts, the cap and the source. None while the stored ones aren't approved."""
+    if s['approved'] is None or s['approved'] != s['revision']:
+        return None
+    return hashlib.sha256(json.dumps([s['texts'], s['cap'], s['source']], sort_keys=True).encode()).hexdigest()
 
 
 def fill(text, first_name):
@@ -98,6 +109,8 @@ def problem(texts, cap):
     """Why these texts and cap can't be approved, or None."""
     if any(not str(texts.get(k) or '').strip() for k in ('invite', 'dm1', 'dm2')):
         return 'Fill in all three texts first.'
+    if any('_FN_' in texts[k] for k in ('invite', 'dm1', 'dm2')):  # another tool's placeholder would go out as is
+        return 'Write {first_name} where their first name goes, not _FN_.'
     if len(fill(texts['invite'], 'Maximiliana')) > NOTE_MAX:
         return 'The invite note is longer than LinkedIn allows (200 characters).'
     if not isinstance(cap, int) or not 1 <= cap <= 50:
@@ -105,7 +118,7 @@ def problem(texts, cap):
     return None
 
 
-def save(db, texts, cap, source, at=None):
+def save(db, texts, cap, source, at=None, by='owner'):
     """The owner changed the texts, cap or source: a new revision, paused until approved again when it ran."""
     s = settings(db)
     new = {'texts': {k: str(texts.get(k) or '').strip() for k in ('invite', 'dm1', 'dm2')}, 'cap': int(cap), 'source': source}
@@ -114,46 +127,57 @@ def save(db, texts, cap, source, at=None):
     s.update(new, revision=s['revision'] + 1)
     if s['state'] == 'on':
         s.update(state='paused', why='changed')
-    _put(db, s, at or now_iso())
+    _put(db, s, at or now_iso(), by)
     return s
 
 
-def approve(db, revision, at=None, account=None):
+def approve(db, revision, at=None, by='owner', account=None):
     """Approve and turn on exactly the revision the owner saw, sending from this LinkedIn account (its id; None keeps
     the one approved before). A hash of what was approved goes with the answer."""
     s = settings(db)
     if revision != s['revision']:
         raise ValueError('These texts changed since you looked. Check them again.')
-    why = problem(s['texts'], s['cap'])
+    why = problem(s['texts'], s['cap']) or (None if s['source'] else 'Pick the key connection that adds people.')
     if why:
         raise ValueError(why)
     s.update(approved=s['revision'], state='on', why=None, account=account or s['account'])
-    _put(db, s, at or now_iso())
-    return hashlib.sha256(json.dumps([s['texts'], s['cap'], s['source']], sort_keys=True).encode()).hexdigest()
+    _put(db, s, at or now_iso(), by)
+    return approved_hash(s)
 
 
-def pause(db, why=None, at=None):
+def pause(db, why=None, at=None, by='system'):
     s = settings(db)
     if s['state'] == 'on':
         s.update(state='paused', why=why)
-        _put(db, s, at or now_iso())
+        _put(db, s, at or now_iso(), by)
 
 
-def resume(db, at=None):
+def withdraw(db, at=None):
+    """A restore whose journal says the owner turned it off, paused or changed it after the snapshot: the approval
+    goes, so only Approve and turn on starts it again, never Resume. Who is in it stays. True when it changed."""
+    s = settings(db)
+    if s['approved'] is None:
+        return False
+    s.update(approved=None, why='restored' if s['state'] != 'off' else None, state='paused' if s['state'] != 'off' else 'off')
+    _put(db, s, at or now_iso(), 'system')
+    return True
+
+
+def resume(db, at=None, by='owner'):
     """Back on after a pause, when the approval still holds for what is stored now."""
     s = settings(db)
     if s['state'] == 'paused' and s['approved'] == s['revision']:
         s.update(state='on', why=None)
-        _put(db, s, at or now_iso())
+        _put(db, s, at or now_iso(), by)
     return s['state'] == 'on'
 
 
-def stop(db, at=None):
+def stop(db, at=None, by='owner'):
     """Off, and everyone still in it stops: nothing more goes to them."""
     at = at or now_iso()
     s = settings(db)
     s.update(state='off', why=None)
-    _put(db, s, at)
+    _put(db, s, at, by)
     for r in db.execute("SELECT id FROM linkedin_welcome_people WHERE state='waiting'").fetchall():
         _end(db, r['id'], 'stopped', 'stopped', at)
 
@@ -195,6 +219,8 @@ def add(db, name, slug, source, at=None):
 def _log(db, person_id, step, outcome, at, why=None, text=None, revision=None, send_id=None):
     db.execute('INSERT INTO linkedin_welcome_steps(person_id,step,at,outcome,why,text,revision,send_id) VALUES(?,?,?,?,?,?,?,?)',
                (person_id, step, at, outcome, why, text, revision, send_id))
+    if outcome == 'sent' and step in ('invite', 'dm1', 'dm2'):
+        _page_line(db, person_id, step, at)
 
 
 def _end(db, person_id, state, why, at):
@@ -217,10 +243,27 @@ def same_person(given, shown):
     return bool(given) and given[0] in shown and given[-1] in shown
 
 
+def _known(db, slug):
+    """The Graph's facts about whoever has this LinkedIn profile: {identifier: facts}."""
+    facts = enrichment.people_facts(db, ('linkedin_url', 'linkedin_since'))
+    return {i: f for i, f in facts.items() if graph.linkedin_key((f.get('linkedin_url') or ('',))[0]) == slug}
+
+
 def connected_in_graph(db, slug):
     """The Graph already knows them as a LinkedIn connection (linkedin_connections.py keeps since when)."""
-    facts = enrichment.people_facts(db, ('linkedin_url', 'linkedin_since'))
-    return any(f.get('linkedin_since') for f in facts.values() if graph.linkedin_key((f.get('linkedin_url') or ('',))[0]) == slug)
+    return any(f.get('linkedin_since') for f in _known(db, slug).values())
+
+
+def _page_line(db, person_id, step, at):
+    """A sent step as a dated line on the person's page (crm.changes), when the Graph knows their LinkedIn profile."""
+    if db.execute("SELECT count(*) FROM sqlite_master WHERE type='table' AND name IN ('record_changes','graph_identifiers')").fetchone()[0] < 2:
+        return
+    slug = db.execute('SELECT slug FROM linkedin_welcome_people WHERE id=?', (person_id,)).fetchone()[0]
+    known = sorted(_known(db, slug))
+    nodes = {r[0] for r in db.execute('SELECT node_id FROM graph_identifiers WHERE identifier IN (SELECT value FROM json_each(?))',
+                                      (json.dumps(known),))} if known else ()
+    for node in sorted(nodes)[:1]:
+        crm.change(db, node, 'linkedin_welcome', None, json.dumps({'step': step}), at)
 
 
 # ------------------------------------------------------------------ Delete permanently
@@ -573,6 +616,16 @@ def people(db, limit=100):
     ensure(db)
     return [dict(r) for r in db.execute('SELECT id,slug,name,step,state,due_at,started_at,invited_at,accepted_at,why '
                                         'FROM linkedin_welcome_people ORDER BY started_at DESC,id DESC LIMIT ?', (limit,))]
+
+
+def view(db, connections=()):
+    """The card on the LinkedIn connection: the texts, cap and source, whether it runs and why not, who is in it.
+    connections: [(id, name)] of the key connections that may add people (Read & edit)."""
+    s = settings(db)
+    return {'texts': s['texts'], 'cap': s['cap'], 'source': s['source'], 'revision': s['revision'],
+            'approved': s['approved'] == s['revision'], 'state': s['state'], 'why': i18n.t(WHY[s['why']]) if s['why'] in WHY else None,
+            'connections': [{'id': c, 'name': n} for c, n in connections], 'note_max': NOTE_MAX,
+            'people': [{**p, 'why': i18n.t(WHY[p['why']]) if p['why'] in WHY else None} for p in people(db, 50)]}
 
 
 def activity_lines(db, limit):
