@@ -1042,7 +1042,7 @@ BUILD_TRIES = 2
 # events, the review's labels and enrichment are not overwritten by a build either, and are in the next one.
 GRAPH_WATCHED = ('graph_nodes', 'graph_same', 'graph_merges', 'graph_names', 'graph_relations', 'identity_names', 'manual_nodes',
                  'org_edits', 'person_edits', 'person_orgs', 'person_roles', 'project_people', 'projects', 'forgotten_people',
-                 'graph_resources', 'hidden_domains', 'record_owners')
+                 'graph_resources', 'hidden_domains', 'record_owners', 'own_address_choices', 'own_domains')  # the last two: the owner's word on their addresses
 
 
 class Outdated(Exception):
@@ -1124,6 +1124,8 @@ def _drop_unusable_profiles(db):
 def _build(db, config, now, team=(), kin=None, locked=True, history=False):
     """Recompute graph_nodes, graph_links and graph_events. Returns a short summary. locked: in one write transaction
     throughout; else computed from a read snapshot and published only when no edit came meanwhile (Outdated)."""
+    from machine.graph import setup  # a cycle at import time (setup imports graph)
+    temps = setup.temp_tables(db)
     try:
         if locked:
             db.execute('BEGIN IMMEDIATE')
@@ -1133,10 +1135,7 @@ def _build(db, config, now, team=(), kin=None, locked=True, history=False):
             raise Outdated() from None
         raise
     finally:
-        if not locked:
-            db.set_authorizer(None)
-        if db.in_transaction:
-            db.execute('ROLLBACK')
+        setup.end(db, temps)
 
 
 def _build_in(db, config, now, team, kin, locked, history=False):

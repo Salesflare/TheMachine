@@ -69,6 +69,21 @@ def prepare(db, config, signals, team, now, locked, fence=None):
     return owner, ours
 
 
+def temp_tables(db):
+    """The connection's temp tables before a build: the ones the build makes go when it ends (end)."""
+    return {r[0] for r in db.execute("SELECT name FROM temp.sqlite_master WHERE type='table'")}
+
+
+def end(db, temps):
+    """However a try ends (published, Outdated, an error): writes allowed again, its transaction closed, and the temp
+    tables it made dropped, also those an unlocked try committed before its publish check, so the next try starts clean."""
+    db.set_authorizer(None)
+    if db.in_transaction:
+        db.execute('ROLLBACK')
+    for name in sorted(temp_tables(db) - temps):
+        db.execute('DROP TABLE IF EXISTS temp."' + name.replace('"', '""') + '"')  # a name sqlite_master lists
+
+
 def _fenced(db, locked, fence, ours):
     """graph_edits now, in the setup's write; Outdated when anything but the setup's own writes moved it since the
     signals were read."""

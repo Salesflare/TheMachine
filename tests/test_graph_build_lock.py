@@ -184,6 +184,45 @@ class Lock(unittest.TestCase):
             self.build()
         self.assertEqual(refreshed, [2])  # never from the first read: the build read the signals again first
 
+    def test_a_try_turned_back_at_its_publish_leaves_no_temp_table_for_the_next(self):
+        self.build()
+        real = crm.decorate
+        made = []
+
+        def decorate(db, nodes, links):
+            db.execute('CREATE TEMP TABLE fold_probe(n INTEGER)')  # no IF NOT EXISTS: a leftover would stop the next try
+            made.append(1)
+            if len(made) == 1:  # the owner renames Kim meanwhile: this try's publish is turned back
+                with sqlite3.connect(self.path) as other:
+                    other.execute('UPDATE graph_nodes SET name=? WHERE id=?', ('Kimberly Lee', KIM))
+            return real(db, nodes, links)
+        with patch.object(crm, 'decorate', decorate), self.store.connect() as db:
+            db.isolation_level = None
+            graph.build(db, tg.CONFIG, NOW.isoformat())
+            self.assertEqual(len(made), 2)
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM temp.sqlite_master WHERE name='fold_probe'").fetchone()[0], 0)
+
+    def test_the_owners_word_on_an_address_or_a_domain_meanwhile_fences_the_build(self):
+        import own_addresses
+        for write in ("INSERT OR REPLACE INTO own_address_choices(address,choice,at) VALUES('kim@initech.example','remove','x')",
+                      "INSERT OR REPLACE INTO own_domains(domain,at) VALUES('initech.example','x')"):
+            with self.subTest(write=write.split()[4]):
+                self.build()
+                with self.store.connect() as db:
+                    own_addresses.ensure(db)
+                real, reads = graph._signals, []
+
+                def signals(db, horizon):
+                    found = real(db, horizon)
+                    reads.append(1)
+                    if len(reads) == 1:  # Not mine, or a company domain, in Settings right after the build read the signals
+                        with sqlite3.connect(self.path) as other:
+                            other.execute(write)
+                    return found
+                with patch.object(graph, '_signals', signals):
+                    self.build()
+                self.assertEqual(len(reads), 2)
+
     def test_an_excluded_source_or_a_deletion_at_the_source_fences_a_running_build_and_new_mail_does_not(self):
         from machine.store import core
         old = mail(5, 'Bo Park <bo@initech.example>', 'sam@acme.com')
