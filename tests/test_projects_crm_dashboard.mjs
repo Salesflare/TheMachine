@@ -52,7 +52,7 @@ try{
   // Value on the tiles and the lane total; an owner's Lost says why
   assert.match(await page.locator('.tile[data-node="project:1"] .tile-val').textContent(),/12/);
   assert.match(await page.locator('.lane[data-lane="Demo"] .lane-total').textContent(),/15/);
-  assert.match(await page.locator('.tile[data-node="project:4"] .tile-why.lost').textContent(),/^Lost: chose another tool/);
+  assert.match(await page.locator('.tile[data-node="project:4"] .tile-why.lost').textContent(),/ · Lost: chose another tool$/);
   // The projects a review thought could belong: Add posts board_fit and the row goes
   const fitsBox=page.locator('.board-fits');assert.match(await fitsBox.locator('summary').textContent(),/2 projects could belong here/);
   await fitsBox.locator('summary').click();await shot(page,'crm-board-1440',false);
