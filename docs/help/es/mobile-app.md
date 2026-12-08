@@ -62,7 +62,7 @@ La app de Android también puede enviar a tu Machine las notificaciones del móv
 
 ## Reloj Wear OS
 
-La app de Android incluye una app complementaria para Wear OS 4 y versiones posteriores, sin necesidad de iniciar sesión por separado. Desde la muñeca puedes usar [Hablar en vivo](talk-live.md#on-your-watch) por completo, acceder a una complicación y un mosaico con tus tareas principales (**Hablar**, **Marcar como hecho** y **Posponer**) y grabar notas de reuniones. Consulta [App para relojes Wear OS](wear-os.md).
+La app de Android incluye una app complementaria para Wear OS 4 y versiones posteriores, sin necesidad de iniciar sesión por separado. Desde la muñeca puedes usar [Hablar en vivo](talk-live.md#on-your-watch) por completo, acceder a una complicación y un mosaico con tus tareas principales (**Hablar**, **Marcar como hecho** y **Posponer**) y grabar notas de reuniones. Consulta [App de Wear OS para el reloj](wear-os.md).
 
 ## Compartir con The Machine
 

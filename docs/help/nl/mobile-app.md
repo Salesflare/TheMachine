@@ -62,7 +62,7 @@ De Android-app kan ook de meldingen van je telefoon doorsturen naar je Machine, 
 
 ## Wear OS-horloge
 
-Bij de Android-app hoort een companion-app voor Wear OS 4 en hoger. Je hoeft daarvoor niet apart in te loggen. Je kunt vanaf je pols volledig [Live praten](talk-live.md#on-your-watch), een complicatie en tegel voor je belangrijkste to-do's gebruiken (**Praten**, **Als gedaan markeren** en **Snoozen**) en meetingnotities opnemen. Zie [Wear OS-horloge-app](wear-os.md).
+Bij de Android-app hoort een companion-app voor Wear OS 4 en hoger. Je hoeft daarvoor niet apart in te loggen. Je kunt vanaf je pols volledig [Live praten](talk-live.md#on-your-watch), een complicatie en tegel voor je belangrijkste to-do's gebruiken (**Praten**, **Als gedaan markeren** en **Snoozen**) en meetingnotities opnemen. Zie [Wear OS-app voor je horloge](wear-os.md).
 
 ## Delen naar The Machine
 

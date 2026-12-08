@@ -62,7 +62,7 @@ O app para Android também pode encaminhar as notificações do celular para sua
 
 ## Relógio Wear OS
 
-O app para Android inclui um app complementar para Wear OS 4 e versões posteriores, sem precisar entrar separadamente. Ele permite usar [Converse ao vivo](talk-live.md#on-your-watch) no pulso, com uma complicação e um bloco para suas principais tarefas (**Conversa**, **Marcar como feito** e **Adiar**), além de gravar notas de reunião. Consulte [App para relógio Wear OS](wear-os.md).
+O app para Android inclui um app complementar para Wear OS 4 e versões posteriores, sem precisar entrar separadamente. Ele permite usar [Converse ao vivo](talk-live.md#on-your-watch) no pulso, com uma complicação e um bloco para suas principais tarefas (**Conversa**, **Marcar como feito** e **Adiar**), além de gravar notas de reunião. Consulte [App para relógios Wear OS](wear-os.md).
 
 ## Compartilhar com a The Machine
 

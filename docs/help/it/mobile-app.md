@@ -62,7 +62,7 @@ L’app Android può anche inoltrare alla tua Machine le notifiche del telefono,
 
 ## Orologio Wear OS
 
-L’app Android include un’app complementare per Wear OS 4 e versioni successive, senza bisogno di un accesso separato: [Parla dal vivo](talk-live.md#on-your-watch) dal polso, una complicazione e un riquadro per le tue attività principali (**Parla**, **Segna come fatto** e **Posticipa**) e la registrazione delle note delle riunioni. Vedi [App per orologio Wear OS](wear-os.md).
+L’app Android include un’app complementare per Wear OS 4 e versioni successive, senza bisogno di un accesso separato: [Parla dal vivo](talk-live.md#on-your-watch) dal polso, una complicazione e un riquadro per le tue attività principali (**Parla**, **Segna come fatto** e **Posticipa**) e la registrazione delle note delle riunioni. Vedi [App Wear OS per smartwatch](wear-os.md).
 
 ## Condividi con The Machine
 
