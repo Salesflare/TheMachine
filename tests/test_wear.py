@@ -406,6 +406,40 @@ class WearBackendTest(unittest.TestCase):
         own = next(c for i, c in cards.items() if i != early['id'])
         self.assertEqual((own['title'], json.loads(own['event_ids'])), ('Notes from Pricing review', [notes[f"notes:{ids['ev2']}"]]))
 
+    def test_a_desktop_recording_lands_as_a_watch_one_on_the_meeting_it_was_offered_for(self):
+        self.store.commit_page('cal', {}, [
+            a.calendar_event(CAL, raw_event('one', 'Planning', '2026-12-07T12:00:00+00:00', '2026-12-07T13:00:00+00:00'), 'UTC'),
+            a.calendar_event(CAL, raw_event('two', 'Review', '2026-12-07T12:30:00+00:00', '2026-12-07T13:30:00+00:00'), 'UTC')])
+        with self.store.connect() as db:
+            ids = {r['source_id']: r['id'] for r in db.execute('SELECT id,source_id FROM events')}
+        prompts = []
+        self.app.notes_model = None
+        self.app.config['owner_name'] = 'Alex Kim'
+        segments = [{'seq': 0, 'text': 'Who posts the job?', 'seconds': 30.0}]
+        both ={'started_at': '2026-12-07T12:35:00+00:00', 'ended_at': '2026-12-07T12:55:00+00:00', 'segments': segments}
+        # Two meetings overlap it: time alone doesn't say which, the meeting the desktop app offered it for does
+        self.assertFalse(self.act('wear_meeting_finish', {'session_id': 'sess_watch01', **both})['matched'])
+        for bad in ('7', True, None, 99999):  # not a meeting's id: time alone, as before
+            self.assertFalse(self.act('wear_meeting_finish', {'session_id': 'sess_bad0001', 'event_id': bad, 'via': 'desktop', **both})['matched'])
+        self.app.notes_model = lambda config, prompt: (prompts.append(prompt), NOTES)[1]
+        done =self.act('wear_meeting_finish', {'session_id': 'sess_desk001', 'event_id': ids['two'], 'via': 'desktop', **both})
+        self.assertEqual((done['matched'], done['event_id'], done['title']), (True, ids['two'], 'Review'))
+        self.app._meeting_write_thread and self.app._meeting_write_thread.join(10)
+        with self.store.connect() as db:
+            found = meeting_notes.read(db, ids['two'], 0, meeting_notes.MAX_CHARS)
+            card = db.execute('SELECT title FROM suggestions').fetchone()
+            unmatched = db.execute("SELECT metadata FROM events WHERE source_id='desktop:sess_bad0001:transcript'").fetchone()
+        self.assertEqual((found['transcript']['via'], found['notes']['text']), ('desktop', NOTES))
+        self.assertTrue(any('**Alex Kim** first' in p for p in prompts))  # the owner recorded it: a step nobody took is theirs
+        self.assertEqual(card['title'], 'Notes from Review')
+        self.assertEqual(json.loads(unmatched['metadata'])['via'], 'desktop')
+        # Anything else in via is the watch, as before
+        self.app.notes_model = None
+        self.act('wear_meeting_finish', {'session_id': 'sess_other01', 'via': 'phone', 'started_at': '2026-12-07T18:00:00+00:00',
+                                         'ended_at': '2026-12-07T18:10:00+00:00', 'segments': segments})
+        with self.store.connect() as db:
+            self.assertIsNotNone(db.execute("SELECT 1 FROM events WHERE source_id='wear:sess_other01:transcript'").fetchone())
+
     def test_notes_from_anywhere_else_keep_unassigned(self):
         import meeting_writer
         plain = meeting_writer.notes_prompt({'title': 'Sync', 'start': '2026-12-07', 'attendees': []}, 30, 'text', 'en')
