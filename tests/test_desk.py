@@ -14,6 +14,7 @@ import notify
 import security_levels
 from machine.delivery import desk
 from machine.sources.calendar import calendar_event
+from pinned import pinned
 
 ONE, TWO = 'a' * 32, 'b' * 32
 KEYS = {'p256dh': 'B' + 'x' * 86, 'auth': 'y' * 22}
@@ -276,6 +277,57 @@ class Desk(unittest.TestCase):
         for bad in ('http://zoom.us/j/1', 'https://zoom.us.evil.example/j/1', 'https://evilzoom.us/j/1', 'https://zoom.us@evil.example/j/1', 'https://a:b@zoom.us/j/1',
                     'https://zoom.us:8443/j/1', 'https://evil.example/?u=https://zoom.us/j/1', 'https://zoom.us/test', 'https://meet.google.com/landing', ''):
             self.assertIsNone(meet.video_link(bad), bad)
+
+    def calls(self, *rows):
+        """Calendar events (source_id, start, end, body, metadata) as the calendar stores them."""
+        with self.store.connect() as db:
+            for n, (source, start, end, body, meta) in enumerate(rows, 1):
+                self.put(db, 'events', id=n, account_id='cal', source_id=source, kind='calendar.event', occurred_at=start, title=f'Meeting {source}', body=body,
+                         deleted=0, metadata=json.dumps({'end_at': end, 'attendees': [MINE], **meta}))
+
+    def test_a_video_meeting_going_on_now_is_one_to_offer_to_record(self):
+        zoom, meet_link = 'Join: https://us02web.zoom.us/j/8412?pwd=a', 'https://meet.google.com/abc-defg-hij'
+        self.calls(('plain', '2026-11-10T09:30:00+00:00', '2026-11-10T10:30:00+00:00', 'In the office', {}),
+                   ('zoom', '2026-11-10T09:00:00+00:00', '2026-11-10T10:00:00+00:00', zoom, {}),
+                   ('meet', '2026-11-10T09:45:00+00:00', '2026-11-10T10:15:00+00:00', '', {'video': meet_link}),
+                   ('gone', '2026-11-10T09:45:00+00:00', '2026-11-10T10:15:00+00:00', zoom, {'status': 'cancelled'}),
+                   ('declined', '2026-11-10T09:48:00+00:00', '2026-11-10T10:15:00+00:00', zoom, {'attendees': [{**MINE, 'responseStatus': 'declined'}]}),
+                   ('day', '2026-11-10T00:00:00+00:00', '2026-11-11T00:00:00+00:00', zoom, {'all_day': True}),
+                   ('later', '2026-11-10T11:00:00+00:00', '2026-11-10T12:00:00+00:00', zoom, {}))
+        def call(current=NOW):
+            with self.store.connect() as db:
+                return desk.call(db, current)
+        # Of the two going on with a link, the one that began last; none without a link, canceled, declined or all day
+        self.assertEqual(call(), {'event': 3, 'at': '2026-11-10T09:45:00+00:00', 'end': '2026-11-10T10:15:00+00:00', 'title': 'Meeting meet', 'video': 'meet'})
+        self.assertEqual(call(NOW - dt.timedelta(minutes=10))['event'], 2)  # 09:40: only the Zoom call yet
+        self.assertIsNone(call(NOW + dt.timedelta(minutes=30)))  # all ended, the next not yet near
+        self.assertEqual(call(dt.datetime(2026, 11, 10, 10, 58, tzinfo=dt.timezone.utc))['event'], 7)  # starts within NOW
+        self.assertIsNone(call(dt.datetime(2026, 11, 10, 10, 57, tzinfo=dt.timezone.utc)))
+        with self.store.connect() as db:
+            security_levels.set_pref(db, 'notify_text', 'off')
+        self.assertEqual(call()['title'], '')
+        # The app gets it with its look, also while it may not speak; never without a desk of its own
+        with pinned(NOW):
+            self.assertEqual(self.app.desk_look(ONE, False), {'call': call()})
+            self.assertEqual(self.app.desk_look(ONE, True)['call'], call())
+            self.assertEqual(self.app.desk_look('', True), {})
+
+    def test_no_offer_to_record_a_call_whose_service_brings_its_own_notes(self):
+        zoom = 'Join: https://us02web.zoom.us/j/8412?pwd=a'
+        self.calls(('zoom', '2026-11-10T09:30:00+00:00', '2026-11-10T10:30:00+00:00', zoom, {}),
+                   ('meet', '2026-11-10T09:00:00+00:00', '2026-11-10T10:30:00+00:00', 'https://meet.google.com/abc-defg-hij', {}))
+        zoom_account = {'id': 'zm', 'service': 'zoom'}
+        def call(accounts):
+            with self.store.connect() as db:
+                return desk.call(db, NOW, accounts)
+        self.assertEqual(call([zoom_account])['video'], 'zoom')  # connected, but no notes came in from it yet
+        with self.store.connect() as db:
+            self.put(db, 'events', id=20, account_id='zm', source_id='s1', kind='zoom.summary', occurred_at='2026-11-01T09:00:00+00:00', title='Sync', body='', deleted=0, metadata='{}')
+        self.assertEqual(call([zoom_account])['video'], 'meet')  # Zoom's own notes come in: the Meet call is the one to offer
+        self.assertEqual(call([])['video'], 'zoom')  # disconnected: its old notes don't count
+        with self.store.connect() as db:
+            db.execute("UPDATE events SET occurred_at='2026-10-01T09:00:00+00:00' WHERE id=20")
+        self.assertEqual(call([zoom_account])['video'], 'zoom')  # none in the last NOTED days
 
     def test_the_look_hands_it_out_and_the_status_itself_stays_the_same(self):
         self.assertEqual(self.app.desk_look('', True), {})

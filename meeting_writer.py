@@ -156,7 +156,7 @@ def source(db, event_id):
     event = meeting_notes.meeting(db, event_id)
     em = json.loads(event['metadata'] or '{}')
     meeting = {'title': found['title'], 'start': found['start'], 'attendees': em.get('attendees') or [],
-               **({'via': 'wear'} if transcript.get('via') == 'wear' else {})}  # the owner's own recording: _recorder
+               **({'via': transcript['via']} if transcript.get('via') in meeting_notes.OWN_RECORDINGS else {})}  # the owner's own recording: _recorder
     return meeting, transcript['text'], transcript.get('minutes')
 
 

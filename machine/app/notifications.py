@@ -176,7 +176,8 @@ class NotificationsApp:
         """What the desktop robot gets with its look at the status: the to-dos whose notifications wait for it, each with
         its snooze choices as the dashboard's, and a meeting about to start that has a briefing. {} for anything else,
         and while it may not speak. `browser`: it is quiet because a browser that may be on its computer has
-        notifications on (desk.maybe), for an app that asks the person (none=)."""
+        notifications on (desk.maybe), for an app that asks the person (none=). `call`: a video meeting going on now
+        (desk.call), for its Record prompt, also while it may not speak."""
         for tag in desk.had(ident, got):  # it showed these: their waiting email goes (notify.reached)
             with self.store.connect() as db:
                 notify.reached(db, tag, 'computer')
@@ -184,13 +185,17 @@ class NotificationsApp:
         if desk.ID.fullmatch(ident or '') and not self.__dict__.get('_desk_noted'):  # once a run: the setup to-do's row is done
             self.store.note_desktop_app()
             self._desk_noted = True
-        if not up or not desk.ID.fullmatch(ident or ''):
+        if not desk.ID.fullmatch(ident or ''):
             return {}
         with self.store.connect() as db:
+            call = desk.call(db, dt.datetime.fromisoformat(now()), self.config.get('accounts', []))  # its own prompt, also while it may not speak
+            if not up:
+                return {'call': call} if call else {}
             meeting = desk.meeting(db, dt.datetime.fromisoformat(now()), lambda: self.meeting_prep_owner(db), (todo_states.REJECTED,))
             browser = desk.maybe(db, ident) if none else 0
         found = [{**n, 'snooze': snooze_choices(self.is_work_suggestion(n['id']))} for n in found]
-        return {'notices': found, **({'meeting': meeting} if meeting else {}), **({'browser': browser} if browser else {})}
+        return {'notices': found, **({'meeting': meeting} if meeting else {}), **({'browser': browser} if browser else {}),
+                **({'call': call} if call else {})}
 
     def digest(self, current=None):
         """The morning digest as of `current` (notify.compose), or None when there is nothing to say."""

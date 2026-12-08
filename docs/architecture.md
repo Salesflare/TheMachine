@@ -132,6 +132,10 @@ dashboard in use, the kinds turned off, hidden text.
   no to-do seen). `desk=` (its random id) and `up=1` (it may speak) add what waits for it to that answer, as
   `notices` (ids and the snooze choices; the words come from `api/notice`, as for the phone app) and `meeting` (one that
   starts within 10 minutes and has a briefing: `meeting_prep.py`; its first guest as `who`, its own name as `title`).
+  `desk=` alone, also while it may not speak, gives `call`: a Zoom, Meet or Teams meeting on the calendar going on now
+  (or starting within 2 minutes), for the app to offer recording it (`desk.call`), unless that service's own notes
+  already come in. A recording it makes goes through the watch's `wear_meeting_chunk` and `wear_meeting_finish`, with
+  `via: desktop` and that meeting's `event_id` (`machine/app/wear.py`).
 - **Which browser is its computer's.** It opens the dashboard with `?desk=<id>`; the page says its push subscription
   with `push_desk`. Unknown: the robot stays quiet while a browser that may be on it has notifications on: one on the
   same system (`on=`; what each browser runs on is kept with its subscription), and not on another robot's computer.
