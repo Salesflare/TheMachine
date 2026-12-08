@@ -38,7 +38,7 @@ Sur une montre Wear OS associée, **Parler** sur l’écran principal, la tuile 
 
 Le son passe par le micro et le haut-parleur de la montre, ou par les écouteurs Bluetooth connectés, le cas échéant. La session en direct s’exécute dans l’application du téléphone associé. Si le téléphone n’est pas connecté, la montre affiche **Téléphone non connecté** et ne lance pas la session.
 
-L’envoi suit exactement les mêmes règles : les brouillons sont lus en entier, avec chaque Cc, Cci, objet, fichier et texte. Un oui clair est nécessaire. Le compte à rebours de **Annuler** s’affiche sur l’écran de la montre et est annoncé à voix haute. Les brouillons trop longs attendent que vous consultiez l’écran. La montre affiche **En direct**, la tâche en cours, **Couper le micro**, **Terminer** et le compte à rebours de la dernière minute. La conversation continue quand l’écran est éteint et se termine quand vous dites au revoir. Consultez l’article [Application The Machine pour montre Wear OS](wear-os.md).
+L’envoi suit exactement les mêmes règles : les brouillons sont lus en entier, avec chaque Cc, Cci, objet, fichier et texte. Un oui clair est nécessaire. Le compte à rebours de **Annuler** s’affiche sur l’écran de la montre et est annoncé à voix haute. Les brouillons trop longs attendent que vous consultiez l’écran. La montre affiche **En direct**, la tâche en cours, **Couper le micro**, **Terminer** et le compte à rebours de la dernière minute. La conversation continue quand l’écran est éteint et se termine quand vous dites au revoir. Consultez l’article [Application Wear OS pour montre](wear-os.md).
 
 ## Demander quelque chose et envoyer après confirmation
 

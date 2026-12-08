@@ -1,58 +1,66 @@
 ---
-title: App de relógio para Wear OS
+title: App para relógio Wear OS
 area: getting-started
-summary: Converse com a The Machine, cuide das suas principais tarefas e grave notas de reunião em um relógio Wear OS.
+summary: Adicione tarefas por voz, converse com a The Machine, gerencie suas principais tarefas e grave notas de reuniões pelo relógio Wear OS.
 covers: wear-os
 code: machine/app/wear.py, mobile/android/wear/src/main/AndroidManifest.xml, mobile/android/app/src/main/java/computer/themachine/app/WearBridgeService.kt
 order: 3
-keywords: wear os, watch, smartwatch, pixel watch, galaxy watch, tile, complication, voice, meeting notes, record
-translated: b9344e7aafa97fc2
+keywords: wear os, watch, add a to-do, smartwatch, pixel watch, galaxy watch, tile, complication, voice, meeting notes, record
+translated: ce88186b5d682e7d
 ---
-O app complementar para Wear OS vem com [The Machine para Android](mobile-app.md) no Google Play (Wear OS 4 ou posterior). Ele usa a sessão já iniciada no seu celular Android pareado, sem precisar parear nem fazer login no relógio.
+O app complementar para Wear OS vem com [The Machine para Android](mobile-app.md) no Google Play (Wear OS 4 ou posterior). Ele usa a sessão iniciada no seu celular Android pareado, sem precisar parear ou fazer login no relógio.
 
-O relógio nunca armazena o endereço da sua Machine, cookies ou credenciais. Todas as solicitações vão do relógio para o app no celular pela Wearable Data Layer do Google, e o celular se comunica com a sua Machine.
+O relógio nunca armazena o endereço da sua Machine, cookies ou credenciais. Todas as solicitações passam do relógio para o app no celular pela Wearable Data Layer do Google, e o celular se comunica com a sua Machine.
 
 ## Configurar
 
-1. Instale a The Machine no seu celular Android pelo Google Play e faça login.
-2. Abra o Google Play no relógio Wear OS e instale a The Machine em Apps no seu celular.
-3. Abra a The Machine no relógio uma vez. As tarefas chegam automaticamente do celular.
-4. Opcional: adicione o bloco **Conversa**, o bloco **Tarefas** e a complicação **Tarefas** ao mostrador do relógio.
+1. Instale The Machine no seu celular Android pelo Google Play e faça login.
+2. Abra o Google Play no relógio Wear OS e instale The Machine em Apps no seu celular.
+3. Suas tarefas chegam automaticamente do celular, sem precisar abrir o app nele. Até as primeiras tarefas chegarem, o relógio mostra **Atualizando…**.
+4. Opcional: adicione os blocos **Adicionar tarefa**, **Conversar** e **Tarefas**, além da complicação **Tarefas** no mostrador do relógio.
 
-## Converse ao vivo no pulso
+## Adicionar uma tarefa por voz
 
-Toque em **Conversa** na tela principal ou no bloco **Conversa**, ou defina a The Machine como app de assistente digital do relógio ao manter o botão pressionado, para iniciar a conversa completa na barra lateral. Ela percorre **Para você** item por item, lê e altera rascunhos, adia tarefas, marca tarefas como feitas, adiciona tarefas, procura pessoas, projetos, reuniões e promessas, lembra conversas anteriores e aceita comandos como "fazer" e "relatar um bug". Veja [Converse ao vivo](talk-live.md#on-your-watch).
+**Adicionar tarefa** é o primeiro botão na tela principal do relógio e também tem um bloco próprio. Toque nele e diga o que precisa ser feito. Sua Machine adiciona isso como uma tarefa, assim como **Nova tarefa** faz no app. **Adicionada** mostra o título da tarefa, com a opção **Desfazer** disponível por alguns minutos.
 
-Quando outro app abre a The Machine, a conversa espera você tocar em **Conversa**.
+Se o celular não estiver por perto, o relógio guarda a tarefa e a envia para sua Machine quando o celular voltar.
 
-Abra qualquer tarefa no relógio e toque em **Conversa** para falar somente sobre ela (por até 10 minutos; a conversa na barra lateral dura até 30 minutos e mostra uma contagem regressiva no último minuto).
+## Converse ao vivo pelo relógio
 
-O áudio usa o microfone e o alto-falante do relógio ou, se houver, fones Bluetooth conectados, e é transmitido pelo celular Android pareado. Fale durante a conversa para interrompê-la. O microfone do relógio fica ativo somente quando **Ao vivo** está ligado e o áudio não está silenciado. O áudio nunca é armazenado. Uma atividade em andamento mantém a conversa ativa com a tela desligada. Dizer "tchau" encerra a conversa.
+Toque em **Conversar** na tela principal ou no bloco **Conversar**, ou defina The Machine como o app de assistente digital do relógio ao manter o botão pressionado, para iniciar a conversa completa do Talk na barra lateral. Ela percorre **Para você** item por item, lê e altera rascunhos, adia tarefas, marca tarefas como feitas, adiciona tarefas, procura pessoas, projetos, reuniões e promessas, lembra conversas anteriores e aceita comandos como "faça" e "relate um bug". Saiba mais em [Converse ao vivo](talk-live.md#on-your-watch).
 
-O envio por voz segue as mesmas regras da sua Machine: o rascunho inteiro é lido em voz alta (destinatários, Cc, Bcc, assunto, arquivos e texto), só um "sim" claro envia, **Desfazer** faz a contagem regressiva na tela do relógio e por voz, e rascunhos muito longos aguardam até que você use a tela do celular ou do computador.
+Quando outro app abre The Machine, o Talk espera até você tocar em **Conversar**.
 
-## Tarefas no pulso
+Abra qualquer tarefa no relógio e toque em **Conversar** para falar apenas sobre ela (por até 10 minutos; a conversa do Talk na barra lateral dura até 30 minutos e mostra uma contagem regressiva no último minuto).
 
-Adicione a complicação **Tarefas** ao mostrador do relógio para ver quantas tarefas estão em **Para você**. O bloco **Tarefas** mostra os títulos das 3 principais.
+O áudio usa o microfone e o alto-falante do relógio ou, se estiverem conectados, fones Bluetooth. A transmissão passa pelo celular Android pareado. Você pode interromper falando. O microfone do relógio só fica ativo quando **Ao vivo** está ligado e o som não está no mudo. O áudio nunca é armazenado. Uma atividade em andamento mantém o Talk ativo com a tela apagada, e dizer tchau encerra a conversa.
 
-Toque em qualquer tarefa para ler o título, o resumo de uma linha e a data de vencimento ("Vence amanhã", "Vence qui."). Depois, toque em **Conversa**, **Marcar como feito** ou **Adiar**. Não há um botão de envio direto no relógio. O envio só acontece depois que a conversa lê o conteúdo e você confirma, ou pelo celular ou computador.
+Se a conexão com o celular cair por um momento, o relógio mostra **Reconectando…** e retoma a mesma conversa do Talk. Se o Talk já estiver aberto no computador, o relógio oferece a opção **Encerrar e iniciar aqui**.
 
-Para economizar bateria, o relógio nunca busca atualizações em intervalos regulares. O celular envia tarefas atualizadas quando chegam notificações, depois de uma ação e, no máximo, a cada 15 minutos enquanto houver um relógio pareado.
+O envio por voz segue as mesmas regras da sua Machine: todo o rascunho é lido em voz alta (destinatários, Cc, Cco, assunto, arquivos e texto), só é enviado após uma confirmação clara, a contagem regressiva de **Desfazer** aparece na tela do relógio e por voz, e rascunhos muito longos aguardam a tela do celular ou do computador.
+
+## Tarefas no relógio
+
+Adicione a complicação **Tarefas** ao mostrador do relógio para ver quantas tarefas estão em **Para você**. O número é o mesmo que aparece em **Para você** no app. Toque nele para abrir o app no relógio. O bloco **Tarefas** mostra os títulos das 3 principais tarefas.
+
+Toque em qualquer tarefa para ver o título, um resumo de uma linha e o prazo ("Vence amanhã", "Vence na quinta") e, depois, toque em **Conversar**, **Marcar como feita** ou **Adiar**. Não há um botão **Enviar** no relógio. O envio só acontece depois da leitura e confirmação pelo Talk ou pelo celular ou computador.
+
+Para economizar bateria, o relógio nunca busca atualizações em intervalos regulares. O celular envia tarefas atualizadas quando sua Machine manda uma atualização, depois de uma ação e a cada 15 minutos enquanto houver um relógio pareado, mesmo com o app fechado. Se as tarefas estiverem desatualizadas há mais tempo, abrir o app, o bloco ou a complicação no relógio faz com que ele peça novas tarefas ao celular.
 
 ## Gravar notas de reunião
 
-Toque em **Gravar reunião** no relógio ou no bloco **Conversa**. A tela mostra um lembrete para avisar as pessoas da reunião de que a gravação está ativa. A gravação só começa quando você toca em **Iniciar gravação**.
+Toque em **Gravar reunião** no relógio ou no bloco **Conversar**. A tela mostra um lembrete para avisar às pessoas da reunião que a gravação está ativada. A gravação só começa quando você toca em **Iniciar gravação**.
 
-Durante a gravação, o relógio mostra um cronômetro ao vivo, o botão **Parar** e um indicador de atividade no mostrador, por até 2 horas.
+Durante a gravação, o relógio mostra um cronômetro ao vivo, o botão **Parar** e um indicador de gravação em andamento no mostrador, por até 2 horas.
 
-O áudio é transmitido ao celular em trechos de 30 segundos. Sua Machine o transcreve como faz com a [entrada por voz](voice-input.md), associa a gravação à reunião do calendário que coincide com esse horário (somente quando há exatamente uma) e cria notas da reunião e tarefas de follow-up. Se não houver uma única reunião coincidente, as notas são salvas como suas.
+O áudio é transmitido ao celular em trechos de 30 segundos. Sua Machine transcreve o áudio como faz com a [entrada por voz](voice-input.md), associa a gravação à reunião da agenda que coincide com ela (somente quando há exatamente uma) e cria notas de reunião e tarefas de follow-up. Se não houver nenhuma reunião coincidente, as notas serão salvas como pessoais.
 
-O áudio é apagado do relógio e do celular assim que sua Machine confirma o recebimento de cada trecho. Nada é enviado a terceiros, exceto ao provedor de IA configurado na sua Machine.
+O áudio é apagado do relógio e do celular assim que sua Machine confirma o recebimento de cada trecho. Nenhum dado é enviado a terceiros fora do provedor de IA configurado para sua Machine.
 
-## Quando o celular não está por perto
+## Quando o celular não estiver por perto
 
-Se o celular não estiver por perto, o relógio mostrará **Celular desconectado**. A **Conversa** ao vivo precisa do celular e não começa até que a conexão seja restabelecida. Ações como **Marcar como feito**, **Adiar** e trechos de reuniões gravadas ficam na fila privada do relógio e são enviadas automaticamente quando o celular se reconecta. Se não for possível acessar sua Machine, as ações ficam na fila e tentam novamente.
+Se o celular não estiver por perto, o relógio mostra **Celular desconectado**. O **Talk** ao vivo precisa do celular e só inicia quando a conexão for restabelecida. Ações como **Adicionar tarefa**, **Marcar como feita**, **Adiar** e os trechos de reuniões gravadas ficam na fila, armazenados com privacidade no relógio, e são enviados automaticamente quando o celular se reconecta. Se não for possível acessar sua Machine, eles continuam na fila e tentam novamente.
 
-Uma gravação aguardando envio nunca é apagada automaticamente. Em **Gravar reunião**, ela aparece com as opções **Enviar agora** e **Descartar**.
+Uma gravação aguardando envio nunca é apagada automaticamente. **Gravar reunião** mostra a gravação na lista, com as opções **Enviar agora** e **Descartar**.
 
-Tudo o que estiver aguardando pertence à Machine em que seu celular estava conectado quando você criou o item. Se agora o celular estiver conectado a outra Machine, o relógio descarta o item e avisa você, em vez de enviá-lo para essa outra Machine.
+Tudo o que estiver aguardando pertence à Machine em que o celular estava conectado quando você criou o conteúdo. Se o celular estiver conectado a outra Machine, o relógio descarta o conteúdo e avisa, em vez de enviá-lo para ela.
