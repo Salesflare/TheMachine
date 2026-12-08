@@ -59,9 +59,8 @@ def channel_name(channel):
 
 
 def replyable(kind):
-    """A Reply on its row: the kind has a send that reaches a person (kinds.SENDS), the one the to-do flow drafts on."""
-    send = (kinds_registry.KINDS.get(kind) or {}).get('send')
-    return send in kinds_registry.TO_PERSON
+    """A Reply on its row: the kind has a send, as the message viewer's Reply needs (Store.event_views, reply_card)."""
+    return bool((kinds_registry.KINDS.get(kind) or {}).get('send'))
 
 
 def cursor_of(text):
@@ -253,7 +252,7 @@ def _rows(db, items):
         who = message_view.name_only(_who(row, meta, mine, names), names)
         out.append({'id': row['id'], 'kind': row['kind'], 'account': row['account_id'], 'at': row['occurred_at'],
                     'who': who or '', 'what': what[:160], 'mine': bool(mine), 'channel': channel_of(row['kind']),
-                    'reply': replyable(row['kind']) and found['state'] != 'todo', **found})
+                    'reply': replyable(row['kind']) and not mine and found['state'] != 'todo', **found})
     return out
 
 

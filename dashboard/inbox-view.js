@@ -3,7 +3,7 @@
 // Rows read like the Last check's (todos-mail-check.js): the source's one-color mark, who, the subject or first words,
 // the time; a tap opens the newest message in the message viewer (openEvent). Paged as it scrolls (pager), so only the
 // rows on screen are ever loaded. Filters: Waiting on me / Waiting on them, a channel; Work or Personal is the sidebar's.
-// Reply is the only action: a to-do to answer the message, with it attached (card_new), opened at once.
+// Reply is the only action, the message viewer's Reply (card_reply), on what someone else wrote last.
 // A lazy part (dashboard_parts.LAZY 'inbox'), loaded when the tab opens (shell-page-head.js).
 const ib={show:'all',channel:'',channels:[]};
 const IB_SHOW=[['all','All'],['me','Waiting on me'],['them','Waiting on them']];
@@ -17,7 +17,7 @@ function ibOutcome(r){
  return r.state==='todo'?ibTodo('To-do',r):r.state==='done'?ibTodo('Done',r):r.state==='dismissed'?ibTodo('Not needed',r):r.state==='answered'?t('Answered'):
   r.state==='them'?t(['Waiting on them · {} day','Waiting on them · {} days'],r.days):r.state==='unchecked'?t('Not checked'):r.why?html`${t('No action')} · <span translate="no">${r.why}</span>`:t('No action')}
 function ibRow(r){const mail=r.channel==='email',who=(r.who&&sender(r.who))||t('Unknown sender'),what=r.what||(mail?t('(no subject)'):'');
- return html`<div class="ib-item"><button type="button" class="ib-row" data-ib-event="${r.id}"><span class="ib-src"><span class="icon">${markIco(sourceMark(r.kind,r.account))}</span></span><b class="ib-who" translate="no">${who}</b><span class="ib-what" translate="no">${what}</span><time class="ib-at">${ibAt(r.at)}</time></button><p class="ib-out${r.state==='todo'||r.state==='them'?' ib-strong':''}"><span>${ibOutcome(r)}</span>${r.reply?html`<button type="button" class="ghost ib-reply" data-ib-reply="${r.id}" data-ib-who="${r.who||''}">${t('Reply')}</button>`:''}</p></div>`}
+ return html`<div class="ib-item"><button type="button" class="ib-row" data-ib-event="${r.id}"><span class="ib-src"><span class="icon">${markIco(sourceMark(r.kind,r.account))}</span></span><b class="ib-who" translate="no">${who}</b><span class="ib-what" translate="no">${what}</span><time class="ib-at">${ibAt(r.at)}</time></button><p class="ib-out${r.state==='todo'||r.state==='them'?' ib-strong':''}"><span>${ibOutcome(r)}</span>${r.reply?html`<button type="button" class="ghost ib-reply" data-ib-reply="${r.id}">${t('Reply')}</button>`:''}</p></div>`}
 function ibLoad(cursor){const q=new URLSearchParams({cursor,show:ib.show,channel:ib.channel,area:ibArea()});
  return request('api/inbox?'+q).then(r=>{if(r.channels){const had=ib.channels.length;ib.channels=r.channels;if(!had&&r.channels.length>1)ibBar()}return r})}
 function ibBar(){const bar=$('#ib-bar');if(!bar)return;
@@ -34,8 +34,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('#conversations [
  if(e.target.closest('[data-scope]'))setTimeout(()=>{if(!$('#conversations').hidden)inboxView()})});
 document.addEventListener('change',e=>{if(e.target.matches('#conversations .ib-channel'))ibPick('channel',e.target.value)});
 document.addEventListener('click',e=>{const row=e.target.closest('#conversations [data-ib-event]');if(row)openEvent(row.dataset.ibEvent,row.querySelector('.ib-what')?.textContent.trim()||'')});
-// Reply: a to-do to answer it, the message attached, as New to-do makes one; the check fills in the reply to send
+// Reply: the message viewer's own (new_cards.reply_card): the to-do that answers it, with the message attached, or the
+// one that already has it; the review drafts the reply, sent only on the owner's Send
 document.addEventListener('click',async e=>{const b=e.target.closest('#conversations [data-ib-reply]');if(!b)return;b.disabled=true;
- try{const who=b.dataset.ibWho,made=await request('api/action',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify({action:'card_new',args:{text:who?t('Reply to {}',sender(who)):t('Reply'),scope:null,due:null,due_at:null,about:[],attach:[+b.dataset.ibReply]}})});
-  pagerDrop('inbox');showTab('inbox');history.replaceState(null,'',location.pathname+location.search+'#card='+made.id);await refresh()}
- catch(err){errCaught(err);toast(err.message||t('Couldn’t add the to-do'),true);b.disabled=false}});
+ try{const r=await sharePost('card_reply',{event:+b.dataset.ibReply});toastOpen(t(r.existing?'Already a to-do.':'Added to your to-dos.'),r.id);pagerDrop('inbox');inboxView();refresh()}
+ catch(err){errCaught(err);toast(err.message,true);b.disabled=false}});

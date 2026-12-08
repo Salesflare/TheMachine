@@ -78,7 +78,7 @@ class Inbox(unittest.TestCase):
         self.assertEqual(got['channels'], [['email', 'Email'], ['whatsapp', 'WhatsApp']])
         rows = self.rows()
         self.assertEqual(rows['Re: Pricing for our team'], {**rows['Re: Pricing for our team'], 'state': 'answered', 'who': 'Mila Under', 'mine': True})
-        self.assertEqual({k: rows['Proposal'][k] for k in ('state', 'days', 'who')}, {'state': 'them', 'days': 5, 'who': 'Rae Fenn'})
+        self.assertEqual({k: rows['Proposal'][k] for k in ('state', 'days', 'who', 'reply')}, {'state': 'them', 'days': 5, 'who': 'Rae Fenn', 'reply': False})
         self.assertEqual({k: rows['Contract'][k] for k in ('state', 'todo', 'title', 'reply', 'who')},
                          {'state': 'todo', 'todo': made['id'], 'title': 'Send Yara the signed contract', 'reply': False, 'who': 'Yara Oak'})
         self.assertEqual({k: rows['Re: Trial seats'][k] for k in ('state', 'why', 'reply')}, {'state': 'none', 'why': 'Only cc’d, Robin is answering', 'reply': True})
