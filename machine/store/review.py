@@ -1480,7 +1480,8 @@ class ReviewStore:
                         moved.append(project_success.done_off_board(db, m, checked, 'review', now()))
                         continue
                     m, verdict = project_success.gate(db, m, checked)  # the last stage only with its proof
-                    moved.append(graph.set_stage(db, m.get('project'), m.get('stage'), 'review', now(), board=m.get('board'), stages=m.get('stages'),
+                    project = project_spread.thread_project(db, m.get('project'), [m['event_id']])  # its thread's card, if new
+                    moved.append(graph.set_stage(db, project, m.get('stage'), 'review', now(), board=m.get('board'), stages=m.get('stages'),
                                                  reason=m.get('reason'), event_id=m['event_id'], next_step=m.get('next'), org=m.get('org')))
                     project_success.after_move(db, m, moved[-1], verdict, now())
                     if verdict and not verdict['proven']:

@@ -1209,6 +1209,31 @@ class Boards(unittest.TestCase):
             self.assertTrue({'board_id', 'stage', 'stage_reason', 'stage_event_id', 'stage_by', 'stage_at', 'next_step', 'org'} <= cols)
             self.assertTrue(db.execute("SELECT 1 FROM sqlite_master WHERE name IN ('boards','project_moves')").fetchone())
 
+    def test_a_review_naming_a_deal_anew_joins_its_card_and_every_tile_has_its_last_contact(self):
+        import project_spread
+        asked, agreed, later = self.mails()
+        with self.store.connect() as db:
+            node = graph.set_stage(db, 'Listing: Partner', 'Contacted', 'review', NOW.isoformat(), board='Listings', reason='asked', event_id=asked)['node_id']
+            # a later review calls the same thread's deal something else: its labels and its move go to the card it has
+            self.assertEqual(project_spread.label(db, {'Partner listing deal': [agreed]}, graph.Owner(CONFIG, db), NOW.isoformat()), {})
+            named = project_spread.thread_project(db, 'Partner listing deal', [agreed])  # as the review store does
+            moved = graph.set_stage(db, named, 'Agreed', 'review', NOW.isoformat(), board='Listings', reason='Ann agreed', event_id=agreed)
+            self.assertEqual((moved['node_id'], moved['stage']), (node, 'Agreed'))
+            self.assertEqual([r[0] for r in db.execute('SELECT name FROM projects')], ['Listing: Partner'])
+            # another thread is another deal, and the name the owner's chat gives stands as given
+            other = graph.set_stage(db, 'Other deal', 'Contacted', 'review', NOW.isoformat(), board='Listings', reason='wrote', event_id=later)['node_id']
+            self.assertNotEqual(other, node)
+            graph.label(db, [agreed], 'Named in chat', 'agent', NOW.isoformat())
+            self.assertEqual(project_spread.thread_project(db, 'Named in chat', [agreed]), 'Named in chat')
+            # a thread on two cards already: the review's name as given (no guess between them)
+            graph.set_stage(db, other, 'Contacted', 'review', NOW.isoformat(), reason='wrote', event_id=agreed)
+            self.assertEqual(project_spread.thread_project(db, 'Third name', [agreed]), 'Third name')
+            # every tile: its latest message, as project_events finds it
+            tiles = {p['id']: p for p in graph.boards(db, NOW.isoformat())[0]['projects']}
+            for pid in (node, other):
+                latest = graph.project_events(db, int(pid.split(':')[1]), 1, NOW.isoformat())[0]
+                self.assertEqual((tiles[pid]['last_event_id'], tiles[pid]['last_at']), (latest['id'], latest['occurred_at']))
+
     def test_older_same_stage_evidence_cannot_replace_a_newer_next_step(self):
         asked, agreed, later = self.mails()
         with self.store.connect() as db:
@@ -1288,7 +1313,9 @@ class Boards(unittest.TestCase):
 
         def statements(count):
             for i in range(count):
+                self.add(mail(9, 'Sam <sam@acme.com>', 'ann@partner.example', ('SENT',), thread='deal-%d-%d' % (count, i)))  # each deal its own thread
                 with self.store.connect() as db:
+                    asked = db.execute('SELECT max(id) FROM events').fetchone()[0]
                     graph.set_stage(db, 'Deal %d' % i, 'Contacted', 'review', NOW.isoformat(), board='Listings', stages=self.STAGES,
                                     reason='asked', event_id=asked, org='partner.example')
                 self.store.suggest('deal-%d-%d' % (count, i), 'Follow up %d' % i, 'Made up.', [mine], project='Deal %d' % i)
@@ -1385,10 +1412,10 @@ class Boards(unittest.TestCase):
         the board Projects opens on, Archive and Delete answer at once and hand the rebuild to it: the board, the
         project's page and its moves read the projects table. A whole build held a drag some 19 s on a big Graph. Save too:
         a new project is on its page and in the list at once (graph.show_project_save). Without the worker it all builds first."""
-        asked, agreed, _ = self.mails()
+        asked, _, said_yes = self.mails()  # two deals, each on its own thread
         with self.store.connect() as db:
             node = graph.set_stage(db, 'Paperkite', 'Contacted', 'review', NOW.isoformat(), board='Listings', reason='asked for a listing', event_id=asked)['node_id']
-            other = graph.set_stage(db, 'Bramblebox', 'Agreed', 'review', NOW.isoformat(), board='Listings', reason='said yes', event_id=agreed)['node_id']
+            other = graph.set_stage(db, 'Bramblebox', 'Agreed', 'review', NOW.isoformat(), board='Listings', reason='said yes', event_id=said_yes)['node_id']
             board_id = db.execute("SELECT id FROM boards WHERE name='Listings'").fetchone()[0]
         self.build()
         builds = []
@@ -1974,11 +2001,13 @@ class Boards(unittest.TestCase):
 
     def test_editing_stages_renames_moves_to_the_nearest_earlier_stage_and_deleting_keeps_projects(self):
         asked, agreed, later = self.mails()
+        self.add(mail(5, 'Kim <kim@third.example>', 'sam@acme.com', thread='third'))  # a deal on a thread of its own
         with self.store.connect() as db:
             board_id = db.execute("SELECT id FROM boards WHERE name='Listings'").fetchone()[0]
             a = graph.set_stage(db, 'Paperkite', 'Agreed', 'review', NOW.isoformat(), board='Listings', reason='said yes', event_id=agreed)['node_id']
             b = graph.set_stage(db, 'Bramblebox', 'Live', 'review', NOW.isoformat(), board='Listings', reason='live', event_id=later)['node_id']
-            c = graph.set_stage(db, 'Quillfeather', graph.STALLED, 'review', NOW.isoformat(), board='Listings', reason='declined', event_id=asked)['node_id']
+            declined = db.execute("SELECT id FROM events WHERE json_extract(metadata,'$.thread_id')='third'").fetchone()[0]
+            c = graph.set_stage(db, 'Quillfeather', graph.STALLED, 'review', NOW.isoformat(), board='Listings', reason='declined', event_id=declined)['node_id']
             # Contacted renamed to Asked, Agreed removed, Live renamed to Listed, a new stage added; Stalled row off
             done = graph.save_board(db, {'board_id': board_id, 'name': 'Partner listings', 'about': 'Partners we list with',
                                          'stages': [{'name': 'Asked', 'was': 'Contacted'}, {'name': 'Listed', 'was': 'Live'}, 'Renewed'], 'side': False}, NOW.isoformat())

@@ -56,7 +56,7 @@ try{
   boards=fresh();const {context,page}=await open(width,height,scheme);const tag=`${width}-${scheme}`;
   // Done: what it found, in a few words, instead of the usual line
   assert.match(await sub(page),/4 projects · 12 added from your history · 3 to review$/);
-  assert.match(await page.locator('.tile[data-node="project:2"] .tile-why').textContent(),/^Added: started a 14-day trial/);
+  assert.match(await page.locator('.tile[data-node="project:2"] .tile-why').textContent(),/ · started a 14-day trial/);
   const box=page.locator('.board-fits');assert.match(await box.locator('summary').textContent(),/9 projects could belong here/);
   await box.locator('summary').click();await fits(page,tag+' done');
   // a bundle says what Add does

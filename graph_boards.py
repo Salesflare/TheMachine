@@ -66,6 +66,19 @@ def _orgs(db, keys):
     return ORGS.get(keys, stamps.stamp(db, ORG_TABLES), lambda: {k: graph.project_org(db, k) for k in keys})
 
 
+def latest_project_events(db, pids, until):
+    """{project id: (event id, occurred_at)}: each project's latest message up to until, as project_events(db, pid, 1,
+    until) finds it, for many projects in one query (a board's last contact on every tile)."""
+    pids = [int(p) for p in pids]
+    out = {}
+    for r in db.execute("SELECT x.pid,e.id,e.occurred_at FROM (SELECT project_id pid,event_id FROM event_projects WHERE project_id IN (SELECT value FROM json_each(?)) "
+                        "UNION SELECT CAST(substr(node_id,9) AS INTEGER),event_id FROM graph_events WHERE node_id IN (SELECT value FROM json_each(?)) AND probable=0) x "
+                        "JOIN events e ON e.id=x.event_id WHERE e.deleted=0 AND e.occurred_at<=? ORDER BY e.occurred_at",
+                        (json.dumps(pids), json.dumps(['project:' + str(p) for p in pids]), until)):
+        out[r['pid']] = (r['id'], r['occurred_at'])
+    return out
+
+
 def boards(db, now):
     """graph.boards: every board with its stages and projects, for the Projects board view."""
     out, org_cache = [], {}
@@ -81,6 +94,7 @@ def boards(db, now):
     # each project's organization: the one set, or what fill_orgs will set
     org_keys = {node: p['org'] or (graph.infer_org(db, p['id'], org_cache) if not p['org_by'] else None) for node, p in every.items()}
     orgs = _orgs(db, frozenset(k for k in org_keys.values() if k))
+    latest = latest_project_events(db, [p['id'] for p in every.values()], now)
     for b in boards_rows:
         names, items = graph.stage_names(b), []
         for p in projects[b['id']]:
@@ -88,7 +102,7 @@ def boards(db, now):
             org = orgs.get(org_keys[node])
             mine_since = waiting.get(node)
             since = graph.parse_time(p['stage_at'] or p['created_at'])
-            last = None if p['stage_by'] else next(iter(graph.project_events(db, p['id'], 1, now)), None)  # an unplaced tile: its latest message
+            last = latest.get(p['id'])  # its latest message or meeting: the tile's last contact
             found = todos[node]
             card = found[0] if found else None
             items.append({'id': node, 'name': p['name'], 'stage': p['stage'] if p['stage'] in names else names[0], 'reason': p['stage_reason'],
@@ -97,7 +111,7 @@ def boards(db, now):
                           'visibility': p['visibility'], 'no_reply_days': max(0, (today - graph.parse_time(mine_since)).days) if mine_since else None,
                           'org': {**org, 'node_id': org['id']} if org else None, 'card': {'id': card[0], 'title': card[1]} if card else None,
                           'todos': len(found),
-                          **({'last_at': last['occurred_at'], 'last_event_id': last['id']} if last else {}),
+                          **({'last_at': last[1], 'last_event_id': last[0]} if last else {}),
                           **({'value': p['value']} if p['value'] is not None else {}), **({'close_date': p['close_date']} if p['close_date'] else {}),
                           **({'outcome': p['outcome']} if p['outcome'] else {}), **owners.get(node, {})})
         out.append({'id': b['id'], 'name': b['name'], 'about': b['about'], 'side': bool(b['side']), 'visibility': b['visibility'] or 'team',

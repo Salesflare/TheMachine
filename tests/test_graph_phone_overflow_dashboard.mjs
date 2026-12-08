@@ -14,7 +14,7 @@ const LONG_ORG='Hazelbrook Digital Marketing, Development and Growth Consultancy
 const stages=[{name:'Invited'},{name:'Trying it'},{name:'Feedback received'},{name:'Validated'},{name:'Stalled',side:true}];
 const proj=(i,name,stage,extra={})=>({id:'project:'+i,name:'Alpha testing: '+name,stage,reason:'asked for an invite and a follow-up about pricing',by:'review',at:day(2),event_id:100+i,days:2,no_reply_days:i===1?12:0,org:{name,node_id:'org:'+i,logo:null},...extra});
 const mineBoards=()=>[
- {id:1,name:'Alpha testers for the new release',stages,default:true,stuck:1,projects:[proj(1,'Keep Productive','Invited'),proj(2,LONG_ORG,'Invited',{value:12000}),proj(3,'Quillfeather','Trying it')],
+ {id:1,name:'Alpha testers for the new release',stages,default:true,stuck:1,projects:[proj(1,'Keep Productive','Invited'),proj(2,'Hazelbrook pilot','Invited',{value:12000,org:{name:LONG_ORG,node_id:'org:2',logo:null}}),proj(3,'Quillfeather','Trying it')],
   maybes:[{id:'project:9',name:'Investor trial invitations for the autumn round',why:'planned investor trial invitations on October 28; individual testers not identified'}]},
  {id:2,name:'Editorial listing exchanges',stages,stuck:0,projects:[proj(4,'Saffron Sync','Invited')],
   maybes:[{id:'project:10',name:'Tinker Lane',why:'asked about pricing once'},{id:'project:11',name:'Acme acquisition talks',why:'several buyers in one',split:7},{id:'org:puffin.example',name:'Puffin Metrics',why:'an intro call, no demo yet'}]}];

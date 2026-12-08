@@ -11,11 +11,11 @@ const {chromium}=await import('./browser.mjs');
 const dashboard=await dashboardPage();
 const stages=[{name:'Contacted',hint:'Asked, no yes yet'},{name:'Agreed',hint:'They said yes'},{name:'In review'},{name:'Partly live'},{name:'Live'},{name:'Stalled or declined',side:true}];
 const day=n=>new Date(Date.now()-n*864e5).toISOString();
-const proj=(i,name,stage,extra={})=>({id:'project:'+i,name,stage,reason:'they asked for a listing',by:'review',at:day(2),event_id:100+i,next:'Wait for their reply',first:stage==='Contacted',days:2,no_reply_days:0,org:{name,logo:null},...extra});
+const proj=(i,name,stage,extra={})=>({id:'project:'+i,name,stage,reason:'they asked for a listing',by:'review',at:day(2),event_id:100+i,next:'Wait for their reply',first:stage==='Contacted',days:2,no_reply_days:0,org:{name,logo:null},last_at:day(2),last_event_id:200+i,...extra});
 const partners=['Paperkite','Bramblebox','Quillfeather','Otterly Mail','Fernwave','Copperleaf Apps','Puffin Metrics','Tinker Lane','Hazelbrook Software','Driftwood Docs','Pebblepath'];
 const boards=[
  {name:'Partner listings',stages,stuck:1,sorting:1,projects:[...partners.map((n,i)=>proj(i+1,n,'Contacted',i===1?{no_reply_days:14,card:{id:'0123456789abcdef',title:'Follow up with Bramblebox'}}:{})),
-  proj(20,'Larkfield Labs','Agreed'),proj(23,'Mossgate','Contacted',{by:null,sorting:true,reason:null,at:null}),
+  proj(20,'Partner listing: Larkfield Labs','Agreed',{org:{name:'Larkfield Labs, Inc.',logo:null},last_at:day(0)}),proj(23,'Mossgate','Contacted',{by:null,sorting:true,reason:null,at:null}),
   proj(24,'Nettlebay','Contacted',{by:null,sorting:false,reason:null,at:null,sort_note:'only an intro call so far',last_at:day(3),last_event_id:124}),
   proj(25,'Oakhollow','Contacted',{by:null,sorting:false,reason:null,at:null,sort_failed:'Sorting failed, trying again',last_at:day(1)}),proj(21,'Willowtick','Live',{by:'owner',event_id:null}),proj(22,'Lanternfish','Stalled or declined',{reason:'they said no'})]},
  {name:'Customer onboarding',visibility:'only_you',stages:stages.slice(0,2).concat(stages.slice(-1)),stuck:0,projects:[proj(30,'Saffron Sync','Agreed')]}];
@@ -59,16 +59,25 @@ try{
   assert.equal(await contacted.locator('.tile').count(),8);assert.equal((await contacted.locator('.lane-more').textContent()).trim(),'Show 6 more');
   await contacted.locator('.lane-more').click();assert.equal(await contacted.locator('.tile').count(),14);
   // The tile: next step, why it moved with the date, and the no-reply chip with its card
-  const t=await page.locator('.tile[data-node="project:1"]').textContent();assert.match(t,/Wait for their reply/);assert.match(t,/Added: they asked for a listing · \w{3}, \w{3} \d{1,2}/);
+  const t=await page.locator('.tile[data-node="project:1"]').textContent();assert.match(t,/Wait for their reply/);assert.match(t,/\w{3}, \w{3} \d{1,2} · they asked for a listing/);
   const stuck=page.locator('.tile[data-node="project:2"]');assert.match(await stuck.textContent(),/No reply in 14 days/);assert.equal(await stuck.locator('a[href="#card=0123456789abcdef"]').count(),1);
   assert.match(await page.locator('.tile[data-node="project:21"]').textContent(),/Moved to Live by hand/);
-  // A project waiting to be sorted says so; one a review couldn't place says why with its latest message; a failed sort shows
+  // A project waiting to be sorted says so; one a review couldn't place says why; a failed sort shows
   assert.match(await page.locator('.tile[data-node="project:23"] .tile-why').textContent(),/^Sorting from its messages…$/);
-  assert.match(await page.locator('.tile[data-node="project:24"] .tile-why').textContent(),/^Not sorted: only an intro call so far · 3 days ago$/);
-  assert.equal(await page.locator('.tile[data-node="project:24"] .tile-why [data-quote-event="124"]').count(),1);
-  assert.match(await page.locator('.tile[data-node="project:25"] .tile-why.failed').textContent(),/^Sorting failed, trying again · /);
+  assert.match(await page.locator('.tile[data-node="project:24"] .tile-why').textContent(),/^Not sorted: only an intro call so far$/);
+  assert.equal(await page.locator('.tile[data-node="project:24"] .tile-age').textContent(),'3d');
+  // Every tile says how long since its last contact, the stuck one too; under a day: today
+  assert.deepEqual(await page.locator('.lane[data-lane="Contacted"] .tile').evaluateAll(t=>t.map(x=>x.querySelector('.tile-age')?.textContent)),['2d','2d','2d','2d','2d','2d','2d','2d','2d','2d','2d','2d','3d','1d']);
+  assert.match(await page.locator('.tile[data-node="project:2"] .tile-age').getAttribute('title'),/^Last contact 2 days ago$/);
+  assert.equal((await page.locator('.tile[data-node="project:20"] .tile-age').textContent()),'today');
+  // A name whose head goes before its organization shows the organization only, once
+  const lark=page.locator('.tile[data-node="project:20"]');assert.equal((await lark.locator('.tile-name').textContent()).trim(),'Larkfield Labs');assert.equal(await lark.locator('.tile-org').count(),0);
+  assert.match(await page.locator('.tile[data-node="project:25"] .tile-why.failed').textContent(),/^Sorting failed, trying again$/);
   assert.match(await page.locator('.board-sub').textContent(),/17 projects · 1 waiting on a reply · sorting 1 · a check moves them as your messages come in/);
   assert.match(await page.locator('.lane[data-lane="Contacted"] .lane-sum').textContent(),/1 with no reply in 10\+ days/);
+  // The first tiles line up, also next to a lane with a "N with no reply" line under its head
+  const tops=await page.locator('.pboard .lane:not(.side) .tiles>:first-child').evaluateAll(t=>t.map(x=>Math.round(x.getBoundingClientRect().top)));
+  assert.equal(new Set(tops).size,1,'first tiles at '+tops);
   await fits(page,'1440');await shot(page,'board-1440');
   // Chips switch boards, and the board shown is remembered
   await page.locator('[data-board="Customer onboarding"]').click();await page.locator('.board-title',{hasText:'Customer onboarding'}).waitFor();

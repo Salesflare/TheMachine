@@ -107,8 +107,7 @@
 @media(max-width:600px){.person-item .graph-row.one>.tag-mini{display:none}}
 .graph-row small{min-width:0;overflow-wrap:anywhere}
 /*@eager*/
-.graph-sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.graph-sub{margin:4px 0 0}
+.graph-sub{margin:4px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 button.node{background:none;border:0;padding:0;border-radius:4px;font-weight:650;color:var(--text);text-align:left;min-height:0}
 button.node:hover{text-decoration:underline;background:none}
 /*@lazy*/
@@ -227,7 +226,7 @@ span.share-chip{cursor:default}.share-chip.on{color:var(--text);border-color:col
 .board-seg{display:inline-flex;flex:none;margin:0 0 0 auto;padding:2px;border:1px solid var(--c-line);border-radius:999px}.board-seg button{height:28px;min-height:28px;margin:0;padding:0 10px;border:0;border-radius:999px;background:none;box-shadow:none;color:var(--c-text-2);font:600 .85rem/1 var(--sans);white-space:nowrap}.board-seg button[aria-pressed=true]{background:var(--text);color:var(--surface)}.board-seg .badge{min-width:18px;height:18px;margin-left:2px;font-size:.68rem;background:color-mix(in srgb,currentColor 14%,transparent);color:inherit}.board-seg+.board-filter{margin-left:6px}
 /* A project's organization: a quiet link on its page, its tile, its row and the project form; an organization lists its projects */
 button.inline-node{display:inline;min-height:0;box-shadow:none;border-radius:0;padding:0;border:0;background:none;color:inherit;font:inherit;font-weight:inherit;text-decoration:underline;text-decoration-color:var(--border-strong);text-underline-offset:3px;cursor:pointer;text-align:left}button.inline-node:hover{background:none;text-decoration-color:currentColor}
-.tile-org{margin:4px 0 0;padding-left:32px;font-size:var(--fs-xs);color:var(--c-text-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tile-org{margin:4px 0 0;padding-left:26px;font-size:var(--fs-xs);color:var(--c-text-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tile-org .inline-node{display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}  /* a long organization name ends in … inside the tile, not cut off at its edge */
 .proj-org{display:flex;align-items:center;gap:8px;margin:0 0 6px;font-weight:600;min-width:0}.proj-org .inline-node{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .org-projects ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}.org-projects li{display:flex;align-items:baseline;justify-content:space-between;gap:12px;min-width:0}.org-projects li .inline-node{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}.org-projects li small{flex:none;max-width:55%;text-align:right;overflow-wrap:anywhere}.org-projects li.done .inline-node{font-weight:400;color:var(--c-text-2)}
@@ -248,11 +247,12 @@ button.inline-node{display:inline;min-height:0;box-shadow:none;border-radius:0;p
 .board-chips button:hover{color:var(--text);border-color:var(--c-line-strong)}
 .board-chips button[aria-pressed="true"]{background:color-mix(in srgb,var(--c-text) 8%,transparent);border-color:transparent;color:var(--text)}
 .proj-board{container-type:inline-size}
-/* Columns stand as tall as the longest, so a tile dropped deep down lands on a short or empty one (graph-boards.js) */
-.pboard{display:grid;grid-template-columns:repeat(var(--lanes),minmax(0,1fr));gap:12px}.pboard:has(.dragging){scroll-snap-type:none}
-.lane{min-width:0;padding:10px;border-radius:var(--r-lg);background:color-mix(in srgb,var(--c-sunken) 60%,transparent);transition:box-shadow var(--dur) var(--ease)}
+/* Columns stand as tall as the longest, so a tile dropped deep down lands on a short or empty one (graph-boards.js);
+   lanes share their head, hint and body rows (subgrid), so first tiles line up */
+.pboard{display:grid;grid-template-columns:repeat(var(--lanes),minmax(0,1fr));gap:0 12px}.pboard:has(.dragging){scroll-snap-type:none}
+.lane{display:grid;grid-row:span 3;grid-template-rows:subgrid;min-width:0;padding:10px 8px;border-radius:var(--r-lg);background:color-mix(in srgb,var(--c-sunken) 60%,transparent);transition:box-shadow var(--dur) var(--ease)}
 .lane.drop{box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--c-accent) 60%,transparent)}
-.lane-h{display:flex;align-items:baseline;gap:8px;padding:4px 4px 0}
+.lane-h{display:flex;align-items:baseline;gap:8px;padding:4px 4px 8px}
 .lane-h h4{margin:0;font:var(--fw-heading) var(--fs-md)/1.3 var(--serif);letter-spacing:-.005em;color:var(--text)}
 .lane-h span{color:var(--c-text-3);font-size:var(--fs-sm);font-variant-numeric:tabular-nums}
 .lane-hint{margin:0;padding:0 4px 10px;color:var(--c-text-3);font-size:var(--fs-xs);line-height:1.4}
@@ -271,12 +271,12 @@ button.inline-node{display:inline;min-height:0;box-shadow:none;border-radius:0;p
 .tile:hover{border-color:var(--c-line-strong)}.tile:focus-visible{outline:0;box-shadow:var(--ring)}
 .tile.dragging{opacity:.45}
 /*@lazy*/
-.tile-row{display:flex;align-items:flex-start;gap:8px;min-width:0}.tile-row>.org-pic,.tile-age{margin-top:1px}
-.tile-row>.org-pic{width:24px;height:24px}
-.tile-name{flex:1;min-width:0;font:600 var(--fs-sm)/1.3 var(--sans);color:var(--text);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+.tile-row{display:flex;align-items:flex-start;gap:6px;min-width:0}.tile-row>.org-pic,.tile-age{margin-top:1px}
+.tile-row>.org-pic{width:20px;height:20px}
+.tile-name{flex:1;min-width:0;font:600 var(--fs-sm)/1.3 var(--sans);color:var(--text);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;overflow-wrap:break-word}
 .tile-age{flex:none;color:var(--c-text-3);font-size:var(--fs-xs);font-variant-numeric:tabular-nums;white-space:nowrap}
 .tile-next{margin:8px 0 0;color:var(--text);font-size:var(--fs-sm);line-height:1.45;overflow-wrap:anywhere}
-.tile-why{margin:5px 0 0;color:var(--c-text-3);font-size:var(--fs-xs);line-height:1.45;overflow-wrap:anywhere}
+.tile-why{margin:5px 0 0;color:var(--c-text-3);font-size:var(--fs-xs);line-height:1.45;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
 .tile-why button.link{padding:0;min-height:0;border:0;background:none;box-shadow:none;color:inherit;font:inherit;text-decoration:none;cursor:pointer;white-space:nowrap}
 .tile-why button.link:hover{color:var(--text);text-decoration:underline;text-underline-offset:2px}
 .tile-chips{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:8px}
@@ -284,15 +284,15 @@ button.inline-node{display:inline;min-height:0;box-shadow:none;border-radius:0;p
 .tile-card{color:var(--c-text-2);font-size:var(--fs-xs);text-decoration:none;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tile-card:hover{color:var(--text);text-decoration:underline}
 /*@eager*/
 .tile-menu{flex:none;position:relative;margin:-4px -6px -4px 0}
-.tile-menu>summary{list-style:none;display:grid;place-items:center;width:28px;height:26px;border-radius:var(--r-sm);color:var(--c-text-3);font-size:1rem;line-height:1;cursor:pointer;user-select:none}
-.tile-menu>summary::-webkit-details-marker{display:none}
-.tile-menu>summary:hover,.tile-menu[open]>summary{background:var(--c-hover);color:var(--text)}
+:is(.tile-menu,.board-menu)>summary{list-style:none;display:grid;place-items:center;width:28px;height:26px;border-radius:var(--r-sm);color:var(--c-text-3);font-size:1rem;line-height:1;cursor:pointer;user-select:none}
+:is(.tile-menu,.board-menu)>summary::-webkit-details-marker{display:none}:is(.tile-menu,.board-menu)>summary::before{content:none}
+:is(.tile-menu,.board-menu)>summary:hover,:is(.tile-menu,.board-menu)[open]>summary{background:var(--c-hover);color:var(--text)}
 .tile-menu .fact-menu-list{min-width:190px}
 .tile-menu .fact-menu-list p{margin:2px 10px 4px;color:var(--c-text-3);font-size:var(--fs-xs)}
 .tile-menu .fact-menu-list button[aria-current="true"]{color:var(--c-text-3)}
-/* ⋯ keeps its place after the age badge, shown on hover or focus: the badge stays and nothing moves */
-@media(hover:hover) and (pointer:fine){.tile-menu{opacity:0;transition:opacity var(--dur) var(--ease)}.tile-menu>summary{background:var(--c-surface)}
-  .tile:hover .tile-menu,.tile:focus-within .tile-menu,.tile-menu[open]{opacity:1}}
+/* With a mouse, ⋯ shows over the age on hover: the name keeps its room */
+@media(hover:hover) and (pointer:fine){.tile-menu{position:absolute;top:11px;right:12px;opacity:0;transition:opacity var(--dur) var(--ease)}.tile-menu>summary{background:var(--c-surface)}
+  .tile:is(:hover,:focus-within) .tile-menu,.tile-menu[open]{opacity:1}.tile:is(:hover,:focus-within) .tile-age{opacity:0}}
 /*@lazy*/
 .lane-add{display:block;width:100%;min-height:32px;margin:6px 0 0;padding:0 8px;border:1px dashed transparent;border-radius:var(--r-sm);background:none;box-shadow:none;color:var(--c-text-3);font:var(--fw-medium) var(--fs-sm)/1 var(--sans);text-align:left;cursor:pointer}
 .lane-add:hover,.lane-add:focus-visible{border-color:var(--c-line);color:var(--text)}
@@ -377,10 +377,8 @@ button.inline-node{display:inline;min-height:0;box-shadow:none;border-radius:0;p
 .board-name-row{display:flex;align-items:center;gap:4px;min-width:0}
 /*@eager*/
 .board-menu{position:relative;flex:none;margin:0}  /* not the 10px a details gets elsewhere: that put ⋯ 5px under the name's middle */
-.board-menu>summary{list-style:none;display:grid;place-items:center;width:30px;height:28px;border-radius:var(--r-sm);color:var(--c-text-3);font-size:1rem;line-height:1;cursor:pointer;user-select:none}
-.board-menu>summary::-webkit-details-marker{display:none}.board-menu>summary svg{width:18px;height:18px}  /* dots drawn on the middle line: the ⋯ glyph sits on the text baseline, below the name's middle */
-.tile-menu>summary::before,.board-menu>summary::before{content:none}
-.board-menu>summary:hover,.board-menu[open]>summary{background:var(--c-hover);color:var(--text)}
+.board-menu>summary{width:30px;height:28px}
+.board-menu>summary svg{width:18px;height:18px}  /* dots drawn on the middle line: the ⋯ glyph sits on the text baseline, below the name's middle */
 .board-menu .fact-menu-list{left:0;right:auto;min-width:170px;max-width:calc(100vw - 16px)}
 /*@lazy*/
 .tile-why.sorting{font-style:italic}

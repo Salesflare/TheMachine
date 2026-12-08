@@ -22,6 +22,7 @@ Bounded: READ labeled messages per project, newest first; a kept row per project
 from __future__ import annotations
 
 import json
+import re
 
 import graph
 from machine import stamps
@@ -206,10 +207,39 @@ def admit(db, name, event_ids, owner):
     return admitted + [e for e in ids if e not in known], refused  # an id that is no live message: as graph.label had it
 
 
+def thread_project(db, name, event_ids):
+    """The project a review's messages go to: the one it names, or, when no project has that name yet, the one open
+    project on a board that already holds a message of their exact thread (a mail thread, a Slack thread). A review
+    that names a deal under a new name joins its card instead of putting the same conversation on the board twice.
+    Two or more such projects: the name as given (the owner splits or merges by hand)."""
+    clean = re.sub(r'\s+', ' ', str(name or '')).strip()
+    if not clean or clean.startswith('project:') or db.execute('SELECT 1 FROM projects WHERE name=? COLLATE NOCASE', (clean,)).fetchone():
+        return name
+    ids = [int(e) for e in event_ids if str(e).isdigit()]
+    rows = db.execute('SELECT account_id,kind,metadata FROM events WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(ids),)).fetchall()
+    keys = set()
+    for r in rows:
+        key, exact = graph.thread_key(r['kind'], _meta(r['metadata']))
+        if key and exact:
+            keys.add((r['account_id'], key))
+    if not keys:
+        return name
+    found = set()
+    for r in db.execute("SELECT DISTINCT p.id,p.name,e.account_id,e.kind,e.metadata FROM (SELECT project_id pid,event_id FROM event_projects "
+                        "UNION SELECT CAST(substr(node_id,9) AS INTEGER),event_id FROM graph_events WHERE node_id>='project:' AND node_id<'project;' AND probable=0) x "
+                        "JOIN projects p ON p.id=x.pid JOIN events e ON e.id=x.event_id WHERE p.closed_at IS NULL AND p.board_id IS NOT NULL AND e.deleted=0 "
+                        "AND e.account_id IN (SELECT value FROM json_each(?))", (json.dumps(sorted({a for a, _ in keys})),)):
+        if (r['account_id'], graph.thread_key(r['kind'], _meta(r['metadata']))[0]) in keys:
+            found.add((r['id'], r['name']))
+    return next(iter(found))[1] if len(found) == 1 else name
+
+
 def label(db, projects, owner, now, source='review'):
     """A review's labels ({name: [event ids]}) through admit: {name: refused count} for those it kept off."""
     refused = {}
     for name, ids in projects.items():
+        if source == 'review':  # a new name for a deal it has on a board already joins that card (thread_project)
+            name = thread_project(db, name, ids)
         took, kept_off = admit(db, name, ids, owner)
         if took:
             graph.label(db, took, name, source, now)

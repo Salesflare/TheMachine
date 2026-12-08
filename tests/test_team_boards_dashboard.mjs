@@ -18,7 +18,7 @@ const cats={};for(const l of ['en','nl'])cats[l]=await readFile(new URL(`../i18n
 const FL='fl_'+'c'.repeat(16),day=n=>new Date(Date.now()-n*864e5).toISOString();
 const sharing=[{fleet:FL,name:'Acme',admin:false,confirmed:true,prompts:[],off:null,waiting:0,week:null,teammates:2,started:true,paused:null,require:[],connections:[],people:[],new_devices:[]}];
 const stages=[{name:'Invited'},{name:'Trying it'},{name:'Feedback'},{name:'Up and running'},{name:'Stalled or declined',side:true}];
-const proj=(i,name,stage,extra={})=>({id:'project:'+i,name,stage,reason:'they said yes to a trial',by:'review',at:day(3),event_id:100+i,next:null,first:false,days:3,no_reply_days:0,org:null,...extra});
+const proj=(i,name,stage,extra={})=>({id:'project:'+i,name,stage,reason:'they said yes to a trial',by:'review',at:day(3),event_id:100+i,next:null,first:false,days:3,no_reply_days:0,org:null,last_at:day(3),last_event_id:300+i,...extra});
 const mine=[{id:1,name:'Pilot program',visibility:'team',stages,stuck:0,maybes:[],held:2,shared_with:[],
  projects:[proj(1,'Pilot review: Paperkite','Invited'),proj(2,'Pilot review: Bramblebox','Invited',{held:true}),proj(3,'Pilot review: Quillfeather','Trying it'),proj(4,'Pilot review: Fernwave','Up and running',{held:true}),proj(5,'Pilot program: Inkwell','Feedback')]}];
 const team=(i,name,stage,extra={})=>({id:'team:project:'+String(i).padStart(32,'0'),name,stage,reason:'they said yes to a trial',by:'review',at:day(5),first:false,days:5,org:null,team_only:true,owner_name:'Ada',fleet:FL,via:'via Ada',yours:false,needs_you:false,...extra});
@@ -26,7 +26,7 @@ const pilots=['Paperkite','Bramblebox','Quillfeather','Otterly Mail','Fernwave',
 const teamBoards=[
  {name:'Pilot program',stages,team:true,stuck:0,by:['Ada'],seen:'team',projects:[...pilots.map((n,i)=>team(i+1,'Pilot review: '+n,'Invited',{line:'Email: Re: Pilot for '+n,line_at:day(6+i)})),
   team(20,'Lanternfish','Trying it',{at:day(2),line:'Moved to Invited: agreed to try it',line_at:day(9),no_reply_days:12}),team(21,'Mossgate','Feedback',{org:{name:'Mossgate',logo:null}}),
-  team(22,'Pilot program: Copperfield','Up and running',{org:{name:'Copperfield Ltd',logo:null},days:14,next:'Send the pilot terms'}),team(23,'Pilot progr: Wrenfield','Up and running')]},
+  team(22,'Pilot program: Copperfield','Up and running',{org:{name:'Copperfield Ltd',logo:null},days:14,next:'Send the pilot terms',line:'Email: Pilot terms',line_at:day(14)}),team(23,'Pilot progr: Wrenfield','Up and running')]},
  {name:'Acquisition talks',stages:[{name:'Contacted'},{name:'Interested'},{name:'Stalled or declined',side:true}],team:true,stuck:0,by:['Ada'],seen:'people',
   projects:[team(30,'Buyer talks: Northfund','Contacted'),team(31,'Buyer talks: Globex','Interested',{owner_name:'Bo'})]}];
 const teamDetail={id:'team:project:'+'3'.padStart(32,'0'),kind:'project',name:'Buyer talks: Northfund',role:null,team_only:true,links:[],recent:[],probable_ids:[],last_at:day(2),
@@ -65,12 +65,12 @@ try{
   // A project named after its board drops the board's name on it (no repeats), and keeps it in full on hover
   const inkwell=page.locator('.tile[data-node="project:5"] .tile-name');
   assert.equal((await inkwell.textContent()).trim(),'Inkwell');assert.equal(await inkwell.getAttribute('title'),'Pilot program: Inkwell');
-  // Hovered, a tile shows ⋯ beside its age badge, which stays (as on a teammate's tile)
-  if(w>600){const t1=page.locator('.tile[data-node="project:1"]');await t1.hover();
+  // Hovered, a tile shows ⋯ in its corner over its age: the name keeps that room and nothing moves
+  if(w>600){const t1=page.locator('.tile[data-node="project:1"]'),name0=await t1.locator('.tile-name').boundingBox();await t1.hover();
    await page.waitForFunction(()=>getComputedStyle(document.querySelector('.tile[data-node="project:1"] .tile-menu')).opacity==='1');
-   const [age,menu]=await Promise.all([t1.locator('.tile-age').boundingBox(),t1.locator('.tile-menu summary').boundingBox()]);
-   assert.equal(await t1.locator('.tile-age').evaluate(e=>getComputedStyle(e).visibility),'visible');
-   assert.ok(age.x+age.width<=menu.x,`the age badge sits clear of ⋯ ${JSON.stringify({age,menu})}`);await page.mouse.move(0,0)}
+   const [age,menu,name]=await Promise.all([t1.locator('.tile-age').boundingBox(),t1.locator('.tile-menu summary').boundingBox(),t1.locator('.tile-name').boundingBox()]);
+   assert.deepEqual(name,name0,'the name stays put');assert.ok(name.x+name.width<=age.x,'the name ends before the age');
+   assert.ok(menu.x<=age.x&&menu.x+menu.width>=age.x+age.width,`⋯ covers the age ${JSON.stringify({age,menu})}`);await page.mouse.move(0,0)}
   await fits(page,w+' mine');await shot(page,`owner-board-${w}-${scheme}`);
   // A teammate's board: whose it is and that the team has it; each project its own card, a long stage cut like the owner's
   await toTeam(page);
@@ -81,14 +81,14 @@ try{
    assert.equal((await invited.locator('.lane-more').textContent()).trim(),`Show ${9-rows} more`);
    assert.equal((await invited.locator('.tile .tile-name').first().textContent()).trim(),'Pilot review: Paperkite');
    // A move newer than the newest line: the tile says the move, not the older stage
-   assert.match(await page.locator('.tile[data-node$="020"] .tile-why').textContent(),/^Moved to Trying it: they said yes to a trial · /)}
+   assert.match(await page.locator('.tile[data-node$="020"] .tile-why').textContent(),/^\S.* · they said yes to a trial$/)}
   else assert.match(tsub,/^Bord van Ada, gedeeld met het team · .* · een check verplaatst ze naarmate er berichten van het team binnenkomen$/);
-  // The same tile as on the owner's board: name without the board's (also cut short), organization, days in the stage,
+  // The same tile as on the owner's board: name without the board's (also cut short), no organization line when it is the name, days since its newest line,
   // next step, and the stage's "no reply in 10+ days" (without the owner's own filter and follow-ups)
   const copper=page.locator('.tile[data-node$="022"]');
   assert.equal((await copper.locator('.tile-name').textContent()).trim(),'Copperfield');
   assert.equal((await page.locator('.tile[data-node$="023"] .tile-name').textContent()).trim(),'Wrenfield');
-  assert.equal((await copper.locator('.tile-org').textContent()).trim(),'Copperfield Ltd');
+  assert.equal(await copper.locator('.tile-org').count(),0);  // its organization is its name already
   assert.equal((await copper.locator('.tile-age').textContent()).trim(),'14d');
   assert.equal((await copper.locator('.tile-next').textContent()).trim(),'Send the pilot terms');
   assert.equal(await copper.locator('.tile-menu').count(),0);assert.equal(await copper.getAttribute('draggable'),null);
