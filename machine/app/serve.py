@@ -148,6 +148,7 @@ class ServeApp:
         threading.Thread(target=self.enrichment_worker, daemon=True).start()
         threading.Thread(target=self.linkedin_connections_worker, name='linkedin-connections', daemon=True).start()  # linkedin_connections.py
         threading.Thread(target=self.mail_wake_worker, name='mail-wake', daemon=True).start()  # Outlook new-mail wakes (mail_wake.py)
+        threading.Thread(target=self.linkedin_welcome_worker, name='linkedin-welcome', daemon=True).start()  # linkedin_welcome.py
         threading.Thread(target=self.recurring_worker, name='recurring', daemon=True).start()  # recurring to-dos (recurring_app.py)
         threading.Thread(target=self.routines_worker, name='routines', daemon=True).start()  # routines (routines_app.py)
         if getattr(self, 'protection_waits', False):

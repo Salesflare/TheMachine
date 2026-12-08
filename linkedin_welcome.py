@@ -1,0 +1,451 @@
+"""LinkedIn welcome: a fixed sequence the owner approves once, then runs by itself for each person it is given (the
+MCP tool start_linkedin_welcome, from a sign-up flow): a connection request with a note, and once they accept, a
+first message after DM1_HOURS and a second one DM2_DAYS later.
+
+Nothing is written by a model: each step sends one of the owner's three approved texts with only {first_name} filled
+in (their first name as LinkedIn shows it). It runs only while the owner's approval holds for exactly these texts,
+timings and source (`revision` == `approved`; any change pauses it until approved again), the config flag
+"linkedin_welcome" is on, the security level isn't Careful, the LinkedIn connection may do things, and it is within the
+owner's work hours. At most `cap` invites a day, one write per step of the worker, through the reader
+(integrations/linkedin_inbox.py) that logs each write before it happens and never sends a send id twice.
+
+Every person ends: done after the second message; stopped on any message from them, when the profile's name doesn't
+match the name given, when they were already connected or already invited, on a refused or unclear write, or on Stop;
+expired when they don't accept within EXPIRE_DAYS. A signed-out browser, a security check or LinkedIn's limit pauses
+the whole sequence with its reason, never a retry loop. Each step is a row in linkedin_welcome_steps (who, when,
+which approved revision, the exact text, the outcome): the lasting record, and the Activity lines.
+
+LINKEDIN_INBOX_DRY_RUN (config "linkedin_welcome_dry_run": true) runs everything but the writes."""
+from __future__ import annotations
+
+import datetime as dt
+import hashlib
+import json
+import os
+import subprocess
+from pathlib import Path
+
+import abilities
+import activity_log
+import enrichment
+import graph
+import i18n
+from timeutil import in_hours, is_work_day, local_tz, now as now_iso
+
+READER = Path(__file__).resolve().parent / 'integrations' / 'linkedin_inbox.py'
+STEPS = ('invite', 'accept', 'dm1', 'dm2')
+DM1_HOURS, DM2_DAYS, EXPIRE_DAYS, CAP = 2, 3, 21, 20
+CHECK_MINUTES = 60   # how often pending invites are checked for an accept
+NOTE_MAX = 200       # the reader's limit on an invite note
+SCHEMA = '''
+CREATE TABLE IF NOT EXISTS linkedin_welcome(id INTEGER PRIMARY KEY CHECK(id=1),texts TEXT NOT NULL,cap INTEGER NOT NULL,source TEXT,
+  revision INTEGER NOT NULL,approved INTEGER,state TEXT NOT NULL,why TEXT,updated_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS linkedin_welcome_people(id INTEGER PRIMARY KEY,slug TEXT NOT NULL UNIQUE,name TEXT NOT NULL,first_name TEXT,
+  source TEXT,step TEXT NOT NULL,state TEXT NOT NULL,due_at TEXT NOT NULL,started_at TEXT NOT NULL,invited_at TEXT,accepted_at TEXT,
+  conversation TEXT,why TEXT,updated_at TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS linkedin_welcome_due ON linkedin_welcome_people(state,due_at);
+CREATE TABLE IF NOT EXISTS linkedin_welcome_steps(id INTEGER PRIMARY KEY,person_id INTEGER NOT NULL,step TEXT NOT NULL,at TEXT NOT NULL,
+  outcome TEXT NOT NULL,why TEXT,text TEXT,revision INTEGER,send_id TEXT)'''
+# Why a person stopped or the sequence paused, as the card says it
+WHY = {'replied': 'They wrote back', 'name': 'The LinkedIn profile has another name', 'not-found': 'No LinkedIn profile at that link',
+       'already-connected': 'Already connected', 'already-invited': 'Already invited', 'refused': 'LinkedIn refused it',
+       'unclear': 'Unclear whether it went out', 'expired': 'Didn’t accept within 21 days', 'stopped': 'Sequence stopped',
+       'signed-out': 'LinkedIn is signed out in your Machine’s browser', 'security-check': 'LinkedIn asked for a security check',
+       'limit': 'LinkedIn’s invite limit was reached', 'failed': 'LinkedIn couldn’t be reached', 'changed': 'Texts or timing changed',
+       'off': 'Can do things is off for LinkedIn'}
+PAUSES = {'signed-out', 'security-check', 'limit', 'failed'}
+
+
+def ensure(db):
+    for statement in SCHEMA.split(';'):
+        if statement.strip():
+            db.execute(statement)
+
+
+def _at(value):
+    return dt.datetime.fromisoformat(str(value))
+
+
+# ------------------------------------------------------------------ the owner's settings
+
+def settings(db):
+    """The sequence as stored: {'texts': {invite, dm1, dm2}, 'cap', 'source', 'revision', 'approved', 'state', 'why'}.
+    state: off (never turned on, or stopped), on, or paused (by the owner, a change, or a pause reason in why)."""
+    ensure(db)
+    r = db.execute('SELECT * FROM linkedin_welcome WHERE id=1').fetchone()
+    if not r:
+        return {'texts': {'invite': '', 'dm1': '', 'dm2': ''}, 'cap': CAP, 'source': None, 'revision': 0, 'approved': None, 'state': 'off', 'why': None}
+    return {'texts': json.loads(r['texts']), 'cap': r['cap'], 'source': r['source'], 'revision': r['revision'], 'approved': r['approved'],
+            'state': r['state'], 'why': r['why']}
+
+
+def _put(db, s, at):
+    db.execute('INSERT OR REPLACE INTO linkedin_welcome(id,texts,cap,source,revision,approved,state,why,updated_at) VALUES(1,?,?,?,?,?,?,?,?)',
+               (json.dumps(s['texts'], ensure_ascii=False, sort_keys=True), s['cap'], s['source'], s['revision'], s['approved'], s['state'], s['why'], at))
+
+
+def fill(text, first_name):
+    return ' '.join(str(text).replace('{first_name}', first_name or '').split()) if '{first_name}' in text else str(text).strip()
+
+
+def problem(texts, cap):
+    """Why these texts and cap can't be approved, or None."""
+    if any(not str(texts.get(k) or '').strip() for k in ('invite', 'dm1', 'dm2')):
+        return 'Fill in all three texts first.'
+    if len(fill(texts['invite'], 'Maximiliana')) > NOTE_MAX:
+        return 'The invite note is longer than LinkedIn allows (200 characters).'
+    if not isinstance(cap, int) or not 1 <= cap <= 50:
+        return 'The daily cap is 1 to 50 invites.'
+    return None
+
+
+def save(db, texts, cap, source, at=None):
+    """The owner changed the texts, cap or source: a new revision, paused until approved again when it ran."""
+    s = settings(db)
+    new = {'texts': {k: str(texts.get(k) or '').strip() for k in ('invite', 'dm1', 'dm2')}, 'cap': int(cap), 'source': source}
+    if new == {k: s[k] for k in new}:
+        return s
+    s.update(new, revision=s['revision'] + 1)
+    if s['state'] == 'on':
+        s.update(state='paused', why='changed')
+    _put(db, s, at or now_iso())
+    return s
+
+
+def approve(db, revision, at=None):
+    """Approve and turn on exactly the revision the owner saw. A hash of what was approved goes with the answer."""
+    s = settings(db)
+    if revision != s['revision']:
+        raise ValueError('These texts changed since you looked. Check them again.')
+    why = problem(s['texts'], s['cap'])
+    if why:
+        raise ValueError(why)
+    s.update(approved=s['revision'], state='on', why=None)
+    _put(db, s, at or now_iso())
+    return hashlib.sha256(json.dumps([s['texts'], s['cap'], s['source']], sort_keys=True).encode()).hexdigest()
+
+
+def pause(db, why=None, at=None):
+    s = settings(db)
+    if s['state'] == 'on':
+        s.update(state='paused', why=why)
+        _put(db, s, at or now_iso())
+
+
+def resume(db, at=None):
+    """Back on after a pause, when the approval still holds for what is stored now."""
+    s = settings(db)
+    if s['state'] == 'paused' and s['approved'] == s['revision']:
+        s.update(state='on', why=None)
+        _put(db, s, at or now_iso())
+    return s['state'] == 'on'
+
+
+def stop(db, at=None):
+    """Off, and everyone still in it stops: nothing more goes to them."""
+    at = at or now_iso()
+    s = settings(db)
+    s.update(state='off', why=None)
+    _put(db, s, at)
+    for r in db.execute("SELECT id FROM linkedin_welcome_people WHERE state='waiting'").fetchall():
+        _end(db, r['id'], 'stopped', 'stopped', at)
+
+
+def running(db, config):
+    """Why it doesn't run now (a code), or None."""
+    s = settings(db)
+    if not (config or {}).get('linkedin_welcome'):
+        return 'flag'
+    if s['state'] != 'on' or s['approved'] != s['revision']:
+        return s['why'] or s['state']
+    import follow_ups
+    if follow_ups.careful(db):
+        return 'careful'
+    return None
+
+
+# ------------------------------------------------------------------ people
+
+def slug_of(url):
+    """The profile slug in a LinkedIn profile link (linkedin.com/in/<slug>), or None."""
+    import urllib.parse
+    key = graph.linkedin_key(url)
+    return urllib.parse.unquote(key) if key and 2 <= len(key) <= 100 else None
+
+
+def add(db, name, slug, source, at=None):
+    """A person to welcome: 'added', or why not ('exists': they are or were in it already, any state)."""
+    at = at or now_iso()
+    ensure(db)
+    if db.execute('SELECT 1 FROM linkedin_welcome_people WHERE slug=?', (slug.casefold(),)).fetchone():
+        return 'exists'
+    db.execute("INSERT INTO linkedin_welcome_people(slug,name,source,step,state,due_at,started_at,updated_at) VALUES(?,?,?,'invite','waiting',?,?,?)",
+               (slug.casefold(), ' '.join(str(name).split())[:200], source, at, at, at))
+    return 'added'
+
+
+def _log(db, person_id, step, outcome, at, why=None, text=None, revision=None, send_id=None):
+    db.execute('INSERT INTO linkedin_welcome_steps(person_id,step,at,outcome,why,text,revision,send_id) VALUES(?,?,?,?,?,?,?,?)',
+               (person_id, step, at, outcome, why, text, revision, send_id))
+
+
+def _end(db, person_id, state, why, at):
+    db.execute("UPDATE linkedin_welcome_people SET state=?,why=?,updated_at=? WHERE id=? AND state='waiting'", (state, why, at, person_id))
+    _log(db, person_id, 'end', state, at, why)
+
+
+def _move(db, person_id, step, due, at, **cols):
+    sets = ''.join(f',{k}=?' for k in cols)
+    db.execute(f'UPDATE linkedin_welcome_people SET step=?,due_at=?,updated_at=?{sets} WHERE id=?', (step, due, at, *cols.values(), person_id))
+
+
+def folded(name):
+    return graph.folded_words(name or '').split()
+
+
+def same_person(given, shown):
+    """The profile LinkedIn shows is the person given: their first or last name word is in it."""
+    given, shown = folded(given), set(folded(shown))
+    return bool(given) and (given[0] in shown or given[-1] in shown)
+
+
+def connected_in_graph(db, slug):
+    """The Graph already knows them as a LinkedIn connection (linkedin_connections.py keeps since when)."""
+    facts = enrichment.people_facts(db, ('linkedin_url', 'linkedin_since'))
+    return any(f.get('linkedin_since') for f in facts.values() if graph.linkedin_key((f.get('linkedin_url') or ('',))[0]) == slug)
+
+
+def replied(db, rows):
+    """The ones of these people who wrote on LinkedIn since they were added: in the conversation the first message went
+    into, or a one-to-one conversation from someone of their name. One read of the messages since the oldest start."""
+    if not rows:
+        return set()
+    out = set()
+    for r in db.execute("SELECT occurred_at,metadata FROM events WHERE kind='linkedin.message' AND deleted=0 AND occurred_at>=?",
+                        (min(r['started_at'] for r in rows),)):
+        m = json.loads(r['metadata'] or '{}')
+        if m.get('from_me') or m.get('group'):
+            continue
+        out |= {p['id'] for p in rows if r['occurred_at'] >= p['started_at'] and (
+            p['conversation'] and m.get('conversation_id') == p['conversation'] or folded(m.get('from')) == folded(p['name']))}
+    return out
+
+
+# ------------------------------------------------------------------ one step of the worker
+
+class Reader:
+    """The reader, run for the LinkedIn account (its own browser when it has one). Returns (exit code, JSON or None,
+    stderr in lower case)."""
+    def __init__(self, config, account, dry=False):
+        self.config, self.account, self.dry = config, account, dry
+
+    def __call__(self, *args):
+        import next_actions
+        env = next_actions.browser_env(self.config, {'account_id': self.account['id']}, 'LINKEDIN_INBOX') or dict(os.environ)
+        if self.dry:
+            env = {**env, 'LINKEDIN_INBOX_DRY_RUN': '1'}
+        try:
+            r = subprocess.run([self.config.get('linkedin_inbox', str(READER)), *args], capture_output=True, text=True, timeout=300, env=env)
+        except subprocess.TimeoutExpired:
+            return 124, None, 'the reader did not answer in time'
+        try:
+            out = json.loads(r.stdout) if r.stdout.strip() else None
+        except ValueError:
+            out = None
+        return r.returncode, out if isinstance(out, dict) else None, r.stderr.lower()
+
+
+def account(config):
+    return next((a for a in (config or {}).get('accounts') or () if a.get('service') == 'linkedin'
+                 and a.get('transport', 'linkedin-inbox') == 'linkedin-inbox' and not a.get('shared')), None)
+
+
+def trouble(code, out, err):
+    """What a reader run's failure means for the whole sequence: 'busy' (the browser is in use: next time), a pause
+    reason (PAUSES), or None (only about this person)."""
+    if code == 2 and 'busy' in err:
+        return 'busy'
+    said = (out or {}).get('error')
+    if 'signed out' in err or said == 'signed-out':
+        return 'signed-out'
+    if 'security check' in err or said == 'security-check':
+        return 'security-check'
+    if said == 'limit':
+        return 'limit'
+    return None
+
+
+def step(connect, config, reader=None, current=None):
+    """One pass: stops people who wrote back, checks pending invites for an accept (one read for all of them, at most
+    hourly each), then at most one write: the person due first. Returns what it did, for the service log."""
+    at = _at(current or now_iso()).astimezone(dt.timezone.utc).isoformat()  # one form, so stored times compare as text
+    here = _at(at).astimezone(local_tz())
+    li = account(config)
+    with connect() as db:
+        ensure(db)
+        why = running(db, config) or (None if li else 'no-account')
+        if not why and abilities.refuse(config, li['id']):
+            pause(db, 'off', at)
+            why = 'off'
+        if why:
+            return {'wait': why}
+        if not (is_work_day(here) and in_hours(here)):
+            return {'wait': 'hours'}
+        s = settings(db)
+        waiting = db.execute("SELECT * FROM linkedin_welcome_people WHERE state='waiting'").fetchall()
+        for person_id in replied(db, waiting):
+            _end(db, person_id, 'stopped', 'replied', at)
+    reader = reader or Reader(config, li, bool(config.get('linkedin_welcome_dry_run')))
+    did = accepts(connect, reader, at)
+    if did.get('pause'):
+        return did
+    with connect() as db:
+        due = "SELECT * FROM linkedin_welcome_people WHERE state='waiting' AND step IN ({}) AND due_at<=? ORDER BY due_at,id LIMIT 1"
+        day = here.replace(hour=0, minute=0, second=0, microsecond=0).isoformat()
+        invited = db.execute("SELECT COUNT(*) FROM linkedin_welcome_steps WHERE step='invite' AND outcome IN ('sent','uncertain','dry-run') "
+                             'AND at>=?', (day,)).fetchone()[0]
+        row = db.execute(due.format("'invite','dm1','dm2'" if invited < s['cap'] else "'dm1','dm2'"), (at,)).fetchone()
+        if row and row['step'] == 'invite' and connected_in_graph(db, row['slug']):
+            _end(db, row['id'], 'stopped', 'already-connected', at)
+            return {**did, 'stopped': row['id']}
+    if not row:
+        return did
+    return {**did, **(invite(connect, reader, row, s, at) if row['step'] == 'invite' else message(connect, reader, row, s, at))}
+
+
+def _paused(connect, why, at):
+    with connect() as db:
+        pause(db, why, at)
+    return {'pause': why}
+
+
+def accepts(connect, reader, at):
+    """Pending invites, checked for an accept with one read of the newest connections; ones past EXPIRE_DAYS end."""
+    with connect() as db:
+        rows = db.execute("SELECT * FROM linkedin_welcome_people WHERE state='waiting' AND step='accept' AND due_at<=?", (at,)).fetchall()
+        old = {r['id'] for r in rows if _at(r['invited_at']) + dt.timedelta(days=EXPIRE_DAYS) <= _at(at)}
+        for person_id in old:
+            _end(db, person_id, 'expired', 'expired', at)
+    rows = [r for r in rows if r['id'] not in old]
+    if not rows:
+        return {}
+    code, out, err = reader('relationship', *[a for r in rows for a in ('--profile', r['slug'])])
+    if code or out is None:
+        why = trouble(code, out, err)
+        return {} if why == 'busy' else _paused(connect, why or 'failed', at)
+    seen = 0
+    with connect() as db:
+        for r in rows:
+            got = out.get(r['slug']) or {}
+            if got.get('connected'):
+                when = dt.datetime.fromtimestamp(got['connected_at'] / 1000, dt.timezone.utc) if got.get('connected_at') else _at(at)
+                _move(db, r['id'], 'dm1', max(_at(at), when + dt.timedelta(hours=DM1_HOURS)).isoformat(), at, accepted_at=when.isoformat())
+                _log(db, r['id'], 'accept', 'connected', at)
+                seen += 1
+            else:
+                _move(db, r['id'], 'accept', (_at(at) + dt.timedelta(minutes=CHECK_MINUTES)).isoformat(), at)
+    return {'checked': len(rows), 'accepted': seen}
+
+
+def _send_id(db, row):
+    """welcome:<person>:<step>:<try>. A new try only follows a definite refusal (nothing went out) after a pause the
+    owner ended; an unclear one never gets another."""
+    tries = db.execute('SELECT COUNT(*) FROM linkedin_welcome_steps WHERE person_id=? AND step=?', (row['id'], row['step'])).fetchone()[0]
+    return f"welcome:{row['id']}:{row['step']}:{tries}"
+
+
+def _failed(connect, row, code, out, err, at):
+    """A write that didn't go through. Nothing was written when the reader stopped before its write (no answer) or
+    LinkedIn refused it: a reason about the browser or LinkedIn pauses the whole sequence and this person waits;
+    anything else about this person stops them. An unclear one stops them, never sent again."""
+    sent, why = (out or {}).get('sent'), trouble(code, out, err)
+    if why == 'busy' and sent is None:
+        return {'wait': 'busy'}
+    if why and sent in (None, 'failed'):
+        return _paused(connect, why, at)
+    reason = ('not-found' if 'no linkedin profile' in err or 'no recipient' in err else 'unclear' if 'already attempted' in err else None) \
+        if sent is None else 'refused' if sent == 'failed' else 'unclear'
+    if reason is None:
+        return _paused(connect, 'failed', at)  # the reader failed for another reason: the owner looks, nothing loops
+    with connect() as db:
+        _end(db, row['id'], 'stopped', reason, at)
+    return {'stopped': row['id'], 'why': reason}
+
+
+def invite(connect, reader, row, s, at):
+    code, out, err = reader('invite', '--profile', row['slug'], '--json')
+    preview = (out or {}).get('preview')
+    if code or not preview:
+        return _failed(connect, row, code, out, err, at)
+    with connect() as db:
+        stop = 'name' if not same_person(row['name'], preview.get('name')) else \
+            'already-' + preview['relationship'] if preview.get('relationship') else None
+        if stop:
+            _end(db, row['id'], 'stopped', stop, at)
+            return {'stopped': row['id'], 'why': stop}
+        first = preview.get('first') or str(preview.get('name') or '').split(' ')[0]
+        db.execute('UPDATE linkedin_welcome_people SET first_name=?,name=? WHERE id=?', (first, preview.get('name') or row['name'], row['id']))
+        send_id = _send_id(db, row)
+    note = fill(s['texts']['invite'], first)
+    code, out, err = reader('invite', '--profile', row['slug'], '--note', note, '--send-id', send_id, '--yes', '--json')
+    sent = (out or {}).get('sent')
+    with connect() as db:
+        if sent:
+            _log(db, row['id'], 'invite', sent, at, out.get('reason') or out.get('error'), note, s['approved'], send_id)
+        if sent in ('sent', 'dry-run', 'uncertain'):
+            # An unclear invite is never sent again: if it went, their accept still shows; if not, it expires.
+            _move(db, row['id'], 'accept', (_at(at) + dt.timedelta(minutes=CHECK_MINUTES)).isoformat(), at, invited_at=at)
+            return {'invited': row['id'], 'outcome': sent}
+        if sent == 'skipped':
+            _end(db, row['id'], 'stopped', out.get('reason') or 'already-invited', at)
+            return {'stopped': row['id'], 'why': out.get('reason')}
+    return _failed(connect, row, code, out, err, at)
+
+
+def message(connect, reader, row, s, at):
+    text = fill(s['texts'][row['step']], row['first_name'])
+    with connect() as db:
+        send_id = _send_id(db, row)
+    target = ['--conversation', row['conversation']] if row['conversation'] else ['--profile', row['slug']]
+    code, out, err = reader('send', *target, '--text', text, '--send-id', send_id, '--yes', '--json')
+    sent = (out or {}).get('sent')
+    with connect() as db:
+        if sent:
+            _log(db, row['id'], row['step'], sent, at, out.get('error'), text, s['approved'], send_id)
+        if sent in ('sent', 'dry-run'):
+            if row['step'] == 'dm2':
+                db.execute("UPDATE linkedin_welcome_people SET state='done',why=NULL,updated_at=? WHERE id=?", (at, row['id']))
+                _log(db, row['id'], 'end', 'done', at)
+            else:
+                _move(db, row['id'], 'dm2', (_at(at) + dt.timedelta(days=DM2_DAYS)).isoformat(), at,
+                      conversation=out.get('conversationUrn') or row['conversation'])
+            return {'sent': row['id'], 'step': row['step'], 'outcome': sent}
+    return _failed(connect, row, code, out, err, at)
+
+
+# ------------------------------------------------------------------ what the owner sees
+
+def people(db, limit=100):
+    """The people in it, newest first: name, step, state, next time, why stopped."""
+    ensure(db)
+    return [dict(r) for r in db.execute('SELECT id,slug,name,step,state,due_at,started_at,invited_at,accepted_at,why '
+                                        'FROM linkedin_welcome_people ORDER BY started_at DESC,id DESC LIMIT ?', (limit,))]
+
+
+def activity_lines(db, limit):
+    """Activity: each invite and message it sent, or tried to, with how it went."""
+    if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='linkedin_welcome_steps'").fetchone():
+        return []
+    out = []
+    for r in db.execute("SELECT s.*,p.name FROM linkedin_welcome_steps s JOIN linkedin_welcome_people p ON p.id=s.person_id "
+                        "WHERE s.step IN ('invite','dm1','dm2') ORDER BY s.at DESC,s.id DESC LIMIT ?", (limit,)):
+        outcome, status = {'sent': ('done', i18n.t('Sent')), 'dry-run': ('done', i18n.t('Dry run')),
+                           'skipped': ('refused', i18n.t(WHY.get(r['why'], 'Not needed'))), 'failed': ('failed', i18n.t('Failed'))}.get(
+                               r['outcome'], ('failed', i18n.t('Unclear whether it went out')))
+        what = i18n.t('LinkedIn invite to {}', r['name']) if r['step'] == 'invite' else i18n.t('LinkedIn message to {}', r['name'])
+        out.append(activity_log._line('messages', f"welcome:{r['id']}", r['at'], what, outcome, status, where='LinkedIn',
+                                      by=i18n.t('LinkedIn welcome, approved once'), detail=activity_log._clip(r['text'] or '', 160) or None))
+    return out
+
+
+activity_log.register('messages', activity_lines)
