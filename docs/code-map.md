@@ -184,6 +184,9 @@ The full list, computed from the code: `python3 tests/test_architecture.py --own
     (`SERVICE_ROWS` in `dashboard/shell-core.js`; `tests/test_services.py`).
   - `machine/omarchy.py`: the current Omarchy theme's colors (`GET /api/omarchy-theme`), for Settings, General, This
     device, Omarchy theme (`dashboard/settings-omarchy.js`, painted by `paintOmarchy` in dashboard.html).
+  - `machine/app/inbox.py` (`InboxApp`): the Inbox tab (`GET /api/inbox`, `dashboard/inbox-view.js`), behind the
+    `inbox` flag: every mail and chat thread, newest first, with what came of it (its to-do, Answered, Waiting on them,
+    No action and the check's reason), paged by the newest message's time; plain code, no model call.
   - `machine/app/history.py` (`HistoryApp`): the history backfill's worker, when it may run and one step per source;
     after a mailbox's walk, `history_bookings` reads its held mail once more per `trip_notes.WALK_VERSION` for bookings,
     Personal mailboxes first, and queues booking-like mail without structured data for the model (`trip_notes.queue`);

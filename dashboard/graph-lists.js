@@ -1,3 +1,9 @@
+// Graph-only helpers (kept out of the first load): a row of sub-tabs, who sees a record, and Merge all's toast with its Undo
+// Sub-tabs, as in Fleet: a pill row over panes that are all drawn at once and shown one at a time. A badge only
+// counts what needs the owner (a source with a problem, friend requests), never a total.
+const subTabs=(label,attr,panes,current)=>html`<div class="sub-tabs" role="tablist" aria-label="${label}">${panes.map(p=>html`<button type="button" role="tab" ${attr}="${p.id}" aria-selected="${p.id===current}"><span class="ell">${p.label}</span>${p.badge?html` <span class="badge${p.warn?html` warn`:''}">${p.badge}</span>`:''}</button>`)}</div>`;
+const seenBy=(v,names)=>v==='only_you'?html`<span class="seen-by">${LOCK}Only you</span>`:v==='people'?html`<span class="seen-by">${LOCK}${names?.length?'Shared with '+namesLine(names):'Chosen teammates'}</span>`:html`<span class="seen-by">Team</span>`;
+function toastUnmerge(text,batch){toast(text);if(batch){$('#toast').append(htmlNodes(html` <button data-unmerge="${batch}">Undo</button>`));clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').classList.remove('show'),15000)}}  // one Undo for Merge all
 // When something last happened, as people say it (last contact, last signal; with ago()'s relativeFmt): just now, 5 minutes ago, 3 hours ago (the
 // same day), yesterday, 3 days ago, then a short date (Oct 29 or 29 Oct, with the year when it isn't this one), in the
 // owner's date locale. A day without a time of day (2026-11-10) never claims hours: today. sinceTime is the same as a

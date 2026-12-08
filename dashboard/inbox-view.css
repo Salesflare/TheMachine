@@ -1,0 +1,20 @@
+/*@lazy*/
+/* The Inbox (inbox-view.js): filters, then one row per conversation, like the Last check's rows */
+.ib-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 12px}
+.ib-channel{min-height:34px;border:0;border-radius:999px;background-color:var(--sunken);font-size:var(--fs-sm)}
+.ib-list{list-style:none;margin:0;padding:0}
+.ib-item{padding:10px 0;border-bottom:1px solid var(--border)}
+.ib-row{display:flex;align-items:baseline;gap:8px;width:100%;min-width:0;margin:0;padding:0;border:0;background:none;box-shadow:none;color:var(--text);font:inherit;text-align:left;cursor:pointer}
+.ib-row:hover .ib-what{text-decoration:underline}
+.ib-src .icon{display:inline-grid;width:16px;height:16px;vertical-align:-3px;border:0;border-radius:0;background:none;color:var(--faint)}
+.ib-src .icon>.via-ico{width:14px;height:14px}
+.ib-who{flex:none;max-width:40%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-weight:var(--fw-medium,600)}
+.ib-what{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--muted)}
+.ib-at{flex:none;font-size:var(--fs-xs);color:var(--faint);font-variant-numeric:tabular-nums}
+.ib-out{display:flex;align-items:center;gap:10px;min-height:28px;margin:4px 0 0 24px;font-size:var(--fs-xs);color:var(--muted)}
+.ib-out>span{flex:1;min-width:0;overflow-wrap:anywhere}
+.ib-out b{font-weight:var(--fw-medium,600);color:var(--text)}
+.ib-out a{color:inherit}
+.ib-strong{color:var(--text)}
+.ib-reply{flex:none;min-height:28px;padding:2px 12px;font-size:var(--fs-xs)}
+@media (max-width:640px){.ib-who{max-width:55%}.ib-out{margin-left:0}}

@@ -1039,6 +1039,7 @@ class NothingOutsideTheSealedFields(unittest.TestCase):
         # that a new one is looked at and one that is gone leaves this list
         RUN_TIME_KEYS = {
             'machine/app/follow_ups.py': (1, 'thread_id, channel_id, chat_id or conversation_id, picked in the line above'),
+            'machine/app/inbox.py': (1, 'a key of check_now.THREAD_FIELDS (thread_field)'),
             'machine/store/conversation.py': (2, 'a bound path made from conversation.CONTEXT_KEYS'),
             'machine/store/events.py': (1, 'a key of events.THREAD_KEYS (conversation_ids)'),
             'machine/store/review.py': (1, "channel_id, chat_id or conversation_id from the function's own `keys`"),
