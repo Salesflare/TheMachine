@@ -20,7 +20,7 @@ The watch never holds your Machine's address, cookies or credentials. Every requ
 
 ## Add a to-do by voice
 
-**Add a to-do** is the first button on the watch's main screen, and has its own tile. Press it, say or type what needs doing, and your Machine adds it as a to-do, as **New to-do** does in the app. **Added** shows its title, with **Undo** for a few minutes after.
+**Add a to-do** is the first button on the watch's main screen, and has its own tile. Press it and say what needs doing: the watch listens at once, and when you stop talking your Machine adds it as a to-do, as **New to-do** does in the app. **Added** shows its title, with **Undo** for a few minutes after. To type instead, press **Keyboard**. The first time, the watch asks for the microphone.
 
 Without your phone nearby, the watch keeps it and it goes to your Machine when your phone is back.
 

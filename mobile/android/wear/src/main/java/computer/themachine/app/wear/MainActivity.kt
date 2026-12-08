@@ -9,6 +9,7 @@ import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.os.Bundle
 import android.os.SystemClock
+import android.speech.SpeechRecognizer
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -24,7 +25,7 @@ import java.security.SecureRandom
 
 /**
  * Wear OS entry point for The Machine:
- * - Add a to-do by voice, the first and biggest button on Home (and its own tile): the system's speech input, then the
+ * - Add a to-do by voice, the first and biggest button on Home (and its own tile): our own Listening screen, then the
  *   words go to the Machine through the phone (queued on the watch while the phone is away), and Added shows the
  *   to-do's title with Undo.
  * - Full Talk live (sidebar Talk from Tile, main screen, or long-press side button; per-to-do Talk from detail screen).
@@ -54,8 +55,19 @@ class MainActivity : ComponentActivity() {
     private var micGranted by mutableStateOf(false)
     private var startRecordingAfterPermission = false
     private var pendingTalkAfterPermission: PendingTalkStart? = null
+    private var voiceAddAfterPermission = false
 
-    /** The system's speech input for Add a to-do: what the owner said becomes the to-do; nothing said goes back home. */
+    /** Add a to-do by voice in our own Listening screen; the end of speech adds it (VoiceAddSession). */
+    private val voiceAdd by lazy {
+        VoiceAddSession(
+            context = applicationContext,
+            add = { PhoneBridge.addTodo(applicationContext, it) },
+            setState = WatchStore::setAddState,
+            fallback = { startTextAdd() },
+        )
+    }
+
+    /** Wear's text input for Add a to-do: what the owner said or typed becomes the to-do; nothing goes back home. */
     private val speechLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         val said = VoiceAddInput.said(result.data)
         when {
@@ -65,7 +77,7 @@ class MainActivity : ComponentActivity() {
                 route = Route.Add
             }
             route == Route.Add && WatchStore.addState.value is AddUiState.Failed -> Unit // Try again, then back: stays
-            else -> route = Route.Home
+            else -> leaveAdd()
         }
     }
 
@@ -95,6 +107,10 @@ class MainActivity : ComponentActivity() {
                 )
             }
         }
+        if (voiceAddAfterPermission) {
+            voiceAddAfterPermission = false
+            if (!mic || !voiceAdd.start()) startTextAdd() // no mic for us: Wear's text input still listens
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -116,6 +132,7 @@ class MainActivity : ComponentActivity() {
                 val addState by WatchStore.addState.collectAsState()
 
                 BackHandler(enabled = route !is Route.Home) {
+                    if (route == Route.Add) leaveAdd()
                     route = when (route) {
                         is Route.TodoDetail -> Route.Todos
                         else -> Route.Home
@@ -148,6 +165,7 @@ class MainActivity : ComponentActivity() {
                                 route = Route.Home
                             },
                             onTryAgain = { startVoiceAdd() },
+                            onKeyboard = { startTextAdd() },
                         )
 
                         Route.Talk -> LiveTalkScreen(
@@ -268,10 +286,37 @@ class MainActivity : ComponentActivity() {
     }
 
     /**
-     * Add a to-do: Wear's text input at once (one press; voice, keyboard as fallback, a Send button), or the plain
-     * speech recognizer on a watch without it; the words go in speechLauncher.
+     * Add a to-do: one press listens at once in our own screen and the end of speech adds it. The first time it asks
+     * for the mic; without a recognizer or the mic, Wear's text input takes over.
      */
     private fun startVoiceAdd() {
+        route = Route.Add
+        if (!SpeechRecognizer.isRecognitionAvailable(this)) return startTextAdd()
+        if (!hasMicPermission()) {
+            voiceAddAfterPermission = true
+            permissionsLauncher.launch(arrayOf(Manifest.permission.RECORD_AUDIO))
+            return
+        }
+        if (!voiceAdd.start()) startTextAdd()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        if (voiceAdd.listening) leaveAdd() // the watch went dark or another app came up: stop listening
+    }
+
+    private fun leaveAdd() {
+        voiceAdd.cancel()
+        if (WatchStore.addState.value is AddUiState.Listening) WatchStore.setAddState(AddUiState.Idle)
+        route = Route.Home
+    }
+
+    /**
+     * Add a to-do by Wear's text input (voice, keyboard, a Send button), or the plain speech recognizer on a watch
+     * without it; the words go in speechLauncher.
+     */
+    private fun startTextAdd() {
+        voiceAdd.cancel()
         for (ask in listOf(VoiceAddInput.remoteInput(this), VoiceAddInput.speechRecognizer(this))) {
             try {
                 speechLauncher.launch(ask)

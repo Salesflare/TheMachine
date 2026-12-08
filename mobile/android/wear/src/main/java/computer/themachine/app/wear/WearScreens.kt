@@ -1,5 +1,6 @@
 package computer.themachine.app.wear
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -1540,8 +1541,9 @@ private fun recordingLabel(startedAt: String): String {
 }
 
 /**
- * Add a to-do: the short confirmation after the owner said it. Adding (with a line when it waits on the watch for the
- * phone), Added with the to-do's title, Undone, or why it wasn't added. Undo while it's new; Done goes home.
+ * Add a to-do: Listening (the words so far, a ring that grows with the voice, Keyboard), then the short confirmation:
+ * Adding (with a line when it waits on the watch for the phone), Added with the to-do's title, Undone, or why it
+ * wasn't added (Try again, Keyboard). Undo while it's new; Done goes home.
  */
 @Composable
 fun AddScreen(
@@ -1549,8 +1551,14 @@ fun AddScreen(
     onUndo: () -> Unit,
     onDone: () -> Unit,
     onTryAgain: () -> Unit,
+    onKeyboard: () -> Unit = {},
 ) {
+    if (state is AddUiState.Listening) {
+        ListeningScreen(state, onKeyboard)
+        return
+    }
     val heading = when (state) {
+        is AddUiState.Listening -> stringResource(R.string.add_listening)
         is AddUiState.Adding, AddUiState.Idle -> stringResource(R.string.add_adding)
         is AddUiState.Added, is AddUiState.Undoing -> stringResource(R.string.add_added)
         AddUiState.Undone -> stringResource(R.string.add_undone)
@@ -1645,6 +1653,7 @@ fun AddScreen(
                     label = { Text(text = stringResource(R.string.talk_try_again), fontWeight = FontWeight.SemiBold) },
                 )
             }
+            item { KeyboardButton(onKeyboard) }
         }
         item {
             OutlinedButton(
@@ -1654,4 +1663,61 @@ fun AddScreen(
             )
         }
     }
+}
+
+/** Listening for a to-do: a mic in a ring that grows with the voice, the words so far, and Keyboard. */
+@Composable
+private fun ListeningScreen(state: AddUiState.Listening, onKeyboard: () -> Unit) {
+    val ring by animateFloatAsState(state.level, label = "voice level")
+    WearListScreen {
+        item {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 4.dp, vertical = 4.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Box(modifier = Modifier.size(52.dp), contentAlignment = Alignment.Center) {
+                    Box(
+                        modifier = Modifier
+                            .size(36.dp + 16.dp * ring)
+                            .clip(CircleShape)
+                            .background(WearColors.Primary.copy(alpha = 0.2f + 0.4f * ring)),
+                    )
+                    Icon(
+                        painter = painterResource(R.drawable.ic_mic),
+                        contentDescription = null,
+                        tint = WearColors.Primary,
+                        modifier = Modifier.size(24.dp),
+                    )
+                }
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = stringResource(R.string.add_listening),
+                    color = WearColors.Primary,
+                    style = MaterialTheme.typography.titleSmall,
+                    textAlign = TextAlign.Center,
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = state.partial.ifEmpty { stringResource(R.string.add_prompt) },
+                    color = if (state.partial.isEmpty()) WearColors.OnSurfaceDim else WearColors.OnSurface,
+                    style = MaterialTheme.typography.titleMedium,
+                    textAlign = TextAlign.Center,
+                    maxLines = 4,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        item { KeyboardButton(onKeyboard) }
+    }
+}
+
+@Composable
+private fun KeyboardButton(onKeyboard: () -> Unit) {
+    OutlinedButton(
+        onClick = onKeyboard,
+        modifier = Modifier.fillMaxWidth(),
+        label = { Text(text = stringResource(R.string.add_keyboard)) },
+    )
 }

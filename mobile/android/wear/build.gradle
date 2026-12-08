@@ -10,7 +10,7 @@ android {
         applicationId "computer.themachine.app"
         minSdk = 33 // Wear OS 4
         targetSdk = rootProject.ext.targetSdkVersion
-        versionCode 100012
+        versionCode 100014
         versionName "1.0"
     }
 

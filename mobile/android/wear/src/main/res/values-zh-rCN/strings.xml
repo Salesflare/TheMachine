@@ -35,6 +35,8 @@
     <string name="todos_empty">已全部处理</string>
     <string name="todos_updating">正在更新…</string>
     <string name="add_todo">添加待办</string>
+    <string name="add_listening">正在聆听…</string>
+    <string name="add_keyboard">键盘</string>
     <string name="add_prompt">要做什么？</string>
     <string name="add_adding">正在添加…</string>
     <string name="add_added">已添加</string>

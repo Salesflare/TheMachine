@@ -35,6 +35,8 @@
     <string name="todos_empty">All clear</string>
     <string name="todos_updating">Updating…</string>
     <string name="add_todo">Add a to-do</string>
+    <string name="add_listening">Listening…</string>
+    <string name="add_keyboard">Keyboard</string>
     <string name="add_prompt">What needs doing?</string>
     <string name="add_adding">Adding…</string>
     <string name="add_added">Added</string>

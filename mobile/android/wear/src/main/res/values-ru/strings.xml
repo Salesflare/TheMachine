@@ -35,6 +35,8 @@
     <string name="todos_empty">Всё готово</string>
     <string name="todos_updating">Обновление…</string>
     <string name="add_todo">Добавить задачу</string>
+    <string name="add_listening">Слушаю…</string>
+    <string name="add_keyboard">Клавиатура</string>
     <string name="add_prompt">Что нужно сделать?</string>
     <string name="add_adding">Добавление…</string>
     <string name="add_added">Добавлено</string>

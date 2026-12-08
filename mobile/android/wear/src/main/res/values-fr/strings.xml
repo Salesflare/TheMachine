@@ -35,6 +35,8 @@
     <string name="todos_empty">Tout est à jour</string>
     <string name="todos_updating">Mise à jour…</string>
     <string name="add_todo">Ajouter une tâche</string>
+    <string name="add_listening">Écoute…</string>
+    <string name="add_keyboard">Clavier</string>
     <string name="add_prompt">Qu’y a-t-il à faire ?</string>
     <string name="add_adding">Ajout…</string>
     <string name="add_added">Ajoutée</string>
