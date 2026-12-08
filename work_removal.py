@@ -51,7 +51,6 @@ import portable
 import sources
 import task_sync
 import timeutil
-from machine import stamps
 from machine.store import entities, review_whys
 
 LOG = logging.getLogger('personal-assistant')
@@ -356,7 +355,6 @@ def purge(config, account_ids, store=None, keep=(), fleets=None):
         for kind, values in (('message', events), ('decision', decisions), ('todo', cards), ('job', jobs), ('account', gone_accounts)):
             deletion_reach.gone(db, kind, values)
         change_log.prune(db)  # what the notes and promises that went said before (a lesson held back keeps its own)
-        stamps.removed(db)  # a build computing from before this, even with no person yet to remove, publishes nothing
         dropped = {table: ids - _file_rows(db, tables).get(table, set()) for table, ids in held.items()}
         db.execute('COMMIT')
         counts['events'], counts['cards'] = len(events), len(cards)
@@ -444,11 +442,10 @@ def _forget_google(config, removed, run=None):
     return gone
 
 
-def remove(config_path, domains=(), companies=(), restart=None, store=None, run=None, ask=None, fleet_id=None, saved=None):
+def remove(config_path, domains=(), companies=(), restart=None, store=None, run=None, ask=None, fleet_id=None):
     """The whole removal: backup, accounts out of config.json with their own sign-ins (gog keyring, Outlook token
     file; personal ones stay), their data deleted, a note for settle, then restart() (when given). fleet_id: the Work
-    Fleet left (fleet_ids), so another Work Fleet's grant history and kept decisions stay. saved: called once config.json
-    no longer has them, before their data goes (the running app's config follows it: follow_config). Returns
+    Fleet left (fleet_ids), so another Work Fleet's grant history and kept decisions stay. Returns
     {accounts: [{id, service, email}], events, cards, drafts, graph, secrets, signins, backup, kept_days}."""
     import onboarding
     config_path = Path(config_path)
@@ -486,8 +483,6 @@ def remove(config_path, domains=(), companies=(), restart=None, store=None, run=
             os.close(fd)
     out['secrets'] = len(_drop_secrets(config, found, unlink=False))
     onboarding.save(config_path, config, by='admin')
-    if saved:
-        saved()  # the running config leaves them before their data goes: no Graph try builds from them again
     # Never remove a credential file before the configuration that stops using it was saved.
     _drop_secrets({**config, 'credentials': credentials}, found)
     outlook = {_credential(a) for a in found if a.get('transport') == 'graph'} - {_credential(k) for k in config['accounts']}

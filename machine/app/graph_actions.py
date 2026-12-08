@@ -693,24 +693,24 @@ class GraphActionsApp:
         for Python; in this one where no child can run. keep: no build while nothing it reads changed since the last one
         here (graph_setup.unchanged: the database's change counters, the config and the owner's Fleets), for up to
         GRAPH_KEEP_SECONDS, after which a build counts the time gone by: {'skipped': True}."""
-        args = (running_config(self), now(), self.fleet_addresses(), self.fleet_circles())
-        inputs = _inputs(args[0], args)
+        args = (self.config, now(), self.fleet_addresses(), self.fleet_circles())
+        saved = getattr(self, 'config_path', None)  # each try builds from the owner config.json has (graph_setup.build)
+        inputs = _inputs(args, graph_setup.owner_config(args[0], saved)[1])
         kept = self.__dict__.get('graph_mark')
         if keep and kept and kept[0] == inputs and time.monotonic() - kept[2] < GRAPH_KEEP_SECONDS:
             with self.store.connect() as db:
                 if graph_setup.unchanged(db, kept[1]):
                     return {'skipped': True}
         self.graph_mark = None
-        used = []  # each try's config, the one that published last
-        built = apart_tries(self, args, lock_last, used) if apart else None
+        # each try in a child of its own, which reads config.json's owner itself: the same tries as here
+        built = graph_setup.build(None, *args, True, lock_last, run=lambda locked: graph_apart.run(
+            self.store, *args, history=True, lock_last=locked, tries=0 if locked else 1, saved=saved)) if apart else None
         if built is None:
             with self.store.connect() as db:
                 db.isolation_level = None  # graph.build runs its own transaction
-                # each try asks the running config again, and config.json's owner identities hold till its publish
-                built = graph.build(db, lambda: running_config(self), *args[1:], history=True, lock_last=lock_last,
-                                    saved=getattr(self, 'config_path', None), used=used)
-        # the config the published try built from: never one from before its retries
-        self.graph_mark = (_inputs(used[-1], args) if used else inputs, built.get('mark'), time.monotonic()) if isinstance(built, dict) else None
+                built = graph.build(db, *args, history=True, lock_last=lock_last, saved=saved)
+        # the owner the published try built from: never the one from before its retries
+        self.graph_mark = (_inputs(args, built.get('identity')), built.get('mark'), time.monotonic()) if isinstance(built, dict) else None
         return built
 
     def graph_event_lines(self, event_ids, keep_order=False):
@@ -1529,41 +1529,7 @@ class GraphActionsApp:
         return crm_fixes.CALLING.get(region or '')
 
 
-def _inputs(config, args):
-    """What graph_build's keep compares: the config a build used and the owner's Fleets."""
-    return hashlib.blake2b(json.dumps([config, args[2], args[3]], sort_keys=True, default=_plain).encode(), digest_size=16).digest()
-
-
-def running_config(app):
-    """The running config, after it took in what config.json says now (follow_config, as the review worker does: an
-    account removed by any writer, another process too, leaves it). Best effort: as it is when that can't run."""
-    follow = getattr(type(app), 'follow_config', None)
-    if follow is not None:
-        try:
-            follow(app)
-        except Exception as error:  # noqa: BLE001 - the publish check (graph_setup.build saved) still holds
-            LOG.warning('graph config follow error=%s', type(error).__name__)
-    return app.config
-
-
-def apart_tries(app, args, lock_last, used=None):
-    """graph.build's tries, each in a child of its own with the running config as it is then (a child holds a copy:
-    one from before a sign-in was removed never builds a retry), and config.json's owner identities as they were
-    when it was read: changed before its publish, it publishes nothing. None when no child can build."""
-    saved = getattr(app, 'config_path', None)
-    last = graph.BUILD_TRIES + (1 if lock_last else 0)
-    for i in range(last):
-        locked = lock_last and i == last - 1  # the last try holds the lock throughout
-        at = graph_setup.saved_identity(saved)
-        config = running_config(app) if i else args[0]
-        if graph_setup.left_behind(config, saved):
-            raise graph.Outdated()  # an account config.json no longer has is still running: the config follows first
-        if used is not None:
-            used.append(config)
-        try:
-            return graph_apart.run(app.store, config, *args[1:], history=True, lock_last=locked, tries=0 if locked else 1,
-                                   saved=saved, saved_at=at)
-        except graph.Outdated:
-            if i == last - 1:
-                raise
-    return None
+def _inputs(args, identity):
+    """What graph_build's keep compares: the config but its owner (whose digest, identity, is config.json's), the Fleets."""
+    rest = {k: v for k, v in args[0].items() if k not in graph_setup.IDENTITY}
+    return hashlib.blake2b(json.dumps([rest, args[2], args[3], identity], sort_keys=True, default=_plain).encode(), digest_size=16).digest()

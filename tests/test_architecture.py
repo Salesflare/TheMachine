@@ -691,32 +691,6 @@ class Architecture(unittest.TestCase):
                     self.assertEqual(len(modules), 1, f'{table} is created in {sorted(modules)}. One module owns a table '
                                                       'and creates it in its ensure(db); the others call that.')
 
-    def test_every_writer_that_takes_accounts_out_saves_config_json_before_their_data_goes(self):
-        """A Graph build reads who the owner is from the running config, which follows config.json (follow_config), and
-        a try never publishes when config.json's owner changed under it or still lists an account it lost
-        (machine/graph/setup.py build). So every writer that takes accounts out of a config (config['accounts'] or
-        saved['accounts'] set) and removes their data (a purge or a replay) saves config.json before the data goes."""
-        saves, removals = {'save', 'save_config'}, {'purge', 'replay', 'settle'}
-        wrong, found = [], 0
-        for name in python_files(tests=False):
-            source = (ROOT / name).read_text(encoding='utf-8')
-            if "['accounts'] =" not in source:
-                continue
-            for node in nodes(name):
-                if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
-                    continue
-                calls = [(c.lineno, c.func.attr if isinstance(c.func, ast.Attribute) else getattr(c.func, 'id', ''))
-                         for c in ast.walk(node) if isinstance(c, ast.Call)]
-                takes = any(isinstance(t, ast.Subscript) and isinstance(t.slice, ast.Constant) and t.slice.value == 'accounts'
-                            for n in ast.walk(node) if isinstance(n, ast.Assign) for t in n.targets)
-                gone = [line for line, f in calls if f in removals]
-                if takes and gone:
-                    found += 1
-                    if not any(f in saves and line < min(gone) for line, f in calls):
-                        wrong.append(f'{name}:{node.lineno} {node.name}')
-        self.assertGreaterEqual(found, 2, 'the scan finds work_removal.remove and the restore\'s removal')
-        self.assertEqual(wrong, [])
-
     def test_every_table_the_graph_setup_reads_moves_the_publish_fence(self):
         """The Graph setup (machine/graph/setup.py prepare, and all it calls in graph.py, own_addresses.py and itself)
         reads the owner's identities before the build's snapshot opens: each table it reads is in graph.GRAPH_WATCHED,
@@ -746,9 +720,9 @@ class Architecture(unittest.TestCase):
         read = set(re.findall(r'\b(?:FROM|JOIN)\s+([a-z_][a-z0-9_]*)\b', ' '.join(text))) - {
             'json_each', 'pragma_table_info', 'sqlite_master', 'graph_edits'}  # graph_edits: the fence itself
         # org_profiles: an enrichment cache whose unusable rows the setup clears; nothing about the owner comes from it
-        self.assertTrue({'own_address_choices', 'owner_numbers', 'manual_nodes'} <= read, read)  # the scan finds them
+        self.assertTrue({'own_address_choices', 'owner_numbers', 'own_domains'} <= read, read)  # the scan finds them
         self.assertEqual(sorted(read - set(graph.GRAPH_WATCHED) - {'org_profiles'}), [])
-        self.assertEqual(sorted(set(setup.OWNER_TABLES) - set(graph.GRAPH_WATCHED)), [])
+        self.assertEqual(sorted(set(graph.OWNER_TABLES) - set(graph.GRAPH_WATCHED)), [])
 
     def test_only_the_owner_writes_a_table(self):
         creates, writes = schema_and_writes()

@@ -530,8 +530,7 @@ class FleetApp:
         if not getattr(self, 'config_path', None):
             raise OwnerError('This service cannot save its settings')
         result = work_removal.remove(self.config_path, item.get('domains') or [], item.get('companies') or [], store=self.store,
-                                     fleet_id=item.get('fleet_id'),  # the Fleet left: another Work Fleet's history stays
-                                     saved=self.follow_config)  # the running config leaves its accounts before their data goes
+                                     fleet_id=item.get('fleet_id'))  # the Fleet left: another Work Fleet's history stays
         LOG.info('work removal accounts=%s events=%s cards=%s', len(result['accounts']), result['events'], result['cards'])
         if result['accounts']:
             result['restarting'] = restart_self(5)

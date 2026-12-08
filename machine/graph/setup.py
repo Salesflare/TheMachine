@@ -24,10 +24,6 @@ GRAPH_INPUTS = tuple(sorted({
     'owner_numbers', 'person_facts', 'person_photos', 'person_profiles', 'project_org_backfill', 'promises', 'share_private',
     'share_threads', 'side_rule', 'suggestions'}))
 INPUT_COUNTERS = ('events_shared', *GRAPH_INPUTS)
-# What the setup reads to know the owner (graph.Owner, own_addresses.py): in graph.GRAPH_WATCHED, so whatever writes them
-# (a sync keeping a linked number, Settings, the setup itself) moves the publish fence; made before their triggers, so a
-# table's first row counts too (owner_numbers last: graph.SCHEMA makes it with the store). tests/test_architecture.py fails when the setup reads a table not watched.
-OWNER_TABLES = ('own_addresses', 'own_address_choices', 'own_address_fetched', 'own_domains', 'owner_numbers')
 
 
 def learn_sent(owner, sent_by):
@@ -38,18 +34,20 @@ def learn_sent(owner, sent_by):
             owner.names |= names - {None, ''}
 
 
-def prepare(db, config, signals, team, now, locked, fence=None):
-    """The setup, in the build's transaction when locked (all of it, as every build once was). Returns (graph.Owner, how
-    far its own writes moved graph_edits: the publish fence counts those as the build's own). fence: graph_edits before
-    the signals were read (before_signals); an edit or removal since then stops the setup before it writes anything
-    derived from them (Outdated: the build reads them again)."""
+def prepare(db, config, signals, team, now, locked, fence=None, still=None):
+    """The setup, in the build's transaction when locked. Returns (graph.Owner, how far its own writes moved graph_edits:
+    the publish fence counts those as the build's own). Its writes are the owner's detected addresses and a cache's
+    cleanup, both made again by any build; folding a person into About you, which the owner sees, waits for the publish
+    (graph._build_in). fence: graph_edits before the signals were read (before_signals); still: config.json's owner as
+    this try read it (setup.build): an edit, a removal or a change there since stops the setup before it writes
+    (Outdated: the build reads them again)."""
     ours = 0
     found = own_addresses.evidence(config, signals)
     if locked or unusable_profiles(db) or own_addresses.unsaved(  # the counters: before_signals
             db, own_addresses.detect(config, own_addresses.fetched(db, config), found, team)):
         if not locked:
             db.execute('BEGIN IMMEDIATE')
-        start = _fenced(db, locked, fence, ours)
+        start = _fenced(db, locked, fence, ours, still)
         own_addresses.refresh(db, config, signals, team, now, found)  # the owner's own addresses, before anyone is told apart from them
         graph._drop_unusable_profiles(db)
         ours += graph._edits(db) - start
@@ -60,14 +58,8 @@ def prepare(db, config, signals, team, now, locked, fence=None):
         owner.learn(signals)
     else:
         learn_sent(owner, found['sent_by'])
-    if locked or graph.self_records(db, owner):
-        if not locked:
-            db.execute('BEGIN IMMEDIATE')
-        start = _fenced(db, locked, fence, ours)
-        graph.fold_self_records(db, owner, now)  # a person made from the owner's own address goes into About you (2026-10-26)
-        ours += graph._edits(db) - start
-        if not locked:
-            db.execute('COMMIT')
+    for identifier in graph.self_records(db, owner) if graph._table(db, 'person_edits') else ():  # what folding them in at the publish gives the owner, counted already
+        owner.phones.update(graph.self_record_numbers(db.execute('SELECT fields FROM person_edits WHERE identifier=?', (identifier,))))
     return owner, ours
 
 
@@ -75,66 +67,44 @@ def prepare(db, config, signals, team, now, locked, fence=None):
 IDENTITY = ('accounts', 'owner_emails', 'not_owner_emails', 'owner_phones', 'owner_name')
 
 
-def build(db, config, now, team, kin, history, lock_last, tries=None, saved=None, saved_at=None, used=None):
+def build(db, config, now, team, kin, history, lock_last, tries=None, saved=None, run=None):
     """graph.build's tries: BUILD_TRIES (tries) computed from a read snapshot, then one under the write lock throughout
     (unless lock_last=False: Outdated). The connection carries no authorizer of its own: an unlocked try guards its
-    computing with reads_only and lifts it after. config: or a function returning the running one, asked again at each
-    try. saved: config.json's path: a try whose owner identities there (IDENTITY) changed while it computed never
-    publishes (Outdated), so a sign-in any writer removed, another process too, never comes back with an older copy.
-    saved_at: what saved held when the caller read config (a child's one try). used: gets each try's config, the
-    winning one last (what the caller's keep compares)."""
+    computing with reads_only and lifts it after. saved: config.json's path: each try builds from the owner identities
+    it reads there (IDENTITY) and publishes only when they are the same right before its publish, locked or not, so a
+    sign-in any writer removed never comes back. run(locked): one try elsewhere (a child of its own, graph_apart.py:
+    it reads config.json itself), None when it can't. The summary's identity: the digest the published try built from."""
     tries = graph.BUILD_TRIES if tries is None else tries
-    current = config if callable(config) else lambda: config
     last = tries + (1 if lock_last or not tries else 0)
     for i in range(last):
         locked = i == tries
-        at = saved_at if i == 0 and saved_at is not None else saved_identity(saved)
-        built_from = current()
-        if left_behind(built_from, saved):
-            raise graph.Outdated()  # the running config still has an account config.json no longer has: it follows first
-        if used is not None:
-            used.append(built_from)
         try:
-            return graph._build(db, built_from, now, team, kin, locked=locked, history=history,
-                                still=None if saved is None else lambda: saved_identity(saved) == at)
+            if run is not None:
+                return run(locked)
+            built_from, digest = owner_config(config, saved)
+            built = graph._build(db, built_from, now, team, kin, locked=locked, history=history,
+                                 still=None if saved is None else lambda: owner_config(config, saved)[1] == digest)
+            return {**built, 'identity': digest}
         except graph.Outdated:
             if i == last - 1:
                 raise
     raise graph.Outdated()
 
 
-def identity(config):
-    """A digest of who the config says the owner is (IDENTITY)."""
+def owner_config(config, path):
+    """(config with its owner identities (IDENTITY) as config.json at path has them now, none it lacks, and their
+    digest): config as it is without a path or a readable file."""
     import hashlib
-    part = {k: config.get(k) for k in IDENTITY} if isinstance(config, dict) else None
-    return hashlib.blake2b(json.dumps(part, sort_keys=True, default=str).encode(), digest_size=16).hexdigest()
-
-
-def left_behind(config, path):
-    """Whether config lists an account config.json at path no longer has (removed by any writer, the running config not
-    caught up yet). Accounts only the running config has (being set up) are no reason; an unreadable file is none."""
     import os
-    if not isinstance(path, (str, os.PathLike)) or not isinstance(config, dict):
-        return False
     try:
-        with open(path, encoding='utf-8') as handle:
-            saved = json.load(handle)
-        kept = {a.get('id') for a in saved.get('accounts') or [] if isinstance(a, dict)}
-    except (OSError, ValueError, AttributeError):
-        return False
-    return any(isinstance(a, dict) and a.get('id') not in kept for a in config.get('accounts') or [])
-
-
-def saved_identity(path):
-    """identity() of config.json as saved at path now; None without a path or a readable file (nothing to compare)."""
-    import os
-    if not isinstance(path, (str, os.PathLike)):
-        return None
-    try:
-        with open(path, encoding='utf-8') as handle:
-            return identity(json.load(handle))
-    except (OSError, ValueError):
-        return None
+        if isinstance(path, (str, os.PathLike)):
+            with open(path, encoding='utf-8') as handle:
+                saved = json.load(handle)
+            config = {**{k: v for k, v in config.items() if k not in IDENTITY}, **{k: saved[k] for k in IDENTITY if k in saved}}
+    except (OSError, ValueError, TypeError):
+        pass
+    part = {k: config.get(k) for k in IDENTITY}
+    return config, hashlib.blake2b(json.dumps(part, sort_keys=True, default=str).encode(), digest_size=16).hexdigest()
 
 
 def temp_tables(db):
@@ -161,11 +131,11 @@ def end(db, temps):
             db.execute(f'PRAGMA foreign_keys={1 if keys else 0}')
 
 
-def _fenced(db, locked, fence, ours):
+def _fenced(db, locked, fence, ours, still=None):
     """graph_edits now, in the setup's write; Outdated when anything but the setup's own writes moved it since the
-    signals were read."""
+    signals were read, or config.json's owner changed since the try read it."""
     edits = graph._edits(db)
-    if not locked and fence is not None and edits != fence + ours:
+    if not locked and fence is not None and edits != fence + ours or (still and not still()):
         raise graph.Outdated()  # rolled back as the try ends (end)
     return edits
 
@@ -181,7 +151,7 @@ def unwatched(db):
     """Whether a counter a build needs is missing (graph_edits' and those of GRAPH_INPUTS): made in the setup's write."""
     tables = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
     made = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='trigger'")}
-    if not set(OWNER_TABLES[:-1]) <= tables or 'graph_edits' not in tables or 'data_stamps' not in tables or not db.execute('SELECT 1 FROM graph_edits WHERE id=1').fetchone():
+    if not set(graph.OWNER_TABLES[:-1]) <= tables or 'graph_edits' not in tables or 'data_stamps' not in tables or not db.execute('SELECT 1 FROM graph_edits WHERE id=1').fetchone():
         return True
     return any(f'graph_edit_{t}_insert' not in made for t in graph.GRAPH_WATCHED if t in tables) \
         or any(f'stamp_{t}_insert' not in made for t in GRAPH_INPUTS if t in tables) \

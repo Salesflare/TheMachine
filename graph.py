@@ -1037,13 +1037,14 @@ def owner_tz(config):
 # graph committed meanwhile (GRAPH_WATCHED, counted in graph_edits) makes the computed graph older than that edit:
 # computed again, BUILD_TRIES times at most, then once under the write lock throughout, as every build did before.
 BUILD_TRIES = 2
+# What the setup reads to know the owner (Owner, own_addresses.py), made before their triggers (owner_numbers: SCHEMA)
+OWNER_TABLES = ('own_addresses', 'own_address_choices', 'own_address_fetched', 'own_domains', 'owner_numbers')
 # The owner's edits a build must never overwrite with an older graph: the ones made right in the graph's own tables
 # (a merge, a removal, a CRM owner) and the owner's choices it is made from. Only low-churn tables: a sync's new
 # events, the review's labels and enrichment are not overwritten by a build either, and are in the next one.
 GRAPH_WATCHED = ('graph_nodes', 'graph_same', 'graph_merges', 'graph_names', 'graph_relations', 'identity_names', 'manual_nodes',
                  'org_edits', 'person_edits', 'person_orgs', 'person_roles', 'project_people', 'projects', 'forgotten_people',
-                 'graph_resources', 'hidden_domains', 'record_owners',  # and below, the owner's own identities the setup reads (tests/test_architecture.py)
-                 'own_addresses', 'own_address_choices', 'own_address_fetched', 'own_domains', 'owner_numbers')
+                 'graph_resources', 'hidden_domains', 'record_owners', *OWNER_TABLES)  # tests/test_architecture.py
 
 
 class Outdated(Exception):
@@ -1151,7 +1152,7 @@ def _build_in(db, config, now, team, kin, locked, history=False, still=None):
     signals = _signals(db, horizon)  # one statement: its own snapshot, no lock
     # History counts toward people and organizations only (machine/store/graph_history.py); the owner's own addresses,
     # projects and unnamed work stay from signals
-    owner, ours = setup.prepare(db, config, signals, team, now, locked, fence)  # writes only what changed (machine/graph/setup.py)
+    owner, ours = setup.prepare(db, config, signals, team, now, locked, fence, still)  # writes only what changed (machine/graph/setup.py)
     if not locked:
         db.execute('BEGIN')  # deferred: its first read below is the snapshot all of this build is computed from
         if (seen := _edits(db)) != fence + ours:
@@ -1207,8 +1208,10 @@ def _build_in(db, config, now, team, kin, locked, history=False, still=None):
     if not locked:  # the publish: a moment under the write lock, and only when nothing it was computed from changed
         db.execute('COMMIT')
         db.execute('BEGIN IMMEDIATE')
-        if _edits(db) != seen or (still and not still()):  # still: the owner's identities as saved, unchanged (setup.build)
+        if _edits(db) != seen:
             raise Outdated()
+    if still and not still():  # config.json's owner changed since this try read it (setup.build): rolled back
+        raise Outdated()
     pre = setup.counters(db)
     side_rows = side_changes(db, nodes, now)
     if side_rows is not None:
@@ -1223,6 +1226,7 @@ def _build_in(db, config, now, team, kin, locked, history=False, still=None):
     mailings.publish(db, nodes)  # Hidden senders, under People
     db.execute('INSERT OR REPLACE INTO graph_state(id,built_at,signals,took_ms) VALUES(1,?,?,?)', (now, len(signals), took))
     fill_orgs(db, now)  # projects with no organization yet get their people's, where that is clear
+    fold_self_records(db, owner, now)  # a person made from the owner's own address goes into About you, when published (setup.prepare)
     mark = setup.mark(before, pre, setup.counters(db))
     db.execute('COMMIT')
     lap('publish')
@@ -2646,11 +2650,19 @@ def self_records(db, owner):
     return sorted({r[0] for r in db.execute("SELECT identifier FROM manual_nodes WHERE kind='person'") if owner.has(r[0])})
 
 
+def self_record_numbers(rows):
+    """The numbers the owner gave a person made from their own address (person_edits rows): theirs once folded in."""
+    for row in rows:
+        try:
+            yield from (d for d in (re.sub(r'\D', '', str(n)) for n in (json.loads(row['fields']).get('phones') or {}).get('added') or ()) if len(d) >= 8)
+        except (TypeError, ValueError, AttributeError):
+            pass
+
+
 def fold_self_records(db, owner, now):
     """A person the owner made from one of their own addresses or numbers (New person, an import) goes into About you:
-    each row about it is backed up first (self_record_backups, kept on this Machine), the numbers the owner gave it
-    become theirs, its facts are about the owner, and the rest goes, Keep private too. Runs with each build; nothing to
-    do is one quick look. Returns how many records were folded in."""
+    each row about it backed up first (self_record_backups, kept on this Machine), the numbers given it theirs, its facts
+    about the owner, the rest gone, Keep private too. In each build's publish. Returns how many were folded in."""
     mine = self_records(db, owner)
     for identifier in mine:
         backup = {}
@@ -2660,16 +2672,9 @@ def fold_self_records(db, owner, now):
                 if rows:
                     backup.setdefault(table, []).extend(rows)
         db.execute('INSERT INTO self_record_backups(identifier,rows,at) VALUES(?,?,?)', (identifier, json.dumps(backup, default=str), now))
-        for row in backup.get('person_edits', ()):
-            try:
-                added = (json.loads(row['fields']).get('phones') or {}).get('added') or ()
-            except (TypeError, ValueError, AttributeError):
-                added = ()
-            for number in added:
-                digits = re.sub(r'\D', '', str(number))
-                if len(digits) >= 8:
-                    db.execute('INSERT OR IGNORE INTO owner_numbers(number,source,at) VALUES(?,?,?)', ('+' + digits, 'about_you', now))
-                    owner.phones.add(digits)
+        for digits in self_record_numbers(backup.get('person_edits', ())):
+            db.execute('INSERT OR IGNORE INTO owner_numbers(number,source,at) VALUES(?,?,?)', ('+' + digits, 'about_you', now))
+            owner.phones.add(digits)
         for table, column in SELF_TABLES:
             if _table(db, table):
                 db.execute(f'DELETE FROM {table} WHERE {column}=?', (identifier,))  # not a change: kept whole in self_record_backups

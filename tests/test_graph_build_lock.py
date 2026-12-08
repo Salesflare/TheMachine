@@ -213,55 +213,88 @@ class Lock(unittest.TestCase):
             self.assertEqual(db.execute("SELECT name FROM temp.sqlite_master WHERE name LIKE 'fold%'").fetchall(), [])
             self.assertEqual(db.execute('PRAGMA foreign_keys').fetchone()[0], 1)  # on again after
 
-    def test_a_retry_builds_from_the_config_as_it_is_then(self):
+    def config_file(self, config):
+        import json
+        import tempfile
+        folder = tempfile.mkdtemp()
+        self.addCleanup(__import__('shutil').rmtree, folder)
+        path = os.path.join(folder, 'config.json')
+        self.save_config(path, config)
+        return path
+
+    def save_config(self, path, config):
+        import json
+        with open(path, 'w') as handle:
+            json.dump(config, handle)
+
+    def test_each_try_builds_from_the_owner_config_json_has_and_publishes_only_while_it_still_does(self):
         from machine.graph import setup as graph_setup
         self.build()
         removed = {**tg.CONFIG, 'accounts': [a for a in tg.CONFIG['accounts'] if a.get('id') != 'work']}
-        configs, seen = iter([tg.CONFIG, removed, removed]), []
-        real = graph_setup.prepare
+        path = self.config_file(tg.CONFIG)
+        seen, real = [], graph_setup.prepare
 
         def prepare(db, config, *args):
             seen.append([a.get('id') for a in config['accounts']])
             return real(db, config, *args)
 
-        def rename(other, n):
-            if n == 1:  # a sign-in is removed while the first try computes: its purge moves the fence
-                other.execute('UPDATE graph_nodes SET name=? WHERE id=?', ('Kimberly Lee', KIM))
-        hook, calls = self.during(rename)
-        with hook, patch.object(graph_setup, 'prepare', prepare), self.store.connect() as db:
-            db.isolation_level = None
-            graph.build(db, lambda: next(configs), NOW.isoformat())
-        self.assertEqual(len(seen), 2)
-        self.assertIn('work', seen[0])
-        self.assertNotIn('work', seen[1])  # the retry: the running config, never the copy the first try had
+        for locked in (False, True):
+            with self.subTest(locked=locked):
+                self.save_config(path, tg.CONFIG)
+                seen.clear()
 
-    def test_a_sign_in_removed_from_config_json_meanwhile_is_never_built_from_again(self):
-        import json
-        import tempfile
-        self.build()
-        folder = tempfile.mkdtemp()
-        self.addCleanup(__import__('shutil').rmtree, folder)
-        path = os.path.join(folder, 'config.json')
-        removed = {**tg.CONFIG, 'accounts': [a for a in tg.CONFIG['accounts'] if a.get('id') != 'work']}
-        with open(path, 'w') as handle:
-            json.dump(tg.CONFIG, handle)
-        running, used = [tg.CONFIG], []
+                def remove(other, n):
+                    if n == 1:  # any writer, another process too, takes the sign-in out while the first try computes
+                        self.save_config(path, removed)
+                hook, calls = self.during(remove)
+                with hook, patch.object(graph_setup, 'prepare', prepare), self.store.connect() as db:
+                    db.isolation_level = None
+                    if locked:  # the one try, under the lock throughout: rolled back, nothing published
+                        with self.assertRaises(graph.Outdated):
+                            graph.build(db, tg.CONFIG, NOW.isoformat(), saved=path, tries=0)
+                        built = graph.build(db, tg.CONFIG, NOW.isoformat(), saved=path, tries=0)
+                    else:
+                        built = graph.build(db, tg.CONFIG, NOW.isoformat(), saved=path)
+                self.assertIn('work', seen[0])
+                self.assertNotIn('work', seen[-1])  # the next try: the owner config.json has, never the running copy's
+                self.assertEqual(len(calls), 2)
+                self.assertEqual(built['identity'], graph_setup.owner_config(tg.CONFIG, path)[1])
 
-        def remove(other, n):
-            if n == 1:  # saved by any writer while the first try computes; the running config follows it
-                with open(path, 'w') as handle:
-                    json.dump(removed, handle)
-                running[0] = removed
-        hook, calls = self.during(remove)
-        with hook, self.store.connect() as db:
-            db.isolation_level = None
-            graph.build(db, lambda: running[0], NOW.isoformat(), saved=path, used=used)
-        self.assertEqual(len(calls), 2)  # the first try never published: config.json's owner changed under it
-        self.assertEqual(used, [tg.CONFIG, removed])
-        running[0] = tg.CONFIG  # a running config that has not caught up: no try builds from it
-        with self.store.connect() as db, self.assertRaises(graph.Outdated):
-            db.isolation_level = None
-            graph.build(db, lambda: running[0], NOW.isoformat(), saved=path)
+    def test_a_contact_from_an_alias_removed_after_the_signals_were_read_is_never_folded_into_about_you(self):
+        """Folding a person into About you is a publish of what the try's owner was: an alias taken out of config.json
+        right after the signals were read leaves the try Outdated, and the contact stays (after a clean build too)."""
+        path, real = self.config_file(tg.CONFIG), graph._signals
+        for locked in (True, False):
+            with self.subTest(locked=locked):
+                alias = f'alias{int(locked)}@acme.com'
+                with_alias = {**tg.CONFIG, 'owner_emails': [alias]}
+                self.save_config(path, with_alias)
+                with self.store.connect() as db:  # the alias is known as the owner's first: only the fold is left to do
+                    db.isolation_level = None
+                    graph.build(db, with_alias, NOW.isoformat(), saved=path)
+                with self.store.connect() as db:
+                    db.execute("INSERT INTO manual_nodes(identifier,kind,name,created_at) VALUES(?,'person','Ann Alias',?)",
+                               ('email:' + alias, NOW.isoformat()))  # made before New person checked for the owner's own
+                read = []
+
+                def signals(db, horizon):
+                    got = real(db, horizon)
+                    if not read:  # the alias goes right after the first try read the signals
+                        self.save_config(path, tg.CONFIG)
+                    read.append(1)
+                    return got
+                with patch.object(graph, '_signals', signals), self.store.connect() as db:
+                    db.isolation_level = None
+                    if locked:
+                        with self.assertRaises(graph.Outdated):
+                            graph.build(db, with_alias, NOW.isoformat(), saved=path, tries=0)
+                    else:  # the retry builds from the owner without the alias
+                        graph.build(db, with_alias, NOW.isoformat(), saved=path)
+                with self.store.connect() as db:
+                    db.isolation_level = None
+                    graph.build(db, with_alias, NOW.isoformat(), saved=path)  # a clean build
+                    self.assertEqual([r[0] for r in db.execute('SELECT name FROM manual_nodes WHERE identifier=?', ('email:' + alias,))], ['Ann Alias'])
+                    self.assertEqual(db.execute("SELECT COUNT(*) FROM self_record_backups").fetchone()[0], 0)
 
     def test_a_callers_own_authorizer_stays_on_a_locked_build(self):
         asked = []
