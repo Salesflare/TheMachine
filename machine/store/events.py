@@ -308,8 +308,8 @@ def forget_copied(db, kinds, accounts):
             db.execute('DELETE FROM "' + table + '" WHERE event_id IN (SELECT id FROM events WHERE ' + which + ')', args)
         elif 'account_id' in columns and accounts:
             db.execute('DELETE FROM "' + table + '" WHERE account_id IN (' + ','.join('?' * len(accounts)) + ')', accounts)
-    db.execute('DELETE FROM events WHERE ' + which, args)
-    stamps.removed(db)  # a Graph build computing meanwhile never publishes them back
+    if db.execute('DELETE FROM events WHERE ' + which, args).rowcount:
+        stamps.removed(db)  # a Graph build computing meanwhile never publishes them back (nothing gone: no fence)
     return True
 
 
