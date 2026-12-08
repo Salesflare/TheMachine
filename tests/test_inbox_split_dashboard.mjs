@@ -1,0 +1,122 @@
+import assert from 'node:assert/strict';
+import {spawnSync} from 'node:child_process';
+import {readFileSync} from 'node:fs';
+import {createServer} from 'node:http';
+import {fileURLToPath} from 'node:url';
+import {dashboardPage} from './dashboard-page.mjs';
+const {chromium}=await import('./browser.mjs');
+
+// The Inbox on a wide screen (inbox-split.js): the list on the left, the open conversation and its box on the right,
+// no window over the page. The open row is marked; Up/Down and j/k move and open, Enter goes to the box, Escape back
+// to the list, nothing taken while typing. The address names the open one: Back and a reload work. Each keeps its own
+// unsent words. New messages come into the list with the open one still marked and the list where it was. A message
+// opened from anywhere else is still a window; a narrower screen keeps the list. Answers come from the real handlers
+// (tests/test_message_reply.py dump_channels, made-up messages); a stand-in server, so nothing is ever sent.
+// INBOX_SPLIT_SHOTS=dir saves screenshots.
+const root=new URL('../',import.meta.url);
+const py=`import sys,tempfile
+sys.path[:0]=['.','tests']
+import test_message_reply as r
+with tempfile.TemporaryDirectory() as folder:
+    print(r.dump_channels(folder))`;
+const run=spawnSync(process.env.PYTHON||(process.platform==='win32'?'python':'python3'),['-c',py],{cwd:fileURLToPath(root),encoding:'utf8'});
+assert.equal(run.status,0,run.stderr);
+const data=JSON.parse(run.stdout),rows=data.inbox.items,NOW=Date.parse('2026-12-08T15:00:00Z');
+assert.ok(rows.every(r=>/^[0-9a-f]{12}$/.test(r.thread)),'each row names its thread');
+assert.equal(new Set(rows.map(r=>r.thread)).size,rows.length);
+const state={suggestions:[],promises:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],inbox:true,
+ review_health:{},review_runs:[],review_live:{runs:[]},connectors:[],check:{},fleet:{on:false,fleets:[]},
+ locale:{locale:'en-US',region:'US',language:'en',language_set:true,clock:'24',hour12:false,auto_hour12:false,date_locale:'en-US',languages:{en:'English'},saveable:true}};
+const dashboard=await dashboardPage(),shots=process.env.INBOX_SPLIT_SHOTS;
+let inbox=data.inbox,posted=[];
+const body=req=>new Promise(ok=>{let s='';req.on('data',c=>s+=c);req.on('end',()=>{try{ok(JSON.parse(s))}catch{ok({})}})});
+const server=createServer(async(req,res)=>{const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
+ if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
+ if(url.pathname==='/api/status'){res.end(JSON.stringify(state));return}
+ if(url.pathname==='/api/inbox'){res.end(JSON.stringify(['','0'].includes(url.searchParams.get('cursor')||'')?inbox:{items:[],next:null}));return}
+ if(url.pathname==='/api/originals'){const a=data.originals[decodeURIComponent(url.search.slice(1))];
+  if(!a){res.statusCode=404;res.end('{"error":"Original not available"}');return}res.end(JSON.stringify(a));return}
+ if(url.pathname==='/api/email'){res.end('{"html":""}');return}
+ if(req.method==='POST'&&url.pathname==='/api/action'){const b=await body(req);
+  const a=b.action==='message_reply'&&!b.args?.draft&&data.reply[b.args?.event];  // the window only: nothing is sent here
+  if(!a){res.statusCode=400;res.end('{"error":"Not in this test"}');return}res.end(JSON.stringify(a));return}
+ if(req.method==='POST'){posted.push(url.pathname)}
+ const mark=url.pathname.match(/^\/brand\/logos\/mono\/([a-z0-9_-]+)\.svg$/);
+ if(mark){try{res.setHeader('Content-Type','image/svg+xml');res.end(readFileSync(new URL(`../dashboard/logos/mono/${mark[1]}.svg`,import.meta.url)))}catch{res.statusCode=404;res.end()}return}
+ if(url.pathname.startsWith('/brand/')){res.statusCode=404;res.end();return}
+ res.end(url.pathname==='/api/events'?'[]':'{}')});
+await new Promise(r=>server.listen(0,'127.0.0.1',r));
+const errors=[];let browser;
+try{
+ browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
+ const sizes=shots?[[1440,900,'light'],[1440,900,'dark'],[1024,768,'light'],[1024,768,'dark']]:[[1440,900,'light'],[1024,768,'dark']];
+ for(const [width,height,scheme] of sizes){
+  inbox=data.inbox;
+  const context=await browser.newContext({viewport:{width,height},colorScheme:scheme,locale:'en-US',timezoneId:'UTC'});
+  await context.clock.install({time:NOW});
+  await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
+  const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
+  const win=page.locator('#send-dialog'),pane=page.locator('#ib-pane'),list=page.locator('#ib-list .ib-item');
+  const shot=async name=>{if(shots)await page.screenshot({path:`${shots}/${name}-${width}x${height}-${scheme}.png`})};
+  const sel=()=>page.evaluate(()=>[...document.querySelectorAll('#ib-list .ib-item')].findIndex(x=>x.classList.contains('ib-sel')));
+  const at=i=>`#conversations/${rows[i].id}`,hash=()=>page.evaluate(()=>location.hash);
+  const shown=i=>page.waitForFunction(id=>{const d=document.querySelector('#ib-pane>#send-dialog');return d?.open&&!d.matches(':modal')&&document.querySelector('#send-ctx')&&location.hash==='#conversations/'+id},rows[i].id);
+  const ready=async()=>{await page.waitForFunction(n=>document.querySelectorAll('#ib-list .ib-item').length===n&&document.querySelector('#conversations.ib-split'),rows.length,{timeout:8000})};
+  await page.goto(`http://127.0.0.1:${server.address().port}/`);
+  await page.waitForFunction(()=>typeof state!=='undefined'&&state&&!document.querySelector('#tab-inbox').hidden);await page.evaluate(()=>document.querySelector('#tab-inbox').click());await ready();
+  // side by side, as tall as the screen, a quiet word on the right till one is picked
+  const box=await page.evaluate(()=>[document.querySelector('#ib-list'),document.querySelector('#ib-pane')].map(e=>{const r=e.getBoundingClientRect();return {l:r.left,r:r.right,t:r.top,b:r.bottom}}));
+  assert.ok(box[0].r<=box[1].l&&box[1].b<=height&&box[1].b>height-60&&box[1].r-box[1].l>(width<1200?320:600),JSON.stringify(box));
+  assert.equal(await pane.locator('.ib-empty').innerText(),'Pick a conversation');assert.equal(await sel(),-1);await shot('split-empty');
+  // a tap opens it on the right: the conversation over its box, in the page
+  const wa=rows.findIndex(r=>r.channel==='whatsapp'),mail=rows.findIndex(r=>r.channel==='email');
+  await list.nth(wa).locator('.ib-row').click();await shown(wa);assert.equal(await sel(),wa);
+  assert.ok(await pane.locator('.ib-empty').isHidden());await shot('split-chat');
+  // each keeps its own words
+  await win.locator('#send-body').fill('See you at 8');
+  await list.nth(mail).locator('[data-ib-reply]').click();await shown(mail);assert.equal(await sel(),mail);
+  await win.locator('.mail-more').waitFor();await shot('split-email');
+  await list.nth(wa).locator('.ib-row').click();await shown(wa);await page.waitForFunction(()=>document.querySelector('#send-body').value==='See you at 8');
+  await win.locator('#send-body').fill('');
+  // Back: the one before
+  await page.goBack();await shown(mail);assert.equal(await sel(),mail);
+  await page.goForward();await shown(wa);
+  // keys: Down and j open the next, k the one before, a step replaced, not added; Enter the box, Escape the list
+  const steps=await page.evaluate(()=>history.length);
+  const k0=0;  await list.nth(k0).locator('.ib-row').focus();
+  const keyed=async i=>{await shown(i);await page.waitForFunction(()=>document.activeElement.closest('.ib-item')?.classList.contains('ib-sel'))};  // the keys stay with the list
+  await page.keyboard.press('ArrowDown');await keyed(k0+1);await page.keyboard.press('j');await keyed(k0+2);await page.keyboard.press('k');await keyed(k0+1);
+  assert.equal(await page.evaluate(()=>history.length),steps,'a key moves the step, it adds none');
+  assert.ok(await page.evaluate(()=>document.activeElement.closest('.ib-item')?.classList.contains('ib-sel')),'the open row has the focus');
+  await page.keyboard.press('Enter');assert.ok(await page.evaluate(()=>!!document.activeElement.closest('#ib-pane')&&/^(send-body|send-rich-body)$/.test(document.activeElement.id)),'Enter: the box');
+  await page.keyboard.type('jk');assert.equal(await sel(),k0+1,'typing moves nothing');assert.equal(await hash(),at(k0+1));
+  await shot('split-keys');
+  await page.keyboard.press('Escape');assert.ok(await page.evaluate(()=>document.activeElement.matches('.ib-sel .ib-row')),'Escape: the list');
+  assert.ok(await win.evaluate(d=>d.open),'Escape leaves it open');
+  await page.keyboard.press('ArrowUp');await shown(k0);
+  // a reload opens it again
+  await page.reload();await ready();await shown(k0);assert.equal(await sel(),k0);
+  // opened from anywhere else, a message is a window over the page; the right keeps its own
+  await page.evaluate(id=>openEvent(String(id),'Elsewhere'),rows[mail].id);
+  await page.waitForFunction(()=>document.querySelector('#email-dialog').matches(':modal')&&!document.querySelector('#email-dialog').closest('#ib-pane'));
+  await page.evaluate(()=>document.querySelector('#email-dialog').close());await shown(k0);
+  // new messages: in at the top, the open one still marked, the rows in view where they were
+  await page.setViewportSize({width,height:420});
+  await page.waitForFunction(()=>{const l=document.querySelector('#ib-list');return l.scrollHeight>l.clientHeight+80});
+  await page.evaluate(()=>{const l=document.querySelector('#ib-list');l.scrollTop=80});
+  const before=await page.evaluate(()=>document.querySelector('.ib-sel').getBoundingClientRect().top);
+  const fresh={...rows[0],id:99001,thread:'0123456789ab',who:'Noor Vale',what:'Is the room booked?',mine:false,at:'2026-12-08T14:59:00+00:00'};
+  inbox={...data.inbox,items:[fresh,...data.inbox.items]};await page.clock.fastForward(31000);
+  await page.waitForFunction(()=>document.querySelector('#ib-list .ib-item [data-ib-event="99001"]'));
+  assert.equal(await sel(),k0+1,'the open one stays marked');
+  assert.ok(Math.abs(await page.evaluate(()=>document.querySelector('.ib-sel').getBoundingClientRect().top)-before)<=1,'the list stays where it was');
+  assert.equal(await hash(),at(k0));
+  // narrower: the list alone, a tap opens the window as before
+  await page.setViewportSize({width:860,height:800});await page.waitForFunction(()=>!document.querySelector('#conversations.ib-split'));
+  assert.ok(await win.evaluate(d=>!d.open&&!d.closest('#ib-pane')),'the window back in its place');
+  await list.nth(wa).locator('[data-ib-reply]').click();await page.waitForFunction(()=>document.querySelector('#send-dialog').matches(':modal'));
+  await context.close();
+ }
+ assert.deepEqual(errors,[]);assert.deepEqual(posted,[],'opening a conversation changes nothing');
+ console.log('inbox split dashboard ok');
+}finally{await browser?.close();server.close()}

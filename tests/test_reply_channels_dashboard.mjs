@@ -53,7 +53,7 @@ await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const errors=[];let browser;
 try{
  browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
- const sizes=shots?[[390,844,'light'],[390,844,'dark'],[1440,900,'light'],[1440,900,'dark']]:[[390,844,'dark'],[1440,900,'light']];
+ const sizes=shots?[[390,844,'light'],[390,844,'dark'],[860,900,'light'],[860,900,'dark']]:[[390,844,'dark'],[860,900,'light']];  // wider, the Inbox is side by side (test_inbox_split_dashboard.mjs)
  for(const [width,height,scheme] of sizes){
   const context=await browser.newContext({viewport:{width,height},colorScheme:scheme,locale:'en-US',timezoneId:'UTC'});
   await context.clock.setFixedTime(NOW);

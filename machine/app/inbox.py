@@ -21,6 +21,7 @@ teammate's shared messages (fleet.*) are not the owner's conversations and stay 
 from __future__ import annotations
 
 import datetime as dt
+import hashlib
 import heapq
 import json
 
@@ -291,7 +292,9 @@ def page(db, accounts, own, slack_ids=(), cursor='', show='all', channel='', are
             continue
         if start and _shown_before(db, row, meta, start):
             continue
-        found = outcome(db, row, meta, mine, _thread_ids(db, row, meta), current)
+        # the thread's own short name: the wide Inbox keeps it marked as its newest message changes
+        found = {**outcome(db, row, meta, mine, _thread_ids(db, row, meta), current),
+                 'thread': hashlib.sha256(repr(key).encode()).hexdigest()[:12]}
         if show == 'all' or (show == 'me' and waiting_on_me(row['kind'], meta, mine, found, own)) or (show == 'them' and found['state'] == 'them'):
             items.append((row, meta, mine, found))
             if len(items) > PAGE:  # one more than a page: there is a next page, and it starts after this page's last row
