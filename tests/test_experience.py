@@ -15,6 +15,7 @@ from unittest import mock
 
 import experience_fixtures as fx
 import cli
+import follow_ups
 import run_record
 import shared_graph
 import machine.main as machine_main
@@ -302,6 +303,19 @@ class Records(Case):
         try_then, = next(i for i in then['steps']['proposed'] if i['what'] == 'run')['tries']
         self.assertFalse({'provider', 'model', 'basis'} & set(try_then))
         self.assertNotIn('model-ran', json.dumps(then))
+
+    def test_a_follow_up_that_went_out_reads_how_it_ended(self):
+        world, todo = self.case(fx.nothing_proposed)
+        with world.store.connect() as db:
+            follow_ups.ensure(db)
+        first = world.sql("SELECT id FROM events WHERE source_id='m1'")[0][0]
+        world.sql("INSERT INTO follow_up_cards(suggestion_id,project_id,n,of_max,channel,after_event,after_at,state,created_at,closed_at) "
+                  "VALUES(?,1,1,3,'email',?,?,'sent',?,?)", todo, first, fx.START, fx.START, fx.START)
+        step, = [i for i in read(world, todo)['steps']['outcome'] if i['what'] == 'follow_up']
+        self.assertEqual((step['state'], step['number'], step['ended_as']), ('recorded', 1, 'sent'))
+        world.sql('UPDATE follow_up_cards SET closed_at=NULL')
+        step, = [i for i in read(world, todo)['steps']['outcome'] if i['what'] == 'follow_up']
+        self.assertNotIn('ended_as', step)  # still open: no end to read
 
     def test_a_run_whose_message_was_deleted_keeps_the_owners_words_only(self):
         world, todo = self.case(fx.run_with_its_own_record)
