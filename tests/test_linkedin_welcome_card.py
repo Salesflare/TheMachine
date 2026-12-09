@@ -35,7 +35,7 @@ class Card(Base):
         return self.app.linkedin_welcome_action(name, args, owner_dashboard=True)
 
     def turn_on(self, source=None):
-        view = self.act('linkedin_welcome_save', texts=TEXTS, cap=20, source=source or self.cid)
+        view = self.act('linkedin_welcome_save', texts=TEXTS, cap=20, adds=source or self.cid)
         return self.act('linkedin_welcome_approve', revision=view['revision'])
 
     def grants(self):
@@ -53,7 +53,7 @@ class Card(Base):
         error, said = self.start(self.bearer, 'Sam Rivera', URL)
         self.assertTrue(error)
         self.assertIn('did not pick this connection', said)
-        self.act('linkedin_welcome_save', texts=TEXTS, cap=20, source=self.cid)
+        self.act('linkedin_welcome_save', texts=TEXTS, cap=20, adds=self.cid)
         error, said = self.start(self.bearer, 'Sam Rivera', URL)
         self.assertIn('not on', said)
         with self.db() as db:
@@ -91,7 +91,7 @@ class Card(Base):
         self.assertIn('LinkedIn welcomes in the last day', said)
 
     def test_approve_is_for_what_the_owner_saw_and_each_change_is_a_grant(self):
-        view = self.act('linkedin_welcome_save', texts=TEXTS, cap=20, source=self.cid)
+        view = self.act('linkedin_welcome_save', texts=TEXTS, cap=20, adds=self.cid)
         self.assertEqual((view['state'], view['approved'], view['connections']), ('off', False, [{'id': self.cid, 'name': 'Claude'}]))
         with self.assertRaises(OwnerError):
             self.act('linkedin_welcome_approve', revision=view['revision'] - 1)
@@ -100,14 +100,14 @@ class Card(Base):
         with self.db() as db:
             approved = lw.approved_hash(lw.settings(db))
         self.assertEqual(self.grants()[-2:], [('linkedin_welcome', 'on', 'owner'), ('linkedin_welcome_texts', approved, 'owner')])
-        view = self.act('linkedin_welcome_save', texts={**TEXTS, 'dm2': 'Anything I can help with?'}, cap=20, source=self.cid)
+        view = self.act('linkedin_welcome_save', texts={**TEXTS, 'dm2': 'Anything I can help with?'}, cap=20, adds=self.cid)
         self.assertEqual((view['state'], view['approved']), ('paused', False))
         self.assertIn(('linkedin_welcome', 'off', 'owner'), self.grants())
         view = self.act('linkedin_welcome_state', do='resume')
         self.assertEqual(view['state'], 'paused')  # a change needs Approve, not Resume
 
     def test_another_tools_placeholder_is_refused(self):
-        view = self.act('linkedin_welcome_save', texts={**TEXTS, 'invite': 'Hi _FN_! Any questions?'}, cap=20, source=self.cid)
+        view = self.act('linkedin_welcome_save', texts={**TEXTS, 'invite': 'Hi _FN_! Any questions?'}, cap=20, adds=self.cid)
         with self.assertRaises(OwnerError) as said:
             self.act('linkedin_welcome_approve', revision=view['revision'])
         self.assertIn('{first_name}', str(said.exception))
@@ -125,47 +125,48 @@ class Card(Base):
         with self.assertRaises(OwnerError):
             self.app.linkedin_welcome_action('linkedin_welcome_view', {}, owner_dashboard=False)
         with self.assertRaises(OwnerError):
-            self.act('linkedin_welcome_save', texts=TEXTS, cap=20, source='not-a-connection')
+            self.act('linkedin_welcome_save', texts=TEXTS, cap=20, adds='not-a-connection')
         with self.assertRaises(OwnerError):
-            self.act('linkedin_welcome_save', texts=TEXTS, cap=True, source=self.cid)
+            self.act('linkedin_welcome_save', texts=TEXTS, cap=True, adds=self.cid)
         self.app.config['linkedin_welcome'] = False
         with self.assertRaises(OwnerError):
             self.act('linkedin_welcome_view')
 
-    def test_a_restore_pauses_it(self):
+    def test_every_restore_takes_the_approval_back_and_stops_who_was_waiting(self):
+        import backup
+        import tempfile
+        from pathlib import Path
         self.turn_on()
         with self.db() as db:
-            lw.pause(db, 'restored')
-            view = lw.view(db)
-        self.assertEqual((view['state'], view['approved']), ('paused', True))
+            lw.add(db, 'Sam Rivera', 'sam-rivera-123', self.cid)
+        with tempfile.TemporaryDirectory() as tmp:  # the real restore step, with no journal (the strictest case)
+            config = Path(tmp) / 'config.json'
+            config.write_text(json.dumps({'database': str(self.store.path)}))
+            backup.apply_journal(self.store, config, {}, Path(tmp) / 'workspace')
+        with self.db() as db:
+            view, person = lw.view(db), db.execute('SELECT state,why FROM linkedin_welcome_people').fetchone()
+            self.assertFalse(lw.resume(db))  # never Resume: what changed after the snapshot isn't known
+            self.assertEqual((lw.settings(db)['state'], lw.settings(db)['approved']), ('paused', None))
         self.assertIn('Restored from a backup', view['why'])
+        self.assertEqual(tuple(person), ('stopped', 'restored'))
         self.assertIn(('linkedin_welcome', 'off', 'system'), self.grants())
+        self.turn_on()  # Approve and turn on again
+        with self.db() as db:
+            self.assertEqual(lw.settings(db)['state'], 'on')
+
+    def test_the_card_connection_survives_the_dashboard_source_arg(self):
+        # the handler sets args.source = 'dashboard' on every dashboard action: the picked connection travels as adds
+        view = self.act('linkedin_welcome_save', texts=TEXTS, cap=20, adds=self.cid, source='dashboard')
+        self.assertEqual(view['source'], self.cid)
 
     def test_approve_pins_the_linkedin_account_and_needs_one(self):
         self.turn_on()
         with self.db() as db:
             self.assertEqual(lw.settings(db)['account'], 'li')
         self.app.config['accounts'] = []
-        view = self.act('linkedin_welcome_save', texts={**TEXTS, 'dm2': 'Anything I can help with?'}, cap=20, source=self.cid)
+        view = self.act('linkedin_welcome_save', texts={**TEXTS, 'dm2': 'Anything I can help with?'}, cap=20, adds=self.cid)
         with self.assertRaises(OwnerError):
             self.act('linkedin_welcome_approve', revision=view['revision'])
-
-    def test_a_restore_never_resumes_what_the_owner_stopped_after_the_snapshot(self):
-        import backup
-        grant = {'target_kind': 'machine', 'target_id': 'linkedin_welcome', 'setting': 'linkedin_welcome', 'change': 'changed'}
-        self.turn_on()
-        with self.db() as db:  # the journal says it was still on: Resume brings it back
-            lw.pause(db, 'restored')
-            self.assertFalse(backup._revoke(db, self.app.config, {**grant, 'now': 'on'}))
-            self.assertTrue(lw.resume(db))
-        with self.db() as db:  # the journal says the owner turned it off after the snapshot: only Approve again
-            lw.pause(db, 'restored')
-            self.assertTrue(backup._revoke(db, self.app.config, {**grant, 'now': 'off'}))
-            self.assertFalse(lw.resume(db))
-            self.assertEqual((lw.settings(db)['state'], lw.settings(db)['approved']), ('paused', None))
-        self.turn_on()
-        with self.db() as db:
-            self.assertEqual(lw.settings(db)['state'], 'on')
 
     def test_a_sent_step_is_a_line_on_their_page_when_the_graph_knows_them(self):
         with self.db() as db:

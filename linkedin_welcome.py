@@ -153,13 +153,18 @@ def pause(db, why=None, at=None, by='system'):
 
 
 def withdraw(db, at=None):
-    """A restore whose journal says the owner turned it off, paused or changed it after the snapshot: the approval
-    goes, so only Approve and turn on starts it again, never Resume. Who is in it stays. True when it changed."""
+    """A restore: what the owner changed, stopped or sent after the snapshot isn't known here. The approval goes, so
+    only Approve and turn on starts it again (never Resume), and everyone still waiting stops: nothing goes to someone
+    the owner may have stopped or already written to since. True when it changed."""
+    at = at or now_iso()
     s = settings(db)
-    if s['approved'] is None:
+    waiting = [r['id'] for r in db.execute("SELECT id FROM linkedin_welcome_people WHERE state='waiting'").fetchall()]
+    if s['approved'] is None and not waiting:
         return False
     s.update(approved=None, why='restored' if s['state'] != 'off' else None, state='paused' if s['state'] != 'off' else 'off')
-    _put(db, s, at or now_iso(), 'system')
+    _put(db, s, at, 'system')
+    for person_id in waiting:
+        _end(db, person_id, 'stopped', 'restored', at)
     return True
 
 

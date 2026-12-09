@@ -29,7 +29,7 @@ function liwDraw(){const v=liw,d=liwDialog();
 ${v.connections.length?'':html`<p class="fine">${t('Add a key with Read & edit in Settings, Apps first.')}</p>`}${v.state==='on'?html`<p class="fine">${t('Saving a change pauses it until you approve again.')}</p>`:''}
 <div class="actions"><button type="button" class="primary" data-liw="approve">${t('Approve and turn on')}</button><button type="button" data-liw="save">${t('Save')}</button></div></form>`);liwCount()}
 function liwCount(){const f=$('#liw-form'),c=f?.querySelector('[data-liw-count]');if(c)c.textContent=t('{} of {} characters with a long first name',liwFill(f.invite.value,LIW_LONG).length,liw.note_max)}
-const liwForm=()=>{const f=$('#liw-form');return {texts:Object.fromEntries(LIW_FIELDS.map(([k])=>[k,f[k].value])),cap:Number(f.cap.value),source:f.source.value}};
+const liwForm=()=>{const f=$('#liw-form');return {texts:Object.fromEntries(LIW_FIELDS.map(([k])=>[k,f[k].value])),cap:Number(f.cap.value),adds:f.source.value}};
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-liw]');if(!b)return;const act=b.dataset.liw;
  if(act==='edit'){liwDraw();liwDialog().showModal();return}
  if(act==='stop'&&!confirm(t('Stop the LinkedIn welcome? Nobody in it gets anything more.')))return;

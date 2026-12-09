@@ -29,7 +29,7 @@ class LinkedInWelcomeApp:
         with self.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             if name == 'linkedin_welcome_save':
-                texts, cap, source = args.get('texts'), args.get('cap'), args.get('source') or None
+                texts, cap, source = args.get('texts'), args.get('cap'), args.get('adds') or None  # not `source`: the dashboard sets that
                 if not isinstance(texts, dict) or not isinstance(cap, int) or isinstance(cap, bool) or not 1 <= cap <= 50:
                     raise OwnerError('The daily cap is 1 to 50 invites.')
                 if source and source not in dict(self.linkedin_welcome_sources(db)):
