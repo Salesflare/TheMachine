@@ -67,6 +67,7 @@ LAZY = {
     'msgview': ('events-message.css', 'events-message.js'),
     'rx': ('events-reactions.css', 'events-reactions.js'),  # reactions on messages; not in 'msgview', which is at its budget
     'msgcall': ('events-message-call.css', 'events-message-call.js'),  # a WhatsApp call in its chat's thread; the same
+    'mailtext': ('events-message-text.css', 'events-message-text.js'),  # a plain-text email's body, its quote behind •••; the same
     'voice': ('todos-chat-voice-rec.js',),
     'ask': ('todos-ask.js',),
     'calendar': ('calendar-view.css', 'calendar-view.js'),
@@ -133,7 +134,7 @@ LAZY_WITH = {
          'routinetodos', 'digest', 'subs', 'secondhand', 'reorder'),
     # drawn or opened only by that part
     'aiedit': ('settings',), 'digest': ('routines',), 'docwrite': ('compose',), 'fbpeople': ('routinetodos',), 'fleetask': ('fleet',),
-    'logins': ('signin',), 'msgview': ('emailframe', 'rx'),'msshare': ('milestone',), 'split': ('graph',),
+    'logins': ('signin',), 'msgview': ('emailframe', 'rx', 'mailtext'),'msshare': ('milestone',), 'split': ('graph',),
     'emailframe': ('msgview',),  # emailOpen waits for it
     'fleet': ('settings', 'connections'),  # fleetView waits for Settings', connectAdd for Connections'
     'phone': ('connections',),  # asked for only by connections-cards.js
@@ -146,10 +147,10 @@ LAZY_WITH = {
     'replyctx': ('compose',),  # replyContext draws only into openReply's open window (replyFail uses none of compose's)
     'ibsplit': ('inbox',),  # loaded by inboxView, it reads the Inbox's rows and filters
     'ibfresh': ('inbox',),  # the same
-    'replybox': ('compose', 'msgview'),  # replyContext loads msgview with it, into openReply's open window
-    'replymore': ('compose', 'msgview', 'replychat'),  # replyBox loads it, into openReply's open window (which loaded replychat first)
+    'replybox': ('compose', 'msgview', 'mailtext'),  # replyContext loads msgview (and mailtext) with it, into openReply's open window
+    'replymore': ('compose', 'msgview', 'mailtext', 'replychat'),  # replyBox loads it, into openReply's open window (which loaded replychat first)
     'replychat': ('compose',),  # replyAsk and replyChat only in openReply's window
-    'replyattach': ('compose', 'msgview'),  # replyMore runs it, in openReply's open window (which has both)
+    'replyattach': ('compose', 'mailtext'),  # replyMore runs it, in openReply's open window (which has both)
     'keptbox': ('kept', 'newtodo'),  # waits for Kept; New to-do's chips only for its own box
     'backup': ('settings',),  # an EXPORT_OPTIONS entry: Settings, Export asks for it
     'restored': ('backup', 'settings'),  # asked for by Settings, Export once the backup part is in; wraps its EXPORT_OPTIONS entry

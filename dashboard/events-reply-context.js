@@ -5,7 +5,7 @@
 // gives way as a phone's keyboard opens (events-reply-context.css). An email's thread sits under the box as its quoted
 // history, one page with it, and scrolling down reads older ones (replyBox's mailQuote, events-reply-box.js).
 async function replyContext(id){const key='event='+id,d=$('#send-dialog');let list;
- try{[list]=await Promise.all([lazyPart('emailframe').then(()=>originals.get(key)||eventsFor(key,{ids:[id]})),lazyPart('msgview'),lazyPart('replybox'),lazyPart('rx'),lazyPart('msgcall')])}catch(e){errCaught(e);return}
+ try{[list]=await Promise.all([lazyPart('emailframe').then(()=>originals.get(key)||eventsFor(key,{ids:[id]})),lazyPart('msgview'),lazyPart('mailtext'),lazyPart('replybox'),lazyPart('rx'),lazyPart('msgcall')])}catch(e){errCaught(e);return}
  if(!d.open||sendDraft?.event!==id||!list[0]||$('#send-ctx'))return;
  const [first]=list,chat=isChat(first),box=make('div',{id:'send-ctx',class:'send-ctx'}),sc=chat?box:$('#send-editor');let more,busy;
  const draw=()=>{const near=nearOf(key,list),all=[...near.before,first,...near.after].sort((a,b)=>Date.parse(a.occurred_at)-Date.parse(b.occurred_at));more=near.earlier;

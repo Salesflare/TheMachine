@@ -1,0 +1,4 @@
+/*@lazy*/
+.email-trim>summary{margin:0 0 .85em;padding:0 8px;border:1px solid var(--border);border-radius:var(--r-pill);color:var(--faint);font-size:var(--fs-xs);line-height:14px;letter-spacing:1px}
+.email-trim>summary::before{content:none}
+.email-trim blockquote{margin:0;padding-left:10px;border-left:1px solid var(--border);color:var(--muted)}

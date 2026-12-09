@@ -54,12 +54,7 @@ function cardHead(o,shown){const c=o.card||{},state=GH_STATE[c.state];
 function messageHTML(o,id,i,shown){
 const head=o.view==='notification'?noteHead(o,shown):o.view==='card'?cardHead(o,shown):mailHead(o,shown);
 return html`${head}${attachmentsHTML(o,id)}<div class="email-body" data-email-body="${i}"><p class="muted">Loading…</p></div>${o.rx?rxBadge(o):''}${o.context?html`<details class="msg-context"><summary>${t('Description')}</summary><div class="msg-md">${chatMarkdown(o.context)}</div></details>`:''}${o.kind==='calendar'&&!o.raw?html`<p class="email-open"><button type="button" class="link" data-open-meeting="${o.event_id}">${t('Notes and transcript')}</button></p>`:''}${openLink(o)}`}
-// Plain text in paragraphs: a blank line starts one, quoted lines ("> …") and a signature after "-- " read quieter
-function mailText(said){const blocks=[];let sig=false;
- for(const para of said.split(/\n\s*\n/)){const lines=para.split('\n');if(/^--\s?$/.test(lines[0]))sig=true;
-  const quoted=lines.every(l=>/^\s*>/.test(l)),text=quoted?lines.map(l=>l.replace(/^\s*>\s?/,'')).join('\n'):para;
-  blocks.push(html`<p class="${quoted||sig?'email-quiet':''}">${linkify(text)}</p>`)}
- return html`<div class="email-text">${blocks}</div>`}
+// A plain-text email's body (mailText, its quote behind •••) is the lazy part 'mailtext' (events-message-text.js)
 // A watched page's change (message_view.shape_page_change): the lines it had struck through and quiet, the lines it has
 // highlighted, the lines around them as they are, a little space between changes far apart. No diff marks.
 const pageChangesHTML=o=>html`<div class="email-text page-changes">${o.changes.map(c=>c.kind==='was'?html`<del class="pc-was">${c.text}</del>`
