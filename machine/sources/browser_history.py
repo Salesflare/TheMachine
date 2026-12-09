@@ -115,7 +115,15 @@ SCHEMA = ('CREATE TABLE IF NOT EXISTS browser_devices(id TEXT PRIMARY KEY,accoun
           # A removal deletes only the visits it names by that key, never others its shortened address shares (_apply)
           'CREATE TABLE IF NOT EXISTS browser_dkey(account_id TEXT NOT NULL,dkey TEXT NOT NULL,source_id TEXT NOT NULL,'
           'PRIMARY KEY(account_id,dkey,source_id)) WITHOUT ROWID',
-          'CREATE INDEX IF NOT EXISTS browser_dkey_source ON browser_dkey(account_id,source_id)')
+          'CREATE INDEX IF NOT EXISTS browser_dkey_source ON browser_dkey(account_id,source_id)',
+          # the latest time a visit of each deletion key came in at (inbox_add), whatever event it went into: how far a
+          # removal of it reaches (_removal_reach)
+          'CREATE TABLE IF NOT EXISTS browser_reach(account_id TEXT NOT NULL,dkey TEXT NOT NULL,at_ms INTEGER NOT NULL,'
+          'PRIMARY KEY(account_id,dkey)) WITHOUT ROWID',
+          # each removal a browser sent, by its operation id, with the reach fixed when it first came in: one sent again
+          # (its answer lost) is taken as done, never reaching further (a visit after it stays)
+          'CREATE TABLE IF NOT EXISTS browser_removals(device TEXT NOT NULL,op_id TEXT NOT NULL,until_ms INTEGER NOT NULL,'
+          'received_at TEXT NOT NULL,PRIMARY KEY(device,op_id)) WITHOUT ROWID')
 
 # Every read of events leaves out what Delete shared history took (browser_hidden), before its purge reaches it:
 # Store.events (Search, Ask, Talk, the dashboard), and each id query that picks browsing rows. `{e}`: the events alias.
@@ -360,6 +368,7 @@ def revoke(store, device=None, why='removed', db=None):
     where, args = ('id=? AND ', (device,)) if device is not None else ('', ())
     # its visits not read yet go; what it removed stays and is read (a deletion the Machine acknowledged is never lost)
     db.execute("DELETE FROM browser_inbox WHERE kind='visit'" + (' AND device=?' if device is not None else ''), args)
+    db.execute('DELETE FROM browser_removals' + (' WHERE device=?' if device is not None else ''), args)  # it sends none again
     ended = db.execute(f"UPDATE browser_devices SET token_hash='',control_hash='',control=0,code_hash=NULL,ended_at=?,ended_why=? WHERE {where}ended_at IS NULL",
                        (now(), why, *args)).rowcount
     from machine import browser_control  # its live connection too, at once (it imports nothing from here)
@@ -455,13 +464,13 @@ def _entry(op, machine_hosts, clock):
     if kind == 'remove' and 'url' not in op:  # by its key alone (url_key, as the extension keeps what it sent)
         if not isinstance(op.get('key'), str) or not KEY.fullmatch(op['key']):
             raise ValueError('key')
-        return {'kind': 'removed', 'key': op['key'], 'del': _del(op, op['key']), 'at_ms': at_ms}
+        return {'kind': 'removed', 'key': op['key'], 'del': _del(op, op['key']), 'at_ms': at_ms, 'op': op['id']}
     url = op.get('url')
     if not isinstance(url, str) or not 0 < len(url) <= URL_MAX:
         raise ValueError('url')
     if kind == 'remove':
         kept = clean(url)
-        return {'kind': 'removed', 'url': kept['url'], 'del': _del(op, original_key(url, kept)), 'at_ms': at_ms} if 'url' in kept else None
+        return {'kind': 'removed', 'url': kept['url'], 'del': _del(op, original_key(url, kept)), 'at_ms': at_ms, 'op': op['id']} if 'url' in kept else None
     title, transition, synced = op.get('title', ''), op.get('transition', ''), op.get('synced', False)
     if (kind != 'visit' or not isinstance(title, str) or len(title) > 4 * TITLE_MAX or not isinstance(transition, str)
             or not re.fullmatch(r'[a-z_]{0,40}', transition) or not isinstance(synced, bool)):
@@ -544,19 +553,36 @@ def forgotten_key(entry):
     return '*' if entry['kind'] == 'removed_all' else deletion_key(entry)  # only the visits it names (_apply)
 
 
-def _removal_reach(db, account_id, entry, cap_ms):
-    """How far a removal reaches: its own time, or the latest visit of the page it names (stored, or waiting in the
-    inbox), up to the Machine's clock and its allowed skew: a browser's clock set back since the visit (a Remove
-    pressed then) still reaches it, and a backfill of it stays out. Another page's never: by its deletion key only."""
+def _named(dkey):
+    """The stored events a deletion key names (SQL on `events`, and its arguments): those browser_dkey links to it, and
+    one stored from before with none whose address is that key. A removal's reach and its purge both use it."""
+    return ('(source_id IN (SELECT source_id FROM browser_dkey WHERE account_id=events.account_id AND dkey=?) OR source_id>=? '
+            'AND source_id<? AND NOT EXISTS (SELECT 1 FROM browser_dkey d WHERE d.account_id=events.account_id AND '
+            'd.source_id=events.source_id))', (dkey, dkey + ':', dkey + ';'))
+
+
+def _reached(db, account_id, dkey, at_ms):
+    db.execute('INSERT INTO browser_reach(account_id,dkey,at_ms) VALUES(?,?,?) ON CONFLICT(account_id,dkey) DO UPDATE '
+               'SET at_ms=max(at_ms,excluded.at_ms)', (account_id, dkey, at_ms))
+
+
+def _removal_reach(store, db, account_id, entry, cap_ms):
+    """How far a removal reaches: the later of its own time (the extension's: its click, or the row's time) and the
+    latest visit of the page it names that came in (browser_reach; one stored or queued before it was kept: its
+    event, and the inbox's rows, keyed now), up to the Machine's clock and its allowed skew. A browser clock set back
+    since the visit still reaches it, and a backfill of it stays out. Another page's never: by its deletion key only."""
+    for r in db.execute("SELECT id,payload FROM browser_inbox WHERE account_id=? AND kind='visit' AND json_extract(payload,'$.del') IS NULL",
+                        (account_id,)).fetchall():  # queued before the upgrade: keyed as _apply keys it (deletion_key)
+        row = _opened(store, r['payload'])
+        dkey = deletion_key(row)
+        db.execute("UPDATE browser_inbox SET payload=json_set(payload,'$.del',?) WHERE id=?", (dkey, r['id']))
+        _reached(db, account_id, dkey, row['at_ms'])
     dkey = deletion_key(entry)
-    stored = db.execute("SELECT max(occurred_at) FROM events WHERE account_id=? AND kind IN ('browser.visit','browser.search') AND "
-                        '(source_id IN (SELECT source_id FROM browser_dkey WHERE account_id=? AND dkey=?) OR source_id>=? AND source_id<? '
-                        'AND NOT EXISTS (SELECT 1 FROM browser_dkey d WHERE d.account_id=events.account_id AND d.source_id=events.source_id))',
-                        (account_id, account_id, dkey, dkey + ':', dkey + ';')).fetchone()[0]
-    waiting = db.execute("SELECT max(json_extract(payload,'$.at_ms')) FROM browser_inbox WHERE account_id=? AND kind='visit' "
-                         "AND json_extract(payload,'$.del')=?", (account_id, dkey)).fetchone()[0]
-    latest = max(_ms(stored) if stored else 0, waiting or 0)
-    return max(entry['at_ms'], min(latest, cap_ms))
+    sql, args = _named(dkey)
+    stored = db.execute(f"SELECT max(occurred_at) FROM events WHERE account_id=? AND kind IN ('browser.visit','browser.search') AND {sql}",
+                        (account_id, *args)).fetchone()[0]
+    reach = (db.execute('SELECT at_ms FROM browser_reach WHERE account_id=? AND dkey=?', (account_id, dkey)).fetchone() or [0])[0]
+    return max(entry['at_ms'], min(max(_ms(stored) if stored else 0, reach), cap_ms))
 
 
 def inbox_add(store, account_id, device, entries, synced=None, end=False, now_ms=None):
@@ -572,8 +598,16 @@ def inbox_add(store, account_id, device, entries, synced=None, end=False, now_ms
         if entries and db.execute('SELECT count(*) FROM browser_inbox').fetchone()[0] + len(entries) > INBOX_MAX:
             return None
         for entry in entries:
+            if entry['kind'] == 'visit':
+                _reached(db, account_id, deletion_key(entry), entry['at_ms'])
             if entry['kind'] == 'removed':
-                entry = {**entry, 'at_ms': _removal_reach(db, account_id, entry, (now_ms or _ms(stamp)) + AHEAD_MS)}
+                op = entry.pop('op', None)
+                if op and db.execute('SELECT 1 FROM browser_removals WHERE device=? AND op_id=?', (device, op)).fetchone():
+                    continue  # sent again, its answer lost: taken already, as far as it reached then
+                entry = {**entry, 'at_ms': _removal_reach(store, db, account_id, entry, (now_ms or _ms(stamp)) + AHEAD_MS)}
+                if op:
+                    db.execute('INSERT INTO browser_removals(device,op_id,until_ms,received_at) VALUES(?,?,?,?)',
+                               (device, op, entry['at_ms'], stamp))
             sealed = {**entry, **{k: store.sealer.seal_inbox(entry[k]) for k in ('url', 'title') if k in entry}} if store.sealer else entry
             db.execute('INSERT INTO browser_inbox(account_id,device,kind,payload,received_at) VALUES(?,?,?,?,?)',
                        (account_id, device, entry['kind'], json.dumps(sealed), stamp))
@@ -762,7 +796,8 @@ def event_of(account, row, label=None):
 
 def forget_waiting(db):
     """In a copy for an export without Browser history (moving._without_browsing): no browser, token or visit waiting."""
-    for table in ('browser_inbox', 'browser_devices', 'browser_forgotten', 'browser_seen', 'browser_hidden', 'browser_alias', 'browser_dkey'):
+    for table in ('browser_inbox', 'browser_devices', 'browser_forgotten', 'browser_seen', 'browser_hidden', 'browser_alias', 'browser_dkey',
+                  'browser_reach', 'browser_removals'):
         if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (table,)).fetchone():
             db.execute(f'DELETE FROM {table}')
 
@@ -826,10 +861,8 @@ def _apply(db, account, opened, labels, received_before=()):
             # own old address's key
             older, dkey = _iso(row['at_ms']), deletion_key(row)
             drop(dkey, older)
-            for gone in _stored(db, account, '(source_id IN (SELECT source_id FROM browser_dkey WHERE account_id=events.account_id AND dkey=?) '
-                                'OR source_id>=? AND source_id<? AND NOT EXISTS (SELECT 1 FROM browser_dkey d WHERE '
-                                'd.account_id=events.account_id AND d.source_id=events.source_id)) AND occurred_at<=?',
-                                (dkey, dkey + ':', dkey + ';', older)):
+            sql, args = _named(dkey)
+            for gone in _stored(db, account, f'{sql} AND occurred_at<=?', (*args, older)):
                 final.setdefault(gone['source_id'], gone)
         else:
             drop(None, _iso(row['at_ms']))
