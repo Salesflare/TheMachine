@@ -1341,7 +1341,8 @@ def make_handler(app):
             begun = time.monotonic()
             try:
                 browser_control.answer_upgrade(self.connection, self.headers['Sec-WebSocket-Key'])
-                browser_control.serve(self.rfile, self.connection, device['id'], still)
+                browser_control.serve(self.rfile, self.connection, device['id'], still,
+                                      lambda prefer: browser_history.kept_prefer(app.store, device['id'], prefer))
             except OSError:
                 pass
             finally:

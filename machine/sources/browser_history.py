@@ -216,6 +216,9 @@ def ensure(db):
         # Browsing's own key (pair): never the history token, so a history token can't let a browser browse
         db.execute("ALTER TABLE browser_devices ADD COLUMN control_hash TEXT NOT NULL DEFAULT ''")
         db.execute('UPDATE browser_devices SET control=0')
+    if 'prefer' not in {r[1] for r in db.execute('PRAGMA table_info(browser_devices)')}:
+        # Browse with, as the Machine keeps it (browser_control): what routes its browsing, whatever Chrome says
+        db.execute('ALTER TABLE browser_devices ADD COLUMN prefer TEXT')
     # after every column it names exists (a Machine from before has the table without them: SCHEMA leaves it as is)
     db.execute('CREATE INDEX IF NOT EXISTS browser_devices_control ON browser_devices(control_hash)')
 
@@ -284,6 +287,16 @@ def pair(store, config, code, label, control=False, token=None):
                               'ORDER BY paired_at DESC,rowid DESC').fetchall()[BROWSERS_MAX:]:
             revoke(store, old['id'], 'too_many', db)
     return row['id'], keys[0], account['id'], control_token
+
+
+def kept_prefer(store, device, prefer=None):
+    """Browse with for a live browser, as the Machine keeps it: with `prefer`, store it (True once stored; False for a
+    browser that isn't live); without, the stored one (None before any)."""
+    with store.connect() as db:
+        if prefer is not None:
+            return bool(db.execute('UPDATE browser_devices SET prefer=? WHERE id=? AND ended_at IS NULL', (prefer, device)).rowcount)
+        row = db.execute('SELECT prefer FROM browser_devices WHERE id=? AND ended_at IS NULL', (device,)).fetchone()
+        return row['prefer'] if row else None
 
 
 def revoke(store, device=None, why='removed', db=None):
@@ -367,10 +380,16 @@ def admit(store, config, token, limits=LIMITS, unknown=UNKNOWN, control=False):
     return device
 
 
-def _at(value, clock):
+def _at(value, clock, visit=False):
+    """An operation's time as sent. A visit stamped further ahead than AHEAD_MS is left out (ValueError), never moved:
+    a visit keeps its own time, so it keeps its key (event_of's source_id) whenever it comes in again (forget_all). A
+    removal stamped ahead counts from then (dropping it would lose a deletion)."""
     if not isinstance(value, int) or isinstance(value, bool) or not 0 < value < 10 ** 14:
         raise ValueError('time')
-    return min(value, int(clock() * 1000) + AHEAD_MS)
+    limit = int(clock() * 1000) + AHEAD_MS
+    if visit and value > limit:
+        raise ValueError('ahead')
+    return min(value, limit)
 
 
 def _entry(op, machine_hosts, clock):
@@ -378,7 +397,8 @@ def _entry(op, machine_hosts, clock):
     leave out). ValueError: malformed, left out on its own (the rest of the batch comes in)."""
     if not isinstance(op, dict) or not isinstance(op.get('id'), str) or not OP_ID.fullmatch(op['id']):
         raise ValueError('op')
-    kind, at_ms = op.get('op'), _at(op.get('at_ms'), clock)
+    kind = op.get('op')
+    at_ms = _at(op.get('at_ms'), clock, visit=kind not in ('clear', 'remove'))
     if kind == 'clear':
         return {'kind': 'removed_all', 'at_ms': at_ms}
     if kind == 'remove' and 'url' not in op:  # by its key alone (url_key, as the extension keeps what it sent)
@@ -479,19 +499,37 @@ def inbox_add(store, account_id, device, entries, synced=None, end=False):
     return len(entries)
 
 
+def _visit_until(source_id, kind, at_ms, deleted_ms):
+    """How far a deleted visit's tombstone reaches: its own second; for a search (its key the start of its ten
+    minutes, event_of) its ten minutes, though never past the delete, so a search made after it still comes in."""
+    start_s = int(source_id.rpartition(':')[2])
+    end_ms = start_s * 1000 + 999 if kind != 'browser.search' else min((start_s + 600) * 1000 - 1, deleted_ms)
+    return max(end_ms, at_ms)
+
+
 def forget_all(store, account_id, at_ms):
-    """Delete shared history on the Machine's card: everything every browser shared up to now goes, as all history
-    cleared in a browser does (a 'removed_all' row, read in order by sync), and none of it comes back with a later
-    backfill (browser_forgotten). Visits not read yet go at once. For a deletion the extension couldn't see (made while
-    sharing was off). Up to `at_ms` plus the skew a visit's time may have (AHEAD_MS, _at): a visit stamped ahead goes
-    too. Later visits still come in."""
-    at_ms += AHEAD_MS
+    """Delete shared history on the Machine's card: everything every browser shared goes, kept or still waiting in
+    the inbox, as all history cleared in a browser does (a 'removed_all' row, read in order by sync, reaching as far
+    ahead as a visit's time may be: AHEAD_MS). For a deletion the extension couldn't see (made while sharing was off).
+    Each visit it deletes keeps a tombstone of its key (event_of's source_id, in browser_forgotten next to the
+    removals' address keys): that same visit sent again, by a backfill or another browser, never comes back. A visit
+    made after the delete has a key of its own, and comes in."""
+    account = {'id': account_id}
     with store.connect() as db:
+        gone = {}
+        for r in db.execute("SELECT payload FROM browser_inbox WHERE kind='visit' AND account_id=?", (account_id,)).fetchall():
+            row = _opened(store, r['payload'])
+            if event := event_of(account, row):
+                gone[event['source_id']] = (event['kind'], max(gone.get(event['source_id'], ('', 0))[1], row['at_ms']))
+        for r in db.execute('SELECT source_id,kind,occurred_at FROM events WHERE account_id=? AND deleted=0', (account_id,)):
+            at = int(dt.datetime.fromisoformat(r['occurred_at']).timestamp() * 1000)
+            gone[r['source_id']] = (r['kind'], max(gone.get(r['source_id'], ('', 0))[1], at))
+        db.executemany('INSERT INTO browser_forgotten(account_id,key,until_ms) VALUES(?,?,?) ON CONFLICT(account_id,key) '
+                       'DO UPDATE SET until_ms=max(until_ms,excluded.until_ms)',
+                       [(account_id, sid, _visit_until(sid, kind, ms, at_ms)) for sid, (kind, ms) in gone.items()])
         db.execute("DELETE FROM browser_inbox WHERE kind='visit' AND account_id=?", (account_id,))
         db.execute('INSERT INTO browser_inbox(account_id,device,kind,payload,received_at) VALUES(?,?,?,?,?)',
-                   (account_id, '', 'removed_all', json.dumps({'kind': 'removed_all', 'at_ms': at_ms}), now()))
-        db.execute('INSERT INTO browser_forgotten(account_id,key,until_ms) VALUES(?,?,?) ON CONFLICT(account_id,key) '
-                   "DO UPDATE SET until_ms=max(until_ms,excluded.until_ms)", (account_id, '*', at_ms))
+                   (account_id, '', 'removed_all', json.dumps({'kind': 'removed_all', 'at_ms': at_ms + AHEAD_MS}), now()))
 
 
 def _opened(store, payload):
@@ -556,9 +594,10 @@ def _apply(db, account, opened, labels):
     the inbox ids done, whether more waits)."""
     final, done = {}, []
 
-    def until(key):
-        return max([r[0] for r in db.execute("SELECT until_ms FROM browser_forgotten WHERE account_id=? AND key IN (?,'*')",
-                                              (account['id'], key))] or [0])
+    def until(*keys):  # an address's removals, all history cleared ('*'), a deleted visit's own key (forget_all)
+        marks = ','.join('?' * len(keys))
+        return max([r[0] for r in db.execute(f"SELECT until_ms FROM browser_forgotten WHERE account_id=? AND key IN ({marks},'*')",
+                                              (account['id'], *keys))] or [0])
 
     def drop(key, older):
         for sid, event in list(final.items()):
@@ -568,7 +607,7 @@ def _apply(db, account, opened, labels):
     for inbox_id, device, row in opened:
         if row['kind'] == 'visit':
             event = event_of(account, row, labels.get(device))
-            if event and row['at_ms'] > until(event['source_id'].split(':')[0]):
+            if event and row['at_ms'] > until(event['source_id'].split(':')[0], event['source_id']):
                 final[event['source_id']] = event
         elif row['kind'] == 'removed':
             key, older = row.get('key') or url_key(row['url']), _iso(row['at_ms'])

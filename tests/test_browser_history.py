@@ -84,10 +84,12 @@ class Machine(unittest.TestCase):
         self.assertEqual(account, 'browser')
         return device, token
 
+    now_ms = AT_MS + 60_000  # the clock a batch comes in by
+
     def send(self, body, token=None, config=CONFIG):
         token = self.token if token is None else token
         device = bh.admit(self.store, config, token, self.limits, bh.Limits(5, 1))
-        return bh.accept(self.store, config, token, body, device, self.limits, clock=lambda: AT_MS / 1000 + 60)
+        return bh.accept(self.store, config, token, body, device, self.limits, clock=lambda: self.now_ms / 1000)
 
     def refused(self, body, token=None, config=CONFIG):
         with self.assertRaises(bh.Refused) as caught:
@@ -96,7 +98,7 @@ class Machine(unittest.TestCase):
 
     def events(self):
         with self.store.connect() as db:
-            return [dict(r) for r in db.execute('SELECT source_id,kind,title,body,metadata,deleted,analyzed_version,version '
+            return [dict(r) for r in db.execute('SELECT source_id,kind,occurred_at,title,body,metadata,deleted,analyzed_version,version '
                                                 'FROM events WHERE account_id=? ORDER BY occurred_at,id', ('browser',))]
 
     def sync(self):
@@ -202,19 +204,41 @@ class Machine(unittest.TestCase):
         self.sync()
         self.assertEqual([e['deleted'] for e in self.events()], [1, 1])
         self.assertTrue(all(e['title'] == '' for e in self.events()))
-        self.send(batch(visit(), visit('https://www.example.org/later', at=AT_MS + 10_001 + bh.AHEAD_MS)))  # a backfill, and a later visit
+        self.send(batch(visit(), visit('https://www.example.org/later', at=AT_MS + 10_001)))  # a backfill, and a visit just after
         self.sync()
         self.assertEqual([(e['deleted'], bool(e['title'])) for e in self.events()], [(1, False), (1, False), (0, True)])
 
-    def test_delete_shared_history_takes_a_visit_stamped_ahead_and_its_backfill_never_brings_it_back(self):
-        ahead = AT_MS + 60_000 + bh.AHEAD_MS  # the clock is AT_MS + 60 s: as far ahead as a visit's time is taken
-        self.send(batch(visit('https://www.example.org/ahead', at=ahead)))
+    def test_delete_shared_history_holds_for_visits_stamped_ahead_and_times_never_move(self):
+        # the review's case: a clock 09:55, the delete 10:00, a backfill 10:20; a visit's own time is kept as sent
+        minute, base = 60_000, AT_MS  # base: 09:55
+        self.now_ms = base
+        self.send(batch(visit('https://www.example.org/soon', at=base + 55 * minute),  # 10:50: within the skew
+                        visit('https://www.example.org/far', at=base + 80 * minute)))  # 11:15: too far ahead, left out
         self.sync()
-        bh.forget_all(self.store, 'browser', AT_MS + 60_000)
+        self.assertEqual([e['occurred_at'] for e in self.events()], [bh._iso(base + 55 * minute)])
+        self.now_ms = base + 5 * minute
+        bh.forget_all(self.store, 'browser', self.now_ms)  # 10:00
         self.sync()
-        self.send(batch(visit('https://www.example.org/ahead', at=ahead)))  # the same visit, from a backfill
+        self.now_ms = base + 25 * minute  # 10:20: a backfill sends both again, and a visit made right after the delete
+        self.send(batch(visit('https://www.example.org/soon', at=base + 55 * minute),
+                        visit('https://www.example.org/far', at=base + 80 * minute),
+                        visit('https://www.example.org/after', at=base + 5 * minute + 1000)))
         self.sync()
-        self.assertEqual([(e['deleted'], e['title']) for e in self.events()], [(1, '')])
+        kept = {e['source_id'].split(':')[0]: (e['deleted'], e['occurred_at']) for e in self.events()}
+        self.assertEqual(kept[bh.url_key('https://www.example.org/soon')], (1, bh._iso(base + 55 * minute)))  # stays deleted
+        self.assertEqual(kept[bh.url_key('https://www.example.org/far')], (0, bh._iso(base + 80 * minute)))  # its own time
+        self.assertEqual(kept[bh.url_key('https://www.example.org/after')], (0, bh._iso(base + 5 * minute + 1000)))
+
+    def test_a_search_after_delete_shared_history_comes_in_though_its_ten_minutes_began_before(self):
+        search = 'https://www.google.com/search?q=lamps'
+        self.send(batch(visit(search, title='lamps - Google Search', at=AT_MS)))
+        self.sync()
+        bh.forget_all(self.store, 'browser', AT_MS + 30_000)
+        self.sync()
+        self.send(batch(visit(search, title='lamps - Google Search', at=AT_MS),  # the same search again: stays out
+                        visit(search, title='lamps - Google Search', at=AT_MS + 40_000)))  # searched again after
+        self.sync()
+        self.assertEqual([(e['deleted'], e['title']) for e in self.events()], [(0, 'lamps')])
 
     def test_one_bad_operation_is_left_out_alone(self):
         long = 'https://www.example.com/' + 'a' * bh.URL_MAX

@@ -80,13 +80,13 @@ class Socket:
 class Extension(Socket):
     """The extension's side: answers calls as chrome.debugger would, for tabs it opened."""
 
-    def __init__(self, prefer='computer', stopped=False, still=None, tabs=()):
+    def __init__(self, prefer='computer', stopped=False, still=None, tabs=(), keep=None):
         mine, theirs = socket.socketpair()
         super().__init__(mine)
         self.calls, self.next, self.alive, self.reply_with = [], 100, True, None
         def serve():
             try:
-                bc.serve(theirs.makefile('rb'), theirs, 'device', still)
+                bc.serve(theirs.makefile('rb'), theirs, 'device', still, keep)
             finally:
                 theirs.close()
         self.thread = threading.Thread(target=serve, daemon=True)
@@ -404,8 +404,10 @@ class Switch(Base):
         self.assertEqual((self.http('/json/version')[1]['own'], bc.borrowing()), (True, set()))
         bc.borrow('task-2', lambda: 'running', bc.can_borrow(), seconds=0)  # a borrow ends on its own too
         self.assertEqual(self.http('/json/version')[1]['own'], True)
-        self.assertFalse(bc.set_prefer('computer', 'another-computer'))  # a row of a browser not connected now
-        self.assertTrue(bc.set_prefer('computer', 'device'))
+        bc.set_prefer('computer', 'another-computer')  # a row of a browser not connected now: not this one
+        self.assertEqual(bc.status()['prefer'], 'machine')
+        bc.set_prefer('computer', 'device')
+        self.assertEqual(bc.status()['prefer'], 'computer')  # at once, before Chrome says anything
         for _ in range(100):
             if any(c.get('type') == 'prefer' for c in ext.calls):
                 break
@@ -463,7 +465,7 @@ class Switch(Base):
         self.assertTrue(bc.borrow('task-4', lambda: 'running', bc.can_borrow()))
         bc.revoked('device')
         self.assertEqual(bc.borrowing(), set())
-        self.assertFalse(bc.set_prefer('anything', 'device'))
+        bc.set_prefer('anything', 'device')
 
     def test_a_quiet_connection_to_the_other_browser_closes(self):
         self.extension(prefer='machine')
@@ -850,28 +852,89 @@ class Borrowing(unittest.TestCase):
 
 
 class BrowseWith(Base):
-    def test_the_card_sets_it_in_the_extension(self):
+    def kept(self, stored=None):
+        box = {'prefer': stored}
+
+        def keep(prefer):
+            if prefer is None:
+                return box['prefer']
+            box['prefer'] = prefer
+            return True
+        return box, keep
+
+    def hinted(self, ext, prefer):
+        for _ in range(100):
+            if {'type': 'prefer', 'prefer': prefer} in ext.calls:
+                return True
+            time.sleep(0.02)
+        return False
+
+    def settle(self):
+        for _ in range(20):
+            time.sleep(0.02)
+
+    def test_the_machine_keeps_it_and_chrome_repeating_an_old_choice_changes_nothing(self):
+        # the card said Prefer my Machine while Chrome was away; it comes back saying Prefer this computer
+        box, keep = self.kept('machine')
+        ext = self.extension(prefer='computer', keep=keep)
+        self.assertEqual((bc.status()['prefer'], bc.use_computer()), ('machine', False))
+        self.assertTrue(self.hinted(ext, 'machine'))  # the Machine's own choice, for the extension to show
+        ext.send({'type': 'state', 'prefer': 'computer', 'stopped': False})  # the same old word again (a Stop toggled)
+        self.settle()
+        self.assertEqual((bc.status()['prefer'], bc.use_computer(), box['prefer']), ('machine', False, 'machine'))
+        ext.send({'type': 'state', 'prefer': 'machine', 'stopped': False})  # the extension took the hint
+        ext.send({'type': 'state', 'prefer': 'computer', 'stopped': False})  # then the owner changed it in Chrome
+        for _ in range(100):
+            if bc.status()['prefer'] == 'computer':
+                break
+            time.sleep(0.02)
+        self.assertEqual((bc.status()['prefer'], bc.use_computer(), box['prefer']), ('computer', True, 'computer'))
+
+    def test_a_browser_with_nothing_stored_takes_its_own_choice_once(self):
+        box, keep = self.kept()
+        self.extension(prefer='computer', keep=keep)
+        self.assertEqual((bc.status()['prefer'], box['prefer']), ('computer', 'computer'))
+
+    def test_the_card_stores_it_on_the_machine_first_and_tells_chrome(self):
         from machine.app.browser_history import BrowserHistoryApp
         from machine.owner_error import OwnerError
-        act = lambda args, owner=True: BrowserHistoryApp.browser_history_action(None, 'browser_control_prefer', args, owner)
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        app = types.SimpleNamespace(store=machine_main.Store(Path(temp.name) / 'events.sqlite3', protect=True), config=CONFIG)
+        device = bh.pair(app.store, CONFIG, bh.new_code(app.store, 'browser'), 'Chrome', control=True)[0]
+        act = lambda args, owner=True: BrowserHistoryApp.browser_history_action(app, 'browser_control_prefer', args, owner)
         with self.assertRaises(OwnerError):
-            act({'prefer': 'machine'}, owner=False)
-        with self.assertRaises(OwnerError):
-            act({'prefer': 'machine', 'device': 'device'})  # no Chrome connected
-        ext = self.extension()
+            act({'prefer': 'machine', 'device': device}, owner=False)
         with self.assertRaises(ValueError):
-            act({'prefer': 'anywhere', 'device': 'device'})
+            act({'prefer': 'anywhere', 'device': device})
         with self.assertRaises(OwnerError):
             act({'prefer': 'machine', 'device': 'br_another'})  # the row of another computer: never this one
         with self.assertRaises(OwnerError):
             act({'prefer': 'machine'})
-        self.assertEqual(act({'prefer': 'machine', 'device': 'device'}), {'prefer': 'machine'})
-        for _ in range(100):
-            if {'type': 'prefer', 'prefer': 'machine'} in ext.calls:
-                break
-            time.sleep(0.02)
-        self.assertIn({'type': 'prefer', 'prefer': 'machine'}, ext.calls)
+        # Saved with no Chrome connected: the Machine keeps it, and the next connection follows it
+        self.assertEqual(act({'prefer': 'machine', 'device': device}), {'prefer': 'machine', 'saved': True})
+        self.assertEqual(bh.kept_prefer(app.store, device), 'machine')
+        ext = Extension(prefer='computer', keep=lambda prefer: bh.kept_prefer(app.store, device, prefer))
+        self.addCleanup(ext.close)
+        self.assertEqual((bc.status()['prefer'], bc.use_computer()), ('machine', False))
+        self.assertTrue(self.hinted(ext, 'machine'))
         self.assertEqual(bc.status()['device'], 'device')  # the card shows it on that browser's row (views.py)
+
+    def test_the_card_on_the_connected_chrome_routes_at_once(self):
+        from machine.app.browser_history import BrowserHistoryApp
+        box, keep = self.kept('computer')
+        ext = self.extension(prefer='computer', keep=keep)
+        store = types.SimpleNamespace()
+        app = types.SimpleNamespace(store=store, config=CONFIG)
+        import machine.app.browser_history as module
+        stored = []
+        original = module.browser_history.kept_prefer
+        module.browser_history.kept_prefer = lambda s, d, p=None: stored.append((d, p)) or True
+        self.addCleanup(setattr, module.browser_history, 'kept_prefer', original)
+        self.assertEqual(BrowserHistoryApp.browser_history_action(app, 'browser_control_prefer', {'prefer': 'machine', 'device': 'device'}, True),
+                         {'prefer': 'machine', 'saved': True})
+        self.assertEqual((stored, bc.status()['prefer'], bc.use_computer()), ([('device', 'machine')], 'machine', False))
+        self.assertTrue(self.hinted(ext, 'machine'))
 
 
 class Upgrade(unittest.TestCase):
@@ -901,7 +964,7 @@ class Upgrade(unittest.TestCase):
         request = types.SimpleNamespace(owner=lambda: owner, rfile=None, close_connection=False, client_address=('127.0.0.1', 1), headers=headers,
                                         connection=types.SimpleNamespace(sendall=sent.append), output=lambda status, data: got.append((status, data)))
         original = bc.serve
-        bc.serve = lambda rfile, conn, device, still: served.append((device, still()))
+        bc.serve = lambda rfile, conn, device, still, keep: served.append((device, still(), keep(None)))
         try:
             make_handler(self.app).browser_control(request)
         finally:
@@ -914,7 +977,7 @@ class Upgrade(unittest.TestCase):
         self.assertIn('Sec-WebSocket-Protocol: tm-browser-control.1\r\n', head)
         self.assertIn('Sec-WebSocket-Accept: s3pPLMBiTxaQ9kYGzzhZRbK+xOo=\r\n', head)
         self.assertEqual(len(served), 1)
-        self.assertTrue(served[0][1])  # its token still good
+        self.assertEqual(served[0][1:], (True, None))  # its token still good; no Browse with kept yet
         self.assertEqual(self.open(origin=None)[0][0], 101)
 
     def test_never_a_web_page_another_token_or_without_the_owner(self):

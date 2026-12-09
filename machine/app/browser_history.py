@@ -22,13 +22,15 @@ class BrowserHistoryApp:
         owner's own dashboard, never an agent's call."""
         if not owner_dashboard:
             raise OwnerError('Only the owner connects a browser, from Connections')
-        if name == 'browser_control_prefer':  # Browse with: kept by the extension (machine/browser_control.py)
+        if name == 'browser_control_prefer':  # Browse with: kept by the Machine, a hint to the extension (browser_control)
             if args.get('prefer') not in browser_control.PREFER:
                 raise ValueError('Invalid choice')
             # the row's own browser: a choice made on one computer's row never lands on another that connected since
-            if not browser_control.set_prefer(args['prefer'], str(args.get('device') or '')):
-                raise OwnerError('Open Chrome on that computer, then try again')
-            return {'prefer': args['prefer']}
+            device = str(args.get('device') or '')
+            if not browser_history.kept_prefer(self.store, device, args['prefer']):
+                raise OwnerError('That browser isn’t connected here any more')
+            browser_control.set_prefer(args['prefer'], device)
+            return {'prefer': args['prefer'], 'saved': True}
         if name == 'browser_history_forget':  # Delete shared history: all of it, from every browser (forget_all)
             account = browser_history.app_account(self.config)
             if not account:

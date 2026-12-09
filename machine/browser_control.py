@@ -18,7 +18,8 @@ it first). JSON text frames:
   (a borrow bound to this connection began or ended: with Prefer my Machine the extension acts only while one is
   active, and closes its tabs when it ends), bye {reason}.
 
-The owner's choice, `prefer` (Browse with, in the extension and on the card): 'computer' uses their Chrome whenever it
+The owner's choice, `prefer` (Browse with, in the extension and on the card), kept by the Machine per browser
+(browser_devices.prefer): its stored choice routes, the extension only shows it (take_state). 'computer' uses their Chrome whenever it
 is connected and not stopped; 'machine' keeps to the Machine's own browser and borrows theirs only for a task the owner
 sends there: Google refused the sign-in there, and the owner pressed Try it in my Chrome in the sign-in dialog (borrow,
 machine/app/browser.py borrow_on_click). Stop in the extension
@@ -146,13 +147,13 @@ def shown_url(url):
     netloc, path, query, fragment = _PARTS.fullmatch(text).groups()
     if netloc is not None and not _HOST.fullmatch(netloc):
         return LINK
-    path, query, fragment = path or '', query or '', fragment or ''
+    path, query, fragment = re.sub(r'/{2,}', '/', path or ''), query or '', fragment or ''  # /d//key reads as /d/key to many sites
     site = (name + ':' if name else '') + ('' if netloc is None else '//' + netloc)
     if sensitive_route(path):  # a sign-in, reset, invite or payment page: its site only
         return site + '/'
     segments = path.split('/')
     cut = next((i for i, part in enumerate(segments) if _key_part(part)
-                or (i and decoded(segments[i - 1]) in SCHEMA['share_routes'] and part)), None)  # after a share route (/s/, /d/): any length
+                or (i and decoded(segments[i - 1]) in SCHEMA['share_routes'])), None)  # after a share route (/s/, /d/): anything
     if cut is not None:  # a key in the path: the path up to it, and nothing after
         return site + '/'.join(segments[:cut]) + '/'
     kept = []
@@ -345,8 +346,10 @@ def web_address(url, private=False):
 class Extension:
     """One extension connection, already accepted by handler.py's checks."""
 
-    def __init__(self, read, conn, device=None, still=None, clock=time.monotonic):
+    def __init__(self, read, conn, device=None, still=None, clock=time.monotonic, keep=None):
         self.read, self.conn, self.device, self.still, self.clock = read, conn, device, still, clock
+        self.keep = keep  # Browse with as the Machine keeps it (browser_history.kept_prefer, bound to this browser)
+        self.announced = None  # the last Browse with this Chrome said: only a change of it is the owner's in Chrome
         self.write = threading.Lock()
         self.pending = {}  # call id -> (done(result, error), asked at)
         self.next = 0
@@ -432,10 +435,21 @@ class Extension:
         _reroute(urgent=True)
         self.end()
 
-    def take_state(self, message):
+    def take_state(self, message, hello=False):
+        """Browse with: the Machine's own stored choice routes its browsing. Chrome's word counts only as the owner
+        changing it there (a change from what this connection said before), or for a browser with none stored yet (its
+        consent page's choice, at hello); a hello repeating an old choice, say one the card's change never reached,
+        changes nothing, and the Machine tells it its own (prefer)."""
         prefer, stopped = message.get('prefer'), message.get('stopped')
         if prefer in PREFER:
-            self.prefer = prefer
+            changed, self.announced = prefer != self.announced and not hello, prefer
+            if self.keep is None:
+                self.prefer = prefer
+            elif hello:
+                stored = self.keep(None)
+                self.prefer = stored if stored in PREFER else prefer if self.keep(prefer) else 'machine'
+            elif changed and self.keep(prefer):
+                self.prefer = prefer
         if isinstance(stopped, bool):
             self.stops += stopped and not self.stopped
             self.stopped = stopped
@@ -500,12 +514,14 @@ class Extension:
         for entry in message.get('tabs') or [] if isinstance(message.get('tabs'), list) else []:
             if isinstance(entry, dict):
                 self.take_tab(entry.get('tab'), entry.get('info'))
-        self.take_state(message)
+        self.take_state(message, hello=True)
         if self.still and not self.still():  # removed while it said hello
             self.bye('removed')
             return
         self.checked = self.clock()
         _connected(self)
+        if self.keep is not None and self.prefer != self.announced:
+            self.send({'type': 'prefer', 'prefer': self.prefer})  # the Machine's choice, for the extension to show
         while (data := self.frame()) is not None and not self.gone.is_set():
             if self.still and self.clock() - self.checked >= PING_EVERY:
                 self.checked = self.clock()
@@ -567,14 +583,14 @@ def _json(data):
     return message if isinstance(message, dict) else None
 
 
-def serve(rfile, connection, device=None, still=None):
+def serve(rfile, connection, device=None, still=None, keep=None):
     """An extension's connection, accepted by handler.py (the owner's or the gate's, the token admitted, an upgrade):
     101, then its frames until it goes. `still()`: its token is still good (checked every PING_EVERY seconds)."""
     if not UPGRADING.acquire(blocking=False):
         return
     connection.settimeout(DEAD)
     bound_writes(connection)
-    ext = Extension(rfile.read, connection, device, still)
+    ext = Extension(rfile.read, connection, device, still, keep=keep)
     try:
         ext.run()
     except (OSError, ValueError):
@@ -747,16 +763,19 @@ def borrowing():
 
 
 def set_prefer(prefer, device):
-    """The Connections card's Browse with for the browser `device` (its row): sent to the extension, which keeps it.
-    False when that browser isn't the one connected."""
+    """The Connections card's Browse with for the browser `device` (its row), once the Machine stored it
+    (browser_history.kept_prefer): it routes from the next step, and the extension hears it to show it (a hint: the
+    Machine's own choice routes, whatever Chrome says). Nothing when that browser isn't the one connected."""
     ext = connected()
     if prefer not in PREFER or ext is None or not device or ext.device != device:
-        return False
+        return
+    before, ext.prefer = ext.prefer, prefer
+    if before != prefer:
+        _reroute(urgent=True)
     try:
         ext.send({'type': 'prefer', 'prefer': prefer})
     except OSError:
-        return False
-    return True
+        pass
 
 
 def status():

@@ -178,6 +178,26 @@
    "//docs.example/d/"
   ],
   [
+   "https://files.example/d//FIXTURE",
+   "https://files.example/d/"
+  ],
+  [
+   "https://files.example/d///FIXTURE/x",
+   "https://files.example/d/"
+  ],
+  [
+   "https://files.example//share//FIXTURE",
+   "https://files.example/share/"
+  ],
+  [
+   "https://files.example/a//b/c",
+   "https://files.example/a/b/c"
+  ],
+  [
+   "https://files.example/d/",
+   "https://files.example/d/"
+  ],
+  [
    "https:/guest:FIXTURE@example.test/photos#preview",
    "[link]"
   ],
