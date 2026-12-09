@@ -18,7 +18,7 @@ import login_export_mail
 import login_import
 import todo_areas
 from machine.browser import (browser_lease_script, browser_link, browser_wait, preparation_steps, run_tab,
-                             same_site, signin_address, signin_handoff, signin_kind, signin_look, signin_name, signin_rejected, SIGNIN_WATCH,
+                             same_site, signin_address, signin_handoff, signin_kind, signin_look, signin_name, signin_rejected, signin_step, SIGNIN_WATCH,
                              same_browser, site_language, task_page, task_tabs)
 from machine import browser_control, browser_exit
 from machine.config import BROWSER_LEASE, LOG
@@ -335,7 +335,7 @@ class BrowserApp:
                 with self.store.connect() as db:
                     blocked = db.execute("SELECT job_id FROM preparations WHERE suggestion_id=? AND status='blocked'", (suggestion_id,)).fetchone()
                 if blocked:
-                    self.__dict__.setdefault('signin_created', {})[suggestion_id] = (blocked[0], opened[suggestion_id])
+                    self.__dict__.setdefault('signin_created', {})[suggestion_id] = {'job': blocked[0], 'tab': opened[suggestion_id], 'tried': False}
             except (browser_login.browser_cdp.CdpError, OSError):
                 raise OwnerError('I couldn’t open the sign-in page in the browser') from None
             state = 'opened'
@@ -510,6 +510,7 @@ class BrowserApp:
             tabs = self.signin_tabs()
         except Exception:  # no browser right now: look again later
             return resumed
+        self.signin_tried(tabs)  # also while another run goes and nothing is borrowed
         self.exit_challenges([(f.get('host'), 'signin') for f in forms])  # a run stopped at a sign-in: asked again?
         for task, job, page in waits:
             at, past = signin_look(self.signin_tabs_of(task, job, page, tabs)[1], page, forms)
@@ -520,6 +521,15 @@ class BrowserApp:
             elif at or any(same_site(f.get('host'), page) for f in forms):
                 state['seen'].add(job)
         return resumed
+
+    def signin_tried(self, tabs):
+        """Notes each sign-in dialog's tab seen at the sign-in's email or password step (signin_step), and returns
+        the dialogs' tabs {task: {job, tab, tried}}."""
+        created = self.__dict__.setdefault('signin_created', {})
+        for made in created.values():
+            if any(t['id'] == made['tab'] and signin_step(t['url']) for t in tabs):
+                made['tried'] = True
+        return created
 
     def borrow_for_signins(self, waits, done):
         """The owner prefers the Machine's own browser but has The Machine for Chrome on: a task blocked because the site
@@ -537,12 +547,15 @@ class BrowserApp:
             tabs = self.signin_tabs()
         except Exception:  # no browser right now: look again later
             return []
-        created = self.__dict__.setdefault('signin_created', {})
+        created = self.signin_tried(tabs)
         def rejected(task, job, page):
             # Only a live tab the sign-in dialog made for this exact blocked run: never one the dialog only found, nor
-            # one a run of the task opened (task_tabs counts the earlier runs' tabs too, which say nothing of this one)
+            # one a run of the task opened (task_tabs counts the earlier runs' tabs too, which say nothing of this one).
+            # And only after that tab was seen at the sign-in's email or password step: a tab that landed on the refusal
+            # page directly says nothing, so the task stays on the Machine's browser
             made = created.get(task)
-            return bool(made) and made[0] == job and any(t['id'] == made[1] and signin_rejected(t['url']) for t in tabs)
+            return (bool(made) and made['job'] == job and made['tried']
+                    and any(t['id'] == made['tab'] and signin_rejected(t['url']) for t in tabs))
         borrowed, resumed = self.__dict__.setdefault('browser_borrowed', {}), []
         for task, job, _ in [w for w in waits if rejected(*w)][:1]:  # one at a time
             done.add(job)

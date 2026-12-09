@@ -142,7 +142,7 @@ class Machine(unittest.TestCase):
 
     def test_a_batch_is_sealed_and_comes_in_as_reviewed_context(self):
         self.assertEqual(self.send(batch(visit(), visit('https://www.google.com/search?q=hiking+boots&ei=x', title='hiking boots - Google'),
-                                         visit('https://accounts.google.com/signin'))), {'accepted': 2, 'left_out': 1})
+                                         visit('https://accounts.google.com/signin'))), {'accepted': 2, 'left_out': 1, 'removed': []})
         with self.store.connect() as db:
             raw = ' '.join(r[0] for r in db.execute('SELECT payload FROM browser_inbox'))
         self.assertNotIn('example.com', raw)
@@ -175,11 +175,21 @@ class Machine(unittest.TestCase):
         self.sync()
         self.assertEqual([e['deleted'] for e in self.events()], [1, 1, 1])
 
+    def test_a_removal_by_its_key_alone_reaches_the_machine_and_is_named_taken(self):
+        self.send(batch(visit(), visit('https://www.example.org/b', at=AT_MS + 9000)))
+        self.sync()
+        key = bh.url_key(bh.clean(visit()['url'])['url'])
+        got = self.send(batch({'id': 'k1', 'op': 'remove', 'key': key, 'at_ms': AT_MS + 1}, {'id': 'k2', 'op': 'remove', 'key': 'nothex', 'at_ms': AT_MS},
+                              {'id': 'c0', 'op': 'clear', 'at_ms': AT_MS - 10 ** 6}))
+        self.assertEqual(got, {'accepted': 2, 'left_out': 1, 'removed': ['k1', 'c0']})  # a bad key is left out, and not named
+        self.sync()
+        self.assertEqual([e['deleted'] for e in self.events()], [1, 0])
+
     def test_one_bad_operation_is_left_out_alone(self):
         long = 'https://www.example.com/' + 'a' * bh.URL_MAX
         got = self.send(batch(visit(), visit(at='soon'), removal(long), {'op': 'clear', 'at_ms': AT_MS}, ['x'],
                               visit('https://www.example.org/b', at=AT_MS + 1)))
-        self.assertEqual(got, {'accepted': 2, 'left_out': 4})
+        self.assertEqual(got, {'accepted': 2, 'left_out': 4, 'removed': []})
         self.sync()
         self.assertEqual(len(self.events()), 2)
 
@@ -427,6 +437,27 @@ class Machine(unittest.TestCase):
         with self.assertRaises(ValueError):
             ReviewApp.events_action(app, 'events', {'account_ids': ['browser'], 'query': 'hiking'})
 
+class Upgrade(unittest.TestCase):
+    # browser_devices as the Machine had it before browsing (origin/main when this came): no control columns
+    BEFORE = ('CREATE TABLE browser_devices(id TEXT PRIMARY KEY,account_id TEXT NOT NULL,token_hash TEXT NOT NULL,'
+              'code_hash TEXT,code_until TEXT,label TEXT NOT NULL,created_at TEXT NOT NULL,paired_at TEXT,last_seen TEXT,'
+              'received INTEGER NOT NULL DEFAULT 0,synced INTEGER,ended_at TEXT,ended_why TEXT)',
+              'CREATE INDEX browser_devices_token ON browser_devices(token_hash)')
+
+    def test_a_machine_from_before_browsing_starts_and_keeps_its_browsers(self):
+        import sqlite3
+        db = sqlite3.connect(':memory:')
+        for statement in self.BEFORE:
+            db.execute(statement)
+        db.execute("INSERT INTO browser_devices(id,account_id,token_hash,label,created_at) VALUES('br_00000000000000aa','a','h','Chrome','2026-12-01')")
+        bh.ensure(db)
+        bh.ensure(db)  # and every start after
+        columns = {r[1] for r in db.execute('PRAGMA table_info(browser_devices)')}
+        self.assertLessEqual({'control', 'control_hash'}, columns)
+        self.assertEqual(db.execute('SELECT id,control,control_hash FROM browser_devices').fetchall(), [('br_00000000000000aa', 0, '')])
+        self.assertIn('browser_devices_control', {r[1] for r in db.execute("SELECT * FROM sqlite_master WHERE type='index'")})
+
+
 class Dispatch(unittest.TestCase):
     def test_every_android_transport_and_the_browser_reach_their_own_sync(self):
         from unittest import mock
@@ -476,11 +507,11 @@ class Upload(unittest.TestCase):
         self.assertEqual(self.post(b'{"code": "AAAA-AAAA"}', pairing=True), (401, {'error': 'unknown_code'}))
         status, answer = self.post(pair, pairing=True, origin='chrome-extension://abcdefghijklmnopabcdefghijklmnop')
         self.assertEqual((status, set(answer)), (200, {'id', 'token', 'account', 'batch_max', 'heartbeat_seconds'}))
-        self.assertEqual(self.post(batch(visit()), token=answer['token']), (200, {'accepted': 1, 'left_out': 0}))
+        self.assertEqual(self.post(batch(visit()), token=answer['token']), (200, {'accepted': 1, 'left_out': 0, 'removed': []}))
         self.assertEqual(self.woken, ['browser'])
         self.assertEqual(self.post(batch(visit()), owner=False, token=answer['token'], route='browser'), (403, {'error': 'Unauthorized'}))  # not hosted
         self.app.config = {**CONFIG, 'manage_url': 'https://themachine.computer'}
-        self.assertEqual(self.post(batch(visit(at=AT_MS + 1)), owner=False, token=answer['token'], route='browser'), (200, {'accepted': 1, 'left_out': 0}))
+        self.assertEqual(self.post(batch(visit(at=AT_MS + 1)), owner=False, token=answer['token'], route='browser'), (200, {'accepted': 1, 'left_out': 0, 'removed': []}))
         self.assertEqual(self.post(pair, pairing=True, owner=False, token=answer['token'], route='browser'), (403, {'error': 'Unauthorized'}))
 
     def test_pairing_with_a_yes_to_browsing_gives_its_own_key_and_later_only_with_a_new_code(self):
@@ -504,7 +535,7 @@ class Upload(unittest.TestCase):
         for twice in ([token, token], [token, 'tmbr1_' + 'y' * 43]):
             self.assertEqual(self.post(batch(visit()), tokens=twice), (400, {'error': 'one_token'}))  # signed in
             self.assertEqual(self.post(batch(visit()), owner=False, route='browser', tokens=twice), (403, {'error': 'Unauthorized'}))  # the gate's way
-        self.assertEqual(self.post(batch(visit()), owner=False, route='browser', token=token), (200, {'accepted': 1, 'left_out': 0}))
+        self.assertEqual(self.post(batch(visit()), owner=False, route='browser', token=token), (200, {'accepted': 1, 'left_out': 0, 'removed': []}))
         self.assertEqual(self.woken, ['browser'])
 
     def test_wrong_codes_and_unknown_tokens_share_a_small_allowance(self):

@@ -623,6 +623,11 @@ class Borrowing(unittest.TestCase):
         for url in ('https://accounts.google.com/v3/signin/challenge/ipp?x=1', 'https://accounts.google.com/signin/rejectedx',
                     'https://evil.example/accounts.google.com/signin/rejected', 'https://wise.com/login'):
             self.assertFalse(machine_browser.signin_rejected(url), url)
+        for url in ('https://accounts.google.com/v3/signin/identifier?flowName=x', 'https://accounts.google.com/signin/v2/challenge/pwd',
+                    'https://accounts.google.com/ServiceLogin?service=mail'):
+            self.assertTrue(machine_browser.signin_step(url), url)
+        for url in ('https://accounts.google.com/v3/signin/rejected', 'https://evil.example/accounts.google.com/signin/identifier'):
+            self.assertFalse(machine_browser.signin_step(url), url)
         import machine.app.browser as app_browser
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
@@ -652,8 +657,9 @@ class Borrowing(unittest.TestCase):
         runner.fresh_signin = lambda task, waits: None
         # As the real one: the blocked run's own tab IDs, and every tab of the site
         runner.signin_tabs_of = lambda task, job, page, found: ({'T1'} if task == 's1' else set(), list(found))
-        runner.signin_created = {'s2': ('j2', 'T2')}  # s2's sign-in dialog opened T2, for its blocked run j2
+        runner.signin_created = {'s2': {'job': 'j2', 'tab': 'T2', 'tried': True}}  # s2's sign-in dialog opened T2, for its blocked run j2
         runner.borrow_run = lambda task: app_browser.BrowserApp.borrow_run(runner, task)
+        runner.signin_tried = lambda found: app_browser.BrowserApp.signin_tried(runner, found)
         bc.reset()
         self.addCleanup(bc.reset)
         original = bc.can_borrow
@@ -670,15 +676,22 @@ class Borrowing(unittest.TestCase):
         runner.signin_created = {}
         self.assertEqual(app_browser.BrowserApp.borrow_for_signins(runner, waits, set()), [])
         # Nor one the dialog made for j2 that is closed now, while another refusal tab is open
-        runner.signin_created = {'s2': ('j2', 'T9')}
+        runner.signin_created = {'s2': {'job': 'j2', 'tab': 'T9', 'tried': True}}
         self.assertEqual(app_browser.BrowserApp.borrow_for_signins(runner, waits, set()), [])
         # A refusal tab the dialog only found (another task's) says nothing about s2
         runner.signin_opened, runner.signin_created = {'s2': 'T3'}, {}
         self.assertEqual(app_browser.BrowserApp.borrow_for_signins(runner, waits, set()), [])
         # One its dialog made for an earlier run of the task says nothing about this one
-        runner.signin_created = {'s2': ('j1old', 'T2')}
+        runner.signin_created = {'s2': {'job': 'j1old', 'tab': 'T2', 'tried': True}}
         self.assertEqual(app_browser.BrowserApp.borrow_for_signins(runner, waits, set()), [])
-        runner.signin_created = {'s2': ('j2', 'T2')}
+        # One its dialog made for j2 that landed on the refusal page directly: no sign-in was tried there, it stays here
+        runner.signin_created = {'s2': {'job': 'j2', 'tab': 'T2', 'tried': False}}
+        self.assertEqual(app_browser.BrowserApp.borrow_for_signins(runner, waits, set()), [])
+        # The email step seen in that tab first, then the refusal: the site refused this browser's sign-in
+        tabs[1]['url'] = 'https://accounts.google.com/v3/signin/identifier?continue=x'
+        self.assertEqual(app_browser.BrowserApp.borrow_for_signins(runner, waits, set()), [])
+        self.assertTrue(runner.signin_created['s2']['tried'])
+        tabs[1]['url'] = 'https://accounts.google.com/v3/signin/rejected?continue=x'
         done = set()
         self.assertEqual(app_browser.BrowserApp.borrow_for_signins(runner, waits, done), ['s2'])  # only the refused one
         self.assertEqual((asked, done, bc.borrowing()), (['s2'], {'j2'}, {'s2'}))

@@ -485,7 +485,18 @@
     "args": [
      {
       "type": "string",
-      "value": "hello"
+      "value": "https://files.example.test/download?token=FIXTURE"
+     },
+     {
+      "type": "object",
+      "preview": {
+       "properties": [
+        {
+         "name": "u",
+         "value": "/r/FIXTURE"
+        }
+       ]
+      }
      }
     ],
     "stackTrace": {
@@ -500,28 +511,7 @@
      ]
     }
    },
-   "shown": {
-    "type": "log",
-    "args": [
-     {
-      "type": "string",
-      "value": "hello"
-     }
-    ],
-    "executionContextId": 1,
-    "timestamp": 1,
-    "stackTrace": {
-     "callFrames": [
-      {
-       "functionName": "f",
-       "scriptId": "1",
-       "url": "https://a.example/app.js?v=&token=",
-       "lineNumber": 1,
-       "columnNumber": 2
-      }
-     ]
-    }
-   }
+   "shown": null
   },
   {
    "method": "Runtime.executionContextCreated",
@@ -631,13 +621,7 @@
      "text": "Uncaught",
      "lineNumber": 1,
      "columnNumber": 1,
-     "url": "https://a.example/x.js?token=",
-     "exception": {
-      "type": "object",
-      "subtype": "error",
-      "className": "Error",
-      "description": "Error: no\n    at https://a.example/x.js?token="
-     }
+     "url": "https://a.example/x.js?token="
     }
    }
   },

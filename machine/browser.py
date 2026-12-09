@@ -233,6 +233,16 @@ def signin_rejected(url):
     return bool(SIGNIN_REJECTED.match(url or ''))
 
 
+# The steps of that sign-in before a refusal: its email or password page. A refusal counts only after one of these was
+# seen in the same tab, so a tab that lands on the refusal page directly (a link) never borrows the owner's Chrome.
+SIGNIN_STEP = re.compile(r'^https://accounts\.google\.com/(?:(?:v\d+/)?signin/(?:v\d+/)?(?:identifier|challenge/pwd)|ServiceLogin)(?:[/?#]|$)')
+
+
+def signin_step(url):
+    """A tab's address is that sign-in's email or password step."""
+    return bool(SIGNIN_STEP.match(url or ''))
+
+
 def signin_link(config, suggestion_id):
     """The dashboard address that opens the sign-in for a card blocked on one (Telegram's Sign in button), or None
     without a dashboard address."""

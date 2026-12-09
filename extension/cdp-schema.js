@@ -5,7 +5,7 @@
   const SCHEMA =
 // schema: begin
 {
- "about": "What of the Machine's own tabs leaves the person's Chrome (extension/control.js) and what the Machine's switch passes on (machine/browser_control.py), one table for both: only these commands, each with only the params `params` names for it (none for a command it doesn't name); only these events; and of each result and event only these fields. Everything else is dropped. Taken from what OpenClaw's browser tool sends and reads, recorded against a fenced Chromium. A field's kind: keep (as it is: ids, numbers, names, or the page's own content, like a screenshot or what a script returned), url (an address, absolute or relative, without its keys and with only the query values `query_values` names: shownUrl), fragment, text (a message: any address in it shown as url), headers (only those under `headers`: a body's type and size), attributes (an element's name and value pairs, address values as url), axproperties (the same for accessibility properties), false (always false: the extra-info events never leave), $name (a shape under defs), [shape] (a list of it).",
+ "about": "What of the Machine's own tabs leaves the person's Chrome (extension/control.js) and what the Machine's switch passes on (machine/browser_control.py), one table for both: only these commands, each with only the params `params` names for it (none for a command it doesn't name); only these events; and of each result and event only these fields. Everything else is dropped. Nothing the page logs or throws on its own crosses as a value: no console call, and an uncaught error only as where it happened (thrown); a value goes only as an answer the Machine asked for (Runtime.evaluate). Taken from what OpenClaw's browser tool sends and reads, recorded against a fenced Chromium. A field's kind: keep (as it is: ids, numbers, names, or the page's own content, like a screenshot or what a script returned), url (an address, absolute or relative, without its keys and with only the query values `query_values` names: shownUrl), fragment, text (a message: any address in it shown as url), headers (only those under `headers`: a body's type and size), attributes (an element's name and value pairs, address values as url), axproperties (the same for accessibility properties), false (always false: the extra-info events never leave), $name (a shape under defs), [shape] (a list of it).",
  "defs": {
   "frame": {
    "id": "keep",
@@ -142,6 +142,16 @@
    "responseHeaders": "headers",
    "networkId": "keep",
    "redirectedRequestId": "keep"
+  },
+  "thrown": {
+   "exceptionId": "keep",
+   "text": "text",
+   "lineNumber": "keep",
+   "columnNumber": "keep",
+   "scriptId": "keep",
+   "url": "url",
+   "stackTrace": "$stackTrace",
+   "executionContextId": "keep"
   }
  },
  "commands": {
@@ -414,19 +424,9 @@
    "payload": "keep",
    "executionContextId": "keep"
   },
-  "Runtime.consoleAPICalled": {
-   "type": "keep",
-   "args": [
-    "$remoteObject"
-   ],
-   "executionContextId": "keep",
-   "timestamp": "keep",
-   "stackTrace": "$stackTrace",
-   "context": "keep"
-  },
   "Runtime.exceptionThrown": {
    "timestamp": "keep",
-   "exceptionDetails": "$exceptionDetails"
+   "exceptionDetails": "$thrown"
   },
   "Runtime.executionContextCreated": {
    "context": {

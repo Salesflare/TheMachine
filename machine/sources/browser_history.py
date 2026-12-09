@@ -59,6 +59,7 @@ BATCH_BYTES = 256 * 1024  # the hosted gate passes no more (the cloud repo)
 PAIR_BYTES = 2048
 OPS_MAX = 500  # visits, removals and clears in one batch
 OP_ID = re.compile(r'[A-Za-z0-9_-]{1,40}')
+KEY = re.compile(r'[0-9a-f]{32}')  # url_key
 PER_HOUR = 5000
 REQUESTS_PER_MINUTE = 30
 INBOX_MAX = 20000
@@ -73,7 +74,6 @@ SCHEMA = ('CREATE TABLE IF NOT EXISTS browser_devices(id TEXT PRIMARY KEY,accoun
           'code_hash TEXT,code_until TEXT,label TEXT NOT NULL,created_at TEXT NOT NULL,paired_at TEXT,last_seen TEXT,'
           'received INTEGER NOT NULL DEFAULT 0,synced INTEGER,ended_at TEXT,ended_why TEXT,control INTEGER NOT NULL DEFAULT 0,'
           "control_hash TEXT NOT NULL DEFAULT '')",
-          'CREATE INDEX IF NOT EXISTS browser_devices_control ON browser_devices(control_hash)',
           'CREATE INDEX IF NOT EXISTS browser_devices_token ON browser_devices(token_hash)',
           'CREATE TABLE IF NOT EXISTS browser_inbox(id INTEGER PRIMARY KEY AUTOINCREMENT,account_id TEXT NOT NULL,device TEXT NOT NULL,'
           "kind TEXT NOT NULL DEFAULT 'visit',payload TEXT NOT NULL,received_at TEXT NOT NULL)",
@@ -216,7 +216,8 @@ def ensure(db):
         # Browsing's own key (pair): never the history token, so a history token can't let a browser browse
         db.execute("ALTER TABLE browser_devices ADD COLUMN control_hash TEXT NOT NULL DEFAULT ''")
         db.execute('UPDATE browser_devices SET control=0')
-        db.execute('CREATE INDEX IF NOT EXISTS browser_devices_control ON browser_devices(control_hash)')
+    # after every column it names exists (a Machine from before has the table without them: SCHEMA leaves it as is)
+    db.execute('CREATE INDEX IF NOT EXISTS browser_devices_control ON browser_devices(control_hash)')
 
 
 def app_account(config):
@@ -380,6 +381,10 @@ def _entry(op, machine_hosts, clock):
     kind, at_ms = op.get('op'), _at(op.get('at_ms'), clock)
     if kind == 'clear':
         return {'kind': 'removed_all', 'at_ms': at_ms}
+    if kind == 'remove' and 'url' not in op:  # by its key alone (url_key, as the extension keeps what it sent)
+        if not isinstance(op.get('key'), str) or not KEY.fullmatch(op['key']):
+            raise ValueError('key')
+        return {'kind': 'removed', 'key': op['key'], 'at_ms': at_ms}
     url = op.get('url')
     if not isinstance(url, str) or not 0 < len(url) <= URL_MAX:
         raise ValueError('url')
@@ -400,10 +405,10 @@ def _entry(op, machine_hosts, clock):
 def accept(store, config, token, body, device, limits=LIMITS, clock=time.time):
     """A batch from a browser (POST /api/browser/history): {'ops': [...], 'synced': bool, 'end': bool}, one ordered
     stream of the browser's own operations, each with its stable id: {'id', 'op': 'visit', 'url', 'title', 'at_ms',
-    'transition', 'synced'}, {'id', 'op': 'remove', 'url', 'at_ms'} (that address forgotten up to then) or {'id', 'op':
+    'transition', 'synced'}, {'id', 'op': 'remove', 'key' (url_key) or 'url', 'at_ms'} (that address forgotten up to then) or {'id', 'op':
     'clear', 'at_ms'} (all history cleared then). An empty one says the browser is still there; "end" is the extension's
     Disconnect; "control": false is the person's no to browsing in it (its browsing key ends); true changes nothing, as
-    only a new code turns browsing on (pair). A malformed operation is left out on its own. Returns {'accepted': n, 'left_out': n}, adding up to the
+    only a new code turns browsing on (pair). A malformed operation is left out on its own. Returns {'accepted': n, 'left_out': n, 'removed': [ids]}, adding up to the
     operations sent; raises Refused, whose 401 and 410 make the extension forget its token. device: the row admit gave
     before the body was read (its request already counted)."""
     if len(body) > BATCH_BYTES:
@@ -420,11 +425,13 @@ def accept(store, config, token, body, device, limits=LIMITS, clock=time.time):
             raise ValueError('batch')
     except (ValueError, TypeError, AttributeError):
         raise Refused(400, 'invalid_batch') from None
-    entries = []
+    entries, removed = [], []
     for op in ops:
         try:
             if entry := _entry(op, hosts, clock):
                 entries.append(entry)
+            if op.get('op') in ('remove', 'clear'):
+                removed.append(op['id'])  # taken (one whose address the rules leave out has nothing to forget)
         except (ValueError, TypeError, AttributeError):
             continue  # this one only: the rest comes in
     limits.take(device['id'], sum(e['kind'] == 'visit' for e in entries), request=False)
@@ -438,11 +445,13 @@ def accept(store, config, token, body, device, limits=LIMITS, clock=time.time):
         raise Refused(401, 'unknown_browser')  # removed or disconnected while this batch came in: nothing of it kept
     if taken is None:
         raise Refused(503, 'inbox_full', 300)
-    return {'accepted': len(entries), 'left_out': len(ops) - len(entries)}
+    # `removed` says this Machine takes a removal by its key, and which it took: the extension sends removals only to
+    # such a Machine, and keeps any not named here
+    return {'accepted': len(entries), 'left_out': len(ops) - len(entries), 'removed': removed}
 
 
 def forgotten_key(entry):
-    return '*' if entry['kind'] == 'removed_all' else url_key(entry['url'])
+    return '*' if entry['kind'] == 'removed_all' else entry.get('key') or url_key(entry['url'])
 
 
 def inbox_add(store, account_id, device, entries, synced=None, end=False):
@@ -547,7 +556,7 @@ def _apply(db, account, opened, labels):
             if event and row['at_ms'] > until(event['source_id'].split(':')[0]):
                 final[event['source_id']] = event
         elif row['kind'] == 'removed':
-            key, older = url_key(row['url']), _iso(row['at_ms'])
+            key, older = row.get('key') or url_key(row['url']), _iso(row['at_ms'])
             drop(key, older)
             for gone in _stored(db, account, 'source_id>=? AND source_id<? AND occurred_at<=?', (key + ':', key + ';', older)):
                 final.setdefault(gone['source_id'], gone)
