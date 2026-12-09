@@ -147,7 +147,8 @@ function chatQuestion(s){const body=String(s.body||'').trim(),offer=CHAT_OFFER.e
  const m=/^.+?\s(?:needs|wants|is waiting (?:on|for)|awaits)\s+your\s+(call|decision|go-ahead|approval|ok|answer|input|help)\s+(?:on|about|for|with)\s+(.+?)[.?!]?$/i.exec(s.title||'');
  const own=s.preparation_questions?.[0]?.question,ask=/\?\s*$/.test(rest)?'':own?String(own).trim().replace(/[.?!]?$/,'?'):m?`Your ${/answer/i.test(m[1])?'answer':/input|help/i.test(m[1])?'input':'call'}: ${m[2]}?`:/^(?:Decide|Choose|Pick|Approve|Confirm)\b/.test(s.title||'')?String(s.title).replace(/[.?!]?$/,'?'):'';
  return {ask,offer:ask&&offer?offer[1]:'',body:ask&&offer?rest:body}}
-const chatOpenSet=new Set();  // what is unfolded (steps, long messages, drafts, diffs, repeated taps), kept through a poll
+// what is unfolded (steps, long messages, drafts, diffs, repeated taps), kept through a poll
+const chatOpenSet=new Set();
 // What is unfolded on screen right now, read before the thread is built again: the toggle event that records a fold
 // comes a moment after it opens or closes, so a repaint in between (a poll, a draft preview loading) would undo it.
 // Only from this chat's own thread, since the keys are positions in it.
@@ -358,7 +359,7 @@ const STOP=html`<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" wi
 const FILE_ICO=html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2.8h8l4.2 4.2V21.2H6z M14 2.8V7h4.2"/></svg>`;
 let chatPending=[];
 const chatSize=n=>n>=1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB';
-const chatTrayHTML=(list=chatPending,attr='att-remove')=>html`${list.map(f=>{const img=f.type.startsWith('image/')&&f.url,label=fileLabel(f);return html`<div class="chat-att${img?html` img`:''}${f.state==='up'?html` up`:''}" title="${label}">${img?html`<img src="${/^data:image\/(png|jpeg|gif|webp);/.test(f.url)?f.url:safeHref(f.url)}" alt="${label}">`:html`<span class="chat-att-ico">${FILE_ICO}</span>`}<span class="chat-att-name">${label}<small>${f.state==='up'?'Uploading…':chatSize(f.size)}</small></span><button type="button" class="chat-att-x" data-${attr}="${f.key}" aria-label="Remove ${label}" title="Remove">×</button></div>`})}`;
+const chatTrayHTML=(list=chatPending,attr='att-remove')=>html`${list.map(f=>{const img=f.type.startsWith('image/')&&f.url,label=fileLabel(f);return html`<div class="chat-att${img?html` img`:''}${f.state==='up'?html` up`:''}" title="${label}">${img?html`<img src="${/^data:image\/(png|jpe?g|gif|webp);/.test(f.url)?f.url:safeHref(f.url)}" alt="${label}">`:html`<span class="chat-att-ico">${FILE_ICO}</span>`}<span class="chat-att-name">${label}<small>${f.state==='up'?'Uploading…':chatSize(f.size)}</small></span><button type="button" class="chat-att-x" data-${attr}="${f.key}" aria-label="Remove ${label}" title="Remove">×</button></div>`})}`;
 function chatTray(){const t=$('#chat-tray');if(t){setHTML(t,chatTrayHTML());t.hidden=!chatPending.length}chatSendState()}
 function chatFileError(msg){const e=$('#chat-file-error');if(!e){if(msg)toast(msg,true);return}e.textContent=msg||'';e.hidden=!msg}
 const chatDataUrl=f=>new Promise((ok,fail)=>{const r=new FileReader();r.onload=()=>ok(String(r.result));r.onerror=()=>fail(Error('That file couldn’t be read'));r.readAsDataURL(f)});
