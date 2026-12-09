@@ -228,9 +228,14 @@ SIGNIN_REFUSED = re.compile(r"(?i)\b(?:browser|app)\b[^.]{0,40}\b(?:not|isn['’
                             r"|\bblocked\b[^.]{0,30}\b(?:sign-?in|log-?in|this browser)\b")
 
 
+# A blocker that waits on the owner (a code, an approval, signing in) is no refusal, even when it says "blocked"
+SIGNIN_WAITING = re.compile(r"(?i)\buntil\b|\bcodes?\b|two-?factor|\b2fa\b|\bmfa\b|\botp\b|verif|authenticator|approv|confirm"
+                            r"|passkey|security key|captcha")
+
+
 def signin_refused(reason):
     """The task's blocker says the site refused this browser's sign-in, rather than waiting for the owner to sign in."""
-    return bool(SIGNIN_REFUSED.search(reason or ''))
+    return bool(SIGNIN_REFUSED.search(reason or '')) and not SIGNIN_WAITING.search(reason or '')
 
 
 def signin_link(config, suggestion_id):

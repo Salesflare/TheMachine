@@ -435,7 +435,7 @@ def give_back(task):
     with _lock:
         had = _borrow.pop(task, None) is not None
     if had:
-        _reroute()
+        _reroute(urgent=True)  # its connections close now, so no later task reuses them in the owner's Chrome
     return had
 
 
@@ -629,6 +629,9 @@ class Emulated(Connection):
                 continue
             if opcode not in (0, 1) or not fin:  # Playwright and OpenClaw send each message whole
                 continue
+            if not use_computer():  # the owner's Chrome isn't this run's any more (a borrow ended, Stop): not one more step
+                _shut(self.conn)
+                return
             self.touch()
             message = _json(data)
             if message is None or not isinstance(message.get('id'), int) or not isinstance(message.get('method'), str):
@@ -740,6 +743,8 @@ class Emulated(Connection):
             return self.reply(session, ident, error=NOT_HERE)
         if method == 'Page.navigate' and not web_address(str(params.get('url') or '')):
             return self.reply(session, ident, error=NOT_HERE)
+        if method == 'Page.createIsolatedWorld':  # never a world that reaches other sites' pages (CDP's own spelling)
+            params = {**params, 'grantUniveralAccess': False}
         with _lock:
             tab = self.ext.tabs.get(target, {}).get('tab')
         if tab is None:

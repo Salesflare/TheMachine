@@ -306,6 +306,8 @@ class Switch(Base):
         reply, _ = self.call(client, 'Runtime.evaluate', {'expression': '1+1'}, session)
         self.assertEqual((reply['sessionId'], reply['result']), (session, {'echo': 'Runtime.evaluate', 'tab': 7}))
         self.assertEqual(ext.ops('cdp')[-1], {'tab': 7, 'method': 'Runtime.evaluate', 'params': {'expression': '1+1'}})
+        self.call(client, 'Page.createIsolatedWorld', {'frameId': 'F', 'worldName': 'utility', 'grantUniveralAccess': True}, session)
+        self.assertIs(ext.ops('cdp')[-1]['params']['grantUniveralAccess'], False)  # never a world that reaches other sites
         before = len(ext.ops('cdp'))
         for method, params in (('Network.getAllCookies', {}), ('Storage.getCookies', {}), ('DOM.setFileInputFiles', {'files': ['/etc/passwd']}),
                                ('Page.navigate', {'url': 'file:///etc/passwd'}), ('IndexedDB.requestDatabaseNames', {'securityOrigin': 'https://b.example'}),
@@ -359,7 +361,10 @@ class Switch(Base):
         self.assertTrue(bc.can_borrow())
         bc.borrow('task-1')
         self.assertEqual(self.http('/json/version')[1]['Browser'], 'Chrome/146.0.0.0')
+        client = self.socket()
+        self.call(client, 'Browser.getVersion')
         self.assertTrue(bc.give_back('task-1'))
+        self.assertIsNone(client.recv())  # the borrow's connection closes with it: no later task reuses it
         self.assertEqual(self.http('/json/version')[1]['own'], True)
         bc.borrow('task-2', seconds=0)  # a borrow ends on its own too
         self.assertEqual(self.http('/json/version')[1]['own'], True)
@@ -526,6 +531,8 @@ class Borrowing(unittest.TestCase):
         self.assertTrue(machine_browser.signin_refused("Couldn't sign you in"))
         self.assertFalse(machine_browser.signin_refused('Sign in to Wise in the open Wise tab, then press Continue'))
         self.assertFalse(machine_browser.signin_refused('Needs the code from your authenticator app'))
+        self.assertFalse(machine_browser.signin_refused('Sign-in blocked until you enter the six-digit code'))
+        self.assertFalse(machine_browser.signin_refused('Login blocked: approve it on your phone'))
         import machine.app.browser as app_browser
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
