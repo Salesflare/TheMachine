@@ -10,6 +10,7 @@ from pathlib import Path
 import re
 import tempfile
 import types
+import time
 import unittest
 import unittest.mock
 
@@ -259,10 +260,64 @@ class Machine(unittest.TestCase):
 
     def upgraded(self):
         """This Machine started with the code that keeps each search's own key only now: all received so far came in
-        on the Machine from before (no browser_seen rows of its own)."""
+        on the Machine from before (no browser_seen rows of its own), and its first start marks what it had (ensure)."""
+        time.sleep(0.002)  # received before it, by the clock
         with self.store.connect() as db:
             db.execute("DELETE FROM browser_seen WHERE account_id='browser'")
-            db.execute('UPDATE browser_since SET at=? WHERE id=1', (bh.now(),))
+            db.execute('DELETE FROM browser_since')
+            bh.ensure(db)
+
+    def test_delete_shared_history_after_an_upgrade_holds_from_each_place_an_address_is_kept(self):
+        # a page stamped 11:15 by a fast Chrome came in on a Machine from before, which moved it to 10:55 (clock 09:55 +
+        # AHEAD_MS); its address's hash kept in one place only. Upgraded, the delete at 10:00; a backfill at 10:20 sends
+        # 11:15 again: it stays out, whichever place told forget_all the address was from before. 'none': nothing kept
+        # of it, so the replay comes in (the window is what each place adds)
+        minute = 60_000
+        ten = AT_MS - AT_MS % (10 * minute) + 10 * minute
+        page = 'https://www.example.org/lamp-review'
+        address = bh.url_key(page)
+        old_at = lambda value, clock, visit=False: min(value, int(clock() * 1000) + bh.AHEAD_MS)
+
+        def before(*entries, sync=False):  # sent (and collected) on the Machine from before
+            self.now_ms = ten - 5 * minute
+            with unittest.mock.patch.object(bh, '_at', old_at):
+                self.send(batch(*entries))
+                if sync:
+                    self.sync()
+
+        def forgotten(key):
+            with self.store.connect() as db:
+                db.execute("INSERT INTO browser_forgotten(account_id,key,until_ms) VALUES('browser',?,?)", (key, ten - 6 * minute))
+
+        seeds = {
+            'none': lambda: None,
+            'event kept': lambda: before(visit(page, at=ten + 75 * minute), sync=True),
+            'event deleted': lambda: (before(visit(page, at=ten + 75 * minute), sync=True), before(removal(page, at=ten - 5 * minute), sync=True)),
+            'inbox visit': lambda: before(visit(page, at=ten + 75 * minute)),
+            'inbox removal': lambda: before(removal(page, at=ten - 5 * minute)),
+            # the old collector took the visit and its removal together: no event, only the removal's own row
+            'drained with its removal': lambda: before(visit(page, at=ten + 75 * minute), removal(page, at=ten + 75 * minute), sync=True),
+            'forgotten address': lambda: forgotten(address),
+            'forgotten visit key': lambda: forgotten(address + ':' + str((ten + 55 * minute) // 1000)),
+            'forgotten search key': lambda: forgotten(address + '@' + str(ten + 55 * minute)),
+        }
+        for name, seed in seeds.items():
+            with self.subTest(name):
+                self.setUp()
+                seed()
+                self.upgraded()
+                if name == 'event kept':  # the one source left: the events row (nothing queued, no marks)
+                    with self.store.connect() as db:
+                        db.execute("DELETE FROM browser_forgotten WHERE account_id='browser'")
+                self.now_ms = ten
+                bh.forget_all(self.store, 'browser', ten)
+                while self.sync()['more']:
+                    pass
+                self.now_ms = ten + 20 * minute
+                self.send(batch(visit(page, title='Lamp review', at=ten + 75 * minute)))
+                self.sync()
+                got = [r['title'] for r in self.owners_app().search_browsing('lamp')]
+                self.assertEqual(got, ['Lamp review'] if name == 'none' else [])
 
     def test_delete_shared_history_after_an_upgrade_holds_for_visits_the_old_machine_moved(self):
         # stored before the upgrade; queued across it and collected before the delete; still queued at the delete.

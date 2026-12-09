@@ -228,7 +228,11 @@ def label_of(value):
 def ensure(db):
     for statement in SCHEMA:
         db.execute(statement)
-    db.execute('INSERT OR IGNORE INTO browser_since(id,at) VALUES(1,?)', (now(),))  # once: the first start with it
+    if db.execute('INSERT OR IGNORE INTO browser_since(id,at) VALUES(1,?)', (now(),)).rowcount:  # once: the first start with it
+        # Each address a removal (or a Delete) forgot before came in on a Machine that may have moved its time: a
+        # legacy address (LEGACY_MARK), as a visit received before is (forget_all)
+        db.executemany('INSERT OR IGNORE INTO browser_seen(account_id,key,at_ms) VALUES(?,?,0)',
+                       [(r[0], _address(r[1]) + LEGACY_MARK) for r in db.execute("SELECT account_id,key FROM browser_forgotten WHERE key<>'*'").fetchall()])
     if 'control' not in {r[1] for r in db.execute('PRAGMA table_info(browser_devices)')}:
         # Whether the person said yes to browsing in this browser (controls): a browser paired before that, or for
         # its history only, never gets the Machine's browsing until it says so (machine/browser_control.py)
@@ -520,6 +524,12 @@ def inbox_add(store, account_id, device, entries, synced=None, end=False):
     return len(entries)
 
 
+def _address(key):
+    """The address's hash in a key of browser_forgotten or browser_seen: the address itself, a visit's (address:second)
+    or a search's own (address@ms)."""
+    return re.split('[:@!]', key, maxsplit=1)[0]
+
+
 def _since(db):
     """When this Machine began keeping each search's own key (browser_since), or None: not known, all is from before."""
     row = db.execute('SELECT at FROM browser_since WHERE id=1').fetchone()
@@ -575,6 +585,17 @@ def forget_all(store, account_id, at_ms):
                     gone[seen_key(event['source_id'], row['at_ms'])] = ('', row['at_ms'])
                 if not since or r['received_at'] < since:  # still queued from before the upgrade
                     legacy(event['source_id'])
+        # A removal still queued from before the upgrade (its address forgotten up to that Machine's clock only)
+        for r in db.execute("SELECT payload,received_at FROM browser_inbox WHERE kind='removed' AND account_id=?", (account_id,)).fetchall():
+            if not since or r['received_at'] < since:
+                row = _opened(store, r['payload'])
+                legacy(row.get('key') or url_key(row['url']))
+        # Every place an address's hash is kept from before: the inbox (above), browser_seen's marks (sync; and ensure:
+        # what browser_forgotten had at the upgrade), the events in any state (below; source_deletions goes with its
+        # event), and browser_forgotten itself when the upgrade's moment isn't known
+        if not since:
+            for r in db.execute("SELECT key FROM browser_forgotten WHERE account_id=? AND key<>'*'", (account_id,)).fetchall():
+                legacy(_address(r['key']))
         old = set()  # addresses of visits received before the upgrade and collected after (sync: LEGACY_MARK)
         for r in db.execute('SELECT key,at_ms FROM browser_seen WHERE account_id=?', (account_id,)).fetchall():
             if r['key'].endswith(LEGACY_MARK):
