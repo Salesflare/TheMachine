@@ -10,7 +10,7 @@ order: 5
 
 ## Included AI or your own
 
-Where your hosted account offers it, **AI** lets you pick **Included** or **Your own**, and switch back any time. Included needs no sign-in and uses smaller models, fine for everyday use: drafts use GPT-6.1 Terra, everything else GPT-6 Luna. Your own uses your plan's stronger models. The bar shows how much of this month's included use is gone and when it resets.
+Where your hosted account offers it, **AI** lets you pick **Included** or **Your own**, and switch back any time. Included needs no sign-in and uses smaller models, fine for everyday use: drafts use GPT-6.1 Terra, everything else GPT-6 Luna. Your own uses your plan's stronger models. While Included runs, a bar shows how much of this month's use is gone and when it resets.
 
 On Included, fewer to-dos come drafted ahead, paced so they never use up the month.
 

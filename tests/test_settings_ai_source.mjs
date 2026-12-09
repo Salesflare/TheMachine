@@ -84,6 +84,11 @@ try{
   assert.ok((await box.innerText()).includes('Included AI is used up for this month. Connect your own model to keep going.'));
   assert.equal(await box.locator('form button.primary').innerText(),'Connect your own model');
   assert.ok(await fits(page),tag);await shot(page,`model-included-used-up-${tag}`);
+  // Your own picked, but the switch didn't finish, so Included AI still runs: its month and a used-up month still show
+  ai=view({want:'own',own:true,used:10.003,error:'did not answer'});await open('hosted');await box.locator('.usage.full').waitFor();
+  assert.ok((await box.innerText()).includes('Included AI is used up for this month. Connect your own model to keep going.'));
+  assert.ok((await box.innerText()).includes('The switch didn’t finish. Try again.'));
+  assert.ok(await fits(page),tag);await shot(page,`model-own-unfinished-used-up-${tag}`);
   // The control plane's values are data: none becomes markup
   ai=view({want:'"><img src=x onerror="window.__aiXss=1">',models:{main:'<img src=x onerror="window.__aiXss=1">',drafts:'x'}});await open('hosted');await box.locator('.seg').waitFor();
   assert.equal(await box.locator('img').count(),0);assert.equal(await page.evaluate(()=>window.__aiXss),undefined);
