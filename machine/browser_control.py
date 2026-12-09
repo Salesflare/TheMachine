@@ -27,6 +27,7 @@ and only the commands in ALLOWED reach the owner's Chrome: no cookies, no other 
 computer (REFUSED), no browser-wide commands, http and https pages only. The rules for what a task may do are the
 Machine's, the same in either browser: the tool is the same."""
 import json
+from pathlib import Path
 import re
 import secrets
 import socket
@@ -405,7 +406,6 @@ def changes():
 
 
 def configure(folder):
-    from pathlib import Path
     _state['path'] = Path(folder) / STATE if folder else None
 
 
@@ -916,10 +916,10 @@ def _sweep(stop, every=2):
             LOG.error('browser control sweep error=%s', type(error).__name__)
 
 
-def start(config, folder):
+def start(config):
     """The switch, in threads of its own (serve.py; `browser_control` false: none, the sandbox). None when its port is
     taken."""
-    configure(folder)
+    configure(Path(config['database']).expanduser().parent)
     try:
         server = Switch(int(config.get('browser_control_port') or SWITCH_PORT), int(config.get('browser_control_cdp_port') or CDP_PORT))
     except OSError as error:

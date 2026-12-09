@@ -490,6 +490,101 @@ class Upgrade(unittest.TestCase):
         self.assertEqual(self.open(owner=False, route='browser')[0], (401, {'error': 'unknown_browser'}))
 
 
+
+class Start(unittest.TestCase):
+    def test_the_switch_starts_beside_the_database(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        bc.reset()
+        self.addCleanup(bc.reset)
+        self.addCleanup(bc.configure, None)
+        with socket.socket() as probe:  # a free port, never the real switch's
+            probe.bind(('127.0.0.1', 0))
+            port = probe.getsockname()[1]
+        server = bc.start({'database': str(Path(temp.name) / 'events.sqlite3'), 'browser_control_port': port, 'browser_control_cdp_port': 1})
+        self.assertIsNotNone(server)
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        self.addCleanup(server.stop_sweep.set)
+        self.assertEqual(bc._state['path'].parent, Path(temp.name))
+
+class OverTheWire(unittest.TestCase):
+    """The app's real web server (tests/served.py): the extension's upgrade on a socket, as it arrives from the gate
+    (hosted) or the owner's sign-in. 101 with only the control subprotocol (never the token back), frames both ways,
+    and a well-formed token paired to another Machine refused."""
+
+    def setUp(self):
+        import served
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.store = machine_main.Store(Path(temp.name) / 'events.sqlite3', protect=True)
+        other = machine_main.Store(Path(temp.name) / 'other.sqlite3', protect=True)  # another Machine, its own pairing
+        bh.LIMITS.seen.clear()
+        bh.UNKNOWN.seen.clear()
+        self.addCleanup(bh.UNKNOWN.seen.clear)
+        self.token = bh.pair(self.store, CONFIG, bh.new_code(self.store, 'browser'), 'Chrome')[1]
+        self.elsewhere = bh.pair(other, CONFIG, bh.new_code(other, 'browser'), 'Chrome')[1]
+        bc.reset()
+        self.addCleanup(bc.reset)
+        app = object.__new__(machine_main.App)
+        app.store, app.token, app.stop = self.store, 'test-token', threading.Event()
+        app.graph_dirty = threading.Event()
+        app.owner_token = 'owner-key'
+        app.config = {**CONFIG, 'tailscale_owner': 'owner@example.com', 'dashboard_host': 'machine.example:8443', 'port': 0,
+                      'http_timeout': 1, 'manage_url': 'https://themachine.computer'}
+        self.app = app
+        self.port = served.serve(self)
+
+    def upgrade(self, token, hosted=True):
+        """The socket and the response head, as far as the blank line; what came after it stays in the socket's reader."""
+        sock = socket.create_connection(('127.0.0.1', self.port), timeout=5)
+        self.addCleanup(sock.close)
+        way = 'X-Machine-Route: browser\r\n' if hosted else 'Tailscale-User-Login: owner@example.com\r\n'
+        sock.sendall((f'GET /api/browser/control HTTP/1.1\r\nHost: machine.example:8443\r\n{way}Upgrade: websocket\r\n'
+                      'Connection: Upgrade\r\nSec-WebSocket-Version: 13\r\nSec-WebSocket-Key: '
+                      f'{base64.b64encode(os.urandom(16)).decode()}\r\nOrigin: chrome-extension://abcdefghijklmnopabcdefghijklmnop\r\n'
+                      f'Sec-WebSocket-Protocol: tm-browser-control.1, {token}\r\n\r\n').encode())
+        data = b''
+        while b'\r\n\r\n' not in data:
+            chunk = sock.recv(4096)
+            if not chunk:
+                break
+            data += chunk
+        head, _, rest = data.partition(b'\r\n\r\n')
+        return Socket(sock, rest), head.decode()
+
+    def test_the_extensions_connection_end_to_end(self):
+        for hosted in (True, False):
+            with self.subTest(hosted=hosted):
+                ws, head = self.upgrade(self.token, hosted)
+                lines = head.split('\r\n')
+                self.assertEqual(lines[0], 'HTTP/1.1 101 Switching Protocols')
+                self.assertEqual([line for line in lines if line.lower().startswith('sec-websocket-protocol:')],
+                                 ['Sec-WebSocket-Protocol: tm-browser-control.1'])
+                self.assertNotIn(self.token, head)
+                ws.send({'type': 'hello', 'prefer': 'computer', 'stopped': False, 'label': 'Chrome on Linux', 'tabs': []})
+                ws.send({'type': 'ping'})
+                self.assertEqual(ws.recv(), {'type': 'pong'})
+                for _ in range(50):
+                    if bc.status()['connected']:
+                        break
+                    time.sleep(0.05)
+                self.assertTrue(bc.status()['connected'])
+                ws.sock.close()
+                for _ in range(50):
+                    if not bc.status()['connected']:
+                        break
+                    time.sleep(0.05)
+                self.assertFalse(bc.status()['connected'])
+
+    def test_a_token_paired_to_another_machine(self):
+        for hosted in (True, False):
+            with self.subTest(hosted=hosted):
+                ws, head = self.upgrade(self.elsewhere, hosted)
+                self.assertRegex(head.split('\r\n')[0], r'^HTTP/1\.[01] 401 ')
+                self.assertIn('"unknown_browser"', ws.data.decode() + ws.sock.recv(4096).decode())
+                self.assertFalse(bc.status()['connected'])
+
 class Steps(unittest.TestCase):
     def test_one_line_when_the_browser_moves(self):
         self.assertEqual(machine_browser.preparing_line('browser_route', {'to': 'machine'}), 'Carried on in the Machine instead')

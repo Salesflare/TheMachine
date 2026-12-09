@@ -70,7 +70,7 @@ class ServeApp:
             browser_exit.start(self.config, Path(self.config['database']).expanduser().parent)
         # the browser tool's switch: the Machine's own browser, or the owner's Chrome (machine/browser_control.py)
         if self.config.get('browser_control', True):
-            browser_control.start(self.config, Path(self.config['database']).expanduser().parent)
+            browser_control.start(self.config)
         watch_faults(self.store)
         if getattr(self, 'agents', None):
             self.agents.version = self.store.code_version  # failed jobs in the error reports carry it
