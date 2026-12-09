@@ -117,7 +117,8 @@ PENDING = {
 TEXT_FILES = ('dashboard.html', '*.py', 'machine/**/*.py', '*.mjs', 'connectors/*.py', 'integrations/*.py', 'openclaw-plugin/*.ts', 'install.sh',
               'extension/*.html', 'extension/*.js',
               'extension/tasks/*.html', 'extension/tasks/*.js',  # the browser extensions' own pages (browser.md, tasks-extension.md)
-              'mobile/android/wear/src/main/res/values/strings.xml')  # Wear OS watch strings (wear-os.md)
+              'mobile/android/wear/src/main/res/values/strings.xml',  # Wear OS watch strings (wear-os.md)
+              'mobile/android/app/src/main/res/values/strings.xml')  # the Android app's own screens (mobile-app.md)
 # Pages of the public site an article may link to (the control plane's own test checks they exist).
 SITE_PAGES = ('/', '/how-it-works', '/demo', '/network', '/pricing', '/open-source', '/security', '/privacy', '/terms',
               '/dpa', '/licenses', '/support', '/help', '/compare')

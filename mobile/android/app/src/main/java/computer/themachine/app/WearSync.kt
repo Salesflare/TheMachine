@@ -55,6 +55,7 @@ object WearSync {
     @JvmStatic
     fun onPush(context: Context) {
         val app = context.applicationContext
+        RecordOffer.refresh(app) // the phone's own "Record <meeting>?", watch or not
         WORKER.execute {
             if (!hasConnectedWatch(app)) return@execute
             logic(app).refreshTodos(force = true)
@@ -67,6 +68,7 @@ object WearSync {
     fun onOpened(context: Context) {
         val app = context.applicationContext
         PhoneRecorder.finishLeft(app) // the phone's own recordings, watch or not
+        RecordOffer.refresh(app, force = true)
         WORKER.execute {
             val l = logic(app)
             val watchNodes = watchNodeIds(app)
@@ -82,6 +84,7 @@ object WearSync {
     fun onSignedOut(context: Context) {
         val app = context.applicationContext
         WearTalkSessionManager.closeActive()
+        RecordOffer.clear(app)
         WORKER.execute {
             cancelPeriodic(app)
             logic(app).onSignedOut()

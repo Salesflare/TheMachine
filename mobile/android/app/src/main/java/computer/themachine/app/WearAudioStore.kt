@@ -130,6 +130,18 @@ internal class WearAudioStore(context: Context) : WearBridgeLogic.AudioStore {
         tmp.renameTo(File(dir, "phone.json"))
     }
 
+    /** The meeting a phone recording was offered for (RecordOffer), sent with its finish. */
+    @Synchronized
+    fun saveEvent(sessionId: String, event: Long) {
+        val dir = sessionDir(sessionId)
+        dir.mkdirs()
+        File(dir, "event").writeText(event.toString(), StandardCharsets.UTF_8)
+    }
+
+    @Synchronized
+    override fun eventOf(sessionId: String): Long? =
+        runCatching { File(sessionDir(sessionId), "event").readText(StandardCharsets.UTF_8).trim().toLong() }.getOrNull()
+
     @Synchronized
     fun readProgress(sessionId: String): PhoneRecording.Progress? {
         val f = File(sessionDir(sessionId), "phone.json")

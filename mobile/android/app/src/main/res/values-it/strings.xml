@@ -42,6 +42,11 @@
     <string name="record_resume">Riprendi</string>
     <string name="record_paused">In pausa</string>
     <string name="record_paused_call">In pausa per una chiamata</string>
+    <string name="record_offer_title">Registrare %1$s?</string>
+    <string name="record_offer_untitled">Registrare questa riunione?</string>
+    <string name="record_offer_action">Registra</string>
+    <string name="record_offer_channel">Proposte di registrare riunioni</string>
+    <string name="record_offer_switch">Proponi di registrare le riunioni in presenza</string>
     <string name="record_waiting">In attesa di connessione. Verrà inviata da sola.</string>
     <string name="record_sign_in">Prima accedi alla tua Machine nell\'app.</string>
 </resources>

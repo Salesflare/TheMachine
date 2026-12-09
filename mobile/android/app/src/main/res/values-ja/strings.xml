@@ -42,6 +42,11 @@
     <string name="record_resume">再開</string>
     <string name="record_paused">一時停止中</string>
     <string name="record_paused_call">通話中のため一時停止中</string>
+    <string name="record_offer_title">「%1$s」を録音しますか?</string>
+    <string name="record_offer_untitled">この会議を録音しますか?</string>
+    <string name="record_offer_action">録音</string>
+    <string name="record_offer_channel">会議の録音の提案</string>
+    <string name="record_offer_switch">対面の会議で録音を提案する</string>
     <string name="record_waiting">接続を待っています。自動で送信されます。</string>
     <string name="record_sign_in">まずアプリでMachineにサインインしてください。</string>
 </resources>

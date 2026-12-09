@@ -17,7 +17,8 @@
   (meeting_writer._recorder); once the notes are written, wear_notes_ready points to them with a to-do.
 - The desktop app records meetings through the same two actions, under the owner's sign-in: via 'desktop' (kept with
   the transcript, meeting_notes.OWN_RECORDINGS), and event_id, the calendar meeting it offered to record (desk.call),
-  which names the meeting where time alone can't. The phone app records the same way, via 'phone'."""
+  which names the meeting where time alone can't. The phone app records the same way, via 'phone', with event_id
+  when it offered "Record <meeting>?" for an in-person meeting (wear_meetings, desk.in_person)."""
 from __future__ import annotations
 
 import base64
@@ -44,6 +45,7 @@ import voice_input
 from machine.actions import WEAR_ACTIONS
 from machine.app.new_cards import owner_card_area
 from machine.cards import NOT_FOR_OWNER_SQL
+from machine.delivery import desk
 from machine.delivery.push import app_next_step
 from machine.owner_error import OwnerError
 from machine import owner_name, todo_states
@@ -114,6 +116,18 @@ def _iso_utc(value, fallback):
     return (parsed or meeting_notes.stamp(fallback)).astimezone(dt.timezone.utc).isoformat()
 
 
+def _during(event, started_at, ended_at):
+    """Whether a recording from started_at to ended_at overlaps the calendar meeting (an events row)."""
+    start = meeting_notes.stamp(event['occurred_at'])
+    try:
+        end = meeting_notes.stamp(json.loads(event['metadata'] or '{}').get('end_at'))
+    except ValueError:
+        end = None
+    end = end or (start and start + dt.timedelta(hours=1))
+    began, ended = meeting_notes.stamp(started_at), meeting_notes.stamp(ended_at)
+    return bool(start and began and ended and began < end and start < ended)
+
+
 def _due_soon(row, local_now):
     if not row.get('due'):
         return False
@@ -148,6 +162,15 @@ class WearApp:
         while len(sessions) > MAX_SESSIONS:
             oldest = min(sessions, key=lambda sid: sessions[sid]['updated'])
             sessions.pop(oldest, None)
+
+    def wear_meetings(self, args):
+        """The in-person meetings of the day ahead (desk.in_person), for the phone app's "Record <meeting>?" at their
+        start; the phone asks again when it opens, on pushes and hourly, so a moved or canceled one follows. at and end
+        in milliseconds since 1970, as the phone sets its alarm."""
+        ms = lambda iso: int(dt.datetime.fromisoformat(iso).timestamp() * 1000)
+        with self.store.connect() as db:
+            found = desk.in_person(db, dt.datetime.fromisoformat(now()))
+        return {'meetings': [{**m, 'at': ms(m['at']), 'end': ms(m['end'])} for m in found]}
 
     # ------------------------------------------------------------------ To-dos on the wrist
 
@@ -311,6 +334,8 @@ class WearApp:
         with self.store.connect() as db:
             probe = {'occurred_at': started_at, 'metadata': {'start_at': started_at, 'end_at': ended_at}}
             named = meeting_notes.meeting(db, args['event_id']) if type(args.get('event_id')) is int else None
+            if named and not _during(named, started_at, ended_at):  # an offer kept past its meeting: time alone
+                named = None
             if named:  # the meeting the desktop app asked to record (desk.call): that one, by its own id
                 probe['metadata']['calendar_event_id'] = named['source_id']
             matched = meeting_notes.match(db, probe, overlap_only=True)  # else time is the only evidence here

@@ -48,6 +48,8 @@ class WearBridgeLogic(
         /** Record which pairing a session was made under (first one wins). */
         fun bind(sessionId: String, pairing: String)
         fun pairingOf(sessionId: String): String
+        /** The calendar meeting the phone offered this recording for (RecordOffer), or null. */
+        fun eventOf(sessionId: String): Long? = null
     }
 
     interface WatchReply {
@@ -287,7 +289,8 @@ class WearBridgeLogic(
                 "started_at" to pending.startedAt,
                 "ended_at" to pending.endedAt,
                 "segments" to segments,
-            ) + (if (PhoneRecording.isPhone(sessionId)) mapOf("via" to "phone") else emptyMap()), // kept as the phone's
+            ) + (if (PhoneRecording.isPhone(sessionId)) mapOf("via" to "phone") else emptyMap()) + // kept as the phone's
+                (audio.eventOf(sessionId)?.let { mapOf("event_id" to it) } ?: emptyMap()), // the meeting it was offered for
             uploadHeader = "meeting-notes",
             timeoutMs = 60_000,
             pinnedTo = audio.pairingOf(sessionId),

@@ -42,6 +42,11 @@
     <string name="record_resume">继续</string>
     <string name="record_paused">已暂停</string>
     <string name="record_paused_call">因通话已暂停</string>
+    <string name="record_offer_title">录制“%1$s”?</string>
+    <string name="record_offer_untitled">录制这场会议?</string>
+    <string name="record_offer_action">录制</string>
+    <string name="record_offer_channel">录制会议的提示</string>
+    <string name="record_offer_switch">提示录制线下会议</string>
     <string name="record_waiting">正在等待网络连接，会自动发送。</string>
     <string name="record_sign_in">请先在应用中登录你的Machine。</string>
 </resources>
