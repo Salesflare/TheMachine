@@ -224,7 +224,23 @@ def owner_whatsapp_chats(config, db, raw, task_chats, source=None):
     return found
 
 
+def not_read(raw):
+    """A well-formed row from a chat this importer doesn't read: a WhatsApp Channel post (...@newsletter), a status
+    update or broadcast list (...@broadcast), a bot or other non-chat server, or a row wacli imported (imported_...).
+    Skipped by design (whatsapp_not_read), so a window holding only these, as a burst of Channel posts in a woken read
+    can, is no broken page."""
+    if not isinstance(raw, dict):
+        return False
+    jid, mid = raw.get('ChatJID'), raw.get('MsgID')
+    if not isinstance(jid, str) or not isinstance(mid, str) or not mid:
+        return False
+    found = re.fullmatch(r'[0-9A-Za-z_.:-]+@([a-z][a-z.]{0,30})', jid)
+    return bool(found and found[1] not in ('s.whatsapp.net', 'lid', 'g.us')) or mid.startswith('imported_')
+
+
 def whatsapp_event(account, raw):
+    if not_read(raw):
+        raise SourceError('whatsapp_not_read')
     jid, mid, timestamp = raw.get('ChatJID'), raw.get('MsgID'), raw.get('Timestamp')
     if (not isinstance(jid, str) or not re.fullmatch(r'(?:[0-9]+(?::[0-9]+)?@(?:s\.whatsapp\.net|lid)|[0-9]+(?:-[0-9]+)?@g\.us)', jid)
             or not isinstance(mid, str) or not mid or mid.startswith('imported_')
@@ -315,9 +331,13 @@ def sync_whatsapp(store, config, account, source=None):
     rows = read_window(start, stamp)
     # A row this importer can't take (a WhatsApp Channel post from an ...@newsletter chat, a status update, an imported
     # row, an odd timestamp) is skipped and counted by reason, never failing the whole account (machine/sources/rows.py).
+    # Rows from chats it doesn't read (not_read) are left out of the all-refused check: a woken read of only Channel
+    # posts is a quiet window, not a changed source.
     skipped = Skips()
-    pairs = skipped.every(rows, lambda raw: whatsapp_event(account, raw if isinstance(raw, dict) else {}))
+    pairs = skipped.every([raw for raw in rows if not not_read(raw)], lambda raw: whatsapp_event(account, raw if isinstance(raw, dict) else {}))
     skipped.check()
+    if left := sum(1 for raw in rows if not_read(raw)):
+        skipped['whatsapp_not_read'] += left
     events = list({e['source_id']: e for e, _ in pairs}.values())
     raws = {e['source_id']: raw for e, raw in pairs}
     state = live_arrival.keep_read(
