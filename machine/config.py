@@ -26,6 +26,14 @@ SOURCE_NOTE_ALIASES = {'outlook_calendar': 'calendar', **{s: 'calendar' for s in
 
 # The OpenClaw agent workspace (memory/, data/, USER.md). Override with OPENCLAW_WORKSPACE.
 WORKSPACE = Path(os.environ.get('OPENCLAW_WORKSPACE') or Path.home() / '.openclaw/workspace').expanduser()
+if os.environ.get('THE_MACHINE_SANDBOX'):  # the sandbox (sandbox/load.py) never takes the real owner's workspace
+    try:
+        import pwd
+        _real = Path(pwd.getpwuid(os.getuid()).pw_dir) / '.openclaw'
+    except (ImportError, KeyError):
+        _real = Path(os.environ.get('USERPROFILE') or Path.home()) / '.openclaw'
+    if WORKSPACE.resolve().is_relative_to(_real.resolve()):
+        raise RuntimeError('sandbox: machine.config was imported before the sandbox set HOME (the real workspace)')
 
 
 BROWSER_LEASE = WORKSPACE / 'data/browser-lease/lease.json'

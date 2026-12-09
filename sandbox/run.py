@@ -26,9 +26,11 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+os.environ['THE_MACHINE_SANDBOX'] = '1'  # before any import: machine.config refuses the real workspace (machine/config.py)
 import guard  # noqa: E402
 import load  # noqa: E402
-import stub_network as network  # noqa: E402
+# Nothing that imports machine.config before load.load() has moved HOME: its paths would be the real install's
+# (stub_network is imported in main, after the load)
 # The tests' patch helper, loaded by its path so the rest of tests/ stays off sys.path
 _seams = importlib.util.spec_from_file_location('seams', HERE.parent / 'tests' / 'seams.py')
 seams = importlib.util.module_from_spec(_seams)
@@ -493,7 +495,7 @@ def main():
     config, config_path = load.load(directory, states, port=args.port + 2, network_port=args.port + 1)
     if 'fresh' not in states:
         load.load_openclaw_jobs(config)  # served only: an export would take OpenClaw's file as data
-    os.environ['OPENCLAW_WORKSPACE'] = str(directory / 'workspace')
+    import stub_network as network
     guard.install()  # from here on: nothing but 127.0.0.1, no programs
     import assistant
     sent = Sent(directory / 'sent.jsonl')
