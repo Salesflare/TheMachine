@@ -217,10 +217,11 @@ class Reliability(unittest.TestCase):
             def profile(self): pass
             def read(self, command):
                 calls.append(command)
-                return {'messages': [{}] * 1000 if len(calls) == 1 else []}
+                return {'messages': [{}] * 1000 if len(calls) == 1 else [], 'calls': []}
         result = a.sync_whatsapp(self.store, {}, {'id': 'personal-whatsapp'}, Source())
         self.assertEqual(result['events'], 0)
-        self.assertEqual(len(calls), 3)  # whole week, then each half
+        self.assertEqual([c[:2] for c in calls], [['messages', 'list']] * 3 + [['calls', 'list']])  # whole week, then each half;
+        # the window's calls read once, after its messages, never once per half
 
     # Telegram delivery
 
