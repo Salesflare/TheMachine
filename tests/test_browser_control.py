@@ -83,7 +83,7 @@ class Extension(Socket):
     def __init__(self, prefer='computer', stopped=False, still=None, tabs=()):
         mine, theirs = socket.socketpair()
         super().__init__(mine)
-        self.calls, self.next, self.alive = [], 100, True
+        self.calls, self.next, self.alive, self.reply_with = [], 100, True, None
         def serve():
             try:
                 bc.serve(theirs.makefile('rb'), theirs, 'device', still)
@@ -112,7 +112,7 @@ class Extension(Socket):
                 self.next += 1
                 result = {'tab': self.next, 'info': {'targetId': f'T{self.next}', 'url': args['url'], 'title': ''}}
             elif op == 'cdp':
-                result = {'echo': args['method'], 'tab': args['tab']}
+                result = self.reply_with or {'result': {'type': 'string', 'value': args['method']}, 'echo': args['tab']}
             else:
                 result = {}
             self.send({'type': 'reply', 'id': message['id'], 'result': result})
@@ -309,10 +309,11 @@ class Switch(Base):
         self.assertEqual(reply['result'], {'targetId': 'T101'})
         self.assertEqual([(e['method'], e['params']['targetInfo']['targetId']) for e in events], [('Target.attachedToTarget', 'T101')])  # first
         reply, _ = self.call(client, 'Runtime.evaluate', {'expression': '1+1'}, session)
-        self.assertEqual((reply['sessionId'], reply['result']), (session, {'echo': 'Runtime.evaluate', 'tab': 7}))
+        # of an answer only what the table names
+        self.assertEqual((reply['sessionId'], reply['result']), (session, {'result': {'type': 'string', 'value': 'Runtime.evaluate'}}))
         self.assertEqual(ext.ops('cdp')[-1], {'tab': 7, 'method': 'Runtime.evaluate', 'params': {'expression': '1+1'}})
         self.call(client, 'Page.createIsolatedWorld', {'frameId': 'F', 'worldName': 'utility', 'grantUniveralAccess': True}, session)
-        self.assertIs(ext.ops('cdp')[-1]['params']['grantUniveralAccess'], False)  # never a world that reaches other sites
+        self.assertEqual(ext.ops('cdp')[-1]['params'], {'frameId': 'F', 'worldName': 'utility'})  # never a world that reaches other sites
         before = len(ext.ops('cdp'))
         for method, params in (('Network.getAllCookies', {}), ('Storage.getCookies', {}), ('DOM.setFileInputFiles', {'files': ['/etc/passwd']}),
                                ('Page.navigate', {'url': 'file:///etc/passwd'}), ('IndexedDB.requestDatabaseNames', {'securityOrigin': 'https://b.example'}),
@@ -471,12 +472,9 @@ class Guards(Base):
         got = [client.recv(), client.recv()]  # the extra-info event never came
         self.assertEqual([m['method'] for m in got], ['Network.responseReceived', 'Fetch.requestPaused'])
         self.assertNotIn('FIXTURE', json.dumps(got))
-        self.assertEqual(got[0]['params']['response']['headers'], {'Content-Type': 'text/html'})
+        self.assertEqual(got[0]['params']['response']['headers'], {'Content-Type': 'text/html'})  # only a body's type and size
         self.assertFalse(got[0]['params']['hasExtraInfo'])  # so Playwright waits for no extra info
         self.assertEqual(got[1]['params']['responseHeaders'], [{'name': 'Content-Type', 'value': 'text/html'}])
-        self.assertEqual(bc.scrub({'response': {'headers': {'COOKIE': 'x'}}, 'blockedCookies': [1]}), {'response': {'headers': {}}})
-        self.assertEqual(bc.scrub({'headers': {'X-Api-Key': 'k', 'Content-Type': 'text/html'}}), {'headers': {'Content-Type': 'text/html'}})
-        self.assertEqual(bc.scrub({'request': {'url': 'u', 'postData': 'password=x', 'postDataEntries': [{'bytes': 'eA=='}]}}), {'request': {'url': 'u'}})
         self.assertFalse(bc.allowed('Network.getRequestPostData'))
         for method in ('Fetch.fulfillRequest', 'Fetch.continueResponse', 'Network.continueInterceptedRequest', 'Storage.setCookies'):
             self.assertFalse(bc.allowed(method), method)  # an answer of its own could set the owner's cookies
@@ -502,22 +500,36 @@ class Guards(Base):
         got = next(m for m in iter(client.recv, None) if m.get('method') == 'Network.requestWillBeSent')['params']
         self.assertNotIn('FIXTURE', json.dumps(got))
         self.assertEqual(got['request']['url'], 'https://s3.example/k.pdf?X-Amz-Signature=&X-Amz-Expires=')
-        self.assertEqual((got['request']['headers'], got['redirectResponse']['headers']), ({'Accept': '*/*'}, {'Content-Type': 'text/html'}))
-        # The same cases as the extension's (extension/tests/control.test.js): one rule on both sides
-        for url, shown in (('https://app.example/a?q=hello&page=2#top', 'https://app.example/a?q=hello&page=2#top'),
-                           ('https://app.example/cb#access_token=FIXTURE&x=1', 'https://app.example/cb'), ('data:text/html,hi', 'data:text/html,hi'),
-                           ('https://docs.example/d/1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789abcdEF/edit?tab=1',
-                            'https://docs.example/d/'),  # a key in the path: up to it
-                           ('https://app.example/reset/x7/FIXTURE', 'https://app.example/'),  # a reset route: its site only
-                           ('https://shop.example/checkout/abc?step=2', 'https://shop.example/'),
-                           ('https://u:p@app.example/', 'https://app.example/')):
-            self.assertEqual(bc.shown_url(url), shown)
-        # Every address field by DevTools' naming, a page element's address attributes, never a WebSocket's own messages
-        got = bc.scrub({'root': {'baseURL': 'https://login.example/callback?code=FIXTURE', 'attributes': ['href', 'https://a.example/?token=FIXTURE', 'title', 'x'],
-                                 'sourceMapURL': 'https://a.example/m?sig=FIXTURE', 'urls': ['https://a.example/?key=FIXTURE']},
-                        'response': {'payloadData': '{"auth":"FIXTURE"}', 'opcode': 1}})
-        self.assertNotIn('FIXTURE', json.dumps(got))
-        self.assertEqual((got['root']['baseURL'], got['root']['attributes'][2:], got['response']), ('https://login.example/', ['title', 'x'], {'payloadData': '', 'opcode': 1}))
+        self.assertEqual((got['request']['headers'], got['redirectResponse']['headers']), ({}, {'Content-Type': 'text/html'}))  # a body's type and size only
+
+    def test_only_what_the_table_names_crosses_the_cases_the_extension_passes_too(self):
+        cases = json.loads((Path(bc.__file__).resolve().parent.parent / 'extension/tests/cdp-cases.json').read_text())
+        for url, shown in cases['urls']:
+            self.assertEqual(bc.shown_url(url), shown, url)
+        for case in cases['events']:
+            self.assertEqual(bc.event_params(case['method'], case['params']), case['shown'], case['method'])
+        for case in cases['results']:
+            self.assertEqual(bc.result(case['method'], case['result']), case['shown'], case['method'])
+        for case in cases['params']:
+            self.assertEqual(bc.sent_params(case['method'], case['params']), case['sent'], case['method'])
+        for method in cases['refused']:
+            self.assertFalse(bc.allowed(method), method)
+        self.assertNotIn('FIXTURE', json.dumps([c['shown'] for c in cases['events'] + cases['results']] + [u[1] for u in cases['urls']]))
+        # and through the switch: an event, an answer, a command's params
+        ext = self.extension(tabs=(7,))
+        client = self.socket()
+        self.call(client, 'Target.setAutoAttach', {'autoAttach': True, 'waitForDebuggerOnStart': False, 'flatten': True})
+        session = client.recv()['params']['sessionId']
+        for case in cases['events']:
+            ext.send({'type': 'event', 'tab': 7, 'method': case['method'], 'params': case['params']})
+        shown = [c for c in cases['events'] if c['shown'] is not None]
+        got = [client.recv() for _ in shown]
+        self.assertEqual([(m['method'], m['params']) for m in got], [(c['method'], c['shown']) for c in shown])
+        ext.reply_with = {'node': cases['results'][0]['result']['node'], 'cookies': [{'value': 'FIXTURE'}]}
+        answered = self.call(client, 'DOM.describeNode', {'nodeId': 1}, session=session)[0]
+        self.assertEqual(answered['result'], cases['results'][0]['shown'])
+        self.call(client, 'Page.createIsolatedWorld', {'frameId': 'F', 'grantUniveralAccess': True}, session=session)
+        self.assertEqual(ext.ops('cdp')[-1]['params'], {'frameId': 'F'})
 
     def test_stop_and_remove_refuse_calls_at_once(self):
         ext = self.extension(tabs=(7,))
@@ -634,7 +646,7 @@ class Borrowing(unittest.TestCase):
         runner.fresh_signin = lambda task, waits: None
         # As the real one: the blocked run's own tab IDs, and every tab of the site
         runner.signin_tabs_of = lambda task, job, page, found: ({'T1'} if task == 's1' else set(), list(found))
-        runner.signin_created = {'s2': 'T2'}  # s2's sign-in dialog opened T2
+        runner.signin_created = {'s2': ('j2', 'T2')}  # s2's sign-in dialog opened T2, for its blocked run j2
         runner.borrow_run = lambda task: app_browser.BrowserApp.borrow_run(runner, task)
         bc.reset()
         self.addCleanup(bc.reset)
@@ -650,10 +662,14 @@ class Borrowing(unittest.TestCase):
         # A refusal tab the dialog only found (another task's) says nothing about s2
         runner.signin_opened, runner.signin_created = {'s2': 'T3'}, {}
         self.assertEqual(app_browser.BrowserApp.borrow_for_signins(runner, waits, set()), [])
-        runner.signin_created = {'s2': 'T2'}
+        # One its dialog made for an earlier run of the task says nothing about this one
+        runner.signin_created = {'s2': ('j1old', 'T2')}
+        self.assertEqual(app_browser.BrowserApp.borrow_for_signins(runner, waits, set()), [])
+        runner.signin_created = {'s2': ('j2', 'T2')}
         done = set()
         self.assertEqual(app_browser.BrowserApp.borrow_for_signins(runner, waits, done), ['s2'])  # only the refused one
         self.assertEqual((asked, done, bc.borrowing()), (['s2'], {'j2'}, {'s2'}))
+        self.assertEqual(runner.signin_created, {}, 'used up by the retry it queued')
         def state(status):
             with store.connect() as db:
                 db.execute("UPDATE preparations SET status=? WHERE job_id='j2b'", (status,))

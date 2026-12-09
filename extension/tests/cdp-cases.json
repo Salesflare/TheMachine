@@ -1,0 +1,872 @@
+{
+ "_": "What crosses between the Machine and the person's Chrome, case by case: extension/control.js and machine/browser_control.py both pass every case (extension/tests/control.test.js, tests/test_browser_control.py), against the table in extension/cdp-schema.js. Made-up addresses only; FIXTURE never crosses. events: shown null never leaves; results: of a command's answer; params: what reaches the tab.",
+ "urls": [
+  [
+   "https://app.example/a?q=hello&page=2#top",
+   "https://app.example/a?q=hello&page=2#top"
+  ],
+  [
+   "https://app.example/cb#access_token=FIXTURE&x=1",
+   "https://app.example/cb"
+  ],
+  [
+   "data:text/html,FIXTURE",
+   "data:"
+  ],
+  [
+   "https://docs.example/d/1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789abcdEF/edit?tab=1",
+   "https://docs.example/d/"
+  ],
+  [
+   "https://app.example/reset/x7/FIXTURE",
+   "https://app.example/"
+  ],
+  [
+   "https://shop.example/checkout/abc?step=2",
+   "https://shop.example/"
+  ],
+  [
+   "https://u:FIXTURE@app.example/",
+   "https://app.example/"
+  ],
+  [
+   "/download?token=FIXTURE&name=r.pdf",
+   "/download?token=&name=r.pdf"
+  ],
+  [
+   "//cdn.example/x.png?sig=FIXTURE",
+   "//cdn.example/x.png?sig="
+  ],
+  [
+   "images/a.png?X-Amz-Signature=FIXTURE",
+   "images/a.png?X-Amz-Signature="
+  ],
+  [
+   "/invite/FIXTURE",
+   "/"
+  ],
+  [
+   "/s/9fK2mQx7Lp3Vn8Rt5Wy1Zb4Hc6Jd0Gs2",
+   "/s/"
+  ],
+  [
+   "?FIXTUREeyJhbGciOiJIUzI1NiJ9xyzxyzxyzxyz",
+   ""
+  ],
+  [
+   "#/reset/abc",
+   ""
+  ],
+  [
+   "#section-2",
+   "#section-2"
+  ],
+  [
+   "mailto:person@example.com",
+   "mailto:"
+  ],
+  [
+   "javascript:fetch(\"/x?t=FIXTURE\")",
+   "javascript:"
+  ],
+  [
+   "about:blank",
+   "about:blank"
+  ],
+  [
+   "about:srcdoc",
+   "about:srcdoc"
+  ],
+  [
+   "ABOUT:BLANK",
+   "about:blank"
+  ],
+  [
+   "blob:https://app.example/7d2c1f9e-3b4a-4c5d-8e6f-0a1b2c3d4e5f",
+   "blob:https://app.example/"
+  ],
+  [
+   "HTTPS://App.example/Path?Token=FIXTURE",
+   "https://App.example/Path?Token="
+  ],
+  [
+   "  /x?code=FIXTURE  ",
+   "/x?code="
+  ],
+  [
+   "/\\evil.example/?token=FIXTURE",
+   "//evil.example/?token="
+  ],
+  [
+   "wss://live.example/socket?jwt=FIXTURE",
+   "wss://live.example/socket?jwt="
+  ],
+  [
+   "https://app.example/a?eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.FIXTUREsig",
+   "https://app.example/a"
+  ],
+  [
+   "",
+   ""
+  ]
+ ],
+ "events": [
+  {
+   "method": "Network.requestWillBeSent",
+   "params": {
+    "requestId": "3",
+    "loaderId": "L",
+    "documentURL": "https://login.example/continue?ticket=FIXTURE",
+    "timestamp": 1,
+    "wallTime": 2,
+    "type": "Document",
+    "frameId": "F",
+    "request": {
+     "url": "https://s3.example/k.pdf?X-Amz-Signature=FIXTURE&X-Amz-Expires=300",
+     "urlFragment": "#access_token=FIXTURE",
+     "method": "POST",
+     "hasPostData": true,
+     "postData": "password=FIXTURE",
+     "postDataEntries": [
+      {
+       "bytes": "FIXTURE"
+      }
+     ],
+     "headers": {
+      "Referer": "https://login.example/?code=FIXTURE",
+      "Accept": "*/*",
+      "Content-Type": "text/plain",
+      "Cookie": "sid=FIXTURE"
+     }
+    },
+    "redirectHasExtraInfo": true,
+    "initiator": {
+     "type": "script",
+     "url": "https://a.example/x.js?key=FIXTURE"
+    },
+    "redirectResponse": {
+     "url": "https://u:FIXTURE@files.example/",
+     "status": 302,
+     "statusText": "Found",
+     "headers": {
+      "Location": "https://f.example/?token=FIXTURE",
+      "Content-Type": "text/html",
+      "Set-Cookie": "FIXTURE"
+     },
+     "headersText": "Set-Cookie: FIXTURE",
+     "requestHeaders": {
+      "Cookie": "FIXTURE"
+     },
+     "remoteIPAddress": "93.184.216.34",
+     "remotePort": 443,
+     "securityDetails": {
+      "protocol": "TLS 1.3",
+      "subjectName": "files.example",
+      "sanList": [
+       "FIXTURE"
+      ]
+     }
+    }
+   },
+   "shown": {
+    "requestId": "3",
+    "loaderId": "L",
+    "documentURL": "https://login.example/continue?ticket=",
+    "request": {
+     "url": "https://s3.example/k.pdf?X-Amz-Signature=&X-Amz-Expires=",
+     "urlFragment": "",
+     "method": "POST",
+     "headers": {
+      "Content-Type": "text/plain"
+     },
+     "hasPostData": true
+    },
+    "timestamp": 1,
+    "wallTime": 2,
+    "redirectHasExtraInfo": false,
+    "redirectResponse": {
+     "url": "https://files.example/",
+     "status": 302,
+     "statusText": "Found",
+     "headers": {
+      "Content-Type": "text/html"
+     },
+     "remoteIPAddress": "93.184.216.34",
+     "remotePort": 443,
+     "securityDetails": {
+      "protocol": "TLS 1.3",
+      "subjectName": "files.example"
+     }
+    },
+    "type": "Document",
+    "frameId": "F"
+   }
+  },
+  {
+   "method": "Network.responseReceived",
+   "params": {
+    "requestId": "1",
+    "loaderId": "L",
+    "timestamp": 1,
+    "type": "XHR",
+    "hasExtraInfo": true,
+    "frameId": "F",
+    "response": {
+     "url": "https://api.example/me",
+     "status": 200,
+     "statusText": "OK",
+     "mimeType": "application/json",
+     "headers": {
+      "set-cookie": "FIXTURE",
+      "content-type": "application/json",
+      "content-length": "12",
+      "etag": "FIXTURE"
+     },
+     "headersText": "FIXTURE",
+     "remoteIPAddress": "93.184.216.34",
+     "remotePort": 443,
+     "encodedDataLength": 100,
+     "timing": {
+      "requestTime": 1,
+      "dnsStart": 0
+     }
+    }
+   },
+   "shown": {
+    "requestId": "1",
+    "loaderId": "L",
+    "timestamp": 1,
+    "type": "XHR",
+    "response": {
+     "url": "https://api.example/me",
+     "status": 200,
+     "statusText": "OK",
+     "headers": {
+      "content-type": "application/json",
+      "content-length": "12"
+     },
+     "mimeType": "application/json",
+     "remoteIPAddress": "93.184.216.34",
+     "remotePort": 443,
+     "encodedDataLength": 100,
+     "timing": {
+      "requestTime": 1,
+      "dnsStart": 0
+     }
+    },
+    "hasExtraInfo": false,
+    "frameId": "F"
+   }
+  },
+  {
+   "method": "Fetch.requestPaused",
+   "params": {
+    "requestId": "2",
+    "frameId": "F",
+    "resourceType": "Document",
+    "networkId": "N",
+    "request": {
+     "url": "https://a.example/?sid=FIXTURE",
+     "method": "GET",
+     "headers": {
+      "COOKIE": "FIXTURE",
+      "Accept": "text/html"
+     }
+    },
+    "responseHeaders": [
+     {
+      "name": "Set-Cookie",
+      "value": "FIXTURE"
+     },
+     {
+      "name": "Content-Type",
+      "value": "text/html"
+     }
+    ],
+    "responseStatusCode": 200
+   },
+   "shown": {
+    "requestId": "2",
+    "request": {
+     "url": "https://a.example/?sid=",
+     "method": "GET",
+     "headers": {}
+    },
+    "frameId": "F",
+    "resourceType": "Document",
+    "responseStatusCode": 200,
+    "responseHeaders": [
+     {
+      "name": "Content-Type",
+      "value": "text/html"
+     }
+    ],
+    "networkId": "N"
+   }
+  },
+  {
+   "method": "Network.requestWillBeSentExtraInfo",
+   "params": {
+    "requestId": "1",
+    "headers": {
+     "Cookie": "FIXTURE"
+    },
+    "associatedCookies": [
+     {
+      "cookie": {
+       "value": "FIXTURE"
+      }
+     }
+    ]
+   },
+   "shown": null
+  },
+  {
+   "method": "Network.responseReceivedExtraInfo",
+   "params": {
+    "requestId": "1",
+    "headers": {
+     "Set-Cookie": "FIXTURE"
+    },
+    "headersText": "FIXTURE"
+   },
+   "shown": null
+  },
+  {
+   "method": "Network.webSocketFrameSent",
+   "params": {
+    "requestId": "4",
+    "response": {
+     "opcode": 1,
+     "payloadData": "{\"auth\":\"FIXTURE\"}"
+    }
+   },
+   "shown": null
+  },
+  {
+   "method": "Network.eventSourceMessageReceived",
+   "params": {
+    "requestId": "5",
+    "eventName": "m",
+    "eventId": "FIXTURE",
+    "data": "FIXTURE"
+   },
+   "shown": null
+  },
+  {
+   "method": "Network.dataReceived",
+   "params": {
+    "requestId": "5",
+    "dataLength": 10,
+    "data": "FIXTURE"
+   },
+   "shown": null
+  },
+  {
+   "method": "DOM.attributeModified",
+   "params": {
+    "nodeId": 1,
+    "name": "href",
+    "value": "/download?token=FIXTURE"
+   },
+   "shown": null
+  },
+  {
+   "method": "DOM.setChildNodes",
+   "params": {
+    "parentId": 1,
+    "nodes": [
+     {
+      "nodeId": 2,
+      "attributes": [
+       "href",
+       "/x?token=FIXTURE"
+      ]
+     }
+    ]
+   },
+   "shown": null
+  },
+  {
+   "method": "Page.frameNavigated",
+   "params": {
+    "type": "Navigation",
+    "frame": {
+     "id": "F",
+     "loaderId": "L",
+     "url": "https://app.example/cb?code=FIXTURE",
+     "urlFragment": "#id_token=FIXTURE",
+     "securityOrigin": "https://app.example",
+     "mimeType": "text/html",
+     "adFrameStatus": {},
+     "unknown": "FIXTURE"
+    }
+   },
+   "shown": {
+    "frame": {
+     "id": "F",
+     "loaderId": "L",
+     "url": "https://app.example/cb?code=",
+     "urlFragment": "",
+     "securityOrigin": "https://app.example",
+     "mimeType": "text/html"
+    },
+    "type": "Navigation"
+   }
+  },
+  {
+   "method": "Page.navigatedWithinDocument",
+   "params": {
+    "frameId": "F",
+    "url": "https://app.example/#/invite/FIXTURE",
+    "navigationType": "fragment"
+   },
+   "shown": {
+    "frameId": "F",
+    "url": "https://app.example/",
+    "navigationType": "fragment"
+   }
+  },
+  {
+   "method": "Page.javascriptDialogOpening",
+   "params": {
+    "url": "https://app.example/x?token=FIXTURE",
+    "message": "Sure?",
+    "type": "confirm",
+    "hasBrowserHandler": true,
+    "defaultPrompt": ""
+   },
+   "shown": {
+    "url": "https://app.example/x?token=",
+    "message": "Sure?",
+    "type": "confirm",
+    "hasBrowserHandler": true,
+    "defaultPrompt": ""
+   }
+  },
+  {
+   "method": "Runtime.consoleAPICalled",
+   "params": {
+    "type": "log",
+    "executionContextId": 1,
+    "timestamp": 1,
+    "args": [
+     {
+      "type": "string",
+      "value": "hello"
+     }
+    ],
+    "stackTrace": {
+     "callFrames": [
+      {
+       "functionName": "f",
+       "scriptId": "1",
+       "url": "https://a.example/app.js?v=1&token=FIXTURE",
+       "lineNumber": 1,
+       "columnNumber": 2
+      }
+     ]
+    }
+   },
+   "shown": {
+    "type": "log",
+    "args": [
+     {
+      "type": "string",
+      "value": "hello"
+     }
+    ],
+    "executionContextId": 1,
+    "timestamp": 1,
+    "stackTrace": {
+     "callFrames": [
+      {
+       "functionName": "f",
+       "scriptId": "1",
+       "url": "https://a.example/app.js?v=1&token=",
+       "lineNumber": 1,
+       "columnNumber": 2
+      }
+     ]
+    }
+   }
+  },
+  {
+   "method": "Runtime.executionContextCreated",
+   "params": {
+    "context": {
+     "id": 1,
+     "origin": "https://app.example",
+     "name": "",
+     "uniqueId": "u",
+     "auxData": {
+      "frameId": "F",
+      "isDefault": true,
+      "type": "default"
+     }
+    }
+   },
+   "shown": {
+    "context": {
+     "id": 1,
+     "origin": "https://app.example",
+     "name": "",
+     "uniqueId": "u",
+     "auxData": {
+      "frameId": "F",
+      "isDefault": true,
+      "type": "default"
+     }
+    }
+   }
+  },
+  {
+   "method": "Log.entryAdded",
+   "params": {
+    "entry": {
+     "source": "network",
+     "level": "error",
+     "text": "Failed",
+     "timestamp": 1,
+     "url": "https://a.example/?api_key=FIXTURE",
+     "networkRequestId": "1"
+    }
+   },
+   "shown": {
+    "entry": {
+     "source": "network",
+     "level": "error",
+     "text": "Failed",
+     "timestamp": 1,
+     "url": "https://a.example/?api_key=",
+     "networkRequestId": "1"
+    }
+   }
+  },
+  {
+   "method": "Browser.downloadWillBegin",
+   "params": {
+    "frameId": "F",
+    "guid": "g",
+    "url": "https://a.example/f?sig=FIXTURE",
+    "suggestedFilename": "f"
+   },
+   "shown": null
+  }
+ ],
+ "results": [
+  {
+   "method": "DOM.describeNode",
+   "result": {
+    "node": {
+     "nodeId": 1,
+     "backendNodeId": 2,
+     "nodeType": 1,
+     "nodeName": "A",
+     "localName": "a",
+     "attributes": [
+      "href",
+      "/download?token=FIXTURE",
+      "class",
+      "btn",
+      "srcset",
+      "a.png?sig=FIXTURE 1x, b.png 2x",
+      "ping",
+      "/p?token=FIXTURE /q"
+     ],
+     "documentURL": "https://a.example/?code=FIXTURE",
+     "frameId": "F",
+     "contentDocument": {
+      "nodeId": 3,
+      "documentURL": "//b.example/?token=FIXTURE"
+     }
+    }
+   },
+   "shown": {
+    "node": {
+     "nodeId": 1,
+     "backendNodeId": 2,
+     "nodeType": 1,
+     "nodeName": "A",
+     "localName": "a",
+     "attributes": [
+      "href",
+      "/download?token=",
+      "class",
+      "btn",
+      "srcset",
+      "a.png?sig= 1x, b.png 2x",
+      "ping",
+      "/p?token= /q"
+     ],
+     "documentURL": "https://a.example/?code=",
+     "frameId": "F",
+     "contentDocument": {
+      "nodeId": 3,
+      "documentURL": "//b.example/?token="
+     }
+    }
+   }
+  },
+  {
+   "method": "Accessibility.getFullAXTree",
+   "result": {
+    "nodes": [
+     {
+      "nodeId": "1",
+      "ignored": false,
+      "role": {
+       "type": "role",
+       "value": "link"
+      },
+      "name": {
+       "type": "computedString",
+       "value": "Open",
+       "sources": [
+        {
+         "type": "FIXTURE"
+        }
+       ]
+      },
+      "properties": [
+       {
+        "name": "url",
+        "value": {
+         "type": "string",
+         "value": "https://a.example/?token=FIXTURE"
+        }
+       },
+       {
+        "name": "focusable",
+        "value": {
+         "type": "booleanOrUndefined",
+         "value": true
+        }
+       }
+      ],
+      "childIds": [],
+      "backendDOMNodeId": 5
+     }
+    ]
+   },
+   "shown": {
+    "nodes": [
+     {
+      "nodeId": "1",
+      "ignored": false,
+      "role": {
+       "type": "role",
+       "value": "link"
+      },
+      "name": {
+       "type": "computedString",
+       "value": "Open"
+      },
+      "properties": [
+       {
+        "name": "url",
+        "value": {
+         "type": "string",
+         "value": "https://a.example/?token="
+        }
+       },
+       {
+        "name": "focusable",
+        "value": {
+         "type": "booleanOrUndefined",
+         "value": true
+        }
+       }
+      ],
+      "childIds": [],
+      "backendDOMNodeId": 5
+     }
+    ]
+   }
+  },
+  {
+   "method": "Network.getResponseBody",
+   "result": {
+    "body": "{\"ok\":true}",
+    "base64Encoded": false
+   },
+   "shown": {
+    "body": "{\"ok\":true}",
+    "base64Encoded": false
+   }
+  },
+  {
+   "method": "Page.getFrameTree",
+   "result": {
+    "frameTree": {
+     "frame": {
+      "id": "F",
+      "loaderId": "L",
+      "url": "https://app.example/?token=FIXTURE",
+      "securityOrigin": "https://app.example",
+      "mimeType": "text/html"
+     },
+     "childFrames": [
+      {
+       "frame": {
+        "id": "C",
+        "parentId": "F",
+        "loaderId": "L2",
+        "url": "https://ads.example/?sig=FIXTURE",
+        "mimeType": "text/html"
+       }
+      }
+     ]
+    }
+   },
+   "shown": {
+    "frameTree": {
+     "frame": {
+      "id": "F",
+      "loaderId": "L",
+      "url": "https://app.example/?token=",
+      "securityOrigin": "https://app.example",
+      "mimeType": "text/html"
+     },
+     "childFrames": [
+      {
+       "frame": {
+        "id": "C",
+        "parentId": "F",
+        "loaderId": "L2",
+        "url": "https://ads.example/?sig=",
+        "mimeType": "text/html"
+       }
+      }
+     ]
+    }
+   }
+  },
+  {
+   "method": "Runtime.evaluate",
+   "result": {
+    "result": {
+     "type": "string",
+     "value": "page text"
+    },
+    "exceptionDetails": {
+     "exceptionId": 1,
+     "text": "Uncaught",
+     "lineNumber": 1,
+     "columnNumber": 1,
+     "url": "https://a.example/x.js?token=FIXTURE"
+    }
+   },
+   "shown": {
+    "result": {
+     "type": "string",
+     "value": "page text"
+    },
+    "exceptionDetails": {
+     "exceptionId": 1,
+     "text": "Uncaught",
+     "lineNumber": 1,
+     "columnNumber": 1,
+     "url": "https://a.example/x.js?token="
+    }
+   }
+  },
+  {
+   "method": "Page.navigate",
+   "result": {
+    "frameId": "F",
+    "loaderId": "L",
+    "errorText": ""
+   },
+   "shown": {
+    "frameId": "F",
+    "loaderId": "L",
+    "errorText": ""
+   }
+  }
+ ],
+ "refused": [
+  "Network.getCookies",
+  "Fetch.fulfillRequest",
+  "Fetch.continueResponse",
+  "Fetch.getResponseBody",
+  "Fetch.takeResponseBodyAsStream",
+  "Network.getRequestPostData",
+  "Network.loadNetworkResource",
+  "Network.streamResourceContent",
+  "IO.resolveBlob",
+  "DOM.setFileInputFiles",
+  "Page.setDownloadBehavior",
+  "Emulation.setUserAgentOverride",
+  "Storage.getCookies",
+  "Target.createTarget",
+  "Browser.close",
+  "SystemInfo.getInfo",
+  "Network.setRequestInterception"
+ ],
+ "params": [
+  {
+   "method": "Page.navigate",
+   "params": {
+    "url": "https://a.example/",
+    "referrer": "https://b.example/?FIXTURE",
+    "frameId": "F"
+   },
+   "sent": {
+    "url": "https://a.example/",
+    "frameId": "F"
+   }
+  },
+  {
+   "method": "Page.createIsolatedWorld",
+   "params": {
+    "frameId": "F",
+    "worldName": "w",
+    "grantUniveralAccess": true
+   },
+   "sent": {
+    "frameId": "F",
+    "worldName": "w"
+   }
+  },
+  {
+   "method": "Fetch.continueRequest",
+   "params": {
+    "requestId": "1",
+    "url": "http://10.0.0.1/",
+    "headers": [
+     {
+      "name": "Cookie",
+      "value": "x"
+     }
+    ],
+    "postData": "x"
+   },
+   "sent": {
+    "requestId": "1"
+   }
+  },
+  {
+   "method": "Fetch.failRequest",
+   "params": {
+    "requestId": "1",
+    "errorReason": "Failed"
+   },
+   "sent": {
+    "requestId": "1",
+    "errorReason": "Failed"
+   }
+  },
+  {
+   "method": "Runtime.evaluate",
+   "params": {
+    "expression": "1",
+    "returnByValue": true
+   },
+   "sent": {
+    "expression": "1",
+    "returnByValue": true
+   }
+  }
+ ]
+}

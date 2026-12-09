@@ -1,0 +1,514 @@
+// The table of what crosses between the Machine and the person's Chrome: read by extension/control.js and by the Machine's switch
+// (machine/browser_control.py reads this same file, between the two schema lines). JSON only between them.
+(function (root) {
+  'use strict';
+  const SCHEMA =
+// schema: begin
+{
+ "about": "What of the Machine's own tabs leaves the person's Chrome (extension/control.js) and what the Machine's switch passes on (machine/browser_control.py), one table for both: only these commands, with only these params where `params` names them; only these events; and of each result and event only these fields. Everything else is dropped. Taken from what OpenClaw's browser tool reads (scripts/browser_control_record.mjs). A field's kind: keep (as it is: ids, numbers, names, or the page's own content, like a screenshot or what a script returned), url (an address, absolute or relative, without its keys: shownUrl), fragment, headers (only those under `headers`: a body's type and size), attributes (an element's name and value pairs, address values without their keys), axproperties (the same for accessibility properties), false (always false: the extra-info events never leave), $name (a shape under defs), [shape] (a list of it).",
+ "defs": {
+  "frame": {
+   "id": "keep",
+   "parentId": "keep",
+   "loaderId": "keep",
+   "name": "keep",
+   "url": "url",
+   "urlFragment": "fragment",
+   "securityOrigin": "url",
+   "mimeType": "keep"
+  },
+  "frameTree": {
+   "frame": "$frame",
+   "childFrames": [
+    "$frameTree"
+   ]
+  },
+  "headers": "headers",
+  "request": {
+   "url": "url",
+   "urlFragment": "fragment",
+   "method": "keep",
+   "headers": "headers",
+   "hasPostData": "keep",
+   "initialPriority": "keep",
+   "referrerPolicy": "keep",
+   "isSameSite": "keep"
+  },
+  "response": {
+   "url": "url",
+   "status": "keep",
+   "statusText": "keep",
+   "headers": "headers",
+   "mimeType": "keep",
+   "remoteIPAddress": "keep",
+   "remotePort": "keep",
+   "fromDiskCache": "keep",
+   "fromServiceWorker": "keep",
+   "fromPrefetchCache": "keep",
+   "encodedDataLength": "keep",
+   "timing": "keep",
+   "protocol": "keep",
+   "securityState": "keep",
+   "securityDetails": {
+    "protocol": "keep",
+    "subjectName": "keep",
+    "issuer": "keep",
+    "validFrom": "keep",
+    "validTo": "keep"
+   }
+  },
+  "remoteObject": {
+   "type": "keep",
+   "subtype": "keep",
+   "className": "keep",
+   "value": "keep",
+   "unserializableValue": "keep",
+   "description": "keep",
+   "objectId": "keep",
+   "preview": "keep"
+  },
+  "callFrame": {
+   "functionName": "keep",
+   "scriptId": "keep",
+   "url": "url",
+   "lineNumber": "keep",
+   "columnNumber": "keep"
+  },
+  "stackTrace": {
+   "description": "keep",
+   "callFrames": [
+    "$callFrame"
+   ]
+  },
+  "exceptionDetails": {
+   "exceptionId": "keep",
+   "text": "keep",
+   "lineNumber": "keep",
+   "columnNumber": "keep",
+   "scriptId": "keep",
+   "url": "url",
+   "stackTrace": "$stackTrace",
+   "exception": "$remoteObject",
+   "executionContextId": "keep"
+  },
+  "evaluated": {
+   "result": "$remoteObject",
+   "exceptionDetails": "$exceptionDetails"
+  },
+  "axValue": {
+   "type": "keep",
+   "value": "keep"
+  },
+  "axNode": {
+   "nodeId": "keep",
+   "ignored": "keep",
+   "role": "$axValue",
+   "chromeRole": "$axValue",
+   "name": "$axValue",
+   "description": "$axValue",
+   "value": "$axValue",
+   "properties": "axproperties",
+   "parentId": "keep",
+   "childIds": "keep",
+   "backendDOMNodeId": "keep",
+   "frameId": "keep"
+  },
+  "node": {
+   "nodeId": "keep",
+   "parentId": "keep",
+   "backendNodeId": "keep",
+   "nodeType": "keep",
+   "nodeName": "keep",
+   "localName": "keep",
+   "nodeValue": "keep",
+   "childNodeCount": "keep",
+   "attributes": "attributes",
+   "documentURL": "url",
+   "baseURL": "url",
+   "frameId": "keep",
+   "contentDocument": "$node",
+   "shadowRootType": "keep",
+   "pseudoType": "keep",
+   "isSVG": "keep"
+  },
+  "fetchPaused": {
+   "requestId": "keep",
+   "request": "$request",
+   "frameId": "keep",
+   "resourceType": "keep",
+   "responseErrorReason": "keep",
+   "responseStatusCode": "keep",
+   "responseStatusText": "keep",
+   "responseHeaders": "headers",
+   "networkId": "keep",
+   "redirectedRequestId": "keep"
+  }
+ },
+ "commands": {
+  "Accessibility.disable": {},
+  "Accessibility.enable": {},
+  "Accessibility.getFullAXTree": {
+   "nodes": [
+    "$axNode"
+   ]
+  },
+  "Accessibility.queryAXTree": {
+   "nodes": [
+    "$axNode"
+   ]
+  },
+  "DOM.describeNode": {
+   "node": "$node"
+  },
+  "DOM.disable": {},
+  "DOM.discardSearchResults": {},
+  "DOM.enable": {},
+  "DOM.getBoxModel": {
+   "model": "keep"
+  },
+  "DOM.getContentQuads": {
+   "quads": "keep"
+  },
+  "DOM.getDocument": {
+   "root": "$node"
+  },
+  "DOM.getSearchResults": {
+   "nodeIds": "keep"
+  },
+  "DOM.performSearch": {
+   "searchId": "keep",
+   "resultCount": "keep"
+  },
+  "DOM.pushNodesByBackendIdsToFrontend": {
+   "nodeIds": "keep"
+  },
+  "DOM.resolveNode": {
+   "object": "$remoteObject"
+  },
+  "DOM.scrollIntoViewIfNeeded": {},
+  "DOM.setAttributeValue": {},
+  "Emulation.clearDeviceMetricsOverride": {},
+  "Emulation.setDeviceMetricsOverride": {},
+  "Emulation.setEmulatedMedia": {},
+  "Emulation.setFocusEmulationEnabled": {},
+  "Emulation.setLocaleOverride": {},
+  "Emulation.setTimezoneOverride": {},
+  "Emulation.setTouchEmulationEnabled": {},
+  "Fetch.continueRequest": {},
+  "Fetch.continueWithAuth": {},
+  "Fetch.disable": {},
+  "Fetch.enable": {},
+  "Fetch.failRequest": {},
+  "IO.close": {},
+  "IO.read": {
+   "data": "keep",
+   "base64Encoded": "keep",
+   "eof": "keep"
+  },
+  "Input.dispatchDragEvent": {},
+  "Input.dispatchKeyEvent": {},
+  "Input.dispatchMouseEvent": {},
+  "Input.insertText": {},
+  "Input.setInterceptDrags": {},
+  "Inspector.enable": {},
+  "Log.disable": {},
+  "Log.enable": {},
+  "Network.disable": {},
+  "Network.enable": {},
+  "Network.getResponseBody": {
+   "body": "keep",
+   "base64Encoded": "keep"
+  },
+  "Page.addScriptToEvaluateOnNewDocument": {
+   "identifier": "keep"
+  },
+  "Page.bringToFront": {},
+  "Page.captureScreenshot": {
+   "data": "keep"
+  },
+  "Page.createIsolatedWorld": {
+   "executionContextId": "keep"
+  },
+  "Page.disable": {},
+  "Page.enable": {},
+  "Page.getFrameTree": {
+   "frameTree": "$frameTree"
+  },
+  "Page.getLayoutMetrics": {
+   "layoutViewport": "keep",
+   "visualViewport": "keep",
+   "contentSize": "keep",
+   "cssLayoutViewport": "keep",
+   "cssVisualViewport": "keep",
+   "cssContentSize": "keep"
+  },
+  "Page.getNavigationHistory": {
+   "currentIndex": "keep",
+   "entries": [
+    {
+     "id": "keep",
+     "url": "url",
+     "userTypedURL": "url",
+     "title": "keep",
+     "transitionType": "keep"
+    }
+   ]
+  },
+  "Page.handleJavaScriptDialog": {},
+  "Page.navigate": {
+   "frameId": "keep",
+   "loaderId": "keep",
+   "errorText": "keep",
+   "isDownload": "keep"
+  },
+  "Page.navigateToHistoryEntry": {},
+  "Page.printToPDF": {
+   "data": "keep",
+   "stream": "keep"
+  },
+  "Page.reload": {},
+  "Page.screencastFrameAck": {},
+  "Page.setFontFamilies": {},
+  "Page.setLifecycleEventsEnabled": {},
+  "Page.startScreencast": {},
+  "Page.stopLoading": {},
+  "Page.stopScreencast": {},
+  "Runtime.addBinding": {},
+  "Runtime.callFunctionOn": "$evaluated",
+  "Runtime.disable": {},
+  "Runtime.enable": {},
+  "Runtime.evaluate": "$evaluated",
+  "Runtime.getProperties": {
+   "result": [
+    {
+     "name": "keep",
+     "value": "$remoteObject",
+     "enumerable": "keep",
+     "configurable": "keep",
+     "writable": "keep",
+     "isOwn": "keep"
+    }
+   ],
+   "exceptionDetails": "$exceptionDetails"
+  },
+  "Runtime.releaseObject": {},
+  "Runtime.removeBinding": {},
+  "Runtime.runIfWaitingForDebugger": {},
+  "Runtime.terminateExecution": {}
+ },
+ "events": {
+  "Fetch.authRequired": {
+   "requestId": "keep",
+   "request": "$request",
+   "frameId": "keep",
+   "resourceType": "keep",
+   "authChallenge": {
+    "source": "keep",
+    "origin": "url",
+    "scheme": "keep",
+    "realm": "keep"
+   }
+  },
+  "Fetch.requestPaused": "$fetchPaused",
+  "Inspector.targetCrashed": {},
+  "Log.entryAdded": {
+   "entry": {
+    "source": "keep",
+    "level": "keep",
+    "text": "keep",
+    "category": "keep",
+    "timestamp": "keep",
+    "url": "url",
+    "lineNumber": "keep",
+    "stackTrace": "$stackTrace",
+    "networkRequestId": "keep",
+    "workerId": "keep",
+    "args": [
+     "$remoteObject"
+    ]
+   }
+  },
+  "Network.loadingFailed": {
+   "requestId": "keep",
+   "timestamp": "keep",
+   "type": "keep",
+   "errorText": "keep",
+   "canceled": "keep",
+   "blockedReason": "keep",
+   "corsErrorStatus": "keep"
+  },
+  "Network.loadingFinished": {
+   "requestId": "keep",
+   "timestamp": "keep",
+   "encodedDataLength": "keep"
+  },
+  "Network.requestServedFromCache": {
+   "requestId": "keep"
+  },
+  "Network.requestWillBeSent": {
+   "requestId": "keep",
+   "loaderId": "keep",
+   "documentURL": "url",
+   "request": "$request",
+   "timestamp": "keep",
+   "wallTime": "keep",
+   "redirectHasExtraInfo": false,
+   "redirectResponse": "$response",
+   "type": "keep",
+   "frameId": "keep",
+   "hasUserGesture": "keep"
+  },
+  "Network.responseReceived": {
+   "requestId": "keep",
+   "loaderId": "keep",
+   "timestamp": "keep",
+   "type": "keep",
+   "response": "$response",
+   "hasExtraInfo": false,
+   "frameId": "keep"
+  },
+  "Page.domContentEventFired": {
+   "timestamp": "keep"
+  },
+  "Page.frameAttached": {
+   "frameId": "keep",
+   "parentFrameId": "keep"
+  },
+  "Page.frameDetached": {
+   "frameId": "keep",
+   "reason": "keep"
+  },
+  "Page.frameNavigated": {
+   "frame": "$frame",
+   "type": "keep"
+  },
+  "Page.frameRequestedNavigation": {
+   "frameId": "keep",
+   "reason": "keep",
+   "url": "url",
+   "disposition": "keep"
+  },
+  "Page.javascriptDialogClosed": {
+   "result": "keep"
+  },
+  "Page.javascriptDialogOpening": {
+   "url": "url",
+   "message": "keep",
+   "type": "keep",
+   "hasBrowserHandler": "keep",
+   "defaultPrompt": "keep"
+  },
+  "Page.lifecycleEvent": {
+   "frameId": "keep",
+   "loaderId": "keep",
+   "name": "keep",
+   "timestamp": "keep"
+  },
+  "Page.loadEventFired": {
+   "timestamp": "keep"
+  },
+  "Page.navigatedWithinDocument": {
+   "frameId": "keep",
+   "url": "url",
+   "navigationType": "keep"
+  },
+  "Page.screencastFrame": {
+   "data": "keep",
+   "metadata": "keep",
+   "sessionId": "keep"
+  },
+  "Runtime.bindingCalled": {
+   "name": "keep",
+   "payload": "keep",
+   "executionContextId": "keep"
+  },
+  "Runtime.consoleAPICalled": {
+   "type": "keep",
+   "args": [
+    "$remoteObject"
+   ],
+   "executionContextId": "keep",
+   "timestamp": "keep",
+   "stackTrace": "$stackTrace",
+   "context": "keep"
+  },
+  "Runtime.exceptionThrown": {
+   "timestamp": "keep",
+   "exceptionDetails": "$exceptionDetails"
+  },
+  "Runtime.executionContextCreated": {
+   "context": {
+    "id": "keep",
+    "origin": "url",
+    "name": "keep",
+    "uniqueId": "keep",
+    "auxData": {
+     "frameId": "keep",
+     "isDefault": "keep",
+     "type": "keep"
+    }
+   }
+  },
+  "Runtime.executionContextDestroyed": {
+   "executionContextId": "keep",
+   "executionContextUniqueId": "keep"
+  },
+  "Runtime.executionContextsCleared": {}
+ },
+ "tab": {
+  "targetId": "keep",
+  "url": "url",
+  "title": "keep"
+ },
+ "url_attributes": [
+  "href",
+  "src",
+  "srcset",
+  "action",
+  "formaction",
+  "ping",
+  "poster",
+  "cite",
+  "data",
+  "background",
+  "longdesc",
+  "manifest",
+  "xlink:href"
+ ],
+ "params": {
+  "Page.navigate": [
+   "url",
+   "frameId",
+   "transitionType"
+  ],
+  "Page.createIsolatedWorld": [
+   "frameId",
+   "worldName"
+  ],
+  "Fetch.enable": [
+   "patterns",
+   "handleAuthRequests"
+  ],
+  "Fetch.continueRequest": [
+   "requestId"
+  ],
+  "Fetch.failRequest": [
+   "requestId",
+   "errorReason"
+  ],
+  "Fetch.continueWithAuth": [
+   "requestId",
+   "authChallengeResponse"
+  ]
+ },
+ "headers": [
+  "content-type",
+  "content-length",
+  "content-encoding"
+ ]
+}
+// schema: end
+  ;
+  if (typeof module === 'object' && module.exports) module.exports = SCHEMA;
+  else root.CdpSchema = SCHEMA;
+})(typeof self !== 'undefined' ? self : this);

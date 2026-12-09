@@ -23,8 +23,9 @@ ends it at once. A task that loses the owner's Chrome mid-run carries on in the 
 again and lands there) and says so in one line (changes, preparation_state.note_route).
 
 Safety: the switch answers no request with an Origin header or a Host other than loopback (a web page can't reach it),
-and only the commands in ALLOWED reach the owner's Chrome: no cookies, no other site's storage, no files from that
-computer (REFUSED), no browser-wide commands, http and https pages only. The rules for what a task may do are the
+and only what the table in extension/cdp-schema.js names crosses (SCHEMA): the commands, events and fields OpenClaw's
+browser tool uses, addresses without their keys. No cookies, no other site's storage, no files from that computer, no
+browser-wide commands, http and https pages only. The rules for what a task may do are the
 Machine's, the same in either browser: the tool is the same."""
 import ipaddress
 import json
@@ -36,6 +37,7 @@ import struct
 import threading
 import time
 import urllib.parse
+from pathlib import Path
 
 from browser_viewer import ws_accept, ws_frame, ws_read
 from machine.config import LOG
@@ -68,33 +70,15 @@ BROWSER_TARGET = 'machine-for-chrome'
 CONTEXT = 'machine-for-chrome'
 LOOPBACK_HOST = re.compile(r'(?:127\.0\.0\.1|localhost|\[::1\])(?::\d{1,5})?')
 TARGET_ID = re.compile(r'[A-Za-z0-9_-]{1,64}')
-# What reaches the owner's Chrome: the page's own domains, never one that reaches past the tab (cookies, other sites'
-# storage, service workers, the browser, extensions, the computer's files)
-ALLOWED = frozenset(('Accessibility', 'Animation', 'Audits', 'CSS', 'Console', 'DOM', 'DOMDebugger', 'DOMSnapshot',
-                     'Debugger', 'Emulation', 'IO', 'Input', 'Inspector', 'LayerTree', 'Log', 'Media', 'Network',
-                     'Overlay', 'Page', 'Performance', 'Profiler', 'Runtime'))
-# Of Fetch only what lets a request go on, wait or fail: never an answer of the Machine's own (Fetch.fulfillRequest,
-# continueResponse), whose Set-Cookie would land in the owner's cookie jar, for their other tabs too
-ALLOWED_METHODS = frozenset(('Fetch.enable', 'Fetch.disable', 'Fetch.continueRequest', 'Fetch.failRequest', 'Fetch.continueWithAuth',
-                             'Fetch.getResponseBody', 'Fetch.takeResponseBodyAsStream'))
-REFUSED = frozenset(('DOM.setFileInputFiles', 'Page.setDownloadBehavior', 'Network.loadNetworkResource',
-                     'Network.clearBrowserCache', 'Network.setUserAgentOverride', 'Emulation.setUserAgentOverride', 'Network.getRequestPostData',
-                     'Network.setRequestInterception', 'Network.continueInterceptedRequest'))
 NOT_HERE = "Not in the owner's Chrome"
-# What signs the owner in never leaves their Chrome: these events carry raw headers and cookies, these fields cookies or
-# raw header text, these headers credentials (the extension drops them too: extension/control.js scrub)
-HIDDEN_EVENTS = frozenset(('Network.requestWillBeSentExtraInfo', 'Network.responseReceivedExtraInfo', 'Network.responseReceivedEarlyHints'))
-# postData: what a page posts, like a password typed in a sign-in form
-HIDDEN_FIELDS = frozenset(('headersText', 'requestHeadersText', 'associatedCookies', 'blockedCookies', 'exemptedCookies', 'cookiePartitionKey',
-                           'postData', 'postDataEntries'))
-# Only these headers' values cross: what a page's type and size need, never a cookie, token or key, nor an address
-# (Location, Referer: a sign-in's ticket rides in them; the request's own url says where it went, as shown_url shows it)
-SHOWN_HEADERS = frozenset(('accept', 'accept-language', 'cache-control', 'content-disposition', 'content-encoding', 'content-language', 'content-length', 'content-type',
-                           'date', 'etag', 'expires', 'last-modified', 'origin', 'user-agent', 'vary'))
-# The address fields of events, results and tabs: each as shown_url shows it
-URL_FIELD = re.compile(r'url|urls|[A-Za-z]+(?:URL|Url|URLs|Urls)')  # DevTools' own naming: url, documentURL, baseURL, ...
-URL_ATTRIBUTES = frozenset(('href', 'src', 'action', 'formaction', 'ping', 'poster', 'cite', 'data', 'background'))
-FRAME_FIELDS = frozenset(('payloadData',))  # a WebSocket's own messages, which can sign it in: never passed on
+# What crosses between the Machine and the owner's Chrome, one table for this switch and the extension
+# (extension/cdp-schema.js, read here between its two schema lines): only the commands OpenClaw's browser tool uses,
+# with only the params it names for some; only the events it reads, and of each result and event only the fields it
+# reads, addresses without their keys. Everything else is dropped: cookies, headers but a body's type and size, what a
+# page posts, WebSocket and EventSource messages, the DOM's own events. extension/tests/cdp-cases.json: the cases both pass.
+SCHEMA_FILE = Path(__file__).resolve().parent.parent / 'extension' / 'cdp-schema.js'
+SCHEMA = json.loads(re.search(r'^// schema: begin\n(.*)^// schema: end$', SCHEMA_FILE.read_text(encoding='utf-8'), re.S | re.M)[1])
+WEB = ('http', 'https', 'ws', 'wss')
 # A query value under these names never crosses (extension/control.js SECRET_PARAMS, the same list)
 SECRET_PARAMS = re.compile(r'(?:access_token|id_token|refresh_token|token|code|auth|key|apikey|api_key|password|pass|pwd|session|sessionid|sid|'
                            r'jwt|oauth_token|oauth_verifier|magic|signature|sig|otp|ticket|state|nonce|credential|secret|saml(?:response|request)|'
@@ -110,66 +94,147 @@ _state = {'used_since': None}
 
 
 def allowed(method):
-    """A command a tab session may send on to the owner's Chrome."""
-    domain = method.split('.', 1)[0]
-    return method in ALLOWED_METHODS or domain in ALLOWED and 'Cookie' not in method and method not in REFUSED
+    """A command a tab session may send on to the owner's Chrome: one in the table."""
+    return isinstance(method, str) and method in SCHEMA['commands']
+
+
+_SCHEME = re.compile(r'([A-Za-z][A-Za-z0-9+.-]*):')
+_PARTS = re.compile(r'(?:[A-Za-z][A-Za-z0-9+.-]*:)?(?://([^/?#]*))?([^?#]*)(?:\?([^#]*))?(?:#(.*))?', re.S)
+_DROP = object()
+
+
+def _key_part(part):
+    return token_like(part) or token_like(decoded(part))
+
+
+def _secret_fragment(text):
+    """A fragment that carries a value (#access_token=...), a key or a sign-in route (#/reset/...)."""
+    return '=' in text or any(_key_part(p) for p in text.split('/')) or sensitive_route('/' + text.lstrip('!/'))
 
 
 def shown_url(url):
-    """An address as a DevTools client sees it (extension/control.js shownUrl, the same rules): where it is, never the
-    keys that open it. No user or password; a query value under a secret's name (SECRET_PARAMS) or that looks like a key
-    (token_like) is left empty, its name kept; a fragment with a value in it (#access_token=...) goes. A path part that
-    looks like a key ends the address there; a sign-in, reset, invite or payment route (sensitive_route) shows only
-    its site. Anything not http(s) or ws(s) as it is."""
-    text = str(url)
-    try:
-        parts = urllib.parse.urlsplit(text)
-    except ValueError:
-        return ''
-    if parts.scheme.lower() not in ('http', 'https', 'ws', 'wss'):
-        return text
-    netloc = parts.netloc.rpartition('@')[2]
-    if sensitive_route(parts.path):  # a sign-in, reset, invite or payment page: its site only
-        return urllib.parse.urlunsplit((parts.scheme, netloc, '/', '', ''))
-    segments = parts.path.split('/')
-    cut = next((i for i, part in enumerate(segments) if token_like(part) or token_like(decoded(part))), None)
+    """An address as a DevTools client sees it (extension/control.js shownUrl, the same rules, extension/tests/
+    cdp-cases.json): where it is, never the keys that open it. Absolute, scheme-relative (//host/...) and relative
+    (/path, path) alike. No user or password; a query value under a secret's name (SECRET_PARAMS) or that looks like a
+    key (token_like) is left empty, its name kept, a bare key goes; a fragment with a value, a key or a sign-in route
+    in it goes. A path part that looks like a key ends the address there; a sign-in, reset, invite or payment route
+    (sensitive_route) shows only its site. Of any other scheme only its name (data:, mailto:, javascript:), but
+    about:blank and about:srcdoc; a blob: address by the one inside it."""
+    text = ('' if url is None else str(url)).strip()
+    found = _SCHEME.match(text)
+    name = found[1].lower() if found else ''
+    if name == 'about':
+        return text.lower() if re.fullmatch(r'about:(?:blank|srcdoc)', text, re.I) else 'about:'
+    if name == 'blob':
+        return 'blob:' + shown_url(text[5:])
+    if name and name not in WEB:
+        return name + ':'
+    netloc, path, query, fragment = _PARTS.fullmatch(text.replace('\\', '/')).groups()
+    path, query, fragment = path or '', query or '', fragment or ''
+    site = (name + ':' if name else '') + ('' if netloc is None else '//' + netloc.rpartition('@')[2])
+    if sensitive_route(path):  # a sign-in, reset, invite or payment page: its site only
+        return site + '/'
+    segments = path.split('/')
+    cut = next((i for i, part in enumerate(segments) if _key_part(part)), None)
     if cut is not None:  # a key in the path: the path up to it, and nothing after
-        return urllib.parse.urlunsplit((parts.scheme, netloc, '/'.join(segments[:cut]) + '/', '', ''))
-    query = '&'.join(name + ('=' if sep else '') + ('' if SECRET_PARAMS.fullmatch(decoded(name)) or token_like(urllib.parse.unquote(v)) else v)
-                     for name, sep, v in (p.partition('=') for p in parts.query.split('&') if p)) if parts.query else ''
-    fragment = '' if '=' in parts.fragment or token_like(urllib.parse.unquote(parts.fragment)) else parts.fragment
-    return urllib.parse.urlunsplit((parts.scheme, netloc, parts.path, query, fragment))
-
-
-def scrub(value):
-    """An event's or a result's params without cookies or credentials (HIDDEN_*, only SHOWN_HEADERS); extra-info flags off, so a DevTools
-    client never waits for the events that stay out."""
-    if isinstance(value, list):
-        return [scrub(v) for v in value]
-    if not isinstance(value, dict):
-        return value
-    out = {}
-    for key, v in value.items():
-        if key in HIDDEN_FIELDS:
+        return site + '/'.join(segments[:cut]) + '/'
+    kept = []
+    for part in (p for p in query.split('&') if p):
+        key, sep, value = part.partition('=')
+        if not sep:
+            if not _key_part(part):
+                kept.append(part)
             continue
-        if key in ('hasExtraInfo', 'redirectHasExtraInfo'):
-            v = False
-        elif key in ('headers', 'requestHeaders', 'responseHeaders') and isinstance(v, dict):
-            v = {name: x for name, x in v.items() if str(name).lower() in SHOWN_HEADERS}
-        elif key in ('headers', 'requestHeaders', 'responseHeaders') and isinstance(v, list):
-            v = [h for h in v if isinstance(h, dict) and str(h.get('name') or '').lower() in SHOWN_HEADERS]
-        elif URL_FIELD.fullmatch(key) and isinstance(v, str):
-            v = shown_url(v)
-        elif URL_FIELD.fullmatch(key) and isinstance(v, list):
-            v = [shown_url(u) if isinstance(u, str) else u for u in v]
-        elif key in FRAME_FIELDS:
-            v = ''
-        elif key == 'attributes' and isinstance(v, list) and all(isinstance(a, str) for a in v):
-            v = [shown_url(a) if i % 2 and v[i - 1].lower() in URL_ATTRIBUTES else a for i, a in enumerate(v)]
-        elif key == 'urlFragment' and isinstance(v, str):
-            v = '' if '=' in v or token_like(urllib.parse.unquote(v.lstrip('#'))) else v
-        out[key] = scrub(v)
-    return out
+        kept.append(key + '=' + ('' if SECRET_PARAMS.fullmatch(decoded(key)) or token_like(urllib.parse.unquote(value)) else value))
+    query = '&'.join(kept)
+    return site + path + ('?' + query if query else '') + ('#' + fragment if fragment and not _secret_fragment(fragment) else '')
+
+
+def _shown_attribute(name, value):
+    """An attribute's value as it may cross: an address one (the table's url_attributes) without its keys, a list too."""
+    if not isinstance(value, str):
+        return ''
+    name = name.lower()
+    if name not in SCHEMA['url_attributes']:
+        return value
+    if name == 'srcset':
+        return ', '.join(' '.join([shown_url(u), *d]) for u, *d in (re.split(r'\s+', s.strip()) for s in value.split(',')))
+    if name == 'ping':
+        return ' '.join(shown_url(u) for u in re.split(r'\s+', value.strip()))
+    return shown_url(value)
+
+
+def shaped(kind, value):
+    """`value` as its kind in the table lets it cross, or _DROP: never a field the table doesn't name."""
+    if kind == 'keep':
+        return value
+    if kind is False:
+        return False
+    if isinstance(kind, list):
+        return [x for x in (shaped(kind[0], v) for v in value) if x is not _DROP] if isinstance(value, list) else _DROP
+    if isinstance(kind, dict):
+        if not isinstance(value, dict):
+            return _DROP
+        out = {}
+        for key, inner in kind.items():
+            if key in value and (v := shaped(inner, value[key])) is not _DROP:
+                out[key] = v
+        return out
+    if not isinstance(kind, str):
+        return _DROP
+    if kind.startswith('$'):
+        return shaped(SCHEMA['defs'][kind[1:]], value) if kind[1:] in SCHEMA['defs'] else _DROP
+    if kind == 'url':
+        return shown_url(value) if isinstance(value, str) else _DROP
+    if kind == 'fragment':
+        return ('' if _secret_fragment(value[1:] if value.startswith('#') else value) else value) if isinstance(value, str) else _DROP
+    if kind == 'headers' and isinstance(value, list):
+        return [{'name': h['name'], 'value': h['value']} for h in value if isinstance(h, dict) and str(h.get('name')).lower() in SCHEMA['headers']
+                and isinstance(h.get('value'), str)]
+    if kind == 'headers':
+        return {n: v for n, v in value.items() if str(n).lower() in SCHEMA['headers'] and isinstance(v, str)} if isinstance(value, dict) else _DROP
+    if kind == 'attributes':
+        if not isinstance(value, list):
+            return _DROP
+        out = []
+        for i in range(0, len(value) - 1, 2):
+            if isinstance(value[i], str):
+                out += [value[i], _shown_attribute(value[i], value[i + 1])]
+        return out
+    if kind == 'axproperties':
+        if not isinstance(value, list):
+            return _DROP
+        out = []
+        for p in value:
+            if not (isinstance(p, dict) and isinstance(p.get('name'), str) and isinstance(p.get('value'), dict) and isinstance(p['value'].get('type'), str)):
+                continue
+            v = p['value'].get('value', _DROP)
+            v = v if v is None or isinstance(v, (str, int, float, bool)) else _DROP
+            v = shown_url(v) if p['name'] == 'url' and isinstance(v, str) else v
+            out.append({'name': p['name'], 'value': {'type': p['value']['type'], **({} if v is _DROP else {'value': v})}})
+        return out
+    return _DROP
+
+
+def result(method, value):
+    """What of a command's answer crosses."""
+    got = shaped(SCHEMA['commands'].get(method, {}), value if isinstance(value, dict) else {})
+    return got if isinstance(got, dict) else {}
+
+
+def event_params(method, value):
+    """What of an event crosses, or None for an event that never does."""
+    if method not in SCHEMA['events']:
+        return None
+    got = shaped(SCHEMA['events'][method], value if isinstance(value, dict) else {})
+    return got if isinstance(got, dict) else {}
+
+
+def sent_params(method, given):
+    """A command's params as they reach the tab: only those the table names for it (all, for the others)."""
+    params = given if isinstance(given, dict) else {}
+    names = SCHEMA['params'].get(method)
+    return params if names is None else {n: params[n] for n in names if n in params}
 
 
 def bound_writes(sock):
@@ -289,10 +354,13 @@ class Extension:
             d(None, 'gone')
 
     def revoke(self):
-        """Its token ended (Removed on the card, or Disconnect): it goes now, its calls failed. No goodbye first: a
-        write could wait; the extension hears why when it tries again."""
-        self.end()
+        """Its token ended (Removed on the card, or Disconnect): it goes now. Its sockets close first (its own, and the
+        DevTools connections that used it), so nothing a waiting call's failure sets off can still reach that Chrome;
+        then its calls fail. No goodbye: a write could wait; the extension hears why when it tries again."""
+        self.gone.set()
         _shut(self.conn)
+        _reroute(urgent=True)
+        self.end()
 
     def take_state(self, message):
         prefer, stopped = message.get('prefer'), message.get('stopped')
@@ -384,11 +452,11 @@ class Extension:
                 found = self.pending.pop(message.get('id'), None)
             if found:
                 error = message.get('error')
-                found[0](scrub(message.get('result')) if not error else None, str(error)[:300] if error else None)
+                found[0](message.get('result') if not error else None, str(error)[:300] if error else None)
         elif kind == 'event':
             target, method = self.target_of(message.get('tab')), message.get('method')
-            if target and isinstance(method, str) and method not in HIDDEN_EVENTS:
-                params = scrub(message.get('params') if isinstance(message.get('params'), dict) else {})
+            params = event_params(method, message.get('params')) if target and isinstance(method, str) else None
+            if params is not None:
                 for client in _emulated():
                     client.tab_event(target, method, params)
         elif kind == 'tab':
@@ -831,16 +899,16 @@ class Emulated(Connection):
             return self.reply(session, ident)
         if not allowed(method):
             return self.reply(session, ident, error=NOT_HERE)
+        # only the params the table names (a world's access to other sites' pages isn't one of them)
+        params = sent_params(method, params)
         if method == 'Page.navigate' and not web_address(str(params.get('url') or ''), self.ext.private):
             return self.reply(session, ident, error=NOT_HERE)
-        if method == 'Page.createIsolatedWorld':  # never a world that reaches other sites' pages (CDP's own spelling)
-            params = {**params, 'grantUniveralAccess': False}
         with _lock:
             tab = self.ext.tabs.get(target, {}).get('tab')
         if tab is None:
             return self.reply(session, ident, error='No target with given id found')
         self.ext.call('cdp', {'tab': tab, 'method': method, 'params': params},
-                      lambda result, error: self.reply(session, ident, result if isinstance(result, dict) else {}, error))
+                      lambda answer, error: self.reply(session, ident, None if error else result(method, answer), error))
 
 
 def _emulated():

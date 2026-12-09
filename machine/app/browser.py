@@ -330,8 +330,12 @@ class BrowserApp:
             url = site_language(page, self.config)  # LinkedIn's in the owner's language
             try:
                 opened[suggestion_id] = browser_login.browser_cdp.open_tab(browser_login.endpoints(self.config)[0], url)
-                # only a tab made for this task says anything about it (a borrow); one the dialog found may be another's
-                self.__dict__.setdefault('signin_created', {})[suggestion_id] = opened[suggestion_id]
+                # only a tab made for this blocked run says anything about it (a borrow); one the dialog found may be
+                # another's, and one made for an earlier run of the task says nothing about this one
+                with self.store.connect() as db:
+                    blocked = db.execute("SELECT job_id FROM preparations WHERE suggestion_id=? AND status='blocked'", (suggestion_id,)).fetchone()
+                if blocked:
+                    self.__dict__.setdefault('signin_created', {})[suggestion_id] = (blocked[0], opened[suggestion_id])
             except (browser_login.browser_cdp.CdpError, OSError):
                 raise OwnerError('I couldn’t open the sign-in page in the browser') from None
             state = 'opened'
@@ -533,9 +537,10 @@ class BrowserApp:
             tabs = self.signin_tabs()
         except Exception:  # no browser right now: look again later
             return []
-        created = self.__dict__.get('signin_created', {})
-        def rejected(task, job, page):  # on the blocked run's own tabs, or one its dialog made: never a tab it only found
-            own = self.signin_tabs_of(task, job, page, tabs)[0] | ({created[task]} if task in created else set())
+        created = self.__dict__.setdefault('signin_created', {})
+        def rejected(task, job, page):  # on this blocked run's own tabs, or one its dialog made for it: never a tab it only found
+            made = created.get(task)
+            own = self.signin_tabs_of(task, job, page, tabs)[0] | ({made[1]} if made and made[0] == job else set())
             return any(t['id'] in own and signin_rejected(t['url']) for t in tabs)
         borrowed, resumed = self.__dict__.setdefault('browser_borrowed', {}), []
         for task, job, _ in [w for w in waits if rejected(*w)][:1]:  # one at a time
@@ -554,6 +559,7 @@ class BrowserApp:
                 self.store.decide(task, 'retry', '', 'borrowed:' + job, 'computer', check=check, then=then)
             except ValueError as error:
                 LOG.info('browser control: borrow skipped suggestion=%s error=%s', task, error)
+            created.pop(task, None)  # used: the retry's run makes its own evidence
             if borrowed[task]['run'] and self.borrow_run(task) != 'over':
                 resumed.append(task)
                 LOG.info('browser control: borrowed for suggestion=%s', task)
