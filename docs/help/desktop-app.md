@@ -70,6 +70,6 @@ When a Zoom, Meet or Teams meeting on your calendar is going on, the robot asks 
 
 While it records, the robot shows a red dot and the time. Click it to pause or stop. It stops by itself when the call ends, or after 2 hours. Tell the people in the meeting you're recording.
 
-Your Machine gets the sound in 30-second clips, keeps only the text, and makes the notes and to-dos as for a recording from your [watch](wear-os.md). Without a connection the clips wait on your computer and go later.
+Your Machine gets the sound in 30-second clips, keeps only the text, and makes the notes and to-dos as for a recording from your [watch](wear-os.md). Without a connection the clips wait on your computer, readable only by you, and go later. A recording only ever goes to the Machine you were signed in to when you made it.
 
 The app's notifications follow the **Desktop** column in **Settings**, **Notifications** of the dashboard. See [Notifications](notifications.md).

@@ -48,5 +48,7 @@
   // A title and a line, of what the robot says
   const said = say => (say.record ? [say.record.title ? fill(t.recordTitle, say.record.title) : t.recordMeeting, t.recordTell]
     : say.meeting ? [soon(say.meeting), ''] : [say.title, say.line]);
-  window.Parts = {icon, minutes, said, when, fill, takes, dropped, base64, MAX_FILES: 5, MAX_BYTES: 10 * 1024 * 1024};
+  // A recording's time: 4:05, or 1:02:09
+  const clock = s => { s = Math.floor(s); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = String(s % 60).padStart(2, '0'); return h ? `${h}:${String(m).padStart(2, '0')}:${x}` : `${m}:${x}`; };
+  window.Parts = {icon, minutes, said, clock, when, fill, takes, dropped, base64, MAX_FILES: 5, MAX_BYTES: 10 * 1024 * 1024};
 })();

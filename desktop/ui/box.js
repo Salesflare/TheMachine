@@ -307,7 +307,7 @@
 
   // Recording a meeting (src/record.rs): what is recorded now, Pause and Stop; a recording that waits to go
   let rec = {};
-  const clock = s => { s = Math.floor(s); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = String(s % 60).padStart(2, '0'); return h ? `${h}:${String(m).padStart(2, '0')}:${x}` : `${m}:${x}`; };
+  const {clock} = window.Parts;
   function recTick() {
     if (!rec.on) return;
     const time = clock(rec.before + (rec.paused ? 0 : Math.max(0, Date.now() - rec.since) / 1000));
@@ -320,6 +320,8 @@
     $('rec-bar').classList.toggle('paused', !!rec.paused);
     $('rec-pause').textContent = rec.paused ? t.recordResume : t.recordPause;
     $('rec-waits').hidden = !(rec.waiting && !rec.on);
+    $('rec-waits-text').textContent = rec.held === 'record_other' ? words(rec.held) : t.recordWaiting; // the Machine's own words go in the title
+    $('rec-waits-text').title = rec.held && rec.held !== 'record_other' ? words(rec.held) : '';
     if (rec.problem && rec.problem !== was.problem && 'on' in was) say(words(rec.problem), true); // not one from before the box opened
     recTick();
   }

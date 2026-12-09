@@ -428,14 +428,17 @@ pub fn notice(id: &str, title: &str, line: &str) {
 /// With buttons of its own, each (its key, its words), instead of Open.
 pub fn notice_asking(id: &str, title: &str, line: &str, buttons: &[(String, String)]) {
     let (id, title, line) = (id.to_string(), title.to_string(), line.to_string());
+    let asks = !buttons.is_empty();
     let actions: Vec<String> = if buttons.is_empty() { vec!["default".into(), "Open".into()] } else { buttons.iter().flat_map(|(k, w)| [k.clone(), w.clone()]).collect() };
     std::thread::spawn(move || {
         let Some(bus) = BUS.lock().unwrap().clone() else { return };
         let was = SHOWN.lock().unwrap().iter().find(|(_, of)| *of == id).map_or(0, |(n, _)| *n);
         // A desktop may take the line for HTML: what would be a tag stays what it is
         let line = line.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;");
-        let hints = HashMap::from([("suppress-sound", Value::from(true)), ("desktop-entry", Value::from("computer.themachine.desktop"))]);
-        let shown = proxy(&bus).and_then(|p| p.call::<_, _, u32>("Notify", &("The Machine", was, "", title, line, actions, hints, -1i32)));
+        let mut hints = HashMap::from([("suppress-sound", Value::from(true)), ("desktop-entry", Value::from("computer.themachine.desktop"))]);
+        // One that asks stays until it is answered (0: no timeout), and a click on a button doesn't end it early
+        let expires = if asks { hints.insert("resident", Value::from(true)); 0 } else { -1i32 };
+        let shown = proxy(&bus).and_then(|p| p.call::<_, _, u32>("Notify", &("The Machine", was, "", title, line, actions, hints, expires)));
         NONE.store(shown.is_err(), Ordering::Relaxed);
         if let Ok(number) = shown {
             let mut all = SHOWN.lock().unwrap();

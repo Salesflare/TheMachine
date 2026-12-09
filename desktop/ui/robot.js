@@ -41,12 +41,14 @@
   // While a meeting is recorded: a red dot and its time under the robot; a click opens the box with Pause and Stop
   const rec = document.getElementById('rec'), recTime = document.getElementById('rec-time');
   let recording = null;
-  const clock = s => { s = Math.floor(s); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = String(s % 60).padStart(2, '0'); return h ? `${h}:${String(m).padStart(2, '0')}:${x}` : `${m}:${x}`; };
+  const {clock} = window.Parts;
   function tick() {
     if (!recording?.on) return;
     recTime.textContent = clock(recording.before + (recording.paused ? 0 : Math.max(0, Date.now() - recording.since) / 1000));
   }
   function recorded(s) {
+    // Started from a notification (no robot to show it): one with Stop stays while it records
+    if (s.on && s.notify && !recording?.on) invoke('robot_notify', {id: 'recording', title: t.recording, line: t.recordingLine, buttons: [t.recordStop]});
     recording = s;
     rec.hidden = !s.on;
     rec.classList.toggle('paused', !!s.paused);

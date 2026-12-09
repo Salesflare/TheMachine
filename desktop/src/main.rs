@@ -304,7 +304,7 @@ fn ask_status(app: &AppHandle, shared: &Shared, machine: &Machine) -> Result<(Va
     let mut status = machine.status(since.as_deref(), &desk, up, &speak::got(shared), none)?;
     let said = (status["notices"].take(), status["meeting"].take()); // not part of the status
     let browser = status["browser"].take();
-    if let Some(call) = record::came(&status["call"].take()) { // a meeting going on now, offered once (record.rs)
+    if let Some(call) = record::came(&status["call"].take(), &machine.url) { // a meeting going on now, offered once (record.rs)
         speak::offer(app, call);
     }
     if up && !said.0.is_null() { // it is only told when it may speak, which it may not with the dashboard in front
@@ -432,6 +432,8 @@ fn robot_notify(app: AppHandle, id: String, title: String, line: String, buttons
     let offer = id.strip_prefix(record::OFFER).and_then(|e| e.parse::<i64>().ok()).and_then(record::offered);
     if let (Some(_), Some([yes, no])) = (offer, buttons.as_deref()) {
         notify::show_asking(&id, &title, &line, &[("record".into(), yes.clone()), ("dismiss".into(), no.clone())]);
+    } else if let (record::RECORDING, Some([stop]), true) = (id.as_str(), buttons.as_deref(), record::state(&app).on) {
+        notify::show_asking(&id, &title, &line, &[("stop".into(), stop.clone())]); // started from a notification: Stop stays at hand
     } else if id == notify::ASKS {
         notify::show(&id, &title, &line);
     } else if todo_id(&id).is_ok() {

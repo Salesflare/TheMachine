@@ -46,6 +46,9 @@ pub struct Call {
     pub title: String,
     /// zoom, meet or teams.
     pub video: String,
+    /// The Machine that offered it: its meeting means nothing to another.
+    #[serde(skip)]
+    pub machine: String,
 }
 
 impl Call {
@@ -53,7 +56,7 @@ impl Call {
         let words = |key: &str, most: usize| call[key].as_str().unwrap_or_default().split_whitespace().collect::<Vec<_>>().join(" ").chars().filter(|c| !c.is_control()).take(most).collect::<String>();
         let event = call["event"].as_i64().filter(|e| *e > 0)?;
         let video = words("video", 10);
-        ["zoom", "meet", "teams"].contains(&video.as_str()).then(|| Call { event, at: words("at", 40), end: words("end", 40), title: words("title", 60), video })
+        ["zoom", "meet", "teams"].contains(&video.as_str()).then(|| Call { event, at: words("at", 40), end: words("end", 40), title: words("title", 60), video, machine: String::new() })
     }
 
     /// What it is offered once by: one that is moved is offered again.
@@ -67,13 +70,12 @@ impl Call {
 #[derive(Clone, Serialize, Deserialize, Debug, Default, PartialEq)]
 struct Session {
     id: String,
+    /// The Machine it was recorded for (its address): it goes there only, never to one signed in later.
+    machine: String,
     started_at: String,
     /// Set when it stopped: then it can be finished once every clip went.
     ended_at: Option<String>,
     event: Option<i64>,
-    title: String,
-    /// The next clip's number.
-    next: u32,
     segments: Vec<Segment>,
 }
 
@@ -94,17 +96,20 @@ pub struct State {
     /// Seconds recorded before `since`, and when it went on recording last (ms since 1970), for the page's own clock.
     pub before: f64,
     pub since: u64,
-    pub title: String,
+    /// Started from a notification: one with Stop stays while it records (no robot to show it).
+    pub notify: bool,
     /// Recordings whose clips wait to go to the Machine.
     pub waiting: usize,
     /// Why the last one couldn't start or stopped early: a code the pages put in words.
     pub problem: Option<String>,
+    /// Why those that wait didn't go yet: a code, or the Machine's own words.
+    pub held: Option<String>,
 }
 
 /// The recording under way.
 struct Live {
     session: String,
-    title: String,
+    notify: bool,
     stop: Arc<AtomicBool>,
     paused: Arc<AtomicBool>,
     before: f64,
@@ -138,12 +143,13 @@ fn iso_now() -> String {
 }
 
 pub fn state(app: &AppHandle) -> State {
-    let now = LIVE.lock().unwrap().as_ref().map(|l| (l.session.clone(), l.paused.load(Ordering::Relaxed), l.before, l.since, l.title.clone()));
+    let now = LIVE.lock().unwrap().as_ref().map(|l| (l.session.clone(), l.paused.load(Ordering::Relaxed), l.before, l.since, l.notify));
     let problem = PROBLEM.lock().unwrap().clone();
+    let held = HELD.lock().unwrap().clone();
     let waiting = sessions(&folder(app)).iter().filter(|s| now.as_ref().is_none_or(|l| l.0 != s.id)).count();
     match now {
-        Some((_, paused, before, since, title)) => State { can: can(), on: true, paused, before, since, title, waiting, problem },
-        None => State { can: can(), waiting, problem, ..State::default() },
+        Some((_, paused, before, since, notify)) => State { can: can(), on: true, paused, before, since, notify, waiting, problem, held },
+        None => State { can: can(), waiting, problem, held, ..State::default() },
     }
 }
 
@@ -156,8 +162,8 @@ fn tell(app: &AppHandle) {
 
 /// With each look: the meeting going on now, to offer once. None while one records, where it can't, or once it was
 /// offered or turned down.
-pub fn came(call: &Value) -> Option<Call> {
-    let call = Call::of(call).filter(|_| can() && LIVE.lock().unwrap().is_none());
+pub fn came(call: &Value, machine: &str) -> Option<Call> {
+    let call = Call::of(call).filter(|_| can() && LIVE.lock().unwrap().is_none()).map(|c| Call { machine: machine.to_string(), ..c });
     let mut offered = OFFERED.lock().unwrap();
     offered.0 = call.clone();
     let call = call.filter(|c| !offered.1.contains(&c.told()))?;
@@ -177,21 +183,23 @@ pub fn offered(event: i64) -> Option<Call> {
 pub const OFFER: &str = "rec";
 
 /// Record or Dismiss, in the bubble or the notification. Dismiss: not offered again (came keeps it as offered).
-pub fn answered(app: &AppHandle, event: i64, record: bool) -> Result<(), String> {
+pub fn answered(app: &AppHandle, event: i64, record: bool, notified: bool) -> Result<(), String> {
     crate::notify::gone(&format!("{OFFER}{event}"));
     if !record {
         return Ok(());
     }
     // An offer of a meeting that is over starts nothing: one by hand still can
     let call = offered(event).ok_or("failed")?;
-    start(app, Some(call))
+    start(app, Some(call), notified)
 }
 
 /// The person said Record: of the meeting offered, or (None) one by hand.
-pub fn start(app: &AppHandle, call: Option<Call>) -> Result<(), String> {
+pub fn start(app: &AppHandle, call: Option<Call>, notify: bool) -> Result<(), String> {
     if !can() {
         return Err("record_here".into());
     }
+    let machine = app.state::<Shared>().machine().ok_or("notowner")?.url;
+    let call = call.filter(|c| c.machine == machine); // offered by a Machine signed out since
     let mut live = LIVE.lock().unwrap();
     if live.is_some() {
         return Ok(());
@@ -199,12 +207,12 @@ pub fn start(app: &AppHandle, call: Option<Call>) -> Result<(), String> {
     let mut raw = [0u8; 8];
     getrandom::fill(&mut raw).map_err(|e| e.to_string())?;
     let id = format!("desk_{}", raw.iter().map(|b| format!("{b:02x}")).collect::<String>());
-    let session = Session { id: id.clone(), started_at: iso_now(), event: call.as_ref().map(|c| c.event), title: call.as_ref().map(|c| c.title.clone()).unwrap_or_default(), ..Session::default() };
+    let session = Session { id: id.clone(), machine, started_at: iso_now(), event: call.map(|c| c.event), ..Session::default() };
     let place = folder(app).join(&id);
-    fs::create_dir_all(&place).map_err(|e| e.to_string())?;
+    private_folder(&place).map_err(|e| e.to_string())?;
     save(&place, &session).map_err(|e| e.to_string())?;
     let (stop, paused, done) = (Arc::new(AtomicBool::new(false)), Arc::new(AtomicBool::new(false)), Arc::new(Mutex::new(false)));
-    *live = Some(Live { session: id, title: session.title.clone(), stop: stop.clone(), paused: paused.clone(), before: 0.0, since: ms_now(), done: done.clone() });
+    *live = Some(Live { session: id, notify, stop: stop.clone(), paused: paused.clone(), before: 0.0, since: ms_now(), done: done.clone() });
     drop(live);
     *PROBLEM.lock().unwrap() = None;
     let here = app.clone();
@@ -213,6 +221,7 @@ pub fn start(app: &AppHandle, call: Option<Call>) -> Result<(), String> {
         *done.lock().unwrap() = true;
         *LIVE.lock().unwrap() = None;
         *PROBLEM.lock().unwrap() = ended.err();
+        crate::notify::gone(RECORDING);
         tell(&here);
         wake();
     });
@@ -281,14 +290,14 @@ pub fn record_state(app: AppHandle) -> State {
 /// Record or Dismiss in the robot's bubble.
 #[tauri::command]
 pub fn record_offered(app: AppHandle, event: i64, record: bool) -> Result<(), String> {
-    answered(&app, event, record)
+    answered(&app, event, record, false)
 }
 
 /// Record a meeting, in the box's menu: the meeting going on now when there is one, else one with no meeting on the calendar.
 #[tauri::command]
 pub fn record_start(app: AppHandle) -> Result<(), String> {
     let call = OFFERED.lock().unwrap().0.clone();
-    start(&app, call)
+    start(&app, call, false)
 }
 
 #[tauri::command]
@@ -311,9 +320,35 @@ pub fn record_discard(app: AppHandle) {
 /// The recording and the sending both change it: one at a time.
 static KEEPING: Mutex<()> = Mutex::new(());
 
+/// The notification that shows while a recording started from one goes on, with Stop.
+pub const RECORDING: &str = "recording";
+
+/// Only this person can read what is kept: the folders are 0700, the files 0600.
+fn private_folder(place: &Path) -> std::io::Result<()> {
+    let mut make = fs::DirBuilder::new();
+    make.recursive(true);
+    #[cfg(unix)]
+    std::os::unix::fs::DirBuilderExt::mode(&mut make, 0o700);
+    make.create(place)?;
+    #[cfg(unix)]
+    for folder in [place, place.parent().unwrap_or(place)] {
+        fs::set_permissions(folder, std::os::unix::fs::PermissionsExt::from_mode(0o700))?;
+    }
+    Ok(())
+}
+
+fn private_write(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
+    use std::io::Write;
+    let mut open = fs::OpenOptions::new();
+    open.write(true).create(true).truncate(true);
+    #[cfg(unix)]
+    std::os::unix::fs::OpenOptionsExt::mode(&mut open, 0o600);
+    open.open(path)?.write_all(bytes)
+}
+
 fn save(place: &Path, session: &Session) -> std::io::Result<()> {
     let part = place.join("session.json.part");
-    fs::write(&part, serde_json::to_vec(session)?)?;
+    private_write(&part, &serde_json::to_vec(session)?)?;
     fs::rename(part, place.join("session.json"))
 }
 
@@ -382,9 +417,8 @@ fn mix(into: &mut [i16], other: &[i16]) {
 /// A clip is written whole, or not at all. The next one's number.
 fn write_clip(place: &Path, seq: u32, samples: &[i16]) -> std::io::Result<u32> {
     let part = place.join("clip.part");
-    fs::write(&part, wav(samples))?;
+    private_write(&part, &wav(samples))?;
     fs::rename(&part, place.join(clip_name(seq)))?;
-    update(place, |s| s.next = seq + 1)?;
     wake();
     Ok(seq + 1)
 }
@@ -397,63 +431,85 @@ fn wake() {
     }
 }
 
-/// At the start: sends what waits, now and whenever a clip is written, until the app quits.
+/// At the start: sends what waits, now and whenever a clip is written, until the app quits. What couldn't go is tried
+/// again after 30 seconds, then less and less often, up to every half hour.
 pub fn send(app: &AppHandle) {
     let app = app.clone();
     std::thread::spawn(move || {
         *SENDER.lock().unwrap() = Some(std::thread::current());
+        let mut tries = 0;
         loop {
-            let all_went = round(&app);
+            let held = round(&app);
+            *HELD.lock().unwrap() = held.clone();
             tell(&app);
-            if all_went {
-                std::thread::park();
-            } else {
-                std::thread::park_timeout(AGAIN);
+            match held {
+                None => {
+                    tries = 0;
+                    std::thread::park();
+                }
+                Some(_) => {
+                    std::thread::park_timeout(AGAIN * 2u32.pow(tries).min(60));
+                    tries = (tries + 1).min(6);
+                }
             }
         }
     });
 }
 
-/// Sends every clip that waits, and finishes recordings that are over. Whether nothing is left to try again.
-fn round(app: &AppHandle) -> bool {
-    let Some(machine) = app.state::<Shared>().machine() else { return true }; // after the next sign-in
+/// Why what waits didn't go the last time: a code or the Machine's words. The box says it.
+static HELD: Mutex<Option<String>> = Mutex::new(None);
+
+/// Sends every clip that waits, and finishes recordings that are over. None when nothing is left to try again, else why.
+/// Nothing is deleted before the Machine said it has it.
+fn round(app: &AppHandle) -> Option<String> {
     let root = folder(app);
+    let all = sessions(&root);
+    if all.is_empty() {
+        return None;
+    }
+    let Some(machine) = app.state::<Shared>().machine() else { return Some("notowner".into()) }; // after the next sign-in
     let live = LIVE.lock().unwrap().as_ref().map(|l| l.session.clone());
-    let mut fine = true;
-    for mut session in sessions(&root) {
+    let mut held = None;
+    for mut session in all {
+        if !goes_to(&session, &machine.url) {
+            held = Some("record_other".to_string()); // never to another Machine: until that one is signed in again, or Discard
+            continue;
+        }
         let place = root.join(&session.id);
         // One that was recording when the app stopped is over: its clips are what there is
         let over = session.ended_at.is_some() || Some(&session.id) != live.as_ref();
-        match sent(&machine, &place, &mut session) {
-            Ok(()) if over => match finish(&machine, &mut session) {
-                Err(e) if passing(&e) => fine = false,
-                _ => {
-                    let _ = fs::remove_dir_all(&place); // made, or never will be
-                }
-            },
+        let went = sent(&machine, &place, &mut session).and_then(|()| if over { finish(&machine, &mut session) } else { Ok(()) });
+        match went {
+            Ok(()) if over => {
+                let _ = fs::remove_dir_all(&place);
+            }
             Ok(()) => {}
-            Err(_) => fine = false,
+            Err(e) => held = Some(e),
         }
     }
-    fine
+    held
 }
 
-/// Its clips that wait, in order. Each goes once the Machine has its text: a clip it already had answers the same.
+/// Only to the Machine it was recorded for.
+fn goes_to(session: &Session, machine: &str) -> bool {
+    !session.machine.is_empty() && session.machine == machine
+}
+
+/// What the Machine answered, when it says it has it.
+fn confirmed(got: Result<Value, String>) -> Result<Value, String> {
+    let got = got?;
+    if got["ok"] == true {
+        return Ok(got);
+    }
+    Err(if got["pending"] == true { "record_pending".into() } else { got["error"].as_str().unwrap_or("failed").chars().take(300).collect() })
+}
+
+/// Its clips that wait, in order. Each is deleted once the Machine has its text: a clip it already had answers the same.
 fn sent(machine: &Machine, place: &Path, session: &mut Session) -> Result<(), String> {
     for seq in clips(place) {
         let file = place.join(clip_name(seq));
         let data = fs::read(&file).map_err(|e| e.to_string())?;
-        let got = match machine.meeting_chunk(json!({"session_id": session.id, "seq": seq, "data": STANDARD.encode(&data), "started_at": session.started_at})) {
-            Err(e) if passing(&e) => return Err(e),
-            Err(_) => {
-                let _ = fs::remove_file(file); // the Machine can't take this one (past 2 hours, unreadable): the rest still go
-                continue;
-            }
-            Ok(got) => got,
-        };
-        if got["pending"] == true {
-            return Err("pending".into()); // the Machine's own transcription is getting ready
-        }
+        let got = confirmed(machine.meeting_chunk(json!({"session_id": session.id, "seq": seq, "data": STANDARD.encode(&data), "started_at": session.started_at})))?;
         let segment = Segment { seq, text: got["text"].as_str().unwrap_or_default().to_string(), seconds: got["seconds"].as_f64().unwrap_or(CLIP as f64) };
         *session = update(place, |s| {
             s.segments.retain(|s| s.seq != seq);
@@ -464,18 +520,13 @@ fn sent(machine: &Machine, place: &Path, session: &mut Session) -> Result<(), St
     Ok(())
 }
 
-/// What goes by itself, so it is tried again: no connection, the Machine restarting or off, not signed in.
-fn passing(error: &str) -> bool {
-    ["unreachable", "off", "restarting", "notowner", "failed"].contains(&error)
-}
-
-fn finish(machine: &Machine, session: &mut Session) -> Result<Value, String> {
+fn finish(machine: &Machine, session: &mut Session) -> Result<(), String> {
     let ended = session.ended_at.clone().unwrap_or_else(iso_now);
     let mut args = json!({"session_id": session.id, "started_at": session.started_at, "ended_at": ended, "segments": session.segments, "via": "desktop"});
     if let Some(event) = session.event {
         args["event_id"] = json!(event);
     }
-    machine.meeting_finish(args)
+    confirmed(machine.meeting_finish(args)).map(|_| ())
 }
 
 // The sound
@@ -610,7 +661,7 @@ mod capture {
                 let mut error = 0;
                 // SAFETY: every pointer is valid for the call; the stream is freed once (Stream's drop)
                 let made = unsafe { (self.new)(std::ptr::null(), c"The Machine".as_ptr(), RECORD, source.map_or(std::ptr::null(), CStr::as_ptr), what.as_ptr(), &spec, std::ptr::null(), &buffer, &mut error) };
-                (!made.is_null()).then_some(Stream(made, self.free))
+                (!made.is_null()).then(|| Stream(made, self.free)) // never one of null: freeing that aborts
             }
 
             /// Fills it, waiting for the sound as it comes.
@@ -710,10 +761,16 @@ mod tests {
         for (id, at) in [("desk_b", "2026-12-08T10:00:00Z"), ("desk_a", "2026-12-08T09:00:00Z")] {
             let place = root.join(id);
             fs::create_dir_all(&place).unwrap();
+            private_folder(&place).unwrap();
             save(&place, &Session { id: id.into(), started_at: at.into(), ..Session::default() }).unwrap();
             let next = write_clip(&place, 0, &[1, 2]).unwrap();
-            write_clip(&place, next, &[3]).unwrap();
-            assert_eq!(read(&place).unwrap().next, 2);
+            assert_eq!(write_clip(&place, next, &[3]).unwrap(), 2);
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::PermissionsExt;
+                let mode = |p: &Path| fs::metadata(p).unwrap().permissions().mode() & 0o777;
+                assert_eq!((mode(&place), mode(&root), mode(&place.join("00000.wav")), mode(&place.join("session.json"))), (0o700, 0o700, 0o600, 0o600));
+            }
         }
         fs::create_dir_all(root.join("junk")).unwrap();
         let all = sessions(&root);
@@ -730,9 +787,33 @@ mod tests {
     #[ignore]
     fn sound_comes_from_libpulse_simple() {
         let pulse = capture::pulse::Pulse::load().expect("libpulse-simple.so.0");
+        assert!(pulse.open(Some(c"no-such-source"), "Test").is_none()); // a source that isn't there: no stream, and no abort
         let played = pulse.open(Some(c"@DEFAULT_MONITOR@"), "Test").expect("a monitor source");
         let mut heard = vec![0i16; 1600];
         assert!(pulse.read(&played, &mut heard).is_some());
+    }
+
+    #[test]
+    fn a_recording_goes_only_to_the_machine_it_was_made_for() {
+        let s = Session { id: "desk_a".into(), machine: "https://a.example/".into(), ..Session::default() };
+        assert!(goes_to(&s, "https://a.example/"));
+        assert!(!goes_to(&s, "https://b.example/"));
+        assert!(!goes_to(&Session::default(), ""));
+    }
+
+    #[test]
+    fn nothing_counts_as_sent_unless_the_machine_says_ok() {
+        assert!(confirmed(Ok(json!({"ok": true, "text": "hi"}))).is_ok());
+        assert_eq!(confirmed(Ok(json!({"ok": false, "pending": true}))), Err("record_pending".into()));
+        assert_eq!(confirmed(Ok(json!({}))), Err("failed".into()));
+        assert_eq!(confirmed(Ok(json!({"ok": false, "error": "The database is busy."}))), Err("The database is busy.".into()));
+        assert_eq!(confirmed(Err("unreachable".into())), Err("unreachable".into()));
+    }
+
+    #[test]
+    fn an_offer_of_another_machine_records_without_its_meeting() {
+        let call = came(&json!({"event": 9, "at": "x", "video": "zoom"}), "https://a.example/");
+        assert_eq!(call.map(|c| c.machine), if can() { Some("https://a.example/".to_string()) } else { None });
     }
 
     #[test]

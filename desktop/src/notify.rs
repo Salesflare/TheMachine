@@ -102,10 +102,13 @@ pub fn show_asking(id: &str, title: &str, line: &str, buttons: &[(String, String
 /// One of its buttons was pressed: Open (default), or one of its own.
 #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
 pub fn acted(id: &str, action: &str) {
+    if let (Some(app), crate::record::RECORDING, "stop") = (APP.get(), id, action) {
+        return later(app, crate::record::stop);
+    }
     if let (Some(app), Some(event)) = (APP.get(), id.strip_prefix(crate::record::OFFER).and_then(|e| e.parse::<i64>().ok())) {
         let record = action == "record";
         return later(app, move |app| {
-            if let Err(e) = crate::record::answered(app, event, record) {
+            if let Err(e) = crate::record::answered(app, event, record, true) {
                 crate::record::failed(app, e); // the box says so
             }
         });

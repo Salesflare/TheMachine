@@ -70,6 +70,7 @@
   // Snooze's choices under the buttons, as in the box
   function drawn() {
     if (say.record) {
+      $('close').hidden = true; // Dismiss says it
       $('buttons').replaceChildren(Object.assign(button(t.recordThis, () => answer(true), true), {id: 'record'}), Object.assign(button(t.dismiss, () => answer(false)), {id: 'record-no'}));
       $('choices').hidden = true;
       return fit();
@@ -95,7 +96,7 @@
     try { await invoke('record_offered', {event: of.record.event, record}); if (say === of) done(); } catch (e) { if (say === of) fail(e); }
   }
   async function open() {
-    if (say.record) return answer(true);
+    if (say.record) return; // only its Record button records
     try { await invoke('bubble_open', {todo: say.id}); done(); } catch (e) { fail(e); }
   }
   async function join() {

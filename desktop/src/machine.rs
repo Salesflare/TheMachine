@@ -278,12 +278,10 @@ impl Machine {
         request.send_json(json!({"action": name, "args": args})).map(read).map_err(|_| UNREACHABLE.into())
     }
 
-    /// A recording's (record.rs): what passes by itself (signed out, the Machine busy or failing for a moment, too many at once)
-    /// is "failed", to be tried again; the Machine's own refusal is its words.
+    /// A recording's (record.rs): it keeps what it sent until the answer says ok.
     fn kept(&self, name: &str, args: Value, upload: &str, seconds: u64) -> Result<Value, String> {
         match self.posted(name, args, Some(upload), seconds)? {
             (200, body) => Ok(body),
-            (401 | 403 | 408 | 429 | 500.., _) => Err("failed".into()),
             (_, body) => Err(body["error"].as_str().unwrap_or("failed").chars().take(300).collect()),
         }
     }
