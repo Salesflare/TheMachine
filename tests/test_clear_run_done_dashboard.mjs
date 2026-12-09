@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {mkdir} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {dashboardPage} from './dashboard-page.mjs';
+import {keyCenters} from './key_centers.mjs';
 const {chromium}=await import('./browser.mjs');
 
 // Go through has Done (D on a computer), the card's own path: the decision posts 'complete', the run goes on to
@@ -37,17 +38,18 @@ await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const shots=process.env.SHOTS;if(shots)await mkdir(shots,{recursive:true});
 const errors=[];let browser;
 const posted=n=>{const t0=Date.now();return new Promise((ok,no)=>{const w=()=>posts.length>=n?ok():Date.now()-t0>10000?no(Error('no post: '+JSON.stringify(posts))):setTimeout(w,50);w()})};
-// Each button's key (kbd) and label share a center line, and every button in the row has the same height, padding and gap
-const rowCheck=acts=>acts.evaluate(row=>{const bs=[...row.querySelectorAll(':scope>button')].filter(b=>b.offsetParent),r=b=>b.getBoundingClientRect(),out=[];
- for(const b of bs){const k=b.querySelector('kbd');if(!k||!k.offsetParent)continue;const range=document.createRange();range.selectNodeContents(b.firstChild);const tr=range.getBoundingClientRect(),kr=r(k);
-  out.push(['key '+b.dataset.cr,Math.abs((tr.top+tr.height/2)-(kr.top+kr.height/2))])}
+// Every button in the row has the same height and gap (the keys: keyCenters, on what is drawn)
+// and each label's cap height centered in its button (its baseline from its text rect and the font's metrics)
+const rowCheck=acts=>acts.evaluate(row=>{const bs=[...row.querySelectorAll(':scope>button')].filter(b=>b.offsetParent),r=b=>b.getBoundingClientRect(),ctx=document.createElement('canvas').getContext('2d');
+ const caps=bs.map(b=>{const cs=getComputedStyle(b),rg=document.createRange();rg.selectNodeContents(b.firstChild);const tr=rg.getClientRects()[0],br=r(b);ctx.font=`${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;const m=ctx.measureText('H');
+  return +Math.abs(tr.top+(tr.height-m.fontBoundingBoxAscent-m.fontBoundingBoxDescent)/2+m.fontBoundingBoxAscent-m.actualBoundingBoxAscent/2-(br.top+br.height/2)).toFixed(2)});
  const tops=[...new Set(bs.filter(b=>!b.classList.contains('primary')).map(b=>Math.round(r(b).top)))],heights=[...new Set(bs.map(b=>Math.round(r(b).height)))];
  const gaps=[];for(let i=1;i<bs.length;i++)if(Math.round(r(bs[i]).top)===Math.round(r(bs[i-1]).top))gaps.push(Math.round(r(bs[i]).left-r(bs[i-1]).right));
- return {centers:out,tops,heights,gaps:[...new Set(gaps)],labels:bs.map(b=>b.dataset.cr),allTop:[...new Set(bs.map(b=>Math.round(r(b).top)))].length}});
+ return {caps,tops,heights,gaps:[...new Set(gaps)],labels:bs.map(b=>b.dataset.cr),allTop:[...new Set(bs.map(b=>Math.round(r(b).top)))].length}});
 try{
  browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
  for(const [width,height,scheme] of [[1440,900,'light'],[390,844,'dark'],...shots?[[1440,900,'dark'],[390,844,'light']]:[]]){const mobile=width<600;
-  const context=await browser.newContext({viewport:{width,height},isMobile:mobile,hasTouch:mobile,locale:'en-US',timezoneId:'Europe/Brussels',colorScheme:scheme,deviceScaleFactor:shots?3:1});
+  const context=await browser.newContext({viewport:{width,height},isMobile:mobile,hasTouch:mobile,locale:'en-US',timezoneId:'Europe/Brussels',colorScheme:scheme,deviceScaleFactor:3});
   await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
   const page=await context.newPage();page.on('pageerror',e=>errors.push(width+': '+e.message));
   const run=page.locator('#clear-run'),acts=run.locator('.cr-acts:not(.cr-ask .cr-acts)');
@@ -65,11 +67,17 @@ try{
   assert.equal(row.tops.length,1,'the secondary buttons share one line: '+JSON.stringify(row));
   assert.equal(row.heights.length,1,'one height: '+JSON.stringify(row));
   assert.equal(row.gaps.length,1,'one gap: '+JSON.stringify(row));
-  for(const [what,off] of row.centers)assert.ok(off<=0.5,what+' is '+off+'px off its label');
+  assert.ok(row.caps.every(x=>x<=0.5),'labels on the buttons\' middle: '+JSON.stringify(row));
+  // each key's ink centered in its badge, and the badge on its label's cap height, within half a pixel (3x shots)
+  const keys=await keyCenters(page,acts);assert.equal(keys.length,mobile?0:4);
+  for(const k of keys)assert.ok(Math.abs(k.glyph)<=0.5&&Math.abs(k.badge)<=0.5,'key off center: '+JSON.stringify(k));
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'no sideways scroll');
   if(shots){await page.screenshot({path:`${shots}/go-through-${width}-${scheme}.png`});await acts.screenshot({path:`${shots}/go-through-row-${width}-${scheme}-3x.png`})}
   // Done: posts 'complete', goes on to the next one, and the toast with Undo is in the dialog, on top
   await done();await posted(1);await pos(2);
+  // nothing on the next to-do looks pressed: Done has the same look as Snooze beside it
+  const look=s=>run.locator(`[data-cr="${s}"]`).evaluate(b=>{const c=getComputedStyle(b);return [c.backgroundColor,c.borderColor,c.boxShadow].join()});
+  assert.equal(await look('done'),await look('snooze'),'Done looks pressed on the next to-do');
   assert.deepEqual(posts,[[id(1),'complete']]);
   const toast=run.locator('#toast.show');await toast.waitFor();
   assert.match(await toast.innerText(),/^Marked done\s+Undo$/);

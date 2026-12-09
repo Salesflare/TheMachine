@@ -6,10 +6,14 @@ function crDialog(){let d=$('#clear-run');if(d)return d;d=make('dialog',{id:'cle
  d.addEventListener('click',crUndo,true);d.addEventListener('click',crClick);d.addEventListener('keydown',crKey);return d}
 // The page's toast sits in the dialog while it is open, so its Undo can be seen and pressed over it (outside, the modal
 // dialog covers it). Undo on a to-do marked done here reopens it the same way and brings the run back to it.
-// On a phone it sits just above the run's buttons (--cr-toast, todos-clear.css), never on them.
-const crToast=$('#toast'),crPut=(d,h)=>{setHTML(d,h);d.append(crToast);const a=[...d.querySelectorAll('.cr-ask,.cr-acts')].find(x=>x.offsetParent);d.style.setProperty('--cr-toast',a?innerHeight-a.getBoundingClientRect().top+8+'px':'')};
-async function crUndo(e){const b=e.target.closest('[data-undo]'),id=b?.dataset.undo,i=cr&&id?cr.ids.indexOf(id):-1;if(i<0)return;e.stopPropagation();b.disabled=true;
- try{await saveDecision(id,'undo');await refresh();if(!cr)return;cr.left=cr.left.filter(x=>x!==id);cr.at=Math.min(cr.at,i);crDraw()}catch(err){errCaught(err);toast(err.message,true)}}
+// On a phone it sits at the top, beside the count (todos-clear.css), off the run's buttons.
+// todos-clear.css (its comments would ship, so they are here): a key badge and its label line up on what is drawn, not
+// on the font's line spacing (mono fonts sit high). The label (a span) and the key are trimmed to cap height and
+// baseline (text-box), the arrow to x-height, and each key is centered in a badge of one height for all. On touch the
+// next to-do's buttons land under the finger, so no hover look carries over from the tap (hover:none).
+const crToast=$('#toast'),crPut=(d,h)=>{setHTML(d,h);d.append(crToast)};
+async function crUndo(e){const id=e.target.closest('[data-undo]')?.dataset.undo,i=cr?cr.ids.indexOf(id):-1;if(i<0)return;e.stopPropagation();
+ try{await saveDecision(id,'undo');await refresh()}catch(err){toast(err.message,true)}if(cr){cr.left=cr.left.filter(x=>x!==id);cr.at=Math.min(cr.at,i);crDraw()}}
 function openClearRun(key){const ids=crFuv?crList(crFuv,key).map(s=>s.id):[];if(!ids.length)return;cr={ids,at:0,sent:0,left:[],started:Date.now()};const d=crDialog();crDraw();if(!d.open)d.showModal();d.focus()}
 const crNow=()=>{while(cr&&cr.at<cr.ids.length&&!crKind(state.suggestions.find(s=>s.id===cr.ids[cr.at])))cr.at++;return cr&&state.suggestions.find(s=>s.id===cr.ids[cr.at])};
 const crClock=ms=>{const s=Math.round(ms/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
@@ -21,12 +25,12 @@ function crDraw(error=''){const d=crDialog(),s=crNow();
   d.querySelector('[data-cr="close"]').focus();return}
  const kind=crKind(s),a=kind==='do'?null:crDraft(s),left=cr.ids.length;
  const go=t(kind==='do'?doVerb(s):CR_MSG.includes(a.kind)?'Send':sendLabel(a));
- const k=v=>html`<kbd class="cr-key" aria-hidden="true">${v}</kbd>`;
+ const k=(l,v)=>html`<span>${l}</span><kbd class="cr-key" aria-hidden="true">${v}</kbd>`;
  crPut(d,html`<div class="cr-top"><span class="cr-pos">${t('{} of {}',cr.at+1,left)}</span><button type="button" class="cr-x" data-cr="close" aria-label="${t('Close')}">×</button></div>
  <div class="cr-main"><h2 class="cr-title" translate="no">${s.title}</h2>${a?html`${a.still_owed&&s.needs_owner?html`<p class="draft-why">${s.needs_owner}</p>`:''}<div class="cr-draft">${draftBox(s,a,'')}</div>`:html`<div class="cr-body" translate="no">${format(bodyAfterTitle(s.title,s.body))}</div>`}</div>
  ${cr.asking?html`<div class="cr-ask"><textarea id="cr-ask" spellcheck="true" autocapitalize="sentences" data-keep="ask|${s.id}|" rows="3" placeholder="${t('Tell me what to change (Ctrl+Enter saves)')}" aria-label="${t('Ask for changes')}"></textarea><div class="cr-acts"><button type="button" class="primary" data-cr="ask-save">${t('Send changes')}</button><button type="button" data-cr="ask-back">${t('Back')}</button></div></div>`:''}
  <p class="cr-error" role="alert">${error}</p>
- <div class="cr-acts"${cr.asking?html` hidden`:''}><button type="button" class="primary" data-cr="go" data-id="${s.id}" data-rev="${a?.revision||''}"${a?'':html` title="${t(DO_TIP)}"`}>${go}${k('Enter')}</button><button type="button" data-cr="ask">${t('Ask for changes')}</button><button type="button" data-cr="done">${t('Done')}${k('D')}</button><button type="button" data-cr="snooze">${t('Snooze')}${k('S')}</button><button type="button" data-cr="skip">${t('Skip')}${k('→')}</button></div>`);
+ <div class="cr-acts"${cr.asking?html` hidden`:''}><button type="button" class="primary" data-cr="go" data-id="${s.id}" data-rev="${a?.revision||''}"${a?'':html` title="${t(DO_TIP)}"`}>${k(go,'Enter')}</button><button type="button" data-cr="ask"><span>${t('Ask for changes')}</span></button><button type="button" data-cr="done">${k(t('Done'),'D')}</button><button type="button" data-cr="snooze">${k(t('Snooze'),'S')}</button><button type="button" data-cr="skip">${k(t('Skip'),'→')}</button></div>`);
  d.querySelector('.cr-main').scrollTop=0;if(cr.asking)$('#cr-ask').focus();else d.focus()}
 function crAfter(dialog,id,sent){$(dialog).addEventListener('close',async()=>{if(!cr)return;await refresh().catch(()=>{});
  if(crKind(state.suggestions.find(s=>s.id===id))){crDraw();return}sent?cr.sent++:cr.left.push(id);cr.at++;crDraw()},{once:true})}
