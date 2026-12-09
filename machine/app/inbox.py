@@ -236,7 +236,7 @@ def _owed(todos, promised):
     """The line a filter's row shows in place of the newest message: what is owed, by side. A to-do leads (the newest
     open one on that side): waiting on them, the step and who it waits on ("Sam to send the signed form"), else its
     title; the owner's, its title. Else the promise: {'by': its maker's first name, 'what'}; the owner's, by ''.
-    'mine' says the dashboard puts "You:" in front; 'todo' names the to-do it came from (its row then skips the To-do line)."""
+    'mine' says the dashboard puts "You:" in front; 'ask', "answer" (_step); 'todo' names the to-do it came from (its row then skips the To-do line)."""
     out = {}
     for t in todos:
         if t[4] and t[4] not in out:
@@ -245,7 +245,14 @@ def _owed(todos, promised):
         if side not in out:
             first = ' '.join(str(who or '').split()[:1])
             out[side] = {'what': what, 'mine': True} if side == 'me' else {'what': what, **({'by': first} if first else {})}
-    return out
+    return {side: _step(o) for side, o in out.items()}
+
+
+def _step(owed):
+    """A step, never a bare question: a title asking something ("Who picks up the kids?") is owed as its answer, so
+    'ask' tells the dashboard to put "answer" in front, and the question mark goes."""
+    what = ' '.join(str(owed['what'] or '').split())
+    return {**owed, 'what': what.rstrip('?').rstrip(), 'ask': True} if what.endswith('?') else {**owed, 'what': what}
 
 
 def _why(db, event_id):

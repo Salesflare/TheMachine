@@ -212,6 +212,16 @@ class Inbox(unittest.TestCase):
         self.assertEqual(([r['what'] for r in rest['items']], rest['next']), (['Offer last'], None))
         self.assertTrue(set(r['id'] for r in first['items']).isdisjoint(r['id'] for r in rest['items']))
 
+    def test_a_question_owed_reads_as_a_step(self):
+        # a For you to-do titled with the question someone asked: the owner owes its answer, never the bare question
+        asked, = self.add(mail('Robin Moor <robin@moor.example>', 'Wednesday', 'k1', minutes_ago=90))
+        claim = self.store.begin_analysis(['work'], 120)
+        todo = self.store.suggest('work:k1', 'Who picks up the kids on Wednesday?', 'They asked.', [asked])
+        self.store.finish_analysis(claim['analysis_id'], 'One to-do.', no_todo=[])
+        row, = self.page(show='me')['items']
+        self.assertEqual(row['owed'], {'what': 'Who picks up the kids on Wednesday', 'mine': True, 'todo': todo['id'], 'ask': True})
+        self.assertNotIn('owed', self.page()['items'][0])  # All keeps the message
+
     def test_waiting_goes_by_what_is_owed_never_by_who_wrote_last(self):
         # rows shaped like an owner's real "Waiting on them" list before: their own last word everywhere, none owed
         ACCOUNTS.append({'id': 'sl', 'service': 'slack', 'boundary': 'work:Lumen'})
