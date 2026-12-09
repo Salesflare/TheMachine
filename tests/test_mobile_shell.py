@@ -547,7 +547,11 @@ class MobileShellTest(unittest.TestCase):
         self.assertIn('type == .microphone && frame.isMainFrame && plugin?.isMachine(origin) == true ? .grant : .deny', swift)
         self.assertIn('guard message.frameInfo.isMainFrame, plugin?.isMachine(message.frameInfo.securityOrigin) == true', swift)
         self.assertIn('NSMicrophoneUsageDescription', (MOBILE / 'ios/App/App/Info.plist').read_text())
-        self.assertNotIn('NSCameraUsageDescription', (MOBILE / 'ios/App/App/Info.plist').read_text())
+        # The camera: only the system's own photo taker, from a file field with capture (the reply window's and New
+        # to-do's camera buttons); a page never gets the camera's stream (getUserMedia: the microphone only, above).
+        # Android needs nothing for it: with no CAMERA permission declared, Capacitor hands the photo to the camera app.
+        self.assertIn('<key>NSCameraUsageDescription</key>', (MOBILE / 'ios/App/App/Info.plist').read_text())
+        self.assertNotIn('android.permission.CAMERA', manifest)
 
 if __name__ == '__main__':
     unittest.main()

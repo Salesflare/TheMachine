@@ -4,6 +4,8 @@ import {readFileSync} from 'node:fs';
 import {createServer} from 'node:http';
 import {fileURLToPath} from 'node:url';
 import {dashboardPage} from './dashboard-page.mjs';
+import {checkAlign} from './align_audit.mjs';
+import {inkAudit} from './ink_audit.mjs';
 const {chromium}=await import('./browser.mjs');
 
 // Every channel The Machine sends on (email, WhatsApp, LinkedIn, Telegram, Signal, Teams, Intercom, Slack) opens in the
@@ -347,7 +349,7 @@ try{
    await shot('reply-error');refuse=false;await shut('#send-dialog');await shut('#email-dialog')}
   await context.close();
  }
- for(const scheme of shots?['light','dark']:['light']){const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,colorScheme:scheme,locale:'en-US',timezoneId:'UTC'});
+ for(const scheme of shots?['light','dark']:['light']){const context=await browser.newContext({viewport:{width:390,height:844},deviceScaleFactor:3,isMobile:true,hasTouch:true,colorScheme:scheme,locale:'en-US',timezoneId:'UTC'});
   await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
   const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
   await page.goto(`http://127.0.0.1:${server.address().port}/`);
@@ -358,6 +360,17 @@ try{
   assert.notEqual(await page.evaluate(()=>document.activeElement?.id),'send-body','a phone: no keyboard till the box is tapped');
   await page.locator('#send-body').tap();assert.equal(await page.evaluate(()=>document.activeElement?.id),'send-body','a tap focuses it');
   assert.ok(await page.evaluate(()=>{const c=document.querySelector('.reply-pill .reply-cam');return c&&c.checkVisibility()&&c.previousElementSibling?.classList.contains('reply-clip')}),'a phone: the camera beside the paperclip');
+  // its ink on the pill's middle as the paperclip's and the sparkle's, measured at 3x as the Inbox's (ink_audit.mjs). The
+  // icons only: this page has no Inter, so text and initials are measured where it has (test_inbox_split_page_dashboard.mjs)
+  await page.evaluate(()=>document.fonts.ready);
+  const ink=(await inkAudit(page,`phone composer ${scheme}`)).filter(x=>/^composer (sparkle|paperclip|camera|send)/.test(x.item));
+  assert.ok(ink.some(x=>x.item.includes('camera')),'the camera is measured: '+JSON.stringify(ink.map(x=>x.item)));checkAlign(ink,`phone composer ${scheme}`);
+  // gone while there are words in the box, as in WhatsApp, so the pill keeps room to type; back once it's empty
+  const camShown=()=>page.locator('.reply-pill .reply-cam').isVisible();
+  await page.locator('#send-body').fill('On my way');assert.equal(await camShown(),false,'no camera while typing');
+  assert.ok(await page.locator('.reply-pill .reply-clip:not(.reply-cam)').isVisible(),'the paperclip stays');
+  await page.locator('#send-body').fill('');assert.equal(await camShown(),true,'the camera back in an empty box');
+  if(shots)await page.screenshot({path:`${shots}/camera-phone-390x844-${scheme}.png`});
   const [fc]=await Promise.all([page.waitForEvent('filechooser'),page.locator('.reply-cam').tap()]);
   assert.ok(await fc.element().evaluate(i=>i.accept==='image/*'&&i.getAttribute('capture')==='environment'),'it takes a photo');await fc.setFiles({name:'garden.png',mimeType:'image/png',buffer:PHOTO});await page.locator('.reply-tray .chat-att.img:not(.up)').waitFor();
   await page.locator('#send-body').fill('The layout');await page.locator('#send-body').tap();if(shots)await page.screenshot({path:`${shots}/attach-phone-390x844-${scheme}.png`});

@@ -35,6 +35,8 @@
 	</array>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Talk to your Machine and dictate messages.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Take a photo to send in a message or add to a to-do.</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>LSRequiresIPhoneOS</key>
