@@ -73,7 +73,7 @@ try{
   assert.match(await run(page).locator('.draft .dm').textContent(),/To: Dana Reyes · Agreements/);
   assert.match(await run(page).locator('.draft .db').innerText(),/Line 30 of the agreement notes\.\s+Last line: thanks, Sam/);
   assert.equal(await run(page).locator('.cr-draft .more').isVisible(),false);
-  assert.deepEqual(await run(page).locator('.cr-acts:not([hidden]) button').evaluateAll(b=>b.map(x=>x.firstChild.textContent)),['Send','Ask for changes','Snooze','Skip']);
+  assert.deepEqual(await run(page).locator('.cr-acts:not([hidden]) button').evaluateAll(b=>b.map(x=>x.firstChild.textContent)),['Send','Ask for changes','Done','Snooze','Skip']);
   // Send (Enter on a computer, the button on a phone): the revision on screen, once, and on to the next
   if(mobile)await run(page).locator('[data-cr="go"]').click();else await page.keyboard.press('Enter');
   await page.waitForFunction(()=>document.querySelector('#clear-run .cr-pos')?.textContent==='2 of 6');

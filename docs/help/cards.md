@@ -74,7 +74,9 @@ A to-do you moved or placed yourself always stays where you put it. Work or Pers
 
 Such a Personal to-do still replies from the work address its email came in on, and it never shows up in a Work Fleet or the Team Graph.
 
-With two or more waiting, **Go through** in the header of For you steps through them one at a time, in the list's order, each draft in full, with **Send** or **Do it**, **Ask for changes**, **Snooze** and **Skip**. On a computer, Enter sends what's on screen, `S` snoozes, `→` skips and Esc stops. The header says how long they take at your pace, like "about 2 min".
+With two or more waiting, **Go through** in the header of For you steps through them one at a time, in the list's order, each draft in full, with **Send** or **Do it**, **Ask for changes**, **Done**, **Snooze** and **Skip**.
+
+Done marks it done and moves on, with Undo. On a computer, Enter sends what's on screen, `D` marks it done, `S` snoozes, `→` skips and Esc stops. The header says how long they take at your pace, like "about 2 min".
 
 At the end it counts what went out or closed, and what is still being prepared.
 
