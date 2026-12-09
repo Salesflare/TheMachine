@@ -122,7 +122,7 @@
       return TOKEN_PARAMS.includes(name) || name.endsWith('token') || name.endsWith('_key') || name.endsWith('password');
     })) return {drop: 'token'};
     const segments = url.pathname.split('/');
-    const stop = segments.findIndex(tokenLike);
+    const stop = segments.findIndex(p => tokenLike(p) || tokenLike(unescaped(p)));  // as it reads too (%2D for a key's -)
     const path = stop < 0 ? url.pathname : segments.slice(0, stop).join('/') || '/';
     const origin = url.protocol + '//' + host + (url.port ? ':' + url.port : '');
     const base = origin + path;

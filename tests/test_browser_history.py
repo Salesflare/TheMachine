@@ -428,6 +428,79 @@ class Machine(unittest.TestCase):
         self.assertEqual(self.synced(), [])
         self.assertTrue(all(e['deleted'] for e in self.events()))
 
+    def from_before_rules(self, *entries):
+        """A Machine on the code from before key rules had a version (origin/main then): its visits and removals kept
+        under the old rules, and none of the tables that came after (its schema as it was), then its first start."""
+        with unittest.mock.patch.object(bh, 'RULES', 1):
+            bh.inbox_add(self.store, 'browser', self.device, list(entries))
+            while self.sync()['more']:
+                pass
+        with self.store.connect() as db:
+            for table in ('browser_seen', 'browser_hidden', 'browser_since', 'browser_canon', 'browser_alias'):
+                db.execute(f'DROP TABLE {table}')
+            self.assertEqual({r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table' AND name LIKE 'browser%'")},
+                             {'browser_devices', 'browser_inbox', 'browser_forgotten'})
+        time.sleep(0.002)
+        with self.store.connect() as db:
+            bh.ensure(db)
+
+    @staticmethod
+    def entry(url, title='Quarterly report', at=AT_MS, kind='visit'):
+        return {'kind': kind, 'url': url, 'at_ms': at, **({'title': title, 'transition': 'link', 'synced': False} if kind == 'visit' else {})}
+
+    def test_an_upgrade_with_no_visit_left_keeps_one_removed_before_it_out(self):
+        # the review's case: the only visit removed before the upgrade, its old key all that's left of it; a backfill
+        # from another browser sends it again under its new key
+        self.from_before_rules(self.entry(self.KEYED), self.entry(self.KEYED, at=AT_MS + 60_000, kind='removed'))
+        self.assertTrue(all(e['deleted'] for e in self.events()))
+        self.send(batch(visit(self.KEYED, title='Quarterly report', at=AT_MS)))
+        self.assertEqual(self.synced(), [])
+        with self.store.connect() as db:
+            self.assertEqual(tuple(db.execute("SELECT rules,cutoff FROM browser_canon WHERE account_id='browser'").fetchone()),
+                             (bh.RULES, AT_MS + 60_000))
+        self.send(batch(visit(self.KEYED, title='Quarterly report', at=AT_MS + 120_000)))  # visited again after: comes in
+        self.assertEqual([r['title'] for r in self.synced()], ['Quarterly report'])
+
+    def test_re_keying_never_brings_back_what_delete_shared_history_hid(self):
+        # the review's case: more than one pass of stored visits, the keyed one in the first, and Delete shared history
+        # pressed before the first pass (or during it: between its read and its write)
+        many = [self.entry(f'https://shop.example.com/kettles/{i}', title=f'Kettle {i}', at=AT_MS + i) for i in range(1, bh.CANON_ROWS + 200)]
+        for when in ('before the first pass', 'during it'):
+            with self.subTest(when):
+                self.setUp()
+                self.from_before_rules(self.entry(self.KEYED, at=AT_MS), *many)
+                if when == 'before the first pass':
+                    bh.forget_all(self.store, 'browser', AT_MS + 600_000)
+                    passes = []
+                else:
+                    until, passes = bh._until, []
+
+                    def pressed(*args):
+                        if not passes:
+                            passes.append(True)
+                            bh.forget_all(self.store, 'browser', AT_MS + 600_000)
+                        return until(*args)
+                    self.enterContext(unittest.mock.patch.object(bh, '_until', pressed))
+                while True:
+                    if when == 'during it' and not passes:  # not pressed yet
+                        self.sync()
+                        continue
+                    self.assertEqual(self.owners_app().search_browsing('report'), [], when)
+                    with self.store.connect() as db:
+                        self.assertEqual(db.execute("SELECT count(*) FROM events WHERE account_id='browser' AND deleted=0 AND "
+                                                    + bh.SHOWN.format(e='events')).fetchone()[0], 0, when)
+                    if not self.sync()['more']:
+                        break
+                self.assertTrue(passes or when == 'before the first pass')
+                self.assertTrue(all(e['deleted'] for e in self.events()), when)
+                with self.store.connect() as db:
+                    self.assertEqual(db.execute("SELECT rules FROM browser_canon WHERE account_id='browser'").fetchone()[0], bh.RULES)
+                    if when == 'during it':  # read before the delete: its alias kept, never its copy (before: purged first)
+                        self.assertEqual(db.execute("SELECT new FROM browser_alias WHERE old=?", (bh.url_key(self.KEYED),)).fetchone()[0],
+                                         bh.url_key('https://files.example/get'))
+                self.send(batch(visit(self.KEYED, title='Quarterly report', at=AT_MS)))  # a backfill sends it again
+                self.assertEqual(self.synced(), [], when)
+
     def lamps_deleted_and_replayed(self, upgraded):
         # the review's case: "lamps" sent stamped 10:04, then again stamped 10:01 (one event, the later upload's time),
         # both ahead of a clock at 09:55; the delete at 10:00; a backfill at 10:20 sends the 10:04 one again.

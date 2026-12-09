@@ -320,6 +320,14 @@
   [
    "https://app.example/files/how-to-pick-a-lamp.pdf",
    "https://app.example/files/how-to-pick-a-lamp.pdf"
+  ],
+  [
+   "https://files.example/get/Zx3%2DQp9_Lm2Kd7%2DRt4_Vb8w.pdf",
+   "https://files.example/get/"
+  ],
+  [
+   "https://files.example/get/Zx3%2DQp9_Lm2Kd7%2DRt4_Vb8w/file.pdf",
+   "https://files.example/get/"
   ]
  ],
  "events": [
