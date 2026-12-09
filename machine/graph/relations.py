@@ -3,7 +3,8 @@
 import collections
 import json
 
-from graph import FIXED, FLOOR, HALF_LIFE, PAIR_UNIT, fade
+from graph import FLOOR, HALF_LIFE, fade
+from machine.graph.units import FIXED, PAIR_UNIT
 
 
 def relation_links(pair_day, age, related, union, kept, links, nodes):

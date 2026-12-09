@@ -10,10 +10,11 @@ import graph_joins
 import mail_senders
 import verified_sender
 from graph import (
-    FLOOR, FREEMAIL, GENERIC_NAMES, HALF_LIFE, account_side, faded_days, forgotten, hidden, not_resources, org_from_name,
-    owner_tz, person_name, plain_name, relayed, resources, room_like, self_records, thread_key, touches, units,
+    FLOOR, FREEMAIL, GENERIC_NAMES, HALF_LIFE, account_side, forgotten, hidden, not_resources, org_from_name,
+    owner_tz, person_name, plain_name, relayed, resources, room_like, self_records, thread_key, touches,
 )
 from mail_senders import addresses, automated, list_unsubscribes, mass_mail, owner_kept, relay, unsubscribe_like
+from machine.graph.units import faded_days, units
 
 # What the passes after this one read of a history row's metadata (graph.thread_key, machine/graph/chat_proof.py,
 # machine/graph/sides.py): a history row keeps only these, so its opened message goes with old (tests/test_history_graph.py)

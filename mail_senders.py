@@ -274,7 +274,7 @@ def ensure(db):
 class Hidden:
     """What one build leaves out: {identifier: [name, why, mails, last_at, strength]}, the latest mail's name and
     reason. The strength adds up per day and fades like a person's, and one faded below floor would be nobody anyway.
-    day_of(at): the owner's day; units(weight): whole units; faded({day: units}): the faded total (graph.faded_days)."""
+    day_of(at): the owner's day; units(weight): whole units; faded({day: units}): the faded total (machine/graph/units.py)."""
 
     def __init__(self, floor, day_of, units, faded):
         self.floor, self.day_of, self.units, self.faded, self.found, self.days = floor, day_of, units, faded, {}, {}

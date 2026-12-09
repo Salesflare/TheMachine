@@ -216,6 +216,8 @@ The full list, computed from the code: `python3 tests/test_architecture.py --own
     the next one (`graph_probable`: each signal's probable projects and a mark of what they were computed from), so a
     rebuild compares only the signals whose candidates changed; once a week (Sunday 04:00, the owner's time) it computes
     everything again. `tests/test_graph_kept.py` checks a build that reuses it equals one that keeps nothing. The plan to make the whole build incremental: [graph-incremental.md](graph-incremental.md).
+    `machine/graph/units.py` is how contact adds up in whole units, so the same rows give the same strengths in any
+    order; `tests/graph_equality.py` checks a store's Graph equals a build from scratch after each kind of change.
   - `machine/app/search_ask.py` (`SearchAskApp`): Ask from search: the messages a question in Search finds in the area
     in view and the one-shot turn that answers it (`search_ask.py` has the prompt and the answer).
   - `machine/app/ask_connections.py`: a question about the owner's own mailbox or chat account: the list the first turn

@@ -2,7 +2,8 @@
 
 import collections
 
-from graph import DAY_CAP, FIXED, HALF_LIFE, PAIR_UNIT, UNDATED, UNIT, day_age, fade, units
+from graph import DAY_CAP, HALF_LIFE, UNDATED, fade
+from machine.graph.units import FIXED, PAIR_UNIT, UNIT, day_age, units
 
 
 def weigh_contact(per_event, union, current, tz, past):

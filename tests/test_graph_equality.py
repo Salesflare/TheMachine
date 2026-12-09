@@ -12,6 +12,7 @@ from pathlib import Path
 
 import graph
 import mail_senders
+from machine.graph import units
 from machine.graph.relations import relation_links
 from machine.graph.strength import weigh_contact
 
@@ -53,19 +54,19 @@ class Units(unittest.TestCase):
         found = [('email:a@x.example', None, 0.6, 'them')]
         per_event = {i: ('gmail.message', NOW - dt.timedelta(hours=i), 'work', {}, found) for i in range(1, 4)}
         strength = self.weigh(per_event)[0]['email:a@x.example']
-        self.assertEqual(strength, graph.faded_days({(NOW - dt.timedelta(hours=1)).astimezone(TZ).date(): graph.UNIT},
-                                                    NOW, graph.HALF_LIFE['person'], graph.UNIT))
+        self.assertEqual(strength, units.faded_days({(NOW - dt.timedelta(hours=1)).astimezone(TZ).date(): units.UNIT},
+                                                    NOW, graph.HALF_LIFE['person'], units.UNIT))
 
     def test_pairs_add_up_in_whole_units(self):
         for n in range(2, 9):
-            self.assertEqual(graph.units(0.2 / (n - 1), graph.PAIR_UNIT) * (n - 1), 420)  # exact: no rounding lost
+            self.assertEqual(units.units(0.2 / (n - 1), units.PAIR_UNIT) * (n - 1), 420)  # exact: no rounding lost
         rows = list(contact(2).items())
         links = []
-        relation_links(self.weigh(dict(rows))[2], lambda day: graph.day_age(NOW, day), [], graph.Union(),
+        relation_links(self.weigh(dict(rows))[2], lambda day: units.day_age(NOW, day), [], graph.Union(),
                        {f'email:p{p}@x.example' for p in range(12)}, links, [])
         random.Random(3).shuffle(rows)
         again = []
-        relation_links(self.weigh(dict(rows))[2], lambda day: graph.day_age(NOW, day), [], graph.Union(),
+        relation_links(self.weigh(dict(rows))[2], lambda day: units.day_age(NOW, day), [], graph.Union(),
                        {f'email:p{p}@x.example' for p in range(12)}, again, [])
         self.assertEqual(sorted(again), sorted(links))
         self.assertTrue(links)
@@ -74,8 +75,8 @@ class Units(unittest.TestCase):
         mails = [(NOW - dt.timedelta(days=d, hours=h), w) for d in range(30) for h, w in ((1, 0.15), (3, 0.3), (5, 1 / math.sqrt(3)))]
 
         def strength(order):
-            hidden = mail_senders.Hidden(graph.FLOOR, lambda at: at.astimezone(TZ).date(), graph.units,
-                                         lambda days: graph.faded_days(days, NOW, graph.HALF_LIFE['person'], math.inf))
+            hidden = mail_senders.Hidden(graph.FLOOR, lambda at: at.astimezone(TZ).date(), units.units,
+                                         lambda days: units.faded_days(days, NOW, graph.HALF_LIFE['person'], math.inf))
             for at, w in order:
                 hidden.add([('email:news@shop.example', 'Deals', w, 'them')], 'mailing', at)
             hidden.settle()
