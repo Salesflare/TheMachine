@@ -24,6 +24,7 @@ import json
 import os
 import secrets
 import subprocess
+import sys
 from pathlib import Path
 
 import abilities
@@ -239,18 +240,50 @@ def whose(db, node_id):
 def forget(db, tied, names=()):
     """Delete permanently: the people the sequence has for this person (by profile, conversation or full name) go,
     with every step and text sent to them; a step still due goes with them, so nothing more is sent.
-    Returns how many people went."""
+    Returns the send ids of what was sent to them, for the reader's log to forget (forget_sends)."""
     if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='linkedin_welcome_people'").fetchone():
-        return 0
+        return []
     slugs, conversations = set(tied.get('slugs') or ()), set(tied.get('conversations') or ())
     # by name only when the Graph knew no LinkedIn profile or conversation of theirs: never someone else of that name
     wanted = set() if slugs or conversations else {tuple(folded(n)) for n in names if len(folded(n)) > 1}
     ids = [r['id'] for r in db.execute('SELECT id,slug,name,conversation FROM linkedin_welcome_people').fetchall()
            if r['slug'] in slugs or (r['conversation'] and r['conversation'] in conversations) or tuple(folded(r['name'])) in wanted]
+    sent = [r[0] for i in ids for r in db.execute('SELECT send_id FROM linkedin_welcome_steps WHERE person_id=? AND send_id IS NOT NULL', (i,))]
     for person_id in ids:
         db.execute('DELETE FROM linkedin_welcome_steps WHERE person_id=?', (person_id,))
         db.execute('DELETE FROM linkedin_welcome_people WHERE id=?', (person_id,))
-    return len(ids)
+    return sent
+
+
+def forget_sends(config, gone, slugs=(), tokens=(), by_name=True):
+    """Delete permanently in the LinkedIn reader's own send log: every send to someone the Machine now keeps out
+    (gone: their conversation or full name), to one of these profiles, or with one of these send ids keeps only when,
+    its outcome and a salted id, so it is still never sent twice. by_name: also by full name (not when the Graph knew
+    their LinkedIn profile or conversation: never someone else of that name). Returns how many sends were forgotten, or None when
+    the reader couldn't be run (the deletion owes it: graph_actions.forget_in_chats)."""
+    reader = str((config or {}).get('linkedin_inbox', READER))
+    program = [sys.executable, reader] if reader.endswith('.py') else [reader]  # no file runs by itself on Windows
+
+    def run(*args, given=None):
+        try:
+            r = subprocess.run([*program, *args], input=json.dumps(given) if given is not None else None, capture_output=True, text=True, timeout=60)
+            return json.loads(r.stdout) if r.returncode == 0 else None
+        except (OSError, ValueError, subprocess.TimeoutExpired):
+            return None
+
+    listed = run('send-people')
+    if not isinstance(listed, dict):
+        return None
+    slugs, tokens = {str(s).casefold() for s in slugs}, set(tokens)
+
+    def theirs(s):
+        return (s['token'] in tokens or set(s.get('slugs') or ()) & slugs or any(gone('li:' + c) for c in s.get('conversations') or ())
+                or by_name and any(gone(k) for n in s.get('names') or () for k in graph.name_keys(n)))
+    chosen = sorted(s['token'] for s in listed.get('sends') or () if isinstance(s, dict) and theirs(s))
+    if not chosen:
+        return 0
+    done = run('forget-sends', given={'tokens': chosen})
+    return done.get('forgotten', 0) if isinstance(done, dict) else None
 
 
 def replied(db, rows):

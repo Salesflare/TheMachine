@@ -149,7 +149,7 @@ def delete_person_everywhere(store, config, node_id, workspace=None):
     with store.connect() as db:
         welcomed = linkedin_welcome.whose(db, node_id)  # read while the Graph still knows their LinkedIn profile
         done = graph.delete_person(db, node_id, config, now())
-        linkedin_welcome.forget(db, welcomed, done['needles'])  # nor the LinkedIn welcome's row, steps and texts for them
+        welcome_sends = linkedin_welcome.forget(db, welcomed, done['needles'])  # nor the LinkedIn welcome's row, steps and texts for them
         memory_use.forget_person(db, done['needles'])  # the log of what prompts read never keeps their address
         proposals.person_gone(db, lambda text: graph.mentions(text, done['needles']))  # nor earlier versions of their to-dos
         result_files.forget_mentions(db, lambda text: graph.mentions(text, done['needles']))  # nor a kept Do it result file
@@ -157,7 +157,8 @@ def delete_person_everywhere(store, config, node_id, workspace=None):
         note_history.forget_mentions(db, lambda text: graph.mentions(text, done['needles']))  # nor a kept version of USER.md or MEMORY.md
         gone = graph.forgotten(db)
     notes = forget_in_notes((workspace or WORKSPACE) / 'memory', done.pop('needles'))
-    removed, missed = forget_in_chats(config, gone)
+    removed, missed = forget_in_chats(config, gone, linkedin={'slugs': welcomed['slugs'], 'tokens': welcome_sends,
+                                                                 'by_name': not (welcomed['slugs'] or welcomed['conversations'])})
     if missed:
         with store.connect() as db:
             forgotten_people.owe_chats(db, missed)
@@ -182,13 +183,15 @@ def retry_chats(store, config):
 
 # The chat mirrors' own stores (one per account), the prefix of their people's identifiers in the Graph
 CHAT_STORES = {'telegram': (telegram_store, 'tg:'), 'signal': (signal_store, 'sig:')}
+LINKEDIN_SENDS = 'linkedin-sends'  # owed like a chat store's account when the LinkedIn reader can't be run
 
 
-def forget_in_chats(config, gone, only=None):
+def forget_in_chats(config, gone, only=None, linkedin=None):
     """Delete permanently in the stores the Telegram and Signal mirrors keep: every person there whose identifier
     the Machine now keeps out (gone, graph.forgotten) loses their chats and messages, and the mirror keeps nothing new
-    from them (chat_forgotten.py). only: these account ids. A store that can't be opened is logged and owed
-    (retry_chats). Returns (how many messages went, the account ids of the stores it could not open)."""
+    from them (chat_forgotten.py). Then the LinkedIn reader's send log (linkedin_welcome.forget_sends; linkedin: the
+    profiles and send ids known before the Graph forgot them). only: these account ids. A store that can't be opened
+    is logged and owed (retry_chats). Returns (how many messages went, the account ids of the stores it could not open)."""
     removed, missed = 0, []
     for account in (config or {}).get('accounts') or ():
         found = CHAT_STORES.get(account.get('service')) if isinstance(account, dict) else None
@@ -204,6 +207,10 @@ def forget_in_chats(config, gone, only=None):
         except (sqlite3.Error, OSError) as error:
             LOG.warning('Delete permanently could not reach the %s store of %s yet: %s', account.get('service'), account.get('id'), type(error).__name__)
             missed.append(account.get('id'))
+    if only is None or LINKEDIN_SENDS in only:  # the LinkedIn reader's own send log: who each send went to, and its text
+        if linkedin_welcome.forget_sends(config, gone, **(linkedin or {})) is None:
+            LOG.warning('Delete permanently could not reach the LinkedIn send log yet')
+            missed.append(LINKEDIN_SENDS)
     return removed, missed
 
 

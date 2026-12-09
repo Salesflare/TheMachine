@@ -1,6 +1,8 @@
 """The LinkedIn welcome sequence (linkedin_welcome.py): approve once, then invite, accept, two messages, each step
 logged; and every way it stops or pauses. A fake reader stands in for LinkedIn: nothing here reaches it."""
 import datetime as dt
+import importlib.util
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -8,6 +10,7 @@ from unittest.mock import patch
 
 import activity_log
 import follow_ups
+import graph
 import linkedin_welcome as lw
 import machine.main as machine_main
 import machine.sources.connectors as machine_sources_connectors
@@ -54,7 +57,7 @@ class Welcome(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.store = machine_main.Store(Path(tmp.name) / 'a.sqlite')
         timeutil.set_timezone('Europe/Brussels')
-        for p in (patch.object(follow_ups, 'careful', return_value=False),):
+        for p in (patch.object(follow_ups, 'careful', return_value=False), patch.dict('os.environ', {'HOME': tmp.name})):
             p.start()
             self.addCleanup(p.stop)
         self.reader = FakeReader()
@@ -392,6 +395,65 @@ class Welcome(unittest.TestCase):
     def test_slug_from_a_link(self):
         self.assertEqual(lw.slug_of('https://www.linkedin.com/in/Ada-Example/?utm=x'), 'ada-example')
         self.assertIsNone(lw.slug_of('https://example.com/ada'))
+
+
+class SendLog(unittest.TestCase):
+    """Delete permanently in the reader's own send log (lw.forget_sends, the reader's send-people and forget-sends),
+    run as the app runs it, in a HOME of its own."""
+    BO = 'urn:li:msg_conversation:BO'
+    SENDS = [{'at': 't1', 'token': 'welcome:1:invite:1', 'kind': 'invite', 'result': 'intent', 'text': 'Hi Ada, welcome aboard',
+              'to': {'slug': 'ada-example', 'name': 'Ada Example', 'member': 'urn:li:fsd_profile:ADA'}},
+             {'at': 't2', 'token': 'welcome:1:invite:1', 'kind': 'invite', 'result': 'sent', 'to': {'slug': 'ada-example', 'name': 'Ada Example'}},
+             {'at': 't3', 'token': 'm-bo', 'result': 'sent', 'text': 'Hello Bo', 'to': {'conversationUrn': BO, 'name': 'Bo Sample'}, 'conversation': BO},
+             {'at': 't4', 'token': 'm-cy', 'result': 'sent', 'text': 'Hello Cy', 'to': {'name': 'Cy Other'}}]
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        env = patch.dict('os.environ', {'HOME': tmp.name})
+        env.start()
+        self.addCleanup(env.stop)
+        self.log = Path(tmp.name) / '.local/share/linkedin-inbox/sends.jsonl'
+        self.log.parent.mkdir(parents=True)
+        self.log.write_text(''.join(json.dumps(e) + '\n' for e in self.SENDS))
+
+    def reader(self):
+        spec = importlib.util.spec_from_file_location('linkedin_inbox_forget', lw.READER)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)  # SENDS_LOG under this test's HOME
+        return module
+
+    def test_their_names_profiles_and_texts_go_and_a_used_send_id_still_never_sends_again(self):
+        self.assertEqual(lw.forget_sends({}, lambda key: key == 'li:' + self.BO, slugs=['Ada-Example']), 3)
+        text = self.log.read_text()
+        for gone in ('Ada', 'ada-example', 'ADA', 'Bo Sample', 'Hello Bo', 'welcome:1:invite:1', 'm-bo', self.BO):
+            self.assertNotIn(gone, text)
+        self.assertIn('Hello Cy', text)  # someone else's stays
+        self.assertEqual(self.log.stat().st_mode & 0o777, 0o600)
+        reader = self.reader()
+        self.assertEqual(self.reader().SENDS_LOG, self.log)
+        self.assertEqual(reader.prior_send('welcome:1:invite:1')['result'], 'sent')
+        self.assertEqual(reader.prior_send('m-bo')['at'], 't3')
+        self.assertIsNone(reader.prior_send('m-new'))
+        self.assertEqual(lw.forget_sends({}, lambda key: False, slugs=['ada-example']), 0)  # nothing left to match
+
+    def test_by_full_name_or_send_id(self):
+        cy = graph.name_keys('Cy Other')
+        self.assertEqual(lw.forget_sends({}, lambda key: key in cy, tokens=['m-bo']), 2)
+        self.assertEqual([e.get('token') for e in map(json.loads, self.log.read_text().splitlines())], ['welcome:1:invite:1'] * 2 + [None, None])
+
+    def test_a_known_profile_never_takes_a_namesakes_sends(self):
+        cy = graph.name_keys('Cy Other')
+        self.assertEqual(lw.forget_sends({}, lambda key: key in cy, slugs=['cy-other'], by_name=False), 0)
+        self.assertIn('Hello Cy', self.log.read_text())
+
+    def test_a_reader_that_cannot_run_leaves_the_deletion_owed(self):
+        from machine.app import graph_actions
+        self.assertIsNone(lw.forget_sends({'linkedin_inbox': str(self.log.parent / 'missing')}, lambda key: True))
+        self.assertEqual(graph_actions.forget_in_chats({'linkedin_inbox': str(self.log.parent / 'missing')}, lambda key: True),
+                         (0, [graph_actions.LINKEDIN_SENDS]))
+        self.assertEqual(graph_actions.forget_in_chats({}, lambda key: False, only=['tg-home']), (0, []))  # not asked for: not run
+        self.assertIn('Hello Bo', self.log.read_text())
 
 
 if __name__ == '__main__':
