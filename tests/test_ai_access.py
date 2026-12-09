@@ -26,6 +26,11 @@ a = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(a)
 
 TOKEN = 'test-token'
+# tools/list for a Read & edit connection with every flag off, in this order (ai_access.TOOLS): the one copy the tests
+# share (Eras here, test_ai_calendar, test_ai_spoken_brief), so a new tool changes one line
+LISTED = ['list_todos', 'get_todo', 'list_promises', 'search_graph', 'get_graph_record', 'get_team_brief', 'create_todo', 'create_draft',
+          'mark_done', 'snooze_todo', 'dismiss_todo', 'rename_todo', 'save_fact', 'update_record', 'add_summary_line', 'search_messages',
+          'read_thread', 'why_not', 'get_learnings', 'get_brief', 'save_learning']
 HOST = 'machine.example:8443'
 ISSUER = 'https://' + HOST
 OWNER = {'Host': HOST, 'Tailscale-User-Login': 'owner@example.com'}
@@ -2078,10 +2083,7 @@ class Eras(Base):
         self.assertEqual(status, 200)
         self.assertEqual(self.plain(tools)['result'], self.legacy(bearer, 'tools/list', ident=2)[1]['result'])
         # exactly the 17 the plugin lists, and why_not, in this order: a tool behind a flag (ai_access.FLAGGED) only once it is on
-        self.assertEqual([t['name'] for t in tools['result']['tools']], [
-            'list_todos', 'get_todo', 'list_promises', 'search_graph', 'get_graph_record', 'get_team_brief', 'create_todo', 'create_draft',
-            'mark_done', 'snooze_todo', 'dismiss_todo', 'rename_todo', 'save_fact', 'update_record', 'add_summary_line', 'search_messages', 'read_thread', 'why_not', 'get_learnings', 'get_brief',
-            'save_learning'])
+        self.assertEqual([t['name'] for t in tools['result']['tools']], LISTED)
         self.assertEqual(started['result']['instructions'].split('\n\n')[0], ai_access.INSTRUCTIONS)
         status, events = self.modern(bearer, 'events/list', ident=3)
         self.assertEqual(status, 200)
