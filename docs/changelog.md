@@ -4,6 +4,37 @@ What changed in The Machine, day by day: new features, improvements and fixes, i
 
 ## December 2026
 
+### December 8, 2026
+
+**Added**
+
+- Inbox brings email and chat conversations together with their status and next action ([#2579](https://github.com/Salesflare/TheMachine/pull/2579))
+- Reply to messages from the Inbox, timelines, and search in a ready-to-send window ([#2576](https://github.com/Salesflare/TheMachine/pull/2576), [#2599](https://github.com/Salesflare/TheMachine/pull/2599))
+- Wear OS keeps to-dos in sync, shows more, and lets you add them by voice ([#2545](https://github.com/Salesflare/TheMachine/pull/2545), [#2549](https://github.com/Salesflare/TheMachine/pull/2549), [#2551](https://github.com/Salesflare/TheMachine/pull/2551))
+- Talk can handle spam and newsletter cleanups by voice and explain screen-only steps ([#2607](https://github.com/Salesflare/TheMachine/pull/2607))
+- Notion pages and meeting notes now include their text in The Machine ([#2542](https://github.com/Salesflare/TheMachine/pull/2542))
+- Watch meeting recordings now create a to-do that opens the finished notes ([#2552](https://github.com/Salesflare/TheMachine/pull/2552))
+- A changelog of every day's new features, improvements and fixes, linked from What's new ([#2621](https://github.com/Salesflare/TheMachine/pull/2621))
+
+**Improved**
+
+- New messages arrive faster from Gmail, IMAP, WhatsApp, Telegram, and Signal ([#2614](https://github.com/Salesflare/TheMachine/pull/2614), [#2612](https://github.com/Salesflare/TheMachine/pull/2612), [#2609](https://github.com/Salesflare/TheMachine/pull/2609))
+- Task app copies match to-do titles, status, order, and Todoist sections ([#2595](https://github.com/Salesflare/TheMachine/pull/2595), [#2597](https://github.com/Salesflare/TheMachine/pull/2597))
+- Project boards align lanes, show last contact, and avoid duplicate cards ([#2580](https://github.com/Salesflare/TheMachine/pull/2580))
+- Dashboard status loads faster when the Machine is busy ([#2557](https://github.com/Salesflare/TheMachine/pull/2557), [#2588](https://github.com/Salesflare/TheMachine/pull/2588))
+- Connected AI briefs focus on the current request and flag overdue promises ([#2558](https://github.com/Salesflare/TheMachine/pull/2558))
+- Zoom shows the owner's meeting notes, including meetings hosted by someone else ([#2570](https://github.com/Salesflare/TheMachine/pull/2570))
+
+**Fixed**
+
+- Inbox shows who wrote last, offers the right reply action, and opens Slack follow-ups ([#2604](https://github.com/Salesflare/TheMachine/pull/2604), [#2615](https://github.com/Salesflare/TheMachine/pull/2615))
+- Wear OS Talk audio is clearer, and lost connections reconnect without blocking the next session ([#2546](https://github.com/Salesflare/TheMachine/pull/2546), [#2559](https://github.com/Salesflare/TheMachine/pull/2559), [#2567](https://github.com/Salesflare/TheMachine/pull/2567))
+- Replies no longer create duplicate to-dos or reopen an already handled wait ([#2590](https://github.com/Salesflare/TheMachine/pull/2590), [#2592](https://github.com/Salesflare/TheMachine/pull/2592))
+- Search finds messages when all search words appear in the title ([#2561](https://github.com/Salesflare/TheMachine/pull/2561))
+- Undo on the watch now removes a newly added to-do completely ([#2563](https://github.com/Salesflare/TheMachine/pull/2563))
+- Project edits explain when a name is already in use ([#2583](https://github.com/Salesflare/TheMachine/pull/2583))
+- The desktop robot no longer reports a slow Machine as unreachable ([#2553](https://github.com/Salesflare/TheMachine/pull/2553))
+
 ### December 7, 2026
 
 Released in [release-20261207-2259](https://github.com/Salesflare/TheMachine/releases/tag/release-20261207-2259).

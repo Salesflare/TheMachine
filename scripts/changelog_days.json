@@ -1,4 +1,146 @@
 {
+ "2026-12-08": {
+  "added": [
+   {
+    "text": "Inbox brings email and chat conversations together with their status and next action",
+    "refs": [
+     "o2579"
+    ]
+   },
+   {
+    "text": "Reply to messages from the Inbox, timelines, and search in a ready-to-send window",
+    "refs": [
+     "o2576",
+     "o2599"
+    ]
+   },
+   {
+    "text": "Wear OS keeps to-dos in sync, shows more, and lets you add them by voice",
+    "refs": [
+     "o2545",
+     "o2549",
+     "o2551"
+    ]
+   },
+   {
+    "text": "Talk can handle spam and newsletter cleanups by voice and explain screen-only steps",
+    "refs": [
+     "o2607"
+    ]
+   },
+   {
+    "text": "Notion pages and meeting notes now include their text in The Machine",
+    "refs": [
+     "o2542"
+    ]
+   },
+   {
+    "text": "Watch meeting recordings now create a to-do that opens the finished notes",
+    "refs": [
+     "o2552"
+    ]
+   },
+   {
+    "text": "A changelog of every day's new features, improvements and fixes, linked from What's new",
+    "refs": [
+     "o2621"
+    ]
+   }
+  ],
+  "improved": [
+   {
+    "text": "New messages arrive faster from Gmail, IMAP, WhatsApp, Telegram, and Signal",
+    "refs": [
+     "o2614",
+     "o2612",
+     "o2609"
+    ]
+   },
+   {
+    "text": "Task app copies match to-do titles, status, order, and Todoist sections",
+    "refs": [
+     "o2595",
+     "o2597"
+    ]
+   },
+   {
+    "text": "Project boards align lanes, show last contact, and avoid duplicate cards",
+    "refs": [
+     "o2580"
+    ]
+   },
+   {
+    "text": "Dashboard status loads faster when the Machine is busy",
+    "refs": [
+     "o2557",
+     "o2588"
+    ]
+   },
+   {
+    "text": "Connected AI briefs focus on the current request and flag overdue promises",
+    "refs": [
+     "o2558"
+    ]
+   },
+   {
+    "text": "Zoom shows the owner's meeting notes, including meetings hosted by someone else",
+    "refs": [
+     "o2570"
+    ]
+   }
+  ],
+  "fixed": [
+   {
+    "text": "Inbox shows who wrote last, offers the right reply action, and opens Slack follow-ups",
+    "refs": [
+     "o2604",
+     "o2615"
+    ]
+   },
+   {
+    "text": "Wear OS Talk audio is clearer, and lost connections reconnect without blocking the next session",
+    "refs": [
+     "o2546",
+     "o2559",
+     "o2567"
+    ]
+   },
+   {
+    "text": "Replies no longer create duplicate to-dos or reopen an already handled wait",
+    "refs": [
+     "o2590",
+     "o2592"
+    ]
+   },
+   {
+    "text": "Search finds messages when all search words appear in the title",
+    "refs": [
+     "o2561"
+    ]
+   },
+   {
+    "text": "Undo on the watch now removes a newly added to-do completely",
+    "refs": [
+     "o2563"
+    ]
+   },
+   {
+    "text": "Project edits explain when a name is already in use",
+    "refs": [
+     "o2583"
+    ]
+   },
+   {
+    "text": "The desktop robot no longer reports a slow Machine as unreachable",
+    "refs": [
+     "o2553"
+    ]
+   }
+  ],
+  "cloud": true,
+  "last": "f7035559ffb2b9d3bc71093029279d3aff737bed",
+  "release": null
+ },
  "2026-12-07": {
   "added": [
    {
