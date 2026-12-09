@@ -41,6 +41,9 @@ try{
   const open=async k=>{await page.evaluate(ev=>{const d=document.querySelector('#email-dialog');if(d.open)d.close();return openEvent(String(ev),'x')},data[k].event_id);
    await box.locator('.convo-say,.email-text,.email').first().waitFor()};
   const shot=async name=>{if(shots)await page.screenshot({path:`${shots}/${name}-${width}x${height}-${scheme}.png`})};
+  // A message's badge and its bubble, read in one frame: on a phone the viewer still slides in (~250 ms) when the
+  // badge appears, and two boundingBox() calls caught it at two places, the badge's corner up to 40 px off its bubble's
+  const rects=say=>say.evaluate(n=>[n.querySelector('.msg-rx'),n].map(e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height}}));
   // A WhatsApp group: five messages as bubbles, never "Reacted ..." as one
   await open('group');await box.locator('.msg-rx').first().waitFor();
   assert.deepEqual(await box.locator('.convo-say .convo-said').allInnerTexts(),['Who is in for Saturday?','Me! 10:00 at the usual wall?','Count me in','I can drive']);
@@ -50,13 +53,13 @@ try{
   // (in the order of each person's latest)
   assert.equal(await badge.locator('summary').innerText(),'❤️ 1 😂 1');
   assert.equal(await badge.locator('summary').getAttribute('title'),'Kit Navarro ❤️, Sasha Brook 😂');
-  const [b,m]=await Promise.all([badge.boundingBox(),milo.boundingBox()]);
+  const [b,m]=await rects(milo);
   assert.ok(b.y+b.height>m.y+m.height&&b.y<m.y+m.height,'the badge sits on the bubble\'s lower edge');
   assert.ok(b.x+b.width<=m.x+m.width&&b.x+b.width>m.x+m.width-40,'on its right corner');
   // the owner's message: Kit's 👍 taken back, Milo's 🙌 stays; its badge on the lower left corner
   const mine=box.locator('.convo-turn.me .convo-say'),own=mine.locator('.msg-rx');
   assert.equal(await own.locator('summary').innerText(),'🙌');
-  const [ob,om]=await Promise.all([own.boundingBox(),mine.boundingBox()]);
+  const [ob,om]=await rects(mine);
   assert.ok(ob.x>=om.x&&ob.x<om.x+40,'on its left corner');
   assert.equal(await box.locator('.msg-rx').count(),2);
   // the badge opens to who put which
