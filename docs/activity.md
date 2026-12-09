@@ -50,7 +50,7 @@ later changes `action_jobs` as before and never that, so the line stays **Blocke
 - **An AI connection's own activity** (Settings, Connected AIs) is this list with `actor=<connection id>`.
 - **A connected AI's line** names it as one (`where`: "ChatGPT (connected AI)"), never like The Machine's own model, and
   a call that read, added or changed one to-do (`get_todo`, `create_todo`, `create_draft`, `mark_done`, `snooze_todo`,
-  `dismiss_todo`, `rename_todo`) links to it
+  `dismiss_todo`, `rename_todo`, `move_todo`) links to it
   (`ai_activity.todo_id`).
 
 ## The line

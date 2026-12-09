@@ -169,7 +169,8 @@ def activity_since(db, event_ids, owner_slack_ids=(), teammates=(), domains=(), 
 
 class PromiseChecksApp:
     # action name -> the method that handles it, called as method(name, args, owner_dashboard) (App.action)
-    ACTIONS = {'promise_close': 'promise_close_action', 'promise_due': 'promise_due_action', 'promise_todo': 'promise_todo_action'}
+    ACTIONS = {'promise_close': 'promise_close_action', 'promise_due': 'promise_due_action', 'promise_reopen': 'promise_reopen_action',
+               'promise_todo': 'promise_todo_action'}
 
     PROMISE_CHECK_SECONDS = 180
     REFUND_EVERY = 600  # seconds between looks for money back on refunds not due yet (refund_step)
@@ -533,6 +534,15 @@ class PromiseChecksApp:
         if not owner_dashboard or args.get('status') not in ('kept', 'dropped'):
             raise OwnerError('Only the owner closes a promise, on the dashboard')
         return self.store.update_promise({'id': args.get('id'), 'status': args['status']}, source='dashboard')
+
+    def promise_reopen_action(self, name, args, owner_dashboard=False):
+        """Undo on the toast after Done or Not needed on a promise: open again, with the note it had (note, as
+        promise_close returned it)."""
+        if not owner_dashboard:
+            raise OwnerError('Only the owner reopens a promise, on the dashboard')
+        with self.store.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            return self.store.reopen_promise(db, args.get('id'), args.get('note'))
 
     def promise_todo_action(self, name, args, owner_dashboard=False):
         """The ⋯ on a promise in the Promises list: Do it (the owner's own promise) or Nudge (someone else's). It

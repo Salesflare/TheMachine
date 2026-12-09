@@ -1195,7 +1195,7 @@ class CardsStore:
             db.execute('BEGIN IMMEDIATE')
             return rename_in(db, suggestion_id, title, reset, decision_id, source)
 
-    def move_card(self, suggestion_id, area=None, decision_id=None, source='dashboard', undo=None, pinned_only=False):
+    def move_card(self, suggestion_id, area=None, decision_id=None, source='dashboard', undo=None, pinned_only=False, check=None, then=None):
         """The owner moves a to-do to another of their areas (todo_areas.py): Personal to Work at their company, or back.
         Its accounts become that area's, so what it may read and send from, its Work or Personal label, timing, sharing
         and handoffs all follow; the messages it came from stay where they are. undo: the decision id of the move to take
@@ -1203,7 +1203,8 @@ class CardsStore:
         very move (preparation move_to) carries on by itself, as one does after its sign-in; any other stuck one keeps
         Try again. pinned_only: a task moved between The Machine's Work and Personal lists (task_side_move) with nothing
         connected on that side: Personal or Work pinned on the accounts it has. Returns {'id', 'area', 'label', 'line',
-        'decision_id', 'resumed'}."""
+        'decision_id', 'resumed'}. check(db) and then(db, out): a connected AI's own checks and Undo line, in the move's
+        transaction (ai_app.ai_tool_move_todo)."""
         if not re.fullmatch(r'[A-Za-z0-9_.:-]{1,200}', str(decision_id or '')):
             raise OwnerError('Moves come from the owner’s controls')
         accounts = getattr(self, 'accounts', None) or []
@@ -1215,6 +1216,8 @@ class CardsStore:
                              'LEFT JOIN preparations p ON p.suggestion_id=s.id WHERE s.id=?', (suggestion_id,)).fetchone()
             if not row:
                 raise ValueError('Unknown to-do')
+            if check:
+                check(db)
             done = db.execute('SELECT area FROM card_moves WHERE decision_id=?', (decision_id,)).fetchone()
             if done:  # the same tap again
                 return {'id': suggestion_id, 'area': done['area'], 'label': todo_areas.label(done['area'], companies, accounts), 'duplicate': True}
@@ -1249,9 +1252,11 @@ class CardsStore:
             decision_rows.write(db, decision_id, suggestion_id, 'move_undo' if undo is not None else 'move', '', source, now(), who=decision_rows.AS_NAMED)
             # Its Telegram card shows the other area's text rules (Careful hides card text on a lock screen for Work)
             db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=? AND message_id IS NOT NULL', (suggestion_id,))
-        line = todo_areas.moved_line(area, companies, accounts)
-        out = {'id': suggestion_id, 'area': area, 'label': todo_areas.label(area, companies, accounts), 'decision_id': decision_id,
-               'line': i18n.t(*line) if isinstance(line, tuple) else i18n.t(line), 'resumed': False}
+            line = todo_areas.moved_line(area, companies, accounts)
+            out = {'id': suggestion_id, 'area': area, 'label': todo_areas.label(area, companies, accounts), 'decision_id': decision_id,
+                   'line': i18n.t(*line) if isinstance(line, tuple) else i18n.t(line), 'resumed': False}
+            if then:
+                then(db, out)
         if resume:
             try:
                 self.decide(suggestion_id, 'retry', '', 'moved:' + decision_id, 'moved')  # no Try again line: they tapped the move

@@ -181,7 +181,7 @@ class TodoChanges(Base):
             error, text = self.tool(tokens['access_token'], 'snooze_todo', id=self.home_card)
             self.assertTrue(error)
             self.assertIn('made 1 changes like this', text)
-            self.assertEqual(self.activity()[-1]['detail'], 'Refused: too many to-do changes today')
+            self.assertEqual(self.activity()[-1]['detail'], 'Refused: too many changes like this today')
             self.assertFalse(self.tool(tokens['access_token'], 'mark_done', id=self.home_card)[0])  # Mark done counts its own
 
     def test_applies_at_once_with_messages_on_and_never_teaches_the_review(self):

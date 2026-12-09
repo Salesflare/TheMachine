@@ -29,7 +29,8 @@ TOKEN = 'test-token'
 # tools/list for a Read & edit connection with every flag off, in this order (ai_access.TOOLS): the one copy the tests
 # share (Eras here, test_ai_calendar, test_ai_spoken_brief), so a new tool changes one line
 LISTED = ['list_todos', 'get_todo', 'list_promises', 'search_graph', 'get_graph_record', 'get_team_brief', 'create_todo', 'create_draft',
-          'mark_done', 'snooze_todo', 'dismiss_todo', 'rename_todo', 'save_fact', 'update_record', 'add_summary_line', 'search_messages',
+          'mark_done', 'snooze_todo', 'dismiss_todo', 'rename_todo', 'move_todo', 'close_promise', 'move_promise_due', 'list_routines',
+          'pause_routine', 'resume_routine', 'save_fact', 'update_record', 'add_summary_line', 'search_messages',
           'read_thread', 'why_not', 'get_learnings', 'get_brief', 'save_learning']
 HOST = 'machine.example:8443'
 ISSUER = 'https://' + HOST
@@ -251,6 +252,16 @@ class Authorize(Base):
         page = self.app.ai_consent_page(urllib.parse.urlencode(self.params(other, redirect_uri='https://agent.example/cb')), 'csrf')[1]
         self.assertIn('calls itself', page)
         self.assertIn('agent.example', page)
+
+    def test_read_and_edit_names_moves_into_work_and_resumed_routines(self):
+        """Codex review: the consent says what Read & edit may change that others may see or that runs again. Grants
+        stay as they were: the copy only describes them."""
+        _, client = self.register()
+        page = self.app.ai_consent_page(urllib.parse.urlencode(self.params(client)), 'csrf')[1]
+        edit = page.split('value="draft"', 1)[1].split('</label>', 1)[0]
+        self.assertIn('move to-dos between Work and Personal', edit)
+        self.assertIn('pause or resume routines', edit)
+        self.assertIn('It never sends anything', page)
 
     def test_the_official_app_shows_the_ai_the_account_checked(self):
         for kind, name in (('claude', 'Claude'), ('chatgpt', 'ChatGPT')):
@@ -917,9 +928,10 @@ class Calls(Base):
             hints = tool['annotations']
             self.assertTrue(tool['title'] and hints['title'] == tool['title'], name)
             self.assertEqual(hints['readOnlyHint'], ai_access.TOOLS[name][0] == 'read', name)
-            self.assertIs(hints['destructiveHint'], name in ('update_record', 'dismiss_todo', 'rename_todo'), name)
+            self.assertIs(hints['destructiveHint'], name in ('update_record', 'dismiss_todo', 'rename_todo', 'move_todo', 'close_promise', 'move_promise_due'), name)
             self.assertIs(hints['idempotentHint'], ai_access.TOOLS[name][0] == 'read'
-                          or name in ('mark_done', 'dismiss_todo', 'rename_todo'), name)
+                          or name in ('mark_done', 'dismiss_todo', 'rename_todo', 'move_todo', 'close_promise', 'move_promise_due',
+                                      'pause_routine', 'resume_routine'), name)
             self.assertIs(hints['openWorldHint'], False, name)
 
 

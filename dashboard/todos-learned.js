@@ -110,20 +110,10 @@ const listShown={};const clipHTML=(id,rows,empty,n=3)=>{const k=listShown[id]||n
 const clipRows=(items,draw)=>({items,draw});
 const clipNodes=(id,rows,empty,n=3)=>{const k=listShown[id]||n,shown=rows.draw?rows.items.slice(0,k).map(rows.draw):rows.slice(0,k);rows=rows.items||rows;return rows.length?[...shown,...rows.length>k?[make('button',{type:'button',class:'quiet more-rows','data-more':id,'data-shown':k},`Show ${Math.min(10,rows.length-k)} more`)]:[]]:empty()};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-more]');if(!b)return;listShown[b.dataset.more]=(Number(b.dataset.shown)||listShown[b.dataset.more]||3)+10;render()});
-document.addEventListener('click',async e=>{const b=e.target.closest('[data-promise]');if(!b)return;b.disabled=true;const m=b.closest('details');if(m)m.open=false;try{await sharePost('promise_close',{id:Number(b.dataset.promise),status:b.dataset.close});toast(b.dataset.close==='kept'?t('Marked done.'):t('Closed: not happening.'));refresh()}catch(err){errCaught(err);b.disabled=false;toast(err.message,true)}});
-// Do it (the owner's promise) or Nudge (theirs) in a promise's ⋯: its to-do now, prepared (a nudge: a short follow-up
-// to send), or the one it has already. Do it, and either on a promise that is a to-do already ("Open its to-do"), open
-// that to-do's chat. A new Nudge stays on the list, so the owner goes on through their promises: a toast says it is on its
-// way, with Open to-do. Nothing sends from here: the draft waits on the to-do (promise_todo_action).
+document.addEventListener('click',e=>{const b=e.target.closest('[data-promise]');if(b)lazyRun('promiseclose',()=>promiseClose(b))})  // todos-promise-close.js
 // One ask per promise at a time: its item stays off while asking, also when a refresh draws the list again.
 const promiseAsking=new Set();
-function promiseToast(text,card){toast(text);if(!card)return;const el=$('#toast');el.append(' ',make('button',{type:'button','data-toast-open':card},t('Open to-do')));el.dataset.about=card;clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),8000)}
-document.addEventListener('click',async e=>{const b=e.target.closest('[data-promise-todo]');if(!b)return;const id=Number(b.dataset.promiseTodo),stay=b.hasAttribute('data-promise-stay');
- if(promiseAsking.has(id))return;promiseAsking.add(id);b.disabled=true;const m=b.closest('details');if(m)m.open=false;
- try{const r=await sharePost('promise_todo',{id});
-  if(stay){await refresh();promiseToast(r.existing?t('It’s a to-do already.'):t('Drafting a nudge for you to send.'),r.card)}
-  else{if(!r.existing)toast(t('Preparing it as a to-do.'));await refresh();if(r.card)chatGo(r.card)}}
- catch(err){errCaught(err);toast(err.message,true)}finally{promiseAsking.delete(id);b.disabled=false;document.querySelectorAll(`[data-promise-todo="${id}"]`).forEach(x=>x.disabled=false)}});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-promise-todo]');if(b)lazyRun('promiseclose',()=>promiseTodo(b))})  // todos-promise-close.js
 // Ctrl+Enter (Cmd+Enter on a Mac) in a filled text field clicks the nearest primary button of its form, editor or card, if enabled. Plain Enter is left alone.
 // A chat composer is its own boundary: it sends its message itself and never presses the card's Do it behind it.
 document.addEventListener('keydown',e=>{const f=e.target;if(e.key!=='Enter'||!(e.ctrlKey||e.metaKey)||e.isComposing||e.defaultPrevented||!f.matches?.('textarea,input:not([type]),input[type=text],input[type=email],input[type=search],input[type=url],input[type=tel],input[type=number]')||!f.value.trim())return;const shown=b=>b.getClientRects().length>0;for(let box=f.parentElement;box&&box!==document.body;box=box.parentElement){const b=[...box.querySelectorAll('button.primary')].find(shown);if(b){e.preventDefault();if(!b.disabled)b.click();return}if(box.matches('form,dialog,article,.chat-compose'))return}});

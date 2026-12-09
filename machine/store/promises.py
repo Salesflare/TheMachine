@@ -553,40 +553,63 @@ class PromisesStore:
     def update_promise(self, args, digest_at='08:30', source='assistant'):
         with self.connect() as db:
             db.execute('BEGIN IMMEDIATE')
-            row = db.execute('SELECT p.*,e.occurred_at made_at FROM promises p JOIN events e ON e.id=p.event_id WHERE p.id=?', (args.get('id'),)).fetchone()
-            if not row:
-                raise ValueError('Unknown promise id')
-            if row['status'] == 'carded' and source == 'dashboard' and args.get('status') in ('kept', 'dropped'):
-                return self.close_carded_promise(db, dict(row), args['status'])
-            status, reason = args.get('status'), ' '.join(str(args.get('reason') or '').split())[:200]
-            # A new date for a promise that is a to-do now moves both (move_promise): the same promise, never a second one
-            live_card = row['status'] == 'carded' and not status and args.get('due') and source in ('assistant', 'dashboard') and promise_open_card(db, row)
-            if row['status'] != 'open' and not live_card:
-                raise ValueError('This promise is no longer open: its card is out, use looks_handled on that card' if row['status'] == 'carded' else 'This promise is no longer open')
-            if source == 'assistant':
-                place_promise(db, row['id'], todo_areas.said(args, getattr(self, 'accounts', None) or []))
-            if status in ('kept', 'dropped'):
-                if source == 'assistant' and len(reason) < 3:
-                    raise ValueError('Say in a few words what shows it kept or no longer needed (reason), with the event_ids')
-                note = reason or ('Done' if status == 'kept' else 'Not needed') + ' (you)'
-                change_log.change(db, 'promises', (row['id'],), {'note': note}, now(), 'owner' if source == 'dashboard' else source)  # kept first
-                db.execute('UPDATE promises SET status=?,note=?,updated_at=? WHERE id=?', (status, note, now(), row['id']))
-                promise_logged(db, row['id'], status, source, args.get('event_ids') or ())
-                return {'id': row['id'], 'status': status}
-            if args.get('due') and source in ('assistant', 'dashboard'):
-                try:
-                    due = dt.date.fromisoformat(str(args['due'])[:10]).isoformat()
-                except ValueError:
-                    raise ValueError('due must be YYYY-MM-DD') from None
-                newer = None
-                if args.get('event_id') is not None:
-                    newer = db.execute('SELECT id,occurred_at FROM events WHERE id=? AND deleted=0', (args['event_id'],)).fetchone()
-                    if not newer:
-                        raise ValueError('event_id is the newer message that gave the new date')
-                note = reason or row['note'] if source == 'dashboard' else reason or None
-                check_at = self.move_promise(db, dict(row), due, newer['id'] if newer else None, digest_at, note, 'owner' if source == 'dashboard' else source)
-                return {'id': row['id'], 'status': row['status'], 'due': due, 'check_at': check_at}
+            return self.update_promise_in(db, args, digest_at, source)
+
+    def update_promise_in(self, db, args, digest_at='08:30', source='assistant'):
+        """update_promise in the caller's transaction. source 'ai:<connection>': a connected AI's Done, Not needed or new
+        date, asked by the owner (ai_app.ai_tool_close_promise): as the dashboard's, its note the AI's words, the change
+        the AI's (change_log), and one that is a to-do now is closed through that to-do instead."""
+        row = db.execute('SELECT p.*,e.occurred_at made_at FROM promises p JOIN events e ON e.id=p.event_id WHERE p.id=?', (args.get('id'),)).fetchone()
+        if not row:
+            raise ValueError('Unknown promise id')
+        owner = source == 'dashboard' or source.startswith('ai:')  # the owner's own controls, or theirs through an AI
+        if row['status'] == 'carded' and source == 'dashboard' and args.get('status') in ('kept', 'dropped'):
+            return self.close_carded_promise(db, dict(row), args['status'])
+        status, reason = args.get('status'), ' '.join(str(args.get('reason') or '').split())[:200]
+        # A new date for a promise that is a to-do now moves both (move_promise): the same promise, never a second one
+        live_card = row['status'] == 'carded' and not status and args.get('due') and (owner or source == 'assistant') and promise_open_card(db, row)
+        if row['status'] != 'open' and not live_card:
+            raise ValueError('This promise is no longer open: its card is out, use looks_handled on that card' if row['status'] == 'carded' else 'This promise is no longer open')
+        if source == 'assistant':
+            place_promise(db, row['id'], todo_areas.said(args, getattr(self, 'accounts', None) or []))
+        by = 'owner' if source == 'dashboard' else source
+        if status in ('kept', 'dropped'):
+            if source == 'assistant' and len(reason) < 3:
+                raise ValueError('Say in a few words what shows it kept or no longer needed (reason), with the event_ids')
+            note = reason or ('Done' if status == 'kept' else 'Not needed') + ' (you)'
+            change_log.change(db, 'promises', (row['id'],), {'note': note}, now(), by)  # kept first
+            db.execute('UPDATE promises SET status=?,note=?,updated_at=? WHERE id=?', (status, note, now(), row['id']))
+            promise_logged(db, row['id'], status, source, args.get('event_ids') or ())
+            return {'id': row['id'], 'status': status, 'note_before': row['note']}  # note_before: what Undo puts back (reopen_promise)
+        if args.get('due') and (owner or source == 'assistant'):
+            try:
+                due = dt.date.fromisoformat(str(args['due'])[:10]).isoformat()
+            except ValueError:
+                raise ValueError('due must be YYYY-MM-DD') from None
+            newer = None
+            if args.get('event_id') is not None:
+                newer = db.execute('SELECT id,occurred_at FROM events WHERE id=? AND deleted=0', (args['event_id'],)).fetchone()
+                if not newer:
+                    raise ValueError('event_id is the newer message that gave the new date')
+            note = reason or row['note'] if owner else reason or None
+            check_at = self.move_promise(db, dict(row), due, newer['id'] if newer else None, digest_at, note, by)
+            return {'id': row['id'], 'status': row['status'], 'due': due, 'check_at': check_at}
         raise OwnerError("Update a promise with status 'kept' or 'dropped' and a reason, or with a new due date")
+
+    def reopen_promise(self, db, promise_id, note=None, source='dashboard'):
+        """Undo on a promise marked done or not needed (the dashboard's toast, or Undo in Activity on an AI's): open
+        again, with the note it had (note), checked on its day as before. One that became a to-do is reopened on that
+        to-do (Reopen or Undo there), so the two never disagree. Returns {'id', 'status'}."""
+        row = db.execute('SELECT id,status FROM promises WHERE id=?', (promise_id,)).fetchone()
+        if not row:
+            raise ValueError('Unknown promise id')
+        note = ' '.join(str(note).split())[:200] or None if note is not None else None
+        if row['status'] not in ('kept', 'dropped'):
+            raise OwnerError('This promise is open already' if row['status'] == 'open' else 'Its to-do has it: reopen the to-do')
+        change_log.change(db, 'promises', (row['id'],), {'note': note}, now(), 'owner' if source == 'dashboard' else source)  # kept first
+        db.execute("UPDATE promises SET status='open',note=?,updated_at=? WHERE id=?", (note, now(), row['id']))
+        promise_logged(db, row['id'], 'reopened', source)
+        return {'id': row['id'], 'status': 'open'}
 
     def move_promise(self, db, row, due, event_id=None, digest_at='08:30', note=None, by='review'):
         """A promise given a new date (a later message rescheduled it, or the owner on the dashboard): its date and when
