@@ -7,7 +7,7 @@
 // owner wrote last.
 // A lazy part (dashboard_parts.LAZY 'inbox'), loaded when the tab opens (shell-page-head.js).
 const ib={show:'all',channel:'',channels:[]};
-const IB_IN={list:'#ib-list',item:'.ib-item',row:'.ib-row',what:'.ib-what'};  // what inbox-split.js finds in the list
+const IB_IN={list:'#ib-list',item:'.ib-item',row:'.ib-row',what:'.ib-what',bar:'#ib-bar'};  // what inbox-split.js and inbox-fresh.js find
 const IB_SHOW=[['all','All'],['me','Waiting on me'],['them','Waiting on them']];
 // Work or Personal: the sidebar's own filter (scopeFilter), as To-dos has it
 const ibArea=()=>scopeFilter==='work'||scopeFilter==='personal'?scopeFilter:'';
@@ -30,7 +30,7 @@ function inboxView(fresh){const v=$('#conversations');if(!v)return;if(fresh)page
  if(!v.firstChild)setHTML(v,html`<div class="ib-bar" id="ib-bar"></div><div id="ib-list"></div>`);ibBar();
  const p=pager(key,ibLoad,ibRow);const list=$('#ib-list');
  if(list.dataset.key!==key){list.dataset.key=key;setHTML(list,pagerSlot(key,t(ib.show==='all'?'No conversations yet.':'No one waiting.'),'ib-list'))}
- pagerMount(list);if(!p.items.length&&p.next!=null&&!p.busy)pagerMore(key);lazyRun('ibsplit',ibSplit)}  // wide: the list and the open one side by side
+ pagerMount(list);if(!p.items.length&&p.next!=null&&!p.busy)pagerMore(key);lazyRun('ibsplit',ibSplit);lazyRun('ibfresh',ibFreshStart)}  // live, with Checked … and Check now (inbox-fresh.js)  // wide: the list and the open one side by side
 // A filter changed: the list starts over from the newest
 function ibPick(k,v){if(ib[k]===v)return;ib[k]=v;pagerDrop('inbox');inboxView()}
 document.addEventListener('click',e=>{const b=e.target.closest('#conversations [data-ib-show]');if(b)ibPick('show',b.dataset.ibShow);
