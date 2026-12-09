@@ -1,55 +1,57 @@
 ---
 title: Gmail
 area: connections
-summary: Lê seus e-mails e prepara respostas no seu estilo. Só envia um e-mail depois da sua aprovação.
+summary: Lê seus e-mails e escreve rascunhos de resposta no seu estilo. Só envia um e-mail depois da sua aprovação.
 covers: connector:gmail
 code: onboarding.py, google_api.py, next_actions.py
 site: Connect Google, Mail and Calendar, Disconnect, Sign in with Google, Use your own app
 order: 10
-translated: e7ded62932a048af
+translated: 49def3a68bd6bd92
 ---
-## O que ela lê
+## O que lê
 
-Todos os seus e-mails: os dos últimos 7 dias quando você conecta a conta e, depois, todas as mensagens novas, recebidas e enviadas. Os e-mails novos chegam à sua Machine em cerca de um minuto. Os e-mails que você envia também são considerados, para que ela aprenda como você escreve e o que prometeu.
+Todos os seus e-mails: os dos últimos 7 dias quando você conecta e, depois, todos os novos, enviados e recebidos. Os novos e-mails chegam à sua Machine em cerca de um minuto. Os e-mails que você envia também são considerados, para que ela aprenda como você escreve e o que prometeu.
 
-Os e-mails de Promoções, newsletters, Atualizações e Fóruns são analisados rapidamente primeiro: remetente, assunto e algumas palavras, vários de uma vez. Quando algum importa, ele é lido por completo e pode virar uma tarefa. Nada passa sem ser visto.
+E-mails de promoções, newsletters, Atualizações e Fóruns são analisados rapidamente primeiro: remetente, assunto e algumas palavras, vários de uma vez. Quando algum é importante, ele é lido por completo e pode virar uma tarefa. Nada passa despercebido.
 
-## O que ela pode enviar
+Uma reação com emoji do Gmail aparece como um pequeno emoji abaixo do e-mail ao qual reage, e não como um e-mail separado. Nunca precisa de resposta e nunca vira uma tarefa.
 
-Um e-mail a partir de uma tarefa, e somente depois da sua aprovação. **Fazer** prepara um rascunho; **Revisar e enviar** abre o rascunho para você editar, e nada é enviado até você pressionar **Enviar agora**. **Fazer login com o Google** também pede autorização ao Google para enviar e-mails. No seu próprio computador, usando seu próprio app, o acesso é somente para leitura até você configurar o envio.
+## O que pode enviar
 
-Em **De**, durante a revisão, há um seletor quando o Gmail permite que essa caixa de e-mail envie mensagens como um alias seu (marcado como **Meus** em **Configurações**, [Seus endereços](settings.md#your-addresses)). Uma resposta a um e-mail recebido nesse alias começa por ele; um novo e-mail começa pelo endereço da sua caixa de e-mail. Logo antes do envio, o Gmail é consultado novamente: se não confirmar o endereço, nada é enviado.
+Um e-mail criado a partir de uma tarefa, e só depois da sua aprovação. **Fazer** prepara um rascunho; **Revisar e enviar** abre o rascunho pronto para edição, e nada é enviado até você pressionar **Enviar agora**. **Fazer login com Google** também solicita ao Google permissão para enviar. Ao usar seu próprio app no seu computador, o login permite apenas a leitura até você configurar o envio por conta própria.
 
-Uma resposta vai para a conversa do e-mail ao qual responde. Se ela for enviada por outra das suas caixas de e-mail, diferente daquela que recebeu a mensagem, a tarefa avisa antes do envio. Mesmo assim, a resposta vai para a conversa original.
+A opção **De** durante a revisão é um seletor que aparece quando o Gmail permite enviar e-mails desta caixa de entrada como um alias seu, marcado como **Meus** nas Configurações, em [Seus endereços](settings.md#your-addresses). Uma resposta a um e-mail recebido nesse alias é enviada por ele; um novo e-mail é enviado pelo endereço da sua caixa de entrada. Logo antes do envio, o Gmail é consultado novamente. Se ele não confirmar o endereço, nada é enviado.
 
-Depois que uma resposta é enviada, a conversa sai da caixa de entrada e recebe o marcador **Adiados** por alguns dias (3, a menos que a tarefa indique outro prazo). Depois, ela volta, ou antes, se alguém responder. Ela nunca fica fora da caixa de entrada depois do prazo da tarefa: volta no dia útil anterior e, se vence hoje, permanece na caixa de entrada. A revisão avisa você antes do envio. Isso acontece na sua caixa de e-mail: uma resposta que apenas promete fazer o trabalho mantém a tarefa aberta.
+Uma resposta é adicionada à conversa do e-mail ao qual responde. Se for enviada de outra das suas caixas de entrada, e não daquela em que o e-mail chegou, a tarefa avisa antes do envio. Mesmo assim, a resposta aparece na conversa original.
+
+Depois que uma resposta é enviada, a conversa sai da caixa de entrada e fica com o marcador **Adiados** por alguns dias (3, a menos que a tarefa indique outro prazo). Depois, ela volta, ou antes, se alguém responder. Ela nunca fica fora da caixa de entrada depois do prazo da tarefa: volta no dia útil anterior. Se vence hoje, fica na caixa de entrada. A revisão avisa antes do envio. Essa é a sua caixa de entrada: uma resposta que apenas promete fazer o trabalho não conclui a tarefa.
 
 ## Conectar
 
 Em uma Machine hospedada:
 
 1. Abra sua página de configuração em app.themachine.computer/setup.
-2. Em **E-mail e agenda**, pressione **Conectar Google** e faça login. Na tela do Google, aparece o nome Salesflare, que desenvolve The Machine.
-3. O Gmail e o Google Agenda são conectados juntos.
+2. Em **E-mail e agenda**, pressione **Conectar Google** e faça login. Na tela do Google, Salesflare aparece como responsável pela The Machine.
+3. O Gmail e o Google Calendar são conectados juntos.
 
-Se você se cadastrou com o Google e autorizou o Gmail e o Agenda nessa tela, eles se conectam automaticamente. O envio só acontece quando você pressiona **Enviar**.
+Se você se cadastrou com o Google e permitiu o acesso ao Gmail e ao Calendar nessa tela, eles se conectam automaticamente. Um e-mail só é enviado quando você pressiona Enviar.
 
-Ou, no painel: **Conexões**, **E-mail**, escolha Gmail e pressione **Fazer login com o Google**. Quando terminar, você volta ao painel.
+Ou, no painel: **Conexões**, **E-mail**, escolha Gmail e pressione **Fazer login com Google**. Quando terminar, você volta ao painel.
 
-No seu próprio computador, depois que ele estiver [conectado à sua conta](friends.md#a-machine-on-your-own-computer):
+No seu computador, depois que sua Machine estiver [conectada à sua conta](friends.md#a-machine-on-your-own-computer):
 
 1. No painel, abra **Conexões**, depois **E-mail**, e escolha Gmail.
-2. Pressione **Fazer login com o Google** e entre na conta na guia que abrir. O Gmail e o Google Agenda são conectados juntos.
+2. Pressione **Fazer login com Google** e faça login na aba que abrir. O Gmail e o Google Calendar são conectados juntos.
 
-Se o computador não estiver conectado à sua conta ou se você estiver usando seu próprio cliente OAuth do Google, abra **Usar seu próprio app** nessa tela ou execute `assistant connect gmail`. Pressione **Abrir o Google**, faça login e cole o endereço para o qual o Google redirecionar você. O Google Agenda da mesma conta também será conectado.
+Se sua Machine não estiver conectada ou você estiver usando seu próprio cliente OAuth do Google, abra **Usar seu próprio app** nessa tela ou execute `assistant connect gmail`. Pressione **Abrir o Google**, faça login e cole o endereço para o qual o Google redirecionar você. O Google Calendar da mesma conta também será conectado.
 
-Talvez um administrador do Google Workspace precise permitir o app primeiro, no Admin Console.
+Talvez um administrador do Google Workspace precise permitir o app primeiro no Admin console.
 
 ## Remover
 
-- Em uma Machine hospedada: pressione **Desconectar** ao lado do endereço na página de configuração. Isso remove o Gmail e o Agenda dessa conta, e sua Machine apaga os dados de login. Suas outras Machines continuam com os próprios dados. No painel, **Desconectar ↗**, em Conexões, leva você até lá. **Reconectar** nessa página permite fazer login novamente sem sair do painel.
-- No seu próprio computador: abra **Conexões**, selecione Gmail, **Detalhes** e depois **Desconectar**. A leitura é interrompida. O que já foi importado permanece. Quando nenhum outro serviço usa esse login do Google, ela apaga os dados de login. Suas outras Machines continuam com os próprios dados.
+- Em uma Machine hospedada: pressione **Desconectar** ao lado do endereço na sua página de configuração. Isso remove o Gmail e o Calendar desse endereço, e sua Machine esquece o login. Suas outras Machines mantêm os próprios logins. No painel, **Desconectar ↗** em Conexões leva você até lá. **Reconectar** nessa página permite fazer login novamente sem sair do painel.
+- No seu computador: abra **Conexões**, selecione Gmail, **Detalhes** e **Desconectar**. A leitura é interrompida. O que já foi importado continua lá. Quando nenhum outro serviço usar esse login do Google, ele será esquecido. Suas outras Machines mantêm os próprios logins.
 
 ## Desinstalar no Google
 
-Na sua Conta do Google, abra Segurança e depois Suas conexões com apps e serviços de terceiros. Remova Salesflare (Fazer login com o Google ou hospedada) ou seu próprio app.
+Na sua Conta do Google, abra Segurança, depois Suas conexões com apps e serviços de terceiros, e remova Salesflare (Fazer login com Google ou hospedado) ou seu próprio app.
