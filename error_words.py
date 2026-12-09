@@ -48,7 +48,7 @@ SAFE_WORDS |= set('''execute valid selector constant time match pattern register
 # the source raises it, so its words alone ("inbox") and anything else next to them still go. tests/test_error_codes.py
 # reads every code in the source and says which belong here.
 CODES = set('''auth.test salesflare_invalid_meetings salesflare_meetings_limit leaddelta_error_answer leaddelta_repeated_page caldav caldav_auth_failed caldav_bad_answer caldav_failed caldav_no_calendar caldav_not_configured
-caldav_not_found caldav_password_missing caldav_plaintext_refused caldav_rate_limited caldav_redirect_refused
+caldav_not_found moved_on caldav_password_missing caldav_plaintext_refused caldav_rate_limited caldav_redirect_refused
 caldav_tls_failed caldav_too_big caldav_unreachable call_log calendar_plaintext_refused code_wrong conversations.info conversations.members
 docs_drive_kind docs_edit_unsupported docs_file_kind docs_files_not_granted docs_find_empty docs_sheets docs_slides
 docs_google_broker_not_configured docs_not_connected docs_writes_unsupported

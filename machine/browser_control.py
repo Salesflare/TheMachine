@@ -79,10 +79,6 @@ NOT_HERE = "Not in the owner's Chrome"
 SCHEMA_FILE = Path(__file__).resolve().parent.parent / 'extension' / 'cdp-schema.js'
 SCHEMA = json.loads(re.search(r'^// schema: begin\n(.*)^// schema: end$', SCHEMA_FILE.read_text(encoding='utf-8'), re.S | re.M)[1])
 WEB = ('http', 'https', 'ws', 'wss')
-# A query value under these names never crosses (extension/control.js SECRET_PARAMS, the same list)
-SECRET_PARAMS = re.compile(r'(?:access_token|id_token|refresh_token|token|code|auth|key|apikey|api_key|password|pass|pwd|session|sessionid|sid|'
-                           r'jwt|oauth_token|oauth_verifier|magic|signature|sig|otp|ticket|state|nonce|credential|secret|saml(?:response|request)|'
-                           r'x-(?:amz|goog)-[a-z-]+|.*(?:token|_key|password|secret|signature))')
 UPGRADING = threading.BoundedSemaphore(UPGRADES)
 
 _lock = threading.RLock()
@@ -112,12 +108,26 @@ def _secret_fragment(text):
     return '=' in text or any(_key_part(p) for p in text.split('/')) or sensitive_route('/' + text.lstrip('!/'))
 
 
+def _query_value(key, value):
+    """A query value that may cross: under a name the table keeps, never an address, a path or a key."""
+    plain = decoded(value)
+    return decoded(key).lower() in SCHEMA['query_values'] and not token_like(plain) and not re.search(r'[/\\:@]', plain)
+
+
+_IN_TEXT = re.compile(r'[A-Za-z][A-Za-z0-9+.-]*://[^\s"\'<>`]+')
+
+
+def shown_text(text):
+    """A message as it may cross: every address in it as shown_url shows it."""
+    return _IN_TEXT.sub(lambda m: shown_url(m[0]), text)
+
+
 def shown_url(url):
     """An address as a DevTools client sees it (extension/control.js shownUrl, the same rules, extension/tests/
     cdp-cases.json): where it is, never the keys that open it. Absolute, scheme-relative (//host/...) and relative
-    (/path, path) alike. No user or password; a query value under a secret's name (SECRET_PARAMS) or that looks like a
-    key (token_like) is left empty, its name kept, a bare key goes; a fragment with a value, a key or a sign-in route
-    in it goes. A path part that looks like a key ends the address there; a sign-in, reset, invite or payment route
+    (/path, path) alike. No user or password; of the query only the names, but a value the table keeps (query_values:
+    a search's words, a page number) that holds no address, path or key (a return address, ?next=%2Fr%2F..., never
+    crosses), and a bare key goes; a fragment with a value, a key or a sign-in route in it goes. A path part that looks like a key ends the address there; a sign-in, reset, invite or payment route
     (sensitive_route) shows only its site. Of any other scheme only its name (data:, mailto:, javascript:), but
     about:blank and about:srcdoc; a blob: address by the one inside it."""
     text = ('' if url is None else str(url)).strip()
@@ -142,10 +152,10 @@ def shown_url(url):
     for part in (p for p in query.split('&') if p):
         key, sep, value = part.partition('=')
         if not sep:
-            if not _key_part(part):
+            if re.fullmatch(r'[\w.-]{1,40}', part, re.A) and not _key_part(part):  # a flag (?edit): never a path or a key
                 kept.append(part)
             continue
-        kept.append(key + '=' + ('' if SECRET_PARAMS.fullmatch(decoded(key)) or token_like(urllib.parse.unquote(value)) else value))
+        kept.append(key + '=' + (value if _query_value(key, value) else ''))
     query = '&'.join(kept)
     return site + path + ('?' + query if query else '') + ('#' + fragment if fragment and not _secret_fragment(fragment) else '')
 
@@ -186,6 +196,8 @@ def shaped(kind, value):
         return shaped(SCHEMA['defs'][kind[1:]], value) if kind[1:] in SCHEMA['defs'] else _DROP
     if kind == 'url':
         return shown_url(value) if isinstance(value, str) else _DROP
+    if kind == 'text':
+        return shown_text(value) if isinstance(value, str) else _DROP
     if kind == 'fragment':
         return ('' if _secret_fragment(value[1:] if value.startswith('#') else value) else value) if isinstance(value, str) else _DROP
     if kind == 'headers' and isinstance(value, list):
@@ -231,10 +243,9 @@ def event_params(method, value):
 
 
 def sent_params(method, given):
-    """A command's params as they reach the tab: only those the table names for it (all, for the others)."""
+    """A command's params as they reach the tab: only those the table names for it (none for a command it doesn't)."""
     params = given if isinstance(given, dict) else {}
-    names = SCHEMA['params'].get(method)
-    return params if names is None else {n: params[n] for n in names if n in params}
+    return {n: params[n] for n in SCHEMA['params'].get(method, ()) if n in params}
 
 
 def bound_writes(sock):

@@ -80,7 +80,7 @@ class Machine(unittest.TestCase):
 
     def paired(self, label):
         code = bh.new_code(self.store, 'browser')
-        device, token, account = bh.pair(self.store, CONFIG, code, label)
+        device, token, account, _ = bh.pair(self.store, CONFIG, code, label)
         self.assertEqual(account, 'browser')
         return device, token
 
@@ -483,6 +483,20 @@ class Upload(unittest.TestCase):
         self.assertEqual(self.post(batch(visit(at=AT_MS + 1)), owner=False, token=answer['token'], route='browser'), (200, {'accepted': 1, 'left_out': 0}))
         self.assertEqual(self.post(pair, pairing=True, owner=False, token=answer['token'], route='browser'), (403, {'error': 'Unauthorized'}))
 
+    def test_pairing_with_a_yes_to_browsing_gives_its_own_key_and_later_only_with_a_new_code(self):
+        status, answer = self.post(json.dumps({'code': bh.new_code(self.app.store, 'browser'), 'control': True}).encode(), pairing=True)
+        self.assertEqual(status, 200)
+        self.assertTrue(bh.TOKEN.fullmatch(answer['control']))
+        self.assertNotEqual(answer['control'], answer['token'])
+        self.assertEqual(self.post(batch(visit()), token=answer['control'])[0], 401)  # browsing's key sends no history
+        history = self.post(json.dumps({'code': bh.new_code(self.app.store, 'browser')}).encode(), pairing=True)[1]
+        self.assertNotIn('control', history)
+        later = json.dumps({'code': bh.new_code(self.app.store, 'browser'), 'control': True, 'token': history['token']}).encode()
+        self.assertEqual(self.post(later, pairing=True, owner=False), (403, {'error': 'Unauthorized'}))  # the owner's yes, signed in
+        status, turned = self.post(later, pairing=True)
+        self.assertEqual((status, turned['id'], turned['token']), (200, history['id'], history['token']))
+        self.assertTrue(bh.TOKEN.fullmatch(turned['control']))
+
     def test_one_token_header_only(self):
         code = bh.new_code(self.app.store, 'browser')
         token = self.post(json.dumps({'code': code}).encode(), pairing=True)[1]['token']
@@ -532,7 +546,7 @@ class Actions(unittest.TestCase):
         self.assertEqual(self.act('browser_history_pair', {})['account'], 'browser-2')
         self.assertEqual([a['id'] for a in self.app.config['accounts']], ['browser', 'browser-2'])
         config = self.app.config
-        device, _, _ = bh.pair(self.app.store, config, self.act('browser_history_pair', {})['code'], 'Chrome')
+        device, _, _, _ = bh.pair(self.app.store, config, self.act('browser_history_pair', {})['code'], 'Chrome')
         self.act('browser_history_remove', {'id': device})
         with self.app.store.connect() as db:
             self.assertEqual(bh.browsers(db), [])

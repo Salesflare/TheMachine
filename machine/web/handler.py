@@ -1287,14 +1287,16 @@ def make_handler(app):
                     if not isinstance(request, dict):
                         raise ValueError('pairing')
                     try:
-                        device, token, account = browser_history.pair(app.store, app.config, request.get('code'), request.get('label'),
-                                                                      request.get('control') is True)
+                        given = request.get('token')  # a browser paired for its history only, turning browsing on
+                        device, token, account, control = browser_history.pair(
+                            app.store, app.config, request.get('code'), request.get('label'), request.get('control') is True,
+                            given if isinstance(given, str) else None)
                     except browser_history.Refused as refused:
                         if refused.status == 401:
                             browser_history.refuse_unknown(browser_history.UNKNOWN, 'unknown_code')
                         raise
                     self.output(200, {'id': device, 'token': token, 'account': account, 'batch_max': browser_history.OPS_MAX,
-                                      'heartbeat_seconds': browser_history.HEARTBEAT_SECONDS})
+                                      'heartbeat_seconds': browser_history.HEARTBEAT_SECONDS, **({'control': control} if control else {})})
                     return
                 taken = browser_history.accept(app.store, app.config, token, body, device)
                 if hasattr(app, 'collector_wake'):  # read at once: the browsers push, nothing polls them often
@@ -1309,8 +1311,8 @@ def make_handler(app):
                 self.output(503, {'error': 'busy', 'retry_after': 60})
 
         def browser_control(self):
-            """The Machine for Chrome's one connection (machine/browser_control.py): an upgrade with its device token as
-            the second subprotocol, over the owner's sign-in or, on a hosted Machine, the token alone as the gate passed
+            """The Machine for Chrome's one connection (machine/browser_control.py): an upgrade with its browsing key (never
+            its history token: browser_history.pair) as the second subprotocol, over the owner's sign-in or, on a hosted Machine, the token alone as the gate passed
             it on (as the uploads, browser_upload). Never a web page's (an extension's Origin or none). Nothing from the
             request is logged."""
             origin = self.headers.get('Origin') or ''
@@ -1324,21 +1326,17 @@ def make_handler(app):
                 self.output(426, {'error': 'upgrade'})
                 return
             try:
-                device = browser_history.admit(app.store, app.config, token)
+                device = browser_history.admit(app.store, app.config, token, control=True)
             except browser_history.Refused as refused:
                 self.close_connection = True
                 self.output(refused.status, {'error': refused.reason})
                 return
-            if not device['control']:  # paired for its history only: browsing waits for the person's yes in it
-                self.close_connection = True
-                self.output(403, {'error': 'no_control'})
-                return
 
             def still():
                 with app.store.connect() as db:
-                    found = browser_history.device_for(db, token)
+                    found = browser_history.device_for(db, token, control=True)
                 account = browser_history.app_account(app.config)
-                return bool(found) and bool(account) and account['id'] == found['account_id'] and bool(found['control'])
+                return bool(found) and bool(account) and account['id'] == found['account_id']
             self.close_connection = True
             begun = time.monotonic()
             try:

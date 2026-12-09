@@ -486,7 +486,7 @@ class Guards(Base):
         ext = self.extension(tabs=(7,))
         signed = 'https://files.example/download?token=FIXTURE&name=report.pdf'
         status, opened = self.http('/json/new?' + signed, 'PUT')
-        self.assertEqual((status, opened['url']), (200, 'https://files.example/download?token=&name=report.pdf'))
+        self.assertEqual((status, opened['url']), (200, 'https://files.example/download?token=&name='))
         self.assertNotIn('FIXTURE', json.dumps(self.http('/json/list')[1]))
         client = self.socket()
         self.call(client, 'Target.setAutoAttach', {'autoAttach': True, 'waitForDebuggerOnStart': False, 'flatten': True})
@@ -515,6 +515,12 @@ class Guards(Base):
         for method in cases['refused']:
             self.assertFalse(bc.allowed(method), method)
         self.assertNotIn('FIXTURE', json.dumps([c['shown'] for c in cases['events'] + cases['results']] + [u[1] for u in cases['urls']]))
+        # Every command names its params; one the table doesn't name sends none (never all of them)
+        self.assertEqual(set(bc.SCHEMA['params']), set(bc.SCHEMA['commands']))
+        self.assertEqual(bc.sent_params('Page.unlisted', {'url': 'https://a.example/'}), {})
+        # A return address in a query value never crosses, encoded or not; only the table's names keep a value
+        for url in ('https://app.example/start?next=%2Fr%2F7d2c1f9e-3b4a-4c5d-8e6f-0a1b2c3d4e5f%2F', '/done?continue=https://app.example/r/x'):
+            self.assertNotIn('/r/', bc.shown_url(url).partition('?')[2], url)
         # and through the switch: an event, an answer, a command's params
         ext = self.extension(tabs=(7,))
         client = self.socket()
@@ -659,6 +665,13 @@ class Borrowing(unittest.TestCase):
         self.assertEqual(app_browser.BrowserApp.borrow_for_signins(runner, waits, set()), [])  # another run is going
         with store.connect() as db:
             db.execute("UPDATE preparations SET status='done' WHERE job_id='j3'")
+        # A refusal tab an earlier run of s2 opened (task_tabs counts those) says nothing about its blocked run j2
+        runner.signin_tabs_of = lambda task, job, page, found: ({'T1'} if task == 's1' else {'T2'}, list(found))
+        runner.signin_created = {}
+        self.assertEqual(app_browser.BrowserApp.borrow_for_signins(runner, waits, set()), [])
+        # Nor one the dialog made for j2 that is closed now, while another refusal tab is open
+        runner.signin_created = {'s2': ('j2', 'T9')}
+        self.assertEqual(app_browser.BrowserApp.borrow_for_signins(runner, waits, set()), [])
         # A refusal tab the dialog only found (another task's) says nothing about s2
         runner.signin_opened, runner.signin_created = {'s2': 'T3'}, {}
         self.assertEqual(app_browser.BrowserApp.borrow_for_signins(runner, waits, set()), [])
@@ -724,7 +737,7 @@ class Upgrade(unittest.TestCase):
         bh.UNKNOWN.seen.clear()
         self.addCleanup(bh.UNKNOWN.seen.clear)
         code = bh.new_code(self.app.store, 'browser')
-        self.token = bh.pair(self.app.store, CONFIG, code, 'Chrome', control=True)[1]
+        self.token = bh.pair(self.app.store, CONFIG, code, 'Chrome', control=True)[3]
         bc.reset()
         self.addCleanup(bc.reset)
 
@@ -769,18 +782,35 @@ class Upgrade(unittest.TestCase):
         bh.revoke(self.app.store)
         self.assertEqual(self.open(owner=False, route='browser')[0], (401, {'error': 'unknown_browser'}))
 
-    def test_a_browser_paired_for_its_history_only_waits_for_the_persons_yes(self):
-        history = bh.pair(self.app.store, CONFIG, bh.new_code(self.app.store, 'browser'), 'Chrome')[1]
-        self.assertEqual(self.open(token=history)[0], (403, {'error': 'no_control'}))
+    def test_a_browser_paired_for_its_history_only_browses_only_with_a_new_code_and_its_own_key(self):
+        _, history, _, none = bh.pair(self.app.store, CONFIG, bh.new_code(self.app.store, 'browser'), 'Chrome')
+        self.assertIsNone(none)
+        self.assertEqual(self.open(token=history)[0], (401, {'error': 'unknown_browser'}))
         with self.app.store.connect() as db:
             device = bh.device_for(db, history)
+        # Its history token never turns browsing on, and never opens the connection
         bh.accept(self.app.store, CONFIG, history, json.dumps({'ops': [], 'control': True}).encode(), device)
-        (status, _), served = self.open(token=history)
-        self.assertEqual((status, served[0][1]), (101, True))
-        bh.accept(self.app.store, CONFIG, history, json.dumps({'ops': [], 'control': False}).encode(), device)
-        self.assertEqual(self.open(token=history)[0], (403, {'error': 'no_control'}))
+        self.assertEqual(self.open(token=history)[0], (401, {'error': 'unknown_browser'}))
         with self.app.store.connect() as db:
-            self.assertFalse(bh.device_for(db, history)['control'])  # a live connection's still() says no too
+            self.assertFalse(bh.device_for(db, history)['control'])
+        # The paired browser's own token does nothing without a code; a used or made-up code neither
+        for code in ('ABCD-EFGH', None):
+            with self.assertRaises(bh.Refused):
+                bh.pair(self.app.store, CONFIG, code, 'Chrome', control=True, token=history)
+        with self.assertRaises(bh.Refused):  # a code turns browsing on only for a yes
+            bh.pair(self.app.store, CONFIG, bh.new_code(self.app.store, 'browser'), 'Chrome', control=False, token=history)
+        # A new code from the owner, with its token: the same browser gets browsing's own key
+        same, again, _, key = bh.pair(self.app.store, CONFIG, bh.new_code(self.app.store, 'browser'), 'Chrome', control=True, token=history)
+        self.assertEqual((same, again), (device['id'], history))
+        self.assertNotEqual(key, history)
+        (status, _), served = self.open(token=key)
+        self.assertEqual((status, served[0][1]), (101, True))
+        self.assertEqual(self.open(token=history)[0], (401, {'error': 'unknown_browser'}))  # never the history token
+        # Its history token turns browsing off: that key ends, for good
+        bh.accept(self.app.store, CONFIG, history, json.dumps({'ops': [], 'control': False}).encode(), device)
+        self.assertEqual(self.open(token=key)[0], (401, {'error': 'unknown_browser'}))
+        bh.accept(self.app.store, CONFIG, history, json.dumps({'ops': [], 'control': True}).encode(), device)
+        self.assertEqual(self.open(token=key)[0], (401, {'error': 'unknown_browser'}))
         with self.assertRaises(bh.Refused):
             bh.accept(self.app.store, CONFIG, history, json.dumps({'ops': [], 'control': 'yes'}).encode(), device)
 
@@ -816,8 +846,8 @@ class OverTheWire(unittest.TestCase):
         bh.LIMITS.seen.clear()
         bh.UNKNOWN.seen.clear()
         self.addCleanup(bh.UNKNOWN.seen.clear)
-        self.token = bh.pair(self.store, CONFIG, bh.new_code(self.store, 'browser'), 'Chrome', control=True)[1]
-        self.elsewhere = bh.pair(other, CONFIG, bh.new_code(other, 'browser'), 'Chrome', control=True)[1]
+        self.token = bh.pair(self.store, CONFIG, bh.new_code(self.store, 'browser'), 'Chrome', control=True)[3]
+        self.elsewhere = bh.pair(other, CONFIG, bh.new_code(other, 'browser'), 'Chrome', control=True)[3]
         bc.reset()
         self.addCleanup(bc.reset)
         app = object.__new__(machine_main.App)

@@ -145,7 +145,7 @@ class Moving(unittest.TestCase):
         config = json.loads(self.config.read_text())
         config['accounts'].append(account)
         self.config.write_text(json.dumps(config))
-        device, token, _ = bh.pair(store, config, bh.new_code(store, 'browser'), 'Chrome')
+        device, token, _, _ = bh.pair(store, config, bh.new_code(store, 'browser'), 'Chrome')
         visit = {'id': 'o1', 'op': 'visit', 'url': 'https://www.example.com/hiking-trails', 'title': 'Hiking trails', 'at_ms': 1_796_040_000_000,
                  'transition': 'link'}
         for body in ([visit], [{**visit, 'url': 'https://www.example.com/waiting-room', 'at_ms': visit['at_ms'] + 1000}]):

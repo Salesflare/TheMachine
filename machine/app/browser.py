@@ -524,7 +524,7 @@ class BrowserApp:
     def borrow_for_signins(self, waits, done):
         """The owner prefers the Machine's own browser but has The Machine for Chrome on: a task blocked because the site
         refused the Machine's browser's sign-in carries on in their Chrome, once per blocked run (machine/browser_control.py
-        borrow). The sign-in is refused only when one of the task's tabs shows the site's refusal page (signin_rejected),
+        borrow). The sign-in is refused only when the tab its sign-in dialog opened for that blocked run shows the site's refusal page (signin_rejected),
         never from what the run wrote; anything else stays the owner's sign-in to do here. Only while no other run is
         going, and only for the retry this starts: the owner's Chrome stands in while that run goes, and is given back
         when it ends, is canceled or replaced (borrow_run). Returns the tasks it carried on."""
@@ -538,10 +538,11 @@ class BrowserApp:
         except Exception:  # no browser right now: look again later
             return []
         created = self.__dict__.setdefault('signin_created', {})
-        def rejected(task, job, page):  # on this blocked run's own tabs, or one its dialog made for it: never a tab it only found
+        def rejected(task, job, page):
+            # Only a live tab the sign-in dialog made for this exact blocked run: never one the dialog only found, nor
+            # one a run of the task opened (task_tabs counts the earlier runs' tabs too, which say nothing of this one)
             made = created.get(task)
-            own = self.signin_tabs_of(task, job, page, tabs)[0] | ({made[1]} if made and made[0] == job else set())
-            return any(t['id'] in own and signin_rejected(t['url']) for t in tabs)
+            return bool(made) and made[0] == job and any(t['id'] == made[1] and signin_rejected(t['url']) for t in tabs)
         borrowed, resumed = self.__dict__.setdefault('browser_borrowed', {}), []
         for task, job, _ in [w for w in waits if rejected(*w)][:1]:  # one at a time
             done.add(job)

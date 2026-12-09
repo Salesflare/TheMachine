@@ -5,7 +5,7 @@
   const SCHEMA =
 // schema: begin
 {
- "about": "What of the Machine's own tabs leaves the person's Chrome (extension/control.js) and what the Machine's switch passes on (machine/browser_control.py), one table for both: only these commands, with only these params where `params` names them; only these events; and of each result and event only these fields. Everything else is dropped. Taken from what OpenClaw's browser tool reads (scripts/browser_control_record.mjs). A field's kind: keep (as it is: ids, numbers, names, or the page's own content, like a screenshot or what a script returned), url (an address, absolute or relative, without its keys: shownUrl), fragment, headers (only those under `headers`: a body's type and size), attributes (an element's name and value pairs, address values without their keys), axproperties (the same for accessibility properties), false (always false: the extra-info events never leave), $name (a shape under defs), [shape] (a list of it).",
+ "about": "What of the Machine's own tabs leaves the person's Chrome (extension/control.js) and what the Machine's switch passes on (machine/browser_control.py), one table for both: only these commands, each with only the params `params` names for it (none for a command it doesn't name); only these events; and of each result and event only these fields. Everything else is dropped. Taken from what OpenClaw's browser tool sends and reads, recorded against a fenced Chromium. A field's kind: keep (as it is: ids, numbers, names, or the page's own content, like a screenshot or what a script returned), url (an address, absolute or relative, without its keys and with only the query values `query_values` names: shownUrl), fragment, text (a message: any address in it shown as url), headers (only those under `headers`: a body's type and size), attributes (an element's name and value pairs, address values as url), axproperties (the same for accessibility properties), false (always false: the extra-info events never leave), $name (a shape under defs), [shape] (a list of it).",
  "defs": {
   "frame": {
    "id": "keep",
@@ -37,7 +37,7 @@
   "response": {
    "url": "url",
    "status": "keep",
-   "statusText": "keep",
+   "statusText": "text",
    "headers": "headers",
    "mimeType": "keep",
    "remoteIPAddress": "keep",
@@ -63,7 +63,7 @@
    "className": "keep",
    "value": "keep",
    "unserializableValue": "keep",
-   "description": "keep",
+   "description": "text",
    "objectId": "keep",
    "preview": "keep"
   },
@@ -75,14 +75,14 @@
    "columnNumber": "keep"
   },
   "stackTrace": {
-   "description": "keep",
+   "description": "text",
    "callFrames": [
     "$callFrame"
    ]
   },
   "exceptionDetails": {
    "exceptionId": "keep",
-   "text": "keep",
+   "text": "text",
    "lineNumber": "keep",
    "columnNumber": "keep",
    "scriptId": "keep",
@@ -249,7 +249,7 @@
      "id": "keep",
      "url": "url",
      "userTypedURL": "url",
-     "title": "keep",
+     "title": "text",
      "transitionType": "keep"
     }
    ]
@@ -258,7 +258,7 @@
   "Page.navigate": {
    "frameId": "keep",
    "loaderId": "keep",
-   "errorText": "keep",
+   "errorText": "text",
    "isDownload": "keep"
   },
   "Page.navigateToHistoryEntry": {},
@@ -315,27 +315,19 @@
    "entry": {
     "source": "keep",
     "level": "keep",
-    "text": "keep",
-    "category": "keep",
-    "timestamp": "keep",
-    "url": "url",
-    "lineNumber": "keep",
-    "stackTrace": "$stackTrace",
-    "networkRequestId": "keep",
-    "workerId": "keep",
-    "args": [
-     "$remoteObject"
-    ]
+    "url": "url"
    }
   },
   "Network.loadingFailed": {
    "requestId": "keep",
    "timestamp": "keep",
    "type": "keep",
-   "errorText": "keep",
+   "errorText": "text",
    "canceled": "keep",
    "blockedReason": "keep",
-   "corsErrorStatus": "keep"
+   "corsErrorStatus": {
+    "corsError": "keep"
+   }
   },
   "Network.loadingFinished": {
    "requestId": "keep",
@@ -393,10 +385,10 @@
   },
   "Page.javascriptDialogOpening": {
    "url": "url",
-   "message": "keep",
+   "message": "text",
    "type": "keep",
    "hasBrowserHandler": "keep",
-   "defaultPrompt": "keep"
+   "defaultPrompt": "text"
   },
   "Page.lifecycleEvent": {
    "frameId": "keep",
@@ -476,35 +468,296 @@
   "xlink:href"
  ],
  "params": {
-  "Page.navigate": [
-   "url",
+  "Accessibility.disable": [],
+  "Accessibility.enable": [],
+  "Accessibility.getFullAXTree": [
    "frameId",
-   "transitionType"
+   "depth"
   ],
-  "Page.createIsolatedWorld": [
-   "frameId",
-   "worldName"
+  "Accessibility.queryAXTree": [
+   "backendNodeId",
+   "nodeId",
+   "objectId",
+   "accessibleName",
+   "role"
   ],
-  "Fetch.enable": [
-   "patterns",
-   "handleAuthRequests"
+  "DOM.describeNode": [
+   "nodeId",
+   "backendNodeId",
+   "objectId",
+   "depth",
+   "pierce"
+  ],
+  "DOM.disable": [],
+  "DOM.discardSearchResults": [
+   "searchId"
+  ],
+  "DOM.enable": [],
+  "DOM.getBoxModel": [
+   "nodeId",
+   "backendNodeId",
+   "objectId"
+  ],
+  "DOM.getContentQuads": [
+   "nodeId",
+   "backendNodeId",
+   "objectId"
+  ],
+  "DOM.getDocument": [
+   "depth",
+   "pierce"
+  ],
+  "DOM.getSearchResults": [
+   "searchId",
+   "fromIndex",
+   "toIndex"
+  ],
+  "DOM.performSearch": [
+   "query",
+   "includeUserAgentShadowDOM"
+  ],
+  "DOM.pushNodesByBackendIdsToFrontend": [
+   "backendNodeIds"
+  ],
+  "DOM.resolveNode": [
+   "nodeId",
+   "backendNodeId",
+   "executionContextId",
+   "objectGroup"
+  ],
+  "DOM.scrollIntoViewIfNeeded": [
+   "nodeId",
+   "backendNodeId",
+   "objectId",
+   "rect"
+  ],
+  "DOM.setAttributeValue": [
+   "nodeId",
+   "name",
+   "value"
+  ],
+  "Emulation.clearDeviceMetricsOverride": [],
+  "Emulation.setDeviceMetricsOverride": [
+   "width",
+   "height",
+   "deviceScaleFactor",
+   "mobile",
+   "screenWidth",
+   "screenHeight",
+   "screenOrientation",
+   "dontSetVisibleSize"
+  ],
+  "Emulation.setEmulatedMedia": [
+   "media",
+   "features"
+  ],
+  "Emulation.setFocusEmulationEnabled": [
+   "enabled"
+  ],
+  "Emulation.setLocaleOverride": [
+   "locale"
+  ],
+  "Emulation.setTimezoneOverride": [
+   "timezoneId"
+  ],
+  "Emulation.setTouchEmulationEnabled": [
+   "enabled",
+   "maxTouchPoints"
   ],
   "Fetch.continueRequest": [
    "requestId"
+  ],
+  "Fetch.continueWithAuth": [
+   "requestId",
+   "authChallengeResponse"
+  ],
+  "Fetch.disable": [],
+  "Fetch.enable": [
+   "patterns",
+   "handleAuthRequests"
   ],
   "Fetch.failRequest": [
    "requestId",
    "errorReason"
   ],
-  "Fetch.continueWithAuth": [
-   "requestId",
-   "authChallengeResponse"
-  ]
+  "IO.close": [
+   "handle"
+  ],
+  "IO.read": [
+   "handle",
+   "offset",
+   "size"
+  ],
+  "Input.dispatchDragEvent": [
+   "type",
+   "x",
+   "y",
+   "data",
+   "modifiers"
+  ],
+  "Input.dispatchKeyEvent": [
+   "type",
+   "modifiers",
+   "text",
+   "unmodifiedText",
+   "code",
+   "key",
+   "windowsVirtualKeyCode",
+   "autoRepeat",
+   "isKeypad",
+   "location",
+   "commands"
+  ],
+  "Input.dispatchMouseEvent": [
+   "type",
+   "x",
+   "y",
+   "modifiers",
+   "button",
+   "buttons",
+   "clickCount",
+   "force",
+   "deltaX",
+   "deltaY",
+   "pointerType"
+  ],
+  "Input.insertText": [
+   "text"
+  ],
+  "Input.setInterceptDrags": [
+   "enabled"
+  ],
+  "Inspector.enable": [],
+  "Log.disable": [],
+  "Log.enable": [],
+  "Network.disable": [],
+  "Network.enable": [],
+  "Network.getResponseBody": [
+   "requestId"
+  ],
+  "Page.addScriptToEvaluateOnNewDocument": [
+   "source",
+   "worldName",
+   "runImmediately"
+  ],
+  "Page.bringToFront": [],
+  "Page.captureScreenshot": [
+   "format",
+   "quality",
+   "clip",
+   "captureBeyondViewport",
+   "fromSurface",
+   "optimizeForSpeed"
+  ],
+  "Page.createIsolatedWorld": [
+   "frameId",
+   "worldName"
+  ],
+  "Page.disable": [],
+  "Page.enable": [],
+  "Page.getFrameTree": [],
+  "Page.getLayoutMetrics": [],
+  "Page.getNavigationHistory": [],
+  "Page.handleJavaScriptDialog": [
+   "accept",
+   "promptText"
+  ],
+  "Page.navigate": [
+   "url",
+   "frameId",
+   "transitionType"
+  ],
+  "Page.navigateToHistoryEntry": [
+   "entryId"
+  ],
+  "Page.printToPDF": [
+   "landscape",
+   "displayHeaderFooter",
+   "printBackground",
+   "scale",
+   "paperWidth",
+   "paperHeight",
+   "marginTop",
+   "marginBottom",
+   "marginLeft",
+   "marginRight",
+   "pageRanges",
+   "headerTemplate",
+   "footerTemplate",
+   "preferCSSPageSize",
+   "transferMode",
+   "generateTaggedPDF",
+   "generateDocumentOutline"
+  ],
+  "Page.reload": [
+   "ignoreCache"
+  ],
+  "Page.screencastFrameAck": [
+   "sessionId"
+  ],
+  "Page.setFontFamilies": [
+   "fontFamilies",
+   "forScripts"
+  ],
+  "Page.setLifecycleEventsEnabled": [
+   "enabled"
+  ],
+  "Page.startScreencast": [
+   "format",
+   "quality",
+   "maxWidth",
+   "maxHeight",
+   "everyNthFrame"
+  ],
+  "Page.stopLoading": [],
+  "Page.stopScreencast": [],
+  "Runtime.addBinding": [
+   "name",
+   "executionContextName"
+  ],
+  "Runtime.callFunctionOn": [
+   "functionDeclaration",
+   "objectId",
+   "arguments",
+   "returnByValue",
+   "awaitPromise",
+   "userGesture",
+   "executionContextId"
+  ],
+  "Runtime.disable": [],
+  "Runtime.enable": [],
+  "Runtime.evaluate": [
+   "expression",
+   "contextId",
+   "returnByValue",
+   "awaitPromise",
+   "userGesture"
+  ],
+  "Runtime.getProperties": [
+   "objectId",
+   "ownProperties"
+  ],
+  "Runtime.releaseObject": [
+   "objectId"
+  ],
+  "Runtime.removeBinding": [
+   "name"
+  ],
+  "Runtime.runIfWaitingForDebugger": [],
+  "Runtime.terminateExecution": []
  },
  "headers": [
   "content-type",
   "content-length",
   "content-encoding"
+ ],
+ "query_values": [
+  "q",
+  "page",
+  "hl",
+  "lang",
+  "sort",
+  "tab"
  ]
 }
 // schema: end

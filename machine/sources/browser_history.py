@@ -71,7 +71,9 @@ READ_SECONDS = 600  # the browsers push and each upload wakes the read (App.coll
 
 SCHEMA = ('CREATE TABLE IF NOT EXISTS browser_devices(id TEXT PRIMARY KEY,account_id TEXT NOT NULL,token_hash TEXT NOT NULL,'
           'code_hash TEXT,code_until TEXT,label TEXT NOT NULL,created_at TEXT NOT NULL,paired_at TEXT,last_seen TEXT,'
-          'received INTEGER NOT NULL DEFAULT 0,synced INTEGER,ended_at TEXT,ended_why TEXT,control INTEGER NOT NULL DEFAULT 0)',
+          'received INTEGER NOT NULL DEFAULT 0,synced INTEGER,ended_at TEXT,ended_why TEXT,control INTEGER NOT NULL DEFAULT 0,'
+          "control_hash TEXT NOT NULL DEFAULT '')",
+          'CREATE INDEX IF NOT EXISTS browser_devices_control ON browser_devices(control_hash)',
           'CREATE INDEX IF NOT EXISTS browser_devices_token ON browser_devices(token_hash)',
           'CREATE TABLE IF NOT EXISTS browser_inbox(id INTEGER PRIMARY KEY AUTOINCREMENT,account_id TEXT NOT NULL,device TEXT NOT NULL,'
           "kind TEXT NOT NULL DEFAULT 'visit',payload TEXT NOT NULL,received_at TEXT NOT NULL)",
@@ -210,6 +212,11 @@ def ensure(db):
         # Whether the person said yes to browsing in this browser (controls): a browser paired before that, or for
         # its history only, never gets the Machine's browsing until it says so (machine/browser_control.py)
         db.execute('ALTER TABLE browser_devices ADD COLUMN control INTEGER NOT NULL DEFAULT 0')
+    if 'control_hash' not in {r[1] for r in db.execute('PRAGMA table_info(browser_devices)')}:
+        # Browsing's own key (pair): never the history token, so a history token can't let a browser browse
+        db.execute("ALTER TABLE browser_devices ADD COLUMN control_hash TEXT NOT NULL DEFAULT ''")
+        db.execute('UPDATE browser_devices SET control=0')
+        db.execute('CREATE INDEX IF NOT EXISTS browser_devices_control ON browser_devices(control_hash)')
 
 
 def app_account(config):
@@ -238,28 +245,44 @@ def new_code(store, account_id):
     return code[:4] + '-' + code[4:]
 
 
-def pair(store, config, code, label, control=False):
-    """The extension's code for its token: (device id, token, account id); Refused 401 unknown_code for a code this
-    Machine didn't give, gave over CODE_SECONDS ago, or already took. Beyond BROWSERS_MAX the oldest browser ends.
-    control: the person said yes to browsing in it (consent page); without it the browser sends history only."""
+def pair(store, config, code, label, control=False, token=None):
+    """The extension's code for its keys: (device id, token, account id, control token or None); Refused 401
+    unknown_code for a code this Machine didn't give, gave over CODE_SECONDS ago, or already took. Beyond BROWSERS_MAX
+    the oldest browser ends. control: the person said yes to browsing in it (consent page): the browser gets browsing's
+    own key too, never the history token (browser_control's connection takes only that one). A browser paired for its
+    history only turns browsing on with a new code, its token given (`token`): the code (the owner's yes, from their
+    dashboard) is taken and that browser gets browsing's key; nothing else of it changes. Only a code does: a history
+    batch can turn browsing off, never on (accept)."""
     code = str(code or '').upper().replace('-', '').strip()
     if not CODE.fullmatch(code):
         raise Refused(401, 'unknown_code')
     account = app_account(config)
     if not account:
         raise Refused(410, 'turned_off')
-    token, stamp = TOKEN_PREFIX + secrets.token_urlsafe(32), now()
+    stamp, keys = now(), [TOKEN_PREFIX + secrets.token_urlsafe(32) for _ in range(2)]
+    control_token = keys[1] if control is True else None
     with store.connect() as db:
-        # One statement takes the code: of two requests with it at once, only one gets a row back (the other 401)
-        row = db.execute('UPDATE browser_devices SET token_hash=?,code_hash=NULL,code_until=NULL,label=?,paired_at=?,control=? '
+        if token is not None:
+            device = device_for(db, token)
+            if not device or device['account_id'] != account['id'] or control is not True:
+                raise Refused(401, 'unknown_browser')
+            # One statement takes the code: of two requests with it at once, only one gets a row back (the other 401)
+            if not db.execute("UPDATE browser_devices SET code_hash=NULL,code_until=NULL,ended_at=?,ended_why='used_for_control' "
+                              'WHERE code_hash=? AND code_until>? AND paired_at IS NULL AND ended_at IS NULL AND account_id=? RETURNING id',
+                              (stamp, token_hash(code), stamp, account['id'])).fetchone():
+                raise Refused(401, 'unknown_code')
+            db.execute('UPDATE browser_devices SET control=1,control_hash=? WHERE id=? AND ended_at IS NULL', (token_hash(control_token), device['id']))
+            return device['id'], token, account['id'], control_token
+        row = db.execute('UPDATE browser_devices SET token_hash=?,code_hash=NULL,code_until=NULL,label=?,paired_at=?,control=?,control_hash=? '
                          'WHERE code_hash=? AND code_until>? AND paired_at IS NULL AND ended_at IS NULL AND account_id=? RETURNING id',
-                         (token_hash(token), label_of(label), stamp, int(control is True), token_hash(code), stamp, account['id'])).fetchone()
+                         (token_hash(keys[0]), label_of(label), stamp, int(control is True), token_hash(control_token) if control_token else '',
+                          token_hash(code), stamp, account['id'])).fetchone()
         if not row:
             raise Refused(401, 'unknown_code')
         for old in db.execute('SELECT id FROM browser_devices WHERE paired_at IS NOT NULL AND ended_at IS NULL '
                               'ORDER BY paired_at DESC,rowid DESC').fetchall()[BROWSERS_MAX:]:
             revoke(store, old['id'], 'too_many', db)
-    return row['id'], token, account['id']
+    return row['id'], keys[0], account['id'], control_token
 
 
 def revoke(store, device=None, why='removed', db=None):
@@ -272,7 +295,7 @@ def revoke(store, device=None, why='removed', db=None):
     where, args = ('id=? AND ', (device,)) if device is not None else ('', ())
     # its visits not read yet go; what it removed stays and is read (a deletion the Machine acknowledged is never lost)
     db.execute("DELETE FROM browser_inbox WHERE kind='visit'" + (' AND device=?' if device is not None else ''), args)
-    ended = db.execute(f"UPDATE browser_devices SET token_hash='',code_hash=NULL,ended_at=?,ended_why=? WHERE {where}ended_at IS NULL",
+    ended = db.execute(f"UPDATE browser_devices SET token_hash='',control_hash='',control=0,code_hash=NULL,ended_at=?,ended_why=? WHERE {where}ended_at IS NULL",
                        (now(), why, *args)).rowcount
     from machine import browser_control  # its live connection too, at once (it imports nothing from here)
     browser_control.revoked(device)
@@ -309,9 +332,13 @@ def gate_passed(config, client, headers, token=None):
             is not None and hosted(config))
 
 
-def device_for(db, token):
+def device_for(db, token, control=False):
+    """The live browser a key is for: its history token, or with `control` browsing's own key (pair)."""
     if not TOKEN.fullmatch(str(token or '')):
         return None
+    if control:
+        return db.execute("SELECT * FROM browser_devices WHERE control_hash=? AND control_hash!='' AND control=1 AND ended_at IS NULL",
+                          (token_hash(token),)).fetchone()
     return db.execute('SELECT * FROM browser_devices WHERE token_hash=? AND ended_at IS NULL', (token_hash(token),)).fetchone()
 
 
@@ -325,11 +352,12 @@ def refuse_unknown(unknown, reason, clock=time.monotonic):
     raise Refused(401, reason)
 
 
-def admit(store, config, token, limits=LIMITS, unknown=UNKNOWN):
+def admit(store, config, token, limits=LIMITS, unknown=UNKNOWN, control=False):
     """Before the body is read (machine/web/handler.py browser_upload): the browser's row, its request counted, or
-    Refused. An unknown token gets 401 at once, under UNKNOWN's small allowance (429 past it)."""
+    Refused. An unknown token gets 401 at once, under UNKNOWN's small allowance (429 past it). control: browsing's
+    key (machine/web/handler.py browser_control), never the history token."""
     with store.connect() as db:
-        device = device_for(db, token)
+        device = device_for(db, token, control)
     if not device:
         refuse_unknown(unknown, 'unknown_browser')
     if not app_account(config) or app_account(config)['id'] != device['account_id']:
@@ -374,7 +402,8 @@ def accept(store, config, token, body, device, limits=LIMITS, clock=time.time):
     stream of the browser's own operations, each with its stable id: {'id', 'op': 'visit', 'url', 'title', 'at_ms',
     'transition', 'synced'}, {'id', 'op': 'remove', 'url', 'at_ms'} (that address forgotten up to then) or {'id', 'op':
     'clear', 'at_ms'} (all history cleared then). An empty one says the browser is still there; "end" is the extension's
-    Disconnect; "control" (true or false) is the person's yes or no to browsing in it, as they set it in the extension. A malformed operation is left out on its own. Returns {'accepted': n, 'left_out': n}, adding up to the
+    Disconnect; "control": false is the person's no to browsing in it (its browsing key ends); true changes nothing, as
+    only a new code turns browsing on (pair). A malformed operation is left out on its own. Returns {'accepted': n, 'left_out': n}, adding up to the
     operations sent; raises Refused, whose 401 and 410 make the extension forget its token. device: the row admit gave
     before the body was read (its request already counted)."""
     if len(body) > BATCH_BYTES:
@@ -399,9 +428,11 @@ def accept(store, config, token, body, device, limits=LIMITS, clock=time.time):
         except (ValueError, TypeError, AttributeError):
             continue  # this one only: the rest comes in
     limits.take(device['id'], sum(e['kind'] == 'visit' for e in entries), request=False)
-    if control is not None:
+    if control is False:  # off at once; on only with a new code from the owner (pair), never from this token
         with store.connect() as db:
-            db.execute('UPDATE browser_devices SET control=? WHERE id=? AND ended_at IS NULL', (int(control), device['id']))
+            db.execute("UPDATE browser_devices SET control=0,control_hash='' WHERE id=? AND ended_at IS NULL", (device['id'],))
+        from machine import browser_control
+        browser_control.revoked(device['id'])
     taken = inbox_add(store, account['id'], device['id'], entries, synced, end)
     if taken is False:
         raise Refused(401, 'unknown_browser')  # removed or disconnected while this batch came in: nothing of it kept

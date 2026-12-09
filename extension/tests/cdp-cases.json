@@ -31,7 +31,7 @@
   ],
   [
    "/download?token=FIXTURE&name=r.pdf",
-   "/download?token=&name=r.pdf"
+   "/download?token=&name="
   ],
   [
    "//cdn.example/x.png?sig=FIXTURE",
@@ -108,6 +108,38 @@
   [
    "",
    ""
+  ],
+  [
+   "https://app.example/start?next=%2Fr%2FFIXTURE-7d2c1f9e-3b4a-4c5d-8e6f-0a1b2c3d4e5f%2F",
+   "https://app.example/start?next="
+  ],
+  [
+   "https://app.example/start?return_to=https%3A%2F%2Fapp.example%2Fr%2FFIXTURE",
+   "https://app.example/start?return_to="
+  ],
+  [
+   "/login/done?continue=/r/FIXTURE/&q=shoes",
+   "/"
+  ],
+  [
+   "?q=%2Fr%2FFIXTURE",
+   "?q="
+  ],
+  [
+   "https://app.example/?q=FIXTURE@x",
+   "https://app.example/?q="
+  ],
+  [
+   "https://app.example/a?edit&/r/FIXTURE/",
+   "https://app.example/a?edit"
+  ],
+  [
+   "https://app.example/list?Page=3&sort=new&id=FIXTURE",
+   "https://app.example/list?Page=3&sort=new&id="
+  ],
+  [
+   "https://app.example/s?q=red+shoes&hl=en",
+   "https://app.example/s?q=red+shoes&hl=en"
   ]
  ],
  "events": [
@@ -431,14 +463,14 @@
    "method": "Page.javascriptDialogOpening",
    "params": {
     "url": "https://app.example/x?token=FIXTURE",
-    "message": "Sure?",
+    "message": "Leave for https://app.example/r/x?code=FIXTURE?",
     "type": "confirm",
     "hasBrowserHandler": true,
     "defaultPrompt": ""
    },
    "shown": {
     "url": "https://app.example/x?token=",
-    "message": "Sure?",
+    "message": "Leave for https://app.example/r/x?code=",
     "type": "confirm",
     "hasBrowserHandler": true,
     "defaultPrompt": ""
@@ -483,7 +515,7 @@
       {
        "functionName": "f",
        "scriptId": "1",
-       "url": "https://a.example/app.js?v=1&token=",
+       "url": "https://a.example/app.js?v=&token=",
        "lineNumber": 1,
        "columnNumber": 2
       }
@@ -526,20 +558,86 @@
     "entry": {
      "source": "network",
      "level": "error",
-     "text": "Failed",
+     "text": "Failed to load https://files.example/download?token=FIXTURE",
      "timestamp": 1,
      "url": "https://a.example/?api_key=FIXTURE",
-     "networkRequestId": "1"
+     "networkRequestId": "1",
+     "args": [
+      {
+       "type": "string",
+       "value": "FIXTURE"
+      }
+     ],
+     "stackTrace": {
+      "callFrames": []
+     },
+     "category": "cors"
     }
    },
    "shown": {
     "entry": {
      "source": "network",
      "level": "error",
-     "text": "Failed",
-     "timestamp": 1,
-     "url": "https://a.example/?api_key=",
-     "networkRequestId": "1"
+     "url": "https://a.example/?api_key="
+    }
+   }
+  },
+  {
+   "method": "Network.loadingFailed",
+   "params": {
+    "requestId": "1",
+    "timestamp": 1,
+    "type": "Fetch",
+    "errorText": "net::ERR_FAILED",
+    "canceled": false,
+    "corsErrorStatus": {
+     "corsError": "MissingAllowOriginHeader",
+     "failedParameter": "FIXTURE"
+    }
+   },
+   "shown": {
+    "requestId": "1",
+    "timestamp": 1,
+    "type": "Fetch",
+    "errorText": "net::ERR_FAILED",
+    "canceled": false,
+    "corsErrorStatus": {
+     "corsError": "MissingAllowOriginHeader"
+    }
+   }
+  },
+  {
+   "method": "Runtime.exceptionThrown",
+   "params": {
+    "timestamp": 1,
+    "exceptionDetails": {
+     "exceptionId": 1,
+     "text": "Uncaught",
+     "lineNumber": 1,
+     "columnNumber": 1,
+     "url": "https://a.example/x.js?token=FIXTURE",
+     "exception": {
+      "type": "object",
+      "subtype": "error",
+      "className": "Error",
+      "description": "Error: no\n    at https://a.example/x.js?token=FIXTURE:1:2"
+     }
+    }
+   },
+   "shown": {
+    "timestamp": 1,
+    "exceptionDetails": {
+     "exceptionId": 1,
+     "text": "Uncaught",
+     "lineNumber": 1,
+     "columnNumber": 1,
+     "url": "https://a.example/x.js?token=",
+     "exception": {
+      "type": "object",
+      "subtype": "error",
+      "className": "Error",
+      "description": "Error: no\n    at https://a.example/x.js?token="
+     }
     }
    }
   },
@@ -861,12 +959,75 @@
    "method": "Runtime.evaluate",
    "params": {
     "expression": "1",
-    "returnByValue": true
+    "returnByValue": true,
+    "includeCommandLineAPI": true,
+    "replMode": true
    },
    "sent": {
     "expression": "1",
     "returnByValue": true
    }
+  },
+  {
+   "method": "Page.captureScreenshot",
+   "params": {
+    "format": "png",
+    "clip": {
+     "x": 0,
+     "y": 0,
+     "width": 1,
+     "height": 1,
+     "scale": 1
+    },
+    "captureBeyondViewport": true
+   },
+   "sent": {
+    "format": "png",
+    "clip": {
+     "x": 0,
+     "y": 0,
+     "width": 1,
+     "height": 1,
+     "scale": 1
+    },
+    "captureBeyondViewport": true
+   }
+  },
+  {
+   "method": "Input.dispatchKeyEvent",
+   "params": {
+    "type": "keyDown",
+    "key": "a",
+    "text": "a",
+    "commands": [
+     "selectAll"
+    ]
+   },
+   "sent": {
+    "type": "keyDown",
+    "text": "a",
+    "key": "a",
+    "commands": [
+     "selectAll"
+    ]
+   }
+  },
+  {
+   "method": "Page.reload",
+   "params": {
+    "ignoreCache": true,
+    "scriptToEvaluateOnLoad": "FIXTURE"
+   },
+   "sent": {
+    "ignoreCache": true
+   }
+  },
+  {
+   "method": "Emulation.setUserAgentOverride",
+   "params": {
+    "userAgent": "FIXTURE"
+   },
+   "sent": {}
   }
  ]
 }

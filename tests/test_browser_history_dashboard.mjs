@@ -49,7 +49,7 @@ try{
   // Browse with, on the browser whose Chrome is connected: Change sends the other choice to the extension
   await art.getByText('Prefer this computer').waitFor();
   await art.locator('[data-browser-prefer="machine"]').click();await new Promise(r=>setTimeout(r,300));
-  assert.deepEqual(asked.filter(a=>a[0]==='browser_control_prefer').at(-1),['browser_control_prefer',{prefer:'machine'}]);
+  assert.deepEqual(asked.filter(a=>a[0]==='browser_control_prefer').at(-1),['browser_control_prefer',{prefer:'machine',device:'br_00000000000000aa'}]);
   await art.locator('[data-browser-remove="br_00000000000000ab"]').click();
   await page.waitForFunction(()=>true);await new Promise(r=>setTimeout(r,300));
   assert.deepEqual(asked.filter(a=>a[0]==='browser_history_remove').at(-1),['browser_history_remove',{id:'br_00000000000000ab'}]);
