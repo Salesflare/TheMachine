@@ -19,17 +19,21 @@ function replyMail(d,s,box,undo,on){const h=$('#send-title'),title=h.textContent
   when=o=>fmtDHM(o.occurred_at,{weekday:'short',day:'numeric',month:'short'}),
   head=o=>html`<span class="reply-who"><b>${go(o.from,who(o.from))}</b><time>${when(o)}</time></span>`,said=o=>html`<div class="email-text">${mailText(String(o.body||'').trim())}</div>`,
   near=o=>html`<details class="reply-near"${o.event_id===s.event?html` open`:''}><summary>${head(o)}<span class="reply-gist">${String(o.body||'').trim().slice(0,140)}</span></summary>${said(o)}</details>`;
- let all=0;
+ let all=0,fit;
  const write=x=>{if(x!=null){const a=$('#send-head [data-all]');if(a){a.value=x;a.dispatchEvent(new Event('change',{bubbles:true}))}}
   d.classList.remove('mail-read');rich.focus();$('#send-editor').scrollIntoView({block:'nearest'})};
  // keep: 1 when it opens the folded ones, where they are (not scrolled to the newest)
  const draw=keep=>{const mails=[...box.mails||[]].sort((a,b)=>Date.parse(a.occurred_at)-Date.parse(b.occurred_at)),last=mails.pop();if(!last)return;
   const k=mails.length-3,at=mails.findIndex(o=>o.event_id===s.event),fold=!all&&k>1&&!(at>0&&at<=k);
   setHTML(list,html`${fold?html`${near(mails[0])}<button type="button" class="reply-fold" data-unfold><span>${t(['{} earlier message','{} earlier messages'],k)}</span></button>${mails.slice(k+1).map(near)}`:mails.map(near)}<div class="reply-last">${head(last)}${said(last)}</div><div class="reply-acts"><button type="button" data-reply="">${t('Reply')}</button>${s.people?.cc.length?html`<button type="button" data-reply="1">${t('Reply all')}</button>`:''}<button type="button" data-fwd>${t('Forward')}</button></div>`);
-  // again once scrolled: a phone's head is smaller then
+  // again once scrolled (a phone's head is smaller then: the window's size watch below runs after that frame's scroll),
+  // and, as long as nobody scrolled, whenever a part of the window changes size after (a late font, the head, the
+  // compose under it): else the newest drifted a few pixels off the head
   const top=()=>d.scrollTop+=list.querySelector('.reply-last').getBoundingClientRect().top-d.querySelector('.snooze-heading').getBoundingClientRect().bottom;
-  if(keep!==1&&d.classList.contains('mail-read')){top();requestAnimationFrame(top)}};
+  fit=keep!==1&&d.classList.contains('mail-read')&&top;fit&&fit()};
  d.classList.add('mail-read');$('#send-dialog .send-top').before(list);undo.push(()=>list.remove());draw();
+ const ro=new ResizeObserver(()=>fit&&d.classList.contains('mail-read')&&fit());for(const c of d.children)ro.observe(c);undo.push(()=>ro.disconnect());
+ for(const e of['wheel','keydown','pointerdown'])on(d,e,()=>fit=0);
  on(list,'click',e=>{if(e.target.closest('[data-unfold]')){all=1;draw(1);return}
   const b=e.target.closest('[data-reply],[data-fwd]');if(!b)return;write(b.dataset.reply);if(b.dataset.fwd!=null)s.forwardTo?.()});
  const seen=new MutationObserver(()=>draw()),kept=new MutationObserver(()=>{if(rich.textContent.trim())d.classList.remove('mail-read')});  // words kept for it: the compose open
