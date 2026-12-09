@@ -18,6 +18,7 @@ import machine.actions as machine_actions
 import machine.main as machine_main
 import message_seal
 import network
+from machine import timing
 import verified_sender
 from machine.owner_error import OwnerError
 
@@ -105,7 +106,14 @@ class Questions(unittest.TestCase):
             return dict(db.execute('SELECT * FROM fleet_in WHERE id=?', (ask_id,)).fetchone())
 
     def card(self, ask_id='q1'):
-        return next((w for w in self.fleet.view()['waiting'] if w['id'] == ask_id), None)
+        # As the dashboard's GET reads it: Fleet.meta keeps each key for the request. Bare, each view opened ~200
+        # connections, most of test_family_question_always.py's time, past CI's 600 s limit on a busy runner
+        timing._REQUEST_TIMING.value = {'db_wait': 0.0, 'db_held': 0.0, 'db_connections': 0, 'read': True}
+        try:
+            return next((w for w in self.fleet.view()['waiting'] if w['id'] == ask_id), None)
+        finally:
+            timing.close_kept(timing._REQUEST_TIMING.value)
+            timing._REQUEST_TIMING.value = None
 
     def activity(self):
         with self.store.connect() as db:
