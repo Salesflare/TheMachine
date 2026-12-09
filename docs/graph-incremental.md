@@ -6,10 +6,11 @@ It does not bind mechanisms: each phase writes its own short spec, reviewed on i
 
 ## Goal
 
-A Graph build opens and walks all history every time, even when one mail came in: 38–98 s at 240k history rows on
-main, most of it opening rows and the identities pass. The owner decided (12-08) that the Graph goes fully
-incremental: stored totals, updated from new, changed and deleted rows, in phases. Earlier tries that only skipped
-opening rows (#2565, #2617) won 10–15% and were closed.
+A Graph build walks all history every time, even when one mail came in. On the synthetic 240k-row h and g stores,
+main's worker builds took 38–98 s, most of it opening rows and the identities pass: the worker reopens every history
+row in the window (in-process builds reuse unchanged opened rows, but still walk them all). The owner decided (12-08)
+that the Graph goes fully incremental: stored totals, updated from new, changed and deleted rows, in phases. Earlier
+tries (#2565, #2617) still walked all history and improved repeat builds by about 10–15% at best; they were closed.
 
 ## Principles
 
@@ -18,8 +19,9 @@ opening rows (#2565, #2617) won 10–15% and were closed.
 2. **Totals are stored and updated in place.** Stored sums are integers, so adding and subtracting is exact. Where
    that needs a different formula, the full rebuild switches to it first, in its own phase.
 3. **One code path decides what a row contributes,** used by both the full and the incremental build.
-4. **A phase that leaves a walk over all history in place on repeat builds is not a win.** Phases are chosen so each
-   one removes a walk end to end.
+4. **Each phase removes a walk end to end.** After phase 0, each phase removes its targeted walk over all history
+   end to end and must show a repeat-build gain. The last phase leaves no walk over all history on ordinary repeat
+   builds.
 5. **Kept only if better.** Each phase is one PR, measured against main on the synthetic h, g and p stores (cold
    build, repeat build with a small and a concentrated delta, peak memory, publish lock time). One improvement round,
    then it is kept or dropped.
@@ -30,12 +32,13 @@ opening rows (#2565, #2617) won 10–15% and were closed.
   included. Phase 0's harness checks this for every change kind the phase handles, including the change undone.
 - **Forget.** Nothing stored outlives a forget, a Work Fleet removal or an exclusion, and a forgotten person never
   comes back through stored data, also not from kept group mail or kept CRM rows.
-- **Deletes.** A message deleted at the source leaves nothing of itself in stored data once its transaction commits,
-  and deleted bytes are wiped (secure delete), whether message protection is on or not.
+- **Deletes.** At commit, a message deleted at the source leaves no contribution in the stored totals; the existing
+  tombstone and learning rules still apply. Removed cells are wiped with secure delete whether message protection is
+  on or not (that does not by itself clear old WAL bytes at commit).
 - **Sealed.** Stored text that identifies a person is sealed like messages; stored data without the key shows
   numbers, counts and dates only.
-- **Copies.** Exports, backups and before-change copies carry no stored totals; everything stored is regenerable from
-  the events.
+- **Copies.** Exports, backups and before-change copies carry no stored totals. The full rebuild regenerates them
+  from the retained events and the other Graph inputs (owner decisions, merges, manual records).
 - **Concurrency.** A build racing a change or another build publishes nothing stale; a crash leaves the change feed
   as it was.
 - **Fallbacks.** A weekly full recompute replaces any stored total that differs and logs how many did. A sampled
