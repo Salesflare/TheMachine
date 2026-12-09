@@ -32,6 +32,7 @@ import re
 import secrets
 import socket
 import socketserver
+import struct
 import threading
 import time
 import urllib.parse
@@ -56,6 +57,10 @@ CONNECTIONS = 64
 CONNECT = 10
 HEAD_MAX = 16384
 TEXT_MAX = 16 << 20
+WRITE_WAIT = 5  # seconds a write to a connection may block before that connection is dropped (one stalled reader never holds the rest)
+TABS = 40  # the extension's tabs the Machine may hold at once
+SESSIONS = 128  # sessions on one DevTools connection
+UPGRADES = 4  # extension connections being set up or open at once (the newest one stays)
 STATE = 'browser-control.json'
 BROWSER_TARGET = 'machine-for-chrome'
 CONTEXT = 'machine-for-chrome'
@@ -69,6 +74,12 @@ ALLOWED = frozenset(('Accessibility', 'Animation', 'Audits', 'CSS', 'Console', '
 REFUSED = frozenset(('DOM.setFileInputFiles', 'Page.setDownloadBehavior', 'Network.loadNetworkResource',
                      'Network.clearBrowserCache', 'Network.setUserAgentOverride', 'Emulation.setUserAgentOverride'))
 NOT_HERE = "Not in the owner's Chrome"
+# What signs the owner in never leaves their Chrome: these events carry raw headers and cookies, these fields cookies or
+# raw header text, these headers credentials (the extension drops them too: extension/control.js scrub)
+HIDDEN_EVENTS = frozenset(('Network.requestWillBeSentExtraInfo', 'Network.responseReceivedExtraInfo', 'Network.responseReceivedEarlyHints'))
+HIDDEN_FIELDS = frozenset(('headersText', 'requestHeadersText', 'associatedCookies', 'blockedCookies', 'exemptedCookies', 'cookiePartitionKey'))
+HIDDEN_HEADERS = frozenset(('cookie', 'set-cookie', 'authorization', 'proxy-authorization'))
+UPGRADING = threading.BoundedSemaphore(UPGRADES)
 
 _lock = threading.RLock()
 _ext = [None]  # the connected extension, or None
@@ -82,6 +93,35 @@ def allowed(method):
     """A command a tab session may send on to the owner's Chrome."""
     domain = method.split('.', 1)[0]
     return domain in ALLOWED and 'Cookie' not in method and method not in REFUSED
+
+
+def scrub(value):
+    """An event's or a result's params without cookies or credentials (HIDDEN_*); extra-info flags off, so a DevTools
+    client never waits for the events that stay out."""
+    if isinstance(value, list):
+        return [scrub(v) for v in value]
+    if not isinstance(value, dict):
+        return value
+    out = {}
+    for key, v in value.items():
+        if key in HIDDEN_FIELDS:
+            continue
+        if key in ('hasExtraInfo', 'redirectHasExtraInfo'):
+            v = False
+        elif key in ('headers', 'requestHeaders', 'responseHeaders') and isinstance(v, dict):
+            v = {name: x for name, x in v.items() if str(name).lower() not in HIDDEN_HEADERS}
+        elif key in ('headers', 'requestHeaders', 'responseHeaders') and isinstance(v, list):
+            v = [h for h in v if not (isinstance(h, dict) and str(h.get('name') or '').lower() in HIDDEN_HEADERS)]
+        out[key] = scrub(v)
+    return out
+
+
+def bound_writes(sock):
+    """A write that blocks longer than WRITE_WAIT seconds fails (reads stay as they are)."""
+    try:
+        sock.setsockopt(socket.SOL_SOCKET, socket.SO_SNDTIMEO, struct.pack('ll', WRITE_WAIT, 0))
+    except (OSError, AttributeError, struct.error):
+        pass
 
 
 def web_address(url):
@@ -102,6 +142,7 @@ class Extension:
         self.tabs = {}  # targetId -> {'tab': int, 'info': {targetId, url, title}}
         self.prefer, self.stopped, self.hello = 'computer', False, {}
         self.gone = threading.Event()
+        self.checked = clock()
 
     def send(self, message):
         data = ws_frame(json.dumps(message, separators=(',', ':')).encode(), 1)
@@ -110,9 +151,13 @@ class Extension:
 
     def call(self, op, args, done):
         """Asks the extension; done(result, error) once it answers (or with an error when it can't)."""
+        if not self.gone.is_set() and self.still and self.clock() - self.checked >= PING_EVERY:
+            self.checked = self.clock()
+            if not self.still():  # removed since: no call reaches it
+                self.revoke()
         with _lock:
-            if self.gone.is_set() or len(self.pending) >= PENDING:
-                failed = 'gone' if self.gone.is_set() else 'busy'
+            if self.gone.is_set() or self.stopped or len(self.pending) >= PENDING:
+                failed = 'gone' if self.gone.is_set() else 'Stopped' if self.stopped else 'busy'
             else:
                 failed, self.next = None, self.next + 1
                 ident = self.next
@@ -154,6 +199,12 @@ class Extension:
         for d in done:
             d(None, 'gone')
 
+    def revoke(self):
+        """Its token ended (Removed on the card, or Disconnect): it goes now, its calls failed."""
+        self.bye('removed')
+        self.end()
+        _shut(self.conn)
+
     def take_state(self, message):
         prefer, stopped = message.get('prefer'), message.get('stopped')
         if prefer in PREFER:
@@ -172,6 +223,8 @@ class Extension:
         clean = {'targetId': target, 'url': str(info.get('url') or '')[:8192], 'title': str(info.get('title') or '')[:1024]}
         with _lock:
             new = target not in self.tabs
+            if new and len(self.tabs) >= TABS:
+                return None
             self.tabs[target] = {'tab': tab, 'info': clean}
         return target, new
 
@@ -213,11 +266,14 @@ class Extension:
             if isinstance(entry, dict):
                 self.take_tab(entry.get('tab'), entry.get('info'))
         self.take_state(message)
+        if self.still and not self.still():  # removed while it said hello
+            self.bye('removed')
+            return
+        self.checked = self.clock()
         _connected(self)
-        checked = self.clock()
-        while (data := self.frame()) is not None:
-            if self.still and self.clock() - checked >= PING_EVERY:
-                checked = self.clock()
+        while (data := self.frame()) is not None and not self.gone.is_set():
+            if self.still and self.clock() - self.checked >= PING_EVERY:
+                self.checked = self.clock()
                 if not self.still():  # Removed on the card, or Disconnect in the extension
                     self.bye('removed')
                     return
@@ -232,11 +288,11 @@ class Extension:
                 found = self.pending.pop(message.get('id'), None)
             if found:
                 error = message.get('error')
-                found[0](message.get('result') if not error else None, str(error)[:300] if error else None)
+                found[0](scrub(message.get('result')) if not error else None, str(error)[:300] if error else None)
         elif kind == 'event':
             target, method = self.target_of(message.get('tab')), message.get('method')
-            if target and isinstance(method, str):
-                params = message.get('params') if isinstance(message.get('params'), dict) else {}
+            if target and isinstance(method, str) and method not in HIDDEN_EVENTS:
+                params = scrub(message.get('params') if isinstance(message.get('params'), dict) else {})
                 for client in _emulated():
                     client.tab_event(target, method, params)
         elif kind == 'tab':
@@ -252,8 +308,9 @@ class Extension:
                 for client in _emulated():
                     client.tab_gone(target)
         elif kind == 'state':
+            before = self.prefer
             self.take_state(message)
-            _reroute()
+            _reroute(urgent=self.prefer != before)  # Browse with changed: the other browser from the next step
 
     def bye(self, reason):
         try:
@@ -277,7 +334,10 @@ def _json(data):
 def serve(rfile, connection, device=None, still=None):
     """An extension's connection, accepted by handler.py (the owner's or the gate's, the token admitted, an upgrade):
     101, then its frames until it goes. `still()`: its token is still good (checked every PING_EVERY seconds)."""
+    if not UPGRADING.acquire(blocking=False):
+        return
     connection.settimeout(DEAD)
+    bound_writes(connection)
     ext = Extension(rfile.read, connection, device, still)
     try:
         ext.run()
@@ -286,6 +346,7 @@ def serve(rfile, connection, device=None, still=None):
     finally:
         ext.end()
         _went(ext)
+        UPGRADING.release()
 
 
 def answer_upgrade(connection, key):
@@ -331,6 +392,14 @@ def available():
     """The owner's Chrome can be used: the extension is connected and not stopped."""
     ext = connected()
     return ext is not None and not ext.stopped
+
+
+def revoked(device=None):
+    """A browser's token ended (machine/sources/browser_history.py revoke; None: every browser's): its live connection
+    goes at once, not at its next check."""
+    ext = connected()
+    if ext is not None and (device is None or ext.device == device):
+        ext.revoke()
 
 
 def borrowed(clock=time.monotonic):
@@ -502,6 +571,8 @@ class Emulated(Connection):
             return None
         session = secrets.token_hex(16).upper()
         with _lock:
+            if len(self.sessions) >= SESSIONS:
+                return None
             self.sessions[session] = ('page', target)
             self.announced.setdefault(parent, set()).add(target)
         self.event(parent, 'Target.attachedToTarget', {'sessionId': session, 'targetInfo': info, 'waitingForDebugger': False})
@@ -615,8 +686,11 @@ class Emulated(Connection):
         if method == 'Target.attachToBrowserTarget':
             new = secrets.token_hex(16).upper()
             with _lock:
-                self.sessions[new] = ('browser', None)
-            return ok({'sessionId': new})
+                if len(self.sessions) >= SESSIONS:
+                    new = None
+                else:
+                    self.sessions[new] = ('browser', None)
+            return ok({'sessionId': new}) if new else self.reply(session, ident, error='Too many sessions')
         if method == 'Target.attachToTarget':
             new = self.attach(session, params.get('targetId'))
             return ok({'sessionId': new}) if new else self.reply(session, ident, error='No target with given id found')
@@ -777,7 +851,8 @@ def _http(conn, ext, method, path, host):
         for client in _emulated():
             client.tab_seen(ext, found[0], True)
         with _lock:
-            return send(_target_entry(ext.tabs[found[0]]['info'], host))
+            entry = _target_entry(ext.tabs[found[0]]['info'], host)
+        return send(entry)
     for op, prefix, said in (('activate', '/json/activate/', b'Target activated'), ('close', '/json/close/', b'Target is closing')):
         if route.startswith(prefix):
             with _lock:
@@ -807,6 +882,7 @@ def _emulate(conn, ext, method, target, headers, rest, server):
             if page not in ext.tabs:
                 return _answer(conn, 404)
     conn.settimeout(None)
+    bound_writes(conn)
     conn.sendall(('HTTP/1.1 101 WebSocket Protocol Handshake\r\nUpgrade: WebSocket\r\nConnection: Upgrade\r\n'
                   f'Sec-WebSocket-Accept: {ws_accept(headers["sec-websocket-key"][0])}\r\n\r\n').encode())
     client = Emulated(conn, ext, page)

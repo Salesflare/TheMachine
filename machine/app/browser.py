@@ -18,7 +18,7 @@ import login_export_mail
 import login_import
 import todo_areas
 from machine.browser import (browser_lease_script, browser_link, browser_wait, preparation_steps, run_tab,
-                             same_site, signin_address, signin_handoff, signin_kind, signin_look, signin_name, SIGNIN_WATCH,
+                             same_site, signin_address, signin_handoff, signin_kind, signin_look, signin_name, signin_refused, SIGNIN_WATCH,
                              same_browser, site_language, task_page, task_tabs)
 from machine import browser_control, browser_exit
 from machine.config import BROWSER_LEASE, LOG
@@ -516,13 +516,22 @@ class BrowserApp:
         return resumed
 
     def borrow_for_signins(self, waits, done):
-        """The owner prefers the Machine's own browser but has The Machine for Chrome on: a task blocked on a sign-in
-        the site refused there carries on in their Chrome, once per blocked run (machine/browser_control.py borrow).
-        Returns the tasks it carried on."""
+        """The owner prefers the Machine's own browser but has The Machine for Chrome on: a task blocked because the site
+        refused the Machine's browser's sign-in (signin_refused; an ordinary sign-in stays the owner's to do there)
+        carries on in their Chrome, once per blocked run (machine/browser_control.py borrow). Only while no other run
+        is going: the browser tool is one for all runs, so nothing else lands in their Chrome. Returns the tasks it
+        carried on."""
         if not waits or not browser_control.can_borrow():
             return []
+        with self.store.connect() as db:
+            reasons = {r['job_id']: r['reason'] for r in db.execute(
+                f"SELECT job_id,reason FROM preparations WHERE job_id IN ({','.join('?' * len(waits))})", [w[1] for w in waits]).fetchall()}
+            busy = db.execute("SELECT 1 FROM preparations WHERE status IN ('starting','running') LIMIT 1").fetchone()
+        waits = [w for w in waits if signin_refused(reasons.get(w[1]))]
+        if not waits or busy or browser_control.borrowing():
+            return []
         borrowed, resumed = self.__dict__.setdefault('browser_borrowed', {}), []
-        for task, job, _ in waits:
+        for task, job, _ in waits[:1]:  # one at a time
             done.add(job)
             borrowed[task] = {'job': job, 'noted': False}
             browser_control.borrow(task)

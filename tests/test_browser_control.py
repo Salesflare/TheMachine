@@ -412,6 +412,145 @@ class Switch(Base):
         self.assertIsNotNone(bc.connected())
 
 
+class Guards(Base):
+    """What Codex asked of the switch (PR review): no credentials cross, Stop and Remove end it at once, one stalled
+    reader never holds the rest."""
+
+    def test_no_cookie_or_credential_crosses(self):
+        ext = self.extension(tabs=(7,))
+        client = self.socket()
+        self.call(client, 'Target.setAutoAttach', {'autoAttach': True, 'waitForDebuggerOnStart': False, 'flatten': True})
+        session = client.recv()['params']['sessionId']
+        ext.send({'type': 'event', 'tab': 7, 'method': 'Network.requestWillBeSentExtraInfo',
+                  'params': {'requestId': '1', 'headers': {'Cookie': 'sid=FIXTURE'}, 'associatedCookies': [{'cookie': {'value': 'FIXTURE'}}]}})
+        ext.send({'type': 'event', 'tab': 7, 'method': 'Network.responseReceived',
+                  'params': {'requestId': '1', 'hasExtraInfo': True, 'response': {'url': 'https://a.example/', 'status': 200,
+                             'headers': {'Set-Cookie': 'sid=FIXTURE', 'Content-Type': 'text/html'}, 'headersText': 'Set-Cookie: sid=FIXTURE',
+                             'requestHeaders': {'Authorization': 'Bearer FIXTURE', 'Accept': '*/*'}}}})
+        ext.send({'type': 'event', 'tab': 7, 'method': 'Fetch.requestPaused',
+                  'params': {'requestId': '2', 'request': {'url': 'https://a.example/', 'headers': {'cookie': 'sid=FIXTURE'}},
+                             'responseHeaders': [{'name': 'set-cookie', 'value': 'sid=FIXTURE'}, {'name': 'x', 'value': 'y'}]}})
+        got = [client.recv(), client.recv()]  # the extra-info event never came
+        self.assertEqual([m['method'] for m in got], ['Network.responseReceived', 'Fetch.requestPaused'])
+        self.assertNotIn('FIXTURE', json.dumps(got))
+        self.assertEqual(got[0]['params']['response']['headers'], {'Content-Type': 'text/html'})
+        self.assertFalse(got[0]['params']['hasExtraInfo'])  # so Playwright waits for no extra info
+        self.assertEqual(got[1]['params']['responseHeaders'], [{'name': 'x', 'value': 'y'}])
+        self.assertEqual(bc.scrub({'response': {'headers': {'COOKIE': 'x'}}, 'blockedCookies': [1]}), {'response': {'headers': {}}})
+
+    def test_stop_and_remove_refuse_calls_at_once(self):
+        ext = self.extension(tabs=(7,))
+        ext.send({'type': 'state', 'prefer': 'computer', 'stopped': True})
+        for _ in range(100):
+            if bc.connected().stopped:
+                break
+            time.sleep(0.02)
+        with self.assertRaises(bc.ControlError) as refused:
+            bc.connected().ask('open', {'url': 'about:blank'}, timeout=2)
+        self.assertEqual(str(refused.exception), 'Stopped')
+        self.assertEqual(ext.ops('open'), [])
+        ext.send({'type': 'state', 'prefer': 'computer', 'stopped': False})
+        for _ in range(100):
+            if not bc.connected().stopped:
+                break
+            time.sleep(0.02)
+        bc.revoked('another-device')
+        self.assertIsNotNone(bc.connected())
+        live = bc.connected()
+        bc.revoked('device')  # Remove on the card: the live connection goes now, not at its next check
+        self.assertIsNone(bc.connected())
+        with self.assertRaises(bc.ControlError):
+            live.ask('open', {'url': 'about:blank'}, timeout=2)
+        for _ in range(100):
+            if not ext.alive:
+                break
+            time.sleep(0.02)
+        self.assertIn({'type': 'bye', 'reason': 'removed'}, ext.calls)
+        self.assertEqual(ext.ops('open'), [])
+
+    def test_a_token_removed_since_is_checked_before_a_call(self):
+        alive = [True]
+        ext = self.extension(still=lambda: alive[0], tabs=(7,))
+        alive[0] = False
+        live = bc.connected()
+        live.checked -= bc.PING_EVERY
+        with self.assertRaises(bc.ControlError):
+            live.ask('open', {'url': 'about:blank'}, timeout=2)
+        self.assertEqual(ext.ops('open'), [])
+        self.assertIsNone(bc.connected())
+
+    def test_a_stalled_reader_never_holds_stop(self):
+        original = bc.WRITE_WAIT
+        bc.WRITE_WAIT = 1
+        self.addCleanup(setattr, bc, 'WRITE_WAIT', original)
+        ext = self.extension(tabs=(7,))
+        client = self.socket()
+        client.sock.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 4096)
+        self.call(client, 'Target.setAutoAttach', {'autoAttach': True, 'waitForDebuggerOnStart': False, 'flatten': True})
+        client.recv()
+        big = 'x' * 60000
+        for i in range(120):  # far more than the socket buffers hold; the client reads none of it
+            ext.send({'type': 'event', 'tab': 7, 'method': 'Page.frameNavigated', 'params': {'n': i, 'pad': big}})
+        ext.send({'type': 'state', 'prefer': 'computer', 'stopped': True})
+        began = time.monotonic()
+        while time.monotonic() - began < 15 and not (bc.connected() and bc.connected().stopped):
+            time.sleep(0.05)
+        self.assertTrue(bc.status()['stopped'])
+        self.assertLess(time.monotonic() - began, 10)
+
+    def test_tabs_and_sessions_have_a_ceiling(self):
+        ext = self.extension(tabs=range(1, bc.TABS + 5))
+        with bc._lock:
+            self.assertEqual(len(bc.connected().tabs), bc.TABS)
+        client = self.socket()
+        for _ in range(100):  # registered just after its 101
+            if bc._emulated():
+                break
+            time.sleep(0.02)
+        with bc._lock:
+            client_side = bc._emulated()[0]
+            client_side.sessions.update({f'S{i}': ('browser', None) for i in range(bc.SESSIONS)})
+        self.assertEqual(self.call(client, 'Target.attachToBrowserTarget')[0]['error']['message'], 'Too many sessions')
+        self.assertTrue(ext.alive)
+
+
+class Borrowing(unittest.TestCase):
+    """Prefer my Machine: a task borrows the owner's Chrome only when the site refused the Machine's own browser's
+    sign-in, and only while no other run is going."""
+
+    def test_only_a_refused_signin_borrows(self):
+        self.assertTrue(machine_browser.signin_refused("Google says this browser or app may not be secure, so it couldn't sign in"))
+        self.assertTrue(machine_browser.signin_refused('The bank blocked sign-in from this browser'))
+        self.assertTrue(machine_browser.signin_refused("Couldn't sign you in"))
+        self.assertFalse(machine_browser.signin_refused('Sign in to Wise in the open Wise tab, then press Continue'))
+        self.assertFalse(machine_browser.signin_refused('Needs the code from your authenticator app'))
+        import machine.app.browser as app_browser
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        store = machine_main.Store(Path(temp.name) / 'events.sqlite3')
+        with store.connect() as db:
+            for task, job, status, reason in (('s1', 'j1', 'blocked', 'Sign in to Wise in the open Wise tab'),
+                                              ('s2', 'j2', 'blocked', 'This browser may not be secure, Google refused the sign-in')):
+                db.execute("INSERT INTO preparations(suggestion_id,decision_id,job_id,status,reason,created_at,updated_at) VALUES(?,?,?,?,?,'x','x')",
+                           (task, 'd' + task, job, status, reason))
+        runner = object.__new__(type('Runner', (), {}))  # a BrowserApp's state, without the rest
+        runner.store, asked = store, []
+        runner.resume_signed_in = lambda suggestion_id, source: asked.append(suggestion_id) or True
+        bc.reset()
+        self.addCleanup(bc.reset)
+        original = bc.can_borrow
+        bc.can_borrow = lambda: True
+        self.addCleanup(setattr, bc, 'can_borrow', original)
+        waits = [('s1', 'j1', 'https://wise.com/login'), ('s2', 'j2', 'https://accounts.google.com/')]
+        with store.connect() as db:
+            db.execute("INSERT INTO preparations(suggestion_id,decision_id,job_id,status,created_at,updated_at) VALUES('s3','ds3','j3','running','x','x')")
+        self.assertEqual(app_browser.BrowserApp.borrow_for_signins(runner, waits, set()), [])  # another run is going
+        with store.connect() as db:
+            db.execute("UPDATE preparations SET status='done' WHERE job_id='j3'")
+        done = set()
+        self.assertEqual(app_browser.BrowserApp.borrow_for_signins(runner, waits, done), ['s2'])  # only the refused one
+        self.assertEqual((asked, done, bc.borrowing()), (['s2'], {'j2'}, {'s2'}))
+
 class BrowseWith(Base):
     def test_the_card_sets_it_in_the_extension(self):
         from machine.app.browser_history import BrowserHistoryApp

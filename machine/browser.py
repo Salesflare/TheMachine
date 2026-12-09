@@ -220,6 +220,19 @@ def signin_handoff(reason):
     return bool(reason) and bool(HANDOFF.search(reason)) and 'try again' not in reason.lower()
 
 
+# A site that won't let the Machine's own browser sign in at all (not a sign-in the owner could do there): only then
+# does a task borrow the owner's Chrome while they prefer the Machine's (machine/app/browser.py borrow_for_signins)
+SIGNIN_REFUSED = re.compile(r"(?i)\b(?:browser|app)\b[^.]{0,40}\b(?:not|isn['’]t)\b[^.]{0,20}\b(?:secure|supported|allowed)\b"
+                            r"|couldn['’]t sign you in|unusual (?:activity|traffic)"
+                            r"|\b(?:sign-?in|log-?in|access)\b[^.]{0,30}\b(?:blocked|refused|denied)\b"
+                            r"|\bblocked\b[^.]{0,30}\b(?:sign-?in|log-?in|this browser)\b")
+
+
+def signin_refused(reason):
+    """The task's blocker says the site refused this browser's sign-in, rather than waiting for the owner to sign in."""
+    return bool(SIGNIN_REFUSED.search(reason or ''))
+
+
 def signin_link(config, suggestion_id):
     """The dashboard address that opens the sign-in for a card blocked on one (Telegram's Sign in button), or None
     without a dashboard address."""

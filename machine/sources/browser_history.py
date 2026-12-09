@@ -306,8 +306,11 @@ def revoke(store, device=None, why='removed', db=None):
     where, args = ('id=? AND ', (device,)) if device is not None else ('', ())
     # its visits not read yet go; what it removed stays and is read (a deletion the Machine acknowledged is never lost)
     db.execute("DELETE FROM browser_inbox WHERE kind='visit'" + (' AND device=?' if device is not None else ''), args)
-    return db.execute(f"UPDATE browser_devices SET token_hash='',code_hash=NULL,ended_at=?,ended_why=? WHERE {where}ended_at IS NULL",
-                      (now(), why, *args)).rowcount
+    ended = db.execute(f"UPDATE browser_devices SET token_hash='',code_hash=NULL,ended_at=?,ended_why=? WHERE {where}ended_at IS NULL",
+                       (now(), why, *args)).rowcount
+    from machine import browser_control  # its live connection too, at once (it imports nothing from here)
+    browser_control.revoked(device)
+    return ended
 
 
 def browsers(db, account_id=None):
