@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {mkdir} from 'node:fs/promises';
+import {mkdir,readFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {dashboardPage} from './dashboard-page.mjs';
 import {rowInk} from './key_centers.mjs';
@@ -21,6 +21,9 @@ const base=()=>[
 let cards,posts;
 const state=()=>({suggestions:cards,promises:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],review_live:{runs:[]},connectors:[],fleet:{on:false,fleets:[]},done_counts:{all:0},clear_pace:45});
 const server=createServer(async(req,res)=>{let body='';for await(const c of req)body+=c;const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
+ // the app's own fonts, so the row is measured in the font people see (not whatever the computer falls back to)
+ const asset={'/brand/serif.woff2':'brand/fonts/source-serif-4-latin.woff2','/brand/sans.woff2':'brand/fonts/inter-latin.woff2'}[url.pathname];
+ if(asset){res.setHeader('Content-Type','font/woff2');res.end(await readFile(new URL('../'+asset,import.meta.url)));return}
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify(state()));return}
  if(url.pathname==='/api/cards/done'){res.end(JSON.stringify({cards:[],next:null,total:0}));return}
@@ -55,6 +58,7 @@ try{
   cards=base();posts=[];
   await page.goto('http://127.0.0.1:'+server.address().port);await page.locator('#task-'+id(1)).waitFor();
   await page.locator('#section-foryou [data-clear-run]').click();await run.waitFor({state:'visible'});await pos(1);
+  assert.ok(await page.evaluate(async()=>{await document.fonts.ready;return document.fonts.check('15px Inter')}),'Inter loaded');
   // the row: Do it, Ask for changes, Done, Snooze, Skip; one line on a computer, Send alone above the rest on a phone
   const row=await rowCheck(acts);
   assert.deepEqual(row.labels,['go','ask','done','snooze','skip']);

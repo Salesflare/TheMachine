@@ -8,9 +8,11 @@ function crDialog(){let d=$('#clear-run');if(d)return d;d=make('dialog',{id:'cle
 // dialog covers it). Undo on a to-do marked done here reopens it the same way and brings the run back to it.
 // On a phone it sits at the top, beside the count (todos-clear.css), off the run's buttons.
 // todos-clear.css holds Go through's dialog (its comments would ship, so they are here). A key badge and its label line
-// up on what is drawn, not on the font's line spacing (mono fonts sit high): the label (a span) and the key are
-// trimmed to cap height and baseline (text-box), the arrow is drawn (a glyph's ink sits where its font puts it), each
-// key is centered in a badge of one height, and button and badge heights are whole pixels so both snap alike. On touch
+// up on what is drawn, not on the font's line spacing: the label (a span) and the key are trimmed to cap height and
+// baseline (text-box), both in the app's own font (a computer's fallback fonts would each sit differently), and the
+// arrow is drawn. Boxes and text baselines land on whole pixels, so heights are picked for that: the 43px button and
+// 19px badge are odd (a centered box stays on a whole pixel), and 15px labels and 12px keys then put their baseline
+// there too. On touch
 // the next to-do's buttons land under the finger, so no hover look carries over from the tap (hover:none).
 const crToast=$('#toast'),crPut=(d,h)=>{setHTML(d,h);d.append(crToast)};
 async function crUndo(e){const id=e.target.closest('[data-undo]')?.dataset.undo,i=cr?cr.ids.indexOf(id):-1;if(i<0)return;e.stopPropagation();

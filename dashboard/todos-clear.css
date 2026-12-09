@@ -23,10 +23,10 @@
 .cr-ask .cr-acts{padding:0;border:0}
 .cr-acts[hidden]{display:none}
 .cr-acts .primary{min-width:120px}
-.cr-acts>button{display:inline-flex;align-items:center;justify-content:center;min-height:42px}
+.cr-acts>button{display:inline-flex;align-items:center;justify-content:center;min-height:43px}
 .cr-acts span,.cr-key{text-box:trim-both cap alphabetic}
-.cr-key svg{display:block;width:8px;fill:none;stroke:currentColor}
-.cr-key{display:none;height:18px;box-sizing:border-box;align-content:center;margin-left:8px;padding:0 5px;border:1px solid currentColor;border-radius:5px;font:500 11px/1 var(--mono);opacity:.6}
+.cr-key svg{display:block;width:9px;fill:none;stroke:currentColor}
+.cr-key{display:none;height:19px;box-sizing:border-box;align-content:center;margin-left:8px;padding:0 5px;border:1px solid currentColor;border-radius:5px;font:500 12px/1 var(--sans);opacity:.6}
 @media (hover:hover) and (pointer:fine){.cr-key{display:inline-block}}
 .cr-end{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:24px;text-align:center}
 .cr-done{margin:0;font:var(--fw-heading) var(--fs-2xl)/var(--lh-tight) var(--serif)}
