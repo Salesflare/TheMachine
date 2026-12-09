@@ -130,14 +130,24 @@ try{
    assert.deepEqual(await page.evaluate(()=>{const d=document.querySelector('#send-dialog'),D=d.getBoundingClientRect(),out=[...d.querySelectorAll('.snooze-heading *,.reply-go,.reply-pill,.convo-say,.convo-t,#send-thread .reply-acts button')].filter(e=>e.checkVisibility()&&e.getBoundingClientRect().right>Math.min(D.right,innerWidth)+1).map(e=>e.className||e.tagName);
     return [d.scrollWidth<=d.clientWidth+1,document.documentElement.scrollWidth<=innerWidth,out]}),[true,true,[]],`${r.kind}: nothing wider than the screen at ${width}`);
    if(!mail&&!await win.locator('#send-body').inputValue())assert.ok(await win.locator('.reply-go').isDisabled(),`${r.kind}: Send off till something is typed`);
-   // ⋮: Open in its app (no longer a line in the thread) and Send later
-   const menu=await page.evaluate(()=>[...document.querySelectorAll('.reply-menu [role=menuitem]')].map(x=>[x.textContent.trim(),x.getAttribute('href')]));
-   const later=await page.evaluate(k=>!!SOURCE_KINDS.sends[k]?.send_later,rep.kind),want=[...OPEN[r.channel]?[[OPEN[r.channel][1],OPEN[r.channel][0]]]:[],...later?[['Send later',null]]:[]];
-   assert.deepEqual(menu,want,`${r.kind}: ⋮ holds Open in and Send later`);
-   // its Open in with the app's own mark, as the link it stands for has (openItem); Send later none
-   if(OPEN[r.channel])assert.deepEqual(await page.evaluate(()=>[...document.querySelectorAll('.reply-menu [role=menuitem]')].map(x=>x.querySelector('.via-ico')?.className||'')),
-    [{whatsapp:'via-ico via-whatsapp',email:'via-ico via-gmail'}[r.channel],...later?['']:[]],`${r.kind}: Open in carries its app's mark`);
-   assert.equal(await win.locator('.reply-kebab').count(),want.length?1:0,r.kind);
+   // ⋮: Open in its app (no longer a line in the thread), and Send later only once there's something to send
+   const items=()=>page.evaluate(()=>[...document.querySelectorAll('.reply-menu [role=menuitem]')].filter(x=>!x.hidden).map(x=>[x.textContent.trim(),x.getAttribute('href')]));
+   const later=await page.evaluate(k=>!!SOURCE_KINDS.sends[k]?.send_later,rep.kind),open=OPEN[r.channel]?[[OPEN[r.channel][1],OPEN[r.channel][0]]]:[];
+   const typed=await page.evaluate(()=>!!(document.querySelector('#send-body:not([hidden])')?.value.trim()||document.querySelector('#send-rich:not([hidden]) #send-rich-body')?.textContent.trim()));
+   assert.deepEqual(await items(),[...open,...later&&typed?[['Send later',null]]:[]],`${r.kind}: ⋮ holds Open in, Send later only with something to send`);
+   assert.equal(await win.locator('.reply-kebab').isVisible(),open.length>0||later&&typed,`${r.kind}: ⋮ only with an item`);
+   if(later&&!typed){await page.evaluate(m=>{const b=document.querySelector(m?'#send-rich-body':'#send-body');if(m)b.textContent='See you then';else b.value='See you then';b.dispatchEvent(new Event('input',{bubbles:true}))},mail);
+    assert.deepEqual(await items(),[...open,['Send later',null]],`${r.kind}: Send later once something is typed`);
+    // ⋮'s menu right under it, their right edges in line (a computer's window, the Inbox's pane, a phone's screen)
+    await win.locator('.reply-kebab').click();await win.locator('.reply-menu').waitFor();
+    const [k,m]=await page.evaluate(()=>['.reply-kebab','.reply-menu'].map(s=>{const x=document.querySelector(s).getBoundingClientRect();return {right:x.right,top:x.top,bottom:x.bottom}}));
+    assert.ok(Math.abs(k.right-m.right)<=1&&m.top>=k.bottom&&m.top<=k.bottom+10,`${r.kind}: the menu under ⋮ at ${width} ${JSON.stringify([k,m])}`);
+    await page.keyboard.press('Escape');
+    await page.evaluate(m=>{const b=document.querySelector(m?'#send-rich-body':'#send-body');if(m)b.textContent='';else b.value='';b.dispatchEvent(new Event('input',{bubbles:true}));b.focus()},mail)}  // back where it was
+   // its Open in with the app's own mark, as the link it stands for has (openItem)
+   if(OPEN[r.channel])assert.equal(await page.evaluate(()=>document.querySelector('.reply-menu [role=menuitem] .via-ico')?.className),
+    {whatsapp:'via-ico via-whatsapp',email:'via-ico via-gmail'}[r.channel],`${r.kind}: Open in carries its app's mark`);
+   assert.equal(await win.locator('.reply-kebab').count(),open.length||later?1:0,r.kind);
    assert.ok(await page.evaluate(()=>![...document.querySelectorAll('#send-ctx .convo-source,#send-ctx .email-open')].some(e=>e.checkVisibility())),`${r.kind}: no Open in in the thread`)};
   // the first frame after it opens is the new screen: never the viewer's "X with Y" title, its Reply, a footer's Send now
   // or a "Draft it for me" text button (a frame sampler from before the tap till the window is whole)
@@ -234,12 +244,14 @@ try{
    assert.ok(wrote.length>=2&&wrote.every(x=>/^On .+ wrote:$/.test(x))&&/mila@north\.example/.test(wrote[1]),`quoted: ${wrote}`);
    assert.equal(await ctx.locator('.mail-quote .mail-quote').count(),wrote.length-1,'each older one inside the next');
    assert.ok(await page.evaluate(()=>{const d=document.querySelector('#send-dialog');return getComputedStyle(d).overflowY==='auto'&&d.contains(document.querySelector('#send-thread'))&&document.querySelector('#send-editor').contains(document.querySelector('#send-ctx'))}),'the thread, the page and its quote scroll as one');
-   // ⋮ at the top right: Open in Gmail, Send later
-   if(await page.evaluate(()=>SOURCE_KINDS.sends.email?.send_later)){await win.locator('.reply-kebab').click();
-    assert.deepEqual(await win.locator('.reply-menu [role=menuitem]').allInnerTexts(),['Open in Gmail ↗','Send later']);await shot('email-send-menu');
-    await page.keyboard.press('Escape');assert.ok(await win.locator('.reply-menu').isHidden()&&await win.evaluate(d=>d.open),'Escape closes the menu only')}
+   // ⋮ at the top right: Open in Gmail, and Send later once there's something to send
+   const visible=()=>page.evaluate(()=>[...document.querySelectorAll('.reply-menu [role=menuitem]')].filter(x=>!x.hidden).map(x=>x.textContent.trim()));
+   await win.locator('.reply-kebab').click();assert.deepEqual(await visible(),['Open in Gmail ↗'],'nothing written: no Send later');await page.keyboard.press('Escape');
    await win.locator('#send-rich-body').click();await page.keyboard.type('Thanks');
    assert.ok(await win.locator('#send-rich-body').evaluate(e=>!e.classList.contains('reply-blank')),'its words go once it is typed in');
+   if(await page.evaluate(()=>SOURCE_KINDS.sends.email?.send_later)){await win.locator('.reply-kebab').click();
+    assert.deepEqual(await visible(),['Open in Gmail ↗','Send later']);await shot('email-send-menu');
+    await page.keyboard.press('Escape');assert.ok(await win.locator('.reply-menu').isHidden()&&await win.evaluate(d=>d.open),'Escape closes the menu only')}
    await shot('email-quoted');
    sends=[];await win.locator('.snooze-heading .reply-go').click();await page.waitForFunction(()=>/Held in this test/.test(document.querySelector('#send-error').textContent));
    assert.deepEqual([sends[0].to,sends[0].cc,sends[0].bcc,/Thanks/.test(sends[0].body)],[['Mila Under <mila@north.example>'],['Theo Park <theo@north.example>'],['ops@acme.example'],true],'it sends to the chips shown');

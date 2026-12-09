@@ -29,7 +29,7 @@ assert.ok(mail>=0&&wa>=0&&li>=0);
 const para='The venue moved the load-in to the morning, so the booth has to be up by nine. '.repeat(6);
 const at=(i,base)=>new Date(Date.parse(base)-(41-i)*60000).toISOString().replace('.000Z','+00:00');
 {const a=data.originals[`event=${rows[mail].id}`].around,first=a.before[0];
- a.before=Array.from({length:30},(_,i)=>({...first,event_id:1000+i,key:`long${i}@x.example`,occurred_at:at(i,first.occurred_at),body:`${i+1}. ${para}`}))}
+ a.before=Array.from({length:30},(_,i)=>({...first,event_id:1000+i,key:`long${i}@x.example`,occurred_at:at(i,first.occurred_at),body:`${i+1}. ${para}`,url:`https://mail.google.com/mail/u/0/#all/long${i}`}))}
 {const o=data.originals[`event=${rows[li].id}`],first=o.originals[0];
  o.around={event_id:first.event_id,earlier:false,after:[],before:Array.from({length:40},(_,i)=>({...first,event_id:2000+i,key:`li${i}`,from:i%2?'You':rows[li].who,occurred_at:at(i,first.occurred_at),body:`Line ${i+1}: when works for a call about the booth?`}))}}
 // the Graph's photo of the one person in the WhatsApp chat and the email (message_view.event_photos)
@@ -94,6 +94,10 @@ try{
   // the photo in the row and the head, initials where there's none
   assert.ok(await list.nth(wa).locator('.person-pic img').count()&&!await list.nth(li).locator('.person-pic img').count());
   assert.equal(await win.locator('#send-title .reply-av img').count(),1);
+  // the open row stays marked under the mouse, and a hovered one is lighter than it
+  const fill=i=>list.nth(i).evaluate(e=>getComputedStyle(e).backgroundColor),alpha=s=>+(s.match(/[\d.]+/g)[3]??1);
+  const sel=await fill(wa);await list.nth(li).hover();await still('a row hovered');const hov=await fill(li);
+  assert.ok(alpha(sel)>=.08&&alpha(hov)>0&&alpha(hov)<=alpha(sel)-.03,`selected ${sel}, hovered ${hov}`);
   if(scheme==='dark'){  // their bubbles and the owner's apart, the owner's a green, its words AA on it
    const c=await page.evaluate(()=>{const rgb=s=>s.match(/[\d.]+/g).slice(0,3).map(v=>s.startsWith('color(')?v*255:+v),lum=c=>{const [r,g,b]=c.map(v=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4});return .2126*r+.7152*g+.0722*b},
      me=document.querySelector('#send-ctx .convo-turn.me .convo-say'),them=document.querySelector('#send-ctx .convo-turn:not(.me) .convo-say'),
@@ -110,6 +114,12 @@ try{
   assert.equal(await win.locator('#send-thread .reply-near').count(),3);
   const folded=+(await win.locator('#send-thread .reply-fold').innerText()).match(/^(\d+) earlier messages$/)?.[1];assert.ok(folded>20,'the ones between folded');
   await shot('page-email-folded');
+  // ⋮ on an email being read: Open in only (Send later waits for a reply with something in it), its menu right under it
+  await win.locator('.reply-kebab').click();await win.locator('.reply-menu').waitFor();
+  assert.deepEqual(await page.evaluate(()=>[...document.querySelectorAll('.reply-menu [role=menuitem]')].filter(x=>!x.hidden).map(x=>x.textContent.trim())),['Open in Gmail ↗'],'no Send later while reading');
+  const [k,m]=await page.evaluate(()=>['.reply-kebab','.reply-menu'].map(s=>{const x=document.querySelector(s).getBoundingClientRect();return {right:x.right,top:x.top,bottom:x.bottom}}));
+  assert.ok(Math.abs(k.right-m.right)<=1&&m.top>=k.bottom&&m.top<=k.bottom+10,`the menu under ⋮ at ${width} ${JSON.stringify([k,m])}`);
+  await shot('page-email-menu');await page.keyboard.press('Escape');
   await win.locator('#send-thread .reply-fold').click();await still('the folded ones opened');
   assert.equal(await win.locator('#send-thread .reply-near').count(),folded+3);assert.equal(await win.locator('#send-thread .reply-fold').count(),0);
   assert.ok(await win.evaluate(d=>{const s=[d,...d.querySelectorAll('*')].find(x=>x.scrollHeight>x.clientHeight+40&&/auto|scroll/.test(getComputedStyle(x).overflowY));return !!s}),'the thread scrolls in its pane');
