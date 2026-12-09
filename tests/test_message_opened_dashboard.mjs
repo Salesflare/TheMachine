@@ -107,7 +107,7 @@ try{
   asked=[];await page.locator('#suggestions [data-mc-event]').nth(Object.keys(rows).indexOf('mail')).click();await win.locator('#send-thread .reply-last').waitFor();await shot('check-email');
   assert.deepEqual(await win.locator('#send-thread details.reply-near').evaluateAll(l=>l.map(d=>d.open)),[false,false,true],'in thread order, the opened one open');
   assert.equal(await win.locator('#send-title').innerText(),'Booth for the spring fair');assert.ok(!await dialog.evaluate(d=>d.open),'not the viewer');
-  assert.deepEqual(await win.locator('#send-thread .reply-acts button').allInnerTexts(),['Reply']);
+  assert.deepEqual(await win.locator('#send-thread .reply-acts button').allInnerTexts(),['Reply','Forward']);
   await win.evaluate(d=>d.close());await page.waitForFunction(()=>!document.querySelector('#send-dialog').open);
   // The Graph: a run of a chat, one Slack message, an email
   await page.goto(`http://127.0.0.1:${server.address().port}/#graph/wa%3A3247000001`);await page.locator('.graph-events .graph-event').first().waitFor();

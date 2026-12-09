@@ -61,6 +61,7 @@ LAZY = {
     'replymore': ('events-reply-more.css', 'events-reply-more.js'),
     # a chat opened as a chat app's, from everywhere, and the reply window shown whole at once: its head and pill
     'replychat': ('events-reply-chat.css', 'events-reply-chat.js'),
+    'replyattach': ('events-reply-attach.css', 'events-reply-attach.js'),
     'pushed': ('events-pushed.css', 'events-pushed.js'),  # a phone's viewers and reply window as screens pushed over the list
     'viewer': ('events-viewer.js',),  # a viewer's ⋮ with its Open in links, a message viewer opening on its newest
     'msgview': ('events-message.css', 'events-message.js'),
@@ -147,6 +148,7 @@ LAZY_WITH = {
     'replybox': ('compose', 'msgview'),  # replyContext loads msgview with it, into openReply's open window
     'replymore': ('compose', 'msgview', 'replychat'),  # replyBox loads it, into openReply's open window (which loaded replychat first)
     'replychat': ('compose',),  # replyAsk and replyChat only in openReply's window
+    'replyattach': ('compose', 'msgview'),  # replyMore runs it, in openReply's open window (which has both)
     'keptbox': ('kept', 'newtodo'),  # waits for Kept; New to-do's chips only for its own box
     'backup': ('settings',),  # an EXPORT_OPTIONS entry: Settings, Export asks for it
     'restored': ('backup', 'settings'),  # asked for by Settings, Export once the backup part is in; wraps its EXPORT_OPTIONS entry

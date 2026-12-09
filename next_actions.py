@@ -719,7 +719,7 @@ def validate(value, config, allowed_accounts, recipient_options=None, linkedin_t
             result['to_options'] = options
         for field, limit in [('subject', 250), ('body', 12000)]:
             text = value.get(field)
-            if not isinstance(text, str) or not text.strip() or len(text) > limit or '\x00' in text:
+            if not isinstance(text, str) or (not text.strip() and not (field == 'body' and text == '' and mail_quotes.forwarding(value))) or len(text) > limit or '\x00' in text:
                 raise OwnerError('Provide a concrete subject and draft body within the size limit')
             if field == 'subject' and ('\r' in text or '\n' in text):
                 raise OwnerError('Subject cannot contain another header')
