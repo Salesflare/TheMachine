@@ -3348,6 +3348,8 @@
  "Mine: only I answer it": "À moi : personne d’autre n’y répond",
  "Minimal thinking": "Réflexion minimale",
  "Missed to-dos": "Tâches oubliées",
+ "Missed video call": "Appel vidéo manqué",
+ "Missed voice call": "Appel vocal manqué",
  "Missing a source? Ask for it.": "Une source vous manque ? Demandez-la.",
  "Missing features": "Fonctionnalités manquantes",
  "Mixes {} separate contacts, {} never answered.": "Regroupe {} contacts distincts, dont {} n’ont jamais répondu.",
@@ -7598,6 +7600,7 @@
  "View result": "Voir le résultat",
  "View task": "Voir la tâche",
  "Voice": "Voix",
+ "Voice call": "Appel vocal",
  "Voice couldn’t start on this Machine. Try again.": "La voix n’a pas pu démarrer sur cette Machine. Réessayez.",
  "Voice didn’t answer. Try again.": "La voix n’a pas répondu. Réessayez.",
  "Voice input": "Saisie vocale",
@@ -9433,6 +9436,7 @@
   "one": "{} script écarté",
   "other": "{} scripts écartés"
  },
+ "{} sec": "{} s",
  "{} senders every week": "{} expéditeurs chaque semaine",
  "{} sending isn’t set up. Nothing was sent.": "L’envoi par {} n’est pas configuré. Rien n’a été envoyé.",
  "{} sends that were waiting are held. Nothing goes out until you send them again.": {

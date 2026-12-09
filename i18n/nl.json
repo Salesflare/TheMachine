@@ -3348,6 +3348,8 @@
  "Mine: only I answer it": "Van mij: alleen ik beantwoord het",
  "Minimal thinking": "Minimaal denkwerk",
  "Missed to-dos": "Gemiste to-do's",
+ "Missed video call": "Gemiste video-oproep",
+ "Missed voice call": "Gemiste spraakoproep",
  "Missing a source? Ask for it.": "Mis je een bron? Vraag erom.",
  "Missing features": "Ontbrekende functies",
  "Mixes {} separate contacts, {} never answered.": "Combineert {} afzonderlijke contacten, {} hebben nooit gereageerd.",
@@ -7598,6 +7600,7 @@
  "View result": "Resultaat bekijken",
  "View task": "To-do bekijken",
  "Voice": "Stem",
+ "Voice call": "Spraakoproep",
  "Voice couldn’t start on this Machine. Try again.": "Spraak kon niet starten op deze Machine. Probeer het opnieuw.",
  "Voice didn’t answer. Try again.": "Spraak antwoordde niet. Probeer het opnieuw.",
  "Voice input": "Spraakinvoer",
@@ -9433,6 +9436,7 @@
   "one": "{} script weggelaten",
   "other": "{} scripts weggelaten"
  },
+ "{} sec": "{} sec",
  "{} senders every week": "{} afzenders elke week",
  "{} sending isn’t set up. Nothing was sent.": "Versturen via {} is niet ingesteld. Er is niets verstuurd.",
  "{} sends that were waiting are held. Nothing goes out until you send them again.": {

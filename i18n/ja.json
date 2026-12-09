@@ -3300,6 +3300,8 @@
  "Mine: only I answer it": "自分の担当：自分だけが返信",
  "Minimal thinking": "思考：最小限",
  "Missed to-dos": "見逃したToDo",
+ "Missed video call": "ビデオ通話の不在着信",
+ "Missed voice call": "音声通話の不在着信",
  "Missing a source? Ask for it.": "必要な情報源がありませんか？リクエストしてください。",
  "Missing features": "機能が不足している",
  "Mixes {} separate contacts, {} never answered.": "異なる連絡先{}件をまとめています。うち{}件は未返信です。",
@@ -7506,6 +7508,7 @@
  "View result": "結果を表示",
  "View task": "タスクを表示",
  "Voice": "音声",
+ "Voice call": "音声通話",
  "Voice couldn’t start on this Machine. Try again.": "このMachineで音声を開始できませんでした。もう一度お試しください。",
  "Voice didn’t answer. Try again.": "音声が応答しませんでした。もう一度お試しください。",
  "Voice input": "音声入力",
@@ -9232,6 +9235,7 @@
  "{} scripts left out": {
   "other": "{}個のスクリプトを除外"
  },
+ "{} sec": "{}秒",
  "{} senders every week": "毎週{}人の送信者",
  "{} sending isn’t set up. Nothing was sent.": "{}からの送信が設定されていません。何も送信されていません。",
  "{} sends that were waiting are held. Nothing goes out until you send them again.": {
