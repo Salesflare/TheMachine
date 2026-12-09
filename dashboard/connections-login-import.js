@@ -95,5 +95,5 @@ async function liClick(e){const d=$('#login-import'),b=e.target.closest('button'
  if('liBack' in b.dataset){const r=liReview,w=liWatch;liReview=liWatch=null;if(r)liPost({do:'drop',token:r.token}).catch(()=>{});if(w)liPost({do:'export_stop',watch:w.token}).catch(()=>{});liPick();return}
  if('liKeep' in b.dataset&&liReview){const keys=[...d.querySelectorAll('[data-li-key]')].filter(x=>x.checked).map(x=>x.dataset.liKey);if(!keys.length)return;
   b.disabled=true;const r=liReview;
-  try{const done=await liPost({do:'keep',token:r.token,keys,account:d.querySelector('[data-li-account]')?.value||'Work'});liReview=null;d.close();toast(t(['Kept {} sign-in.','Kept {} sign-ins.'],done.kept||0));lazyRun('logins',savedLoginsDraw)}
+  try{const done=await liPost({do:'keep',token:r.token,keys,account:d.querySelector('[data-li-account]')?.value||'Work'});liReview=null;d.close();toast(t(['Kept {} sign-in.','Kept {} sign-ins.'],done.kept||0));lazyRun('logins',()=>savedLoginsDraw())}
   catch(err){b.disabled=false;liFail(err);if(/expired/i.test(err.message))liReview=null}}}
