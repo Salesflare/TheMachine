@@ -164,7 +164,7 @@ def kind_lists():
 
 class Registry(unittest.TestCase):
     def test_every_row_is_complete_and_known(self):
-        fields = {'service', 'name', 'via', 'view', 'family', 'timeline', 'send', 'mark', 'markdown', 'media', 'messenger', 'reactions'}
+        fields = {'service', 'name', 'via', 'view', 'family', 'timeline', 'send', 'mark', 'markdown', 'media', 'messenger', 'reactions', 'notes'}
         for kind, row in kinds.KINDS.items():
             with self.subTest(kind):
                 self.assertRegex(kind, r'^[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$')
@@ -178,6 +178,10 @@ class Registry(unittest.TestCase):
         self.assertEqual(kinds.of(family=kinds.MAIL)[:2], ('gmail.message', 'outlook.message'))
         self.assertEqual(set(kinds.of(flag='media')), {'whatsapp.message', 'telegram.message', 'signal.message'})
         self.assertEqual(kinds.of(family=kinds.CHAT, flag='media', service='signal'), ('signal.message',))
+        # the owner's notes: what a to-do's run reads and searches as notes (machine/app/obsidian.py), from here only
+        from machine.app import obsidian
+        self.assertEqual(set(kinds.of(flag='notes')), {'notion.page', 'obsidian.note'})
+        self.assertEqual(obsidian.NOTE_KINDS, {k: kinds.KINDS[k]['service'] for k in kinds.of(flag='notes')})
 
     def test_it_says_what_the_code_says_today(self):
         """Until each list moves here, the registry and the list it replaces agree, kind by kind."""

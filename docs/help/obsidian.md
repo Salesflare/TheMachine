@@ -19,7 +19,9 @@ It leaves out:
 
 ## What it does with them
 
-Notes come into search, Ask and Talk, and give your Machine context about the people and projects in them. When your Machine works on a to-do, it reads the notes that bear on it and can look up others, in the to-do's area only. A note you changed in the last 2 days is read like a new message: an open task in it can become a to-do. Whether that to-do is Work or Personal goes by what it is about.
+Notes come into search, Ask and Talk, and give your Machine context about the people and projects in them. When your Machine works on a to-do, it reads the notes that bear on it, in the to-do's area only. A note you changed in the last 2 days is read like a new message: an open task in it can become a to-do. Whether that to-do is Work or Personal goes by what it is about.
+
+When a to-do turns on something you may have written down, like a decision, a price or a plan, your Machine searches your notes once.
 
 When you first connect a vault, its notes come in as context only, so a big vault doesn't fill your to-dos.
 

@@ -16,7 +16,7 @@ Settings live under `gbrain` in `config.json`: `on`, `consent_at`, `work`, `link
 
 ## What reviews may use
 
-With GBrain on, inbox reviews may also call GBrain's read tools: `search`, `query`, `get_page`, `list_pages`, `get_links`, `get_backlinks`, `get_timeline`, `get_tags`, `whois`, `recall`, `resolve_slugs` and `get_brain_identity`. Never a tool that writes or deletes. Off, the review tool list is exactly as before.
+With GBrain on, inbox reviews may also call GBrain's read tools: `search`, `query`, `get_page`, `list_pages`, `get_links`, `get_backlinks`, `get_timeline`, `get_tags`, `whois`, `recall`, `resolve_slugs` and `get_brain_identity`. Never a tool that writes or deletes. Off, the review tool list is exactly as before. A to-do's run (Do it, prepared ahead) has the same read tools, and its job message names `gbrain__search` in the rule on when to search the owner's notes: once, when the to-do turns on something they may have written down.
 
 ## Sync
 
