@@ -17,7 +17,7 @@ Nothing is sent or done by itself. You still approve each step in your Machine.
 
 The task you have open also gets one at the bottom right. In Microsoft To Do, only that one does.
 
-It works with the task apps you connected: [Todoist](todoist.md), [Microsoft To Do](ms-todo.md) or Google Tasks. A task your Machine hasn't brought in yet gets no button. Try again a few minutes after you add it.
+It works with the task apps you connected: [Todoist](todoist.md), [Microsoft To Do](ms-todo.md) or [Google Tasks](google-tasks.md). A task your Machine hasn't brought in yet gets no button. Try again a few minutes after you add it.
 
 ## What it reads
 
