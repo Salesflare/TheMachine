@@ -9,7 +9,7 @@ that path knows, as it happens.
 
 - `actor`: who decided. OWNER; RULE or MODEL when The Machine did it by itself and the writer knows which (a fixed
   rule, or what a model wrote or judged); MACHINE when it was The Machine and the row does not say which; TEAMMATE (a
-  teammate's answer, through their Machine); 'ai:<connection>' for a connected AI (AI: its Mark done, ai_app.ai_tool_mark_done); UNKNOWN.
+  teammate's answer, through their Machine); 'ai:<connection>' for a connected AI (AI: its Mark done, Snooze, Not needed or Rename, ai_app.ai_decide); UNKNOWN.
 - `surface`: where it came in, one of SURFACES. A tap on the dashboard page says which shell the page ran in when
   its User-Agent tells (the phone app, the desktop app), else 'dashboard'.
 - `on_revision`: the version of the to-do that was on screen, as the client sent it with the tap (the to-do's `rev`

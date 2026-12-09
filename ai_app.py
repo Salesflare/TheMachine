@@ -48,6 +48,7 @@ from machine.dashboard_link import dashboard_link
 from machine import owner_name
 from machine.store import events as event_store
 from machine.store import browsing_refs, row_sides, send_later
+from machine.store.cards import rename_in
 from machine.store.decisions import undo_allowed
 from machine.store.facts import fact_until, save_learned
 import timeutil
@@ -923,48 +924,111 @@ class AiApp:
         doesn't schedule it again): checked in the decision's own transaction, so none of it can change in between.
         Everything after is the app's own Mark done (its task page shows done, the Fleet hears it). It applies at once,
         Messages on or off: it is no Graph change, and Undo in Activity reverses it as the app's Undo does (ai_undo)."""
-        from machine.app.action_runs import active_work  # what is working right now, as a restart's check reads it
         note = ' '.join(str(args.get('note') or '').split())
         if len(note) > 300:
             raise ValueError('Keep the note under 300 characters')
-        decision = 'ai-done:' + uuid.uuid4().hex
+        r, write = self.ai_decide(connection, 'mark_done', {'suggestion_id': str(args.get('id') or ''), 'choice': 'complete', 'feedback': note})
+        # its Activity line is written already, with the completion (ai_done_line): ai_access._call adds none
+        return {'id': r['id'], 'status': 'done', 'link': self.ai_link(r['id']),
+                'note': 'Marked done. The owner sees it in The Machine and can undo it.'}, i18n.t('“{}”', r['title'][:80]), write, ai_access.LOGGED
+
+    def ai_tool_snooze_todo(self, connection, args):
+        """The owner's own Snooze, asked through a connected AI: as ai_tool_mark_done, choice snooze, until a time the
+        app's own snooze_time accepts (a date alone is that morning, a time without an offset the owner's). Undo in
+        Activity brings it back on the list, or back to the snooze it had before."""
+        until, option = str(args.get('until') or '').strip(), args.get('option')
+        if until and option:
+            raise ValueError('Give until or option, not both')
+        if option not in (None, '2h', 'tomorrow', '3d', '1w'):
+            raise ValueError('option is 2h, tomorrow, 3d or 1w')
+        decision = {'suggestion_id': str(args.get('id') or ''), 'choice': 'snooze', 'feedback': ''}
+        decision.update({'snoozed_until': until} if until else {'snooze_option': option or 'tomorrow'})
+        r, write = self.ai_decide(connection, 'snooze_todo', decision)
+        return {'id': r['id'], 'status': 'snoozed', 'until': r['until'], 'link': self.ai_link(r['id']),
+                'note': 'Snoozed. It comes back on the list then, and the owner can undo it.'}, i18n.t('“{}”', r['title'][:80]), write, ai_access.LOGGED
+
+    def ai_tool_dismiss_todo(self, connection, args):
+        """The owner's own Not needed, asked through a connected AI: as ai_tool_mark_done, choice reject. A reason that
+        says the owner did it already makes it Done, as on the dashboard (Store._decide). Undo in Activity is the app's
+        own Undo, for its 5 minutes."""
+        reason = ' '.join(str(args.get('reason') or '').split())
+        if len(reason) > 300:
+            raise ValueError('Keep the reason under 300 characters')
+        r, write = self.ai_decide(connection, 'dismiss_todo', {'suggestion_id': str(args.get('id') or ''), 'choice': 'reject', 'feedback': reason})
+        done = r['saved'] == todo_states.COMPLETED  # the reason said the owner did it already: Done, as on the dashboard
+        return {'id': r['id'], 'status': 'done' if done else 'dismissed', 'link': self.ai_link(r['id']),
+                'note': ('Marked done, as the reason says it was done already.' if done else 'Marked not needed.')
+                + ' The owner sees it in The Machine and can undo it for 5 minutes.'}, \
+            i18n.t('“{}”', r['title'][:80]), write, ai_access.LOGGED
+
+    def ai_decide(self, connection, tool, args):
+        """One of the owner's own decisions on a to-do (App.decide_action, choice complete, snooze or reject), asked
+        through a connected AI: the to-do moves as from the dashboard, its row the AI's (source ai:<connection>), its chat
+        saying so with the AI's name (card_chat). Only a to-do this connection may see (as list_todos), still open, not
+        mid-run (preparing, or a step or run working on it: action_runs.active_work) and with no Send later waiting (its
+        send would be canceled, and Reopen doesn't schedule it again): checked in the decision's own transaction, so none
+        of it can change in between. Everything after is the app's own (its task page, the Fleet, a task app). It applies
+        at once, Messages on or off: it is no Graph change, and Undo in Activity reverses it as the app does (ai_undo).
+        Returns (the to-do's row as it was, the write id)."""
+        from machine.app.action_runs import active_work  # what is working right now, as a restart's check reads it
+        decision = 'ai-' + args['choice'] + ':' + uuid.uuid4().hex
         found = {}
 
         def check(db):
             # its grant as it is now (signed out, Off, Read, a narrower area since the call began: refused)
             ids, want = self.ai_accounts(ai_access.held(db, connection), None)
-            r = self.ai_todo_row(db, args.get('id'), ids, want, refuse=True)
+            r = self.ai_todo_row(db, args['suggestion_id'], ids, want, refuse=True)
             if r['status'] in todo_states.CLOSED:
-                raise ValueError('That to-do is done already')
+                raise ValueError('That to-do is done already' if r['status'] == todo_states.COMPLETED else 'That to-do is closed already')
             working = {w['suggestion_id'] for rows in active_work(db).values() for w in rows}
             if self.ai_states(db, [r])[r['id']] == 'preparing' or r['id'] in working:
-                raise ValueError('The Machine is working on that to-do right now. Ask the owner to mark it done in The Machine, or try again once it is ready.')
+                raise ValueError('The Machine is working on that to-do right now. Ask the owner to change it in The Machine, or try again once it is ready.')
             if send_later.waiting(db, r['id']):
                 raise ValueError('That to-do has a scheduled send. Open it in the app.')
             found['todo'] = r
 
         def then(db, result):
-            # in the same transaction: its Undo exists exactly when the Mark done does, bound to this very move into
-            # Done (todo_moves: every status change is a row), so a later one, whatever made it, is never undone
-            move = db.execute("SELECT max(id) FROM todo_moves WHERE suggestion_id=? AND to_status='completed'", (found['todo']['id'],)).fetchone()[0]
+            # in the same transaction: its Undo exists exactly when the change does, bound to this very move (todo_moves:
+            # every status change is a row), so a later one, whatever made it, is never undone
+            move = db.execute('SELECT max(id) FROM todo_moves WHERE suggestion_id=? AND to_status=?', (found['todo']['id'], result.get('status'))).fetchone()[0]
             if result.get('duplicate') or not move:
                 raise ValueError('That to-do is done already')
-            found['write'] = self.ai_done_line(db, connection, found['todo'], decision, move, found['todo']['status'])
-        self.decide_action('decide', {'suggestion_id': str(args.get('id') or ''), 'choice': 'complete', 'feedback': note,
-                                      'decision_id': decision}, ai=connection['id'], check=check, then=then)
-        r = found['todo']
-        # its Activity line is written already, with the completion (ai_done_line): ai_access._call adds none
-        return {'id': r['id'], 'status': 'done', 'link': self.ai_link(r['id']),
-                'note': 'Marked done. The owner sees it in The Machine and can undo it.'}, i18n.t('“{}”', r['title'][:80]), found['write'], ai_access.LOGGED
+            # what it saved: a snooze's time (a new time on a snoozed one is no move, so Undo checks the time too) and the
+            # status (a reason saying it is done already makes Not needed Done, Store._decide)
+            now = db.execute('SELECT status,snoozed_until FROM suggestions WHERE id=?', (found['todo']['id'],)).fetchone()
+            found.update(status=now['status'], until=now['snoozed_until'])
+            found['write'] = self.ai_done_line(db, connection, tool, found['todo'], decision, move, until=now['snoozed_until'])
+        self.decide_action('decide', {**args, 'decision_id': decision}, ai=connection['id'], check=check, then=then)
+        return {**found['todo'], 'saved': found['status'], 'until': found['until']}, found['write']
 
-    def ai_done_line(self, db, connection, r, decision, move, before):
-        """A Mark done's Undo (ai_writes, bound to its move into Done) and its Activity line linked to it, in the
-        completion's own transaction: a to-do never ends up Done by an AI with no line or Undo in Activity."""
-        write = ai_access.note_write(db, connection['id'], 'mark_done', r['id'], [
-            {'part': 'todo', 'before': {'status': before}, 'after': {'decision': decision, 'move': move}}])
-        ai_access.log(db, connection['id'], 'mark_done', 'ok', i18n.t('“{}”', r['title'][:80]), write=write, todo=r['id'])
+    def ai_done_line(self, db, connection, tool, r, decision, move=None, before=None, after=None, until=None):
+        """A to-do change's Undo (ai_writes: a decision bound to its move and the snooze time it saved, or a rename's
+        titles) and its Activity line linked to it, in the change's own transaction: a to-do never changes by an AI with
+        no line or Undo in Activity."""
+        before = before or {'status': r['status'], 'snoozed_until': r['snoozed_until']}
+        write = ai_access.note_write(db, connection['id'], tool, r['id'], [
+            {'part': 'todo', 'before': before, 'after': after or {'decision': decision, 'move': move, 'until': until}}])
+        ai_access.log(db, connection['id'], tool, 'ok', i18n.t('“{}”', r['title'][:80]), write=write, todo=r['id'])
         ai_access.used(db, connection['id'])
         return write
+
+    def ai_tool_rename_todo(self, connection, args):
+        """The owner's own Rename, asked through a connected AI (Store.rename_card's path, rename_in): the to-do keeps the
+        new title as the owner's, its row the AI's (source ai:<connection>). Open or closed, as the dashboard renames
+        both. Undo in Activity puts the title back while nobody changed it since."""
+        title = ' '.join(str(args.get('title') or '').split())
+        decision = 'ai-rename:' + uuid.uuid4().hex
+        with self.store.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            ids, want = self.ai_accounts(ai_access.held(db, connection), None)
+            r = self.ai_todo_row(db, args.get('id'), ids, want, refuse=True)
+            done = rename_in(db, r['id'], title, False, decision, 'ai:' + connection['id'])
+            if done.get('unchanged'):
+                raise ValueError('That is its title already')
+            write = self.ai_done_line(db, connection, 'rename_todo', {'id': r['id'], 'title': done['title']}, decision,
+                                      before={'title': r['title'], 'title_suggested': r['title_suggested']}, after={'decision': decision, 'title': done['title']})
+        return {'id': r['id'], 'title': done['title'], 'link': self.ai_link(r['id']),
+                'note': 'Renamed. The owner sees it in The Machine and can undo it.'}, i18n.t('“{}”', done['title'][:80]), write, ai_access.LOGGED
 
     # ------------------------------------------------------------------ what the owner taught, and the brief (ai_learnings.py)
 
@@ -1424,21 +1488,40 @@ class AiApp:
                 raise OwnerError(i18n.t('This change was never applied'))
             return done
 
+        decided = ('mark_done', 'dismiss_todo', 'snooze_todo')
         with self.store.connect() as db:
             done = usable(db)
-            if done['tool'] == 'mark_done':  # the app's Undo while it lasts, else its Reopen
-                todo = db.execute('SELECT id,status,undo_until,closed_decision_id FROM suggestions WHERE id=?', (done['node_id'],)).fetchone()
-                if not todo or todo['status'] != todo_states.COMPLETED:
+            if done['tool'] == 'rename_todo':  # its title back while it is still the one the AI gave (rename_in, as Rename does)
+                db.execute('BEGIN IMMEDIATE')
+                done = usable(db)
+                before, after = done['changes'][0]['before'], done['changes'][0]['after']
+                todo = db.execute('SELECT title FROM suggestions WHERE id=?', (done['node_id'],)).fetchone()
+                if not todo or todo['title'] != after['title']:
                     raise OwnerError(changed)
-                choice = 'undo' if undo_allowed(db, todo) else 'reopen'
-        if done['tool'] == 'mark_done':
-            def check(db):  # in the decision's own transaction: still this Mark done's move, and a second Undo can't reopen twice
+                rename_in(db, done['node_id'], before['title'], before['title_suggested'] is None, 'ai-undo:' + uuid.uuid4().hex, 'dashboard')
+                ai_access.mark_undone(db, done['id'])
+                return {'undone': True}
+            if done['tool'] in decided:  # the app's Undo while it lasts, else its Reopen (Done) or Unsnooze
+                todo = db.execute('SELECT id,status,undo_until,closed_decision_id FROM suggestions WHERE id=?', (done['node_id'],)).fetchone()
+                want = (todo_states.SNOOZED,) if done['tool'] == 'snooze_todo' else todo_states.CLOSED
+                if not todo or todo['status'] not in want or (done['tool'] == 'mark_done' and todo['status'] != todo_states.COMPLETED):
+                    raise OwnerError(changed)
+                before = done['changes'][0]['before']
+                again = before.get('snoozed_until') if before.get('status') == todo_states.SNOOZED and str(before.get('snoozed_until') or '') > timeutil.now() else None
+                choice = ('snooze' if again else 'accept') if done['tool'] == 'snooze_todo' else 'undo' if undo_allowed(db, todo) \
+                    else 'reopen' if todo['status'] == todo_states.COMPLETED else None
+                if not choice:  # Not needed has no Reopen: the owner's way back after its Undo is a word in its chat
+                    raise OwnerError(i18n.t('Undo has ended for this one. Write in the to-do’s chat to bring it back.'))
+        if done['tool'] in decided:
+            def check(db):  # in the decision's own transaction: still this change's move, and a second Undo can't reopen twice
                 saved = usable(db)
                 last = db.execute('SELECT max(id) FROM todo_moves WHERE suggestion_id=?', (saved['node_id'],)).fetchone()[0]
-                if not last or last != saved['changes'][0]['after'].get('move'):
+                after = saved['changes'][0]['after']
+                until = db.execute('SELECT snoozed_until FROM suggestions WHERE id=?', (saved['node_id'],)).fetchone()[0]
+                if not last or last != after.get('move') or (saved['tool'] == 'snooze_todo' and until != after.get('until')):
                     raise OwnerError(changed)
                 ai_access.mark_undone(db, saved['id'])
-            self.decide_action('decide', {'suggestion_id': done['node_id'], 'choice': choice, 'feedback': '',
+            self.decide_action('decide', {'suggestion_id': done['node_id'], 'choice': choice, 'feedback': '', 'snoozed_until': again,
                                           'decision_id': 'ai-undo:' + uuid.uuid4().hex}, owner_dashboard=True, check=check)
             return {'undone': True}
         with self.store.connect() as db:
