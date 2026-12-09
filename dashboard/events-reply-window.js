@@ -11,7 +11,7 @@ async function openReply(id){let r;try{[r]=await Promise.all([sharePost('message
  const mail=r.kind==='email',d=$('#send-dialog'),c=$('#send-confirm');if(d.open)d.close();
  sendBatch=sendTask=sendRevision=null;sendDraft={kind:r.kind,compose:true,go:replySend,event:id,from:r.from,subject:r.subject||'',body:'',people:r.people,who:r.to,pic:r.pic,node:r.node,nodes:r.nodes};
  for(const x of ['send-step','send-recipients','send-bounce','send-files','send-ask','send-ask-open','send-edit','send-mailapp'])$('#'+x).hidden=true;
- $('#send-subject-label').hidden=!mail;$('#send-title').textContent=mail&&String(r.subject||'').replace(/^(?:re|fwd?):\s*/i,'')||r.to||t('Reply');$('#send-act').hidden=false;
+ $('#send-subject-label').hidden=!mail;$('#send-title').textContent=mail&&String(r.subject||'').replace(/^(?:re|fwd?):\s*/i,'')||sender(r.to)||t('Reply');$('#send-act').hidden=false;
  c.hidden=c.disabled=false;c.textContent=t('Send now');$('#send-later').hidden=!SOURCE_KINDS.sends[r.kind]?.send_later;
  $('#send-cancel').textContent=t('Cancel');$('#send-error').textContent='';sendFine('');sendFileFirst(false);
  sendHeader=()=>sendRows(mail?[['From',r.from],['To',r.to||t('Unknown sender')]]:[]);  // a chat's is in its title
