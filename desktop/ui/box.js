@@ -289,10 +289,10 @@
     $('menu').hidden = !open;
     $('more').setAttribute('aria-expanded', String(open));
     if (!open) return $('panel').classList.remove('crowded');
-    const items = [...(machine ? ['dashboard'] : []), hidden ? 'show' : 'hide', ...(settings ? ['settings'] : []), ...(machine ? ['signout'] : []), 'quit'];
-    const names = {dashboard: t.dashboard, hide: t.hide, show: t.show, settings: t.settings + '…', signout: t.signOut, quit: t.quit};
+    const items = [...(machine ? ['dashboard'] : []), ...(connected && rec.can && !rec.on ? ['record'] : []), hidden ? 'show' : 'hide', ...(settings ? ['settings'] : []), ...(machine ? ['signout'] : []), 'quit'];
+    const names = {dashboard: t.dashboard, record: t.recordStart, hide: t.hide, show: t.show, settings: t.settings + '…', signout: t.signOut, quit: t.quit};
     const where = machine && connected ? [el('li', {className: 'where', textContent: fill(t.signedIn, new URL(machine).host)})] : [];
-    $('menu').replaceChildren(...where, ...items.map(id => el('li', {}, el('button', {type: 'button', className: 'name', id: 'menu-' + id, textContent: names[id], onclick: () => (id === 'dashboard' ? native.openDashboard().catch(fail) : native.menuItem(id))}))));
+    $('menu').replaceChildren(...where, ...items.map(id => el('li', {}, el('button', {type: 'button', className: 'name', id: 'menu-' + id, textContent: names[id], onclick: () => (id === 'dashboard' ? native.openDashboard().catch(fail) : id === 'record' ? recordStart() : native.menuItem(id))}))));
     if (machine) $('menu-dashboard').parentElement.after(el('li', {id: 'menu-speak', role: 'radiogroup', ariaLabel: t.speak, title: t.speakHint}, el('span', {className: 'where', textContent: t.speak}),
       ...Object.entries(t.speaks).filter(([when]) => when !== 'calm' || !mac).map(([when, name]) => el('button', {type: 'button', className: 'name', id: 'speak-' + when, role: 'radio', onclick: () => setSpeaks(when)}, name, icon('done')))));
     showSpeaks();
@@ -304,6 +304,40 @@
   }
   function setSpeaks(when) { speaks = when; native.setSpeaks(when).catch(fail); showSpeaks(); }
   $('more').addEventListener('click', () => menu($('menu').hidden));
+
+  // Recording a meeting (src/record.rs): what is recorded now, Pause and Stop; a recording that waits to go
+  let rec = {};
+  const {clock} = window.Parts;
+  function recTick() {
+    if (!rec.on) return;
+    const time = clock(rec.before + (rec.paused ? 0 : Math.max(0, Date.now() - rec.since) / 1000));
+    $('rec-what').textContent = (rec.paused ? t.recordingPaused : t.recording) + ' · ' + time;
+  }
+  function recorded(s) {
+    const was = rec;
+    rec = s || {};
+    $('rec-bar').hidden = !rec.on;
+    $('rec-bar').classList.toggle('paused', !!rec.paused);
+    $('rec-pause').textContent = rec.paused ? t.recordResume : t.recordPause;
+    $('rec-waits').hidden = !(rec.waiting && !rec.on);
+    $('rec-waits-text').textContent = rec.held === 'record_other' ? words(rec.held) : t.recordWaiting; // the Machine's own words go in the title
+    $('rec-waits-text').title = rec.held && rec.held !== 'record_other' ? words(rec.held) : '';
+    if (rec.problem && rec.problem !== was.problem && 'on' in was) say(words(rec.problem), true); // not one from before the box opened
+    recTick();
+  }
+  async function recordStart() {
+    menu(false);
+    try { await native.recordStart(); recorded(await native.record()); } catch (e) { say(words(e), true); }
+  }
+  $('rec-stop').textContent = t.recordStop;
+  $('rec-waits-text').textContent = t.recordWaiting;
+  $('rec-discard').textContent = t.recordDiscard;
+  $('rec-pause').addEventListener('click', () => native.recordPause(!rec.paused));
+  $('rec-stop').addEventListener('click', () => native.recordStop());
+  $('rec-discard').addEventListener('click', () => native.recordDiscard());
+  setInterval(recTick, 1000);
+  native.onRecording(recorded);
+  native.record().then(recorded).catch(() => {});
 
   // Writing
   const blank = () => !$('text').value.trim();

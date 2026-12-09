@@ -257,6 +257,14 @@ impl Machine {
     }
 
     fn action(&self, name: &str, args: Value, upload: bool, seconds: u64) -> Result<Value, String> {
+        match self.posted(name, args, upload.then_some("chat-file"), seconds)? {
+            (200, body) => Ok(body),
+            (_, body) => Err(body["error"].as_str().unwrap_or("failed").chars().take(300).collect()),
+        }
+    }
+
+    /// upload: the kind of the bigger request the Machine takes for this action (its handler's X-Upload).
+    fn posted(&self, name: &str, args: Value, upload: Option<&str>, seconds: u64) -> Result<(u16, Value), String> {
         let mut request = agent(seconds)
             .post(format!("{}api/action", self.url))
             .header("Origin", address::origin(&self.url))
@@ -264,14 +272,28 @@ impl Machine {
         if let Some(cookie) = &self.cookie {
             request = request.header("Cookie", cookie);
         }
-        if upload {
-            request = request.header("X-Upload", "chat-file");
+        if let Some(kind) = upload {
+            request = request.header("X-Upload", kind);
         }
-        let (status, body) = request.send_json(json!({"action": name, "args": args})).map(read).map_err(|_| UNREACHABLE)?;
-        match status {
-            200 => Ok(body),
-            _ => Err(body["error"].as_str().unwrap_or("failed").chars().take(300).collect()),
+        request.send_json(json!({"action": name, "args": args})).map(read).map_err(|_| UNREACHABLE.into())
+    }
+
+    /// A recording's (record.rs): it keeps what it sent until the answer says ok.
+    fn kept(&self, name: &str, args: Value, upload: &str, seconds: u64) -> Result<Value, String> {
+        match self.posted(name, args, Some(upload), seconds)? {
+            (200, body) => Ok(body),
+            (_, body) => Err(body["error"].as_str().unwrap_or("failed").chars().take(300).collect()),
         }
+    }
+
+    /// One clip of a meeting recorded here (record.rs), as the watch sends it: the Machine transcribes it and keeps the text.
+    pub fn meeting_chunk(&self, args: Value) -> Result<Value, String> {
+        self.kept("wear_meeting_chunk", args, "voice", 180)
+    }
+
+    /// The recording is over: its notes and to-dos are made as for the watch's.
+    pub fn meeting_finish(&self, args: Value) -> Result<Value, String> {
+        self.kept("wear_meeting_finish", args, "meeting-notes", 120)
     }
 
     pub fn add_todo(&self, text: &str, draft: &str, files: &[String]) -> Result<Value, String> {

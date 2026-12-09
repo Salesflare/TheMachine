@@ -28,7 +28,7 @@ pub fn note(file: &Path, reason: &str) {
 }
 
 /// "2026-11-24 13:42:07" in UTC.
-fn at(seconds: u64) -> String {
+pub fn at(seconds: u64) -> String {
     let (days, s) = ((seconds / 86400) as i64, seconds % 86400);
     // Days to a date, counted in years that start in March (Howard Hinnant's civil_from_days)
     let z = days + 719_468;
