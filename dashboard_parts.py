@@ -118,7 +118,7 @@ LAZY = {
     'restored': ('settings-backup-review.js',),  # what a restore left to confirm; not in 'backup', which is at its budget
     'aisource': ('settings-ai-source.js',),  # Settings, Model's Included AI or your own; not in 'settings', which is at its budget
     'desk': ('settings-desk-link.js',),
-    'promiseclose': ('todos-promise-close.js',),  # a promise's Done or Not needed, with its Undo  # a to-do's link opened in a browser: perhaps an offer of the desktop app
+    'promiseclose': ('todos-promise-close.js',),  # a promise's Done, Not needed (with Undo), Do it and Nudge  # a to-do's link opened in a browser: perhaps an offer of the desktop app
     'aioffer': ('shell-ai-offer.css', 'shell-ai-offer.js'),  # Needs you's Use Included AI on a hosted Machine with no working AI; not in 'aisource', which is at its budget
 }
 # Groups the page fetches together with its main script (a preload link, serving.py) and runs at start: they draw over the
