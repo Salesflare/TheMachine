@@ -1011,9 +1011,24 @@ def day_age(current, day):
 
 
 def faded_days(days, current, half_life, cap, unit=UNIT):
-    """days: {day: whole units}. Each day capped and faded, summed exactly and oldest first, so the same days give
-    the same float however they were gathered."""
-    return math.fsum(fade(min(cap, n) / unit, day_age(current, day), half_life) for day, n in sorted(days.items()))
+    """days: {day: whole units}. Each day capped and faded, then summed with fsum, which rounds correctly: the same
+    days give the same float however they were gathered."""
+    return math.fsum(fade(min(cap, n) / unit, day_age(current, day), half_life) for day, n in days.items())
+
+
+def exact_sums(pairs):
+    """{key: fsum of its values} for (key, value) pairs, in any order the same floats. Most keys have one value: a list
+    only for the ones with more, so a million keys cost no more than a dict of floats."""
+    parts = {}
+    for key, value in pairs:
+        held = parts.get(key)
+        if held is None:
+            parts[key] = value
+        elif type(held) is list:
+            held.append(value)
+        else:
+            parts[key] = [held, value]
+    return {key: math.fsum(held) if type(held) is list else held for key, held in parts.items()}
 
 
 def shown_id(identifier, x_names):

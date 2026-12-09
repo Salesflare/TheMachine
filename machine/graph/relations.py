@@ -1,18 +1,16 @@
 """The links between people: seen together, and relations a review or the owner read in the messages."""
 
-import collections
 import json
-import math
 
-from graph import FLOOR, HALF_LIFE, PAIR_UNIT, fade
+from graph import FLOOR, HALF_LIFE, PAIR_UNIT, exact_sums, fade
 
 
 def relation_links(pair_day, age, related, union, kept, links, nodes):
-    days = collections.defaultdict(dict)
-    for (a, b, day), n in pair_day.items():  # whole PAIR_UNITs, already capped per day
-        days[(a, b)][day] = n
-    pairs = {pair: math.fsum(fade(n / PAIR_UNIT, age(day), HALF_LIFE['pair']) for day, n in sorted(d.items())) for pair, d in days.items()}
-    pair_last = {pair: max(d) for pair, d in days.items()}
+    # Each pair's days faded, then summed exactly (graph.exact_sums): the same days give the same float in any order.
+    pair_last = {}
+    for (a, b, day) in pair_day:
+        pair_last[(a, b)] = max(pair_last.get((a, b), day), day)
+    pairs = exact_sums(((a, b), fade(n / PAIR_UNIT, age(day), HALF_LIFE['pair'])) for (a, b, day), n in pair_day.items())
     # Relations a review or the owner read in the messages ("assistant of", "sister of", "introduced by").
     relations = {}
     for r in related:

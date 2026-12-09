@@ -2,7 +2,7 @@
 
 import collections
 
-from graph import DAY_CAP, HALF_LIFE, PAIR_UNIT, UNDATED, day_age, faded_days, units
+from graph import DAY_CAP, HALF_LIFE, PAIR_UNIT, UNDATED, UNIT, day_age, exact_sums, fade, units
 
 
 def weigh_contact(per_event, union, current, tz, past):
@@ -47,13 +47,10 @@ def weigh_contact(per_event, union, current, tz, past):
     def age(day):
         return day_age(current, day)
 
-    strength, live = collections.defaultdict(float), collections.defaultdict(float)
-    for weights, out in ((day_weight, strength), (live_weight, live)):
-        by_node = collections.defaultdict(dict)
-        for (node, day), n in weights.items():
-            by_node[node][day] = n
-        for node, days in by_node.items():
-            out[node] = faded_days(days, current, HALF_LIFE['person'], units(DAY_CAP))
+    cap = units(DAY_CAP)
+    strength, live = (collections.defaultdict(float, exact_sums((node, fade(min(cap, n) / UNIT, age(day), HALF_LIFE['person']))
+                                                                for (node, day), n in weights.items()))
+                      for weights in (day_weight, live_weight))
     signal_events = {e: v for e, v in per_event.items() if e not in past}  # projects and unnamed work: signals only
     return (roles, live_roles, pair_day, node_events, event_people, direct_people, next_meeting, accounts,
             history_events, last_day, age, strength, live, signal_events)
