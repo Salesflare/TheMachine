@@ -145,11 +145,17 @@ RELAY = re.compile(r'^operator\+[^@]*@intercom\.io$|@(?:[\w-]+\.)*intercom-mail\
                    r'|^0[0-9a-f]{15}-[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}-0{6}@', re.I)
 
 
-def unsubscribe_like(kind, m, owner):
-    """Whether a message could be an unsubscribe the owner's mail app sent (list_unsubscribes reads its subject)."""
+def unsubscribe_like(kind, m, owner=None):
+    """Whether a message could be an unsubscribe the owner's mail app sent (list_unsubscribes reads its subject).
+    Without owner, only by their mailbox's SENT label."""
     return (kind == 'gmail.message' and not m.get('in-reply-to') and not m.get('cc')
-            and ('SENT' in (m.get('labels') or ()) or any(owner.mine(a) for _, a in addresses(m.get('from'))[:1]))
+            and ('SENT' in (m.get('labels') or ()) or owner is not None and any(owner.mine(a) for _, a in addresses(m.get('from'))[:1]))
             and len(addresses(m.get('to'))) == 1)
+
+
+def unsubscribe_subject(title):
+    """"unsubscribe" as a mail's whole subject, as a list's List-Unsubscribe link asks."""
+    return str(title or '').strip().casefold() == 'unsubscribe'
 
 
 def list_unsubscribes(db, signals, owner, more=()):
@@ -162,7 +168,7 @@ def list_unsubscribes(db, signals, owner, more=()):
     for start in range(0, len(ids), 500):
         chunk = ids[start:start + 500]
         found |= {r[0] for r in db.execute(f"SELECT id,title FROM events WHERE id IN ({','.join('?' * len(chunk))})", chunk)
-                  if str(r[1] or '').strip().casefold() == 'unsubscribe'}
+                  if unsubscribe_subject(r[1])}
     return found
 
 
