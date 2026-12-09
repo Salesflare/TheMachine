@@ -25,9 +25,12 @@ import sqlite3
 import threading
 
 import meet
+import meeting_notes
 import meeting_prep
 import notify
 import security_levels
+from machine import services
+from machine.sources.calendar import calendar_owned
 
 ID = re.compile(r'[a-f0-9]{32}')
 TODO = re.compile(r'[a-f0-9]{16}')
@@ -37,7 +40,8 @@ KEEP = 15 * 60  # seconds it waits when there is no browser to get it instead
 DESKS = 8   # robots at once; a longer-gone one gives way
 LINKS = 40  # known pairs of a robot and a browser
 SOON = 10 * 60  # seconds before a meeting the robot says so
-# What a browser with notifications on runs on (other: a phone or a tablet; chromeos: a computer without the desktop app)
+NOW = 2 * 60  # seconds before its start a meeting counts as going on, for the desktop app's Record prompt (call)
+NOTED = 30  # days: a video service whose own notes came in this recently brings this meeting's too (noted)# What a browser with notifications on runs on (other: a phone or a tablet; chromeos: a computer without the desktop app)
 COMPUTERS = ('mac', 'windows', 'linux', 'chromeos', 'other')
 SCHEMA = ('CREATE TABLE IF NOT EXISTS notify_desks(desk TEXT NOT NULL,endpoint TEXT NOT NULL,at TEXT NOT NULL,'
           'PRIMARY KEY(desk,endpoint))')
@@ -207,6 +211,68 @@ def late(clock=notify.wall):
             row['waiting'] = [w for w in row['waiting'] if w not in old]
             out += [(w['instead'], w['payload']) for w in old if w['instead']]
     return out
+
+
+def call(db, current, accounts=()):
+    """The calendar meeting with a known video service's link (meet.video_call) going on now, or starting within NOW
+    seconds, for the desktop app's "Record this meeting?" (desktop/src/record.rs): {'event': its events id, 'at', 'end',
+    'title', 'video': 'zoom', 'meet' or 'teams'}, or None. Of several, the one that began last. Canceled, declined and
+    all-day ones aren't one (meeting_prep.start_if_on), nor one whose service's own notes already come in (noted).
+    title: '' with notification text off. Only the owner's app gets it; recording starts only when the person says so
+    there, and they can always start one by hand."""
+    found, has_notes = [], {}
+    for row in meeting_notes.candidates(db, current):  # a day either side
+        start, meta = meeting_prep.start_if_on(row['occurred_at'], row['metadata'])
+        end = meeting_notes.stamp(meta.get('end_at')) or (start and start + dt.timedelta(hours=1))
+        video = start and meet.video_call(' '.join(str(x or '') for x in (meta.get('location'), meta.get('video'), row['body'])))
+        if not video or not start - dt.timedelta(seconds=NOW) <= current < end:
+            continue
+        if video[0] not in has_notes:
+            has_notes[video[0]] = noted(db, current, video[0], accounts)
+        if not has_notes[video[0]]:
+            found.append((start, row, end, video[0]))
+    if not found:
+        return None
+    start, row, end, video = max(found, key=lambda f: (f[0], f[1]['id']))
+    title = ' '.join(str(row['title'] or '').split())[:60] if security_levels.notify_text(db, True) else ''
+    return {'event': row['id'], 'at': start.isoformat(), 'end': end.isoformat(), 'title': title, 'video': video}
+
+
+AHEAD = 24 * 3600  # seconds ahead the phone app learns in-person meetings, to offer at their start (in_person)
+
+
+def in_person(db, current):
+    """The owner's calendar meetings with someone else, in person, going on now or starting within AHEAD, for the phone
+    app's "Record <meeting>?" at their start (mobile RecordOffer): [{'event': its events id, 'at', 'end', 'title'}] by
+    start, at most 20. In person: no video call link (meet.video_call, in its conference, location or description) and
+    no conference of another service, so a meeting whose notes come from Zoom, Meet or Teams is never one; a map link
+    in its location is no call. The owner's: on their own calendar, or one shared with them they organize or are
+    invited to (calendar_owned). Canceled, declined and all-day ones aren't one (meeting_prep.start_if_on), nor one
+    with nobody else. title: '' with notification text off. Recording starts only when the person says so there."""
+    found = []
+    for row in meeting_notes.candidates(db, current):  # a day either side
+        start, meta = meeting_prep.start_if_on(row['occurred_at'], row['metadata'])
+        if not start or not calendar_owned(meta):
+            continue
+        end = meeting_notes.stamp(meta.get('end_at')) or start + dt.timedelta(hours=1)
+        others = [a for a in meta.get('attendees') or () if isinstance(a, dict) and not a.get('self') and not a.get('resource')]
+        online = meta.get('video') or meet.video_call(' '.join(str(x or '') for x in (meta.get('location'), row['body'])))
+        if others and not online and end > current and start <= current + dt.timedelta(seconds=AHEAD):
+            found.append((start, row, end))
+    titles = security_levels.notify_text(db, True)
+    return [{'event': row['id'], 'at': start.isoformat(), 'end': end.isoformat(),
+             'title': ' '.join(str(row['title'] or '').split())[:60] if titles else ''}
+            for start, row, end in sorted(found, key=lambda f: (f[0], f[1]['id']))[:20]]
+
+
+def noted(db, current, video, accounts):
+    """Whether a video service's own meeting notes come in on this Machine (connectors/zoom.py, google_meet.py,
+    teams.py): an account of it is connected and brought notes or a transcript in the last NOTED days."""
+    kinds = [kind for service, app in meeting_notes.SOURCES.items() if services.SERVICES.get(service, {}).get('video') == video for kind in app.values()]
+    ids = [a.get('id') for a in accounts if services.SERVICES.get(a.get('service'), {}).get('video') == video and a.get('id')]
+    since = (current - dt.timedelta(days=NOTED)).isoformat()
+    return any(db.execute(f"SELECT 1 FROM events WHERE account_id=? AND occurred_at>? AND kind IN ({','.join('?' * len(kinds))}) AND deleted=0 LIMIT 1",
+                          (account, since, *kinds)).fetchone() for account in ids) if kinds else False
 
 
 def meeting(db, current, owner, gone):

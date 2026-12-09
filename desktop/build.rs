@@ -5,6 +5,7 @@ fn main() {
         "box_state", "box_look", "box_fit", "box_draft", "box_close", "connect", "sign_in", "add_todo", "add_file", "remove_file",
         "take_screenshot", "todo_quick", "todo_decide", "todo_undo", "ask", "open_dashboard", "menu_item", "card_open", "card_place", "card_close",
         "set_speaks", "bubble_state", "bubble_fit", "bubble_hold", "bubble_open", "bubble_join", "bubble_done",
+        "record_state", "record_offered", "record_start", "record_pause", "record_stop", "record_discard",
         "robot_notify", "app_state", "app_retry", "app_account", "settings_state", "settings_set", "settings_fit", "update_apply",
         "vault_state", "vault_set",
     ];

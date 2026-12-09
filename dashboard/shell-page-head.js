@@ -10,7 +10,7 @@ document.addEventListener('click',e=>{const a=e.target.closest('a[href^="#routin
 // A tab tapped whose views are a part not in yet (Learning, Connections) asks for it now: the page's own fetching of the
 // parts goes one at a time after a few quiet seconds each, and Connections waited its turn, its cards missing meanwhile.
 // The part draws itself once in (learning-missed.js, connections-cards.js).
-$('nav').addEventListener('click',e=>{const t=e.target.closest('button')?.dataset.tab;if(t==='routines')routinesView();if(t==='feedback')lazyRun('learning',()=>{});if(t==='health')lazyRun('connections',()=>{});
+$('nav').addEventListener('click',e=>{const t=e.target.closest('button')?.dataset.tab;if(t==='routines')routinesView();if(t==='conversations')lazyRun('inbox',()=>inboxView(1));if(t==='feedback')lazyRun('learning',()=>{});if(t==='health')lazyRun('connections',()=>{});
  if(t==='calendar')lazyRun('calendar',()=>{if(!calRouting&&(e.isTrusted||!/^#calendar\?/.test(location.hash))){calSetAll(calDay(0));calFrom=calDay(0);calTo=calDay(7);calMoreFailed={};calUp=false;calPush(true);scrollTo({top:0})}calendarView(true)});
  else if(t&&/^#calendar\?/.test(location.hash))history.replaceState(null,'',location.pathname+location.search)});
 DESK.addEventListener?.('change',()=>{if(!$('#calendar').hidden&&lazyIn('calendar')){calPush(true);calShowNow()}});
@@ -24,7 +24,7 @@ addEventListener('hashchange',()=>{if(lazyIn('calendar')&&calReturn&&!/^#chat=/.
 const HELP='https://themachine.computer/help/',HELP_FOR={account:'plans-and-billing',inbox:'cards',calendar:'calendar',routines:'routines',events:'dashboard',people:'graph',fleet:'fleet',feedback:'dashboard',health:'connections',general:'settings',notify:'notifications',security:'security-levels',writing:'writing',skills:'skills',apps:'ai-connections',model:'model'};
 const GRAPH_HELP={people:'people',orgs:'organizations',projects:'projects'};  // the Graph's Help link: the page of the list it shows
 function helpLink(tab){const a=$('#help-link'),slug=(tab==='people'&&GRAPH_HELP[graphShown])||HELP_FOR[tab==='settings'?settingsNow:tab]||'';if(a&&a.href!==HELP+slug)a.href=HELP+slug}
-const PAGE_TITLES={calendar:'Calendar',routines:'Routines',events:'Messages',people:'Graph',fleet:'Fleet',feedback:'Learning',health:'Connections',settings:'Settings'};
+const PAGE_TITLES={conversations:'Inbox',calendar:'Calendar',routines:'Routines',events:'Messages',people:'Graph',fleet:'Fleet',feedback:'Learning',health:'Connections',settings:'Settings'};
 // The Graph's title is the pane on screen, with Graph as a quiet crumb and the same count as its row in the sidebar
 // A page's section, as its breadcrumb says: an organization opened from a project is under Organizations
 const graphNodePane=id=>id==='me'?'people':/^(team:)?org:/.test(id)?'orgs':/^(team:)?project:/.test(id)?'projects':/^note:/.test(id)?'':'people';  /* team:…: a record only teammates have */

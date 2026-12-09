@@ -204,9 +204,59 @@ class TalkApp:
             return self.draft_seen(args)
         found = self.talk.get(args.get('id'))
         tool = str(args.get('name') or '')
-        if tool == 'todo_details' and not talk_live.subject(found):
+        if tool in ('todo_details', 'pick_items') and not talk_live.subject(found):
             return {'output': {'error': 'No to-do is open. Call open_todo first.'}}
-        return {'output': self.talk_tool(talk_live.subject(found), tool, args.get('args') if isinstance(args.get('args'), dict) else {}, ids=bool(found.get('main')))}
+        given = args.get('args') if isinstance(args.get('args'), dict) else {}
+        if tool == 'pick_items':
+            return {'output': self.talk_pick_items(args.get('id'), talk_live.subject(found), given)}
+        self.talk.drop_picks_confirm(args.get('id'))   # another tool after the readback: its yes no longer answers it
+        out = self.talk_tool(talk_live.subject(found), tool, given, ids=bool(found.get('main')))
+        if tool == 'todo_details' and out.get('items'):  # the picks said so far in this conversation
+            picks = self.talk.picks(args.get('id'), talk_live.subject(found))
+            if picks is not None:
+                out['items'] = talk_live.pick_view(self.talk_cleanup(talk_live.subject(found)), picks)
+        return {'output': out}
+
+    def talk_cleanup(self, sid):
+        """A cleanup to-do's items as the to-do shows them (mail_cleanup.view), or None (closed, or another kind)."""
+        with self.store.connect() as db:
+            row = db.execute('SELECT * FROM suggestions WHERE id=?', (sid,)).fetchone()
+            return self.store.suggestion_result(dict(row), db).get('cleanup') if row and row['status'] not in todo_states.CLOSED else None
+
+    def talk_pick_items(self, talk_id, sid, args):
+        """pick_items: the owner's picks on a cleanup to-do, by voice, the same picks its buttons make. Nothing changes:
+        the picks are read back in one question, and only a clear yes saves them (talk_send, routine_cleanup)."""
+        cleanup = self.talk_cleanup(sid)
+        if not cleanup or not any(i['state'] == 'open' for i in cleanup['items']):
+            return {'error': 'This to-do has no items to pick.'}
+        rows = {i['n']: i for i in cleanup['items'] if i['state'] == 'open'}
+        picks = self.talk.picks(talk_id, sid)
+        picks = {n: i.get('pick') or '' for n, i in rows.items()} if picks is None else picks   # as the screen starts them
+        given = [p for p in args.get('picks') or () if isinstance(p, dict)]
+        wrong = [p.get('item') for p in given if p.get('item') not in rows or p.get('pick') not in ('go', 'keep', 'none')]
+        if wrong:
+            return {'error': 'No open item %s. Use the numbers todo_details gives.' % wrong[0]}
+        for p in given:
+            picks[p['item']] = '' if p['pick'] == 'none' else p['pick']
+        if not any(picks.values()):
+            self.talk.drop_picks_confirm(talk_id, {sid: picks})
+            return {'error': 'Nothing is picked yet. Ask what to do with them.'}
+        asked = talk_live.pick_question(cleanup, picks)
+        self.talk.ask_picks(talk_id, sid, picks, talk_live.pick_digest(cleanup), asked, int(time.time() * 1000))
+        return {'question': asked, 'items': talk_live.pick_view(cleanup, picks), 'say': talk_live.SAY['picks_ask'] + asked}
+
+    def talk_picks_answer(self, status, asked):
+        """The owner's answer to a picks question: a clear yes saves them the way Save picks does (routine_cleanup)."""
+        if status == 'yes':
+            cleanup = self.talk_cleanup(asked['sid'])
+            if not cleanup or talk_live.pick_digest(cleanup) != asked['digest']:
+                status = 'changed'
+            else:
+                picks = {str(n): p for n, p in asked['picks'].items() if p}
+                self.action('routine_cleanup', {'suggestion_id': asked['sid'], 'picks': picks}, owner_dashboard=True)
+                LOG.info('talk live picks saved items=%d', len(picks))
+                return {'status': 'saved', 'say': talk_live.SAY['picks_yes']}
+        return {'status': status, 'say': talk_live.SAY.get('picks_' + status) or talk_live.SAY[status]}
 
     def talk_draft(self, suggestion_id, revision):
         """The draft Talk live may ask to send: this to-do's current one, ready, going to people the draft names."""
@@ -383,9 +433,12 @@ class TalkApp:
         found = self.talk.get(talk_id)
         if not found.get('confirm') and not talk_live.subject(found):
             return {'status': 'not_asked', 'say': talk_live.SAY['not_asked']}
+        picking = 'picks' in (found.get('confirm') or {})
         with self.store.connect() as db:
             status, asked = self.talk.answer(db, talk_id, int(time.time() * 1000), lambda sid, revision: self.talk_draft(sid, revision))
         LOG.info('talk live answer %s', status)
+        if picking:
+            return self.talk_picks_answer(status, asked)
         if status != 'yes':
             return {'status': status, **({'missing': asked['missing']} if (asked or {}).get('missing') else {}),
                     'say': talk_live.SAY[status].replace('{name}', (asked or {}).get('name') or 'them').replace('{missing}', '; '.join((asked or {}).get('missing') or ()))}
@@ -455,14 +508,24 @@ class TalkApp:
                 # Handed off and back on the list while the teammate still has it ("Still with Pat · check in?")
                 still = handoff_wait(db, dict(card), awake=True) if card else None
                 state = todo_state(dict(card), db) if card else ''
+                full = db.execute('SELECT * FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
+                view = self.store.suggestion_result(dict(full), db) if full and full['status'] not in todo_states.CLOSED else {}
             said, drafts = [], []
             for i in chat.get('items') or []:
                 who = {'source': i.get('from') or 'Message', 'you': 'Owner', 'reply': 'The Machine', 'agent': i.get('name') or 'Agent'}.get(i.get('kind'))
                 if who and str(i.get('text') or '').strip():
                     said.append({'from': clamp(str(who), 80), 'text': clamp(str(i['text']), 800)})
                 drafts = i.get('drafts') or drafts
+            # What the to-do asks of the owner beyond a draft: a cleanup's items to pick by voice (pick_items), or a step
+            # that needs the screen, so the voice says so and goes on instead of getting stuck
+            cleanup = view.get('cleanup')
+            items = talk_live.pick_view(cleanup, {i['n']: i.get('pick') or '' for i in cleanup['items']}) if cleanup else []
+            runs = full and (full['status'] != 'prepared' or card['preparation_status'] == 'blocked' or talk_live.answered(full['outcome']))
+            screen = '' if items or not full else talk_live.screen_step(view, full['status'], full['body'], bool(self.talk_drafts(suggestion_id)), next_actions.label, runs)
             # The draft's text isn't here: read_draft reads it out (and keeps that it was), so it is never told twice
             return {'title': card['title'] if card else '', 'state': state, 'messages': said[-25:],
+                    **({'kind': cleanup['kind'], 'items': items, 'items_note': talk_live.ITEMS_NOTE} if items else {}),
+                    **({'screen': screen, 'screen_note': talk_live.SCREEN_NOTE.replace('{what}', screen)} if screen else {}),
                     'drafts': [{k: d.get(k) for k in ('kind', 'to', 'subject')} for d in drafts[:3]],
                     **({'draft_note': 'To hear a draft, call read_draft.'} if drafts else {}),
                     **({'with': still['name'], 'with_note': 'Handed off to ' + still['name'] + ', who has not answered yet.'} if still else {})}

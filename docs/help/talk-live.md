@@ -25,6 +25,10 @@ Talk has its own page: the to-do it's on sits on top, with its draft and **Open 
 
 Ask it to read a draft, change it, snooze it, mark it done or go to the next one. What you say about a to-do goes into its chat. It mentions new to-dos at a pause. Say "add a to-do to..." to add one without losing your place.
 
+On a spam or newsletter cleanup, it names each email in a few words and asks what to do. Answer as you would to a person: "all spam", "keep the second one", or "skip" to leave it. It reads your picks back and saves them only after a clear yes, like **Save picks**. Nothing changes before that.
+
+A step it can't do by voice, like Keep or Cancel on subscriptions, a sign-in, or a draft to copy, it says is one for the screen and moves on. Mark done and snooze still work.
+
 Ask about a person, organization, project, meeting or promise, and it looks it up and shows it. It can read what came just before and after a message, or list messages by who sent them and when. It can also dismiss, rename or reopen to-dos, also ones in **Done / dismissed**. For anything else, it hands the question to a new to-do's chat and tells you the answer.
 
 It remembers your earlier talks with it. Ask "what did I decide about the offsite?" and it tells you, and when you said it. Only Talk in the sidebar does this.

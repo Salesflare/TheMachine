@@ -9,9 +9,11 @@ order: 10
 ---
 ## What it reads
 
-All your mail: the last 7 days when you connect, then everything new, in and out. Mail you send counts too, so it learns how you write and what you promised.
+All your mail: the last 7 days when you connect, then everything new, in and out. New mail reaches your Machine within about a minute. Mail you send counts too, so it learns how you write and what you promised.
 
 Promotions, newsletters, Updates and Forums mail get a quick look first: sender, subject and a few words, many at once. When one matters, it is read in full and can become a to-do. Nothing is skipped unseen.
+
+An emoji reaction from Gmail shows as a small emoji under the email it reacts to, not as an email of its own. It never needs a reply and never becomes a to-do.
 
 ## What it can send
 

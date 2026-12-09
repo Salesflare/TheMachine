@@ -31,7 +31,6 @@ from __future__ import annotations
 
 import array
 import collections
-import contextlib
 import datetime as dt
 import email.utils
 import functools
@@ -1038,12 +1037,14 @@ def owner_tz(config):
 # graph committed meanwhile (GRAPH_WATCHED, counted in graph_edits) makes the computed graph older than that edit:
 # computed again, BUILD_TRIES times at most, then once under the write lock throughout, as every build did before.
 BUILD_TRIES = 2
+# What the setup reads to know the owner (Owner, own_addresses.py), made before their triggers (owner_numbers: SCHEMA)
+OWNER_TABLES = ('own_addresses', 'own_address_choices', 'own_address_fetched', 'own_domains', 'owner_numbers')
 # The owner's edits a build must never overwrite with an older graph: the ones made right in the graph's own tables
 # (a merge, a removal, a CRM owner) and the owner's choices it is made from. Only low-churn tables: a sync's new
 # events, the review's labels and enrichment are not overwritten by a build either, and are in the next one.
 GRAPH_WATCHED = ('graph_nodes', 'graph_same', 'graph_merges', 'graph_names', 'graph_relations', 'identity_names', 'manual_nodes',
                  'org_edits', 'person_edits', 'person_orgs', 'person_roles', 'project_people', 'projects', 'forgotten_people',
-                 'graph_resources', 'hidden_domains', 'record_owners')
+                 'graph_resources', 'hidden_domains', 'record_owners', *OWNER_TABLES)  # tests/test_architecture.py
 
 
 class Outdated(Exception):
@@ -1051,19 +1052,11 @@ class Outdated(Exception):
     computed without writing: build tries again."""
 
 
-def build(db, config, now, team=(), kin=None, history=False, lock_last=True):
-    """Publish one coherent graph. Concurrent edits cannot be overwritten by an older build (graph_edits). team: the
-    addresses of the people in the owner's Fleets, so an address they use too is never the owner's own (own_addresses.py).
-    kin: which of them are in the owner's Work Fleets, Family or Friends (circles), so someone only in Family or
-    Friends is Personal. history: count the history rows a graph pass took in (machine/store/graph_history.py).
-    lock_last=False: Outdated instead of a last try under the write lock throughout (the worker tries again soon)."""
-    for i in range(BUILD_TRIES):
-        try:
-            return _build(db, config, now, team, kin, locked=False, history=history)
-        except Outdated:
-            if i == BUILD_TRIES - 1 and not lock_last:
-                raise
-    return _build(db, config, now, team, kin, locked=True, history=history)  # the last try holds the lock throughout
+def build(db, config, now, team=(), kin=None, history=False, lock_last=True, **tries):
+    """Publish one coherent graph: concurrent edits are never overwritten by an older build (graph_edits). The tries,
+    the config each one builds from and what the connection must be: machine/graph/setup.py build."""
+    from machine.graph import setup  # a cycle at import time (setup imports graph)
+    return setup.build(db, config, now, team, kin, history, lock_last, **tries)
 
 
 def _watch(db):
@@ -1122,25 +1115,20 @@ def _drop_unusable_profiles(db):
             db.execute("UPDATE org_profiles SET status='none',profile=NULL WHERE domain=? AND status='found'", (r['domain'],))
 
 
-def _build(db, config, now, team=(), kin=None, locked=True, history=False):
+def _build(db, config, now, team=(), kin=None, locked=True, history=False, still=None):
     """Recompute graph_nodes, graph_links and graph_events. Returns a short summary. locked: in one write transaction
     throughout; else computed from a read snapshot and published only when no edit came meanwhile (Outdated)."""
+    from machine.graph import setup  # a cycle at import time (setup imports graph)
+    temps = set(setup.temp_tables(db))
     try:
         if locked:
             db.execute('BEGIN IMMEDIATE')
-        return _build_in(db, config, now, team, kin, locked, history)
-    except sqlite3.OperationalError as error:
-        if not locked and 'readonly' in str(error):  # something on the way writes after all: the next try holds the lock
-            raise Outdated() from None
-        raise
+        return _build_in(db, config, now, team, kin, locked, history, still)
     finally:
-        with contextlib.suppress(sqlite3.Error):
-            db.execute('PRAGMA query_only=OFF')
-        if db.in_transaction:
-            db.execute('ROLLBACK')
+        setup.end(db, temps)
 
 
-def _build_in(db, config, now, team, kin, locked, history=False):
+def _build_in(db, config, now, team, kin, locked, history=False, still=None):
     from machine.graph.identities import history_rows, read_identities
     from machine.graph.joins import join_identities
     from machine.graph.strength import weigh_contact
@@ -1160,54 +1148,64 @@ def _build_in(db, config, now, team, kin, locked, history=False):
     current = parse_time(now)
     tz = owner_tz(config)
     horizon = (current - dt.timedelta(days=HORIZON_DAYS)).isoformat()
+    signals_at, fence = setup.before_signals(db, locked)  # the mark never counts, nor the publish misses, what came meanwhile
     signals = _signals(db, horizon)  # one statement: its own snapshot, no lock
     # History counts toward people and organizations only (machine/store/graph_history.py); the owner's own addresses,
     # projects and unnamed work stay from signals
-    owner = setup.prepare(db, config, signals, team, now, locked)  # writes only what changed (machine/graph/setup.py)
-    old = history_rows(((r[0], r[1], r[2], parse_time(r[3]), r[4]) for r in graph_history.rows(db, horizon)), owner, _metadata) if history else []
-    past = {r[0] for r in old}
+    owner, ours = setup.prepare(db, config, signals, team, now, locked, fence, still)  # writes only what changed (machine/graph/setup.py)
     if not locked:
         db.execute('BEGIN')  # deferred: its first read below is the snapshot all of this build is computed from
-        seen = _edits(db)
-        db.execute('PRAGMA query_only=ON')  # computing writes nothing: no lock is taken until the publish
-    before = setup.counters(db)  # what this build is computed from (its mark)
-    lap('setup')
-    # The passes (machine/graph/), in the order they run: each one reads what the ones before it found; lap times each.
-    (kept, mailings, listed, warmup, gone, per_event, names, x_names, crm_names, paying_names, said_orgs, appears,
-     owner_events, headlines, keys, senders, wrote, call_only) = lap('identities', read_identities(db, signals, old, owner, current, config, past, _metadata))
-    del old  # the identities pass is history's only reader: its opened rows (tens of thousands) go before the passes after it
-    union, manual, manual_people, joined, asked = lap('joins', join_identities(db, per_event, gone, names, keys, senders,
-                                                                               (config.get('booking_links') or {}).values()))
-    (roles, live_roles, pair_day, node_events, event_people, direct_people, next_meeting, accounts, history_events,
-     last_day, age, strength, live, signal_events) = lap('strength', weigh_contact(per_event, union, current, tz, past))
-    (projects, spread, probable, heat_day, project_events, project_people, project_people_last,
-     unnamed, probable_rows) = lap('projects', place_on_projects(db, signals, config, signal_events, event_people, current, age, owner_events))
-    lap('decisions', weigh_decisions(db, current, projects, direct_people, age, heat_day, strength, live, manual_people, union))
-    side_of_account, project_side, thread_sides, on_projects = lap('sides', read_sides(config, db, spread, per_event, projects, direct_people))
-    del per_event, signal_events  # sides is their last reader: every event's entry goes before the people and publish passes
-    (nodes, links, members, inboxes, named, said, related, profiles, wrong, site_logos, edits, stated, named_orgs,
-     alike) = lap('people', person_nodes(db, owner, names, strength, union, keys, x_names, roles, last_day, current, tz, listed,
-                                         kept, node_events, mailings, appears, kin, thread_sides, on_projects, project_side,
-                                         accounts, side_of_account, headlines, live_roles, next_meeting, manual_people,
-                                         history_events, live, joined, wrote, call_only))
-    org_name, infos = lap('organizations', place_in_organizations(manual, named_orgs, owner, warmup, members, crm_names, edits,
-                                                                  named, paying_names, profiles, said_orgs, inboxes, mailings,
-                                                                  nodes, stated, strength))
-    # Of two confusable domains, the one the owner wrote to, met or paid by comes first, whichever wrote first
-    lap('lookalikes', lookalike.mark(nodes, lookalike.first_seen(strength, node_events, history_events), owner.domains, FREEMAIL,
-                                     {n for n, r in roles.items() if r.get('owner') or r.get('met')}, set(paying_names)))  # no review role, no "Same person?"
-    same_rows, nodes, kept = lap('same_person', find_same_people(event_people, node_events, project_people, alike, union, infos,
-                                                                 x_names, nodes, [config.get('owner_name'), *owner.names], asked))
-    lap('org_nodes', org_and_project_nodes(heat_day, history_events, live, named_orgs, said, manual, nodes, named, last_day,
-                                           edits, links, members, inboxes, profiles, site_logos, org_name, paying_names,
-                                           wrong, current, projects, project_events, tz, kept, project_people,
-                                           project_people_last))
-    lap('relations', relation_links(pair_day, age, related, union, kept, links, nodes))
-    nodes, links, kept, event_rows, history_rows, unnamed_rows = lap('rows', event_and_unnamed_rows(
-        db, nodes, links, kept, node_events, project_events, direct_people, history_events, unnamed))
-    took = int((timeutil.clock() - started).total_seconds() * 1000)
+        if (seen := _edits(db)) != fence + ours:
+            raise Outdated()  # an edit or a removal since the signals were read: read them again
+    try:
+        if not locked:  # computing writes nothing to the store, only its temp tables: no lock until the publish
+            db.set_authorizer(setup.reads_only)
+        before = setup.counters(db, signals_at)  # what this build is computed from (its mark)
+        old = history_rows(((r[0], r[1], r[2], parse_time(r[3]), r[4]) for r in graph_history.rows(db, horizon)), owner, _metadata) if history else []
+        past = {r[0] for r in old}
+        lap('setup')
+        # The passes (machine/graph/), in the order they run: each one reads what the ones before it found; lap times each.
+        (kept, mailings, listed, warmup, gone, per_event, names, x_names, crm_names, paying_names, said_orgs, appears,
+         owner_events, headlines, keys, senders, wrote, call_only) = lap('identities', read_identities(db, signals, old, owner, current, config, past, _metadata))
+        del old  # the identities pass is history's only reader: its opened rows (tens of thousands) go before the passes after it
+        union, manual, manual_people, joined, asked = lap('joins', join_identities(db, per_event, gone, names, keys, senders,
+                                                                                   (config.get('booking_links') or {}).values()))
+        (roles, live_roles, pair_day, node_events, event_people, direct_people, next_meeting, accounts, history_events,
+         last_day, age, strength, live, signal_events) = lap('strength', weigh_contact(per_event, union, current, tz, past))
+        (projects, spread, probable, heat_day, project_events, project_people, project_people_last,
+         unnamed, probable_rows) = lap('projects', place_on_projects(db, signals, config, signal_events, event_people, current, age, owner_events))
+        lap('decisions', weigh_decisions(db, current, projects, direct_people, age, heat_day, strength, live, manual_people, union))
+        side_of_account, project_side, thread_sides, on_projects = lap('sides', read_sides(config, db, spread, per_event, projects, direct_people))
+        del per_event, signal_events  # sides is their last reader: every event's entry goes before the people and publish passes
+        (nodes, links, members, inboxes, named, said, related, profiles, wrong, site_logos, edits, stated, named_orgs,
+         alike) = lap('people', person_nodes(db, owner, names, strength, union, keys, x_names, roles, last_day, current, tz, listed,
+                                             kept, node_events, mailings, appears, kin, thread_sides, on_projects, project_side,
+                                             accounts, side_of_account, headlines, live_roles, next_meeting, manual_people,
+                                             history_events, live, joined, wrote, call_only))
+        org_name, infos = lap('organizations', place_in_organizations(manual, named_orgs, owner, warmup, members, crm_names, edits,
+                                                                      named, paying_names, profiles, said_orgs, inboxes, mailings,
+                                                                      nodes, stated, strength))
+        # Of two confusable domains, the one the owner wrote to, met or paid by comes first, whichever wrote first
+        lap('lookalikes', lookalike.mark(nodes, lookalike.first_seen(strength, node_events, history_events), owner.domains, FREEMAIL,
+                                         {n for n, r in roles.items() if r.get('owner') or r.get('met')}, set(paying_names)))  # no review role, no "Same person?"
+        same_rows, nodes, kept = lap('same_person', find_same_people(event_people, node_events, project_people, alike, union, infos,
+                                                                     x_names, nodes, [config.get('owner_name'), *owner.names], asked))
+        lap('org_nodes', org_and_project_nodes(heat_day, history_events, live, named_orgs, said, manual, nodes, named, last_day,
+                                               edits, links, members, inboxes, profiles, site_logos, org_name, paying_names,
+                                               wrong, current, projects, project_events, tz, kept, project_people,
+                                               project_people_last))
+        lap('relations', relation_links(pair_day, age, related, union, kept, links, nodes))
+        nodes, links, kept, event_rows, history_rows, unnamed_rows = lap('rows', event_and_unnamed_rows(
+            db, nodes, links, kept, node_events, project_events, direct_people, history_events, unnamed))
+        took = int((timeutil.clock() - started).total_seconds() * 1000)
+    except sqlite3.DatabaseError as error:
+        if not locked and getattr(error, 'sqlite_errorcode', None) == sqlite3.SQLITE_AUTH:  # a write refused by this try's guard: the next try locks
+            raise Outdated() from None
+        raise
+    finally:
+        if not locked:
+            db.set_authorizer(None)  # the guard this try set, and only that: the connection has none of its own
     if not locked:  # the publish: a moment under the write lock, and only when nothing it was computed from changed
-        db.execute('PRAGMA query_only=OFF')
         db.execute('COMMIT')
         db.execute('BEGIN IMMEDIATE')
         if _edits(db) != seen:
@@ -1226,7 +1224,10 @@ def _build_in(db, config, now, team, kin, locked, history=False):
     mailings.publish(db, nodes)  # Hidden senders, under People
     db.execute('INSERT OR REPLACE INTO graph_state(id,built_at,signals,took_ms) VALUES(1,?,?,?)', (now, len(signals), took))
     fill_orgs(db, now)  # projects with no organization yet get their people's, where that is clear
-    mark = setup.mark(before, pre, setup.counters(db))
+    mark = setup.mark(before, pre, setup.counters(db))  # before the fold: what it changes, the next build reads
+    fold_self_records(db, owner, now)  # a person made from the owner's own address goes into About you (read as folded: identities.py)
+    if still and not still():  # config.json's owner changed since this try read it (setup.build): all of it rolled back
+        raise Outdated()
     db.execute('COMMIT')
     lap('publish')
     return {'mark': mark,'people': sum(1 for n in nodes if n[1] == 'person'), 'projects': sum(1 for n in nodes if n[1] == 'project'),
@@ -2638,7 +2639,7 @@ def keep_linked_number(db, jid, now):
     number = linked_number(jid)
     if number:
         db.execute('CREATE TABLE IF NOT EXISTS owner_numbers(number TEXT PRIMARY KEY,source TEXT NOT NULL,at TEXT NOT NULL)')
-        db.execute("INSERT INTO owner_numbers(number,source,at) VALUES(?,'whatsapp',?) ON CONFLICT(number) DO UPDATE SET source='whatsapp'", (number, now))
+        db.execute("INSERT INTO owner_numbers(number,source,at) VALUES(?,'whatsapp',?) ON CONFLICT(number) DO UPDATE SET source='whatsapp' WHERE source!='whatsapp'", (number, now))
     return number
 
 
@@ -2649,11 +2650,19 @@ def self_records(db, owner):
     return sorted({r[0] for r in db.execute("SELECT identifier FROM manual_nodes WHERE kind='person'") if owner.has(r[0])})
 
 
+def self_record_numbers(rows):
+    """The numbers the owner gave a person made from their own address (person_edits rows): theirs once folded in."""
+    for row in rows:
+        try:
+            yield from (d for d in (re.sub(r'\D', '', str(n)) for n in (json.loads(row['fields']).get('phones') or {}).get('added') or ()) if len(d) >= 8)
+        except (TypeError, ValueError, AttributeError):
+            pass
+
+
 def fold_self_records(db, owner, now):
     """A person the owner made from one of their own addresses or numbers (New person, an import) goes into About you:
-    each row about it is backed up first (self_record_backups, kept on this Machine), the numbers the owner gave it
-    become theirs, its facts are about the owner, and the rest goes, Keep private too. Runs with each build; nothing to
-    do is one quick look. Returns how many records were folded in."""
+    each row about it backed up first (self_record_backups, kept on this Machine), the numbers given it theirs, its facts
+    about the owner, the rest gone, Keep private too. In each build's publish. Returns how many were folded in."""
     mine = self_records(db, owner)
     for identifier in mine:
         backup = {}
@@ -2663,16 +2672,9 @@ def fold_self_records(db, owner, now):
                 if rows:
                     backup.setdefault(table, []).extend(rows)
         db.execute('INSERT INTO self_record_backups(identifier,rows,at) VALUES(?,?,?)', (identifier, json.dumps(backup, default=str), now))
-        for row in backup.get('person_edits', ()):
-            try:
-                added = (json.loads(row['fields']).get('phones') or {}).get('added') or ()
-            except (TypeError, ValueError, AttributeError):
-                added = ()
-            for number in added:
-                digits = re.sub(r'\D', '', str(number))
-                if len(digits) >= 8:
-                    db.execute('INSERT OR IGNORE INTO owner_numbers(number,source,at) VALUES(?,?,?)', ('+' + digits, 'about_you', now))
-                    owner.phones.add(digits)
+        for digits in self_record_numbers(backup.get('person_edits', ())):
+            db.execute('INSERT OR IGNORE INTO owner_numbers(number,source,at) VALUES(?,?,?)', ('+' + digits, 'about_you', now))
+            owner.phones.add(digits)
         for table, column in SELF_TABLES:
             if _table(db, table):
                 db.execute(f'DELETE FROM {table} WHERE {column}=?', (identifier,))  # not a change: kept whole in self_record_backups

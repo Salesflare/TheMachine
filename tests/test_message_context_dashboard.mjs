@@ -72,10 +72,12 @@ try{
   if(width<=560)assert.equal(await dialog.evaluate(d=>Math.round(d.getBoundingClientRect().width)),width,'on a phone the sheet is the full width, no scrollbar gutter beside it');
   // Show earlier: yesterday's message above, the day line with it, the screen where it was, then no more button
   const earlier=box.locator('[data-convo-earlier]');assert.equal(await earlier.innerText(),'Show earlier');
-  if(width===390){await dialog.evaluate(d=>d.scrollTop=0);await shot('slack-top')}
-  await earlier.scrollIntoViewIfNeeded();  // where the click happens: Playwright scrolls to the button first
-  const mainTop=await main.evaluate(n=>n.getBoundingClientRect().top),scrolls=await dialog.evaluate(d=>d.scrollHeight>d.clientHeight+1);
-  await earlier.click();await box.locator('.convo-say',{hasText:'beta build'}).waitFor();
+  // on a phone, scrolled to the top the earlier ones come by themselves (events-pushed.js); elsewhere the button
+  const scrolls=await dialog.evaluate(d=>d.scrollHeight>d.clientHeight+1),mainTop=width===390
+   ?await dialog.evaluate(d=>{d.scrollTop=0;return d.querySelector('.convo-main').getBoundingClientRect().top})
+   :await earlier.evaluate(b=>{const t=document.querySelector('#email-content .convo-main').getBoundingClientRect().top;b.click();return t});
+  if(width===390)await shot('slack-top');
+  await box.locator('.convo-say',{hasText:'beta build'}).waitFor();
   assert.equal((await box.locator('.convo-say').allInnerTexts())[0],'Did the beta build go out to the testers yet?');
   assert.equal(await box.locator('.convo-day').count(),2);assert.equal(await earlier.count(),0);
   // A thread that already scrolled keeps its place; one that fit moves down at most by what was added

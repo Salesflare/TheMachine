@@ -16,7 +16,7 @@ translated: 62218b60d81798f7
 - **通知**：通知会发送到哪里，以及你的工作时间。请参阅[通知](notifications.md)和[工作时间](work-hours.md)。
 - **写作**：签名和你的写作方式。请参阅[写作](writing.md)。
 - **技能**：你的Machine会遵循的操作指南。请参阅[技能](skills.md)。
-- **应用**：The Machine的手机和电脑应用，以及你连接的Claude、ChatGPT和其他AI，还有它们各自可以执行的操作。在电脑上，这里会列出适用于Windows、Mac和Linux的桌面应用，其中Windows和Linux应用旁有**下载**，Mac应用旁有**Mac App Store**，并标明适用于**这台电脑**的应用。请参阅[手机应用](mobile-app.md)、[桌面应用](desktop-app.md)和[连接其他AI](ai-connections.md)。
+- **应用**：The Machine的手机和电脑应用，以及你连接的Claude、ChatGPT和其他AI，还有它们各自可以执行的操作。在电脑上，这里会列出适用于Windows、Mac和Linux的桌面应用，其中Windows和Linux应用旁有**下载**，Mac应用旁有**Mac App Store**，并标明适用于**这台电脑**的应用。请参阅[移动应用](mobile-app.md)、[桌面应用](desktop-app.md)和[连接其他AI](ai-connections.md)。
 - **模型**：为你阅读和起草内容的AI，以及它的限制。请参阅[模型](model.md)。这里还有**Codex和Claude Code**：请参阅[转交给Claude Code或Codex](hand-to-agent.md)。以及下方的**按含义搜索**。
 
 没有内容可显示的标签页会隐藏。
@@ -26,7 +26,7 @@ translated: 62218b60d81798f7
 - **语言和地区**：**地区**决定日期、时间和数字的显示方式（Oct 24或24 Oct）。**时间格式**可选择12小时制（2:05 PM）或24小时制（14:05）。待办、Telegram、摘要和Fleet消息都会遵循这两项设置。托管版Machine会使用你注册时选择的时区。
 - **语言**：英语、荷兰语、法语、德语、西班牙语、意大利语、巴西葡萄牙语、简体中文、日语、韩语或俄语。初始设置会使用浏览器的语言。选择语言后，控制面板、帮助、通知、Telegram、每周回顾，以及你的Machine撰写的待办都会立即切换语言。之前的文本保持原样。队友会用自己的语言收到Fleet和Family问题，发给其他人的草稿则会使用对话中的语言。
 - **此设备**：可为当前浏览器或手机设置**安装应用**、**通知**（含**发送测试**）和**浅色模式**。请参阅[安装应用并开启通知](phone-app.md)。在[Omarchy](omarchy.md)上还可以设置**Omarchy主题**。
-- **语音输入**：了解语音如何转换为文字，以及实时对话使用的声音。请参阅[语音输入](voice-input.md)和[实时对话](talk-live.md)。
+- **语音输入**：了解语音如何转换为文字，以及实时对话使用的声音。请参阅[语音输入](voice-input.md)和[实时语音对话](talk-live.md)。
 - **打开Machine的浏览器 ↗**：你的Machine浏览LinkedIn等网站时使用的浏览器。
 - **Fleet规则**：请参阅[分享规则](sharing-rules.md)。
 - **导出**：

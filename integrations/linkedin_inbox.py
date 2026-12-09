@@ -13,11 +13,18 @@ conversation is marked as read. Reading never writes anything to LinkedIn.
   linkedin-inbox history --since MS --until MS      (JSON: one small page of older messages, for history)
   linkedin-inbox connections [--start N]             (JSON: one page of connections, for the Graph)
   linkedin-inbox verify --send-id ID                 (JSON: did that send land?)
+  linkedin-inbox invite --profile SLUG [--note TEXT] [--send-id ID] [--yes] [--json]
+  linkedin-inbox relationship --profile SLUG [--profile SLUG ...]  (JSON: connected yet?)
+  linkedin-inbox verify-invite --send-id ID          (JSON: did that invite go out?)
   linkedin-inbox discover                           (refresh LinkedIn's query ids)
+  linkedin-inbox send-people                        (JSON: who each logged send went to)
+  linkedin-inbox forget-sends < {"tokens": [...]}   (Delete permanently: who and what go, the salted id stays)
 
-`send` only previews the resolved recipient unless --yes is given. Only run it with
---yes for a message the owner explicitly approved. Every send is logged before and after
-in SENDS_LOG; a --send-id that already has a sent or uncertain entry is never sent again.
+`send` and `invite` only preview the resolved recipient unless --yes is given. Only run them
+with --yes for a message or invite the owner explicitly approved. Every write is logged before
+and after in SENDS_LOG; a --send-id that already has a sent or uncertain entry is never sent
+again. An invite to someone already connected or already invited is skipped, not sent.
+LINKEDIN_INBOX_DRY_RUN=1 makes --yes log what it would write and write nothing.
 
 Holds the shared browser lease (integrations/browser-lease.py) while it runs and always
 closes its own tab. Used by connectors/linkedin.py and next_actions.py.
@@ -308,6 +315,67 @@ async () => {
 }
 """
 
+# A connection request, as LinkedIn's own "Connect" button sends it (the profile's member URN, an optional note).
+INVITE_URL = ('/voyager/api/voyagerRelationshipsDashMemberRelationships?action=verifyQuotaAndCreateV2'
+              '&decorationId=com.linkedin.voyager.dash.deco.relationships.InvitationCreationResultWithInvitee-2')
+NOTE_MAX = 200  # LinkedIn's limit on a note for accounts without Premium
+
+INVITE_JS = r"""
+async () => {
+  const P = __PARAMS__;
+  if (location.host !== 'www.linkedin.com' || document.readyState === 'loading') return {error: 'not-ready'};
+  const csrf = (document.cookie.match(/JSESSIONID="?([^";]+)/) || [])[1];
+  if (!csrf) return {error: 'signed-out'};
+  const h = {'csrf-token': csrf, 'accept': 'application/vnd.linkedin.normalized+json+2.1',
+             'x-restli-protocol-version': '2.0.0'};
+  const checkpoint = (r) => r.redirected && /\/(checkpoint|authwall|challenge)/.test(r.url || '');
+  const get = async (u) => { const r = await fetch(u, {headers: h, credentials: 'include', signal: AbortSignal.timeout(12000)});
+    if (checkpoint(r)) throw Object.assign(Error('security check'), {code: 'security-check'});
+    if (r.status === 401) throw Object.assign(Error('signed-out'), {code: 'signed-out'});
+    if (!r.ok) throw Object.assign(Error('http ' + r.status), {code: 'query-failed', status: r.status});
+    return r.json(); };
+  const enc = (v) => encodeURIComponent(v).replace(/\(/g, '%28').replace(/\)/g, '%29');
+  const txt = (t) => (t && typeof t === 'object') ? (t.text || '') : (t || '');
+  let target;
+  try {
+    const me = await get('/voyager/api/me');
+    if (!String(me.data && me.data['*miniProfile'] || '').startsWith('urn:li:fs_miniProfile:')) return {error: 'signed-out'};
+    const j = await get('/voyager/api/identity/dash/profiles?q=memberIdentity&memberIdentity=' + enc(P.profile));
+    const p = (j.included || []).find(x => /fsd_profile:/.test(x.entityUrn || '') && String(x.publicIdentifier || '').toLowerCase() === P.profile.toLowerCase());
+    if (!p) return {error: 'no-match'};
+    // Already connected, or a request already waiting, when the answer says so (it does not always: then LinkedIn's
+    // answer to the request itself says it, below).
+    let relationship = null;
+    (j.included || []).filter(x => /MemberRelationship$/.test(x.$type || '')).forEach(x => {
+      const u = x.memberRelationshipUnion || x.memberRelationship || {};
+      if (u.connection) relationship = 'connected';
+      else if (u.noConnection && u.noConnection.invitationUnion && u.noConnection.invitationUnion.invitation) relationship = relationship || 'invited';
+    });
+    target = {slug: p.publicIdentifier, member: p.entityUrn, first: txt(p.firstName), name: [txt(p.firstName), txt(p.lastName)].filter(Boolean).join(' '),
+              headline: txt(p.headline) || null, relationship};
+  } catch (e) { return {error: e.code || 'failed', status: e.status || null, detail: String(e).slice(0, 200)}; }
+  if (!P.send) return {preview: target};
+  if (target.relationship) return {sent: 'skipped', reason: 'already-' + target.relationship, target};
+  const body = {invitee: {inviteeUnion: {memberProfile: target.member}}};
+  if (P.note) body.customMessage = P.note;
+  let r;
+  try {
+    r = await fetch(P.url, {method: 'POST', headers: {...h, 'content-type': 'application/json; charset=UTF-8'},
+                            credentials: 'include', body: JSON.stringify(body)});
+  } catch (e) { return {sent: 'uncertain', target, detail: String(e).slice(0, 200)}; }
+  // A security check in the middle: whether it went is unknown, and the caller stops.
+  if (checkpoint(r)) return {sent: 'uncertain', error: 'security-check', target};
+  const t = await r.text();
+  if (r.ok) return {sent: 'sent', status: r.status, target, invitation: (t.match(/urn:li:(?:fsd_)?invitation:[^"]+/) || [])[0] || null};
+  if (r.status >= 500) return {sent: 'uncertain', status: r.status, target, detail: t.slice(0, 300)};
+  // A refusal: nothing went out. Some refusals say it was never needed.
+  if (/CANT_RESEND_YET|already.{0,20}invit/i.test(t)) return {sent: 'skipped', reason: 'already-invited', status: r.status, target};
+  if (/ALREADY_CONNECTED|already.{0,20}connect/i.test(t)) return {sent: 'skipped', reason: 'already-connected', status: r.status, target};
+  return {sent: 'failed', status: r.status, error: r.status === 401 ? 'signed-out' : r.status === 429 || /LIMIT/.test(t) ? 'limit' : null,
+          target, detail: t.slice(0, 300)};
+}
+"""
+
 DISCOVER_JS = r"""
 () => { const out = {};
   performance.getEntriesByType('resource').forEach(e => { try { const id = new URL(e.name).searchParams.get('queryId') || '';
@@ -588,7 +656,7 @@ def log_send(entry):
 def send_entries():
     entries, damaged = [], False
     try:
-        for line in SENDS_LOG.read_text().splitlines():
+        for line in SENDS_LOG.read_text().split('\n'):  # only newlines: a text may hold other line separators
             if not line.strip(): continue
             try:
                 entry=json.loads(line)
@@ -599,24 +667,112 @@ def send_entries():
     return entries, damaged
 
 
+def token_hash(token):
+    """A send id as a forgotten entry keeps it: salted, so the log can't be matched against ids from elsewhere."""
+    import hashlib, secrets
+    salt_file = SENDS_LOG.parent / 'sends.salt'
+    if not salt_file.exists():
+        SENDS_LOG.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+        try:
+            fd = os.open(salt_file, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+            with os.fdopen(fd, 'w') as f:
+                f.write(secrets.token_hex(32))
+        except FileExistsError:
+            pass
+    return hashlib.sha256((salt_file.read_text().strip() + '\n' + str(token)).encode()).hexdigest()
+
+
+def entries_of(entries, token):
+    """The log entries of this send id, forgotten ones (only their salted id left) included."""
+    hashed = token_hash(token) if any('token_sha' in e for e in entries) else None
+    return [e for e in entries if e.get('token') == token or (hashed and e.get('token_sha') == hashed)]
+
+
 def prior_send(token):
     entries, damaged=send_entries()
-    for e in reversed(entries):
-        if e.get('token') == token and e.get('result') in ('sent', 'uncertain', 'intent'):
+    for e in reversed(entries_of(entries, token)):
+        if e.get('result') in ('sent', 'uncertain', 'intent'):
             return e
     if damaged and SENDS_LOG.exists():
         raise Fail('send history is unreadable or damaged; reconcile it before sending')
     return None
 
 
+def cmd_send_people(a):
+    # JSON: who each logged send went to, by send id, for Delete permanently to pick the ones to forget
+    try:
+        SENDS_LOG.read_bytes()
+    except FileNotFoundError:
+        pass  # nothing sent yet
+    except OSError as error:  # a log it can't read is never "nothing to forget"
+        raise Fail('could not read the send log: ' + type(error).__name__)
+    sends = {}
+    for e in send_entries()[0]:
+        if 'token' not in e:
+            continue
+        to, s = e.get('to') if isinstance(e.get('to'), dict) else {}, sends.setdefault(e['token'], {'names': set(), 'conversations': set(), 'slugs': set()})
+        s['names'] |= {n.strip() for n in str(to.get('name') or '').split(',') if n.strip()}
+        s['conversations'] |= {str(c) for c in (to.get('conversationUrn'), e.get('conversation')) if c}
+        s['slugs'] |= {str(to['slug']).casefold()} if to.get('slug') else set()
+    print(json.dumps({'sends': [{'token': t, **{k: sorted(v) for k, v in s.items()}} for t, s in sends.items()]}, ensure_ascii=False))
+
+
+def cmd_forget_sends(a):
+    # Delete permanently: the entries of these send ids (stdin: {"tokens": [...]}) keep only when, the outcome and
+    # the salted id, so a send id already used is still never sent again; who it went to and the text go.
+    try:
+        given = json.loads(sys.stdin.read() or '{}')
+    except ValueError:
+        given = None
+    if not isinstance(given, dict) or not isinstance(given.get('tokens'), list) or not all(isinstance(t, str) and t for t in given['tokens']):
+        raise Fail('give {"tokens": [send ids]} on stdin')
+    tokens = set(given['tokens'])
+    SENDS_LOG.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    with (SENDS_LOG.parent / 'send.lock').open('a') as lock:
+        portable.lock(lock)
+        try:
+            lines = [line for line in SENDS_LOG.read_text().split('\n') if line.strip()]  # only newlines, as send_entries
+        except FileNotFoundError:
+            lines = []
+        out, n = [], 0
+        for line in lines:
+            try:
+                e = json.loads(line)
+            except ValueError:
+                e = None
+            if isinstance(e, dict) and e.get('token') in tokens:
+                e, n = {k: v for k, v in {'at': e.get('at'), 'token_sha': token_hash(e['token']), 'kind': e.get('kind'),
+                                           'result': e.get('result'), 'forgotten': True}.items() if v is not None}, n + 1
+                line = json.dumps(e)
+            out.append(line)
+        if n:
+            temp = SENDS_LOG.with_name(SENDS_LOG.name + '.forget')
+            fd = os.open(temp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+            with os.fdopen(fd, 'w') as f:
+                f.write(''.join(line + '\n' for line in out))
+                f.flush()
+                os.fsync(f.fileno())
+            os.replace(temp, SENDS_LOG)
+    print(json.dumps({'forgotten': n}))
+
+
 def cmd_send(a):
+    return write_locked(a, send_locked)
+
+
+def write_locked(a, fn):
     # Serialize intent admission and the one write. Two invocations using the
     # same token cannot both pass the log check before either records intent.
-    if not a.yes: return send_locked(a)
+    if not a.yes: return fn(a)
     SENDS_LOG.parent.mkdir(parents=True,exist_ok=True,mode=0o700)
     with (SENDS_LOG.parent/'send.lock').open('a') as lock:
         portable.lock(lock)
-        return send_locked(a)
+        return fn(a)
+
+
+def dry_run():
+    """LINKEDIN_INBOX_DRY_RUN=1: --yes resolves the recipient and logs what it would write, and writes nothing."""
+    return os.environ.get('LINKEDIN_INBOX_DRY_RUN') == '1'
 
 
 def send_locked(a):
@@ -638,6 +794,9 @@ def send_locked(a):
         res = evaluate_when_ready(label, SEND_JS.replace('__PARAMS__', json.dumps(params)))
         if not a.yes or res.get('error'):
             return res
+        if dry_run():
+            log_send({'token': token, 'result': 'dry-run', 'to': res['preview'], 'text': text})
+            return {'sent': 'dry-run', 'target': res['preview']}
         # Same tab, second call: preview resolved fine, now write once with the logged intent.
         log_send({'token': token, 'result': 'intent', 'to': res['preview'], 'text': text})
         try:
@@ -662,15 +821,15 @@ def send_locked(a):
         raise Fail('LinkedIn lookup failed: ' + str(res.get('detail') or err))
     if a.json:
         print(json.dumps({'token': token, **res}, ensure_ascii=False, indent=1))
-        if res.get('sent') not in (None, 'sent'):
+        if res.get('sent') not in (None, 'sent', 'dry-run'):
             sys.exit(4)
     elif 'preview' in res:
         t = res['preview']
         print('Would send to ' + t['name'] + (' · ' + t['headline'] if t.get('headline') else '') + ':')
         print(text)
         print('(preview only; add --yes to send)')
-    elif res.get('sent') == 'sent':
-        print('Sent to ' + res['target']['name'] + '.')
+    elif res.get('sent') in ('sent', 'dry-run'):
+        print(('Sent to ' if res['sent'] == 'sent' else 'Dry run, nothing sent to ') + res['target']['name'] + '.')
     elif res.get('sent') == 'failed':
         raise Fail('LinkedIn refused the message (HTTP ' + str(res.get('status')) + '); nothing was sent')
     else:
@@ -696,7 +855,7 @@ def cmd_connections(a):
 def cmd_verify(a):
     # Was an earlier send (by token) delivered? The send log first, then the conversation itself.
     entries, damaged=send_entries()
-    mine = [e for e in entries if e.get('token') == a.token]
+    mine = entries_of(entries, a.token)
     done = next((e for e in reversed(mine) if e.get('result') == 'sent'), None)
     if done:
         print(json.dumps({'found': True, 'message': done.get('message'), 'via': 'log'}))
@@ -716,6 +875,109 @@ def cmd_verify(a):
     found = res.get('found') or []
     print(json.dumps({'found': len(found) == 1, 'message': found[0] if len(found) == 1 else None,
                       'attempted': True, 'matches': len(found)}))
+
+
+def cmd_invite(a):
+    return write_locked(a, invite_locked)
+
+
+def invite_locked(a):
+    note = ' '.join((a.note or '').split())
+    if len(note) > NOTE_MAX:
+        raise Fail('--note is longer than LinkedIn allows (' + str(NOTE_MAX) + ' characters)')
+    token = a.token or str(uuid.uuid4())
+    if a.yes:
+        prev = prior_send(token)
+        if prev:
+            raise Fail('this invite (token ' + token + ') was already attempted at ' + prev['at'] + ' with result "'
+                       + prev['result'] + '"; not sending again')
+    params = {'profile': a.profile.strip(), 'note': note, 'send': False, 'url': INVITE_URL}
+
+    def go(label):
+        res = evaluate_when_ready(label, INVITE_JS.replace('__PARAMS__', json.dumps(params)))
+        if not a.yes or res.get('error'):
+            return res
+        if dry_run():
+            log_send({'token': token, 'kind': 'invite', 'result': 'dry-run', 'to': res['preview'], 'text': note})
+            return {'sent': 'dry-run', 'target': res['preview']}
+        log_send({'token': token, 'kind': 'invite', 'result': 'intent', 'to': res['preview'], 'text': note})
+        try:
+            out = evaluate(label, INVITE_JS.replace('__PARAMS__', json.dumps({**params, 'send': True})))
+        except Exception as e:
+            out = {'sent': 'uncertain', 'detail': str(e)[:200]}
+        log_send({'token': token, 'kind': 'invite', 'result': out.get('sent') or out.get('error') or 'uncertain',
+                  'reason': out.get('reason') or out.get('error'), 'to': out.get('target') or res['preview'],
+                  'status': out.get('status'), 'invitation': out.get('invitation'), 'detail': out.get('detail')})
+        return out
+
+    res = with_tab(NEUTRAL_URL, go)
+    err = res.get('error') if 'sent' not in res else None
+    if err == 'signed-out':
+        raise Fail('LinkedIn is signed out in the OpenClaw browser; sign in there once and retry')
+    if err == 'security-check':
+        raise Fail('LinkedIn asked for a security check; finish it in the OpenClaw browser')
+    if err == 'no-match':
+        raise Fail('no LinkedIn profile matches "' + params['profile'] + '"')
+    if err:
+        raise Fail('LinkedIn lookup failed: ' + str(res.get('detail') or err))
+    if a.json:
+        print(json.dumps({'token': token, **res}, ensure_ascii=False, indent=1))
+        if res.get('sent') not in (None, 'sent', 'dry-run', 'skipped'):
+            sys.exit(4)
+        return
+    t = res.get('preview') or res.get('target') or {}
+    who = t.get('name') or params['profile']
+    if 'preview' in res:
+        print('Would invite ' + who + (' · ' + t['headline'] if t.get('headline') else '')
+              + (' (' + t['relationship'] + ' already)' if t.get('relationship') else '') + (':\n' + note if note else ''))
+        print('(preview only; add --yes to send)')
+    elif res['sent'] in ('sent', 'dry-run', 'skipped'):
+        print({'sent': 'Invited ', 'dry-run': 'Dry run, nothing sent to ', 'skipped': 'Not needed (' + str(res.get('reason')) + '): '}[res['sent']] + who + '.')
+    elif res['sent'] == 'failed':
+        raise Fail('LinkedIn refused the invite (HTTP ' + str(res.get('status')) + (', ' + res['error'] if res.get('error') else '') + '); nothing was sent')
+    else:
+        raise Fail('unclear whether the invite was sent; never retry it blindly (token ' + token + ')')
+
+
+def connected(slugs):
+    """Which of these profiles are connected, from the newest page of My Network > Connections (the page `connections`
+    reads): one read for every pending invite at once. A slug or the member an invite recorded for it may match."""
+    members = {}
+    for e in send_entries()[0]:
+        to = e.get('to') or {}
+        if e.get('kind') == 'invite' and to.get('slug') and to.get('member'):
+            members[to['slug'].lower()] = str(to['member']).replace('urn:li:fsd_profile:', '')
+    page = run('connections', start=0, count=40, decoration=CONNECTIONS_DECORATION)['connections']
+    out = {}
+    for slug in slugs:
+        hit = next((c for c in page if c.get('slug', '').lower() == slug.lower()
+                    or members.get(slug.lower()) and c.get('member') == members[slug.lower()]), None)
+        out[slug] = {'connected': True, 'connected_at': hit.get('connected_at')} if hit else {'connected': False}
+    return out
+
+
+def cmd_relationship(a):
+    print(json.dumps(connected([s.strip() for s in a.profile]), ensure_ascii=False))
+
+
+def cmd_verify_invite(a):
+    # Did an earlier invite (by token) go out? The log first; for an unclear one, whether they are connected now.
+    entries, damaged = send_entries()
+    mine = entries_of(entries, a.token)
+    done = next((e for e in reversed(mine) if e.get('result') in ('sent', 'skipped')), None)
+    if done:
+        print(json.dumps({'found': True, 'result': done['result'], 'reason': done.get('reason'), 'via': 'log'}))
+        return
+    intent = next((e for e in mine if e.get('result') == 'intent'), None)
+    if not intent:
+        print(json.dumps({'found': False, 'attempted': None, 'history_damaged': damaged}))
+        return
+    slug = (intent.get('to') or {}).get('slug')
+    if slug and connected([slug])[slug]['connected']:
+        print(json.dumps({'found': True, 'result': 'connected', 'via': 'connections'}))
+        return
+    # A pending invite can't be told apart from one that never went: unknown, never sent again.
+    print(json.dumps({'found': False, 'attempted': True, 'checkable': False}))
 
 
 def cmd_discover(a):
@@ -778,8 +1040,25 @@ def main():
     p = sub.add_parser('verify', help='JSON: did the send with this token land?')
     p.add_argument('--send-id', '--token', dest='token', required=True)
     p.set_defaults(fn=cmd_verify)
+    p = sub.add_parser('invite', help='send a connection request (preview unless --yes)')
+    p.add_argument('--profile', required=True, help='LinkedIn profile slug, e.g. ada-lovelace from /in/ada-lovelace/')
+    p.add_argument('--note', help='the note with the request (at most %d characters)' % NOTE_MAX)
+    p.add_argument('--send-id', '--token', dest='token', help='idempotency key; an id already used is never sent again')
+    p.add_argument('--yes', action='store_true', help='really send (only after explicit approval)')
+    p.add_argument('--json', action='store_true')
+    p.set_defaults(fn=cmd_invite)
+    p = sub.add_parser('relationship', help='JSON: which of these profiles are connected (newest connections page)')
+    p.add_argument('--profile', required=True, action='append', help='profile slug; repeat for several')
+    p.set_defaults(fn=cmd_relationship)
+    p = sub.add_parser('verify-invite', help='JSON: did the invite with this token go out?')
+    p.add_argument('--send-id', '--token', dest='token', required=True)
+    p.set_defaults(fn=cmd_verify_invite)
     p = sub.add_parser('discover', help='refresh LinkedIn query ids after LinkedIn changes them')
     p.set_defaults(fn=cmd_discover)
+    p = sub.add_parser('send-people', help='JSON: who each logged send went to, by send id (no texts)')
+    p.set_defaults(fn=cmd_send_people)
+    p = sub.add_parser('forget-sends', help='Delete permanently: keep only when, outcome and a salted id of these sends (stdin JSON)')
+    p.set_defaults(fn=cmd_forget_sends)
     a = ap.parse_args()
     try:
         a.fn(a)

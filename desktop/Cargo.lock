@@ -4089,6 +4089,7 @@ dependencies = [
  "getrandom 0.4.3",
  "gio-unix",
  "gtk",
+ "libloading",
  "objc2",
  "objc2-app-kit",
  "objc2-foundation",

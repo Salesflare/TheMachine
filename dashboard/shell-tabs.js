@@ -1,6 +1,6 @@
 // Links to a tab or a sub-tab: #todos, #messages (also #events), #graph, #graph=orgs, #learning=changes (also
 // #feedback), #connections, #connections=chat (and the tabs' own ids).
-const TAB_LINKS={inbox:'inbox',todos:'inbox',suggestions:'inbox',calendar:'calendar',routines:'routines',events:'events',messages:'events',graph:'people',people:'people',learning:'feedback',feedback:'feedback',connections:'health',health:'health'};
+const TAB_LINKS={inbox:'inbox',todos:'inbox',suggestions:'inbox',conversations:'conversations',calendar:'calendar',routines:'routines',events:'events',messages:'events',graph:'people',people:'people',learning:'feedback',feedback:'feedback',connections:'health',health:'health'};
 // A Graph sub-page (People, Organizations, Projects) shows at once: its pane is drawn already, or the page
 // says it's loading; the Graph's quiet refresh comes after. The switch never waits for the Machine's answer.
 // A Connections kind (a link, Details, the palette) leaves a setup left open there, as the side list does; + Add keeps it.
@@ -9,7 +9,7 @@ function showTab(tab,pane){if(tab==='people'&&pane){graphPane=pane;localStorage.
   else if(was&&!graphKept){view.dataset.mode='loading';lateShow(()=>{if(view.dataset.mode!=='loading')return;view.innerHTML='<p class="pager-loading" role="status">Loading…</p>';$('#people').classList.remove('graph-on-node')})}}  /* the page stays up for a fast answer */
  if(tab==='health'&&pane){healthPane=pane==='phone'?'other':pane;healthPicked=true}if(tab==='feedback'&&pane==='team')pane='shared';if(tab==='feedback'&&LEARN_PANES.some(([id])=>id===pane)){learnPane=pane;try{localStorage.setItem('learn-pane',pane)}catch{}}
  document.querySelector(`nav [data-tab="${tab}"]`)?.click();if(tab==='health')lazyRun('connections',()=>{if(pane&&pane!=='add')connLeave();renderHealthTabs()});if(tab==='feedback')lazyRun('learning',()=>learnTabs())}
-function openTabLink(){if(openRoutineLink())return;const st=/^#settings(?:[/=]([a-z]+))?$/.exec(location.hash);if(st){if($('#settings').hidden||st[1]&&st[1]!==settingsNow)showSettings(st[1]);return}const m=/^#([a-z]+)(?:=([a-z]+))?$/.exec(location.hash);if(!m||!TAB_LINKS[m[1]])return;
+function openTabLink(){if(openRoutineLink())return;const st=/^#settings(?:[/=]([a-z]+))?$/.exec(location.hash);if(st){if($('#settings').hidden||st[1]&&st[1]!==settingsNow)showSettings(st[1]);return}const m=/^#([a-z]+)(?:=([a-z]+)|\/\d+)?$/.exec(location.hash);if(!m||!TAB_LINKS[m[1]])return;
  const tab=TAB_LINKS[m[1]];if(tab==='people'&&graphPaneOk(m[2])){if(!$('#people').hidden&&!graphNode&&graphShown===m[2])return;showTab(tab,m[2]);return}
  // a tab's own link stays in the address, so a reload lands there again; a refresh with the tab on screen leaves it be.
  // A link that does something there (#connections=add) goes once handled, so the same link works again.

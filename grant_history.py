@@ -300,6 +300,17 @@ def _read_follow_ups(db, config):
     return out
 
 
+def _read_linkedin_welcome(db, config):
+    """The LinkedIn welcome's standing approval (linkedin_welcome.py): on, and the hash of the texts it approved."""
+    if not _has(db, 'linkedin_welcome'):
+        return None
+    import linkedin_welcome  # noqa: PLC0415
+    s = linkedin_welcome.settings(db)
+    on = s['state'] == 'on' and s['approved'] == s['revision']
+    return [_item('standing', 'machine', 'linkedin_welcome', 'linkedin_welcome', on),
+            _item('standing', 'machine', 'linkedin_welcome', 'linkedin_welcome_texts', linkedin_welcome.approved_hash(s))]
+
+
 # source -> (reader, the (target_kind, target_id or None for any) pairs it owns, sources to look at with it)
 SOURCES = {
     'config': (_read_config, (('account', None), ('machine', 'config')), ()),
@@ -308,11 +319,12 @@ SOURCES = {
     'fleet': (_read_fleet, (('fleet', None), ('machine', 'network')), ('security',)),  # the level counts Family and Friends rules
     'ai': (_read_ai, (('ai_connection', None),), ()),
     'follow_ups': (_read_follow_ups, (('board', None), ('project', None)), ()),
+    'linkedin_welcome': (_read_linkedin_welcome, (('machine', 'linkedin_welcome'),), ()),
 }
 DB_SOURCES = tuple(s for s in SOURCES if s != 'config')
 # The tables behind the readers: a function that writes one calls note() (tests/test_grant_history.py)
 TABLES = {'ai_connections': 'ai', 'fleet_rules': 'fleet', 'fleet_scopes': 'fleet', 'follow_up_rules': 'follow_ups',
-          'security_prefs': 'security', 'team_learning_prefs': 'learnings', 'enrich_prefs': 'security'}
+          'security_prefs': 'security', 'team_learning_prefs': 'learnings', 'enrich_prefs': 'security', 'linkedin_welcome': 'linkedin_welcome'}
 
 
 # ------------------------------------------------------------------ writing

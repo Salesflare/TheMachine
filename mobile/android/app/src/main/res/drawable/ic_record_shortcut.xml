@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The launcher shortcut's Record meeting: a microphone on the app's green -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <path
+        android:fillColor="#4E6B34"
+        android:pathData="M24,0a24,24 0,1 0,0.001 0z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M24,12a4,4 0,0 0,-4 4v8a4,4 0,0 0,8 0v-8a4,4 0,0 0,-4 -4z M16,23h2a6,6 0,0 0,12 0h2a8,8 0,0 1,-7 7.94V35h-2v-4.06A8,8 0,0 1,16 23z" />
+</vector>

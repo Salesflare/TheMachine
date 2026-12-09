@@ -13,7 +13,9 @@ import subprocess
 import time
 
 import graph
+from machine.sources import live_arrival
 from machine.sources.connectors import load_connector
+from machine import reactions
 from machine.sources.rows import Skips
 from machine.text import encoded
 from sources import NO_PROGRAM, SourceError
@@ -271,9 +273,22 @@ def whatsapp_event(account, raw):
                 'security_code_omitted': sensitive, 'truncated': len(body) > 40000,
                 'transport': 'existing_wacli_local_store',
                 'coverage': 'Available synced messages, not proof of complete or live account sync.'}
+    if str(raw.get('ReactionToID') or '').strip() or str(raw.get('ReactionEmoji') or '').strip():  # a badge on its message (machine/reactions.py)
+        metadata[reactions.KEY] = reactions.mark(raw.get('ReactionToID'), raw.get('ReactionEmoji'))
     return {'account_id':account['id'], 'source_id':identity, 'kind':'whatsapp.message',
             'occurred_at':stamp.astimezone(dt.timezone.utc).isoformat(),
             'title':metadata['chat_name'][:1000], 'body':body[:40000], 'metadata':metadata, 'deleted':revoked or empty}
+
+
+def page_rows(page):
+    """The rows of one `wacli messages list` answer. A window with no messages comes back as "messages": null (wacli's
+    empty list), so that is an empty page; a page without the key or with anything else is whatsapp_invalid_page."""
+    rows = page.get('messages', ()) if isinstance(page, dict) else ()
+    if rows is None:
+        return []
+    if not isinstance(rows, list):
+        raise SourceError('whatsapp_invalid_page')
+    return rows
 
 
 def sync_whatsapp(store, config, account, source=None):
@@ -285,11 +300,9 @@ def sync_whatsapp(store, config, account, source=None):
     stamp = dt.datetime.fromisoformat(now())
     after = (stamp - dt.timedelta(days=config.get('bootstrap_days', 7))).isoformat()
     before = stamp.isoformat()
+    start, full = live_arrival.window(store, config, account, stamp)  # woken by a new message: only what is new
     def read_window(start, end):
-        page = source.read(['messages','list','--after',start.isoformat(),'--before',end.isoformat(),'--limit','1000'])
-        rows = page.get('messages')
-        if not isinstance(rows, list):
-            raise SourceError('whatsapp_invalid_page')
+        rows = page_rows(source.read(['messages','list','--after',start.isoformat(),'--before',end.isoformat(),'--limit','1000']))
         if len(rows) < 1000:
             return rows
         # CLI has no opaque page cursor; split a saturated window rather than
@@ -299,7 +312,7 @@ def sync_whatsapp(store, config, account, source=None):
             raise SourceError('whatsapp_window_limit')
         middle = start + (end - start) / 2
         return read_window(start, middle) + read_window(middle, end)
-    rows = read_window(dt.datetime.fromisoformat(after), stamp)
+    rows = read_window(start, stamp)
     # A row this importer can't take (a WhatsApp Channel post from an ...@newsletter chat, a status update, an imported
     # row, an odd timestamp) is skipped and counted by reason, never failing the whole account (machine/sources/rows.py).
     skipped = Skips()
@@ -307,11 +320,11 @@ def sync_whatsapp(store, config, account, source=None):
     skipped.check()
     events = list({e['source_id']: e for e, _ in pairs}.values())
     raws = {e['source_id']: raw for e, raw in pairs}
-    state = store.checkpoint(account['id']) or {}
-    state.update(mode='incremental', after=after, before=before, retained_days=config.get('bootstrap_days', 7),
-                 available_messages=len(rows), skipped_messages=dict(sorted(skipped.items())), source_latest_message=max((e['occurred_at'] for e in events), default=None),
-                 upstream_live_sync='Not established by a successful local read',
-                 coverage='Seven-day reread of existing synced store. No network sync, backfill or media download by this collector.')
+    state = live_arrival.keep_read(
+        store.checkpoint(account['id']) or {}, full, after, before, max((e['occurred_at'] for e in events), default=None),
+        retained_days=config.get('bootstrap_days', 7), available_messages=len(rows), skipped_messages=dict(sorted(skipped.items())),
+        upstream_live_sync='Not established by a successful local read',
+        coverage='Seven-day reread of existing synced store. No network sync, backfill or media download by this collector.')
     events = store_page(store, config, account, state, events, raws)
     return {'mode':'incremental','events':len(events),'filtered':sum(skipped.values())}
 

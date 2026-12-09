@@ -2,6 +2,7 @@
 dashboard write on meanwhile. Only a short prepare and the publish take the lock. An edit to the graph committed
 while it computed is never overwritten by the older graph: it is computed again, and after BUILD_TRIES the last try
 holds the lock throughout, as every build did before."""
+import os
 import sqlite3
 import unittest
 from unittest.mock import patch
@@ -101,6 +102,304 @@ class Lock(unittest.TestCase):
                 graph.build(db, {**tg.CONFIG, 'embeddings': {'model': 'test', 'dims': 4}}, NOW.isoformat(), lock_last=False)
         self.assertEqual(len(calls), graph.BUILD_TRIES)  # never a try under the lock throughout
         self.assertEqual(len([c for c in calls if c]), len(calls))  # each computed from a read snapshot
+
+    def test_a_pass_may_write_its_own_temp_tables_but_never_the_store(self):
+        real = crm.decorate
+        refused = []
+
+        def decorate(db, nodes, links):
+            db.execute('CREATE TEMP TABLE IF NOT EXISTS scratch(n INTEGER)')
+            db.execute('INSERT INTO temp.scratch(n) VALUES(1)')
+            db.execute('DROP TABLE temp.scratch')
+            try:
+                db.execute('INSERT INTO probe(at) VALUES(?)', (NOW.isoformat(),))
+            except sqlite3.DatabaseError as error:
+                refused.append(str(error))
+                raise
+            return real(db, nodes, links)
+        with patch.object(crm, 'decorate', decorate), self.store.connect() as db:
+            db.isolation_level = None
+            graph.build(db, {**tg.CONFIG, 'embeddings': {'model': 'test', 'dims': 4}}, NOW.isoformat())
+            self.assertEqual(refused[:1], ['not authorized'])  # the unlocked try: refused, so it tried again
+            self.assertEqual(len(refused), graph.BUILD_TRIES)  # the last try holds the lock throughout and may write
+            db.execute('INSERT INTO probe(at) VALUES(?)', (NOW.isoformat(),))  # the connection writes again after the build
+        self.assertEqual(self.node(KIM)['name'], 'Kim Lee')
+        with self.store.connect() as db:
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM probe').fetchone()[0], 2)
+
+    def test_work_removed_while_it_computes_is_never_published_back(self):
+        import work_removal
+
+        def purge(other, n):
+            if n == 1:  # the first build ever: no person yet for the removal to take out of the graph
+                with patch.object(graph, 'build'):  # the removal's own rebuild: this test is about the build already running
+                    work_removal.purge({'database': str(self.path)}, ['work'], store=self.store)
+        hook, calls = self.during(purge)
+        with hook:
+            self.build()
+        self.assertEqual(len(calls), 2)  # computed again from a snapshot without the account
+        self.assertIsNone(self.node(KIM))
+        with self.store.connect() as db:
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM graph_history_events').fetchone()[0], 0)
+
+    def test_work_removed_from_an_account_with_no_messages_sends_a_running_build_back(self):
+        """Its to-dos and their decisions (a project's) go with no message deleted: the purge moves the fence itself."""
+        import work_removal
+        self.build()
+
+        def purge(other, n):
+            if n == 1:
+                with patch.object(graph, 'build'):
+                    work_removal.purge({'database': str(self.path)}, ['calendar-only'], store=self.store)
+        hook, calls = self.during(purge)
+        with hook:
+            self.build()
+        self.assertEqual(len(calls), 2)  # computed again from after the removal
+
+    def test_work_removed_right_after_the_signals_are_read_is_never_published_back(self):
+        import work_removal
+        real, reads = graph._signals, []
+
+        def signals(db, horizon):
+            found = real(db, horizon)
+            reads.append(len(found))
+            if len(reads) == 1:  # before the build's snapshot opens: it must read them again
+                with patch.object(graph, 'build'):
+                    work_removal.purge({'database': str(self.path)}, ['work'], store=self.store)
+            return found
+        with patch.object(graph, '_signals', signals):
+            self.build()
+        self.assertEqual(len(reads), 2)
+        self.assertEqual(reads[1], 0)
+        self.assertIsNone(self.node(KIM))
+
+    def test_the_setup_writes_nothing_from_signals_read_before_a_removal(self):
+        import own_addresses
+        from machine.graph import setup as graph_setup
+        from machine.store import core
+        self.build()
+        real, reads, refreshed = graph._signals, [], []
+        real_refresh = own_addresses.refresh
+
+        def signals(db, horizon):
+            found = real(db, horizon)
+            reads.append(1)
+            if len(reads) == 1:  # a message excluded right after the build read it
+                with self.store.connect() as other:
+                    source = other.execute("SELECT source_id FROM events WHERE kind='gmail.message' ORDER BY id LIMIT 1").fetchone()[0]
+                    core.exclude_sources(other, 'work', [source])
+                    other.commit()
+            return found
+
+        def refresh(*args):
+            refreshed.append(len(reads))
+            return real_refresh(*args)
+        with patch.object(graph, '_signals', signals), patch.object(own_addresses, 'refresh', refresh), \
+                patch.object(graph_setup, 'unusable_profiles', lambda db: True):  # a setup that writes
+            self.build()
+        self.assertEqual(refreshed, [2])  # never from the first read: the build read the signals again first
+
+    def test_a_try_turned_back_at_its_publish_leaves_no_temp_table_for_the_next(self):
+        self.build()
+        real = crm.decorate
+        made = []
+
+        def decorate(db, nodes, links):
+            db.execute('CREATE TEMP TABLE fold_a(id INTEGER PRIMARY KEY AUTOINCREMENT)')  # SQLite's temp.sqlite_sequence too
+            db.execute('CREATE TEMP TABLE fold_probe(n INTEGER REFERENCES fold_a(id))')  # no IF NOT EXISTS: a leftover would stop the next try
+            db.execute('INSERT INTO temp.fold_a DEFAULT VALUES')
+            db.execute('INSERT INTO temp.fold_probe(n) SELECT id FROM temp.fold_a')
+            db.execute('CREATE TEMP VIEW fold_seen AS SELECT n FROM temp.fold_probe')
+            db.execute('CREATE TEMP TABLE fold_child(n INTEGER REFERENCES fold_late(id))')  # made before its parent
+            db.execute('CREATE TEMP TABLE fold_late(id INTEGER PRIMARY KEY)')
+            db.execute('INSERT INTO temp.fold_late(id) VALUES(1)')
+            db.execute('INSERT INTO temp.fold_child(n) VALUES(1)')
+            made.append(1)
+            if len(made) == 1:  # the owner renames Kim meanwhile: this try's publish is turned back
+                with sqlite3.connect(self.path) as other:
+                    other.execute('UPDATE graph_nodes SET name=? WHERE id=?', ('Kimberly Lee', KIM))
+            return real(db, nodes, links)
+        with patch.object(crm, 'decorate', decorate), self.store.connect() as db:
+            db.isolation_level = None
+            self.assertEqual(db.execute('PRAGMA foreign_keys').fetchone()[0], 1)  # a parent dropped before its child fails
+            graph.build(db, tg.CONFIG, NOW.isoformat())
+            self.assertEqual(len(made), 2)
+            self.assertEqual(db.execute("SELECT name FROM temp.sqlite_master WHERE name LIKE 'fold%'").fetchall(), [])
+            self.assertEqual(db.execute('PRAGMA foreign_keys').fetchone()[0], 1)  # on again after
+
+    def config_file(self, config):
+        import json
+        import tempfile
+        folder = tempfile.mkdtemp()
+        self.addCleanup(__import__('shutil').rmtree, folder)
+        path = os.path.join(folder, 'config.json')
+        self.save_config(path, config)
+        return path
+
+    def save_config(self, path, config):
+        import json
+        with open(path, 'w') as handle:
+            json.dump(config, handle)
+
+    def test_each_try_builds_from_the_owner_config_json_has_and_publishes_only_while_it_still_does(self):
+        from machine.graph import setup as graph_setup
+        self.build()
+        removed = {**tg.CONFIG, 'accounts': [a for a in tg.CONFIG['accounts'] if a.get('id') != 'work']}
+        path = self.config_file(tg.CONFIG)
+        seen, real = [], graph_setup.prepare
+
+        def prepare(db, config, *args):
+            seen.append([a.get('id') for a in config['accounts']])
+            return real(db, config, *args)
+
+        for locked in (False, True):
+            with self.subTest(locked=locked):
+                self.save_config(path, tg.CONFIG)
+                seen.clear()
+
+                def remove(other, n):
+                    if n == 1:  # any writer, another process too, takes the sign-in out while the first try computes
+                        self.save_config(path, removed)
+                hook, calls = self.during(remove)
+                with hook, patch.object(graph_setup, 'prepare', prepare), self.store.connect() as db:
+                    db.isolation_level = None
+                    if locked:  # the one try, under the lock throughout: rolled back, nothing published
+                        with self.assertRaises(graph.Outdated):
+                            graph.build(db, tg.CONFIG, NOW.isoformat(), saved=path, tries=0)
+                        built = graph.build(db, tg.CONFIG, NOW.isoformat(), saved=path, tries=0)
+                    else:
+                        built = graph.build(db, tg.CONFIG, NOW.isoformat(), saved=path)
+                self.assertIn('work', seen[0])
+                self.assertNotIn('work', seen[-1])  # the next try: the owner config.json has, never the running copy's
+                self.assertEqual(len(calls), 2)
+                self.assertEqual(built['identity'], graph_setup.owner_config(tg.CONFIG, path)[1])
+
+    def test_a_contact_from_an_alias_removed_after_the_signals_were_read_is_never_folded_into_about_you(self):
+        """Folding a person into About you is a publish of what the try's owner was: an alias taken out of config.json
+        right after the signals were read leaves the try Outdated, and the contact stays (after a clean build too)."""
+        path, real = self.config_file(tg.CONFIG), graph._signals
+        for locked in (True, False):
+            with self.subTest(locked=locked):
+                alias = f'alias{int(locked)}@acme.com'
+                with_alias = {**tg.CONFIG, 'owner_emails': [alias]}
+                self.save_config(path, with_alias)
+                with self.store.connect() as db:  # the alias is known as the owner's first: only the fold is left to do
+                    db.isolation_level = None
+                    graph.build(db, with_alias, NOW.isoformat(), saved=path)
+                with self.store.connect() as db:
+                    db.execute("INSERT INTO manual_nodes(identifier,kind,name,created_at) VALUES(?,'person','Ann Alias',?)",
+                               ('email:' + alias, NOW.isoformat()))  # made before New person checked for the owner's own
+                read = []
+
+                def signals(db, horizon):
+                    got = real(db, horizon)
+                    if not read:  # the alias goes right after the first try read the signals
+                        self.save_config(path, tg.CONFIG)
+                    read.append(1)
+                    return got
+                with patch.object(graph, '_signals', signals), self.store.connect() as db:
+                    db.isolation_level = None
+                    if locked:
+                        with self.assertRaises(graph.Outdated):
+                            graph.build(db, with_alias, NOW.isoformat(), saved=path, tries=0)
+                    else:  # the retry builds from the owner without the alias
+                        graph.build(db, with_alias, NOW.isoformat(), saved=path)
+                with self.store.connect() as db:
+                    db.isolation_level = None
+                    graph.build(db, with_alias, NOW.isoformat(), saved=path)  # a clean build
+                    self.assertEqual([r[0] for r in db.execute('SELECT name FROM manual_nodes WHERE identifier=?', ('email:' + alias,))], ['Ann Alias'])
+                    self.assertEqual(db.execute("SELECT COUNT(*) FROM self_record_backups").fetchone()[0], 0)
+
+    def test_a_contact_merged_with_an_address_that_becomes_the_owners_stays_and_the_next_build_runs(self):
+        """A person made from an address the owner merged with Kim: once that address is the owner's, the build folds it
+        into About you at its publish and computes as if it already had, so Kim stays; the fold counts as a change."""
+        from machine.graph import setup as graph_setup
+        mine = {**tg.CONFIG, 'owner_emails': ['alias@acme.com']}
+        path = self.config_file(tg.CONFIG)
+        with self.store.connect() as db:
+            db.execute("INSERT INTO manual_nodes(identifier,kind,name,created_at) VALUES('email:alias@acme.com','person','Kim',?)", (NOW.isoformat(),))
+            db.execute("INSERT INTO graph_merges(a,b,same,created_at,source) VALUES('email:alias@acme.com',?,1,?,'owner')", (KIM, NOW.isoformat()))
+        self.build()
+        self.save_config(path, mine)  # the address becomes the owner's
+        with self.store.connect() as db:
+            db.isolation_level = None
+            built = graph.build(db, mine, NOW.isoformat(), saved=path)
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM self_record_backups').fetchone()[0], 1)
+            self.assertFalse(graph_setup.unchanged(db, built['mark']))  # folding in changed what the next build reads
+        self.assertIsNotNone(self.node(KIM))  # published by the build that folded, not only the next one
+        with self.store.connect() as db:
+            db.isolation_level = None
+            again = graph.build(db, mine, NOW.isoformat(), saved=path)
+            self.assertTrue(graph_setup.unchanged(db, again['mark']))
+
+    def test_a_callers_own_authorizer_stays_on_a_locked_build(self):
+        asked = []
+
+        def mine(*args):
+            asked.append(args[0])
+            return sqlite3.SQLITE_OK
+        with self.store.connect() as db:
+            db.isolation_level = None
+            db.set_authorizer(mine)
+            graph.build(db, tg.CONFIG, NOW.isoformat(), tries=0)
+            asked.clear()
+            db.execute('SELECT 1 FROM graph_nodes LIMIT 1').fetchall()
+            self.assertTrue(asked)
+
+    def test_the_owners_word_on_an_address_a_domain_or_a_linked_number_meanwhile_fences_the_build(self):
+        import own_addresses
+        for write in ("INSERT OR REPLACE INTO own_address_choices(address,choice,at) VALUES('kim@initech.example','remove','x')",
+                      "INSERT OR REPLACE INTO own_domains(domain,at) VALUES('initech.example','x')",
+                      lambda other: graph.keep_linked_number(other, '15550100:12@s.whatsapp.net', 'x')):  # a WhatsApp sync
+            with self.subTest(write=write.split()[4] if isinstance(write, str) else 'owner_numbers'):
+                self.build()
+                with self.store.connect() as db:
+                    own_addresses.ensure(db)
+                real, reads = graph._signals, []
+
+                def signals(db, horizon):
+                    found = real(db, horizon)
+                    reads.append(1)
+                    if len(reads) == 1:  # Not mine, or a company domain, in Settings right after the build read the signals
+                        with sqlite3.connect(self.path) as other:
+                            other.execute(write) if isinstance(write, str) else write(other)
+                    return found
+                with patch.object(graph, '_signals', signals):
+                    self.build()
+                self.assertEqual(len(reads), 2)
+
+    def test_an_excluded_source_or_a_deletion_at_the_source_fences_a_running_build_and_new_mail_does_not(self):
+        from machine.store import core
+        old = mail(5, 'Bo Park <bo@initech.example>', 'sam@acme.com')
+        self.add(old)
+        self.build()
+
+        def edits():
+            with self.store.connect() as db:
+                return db.execute('SELECT n FROM graph_edits WHERE id=1').fetchone()[0]
+        start = edits()
+        self.add(mail(1, 'Ann Bell <ann@client.example>', 'sam@acme.com'))  # new mail: the next build runs, no fence
+        self.assertEqual(edits(), start)
+        self.add({**old, 'deleted': True})  # deleted at its source
+        self.assertEqual(edits(), start + 1)
+        with self.store.connect() as db:
+            source = db.execute("SELECT source_id FROM events WHERE kind='gmail.message' AND deleted=0 ORDER BY id LIMIT 1").fetchone()[0]
+            core.exclude_sources(db, 'work', [source])
+            db.commit()
+        self.assertEqual(edits(), start + 2)
+        with self.store.connect() as db:  # any path, a new one too: SQL straight on the table moves it all the same
+            first, second = [r[0] for r in db.execute("SELECT id FROM events WHERE kind='gmail.message' AND deleted=0 ORDER BY id LIMIT 2")]
+            db.execute('UPDATE events SET deleted=1 WHERE id=?', (first,))
+            db.execute('UPDATE events SET deleted=1 WHERE id=?', (first,))  # already gone: no second move
+            db.execute('DELETE FROM events WHERE id=?', (first,))
+            db.execute('DELETE FROM events WHERE id=?', (second,))
+            db.commit()
+        self.assertEqual(edits(), start + 4)
+        self.add({**mail(1, 'Ann Bell <ann@client.example>', 'sam@acme.com'), 'kind': 'browser.visit', 'source_id': 'visit-1'})
+        with self.store.connect() as db:  # the owner's browsing, which no build reads, never does
+            self.assertEqual(db.execute("DELETE FROM events WHERE kind='browser.visit'").rowcount, 1)
+            db.commit()
+        self.assertEqual(edits(), start + 4)
 
     def test_a_build_writes_only_what_changed(self):
         self.build()

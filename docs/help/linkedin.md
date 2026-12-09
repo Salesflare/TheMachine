@@ -3,7 +3,7 @@ title: LinkedIn
 area: connections
 summary: Your LinkedIn messages, read in your Machine's own signed-in browser. Replies only after you approve.
 covers: connector:linkedin
-code: connectors/linkedin.py, integrations/linkedin_inbox.py, linkedin_connections.py
+code: connectors/linkedin.py, integrations/linkedin_inbox.py, linkedin_connections.py, linkedin_welcome.py
 site: Connect, More sources, Remove
 ---
 ## What it reads
@@ -20,9 +20,24 @@ It reads very slowly: one page at a time, minutes apart, a few dozen pages a day
 
 ## What it can send
 
-A reply to a message, or a new message to a profile you name, and only after you approve it on the to-do. Until then it only drafts.
+A reply to a message, or a new message to a profile you name, and only after you approve it on the to-do. Until then it only drafts. The one exception is the LinkedIn welcome below, once you approve its texts.
 
 LinkedIn doesn't offer an official way to do this. Reading and an occasional message you approved is very unlikely to cause trouble; mass or automated sending can get an account blocked.
+
+## LinkedIn welcome
+
+Not on every Machine yet. It welcomes the people a connection of yours adds, like a sign-up step in Zapier: a connection request with a note, then a message 2 hours after they accept and another 3 days later.
+
+1. On the LinkedIn card in **Connections**, press **Set up**.
+2. Write the note and the two messages. Write first_name in curly braces where their first name goes. Nothing else changes.
+3. Pick how many invites a day, and the key that adds people (**Settings**, **Apps**, **Add a key**, with Read & edit).
+4. Press **Approve and turn on**.
+
+From then on it sends these by itself, in your work hours. It skips people you're already connected with or invited, and stops for a person when they write to you or their profile has another name. Each invite and message shows in Activity.
+
+Changing a text pauses it until you approve again. Careful pauses it too, and so does LinkedIn signing your Machine out or asking for a security check: the card says why. **Pause** and **Stop** are on the card.
+
+The key starts it for someone with the tool `start_linkedin_welcome`, giving their `name` and `linkedin_url`.
 
 ## Connect it
 

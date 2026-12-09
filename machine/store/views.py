@@ -60,7 +60,7 @@ from machine.store import outcomes
 from machine.store import history as history_store
 from machine.store import graph_identifiers
 from machine import names, stamps
-from machine.kinds import KINDS
+from machine import reply_target
 from machine.store.cards import source_kind, source_lead, use_view
 from machine.store.conversation import ConversationStore
 from machine.store.decisions import checking_in, handoff_wait, handoffs_of, owner_area_open, send_retry_ok, skill_update_view, UNDO_MERGE
@@ -68,7 +68,7 @@ from machine.store.events import SET_ASIDE_AFTER
 from machine.store.facts import suggestion_scope
 from machine.store import message_view
 from machine.store import browsing_refs, proposals, review_last_look, send_later
-from machine.store.review import own_message, REVIEW_SESSION_PREFIX
+from machine.store.review import intercom_admin_ids, own_message, owner_wrote, REVIEW_SESSION_PREFIX
 from machine.text import _address
 import meeting_prep
 import bring_in
@@ -511,7 +511,8 @@ class ViewsStore(ConversationStore):
 
     def event_views(self, ids):
         """Collected messages, in the given order, for reading on the dashboard. reply: 'reply', or 'follow_up' on the
-        owner's own message, when a to-do can answer it (its kind's send, machine/kinds.py) from an account still here."""
+        owner's own message, when the reply window can answer it (machine/reply_target.py: its kind's send, from an
+        account still here, to someone it names)."""
         ids = [int(i) for i in ids]
         with self.connect() as db:
             rows = slack_named(db, [dict(r) for r in db.execute('SELECT id,account_id,source_id,kind,occurred_at,title,body,metadata FROM events WHERE id IN (' + ','.join('?' for _ in ids) + ')', ids)]) if ids else []
@@ -520,12 +521,11 @@ class ViewsStore(ConversationStore):
                       for r in rows if r['kind'] == 'whatsapp.message'}  # a WhatsApp photo the Machine kept (whatsapp_images.py)
         own |= {str(a.get('email') or '').lower() for a in self.accounts if a.get('service', 'gmail') in MAIL_SERVICES and '@' in str(a.get('email') or '')}
         rows.sort(key=lambda r: ids.index(r['id']))
-        here = {a.get('id') for a in self.accounts}
         result = []
         for r in rows:
             m = json.loads(r['metadata'])
             url = m.get('source_url')
-            mine = m.get('from_me') or r['kind'] == 'gmail.message' and own_message({'kind': r['kind'], 'metadata': m}, own=own)
+            mine = owner_wrote(r['kind'], m, self.owner_user_ids, own, intercom_admin_ids(self.accounts))
             if r['kind'] == 'android.notification':
                 m['app_name'] = android_app_shown(m.get('package_name'), m.get('app_name'))  # its app by name, never the package
             # A chat message is said by a person, never by its channel or chat (an unnamed Slack sender stays blank)
@@ -559,7 +559,7 @@ class ViewsStore(ConversationStore):
                            'url': url if isinstance(url, str) and urllib.parse.urlsplit(url).scheme == 'https' else None,
                            'event_id': r['id'], 'gmail': {'account_id': r['account_id'], 'message_id': r['source_id']} if r['kind'] == 'gmail.message' else None,
                            **({'photo': photo} if photo else {}), **media,
-                           **({'reply': 'follow_up' if mine else 'reply'} if KINDS.get(r['kind'], {}).get('send') and r['account_id'] in here else {}),
+                           **({'reply': 'follow_up' if mine else 'reply'} if reply_target.target(r['kind'], r['account_id'], m, r['title'], mine, self.accounts) else {}),
                            **chat_view(r['kind'], m, body, r['occurred_at'])}, m))
         mail = [o for o in result if o.get('view') == 'email']
         rest = [o for o in result if o.get('view') != 'email']
@@ -923,8 +923,8 @@ class ViewsStore(ConversationStore):
                  'scope': suggestion_scope(r['account_ids'], self.accounts, r['area']) if getattr(self, 'accounts', None) and r['account_ids'] is not None
                  and not todo_areas.machine_own(r['account_ids'], self.accounts, r['area']) else None} for r in rows]
 
-    def done_counts(self, db):
-        rows = self.done_rows(db)
+    def done_counts(self, db, rows=None):
+        rows = self.done_rows(db) if rows is None else rows  # rows: done_rows already read (the status reads them once)
         return {'all': len(rows), 'work': sum(r['scope'] == 'work' for r in rows), 'personal': sum(r['scope'] == 'personal' for r in rows)}
 
     def done_page(self, cursor=0, limit=30, query='', scope='', only=''):
@@ -1008,7 +1008,8 @@ class ViewsStore(ConversationStore):
                     return dt.datetime.fromisoformat(at) >= day
                 except (TypeError, ValueError):
                     return True  # unreadable: kept, as before
-            recent = {r['id']: r['closed_at'] for n, r in enumerate(self.done_rows(db)[:100]) if n < done or today(r['closed_at'])}
+            closed = self.done_rows(db)  # read once: the Done lists' counts below too
+            recent = {r['id']: r['closed_at'] for n, r in enumerate(closed[:100]) if n < done or today(r['closed_at'])}
             result['suggestions'] = [dict(r) for r in db.execute(f"SELECT * FROM suggestions WHERE status NOT IN {todo_states.sql(todo_states.CLOSED)} OR id IN (SELECT value FROM json_each(?)) ORDER BY created_at DESC", (json.dumps(list(recent)),))]
             revisions = proposals.newest(db, [card['id'] for card in result['suggestions']])
             for card in result['suggestions']:
@@ -1018,7 +1019,7 @@ class ViewsStore(ConversationStore):
                     card['rev'] = revisions[card['id']]
             self.card_views(db, result['suggestions'], jobs=False)
             # How many cards are done or dismissed, per scope: the Done lists' counts; they load the rest a page at a time
-            result['done_counts'] = self.done_counts(db)
+            result['done_counts'] = self.done_counts(db, closed)
             result['clear_pace'] = clear_pace.seconds(db)  # seconds per action, the owner's own: To-dos' time to clear
             result['suggestion_counts'] = {r['status']: r['count'] for r in db.execute('SELECT status,count(*) count FROM suggestions GROUP BY status')}
             result['areas'] = todo_areas.areas(accounts)  # where a to-do can move (More, Move to)
@@ -1112,6 +1113,8 @@ class ViewsStore(ConversationStore):
                 channel_health = {'salesflare': salesflare_progress(account, state)}
             if account.get('service') == 'salesforce':  # Update contact details: on or off, and what it updated last
                 channel_health = {'crm_sync': crm_sync_health(account, state)}
+            if account.get('service') == 'linkedin' and (self.config or {}).get('linkedin_welcome'):  # the welcome's card (linkedin_welcome.py)
+                channel_health = {'li_welcome': True}
             if account.get('service') == 'leaddelta':  # no messages: the connections it lists, and the people they are (leaddelta_people.py)
                 import leaddelta_people
                 found = leaddelta_people.counts(db, account['id'])
@@ -1132,8 +1135,10 @@ class ViewsStore(ConversationStore):
                     f"SELECT count(*) {coming} COALESCE(json_extract(metadata,'$.status'),'')!='cancelled' AND NOT ({unseen})", week).fetchone()[0] + sum(
                     (json.loads(m or '{}').get('status') or '') != 'cancelled' for (m,) in db.execute(f'SELECT metadata {coming} {unseen}', week))}
             # a source that pushes (The Machine app's phones): only the reads that brought something or failed, also
-            # the empty ones a Machine from before kept every 15 seconds (commit_page empty_receipt)
-            pushed = " AND NOT (status='success' AND signals=0)" if account.get('transport') in ('app-feed', 'extension') else ''
+            # the empty ones a Machine from before kept every 15 seconds (commit_page empty_receipt). Gmail too, read every
+            # minute: its last check is last_success
+            pushed = (" AND NOT (status='success' AND signals=0)" if account.get('transport') in ('app-feed', 'extension')
+                      or account.get('service') == 'gmail' else '')
             activity = [dict(r) for r in db.execute(f'SELECT at,status,signals,error,retry_at FROM sync_activity WHERE account_id=?{pushed} ORDER BY at DESC,rowid DESC LIMIT 12',(account['id'],))]
             last_failure = db.execute("SELECT at,error FROM sync_activity WHERE account_id=? AND status='failed' ORDER BY at DESC,rowid DESC LIMIT 1",(account['id'],)).fetchone()
             failures_24h = db.execute("SELECT count(*) FROM sync_activity WHERE account_id=? AND status='failed' AND at>=?",(account['id'],cutoff)).fetchone()[0]

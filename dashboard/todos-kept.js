@@ -63,7 +63,8 @@ function ktFill(v){const d=sendDraft,mail=d.kind==='email';$('#send-subject').va
   el.focus();mail?getSelection().selectAllChildren(el):el.setSelectionRange(el.value.length,el.value.length);if(mail)getSelection().collapseToEnd()})}
 const ktTyped=n=>!ktSame(n.v,n.base);
 // The dialog shows a message to edit (editSend): what was typed on it before comes back
-function keptOpen(){const d=sendDraft,s=d.compose?null:state.suggestions.find(x=>x.id===sendTask);if(!d.compose&&!s)return;
+// A reply window (events-reply-window.js, d.go) isn't kept: it opens again from its message
+function keptOpen(){const d=sendDraft,s=d.compose?null:state.suggestions.find(x=>x.id===sendTask);if(d.go||!d.compose&&!s)return;
  const k=d.compose?'new|'+d.to[0]+'|'+d.subject:ktNow?.id===s.id&&ktNow.d===d?ktNow.k:ktKey(s,d);ktLeave();
  const base=ktVals(),n=ktNow={k,d,id:s?.id||'',base,v:base,o:[]};
  navigator.locks?.request('kept:'+k,{mode:'shared'},()=>new Promise(r=>{ktNow===n?n.free=r:r()})).catch(()=>{});

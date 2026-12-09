@@ -894,6 +894,27 @@ class AiApp:
         return self.ai_added('create_draft', made), \
             i18n.t('To {}: “{}”', ', '.join(to)[:80], subject[:80])
 
+    def ai_tool_start_linkedin_welcome(self, connection, args):
+        """One person into the owner's LinkedIn welcome (linkedin_welcome.py): only from the key connection the owner
+        picked on its card, and while it runs as approved. Once per profile, whatever happened to them before."""
+        import linkedin_welcome  # noqa: PLC0415
+        name = ' '.join(str(args.get('name') or '').split())[:200]
+        slug = linkedin_welcome.slug_of(args.get('linkedin_url'))
+        if not name or not slug:
+            raise ValueError('Give their name and their LinkedIn profile link (linkedin.com/in/...)')
+        with self.store.connect() as db:
+            s = linkedin_welcome.settings(db)
+            if s['source'] != connection['id']:
+                raise ValueError('The owner did not pick this connection for the LinkedIn welcome. They can on the LinkedIn card in The Machine.')
+            if s['state'] != 'on' or s['approved'] != s['revision']:
+                raise ValueError('The LinkedIn welcome is not on. The owner turns it on on the LinkedIn card in The Machine.')
+            added = linkedin_welcome.add(db, name, slug, connection['id'])
+        if added == 'exists':
+            return {'started': False, 'note': 'This person is or was in the LinkedIn welcome already. Nothing more goes to them.'}, \
+                i18n.t('{}: already in it', name[:80])
+        return {'started': True, 'note': 'Started. The connection request goes out within the daily limit, in work hours.'}, \
+            i18n.t('Started for {}', name[:80])
+
     def ai_tool_mark_done(self, connection, args):
         """The owner's own Mark done (App.decide_action, choice complete), asked through a connected AI: the to-do goes to
         Done as from the dashboard, its row the AI's (source ai:<connection>), its chat saying "Marked done from <AI>".

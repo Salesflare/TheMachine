@@ -32,7 +32,7 @@ const look=(page,sel)=>page.evaluate(sel=>{const d=document.querySelector(sel),h
   dr=r(d),xr=r(x),tr=r(h2),first=d.querySelector('.convo-day,#result-content,.under'),chat=d.querySelector('.convo-chat'),
   hit=document.elementFromPoint(xr.left+xr.width/2,xr.top+xr.height/2),title=document.elementFromPoint(tr.left+20,r(h).bottom-17);
  return {phone:innerWidth<=560,top:d.scrollTop,height:d.scrollHeight,room:d.scrollHeight-d.clientHeight,sideways:d.scrollWidth-d.clientWidth,line:d.hasAttribute('data-line'),
-  head:r(h).bottom-dr.top,x:{top:xr.top-dr.top,bottom:xr.bottom-dr.top,right:dr.right-xr.right,hit:hit===x},title:{height:tr.height,size:parseFloat(getComputedStyle(h2).fontSize),hit:title===h2,cut:h2.scrollWidth>h2.clientWidth,text:h2.textContent,right:tr.right,x:xr.left},
+  head:r(h).bottom-dr.top,x:{top:xr.top-dr.top,bottom:xr.bottom-dr.top,right:dr.right-xr.right,left:xr.left-dr.left,width:xr.width,back:d.classList.contains('push-screen')&&innerWidth<=560,hit:hit===x},title:{height:tr.height,size:parseFloat(getComputedStyle(h2).fontSize),hit:title===h2,cut:h2.scrollWidth>h2.clientWidth,text:h2.textContent,right:tr.right,left:tr.left-dr.left,x:xr.left},
   body:first?r(first).top-dr.top+d.scrollTop:null,chat:chat?{top:r(chat).top-dr.top,bottom:r(chat).bottom-dr.top}:null,headings:d.textContent.split(h2.textContent).length-1}},sel);
 const scrollTo=async(page,sel,y)=>{await page.evaluate(([sel,y])=>new Promise(done=>{const d=document.querySelector(sel);d.scrollTop=y;requestAnimationFrame(()=>requestAnimationFrame(done))}),[sel,y]);return look(page,sel)};
 async function check(page,sel,{name,title,shot}){
@@ -45,13 +45,13 @@ async function check(page,sel,{name,title,shot}){
   const m=await scrollTo(page,sel,y);
   assert.equal(m.top,y);assert.equal(m.height,rest.height,`${name}: as tall at ${y}`);
   assert.ok(Math.abs(m.body-rest.body)<1,`${name}: what is under the title stays put at ${y}: ${m.body} was ${rest.body}`);
-  assert.ok(m.x.hit&&m.x.top>=0,`${name}: × can be clicked at ${y}`);assert.ok(Math.abs(m.x.right-rest.x.right)<1);
+  assert.ok(m.x.hit&&m.x.top>=0,`${name}: × can be clicked at ${y}`);assert.ok(m.x.back?Math.abs(m.x.left-rest.x.left)<1:Math.abs(m.x.right-rest.x.right)<1,JSON.stringify([y,m.x,rest.x]));  // on a phone a message is a pushed screen, its Back arrow on the left (events-pushed.js)
  }
  const back=await look(page,sel);assert.deepEqual([back.line,back.title.size,back.title.height,back.head],[false,rest.title.size,rest.title.height,rest.head],name+': at the top again as it was');
  const m=await scrollTo(page,sel,300);
  assert.equal(m.line,true);assert.equal(m.title.text,title);assert.equal(m.headings,1,name+': the title is there once');
  assert.ok(m.title.hit,name+': the title is in view');assert.ok(m.title.height<=36&&m.title.size<rest.title.size,JSON.stringify(m.title));
- assert.equal(m.title.cut,title===LONG);assert.ok(m.title.right<=m.title.x+1,'the title ends before ×');
+ assert.equal(m.title.cut,title===LONG);assert.ok(m.x.back?m.title.left>=m.x.left+m.x.width-1:m.title.right<=m.title.x+1,'the title ends before ×, or starts after Back');
  assert.ok(m.head<=70,`${name}: one line of room on top, ${m.head}`);assert.equal(m.sideways,0,name+': no sideways scroll');
  const under=m.head+(m.phone?0:8);  // the title row's color goes 8px on under it
  if(m.chat)assert.ok(Math.abs(m.chat.top-under)<=1&&m.chat.top<=under,`${name}: the conversation's line is right under the title's, no gap that shows the text: ${m.chat.top} ${under}`);
@@ -82,7 +82,7 @@ try{
   // clicked where it stands: Playwright's click first scrolls it "into view", which moves the dialog back up and the
   // head with it, so the click could land where the × just was (and it wouldn't be "from there")
   const x=await page.locator('#email-dialog .snooze-heading button').boundingBox();
-  assert.equal(await page.evaluate(([cx,cy])=>document.elementFromPoint(cx,cy)?.closest('button')?.getAttribute('aria-label'),[x.x+x.width/2,x.y+x.height/2]),'Close email','the × is on top, scrolled');
+  assert.equal(await page.evaluate(([cx,cy])=>document.elementFromPoint(cx,cy)?.closest('button')?.getAttribute('aria-label'),[x.x+x.width/2,x.y+x.height/2]),width<=560?'Back':'Close email','the × (on a phone Back) is on top, scrolled');
   await page.mouse.click(x.x+x.width/2,x.y+x.height/2);
   assert.equal(await page.locator('#email-dialog').evaluate(d=>d.open),false);
   await viewer(cards[1]);await check(page,'#email-dialog',{name:'viewer-short-title',title:SHORT,shot});

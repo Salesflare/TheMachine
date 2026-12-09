@@ -377,6 +377,7 @@ OTHER_WRITERS = {
     'fleet_learnings': {'shared_graph.py'},
     'fleet_meta': {'family.py', 'fleet_requests.py', 'security_levels.py', 'shared_graph.py'},
     'fleet_rules': {'fleet_requests.py'},
+    'graph_edits': {'machine/stamps.py'},  # stamps.removed: a removal fences a build computing from before it (store modules can't import graph)
     'graph_events': {'graph_publish.py'},  # a build's publish, as the changes only (graph.py is at its line budget)
     'graph_imports': {'crm_import.py'},
     'graph_links': {'graph_publish.py', 'graph_show.py', 'project_split.py'},  # an edit on its page before the next build (graph.py is at its line budget); project_split: a person taken off a project it splits up
@@ -689,6 +690,39 @@ class Architecture(unittest.TestCase):
                 else:
                     self.assertEqual(len(modules), 1, f'{table} is created in {sorted(modules)}. One module owns a table '
                                                       'and creates it in its ensure(db); the others call that.')
+
+    def test_every_table_the_graph_setup_reads_moves_the_publish_fence(self):
+        """The Graph setup (machine/graph/setup.py prepare, and all it calls in graph.py, own_addresses.py and itself)
+        reads the owner's identities before the build's snapshot opens: each table it reads is in graph.GRAPH_WATCHED,
+        so a write to it meanwhile (a sync keeping the owner's number, a choice in Settings) sends the build back."""
+        import graph
+        from machine.graph import setup
+        modules = {'graph': 'graph.py', 'own_addresses': 'own_addresses.py', 'setup': 'machine/graph/setup.py'}
+        defs = {}
+        for module, name in modules.items():
+            source = (ROOT / name).read_text(encoding='utf-8')
+            for node in ast.parse(source).body:
+                if isinstance(node, (ast.FunctionDef, ast.ClassDef)):
+                    defs[module, node.name] = node
+        todo, seen, text = [('setup', 'prepare')], set(), []
+        while todo:
+            key = todo.pop()
+            if key in seen or key not in defs:
+                continue
+            seen.add(key)
+            for inner in ast.walk(defs[key]):
+                if isinstance(inner, ast.Constant) and isinstance(inner.value, str):
+                    text.append(inner.value)
+                elif isinstance(inner, ast.Attribute) and isinstance(inner.value, ast.Name) and inner.value.id in modules:
+                    todo.append((inner.value.id, inner.attr))
+                elif isinstance(inner, ast.Name):
+                    todo.append((key[0], inner.id))
+        read = set(re.findall(r'\b(?:FROM|JOIN)\s+([a-z_][a-z0-9_]*)\b', ' '.join(text))) - {
+            'json_each', 'pragma_table_info', 'sqlite_master', 'graph_edits'}  # graph_edits: the fence itself
+        # org_profiles: an enrichment cache whose unusable rows the setup clears; nothing about the owner comes from it
+        self.assertTrue({'own_address_choices', 'owner_numbers', 'own_domains'} <= read, read)  # the scan finds them
+        self.assertEqual(sorted(read - set(graph.GRAPH_WATCHED) - {'org_profiles'}), [])
+        self.assertEqual(sorted(set(graph.OWNER_TABLES) - set(graph.GRAPH_WATCHED)), [])
 
     def test_only_the_owner_writes_a_table(self):
         creates, writes = schema_and_writes()
@@ -1260,7 +1294,7 @@ MODEL_RUN_SITES = {
     'mail_cleanup_app.py': 2, 'memory_import_app.py': 1, 'missed_work.py': 1, 'reading_digest_app.py': 1,
     'reorder_app.py': 1, 'secondhand_app.py': 1, 'stay_in_touch_app.py': 1, 'subscriptions_app.py': 1,
     'machine/app/batch_review.py': 1, 'machine/app/done_elsewhere.py': 1, 'machine/app/family_questions.py': 1, 'machine/app/first_pass.py': 1, 'machine/app/graph_actions.py': 2,
-    'machine/app/handled_check.py': 1, 'machine/app/meeting_prep.py': 1, 'machine/app/meeting_writes.py': 1,
+    'machine/app/handled_check.py': 1, 'machine/app/meeting_prep.py': 1, 'machine/app/meeting_writes.py': 1, 'machine/app/message_reply.py': 1,
     'machine/app/promise_checks.py': 2, 'machine/app/result_checks.py': 1, 'machine/app/same_item.py': 1, 'machine/app/search_ask.py': 2,
     'machine/app/summaries.py': 4, 'machine/app/trips.py': 1, 'machine/app/workers.py': 1,
 }

@@ -111,12 +111,14 @@ FEATURES = {
 }
 # Features that exist in the code but have no article yet, each with the reason. Keep this short.
 PENDING = {
+    'tab:conversations': 'The Inbox is behind a flag (machine/app/inbox.py); its article comes when it is on for everyone',
 }
 # Where app text may live: the dashboard and the code that writes what it shows.
 TEXT_FILES = ('dashboard.html', '*.py', 'machine/**/*.py', '*.mjs', 'connectors/*.py', 'integrations/*.py', 'openclaw-plugin/*.ts', 'install.sh',
               'extension/*.html', 'extension/*.js',
               'extension/tasks/*.html', 'extension/tasks/*.js',  # the browser extensions' own pages (browser.md, tasks-extension.md)
-              'mobile/android/wear/src/main/res/values/strings.xml')  # Wear OS watch strings (wear-os.md)
+              'mobile/android/wear/src/main/res/values/strings.xml',  # Wear OS watch strings (wear-os.md)
+              'mobile/android/app/src/main/res/values/strings.xml')  # the Android app's own screens (mobile-app.md)
 # Pages of the public site an article may link to (the control plane's own test checks they exist).
 SITE_PAGES = ('/', '/how-it-works', '/demo', '/network', '/pricing', '/open-source', '/security', '/privacy', '/terms',
               '/dpa', '/licenses', '/support', '/help', '/compare')

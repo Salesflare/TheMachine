@@ -29,7 +29,9 @@ A project is due (schedule) when the owner wrote last, nobody answered for `days
 since their last reply, its stage is on, and it isn't won, lost, Stalled, archived or owned by a teammate (their own
 Machine follows up, so two Machines never both do). A waiting point (the owner's last message) is followed up once at
 most: follow_up_cards is UNIQUE on (project, that message); the follow-up the owner sends is the next waiting point.
-Waiting points older than STALE_DAYS past their date are left alone: turning follow-ups on never chases old threads,
+When an open to-do already waits on them in that conversation (waiting_todo: Waiting on others, or back as Still
+waiting on), a due follow-up is that to-do's nudge: it comes back with the nudge offered (cards.follow_up_due) and no
+follow-up to-do is made beside it. Waiting points older than STALE_DAYS past their date are left alone: turning follow-ups on never chases old threads,
 and a round only ends by itself (note, Stalled) after a follow-up that went out from here.
 
 A bounced address (bounces.py) gets no follow-up by email. When the person has another working address the follow-up
@@ -117,7 +119,7 @@ import activity_log
 import bounces
 import grant_history
 import mail_senders
-from machine import kinds, todo_states
+from machine import kinds, reactions, todo_states
 from machine.store import decision_rows, todo_moves
 from machine.owner_error import OwnerError
 
@@ -748,7 +750,9 @@ def messages(db, project_id, mine=mine_default):
     rows = db.execute(f"SELECT e.id,e.kind,e.occurred_at,e.metadata FROM events e WHERE e.deleted=0 AND e.kind IN ({marks}) {reports}AND e.id IN ("
                       "SELECT event_id FROM event_projects WHERE project_id=? UNION SELECT event_id FROM graph_events WHERE node_id=? AND probable=0) "
                       'ORDER BY e.occurred_at,e.id', (*MESSAGE_KINDS, int(project_id), 'project:' + str(project_id))).fetchall()
-    return [{'id': r['id'], 'at': r['occurred_at'], 'mine': mine(dict(r)), 'channel': CHANNEL_KINDS.get(r['kind'], 'x')} for r in rows]
+    # a reaction is no message in it: it never says who wrote last (machine/reactions.py)
+    return [{'id': r['id'], 'at': r['occurred_at'], 'mine': mine(dict(r)), 'channel': CHANNEL_KINDS.get(r['kind'], 'x')} for r in rows
+            if not reactions.of(r['kind'], _meta(r['metadata']))]
 
 
 # ------------------------------------------------------------------ earlier sends in the thread
@@ -1101,6 +1105,8 @@ def chat_since(rows, channel_basis):
     out = []
     for r in rows or ():
         msg_id = str(r.get('MsgID') or '')
+        if str(r.get('ReactionToID') or '').strip() or str(r.get('ReactionEmoji') or '').strip():
+            continue  # a reaction is no reply (machine/reactions.py)
         if not msg_id or any(msg_id == s or s.endswith(':' + msg_id) for s in seen if s):
             continue
         try:
@@ -1244,9 +1250,10 @@ def reply_rows(db, action, since):
 
 
 def automated(meta):
-    """A message a program sent: bulk or auto-submitted mail, a no-reply or delivery address, a Slack bot."""
+    """A message a program sent: bulk or auto-submitted mail, a no-reply or delivery address, a Slack bot. Or a reaction
+    (machine/reactions.py): an emoji on a message is no reply, never says who wrote last."""
     address = (ADDRESS.findall(str(meta.get('from') or '')) or [''])[-1]
-    return bool(mail_senders.automated(meta) or (address and (bounces.system_sender(address) or mail_senders.bulk(address)
+    return bool(reactions.of(None, meta) or mail_senders.automated(meta) or (address and (bounces.system_sender(address) or mail_senders.bulk(address)
                                                               or mail_senders.relay(address)))
                 or meta.get('bot_id') or meta.get('subtype') == 'bot_message')
 
@@ -1353,6 +1360,22 @@ def open_card(db, project_id):
                       'ORDER BY f.created_at DESC LIMIT 1', (project_id,)).fetchone()
 
 
+def waiting_todo(db, after_event):
+    """An open to-do that already waits on them in this waiting point's conversation: the message itself, or another one
+    of its email thread, is on it, and it is Waiting on others (or back as Still waiting on). A follow-up there is that
+    to-do's own nudge, never a second to-do beside it. Its id, newest first, or None."""
+    row = db.execute("SELECT account_id,json_extract(metadata,'$.thread_id') thread FROM events WHERE id=?", (after_event,)).fetchone()
+    if not row:
+        return None
+    found = db.execute(
+        "SELECT s.id FROM ref_suggestion_events j JOIN suggestions s ON s.id=j.suggestion_id WHERE s.handled_hint IS NULL "
+        "AND ((s.status='prepared' AND json_extract(s.outcome,'$.state')='waiting') OR (s.status='pending' AND json_extract(s.outcome,'$.state')='still_waiting')) "
+        "AND (j.ref=? OR (? IS NOT NULL AND j.ref IN (SELECT id FROM events WHERE account_id=? AND deleted=0 AND json_extract(metadata,'$.thread_id')=?))) "
+        "AND s.id NOT IN (SELECT suggestion_id FROM follow_up_cards WHERE state='open') ORDER BY s.created_at DESC LIMIT 1",
+        (after_event, row['thread'], row['account_id'], row['thread'])).fetchone()
+    return found[0] if found else None
+
+
 def plan(db, now, sendable, mine=mine_default, own=None, work=None, only=None):
     """Every project follow-ups are on for, with where it stands: [{'project', 'board', 'settings', 'source', 'state',
     'next_at', 'n', 'after', 'after_at', 'channel', 'reason', 'pause'}]. state as schedule's, or 'off' with a reason, 'open'
@@ -1400,6 +1423,10 @@ def plan(db, now, sendable, mine=mine_default, own=None, work=None, only=None):
             ended = db.execute('SELECT n,moved,judged,at FROM follow_up_ends WHERE project_id=? AND after_event=?', (pid, found['after'])).fetchone()
             if ended:
                 found = {**found, 'state': 'stopped', 'next_at': None, 'end': dict(ended)}
+        if found['state'] == 'due' and found['after'] is not None:
+            waits = waiting_todo(db, found['after'])
+            if waits:  # an open to-do waits on them in this conversation: the follow-up is its nudge (App.follow_up_step brings it back)
+                found = {**found, 'state': 'open', 'next_at': None, 'waits': waits}
         if found['state'] == 'ended':
             # Only a round that went out from here ends by itself: a follow-up sent since their last reply
             theirs = max((m['at'] for m in msgs if not m['mine']), default='')

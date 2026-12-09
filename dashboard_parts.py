@@ -52,8 +52,16 @@ LAZY = {
     'logins': ('connections-logins.css', 'connections-logins.js'),
     'loginimport': ('connections-login-import.css', 'connections-login-import.js'),
     'emailframe': ('events-email-frame.js',),
-    'reply': ('events-reply.js',),  # Reply under a message opened outside its to-do; not in 'emailframe', which is at its budget
+    # Reply under a message opened outside its to-do and the reply window it opens (also from an Inbox row); not in
+    # 'emailframe', which is at its budget
+    'replywin': ('events-reply.js', 'events-reply-window.js'),
+    'replyctx': ('events-reply-context.css', 'events-reply-context.js'),  # the conversation over the reply window's box
+    'replybox': ('events-reply-box.css', 'events-reply-box.js'),  # the reply window's box as a chat app's, "Message" in it
+    # the reply window past its box: its title's mark, a small Draft it for me, Send later on Send, an email's thread
+    'replymore': ('events-reply-more.css', 'events-reply-more.js'),
+    'pushed': ('events-pushed.css', 'events-pushed.js'),  # a phone's message and reply window as a screen pushed over the list
     'msgview': ('events-message.css', 'events-message.js'),
+    'rx': ('events-reactions.css', 'events-reactions.js'),  # reactions on messages; not in 'msgview', which is at its budget
     'voice': ('todos-chat-voice-rec.js',),
     'ask': ('todos-ask.js',),
     'calendar': ('calendar-view.css', 'calendar-view.js'),
@@ -62,7 +70,8 @@ LAZY = {
     'phone': ('connections-phone.js',),  # the Android phone's steps and rows; not in 'connections', which is at its budget
     'phoneapp': ('connections-phone-app.js',),  # The Machine app's own pages: Android notifications, Android calls
     'browser': ('connections-browser.css', 'connections-browser.js'),  # Browser history: its pairing page under + Add and its browsers on the card
-    'obsidian': ('connections-obsidian.css', 'connections-obsidian.js'),  # Obsidian's page under + Add; not in 'browser', which is at its budget
+    'obsidian': ('connections-obsidian.css', 'connections-obsidian.js'),
+    'liwelcome': ('connections-li-welcome.js',),  # the LinkedIn welcome on the LinkedIn card; not in 'connections', which is at its budget  # Obsidian's page under + Add; not in 'browser', which is at its budget
     'pushask': ('settings-push-ask.css', 'settings-push-ask.js'),  # the phone app's question before the phone's (pushAskMaybe)
     'fleet': ('fleet-manage.css', 'fleet-rules.js', 'fleet-sharing.js', 'fleet-tabs.js', 'fleet-manage.js'),
     'fleetask': ('fleet-questions.css', 'fleet-questions.js'),
@@ -85,6 +94,9 @@ LAZY = {
     'msshare': ('todos-milestone-share.css', 'todos-milestone-share.js'),
     'recipe': ('todos-recipe.css', 'todos-recipe.js'),
     'routines': ('routines-page.css', 'routines-page.js'),
+    'inbox': ('inbox-view.css', 'inbox-view.js'),
+    'ibsplit': ('inbox-split.css', 'inbox-split.js'),
+    'ibfresh': ('inbox-fresh.css', 'inbox-fresh.js'),  # the Inbox live: new messages merged in, Checked … with Check now  # the Inbox on a wide screen: the list and the open conversation side by side
     'routinetodos': ('todos-cleanup.css', 'todos-cleanup.js', 'todos-routine-change.js', 'todos-facebook-birthdays.js'),
     'digest': ('todos-digest.css', 'todos-digest.js'),
     'secondhand': ('todos-secondhand.css', 'todos-secondhand.js'),
@@ -116,14 +128,21 @@ LAZY_WITH = {
          'routinetodos', 'digest', 'subs', 'secondhand', 'reorder'),
     # drawn or opened only by that part
     'aiedit': ('settings',), 'digest': ('routines',), 'docwrite': ('compose',), 'fbpeople': ('routinetodos',), 'fleetask': ('fleet',),
-    'logins': ('signin',), 'msgview': ('emailframe',), 'msshare': ('milestone',), 'split': ('graph',),
+    'logins': ('signin',), 'msgview': ('emailframe', 'rx'),'msshare': ('milestone',), 'split': ('graph',),
     'emailframe': ('msgview',),  # emailOpen waits for it
     'fleet': ('settings', 'connections'),  # fleetView waits for Settings', connectAdd for Connections'
     'phone': ('connections',),  # asked for only by connections-cards.js
     'phoneapp': ('connections',),  # the same
     'browser': ('connections',),  # the same
     'obsidian': ('connections',),  # the same
+    'liwelcome': ('connections',),  # the same
     'kept': ('compose', 'followups'),  # only while their dialogs are open
+    'replywin': ('compose',),  # openReply waits for it
+    'replyctx': ('compose',),  # replyContext draws only into openReply's open window (replyFail uses none of compose's)
+    'ibsplit': ('inbox',),  # loaded by inboxView, it reads the Inbox's rows and filters
+    'ibfresh': ('inbox',),  # the same
+    'replybox': ('compose', 'msgview'),  # replyContext loads msgview with it, into openReply's open window
+    'replymore': ('compose', 'msgview'),  # replyBox loads it, into openReply's open window
     'keptbox': ('kept', 'newtodo'),  # waits for Kept; New to-do's chips only for its own box
     'backup': ('settings',),  # an EXPORT_OPTIONS entry: Settings, Export asks for it
     'restored': ('backup', 'settings'),  # asked for by Settings, Export once the backup part is in; wraps its EXPORT_OPTIONS entry

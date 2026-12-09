@@ -20,4 +20,33 @@
     <string name="sync_repair">このスマートフォンをもう一度ペアリングしてください</string>
     <string name="wear_talk_channel">ウォッチの Talk</string>
     <string name="wear_talk_on">ウォッチから Talk 中</string>
+    <!-- Record meeting on the phone (RecordActivity, PhoneRecorderService) -->
+    <string name="record_meeting">会議を録音</string>
+    <string name="record_consent">録音することを会議の参加者に伝えてください。</string>
+    <string name="record_privacy_note">音声はMachineがメモを保存すると削除されます。最長2時間。</string>
+    <string name="record_start">録音を開始</string>
+    <string name="record_stop">停止</string>
+    <string name="record_active">録音中</string>
+    <string name="record_finishing">メモを保存中…</string>
+    <string name="record_done_title">メモを保存しました</string>
+    <string name="record_done_matched">%1$sに保存しました</string>
+    <string name="record_done_empty">音声が検出されませんでした</string>
+    <string name="record_mic_required">録音にはマイクへのアクセスが必要です。</string>
+    <string name="record_channel">会議の録音</string>
+    <string name="record_notification_title">会議を録音中</string>
+    <string name="record_discard">破棄</string>
+    <string name="record_send_now">今すぐ送信</string>
+    <string name="record_pending_one">録音</string>
+    <string name="record_pending_at">録音、%1$s</string>
+    <string name="record_pause">一時停止</string>
+    <string name="record_resume">再開</string>
+    <string name="record_paused">一時停止中</string>
+    <string name="record_paused_call">通話中のため一時停止中</string>
+    <string name="record_offer_title">「%1$s」を録音しますか?</string>
+    <string name="record_offer_untitled">この会議を録音しますか?</string>
+    <string name="record_offer_action">録音</string>
+    <string name="record_offer_channel">会議の録音の提案</string>
+    <string name="record_offer_switch">対面の会議で録音を提案する</string>
+    <string name="record_waiting">接続を待っています。自動で送信されます。</string>
+    <string name="record_sign_in">まずアプリでMachineにサインインしてください。</string>
 </resources>

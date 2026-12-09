@@ -104,6 +104,7 @@ class ServeApp:
             # Brings in signals off (abilities.py): no sync; a Docs connection still checks what it may do, now and then
             threading.Thread(target=self.collector if abilities.signals_on(account) else self.ability_checker, args=(account,),
                              daemon=True).start()
+        threading.Thread(target=self.live_arrival_worker, name='live-arrival', daemon=True).start()  # chats within seconds
         threading.Thread(target=self.delivery_worker, daemon=True).start()
         # The running service checks on its Machine turns through one long-running helper (run_status.py); an App
         # made elsewhere (tests, tools) runs the program for each check, as before.
@@ -146,6 +147,8 @@ class ServeApp:
         # Always: photos and facts from the owner's own connections need no look-up service (its steps skip themselves).
         threading.Thread(target=self.enrichment_worker, daemon=True).start()
         threading.Thread(target=self.linkedin_connections_worker, name='linkedin-connections', daemon=True).start()  # linkedin_connections.py
+        threading.Thread(target=self.mail_wake_worker, name='mail-wake', daemon=True).start()  # Outlook new-mail wakes (mail_wake.py)
+        threading.Thread(target=self.linkedin_welcome_worker, name='linkedin-welcome', daemon=True).start()  # linkedin_welcome.py
         threading.Thread(target=self.recurring_worker, name='recurring', daemon=True).start()  # recurring to-dos (recurring_app.py)
         threading.Thread(target=self.routines_worker, name='routines', daemon=True).start()  # routines (routines_app.py)
         if getattr(self, 'protection_waits', False):

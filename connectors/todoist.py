@@ -15,18 +15,24 @@ What goes out (write, after each read, while the connection's Can do things is o
 - A copy of each to-do in For you (task_sync.to_copy: every task app that writes gets its own), in "Personal - The
   Machine" or "Work - The Machine" (unsure ones too), projects it makes when first needed and again once deleted (the Inbox on a plan with no room for another
   project, or once that project is shared). They are its own by their ids in the checkpoint (task_sync.adopt), so the
-  owner may rename them; a "The Machine" project from before is renamed to the Work one, once. Labeled `machine`, its due date,
-  and links to the to-do and its chat as the description: nothing the to-do's messages say. Each goes out once:
+  owner may rename them; a "The Machine" project from before is renamed to the Work one, once. Its due date and one
+  link back to the to-do as the description (the `machine` label instead when there is no dashboard address): nothing
+  the to-do's messages say. Each goes out once:
   task_links holds its uuid first (the outbox), and Todoist runs a command uuid once, so a lost answer is sent again
   safely. A copy whose to-do turns out to be on the other side moves to that project (item_move, task_sync.to_move).
+- A copy's title follows its to-do's new one (item_update content, task_sync.to_retitle), unless the owner changed it
+  in Todoist since: then theirs wins.
 - A to-do closed here since writing was on, done or Not needed, also from another task app, closes its task there
   (item_close), the owner's own too; Undo here opens it again (item_uncomplete). A copy whose to-do leaves For you
   stays open: snoozed, its date moves to the snooze's day (and time, unless it lands at the "Snoozes land at" time);
-  waiting on others, to when it is time to chase them, labeled `waiting`. The to-do's own due date stays as its
+  waiting on others, to when it is time to chase them. The to-do's own due date stays as its
   deadline (Pro and Business: the user's is_premium; never over the owner's own) or a "Due ..." line in its
   description, read fresh and whole first (GET /api/v1/tasks/{id}); once it is in For you again only what The
   Machine added goes (moving; its deadline with POST /api/v1/tasks/{id}, deadline_date null). Nothing is deleted there. A task moved to a shared project or given
   to someone else ends its tie: nothing is written to it again.
+- The order (arrange, task_sync.layout): in The Machine's projects, sections Needs you, Waiting and Later (made once,
+  kept by id, never deleted), each in the dashboard's order (item_move, item_reorder), in one request a pass and only
+  when something changed.
 
 Two ways in:
 - Sign in with Todoist (the usual one): The Machine's OAuth app, through the hosting control plane, which exchanges the
@@ -94,7 +100,11 @@ REFRESH_EARLY = 300         # seconds before the access token runs out that it i
 TOKEN = re.compile(r'[\x21-\x7e]{8,4000}')  # Todoist's tokens are opaque: any printable text without spaces
 TASK_ID = re.compile(r'[A-Za-z0-9_-]{1,64}')
 MAX_TEXT = 4000             # of a task's description, in an event
-RESOURCES = ['user', 'projects', 'items']
+RESOURCES = ['user', 'projects', 'items', 'sections']
+# A copy's one link back, in its description (adding): also how a copy whose tie ended is told from the owner's own
+LINK = re.compile(r'\[Open in The Machine\]\(https://[^)\s]+#card=[^)\s]+\)')
+# The two links copies had before (links and chat): made one on the first pass (arrange)
+OLD_LINKS = re.compile(r'^(\[Open in The Machine\]\(https://[^)\s]+#card=[^)\s]+\)) · \[Chat\]\(https://[^)\s]+#chat=[^)\s]+\)$', re.M)
 
 
 def expires_at(answer):
@@ -369,7 +379,7 @@ def theirs(item, owner, projects):
         return False
     if item.get('added_by_uid') not in (None, '', owner) or (item.get('responsible_uid') not in (None, '', owner)):
         return False
-    return LABEL not in [str(x).casefold() for x in item.get('labels') or ()]
+    return LABEL not in [str(x).casefold() for x in item.get('labels') or ()] and not LINK.search(str(item.get('description') or ''))
 
 
 def task_event(account, item, project, now, copy=False):
@@ -385,8 +395,8 @@ def task_event(account, item, project, now, copy=False):
             'source_url': 'https://app.todoist.com/app/task/' + str(item['id'])}
     if item.get('parent_id'):
         meta['parent_id'] = str(item['parent_id'])
-    if copy:  # its labels too: The Machine's own (LABEL, task_sync.WAITING) are set again with the owner's kept
-        meta.update(machine=True, labels=[str(x) for x in item.get('labels') or ()][:50])
+    if copy:  # its labels and section too: moving sets the labels again with the owner's kept; arrange reads the section
+        meta.update(machine=True, labels=[str(x) for x in item.get('labels') or ()][:50], section_id=str(item.get('section_id') or ''))
     elif project.get('machine'):
         meta['side'] = project['machine']  # the owner's own task in The Machine's Work or Personal project
     return {'account_id': account['id'], 'source_id': 'task:' + str(item['id']), 'kind': 'todoist.task',
@@ -402,7 +412,8 @@ def sync(store, config, account, helpers):
     owner = source.verify(answer.get('user') if isinstance(answer.get('user'), dict) else None) if full or not account.get('member_id') \
         else account['member_id']
     projects = projects_of(answer.get('projects'), {} if full else state.get('projects') or {}, state)
-    items = [i for i in answer.get('items') or () if isinstance(i, dict) and TASK_ID.fullmatch(str(i.get('id') or ''))]
+    sections_of(answer.get('sections'), state, places_of(projects))
+    items =[i for i in answer.get('items') or () if isinstance(i, dict) and TASK_ID.fullmatch(str(i.get('id') or ''))]
     # the owner's tasks brought in before (their events): a later delete reaches them
     with store.connect() as db:
         known = task_sync.stored(db, 'todoist', account['id'], [i['id'] for i in items if not theirs(i, owner, projects)])
@@ -432,6 +443,8 @@ def sync(store, config, account, helpers):
     if writing:
         write(source, store, state, projects)
         store.commit_page(account['id'], state, [], record_sync=False, empty_receipt=False)  # where its copies go, kept
+        if arrange(source, store, state, projects):
+            store.commit_page(account['id'], state, [], record_sync=False, empty_receipt=False)  # its sections and order, kept
     return {'mode': 'full' if full else 'incremental', 'events': len(events), 'more': False}
 
 
@@ -477,7 +490,8 @@ def write(source, store, state, projects):
         db.execute('BEGIN IMMEDIATE')
         for sid in task_sync.to_copy(db, mine, accounts):
             task_sync.reserve(db, 'todoist', mine, sid, at=at)
-        news = task_sync.pending(db, 'todoist', mine, accounts)[:task_sync.COPY_MAX]
+        needs = {r[0] for r in db.execute(f'SELECT id FROM suggestions WHERE id IN {task_sync.for_you()}')}  # straight into Needs you
+        news =task_sync.pending(db, 'todoist', mine, accounts)[:task_sync.COPY_MAX]
         moves = task_sync.to_move(db, 'todoist', mine, accounts, places)
         pushes = []
         for link, ask, mark in task_sync.to_push(db, 'todoist', mine, at, since, config.get('digest_at', '08:30')):
@@ -485,11 +499,14 @@ def write(source, store, state, projects):
                 task_sync.unlink(db, 'todoist', mine, link['external_id'], at=at)  # its project is shared now: never written to
             else:
                 pushes.append((link, ask, mark))
+        titles = [(link, title) for link, title in task_sync.to_retitle(db, 'todoist', mine, accounts)
+                  if not projects.get(str(json.loads(link['task_meta'] or '{}').get('project_id') or ''), {}).get('shared')]
     # the Work project from before is renamed also with nothing to send
     sides = {link['side'] for link in news} | {side for _, side in moves} | ({'work'} if state.get('rename') else set())
     targets = {side: destination(source, state, projects, side) for side in sorted(sides)}
     news = [link for link in news if targets[link['side']] is not False]
-    commands = [adding(config, link, targets[link['side']]) for link in news]
+    commands = [adding(config, link, targets[link['side']], ((state.get('sections') or {}).get(targets[link['side']]) or {}).get('needs')
+                       if link['suggestion_id'] in needs else None) for link in news]
     # a move again is harmless, so each pass's has its own uuid (one keyed by place alone would skip a later move back)
     commands += [{'type': 'item_move', 'uuid': command_id(link['external_id'], f'move:{targets[side]}:{at}'),
                   'args': {'id': link['external_id'], 'project_id': targets[side]}} for link, side in moves if targets[side]]
@@ -504,9 +521,12 @@ def write(source, store, state, projects):
                 continue  # the next pass
             fresh_reads += 1
             fresh = source.task(link['external_id'])
-        added, done, clear = moving(link, ask, mark, at, state.get('deadlines'), fresh)
+        added, done, clear = moving(link, ask, mark, at, state.get('deadlines'), fresh, plain=bool(dashboard_link(config)))
         commands += added
         updates[(link['external_id'], mark)] = (added[-1]['uuid'], done, clear, 'deadline' in added[-1]['args'])
+    # a to-do's new title (task_sync.to_retitle): read back, it is the to-do's own, so nothing is marked
+    commands += [{'type': 'item_update', 'uuid': command_id(link['external_id'], f'title:{task_sync.title_print(title)}:{at}'),
+                  'args': {'id': link['external_id'], 'content': title}} for link, title in titles]
     commands = commands[:100]  # Todoist's most per request: the rest goes next time
     if not commands:
         return 0
@@ -542,6 +562,122 @@ def places_of(projects):
     return {pid: p['machine'] for pid, p in projects.items() if p.get('machine') and not p.get('shared') and not p.get('gone')}
 
 
+def sections_of(found, state, places):
+    """The Machine's sections (task_sync.GROUPS) in its own projects, as its checkpoint keeps them: {project id: {group:
+    section id}}. One deleted or archived there is made again (its id kept as before_<group>, so that add is a new
+    one); before The Machine made one, a section of the owner's own with its exact name is taken. Names are not kept,
+    and no section is ever deleted there."""
+    sections = state.setdefault('sections', {})
+    for place in list(sections):
+        if place not in places:
+            del sections[place]
+    for s in found or ():
+        if not isinstance(s, dict) or not TASK_ID.fullmatch(str(s.get('id') or '')):
+            continue
+        sid, place = str(s['id']), str(s.get('project_id') or '')
+        own = sections.get(place) or {}
+        group = next((g for g in task_sync.GROUPS if own.get(g) == sid), None)
+        if s.get('is_deleted') or s.get('is_archived'):
+            if group:
+                own[f'before_{group}'] = own.pop(group)
+                state.get('order', {}).pop(place, None)  # its copies go in again
+        elif not group and place in places:
+            named = next((g for g, name in task_sync.GROUPS.items() if name == oneline(s.get('name'), 100)), None)
+            if named and named not in own and f'before_{named}' not in own:
+                sections.setdefault(place, own)[named] = sid
+    return sections
+
+
+TIDY_SQL = ("SELECT l.external_id,e.body,e.metadata FROM task_links l JOIN events e ON e.account_id=l.account_id AND e.source_id='task:'||l.external_id "
+            "AND e.kind='todoist.task' AND e.deleted=0 WHERE l.service='todoist' AND l.account_id=? AND l.origin='machine' AND l.unlinked_at IS NULL "
+            "AND l.external_id NOT LIKE 'new:%' ORDER BY l.created_at")
+
+
+def arrange(source, store, state, projects):
+    """The Machine's projects in the dashboard's order (task_sync.layout), in one request when something changed: each
+    copy in its section, Needs you, Waiting, Later (made once in that order, then kept by id), and each section in
+    order. A copy moves only when its group changed since The Machine last put it there, so one the owner moved stays
+    until then; the order goes again only when it changed. Copies from before get their one link and lose the
+    `machine` and `waiting` labels, once each, their description read fresh and whole first (task_sync.FRESH_MAX a
+    pass). At most task_sync.ARRANGE_MAX moves a pass. Returns how many commands went."""
+    config, account = source.config, source.account
+    mine, at, places = account['id'], stamp(source.helpers.now()).isoformat(), places_of(projects)
+    plain = bool(dashboard_link(config))
+    with store.connect() as db:
+        moving = {link['external_id'] for link, _ in task_sync.to_move(db, 'todoist', mine, config.get('accounts', []), places)}
+        wanted = task_sync.layout(db, 'todoist', mine, places, config.get('digest_at', '08:30'))
+        old = [(r['external_id'], r['body'], json.loads(r['metadata'] or '{}')) for r in db.execute(TIDY_SQL, (mine,))] if plain else []
+    sections, written = state.setdefault('sections', {}), state.setdefault('order', {})
+    commands, made, orders, room = [], {}, {}, task_sync.ARRANGE_MAX
+    for place, groups in wanted.items():
+        own, was = sections.setdefault(place, {}), written.get(place) or {}
+        was_in = {tid: group for group, ids in was.items() for tid in ids}
+        for n, group in enumerate(task_sync.GROUPS):
+            items = [i for i in groups.get(group, ()) if i['external_id'] not in moving]  # its move to the other project first
+            if not items:
+                continue
+            target = own.get(group)
+            if group not in own:
+                target = command_id(place, f"section:{group}:{own.get(f'before_{group}', '')}")  # the same until it is made
+                commands.append({'type': 'section_add', 'uuid': target, 'temp_id': target,
+                                 'args': {'name': task_sync.GROUPS[group], 'project_id': place, 'section_order': n + 1}})
+                made[target] = (place, group)
+            if not target:
+                continue  # Todoist refused its section: they stay where they are
+            ids, full = [i['external_id'] for i in items], False
+            for item in items:
+                if item['meta'].get('section_id') != target and was_in.get(item['external_id']) != group:
+                    if not room:
+                        full = True  # the rest, and this section's order, the next pass
+                        break
+                    commands.append({'type': 'item_move', 'uuid': command_id(item['external_id'], f'section:{target}:{at}'),
+                                     'args': {'id': item['external_id'], 'section_id': target}})
+                    room -= 1
+            if ids != was.get(group) and not full:
+                orders[(place, group)] = ids
+    reorder = None
+    if orders:
+        rows = [{'id': tid, 'child_order': n + 1} for ids in orders.values() for n, tid in enumerate(ids)]
+        reorder = command_id(mine, f"order:{at}:{hashlib.sha256(json.dumps(rows).encode()).hexdigest()[:16]}")
+        commands.append({'type': 'item_reorder', 'uuid': reorder, 'args': {'items': rows}})
+    reads = 0
+    for tid, body, meta in old:
+        labels = meta.get('labels') or []
+        if reads >= task_sync.FRESH_MAX or not (OLD_LINKS.search(body or '') or own_labels(labels, plain) != labels):
+            continue
+        reads += 1
+        fresh = source.task(tid)
+        if fresh is None:
+            continue  # done or gone there
+        text, labels = str(fresh.get('description') or ''), [str(x) for x in fresh.get('labels') or ()]
+        args = {'id': tid, 'description': OLD_LINKS.sub(r'\1', text), 'labels': own_labels(labels, plain)}
+        if (args['description'], args['labels']) != (text, labels):
+            said = hashlib.sha256(json.dumps(args, sort_keys=True).encode()).hexdigest()[:16]
+            commands.append({'type': 'item_update', 'uuid': command_id(tid, f'tidy:{said}'), 'args': args})
+    if not commands:
+        return 0
+    answer = source.call({'commands': json.dumps(commands)})
+    status, mapping = answer.get('sync_status') or {}, answer.get('temp_id_mapping') or {}
+    for key, (place, group) in made.items():
+        real = str(mapping.get(key) or '')
+        if status.get(key) == 'ok' and TASK_ID.fullmatch(real):
+            sections[place][group] = real
+            sections[place].pop(f'before_{group}', None)
+        elif refused(status.get(key)):
+            sections[place][group] = None  # not asked again: its copies stay where they are
+        else:
+            orders = {k: v for k, v in orders.items() if k[0] != place}  # the next pass
+    for (place, group), ids in orders.items():
+        if status.get(reorder) == 'ok':
+            written.setdefault(place, {})[group] = ids
+    for place in list(written):  # what is gone from a project leaves its order
+        if place not in wanted:
+            del written[place]
+        else:
+            written[place] = {g: ids for g, ids in written[place].items() if wanted[place].get(g)}
+    return len(commands)
+
+
 def destination(source, state, projects, side):
     """Where copies of one side go (task_sync.PLACES): The Machine's own project for it, by its id whatever the owner
     calls it, made when first needed and again once deleted; the one from before renamed to the Work one, once. The
@@ -575,38 +711,47 @@ def destination(source, state, projects, side):
     return False
 
 
-def adding(config, link, project):
-    """The item_add of one copy: its title, its due date (in the owner's time when it has a time), the `machine` label,
-    and links to the to-do and its chat."""
+def adding(config, link, project, section=None):
+    """The item_add of one copy: its title, its due date (in the owner's time when it has a time) and one link back to
+    the to-do as its description, in the project's Needs you section once it has one (arrange). Without a dashboard
+    address to link to, the `machine` label instead: either keeps it from coming back as the owner's own (theirs)."""
     key, sid = link['external_id'][len(task_sync.NEW):], link['suggestion_id']
-    args = {'content': oneline(link['title'], 500) or 'To-do', 'labels': [LABEL]}
+    root = dashboard_link(config)
+    args = {'content': oneline(link['title'], 500) or 'To-do', 'labels': [] if root else [LABEL]}
     if project:
         args['project_id'] = project
+        if section:
+            args['section_id'] = section
     if link['due_at']:
         with contextlib.suppress(ValueError):
             args['due'] = {'date': dt.datetime.fromisoformat(link['due_at']).astimezone(local_tz()).strftime('%Y-%m-%dT%H:%M:%S')}
     if 'due' not in args and re.fullmatch(r'\d{4}-\d{2}-\d{2}', str(link['due'] or '')):
         args['due'] = {'date': link['due']}
-    root = dashboard_link(config)
     if root:
-        args['description'] = f'[Open in The Machine]({root}#card={sid}) · [Chat]({root}#chat={sid})'
+        args['description'] = f'[Open in The Machine]({root}#card={sid})'
     return {'type': 'item_add', 'uuid': key, 'temp_id': key, 'args': args}
 
 
-def moving(link, ask, mark, at, deadlines, fresh):
+def own_labels(labels, plain):
+    """A copy's labels without The Machine's own: the `waiting` one from before (its section says it now, arrange), and
+    `machine` when its link marks it (plain: there is a dashboard address)."""
+    drop = {task_sync.WAITING, LABEL} if plain else {task_sync.WAITING}
+    return [str(x) for x in labels if str(x).casefold() not in drop]
+
+
+def moving(link, ask, mark, at, deadlines, fresh, plain=False):
     """The commands that move a copy for its to-do (task_sync.to_push), the mark with what they write
     (task_sync.wrote) and whether a deadline The Machine set goes after them. 'park' moves its date to when the to-do
-    is back, keeps the to-do's own due date as its deadline (Todoist Pro and Business, while the task has none of
-    the owner's) or a line on top of its description, and labels it waiting while it waits on others; 'back' puts
+    is back and keeps the to-do's own due date as its deadline (Todoist Pro and Business, while the task has none of
+    the owner's) or a line on top of its description; its Waiting or Later section says why (arrange). 'back' puts
     its date back and takes away only what The Machine added, as it added it. fresh: the task read just now
     (Source.task), else None: then its description and deadline stay as they are, only its date and labels move.
     One that an older version closed for this is opened first. Each pass's own uuid, and each wording's (a deadline
-    refused, then a line): the same move again later is a new one."""
+    refused, then a line): the same move again later is a new one. plain: own_labels'."""
     tid, meta = link['external_id'], json.loads(link['task_meta'] or '{}')
     real, real_time = task_sync.local_due(link['due'], link['due_at'])
     day, time = task_sync.landing(link['away']['until']) if ask == 'park' else (real, real_time)
-    waiting = ask == 'park' and link['away']['waiting']
-    labels = [x for x in meta.get('labels') or [LABEL] if x.casefold() != task_sync.WAITING] + ([task_sync.WAITING] if waiting else [])
+    labels = own_labels(meta.get('labels', [LABEL]), plain)
     args = {'id': tid, 'due': {'date': time or day} if day else None, 'labels': labels}
     before = task_sync.written(link)[2]
     ours = next((x[len(task_sync.DEADLINE):] for x in before if x.startswith(task_sync.DEADLINE)), None)

@@ -26,7 +26,7 @@ import timeutil
 class Salesflare:
     """Salesflare CRM reads (GET on the exact routes below). The only write is adding the
     owner's own user to an account, and only when the account config allows it."""
-    ROUTES = (r'/me', r'/accounts', r'/accounts/[0-9]+', r'/accounts/[0-9]+/feed', r'/opportunities')
+    ROUTES = (r'/me', r'/accounts', r'/accounts/[0-9]+', r'/accounts/[0-9]+/feed', r'/opportunities', r'/meetings')
 
     def __init__(self, config, account):
         self.config, self.account = config, account
@@ -236,9 +236,10 @@ def salesflare_meeting_event(account, info, contacts, item):
 SALESFLARE_LIST_MARGIN = dt.timedelta(minutes=1)  # the date filter reaches this far below the window, for rounding
 
 
-def salesflare_recent_stamps(source, field, since, mark=None, page=100, max_pages=50):
+def salesflare_recent_stamps(source, field, since, mark=None, page=100, max_pages=50, members=None):
     """{CRM account ID: its last email/meeting date as listed} for the accounts whose date is on or after `since` and
     newer than the last round's mark ({'at': date, 'id': account}: the newest account it read), newest first.
+    `members`, when given, gets each listed account's part_of (is the key's user on it).
     Sorting the accounts by that date is the heavy part on Salesflare's side (a 10-row page now and then runs into its
     gateway's 2-minute limit), so the list is filtered by the date instead and ordered by ID: only what changed since
     comes back, and an account whose date moves while the pages are read shifts nothing it hasn't passed yet. A quiet
@@ -262,6 +263,8 @@ def salesflare_recent_stamps(source, field, since, mark=None, page=100, max_page
                 continue  # what the last round read
             # An unreadable date still lists the account: reading it once too often beats missing it.
             found.setdefault(row['id'], (parsed, str(stamp)))
+            if members is not None:
+                members[row['id']] = row.get('part_of')
         if len(rows) < page:
             newest = sorted(found.items(), key=lambda pair: pair[1][0] or dt.datetime.min.replace(tzinfo=dt.timezone.utc),
                             reverse=True)
@@ -289,6 +292,7 @@ SALESFLARE_NOTES_CHECKS = (dt.timedelta(hours=2), dt.timedelta(days=1), dt.timed
 SALESFLARE_NOTES_FRESH = dt.timedelta(days=1)
 SALESFLARE_FULL_EVERY = 7 * 86400  # seconds between full rounds (see sync_salesflare)
 SALESFLARE_NOTES_WATCHED = 2000  # meetings at most; the ones furthest out go first
+SALESFLARE_MEETING_TYPES = ['meeting-live', 'meeting-phone']  # sent as types=...&types=...
 
 
 def salesflare_watch_notes(state, crm_id, meetings, stamp):
@@ -333,12 +337,78 @@ def salesflare_notes_due(state, stamp):
     return due
 
 
+# Salesflare's list of meetings (GET /meetings) answers for every account at once: one read a round lists the week's
+# meetings with their notes and the accounts they belong to. Each feed read with meetings is a full meetings query on
+# Salesflare's side, two per account, so where the list exists it replaces them, the meeting dates in the account list
+# and the notes checks. It filters on when a meeting starts, not when it changed, so each round lists the whole week
+# and a meeting comes in again only when its modification date moved (state['meetings_seen']): late notes and
+# meetings logged late within the week come in the next round. A Salesflare without the list (404 or 405) keeps the
+# feed reads, and is asked again a day later.
+SALESFLARE_MEETINGS_RECHECK = 86400  # seconds
+
+
+def salesflare_meetings(source, since, until, page=100, max_pages=10):
+    """The meetings and calls starting between since and until that the key's user may see, as the list gives them."""
+    query = json.dumps({'condition': 'AND', 'rules': [{'id': 'meeting.type', 'operator': 'in', 'value': SALESFLARE_MEETING_TYPES}]},
+                       separators=(',', ':'))
+    items = []
+    for number in range(max_pages):
+        rows = source.get('/meetings', {'q': query, 'after': since.isoformat(), 'before': until.isoformat(),
+                                        'order_by': 'id', 'limit': page, 'offset': number * page})
+        if not isinstance(rows, list):
+            raise SourceError('salesflare_invalid_meetings')
+        items.extend(rows)
+        if len(rows) < page:
+            return items
+    raise SourceError('salesflare_meetings_limit')  # never claim a complete week
+
+
+def salesflare_meeting_item(row):
+    """A meeting from the list in the shape the account feed gives it (salesflare_meeting_event reads either)."""
+    return {'id': row['id'], 'time': row.get('date'), 'type': row.get('type'), 'subject': row.get('subject'),
+            'notes': row.get('notes'), 'description': row.get('description'),
+            'person': {'email': (row.get('owner') or {}).get('email')},
+            'participants': [{key: person.get(key) for key in ('id', 'name', 'email', 'type')}
+                             for person in row.get('participants') or [] if isinstance(person, dict)]}
+
+
+def salesflare_poll_meetings(source, state, since, until, unreadable=(), full=False):
+    """({meeting ID: modification date} of the week, {CRM account ID: [meetings with notes that changed]}) from the list
+    of meetings; None while Salesflare has no such list (asked again after SALESFLARE_MEETINGS_RECHECK, or by a full
+    round). A full round takes every meeting with notes again, as the feed reads of a full round did."""
+    off = (state.get('meetings_api') or {}).get('off_at')
+    if off and not full and until.timestamp() - off < SALESFLARE_MEETINGS_RECHECK:
+        return None
+    try:
+        rows = salesflare_meetings(source, since, until)
+    except SourceError as error:
+        if error.status in (404, 405):
+            state['meetings_api'] = {'off_at': until.timestamp()}
+            return None
+        raise
+    state.pop('meetings_api', None)
+    seen, fresh, changed = {} if full else state.get('meetings_seen') or {}, {}, {}
+    for row in rows:
+        if not isinstance(row, dict) or not isinstance(row.get('id'), int):
+            continue
+        key = str(row['id'])
+        fresh[key] = str(row.get('modification_date') or row.get('creation_date') or '')
+        if seen.get(key) == fresh[key] or not plain_html(row.get('notes')):
+            continue  # unchanged, or no notes yet: only meetings with written notes are signals
+        accounts = sorted(a['id'] for a in row.get('account') or [] if isinstance(a, dict) and isinstance(a.get('id'), int))
+        accounts = [crm_id for crm_id in accounts if crm_id not in unreadable] or accounts
+        if accounts:  # a meeting without an account (only colleagues) is in no account's feed either
+            changed.setdefault(str(accounts[0]), []).append(salesflare_meeting_item(row))
+    return fresh, changed
+
+
 def salesflare_round_marks(window):
     """The marks a finished round leaves for the next. An account it listed but could not read (no access, set aside
     as slow) holds its field's mark at that account's date, so the next round lists it again, as before, until it
-    drops below the window; the accounts above it it did read are skipped by their seen date."""
+    drops below the window; the accounts above it it did read are skipped by their seen date. So does one left out as
+    the key's user isn't on it (outside): the list keeps saying whether they are."""
     marks = {}
-    unread = {str(crm_id) for crm_id in (window.get('no_access') or []) + (window.get('set_aside') or [])}
+    unread = {str(crm_id) for crm_id in (window.get('no_access') or []) + (window.get('set_aside') or []) + (window.get('outside') or [])}
     for index, field in enumerate(SALESFLARE_SEEN_FIELDS):
         mark = (window.get('marks') or {}).get(field)
         if not mark:
@@ -473,7 +543,8 @@ def salesflare_key_changed(state, fingerprint):
     if not mark or state.get('key_mark') == mark:
         return
     if state.get('key_mark'):
-        for field in ('window', 'last_round', 'opened', 'closed', 'seen', 'marks', 'feed_off', 'inaccessible_accounts', 'skipped_accounts'):
+        for field in ('window', 'last_round', 'opened', 'closed', 'seen', 'marks', 'feed_off', 'inaccessible_accounts', 'skipped_accounts',
+                      'meetings_seen', 'meetings_api'):
             state.pop(field, None)
         state['next_full'] = 0
     state['key_mark'] = mark
@@ -583,19 +654,33 @@ def sync_salesflare(store, config, account, source=None):
         # Notes are often written days after a meeting, without changing its date: an account read for either field has
         # its meetings reread over a full week, and the accounts with a meeting still waiting for notes are rechecked
         # when one is due (salesflare_watch_notes), reaching back far enough for its last check.
-        due = salesflare_notes_due(state, stamp)
-        meeting_since = min([stamp - dt.timedelta(days=account.get('meeting_window_days', 7))]
-                            + [at - dt.timedelta(minutes=5) for entry in due if (at := salesflare_time_or_none(entry.get('at')))])
+        week = stamp - dt.timedelta(days=account.get('meeting_window_days', 7))
+        if full:
+            state.pop('not_member', None)  # a full round asks every account again
+        not_member = set(state.get('not_member') or [])
+        polled = salesflare_poll_meetings(source, state, week, stamp, not_member, full)
+        due = [] if polled else salesflare_notes_due(state, stamp)
+        meeting_since = min([week] + [at - dt.timedelta(minutes=5) for entry in due if (at := salesflare_time_or_none(entry.get('at')))])
         # A full round lists everything in its window; an incremental one only down to the last round's marks and
         # reads only the accounts whose date changed (SALESFLARE_SEEN_FIELDS). Nothing changed: no account is read.
-        marks, seen = ({}, {}) if full else (state.get('marks') or {}, state.get('seen') or {})
-        listed = {'last_email_date': salesflare_recent_stamps(source, 'last_email_date', since, marks.get('last_email_date')),
-                  'last_meeting_date': salesflare_recent_stamps(source, 'last_meeting_date', meeting_since if full else since,
-                                                                marks.get('last_meeting_date'))}
-        email_ids = salesflare_changed(listed['last_email_date'], seen.get('last_email_date'))
+        # With the list of meetings, the accounts' meeting dates are not needed: the list says which changed.
+        marks, seen, members = ({}, {}, {}) if full else (state.get('marks') or {}, state.get('seen') or {}, {})
+        listed = {'last_email_date': salesflare_recent_stamps(source, 'last_email_date', since, marks.get('last_email_date'),
+                                                              members=members),
+                  'last_meeting_date': {} if polled else salesflare_recent_stamps(
+                      source, 'last_meeting_date', meeting_since if full else since, marks.get('last_meeting_date'), members=members)}
+        # An account refused because the key's user isn't on it (state['not_member']) stays refused until the list says
+        # they are, or the next full round asks: not every round, as each of its new emails would have it asked again.
+        outside = {crm_id for crm_id in not_member if members.get(crm_id) is not True}
+        email_ids = [crm_id for crm_id in salesflare_changed(listed['last_email_date'], seen.get('last_email_date'))
+                     if crm_id not in outside]
+        meeting_ids = ([int(crm_id) for crm_id in polled[1]] if polled else
+                       [crm_id for crm_id in salesflare_changed(listed['last_meeting_date'], seen.get('last_meeting_date'))
+                        if crm_id not in outside])
         # Freeze the window and its account list, then work through it in committed batches.
-        pending = list(dict.fromkeys(email_ids + salesflare_changed(listed['last_meeting_date'], seen.get('last_meeting_date'))
-                                     + [entry['account'] for entry in due if isinstance(entry.get('account'), int)]))
+        pending = list(dict.fromkeys(email_ids + meeting_ids + [entry['account'] for entry in due if isinstance(entry.get('account'), int)]))
+        held = sorted(crm_id for crm_id in outside if any(crm_id in rows for rows in listed.values()))
+        listed_meetings = {'meetings_seen': polled[0], 'meeting_items': polled[1]} if polled else {}
         if state.get('feed_off'):
             state['feed_off']['checked'] = stamp.isoformat()  # this round is the re-check, whatever it finds
         state.update(mode='bootstrap' if not state.get('watermark') else 'incremental',
@@ -603,7 +688,7 @@ def sync_salesflare(store, config, account, source=None):
                              'full': full, 'pending': pending, 'email_ids': sorted(set(email_ids)), 'accounts': len(pending),
                              'marks': {field: salesflare_mark(rows, stamp) for field, rows in listed.items()},
                              'stamps': {str(crm_id): [listed[field].get(crm_id) for field in SALESFLARE_SEEN_FIELDS]
-                                        for crm_id in pending}})
+                                        for crm_id in pending + held}, 'outside': held, **listed_meetings})
         store.commit_page(account['id'], state, [], record_sync=False)
     window = state['window']
     since, until = dt.datetime.fromisoformat(window['since']), dt.datetime.fromisoformat(window['until'])
@@ -631,7 +716,10 @@ def sync_salesflare(store, config, account, source=None):
                     state['joined_accounts'] = joined[-500:]
                     LOG.info('salesflare joined account=%s pipeline=%s', crm_id, pipeline)
             emails = salesflare_feed(source, crm_id, 'email', since, until) if email_ids is None or crm_id in email_ids else []
-            meetings = [(k, item) for k in ('meeting-live', 'meeting-phone') for item in salesflare_feed(source, crm_id, k, meeting_since, until)]
+            if 'meeting_items' in window:  # listed for every account at once when the round began
+                meetings = window['meeting_items'].get(str(crm_id), [])
+            else:  # both kinds in one read: each feed read with meetings is one full meetings query on Salesflare's side
+                meetings = salesflare_feed(source, crm_id, SALESFLARE_MEETING_TYPES, meeting_since, until)
         except SourceError as error:
             if salesflare_hiccup(error):
                 # One slow account must not block the window: Salesflare's feed now and then hangs until its gateway
@@ -686,6 +774,8 @@ def sync_salesflare(store, config, account, source=None):
                         store.commit_page(account['id'], state, events, excluded_source_ids=excluded)
                         return {'mode': state.get('mode') or 'incremental', 'events': len(events), 'feed_off': True, 'more': False}
                 window['refused'] = window.get('refused', 0) + 1
+                if part_of == 'false':  # the key's user isn't on it: not asked again until they are (sync_salesflare)
+                    state['not_member'] = sorted(set(state.get('not_member') or []) | {crm_id})[-500:]
                 # Counts only, for support (report s_f0d5d0200384ed92): did the account say the key's user is part of
                 # it, which route refused, and what Salesflare's 403 said.
                 detail = window.setdefault('refused_detail', {})
@@ -699,11 +789,14 @@ def sync_salesflare(store, config, account, source=None):
         state.pop('closed', None)
         if crm_id in (state.get('inaccessible_accounts') or []):
             state['inaccessible_accounts'].remove(crm_id)
+        if crm_id in (state.get('not_member') or []):
+            state['not_member'].remove(crm_id)
         seen = state.setdefault('seen', {})
         for field, listed_stamp in zip(SALESFLARE_SEEN_FIELDS, (window.get('stamps') or {}).get(str(crm_id)) or ()):
             if listed_stamp:  # read in full at this date: not read again until it changes (or a full round)
                 seen.setdefault(field, {})[str(crm_id)] = listed_stamp
-        salesflare_watch_notes(state, crm_id, [item for _, item in meetings], until)
+        if 'meeting_items' not in window:  # the list of meetings sees late notes by itself
+            salesflare_watch_notes(state, crm_id, meetings, until)
         if state.pop('feed_off', None):  # one read succeeded: the feed is on again, and the round goes on as usual
             LOG.info('salesflare feed on again account=%s', account['id'])
         for item in emails:
@@ -718,7 +811,7 @@ def sync_salesflare(store, config, account, source=None):
             skipped += event is None
             if event is None and email_subject_excluded(config, (item.get('email') or {}).get('subject')):
                 excluded.add('email:' + str(item['id']))
-        for _, item in meetings:
+        for item in meetings:
             try:
                 event = salesflare_meeting_event(account, info, contacts, item)
             except SourceError as error:
@@ -735,6 +828,11 @@ def sync_salesflare(store, config, account, source=None):
         # round that read accounts.
         no_access = window.get('no_access') or []
         state.update(mode='incremental', watermark=window['until'])
+        if 'meetings_seen' in window:
+            # The week's meetings as listed, less those of an account set aside as slow: they are taken again next round.
+            again = {str(item['id']) for crm_id in window.get('set_aside') or [] for item in window['meeting_items'].get(str(crm_id), [])}
+            state['meetings_seen'] = {key: changed for key, changed in window['meetings_seen'].items() if key not in again}
+            state.pop('notes_watch', None)
         if window.get('accounts') or not state.get('last_round'):
             known = set() if window['full'] else set(state.get('inaccessible_accounts') or [])
             state.update(inaccessible_accounts=sorted(known | set(no_access))[-500:], skipped_accounts=sorted(window.get('set_aside') or [])[-500:],

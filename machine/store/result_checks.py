@@ -12,6 +12,9 @@ material they supplied, their own open promises. Then (settle):
   back as the owner's next step, "<done when>. Your part: <what>", never Done;
 - differs: it comes back with the difference, quoted from both sides, and a nudge one tap away;
 - early (an approval step skipped) or unsure, a turn that fails or no model: it comes back for a look. Never a close.
+- except when the message that came is already on another open to-do as the owner's own next step (the review put
+  their answer on the to-do it replies to, carried_by): the wait is over and that one carries on, so this one closes
+  with Undo, "Their answer goes on in <that to-do>", instead of coming back beside it. One answer, one to-do.
 
 What comes back shows that line as its text while open (outcomes.result_summaries); its chat says "Checked <page>"
 under the message that named the page, linked there.
@@ -161,9 +164,25 @@ def _come_back(db, row, line, stamp, owed):
                "needs_edit=CASE WHEN message_id IS NULL THEN needs_edit ELSE 1 END,updated_at=excluded.updated_at", (row['id'], stamp))
 
 
+def carried_by(db, row, check):
+    """Another open to-do that already holds the message that came, as the owner's own next step (not one that waits on
+    someone itself, nor one with a check of its own still open): the newest. None for a page, or when there is none."""
+    ids = browsing_refs.kept(db, check.get('event_ids') or ()) if check.get('source') == 'message' else []
+    if not ids:
+        return None
+    marks = ','.join('?' * len(todo_states.OPEN))
+    for other in db.execute(f'SELECT DISTINCT s.id,s.title,s.outcome,s.result_check,s.created_at FROM ref_suggestion_events j JOIN suggestions s '
+                            f'ON s.id=j.suggestion_id WHERE j.ref IN (SELECT value FROM json_each(?)) AND s.id!=? AND s.status IN ({marks}) '
+                            'ORDER BY s.created_at DESC', (json.dumps(ids), row['id'], *todo_states.OPEN)).fetchall():
+        own = _load(other['result_check'])
+        if outcomes._outcome(other).get('state') not in ('waiting', 'still_waiting') and not (own and not own.get('verdict')):
+            return other
+    return None
+
+
 def settle(db, job, answer, stamp):
     """Keep one turn's answer (None: no answer, the turn failed) inside the caller's write transaction, only for its claim
-    on a to-do that still waits the same way. Returns 'closed', 'owed', 'differs', 'early', 'unsure' or None."""
+    on a to-do that still waits the same way. Returns 'closed', 'carried', 'owed', 'differs', 'early', 'unsure' or None."""
     row = db.execute('SELECT * FROM suggestions WHERE id=?', (job['id'],)).fetchone()
     check = _load(row['result_check']) if row else None
     if not check or row['status'] not in todo_states.OPEN or check.get('verdict') or check.get('episode') != _episode(row) \
@@ -198,6 +217,15 @@ def settle(db, job, answer, stamp):
         state, line = 'owed', i18n.t('{}. Your part: {}', str(row['done_when']).rstrip('.'), str(owed).rstrip('.'))
     else:
         state, line = 'unsure', i18n.t('Live on {}: have a look', page) if page else i18n.t('Looks done: have a look')
+    other = carried_by(db, row, check)
+    if other and not db.execute('SELECT 1 FROM decisions WHERE id=?', (check['decision_id'],)).fetchone():
+        # Their answer is already the owner's next step on another to-do (a reply to it): the wait is over and that one
+        # carries on, so this one closes, with Undo, instead of coming back beside it. One answer, one to-do.
+        db.execute('UPDATE suggestions SET result_check=? WHERE id=?', (encoded({**check, 'verdict': state, 'line': line[:200], 'carried_by': other['id']}), row['id']))
+        outcomes.close_handled(db, row, check['decision_id'], i18n.t('Their answer goes on in “{}”', str(other['title'] or '')[:120]), stamp,
+                               proof=('result', 'rule:carried_by', 'likely', browsing_refs.kept(db, check.get('event_ids') or ())))
+        db.execute('UPDATE suggestions SET handled_hint=NULL WHERE id=?', (row['id'],))
+        return 'carried'
     db.execute('UPDATE suggestions SET result_check=? WHERE id=?', (encoded({**check, 'verdict': state, 'line': line[:200]}), row['id']))
     _come_back(db, row, line, stamp, state == 'owed')
     # its chat says it checked (with the page one tap away); the verdict is the to-do's own text (outcomes.result_summaries)

@@ -1,50 +1,50 @@
 ---
 title: Altra email (IMAP)
 area: connections
-summary: Email di qualsiasi provider con IMAP, come iCloud, Yahoo, Fastmail, Telenet o il tuo dominio.
+summary: La posta di qualsiasi provider con IMAP, come iCloud, Yahoo, Fastmail, Telenet o il tuo dominio.
 covers: connector:imap
 code: imap_mail.py, smtp_mail.py, imap_presets.py, machine/sources/imap_setup.py
 order: 13
-translated: a21e9d52d723f351
+translated: c79df568c98adee5
 ---
 ## Cosa legge
 
-La posta in arrivo e la cartella Inviati: gli ultimi 7 giorni quando colleghi l’account, poi tutti i nuovi messaggi. Conta anche la posta che invii, così impara come scrivi e cosa hai promesso. Le altre cartelle non vengono lette.
+La posta in arrivo e la cartella Inviati: gli ultimi 7 giorni al momento della connessione, poi tutti i nuovi messaggi. La nuova posta arriva sulla tua Machine in pochi secondi se il provider lo supporta, come fanno quasi tutti. Altrimenti arriva entro 5 minuti. Vengono considerate anche le email che invii, così la tua Machine impara come scrivi e cosa hai promesso. Le altre cartelle non vengono lette.
 
-La tua casella di posta non viene modificata, a parte una copia dei messaggi inviati da The Machine, nella cartella Inviati. I messaggi non vengono contrassegnati come letti.
+Nella tua casella di posta non cambia nulla, a parte una copia dei messaggi inviati dalla tua Machine nella cartella Inviati. Le email non vengono contrassegnate come lette.
 
 ## Cosa può fare
 
-Invia email solo dopo che premi **Invia**, attraverso il server di posta del tuo provider (SMTP) e con la stessa password. Una copia viene salvata nella cartella Inviati. Le risposte restano nella stessa conversazione e la firma è quella delle **Impostazioni**, oppure quella che compare in fondo ai messaggi che invii.
+Invia email solo dopo che premi **Invia**, attraverso il server di posta del tuo provider (SMTP) e usando la stessa password. Una copia viene salvata nella cartella Inviati. Le risposte mantengono la conversazione originale e la firma è quella impostata in Impostazioni, oppure quella che compare alla fine delle email inviate.
 
-## Collegala
+## Collega la tua email
 
 1. Nella dashboard, apri **Connessioni**, poi **Email** e scegli **Altra email**.
 2. Inserisci il tuo indirizzo email e la password.
 3. Premi **Collega**.
 
-Molti provider richiedono una password per app di posta, non la password normale. Creane una nelle impostazioni del tuo account:
+Molti provider richiedono una password per le app di posta, diversa da quella che usi normalmente. Creala nelle impostazioni dell’account del tuo provider:
 
-- iCloud: una password specifica per app su account.apple.com.
-- Yahoo: Sicurezza dell’account, Genera password per app.
-- Fastmail: Impostazioni, Privacy e sicurezza, Password per app.
+- iCloud: una password specifica per le app su account.apple.com.
+- Yahoo: Sicurezza dell’account, Genera password per le app.
+- Fastmail: Impostazioni, Privacy e sicurezza, Password per le app.
 - Telenet: la tua normale password di posta Telenet.
-- Zoho Mail con autenticazione a due fattori: una password specifica per app nel tuo account Zoho, alla voce Sicurezza.
-- Proton Mail: avvia Proton Mail Bridge sullo stesso computer e usa la password indicata da Bridge. Funziona solo con The Machine su quel computer. The Machine mostra l’impronta digitale del certificato di Bridge e si fida solo di quel certificato.
+- Zoho Mail con l’autenticazione a due fattori: una password specifica per le app nelle impostazioni di sicurezza del tuo account Zoho.
+- Proton Mail: avvia Proton Mail Bridge sullo stesso computer e usa la password mostrata da Bridge. Funziona solo se usi The Machine sullo stesso computer. The Machine mostra l’impronta digitale del certificato di Bridge e si fida solo di quel certificato.
 
-Le impostazioni del server sono già compilate per la maggior parte dei provider. Non trovi il tuo? Apri **Impostazioni del server** e inserisci i dati forniti dal tuo provider per le app di posta: i server IMAP e SMTP, le porte e il tipo di sicurezza (SSL/TLS o STARTTLS). The Machine non si connette mai senza TLS.
+Per la maggior parte dei provider, le impostazioni del server vengono compilate automaticamente. Non trovi il tuo provider? Apri **Impostazioni del server** e inserisci i dati forniti dal provider per le app di posta: i server IMAP e SMTP, le porte e il tipo di sicurezza (SSL/TLS o STARTTLS). The Machine non si connette mai senza TLS.
 
-Usi Gmail o la posta Microsoft, anche con il tuo dominio? Scegli **Gmail** o **Outlook**. Puoi accedere senza password. Anche i server inseriti in Impostazioni del server vanno configurati lì: Microsoft non accetta più le password delle app di posta.
+Usi Gmail o la posta Microsoft, anche con il tuo dominio? Scegli **Gmail** o **Outlook**. L’accesso avviene senza password. Anche i server inseriti in Impostazioni del server portano a queste opzioni: Microsoft non accetta più password dalle app di posta.
 
-Hai inserito un indirizzo Microsoft 365? Il modulo lo rileva e mostra **Accedi con Microsoft** al posto del campo password. Si apre la schermata di accesso di Outlook. Se l’indirizzo non viene rilevato entro pochi secondi, il modulo della password resta disponibile.
+Hai inserito un indirizzo Microsoft 365? Il modulo lo riconosce e mostra **Accedi con Microsoft** al posto del campo password. Si apre la schermata di accesso di Outlook. Se l’indirizzo non viene riconosciuto entro pochi secondi, il modulo della password resta disponibile.
 
-## Quando smette di funzionare
+## Se smette di funzionare
 
-- **Il server di posta ha rifiutato la password**: l’hai cambiata oppure la password per app è stata rimossa. Collega di nuovo l’account con quella nuova.
-- **Il server di posta ha rifiutato la password per l’invio**: non è stato inviato nulla. Collega di nuovo l’account; se il server continua a rifiutarla, controlla il server SMTP in Impostazioni del server. Nel frattempo, l’account può solo leggere la posta.
-- **Il server di posta non è raggiungibile**: riprova automaticamente. Se continua a non funzionare, controlla il nome del server in Impostazioni del server.
-- **Il certificato del server di posta è valido per** un altro nome: con l’hosting condiviso, spesso il server risponde con il proprio nome. Inserisci il nome indicato in Impostazioni del server. The Machine non ignora mai il controllo del certificato.
+- **Il server di posta ha rifiutato la password**: l’hai cambiata oppure la password per l’app è stata rimossa. Collega di nuovo l’account con la nuova password.
+- **Il server di posta ha rifiutato la password per l’invio**: non è stata inviata nessuna email. Collega di nuovo l’account. Se il rifiuto continua, controlla il server SMTP in Impostazioni del server. Nel frattempo, la tua Machine può solo leggere la posta.
+- **Il server di posta non è raggiungibile**: la tua Machine riprova automaticamente. Se il problema continua, controlla il nome del server in Impostazioni del server.
+- **Il certificato del server di posta è intestato a** un altro nome: con l’hosting condiviso capita spesso che il server risponda con il proprio nome. Inserisci il nome mostrato in Impostazioni del server. The Machine non ignora mai il controllo del certificato.
 
-## Rimuovila
+## Rimuovi l’account
 
-**Connessioni**, apri l’account, **Dettagli**, poi **Disconnetti**. L’account smette di leggere la posta e i messaggi già importati restano. Rimuovi anche la password per app dal tuo provider.
+Apri **Connessioni**, seleziona l’account, poi **Dettagli** e **Disconnetti**. La tua Machine smette di leggere la posta, ma conserva quella già importata. Rimuovi anche la password per l’app dal tuo provider.

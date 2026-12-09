@@ -30,12 +30,14 @@ for the to-dos already copied elsewhere, COPY_MAX a pass. Copies go to two proje
 (PLACES): Personal ones to "Personal - The Machine", the rest, every company and any whose area is unsure, to "Work -
 The Machine". They are its own by the ids in the connection's checkpoint (adopt), so the owner may rename them freely.
 A copy whose to-do later turns out to be, or is moved to, the other side moves there (to_move, in each app); one the
-owner moved elsewhere stays. A to-do closed here, done or Not needed, closes its task in every app (Undo here opens
+owner moved elsewhere stays. A copy's title follows its to-do's (to_retitle), unless the
+owner changed it there since it was last followed: then theirs comes here. A to-do closed here, done or Not needed, closes its task in every app (Undo here opens
 them again); one taken back by an Undo of its add closes them too, and their ties end. One closed from a task app (done or deleted there) closes the tasks in the other apps the same way,
 never again in the app it came from, so it never comes back as a second decision. A repeating task waits for the
-Undo: closing it moves it on. Only decisions made since writing there was on count. Only a real Done or Not needed
-closes a copy: one whose to-do is snoozed or waits on others stays open, its date moved to when the to-do is back
-(to_push 'park', 'back'). Each app's connector turns these into its commands.
+Undo: closing it moves it on. Only decisions made since writing there was on count. Every open to-do the owner sees
+as open gets a copy (listed: Later and waiting ones too). One whose to-do is snoozed or waits on others stays open,
+its date moved to when the to-do is back (to_push 'park', 'back'); one whose to-do looks done (listed under Done) is
+ticked off there until it doesn't, which closes nothing here. Each app's connector turns these into its commands.
 
 on_page: what the Tasks browser extension (extension/tasks/) shows on a task app's page for its task ids: the to-do a
 task is tied to, or Hand to The Machine for an open task of the owner's own with none yet."""
@@ -57,6 +59,7 @@ OVERDUE_DAYS = 14   # one due longer ago than this is backlog: context only
 ADOPT_MAX = 25      # owner tasks made into to-dos per pass: a first sync with many due tasks fills in over a few passes
 COPY_MAX = 25       # copies of to-dos made (or moved) there per pass: a first pass with many open to-dos fills in over a few
 NEW = 'new:'
+LOOKS_DONE = 'away:done'  # to_push's mark for a copy ticked off because its open to-do looks done (an 'away:' close: never an answer)
 TAKEN_BACK = 'close:taken-back'  # to_push's mark for a copy whose to-do an Undo of its add took back
 PLACES = {'work': 'Work - The Machine', 'personal': 'Personal - The Machine'}  # the names its own projects or lists get
 FORMER = 'The Machine'  # the one project or list from before: renamed to the Work one, keeping its id and tasks
@@ -64,10 +67,19 @@ FORMER = 'The Machine'  # the one project or list from before: renamed to the Wo
 
 def for_you():
     """SQL for the ids of the to-dos in For you: open and awake, and neither waiting on others nor looking done
-    (machine.cards: the rule the badge, digest and pushes use, as the dashboard's waitsOnOthers and looksDone). Only
-    these get a copy, and a copy whose to-do leaves For you moves to the day it comes back (to_push 'park')."""
+    (machine.cards: the rule the badge, digest and pushes use, as the dashboard's waitsOnOthers and looksDone). A copy
+    whose to-do leaves For you moves to the day it comes back (to_push 'park')."""
     from machine.cards import NOT_FOR_OWNER_SQL  # noqa: PLC0415 - machine.cards' imports reach this module
     return f'(SELECT id FROM suggestions WHERE status IN {todo_states.sql(todo_states.OPEN_NOT_SNOOZED)} AND NOT {NOT_FOR_OWNER_SQL})'
+
+
+def listed():
+    """SQL for the ids of the to-dos the owner sees as open: For you, Later (snoozed) and waiting on others, not one
+    that looks done (the dashboard lists that one under Done). Each gets a copy; one out of For you is dated for when
+    it is back (to_push 'park'), and a copy whose to-do looks done is ticked off there until it doesn't (to_push)."""
+    from machine.cards import LOOKS_DONE_SQL  # noqa: PLC0415 - machine.cards' imports reach this module
+    return (f'(SELECT id FROM suggestions WHERE status IN {todo_states.sql(todo_states.OPEN)} '
+            f"AND NOT (status<>'{todo_states.SNOOZED}' AND {LOOKS_DONE_SQL}))")
 
 
 def ensure(db):
@@ -93,10 +105,15 @@ def version_of(title, meta):
     """A task's fingerprint as it matters here, field by field, as stored text: its title (hashed, never its words),
     due day and time, whether it is done, how often it was done (a repeating task's done moves its date on, so its
     count is the sign), its list. Changes are acted on by field (changed)."""
-    return json.dumps({'title': hashlib.sha256(str(title or '').encode()).hexdigest()[:16], 'due': meta.get('due') or '',
+    return json.dumps({'title': title_print(title), 'due': meta.get('due') or '',
                        'due_at': meta.get('due_at') or '', 'done': bool(meta.get('done')),
                        'count': int(meta.get('completions') or 0), 'list': str(meta.get('project_id') or '')},
                       sort_keys=True, separators=(',', ':'))
+
+
+def title_print(title):
+    """A task title's fingerprint (version_of): hashed, never its words."""
+    return hashlib.sha256(str(title or '').encode()).hexdigest()[:16]
 
 
 def due_moment(meta):
@@ -314,12 +331,12 @@ def copiers(accounts):
 
 
 def to_copy(db, account_id, accounts, limit=COPY_MAX):
-    """To-dos in For you (for_you) with no task on this connection yet, when it copies (copiers): the ones to copy
-    there, oldest first. Every one, also from before the connection or already copied to another app: limit keeps a
+    """Open to-dos (listed: For you, Later and waiting) with no task on this connection yet, when it copies (copiers):
+    the ones to copy there, oldest first. Every one, also from before the connection or already copied to another app: limit keeps a
     pass small."""
     if str(account_id) not in copiers(accounts):
         return []
-    return [r[0] for r in db.execute(f'SELECT id FROM suggestions s WHERE id IN {for_you()} AND NOT EXISTS '
+    return [r[0] for r in db.execute(f'SELECT id FROM suggestions s WHERE id IN {listed()} AND NOT EXISTS '
                                      '(SELECT 1 FROM task_links l WHERE l.suggestion_id=s.id AND l.account_id=?) ORDER BY created_at,id LIMIT ?',
                                      (str(account_id), limit))]
 
@@ -345,6 +362,32 @@ def to_move(db, service, account_id, accounts, places, limit=COPY_MAX):
     return out
 
 
+def to_retitle(db, service, account_id, accounts, limit=COPY_MAX):
+    """Copies The Machine made on this connection whose open to-do got a new title here: [(link, title)], the title
+    to write there. Last change wins: only while the task's title there is still the one last followed (its
+    fingerprint in remote_version), so an edit there since wins and comes here instead (Store.follow_tasks). Read
+    back, the new title there is the to-do's own already: nothing changes here. None while this connection doesn't
+    copy (copiers)."""
+    out = []
+    if str(account_id) not in copiers(accounts):
+        return out
+    for r in db.execute('SELECT l.*,s.title,e.title AS task_title,e.metadata AS task_meta FROM task_links l '
+                        'JOIN suggestions s ON s.id=l.suggestion_id JOIN events e ON e.account_id=l.account_id AND e.source_id=?||l.external_id '
+                        "AND e.kind=? AND e.deleted=0 WHERE l.service=? AND l.account_id=? AND l.origin='machine' AND l.unlinked_at IS NULL "
+                        f'AND l.external_id NOT LIKE ? AND s.status IN {todo_states.sql(todo_states.OPEN)} ORDER BY l.created_at',
+                        (SOURCE, kind_of(service), service, str(account_id), NEW + '%')):
+        if len(out) >= limit:
+            break
+        title = ' '.join(str(r['title'] or '').split())[:500]
+        try:
+            followed = (json.loads(r['remote_version'] or '{}') or {}).get('title')
+        except ValueError:
+            followed = None
+        if title and title != ' '.join(str(r['task_title'] or '').split()) and followed == title_print(r['task_title']):
+            out.append((dict(r), title))
+    return out
+
+
 def reserve(db, service, account_id, suggestion_id, at=None):
     """A copy of a to-do on its way (the outbox row, NEW + its uuid), unless the to-do has a task already. Its uuid."""
     key = str(uuid.uuid4())
@@ -353,12 +396,12 @@ def reserve(db, service, account_id, suggestion_id, at=None):
 
 def pending(db, service, account_id, accounts):
     """Copies on their way, oldest first, with what they say and where they go: [{external_id, suggestion_id, title,
-    due, due_at, side}] (side_of its area now). One whose to-do closed before it went stays unsent; one whose to-do left
-    For you waits until it is back."""
+    due, due_at, side}] (side_of its area now). One whose to-do closed before it went stays unsent; one whose to-do
+    looks done waits until it doesn't (listed)."""
     return [{**dict(r), 'side': side_of(area_of(db, r, accounts))} for r in db.execute(
         'SELECT l.external_id,l.suggestion_id,s.id,s.area,s.account_ids,s.title,s.due,s.due_at FROM task_links l JOIN suggestions s '
         'ON s.id=l.suggestion_id WHERE l.service=? AND l.account_id=? AND l.unlinked_at IS NULL '
-        f'AND l.external_id LIKE ? AND s.id IN {for_you()} ORDER BY l.created_at', (service, str(account_id), NEW + '%'))]
+        f'AND l.external_id LIKE ? AND s.id IN {listed()} ORDER BY l.created_at', (service, str(account_id), NEW + '%'))]
 
 
 def made(db, service, account_id, key, external_id, at=None):
@@ -367,7 +410,7 @@ def made(db, service, account_id, key, external_id, at=None):
                (str(external_id), at or now(), service, str(account_id), NEW + key))
 
 
-WAITING = 'waiting'                 # Todoist's label on a copy whose to-do waits on others
+WAITING = 'waiting'                 # Todoist's label from before on a copy whose to-do waits on others: its section says it now
 WAITING_CATEGORY = 'Waiting'        # Microsoft To Do's category for the same
 WAITING_LINE = 'Waiting on others'  # Google Tasks' line in its notes for the same
 DEADLINE = 'deadline='              # in a mark's added: the Todoist deadline The Machine set ('deadline=2026-12-10')
@@ -444,8 +487,10 @@ def to_push(db, service, account_id, at, since, digest_at='08:30'):
     back (link['away']: away_of), with the to-do's own due date kept, and marks it waiting when it waits on others;
     'back' puts its date and marks back once it is in For you again. Each connector adds the day it wrote to the mark
     ('<mark>|<date>|<added>': wrote), so reading that date back is never taken as the owner's move (Store.follow_tasks). A copy closed
-    for this before ('away:', by an older version) opens again with it (link['reopen']), once. The owner's own tasks
-    never move for this."""
+    for this before ('away:', by an older version) opens again with it (link['reopen']), once. A copy whose open to-do
+    looks done (listed under Done here) is ticked off there ('close', marked LOOKS_DONE, so reading it back closes
+    nothing here), and opens again the same way once it doesn't. The owner's own tasks never move for this."""
+    from machine.cards import looks_done  # noqa: PLC0415 - machine.cards' imports reach this module
     out = []
     for r in db.execute(f'SELECT l.*,s.status,s.id IN {for_you()} AS for_you,s.closed_decision_id,s.undo_until,e.metadata AS task_meta,d.actor,'
                         's.due,s.due_at,s.snoozed_until,s.outcome,s.handled_hint,e.body AS task_body,'
@@ -470,6 +515,9 @@ def to_push(db, service, account_id, at, since, digest_at='08:30'):
             if pushed != 'park:' + away['key']:  # out of For you: its date moves to when it is back
                 reopen = bool(meta.get('done')) and pushed.startswith(('away:', 'close:'))
                 out.append(({**dict(r), 'away': away, 'reopen': reopen}, 'park', 'park:' + away['key']))
+        elif r['origin'] == 'machine' and not r['for_you'] and looks_done(dict(r)):
+            if not pushed.startswith(LOOKS_DONE) and not meta.get('done'):  # listed under Done here: ticked off there too
+                out.append((dict(r), 'close', f'{LOOKS_DONE}:{at}'))
         elif r['origin'] == 'machine' and pushed.startswith(('away:', 'park:')):
             out.append(({**dict(r), 'reopen': bool(meta.get('done')) and pushed.startswith('away:')}, 'back', 'back:' + at))
         elif pushed.startswith('close:') and not meta.get('recurring') and str(r['last_at'] or '') >= since:
@@ -557,3 +605,64 @@ def pushed_of(link):
     """(mark, when) of what The Machine last did there for a tie: ('', '') when nothing."""
     mark, _, at = str(link['pushed'] or '').partition('@')
     return mark, at
+
+
+# ------------------------------------------------------------------------------------------- order and groups
+
+# The groups a copy stands in, top to bottom, with the names Todoist's sections get: in For you ("Needs you"), waiting
+# on others, then snoozed. Each app shows them its own way (connectors/<app>.py arrange).
+GROUPS = {'needs': 'Needs you', 'waiting': 'Waiting', 'later': 'Later'}
+ARRANGE_MAX = 50  # tasks one pass moves or changes to put them in order: the rest the next
+
+
+def layout(db, service, account_id, places, digest_at='08:30'):
+    """The Machine's copies in its own projects or lists, in the dashboard's order: {place id: {group: [{external_id,
+    meta}]}} (GROUPS). Needs you as For you lists them (notify.open_order); Waiting and Later by when each is back,
+    the date its copy shows (to_push 'park'). A copy whose to-do looks done, is closed, or is done there stands in
+    none: it stays where it is. places: {project or list id: side} of The Machine's own there. Ids and metadata only."""
+    import notify  # noqa: PLC0415 - notify's imports reach this module
+    out = {}
+    rows = db.execute(f'SELECT l.external_id,s.id,s.status,s.due,s.due_at,s.created_at,s.snoozed_until,s.outcome,s.handled_hint,'
+                      f's.id IN {for_you()} AS for_you,e.metadata AS task_meta FROM task_links l JOIN suggestions s ON s.id=l.suggestion_id '
+                      'JOIN events e ON e.account_id=l.account_id AND e.source_id=?||l.external_id AND e.kind=? AND e.deleted=0 '
+                      "WHERE l.service=? AND l.account_id=? AND l.origin='machine' AND l.unlinked_at IS NULL AND l.external_id NOT LIKE ? "
+                      f'AND s.status IN {todo_states.sql(todo_states.OPEN)}', (SOURCE, kind_of(service), service, str(account_id), NEW + '%'))
+    for r in rows:
+        meta = json.loads(r['task_meta'] or '{}')
+        place = str(meta.get('project_id') or '')
+        if meta.get('done') or place not in places:
+            continue
+        away = None if r['for_you'] else away_of(r, digest_at)
+        if not r['for_you'] and not away:
+            continue
+        group = 'needs' if r['for_you'] else 'waiting' if away['waiting'] else 'later'
+        out.setdefault(place, {}).setdefault(group, []).append({**dict(r), 'meta': meta, 'until': away and away['until']})
+    current = dt.datetime.fromisoformat(now()).astimezone(local_tz())
+    for groups in out.values():
+        for group, items in groups.items():
+            groups[group] = [{'external_id': r['external_id'], 'meta': r['meta']} for r in (
+                notify.open_order(items, current) if group == 'needs' else sorted(items, key=lambda r: (str(r['until']), str(r['created_at']), r['id'])))]
+    return out
+
+
+def in_order(groups):
+    """A place's copies top to bottom, across its groups: [{external_id, meta}]."""
+    return [item for group in GROUPS for item in groups.get(group, ())]
+
+
+def moves_for(current, wanted):
+    """The moves that put `wanted` (keys, top to bottom) in that order, from `current`, the order last written there
+    (keys; ones not in it are unknown and moved): [(key, the key it goes after, or None for the top)]. Only those
+    whose place differs move; a list already in order gives none."""
+    sim = [k for k in current if k in set(wanted)]
+    out = []
+    for i, key in enumerate(wanted):
+        before = wanted[i - 1] if i else None
+        at = sim.index(key) if key in sim else -1
+        if at >= 0 and (sim[at - 1] if at else None) == before:
+            continue
+        if at >= 0:
+            sim.pop(at)
+        sim.insert(sim.index(before) + 1 if before else 0, key)
+        out.append((key, before))
+    return out

@@ -112,7 +112,7 @@ class MeetingWritesApp:
                 return
             pieces = meeting_writer.chunks(text)
             total = len(pieces) + 1 if len(pieces) > 1 else 1
-            if meeting.get('via') == 'wear':  # the owner recorded it on their watch: a step nobody took is theirs
+            if meeting.get('via') in meeting_notes.OWN_RECORDINGS:  # the owner recorded it: a step nobody took is theirs
                 meeting['recorded_by'] = owner_name.full_name(self.config, db)
             meeting_writer.mark(db, event_id, now(), status='running', total=total, until=None, error=None)
         lang = locale_prefs.language_of(self.config)
@@ -166,7 +166,7 @@ class MeetingWritesApp:
             saved = self.store.save_meeting_notes(db, write) if write else {}
             meeting_writer.finish(db, event_id)
         LOG.info('meeting notes written parts=%d', len(pieces))
-        if meeting.get('via') == 'wear' and saved.get('notes_id'):  # where to find them (machine/app/wear.py)
+        if meeting.get('via') in meeting_notes.OWN_RECORDINGS and saved.get('notes_id'):  # where to find them (machine/app/wear.py)
             self.wear_notes_ready(saved['notes_id'], i18n.t('Notes from {}', notify.clip(meeting['title'] or i18n.t('Meeting'), 70)))
         if getattr(self, 'graph_dirty', None):
             self.graph_dirty.set()

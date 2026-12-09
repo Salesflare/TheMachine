@@ -74,10 +74,12 @@ class RoundTrip(unittest.TestCase):
         cls.old_home, cls.new_home = cls.tmp / 'old', cls.tmp / 'new'
         cls.data = cls.old_home / '.local/share/personal-assistant'
         # The sandbox makes its data folder HOME; its workspace sits where a real install keeps it
-        env = {**os.environ, 'HOME': str(cls.old_home), 'OPENCLAW_WORKSPACE': str(cls.old_home / '.openclaw/workspace')}
+        env = {**os.environ, 'HOME': str(cls.old_home)}
         env.pop('CLAUDE_CONFIG_DIR', None)
         env.pop('CODEX_HOME', None)
-        subprocess.run([sys.executable, str(ROOT / 'sandbox/load.py'), '--dir', str(cls.data), '--state', 'all'],
+        env.pop('OPENCLAW_WORKSPACE', None)
+        subprocess.run([sys.executable, str(ROOT / 'sandbox/load.py'), '--dir', str(cls.data), '--state', 'all',
+                        '--workspace', str(cls.old_home / '.openclaw/workspace')],
                        check=True, env=env, cwd=str(ROOT), capture_output=True, timeout=900)
         cls.config = cls.data / 'config.json'
         cls.seed_extra()

@@ -146,6 +146,11 @@ WRITE = {
     'todo.lists.update': ('PATCH', '/me/todo/lists/{id}', 'Tasks.ReadWrite'),  # its list from before, renamed once
     # only a copy The Machine made, moving to its other list (To Do has no move); never an owner's task
     'todo.tasks.delete': ('DELETE', '/me/todo/lists/{id}/tasks/{task}', 'Tasks.ReadWrite'),
+    # New-mail notices for the inbox at the control plane's address (mail_wake.py): no content, only a wake. Mail.Read
+    # is what Graph asks for them; a write here only because a subscription is made, renewed or deleted
+    'subscriptions.create': ('POST', '/subscriptions', 'Mail.Read'),
+    'subscriptions.update': ('PATCH', '/subscriptions/{id}', 'Mail.Read'),
+    'subscriptions.delete': ('DELETE', '/subscriptions/{id}', 'Mail.Read'),
 }
 LINK_HOSTS = ('outlook.office.com', 'outlook.office365.com', 'outlook.live.com')
 # Right after connecting, Microsoft can refuse a fresh sign-in for a few minutes while it takes the new permissions:

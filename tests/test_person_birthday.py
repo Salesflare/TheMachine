@@ -14,6 +14,8 @@ import crm_fields  # noqa: E402
 import enrichment  # noqa: E402
 import person_birthday as pb  # noqa: E402
 import shared_graph  # noqa: E402
+import timeutil  # noqa: E402
+from pinned import pinned  # noqa: E402
 from timeutil import local_tz  # noqa: E402
 
 SAM = 'email:sam@mail.example'
@@ -42,6 +44,11 @@ class OnePlace(unittest.TestCase):
 
     def setUp(self):
         tb.Birthdays.setUp(self)
+        # A day of its own: the tests below give birthdays on set days (Dec 9, Mar 1), and on the real Dec 9 "nobody's
+        # today" would not hold
+        clock = pinned('2026-11-10T12:00:00+01:00'); clock.__enter__()
+        self.addCleanup(clock.__exit__, None, None, None)
+        self.today = timeutil.clock(local_tz()).date()
         self.person(SAM, 'Sam Rivera', 3.4, events=[self.mail('sam@mail.example', True, 3)],
                     phones=[{'value': '+15550100', 'by': 'you'}])
 
@@ -110,6 +117,25 @@ class OnePlace(unittest.TestCase):
                            (json.dumps({**info, 'phones': [{'value': '+15550100', 'by': 'you'}]}),))
             self.assertIsNone(self.page())
             self.assertIn('email:pat@mail.example', made)
+
+    def test_late_in_the_utc_evening_the_page_and_the_routine_go_by_the_owners_own_day(self):
+        # 23:53 UTC on Dec 8 is already Dec 9 in Amsterdam and still Dec 8 in Los Angeles: the routine's day is the
+        # owner's, the one the page's month and day are read against, never the UTC date
+        pat = 'email:pat@mail.example'
+        for zone, day, who in (('Europe/Amsterdam', 9, 'Sam Rivera'), ('America/Los_Angeles', 8, 'Pat Lane')):
+            with self.subTest(zone), patch.object(timeutil, 'LOCAL_TZ', timeutil.zone(zone)):
+                self.setUp()  # a fresh Machine in this zone (its cleanups put the clock back)
+                timeutil.pin(dt.datetime.fromisoformat('2026-12-08T23:53:27+00:00'))
+                self.today = timeutil.clock(local_tz()).date()
+                self.person(pat, 'Pat Lane', 3.0, events=[self.mail('pat@mail.example', True, 3)])
+                self.app.action('graph_birthday', {'node_id': SAM, 'month': 12, 'day': 9}, owner_dashboard=True)
+                with self.store.connect() as db:
+                    enrichment.offer_facts(db, [([pat], {'birthday': '--12-08'}, enrichment.RECORD)], 'google', ago(0))
+                self.assertEqual(self.today, dt.date(2026, 12, day))
+                self.assertEqual((self.page()['month'], self.page()['day']), (12, 9))
+                self.assertEqual(self.routine(self.today), [who])
+                todos, run = tb.Birthdays.morning(self)
+                self.assertEqual([t['title'] for t in todos], [f'Wish {who} a happy birthday'])
 
     def test_importers_offer_a_birthday_and_the_owners_word_stays(self):
         with self.store.connect() as db:

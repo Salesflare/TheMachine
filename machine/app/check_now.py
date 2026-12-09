@@ -5,7 +5,13 @@ import threading
 import time
 
 import check_now
+import imap_mail
+import sources
+from machine.sources import live_arrival
 LOG = logging.getLogger('personal-assistant')
+# seconds an IMAP IDLE waits before it connects again: index 0 after a clean end or while reads are held, then by
+# failures in a row
+IMAP_IDLE_BACKOFF = (60, 30, 60, 120, 300, 900)
 
 
 class CheckNowApp:
@@ -56,6 +62,16 @@ class CheckNowApp:
         if wakes is not None:
             wakes.setdefault(account_id, threading.Event()).set()
 
+    def live_arrival_worker(self):
+        """WhatsApp, Telegram and Signal: a new message in a helper's local store wakes its collector within seconds
+        (machine/sources/live_arrival.py), instead of waiting for the next round."""
+        watch = live_arrival.Watch()
+        while not self.stop.wait(live_arrival.LOOK_SECONDS):
+            try:
+                watch.look(self.config.get('accounts') or [], self.collector_wake)
+            except Exception as error:  # noqa: BLE001 - the rounds still read them
+                LOG.error('live arrival error=%s', type(error).__name__)
+
     def wake_collectors(self, wanted):
         """Check now (check_now.run): every resting collector whose account `wanted` takes reads now. Returns their ids;
         one waiting out an error, or reading already, isn't woken."""
@@ -88,6 +104,28 @@ class CheckNowApp:
         except Exception as error:  # noqa: BLE001 - the dashboard shows without it
             LOG.error('mail check view error=%s', type(error).__name__)
             return None
+
+    def imap_idler(self, account):
+        """An IMAP mailbox's new mail wakes its read at once (imap_mail.idle), for as long as the account is connected.
+        It logs in only while the account's reads work (no error waiting out its retry), so a refused password never
+        gets logins of its own; a dropped connection is opened again after IMAP_IDLE_BACKOFF. A server without IDLE
+        keeps the 5-minute reads."""
+        failures = 0
+        while not self.stop.is_set() and self.account_live(account):
+            with self.store.connect() as db:
+                held = db.execute('SELECT retry_at FROM checkpoints WHERE account_id=?', (account['id'],)).fetchone()
+            if not (held and held['retry_at']):
+                try:
+                    if imap_mail.idle(self.config, sources.credential, account, lambda: self.collector_wake(account['id']),
+                                      lambda: not self.stop.is_set() and self.account_live(account)) == 'unsupported':
+                        LOG.info('imap idle account=%s not offered: reads every few minutes', account['id'])
+                        return
+                    failures = 0
+                except Exception as error:  # noqa: BLE001 - the rounds still read it
+                    failures += 1
+                    LOG.info('imap idle account=%s error=%s', account['id'], getattr(error, 'category', type(error).__name__))
+            if self.stop.wait(IMAP_IDLE_BACKOFF[min(failures, len(IMAP_IDLE_BACKOFF) - 1)]):
+                return
 
     def check_view(self):
         try:

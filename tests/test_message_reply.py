@@ -1,17 +1,21 @@
-"""Reply (and Follow up, on the owner's own message) in the message viewer, for a message opened outside its to-do: a
-Graph timeline, Search, Last check. The viewer offers it only where a to-do can answer (the kind's send in
-machine/kinds.py, from an account still connected); the action makes the to-do New to-do would make with that message
-attached, or names the one that already has it. Nothing is drafted or sent here. No live calls or sends."""
+"""Reply (and Follow up, on the owner's own message) on a message opened outside its to-do: a Graph timeline, Search,
+Last check, an Inbox row. Reply opens a reply window right there (machine/app/message_reply.py): offered only where a
+send fits (machine/reply_target.py), To and the subject of an email reply in its thread filled in, an empty box, and a
+draft to edit only when asked for. Send keeps exactly what the window showed as a ready draft for the dashboard to
+confirm (confirm_action); no to-do waits before that. No live calls or sends."""
+import email
 import json
 import tempfile
 import unittest
 from pathlib import Path
 
 import machine.main as machine_main
+import next_actions
+from machine import reply_target
 from machine.kinds import KINDS
 from machine.owner_error import OwnerError
 
-ACCOUNTS = [{'id': 'w', 'service': 'gmail', 'boundary': 'work:Acme', 'email': 'owner@acme.example'},
+ACCOUNTS = [{'id': 'w', 'service': 'gmail', 'boundary': 'work:Acme', 'email': 'owner@acme.example', 'transport': 'gog'},
             {'id': 'wa', 'service': 'whatsapp', 'boundary': 'personal:me'}]
 
 
@@ -27,65 +31,222 @@ class MessageReply(unittest.TestCase):
         self.app = object.__new__(machine_main.App); self.app.store = self.store
         self.app.config = {'accounts': [dict(x) for x in ACCOUNTS], 'prepare_ahead': False}
         self.store.accounts = self.app.config['accounts']
+        self.prompts = []
+        self.app.ask_model = lambda config, text: (self.prompts.append(text), '{"body": "Thanks Sam, I will read it today."}')[1]
         self.store.commit_page('w', {}, [
             event('w', 'm1', 'gmail.message', '2026-10-20T09:00:00+00:00', 'Acme contract', 'Here is the contract.',
-                  **{'from': 'Sam Lee <sam@client.example>', 'to': 'owner@acme.example'}),
+                  **{'from': 'Sam Lee <sam@client.example>', 'to': 'owner@acme.example', 'message-id': '<m1@client.example>'}),
             event('w', 'm2', 'gmail.message', '2026-10-21T09:00:00+00:00', 'Re: Acme contract', 'Any news on the contract?',
-                  **{'from': 'Owner <owner@acme.example>', 'to': 'Sam Lee <sam@client.example>', 'from_me': True}),
+                  **{'from': 'Owner <owner@acme.example>', 'to': 'Sam Lee <sam@client.example>', 'from_me': True,
+                     'message-id': '<m2@acme.example>', 'references': '<m1@client.example>'}),
+            event('w', 'm3', 'gmail.message', '2026-10-21T10:00:00+00:00', 'Pilot plan', 'The plan is attached.',
+                  **{'from': 'Sam Lee <sam@client.example>', 'to': 'owner@acme.example, Lee Park <lee@client.example>',
+                     'cc': 'Theo Park <theo@north.example>, Owner <owner@acme.example>', 'message-id': '<m3@client.example>'}),
             event('w', 'cal', 'calendar.event', '2026-10-22T09:00:00+00:00', 'Contract call', 'Go through the contract.')])
         self.store.commit_page('wa', {}, [event('wa', 'wa1', 'whatsapp.message', '2026-10-18T09:00:00+00:00', 'Robin', 'Dinner Friday?',
                                                 sender_display='Robin', chat_id='3161@s.whatsapp.net', message_id='M1')])
         with self.store.connect() as db:
             self.ids = {r['source_id']: r['id'] for r in db.execute('SELECT id,source_id FROM events')}
 
-    def reply(self, source_id):
-        return self.app.action('card_reply', {'event': self.ids[source_id]}, owner_dashboard=True)
+    def window(self, source_id, **args):
+        return self.app.action('message_reply', {'event': self.ids[source_id], **args}, owner_dashboard=True)
 
-    def row(self, sid):
+    def send(self, source_id, **args):
+        return self.app.action('message_reply_send', {'event': self.ids[source_id], **args}, owner_dashboard=True)
+
+    def todos(self):
         with self.store.connect() as db:
-            return dict(db.execute('SELECT * FROM suggestions WHERE id=?', (sid,)).fetchone())
+            return [dict(r) for r in db.execute('SELECT * FROM suggestions')]
 
-    def test_the_viewer_offers_it_where_a_to_do_can_answer(self):
+    def jobs(self):
+        with self.store.connect() as db:
+            return [(r['suggestion_id'], r['status']) for r in db.execute('SELECT * FROM action_jobs')]
+
+    def test_reply_shows_only_where_a_send_fits(self):
         views = {v['event_id']: v for v in self.store.event_views(list(self.ids.values()))}
         said = {sid: views[i].get('reply') for sid, i in self.ids.items()}
-        self.assertEqual(said, {'m1': 'reply', 'm2': 'follow_up', 'wa1': 'reply', 'cal': None})
-        # the one decision: a kind offers it exactly when it has a send kind (machine/kinds.py)
+        self.assertEqual(said, {'m1': 'reply', 'm2': 'follow_up', 'm3': 'reply', 'wa1': 'reply', 'cal': None})
         self.assertIsNone(KINDS['calendar.event']['send'])
-        self.assertEqual(KINDS['whatsapp.message']['send'], 'whatsapp')
         # an account no longer connected: nothing to answer from
         self.store.accounts = [a for a in self.app.config['accounts'] if a['id'] != 'wa']
         self.assertNotIn('reply', self.store.event_views([self.ids['wa1']])[0])
+        # a message naming no one to answer (no sender address): no Reply either
+        self.assertIsNone(reply_target.target('gmail.message', 'w', {'from': 'nobody'}, 'Hi', False, ACCOUNTS))
 
-    def test_reply_makes_the_to_do_new_to_do_would_make_once(self):
-        made = self.reply('m1')
-        self.assertFalse(made['existing'])
-        card = self.row(made['id'])
-        self.assertEqual(card['owner_words'], 'Reply to Sam Lee')
-        self.assertEqual(json.loads(card['account_ids']), ['w'])  # the message's account: Work
-        self.assertEqual(json.loads(card['event_ids']), [made['event_id'], self.ids['m1']])
-        self.assertEqual(card['status'], 'pending')  # nothing drafted or sent by the tap itself
-        # a second tap, or a to-do that already had the message: that one, never a second to-do
-        again = self.reply('m1')
-        self.assertEqual((again['id'], again['existing']), (made['id'], True))
+    def test_slack_reply_and_follow_up_go_where_the_viewer_says(self):
+        # the viewer and the window read a Slack message the same way (slack_named): the owner's own in a DM is a
+        # Follow up to the DM's other person, named as the DM is; theirs a Reply to them; the owner's own channel post
+        # names no one, so neither offers it
+        self.app.config['accounts'].append({'id': 'sl', 'service': 'slack', 'boundary': 'work:Acme'})
+        self.store.owner_user_ids = {'U0OWNER001'}
+        dm = dict(channel_id='D1', channel_name='DM U09RAEFENN', conversation_type='dm')
+        self.store.commit_page('sl', {}, [
+            event('sl', 's1', 'slack.message', '2026-10-23T09:00:00+00:00', 'DM', 'Sent it over', user_id='U0OWNER001', message_ts='1.0', **dm),
+            event('sl', 's2', 'slack.message', '2026-10-23T09:05:00+00:00', 'DM', 'Got it', user_id='U09RAEFENN', message_ts='2.0', **dm),
+            event('sl', 's3', 'slack.message', '2026-10-23T09:10:00+00:00', 'general', 'Shipped', user_id='U0OWNER001', message_ts='3.0',
+                  channel_id='C1', channel_name='general')])
         with self.store.connect() as db:
-            self.assertEqual(db.execute("SELECT count(*) FROM suggestions WHERE origin='owner'").fetchone()[0], 1)
+            db.execute("INSERT INTO identity_names(identifier,name,checked_at) VALUES('slack:U09RAEFENN','Rae Fenn','2026-10-23')")
+            self.ids.update({r['source_id']: r['id'] for r in db.execute("SELECT id,source_id FROM events WHERE account_id='sl'")})
+        views = {v['event_id']: v.get('reply') for v in self.store.event_views([self.ids[s] for s in ('s1', 's2', 's3')])}
+        self.assertEqual([views[self.ids[s]] for s in ('s1', 's2', 's3')], ['follow_up', 'reply', None])
+        self.assertEqual(self.window('s1'), {'kind': 'slack', 'to': 'Rae Fenn', 'follow_up': True})
+        self.assertEqual(self.window('s2'), {'kind': 'slack', 'to': 'Rae Fenn', 'follow_up': False})
+        with self.assertRaisesRegex(OwnerError, 'can’t be answered from here'):
+            self.window('s3')
+        self.send('s1', body='Any news?')
+        [todo] = self.todos()
+        draft = json.loads(todo['next_action'])
+        self.assertEqual((draft['kind'], draft['user_id']), ('slack', 'U09RAEFENN'))  # to them, never to the owner
 
-    def test_follow_up_on_the_owners_own_message_and_a_chat_in_personal(self):
-        self.assertEqual(self.row(self.reply('m2')['id'])['owner_words'], 'Follow up with Sam Lee')
-        chat = self.row(self.reply('wa1')['id'])
-        self.assertEqual((chat['owner_words'], json.loads(chat['account_ids'])), ('Reply to Robin', ['wa']))
+    def test_the_window_opens_in_the_thread_with_an_empty_box(self):
+        self.assertEqual(self.window('m1'), {'kind': 'email', 'to': 'Sam Lee <sam@client.example>', 'follow_up': False,
+                                             'subject': 'Re: Acme contract', 'from': 'owner@acme.example',
+                                             'people': {'to': ['Sam Lee <sam@client.example>'], 'cc': [], 'all': False}})
+        self.assertEqual(self.window('m2')['subject'], 'Re: Acme contract')  # one Re:
+        self.assertTrue(self.window('m2')['follow_up'])
+        self.assertEqual(self.window('wa1'), {'kind': 'whatsapp', 'to': 'Robin', 'follow_up': False})
+        self.assertEqual((self.prompts, self.todos()), ([], []))  # opening it drafts nothing and makes no to-do
+
+    def test_draft_it_for_me_fills_the_box_and_keeps_nothing(self):
+        self.assertEqual(self.window('m1', draft=True)['body'], 'Thanks Sam, I will read it today.')
+        self.assertIn('Here is the contract.', self.prompts[0])
+        self.assertEqual(self.todos(), [])
+        self.app.ask_model = lambda config, text: 'not json'
+        with self.assertRaisesRegex(OwnerError, 'Couldn’t draft it'):
+            self.window('m1', draft=True)
+
+    def test_send_keeps_exactly_what_the_window_showed(self):
+        sent = self.send('m1', subject='Re: Acme contract', body='Thanks, reading it now.')
+        [todo] = self.todos()
+        self.assertEqual(todo['id'], sent['suggestion_id'])
+        self.assertEqual(todo['owner_words'], 'Reply to Sam Lee')
+        self.assertEqual(json.loads(todo['account_ids']), ['w'])
+        self.assertIn(self.ids['m1'], json.loads(todo['event_ids']))  # the message is its evidence
+        draft = json.loads(todo['next_action'])
+        self.assertEqual((draft['to'], draft['subject'], draft['body'], draft['in_reply_to'], draft['revision']),
+                         (['sam@client.example'], 'Re: Acme contract', 'Thanks, reading it now.', '<m1@client.example>', sent['revision']))
+        self.assertEqual(self.jobs(), [])  # nothing goes out until the window's Send is confirmed, as every draft's
+        self.store.confirm_action(sent['suggestion_id'], sent['revision'], 'tap-1', 'dashboard')
+        self.assertEqual(self.jobs(), [(sent['suggestion_id'], 'queued')])
+        chat = self.send('wa1', body='Friday works.')
+        [draft] = [json.loads(t['next_action']) for t in self.todos() if t['id'] == chat['suggestion_id']]
+        self.assertEqual((draft['kind'], draft['chat_id'], draft['body']), ('whatsapp', '3161@s.whatsapp.net', 'Friday works.'))
+
+    def test_reply_all_and_the_recipients_the_window_shows_are_the_ones_it_sends_to(self):
+        # Reply all, as a mail app's: everyone else it went to in Cc, never the owner; the window starts on it when the
+        # message had a Cc of someone else
+        people = self.window('m3')['people']
+        self.assertEqual(people, {'to': ['Sam Lee <sam@client.example>'], 'cc': ['Lee Park <lee@client.example>', 'Theo Park <theo@north.example>'],
+                                  'all': True})
+        # Send takes the chips the window shows: To, Cc and a Bcc added, each an address, into the mail's headers
+        sent = self.send('m3', subject='Re: Pilot plan', body='Looks good.', to=people['to'], cc=people['cc'][1:], bcc=['ops@acme.example'])
+        [draft] = [json.loads(t['next_action']) for t in self.todos() if t['id'] == sent['suggestion_id']]
+        self.assertEqual((draft['to'], draft['cc'], draft['bcc']), (['sam@client.example'], ['theo@north.example'], ['ops@acme.example']))
+        mail = email.message_from_bytes(next_actions.mime_bytes(draft, {'rfc_message_id': '<id@x>'}))
+        self.assertEqual((mail['To'], mail['Cc']), ('sam@client.example', 'theo@north.example'))
+        # the message answered quoted under the reply, as Gmail quotes it: "On <date>, <name> wrote:" over it
+        self.assertRegex(draft['quote']['wrote'], r'^On \w{3}, \w{3} \d{1,2}, \d{4} at \d\d:\d\d, Sam Lee <sam@client\.example> wrote:$')
+        text, page = (part.get_payload(decode=True).decode().replace('\r\n', '\n') for part in mail.walk() if part.get_content_maintype() == 'text')
+        said = [line for line in draft['quote']['text'].splitlines() if line.strip()]
+        self.assertTrue(said)
+        self.assertIn('Looks good.\n', text)
+        self.assertIn(draft['quote']['wrote'] + '\n' + '\n'.join(('> ' + line).rstrip() for line in draft['quote']['text'].strip().splitlines()), text)
+        self.assertIn('<blockquote class="gmail_quote"', page)
+        self.assertLess(page.index('Looks good.'), page.index('gmail_quote'))
+        # Reply: no Cc
+        sent = self.send('m3', subject='Re: Pilot plan', body='Thanks.', to=people['to'], cc=[])
+        [draft] = [json.loads(t['next_action']) for t in self.todos() if t['id'] == sent['suggestion_id']]
+        self.assertEqual((draft['to'], draft.get('cc') or []), (['sam@client.example'], []))
+        # every chip taken out of To, or none an address: refused, nothing kept
+        for to in ([], ['not an address']):
+            with self.assertRaisesRegex(OwnerError, 'Add who it goes to first'):
+                self.send('m3', subject='Re: Pilot plan', body='Hi', to=to)
+        self.assertEqual(len(self.todos()), 2)
 
     def test_what_nothing_answers_is_refused(self):
         with self.assertRaisesRegex(OwnerError, 'can’t be answered from here'):
-            self.reply('cal')
+            self.window('cal')
         with self.assertRaisesRegex(OwnerError, 'can’t be answered from here'):
-            self.app.action('card_reply', {'event': 999999}, owner_dashboard=True)
+            self.app.action('message_reply', {'event': 999999}, owner_dashboard=True)
         with self.assertRaises(ValueError):
-            self.app.action('card_reply', {'event': 'x'}, owner_dashboard=True)
-        with self.assertRaises(OwnerError):  # the owner's own, from their dashboard only
-            self.app.action('card_reply', {'event': self.ids['m1']}, owner_dashboard=False)
-        with self.store.connect() as db:
-            self.assertEqual(db.execute('SELECT count(*) FROM suggestions').fetchone()[0], 0)
+            self.app.action('message_reply', {'event': 'x'}, owner_dashboard=True)
+        for name in ('message_reply', 'message_reply_send'):  # the owner's own, from their dashboard only
+            with self.assertRaises(OwnerError):
+                self.app.action(name, {'event': self.ids['m1'], 'body': 'Hi'}, owner_dashboard=False)
+        with self.assertRaisesRegex(OwnerError, 'Write the message first'):
+            self.send('m1', subject='Re: Acme contract', body='  ')
+        with self.assertRaisesRegex(OwnerError, 'Add a subject first'):
+            self.send('m1', subject='', body='Hi')
+        self.assertEqual(self.todos(), [])
+
+
+CHANNELS = [  # (account, service, kind, metadata of the conversation, [(minutes ago, from the owner, text)])
+    ('w', 'gmail', 'gmail.message', {'thread_id': 'T1', 'cc': 'Theo Park <theo@north.example>'}, [(90, False, 'Could you send the quote for the booth?'), (60, True, 'Sent it this morning, see the attachment.')]),
+    ('wa', 'whatsapp', 'whatsapp.message', {'chat_id': '3161@s.whatsapp.net', 'chat_name': 'Cleo Ortiz'},
+     [(80, False, 'Did you think about the garden layout?'), (70, True, 'ha yes, I thought about that')]),
+    ('li', 'linkedin', 'linkedin.message', {'conversation_id': 'li-1', 'chat_name': 'Sam Lee'},
+     [(120, True, 'Thanks for connecting, Sam.'), (50, False, 'Happy to talk next week about the pilot.')]),
+    ('tg', 'telegram', 'telegram.message', {'chat_id': '7001', 'chat_kind': 'private', 'chat_name': 'Ivo Lark'},
+     # a long chat: the window shows what is around the last message, and older ones as it's scrolled up
+     [(75 - i, i % 3 == 0, f'Planning note {i + 1}') for i in range(28)] + [(45, False, 'Are we still on for Friday?'), (44, False, 'I can bring the projector')]),
+    ('sg', 'signal', 'signal.message', {'chat_id': 'sig-1', 'chat_kind': 'private', 'chat_name': 'Nell Ortiz'},
+     [(40, False, 'The keys are under the mat'), (39, True, 'Perfect, thanks!')]),
+    ('tm', 'teams', 'teams.message', {'chat_id': '19:abc@thread.v2', 'chat_kind': 'oneOnOne', 'chat_name': 'Kai Moreno'},
+     [(35, True, 'Can you review the deck?'), (30, False, 'Reviewed, two small notes in the doc.')]),
+    ('sl', 'slack', 'slack.message', {'channel_id': 'D1', 'channel_name': 'DM U09RAEFENN', 'conversation_type': 'dm'},
+     [(25, False, 'Is the build out?'), (20, True, 'Yes, it went out an hour ago')]),
+]
+NAMES = {'w': 'Mila Under', 'wa': 'Cleo Ortiz', 'li': 'Sam Lee', 'tg': 'Ivo Lark', 'sg': 'Nell Ortiz', 'tm': 'Kai Moreno', 'sl': 'Rae Fenn'}
+
+
+def dump_channels(folder, now='2026-12-08T15:00:00+00:00'):
+    """A conversation on every channel The Machine sends on, as the dashboard reads it for Reply and Follow up: the
+    Inbox page (api/inbox), each row's message opened (api/originals?event=) and its reply window (message_reply), all
+    from the real handlers. test_reply_channels_dashboard.mjs reads it. All names and messages are made up."""
+    import datetime as dt
+    from test_message_context import asked
+    at = lambda m: (dt.datetime.fromisoformat(now) - dt.timedelta(minutes=m)).isoformat()
+    owner = 'owner@acme.example'
+    store = machine_main.Store(Path(folder) / 'e.sqlite')
+    app = object.__new__(machine_main.App)
+    app.store = store
+    app.config = {'accounts': [{'id': x, 'service': s, 'boundary': 'work:Acme', **({'email': owner, 'transport': 'gog'} if s == 'gmail' else {})}
+                               for x, s, *_ in CHANNELS] + [{'id': 'ic', 'service': 'intercom', 'boundary': 'work:Acme'}],
+                  'inbox': True, 'database': str(Path(folder) / 'e.sqlite')}
+    store.accounts = app.config['accounts']
+    store.owner_user_ids = {'U0OWNER001'}
+    for account, _, kind, base, said in CHANNELS:
+        name = NAMES[account]
+        rows = []
+        for i, (ago, me, text) in enumerate(said):
+            if kind == 'gmail.message':
+                meta = {**base, 'from': f'Owner <{owner}>' if me else f'{name} <mila@north.example>', 'to': f'{name} <mila@north.example>' if me else owner,
+                        'labels': ['SENT'] if me else ['INBOX'], 'message-id': f'<{account}{i}@x.example>'}
+                title = ('Re: ' if i else '') + 'Booth quote'
+            elif kind == 'slack.message':
+                meta = {**base, 'user_id': 'U0OWNER001' if me else 'U09RAEFENN', 'message_ts': f'{i + 1}.0'}
+                title = 'DM'
+            else:
+                meta = {**base, 'from_me': me, 'sender_display': '' if me else name, 'message_id': f'{account}{i}'}
+                title = name
+            rows.append(event(account, f'{account}{i}', kind, at(ago), title, text, **meta))
+        store.commit_page(account, {}, rows)
+    store.commit_page('ic', {}, [event('ic', 'ic0', 'intercom.conversation', at(15), 'Billing question', 'Dana Fox: Can I change my plan mid-month?',
+                                       conversation_id='ic-1', contact_name='Dana Fox', from_name='Dana Fox', last_author_type='user')])
+    with store.connect() as db:
+        db.execute("INSERT INTO identity_names(identifier,name,checked_at) VALUES('slack:U09RAEFENN','Rae Fenn','2026-12-08')")
+    inbox_page = json.loads(json.dumps(app.inbox_page({})))
+    ids = [r['id'] for r in inbox_page['items']]
+    found = {f'event={i}': asked(app, f'event={i}')[1] for i in ids}
+    for i in ids:  # scrolled up: older ones, page by page, as the window asks for them
+        query, around = f'event={i}', found[f'event={i}']['around']
+        while around and around.get('earlier'):
+            query = f'event={i}&before={next(o["event_id"] for o in around["before"] if o.get("event_id") is not None)}'
+            found[query] = asked(app, query)[1]
+            around = found[query]['around']
+    return json.dumps({'inbox': inbox_page, 'originals': found,
+                       'reply': {i: app.action('message_reply', {'event': i}, owner_dashboard=True) for i in ids}})
 
 
 if __name__ == '__main__':

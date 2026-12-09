@@ -28,6 +28,7 @@ import graph_board_reviews
 import graph_show
 import graph_updates
 import learned_skills
+import linkedin_welcome
 import mail_senders
 import note_history
 import person_summary
@@ -146,15 +147,22 @@ def delete_person_everywhere(store, config, node_id, workspace=None):
     earlier versions of their to-dos, procedures waiting for a check, and the lines of the agent's memory notes that
     name them. The owner's Delete permanently and a restore that applies a later deletion (backup.py) both use it."""
     with store.connect() as db:
+        welcomed = linkedin_welcome.whose(db, node_id)  # read while the Graph still knows their LinkedIn profile
         done = graph.delete_person(db, node_id, config, now())
+        welcome_sends = linkedin_welcome.forget(db, welcomed, done['needles'])  # nor the LinkedIn welcome's row, steps and texts for them
         memory_use.forget_person(db, done['needles'])  # the log of what prompts read never keeps their address
         proposals.person_gone(db, lambda text: graph.mentions(text, done['needles']))  # nor earlier versions of their to-dos
         result_files.forget_mentions(db, lambda text: graph.mentions(text, done['needles']))  # nor a kept Do it result file
         learned_skills.forget(db)  # nor a procedure that still waits for its check
         note_history.forget_mentions(db, lambda text: graph.mentions(text, done['needles']))  # nor a kept version of USER.md or MEMORY.md
         gone = graph.forgotten(db)
+        # the reader's send log goes by their own keys only; owed, as salted hashes, when the reader can't run
+        sends = linkedin_welcome.send_keys(welcome_sends, welcomed['slugs'], () if welcomed['slugs'] or welcomed['conversations'] else done['needles'])
+        owed_sends = linkedin_welcome.owed_keys(forgotten_people.salt(db, create=True), sends) if _has_salt(db) else set()
     notes = forget_in_notes((workspace or WORKSPACE) / 'memory', done.pop('needles'))
-    removed, missed = forget_in_chats(config, gone)
+    removed, missed = forget_in_chats(config, gone, linkedin=sends)
+    if LINKEDIN_SENDS in missed:
+        missed += sorted(owed_sends)
     if missed:
         with store.connect() as db:
             forgotten_people.owe_chats(db, missed)
@@ -169,9 +177,10 @@ def retry_chats(store, config):
         owed = forgotten_people.chats_owed(db)
         before = forgotten_people.people_now(db) if owed else None
         gone = graph.forgotten(db) if owed else None
+        salt = forgotten_people.salt(db) if owed and _has_salt(db) else None
     if not owed:
         return 0
-    removed, missed = forget_in_chats(config, gone, owed)
+    removed, missed = forget_in_chats(config, gone, owed, salt=salt)
     with store.connect() as db:
         forgotten_people.settle_chats(db, owed, missed, before)
     return removed
@@ -179,13 +188,20 @@ def retry_chats(store, config):
 
 # The chat mirrors' own stores (one per account), the prefix of their people's identifiers in the Graph
 CHAT_STORES = {'telegram': (telegram_store, 'tg:'), 'signal': (signal_store, 'sig:')}
+LINKEDIN_SENDS = linkedin_welcome.SENDS_OWED  # owed like a chat store's account when the LinkedIn reader can't be run,
+# with the person's own keys as salted hashes next to it (linkedin_welcome.owed_keys)
 
 
-def forget_in_chats(config, gone, only=None):
+def _has_salt(db):
+    return bool(db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='forgotten_salt'").fetchone())
+
+
+def forget_in_chats(config, gone, only=None, linkedin=(), salt=None):
     """Delete permanently in the stores the Telegram and Signal mirrors keep: every person there whose identifier
     the Machine now keeps out (gone, graph.forgotten) loses their chats and messages, and the mirror keeps nothing new
-    from them (chat_forgotten.py). only: these account ids. A store that can't be opened is logged and owed
-    (retry_chats). Returns (how many messages went, the account ids of the stores it could not open)."""
+    from them (chat_forgotten.py). Then the LinkedIn reader's send log (linkedin_welcome.forget_sends; linkedin: the
+    person's own keys, linkedin_welcome.send_keys; on a retry the owed ones in `only`, hashed with salt). only: these account ids. A store that can't be opened
+    is logged and owed (retry_chats). Returns (how many messages went, the account ids of the stores it could not open)."""
     removed, missed = 0, []
     for account in (config or {}).get('accounts') or ():
         found = CHAT_STORES.get(account.get('service')) if isinstance(account, dict) else None
@@ -201,6 +217,11 @@ def forget_in_chats(config, gone, only=None):
         except (sqlite3.Error, OSError) as error:
             LOG.warning('Delete permanently could not reach the %s store of %s yet: %s', account.get('service'), account.get('id'), type(error).__name__)
             missed.append(account.get('id'))
+    sends = [o for o in only or () if str(o) == LINKEDIN_SENDS or str(o).startswith(LINKEDIN_SENDS + ':')]
+    if only is None or sends:  # the LinkedIn reader's own send log: who each send went to, and its text
+        if linkedin_welcome.forget_sends(config, gone, linkedin, salt, sends) is None:
+            LOG.warning('Delete permanently could not reach the LinkedIn send log yet')
+            missed += sends if only is not None else [LINKEDIN_SENDS]
     return removed, missed
 
 
@@ -694,19 +715,23 @@ class GraphActionsApp:
         here (graph_setup.unchanged: the database's change counters, the config and the owner's Fleets), for up to
         GRAPH_KEEP_SECONDS, after which a build counts the time gone by: {'skipped': True}."""
         args = (self.config, now(), self.fleet_addresses(), self.fleet_circles())
-        inputs = hashlib.blake2b(json.dumps([args[0], args[2], args[3]], sort_keys=True, default=_plain).encode(), digest_size=16).digest()
+        saved = getattr(self, 'config_path', None)  # each try builds from the owner config.json has (graph_setup.build)
+        inputs = _inputs(args, graph_setup.owner_config(args[0], saved)[1])
         kept = self.__dict__.get('graph_mark')
         if keep and kept and kept[0] == inputs and time.monotonic() - kept[2] < GRAPH_KEEP_SECONDS:
             with self.store.connect() as db:
                 if graph_setup.unchanged(db, kept[1]):
                     return {'skipped': True}
         self.graph_mark = None
-        built = graph_apart.run(self.store, *args, history=True, lock_last=lock_last) if apart else None
+        # each try in a child of its own, which reads config.json's owner itself: the same tries as here
+        built = graph_setup.build(None, *args, True, lock_last, run=lambda locked: graph_apart.run(
+            self.store, *args, history=True, lock_last=locked, tries=0 if locked else 1, saved=saved)) if apart else None
         if built is None:
             with self.store.connect() as db:
                 db.isolation_level = None  # graph.build runs its own transaction
-                built = graph.build(db, *args, history=True, lock_last=lock_last)
-        self.graph_mark = (inputs, built.get('mark'), time.monotonic()) if isinstance(built, dict) else None
+                built = graph.build(db, *args, history=True, lock_last=lock_last, saved=saved)
+        # the owner the published try built from: never the one from before its retries
+        self.graph_mark = (_inputs(args, built.get('identity')), built.get('mark'), time.monotonic()) if isinstance(built, dict) else None
         return built
 
     def graph_event_lines(self, event_ids, keep_order=False):
@@ -908,6 +933,10 @@ class GraphActionsApp:
                     self.gbrain_after_build = True
                 self.graph_dirty.set()
                 self.stop.wait(GRAPH_RETRY_SECONDS)
+            except graph_apart.Stopped as stopped:
+                if not (stopped.shutdown or self.stop.is_set()):  # the service stopping took the child with it: no error
+                    LOG.error('graph error=%s signal=%s', type(stopped).__name__, stopped.signal)  # Killed: out of memory
+                wait = 1800
             except Exception as error:
                 LOG.error('graph error=%s', type(error).__name__)
                 wait = 1800
@@ -1519,3 +1548,9 @@ class GraphActionsApp:
         """The owner's calling code (32), for a number in the Graph kept without its own; None when unknown."""
         region = crm_fixes.region_of({'country': self.config.get('country'), 'timezone': self.config.get('timezone') or getattr(local_tz(), 'key', '')})
         return crm_fixes.CALLING.get(region or '')
+
+
+def _inputs(args, identity):
+    """What graph_build's keep compares: the config but its owner (whose digest, identity, is config.json's), the Fleets."""
+    rest = {k: v for k, v in args[0].items() if k not in graph_setup.IDENTITY}
+    return hashlib.blake2b(json.dumps([rest, args[2], args[3], identity], sort_keys=True, default=_plain).encode(), digest_size=16).digest()

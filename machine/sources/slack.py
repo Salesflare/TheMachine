@@ -799,8 +799,9 @@ def slack_named_out(db, value):
 def slack_named(db, rows):
     """Slack messages with their sender's name (sender_display), a DM's other person and everyone they mention by name
     (title, body), as a WhatsApp message carries its sender: for the review, its earlier-in-conversation lines,
-    preparations and the dashboard. Never a member id: one no name is known for is "someone on Slack". Other rows stay
-    as they are."""
+    preparations and the dashboard. Never a member id: one no name is known for is "someone on Slack". A DM keeps its
+    other person's id in dm_user_id, where a follow-up on the owner's own message goes (machine/reply_target.py).
+    Other rows stay as they are."""
     slack = [r for r in rows if r.get('kind') == 'slack.message']
     if not slack:
         return rows
@@ -817,6 +818,8 @@ def slack_named(db, rows):
         m = dict(meta[id(r)])
         if names.get(m.get('user_id')) and not m.get('sender_display'):
             m['sender_display'] = names[m['user_id']]
+        if graph.slack_dm_user(m):  # a DM's other person, kept by id once the name stands in its channel's
+            m['dm_user_id'] = graph.slack_dm_user(m)
         if m.get('channel_name'):
             m['channel_name'] = graph.slack_text_named(m['channel_name'], names)
         title = r.get('title')

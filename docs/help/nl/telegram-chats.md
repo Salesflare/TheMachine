@@ -1,53 +1,53 @@
 ---
 title: Telegram-chats
 area: connections
-summary: Je Telegram-chats en kleine groepen, gelezen als een apparaat van je eigen account. Antwoordt pas na je goedkeuring.
+summary: Je Telegram-chats en kleine groepen lezen als apparaat van je eigen account. Berichten worden pas verstuurd nadat je ze hebt goedgekeurd.
 covers: connector:telegram
 code: onboarding.py, telegram_mirror.py, telegram_store.py, next_actions.py
-translated: da17aef29a380002
+translated: 2ef46f47031fad61
 ---
-## Wat hij leest
+## Wat wordt gelezen
 
-Je privéchats en groepen tot 50 mensen, als ingelogd apparaat van je eigen Telegram-account, zoals Telegram Desktop. Bij het koppelen leest hij de laatste 7 dagen, daarna wat er binnenkomt.
+Je privéchats en groepen met maximaal 50 mensen, als ingelogd apparaat van je eigen Telegram-account, net als Telegram Desktop. Bij het koppelen worden de laatste 7 dagen gelezen en daarna nieuwe berichten. Een nieuw bericht staat binnen ongeveer 15 seconden op je Machine.
 
-Kanalen, bots, Bewaarde berichten en de eigen servicemeldingen van Telegram leest hij nooit. Gedempte en gearchiveerde chats slaat hij ook over.
+Kanalen, bots, Opgeslagen berichten en serviceberichten van Telegram worden nooit gelezen. Chats met meldingen uit en gearchiveerde chats worden ook overgeslagen.
 
-Je gelezen- en onlinestatus blijft ongemoeid: niets wordt als gelezen gemarkeerd, en je telefoon toont nieuwe berichten nog steeds als nieuw.
+Je leesstatus en onlinestatus blijven ongewijzigd: niets wordt als gelezen gemarkeerd en je telefoon toont nieuwe berichten nog steeds als nieuw.
 
-Dit staat los van [Telegram](telegram.md), waar je eigen bot je je to-do's stuurt.
+Dit staat los van [Telegram](telegram.md), waar je eigen bot je to-do's stuurt.
 
-## Wat hij kan versturen
+## Wat kan worden verstuurd
 
-Een tekst in een chat die al bestaat, pas nadat je die op de to-do goedkeurt. Berichten gaan er één voor één uit, met een pauze ertussen.
+Een tekstbericht in een bestaande chat, maar alleen nadat je het op de to-do hebt goedgekeurd. Berichten worden één voor één verstuurd, met een pauze ertussen.
 
-Kwam een to-do binnen via e-mail maar praat je met die persoon op Telegram, zeg dat dan in de chat van de to-do. The Machine vindt je bestaande chat met die persoon en zet het concept om naar Telegram, zodat je het kunt nakijken en versturen. Hij begint nooit een nieuwe chat.
+Kwam een to-do per e-mail binnen, maar praat je met die persoon via Telegram? Laat dat dan weten in de chat van de to-do. The Machine zoekt je bestaande chat met die persoon en zet het concept om naar Telegram, zodat je het kunt bekijken en versturen. Er wordt nooit een nieuwe chat gestart.
 
 ## Koppelen
 
 1. Open in het dashboard **Koppelingen**, dan **Chat**, en kies Telegram-chats.
-2. Kies **Scan een QR-code met Telegram op een ander apparaat**.
-3. Open op je telefoon in Telegram Instellingen, Apparaten, **Link Desktop Device**, en scan de code.
-4. Heeft je account een cloudwachtwoord, typ het dan als erom gevraagd wordt. Het gaat naar Telegram en wordt nooit bewaard.
+2. Kies **Een QR-code scannen met Telegram op een ander apparaat**.
+3. Open op je telefoon Telegram en ga naar Instellingen, Apparaten, **Desktopapparaat koppelen**. Scan daarna de code.
+4. Heeft je account een cloudwachtwoord? Vul het dan in wanneer daarom wordt gevraagd. Het wordt naar Telegram gestuurd en nooit opgeslagen.
 
-Op een telefoon begint het formulier met **Een code voor je telefoonnummer ontvangen**, omdat je een QR-code niet vanaf hetzelfde scherm kunt scannen. Het formulier zegt waar Telegram de code heen stuurde: naar je Telegram-app op een ander apparaat, per sms of naar je inlog-e-mail. Geen code? Druk op **Code opnieuw versturen**.
+Op een telefoon staat **Een code voor je telefoonnummer aanvragen** bovenaan het formulier, omdat je vanaf hetzelfde scherm geen QR-code kunt scannen. Je ziet waar Telegram de code naartoe heeft gestuurd: de Telegram-app op een ander apparaat, een sms of je e-mailadres voor logins. Geen code ontvangen? Druk op **Code opnieuw versturen**.
 
 Op je eigen computer heb je ook een eigen Telegram-app-ID nodig. Maak er een aan op [my.telegram.org](https://my.telegram.org), onder API development tools, en vul de api_id en api_hash in het formulier in.
 
-Of voer `assistant connect telegram` uit in een terminal en scan de code die daar verschijnt.
+Of voer `assistant connect telegram` uit in een terminal en scan de code die daar wordt getoond.
 
-## Als hij stopt
+## Als de verbinding wegvalt
 
-- **Uitgelogd bij Telegram**: Telegram heeft de login van dit apparaat beëindigd, of je hebt het uitgelogd op je telefoon. Druk op **Opnieuw koppelen** in **Koppelingen**.
-- **Telegram accepteert de app-ID niet meer**: Telegram accepteert de app-ID die deze Machine gebruikt niet meer. Er wordt niets gelezen of verstuurd tot je op **Opnieuw koppelen** drukt en een eigen app-ID toevoegt.
+- **Uitgelogd bij Telegram**: Telegram heeft de login van dit apparaat beëindigd, of je hebt het apparaat uitgelogd op je telefoon. Druk in **Koppelingen** op **Opnieuw koppelen**.
+- **Telegram accepteert de app-ID niet meer**: Telegram accepteert de app-ID die deze Machine gebruikt niet meer. Er wordt niets gelezen of verstuurd totdat je op **Opnieuw koppelen** drukt en een eigen app-ID toevoegt.
 
-Telegram kan logins van apps zoals The Machine beperken of beëindigen.
+Telegram kan logins vanuit apps zoals The Machine beperken of beëindigen.
 
-## Foto's
+## Profielfoto's
 
-The Machine vraagt Telegram om de profielfoto's van mensen in je Graph die er geen hebben, maximaal 50 per dag, via dezelfde login die je chats leest, en alleen voor mensen uit chats die hij leest. Er wordt niets naar hen verstuurd. Wie de eigen foto voor je verbergt, blijft zonder foto.
+The Machine vraagt Telegram om profielfoto's van mensen in je Graph die er nog geen hebben, maximaal 50 per dag. Dat gebeurt via dezelfde login waarmee je chats worden gelezen, en alleen voor mensen in chats die worden gelezen. Er wordt niets naar hen verstuurd. Wie de foto voor jou verbergt, blijft zonder foto.
 
 ## Verwijderen
 
-**Koppelingen**, open Telegram-chats, **Details**, dan **Ontkoppelen**. Je Machine logt zichzelf uit bij Telegram en verwijdert wat hij voor Telegram bewaarde.
+Ga naar **Koppelingen**, open Telegram-chats en kies **Details**. Druk daarna op **Ontkoppelen**. Je Machine logt zichzelf uit bij Telegram en verwijdert de gegevens die voor Telegram zijn bewaard.
 
-Of beëindig het op je telefoon: open in Telegram Instellingen, Apparaten, tik op The Machine en beëindig de sessie.
+Je kunt de sessie ook op je telefoon beëindigen: open Telegram, ga naar Instellingen, Apparaten, tik op The Machine en beëindig de sessie.

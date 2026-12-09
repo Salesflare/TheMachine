@@ -17,6 +17,14 @@
     </style>
 
 
+    <!-- Record meeting (RecordActivity): the dashboard's page color, light or dark with the phone -->
+    <style name="AppTheme.Record" parent="Theme.AppCompat.DayNight">
+        <item name="colorPrimary">@color/machine_bg</item>
+        <item name="colorPrimaryDark">@color/machine_bg</item>
+        <item name="colorAccent">@color/colorAccent</item>
+        <item name="android:windowBackground">@color/machine_bg</item>
+    </style>
+
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
         <item name="android:background">@drawable/splash</item>
     </style>

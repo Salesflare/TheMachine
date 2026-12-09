@@ -1,0 +1,297 @@
+"""The Inbox (machine/app/inbox.py, behind the `inbox` flag): every mail and chat thread, newest first, with what came of
+it (its to-do, Answered, Waiting on them for N days, No action and the check's reason), paged by the newest message's
+time, with Waiting on me / Waiting on them, a channel and Work or Personal. Off by default: no tab, and api/inbox
+answers nothing. Mail no person wrote, spam and a teammate's shared messages never show. A fake review drives the real
+begin_analysis, suggest and finish_analysis; no model and nothing is sent. Every name and address is made up."""
+import datetime as dt
+import importlib.util
+import tempfile
+import unittest
+from pathlib import Path
+
+from seams import patch_everywhere
+
+from machine.app import inbox
+from machine.store import review
+
+spec = importlib.util.spec_from_file_location('inbox_assistant', Path(__file__).parent.parent.joinpath('assistant.py'))
+a = importlib.util.module_from_spec(spec); spec.loader.exec_module(a)
+NOW = dt.datetime(2026, 11, 9, 15, 11, tzinfo=dt.timezone.utc)
+OWNER = 'owner@lumen.example'
+ACCOUNTS = [{'id': 'work', 'service': 'gmail', 'boundary': 'work:Lumen', 'email': OWNER, 'transport': 'gog'}, {'id': 'home', 'service': 'whatsapp', 'boundary': 'personal'}]
+counter = iter(range(1, 10**6))
+
+
+def mail(sender, title, thread, minutes_ago=30, to=OWNER, labels=('INBOX',), **meta):
+    n = next(counter)
+    return {'account_id': 'work', 'source_id': f'm{n}', 'kind': 'gmail.message', 'occurred_at': (NOW - dt.timedelta(minutes=minutes_ago)).isoformat(),
+            'title': title, 'body': 'Body text.', 'deleted': False,
+            'metadata': {'from': sender, 'to': to, 'labels': list(labels), 'message-id': f'<{n}@x.example>', 'thread_id': thread, **meta}}
+
+
+def chat(text, chat_id, minutes_ago=30, kind='whatsapp.message', account='home', **meta):
+    n = next(counter)
+    return {'account_id': account, 'source_id': f'c{n}', 'kind': kind, 'occurred_at': (NOW - dt.timedelta(minutes=minutes_ago)).isoformat(),
+            'title': 'Chat', 'body': text, 'deleted': False, 'metadata': {'chat_id': chat_id, **meta}}
+
+
+class Inbox(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory(); self.addCleanup(self.temp.cleanup)
+        self.store = a.Store(Path(self.temp.name) / 'events.sqlite')
+        clock = patch_everywhere(a, 'now', lambda: NOW.isoformat())
+        clock.start(); self.addCleanup(clock.stop)
+
+    def add(self, *events):
+        for e in events:
+            self.store.commit_page(e['account_id'], {}, [e])
+        with self.store.connect() as db:
+            return [db.execute('SELECT id FROM events WHERE source_id=?', (e['source_id'],)).fetchone()[0] for e in events]
+
+    def page(self, **args):
+        with self.store.connect() as db:
+            return inbox.page(db, ACCOUNTS, [OWNER], current=NOW, **args)
+
+    def rows(self, **args):
+        return {r['what']: r for r in self.page(**args)['items']}
+
+    def test_each_thread_shows_once_with_what_came_of_it(self):
+        asked, answered, late, todo, why, bare, news, spam, wa, fleet = self.add(
+            mail('Mila Under <mila@north.example>', 'Pricing for our team', 'pricing', minutes_ago=50),
+            mail(f'Owner <{OWNER}>', 'Re: Pricing for our team', 'pricing', minutes_ago=40, to='Mila Under <mila@north.example>', labels=('SENT',)),
+            mail(f'Owner <{OWNER}>', 'Proposal', 'proposal', minutes_ago=60 * 24 * 5, to='Rae Fenn <rae@delta.example>', labels=('SENT',)),
+            mail('Yara Oak <yara@salt.example>', 'Contract', 'contract', minutes_ago=20),
+            mail('Robin Vale <robin@acme.example>', 'Re: Trial seats', 'seats', minutes_ago=10),
+            mail('Sam Ridge <sam@ridge.example>', 'Hello', 'hello', minutes_ago=5),
+            mail('Tools Weekly <news@digest.example>', 'This week in tools', 'news', labels=('INBOX', 'CATEGORY_PROMOTIONS')),
+            mail('Prize Desk <win@prize.example>', 'You won', 'spam', labels=('SPAM',)),
+            chat('Bringing snacks on Friday', 'g1', minutes_ago=15, sender_display='Ivo Lark'),
+            chat('Shared by a teammate', 'f1', kind='fleet.message', account='work'))
+        claim = self.store.begin_analysis(['work'], 120)  # the chat waits for the next check
+        made = self.store.suggest('work:contract', 'Send Yara the signed contract', 'They sent the contract.', [todo])
+        self.store.finish_analysis(claim['analysis_id'], 'One to-do.', no_todo=[
+            {'event_id': why, 'why': 'Only cc’d, Robin is answering'}, {'event_id': bare, 'why': 'No action.'}])
+        got = self.page()
+        self.assertEqual([r['id'] for r in got['items']], [bare, why, wa, todo, answered, late])  # newest first, one per thread
+        self.assertNotIn(asked, [r['id'] for r in got['items']])  # the thread shows by its newest message
+        self.assertTrue({news, spam, fleet}.isdisjoint(r['id'] for r in got['items']))  # no person wrote it, spam, a teammate's
+        self.assertIsNone(got['next'])
+        self.assertEqual(got['channels'], [['email', 'Email'], ['whatsapp', 'WhatsApp']])
+        rows = self.rows()
+        self.assertEqual(rows['Re: Pricing for our team'], {**rows['Re: Pricing for our team'], 'state': 'answered', 'who': 'Mila Under', 'mine': True})
+        self.assertEqual({k: rows['Proposal'][k] for k in ('state', 'days', 'who', 'reply')}, {'state': 'them', 'days': 5, 'who': 'Rae Fenn', 'reply': 'follow_up'})
+        # every row a send can answer has its action, its to-do's too: Follow up where the owner wrote last
+        self.assertEqual(rows['Re: Pricing for our team']['reply'], 'follow_up')
+        self.assertEqual({k: rows['Contract'][k] for k in ('state', 'todo', 'title', 'reply', 'who')},
+                         {'state': 'todo', 'todo': made['id'], 'title': 'Send Yara the signed contract', 'reply': 'reply', 'who': 'Yara Oak'})
+        self.assertEqual({k: rows['Re: Trial seats'][k] for k in ('state', 'why', 'reply')}, {'state': 'none', 'why': 'Only cc’d, Robin is answering', 'reply': 'reply'})
+        self.assertEqual({k: rows['Bringing snacks on Friday'][k] for k in ('mine', 'reply')}, {'mine': False, 'reply': 'reply'})  # Not checked yet
+        self.assertNotIn('why', rows['Hello'])  # quality or nothing: a two-word label is no reason
+        self.assertEqual({k: rows['Bringing snacks on Friday'][k] for k in ('state', 'who', 'channel')}, {'state': 'unchecked', 'who': 'Ivo Lark', 'channel': 'whatsapp'})
+
+        # a reply is expected: an open to-do, or a message to the owner no check has read yet; a check's no action is not
+        self.assertEqual([r['id'] for r in self.page(show='me')['items']], [wa, todo])
+        self.assertEqual([r['id'] for r in self.page(show='them')['items']], [late])
+        self.assertEqual([r['id'] for r in self.page(channel='whatsapp')['items']], [wa])
+        self.assertEqual([r['id'] for r in self.page(area='personal')['items']], [wa])
+        self.assertNotIn('channels', self.page(cursor=f'{NOW.isoformat()}|999999'))  # only the first page lists them
+
+    def test_a_done_to_do_shows_as_done_until_a_newer_message(self):
+        first, = self.add(mail('Yara Oak <yara@salt.example>', 'Invoice', 'inv', minutes_ago=50))
+        claim = self.store.begin_analysis(['work'], 120)
+        made = self.store.suggest('work:inv', 'Pay the invoice', 'Due Friday.', [first])
+        self.store.finish_analysis(claim['analysis_id'], 'One to-do.', no_todo=[])
+        with self.store.connect() as db:
+            db.execute("UPDATE suggestions SET status='completed' WHERE id=?", (made['id'],))
+        self.assertEqual({k: self.rows()['Invoice'][k] for k in ('state', 'todo')}, {'state': 'done', 'todo': made['id']})
+        self.add(mail('Yara Oak <yara@salt.example>', 'Re: Invoice', 'inv', minutes_ago=5))
+        self.assertEqual(self.rows()['Re: Invoice']['state'], 'unchecked')  # what came after has not been read yet
+
+    def test_pages_walk_every_thread_once_and_stay_bounded(self):
+        self.add(*[mail(f'P{i} <p{i}@x.example>', f'Note {i}', f't{i % 40}', minutes_ago=i) for i in range(120)])
+        seen, cursor, pages = [], '0', 0
+        while cursor is not None:
+            got = self.page(cursor=cursor)
+            self.assertLessEqual(len(got['items']), inbox.PAGE)
+            seen += [r['what'] for r in got['items']]
+            cursor, pages = got['next'], pages + 1
+        self.assertEqual(seen, [f'Note {i}' for i in range(40)])  # each thread once, by its newest message
+        self.assertEqual(pages, 2)
+        with self.assertRaises(ValueError):
+            self.page(cursor='nope')
+        with self.assertRaises(ValueError):
+            self.page(show='everyone')
+        self.assertEqual(set(inbox.THREAD_SQL), {k for keys in inbox.check_now.THREAD_FIELDS.values() for k in keys})  # every thread key has its fixed SQL
+
+    def test_an_automated_message_never_hides_the_conversation_under_it(self):
+        person, = self.add(mail('Mila Under <mila@north.example>', 'Pricing', 'p', minutes_ago=100))
+        self.add(mail('Tool <no-reply@tool.example>', 'Re: Pricing', 'p', minutes_ago=1))  # a notification on the thread
+        self.add(*[mail(f'P{i} <p{i}@x.example>', f'Note {i}', f't{i}', minutes_ago=2 + i) for i in range(inbox.PAGE)])
+        first = self.page()
+        self.assertNotIn(person, [r['id'] for r in first['items']])  # 30 newer threads fill the first page
+        self.assertEqual([r['id'] for r in self.page(cursor=first['next'])['items']], [person])  # the notification after the cursor is no row
+
+    def test_a_slack_channels_row_goes_by_its_own_slack_thread(self):
+        older, newer = self.add(
+            chat('Can you check the invoice?', 'x', minutes_ago=30, kind='slack.message', account='work', channel_id='C1', message_ts='1.0', user_id='U09RAEFENN', sender_display='Rae Fenn'),
+            chat('Lunch at noon?', 'x', minutes_ago=5, kind='slack.message', account='work', channel_id='C1', message_ts='2.0', user_id='U08IVOLARK', sender_display='Ivo Lark'))
+        claim = self.store.begin_analysis(['work'], 120)
+        self.store.suggest('work:inv', 'Check the invoice for Rae', 'They asked.', [older])
+        self.store.finish_analysis(claim['analysis_id'], 'One to-do.', no_todo=[])
+        row, = self.page()['items']
+        self.assertEqual(row['id'], newer)
+        self.assertEqual((row['state'], row['reply']), ('none', 'reply'))  # the other thread's to-do is not this one's
+        self.add(chat('Checked, all fine', 'x', minutes_ago=1, kind='slack.message', account='work', channel_id='C1', message_ts='3.0', thread_ts='1.0', user_id='U09RAEFENN', sender_display='Rae Fenn'))
+        self.assertEqual(self.page()['items'][0]['state'], 'todo')  # a reply in that thread is
+
+    def test_the_owners_last_word_reads_as_theirs_with_follow_up_in_every_channel(self):
+        # their own last message, in mail, a chat and a Slack DM: "mine" (the row's "You: ...") and Follow up to the
+        # other person; a Slack DM's other person comes from its channel ("DM U..."), named as the DM is
+        ACCOUNTS.append({'id': 'sl', 'service': 'slack', 'boundary': 'work:Lumen'})
+        self.addCleanup(ACCOUNTS.pop)
+        sent, wa, dm, post = self.add(
+            mail(f'Owner <{OWNER}>', 'Quote', 'quote', minutes_ago=40, to='Mila Under <mila@north.example>', labels=('SENT',)),
+            chat('ha yes, I thought about that', '3161@s.whatsapp.net', minutes_ago=30, from_me=True),
+            chat('Sent it over', 'D1', minutes_ago=20, kind='slack.message', account='sl', channel_id='D1', channel_name='DM U09RAEFENN',
+                 conversation_type='dm', message_ts='1.0', user_id='U0OWNER001'),
+            chat('Shipped today', 'C1', minutes_ago=10, kind='slack.message', account='sl', channel_id='C1', channel_name='general',
+                 message_ts='2.0', user_id='U0OWNER001'))
+        with self.store.connect() as db:
+            db.execute("INSERT INTO identity_names(identifier,name,checked_at) VALUES('slack:U09RAEFENN','Rae Fenn','2026-11-09')")
+            got = {r['id']: r for r in inbox.page(db, ACCOUNTS, [OWNER], slack_ids=['U0OWNER001'], current=NOW)['items']}
+        self.assertEqual({i: (got[i]['mine'], got[i]['reply']) for i in (sent, wa, dm, post)},
+                         {sent: (True, 'follow_up'), wa: (True, 'follow_up'), dm: (True, 'follow_up'), post: (True, '')})  # a channel post names no one
+        self.assertEqual((got[dm]['who'], got[post]['who']), ('Rae Fenn', '#general'))  # never "Unknown sender" or an id
+
+    def test_a_row_never_says_its_senders_name_twice(self):
+        # "Dana Fox  Dana Fox: Can I..." reads as "Dana Fox  Can I...", on any channel; a name that only starts the same is kept
+        ACCOUNTS.append({'id': 'ic', 'service': 'intercom', 'boundary': 'work:Lumen'})
+        self.addCleanup(ACCOUNTS.pop)
+        ic, wa = self.add(
+            {'account_id': 'ic', 'source_id': 'ic1', 'kind': 'intercom.conversation', 'occurred_at': (NOW - dt.timedelta(minutes=5)).isoformat(),
+             'title': 'Billing question', 'body': 'Dana Fox: Can I change my plan mid-month?', 'deleted': False,
+             'metadata': {'conversation_id': 'ic-1', 'contact_name': 'Dana Fox', 'from_name': 'Dana Fox', 'last_author_type': 'user'}},
+            chat('ivo lark: bringing snacks', 'g2', sender_display='Ivo Lark'))
+        got = {r['id']: (r['who'], r['what']) for r in self.page()['items']}
+        self.assertEqual(got[ic], ('Dana Fox', 'Can I change my plan mid-month?'))
+        self.assertEqual(got[wa], ('Ivo Lark', 'bringing snacks'))
+        self.assertEqual(inbox.unnamed('Dana Foxworth: hi', 'Dana Fox'), 'Dana Foxworth: hi')
+        self.assertEqual(inbox.unnamed('Dana Fox:', 'Dana Fox'), 'Dana Fox:')  # nothing after it: kept as it is
+
+    def test_a_filter_fills_its_page_and_offers_more_only_when_more_match(self):
+        # the one late thread and the one unread chat sit under 700 newer, checked threads: each filter's first page has
+        # its row, never an empty page with Load more; a page of exactly PAGE rows has no next
+        late, = self.add(mail(f'Owner <{OWNER}>', 'Proposal', 'late', minutes_ago=60 * 24 * 9, to='Rae Fenn <rae@delta.example>', labels=('SENT',)))
+        unread, = self.add(chat('Are you coming?', 'g9', minutes_ago=60 * 24 * 8, sender_display='Ivo Lark'))
+        with self.store.connect() as db:
+            db.execute('UPDATE events SET history=1 WHERE id=?', (unread,))
+        self.add(*[mail(f'P{i} <p{i}@x.example>', f'Note {i}', f'n{i}', minutes_ago=1 + i) for i in range(700)])
+        with self.store.connect() as db:
+            db.execute('UPDATE events SET analyzed_version=version WHERE id<>?', (unread,))
+        for show, want in (('them', [late]), ('me', [unread])):
+            got = self.page(show=show)
+            self.assertEqual(([r['id'] for r in got['items']], got['next']), (want, None))
+        self.add(*[mail(f'Owner <{OWNER}>', f'Offer {i}', f'o{i}', minutes_ago=60 * 24 * 10 + i, to='Kim Low <kim@delta.example>', labels=('SENT',))
+                   for i in range(inbox.PAGE - 1)])
+        got = self.page(show='them')
+        self.assertEqual((len(got['items']), got['next']), (inbox.PAGE, None))  # exactly a page: nothing more to load
+        self.add(mail(f'Owner <{OWNER}>', 'Offer last', 'olast', minutes_ago=60 * 24 * 40, to='Kim Low <kim@delta.example>', labels=('SENT',)))
+        first = self.page(show='them')
+        rest = self.page(show='them', cursor=first['next'])
+        self.assertEqual(([r['what'] for r in rest['items']], rest['next']), (['Offer last'], None))
+        self.assertTrue(set(r['id'] for r in first['items']).isdisjoint(r['id'] for r in rest['items']))
+
+    def test_a_threads_lookup_goes_by_its_own_index(self):
+        # by account_id alone SQLite walked the account's every message for each row (a quarter second a thread at scale)
+        sent, = self.add(mail('Mila Under <mila@north.example>', 'Hi', 'hi'))
+        with self.store.connect() as db:
+            row = db.execute('SELECT * FROM events WHERE id=?', (sent,)).fetchone()
+            for (field, order), sql in inbox.THREAD_QUERIES.items():
+                inbox._thread_query(db, row, (field, 'x'), order=order).fetchall()
+                plan = ' '.join(str(tuple(r)) for r in db.execute('EXPLAIN QUERY PLAN ' + sql, ('work', 'x', '["gmail.message"]', '', 0, 5)))
+                self.assertNotIn('events_account_time', plan)
+                self.assertIn('USING INDEX events_', plan)
+
+    def test_a_group_is_titled_by_its_name_and_its_newest_words_by_who_wrote_them(self):
+        ACCOUNTS.append({'id': 'sl', 'service': 'slack', 'boundary': 'work:Lumen'})
+        self.addCleanup(ACCOUNTS.pop)
+        group, channel, mine, wa = self.add(
+            chat('Lunch? :tada:', 'G1', minutes_ago=30, kind='slack.message', account='sl', channel_id='G1', channel_name='mpdm-owner--rae--ivo--mila--kim-1',
+                 conversation_type='group', message_ts='1.0', user_id='U09RAEFENN'),
+            chat('Shipped today', 'C1', minutes_ago=20, kind='slack.message', account='sl', channel_id='C1', channel_name='general',
+                 conversation_type='channel', message_ts='2.0', user_id='U08IVOLARK'),
+            chat('On it', 'G2', minutes_ago=15, kind='slack.message', account='sl', channel_id='G2', channel_name='mpdm-owner--rae-1',
+                 conversation_type='group', message_ts='3.0', user_id='U0OWNER001'),
+            chat('See you there', '120363@g.us', minutes_ago=10, chat_name='Book club', sender_display='Ivo Lark'))
+        with self.store.connect() as db:
+            for user, name in (('U09RAEFENN', 'Rae Fenn'), ('U08IVOLARK', 'Ivo Lark'), ('U0OWNER001', 'Owner Person')):
+                db.execute("INSERT INTO identity_names(identifier,name,checked_at) VALUES(?,?,'2026-11-09')", ('slack:' + user, name))
+            got = {r['id']: (r['who'], r['what'], r['mine']) for r in inbox.page(db, ACCOUNTS, [OWNER], slack_ids=['U0OWNER001'], current=NOW)['items']}
+        self.assertEqual(got[group], ('Rae, Ivo, Mila, +1', 'Rae: Lunch? :tada:', False))  # never the mpdm- slug, never the owner
+        self.assertEqual(got[channel], ('#general', 'Ivo: Shipped today', False))
+        self.assertEqual(got[mine], ('Rae', 'On it', True))  # the owner's own: "You: ..." on the dashboard
+        self.assertEqual(got[wa], ('Book club', 'Ivo: See you there', False))
+        self.assertIn('chatEmoji(r.what)', Path(__file__).parent.parent.joinpath('dashboard/inbox-view.js').read_text())  # :tada: as 🎉
+
+    def test_every_conversation_shows_its_newest_words(self):
+        # one row per kind: the preview is the newest message's own words; an Intercom conversation, stored as one row
+        # with its turns, shows its newest turn, a teammate's led by their name and the owner's own as theirs
+        for n, kind in enumerate(k for k in inbox.KINDS if k not in ('intercom.conversation',)):
+            self.add({'account_id': 'home', 'source_id': f'k{n}', 'kind': kind, 'occurred_at': (NOW - dt.timedelta(minutes=n + 1)).isoformat(),
+                      'title': 'Newest words', 'body': 'Newest words', 'deleted': False,
+                      'metadata': {'chat_id': f'k{n}', 'thread_id': f'k{n}', 'channel_id': f'k{n}', 'from': 'Pat Doe <pat@x.example>', 'to': OWNER, 'sender_display': 'Pat Doe'}})
+        rows = self.page()['items']
+        self.assertEqual(len(rows), len(inbox.KINDS) - 1)  # every kind made its row
+        self.assertEqual({r['kind'] for r in rows if not r['who'] or r['who'] == inbox.UNKNOWN_SENDER}, set())  # a known name titles it
+        self.assertEqual({r['kind'] for r in rows if not r['what'].endswith('Newest words')}, set())
+
+    def test_an_intercom_conversation_is_the_owners_when_their_admin_wrote_last(self):
+        # stored as one row with its turns: the row shows the newest turn, a teammate's led by their name; who wrote
+        # last goes by the admin id the connector keeps (the connected account's own admin, or an address of the
+        # owner's on that admin), never by a name. An older row without it goes by its latest team reply.
+        ACCOUNTS.append({'id': 'ic', 'service': 'intercom', 'boundary': 'work:Lumen', 'admin_id': '42', 'reply_admin_id': '42'})
+        self.addCleanup(ACCOUNTS.pop)
+        base = {'contact_name': 'Dana Fox', 'from_name': 'Dana Fox', 'from': 'dana@fox.example', 'contact_email': 'dana@fox.example',
+                'author_roles': {'Dana Fox': 'customer', 'Sam Team': 'team', 'Owner Person': 'team'}, 'admin_emails': {'9': OWNER}}
+        said = 'Can I change my plan?\n1796000000 · Sam Team · comment: Yes, from next month.\n1796000100 · Dana Fox · comment: Thanks!'
+        cases = {  # conversation: (who wrote last and how it is stored, the preview, mine)
+            'customer': ('Dana Fox', {'last_author_type': 'user'}, 'Thanks!', False),
+            'teammate': ('Sam Team', {'last_author_type': 'admin', 'last_admin_id': '7'}, 'Sam: Glad to help.', False),
+            'owner': ('Owner Person', {'last_author_type': 'admin', 'last_admin_id': '42'}, 'Glad to help.', True),
+            'by address': ('Owner Person', {'last_author_type': 'admin', 'last_admin_id': '9'}, 'Glad to help.', True),
+            'older row': ('Owner Person', {'last_author_type': 'admin', 'team_reply': {'admin_id': '42', 'at': 1796000200, 'name': 'Owner Person'}, 'customer_at': 1796000100}, 'Glad to help.', True),
+            'older, customer after': ('Dana Fox', {'last_author_type': 'admin', 'team_reply': {'admin_id': '42', 'at': 1796000200, 'name': 'Owner Person'}, 'customer_at': 1796000300}, 'Thanks!', False)}
+        ids = {}
+        for n, (case, (by, facts, _, _)) in enumerate(cases.items()):
+            body = said if by == 'Dana Fox' else said + f'\n1796000200 · {by} · comment: Glad to help.'
+            ids[case], = self.add({'account_id': 'ic', 'source_id': f'ic{n}', 'kind': 'intercom.conversation', 'occurred_at': (NOW - dt.timedelta(days=5, minutes=n)).isoformat(),
+                                   'title': 'Plan', 'body': body, 'deleted': False, 'metadata': {**base, 'conversation_id': f'ic-{n}', **facts}})
+        got = {r['id']: r for r in self.page()['items']}
+        self.assertEqual({case: (got[ids[case]]['who'], got[ids[case]]['what'], got[ids[case]]['mine']) for case in cases},
+                         {case: ('Dana Fox', what, mine) for case, (_, _, what, mine) in cases.items()})
+        owners = {ids[c] for c, (_, _, _, mine) in cases.items() if mine}
+        self.assertEqual({r['id'] for r in self.page(show='them')['items']}, owners)  # five days since the owner's word
+        self.assertTrue(owners.isdisjoint(r['id'] for r in self.page(show='me')['items']))
+        self.assertEqual(review.intercom_admin_ids([{'service': 'intercom', 'admin_id': '5', 'shared': True, 'reply_admin_id': '6'}]), {'6'})  # a teammate's shared token: not theirs
+
+    def test_waiting_on_me_leaves_out_what_only_copied_the_owner(self):
+        to_me, cc = self.add(mail('Mila Under <mila@north.example>', 'Quote', 'q'),
+                             mail('Rae Fenn <rae@delta.example>', 'Status', 's', to='Kim Low <kim@delta.example>', cc=OWNER))
+        self.assertEqual([r['id'] for r in self.page(show='me')['items']], [to_me])
+        self.assertEqual({r['id'] for r in self.page()['items']}, {to_me, cc})
+
+    def test_off_by_default_and_the_owners_only(self):
+        self.assertFalse(inbox.on({}))
+        self.assertFalse(inbox.on({'inbox': 'yes'}))  # only true turns it on
+        self.assertTrue(inbox.on({'inbox': True}))
+        app = type('App', (inbox.InboxApp,), {'config': {'accounts': ACCOUNTS}, 'store': self.store, 'owner_emails': lambda self: [OWNER]})()
+        self.assertIsNone(app.inbox_page({}))
+        app.config['inbox'] = True
+        self.add(mail('Mila Under <mila@north.example>', 'Hi', 'hi'))
+        self.assertEqual([r['what'] for r in app.inbox_page({})['items']], ['Hi'])
+        source = Path(__file__).parent.parent.joinpath('machine/web/handler.py').read_text()
+        self.assertIn("'/api/inbox': 'get_api_inbox'", source)  # a dashboard GET route: the owner's sign-in only
+
+
+if __name__ == '__main__':
+    unittest.main()

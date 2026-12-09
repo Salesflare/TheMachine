@@ -13,6 +13,8 @@
 # since this bot counts as one; the run approves it for the commit it pushed, and the pull request merges itself when
 # the checks pass. When a run fails or leaves something in English, the issue "Daily translation failed" says where;
 # the next good run closes it.
+# The daily run also adds the day before's merged changes to the changelog (docs/changelog.md, scripts/changelog.py),
+# in the same pull request; the secret CHANGELOG_CLOUD_TOKEN (read-only on the hosted service's repository) adds its changes.
 # The model key is the secret AZ_TRANSLATE_KEY of the environment "translate", which only main can use: branches
 # (contrib/ ones included) never see it. Until it is set, a run skips with a notice and stays green.
 name: Daily translation
@@ -85,12 +87,17 @@ jobs:
         if: steps.todo.outputs.go
         env:
           AZ_TRANSLATE_KEY: ${{ secrets.AZ_TRANSLATE_KEY }}
+          GH_TOKEN: ${{ github.token }}  # the changelog lists this repository's merged pull requests
+          # read-only on the hosted service's (private) repository; unset, the changelog has the app's changes only
+          CHANGELOG_CLOUD_TOKEN: ${{ secrets.CHANGELOG_CLOUD_TOKEN }}
         run: |
           # a second pass asks only what the first left out; what is still left stays English (the last step says so)
           python3 scripts/translate.py all || python3 scripts/translate.py all || true
           python3 scripts/help_check.py
           python3 -m unittest discover -s tests -p 'test_i18n.py'
-          git add -A i18n docs/help
+          # yesterday's changelog (docs/changelog.md), in the same pull request; a failed day is tried again tomorrow
+          if [ "$GITHUB_EVENT_NAME" != push ]; then python3 scripts/changelog.py update || echo "::warning::The changelog update failed; the next run tries again."; fi
+          git add -A i18n docs/help docs/changelog.md scripts/changelog_days.json
           if git diff --cached --quiet; then echo "Everything is translated already."; else echo "changed=1" >> "$GITHUB_OUTPUT"; fi
       - name: Open or update the pull request
         if: steps.translate.outputs.changed
@@ -133,7 +140,7 @@ jobs:
           seen=$(git ls-remote "https://github.com/${GITHUB_REPOSITORY}.git" refs/heads/translate/daily | cut -f1)
           git push --quiet --force-with-lease="translate/daily:$seen" "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:refs/heads/translate/daily
           title="Languages: the day's translations"
-          body="Catalog keys and help articles that English has and another language did not, translated by the Daily translation workflow (scripts/translate.py, with i18n/glossary.md): $summary. The language checks passed in the run. It merges itself when the required checks pass."
+          body="Catalog keys and help articles that English has and another language did not, translated by the Daily translation workflow (scripts/translate.py, with i18n/glossary.md), and the changelog's new days (scripts/changelog.py): $summary. The language checks passed in the run. It merges itself when the required checks pass."
           pr=$(gh pr list --repo "$GITHUB_REPOSITORY" --head translate/daily --state open --json number --jq '.[0].number // empty')
           if [ -n "$pr" ]; then gh pr edit "$pr" --repo "$GITHUB_REPOSITORY" --title "$title" --body "$body"
           else gh pr create --repo "$GITHUB_REPOSITORY" --base main --head translate/daily --title "$title" --body "$body" \

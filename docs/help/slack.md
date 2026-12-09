@@ -22,10 +22,12 @@ A direct message to one person, as you, and only after you approve it on the to-
 
 What it reads stays on your Machine, until you delete it or the Machine. The hosting service keeps no copy of your messages and no Slack sign-in, and no AI model is trained on your Slack. The Machine uses AI, which can get things wrong, so you see every message before it goes out.
 
+When a message arrives, Slack tells the hosting service which conversation has news. It passes on only that to your Machine and stores nothing.
+
 ## Connect it
 
 1. **Connections**, **Chat**, **Slack**, then **Sign in with Slack**, and allow it in Slack. On your own computer, pair it with your account on themachine.computer first.
-2. New messages and direct messages come in first. Slack lets apps read about one conversation a minute, so older messages fill in over a few hours.
+2. New messages and direct messages come in first: a conversation with a new message is read next, usually within a few minutes. Slack lets apps read about one conversation a minute, so older messages fill in over a few hours.
 
 Or use a Maton API key: sign in at maton.ai, connect Slack there and copy your Maton API key from Home. Then open **Or use a Maton API key** under Slack and paste it, or run `assistant connect slack` on your own computer. A Slack connected through Maton keeps working as it is.
 

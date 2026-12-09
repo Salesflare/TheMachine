@@ -470,6 +470,51 @@ def own_message(event, owner_slack_ids=(), own=()):
     return bool(m.get('from_me'))
 
 
+def owner_wrote(kind, meta, owner_slack_ids=(), own=(), intercom_ids=()):
+    """Whether a screen shows a message as the owner's (an Inbox row's "You:", Follow up instead of Reply in the message
+    viewer and on an Inbox row): own_message, or mail of theirs in any mailbox, sent, a draft or from an address of
+    theirs (own), or an Intercom conversation the owner wrote last in (intercom_ids: intercom_admin_ids). One answer for
+    both, so a row and the message it opens never disagree."""
+    return (own_message({'kind': kind, 'metadata': meta}, owner_slack_ids, own) or bool({'SENT', 'DRAFT'} & set(meta.get('labels') or ()))
+            or meta.get('from_me') is True or bool(own) and _address(meta.get('from')) in own
+            or kind in message_view.INTERCOM_KINDS and intercom_owner_last(meta, own, intercom_ids))
+
+
+def intercom_admin_ids(accounts):
+    """The owner's own Intercom admin ids from their connected accounts: the one replies go out as, and the admin who
+    signed in (not a teammate whose token a Fleet shared)."""
+    ids = set()
+    for a in accounts:
+        if a.get('service') != 'intercom':
+            continue
+        shared = a.get('shared')
+        received = bool(shared) and not (isinstance(shared, dict) and shared.get('origin'))
+        ids |= {str(a.get('reply_admin_id') or '')} | ({str(a.get('admin_id') or '')} if not received else set())
+    return {i for i in ids if i}
+
+
+def intercom_last_admin(meta):
+    """The admin id of the teammate who wrote a conversation's last part, '' when its customer or a bot did. Kept since
+    ingest stores it (last_admin_id); an older row goes by its latest team reply (team_reply), when no customer wrote
+    after it."""
+    if meta.get('last_author_type') != 'admin':
+        return ''
+    if meta.get('last_admin_id'):
+        return str(meta['last_admin_id'])
+    reply, customer = meta.get('team_reply'), meta.get('customer_at')
+    if isinstance(reply, dict) and type(reply.get('at')) is int and (type(customer) is not int or reply['at'] >= customer):
+        return str(reply.get('admin_id') or '')
+    return ''
+
+
+def intercom_owner_last(meta, own=(), intercom_ids=()):
+    """The owner wrote an Intercom conversation's last part: its admin is theirs, by id, or by an address of theirs the
+    conversation lists for that admin (admin_emails)."""
+    admin = intercom_last_admin(meta)
+    emails = meta.get('admin_emails') if isinstance(meta.get('admin_emails'), dict) else {}
+    return bool(admin) and (admin in intercom_ids or str(emails.get(admin) or '').lower() in {str(a).lower() for a in own} - {''})
+
+
 CARD_OPEN = todo_states.OPEN
 
 
@@ -1054,11 +1099,9 @@ class ReviewStore:
         teammate whose token a Fleet shared), the one replies go out as, and any admin who wrote in one of its conversations
         from one of the owner's addresses."""
         account = next((a for a in self.accounts if a.get('id') == account_id), None) or {}
-        shared = account.get('shared')
-        received = bool(shared) and not (isinstance(shared, dict) and shared.get('origin'))
         emails = own_addresses.yours(db, self.config) | {str(a.get('email') or '').lower() for a in self.accounts
                                                          if '@' in str(a.get('email') or '') and not a.get('shared')}
-        ids = {str(account.get('reply_admin_id') or '')} | ({str(account.get('admin_id') or '')} if not received else set())
+        ids = intercom_admin_ids([{**account, 'service': 'intercom'}])
         # admin_emails is read from the rows: with message protection on it is sealed (message_seal.PLAIN_METADATA)
         for (metadata,) in db.execute("SELECT metadata FROM events WHERE kind='intercom.conversation' AND account_id=? "
                                       "ORDER BY occurred_at DESC LIMIT 500", (account_id,)):

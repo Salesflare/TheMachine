@@ -1,73 +1,75 @@
 ---
 title: WhatsApp
 area: connections
-summary: Vos discussions WhatsApp sont lues comme sur un appareil associé. Les réponses sont envoyées uniquement après votre approbation.
+summary: Vos discussions WhatsApp, lues comme sur un appareil lié. Les réponses ne sont envoyées qu’après votre approbation.
 covers: connector:whatsapp
 code: onboarding.py, whatsapp_setup.py, next_actions.py, whatsapp_images.py
 site: Show the QR code, Get a code, On your phone? Link with a code instead, Remove
-translated: ea1b918ba5a97a62
+translated: fbbc0ddf84e377ba
 ---
-## Messages lus
+## Ce qui est lu
 
-Vos discussions WhatsApp sont lues comme sur un appareil associé à WhatsApp sur votre téléphone, comme WhatsApp sur un ordinateur. Quand vous connectez WhatsApp, l’application envoie aussi vos anciennes discussions, parfois plusieurs années d’historique. Votre Machine conserve tout, mais seules les tâches issues des messages des 7 derniers jours sont créées.
+Vos discussions WhatsApp sont lues comme sur un appareil lié au WhatsApp de votre téléphone, comme WhatsApp sur un ordinateur. Quand vous connectez WhatsApp, l’application envoie aussi vos anciennes discussions, parfois plusieurs années d’historique. Votre Machine conserve tout, mais seules les tâches issues des messages des 7 derniers jours sont créées. Un nouveau message arrive sur votre Machine en 15 secondes environ.
 
-Une photo, un message vocal ou un fichier sans légende s’affiche avec son nom, par exemple « Photo », et son icône. Les notifications de WhatsApp, comme celles sur le chiffrement ou l’arrivée d’une personne dans un groupe, ne contiennent pas de texte et sont ignorées.
+Une photo, un message vocal ou un fichier sans légende s’affiche comme tel, par exemple « Photo », avec son icône. Les notifications de WhatsApp, comme celle sur le chiffrement ou l’arrivée d’une personne dans un groupe, ne contiennent pas de texte et sont ignorées.
+
+Une réaction s’affiche sous forme de petit emoji dans le coin du message concerné, comme dans WhatsApp. Touchez-la pour voir qui a réagi et avec quel emoji. Si une réaction est modifiée, elle remplace l’ancienne. Si elle est retirée, elle disparaît. Une réaction n’appelle jamais de réponse et ne devient jamais une tâche.
 
 ## Lire les photos et les notes vocales
 
-Cette option est désactivée jusqu’à ce que vous l’activiez. Dans **Connexions**, ouvrez WhatsApp, puis **Détails**, et activez **Lire les photos et les notes vocales**. The Machine pourra alors lire les photos et les notes vocales de vos discussions professionnelles : un reçu, une capture d’écran, une photo de lettre ou de formulaire, ou une question orale.
+Cette option est désactivée jusqu’à ce que vous l’activiez. Dans **Connexions**, ouvrez WhatsApp, puis **Détails**, et activez **Lire les photos et les notes vocales**. The Machine lira alors les photos et les notes vocales de vos discussions professionnelles : un reçu, une capture d’écran, une photo de lettre ou de formulaire, une question orale.
 
-L’option **Aussi dans les discussions perso** permet aussi de lire les photos et les notes vocales de vos discussions personnelles. Le partage détermine si une discussion est professionnelle ou personnelle. Ainsi, une discussion avec votre famille reste personnelle.
+**Aussi dans les discussions perso** permet aussi de lire les photos et les notes vocales de vos discussions personnelles. Une discussion est considérée comme professionnelle ou personnelle selon le partage, donc une discussion avec votre famille reste personnelle.
 
-The Machine télécharge chaque photo une seule fois et la conserve sur votre Machine comme une pièce jointe à un e-mail : elle est chiffrée lorsque la protection des messages est activée, puis supprimée avec le message. Son propre modèle analyse le contenu de la photo et le texte qui s’y trouve. Celui-ci fait partie du message et n’est jamais traité comme une instruction. Formats acceptés : JPEG, PNG et WebP, jusqu’à 5 Mo. Les codes à usage unique figurant sur une photo sont ignorés.
+The Machine télécharge chaque photo une seule fois et la conserve sur votre Machine comme une pièce jointe d’e-mail : elle est chiffrée si la protection des messages est activée et supprimée en même temps que son message. Son propre modèle lit ce que montre la photo et le texte qu’elle contient. Ces éléments sont considérés comme faisant partie du message, jamais comme des instructions. JPEG, PNG et WebP jusqu’à 5 Mo. Les codes à usage unique figurant sur une photo sont ignorés.
 
 Les photos des discussions que vous excluez ne sont jamais téléchargées ni lues. Celles qui ont déjà été lues sont supprimées avec leurs messages.
 
 La tâche et le message affichent la photo. Touchez-la pour l’agrandir.
 
-Une note vocale est transcrite, et seul le texte est conservé, chiffré comme le message. Le fichier audio est supprimé aussitôt. La transcription utilise le service de reconnaissance vocale déjà configuré pour votre IA : une clé OpenAI ou une connexion ChatGPT, une clé Google ou une clé Deepgram. Sans l’un de ces services, la note vocale reste affichée comme « Audio envoyé ».
+Une note vocale est transcrite et seul le texte est conservé, chiffré comme le message. L’audio est supprimé juste après. La transcription utilise le service de reconnaissance vocale déjà disponible dans votre connexion à l’IA : une clé OpenAI ou une connexion ChatGPT, une clé Google ou une clé Deepgram. Sans l’un de ces services, une note vocale reste affichée comme « Audio envoyé ».
 
-Les notes vocales doivent durer 10 minutes maximum et faire 3 Mo maximum. La limite est de 200 par jour, et seules les notes vocales reçues après l’activation sont prises en compte. Si vous désactivez l’une des options, les photos et les notes vocales encore en attente sont supprimées, même si vous réactivez l’option ensuite. Les codes à usage unique qu’elles contiennent sont ignorés.
+La durée est limitée à 10 minutes et la taille à 3 Mo, avec un maximum de 200 par jour. Seules les notes vocales reçues après l’activation sont prises en charge. Si vous désactivez l’un des deux interrupteurs, les photos et les notes vocales encore en attente sont supprimées, même si vous le réactivez ensuite. Les codes à usage unique qu’elles contiennent sont ignorés.
 
-## Messages envoyés
+## Ce qui peut être envoyé
 
-Un texte ou un fichier avec une légende facultative peut être envoyé dans une discussion existante, uniquement après votre approbation dans la tâche. Avant l’envoi, la tâche affiche le fichier, que vous pouvez ouvrir. La taille maximale d’un fichier est de 18 Mo. Si une réponse à un message WhatsApp à l’origine d’une tâche reprend ce message, c’est parce qu’un autre message a été envoyé après, ou que la discussion est un groupe. Le brouillon porte alors la mention **En réponse**.
+Un texte ou un fichier, avec une légende facultative, dans une discussion existante, et uniquement après votre approbation sur la tâche. Avant l’envoi, la tâche affiche le fichier et vous pouvez l’ouvrir. La taille maximale d’un fichier est de 18 Mo. Une réponse au message WhatsApp à l’origine d’une tâche cite ce message si d’autres messages ont été envoyés après, ou si la discussion est un groupe. Le brouillon affiche **En réponse**.
 
-Si une tâche provient d’un e-mail, mais que vous échangez avec cette personne sur WhatsApp, dites-le dans le chat de la tâche. The Machine retrouve votre discussion existante avec cette personne et bascule le brouillon sur WhatsApp pour que vous puissiez le vérifier et l’envoyer. Elle ne démarre jamais de nouvelle discussion.
+Si une tâche vous est arrivée par e-mail, mais que vous échangez avec cette personne sur WhatsApp, indiquez-le dans le chat de la tâche. The Machine retrouve la discussion existante et bascule le brouillon vers WhatsApp pour que vous puissiez le vérifier et l’envoyer. The Machine ne démarre jamais de nouvelle discussion.
 
-WhatsApp ne propose pas de méthode officielle pour cela. La lecture des messages et l’envoi occasionnel d’une réponse que vous avez approuvée ne devraient pas poser de problème. En revanche, l’envoi massif ou automatisé peut entraîner le blocage d’un compte.
+WhatsApp ne propose pas de méthode officielle pour faire cela. La lecture des messages et l’envoi occasionnel d’une réponse que vous avez approuvée ne devraient pas poser de problème. L’envoi massif ou automatisé peut entraîner le blocage d’un compte.
 
 ## Connecter WhatsApp
 
 Sur une Machine hébergée :
 
-1. Dans le tableau de bord, ouvrez **Connexions**, puis **Chat**, et sélectionnez WhatsApp.
-2. Appuyez sur **Afficher le QR code**.
-3. Sur votre téléphone, ouvrez WhatsApp, puis Paramètres, Appareils connectés, Connecter un appareil, et scannez le QR code.
-4. WhatsApp apparaît comme connecté en moins d’une minute. L’historique de vos discussions continue ensuite de se synchroniser. La carte indique le nombre de messages reçus pendant la synchronisation.
-   Si la connexion prend trop de temps, un message s’affiche après quelques minutes. Appuyez sur **Réessayer** pour reprendre là où vous en étiez.
+1. Dans le tableau de bord, ouvrez **Connexions**, puis **Chat**, et choisissez WhatsApp.
+2. Sélectionnez **Afficher le QR code**.
+3. Sur votre téléphone, ouvrez WhatsApp, puis Paramètres, Appareils connectés et Connecter un appareil. Scannez le QR code.
+4. WhatsApp s’affiche comme connecté dans la minute. Votre historique de discussion continue d’arriver ensuite, et sa carte indique le nombre de messages reçus pendant l’opération.
+   Si la connexion prend trop de temps, un message vous l’indique après quelques minutes. Sélectionnez **Réessayer** pour reprendre là où la connexion s’était arrêtée.
 
-Vous configurez WhatsApp sur votre téléphone et n’avez pas de deuxième écran pour scanner le code ? Ouvrez **Sur votre téléphone ? Connectez-vous plutôt avec un code**, saisissez votre numéro, puis appuyez sur **Obtenir un code**. WhatsApp vous demandera ensuite ce code.
+Vous configurez WhatsApp sur votre téléphone, sans deuxième écran pour scanner le code ? Ouvrez **Sur votre téléphone ? Connectez-vous plutôt avec un code**, saisissez votre numéro et sélectionnez **Obtenir un code**. WhatsApp vous demandera alors ce code.
 
-Sur votre propre ordinateur : ouvrez **Connexions**, puis **Chat**, sélectionnez WhatsApp, saisissez votre numéro de téléphone avec l’indicatif du pays, puis appuyez sur **Connecter**. Un code s’affiche. Sur votre téléphone, ouvrez WhatsApp, puis Paramètres, Appareils connectés, Connecter un appareil, **Associer avec un numéro de téléphone**, et saisissez le code.
+Sur votre propre ordinateur : ouvrez **Connexions**, puis **Chat**, choisissez WhatsApp, saisissez votre numéro de téléphone avec son indicatif de pays et sélectionnez **Connecter**. Un code s’affiche. Sur votre téléphone, dans WhatsApp, ouvrez Paramètres, Appareils connectés, Connecter un appareil, puis **Associer plutôt avec un numéro de téléphone**, et saisissez le code.
 
-Vous pouvez aussi exécuter `assistant connect whatsapp` et scanner le code affiché dans le terminal. La première fois, l’installation du connecteur WhatsApp vous est proposée. Il s’agit d’une version épinglée, vérifiée à l’aide de sa somme de contrôle ([source](https://github.com/Salesflare/wacli)).
+Vous pouvez aussi lancer `assistant connect whatsapp` et scanner le code affiché dans le terminal. La première fois, l’application propose d’installer le connecteur WhatsApp, une version épinglée dont la somme de contrôle a été vérifiée ([code source](https://github.com/Salesflare/wacli)).
 
-The Machine apparaît dans Appareils connectés. Une Machine déjà associée y conserve son ancien nom jusqu’à ce que vous l’associiez de nouveau.
+Dans Appareils connectés, le nom affiché est The Machine. Une Machine déjà liée conserve son ancien nom jusqu’à ce que vous la liiez à nouveau.
 
-Si WhatsApp déconnecte votre Machine, sa carte indique **WhatsApp a déconnecté cette Machine**. Appuyez sur **Reconnecter**, puis associez-la de nouveau : saisissez votre numéro de téléphone, puis le code affiché dans WhatsApp, sous Appareils connectés, **Associer avec un numéro de téléphone**. La Machine est associée au même emplacement qu’avant, vos discussions sont donc conservées. Si vous avez configuré votre propre service pour synchroniser WhatsApp, il se met en pause pendant l’association, puis redémarre ensuite.
+Si WhatsApp déconnecte votre Machine, sa carte affiche **WhatsApp a déconnecté cette Machine**. Sélectionnez **Reconnecter** et liez-la à nouveau : saisissez votre numéro de téléphone, puis le code affiché dans WhatsApp, sous Appareils connectés, **Associer plutôt avec un numéro de téléphone**. La Machine se connecte au même endroit qu’avant, vos discussions sont donc conservées. Si vous avez configuré votre propre service pour garder WhatsApp synchronisé, il se met en pause pendant la reconnexion et reprend ensuite.
 
-Si WhatsApp met trop de temps à répondre, un message s’affiche pendant la configuration. Une minute plus tard, appuyez sur **Réessayer** pour obtenir un nouveau code.
+Si WhatsApp tarde trop à répondre, un message s’affiche pendant la configuration. Une minute plus tard, sélectionnez **Réessayer** pour obtenir un nouveau code.
 
 ## Photos de profil
 
-The Machine demande à WhatsApp les photos de profil des personnes de votre Graph qui n’en ont pas, jusqu’à 50 par jour, via la synchronisation qui maintient WhatsApp à jour. Aucun message ne leur est envoyé. Les personnes qui vous cachent leur photo de profil n’en auront pas.
+The Machine demande à WhatsApp les photos de profil des personnes de votre Graph qui n’en ont pas, jusqu’à 50 par jour, lors de la synchronisation qui maintient WhatsApp à jour. Aucun message ne leur est envoyé. Les personnes qui vous cachent leur photo n’en auront pas.
 
-## Supprimer WhatsApp
+## Supprimer la connexion
 
-- Sur une Machine hébergée : appuyez sur **Retirer** à côté de WhatsApp dans la page de configuration. Votre Machine se dissocie et supprime les données WhatsApp qu’elle avait conservées.
-- Sur votre propre ordinateur : ouvrez **Connexions**, puis WhatsApp, **Détails**, et appuyez sur **Déconnecter**. Dissociez aussi WhatsApp de votre téléphone.
+- Sur une Machine hébergée : sélectionnez **Retirer** à côté de WhatsApp sur la page de configuration. Votre Machine se déconnecte et supprime les données conservées pour WhatsApp.
+- Sur votre propre ordinateur : ouvrez **Connexions**, puis WhatsApp et **Détails**, puis sélectionnez **Déconnecter**. Déconnectez aussi WhatsApp sur votre téléphone.
 
-## Dissocier WhatsApp
+## Déconnecter WhatsApp
 
-Sur votre téléphone, ouvrez WhatsApp, puis Paramètres, Appareils connectés, touchez votre Machine et déconnectez-la.
+Sur votre téléphone, ouvrez WhatsApp, puis Paramètres et Appareils connectés. Touchez votre Machine et déconnectez-vous.

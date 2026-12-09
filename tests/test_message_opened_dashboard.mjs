@@ -40,6 +40,8 @@ const person={id:'wa:3247000001',kind:'person',name:'Bo Lindqvist',strength:2,cl
   {id:last(data.dm.query),account_id:'work-slack',kind:'slack.message',occurred_at:day('06:00'),title:'#DM Kai Moreno: Great',from:'Kai Moreno',from_me:false,dm:true,preview:'Great, thanks'}].sort((a,b)=>b.occurred_at.localeCompare(a.occurred_at))};
 const dashboard=await dashboardPage(),shots=process.env.MESSAGE_OPENED_SHOTS;
 let asked=[],posted=[],replied=[];
+const REPLY={message_reply:a=>a.draft?{body:'Thanks, the lighting works for us.'}:{kind:'email',to:'Avery Stone <avery@fair.example>',follow_up:false,subject:'Re: Booth for the spring fair',from:'owner@work.example'},
+ message_reply_send:()=>({suggestion_id:'b2'.repeat(8),revision:'r1',from_options:[]}),confirm_action:()=>({})};
 const body=req=>new Promise(ok=>{let s='';req.on('data',c=>s+=c);req.on('end',()=>{try{ok(JSON.parse(s))}catch{ok({})}})});
 const server=createServer(async(req,res)=>{const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
@@ -49,8 +51,8 @@ const server=createServer(async(req,res)=>{const url=new URL(req.url,'http://fix
   if(!a){res.statusCode=404;res.end('{"error":"Original not available"}');return}
   res.end(JSON.stringify({originals:a.originals,around:a.around}));return}
  if(url.pathname==='/api/email'){res.end('{"html":""}');return}
- if(req.method==='POST'&&url.pathname==='/api/action'){const b=await body(req);  // Reply: the to-do that answers it (new_cards.reply_card)
-  if(b.action==='card_reply'){replied.push(b.args.event);res.end(JSON.stringify({id:'b2'.repeat(8),existing:replied.length%2===0}));return}posted.push(b.action);res.end('{}');return}
+ if(req.method==='POST'&&url.pathname==='/api/action'){const b=await body(req);  // Reply: the reply window (machine/app/message_reply.py), its draft and its Send
+  if(REPLY[b.action]){replied.push(b);res.end(JSON.stringify(REPLY[b.action](b.args)));return}posted.push(b.action);res.end('{}');return}
  if(req.method==='POST'){posted.push(url.pathname)}
  const mark=url.pathname.match(/^\/brand\/logos\/mono\/([a-z0-9_-]+)\.svg$/);  // the sources' one-color marks, as the Machine serves them
  if(mark){try{res.setHeader('Content-Type','image/svg+xml');res.end(readFileSync(new URL(`../dashboard/logos/mono/${mark[1]}.svg`,import.meta.url)))}catch{res.statusCode=404;res.end()}return}
@@ -72,7 +74,8 @@ try{
   const says=()=>box.locator('.convo-say').evaluateAll(l=>l.map(e=>(e.querySelector('.convo-said')||e).innerText.trim()));
   const inView=n=>n.evaluate(e=>{const r=e.getBoundingClientRect(),d=e.closest('dialog').getBoundingClientRect();return r.top>=d.top&&r.bottom<=d.bottom+1});
   // in the middle of the window, wherever the page's content column sits
-  const centered=async()=>{const r=await dialog.evaluate(d=>{const b=d.getBoundingClientRect();return {x:(b.left+b.right)/2,y:(b.top+b.bottom)/2,w:b.width}});
+  const centered=async()=>{await page.waitForFunction(()=>!document.getAnimations().some(a=>a instanceof CSSTransition&&a.playState==='running'));  // a phone's slides in
+   const r=await dialog.evaluate(d=>{const b=d.getBoundingClientRect();return {x:(b.left+b.right)/2,y:(b.top+b.bottom)/2,w:b.width}});
    assert.ok(Math.abs(r.x-width/2)<=8,  // the page keeps a scrollbar's width free on the right
 `the dialog is in the middle at ${width}: ${JSON.stringify(r)}`);if(width>560)assert.ok(Math.abs(r.y-height/2)<=1,`and from top to bottom: ${JSON.stringify(r)}`)};
   await page.goto(`http://127.0.0.1:${server.address().port}/`);
@@ -124,17 +127,26 @@ try{
   await close();await closed();
   await graph(`[data-event="${last(data.mail.query)}"]`);await shot('graph-email');
   assert.equal(await box.locator('details.email-near').count(),3);await centered();
-  // Reply: at the bottom, in view however long the thread; it makes the to-do (or names the one that has it), closes
-  // the reader and says so with Open, and nothing else is posted
-  const reply=box.locator('[data-reply]');
+  // Reply: at the bottom, in view however long the thread; it opens the reply window right there, as a mail app's: the
+  // subject its title, the thread to read first, the compose under it once its Reply is pressed, empty. Draft it for me
+  // (a small sparkle in the compose's toolbar) fills the box; Send keeps exactly what the window shows and confirms that (a stand-in
+  // server: nothing is sent)
+  const reply=box.locator('[data-reply]'),win=page.locator('#send-dialog'),rich=win.locator('#send-rich [contenteditable]');
   assert.deepEqual(await box.locator('.ed-actions button').allInnerTexts(),['Reply']);assert.ok(await inView(reply),'Reply is in view');
-  await reply.click();await closed();const toast=page.locator('#toast');await toast.locator('[data-toast-open]').waitFor();
-  assert.match(await toast.innerText(),/^Added to your to-dos\./);assert.deepEqual(replied.at(-1),last(data.mail.query));
-  await graph(`[data-event="${last(data.mail.query)}"]`);await reply.click();await closed();
-  await page.waitForFunction(()=>/^Already a to-do\./.test(document.querySelector('#toast').innerText));
+  replied=[];await reply.click();await win.locator('#send-thread .reply-last').waitFor();
+  assert.ok(await win.locator('#send-editor').isHidden(),'the thread first');await win.locator('#send-thread [data-reply]').first().click();
+  await win.locator('#send-draft').waitFor();assert.equal(await win.locator('#send-draft').getAttribute('aria-label'),'Draft it for me');
+  assert.equal(await win.locator('#send-title').innerText(),'Booth for the spring fair');assert.equal(await win.locator('#send-subject').inputValue(),'Re: Booth for the spring fair');
+  assert.match(await win.locator('#send-head').innerText(),/Avery Stone/);assert.equal((await rich.innerText()).trim(),'');await shot('reply-window');
+  await win.locator('#send-draft').click();await page.waitForFunction(()=>/lighting/.test(document.querySelector('#send-rich [contenteditable]').innerText));await shot('reply-drafted');
+  await win.locator('.snooze-heading .reply-go').click();await page.waitForFunction(()=>!document.querySelector('#send-dialog').open);  // a mail app's Send, in the head
+  assert.deepEqual(replied.map(x=>x.action),['message_reply','message_reply','message_reply_send','confirm_action']);
+  assert.deepEqual([replied[2].args.event,replied[2].args.subject],[last(data.mail.query),'Re: Booth for the spring fair']);assert.match(replied[2].args.body,/lighting/);
+  assert.equal(replied[3].args.suggestion_id,'b2'.repeat(8));assert.equal(replied[3].args.revision,'r1');
+  await close();await closed();
   await graph('[data-events]');assert.equal(await reply.count(),0,'a chat on an account that is not connected here: nothing to answer it with');
   await close();asked=[];await context.close();
  }
- assert.deepEqual(errors,[]);assert.deepEqual(posted,[],'reading one changes nothing');assert.equal(replied.length,2*sizes.length,'only Reply asks for a to-do');
+ assert.deepEqual(errors,[]);assert.deepEqual(posted,[],'reading one changes nothing');
  console.log('message opened dashboard ok');
 }finally{await browser?.close();server.close()}

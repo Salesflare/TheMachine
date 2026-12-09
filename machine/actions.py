@@ -236,7 +236,6 @@ CARD_ACTIONS = {
     'card_rename',
     'card_repeat',
     'card_repeat_skip',
-    'card_reply',
     'card_report_seen',
     'card_use_sources',
     'recurring_method_edit',
@@ -305,10 +304,20 @@ WEAR_ACTIONS = {
     'wear_add',
     'wear_meeting_chunk',
     'wear_meeting_finish',
+    'wear_meetings',
     'wear_todos',
     'wear_undo_add',
 }
 OWNER_ACTIONS |= WEAR_ACTIONS
+# The LinkedIn welcome's card (machine/app/linkedin_welcome.py): its texts, cap and source, Approve and turn on, Pause,
+# Resume and Stop. A standing approval that sends by itself: the owner's own, from the dashboard only.
+LINKEDIN_WELCOME_ACTIONS = {
+    'linkedin_welcome_approve',
+    'linkedin_welcome_save',
+    'linkedin_welcome_state',
+    'linkedin_welcome_view',
+}
+OWNER_ACTIONS |= LINKEDIN_WELCOME_ACTIONS
 # Skills (skills.py): writing, sharing and installing them is the owner's own, from the dashboard. The agent can only
 # propose one (skill_propose), which waits for the owner's Approve.
 # Everything else OpenClaw has (skill_installed*, skill_hub_*): shown read-only; OpenClaw's own on/off and ClawHub install, on the owner's tap.
@@ -449,6 +458,13 @@ COMPOSE_ACTIONS = {
     'compose_from',
 }
 OWNER_ACTIONS |= COMPOSE_ACTIONS
+# Reply on a message (MessageReplyApp, machine/app/message_reply.py): where the reply goes and a draft to edit, and Send,
+# which keeps the reply as a draft that only confirm_action sends. The owner's own, from the dashboard only.
+REPLY_ACTIONS = {
+    'message_reply',
+    'message_reply_send',
+}
+OWNER_ACTIONS |= REPLY_ACTIONS
 # Send later (SendLaterApp): change the time of a message the owner scheduled, cancel it, or send it now. Scheduling one is
 # confirm_action's, from the dashboard. The owner's own, from the dashboard only.
 SEND_LATER_ACTIONS = {
@@ -521,7 +537,9 @@ DASHBOARD_ACTIONS = frozenset({
     *GBRAIN_ACTIONS,
     *GRAPH_SHARE_ACTIONS,
     *LEARNING_ACTIONS,
+    *LINKEDIN_WELCOME_ACTIONS,
     *MEET_ACTIONS,
+    *REPLY_ACTIONS,
     *ROUTINE_ACTIONS,
     *SEARCH_ASK_ACTIONS,
     *SEND_LATER_ACTIONS,

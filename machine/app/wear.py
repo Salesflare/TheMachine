@@ -14,7 +14,11 @@
   else keeps it as its own notes; saves the verbatim transcript through meeting_notes and
   Store.save_meeting_notes, and starts structured note generation (meeting_writer) so notes and follow-up to-dos flow
   through the same pipeline other meeting notes use. The owner recorded it, so a step nobody else took on is theirs
-  (meeting_writer._recorder); once the notes are written, wear_notes_ready points to them with a to-do."""
+  (meeting_writer._recorder); once the notes are written, wear_notes_ready points to them with a to-do.
+- The desktop app records meetings through the same two actions, under the owner's sign-in: via 'desktop' (kept with
+  the transcript, meeting_notes.OWN_RECORDINGS), and event_id, the calendar meeting it offered to record (desk.call),
+  which names the meeting where time alone can't. The phone app records the same way, via 'phone', with event_id
+  when it offered "Record <meeting>?" for an in-person meeting (wear_meetings, desk.in_person)."""
 from __future__ import annotations
 
 import base64
@@ -41,6 +45,7 @@ import voice_input
 from machine.actions import WEAR_ACTIONS
 from machine.app.new_cards import owner_card_area
 from machine.cards import NOT_FOR_OWNER_SQL
+from machine.delivery import desk
 from machine.delivery.push import app_next_step
 from machine.owner_error import OwnerError
 from machine import owner_name, todo_states
@@ -111,6 +116,18 @@ def _iso_utc(value, fallback):
     return (parsed or meeting_notes.stamp(fallback)).astimezone(dt.timezone.utc).isoformat()
 
 
+def _during(event, started_at, ended_at):
+    """Whether a recording from started_at to ended_at overlaps the calendar meeting (an events row)."""
+    start = meeting_notes.stamp(event['occurred_at'])
+    try:
+        end = meeting_notes.stamp(json.loads(event['metadata'] or '{}').get('end_at'))
+    except ValueError:
+        end = None
+    end = end or (start and start + dt.timedelta(hours=1))
+    began, ended = meeting_notes.stamp(started_at), meeting_notes.stamp(ended_at)
+    return bool(start and began and ended and began < end and start < ended)
+
+
 def _due_soon(row, local_now):
     if not row.get('due'):
         return False
@@ -145,6 +162,15 @@ class WearApp:
         while len(sessions) > MAX_SESSIONS:
             oldest = min(sessions, key=lambda sid: sessions[sid]['updated'])
             sessions.pop(oldest, None)
+
+    def wear_meetings(self, args):
+        """The in-person meetings of the day ahead (desk.in_person), for the phone app's "Record <meeting>?" at their
+        start; the phone asks again when it opens, on pushes and hourly, so a moved or canceled one follows. at and end
+        in milliseconds since 1970, as the phone sets its alarm."""
+        ms = lambda iso: int(dt.datetime.fromisoformat(iso).timestamp() * 1000)
+        with self.store.connect() as db:
+            found = desk.in_person(db, dt.datetime.fromisoformat(now()))
+        return {'meetings': [{**m, 'at': ms(m['at']), 'end': ms(m['end'])} for m in found]}
 
     # ------------------------------------------------------------------ To-dos on the wrist
 
@@ -304,9 +330,15 @@ class WearApp:
         ended_at = _iso_utc(args.get('ended_at'), stamp)
         duration = round(sum(float(c.get('seconds') or 0.0) for c in merged.values()))
         calendars = [a['id'] for a in self.config.get('accounts', []) if a.get('service') in CALENDAR_SERVICES]
+        via = args.get('via') if args.get('via') in meeting_notes.OWN_RECORDINGS else meeting_notes.OWN_RECORDINGS[0]
         with self.store.connect() as db:
             probe = {'occurred_at': started_at, 'metadata': {'start_at': started_at, 'end_at': ended_at}}
-            matched = meeting_notes.match(db, probe, overlap_only=True)  # time is the only evidence here
+            named = meeting_notes.meeting(db, args['event_id']) if type(args.get('event_id')) is int else None
+            if named and not _during(named, started_at, ended_at):  # an offer kept past its meeting: time alone
+                named = None
+            if named:  # the meeting the desktop app asked to record (desk.call): that one, by its own id
+                probe['metadata']['calendar_event_id'] = named['source_id']
+            matched = meeting_notes.match(db, probe, overlap_only=True)  # else time is the only evidence here
             if matched and calendars:
                 event = meeting_notes.meeting(db, matched['id'])
                 if event and event['account_id'] not in calendars:
@@ -316,7 +348,7 @@ class WearApp:
             if event:
                 has_prior = bool(meeting_notes.added(db, event, meeting_notes.TRANSCRIPT))
                 db.execute('BEGIN IMMEDIATE')
-                saved, write = meeting_notes.plan(db, event['id'], transcript, 'owner', stamp, append=has_prior, field='transcript', via='wear')
+                saved, write = meeting_notes.plan(db, event['id'], transcript, 'owner', stamp, append=has_prior, field='transcript', via=via)
                 if write:
                     saved.update(self.store.save_meeting_notes(db, write))
                 writing = False
@@ -330,9 +362,9 @@ class WearApp:
                 account_id = self._wear_meeting_account(db)
                 local_start = meeting_notes.stamp(started_at).astimezone(local_tz())
                 title = i18n.t('Recorded meeting ({})', local_start.strftime('%b %d, %H:%M'))
-                source_id = f'wear:{session_id}:transcript'
+                source_id = f'{via}:{session_id}:transcript'
                 meta = {'start_at': started_at, 'end_at': ended_at, 'duration_seconds': duration, 'format': 'markdown',
-                        'field': 'transcript', 'added_by': 'owner', 'added_at': stamp, 'via': 'wear'}
+                        'field': 'transcript', 'added_by': 'owner', 'added_at': stamp, 'via': via}
                 digest = hashlib.sha256(transcript.encode()).hexdigest()
                 record = {'account_id': account_id, 'source_id': source_id, 'kind': meeting_notes.TRANSCRIPT,
                           'occurred_at': started_at, 'title': title, 'body': transcript, 'metadata': json.dumps(meta),
@@ -345,10 +377,10 @@ class WearApp:
         if event_id is not None and writing:
             self.meeting_write_kick()
         elif event_id is None and writing:
-            self._wear_write_unmatched_async(session_id, account_id, title, started_at, ended_at, duration, transcript)
+            self._wear_write_unmatched_async(session_id, account_id, title, started_at, ended_at, duration, transcript, via)
         if getattr(self, 'graph_dirty', None):
             self.graph_dirty.set()
-        LOG.info('wear meeting finished matched=%s chars=%d writing=%s', bool(event_id), len(transcript), writing)
+        LOG.info('%s meeting finished matched=%s chars=%d writing=%s', via, bool(event_id), len(transcript), writing)
         return {'ok': True, 'matched': bool(event_id), 'event_id': event_id, 'title': notify.clip(title, TITLE_CHARS),
                 'writing_notes': writing, 'chars': len(transcript)}
 
@@ -361,14 +393,14 @@ class WearApp:
             return calendars[0]
         return owner_card_area(db, accounts)[0]
 
-    def _wear_write_unmatched_async(self, session_id, account_id, title, started_at, ended_at, duration, transcript):
+    def _wear_write_unmatched_async(self, session_id, account_id, title, started_at, ended_at, duration, transcript, via='wear'):
         thread = threading.Thread(target=self._wear_write_unmatched,
-                                  args=(session_id, account_id, title, started_at, ended_at, duration, transcript),
+                                  args=(session_id, account_id, title, started_at, ended_at, duration, transcript, via),
                                   name='wear-meeting-notes', daemon=True)
         self._wear_notes_thread = thread
         thread.start()
 
-    def _wear_write_unmatched(self, session_id, account_id, title, started_at, ended_at, duration, transcript):
+    def _wear_write_unmatched(self, session_id, account_id, title, started_at, ended_at, duration, transcript, via='wear'):
         stand_in = getattr(self, 'notes_model', None)
         run = (lambda prompt: stand_in(self.config, prompt)) if stand_in else self.meeting_write_model
         lang = locale_prefs.language_of(self.config)
@@ -390,9 +422,9 @@ class WearApp:
         if not notes:
             return
         stamp = now()
-        source_id = f'wear:{session_id}:notes'
+        source_id = f'{via}:{session_id}:notes'
         meta = {'start_at': started_at, 'end_at': ended_at, 'duration_seconds': duration, 'format': 'markdown',
-                'field': 'notes', 'added_by': 'machine', 'added_at': stamp, 'written_from': 'transcript', 'via': 'wear'}
+                'field': 'notes', 'added_by': 'machine', 'added_at': stamp, 'written_from': 'transcript', 'via': via}
         record = {'account_id': account_id, 'source_id': source_id, 'kind': meeting_notes.NOTES,
                   'occurred_at': started_at, 'title': title, 'body': notes, 'metadata': json.dumps(meta),
                   'content_hash': hashlib.sha256(notes.encode()).hexdigest(), 'ingested_at': stamp}

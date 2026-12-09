@@ -1,42 +1,42 @@
 ---
 title: Chat di Signal
 area: connections
-summary: Le tue chat e i gruppi di Signal, letti come un dispositivo collegato al tuo telefono. Risponde solo dopo la tua approvazione.
+summary: Le tue chat e i tuoi gruppi di Signal, letti tramite un dispositivo collegato al tuo telefono. Le risposte vengono inviate solo dopo la tua approvazione.
 covers: connector:signal
 code: onboarding.py, signal_setup.py, signal_mirror.py, signal_store.py, signal_send.py
 keywords: Signal, linked device, QR code
-translated: b85609009f246615
+translated: 394f040be6187ec4
 ---
 ## Cosa legge
 
-Le tue chat e i gruppi, come un dispositivo collegato al tuo telefono, come Signal Desktop. Signal non dà messaggi precedenti a un nuovo dispositivo collegato, quindi legge dal momento in cui lo colleghi.
+Le tue chat e i tuoi gruppi, tramite un dispositivo collegato al tuo telefono, come con Signal Desktop. Signal non invia i messaggi precedenti a un nuovo dispositivo collegato, quindi la lettura inizia dal momento in cui lo colleghi. Un nuovo messaggio arriva sulla tua Machine entro circa 15 secondi.
 
-Foto, messaggi vocali e file appaiono per quello che sono ("Ha inviato una foto"), mai con il loro contenuto. I media visualizzabili una volta non conservano alcun contenuto. Modifiche ed eliminazioni seguono quello che è successo sul telefono, e i messaggi a scomparsa lasciano la tua Machine quando scade il loro tempo.
+Le foto, i messaggi vocali e i file vengono indicati con il loro tipo ("Ha inviato una foto"), senza mostrarne mai il contenuto. I contenuti multimediali visualizzabili una sola volta non vengono conservati. Le modifiche e le eliminazioni rispecchiano ciò che è successo sul tuo telefono; i messaggi effimeri vengono rimossi dalla tua Machine allo scadere del timer.
 
-Storie, reazioni, chiamate e Note personali vengono saltate. Nulla viene segnato come letto.
+Le storie, le reazioni, le chiamate e Note to Self vengono ignorati. Nulla viene segnato come letto.
 
 ## Cosa può inviare
 
-Un testo in una chat che esiste già, solo dopo che lo approvi sull’attività. Una risposta cita il messaggio a cui risponde quando aiuta. Gli invii partono uno alla volta, con una pausa in mezzo.
+Un messaggio di testo in una chat già esistente, solo dopo che lo approvi nell’attività. Se utile, la risposta cita il messaggio a cui risponde. I messaggi vengono inviati uno alla volta, con una pausa tra l’uno e l’altro.
 
-Se un’attività è arrivata per email ma con quella persona parli su Signal, dillo nella chat dell’attività. The Machine trova la tua chat esistente con lei e sposta la bozza su Signal, perché tu la riveda e la invii. Non inizia mai una nuova chat.
+Se un’attività è arrivata via email, ma comunichi con quella persona su Signal, scrivilo nella chat dell’attività. The Machine trova la chat esistente con quella persona e passa la bozza a Signal, così puoi controllarla e inviarla. Non avvia mai una nuova chat.
 
-## Collegala
+## Collega Signal
 
-1. Nella dashboard, apri **Connessioni**, poi **Chat**, e scegli Chat di Signal.
-2. Sul telefono, in Signal, apri Impostazioni, **Dispositivi collegati**, **Collega nuovo dispositivo**, e scansiona il codice.
+1. Nella dashboard, apri **Connessioni**, poi **Chat** e seleziona Chat di Signal.
+2. Sul telefono, apri Signal, vai in Impostazioni, **Dispositivi collegati**, **Collega nuovo dispositivo** e scansiona il codice.
 
-Ti serve un secondo schermo da cui scansionare: Signal collega un dispositivo solo con un codice QR. Oppure esegui `assistant connect signal` in un terminale e scansiona il codice che mostra.
+Per scansionare il codice serve un secondo schermo: Signal collega un dispositivo solo tramite codice QR. In alternativa, esegui `assistant connect signal` in un terminale e scansiona il codice che compare.
 
-La tua Machine tiene con sé le chiavi del dispositivo collegato. Non la lasciano mai.
+La tua Machine conserva al suo interno le chiavi del dispositivo collegato. Non lasciano mai la tua Machine.
 
-## Quando si ferma
+## Se smette di funzionare
 
-Usa signal-cli, un client Signal non ufficiale. La tua Machine scarica una versione fissata e ne controlla il checksum prima di avviarla. Signal può smettere di accettarlo in qualsiasi momento.
+Usa signal-cli, un client di Signal non ufficiale. La tua Machine scarica una versione specifica e ne verifica il checksum prima di eseguirla. Signal può smettere di accettarlo in qualsiasi momento.
 
-- **Signal ha scollegato questa Machine**: l’hai rimossa dal telefono, o Signal ha chiuso il collegamento. Tocca **Riconnetti** in **Connessioni** e scansiona un nuovo codice.
-- **Aggiorna The Machine per Signal**: Signal non accetta più il client Signal di questa Machine. Aggiorna The Machine.
+- **Signal ha scollegato questa Machine**: l’hai rimossa dal telefono oppure Signal ha interrotto il collegamento. Premi **Riconnetti** in **Connessioni** e scansiona un nuovo codice.
+- **Aggiorna The Machine per Signal**: Signal non accetta più il client Signal della tua Machine. Aggiorna The Machine.
 
-## Rimuovila
+## Rimuovi Signal
 
-**Connessioni**, apri Chat di Signal, **Dettagli**, poi **Disconnetti**. La tua Machine elimina le chiavi e ciò che aveva conservato per Signal. Poi rimuovila anche dal telefono: Signal, Impostazioni, **Dispositivi collegati**, tocca The Machine e scollegala.
+Apri **Connessioni**, seleziona Chat di Signal, poi **Dettagli** e **Disconnetti**. La tua Machine elimina le chiavi e tutti i dati conservati per Signal. Rimuovila anche dal telefono: apri Signal, vai in Impostazioni, **Dispositivi collegati**, tocca The Machine e scollegala.

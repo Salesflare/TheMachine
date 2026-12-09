@@ -291,17 +291,22 @@ VIDEO_JOIN = {'zoom': r'/(?:j|my|s|w)/\S+', 'meet': r'/[a-z]{3,4}-[a-z]{3,4}-[a-
 def video_link(text):
     """The first link in the text that joins a call of a known service (VIDEO_LINKS): https, on that service's own
     host or one under it. None without."""
+    return (video_call(text) or (None, None))[1]
+
+
+def video_call(text):
+    """(service, link) of video_link's link, the service a key of VIDEO_LINKS ('zoom', 'meet', 'teams'), or None."""
     for url in re.findall(r'https://[^\s<>"\'\\]{4,2000}', str(text or '')):
         url = url.rstrip('.,;:)]}>')
-        parts = urllib.parse.urlsplit(url)
-        try:
+        try:  # a malformed link is no call, and never stops the ones after it
+            parts = urllib.parse.urlsplit(url)
             host, plain = (parts.hostname or ''), parts.port is None and not parts.username and not parts.password
         except ValueError:
             continue
         for kind, marks in VIDEO_LINKS.items():
             names = [m.rstrip('/') for m in marks]
             if plain and any(host == n or host.endswith('.' + n) for n in names) and re.match(VIDEO_JOIN[kind], parts.path):
-                return url
+                return kind, url
     return None
 
 

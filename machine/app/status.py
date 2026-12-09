@@ -15,6 +15,7 @@ import abilities
 import agent_jobs
 import fleet
 import graph
+from machine.app import inbox
 from machine.app.first_look import FIRST_LOOK_FEW
 from machine.app.setup_card import phone_app_nudge, setup_card
 from machine.browser import browser_link
@@ -27,7 +28,7 @@ from machine import claude_signin, stamps
 from machine.credentials import health as credentials_health
 from machine.app import review_status
 from machine.store.views import STATUS_NARROW, STATUS_QUIET, SYNC_TABLES, status_tables
-from machine.timing import aside
+from machine.timing import aside, answering
 from machine.sources.connectors import (connector_says, docs_files_offered, docs_offered, docs_provider, docs_unset, docs_write_offered,
                                         reconnect_help, SIGNIN_ONLY)
 from machine.text import clamp
@@ -403,8 +404,11 @@ class StatusApp:
         makes the next request build again. While a build runs, a request takes the kept one at once when the owner did
         nothing since it began (status_written) and it is under STATUS_RECENT old: on a busy Machine the Network, syncs
         and reviews commit every few seconds, so builds ran back to back and each request waited for the one running
-        and then its own (up to 45 s, past the desktop robot's 20 s). Shared by threads; handed out as is, so
-        status_fresh copies what it changes."""
+        and then its own (up to 45 s, past the desktop robot's 20 s). A request (a poll) with no build running takes the
+        kept one the same way and starts the build on the side (timing.aside), for its next ask: a build's thousand
+        reads each wait their turn behind the service's busy threads (a review getting its messages ready), so a poll
+        that built took up to 15 s on a busy Machine. Shared by threads; handed out as is, so status_fresh copies what
+        it changes."""
         kept = self.__dict__.setdefault('_status_kept', {'lock': threading.Condition(), 'busy': False, 'last': None})
         came, written, waited = time.monotonic(), self.__dict__.get('_status_written', float('-inf')), False
         with kept['lock']:
@@ -412,7 +416,12 @@ class StatusApp:
                 mark, last = self.status_mark(done, kept), kept['last']
                 if last and last['done'] == done and mark is not None and (last['mark'] == mark or last['started'] >= came):
                     return last['result']
-                if (kept['busy'] or waited) and last and last['done'] == done and last['started'] > max(written, came - STATUS_RECENT):
+                recent = last and last['done'] == done and last['started'] > max(written, came - STATUS_RECENT)
+                # only for a change in the database (a worker's commit): a changed config (a setting) is built for this ask
+                if recent and not (kept['busy'] or waited) and answering() and mark is not None and last['mark'][0][2] == mark[0][2]:
+                    aside(lambda: self.status_kept(done), 'status')  # the next ask takes it
+                    return last['result']
+                if (kept['busy'] or waited) and recent:
                     return last['result']  # the build that runs (or just ran) is for the next ask
                 if not kept['busy']:
                     break
@@ -460,6 +469,7 @@ class StatusApp:
         except Exception as error:  # noqa: BLE001 - the dashboard shows without it
             LOG.error('reset nudge error=%s', type(error).__name__); result['reset_nudge'] = None
         result['check']= self.check_view()
+        result['inbox'] = inbox.on(self.config)  # the Inbox tab, behind its flag (machine/app/inbox.py)
         result['mail_check'] = self.mail_check_view()  # "Checked 13 messages at 16:11 · no new to-dos" on To-dos
         result['skills'] = self.skills.view() if getattr(self, 'skills', None) else None
         result['review_live'] = self.review_live()

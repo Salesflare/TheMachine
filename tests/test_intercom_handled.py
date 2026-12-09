@@ -62,6 +62,13 @@ class Facts(unittest.TestCase):
         f = self.facts(conversation(part('close', T, admin(), body=None), state='closed'))
         self.assertEqual(f['team_closed'], {'at': T, 'admin_id': '51', 'name': 'Sam Lee'})
 
+    def test_who_wrote_last_is_kept_by_admin_id(self):
+        # the Inbox's who-wrote-last (review.owner_wrote): the admin of the newest comment, '' when the customer or a bot wrote it
+        last = lambda raw: {k: intercom.event(OWN, raw, HELPERS)['metadata'][k] for k in ('last_author_type', 'last_admin_id')}
+        self.assertEqual(last(conversation(part('comment', T, CUSTOMER), part('comment', T + 5, OWNER))), {'last_author_type': 'admin', 'last_admin_id': '42'})
+        self.assertEqual(last(conversation(part('comment', T, OWNER), part('comment', T + 5, CUSTOMER))), {'last_author_type': CUSTOMER['type'], 'last_admin_id': ''})
+        self.assertEqual(last(conversation(part('comment', T, OWNER), part('comment', T + 5, BOT)))['last_admin_id'], '')
+
     def test_parts_cut_off_tell_nothing(self):
         raw = conversation(part('comment', T, admin()), part('close', T + 1, admin()), state='closed')
         raw['conversation_parts']['total_count'] = 900

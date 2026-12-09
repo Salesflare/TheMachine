@@ -8,9 +8,11 @@ site: Show the QR code, Get a code, On your phone? Link with a code instead, Rem
 ---
 ## What it reads
 
-Your WhatsApp chats, as a linked device of your phone's WhatsApp, like WhatsApp on a computer. When you connect it, WhatsApp also sends your older chats, often years of them. Your Machine keeps all of it, and only messages from the last 7 days turn into to-dos.
+Your WhatsApp chats, as a linked device of your phone's WhatsApp, like WhatsApp on a computer. When you connect it, WhatsApp also sends your older chats, often years of them. Your Machine keeps all of it, and only messages from the last 7 days turn into to-dos. A new message reaches your Machine within about 15 seconds.
 
 A photo, voice message or file without a caption shows as what it is, like "Photo", with its icon. WhatsApp's own notices, such as the encryption notice or someone joining a group, have no text and are left out.
+
+A reaction shows as a small emoji on the corner of the message it reacts to, like in WhatsApp. Tap it to see who reacted with what. A changed reaction replaces the old one, and one taken back is gone. A reaction never needs a reply and never becomes a to-do.
 
 ## Read photos and voice notes
 

@@ -56,6 +56,10 @@
     <string name="record_privacy_note">Audio wird gelöscht, sobald deine Machine die Notizen speichert. Max. 2 Stunden.</string>
     <string name="record_start">Aufnahme starten</string>
     <string name="record_stop">Stoppen</string>
+    <string name="record_pause">Pausieren</string>
+    <string name="record_resume">Fortsetzen</string>
+    <string name="record_paused">Pausiert</string>
+    <string name="record_resume_failed">Das Mikrofon ging nicht wieder an. Tippe erneut auf Fortsetzen.</string>
     <string name="record_active">Aufnahme läuft</string>
     <string name="record_max_label">Max. 2:00:00</string>
     <string name="record_streaming">Wird ans Handy gesendet</string>

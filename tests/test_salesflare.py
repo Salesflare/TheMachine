@@ -71,17 +71,44 @@ class FakeCRM:
             [rule] = a.json.loads(params['q'])['rules']
             field, lowest = rule['id'].removeprefix('account.'), a.salesflare_time(rule['value'][0])
             assert rule['operator'] == 'greater_or_equal', rule
-            rows = sorted((r for r in self.accounts.values() if r.get(field)
+            rows = sorted(({**r, 'part_of': r['id'] not in self.forbidden} for r in self.accounts.values() if r.get(field)
                            and (a.salesflare_time_or_none(r[field]) or lowest) >= lowest), key=lambda r: r['id'])
             return rows[params['offset']:params['offset'] + params['limit']]
         if path == '/opportunities':
             return [{'id': 1}] if (params['account'], params['pipeline']) in self.opportunities else []
+        if path == '/meetings':
+            if not getattr(self, 'meetings_api', False):
+                raise a.SourceError('salesflare', 404)  # a Salesflare without the list of meetings (production until it ships)
+            return self.meetings_list(params)
         crm_id = int(path.split('/')[2])
         if crm_id in self.forbidden and path.endswith('/feed'):
             raise a.SourceError('salesflare', 403)
         if path.endswith('/feed'):
-            return self.feeds.get((crm_id, params['types']), [])
+            # Several types: one list, oldest first, the newest `limit` kept (as Salesflare's accountFeed does)
+            types = params['types'] if isinstance(params['types'], list) else [params['types']]
+            rows = [row for kind in types for row in self.feeds.get((crm_id, kind), [])]
+            return sorted(rows, key=lambda row: row.get('time') or '')[-params['limit']:]
         return {**self.accounts[crm_id], 'part_of': crm_id not in self.forbidden}
+
+    def meetings_list(self, params):
+        """GET /meetings as Salesflare answers it: the feed's meetings of every account in one list, by start date
+        (`after`/`before`), with the accounts each belongs to and its modification date ('modified', else its time)."""
+        assert a.json.loads(params['q'])['rules'] == [{'id': 'meeting.type', 'operator': 'in', 'value': ['meeting-live', 'meeting-phone']}]
+        after, before = a.salesflare_time(params['after']), a.salesflare_time(params['before'])
+        rows = {}
+        for (crm_id, kind), items in self.feeds.items():
+            for item in items if kind.startswith('meeting') else ():
+                at = a.salesflare_time_or_none(item.get('time'))
+                if at is None or not after <= at <= before:
+                    continue
+                row = rows.setdefault(item['id'], {
+                    'id': item['id'], 'date': item['time'], 'type': item.get('type'), 'subject': item.get('subject'),
+                    'notes': item.get('notes'), 'description': item.get('description'), 'owner': item.get('person'),
+                    'modification_date': item.get('modified', item['time']), 'participants': item.get('participants'),
+                    'account': []})
+                row['account'].append({'id': crm_id, 'name': self.accounts[crm_id]['name']})
+        ordered = sorted(rows.values(), key=lambda row: row['id'])
+        return ordered[params['offset']:params['offset'] + params['limit']]
 
     def join_account(self, crm_id):
         self.joined.append(crm_id)
@@ -105,7 +132,7 @@ class SalesflareConnector(unittest.TestCase):
         self.run_to_completion(crm)
         rows = {r['source_id']: r for r in self.store.events(['work-crm'])}
         self.assertEqual(set(rows), {'email:e1', 'meeting:7'})  # cc'd owner, owner mailbox, empty notes all skipped
-        self.assertNotIn(30, {int(p.split('/')[2]) for p, _ in crm.calls if p != '/accounts'})  # out-of-window account
+        self.assertNotIn(30, {int(p.split('/')[2]) for p, _ in crm.calls if p.startswith('/accounts/')})  # out-of-window account
         email = rows['email:e1']
         self.assertEqual(email['metadata']['crm_account'], {'id': 10, 'name': 'Acme', 'domain': 'acme.com'})
         self.assertEqual(email['metadata']['contacts'], [{'id': 100, 'name': 'Ann Acme', 'email': 'ann@acme.example', 'role': 'CEO'}])
@@ -274,7 +301,8 @@ class SalesflareConnector(unittest.TestCase):
         self.run_to_completion(crm)
         self.assertIn('meeting:8', {r['source_id'] for r in self.store.events(['work-crm'])})
         feeds = [(p, q['types']) for p, q in crm.calls if p.endswith('/feed')]
-        self.assertEqual(feeds, [('/accounts/20/feed', 'meeting-live'), ('/accounts/20/feed', 'meeting-phone')])  # no email
+        # One read for both meeting kinds (each is a full meetings query on Salesflare's side), no email
+        self.assertEqual(feeds, [('/accounts/20/feed', ['meeting-live', 'meeting-phone'])])
         self.assertIn('8', self.store.checkpoint('work-crm')['notes_watch'])  # under a day old: its notes may still grow
 
     def test_a_meeting_is_checked_for_notes_at_most_a_week(self):
@@ -316,8 +344,9 @@ class SalesflareConnector(unittest.TestCase):
         crm.accounts[1020]['last_email_date'] = iso(0)  # one new email, on an account well down the list
         crm.calls.clear()
         self.run_to_completion(crm)
-        self.assertEqual([p for p, _ in crm.calls if p != '/accounts'], ['/accounts/1020', '/accounts/1020/feed',
-                                                                         '/accounts/1020/feed', '/accounts/1020/feed'])
+        self.assertEqual([(p, q.get('types')) for p, q in crm.calls if p != '/accounts'],
+                         [('/accounts/1020', None), ('/accounts/1020/feed', 'email'),
+                          ('/accounts/1020/feed', ['meeting-live', 'meeting-phone'])])
         self.assertEqual(len([p for p, _ in crm.calls if p == '/accounts']), 2)
 
     def test_the_list_pages_on_until_it_reaches_the_last_rounds_mark(self):
@@ -744,7 +773,8 @@ class SalesflareConnector(unittest.TestCase):
         self.assertFalse(a.salesflare_progress(ACCOUNT, never)['no_access_all'])
 
     def test_a_refused_account_asked_again_on_its_own_changes_nothing(self):
-        # A refused account keeps its place in the list, so the next round is that one account: refused again
+        # A refused account keeps its place in the list, so the next round is that one account: refused again. Unless the
+        # key's user isn't on it (part_of false): then it isn't asked again until the list says they are, or a full round.
         for crm in (FakeCRM(forbidden={20}), self.refuses(self.team_off(off=False), 20), self.refuses(FakeCRM(), 20, status=404)):
             self.store.commit_page('work-crm', {}, [], record_sync=False)
             self.run_to_completion(crm)
@@ -752,7 +782,9 @@ class SalesflareConnector(unittest.TestCase):
                 crm.calls.clear()
                 with self.assertLogs(a.LOG, 'INFO') as logged:
                     self.run_to_completion(crm)
-                self.assertEqual(set(self.feeds_asked(crm)), {'/accounts/20/feed'})  # at the same pace, never the whole week
+                outsider = bool(crm.forbidden)
+                self.assertEqual(set(self.feeds_asked(crm)), set() if outsider else {'/accounts/20/feed'})  # never the whole week
+                self.assertNotIn('/accounts/20', {p for p, _ in crm.calls} if outsider else set())
                 self.assertNotIn('opened no account', ' '.join(logged.output))
                 self.assertNotIn('feed off', ' '.join(logged.output))
                 state = self.store.checkpoint('work-crm')
@@ -764,11 +796,23 @@ class SalesflareConnector(unittest.TestCase):
         crm = FakeCRM()
         crm.forbidden = set(self.more_accounts(crm, 12))
         self.run_to_completion(crm)
-        self.run_to_completion(crm)  # the 12 are asked again, and only they
+        crm.calls.clear()
+        self.run_to_completion(crm)  # the key's user isn't on the 12: not asked again until they are
+        self.assertEqual(self.feeds_asked(crm), [])
         state = self.store.checkpoint('work-crm')
-        self.assertEqual((state['last_round']['accounts'], state['last_round']['read']), (12, 0))
+        self.assertEqual((state['last_round']['accounts'], state['last_round']['read']), (14, 2))  # the round that read them
         view = a.salesflare_progress(ACCOUNT, state)
         self.assertEqual((view['no_access_all'], view['no_access'], view['accounts_read']), (False, 12, 2))
+        crm.forbidden.discard(min(crm.forbidden))  # the owner was added to one: the list says so, and it is read
+        crm.calls.clear()
+        self.run_to_completion(crm)
+        self.assertEqual(len(set(self.feeds_asked(crm))), 1)
+        state = self.store.checkpoint('work-crm')
+        state['next_full'] = 0  # the weekly round asks all the others again
+        self.store.commit_page('work-crm', state, [], record_sync=False)
+        crm.calls.clear()
+        self.run_to_completion(crm)
+        self.assertEqual(len({p for p in self.feeds_asked(crm)} & {f'/accounts/{i}/feed' for i in crm.forbidden}), 11)
 
     def test_without_access_outlives_a_round_that_did_not_ask_them(self):
         crm = FakeCRM(forbidden={20})
@@ -940,6 +984,95 @@ class SalesflareConnector(unittest.TestCase):
             source.get('/accounts/7/feed', {'types': 'email'})
         self.assertEqual((raised.exception.status, raised.exception.route, raised.exception.reason),
                          (403, '/accounts/{id}/feed', 'Forbidden'))
+
+    def meeting_events(self, store):
+        """Each Salesflare meeting kept, as what a person sees and what links it: never the ingestion bookkeeping."""
+        return {r['source_id']: (r['title'], r['body'], r['occurred_at'], r['metadata'])
+                for r in store.events(['work-crm']) if r['source_id'].startswith('meeting:')}
+
+    def with_more_meetings(self, crm):
+        crm.feeds[(20, 'meeting-phone')] = [{'id': 11, 'time': iso(7), 'type': 'meeting-phone', 'subject': 'Call',
+                                             'notes': '<p>Budget approved.</p>', 'person': {'email': 'rep@example.com'},
+                                             'participants': [{'id': 200, 'name': 'Gail Globex', 'email': 'gail@globex.example',
+                                                               'type': 'contact'}]}]
+        crm.feeds[(10, 'meeting-live')] = [{'id': 12, 'time': iso(30), 'type': 'meeting-live', 'subject': 'Kickoff',
+                                            'notes': '<p>Next step: <a href="https://example.com/plan">plan</a></p>',
+                                            'description': '<p>Agenda</p>', 'person': {'email': 'rep@example.com'},
+                                            'participants': [{'id': 100, 'name': 'Ann Acme', 'email': 'ann@acme.example',
+                                                              'type': 'contact'}, {'id': 3, 'name': 'Rep', 'type': 'user'}]}]
+        return crm
+
+    def test_the_list_of_meetings_brings_the_same_events_as_the_feeds(self):
+        feeds = self.with_more_meetings(FakeCRM())
+        self.run_to_completion(feeds)
+        listing = self.with_more_meetings(FakeCRM())
+        listing.meetings_api = True
+        other = a.Store(Path(self.temp.name) / 'listed.sqlite')
+        for _ in range(40):
+            if not a.sync_salesflare(other, {}, ACCOUNT, listing)['more']:
+                break
+        self.assertEqual(set(self.meeting_events(self.store)), {'meeting:7', 'meeting:11', 'meeting:12'})
+        self.assertEqual(self.meeting_events(other), self.meeting_events(self.store))
+        # One list for every account's meetings: no meeting feed read, no account listed by its meeting date
+        self.assertEqual([p for p, _ in listing.calls].count('/meetings'), 1)
+        self.assertEqual([q['types'] for p, q in listing.calls if p.endswith('/feed')], ['email'])
+        self.assertEqual({field for field, _ in listed(listing)}, {'last_email_date'})
+        self.assertNotIn('notes_watch', other.checkpoint('work-crm'))
+
+    def test_late_notes_come_in_from_the_list_with_no_account_date_changing(self):
+        crm = FakeCRM()
+        crm.meetings_api = True
+        self.run_to_completion(crm)
+        self.assertNotIn('meeting:8', self.meeting_events(self.store))  # no notes yet
+        crm.calls.clear()
+        self.run_to_completion(crm)  # a quiet round: the email list and the list of meetings, nothing else
+        self.assertEqual(sorted(p for p, _ in crm.calls), ['/accounts', '/meetings'])
+        crm.feeds[(20, 'meeting-live')][1].update(notes='<p>Notes added later</p>', modified=iso(0))
+        crm.calls.clear()
+        self.run_to_completion(crm)
+        self.assertIn('meeting:8', self.meeting_events(self.store))
+        self.assertEqual(sorted(p for p, _ in crm.calls), ['/accounts', '/accounts/20', '/meetings'])  # its account, no feed
+        crm.calls.clear()
+        self.run_to_completion(crm)  # taken once: unchanged since, so its account isn't read again
+        self.assertEqual(sorted(p for p, _ in crm.calls), ['/accounts', '/meetings'])
+
+    def test_without_the_list_of_meetings_it_reads_the_feeds_and_asks_again_a_day_later(self):
+        from machine.sources import salesflare as sf
+        crm = FakeCRM()  # a Salesflare without GET /meetings answers 404
+        self.run_to_completion(crm)
+        self.assertIn('meeting:7', self.meeting_events(self.store))
+        state = self.store.checkpoint('work-crm')
+        self.assertIn('off_at', state['meetings_api'])
+        crm.calls.clear()
+        crm.accounts[20]['last_meeting_date'] = iso(0.5)
+        self.run_to_completion(crm)
+        self.assertNotIn('/meetings', [p for p, _ in crm.calls])  # not asked again the same day
+        self.assertIn('/accounts/20/feed', [p for p, _ in crm.calls])
+        state = self.store.checkpoint('work-crm')
+        state['meetings_api']['off_at'] -= sf.SALESFLARE_MEETINGS_RECHECK
+        self.store.commit_page('work-crm', state, [], record_sync=False)
+        crm.meetings_api, crm.calls = True, []  # it ships
+        self.run_to_completion(crm)
+        self.assertEqual([p for p, _ in crm.calls].count('/meetings'), 1)
+        self.assertNotIn('meetings_api', self.store.checkpoint('work-crm'))
+        self.assertFalse([q for p, q in crm.calls if p.endswith('/feed') and q['types'] != 'email'])
+
+    def test_live_and_phone_meetings_come_in_from_one_read(self):
+        from machine.sources import salesflare as sf
+        crm = FakeCRM()
+        crm.feeds[(20, 'meeting-phone')] = [{'id': 11, 'time': iso(7), 'type': 'meeting-phone', 'subject': 'Call',
+                                             'notes': '<p>Budget approved.</p>', 'participants': []}]
+        self.run_to_completion(crm)
+        self.assertTrue({'meeting:7', 'meeting:11'} <= {r['source_id'] for r in self.store.events(['work-crm'])})
+        kinds = [q['types'] for p, q in crm.calls if p == '/accounts/20/feed']
+        self.assertEqual(kinds, [['meeting-live', 'meeting-phone']])
+        # On the wire: the types key repeated, which Salesflare reads as one list
+        source = sf.Salesflare({}, {**ACCOUNT, 'credential': 'salesflare', 'credential_variable': 'K'})
+        with patch('machine.sources.salesflare.credential', return_value='K=secret'), \
+                patch('machine.sources.salesflare.urllib.request.urlopen', side_effect=TimeoutError) as opened, \
+                self.assertRaises(sf.SourceError):
+            source.get('/accounts/20/feed', {'types': sf.SALESFLARE_MEETING_TYPES})
+        self.assertIn('types=meeting-live&types=meeting-phone', opened.call_args[0][0].full_url)
 
     def test_a_5xx_logs_its_route_with_ids_masked(self):
         from machine.sources import salesflare as sf

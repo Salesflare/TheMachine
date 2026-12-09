@@ -2286,7 +2286,7 @@ fills every linked table with made-up rows to check that each path leaves nothin
 | Path | Code | What it clears |
 |---|---|---|
 | Excluding a message or thread | `exclude_sources` in `machine/store/core.py` | everything tied to the message |
-| Delete permanently on a person | `delete_person_everywhere` in `machine/app/graph_actions.py` | the person, their messages, the notes about them |
+| Delete permanently on a person | `delete_person_everywhere` in `machine/app/graph_actions.py` | the person, their messages, the notes about them, the LinkedIn welcome's row for them with what it sent; in the LinkedIn reader's send log, who each send to them went to and its text (a salted send id stays, so it's never sent twice) |
 | Leaving a Work Fleet | `work_removal.purge`, then the Fleet's own forget | the company's messages, to-dos made only from them, their decisions and jobs, the accounts, what the Fleet shared |
 | Deleted or revoked at the source | the tombstone in `machine/store/events.py` | the message's text, its earlier readings and the copies of its words (search vectors and passages) |
 | Disconnecting an account | `onboarding.disconnect` | only a chat source's own copy (Telegram, Signal); what the account brought in stays |

@@ -82,7 +82,7 @@
 | `history_notes` | `true` | Once per mailbox, after its history is in: how you work, learned from the email you wrote yourself, as notes under Learning ([History](help/history.md#notes-from-your-older-email)); `false` turns it off |
 | `social_history_days` | `90` | How far back older LinkedIn and X messages come in as history, read very slowly through the signed-in browser (0 to 365; `0` turns it off; [History](sources.md#history)) |
 | `keep_versions` | `true` | Keep what a signal said before its source changed it ([Earlier readings](intelligence.md#earlier-readings)); `false` stops keeping new ones |
-| `poll_seconds` | `300` | Default source poll interval (per account `poll_seconds` overrides) |
+| `poll_seconds` | `300` | Default source poll interval (per account `poll_seconds` overrides). Gmail reads every minute unless its account sets its own ([Gmail](sources.md#gmail)) |
 | `http_timeout` | `15` | Dashboard request timeout |
 | `slack_thread_retention_days` | `30` | How long known Slack threads are rechecked |
 | `slack_read_seconds` | `180` | At most one Slack history or thread read this often (never under 65 s); see below |
@@ -111,6 +111,8 @@
 | `message_key_store` | file | `keyring` keeps the message key in your desktop keyring ([below](#the-key-in-your-keyring-linux-desktop)) |
 | `first_profile` | `true` | Without the guided setup, draft how you write into `USER.md` by itself once reviews are on ([Operations](operations.md#your-own-instructions-usermd-and-overlays)) |
 | `linkedin_inbox`, `x_inbox` | the bundled readers | Paths of the LinkedIn and X readers (`integrations/`) |
+| `linkedin_welcome` | off | The [LinkedIn welcome](sources.md#linkedin): its card on the LinkedIn connection and the `start_linkedin_welcome` tool for connected AIs; it runs once you approve it there |
+| `linkedin_welcome_dry_run` | off | The LinkedIn welcome runs every step but sends nothing, and logs what it would send |
 | `voice_python` | the service's Python | The Python that makes [voice input](voice.md)'s virtualenv (3.12 or newer, with `venv`) |
 | `language` | from `locale`, else English | The dashboard's language (Settings, General) |
 | `todo_scope` | `all` | The To-dos filter the dashboard opens on: `all`, `work` or `personal` |
@@ -126,6 +128,7 @@
 | `learning_scope` | `true` | Each rule or fact the learning loop writes says where it holds (everywhere, an area, a channel, or one person or organization), and goes only there ([Keeps learning](intelligence.md#keeps-learning)). Off: every one holds everywhere, as before |
 | `learning_outdated` | `true` | The learning loop also marks a rule or fact outdated when a newer one says otherwise or your signals keep going against it: it counts less, or is set aside, with Undo ([Keeps learning](intelligence.md#keeps-learning)). Off: as before |
 | `opportunities` | `false` | Once a week, up to four to-dos for work that only shows across separate threads, never across Work and Personal ([Work across threads](intelligence.md#work-across-threads)) |
+| `inbox` | `false` | `true` shows the Inbox tab (behind a flag): every mail and chat conversation, newest first, with what came of it (its to-do, Answered, Waiting on them, or No action and why), and Reply. It updates on its own and says when it last checked, with **Check now**. Only the owner sees it |
 | `gbrain` | off | The [GBrain](gbrain.md) add-on, as **Connect GBrain** saves it |
 | `gh` | `gh` | The GitHub CLI the GitHub connection uses |
 | `clawhub_registry` | `https://clawhub.ai` | Where Skills searches and reads ClawHub skills |

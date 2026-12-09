@@ -81,7 +81,7 @@ assert.ok(parseInt(await dialog.locator('iframe').evaluate(f=>f.style.height))>=
 assert.equal(await dialog.getByRole('link',{name:'Open in Gmail ↗'}).first().getAttribute('href'),'https://mail.google.com/mail/u/?authuser=owner%40example.com#all/abc');
 await dialog.getByText('1 related message').waitFor();await dialog.locator('details.email > summary').first().click();await dialog.getByText('Earlier note').waitFor();
 await page.screenshot({path:'/tmp/261012-email-dialog.png'});
-await dialog.getByRole('button',{name:'Close email'}).click();await dialog.waitFor({state:'hidden'});
+await dialog.getByRole('button',{name:/^(Close email|Back)$/}).click();await dialog.waitFor({state:'hidden'});
 {suggestions[0].scope='work';suggestions[1].scope='work';suggestions[2].scope='personal';await page.evaluate(()=>refresh());
 const filter=page.locator('.scope-filter');await scopeClick(page,'Personal');
 assert.equal(await page.locator('#task-'+ids[0]).count(),0);await page.locator('#task-'+ids[2]).waitFor();assert.equal(await page.locator('#task-'+ids[2]+' .chip.scope').count(),0);  // the filter says Personal
@@ -236,7 +236,7 @@ const beforeApproval=posts.length;await page.locator('#send-dialog .snooze-headi
 // The same draft files open from Read result and Read email too.
 {const href='api/draft-attachment?id='+ids[2]+'&sha='+'ab'.repeat(32);
 await page.evaluate(id=>openResult(id),ids[2]);const r=page.locator('#result-files .draft-files a.attachment');await r.waitFor();assert.equal(await r.getAttribute('href'),href);{const text=await page.locator('#result-content').textContent();assert.match(text,/All checked\./);assert.doesNotMatch(text,/Attachments|credit <note>/)}await page.getByRole('button',{name:'Close result'}).click();
-await page.evaluate(id=>openEmail(id),ids[2]);const e=page.locator('#email-content .draft-files a.attachment');await e.waitFor();assert.equal(await e.getAttribute('href'),href);await page.getByText('Original question').first().waitFor();await page.getByRole('button',{name:'Close email'}).click();}
+await page.evaluate(id=>openEmail(id),ids[2]);const e=page.locator('#email-content .draft-files a.attachment');await e.waitFor();assert.equal(await e.getAttribute('href'),href);await page.getByText('Original question').first().waitFor();await page.getByRole('button',{name:/^(Close email|Back)$/}).click();}
 await page.locator('#task-'+ids[2]).getByRole('button',{name:'Review and send',exact:true}).click();await page.locator('#send-confirm').click();await page.locator('#send-dialog').waitFor({state:'hidden'});assert.equal(posts.at(-1).revision,'abcdef123456');assert.equal(posts.at(-1).suggestion_id,ids[2]);
 // Edit the draft yourself: Send saves the edit first, then sends that exact new revision.
 {await page.locator('#task-'+ids[2]).getByRole('button',{name:'Review and send',exact:true}).click();
@@ -312,7 +312,7 @@ await page.evaluate(id=>openEmail(id),ids[0]);const f=page.frameLocator('#email-
 await page.locator('#email-dialog iframe.email-frame').evaluate(fr=>new Promise(r=>{const t=()=>fr.style.visibility?setTimeout(t,50):r();t()}));
 assert.equal(await f.locator('#box').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(255, 255, 255)');
 assert.equal(await f.locator('html').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(255, 255, 255)');
-await page.getByRole('button',{name:'Close email'}).click();
+await page.getByRole('button',{name:/^(Close email|Back)$/}).click();
 await navClick(page.locator('#open-settings'));await toggle.click();assert.deepEqual(await theme(),['dark','dark']);
 // Picked in the app meanwhile (the shared cookie): coming back to the tab shows it.
 await page.evaluate(()=>{document.cookie='theme=light; Path=/';document.dispatchEvent(new Event('visibilitychange'))});

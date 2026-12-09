@@ -1,0 +1,5 @@
+/*@lazy*/
+/* The Inbox's "Checked 2 minutes ago" line with Check now, at the end of its bar (inbox-fresh.js) */
+.ib-fresh{display:flex;align-items:center;gap:8px;margin-left:auto;min-height:32px;color:var(--muted);white-space:nowrap}
+.ib-fresh small{font-size:var(--fs-xs)}
+.ib-fresh .check-btn{min-height:30px;padding:4px 10px;font-size:var(--fs-xs)}

@@ -22,7 +22,7 @@ function placeNote(){if(scrollY<1){place.mark=null;place.top=true;return}  // at
   // A box that scrolls by itself (a panel's list) is the deepest mark: what is in it moves with its own scroll, not the page's
   if(next.getBoundingClientRect().top>=y||next.scrollHeight>next.clientHeight&&/auto|scroll/.test(getComputedStyle(next).overflowY))break}
  for(const l of levels.slice(-6))l.text=placeText(l.node);
- place.mark=levels.length?{y:scrollY,levels}:null}
+ place.mark=levels.length?{y:scrollY,h:innerHeight,levels}:null}
 // The same element, or the one drawn in its place: by id, else the same attributes and words, else the same attributes nearest its old spot
 function placeChild(el,l){if(l.id){const k=document.getElementById(l.id);return k?.parentElement===el?k:null}
  const same=[...el.children].map((k,i)=>[k,i]).filter(([k])=>k.tagName===l.tag&&placeSig(k)===l.sig);if(!same.length)return null;
@@ -37,7 +37,7 @@ function placeFind(levels){let at=-1;for(let i=levels.length-1;i>=0;i--)if(level
  return at>0&&at>=levels.length-3?{el,top:levels[at].top}:null}
 function placeKeep(){const m=place.mark;if(!m&&place.top)return;  // still at the very top: nothing held, nothing to note
  if(!m||m.y<1||Date.now()<place.glide)return placeNote();
- const max=document.documentElement.scrollHeight-innerHeight,clamped=scrollY<m.y-.5&&scrollY>=max-1&&Date.now()>place.opened;  // a page just opened may be shorter
+ const max=document.documentElement.scrollHeight-innerHeight,clamped=scrollY<m.y-.5&&scrollY>=max-1&&Date.now()>place.opened&&innerHeight<=m.h;  // a page just opened may be shorter; a taller window (a keyboard gone) isn't
  if(Math.abs(scrollY-m.y)>=1&&!clamped)return placeNote();  // someone scrolled: the reader, a link, the app
  const f=placeFind(m.levels);if(!f)return placeNote();
  const d=f.el.getBoundingClientRect().top-f.top;

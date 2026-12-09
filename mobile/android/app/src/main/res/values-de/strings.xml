@@ -20,4 +20,33 @@
     <string name="sync_repair">Verbinde dieses Telefon erneut</string>
     <string name="wear_talk_channel">Talk auf deiner Uhr</string>
     <string name="wear_talk_on">Talk von deiner Uhr läuft</string>
+    <!-- Record meeting on the phone (RecordActivity, PhoneRecorderService) -->
+    <string name="record_meeting">Meeting aufnehmen</string>
+    <string name="record_consent">Sag den Leuten im Meeting, dass du aufnimmst.</string>
+    <string name="record_privacy_note">Audio wird gelöscht, sobald deine Machine die Notizen speichert. Max. 2 Stunden.</string>
+    <string name="record_start">Aufnahme starten</string>
+    <string name="record_stop">Stoppen</string>
+    <string name="record_active">Aufnahme läuft</string>
+    <string name="record_finishing">Notizen werden gespeichert…</string>
+    <string name="record_done_title">Notizen gespeichert</string>
+    <string name="record_done_matched">Gespeichert für %1$s</string>
+    <string name="record_done_empty">Keine Sprache erkannt</string>
+    <string name="record_mic_required">Für Aufnahmen wird Mikrofonzugriff benötigt.</string>
+    <string name="record_channel">Meeting-Aufnahme</string>
+    <string name="record_notification_title">Meeting wird aufgenommen</string>
+    <string name="record_discard">Verwerfen</string>
+    <string name="record_send_now">Jetzt senden</string>
+    <string name="record_pending_one">Aufnahme</string>
+    <string name="record_pending_at">Aufnahme, %1$s</string>
+    <string name="record_pause">Pausieren</string>
+    <string name="record_resume">Fortsetzen</string>
+    <string name="record_paused">Pausiert</string>
+    <string name="record_paused_call">Pausiert wegen eines Anrufs</string>
+    <string name="record_offer_title">%1$s aufnehmen?</string>
+    <string name="record_offer_untitled">Dieses Meeting aufnehmen?</string>
+    <string name="record_offer_action">Aufnehmen</string>
+    <string name="record_offer_channel">Angebote, Meetings aufzunehmen</string>
+    <string name="record_offer_switch">Aufnahme von Meetings vor Ort anbieten</string>
+    <string name="record_waiting">Wartet auf eine Verbindung. Wird von selbst gesendet.</string>
+    <string name="record_sign_in">Melde dich zuerst in der App bei deiner Machine an.</string>
 </resources>

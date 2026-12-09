@@ -30,6 +30,9 @@ NOTES, TRANSCRIPT = 'meeting.notes', 'meeting.transcript'
 ADDED = NOTES
 FIELDS = {'notes': NOTES, 'transcript': TRANSCRIPT}  # the field's name in the API, and its kind
 PREFIX = {NOTES: 'notes:', TRANSCRIPT: 'transcript:'}
+# Where the owner recorded a meeting themselves (machine/app/wear.py): their watch, the desktop app, or their phone. A
+# step nobody else took on is theirs (meeting_writer._recorder), and its notes get a to-do that opens them (wear_notes_ready).
+OWN_RECORDINGS = ('wear', 'desktop', 'phone')
 ZOOM = {'notes': 'zoom.summary', 'transcript': 'zoom.transcript'}
 GOOGLE_MEET = {'notes': 'google_meet.notes', 'transcript': 'google_meet.transcript'}
 TEAMS = {'notes': 'teams.notes', 'transcript': 'teams.transcript'}  # Copilot's notes, Teams' transcript (connectors/teams.py)
@@ -217,8 +220,8 @@ def plan(db, event_id, text, by, at, append=False, field='notes', written_from=N
     """What saving a meeting's notes (or its transcript: field) changes: (result, write). Adds it, or replaces the one it
     has (append: below it); empty text removes it. Only that field: the other is never touched, whatever the text
     looks like. by: 'owner' or 'machine'; written_from: 'transcript' when The Machine wrote the notes from the
-    meeting's transcript (meeting_writer.py), shown as such. via: 'wear' for a recording the owner made on their watch
-    (machine/app/wear.py), kept with it. write is None (nothing changes), ('remove', id), ('update', id, row) or
+    meeting's transcript (meeting_writer.py), shown as such. via: one of OWN_RECORDINGS for a recording the owner made
+    on their watch or the desktop app (machine/app/wear.py), kept with it. write is None (nothing changes), ('remove', id), ('update', id, row) or
     ('insert', row): Store.save_meeting_notes makes it, as only assistant.py writes events (sealed). It becomes a new
     version of its signal, so the next review reads it."""
     kind = field_kind(field)
@@ -326,7 +329,7 @@ def read(db, event_id, offset=0, limit=READ_CHARS, field=None):
             m, body = json.loads(row['metadata'] or '{}'), row['body'] or ''
             out[key] = {'id': row['id'], **_page(body, offset, limit), 'by': m.get('added_by') or 'owner', 'at': m.get('added_at') or row['ingested_at'],
                         **({'written_from': m['written_from']} if m.get('written_from') == 'transcript' else {}),
-                        **({'via': m['via']} if m.get('via') == 'wear' else {}),
+                        **({'via': m['via']} if m.get('via') in OWN_RECORDINGS else {}),
                         **({'minutes': spoken_minutes(body) or meeting_minutes} if kind == TRANSCRIPT else {})}
     start = stamp(event['occurred_at'])
     for name, kinds in SOURCES.items():

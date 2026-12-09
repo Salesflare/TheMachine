@@ -7,7 +7,7 @@ code: onboarding.py, telegram_mirror.py, telegram_store.py, next_actions.py
 ---
 ## What it reads
 
-Your private chats and groups of up to 50 people, as a logged-in device of your own Telegram account, like Telegram Desktop. When you connect it reads the last 7 days, then what comes in.
+Your private chats and groups of up to 50 people, as a logged-in device of your own Telegram account, like Telegram Desktop. When you connect it reads the last 7 days, then what comes in. A new message reaches your Machine within about 15 seconds.
 
 It never reads channels, bots, Saved Messages or Telegram's own service messages. Muted and archived chats are skipped too.
 

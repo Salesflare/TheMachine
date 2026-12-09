@@ -1,0 +1,29 @@
+/*@lazy*/
+/* The reply window past its box (events-reply-more.js): the channel's mark before a chat's name, Draft it for me as a
+   small ✨, Send later in a menu on Send, and an email's thread over its compose, the compose closed till Reply. */
+.reply-mark{display:inline-flex;vertical-align:-2px;margin-right:8px;color:var(--muted)}
+.reply-draft{display:inline-grid;place-items:center;flex:none;width:36px;height:36px;min-height:0;padding:0;border:0;border-radius:50%;background:none;color:var(--muted)}
+.reply-draft svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round}
+.reply-draft[aria-busy=true] svg{animation:reply-draft 1s ease-in-out infinite alternate}@keyframes reply-draft{to{opacity:.3}}
+#send-rich .mail-tools .reply-draft{width:28px;height:28px;margin-right:auto}
+.reply-later{flex:none;width:22px;height:40px;min-height:0;margin-left:-6px;padding:0;border:0;background:none;color:var(--faint)}
+.reply-later::before{content:'';display:inline-block;width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg)}
+.reply-go[hidden]+.reply-later{display:none}.snooze-heading .reply-later{height:36px;margin:0 4px 0 -8px}
+.reply-menu{position:absolute;z-index:5;padding:4px;border:1px solid var(--border);border-radius:10px;background:var(--surface);box-shadow:0 6px 24px rgb(0 0 0/.16)}
+.reply-menu button{display:block;width:100%;min-height:36px;padding:0 14px;font-size:.9rem;white-space:nowrap;border:0;border-radius:6px;background:none;color:var(--text);text-align:left}
+.reply-menu button:is(:hover,:focus-visible){background:var(--surface-2)}
+/* an email: its thread, then Reply; the compose under it once one is pressed */
+#send-dialog.reply-mail:has(#send-thread):not(#_):not(#_):not(#_) #send-editor:not([hidden]){flex:none;min-height:0;overflow:visible}
+#send-dialog.mail-read:not(#_):not(#_):not(#_):not(#_) :is(.send-top,#send-editor,#send-files,.snooze-heading .reply-go,.snooze-heading .reply-later){display:none}
+#send-dialog.reply-mail:has(#send-thread){overflow:auto;overscroll-behavior:contain}
+#send-thread{flex:none;margin:0 0 16px;font-size:.92rem}
+.reply-near{border-bottom:1px solid var(--border)}
+.reply-near>summary{display:flex;align-items:baseline;gap:12px;padding:10px 0;font-weight:400;cursor:pointer;list-style:none;overflow:hidden}.reply-near>summary::-webkit-details-marker{display:none}
+.reply-near[open]>summary .reply-gist{display:none}
+.reply-gist{flex:1;min-width:0;overflow:hidden;color:var(--faint);text-overflow:ellipsis;white-space:nowrap}
+.reply-who{display:flex;flex:none;align-items:baseline;gap:10px}.reply-who time{color:var(--faint);font-size:.8rem}
+.reply-last{padding:12px 0 4px}.reply-last>.reply-who{margin:0 0 10px}
+#send-thread .email-text{overflow-wrap:break-word}#send-thread .email-text p{margin:0 0 10px}.reply-near .email-text{padding:0 0 10px}
+.reply-acts{display:flex;gap:8px;margin:12px 0 0}
+.reply-acts button{min-height:36px;padding:0 18px;border:1px solid var(--border-strong);border-radius:999px;background:none;color:var(--text)}
+#send-dialog:not(.mail-read) .reply-acts{display:none}

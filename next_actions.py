@@ -36,7 +36,7 @@ import timeutil
 import unicodedata
 from urllib.parse import urlsplit
 from machine.owner_error import OwnerError
-from machine import draft_marks, new_post, step_labels
+from machine import draft_marks, mail_quotes, new_post, step_labels
 from machine.kinds import SEND, TEXT_ONLY, TO_PERSON
 
 SEND_SCOPES = {'https://www.googleapis.com/auth/gmail.send',
@@ -678,7 +678,7 @@ def validate(value, config, allowed_accounts, recipient_options=None, linkedin_t
                 'to':['alex@example.invalid'],'cc':[],'bcc':[],'subject':value['subject'],'body':value['body']}
     elif value.get('kind') == 'email':
         fields = {'kind', 'label','account_id', 'to', 'cc', 'bcc', 'subject', 'body', 'thread_id', 'in_reply_to', 'references', 'signature', 'snooze_days', 'attachments',
-                  'delegate', 'wait_days', 'to_name', 'by_email'}
+                  'delegate', 'wait_days', 'to_name', 'by_email', 'quote'}
         if 'by_email' in value and value['by_email'] is not True:
             raise ValueError('by_email is true (the owner asked for email), or left out')
         only_fields(value, fields, 'email')
@@ -728,6 +728,7 @@ def validate(value, config, allowed_accounts, recipient_options=None, linkedin_t
         result['signature'] = value.get('signature', True)
         if value.get('attachments'):
             result['attachments'] = store_attachments(value['attachments'], config)
+        result.update(mail_quotes.quote_field(value))  # the message answered, quoted under the reply
         for field in ('thread_id', 'in_reply_to', 'references'):
             if value.get(field):
                 text = value[field]
@@ -1276,11 +1277,11 @@ def snooze_note(action):
 
 def mail_page(action, signature=''):
     """The email's HTML: the body as drafted or edited (mail_html: links behind their words, lists, bold), a blank line,
-    the real signature."""
+    the real signature, then the message it answers quoted (machine/mail_quotes.py)."""
     page = '<div dir="ltr">' + mail_html(action['body']) + '\n<br>\n'
     if signature and action.get('signature'):
         page += '<div class="gmail_signature">' + signature + '</div>'
-    return page + '</div>'
+    return page + '</div>' + mail_quotes.quote_tail(action, True)
 
 
 def mime_bytes(action, job, signature='', config=None):
@@ -1298,7 +1299,7 @@ def mime_bytes(action, job, signature='', config=None):
         message['In-Reply-To'] = action['in_reply_to']
         message['References'] = action.get('references', action['in_reply_to'])
     signature = signature if action.get('signature') else ''
-    text = mail_text(action['body']) + ('\n\n' + signature_text(signature) if signature else '')
+    text = mail_text(action['body']) + ('\n\n' + signature_text(signature) if signature else '') + mail_quotes.quote_tail(action)
     message.set_content(text, charset='utf-8')
     message.add_alternative(mail_page(action, signature), subtype='html', charset='utf-8')
     for record in action.get('attachments', []):

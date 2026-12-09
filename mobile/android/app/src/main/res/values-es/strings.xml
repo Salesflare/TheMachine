@@ -20,4 +20,33 @@
     <string name="sync_repair">Vuelve a vincular este teléfono</string>
     <string name="wear_talk_channel">Talk en tu reloj</string>
     <string name="wear_talk_on">Talk desde tu reloj está activo</string>
+    <!-- Record meeting on the phone (RecordActivity, PhoneRecorderService) -->
+    <string name="record_meeting">Grabar reunión</string>
+    <string name="record_consent">Avisa a quienes están en la reunión de que estás grabando.</string>
+    <string name="record_privacy_note">El audio se borra cuando tu Machine guarda las notas. Máx. 2 horas.</string>
+    <string name="record_start">Empezar a grabar</string>
+    <string name="record_stop">Detener</string>
+    <string name="record_active">Grabando</string>
+    <string name="record_finishing">Guardando notas…</string>
+    <string name="record_done_title">Notas guardadas</string>
+    <string name="record_done_matched">Guardado para %1$s</string>
+    <string name="record_done_empty">No se detectó voz</string>
+    <string name="record_mic_required">Hace falta permiso de micrófono para grabar.</string>
+    <string name="record_channel">Grabación de reunión</string>
+    <string name="record_notification_title">Grabando reunión</string>
+    <string name="record_discard">Descartar</string>
+    <string name="record_send_now">Enviar ahora</string>
+    <string name="record_pending_one">Grabación</string>
+    <string name="record_pending_at">Grabación, %1$s</string>
+    <string name="record_pause">Pausar</string>
+    <string name="record_resume">Reanudar</string>
+    <string name="record_paused">En pausa</string>
+    <string name="record_paused_call">En pausa por una llamada</string>
+    <string name="record_offer_title">¿Grabar %1$s?</string>
+    <string name="record_offer_untitled">¿Grabar esta reunión?</string>
+    <string name="record_offer_action">Grabar</string>
+    <string name="record_offer_channel">Ofertas para grabar reuniones</string>
+    <string name="record_offer_switch">Ofrecer grabar reuniones en persona</string>
+    <string name="record_waiting">Esperando conexión. Se enviará sola.</string>
+    <string name="record_sign_in">Primero inicia sesión en tu Machine en la app.</string>
 </resources>

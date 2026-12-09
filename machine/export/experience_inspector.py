@@ -904,7 +904,7 @@ def outcome(r):
         if r.before(f['created_at']):
             ended = f['closed_at'] if f['closed_at'] and r.before(f['closed_at']) else None
             r.add('outcome', 'follow_up', f['created_at'], 'machine', 'follow_up_cards', 'recorded', number=f['n'], closed_at=ended,
-                  state=f['state'] if ended else None, why=f['why'] if ended else None)
+                  ended_as=f['state'] if ended else None, why=f['why'] if ended else None)  # state is the reading's own
     results = _outcomes(r, 'todo', sid)
     for o in results:  # it closed by itself: what showed it, judged by what (action_outcomes.closed)
         r.add('outcome', 'todo.result', o['at'], 'machine', 'outcomes', 'recorded', 'outcome:' + o['id'], kind=o['kind'],

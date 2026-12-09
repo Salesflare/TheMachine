@@ -43,7 +43,10 @@ from machine.app.fleet import FleetApp
 from machine.app.follow_ups import FollowUpsApp
 from machine.app.graph_actions import GraphActionsApp
 from machine.app.history import HistoryApp
+from machine.app.inbox import InboxApp
+from machine.app.message_reply import MessageReplyApp
 from machine.app.knowledge_export import KnowledgeExportApp
+from machine.app.linkedin_welcome import LinkedInWelcomeApp
 from machine.app.mail import MailApp
 from machine.app.meeting_writes import MeetingWritesApp
 from machine.app.model_pacing import ModelPacingApp
@@ -164,6 +167,8 @@ APP_MIXINS += (BrowserApp,)
 APP_MIXINS += (NotificationsApp, SettingsActionsApp)
 APP_MIXINS += (RecapSettingsApp,)
 APP_MIXINS += (SearchAskApp, FamilyQuestionsApp)
+APP_MIXINS += (InboxApp,)
+APP_MIXINS += (MessageReplyApp,)
 APP_MIXINS += (ReviewSavesApp,)
 APP_MIXINS += (CalendarClashesApp,)
 APP_MIXINS += (MeetingPrepApp,)
@@ -180,6 +185,7 @@ APP_MIXINS += (ObsidianApp,)
 APP_MIXINS += (MessageReadsApp,)
 APP_MIXINS += (TaskSyncApp,)
 APP_MIXINS += (WearApp,)
+APP_MIXINS += (LinkedInWelcomeApp,)
 
 
 class BirthdaysTemplate(BirthdaysFacebook, Birthdays):

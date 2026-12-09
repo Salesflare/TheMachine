@@ -19,7 +19,7 @@ from machine.config import WORKSPACE
 from machine.store import action_outcomes, ahead_budget
 from machine.sources.calendar import company_domains
 from machine.sources.gmail import Gmail
-from machine.store import decision_rows
+from machine.store import cards as waiting_cards, decision_rows
 from machine.store.evidence_moments import Moments, conversation_of
 from machine.store.review import own_message
 from machine.text import _address
@@ -421,6 +421,8 @@ class FollowUpsApp:
             for item in items:
                 if item['state'] == 'end':
                     follow_ups.end(db, item, now())
+                elif item.get('waits'):  # its follow-up is the waiting to-do's own nudge: that one comes back, no second to-do
+                    waiting_cards.follow_up_due(db, item['waits'], now())
             # Only once the round could be counted (its thread read or tried, or the quoted history read): never on a guess
             due = sorted((x for x in items if x['state'] == 'due' and x.get('counted', True)), key=lambda x: (not x['late'], x['next_at']))
             due = follow_ups.spaced(db, due, now())  # just resumed from a pause: what was due comes one by one

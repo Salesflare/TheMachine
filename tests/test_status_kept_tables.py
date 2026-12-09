@@ -139,8 +139,9 @@ class StatusKeptByTable(unittest.TestCase):
     def test_a_sync_round_makes_only_the_connection_cards_again(self):
         made = self.cards_made()
         first = self.status()
-        write(self.store.path, ("INSERT INTO sync_activity VALUES('r1','work',?,'success',0,NULL,NULL)", (LATER,)),  # a sync round with
-              ("UPDATE checkpoints SET last_success=? WHERE account_id='work'", (LATER,)))  # nothing new, as Store.commit_page writes it
+        # a sync round as Store.commit_page writes it (one that brought something: an empty Gmail read keeps no row)
+        write(self.store.path, ("INSERT INTO sync_activity VALUES('r1','work',?,'success',1,NULL,NULL)", (LATER,)),
+              ("UPDATE checkpoints SET last_success=? WHERE account_id='work'", (LATER,)))
         after = self.status()
         self.assertEqual((self.builds, len(made)), ([], 1))
         self.assertEqual(after['suggestions'], first['suggestions'])

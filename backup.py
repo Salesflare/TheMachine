@@ -706,6 +706,9 @@ def apply_journal(store, config_path, found, workspace=None, message_key=None):
         if _has(db, 'browser_devices'):
             from machine.sources import browser_history  # noqa: PLC0415
             done['browsers'] = browser_history.revoke(store, why='restored', db=db)
+        if _has(db, 'linkedin_welcome'):  # what it sent or the owner changed after the snapshot isn't known here:
+            import linkedin_welcome  # noqa: PLC0415 - only a fresh Approve and turn on starts it again
+            linkedin_welcome.withdraw(db)
     lists, key = _lists(found, config, message_key)
     if found.get('lists') and not lists:
         done['not_applied'].append('connections')  # made with another key: what went after the snapshot can't be told
