@@ -28,6 +28,7 @@ import graph_board_reviews
 import graph_show
 import graph_updates
 import learned_skills
+import linkedin_welcome
 import mail_senders
 import note_history
 import person_summary
@@ -146,7 +147,9 @@ def delete_person_everywhere(store, config, node_id, workspace=None):
     earlier versions of their to-dos, procedures waiting for a check, and the lines of the agent's memory notes that
     name them. The owner's Delete permanently and a restore that applies a later deletion (backup.py) both use it."""
     with store.connect() as db:
+        welcomed = linkedin_welcome.whose(db, node_id)  # read while the Graph still knows their LinkedIn profile
         done = graph.delete_person(db, node_id, config, now())
+        linkedin_welcome.forget(db, welcomed, done['needles'])  # nor the LinkedIn welcome's row, steps and texts for them
         memory_use.forget_person(db, done['needles'])  # the log of what prompts read never keeps their address
         proposals.person_gone(db, lambda text: graph.mentions(text, done['needles']))  # nor earlier versions of their to-dos
         result_files.forget_mentions(db, lambda text: graph.mentions(text, done['needles']))  # nor a kept Do it result file

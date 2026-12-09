@@ -72,7 +72,7 @@ _BY_PART = {
         runs run_attempts run_inputs run_turns run_imports prompt_parts result_files
         ref_suggestion_events ref_suggestion_accounts ref_analysis_events ref_card_use_events'''),
     'drafts': _names('''draft_edits draft_saves draft_seen proposal_revisions proposal_evidence deliveries action_jobs action_states outcomes outcome_links outcome_reply_scan done_elsewhere_judged done_elsewhere_turns action_effects scheduled_sends scheduled_send_log calendar_writes meeting_writes handoff_mails
-        follow_up_sends merge_effects edits_offered'''),
+        follow_up_sends merge_effects edits_offered linkedin_welcome linkedin_welcome_people linkedin_welcome_steps'''),
     'decisions': _names('decisions decision_annotations tool_approval_proposals'),
     'promises': _names('promises promise_log'),
     'memories': _names('''facts fact_about fact_overturns bring_in_items bring_in_lines bring_in_state person_summaries person_summary_runs gbrain_meta gbrain_notes gbrain_pages
@@ -379,7 +379,8 @@ LINKS = {line.split()[0]: tuple(line.split()[1:]) for line in '''
 # change_log, proposals); the rest are listed in docs/intelligence.md, "Deletion reach".
 TEXT = _names('''agent_relayed ai_folded android_inbox browser_inbox board_fits board_suggestions boards bring_in_items changes
     family_invite_log fleet_briefs fleet_in fleet_log fleet_out fleet_questions fleet_requests fleet_reviews
-    folder_overviews follow_up_pauses follow_up_rules graph_imports learned_fixes learning_changes meet_log
+    folder_overviews follow_up_pauses follow_up_rules graph_imports learned_fixes learning_changes linkedin_welcome_people
+    linkedin_welcome_steps meet_log
     meeting_prep_web memory_seed_pages merge_effects network_outbox note_versions network_replies note_page_lines note_pages
     note_writeups notify_app_lines notify_queue openclaw_jobs opportunity_facts profile_runs project_splits promise_log recap_items
     recaps recurring_offers recurring_series result_files routine_runs routines rule_changes run_turns section_topics share_people
@@ -392,6 +393,7 @@ NO_PERSONAL = {line.split(':')[0].strip(): line.split(':', 1)[1].strip() for lin
     agent_result_receipts: a hashed ticket and two counters
     ai_clients: an AI app's registration: its name, addresses and a hashed secret
     ai_codes: hashed sign-in codes
+    linkedin_welcome: the LinkedIn welcome's own texts, with a first-name placeholder, its cap and its state
     ai_connections: a connected AI: the name the owner gave it, its level and a hashed key
     ai_event_seen: ids of to-do events an AI subscription has seen
     ai_event_subs: an AI's subscription: its address and hashed secrets
