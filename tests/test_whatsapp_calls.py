@@ -38,7 +38,7 @@ def said(events):
 
 def dump(folder):
     """A 1:1 chat with an answered call, a missed one and one the owner made that went unanswered, as api/originals
-    answers it opened on its last message (tests/test_whatsapp_calls_dashboard.mjs)."""
+    answers it opened on its last message, and its reply window (message_reply); tests/test_whatsapp_calls_dashboard.mjs."""
     store = machine_main.Store(Path(folder) / 'events.sqlite')
     home = {'id': 'home-wa'}
     store.commit_page('home-wa', {}, [wa.whatsapp_event(home, message()),
@@ -50,8 +50,10 @@ def dump(folder):
         last = db.execute("SELECT id FROM events WHERE body='Sorry, missed you'").fetchone()[0]
     app = object.__new__(machine_main.App)
     app.store = store
-    app.config = {'accounts': [{'id': 'home-wa', 'service': 'whatsapp'}], 'database': str(Path(folder) / 'events.sqlite')}
-    return json.dumps({'event_id': last, 'originals': app.originals('', last), 'around': app.message_context_quiet('', last)})
+    app.config = {'accounts': [{'id': 'home-wa', 'service': 'whatsapp', 'boundary': 'personal'}], 'database': str(Path(folder) / 'events.sqlite')}
+    store.accounts = app.config['accounts']
+    return json.dumps({'event_id': last, 'originals': app.originals('', last), 'around': app.message_context_quiet('', last),
+                       'reply': app.action('message_reply', {'event': last}, owner_dashboard=True)})
 
 
 class CallEvents(unittest.TestCase):
