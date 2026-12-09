@@ -39,6 +39,15 @@ if os.environ.get('THE_MACHINE_SANDBOX'):  # the sandbox (sandbox/load.py) never
 BROWSER_LEASE = WORKSPACE / 'data/browser-lease/lease.json'
 
 
+# The key your own Caddy proves itself with (machine/web/serving.py proxy_key): this Machine's own, next to its
+# database, never in an export or import (moving.py)
+PROXY_KEY_NAME = 'tailnet-proxy-key'
+
+
+def proxy_key_path(config):
+    return Path(config['database']).expanduser().parent / PROXY_KEY_NAME
+
+
 # Served from the bundled brand/ folder. Replace these files to rebrand the dashboard.
 BRAND_ASSETS = {
     '/brand/avatar.png': ROOT / 'brand/app-icon-192.png',

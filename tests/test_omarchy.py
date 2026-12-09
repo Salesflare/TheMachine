@@ -112,7 +112,8 @@ class OmarchyRouteTest(unittest.TestCase):
         port = self.serve()
         def get(headers):
             conn = http.client.HTTPConnection('127.0.0.1', port, timeout=10)
-            conn.request('GET', '/api/omarchy-theme', headers={'Host': 'machine.example:8443', **headers})
+            caddy = {'X-Forwarded-For': headers['X-Tailnet-Client']} if headers.get('X-Tailnet-Client') else {}
+            conn.request('GET', '/api/omarchy-theme', headers={'Host': 'machine.example:8443', **caddy, **headers})
             r = conn.getresponse(); body = r.read(); conn.close()
             return r.status, r.getheader('ETag'), json.loads(body) if body else None
         status, tag, body = get({'X-Tailnet-Client': '127.0.0.1'})

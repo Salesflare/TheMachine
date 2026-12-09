@@ -2,7 +2,8 @@
 
 The line between history and signal is one column, events.history. A history row (1) is stored reviewed
 (analyzed_version=version) and stays reviewed through later edits (assistant.Store.commit_page), so no review, first
-look, to-do, promise or "new" count ever sees it. What reads signals by time instead of by review (the Graph, local
+look, to-do, promise or "new" count ever sees it. Only a live read whose event says `signal` (the owner's own fresh
+edit of a Notion page that history brought in: connectors/notion.py) turns that row into a signal, reviewed as news. What reads signals by time instead of by review (the Graph, local
 embeddings, bounces, Possibly slipped, the setup hints) reads only rows that match SIGNAL. Search, a thread, a message
 and the Calendar read both. A model reads history only where a search finds it, for booking details (trip_notes.py), once for how the owner works
 (the mail they wrote themselves, history_notes.py) and
@@ -19,6 +20,8 @@ has (ALL_DAYS, never before FLOOR)."""
 import datetime as dt
 import json
 
+from machine import services
+
 SIGNAL = 'history=0'  # in SQL on events: a signal, never history
 DEFAULT_DAYS = 365  # how far back, per connection (config history_days); 0 turns the backfill off
 ALL = 'all'
@@ -34,7 +37,7 @@ SOCIAL_DAYS = 90
 SOCIAL_MAX_DAYS = 365
 # The services with history, by how it is read (machine/app/history.py history_<kind>)
 MAIL, CALENDAR, WHATSAPP = ('gmail', 'outlook', 'imap'), ('calendar', 'outlook_calendar', 'icloud_calendar', 'caldav', 'proton_calendar', 'ics', 'exchange'), ('whatsapp',)
-CONNECTOR_HISTORY = ('teams', 'linkedin', 'x')  # a connector with its own history_page (connectors/teams.py, ...)
+CONNECTOR_HISTORY = services.of(flag='history')  # a connector with its own history_page (connectors/teams.py, ...)
 
 
 def kind(account):

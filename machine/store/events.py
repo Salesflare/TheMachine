@@ -607,6 +607,10 @@ class EventsStore:
                 how = event_versions.gone_kind(event)
                 if 'gone' in event:  # the collector's word, not part of what the signal says
                     event = {k: v for k, v in event.items() if k != 'gone'}
+                # a live read's word that this version is news: a history row it changes becomes a signal (history.py)
+                promote = bool(event.get('signal')) and not history
+                if 'signal' in event:
+                    event = {k: v for k, v in event.items() if k != 'signal'}
                 if how:  # deleted or revoked at its source: its words go here too, the subject or first line with them
                     event = {**event, 'title': '', 'body': ''}
                 if event['deleted'] and event['kind'] == 'calendar.event' and 'attachments' in (event.get('metadata') or {}):
@@ -670,7 +674,8 @@ class EventsStore:
                         event_versions.keep(db, old['id'], values[-1])
                     db.execute('UPDATE events SET kind=?,occurred_at=?,title=?,body=?,metadata=?,deleted=?,content_hash=?,ingested_at=?,version=version+1,deferrals=0,'
                                f'{event_versions.FIRST_SEEN_KEPT},'
-                               'analyzed_version=CASE WHEN history=1 THEN version+1 ELSE analyzed_version END WHERE id=?', (*values, old['id']))
+                               'analyzed_version=CASE WHEN history=1 AND ?=0 THEN version+1 ELSE analyzed_version END,'
+                               'history=CASE WHEN ?=1 THEN 0 ELSE history END WHERE id=?', (*values, int(promote), int(promote), old['id']))
                     if event['deleted']:  # deleted at its source: no earlier reading keeps its text; a canceled meeting keeps its frame
                         event_versions.clear(db, old['id'], text_only=event_versions.canceled(event))
                         if event_versions.canceled(event):  # its frame stays in earlier readings, the invite's files don't

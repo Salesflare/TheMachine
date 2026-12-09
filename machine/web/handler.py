@@ -48,6 +48,7 @@ from machine.store.views import DONE_FIRST
 from machine.text import ATTACHMENT_INLINE, encoded, shown_body
 from machine.timing import _REQUEST_TIMING, SLOW_REQUEST_SECONDS, aside, close_kept, waited
 from machine.web import status_delta
+from machine.web import serving
 from machine.web.serving import (
     compress_body,
     COMPRESS_MIN,
@@ -302,14 +303,30 @@ def make_handler(app):
         def internal(self):
             return hmac.compare_digest(self.headers.get('Authorization', '').encode(), ('Bearer ' + app.token).encode())
 
-        def owner(self):
-            # Tailscale Serve (:8443) sends the login; Caddy (:443) sends the peer address instead.
-            # On TLS early-data (0-RTT) requests Caddy leaves {remote_host} empty but still sets
-            # X-Forwarded-For itself (it drops untrusted incoming values), so fall back to that.
+        def caddy_peer(self):
+            """The tailnet address your own Caddy passes in X-Tailnet-Client, or None for a request it did not pass.
+            Tailscale Serve passes custom headers on, so the header alone proves nothing. With data/tailnet-proxy-key
+            (serving.proxy_key) it counts only with that key in X-Tailnet-Proxy. A Caddy set up before the key still
+            works, but only as Caddy sends it: no login (Caddy strips it) and the same address last in
+            X-Forwarded-For, where Serve puts the caller's real address. On TLS early-data (0-RTT) Caddy leaves the
+            peer empty and still sets X-Forwarded-For itself (it drops untrusted values), so that counts then."""
             peer = self.headers.get('X-Tailnet-Client')
-            if peer == '':
-                peer = self.headers.get('X-Forwarded-For', '').split(',')[-1].strip()
-            peer = peer or ''
+            if peer is None:
+                return None
+            forwarded = self.headers.get('X-Forwarded-For', '').split(',')[-1].strip()
+            if key := serving.proxy_key(app.config):
+                if not hmac.compare_digest(self.headers.get('X-Tailnet-Proxy', '').encode(), key.encode()):
+                    return None
+            elif 'Tailscale-User-Login' in self.headers or (peer and peer != forwarded):
+                return None
+            else:
+                serving.older_caddy['at'] = time.time()
+            return peer or forwarded
+
+        def owner(self):
+            # Tailscale Serve (:8443) and a hosted Machine's gate send the login; your own Caddy (:443) sends the peer
+            # address instead (caddy_peer)
+            peer = self.caddy_peer()
             login = tailnet_login(peer) if peer else self.headers.get('Tailscale-User-Login', '')
             # An empty tailscale_owner names nobody: a request without a login (Funnel, a tagged node, a failed whois,
             # another program on this computer) must not match it. Every real login was already refused then.
@@ -317,7 +334,9 @@ def make_handler(app):
             ok = (self.client_address[0] == '127.0.0.1' and bool(owner) and login == owner and
                   self.headers.get('Host', '') in dashboard_hosts(app.config))
             if not ok and not self.internal():
-                print(f"dashboard refused: host={self.headers.get('Host', '')!r} peer={peer!r} login={login!r} path={self.path.split('?')[0]!r}", file=sys.stderr, flush=True)
+                print(f"dashboard refused: host={self.headers.get('Host', '')!r} peer={peer or ''!r} login={login!r} path={self.path.split('?')[0]!r}"
+                      + (' (X-Tailnet-Client not from your own Caddy: ignored)' if 'X-Tailnet-Client' in self.headers and peer is None else ''),
+                      file=sys.stderr, flush=True)
             return ok
 
         def ai(self, method):
@@ -496,7 +515,7 @@ def make_handler(app):
         def get_api_omarchy_theme(self, path):
             # this computer's Omarchy colors, or {} without Omarchy (machine/omarchy.py)
             # The browser's own address as the proxy in front saw it (as owner() reads it); no proxy header: direct.
-            peer = self.headers.get('X-Tailnet-Client')
+            peer = self.caddy_peer()
             if not peer:
                 peer = self.headers.get('X-Forwarded-For', '').split(',')[-1].strip() or (None if peer == '' or self.headers.get('Tailscale-User-Login') else '')
             here = omarchy.same_host(peer)
