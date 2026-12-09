@@ -41,7 +41,7 @@ SCHEMA = (
     'CREATE TEMP TABLE fold_needed(event_id INTEGER PRIMARY KEY)',
     'CREATE TEMP TABLE fold_calls(digest BLOB PRIMARY KEY)',
 )
-BATCH = 2000
+BATCH = 10000  # history rows a flush writes to the temporary tables at once
 
 
 def instant(at):
@@ -235,12 +235,15 @@ class Fold:
 
     def history_rows(self, kept):
         """(node, event id, at, direct) of every history row that counts, for each node in kept (graph_history.publish)."""
-        seen = self.ids.get('seen', -1)
+        seen, stamps = self.ids.get('seen', -1), {}  # a row's time as text, once for all its nodes
         for node, event_id, at_us, off, direct in self.walk(
                 'SELECT n.node,e.event_id,e.at_us,e.off,MAX(f.role!=?) FROM temp.fold_found f JOIN temp.fold_events e ON e.seq=f.seq '
                 'JOIN temp.fold_node n ON n.ident=f.ident GROUP BY n.node,f.seq ORDER BY n.node,f.seq', (seen,)):
             if self.nodes[node] in kept:
-                yield self.nodes[node], event_id, at(at_us, off).isoformat(), direct
+                stamp = stamps.get((at_us, off))
+                if stamp is None:
+                    stamp = stamps[at_us, off] = at(at_us, off).isoformat()
+                yield self.nodes[node], event_id, stamp, direct
 
     def walk(self, sql, args=()):
         """A query over the build's tables, its rows as plain tuples: numbers, never anything for the store's row

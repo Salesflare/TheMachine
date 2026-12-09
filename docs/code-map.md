@@ -208,7 +208,8 @@ The full list, computed from the code: `python3 tests/test_architecture.py --own
     project nodes, relations, rows. `graph.py` keeps the transactions and the publish. `tests/test_graph_golden.py`
     holds every `graph_*` row a sandbox build writes, so a change to a pass shows each row it changes.
     `machine/graph/fold.py` is no pass: a build reads history once into its temporary tables, as numbers, and the
-    passes after identities group history there in SQL; nothing of it is kept for the next build.
+    passes after identities group history there in SQL. Only what a row's fold reads of it
+    (`identities.Parsed`) stays in the process with its opened row, for the next build.
     `machine/graph/card_lead.py` is no pass: it orders a to-do's people (`graph.card_people`), who asked first.
     `machine/graph/setup.py` is the setup before the passes (writes only what changed) and a build's mark, by which the
     graph worker skips a timed build while nothing it reads changed. `machine/graph/kept.py` is what a build keeps for

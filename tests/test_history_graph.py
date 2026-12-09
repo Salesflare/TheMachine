@@ -157,12 +157,17 @@ class HistoryGraph(unittest.TestCase):
 
     def test_a_build_reads_and_opens_each_history_row_once(self):
         """Each history row is read once and its metadata parsed once (machine/graph/fold.py), however many passes count
-        it; its temporary tables go with the build, and the next build folds from nothing: the same Graph."""
+        it; its temporary tables go with the build. A repeat build in the process parses only new or changed rows
+        (identities.parsed_rows), and one that parses all of them again makes the same Graph."""
+        from machine.graph import identities
         self.advance()
         parsed, texts = self.parsing()
         self.assertEqual(parsed, texts)  # each once
         built = self.graph_tables()
-        self.assertEqual(self.parsing(), (texts, texts))  # no fold kept from the last build
+        self.assertEqual(self.parsing(), ([], texts))  # unchanged: none parsed again
+        self.assertEqual(self.graph_tables(), built)
+        identities._parsed.clear()  # a new process
+        self.assertEqual(self.parsing(), (texts, texts))
         self.assertEqual(self.graph_tables(), built)
 
     def test_old_promotions_mail_counts_once_the_owner_wrote_to_its_sender_later(self):

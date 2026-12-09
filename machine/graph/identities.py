@@ -9,6 +9,8 @@ counts each history row the way the signals were counted, holding no history row
 
 import collections
 import functools
+import sys
+import threading
 
 import graph_joins
 import mail_senders
@@ -75,14 +77,72 @@ def vote(found, names, said_orgs):
                 said_orgs[identifier.rsplit('@', 1)[1]][org] += 1
 
 
-def fold_history(fold, rows, owner, counted, kept, tz, opened, known, seen):
+class Parsed:
+    """What folding a history row reads of it that depends on the row, the owner and the time zone alone (the rest,
+    numbers and digests, is this build's), worked out once: kept with graph_history's opened row (parsed_rows), so a
+    repeat build in this process works out only new or changed rows. The parsed metadata itself is never kept."""
+    __slots__ = ('text', 'opened', 'm', 'ok', 'base', 'touches', 'list', 'extra')
+
+    def __init__(self, text, opened):
+        self.text, self.opened = text, opened
+        self.m = self.ok = self.base = self.touches = self.list = self.extra = None
+
+    def metadata(self):
+        if self.m is None:
+            self.m = self.opened(self.text)
+        return self.m
+
+    def get(self, key, work):
+        """A rarer part (a mailing's verdict, an X name), by key: kept as pairs, as a row has one or two."""
+        for k, value in self.extra or ():
+            if k == key:
+                return value
+        value = work(self.metadata())
+        self.extra = (*(self.extra or ()), (key, value))
+        return value
+
+
+_parsed, _parsed_lock = {}, threading.Lock()  # database file -> (owner and time zone, {event id: (opened row, Parsed)})
+
+
+def parsed_rows(db, owner, tz, opened):
+    """A history row's Parsed, as the last build in this process left it while the row, the owner and the time zone are
+    the same (graph_history keeps an unchanged row as the same object), else new; and, at the build's end, keep(): this
+    build's only (a deleted or changed row drops out), one database per process, as graph_history._opened."""
+    key = (frozenset(owner.emails), frozenset(owner.team), frozenset(owner.domains), frozenset(owner.slack),
+           frozenset(owner.handles), frozenset(owner.phones), str(tz))
+    path = next((r[2] for r in db.execute('PRAGMA database_list') if r[1] == 'main'), '') if graph_history.KEEP else ''
+    with _parsed_lock:
+        last_key, last = _parsed.get(path, (None, {})) if path else (None, {})
+    last = last if last_key == key else {}
+    now = {}
+
+    def parse(row):
+        if not path:
+            return Parsed(row[4], opened)  # a process that builds once (graph_apart's child): nothing kept
+        hit = now.get(row[0]) or last.get(row[0])
+        entry = hit if hit and hit[0] is row else (row, Parsed(row[4], opened))
+        now[row[0]] = entry
+        entry[1].opened = opened  # this build's parser, should a key be new
+        return entry[1]
+
+    def keep():
+        if path:
+            with _parsed_lock:
+                _parsed.clear()
+                _parsed[path] = (key, now)
+    return parse, keep
+
+
+def fold_history(fold, rows, owner, counted, kept, tz, parse, known, seen):
     """Each history row (graph_history.rows), parsed once, into the fold's tables (machine/graph/fold.py): its candidate
     identities as touches() gives them when the owner wrote to its sender (replay settles that), filtered as counted
     filters them, and what the passes after identities read of it, as numbers."""
     out, seq = fold.batch(), 0
     for row in rows:
         event_id = row[0]
-        folded = fold_row(fold, row, opened(row[4]), owner, counted, kept, tz, known, seen)
+        folded = fold_row(fold, row, p := parse(row), owner, counted, kept, tz, known, seen)
+        p.m = None  # its parsed metadata goes with the row: only what the fold took of it stays
         if folded is None:
             continue  # no JSON: not counted
         seq += 1
@@ -99,58 +159,95 @@ def fold_history(fold, rows, owner, counted, kept, tz, opened, known, seen):
     fold.read = seq
 
 
-def refold(fold, db, owner, counted, kept, tz, opened, wrote_to):
-    """Deferred mail (fold_row) whose sender the owner wrote to, read and parsed once more and folded in full, in
-    place: the only history rows a build opens twice. How many: fold.reopened."""
+def refold(fold, db, owner, counted, kept, tz, parse, wrote_to):
+    """Deferred mail (fold_row) whose sender the owner wrote to, read once more and folded in full, in place: the only
+    history rows a build reads twice. How many: fold.reopened."""
     seqs = {event_id: seq for seq, event_id in fold.answered(wrote_to)}
     for row in graph_history.again(db, list(seqs)):
         fold.reopened += 1
-        if folded := fold_row(fold, row, opened(row[4]), owner, counted, kept, tz, full=True):
+        folded = fold_row(fold, row, p := parse(row), owner, counted, kept, tz, full=True)
+        p.m = None
+        if folded:
             fold.refilled(seqs[row[0]], folded)
 
 
-def fold_row(fold, row, m, owner, counted, kept, tz, known=frozenset(), seen=frozenset(), full=False):
+def _shared(value):
+    """One copy of a text kept for many rows (the same people and roles on row after row)."""
+    if isinstance(value, str):
+        return sys.intern(value)
+    if isinstance(value, tuple):
+        return tuple(map(_shared, value))
+    return value
+
+
+def _base(kind, occurred_at, owner, tz):
+    """A row's own part of its fold: (its time as numbers, sender, message-id, thread key and whether exact, verified,
+    listed, unsubscribe, recurring, created, updated, headline, sent, said)."""
+    def work(m):
+        at = parse_time(occurred_at)
+        mail, calendar = kind == 'gmail.message', kind == 'calendar.event'
+        listed = mail and (m.get('list_unsubscribe') or m.get('list_id') or automated(m))
+        return (*folding.instant(at), at.astimezone(tz).date().toordinal(), at.date().toordinal(),
+                _shared(received(m, owner)) if mail else None, m.get('message-id') if mail else None, *_shared(thread_key(kind, m)),
+                int(m.get(verified_sender.KEY) is True),
+                _shared(next(('email:' + a for _, a in addresses(m.get('from'))[:1]), None)) if listed else None,
+                int(unsubscribe_like(kind, m, owner)), int(calendar and bool(m.get('recurring_event_id'))),
+                folding.stamp(m.get('created'), parse_time) if calendar else (None, None),
+                folding.stamp(m.get('updated'), parse_time) if calendar else (None, None),
+                m['headline'] if isinstance(m.get('headline'), str) and m['headline'].strip() else None,
+                tuple(map(_shared, sent_to(kind, m, owner) or ())), tuple(said(kind, m, owner)))
+    return work
+
+
+def _list(p):
+    if p.list is None:
+        p.list = (graph_joins.list_of(p.metadata()),)
+    return p.list[0]
+
+
+def fold_row(fold, row, p, owner, counted, kept, tz, known=frozenset(), seen=frozenset(), full=False):
     """One history row as numbers: (its fold_events columns after seq and event_id, its touches', sent's and facts'
-    after seq and pos), or None for one that does not count.
+    after seq and pos), or None for one that does not count. p: its Parsed (parsed_rows).
 
     A gated mail (a Promotions tab's, a bulk sender's) counts for nobody unless the owner wrote to its sender, which is
     known in full only after the stream: unless its sender is one the owner wrote to before it (known), its touches wait
     (deferred), and refold folds it in full (full) once its sender turns out to be one. Parsing every recipient of every
     such mail was most of a busy mailbox's build. A copy of a message met before (seen: the signals' message-ids, then
     history's as it is read) counts for nothing (fold.settle's dup): its touches wait too, until it turns out not to be."""
-    if m is None:
+    event_id, account_id, kind, occurred_at, _ = row
+    if p.ok is None:
+        p.ok = p.metadata() is not None
+    if not p.ok:
         return None
     number, digest = fold.number, fold.digest
-    event_id, account_id, kind, occurred_at, _ = row
-    at = parse_time(occurred_at)
-    at_us, off = folding.instant(at)
+    if p.base is None:
+        p.base = _base(kind, occurred_at, owner, tz)(p.metadata())
+    at_us, off, lday, sday, sender, message_id, key, exact, verified, listed, unsub, recurring, created, updated, \
+        headline_text, sent_to_them, says = p.base
     mail = kind == 'gmail.message'
-    sender = received(m, owner) if mail else None
-    msgid = digest(m.get('message-id')) if mail else None
+    msgid = digest(message_id) if mail else None
     deferred = 0 if full else 2 if msgid and msgid in seen else 1 if sender and sender[1] and sender[0] not in known else 0
-    found = [] if deferred else counted(touches(kind, m, owner, {sender[0]} if sender else frozenset()))
+    if not deferred and p.touches is None:
+        p.touches = tuple(tuple(map(_shared, t)) for t in touches(kind, p.metadata(), owner, {sender[0]} if sender else frozenset()))
+    found = [] if deferred else counted(p.touches)
     mass = ''
     if mail and found and found[0][3] in ('them', 'seen') and not {event_id, found[0][0]} & kept:
-        mass = mass_mail(m, found[0][0][6:], found[0][1], org_from_name(found[0][1], found[0][0].rsplit('@', 1)[1]), frozenset())
-    listed = mail and (m.get('list_unsubscribe') or m.get('list_id') or automated(m))
-    listed = next(('email:' + a for _, a in addresses(m.get('from'))[:1]), None) if listed else None
-    calendar = kind == 'calendar.event'
-    key, exact = thread_key(kind, m)
+        mass = p.get(('mass', found[0][0], found[0][1]), lambda m: mass_mail(
+            m, found[0][0][6:], found[0][1], org_from_name(found[0][1], found[0][0].rsplit('@', 1)[1]), frozenset()))
     event = (
-        number(account_id), number(kind), at_us, off, at.astimezone(tz).date().toordinal(), at.date().toordinal(),
+        number(account_id), number(kind), at_us, off, lday, sday,
         int(kind in UNDATED), msgid, digest(key), int(exact),
-        number('email:' + sender[0]) if sender else 0, int(m.get(verified_sender.KEY) is True), int(bool(sender and sender[1])),
-        number(mass) if mass else 0, number(listed) if listed else 0, int(unsubscribe_like(kind, m, owner)),
-        number(graph_joins.list_of(m)) if found else 0, int(calendar and bool(m.get('recurring_event_id'))),
-        *(folding.stamp(m.get('created'), parse_time) if calendar else (None, None)),
-        *(folding.stamp(m.get('updated'), parse_time) if calendar else (None, None)),
-        number(m['headline']) if isinstance(m.get('headline'), str) and m['headline'].strip() else 0, deferred)
+        number('email:' + sender[0]) if sender else 0, verified, int(bool(sender and sender[1])),
+        number(mass) if mass else 0, number(listed) if listed else 0, unsub,
+        number(_list(p)) if found else 0, recurring, *created, *updated,
+        number(headline_text) if headline_text else 0, deferred)
     me = 'email:' + sender[0] if sender else None
     touched = [(number(t[0]), number(t[1]), t[2], number(t[3]), int(t[0] == me)) for t in found]
-    sent = [number(a) for a in sent_to(kind, m, owner) or ()]
-    facts = said(kind, m, owner)
+    sent = [number(a) for a in sent_to_them]
+    facts = list(says)
     if found and not mail:  # only mail is settled later: these count as soon as anyone on them does
-        facts += x_name(kind, m, found) + ([('headline', 'li:' + str(m['conversation_id']), None)] if headline(kind, m) else [])
+        facts += p.get(('x', tuple(t[0] for t in found)), lambda m: x_name(kind, m, found) + (
+            [('headline', 'li:' + str(m['conversation_id']), None)] if headline(kind, m) else []))
     return event, touched, sent, [(number(f), number(k), number(v)) for f, k, v in facts]
 
 
@@ -215,7 +312,8 @@ def read_identities(db, signals, history, owner, current, config, tz, fold, open
         known.update(sent_to(kind, m, owner) or ())
         if kind == 'gmail.message':
             seen.add(fold.digest(m.get('message-id')))
-    fold_history(fold, history, owner, counted, kept, tz, opened, known, seen)
+    parse, keep = parsed_rows(db, owner, tz, opened)
+    fold_history(fold, history, owner, counted, kept, tz, parse, known, seen)
     del known, seen
     unsubscribes = list_unsubscribes(db, signals, owner, fold.unsubscribe_like())
     fold.signal_ids(m['message-id'] for _, _, kind, _, m in signals if kind == 'gmail.message' and m.get('message-id'))
@@ -226,7 +324,8 @@ def read_identities(db, signals, history, owner, current, config, tz, fold, open
         to = sent_to(kind, m, owner)
         if to is not None and event_id not in unsubscribes:
             wrote_to.update(to)
-    refold(fold, db, owner, counted, kept, tz, opened, wrote_to)
+    refold(fold, db, owner, counted, kept, tz, parse, wrote_to)
+    keep()
 
     # Who: identifiers per signal, joined into people.
     seen_message_ids = set()
