@@ -581,6 +581,18 @@ def _since(db):
     return row[0] if row else None
 
 
+def _second(source_id):
+    """A visit's or search's second (address:second, or address:second:original for a page whose address shortens)."""
+    return int(source_id.split(':')[1])
+
+
+def visit_id(address, second, dkey, search=False):
+    """A visit's event id: its address's hash and its second; when its address was shortened (its deletion key isn't its
+    address's), the start of its deletion key too, so two pages that shorten to one address in the same second stay
+    two visits, each removed alone. A search: its ten minutes' own, never split."""
+    return f'{address}:{second}' if search or dkey == address else f'{address}:{second}:{dkey[:16]}'
+
+
 def seen_key(source_id, at_ms):
     """A search's own key, whichever event it went into: its address's hash and its own millisecond."""
     return f"{source_id.split(':')[0]}@{at_ms}"
@@ -595,7 +607,7 @@ def _visit_until(source_id, kind, at_ms, deleted_ms, whole=False):
     minutes, event_of) its ten minutes, though never past the delete, so a search made after it still comes in.
     whole: all its ten minutes, for a search first seen before each one's own key was kept (it may stand for one
     stamped later that left no key)."""
-    start_s = int(source_id.rpartition(':')[2])
+    start_s = _second(source_id)
     end_ms = start_s * 1000 + 999 if kind != 'browser.search' else (start_s + 600) * 1000 - 1 if whole else min((start_s + 600) * 1000 - 1, deleted_ms)
     return max(end_ms, at_ms)
 
@@ -723,7 +735,8 @@ def event_of(account, row, label=None):
         metadata['browser'] = label
     if search:
         metadata['engine'] = search['engine']
-    return {'account_id': account['id'], 'source_id': f"{url_key(kept['url'])}:{at_s - at_s % 600 if search else at_s}",
+    source_id = visit_id(url_key(kept['url']), at_s - at_s % 600 if search else at_s, deletion_key(row), bool(search))
+    return {'account_id': account['id'], 'source_id': source_id,
             'kind': 'browser.search' if search else 'browser.visit', 'occurred_at': _iso(row['at_ms']),
             'title': search['q'] if search else (row.get('title') or kept['host'].removeprefix('www.')),
             'body': '' if search else kept['url'], 'metadata': metadata, 'deleted': False, 'reviewed': True}
@@ -748,11 +761,10 @@ def _stored(db, account, sql, args):
             for r in db.execute('SELECT source_id,kind,occurred_at FROM events WHERE account_id=? AND deleted=0 AND ' + sql, (account['id'], *args))]
 
 
-def _until(db, account_id, keys, expand=True):
-    """How far back an address is forgotten: its removals, all history cleared ('*'), a deleted visit's own key
-    (forget_all); by each key's other one too (_aliases), unless `expand` is off (exact keys only)."""
-    keys = tuple(_aliases(db, account_id, keys) | {f'{a}:{k.split(":", 1)[1]}' for k in keys if ':' in k
-                                                   for a in _aliases(db, account_id, [k.split(':')[0]])}) if expand else tuple({k for k in keys if k})
+def _until(db, account_id, keys):
+    """How far back these exact keys are forgotten: their removals, all history cleared ('*'), a deleted visit's own key
+    (forget_all). Never another address's: browser_alias only moves the cutoff (_cutoff)."""
+    keys = tuple({k for k in keys if k})
     marks = ','.join('?' * len(keys))
     return max([r[0] for r in db.execute(f"SELECT until_ms FROM browser_forgotten WHERE account_id=? AND key IN ({marks},'*')",
                                           (account_id, *keys))] or [0])
@@ -767,9 +779,6 @@ def _apply(db, account, opened, labels, received_before=()):
     the inbox ids done, whether more waits)."""
     final, done, seen, dkeys = {}, [], [], []
     cutoff = (db.execute('SELECT cutoff FROM browser_canon WHERE account_id=?', (account['id'],)).fetchone() or [0])[0]  # _canon
-
-    def until(*keys):
-        return _until(db, account['id'], keys)
 
     def drop(dkey, older):
         named = {sid for k, sid in [(d[1], d[2]) for d in dkeys] if k == dkey} if dkey is not None else None
@@ -789,8 +798,8 @@ def _apply(db, account, opened, labels, received_before=()):
             # Delete shared history's), its id and its id under that key, its search's own; never by another address
             # its shortened one shares
             dkey = deletion_key(row)
-            if event and row['at_ms'] > max(cutoff, _until(db, account['id'], [dkey, f"{dkey}:{event['source_id'].split(':', 1)[1]}",
-                                                                              event['source_id'], *own], expand=False)):
+            if event and row['at_ms'] > max(cutoff, _until(db, account['id'], [dkey, f"{dkey}:{_second(event['source_id'])}",
+                                                                              event['source_id'], *own])):
                 final[event['source_id']] = event
                 dkeys.append((account['id'], dkey, event['source_id']))
                 seen += [(own[0], row['at_ms'])] if search else []
@@ -818,19 +827,22 @@ def _apply(db, account, opened, labels, received_before=()):
 
 def _rekeyed(event, kept):
     """A stored visit or search as the key rules now keep its address (clean's `kept`), under that address's key."""
-    address, at = event['source_id'].split(':', 1)
+    address, at, *original = event['source_id'].split(':')
     metadata = {**event['metadata'], 'source_url': kept['url'], 'host': kept['host']}
     search = event['kind'] == 'browser.search'
+    # its deletion key: the one its id kept, or its address stored under the rules before (key rules 1's own)
+    new = url_key(kept['url'])
+    source_id = f'{new}:{at}:{original[0]}' if original and not search else visit_id(new, at, address, search)
     title = event['title'] if search or kept['titled'] else kept['host'].removeprefix('www.')
-    return {**event, 'source_id': f"{url_key(kept['url'])}:{at}", 'title': title, 'body': '' if search else kept['url'],
+    return {**event, 'source_id': source_id, 'title': title, 'body': '' if search else kept['url'],
             'metadata': metadata, 'deleted': False, 'reviewed': True}
 
 
 def _canon(store, account):
     """Stored visits re-keyed under the key rules now (url_keys.RULES), CANON_ROWS at a time from where the last read
-    stopped: one whose address is kept shorter goes under its new key, one now left out is deleted, and each old key
-    maps to its new one (browser_alias, '' for one left out), so a removal by either key, queued before or sent after,
-    matches both (_aliases). Removals and Delete shared history waiting in the inbox go first (sync reads them), and a
+    stopped: one whose address is kept shorter goes under its new key (its old one, its deletion key, in its id:
+    visit_id), one now left out is deleted, and each old key maps to its new one (browser_alias, '' for one left out:
+    the cutoff's own); a removal by its old key reaches it by browser_dkey. Removals and Delete shared history waiting in the inbox go first (sync reads them), and a
     visit hidden, deleted or forgotten by then keeps its alias alone: never a copy under its new key (checked again in
     the write's own transaction). A removal kept by its key alone (its visit deleted: no address to re-key) can't be
     matched under the new rules: once done, no visit up to the last of those is taken any more (browser_canon.cutoff;
@@ -875,7 +887,7 @@ def _canon(store, account):
                 aliases.append((account['id'], address, new))
                 # by its own keys only: its old address (its deletion key) and both ids, never another original's
                 if r['shown'] and _ms(r['occurred_at']) > _until(db, account['id'], [address, r['source_id'], moved['source_id'],
-                                                                                    f"{address}:{moved['source_id'].split(':', 1)[1]}"], expand=False):
+                                                                                    f"{address}:{_second(moved['source_id'])}"]):
                     final.setdefault(moved['source_id'], moved)
                     moving.append(r['id'])
                     dkeys.append((account['id'], address, moved['source_id'], r['source_id']))
@@ -929,18 +941,6 @@ def _cutoff(db, account_id):
         "AND NOT EXISTS (SELECT 1 FROM events e WHERE e.account_id=f.account_id AND e.deleted=0 AND e.kind IN ('browser.visit','browser.search') "
         "AND e.source_id>=substr(f.key,1,32)||':' AND e.source_id<substr(f.key,1,32)||';')", (account_id,)).fetchone()[0]
     return min(last, cap)
-
-
-def _aliases(db, account_id, keys):
-    """Addresses' keys with each one's key under the other rules (browser_alias, both ways): a removal or a
-    tombstone by one matches the other."""
-    keys = {k for k in keys if k}
-    if not keys:
-        return keys
-    marks = ','.join('?' * len(keys))
-    found = db.execute(f'SELECT old,new FROM browser_alias WHERE account_id=? AND (old IN ({marks}) OR new IN ({marks}))',
-                       (account_id, *keys, *keys)).fetchall()
-    return keys | {k for r in found for k in (r['old'], r['new']) if k}
 
 
 def sync(store, config, account):

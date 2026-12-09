@@ -620,6 +620,27 @@ class Machine(unittest.TestCase):
                 self.send(batch(visit(first, title='Quarterly report first', at=AT_MS)))  # first.pdf itself: still out
                 self.assertNotIn('Quarterly report first', [r['title'] for r in self.synced()], when)
 
+    def test_two_pages_that_shorten_to_one_address_in_the_same_second_stay_two_and_go_alone(self):
+        # the review's case: first.pdf and report.pdf opened in one second both shorten to /get; removing first.pdf
+        # leaves report.pdf, stored from before the upgrade (re-keyed) or sent after it
+        first, report = self.KEYED.replace('report.pdf', 'first.pdf'), self.KEYED
+        pages = [(first, 'Quarterly report first', AT_MS), (report, 'Quarterly report full', AT_MS + 400)]
+        for when in ('stored before the upgrade', 'sent after it'):
+            with self.subTest(when):
+                self.setUp()
+                if when == 'stored before the upgrade':
+                    self.from_before_rules(*[self.entry(url, title=title, at=at) for url, title, at in pages])
+                    self.now_ms = AT_MS + 600_000
+                    self.send(batch(removal(first, at=AT_MS + 300_000)))
+                else:
+                    self.send(batch(*[visit(url, title=title, at=at, **{'del': bh.original_key(url, bh.clean(url))}) for url, title, at in pages]))
+                    self.assertEqual(sorted(r['title'] for r in self.synced()), ['Quarterly report first', 'Quarterly report full'])
+                    self.now_ms = AT_MS + 600_000
+                    self.send(batch({**removal(first, at=AT_MS + 300_000), 'del': bh.original_key(first, bh.clean(first))}))
+                self.assertEqual([r['title'] for r in self.synced()], ['Quarterly report full'], when)
+                self.send(batch(visit(report, title='Quarterly report full', at=AT_MS + 400)))  # sent again: still one
+                self.assertEqual(len([e for e in self.events() if not e['deleted']]), 1, when)
+
     def test_delete_shared_history_on_a_new_machine_keeps_a_later_visit_of_another_page(self):
         # the review's case: no history from before the rules; a fast Chrome queues /one stamped 40 minutes ahead,
         # Delete shared history at ten, then /two at ten past on a correct clock: only /one's own key stays out
