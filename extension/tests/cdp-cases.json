@@ -174,6 +174,38 @@
    "https://app.example/a?q=Lamp+Review&page=2"
   ],
   [
+   "https://files.example/d/x/Zx3-Qp9_Lm2Kd7-Rt4_Vb8w/file.pdf",
+   "https://files.example/d/"
+  ],
+  [
+   "https://files.example/get/Zx3-Qp9_Lm2Kd7-Rt4_Vb8w/file.pdf",
+   "https://files.example/get/"
+  ],
+  [
+   "https://app.example/a?q=Zx3-Qp9_Lm2Kd7-Rt4_Vb8w&page=2",
+   "https://app.example/a?q=&page=2"
+  ],
+  [
+   "https://app.example/a?Zx3-Qp9_Lm2Kd7-Rt4_Vb8w&page=2",
+   "https://app.example/a?page=2"
+  ],
+  [
+   "https://app.example/a?Zx3-Qp9_Lm2Kd7-Rt4_Vb8w=&page=2",
+   "https://app.example/a?page=2"
+  ],
+  [
+   "https://app.example/blog/how-to-pick-a-lamp?page=2",
+   "https://app.example/blog/how-to-pick-a-lamp?page=2"
+  ],
+  [
+   "https://app.example/blog/x86_64-linux-gnu-gcc12-v2",
+   "https://app.example/blog/x86_64-linux-gnu-gcc12-v2"
+  ],
+  [
+   "https://app.example/item/550e8400-e29b-41d4-a716-446655440000/edit",
+   "https://app.example/item/"
+  ],
+  [
    "https://app.example/list?Page=3&sort=new&id=FIXTURE",
    "https://app.example/list?Page=3&sort=new&id="
   ],
@@ -1479,6 +1511,187 @@
     }
    },
    "sent": null
+  },
+  {
+   "method": "Input.dispatchKeyEvent",
+   "params": {
+    "type": "keyDown",
+    "modifiers": 2,
+    "key": "v",
+    "code": "KeyV",
+    "windowsVirtualKeyCode": 86
+   },
+   "sent": null
+  },
+  {
+   "method": "Input.dispatchKeyEvent",
+   "params": {
+    "type": "keyDown",
+    "modifiers": 4,
+    "key": "V",
+    "code": "KeyV"
+   },
+   "sent": null
+  },
+  {
+   "method": "Input.dispatchKeyEvent",
+   "params": {
+    "type": "rawKeyDown",
+    "modifiers": 8,
+    "key": "Insert",
+    "code": "Insert",
+    "windowsVirtualKeyCode": 45
+   },
+   "sent": null
+  },
+  {
+   "method": "Input.dispatchKeyEvent",
+   "params": {
+    "type": "keyDown",
+    "modifiers": 2,
+    "key": "x",
+    "code": "KeyX"
+   },
+   "sent": null
+  },
+  {
+   "method": "Input.dispatchKeyEvent",
+   "params": {
+    "type": "keyDown",
+    "key": "Paste",
+    "code": "Paste"
+   },
+   "sent": null
+  },
+  {
+   "method": "Input.dispatchKeyEvent",
+   "params": {
+    "type": "keyDown",
+    "key": "a",
+    "code": "KeyA",
+    "commands": [
+     "paste"
+    ]
+   },
+   "sent": null
+  },
+  {
+   "method": "Input.dispatchKeyEvent",
+   "params": {
+    "type": "keyDown",
+    "key": "a",
+    "code": "KeyA",
+    "commands": [
+     "selectAll",
+     "Copy"
+    ]
+   },
+   "sent": null
+  },
+  {
+   "method": "Input.dispatchKeyEvent",
+   "params": {
+    "type": "keyDown",
+    "modifiers": "2",
+    "key": "a"
+   },
+   "sent": null
+  },
+  {
+   "method": "Input.dispatchKeyEvent",
+   "params": {
+    "type": "keyDown",
+    "modifiers": 2,
+    "key": "a",
+    "code": "KeyA",
+    "text": "a",
+    "commands": [
+     "selectAll"
+    ]
+   },
+   "sent": {
+    "type": "keyDown",
+    "modifiers": 2,
+    "key": "a",
+    "code": "KeyA",
+    "commands": [
+     "selectAll"
+    ]
+   }
+  },
+  {
+   "method": "Input.dispatchKeyEvent",
+   "params": {
+    "type": "keyDown",
+    "key": "V",
+    "code": "KeyV",
+    "text": "V",
+    "modifiers": 8
+   },
+   "sent": {
+    "type": "keyDown",
+    "modifiers": 8,
+    "text": "V",
+    "code": "KeyV",
+    "key": "V"
+   }
+  },
+  {
+   "method": "Input.dispatchKeyEvent",
+   "params": {
+    "type": "keyDown",
+    "key": "Backspace",
+    "code": "Backspace",
+    "commands": [
+     "deleteBackward"
+    ]
+   },
+   "sent": {
+    "type": "keyDown",
+    "code": "Backspace",
+    "key": "Backspace",
+    "commands": [
+     "deleteBackward"
+    ]
+   }
+  },
+  {
+   "method": "Input.dispatchMouseEvent",
+   "params": {
+    "type": "mousePressed",
+    "x": 1,
+    "y": 2,
+    "button": "middle",
+    "clickCount": 1
+   },
+   "sent": null
+  },
+  {
+   "method": "Input.dispatchMouseEvent",
+   "params": {
+    "type": "mouseMoved",
+    "x": 1,
+    "y": 2,
+    "buttons": 4
+   },
+   "sent": null
+  },
+  {
+   "method": "Input.dispatchMouseEvent",
+   "params": {
+    "type": "mousePressed",
+    "x": 1,
+    "y": 2,
+    "button": "left",
+    "clickCount": 1
+   },
+   "sent": {
+    "type": "mousePressed",
+    "x": 1,
+    "y": 2,
+    "button": "left",
+    "clickCount": 1
+   }
   }
  ]
 }

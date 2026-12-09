@@ -24,11 +24,25 @@ def token_like(part):
         return True
     if len(text) >= 16 and re.search(r'[=+]|%2B|%3D|%2F', text, re.I):
         return True
+    if _opaque(text):
+        return True
     return any(len(p) >= 32 or (len(p) >= 16 and re.search(r'\d', p) and re.search(r'[A-Za-z]', p))
                or (len(p) >= 12 and p.isascii() and p.isdigit())
                or (len(p) >= 12 and re.fullmatch(r'[0-9a-f]+', p, re.I) and re.search(r'\d', p) and re.search(r'[a-f]', p, re.I))
                or (len(p) >= 20 and re.search(r'[a-z]', p) and re.search(r'[A-Z]', p[1:]))
                for p in re.split(r'[-_.~]', text))
+
+
+def _opaque(text):
+    """A base64url key whole, before it is split into words: its - and _ are of its alphabet (extension/sanitize.js
+    opaque, the same test). 16 or more of A-Z a-z 0-9 - _, with a - or _, and at least 4 changes of kind inside a word
+    (lower to upper, letter to digit and back; upper to lower only after two capitals, not a word's capital): a slug
+    (how-to-pick-a-lamp, iphone-15-pro-max, How-To-Pick-A-Lamp) has few or none."""
+    if len(text) < 16 or not re.fullmatch(r'[A-Za-z0-9_-]+', text) or not re.search(r'[-_]', text):
+        return False
+    kind = lambda c: 'u' if c.isupper() else 'l' if c.islower() else 'd' if c.isdigit() else ''
+    return sum(1 for i in range(1, len(text)) if kind(text[i - 1]) and kind(text[i]) and kind(text[i - 1]) != kind(text[i])
+               and not (kind(text[i - 1]) == 'u' and kind(text[i]) == 'l' and (i < 2 or kind(text[i - 2]) != 'u'))) >= 4
 
 
 def decoded(part):

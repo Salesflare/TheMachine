@@ -290,6 +290,34 @@ def sent_params(method, given):
             sent[name] = _shaped(shape, value)
             if sent[name] is _REFUSED:
                 return None
+    return _input(method, sent)
+
+
+def _input(method, sent):
+    """A key or mouse event as it reaches the tab (the table's keys, the extension's input the same), or None: never
+    one that reads or fills the person's clipboard. A key event: only the editor commands keys.commands names, never a
+    keys.clipboard shortcut (Ctrl/Cmd+V, Shift+Insert, the Paste key), and no text with Ctrl or Meta. A mouse event:
+    never a keys.buttons button (a middle click pastes the selection on Linux)."""
+    keys = SCHEMA['keys']
+    modifiers = sent.get('modifiers', 0)
+    if method in ('Input.dispatchKeyEvent', 'Input.dispatchMouseEvent', 'Input.dispatchDragEvent') and (
+            not isinstance(modifiers, int) or isinstance(modifiers, bool)):
+        return None
+    if method == 'Input.dispatchMouseEvent':
+        buttons = sent.get('buttons', 0)
+        if sent.get('button') in keys['buttons'] or not isinstance(buttons, int) or isinstance(buttons, bool) or buttons & 4:
+            return None
+    if method != 'Input.dispatchKeyEvent':
+        return sent
+    commands = sent.get('commands', [])
+    if not isinstance(commands, list) or any(not isinstance(c, str) or c.lower() not in keys['commands'] for c in commands):
+        return None
+    key, code, virtual = str(sent.get('key') or '').lower(), sent.get('code'), sent.get('windowsVirtualKeyCode')
+    for rule in keys['clipboard']:
+        if (not rule['modifiers'] or modifiers & rule['modifiers']) and (key in rule['keys'] or code in rule['codes'] or virtual in rule['virtual']):
+            return None
+    if modifiers & 6:  # Ctrl or Meta: a shortcut, never text
+        return {k: v for k, v in sent.items() if k not in ('text', 'unmodifiedText')}
     return sent
 
 

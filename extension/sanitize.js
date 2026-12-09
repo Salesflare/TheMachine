@@ -154,9 +154,25 @@
     if (!text) return false;
     if (/^eyJ/.test(text) || /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(text)) return true;
     if (text.length >= 16 && /[=+]|%2B|%3D|%2F/i.test(text)) return true;
+    if (opaque(text)) return true;
     return text.split(/[-_.~]/).some(p => p.length >= 32 || (p.length >= 16 && /\d/.test(p) && /[A-Za-z]/.test(p)) ||
       (p.length >= 12 && /^\d+$/.test(p)) || (p.length >= 12 && /^[0-9a-f]+$/i.test(p) && /\d/.test(p) && /[a-f]/i.test(p)) ||
       (p.length >= 20 && /[a-z]/.test(p) && /[A-Z]/.test(p.slice(1))));
+  }
+
+  // A base64url key whole, before it is split into words: its - and _ are of its alphabet. 16 or more of A-Z a-z 0-9
+  // - _, with a - or _, and at least 4 changes of kind inside a word (lower to upper, letter to digit and back; upper
+  // to lower only after two capitals, not a word's capital): a slug (how-to-pick-a-lamp, iphone-15-pro-max,
+  // How-To-Pick-A-Lamp) has few or none
+  function opaque(text) {
+    if (text.length < 16 || !/^[A-Za-z0-9_-]+$/.test(text) || !/[-_]/.test(text)) return false;
+    const kind = c => /[A-Z]/.test(c) ? 'u' : /[a-z]/.test(c) ? 'l' : /[0-9]/.test(c) ? 'd' : '';
+    let changes = 0;
+    for (let i = 1; i < text.length; i++) {
+      const a = kind(text[i - 1]), b = kind(text[i]);
+      if (a && b && a !== b && !(a === 'u' && b === 'l' && (i < 2 || kind(text[i - 2]) !== 'u'))) changes++;
+    }
+    return changes >= 4;
   }
 
   // A page's title as it may leave: its words, at most TITLE_MAX characters; none when it carries a one-time code, or
