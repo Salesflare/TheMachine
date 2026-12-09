@@ -311,7 +311,10 @@ def make_handler(app):
                 peer = self.headers.get('X-Forwarded-For', '').split(',')[-1].strip()
             peer = peer or ''
             login = tailnet_login(peer) if peer else self.headers.get('Tailscale-User-Login', '')
-            ok = (self.client_address[0] == '127.0.0.1' and login == app.config['tailscale_owner'] and
+            # An empty tailscale_owner names nobody: a request without a login (Funnel, a tagged node, a failed whois,
+            # another program on this computer) must not match it. Every real login was already refused then.
+            owner = app.config.get('tailscale_owner') or ''
+            ok = (self.client_address[0] == '127.0.0.1' and bool(owner) and login == owner and
                   self.headers.get('Host', '') in dashboard_hosts(app.config))
             if not ok and not self.internal():
                 print(f"dashboard refused: host={self.headers.get('Host', '')!r} peer={peer!r} login={login!r} path={self.path.split('?')[0]!r}", file=sys.stderr, flush=True)

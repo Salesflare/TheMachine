@@ -33,6 +33,13 @@ import i18n
 from timeutil import local_day, local_tz, now
 
 ENTRIES = [
+    {'id': 'todos-search-your-notes', 'date': '2026-12-09', 'weight': 2, 'title': 'To-dos check your notes',
+     'text': 'When a to-do turns on a decision, price or plan you wrote down in Notion or Obsidian, your Machine now looks it up first.',
+     'art': 'learn'},
+    {'id': 'ai-todo-changes', 'date': '2026-12-09', 'weight': 2, 'title': 'Snooze to-dos from ChatGPT or Claude',
+     'text': 'With Read & edit, ask ChatGPT or Claude to snooze a to-do, rename it or mark it not needed. The to-do says so, and '
+             'Activity has Undo.',
+     'action': {'label': 'Open Apps', 'run': 'go-settings-apps'}, 'art': 'connect'},
     {'id': 'google-tasks-for-everyone', 'date': '2026-12-09', 'weight': 2, 'title': 'Google Tasks, now for everyone',
      'text': 'Add Google Tasks under Connections to bring in your open tasks. Your to-dos show up there too, and Done syncs both ways.',
      'action': {'label': 'Add a connection', 'run': 'add-connection'}, 'art': 'taskimport'},

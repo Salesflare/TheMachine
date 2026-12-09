@@ -143,6 +143,7 @@ When an item changes, send it again with the same `source_id`: the service store
 | `send` | The kind of message a reply to it goes out as (a key of `SENDS`), or `None`. |
 | `mark` | Its one-color mark (see below). |
 | `markdown`, `media`, `messenger` | Its body renders as markdown; a caption-less photo or file shows as a chip; it reads like its messenger app. |
+| `notes` | It is the owner's own notes or knowledge pages (a second brain): a to-do's run gets the ones that bear on it and searches them with `assistant note-find`, in the to-do's area. A connector whose `find` searches live (as a Docs connection does) is searched by note-find too. |
 
 Start from `**_NO` for the defaults, as the other rows do. Code reads the registry by field: `of(family=CHAT)`, `of(timeline='meetings')`, `of(service='docs')`, `of(flag='markdown')`; the send kinds through `SEND`, `TEXT_ONLY`, `TO_PERSON` and `SEND_NOW`. [`tests/test_kinds.py`](../tests/test_kinds.py) checks each row is complete, that it says what the code around it says (your `KINDS` label, your `VIEWS`), and that every connector kind has one. It also counts the hand-written lists of kinds still in the code, per file, and fails when a file has more than its count: ask the registry instead. Moving code to another file moves its count with it.
 
