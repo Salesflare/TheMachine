@@ -16,7 +16,7 @@ translated: 62218b60d81798f7
 - **通知**：通知の受け取り先と勤務時間を設定できます。[通知](notifications.md)と[勤務時間](work-hours.md)をご覧ください。
 - **文章**：署名と文章の書き方を設定できます。[文章](writing.md)をご覧ください。
 - **スキル**：Machineが従う手順を設定できます。[スキル](skills.md)をご覧ください。
-- **アプリ**：スマートフォンとコンピューター向けのMachineのアプリ，接続したClaude，ChatGPTなどのAI，それぞれに許可する操作を確認できます。コンピューターでは，Windows，Mac，Linux向けのデスクトップアプリが表示されます。WindowsとLinuxには**ダウンロード**，Macには**Mac App Store**が表示され，**このコンピューター**で使っているアプリには印が付きます。[モバイルアプリ](mobile-app.md)，[デスクトップアプリ](desktop-app.md)，[ほかのAIを接続する](ai-connections.md)をご覧ください。
+- **アプリ**：スマートフォンとコンピューター向けのMachineのアプリ，接続したClaude，ChatGPTなどのAI，それぞれに許可する操作を確認できます。コンピューターでは，Windows，Mac，Linux向けのデスクトップアプリが表示されます。WindowsとLinuxには**ダウンロード**，Macには**Mac App Store**が表示され，**このコンピューター**で使っているアプリには印が付きます。[モバイルアプリ](mobile-app.md)，[デスクトップアプリ](desktop-app.md)，[他のAIを接続する](ai-connections.md)をご覧ください。
 - **モデル**：文章を読み，作成するAIとその制限を確認できます。[モデル](model.md)をご覧ください。**CodexとClaude Code**については，[Claude CodeまたはCodexに引き継ぐ](hand-to-agent.md)をご覧ください。**意味で検索**の設定もここにあります。
 
 表示する内容がないタブは非表示になります。
