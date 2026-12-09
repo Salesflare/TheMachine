@@ -530,7 +530,7 @@ def accept(store, config, token, body, device, limits=LIMITS, clock=time.time):
             db.execute("UPDATE browser_devices SET control=0,control_hash='' WHERE id=? AND ended_at IS NULL", (device['id'],))
         from machine import browser_control
         browser_control.revoked(device['id'])
-    taken = inbox_add(store, account['id'], device['id'], entries, synced, end)
+    taken = inbox_add(store, account['id'], device['id'], entries, synced, end, now_ms=int(clock() * 1000))
     if taken is False:
         raise Refused(401, 'unknown_browser')  # removed or disconnected while this batch came in: nothing of it kept
     if taken is None:
@@ -544,11 +544,27 @@ def forgotten_key(entry):
     return '*' if entry['kind'] == 'removed_all' else deletion_key(entry)  # only the visits it names (_apply)
 
 
-def inbox_add(store, account_id, device, entries, synced=None, end=False):
+def _removal_reach(db, account_id, entry, cap_ms):
+    """How far a removal reaches: its own time, or the latest visit of the page it names (stored, or waiting in the
+    inbox), up to the Machine's clock and its allowed skew: a browser's clock set back since the visit (a Remove
+    pressed then) still reaches it, and a backfill of it stays out. Another page's never: by its deletion key only."""
+    dkey = deletion_key(entry)
+    stored = db.execute("SELECT max(occurred_at) FROM events WHERE account_id=? AND kind IN ('browser.visit','browser.search') AND "
+                        '(source_id IN (SELECT source_id FROM browser_dkey WHERE account_id=? AND dkey=?) OR source_id>=? AND source_id<? '
+                        'AND NOT EXISTS (SELECT 1 FROM browser_dkey d WHERE d.account_id=events.account_id AND d.source_id=events.source_id))',
+                        (account_id, account_id, dkey, dkey + ':', dkey + ';')).fetchone()[0]
+    waiting = db.execute("SELECT max(json_extract(payload,'$.at_ms')) FROM browser_inbox WHERE account_id=? AND kind='visit' "
+                         "AND json_extract(payload,'$.del')=?", (account_id, dkey)).fetchone()[0]
+    latest = max(_ms(stored) if stored else 0, waiting or 0)
+    return max(entry['at_ms'], min(latest, cap_ms))
+
+
+def inbox_add(store, account_id, device, entries, synced=None, end=False, now_ms=None):
     """A browser's batch into browser_inbox, in its order, each address and title sealed (message_seal INBOX); its
     removals into browser_forgotten at once, in the same transaction. False, writing nothing, when the browser's
     token ended after its request was let in (the check is this transaction's first write, so a Disconnect lands
-    wholly before or after it); None, writing nothing, past INBOX_MAX. end: its token ends after."""
+    wholly before or after it); None, writing nothing, past INBOX_MAX. end: its token ends after. now_ms: the
+    Machine's clock (a removal's reach, _removal_reach)."""
     stamp = now()
     with store.connect() as db:
         if not db.execute('UPDATE browser_devices SET received=received WHERE id=? AND ended_at IS NULL', (device,)).rowcount:
@@ -556,6 +572,8 @@ def inbox_add(store, account_id, device, entries, synced=None, end=False):
         if entries and db.execute('SELECT count(*) FROM browser_inbox').fetchone()[0] + len(entries) > INBOX_MAX:
             return None
         for entry in entries:
+            if entry['kind'] == 'removed':
+                entry = {**entry, 'at_ms': _removal_reach(db, account_id, entry, (now_ms or _ms(stamp)) + AHEAD_MS)}
             sealed = {**entry, **{k: store.sealer.seal_inbox(entry[k]) for k in ('url', 'title') if k in entry}} if store.sealer else entry
             db.execute('INSERT INTO browser_inbox(account_id,device,kind,payload,received_at) VALUES(?,?,?,?,?)',
                        (account_id, device, entry['kind'], json.dumps(sealed), stamp))

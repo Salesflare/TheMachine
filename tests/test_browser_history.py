@@ -641,6 +641,23 @@ class Machine(unittest.TestCase):
                 self.send(batch(visit(report, title='Quarterly report full', at=AT_MS + 400)))  # sent again: still one
                 self.assertEqual(len([e for e in self.events() if not e['deleted']]), 1, when)
 
+    def test_a_removal_from_a_clock_set_back_still_reaches_its_page_and_its_backfill_but_not_another(self):
+        # the review's case: Chrome's clock ran ahead (within the skew the Machine takes) when first.pdf and report.pdf
+        # were visited, then was set back; Remove on first.pdf comes stamped before its visit. It goes, stays out when
+        # sent again, and report.pdf (the same shortened address) stays
+        ahead = 50 * 60_000
+        first, report = self.KEYED.replace('report.pdf', 'first.pdf'), self.KEYED
+        dels = {u: bh.original_key(u, bh.clean(u)) for u in (first, report)}
+        self.now_ms = AT_MS + 60_000  # the Machine's clock, right all along
+        self.send(batch(visit(first, title='Quarterly report first', at=AT_MS + ahead, **{'del': dels[first]}),
+                        visit(report, title='Quarterly report full', at=AT_MS + ahead + 5000, **{'del': dels[report]})))
+        self.synced()
+        self.now_ms = AT_MS + 10 * 60_000
+        self.send(batch({**removal(first, at=AT_MS + 9 * 60_000), 'del': dels[first]}))
+        self.assertEqual([r['title'] for r in self.synced()], ['Quarterly report full'])
+        self.send(batch(visit(first, title='Quarterly report first', at=AT_MS + ahead, **{'del': dels[first]})))  # a backfill
+        self.assertEqual([r['title'] for r in self.synced()], ['Quarterly report full'])
+
     def test_delete_shared_history_on_a_new_machine_keeps_a_later_visit_of_another_page(self):
         # the review's case: no history from before the rules; a fast Chrome queues /one stamped 40 minutes ahead,
         # Delete shared history at ten, then /two at ten past on a correct clock: only /one's own key stays out
