@@ -1166,7 +1166,7 @@ def _build_in(db, config, now, team, kin, locked, history=False, still=None):
         # The passes (machine/graph/), in the order they run: each one reads what the ones before it found; lap times each.
         (kept, mailings, listed, warmup, gone, per_event, names, x_names, crm_names, paying_names, said_orgs, appears,
          owner_events, headlines, keys, senders, wrote, call_only) = lap('identities', read_identities(
-            db, signals, graph_history.rows(db, horizon) if history else (), owner, current, config, tz, fold, graph_history.opener(db, _metadata)))
+            db, signals, graph_history.rows(db, horizon) if history else (), owner, current, config, tz, fold, _metadata))
         events = folding.Events(per_event, fold)  # per_event: the signals that count; history's rows are in the fold
         union, manual, manual_people, joined, asked = lap('joins', join_identities(db, events, gone, names, keys, senders,
                                                                                    (config.get('booking_links') or {}).values()))

@@ -13,6 +13,9 @@ history row goes to graph_history_events, never to graph_events, so nothing that
 preparations, to-dos, the Team Graph) reads history. Three read both: Fleet's "who knows someone" (fleet._work_last),
 under the same work-account and Team Graph rules as signals; the owner's own page Timeline (graph.timeline
 history=True), as its last contact counts them; and a meeting briefing (meeting_prep.py, earlier_notes.py: BOTH)."""
+import hashlib
+import threading
+
 # A node's signals and its history, for a join: their nodes are bound twice, as JSON lists
 BOTH = ('(SELECT node_id,event_id,direct FROM graph_events WHERE node_id IN (SELECT value FROM json_each(?)) UNION ALL '
         'SELECT node_id,event_id,direct FROM graph_history_events WHERE node_id IN (SELECT value FROM json_each(?)))')
@@ -39,34 +42,63 @@ def since(db):
     return row[0] if row else None
 
 
+_opened, _opened_lock = {}, threading.Lock()  # database file -> {event id: (fingerprint, opened row)}, in this process
 COLUMNS = 'SELECT id,account_id,kind,occurred_at,metadata FROM events WHERE history=1 AND deleted=0 AND '
+KEEP = True  # False in a process that builds once and ends (graph_apart.py): nothing kept, rows stream one at a time
 
 
 def rows(db, horizon):
     """The history rows a build counts, from max(horizon, since) on, as (id, account_id, kind, occurred_at, metadata)
-    with the metadata as stored (still sealed: opener), one at a time in time order: none before the first pass. A build
-    reads them once into its own temporary tables (machine/graph/fold.py), opening each as it goes."""
+    with the metadata opened. [] before the first pass. A history row is sealed, and opening all of them on each build
+    (an owner edit rebuilds the Graph) doubled a build's cost, so this process keeps them opened, as text, and opens
+    only rows that are new or changed: a row is told by its account, kind, time and its stored, still sealed metadata,
+    so one rewritten in place opens again, and one deleted or no longer history drops out. Without KEEP the rows come
+    one at a time, opened as read: a year of history (tens of thousands of rows) is never held whole a second time."""
     start = since(db)
     if not start:
-        return
+        return []
+    if not KEEP:
+        return (tuple(r) for r in db.execute(COLUMNS + 'occurred_at>=? ORDER BY occurred_at', (max(start, horizon),)))
+    path = next((r[2] for r in db.execute('PRAGMA database_list') if r[1] == 'main'), '')
     raw = db.cursor()
-    raw.row_factory = None  # as stored: opened one at a time (opener), never held
-    yield from raw.execute(COLUMNS + 'occurred_at>=? ORDER BY occurred_at', (max(start, horizon),))
+    raw.row_factory = None  # as stored: nothing is opened to tell whether a row changed
+    with _opened_lock:
+        kept = _opened.get(path, {}) if path else {}
+    order, out, marks = [], {}, {}
+    for event_id, *row in raw.execute(COLUMNS + 'occurred_at>=? ORDER BY occurred_at', (max(start, horizon),)):  # one row at a time
+        mark = hashlib.blake2b(repr(row).encode(), digest_size=16).digest()
+        order.append(event_id)
+        hit = kept.get(event_id)
+        if hit and hit[0] == mark:
+            out[event_id] = hit
+        else:
+            marks[event_id] = mark
+    for r in _open(db, list(marks)):
+        out[r[0]] = (marks[r[0]], r)
+    if path:
+        with _opened_lock:
+            _opened.clear()  # one database per process: never a second copy kept
+            _opened[path] = out
+    return [out[i][1] for i in order if i in out]
+
+
+def _open(db, ids):
+    """These history rows, opened the usual way: the connection's own rows."""
+    opened = []
+    for begin in range(0, len(ids), 500):
+        chunk = ids[begin:begin + 500]
+        opened += [tuple(r) for r in db.execute(COLUMNS + f"id IN ({','.join('?' * len(chunk))})", chunk)]
+    return opened
 
 
 def again(db, ids):
-    """These history rows once more, as rows() gives them (a deferred mail folded in full: identities.refold)."""
-    raw = db.cursor()
-    raw.row_factory = None
-    for begin in range(0, len(ids), 500):
-        chunk = ids[begin:begin + 500]
-        yield from raw.execute(COLUMNS + f"id IN ({','.join('?' * len(chunk))})", chunk)
-
-
-def opener(db, parse):
-    """A history row's stored metadata, opened and parsed."""
-    sealer = getattr(db, 'sealer', None)
-    return (lambda stored: parse(sealer.open_any(stored))) if sealer else parse
+    """These history rows once more, as rows() gives them, in this order (a deferred mail folded in full:
+    identities.refold): as this process keeps them opened, else opened again."""
+    path = next((r[2] for r in db.execute('PRAGMA database_list') if r[1] == 'main'), '') if KEEP else ''
+    with _opened_lock:
+        kept = _opened.get(path, {}) if path else {}
+    opened = {r[0]: r for r in _open(db, [i for i in ids if i not in kept])}
+    return [kept[i][1] if i in kept else opened[i] for i in ids if i in kept or i in opened]
 
 
 def advance(db, horizon, at, step=STEP):

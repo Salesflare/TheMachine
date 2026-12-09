@@ -76,7 +76,7 @@ def vote(found, names, said_orgs):
 
 
 def fold_history(fold, rows, owner, counted, kept, tz, opened, known, seen):
-    """Each history row (graph_history.rows), opened once, into the fold's tables (machine/graph/fold.py): its candidate
+    """Each history row (graph_history.rows), parsed once, into the fold's tables (machine/graph/fold.py): its candidate
     identities as touches() gives them when the owner wrote to its sender (replay settles that), filtered as counted
     filters them, and what the passes after identities read of it, as numbers."""
     out, seq = fold.batch(), 0
@@ -100,7 +100,7 @@ def fold_history(fold, rows, owner, counted, kept, tz, opened, known, seen):
 
 
 def refold(fold, db, owner, counted, kept, tz, opened, wrote_to):
-    """Deferred mail (fold_row) whose sender the owner wrote to, read and opened once more and folded in full, in
+    """Deferred mail (fold_row) whose sender the owner wrote to, read and parsed once more and folded in full, in
     place: the only history rows a build opens twice. How many: fold.reopened."""
     seqs = {event_id: seq for seq, event_id in fold.answered(wrote_to)}
     for row in graph_history.again(db, list(seqs)):

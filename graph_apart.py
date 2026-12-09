@@ -98,6 +98,8 @@ def build(db, request):
 
 
 def main():
+    from machine.store import graph_history
+    graph_history.KEEP = False  # this process builds once and ends: history streams, nothing kept for a next build
     request = _loads(sys.stdin.buffer.read())
     _set_state(request['state'])
     db = _connect(request['path'], request['key'], request['protected'])

@@ -114,6 +114,33 @@ class HistoryGraph(unittest.TestCase):
             return {t: [tuple(r) for r in db.execute(f'SELECT * FROM {t} ORDER BY 1,2,3')]
                     for t in ('graph_nodes', 'graph_links', 'graph_events', 'graph_history_events', 'graph_same', 'graph_unnamed')}
 
+    @staticmethod
+    def opened(spy):
+        return sum(len(c.args[1]) for c in spy.call_args_list)
+
+    def test_a_build_opens_only_new_or_changed_history_and_equals_one_that_opens_all(self):
+        self.advance()
+        self.build()  # this process has opened every history row
+        later = old(60, 'Lee Park <lee@client.example>', 'sam@acme.com')
+        self.store.commit_page('work', None, [later], record_sync=False, history=True)
+        with self.store.connect() as db:
+            ann = db.execute("SELECT id,metadata FROM events WHERE history=1 AND kind='gmail.message' AND json_extract(metadata,'$.from') LIKE 'Ann%'").fetchone()
+            db.execute('UPDATE events SET metadata=? WHERE id=?', (json.dumps({**json.loads(ann[1]), 'from': 'Ann Bell-Ray <ann@client.example>'}), ann[0]))
+            db.execute("UPDATE events SET deleted=1 WHERE history=1 AND account_id='home'")  # Pat's two, gone
+            db.execute("INSERT INTO graph_merges(a,b,same,source,created_at) VALUES('email:ann@client.example','email:kim@client.example',0,'owner',?)",
+                       (tg.NOW.isoformat(),))  # an owner edit: the rebuild it starts
+        with mock.patch.object(graph_history, '_open', wraps=graph_history._open) as opening:
+            self.build()
+        self.assertEqual(self.opened(opening), 2)  # Lee's new row and Ann's rewritten one; the rest as this process had them
+        cached = self.graph_tables()
+        self.assertEqual(self.node('email:ann@client.example')['name'], 'Ann Bell-Ray')
+        self.assertIsNone(self.node('email:pat@gmail.com'))
+        graph_history._opened.clear()  # a new process: every row opened again
+        with mock.patch.object(graph_history, '_open', wraps=graph_history._open) as opening:
+            self.build()
+        self.assertEqual(self.opened(opening), 6)
+        self.assertEqual(self.graph_tables(), cached)
+
     def parsing(self):
         """Build once: the history metadata parsed."""
         parsed, real = [], graph._metadata
@@ -130,12 +157,12 @@ class HistoryGraph(unittest.TestCase):
 
     def test_a_build_reads_and_opens_each_history_row_once(self):
         """Each history row is read once and its metadata parsed once (machine/graph/fold.py), however many passes count
-        it; its temporary tables go with the build, and the next build starts from nothing: the same Graph."""
+        it; its temporary tables go with the build, and the next build folds from nothing: the same Graph."""
         self.advance()
         parsed, texts = self.parsing()
         self.assertEqual(parsed, texts)  # each once
         built = self.graph_tables()
-        self.assertEqual(self.parsing(), (texts, texts))  # nothing kept from the last build
+        self.assertEqual(self.parsing(), (texts, texts))  # no fold kept from the last build
         self.assertEqual(self.graph_tables(), built)
 
     def test_old_promotions_mail_counts_once_the_owner_wrote_to_its_sender_later(self):

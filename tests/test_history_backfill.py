@@ -574,7 +574,7 @@ class SlackHistory(Base):
             self.assertEqual(history.progress(db, ['slack'])['slack'], {'back_to': '2026-03', 'done': True, 'kept': 4})
             graph_history.ensure(db)
             self.assertTrue(graph_history.advance(db, '2025-01-01T00:00:00+00:00', NOW))
-            self.assertEqual(len(list(graph_history.rows(db, '2025-01-01T00:00:00+00:00'))), 4)  # the Graph counts it
+            self.assertEqual(len(graph_history.rows(db, '2025-01-01T00:00:00+00:00')), 4)  # the Graph counts it
         connector = next(c for c in self.app.store.snapshot([SLACK])['connectors'] if c['id'] == 'slack')
         self.assertEqual(connector['backfill'], {'back_to': '2026-03', 'done': True, 'kept': 4})  # the card's History line
 

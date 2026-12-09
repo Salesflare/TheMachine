@@ -1,8 +1,8 @@
 """History in one Graph build, read once and held as numbers (docs/graph-incremental.md, step 1b).
 
-The build streams its history rows (machine/store/graph_history.py) once, in their order, and opens each one once:
-machine/graph/identities.py turns it into numeric rows in this build's temporary tables, and no pass holds a history
-row in Python after that. Each pass then takes its history from SQL, grouped there, in the order today's code met it:
+The build reads its history rows (machine/store/graph_history.py, opened as this process keeps them) once, in their
+order, and parses each one once: machine/graph/identities.py turns it into numeric rows in this build's temporary
+tables, and no pass holds a history row in Python after that. Each pass then takes its history from SQL, grouped there, in the order today's code met it:
 
 - fold_events: one row per history row read (seq: its place in the stream), with its time as numbers (at_us, the
   instant; off, its stored offset; lday, the owner's day; sday, the day at its own offset) and what identities decides

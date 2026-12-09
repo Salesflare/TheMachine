@@ -91,7 +91,8 @@ class Apart(unittest.TestCase):
         here.assert_not_called()
 
     def test_the_child_streams_history_and_keeps_none_of_it(self):
-        """History rows come one at a time, in the child as here: nothing opened stays behind for a next build."""
+        """In the child (graph_history.KEEP off) history rows come one at a time and no opened copy stays behind; the
+        rows are the ones a build here reads."""
         from machine.store import graph_history
         store = self.stores[0]
         e = tg.mail(30, 'Ann Lee <ann@partner.example>', 'sam@acme.com', thread='old')
@@ -100,10 +101,15 @@ class Apart(unittest.TestCase):
         with store.connect() as db:
             graph_history.ensure(db)
             graph_history.advance(db, horizon, tg.NOW.isoformat(), 10)
+            kept = graph_history.rows(db, horizon)
+            self.addCleanup(setattr, graph_history, 'KEEP', True)
+            graph_history._opened.clear()
+            graph_history.KEEP = False
             streamed = graph_history.rows(db, horizon)
             self.assertNotIsInstance(streamed, list)
-            self.assertEqual([r[3] for r in streamed], [e['occurred_at']])
-            self.assertFalse(hasattr(graph_history, '_opened'))
+            self.assertEqual(list(streamed), kept)
+            self.assertEqual(len(kept), 1)
+            self.assertEqual(graph_history._opened, {})
 
     def test_a_child_the_service_stop_took_is_no_error_and_an_out_of_memory_kill_is(self):
         """systemd stops the whole cgroup at once, the build child too (SIGTERM), often before the server's own handler
