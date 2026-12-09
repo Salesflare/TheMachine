@@ -129,6 +129,7 @@ try{
   await page.locator('#skill-look[open]').waitFor();
   assert.equal(await page.locator('#skill-look-body b').count(),0);
   assert.match(await page.locator('#skill-look-notes').textContent(),/It needs its 1 script \(scripts\/build\.py\)/);
+  await page.waitForFunction(()=>!document.getAnimations().some(a=>a.playState==='running'));  // a phone's slides in from the right
   assert.ok(await page.locator('#skill-look').evaluate(d=>d.getBoundingClientRect().right<=innerWidth));
   if(shots)await page.locator('#skill-look').screenshot({path:`${shots}/skills-import-read-${width}-${theme}.png`});
   await page.locator('[data-import-install]').click();

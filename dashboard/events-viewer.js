@@ -1,7 +1,7 @@
 // A lazy part (dashboard_parts.LAZY 'viewer'): the windows that show one thing, past being pushed on a phone (events-pushed.js).
 // Where one opens it outside is in the ⋮ at the right of its title row (kebab, events-reply-chat.js: the reply window's and
 // the message viewer's own), never as links under what it shows. Each Open in there carries its app's mark, the link's own.
-const kebabMarks=d=>new MutationObserver(()=>{for(const i of d.querySelectorAll('a[role=menuitem]:not(:has(.via-ico))')){
+const kebabMarks=d=>new MutationObserver(()=>{for(const i of d.querySelectorAll('a[role=menuitem]'))if(!i.querySelector('.via-ico')){
  const v=[...[...d.querySelectorAll('a[class*="via-"]:not([role])')].find(x=>x.href===i.href)?.classList||[]].find(c=>c.startsWith('via-'));
  if(v){const m=make('span',{class:'via-ico kebab-mark'});m.classList.add(v);i.prepend(m)}}}).observe(d,{childList:true,subtree:true});
 for(const id of ['email-dialog','cal-view'])kebabMarks($('#'+id));
