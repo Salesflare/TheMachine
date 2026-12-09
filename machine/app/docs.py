@@ -75,15 +75,16 @@ class DocsApp:
                     break  # this sign-in opened it, or Google is the one failing
         raise self.doc_read_error(first) from None
 
-    def doc_find(self, args):
+    def doc_find(self, args, services=None):
         """Docs that match some words, for a run the owner started: through each Docs connection in the to-do's area that
-        can do things (abilities.py), read-only. What it finds this run may then read (doc_text with file_id)."""
+        can do things (abilities.py), read-only; with services, only those of these services (note-find's notes
+        connections). What it finds this run may then read (doc_text with file_id)."""
         job, _, _, area = self.doc_run(args)
         words = args.get('words')
         if not isinstance(words, str) or not words.strip() or len(words) > 200:
             raise ValueError('Give the words to look for, at most 200 characters')
         plugin = load_connector('docs')
-        accounts = self.doc_connections(area)
+        accounts = [a for a in self.doc_connections(area) if services is None or a.get('service') in services]
         if not accounts:
             raise ValueError(self.NO_DOC_CONNECTION)
         found, errors = [], []

@@ -304,7 +304,13 @@ def cmd_note_find(config, args):
     for n in result.get('notes') or []:
         print(f"\nnote {n['id']} · {n['name']}" + (f" · in {n['folder']}" if n.get('folder') else '') + f" · changed {str(n['changed'])[:10]}")
         print(n['text'])
-    if not result.get('notes'):
+    if result.get('pages'):
+        print('\n' + result.get('pages_note', ''))
+    for d in result.get('pages') or []:
+        print(f"page {d['title']} · file {d['file_id']}" + (f" · changed {str(d['changed'])[:10]}" if d.get('changed') else ''))
+    for error in result.get('errors') or []:
+        print(error)
+    if not result.get('notes') and not result.get('pages'):
         print('No notes found.')
 
 
@@ -1283,7 +1289,8 @@ def parser():
     c = add('doc-find', "Find docs and files that match some words, read-only, for a preparation", cmd_doc_find)
     c.add_argument('words', help='the words to look for (a title, a name, a phrase)')
     c.add_argument('--job', required=True, help='the preparation job id')
-    c = add('note-find', "Find the owner's Obsidian notes and Notion pages that match some words, in the to-do's area, read-only, for a preparation", cmd_note_find)
+    c = add('note-find', "Find the owner's notes (Obsidian notes, Notion pages, and by title Notion pages never synced) that match some "
+            "words, in the to-do's area, read-only, for a preparation", cmd_note_find)
     c.add_argument('words', help='the words to look for (a name, a project, a phrase)')
     c.add_argument('--job', required=True, help='the preparation job id')
     c = add('note', "One of the owner's Obsidian notes or Notion pages, whole, in the to-do's area, read-only, for a preparation", cmd_note)

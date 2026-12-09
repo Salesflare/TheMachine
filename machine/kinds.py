@@ -21,6 +21,8 @@ An event kind's row:
 - reactions: how its source keeps an emoji reaction (machine/reactions.py), for every mail and chat kind: 'stored',
   a row of its own the connector marks; 'on_message' or 'skipped', kept on the message or left out by the source, so
   never a message here; 'copy', a teammate's shared copy, as its own source had it
+- notes: the owner's own notes or knowledge pages (a "second brain"): a to-do's run gets the ones that bear on it and
+  searches them with note-find (machine/app/obsidian.py NOTE_KINDS). A new notes connector's kind says notes and joins.
 """
 
 LAYER = 0  # every kind of event and of message, with what the code knows of each (a leaf)
@@ -30,7 +32,7 @@ FAMILIES = (MAIL, CHAT, MEETING, NOTIFICATION, CARD)
 VIEWS = ('email', 'chat', 'notification', 'card')
 TIMELINE_GROUPS = ('email', 'meetings', 'intercom', 'chats', 'other')
 
-_NO = {'reactions': None, 'via': None, 'send': None, 'timeline': 'other', 'markdown': False, 'media': False, 'messenger': False}
+_NO = {'reactions': None, 'via': None, 'send': None, 'timeline': 'other', 'markdown': False, 'media': False, 'messenger': False, 'notes': False}
 
 KINDS = {
     # mail
@@ -85,7 +87,7 @@ KINDS = {
     'notion.comment': {**_NO, 'service': 'notion', 'name': 'Notion comment', 'view': 'card', 'family': CARD, 'send': 'doc_reply', 'mark': 'notion', 'markdown': True},
     'notion.mention': {**_NO, 'service': 'notion', 'name': 'Notion mention', 'view': 'card', 'family': CARD, 'send': 'doc_reply', 'mark': 'notion', 'markdown': True},
     'notion.task': {**_NO, 'service': 'notion', 'name': 'Notion task', 'view': 'card', 'family': CARD, 'mark': 'notion', 'markdown': True},
-    'notion.page': {**_NO, 'service': 'notion', 'name': 'Notion page', 'view': 'card', 'family': CARD, 'mark': 'notion', 'markdown': True},
+    'notion.page': {**_NO, 'service': 'notion', 'name': 'Notion page', 'view': 'card', 'family': CARD, 'mark': 'notion', 'markdown': True, 'notes': True},
     'notion.edit': {**_NO, 'service': 'notion', 'name': 'Notion page changed', 'view': 'card', 'family': CARD, 'mark': 'notion'},
     'linear.issue': {**_NO, 'service': 'linear', 'name': 'Linear issue', 'view': 'card', 'family': CARD, 'mark': 'linear', 'markdown': True},
     'linear.mention': {**_NO, 'service': 'linear', 'name': 'Linear mention', 'view': 'card', 'family': CARD, 'mark': 'linear', 'markdown': True},
@@ -108,7 +110,7 @@ KINDS = {
     'browser.visit': {**_NO, 'service': 'browser', 'name': None, 'view': 'card', 'family': CARD, 'mark': 'browser'},
     'browser.search': {**_NO, 'service': 'browser', 'name': None, 'view': 'card', 'family': CARD, 'mark': 'browser'},
     # the owner's own notes from an Obsidian vault, through the desktop app (machine/sources/obsidian.py)
-    'obsidian.note': {**_NO, 'service': 'obsidian', 'name': 'Obsidian note', 'view': 'card', 'family': CARD, 'mark': 'obsidian', 'markdown': True},
+    'obsidian.note': {**_NO, 'service': 'obsidian', 'name': 'Obsidian note', 'view': 'card', 'family': CARD, 'mark': 'obsidian', 'markdown': True, 'notes': True},
     'owner.card': {**_NO, 'service': None, 'name': 'note', 'view': 'card', 'family': CARD, 'mark': 'note'},
     'fleet.request': {**_NO, 'service': None, 'name': 'Fleet', 'view': 'card', 'family': CARD, 'mark': 'gateway'},
     'fleet.brief': {**_NO, 'service': None, 'name': None, 'view': 'card', 'family': CARD, 'mark': 'gateway'},

@@ -33,6 +33,9 @@ import i18n
 from timeutil import local_day, local_tz, now
 
 ENTRIES = [
+    {'id': 'todos-search-your-notes', 'date': '2026-12-09', 'weight': 2, 'title': 'To-dos check your notes',
+     'text': 'When a to-do turns on a decision, price or plan you wrote down in Notion or Obsidian, your Machine now looks it up first.',
+     'art': 'learn'},
     {'id': 'google-tasks-for-everyone', 'date': '2026-12-09', 'weight': 2, 'title': 'Google Tasks, now for everyone',
      'text': 'Add Google Tasks under Connections to bring in your open tasks. Your to-dos show up there too, and Done syncs both ways.',
      'action': {'label': 'Add a connection', 'run': 'add-connection'}, 'art': 'taskimport'},
