@@ -116,6 +116,10 @@ class OwnerChanges(Base):
         error, text = self.tool(tokens['access_token'], 'close_promise', id=pid, outcome='kept')
         self.assertTrue(error)
         self.assertIn('mark_done or dismiss_todo on to-do ' + self.work_card, text)
+        error, text = self.tool(tokens['access_token'], 'move_promise_due', id=pid, due=LATEST)  # its to-do's own snooze_todo
+        self.assertTrue(error)
+        self.assertIn('snooze_todo on to-do ' + self.work_card, text)
+        self.assertEqual(self.promise_row(pid)['due'], LATER)
 
     def test_move_promise_due_and_undo_puts_the_date_back(self):
         _, tokens = self.signed_in('draft')

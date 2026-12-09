@@ -1069,7 +1069,7 @@ class AiApp:
 
     # ------------------------------------------------------------------ promises and routines, as the owner's own lists
 
-    def ai_promise(self, connection, promise_id, close):
+    def ai_promise(self, connection, promise_id, close=True):
         """The promise a change is about, as list_promises has it, when this connection may see it: still open, and
         for a close not a to-do yet (that one closes on its to-do). One outside its area is refused and logged."""
         _, want = self.ai_accounts(connection, None)
@@ -1106,13 +1106,15 @@ class AiApp:
             i18n.t('“{}”', p['what'][:80]), write
 
     def ai_tool_move_promise_due(self, connection, args):
-        """Move date on the owner's Promises list (Store.update_promise_in), asked through a connected AI: a to-do it
-        became moves with it. Only one with a date (Undo puts that date back)."""
+        """Move date on the owner's Promises list (Store.update_promise_in), asked through a connected AI. One that is a
+        to-do has its to-do's snooze_todo instead. Only one with a date (Undo puts that date back)."""
         try:
             due = dt.date.fromisoformat(str(args.get('due') or '')[:10]).isoformat()
         except ValueError:
             raise ValueError('due is YYYY-MM-DD') from None
         p = self.ai_promise(connection, args.get('id'), close=False)
+        if p['state'] == 'card':  # its to-do moves with it (snoozed), which the to-do's own tools and area decide
+            raise ValueError(f"That promise is a to-do now: snooze_todo on to-do {p['suggestion_id']}")
         if not p['due']:
             raise ValueError('That promise has no date. The owner gives it one in The Machine.')
         if p['due'] == due:
@@ -1627,7 +1629,7 @@ class AiApp:
             project_about.restore(db, node_id, before)
         elif part == 'promise':  # open again with the note it had
             self.store.reopen_promise(db, node_id, before['note'])
-        elif part == 'promise_due':  # its date back, as Move date does (a to-do it became moves back with it)
+        elif part == 'promise_due':  # its date back, as Move date does (move_promise_due never takes one that is a to-do)
             self.store.update_promise_in(db, {'id': node_id, 'due': before['due']}, self.config.get('digest_at', '08:30'), 'dashboard')
         elif part == 'routine':
             routines.set_state(db, node_id, before['state'], self.routines_now(), self.routines_stamp())

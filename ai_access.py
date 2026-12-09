@@ -227,8 +227,8 @@ TOOLS = {
                                          'outcome': {'type': 'string', 'enum': ['kept', 'dropped']},
                                          'note': {'type': 'string', 'description': 'Optional: why, up to 200 characters'}},
         'required': ['id', 'outcome']}),
-    'move_promise_due': ('draft', "Give an open promise a new date, as Move date on the owner's Promises list: a to-do it became "
-                                  "moves with it. The owner can undo it.", {
+    'move_promise_due': ('draft', "Give an open promise a new date, as Move date on the owner's Promises list. For one "
+                                  "that is a to-do, snooze_todo that to-do instead. The owner can undo it.", {
         'type': 'object', 'properties': {'id': {'type': 'integer', 'description': 'A promise id from list_promises'},
                                          'due': {'type': 'string', 'description': 'YYYY-MM-DD'}},
         'required': ['id', 'due']}),
@@ -1748,11 +1748,11 @@ button.go{{background:#1d1c1a;color:#fff}}select{{font:inherit;padding:.3em}}
 .warn{{background:#3b2f12}}button{{background:#24221f;color:#eeebe4;border-color:#eeebe4}}button.go{{background:#eeebe4;color:#171614}}
 select{{background:#24221f;color:#eeebe4;border:1px solid #3a3833;border-radius:6px;color-scheme:dark}}}}
 </style><main><h1>{who}</h1><p class="where">{t('After you choose, you go back to {}.', where)}</p>{note}
-<p>{t('It can read your to-dos, promises, team briefs and the people in your Graph. It never sends anything and never acts for you.')}</p>
+<p>{t('It can read your to-dos, promises, team briefs and the people in your Graph. It never sends anything.')}</p>
 <form method="post" action="{html.escape(AUTHORIZE)}">{hidden}
 <fieldset><legend>{t('What it can do')}</legend>
 <label><input type="radio" name="level" value="read"{' checked' if level == 'read' else ''}> {t('Read')}</label>
-<label><input type="radio" name="level" value="draft"{' checked' if level == 'draft' else ''}> {t('Read & edit: also add to-dos and drafts that wait for you, mark to-dos done or not needed, snooze or rename them, and make Graph changes you can undo')}</label>
+<label><input type="radio" name="level" value="draft"{' checked' if level == 'draft' else ''}> {t('Read & edit: also add to-dos and drafts that wait for you, change to-dos, promises and routines as their buttons do, and make Graph changes you can undo')}</label>
 <label class="msg"><input type="checkbox" name="messages" value="on"> {t('Messages: also read your email and chats. Its Graph changes then wait for your OK.')}</label></fieldset>
 {area}<fieldset><legend>{t('For how long')}</legend><select name="expiry">{expiries}</select></fieldset>
 <p class="where">{t('You can change this, see everything it does, or turn it off in Settings, Apps, Connected AIs.')}</p>
