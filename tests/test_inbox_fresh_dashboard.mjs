@@ -20,8 +20,10 @@ with tempfile.TemporaryDirectory() as folder:
 const run=spawnSync(process.env.PYTHON||(process.platform==='win32'?'python':'python3'),['-c',py],{cwd:fileURLToPath(root),encoding:'utf8'});
 assert.equal(run.status,0,run.stderr);
 const data=JSON.parse(run.stdout),NOW=Date.parse('2026-12-08T15:00:00Z'),iso=ms=>new Date(ms).toISOString();
-// three times the rows, older each round, so a phone's list scrolls
-const base=data.inbox.items.flatMap((r,i)=>[0,1,2].map(n=>({...r,id:r.id+1000*n,thread:(n+r.thread).slice(0,12),at:iso(Date.parse(r.at)-n*864e5)})));
+// more conversations, older ones with other people (made-up names), so a phone's list scrolls
+const OLDER=['Lena Brook','Omar Hale','Tess Quinn','Ravi Stone','Juno Park','Eli Marsh','Wren Cole','Nico Shaw','Maya Frost','Ines Lowe','Theo Grant','Zara Holt','Felix Rowe','Lucy Dale','Arlo Penn','Nina Vos'];
+const base=data.inbox.items.flatMap((r,i)=>[0,1,2].map(n=>n?{...r,id:r.id+1000*n,thread:(n+r.thread).slice(0,12),who:OLDER[(n-1)*8+i],at:iso(Date.parse(r.at)-n*864e5)}:r)).sort((a,b)=>Date.parse(b.at)-Date.parse(a.at));
+assert.equal(new Set(base.map(r=>r.thread)).size,base.length,'every seeded conversation its own');
 const row=(id,who,what,at)=>({...data.inbox.items[0],id,thread:String(id).padStart(12,'0'),who,what,mine:false,state:'unchecked',at:iso(at)});
 const state={suggestions:[],promises:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],inbox:true,review_health:{},review_runs:[],review_live:{runs:[]},
  connectors:[],check:{},fleet:{on:false,fleets:[]},
@@ -56,6 +58,9 @@ try{
   const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
   const shot=async name=>{if(shots)await page.screenshot({path:`${shots}/${name}-${width}x${height}-${scheme}.png`})};
   const line=()=>page.locator('#ib-bar .ib-fresh small').innerText();
+  // a refresh merges, never repeats: each conversation (thread) and message once
+  const once=async()=>{const [t,e]=await page.evaluate(()=>['ibThread','ibEvent'].map(k=>[...document.querySelectorAll(`#ib-list [data-${k.replace(/[A-Z]/g,c=>'-'+c.toLowerCase())}]`)].map(x=>x.dataset[k])));
+   assert.equal(new Set(t).size,t.length,`a conversation twice: ${t}`);assert.equal(new Set(e).size,e.length,`a message twice: ${e}`);assert.equal(t.length,items.length,'every conversation once')};
   const has=id=>page.waitForFunction(id=>document.querySelector(`#ib-list [data-ib-event="${id}"]`),id);
   // the list's own scroller side by side, the page's on a phone
   const scroller=()=>page.evaluateHandle(()=>{const l=document.querySelector('#ib-list');return l.scrollHeight>l.clientHeight+1&&/auto|scroll/.test(getComputedStyle(l).overflowY)?l:document.scrollingElement});
@@ -75,7 +80,10 @@ try{
   // at the top: a new message comes in on its own, at the top
   items=[row(99001,'Noor Vale','Is the room booked?',NOW+20e3),...base];
   await until(()=>!!document.querySelector('#ib-list [data-ib-event="99001"]'));
-  assert.equal(await page.locator('#ib-list .ib-item').first().locator('.ib-row').getAttribute('data-ib-event'),'99001','the new one at the top');
+  assert.equal(await page.locator('#ib-list .ib-item').first().locator('.ib-row').getAttribute('data-ib-event'),'99001','the new one at the top');await once();
+  // a conversation with a newer message moves up, still once
+  const moved0=base[3];items=[{...moved0,id:99004,what:'One more thing.',at:iso(NOW+30e3)},...items.filter(r=>r.thread!==moved0.thread)];
+  await until(()=>!!document.querySelector('#ib-list [data-ib-event="99004"]'));await once();
   assert.ok(await page.evaluate(()=>{const r=document.querySelector('#ib-list .ib-item').getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight}),'in view');
   // scrolled down: the rows in view stay where they are
   const sc=await scroller();await sc.evaluate(e=>{e.scrollTop=300});
@@ -83,7 +91,7 @@ try{
   items=[row(99002,'Ada Moss','Lunch on Friday?',NOW+50e3),...items];
   await until(()=>!!document.querySelector('#ib-list [data-ib-event="99002"]'));
   const moved=await page.evaluate(a=>document.querySelector(`#ib-list [data-ib-thread="${a[0]}"]`).getBoundingClientRect().top-a[1],anchor);
-  assert.ok(Math.abs(moved)<=1,`the list stays where it was: ${moved}`);
+  assert.ok(Math.abs(moved)<=1,`the list stays where it was: ${moved}`);await once();
   await sc.evaluate(e=>{e.scrollTop=0});
   // Check now reads every channel at once: "Checking…" while it runs, the new messages and the time as it ends
   await page.locator('#ib-bar .ib-fresh [data-check-now]').click();
@@ -91,10 +99,10 @@ try{
   assert.deepEqual(actions,['check_now']);assert.equal(await page.locator('#ib-bar .ib-fresh [data-check-now]').count(),0,'no second press while it runs');
   await shot('inbox-checking');
   const at=await page.evaluate(()=>Date.now());
-  items=[row(99003,'Ivo Lark','The slides are in.',at),...items];
+  items=[row(99003,'Pia Reyes','The slides are in.',at),...items];
   state.check={...state.check,phase:null,ended:iso(at),found:0,reviewed:iso(at)};state.connectors=state.connectors.map(c=>({...c,last_success:iso(at)}));
   await until(()=>!!document.querySelector('#ib-list [data-ib-event="99003"]')&&/^Checked just now$/.test(document.querySelector('#ib-bar .ib-fresh small')?.textContent));
-  await page.locator('#ib-bar .ib-fresh [data-check-now]').waitFor();
+  await page.locator('#ib-bar .ib-fresh [data-check-now]').waitFor();await once();
   await shot('inbox-after-check');
   await context.close();
  }
