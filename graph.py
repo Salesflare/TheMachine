@@ -141,6 +141,8 @@ CREATE TABLE IF NOT EXISTS project_org_backfill(id INTEGER PRIMARY KEY CHECK(id=
 RECHECK_DAYS = 90       # a review's role is read again after this, when there was contact since
 HALF_LIFE = {'person': 60, 'pair': 45, 'project_person': 45, 'project': 21}
 DAY_CAP = 1.0           # one day of contact, however many messages
+UNIT = 1_000_000        # contact weights add up in whole millionths, so rows give the same total in any order
+PAIR_UNIT = 2100        # a pair's day: 0.2 / (people - 1) for 2 to 8 people is a whole number of these
 FLOOR = 0.01            # faded below this: not stored
 HORIZON_DAYS = 400      # older signals have faded far below the floor anyway
 EVENTS_PER_NODE = 40
@@ -997,6 +999,21 @@ def parse_time(value):
 
 def fade(weight, age_days, half_life):
     return weight * 0.5 ** (max(0.0, age_days) / half_life)
+
+
+def units(weight, unit=UNIT):
+    return round(weight * unit)
+
+
+def day_age(current, day):
+    """A day's age in days at current, from its noon UTC."""
+    return (current - dt.datetime.combine(day, dt.time(12), dt.timezone.utc)).total_seconds() / 86400
+
+
+def faded_days(days, current, half_life, cap, unit=UNIT):
+    """days: {day: whole units}. Each day capped and faded, summed exactly and oldest first, so the same days give
+    the same float however they were gathered."""
+    return math.fsum(fade(min(cap, n) / unit, day_age(current, day), half_life) for day, n in sorted(days.items()))
 
 
 def shown_id(identifier, x_names):

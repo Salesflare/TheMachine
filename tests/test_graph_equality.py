@@ -1,0 +1,112 @@
+"""The incremental Graph's ground rules (docs/graph-incremental.md): contact adds up in whole units, so the same rows
+give the same strengths in any order, and after each kind of change a store's Graph equals a build from scratch of the
+same rows (tests/graph_equality.py, on small synthetic stores of each kind)."""
+import datetime as dt
+import math
+import os
+import random
+import subprocess
+import sys
+import unittest
+from pathlib import Path
+
+import graph
+import mail_senders
+from machine.graph.relations import relation_links
+from machine.graph.strength import weigh_contact
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / 'tests'))
+import graph_equality  # noqa: E402
+
+NOW = dt.datetime(2026, 12, 8, 9, tzinfo=dt.timezone.utc)
+TZ = dt.timezone(dt.timedelta(hours=1))
+
+
+def contact(seed):
+    """Signals with the weights touches() gives (1/sqrt(n) shares, 0.15, 0.3, a met share), several a day."""
+    rnd = random.Random(seed)
+    out = {}
+    for event_id in range(1, 400):
+        n = rnd.randrange(1, 9)
+        people = rnd.sample(range(12), n)
+        at = NOW - dt.timedelta(days=rnd.randrange(60), hours=rnd.randrange(24))
+        found = [(f'email:p{p}@x.example', None, rnd.choice((1 / math.sqrt(n), 0.15, 0.3, 0.6 / math.sqrt(n), 0.05)),
+                  rnd.choice(('them', 'seen', 'met', 'owner'))) for p in people]
+        out[event_id] = ('gmail.message', at, 'work', {}, found)
+    return out
+
+
+class Units(unittest.TestCase):
+    def weigh(self, per_event):
+        out = weigh_contact(per_event, graph.Union(), NOW, TZ, set(range(1, 200)))
+        return dict(out[11]), dict(out[12]), dict(out[2])  # strength, live, pair days
+
+    def test_any_order_gives_the_same_strengths(self):
+        rows = list(contact(1).items())
+        want = self.weigh(dict(rows))
+        for seed in range(5):
+            random.Random(seed).shuffle(rows)
+            self.assertEqual(self.weigh(dict(rows)), want)  # exactly, to the last bit
+
+    def test_a_day_is_capped_in_whole_units(self):
+        found = [('email:a@x.example', None, 0.6, 'them')]
+        per_event = {i: ('gmail.message', NOW - dt.timedelta(hours=i), 'work', {}, found) for i in range(1, 4)}
+        strength = self.weigh(per_event)[0]['email:a@x.example']
+        self.assertEqual(strength, graph.faded_days({(NOW - dt.timedelta(hours=1)).astimezone(TZ).date(): graph.UNIT},
+                                                    NOW, graph.HALF_LIFE['person'], graph.UNIT))
+
+    def test_pairs_add_up_in_whole_units(self):
+        for n in range(2, 9):
+            self.assertEqual(graph.units(0.2 / (n - 1), graph.PAIR_UNIT) * (n - 1), 420)  # exact: no rounding lost
+        rows = list(contact(2).items())
+        links = []
+        relation_links(self.weigh(dict(rows))[2], lambda day: graph.day_age(NOW, day), [], graph.Union(),
+                       {f'email:p{p}@x.example' for p in range(12)}, links, [])
+        random.Random(3).shuffle(rows)
+        again = []
+        relation_links(self.weigh(dict(rows))[2], lambda day: graph.day_age(NOW, day), [], graph.Union(),
+                       {f'email:p{p}@x.example' for p in range(12)}, again, [])
+        self.assertEqual(sorted(again), sorted(links))
+        self.assertTrue(links)
+
+    def test_a_hidden_sender_adds_up_per_day(self):
+        mails = [(NOW - dt.timedelta(days=d, hours=h), w) for d in range(30) for h, w in ((1, 0.15), (3, 0.3), (5, 1 / math.sqrt(3)))]
+
+        def strength(order):
+            hidden = mail_senders.Hidden(graph.FLOOR, lambda at: at.astimezone(TZ).date(), graph.units,
+                                         lambda days: graph.faded_days(days, NOW, graph.HALF_LIFE['person'], math.inf))
+            for at, w in order:
+                hidden.add([('email:news@shop.example', 'Deals', w, 'them')], 'mailing', at)
+            hidden.settle()
+            return hidden.found['email:news@shop.example']
+
+        want = strength(mails)
+        self.assertEqual(want[2], 90)
+        for seed in range(5):
+            random.Random(seed).shuffle(mails)
+            self.assertEqual(strength(mails)[4], want[4])
+
+
+class Harness(unittest.TestCase):
+    def test_differences_name_the_rows(self):
+        self.assertEqual(graph_equality.differences({'graph_nodes': ['a', 'b']}, {'graph_nodes': ['a', 'c']}),
+                         [('graph_nodes', ['b'], ['c'])])
+        self.assertEqual(graph_equality.differences({'graph_links': ['x']}, {'graph_links': ['x']}), [])
+
+    def run_kind(self, kind, n, *cases):
+        """The harness in a process of its own (the store sets HOME before it imports anything)."""
+        done = subprocess.run([sys.executable, str(ROOT / 'tests' / 'graph_equality.py'), kind, str(n), *cases], cwd=ROOT,
+                              capture_output=True, text=True, timeout=600, env={**os.environ, 'PYTHONHASHSEED': '0'})
+        self.assertEqual(done.returncode, 0, done.stdout[-3000:] + done.stderr[-3000:])
+
+    def test_every_change_on_one_to_one_mail(self):
+        self.run_kind('h', 600)
+
+    def test_group_mail_and_distinct_pairs(self):
+        self.run_kind('g', 400, 'new history rows', 'history rows deleted')
+        self.run_kind('p', 300, 'new history rows', 'history rows deleted')
+
+
+if __name__ == '__main__':
+    unittest.main()

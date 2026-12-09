@@ -4,13 +4,14 @@ where each identifier shows up are counted."""
 
 import collections
 import itertools
+import math
 
 import graph_joins
 import mail_senders
 import verified_sender
 from graph import (
-    FLOOR, FREEMAIL, GENERIC_NAMES, HALF_LIFE, account_side, forgotten, hidden, not_resources, org_from_name,
-    person_name, plain_name, relayed, resources, room_like, self_records, thread_key, touches,
+    FLOOR, FREEMAIL, GENERIC_NAMES, HALF_LIFE, account_side, faded_days, forgotten, hidden, not_resources, org_from_name,
+    owner_tz, person_name, plain_name, relayed, resources, room_like, self_records, thread_key, touches, units,
 )
 from mail_senders import addresses, automated, list_unsubscribes, mass_mail, owner_kept, relay, unsubscribe_like
 
@@ -43,7 +44,9 @@ def history_rows(rows, owner, opened):
 def read_identities(db, signals, old, owner, current, config, past, opened):
     unsubscribes = list_unsubscribes(db, signals, owner, [r[0] for r in old if r[5]])
     kept = owner_kept(db)  # whoever the owner's word or work is on stays a person, whatever their mail looks like
-    mailings = mail_senders.Hidden(current, HALF_LIFE['person'], FLOOR)  # the senders it leaves out
+    tz = owner_tz(config)
+    mailings = mail_senders.Hidden(FLOOR, lambda at: at.astimezone(tz).date(), units,  # the senders it leaves out
+                                   lambda days: faded_days(days, current, HALF_LIFE['person'], math.inf))
     listed, wrote_to = set(), set()  # listed: addresses that sent mail a mailing system sent (List-Unsubscribe, List-Id, Precedence bulk): a shared inbox's sign
     sent = ((r[0], sent_to(r[2], r[4], owner)) for r in signals)
     for event_id, to in itertools.chain(sent, ((r[0], r[6]) for r in old)):
@@ -126,5 +129,6 @@ def read_identities(db, signals, old, owner, current, config, past, opened):
                     said_orgs[identifier.rsplit('@', 1)[1]][org] += 1
             if identifier.startswith('x:') and m.get('screen_name') and not m.get('from_me'):
                 x_names[identifier] = m['screen_name']
+    mailings.settle()
     return (kept, mailings, listed, warmup, gone, per_event, names, x_names, crm_names, paying_names, said_orgs,
             appears, owner_events, headlines, keys, senders, wrote, called - elsewhere)

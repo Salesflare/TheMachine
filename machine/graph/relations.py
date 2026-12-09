@@ -2,16 +2,17 @@
 
 import collections
 import json
+import math
 
-from graph import FLOOR, HALF_LIFE, fade
+from graph import FLOOR, HALF_LIFE, PAIR_UNIT, fade
 
 
 def relation_links(pair_day, age, related, union, kept, links, nodes):
-    pairs = collections.defaultdict(float)
-    pair_last = {}
-    for (a, b, day), weight in pair_day.items():
-        pairs[(a, b)] += fade(weight, age(day), HALF_LIFE['pair'])
-        pair_last[(a, b)] = max(pair_last.get((a, b), day), day)
+    days = collections.defaultdict(dict)
+    for (a, b, day), n in pair_day.items():  # whole PAIR_UNITs, already capped per day
+        days[(a, b)][day] = n
+    pairs = {pair: math.fsum(fade(n / PAIR_UNIT, age(day), HALF_LIFE['pair']) for day, n in sorted(d.items())) for pair, d in days.items()}
+    pair_last = {pair: max(d) for pair, d in days.items()}
     # Relations a review or the owner read in the messages ("assistant of", "sister of", "introduced by").
     relations = {}
     for r in related:

@@ -1,21 +1,20 @@
 """How strong: contact per person per day, capped, faded by age; and who was on each signal."""
 
 import collections
-import datetime as dt
 
-from graph import DAY_CAP, HALF_LIFE, UNDATED, fade
+from graph import DAY_CAP, HALF_LIFE, PAIR_UNIT, UNDATED, day_age, faded_days, units
 
 
 def weigh_contact(per_event, union, current, tz, past):
     # How strong: per day, capped; faded by age.
-    day_weight = collections.defaultdict(float)
+    day_weight = collections.defaultdict(int)  # whole UNITs per (node, day)
     roles = collections.defaultdict(lambda: collections.defaultdict(set))
     live_roles = collections.defaultdict(lambda: collections.defaultdict(set))  # wrote, heard, met: what reviews read
-    pair_day = collections.defaultdict(float)
+    pair_day = collections.defaultdict(int)  # whole PAIR_UNITs per (a, b, day)
     node_events = collections.defaultdict(list)
     event_people, direct_people = {}, {}
     next_meeting, accounts = {}, collections.defaultdict(set)
-    live_weight, history_events = collections.defaultdict(float), collections.defaultdict(list)
+    live_weight, history_events = collections.defaultdict(int), collections.defaultdict(list)
     last_day = {}
     for event_id, (kind, at, account_id, m, found) in per_event.items():
         people = {}
@@ -27,11 +26,11 @@ def weigh_contact(per_event, union, current, tz, past):
                     next_meeting[node] = at
                 continue
             day = at.astimezone(tz).date()  # the owner's day: a message at 00:17 on Sunday is Sunday
-            day_weight[(node, day)] += weight
+            day_weight[(node, day)] += units(weight)
             if kind not in UNDATED:  # last contact: what happened with them, never when a record about them was made
                 last_day[node] = max(last_day.get(node, day), day)
             if event_id not in past:
-                live_weight[(node, day)] += weight
+                live_weight[(node, day)] += units(weight)
                 live_roles[node][role].add(day)
             roles[node][role].add(day)
             accounts[node].add(account_id)
@@ -43,16 +42,18 @@ def weigh_contact(per_event, union, current, tz, past):
             ordered = sorted(people)
             for i, a in enumerate(ordered):
                 for b in ordered[i + 1:]:
-                    pair_day[(a, b, at.date())] = min(0.5, pair_day[(a, b, at.date())] + 0.2 / (len(people) - 1))
+                    pair_day[(a, b, at.date())] = min(PAIR_UNIT // 2, pair_day[(a, b, at.date())] + units(0.2 / (len(people) - 1), PAIR_UNIT))
 
     def age(day):
-        return (current - dt.datetime.combine(day, dt.time(12), dt.timezone.utc)).total_seconds() / 86400
+        return day_age(current, day)
 
     strength, live = collections.defaultdict(float), collections.defaultdict(float)
-    for (node, day), weight in day_weight.items():
-        strength[node] += fade(min(DAY_CAP, weight), age(day), HALF_LIFE['person'])
-    for (node, day), weight in live_weight.items():
-        live[node] += fade(min(DAY_CAP, weight), age(day), HALF_LIFE['person'])
+    for weights, out in ((day_weight, strength), (live_weight, live)):
+        by_node = collections.defaultdict(dict)
+        for (node, day), n in weights.items():
+            by_node[node][day] = n
+        for node, days in by_node.items():
+            out[node] = faded_days(days, current, HALF_LIFE['person'], units(DAY_CAP))
     signal_events = {e: v for e, v in per_event.items() if e not in past}  # projects and unnamed work: signals only
     return (roles, live_roles, pair_day, node_events, event_people, direct_people, next_meeting, accounts,
             history_events, last_day, age, strength, live, signal_events)

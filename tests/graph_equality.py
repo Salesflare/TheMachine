@@ -1,0 +1,270 @@
+"""The equality harness for the incremental Graph build (docs/graph-incremental.md): after any change, the Graph a
+store builds equals the Graph a build from scratch makes of the same rows, exactly, floats included.
+
+    python3 tests/graph_equality.py KIND N [CASE...]   a synthetic store (h, g or p) with N history rows: run the
+                                                        cases (all when none is named), print each one's differences
+
+A case changes the store's rows, builds (the build a Machine runs after that change), then empties the Graph's
+output tables of a copy and builds it from scratch at the same moment. Every case runs undone as well. Until a phase
+stores totals, both builds are the full build: the harness then shows that nothing a build leaves behind changes the
+next one, and it is the proof each later phase passes for the changes it handles.
+
+The stores (KIND):
+  h: history-heavy, mostly one-to-one mail, replies, Promotions, meetings, copies across mailboxes.
+  g: busy group mail, 4 to 12 people a message in ~200 groups, gated list mail, cc.
+  p: many distinct pairs: eight people a message from a pool of 40000."""
+import datetime as dt
+import json
+import os
+import random
+import shutil
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+NOW = dt.datetime(2026, 12, 8, 9, tzinfo=dt.timezone.utc)
+OWNER = 'sam@acme.com'
+CONFIG = {'accounts': [{'id': 'work', 'email': OWNER}], 'timezone': 'Europe/Brussels'}
+# What a build writes: emptied for the build from scratch, compared after both.
+OUTPUTS = ('graph_nodes', 'graph_links', 'graph_events', 'graph_history_events', 'graph_unnamed', 'graph_same',
+           'graph_probable', 'graph_state', 'mail_hidden')
+CLOCK = {'graph_state': ('took_ms',), 'graph_probable': ('at',)}  # columns that measure the run itself
+FIRST = ['Ann', 'Bo', 'Kim', 'Lou', 'Max', 'Noa', 'Pat', 'Rae', 'Sid', 'Tom', 'Uma', 'Vic', 'Wes', 'Yin', 'Zoe', 'Ari',
+         'Bea', 'Cal', 'Dee', 'Eli', 'Fay', 'Gus', 'Hal', 'Ivy', 'Jo', 'Kai', 'Lia', 'Mo', 'Ned', 'Oli']
+LAST = ['Lee', 'Park', 'Bell', 'Ray', 'Moss', 'Wu', 'Dahl', 'Ford', 'Gray', 'Hale', 'Ives', 'Kemp', 'Lund', 'Mars',
+        'Nash', 'Orr', 'Pike', 'Quinn', 'Reed', 'Stone', 'Tate', 'Vale', 'West', 'York', 'Zane']
+DOMAINS = [f'co{i}.example' for i in range(400)] + ['gmail.com', 'outlook.com']
+
+
+def person(i):
+    first, last = FIRST[i % len(FIRST)], LAST[(i // len(FIRST)) % len(LAST)]
+    return f'{first} {last}', f'{first.lower()}.{last.lower()}{i}@{DOMAINS[i % len(DOMAINS)]}'
+
+
+def fmt(i):
+    name, address = person(i)
+    return f'{name} <{address}>'
+
+
+class Rows:
+    """Synthetic rows of one kind, the same for the same seed."""
+
+    def __init__(self, kind, seed=7):
+        self.kind, self.rnd, self.n = kind, random.Random(seed), 0
+
+    def mail(self, at, sender, to, cc='', labels=('INBOX',), thread=None, msgid=None, **extra):
+        self.n += 1
+        return {'account_id': 'work', 'source_id': f'm{self.n}', 'kind': 'gmail.message', 'occurred_at': at.isoformat(),
+                'title': f'Mail {self.n}', 'body': 'Hello there', 'deleted': False,
+                'metadata': {'from': sender, 'to': to, 'cc': cc, 'labels': list(labels), 'message-id': msgid or f'<{self.n}@x>',
+                             'thread_id': thread or f't{self.n}', **extra}}
+
+    def meeting(self, at, guests):
+        self.n += 1
+        return {'account_id': 'work', 'source_id': f'c{self.n}', 'kind': 'calendar.event', 'occurred_at': at.isoformat(),
+                'title': f'Call {self.n}', 'body': '', 'deleted': False,
+                'metadata': {'created': (at - dt.timedelta(days=3)).isoformat(), 'updated': (at - dt.timedelta(days=2)).isoformat(),
+                             'attendees': [{'email': OWNER, 'self': True}] + [{'email': person(g)[1]} for g in guests]}}
+
+    def when(self, days_from, days_to):
+        return NOW - dt.timedelta(days=self.rnd.uniform(days_from, days_to), seconds=self.rnd.randrange(86400))
+
+    def row(self, at):
+        rnd = self.rnd
+        if self.kind == 'h':
+            r, p = rnd.random(), int(rnd.paretovariate(1.1)) % 3000
+            if r < 0.30:
+                return self.mail(at, f'Sam <{OWNER}>', fmt(p), labels=('SENT',), thread=f'h{p % 900}')
+            if r < 0.40:
+                return self.mail(at, f'Deals {p % 80} <news{p % 80}@shop{p % 80}.example>', OWNER,
+                                 labels=('INBOX', 'CATEGORY_PROMOTIONS'), list_unsubscribe='<mailto:u@x>')
+            if r < 0.45:
+                return self.meeting(at, [p, (p * 7) % 3000] if rnd.random() < 0.3 else [p])
+            if r < 0.47:
+                return self.mail(at, fmt(p), OWNER, thread=f'h{p % 900}', msgid=f'<dup{p % 500}@x>')
+            return self.mail(at, fmt(p), OWNER, cc=fmt((p * 13) % 3000) if rnd.random() < 0.2 else '', thread=f'h{p % 900}')
+        if self.kind == 'g':
+            r, group = rnd.random(), rnd.randrange(200)
+            members = [(group * 7 + k * 31) % 1500 for k in range(4 + group % 9)]
+            sender = rnd.choice(members)
+            others = ', '.join(fmt(m) for m in members if m != sender)
+            thread = f'g{group}-{rnd.randrange(40)}'
+            if r < 0.35:
+                return self.mail(at, f'List {group} <list{group}@lists.example>', OWNER, cc=others, labels=('INBOX', 'CATEGORY_FORUMS'),
+                                 list_id=f'<team{group}.lists.example>', list_unsubscribe='<mailto:u@x>', thread=thread)
+            if r < 0.50:
+                return self.mail(at, fmt(sender), OWNER, cc=others, labels=('INBOX', 'CATEGORY_PROMOTIONS'), thread=thread)
+            if r < 0.65:
+                return self.mail(at, f'Sam <{OWNER}>', others, labels=('SENT',), thread=thread)
+            return self.mail(at, fmt(sender), OWNER, cc=others, thread=thread, msgid=f'<g{group}-{rnd.randrange(3000)}@x>')
+        people = rnd.sample(range(40000), 8)
+        if rnd.random() < 0.2:
+            return self.mail(at, f'Sam <{OWNER}>', ', '.join(fmt(p) for p in people[:4]), cc=', '.join(fmt(p) for p in people[4:]),
+                             labels=('SENT',))
+        return self.mail(at, fmt(people[0]), OWNER, cc=', '.join(fmt(p) for p in people[1:]))
+
+
+def make(folder, kind, n, live=500, seed=7):
+    """A sealed store in folder with `live` signals from the last 30 days and n history rows before them, all history
+    taken in. Returns (Store, Rows)."""
+    import machine.main as machine_main
+    from machine.store import graph_history
+    rows = Rows(kind, seed)
+    store = machine_main.Store(Path(folder) / 'events.sqlite', protect=True)
+    store.commit_page('work', {}, [rows.row(rows.when(0, 30)) for _ in range(live)], record_sync=False)
+    for start in range(0, n, 2000):
+        store.commit_page('work', None, [rows.row(rows.when(31, 395)) for _ in range(min(2000, n - start))], record_sync=False, history=True)
+    with store.connect() as db:
+        graph_history.ensure(db)
+        while graph_history.advance(db, (NOW - dt.timedelta(days=400)).isoformat(), NOW.isoformat(), step=10**7):
+            pass
+    return store, rows
+
+
+def build(store, now=NOW):
+    import graph
+    with store.connect() as db:
+        db.commit()  # graph.build opens its own transaction
+        graph.build(db, CONFIG, now.isoformat(), history=True)
+
+
+def outputs(store):
+    """{table: sorted rows} of what a build writes."""
+    out = {}
+    with store.connect() as db:
+        for table in OUTPUTS:
+            columns = [r[1] for r in db.execute(f'PRAGMA table_info({table})') if r[1] not in CLOCK.get(table, ())]
+            if columns:
+                out[table] = sorted(json.dumps(list(r), default=str) for r in db.execute(f"SELECT {','.join(columns)} FROM {table}"))
+    return out
+
+
+def scratch(store, folder):
+    """The Graph a build from scratch makes of the store's rows: a copy with the outputs emptied, built at NOW."""
+    import machine.main as machine_main
+    with store.connect() as db:
+        db.execute('PRAGMA wal_checkpoint(TRUNCATE)')
+    copy = Path(folder)
+    shutil.rmtree(copy, ignore_errors=True)
+    shutil.copytree(store.path.parent, copy)
+    fresh = machine_main.Store(copy / store.path.name)
+    with fresh.connect() as db:
+        for table in OUTPUTS:
+            if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (table,)).fetchone():
+                db.execute(f'DELETE FROM {table}')
+    build(fresh)
+    return outputs(fresh)
+
+
+def differences(have, want):
+    """[(table, rows only in have, rows only in want)] for the tables that differ."""
+    out = []
+    for table in sorted(set(have) | set(want)):
+        a, b = set(have.get(table, ())), set(want.get(table, ()))
+        if a != b:
+            out.append((table, sorted(a - b), sorted(b - a)))
+    return out
+
+
+def history_ids(store, limit, where=''):
+    with store.connect() as db:
+        return [r[0] for r in db.execute(f'SELECT id FROM events WHERE history=1 AND deleted=0 {where} ORDER BY id LIMIT ?', (limit,))]
+
+
+# Cases: (name, change, undo). change(store, rows) returns what undo needs.
+def _new(store, rows):
+    batch = [rows.row(rows.when(31, 395)) for _ in range(20)]
+    store.commit_page('work', None, batch, record_sync=False, history=True)
+    return [r['source_id'] for r in batch]
+
+
+def _drop(store, source_ids):
+    with store.connect() as db:
+        db.executemany("UPDATE events SET deleted=1 WHERE account_id='work' AND source_id=?", [(s,) for s in source_ids])
+
+
+def _delete(store, rows):
+    ids = history_ids(store, 20)
+    with store.connect() as db:
+        db.executemany('UPDATE events SET deleted=1 WHERE id=?', [(i,) for i in ids])
+    return ids
+
+
+def _undelete(store, ids):
+    with store.connect() as db:
+        db.executemany('UPDATE events SET deleted=0 WHERE id=?', [(i,) for i in ids])
+
+
+def _leave(store, rows):
+    ids = history_ids(store, 20)
+    with store.connect() as db:
+        db.executemany('UPDATE events SET history=0 WHERE id=?', [(i,) for i in ids])
+    return ids
+
+
+def _return(store, ids):
+    with store.connect() as db:
+        db.executemany('UPDATE events SET history=1 WHERE id=?', [(i,) for i in ids])
+
+
+def _signal(store, rows):
+    batch = [rows.row(rows.when(0, 30)) for _ in range(20)]
+    store.commit_page('work', {}, batch, record_sync=False)
+    return [r['source_id'] for r in batch]
+
+
+def _merge(store, rows):
+    import graph
+    with store.connect() as db:
+        top = [r[0] for r in db.execute("SELECT id FROM graph_nodes WHERE kind='person' ORDER BY strength DESC, id LIMIT 2")]
+        if len(top) == 2:
+            graph.merge(db, top[0], top[1], True, NOW.isoformat(), source='owner')
+    return top
+
+
+def _split(store, top):
+    import graph
+    if len(top) == 2:
+        with store.connect() as db:
+            graph.merge(db, top[0], top[1], False, NOW.isoformat(), source='owner')
+
+
+CASES = [
+    ('new history rows', _new, _drop),
+    ('history rows deleted', _delete, _undelete),
+    ('history rows leaving history', _leave, _return),
+    ('new signals', _signal, _drop),
+    ('two people merged, then marked not the same', _merge, _split),
+]
+
+
+def run(folder, kind, n, names=(), report=print):
+    """Every case (or the named ones) on a fresh store: {case: differences}, empty when equal."""
+    folder = Path(folder)
+    store, rows = make(folder / 'store', kind, n)
+    build(store)
+    found = {}
+    for name, change, undo in CASES:
+        if names and name not in names:
+            continue
+        undo_with = change(store, rows)
+        build(store)
+        found[name] = differences(outputs(store), scratch(store, folder / 'scratch'))
+        undo(store, undo_with)
+        build(store)
+        found[name + ', undone'] = differences(outputs(store), scratch(store, folder / 'scratch'))
+        for case in (name, name + ', undone'):
+            report(f'{case}: ' + ('equal' if not found[case] else ', '.join(f'{t} -{len(a)} +{len(b)}' for t, a, b in found[case])))
+    return found
+
+
+if __name__ == '__main__':
+    if len(sys.argv) < 3 or sys.argv[1] not in ('h', 'g', 'p'):
+        raise SystemExit(__doc__)
+    sys.path.insert(0, str(ROOT))
+    os.chdir(ROOT)
+    with tempfile.TemporaryDirectory(dir=os.environ.get('GRAPH_EQUALITY_DIR')) as folder:
+        os.environ['HOME'] = folder
+        result = run(folder, sys.argv[1], int(sys.argv[2]), sys.argv[3:])
+    raise SystemExit(1 if any(result.values()) else 0)
