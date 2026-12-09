@@ -178,8 +178,8 @@ def _thread_ids(db, row, meta):
 
 
 def _todos(db, ids):
-    """The to-dos with one of these messages as evidence: [(id, title, status, its event ids, who it waits on)], newest
-    first (_side)."""
+    """The to-dos with one of these messages as evidence: [(id, title, status, its event ids, who it waits on (_side),
+    the step it waits on (_waiting_on))], newest first."""
     keys = list_refs.keys(db, 'suggestions', 'event_ids', ids)
     if keys is None:  # a database without the side tables: the lists themselves
         found = db.execute('SELECT DISTINCT s.id FROM suggestions s, json_each(s.event_ids) j WHERE j.value IN (SELECT value FROM json_each(?))',
@@ -194,8 +194,17 @@ def _todos(db, ids):
             events = {int(i) for i in json.loads(r['event_ids'] or '[]') if str(i).isdigit()}
         except (TypeError, ValueError):
             events = set()
-        out.append((r['id'], r['title'], r['status'], events, _side(r)))
+        out.append((r['id'], r['title'], r['status'], events, _side(r), _waiting_on(r)))
     return out
+
+
+def _waiting_on(todo):
+    """A waiting to-do's step and who it waits on, as its status line says it ("Sam to send the signed form"), or ''."""
+    try:
+        outcome = json.loads(todo['outcome'] or '{}')
+    except (TypeError, ValueError):
+        return ''
+    return ' '.join(str(outcome.get('waiting_on') or '').split()) if isinstance(outcome, dict) else ''
 
 
 TODO_COLUMNS = 'id,title,status,event_ids,outcome,handled_hint,resume_status'
@@ -214,10 +223,29 @@ def _side(todo):
 
 
 def _promised(db, ids):
-    """Who owes what in these messages: 'them' for an open promise someone made the owner, 'me' for one of the
-    owner's own (the review's promises; one made into a to-do goes by that to-do)."""
-    return {'them' if r[0] == 'theirs' else 'me' for r in db.execute(
-        "SELECT DISTINCT direction FROM promises WHERE status='open' AND event_id IN (SELECT value FROM json_each(?))", (json.dumps(ids),))}
+    """What is owed in these messages, by side: {'them': (who, what) of an open promise someone made the owner, 'me':
+    one of the owner's own}, the newest of each (the review's promises; one made into a to-do goes by that to-do)."""
+    found = {}
+    for r in db.execute("SELECT direction,who,what FROM promises WHERE status='open' AND event_id IN (SELECT value FROM json_each(?)) "
+                        "ORDER BY created_at DESC", (json.dumps(ids),)):
+        found.setdefault('them' if r['direction'] == 'theirs' else 'me', (r['who'], r['what']))
+    return found
+
+
+def _owed(todos, promised):
+    """The line a filter's row shows in place of the newest message: what is owed, by side. A to-do leads (the newest
+    open one on that side): waiting on them, the step and who it waits on ("Sam to send the signed form"), else its
+    title; the owner's, its title. Else the promise: {'by': its maker's first name, 'what'}; the owner's, by ''.
+    'mine' says the dashboard puts "You:" in front; 'todo' names the to-do it came from (its row then skips the To-do line)."""
+    out = {}
+    for t in todos:
+        if t[4] and t[4] not in out:
+            out[t[4]] = {'what': t[1], 'mine': True, 'todo': t[0]} if t[4] == 'me' else {'what': t[5] or t[1], 'todo': t[0]}
+    for side, (who, what) in promised.items():
+        if side not in out:
+            first = ' '.join(str(who or '').split()[:1])
+            out[side] = {'what': what, 'mine': True} if side == 'me' else {'what': what, **({'by': first} if first else {})}
+    return out
 
 
 def _why(db, event_id):
@@ -254,11 +282,12 @@ def outcome(db, row, meta, mine, ids, current):
     - answered: the owner wrote last;
     - unchecked: not read by a check (older history, or still waiting for one);
     - none: a check read it and made no to-do, with its reason when it gave one worth showing.
-    waits: who the thread waits on, 'me' and/or 'them' (the module's rule), left out when nobody."""
+    waits: who the thread waits on, 'me' and/or 'them' (the module's rule), left out when nobody; owed: what is owed
+    on each of those sides (_owed)."""
     todos = _todos(db, ids)
-    waits = {t[4] for t in todos} - {None} | _promised(db, ids)
-    found = _state(db, row, mine, todos, waits, current)
-    return {**found, 'waits': sorted(waits)} if waits else found
+    owed = _owed(todos, _promised(db, ids))
+    found = _state(db, row, mine, todos, set(owed), current)
+    return {**found, 'waits': sorted(owed), 'owed': owed} if owed else found
 
 
 def _state(db, row, mine, todos, waits, current):
@@ -329,7 +358,9 @@ def page(db, accounts, own, slack_ids=(), cursor='', show='all', channel='', are
         found = {**outcome(db, row, meta, mine, _thread_ids(db, row, meta), current),
                  'thread': hashlib.sha256(repr(key).encode()).hexdigest()[:12]}
         if show == 'all' or show in found.get('waits', ()):
-            items.append((row, meta, mine, found))
+            # a filter's row says what is owed on its side, in place of the newest message; All keeps the message
+            owed = found.pop('owed', {})
+            items.append((row, meta, mine, {**found, **({'owed': owed[show]} if show in owed else {})}))
             if len(items) > PAGE:  # one more than a page: there is a next page, and it starts after this page's last row
                 break
     more = len(items) > PAGE

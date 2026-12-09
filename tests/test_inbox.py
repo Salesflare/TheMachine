@@ -254,6 +254,12 @@ class Inbox(unittest.TestCase):
         self.assertLessEqual({group, dm, channel, notice}, set(every))  # the owner's last word: in the Inbox, owed by nobody
         self.assertEqual(sorted(them), sorted([asked, they_said, slept]))  # a Waiting on others to-do (also under Later), their promise
         self.assertEqual(sorted(me), sorted([owes, mine]))  # a For you to-do, the owner's own promise
+        # a filter's row says what is owed on its side, from the to-do or promise behind it; All keeps the message
+        owed = lambda show: {r['id']: r.get('owed') for r in self.page(show=show)['items']}
+        self.assertEqual(owed('them'), {asked: {'what': 'Sam to send the signed form', 'todo': ask['id']}, slept: {'what': 'Yara to sign', 'todo': later['id']},
+                                        they_said: {'what': 'send the report password link separately', 'by': 'Saif'}})
+        self.assertEqual(owed('me'), {owes: {'what': 'Send Mila the deck', 'mine': True, 'todo': deck['id']}, mine: {'what': 'add a Done button', 'mine': True}})
+        self.assertEqual({r.get('owed') for r in self.page()['items']}, {None})
         self.store.promise({'id': theirs['id'], 'status': 'kept', 'reason': 'They sent it', 'event_ids': [they_said]})
         self.assertNotIn(they_said, [r['id'] for r in self.page(show='them')['items']])  # kept: nothing owed any more
         self.store.decide(deck['id'], 'complete', '', 'done-1', 'dashboard')
