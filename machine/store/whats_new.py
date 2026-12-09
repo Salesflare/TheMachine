@@ -33,6 +33,12 @@ import i18n
 from timeutil import local_day, local_tz, now
 
 ENTRIES = [
+    {'id': 'google-tasks-for-everyone', 'date': '2026-12-09', 'weight': 2, 'title': 'Google Tasks, now for everyone',
+     'text': 'Add Google Tasks under Connections to bring in your open tasks. Your to-dos show up there too, and Done syncs both ways.',
+     'action': {'label': 'Add a connection', 'run': 'add-connection'}, 'art': 'taskimport'},
+    {'id': 'sheets-slides-edits', 'date': '2026-12-09', 'weight': 2, 'title': 'Edit Google Sheets and Slides',
+     'text': 'On a hosted Machine, a to-do can now change a linked Sheet or Slides file after your Save. Press Give access once per file.',
+     'art': 'files'},
     {'id': 'reactions-on-messages', 'date': '2026-12-09', 'weight': 1, 'title': 'Reactions on their message',
      'text': 'A WhatsApp or Gmail reaction now shows as a small emoji on the message it reacts to. Tap it to see who reacted.',
      'art': 'chats'},
@@ -110,9 +116,6 @@ ENTRIES = [
      'text': 'The Machine: Tasks, a browser extension, adds a button to your tasks in Todoist, Microsoft To Do and Google '
              'Tasks. Open a task’s to-do, or hand it over.',
      'art': 'taskimport'},
-    {'id': 'google-tasks', 'date': '2026-12-05', 'weight': 2, 'title': 'Google Tasks',
-     'text': 'Connect Google Tasks to bring in your open tasks. Your to-dos show up there too, and Done syncs both ways.',
-     'action': {'label': 'Open Connections', 'run': 'go-connections'}, 'art': 'taskimport'},
     {'id': 'obsidian-sync', 'date': '2026-12-05', 'weight': 2, 'title': 'Obsidian through Obsidian Sync',
      'text': 'Your Machine can now bring in an Obsidian vault through Obsidian Sync, without the desktop app.',
      'action': {'label': 'Open Connections', 'run': 'go-connections'}, 'art': 'files'},
