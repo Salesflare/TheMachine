@@ -105,7 +105,7 @@ _BY_PART = {
     # r0_*: the R0 eval's own run.sqlite (evals/regeneration/run.py), outside the data folder and never in a Machine's
     # database; it purges itself after 14 days. r2_*: the same for the R2 check (evals/regeneration/rebuild.py)
     'activity': _names('''r2b_units r2b_pages r2b_regen r2b_grade r2b_calls r2b_safety r2b_counts r2b_digest r2_meta r2_people r2_digest r2_rows r2_passes r2_pages r2_calls r2_audit r2_judge r0_meta r0_units r0_calls r0_findings r0_clusters r0_review r0_heldout r0_left_out activity_accounts activity_blocks activity_seen load_speed faults fault_versions error_feed retention_runs
-        store_fixes schema_migrations plain_key_pass data_stamps profile_runs notify_queue notify_digests notify_app_lines notify_app_devices notify_desks push_subscriptions phone_devices browser_devices browser_forgotten'''),
+        store_fixes schema_migrations plain_key_pass data_stamps profile_runs notify_queue notify_digests notify_app_lines notify_app_devices notify_desks push_subscriptions phone_devices browser_devices browser_forgotten browser_seen browser_hidden'''),
     'index': _names('event_search event_vectors event_passages event_vector_skips event_vector_changes fact_vectors fact_search'),
     'settings': _names('grant_history action_grants grant_lists_key'),  # what was allowed and when (grant_history.py): no credential in it; the key of its lists' fingerprints
 }
@@ -411,6 +411,8 @@ NO_PERSONAL = {line.split(':')[0].strip(): line.split(':', 1)[1].strip() for lin
     bring_in_state: bookkeeping of the import
     browser_devices: the owner's browsers with the extension: a name, hashed token and code, times and counts
     browser_forgotten: hashes of addresses removed from Browser history and until when
+    browser_hidden: when Delete shared history last ran, per Browser history account
+    browser_seen: hashes of searches' addresses with their times, until Delete shared history
     chat_fast_sessions: a job id and a time
     contact_photo_runs: when a photo source last ran
     crm_fields: the custom fields the owner made

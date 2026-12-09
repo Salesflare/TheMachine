@@ -240,6 +240,76 @@ class Machine(unittest.TestCase):
         self.sync()
         self.assertEqual([(e['deleted'], e['title']) for e in self.events()], [(0, 'lamps')])
 
+    def test_delete_shared_history_tombstones_each_search_its_ten_minutes_stood_for(self):
+        # the review's case: "lamps" sent stamped 10:04, then again stamped 10:01 (one event, the later upload's time),
+        # both ahead of a clock at 09:55; the delete at 10:00; a backfill at 10:20 sends the 10:04 one again
+        minute = 60_000
+        ten = AT_MS - AT_MS % (10 * minute) + 10 * minute  # 10:00, a ten-minute boundary
+        search = 'https://www.google.com/search?q=lamps'
+        self.now_ms = ten - 5 * minute
+        self.send(batch(visit(search, at=ten + 4 * minute)))
+        self.sync()
+        self.send(batch(visit(search, at=ten + minute)))
+        self.sync()
+        self.assertEqual([e['occurred_at'] for e in self.events()], [bh._iso(ten + minute)])  # one event, its time 10:01
+        self.now_ms = ten
+        bh.forget_all(self.store, 'browser', ten)
+        self.sync()
+        self.now_ms = ten + 20 * minute
+        self.send(batch(visit(search, at=ten + 4 * minute), visit(search, at=ten + minute)))
+        self.sync()
+        self.assertEqual([e['deleted'] for e in self.events()], [1])  # neither comes back
+        self.send(batch(visit(search, at=ten + 21 * minute)))  # searched again after: its own
+        self.sync()
+        self.assertEqual([(e['deleted'], e['title']) for e in self.events()], [(1, ''), (0, 'lamps')])
+
+    def test_delete_shared_history_hides_everything_at_once_while_the_purge_runs_in_batches(self):
+        self.limits = bh.Limits(100, 20_000)
+        entries = [{'kind': 'visit', 'url': f'https://shop.example.com/kettles/{i}', 'title': f'Kettle model {i}',
+                    'at_ms': AT_MS - i * 1000, 'transition': 'link', 'synced': False} for i in range(12_000)]
+        for start in range(0, len(entries), 4000):
+            bh.inbox_add(self.store, 'browser', self.device, entries[start:start + 4000])
+        while self.sync()['more']:
+            pass
+        app = self.owners_app()
+        days = ('2026-11-01T00:00:00+00:00', '2026-12-01T00:00:00+00:00')
+        self.assertTrue(app.search_browsing('kettle'))
+        bh.forget_all(self.store, 'browser', AT_MS + 60_000)  # the click; no purge has run yet
+        with self.store.connect() as db:
+            self.assertEqual(db.execute("SELECT count(*) FROM events WHERE account_id='browser' AND deleted=0").fetchone()[0], 12_000)
+        self.assertEqual(self.store.events(['browser'], limit=40), [])
+        self.assertEqual(self.store.events(['browser'], event_ids=list(range(1, 200))), [])
+        self.assertEqual(app.search_browsing('kettle'), [])  # the palette
+        self.assertEqual(app.search_ask_browsing('kettle', ['browser'], days), [])  # Ask and Talk
+        self.assertEqual(app.search_ask_browsing('what did I look at', ['browser'], days), [])
+        self.assertEqual(app.search_ask_web('pages', '', ['browser'], days), ([], False))
+        self.sync()  # one purge pass: most still waits, all still hidden
+        with self.store.connect() as db:
+            self.assertGreater(db.execute("SELECT count(*) FROM events WHERE account_id='browser' AND deleted=0").fetchone()[0], 10_000)
+        self.assertEqual(app.search_browsing('kettle'), [])
+        self.send(batch(visit('https://shop.example.com/kettles/new', title='Kettle bought after', at=AT_MS + 120_000)))
+        while self.sync()['more']:
+            pass
+        self.assertEqual([r['title'] for r in app.search_browsing('kettle')], ['Kettle bought after'])  # made after: shown
+        with self.store.connect() as db:
+            self.assertEqual(db.execute("SELECT count(*) FROM events WHERE account_id='browser' AND deleted=0").fetchone()[0], 1)
+
+    def test_a_read_delete_shared_history_overtook_keeps_nothing(self):
+        self.send(batch(visit()))
+        real = bh._apply
+
+        def overtaken(*args):  # the delete lands between the read and its write
+            got = real(*args)
+            bh.forget_all(self.store, 'browser', AT_MS + 60_000)
+            return got
+        with unittest.mock.patch.object(bh, "_apply", overtaken):
+            self.assertTrue(self.sync()['more'])
+        self.assertEqual(self.events(), [])
+        self.sync()
+        self.send(batch(visit()))  # sent again by a backfill: stays out
+        self.sync()
+        self.assertEqual(self.events(), [])
+
     def test_one_bad_operation_is_left_out_alone(self):
         long = 'https://www.example.com/' + 'a' * bh.URL_MAX
         got = self.send(batch(visit(), visit(at='soon'), removal(long), {'op': 'clear', 'at_ms': AT_MS}, ['x'],

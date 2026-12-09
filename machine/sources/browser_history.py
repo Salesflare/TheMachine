@@ -27,7 +27,8 @@ as The Machine app's phone feed is (phone_app.py), with its own token and tables
   in its order and leaves with its events in one transaction (_apply, commit_page's consumed). A deleted visit keeps
   no address, title or metadata (_tombstone). Visits and searches are kept like every other source's events, with no
   age limit, until the owner removes them; a removal stays in browser_forgotten for good (one row per address), so
-  a backfill of an old visit never brings a removed page back.
+  a backfill of an old visit never brings a removed page back. Delete shared history on the card (forget_all) hides
+  all of it from every read at once (browser_hidden, SHOWN) and purges it in batches after.
 - Bounded: a batch is at most BATCH_BYTES and OPS_MAX operations; a browser at most PER_HOUR visits
   and REQUESTS_PER_MINUTE requests; the inbox at most INBOX_MAX rows; BROWSERS_MAX live browsers per Machine. Nothing a
   visit says is logged."""
@@ -81,7 +82,18 @@ SCHEMA = ('CREATE TABLE IF NOT EXISTS browser_devices(id TEXT PRIMARY KEY,accoun
           # or before never comes in again, whichever browser sends it and in whatever order (a backfill after pairing
           # again too); a later visit does
           'CREATE TABLE IF NOT EXISTS browser_forgotten(account_id TEXT NOT NULL,key TEXT NOT NULL,until_ms INTEGER NOT NULL,'
-          'PRIMARY KEY(account_id,key))')
+          'PRIMARY KEY(account_id,key))',
+          # each search's own key as it came in (seen_key): one search event stands for every search of its words in its
+          # ten minutes, so Delete shared history tombstones each of them, not only the one the event kept (forget_all)
+          'CREATE TABLE IF NOT EXISTS browser_seen(account_id TEXT NOT NULL,key TEXT NOT NULL,at_ms INTEGER NOT NULL,'
+          'PRIMARY KEY(account_id,key)) WITHOUT ROWID',
+          # Delete shared history's moment: what came in by then is never read again (SHOWN), while sync purges it in
+          # batches
+          'CREATE TABLE IF NOT EXISTS browser_hidden(account_id TEXT PRIMARY KEY,before TEXT NOT NULL)')
+
+# Every read of events leaves out what Delete shared history took (browser_hidden), before its purge reaches it:
+# Store.events (Search, Ask, Talk, the dashboard), and each id query that picks browsing rows. `{e}`: the events alias.
+SHOWN = 'NOT EXISTS (SELECT 1 FROM browser_hidden bh WHERE bh.account_id={e}.account_id AND {e}.ingested_at<=bh.before)'
 
 # The rules of extension/sanitize.js, the same lists (tests/test_browser_history.py compares them)
 SENSITIVE_DOMAINS = (
@@ -499,6 +511,11 @@ def inbox_add(store, account_id, device, entries, synced=None, end=False):
     return len(entries)
 
 
+def seen_key(source_id, at_ms):
+    """A search's own key, whichever event it went into: its address's hash and its own millisecond."""
+    return f"{source_id.split(':')[0]}@{at_ms}"
+
+
 def _visit_until(source_id, kind, at_ms, deleted_ms):
     """How far a deleted visit's tombstone reaches: its own second; for a search (its key the start of its ten
     minutes, event_of) its ten minutes, though never past the delete, so a search made after it still comes in."""
@@ -513,20 +530,29 @@ def forget_all(store, account_id, at_ms):
     ahead as a visit's time may be: AHEAD_MS). For a deletion the extension couldn't see (made while sharing was off).
     Each visit it deletes keeps a tombstone of its key (event_of's source_id, in browser_forgotten next to the
     removals' address keys): that same visit sent again, by a backfill or another browser, never comes back. A visit
-    made after the delete has a key of its own, and comes in."""
+    made after the delete has a key of its own, and comes in. A search's event stands for each search of its words in
+    its ten minutes: each one's own key (browser_seen) is tombstoned too. In the same transaction, what came in by now
+    is hidden from every read (browser_hidden, SHOWN), so nothing of it is read again while sync purges it."""
     account = {'id': account_id}
     with store.connect() as db:
+        db.execute('INSERT INTO browser_hidden(account_id,before) VALUES(?,?) ON CONFLICT(account_id) DO UPDATE SET before=excluded.before',
+                   (account_id, now()))
         gone = {}
         for r in db.execute("SELECT payload FROM browser_inbox WHERE kind='visit' AND account_id=?", (account_id,)).fetchall():
             row = _opened(store, r['payload'])
             if event := event_of(account, row):
                 gone[event['source_id']] = (event['kind'], max(gone.get(event['source_id'], ('', 0))[1], row['at_ms']))
+                if event['kind'] == 'browser.search':
+                    gone[seen_key(event['source_id'], row['at_ms'])] = ('', row['at_ms'])
+        for r in db.execute('SELECT key,at_ms FROM browser_seen WHERE account_id=?', (account_id,)).fetchall():
+            gone[r['key']] = ('', r['at_ms'])
+        db.execute('DELETE FROM browser_seen WHERE account_id=?', (account_id,))
         for r in db.execute('SELECT source_id,kind,occurred_at FROM events WHERE account_id=? AND deleted=0', (account_id,)):
             at = int(dt.datetime.fromisoformat(r['occurred_at']).timestamp() * 1000)
             gone[r['source_id']] = (r['kind'], max(gone.get(r['source_id'], ('', 0))[1], at))
         db.executemany('INSERT INTO browser_forgotten(account_id,key,until_ms) VALUES(?,?,?) ON CONFLICT(account_id,key) '
                        'DO UPDATE SET until_ms=max(until_ms,excluded.until_ms)',
-                       [(account_id, sid, _visit_until(sid, kind, ms, at_ms)) for sid, (kind, ms) in gone.items()])
+                       [(account_id, sid, _visit_until(sid, kind, ms, at_ms) if kind else ms) for sid, (kind, ms) in gone.items()])
         db.execute("DELETE FROM browser_inbox WHERE kind='visit' AND account_id=?", (account_id,))
         db.execute('INSERT INTO browser_inbox(account_id,device,kind,payload,received_at) VALUES(?,?,?,?,?)',
                    (account_id, '', 'removed_all', json.dumps({'kind': 'removed_all', 'at_ms': at_ms + AHEAD_MS}), now()))
@@ -568,7 +594,7 @@ def event_of(account, row, label=None):
 
 def forget_waiting(db):
     """In a copy for an export without Browser history (moving._without_browsing): no browser, token or visit waiting."""
-    for table in ('browser_inbox', 'browser_devices', 'browser_forgotten'):
+    for table in ('browser_inbox', 'browser_devices', 'browser_forgotten', 'browser_seen', 'browser_hidden'):
         if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (table,)).fetchone():
             db.execute(f'DELETE FROM {table}')
 
@@ -592,7 +618,7 @@ def _apply(db, account, opened, labels):
     and one kept before is deleted (FORGET_ROWS at a time for a clear: a row it didn't finish stays, with every row
     after it); a later visit of it stays. An old visit is kept like a new one: no age limit. (events by source_id,
     the inbox ids done, whether more waits)."""
-    final, done = {}, []
+    final, done, seen = {}, [], []
 
     def until(*keys):  # an address's removals, all history cleared ('*'), a deleted visit's own key (forget_all)
         marks = ','.join('?' * len(keys))
@@ -607,8 +633,11 @@ def _apply(db, account, opened, labels):
     for inbox_id, device, row in opened:
         if row['kind'] == 'visit':
             event = event_of(account, row, labels.get(device))
-            if event and row['at_ms'] > until(event['source_id'].split(':')[0], event['source_id']):
+            search = event and event['kind'] == 'browser.search'
+            own = (seen_key(event['source_id'], row['at_ms']),) if search else ()
+            if event and row['at_ms'] > until(event['source_id'].split(':')[0], event['source_id'], *own):
                 final[event['source_id']] = event
+                seen += [(own[0], row['at_ms'])] if search else []
         elif row['kind'] == 'removed':
             key, older = row.get('key') or url_key(row['url']), _iso(row['at_ms'])
             drop(key, older)
@@ -621,9 +650,9 @@ def _apply(db, account, opened, labels):
             for gone in found[:FORGET_ROWS]:
                 final[gone['source_id']] = gone
             if len(found) > FORGET_ROWS:
-                return final, done, True
+                return final, done, seen, True
         done.append(inbox_id)
-    return final, done, False
+    return final, done, seen, False
 
 
 def sync(store, config, account):
@@ -634,16 +663,25 @@ def sync(store, config, account):
         rows = db.execute('SELECT id,device,payload FROM browser_inbox WHERE account_id=? ORDER BY id LIMIT ?', (account['id'], READ_ROWS)).fetchall()
         labels = {r['id']: r['label'] for r in db.execute('SELECT id,label FROM browser_devices')}
         live = browsers(db, account['id'])
-        final, done, unfinished = _apply(db, account, [(r['id'], r['device'], _opened(store, r['payload'])) for r in rows], labels)
+        final, done, seen, unfinished = _apply(db, account, [(r['id'], r['device'], _opened(store, r['payload'])) for r in rows], labels)
     state = store.checkpoint(account['id']) or {}
     state.update(mode='incremental', transport=TRANSPORT, browsers=len(live),
                  coverage='Pages and searches in the browsers that run The Machine extension, after its own filters. Incognito stays out.')
 
     def consumed(db):
         db.executemany('DELETE FROM browser_inbox WHERE id=?', [(i,) for i in done])
+        db.executemany('INSERT OR IGNORE INTO browser_seen(account_id,key,at_ms) VALUES(?,?,?)', [(account['id'], k, ms) for k, ms in seen])
 
-    store.commit_page(account['id'], state, list(final.values()), empty_receipt=False, consumed=consumed)
-    return {'mode': 'incremental', 'events': len(final), 'more': len(rows) >= READ_ROWS or unfinished}
+    stale = []
+
+    def guard(db):  # Delete shared history took these rows from the inbox meanwhile: none of what was read is kept
+        if done and db.execute(f"SELECT count(*) FROM browser_inbox WHERE id IN ({','.join('?' * len(done))})", done).fetchone()[0] < len(done):
+            stale.append(True)
+            return False
+        return True
+
+    store.commit_page(account['id'], state, list(final.values()), empty_receipt=False, guard=guard, consumed=consumed)
+    return {'mode': 'incremental', 'events': 0 if stale else len(final), 'more': len(rows) >= READ_ROWS or unfinished or bool(stale)}
 
 
 def step(config, account, ui):

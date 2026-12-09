@@ -16,6 +16,7 @@ import uuid
 import error_feed
 import graph
 from machine.config import LOG
+from machine.sources import browser_history
 from machine.sources.android import ANDROID_APP_NAMES, android_app_name, android_app_shown, android_text_shown, settle_left
 from machine.sources.calendar import (
     all_day_span,
@@ -868,7 +869,7 @@ class EventsStore:
         if not account_ids:
             raise ValueError('Explicit account_ids are required')
         limit = max(len(set(event_ids)), 1) if event_ids is not None else min(max(int(limit), 1), RUN_SIGNAL_BUDGET)
-        sql = 'SELECT e.* FROM events e WHERE e.account_id IN (' + ','.join('?' for _ in account_ids) + ')'
+        sql = 'SELECT e.* FROM events e WHERE e.account_id IN (' + ','.join('?' for _ in account_ids) + ') AND ' + browser_history.SHOWN.format(e='e')
         args = list(account_ids)
         if pending:
             sql += ' AND e.analyzed_version<e.version'
