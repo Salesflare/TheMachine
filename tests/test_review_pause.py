@@ -125,6 +125,26 @@ class ReviewPause(unittest.TestCase):
         self.app.usage_limit = None
         self.step(None)
 
+    def test_included_ais_used_up_month_waits_for_the_months_reset(self):
+        """Included AI's proxy refuses once the month's cap is used: the wait is the month's reset from the account, not
+        a fresh 30 minutes each time (its message names a reset weeks out); room again on the account ends it early.
+        Its name in the limit banner is Included AI's."""
+        self.signed_in('included/gpt-6-luna')
+        month = NOW + 23 * DAY
+        def budget(used):
+            self.app.included_budget_seen = (time.monotonic(), {'used': used, 'drafts_used': 1.0, 'cap': 10.0, 'resets_at': float(month), 'at': a.now()})
+            return self.app.included_budget_seen[1]
+        self.app.included_budget = lambda: budget(10.01)
+        self.assertEqual(self.app.note_usage_limit({'status': 'error', 'error': 'usage_limited'}), month)
+        self.step('limit', month)
+        self.assertEqual((self.app.model_pause()['until'], self.app.model_pause()['name']), (month, 'Included AI'))
+        budget(2.0)  # the cap raised: work goes on
+        self.step(None)
+        for left in (4.2, None):  # not used up, or the account not reachable: the usual wait
+            self.app.included_budget = lambda: left and budget(left)
+            self.assertLess(self.app.note_usage_limit({'status': 'error', 'error': 'usage_limited'}), NOW + DAY)
+            self.app.usage_limit = None
+
     def test_a_full_window(self):
         self.signed_in('claude-cli/claude-opus-5-5', claude_usage=claude(100))
         self.step('5h', NOW + 2 * HOUR)

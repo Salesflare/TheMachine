@@ -36,6 +36,16 @@ try{
   assert.match(r.text,/^ChatGPT 5-hour limit reached\. Resets (at|\w{3}) \d{1,2}:\d\d [AP]M\. Nothing is lost: The Machine picks up where it left off\.$/);
   r=await show({window:'week',until:later,name:'Claude'});
   assert.equal(r.text,`Claude weekly limit reached. Resets ${weekday} 9:00 AM. Nothing is lost: The Machine picks up where it left off.`);
+  // Included AI's month used up: the month's reset, weeks out, as a date (Jan 1), not a weekday or a time
+  r=await show({window:'limit',until:Date.parse('2027-01-01T00:00:00Z')/1000,name:'Included AI'});
+  assert.ok(!r.wide,`${width}: the month's line fits`);
+  assert.equal(r.text,'Included AI usage limit reached. Resets Dec 31. Nothing is lost: The Machine picks up where it left off.');
+  await page.evaluate(()=>applyLocale({date_locale:'en-GB',hour12:false}));
+  r=await show({window:'limit',until:Date.parse('2027-01-01T12:00:00Z')/1000,name:'Included AI'});
+  assert.equal(r.text,'Included AI usage limit reached. Resets 1 Jan. Nothing is lost: The Machine picks up where it left off.');
+  r=await show({window:'5h',until:soon,name:'ChatGPT'});
+  assert.match(r.text,/^ChatGPT 5-hour limit reached\. Resets (at|\w{3}) \d\d:\d\d\. /,'a time still reads "at"');
+  await page.evaluate(()=>applyLocale({date_locale:'en-US',hour12:true}));
   r=await show({window:'limit',until:null,name:'ChatGPT'});
   assert.equal(r.text,'ChatGPT usage limit reached. Nothing is lost: The Machine picks up where it left off.');
   r=await show({window:'limit',until:null,name:null});
