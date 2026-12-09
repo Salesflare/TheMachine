@@ -54,6 +54,14 @@ try{
  assert.deepEqual(after.holds,[],'a blink or a refresh after the hold never holds the height again');
  assert.equal(Math.round(after.y),Math.round(settled.y),'the settled page stays where it is');
  assert.ok(after.shifts<0.001,`nothing on screen moves (CLS ${after.shifts})`);
+ // A taller window (a phone's keyboard gone) isn't a shorter page: where the browser stops the page is the new place, even
+ // when something changes in that same moment, before the page noted it again
+ await page.setViewportSize({width:390,height:420});await page.evaluate(()=>scrollTo(0,document.documentElement.scrollHeight-innerHeight));
+ assert.ok(await page.evaluate(()=>scrollY>1&&!document.body.style.minHeight),'scrolled to the end of a short window');
+ await page.evaluate(()=>addEventListener('resize',()=>document.body.append(document.createElement('i')),{once:true}));
+ await page.setViewportSize({width:390,height:844});
+ await page.waitForFunction(()=>innerHeight===844&&new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(true)))));
+ assert.deepEqual(await page.evaluate(()=>[document.body.style.minHeight,Math.round(scrollY)===Math.max(0,document.documentElement.scrollHeight-innerHeight)]),['',true],'nothing held, the page at its end');
  await context.close();
  assert.deepEqual(errors,[]);
  console.log('place hold dashboard ok');
