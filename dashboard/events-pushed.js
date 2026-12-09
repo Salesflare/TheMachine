@@ -11,11 +11,14 @@
 //   replyMail) or in its Conversation info (events-reply-info.js) opens its page, as the Graph's own links and a
 //   to-do's do, a screen of its own, at any width. The windows close; Back opens the reply again over the page it was
 //   on (the Inbox side by side, #conversations/<message>, does that itself by its address).
-addEventListener('click',e=>{const a=e.target.closest('dialog[open] [href^="#graph/"],dialog[open] [href^="#card="]');if(!a||!$('#send-dialog').open||e.ctrlKey||e.metaKey)return;e.preventDefault();
- /^#conversations\//.test(location.hash)||history.replaceState({reopen:sendDraft.event,tab:$('main>section:not([hidden])').id},'');
+// From the message viewer's Conversation info (no reply window open; its body is the part with aria-busy) the page
+// opens the same; Back is the page under it.
+addEventListener('click',e=>{const a=e.target.closest('dialog[open] [href^="#graph/"],dialog[open] [href^="#card="]'),w=$('#send-dialog').open;if(!a||!w&&!a.closest('[aria-busy]')||e.ctrlKey||e.metaKey)return;e.preventDefault();
+ w&&!/^#conversations\//.test(location.hash)&&history.replaceState({reopen:sendDraft.event,tab:$('main>section:not([hidden])').id},'');
  for(const d of document.querySelectorAll('dialog[open]'))d.close();location.hash=a.hash});
-// The line under the window's head (a button by its role, replyHead): Conversation info (events-reply-info.js)
-for(const k of['click','keydown'])$('#send-dialog').addEventListener(k,e=>{if(!e.target.closest('a')&&e.target.closest('#send-title [role=button]')&&(k<'d'||/^( |Enter)$/.test(e.key))){e.preventDefault();convInfo(sendDraft)}});
+// A tap anywhere on a reply window's head (a button by its role, replyHead), its empty space too, as in WhatsApp:
+// Conversation info (events-reply-info.js). Back, ⋮ and Send keep their own.
+for(const k of['click','keydown'])$('#send-dialog').addEventListener(k,e=>{if(e.target.closest('.snooze-heading')?.querySelector('#send-title>[role=button]')&&!e.target.closest('a,button')&&(k<'d'||/^( |Enter)$/.test(e.key))){e.preventDefault();convInfo(sendDraft)}});
 const PHONE=matchMedia('(max-width:560px)');
 function pushed(d,once){
  if(!d.classList.contains('push-screen')){const b=()=>d.querySelector('.snooze-heading>button:last-child')||{},

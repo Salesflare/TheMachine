@@ -530,6 +530,9 @@ class ViewsStore(ConversationStore):
             own = own_addresses.yours(db, self.config) if rows else set()
             photos = {r['id']: whatsapp_images.shown(db, {'database': str(self.path)}, json.loads(r['metadata']))
                       for r in rows if r['kind'] == 'whatsapp.message'}  # a WhatsApp photo the Machine kept (whatsapp_images.py)
+            # a chat sender's own photo beside their name, as the Inbox and their page show it (a group message links its
+            # sender alone: message_view.event_people)
+            senders = message_view.event_photos(db, [r['id'] for r in rows if r['kind'] in CHAT_KINDS])
         own |= {str(a.get('email') or '').lower() for a in self.accounts if a.get('service', 'gmail') in MAIL_SERVICES and '@' in str(a.get('email') or '')}
         rows.sort(key=lambda r: ids.index(r['id']))
         result = []
@@ -570,6 +573,7 @@ class ViewsStore(ConversationStore):
                            'url': url if isinstance(url, str) and urllib.parse.urlsplit(url).scheme == 'https' else None,
                            'event_id': r['id'], 'gmail': {'account_id': r['account_id'], 'message_id': r['source_id']} if r['kind'] == 'gmail.message' else None,
                            **({'photo': photo} if photo else {}), **media,
+                           **({'pic': senders[r['id']]} if r['id'] in senders and not mine else {}),
                            **({'reply': 'follow_up' if mine else 'reply'} if reply_target.target(r['kind'], r['account_id'], m, r['title'], mine, self.accounts) else {}),
                            **chat_view(r['kind'], m, body, r['occurred_at']), **call_view(r['kind'], m)}, m))
         mail = [o for o in result if o.get('view') == 'email']

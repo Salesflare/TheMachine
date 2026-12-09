@@ -14,8 +14,9 @@ import machine.main as machine_main
 import next_actions
 from machine import reply_target
 from machine.app import message_reply
-from machine.kinds import KINDS
+from machine.kinds import KINDS, SENDS
 from machine.owner_error import OwnerError
+from machine.store import message_view
 
 ACCOUNTS = [{'id': 'w', 'service': 'gmail', 'boundary': 'work:Acme', 'email': 'owner@acme.example', 'transport': 'gog'},
             {'id': 'wa', 'service': 'whatsapp', 'boundary': 'personal:me'}]
@@ -185,6 +186,73 @@ class MessageReply(unittest.TestCase):
         with self.assertRaises(OwnerError):
             self.app.action('message_info', {'event': m2}, owner_dashboard=False)
 
+    def test_conversation_info_has_the_heads_person_and_opens_from_the_viewer_too(self):
+        # the head opens the info now, so the one person it shows is always there, first, their page a tap away, even
+        # when the info's own people leave them out (a link that isn't direct, a teammate); never twice
+        pic = 'api/person-photo?p=' + 'b' * 32
+        wa, cal = self.ids['wa1'], self.ids['cal']
+        info = lambda i: self.app.action('message_info', {'event': i}, owner_dashboard=True)
+        self.assertEqual(info(wa), {})  # no Graph yet: nothing, and no error
+        with self.store.connect() as db:
+            graph.ensure(db)
+            for node, info_ in (('p:robin', {'role': 'Friend', 'profile': {'photo': pic}}), ('p:sam', {})):
+                db.execute("INSERT INTO graph_nodes(id,kind,name,strength,signals,info) VALUES(?,'person',?,1,1,?)",
+                           (node, node.split(':')[1].title(), json.dumps(info_)))
+            db.execute("INSERT INTO graph_events(node_id,event_id,at,probable,direct) VALUES('p:robin',?,'x',0,0)", (wa,))
+        self.assertEqual(info(wa), {'people': [{'id': 'p:robin', 'name': 'Robin', 'role': 'Friend', 'pic': pic}]})
+        with self.store.connect() as db:
+            db.execute("UPDATE graph_events SET direct=1 WHERE node_id='p:robin'")
+        self.assertEqual([p['id'] for p in info(wa)['people']], ['p:robin'])
+        # the message viewer's ⋮: a message that can't be answered here gets what the Graph links to it
+        with self.store.connect() as db:
+            db.execute("INSERT INTO graph_events(node_id,event_id,at,probable,direct) VALUES('p:sam',?,'x',0,1)", (cal,))
+        self.assertEqual([p['id'] for p in info(cal)['people']], ['p:sam'])
+        with self.store.connect() as db:
+            db.execute('UPDATE events SET deleted=1 WHERE id=?', (cal,))
+        for gone in (cal, 999999):  # a deleted message or none at all: refused
+            with self.assertRaisesRegex(OwnerError, 'can’t be answered from here'):
+                info(gone)
+        with self.assertRaises(OwnerError):
+            self.app.action('message_info', {'event': wa}, owner_dashboard=False)
+
+    def test_a_group_shows_the_group_its_members_and_each_senders_photo(self):
+        # a WhatsApp group: the head shows the group (no member's photo or page), Conversation info its members (everyone
+        # seen writing, newest first, the owner never), and each sender's own photo beside their name in the thread
+        pic = 'api/person-photo?p=' + 'c' * 32
+        group = dict(chat_id='grp1@g.us', chat_name='Booth crew')
+        self.store.commit_page('wa', {}, [
+            event('wa', f'g{i}', 'whatsapp.message', f'2026-10-19T09:0{i}:00+00:00', 'Booth crew', text, message_id=f'G{i}',
+                  sender_display=who, **group, **({'from_me': True} if who == 'You' else {}))
+            for i, (who, text) in enumerate((('Mira Stone', 'Who brings the banner?'), ('Owen Hart', 'I can.'),
+                                             ('Mira Stone', 'Great, thanks.'), ('You', 'See you there.')), 1)])
+        with self.store.connect() as db:
+            self.ids = {r['source_id']: r['id'] for r in db.execute('SELECT id,source_id FROM events')}
+            graph.ensure(db)
+            db.execute("INSERT INTO graph_nodes(id,kind,name,strength,signals,info) VALUES('p:mira','person','Mira Stone',1,1,?)",
+                       (json.dumps({'role': 'Designer', 'profile': {'photo': pic}}),))
+            for s in ('g1', 'g3'):  # a group message links its sender alone
+                db.execute("INSERT INTO graph_events(node_id,event_id,at,probable,direct) VALUES('p:mira',?,'x',0,1)", (self.ids[s],))
+        head = self.window('g3')
+        self.assertEqual((head['to'], head.get('group')), ('Booth crew', True))
+        self.assertNotIn('pic', head)
+        self.assertNotIn('node', head)
+        views = {v['event_id']: v for v in self.store.event_views([self.ids[s] for s in ('g1', 'g2', 'g4')])}
+        self.assertEqual([views[self.ids[s]].get('pic') for s in ('g1', 'g2', 'g4')], [pic, None, None])
+        people = self.app.action('message_info', {'event': self.ids['g3']}, owner_dashboard=True)['people']
+        self.assertEqual([(p.get('id'), p['name'], p.get('role'), p.get('pic') or p.get('photo')) for p in people],  # card_people's: photo
+                         [('p:mira', 'Mira Stone', 'Designer', pic), (None, 'Owen Hart', None, None)])
+        # a one-to-one chat keeps its person's head; an email to several people shows the group
+        self.assertNotIn('group', self.window('wa1'))
+        self.assertEqual(self.window('m3').get('group'), ['Sam', 'Lee', 'Theo'])  # by first name, the owner never
+        self.assertNotIn('group', self.window('m1'))
+        # every chat source's groups and channels, and their one-to-one chats
+        cases = [('slack.message', {'channel_id': 'C01'}, True), ('slack.message', {'channel_id': 'G01'}, True),
+                 ('slack.message', {'channel_id': 'D01'}, False), ('telegram.message', {'chat_kind': 'group'}, True),
+                 ('telegram.message', {'chat_kind': 'dm'}, False), ('signal.message', {'chat_kind': 'group'}, True),
+                 ('teams.message', {'chat_kind': 'meeting'}, True), ('teams.message', {'chat_kind': 'oneOnOne'}, False),
+                 ('whatsapp.message', {'chat_id': 'grp1@g.us'}, True), ('whatsapp.message', {'chat_id': '3161@s.whatsapp.net'}, False)]
+        self.assertEqual([message_view.in_group(k, m) for k, m, _ in cases], [want for *_, want in cases])
+
     def test_draft_it_for_me_fills_the_box_and_keeps_nothing(self):
         self.assertEqual(self.window('m1', draft=True)['body'], 'Thanks Sam, I will read it today.')
         self.assertIn('Here is the contract.', self.prompts[0])
@@ -275,6 +343,30 @@ class MessageReply(unittest.TestCase):
             self.send('m1', subject='Re: Acme contract', body='', to=['sam@client.example'], draft=key, files=[self.upload(key, 'a.pdf', pdf)])
         with self.assertRaisesRegex(OwnerError, 'A file is gone'):  # one that isn't this window's waiting upload
             self.send('wa1', body='Hi', draft='fedcba9876543210', files=['cf_' + '0' * 20])
+        # more than its channel carries (SENDS files): refused before anything is read
+        with self.assertRaisesRegex(OwnerError, 'up to 5 files'):
+            self.send('m1', subject='Re: Acme contract', body='Six.', to=['sam@client.example'], draft=key, files=['cf_' + str(i) * 20 for i in range(6)])
+
+    def test_files_only_where_the_send_path_carries_them(self):
+        # The reply window shows its paperclip and camera where SENDS says files (events-reply-more.js). Every other
+        # kind's draft refuses attachments in its own check (next_actions.validate), so a paperclip there would fail
+        # on Send: the registry and the send paths agree.
+        for kind, row in SENDS.items():
+            if not row['files']:
+                with self.subTest(kind=kind), self.assertRaisesRegex(Exception, 'Unsupported'):
+                    next_actions.validate({'kind': kind, 'account_id': 'x', 'reply_to': '1', 'body': 'Hi', 'attachments': ['a.pdf']}, {'accounts': []}, set())
+        # and the window refuses files on such a channel (a Slack DM), nothing kept
+        self.files_setup()
+        self.app.config['accounts'].append({'id': 'sl', 'service': 'slack', 'boundary': 'work:Acme'})
+        self.store.commit_page('sl', {}, [event('sl', 's1', 'slack.message', '2026-10-23T09:05:00+00:00', 'DM', 'Got it', user_id='U09RAEFENN',
+                                                message_ts='2.0', channel_id='D1', channel_name='DM U09RAEFENN', conversation_type='dm')])
+        with self.store.connect() as db:
+            db.execute("INSERT INTO identity_names(identifier,name,checked_at) VALUES('slack:U09RAEFENN','Rae Fenn','2026-10-23')")
+            self.ids['s1'] = db.execute("SELECT id FROM events WHERE source_id='s1'").fetchone()[0]
+        draft = 'd' * 16  # the window's draft id
+        with self.assertRaisesRegex(OwnerError, 'Files go by WhatsApp or email only'):
+            self.send('s1', body='The plan', draft=draft, files=[self.upload(draft, 'plan.pdf', b'%PDF-1.4\n')])
+        self.assertEqual(self.todos(), [])
 
     def test_forward_is_a_new_email_with_the_email_and_its_files_under_the_words(self):
         self.files_setup()
@@ -350,6 +442,9 @@ CHANNELS = [  # (account, service, kind, metadata of the conversation, [(minutes
     ('sl', 'slack', 'slack.message', {'channel_id': 'D1', 'channel_name': 'DM U09RAEFENN', 'conversation_type': 'dm'},
      [(25, False, 'Is the build out?'), (20, True, 'Yes, it went out an hour ago')]),
 ]
+GROUP = 'Booth crew'
+GROUP_SAID = [('Mira Stone', 'Who brings the banner?'), ('Owen Hart', 'I can, it is in my van.'), ('Mira Stone', 'Great, see you at eight.'),
+              (None, 'I will bring coffee.')]  # None: the owner
 NAMES = {'w': 'Mila Under', 'wa': 'Cleo Ortiz', 'li': 'Sam Lee', 'tg': 'Ivo Lark', 'sg': 'Nell Ortiz', 'tm': 'Kai Moreno', 'sl': 'Rae Fenn'}
 
 
@@ -387,8 +482,17 @@ def dump_channels(folder, now='2026-12-08T15:00:00+00:00'):
         store.commit_page(account, {}, rows)
     store.commit_page('ic', {}, [event('ic', 'ic0', 'intercom.conversation', at(15), 'Billing question', 'Dana Fox: Can I change my plan mid-month?',
                                        conversation_id='ic-1', contact_name='Dana Fox', from_name='Dana Fox', last_author_type='user')])
+    # a WhatsApp group: its head the group's, its members in Conversation info, the one the Graph has with her photo
+    store.commit_page('wa', {}, [event('wa', f'grp{i}', 'whatsapp.message', at(200 - i), GROUP, text, chat_id='grp1@g.us', chat_name=GROUP,
+                                       from_me=who is None, sender_display=who or '', message_id=f'grp{i}')
+                                 for i, (who, text) in enumerate(GROUP_SAID)])
     with store.connect() as db:
         db.execute("INSERT INTO identity_names(identifier,name,checked_at) VALUES('slack:U09RAEFENN','Rae Fenn','2026-12-08')")
+        graph.ensure(db)
+        db.execute("INSERT INTO graph_nodes(id,kind,name,strength,signals,info) VALUES('p:mira','person','Mira Stone',1,1,?)",
+                   (json.dumps({'role': 'Designer', 'profile': {'photo': 'api/person-photo?p=' + 'd' * 32}}),))
+        db.execute("INSERT INTO graph_events(node_id,event_id,at,probable,direct) SELECT 'p:mira',id,occurred_at,0,1 FROM events "
+                   "WHERE json_extract(metadata,'$.sender_display')='Mira Stone'")
     inbox_page = json.loads(json.dumps(app.inbox_page({})))
     ids = [r['id'] for r in inbox_page['items']]
     found = {f'event={i}': asked(app, f'event={i}')[1] for i in ids}
@@ -399,7 +503,8 @@ def dump_channels(folder, now='2026-12-08T15:00:00+00:00'):
             found[query] = asked(app, query)[1]
             around = found[query]['around']
     return json.dumps({'inbox': inbox_page, 'originals': found,
-                       'reply': {i: app.action('message_reply', {'event': i}, owner_dashboard=True) for i in ids}})
+                       'reply': {i: app.action('message_reply', {'event': i}, owner_dashboard=True) for i in ids},
+                       'info': {i: app.action('message_info', {'event': i}, owner_dashboard=True) for i in ids}})
 
 
 if __name__ == '__main__':

@@ -1,7 +1,7 @@
 /*@lazy*/
 .reply-clip{display:inline-grid;place-items:center;flex:none;width:40px;height:46px;min-height:0;padding:0;border:0;border-radius:23px;background:none;color:var(--muted);-webkit-tap-highlight-color:transparent}
 .reply-clip svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
-.reply-clip+.reply-cam{margin-left:-8px}.reply-pill:has(textarea:not(:placeholder-shown))>.reply-cam{display:none}
+.reply-pill>.reply-clip+.reply-cam{margin-left:-8px}.reply-pill:has(textarea:not(:placeholder-shown))>.reply-cam{display:none}
 #send-rich .mail-tools .reply-clip{width:28px;height:28px;border-radius:6px}#send-rich .mail-tools .reply-clip svg{width:18px;height:18px}
 .reply-tray{display:flex;flex-wrap:wrap;gap:8px;padding:0 0 8px}
 #send-rich .reply-tray{padding:8px 0 10px}

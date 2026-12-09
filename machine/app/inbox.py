@@ -420,7 +420,7 @@ def unnamed(what, who):
 
 
 UNKNOWN_SENDER = 'Unknown sender'  # what a WhatsApp group message without a sender's name stores as its sender (sources/whatsapp.py)
-GROUP_CHATS = ('group', 'meeting', 'channel')  # a chat_kind with more than one other person (Telegram, Signal, Teams)
+GROUP_CHATS = message_view.GROUP_CHATS
 MEMBERS = 3  # a Slack group DM's members named in its title, then "+2"
 
 

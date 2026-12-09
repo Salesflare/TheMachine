@@ -1,20 +1,22 @@
 // A lazy part (dashboard_parts.LAZY 'replymail'): an email's reply window as a mail app's, past its box (replyMore runs
 // it, events-reply-more.js), all of it undone as the window closes (events-reply-mail.css).
 // - Its head as a chat's (replyChat): the person's photo (else their initials) with the mail mark on it, the subject,
-//   and under it "Email · who", or "Email · 3 people" with more than one.
+//   and under it "Email · who", or "Email · 3 people" with more than one: then the subject's initials (no subject:
+//   their first names, "Mila, Theo, Ann", as a group chat's: message_reply's group), never one person's photo or
+//   name alone (message_reply sends no photo for a group).
 // - Its thread over the compose, as Gmail's: the newest open with Reply, Reply all, Forward under it, the older ones
 //   folded; a long one shows its first, "26 earlier messages" that opens the ones in between, and its last two. The
 //   compose opens under the thread when one is pressed, or at once when words were kept for it. It opens with the
 //   newest message's top at the top, as Gmail's.
 // - A sender in the thread opens their Graph page when the Graph has their address (s.nodes: message_reply; it opens
-//   as events-pushed.js has it); someone it doesn't know yet shows without a link. The line under the subject opens
+//   as events-pushed.js has it); someone it doesn't know yet shows without a link. A tap anywhere on its head opens
 //   Conversation info (events-reply-info.js).
 // Its look: events-reply-mail.css.
 function replyMail(d,s,box,undo,on){const h=$('#send-title'),title=h.textContent,
   who=o=>{const [q]=mailPeople(o);return q?mailName(q)||q.addr:String(o||'')},
-  n=new Set([...s.people?.to||[],...s.people?.cc||[]].flatMap(mailPeople).map(p=>p.addr)).size,
+  g=s.group,x=g&&!s.subject?g.join(', '):title,
   go=(o,x,g=s.nodes?.[mailPeople(o)[0]?.addr.toLowerCase()])=>g?html`<a class="reply-person" href="${graphHash(g.node)}">${x}</a>`:x;
- replyHead(h,s,who(s.who),title,html`${t('Email')} · ${n>1?t(['{} person','{} people'],n):who(s.who)}`);undo.push(()=>{h.textContent=title});
+ replyHead(h,s,g?x:who(s.who),x,html`${t('Email')} · ${g?t(['{} person','{} people'],g.length):who(s.who)}`);undo.push(()=>h.textContent=title);
  const rich=$('#send-rich-body'),list=make('div',{id:'send-thread',class:'reply-thread'}),
   when=o=>fmtDHM(o.occurred_at,{weekday:'short',day:'numeric',month:'short'}),
   head=o=>html`<span class="reply-who"><b>${go(o.from,who(o.from))}</b><time>${when(o)}</time></span>`,said=o=>html`<div class="email-text">${mailText(String(o.body||'').trim())}</div>`,
