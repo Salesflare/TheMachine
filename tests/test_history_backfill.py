@@ -55,7 +55,8 @@ class FakeWhatsApp:
     def read(self, command):
         FakeWhatsApp.reads.append(command)
         after, before = command[command.index('--after') + 1], command[command.index('--before') + 1]
-        return {'messages': [r for r in FakeWhatsApp.rows if after <= r['Timestamp'].replace('Z', '+00:00') < before]}
+        found = [r for r in FakeWhatsApp.rows if after <= r['Timestamp'].replace('Z', '+00:00') < before]
+        return {'messages': found or None}  # as wacli answers an empty window: "messages": null
 
 
 class FakeGmail:

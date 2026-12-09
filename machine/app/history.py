@@ -32,6 +32,7 @@ from machine.store import graph_history
 from machine.store import history
 from machine.owner_error import OwnerError
 from machine.store.facts import FACT_VECTOR_BATCH
+from machine.sources.whatsapp import page_rows
 from sources import SourceError, rate_limited, upstream_busy
 from timeutil import local_tz, now
 import todo_areas
@@ -549,9 +550,7 @@ class HistoryApp:
         start = max(target, end - dt.timedelta(days=span))
 
         def read(a, b):
-            rows = source.read(['messages', 'list', '--after', a.isoformat(), '--before', b.isoformat(), '--limit', str(WHATSAPP_LIMIT)]).get('messages')
-            if not isinstance(rows, list):
-                raise SourceError('whatsapp_invalid_page')
+            rows = page_rows(source.read(['messages', 'list', '--after', a.isoformat(), '--before', b.isoformat(), '--limit', str(WHATSAPP_LIMIT)]))
             if len(rows) < WHATSAPP_LIMIT or b - a <= dt.timedelta(hours=1):
                 return rows  # a saturated hour keeps what it has: history needs no proof of completeness
             if span > WHATSAPP_DAYS:

@@ -77,6 +77,20 @@ class WhatsAppTests(unittest.TestCase):
    with self.store.connect() as db:self.assertEqual(tuple(db.execute('SELECT count(*),deleted FROM events').fetchone()),(1,1))
    raw.update(Text='See you at 6',DisplayText='See you at 6');machine_sources_whatsapp.sync_whatsapp(self.store,{},account,src)
   with self.store.connect() as db:self.assertEqual(tuple(db.execute('SELECT count(*),deleted,body FROM events').fetchone()),(1,0,'See you at 6'))
+ def test_empty_window_is_an_empty_page_not_an_invalid_one(self):
+  # wacli answers a window without messages with "messages": null (a quick read right after a restart, at a quiet hour)
+  import json,subprocess,datetime as dt
+  empty=json.dumps({'success':True,'data':{'messages':None,'fts':True,'page':{'has_more':False,'next_cursor':None}},'error':None})
+  src=machine_sources_whatsapp.WhatsApp({},{**account,'store':'/nonexistent'})
+  last=dt.datetime.now(dt.timezone.utc)-dt.timedelta(seconds=60)
+  self.store.commit_page(account['id'],{'mode':'incremental','full_at':last.isoformat(),'before':last.isoformat()},[])  # a full read a minute ago
+  with patch.object(src,'profile',return_value={}),patch.object(machine_sources_whatsapp.subprocess,'run',return_value=subprocess.CompletedProcess([],0,empty,'')) as run:
+   self.assertEqual(machine_sources_whatsapp.sync_whatsapp(self.store,{},account,src)['events'],0)
+  window=run.call_args[0][0];self.assertGreater(dt.datetime.fromisoformat(window[window.index('--after')+1]),last-dt.timedelta(hours=1))  # the quick window
+  self.assertGreater(self.store.checkpoint(account['id'])['before'],last.isoformat())
+  self.assertEqual(machine_sources_whatsapp.page_rows({'messages':None}),[])
+  for page in ({},{'messages':'x'},{'messages':{}},None):
+   with self.assertRaisesRegex(sources.SourceError,'whatsapp_invalid_page'):machine_sources_whatsapp.page_rows(page)
  def test_saturated_or_invalid_window_cannot_advance_checkpoint(self):
   src=machine_sources_whatsapp.WhatsApp({},account)
   with patch.object(src,'profile',return_value={}),patch.object(src,'read',return_value={'messages':[message()]*1000}),self.assertRaises(sources.SourceError):machine_sources_whatsapp.sync_whatsapp(self.store,{},account,src)
