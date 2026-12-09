@@ -7,9 +7,8 @@ import {dashboardPage} from './dashboard-page.mjs';
 const {chromium}=await import('./browser.mjs');
 
 // The Inbox stays live (inbox-fresh.js), on a phone and side by side: new messages come in on their own, shown at the
-// top when the list is at its top, the rows in view kept where they are when it's scrolled down. Its bar says when the
-// channels were last read ("Checked 2 minutes ago") with Check now, which reads them all at once (check_now, the To-dos
-// page's own), "Checking…" while it runs, the new messages in as it ends. Rows come from the real handlers
+// top when the list is at its top, the rows in view kept where they are when it's scrolled down, and at once as a check
+// ends (Check now is the To-dos page's: the Inbox has no "Checked …" line or button of its own). Rows come from the real handlers
 // (tests/test_message_reply.py dump_channels, made-up messages); a stand-in server. INBOX_FRESH_SHOTS=dir saves shots.
 const root=new URL('../',import.meta.url);
 const py=`import sys,tempfile
@@ -57,7 +56,6 @@ try{
   await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
   const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
   const shot=async name=>{if(shots)await page.screenshot({path:`${shots}/${name}-${width}x${height}-${scheme}.png`})};
-  const line=()=>page.locator('#ib-bar .ib-fresh small').innerText();
   // a refresh merges, never repeats: each conversation (thread) and message once
   const once=async()=>{const [t,e]=await page.evaluate(()=>['ibThread','ibEvent'].map(k=>[...document.querySelectorAll(`#ib-list [data-${k.replace(/[A-Z]/g,c=>'-'+c.toLowerCase())}]`)].map(x=>x.dataset[k])));
    assert.equal(new Set(t).size,t.length,`a conversation twice: ${t}`);assert.equal(new Set(e).size,e.length,`a message twice: ${e}`);assert.equal(t.length,items.length,'every conversation once')};
@@ -71,12 +69,10 @@ try{
   await page.waitForFunction(()=>typeof state!=='undefined'&&state&&!document.querySelector('#tab-inbox').hidden);
   await page.evaluate(()=>document.querySelector('#tab-inbox').click());
   await page.waitForFunction(n=>document.querySelectorAll('#ib-list .ib-item').length===n,base.length,{timeout:8000});
-  // when the channels were last read: the newest read of any that brings messages in (not the Machine's own health row)
-  await page.locator('#ib-bar .ib-fresh small').waitFor();
-  assert.equal(await line(),'Checked 2 minutes ago');
-  assert.equal(await page.locator('#ib-bar .ib-fresh [data-check-now]').innerText(),'Check now');
-  assert.ok(await page.evaluate(()=>{const b=document.querySelector('#ib-bar .ib-fresh').getBoundingClientRect();return b.right<=innerWidth&&b.height<=40}),'one small line, on screen');
-  await shot('inbox-checked');
+  // no "Checked …" line and no Check now in the Inbox: new messages come in by themselves
+  assert.equal(await page.locator('#conversations [data-check-now], #conversations .ib-fresh').count(),0);
+  assert.ok(!/Checked/.test(await page.locator('#conversations').innerText()),'no Checked … line');
+  await shot('inbox-live');
   // at the top: a new message comes in on its own, at the top
   items=[row(99001,'Noor Vale','Is the room booked?',NOW+20e3),...base];
   await until(()=>!!document.querySelector('#ib-list [data-ib-event="99001"]'));
@@ -93,16 +89,16 @@ try{
   const moved=await page.evaluate(a=>document.querySelector(`#ib-list [data-ib-thread="${a[0]}"]`).getBoundingClientRect().top-a[1],anchor);
   assert.ok(Math.abs(moved)<=1,`the list stays where it was: ${moved}`);await once();
   await sc.evaluate(e=>{e.scrollTop=0});
-  // Check now reads every channel at once: "Checking…" while it runs, the new messages and the time as it ends
-  await page.locator('#ib-bar .ib-fresh [data-check-now]').click();
-  await until(()=>document.querySelector('#ib-bar .ib-fresh small')?.textContent==='Checking…');
-  assert.deepEqual(actions,['check_now']);assert.equal(await page.locator('#ib-bar .ib-fresh [data-check-now]').count(),0,'no second press while it runs');
-  await shot('inbox-checking');
+  // a check (Check now on To-dos, or the usual rhythm) that ends brings the new messages in at once, not 30 s later
+  await page.evaluate(()=>request('api/action',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify({action:'check_now',args:{}})}).then(r=>{state.check=r.check}));
+  assert.deepEqual(actions,['check_now']);
+  await page.clock.fastForward(3000);
   const at=await page.evaluate(()=>Date.now());
   items=[row(99003,'Pia Reyes','The slides are in.',at),...items];
-  state.check={...state.check,phase:null,ended:iso(at),found:0,reviewed:iso(at)};state.connectors=state.connectors.map(c=>({...c,last_success:iso(at)}));
-  await until(()=>!!document.querySelector('#ib-list [data-ib-event="99003"]')&&/^Checked just now$/.test(document.querySelector('#ib-bar .ib-fresh small')?.textContent));
-  await page.locator('#ib-bar .ib-fresh [data-check-now]').waitFor();await once();
+  state.check={...state.check,phase:null,ended:iso(at),found:0,reviewed:iso(at)};
+  await page.evaluate(s=>{state.check=s},state.check);
+  await page.clock.fastForward(3000);
+  await page.waitForFunction(()=>!!document.querySelector('#ib-list [data-ib-event="99003"]'),null,{timeout:3000});await once();
   await shot('inbox-after-check');
   await context.close();
  }

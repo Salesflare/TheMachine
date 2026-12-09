@@ -459,9 +459,11 @@ COMPOSE_ACTIONS = {
     'compose_from',
 }
 OWNER_ACTIONS |= COMPOSE_ACTIONS
-# Reply on a message (MessageReplyApp, machine/app/message_reply.py): where the reply goes and a draft to edit, and Send,
+# Reply on a message (MessageReplyApp, machine/app/message_reply.py): where the reply goes and a draft to edit, who is on
+# it (message_info, the Conversation info panel), and Send,
 # which keeps the reply as a draft that only confirm_action sends. The owner's own, from the dashboard only.
 REPLY_ACTIONS = {
+    'message_info',
     'message_reply',
     'message_reply_send',
 }

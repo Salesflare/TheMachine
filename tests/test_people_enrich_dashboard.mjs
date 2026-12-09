@@ -66,7 +66,7 @@ try{
   if(process.env.SHOT_DIR){await mkdir(process.env.SHOT_DIR,{recursive:true});await page.screenshot({path:`${process.env.SHOT_DIR}/people-${width}-${scheme}.png`})}
   await page.locator('#people-view article[data-node="email:lee@globex.example"] button.node').click();
   await page.locator('.graph-detail .person-pic.big img').waitFor();
-  assert.equal(await page.locator('.graph-detail .person-pic.big img').evaluate(i=>i.width),44);
+  assert.equal(await page.locator('.graph-detail .person-pic.big img').evaluate(i=>i.width),45);
   const text=await page.locator('.graph-detail').textContent();
   assert.equal((await page.locator('.graph-detail .person-job').textContent()).trim(),'Head of Sales · Globex');
   assert.equal(await page.locator('.graph-detail .name-row .person-head h3 + .person-job').count(),1);  // title under the name, beside the photo

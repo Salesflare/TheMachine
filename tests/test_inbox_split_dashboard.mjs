@@ -43,6 +43,9 @@ const server=createServer(async(req,res)=>{const url=new URL(req.url,'http://fix
  if(req.method==='POST'){posted.push(url.pathname)}
  const mark=url.pathname.match(/^\/brand\/logos\/mono\/([a-z0-9_-]+)\.svg$/);
  if(mark){try{res.setHeader('Content-Type','image/svg+xml');res.end(readFileSync(new URL(`../dashboard/logos/mono/${mark[1]}.svg`,import.meta.url)))}catch{res.statusCode=404;res.end()}return}
+ // the app's own robot and typefaces (machine/config.py BRAND_ASSETS): the page as the owner sees it, its text measured
+ const brand={'/brand/avatar.png':'app-icon-192.png','/brand/sans.woff2':'fonts/inter-latin.woff2','/brand/serif.woff2':'fonts/source-serif-4-latin.woff2'}[url.pathname];
+ if(brand){res.setHeader('Content-Type',brand.endsWith('png')?'image/png':'font/woff2');res.end(readFileSync(new URL(`../brand/${brand}`,import.meta.url)));return}
  if(url.pathname.startsWith('/brand/')){res.statusCode=404;res.end();return}
  res.end(url.pathname==='/api/events'?'[]':'{}')});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
@@ -77,7 +80,7 @@ try{
   await list.nth(mail).locator('[data-ib-reply]').click();await shown(mail);assert.equal(await sel(),mail);
   // an email as Gmail's: its subject the title, the thread to read first, the compose under it once Reply is pressed
   await win.locator('#send-thread .reply-last').waitFor();assert.ok(await win.locator('#send-editor').isHidden(),'the thread first');
-  assert.equal(await win.locator('#send-title').innerText(),data.reply[rows[mail].id].subject.replace(/^(?:re|fwd?):\s*/i,''));await shot('split-email');
+  assert.equal(await win.locator('#send-title .reply-name').innerText(),data.reply[rows[mail].id].subject.replace(/^(?:re|fwd?):\s*/i,''));await shot('split-email');
   await win.locator('#send-thread [data-reply]').last().click();await win.locator('.mail-more').waitFor();await shot('split-email-compose');
   await list.nth(wa).locator('.ib-row').click();await shown(wa);await page.waitForFunction(()=>document.querySelector('#send-body').value==='See you at 8');
   await win.locator('#send-body').fill('');

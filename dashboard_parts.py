@@ -58,10 +58,12 @@ LAZY = {
     'replyctx': ('events-reply-context.css', 'events-reply-context.js'),  # the conversation over the reply window's box
     'replybox': ('events-reply-box.css', 'events-reply-box.js'),  # the reply window's box as a chat app's, "Message" in it
     # the reply window past its box: its title's mark, a small Draft it for me, Send later on Send, an email's thread
-    'replymore': ('events-reply-more.css', 'events-reply-more.js'),
+    'replymore': ('events-reply-more.js',),
+    'replymail': ('events-reply-mail.css', 'events-reply-mail.js'),  # an email's head and thread, out of 'replymore' (its budget)
     # a chat opened as a chat app's, from everywhere, and the reply window shown whole at once: its head and pill
     'replychat': ('events-reply-chat.css', 'events-reply-chat.js'),
     'replyattach': ('events-reply-attach.css', 'events-reply-attach.js'),
+    'replyinfo': ('events-reply-info.css', 'events-reply-info.js'),  # Conversation info, from the reply window's head
     'pushed': ('events-pushed.css', 'events-pushed.js'),  # a phone's viewers and reply window as screens pushed over the list
     'viewer': ('events-viewer.js',),  # a viewer's ⋮ with its Open in links, a message viewer opening on its newest
     'msgview': ('events-message.css', 'events-message.js'),
@@ -102,7 +104,7 @@ LAZY = {
     'routines': ('routines-page.css', 'routines-page.js'),
     'inbox': ('inbox-view.css', 'inbox-view.js'),
     'ibsplit': ('inbox-split.css', 'inbox-split.js'),
-    'ibfresh': ('inbox-fresh.css', 'inbox-fresh.js'),  # the Inbox live: new messages merged in, Checked … with Check now  # the Inbox on a wide screen: the list and the open conversation side by side
+    'ibfresh': ('inbox-fresh.js',),  # the Inbox live: new messages merged in  # the Inbox on a wide screen: the list and the open conversation side by side
     'routinetodos': ('todos-cleanup.css', 'todos-cleanup.js', 'todos-routine-change.js', 'todos-facebook-birthdays.js'),
     'digest': ('todos-digest.css', 'todos-digest.js'),
     'secondhand': ('todos-secondhand.css', 'todos-secondhand.js'),
@@ -149,7 +151,10 @@ LAZY_WITH = {
     'ibsplit': ('inbox',),  # loaded by inboxView, it reads the Inbox's rows and filters
     'ibfresh': ('inbox',),  # the same
     'replybox': ('compose', 'msgview', 'mailtext'),  # replyContext loads msgview (and mailtext) with it, into openReply's open window
-    'replymore': ('compose', 'msgview', 'mailtext', 'replychat'),  # replyBox loads it, into openReply's open window (which loaded replychat first)
+    'replymore': ('compose', 'msgview', 'replychat'),  # replyBox loads it, into openReply's open window (which loaded replychat first)
+    'replymail': ('msgview', 'mailtext', 'replychat'),  # replyMore runs it, in openReply's open window (as 'replymore')
+    'pushed': ('compose', 'replyinfo'),  # only on a click in the open reply window, which loaded them (replyReady)
+    'replyinfo': ('pushed',),  # a tap in openReply's open window, which loaded them all (replyReady)
     'replychat': ('compose',),  # replyAsk and replyChat only in openReply's window
     'replyattach': ('compose', 'mailtext'),  # replyMore runs it, in openReply's open window (which has both)
     'keptbox': ('kept', 'newtodo'),  # waits for Kept; New to-do's chips only for its own box

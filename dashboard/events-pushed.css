@@ -1,7 +1,4 @@
 /*@lazy*/
-/* A window that shows one thing, and the reply window over its conversation, as a screen pushed over the list on a
-   phone (events-pushed.js): the whole screen, in from the right and back out, a back arrow left of the title in place
-   of ×, nothing at the bottom only to close it. */
 @media(max-width:560px){
 dialog.push-screen:not(#_):not(#_){width:100%;max-width:100%;height:100dvh;max-height:100dvh;margin:0;inset:0;border-radius:0;border:0}
 dialog.push-screen:not(#_) .snooze-heading{justify-content:flex-start;align-items:center;gap:4px}

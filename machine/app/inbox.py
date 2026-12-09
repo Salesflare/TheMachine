@@ -382,7 +382,7 @@ def _slack_group(db, row, meta, place, slack_ids, owner_names=()):
 
 def _rows(db, items, accounts, slack_ids=(), owner_names=()):
     """The page's rows as the dashboard draws them: the newest message's kind, account and time, who, the subject or
-    first words in plain text, what came of it, and whether Reply fits (machine/reply_target.py, as the message viewer's).
+    first words in plain text, the one person's photo (pic, not a group's), what came of it, and whether Reply fits (machine/reply_target.py, as the message viewer's).
     A group or channel is titled by its own name (_conversation), its newest message's words led by who wrote them; an
     Intercom conversation shows its newest turn, a teammate's led by their name. owner_names: the names the owner goes
     by, so a Slack group DM's slug never lists them."""
@@ -393,6 +393,7 @@ def _rows(db, items, accounts, slack_ids=(), owner_names=()):
     named = slack_named(db, [{**dict(row), 'body': bodies.get(row['id'], ''), 'metadata': meta} for row, meta, _, _ in items])
     names = message_view.address_names(db, message_view.bare_addresses(*(m.get('from') for _, m, _, _ in items),
                                                                         *(m.get('to') for _, m, _, _ in items)))
+    photos = message_view.event_photos(db, [row['id'] for row, _, _, _ in items])
     out = []
     for (row, meta, mine, found), shown in zip(items, named):
         meta = shown['metadata'] if isinstance(shown.get('metadata'), dict) else meta
@@ -417,6 +418,7 @@ def _rows(db, items, accounts, slack_ids=(), owner_names=()):
             what = f'{by.split()[0]}: {unnamed(what, by)}'
         out.append({'id': row['id'], 'kind': row['kind'], 'account': row['account_id'], 'at': row['occurred_at'],
                     'who': who or '', 'what': what[:160], 'mine': bool(mine), 'channel': channel_of(row['kind']),
+                    **({'pic': photos[row['id']]} if row['id'] in photos and not place else {}),
                     'reply': ('follow_up' if mine else 'reply') if reply_target.target(row['kind'], row['account_id'], meta, row['title'], mine, accounts) else '',
                     **found})
     return out

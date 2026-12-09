@@ -1,5 +1,5 @@
 // A lazy part (dashboard_parts.LAZY 'replychat'): a chat opens as a chat app's screen, the same from everywhere, and
-// shows as it is at once.
+// shows as it is at once. Its look (events-reply-chat.css): the head, a chat's box one pill, Draft it for me (✨).
 // - A message opened by itself (openOriginal: a timeline, a Graph page, Search, an Inbox row): a chat that can be
 //   answered opens as its chat (openReply), never first in the message viewer; anything else in the viewer. What it is
 //   comes with its messages (api/originals); on a slow line the viewer shows after a moment instead of nothing.
@@ -15,34 +15,42 @@ async function msgRoute(ev,title,raw,local,run){const key='event='+ev,o={ids:(''
  if(raw)return view();
  const slow=setTimeout(view,400);let first;
  try{await lazyPart('msgview');await lazyPart('emailframe');[first]=await eventsFor(key,o)}catch{}clearTimeout(slow);
- if(!first?.reply)return view();  // an email that can be answered: its thread, Reply under it
+ // not one to answer here: the viewer (an email that can be answered: its thread, Reply under it)
+ if(!first?.reply)return view();
  if(shown)$('#email-dialog').close();lazyRun('replywin',()=>openReply(first.event_id))}
-const replyReady=id=>Promise.all(['compose','kept','replyctx','replybox','replymore','replyattach','pushed','msgview','mailtext','rx','msgcall'].map(lazyPart).concat(lazyPart('emailframe').then(()=>originals.get('event='+id)||eventsFor('event='+id,{ids:[id]}))));
+const replyReady=id=>Promise.all(['compose','kept','replyctx','replybox','replymore','replymail','replyattach','replyinfo','pushed','msgview','mailtext','rx','msgcall'].map(lazyPart).concat(lazyPart('emailframe').then(()=>originals.get('event='+id)||eventsFor('event='+id,{ids:[id]}))));
 // Draft it for me, a small ✨: beside a chat's box (replyChat puts it in the pill), in an email's toolbar
 function replyAsk(d,id,mail){const b=make('button',{type:'button',class:'reply-draft',id:'send-draft','aria-label':t('Draft it for me'),title:t('Draft it for me')});
- setHTML(b,html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 13.8 9 19.5 11 13.8 13 12 18.5 10.2 13 4.5 11 10.2 9z"/><path d="M18.5 3v4M16.5 5h4"/></svg>`);
+ setHTML(b,html`<svg viewBox=".5 -1.25 24 24" aria-hidden="true"><path d="M12 3.5 13.8 9 19.5 11 13.8 13 12 18.5 10.2 13 4.5 11 10.2 9z"/><path d="M18.5 3v4M16.5 5h4"/></svg>`);
  mail?$('#send-rich .mail-tools').prepend(b):$('#send-body-label').before(b);d.addEventListener('close',()=>b.remove(),{once:true});
  b.onclick=async()=>{b.disabled=b.ariaBusy=true;$('#send-error').textContent='';
   try{const x=await sharePost('message_reply',{event:id,draft:true});sendDraft.body=x.body;if(mail)mailLoad(x.body);else{$('#send-body').value=x.body;$('#send-body').dispatchEvent(new Event('input'))}}
   catch(e){errCaught(e);$('#send-error').textContent=e.message}b.disabled=b.ariaBusy=false}}
-// A chat's head and pill (replyMore calls it), undone as the window closes
-function replyChat(d,s){const h=$('#send-title'),name=h.textContent,label=$('#send-body-label'),pill=make('div',{class:'reply-pill'}),
-  av=make('span',{class:'reply-av'}),badge=make('span',{class:'reply-badge','aria-hidden':'true'});
- setHTML(av,personPic({name,profile:{photo:s.pic||''}},true));setHTML(badge,markIco(sourceMark(s.kind)));av.append(badge);
- setHTML(h,html`<span class="reply-names"><span class="reply-name" translate="no">${name}</span><small class="reply-sub">${SOURCE_KINDS.sends[s.kind]?.name||''}</small></span>`);h.prepend(av);
- const had=document.activeElement===$('#send-body');label.before(pill);pill.append(...[$('#send-draft'),label].filter(Boolean));if(had)$('#send-body').focus();  // moved, it lost focus
+// A window's head as a chat app's (a chat's, an email's: replyMail): who's photo (else their initials) with the channel's
+// mark on it, the title, a line under it
+function replyHead(h,s,who,title,sub){const av=make('span',{class:'reply-av'}),badge=make('span',{class:'reply-badge','aria-hidden':'true'});
+ setHTML(av,personPic({name:who,profile:{photo:s.pic||''}},true));setHTML(badge,markIco(sourceMark(s.kind)));av.append(badge);
+ setHTML(h,html`<span class="reply-names"><span class="reply-name" translate="no">${title}</span><small class="reply-sub" role="button" tabindex="0">${sub}</small></span>`);h.prepend(av)}
+// A chat's head and pill (replyMore calls it), undone as the window closes. The photo and name open their page; the
+// box moved into the pill lost its focus, so it gets it back.
+function replyChat(d,s){const h=$('#send-title'),name=h.textContent,label=$('#send-body-label'),pill=make('div',{class:'reply-pill'});
+ replyHead(h,s,name,name,SOURCE_KINDS.sends[s.kind]?.name||'');if(s.node)h.firstChild.after(make('a',{class:'reply-open',href:graphHash(s.node),'aria-label':t('Open {}',name)}));
+ const had=document.activeElement===$('#send-body');label.before(pill);pill.append(...[$('#send-draft'),label].filter(Boolean));if(had)$('#send-body').focus();
  d.addEventListener('close',()=>{h.textContent=name;pill.replaceWith(label)},{once:true})}
 // ⋮ at a window's top right with its items; pick: the item chosen. Gone as the window closes. Returns show(open).
 function kebab(d,items,pick){const more=make('button',{type:'button',class:'reply-kebab','aria-haspopup':'menu','aria-expanded':'false','aria-label':t('More options'),title:t('More options')}),
   menu=make('div',{class:'reply-menu',role:'menu',hidden:''}),ac=new AbortController(),o={signal:ac.signal};
- const show=v=>{menu.hidden=!v;more.ariaExpanded=String(v);if(!v)return;const r=more.getBoundingClientRect(),D=d.getBoundingClientRect();  // under ⋮
-  menu.style.right=D.right-r.right+'px';menu.style.top=r.bottom+6-D.top+d.scrollTop+'px';menu.querySelector('[role=menuitem]').focus()};
- menu.append(...items);d.querySelector('.snooze-heading>button:last-child').before(more);d.append(menu);more.onclick=()=>show(menu.hidden);
+ // an item with a showIf() shows while that holds, ⋮ while one shows
+ const upd=()=>{for(const i of items)if(i.showIf)i.hidden=!i.showIf();more.hidden=items.every(i=>i.hidden)};
+ // under ⋮, right edges in line: measured from where it lands at 0 0, so whatever box it's placed in
+ const show=v=>{upd();menu.hidden=!v||more.hidden;more.ariaExpanded=String(!menu.hidden);if(menu.hidden)return;
+  const r=more.getBoundingClientRect(),m=menu.style;m.right=m.top=0;const z=menu.getBoundingClientRect();m.right=z.right-r.right+'px';m.top=r.bottom+6-z.top+'px';menu.querySelector('[role=menuitem]:not([hidden])').focus()};
+ d.addEventListener('input',upd,o);menu.append(...items);d.querySelector('.snooze-heading>button:last-child').before(more);d.append(menu);more.onclick=()=>show(menu.hidden);
  menu.addEventListener('click',e=>{const b=e.target.closest('[role=menuitem]');if(b){show(false);pick?.(b)}},o);
  document.addEventListener('pointerdown',e=>{if(!menu.hidden&&!menu.contains(e.target)&&!more.contains(e.target))show(false)},o);
  menu.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();show(false);more.focus()}},o);
  // a close whose event lands after it opened again keeps it
- d.addEventListener('close',()=>{if(!d.open){ac.abort();more.remove();menu.remove()}},o);return show}
+ d.addEventListener('close',()=>{if(!d.open){ac.abort();more.remove();menu.remove()}},o);upd();return show}
 // Open in: the link's words with its app's mark (its via- class), as the link itself shows it
 const openItem=a=>{if(!a)return;const i=make('a',{role:'menuitem',href:a.href,target:'_blank',rel:'noreferrer'},make('span',{class:'via-ico'}),a.textContent.trim()),v=[...a.classList].find(c=>c.startsWith('via-'));if(v)i.firstChild.classList.add(v);else i.firstChild.remove();return i}
 // the viewer's ⋮: Open in, the newest link in it (another message opened in it: its link)

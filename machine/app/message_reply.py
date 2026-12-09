@@ -22,10 +22,8 @@ import json
 import os
 import secrets
 import shutil
-import sqlite3
 
 import chat_files
-import graph
 import help_chat
 import i18n
 import mail_attachments
@@ -37,6 +35,7 @@ from machine.config import LOG
 from machine.owner_error import OwnerError
 from machine.prompts import bias, message_reply as reply_prompt
 from machine.sources.slack import slack_named
+from machine.store import message_view
 from machine.store.voices import EVENT_CHANNELS, voice_lines
 from machine.text import shown_body
 from models import has_model
@@ -110,7 +109,7 @@ def readable(config, files):
 
 
 class MessageReplyApp:
-    ACTIONS = {'message_reply': 'message_reply_action', 'message_reply_send': 'message_reply_send_action'}
+    ACTIONS = {'message_reply': 'message_reply_action', 'message_reply_send': 'message_reply_send_action', 'message_info': 'message_info_action'}
 
     def message_reply_target(self, args):
         """(event id, its view, its reply target) for a message Reply is offered on (Store.event_views), else OwnerError."""
@@ -130,16 +129,22 @@ class MessageReplyApp:
         return event_id, {**view, 'account_id': row['account_id'], 'kind_of': row['kind']}, found
 
     def message_reply_action(self, name, args, owner_dashboard=False):
-        """The window: {'kind', 'to', 'subject' and 'from' for an email, 'pic' for a chat}; with draft:true also 'body', a
+        """The window: {'kind', 'to', 'subject' and 'from' for an email, 'pic' with one person}; with draft:true also 'body', a
         draft to edit."""
         if not owner_dashboard:
             raise OwnerError(i18n.t('Only the owner replies, from the dashboard'))
         event_id, view, found = self.message_reply_target(args)
         out = {'kind': found['kind'], 'to': found['name'], 'follow_up': view['reply'] == 'follow_up',
                **({'subject': found['subject'], 'from': found['from'], 'people': found['people']} if found['kind'] == 'email' else {})}
-        pic = found['kind'] != 'email' and self.message_reply_photo(event_id)
-        if pic:  # a chat's head shows who it's with as a chat app does: their photo
-            out['pic'] = pic
+        # the head shows who it's with as a chat app does: their photo, and their Graph page on a tap ('node'); an email's
+        # people each with theirs ('nodes', by address)
+        out.update(self.message_reply_person(event_id))
+        if found['kind'] == 'email':
+            with self.store.connect() as db:
+                nodes = message_view.address_people(db, [a for p in (*found['people']['to'], *found['people']['cc'])
+                                                         for _, a in mail_senders.addresses(p)])
+            if nodes:
+                out['nodes'] = nodes
         if args.get('draft') is True:
             out['body'] = self.message_reply_draft(event_id, view, found)
         if args.get('forward') is True and found['kind'] == 'email':  # Forward: the email as it goes (shown as sent) and its files
@@ -147,22 +152,35 @@ class MessageReplyApp:
                        files=[{'id': str(a['id']), 'name': a['name'], 'size': a.get('size') or 0} for a in self.share_files(event_id) or []])
         return out
 
-    def message_reply_photo(self, event_id):
-        """The photo of the one person a chat message is with, as their Graph page shows it (a photo saved on this Machine,
-        api/person-photo), else '': a group, someone the Graph doesn't know yet, or no photo."""
-        try:
-            with self.store.connect() as db:
-                rows = db.execute("SELECT DISTINCT n.id,n.info FROM graph_events g JOIN graph_nodes n ON n.id=g.node_id "
-                                  "WHERE g.event_id=? AND g.probable=0 AND n.kind='person'", (event_id,)).fetchall()
-        except sqlite3.OperationalError:  # no Graph built yet
-            return ''
-        if len(rows) != 1:
-            return ''
-        try:
-            photo = str(((json.loads(rows[0]['info'] or '{}') or {}).get('profile') or {}).get('photo') or '')
-        except (ValueError, AttributeError):
-            return ''
-        return photo if graph.PICTURE.fullmatch(photo) else ''
+    def message_info_action(self, name, args, owner_dashboard=False):
+        """Conversation info, from the reply window's head: its people, organizations, projects and to-dos, as the Graph
+        links the conversation around this message (message_view.conversation_info)."""
+        if not owner_dashboard:
+            raise OwnerError(i18n.t('Only the owner replies, from the dashboard'))
+        event_id, _, found = self.message_reply_target(args)
+        around = self.store.message_context(None, event=event_id) or {}
+        ids = [event_id, *(m['event_id'] for m in (*(around.get('before') or ()), *(around.get('after') or ())) if isinstance(m.get('event_id'), int))]
+        with self.store.connect() as db:
+            info = message_view.conversation_info(db, ids)
+            if found['kind'] != 'email':
+                return info
+            # an email's people are the ones on it (its To and Cc, as the window has them), each with their address: the
+            # Graph's person for an address one person has, else just the name, no page
+            mail = {}
+            for p in (*found['people']['to'], *found['people']['cc']):
+                for name, address in mail_senders.addresses(p):
+                    mail.setdefault(address, name or address)
+            nodes = message_view.address_people(db, list(mail))
+        known = {p['id']: p for p in info.get('people', ())}
+        people = [{**(known.get(nodes[a]['node']) or {'id': nodes[a]['node'], 'name': name, **({'pic': nodes[a]['pic']} if 'pic' in nodes[a] else {})}), 'addr': a}
+                  if a in nodes else {'name': name, 'addr': a} for a, name in mail.items()]
+        return {**info, 'people': people} if people else {k: v for k, v in info.items() if k != 'people'}
+
+    def message_reply_person(self, event_id):
+        """{'node', 'pic'} of the one person a message is with, as their Graph page has them (message_view.event_people),
+        else {}."""
+        with self.store.connect() as db:
+            return message_view.event_people(db, [event_id]).get(event_id, {})
 
     def message_reply_draft(self, event_id, view, found):
         """Draft it for me: one turn on the lighter model background work uses (search_ask_model), over the message and

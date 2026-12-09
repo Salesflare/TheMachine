@@ -1,7 +1,7 @@
 /*@lazy*/
 /* The reply window's box as a messaging app's or a mail app's (events-reply-box.js). A chat's: a rounded field,
    "Message" in it, Send round beside it. An email's: From, To and Cc as chips, a page with no frame typed in at its
-   top, the signature, the thread quoted under it behind •••, the two scrolling as one; Send in the head. */
+   top, the signature, the thread quoted under it behind •••; Send in the head. */
 #send-dialog:is(.reply-chat,.reply-mail) :is(#send-confirm,#send-act){display:none}#send-dialog.reply-chat .send-top{display:none}
 .reply-go{display:inline-grid;place-items:center;flex:none;width:40px;height:40px;min-height:0;padding:0;border:0;border-radius:50%;background:var(--c-accent,var(--mint));color:var(--charcoal)}
 .reply-go svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}

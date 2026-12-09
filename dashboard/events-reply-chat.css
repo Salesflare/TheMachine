@@ -1,29 +1,26 @@
 /*@lazy*/
-/* A chat's reply window as a chat app's (events-reply-chat.js): its head the person's photo or initials with the
-   channel's mark on it, the name, the channel under it; its box one pill, Draft it for me (✨) inside on the left, Send
-   round outside on the right, the icons on the field's middle line. Draft it for me in an email's toolbar. */
 .reply-draft{display:inline-grid;place-items:center;flex:none;width:36px;height:36px;min-height:0;padding:0;border:0;border-radius:50%;background:none;color:var(--muted)}
-.reply-draft svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round}
+.reply-draft svg{width:29px;height:29px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round}
 .reply-draft[aria-busy=true] svg{animation:reply-draft 1s ease-in-out infinite alternate}@keyframes reply-draft{to{opacity:.3}}
 #send-rich .mail-tools .reply-draft{width:28px;height:28px;margin-right:auto}#send-rich .mail-tools .reply-draft svg{width:20px;height:20px}
-#send-title:has(.reply-av){display:flex;align-items:center;gap:12px;min-width:0}
+#send-title:has(.reply-av){display:flex;align-items:center;gap:14.5px;min-width:0;position:relative}.reply-open{position:absolute;inset:0}
 .reply-av{position:relative;flex:none;display:inline-flex}
 .reply-av .person-pic.big{width:38px;height:38px;font-size:13px}
 .reply-badge{position:absolute;right:-3px;bottom:-3px;display:grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--surface);color:var(--muted)}
 .reply-badge .via-ico{width:12px;height:12px}
 .reply-names{display:flex;flex-direction:column;min-width:0;line-height:1.2}
 .reply-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.reply-sub{font:400 .78rem/1.35 var(--sans);color:var(--muted)}
-.reply-pill{flex:1 1 auto;min-width:0;display:flex;align-items:flex-end;padding:0 6px 0 4px;border:1px solid var(--border-strong);border-radius:23px;background:var(--surface)}
+.reply-sub{position:relative;font:400 .78rem/1.35 var(--sans);color:var(--muted);cursor:pointer}@media(hover:hover){.reply-sub:hover{text-decoration:underline}}
+.reply-pill{flex:1 1 auto;min-width:0;display:flex;align-items:flex-end;padding:0 3px;border:1px solid var(--border-strong);border-radius:23px;background:var(--surface)}
 [data-theme="dark"] .reply-pill{background:var(--sunken)}
 .reply-pill:focus-within{border-color:color-mix(in srgb,var(--mint) 70%,transparent)}
 .reply-pill .reply-draft{width:40px;height:46px;border-radius:23px}
-#send-dialog.reply-chat:not(#_):not(#_):not(#_):not(#_) .reply-pill #send-body{display:block;min-height:44px;padding:11px 4px;border:0;border-radius:0;background:none;box-shadow:none;line-height:22px}
+#send-dialog.reply-chat:not(#_):not(#_):not(#_):not(#_) .reply-pill #send-body{display:block;margin:0;min-height:44px;padding:12.5px 4px 9.5px;border:0;border-radius:0;background:none;box-shadow:none;line-height:22px}
 #send-dialog.reply-chat .reply-pill~.reply-go{width:48px;height:48px}
 #send-dialog.reply-chat .reply-pill~.reply-go:disabled{opacity:.45}
-#send-dialog:has(.reply-kebab) #send-ctx :is(.convo-source,.email-open),#email-dialog:has(.reply-kebab) #email-content :is(.convo-source,.email-open){display:none}  /* Open in is in ⋮ */
+#send-dialog:has(.reply-kebab) #send-ctx :is(.convo-source,.email-open),#email-dialog:has(.reply-kebab) #email-content :is(.convo-source,.email-open){display:none}
 #email-dialog.reply-viewed:focus{outline:0}
 .reply-kebab{flex:none;width:36px;height:36px;min-height:0;margin:0 0 0 auto;padding:0;border:0;border-radius:50%;background:none;color:var(--muted)}
-.reply-menu{position:absolute;z-index:5;padding:4px;border:1px solid var(--border);border-radius:10px;background:var(--surface);box-shadow:0 6px 24px rgb(0 0 0/.16)}
+.reply-menu{position:fixed;z-index:5;padding:4px;border:1px solid var(--border);border-radius:10px;background:var(--surface);box-shadow:0 6px 24px rgb(0 0 0/.16)}
 .reply-menu :is(a,button){display:flex;align-items:center;gap:10px;box-sizing:border-box;width:100%;min-height:36px;padding:0 14px;text-decoration:none;font-size:.9rem;white-space:nowrap;border:0;border-radius:6px;background:none;color:var(--text);text-align:left}
 .reply-menu :is(a,button):is(:hover,:focus-visible){background:var(--surface-2)}

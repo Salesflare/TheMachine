@@ -188,16 +188,18 @@ The full list, computed from the code: `python3 tests/test_architecture.py --own
   - `machine/app/inbox.py` (`InboxApp`): the Inbox tab (`GET /api/inbox`, `dashboard/inbox-view.js`), behind the
     `inbox` flag: every mail and chat thread, newest first, with what came of it (its to-do, Answered, Waiting on them,
     No action and the check's reason), paged by the newest message's time; plain code, no model call. On a wide
-    screen the list and the open conversation sit side by side (`dashboard/inbox-split.js`), each row named by its
-    thread (`thread`) so it stays marked as new messages come in. It stays live (`dashboard/inbox-fresh.js`): new
-    messages merge in on their own, and its bar says when the channels were last read, with Check now (`check_now`).
+    screen it is a chat app's window (`dashboard/inbox-split.js`): the list in its column, the open conversation
+    full-bleed beside it, the page exactly the window; each row named by its thread (`thread`) so it stays marked as
+    new messages come in. It stays live (`dashboard/inbox-fresh.js`): new messages merge in on their own, and at once
+    when a check ends.
   - `machine/app/message_reply.py` (`MessageReplyApp`): Reply on a message opened outside its to-do (the message
     viewer, an Inbox row): the reply window (`dashboard/events-reply-window.js`, in the send dialog, the conversation
     with its box, older ones as it's scrolled, from `dashboard/events-reply-context.js`; the box as a chat app's or a
     mail app's, with Reply all, Cc and Bcc chips, from `dashboard/events-reply-box.js`; ⋮ with Open in its app and Send later and an
-    email's thread over its compose from `dashboard/events-reply-more.js`; a chat's head (photo or initials with the
-    channel's mark, `pic` from the Graph), its pill with a small Draft it for me, a message that can be answered opened
-    in it from everywhere (`msgRoute`; the viewer for the rest, its Open in in a ⋮, `kebab`) and the window shown only once whole (`replyReady`) from `dashboard/events-reply-chat.js`; files (a WhatsApp chat's paperclip and phone camera, an email's paperclip, chips over the box) and an email's Forward from `dashboard/events-reply-attach.js`; on a phone the viewers (a message, a meeting, a result, a skill, the live browser, a digest) and the window are screens pushed over the list, from `dashboard/events-pushed.js`; a meeting's Original invite and Open in in its ⋮ (`kebab`) and a message viewer opening on its newest, from `dashboard/events-viewer.js`), its Draft it for
+    from `dashboard/events-reply-more.js`; an email's head and its thread over its compose, a long one folded as Gmail's
+    ("N earlier messages"), from `dashboard/events-reply-mail.js`; the head (photo or initials with the channel's mark,
+    `pic`: `message_view.event_photos`, also the Inbox rows'), a chat's pill with a small Draft it for me, a message that can be answered opened
+    in it from everywhere (`msgRoute`; the viewer for the rest, its Open in in a ⋮, `kebab`) and the window shown only once whole (`replyReady`) from `dashboard/events-reply-chat.js`; files (a WhatsApp chat's paperclip and phone camera, an email's paperclip, chips over the box) and an email's Forward from `dashboard/events-reply-attach.js`; Conversation info from the head's line (its people, organizations, projects and to-dos: the `message_info` action, `message_view.conversation_info`) from `dashboard/events-reply-info.js`; on a phone the viewers (a message, a meeting, a result, a skill, the live browser, a digest) and the window are screens pushed over the list, from `dashboard/events-pushed.js`; a meeting's Original invite and Open in in its ⋮ (`kebab`) and a message viewer opening on its newest, from `dashboard/events-viewer.js`), its Draft it for
     me turn (`machine/prompts/message_reply.py`), and Send, which keeps what the window shows as a draft that only
     `confirm_action` sends (an email with the message it answers quoted under it, `machine/mail_quotes.py` `quote_tail`); where a reply goes is `machine/reply_target.py` (also the Reply gate in `Store.event_views`
     and the Inbox); no table.

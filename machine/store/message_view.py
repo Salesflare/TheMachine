@@ -260,6 +260,96 @@ def named(value, names):
     return ','.join(one(part) for part in str(value or '').split(',')) if value else value
 
 
+def _person(node_id, info):
+    """{'node': a Graph person's id, 'pic': their photo as their Graph page shows it (one saved on this Machine,
+    api/person-photo), left out when they have none or only one from outside}."""
+    try:
+        photo = str(((json.loads(info or '{}') or {}).get('profile') or {}).get('photo') or '')
+    except (ValueError, AttributeError):
+        photo = ''
+    return {'node': node_id, **({'pic': photo} if graph.PICTURE.fullmatch(photo) else {})}
+
+
+def event_people(db, event_ids):
+    """{event id: _person} for the messages that are with one person the Graph knows (not a guess): the Inbox's rows and
+    the reply window's head (their photo, their Graph page). None for a group, someone the Graph doesn't know yet, or
+    before the Graph is built."""
+    try:
+        rows = db.execute("SELECT DISTINCT g.event_id,n.id,n.info FROM graph_events g JOIN graph_nodes n ON n.id=g.node_id "
+                          "WHERE g.event_id IN (SELECT value FROM json_each(?)) AND g.probable=0 AND n.kind='person'",
+                          (json.dumps([int(i) for i in event_ids]),)).fetchall()
+    except sqlite3.OperationalError:  # no Graph built yet
+        return {}
+    people = {}
+    for row in rows:
+        people.setdefault(row['event_id'], []).append(row)
+    return {event_id: _person(found[0]['id'], found[0]['info']) for event_id, found in people.items() if len(found) == 1}
+
+
+def event_photos(db, event_ids):
+    """{event id: photo} of event_people's, for the ones with a photo."""
+    return {k: v['pic'] for k, v in event_people(db, event_ids).items() if 'pic' in v}
+
+
+def address_people(db, addresses):
+    """{address: _person} for the email addresses one Graph person has (graph.people_by_email): the reply window's
+    people, each opening their Graph page. An address two people share opens neither; one the Graph doesn't know is left
+    out (shown without a link)."""
+    try:
+        found = graph.people_by_email(db, addresses)
+    except sqlite3.OperationalError:  # no Graph built yet
+        return {}
+    nodes = {}
+    for node_id, address in found:
+        nodes.setdefault(address, set()).add(node_id)
+    one = {a: next(iter(n)) for a, n in nodes.items() if len(n) == 1}
+    info = dict(db.execute('SELECT id,info FROM graph_nodes WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(sorted(set(one.values()))),)).fetchall())
+    return {a: _person(n, info.get(n)) for a, n in one.items()}
+
+
+def conversation_info(db, event_ids, limit=20):
+    """The reply window's Conversation info, from the links the Graph already has for these messages (a conversation's),
+    never a guess (probable): 'people' as a to-do's chip names them (graph.card_people: role, organization, photo), the
+    'orgs' and open 'projects' they and the messages are on, and the to-dos on these messages or on their people's
+    ('todos', open ones newest first, then the latest done ones with 'done'). A part with nothing is left out."""
+    ids = sorted({int(i) for i in event_ids})
+    if not ids:
+        return {}
+    try:
+        people = graph.card_people(db, ids, limit)[0]
+        nodes = db.execute("SELECT DISTINCT n.id,n.kind,n.name,n.info FROM graph_events g JOIN graph_nodes n ON n.id=g.node_id "
+                           "WHERE g.probable=0 AND g.event_id IN (SELECT value FROM json_each(?)) AND (n.kind='org' OR n.kind='project' "
+                           "AND json_extract(n.info,'$.closed_at') IS NULL) ORDER BY n.strength DESC", (json.dumps(ids),)).fetchall()
+    except sqlite3.OperationalError:  # no Graph built yet
+        return {}
+    orgs = {p['org']['id']: p['org'] for p in people if p.get('org')}
+    for n in nodes:
+        if n['kind'] == 'org':
+            logo = graph.enrichment.node_picture(n['info'], 'logo')
+            orgs.setdefault(n['id'], {'id': n['id'], 'name': n['name'], **({'logo': logo} if logo else {})})
+    projects = {n['id']: {'id': n['id'], 'name': n['name']} for n in nodes if n['kind'] == 'project'}
+    try:  # and the ones its messages were filed under
+        for pid, name in db.execute('SELECT DISTINCT p.id,p.name FROM event_projects e JOIN projects p ON p.id=e.project_id '
+                                    'WHERE p.closed_at IS NULL AND e.event_id IN (SELECT value FROM json_each(?))', (json.dumps(ids),)):
+            projects.setdefault(f'project:{pid}', {'id': f'project:{pid}', 'name': name})
+    except sqlite3.OperationalError:
+        pass
+    todos = []
+    try:
+        on = ('EXISTS(SELECT 1 FROM json_each(s.event_ids) j WHERE j.value IN (SELECT value FROM json_each(?)) OR j.value IN '
+              '(SELECT event_id FROM graph_events WHERE node_id IN (SELECT value FROM json_each(?))))')
+        args = (json.dumps(ids), json.dumps([p['id'] for p in people]))
+        marks = ','.join('?' for _ in graph.OPEN_CARD)
+        todos = [dict(r) for r in db.execute(f'SELECT s.id,s.title FROM suggestions s WHERE s.status IN ({marks}) AND {on} '
+                                             'ORDER BY s.created_at DESC LIMIT ?', (*graph.OPEN_CARD, *args, limit))]
+        todos += [{**dict(r), 'done': True} for r in db.execute(f"SELECT s.id,s.title FROM suggestions s WHERE s.status='completed' AND {on} "
+                                                                'ORDER BY s.created_at DESC LIMIT ?', (*args, limit))]
+    except sqlite3.OperationalError:
+        pass  # a bare graph without the assistant's tables
+    found = {'people': people, 'orgs': list(orgs.values()), 'projects': list(projects.values()), 'todos': todos}
+    return {k: v[:limit] for k, v in found.items() if v}
+
+
 def name_only(value, names):
     """A sender outside email (a chat's, a payment's) that is only an address, by the name the graph knows for it
     (`names`, from address_names); the address when none is known."""

@@ -1394,6 +1394,7 @@
  "Continue": "Continue",
  "Control+B": "Control+B",
  "Conversation": "Conversation",
+ "Conversation info": "Conversation info",
  "Conversations with your AI": "Conversations with your AI",
  "Conversations you deleted": "Conversations you deleted",
  "Copied.": "Copied.",
@@ -5907,6 +5908,7 @@
  "Show all {}": "Show all {}",
  "Show as a person": "Show as a person",
  "Show changes": "Show changes",
+ "Show done": "Show done",
  "Show earlier": "Show earlier",
  "Show earlier days": "Show earlier days",
  "Show everything": "Show everything",
@@ -8945,6 +8947,10 @@
  "{} due": "{} due",
  "{} due on {}": "{} due on {}",
  "{} due tomorrow": "{} due tomorrow",
+ "{} earlier messages": {
+  "one": "{} earlier message",
+  "other": "{} earlier messages"
+ },
  "{} edits to the drafting guide": {
   "one": "{} edit to the drafting guide",
   "other": "{} edits to the drafting guide"

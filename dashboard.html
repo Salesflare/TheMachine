@@ -7,9 +7,9 @@
 if(/ TheMachineApp\/\d/.test(navigator.userAgent))document.documentElement.classList.add('in-app',self.NO_BUY='no-buy');
 // One to-do on its own (?compact=1#card=<id>, todos-compact.js): nothing shows until that part is in
 if(location.search=='?compact=1'&&top==self)document.documentElement.classList.add(self.COMPACT='compact');
-// The visible part of the window as --vv-h and --vv-top on <html> (the chat column and sheets on a phone follow it,
-// todos-chat-compose.js chatKeyboard). Set here first, while the page is still empty: a custom property changed on <html>
-// later restyles every element. Written only when it changes, for the same reason.
+// The visible part of the window as --vv-h and --vv-top on <html> (a phone's chat and sheets follow it,
+// todos-chat-compose.js chatKeyboard). Set first, while the page is empty: a change on <html> restyles every element,
+// so it is written only when it changes.
 function vvVars(){const v=window.visualViewport;if(!v)return;const z=Math.abs((v.scale||1)-1)>.01,r=document.documentElement.style,
  set=(k,x)=>{if(r.getPropertyValue(k)!==x)r.setProperty(k,x)};set('--vv-h',(z?innerHeight:v.height)+'px');set('--vv-top',(z?0:Math.max(0,v.offsetTop))+'px')}
 vvVars();
@@ -88,9 +88,10 @@ try{if(localStorage.getItem('side')==='collapsed')root.dataset.side='collapsed'}
 /*@include dashboard/events-message-text.css*/
 /*@include dashboard/events-reply-context.css*/
 /*@include dashboard/events-reply-box.css*/
-/*@include dashboard/events-reply-more.css*/
+/*@include dashboard/events-reply-mail.css*/
 /*@include dashboard/events-reply-chat.css*/
 /*@include dashboard/events-reply-attach.css*/
+/*@include dashboard/events-reply-info.css*/
 /*@include dashboard/events-pushed.css*/
 /*@include dashboard/todos-talk.css*/
 /*@include dashboard/shell-sidebar.css*/
@@ -98,7 +99,6 @@ try{if(localStorage.getItem('side')==='collapsed')root.dataset.side='collapsed'}
 /*@include dashboard/routines-page.css*/
 /*@include dashboard/inbox-view.css*/
 /*@include dashboard/inbox-split.css*/
-/*@include dashboard/inbox-fresh.css*/
 /*@include dashboard/connections-newtodo.css*/
 /*@include dashboard/setup-card.css*/
 /*@include dashboard/todos-mail-check.css*/
@@ -213,8 +213,10 @@ addEventListener('load',()=>{if(!self.appStarted)fail()});setTimeout(()=>{if(!se
 /*@include dashboard/events-reply-context.js*/
 /*@include dashboard/events-reply-box.js*/
 /*@include dashboard/events-reply-more.js*/
+/*@include dashboard/events-reply-mail.js*/
 /*@include dashboard/events-reply-chat.js*/
 /*@include dashboard/events-reply-attach.js*/
+/*@include dashboard/events-reply-info.js*/
 /*@include dashboard/events-pushed.js*/
 /*@include dashboard/events-photos.js*/
 /*@include dashboard/todos-game.js*/
