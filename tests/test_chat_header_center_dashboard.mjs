@@ -33,7 +33,7 @@ try{
   await page.goto('http://127.0.0.1:'+server.address().port+'/#chat='+ID);await page.locator('h2.chat-title').waitFor();
   await page.evaluate(()=>document.fonts.ready);
   const m=await page.evaluate(()=>{const q=s=>document.querySelector(s),t=q('.chat-title'),g=document.createRange(),R=n=>n.getBoundingClientRect();
-   g.setStart([...t.childNodes].find(n=>n.nodeType===3),0);g.setEnd(g.startContainer,1);const f=g.getBoundingClientRect(),a=R(q('.chat-back svg')),d=R(q('.chat-menu>summary svg'));
+   g.setStart([...t.childNodes].find(n=>n.nodeType===3),0);g.setEnd(g.startContainer,1);const f=g.getBoundingClientRect(),a=R(q('.chat-back svg')),d=R(q('.chat-menu>summary'));  // ⋮: its dots centered in its box
    return {inter:document.fonts.check('600 16px Inter'),theme:document.documentElement.dataset.theme,letter:[f.left,f.right],arrow:[a.left,a.right],top:a.top-6,height:a.height+12,menu:d.top+d.height/2-(a.top+a.height/2),fade:t.classList.contains('fade')}});
   const s=phone?3:1,clip={x:m.arrow[0]-4,y:m.top,width:m.letter[1]-m.arrow[0]+8,height:m.height};
   const png=await page.screenshot({clip,scale:'device'});

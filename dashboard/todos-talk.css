@@ -93,12 +93,12 @@ body.m-talk .site-footer{display:none}
   body.m-chat .chat-main{position:fixed;left:0;right:0;top:var(--vv-top,0px);height:var(--vv-h,100dvh);min-height:0;box-sizing:border-box;padding:0 max(20px,env(safe-area-inset-right)) 0 max(20px,env(safe-area-inset-left))}
   .chat-head,.chat-panel,.chat-compose{flex:none}
   .chat-log{flex:1 1 0;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
-  /* Phone: ‹ and ⋯ are 44px boxes at the screen edges, their glyphs on the chat's 20px gutters (the chevron's stroke over the
+  /* Phone: ‹ and ⋮ are 44px boxes at the screen edges, their glyphs on the chat's 20px gutters (the chevron's stroke over the
      text, the dots' edge over the bubbles); all three share the title's center line, and the title ends in an ellipsis */
   .chat-head{align-items:center;gap:0;margin:0 -20px;padding:calc(4px + env(safe-area-inset-top)) env(safe-area-inset-right) 6px env(safe-area-inset-left)}
   .chat-back,.chat-menu>summary{width:44px;height:44px;border-radius:var(--r-sm)}
   .chat-back{justify-items:start;padding-left:13.6px}  /* the chevron's left stroke at 20px */
-  .chat-menu>summary{justify-items:end;padding-right:17.3px}  /* the right dot's edge at 20px from the right */
+  .chat-menu>summary{justify-items:end;padding-right:20px}  /* ⋮'s edge at 20px from the right */
   .chat-title{margin:0 4px 0 0;text-overflow:ellipsis}.chat-title.fade{-webkit-mask-image:none;mask-image:none}
   .chat-log{padding:24px 0 12px}
   .chat-layout [data-chat-drawer]{display:flex}

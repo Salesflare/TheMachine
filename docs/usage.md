@@ -244,7 +244,7 @@ Tap a to-do's title (on a phone; on a computer a click on it renames the to-do),
 
 - A **Change** typed on the to-do stays on the to-do; the chat never opens by itself.
 - Chat opens only from a to-do, on a tap (not on the tap that stops a scroll).
-- The header holds back (to the to-do), the title and a ⋯ menu with the to-do's other actions and your task list (beside the chat on a wider screen).
+- The header holds back (to the to-do), the title and a ⋮ menu with the to-do's other actions and your task list (beside the chat on a wider screen).
 
 ### The thread
 
@@ -337,7 +337,7 @@ The next review fills it in (a cleaner title, people and threads, the next step,
 
 Give any to-do your own title:
 
-- Rename in a to-do's More menu or the chat's ⋯ menu;
+- Rename in a to-do's More menu or the chat's ⋮ menu;
 - a click on the chat's title, or on a to-do's title on a computer;
 - in the sidebar: the ⋯ on hover, a double click, a right click, or a long press on a phone.
 

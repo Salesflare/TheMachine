@@ -124,6 +124,9 @@ try{
    const menu=await page.evaluate(()=>[...document.querySelectorAll('.reply-menu [role=menuitem]')].map(x=>[x.textContent.trim(),x.getAttribute('href')]));
    const later=await page.evaluate(k=>!!SOURCE_KINDS.sends[k]?.send_later,rep.kind),want=[...OPEN[r.channel]?[[OPEN[r.channel][1],OPEN[r.channel][0]]]:[],...later?[['Send later',null]]:[]];
    assert.deepEqual(menu,want,`${r.kind}: ⋮ holds Open in and Send later`);
+   // its Open in with the app's own mark, as the link it stands for has (openItem); Send later none
+   if(OPEN[r.channel])assert.deepEqual(await page.evaluate(()=>[...document.querySelectorAll('.reply-menu [role=menuitem]')].map(x=>x.querySelector('.via-ico')?.className||'')),
+    [{whatsapp:'via-ico via-whatsapp',email:'via-ico via-gmail'}[r.channel],...later?['']:[]],`${r.kind}: Open in carries its app's mark`);
    assert.equal(await win.locator('.reply-kebab').count(),want.length?1:0,r.kind);
    assert.ok(await page.evaluate(()=>![...document.querySelectorAll('#send-ctx .convo-source,#send-ctx .email-open')].some(e=>e.checkVisibility())),`${r.kind}: no Open in in the thread`)};
   // the first frame after it opens is the new screen: never the viewer's "X with Y" title, its Reply, a footer's Send now
