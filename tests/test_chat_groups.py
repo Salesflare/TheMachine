@@ -1,0 +1,304 @@
+"""A chat group's own picture and members from its source (chat_groups.py): WhatsApp's participants as wacli's sync
+keeps them, Telegram's photo and members through the mirror, Slack's channel members with the sign-in's own scopes.
+Asked once a day per group in the sync, never for a one-to-one chat; the reply window's head shows the group's own
+picture and Conversation info its members. Stand-in sources shaped like the real answers; no live calls. All people
+and numbers are made up."""
+import asyncio
+import hashlib
+import json
+import re
+import tempfile
+import types
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+import chat_groups
+import graph
+import machine.main as machine_main
+import telegram_mirror as tm
+import telegram_store as ts
+from machine.sources import whatsapp as wa_source
+from machine.sources.slack import Slack
+from machine.sources.telegram import Telegram
+from machine.sources.whatsapp import WhatsApp
+from machine.store import message_view
+from sources import SourceError
+
+NOW = '2026-12-09T10:00:00+00:00'
+TOMORROW = '2026-12-10T10:30:00+00:00'
+JPEG = b'\xff\xd8\xff\xe0' + b'GROUP-PICTURE' * 20
+PHOTO_URL = re.compile(r'^api/person-photo\?p=[0-9a-f]{32}$')  # dashboard/todos-cards.js PHOTO_URL
+GROUP = '120363000000000001@g.us'
+OWNER_JID = '32470000001@s.whatsapp.net'
+ACCOUNTS = [{'id': 'wa', 'service': 'whatsapp', 'store': '/nowhere', 'boundary': 'personal:me',
+             'identity_sha256': hashlib.sha256(OWNER_JID.encode()).hexdigest()},
+            {'id': 'tg', 'service': 'telegram', 'store': '/nowhere', 'boundary': 'personal:me', 'identity_sha256': ts.identity(4242)},
+            {'id': 'sl', 'service': 'slack', 'user_id': 'U0OWNER001', 'team_id': 'T0TEAM0001', 'boundary': 'work:Acme'}]
+# `wacli --read-only --json groups participants list --jid <group>`: the snapshot wacli's sync keeps
+WACLI_PARTICIPANTS = {'success': True, 'error': None, 'data': [
+    {'group_jid': GROUP, 'user_jid': OWNER_JID, 'role': 'admin', 'updated_at': '2026-12-08T09:00:00Z'},
+    {'group_jid': GROUP, 'user_jid': '32470000002@s.whatsapp.net', 'role': 'member', 'updated_at': '2026-12-08T09:00:00Z'},
+    {'group_jid': GROUP, 'user_jid': '32470000003@s.whatsapp.net', 'role': 'member', 'updated_at': '2026-12-08T09:00:00Z'},
+    {'group_jid': GROUP, 'user_jid': '98765432101234@lid', 'role': 'member', 'updated_at': '2026-12-08T09:00:00Z'}]}
+
+
+def event(account, source_id, kind, when, title, body, **meta):
+    return {'account_id': account, 'source_id': source_id, 'kind': kind, 'occurred_at': when, 'title': title, 'body': body,
+            'metadata': meta, 'deleted': False}
+
+
+class FakeWhatsApp(WhatsApp):
+    def __init__(self, answer=WACLI_PARTICIPANTS):
+        super().__init__({}, ACCOUNTS[0])
+        self.answer, self.asked = answer, []
+
+    def read(self, command):
+        self.asked.append(command)
+        return self.answer['data']
+
+
+class FakeTelegram(Telegram):
+    def __init__(self, answers):
+        super().__init__({}, ACCOUNTS[1])
+        self.answers, self.asked = answers, []
+
+    def group(self, chat_id):
+        self.asked.append(chat_id)
+        answer = self.answers.get(chat_id, {})
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
+
+
+class FakeSlack(Slack):
+    def __init__(self, pages):
+        self.pages, self.asked, self.account = pages, [], ACCOUNTS[2]
+
+    def get(self, method, params=None):
+        self.asked.append((method, params['channel']))
+        page = self.pages[params['channel']]
+        if isinstance(page, Exception):
+            raise page
+        return page
+
+
+class Groups(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory(); self.addCleanup(self.temp.cleanup)
+        self.store = machine_main.Store(Path(self.temp.name) / 'e.sqlite')
+        self.app = object.__new__(machine_main.App); self.app.store = self.store
+        self.app.config = {'accounts': [dict(x) for x in ACCOUNTS], 'prepare_ahead': False}
+        self.store.accounts = self.app.config['accounts']
+        crew = dict(chat_id=GROUP, chat_name='Booth crew')
+        self.store.commit_page('wa', {}, [
+            event('wa', 'g1', 'whatsapp.message', '2026-12-08T09:01:00+00:00', 'Booth crew', 'Who brings the banner?', message_id='G1',
+                  sender_display='Mira Stone', **{'from': 'Mira Stone'}, sender_id='32470000002@s.whatsapp.net', **crew),
+            event('wa', 'g2', 'whatsapp.message', '2026-12-08T09:02:00+00:00', 'Booth crew', 'I can.', message_id='G2',
+                  sender_display='Owen Hart', **{'from': 'Owen Hart'}, sender_id='32470000003@s.whatsapp.net', **crew),
+            event('wa', 'g3', 'whatsapp.message', '2026-12-08T09:03:00+00:00', 'Booth crew', 'See you there.', message_id='G3',
+                  sender_display='You', **{'from': 'You'}, from_me=True, **crew),
+            event('wa', 'd1', 'whatsapp.message', '2026-12-08T09:04:00+00:00', 'Robin Vale', 'Dinner Friday?', message_id='D1',
+                  sender_display='Robin Vale', chat_id='32470000009@s.whatsapp.net')])
+        self.store.commit_page('tg', {}, [
+            event('tg', 't1', 'telegram.message', '2026-12-08T10:00:00+00:00', 'Climbing club', 'Rope check at six', message_id=1,
+                  chat_id='-1001234567', chat_kind='group', sender_id='71', **{'from': 'Ivy North'}),
+            event('tg', 't2', 'telegram.message', '2026-12-08T10:05:00+00:00', 'Sam Whitlock', 'Coffee?', message_id=2,
+                  chat_id='77', chat_kind='dm', sender_id='77', **{'from': 'Sam Whitlock'})])
+        self.store.commit_page('sl', {}, [
+            event('sl', 's1', 'slack.message', '2026-12-08T11:00:00+00:00', '#launch', 'Ship it Thursday', channel_id='C0LAUNCH01',
+                  user_id='U0ALICE001', message_ts='1765000000.000100'),
+            event('sl', 's2', 'slack.message', '2026-12-08T11:05:00+00:00', 'DM', 'Lunch?', channel_id='D0DIRECT01',
+                  user_id='U0ALICE001', message_ts='1765000000.000200')])
+        with self.store.connect() as db:
+            self.ids = {r['source_id']: r['id'] for r in db.execute('SELECT id,source_id FROM events')}
+            graph.ensure(db)
+            db.execute("INSERT INTO graph_nodes(id,kind,name,strength,signals,info) VALUES('p:mira','person','Mira Stone',1,1,?)",
+                       (json.dumps({'role': 'Designer', 'identifiers': ['wa:32470000002']}),))
+            db.execute("INSERT INTO graph_nodes(id,kind,name,strength,signals,info) VALUES('p:alice','person','Alice Brook',1,1,?)",
+                       (json.dumps({'identifiers': ['slack:U0ALICE001']}),))
+            db.execute("INSERT INTO identity_names(identifier,name,checked_at) VALUES('slack:U0BOB00001','Bob Reyes',?)", (NOW,))
+
+    def row(self, account, chat):
+        with self.store.connect() as db:
+            found = db.execute('SELECT * FROM chat_groups WHERE account_id=? AND chat_id=?', (account, chat)).fetchone()
+            return dict(found) if found else None
+
+    def members(self, account, chat):
+        with self.store.connect() as db:
+            return chat_groups.members(db, account, chat, owner=chat_groups.owner_check(self.app.config, db))
+
+    def info(self, source_id):
+        return self.app.action('message_info', {'event': self.ids[source_id]}, owner_dashboard=True)
+
+    def window(self, source_id):
+        return self.app.action('message_reply', {'event': self.ids[source_id]}, owner_dashboard=True)
+
+    # ------------------------------------------------------------------------------------------ WhatsApp
+
+    def test_whatsapp_keeps_each_groups_participants_never_the_owner_and_never_a_one_to_one_chat(self):
+        source = FakeWhatsApp()
+        self.assertEqual(chat_groups.refresh_whatsapp(self.store, self.app.config, ACCOUNTS[0], source, NOW), 1)
+        self.assertEqual(source.asked, [['groups', 'participants', 'list', '--jid', GROUP]])  # the group only, not Robin's chat
+        self.assertIsNone(self.row('wa', '32470000009@s.whatsapp.net'))
+        kept = self.members('wa', GROUP)
+        self.assertEqual([(m['name'], m.get('node')) for m in kept],
+                         [('Mira Stone', 'p:mira'), ('Owen Hart', None)])  # named by their messages; the owner and an unnamed lid left out
+        self.assertIsNone(self.row('wa', GROUP)['photo_key'])  # the pinned wacli gives no group pictures
+
+    def test_whatsapp_reads_only_the_participant_list_and_wacli_without_a_snapshot_is_none(self):
+        source = WhatsApp({}, ACCOUNTS[0])
+        with self.assertRaises(SourceError):
+            source.read(['groups', 'participants', 'add', '--jid', GROUP, '--user', '32470000004'])
+        with self.assertRaises(SourceError):
+            source.read(['groups', 'info', '--jid', GROUP])
+        done = types.SimpleNamespace(returncode=0, stdout=json.dumps(WACLI_PARTICIPANTS))
+        with patch.object(wa_source.subprocess, 'run', return_value=done) as run:
+            self.assertEqual(len(source.read(['groups', 'participants', 'list', '--jid', GROUP])), 4)
+        self.assertIn('--read-only', run.call_args[0][0])
+        empty = types.SimpleNamespace(returncode=0, stdout=json.dumps({'success': True, 'data': None, 'error': None}))
+        with patch.object(wa_source.subprocess, 'run', return_value=empty):
+            self.assertEqual(source.read(['groups', 'participants', 'list', '--jid', GROUP]), [])
+
+    def test_once_a_day_per_group(self):
+        source = FakeWhatsApp()
+        chat_groups.refresh_whatsapp(self.store, self.app.config, ACCOUNTS[0], source, NOW)
+        chat_groups.refresh_whatsapp(self.store, self.app.config, ACCOUNTS[0], source, '2026-12-09T18:00:00+00:00')
+        self.assertEqual(len(source.asked), 1)  # the same day: not asked again
+        chat_groups.refresh_whatsapp(self.store, self.app.config, ACCOUNTS[0], source, TOMORROW)
+        self.assertEqual(len(source.asked), 2)
+        # an empty answer waits its day as well, keeping what was kept
+        nothing = FakeWhatsApp({'data': []})
+        chat_groups.refresh_whatsapp(self.store, self.app.config, ACCOUNTS[0], nothing, '2026-12-11T11:00:00+00:00')
+        self.assertEqual(len(self.members('wa', GROUP)), 2)
+        chat_groups.refresh_whatsapp(self.store, self.app.config, ACCOUNTS[0], nothing, '2026-12-11T12:00:00+00:00')
+        self.assertEqual(len(nothing.asked), 1)
+        # and the sync's own pass runs at most every few minutes, never failing the sync
+        with patch.object(chat_groups, 'refresh_whatsapp', side_effect=RuntimeError('boom')) as step:
+            chat_groups._passes.clear()
+            self.assertEqual(chat_groups.refresh('whatsapp', self.store, self.app.config, ACCOUNTS[0], source, NOW), 0)
+            chat_groups.refresh('whatsapp', self.store, self.app.config, ACCOUNTS[0], source, NOW)
+        self.assertEqual(step.call_count, 1)
+
+    # ------------------------------------------------------------------------------------------ Telegram
+
+    def test_telegram_takes_the_mirrors_photo_and_members_on_a_later_pass(self):
+        source = FakeTelegram({'-1001234567': {'pending': True}})
+        self.assertEqual(chat_groups.refresh_telegram(self.store, self.app.config, ACCOUNTS[1], source, NOW), 0)
+        self.assertEqual(source.asked, ['-1001234567'])  # the group only, never Sam's private chat
+        self.assertIsNone(self.row('tg', '-1001234567'))  # still waiting: asked again next pass
+        source.answers['-1001234567'] = {'photo': (JPEG, 'image/jpeg'), 'members': [
+            {'id': '71', 'name': 'Ivy North', 'username': 'ivynorth'}, {'id': '4242', 'name': 'Owner', 'username': None},
+            {'id': '72', 'name': 'Kai Moss', 'username': None}]}
+        self.assertEqual(chat_groups.refresh_telegram(self.store, self.app.config, ACCOUNTS[1], source, NOW), 1)
+        self.assertEqual([m['name'] for m in self.members('tg', '-1001234567')], ['Ivy North', 'Kai Moss'])  # never the owner
+        with self.store.connect() as db:
+            pic = chat_groups.pic(db, 'tg', '-1001234567')
+            self.assertRegex(pic, PHOTO_URL)
+            self.assertEqual(chat_groups.photo(db, pic.split('=')[1]), (JPEG, 'image/jpeg'))
+        # the mirror can't answer: nothing kept, the next pass asks again
+        down = FakeTelegram({'-1001234567': SourceError('telegram_source_unavailable')})
+        self.assertEqual(chat_groups.refresh_telegram(self.store, self.app.config, ACCOUNTS[1], down, TOMORROW), 0)
+        self.assertEqual(self.row('tg', '-1001234567')['checked_at'], NOW)
+
+    def test_the_mirror_answers_a_small_group_it_reads_sealed_and_never_the_owner_or_a_bot(self):
+        folder = Path(self.temp.name) / 'tg'
+        seal = ts.sealer(folder)
+        client = types.SimpleNamespace(
+            get_entity=lambda chat: asyncio.sleep(0, types.SimpleNamespace(id=chat, photo=types.SimpleNamespace(photo_id=9))),
+            download_profile_photo=lambda entity, file=None, download_big=True: asyncio.sleep(0, JPEG if not download_big else b''),
+            get_participants=lambda entity, limit=None: asyncio.sleep(0, [
+                types.SimpleNamespace(id=71, first_name='Ivy', last_name='North', username='ivynorth'),
+                types.SimpleNamespace(id=4242, first_name='Owner', last_name=None, username=None, is_self=True),
+                types.SimpleNamespace(id=90, first_name='Helper', last_name='Bot', username='helperbot', bot=True)]))
+        mirror = tm.Mirror(client, folder, seal)
+        self.addCleanup(mirror.db.close)
+        clock = [100.0]
+        mirror.clock = lambda: clock[0]
+        for cid, kind, members, skipped in (('-1001234567', 'group', 6, ''), ('-1009999999', 'group', 900, 'big_group')):
+            mirror.db.execute('INSERT INTO chats(id, kind, name, members, skipped, updated_at) VALUES (?,?,?,?,?,?)',
+                              (cid, kind, seal.seal('Climbing club'), members, skipped, ts.now()))
+        mirror.db.commit()
+        self.assertIsNone(asyncio.run(mirror.group()))  # nothing asked: nothing fetched
+        self.assertEqual(ts.ask_group(mirror.db, seal, '-1001234567'), {'pending': True})
+        self.assertEqual(ts.ask_group(mirror.db, seal, '-1009999999'), {'pending': True})
+        self.assertEqual(asyncio.run(mirror.group()), 'done')
+        self.assertIsNone(asyncio.run(mirror.group()))  # paced like the photos
+        clock[0] += 10
+        self.assertEqual(asyncio.run(mirror.group()), 'none')  # a group it doesn't read is never asked at Telegram
+        self.assertNotIn(b'Ivy', (folder / ts.DB_NAME).read_bytes())  # sealed at rest
+        self.assertEqual(ts.ask_group(mirror.db, seal, '-1001234567'),
+                         {'photo': JPEG, 'members': [{'id': '71', 'name': 'Ivy North', 'username': 'ivynorth'}]})
+        self.assertEqual(ts.ask_group(mirror.db, seal, '-1009999999'), {})
+        self.assertEqual(mirror.db.execute('SELECT count(*) FROM group_asks').fetchone()[0], 0)  # taken out
+
+    # ------------------------------------------------------------------------------------------ Slack
+
+    def test_slack_keeps_a_channels_members_by_the_sign_ins_own_scopes(self):
+        source = FakeSlack({'C0LAUNCH01': {'ok': True, 'members': ['U0ALICE001', 'U0BOB00001', 'U0OWNER001', 'U0NONAME01'],
+                                           'response_metadata': {'next_cursor': ''}}})
+        self.assertEqual(chat_groups.refresh_slack(self.store, self.app.config, ACCOUNTS[2], source, NOW), 1)
+        self.assertEqual(source.asked, [('conversations.members', 'C0LAUNCH01')])  # never the direct message
+        self.assertEqual([(m['name'], m.get('node')) for m in self.members('sl', 'C0LAUNCH01')],
+                         [('Alice Brook', 'p:alice'), ('Bob Reyes', None)])  # by the Graph or Slack's name; the owner and nameless ids never
+        self.assertIn('conversations.members', Slack.METHODS)
+
+    def test_slack_without_the_scope_keeps_the_writers_quietly(self):
+        before = self.info('s1')
+        source = FakeSlack({'C0LAUNCH01': SourceError('slack_missing_scope:conversations.members')})
+        self.assertEqual(chat_groups.refresh_slack(self.store, self.app.config, ACCOUNTS[2], source, NOW), 1)
+        self.assertIsNone(self.row('sl', 'C0LAUNCH01')['members'])
+        chat_groups.refresh_slack(self.store, self.app.config, ACCOUNTS[2], source, '2026-12-09T12:00:00+00:00')
+        self.assertEqual(len(source.asked), 1)  # asked again only the next day
+        self.assertEqual(self.info('s1'), before)  # the writers, as before, and no head
+        self.assertNotIn('head', before)
+        # a rate limit or a network hiccup keeps nothing and waits for the next pass
+        busy = FakeSlack({'C0LAUNCH01': SourceError('slack:conversations.members', 429, 60)})
+        self.assertEqual(chat_groups.refresh_slack(self.store, self.app.config, ACCOUNTS[2], busy, TOMORROW), 0)
+        self.assertEqual(self.row('sl', 'C0LAUNCH01')['checked_at'], NOW)
+        # a channel bigger than one page keeps no list
+        big = FakeSlack({'C0LAUNCH01': {'ok': True, 'members': ['U0BOB00001'], 'response_metadata': {'next_cursor': 'dXNlcjpVMEc5V0ZYTlo='}}})
+        chat_groups.refresh_slack(self.store, self.app.config, ACCOUNTS[2], big, TOMORROW)
+        self.assertEqual(self.members('sl', 'C0LAUNCH01'), [])
+
+    # ------------------------------------------------------------------------------------------ the window and the info
+
+    def test_the_head_shows_the_groups_own_picture_and_the_info_lists_every_member(self):
+        before = self.window('g1')
+        self.assertEqual((before.get('group'), before.get('pic'), before.get('node')), (True, None, None))  # nothing kept: as today
+        self.assertNotIn('head', self.info('g1'))
+        chat_groups.refresh_whatsapp(self.store, self.app.config, ACCOUNTS[0], FakeWhatsApp({'data': WACLI_PARTICIPANTS['data'] + [
+            {'group_jid': GROUP, 'user_jid': '32470000004@s.whatsapp.net', 'role': 'member'}]}), NOW)
+        with self.store.connect() as db:  # a picture, as a source with one keeps it
+            chat_groups.save(db, 'wa', GROUP, NOW, members=json.loads(self.row('wa', GROUP)['members']), picture=(JPEG, 'image/jpeg'))
+            mira_pic = 'api/person-photo?p=' + 'c' * 32
+            db.execute("UPDATE graph_nodes SET info=? WHERE id='p:mira'",
+                       (json.dumps({'role': 'Designer', 'identifiers': ['wa:32470000002'], 'profile': {'photo': mira_pic}}),))
+        head = self.window('g2')
+        self.assertEqual(head.get('group'), True)
+        self.assertRegex(head['pic'], PHOTO_URL)  # the group's own, never a member's
+        self.assertNotEqual(head['pic'], mira_pic)
+        self.assertNotIn('node', head)
+        info = self.info('g2')
+        self.assertEqual(info['head'], {'pic': head['pic']})
+        self.assertEqual([(p.get('id'), p['name'], p.get('role'), p.get('pic') or p.get('photo')) for p in info['people']],
+                         [(None, 'Owen Hart', None, None),  # the newest writer first
+                          ('p:mira', 'Mira Stone', 'Designer', mira_pic),  # then the rest by name
+                          (None, '+32470000004', None, None)])  # a member nobody named yet, by their number; never the owner
+        # a one-to-one chat is untouched: its person's head, no group picture
+        one = self.window('d1')
+        self.assertNotIn('group', one)
+        self.assertNotIn('head', self.info('d1'))
+        with self.store.connect() as db:
+            self.assertEqual(chat_groups.due(db, 'wa', 'whatsapp.message', TOMORROW), [GROUP])
+
+    def test_with_members_merges_the_list_after_the_writers_by_name(self):
+        views = [{'event_id': None, 'from': 'Zoe Park'}, {'event_id': None, 'from': 'You'}, {'event_id': None, 'from': 'Abe Lund'}]
+        with self.store.connect() as db:
+            got = message_view.with_members(db, {}, views, [{'name': 'Zoe Park'}, {'name': 'Cleo Diaz'}, {'name': 'Ben Ortiz'},
+                                                            {'name': '', 'node': 'p:mira'}])
+        self.assertEqual([p['name'] for p in got['people']], ['Abe Lund', 'Zoe Park', 'Ben Ortiz', 'Cleo Diaz', 'Mira Stone'])
+
+
+if __name__ == '__main__':
+    unittest.main()

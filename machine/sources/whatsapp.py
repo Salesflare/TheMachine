@@ -12,6 +12,7 @@ import sqlite3
 import subprocess
 import time
 
+import chat_groups
 import graph
 from machine.sources import live_arrival, phone_calls
 from machine.sources.connectors import load_connector
@@ -30,7 +31,10 @@ class WhatsApp:
         self.config, self.account = config, account
 
     def read(self, command):
-        if command[:2] not in (['auth', 'status'], ['messages', 'list'], ['chats', 'show'], ['chats', 'list'], ['profile', 'picture-info'], ['calls', 'list']):
+        # A group's members are the snapshot wacli's own sync keeps (`groups participants list`: local, no call to
+        # WhatsApp), for chat_groups.refresh_whatsapp. Every other groups command changes a group: never here.
+        listed = command[:3] == ['groups', 'participants', 'list']
+        if command[:2] not in (['auth', 'status'], ['messages', 'list'], ['chats', 'show'], ['chats', 'list'], ['profile', 'picture-info'], ['calls', 'list']) and not listed:
             raise SourceError('unsupported_whatsapp_method')
         env = os.environ.copy()
         env['WACLI_READONLY'] = '1'
@@ -50,7 +54,9 @@ class WhatsApp:
             data = json.loads(result.stdout)
         except ValueError:
             raise SourceError('whatsapp_invalid_json') from None
-        if data.get('success') is not True or data.get('error') is not None or not isinstance(data.get('data'), list if command[:2] == ['chats', 'list'] else dict):
+        if listed and data.get('success') is True and data.get('data') is None:
+            return []  # wacli has no snapshot of this group yet
+        if data.get('success') is not True or data.get('error') is not None or not isinstance(data.get('data'), list if command[:2] == ['chats', 'list'] or listed else dict):
             raise SourceError('whatsapp_invalid_response')
         return data['data']
 
@@ -443,6 +449,8 @@ def sync_whatsapp(store, config, account, source=None):
     except SourceError:
         calls = []
     events = store_page(store, config, account, state, events + calls, raws)
+    if isinstance(source, WhatsApp) and not account.get('shared'):  # its groups' members, once a day each (chat_groups.py)
+        chat_groups.refresh('whatsapp', store, config, account, source, now())
     return {'mode':'incremental','events':len(events),'filtered':sum(skipped.values())}
 
 

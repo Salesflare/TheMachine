@@ -25,6 +25,7 @@ import secrets
 import shutil
 
 import chat_files
+import chat_groups
 import help_chat
 import i18n
 import mail_attachments
@@ -145,8 +146,8 @@ class MessageReplyApp:
         return event_id, {**view, 'account_id': row['account_id'], 'kind_of': row['kind']}, found
 
     def message_reply_action(self, name, args, owner_dashboard=False):
-        """The window: {'kind', 'to', 'subject' and 'from' for an email, 'pic' with one person}; with draft:true also 'body', a
-        draft to edit."""
+        """The window: {'kind', 'to', 'subject' and 'from' for an email, 'pic' with one person or a group's own picture};
+        with draft:true also 'body', a draft to edit."""
         if not owner_dashboard:
             raise OwnerError(i18n.t('Only the owner replies, from the dashboard'))
         event_id, view, found = self.message_reply_target(args)
@@ -157,6 +158,9 @@ class MessageReplyApp:
         # one member's; an email's people each with theirs ('nodes', by address)
         if self.message_group(event_id, found):
             out['group'] = mail_group(found) if found['kind'] == 'email' else True
+            pic = found['kind'] != 'email' and self.message_group_pic(event_id)
+            if pic:  # the group's own picture, from its source (chat_groups.py); never a member's
+                out['pic'] = pic
         else:
             out.update(self.message_reply_person(event_id))
         if found['kind'] == 'email':
@@ -174,6 +178,7 @@ class MessageReplyApp:
     def message_info_action(self, name, args, owner_dashboard=False):
         """Conversation info, from the reply window's head or ⋮ (or the message viewer's ⋮): its people, organizations,
         projects and to-dos, as the Graph links the conversation around this message (message_view.conversation_info).
+        A group's also lists the members its source does, and 'head': {'pic'} with its own picture when one is kept.
         A message that can't be answered here (the viewer's) gets the Graph's links alone."""
         if not owner_dashboard:
             raise OwnerError(i18n.t('Only the owner replies, from the dashboard'))
@@ -190,8 +195,12 @@ class MessageReplyApp:
         group = found['kind'] != 'email' and self.message_group(event_id, {'kind': None})
         with self.store.connect() as db:
             info = {**message_view.conversation_info(db, ids), **message_view.conversation_files(db, views)}
-            if group:  # a group's people: everyone seen writing in it, never one member alone
-                return message_view.with_orgs(db, message_view.with_members(db, info, views))
+            if group:  # a group's people: everyone seen writing in it and the members its source lists, never one member alone
+                at = self.message_group_at(db, event_id)
+                listed = chat_groups.members(db, *at, owner=chat_groups.owner_check(self.config, db)) if at else []
+                info = message_view.with_orgs(db, message_view.with_members(db, info, views, listed))
+                pic = at and chat_groups.pic(db, *at)
+                return {**info, 'head': {**(info.get('head') or {}), 'pic': pic}} if pic else info
             if found['kind'] != 'email':
                 return message_view.with_orgs(db, self.message_info_head(db, event_id, message_view.with_head_person(db, info, event_id)))
             # an email's people are the ones on it (its To and Cc, as the window has them), each with their address: the
@@ -226,6 +235,19 @@ class MessageReplyApp:
         with self.store.connect() as db:
             row = db.execute('SELECT kind,metadata FROM events WHERE id=?', (event_id,)).fetchone()
         return bool(row) and message_view.in_group(row['kind'], json.loads(row['metadata'] or '{}'))
+
+    def message_group_at(self, db, event_id):
+        """(account id, chat id) of the group or channel a chat message is in, as chat_groups keeps it, else None."""
+        row = db.execute('SELECT account_id,kind,metadata FROM events WHERE id=?', (event_id,)).fetchone()
+        m = json.loads(row['metadata'] or '{}') if row else {}
+        chat = m.get('channel_id') if row and row['kind'] == 'slack.message' else m.get('chat_id')
+        return (row['account_id'], str(chat)) if row and chat and message_view.in_group(row['kind'], m) else None
+
+    def message_group_pic(self, event_id):
+        """The group's own picture (chat_groups.pic: api/person-photo?p=<key>), None when its source gave none."""
+        with self.store.connect() as db:
+            at = self.message_group_at(db, event_id)
+            return chat_groups.pic(db, *at) if at else None
 
     def message_reply_person(self, event_id):
         """{'node', 'pic'} of the one person a message is with, as their Graph page has them (message_view.event_people),

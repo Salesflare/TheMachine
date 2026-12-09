@@ -400,18 +400,21 @@ def in_group(kind, m):
 
 
 def graph_person(db, node, pic=None):
-    """{'id', 'name', 'role', 'pic'} of a Graph person as Conversation info lists them, None when the Graph lacks them."""
+    """{'id', 'name', 'role', 'pic'} of a Graph person as Conversation info lists them (their photo as their page shows
+    it when no `pic` is given), None when the Graph lacks them."""
     row = db.execute("SELECT name,info FROM graph_nodes WHERE id=? AND kind='person'", (node,)).fetchone()
     if not row:
         return None
     role = (json.loads(row['info'] or '{}') or {}).get('role')
+    pic = pic or _person(node, row['info']).get('pic')
     return {'id': node, 'name': graph.handle_shown(row['name']), **({'role': role} if role else {}), **({'pic': pic} if pic else {})}
 
 
-def with_members(db, info, views):
+def with_members(db, info, views, listed=()):
     """Conversation info for a group: everyone seen writing in it (views: its messages as event_views shows them, newest
     last), the newest writer first, each as the Graph has them (event_people: a group message links its sender alone),
-    else by name with no page; then the rest conversation_info found. Never the owner."""
+    else by name with no page; then the rest by name: the members its source lists (`listed`, chat_groups.members:
+    {'name', 'node'}) and the people conversation_info found. Never the owner."""
     people = event_people(db, [v['event_id'] for v in views if isinstance(v.get('event_id'), int)])
     known = {p['id']: p for p in info.get('people') or () if p.get('id')}
     members, seen = [], set()
@@ -425,7 +428,22 @@ def with_members(db, info, views):
         seen.add(key)
         person = found and (known.get(found['node']) or graph_person(db, found['node'], found.get('pic')))
         members.append(person or {'name': name})
-    rest = [p for p in info.get('people') or () if p.get('id') not in seen]
+    seen |= {p['name'].casefold() for p in members if p.get('name')}  # a writer the Graph knows is listed by their name too
+    unlinked = {p['name'].casefold(): i for i, p in enumerate(members) if not p.get('id')}
+    rest = []
+    for m in listed:
+        person = m.get('node') and (known.get(m['node']) or graph_person(db, m['node']))
+        person = person or ({'name': m['name']} if m.get('name') else None)
+        names = {str(x).casefold() for x in (m.get('name'), person and person['name']) if x}
+        writer = next((unlinked.pop(n) for n in names if n in unlinked), None)
+        if person and person.get('id') and person['id'] not in seen and writer is not None:
+            members[writer] = person  # a writer the Graph had no link for: the source's list names their node
+            seen.add(person['id'])
+        elif person and person.get('id', person['name'].casefold()) not in seen and person['name'].casefold() not in seen:
+            seen |= {person.get('id'), person['name'].casefold()}
+            rest.append(person)
+    rest += [p for p in info.get('people') or () if p.get('id') not in seen]
+    rest.sort(key=lambda p: str(p.get('name') or '').casefold())
     return {**info, 'people': members + rest} if members or rest else info
 
 

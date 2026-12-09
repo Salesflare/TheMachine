@@ -7,6 +7,7 @@ from pathlib import Path
 import re
 import sqlite3
 
+import chat_groups
 import enrichment
 from machine.sources import live_arrival
 from machine.sources.rows import Skips
@@ -97,6 +98,29 @@ class Telegram:
             answer['data'] = (data, kind)
         return answer
 
+    def group(self, chat_id):
+        """A small group's photo and members, asked through the mirror (telegram_store.ask_group): {'photo': (bytes,
+        type) or None, 'members': [{'id', 'name', 'username'}]}, {} when it is no group the mirror reads, or {'pending':
+        True} while the mirror hasn't answered. SourceError when the mirror can't answer."""
+        if not re.fullmatch(r'-[0-9]{1,20}', str(chat_id)):
+            raise SourceError('telegram_invalid_chat')
+        self.profile()
+        import telegram_store
+        store = Path(self.account['store']).expanduser()
+        try:
+            seal = telegram_store.sealer(store, self.config.get('database'), create=False)
+            if seal is None:
+                raise SourceError('telegram_source_unavailable')
+            with contextlib.closing(telegram_store.connect(store)) as db:
+                answer = telegram_store.ask_group(db, seal, str(chat_id))
+        except (sqlite3.Error, OSError, ValueError, message_seal.SealError):
+            raise SourceError('telegram_source_unavailable') from None
+        if 'photo' in answer:
+            data = answer['photo']
+            kind = enrichment.image_type(data) if data else None
+            answer['photo'] = (data, kind) if kind and len(data) <= enrichment.PHOTO_BYTES else None
+        return answer
+
 
 def telegram_photo_asker(config):
     """ask(account id, user id) for enrichment.telegram_photos_step: the owner's own Telegram accounts only (never one
@@ -170,6 +194,8 @@ def sync_telegram(store, config, account, source=None):
                            coverage='Seven-day reread of the Telegram mirror store. Nothing here talks to Telegram.')
     checkpoint.update(mirror_last_ok=state_.get('last_ok'), flood_until=state_.get('flood_until'))
     store.commit_page(account['id'], checkpoint, events)
+    if isinstance(source, Telegram) and not account.get('shared'):  # its groups' photos and members, once a day each (chat_groups.py)
+        chat_groups.refresh('telegram', store, config, account, source, now())
     return {'mode': 'incremental', 'events': len(events), 'skipped': sum(skipped.values())}
 
 

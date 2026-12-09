@@ -26,6 +26,8 @@ How it treats the account (Telegram's terms, and the owner's account kept safe):
 - Fetches a person's small profile photo only when the app asks (`photo_asks`: people in its graph without a photo),
   only for someone in a chat it reads, one at a time with a pause, at most PHOTOS_PER_DAY a day; a flood wait pauses
   the photos until it is over, without stopping the chats.
+- Fetches a small group's photo and members only when the app asks (`group_asks`: a group it reads, at most once a
+  day each), paced like the photos, at most GROUPS_PER_DAY a day. Never the owner or a bot among the members.
 - `logout` (and a logout row from Disconnect) ends this device at Telegram and deletes the session."""
 import argparse
 import asyncio
@@ -333,6 +335,57 @@ class Mirror:
         return ts.answer_photo(self.db, self.seal, user_id, 'done' if data else 'none',
                                str(getattr(photo, 'photo_id', '') or '')[:64] or None, data or None)
 
+    async def group(self):
+        """The next group the app asked about (chat_groups.refresh_telegram): its small photo and its members, for a
+        small group it reads only, paced like the photos and within GROUPS_PER_DAY. Members are people only: never
+        the owner, never a bot. Returns the answer ('done', 'none', 'failed', 'flood') or None when there was nothing to
+        do now."""
+        if self.clock() < self.next_photo:
+            return None
+        state = ts.get_state(self.db)
+        stamp = timeutil.clock()
+        if (state.get('photos_until') or '') > stamp.isoformat(timespec='seconds'):
+            return None
+        today = stamp.strftime('%Y-%m-%d')
+        used = state.get('groups_count', 0) if state.get('groups_day') == today else 0
+        if used >= ts.GROUPS_PER_DAY:
+            return None
+        ts.old_answers_gone(self.db, (stamp - dt.timedelta(days=30)).isoformat())
+        row = self.db.execute("SELECT chat_id FROM group_asks WHERE status='queued' ORDER BY asked_at, rowid LIMIT 1").fetchone()
+        if not row:
+            return None
+        chat_id = row['chat_id']
+        read = self.db.execute("SELECT members FROM chats WHERE id=? AND kind='group' AND skipped=''", (chat_id,)).fetchone()
+        if not read or not chat_id.lstrip('-').isdigit():
+            return ts.answer_group(self.db, self.seal, chat_id, 'none')
+        self.next_photo = self.clock() + random.uniform(*PHOTO_PAUSE)
+        ts.set_state(self.db, groups_day=today, groups_count=used + 1)
+        try:
+            entity = await self.client.get_entity(int(chat_id))
+            photo = getattr(entity, 'photo', None)
+            data = None
+            if photo is not None and type(photo).__name__ != 'ChatPhotoEmpty':
+                data = await self.client.download_profile_photo(entity, file=bytes, download_big=False)
+            # A bigger group the owner opted in (telegram_include) keeps no list: a part of it would mislead.
+            small = (read['members'] or 0) <= ts.GROUP_LIMIT
+            members = [] if small else None
+            for user in await self.client.get_participants(entity, limit=ts.GROUP_LIMIT) if small else ():
+                if getattr(user, 'is_self', False) or getattr(user, 'bot', False) or getattr(user, 'deleted', False):
+                    continue
+                name = ' '.join(p for p in (getattr(user, 'first_name', None), getattr(user, 'last_name', None)) if p)
+                members.append({'id': str(getattr(user, 'id', '')), 'name': name[:200], 'username': getattr(user, 'username', None) or None})
+        except Exception as error:  # noqa: BLE001 - a group's photo is never worth stopping the chats for
+            if stop_reason(error):
+                raise
+            seconds = flood_seconds(error)
+            if seconds:  # the ask stays queued; nothing is asked until the wait is over
+                ts.set_state(self.db, photos_until=(stamp + dt.timedelta(seconds=seconds)).isoformat(timespec='seconds'))
+                return 'flood'
+            return ts.answer_group(self.db, self.seal, chat_id, 'failed')
+        forgotten = ts.forgotten(self.db)
+        members = None if members is None else [m for m in members if m['id'].isdigit() and not forgotten(m['id'])]
+        return ts.answer_group(self.db, self.seal, chat_id, 'done', data or None, members)
+
 
 def lock(store):
     handle = open(Path(ts.private_dir(store)) / ts.LOCK_NAME, 'a')
@@ -511,6 +564,7 @@ async def follow(client, mirror, refresh=REFRESH_CHATS, days=ts.BACKFILL_DAYS):
         if await mirror.outbox() == 'logout':
             return 0
         await mirror.photo()
+        await mirror.group()
         if time.monotonic() - refreshed > refresh:
             await mirror.refresh_chats()
             refreshed = time.monotonic()

@@ -20,6 +20,7 @@ import ai_access
 import browser_viewer
 import calendar_writes
 import chat_files
+import chat_groups
 import crm
 import crm_fields
 import crm_import
@@ -944,11 +945,12 @@ def make_handler(app):
             except (BrokenPipeError, ConnectionResetError):self.close_connection = True
 
         def get_api_person_photo(self, path):
-            # a looked-up photo, saved on this Machine (enrichment.photos_step), or a teammate's organization logo thumbnail,
-            # checked and drawn again here when it came (shared_graph_logos.photo)
+            # a looked-up photo, saved on this Machine (enrichment.photos_step), a teammate's organization logo thumbnail,
+            # checked and drawn again here when it came (shared_graph_logos.photo), or a chat group's own picture
+            # (chat_groups.photo)
             key = urllib.parse.parse_qs(path.query).get('p', [''])[0]
             with app.store.connect() as db:
-                found = enrichment.photo(db, key) or shared_graph_logos.photo(db, key)
+                found = enrichment.photo(db, key) or shared_graph_logos.photo(db, key) or chat_groups.photo(db, key)
             if not found:
                 self.output(404, {'error': 'Not available'})
                 return

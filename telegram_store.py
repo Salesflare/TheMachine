@@ -5,8 +5,9 @@ One folder per account (`store`), mode 700:
 - `session.sealed`: the Telegram session (Telethon's StringSession), sealed. Never logged, never in config.json.
 - `telegram.sqlite`: `state` (who is signed in, the last good contact, why it stopped), `chats` (the private chats and
   small groups it reads, and why others are skipped), `messages` (their text sealed), `outbox` (sends the owner
-  approved, and a log-out) and `photo_asks` (people's small profile photos the app asked for, sealed until the app
-  takes them). WAL, so the app reads while the mirror writes.
+  approved, and a log-out), `photo_asks` (people's small profile photos the app asked for, sealed until the app
+  takes them) and `group_asks` (a small group's photo and members, the same way). WAL, so the app reads while the
+  mirror writes.
 
 Sealing: with the Machine's message key when its database has one (message_seal.py, which a host can keep off the
 disk), else with a key of the store's own (`store.key`, mode 600). Either way a derived key, never the message key
@@ -44,11 +45,14 @@ CREATE TABLE IF NOT EXISTS outbox(id TEXT PRIMARY KEY, op TEXT NOT NULL, chat_id
   status TEXT NOT NULL DEFAULT 'queued', msg_id INTEGER, error TEXT, done_at TEXT);
 CREATE TABLE IF NOT EXISTS photo_asks(user_id TEXT PRIMARY KEY, asked_at TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'queued',
   photo_id TEXT, type TEXT, data BLOB, done_at TEXT);
+CREATE TABLE IF NOT EXISTS group_asks(chat_id TEXT PRIMARY KEY, asked_at TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'queued',
+  photo BLOB, members BLOB, done_at TEXT);
 '''
 # Profile photos: the small one (160 px) only, at most this big, like every other photo the Machine keeps
 # (enrichment.PHOTO_BYTES). The mirror answers at most PHOTOS_PER_DAY asks a day.
 PHOTO_BYTES = 200_000
 PHOTOS_PER_DAY = 50
+GROUPS_PER_DAY = 50  # group asks (a group's photo and members) the mirror answers a day
 # Why the mirror stopped, as the app shows it (state `error`)
 ERRORS = {
     'signed_out': 'Telegram signed this Machine out. Log in again to keep reading.',
@@ -206,6 +210,44 @@ def answer_photo(db, seal, user_id, status, photo_id=None, data=None):
                (status, photo_id, 'image/jpeg' if keep else None, seal.seal_bytes(keep) if keep else None, now(), str(user_id)))
     db.commit()
     return status
+
+
+def ask_group(db, seal, chat_id):
+    """The app's ask for a group's photo and members (chat_groups.refresh_telegram), on a writable connection, like
+    ask_photo: the mirror's answer once it has one, taken out of the store, else the ask is left for the mirror.
+    {'photo': bytes or None, 'members': [{'id', 'name', 'username'}]} for a group it reads, {} for one it doesn't,
+    {'pending': True} while it waits."""
+    row = db.execute('SELECT * FROM group_asks WHERE chat_id=?', (str(chat_id),)).fetchone()
+    if row is None:
+        db.execute('INSERT INTO group_asks(chat_id, asked_at) VALUES (?, ?)', (str(chat_id), now()))
+        db.commit()
+        return {'pending': True}
+    if row['status'] == 'queued':
+        return {'pending': True}
+    db.execute('DELETE FROM group_asks WHERE chat_id=?', (str(chat_id),))
+    db.commit()
+    if row['status'] != 'done':
+        return {}
+    members = json.loads(seal.open(bytes(row['members']))) if row['members'] is not None else None
+    return {'photo': seal.open_bytes(bytes(row['photo'])) if row['photo'] is not None else None,
+            'members': [m for m in members if isinstance(m, dict)] if isinstance(members, list) else None}
+
+
+def answer_group(db, seal, chat_id, status, photo=None, members=None):
+    """The mirror's answer to one group ask: 'done' with its photo (at most PHOTO_BYTES, else none) and its members,
+    both sealed here, or 'none' for a group it doesn't read. Returns the answer kept."""
+    keep = photo if status == 'done' and photo and len(photo) <= PHOTO_BYTES else None
+    listed = seal.seal(json.dumps(members)) if status == 'done' and members is not None else None
+    db.execute('UPDATE group_asks SET status=?, photo=?, members=?, done_at=? WHERE chat_id=?',
+               (status, seal.seal_bytes(keep) if keep else None, listed, now(), str(chat_id)))
+    db.commit()
+    return status
+
+
+def old_answers_gone(db, before):
+    """Answers the app never took (photo_asks, group_asks), gone after a while."""
+    db.execute("DELETE FROM photo_asks WHERE status!='queued' AND done_at<?", (before,))
+    db.execute("DELETE FROM group_asks WHERE status!='queued' AND done_at<?", (before,))
 
 
 def hold_outbox(db, reason, at):

@@ -149,6 +149,8 @@ Conversations you already belong to; it never joins channels or opens DMs. Per-c
 
 **The first import** reads where the activity is. A quick look at every conversation (a call outside that limit) shows when a direct message last had a message and when you last read each channel. Conversations active today get their last 24 hours read first, then the rest of the week, and quiet ones come last. A direct message with nothing in the window isn't read at all. Signals start within minutes; the whole first import of a large workspace still takes hours.
 
+**Channel members.** Once a day per channel or group DM with a message in the last week, inside the sync, one `conversations.members` call (the `channels:read`, `groups:read` and `mpim:read` scopes the sign-in already has; no new scope). Conversation info then lists the channel's members, not only those seen writing. A channel bigger than one page keeps no list. A refused call (a missing scope, a channel left) keeps today's list quietly and asks again the next day. Slack channels have no picture. Direct messages are never asked (`chat_groups.py`).
+
 **Several Machines on one workspace** (a team's hosted Machines, or a laptop and a server) share that one read a minute, so each reads in its own minute of a round, on the clock. The round starts at `slack_read_seconds`. When Slack refuses a read for the rate limit, the Machine takes another minute and the round grows by one (up to 10 minutes), so Machines that picked the same minute drift apart and a team of five gets a minute each. After 30 reads without a refusal it shrinks by a minute again.
 
 ### Salesflare CRM
@@ -173,6 +175,8 @@ A new notification from an app that has its own connection here (`machine/servic
 
 Reads your existing `wacli` store (`auth status`, `messages list` only, always `--read-only`), rereading the last seven days. With `wacli sync --follow --profile-picture-budget 50`, it also asks that sync for the pictures of people in your Graph, at most 50 a day ([WhatsApp pictures](intelligence.md)). New messages arrive through the `wacli sync` that `assistant connect whatsapp` sets up (or your own). When WhatsApp logs the linked device out, wacli has no session left and the source stops with `whatsapp_unlinked` until you link it again; a session on another number is `account_identity_mismatch`.
 
+**Group members.** Once a day per group with a message in the last week, inside the sync, `groups participants list --jid <group>` reads the member list wacli's sync keeps locally (no call to WhatsApp). Each member is named by their messages or the Graph, else by their number; one with only a hidden id (`@lid`) and no name is left out, and the owner always. The pinned wacli gives no group pictures (its picture lookup is for people only), so a group keeps no picture. One-to-one chats are never asked (`chat_groups.py`).
+
 **New messages within seconds (WhatsApp, Telegram and Signal).** Their helpers save each message in a local store as it arrives, so the Machine watches those stores instead of waiting for the next round (`machine/sources/live_arrival.py`). Every 3 seconds it looks at the store's database and write-ahead log (two `stat` calls); only when they changed does it open the store read-only for its newest message row (`max(rowid)`), so a mirror's heartbeat wakes nothing. A new message wakes the account's collector (`collector_wake`, as the phone app and Check now do), at most once every 10 seconds per account: a burst is read together, and one that lands mid-read is read right after. A woken read reads only from 10 minutes before the last read, not the seven days. The full seven-day reread still runs once per round (`poll_seconds`, `full_at` in the checkpoint), so edits, deletes and a message that reached the helper late with an older time come in as before. Nothing here talks to WhatsApp, Telegram or Signal, and to-dos are still decided in batches, so more reads never mean more model runs.
 
 ### Telegram chats
@@ -186,6 +190,7 @@ Reads your existing `wacli` store (`auth status`, `messages list` only, always `
 - **Sends** go through the store's outbox, keyed by the approved action, at least 20 seconds apart. A send that may have gone out is never repeated.
 - When Telegram ends the login (`telegram_logged_out`) or stops accepting the app ID (`telegram_app_blocked`), the mirror stops for good and Connections says so. It never logs in again by itself.
 - Disconnect (and `./install.sh --uninstall`) logs the device out at Telegram and deletes the store.
+- **Group photo and members:** once a day per group with a message in the last week, the app asks the mirror through the store (`group_asks`), like people's photos. The mirror fetches the group's small photo and its members (only for a group it reads, never the owner, bots or deleted accounts), paced and at most 50 groups a day, sealed until the app takes them. Private chats are never asked.
 
 ### Signal chats
 
