@@ -3,8 +3,8 @@
 // its viewBox. A line of text's center is its x-height's middle (its baseline, less half the font's x-height), not
 // its line box's; a capital's (B, I) is its cap height's. A box to type in, its placeholder's baseline from its line
 // box and the font's metrics. Each item is checked against its row's text:
-// - a chat's composer: the sparkle, the paperclip (and camera), the send arrow on the box's line of text; the send
-//   circle inset evenly in the pill (top, right, bottom) or, outside it, centered on it; the pill's sides alike
+// - a chat's composer: the send circle inset evenly in the pill (top, right, bottom) or, outside it, centered on it;
+//   the pill's sides alike (its icons and text: ink_audit.mjs)
 // - an email's compose toolbar: every tool's artwork on the B and I; the head's send arrow on the head's text
 // - a window's head: the avatar and ⋮ on the name and the line under it, as one block
 // - a list row: the avatar on the name and preview, the time's baseline on the name's, the source mark set alike
@@ -40,10 +40,10 @@ export const alignAudit=(page,where)=>page.evaluate(where=>{
  if(d){
   // a chat's composer
   const pill=d.querySelector('.reply-pill'),text=d.querySelector('#send-body');
-  if(vis(pill)&&vis(text)){const y=xmid(text),P=box(pill),bw=parseFloat(getComputedStyle(pill).borderTopWidth);
-   for(const [item,sel] of [['sparkle','#send-draft svg'],['paperclip','.reply-clip svg'],['camera','.reply-cam svg']]){const e=pill.querySelector(sel);if(vis(e))put(`composer ${item}`,ink(e).y-y)}
+  // (its icons and text on the pill's middle: ink_audit.mjs, by their pixels)
+  if(vis(pill)&&vis(text)){const P=box(pill),bw=parseFloat(getComputedStyle(pill).borderTopWidth);
    const go=d.querySelector('.reply-pill~.reply-go');
-   if(vis(go)){const G=box(go);put('composer send arrow',ink(go.querySelector('svg')).y-y);
+   if(vis(go)){const G=box(go);
     if(G.right<=P.right){const top=G.top-P.top-bw,bottom=P.bottom-bw-G.bottom,right=P.right-bw-G.right;
      put('send circle: top gap less bottom',top-bottom);put('send circle: right gap less bottom',right-bottom);
      const first=pill.querySelector('#send-draft svg');if(vis(first))put('pill sides: left gap less right',(ink(first).left+ink(first).right)/2-P.left-(P.right-(G.left+G.right)/2))}
@@ -87,5 +87,6 @@ export const alignAudit=(page,where)=>page.evaluate(where=>{
  const chips=[...document.querySelectorAll('.ib-split .ib-bar .scope-filter button')].filter(vis);
  if(chips.length>1){const [a,b]=chips.map(box);size('chip height',a.height);size('gap between chips',b.left-a.right);size('chips left gap',a.left-box(document.querySelector('#ib-list')).left)}
  return out},where);
-export const checkAlign=(rows,label)=>{const bad=rows.filter(r=>r.off!=null&&Math.abs(r.off)>TOLERANCE);
- assert.deepEqual(bad,[],`${label}: off by more than ${TOLERANCE}px ${JSON.stringify(bad)}`)};
+// (a row's own tol, the ink audit's, else TOLERANCE)
+export const checkAlign=(rows,label)=>{const bad=rows.filter(r=>r.off!=null&&Math.abs(r.off)>(r.tol??TOLERANCE));
+ assert.deepEqual(bad,[],`${label}: off by more than its tolerance (px) ${JSON.stringify(bad)}`)};

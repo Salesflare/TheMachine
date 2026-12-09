@@ -10,12 +10,12 @@
 .reply-badge .via-ico{width:12px;height:12px}
 .reply-names{display:flex;flex-direction:column;min-width:0;line-height:1.2}
 .reply-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.reply-sub{position:relative;font:400 .78rem/1.35 var(--sans);color:var(--muted);cursor:pointer}.reply-sub:hover{text-decoration:underline}
+.reply-sub{position:relative;font:400 .78rem/1.35 var(--sans);color:var(--muted);cursor:pointer}@media(hover:hover){.reply-sub:hover{text-decoration:underline}}
 .reply-pill{flex:1 1 auto;min-width:0;display:flex;align-items:flex-end;padding:0 3px;border:1px solid var(--border-strong);border-radius:23px;background:var(--surface)}
 [data-theme="dark"] .reply-pill{background:var(--sunken)}
 .reply-pill:focus-within{border-color:color-mix(in srgb,var(--mint) 70%,transparent)}
 .reply-pill .reply-draft{width:40px;height:46px;border-radius:23px}
-#send-dialog.reply-chat:not(#_):not(#_):not(#_):not(#_) .reply-pill #send-body{display:block;margin:0;min-height:44px;padding:11px 4px;border:0;border-radius:0;background:none;box-shadow:none;line-height:22px}
+#send-dialog.reply-chat:not(#_):not(#_):not(#_):not(#_) .reply-pill #send-body{display:block;margin:0;min-height:44px;padding:12.5px 4px 9.5px;border:0;border-radius:0;background:none;box-shadow:none;line-height:22px}
 #send-dialog.reply-chat .reply-pill~.reply-go{width:48px;height:48px}
 #send-dialog.reply-chat .reply-pill~.reply-go:disabled{opacity:.45}
 #send-dialog:has(.reply-kebab) #send-ctx :is(.convo-source,.email-open),#email-dialog:has(.reply-kebab) #email-content :is(.convo-source,.email-open){display:none}

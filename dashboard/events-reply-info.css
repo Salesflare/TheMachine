@@ -5,7 +5,7 @@
 @media(max-width:1339px){#conversations.ci-side:not(#_){grid-template-columns:0 minmax(0,1fr)}.ci-side>:not(#ib-pane){display:none}}
 #conv-info h3{margin:20px 18px 6px;font:600 .8rem var(--sans);color:var(--muted)}
 .ci-row{display:flex;align-items:center;gap:12px;min-height:56px;padding:6px 18px;color:inherit;text-decoration:none}.ci-row[href]:hover{background:var(--c-hover)}
-.ci-row>.org-pic{width:44px;height:44px;font-size:15px}.ci-row small{display:block;color:var(--muted)}.ci-row>span{min-width:0}.ci-row :is(b,small){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ci-todo{min-height:44px}.ci-todo::before{content:'';flex:none;box-sizing:border-box;width:18px;height:18px;margin:0 13px;border:1.5px solid var(--muted);border-radius:50%}
+.ci-row>.org-pic{width:45px;height:45px;font-size:15px}.ci-row small{display:block;color:var(--muted)}.ci-row>span{min-width:0}.ci-row :is(b,small){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ci-todo{min-height:44px}.ci-todo::before{content:'';flex:none;box-sizing:border-box;width:19px;height:19px;margin:0 13px;border:1.5px solid var(--muted);border-radius:50%}
 .ci-done .ci-todo::before{background:var(--muted)}.ci-done b{font-weight:400;color:var(--muted)}
 #conv-info [data-ci-done]{min-height:0;margin:2px 0 0;padding:8px 18px 8px 74px;border:0;background:none;color:var(--muted)}

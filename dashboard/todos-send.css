@@ -198,6 +198,9 @@
 .send-body{margin:0 0 10px;padding:12px 14px;border:1px solid var(--border);border-radius:12px;background:var(--sunken);font-size:.98rem;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--text)}.send-body .sig{color:var(--faint)}
 .send-body.code{font:.78rem/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre;overflow:auto;max-height:55vh}
 #send-dialog #send-editor label{color:var(--faint)}#send-dialog #send-editor :is(input,textarea){background:var(--sunken);border-color:var(--border);border-radius:10px;font-size:.98rem;line-height:1.55;color:var(--text)}
+/* A chat's message box (events-reply-chat.js replyChat): its sparkle and paperclip on the text's capitals' middle,
+   measured (tests/ink_audit.mjs); here, as the reply window's own parts have no bytes to spare */
+.reply-pill svg{translate:0 -.67px}.reply-pill textarea{translate:0 -.33px}
 /* The email editor (mailRich): the text as it will look, a small toolbar over it; the same box as the preview */
 .mail-edit{display:grid;gap:6px;margin:0 0 10px}.mail-label{color:var(--faint);font-size:.85rem}
 .mail-tools{display:flex;gap:2px;padding:3px;border-radius:var(--r-sm);background:var(--sunken);width:max-content;max-width:100%}.mail-tools button{min-height:32px;min-width:32px;padding:0 8px;border:0;border-radius:6px;background:transparent;color:var(--muted);box-shadow:none;display:inline-flex;align-items:center;justify-content:center;font:600 .95rem/1 var(--sans);cursor:pointer}.mail-tools button i{font-family:Georgia,serif}.mail-tools :is(b,i){display:block;text-box:trim-both cap alphabetic}.mail-tools svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.mail-tools svg circle{fill:currentColor;stroke:none}.mail-tools svg .fill{stroke-width:1.2}
