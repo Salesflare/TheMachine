@@ -3,49 +3,64 @@ title: LinkedIn
 area: connections
 summary: Deine LinkedIn-Nachrichten, gelesen im eigenen angemeldeten Browser deiner Machine. Antworten werden erst nach deiner Freigabe gesendet.
 covers: connector:linkedin
-code: connectors/linkedin.py, integrations/linkedin_inbox.py, linkedin_connections.py
+code: connectors/linkedin.py, integrations/linkedin_inbox.py, linkedin_connections.py, linkedin_welcome.py
 site: Connect, More sources, Remove
-translated: bc67fbc21c77a97a
+translated: 39e672638573ec11
 ---
-## Was gelesen wird
+## Was sie liest
 
-Deine LinkedIn-Nachrichten. Deine Machine liest sie in ihrem eigenen Browser, in dem sie als du angemeldet ist, ab und zu während des Tages. Sie markiert nichts als gelesen. Auch Antworten in archivierten Unterhaltungen und Nachrichtenanfragen werden gelesen. Spam bleibt außen vor.
+Deine LinkedIn-Nachrichten. Deine Machine liest sie gelegentlich während deiner Wachzeit in ihrem eigenen Browser, in dem du angemeldet bist. Sie markiert nichts als gelesen. Auch Antworten in archivierten Unterhaltungen und Nachrichtenanfragen werden erfasst. Spam bleibt außen vor.
 
-## Titel und Unternehmen
+## Positionen und Unternehmen
 
-Deine Machine hält auch die Titel und Unternehmen deiner LinkedIn-Verbindungen aktuell, sofern diese Personen bereits in deinem Graph sind. Dafür nutzt sie deine Kontaktliste. Sie öffnet keine Profile und fügt keine neuen Personen hinzu. Wenn sich der Titel oder das Unternehmen einer Person ändert, wird das in ihrem Verlauf angezeigt, zum Beispiel: „Jetzt Head of Sales bei Acme, zuvor Sales Lead bei Acme“.
+Außerdem hält sie die Positionen und Unternehmen deiner LinkedIn-Kontakte aus deiner Kontaktliste auf dem neuesten Stand, sofern sie bereits in deinem Graph sind. Sie öffnet keine Profile und fügt keine neuen Personen hinzu. Wenn sich die Position oder das Unternehmen einer Person ändert, wird das in ihrer Chronik angezeigt, zum Beispiel: „Jetzt Head of Sales bei Acme, vorher Sales Lead bei Acme“.
 
-Der Titel stammt aus der Profilüberschrift, zum Beispiel „Head of Sales bei Acme“ oder „VP Sales and Strategy“, niemals aus einem Slogan. Deine Machine findet Personen über den Link zu ihrem Profil oder anhand ihres Namens und Unternehmens. Wenn es kein Unternehmen zum Abgleichen gibt, reicht ein vollständiger Name, den nur eine Person in deinem Graph hat. Auf der jeweiligen Seite siehst du auch, seit wann ihr verbunden seid.
+Die Position stammt aus der Überschrift im Profil, zum Beispiel „Head of Sales bei Acme“ oder „VP Sales and Strategy“, und ist nie ein Slogan. Die Person wird über den Profillink oder anhand des Namens und Unternehmens gefunden. Wenn kein Unternehmen zum Abgleichen vorhanden ist, reicht ein vollständiger Name, den nur eine Person in deinem Graph hat. Auf ihrer Seite wird auch angezeigt, seit wann ihr verbunden seid.
 
-Deine Machine liest sehr langsam: eine Seite nach der anderen, mit mehreren Minuten Abstand und nur einige Dutzend Seiten pro Tag, ausschließlich tagsüber. Bei etwa 3.000 Verbindungen dauert es ungefähr vier Tage. Wenn LinkedIn sich querstellt, wartet deine Machine bis zum nächsten Tag.
+Sie liest sehr langsam: eine Seite nach der anderen, mit mehreren Minuten Abstand, ein paar Dutzend Seiten am Tag und nur tagsüber. Für etwa 3.000 Kontakte braucht sie ungefähr vier Tage. Wenn LinkedIn sie ausbremst, wartet sie bis zum nächsten Tag.
 
-## Was gesendet werden kann
+## Was sie senden kann
 
-Eine Antwort auf eine Nachricht oder eine neue Nachricht an ein Profil, das du nennst. Gesendet wird nur, wenn du die Aufgabe freigibst. Bis dahin wird nur ein Entwurf erstellt.
+Eine Antwort auf eine Nachricht oder eine neue Nachricht an ein Profil, das du angibst, und erst, nachdem du sie bei der Aufgabe freigegeben hast. Bis dahin erstellt sie nur Entwürfe. Die einzige Ausnahme ist die folgende LinkedIn-Begrüßung, sobald du ihre Texte freigegeben hast.
 
 LinkedIn bietet keine offizielle Möglichkeit dafür. Das Lesen und gelegentliche Senden einer von dir freigegebenen Nachricht führen sehr wahrscheinlich zu keinen Problemen. Massenhaftes oder automatisiertes Senden kann dazu führen, dass ein Konto gesperrt wird.
 
+## LinkedIn-Begrüßung
+
+Noch nicht auf jeder Machine verfügbar. Sie begrüßt Personen, die eine deiner Verbindungen hinzufügt, ähnlich wie bei einem Anmeldeschritt in Zapier: zuerst eine Kontaktanfrage mit einer Notiz, dann zwei Stunden nach der Annahme eine Nachricht und drei Tage später eine weitere.
+
+1. Drücke auf der LinkedIn-Karte unter **Verbindungen** auf **Einrichten**.
+2. Verfasse die Notiz und die beiden Nachrichten. Setze first_name in geschweifte Klammern an die Stelle des Vornamens. Sonst ändert sich nichts.
+3. Lege fest, wie viele Einladungen pro Tag gesendet werden sollen, und wähle den Schlüssel, mit dem Personen hinzugefügt werden (**Einstellungen**, **Apps**, **Schlüssel hinzufügen**, mit „Lesen und Bearbeiten“).
+4. Drücke auf **Genehmigen und aktivieren**.
+
+Danach sendet sie diese Nachrichten selbstständig während deiner Arbeitszeiten. Sie überspringt Personen, mit denen du bereits verbunden bist oder denen du schon eine Einladung geschickt hast. Außerdem hört sie bei einer Person auf, wenn diese dir schreibt oder ihr Profil einen anderen Namen hat. Jede Einladung und Nachricht wird unter „Aktivität“ angezeigt.
+
+Wenn du einen Text änderst, wird die Funktion pausiert, bis du ihn erneut freigibst. Auch „Vorsicht“ pausiert sie. Dasselbe passiert, wenn LinkedIn deine Machine abmeldet oder eine Sicherheitsprüfung verlangt. Auf der Karte steht der Grund. Dort findest du auch **Pausieren** und **Stoppen**.
+
+Der Schlüssel startet die Funktion für jemanden mit dem Tool `start_linkedin_welcome` und übergibt `name` und `linkedin_url`.
+
 ## Verbinden
 
-1. Öffne im Dashboard **Verbindungen** und dann **Chat**. Wähle LinkedIn aus.
-2. Wähle **Arbeit** (mit dem Unternehmen) oder **Privat** und drücke **Verbinden**.
-3. Drücke **Bei LinkedIn anmelden** und melde dich im Browser deiner Machine an. Sobald du angemeldet bist, wird die Verbindung automatisch hergestellt.
+1. Öffne im Dashboard **Verbindungen**, dann **Chat**, und wähle LinkedIn.
+2. Wähle **Arbeit** (mit dem zugehörigen Unternehmen) oder **Privat** und drücke dann auf **Verbinden**.
+3. Drücke auf **Bei LinkedIn anmelden** und melde dich im Browser deiner Machine an. Sobald du angemeldet bist, wird die Verbindung automatisch hergestellt.
 
-Auf einer gehosteten Machine kannst du auch die Einrichtungsseite unter app.themachine.computer/setup verwenden: Gehe zu **Weitere Quellen**, öffne LinkedIn und melde dich an, wenn du dazu aufgefordert wirst. Drücke anschließend **Verbinden**. Auf deinem eigenen Computer erledigt `assistant connect linkedin` dasselbe im Terminal.
+Bei einer gehosteten Machine funktioniert auch deine Einrichtungsseite unter app.themachine.computer/setup: Öffne **Weitere Quellen**, wähle LinkedIn und melde dich an, wenn du dazu aufgefordert wirst. Drücke dann auf **Verbinden**. Auf deinem eigenen Computer erledigt `assistant connect linkedin` dasselbe im Terminal.
 
 Für ein zweites LinkedIn-Konto wird ein eigener Browser verwendet. Wenn LinkedIn deine Machine abmeldet, lies den Artikel [Von einer Website abgemeldet](signed-out.md).
 
-## Wenn LinkedIn einen Code anfordert
+## Wenn LinkedIn einen Code verlangt
 
-Wenn deine Machine sich zum ersten Mal anmeldet, schickt LinkedIn häufig einen Code per E-Mail. Gib ihn im Anmeldedialog unter **Code** ein und drücke **Anmelden**. Während du den Code eingibst, bleibt die Seite geöffnet.
+Wenn sich deine Machine zum ersten Mal anmeldet, schickt LinkedIn oft einen Code per E-Mail. Gib ihn im Anmeldedialog unter **Code** ein und drücke auf **Anmelden**. Die Seite bleibt während der Eingabe geöffnet.
 
-Wenn LinkedIn wieder zum Anfang zurückkehrt oder nach zwei Minuten nichts passiert, warte eine Minute und drücke **Erneut versuchen**. Wenn LinkedIn eine Roboterprüfung anzeigt, schließe sie im Browser deiner Machine ab.
+Wenn LinkedIn wieder zum Anfang zurückkehrt oder zwei Minuten lang nichts passiert, warte eine Minute und drücke auf **Erneut versuchen**. Wenn LinkedIn eine Roboterprüfung anzeigt, schließe sie im Browser deiner Machine ab.
 
-## Verbindung entfernen
+## Verbindung trennen
 
-- Im Dashboard: Öffne **Verbindungen**, wähle LinkedIn und dann **Details** und drücke **Trennen**. Deine Machine liest dann keine Nachrichten mehr. Bereits übernommene Inhalte bleiben erhalten.
-- Auf einer gehosteten Machine kannst du auf der Einrichtungsseite auch neben LinkedIn auf **Entfernen** drücken.
+- Im Dashboard: Öffne **Verbindungen**, wähle LinkedIn und dann **Details** und drücke auf **Trennen**. Die Nachrichten werden nicht mehr gelesen. Bereits übernommene Inhalte bleiben erhalten.
+- Bei einer gehosteten Machine kannst du LinkedIn auch über **Entfernen** neben dem Eintrag auf deiner Einrichtungsseite entfernen.
 
 ## Bei LinkedIn abmelden
 
-Öffne bei LinkedIn **Einstellungen**, **Anmelden und Sicherheit** und **Wo du angemeldet bist**. Melde dort die Sitzung des Browsers deiner Machine ab.
+Öffne in LinkedIn „Einstellungen“, „Anmelden und Sicherheit“ und „Wo du angemeldet bist“. Melde dort die Sitzung des Browsers deiner Machine ab.
