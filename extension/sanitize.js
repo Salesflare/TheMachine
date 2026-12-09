@@ -78,15 +78,21 @@
     return Array.from(String(text || '')).slice(0, n).join('');
   }
 
-  // A path or parameter name as it reads: percent-decoded (up to three times, only while every % is well formed and the
-  // bytes are UTF-8), NFKC-normalized and in lower case
+  // A path or parameter name as it reads, in lower case: for matching names. A key check takes unescaped's (lowercase
+  // hides a mixed-case key)
   function decoded(part) {
+    return unescaped(part).toLowerCase();
+  }
+
+  // A part as it reads, its case kept: percent-decoded (up to three times, only while every % is well formed and the
+  // bytes are UTF-8) and NFKC-normalized
+  function unescaped(part) {
     let text = String(part || '');
     for (let i = 0; i < 3 && text.includes('%'); i++) {
       if (!/^(?:[^%]|%[0-9A-Fa-f]{2})*$/.test(text)) break;
       try { text = decodeURIComponent(text); } catch (e) { break; }
     }
-    return text.normalize('NFKC').toLowerCase();
+    return text.normalize('NFKC');
   }
 
   function encodeParams(pairs) {
@@ -161,7 +167,7 @@
     return ONE_TIME_CODE.test(words) ? '' : cut(words, TITLE_MAX);
   }
 
-  const api = {clean, title, cut, decoded, tokenLike, domainOf, underDomain, SENSITIVE_DOMAINS, TITLE_MAX};
+  const api = {clean, title, cut, decoded, unescaped, tokenLike, domainOf, underDomain, SENSITIVE_DOMAINS, TITLE_MAX};
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.Sanitize = api;
 })(typeof self !== 'undefined' ? self : this);

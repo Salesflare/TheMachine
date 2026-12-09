@@ -32,7 +32,13 @@ def token_like(part):
 
 
 def decoded(part):
-    """A path or query part as it reads (extension/sanitize.js decoded, the same steps)."""
+    """A path or query part as it reads, lowercased: for matching names (extension/sanitize.js decoded, the same steps).
+    A key check takes unescaped's: lowercase hides a mixed-case key."""
+    return unescaped(part).lower()
+
+
+def unescaped(part):
+    """A path or query part as it reads, its case kept (extension/sanitize.js unescaped, the same steps)."""
     text = str(part or '')
     for _ in range(3):
         if '%' not in text or not re.fullmatch(r'(?:[^%]|%[0-9A-Fa-f]{2})*', text):
@@ -41,7 +47,7 @@ def decoded(part):
             text = urllib.parse.unquote(text, errors='strict')
         except UnicodeDecodeError:
             break
-    return unicodedata.normalize('NFKC', text).lower()
+    return unicodedata.normalize('NFKC', text)
 
 
 def words(text):

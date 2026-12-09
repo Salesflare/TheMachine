@@ -150,6 +150,30 @@
    "https://files.example/download?page=2"
   ],
   [
+   "https://app.example/a?q=AbCdEfGhIjKlMnOpQrStUvWx&page=2",
+   "https://app.example/a?q=&page=2"
+  ],
+  [
+   "https://app.example/a?q=%41bCdEfGhIjKlMnOpQrStUvWx",
+   "https://app.example/a?q="
+  ],
+  [
+   "https://app.example/a/AbCdEfGhIjKlMnOpQrStUvWx/b",
+   "https://app.example/a/"
+  ],
+  [
+   "https://app.example/a/%41bCdEfGhIjKlMnOpQrStUvWx/b",
+   "https://app.example/a/"
+  ],
+  [
+   "https://app.example/a?AbCdEfGhIjKlMnOpQrStUvWx&page=2",
+   "https://app.example/a?page=2"
+  ],
+  [
+   "https://app.example/a?q=Lamp+Review&page=2",
+   "https://app.example/a?q=Lamp+Review&page=2"
+  ],
+  [
    "https://app.example/list?Page=3&sort=new&id=FIXTURE",
    "https://app.example/list?Page=3&sort=new&id="
   ],

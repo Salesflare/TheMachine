@@ -45,7 +45,7 @@ from pathlib import Path
 
 from browser_viewer import ws_accept, ws_frame, ws_read
 from machine.config import LOG
-from machine.url_keys import decoded, sensitive_route, token_like
+from machine.url_keys import decoded, sensitive_route, token_like, unescaped
 
 LAYER = 0
 
@@ -108,13 +108,13 @@ LINK = '[link]'  # an address that doesn't read one way only
 
 
 def _key_part(part):
-    return token_like(part) or token_like(decoded(part))
+    return token_like(part) or token_like(unescaped(part))  # case kept: lowercase hides a mixed-case key
 
 
 def _query_value(key, value):
     """A query value that may cross: under a name the table keeps, never an address, a path or a key."""
-    plain = decoded(value)
-    return decoded(key).lower() in SCHEMA['query_values'] and not token_like(plain) and not re.search(r'[/\\:@]', plain)
+    plain = unescaped(value)  # case kept for the key check; lowercase only to match the name
+    return decoded(key) in SCHEMA['query_values'] and not _key_part(value) and not re.search(r'[/\\:@]', plain)
 
 
 _C0 = ''.join(map(chr, range(33)))
