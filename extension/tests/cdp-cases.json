@@ -3,7 +3,7 @@
  "urls": [
   [
    "https://app.example/a?q=hello&page=2#top",
-   "https://app.example/a?q=hello&page=2#top"
+   "https://app.example/a?q=hello&page=2"
   ],
   [
    "https://app.example/cb#access_token=FIXTURE&x=1",
@@ -59,7 +59,7 @@
   ],
   [
    "#section-2",
-   "#section-2"
+   ""
   ],
   [
    "mailto:person@example.com",
@@ -160,44 +160,22 @@
   [
    "https://app.example/s",
    "https://app.example/s"
-  ]
- ],
- "texts": [
-  [
-   "Open /share?signature=FIXTURE now",
-   "Open [link] now"
   ],
   [
-   "Leave for https://app.example/r/x?code=FIXTURE?",
-   "Leave for https://app.example"
+   "https://docs.example/#/share/FIXTURE",
+   "https://docs.example/"
   ],
   [
-   "Load //cdn.example/x.png?sig=FIXTURE.",
-   "Load //cdn.example"
+   "https://docs.example\\share\\FIXTURE",
+   "https://docs.example/share/"
   ],
   [
-   "See files.example/s/FIXTURE, then ./r/FIXTURE or ../FIXTURE",
-   "See files.example then [link] or [link]"
+   " https://docs.example/s\t/FIXTURE\n",
+   "https://docs.example/s/"
   ],
   [
-   "download?token=FIXTURE",
-   "[link]"
-  ],
-  [
-   "https://u:FIXTURE@h.example:8443/x",
-   "https://h.example:8443"
-  ],
-  [
-   "and/or 1/2 50 / 3",
-   "and/or 1/2 50 / 3"
-  ],
-  [
-   "Error at x.js:1:2",
-   "Error at x.js:1:2"
-  ],
-  [
-   "mailto:person@example.com",
-   "mailto:person@example.com"
+   "/\\docs.example\\d\\FIXTURE",
+   "//docs.example/d/"
   ]
  ],
  "events": [
@@ -521,17 +499,17 @@
    "method": "Page.javascriptDialogOpening",
    "params": {
     "url": "https://app.example/x?token=FIXTURE",
-    "message": "Leave for https://app.example/r/x?code=FIXTURE, //cdn.example/k?sig=FIXTURE or /share?signature=FIXTURE?",
+    "message": "Leave this page? Changes you made may not be saved.",
     "type": "confirm",
     "hasBrowserHandler": true,
-    "defaultPrompt": "files.example/s/FIXTURE"
+    "defaultPrompt": "Draft 2"
    },
    "shown": {
     "url": "https://app.example/x?token=",
-    "message": "Leave for https://app.example //cdn.example or [link]",
+    "message": "Leave this page? Changes you made may not be saved.",
     "type": "confirm",
     "hasBrowserHandler": true,
-    "defaultPrompt": "files.example"
+    "defaultPrompt": "Draft 2"
    }
   },
   {

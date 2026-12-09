@@ -408,6 +408,49 @@ class Switch(Base):
                 break
             time.sleep(0.02)
         self.assertIn({'type': 'prefer', 'prefer': 'computer'}, ext.calls)
+
+    def test_a_borrow_is_bound_to_its_chrome_connection_stop_or_another_chrome_ends_it(self):
+        settle = lambda: time.sleep(bc.RUN_LOOK + 0.05)
+        a = self.extension(prefer='machine', tabs=(7,))
+        self.assertTrue(bc.borrow('task-1', lambda: 'running'))
+        settle()
+        self.assertTrue(bc.borrowed())
+        wait_for = lambda message: next((True for _ in range(100) if message in a.calls or time.sleep(0.02)), False)
+        self.assertTrue(wait_for({'type': 'grant', 'active': True}), a.calls)
+        # Chrome A stops: the borrow ends for good, also after Let it browse here
+        a.send({'type': 'state', 'prefer': 'machine', 'stopped': True})
+        for _ in range(100):
+            if not bc.borrowing():
+                break
+            time.sleep(0.02)
+        self.assertEqual(bc.borrowing(), set())
+        self.assertTrue(wait_for({'type': 'grant', 'active': False}), 'Stop ends the grant in the extension: its tabs close')
+        a.send({'type': 'state', 'prefer': 'machine', 'stopped': False})
+        settle()
+        self.assertFalse(bc.borrowed())
+        # Chrome B connects with Prefer my Machine: the retry never moves to it without another click
+        self.assertTrue(bc.borrow('task-2', lambda: 'running'))
+        b = self.extension(prefer='machine', tabs=(8,))
+        self.assertIs(bc.connected() is not None, True)
+        settle()
+        self.assertFalse(bc.borrowed())
+        self.assertEqual((bc.borrowing(), bc.use_computer()), (set(), False))
+        self.assertEqual(self.http('/json/version')[1]['own'], True)
+        # Stopped, gone or revoked: nothing to borrow with
+        b.send({'type': 'state', 'prefer': 'machine', 'stopped': True})
+        for _ in range(100):
+            if bc.connected().stopped:
+                break
+            time.sleep(0.02)
+        self.assertFalse(bc.borrow('task-3', lambda: 'running'))
+        b.send({'type': 'state', 'prefer': 'machine', 'stopped': False})
+        for _ in range(100):
+            if not bc.connected().stopped:
+                break
+            time.sleep(0.02)
+        self.assertTrue(bc.borrow('task-4', lambda: 'running'))
+        bc.revoked('device')
+        self.assertEqual(bc.borrowing(), set())
         self.assertFalse(bc.set_prefer('anything', 'device'))
 
     def test_a_quiet_connection_to_the_other_browser_closes(self):
@@ -506,8 +549,6 @@ class Guards(Base):
         cases = json.loads((Path(bc.__file__).resolve().parent.parent / 'extension/tests/cdp-cases.json').read_text())
         for url, shown in cases['urls']:
             self.assertEqual(bc.shown_url(url), shown, url)
-        for text, shown in cases['texts']:
-            self.assertEqual(bc.shown_text(text), shown, text)
         for case in cases['events']:
             self.assertEqual(bc.event_params(case['method'], case['params']), case['shown'], case['method'])
         for case in cases['results']:
@@ -516,7 +557,7 @@ class Guards(Base):
             self.assertEqual(bc.sent_params(case['method'], case['params']), case['sent'], case['method'])
         for method in cases['refused']:
             self.assertFalse(bc.allowed(method), method)
-        self.assertNotIn('FIXTURE', json.dumps([c['shown'] for c in cases['events'] + cases['results']] + [u[1] for u in cases['urls'] + cases['texts']]))
+        self.assertNotIn('FIXTURE', json.dumps([c['shown'] for c in cases['events'] + cases['results']] + [u[1] for u in cases['urls']]))
         # Every command names its params; one the table doesn't name sends none (never all of them)
         self.assertEqual(set(bc.SCHEMA['params']), set(bc.SCHEMA['commands']))
         self.assertEqual(bc.sent_params('Page.unlisted', {'url': 'https://a.example/'}), {})
@@ -668,6 +709,9 @@ class Borrowing(unittest.TestCase):
         bc.can_borrow = lambda: True
         self.addCleanup(setattr, bc, 'can_borrow', original)
         from machine.owner_error import OwnerError
+        live = types.SimpleNamespace(stopped=False, prefer='machine', gone=threading.Event(), grant=lambda on: None)  # the Chrome connected now
+        bc._ext[0] = live
+        self.addCleanup(bc._ext.__setitem__, 0, None)
         offer = lambda task: app_browser.BrowserApp.signin_refused(runner, task)
         click = lambda task, token: app_browser.BrowserApp.borrow_on_click(runner, task, token)
         runner.signin_watch_done = lambda job: app_browser.BrowserApp.signin_watch_done(runner, job)
@@ -699,6 +743,15 @@ class Borrowing(unittest.TestCase):
             click('s2', 'not-the-offer')
         with self.assertRaises(OwnerError):
             click('s1', token)
+        # The refusal tab closed or moved on after the offer: the click borrows nothing, and the offer is gone
+        tabs[1]['url'] = 'https://accounts.google.com/v3/signin/identifier'
+        with self.assertRaises(OwnerError):
+            click('s2', token)
+        self.assertEqual((asked, bc.borrowing()), ([], set()))
+        tabs[1]['url'] = 'https://accounts.google.com/v3/signin/rejected?continue=x'
+        self.assertIsNone(offer('s2'))
+        runner.signin_created = {'s2': {'job': 'j2', 'tab': 'T2', 'tried': True}}
+        token = offer('s2')
         # Not while another run is going (the offer stays for the click after)
         with store.connect() as db:
             db.execute("INSERT INTO preparations(suggestion_id,decision_id,job_id,status,created_at,updated_at) VALUES('s3','ds3','j3','running','x','x')")
@@ -723,7 +776,9 @@ class Borrowing(unittest.TestCase):
         with store.connect() as db:
             db.execute("UPDATE preparations SET job_id='j2c',status='running' WHERE suggestion_id='s2'")
         self.assertEqual(app_browser.BrowserApp.borrow_run(runner, 's2'), 'over')  # another run replaced it
+        bc._ext[0] = None
         bc.reset()
+        bc._ext[0] = live
         # The owner's own Try again got in first: the blocked run moved on, so the click borrows nothing
         with store.connect() as db:
             db.execute("UPDATE preparations SET decision_id='dj2',job_id='j2',status='blocked' WHERE suggestion_id='s2'")

@@ -14,7 +14,9 @@ it first). JSON text frames:
 - from the extension: hello {prefer, stopped, version, product, ua, tabs}, state {prefer, stopped}, reply {id, result |
   error}, event {tab, method, params}, tab {tab, info}, gone {tab}, ping (every PING_EVERY s; DEAD s without a frame
   ends it). A tab's info: {targetId, url, title}.
-- to it: call {id, op: open | close | activate | cdp, args}, pong, prefer {prefer} (the Connections card), bye {reason}.
+- to it: call {id, op: open | close | activate | cdp, args}, pong, prefer {prefer} (the Connections card), grant {active}
+  (a borrow bound to this connection began or ended: with Prefer my Machine the extension acts only while one is
+  active, and closes its tabs when it ends), bye {reason}.
 
 The owner's choice, `prefer` (Browse with, in the extension and on the card): 'computer' uses their Chrome whenever it
 is connected and not stopped; 'machine' keeps to the Machine's own browser and borrows theirs only for a task the owner
@@ -104,42 +106,13 @@ def _key_part(part):
     return token_like(part) or token_like(decoded(part))
 
 
-def _secret_fragment(text):
-    """A fragment that carries a value (#access_token=...), a key or a sign-in route (#/reset/...)."""
-    return '=' in text or any(_key_part(p) for p in text.split('/')) or sensitive_route('/' + text.lstrip('!/'))
-
-
 def _query_value(key, value):
     """A query value that may cross: under a name the table keeps, never an address, a path or a key."""
     plain = decoded(value)
     return decoded(key).lower() in SCHEMA['query_values'] and not token_like(plain) and not re.search(r'[/\\:@]', plain)
 
 
-_IN_TEXT = re.compile(r'(?P<full>[A-Za-z][A-Za-z0-9+.-]*://[^\s"\'<>`]*)'  # https://host/...
-                      r'|(?P<bare>(?<![\w:/])//[^\s"\'<>`/?#]+[^\s"\'<>`]*)'  # //host/...
-                      r'|(?P<host>(?<![\w.@/-])[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+(?::\d+)?[/?#][^\s"\'<>`]*)'  # host.example/...
-                      r'|(?<![\w.:/~%-])\.{0,2}/[^\s"\'<>`]+'  # /path?..., ./path, ../path
-                      r'|[^\s"\'<>`]*\?[^\s"\'<>`]*=[^\s"\'<>`]*')  # path?key=value
-
-
-def _origin(m):
-    if m['full']:
-        scheme, _, rest = m['full'].partition('://')
-        if scheme.lower() not in WEB:
-            return shown_url(m['full'])
-        return scheme.lower() + '://' + re.split(r'[/?#]', rest, maxsplit=1)[0].rpartition('@')[2]
-    if m['bare']:
-        return '//' + re.split(r'[/?#]', m['bare'][2:], maxsplit=1)[0].rpartition('@')[2]
-    if m['host']:
-        return re.split(r'[/?#]', m['host'], maxsplit=1)[0]
-    return '[link]'
-
-
-def shown_text(text):
-    """A message as it may cross (a dialog's, an error's: free text), extension/control.js shownText, the same rules:
-    no key is looked for in it. Every address in it, absolute (https://host/...), scheme-relative (//host/...), a bare
-    host with a path, or relative (/path, ./path, path?key=value), goes as its site only, or as [link] when it has none."""
-    return _IN_TEXT.sub(_origin, text)
+_C0 = ''.join(map(chr, range(33)))
 
 
 def shown_url(url):
@@ -147,11 +120,12 @@ def shown_url(url):
     cdp-cases.json): where it is, never the keys that open it. Absolute, scheme-relative (//host/...) and relative
     (/path, path) alike. No user or password; of the query only the names, but a value the table keeps (query_values:
     a search's words, a page number) that holds no address, path or key (a return address, ?next=%2Fr%2F..., never
-    crosses), and a bare key goes; a fragment with a value, a key or a sign-in route in it goes. A path part that looks like a key ends the address there, and so does any part after a share route
-    (share_routes: /s/, /share/, /d/, /invite/), whatever its length; a sign-in, reset, invite or payment route
+    crosses), and a bare key goes; never a fragment. A path part that looks like a key ends the address there, and so
+    does any part after a share route (share_routes: /s/, /share/, /d/, /invite/), whatever its length; a sign-in, reset, invite or payment route
     (sensitive_route) shows only its site. Of any other scheme only its name (data:, mailto:, javascript:), but
     about:blank and about:srcdoc; a blob: address by the one inside it."""
-    text = ('' if url is None else str(url)).strip()
+    # as the WHATWG URL parser reads it first: tabs and newlines anywhere gone, controls and spaces trimmed, and \ as /
+    text = re.sub(r'[\t\n\r]', '', '' if url is None else str(url)).strip(_C0).replace('\\', '/')
     found = _SCHEME.match(text)
     name = found[1].lower() if found else ''
     if name == 'about':
@@ -179,7 +153,7 @@ def shown_url(url):
             continue
         kept.append(key + '=' + (value if _query_value(key, value) else ''))
     query = '&'.join(kept)
-    return site + path + ('?' + query if query else '') + ('#' + fragment if fragment and not _secret_fragment(fragment) else '')
+    return site + path + ('?' + query if query else '')  # never a fragment: it can hold a route with a key (#/share/...)
 
 
 def _shown_attribute(name, value):
@@ -218,10 +192,10 @@ def shaped(kind, value):
         return shaped(SCHEMA['defs'][kind[1:]], value) if kind[1:] in SCHEMA['defs'] else _DROP
     if kind == 'url':
         return shown_url(value) if isinstance(value, str) else _DROP
-    if kind == 'text':
-        return shown_text(value) if isinstance(value, str) else _DROP
-    if kind == 'fragment':
-        return ('' if _secret_fragment(value[1:] if value.startswith('#') else value) else value) if isinstance(value, str) else _DROP
+    if kind == 'text':  # page content (a title, a dialog's message, an error): as it is, like what a script reads
+        return value if isinstance(value, str) else _DROP
+    if kind == 'fragment':  # never: a fragment can hold a route with a key (#/share/...)
+        return '' if isinstance(value, str) else _DROP
     if kind == 'headers' and isinstance(value, list):
         return [{'name': h['name'], 'value': h['value']} for h in value if isinstance(h, dict) and str(h.get('name')).lower() in SCHEMA['headers']
                 and isinstance(h.get('value'), str)]
@@ -330,6 +304,17 @@ class Extension:
         self.prefer, self.stopped, self.hello, self.private = 'computer', False, {}, False
         self.gone = threading.Event()
         self.checked = clock()
+        self.granted = False  # what it was last told of a borrow (grant)
+
+    def grant(self, active):
+        """Tells the extension a borrow bound to it began or ended, once per change."""
+        if active == self.granted or self.gone.is_set():
+            return
+        self.granted = active
+        try:
+            self.send({'type': 'grant', 'active': active})
+        except OSError:
+            pass
 
     def send(self, message):
         data = ws_frame(json.dumps(message, separators=(',', ':')).encode(), 1)
@@ -391,6 +376,7 @@ class Extension:
         DevTools connections that used it), so nothing a waiting call's failure sets off can still reach that Chrome;
         then its calls fail. No goodbye: a write could wait; the extension hears why when it tries again."""
         self.gone.set()
+        _end_borrows(self)
         _shut(self.conn)
         _reroute(urgent=True)
         self.end()
@@ -507,7 +493,8 @@ class Extension:
         elif kind == 'state':
             before = self.prefer
             self.take_state(message)
-            _reroute(urgent=self.prefer != before)  # Browse with changed: the other browser from the next step
+            ended = _end_borrows(self) if self.stopped else []  # Stop: for good, also after Let it browse here
+            _reroute(urgent=self.prefer != before or bool(ended))  # Browse with changed: the other browser from the next step
 
     def bye(self, reason):
         try:
@@ -564,6 +551,7 @@ def _connected(ext):
     with _lock:
         old, _ext[0] = _ext[0], ext
     if old is not None and old is not ext:
+        _end_borrows(old)
         old.bye('replaced')  # the newest computer's Chrome: one at a time
         _shut(old.conn)
     LOG.info('browser control: a Chrome connected (prefer=%s stopped=%s)', ext.prefer, ext.stopped)
@@ -575,6 +563,7 @@ def _went(ext):
         if _ext[0] is not ext:
             return
         _ext[0] = None
+    _end_borrows(ext)
     LOG.info('browser control: the Chrome went')
     _reroute()
 
@@ -604,7 +593,10 @@ RUN_LOOK = 1.0  # seconds a borrowing run's state is taken as known
 
 def borrowed(clock=time.monotonic):
     """A borrowing task's run is going now: only then does the owner's Chrome stand in (a run still waiting to start
-    changes nothing). A borrow whose run ended, was canceled or replaced, or whose time ran out, ends here."""
+    changes nothing). A borrow whose run ended, was canceled or replaced, or whose time ran out, ends here, and so does
+    one whose Chrome connection isn't the live, unstopped one any more (_end_borrows)."""
+    if _end_borrows():
+        _reroute(urgent=True)
     at = clock()
     with _lock:
         looks = [(t, b['run']) for t, b in _borrow.items() if b['until'] > at and (b['seen'] is None or at - b['seen'][0] >= RUN_LOOK)]
@@ -625,6 +617,8 @@ def borrowed(clock=time.monotonic):
         for task in over:
             _borrow.pop(task)
         going = any(b['seen'] and b['seen'][1] == 'running' for b in _borrow.values())
+    if over:
+        _tell_grant()
     if over or started:  # its run started: the Machine's own browser's connections close; it ended: the owner's
         _reroute(urgent=True)
     return going
@@ -646,15 +640,46 @@ def borrow(task, run, seconds=BORROW, clock=time.monotonic):
     """The owner's Chrome for `task` (prefer 'machine') while `run()` says its run is 'running' ('waiting' until it
     starts, 'over' once it ended, was canceled or replaced), until give_back or `seconds`. Once it runs, the Machine's
     own browser's connections close, so its next browser step lands in the owner's Chrome."""
+    ext = connected()
+    if ext is None or ext.stopped or ext.prefer != 'machine':
+        return False
     with _lock:
-        _borrow[task] = {'until': clock() + seconds, 'run': run, 'seen': None}
+        _borrow[task] = {'until': clock() + seconds, 'run': run, 'seen': None, 'ext': ext}
+    _tell_grant()
     _reroute(urgent=True)
+    return True
+
+
+def _tell_grant():
+    """The live extension hears whether a borrow bound to it is active (Extension.grant)."""
+    live = connected()
+    if live is not None:
+        with _lock:
+            active = any(b['ext'] is live for b in _borrow.values())
+        live.grant(active)
+
+
+def _end_borrows(ext=None):
+    """Borrows bound to `ext` (None: to any but the live, unstopped connection) end: Stop, revoke, the Chrome going or
+    replaced by another. A borrow never moves to another connection, also not one of the same browser again."""
+    live = connected()
+    with _lock:
+        if ext is not None:
+            over = [t for t, b in _borrow.items() if b['ext'] is ext]
+        else:
+            over = [t for t, b in _borrow.items() if live is None or live.stopped or b['ext'] is not live]
+        for task in over:
+            _borrow.pop(task)
+    if over:
+        _tell_grant()
+    return over
 
 
 def give_back(task):
     with _lock:
         had = _borrow.pop(task, None) is not None
     if had:
+        _tell_grant()
         _reroute(urgent=True)  # its connections close now, so no later task reuses them in the owner's Chrome
     return had
 

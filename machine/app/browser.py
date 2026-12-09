@@ -579,12 +579,22 @@ class BrowserApp:
         job = made['job']
         if not browser_control.can_borrow():
             raise OwnerError('Your Chrome isn’t connected right now.')
+        # the refusal is still there now, in that same tab: closed or moved on since the offer, nothing is borrowed
+        try:
+            live = any(t['id'] == made['tab'] and signin_rejected(t['url']) for t in self.signin_tabs())
+        except Exception:
+            live = False
+        if not live:
+            raise OwnerError('That sign-in moved on. Open it again from the to-do.')
         with self.store.connect() as db:
             if browser_control.borrowing() or db.execute("SELECT 1 FROM preparations WHERE status IN ('starting','running') LIMIT 1").fetchone():
                 raise OwnerError('Another task is using the browser. Try again once it’s done.')
         borrowed = self.__dict__.setdefault('browser_borrowed', {})
         borrowed[suggestion_id] = {'run': None, 'noted': False}
-        browser_control.borrow(suggestion_id, lambda: self.borrow_run(suggestion_id))
+        # bound to the Chrome connected now: Stop, a revoke, or another Chrome connecting ends it (browser_control)
+        if not browser_control.borrow(suggestion_id, lambda: self.borrow_run(suggestion_id)):
+            borrowed.pop(suggestion_id, None)
+            raise OwnerError('Your Chrome isn’t connected right now.')
         def check(db):  # still that blocked run, in the decision's own transaction
             row = db.execute('SELECT job_id,status FROM preparations WHERE suggestion_id=?', (suggestion_id,)).fetchone()
             if not row or row['job_id'] != job or row['status'] != 'blocked':
