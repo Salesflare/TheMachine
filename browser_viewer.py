@@ -41,6 +41,7 @@ HOME = Path(os.environ.get('HOME') or Path.home())
 WEB = HOME / '.local/share/machine-browser/web'
 VIEWER_URL = 'http://127.0.0.1:6080/vnc.html?autoconnect=1&reconnect=1&resize=scale'
 CDP_URL = 'http://127.0.0.1:9222'
+SWITCH_URL = 'http://127.0.0.1:9230'  # OpenClaw's way to it: the app's switch (machine/browser_control.py)
 NEEDS = {'Xtigervnc': 'tigervnc-standalone-server', 'websockify': 'websockify', 'matchbox-window-manager': 'matchbox-window-manager'}
 
 
@@ -114,11 +115,12 @@ def install(say=print, openclaw='openclaw'):
     build_web()
     subprocess.run(['systemctl', '--user', 'daemon-reload'], check=True, timeout=60)
     subprocess.run(['systemctl', '--user', 'enable', '--now', 'machine-browser-view.socket', 'machine-browser-cdp.socket'], check=True, timeout=60)
-    # OpenClaw attaches to this browser; the units own its life.
-    for args in (['browser.profiles.machine', json.dumps({'cdpUrl': CDP_URL, 'attachOnly': True}), '--strict-json'],
+    # OpenClaw attaches to this browser, through the app's switch (the owner's Chrome instead while The Machine for
+    # Chrome lends it); the units own its life.
+    for args in (['browser.profiles.machine', json.dumps({'cdpUrl': SWITCH_URL, 'attachOnly': True}), '--strict-json'],
                  ['browser.defaultProfile', 'machine']):
         if shutil.which(openclaw) and subprocess.run([openclaw, 'config', 'set', *args], capture_output=True, timeout=60).returncode:
-            say('  OpenClaw did not take the browser profile; set browser.profiles.machine.cdpUrl to ' + CDP_URL + ' yourself.')
+            say('  OpenClaw did not take the browser profile; set browser.profiles.machine.cdpUrl to ' + SWITCH_URL + ' yourself.')
     say('  The browser viewer is on: ' + VIEWER_URL)
     return VIEWER_URL
 

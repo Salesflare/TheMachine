@@ -3,6 +3,7 @@ new browser, asked for on Connections, and Remove on the Browser history card. A
 import threading
 
 from machine.config import LOG
+from machine import browser_control
 from machine.dashboard_link import dashboard_address
 from machine.owner_error import OwnerError
 from machine.sources import browser_history
@@ -10,7 +11,8 @@ from machine.sources import browser_history
 
 class BrowserHistoryApp:
     # action name -> the method that handles it, called as method(name, args, owner_dashboard) (App.action)
-    ACTIONS = {'browser_history_pair': 'browser_history_action', 'browser_history_remove': 'browser_history_action'}
+    ACTIONS = {'browser_history_pair': 'browser_history_action', 'browser_history_remove': 'browser_history_action',
+               'browser_control_prefer': 'browser_history_action'}
 
     def browser_history_action(self, name, args, owner_dashboard=False):
         """pair: a one-time code for a new browser, and the account it feeds (made the first time and taken by the
@@ -18,6 +20,12 @@ class BrowserHistoryApp:
         owner's own dashboard, never an agent's call."""
         if not owner_dashboard:
             raise OwnerError('Only the owner connects a browser, from Connections')
+        if name == 'browser_control_prefer':  # Browse with: kept by the extension (machine/browser_control.py)
+            if args.get('prefer') not in browser_control.PREFER:
+                raise ValueError('Invalid choice')
+            if not browser_control.set_prefer(args['prefer']):
+                raise OwnerError('Open Chrome on that computer, then try again')
+            return {'prefer': args['prefer']}
         if name == 'browser_history_remove':
             device = str(args.get('id') or '')
             if not browser_history.DEVICE_ID.fullmatch(device):

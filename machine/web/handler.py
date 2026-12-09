@@ -34,7 +34,7 @@ import login_import
 import run_stamp
 from machine.actions import DASHBOARD_ACTIONS, OWNER_ACTIONS, UPLOAD_ACTIONS
 from machine.browser import browser_link, PANE_QUERY
-from machine import browser_exit
+from machine import browser_control, browser_exit
 from machine.config import BRAND_ASSETS, LOG, ROOT
 from machine.delivery import desk
 from machine.delivery.push import app_notice, push_key, shown
@@ -91,6 +91,7 @@ UPLOAD_REQUEST_BYTES = 9 * 1024 * 1024
 PHONE_UPLOAD = '/api/phone/notifications'  # The Machine app's notification batches (machine/sources/phone_app.py)
 BROWSER_UPLOAD = '/api/browser/history'  # the browser extension's visits (machine/sources/browser_history.py)
 BROWSER_PAIR = '/api/browser/pair'  # its pairing code for its token, over the owner's sign-in only
+BROWSER_CONTROL = '/api/browser/control'  # The Machine for Chrome lending its Chrome to the browser tool (machine/browser_control.py)
 TASKS_EXTENSION = '/api/tasks/extension'  # the Tasks browser extension on a task app's page (extension/tasks/)
 TASK_ID = re.compile(r'[A-Za-z0-9_+=/.-]{1,512}')  # a task id as Todoist, Microsoft To Do and Google Tasks spell them
 # A browser no person sits at (headless Chrome, PhantomJS, Playwright's own headless shell): its page never counts as
@@ -437,6 +438,9 @@ def make_handler(app):
                 return
             if path.path in ai_access.PUBLIC_GET:
                 self.ai('GET')
+                return
+            if path.path == BROWSER_CONTROL:  # the owner's, or on a hosted Machine its token alone, as the uploads
+                self.browser_control()
                 return
             if not self.owner():
                 if path.path == ai_access.AUTHORIZE:  # a person in a browser, mid sign-in: a page, never JSON
@@ -1302,6 +1306,43 @@ def make_handler(app):
                 self.output(400, {'error': 'invalid_batch'})
             except sqlite3.OperationalError:  # a busy database: the browser keeps them and tries again
                 self.output(503, {'error': 'busy', 'retry_after': 60})
+
+        def browser_control(self):
+            """The Machine for Chrome's one connection (machine/browser_control.py): an upgrade with its device token as
+            the second subprotocol, over the owner's sign-in or, on a hosted Machine, the token alone as the gate passed
+            it on (as the uploads, browser_upload). Never a web page's (an extension's Origin or none). Nothing from the
+            request is logged."""
+            origin = self.headers.get('Origin') or ''
+            token = browser_control.token_of(self.headers)
+            if origin and not origin.startswith(('chrome-extension://', 'moz-extension://')) or not token \
+                    or not self.owner() and not browser_history.gate_passed(app.config, self.client_address[0], self.headers, token):
+                self.output(403, {'error': 'Unauthorized'})
+                return
+            if (self.headers.get('Upgrade', '').lower() != 'websocket' or 'upgrade' not in self.headers.get('Connection', '').lower()
+                    or self.headers.get('Sec-WebSocket-Version') != '13' or not self.headers.get('Sec-WebSocket-Key')):
+                self.output(426, {'error': 'upgrade'})
+                return
+            try:
+                device = browser_history.admit(app.store, app.config, token)
+            except browser_history.Refused as refused:
+                self.close_connection = True
+                self.output(refused.status, {'error': refused.reason})
+                return
+
+            def still():
+                with app.store.connect() as db:
+                    found = browser_history.device_for(db, token)
+                account = browser_history.app_account(app.config)
+                return bool(found) and bool(account) and account['id'] == found['account_id']
+            self.close_connection = True
+            begun = time.monotonic()
+            try:
+                browser_control.answer_upgrade(self.connection, self.headers['Sec-WebSocket-Key'])
+                browser_control.serve(self.rfile, self.connection, device['id'], still)
+            except OSError:
+                pass
+            finally:
+                waited(time.monotonic() - begun)  # as long as the browser stays: not a slow request
 
         def task_companion(self):
             """The Tasks browser extension (extension/tasks/): the owner's sign-in always, and only a browser

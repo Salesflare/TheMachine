@@ -49,6 +49,7 @@ def serve(test, a=None, patches=()):
     for patcher in (patch.object(serve_module, 'watch_faults', side_effect=watch),
                     patch.object(machine_web_loopback, 'Server', side_effect=capture), patch.object(signal, 'signal'),
                     patch('machine.store.review_requeue.requeue', return_value=0),
+                    patch.object(serve_module.browser_control, 'start'),  # the browser tool's switch: its port is this computer's
                     *(patch.object(machine_main.App, name) for name in BACKGROUND), *patches):
         patcher.start()
         test.addCleanup(patcher.stop)

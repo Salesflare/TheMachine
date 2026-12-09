@@ -329,12 +329,14 @@ def token_of(headers):
     return None if len(found) > 1 else (found[0] if found else '')
 
 
-def gate_passed(config, client, headers):
+def gate_passed(config, client, headers, token=None):
     """An upload a hosted Machine's gate passed on without the owner's sign-in (as phone_app.gate_passed): only
     POST /api/browser/history with a well-formed X-Browser-Token, marked X-Machine-Route: browser by this Machine's own
-    Caddy. The token is then the only key, checked in admit. Never on a Machine we don't host."""
+    Caddy. The token is then the only key, checked in admit. Never on a Machine we don't host. `token`: the browser
+    control's, from its subprotocol (machine/browser_control.py token_of), instead of the header."""
     from machine.sources.gateway import hosted
-    return (client == '127.0.0.1' and headers.get('X-Machine-Route') == 'browser' and TOKEN.fullmatch(token_of(headers) or '')
+    token = token_of(headers) if token is None else token
+    return (client == '127.0.0.1' and headers.get('X-Machine-Route') == 'browser' and TOKEN.fullmatch(token or '')
             is not None and hosted(config))
 
 

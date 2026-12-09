@@ -20,12 +20,14 @@ import todo_areas
 from machine.browser import (browser_lease_script, browser_link, browser_wait, preparation_steps, run_tab,
                              same_site, signin_address, signin_handoff, signin_kind, signin_look, signin_name, SIGNIN_WATCH,
                              same_browser, site_language, task_page, task_tabs)
-from machine import browser_exit
+from machine import browser_control, browser_exit
 from machine.config import BROWSER_LEASE, LOG
 import mail_attachments
 import next_actions
 import security_levels
 from timeutil import now
+import preparation_state
+import datetime as dt
 from machine import todo_states
 from machine.owner_error import OwnerError
 
@@ -493,13 +495,16 @@ class BrowserApp:
         if not waits:
             state['seen'].clear()
             return []
+        resumed = self.borrow_for_signins(waits, state['done'])
+        waits = [w for w in waits if w[1] not in state['done']]
+        if not waits:
+            return resumed
         try:
             forms = browser_login.pages(self.config)
             tabs = self.signin_tabs()
         except Exception:  # no browser right now: look again later
-            return []
+            return resumed
         self.exit_challenges([(f.get('host'), 'signin') for f in forms])  # a run stopped at a sign-in: asked again?
-        resumed = []
         for task, job, page in waits:
             at, past = signin_look(self.signin_tabs_of(task, job, page, tabs)[1], page, forms)
             if job in state['seen'] and past:
@@ -509,6 +514,50 @@ class BrowserApp:
             elif at or any(same_site(f.get('host'), page) for f in forms):
                 state['seen'].add(job)
         return resumed
+
+    def borrow_for_signins(self, waits, done):
+        """The owner prefers the Machine's own browser but has The Machine for Chrome on: a task blocked on a sign-in
+        the site refused there carries on in their Chrome, once per blocked run (machine/browser_control.py borrow).
+        Returns the tasks it carried on."""
+        if not waits or not browser_control.can_borrow():
+            return []
+        borrowed, resumed = self.__dict__.setdefault('browser_borrowed', {}), []
+        for task, job, _ in waits:
+            done.add(job)
+            borrowed[task] = {'job': job, 'noted': False}
+            browser_control.borrow(task)
+            if self.resume_signed_in(suggestion_id=task, source='computer'):
+                resumed.append(task)
+                LOG.info('browser control: borrowed for suggestion=%s', task)
+            else:
+                borrowed.pop(task, None)
+                browser_control.give_back(task)
+        return resumed
+
+    def browser_route_step(self):
+        """The owner's Chrome in the to-dos' steps (machine/browser_control.py): a running task that used it when it went
+        says it carried on in the Machine's own; a borrowing task says so once its run starts, and gives it back once
+        that run ends."""
+        changes = browser_control.changes()
+        borrowed = self.__dict__.setdefault('browser_borrowed', {})
+        if not changes and not borrowed:
+            return
+        stamp = now()
+        with self.store.connect() as db:
+            for to, since in changes:
+                since = dt.datetime.fromtimestamp(since, dt.timezone.utc).isoformat()
+                for job in db.execute("SELECT DISTINCT p.job_id FROM preparations p JOIN preparation_calls c ON c.job_id=p.job_id "
+                                      "WHERE p.status IN ('starting','running') AND c.tool='browser' AND c.started_at>=?", (since,)).fetchall():
+                    preparation_state.note_route(db, job['job_id'], to, stamp)
+            for task, seen in list(borrowed.items()):
+                job = db.execute('SELECT job_id,status FROM preparations WHERE suggestion_id=?', (task,)).fetchone()
+                running = job is not None and job['job_id'] != seen['job'] and job['status'] in ('starting', 'running')
+                if running and not seen['noted']:
+                    preparation_state.note_route(db, job['job_id'], 'computer', stamp)
+                    seen['noted'] = True
+                elif not running and (seen['noted'] or task not in browser_control.borrowing()):
+                    borrowed.pop(task)
+                    browser_control.give_back(task)
 
     def release_finished_browser_lease(self, lease_file=BROWSER_LEASE):
         """A Do it run holds the browser as `assistant-<first 8 of its job ID>`. Runs can end without

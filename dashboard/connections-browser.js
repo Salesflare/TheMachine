@@ -4,11 +4,10 @@
 // machine/sources/browser_history.py), typed in the extension with this Machine's address. No web page can message the
 // extension: the person types the code. The page never handles the extension's token, only the code.
 let browserCode=null,browserAsking=false;
-const browserRedraw=()=>{$('#connect-add').dataset.sig='';if(connectSignin)renderConnectSignin()};
-const browserCard=(k='extension')=>(state.connectors||[]).find(c=>c.transport===k);
+const browserRedraw=()=>{$('#connect-add').dataset.sig='';connectSignin&&renderConnectSignin()};
 async function browserAsk(){if(browserAsking)return;browserAsking=true;
  try{browserCode={...await connectPost('browser_history_pair',{}),at:Date.now()}}catch(err){errCaught(err);toast(err.message,true)}finally{browserAsking=false;browserRedraw()}}
-function browserBody(back){const card=browserCard(),live=card?.browsers||[];
+function browserBody(back){const card=(state.connectors||[]).find(c=>c.transport=='extension'),live=card?.browsers||[];
  const fresh=browserCode&&Date.now()-browserCode.at<(browserCode.expires_in||600)*1000-30e3;
  if(!fresh){browserAsk();return html`<p class="muted">${t('Making a code…')}</p><div class="actions">${back}</div>`}
  return html`${live.length?html`<p class="note sent-ok">${t('Connected: {}',live.map(b=>b.label).join(', '))}</p>`:''}
@@ -17,8 +16,9 @@ ${browserCode.address?html`<p class="browser-address" translate="no">${browserCo
 <div class="actions browser-actions"><button type="button" data-copy-command="${browserCode.code}">${t('Copy code')}</button>${card?html`<button type="button" data-connect-card="${card.id}">${t('Open its card')}</button>`:''}${back}</div>
 <p class="muted">${t('It works for 10 minutes, once. Personal by default: switch it to Work on its card.')}</p>`}
 // The card's browsers, each with Remove; none yet: where to pair one
-const browserRows=c=>c.browsers?.length?html`<ul class="crm-sync-list">${c.browsers.map(b=>html`<li><b>${b.label}</b><span class="muted">${b.last_seen?htmlT('Last heard {}',time(b.last_seen,true)):t('Not heard from yet')}${b.synced===false?' · '+t('This browser only'):''} · <button type="button" class="browser-link" data-browser-remove="${b.id}">${t('Remove')}</button></span></li>`)}</ul>`
+const browserRows=c=>c.browsers?.length?html`<ul class="crm-sync-list">${c.browsers.map(b=>html`<li><b>${b.label}</b><span class="muted">${b.last_seen?htmlT('Last heard {}',time(b.last_seen,true)):t('Not heard from yet')}${b.synced===false?' · '+t('This browser only'):''}${b.other?html` · ${t(b.browse)} <button type="button" class="browser-link" data-browser-prefer="${b.other}">${t('Change')}</button>`:''} · <button type="button" class="browser-link" data-browser-remove="${b.id}">${t('Remove')}</button></span></li>`)}</ul>`
  :html`<p class="note">${t('Install The Machine’s browser extension, then pair it from + Add, Browser history.')}</p>`;
-document.addEventListener('click',async e=>{const b=e.target.closest('[data-browser-remove]');if(!b)return;
- // Remove: that browser's token ends, what it brought in stays
- b.disabled=true;try{await connectPost('browser_history_remove',{id:b.dataset.browserRemove});toast(t('Removed'));refresh()}catch(err){errCaught(err);toast(err.message,true);b.disabled=false}});
+// Remove: that browser's token ends, what it brought in stays. Change: Browse with, kept by the extension
+// (machine/browser_control.py), so offered only while that Chrome is connected
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-browser-remove],[data-browser-prefer]');if(!b)return;const p=b.dataset.browserPrefer;
+ b.disabled=true;try{await connectPost(p?'browser_control_prefer':'browser_history_remove',p?{prefer:p}:{id:b.dataset.browserRemove});p||toast(t('Removed'));refresh()}catch(err){errCaught(err);toast(err.message,true);b.disabled=false}});

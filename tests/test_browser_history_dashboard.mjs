@@ -9,7 +9,7 @@ const {chromium}=await import('./browser.mjs');
 // says how to pair one when there is none. Made-up names only. SHOTS=<folder> saves each state.
 const dashboard=await dashboardPage();
 const at=new Date().toISOString(),ago=m=>new Date(Date.now()-m*60000).toISOString();
-const browsers=[{id:'br_00000000000000aa',label:'Chrome on Linux',paired_at:ago(90),last_seen:ago(3),synced:true},
+const browsers=[{id:'br_00000000000000aa',label:'Chrome on Linux',paired_at:ago(90),last_seen:ago(3),synced:true,browse:'Prefer this computer',other:'machine'},
  {id:'br_00000000000000ab',label:'Firefox on Windows',paired_at:ago(60),last_seen:null,synced:false}];
 const card={id:'browser',service:'browser',transport:'extension',email:'',boundary:'personal:browser',group:'other',read_window:{},failures_24h:0,pending:0,
  poll_seconds:15,card_subtitle:'Personal',display_name:'Browser history',card_title:'Browser history',last_success:at,last_sync_signals:12,
@@ -46,6 +46,10 @@ try{
   assert.equal(await art.locator('.conn-row .icon .via-browser').count(),1,'its own mark');
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'no sideways scroll');
   if(shots){await art.scrollIntoViewIfNeeded();await page.screenshot({path:`${shots}/browser-card-${width}x${height}.png`})}
+  // Browse with, on the browser whose Chrome is connected: Change sends the other choice to the extension
+  await art.getByText('Prefer this computer').waitFor();
+  await art.locator('[data-browser-prefer="machine"]').click();await new Promise(r=>setTimeout(r,300));
+  assert.deepEqual(asked.filter(a=>a[0]==='browser_control_prefer').at(-1),['browser_control_prefer',{prefer:'machine'}]);
   await art.locator('[data-browser-remove="br_00000000000000ab"]').click();
   await page.waitForFunction(()=>true);await new Promise(r=>setTimeout(r,300));
   assert.deepEqual(asked.filter(a=>a[0]==='browser_history_remove').at(-1),['browser_history_remove',{id:'br_00000000000000ab'}]);

@@ -3,7 +3,7 @@ title: Browser history
 area: connections
 summary: The pages you visit and what you search on Google, through The Machine's browser extension. Context only.
 covers: connector:browser
-code: machine/sources/browser_history.py, machine/app/browser_history.py, extension/sanitize.js, extension/sync.js
+code: machine/sources/browser_history.py, machine/app/browser_history.py, machine/browser_control.py, extension/sanitize.js, extension/sync.js
 site: Remove
 keywords: chrome, edge, firefox, extension, history, searches, browsing
 ---

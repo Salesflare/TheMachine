@@ -1112,8 +1112,13 @@ class ViewsStore(ConversationStore):
                                                                                             for p in live],
                                       **({'phone_waiting': True} if phone_app.waiting(live) else {}), **({'calls': calls} if calls else {})}
             if account.get('transport') == 'extension':  # the extension's browsers, each with Remove (browser_history.browsers)
+                from machine import browser_control
                 from machine.sources import browser_history
                 live = browser_history.browsers(db, account['id'])
+                control = browser_control.status()  # Browse with (its words) and the other choice, on the browser whose Chrome is connected
+                prefer = control['prefer']
+                live = [{**b, 'browse': browser_control.BROWSE_WITH[prefer], 'other': next(p for p in browser_control.PREFER if p != prefer)}
+                        if control['connected'] and b['id'] == control['device'] else b for b in live]
                 channel_health = {'transport': 'extension', 'browsers': live, **({'browser_waiting': True} if browser_history.waiting(live) else {})}
             if account.get('service') == 'whatsapp' and not account.get('shared'):  # Read photos (whatsapp_images.py)
                 channel_health = {'photos': whatsapp_images.view(db, account), 'history': whatsapp_history(account)}
