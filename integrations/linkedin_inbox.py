@@ -656,7 +656,7 @@ def log_send(entry):
 def send_entries():
     entries, damaged = [], False
     try:
-        for line in SENDS_LOG.read_text().splitlines():
+        for line in SENDS_LOG.read_text().split('\n'):  # only newlines: a text may hold other line separators
             if not line.strip(): continue
             try:
                 entry=json.loads(line)
@@ -700,6 +700,12 @@ def prior_send(token):
 
 def cmd_send_people(a):
     # JSON: who each logged send went to, by send id, for Delete permanently to pick the ones to forget
+    try:
+        SENDS_LOG.read_bytes()
+    except FileNotFoundError:
+        pass  # nothing sent yet
+    except OSError as error:  # a log it can't read is never "nothing to forget"
+        raise Fail('could not read the send log: ' + type(error).__name__)
     sends = {}
     for e in send_entries()[0]:
         if 'token' not in e:
@@ -714,12 +720,18 @@ def cmd_send_people(a):
 def cmd_forget_sends(a):
     # Delete permanently: the entries of these send ids (stdin: {"tokens": [...]}) keep only when, the outcome and
     # the salted id, so a send id already used is still never sent again; who it went to and the text go.
-    tokens = set((json.loads(sys.stdin.read() or '{}') or {}).get('tokens') or ())
+    try:
+        given = json.loads(sys.stdin.read() or '{}')
+    except ValueError:
+        given = None
+    if not isinstance(given, dict) or not isinstance(given.get('tokens'), list) or not all(isinstance(t, str) and t for t in given['tokens']):
+        raise Fail('give {"tokens": [send ids]} on stdin')
+    tokens = set(given['tokens'])
     SENDS_LOG.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
     with (SENDS_LOG.parent / 'send.lock').open('a') as lock:
         portable.lock(lock)
         try:
-            lines = SENDS_LOG.read_text().splitlines()
+            lines = [line for line in SENDS_LOG.read_text().split('\n') if line.strip()]  # only newlines, as send_entries
         except FileNotFoundError:
             lines = []
         out, n = [], 0

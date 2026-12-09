@@ -255,12 +255,27 @@ def forget(db, tied, names=()):
     return sent
 
 
-def forget_sends(config, gone, slugs=(), tokens=(), by_name=True):
-    """Delete permanently in the LinkedIn reader's own send log: every send to someone the Machine now keeps out
-    (gone: their conversation or full name), to one of these profiles, or with one of these send ids keeps only when,
-    its outcome and a salted id, so it is still never sent twice. by_name: also by full name (not when the Graph knew
-    their LinkedIn profile or conversation: never someone else of that name). Returns how many sends were forgotten, or None when
-    the reader couldn't be run (the deletion owes it: graph_actions.forget_in_chats)."""
+SENDS_OWED = 'linkedin-sends'  # a Delete permanently owed to the reader's send log (graph_actions.forget_in_chats)
+
+
+def send_keys(tokens=(), slugs=(), names=()):
+    """What picks one person's sends in the reader's log: their send ids, their LinkedIn profiles, and their full names
+    (more than one word: never a first or last name alone). {(kind, value)}."""
+    return ({('token', str(t)) for t in tokens if t} | {('slug', str(s).casefold()) for s in slugs if s}
+            | {('name', ' '.join(folded(n))) for n in names if len(folded(n)) > 1})
+
+
+def owed_keys(salt, keys):
+    """The same keys as an owed deletion keeps them: salted hashes, never the name, profile or send id itself."""
+    return {f'{SENDS_OWED}:' + hashlib.sha256(f'{salt}|{kind}|{value}'.encode()).hexdigest() for kind, value in keys}
+
+
+def forget_sends(config, gone, keys=(), salt=None, owed=()):
+    """Delete permanently in the LinkedIn reader's own send log: every send with one of these keys (send_keys), or
+    with one of the owed ones (owed_keys with this salt, when a deletion is retried), or into a conversation the
+    Machine now keeps out (gone), keeps only when, its outcome and a salted id, so it is still never sent twice.
+    Returns how many sends were forgotten, or None when the reader couldn't be run or read its log (the deletion
+    owes it: graph_actions.forget_in_chats)."""
     reader = str((config or {}).get('linkedin_inbox', READER))
     program = [sys.executable, reader] if reader.endswith('.py') else [reader]  # no file runs by itself on Windows
 
@@ -274,12 +289,12 @@ def forget_sends(config, gone, slugs=(), tokens=(), by_name=True):
     listed = run('send-people')
     if not isinstance(listed, dict):
         return None
-    slugs, tokens = {str(s).casefold() for s in slugs}, set(tokens)
+    keys, owed = set(keys), {o for o in owed if str(o).startswith(SENDS_OWED + ':')}
 
     def theirs(s):
-        return (s['token'] in tokens or set(s.get('slugs') or ()) & slugs or any(gone('li:' + c) for c in s.get('conversations') or ())
-                or by_name and any(gone(k) for n in s.get('names') or () for k in graph.name_keys(n)))
-    chosen = sorted(s['token'] for s in listed.get('sends') or () if isinstance(s, dict) and theirs(s))
+        mine = send_keys([s['token']], s.get('slugs') or (), s.get('names') or ())
+        return bool(mine & keys or salt and owed_keys(salt, mine) & owed or any(gone('li:' + c) for c in s.get('conversations') or ()))
+    chosen = sorted(s['token'] for s in listed.get('sends') or () if isinstance(s, dict) and isinstance(s.get('token'), str) and theirs(s))
     if not chosen:
         return 0
     done = run('forget-sends', given={'tokens': chosen})

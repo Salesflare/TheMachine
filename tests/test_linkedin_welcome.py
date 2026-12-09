@@ -424,7 +424,7 @@ class SendLog(unittest.TestCase):
         return module
 
     def test_their_names_profiles_and_texts_go_and_a_used_send_id_still_never_sends_again(self):
-        self.assertEqual(lw.forget_sends({}, lambda key: key == 'li:' + self.BO, slugs=['Ada-Example']), 3)
+        self.assertEqual(lw.forget_sends({}, lambda key: key == 'li:' + self.BO, lw.send_keys(slugs=['Ada-Example'])), 3)
         text = self.log.read_text()
         for gone in ('Ada', 'ada-example', 'ADA', 'Bo Sample', 'Hello Bo', 'welcome:1:invite:1', 'm-bo', self.BO):
             self.assertNotIn(gone, text)
@@ -435,25 +435,52 @@ class SendLog(unittest.TestCase):
         self.assertEqual(reader.prior_send('welcome:1:invite:1')['result'], 'sent')
         self.assertEqual(reader.prior_send('m-bo')['at'], 't3')
         self.assertIsNone(reader.prior_send('m-new'))
-        self.assertEqual(lw.forget_sends({}, lambda key: False, slugs=['ada-example']), 0)  # nothing left to match
+        self.assertEqual(lw.forget_sends({}, lambda key: False, lw.send_keys(slugs=['ada-example'])), 0)  # nothing left to match
 
-    def test_by_full_name_or_send_id(self):
-        cy = graph.name_keys('Cy Other')
-        self.assertEqual(lw.forget_sends({}, lambda key: key in cy, tokens=['m-bo']), 2)
+    def test_by_full_name_or_send_id_never_a_first_name_alone(self):
+        self.assertEqual(lw.forget_sends({}, lambda key: False, lw.send_keys(names=['Cy'], tokens=['m-bo'])), 1)
+        self.assertIn('Hello Cy', self.log.read_text())
+        self.assertEqual(lw.forget_sends({}, lambda key: False, lw.send_keys(names=['Cy  OTHER'])), 1)
         self.assertEqual([e.get('token') for e in map(json.loads, self.log.read_text().splitlines())], ['welcome:1:invite:1'] * 2 + [None, None])
 
     def test_a_known_profile_never_takes_a_namesakes_sends(self):
-        cy = graph.name_keys('Cy Other')
-        self.assertEqual(lw.forget_sends({}, lambda key: key in cy, slugs=['cy-other'], by_name=False), 0)
+        everyone = graph.name_keys('Cy Other')  # someone of that name was deleted before: not a key for this person
+        self.assertEqual(lw.forget_sends({}, lambda key: key in everyone, lw.send_keys(slugs=['cy-other'])), 0)
         self.assertIn('Hello Cy', self.log.read_text())
 
-    def test_a_reader_that_cannot_run_leaves_the_deletion_owed(self):
+    def test_an_owed_deletion_keeps_hashes_and_a_retry_takes_exactly_their_sends(self):
+        from machine.app import graph_actions
+        with self.log.open('a') as f:  # someone else of the same name, on another profile
+            f.write(json.dumps({'at': 't5', 'token': 'm-ada2', 'result': 'sent', 'text': 'Hi other Ada',
+                                'to': {'slug': 'ada-example-2', 'name': 'Ada Example'}}) + '\n')
+        salt, missing = 'k' * 64, {'linkedin_inbox': str(self.log.parent / 'missing')}
+        owed = [graph_actions.LINKEDIN_SENDS, *sorted(lw.owed_keys(salt, lw.send_keys(['welcome:1:invite:1'], ['ada-example'])))]
+        self.assertFalse(any('ada' in o for o in owed))  # no name, profile or send id in what is owed
+        self.assertEqual(graph_actions.forget_in_chats(missing, lambda key: False, only=owed, salt=salt), (0, owed))  # still owed
+        self.assertEqual(graph_actions.forget_in_chats({}, lambda key: False, only=owed, salt=salt), (0, []))
+        text = self.log.read_text()
+        self.assertNotIn('ada-example"', text)
+        self.assertIn('Hi other Ada', text)  # the namesake's stay
+
+    def test_a_reader_that_cannot_run_or_read_leaves_the_deletion_owed(self):
         from machine.app import graph_actions
         self.assertIsNone(lw.forget_sends({'linkedin_inbox': str(self.log.parent / 'missing')}, lambda key: True))
         self.assertEqual(graph_actions.forget_in_chats({'linkedin_inbox': str(self.log.parent / 'missing')}, lambda key: True),
                          (0, [graph_actions.LINKEDIN_SENDS]))
         self.assertEqual(graph_actions.forget_in_chats({}, lambda key: False, only=['tg-home']), (0, []))  # not asked for: not run
+        self.log.chmod(0)
+        try:
+            self.assertIsNone(lw.forget_sends({}, lambda key: True))  # a log it can't read is never "nothing to forget"
+        finally:
+            self.log.chmod(0o600)
         self.assertIn('Hello Bo', self.log.read_text())
+
+    def test_other_line_separators_in_a_text_survive_a_rewrite(self):
+        with self.log.open('a', encoding='utf-8') as f:
+            f.write(json.dumps({'at': 't6', 'token': 'm-dee', 'result': 'sent', 'text': 'one\u2028two\x85three', 'to': {'name': 'Dee Last'}},
+                               ensure_ascii=False) + '\n')
+        self.assertEqual(lw.forget_sends({}, lambda key: False, lw.send_keys(tokens=['m-bo'])), 1)
+        self.assertEqual(self.reader().prior_send('m-dee')['text'], 'one\u2028two\x85three')
 
 
 if __name__ == '__main__':

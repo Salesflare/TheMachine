@@ -156,9 +156,13 @@ def delete_person_everywhere(store, config, node_id, workspace=None):
         learned_skills.forget(db)  # nor a procedure that still waits for its check
         note_history.forget_mentions(db, lambda text: graph.mentions(text, done['needles']))  # nor a kept version of USER.md or MEMORY.md
         gone = graph.forgotten(db)
+        # the reader's send log goes by their own keys only; owed, as salted hashes, when the reader can't run
+        sends = linkedin_welcome.send_keys(welcome_sends, welcomed['slugs'], () if welcomed['slugs'] or welcomed['conversations'] else done['needles'])
+        owed_sends = linkedin_welcome.owed_keys(forgotten_people.salt(db, create=True), sends) if _has_salt(db) else set()
     notes = forget_in_notes((workspace or WORKSPACE) / 'memory', done.pop('needles'))
-    removed, missed = forget_in_chats(config, gone, linkedin={'slugs': welcomed['slugs'], 'tokens': welcome_sends,
-                                                                 'by_name': not (welcomed['slugs'] or welcomed['conversations'])})
+    removed, missed = forget_in_chats(config, gone, linkedin=sends)
+    if LINKEDIN_SENDS in missed:
+        missed += sorted(owed_sends)
     if missed:
         with store.connect() as db:
             forgotten_people.owe_chats(db, missed)
@@ -173,9 +177,10 @@ def retry_chats(store, config):
         owed = forgotten_people.chats_owed(db)
         before = forgotten_people.people_now(db) if owed else None
         gone = graph.forgotten(db) if owed else None
+        salt = forgotten_people.salt(db) if owed and _has_salt(db) else None
     if not owed:
         return 0
-    removed, missed = forget_in_chats(config, gone, owed)
+    removed, missed = forget_in_chats(config, gone, owed, salt=salt)
     with store.connect() as db:
         forgotten_people.settle_chats(db, owed, missed, before)
     return removed
@@ -183,14 +188,19 @@ def retry_chats(store, config):
 
 # The chat mirrors' own stores (one per account), the prefix of their people's identifiers in the Graph
 CHAT_STORES = {'telegram': (telegram_store, 'tg:'), 'signal': (signal_store, 'sig:')}
-LINKEDIN_SENDS = 'linkedin-sends'  # owed like a chat store's account when the LinkedIn reader can't be run
+LINKEDIN_SENDS = linkedin_welcome.SENDS_OWED  # owed like a chat store's account when the LinkedIn reader can't be run,
+# with the person's own keys as salted hashes next to it (linkedin_welcome.owed_keys)
 
 
-def forget_in_chats(config, gone, only=None, linkedin=None):
+def _has_salt(db):
+    return bool(db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='forgotten_salt'").fetchone())
+
+
+def forget_in_chats(config, gone, only=None, linkedin=(), salt=None):
     """Delete permanently in the stores the Telegram and Signal mirrors keep: every person there whose identifier
     the Machine now keeps out (gone, graph.forgotten) loses their chats and messages, and the mirror keeps nothing new
     from them (chat_forgotten.py). Then the LinkedIn reader's send log (linkedin_welcome.forget_sends; linkedin: the
-    profiles and send ids known before the Graph forgot them). only: these account ids. A store that can't be opened
+    person's own keys, linkedin_welcome.send_keys; on a retry the owed ones in `only`, hashed with salt). only: these account ids. A store that can't be opened
     is logged and owed (retry_chats). Returns (how many messages went, the account ids of the stores it could not open)."""
     removed, missed = 0, []
     for account in (config or {}).get('accounts') or ():
@@ -207,10 +217,11 @@ def forget_in_chats(config, gone, only=None, linkedin=None):
         except (sqlite3.Error, OSError) as error:
             LOG.warning('Delete permanently could not reach the %s store of %s yet: %s', account.get('service'), account.get('id'), type(error).__name__)
             missed.append(account.get('id'))
-    if only is None or LINKEDIN_SENDS in only:  # the LinkedIn reader's own send log: who each send went to, and its text
-        if linkedin_welcome.forget_sends(config, gone, **(linkedin or {})) is None:
+    sends = [o for o in only or () if str(o) == LINKEDIN_SENDS or str(o).startswith(LINKEDIN_SENDS + ':')]
+    if only is None or sends:  # the LinkedIn reader's own send log: who each send went to, and its text
+        if linkedin_welcome.forget_sends(config, gone, linkedin, salt, sends) is None:
             LOG.warning('Delete permanently could not reach the LinkedIn send log yet')
-            missed.append(LINKEDIN_SENDS)
+            missed += sends if only is not None else [LINKEDIN_SENDS]
     return removed, missed
 
 
