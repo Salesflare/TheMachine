@@ -48,7 +48,7 @@ addEventListener('popstate',()=>{if(ibOn&&!$('#conversations').hidden)ibOpen(ibH
 // a tap on a row or its Reply opens it on the right
 addEventListener('click',e=>{if(!ibOn)return;const b=e.target.closest(`${IB_IN.list} [data-ib-event],${IB_IN.list} [data-ib-reply]`);if(!b)return;
  e.stopPropagation();const row=ibOf(b).querySelector('[data-ib-event]');ibFocus=ibOf(b).querySelector(`${IB_IN.row}`);ibOpen(+row.dataset.ibEvent,1)},true);
-addEventListener('keydown',e=>{if(!ibOn||$('#conversations').hidden||document.querySelector('dialog:modal')||e.ctrlKey||e.metaKey||e.altKey)return;
+addEventListener('keydown',e=>{if(!ibOn||$('#conversations').hidden||modalOpen()||e.ctrlKey||e.metaKey||e.altKey)return;
  const typing=e.target.closest?.('input,textarea,select,[contenteditable]'),items=ibItems(),at=items.findIndex(x=>x.classList.contains('ib-sel'));
  if(e.key==='Escape'){const row=items[at]?.querySelector(`${IB_IN.row}`)||items[0]?.querySelector(`${IB_IN.row}`);if(row&&e.target.closest?.('#ib-pane')){e.preventDefault();e.stopPropagation();row.focus()}return}
  if(typing)return;
