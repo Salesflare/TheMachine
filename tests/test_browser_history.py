@@ -461,6 +461,38 @@ class Machine(unittest.TestCase):
         self.send(batch(visit(self.KEYED, title='Quarterly report', at=AT_MS + 120_000)))  # visited again after: comes in
         self.assertEqual([r['title'] for r in self.synced()], ['Quarterly report'])
 
+    def test_delete_shared_history_after_re_keying_holds_for_a_visit_the_old_machine_moved(self):
+        # the review's case: on a Machine from before, a fast Chrome sent the keyed page stamped 11:15 (moved to 10:55)
+        # and its removal (to 10:56), leaving only its old key; upgraded, re-keying done; Delete shared history at
+        # 10:00; at 10:20 a backfill sends the 11:15 visit under its new key
+        minute = 60_000
+        ten = AT_MS - AT_MS % (10 * minute) + 10 * minute
+        old_at = lambda value, clock, visit=False: min(value, int(clock() * 1000) + bh.AHEAD_MS)  # the old clamp
+        self.now_ms = ten - 5 * minute
+        with unittest.mock.patch.object(bh, '_at', old_at), unittest.mock.patch.object(bh, 'RULES', 1):
+            self.send(batch(visit(self.KEYED, title='Quarterly report', at=ten + 75 * minute)))
+            self.sync()
+            self.now_ms = ten - 4 * minute
+            self.send(batch(removal(self.KEYED, at=ten + 75 * minute)))
+            self.sync()
+        self.assertTrue(all(e['deleted'] for e in self.events()))
+        with self.store.connect() as db:  # its schema as it was, then its first start
+            for table in ('browser_seen', 'browser_hidden', 'browser_since', 'browser_canon', 'browser_alias'):
+                db.execute(f'DROP TABLE {table}')
+        time.sleep(0.002)
+        with self.store.connect() as db:
+            bh.ensure(db)
+        self.synced()  # re-keying done before the delete
+        with self.store.connect() as db:
+            self.assertEqual(db.execute("SELECT rules FROM browser_canon WHERE account_id='browser'").fetchone()[0], bh.RULES)
+        self.now_ms = ten
+        bh.forget_all(self.store, 'browser', ten)
+        self.synced()
+        self.now_ms = ten + 20 * minute
+        self.send(batch(visit(self.KEYED, title='Quarterly report', at=ten + 75 * minute)))
+        self.assertEqual(self.synced(), [])
+        self.assertEqual(self.owners_app().search_browsing('quarterly'), [])
+
     def test_a_backfill_waits_while_re_keying_waits_for_a_removal(self):
         # the review's case: the keyed visit deleted before the upgrade (its old key all that's left), another visit
         # still stored, another page's removal waiting, and a backfill from another browser sending the keyed one again

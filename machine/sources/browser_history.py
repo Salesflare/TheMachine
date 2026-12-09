@@ -630,6 +630,9 @@ def forget_all(store, account_id, at_ms):
         db.execute("DELETE FROM browser_inbox WHERE kind='visit' AND account_id=?", (account_id,))
         db.execute('INSERT INTO browser_inbox(account_id,device,kind,payload,received_at) VALUES(?,?,?,?,?)',
                    (account_id, '', 'removed_all', json.dumps({'kind': 'removed_all', 'at_ms': at_ms + AHEAD_MS}), now()))
+        # The tombstones above changed: a key from before new key rules whose key now isn't known moves the cutoff
+        # (_cutoff) in this same transaction, once re-keying is done (until then it sets the cutoff when it is)
+        db.execute(f"UPDATE browser_canon SET cutoff=max(cutoff,?) WHERE account_id=? AND rules>={RULES}", (_cutoff(db, account_id), account_id))
 
 
 def _opened(store, payload):
@@ -816,9 +819,7 @@ def _canon(store, account):
 
     def consumed(db):
         db.executemany('INSERT OR REPLACE INTO browser_alias(account_id,old,new) VALUES(?,?,?)', aliases)
-        cutoff = 0 if more else db.execute(  # removals by a key that no stored visit re-keyed: kept by their key alone
-            "SELECT coalesce(max(until_ms),0) FROM browser_forgotten f WHERE account_id=? AND key<>'*' AND NOT EXISTS "
-            '(SELECT 1 FROM browser_alias a WHERE a.account_id=f.account_id AND a.old=substr(f.key,1,32))', (account['id'],)).fetchone()[0]
+        cutoff = 0 if more else _cutoff(db, account['id'])
         db.execute('INSERT INTO browser_canon(account_id,rules,after,cutoff) VALUES(?,?,?,?) ON CONFLICT(account_id) DO UPDATE SET '
                    'rules=excluded.rules,after=excluded.after,cutoff=max(cutoff,excluded.cutoff)',
                    (account['id'], rules if more else RULES, rows[-1]['id'] if more else 0, cutoff))
@@ -826,6 +827,22 @@ def _canon(store, account):
     store.commit_page(account['id'], store.checkpoint(account['id']) or {}, list(final.values()), record_sync=False,
                       guard=guard, consumed=consumed)
     return more or bool(stale)
+
+
+def _cutoff(db, account_id):
+    """How far back no visit is taken any more after new key rules (browser_canon.cutoff): to the last removal kept by
+    a key from before them that no stored visit re-keyed (no alias, no visit stored under it now), whose key under the
+    rules now isn't known. Never past what a visit from before the rules could be stamped: the upgrade's moment (its
+    first start, browser_since; now when not known) and as far as a Machine from before moved a visit (LEGACY_SHIFT_MS)
+    and a clock may run ahead (AHEAD_MS)."""
+    since = _since(db)
+    cap = (_ms(since) if since else int(time.time() * 1000)) + LEGACY_SHIFT_MS + AHEAD_MS
+    last = db.execute(
+        "SELECT coalesce(max(until_ms),0) FROM browser_forgotten f WHERE account_id=? AND key<>'*' AND NOT EXISTS "
+        '(SELECT 1 FROM browser_alias a WHERE a.account_id=f.account_id AND (a.old=substr(f.key,1,32) OR a.new=substr(f.key,1,32))) '
+        "AND NOT EXISTS (SELECT 1 FROM events e WHERE e.account_id=f.account_id AND e.deleted=0 AND e.kind IN ('browser.visit','browser.search') "
+        "AND e.source_id>=substr(f.key,1,32)||':' AND e.source_id<substr(f.key,1,32)||';')", (account_id,)).fetchone()[0]
+    return min(last, cap)
 
 
 def _aliases(db, account_id, keys):
