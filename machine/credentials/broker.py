@@ -655,7 +655,8 @@ def socket_alive(path):
         probe.close()
 
 
-class Server(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
+# Windows has no UnixStreamServer: no Machine serves there, but the desktop smoke's sandbox imports this.
+class Server(socketserver.ThreadingMixIn, getattr(socketserver, 'UnixStreamServer', socketserver.BaseServer)):
     daemon_threads = True
     allow_reuse_address = True
     request_queue_size = 128  # many callers connecting at once wait in the backlog, not on a full queue
