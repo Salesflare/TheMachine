@@ -16,7 +16,7 @@ translated: 62218b60d81798f7
 - **通知**：通知会发送到哪里，以及你的工作时间。请参阅[通知](notifications.md)和[工作时间](work-hours.md)。
 - **写作**：签名和你的写作方式。请参阅[写作](writing.md)。
 - **技能**：你的Machine会遵循的操作指南。请参阅[技能](skills.md)。
-- **应用**：The Machine的手机和电脑应用，以及你连接的Claude、ChatGPT和其他AI，还有它们各自可以执行的操作。在电脑上，这里会列出适用于Windows、Mac和Linux的桌面应用，其中Windows和Linux应用旁有**下载**，Mac应用旁有**Mac App Store**，并标明适用于**这台电脑**的应用。请参阅[手机应用](mobile-app.md)、[桌面应用](desktop-app.md)和[连接其他AI](ai-connections.md)。
+- **应用**：The Machine的手机和电脑应用，以及你连接的Claude、ChatGPT和其他AI，还有它们各自可以执行的操作。在电脑上，这里会列出适用于Windows、Mac和Linux的桌面应用，其中Windows和Linux应用旁有**下载**，Mac应用旁有**Mac App Store**，并标明适用于**这台电脑**的应用。请参阅[移动应用](mobile-app.md)、[桌面应用](desktop-app.md)和[连接其他AI](ai-connections.md)。
 - **模型**：为你阅读和起草内容的AI，以及它的限制。请参阅[模型](model.md)。这里还有**Codex和Claude Code**：请参阅[转交给Claude Code或Codex](hand-to-agent.md)。以及下方的**按含义搜索**。
 
 没有内容可显示的标签页会隐藏。

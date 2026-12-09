@@ -229,6 +229,7 @@ mod there {
             return;
         }
         let Some((update, bytes)) = READY.lock().unwrap().take() else { return };
+        crate::record::quitting();
         crate::notify::quits();
         app.state::<crate::Shared>().save();
         if let Err(error) = update.restart_after_install(false).install(&bytes) {
@@ -281,6 +282,7 @@ mod there {
             return app.opener().open_url(format!("{FILES}{file}"), None::<&str>).map_err(|_| "browser".to_string());
         }
         let Some((update, bytes)) = READY.lock().unwrap().take() else { return Err("failed".into()) };
+        crate::record::quitting();
         crate::notify::quits();
         app.state::<crate::Shared>().save();
         if let Err(error) = update.install(&bytes) {

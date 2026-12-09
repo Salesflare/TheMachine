@@ -25,7 +25,8 @@ class BringInApp:
     ACTIONS = {'bring_in_decide': 'bring_in_action'}
 
     def bring_in_workspace(self):
-        return getattr(self, 'bring_in_dir', None) or WORKSPACE  # tests and the sandbox point it at their own folder
+        # tests point it at their own folder; the config's workspace wins over the default, as for USER.md and skills
+        return getattr(self, 'bring_in_dir', None) or self.config.get('openclaw_workspace') or WORKSPACE
 
     def bring_in_action(self, name, args, owner_dashboard):
         if not owner_dashboard:

@@ -1,0 +1,14 @@
+/*@lazy*/
+/* The Inbox side by side on a wide screen (inbox-split.js): the list on the left and the open conversation on the
+   right, each scrolling by itself, the page as tall as the screen */
+body.ib-wide main{max-width:none}
+#conversations.ib-split{display:grid;grid-template-columns:minmax(290px,min(380px,40%)) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);column-gap:24px;height:calc(100dvh - var(--ib-top) - 24px)}
+.ib-split>#ib-bar{grid-column:1}.ib-split>#ib-bar button{white-space:nowrap}
+.ib-split>#ib-list{grid-column:1;overflow:auto;overscroll-behavior:contain;margin:0 -8px;padding:0 8px}
+#ib-pane{grid-column:2;grid-row:1/-1;display:flex;flex-direction:column;min-height:0;border-left:1px solid var(--border)}
+.ib-empty{display:none;flex:1;place-items:center;margin:0;color:var(--faint)}
+#ib-pane:not(:has(>dialog[open]))>.ib-empty{display:grid}
+dialog.ib-in:not(#_):not(#_){position:static;inset:auto;flex:1 1 0;width:auto;max-width:none;height:auto;max-height:none;margin:0;border:0;border-radius:0;box-shadow:none;padding:4px 4px 0 24px}
+#send-dialog.ib-in:not(#_):not(#_)[open]{display:flex;flex-direction:column}
+.ib-sel{margin:0 -8px;padding-left:8px;padding-right:8px;border-radius:var(--r-md,8px);background:var(--sunken)}
+.ib-sel .ib-what{color:var(--text)}

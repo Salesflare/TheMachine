@@ -116,6 +116,42 @@ internal class WearAudioStore(context: Context) : WearBridgeLogic.AudioStore {
         }.getOrNull()
     }
 
+    /**
+     * A phone recording's start, the end of its last kept clip and how many clips it has (phone.json), written with
+     * each clip, so a recording the app was closed during still finishes with what it kept (PhoneRecorder.finishLeft).
+     */
+    @Synchronized
+    fun saveProgress(sessionId: String, progress: PhoneRecording.Progress) {
+        val dir = sessionDir(sessionId)
+        dir.mkdirs()
+        val obj = JSONObject().put("started_at", progress.startedAt).put("ended_at", progress.endedAt).put("chunks", progress.chunks)
+        val tmp = File(dir, "phone.json.tmp")
+        tmp.writeText(obj.toString(), StandardCharsets.UTF_8)
+        tmp.renameTo(File(dir, "phone.json"))
+    }
+
+    /** The meeting a phone recording was offered for (RecordOffer), sent with its finish. */
+    @Synchronized
+    fun saveEvent(sessionId: String, event: Long) {
+        val dir = sessionDir(sessionId)
+        dir.mkdirs()
+        File(dir, "event").writeText(event.toString(), StandardCharsets.UTF_8)
+    }
+
+    @Synchronized
+    override fun eventOf(sessionId: String): Long? =
+        runCatching { File(sessionDir(sessionId), "event").readText(StandardCharsets.UTF_8).trim().toLong() }.getOrNull()
+
+    @Synchronized
+    fun readProgress(sessionId: String): PhoneRecording.Progress? {
+        val f = File(sessionDir(sessionId), "phone.json")
+        if (!f.isFile) return null
+        return runCatching {
+            val o = JSONObject(f.readText(StandardCharsets.UTF_8))
+            PhoneRecording.Progress(o.optString("started_at", ""), o.optString("ended_at", ""), o.optInt("chunks", 0))
+        }.getOrNull()
+    }
+
     @Synchronized
     override fun allSessions(): List<String> {
         if (!root.isDirectory) return emptyList()

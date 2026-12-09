@@ -304,6 +304,7 @@ WEAR_ACTIONS = {
     'wear_add',
     'wear_meeting_chunk',
     'wear_meeting_finish',
+    'wear_meetings',
     'wear_todos',
     'wear_undo_add',
 }

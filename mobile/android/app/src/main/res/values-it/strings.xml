@@ -20,4 +20,33 @@
     <string name="sync_repair">Associa di nuovo questo telefono</string>
     <string name="wear_talk_channel">Talk sull’orologio</string>
     <string name="wear_talk_on">Talk dall’orologio è attivo</string>
+    <!-- Record meeting on the phone (RecordActivity, PhoneRecorderService) -->
+    <string name="record_meeting">Registra riunione</string>
+    <string name="record_consent">Avvisa chi partecipa alla riunione che stai registrando.</string>
+    <string name="record_privacy_note">L\'audio viene eliminato appena la tua Machine salva gli appunti. Max 2 ore.</string>
+    <string name="record_start">Avvia registrazione</string>
+    <string name="record_stop">Ferma</string>
+    <string name="record_active">Registrazione</string>
+    <string name="record_finishing">Salvataggio note…</string>
+    <string name="record_done_title">Note salvate</string>
+    <string name="record_done_matched">Salvate per %1$s</string>
+    <string name="record_done_empty">Nessuna voce rilevata</string>
+    <string name="record_mic_required">Serve l\'accesso al microfono per registrare.</string>
+    <string name="record_channel">Registrazione riunione</string>
+    <string name="record_notification_title">Registrazione riunione</string>
+    <string name="record_discard">Scarta</string>
+    <string name="record_send_now">Invia ora</string>
+    <string name="record_pending_one">Registrazione</string>
+    <string name="record_pending_at">Registrazione, %1$s</string>
+    <string name="record_pause">Pausa</string>
+    <string name="record_resume">Riprendi</string>
+    <string name="record_paused">In pausa</string>
+    <string name="record_paused_call">In pausa per una chiamata</string>
+    <string name="record_offer_title">Registrare %1$s?</string>
+    <string name="record_offer_untitled">Registrare questa riunione?</string>
+    <string name="record_offer_action">Registra</string>
+    <string name="record_offer_channel">Proposte di registrare riunioni</string>
+    <string name="record_offer_switch">Proponi di registrare le riunioni in presenza</string>
+    <string name="record_waiting">In attesa di connessione. Verrà inviata da sola.</string>
+    <string name="record_sign_in">Prima accedi alla tua Machine nell\'app.</string>
 </resources>

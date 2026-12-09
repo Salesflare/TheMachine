@@ -50,7 +50,7 @@ To save battery, the watch never polls on a timer. The phone pushes fresh to-dos
 
 Tap **Record meeting** on the watch (or on the **Talk** tile). The screen shows a reminder to tell the people in the meeting that recording is on. Recording starts only when you press **Start recording**.
 
-While recording, the watch shows a live timer, a **Stop** button, and an ongoing indicator on the watch face, up to 2 hours.
+While recording, the watch shows a live timer, **Pause** and **Stop** buttons, and an ongoing indicator on the watch face, up to 2 hours of recording. **Pause** turns the mic off and stops the timer. **Resume** goes on in the same recording.
 
 Audio streams to your phone in 30-second clips, your Machine transcribes it the way [voice input](voice-input.md) does, matches it to the calendar meeting it overlaps (only when exactly one does), and writes meeting notes and follow-up to-dos. Without a single overlapping meeting, the notes are saved as your own.
 

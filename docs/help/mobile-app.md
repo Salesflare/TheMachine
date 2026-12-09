@@ -1,11 +1,11 @@
 ---
 title: The mobile app
 area: getting-started
-summary: The Machine as an app on iPhone and Android: notifications for your to-dos, and sharing to The Machine from any app.
+summary: The Machine as an app on iPhone and Android: notifications for your to-dos, sharing to The Machine from any app, and meeting notes recorded on Android.
 covers: mobile-app
-code: notify.py, assistant.py, file_text.py, dashboard/new-todo.js, dashboard/settings-device.js, dashboard/setup-card.js, dashboard/settings-apps.js, sw.js, manifest.webmanifest
+code: notify.py, assistant.py, file_text.py, dashboard/new-todo.js, dashboard/settings-device.js, dashboard/setup-card.js, dashboard/settings-apps.js, sw.js, manifest.webmanifest, mobile/android/app/src/main/java/computer/themachine/app/PhoneRecorderService.kt
 order: 3
-keywords: ios, android, app store, play store, share sheet, share, phone, mobile, push, siri, shortcuts, voice, wear os, watch
+keywords: ios, android, app store, play store, share sheet, share, phone, mobile, push, siri, shortcuts, voice, wear os, watch, record, recording, meeting notes
 ---
 The mobile app opens your own dashboard, signed in as on the web. Get it on the [App Store](https://apps.apple.com/app/id6829875215) for iPhone and iPad, or on [Google Play](https://play.google.com/store/apps/details?id=computer.themachine.app) for Android.
 
@@ -58,6 +58,18 @@ Siri only works with the phone unlocked. It needs a Machine on the latest versio
 ## Your phone's notifications (Android)
 
 The Android app can also bring your phone's notifications to your Machine, so messages from any app reach your to-dos. It explains this first, then opens Android's settings to allow notification access. See [Android notifications](android.md).
+
+## Record meeting notes (Android)
+
+Touch and hold The Machine's icon and tap **Record meeting**, or add the **Record meeting** tile to Quick Settings or the widget to your home screen. The screen reminds you to tell the people in the meeting that you're recording. Recording starts only when you tap **Start recording**.
+
+It keeps recording with the screen off or in another app. The notification shows the time, **Pause** or **Resume**, and **Stop**. A call pauses it, and it goes on when the call ends. Up to 2 hours of audio.
+
+Your Machine turns it into meeting notes and follow-up to-dos, the same as a recording from the [watch](wear-os.md#record-meeting-notes). It names the notes after the calendar meeting at that time, when exactly one overlaps. Each 30-second clip is deleted from the phone once your Machine has it.
+
+At the start of an in-person meeting on your calendar, with someone else in it and no video link, the phone asks **Record <meeting>?**. Tap it to open **Record meeting** with that meeting named, then **Start recording**. Its notes go to that meeting. Turn **Offer to record in-person meetings** off on the same screen.
+
+Without a connection, the recording waits on the phone and goes when you're back online. **Record meeting** lists it with **Send now** and **Discard**. If the app is closed while recording, what it recorded so far is kept and sent.
 
 ## Wear OS watch
 

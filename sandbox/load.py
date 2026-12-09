@@ -35,6 +35,10 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
+if str(HERE) not in sys.path:
+    sys.path.append(str(HERE))
+import guard  # noqa: E402
+
 STATES = ('fresh', 'reviews-off', 'busy', 'fleet', 'friends', 'family', 'expired', 'notes', 'all')
 HOST = 'machine.sandbox.example'  # the dashboard's host name; run.py's proxy sends it
 EXPIRED = 'google_signin_expired_run_gog_auth_add'
@@ -72,7 +76,7 @@ def write_secret(path, value):
         handle.write(value)
 
 
-def make_config(directory, fixture, states, port, network_port):
+def make_config(directory, fixture, states, port, network_port, workspace):
     accounts = fixture['accounts']
     if 'fresh' in states:
         accounts = [a for a in accounts if a['id'] in ('work-gmail', 'work-calendar')]
@@ -92,6 +96,7 @@ def make_config(directory, fixture, states, port, network_port):
         'review_worker': {'enabled': 'reviews-off' not in states, 'min_signals': 40, 'max_wait_minutes': 15},
         'weekly_recap': {'enabled': True}, 'embeddings': {'enabled': False}, 'enrichment': {'enabled': False},
         'accounts': accounts, 'sandbox': True, 'openclaw_config': str(directory / 'openclaw.json'),
+        'openclaw_workspace': str(workspace),  # USER.md, notes and skills: the sandbox's own, never ~/.openclaw
         'browser_cdp_url': 'http://127.0.0.1:9',  # no browser: never the one on this computer (guard.py refuses it too)
     }
     # OpenClaw's own settings as the dashboard reads them (the main model and its thinking level), made up
@@ -127,19 +132,27 @@ def calendar_meta(meta, base):
             'attendees': [{'email': a, **({'self': True} if a == meta['organizer'] else {'responseStatus': 'accepted'})} for a in meta['attendees']]}
 
 
-def load(directory, states, port=8870, network_port=8871, fixture_path=HERE / 'fixture.json', base=None):
+def load(directory, states, port=8870, network_port=8871, fixture_path=HERE / 'fixture.json', base=None, workspace=None):
     """Writes the install into `directory` (emptied first) and returns (config, config_path). base: the moment it is
-    loaded at (now by default); a fixed one loads the same install every time (tests/test_graph_golden.py)."""
-    directory = Path(directory)
+    loaded at (now by default); a fixed one loads the same install every time (tests/test_graph_golden.py). workspace:
+    the OpenClaw workspace (USER.md, notes, skills), `directory`/workspace by default; never a real install's."""
+    directory = Path(directory).resolve()
+    guard.fence()  # from here on nothing can write into the real install of whoever runs this, whatever path it holds
+    workspace = Path(workspace).resolve() if workspace else directory / 'workspace'
     directory.mkdir(parents=True, exist_ok=True)
     for name in ('events.sqlite', 'events.sqlite-wal', 'events.sqlite-shm', 'sent.jsonl'):
         (directory / name).unlink(missing_ok=True)
     fixture = json.loads(Path(fixture_path).read_text())
-    config, config_path = make_config(directory, fixture, states, port, network_port)
+    config, config_path = make_config(directory, fixture, states, port, network_port, workspace)
     os.environ['HOME'] = str(directory)  # before assistant is imported: nothing of the real install is read
+    os.environ['OPENCLAW_WORKSPACE'] = str(workspace)
+    os.environ['THE_MACHINE_SANDBOX'] = '1'  # machine.config refuses the real workspace from here on
     sys.path.insert(0, str(ROOT))
     import assistant
     import graph
+    from machine import config as machine_config
+    if guard.owners(machine_config.WORKSPACE):  # imported before HOME moved: the app would use the real workspace
+        raise SystemExit('sandbox: machine.config was imported before the sandbox set HOME; import it after load.load()')
 
     store = assistant.Store(config['database'])
     base = base or dt.datetime.now(dt.timezone.utc).replace(microsecond=0)
@@ -203,9 +216,9 @@ def load(directory, states, port=8870, network_port=8871, fixture_path=HERE / 'f
             load_routines(store, base)
             load_devices(store, base)
         if 'notes' in states:  # never part of `all`: the site's demo is recorded from `all` and shows no notes to bring in
-            load_notes(store, config, directory)
+            load_notes(store, config, workspace)
         if not fresh:  # a fresh Machine has no profile yet
-            load_profile('notes' in states)
+            load_profile(workspace, 'notes' in states)
     return config, config_path
 
 
@@ -719,12 +732,14 @@ PROFILE_MD = """
 """
 
 
-def load_profile(notes=False):
+def load_profile(workspace, notes=False):
     """What the first profile turn wrote into USER.md, after the owner's own notes when the sandbox has them, in the
-    workspace the app reads (machine.config.WORKSPACE, under the sandbox's HOME)."""
-    from machine.config import WORKSPACE
-    WORKSPACE.mkdir(parents=True, exist_ok=True)
-    (WORKSPACE / 'USER.md').write_text((NOTES['USER.md'] if notes else '# About me\n') + PROFILE_MD)
+    sandbox's own workspace (the config's openclaw_workspace, which the app reads)."""
+    workspace = Path(workspace)
+    if guard.owners(workspace):
+        raise SystemExit(f"sandbox: {workspace} is a real install's workspace")
+    workspace.mkdir(parents=True, exist_ok=True)
+    (workspace / 'USER.md').write_text((NOTES['USER.md'] if notes else '# About me\n') + PROFILE_MD)
 
 
 NOTES_PICKS = [(1, 'Thibault at Meridian Robotics wants every quote as a PDF, never a link.', 'preference'),
@@ -734,11 +749,11 @@ NOTES_PICKS = [(1, 'Thibault at Meridian Robotics wants every quote as a PDF, ne
                (7, 'Northwind Freight is our oldest customer: their mails go first.', 'preference')]
 
 
-def load_notes(store, config, directory):
+def load_notes(store, config, workspace):
     """Bring these in (bring_in.py): made-up OpenClaw notes in the sandbox's own workspace, read the way the daily
     pass reads them, with the judge's answer written out here (the sandbox starts no model)."""
     import bring_in
-    workspace = Path(directory) / 'workspace'
+    workspace = Path(workspace)
     workspace.mkdir(parents=True, exist_ok=True)
     for name, text in NOTES.items():
         (workspace / name).write_text(text)
@@ -968,6 +983,7 @@ def main():
     parser.add_argument('--dir', default='/tmp/machine-sandbox')
     parser.add_argument('--state', default='busy')
     parser.add_argument('--port', type=int, default=8870)
+    parser.add_argument('--workspace', help="the OpenClaw workspace (default: <dir>/workspace); never a real install's")
     parser.add_argument('--machine', metavar='CONFIG', help="a demo Machine: its config.json (see above)")
     parser.add_argument('--app', default=str(ROOT), help='with --machine: the installed app (default: this checkout)')
     args = parser.parse_args()
@@ -975,7 +991,7 @@ def main():
         sys.path.insert(0, args.app)
         print(json.dumps(fill_machine(json.loads(Path(args.machine).expanduser().read_text()))))
         return
-    config, path = load(args.dir, parse_states(args.state), args.port, args.port + 1)
+    config, path = load(args.dir, parse_states(args.state), args.port, args.port + 1, workspace=args.workspace)
     print(path)
 
 

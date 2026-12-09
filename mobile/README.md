@@ -274,6 +274,32 @@ The Machine keeps each call once (its id is the phone, the call id and its time)
 backed by https://themachine.computer/crm. Data safety adds "Calls and messages: Call logs" (collected, optional, App
 functionality). READ_SMS has no CRM exception, and texts already come in through their notifications.
 
+## Record meeting (Android)
+
+The launcher shortcut **Record meeting**, the Quick Settings tile (`RecordTile`, on while it records) and the 1x1
+home-screen widget (`RecordWidget`, no timed updates) only open `RecordActivity`: the watch's consent line, then **Start recording**,
+which alone starts `PhoneRecorderService` (foreground `microphone` service, ongoing notification with the time
+recorded, **Pause** or **Resume**, and **Stop**). It records the watch's format (`PhoneRecording.kt`: 30-second
+16 kHz mono 16-bit WAV clips, at most 2 hours of audio), pauses its microphone while the phone is in a call
+(`AudioManager` mode), and sends the clips the watch's way: `WearAudioStore` (session `phone_…`, bound to the Machine
+the phone is on), `WearBridgeLogic.flushSession`, `wear_meeting_chunk` and `wear_meeting_finish`, each clip deleted once
+the Machine confirms it. `phone.json` keeps its start, last clip and clip count, so a recording the app was closed
+during is finished with what it kept (`PhoneRecorder.finishLeft`, on opening the app or the screen and in
+`WearSyncJob`). It uses the phone's own microphone (or a wired or USB one); a Bluetooth headset's would hear only its
+wearer.
+
+**Record <meeting>?** (`RecordOffer.kt`, on unless the owner turns it off on the record screen): the phone asks the
+Machine for the day's in-person meetings (`wear_meetings`: someone else in it, no video link, so never one whose notes
+come from Zoom, Meet or Teams) when the app opens, on the Machine's pushes (at most every 5 minutes) and hourly
+(`RecordOfferWorker`), pinned to the Machine it is on. An inexact alarm (`RecordOfferAlarm`, no exact-alarm
+permission) offers each meeting once around its start, unless the phone records already. The offer opens the record
+screen with the meeting named; Start recording there records, and the finish carries that meeting's `event_id`.
+Sign-out or turning it off clears the list, the alarm and the worker.
+
+**Play.** `FOREGROUND_SERVICE_MICROPHONE` needs its foreground service declaration (App content): the owner starts the
+recording, the notification shows it the whole time, and Stop ends it. Data safety: "Audio: Voice or sound
+recordings" (collected, optional, App functionality).
+
 ## Wear OS
 
 `android/wear/`: companion app for Wear OS 4+ (`minSdk = 33`), sharing `applicationId "computer.themachine.app"`
@@ -308,7 +334,7 @@ the Machine directly and never holding Machine credentials.
   `AddTodoTileService`: the system speech input, then `/machine/wear/add` queued on the watch under its `wear-add-` id;
   the phone calls `wear_add`, whose to-do id comes from that id, and `/machine/wear/add/undo` calls `wear_undo_add`), `MeetingRecorderService` (explicit press after the
   consent line `"Tell the people in the meeting you're recording."`, foreground `microphone` service + `OngoingActivity`,
-  hard 2-hour cap, 30-second 16 kHz mono 16-bit WAV chunks streamed via `ChannelClient`; waiting recordings are never
+  hard 2-hour cap on time recorded, Pause (mic off, timer stopped) and Resume in the same recording, 30-second 16 kHz mono 16-bit WAV chunks streamed via `ChannelClient`; waiting recordings are never
   deleted by age and show on the Record screen with Send now and Discard), and offline queueing (`WatchQueueLogic.kt`).
   The exported activity starts Talk without a tap only for its own tile (a private launch key in the tile's extras) or
   the system's long-press assistant; other apps' launches open the Talk screen. Watch tiles and complications never poll (`freshnessIntervalMillis = 0`);

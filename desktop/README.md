@@ -237,6 +237,29 @@ took the connection. Off says so to the Machine and closes it. While a stream wa
 and the icon's tooltip say Your Machine is browsing through this computer. smoke/exit.py runs a real browser through
 it on Windows, with `MACHINE_SANDBOX_EXIT_FROM` (sandbox builds only) to let loopback through from 127.0.0.2.
 
+## Recording a meeting
+
+The app records a call with no bot in it (src/record.rs, help: desktop-app): the microphone and what the computer plays,
+mixed into one 16 kHz mono track, and sends it the way the watch does. Linux only for now: it loads
+libpulse-simple.so.0 when a recording starts (PulseAudio, or PipeWire's pipewire-pulse) and records the default source
+and `@DEFAULT_MONITOR@`; without a monitor it records the microphone alone. Mac (ScreenCaptureKit) and Windows (WASAPI
+loopback) come later.
+
+It never starts by itself: only the Record this meeting button, or the menu. The Machine's look answers `call`, a Zoom, Meet or Teams meeting on the calendar going on
+now, left out when that service brings its own notes (machine/delivery/desk.py). The robot's bubble offers it once
+(Record this meeting, Dismiss, and a line to tell the others); without a robot, a notification with those two buttons
+(Linux). Record a meeting in the box's menu starts one by hand. While it records, the robot shows a red dot and the
+time, and the box has Pause and Stop. It stops by hand, at 2 hours, or a minute after the last other program let go of
+the microphone (`pactl -f json list source-outputs`).
+
+Every 30 seconds a clip is written to `recordings/<session>/` next to app.json (folders 0700, files 0600), then sent
+with `wear_meeting_chunk` (X-Upload: voice); the Machine transcribes it and keeps only the text. A clip is deleted only
+after an answer with `ok: true`. Clips that can't go wait and are tried after 30 seconds, then less often up to every
+half hour, also after a restart; quitting keeps the last clip. Each recording keeps the address of the Machine it was
+made for and goes there only, never to one signed in later. Once all went, `wear_meeting_finish` with `via: desktop`
+and the offered meeting's `event_id` makes the notes and to-dos, and the folder goes. The box says when a recording
+waits, and why, with Discard. Started from a notification, a notification with Stop stays while it records.
+
 ## Obsidian
 
 An Obsidian vault is Markdown files on this computer, so the app reads it here and sends its notes to the Machine

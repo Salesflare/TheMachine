@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Long-press the app's icon: Record meeting opens its screen (RecordActivity), where Start recording starts it -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="record_meeting"
+        android:enabled="true"
+        android:icon="@drawable/ic_record_shortcut"
+        android:shortcutShortLabel="@string/record_meeting"
+        android:shortcutLongLabel="@string/record_meeting">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="computer.themachine.app"
+            android:targetClass="computer.themachine.app.RecordActivity" />
+    </shortcut>
+</shortcuts>

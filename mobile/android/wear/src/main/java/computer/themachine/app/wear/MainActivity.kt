@@ -227,6 +227,7 @@ class MainActivity : ComponentActivity() {
                             nowElapsedMsProvider = { SystemClock.elapsedRealtime() },
                             onStartRecording = { requestAndStartRecording() },
                             onStopRecording = { MeetingRecorderService.stop(applicationContext) },
+                            onPauseRecording = { paused -> MeetingRecorderService.pause(applicationContext, paused) },
                             onDone = {
                                 WatchStore.recordingTracker.reset()
                                 WatchStore.publishRecordingState()

@@ -56,6 +56,10 @@
     <string name="record_privacy_note">L\'audio viene eliminato appena la tua Machine salva gli appunti. Max 2 ore.</string>
     <string name="record_start">Avvia registrazione</string>
     <string name="record_stop">Ferma</string>
+    <string name="record_pause">Pausa</string>
+    <string name="record_resume">Riprendi</string>
+    <string name="record_paused">In pausa</string>
+    <string name="record_resume_failed">Il microfono non si è riacceso. Tocca di nuovo Riprendi.</string>
     <string name="record_active">Registrazione</string>
     <string name="record_max_label">Max 2:00:00</string>
     <string name="record_streaming">Invio al telefono</string>
