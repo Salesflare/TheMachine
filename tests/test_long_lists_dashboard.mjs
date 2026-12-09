@@ -103,7 +103,7 @@ async function graphPage(page,label){
  await until(async()=>!(await page.locator('[data-graph-panel="people"] .pager-loading').count()),'pages settled '+label);
  const y=await page.evaluate(()=>{const n=document.querySelectorAll('[data-graph-panel="people"] .graph-list article .node')[5];scrollTo(0,0);scrollTo(0,n.getBoundingClientRect().top-200);return scrollY}),had=await pane.locator('.graph-list article').count();
  assert.equal(await page.title(),'The Machine · People','the tab title follows the page '+label);
- await page.evaluate(()=>document.querySelectorAll('[data-graph-panel="people"] .graph-list article .node')[5].click());await page.locator('.graph-crumbs').waitFor();  // no scroll on the way
+ await page.evaluate(()=>document.querySelectorAll('[data-graph-panel="people"] .graph-list article .node')[5].click());await page.locator('.graph-crumbs [aria-current]').waitFor({state:'attached'});  // no scroll on the way
  assert.match(await page.title(),/^The Machine · Person \d{3}$/,'the person is in the tab title '+label);
  const before=calls.length;await page.goBack();
  await until(async()=>await page.locator('[data-graph-panel="people"] .graph-list article').count()===had,'pages kept on back '+label);

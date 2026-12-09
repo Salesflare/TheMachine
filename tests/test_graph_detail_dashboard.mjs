@@ -70,7 +70,7 @@ try{
  await page.clock.install({time:now});await page.goto(base);
  await navClick(page.locator('nav [data-tab="people"]'));
  await page.locator('#people-view article[data-node="wa:3247000001"] button.node').click();
- await page.locator('.graph-crumbs').waitFor();
+ await page.locator('.graph-crumbs [aria-current]').waitFor({state:'attached'});
  // A phone shows ‹ People in place of the section's head (Graph, People) and the breadcrumb (Graph › People › name),
  // which stay in the page for a desktop (test_graph_back_link_dashboard.mjs); Graph current (in the drawer on a phone)
  assert.ok(!await page.locator('#page-head').isVisible()&&await page.locator('.graph-crumbs [data-crumb="people"]').isVisible()&&await page.locator('nav [data-tab="people"].active').count()===1);
@@ -222,7 +222,7 @@ try{
  assert.equal(new URL(page.url()).hash,'');
  const fresh=await context.newPage();fresh.on('pageerror',e=>errors.push(e.message));
  await fresh.goto(base+'#graph/wa%3A3247000001');
- await fresh.locator('.graph-crumbs').waitFor();
+ await fresh.locator('.graph-crumbs [aria-current]').waitFor({state:'attached'});
  assert.ok(await fresh.locator('nav [data-tab="people"].active').count()===1&&await fresh.locator('.graph-crumbs [data-crumb="people"]').isVisible(),'a link to a person opens under People, as its breadcrumb says');
  assert.deepEqual(errors,[]);
  console.log(JSON.stringify({days,dialogs:dialogs.length,actions:calls.length,page_errors:errors}));

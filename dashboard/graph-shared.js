@@ -79,10 +79,11 @@ function graphRoute(){const pm=/^#promise\/(\d+)$/.exec(location.hash),m=/^#grap
  if(!$('#people').hidden&&graphNode&&!location.hash&&graphTabFrom){showTab(graphTabFrom);lazyRun('graph',()=>people(''));return}
  if(!$('#people').hidden&&graphNode&&!/^#(card|chat)=/.test(location.hash))lazyRun('graph',()=>people(''))}
 // A record's page from the first frame: its trail, and Loading… past a moment, never the list or page shown before it
-// (the Graph's last list waited behind the hidden tab and showed on the way). A page already drawn stays.
-function graphLoading(id){const v=$('#people-view'),pane=/^promise:/.test(id)?'':graphNodePane(id);if(graphDrawn===id&&/node|loading/.test(v.dataset.mode))return;graphDrawn=id;v.dataset.mode='loading';$('#people').classList.add('graph-on-node');
+// (the Graph's last list waited behind the hidden tab and showed on the way). A page already drawn, or one with a form
+// open (the owner's typing), stays until the new page is there.
+function graphLoading(id){const v=$('#people-view'),pane=/^promise:/.test(id)?'':graphNodePane(id);if(graphDrawn===id&&/node|loading/.test(v.dataset.mode)||[...v.querySelectorAll('form:not([hidden])')].some(f=>f.checkVisibility()))return;graphDrawn=id;v.dataset.mode='loading';$('#people').classList.add('graph-on-node');
  setHTML(v,html`<div class="graph-crumbs" role="navigation" aria-label="Breadcrumb"><a href="#graph" data-crumb="">Graph</a>${pane?html`<span aria-hidden="true">›</span><a href="#graph=${pane}" data-crumb="${pane}">${GRAPH_SUBS[pane]}</a>`:''}</div>`);if(!$('#people').hidden)pageHead();
- lateShow(()=>{if(v.dataset.mode==='loading'&&graphDrawn===id)v.insertAdjacentHTML('beforeend','<p class="pager-loading" role="status">Loading…</p>')})}
+ const c=v.lastChild;lateShow(()=>{if(v.lastChild===c&&c.isConnected)v.insertAdjacentHTML('beforeend','<p class="pager-loading" role="status">Loading…</p>')})}
 // Back or Forward onto an entry the app pushed (Settings, a card's chat) fires popstate but no hashchange, so a tab link
 // like #graph=people is opened here too, not only at the next refresh.
 // A hash link fires popstate and then hashchange, which opens it; so wait a tick and open it only when none came.
@@ -107,4 +108,5 @@ const graphPeople=(...a)=>lazyIn('graph')?people(...a):lazyPart('graph').then(()
 // Graph: People (closest, gone quiet, new), Projects and Organizations.
 const GRAPH_PANES=['people','projects','orgs'];
 const graphPaneOk=p=>GRAPH_PANES.includes(p);
-const graphPost=(action,args)=>(fuKept=null,sharePost(action,args).then(r=>(pagerDrop('gsearch'),r)));  // an edit: the board's follow-ups are asked again, and a search asks the Machine again (a merged pair showed twice there)
+// An edit: the board's follow-ups are asked again, and a search asks the Machine again (a merged pair showed twice there)
+const graphPost=(action,args)=>(fuKept=null,sharePost(action,args).then(r=>(pagerDrop('gsearch'),r)));
