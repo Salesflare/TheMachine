@@ -220,11 +220,10 @@ def signin_handoff(reason):
     return bool(reason) and bool(HANDOFF.search(reason)) and 'try again' not in reason.lower()
 
 
-# A site that won't let the Machine's own browser sign in at all (not a sign-in the owner could do there): only then
-# does a task borrow the owner's Chrome while they prefer the Machine's (machine/app/browser.py borrow_for_signins)
 # The pages a site shows when it refuses this browser's sign-in itself (not a sign-in waiting on the owner: a code, an
-# approval): Google's "This browser or app may not be secure". Only a tab on one of these lets a task borrow the
-# owner's Chrome (machine/app/browser.py borrow_for_signins); anything else stays the owner's sign-in to do here.
+# approval): Google's "This browser or app may not be secure". A tab on one of these only offers the owner the choice
+# in the sign-in dialog they are looking at (machine/app/browser.py signin_refused); their click borrows their Chrome
+# (borrow_on_click), never the address by itself.
 SIGNIN_REJECTED = re.compile(r'^https://accounts\.google\.com/(?:v\d+/)?signin/rejected(?:[/?#]|$)')
 
 
@@ -233,8 +232,8 @@ def signin_rejected(url):
     return bool(SIGNIN_REJECTED.match(url or ''))
 
 
-# The steps of that sign-in before a refusal: its email or password page. A refusal counts only after one of these was
-# seen in the same tab, so a tab that lands on the refusal page directly (a link) never borrows the owner's Chrome.
+# The steps of that sign-in before a refusal: its email or password page. The choice is offered only after one of these
+# was seen in the same tab, so a tab that lands on the refusal page directly (a link) offers nothing.
 SIGNIN_STEP = re.compile(r'^https://accounts\.google\.com/(?:(?:v\d+/)?signin/(?:v\d+/)?(?:identifier|challenge/pwd)|ServiceLogin)(?:[/?#]|$)')
 
 

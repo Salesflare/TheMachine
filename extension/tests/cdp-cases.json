@@ -140,6 +140,64 @@
   [
    "https://app.example/s?q=red+shoes&hl=en",
    "https://app.example/s?q=red+shoes&hl=en"
+  ],
+  [
+   "https://files.example/s/FIXTUREshort",
+   "https://files.example/s/"
+  ],
+  [
+   "https://drive.example/file/d/FIXTURE/view?usp=sharing",
+   "https://drive.example/file/d/"
+  ],
+  [
+   "/share/FIXTURE?x=1",
+   "/share/"
+  ],
+  [
+   "https://docs.example/d/FIXTURE/edit",
+   "https://docs.example/d/"
+  ],
+  [
+   "https://app.example/s",
+   "https://app.example/s"
+  ]
+ ],
+ "texts": [
+  [
+   "Open /share?signature=FIXTURE now",
+   "Open [link] now"
+  ],
+  [
+   "Leave for https://app.example/r/x?code=FIXTURE?",
+   "Leave for https://app.example"
+  ],
+  [
+   "Load //cdn.example/x.png?sig=FIXTURE.",
+   "Load //cdn.example"
+  ],
+  [
+   "See files.example/s/FIXTURE, then ./r/FIXTURE or ../FIXTURE",
+   "See files.example then [link] or [link]"
+  ],
+  [
+   "download?token=FIXTURE",
+   "[link]"
+  ],
+  [
+   "https://u:FIXTURE@h.example:8443/x",
+   "https://h.example:8443"
+  ],
+  [
+   "and/or 1/2 50 / 3",
+   "and/or 1/2 50 / 3"
+  ],
+  [
+   "Error at x.js:1:2",
+   "Error at x.js:1:2"
+  ],
+  [
+   "mailto:person@example.com",
+   "mailto:person@example.com"
   ]
  ],
  "events": [
@@ -463,17 +521,17 @@
    "method": "Page.javascriptDialogOpening",
    "params": {
     "url": "https://app.example/x?token=FIXTURE",
-    "message": "Leave for https://app.example/r/x?code=FIXTURE?",
+    "message": "Leave for https://app.example/r/x?code=FIXTURE, //cdn.example/k?sig=FIXTURE or /share?signature=FIXTURE?",
     "type": "confirm",
     "hasBrowserHandler": true,
-    "defaultPrompt": ""
+    "defaultPrompt": "files.example/s/FIXTURE"
    },
    "shown": {
     "url": "https://app.example/x?token=",
-    "message": "Leave for https://app.example/r/x?code=",
+    "message": "Leave for https://app.example //cdn.example or [link]",
     "type": "confirm",
     "hasBrowserHandler": true,
-    "defaultPrompt": ""
+    "defaultPrompt": "files.example"
    }
   },
   {

@@ -506,6 +506,8 @@ class Guards(Base):
         cases = json.loads((Path(bc.__file__).resolve().parent.parent / 'extension/tests/cdp-cases.json').read_text())
         for url, shown in cases['urls']:
             self.assertEqual(bc.shown_url(url), shown, url)
+        for text, shown in cases['texts']:
+            self.assertEqual(bc.shown_text(text), shown, text)
         for case in cases['events']:
             self.assertEqual(bc.event_params(case['method'], case['params']), case['shown'], case['method'])
         for case in cases['results']:
@@ -514,7 +516,7 @@ class Guards(Base):
             self.assertEqual(bc.sent_params(case['method'], case['params']), case['sent'], case['method'])
         for method in cases['refused']:
             self.assertFalse(bc.allowed(method), method)
-        self.assertNotIn('FIXTURE', json.dumps([c['shown'] for c in cases['events'] + cases['results']] + [u[1] for u in cases['urls']]))
+        self.assertNotIn('FIXTURE', json.dumps([c['shown'] for c in cases['events'] + cases['results']] + [u[1] for u in cases['urls'] + cases['texts']]))
         # Every command names its params; one the table doesn't name sends none (never all of them)
         self.assertEqual(set(bc.SCHEMA['params']), set(bc.SCHEMA['commands']))
         self.assertEqual(bc.sent_params('Page.unlisted', {'url': 'https://a.example/'}), {})
@@ -614,10 +616,10 @@ class Guards(Base):
 
 
 class Borrowing(unittest.TestCase):
-    """Prefer my Machine: a task borrows the owner's Chrome only when the site refused the Machine's own browser's
-    sign-in, and only while no other run is going."""
+    """Prefer my Machine: a task borrows the owner's Chrome only on the owner's click in the sign-in dialog, offered when
+    the site refused the Machine's own browser's sign-in, and only while no other run is going."""
 
-    def test_only_a_page_refusing_the_sign_in_borrows_and_only_while_its_retry_runs(self):
+    def test_only_the_owners_click_on_a_refusal_borrows_and_only_while_its_retry_runs(self):
         self.assertTrue(machine_browser.signin_rejected('https://accounts.google.com/v3/signin/rejected?continue=x'))
         self.assertTrue(machine_browser.signin_rejected('https://accounts.google.com/signin/rejected'))
         for url in ('https://accounts.google.com/v3/signin/challenge/ipp?x=1', 'https://accounts.google.com/signin/rejectedx',
@@ -665,37 +667,52 @@ class Borrowing(unittest.TestCase):
         original = bc.can_borrow
         bc.can_borrow = lambda: True
         self.addCleanup(setattr, bc, 'can_borrow', original)
-        waits = [('s1', 'j1', 'https://accounts.google.com/'), ('s2', 'j2', 'https://accounts.google.com/')]
-        with store.connect() as db:
-            db.execute("INSERT INTO preparations(suggestion_id,decision_id,job_id,status,created_at,updated_at) VALUES('s3','ds3','j3','running','x','x')")
-        self.assertEqual(app_browser.BrowserApp.borrow_for_signins(runner, waits, set()), [])  # another run is going
-        with store.connect() as db:
-            db.execute("UPDATE preparations SET status='done' WHERE job_id='j3'")
-        # A refusal tab an earlier run of s2 opened (task_tabs counts those) says nothing about its blocked run j2
-        runner.signin_tabs_of = lambda task, job, page, found: ({'T1'} if task == 's1' else {'T2'}, list(found))
+        from machine.owner_error import OwnerError
+        offer = lambda task: app_browser.BrowserApp.signin_refused(runner, task)
+        click = lambda task, token: app_browser.BrowserApp.borrow_on_click(runner, task, token)
+        runner.signin_watch_done = lambda job: app_browser.BrowserApp.signin_watch_done(runner, job)
+        # Offers come only for the tab the dialog made for this exact blocked run, seen at the sign-in's step first
         runner.signin_created = {}
-        self.assertEqual(app_browser.BrowserApp.borrow_for_signins(runner, waits, set()), [])
-        # Nor one the dialog made for j2 that is closed now, while another refusal tab is open
-        runner.signin_created = {'s2': {'job': 'j2', 'tab': 'T9', 'tried': True}}
-        self.assertEqual(app_browser.BrowserApp.borrow_for_signins(runner, waits, set()), [])
-        # A refusal tab the dialog only found (another task's) says nothing about s2
-        runner.signin_opened, runner.signin_created = {'s2': 'T3'}, {}
-        self.assertEqual(app_browser.BrowserApp.borrow_for_signins(runner, waits, set()), [])
-        # One its dialog made for an earlier run of the task says nothing about this one
-        runner.signin_created = {'s2': {'job': 'j1old', 'tab': 'T2', 'tried': True}}
-        self.assertEqual(app_browser.BrowserApp.borrow_for_signins(runner, waits, set()), [])
-        # One its dialog made for j2 that landed on the refusal page directly: no sign-in was tried there, it stays here
-        runner.signin_created = {'s2': {'job': 'j2', 'tab': 'T2', 'tried': False}}
-        self.assertEqual(app_browser.BrowserApp.borrow_for_signins(runner, waits, set()), [])
-        # The email step seen in that tab first, then the refusal: the site refused this browser's sign-in
+        runner.signin_opened = {'s2': 'T3'}  # a refusal tab the dialog only found (another task's) says nothing about s2
+        self.assertIsNone(offer('s2'))
+        runner.signin_created = {'s2': {'job': 'j2', 'tab': 'T9', 'tried': True}}  # closed now, while another refusal tab is open
+        self.assertIsNone(offer('s2'))
+        runner.signin_created = {'s2': {'job': 'j1old', 'tab': 'T2', 'tried': True}}  # made for an earlier run of the task
+        self.assertIsNone(offer('s2'))
+        runner.signin_created = {'s2': {'job': 'j2', 'tab': 'T2', 'tried': False}}  # landed on the refusal page directly
+        self.assertIsNone(offer('s2'))
+        # The email step seen in that tab first, then the refusal: offered, nothing more
         tabs[1]['url'] = 'https://accounts.google.com/v3/signin/identifier?continue=x'
-        self.assertEqual(app_browser.BrowserApp.borrow_for_signins(runner, waits, set()), [])
+        self.assertIsNone(offer('s2'))
         self.assertTrue(runner.signin_created['s2']['tried'])
         tabs[1]['url'] = 'https://accounts.google.com/v3/signin/rejected?continue=x'
-        done = set()
-        self.assertEqual(app_browser.BrowserApp.borrow_for_signins(runner, waits, done), ['s2'])  # only the refused one
-        self.assertEqual((asked, done, bc.borrowing()), (['s2'], {'j2'}, {'s2'}))
-        self.assertEqual(runner.signin_created, {}, 'used up by the retry it queued')
+        token = offer('s2')
+        self.assertTrue(token)
+        self.assertEqual(offer('s2'), token, 'one offer per blocked run')
+        self.assertEqual((asked, bc.borrowing()), ([], set()), 'a refusal alone borrows nothing')
+        # Not while the owner's Chrome can't be borrowed (Prefer this computer: it is used anyway; Stop; not connected)
+        bc.can_borrow = lambda: False
+        self.assertIsNone(offer('s2'))
+        bc.can_borrow = lambda: True
+        # A click with another offer, or for another task, borrows nothing
+        with self.assertRaises(OwnerError):
+            click('s2', 'not-the-offer')
+        with self.assertRaises(OwnerError):
+            click('s1', token)
+        # Not while another run is going (the offer stays for the click after)
+        with store.connect() as db:
+            db.execute("INSERT INTO preparations(suggestion_id,decision_id,job_id,status,created_at,updated_at) VALUES('s3','ds3','j3','running','x','x')")
+        self.assertEqual(offer('s2'), token)
+        runner.signin_created['s2']['offer'] = token
+        with store.connect() as db:
+            db.execute("UPDATE preparations SET status='done' WHERE job_id='j3'")
+        # The owner's click: the exact blocked run tried again in their Chrome, the offer used up
+        self.assertEqual(click('s2', token), {'borrowed': True})
+        self.assertEqual((asked, bc.borrowing()), (['s2'], {'s2'}))
+        self.assertEqual(runner.signin_created, {}, 'used once')
+        with self.assertRaises(OwnerError):
+            click('s2', token)
+        self.assertEqual(asked, ['s2'])
         def state(status):
             with store.connect() as db:
                 db.execute("UPDATE preparations SET status=? WHERE job_id='j2b'", (status,))
@@ -707,11 +724,52 @@ class Borrowing(unittest.TestCase):
             db.execute("UPDATE preparations SET job_id='j2c',status='running' WHERE suggestion_id='s2'")
         self.assertEqual(app_browser.BrowserApp.borrow_run(runner, 's2'), 'over')  # another run replaced it
         bc.reset()
-        # The owner's own Try again got in first: the blocked run moved on, so nothing is borrowed
+        # The owner's own Try again got in first: the blocked run moved on, so the click borrows nothing
+        with store.connect() as db:
+            db.execute("UPDATE preparations SET decision_id='dj2',job_id='j2',status='blocked' WHERE suggestion_id='s2'")
+        runner.signin_created = {'s2': {'job': 'j2', 'tab': 'T2', 'tried': True}}
+        token = offer('s2')
         with store.connect() as db:
             db.execute("UPDATE preparations SET decision_id='tap',job_id='j2d',status='queued' WHERE suggestion_id='s2'")
-        self.assertEqual(app_browser.BrowserApp.borrow_for_signins(runner, [('s2', 'j2', 'https://accounts.google.com/')], set()), [])
+        with self.assertRaises(OwnerError):
+            click('s2', token)
         self.assertEqual(bc.borrowing(), set())
+
+    def test_a_navigation_to_the_refusal_page_alone_never_borrows(self):
+        """The watcher sees the sign-in's step, then the refusal, with Prefer my Machine on: no click, no borrow."""
+        import machine.app.browser as app_browser
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        store = machine_main.Store(Path(temp.name) / 'events.sqlite3')
+        with store.connect() as db:
+            db.execute("INSERT INTO preparations(suggestion_id,decision_id,job_id,status,reason,created_at,updated_at) VALUES('s2','d','j2','blocked','Waiting on the sign-in','x','x')")
+        tabs = [{'id': 'T2', 'url': 'https://accounts.google.com/v3/signin/identifier'}]
+        runner = object.__new__(app_browser.BrowserApp)
+        runner.store = store
+        runner.signin_tabs = lambda: tabs
+        runner.signin_waits = lambda: [('s2', 'j2', 'https://accounts.google.com/')]
+        runner.signin_tabs_of = lambda task, job, page, found: (set(), list(found))
+        runner.exit_challenges = lambda found: None
+        runner.resume_signed_in = lambda **kw: []
+        runner.signin_created = {'s2': {'job': 'j2', 'tab': 'T2', 'tried': False}}
+        original_pages, original_borrow = app_browser.browser_login.pages, bc.can_borrow
+        app_browser.browser_login.pages = lambda config: []
+        bc.can_borrow = lambda: True
+        self.addCleanup(setattr, app_browser.browser_login, 'pages', original_pages)
+        self.addCleanup(setattr, bc, 'can_borrow', original_borrow)
+        bc.reset()
+        self.addCleanup(bc.reset)
+        runner.config = {}
+        tried = []
+        original = bc.borrow
+        bc.borrow = lambda task, run, **kw: tried.append(task)
+        self.addCleanup(setattr, bc, 'borrow', original)
+        decided = []
+        store.decide = lambda *a, **kw: decided.append(a)
+        for url in ('https://accounts.google.com/v3/signin/identifier', 'https://accounts.google.com/v3/signin/rejected?continue=x'):
+            tabs[0]['url'] = url
+            self.assertEqual(app_browser.BrowserApp.watch_sign_ins(runner, now=True), [])
+        self.assertEqual((tried, decided, bc.borrowing()), ([], [], set()))
 
 
 class BrowseWith(Base):

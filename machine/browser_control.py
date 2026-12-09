@@ -17,8 +17,9 @@ it first). JSON text frames:
 - to it: call {id, op: open | close | activate | cdp, args}, pong, prefer {prefer} (the Connections card), bye {reason}.
 
 The owner's choice, `prefer` (Browse with, in the extension and on the card): 'computer' uses their Chrome whenever it
-is connected and not stopped; 'machine' keeps to the Machine's own browser and borrows theirs only for a task its own
-can't do, a sign-in the site refused there (borrow, machine/app/browser.py browser_route_step). Stop in the extension
+is connected and not stopped; 'machine' keeps to the Machine's own browser and borrows theirs only for a task the owner
+sends there: Google refused the sign-in there, and the owner pressed Try it in my Chrome in the sign-in dialog (borrow,
+machine/app/browser.py borrow_on_click). Stop in the extension
 ends it at once. A task that loses the owner's Chrome mid-run carries on in the Machine's own browser (OpenClaw connects
 again and lands there) and says so in one line (changes, preparation_state.note_route).
 
@@ -114,12 +115,31 @@ def _query_value(key, value):
     return decoded(key).lower() in SCHEMA['query_values'] and not token_like(plain) and not re.search(r'[/\\:@]', plain)
 
 
-_IN_TEXT = re.compile(r'[A-Za-z][A-Za-z0-9+.-]*://[^\s"\'<>`]+')
+_IN_TEXT = re.compile(r'(?P<full>[A-Za-z][A-Za-z0-9+.-]*://[^\s"\'<>`]*)'  # https://host/...
+                      r'|(?P<bare>(?<![\w:/])//[^\s"\'<>`/?#]+[^\s"\'<>`]*)'  # //host/...
+                      r'|(?P<host>(?<![\w.@/-])[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+(?::\d+)?[/?#][^\s"\'<>`]*)'  # host.example/...
+                      r'|(?<![\w.:/~%-])\.{0,2}/[^\s"\'<>`]+'  # /path?..., ./path, ../path
+                      r'|[^\s"\'<>`]*\?[^\s"\'<>`]*=[^\s"\'<>`]*')  # path?key=value
+
+
+def _origin(m):
+    if m['full']:
+        scheme, _, rest = m['full'].partition('://')
+        if scheme.lower() not in WEB:
+            return shown_url(m['full'])
+        return scheme.lower() + '://' + re.split(r'[/?#]', rest, maxsplit=1)[0].rpartition('@')[2]
+    if m['bare']:
+        return '//' + re.split(r'[/?#]', m['bare'][2:], maxsplit=1)[0].rpartition('@')[2]
+    if m['host']:
+        return re.split(r'[/?#]', m['host'], maxsplit=1)[0]
+    return '[link]'
 
 
 def shown_text(text):
-    """A message as it may cross: every address in it as shown_url shows it."""
-    return _IN_TEXT.sub(lambda m: shown_url(m[0]), text)
+    """A message as it may cross (a dialog's, an error's: free text), extension/control.js shownText, the same rules:
+    no key is looked for in it. Every address in it, absolute (https://host/...), scheme-relative (//host/...), a bare
+    host with a path, or relative (/path, ./path, path?key=value), goes as its site only, or as [link] when it has none."""
+    return _IN_TEXT.sub(_origin, text)
 
 
 def shown_url(url):
@@ -127,7 +147,8 @@ def shown_url(url):
     cdp-cases.json): where it is, never the keys that open it. Absolute, scheme-relative (//host/...) and relative
     (/path, path) alike. No user or password; of the query only the names, but a value the table keeps (query_values:
     a search's words, a page number) that holds no address, path or key (a return address, ?next=%2Fr%2F..., never
-    crosses), and a bare key goes; a fragment with a value, a key or a sign-in route in it goes. A path part that looks like a key ends the address there; a sign-in, reset, invite or payment route
+    crosses), and a bare key goes; a fragment with a value, a key or a sign-in route in it goes. A path part that looks like a key ends the address there, and so does any part after a share route
+    (share_routes: /s/, /share/, /d/, /invite/), whatever its length; a sign-in, reset, invite or payment route
     (sensitive_route) shows only its site. Of any other scheme only its name (data:, mailto:, javascript:), but
     about:blank and about:srcdoc; a blob: address by the one inside it."""
     text = ('' if url is None else str(url)).strip()
@@ -145,7 +166,8 @@ def shown_url(url):
     if sensitive_route(path):  # a sign-in, reset, invite or payment page: its site only
         return site + '/'
     segments = path.split('/')
-    cut = next((i for i, part in enumerate(segments) if _key_part(part)), None)
+    cut = next((i for i, part in enumerate(segments) if _key_part(part)
+                or (i and decoded(segments[i - 1]) in SCHEMA['share_routes'] and part)), None)  # after a share route (/s/, /d/): any length
     if cut is not None:  # a key in the path: the path up to it, and nothing after
         return site + '/'.join(segments[:cut]) + '/'
     kept = []
