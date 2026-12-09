@@ -98,6 +98,7 @@
  "A Microsoft 365 mailbox: connect Outlook Calendar instead": "Microsoft 365邮箱：改为连接Outlook日历",
  "A Sheet or Slides file linked in a to-do is now read, like a Doc. Allow it on your Google Docs connection.": "现在也会读取待办中关联的Sheets或Slides文件，就像文档一样。请在Google文档连接中允许读取这些文件。",
  "A WhatsApp message carries one file: put each further file in its own WhatsApp next action": "一条WhatsApp消息只能附带一个文件：每个额外文件都要放在单独的WhatsApp后续操作中",
+ "A WhatsApp or Gmail reaction now shows as a small emoji on the message it reacts to. Tap it to see who reacted.": "WhatsApp或Gmail中的回应现在会以小表情的形式显示在对应消息上。点击即可查看谁做出了回应。",
  "A backup is running. Try again when it’s done.": "备份正在运行，请完成后再试。",
  "A birthday is for a person": "生日属于个人",
  "A board has 1 to {} stages, in order": "看板包含1到{}个阶段，按顺序排列",
@@ -4844,6 +4845,7 @@
  "Ran {}. The bar is back.": "已运行{}。状态栏回来了。",
  "Ran {}. {} is running again.": "已运行{}。{}又在运行了。",
  "Re-import": "重新导入",
+ "Reactions on their message": "对方消息上的回应",
  "Read": "查看",
  "Read & edit": "查看和编辑",
  "Read & edit: also add to-dos and drafts that wait for you, mark to-dos done, and make Graph changes you can undo": "读取和编辑：还可以添加待你处理的待办和草稿、将待办标记为已完成，以及进行可撤销的Graph更改",
@@ -9119,6 +9121,8 @@
  "{} proposed skills already wait for the owner": "已有{}项待所有者确认的技能提案",
  "{} proposes a plan": "{}提出了一个计划",
  "{} ran out of memory": "{}内存不足",
+ "{} reacted {}": "{}对{}做出了回应",
+ "{} reacted {} to: {}": "{}用{}回应了：{}",
  "{} ready": "{}项已备好",
  "{} ready for you": {
   "other": "{}项已为你备好"

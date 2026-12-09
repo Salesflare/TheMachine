@@ -98,6 +98,7 @@
  "A Microsoft 365 mailbox: connect Outlook Calendar instead": "Microsoft 365 메일함: 대신 Outlook Calendar를 연결하세요",
  "A Sheet or Slides file linked in a to-do is now read, like a Doc. Allow it on your Google Docs connection.": "할 일에 연결된 Sheets 또는 Slides 파일도 이제 Doc처럼 읽어요. Google Docs 연결에서 허용해 주세요.",
  "A WhatsApp message carries one file: put each further file in its own WhatsApp next action": "WhatsApp 메시지에는 파일을 하나만 첨부할 수 있어요. 추가 파일은 각각 별도의 WhatsApp 다음 작업에 넣으세요.",
+ "A WhatsApp or Gmail reaction now shows as a small emoji on the message it reacts to. Tap it to see who reacted.": "WhatsApp이나 Gmail의 반응이 이제 반응을 남긴 메시지에 작은 이모지로 표시돼요. 탭하면 누가 반응했는지 볼 수 있어요.",
  "A backup is running. Try again when it’s done.": "백업이 진행 중이에요. 완료되면 다시 시도해요.",
  "A birthday is for a person": "생일은 사람에게만 설정할 수 있어요",
  "A board has 1 to {} stages, in order": "보드는 순서대로 1~{}개의 단계로 구성돼요",
@@ -4844,6 +4845,7 @@
  "Ran {}. The bar is back.": "{}을 실행했어요. 바가 다시 표시돼요.",
  "Ran {}. {} is running again.": "{}을 실행했어요. {}이 다시 실행 중이에요.",
  "Re-import": "다시 가져오기",
+ "Reactions on their message": "상대방 메시지의 반응",
  "Read": "읽기",
  "Read & edit": "읽기 및 수정",
  "Read & edit: also add to-dos and drafts that wait for you, mark to-dos done, and make Graph changes you can undo": "읽기 및 수정: 대기 중인 할 일과 초안도 추가하고, 할 일을 완료로 표시하고, 되돌릴 수 있는 Graph 변경 사항도 만들 수 있어요",
@@ -9119,6 +9121,8 @@
  "{} proposed skills already wait for the owner": "제안된 스킬 {}개가 이미 소유자의 확인을 기다리고 있어요",
  "{} proposes a plan": "{}님이 계획을 제안해요",
  "{} ran out of memory": "{}의 메모리가 부족해졌어요",
+ "{} reacted {}": "{}가 {}로 반응했어요",
+ "{} reacted {} to: {}": "{}가 {}에 {}로 반응했어요",
  "{} ready": "{}개 준비 완료",
  "{} ready for you": {
   "other": "{}개 준비됐어요"
