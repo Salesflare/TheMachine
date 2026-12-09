@@ -1,43 +1,43 @@
 ---
 title: Später senden
 area: cards
-summary: Wähle neben „Jetzt senden“ die Option „Später senden“, um eine E-Mail oder Nachricht zu planen. Du bestätigst sie jetzt und legst fest, wann sie gesendet wird. Wenn die andere Person zuerst schreibt, wartet die Nachricht wieder auf dich.
+summary: Tippe neben „Jetzt senden“ auf „Später senden“, um eine E-Mail oder Nachricht zu planen. Du bestätigst sie jetzt und legst fest, wann sie gesendet wird. Wenn die andere Person zuerst schreibt, wartet die Nachricht wieder auf dich.
 covers: send-later
 code: machine/store/send_later.py, machine/app/send_later.py, dashboard/todos-send-later.js
 order: 13
 keywords: schedule, scheduled, schedule an email, send at a time, delay, tomorrow morning, unsend, take back
-translated: 6fa6af155c337981
+translated: d4634c11f9165ca8
 ---
 ## Nachricht planen
 
-Wähle im Fenster, in dem du eine Nachricht prüfst, neben **Jetzt senden** die Option **Später senden**. Wähle **In 2 Stunden**, **Morgen**, **Montag** oder **Datum wählen** und dann **Uhrzeit speichern**. Die Nachricht wird genau so gesendet, wie du sie gesehen hast, und zwar zur festgelegten Zeit in deiner Zeitzone.
+Tippe in dem Fenster, in dem du eine Nachricht prüfst, neben **Jetzt senden** auf **Später senden**. Wähle **In 2 Stunden**, **Morgen**, **Montag** oder **Datum wählen** und tippe auf **Uhrzeit speichern**. Die Nachricht wird genau so gesendet, wie du sie gesehen hast, und zwar zur gewählten Zeit in deiner Zeitzone. Tippe in einem Antwortfenster auf den Pfeil neben „Senden“.
 
-Das funktioniert mit E-Mail, Slack, WhatsApp, Telegram, Signal, Teams und Intercom. Nicht mit LinkedIn und X, weil deine Machine dort nicht direkt vor dem Senden nach neuen Nachrichten suchen kann, und auch nicht mit einer Antwort in einem Dokument.
+Das funktioniert für E-Mails, Slack, WhatsApp, Telegram, Signal, Teams und Intercom. Bei LinkedIn und X funktioniert es nicht, weil deine Machine unmittelbar vor dem Senden nicht prüfen kann, ob eine neue Nachricht eingegangen ist. Auch Antworten in einem Dokument lassen sich nicht planen.
 
-Auch unter **Neue E-Mail** findest du diese Option. Mehrere Nachrichten, die du zusammen prüfst, werden alle zum ausgewählten Zeitpunkt gesendet.
+Auch unter **Neue E-Mail** ist die Funktion verfügbar. Wenn du mehrere Nachrichten zusammen prüfst, werden sie alle zur gewählten Zeit gesendet.
 
 ## Während die Nachricht wartet
 
-Die Aufgabe findest du unter **Kommt später zurück** und am entsprechenden Tag im [Kalender](calendar.md), zusammen mit der Nachricht und dem Sendezeitpunkt: „Wird gesendet: Do., 26. Nov., 09:30“. Mit **Jetzt senden** wird die Nachricht sofort gesendet, mit **Uhrzeit ändern** wählst du einen anderen Zeitpunkt und mit **Abbrechen** wird sie wieder zum Entwurf. Im Chat wird dasselbe angezeigt.
+Die Aufgabe erscheint unter **Kommt später zurück** und am entsprechenden Tag im [Kalender](calendar.md), zusammen mit der Nachricht und dem Sendezeitpunkt: „Wird am Do., 26. Nov. um 09:30 gesendet“. Mit **Jetzt senden** wird sie sofort gesendet, über **Uhrzeit ändern** legst du eine andere Zeit fest und mit **Abbrechen** wird sie wieder zum Entwurf. Im Chat wird dasselbe angezeigt.
 
-Wenn du den Entwurf bearbeitest, die Aufgabe erledigst, sie verwirfst oder zurückholst, wird die Nachricht nicht gesendet. Du musst sie erneut bestätigen.
+Bearbeitest du den Entwurf, schließt die Aufgabe ab, markierst sie als nicht nötig oder holst sie zurück, wird die Nachricht nicht gesendet. Dafür brauchst du erneut deine Zustimmung.
 
 ## Wenn die andere Person zuerst schreibt
 
-Wenn die Person vor dem Sendezeitpunkt schreibt, sendet deine Machine die Nachricht nicht. Die Aufgabe kommt mit der Nachricht der Person zurück, zum Beispiel: „Nicht gesendet: Sam Lee hat zuerst geschrieben.“ Du erhältst dieselbe Benachrichtigung wie bei einer zurückgestellten Aufgabe. Bei einer E-Mail zählen alle Adressen, unter denen deine Machine die Person kennt, und alle verknüpften Postfächer. Auch eine Antwort von einer anderen Person im Gespräch zählt.
+Schreibt die andere Person vor dem Sendezeitpunkt, sendet deine Machine die Nachricht nicht. Die Aufgabe erscheint mit der Nachricht der anderen Person wieder, etwa mit dem Hinweis „Nicht gesendet: Sam Lee hat zuerst geschrieben.“ Du erhältst dieselbe Benachrichtigung wie bei einer zurückgestellten Aufgabe. Bei einer E-Mail zählt eine Nachricht von jeder E-Mail-Adresse, die deine Machine von der Person kennt, und aus jedem verbundenen Postfach. Auch eine andere Person, die in der Unterhaltung antwortet, zählt.
 
-Eine automatische Antwort, zum Beispiel eine Abwesenheitsnotiz, verhindert das Senden nicht. Deine eigenen Nachrichten auch nicht.
+Eine automatische Antwort, zum Beispiel eine Abwesenheitsnotiz, verhindert das nicht. Auch eine Nachricht von dir selbst nicht.
 
-Direkt vor dem Senden liest deine Machine den Gesprächsverlauf noch einmal. Wenn das nicht möglich ist, steht in der Aufgabe „Konnte noch nicht nach neuen Nachrichten suchen.“ Deine Machine versucht es eine Stunde lang erneut. Danach fragt sie dich, statt die Nachricht zu senden.
+Unmittelbar vor dem Senden liest deine Machine die Unterhaltung erneut. Kann sie das nicht, zeigt die Aufgabe „Noch nicht auf neue Nachrichten geprüft.“ an und sie versucht es eine Stunde lang erneut. Danach fragt sie dich, statt die Nachricht zu senden.
 
-Bei WhatsApp prüft deine Machine die Nachrichten, die dein eigenes verknüpftes WhatsApp bisher empfangen hat.
+Bei WhatsApp prüft deine Machine die Nachrichten, die dein verknüpftes WhatsApp-Konto bis dahin empfangen hat.
 
 ## Wenn The Machine ausgeschaltet ist
 
-Wenn deine Machine zu diesem Zeitpunkt ausgeschaltet, im Ruhezustand oder abgemeldet ist, wird die Nachricht gesendet, sobald sie wieder verfügbar ist, höchstens eine Stunde später. Danach kommt die Aufgabe mit dem Hinweis „Nicht gesendet: Die Nachricht war mehr als eine Stunde verspätet.“ zurück und du entscheidest, was passiert.
+Ist deine Machine zu diesem Zeitpunkt ausgeschaltet, im Ruhezustand oder abgemeldet, wird die Nachricht gesendet, sobald sie wieder verfügbar ist, höchstens eine Stunde verspätet. Danach erscheint die Aufgabe mit dem Hinweis „Nicht gesendet: Die Nachricht war mehr als eine Stunde verspätet.“ wieder, und du entscheidest, was damit passiert.
 
-Wenn du zu einem anderen Computer wechselst, musst du geplante Nachrichten dort erneut bestätigen. Weitere Informationen findest du unter [Gerätewechsel](moving.md).
+Wenn du zu einem anderen Computer wechselst, fragen geplante Nachrichten dort erneut nach deiner Zustimmung. Weitere Informationen findest du unter [Zu einem anderen Computer wechseln](moving.md).
 
 ## Wer Nachrichten planen kann
 
-Nur du, im Dashboard oder in der App. Deine Machine, ihr Chat, eine von dir verbundene KI und andere Machines können keine Nachrichten planen. Unter [Aktivität](activity.md) siehst du, wann eine Nachricht geplant, geändert, abgebrochen, gesendet oder nicht gesendet wurde.
+Nur du, im Dashboard oder in der App. Deine Machine, ihr Chat, eine verbundene KI und andere Machines können keine Nachrichten planen. Unter [Aktivität](activity.md) siehst du, wann eine Nachricht geplant, geändert, abgebrochen, gesendet oder nicht gesendet wurde.
