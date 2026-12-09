@@ -3300,6 +3300,8 @@
  "Mine: only I answer it": "只有我来回复",
  "Minimal thinking": "最低思考强度",
  "Missed to-dos": "错过的待办",
+ "Missed video call": "未接视频通话",
+ "Missed voice call": "未接语音通话",
  "Missing a source? Ask for it.": "缺少某个来源？可以提出来。",
  "Missing features": "缺少功能",
  "Mixes {} separate contacts, {} never answered.": "合并了{}个不同联系人，其中{}个从未回复。",
@@ -7506,6 +7508,7 @@
  "View result": "查看结果",
  "View task": "查看任务",
  "Voice": "语音",
+ "Voice call": "语音通话",
  "Voice couldn’t start on this Machine. Try again.": "语音功能无法在这台Machine上启动，请重试。",
  "Voice didn’t answer. Try again.": "语音没有回应，请重试。",
  "Voice input": "语音输入",
@@ -9232,6 +9235,7 @@
  "{} scripts left out": {
   "other": "{}个脚本未包含"
  },
+ "{} sec": "{}秒",
  "{} senders every week": "每周{}位发件人",
  "{} sending isn’t set up. Nothing was sent.": "{}尚未配置发送功能。未发送任何内容。",
  "{} sends that were waiting are held. Nothing goes out until you send them again.": {

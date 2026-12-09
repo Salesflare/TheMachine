@@ -3444,6 +3444,8 @@
  "Mine: only I answer it": "Моё: отвечаю только я",
  "Minimal thinking": "Минимальное размышление",
  "Missed to-dos": "Пропущенные задачи",
+ "Missed video call": "Пропущенный видеозвонок",
+ "Missed voice call": "Пропущенный аудиозвонок",
  "Missing a source? Ask for it.": "Не хватает источника? Запросите его.",
  "Missing features": "Не хватает функций",
  "Mixes {} separate contacts, {} never answered.": "Объединяет {} отдельных контактов, {} так и не ответили.",
@@ -7782,6 +7784,7 @@
  "View result": "Посмотреть результат",
  "View task": "Посмотреть задание",
  "Voice": "Голос",
+ "Voice call": "Аудиозвонок",
  "Voice couldn’t start on this Machine. Try again.": "Не удалось запустить голосовой режим на этой Machine. Попробуйте ещё раз.",
  "Voice didn’t answer. Try again.": "Голосовой режим не ответил. Попробуйте ещё раз.",
  "Voice input": "Голосовой ввод",
@@ -9835,6 +9838,7 @@
   "one": "Ещё {} скрипт не включён",
   "other": "Ещё {} скрипта не включено"
  },
+ "{} sec": "{} сек",
  "{} senders every week": "Отправителей в неделю: {}",
  "{} sending isn’t set up. Nothing was sent.": "Отправка через {} не настроена. Ничего не отправлено.",
  "{} sends that were waiting are held. Nothing goes out until you send them again.": {

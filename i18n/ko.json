@@ -3300,6 +3300,8 @@
  "Mine: only I answer it": "내 담당: 저만 답변해요",
  "Minimal thinking": "사고 수준 최소",
  "Missed to-dos": "놓친 할 일",
+ "Missed video call": "부재중 영상 통화",
+ "Missed voice call": "부재중 음성 통화",
  "Missing a source? Ask for it.": "원하는 출처가 없나요? 요청해 보세요.",
  "Missing features": "기능 부족",
  "Mixes {} separate contacts, {} never answered.": "서로 다른 연락처 {}개가 섞여 있고, {}개는 답변이 없어요.",
@@ -7506,6 +7508,7 @@
  "View result": "결과 보기",
  "View task": "작업 보기",
  "Voice": "음성",
+ "Voice call": "음성 통화",
  "Voice couldn’t start on this Machine. Try again.": "이 Machine에서 음성을 시작할 수 없어요. 다시 시도해 주세요.",
  "Voice didn’t answer. Try again.": "음성에 응답이 없어요. 다시 시도해 주세요.",
  "Voice input": "음성 입력",
@@ -9232,6 +9235,7 @@
  "{} scripts left out": {
   "other": "{}개 스크립트 더 제외됨"
  },
+ "{} sec": "{}초",
  "{} senders every week": "매주 발신자 {}명",
  "{} sending isn’t set up. Nothing was sent.": "{} 발신이 설정되지 않았어요. 아무것도 보내지 않았어요.",
  "{} sends that were waiting are held. Nothing goes out until you send them again.": {
