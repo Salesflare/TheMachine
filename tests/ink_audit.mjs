@@ -129,14 +129,16 @@ export async function inkAudit(page,where){
    ...r.lines.map(l=>({x:l.cap.x,y:l.y,w:l.cap.w,h:l.h})),r.at&&{x:r.at.x,y:r.at.y,w:r.at.w,h:r.at.h},r.mark&&{x:r.mark.x-1,y:r.mark.y-1,w:r.mark.w+2,h:r.mark.h+2}].filter(Boolean);
   const ink=await inkIn(page,{x:r.item.x,y:r.item.y,width:r.item.w,height:r.item.h},regs);
   const pic=ink[0],lines=ink.slice(1,1+r.lines.length),at=r.at?ink[1+r.lines.length]:null,mark=r.mark?ink.at(-1):null;
-  if(!pic||lines.some(l=>!l))continue;M.push({lines,pic,at,mark,n:lines.length})}
+  if(!pic||lines.some(l=>!l))continue;M.push({lines,pic,at,mark,n:lines.length,k:L.rows.indexOf(r)})}
  for(const m of M){const b=m.lines.map(l=>l.bottom),step=b[1]-b[0];
   put(`row photo on the first two lines (${m.n} lines)`,m.pic.y-(m.lines[0].top+b[1])/2);
   if(m.n>2)put('row to-do line: its baseline step less the name\'s to the preview',(b[2]-b[1])-step);
   if(m.at)put('row time baseline on the name\'s',m.at.bottom-b[0])}
  // from a row's last line to the next row's name: the same after two lines as after three
- for(let i=0;i+1<M.length;i++){const gap=M[i+1].lines[0].bottom-M[i].lines.at(-1).bottom;size(`row: last baseline to the next name's (${M[i].n} lines)`,gap)
-  if(i>0)put('row: last baseline to the next name\'s, alike for every row',gap-(M[1].lines[0].bottom-M[0].lines.at(-1).bottom))}
+ // next to each other only: a row left out (no capital to measure, as #launch) is a gap between two rows, not one
+ let first=null;
+ for(let i=0;i+1<M.length;i++){if(M[i+1].k!==M[i].k+1)continue;const gap=M[i+1].lines[0].bottom-M[i].lines.at(-1).bottom;size(`row: last baseline to the next name's (${M[i].n} lines)`,gap)
+  if(first===null)first=gap;else put('row: last baseline to the next name\'s, alike for every row',gap-first)}
  if(M.length){const m=M[0];size('row baseline step',m.lines[1].bottom-m.lines[0].bottom)}
  // the source marks keep their brand's shape; their ink's size, for the table
  for(const m of M)if(m.mark)size('row mark ink, larger side',Math.max(m.mark.w,m.mark.h));
