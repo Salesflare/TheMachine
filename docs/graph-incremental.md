@@ -1,9 +1,9 @@
 # An incremental Graph build (design)
 
-Status: design, revision 7. Revisions 1 to 5 kept the full rebuild and made it cheaper. The owner decided on a fully
-incremental Graph instead: stored totals, updated from new, changed and deleted rows, in phases. Revision 6 designed
-that, and revision 7 answers its two reviews (table at the end). Each phase is one pull request, measured against main
-and kept only if it wins.
+Status: design, revision 8. Revisions 1 to 5 kept the full rebuild and made it cheaper. The owner decided on a fully
+incremental Graph instead: stored totals, updated from new, changed and deleted rows, in phases. Revisions 6 to 8
+design that. Revision 8 answers the revision 7 reviews, listed at the end. Each phase is one pull request, measured
+against main and kept only if it wins.
 
 ## Why
 
@@ -19,266 +19,299 @@ every build opens and parses all history and walks every row again, even when on
 
 Two earlier tries cut only the opening. #2565 saved sealed per-row records and #2617 kept a numeric fold per build.
 Both were closed: the passes after the opening still walked every row, so repeat builds won 10–15% at best. A phase
-that leaves any per-history-row walk in place repeats that result, so phase 1 removes all of them at once (below).
+that leaves any per-history-row walk in place repeats that result, so phase 1 removes all of them at once.
 
 ## Targets
 
-- **Repeat build** (a daily delta, about 1% of rows, plus one concentrated delta: a busy sender and a large merged
-  person): at least 5× faster than main's child build on h, g and p at 240k. Peak RSS within 50 MB of the same store
-  with no history.
-- **Cold build** (first build, weekly recompute, `FOLD_VERSION` change): no slower than main beyond 10%. The first
-  fold of a new Machine is measured and reported apart from that.
+- **Repeat build:** at least 3× faster than main's child build on h and g at 240k, and not slower on p. Peak RSS is
+  within 50 MB of the same store with no history. A repeat build here means two cases: a daily delta of about 1% of
+  rows, and a concentrated delta (a busy sender's reply, and a merge of a large person).
+- **Cold build** (first build, weekly recompute, `FOLD_VERSION` change): within 10% of main. The first fold of a new
+  Machine is reported apart from that. Writing the fold is the main risk to this target. If phase 1 misses it, the
+  PR reports the numbers and the owner decides.
 - **Equality:** after every incremental build, the Graph equals a full rebuild's under the contract below.
 
 ## Principles
 
 1. **The full rebuild is the reference.** It stays in the code. Every phase is tested against it, and production
    compares the two weekly.
-2. **Stored contributions, totals recomputed per key with today's code.** Each history row's contribution is stored
-   once, as compact rows. A key a change reaches (an identifier, a sender, a node, a pair) is recomputed by running
-   today's reducer (`Counter`, `Hidden.add`, the strength loop, `Union`) over that key's stored rows, in today's
-   order. Only integer counts are incremented in place. Nothing is patched by adding or subtracting floats.
+2. **Stored contributions, totals recomputed per key with the same code.** Each history row's contribution is stored
+   once, as compact rows.
+   - A key that a change reaches (an identifier, a sender, a node or a pair) is recomputed from that key's stored rows
+     by the same reducer the full rebuild uses.
+   - Integer counts are incremented in place. Float sums use `math.fsum`, which gives the same result in any order,
+     so a total is equal to the bit whichever rows it is summed from.
 3. **The full rebuild changes its formulas first.** Where storing totals needs a different formula, the full rebuild
-   switches to it first, in phase 0, with the Graph compared before and after and each difference listed. The
-   incremental path never has a formula of its own.
-4. **No per-history-row walk on a repeat build.** A repeat build reads the history rows that changed, and the stored
-   rows of the keys they reach. Everything else it reads per identifier or per node (5–15k), never per history row.
-5. **Sealed like messages.** The stored rows seal what `events` seals and keep plain what `events.metadata` keeps
-   plain (`message_seal.PLAIN_METADATA`: addresses, thread and chat ids). Identifiers, which `graph_nodes` and
-   `graph_history_events` already hold in the clear, stay plain, so `deletion_reach`, `Union` order and SQL lookups
-   work as they do today. Display names, headlines, CRM, Stripe and Intercom names, and other `appears` values are
-   sealed (`message_seal.DERIVED`). Message-ids are stored as a keyed digest.
+   switches to it in phase 0, with the Graph compared before and after and each difference listed. The incremental
+   path never has a formula of its own.
+4. **One resolver.** A row's accepted touches, gating, `listed`, `appears` and votes come from one function
+   (`machine/graph/resolve.py`), used by both the full rebuild and the incremental build, at the same points in the
+   pipeline as today.
+5. **No per-history-row walk on a repeat build.** A repeat build reads the history rows that changed, and the stored
+   rows of the keys they reach through indexes. Everything else it reads per identifier or per node (5–15k).
+6. **Sealed, and nothing kept after Forget.**
+   - Identifiers, names, thread keys and every text value are stored as numbers that point into one dictionary,
+     `graph_ids(id, digest, value)`. The `value` column is sealed like messages (`message_seal.DERIVED`) and `digest`
+     is a keyed 128-bit BLAKE2b, so a copy of the file without the key shows numbers, counts and dates only.
+   - Forgotten identifiers are dropped before anything is stored, also from group mail and meetings that are kept.
+   - A value is opened only when a key it belongs to is recomputed, or when the join pass needs it to order a
+     multi-identifier group.
 
 ## Phase 0: the full rebuild's formulas (one PR, before any stored table)
 
-- **Whole-day fading.** `age(day)` becomes whole owner-local days (`today - day`), so a strength changes once a day,
-  not every half hour. A message today counts fully until midnight, which also removes the "noon bucket" issue.
-- **Vote ties by value.** Name, organization-name and shared-address votes break exact ties by `(-count, value)`
-  instead of first encounter. A delete then only decrements a count; it never rescans for the new first encounter.
-  A merged person's names are counted over their identifiers in sorted order, as today.
-- **Sums in day order.** Strength, live strength and pairs sum each node's or pair's days in day order.
-- **Unchanged on purpose:** a node's day weight still sums every accepted touch of its identifiers on an event (not
-  the maximum). Pairs still use the event's own stored-offset date (`at.date()`) and `0.2 / (len(people) - 1)` for 2
-  to 8 nodes. The horizon and window still compare the `occurred_at` text. `Hidden` still fades by the exact instant.
-  Clamps that don't fade (a manual person's `FLOOR`, a relation's 0.5, a manual project person's 0.5) are applied
-  after fading, as today.
-- **The equality harness** (below) lands here too, comparing the full rebuild with itself across these changes.
+- **Whole owner-local days for everything that fades.** This covers strength, live strength, pairs,
+  `org_nodes.heat` (project strength and trend) and `Hidden`. Every faded value then changes once a day, at the
+  owner's midnight.
+- **Order-free sums.** Day weights, strength, live strength and `Hidden` use `math.fsum`. Pair weights become integer
+  units of 1/2100: `0.2 / (n - 1)` for 2 to 8 nodes is an exact multiple, and the 0.5 cap is 1050. Units are divided
+  once, before fading.
+- **Ties by value.** `shown_name`, `best` (joins), `said_orgs` and `named_orgs` break exact count ties by
+  `(-count, value)` instead of first encounter. A delete then only decrements a count.
+- **Fixed orders.** `_signals` and `graph_history.rows` order by `occurred_at, id`. `Keys.together()` sorts its
+  groups by (message before thread, then key) instead of dict insertion order.
+- **Unchanged on purpose:**
+  - A node's day weight sums every accepted touch of its identifiers (not the maximum).
+  - Pairs use the event's stored-offset date and count 2 to 8 nodes.
+  - The window compares `occurred_at` text.
+  - Clamps that don't fade (a manual person's `FLOOR`, a relation's 0.5, a manual project person's 0.5) are applied
+    after fading.
+- **The equality harness** (below) lands here.
 
-Measured: the Graph before and after on h, g and p. The expected differences are names on exact ties and strengths
-within a day, and each is listed in the PR.
+Measured: the Graph before and after on h, g and p. Expected differences: names on exact ties, strengths within a day,
+and last-digit float differences. Each one is listed in the PR.
 
 ## The change feed
 
-- **Events.** Triggers on `events` upsert one pending row per event, `graph_dirty(event_id PRIMARY KEY, seq)`, on
-  insert, delete, and update of `stamps.EVENTS_SHARED`'s columns (`title`, `body`, `metadata`, `occurred_at`,
-  `account_id`, `kind`, `history`, `deleted`). They fire only when a value changed (`OLD IS NOT NEW`), never for
-  browsing kinds, and only for `history=1` rows (signals keep today's path until phase 3). This is the pattern of
-  `embeddings.CHANGE_TRIGGERS`.
-- **Bulk rewrites** (sealing on or off, `plain_keys`, trimming quoted history) can queue every row once. A queue
-  longer than 50,000 rows means a full recompute.
-- **History admitted by `since`.** `graph_history.advance()` moves `since` back without writing events. The totals
-  store the `since` they were built for, and a build whose `since` is older reads the interval `[new since, old
-  since)` as new rows. Rows behind `since` in the feed are dropped unread.
-- **Other inputs.** `setup.GRAPH_INPUTS` already has a `data_stamps` counter per table, which `tests/test_graph_skip.py`
-  checks against what the build reads in SQL. The totals store the counters they were built from. A build compares
-  them and handles each moved table by its declared rule:
-
-| Input | Rule when it moved |
-|---|---|
-| `graph_merges`, `manual_nodes`, `identity_names`, `person_profiles`, `leaddelta_people`, `org_aliases` | the join pass reruns (it runs every build anyway, over identifier-level evidence) |
-| `mail_shown`, `contact_marks`, `promises`, `suggestions` (`owner_kept`) | the senders they name are re-resolved (below) |
-| `decisions`, `decision_annotations`, `event_projects`, `share_threads`, `share_private`, `side_rule`, `crm_tags`, `org_profiles`, `person_facts`, `person_photos`, `project_org_backfill`, `event_vectors` | read per build today by passes that stay per node or per signal: no change |
-| `forgotten_salt`, owner tables (`own_addresses`, `own_domains`, `own_address_choices`, `owner_numbers`) | full recompute |
-
-- **Config.** A digest of the build's non-table inputs is stored with the totals. A change in owner identities, time
-  zone, account scope or boundary means a full recompute. `booking_links`, `kin` and `team` only rerun their passes.
-- **Watermark.** A build reads the feed's highest `seq` before it reads the signals. It consumes only entries up to
-  that mark, so a change that lands between the signals read and the snapshot stays pending for the next build.
+- **Events.** `graph_dirty(seq INTEGER PRIMARY KEY AUTOINCREMENT, event_id)`, append-only, as
+  `embeddings.CHANGE_TRIGGERS` does.
+  - **What fires it:** insert, delete, and update of `stamps.EVENTS_SHARED`'s columns. An update fires only when a
+    value changed, and only when the old or the new row is history.
+  - **What doesn't:** browsing kinds, and anything while the totals are not complete (`graph_totals_state.complete =
+    0`). So sealing on or off, which resets first, queues nothing.
+  - **Reading it:** a build reads `DISTINCT event_id WHERE seq <= mark` and deletes `WHERE seq <= mark`.
+  - **Too long:** a queue over 50,000 rows means a full recompute.
+- **The window.** The totals store the cutoff they were built for, `max(since, horizon)`.
+  - A build with an earlier cutoff reads `[new, old)` as new rows. That happens when `advance()` admits history,
+    which writes no event.
+  - A later cutoff turns the rows before it into deletions.
+- **Resolved sets, not stamps.** Some inputs decide which touches count: owner-kept senders and event ids (all of
+  `mail_senders.KEPT`, plus promises and to-dos), warm-up domains, rooms and `people_kept`, room names, the computed
+  owner after `setup.prepare` (addresses, names, numbers and handles, including what `owner.learn` adds from sent
+  mail), the combined `wrote_to` (signals and history), and the history rows a signal copy shadows by message-id.
+  - The totals store each of these sets as last published.
+  - A build recomputes each set when its `data_stamps` counter moved (every build for the signal-derived ones), and
+    takes the difference `old ^ new`.
+  - Every history row of an identifier or event in the difference is re-resolved from the fold, without opening it.
+  - A change to the owner's addresses, names or domains means a full recompute.
+- **Other inputs**, by rule:
+  - **The join pass reruns** (every build anyway): merges, `manual_nodes`, `identity_names`, `person_profiles`,
+    `leaddelta_people`, `org_aliases`.
+  - **Full recompute:** `forgotten_people` itself (unforget and journal restores), owner tables, time zone, account
+    scope or boundary.
+  - **Read per build as today, by passes that run over nodes or signals:** `decisions`, `event_projects`,
+    `share_threads`, `share_private`, `side_rule`, `crm_tags`, `org_profiles`, `person_*`, `org_edits`, `projects`.
+- **Watermark.** The build reads the feed's highest `seq` before it reads the signals and consumes only up to it, so
+  a change that lands in between stays pending.
+- **Snapshot check.** If `events_shared` moved between the signals read and the snapshot (`setup.counters` already
+  records it), the try is `Outdated` and reads again. The last try holds the lock, as today. This keeps signals and
+  history from one moment.
 - **Signals-only builds** (`history=False`, after a removal) don't read or consume the feed and don't publish totals.
 
 ## What is stored
 
-Every table carries `gen`, the generation of the totals it belongs to (see Concurrency). Identifiers are plain;
-`name` ids point into `graph_names_sealed(id, digest, value sealed)`.
+All columns are numbers: ids into `graph_ids`, days, flags, counts. Every table has a rowid, as `message_seal` needs.
 
-| Table | One row per | Columns |
-|---|---|---|
-| `fold_events` | history row in the window | account, kind, `occurred_at` text, owner-local day, stored-offset date, message-id digest, thread key (plain), true sender, its candidate mailing reason (`mass_mail` inputs), list or unsubscribe flags, `listed`, verified sender, calendar created and updated |
-| `fold_touches` | touch, in `touches` order, before filters | event, position, identifier, name id, weight with and without `wrote_to`, role with and without it |
-| `fold_sent` | recipient of sent mail, counted before message-id dedup and after unsubscribes | event, identifier |
-| `fold_appears` | CRM contact (also outside the touches), Stripe, Intercom, headline, X name | event, identifier or domain, field, sealed value |
-| `fold_groups` | name group (`Keys.see`): per message, and per account, thread key and plain name | event or thread, plain name, identifier, first `(occurred_at, event_id)` |
+- **`fold_events`**, one row per history row in the window:
+  - account, kind, `occurred_at` (text id), owner-local day, stored-offset date;
+  - message-id digest, thread id, true sender, bulk-gated flag, `mass_mail` inputs;
+  - list and unsubscribe flags, `listed`, verified sender, future flag.
+- **`fold_touches`**, one per touch of `touches()` (called as if the owner wrote to everyone), forgotten identifiers
+  dropped:
+  - event, position, identifier, raw name, plain-name digest;
+  - weight and role with and without `wrote_to`, List-Id match;
+  - `accepted` (after filters, gating and message-id winners), updated whenever the event is resolved.
+- **`fold_sent`**, the owner's recipients: event and identifier. They are counted before message-id dedup and after
+  unsubscribes.
+- **`fold_appears`**: CRM contacts (also outside the touches), Stripe and Intercom names, headlines, X names. Event,
+  identifier or domain, field, value id.
 
-Each history row is opened once, when it is new or changed, and read by today's functions (`touches`, `mass_mail`,
-`unsubscribe_like`, `Keys.see`) into these rows. Its weight and role are stored both ways, so a change in `wrote_to`
-needs no reopening. `Keys.signals` and `Keys.threads` for history come from indexes on `fold_touches(identifier)` and
-`fold_events(thread)`.
+Each history row is opened once, when it is new or changed, and the resolver turns it into these rows.
 
-Per-key totals, each recomputed from the rows above for its dirty keys:
+Indexes on `fold_touches(identifier, accepted)`, `fold_events(thread)`, `fold_events(message-id)` and
+`fold_touches(event)` serve:
 
-| Total | Key | Reducer (today's code, in today's order) |
-|---|---|---|
-| `wrote_to` | identifier | count of `fold_sent` rows; the set used at the last publish is stored, so a crossing of 0 is seen |
-| message-id winner | digest | signals first, then today's order |
-| votes | identifier, name id | integer counts; ties by value (phase 0) |
-| `said_orgs` | domain, org name | integer counts; ties by value |
-| CRM names (last wins), paying names (first wins) | domain | the winning event per domain, recomputed from `fold_appears` when it changes |
-| `senders`, `wrote` | identifier | the latest mail with the true sender, and the latest verified one |
-| `listed`, `call_only` | identifier | flags from `fold_events` and call touches |
-| `Hidden` | sender | `Hidden.add` over the sender's gated mail in stream order; published after the people pass, as today |
-| history day weight | (identifier, owner-local day), uncapped | sums in day order |
-| history pair weight | (node pair, stored-offset date), uncapped | per event over its nodes (2–8) |
-| history rows per node | node, event | `graph_history_events` |
+- `Keys.signals` and `Keys.threads`;
+- name groups (accepted touches by message, and by account, thread and plain-name digest);
+- `project_weights` and `sides`, queried by the events and threads they name;
+- `decisions` by its cards' event ids;
+- entities' first event per identifier.
 
-## How a build combines history totals with signals
+Totals, recomputed per dirty key:
 
-Signals keep today's path through phase 2: a few thousand to 15k rows, read and parsed per build. The build loads the
-history totals for the identifiers the signals touch, plus the dirty ones, and combines them with what the signals
-give, for example votes added, `wrote_to` as a union, or day weights summed per node and day before `DAY_CAP`. The
-history side is read per identifier or per node, never per row.
+- **`graph_id_totals`**, one row per identifier:
+  - `wrote_to` count, last mail as the true sender (≤ now) and the last verified one;
+  - `listed`, call and non-call counts, first instant (UTC), `seen_in` mask, headline and X name winners;
+  - name votes, as `graph_votes(identifier, name, n)`.
+- **`graph_domain_totals`**, one row per domain: CRM name (last wins), paying name (first wins), `said_orgs` votes.
+- **`graph_day`**, per (identifier, owner-local day): the fsum of accepted weights, and role bits (wrote, heard, met,
+  undated) for all and for live.
+- **`graph_pairs`**, per (node pair, stored-offset date): integer units.
+- **`Hidden`**, per sender, recomputed by `Hidden.add` over the sender's gated mail.
+- **`graph_history_events`**, as today, written per dirty node.
+- **`graph_future`**, history rows dated after now.
 
-- **Joins.** The join pass runs every build, as today, over identifier-level evidence: owner merges, the directory,
-  manual people, `fold_groups` rows with two or more identifiers (in `together()`'s order: messages by first
-  encounter, then threads, then names), profiles, signatures, LeadDelta, then `join_names` and chat proof on the
-  resulting union. Refused candidates are replayed too, so "not the same" behaves as today. This is 5–50k rows, not
-  240k. Chat proof keeps its own queries (`_known_before` over all mail, rivals, body reads for booking links),
-  answered from `fold_events` and `fold_touches` indexes where it reads history.
-- **Membership.** Nodes whose members changed since the last publish, under their old and new ids, become dirty.
-  Every history event on a dirty node becomes dirty for pairs, so a merge that turns a 9-person event into an
-  8-person one recomputes all 28 of its pairs, including pairs of unchanged people.
-- **Closeness.** For a dirty node, the build sums its identifiers' history day weights with its signal day weights
-  per day, caps at `DAY_CAP` and fades by whole days, in day order, which is phase 0's formula. Pairs are recomputed
-  the same way per dirty pair, with the cap of 0.5 applied after history and signals are combined. Roles, live roles,
-  last day, accounts, next meeting and history counts come from the node's identifiers' rows.
-- **Published scores stay ordinary.** `graph_nodes.strength` and `graph_links.strength` keep today's meaning, the
-  faded value, so no reader changes, and Team Graph scores stay comparable across Machines. Fading is computed at
-  build time, never stored as a factored value.
+## How a build combines history with signals
+
+Signals keep today's path until phase 2: a few thousand to 15k rows, read and parsed per build. They go through the
+same resolver. The build combines them with the history totals of the identifiers they touch, plus the dirty ones:
+votes add, `wrote_to` is a union, and day weights are an fsum per identifier and day before `DAY_CAP`.
+
+- **Joins.** The join pass runs every build over identifier-level evidence, in phase 0's fixed order, refused
+  candidates included:
+  - owner merges, the directory and manual people;
+  - name groups from accepted touches, history and signals together (for each thread a signal is on, its history
+    touches are loaded too);
+  - profiles, signatures and LeadDelta;
+  - `join_names` and chat proof on the resulting union.
+
+  Chat proof keeps its own reads: `_known_before` over all mail (outside the window too), rivals, and the body reads
+  for addresses, booking links and companies. These are bounded by its candidates, and measured with busy chats.
+- **Membership.** The totals store each identifier's node. Nodes whose members changed, under their old and new ids,
+  become dirty, and every history event on a node whose membership changed becomes dirty for pairs. An ordinary
+  changed event dirties only its own pairs.
+- **Closeness.** For a dirty node, the build combines its identifiers' history days with its signal days per day,
+  applies `DAY_CAP`, and fades. Pairs work the same way per dirty pair, capped at 1050 units after history and signals
+  are combined. Roles, last day, accounts and next meeting come from `graph_day` and `graph_future`. `info.history`
+  is the node's distinct history events, from `graph_history_events`.
+- **Passes after closeness.** In phase 1, people, organizations, lookalikes, same person, organization nodes,
+  relations and rows run over all nodes (5–15k), from totals, as today. `graph_publish` already writes only what
+  changed. Partial runs come only if phase 1's profile shows these passes matter on h and g.
+- **Published scores stay ordinary.** `graph_nodes.strength` and `graph_links.strength` keep today's faded values, so
+  no reader changes and Team Graph scores stay comparable.
 
 ## Time passing
 
-With whole-day fading, a score changes once a day. The first build after midnight in the owner's time zone runs a
-**daily pass**. It recomputes every node's strength, `quiet`, gaps, project trend, the `FLOOR`, and the `Hidden` and
-pair floors, from node-level day rows streamed in node and day order. It reads no history row and opens nothing. The
-45–47 other builds of the day touch dirty nodes only. Some other things move with time:
-
-- **Future meetings.** `graph_future(event, at)` lists them, and a build treats the ones that passed as changed events.
-- **The 400-day horizon.** Rows that left the window since the last build count as deletions. They are found by a
-  range read on `occurred_at` text, about a day's worth per build.
+With whole-day fading, faded values change once a day. A build is due when the owner-local day differs from the
+totals' `built_day`; the build skip mark includes that day. The first build after midnight marks every node dirty and
+runs the normal passes from stored totals. That takes about 1–3 s, and it opens no history row. History rows dated
+after now are kept in `graph_future`, and each build treats the ones that passed as changed. Unnamed work and project
+signals are signal-only, and are computed per build as today.
 
 ## How each change updates the totals
 
 | Change | What the build does |
 |---|---|
-| New row | Open and fold it. Update counts, message-id winner, `wrote_to`. Its identifiers, its events' nodes and pairs become dirty. |
-| Changed row | Its old fold rows say what it reached; they are replaced by the new fold, and both old and new keys are dirty. |
-| Deleted at the source, or no longer history | Same as changed, with no new fold. Its sealed names and values stay at most until the next build, as its `graph_history_events` rows do today. |
-| A sender crossing 0 in `wrote_to` (a first reply, or the last sent mail deleted or ageing out) | All mail from that sender, gated or not, is re-resolved from `fold_touches`' two weights and roles and `fold_events`' mailing inputs, without opening it. Votes, `said_orgs`, `Hidden`, groups, day and pair weights for those events are recomputed. |
-| `owner_kept` input moved (shown as a person, a to-do or promise naming them) | Their mail is re-resolved the same way. |
-| Merge, split, undo, "not the same", directory, profile, LeadDelta | The join pass reruns (it does every build), and membership changes make nodes dirty (above). |
-| Forget a person, Work Fleet removal, `merge_account`, `forget_copied`, excluding sources | These delete event-linked rows eagerly. In the same transaction they call `graph_totals.reset`: every fold and total row goes, and the next build is a full recompute. They are rare, and reset is what removes every trace. |
-| Owner identities, time zone, account scope, `FOLD_VERSION`, sealing turned on or off | Full recompute. |
-| Restore (`backup.restore`, `backup.apply_hosted`), import (`moving.py`) | `graph_totals.reset` after the restore, before anything opens the tables. |
+| New row | Open and fold it, then resolve it. Its identifiers, nodes and pairs become dirty. |
+| Changed row | Its old fold rows say what it reached. They are replaced, and both old and new keys become dirty. |
+| Deleted at the source, or no longer history | As changed, with no new fold. Dictionary values no row references any more are deleted in the same publish. |
+| A set in "Resolved sets" changes (first reply to a sender, the last sent mail gone, a signal copy shadowing a history row, a room or warm-up domain marked, a role or merge making someone kept, the owner's sent-from addresses) | The rows of the identifiers or events in `old ^ new` are re-resolved from the fold, without opening them. |
+| Merge, split, undo, "not the same", directory, profile, LeadDelta | The join pass reruns, and nodes whose membership changed become dirty. |
+| Forget, Work Fleet removal, `merge_account`, `forget_copied`, exclusion (when it removed rows), undoing a to-do that deletes history rows | In the same transaction, `graph_totals.reset` clears every fold, total and dictionary row and sets `complete = 0`. The next build is a full recompute. |
+| Sealing on or off (`Store.message_protection`), restore (`backup._open_tree` before it opens anything, `backup.apply_hosted`), import (`moving.py`) | Reset, before anything opens sealed columns. |
+| Owner identities, time zone, account scope, `FOLD_VERSION`, unforget | Full recompute. |
 
-A full recompute is today's full rebuild that also writes the fold and totals. It runs in the child like any build.
-It writes the new generation in chunks of 5,000 events per short transaction and switches `active_gen` at publish, so
-the write lock is never held for the whole fold. Older generations are deleted after the switch.
-
-## The passes after closeness
-
-They run per node: people, organizations, lookalikes, same person, organization nodes, relations and rows. In phase 2
-they run for dirty nodes plus what reads them. Where those reads are global, the pass reruns in full, over nodes only
-(5–15k):
-
-- **People:** for dirty nodes. Email-only nodes whose address matches a first name that appeared or disappeared
-  (`firsts`, as a refcount) are dirty too.
-- **Organizations, lookalikes, same person:** rerun in full each build (node-level; about 2.5 s together on p today) until
-  the phase 2 profile shows one is worth narrowing, by its folded-name group, confusable bucket or name bucket.
-- **Relations and rows:** for dirty pairs and nodes. `graph_publish` and `graph_history.publish` take a scope (the
-  dirty node ids) and diff only inside it.
+A full recompute is today's full rebuild that also writes the fold and totals. It computes into temp tables inside
+#2587's read snapshot (the authorizer allows `temp`), then publishes under the fence in the same transaction as the
+Graph. Nothing is written to the store before that, so a forget or removal meanwhile makes the try `Outdated`, and no
+stale rows are left on disk. The lock time of that publish is measured. It mostly runs at the weekly recompute, Sunday
+04:00.
 
 ## Concurrency
 
-- `graph_totals_state(active_gen, since, counters, config digest, built_day)` is in `GRAPH_WATCHED`, and every totals
-  publish bumps `active_gen`. So two builds that started from the same totals cannot both publish: the second one
-  sees `graph_edits` move and is `Outdated`, even when the first changed no Graph row.
-- A build computes from #2587's snapshot (temp tables only), then under `BEGIN IMMEDIATE` writes the totals, the
-  Graph rows and the consumed feed entries in one commit. A crash leaves the feed as it was.
-- A child that exceeds its time budget raises `Stopped` and keeps the previous Graph. It is not rerun in the server.
+- **One state row.** `graph_totals_state` (one row: `complete`, `publish_seq`, cutoff, resolved-set digests, owner
+  digest, `built_day`) is in `GRAPH_WATCHED`. Every totals publish bumps `publish_seq`, and every reset updates the
+  row. A second build computed from the same totals, or across a reset, sees `graph_edits` move and is `Outdated`,
+  even when nothing in the Graph changed.
+- **One commit.** Under `BEGIN IMMEDIATE` the totals, the Graph rows and the consumed feed rows are written in one
+  commit. A crash leaves the feed as it was.
+- **Timeouts.** A child over its time budget raises `Stopped` and keeps the previous Graph. `graph_apart.py` no longer
+  falls back to building in the server process.
+- **Skip test.** `graph_dirty` goes into `GRAPH_INPUTS`. The fold and totals tables go into `UNCOUNTED`, as derived
+  tables, so `tests/test_graph_skip.py` stays exact.
 
 ## Equality contract and harness
 
-- **Compared:** every `graph_*` table and `mail_hidden`, at the same `now`, from the same starting `entity_ids`.
-  `graph_state.took_ms`, totals bookkeeping and generation numbers are left out. Floats are compared exactly.
+- **Compared:** every `graph_*` table and `mail_hidden`, at the same `now`, from the same starting `entity_ids`, with
+  a deterministic entity allocator in tests.
+  - Left out: `graph_state.took_ms`, `graph_probable.at`, and the totals' own bookkeeping.
+  - Compared separately: entities' minimum event id and lookalikes' minimum instant.
+  - Floats are compared exactly.
 - **The harness** (`tests/graph_incremental.py`, from phase 0) applies each change, builds incrementally, builds a
-  copy from scratch, and compares. Its cases:
-  - **Rows:** new, edited (title only, body only, metadata), deleted, un-deleted, no longer history; `advance()`;
-    horizon passing; a future meeting passing; mixed offsets at the cutoff; DST.
-  - **Senders:** first reply to a non-bulk sender (weights 0.15 to 0.30); the reply deleted; an old Promotions mail
-    answered later; a room or forgotten address first in the touches; "Show as a person".
-  - **Duplicates and votes:** a copy taking over a message-id; the winner deleted; a tied name; the first name of two
-    deleted.
-  - **Joins:** a group gaining and losing a member; a new List-Id making an address shared; "not the same" blocking a
-    later edge, then undone; chat proof gained and lost.
-  - **Closeness and pairs:** two addresses of one person on one mail; a merge in a 9-person event; pairs on one day
-    in history and signals; floor crossings by time only and by a delete.
-  - **Downstream:** a first name appearing; a confusable domain's standing changing.
-  - **Lifecycle:** forget, then new mail from that address; Work Fleet removal; restore; sealing on and off;
-    `FOLD_VERSION` bumped.
+  copy from scratch, and compares. Every case is also run undone. The cases:
+  - **Rows:** new; edited (title only, body only, metadata); deleted and un-deleted; leaving history; `advance()`;
+    the horizon passing; a future row passing; mixed offsets at the cutoff; DST; two copies with one `occurred_at`.
+  - **Senders:**
+    - a first reply to a non-bulk sender (0.15 to 0.30), and a first reply by a signal to a history-only bulk
+      sender;
+    - an old Promotions mail answered later;
+    - a room or a forgotten address first in the touches, a warm-up domain marked, "Show as a person";
+    - a role or merge making someone kept, a List-Id on a To address.
+  - **Duplicates and votes:** a signal copy shadowing a history row, then deleted; a winner deleted; tied names.
+  - **Joins:** a thread with one name in history and one in a signal; a new List-Id making an address shared; "not
+    the same" blocking a later edge, then undone; chat proof gained and lost.
+  - **Closeness and pairs:** two addresses of one person on one mail; a 9-person event becoming 8 by a merge; pairs
+    on one day in history and signals; floor crossings by time alone (across local midnight) and by a delete.
+  - **Downstream:** a first name appearing; a confusable domain's standing changing; an alias reparenting people; a
+    share verdict on a history thread.
+  - **Lifecycle:** forget with a kept group mail, then a cold rebuild, then reading the raw file for the address and
+    name; Work Fleet removal; exclusion; restore; sealing on and off; `FOLD_VERSION` bumped.
   - **Concurrency:** a delete during a build; two builds; a reply between the signals read and the snapshot; a
-    totals-only publish racing another build.
+    totals-only publish racing another build; a forget during a cold recompute.
 
 ## Fallbacks in production
 
-- **Sampled check against the source:** each build picks 3 random nodes with history, opens their history rows (a
-  few hundred decryptions), recomputes their touches, votes and strength from scratch, and compares the results with
-  the stored totals. This catches feed or fold drift, which a check against the fold itself could not. A mismatch
-  logs `graph_check mismatch=<n>` (no identifiers) to the error feed and resets the totals.
-- **Weekly full recompute:** Sunday 04:00 in the owner's time (`kept.fresh_since`), never in 01:30–03:30. It
-  rebuilds from opened rows, logs how many totals differed, and replaces them.
-- **`FOLD_VERSION`** is a plain integer, bumped by hand when what the fold stores or how it reads a row changes. A
-  missed bump is caught by the harness in CI, and by the weekly recompute on Machines.
+- **Weekly full recompute:** Sunday 04:00 in the owner's time (`kept.fresh_since`), never in 01:30–03:30. It rebuilds
+  from opened rows, logs how many totals differed (a count, no identifiers) to the error feed, and replaces them.
+- **Daily sampled check:** once a day, one random node with at most 200 history rows. Its rows are opened, resolved
+  with the build's own resolved sets, and compared with the stored totals. A mismatch logs `graph_check mismatch=<n>`
+  and resets.
+- **`FOLD_VERSION`** is a plain integer, bumped when what the fold stores or how it reads a row changes. A missed bump
+  is caught by the harness in CI, and by the weekly recompute on Machines.
 
 ## Privacy, export, deletion
 
-- **Sealed:** see principle 5. A copy of the file without the key shows the same as the Graph tables in it already
-  do: who and when, never what was said. Names and `appears` values are sealed.
-- **Sealing on or off:** with message protection off, nothing is sealed, as with `events`. Turning it on or off
-  resets the totals.
-- **Export:** `moving.py` deletes the fold and totals tables from the staged copy before it opens sealed columns, then
-  vacuums the copy, as it does for browsing. A test reads the exported database itself. `inventory.REGENERABLE` lists
-  the tables for retention.
-- **Deletion:** forget, removals and exclusions reset (above). Deletions at the source go through the feed. `inventory.LINKS` lists `fold_*` by event and identifier, so
-  `deletion_reach` reaches them when it runs.
+- **Sealed:** principle 6. Forgotten identifiers never enter the fold.
+- **Export and backups:** `moving.py` deletes the fold, totals and dictionary from the staged copy before it opens
+  sealed columns, then vacuums the copy, as it does for browsing. `backup.stage` does the same, so snapshots carry no
+  fold. A test reads the exported file itself.
+- **Inventory:** the tables are in `inventory.OWN`, with `reset` as their owner on every destructive path, and in
+  `REGENERABLE` for retention. `tests/test_deletion_reach.py` checks they are empty after forget, Work Fleet removal
+  and exclusion.
 - **Lasting knowledge:** none is lost. Everything stored is derived and regenerable from the events.
 
 ## Phases
 
-Each phase is one PR, keeps the full rebuild, passes the harness for its stages, and is measured on h, g and p at
-240k. The measurements are cold child, repeat child with a 1% delta and with a concentrated delta, peak RSS, temp
-space, write-lock time and WAL growth. A phase is kept only if repeat builds are clearly faster, memory is flat or
-lower, and cold builds stay within budget. It gets one improvement round, after which it is dropped.
+Each phase is one PR. It keeps the full rebuild, passes the harness for its stages, and is measured on h, g and p at
+240k (p's 240k baseline is recorded first). The measurements cover:
 
-| Phase | Contents | Why in this order | Expected on repeat builds |
-|---|---|---|---|
-| 0 | Whole-day fading, ties by value, sums in day order, the equality harness | Every later phase needs these formulas and the harness | No speed change; the listed Graph differences only |
-| 1 | Change feed, fold, every history total above, joins over identifier-level evidence, closeness and pairs for dirty nodes, scoped `graph_history_events` | Opening, identities and strength are about 80% of the time on h, 70% on g and 40% on p, and any per-row walk left in place repeats #2565 | No history row opened or walked except the changed ones; the passes after closeness still run per node in full |
-| 2 | Passes after closeness on dirty nodes; scoped publish; daily pass | People is 11 s on p; the full per-node passes are what is left | Only dirty nodes rewritten |
-| 3 | Signals through the same tables (`history=0`) | 240k signals took 1416 s on main | The same for signal-heavy stores |
+- cold, daily and concentrated builds;
+- rows visited and values opened;
+- peak RSS, temp space, size on disk;
+- publish lock time, WAL growth, and sync throughput with the triggers.
 
-## Answers to the revision 6 reviews
+A phase is kept only if it meets its targets. It gets one improvement round, after which it is dropped.
+
+| Phase | Contents | Kept if |
+|---|---|---|
+| 0 | Whole-day fading, fsum and pair units, ties by value, fixed orders, the equality harness | The Graph differs only in the listed ways; build time within noise |
+| 1 | Feed, fold, dictionary, resolver, totals, joins over identifier evidence, closeness and pairs for dirty nodes, scoped `graph_history_events`, midnight rule, `Stopped` on timeout | The targets above on h and g, not slower on p, cold within 10% |
+| 2 | Signals through the same tables (`history=0`) | 240k signals (1416 s on main) meet the same targets |
+
+Partial runs of the passes after closeness are a phase only if phase 1's profile shows them worth it.
+
+## Answers to the revision 7 reviews
 
 | Finding | Answer |
 |---|---|
-| Codex 1, Antigravity: `REGENERABLE` doesn't keep tables out of an export | `moving.py` deletes them from the staged copy before opening sealed columns; a test reads the export. |
-| Codex 2, Antigravity: removals delete fold rows before a build can undo them; `deletion_reach` and interned ids | Destructive paths reset the totals in their transaction; identifiers stay plain, so `deletion_reach` matches them. |
-| Codex 3, Antigravity: `wrote_to` changes direct mail weights and `mass_mail`, not only gated mail; `listed`, `senders`, `wrote`, `Hidden` | Weight and role stored both ways; a crossing re-resolves all of the sender's mail; each output has its own total and today's reducer. |
-| Codex 4, Antigravity: feed misses title, body, `since`, `GRAPH_INPUTS`, config | Triggers on `EVENTS_SHARED`'s columns; `since` read as a cursor; a rule per `GRAPH_INPUTS` table by its stamp; a config digest. |
-| Codex 5, Antigravity: day weight is a sum, not a maximum; pairs couple through `len(people)`; two kinds of day | Fixed: sum per touch; every event on a dirty node is dirty for pairs; owner-local day and stored-offset date kept apart. |
-| Codex 6, Antigravity: factored strength breaks readers, Team Graph, mixed ordering, clamps; time-driven transitions | Published scores stay ordinary; whole-day fading and a daily pass; clamps after fading. |
-| Codex 7, Antigravity: union order, refused candidates, `join_names` and chat proof need the union | The join pass runs every build over identifier-level evidence in today's order, refusals included; identifiers plain. |
-| Codex 8, Antigravity: downstream reads are wider | `firsts` refcount; organizations, lookalikes and same person rerun in full over nodes until profiled. |
-| Codex 9, Antigravity: watermark skew; concurrent zero-diff publishes; signals-only builds | Watermark before the signals read; `active_gen` in `GRAPH_WATCHED`; signals-only builds leave the feed alone. |
-| Codex 10: first, last and equality contract | Ties by value (phase 0); per-domain CRM and paying rules; the contract above. |
-| Codex 11, Antigravity: phase 1 can't win as scoped; cold cost | Phase 1 now removes every per-row walk; concentrated deltas, WAL and lock time measured; chunked cold writes; `Stopped` on timeout. |
-| Both, simplify: drop the fold-only self-check and the code-hash test | The check now compares against opened source rows; `FOLD_VERSION` is a plain integer. |
-| Antigravity, simplify: seal only what `events` seals | Done (principle 5). |
+| Codex 1, Antigravity 1–2: plain names and identifiers; forgotten people folded back from kept group mail | Everything stored is a number into a sealed dictionary; forgotten identifiers dropped before storing; a test reads the raw file after forget and a cold rebuild. |
+| Codex 2, Antigravity 7: cold chunks written after a reset | Cold recomputes compute in temp tables and publish in one fenced transaction; no `gen` column. |
+| Codex 3, Antigravity 3, 5: filter inputs, `owner_kept`, `owner.learn`, signal `wrote_to` and copies | Resolved sets stored and diffed (`old ^ new`), including the computed owner, combined `wrote_to` and shadowed rows; one resolver. |
+| Codex 4, Antigravity 9: float order, tie orders | `math.fsum`, integer pair units, `occurred_at, id`, sorted `together()`, ties by value. |
+| Codex 5, Antigravity 8: join order, cross-boundary threads, chat proof's reads, per-row walks in sides, decisions, `project_weights` | Fixed join order in phase 0; threads loaded across history and signals; chat proof keeps its bounded reads; those passes query the fold by event and thread. |
+| Codex 6, Antigravity 6: instant-based fading, daily pass | Heat and `Hidden` on whole days too; the daily pass is the normal passes with every node dirty; the skip mark includes the day. |
+| Codex 7, Antigravity 3.4: what to republish | The passes after closeness run over all nodes in phase 1; `graph_publish` diffs everything. |
+| Codex 8, Antigravity 4: one snapshot, feed table, history flips | `events_shared` check between signals and snapshot; append-only feed; old or new history fires it. |
+| Codex 9, Antigravity 14: harness and gates | Deterministic allocator, normalized fields, phase 1's own criterion, p at 240k, lock time and WAL measured. |
+| Antigravity 10: resets and deletion reach | Tables in `inventory.OWN`; reset on the listed paths, before opening; exclusion resets only when it removed rows. |
+| Antigravity 11–13: pair scope, future rows, sampled check | Pair invalidation only on membership change; every future history row tracked; the check is daily, bounded, and uses the build's sets. |
+| Antigravity simplify | Taken: `fold_groups` dropped, integer pairs, no separate daily pass, append-only feed, wide per-identifier and per-domain tables, partial people deferred. |
