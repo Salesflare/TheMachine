@@ -145,7 +145,7 @@ per-row state, signals go through (1b)'s tables with `history=0`. Not designed f
 
 ## Equality tests (every step)
 
-The Graph tables equal today's full build's after each of these. 
+The Graph tables equal today's full build's after each of these.
 
 - **Rows and windows:** a new history row; a deleted row; `graph_history.advance`; the horizon moving with no event
   write; a row at the cutoff with a non-UTC offset; a future meeting crossing now; a mail ageing out.
