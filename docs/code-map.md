@@ -189,7 +189,8 @@ The full list, computed from the code: `python3 tests/test_architecture.py --own
     `inbox` flag: every mail and chat thread, newest first, with what came of it (its to-do, Answered, Waiting on them,
     No action and the check's reason), paged by the newest message's time; plain code, no model call. On a wide
     screen the list and the open conversation sit side by side (`dashboard/inbox-split.js`), each row named by its
-    thread (`thread`) so it stays marked as new messages come in.
+    thread (`thread`) so it stays marked as new messages come in. It stays live (`dashboard/inbox-fresh.js`): new
+    messages merge in on their own, and its bar says when the channels were last read, with Check now (`check_now`).
   - `machine/app/message_reply.py` (`MessageReplyApp`): Reply on a message opened outside its to-do (the message
     viewer, an Inbox row): the reply window (`dashboard/events-reply-window.js`, in the send dialog, the conversation
     with its box, older ones as it's scrolled, from `dashboard/events-reply-context.js`; the box as a chat app's or a
