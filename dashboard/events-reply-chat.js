@@ -6,12 +6,13 @@
 // - The reply window opens once all of it is here (replyReady: its parts and the conversation), so its first frame is
 //   the one it keeps.
 // - A chat's head as WhatsApp's: the person's photo (else their initials) with the channel's mark on it, the name, and
-//   the channel under it. Its box a pill: Draft it for me (✨) inside it on the left, where a chat app has its emoji,
-//   Send round outside it on the right.
-// - ⋮ at the top right of the reply window and the viewer: Open in its app (the thread's own link, no longer a line in
-//   it), and the reply window's Send later.
+//   the channel under it; a tap anywhere on it opens Conversation info. A group or channel shows its own name's
+//   initials ("#" for a channel), never a member's photo (message_reply sends none for a group). Its box a pill:
+//   Draft it for me (✨) inside it on the left, where a chat app has its emoji, Send round outside it on the right.
+// - ⋮ at the top right of the reply window and the viewer: Conversation info, Open in its app (the thread's own link, no
+//   longer a line in it), and the reply window's Send later.
 async function msgRoute(ev,title,raw,local,run){const key='event='+ev,o={ids:(''+ev).split(',').map(Number),title,raw,local,run};let shown=0;
- const view=()=>{if(shown++)return;mailDialog(title);const d=$('#email-dialog');if(d.contains(document.activeElement)){d.tabIndex=-1;d.classList.add('reply-viewed');d.focus({preventScroll:true})}/* no ring on its Back */lazyPart('emailframe').then(()=>emailOpen(key,{ev:o})).then(viewMore,e=>{errCaught(e);setHTML($('#email-content'),html`<p class="muted">${e.message}</p>`)})};
+ const view=()=>{if(shown++)return;mailDialog(title);const d=$('#email-dialog');if(d.contains(document.activeElement)){d.tabIndex=-1;d.classList.add('reply-viewed');d.focus({preventScroll:true})}/* no ring on its Back */lazyPart('emailframe').then(()=>emailOpen(key,{ev:o})).then(()=>viewMore(o.ids[0]),e=>{errCaught(e);setHTML($('#email-content'),html`<p class="muted">${e.message}</p>`)})};
  if(raw)return view();
  const slow=setTimeout(view,400);let first;
  try{await lazyPart('msgview');await lazyPart('emailframe');[first]=await eventsFor(key,o)}catch{}clearTimeout(slow);
@@ -27,14 +28,15 @@ function replyAsk(d,id,mail){const b=make('button',{type:'button',class:'reply-d
   try{const x=await sharePost('message_reply',{event:id,draft:true});sendDraft.body=x.body;if(mail)mailLoad(x.body);else{$('#send-body').value=x.body;$('#send-body').dispatchEvent(new Event('input'))}}
   catch(e){errCaught(e);$('#send-error').textContent=e.message}b.disabled=b.ariaBusy=false}}
 // A window's head as a chat app's (a chat's, an email's: replyMail): who's photo (else their initials) with the channel's
-// mark on it, the title, a line under it
+// mark on it, the title, a line under it. All of it one button, as WhatsApp's: a tap anywhere on the head opens
+// Conversation info (events-pushed.js), where their page is.
 function replyHead(h,s,who,title,sub){const av=make('span',{class:'reply-av'}),badge=make('span',{class:'reply-badge','aria-hidden':'true'});
  setHTML(av,personPic({name:who,profile:{photo:s.pic||''}},true));setHTML(badge,markIco(sourceMark(s.kind)));av.append(badge);
- setHTML(h,html`<span class="reply-names"><span class="reply-name" translate="no">${title}</span><small class="reply-sub" role="button" tabindex="0">${sub}</small></span>`);h.prepend(av)}
-// A chat's head and pill (replyMore calls it), undone as the window closes. The photo and name open their page; the
-// box moved into the pill lost its focus, so it gets it back.
+ setHTML(h,html`<span class="reply-head" role="button" tabindex="0"><span class="reply-names"><span class="reply-name" translate="no">${title}</span><small class="reply-sub">${sub}</small></span></span>`);h.firstChild.prepend(av)}
+// A chat's head and pill (replyMore calls it), undone as the window closes. The box moved into the pill lost its focus,
+// so it gets it back.
 function replyChat(d,s){const h=$('#send-title'),name=h.textContent,label=$('#send-body-label'),pill=make('div',{class:'reply-pill'});
- replyHead(h,s,name,name,SOURCE_KINDS.sends[s.kind]?.name||'');if(s.node)h.firstChild.after(make('a',{class:'reply-open',href:graphHash(s.node),'aria-label':t('Open {}',name)}));
+ replyHead(h,s,name,name,SOURCE_KINDS.sends[s.kind]?.name||'');
  const had=document.activeElement===$('#send-body');label.before(pill);pill.append(...[$('#send-draft'),label].filter(Boolean));if(had)$('#send-body').focus();
  d.addEventListener('close',()=>{h.textContent=name;pill.replaceWith(label)},{once:true})}
 // ⋮ at a window's top right with its items; pick: the item chosen. Gone as the window closes. Returns show(open).
@@ -53,6 +55,8 @@ function kebab(d,items,pick){const more=make('button',{type:'button',class:'repl
  d.addEventListener('close',()=>{if(!d.open){ac.abort();more.remove();menu.remove()}},o);upd();return show}
 // Open in: the link's words with its app's mark (its via- class), as the link itself shows it
 const openItem=a=>{if(!a)return;const i=make('a',{role:'menuitem',href:a.href,target:'_blank',rel:'noreferrer'},make('span',{class:'via-ico'}),a.textContent.trim()),v=[...a.classList].find(c=>c.startsWith('via-'));if(v)i.firstChild.classList.add(v);else i.firstChild.remove();return i}
-// the viewer's ⋮: Open in, the newest link in it (another message opened in it: its link)
-function viewMore(){const d=$('#email-dialog'),a=[...$('#email-content').querySelectorAll('.email-open a,a.convo-source')].at(-1),m=d.querySelector('.reply-menu');
- if(!d.open)return;if(m){m.replaceChildren(...[openItem(a)].filter(Boolean));d.querySelector('.reply-kebab').hidden=!a}else if(a)kebab(d,[openItem(a)])}
+// the viewer's ⋮: Conversation info (of message ev, events-reply-info.js), Open in, the newest link in it (another
+// message opened in it: its own)
+function viewMore(ev){const d=$('#email-dialog'),a=[...$('#email-content').querySelectorAll('.email-open a,a.convo-source')].at(-1),m=d.querySelector('.reply-menu'),
+  i=[make('button',{type:'button',role:'menuitem','data-ci':ev},t('Conversation info')),openItem(a)].filter(Boolean);
+ if(!d.open)return;if(m)m.replaceChildren(...i);else kebab(d,i,b=>b.dataset.ci&&Promise.all(['pushed','replyinfo'].map(lazyPart)).then(()=>convInfo({event:b.dataset.ci},d)))}

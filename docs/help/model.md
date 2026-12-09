@@ -10,11 +10,13 @@ order: 5
 
 ## Included AI or your own
 
-Where your hosted account offers it, **AI** lets you pick **Included** or **Your own**, and switch back any time. Included needs no sign-in and uses smaller models, fine for everyday use: drafts use GPT-6.1 Terra, everything else GPT-6 Luna. Your own uses your plan's stronger models. The bar shows how much of this month's included use is gone and when it resets.
+Where your hosted account offers it, **AI** lets you pick **Included** or **Your own**, and switch back any time. Included needs no sign-in and uses smaller models, fine for everyday use: drafts use GPT-6.1 Terra, everything else GPT-6 Luna. Your own uses your plan's stronger models. While Included runs, a bar shows how much of this month's use is gone and when it resets.
 
 On Included, fewer to-dos come drafted ahead, paced so they never use up the month.
 
 **Your own** uses your ChatGPT, Claude or other AI sign-in. **Connect your own model** opens Your AI on your account, where you sign in. Until something of your own is connected, Included keeps working. When the month's included use is gone, **Connect your own model** shows there too. Switching to Included after your own plan's limit is reached lets work go on right away: your plan's limits don't hold Included.
+
+Your own takes over only once it answers a test message. If it doesn't, Included keeps running and **AI** says why, like "Your AI didn't answer in time." or "Your AI is at its usage limit." **Try again** asks for your own once more.
 
 A hosted Machine with no working AI, like after a ChatGPT or Claude sign-in that didn't finish, says so under **Needs you**: **Sign in again** opens Your AI, and **Use Included AI** gets work going in one press.
 

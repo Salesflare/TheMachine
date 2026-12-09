@@ -6894,7 +6894,6 @@
  "The source is gone or unknown": "来源已不存在或未知",
  "The subject needs one line of text": "主题需要填写一行文字",
  "The subscription was canceled": "订阅已取消",
- "The switch didn’t finish. Try again.": "切换未完成，请重试。",
  "The target database is still open (SQLite WAL files exist). Close its readers and stop personal-assistant before importing; do not delete its WAL files.": "目标数据库仍处于打开状态（存在SQLite WAL文件）。导入前，请关闭所有读取该数据库的程序并停止personal-assistant；不要删除WAL文件。",
  "The task carries on by itself once you are in.": "登录后，任务会自动继续。",
  "The team didn’t confirm it. Try again.": "团队未确认。请重试。",

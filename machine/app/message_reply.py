@@ -11,8 +11,9 @@ reads it, with the message as its evidence) and returned for the dashboard to se
 confirm_action, the one way a draft goes out. Its outbox, Activity line and outcome are a sent draft's. Nothing is
 sent here, and no to-do waits: the record is done once the send went through.
 
-Files the window uploaded (chat_files.py, under its own draft key) go with a WhatsApp reply (one, the words its caption)
-or an email; the draft keeps them as any draft's attachments. Forward (forward:true, an email only) is a new email to
+Files the window uploaded (chat_files.py, under its own draft key) go with a reply whose send path carries them
+(machine/kinds.py SENDS files: a WhatsApp reply one, the words its caption; an email up to five); the draft keeps them as
+any draft's attachments. Forward (forward:true, an email only) is a new email to
 whoever the window names, without the reply's thread headers, the email under the words as Gmail forwards it
 (mail_quotes.quote_tail) and exactly the attachments the window still shows (keep), read live (share_files)."""
 import contextlib
@@ -42,6 +43,21 @@ from models import has_model
 
 BEFORE, AFTER = 8, 4   # messages around the one answered that the draft's turn reads
 TIMEOUT = 45           # seconds the draft's turn may take
+
+
+def mail_addresses(found):
+    """The addresses an email's reply goes to (its To and Cc as the reply window has them)."""
+    return [a for p in (*found['people']['to'], *found['people']['cc']) for _, a in mail_senders.addresses(p)]
+
+
+def mail_group(found):
+    """An email to several people named as a group chat is: their first names, one per address (the head's "Mila,
+    Theo, Ann" when it has no subject, never one of them alone, and its "3 people")."""
+    firsts = {}
+    for p in (*found['people']['to'], *found['people']['cc']):
+        for name, a in mail_senders.addresses(p):
+            firsts.setdefault(a, (name if name and '@' not in name else a).split()[0])
+    return list(firsts.values())
 
 
 def said(view):
@@ -136,13 +152,16 @@ class MessageReplyApp:
         event_id, view, found = self.message_reply_target(args)
         out = {'kind': found['kind'], 'to': found['name'], 'follow_up': view['reply'] == 'follow_up',
                **({'subject': found['subject'], 'from': found['from'], 'people': found['people']} if found['kind'] == 'email' else {})}
-        # the head shows who it's with as a chat app does: their photo, and their Graph page on a tap ('node'); an email's
-        # people each with theirs ('nodes', by address)
-        out.update(self.message_reply_person(event_id))
+        # the head shows who it's with as a chat app does: their photo ('pic') and Graph person ('node'); a group, a
+        # channel or an email to several people shows the group ('group': true, an email's its people's first names), never
+        # one member's; an email's people each with theirs ('nodes', by address)
+        if self.message_group(event_id, found):
+            out['group'] = mail_group(found) if found['kind'] == 'email' else True
+        else:
+            out.update(self.message_reply_person(event_id))
         if found['kind'] == 'email':
             with self.store.connect() as db:
-                nodes = message_view.address_people(db, [a for p in (*found['people']['to'], *found['people']['cc'])
-                                                         for _, a in mail_senders.addresses(p)])
+                nodes = message_view.address_people(db, mail_addresses(found))
             if nodes:
                 out['nodes'] = nodes
         if args.get('draft') is True:
@@ -153,17 +172,28 @@ class MessageReplyApp:
         return out
 
     def message_info_action(self, name, args, owner_dashboard=False):
-        """Conversation info, from the reply window's head: its people, organizations, projects and to-dos, as the Graph
-        links the conversation around this message (message_view.conversation_info)."""
+        """Conversation info, from the reply window's head or ⋮ (or the message viewer's ⋮): its people, organizations,
+        projects and to-dos, as the Graph links the conversation around this message (message_view.conversation_info).
+        A message that can't be answered here (the viewer's) gets the Graph's links alone."""
         if not owner_dashboard:
             raise OwnerError(i18n.t('Only the owner replies, from the dashboard'))
-        event_id, _, found = self.message_reply_target(args)
+        try:
+            event_id, _, found = self.message_reply_target(args)
+        except OwnerError:
+            event_id, found = int(args['event']), {'kind': None}
+            with self.store.connect() as db:
+                if not db.execute('SELECT 1 FROM events WHERE id=? AND deleted=0', (event_id,)).fetchone():
+                    raise
         around = self.store.message_context(None, event=event_id) or {}
-        ids = [event_id, *(m['event_id'] for m in (*(around.get('before') or ()), *(around.get('after') or ())) if isinstance(m.get('event_id'), int))]
+        views = [*(around.get('before') or ()), *self.store.event_views([event_id]), *(around.get('after') or ())]
+        ids = [event_id, *(m['event_id'] for m in views if isinstance(m.get('event_id'), int))]
+        group = found['kind'] != 'email' and self.message_group(event_id, {'kind': None})
         with self.store.connect() as db:
             info = message_view.conversation_info(db, ids)
+            if group:  # a group's people: everyone seen writing in it, never one member alone
+                return message_view.with_members(db, info, views)
             if found['kind'] != 'email':
-                return info
+                return message_view.with_head_person(db, info, event_id)
             # an email's people are the ones on it (its To and Cc, as the window has them), each with their address: the
             # Graph's person for an address one person has, else just the name, no page
             mail = {}
@@ -175,6 +205,15 @@ class MessageReplyApp:
         people = [{**(known.get(nodes[a]['node']) or {'id': nodes[a]['node'], 'name': name, **({'pic': nodes[a]['pic']} if 'pic' in nodes[a] else {})}), 'addr': a}
                   if a in nodes else {'name': name, 'addr': a} for a, name in mail.items()]
         return {**info, 'people': people} if people else {k: v for k, v in info.items() if k != 'people'}
+
+    def message_group(self, event_id, found):
+        """Whether a message is with more than one person: a group or channel (message_view.in_group), or an email whose
+        reply goes to several."""
+        if found['kind'] == 'email':
+            return len(set(mail_addresses(found))) > 1
+        with self.store.connect() as db:
+            row = db.execute('SELECT kind,metadata FROM events WHERE id=?', (event_id,)).fetchone()
+        return bool(row) and message_view.in_group(row['kind'], json.loads(row['metadata'] or '{}'))
 
     def message_reply_person(self, event_id):
         """{'node', 'pic'} of the one person a message is with, as their Graph page has them (message_view.event_people),
@@ -234,8 +273,6 @@ class MessageReplyApp:
             if not draft.get('to'):
                 raise OwnerError(i18n.t('Add who it goes to first.'))
             draft['quote'] = forwarded(view, found['from']) if forward else quoted(view, found['from'])
-        elif uploads and found['kind'] != 'whatsapp':
-            raise OwnerError(i18n.t('Files go by WhatsApp or email only'))
         # checked before anything is kept, with the message as the record's evidence and the mailbox it goes from; the
         # files as readable copies in the private folder for just that (next_actions.store_attachments keeps its own)
         accounts = list(dict.fromkeys([view['account_id'], draft['account_id']]))
@@ -262,8 +299,11 @@ class MessageReplyApp:
         key; a forward's email attachments as [(name, bytes)], read live: exactly those the window still shows, `keep`)."""
         uploads = []
         if args.get('files'):
-            if found['kind'] not in ('email', 'whatsapp'):
+            most = SENDS[found['kind']]['files']  # what its send path carries (a channel without: its window shows no paperclip)
+            if not most:
                 raise OwnerError(i18n.t('Files go by WhatsApp or email only'))
+            if not isinstance(args['files'], list) or 1 < most < len(args['files']):  # WhatsApp's one: its draft check says so
+                raise OwnerError(i18n.t('A message can carry up to {} files.', most))
             with self.store.connect() as db:
                 uploads = chat_files.waiting(db, self.config, 'new:' + str(args.get('draft')), args['files'])
         if not forward:

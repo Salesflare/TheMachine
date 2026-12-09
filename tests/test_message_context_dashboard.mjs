@@ -110,7 +110,7 @@ try{
   const lefts=await box.locator('.convo-turn:not(.me) .convo-say').evaluateAll(l=>l.map(e=>Math.round(e.getBoundingClientRect().left)));
   assert.equal(new Set(lefts).size,1,`incoming bubbles start at ${lefts}`);
   // each sender's initials sit in a circle, and the app's mark shows next to the conversation and on Open in Slack
-  assert.equal(await box.locator('.convo-av').first().getAttribute('data-av'),'RC');
+  assert.equal(await box.locator('.convo-av').first().getAttribute('data-i'),'RC');
   assert.equal(await box.locator('.convo-av').first().evaluate(e=>getComputedStyle(e).borderRadius),'50%');
   await page.waitForFunction(()=>[...document.querySelectorAll('#email-content .convo-chat .via-ico')].some(e=>getComputedStyle(e).maskImage.includes('slack')));
   if(width===390){await dialog.evaluate(d=>d.scrollTop=0);await shot('thread-top')}

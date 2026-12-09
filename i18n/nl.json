@@ -6981,7 +6981,6 @@
  "The source is gone or unknown": "De bron is weg of onbekend",
  "The subject needs one line of text": "Het onderwerp heeft één regel tekst nodig",
  "The subscription was canceled": "Het abonnement is opgezegd",
- "The switch didn’t finish. Try again.": "Overschakelen is niet gelukt. Probeer het opnieuw.",
  "The target database is still open (SQLite WAL files exist). Close its readers and stop personal-assistant before importing; do not delete its WAL files.": "De doeldatabase is nog open (er zijn SQLite WAL-bestanden). Sluit de lezers en stop personal-assistant voor het importeren; verwijder de WAL-bestanden niet.",
  "The task carries on by itself once you are in.": "De taak gaat vanzelf verder zodra je bent ingelogd.",
  "The team didn’t confirm it. Try again.": "Het team heeft het niet bevestigd. Probeer het opnieuw.",

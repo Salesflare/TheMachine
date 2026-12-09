@@ -13,7 +13,8 @@ const {chromium}=await import('./browser.mjs');
 // in its pane. Moving between a short chat, a long chat and a long email thread (by tap and by key) keeps it so. A phone
 // keeps the page as it was: the list, the footer under it, a tap opens the pushed screen. A person's photo shows in
 // their row and the window's head (else initials); an email's head is a chat's, its long thread folded as Gmail's; a
-// chat's own bubbles are green in dark mode too, readable (AA).
+// chat's own bubbles are green in dark mode too, readable (AA). A tap anywhere on the window's head (its empty space too)
+// or ⋮'s Conversation info opens Conversation info, the person's page in it; Back and ⋮ keep their own.
 // Answers come from the real handlers (tests/test_message_reply.py dump_channels, made-up messages), the threads made
 // longer here; a stand-in server, so nothing is ever sent. INBOX_SPLIT_SHOTS=dir saves screenshots.
 const root=new URL('../',import.meta.url);
@@ -25,8 +26,10 @@ with tempfile.TemporaryDirectory() as folder:
 const run=spawnSync(process.env.PYTHON||(process.platform==='win32'?'python':'python3'),['-c',py],{cwd:fileURLToPath(root),encoding:'utf8'});
 assert.equal(run.status,0,run.stderr);
 const data=JSON.parse(run.stdout),rows=data.inbox.items,NOW=Date.parse('2026-12-08T15:00:00Z');
-const mail=rows.findIndex(r=>r.channel==='email'),wa=rows.findIndex(r=>r.channel==='whatsapp'),li=rows.findIndex(r=>r.channel==='linkedin');
-assert.ok(mail>=0&&wa>=0&&li>=0);
+// grp: a WhatsApp group (dump_channels GROUP), its head the group's, its info its members
+const mail=rows.findIndex(r=>r.channel==='email'),wa=rows.findIndex(r=>r.channel==='whatsapp'&&!data.reply[r.id].group),li=rows.findIndex(r=>r.channel==='linkedin'),
+ grp=rows.findIndex(r=>r.channel==='whatsapp'&&data.reply[r.id].group);
+assert.ok(mail>=0&&wa>=0&&li>=0&&grp>=0);
 // most became a to-do, as in a real Inbox (the only kind of row with a line under it); two stay two lines
 Object.assign(rows[li],{state:'todo',todo:'e'.repeat(16),title:'Send Sam the pilot dates'});
 const TODOS={intercom:['todo','Answer Dana about switching plans'],slack:['done','Send Rae the launch notes'],teams:['todo','Go through Kai\'s notes in the doc'],
@@ -34,7 +37,8 @@ const TODOS={intercom:['todo','Answer Dana about switching plans'],slack:['done'
 rows.forEach((r,i)=>{const t=TODOS[r.channel];if(t)Object.assign(r,{state:t[0],todo:(i+1).toString(16).repeat(16),title:t[1]})});
 // the Slack row is a channel (a place, titled by its name): its circle has the channel's #, never "?"
 const slackRow=rows.find(r=>r.channel==='slack');slackRow.who='#launch';
-// the email has no subject: its window's head is who it's with by name, never "Name <address>"
+// the email has no subject: its window's head is who it's with by first name ("Mila, Theo, Ann": it went to three),
+// never "Name <address>" or one of them alone
 data.reply[rows[mail].id].subject='';
 // a long email thread and a long chat; the WhatsApp one stays two lines
 const para='The venue moved the load-in to the morning, so the booth has to be up by nine. '.repeat(6);
@@ -43,28 +47,31 @@ const at=(i,base)=>new Date(Date.parse(base)-(41-i)*60000).toISOString().replace
  a.before=Array.from({length:30},(_,i)=>({...first,event_id:1000+i,key:`long${i}@x.example`,occurred_at:at(i,first.occurred_at),body:`${i+1}. ${para}`,url:`https://mail.google.com/mail/u/0/#all/long${i}`}))}
 {const o=data.originals[`event=${rows[li].id}`],first=o.originals[0];
  o.around={event_id:first.event_id,earlier:false,after:[],before:Array.from({length:40},(_,i)=>({...first,event_id:2000+i,key:`li${i}`,from:i%2?'You':rows[li].who,occurred_at:at(i,first.occurred_at),body:`Line ${i+1}: when works for a call about the booth?`}))}}
-// the Graph's photo of the one person in the WhatsApp chat and the email (message_view.event_photos)
+// the Graph's photo of the one person in the WhatsApp chat and the email's sender (message_view.event_photos); the
+// email went to three people, so its window's head is the group's, no one's photo (message_reply sends none)
 const PIC='api/person-photo?p='+'c'.repeat(32);
-for(const i of [wa,mail]){rows[i].pic=PIC;data.reply[rows[i].id].pic=PIC}
+for(const i of [wa,mail])rows[i].pic=PIC;data.reply[rows[wa].id].pic=PIC;
 // who the Graph knows (message_reply's node and nodes): the WhatsApp chat's person, two of the email's three people;
 // the email's newest message long, as a real reply chain's
 const NODES={'p:cleo':'Cleo Ortiz','p:mila':'Mila Under','p:theo':'Theo Park'};
 data.reply[rows[wa].id].node='p:cleo';
-{const r=data.reply[rows[mail].id];r.people={...r.people,cc:['Theo Park <theo@north.example>','Ann Other <ann@else.example>']};
+{const r=data.reply[rows[mail].id];r.people={...r.people,cc:['Theo Park <theo@north.example>','Ann Other <ann@else.example>']};r.group=[...r.group,'Ann'];
  r.nodes={'mila@north.example':{node:'p:mila',pic:PIC},'theo@north.example':{node:'p:theo'}};
  const o=data.originals[`event=${rows[mail].id}`].originals[0];o.body=[o.body,...Array.from({length:40},(_,i)=>`${i+1}. ${para.slice(0,160)}`)].join('\n\n')}
 // Conversation info (message_info): the email's people with their role, its organization, project and to-dos (two open,
 // one done); the chat's person alone, so it shows People only. An email's people are the ones on it, each with their
-// address, the Graph's page for the ones it has
-data.info={[rows[mail].id]:{people:[{id:'p:mila',name:'Mila Under',role:'Head of ops',org:{id:'o:north',name:'North'},photo:PIC,addr:'mila@north.example'},
+// address, the Graph's page for the ones it has. The group's: the real handler's (dump_channels)
+data.info={...data.info,[rows[mail].id]:{people:[{id:'p:mila',name:'Mila Under',role:'Head of ops',org:{id:'o:north',name:'North'},photo:PIC,addr:'mila@north.example'},
   {id:'p:theo',name:'Theo Park',role:null,addr:'theo@north.example'},{name:'Ann Other',addr:'ann@else.example'}],
  orgs:[{id:'o:north',name:'North'}],projects:[{id:'project:7',name:'Pilot rollout'}],
  todos:[{id:'a'.repeat(16),title:'Send the pilot plan'},{id:'b'.repeat(16),title:'Book the kickoff'},{id:'c'.repeat(16),title:'Share the contract',done:true}]},
  [rows[wa].id]:{people:[{id:'p:cleo',name:'Cleo Ortiz',role:'Friend',photo:PIC}]}};
 const CHAT_INFO=[['People',['#graph/p%3Acleo','Cleo Ortiz','Friend']]],
- EMAIL_INFO=[['People',['#graph/p%3Amila','Mila Under','Head of ops · North'],['#graph/p%3Atheo','Theo Park','theo@north.example'],[null,'Ann Other','ann@else.example']],
-  ['Organizations',['#graph/o%3Anorth','North','']],['Projects',['#graph/project%3A7','Pilot rollout','']],
-  ['To-dos',[`#card=${'a'.repeat(16)}`,'Send the pilot plan',''],[`#card=${'b'.repeat(16)}`,'Book the kickoff','']]];
+ EMAIL_INFO=[['To-dos',[`#card=${'a'.repeat(16)}`,'Send the pilot plan',''],[`#card=${'b'.repeat(16)}`,'Book the kickoff','']],
+  ['People',['#graph/p%3Amila','Mila Under','Head of ops · North'],['#graph/p%3Atheo','Theo Park','theo@north.example'],[null,'Ann Other','ann@else.example']],
+  ['Organizations',['#graph/o%3Anorth','North','']],['Projects',['#graph/project%3A7','Pilot rollout','']]],
+ // everyone seen writing in the group, newest first, never the owner: the one the Graph has a link, the other by name
+ GROUP_INFO=[['People',['#graph/p%3Amira','Mira Stone','Designer'],[null,'Owen Hart','']]];
 const graphNode=id=>({id,kind:'person',name:NODES[id],strength:2,last_at:'2026-12-08T14:00:00Z',signals:3,ids:[],side:'work',side_by:'messages',edited:[],emails:[],phones:[],profile:{},links:[],recent:[],around:[],open:{}});
 const state={suggestions:[],promises:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],inbox:true,
  review_health:{},review_runs:[],review_live:{runs:[]},connectors:[],check:{},fleet:{on:false,fleets:[]},
@@ -119,10 +126,11 @@ try{
    await page.waitForFunction(n=>document.querySelector('#people-view').textContent.includes(n),NODES[node]);await shot('page-person');
    await page.goBack();await again()};
   const phoneBack=()=>page.waitForFunction(()=>{const d=document.querySelector('#send-dialog');return d.open&&document.querySelector('#send-ctx')&&!document.querySelector('#conversations').hidden&&document.querySelector('#people').hidden});
-  // Conversation info from the line under the head: its parts as expected (no heading for an empty one), a pane on the
-  // right on a computer and the whole screen on a phone; measured: each row's picture on its lines' middle and in one
-  // column with the headings, a to-do's ring on the pictures' middle, × on the title's middle
-  const info=async(name,want)=>{await win.locator('#send-title .reply-sub').click();await page.mouse.move(0,0);
+  // Conversation info from a tap on the head (tap: where, the line under the name unless said; a function taps itself):
+  // its parts as expected (no heading for an empty one), a pane on the right on a computer and the whole screen on a
+  // phone; measured: each row's picture on its lines' middle and in one column with the headings, a to-do's ring on the
+  // pictures' middle, × on the title's middle
+  const info=async(name,want,tap='#send-title .reply-sub')=>{await(typeof tap==='function'?tap():win.locator(tap).click());await page.mouse.move(0,0);
    // the line under the name plain, underlined only under the mouse
    assert.equal(await win.locator('#send-title .reply-sub').evaluate(e=>getComputedStyle(e).textDecorationLine),'none','no lasting underline');const d=page.locator('#conv-info[open]');await d.locator('.ci-body[aria-busy=false]').waitFor();
    await page.waitForFunction(()=>!document.getAnimations().some(a=>a.playState==='running'));
@@ -143,6 +151,26 @@ try{
      return {n:parts.length,over:parts.filter(b=>b.right>P.left+.5||b.right>W.right+.5||b.left<W.left-.5).map(b=>[b.left,b.right]),P:P.left,W:[W.left,W.right],list:document.querySelector('#ib-list').checkVisibility(),inSplit:!!w.closest('#ib-pane')}});
     assert.ok(s.n>3&&!s.over.length&&(!s.inSplit||s.list===(width>=1340)),`${name}'s info beside the conversation at ${width} ${JSON.stringify(s)}`)}
    return d};
+  // the head's items on one middle line, measured: Back (a phone's), the photo, ⋮ and Send (an email's) on the middle of
+  // the name and the line under it
+  const headLine=async why=>{const m=await win.evaluate(d=>{const r=e=>e.getBoundingClientRect(),mid=e=>(r(e).top+r(e).bottom)/2,seen=e=>e?.checkVisibility(),
+    names=mid(d.querySelector('#send-title .reply-names'));
+   return Object.fromEntries([['back','.snooze-heading>button:last-child'],['photo','#send-title .reply-av .person-pic'],['more','.reply-kebab'],['send','.snooze-heading .reply-go']]
+    .map(([k,s])=>[k,d.querySelector(s)]).filter(([,e])=>seen(e)).map(([k,e])=>[k,Math.round((mid(e)-names)*100)/100]))});
+   assert.ok(Object.keys(m).length>=2&&Object.values(m).every(x=>Math.abs(x)<=1),`${why}: the head on one middle line at ${width} ${JSON.stringify(m)}`);return m};
+  // the empty space in the head beside the title, left of ⋮
+  const headSpace=async()=>{const p=await win.evaluate(d=>{const r=e=>d.querySelector(e).getBoundingClientRect(),t=r('#send-title .reply-names'),k=r('.reply-kebab'),h=r('.snooze-heading');return {x:(t.right+k.left)/2,y:(h.top+h.bottom)/2}});
+   await page.mouse.click(p.x,p.y)};
+  // ⋮: Conversation info first, its items' boxes and their words in one column (Open in's words after its app's mark)
+  const menuLine=async why=>{await win.locator('.reply-kebab').click();await win.locator('.reply-menu[role=menu]').waitFor();
+   const m=await page.evaluate(()=>{const items=[...document.querySelectorAll('.reply-menu [role=menuitem]')].filter(x=>!x.hidden),r=e=>e.getBoundingClientRect(),
+     words=x=>{const g=document.createRange();g.selectNodeContents(x.lastChild);return g.getBoundingClientRect()};
+    return {items:items.map(x=>x.textContent.trim()),left:items.map(x=>r(x).left-r(items[0]).left),right:items.map(x=>r(x).right-r(items[0]).right),
+     height:items.map(x=>r(x).height-r(items[0]).height),text:items.filter(x=>!x.querySelector('.via-ico')).map(x=>words(x).left-words(items[0]).left),
+     mid:items.map(x=>(words(x).top+words(x).bottom)/2-(r(x).top+r(x).bottom)/2)}});
+   assert.equal(m.items[0],'Conversation info',`${why}: Conversation info first`);
+   assert.deepEqual(await page.evaluate(()=>[...document.querySelectorAll('.reply-menu')].map(x=>x.closest('dialog')?.id+(x.hidden?' hidden':''))),['send-dialog'],`${why}: one menu on the page`);
+   assert.ok([...m.left,...m.right,...m.height,...m.text].every(x=>Math.abs(x)<=.5)&&m.mid.every(x=>Math.abs(x)<=1),`${why}: the menu's items in line at ${width} ${JSON.stringify(m)}`);return m};
   // the alignment audit (align_audit.mjs) where it stands, and its 3x crops
   const audit=async what=>{await page.evaluate(()=>document.fonts.ready);const r=[...await alignAudit(page,`${what} ${width} ${scheme}`),...await inkAudit(page,`${what} ${width} ${scheme}`)];audits.push(...r);
    if(crops)for(const [name,sel] of [['composer','#send-dialog[open] .reply-pill'],['toolbar','#send-dialog[open] #send-rich .mail-tools'],['head','#send-dialog[open] .snooze-heading'],['rows','#ib-list'],['pills','.ib-bar .scope-filter'],['info','#conv-info[open] .ci-body']]){
@@ -168,18 +196,40 @@ try{
     return [...document.querySelectorAll('body *')].filter(e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);
      return r.width&&r.bottom>end&&s.visibility!=='hidden'&&(e.tagName==='HR'||/gradient/.test(s.backgroundImage)||['Top','Bottom'].some(k=>parseFloat(s['border'+k+'Width'])&&s['border'+k+'Style']!=='none'&&(k==='Bottom'||r.top>=end)))}).map(e=>e.tagName+'.'+e.className)}),[],'no line after the last row');
    assert.ok(await page.evaluate(()=>[...document.querySelectorAll('#ib-list .ib-out')].every(p=>p.querySelector('a[href^="#card="]'))&&!/Not checked|Answered|No action/.test(document.querySelector('#ib-list').innerText)),'only a to-do under a row');
+   // a Slack channel: its head on one middle line, no paperclip or camera; Back: the list
+   await list.nth(rows.indexOf(slackRow)).locator('[data-ib-reply]').click();
+   await page.waitForFunction(()=>{const d=document.querySelector('#send-dialog');return d.open&&document.querySelector('#send-ctx')&&document.querySelector('.reply-pill')});
+   await page.waitForFunction(()=>!document.getAnimations().some(a=>a.playState==='running'));await headLine('a phone Slack channel');
+   assert.equal(await win.locator('.reply-clip').count(),0,'Slack: no paperclip or camera');await shot('page-phone-slack');
+   await win.locator('.snooze-heading>button:last-child').click();await page.waitForFunction(()=>!document.querySelector('#send-dialog').open&&!document.querySelector('#conversations').hidden);
+   // a group: the group's head, its info the members
+   await list.nth(grp).locator('[data-ib-reply]').click();
+   await page.waitForFunction(()=>{const d=document.querySelector('#send-dialog');return d.open&&document.querySelector('#send-ctx')&&document.querySelector('.reply-pill')});
+   await page.waitForFunction(()=>!document.getAnimations().some(a=>a.playState==='running'));await headLine('a phone group');
+   assert.equal(await win.locator('#send-title .reply-av img').count(),0,'no member photo on a group');await shot('page-phone-group');await audit('phone group');
+   await info('group',GROUP_INFO,'#send-title .reply-name');await shot('page-phone-info-group');await page.locator('#conv-info .snooze-heading>button').click();
+   await page.waitForFunction(()=>!document.querySelector('#conv-info').open);
+   await win.locator('.snooze-heading>button:last-child').click();await page.waitForFunction(()=>!document.querySelector('#send-dialog').open&&!document.querySelector('#conversations').hidden);
    await list.nth(wa).locator('[data-ib-reply]').click();
    await page.waitForFunction(()=>{const d=document.querySelector('#send-dialog');return d.open&&!d.closest('#ib-pane')&&document.querySelector('#send-ctx')});
    await shot('page-phone-open');await page.waitForFunction(()=>!document.getAnimations().some(a=>a.playState==='running'));await audit('phone chat');
-   // the head opens their Graph page as a screen of its own; Back: the chat again, and Back once more the list
-   await visit(win.locator('#send-title .reply-open'),'p:cleo',phoneBack);
-   // its info a screen pushed over it, People only; its Back: the chat again
-   await info('chat',CHAT_INFO);await page.locator('#conv-info .snooze-heading>button').click();
+   await headLine('a phone chat');
+   // a tap on the photo opens its info, a screen pushed over it, and their Graph page from there a screen of its own;
+   // Back: the chat again, and Back once more the list
+   {const ci=await info('chat',CHAT_INFO,'#send-title .reply-av');await visit(ci.locator('a[href="#graph/p%3Acleo"]'),'p:cleo',phoneBack)}
+   // the name, the line under it and the empty space too, People only; its Back: the chat again
+   for(const tap of ['#send-title .reply-name','#send-title .reply-sub',headSpace]){await info('chat',CHAT_INFO,tap);await page.locator('#conv-info .snooze-heading>button').click();
+    await page.waitForFunction(()=>!document.querySelector('#conv-info').open&&document.querySelector('#send-dialog').open)}
+   // ⋮ keeps its menu, Conversation info first in it, and that opens it too
+   await menuLine('a phone chat');await shot('page-phone-chat-menu');assert.ok(!await page.evaluate(()=>document.querySelector('#conv-info').open),'⋮ opens its menu only');
+   await info('chat',CHAT_INFO,()=>page.locator('.reply-menu [role=menuitem]').first().click());await page.locator('#conv-info .snooze-heading>button').click();
    await page.waitForFunction(()=>!document.querySelector('#conv-info').open&&document.querySelector('#send-dialog').open);
-   await page.goBack();await page.waitForFunction(()=>!document.querySelector('#send-dialog').open&&!document.querySelector('#conversations').hidden);
+   // the head's Back keeps its own: the list again, no info
+   await win.locator('.snooze-heading>button:last-child').click();await page.waitForFunction(()=>!document.querySelector('#send-dialog').open&&!document.querySelector('#conversations').hidden);
+   assert.ok(!await page.evaluate(()=>document.querySelector('#conv-info').open),'Back opens no info');
    // a long email thread: the newest message's top at the top; its people
    await list.nth(mail).locator('[data-ib-reply]').click();await win.locator('#send-thread .reply-last').waitFor();await newestTop('a phone email');
-   await shot('page-phone-email');const ci=await info('email',EMAIL_INFO);await visit(ci.locator('a[href="#graph/p%3Atheo"]'),'p:theo',phoneBack);await newestTop('a phone email again');
+   await shot('page-phone-email');await headLine('a phone email');const ci=await info('email',EMAIL_INFO,'#send-title .reply-name');await visit(ci.locator('a[href="#graph/p%3Atheo"]'),'p:theo',phoneBack);await newestTop('a phone email again');
    await context.close();continue}
   await page.waitForFunction(()=>document.querySelector('#conversations.ib-split'));
   // the page is the window: nothing to scroll, no footer, the title in view, each pane scrolling by itself
@@ -194,17 +244,34 @@ try{
   await still('empty');await shot('page-empty');
   const shown=i=>page.waitForFunction(id=>{const d=document.querySelector('#ib-pane>#send-dialog');return d?.open&&document.querySelector('#send-ctx')&&location.hash==='#conversations/'+id},rows[i].id);
   const tap=async(i,why)=>{await list.nth(i).locator('.ib-row').click();await shown(i);await still(why)};
+  // a Slack channel: the head as a chat's, no paperclip (its send path carries text only: SOURCE_KINDS.sends files)
+  await tap(rows.indexOf(slackRow),'a Slack channel');await headLine('an Inbox Slack channel');
+  assert.equal(await win.locator('.reply-clip').count(),0,'Slack: no paperclip');await shot('page-slack');await audit('inbox slack');
+  // a group: the head the group's own (its name's initials, never a member's photo), a tap on it its info with the
+  // members, never one person's page; each message beside its sender's own photo, else their initials
+  await tap(grp,'a group');await headLine('an Inbox group');
+  assert.deepEqual(await win.evaluate(d=>[d.querySelector('#send-title .reply-name').textContent,d.querySelector('#send-title .reply-av .person-pic').dataset.i,d.querySelectorAll('#send-title .reply-av img').length]),['Booth crew','BC',0]);
+  assert.deepEqual(await win.evaluate(d=>[...d.querySelectorAll('#send-ctx .convo-av')].map(a=>a.dataset.i+(a.querySelector('img')?' photo':''))),['MS photo','OH','MS photo']);
+  await shot('page-group');await audit('inbox group');
+  await info('group',GROUP_INFO,headSpace);await shot('page-info-group');await page.keyboard.press('Escape');
+  await page.waitForFunction(()=>!document.querySelector('#conv-info').open);await shown(grp);
   await tap(wa,'a short chat');await shot('page-chat');await audit('inbox chat');
   // the photo in the row and the head, initials where there's none
   assert.ok(await list.nth(wa).locator('.person-pic img').count()&&!await list.nth(li).locator('.person-pic img').count());
   assert.equal(await win.locator('#send-title .reply-av img').count(),1);
-  // the head's photo and name open their Graph page (the whole head, as a chat app's); Back: the chat again
-  {const to=win.locator('#send-title .reply-open');assert.deepEqual([await to.getAttribute('href'),await to.getAttribute('aria-label')],['#graph/p%3Acleo','Open Cleo Ortiz']);
-   assert.ok(await to.evaluate(a=>{const r=a.getBoundingClientRect(),inside=e=>{const b=e.getBoundingClientRect();return b.left>=r.left&&b.right<=r.right&&b.top>=r.top&&b.bottom<=r.bottom};
-    return inside(a.parentNode.querySelector('.reply-av'))&&inside(a.parentNode.querySelector('.reply-name'))}),'the link covers the photo and the name');
-   await visit(to,'p:cleo',()=>shown(wa));await still('back on the chat')}
-  // the line under the name opens its info, a pane on the right; Escape closes it, the chat as it was
-  await info('chat',CHAT_INFO);await page.keyboard.press('Escape');await page.waitForFunction(()=>!document.querySelector('#conv-info').open);await shown(wa);
+  await headLine('an Inbox chat');
+  // the whole head opens its info, a pane on the right, as WhatsApp's: the photo, the name, the line under it, the empty
+  // space beside them, Enter on it; Escape closes it, the chat as it was. No link of its own: the person's page is in
+  // the info (Back: the chat again)
+  assert.equal(await win.locator('.snooze-heading a').count(),0,'no link in the head');
+  for(const tap of ['#send-title .reply-av','#send-title .reply-name','#send-title .reply-sub',headSpace,async()=>{await win.locator('#send-title .reply-head').focus();await page.keyboard.press('Enter')}]){
+   const ci=await info('chat',CHAT_INFO,tap);
+   if(tap==='#send-title .reply-av'){await visit(ci.locator('a[href="#graph/p%3Acleo"]'),'p:cleo',()=>shown(wa));await still('back on the chat');continue}
+   await page.keyboard.press('Escape');await page.waitForFunction(()=>!document.querySelector('#conv-info').open);await shown(wa)}
+  // ⋮ keeps its menu (no info), Conversation info first in it and in line with the others; it opens the info too
+  await menuLine('an Inbox chat');await shot('page-chat-menu');assert.ok(!await page.evaluate(()=>document.querySelector('#conv-info').open),'⋮ opens its menu only');
+  await info('chat',CHAT_INFO,()=>page.locator('.reply-menu [role=menuitem]').first().click());await page.keyboard.press('Escape');
+  await page.waitForFunction(()=>!document.querySelector('#conv-info').open);await shown(wa);
   // the other way asked about, for the shots only: a small ⓘ beside ⋮ (not shipped)
   if(shots){await page.evaluate(()=>{const b=document.createElement('button');b.id='alt-info';b.type='button';
     b.innerHTML='<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6v.1"/></svg>';
@@ -226,9 +293,10 @@ try{
    assert.ok(Math.abs(c.me[1]-c.them[1])>25,`the two bubbles apart ${JSON.stringify(c)}`);
    assert.ok(c.ratio>=4.5,`AA on the owner's bubble ${JSON.stringify(c)}`)}
   await tap(mail,'a long email thread');await win.locator('#send-thread .reply-last').waitFor();await still('the thread drawn');
-  // the head as a chat's: their photo with the mail mark, the subject, "Email · who" or "Email · N people"
-  assert.equal(await win.locator('#send-title .reply-av img').count(),1);
-  assert.equal(await win.locator('#send-title .reply-name').innerText(),'Mila Under','the name only, no address or escaped brackets');
+  // the head as a chat's: their photo with the mail mark, the subject, "Email · who" or "Email · N people"; this one
+  // went to three people, so no one's photo
+  assert.equal(await win.locator('#send-title .reply-av img').count(),0);
+  assert.deepEqual(await win.evaluate(d=>[d.querySelector('#send-title .reply-name').innerText,d.querySelector('#send-title .person-pic').dataset.i]),['Mila, Theo, Ann','MA'],'the names only, no address or escaped brackets');
   assert.match(await win.locator('#send-title .reply-sub').innerText(),/^Email · (\d+ people|\S.*)$/);
   // folded as Gmail's: the first, "N earlier messages", the last two, the newest open
   assert.equal(await win.locator('#send-thread .reply-near').count(),3);
@@ -242,12 +310,18 @@ try{
    const from=win.locator('#send-thread .reply-who a[href]');assert.ok(await from.count()>2,'their messages link them');assert.equal(await from.first().getAttribute('href'),'#graph/p%3Amila');
    assert.equal(await win.locator('#send-thread .reply-last .reply-who [href]').count(),0,'the owner\'s own: no link');
    await visit(from.first(),'p:mila',()=>shown(mail));await win.locator('#send-thread .reply-last').waitFor();await still('back on the thread')}
-  // ⋮ on an email being read: Open in only (Send later waits for a reply with something in it), its menu right under it
-  await win.locator('.reply-kebab').click();await win.locator('.reply-menu[role=menu]').waitFor();
-  assert.deepEqual(await page.evaluate(()=>[...document.querySelectorAll('.reply-menu [role=menuitem]')].filter(x=>!x.hidden).map(x=>x.textContent.trim())),['Open in Gmail ↗'],'no Send later while reading');
+  await headLine('an Inbox email');
+  // ⋮ on an email being read: Conversation info and Open in (Send later waits for a reply with something in it), its
+  // menu right under it
+  assert.deepEqual((await menuLine('an Inbox email')).items,['Conversation info','Open in Gmail ↗'],'no Send later while reading');
   const [k,m]=await page.evaluate(()=>['.reply-kebab','.reply-menu[role=menu]'].map(s=>{const x=document.querySelector(s).getBoundingClientRect();return {right:x.right,top:x.top,bottom:x.bottom}}));
   assert.ok(Math.abs(k.right-m.right)<=1&&m.top>=k.bottom&&m.top<=k.bottom+10,`the menu under ⋮ at ${width} ${JSON.stringify([k,m])}`);
   await shot('page-email-menu');await page.keyboard.press('Escape');
+  // Escape in the Inbox's pane closes the menu, back on ⋮ (the list's Escape waits for the next one)
+  assert.ok(await page.evaluate(()=>document.querySelector('.reply-menu').hidden&&document.activeElement.matches('.reply-kebab')),'Escape closes the menu first');
+  // its Conversation info opens the email's
+  await info('email',EMAIL_INFO,async()=>{await win.locator('.reply-kebab').click();await page.locator('.reply-menu [role=menuitem]').first().click()});
+  await page.keyboard.press('Escape');await page.waitForFunction(()=>!document.querySelector('#conv-info').open);await shown(mail);
   await win.locator('#send-thread .reply-fold').click();await still('the folded ones opened');
   assert.equal(await win.locator('#send-thread .reply-near').count(),folded+3);assert.equal(await win.locator('#send-thread .reply-fold').count(),0);
   assert.ok(await win.evaluate(d=>{const s=[d,...d.querySelectorAll('*')].find(x=>x.scrollHeight>x.clientHeight+40&&/auto|scroll/.test(getComputedStyle(x).overflowY));return !!s}),'the thread scrolls in its pane');

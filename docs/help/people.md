@@ -46,7 +46,9 @@ Click a message to read it. A chat you can answer opens as the chat itself, from
 
 A long email thread opens with the newest message at the top and shows its first and last messages. Click **earlier messages** between them for the rest.
 
-Click a chat's photo or name to open that person in the Graph. Click the line under the name, or under an email's subject, for **Conversation info**: its people, organizations, projects and to-dos. Each one opens its own page, and Back returns to the conversation. A sender's name in an email thread opens them too. People the Graph doesn't know yet show without a link.
+Tap anywhere at the top of a chat or an email, as in WhatsApp, for **Conversation info**: its to-dos first, then its people, organizations and projects. Each one opens its own page, and Back returns to the conversation. A sender's name in an email thread opens them too. People the Graph doesn't know yet show without a link.
+
+A group, a channel or an email to several people shows the group at the top, not one member's photo. Its info lists everyone seen writing in it. Each message shows its sender's photo, or their initials.
 
 In the Inbox, click or tap a row, or press Enter on it, to open it the same way. On a wide screen the list stays on the left and the conversation opens beside it, and Up and Down move between conversations.
 
@@ -56,11 +58,11 @@ On a phone, a message opens as its own screen. Tap the back arrow at the top lef
 
 An email reply looks like a mail app. The subject is at the top and the thread comes first, so you can read it. Press **Reply**, **Reply all** or **Forward** under it to write. Use the arrow next to **To** for Cc and Bcc. Remove someone with their ×, or type an address to add them. Your signature goes below your text, and the email you answer is quoted under it, as mail apps do. Press **•••** to see it.
 
-To send a file, press the paperclip: inside the WhatsApp field, or in an email's toolbar. On a phone, the camera next to it takes a photo; it steps aside while you type. Each file shows over the box with an × to remove it. WhatsApp takes one file a message, and what you type goes under it. An email takes up to five.
+To send a file, press the paperclip: inside the WhatsApp field, or in an email's toolbar. On a phone, the camera next to it takes a photo; in a chat it steps aside while you type. Files go by WhatsApp and email; other chats send text only. Each file shows over the box with an × to remove it. WhatsApp takes one file a message, and what you type goes under it. An email takes up to five.
 
 Press **Forward** under an email's thread to send it to someone else. It goes as a new email, not in the thread, with the email and its attachments under your text. Remove an attachment with its ×.
 
-Press the sparkle (**Draft it for me**) for a draft you can change. Nothing goes out until you press send. The **⋮** menu at the top right has **Open in** the app (WhatsApp, Gmail and the like) and **Send later**; a message you can't answer has **Open in** there too.
+Press the sparkle (**Draft it for me**) for a draft you can change. Nothing goes out until you press send. The **⋮** menu at the top right has **Conversation info**, **Open in** the app (WhatsApp, Gmail and the like) and **Send later**; a message you can't answer has **Conversation info** and **Open in** there too.
 
 If you close the window without sending, your text is kept for next time. It shows in Activity like any message you send. If it can't go out, it waits in a to-do so you can send it from there.
 
