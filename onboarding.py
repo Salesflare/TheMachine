@@ -3071,6 +3071,10 @@ def doctor(config_path, workspace=None):
         add('✓', f'dashboard {served}')
     else:
         add('!', f'dashboard not reachable at {config.get("dashboard_host") or "your dashboard_host"} nor in tailscale serve', ' '.join(serve_command(config)) + ' (or a custom domain: deploy/Caddyfile)')
+    own = str(config.get('dashboard_host') or '').rpartition(':')[0] or str(config.get('dashboard_host') or '')
+    if own and not own.endswith('.ts.net') and not str(config.get('manage_url') or '').startswith('https://') and not config.get('tailnet_proxy_key'):
+        add('!', f'{own} through your own Caddy refuses everyone until it sends tailnet_proxy_key',
+            'set the same random value as tailnet_proxy_key in config.json and TAILNET_PROXY_KEY for Caddy (deploy/Caddyfile)')
     if put_back := importlib.import_module('machine.upkeep.serve_heal').missing(config, found):
         add('!', "the dashboard's tailnet address on :8443 (the phone app) is missing from tailscale serve; the service puts it back by itself", '; '.join(' '.join(c) for c in put_back))
     path = user_md_path(workspace)

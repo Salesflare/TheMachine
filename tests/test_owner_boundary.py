@@ -174,15 +174,37 @@ class OwnerBoundary(unittest.TestCase):
             conn=http.client.HTTPConnection('127.0.0.1',port)
             conn.request('GET','/',headers=headers);r=conn.getresponse();r.read();conn.close();return r.status
         whois=lambda ip:{'100.1.1.1':'owner@example.com','100.2.2.2':'other@example.com'}.get(ip,'')
+        self.app.config['tailnet_proxy_key']='caddy-key'
+        caddy={'Host':'machine.example:8443','X-Tailnet-Proxy':'caddy-key'}
         with patch_everywhere(a,'tailnet_login',side_effect=whois):
-            self.assertEqual(get({'Host':'machine.example:8443','X-Tailnet-Client':'100.1.1.1'}),200)
-            self.assertEqual(get({'Host':'machine.example:8443','X-Tailnet-Client':'100.2.2.2'}),403)
+            self.assertEqual(get({**caddy,'X-Tailnet-Client':'100.1.1.1'}),200)
+            self.assertEqual(get({**caddy,'X-Tailnet-Client':'100.2.2.2'}),403)
             # A forwarded peer's own claim of the owner login doesn't count.
-            self.assertEqual(get({'Host':'machine.example:8443','X-Tailnet-Client':'100.2.2.2','Tailscale-User-Login':'owner@example.com'}),403)
-            self.assertEqual(get({'Host':'elsewhere.example','X-Tailnet-Client':'100.1.1.1'}),403)
+            self.assertEqual(get({**caddy,'X-Tailnet-Client':'100.2.2.2','Tailscale-User-Login':'owner@example.com'}),403)
+            self.assertEqual(get({**caddy,'Host':'elsewhere.example','X-Tailnet-Client':'100.1.1.1'}),403)
             # 0-RTT: Caddy sends the peer header empty and its own X-Forwarded-For.
-            self.assertEqual(get({'Host':'machine.example:8443','X-Tailnet-Client':'','X-Forwarded-For':'100.1.1.1'}),200)
-            self.assertEqual(get({'Host':'machine.example:8443','X-Tailnet-Client':'','X-Forwarded-For':'100.2.2.2'}),403)
+            self.assertEqual(get({**caddy,'X-Tailnet-Client':'','X-Forwarded-For':'100.1.1.1'}),200)
+            self.assertEqual(get({**caddy,'X-Tailnet-Client':'','X-Forwarded-For':'100.2.2.2'}),403)
+
+    def test_a_peer_header_not_from_your_own_caddy_counts_for_nothing(self):
+        # Tailscale Serve passes custom headers on: someone reaching it names the owner's address. Only the login
+        # Serve (or a hosted Machine's gate) sets counts, and the peer header only with Caddy's tailnet_proxy_key.
+        port=self.serve()
+        def get(headers):
+            conn=http.client.HTTPConnection('127.0.0.1',port)
+            conn.request('GET','/',headers=headers);r=conn.getresponse();r.read();conn.close();return r.status
+        whois=lambda ip:{'100.1.1.1':'owner@example.com','100.2.2.2':'other@example.com'}.get(ip,'')
+        host={'Host':'machine.example:8443'}
+        with patch_everywhere(a,'tailnet_login',side_effect=whois):
+            for key in (None,'caddy-key'):
+                if key:
+                    self.app.config['tailnet_proxy_key']=key
+                for proxy in ({},{'X-Tailnet-Proxy':''},{'X-Tailnet-Proxy':'wrong'}):
+                    self.assertEqual(get({**host,**proxy,'X-Tailnet-Client':'100.1.1.1'}),403)
+                    self.assertEqual(get({**host,**proxy,'X-Tailnet-Client':'','X-Forwarded-For':'100.1.1.1'}),403)
+                    self.assertEqual(get({**host,**proxy,'X-Tailnet-Client':'100.1.1.1','Tailscale-User-Login':'other@example.com'}),403)
+                    # The owner through Serve still gets in, whatever peer header rides along.
+                    self.assertEqual(get({**host,**proxy,'X-Tailnet-Client':'100.2.2.2','Tailscale-User-Login':'owner@example.com'}),200)
 
     def test_an_empty_owner_lets_no_one_in(self):
         # Without tailscale_owner, a request with no login (Funnel, a tagged node, a failed whois, a local program)

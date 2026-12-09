@@ -4,7 +4,9 @@
 # addresses for both a custom name (assistant.example.com, whose DNS points at the tailnet IP)
 # and the machine's ts.net name. Caddy strips Tailscale's identity headers and passes the peer
 # address in X-Tailnet-Client; the service looks the login up with `tailscale whois` and only
-# serves the dashboard to `tailscale_owner` from config.json.
+# serves the dashboard to `tailscale_owner` from config.json. It trusts X-Tailnet-Client only with
+# X-Tailnet-Proxy set to `tailnet_proxy_key` from config.json: put the same long random value
+# (`openssl rand -hex 32`) in TAILNET_PROXY_KEY in Caddy's environment (deploy/caddy-machine.service).
 #
 # Replace: 100.64.0.1 / fd00::1 with this machine's tailnet addresses
 # (`tailscale ip -4` and `tailscale ip -6`), assistant.example.com with your domain, machine.example.ts.net with the
@@ -39,6 +41,7 @@
 			header_up -Tailscale-User-Name
 			header_up -Tailscale-User-Profile-Pic
 			header_up X-Tailnet-Client {remote_host}
+			header_up X-Tailnet-Proxy {env.TAILNET_PROXY_KEY}
 			lb_try_duration 15s
 			lb_try_interval 250ms
 		}
@@ -55,6 +58,7 @@ assistant.example.com {
 		header_up -Tailscale-User-Name
 		header_up -Tailscale-User-Profile-Pic
 		header_up X-Tailnet-Client {remote_host}
+		header_up X-Tailnet-Proxy {env.TAILNET_PROXY_KEY}
 		lb_try_duration 15s
 		lb_try_interval 250ms
 	}

@@ -103,7 +103,7 @@ class OmarchyRouteTest(unittest.TestCase):
         self.app.graph_dirty = threading.Event()
         self.app.owner_token = 'owner-key'
         self.app.config = {'accounts': [], 'tailscale_owner': 'owner@example.com',
-                           'dashboard_host': 'machine.example:8443', 'port': 0, 'http_timeout': 1}
+                           'dashboard_host': 'machine.example:8443', 'port': 0, 'http_timeout': 1, 'tailnet_proxy_key': 'caddy-key'}
 
     def serve(self):
         return served.serve(self, a, [patch_everywhere(a, 'tailnet_login', side_effect=lambda ip: 'owner@example.com')])
@@ -112,7 +112,8 @@ class OmarchyRouteTest(unittest.TestCase):
         port = self.serve()
         def get(headers):
             conn = http.client.HTTPConnection('127.0.0.1', port, timeout=10)
-            conn.request('GET', '/api/omarchy-theme', headers={'Host': 'machine.example:8443', **headers})
+            caddy = {'X-Tailnet-Proxy': 'caddy-key'} if 'X-Tailnet-Client' in headers else {}
+            conn.request('GET', '/api/omarchy-theme', headers={'Host': 'machine.example:8443', **caddy, **headers})
             r = conn.getresponse(); body = r.read(); conn.close()
             return r.status, r.getheader('ETag'), json.loads(body) if body else None
         status, tag, body = get({'X-Tailnet-Client': '127.0.0.1'})

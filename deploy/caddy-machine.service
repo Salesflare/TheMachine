@@ -1,6 +1,7 @@
 # Example systemd user unit for Caddy in front of the dashboard (optional).
 # Optional: only for the dashboard on your own domain. `tailscale serve` (what the installer sets up) needs no Caddy.
-# The Cloudflare env file holds CF_API_TOKEN for the DNS-01 certificate challenge.
+# The Cloudflare env file holds CF_API_TOKEN for the DNS-01 certificate challenge; the proxy env file holds
+# TAILNET_PROXY_KEY, the same value as tailnet_proxy_key in config.json (see deploy/Caddyfile).
 [Unit]
 Description=Caddy for the assistant dashboard on the tailnet (example)
 After=network-online.target
@@ -9,6 +10,7 @@ StartLimitIntervalSec=0
 
 [Service]
 EnvironmentFile=%h/.config/caddy/cloudflare.env
+EnvironmentFile=%h/.config/caddy/machine-proxy.env
 ExecStart=/usr/local/bin/caddy run --config %h/.openclaw/workspace/tools/personal-assistant/deploy/Caddyfile --adapter caddyfile
 Restart=on-failure
 RestartSec=10

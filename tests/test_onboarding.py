@@ -760,6 +760,14 @@ elif args[:2] == ["api", "call"]:
         self.assertEqual(onboarding.print_doctor(results, ui), 1)
         self.assertIn('fix: assistant connect whatsapp', ui.text())
 
+    def test_doctor_says_a_custom_domain_needs_its_proxy_key(self):
+        # Without tailnet_proxy_key the service ignores the peer address your own Caddy passes: it refuses everyone
+        config = self.config(EXAMPLE['work-gmail'])
+        for host, key, warned in (('box.example.ts.net', None, False), ('my.example.com', None, True), ('my.example.com', 'k' * 64, False)):
+            onboarding.write_private(self.path, json.dumps({**config, 'dashboard_host': host, **({'tailnet_proxy_key': key} if key else {})}))
+            text = '\n'.join(t for _, t, _ in onboarding.doctor(self.path))
+            self.assertEqual('tailnet_proxy_key' in text, warned, host)
+
     def test_doctor_checks_the_telegram_bot_and_the_gateway_unit(self):
         (self.home / '.openclaw').mkdir()
         (self.home / '.openclaw/openclaw.json').write_text(json.dumps({'channels': {'telegram': {'accounts': {

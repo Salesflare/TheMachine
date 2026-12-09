@@ -15,6 +15,7 @@
 | `telegram_owner` | empty | Your Telegram chat ID; the only chat that gets to-dos and whose taps count. Empty: Telegram off, to-dos go to the dashboard app's notifications |
 | `telegram_account` | `default` | The OpenClaw Telegram account (bot) that sends to-dos, when you run several; the installer sets it |
 | `tailscale_owner` | none (required) | The Tailscale login allowed to open the dashboard |
+| `tailnet_proxy_key` | none | Only with your own Caddy in front ([deploy/Caddyfile](../deploy/Caddyfile)): the secret it sends in `X-Tailnet-Proxy`. Without a match the service ignores the peer address Caddy passes, so a custom domain refuses everyone |
 | `dashboard_host` | none (required) | Host name the dashboard answers on, with `:port` if not 443 (the installer uses `<machine>.ts.net:8443`) |
 | `dashboard_path` | `/` | Path the dashboard is served under on `dashboard_host` (`/assistant/` with Tailscale Serve `--set-path`) |
 | `dashboard_aliases`, `dashboard_alias_path` | `[]`, `/assistant/` | Extra host names and their path |
