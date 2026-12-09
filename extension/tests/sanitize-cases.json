@@ -286,6 +286,14 @@
    "url": "https://www.example.com/payroll-tips/2026",
    "clean": "https://www.example.com/payroll-tips/2026",
    "search": null
+  },
+  {
+   "url": "https://www.google.com/search?q=word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+end",
+   "clean": "https://www.google.com/search?q=word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word",
+   "search": {
+    "engine": "Google",
+    "q": "word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word"
+   }
   }
  ],
  "titles": [

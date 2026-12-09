@@ -56,6 +56,17 @@ class Rules(unittest.TestCase):
                 else:
                     self.assertEqual((got.get('url'), got.get('search')), (case['clean'], case['search']))
 
+    def test_cleaning_is_idempotent_so_a_removals_key_is_the_visits(self):
+        options = CASES['options']
+        for case in CASES['cases']:
+            if 'drop' in case:
+                continue
+            with self.subTest(url=case['url']):
+                once = bh.clean(case['url'], options['exclusions'], options['machineHosts'])
+                twice = bh.clean(once['url'], options['exclusions'], options['machineHosts'])
+                self.assertEqual((twice['url'], twice['search']), (once['url'], once['search']))
+                self.assertEqual(bh.url_key(twice['url']), bh.url_key(once['url']))
+
     def test_every_shared_title_gives_what_the_extension_gives(self):
         options = CASES['options']
         for case in CASES['titles']:
@@ -246,6 +257,40 @@ class Machine(unittest.TestCase):
     def test_delete_shared_history_after_an_upgrade_tombstones_a_search_s_whole_ten_minutes(self):
         self.lamps_deleted_and_replayed(upgraded=True)
 
+    def test_delete_shared_history_after_an_upgrade_holds_for_visits_the_old_machine_moved(self):
+        # a Machine from before moved a visit stamped ahead back to its clock + AHEAD_MS: at 09:55 a fast Chrome sent
+        # "lamps" and a page stamped 11:15, kept at 10:55. Upgraded, the delete at 10:00; a backfill at 10:20 sends
+        # 11:15 again, which is taken now: it stays deleted. A real visit after the window comes in.
+        minute = 60_000
+        ten = AT_MS - AT_MS % (10 * minute) + 10 * minute
+        search, page = 'https://www.google.com/search?q=lamps', 'https://www.example.org/lamp-review'
+        self.now_ms = ten - 5 * minute
+        old_at = lambda value, clock, visit=False: min(value, int(clock() * 1000) + bh.AHEAD_MS)  # the old clamp
+        with unittest.mock.patch.object(bh, '_at', old_at):
+            self.send(batch(visit(search, at=ten + 75 * minute), visit(page, title='Lamp review', at=ten + 75 * minute)))
+        self.sync()
+        self.assertEqual({e['occurred_at'] for e in self.events()}, {bh._iso(ten + 55 * minute)})  # moved to 10:55
+        state = self.store.checkpoint('browser')
+        state.pop('seen_since')  # a checkpoint from before the upgrade: the next read sets it from then
+        with self.store.connect() as db:
+            db.execute("DELETE FROM browser_seen WHERE account_id='browser'")
+            db.execute('UPDATE checkpoints SET state=? WHERE account_id=?', (json.dumps(state), 'browser'))
+        self.sync()
+        self.now_ms = ten
+        bh.forget_all(self.store, 'browser', ten)
+        while self.sync()['more']:
+            pass
+        self.now_ms = ten + 20 * minute
+        self.send(batch(visit(search, at=ten + 75 * minute), visit(page, title='Lamp review', at=ten + 75 * minute)))
+        self.sync()
+        self.assertTrue(all(e['deleted'] for e in self.events()))
+        self.assertEqual(self.owners_app().search_browsing('lamp'), [])
+        later = ten + bh.LEGACY_SHIFT_MS + bh.AHEAD_MS + minute  # past the window
+        self.now_ms = later
+        self.send(batch(visit(page, title='Lamp review', at=later)))
+        self.sync()
+        self.assertEqual([r['title'] for r in self.owners_app().search_browsing('lamp')], ['Lamp review'])
+
     def lamps_deleted_and_replayed(self, upgraded):
         # the review's case: "lamps" sent stamped 10:04, then again stamped 10:01 (one event, the later upload's time),
         # both ahead of a clock at 09:55; the delete at 10:00; a backfill at 10:20 sends the 10:04 one again.
@@ -278,7 +323,12 @@ class Machine(unittest.TestCase):
         self.sync()
         self.assertEqual([e['deleted'] for e in self.events()], [1])  # neither comes back
         self.assertEqual(self.owners_app().search_browsing('lamps'), [])
-        self.send(batch(visit(search, at=ten + 21 * minute)))  # searched again after: its own
+        again = ten + 21 * minute  # searched again after: its own (from before the upgrade: past the address's window)
+        if upgraded:
+            again = self.now_ms = ten + bh.LEGACY_SHIFT_MS + bh.AHEAD_MS + minute
+            self.send(batch(visit(search, at=ten + 21 * minute)))  # within it: stays out
+            self.sync()
+        self.send(batch(visit(search, at=again)))
         self.sync()
         self.assertEqual([(e['deleted'], e['title']) for e in self.events()], [(1, ''), (0, 'lamps')])
 

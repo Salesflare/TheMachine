@@ -67,6 +67,10 @@ INBOX_MAX = 20000
 BROWSERS_MAX = 10
 URL_MAX, TITLE_MAX, QUERY_MAX, LABEL_MAX = 2048, 300, 300, 60
 READ_ROWS = 500  # inbox rows a read takes; the rest the next one, at once
+# A Machine before this one moved a visit stamped ahead back to its clock + AHEAD_MS, so that visit's key isn't the one
+# a replay of it gives. Delete shared history keeps such a page or search out by its address for this long past the
+# delete (plus AHEAD_MS): a clock more than a day ahead is taken as broken
+LEGACY_SHIFT_MS = 24 * 3600 * 1000
 FORGET_ROWS = 1000  # visits one read deletes for a cleared history; the rest the next one, at once
 HEARTBEAT_SECONDS = 3600
 READ_SECONDS = 600  # the browsers push and each upload wakes the read (App.collector_wake): no 15-second polling
@@ -184,7 +188,7 @@ def clean(raw, exclusions=(), machine_hosts=()):
         first.setdefault(k, v)
     for name, pattern, paths, keep in ENGINES if cut is None else ():
         if pattern.fullmatch(host) and path in paths:
-            q = ' '.join(first.get('q', '').split())[:QUERY_MAX]
+            q = ' '.join(first.get('q', '').split())[:QUERY_MAX].rstrip(' ')  # cleaned again, it gives itself (url_key)
             if not q:
                 return {'drop': 'empty_search'}
             if any(token_like(w) for w in q.split(' ')):
@@ -558,8 +562,11 @@ def forget_all(store, account_id, at_ms):
         for r in db.execute('SELECT source_id,kind,occurred_at,first_seen_at FROM events WHERE account_id=? AND deleted=0', (account_id,)):
             at = _ms(r['occurred_at'])
             gone[r['source_id']] = (r['kind'], max(gone.get(r['source_id'], ('', 0))[1], at))
-            if r['kind'] == 'browser.search' and (not since or not r['first_seen_at'] or r['first_seen_at'] < since):
+            if not since or not r['first_seen_at'] or r['first_seen_at'] < since:  # came in on a Machine from before
                 whole.add(r['source_id'])
+                # its time may have been moved (LEGACY_SHIFT_MS): its address stays out up to the delete and that far ahead
+                address = r['source_id'].split(':')[0]
+                gone[address] = ('', max(gone.get(address, ('', 0))[1], at_ms + LEGACY_SHIFT_MS + AHEAD_MS))
         db.executemany('INSERT INTO browser_forgotten(account_id,key,until_ms) VALUES(?,?,?) ON CONFLICT(account_id,key) '
                        'DO UPDATE SET until_ms=max(until_ms,excluded.until_ms)',
                        [(account_id, sid, _visit_until(sid, kind, ms, at_ms, sid in whole) if kind else ms) for sid, (kind, ms) in gone.items()])

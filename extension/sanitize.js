@@ -122,7 +122,8 @@
     const base = origin + path;
     const engine = stop < 0 && ENGINES.find(e => e.host.test(host) && e.paths.includes(url.pathname));
     if (engine) {
-      const q = cut(String(url.searchParams.get('q') || '').split(/\s+/).filter(Boolean).join(' '), QUERY_MAX);
+      // trimmed after the cut too: cleaned again, an address gives itself (a removal's key is the visit's)
+      const q = cut(String(url.searchParams.get('q') || '').split(/\s+/).filter(Boolean).join(' '), QUERY_MAX).replace(/ +$/, '');
       if (!q) return {drop: 'empty_search'};
       if (q.split(' ').some(tokenLike)) return {drop: 'token'};  // a key or code pasted into the search box
       return {url: base + '?' + encodeParams(allowed(url, engine.keep, q)), host, search: {engine: engine.name, q}, titled: false};
