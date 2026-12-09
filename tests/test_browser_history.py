@@ -202,8 +202,8 @@ class Machine(unittest.TestCase):
         got = self.send(batch({'id': 'k1', 'op': 'remove', 'key': key, 'at_ms': AT_MS + 1}, {'id': 'k2', 'op': 'remove', 'key': 'nothex', 'at_ms': AT_MS},
                               {'id': 'c0', 'op': 'clear', 'at_ms': AT_MS - 10 ** 6}))
         self.assertEqual(got, {'accepted': 2, 'left_out': 1, 'removed': ['k1', 'c0']})  # a bad key is left out, and not named
-        self.sync()  # the clear, from a clock set back, still reaches what that browser had shared
-        self.assertEqual([e['deleted'] for e in self.events()], [1, 1])
+        self.sync()
+        self.assertEqual([e['deleted'] for e in self.events()], [1, 0])
 
     def test_the_extensions_contract_a_remove_then_disconnect_gets_the_answers_it_waits_for(self):
         # extension/tests/sync.test.js plays these answers: without `removed` its removals and the ending never leave
@@ -444,7 +444,7 @@ class Machine(unittest.TestCase):
             while self.sync()['more']:
                 pass
         with self.store.connect() as db:
-            for table in ('browser_seen', 'browser_hidden', 'browser_since', 'browser_canon', 'browser_alias', 'browser_dkey', 'browser_reach', 'browser_removals'):
+            for table in ('browser_seen', 'browser_hidden', 'browser_since', 'browser_canon', 'browser_alias', 'browser_dkey', 'browser_reach', 'browser_removals', 'browser_ahead'):
                 db.execute(f'DROP TABLE {table}')
             db.execute('ALTER TABLE browser_forgotten DROP COLUMN legacy_ms')
             self.assertEqual({r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table' AND name LIKE 'browser%'")},
@@ -486,7 +486,7 @@ class Machine(unittest.TestCase):
             self.sync()
         self.assertTrue(all(e['deleted'] for e in self.events()))
         with self.store.connect() as db:  # its schema as it was, then its first start
-            for table in ('browser_seen', 'browser_hidden', 'browser_since', 'browser_canon', 'browser_alias', 'browser_dkey', 'browser_reach', 'browser_removals'):
+            for table in ('browser_seen', 'browser_hidden', 'browser_since', 'browser_canon', 'browser_alias', 'browser_dkey', 'browser_reach', 'browser_removals', 'browser_ahead'):
                 db.execute(f'DROP TABLE {table}')
             db.execute('ALTER TABLE browser_forgotten DROP COLUMN legacy_ms')
         time.sleep(0.002)
@@ -540,7 +540,7 @@ class Machine(unittest.TestCase):
             self.sync()
         self.assertTrue(all(e['deleted'] for e in self.events()))
         with self.store.connect() as db:  # its schema as it was, then its first start
-            for table in ('browser_seen', 'browser_hidden', 'browser_since', 'browser_canon', 'browser_alias', 'browser_dkey', 'browser_reach', 'browser_removals'):
+            for table in ('browser_seen', 'browser_hidden', 'browser_since', 'browser_canon', 'browser_alias', 'browser_dkey', 'browser_reach', 'browser_removals', 'browser_ahead'):
                 db.execute(f'DROP TABLE {table}')
             db.execute('ALTER TABLE browser_forgotten DROP COLUMN legacy_ms')
         time.sleep(0.002)
@@ -573,7 +573,7 @@ class Machine(unittest.TestCase):
                     with unittest.mock.patch.object(bh, 'RULES', 1):
                         self.send(batch(visit(self.KEYED, title='Quarterly report', at=AT_MS)))  # queued, not read
                     with self.store.connect() as db:  # its schema as it was, then its first start
-                        for table in ('browser_seen', 'browser_hidden', 'browser_since', 'browser_canon', 'browser_alias', 'browser_dkey', 'browser_reach', 'browser_removals'):
+                        for table in ('browser_seen', 'browser_hidden', 'browser_since', 'browser_canon', 'browser_alias', 'browser_dkey', 'browser_reach', 'browser_removals', 'browser_ahead'):
                             db.execute(f'DROP TABLE {table}')
                         db.execute('ALTER TABLE browser_forgotten DROP COLUMN legacy_ms')
                     time.sleep(0.002)
@@ -732,20 +732,52 @@ class Machine(unittest.TestCase):
 
     def test_a_clear_from_a_clock_set_back_reaches_what_was_shared_but_not_a_later_visit_nor_on_a_retry(self):
         # the review's case: /clinic shared 45 minutes ahead (within the skew taken); the clock is put right and all
-        # Chrome history cleared at 12:05; its backfill stays out, a visit after the clear stays, and so on a retry
+        # Chrome history cleared at 12:05; its backfill stays out; the same page visited at 12:07, in this Chrome and
+        # in another, stays, also when the clear is sent again
         minute = 60_000
         page = 'https://www.example.com/clinic'
+        _, other = self.paired('Edge on Windows')
         self.now_ms = AT_MS
         self.send(batch(visit(page, title='Clinic report', at=AT_MS + 45 * minute)))
         self.assertEqual([r['title'] for r in self.synced()], ['Clinic report'])
+        self.now_ms = AT_MS + 5 * minute
         cleared = clear(at=AT_MS + 5 * minute)
-        self.send(batch(cleared))
+        self.assertNotIn('partial', self.send(batch(cleared)))
         self.assertEqual([r['title'] for r in self.synced()], [])
         self.send(batch(visit(page, title='Clinic report', at=AT_MS + 45 * minute)))  # a backfill of it
         self.assertEqual([r['title'] for r in self.synced()], [])
-        self.send(batch(visit('https://www.example.org/after', title='After report', at=AT_MS + 7 * minute)))
+        self.now_ms = AT_MS + 8 * minute
+        self.send(batch(visit(page, title='Clinic report', at=AT_MS + 7 * minute)))
+        self.send(batch(visit(page, title='Clinic report', at=AT_MS + 7 * minute + 2000)), token=other)
         self.send(batch(cleared))  # sent again, its answer lost
-        self.assertEqual([r['title'] for r in self.synced()], ['After report'])
+        self.assertEqual([r['title'] for r in self.synced()], ['Clinic report'])  # one page in search
+        self.assertEqual([e['occurred_at'] for e in self.events() if not e['deleted']],
+                         [bh._iso(AT_MS + 7 * minute), bh._iso(AT_MS + 7 * minute + 2000)])
+
+    def test_a_clear_reaches_a_visit_stamped_ahead_and_stored_before_the_upgrade_or_says_it_may_not(self):
+        # the review's case: /clinic stamped 12:45 stored by the Machine from before (no browser_ahead); the clock put
+        # right, all history cleared at 12:05: reached when the browser is known by its label, else the answer says so
+        minute = 60_000
+        page = 'https://www.example.com/clinic'
+        for known in (True, False):
+            with self.subTest(known=known):
+                self.setUp()
+                self.now_ms = AT_MS
+                self.send(batch(visit(page, title='Clinic report', at=AT_MS + 45 * minute)))
+                self.synced()
+                with self.store.connect() as db:  # as the Machine from before stored it
+                    for table in ('browser_ahead', 'browser_reach', 'browser_dkey'):
+                        if db.execute("SELECT 1 FROM sqlite_master WHERE name=?", (table,)).fetchone():
+                            db.execute(f'DELETE FROM {table}')
+                    db.execute('DROP TRIGGER events_first_seen_kept')
+                    db.execute('UPDATE events SET first_seen_at=?', (bh._iso(AT_MS),))
+                if not known:
+                    self.paired('Chrome on Linux')  # a second browser by the same name
+                self.now_ms = AT_MS + 5 * minute
+                cleared = clear(at=AT_MS + 5 * minute)
+                got = self.send(batch(cleared))
+                self.assertEqual(got.get('partial'), None if known else [cleared['id']])
+                self.assertEqual([r['title'] for r in self.synced()], [] if known else ['Clinic report'])
 
     def test_delete_shared_history_on_a_new_machine_keeps_a_later_visit_of_another_page(self):
         # the review's case: no history from before the rules; a fast Chrome queues /one stamped 40 minutes ahead,
