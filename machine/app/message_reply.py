@@ -14,7 +14,7 @@ sent here, and no to-do waits: the record is done once the send went through.
 Files the window uploaded (chat_files.py, under its own draft key) go with a WhatsApp reply (one, the words its caption)
 or an email; the draft keeps them as any draft's attachments. Forward (forward:true, an email only) is a new email to
 whoever the window names, without the reply's thread headers, the email under the words as Gmail forwards it
-(mail_quotes.quote_tail) and its own attachments read live (share_files), less those taken out (drop)."""
+(mail_quotes.quote_tail) and exactly the attachments the window still shows (keep), read live (share_files)."""
 import contextlib
 import datetime
 import email.utils
@@ -38,10 +38,18 @@ from machine.owner_error import OwnerError
 from machine.prompts import bias, message_reply as reply_prompt
 from machine.sources.slack import slack_named
 from machine.store.voices import EVENT_CHANNELS, voice_lines
+from machine.text import shown_body
 from models import has_model
 
 BEFORE, AFTER = 8, 4   # messages around the one answered that the draft's turn reads
 TIMEOUT = 45           # seconds the draft's turn may take
+
+
+def said(view):
+    """What a message said, as people read it (shown_body: never the review's quoted-history marker), at most 20,000
+    characters, and whether that is less than all of it (the stored copy or the view was cut, or this cap)."""
+    text, cut = shown_body(view.get('body'))
+    return text[:20000], bool(cut or view.get('clipped') or len(text) > 20000)
 
 
 def quoted(view, own):
@@ -52,19 +60,22 @@ def quoted(view, own):
     who = ' '.join(str(view.get('from') or '').split())[:300]
     who = own if view.get('reply') == 'follow_up' or not who else who
     stamp = f"{when:%a}, {when:%b} {when.day}, {when.year} at {when:%H:%M}"
-    return {'wrote': i18n.t('On {}, {} wrote:', stamp, who)[:400], 'text': str(view.get('body') or '')[:20000]}
+    return {'wrote': i18n.t('On {}, {} wrote:', stamp, who)[:400], 'text': said(view)[0]}
 
 
-def forwarded(view):
-    """A forward's quote (mail_quotes.quote_tail), as Gmail forwards: the line, the email's From, Date, Subject and To,
-    then what it said."""
+def forwarded(view, own):
+    """A forward's quote (mail_quotes.quote_tail), as Gmail forwards: the line, the email's From (own: the owner's
+    address, for their own email, which the view calls You), Date, Subject and To, then what it said. The window shows
+    this same quote (message_reply forward:true) and sends it."""
     when = datetime.datetime.fromisoformat(str(view['occurred_at']).replace('Z', '+00:00'))
     when = (when if when.tzinfo else when.replace(tzinfo=datetime.timezone.utc)).astimezone(timeutil.local_tz())
-    head = [i18n.t('From: {}', ' '.join(str(view.get('from') or '').split())[:300]),
+    who = ' '.join(str(view.get('from') or '').split())[:300]
+    who = own if view.get('reply') == 'follow_up' or who in ('', 'You') else who
+    head = [i18n.t('From: {}', who),
             i18n.t('Date: {}', f"{when:%a}, {when:%b} {when.day}, {when.year} at {when:%H:%M}"),
             i18n.t('Subject: {}', ' '.join(str(view.get('title') or '').split())[:300]),
             i18n.t('To: {}', ' '.join(str(view.get('to') or '').split())[:300])]
-    return {'wrote': '---------- ' + i18n.t('Forwarded message') + ' ---------', 'text': str(view.get('body') or '')[:20000],
+    return {'wrote': '---------- ' + i18n.t('Forwarded message') + ' ---------', 'text': said(view)[0],
             'forward': [x[:1000] for x in head if not x.endswith(': ')]}
 
 
@@ -131,8 +142,9 @@ class MessageReplyApp:
             out['pic'] = pic
         if args.get('draft') is True:
             out['body'] = self.message_reply_draft(event_id, view, found)
-        if args.get('forward') is True and found['kind'] == 'email':  # Forward: the email's files, which go with it
-            out['files'] = [{'id': str(a['id']), 'name': a['name'], 'size': a.get('size') or 0} for a in self.share_files(event_id) or []]
+        if args.get('forward') is True and found['kind'] == 'email':  # Forward: the email as it goes (shown as sent) and its files
+            out.update(quote=forwarded(view, found['from']), clipped=said(view)[1],
+                       files=[{'id': str(a['id']), 'name': a['name'], 'size': a.get('size') or 0} for a in self.share_files(event_id) or []])
         return out
 
     def message_reply_photo(self, event_id):
@@ -189,7 +201,7 @@ class MessageReplyApp:
             raise OwnerError(i18n.t('Only an email can be forwarded'))
         body = str(args.get('body') or '').strip()
         uploads, originals = self.message_reply_files(args, event_id, found, forward)
-        if not body and not forward and not uploads:
+        if not body and not forward and not (uploads and found['kind'] == 'whatsapp'):  # an email reply has words (validate)
             raise OwnerError(i18n.t('Write the message first.'))
         # a forward is a new email: none of the reply's thread headers, its own recipients
         draft = {**({k: found[k] for k in ('kind', 'account_id')} if forward else reply_target.fields(found)), 'body': body}
@@ -203,7 +215,7 @@ class MessageReplyApp:
                     draft[field] = list(dict.fromkeys(a for _, a in mail_senders.addresses([str(x) for x in args[field][:20]])))
             if not draft.get('to'):
                 raise OwnerError(i18n.t('Add who it goes to first.'))
-            draft['quote'] = forwarded(view) if forward else quoted(view, found['from'])
+            draft['quote'] = forwarded(view, found['from']) if forward else quoted(view, found['from'])
         elif uploads and found['kind'] != 'whatsapp':
             raise OwnerError(i18n.t('Files go by WhatsApp or email only'))
         # checked before anything is kept, with the message as the record's evidence and the mailbox it goes from; the
@@ -229,7 +241,7 @@ class MessageReplyApp:
 
     def message_reply_files(self, args, event_id, found, forward):
         """What the reply carries: (the window's uploads as [(id, name, bytes)], chat_files.py under the window's own draft
-        key; a forward's email attachments as [(name, bytes)], read live, less those taken out in the window)."""
+        key; a forward's email attachments as [(name, bytes)], read live: exactly those the window still shows, `keep`)."""
         uploads = []
         if args.get('files'):
             if found['kind'] not in ('email', 'whatsapp'):
@@ -238,11 +250,14 @@ class MessageReplyApp:
                 uploads = chat_files.waiting(db, self.config, 'new:' + str(args.get('draft')), args['files'])
         if not forward:
             return uploads, []
-        drop = {str(x) for x in args.get('drop') or [] if isinstance(x, (str, int))}
+        keep = args.get('keep')
+        if not isinstance(keep, list) or not all(isinstance(x, str) for x in keep):
+            raise OwnerError(i18n.t('Wait for the files to upload.'))
+        listed = {str(a['id']): a for a in self.share_files(event_id) or []}
+        if set(keep) - set(listed):
+            raise OwnerError(i18n.t('The email’s files changed. Press Forward again.'))
         originals = []
-        for a in self.share_files(event_id) or []:
-            if str(a['id']) in drop:
-                continue
+        for a in (listed[x] for x in dict.fromkeys(keep)):
             data = self.share_files(event_id, a['id'])
             if not data:
                 raise OwnerError(i18n.t('Couldn’t read {} from the email. Try again.', a['name']))

@@ -493,8 +493,8 @@ def base_subject(subject):
 
 
 def reads_as_reply(action):
-    """An email drafted as a reply: a Re:/AW: subject or a Send reply button. It must answer a known email."""
-    return action.get('kind') == 'email' and bool(REPLY_PREFIX.match(str(action.get('subject') or '')) or action.get('label') == 'Send reply')
+    """An email drafted as a reply: a Re:/AW: subject or a Send reply button, never a forward. It must answer a known email."""
+    return action.get('kind') == 'email' and not mail_quotes.forwarding(action) and bool(REPLY_PREFIX.match(str(action.get('subject') or '')) or action.get('label') == 'Send reply')
 
 
 def fill_reply(value, replied):

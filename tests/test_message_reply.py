@@ -13,6 +13,7 @@ import graph
 import machine.main as machine_main
 import next_actions
 from machine import reply_target
+from machine.app import message_reply
 from machine.kinds import KINDS
 from machine.owner_error import OwnerError
 
@@ -215,6 +216,8 @@ class MessageReply(unittest.TestCase):
         [draft] = [json.loads(t['next_action']) for t in self.todos() if t['id'] == sent['suggestion_id']]
         mail = email.message_from_bytes(next_actions.mime_bytes(draft, {'rfc_message_id': '<id@x>'}, config=self.app.config))
         self.assertEqual(sorted(p.get_filename() for p in mail.walk() if p.get_filename()), ['notes.txt', 'signed.pdf'])
+        with self.assertRaisesRegex(OwnerError, 'Write the message first'):  # an email reply has words, as the window says
+            self.send('m1', subject='Re: Acme contract', body='', to=['sam@client.example'], draft=key, files=[self.upload(key, 'a.pdf', pdf)])
         with self.assertRaisesRegex(OwnerError, 'A file is gone'):  # one that isn't this window's waiting upload
             self.send('wa1', body='Hi', draft='fedcba9876543210', files=['cf_' + '0' * 20])
 
@@ -224,12 +227,19 @@ class MessageReply(unittest.TestCase):
         self.app.share_files = lambda event_id, part=None: (
             [{'id': k, 'name': n, 'mime': 'application/octet-stream', 'size': len(d)} for k, (n, d) in files.items()] if part is None
             else files[part][1]) if event_id == self.ids['m3'] else ([] if part is None else None)
-        self.assertEqual(self.window('m3', forward=True)['files'], [{'id': 'p1', 'name': 'plan.pdf', 'size': 16}, {'id': 'p2', 'name': 'logo.png', 'size': 12}])
-        sent = self.send('m3', forward=True, subject='Fwd: Pilot plan', body='', to=['Kim <kim@north.example>'], cc=[], drop=['p2'])
+        window = self.window('m3', forward=True)
+        self.assertEqual(window['files'], [{'id': 'p1', 'name': 'plan.pdf', 'size': 16}, {'id': 'p2', 'name': 'logo.png', 'size': 12}])
+        self.assertEqual((window['quote']['wrote'], window['quote']['forward'][0], window['clipped']), ('---------- Forwarded message ---------', 'From: Sam Lee <sam@client.example>', False))
+        # exactly the files the window still shows (keep): none listed, or one the email doesn't have, is refused
+        for keep in (None, ['p9']):
+            with self.assertRaises(OwnerError):
+                self.send('m3', forward=True, subject='Fwd: Pilot plan', body='', to=['kim@north.example'], **({'keep': keep} if keep else {}))
+        sent = self.send('m3', forward=True, subject='Re: Pilot plan', body='', to=['Kim <kim@north.example>'], cc=[], keep=['p1'])
         [draft] = [json.loads(t['next_action']) for t in self.todos() if t['id'] == sent['suggestion_id']]
-        # not in the thread: none of the reply's headers, its own recipients, the email's files less those taken out
+        # not in the thread, even with a subject edited to Re:: none of the reply's headers, its own recipients, the files kept
         self.assertFalse({'in_reply_to', 'references', 'thread_id'} & set(draft))
-        self.assertEqual((draft['to'], draft['subject'], draft['body']), (['kim@north.example'], 'Fwd: Pilot plan', ''))
+        self.assertIsNone(next_actions.unlinked_reply(draft))
+        self.assertEqual((draft['to'], draft['subject'], draft['body']), (['kim@north.example'], 'Re: Pilot plan', ''))
         self.assertEqual([a['name'] for a in draft['attachments']], ['plan.pdf'])
         mail = email.message_from_bytes(next_actions.mime_bytes(draft, {'rfc_message_id': '<id@x>'}, config=self.app.config))
         self.assertIsNone(mail['In-Reply-To'])
@@ -242,7 +252,13 @@ class MessageReply(unittest.TestCase):
         self.assertNotIn('<blockquote', page)
         self.assertEqual([p.get_filename() for p in mail.walk() if p.get_filename()], ['plan.pdf'])
         with self.assertRaisesRegex(OwnerError, 'Add who it goes to first'):
-            self.send('m3', forward=True, subject='Fwd: Pilot plan', body='FYI', to=[])
+            self.send('m3', forward=True, subject='Fwd: Pilot plan', body='FYI', to=[], keep=[])
+        # what goes is what people read: never the review's quoted-history marker; a cut copy says so; the owner's own by address
+        view = {'occurred_at': '2026-12-08T14:00:00+00:00', 'from': 'You', 'reply': 'follow_up', 'title': 'Pilot plan', 'to': 'Sam',
+                'body': 'Here it is.\n\n[Quoted earlier messages: first 10 of 90 characters kept. Earlier messages in this thread are separate signals.]\n> older'}
+        quote = message_reply.forwarded(view, 'owner@acme.example')
+        self.assertEqual((quote['forward'][0], quote['text'], message_reply.said(view)[1]), ('From: owner@acme.example', 'Here it is.\n\n> older', True))
+        self.assertFalse(message_reply.said({**view, 'body': 'Short.'})[1])
         with self.assertRaisesRegex(OwnerError, 'Only an email can be forwarded'):
             self.send('wa1', forward=True, body='FYI')
 

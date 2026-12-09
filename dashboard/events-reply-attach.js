@@ -5,10 +5,11 @@
 // - Each file uploads at once (chat_files.py, under this window's own key) and shows over the box as a chip with ×,
 //   as the to-do chat's do; Send takes them with the words, approved and sent as any reply is. Closed unsent, they go.
 // - Forward, beside Reply under an email's thread: a new email, not in the thread, To empty, "Fwd:" before the subject,
-//   the email under the words as Gmail forwards it (under •••), and its own files as chips that can be taken out.
+//   the email under the words as Gmail forwards it (under •••), its files as chips. Send waits for those (off if they
+//   can't be read) and takes exactly the ones shown; its words are kept apart from a reply's.
 function replyAttach(d,chat,box,go){const s=sendDraft,one=s.kind==='whatsapp',key=[...crypto.getRandomValues(new Uint8Array(8))].map(b=>b.toString(16).padStart(2,'0')).join(''),
-  text=$('#send-body'),tray=make('div',{class:'reply-tray',hidden:''}),drop=[],ac=new AbortController(),o={signal:ac.signal},err=$('#send-error');
- let files=[];
+  text=$('#send-body'),rich=$('#send-rich-body'),tray=make('div',{class:'reply-tray',hidden:''}),ac=new AbortController(),o={signal:ac.signal},err=$('#send-error');
+ let files=[],got=0;
  const busy=()=>files.some(f=>f.state==='up'),
   ready=()=>{if(chat&&files.length)go.disabled=busy()},
   draw=()=>{setHTML(tray,chatTrayHTML(files,'ra-x'));tray.hidden=!files.length;ready()},
@@ -21,7 +22,7 @@ function replyAttach(d,chat,box,go){const s=sendDraft,one=s.kind==='whatsapp',ke
       const r=await request('api/action',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf,'X-Upload':'chat-file'},body:JSON.stringify({action:'chat_upload',args:{draft:key,name,data:url.split(',')[1]||''}})});
       item.id=r.id;if(!files.includes(item))return forget([item]);Object.assign(item,{name:r.name,type:r.type,state:'ok'})}
      catch(e){errCaught(e);files=files.filter(x=>x!==item);err.textContent=`${name}: ${e.message}`}draw()})()}
-   draw();(chat?text:$('#send-rich-body')).focus()},
+   draw();(chat?text:rich).focus()},
   btn=(label,ico,cam)=>{const b=make('button',{type:'button',class:'reply-clip','aria-label':label,title:label});setHTML(b,ico);
    b.onclick=()=>{const i=make('input',{type:'file',hidden:'',accept:cam?'image/*':CHAT_ACCEPT});if(cam)i.setAttribute('capture','environment');i.multiple=!one;
     i.onchange=()=>{add([...i.files]);i.remove()};d.append(i);i.click()};return b},
@@ -29,21 +30,21 @@ function replyAttach(d,chat,box,go){const s=sendDraft,one=s.kind==='whatsapp',ke
  if(chat){if(matchMedia('(pointer:coarse)').matches)put.push(btn(t('Take a photo'),RA_CAM,1));put[1]?.classList.add('reply-cam');$('#send-body-label').parentNode.append(...put);$('#send-editor').before(tray)}  // in the pill
  else{$('#send-rich .mail-tools').append(put[0]);$('#send-rich').append(tray)}
  tray.addEventListener('click',e=>{const x=e.target.closest('[data-ra-x]'),f=x&&files.find(v=>v.key===x.dataset.raX);if(!f)return;files=files.filter(v=>v!==f);
-  if(f.orig)drop.push(f.orig);else forget([f]);draw();text.dispatchEvent(new Event('input'))},o);
+  if(!f.orig)forget([f]);draw();text.dispatchEvent(new Event('input'))},o);
  text.addEventListener('input',ready,o);
  d.addEventListener('keydown',e=>{if(e.target===text&&e.key==='Enter'&&busy()){e.preventDefault();e.stopPropagation()}},{capture:true,signal:ac.signal});  // not before they're up
  // what Send takes (replySend)
- s.carries=()=>files.length>0||!!s.forward;
- s.attach=()=>{if(busy())throw Error(t('Wait for the files to upload.'));const up=files.filter(f=>!f.orig).map(f=>f.id);
-  return {...up.length?{draft:key,files:up}:{},...s.forward?{forward:true,drop}:{}}};
- s.forwardTo=async()=>{if(s.forward)return;s.forward=true;
-  const p=s.sendTo(),head=$('#send-head'),subj=String(s.subject||'').replace(/^(\s*(re|fwd?|aw|sv)\s*:\s*)+/i,''),m=[...box.mails||[]].find(x=>x.event_id===s.event),
-   who=x=>mailPeople(x).map(mailFull).join(', ')||x;
+ s.carries=()=>one&&files.length>0||!!s.forward;
+ s.attach=()=>{if(busy()||s.forward&&!got)throw Error(t('Wait for the files to upload.'));const up=files.filter(f=>!f.orig).map(f=>f.id);
+  return {...up.length?{draft:key,files:up}:{},...s.forward?{forward:true,keep:files.filter(f=>f.orig).map(f=>f.orig)}:{}}};
+ const hold=on=>{for(const b of [go,$('#send-confirm'),$('#send-later')])b.disabled=on};
+ s.forwardTo=async()=>{if(s.forward)return;s.forward=true;hold(true);s.key+='|fwd';lazyRun('kept',()=>{const e=ktGet(s.key);e?.v&&!rich.textContent.trim()&&mailLoad(e.v.b,false)});
+  const p=s.sendTo(),head=$('#send-head'),subj=String(s.subject||'').replace(/^(\s*(re|fwd?|aw|sv)\s*:\s*)+/i,'');
   for(const f of ['to','cc','bcc'])p[f].length=0;s.people={to:[],cc:[],all:false};$('#send-subject').value=t('Fwd: {}',subj);
-  if(head.querySelector('[data-f=cc]'))head.querySelector('[data-more]').click();sendHeader('to');
-  if(m)setHTML(box,html`<div class="reply-fwd"><p>---------- ${t('Forwarded message')} ---------<br>${t('From: {}',who(m.from))}<br>${t('Date: {}',fmtDHM(m.occurred_at,{weekday:'short',day:'numeric',month:'short',year:'numeric'}))}<br>${t('Subject: {}',subj)}${m.to?html`<br>${t('To: {}',who(m.to))}`:''}</p>${mailText(String(m.body||'').trim())}</div>`);  // under •••, as it goes
-  try{const r=await sharePost('message_reply',{event:s.event,forward:true});if(sendDraft!==s)return;
-   files=[...(r.files||[]).map(f=>({key:'o'+f.id,orig:f.id,name:f.name,size:f.size,type:'file',url:'',state:'ok'})),...files];draw()}
+  if(head.querySelector('[data-f=cc]'))head.querySelector('[data-more]').click();sendHeader('to');setHTML(box,'');
+  try{const r=await sharePost('message_reply',{event:s.event,forward:true}),q=r.quote;if(sendDraft!==s)return;
+   setHTML(box,html`<div class="reply-fwd"><p>${[q.wrote,...q.forward].map((x,i)=>html`${i?html`<br>`:''}${x}`)}</p>${mailText(q.text.trim())}</div>`);  // under •••, as it goes (message_reply_send)
+   files=[...r.files.map(f=>({...f,key:'o'+f.id,orig:f.id,type:'file',state:'ok'})),...files];got=1;draw();hold(false);r.clipped&&sendFine(t('Only the first part of the email goes with it.'))}
   catch(e){errCaught(e);err.textContent=e.message}};
- d.addEventListener('close',()=>{ac.abort();forget(files);files=[];for(const x of [...put,tray,...d.querySelectorAll('input[type=file][hidden]')])x.remove()},{once:true})}
+ d.addEventListener('close',()=>{ac.abort();forget(files);files=[];hold(false);for(const x of [...put,tray,...d.querySelectorAll('input[type=file][hidden]')])x.remove()},{once:true})}
 const RA_CAM=html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 8.5a2 2 0 0 1 2-2h2.2l1.5-2.2h5.6l1.5 2.2h2.2a2 2 0 0 1 2 2v9.2a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/><circle cx="12" cy="12.8" r="3.6"/></svg>`;  // New to-do's camera (new-todo-dialog.js)

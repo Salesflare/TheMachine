@@ -6,9 +6,9 @@
 // - An email's: From, To as chips with Reply or Reply all, a chevron for Cc and Bcc (open when the reply starts with a
 //   Cc), each chip taken out with its ×, an address typed in added; then a page with no frame, "Compose email" in it,
 //   the signature under it, and the thread quoted under that behind ••• (mailQuote); Send in the head.
-// - What's typed stays, sealed in this browser as every unsent message is (todos-kept.js), a chat's per chat, an
-//   email's per message, till it's sent; it comes back when Reply opens there again.
-function replyBox(d,chat,key,box){const s=sendDraft,text=$('#send-body'),said=$('#send-body-label').firstChild,was=said.nodeValue,rich=$('#send-rich-body'),head=$('#send-head'),undo=[],
+// - What's typed stays, sealed in this browser (todos-kept.js), per chat or message (a forward's apart: s.key), till
+//   it's sent; Reply there brings it back.
+function replyBox(d,chat,box){const s=sendDraft,text=$('#send-body'),said=$('#send-body-label').firstChild,was=said.nodeValue,rich=$('#send-rich-body'),head=$('#send-head'),undo=[],
   on=(el,ev,fn)=>{el.addEventListener(ev,fn);undo.push(()=>el.removeEventListener(ev,fn))},
   put=(el,where,how='after')=>{where[how](el);undo.push(()=>el.remove())},
   blank=()=>rich.classList.toggle('reply-blank',!rich.textContent.trim()&&!rich.querySelector('img,li')),watch=new MutationObserver(blank);
@@ -41,10 +41,10 @@ function replyBox(d,chat,key,box){const s=sendDraft,text=$('#send-body'),said=$(
    if((e.key==='Enter'||e.key===',')&&x.value.trim()){e.preventDefault();add(x)}else if(e.key==='Backspace'&&!x.value){const f=x.closest('[data-f]').dataset.f;if(p[f].length){p[f].pop();draw(f)}}});
   on(head,'focusout',e=>{if(e.target.dataset?.add!=null&&!head.contains(e.relatedTarget))add(e.target)})}
  // kept till it's sent
- const go0=s.go;s.go=async(...a)=>{await go0(...a);if(!d.open)self.ktWrite?.(key,()=>null)};
- lazyRun('kept',()=>ktReady.then(()=>{if(!d.open||sendDraft!==s)return;const e=ktGet(key);
+ const go0=s.go;s.go=async(...a)=>{await go0(...a);if(!d.open)self.ktWrite?.(s.key,()=>null)};
+ lazyRun('kept',()=>ktReady.then(()=>{if(!d.open||sendDraft!==s)return;const e=ktGet(s.key);
   if(e?.v&&!(chat?text.value:rich.textContent).trim()){if(chat){text.value=e.v.b;text.dispatchEvent(new Event('input'))}else mailLoad(e.v.b,false)}
-  const keep=()=>{if(sendDraft!==s)return;const b=chat?text.value:mailBody(mailModel(rich));ktWrite(key,()=>b.trim()?{k:key,id:'reply',rev:'',at:Date.now(),by:ktTab,open:false,v:{b},o:[]}:null)};
+  const keep=()=>{if(sendDraft!==s)return;const b=chat?text.value:mailBody(mailModel(rich)),k=s.key;ktWrite(k,()=>b.trim()?{k,id:'reply',rev:'',at:Date.now(),by:ktTab,open:false,v:{b},o:[]}:null)};
   on(text,'input',keep);on(rich,'input',keep)}));
  lazyRun('replymore',()=>{if(d.open&&sendDraft===s)replyMore(d,chat,box,go)});  // its title, Draft it for me, Send later, an email's thread (events-reply-more.js)
  d.addEventListener('close',()=>{watch.disconnect();for(const f of undo)f();said.nodeValue=was;text.placeholder='';text.removeAttribute('aria-label');rich.classList.remove('reply-blank');
