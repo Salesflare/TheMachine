@@ -104,6 +104,26 @@ class Units(unittest.TestCase):
             self.assertEqual(strength(mails)[4], want[4])
 
 
+    def test_a_hidden_senders_name_and_reason_come_out_the_same_in_any_order(self):
+        at = NOW - dt.timedelta(days=3)
+        mails = [('Shop Deals', 'list', at - dt.timedelta(days=5)), ('', 'list', at), ('Shop', 'reply_to', at),
+                 ('Shop', 'company', at - dt.timedelta(days=9))]
+
+        def row(order):
+            hidden = mail_senders.Hidden(graph.FLOOR, lambda when: when.astimezone(TZ).date(), units.units,
+                                         lambda days: units.faded_days(days, NOW, graph.HALF_LIFE['person'], math.inf))
+            for name, why, when in order:
+                hidden.add([('email:news@shop.example', name, 0.3, 'them')], why, when)
+            hidden.settle()
+            return hidden.found['email:news@shop.example']
+
+        want = row(mails)
+        self.assertEqual(want[:4], ['Shop', 'reply_to', 4, at.isoformat()])
+        for seed in range(6):
+            random.Random(seed).shuffle(mails)
+            self.assertEqual(row(mails), want)
+
+
 class Harness(unittest.TestCase):
     def test_differences_name_the_rows(self):
         self.assertEqual(graph_equality.differences({'graph_nodes': ['a', 'b']}, {'graph_nodes': ['a', 'c']}),
@@ -120,8 +140,8 @@ class Harness(unittest.TestCase):
         self.run_kind('h', 600)
 
     def test_group_mail_and_distinct_pairs(self):
-        self.run_kind('g', 400, 'new history rows', 'history rows deleted')
-        self.run_kind('p', 300, 'new history rows', 'history rows deleted')
+        self.run_kind('g', 400, 'new history rows', 'history rows deleted', 'two people merged, then the merge undone')
+        self.run_kind('p', 120, 'new history rows', 'history rows deleted', 'two people merged, then the merge undone')
 
 
 if __name__ == '__main__':

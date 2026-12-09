@@ -277,25 +277,29 @@ class Hidden:
     day_of(at): the owner's day; units(weight): whole units; faded({day: units}): the faded total (machine/graph/units.py)."""
 
     def __init__(self, floor, day_of, units, faded):
-        self.floor, self.day_of, self.units, self.faded, self.found, self.days, self.latest = floor, day_of, units, faded, {}, {}, {}
+        self.floor, self.day_of, self.units, self.faded, self.found = floor, day_of, units, faded, {}
+        self.days, self.latest, self.named = {}, {}, {}
 
     def add(self, found, why, at):
         """found: the mail's touches, its sender first. Returns the rest."""
-        row = self.found.setdefault(found[0][0], [found[0][1], why, 0, '', 0.0])
+        sender, name, when = found[0][0], found[0][1] or '', at.isoformat()
+        row = self.found.setdefault(sender, [name, why, 0, '', 0.0])
         row[2] += 1
-        days, day = self.days.setdefault(found[0][0], {}), self.day_of(at)
+        days, day = self.days.setdefault(sender, {}), self.day_of(at)
         days[day] = days.get(day, 0) + self.units(found[0][2])
-        latest = (at.isoformat(), found[0][1] or '', why)  # the latest mail; at the same time, the same one in any order
-        if latest > self.latest.get(found[0][0], ('',)):
-            self.latest[found[0][0]] = latest
-            row[0], row[1], row[3] = found[0][1] or row[0], why, latest[0]
+        # The latest mail's reason, and the latest name any mail gave: at the same time, the same one in any order
+        self.latest[sender] = max(self.latest.get(sender, ('',)), (when, why))
+        if name:
+            self.named[sender] = max(self.named.get(sender, ('',)), (when, name))
+        row[1], row[3] = self.latest[sender][1], self.latest[sender][0]
+        row[0] = self.named[sender][1] if sender in self.named else row[0]
         return found[1:]
 
     def settle(self):
         """The strengths, once every mail is in."""
         for identifier, days in self.days.items():
             self.found[identifier][4] = self.faded(days)
-        self.days, self.latest = {}, {}
+        self.days, self.latest, self.named = {}, {}, {}
 
     def publish(self, db, nodes):
         """Keep the list of the ones nobody's a person by: another mail (or the owner) may have made them one anyway."""

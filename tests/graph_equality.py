@@ -77,6 +77,8 @@ class Rows:
             if r < 0.30:
                 return self.mail(at, f'Sam <{OWNER}>', fmt(p), labels=('SENT',), thread=f'h{p % 900}')
             if r < 0.40:
+                if r < 0.36:  # a mailing in the inbox: a hidden sender (mail_hidden), never a person
+                    return self.mail(at, f'Shop {p % 40} <deals{p % 40}@shop{p % 40}.example>', OWNER, list_unsubscribe='<mailto:u@x>')
                 return self.mail(at, f'Deals {p % 80} <news{p % 80}@shop{p % 80}.example>', OWNER,
                                  labels=('INBOX', 'CATEGORY_PROMOTIONS'), list_unsubscribe='<mailto:u@x>')
             if r < 0.45:
@@ -90,6 +92,9 @@ class Rows:
             sender = rnd.choice(members)
             others = ', '.join(fmt(m) for m in members if m != sender)
             thread = f'g{group}-{rnd.randrange(40)}'
+            if r < 0.05:  # a list's mail in the inbox: a hidden sender (mail_hidden)
+                return self.mail(at, f'Team {group} <team{group}@lists.example>', OWNER, list_id=f'<team{group}.lists.example>',
+                                 list_unsubscribe='<mailto:u@x>', thread=thread)
             if r < 0.35:
                 return self.mail(at, f'List {group} <list{group}@lists.example>', OWNER, cc=others, labels=('INBOX', 'CATEGORY_FORUMS'),
                                  list_id=f'<team{group}.lists.example>', list_unsubscribe='<mailto:u@x>', thread=thread)
@@ -105,12 +110,12 @@ class Rows:
         return self.mail(at, fmt(people[0]), OWNER, cc=', '.join(fmt(p) for p in people[1:]))
 
 
-def make(folder, kind, n, live=500, seed=7):
-    """A sealed store in folder with `live` signals from the last 30 days and n history rows before them, all history
-    taken in. Returns (Store, Rows)."""
+def make(folder, kind, n, live=None, seed=7):
+    """A sealed store in folder with `live` signals from the last 30 days (half of n, 50 to 500, by default) and n
+    history rows before them, all history taken in. Returns (Store, Rows)."""
     import machine.main as machine_main
     from machine.store import graph_history
-    rows = Rows(kind, seed)
+    rows, live = Rows(kind, seed), min(500, max(50, n // 2)) if live is None else live
     store = machine_main.Store(Path(folder) / 'events.sqlite', protect=True)
     store.commit_page('work', {}, [rows.row(rows.when(0, 30)) for _ in range(live)], record_sync=False)
     for start in range(0, n, 2000):
@@ -175,9 +180,9 @@ def differences(have, want):
     return out
 
 
-def history_ids(store, limit, where=''):
+def history_ids(store, limit):
     with store.connect() as db:
-        return [r[0] for r in db.execute(f'SELECT id FROM events WHERE history=1 AND deleted=0 {where} ORDER BY id LIMIT ?', (limit,))]
+        return [r[0] for r in db.execute('SELECT id FROM events WHERE history=1 AND deleted=0 ORDER BY id LIMIT ?', (limit,))]
 
 
 # Cases: (name, change, undo). change(store, rows) returns what undo needs.
@@ -232,6 +237,26 @@ def _edit(store, rows):
     return [r['source_id'] for r in batch]
 
 
+def _remove(store, rows):
+    """History rows deleted outright (an account's or a Work Fleet's removal): nothing to undo."""
+    ids = history_ids(store, 20)
+    with store.connect() as db:
+        db.executemany('DELETE FROM events WHERE id=?', [(i,) for i in ids])
+
+
+def _forget(store, rows):
+    """The strongest person deleted permanently: never back, so nothing to undo."""
+    import graph
+    with store.connect() as db:
+        top = db.execute("SELECT id FROM graph_nodes WHERE kind='person' ORDER BY strength DESC, id LIMIT 1").fetchone()
+        if top:
+            graph.delete_person(db, top[0], CONFIG, NOW.isoformat())
+
+
+def _nothing(store, kept):
+    pass
+
+
 def _merge(store, rows):
     import graph
     with store.connect() as db:
@@ -261,6 +286,8 @@ CASES = [
     ('history rows leaving history', _leave, _return),
     ('new signals', _signal, _drop),
     ('history rows edited at their source', _edit, _drop),
+    ('history rows removed outright', _remove, _nothing),
+    ('a person deleted permanently', _forget, _nothing),
     ('two people merged, then the merge undone', _merge, _unmerge),
     ('two people merged, then marked not the same', _merge, _split),
 ]
@@ -272,6 +299,9 @@ def run(folder, kind, n, names=(), report=print):
     store, rows = make(folder / 'store', kind, n)
     build(store)
     found = {}
+    if kind in ('h', 'g') and not outputs(store).get('mail_hidden'):  # the cases must reach hidden senders too
+        found['hidden senders made'] = [('mail_hidden', [], ['none'])]
+        report('hidden senders made: none')
     for name, change, undo in CASES:
         if names and name not in names:
             continue

@@ -57,8 +57,8 @@ def weigh_contact(per_event, union, current, tz, past):
             if f is None:
                 f = faded[day] = fade(1.0, age(day), half_life)  # once per day: w * f is what fade(w, ...) gives
             total[node] += round(min(cap, n) / UNIT * f * FIXED)
-        for node, n in total.items():
-            out[node] = n / FIXED
+        for node in sorted(total):  # in node order: what reads them in turn (same person, organizations) sees any rows alike
+            out[node] = total[node] / FIXED
     signal_events = {e: v for e, v in per_event.items() if e not in past}  # projects and unnamed work: signals only
     return (roles, live_roles, pair_day, node_events, event_people, direct_people, next_meeting, accounts,
             history_events, last_day, age, strength, live, signal_events)
