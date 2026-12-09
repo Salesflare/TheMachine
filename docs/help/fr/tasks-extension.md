@@ -5,35 +5,35 @@ summary: Une extension de navigateur qui ajoute The Machine à vos tâches dans 
 covers: tasks-extension
 code: extension/tasks/content.js, extension/tasks/background.js, machine/web/handler.py, machine/app/task_sync.py, task_sync.py
 keywords: chrome, edge, extension, todoist, microsoft to do, google tasks, button, hand over
-translated: 73d63f0fbdb08c83
+translated: dbb692edd935ef3e
 ---
-## Fonctionnement
+## Ce qu’elle fait
 
-Dans Todoist, Microsoft To Do et Google Tasks sur le Web, un petit bouton s’ajoute à vos tâches :
+Dans Todoist, Microsoft To Do et Google Tasks sur le Web, elle ajoute un petit bouton à vos tâches :
 
-- **The Machine** sur une tâche qui est une tâche de votre Machine. Le bouton ouvre cette tâche, avec son brouillon, les éléments trouvés et **Faire**.
-- **Transmettre à The Machine** sur l’une de vos tâches qui n’est pas encore une tâche. Votre Machine la prend en charge, la transforme en tâche et la prépare, comme une tâche qui arrive à échéance.
+- **The Machine** sur une tâche déjà enregistrée comme tâche dans votre Machine. Le bouton ouvre cette tâche avec son brouillon, les éléments trouvés et **Faire**.
+- **Confier à The Machine** sur l’une de vos tâches qui n’est pas encore une tâche dans votre Machine. Votre Machine l’ajoute comme tâche et la prépare, comme une tâche arrivant à échéance.
 
-Rien n’est envoyé ni fait automatiquement. Vous approuvez toujours chaque étape dans votre Machine.
+Rien n’est envoyé ni exécuté automatiquement. Vous approuvez toujours chaque étape dans votre Machine.
 
-La tâche ouverte affiche aussi un bouton en bas à droite. Dans Microsoft To Do, seul ce bouton est disponible.
+La tâche ouverte affiche aussi un bouton en bas à droite. Dans Microsoft To Do, c’est le seul bouton.
 
-L’extension fonctionne avec les applications de gestion des tâches que vous avez connectées : [Todoist](todoist.md), [Microsoft To Do](ms-todo.md) ou Google Tasks. Une tâche que votre Machine n’a pas encore importée n’affiche aucun bouton. Réessayez quelques minutes après l’avoir ajoutée.
+L’extension fonctionne avec les applications de tâches que vous avez connectées : [Todoist](todoist.md), [Microsoft To Do](ms-todo.md) ou [Google Tasks](google-tasks.md). Une tâche que votre Machine n’a pas encore importée n’a pas de bouton. Réessayez quelques minutes après l’avoir ajoutée.
 
-## Données consultées
+## Ce qu’elle lit
 
-L’extension consulte uniquement les identifiants des tâches sur ces pages et l’adresse de la tâche ouverte. Elle ne consulte jamais le titre d’une tâche, ses notes ni aucun autre élément de la page. Elle envoie les identifiants uniquement à votre Machine et ne conserve que l’identité de la Machine à laquelle elle est connectée.
+Uniquement les identifiants des tâches sur ces pages et l’adresse de la tâche ouverte. Jamais le titre d’une tâche, ses notes ou tout autre élément de la page. Elle n’envoie les identifiants qu’à votre Machine et ne mémorise que la Machine à laquelle elle est connectée.
 
 C’est une extension distincte de [Historique de navigation](browser.md), et elle ne demande pas l’accès à votre historique.
 
 ## Connecter l’extension
 
-1. Ajoutez [The Machine: Tasks](https://chromewebstore.google.com/detail/the-machine-tasks/bkkdjfaiooboplbdmcnkagpccpgflljd) depuis le Chrome Web Store. Edge, Brave et Arc l’installent également depuis le Chrome Web Store. La page des paramètres de l’extension s’ouvre.
+1. Ajoutez [The Machine: Tasks](https://chromewebstore.google.com/detail/the-machine-tasks/bkkdjfaiooboplbdmcnkagpccpgflljd) depuis le Chrome Web Store. Edge, Brave et Arc l’installent également depuis cette page. Sa page de paramètres s’ouvre.
 2. Connectez-vous à votre Machine dans le même navigateur.
-3. Saisissez l’adresse de votre Machine, puis cliquez sur **Connecter**.
+3. Saisissez l’adresse de votre Machine et cliquez sur **Connecter**.
 
-Une Machine installée sur votre ordinateur nécessite une adresse `https`. L’extension demande l’autorisation d’accéder à cette adresse lors de la connexion.
+Pour une Machine installée sur votre ordinateur, l’adresse doit être de type `https`. L’extension demande l’autorisation d’accéder à cette adresse au moment de la connexion.
 
-Pour arrêter, cliquez sur **Déconnecter** dans les paramètres de l’extension ou supprimez l’extension.
+Pour arrêter, cliquez sur **Déconnecter** dans la page de paramètres de l’extension, ou supprimez l’extension.
 
-Vous l’avez installée manuellement depuis un fichier ZIP avant sa mise en ligne sur le Store ? Supprimez cette copie et installez celle du Store : seule cette dernière se met à jour automatiquement.
+Vous l’avez installée manuellement depuis un fichier zip avant sa publication dans le store ? Supprimez cette version et installez celle du store. Seule la version du store se met à jour automatiquement.
