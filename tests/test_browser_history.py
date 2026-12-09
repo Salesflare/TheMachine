@@ -551,6 +551,42 @@ class Machine(unittest.TestCase):
         self.assertEqual(self.synced(), [])
         self.assertEqual(self.owners_app().search_browsing('quarterly'), [])
 
+    def test_a_visit_queued_under_old_rules_is_removed_by_its_old_key_before_and_after_it_comes_in(self):
+        # the review's case: a visit queued on a Machine from before (under the old rules), drained under its new key;
+        # the extension removes it by the key it kept (the old one), before the drain or after it. And one an extension
+        # from before sends after the upgrade (the Machine cleans it under the rules now: its old key comes along)
+        old = bh.url_key(self.KEYED)
+        self.assertNotEqual(old, bh.url_key('https://files.example/get'))
+        by_key = lambda at: {'id': f'o{next(OP_IDS)}', 'op': 'remove', 'key': old, 'at_ms': at}
+        for when in ('before the drain', 'after the drain', 'sent after the upgrade'):
+            with self.subTest(when):
+                self.setUp()
+                if when == 'sent after the upgrade':
+                    self.send(batch(visit(self.KEYED, title='Quarterly report', at=AT_MS)))
+                else:
+                    with unittest.mock.patch.object(bh, 'RULES', 1):
+                        self.send(batch(visit(self.KEYED, title='Quarterly report', at=AT_MS)))  # queued, not read
+                    with self.store.connect() as db:  # its schema as it was, then its first start
+                        for table in ('browser_seen', 'browser_hidden', 'browser_since', 'browser_canon', 'browser_alias'):
+                            db.execute(f'DROP TABLE {table}')
+                        db.execute('ALTER TABLE browser_forgotten DROP COLUMN legacy_ms')
+                    time.sleep(0.002)
+                    with self.store.connect() as db:
+                        bh.ensure(db)
+                if when == 'before the drain':
+                    self.send(batch(by_key(AT_MS + 60_000)))
+                    self.assertEqual(self.synced(), [])
+                else:
+                    self.assertEqual([r['title'] for r in self.synced()], ['Quarterly report'])
+                    self.assertEqual({e['source_id'].split(':')[0] for e in self.events()}, {bh.url_key('https://files.example/get')})
+                    self.send(batch(by_key(AT_MS + 60_000)))
+                    self.assertEqual(self.synced(), [], when)
+                self.send(batch(visit(self.KEYED, title='Quarterly report', at=AT_MS)))  # a backfill sends it again
+                self.assertEqual(self.synced(), [], when)
+                with self.store.connect() as db:
+                    self.assertEqual(db.execute('SELECT new FROM browser_alias WHERE old=?', (old,)).fetchone()[0],
+                                     bh.url_key('https://files.example/get'))
+
     def test_delete_shared_history_on_a_new_machine_keeps_a_later_visit_of_another_page(self):
         # the review's case: no history from before the rules; a fast Chrome queues /one stamped 40 minutes ahead,
         # Delete shared history at ten, then /two at ten past on a correct clock: only /one's own key stays out
