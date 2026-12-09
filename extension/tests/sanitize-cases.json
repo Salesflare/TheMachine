@@ -324,6 +324,14 @@
    "url": "https://files.example/get/Zx3%252DQp9_Lm2Kd7%252DRt4_Vb8w.pdf",
    "clean": "https://files.example/get",
    "search": null
+  },
+  {
+   "url": "https://www.google.com/search?q=Zx3%252DQp9_Lm2Kd7%252DRt4_Vb8w",
+   "drop": "token"
+  },
+  {
+   "url": "https://www.google.com/search?q=report+Zx3%2DQp9_Lm2Kd7%2DRt4_Vb8w",
+   "drop": "token"
   }
  ],
  "titles": [

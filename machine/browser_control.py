@@ -45,7 +45,7 @@ from pathlib import Path
 
 from browser_viewer import ws_accept, ws_frame, ws_read
 from machine.config import LOG
-from machine.url_keys import decoded, sensitive_route, token_like, unescaped
+from machine.url_keys import decoded, key_like, sensitive_route, unescaped
 
 LAYER = 0
 
@@ -107,14 +107,10 @@ _HOST = re.compile(r'(?:[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.?|\[[0-9A-Fa-f:.]+\])
 LINK = '[link]'  # an address that doesn't read one way only
 
 
-def _key_part(part):
-    return token_like(part) or token_like(unescaped(part))  # case kept: lowercase hides a mixed-case key
-
-
 def _query_value(key, value):
     """A query value that may cross: under a name the table keeps, never an address, a path or a key."""
     plain = unescaped(value)  # case kept for the key check; lowercase only to match the name
-    return decoded(key) in SCHEMA['query_values'] and not _key_part(value) and not re.search(r'[/\\:@]', plain)
+    return decoded(key) in SCHEMA['query_values'] and not key_like(value) and not re.search(r'[/\\:@]', plain)
 
 
 _C0 = ''.join(map(chr, range(33)))
@@ -152,14 +148,14 @@ def shown_url(url):
     if sensitive_route(path):  # a sign-in, reset, invite or payment page: its site only
         return site + '/'
     segments = path.split('/')
-    cut = next((i for i, part in enumerate(segments) if _key_part(part)
+    cut = next((i for i, part in enumerate(segments) if key_like(part)
                 or (i and decoded(segments[i - 1]) in SCHEMA['share_routes'])), None)  # after a share route (/s/, /d/): anything
     if cut is not None:  # a key in the path: the path up to it, and nothing after
         return site + '/'.join(segments[:cut]) + '/'
     kept = []
     for part in (p for p in query.split('&') if p):
         key, sep, value = part.partition('=')
-        if not re.fullmatch(r'[\w.-]{1,40}', key, re.A) or _key_part(key):  # every name, a flag (?edit) or not: a plain
+        if not re.fullmatch(r'[\w.-]{1,40}', key, re.A) or key_like(key):  # every name, a flag (?edit) or not: a plain
             continue  # name, never a path or a key (?KEY= is a bare key too)
         kept.append(key + (sep + (value if _query_value(key, value) else '') if sep else ''))
     query = '&'.join(kept)

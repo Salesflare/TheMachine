@@ -461,6 +461,24 @@ class Machine(unittest.TestCase):
         self.send(batch(visit(self.KEYED, title='Quarterly report', at=AT_MS + 120_000)))  # visited again after: comes in
         self.assertEqual([r['title'] for r in self.synced()], ['Quarterly report'])
 
+    def test_a_backfill_waits_while_re_keying_waits_for_a_removal(self):
+        # the review's case: the keyed visit deleted before the upgrade (its old key all that's left), another visit
+        # still stored, another page's removal waiting, and a backfill from another browser sending the keyed one again
+        # under its new key before the first sync after the upgrade
+        other = 'https://www.example.com/articles/42'
+        self.from_before_rules(self.entry(self.KEYED), self.entry(self.KEYED, at=AT_MS + 60_000, kind='removed'),
+                               self.entry(other, title='Forty-two', at=AT_MS + 1000))
+        self.send(batch(removal('https://www.example.com/articles/43', at=AT_MS + 90_000)))
+        self.send(batch(visit(self.KEYED, title='Quarterly report', at=AT_MS)))
+        first = self.sync()
+        self.assertTrue(first['more'])
+        self.assertEqual(self.owners_app().search_browsing('report'), [])
+        self.assertEqual(self.synced(), [])
+        self.assertEqual([r['title'] for r in self.owners_app().search_browsing('forty')], ['Forty-two'])
+        with self.store.connect() as db:
+            self.assertEqual(db.execute("SELECT count(*) FROM browser_inbox").fetchone()[0], 0)
+            self.assertEqual(db.execute("SELECT cutoff FROM browser_canon WHERE account_id='browser'").fetchone()[0], AT_MS + 60_000)
+
     def test_re_keying_never_brings_back_what_delete_shared_history_hid(self):
         # the review's case: more than one pass of stored visits, the keyed one in the first, and Delete shared history
         # pressed before the first pass (or during it: between its read and its write)

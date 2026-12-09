@@ -122,7 +122,7 @@
       return TOKEN_PARAMS.includes(name) || name.endsWith('token') || name.endsWith('_key') || name.endsWith('password');
     })) return {drop: 'token'};
     const segments = url.pathname.split('/');
-    const stop = segments.findIndex(p => tokenLike(p) || tokenLike(unescaped(p)));  // as it reads too (%2D for a key's -)
+    const stop = segments.findIndex(keyLike);
     const path = stop < 0 ? url.pathname : segments.slice(0, stop).join('/') || '/';
     const origin = url.protocol + '//' + host + (url.port ? ':' + url.port : '');
     const base = origin + path;
@@ -131,7 +131,7 @@
       // trimmed after the cut too: cleaned again, an address gives itself (a removal's key is the visit's)
       const q = cut(String(url.searchParams.get('q') || '').split(/\s+/).filter(Boolean).join(' '), QUERY_MAX).replace(/ +$/, '');
       if (!q) return {drop: 'empty_search'};
-      if (q.split(' ').some(tokenLike)) return {drop: 'token'};  // a key or code pasted into the search box
+      if (q.split(' ').some(keyLike)) return {drop: 'token'};  // a key or code pasted into the search box
       return {url: base + '?' + encodeParams(allowed(url, engine.keep, q)), host, search: {engine: engine.name, q}, titled: false};
     }
     if (parts.some(p => p.split(/[^\p{L}\p{N}]+/u).some(w => ORIGIN_ROUTES.includes(w)))) return {url: origin + '/', host, search: null, titled: false};
@@ -149,6 +149,13 @@
 
   // A path part or a word that looks like a key, not a name: a long random or base64-like run, a long number, a UUID or
   // a JWT. A reset, invite or share link carries one; a slug of words never does.
+  // A path part, a parameter's name or value, or a search word that is a key, as written or as it reads (decoded again
+  // and again up to unescaped's limit, its case kept: %2D or %252D for a key's -). Every key check goes through it
+  // (machine/url_keys.py key_like, the same test)
+  function keyLike(part) {
+    return tokenLike(part) || tokenLike(unescaped(part));
+  }
+
   function tokenLike(part) {
     const text = String(part || '');
     if (!text) return false;
@@ -183,7 +190,7 @@
     return ONE_TIME_CODE.test(words) ? '' : cut(words, TITLE_MAX);
   }
 
-  const api = {clean, title, cut, decoded, unescaped, tokenLike, domainOf, underDomain, SENSITIVE_DOMAINS, TITLE_MAX};
+  const api = {clean, title, cut, decoded, unescaped, keyLike, tokenLike, domainOf, underDomain, SENSITIVE_DOMAINS, TITLE_MAX};
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.Sanitize = api;
 })(typeof self !== 'undefined' ? self : this);

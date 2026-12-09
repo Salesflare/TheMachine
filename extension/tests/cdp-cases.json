@@ -328,6 +328,14 @@
   [
    "https://files.example/get/Zx3%2DQp9_Lm2Kd7%2DRt4_Vb8w/file.pdf",
    "https://files.example/get/"
+  ],
+  [
+   "https://app.example/a?q=Zx3%252DQp9_Lm2Kd7%252DRt4_Vb8w&page=2",
+   "https://app.example/a?q=&page=2"
+  ],
+  [
+   "https://app.example/a?Zx3%252DQp9_Lm2Kd7%252DRt4_Vb8w&page=2",
+   "https://app.example/a?page=2"
   ]
  ],
  "events": [

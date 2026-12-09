@@ -41,7 +41,7 @@ import time
 import urllib.parse
 
 from machine import kinds
-from machine.url_keys import ORIGIN_ROUTES, RULES, SENSITIVE_PATHS, decoded, token_like, unescaped, words as _words  # noqa: F401 (extension/sanitize.js: the same tests)
+from machine.url_keys import ORIGIN_ROUTES, RULES, SENSITIVE_PATHS, decoded, key_like, token_like, words as _words  # noqa: F401 (extension/sanitize.js: the same tests)
 from machine.sources import phone_app
 from machine.sources.android import ONE_TIME_CODE
 from timeutil import now
@@ -196,8 +196,7 @@ def clean(raw, exclusions=(), machine_hosts=(), rules=None):
     default = {'http': 80, 'https': 443}[scheme]
     origin = f'{scheme}://{host}' + (f':{port}' if port and port != default else '')
     segments = path.split('/')
-    cut = next((i for i, part in enumerate(segments) if token_like(part, rules) or rules >= 2 and token_like(unescaped(part), rules)), None)  # as it
-    # reads too (%2D for a key's -), its case kept
+    cut = next((i for i, part in enumerate(segments) if key_like(part, rules)), None)
     kept_path = path if cut is None else '/'.join(segments[:cut]) or '/'
     first = {}
     for k, v in params:
@@ -207,7 +206,7 @@ def clean(raw, exclusions=(), machine_hosts=(), rules=None):
             q = ' '.join(first.get('q', '').split())[:QUERY_MAX].rstrip(' ')  # cleaned again, it gives itself (url_key)
             if not q:
                 return {'drop': 'empty_search'}
-            if any(token_like(w, rules) for w in q.split(' ')):
+            if any(key_like(w, rules) for w in q.split(' ')):
                 return {'drop': 'token'}
             return {'url': origin + kept_path + '?' + _encode(_allowed(first, keep, q)), 'host': host,
                     'search': {'engine': name, 'q': q}, 'titled': False}
@@ -851,7 +850,11 @@ def sync(store, config, account):
     state = store.checkpoint(account['id']) or {}
     with store.connect() as db:
         since = _since(db)
-        rows = db.execute('SELECT id,device,payload,received_at FROM browser_inbox WHERE account_id=? ORDER BY id LIMIT ?', (account['id'], READ_ROWS)).fetchall()
+        # Re-keying waits for removals (_canon None): only they are read now; visits stay in the inbox until the re-keying
+        # and its cutoff are done, so none comes in under a key the cutoff or an alias would have kept out
+        held = " AND kind<>'visit'" if canon is None else ''
+        rows = db.execute(f'SELECT id,device,payload,received_at FROM browser_inbox WHERE account_id=?{held} ORDER BY id LIMIT ?',
+                          (account['id'], READ_ROWS)).fetchall()
         labels = {r['id']: r['label'] for r in db.execute('SELECT id,label FROM browser_devices')}
         live = browsers(db, account['id'])
         old = {r['id'] for r in rows if not since or r['received_at'] < since}  # queued on a Machine from before

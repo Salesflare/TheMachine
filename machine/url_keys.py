@@ -38,6 +38,13 @@ def token_like(part, rules=RULES):
                for p in re.split(r'[-_.~]', text))
 
 
+def key_like(part, rules=RULES):
+    """A path part, a parameter's name or value, or a search word that is a key, as written or as it reads (decoded
+    again and again up to unescaped's limit, its case kept: %2D or %252D for a key's -). Every key check goes through
+    it (extension/sanitize.js keyLike, the same test)."""
+    return token_like(part, rules) or rules >= 2 and token_like(unescaped(part), rules)
+
+
 def _opaque(text):
     """A base64url key whole (each run of base64url characters in a part), before it is split into words: its - and _ are of its alphabet (extension/sanitize.js
     opaque, the same test). 16 or more of A-Z a-z 0-9 - _, with a - or _, and at least 4 changes of kind inside a word
