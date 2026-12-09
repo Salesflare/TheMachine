@@ -93,7 +93,8 @@ LAZY = {
     'recipe': ('todos-recipe.css', 'todos-recipe.js'),
     'routines': ('routines-page.css', 'routines-page.js'),
     'inbox': ('inbox-view.css', 'inbox-view.js'),
-    'ibsplit': ('inbox-split.css', 'inbox-split.js'),  # the Inbox on a wide screen: the list and the open conversation side by side
+    'ibsplit': ('inbox-split.css', 'inbox-split.js'),
+    'ibfresh': ('inbox-fresh.css', 'inbox-fresh.js'),  # the Inbox live: new messages merged in, Checked … with Check now  # the Inbox on a wide screen: the list and the open conversation side by side
     'routinetodos': ('todos-cleanup.css', 'todos-cleanup.js', 'todos-routine-change.js', 'todos-facebook-birthdays.js'),
     'digest': ('todos-digest.css', 'todos-digest.js'),
     'secondhand': ('todos-secondhand.css', 'todos-secondhand.js'),
@@ -136,6 +137,7 @@ LAZY_WITH = {
     'replywin': ('compose',),  # openReply waits for it
     'replyctx': ('compose',),  # replyContext draws only into openReply's open window (replyFail uses none of compose's)
     'ibsplit': ('inbox',),  # loaded by inboxView, it reads the Inbox's rows and filters
+    'ibfresh': ('inbox',),  # the same
     'replybox': ('compose', 'msgview'),  # replyContext loads msgview with it, into openReply's open window
     'replymore': ('compose', 'msgview'),  # replyBox loads it, into openReply's open window
     'keptbox': ('kept', 'newtodo'),  # waits for Kept; New to-do's chips only for its own box

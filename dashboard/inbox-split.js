@@ -8,7 +8,7 @@
 // - The address names the open conversation (#conversations/<message>): a reload opens it again, Back goes to the
 //   one before. A tap adds a step, a key moves it.
 // - What's typed stays with its conversation (todos-kept.js, as replyBox keeps it).
-// - New messages come into the list every half minute; the open one stays marked and the list where it was.
+// - New messages come into the list on their own (inbox-fresh.js); the open one stays marked.
 const IB_WIDE=matchMedia('(min-width:900px)'),IB_DIALOGS=['#send-dialog','#email-dialog'];
 let ibSel='',ibWant=null,ibOn=false,ibFocus=null;
 const ibItems=()=>[...document.querySelectorAll(`${IB_IN.list} ${IB_IN.item}`)],ibOf=el=>el?.closest(`${IB_IN.item}`),ibKeyOf=el=>el?.dataset.ibThread||el?.querySelector('[data-ib-event]')?.dataset.ibEvent||'';
@@ -57,11 +57,3 @@ addEventListener('keydown',e=>{if(!ibOn||$('#conversations').hidden||modalOpen()
   (ibFocus=next.querySelector(`${IB_IN.row}`)).focus();ibOpen(+next.querySelector('[data-ib-event]').dataset.ibEvent,0);return}
  if(e.key==='Enter'&&at>=0&&(e.target.closest?.(`${IB_IN.list}`)||e.target===document.body)){
   const box=[...document.querySelectorAll('#ib-pane #send-body,#ib-pane #send-rich-body,#ib-pane [data-reply]')].find(x=>x.offsetParent);if(box){e.preventDefault();e.stopPropagation();box.focus()}}},true);
-// New messages: the first page again, merged in front; the rows in view stay where they are
-setInterval(async()=>{if(!ibOn||document.hidden)return;const key=ibKey(),p=pagers.get(key),rows=$(`${IB_IN.list} .pager-rows`);if(!p||p.busy||!rows)return;
- let r;try{r=await ibLoad('0')}catch{return}if(ibKey()!==key||!ibOn)return;
- const k=x=>x.thread||x.id,fresh=new Set(r.items.map(k)),items=[...r.items,...p.items.filter(x=>!fresh.has(k(x)))];
- if(JSON.stringify(items.slice(0,r.items.length))===JSON.stringify(p.items.slice(0,r.items.length)))return;
- const box=$(`${IB_IN.list}`),top=box.getBoundingClientRect().top,anchor=ibItems().find(x=>x.getBoundingClientRect().bottom>top),was=anchor&&[ibKeyOf(anchor),anchor.getBoundingClientRect().top];
- p.items=items;p.html=html`${items.map(x=>p.row(x))}`;setHTML(rows,p.html);ibMark();
- const now=was&&ibItems().find(x=>ibKeyOf(x)===was[0]);if(now)box.scrollTop+=now.getBoundingClientRect().top-was[1]},30000);
