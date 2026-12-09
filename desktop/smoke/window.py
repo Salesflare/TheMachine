@@ -1,5 +1,6 @@
 """The dashboard's own window, used as a person would: the other half of mac.py and windows.py, with the same arguments, for the
 same throwaway computers only. What differs is in on_mac.py, on_windows.py and on_linux.py."""
+import contextlib
 import importlib
 import json
 import pathlib
@@ -749,7 +750,9 @@ def reachable():
     machine = Machine(PORT)
     machine.window = machine.compact = True
     machine.account, elsewhere.machine = elsewhere.at, machine
-    tap('#go')
+    if 'reach' in text():  # its own look asks again every few seconds (main.rs AGAIN) and may bring the dashboard first
+        with contextlib.suppress(AssertionError):
+            tap('#go')  # Try again
     need(dashboard(), text())
 
 
