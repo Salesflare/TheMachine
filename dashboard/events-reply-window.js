@@ -21,9 +21,9 @@ async function openReply(id){let r;try{[r]=await Promise.all([sharePost('message
 // Send: what the window shows, kept as the reply's draft, then that exact revision confirmed
 async function replySend(b,later){const d=sendDraft,mail=d.kind==='email',subject=mail?$('#send-subject').value.trim():'',body=mail?mailOut(d.body):$('#send-body').value.trim();
  if(body==null){b.disabled=false;return}
- const miss=mail&&!subject?t('Add a subject first.'):!body.trim()?t('Write the message first.'):'';
+ const miss=mail&&!subject?t('Add a subject first.'):!body.trim()&&!d.carries?.()?t('Write the message first.'):'';
  if(miss){$('#send-error').textContent=miss;b.disabled=false;return}
- const r=await sharePost('message_reply_send',{event:d.event,subject,body,...d.sendTo?.()});self.keptGone?.();
+ const r=await sharePost('message_reply_send',{event:d.event,subject,body,...d.sendTo?.(),...d.attach?.()});self.keptGone?.();
  try{await sendConfirmed(r.suggestion_id,r.revision,d.kind,{later,...(r.from_options?.length>1?{sender:d.from}:{})})}
  catch(e){errCaught(e);$('#send-dialog').close();toastOpen(t('Not sent. The reply waits in a to-do.'),r.suggestion_id);await refresh();return}
  await sendDone(later,t('Sending your reply…'))}

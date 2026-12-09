@@ -17,8 +17,10 @@ const {chromium}=await import('./browser.mjs');
 // or a "Draft it for me" text button. A phone doesn't focus the box (no keyboard till it's tapped), a computer does.
 // A row the owner wrote last reads "You: ...". Answers come from the real handlers
 // (tests/test_message_reply.py dump_channels, made-up messages); a stand-in server, so nothing is ever sent.
+// Files: a WhatsApp chat's paperclip (a camera too on a phone) inside its pill, an email's in its toolbar, each file a
+// chip with × over the box that Send takes; an email's Forward under its thread (events-reply-attach.js).
 // REPLY_CHANNELS_SHOTS=dir saves screenshots.
-const root=new URL('../',import.meta.url);
+const root=new URL('../',import.meta.url),PHOTO=readFileSync(new URL('../shots/wear-add-added.png',import.meta.url));
 const py=`import sys,tempfile
 sys.path[:0]=['.','tests']
 import test_message_reply as r
@@ -36,7 +38,7 @@ const state={suggestions:[],promises:[],suggestion_counts:{},decisions:[],analys
  review_health:{},review_runs:[],review_live:{runs:[]},connectors:[],check:{},fleet:{on:false,fleets:[]},
  locale:{locale:'en-US',region:'US',language:'en',language_set:true,clock:'24',hour12:false,auto_hour12:false,date_locale:'en-US',languages:{en:'English'},saveable:true}};
 const dashboard=await dashboardPage(),shots=process.env.REPLY_CHANNELS_SHOTS;
-let actions=[],posted=[],sends=[],refuse=false,noReply=false;  // noReply: as a message that can't be answered
+let actions=[],posted=[],sends=[],uploads=[],removed=[],refuse=false,noReply=false,fwdGate=null,fwdFail=false,fwdClip=false;  // fwd*: Forward's lookup held, failing, cut  // noReply: as a message that can't be answered
 const body=req=>new Promise(ok=>{let s='';req.on('data',c=>s+=c);req.on('end',()=>{try{ok(JSON.parse(s))}catch{ok({})}})});
 const server=createServer(async(req,res)=>{const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
@@ -48,6 +50,12 @@ const server=createServer(async(req,res)=>{const url=new URL(req.url,'http://fix
  if(req.method==='POST'&&url.pathname==='/api/action'){const b=await body(req);actions.push(b.action);
   // Send: what it was asked to keep, then held here, so nothing is ever confirmed or sent
   if(b.action==='message_reply_send'){sends.push(b.args);res.statusCode=400;res.end('{"error":"Held in this test"}');return}
+  // a file the window uploads (chat_files.py), and taken back
+  if(b.action==='chat_upload'){uploads.push(b.args);res.end(JSON.stringify({id:'cf_'+String(uploads.length).padStart(20,'0'),name:b.args.name,type:/\.png$/.test(b.args.name)?'image/png':'application/pdf',size:99}));return}
+  if(b.action==='chat_file_remove'){removed.push(b.args);res.end('{"removed":true}');return}
+  if(b.action==='message_reply'&&b.args?.forward){await fwdGate;if(fwdFail){res.statusCode=400;res.end('{"error":"Couldn’t read the email"}');return}
+   res.end(JSON.stringify({...data.reply[b.args.event],files:[{id:'p1',name:'Pilot plan.pdf',size:48213}],clipped:fwdClip,
+    quote:{wrote:'---------- Forwarded message ---------',forward:['From: Sam Lee <sam@client.example>','Date: Tue, Dec 8, 2026 at 14:00','Subject: Booth quote'],text:'Sent it this morning.'}}));return}
   // the window only: Draft it for me and Send are never pressed here
   const a=b.action==='message_reply'&&!b.args?.draft&&!refuse&&data.reply[b.args?.event];
   if(!a){res.statusCode=400;res.end(JSON.stringify({error:refuse?'This message can’t be answered from here':'Not in this test'}));return}res.end(JSON.stringify(a));return}
@@ -238,17 +246,74 @@ try{
    assert.ok(await page.evaluate(()=>document.querySelector('#send-rich-label').textContent==='Message'&&!document.querySelector('.reply-go,.mail-more,.reply-sig')),'undone as it closes');
    await list.nth(rows.indexOf(r)).locator('[data-ib-reply]').click();await opened(r,'the Inbox again').catch(()=>{});
    await page.waitForFunction(()=>/Thanks/.test(document.querySelector('#send-rich-body').textContent));
+   await win.locator('#send-rich-body').evaluate(e=>{e.replaceChildren();e.dispatchEvent(new Event('input'))});  // nothing kept: its thread opens first again
    await shut('#send-dialog')}
   // a chat's Send is on once something is typed; Enter sends with a keyboard, Shift+Enter is a new line; kept per chat
   {const r=rows.find(x=>x.channel==='whatsapp');await list.nth(rows.indexOf(r)).locator('[data-ib-reply]').click();await opened(r,'the Inbox');
    const box=win.locator('#send-body');await box.click();await page.keyboard.type('See you');
    assert.ok(await page.evaluate(()=>{const a=document.querySelector('#send-draft').getBoundingClientRect(),f=document.querySelector('#send-body').getBoundingClientRect();return a.right<=f.left+1&&a.bottom>=f.top}),'Draft it for me beside the box');
-   assert.ok(await win.locator('.reply-go').isEnabled(),'Send once typed in');assert.ok(await page.evaluate(()=>{const f=document.querySelector('#send-body').getBoundingClientRect(),g=document.querySelector('.reply-go').getBoundingClientRect(),e=document.querySelector('#send-editor').getBoundingClientRect(),a=document.querySelector('#send-draft').getBoundingClientRect(),m=document.querySelector('.reply-later')?.getBoundingClientRect().width||0;return f.width>e.width-g.width-a.width-m-40}),'the field takes the width between the sparkle and Send');await shot('chat-typed');
+   assert.ok(await win.locator('.reply-go').isEnabled(),'Send once typed in');assert.ok(await page.evaluate(()=>{const f=document.querySelector('#send-body').getBoundingClientRect(),g=document.querySelector('.reply-go').getBoundingClientRect(),e=document.querySelector('#send-editor').getBoundingClientRect(),a=document.querySelector('#send-draft').getBoundingClientRect(),m=document.querySelector('.reply-later')?.getBoundingClientRect().width||0,c=document.querySelector('.reply-clip')?.getBoundingClientRect().width||0;return f.width>e.width-g.width-a.width-m-c-40}),'the field takes the width between the sparkle and the paperclip');await shot('chat-typed');
    await page.keyboard.press('Shift+Enter');await page.keyboard.type('at 8');assert.equal(await box.inputValue(),'See you\nat 8');
    sends=[];await page.keyboard.press('Enter');await page.waitForFunction(()=>/Held in this test/.test(document.querySelector('#send-error').textContent));
    assert.equal(sends[0].body,'See you\nat 8');
    await shut('#send-dialog');await list.nth(rows.indexOf(r)).locator('[data-ib-reply]').click();
-   await page.waitForFunction(()=>document.querySelector('#send-body').value==='See you\nat 8');await shut('#send-dialog')}
+   await page.waitForFunction(()=>document.querySelector('#send-body').value==='See you\nat 8');
+   await win.locator('#send-body').fill('');await win.locator('#send-body').dispatchEvent('input');await shut('#send-dialog')}  // nothing kept for what follows
+  // files: a WhatsApp chat's paperclip inside its pill on the right, a file a chip over the box, Send on with the file
+  // alone, what's typed its caption; × takes it back. One file a message: another takes its place
+  {const r=rows.find(x=>x.channel==='whatsapp');await list.nth(rows.indexOf(r)).locator('[data-ib-reply]').click();await opened(r,'the Inbox');
+   uploads=[];removed=[];const clip=win.locator('.reply-pill .reply-clip');await clip.waitFor();
+   assert.ok(await page.evaluate(()=>{const c=document.querySelector('.reply-pill .reply-clip').getBoundingClientRect(),f=document.querySelector('#send-body').getBoundingClientRect(),p=document.querySelector('.reply-pill').getBoundingClientRect();return c.left>=f.right-1&&c.right<=p.right+1}),'the paperclip inside the pill, right of the field');
+   assert.equal(await win.locator('.reply-cam').count(),0,'a camera on a phone only');
+   const attach=async files=>{const [fc]=await Promise.all([page.waitForEvent('filechooser'),clip.click()]);await fc.setFiles(files)};
+   await win.locator('#send-body').fill('');await win.locator('#send-body').dispatchEvent('input');assert.ok(await win.locator('.reply-go').isDisabled());
+   await attach({name:'garden.png',mimeType:'image/png',buffer:PHOTO});await win.locator('.reply-tray .chat-att.img:not(.up)').waitFor();
+   assert.ok(await win.locator('.reply-go').isEnabled(),'Send on with a file alone');
+   assert.ok(await page.evaluate(()=>document.querySelector('.reply-tray').getBoundingClientRect().bottom<=document.querySelector('.reply-pill').getBoundingClientRect().top+1),'the chip over the box');
+   await win.locator('#send-body').fill('The layout');await page.mouse.move(0,0);await shot('attach-whatsapp');
+   const back=()=>page.waitForResponse(q=>q.request().postData()?.includes('chat_file_remove'));let gone=back();await attach({name:'plan.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.4\n')});await gone;await win.locator('.reply-tray .chat-att:not(.img):not(.up)').waitFor();
+   assert.equal(await win.locator('.reply-tray .chat-att').count(),1,'one file a WhatsApp message');assert.equal(removed.length,1,'the one it replaced taken back');
+   sends=[];await win.locator('.reply-go').click();await page.waitForFunction(()=>/Held in this test/.test(document.querySelector('#send-error').textContent));
+   assert.deepEqual([sends[0].body,sends[0].files,/^[0-9a-f]{16}$/.test(sends[0].draft),sends[0].forward],['The layout',['cf_'+'2'.padStart(20,'0')],true,undefined],'Send takes the file, the words its caption');
+   gone=back();await win.locator('.reply-tray .chat-att-x').click();assert.equal(await win.locator('.reply-tray').isHidden(),true);await gone;assert.equal(removed.length,2,'× takes it back');
+   await win.locator('#send-body').fill('');await win.locator('#send-body').dispatchEvent('input');assert.ok(await win.locator('.reply-go').isDisabled(),'nothing to send again');
+   await shut('#send-dialog');await page.waitForFunction(()=>!document.querySelector('.reply-clip,.reply-tray'))}  // undone as it closes
+  // Forward under an email's thread: a new email, To empty, "Fwd:" before the subject, the email's own files as chips
+  // (Send takes exactly those still shown, and waits for them); an email's paperclip in its toolbar
+  {const r=rows.find(x=>x.channel==='email'),rep=data.reply[r.id];await list.nth(rows.indexOf(r)).locator('[data-ib-reply]').click();
+   await win.locator('#send-thread .reply-acts [data-fwd]').waitFor();
+   assert.deepEqual(await win.locator('#send-thread .reply-acts button').allInnerTexts(),['Reply','Reply all','Forward']);
+   await shot('thread-forward');let open;fwdGate=new Promise(ok=>open=ok);await win.locator('[data-fwd]').click();
+   const off=()=>page.evaluate(()=>['.snooze-heading .reply-go','#send-confirm','#send-later'].map(s=>document.querySelector(s).disabled));
+   await page.waitForFunction(()=>document.querySelector('#send-subject').value.startsWith('Fwd: '));
+   assert.deepEqual(await off(),[true,true,true],'Send and Send later wait for the email and its files');
+   open();fwdGate=null;await win.locator('.reply-tray .chat-att',{hasText:'Pilot plan.pdf'}).waitFor();assert.deepEqual(await off(),[false,false,false]);
+   const chips=f=>win.locator(`[data-f="${f}"] .to-chip`).count();
+   assert.deepEqual([await chips('to'),await chips('cc'),await win.locator('[data-all]').count()],[0,0,0],'To empty, no Reply all');
+   assert.equal(await win.locator('#send-subject').inputValue(),'Fwd: '+rep.subject.replace(/^(?:re|fwd?):\s*/i,''));
+   assert.ok(await win.locator('#send-rich .mail-tools .reply-clip').isVisible(),'the paperclip in the toolbar');
+   assert.equal(await page.evaluate(()=>document.activeElement?.closest('[data-f]')?.dataset.f),'to','who it goes to, first');
+   await page.keyboard.type('kim@north.example');await page.keyboard.press('Enter');
+   await win.locator('#send-rich-body').click();await page.keyboard.type('FYI');
+   assert.ok(await win.locator('[data-f="cc"]').isHidden(),'Cc and Bcc folded');await win.locator('.mail-more').click();
+   assert.equal(await ctx.locator('.reply-fwd').innerText(),'---------- Forwarded message ---------\nFrom: Sam Lee <sam@client.example>\nDate: Tue, Dec 8, 2026 at 14:00\nSubject: Booth quote\n\nSent it this morning.','under ••• the email as it goes (the server\'s quote)');
+   assert.ok(await page.locator('#send-fine').isHidden(),'all of it goes');await shot('forward-email');
+   sends=[];await win.locator('.snooze-heading .reply-go').click();await page.waitForFunction(()=>/Held in this test/.test(document.querySelector('#send-error').textContent));
+   assert.deepEqual([sends[0].forward,sends[0].to,sends[0].cc,sends[0].keep,sends[0].drop,sends[0].subject.startsWith('Fwd: ')],[true,['kim@north.example'],[],['p1'],undefined,true],'a forward to who the window names, with the files shown');
+   await win.locator('.reply-tray .chat-att-x').click();sends=[];await win.locator('.snooze-heading .reply-go').click();
+   await page.waitForFunction(()=>/Held in this test/.test(document.querySelector('#send-error').textContent));
+   assert.deepEqual(sends[0].keep,[],'a file taken out stays behind');
+   await shut('#send-dialog');assert.ok(!await page.evaluate(()=>document.querySelector('#send-later').disabled));
+   // its words are kept apart from a reply's: the window opens on the thread again (no reply kept), Forward brings them back
+   fwdClip=true;await list.nth(rows.indexOf(r)).locator('[data-ib-reply]').click();await win.locator('#send-thread .reply-acts [data-fwd]').waitFor();
+   assert.ok(!await win.locator('#send-editor').isVisible(),'nothing kept for a reply');assert.equal((await win.locator('#send-rich-body').innerText()).trim(),'');
+   await win.locator('[data-fwd]').click();await page.waitForFunction(()=>document.querySelector('#send-rich-body').textContent.includes('FYI'));
+   await page.locator('#send-fine',{hasText:'Only the first part of the email goes with it.'}).waitFor();  // said before Send when the copy is cut
+   await win.locator('#send-rich-body').evaluate(e=>{e.replaceChildren();e.dispatchEvent(new Event('input'))});await shut('#send-dialog');fwdClip=false;
+   // a lookup that fails keeps Send off
+   fwdFail=true;await list.nth(rows.indexOf(r)).locator('[data-ib-reply]').click();await win.locator('[data-fwd]').click();
+   await page.waitForFunction(()=>/Couldn’t read the email/.test(document.querySelector('#send-error').textContent));
+   assert.deepEqual(await off(),[true,true,true],'nothing goes without its files');fwdFail=false;await shut('#send-dialog')}
   noReply=true;await page.evaluate(()=>originals.clear());
   for(const c of ['email','whatsapp']){const r=rows.find(x=>x.channel===c);await page.evaluate(id=>openEvent(String(id),''),r.id);
    await viewer.locator('.reply-kebab').waitFor();
@@ -256,7 +321,8 @@ try{
    assert.ok(await page.evaluate(()=>!document.querySelector('#email-dialog .snooze-heading button:focus-visible')),`${c}: no ring on open`);
    await viewer.locator('.reply-kebab').click();
    assert.deepEqual(await viewer.locator('.reply-menu [role=menuitem]').evaluateAll(a=>a.map(x=>[x.textContent.trim(),x.getAttribute('href')])),[[OPEN[c][1],OPEN[c][0]]],`${c}: the viewer's ⋮`);
-   await shot(`viewer-menu-${c}`);await page.keyboard.press('Escape');await shut('#email-dialog')}
+   await shot(`viewer-menu-${c}`);await page.keyboard.press('Escape');await shut('#email-dialog');
+   await page.waitForFunction(()=>!document.querySelector('#email-dialog .reply-kebab'))}  // its close has run: the next one's ⋮ is its own
   noReply=false;await page.evaluate(()=>originals.clear());
   // when the window can't open, it says why in the window itself, over the viewer (a toast would sit behind it)
   {const r=rows.find(x=>x.channel==='email');refuse=true;await page.evaluate(id=>openEvent(String(id),''),r.id);
@@ -267,7 +333,7 @@ try{
    await shot('reply-error');refuse=false;await shut('#send-dialog');await shut('#email-dialog')}
   await context.close();
  }
- {const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,locale:'en-US',timezoneId:'UTC'});
+ for(const scheme of shots?['light','dark']:['light']){const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,colorScheme:scheme,locale:'en-US',timezoneId:'UTC'});
   await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
   const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
   await page.goto(`http://127.0.0.1:${server.address().port}/`);
@@ -277,6 +343,10 @@ try{
   await page.locator('#send-ctx .convo-say').first().waitFor();await page.locator('.reply-menu').waitFor({state:'attached'});
   assert.notEqual(await page.evaluate(()=>document.activeElement?.id),'send-body','a phone: no keyboard till the box is tapped');
   await page.locator('#send-body').tap();assert.equal(await page.evaluate(()=>document.activeElement?.id),'send-body','a tap focuses it');
+  assert.ok(await page.evaluate(()=>{const c=document.querySelector('.reply-pill .reply-cam');return c&&c.checkVisibility()&&c.previousElementSibling?.classList.contains('reply-clip')}),'a phone: the camera beside the paperclip');
+  const [fc]=await Promise.all([page.waitForEvent('filechooser'),page.locator('.reply-cam').tap()]);
+  assert.ok(await fc.element().evaluate(i=>i.accept==='image/*'&&i.getAttribute('capture')==='environment'),'it takes a photo');await fc.setFiles({name:'garden.png',mimeType:'image/png',buffer:PHOTO});await page.locator('.reply-tray .chat-att.img:not(.up)').waitFor();
+  await page.locator('#send-body').fill('The layout');await page.locator('#send-body').tap();if(shots)await page.screenshot({path:`${shots}/attach-phone-390x844-${scheme}.png`});
   await context.close()}
  assert.deepEqual(errors,[]);assert.deepEqual(posted,[],'opening a window changes nothing');
  console.log('reply channels dashboard ok');

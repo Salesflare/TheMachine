@@ -478,25 +478,39 @@ def new_html(value):
 
 def quote_field(value):
     """A reply draft's quote, as next_actions.validate keeps it: {'quote': {wrote, text}}, both text, the line short and
-    on one line; {} without one."""
+    on one line; {} without one. A forward's has `forward` too: the forwarded email's From, Date, Subject and To lines."""
     if 'quote' not in value:
         return {}
     quote = value['quote']
-    if (not isinstance(quote, dict) or set(quote) != {'wrote', 'text'} or not isinstance(quote['wrote'], str)
+    head = quote.get('forward') if isinstance(quote, dict) else None
+    if (not isinstance(quote, dict) or set(quote) - {'forward'} != {'wrote', 'text'} or not isinstance(quote['wrote'], str)
             or not isinstance(quote['text'], str) or not 0 < len(quote['wrote']) <= 400 or len(quote['text']) > 20000
-            or re.search(r'[\r\n\x00]', quote['wrote']) or '\x00' in quote['text']):
+            or re.search(r'[\r\n\x00]', quote['wrote']) or '\x00' in quote['text']
+            or ('forward' in quote and not (isinstance(head, list) and 0 < len(head) <= 5 and all(
+                isinstance(x, str) and 0 < len(x) <= 1000 and not re.search(r'[\r\n\x00]', x) for x in head)))):
         raise ValueError('quote is {wrote, text}: the line over the message answered, then that message')
-    return {'quote': {'wrote': quote['wrote'], 'text': quote['text']}}
+    return {'quote': {'wrote': quote['wrote'], 'text': quote['text'], **({'forward': head} if head else {})}}
+
+
+def forwarding(value):
+    """A draft that forwards an email (its quote has the forwarded email's lines): its own words may be left out."""
+    return isinstance(value.get('quote'), dict) and bool(value['quote'].get('forward'))
 
 
 def quote_tail(action, as_html=False):
     """What goes under a reply (next_actions.mail_page, mime_bytes): the message it answers as Gmail quotes it, "On
     <date>, <name> wrote:" over it, in a blockquote in the HTML and behind "> " in the text; empty without a quote (a
-    to-do's own reply leaves the thread to the recipient's mail app)."""
+    to-do's own reply leaves the thread to the recipient's mail app). A forward's as Gmail forwards: "---------- Forwarded
+    message ---------", the email's From, Date, Subject and To, then what it said, not quoted."""
     quote = action.get('quote')
     if not quote:
         return ''
     lines = str(quote['text']).strip().splitlines()
+    if quote.get('forward'):
+        if as_html:
+            return ('<br><div class="gmail_quote"><div dir="ltr" class="gmail_attr">' + '<br>'.join(html.escape(x) for x in [quote['wrote'], *quote['forward']])
+                    + '<br></div><br><br>' + '<br>\n'.join(html.escape(line) for line in lines) + '</div>')
+        return '\n\n' + '\n'.join([quote['wrote'], *quote['forward']]) + '\n\n' + '\n'.join(lines)
     if as_html:
         said = '<br>\n'.join(html.escape(line) for line in lines)
         return ('<br><div class="gmail_quote"><div dir="ltr" class="gmail_attr">' + html.escape(quote['wrote']) + '<br></div>'

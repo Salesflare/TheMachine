@@ -202,6 +202,25 @@ def adopt(db, draft, suggestion_id, ids):
     return [{'id': r['id'], 'name': r['name'], 'type': r['mime'], 'size': r['size']} for r in rows]
 
 
+def waiting(db, config, draft, ids):
+    """The files a reply window uploaded (under `draft`, its own key) for the reply it sends: [(id, name, bytes)], opened.
+    They become the draft's attachments (message_reply.py), which keeps its own copy; `remove` takes these back then.
+    ValueError in the owner's words when one is gone or they are too many."""
+    if not ids:
+        return []
+    if not DRAFT.fullmatch(str(draft or '')) or not isinstance(ids, list) or len(ids) > MAX_FILES or len(set(map(str, ids))) != len(ids):
+        raise OwnerError('A file is gone. Add it again.')
+    out = []
+    for file_id in ids:
+        row = db.execute('SELECT * FROM chat_files WHERE id=? AND suggestion_id=? AND decision_id IS NULL', (str(file_id), draft)).fetchone() \
+            if ID.fullmatch(str(file_id)) else None
+        try:
+            out.append((row['id'], row['name'], _open(db, (folder(config) / row['id']).read_bytes())))
+        except (TypeError, OSError, message_seal.SealError):
+            raise OwnerError('A file is gone. Add it again.') from None
+    return out
+
+
 def texts(db, config, draft, ids, each=file_text.TEXT_LIMIT, total=2 * file_text.TEXT_LIMIT):
     """{file id: text} of a New to-do form's PDFs and text files (file_text.py), for the review that fills the to-do in.
     At most `each` characters a file and `total` together. Read here, on the Machine, from the files it keeps; all the

@@ -20,7 +20,7 @@ async function replyContext(id){const key='event='+id,d=$('#send-dialog');let li
  const end=()=>{if(chat)box.scrollTop=box.scrollHeight},seen=new ResizeObserver(end);
  // a chat's box: a line, growing as it's typed in (an email's page grows by itself)
  const text=$('#send-body'),grow=()=>{text.style.height='auto';text.style.height=Math.min(text.scrollHeight+2,Math.round(innerHeight*.4))+'px'};
- draw();sc.addEventListener('scroll',older);if(chat)$('#send-editor').before(box);else $('#send-rich').after(box);replyBox(d,chat,chat?`reply|${first.kind}|${first.chat}`:key,box);
+ draw();sc.addEventListener('scroll',older);if(chat)$('#send-editor').before(box);else $('#send-rich').after(box);sendDraft.key=chat?`reply|${first.kind}|${first.chat}`:key;replyBox(d,chat,box);
  text.rows=1;text.addEventListener('input',grow);grow();end();seen.observe(box);older();
  d.addEventListener('close',()=>{seen.disconnect();sc.removeEventListener('scroll',older);box.remove();text.removeEventListener('input',grow);text.style.height='';text.removeAttribute('rows')},{once:true})}
 // The window couldn't open (the message can't be answered, the Machine didn't answer): it opens with only why, over

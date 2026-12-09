@@ -9,15 +9,26 @@ shows: the draft is checked as every draft is (CardActionsApp.draft_checked: thr
 quote), then kept on a record of its own, as New email keeps its email (Store.owner_card, accepted so no review or run
 reads it, with the message as its evidence) and returned for the dashboard to send that exact revision with
 confirm_action, the one way a draft goes out. Its outbox, Activity line and outcome are a sent draft's. Nothing is
-sent here, and no to-do waits: the record is done once the send went through."""
+sent here, and no to-do waits: the record is done once the send went through.
+
+Files the window uploaded (chat_files.py, under its own draft key) go with a WhatsApp reply (one, the words its caption)
+or an email; the draft keeps them as any draft's attachments. Forward (forward:true, an email only) is a new email to
+whoever the window names, without the reply's thread headers, the email under the words as Gmail forwards it
+(mail_quotes.quote_tail) and exactly the attachments the window still shows (keep), read live (share_files)."""
+import contextlib
 import datetime
 import email.utils
 import json
+import os
+import secrets
+import shutil
 import sqlite3
 
+import chat_files
 import graph
 import help_chat
 import i18n
+import mail_attachments
 import mail_senders
 import timeutil
 from machine import model_reply, owner_name, reply_target
@@ -27,10 +38,18 @@ from machine.owner_error import OwnerError
 from machine.prompts import bias, message_reply as reply_prompt
 from machine.sources.slack import slack_named
 from machine.store.voices import EVENT_CHANNELS, voice_lines
+from machine.text import shown_body
 from models import has_model
 
 BEFORE, AFTER = 8, 4   # messages around the one answered that the draft's turn reads
 TIMEOUT = 45           # seconds the draft's turn may take
+
+
+def said(view):
+    """What a message said, as people read it (shown_body: never the review's quoted-history marker), at most 20,000
+    characters, and whether that is less than all of it (the stored copy or the view was cut, or this cap)."""
+    text, cut = shown_body(view.get('body'))
+    return text[:20000], bool(cut or view.get('clipped') or len(text) > 20000)
 
 
 def quoted(view, own):
@@ -41,7 +60,53 @@ def quoted(view, own):
     who = ' '.join(str(view.get('from') or '').split())[:300]
     who = own if view.get('reply') == 'follow_up' or not who else who
     stamp = f"{when:%a}, {when:%b} {when.day}, {when.year} at {when:%H:%M}"
-    return {'wrote': i18n.t('On {}, {} wrote:', stamp, who)[:400], 'text': str(view.get('body') or '')[:20000]}
+    return {'wrote': i18n.t('On {}, {} wrote:', stamp, who)[:400], 'text': said(view)[0]}
+
+
+def forwarded(view, own):
+    """A forward's quote (mail_quotes.quote_tail), as Gmail forwards: the line, the email's From (own: the owner's
+    address, for their own email, which the view calls You), Date, Subject and To, then what it said. The window shows
+    this same quote (message_reply forward:true) and sends it."""
+    when = datetime.datetime.fromisoformat(str(view['occurred_at']).replace('Z', '+00:00'))
+    when = (when if when.tzinfo else when.replace(tzinfo=datetime.timezone.utc)).astimezone(timeutil.local_tz())
+    who = ' '.join(str(view.get('from') or '').split())[:300]
+    who = own if view.get('reply') == 'follow_up' or who in ('', 'You') else who
+    head = [i18n.t('From: {}', who),
+            i18n.t('Date: {}', f"{when:%a}, {when:%b} {when.day}, {when.year} at {when:%H:%M}"),
+            i18n.t('Subject: {}', ' '.join(str(view.get('title') or '').split())[:300]),
+            i18n.t('To: {}', ' '.join(', '.join(mail_senders.recipients(view.get('to'))).split())[:300])]
+    return {'wrote': '---------- ' + i18n.t('Forwarded message') + ' ---------', 'text': said(view)[0],
+            'forward': [x[:1000] for x in head if not x.endswith(': ')]}
+
+
+@contextlib.contextmanager
+def readable(config, files):
+    """[(name, bytes)] as readable files in the private folder runs read from (mail_attachments.open_root), only for
+    the draft's check, which takes its own copy (next_actions.store_attachments): their paths, gone after."""
+    if not files:
+        yield []
+        return
+    base = mail_attachments.open_root(config, create=True)
+    if not base:
+        raise OwnerError(i18n.t('Couldn’t attach the files on this computer'))
+    folder = base / ('reply-' + secrets.token_hex(8))
+    folder.mkdir(mode=0o700)
+    try:
+        paths, names = [], set()
+        for name, data in files:
+            name, n = chat_files.plain_name(name) or 'attachment', 1
+            stem, ext = os.path.splitext(name)
+            while name.lower() in names:  # two files of the same name keep both
+                n += 1
+                name = f'{stem} ({n}){ext}'
+            names.add(name.lower())
+            fd = os.open(folder / name, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, 'O_NOFOLLOW', 0), 0o600)
+            with os.fdopen(fd, 'wb') as out:
+                out.write(data)
+            paths.append(str(folder / name))
+        yield paths
+    finally:
+        shutil.rmtree(folder, ignore_errors=True)
 
 
 class MessageReplyApp:
@@ -77,6 +142,9 @@ class MessageReplyApp:
             out['pic'] = pic
         if args.get('draft') is True:
             out['body'] = self.message_reply_draft(event_id, view, found)
+        if args.get('forward') is True and found['kind'] == 'email':  # Forward: the email as it goes (shown as sent) and its files
+            out.update(quote=forwarded(view, found['from']), clipped=said(view)[1],
+                       files=[{'id': str(a['id']), 'name': a['name'], 'size': a.get('size') or 0} for a in self.share_files(event_id) or []])
         return out
 
     def message_reply_photo(self, event_id):
@@ -128,10 +196,15 @@ class MessageReplyApp:
         if not owner_dashboard:
             raise OwnerError(i18n.t('Only the owner replies, from the dashboard'))
         event_id, view, found = self.message_reply_target(args)
+        forward = args.get('forward') is True
+        if forward and found['kind'] != 'email':
+            raise OwnerError(i18n.t('Only an email can be forwarded'))
         body = str(args.get('body') or '').strip()
-        if not body:
+        uploads, originals = self.message_reply_files(args, event_id, found, forward)
+        if not body and not forward and not (uploads and found['kind'] == 'whatsapp'):  # an email reply has words (validate)
             raise OwnerError(i18n.t('Write the message first.'))
-        draft = {**reply_target.fields(found), 'body': body}
+        # a forward is a new email: none of the reply's thread headers, its own recipients
+        draft = {**({k: found[k] for k in ('kind', 'account_id')} if forward else reply_target.fields(found)), 'body': body}
         if found['kind'] == 'email':
             draft['subject'] = ' '.join(str(args.get('subject') or '').split())
             if not draft['subject']:
@@ -140,18 +213,53 @@ class MessageReplyApp:
             for field in ('to', 'cc', 'bcc'):
                 if isinstance(args.get(field), list):
                     draft[field] = list(dict.fromkeys(a for _, a in mail_senders.addresses([str(x) for x in args[field][:20]])))
-            if not draft['to']:
+            if not draft.get('to'):
                 raise OwnerError(i18n.t('Add who it goes to first.'))
-            draft['quote'] = quoted(view, found['from'])
-        # checked before anything is kept, with the message as the record's evidence and the mailbox it goes from
+            draft['quote'] = forwarded(view, found['from']) if forward else quoted(view, found['from'])
+        elif uploads and found['kind'] != 'whatsapp':
+            raise OwnerError(i18n.t('Files go by WhatsApp or email only'))
+        # checked before anything is kept, with the message as the record's evidence and the mailbox it goes from; the
+        # files as readable copies in the private folder for just that (next_actions.store_attachments keeps its own)
         accounts = list(dict.fromkeys([view['account_id'], draft['account_id']]))
-        _, action, _ = self.draft_checked({'event_ids': json.dumps([event_id]), 'account_ids': json.dumps(accounts)},
-                                          {'suggestion_id': '', 'next_action': draft})
+        with readable(self.config, [*originals, *((n, d) for _, n, d in uploads)]) as paths:
+            if paths:
+                draft['attachments'] = paths
+            _, action, _ = self.draft_checked({'event_ids': json.dumps([event_id]), 'account_ids': json.dumps(accounts)},
+                                              {'suggestion_id': '', 'next_action': draft})
+        if uploads:  # the draft keeps its own copy now
+            with self.store.connect() as db:
+                for file_id, _, _ in uploads:
+                    chat_files.remove(db, self.config, 'new:' + str(args['draft']), file_id)
         mine = view['reply'] == 'follow_up'
         raw = str(found['name'] or '').split(',')[0]
         who = ' '.join((email.utils.parseaddr(raw)[0] or raw).split())[:80]
-        title = (i18n.t('Follow up with {}', who) if mine else i18n.t('Reply to {}', who)) if who else (
+        title = i18n.t('Forward this email') if forward else (i18n.t('Follow up with {}', who) if mine else i18n.t('Reply to {}', who)) if who else (
             i18n.t('Follow up on this message') if mine else i18n.t('Reply to this message'))
         card = self.store.owner_card(title, view['account_id'], work=self.is_work([view['account_id']]), attach=[event_id], accepted=True)
         self.store.prepare(card['id'], i18n.t('A reply you wrote.'), next_action=action, outcome={'state': 'needs_you', 'needs': 'send the reply'})
         return {'suggestion_id': card['id'], 'revision': action['revision'], 'from_options': action.get('from_options') or []}
+
+    def message_reply_files(self, args, event_id, found, forward):
+        """What the reply carries: (the window's uploads as [(id, name, bytes)], chat_files.py under the window's own draft
+        key; a forward's email attachments as [(name, bytes)], read live: exactly those the window still shows, `keep`)."""
+        uploads = []
+        if args.get('files'):
+            if found['kind'] not in ('email', 'whatsapp'):
+                raise OwnerError(i18n.t('Files go by WhatsApp or email only'))
+            with self.store.connect() as db:
+                uploads = chat_files.waiting(db, self.config, 'new:' + str(args.get('draft')), args['files'])
+        if not forward:
+            return uploads, []
+        keep = args.get('keep')
+        if not isinstance(keep, list) or not all(isinstance(x, str) for x in keep):
+            raise OwnerError(i18n.t('Wait for the files to upload.'))
+        listed = {str(a['id']): a for a in self.share_files(event_id) or []}
+        if set(keep) - set(listed):
+            raise OwnerError(i18n.t('The email’s files changed. Press Forward again.'))
+        originals = []
+        for a in (listed[x] for x in dict.fromkeys(keep)):
+            data = self.share_files(event_id, a['id'])
+            if not data:
+                raise OwnerError(i18n.t('Couldn’t read {} from the email. Try again.', a['name']))
+            originals.append((a['name'], data))
+        return uploads, originals

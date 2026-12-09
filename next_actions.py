@@ -493,8 +493,8 @@ def base_subject(subject):
 
 
 def reads_as_reply(action):
-    """An email drafted as a reply: a Re:/AW: subject or a Send reply button. It must answer a known email."""
-    return action.get('kind') == 'email' and bool(REPLY_PREFIX.match(str(action.get('subject') or '')) or action.get('label') == 'Send reply')
+    """An email drafted as a reply: a Re:/AW: subject or a Send reply button, never a forward. It must answer a known email."""
+    return action.get('kind') == 'email' and not mail_quotes.forwarding(action) and bool(REPLY_PREFIX.match(str(action.get('subject') or '')) or action.get('label') == 'Send reply')
 
 
 def fill_reply(value, replied):
@@ -719,7 +719,7 @@ def validate(value, config, allowed_accounts, recipient_options=None, linkedin_t
             result['to_options'] = options
         for field, limit in [('subject', 250), ('body', 12000)]:
             text = value.get(field)
-            if not isinstance(text, str) or not text.strip() or len(text) > limit or '\x00' in text:
+            if not isinstance(text, str) or (not text.strip() and not (field == 'body' and text == '' and mail_quotes.forwarding(value))) or len(text) > limit or '\x00' in text:
                 raise OwnerError('Provide a concrete subject and draft body within the size limit')
             if field == 'subject' and ('\r' in text or '\n' in text):
                 raise OwnerError('Subject cannot contain another header')

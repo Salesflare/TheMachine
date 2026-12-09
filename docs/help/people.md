@@ -50,7 +50,11 @@ A chat looks like a chat app. At the top are the person's photo or initials with
 
 On a phone, a message opens as its own screen. Tap the back arrow at the top left, or use your phone's Back, to return to the list where you left it.
 
-An email reply looks like a mail app. The subject is at the top and the thread comes first, so you can read it. Press **Reply** or **Reply all** under it to write. Use the arrow next to **To** for Cc and Bcc. Remove someone with their ×, or type an address to add them. Your signature goes below your text, and the email you answer is quoted under it, as mail apps do. Press **•••** to see it.
+An email reply looks like a mail app. The subject is at the top and the thread comes first, so you can read it. Press **Reply**, **Reply all** or **Forward** under it to write. Use the arrow next to **To** for Cc and Bcc. Remove someone with their ×, or type an address to add them. Your signature goes below your text, and the email you answer is quoted under it, as mail apps do. Press **•••** to see it.
+
+To send a file, press the paperclip: inside the WhatsApp field, or in an email's toolbar. On a phone, the camera next to it takes a photo. Each file shows over the box with an × to remove it. WhatsApp takes one file a message, and what you type goes under it. An email takes up to five.
+
+Press **Forward** under an email's thread to send it to someone else. It goes as a new email, not in the thread, with the email and its attachments under your text. Remove an attachment with its ×.
 
 Press the sparkle (**Draft it for me**) for a draft you can change. Nothing goes out until you press send. The **⋮** menu at the top right has **Open in** the app (WhatsApp, Gmail and the like) and **Send later**; a message you can't answer has **Open in** there too.
 
