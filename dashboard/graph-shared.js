@@ -72,16 +72,25 @@ let knownEdit=null;
 function recordFactShow(node,edit){if(chatId){history.pushState(null,'',location.pathname+location.search);openChatLink()}knownEdit=edit;location.hash=graphHash(node)}
 // A link out of a record's page (a to-do in its Open between you: #card=, #chat=) opens To-dos itself: the Graph stays on
 // that page, so Back finds it there, and nothing redrawn in the Graph meanwhile moves the view the link opened.
+// A link from another tab is remembered (graphTabFrom), so Back to an address without a tab of its own goes to that tab.
+let graphTabFrom='';
 function graphRoute(){const pm=/^#promise\/(\d+)$/.exec(location.hash),m=/^#graph\/(.+)$/.exec(location.hash);let id=pm?'promise:'+pm[1]:'';try{id=id||(m?decodeURIComponent(m[1]):'')}catch{}
- if(id){if($('#people').hidden){graphNode=id;document.querySelector('nav [data-tab="people"]')?.click()}else if(graphNode!==id)lazyRun('graph',()=>people(id));return}
+ if(id){if($('#people').hidden){const from=$('main>section:not([hidden])')?.id;graphNode=id;graphLoading(id);document.querySelector('nav [data-tab="people"]')?.click();graphTabFrom=from}else if(graphNode!==id)lazyRun('graph',()=>people(id));return}
+ if(!$('#people').hidden&&graphNode&&!location.hash&&graphTabFrom){showTab(graphTabFrom);lazyRun('graph',()=>people(''));return}
  if(!$('#people').hidden&&graphNode&&!/^#(card|chat)=/.test(location.hash))lazyRun('graph',()=>people(''))}
+// A record's page from the first frame: its trail, and Loading… past a moment, never the list or page shown before it
+// (the Graph's last list waited behind the hidden tab and showed on the way). A page already drawn, or one with a form
+// open (the owner's typing), stays until the new page is there.
+function graphLoading(id){const v=$('#people-view'),pane=/^promise:/.test(id)?'':graphNodePane(id);if(graphDrawn===id&&/node|loading/.test(v.dataset.mode)||[...v.querySelectorAll('form:not([hidden])')].some(f=>f.checkVisibility()))return;graphDrawn=id;v.dataset.mode='loading';$('#people').classList.add('graph-on-node');
+ setHTML(v,html`<div class="graph-crumbs" role="navigation" aria-label="Breadcrumb"><a href="#graph" data-crumb="">Graph</a>${pane?html`<span aria-hidden="true">›</span><a href="#graph=${pane}" data-crumb="${pane}">${GRAPH_SUBS[pane]}</a>`:''}</div>`);if(!$('#people').hidden)pageHead();
+ const c=v.lastChild;lateShow(()=>{if(v.lastChild===c&&c.isConnected)v.insertAdjacentHTML('beforeend','<p class="pager-loading" role="status">Loading…</p>')})}
 // Back or Forward onto an entry the app pushed (Settings, a card's chat) fires popstate but no hashchange, so a tab link
 // like #graph=people is opened here too, not only at the next refresh.
 // A hash link fires popstate and then hashchange, which opens it; so wait a tick and open it only when none came.
 let hashSeen=0;addEventListener('hashchange',()=>{hashSeen++},true);
 addEventListener('popstate',()=>{if(drawerStep)return;graphRoute();const seen=hashSeen;setTimeout(()=>{if(hashSeen===seen)openTabLink()})});addEventListener('hashchange',graphRoute);setTimeout(graphRoute);
 document.addEventListener('click',e=>{for(const m of document.querySelectorAll('.fact-menu[open]'))if(!m.contains(e.target))m.open=false});
-$('nav').addEventListener('click',e=>{const t=e.target.closest('button');if(t?.dataset.tab&&t.dataset.tab!=='people'&&/^#graph[/=]/.test(location.hash))history.replaceState(null,'',location.pathname+location.search);graphSubSync()});
+$('nav').addEventListener('click',e=>{const t=e.target.closest('button');graphTabFrom='';if(t?.dataset.tab&&t.dataset.tab!=='people'&&/^#graph[/=]/.test(location.hash))history.replaceState(null,'',location.pathname+location.search);graphSubSync()});
 // The status poll (refresh(true)) redraws the Graph tab at most once a minute (GRAPH_POLL_MS): each redraw reads the whole
 // Graph again on the Machine, and doing that on every poll kept it busy, so a Merge or a save waited behind it. The
 // owner's own changes redraw it at once (people() or refresh() after each), and opening a record or list always loads it.
@@ -99,4 +108,5 @@ const graphPeople=(...a)=>lazyIn('graph')?people(...a):lazyPart('graph').then(()
 // Graph: People (closest, gone quiet, new), Projects and Organizations.
 const GRAPH_PANES=['people','projects','orgs'];
 const graphPaneOk=p=>GRAPH_PANES.includes(p);
-const graphPost=(action,args)=>(fuKept=null,sharePost(action,args).then(r=>(pagerDrop('gsearch'),r)));  // an edit: the board's follow-ups are asked again, and a search asks the Machine again (a merged pair showed twice there)
+// An edit: the board's follow-ups are asked again, and a search asks the Machine again (a merged pair showed twice there)
+const graphPost=(action,args)=>(fuKept=null,sharePost(action,args).then(r=>(pagerDrop('gsearch'),r)));

@@ -92,14 +92,17 @@ try{
    const r=document.createRange();r.selectNodeContents(s);const box=r.getBoundingClientRect();const base=box.top+(box.height+m.fontBoundingBoxAscent-m.fontBoundingBoxDescent)/2;glyph={top:base-m.actualBoundingBoxAscent,height:m.actualBoundingBoxAscent+m.actualBoundingBoxDescent}}
   const d=ink||glyph;return {title:t.top+t.height/2,dots:d.top+d.height/2}});
  assert.ok(Math.abs(dots.dots-dots.title)<=2,`the board's ⋯ sits on the middle of its name ${JSON.stringify(dots)}`);await shot(page,'board-dots');
- // Graph: open a person while the page loads slowly; the head stays as it was until the page is drawn
+ // Graph: open a person while the page loads slowly; the person's page shows at once with its own head and trail (never
+ // the list on the way), and the head doesn't change again when the page is drawn
  await page.evaluate(()=>document.querySelector('[data-graph-sub="people"]').click());await page.locator('#people-view [data-node]:visible').first().waitFor();await quiet(page);
  const head=()=>page.evaluate(()=>{const h=document.querySelector('#page-head');return {text:h.textContent.replace(/\s+/g,' ').trim(),height:h.offsetHeight}});
  const before=await head();nodeWait=800;await page.evaluate(()=>graphPeek.clear());  // a row under the resting pointer may have fetched its page ahead (graphPeekStart)
  await page.locator('#people-view [data-node]:visible').first().click();await page.waitForTimeout(300);  // a look while the person loads (nodeWait: 800 ms)
- assert.equal(await page.locator('.graph-crumbs').count(),0,'the person is still loading');
- assert.deepEqual(await head(),before,'the head stays until the person is there');
- await page.locator('.graph-crumbs').waitFor();assert.equal(await page.locator('#page-head .page-title').textContent(),'People');nodeWait=0;
+ assert.equal(await page.locator('.graph-crumbs [aria-current]').count(),0,'the person is still loading');
+ assert.equal(await page.locator('#people-view [data-graph-panel]:visible').count(),0,'the list is gone while the person loads');
+ const loading=await head();assert.notDeepEqual(loading,before,'the head is the page\'s already');
+ await page.locator('.graph-crumbs [aria-current]').waitFor({state:'attached'});assert.equal(await page.locator('#page-head .page-title').textContent(),'People');nodeWait=0;
+ assert.deepEqual(await head(),loading,'the head stays when the person is there');
  // Feedback: each fact's text, Edit and Remove share one middle line, one line or several
  await page.evaluate(()=>showTab('feedback','learned'));await page.locator('#facts .fact-row').first().waitFor();
  const rows=await page.locator('#facts .fact-row').evaluateAll(rs=>rs.map(r=>{const t=r.querySelector('.grow').getBoundingClientRect(),b=[...r.querySelectorAll('.learn-acts button')].map(x=>x.getBoundingClientRect());const line=parseFloat(getComputedStyle(r.querySelector('.grow')).lineHeight);

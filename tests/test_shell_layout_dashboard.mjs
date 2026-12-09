@@ -51,7 +51,7 @@ try{
  // Graph rows: a person lights People; Settings puts it out; the head stays on the person's page
  await page.setViewportSize({width:1440,height:900});
  await page.locator('.side-sub a[data-graph-sub="people"]').click();await page.locator('#people-view .person-item').first().waitFor();
- await page.locator('#people-view .person-item button.node, #people-view .person-item').first().click();await page.locator('.graph-crumbs').waitFor();
+ await page.locator('#people-view .person-item button.node, #people-view .person-item').first().click();await page.locator('.graph-crumbs [aria-current]').waitFor({state:'attached'});
  assert.equal(await page.locator('#page-head').isVisible(),true,'the head stays on a person');
  assert.equal(await page.locator('#page-head .page-title').textContent(),'People');
  assert.deepEqual(await page.locator('.side-sub a[aria-current]').evaluateAll(a=>a.map(x=>x.dataset.graphSub)),['people']);
