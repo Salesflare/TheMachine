@@ -121,6 +121,12 @@ class Catalog(unittest.TestCase):
         tickets = {'one': '{} ticket', 'other': '{} tickets'}
         self.assertEqual(T.source('{} tickets (to an event)', tickets), {'english': tickets, 'meaning': '{} tickets (to an event)'})
         self.assertEqual(T.source('{} guests', {'one': '{} guest', 'other': '{} guests'}), {'english': {'one': '{} guest', 'other': '{} guests'}})
+        # the words the code reads go with the first ask, not only with the retry's notes (Japanese once wrote 明日)
+        self.assertEqual(T.source('option is 2h, tomorrow, 3d or 1w', 'option is 2h, tomorrow, 3d or 1w'),
+                         {'english': 'option is 2h, tomorrow, 3d or 1w', 'keep': ['option', 'tomorrow']})
+        # a separable verb's zu-infinitive is the glossary's word too ("eine Aufgabe zurückzustellen")
+        words = T.glossary()
+        self.assertEqual(T.entry_problems('Ask it to snooze a to-do', 'Bitte es, eine Aufgabe zurückzustellen', 'de', words), [])
         for lang in ('zh-CN', 'ja', 'ko'):  # one count form: a plural entry answered with a bare string
             self.assertTrue(T.entry_problems('{} guests', 'x {}', lang, words, en['{} guests']), lang)
             self.assertEqual(T.entry_problems('{} guests', {'other': 'x {}'}, lang, words, en['{} guests']), [], lang)
