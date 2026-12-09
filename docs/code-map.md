@@ -189,9 +189,11 @@ The full list, computed from the code: `python3 tests/test_architecture.py --own
     No action and the check's reason), paged by the newest message's time; plain code, no model call.
   - `machine/app/message_reply.py` (`MessageReplyApp`): Reply on a message opened outside its to-do (the message
     viewer, an Inbox row): the reply window (`dashboard/events-reply-window.js`, in the send dialog, the conversation
-    over its box, older ones as it's scrolled up, from `dashboard/events-reply-context.js`), its Draft it for
+    with its box, older ones as it's scrolled, from `dashboard/events-reply-context.js`; the box as a chat app's or a
+    mail app's, with Reply all, Cc and Bcc chips, from `dashboard/events-reply-box.js`; its title, a small Draft it for me,
+    Send later in a menu on Send and an email's thread over its compose from `dashboard/events-reply-more.js`; on a phone the viewer and the window are screens pushed over the list, from `dashboard/events-pushed.js`), its Draft it for
     me turn (`machine/prompts/message_reply.py`), and Send, which keeps what the window shows as a draft that only
-    `confirm_action` sends; where a reply goes is `machine/reply_target.py` (also the Reply gate in `Store.event_views`
+    `confirm_action` sends (an email with the message it answers quoted under it, `machine/mail_quotes.py` `quote_tail`); where a reply goes is `machine/reply_target.py` (also the Reply gate in `Store.event_views`
     and the Inbox); no table.
   - `machine/app/history.py` (`HistoryApp`): the history backfill's worker, when it may run and one step per source;
     after a mailbox's walk, `history_bookings` reads its held mail once more per `trip_notes.WALK_VERSION` for bookings,

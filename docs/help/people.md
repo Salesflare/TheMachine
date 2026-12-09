@@ -42,9 +42,15 @@ Your timelines are yours: the team's Graph shows only what your sharing rules al
 
 ### Reply from the timeline
 
-Click a message to read it. **Reply** at the bottom opens a reply window right there. An email reply goes in its thread, with **To** and **Subject** filled in. A chat reply goes to the same chat on LinkedIn, WhatsApp, Slack and the like. On your own message it says **Follow up**. The conversation fills the window above the box, newest at the bottom; scroll up for older messages.
+Click a message to read it. A chat opens on its newest message; scroll up for older ones. **Reply** at the bottom opens a reply window right there. An email reply goes in its thread, with **To** and **Subject** filled in. A chat reply goes to the same chat on LinkedIn, WhatsApp, Slack and the like. On your own message it says **Follow up**.
 
-Write your reply in the box, or press **Draft it for me** for a draft you can change. Nothing goes out until you press **Send now** or **Send later**. It shows in Activity like any message you send. If it can't go out, it waits in a to-do so you can send it from there.
+A chat reply looks like a chat app: the person or group is at the top, the conversation fills the window, newest at the bottom, and you scroll up for older messages. Type in the field at the bottom. Press Enter or the send button to send, or Shift+Enter for a new line. On a phone, Enter adds a new line.
+
+On a phone, a message opens as its own screen. Tap the back arrow at the top left, or use your phone's Back, to return to the list where you left it.
+
+An email reply looks like a mail app. The subject is at the top and the thread comes first, so you can read it. Press **Reply** or **Reply all** under it to write. Use the arrow next to **To** for Cc and Bcc. Remove someone with their ×, or type an address to add them. Your signature goes below your text, and the email you answer is quoted under it, as mail apps do. Press **•••** to see it.
+
+Press the sparkle (**Draft it for me**) for a draft you can change. Nothing goes out until you press send. For **Send later**, press the arrow next to send. If you close the window without sending, your text is kept for next time. It shows in Activity like any message you send. If it can't go out, it waits in a to-do so you can send it from there.
 
 **Reply** shows only where The Machine can send the answer. Meetings, notifications and teammates' shared messages have none.
 

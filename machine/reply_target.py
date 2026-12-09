@@ -30,6 +30,12 @@ def bare_subject(title):
     return text[:240]
 
 
+def _person(name, address):
+    """'Sam Lee <sam@x.example>' as the window shows it (not formataddr's encoded words), quoted when the name has a comma."""
+    name = ' '.join(name.replace('"', '').split())
+    return f'"{name}" <{address}>' if re.search(r'[,;<>@]', name) else f'{name} <{address}>' if name else address
+
+
 def _mailbox(account, accounts):
     """The mailbox an email reply goes from: the one the message came in on when it can send, else the owner's usual
     one for that side (next_actions.sending_account: a CRM's copy of an email has no mailbox of its own)."""
@@ -59,10 +65,17 @@ def target(kind, account_id, m, title, mine, accounts):
         refs = [r for r in str(m.get('references') or m.get('in-reply-to') or '').split() if next_actions.MESSAGE_ID.fullmatch(r)]
         # a follow-up goes to everyone it went to; a reply to who wrote it (their Reply-To first)
         to = list(dict.fromkeys(a for _, a in found))[:20] if mine else [found[0][1]]
+        # Reply all, as a mail app's: everyone else it went to in Cc, never the owner's own addresses; the window
+        # starts on it when the message had a Cc (people.all), and sends the recipients it shows (message_reply_send)
+        own = {str(a.get('email') or '').lower() for a in accounts} | {box['email'].lower()}
+        rest = mail_senders.addresses(m.get('cc')) if mine else [*mail_senders.addresses(m.get('to')), *mail_senders.addresses(m.get('cc'))]
+        cc = list(dict.fromkeys(_person(n, a) for n, a in rest if a not in own and a not in to))[:20]
         out = {'kind': 'email', 'account_id': box['id'], 'to': to, 'subject': reply_subject(title) if threaded else bare_subject(title)}
         if threaded:  # in the thread: the next_actions.fill_reply headers, set from the message itself
             out.update(label='Send reply', in_reply_to=mid, references=' '.join([*refs[-1:], mid]))
-        return {**out, 'name': ', '.join(people[:len(to)])[:300], 'from': box['email']}
+        return {**out, 'name': ', '.join(people[:len(to)])[:300], 'people': {'to': list(dict.fromkeys(_person(n, a) for n, a in found if a in to)), 'cc': cc,
+                                                                    'all': bool(cc) and any(a not in own for _, a in mail_senders.addresses(m.get('cc')))},
+                'from': box['email']}
     if send == 'slack':
         # a reply to who wrote it; a follow-up on the owner's own in a DM to its other person, named as the DM is
         # (both as slack_named shows the message); the owner's own in a channel names no one
@@ -87,4 +100,4 @@ def target(kind, account_id, m, title, mine, accounts):
 
 def fields(found):
     """The draft's own fields of a target (what next_actions.validate takes), without what the window shows."""
-    return {k: v for k, v in found.items() if k not in ('name', 'from')}
+    return {k: v for k, v in found.items() if k not in ('name', 'from', 'people')}
