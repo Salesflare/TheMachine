@@ -160,10 +160,11 @@ class MessageReply(unittest.TestCase):
         with self.store.connect() as db:
             self.ids.update({r['source_id']: r['id'] for r in db.execute('SELECT id,source_id FROM events')})
         m1, m2, m3 = self.ids['t1'], self.ids['t2'], self.ids['m3']
-        self.assertEqual(self.app.action('message_info', {'event': m2}, owner_dashboard=True), {})  # no Graph yet
+        # no Graph yet: only who it's with, by name and address, no page
+        self.assertEqual(self.app.action('message_info', {'event': m2}, owner_dashboard=True), {'people': [{'name': 'Sam Lee', 'addr': 'sam@client.example'}]})
         with self.store.connect() as db:
             graph.ensure(db)
-            for node, kind, info in (('p:sam', 'person', {'role': 'buyer', 'org': 'o:client'}), ('o:client', 'org', {}),
+            for node, kind, info in (('p:sam', 'person', {'role': 'buyer', 'org': 'o:client', 'identifiers': ['email:sam@client.example']}), ('o:client', 'org', {}),
                                      ('o:guess', 'org', {}), ('project:1', 'project', {}), ('project:2', 'project', {'closed_at': 'x'})):
                 db.execute('INSERT INTO graph_nodes(id,kind,name,strength,signals,info) VALUES(?,?,?,1,1,?)',
                            (node, kind, node.split(':')[1].title(), json.dumps(info)))
@@ -174,7 +175,8 @@ class MessageReply(unittest.TestCase):
                 db.execute('INSERT INTO suggestions(id,dedupe_key,title,body,event_ids,account_ids,status,created_at) VALUES(?,?,?,?,?,?,?,?)',
                            (sid, sid, 'To-do ' + sid[0], '', json.dumps(ids), '[]', status, at))
         info = self.app.action('message_info', {'event': m2}, owner_dashboard=True)
-        self.assertEqual([(p['id'], p['role'], p['org']['id']) for p in info['people']], [('p:sam', 'buyer', 'o:client')])
+        # an email's people are the ones on it, with their address: Sam, the Graph's person for his
+        self.assertEqual([(p['id'], p['role'], p['org']['id'], p['addr']) for p in info['people']], [('p:sam', 'buyer', 'o:client', 'sam@client.example')])
         self.assertEqual(info['orgs'], [{'id': 'o:client', 'name': 'Client'}])
         self.assertEqual(info['projects'], [{'id': 'project:1', 'name': '1'}])
         # on the thread, then on Sam's other message (theirs too), newest first; then the done one

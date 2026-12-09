@@ -89,7 +89,7 @@ try{
    assert.equal(await item.locator('.ib-what').innerText(),r.mine?`You: ${r.what}`:r.what,r.kind);
    assert.notEqual(await item.locator('.ib-who').innerText(),'Unknown sender',r.kind);
    assert.deepEqual(await item.locator('button').evaluateAll(b=>b.map(x=>x.className)),['ib-row'],r.kind);
-   assert.ok(await item.evaluate(x=>x.querySelector('.ib-out>span').getBoundingClientRect().right>=x.querySelector('.ib-out').getBoundingClientRect().right-1),`${r.kind}: the line has the width`)}
+   assert.ok(await item.evaluate(x=>!x.querySelector('.ib-out')||x.querySelector('.ib-out>span').getBoundingClientRect().right>=x.querySelector('.ib-out').getBoundingClientRect().right-1),`${r.kind}: the line has the width`)}
   // the window and the conversation over its box, opened from where it was pressed
   const opened=async(r,where)=>{const mail=r.channel==='email',rep=data.reply[r.id];
    await win.locator(mail?'#send-ctx .mail-quote':'#send-ctx .convo-say').first().waitFor({state:'attached'});

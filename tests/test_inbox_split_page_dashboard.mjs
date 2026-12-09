@@ -26,6 +26,8 @@ assert.equal(run.status,0,run.stderr);
 const data=JSON.parse(run.stdout),rows=data.inbox.items,NOW=Date.parse('2026-12-08T15:00:00Z');
 const mail=rows.findIndex(r=>r.channel==='email'),wa=rows.findIndex(r=>r.channel==='whatsapp'),li=rows.findIndex(r=>r.channel==='linkedin');
 assert.ok(mail>=0&&wa>=0&&li>=0);
+// one that became a to-do: the only kind of row with a line under it
+Object.assign(rows[li],{state:'todo',todo:'e'.repeat(16),title:'Send Sam the pilot dates'});
 // a long email thread and a long chat; the WhatsApp one stays two lines
 const para='The venue moved the load-in to the morning, so the booth has to be up by nine. '.repeat(6);
 const at=(i,base)=>new Date(Date.parse(base)-(41-i)*60000).toISOString().replace('.000Z','+00:00');
@@ -44,8 +46,10 @@ data.reply[rows[wa].id].node='p:cleo';
  r.nodes={'mila@north.example':{node:'p:mila',pic:PIC},'theo@north.example':{node:'p:theo'}};
  const o=data.originals[`event=${rows[mail].id}`].originals[0];o.body=[o.body,...Array.from({length:40},(_,i)=>`${i+1}. ${para.slice(0,160)}`)].join('\n\n')}
 // Conversation info (message_info): the email's people with their role, its organization, project and to-dos (two open,
-// one done); the chat's person alone, so it shows People only
-data.info={[rows[mail].id]:{people:[{id:'p:mila',name:'Mila Under',role:'Head of ops',org:{id:'o:north',name:'North'},photo:PIC},{id:'p:theo',name:'Theo Park',role:null}],
+// one done); the chat's person alone, so it shows People only. An email's people are the ones on it, each with their
+// address, the Graph's page for the ones it has
+data.info={[rows[mail].id]:{people:[{id:'p:mila',name:'Mila Under',role:'Head of ops',org:{id:'o:north',name:'North'},photo:PIC,addr:'mila@north.example'},
+  {id:'p:theo',name:'Theo Park',role:null,addr:'theo@north.example'},{name:'Ann Other',addr:'ann@else.example'}],
  orgs:[{id:'o:north',name:'North'}],projects:[{id:'project:7',name:'Pilot rollout'}],
  todos:[{id:'a'.repeat(16),title:'Send the pilot plan'},{id:'b'.repeat(16),title:'Book the kickoff'},{id:'c'.repeat(16),title:'Share the contract',done:true}]},
  [rows[wa].id]:{people:[{id:'p:cleo',name:'Cleo Ortiz',role:'Friend',photo:PIC}]}};
@@ -117,7 +121,15 @@ try{
      rings:ring.map(x=>x-cx(pics[0])),close:mid(d.querySelector('.snooze-heading>button'))-mid(d.querySelector('h2'))}});
    const phone=width<561,ok=Math.abs(g.right)<=.5&&Math.abs(g.top)<=.5&&Math.abs(g.bottom)<=.5&&(phone?Math.abs(g.left)<=.5:Math.abs(g.width-400)<=.5)&&Math.abs(g.inset-18)<=.5
     &&[...g.rows,...g.names,...g.col,...g.rings].every(x=>Math.abs(x)<=.5)&&Math.abs(g.close)<=1;
-   assert.ok(ok,`${name}'s info measured at ${width} ${JSON.stringify(g)}`);await shot(`page-info-${name}`);return d};
+   assert.ok(ok,`${name}'s info measured at ${width} ${JSON.stringify(g)}`);
+   // beside the conversation, as a chat app's contact info: its bubbles, messages and box all left of the pane and whole
+   // in their window; where list, conversation and pane don't all fit (under 1340) the pane takes the list's place
+   await shot(`page-info-${name}`);
+   if(!phone){const s=await page.evaluate(()=>{const r=e=>e.getBoundingClientRect(),P=r(document.querySelector('#conv-info')),w=document.querySelector('#send-dialog'),W=r(w);
+     const parts=[...w.querySelectorAll('#send-ctx .convo-say,#send-thread>*,.reply-pill,.reply-go,#send-rich,.snooze-heading>*')].filter(e=>e.checkVisibility()).map(r).filter(b=>b.width&&b.height);
+     return {n:parts.length,over:parts.filter(b=>b.right>P.left+.5||b.right>W.right+.5||b.left<W.left-.5).map(b=>[b.left,b.right]),P:P.left,W:[W.left,W.right],list:document.querySelector('#ib-list').checkVisibility(),inSplit:!!w.closest('#ib-pane')}});
+    assert.ok(s.n>3&&!s.over.length&&(!s.inSplit||s.list===(width>=1340)),`${name}'s info beside the conversation at ${width} ${JSON.stringify(s)}`)}
+   return d};
   // the alignment audit (align_audit.mjs) where it stands, and its 3x crops
   const audit=async what=>{await page.evaluate(()=>document.fonts.ready);const r=await alignAudit(page,`${what} ${width} ${scheme}`);audits.push(...r);
    if(crops)for(const [name,sel] of [['composer','#send-dialog[open] .reply-pill'],['toolbar','#send-dialog[open] #send-rich .mail-tools'],['head','#send-dialog[open] .snooze-heading'],['rows','#ib-list']]){
@@ -134,6 +146,10 @@ try{
   if(width<900){  // a phone: the page as before, the footer under the list, a tap opens the pushed screen
    assert.ok(await page.evaluate(()=>!document.querySelector('#conversations.ib-split')&&!document.documentElement.classList.contains('ib-wide')));
    assert.ok(await page.locator('.site-footer').isVisible(),'the footer stays on a phone');await shot('page-phone-list');
+   // the rows as on a computer, a chat app's: photo and mark, name and time, the preview under; a line under one only
+   // for the to-do that came of it (a link)
+   await audit('phone list');
+   assert.ok(await page.evaluate(()=>[...document.querySelectorAll('#ib-list .ib-out')].every(p=>p.querySelector('a[href^="#card="]'))&&!/Not checked|Answered|No action/.test(document.querySelector('#ib-list').innerText)),'only a to-do under a row');
    await list.nth(wa).locator('[data-ib-reply]').click();
    await page.waitForFunction(()=>{const d=document.querySelector('#send-dialog');return d.open&&!d.closest('#ib-pane')&&document.querySelector('#send-ctx')});
    await shot('page-phone-open');await page.waitForFunction(()=>!document.getAnimations().some(a=>a.playState==='running'));await audit('phone chat');
@@ -231,7 +247,9 @@ try{
   await page.waitForFunction(()=>document.querySelector('#ib-pane').getBoundingClientRect().bottom<=innerHeight);await still('a banner above');
   await shot('page-keys');
   // the Reply window over a to-do (outside the Inbox): its composer and head, as the Inbox's
+  // (its close event comes a moment later and puts the window back where it lives: wait for that, as a person would)
   await page.evaluate(()=>document.querySelector('#send-dialog').close());await page.evaluate(()=>document.querySelector('[data-tab="inbox"]').click());
+  await page.waitForFunction(()=>{const d=document.querySelector('#send-dialog');return !d.open&&!d.closest('#ib-pane')&&!document.querySelector('#send-ctx')});
   await page.evaluate(id=>lazyRun('replywin',()=>openReply(id)),rows[wa].id);
   await page.waitForFunction(()=>{const d=document.querySelector('#send-dialog');return d.open&&!d.closest('#ib-pane')&&document.querySelector('#send-ctx')&&document.querySelector('.reply-pill')});
   await page.waitForFunction(()=>!document.getAnimations().some(a=>a.playState==='running'));await audit('reply window chat');

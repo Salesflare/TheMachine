@@ -150,10 +150,10 @@ LAZY_WITH = {
     'ibsplit': ('inbox',),  # loaded by inboxView, it reads the Inbox's rows and filters
     'ibfresh': ('inbox',),  # the same
     'replybox': ('compose', 'msgview', 'mailtext'),  # replyContext loads msgview (and mailtext) with it, into openReply's open window
-    'replymore': ('compose', 'msgview', 'mailtext', 'replychat'),  # replyBox loads it, into openReply's open window (which loaded replychat first)
-    'replymail': ('msgview', 'replychat'),  # replyMore runs it, in openReply's open window (as 'replymore')
-    'pushed': ('compose',),  # sendDraft only on a click in the open reply window, which compose draws
-    'replyinfo': ('compose', 'msgview', 'pushed'),  # a tap in openReply's open window, which loaded them all (replyReady)
+    'replymore': ('compose', 'msgview', 'replychat'),  # replyBox loads it, into openReply's open window (which loaded replychat first)
+    'replymail': ('msgview', 'mailtext', 'replychat'),  # replyMore runs it, in openReply's open window (as 'replymore')
+    'pushed': ('compose', 'replyinfo'),  # only on a click in the open reply window, which loaded them (replyReady)
+    'replyinfo': ('pushed',),  # a tap in openReply's open window, which loaded them all (replyReady)
     'replychat': ('compose',),  # replyAsk and replyChat only in openReply's window
     'replyattach': ('compose', 'mailtext'),  # replyMore runs it, in openReply's open window (which has both)
     'keptbox': ('kept', 'newtodo'),  # waits for Kept; New to-do's chips only for its own box

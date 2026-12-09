@@ -60,8 +60,8 @@ export const alignAudit=(page,where)=>page.evaluate(where=>{
    const av=d.querySelector('#send-title .reply-av .person-pic');if(vis(av))put('head avatar',mid(av)-y);
    const k=d.querySelector('.reply-kebab');if(vis(k))put('head ⋮',mid(k)-y);  // its three dots drawn centered in it (::before)
    const go=d.querySelector('.snooze-heading .reply-go svg');if(vis(go))put('head send arrow',ink(go).y-y)}}
- // list rows, side by side
- for(const row of [...document.querySelectorAll('.ib-split .ib-item .ib-row')].filter(vis).slice(0,3)){
+ // list rows, on a phone and side by side
+ for(const row of [...document.querySelectorAll('#ib-list .ib-item .ib-row')].filter(vis).slice(0,3)){
   const av=row.querySelector('.ib-src .person-pic'),who=row.querySelector('.ib-who'),what=row.querySelector('.ib-what'),at=row.querySelector('.ib-at'),mark=row.querySelector('.ib-src .icon');
   if(!vis(av)||!vis(who)||!vis(what))continue;const A=box(av);
   put('row avatar on name and preview',mid(av)-block(who,what));
@@ -80,7 +80,7 @@ export const alignAudit=(page,where)=>page.evaluate(where=>{
   if(says.length>1){const D=box(d.querySelector('#send-ctx')),E=box(pane);size('bubbles left gap to the pane',Math.min(...says.map(e=>box(e).left))-E.left);size('bubbles right gap to the pane',E.right-Math.max(...says.map(e=>box(e).right)));
    const turn=[...d.querySelectorAll('#send-ctx .convo-turn')].find(t=>[...t.querySelectorAll('.convo-say')].filter(vis).length>1);if(turn){const [a,b]=[...turn.querySelectorAll('.convo-say')].filter(vis).map(box);size('gap between bubbles, same sender',b.top-a.bottom)}size('conversation left padding',Math.min(...says.map(e=>box(e).left))-D.left);size('conversation right padding',D.right-Math.max(...says.map(e=>box(e).right)));
    const [a,b]=says.slice(-2).map(box);size('gap between bubbles',b.top-a.bottom)}}
- const rows=[...document.querySelectorAll('.ib-split .ib-item')].filter(vis);
+ const rows=[...document.querySelectorAll('#ib-list .ib-item')].filter(vis);
  if(rows.length>1){const R=box(rows[0]),L=box(document.querySelector('#ib-list')),av=rows[0].querySelector('.person-pic'),who=rows[0].querySelector('.ib-who'),what=rows[0].querySelector('.ib-what'),at=rows[0].querySelector('.ib-at');
   size('row height',R.height);size('row gap (divider)',box(rows[1]).top-R.bottom);if(vis(av)){size('row avatar',box(av).height);size('row left gap',box(av).left-L.left);size('row avatar to text',box(who).left-box(av).right)}
   if(vis(av))size('row avatar center',mid(av)-R.top);size('row name baseline',base(who).y-R.top);size('row name cap height',font(who).cap);if(vis(at))size('row time right gap',L.right-box(at).right);if(vis(at))size('row time baseline',base(at).y-R.top);size('row preview baseline',base(what).y-R.top)}

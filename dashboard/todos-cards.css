@@ -92,7 +92,8 @@ pre{white-space:pre-wrap;font:.76rem/1.5 var(--mono);color:var(--muted);border:1
 :is(#email-content,#send-ctx) .emo-raw{color:var(--faint)}
 .email-body.msg-folded{max-height:22em;overflow:hidden;-webkit-mask:linear-gradient(#000 75%,transparent);mask:linear-gradient(#000 75%,transparent)}.msg-more{margin-top:6px}
 .msg-context{margin-top:14px;font-size:.92rem;color:var(--muted)}.msg-context>summary{cursor:pointer}.msg-context .msg-md{margin-top:8px}
-:is(#email-content,#send-ctx) .convo-source.read-original{align-self:flex-start}  /* every kind's "Open in" sits left, under what it opens */
+/* Every kind's "Open in" sits left, under what it opens */
+:is(#email-content,#send-ctx) .convo-source.read-original{align-self:flex-start}
 .email-open .read-original[class*='via-']::before,:is(#email-content,#send-ctx) .convo-source.read-original[class*='via-']::before{-webkit-mask:var(--ico) center/contain no-repeat;mask:var(--ico) center/contain no-repeat}
 .email-open .read-original,:is(#email-content,#send-ctx) .convo-source.read-original{color:var(--muted);font-weight:var(--fw-medium);text-decoration:underline;text-decoration-color:var(--border-strong);text-underline-offset:3px}.email-open .read-original:hover,:is(#email-content,#send-ctx) .convo-source.read-original:hover{color:var(--text)}
 :is(#email-content,#send-ctx) .convo-turn:not(.me) .convo-say{padding:7px 14px;border-radius:18px;border:1px solid var(--border)}:is(#email-content,#send-ctx) .convo-turn:not(.me) .convo-say.convo-main{margin-left:0;border-color:var(--mint);box-shadow:inset 0 0 0 1px var(--mint)}:is(#email-content,#send-ctx) .convo-say p,:is(#email-content,#send-ctx) .convo-say ul,:is(#email-content,#send-ctx) .convo-say ol{margin:0}:is(#email-content,#send-ctx) .convo-say>*+*{margin-top:.5em}:is(#email-content,#send-ctx) .convo-say{white-space:normal}

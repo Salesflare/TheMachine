@@ -157,11 +157,24 @@ class MessageReplyApp:
         links the conversation around this message (message_view.conversation_info)."""
         if not owner_dashboard:
             raise OwnerError(i18n.t('Only the owner replies, from the dashboard'))
-        event_id = self.message_reply_target(args)[0]
+        event_id, _, found = self.message_reply_target(args)
         around = self.store.message_context(None, event=event_id) or {}
         ids = [event_id, *(m['event_id'] for m in (*(around.get('before') or ()), *(around.get('after') or ())) if isinstance(m.get('event_id'), int))]
         with self.store.connect() as db:
-            return message_view.conversation_info(db, ids)
+            info = message_view.conversation_info(db, ids)
+            if found['kind'] != 'email':
+                return info
+            # an email's people are the ones on it (its To and Cc, as the window has them), each with their address: the
+            # Graph's person for an address one person has, else just the name, no page
+            mail = {}
+            for p in (*found['people']['to'], *found['people']['cc']):
+                for name, address in mail_senders.addresses(p):
+                    mail.setdefault(address, name or address)
+            nodes = message_view.address_people(db, list(mail))
+        known = {p['id']: p for p in info.get('people', ())}
+        people = [{**(known.get(nodes[a]['node']) or {'id': nodes[a]['node'], 'name': name, **({'pic': nodes[a]['pic']} if 'pic' in nodes[a] else {})}), 'addr': a}
+                  if a in nodes else {'name': name, 'addr': a} for a, name in mail.items()]
+        return {**info, 'people': people} if people else {k: v for k, v in info.items() if k != 'people'}
 
     def message_reply_person(self, event_id):
         """{'node', 'pic'} of the one person a message is with, as their Graph page has them (message_view.event_people),

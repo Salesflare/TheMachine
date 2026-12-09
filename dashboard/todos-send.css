@@ -25,7 +25,8 @@
 .card .draft.short.clamp .db>div:has(>br:only-child){display:none}
 .card .draft .attachments{margin:10px 0 0;gap:6px}.card .draft .attachment{padding:4px 11px;font-size:.82rem;background:var(--surface)}
 .card .card-foot{margin-top:10px;font-size:.84rem;color:var(--faint)}.card .card-foot .source{color:var(--faint)}
-.card .checkin-line{margin:-4px 0 0;font-size:.84rem;color:var(--faint)}  /* when a handoff comes back to check in: the source line's style, under the status */
+/* When a handoff comes back to check in: the source line's style, under the status */
+.card .checkin-line{margin:-4px 0 0;font-size:.84rem;color:var(--faint)}
 .card :is(.card-foot,.card-source) .read-original{align-items:flex-start;color:var(--faint);font-weight:400;text-align:left;text-decoration:none}.card :is(.card-foot,.card-source) .read-original:is(:hover,:focus,:active){background:none;text-decoration:none}
 .card :is(.card-foot,.card-source) .read-original::before,.card :is(.card-foot,.card-source) .read-original>span{flex:none;margin-top:calc((1lh - 14px)/2)}.card :is(.card-foot,.card-source) .read-original>span.src{flex:0 1 auto;min-width:0;margin-top:0}.src-date{white-space:nowrap}.card :is(.card-foot,.card-source) .read-original>span{margin-top:0}  /* icon and arrow sit on the first line when the source wraps; no underline, so the arrow never gets one */
 @media (hover:hover){.card :is(.card-foot,.card-source) .read-original:hover{color:var(--text)}}

@@ -14,7 +14,8 @@
 addEventListener('click',e=>{const a=e.target.closest('dialog[open] :is([href^="#graph/"],[href^="#card="])');if(!a||!$('#send-dialog').open||e.ctrlKey||e.metaKey)return;e.preventDefault();
  /^#conversations\//.test(location.hash)||history.replaceState({reopen:sendDraft.event,tab:$('main>section:not([hidden])').id},'');
  for(const d of document.querySelectorAll('dialog[open]'))d.close();location.hash=a.hash});
-addEventListener('popstate',e=>{const s=e.state;if(s?.reopen){history.replaceState(null,'');showTab(s.tab);lazyRun('replywin',()=>openReply(s.reopen))}});
+// The line under the window's head (a button by its role, replyHead): Conversation info (events-reply-info.js)
+for(const k of['click','keydown'])$('#send-dialog').addEventListener(k,e=>{if(!e.target.closest('a')&&e.target.closest('#send-title [role=button]')&&(k<'d'||/^( |Enter)$/.test(e.key))){e.preventDefault();convInfo(sendDraft)}});
 const PHONE=matchMedia('(max-width:560px)');
 function pushed(d,once){
  if(!d.classList.contains('push-screen')){const b=()=>d.querySelector('.snooze-heading>button:last-child')||{},
