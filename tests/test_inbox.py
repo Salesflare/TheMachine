@@ -219,7 +219,7 @@ class Inbox(unittest.TestCase):
         todo = self.store.suggest('work:k1', 'Who picks up the kids on Wednesday?', 'They asked.', [asked])
         self.store.finish_analysis(claim['analysis_id'], 'One to-do.', no_todo=[])
         row, = self.page(show='me')['items']
-        self.assertEqual(row['owed'], {'what': 'Who picks up the kids on Wednesday', 'mine': True, 'todo': todo['id'], 'ask': True})
+        self.assertEqual(row['owed'], {'what': 'who picks up the kids on Wednesday', 'mine': True, 'todo': todo['id'], 'ask': True})
         self.assertNotIn('owed', self.page()['items'][0])  # All keeps the message
 
     def test_waiting_goes_by_what_is_owed_never_by_who_wrote_last(self):
@@ -268,7 +268,7 @@ class Inbox(unittest.TestCase):
         owed = lambda show: {r['id']: r.get('owed') for r in self.page(show=show)['items']}
         self.assertEqual(owed('them'), {asked: {'what': 'Sam to send the signed form', 'todo': ask['id']}, slept: {'what': 'Yara to sign', 'todo': later['id']},
                                         they_said: {'what': 'send the report password link separately', 'by': 'Saif'}})
-        self.assertEqual(owed('me'), {owes: {'what': 'Send Mila the deck', 'mine': True, 'todo': deck['id']}, mine: {'what': 'add a Done button', 'mine': True}})
+        self.assertEqual(owed('me'), {owes: {'what': 'send Mila the deck', 'mine': True, 'todo': deck['id']}, mine: {'what': 'add a Done button', 'mine': True}})
         self.assertEqual({r.get('owed') for r in self.page()['items']}, {None})
         self.store.promise({'id': theirs['id'], 'status': 'kept', 'reason': 'They sent it', 'event_ids': [they_said]})
         self.assertNotIn(they_said, [r['id'] for r in self.page(show='them')['items']])  # kept: nothing owed any more

@@ -250,9 +250,14 @@ def _owed(todos, promised):
 
 def _step(owed):
     """A step, never a bare question: a title asking something ("Who picks up the kids?") is owed as its answer, so
-    'ask' tells the dashboard to put "answer" in front, and the question mark goes."""
+    'ask' tells the dashboard to put "answer" in front, and the question mark goes. Behind "You:" or a name, a title's
+    capital reads lowercase ("You: send the deck"); an acronym ("API") stays."""
     what = ' '.join(str(owed['what'] or '').split())
-    return {**owed, 'what': what.rstrip('?').rstrip(), 'ask': True} if what.endswith('?') else {**owed, 'what': what}
+    ask = what.endswith('?')
+    what = what.rstrip('?').rstrip() if ask else what
+    if (owed.get('mine') or owed.get('by')) and what[:1].isupper() and what[1:2].islower():
+        what = what[0].lower() + what[1:]
+    return {**owed, 'what': what, **({'ask': True} if ask else {})}
 
 
 def _why(db, event_id):

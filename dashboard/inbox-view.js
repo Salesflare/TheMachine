@@ -23,7 +23,7 @@ const ibOut=r=>{const w={todo:'To-do',done:'Done',dismissed:'Not needed'}[r.stat
 // The owner's own last word reads as theirs, as a chat app's list has it ("You: ..."). No Reply on the row: the row opens
 // the conversation, its box there (as WhatsApp's and Gmail's lists)
 // Under Waiting on me / on them the second line is what is owed (its to-do or promise), not the newest message
-const ibOwed=o=>{let w=o.mine||o.by||o.ask?o.what.replace(/^\p{Lu}(?=\p{Ll})/u,c=>c.toLowerCase()):o.what;if(o.ask)w=o.mine||o.by?t('answer {}',w):t('Answer {}',w);return o.mine?t('You: {}',w):o.by?t('{}: {}',o.by,w):w};
+const ibOwed=(o,w=o.what)=>o.mine?t('You: {}',o.ask?t('answer {}',w):w):o.by?t('{}: {}',o.by,o.ask?t('answer {}',w):w):o.ask?t('Answer {}',w):w;
 function ibRow(r){const mail=r.channel==='email',who=(r.who&&sender(r.who))||t('Unknown sender'),said=chatEmoji(r.what)||(mail?t('(no subject)'):''),what=r.owed?ibOwed(r.owed):r.mine?t('You: {}',said):said;
  return html`<div class="ib-item" data-ib-thread="${r.thread||r.id}"><button type="button" class="ib-row" data-ib-event="${r.id}"${r.reply?html` data-ib-reply`:''}><span class="ib-src">${personPic({name:who,profile:{photo:r.pic}})}<span class="icon">${markIco(sourceMark(r.kind,r.account))}</span></span><b class="ib-who" translate="no">${who}</b><span class="ib-what" translate="no">${what}</span><time class="ib-at">${ibAt(r.at)}</time></button>${ibOut(r)}</div>`}
 function ibLoad(cursor){const q=new URLSearchParams({cursor,show:ib.show,channel:ib.channel,area:ibArea()});
