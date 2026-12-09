@@ -22,6 +22,7 @@ import datetime as dt
 import hashlib
 import json
 import os
+import secrets
 import subprocess
 from pathlib import Path
 
@@ -38,11 +39,11 @@ DM1_HOURS, DM2_DAYS, EXPIRE_DAYS, CAP = 2, 3, 21, 20
 CHECK_MINUTES = 60   # how often pending invites are checked for an accept
 NOTE_MAX = 200       # the reader's limit on an invite note
 SCHEMA = '''
-CREATE TABLE IF NOT EXISTS linkedin_welcome(id INTEGER PRIMARY KEY CHECK(id=1),texts TEXT NOT NULL,cap INTEGER NOT NULL,source TEXT,
+CREATE TABLE IF NOT EXISTS linkedin_welcome(id INTEGER PRIMARY KEY CHECK(id=1),texts TEXT NOT NULL,cap INTEGER NOT NULL,source TEXT,account TEXT,
   revision INTEGER NOT NULL,approved INTEGER,state TEXT NOT NULL,why TEXT,updated_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS linkedin_welcome_people(id INTEGER PRIMARY KEY,slug TEXT NOT NULL UNIQUE,name TEXT NOT NULL,first_name TEXT,
   source TEXT,step TEXT NOT NULL,state TEXT NOT NULL,due_at TEXT NOT NULL,started_at TEXT NOT NULL,invited_at TEXT,accepted_at TEXT,
-  conversation TEXT,member TEXT,why TEXT,updated_at TEXT NOT NULL);
+  conversation TEXT,member TEXT,token TEXT,why TEXT,updated_at TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS linkedin_welcome_due ON linkedin_welcome_people(state,due_at);
 CREATE TABLE IF NOT EXISTS linkedin_welcome_steps(id INTEGER PRIMARY KEY,person_id INTEGER NOT NULL,step TEXT NOT NULL,at TEXT NOT NULL,
   outcome TEXT NOT NULL,why TEXT,text TEXT,revision INTEGER,send_id TEXT)'''
@@ -69,19 +70,23 @@ def _at(value):
 # ------------------------------------------------------------------ the owner's settings
 
 def settings(db):
-    """The sequence as stored: {'texts': {invite, dm1, dm2}, 'cap', 'source', 'revision', 'approved', 'state', 'why'}.
+    """The sequence as stored: {'texts': {invite, dm1, dm2}, 'cap', 'source', 'account', 'revision', 'approved', 'state',
+    'why'}. account: the LinkedIn account it sends from, pinned when approved.
     state: off (never turned on, or stopped), on, or paused (by the owner, a change, or a pause reason in why)."""
     ensure(db)
     r = db.execute('SELECT * FROM linkedin_welcome WHERE id=1').fetchone()
     if not r:
-        return {'texts': {'invite': '', 'dm1': '', 'dm2': ''}, 'cap': CAP, 'source': None, 'revision': 0, 'approved': None, 'state': 'off', 'why': None}
-    return {'texts': json.loads(r['texts']), 'cap': r['cap'], 'source': r['source'], 'revision': r['revision'], 'approved': r['approved'],
+        return {'texts': {'invite': '', 'dm1': '', 'dm2': ''}, 'cap': CAP, 'source': None, 'account': None, 'revision': 0, 'approved': None,
+                'state': 'off', 'why': None}
+    return {'texts': json.loads(r['texts']), 'cap': r['cap'], 'source': r['source'], 'account': r['account'], 'revision': r['revision'],
+            'approved': r['approved'],
             'state': r['state'], 'why': r['why']}
 
 
 def _put(db, s, at):
-    db.execute('INSERT OR REPLACE INTO linkedin_welcome(id,texts,cap,source,revision,approved,state,why,updated_at) VALUES(1,?,?,?,?,?,?,?,?)',
-               (json.dumps(s['texts'], ensure_ascii=False, sort_keys=True), s['cap'], s['source'], s['revision'], s['approved'], s['state'], s['why'], at))
+    db.execute('INSERT OR REPLACE INTO linkedin_welcome(id,texts,cap,source,account,revision,approved,state,why,updated_at) VALUES(1,?,?,?,?,?,?,?,?,?)',
+               (json.dumps(s['texts'], ensure_ascii=False, sort_keys=True), s['cap'], s['source'], s.get('account'), s['revision'], s['approved'],
+                s['state'], s['why'], at))
 
 
 def fill(text, first_name):
@@ -112,15 +117,16 @@ def save(db, texts, cap, source, at=None):
     return s
 
 
-def approve(db, revision, at=None):
-    """Approve and turn on exactly the revision the owner saw. A hash of what was approved goes with the answer."""
+def approve(db, revision, at=None, account=None):
+    """Approve and turn on exactly the revision the owner saw, sending from this LinkedIn account (its id; None keeps
+    the one approved before). A hash of what was approved goes with the answer."""
     s = settings(db)
     if revision != s['revision']:
         raise ValueError('These texts changed since you looked. Check them again.')
     why = problem(s['texts'], s['cap'])
     if why:
         raise ValueError(why)
-    s.update(approved=s['revision'], state='on', why=None)
+    s.update(approved=s['revision'], state='on', why=None, account=account or s['account'])
     _put(db, s, at or now_iso())
     return hashlib.sha256(json.dumps([s['texts'], s['cap'], s['source']], sort_keys=True).encode()).hexdigest()
 
@@ -179,8 +185,9 @@ def add(db, name, slug, source, at=None):
     ensure(db)
     if db.execute('SELECT 1 FROM linkedin_welcome_people WHERE slug=?', (slug.casefold(),)).fetchone():
         return 'exists'
-    db.execute("INSERT INTO linkedin_welcome_people(slug,name,source,step,state,due_at,started_at,updated_at) VALUES(?,?,?,'invite','waiting',?,?,?)",
-               (slug.casefold(), ' '.join(str(name).split())[:200], source, at, at, at))
+    # token: the root of their send ids, random, so a later person never gets the send id of one deleted before
+    db.execute("INSERT INTO linkedin_welcome_people(slug,name,source,token,step,state,due_at,started_at,updated_at) "
+               "VALUES(?,?,?,?,'invite','waiting',?,?,?)", (slug.casefold(), ' '.join(str(name).split())[:200], source, secrets.token_hex(8), at, at, at))
     return 'added'
 
 
@@ -286,15 +293,17 @@ class Reader:
         return r.returncode, out if isinstance(out, dict) else None, r.stderr.lower()
 
 
-def account(config):
+def account(config, pinned=None):
+    """The LinkedIn account it can send from: the pinned one when given (None when that one is gone), else the first."""
     return next((a for a in (config or {}).get('accounts') or () if a.get('service') == 'linkedin'
-                 and a.get('transport', 'linkedin-inbox') == 'linkedin-inbox' and not a.get('shared')), None)
+                 and a.get('transport', 'linkedin-inbox') == 'linkedin-inbox' and not a.get('shared')
+                 and (pinned is None or a.get('id') == pinned)), None)
 
 
 def trouble(code, out, err):
     """What a reader run's failure means for the whole sequence: 'busy' (the browser is in use: next time), a pause
     reason (PAUSES), or None (only about this person)."""
-    if code == 2 and 'busy' in err:
+    if code == 124 or code == 2 and any(w in err for w in ('busy', 'could not claim the browser lease', 'did not answer in time')):
         return 'busy'
     said = (out or {}).get('error')
     if 'signed out' in err or said == 'signed-out':
@@ -311,9 +320,10 @@ def step(connect, config, reader=None, current=None):
     hourly each), then at most one write: the person due first. Returns what it did, for the service log."""
     at = _at(current or now_iso()).astimezone(dt.timezone.utc).isoformat()  # one form, so stored times compare as text
     here = _at(at).astimezone(local_tz())
-    li = account(config)
     with connect() as db:
         ensure(db)
+        s = settings(db)
+        li = account(config, s['account']) if s['account'] else None  # only the account approved: none, when it changed
         why = running(db, config) or (None if li else 'no-account')
         if not why and abilities.refuse(config, li['id']):
             pause(db, 'off', at)
@@ -322,7 +332,6 @@ def step(connect, config, reader=None, current=None):
             return {'wait': why}
         if not (is_work_day(here) and in_hours(here)):
             return {'wait': 'hours'}
-        s = settings(db)
         for r in db.execute("SELECT id FROM linkedin_welcome_people WHERE state='waiting' AND source IS NOT ?", (s['source'],)).fetchall():
             _end(db, r['id'], 'stopped', 'source', at)  # only people added through the approved key are sent anything
         waiting = db.execute("SELECT * FROM linkedin_welcome_people WHERE state='waiting'").fetchall()
@@ -334,7 +343,7 @@ def step(connect, config, reader=None, current=None):
         return did
     with connect() as db:
         due = "SELECT * FROM linkedin_welcome_people WHERE state='waiting' AND step IN ({}) AND due_at<=? ORDER BY due_at,id LIMIT 1"
-        day = here.replace(hour=0, minute=0, second=0, microsecond=0).isoformat()
+        day = here.replace(hour=0, minute=0, second=0, microsecond=0).astimezone(dt.timezone.utc).isoformat()  # the local date, as stored
         invited = db.execute("SELECT COUNT(*) FROM linkedin_welcome_steps WHERE step='invite' AND outcome IN ('sent','uncertain','dry-run') "
                              'AND at>=?', (day,)).fetchone()[0]
         row = db.execute(due.format("'invite','dm1','dm2'" if invited < s['cap'] else "'dm1','dm2'"), (at,)).fetchone()
@@ -344,12 +353,14 @@ def step(connect, config, reader=None, current=None):
     if not row:
         return did
     def still():
-        """Right before the write, read again: still on, the same approval and source, Careful off, in hours, and this
+        """Right before the write, read again: still on, the same approval, source and account, that account's Can do
+        things still on, Careful off, in hours, and this
         person still waiting at this step. Pause, Stop, an edit or Delete permanently during the reads before wins."""
         now = _at(now_iso()).astimezone(local_tz()) if current is None else here
         with connect() as db:
             fresh, person = settings(db), db.execute('SELECT state,step,source FROM linkedin_welcome_people WHERE id=?', (row['id'],)).fetchone()
             return not running(db, config) and fresh['approved'] == s['approved'] and fresh['source'] == s['source'] \
+                and fresh['account'] == s['account'] and not abilities.refuse(config, li['id']) \
                 and is_work_day(now) and in_hours(now) and person is not None and person['state'] == 'waiting' \
                 and person['step'] == row['step'] and person['source'] == s['source']
     write = invite if row['step'] == 'invite' else message
@@ -394,7 +405,7 @@ def _send_id(db, row):
     """welcome:<person>:<step>:<try>. A new try only follows a definite refusal (nothing went out) after a pause the
     owner ended; an unclear one never gets another."""
     tries = db.execute('SELECT COUNT(*) FROM linkedin_welcome_steps WHERE person_id=? AND step=?', (row['id'], row['step'])).fetchone()[0]
-    return f"welcome:{row['id']}:{row['step']}:{tries}"
+    return f"welcome:{row['token'] or row['id']}:{row['step']}:{tries}"
 
 
 def _failed(connect, row, code, out, err, at):
@@ -438,9 +449,15 @@ def invite(connect, reader, row, s, at, still=lambda: True):
     with connect() as db:
         if sent:
             _log(db, row['id'], 'invite', sent, at, out.get('reason') or out.get('error'), note, s['approved'], send_id)
-        if sent in ('sent', 'dry-run', 'uncertain'):
+        if sent == 'dry-run':  # a preview only: the person stays at this step, looked at again tomorrow
+            _move(db, row['id'], row['step'], (_at(at) + dt.timedelta(days=1)).isoformat(), at)
+            return {'dry-run': row['id']}
+        if sent in ('sent', 'uncertain'):
             # An unclear invite is never sent again: if it went, their accept still shows; if not, it expires.
             _move(db, row['id'], 'accept', (_at(at) + dt.timedelta(minutes=CHECK_MINUTES)).isoformat(), at, invited_at=at)
+            why = trouble(code, out, err) if sent == 'uncertain' else None
+            if why in PAUSES:  # e.g. a security check came with it: nothing more goes out until the owner looks
+                pause(db, why, at)
             return {'invited': row['id'], 'outcome': sent}
         if sent == 'skipped':
             _end(db, row['id'], 'stopped', out.get('reason') or 'already-invited', at)
@@ -448,7 +465,25 @@ def invite(connect, reader, row, s, at, still=lambda: True):
     return _failed(connect, row, code, out, err, at)
 
 
+def theirs(p, m):
+    """A message LinkedIn shows (the reader's sync) is this person writing since they were added: in the conversation
+    the first message went into, or a one-to-one conversation from someone of their name."""
+    started = int(_at(p['started_at']).timestamp() * 1000)
+    return (isinstance(m, dict) and m.get('fromMe') is False and not m.get('group') and isinstance(m.get('at'), int)
+            and m['at'] >= started and bool(p['conversation'] and m.get('conversation') == p['conversation'] or folded(m.get('from')) == folded(p['name'])))
+
+
 def message(connect, reader, row, s, at, still=lambda: True):
+    # what they wrote since they were added, read fresh on the account it sends from: a reply stops it, and a read
+    # that doesn't complete means no message now
+    code, out, err = reader('sync', '--since', str(int(_at(row['started_at']).timestamp() * 1000)), '--state', '{}')
+    if code or not isinstance((out or {}).get('messages'), list):
+        why = trouble(code, out, err)
+        return _paused(connect, why, at) if why in PAUSES else {'wait': 'busy'}
+    if any(theirs(row, m) for m in out['messages']):
+        with connect() as db:
+            _end(db, row['id'], 'stopped', 'replied', at)
+        return {'stopped': row['id'], 'why': 'replied'}
     text = fill(s['texts'][row['step']], row['first_name'])
     with connect() as db:
         send_id = _send_id(db, row)
@@ -469,7 +504,10 @@ def message(connect, reader, row, s, at, still=lambda: True):
     with connect() as db:
         if sent:
             _log(db, row['id'], row['step'], sent, at, out.get('error'), text, s['approved'], send_id)
-        if sent in ('sent', 'dry-run'):
+        if sent == 'dry-run':  # a preview only: the person stays at this step, looked at again tomorrow
+            _move(db, row['id'], row['step'], (_at(at) + dt.timedelta(days=1)).isoformat(), at)
+            return {'dry-run': row['id']}
+        if sent == 'sent':
             if row['step'] == 'dm2':
                 db.execute("UPDATE linkedin_welcome_people SET state='done',why=NULL,updated_at=? WHERE id=?", (at, row['id']))
                 _log(db, row['id'], 'end', 'done', at)

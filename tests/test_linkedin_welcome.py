@@ -25,7 +25,7 @@ TUESDAY = dt.datetime(2026, 12, 8, 9, 0, tzinfo=dt.timezone.utc)  # 10:00 in Bru
 class FakeReader:
     """LinkedIn as the reader answers it: a profile per slug, who is connected, and what each write gets back."""
     def __init__(self):
-        self.calls, self.profiles, self.connected, self.answers = [], {}, {}, {}
+        self.calls, self.profiles, self.connected, self.answers, self.messages = [], {}, {}, {}, []
 
     def __call__(self, *args):
         self.calls.append(args)
@@ -36,6 +36,8 @@ class FakeReader:
         if cmd == 'invite' and '--yes' not in args:
             p = self.profiles.get(args[2])
             return (0, {'preview': p}, '') if p else (2, None, 'linkedin-inbox: no linkedin profile matches "x"')
+        if cmd == 'sync':  # what LinkedIn shows since then, as the reader's sync gives it
+            return (0, {'messages': self.messages, 'state': {}}, '') if 'sync' not in self.answers else self.answers['sync']
         if cmd == 'send' and '--yes' not in args and args[1] == '--profile':  # the reader's send preview, as its JS shapes it
             p = self.profiles.get(args[2])
             return (0, {'preview': {'recipientUrn': p['member'], 'name': p['name']}}, '') if p else (2, None, 'linkedin-inbox: no recipient matches')
@@ -60,11 +62,14 @@ class Welcome(unittest.TestCase):
                                                'relationship': None}
         with self.store.connect() as db:
             lw.save(db, TEXTS, 20, 'ai:zap', TUESDAY.isoformat())
-            lw.approve(db, lw.settings(db)['revision'], TUESDAY.isoformat())
+            lw.approve(db, lw.settings(db)['revision'], TUESDAY.isoformat(), account='li')
             self.assertEqual(lw.add(db, 'Ada Example', 'ada-example', 'ai:zap', TUESDAY.isoformat()), 'added')
 
     def step(self, at, config=CONFIG):
         return lw.step(self.store.connect, config, self.reader, at.isoformat())
+
+    def sid(self, n):
+        return f"welcome:{self.person()['token']}:invite:{n}"
 
     def person(self):
         with self.store.connect() as db:
@@ -73,7 +78,7 @@ class Welcome(unittest.TestCase):
     def test_the_whole_sequence_with_only_the_approved_texts(self):
         self.assertEqual(self.step(TUESDAY)['invited'], 1)
         self.assertEqual(self.reader.writes()[0], ('invite', '--profile', 'ada-example', '--note', 'Hi Ada, saw you tried our app. Happy to connect!',
-                                                    '--send-id', 'welcome:1:invite:0', '--yes', '--json'))
+                                                    '--send-id', self.sid(0), '--yes', '--json'))
         self.assertEqual(self.step(TUESDAY + dt.timedelta(minutes=30)), {})  # the accept check waits an hour
         self.assertEqual(self.step(TUESDAY + dt.timedelta(hours=1))['accepted'], 0)
         accepted = TUESDAY + dt.timedelta(hours=1, minutes=30)
@@ -183,6 +188,79 @@ class Welcome(unittest.TestCase):
             self.assertEqual(db.execute("SELECT text FROM linkedin_welcome_steps WHERE step='invite'").fetchone()[0],
                              'Hi Ada, saw you tried our app. Happy to connect!')
 
+    def test_the_approved_account_only_and_its_can_do_things_at_the_last_check(self):
+        other = {**CONFIG, 'accounts': [{**ACCOUNT, 'id': 'li-2'}]}
+        self.assertEqual(self.step(TUESDAY, other), {'wait': 'no-account'})  # another account than the one approved
+        fake, calls = self.reader, []
+
+        def meanwhile(*args):  # Can do things goes off while the reader reads the profile
+            calls.append(args)
+            if args[0] == 'invite' and '--yes' not in args:
+                refuse.return_value = True
+            return fake(*args)
+        with patch.object(lw.abilities, 'refuse', return_value=False) as refuse:
+            self.assertEqual(lw.step(self.store.connect, CONFIG, meanwhile, TUESDAY.isoformat()), {'wait': 'changed'})
+        self.assertEqual([c for c in calls if '--yes' in c], [])
+
+    def accepted(self):
+        self.step(TUESDAY)
+        self.reader.connected['ada-example'] = {'connected': True}
+        self.step(TUESDAY + dt.timedelta(hours=1))
+
+    def test_a_reply_read_fresh_before_a_message_stops_it(self):
+        self.accepted()
+        self.reader.messages = [{'urn': 'urn:li:msg_message:1', 'conversation': 'urn:li:msg_conversation:X', 'fromMe': False,
+                                 'from': 'Ada Example', 'at': int((TUESDAY + dt.timedelta(hours=2)).timestamp() * 1000)}]
+        self.assertEqual(self.step(TUESDAY + dt.timedelta(hours=4))['why'], 'replied')
+        self.assertEqual(len(self.reader.writes()), 1)  # only the invite
+
+    def test_a_reply_check_that_fails_sends_nothing_and_waits(self):
+        self.accepted()
+        self.reader.answers['sync'] = (2, None, 'linkedin-inbox: the browser did not answer in time; try again')
+        self.assertEqual(self.step(TUESDAY + dt.timedelta(hours=4))['wait'], 'busy')
+        self.assertEqual(len(self.reader.writes()), 1)
+        with self.store.connect() as db:
+            self.assertEqual(lw.settings(db)['state'], 'on')
+
+    def test_a_send_id_is_never_reused_after_a_person_is_deleted(self):
+        self.step(TUESDAY)
+        first = self.reader.writes()[0][6]
+        with self.store.connect() as db:
+            db.execute('DELETE FROM linkedin_welcome_steps')
+            db.execute('DELETE FROM linkedin_welcome_people')
+            lw.add(db, 'Ada Example', 'ada-example', 'ai:zap', TUESDAY.isoformat())
+        self.step(TUESDAY + dt.timedelta(minutes=10))
+        self.assertNotEqual(self.reader.writes()[1][6], first)
+
+    def test_a_dry_run_only_previews(self):
+        self.reader.answers['invite'] = (0, {'sent': 'dry-run'}, '')
+        self.assertEqual(self.step(TUESDAY, {**CONFIG, 'linkedin_welcome_dry_run': True})['dry-run'], 1)
+        self.assertEqual((self.person()['step'], self.person()['state'], self.person()['invited_at']), ('invite', 'waiting', None))
+
+    def test_the_cap_counts_by_the_local_date(self):
+        early = dt.datetime(2026, 12, 7, 23, 30, tzinfo=dt.timezone.utc)  # 00:30 on Tuesday in Brussels: Monday in UTC
+        with self.store.connect() as db:
+            lw.save(db, TEXTS, 1, 'ai:zap')
+            lw.approve(db, lw.settings(db)['revision'])
+            lw.add(db, 'Bo Sample', 'bo-sample', 'ai:zap', (early - dt.timedelta(hours=1)).isoformat())  # due then; Ada only later
+        self.reader.profiles['bo-sample'] = {'slug': 'bo-sample', 'member': 'urn:li:fsd_profile:BO', 'first': 'Bo', 'name': 'Bo Sample', 'relationship': None}
+        with patch.object(lw, 'in_hours', return_value=True):
+            self.assertEqual(self.step(early)['invited'], 2)  # Bo
+        self.assertNotIn('invited', self.step(TUESDAY))  # the same Brussels day: the cap of one is used
+        self.assertEqual(len(self.reader.writes()), 1)
+
+    def test_contention_waits_and_an_unclear_invite_with_a_security_check_pauses(self):
+        self.reader.profiles['ada-example']['relationship'] = None
+        busy = (2, None, 'linkedin-inbox: could not claim the browser lease: held')
+        self.reader.answers['invite'] = busy
+        self.assertEqual(self.step(TUESDAY), {'wait': 'busy'})
+        with self.store.connect() as db:
+            self.assertEqual(lw.settings(db)['state'], 'on')
+        self.reader.answers['invite'] = (4, {'sent': 'uncertain', 'error': 'security-check'}, '')
+        self.assertEqual(self.step(TUESDAY)['outcome'], 'uncertain')
+        with self.store.connect() as db:
+            self.assertEqual((lw.settings(db)['state'], lw.settings(db)['why']), ('paused', 'security-check'))
+
     def test_a_shared_first_name_is_not_the_same_person(self):
         self.assertFalse(lw.same_person('Ada Example', 'Ada Lovelace'))
         self.assertTrue(lw.same_person('Ada Example', 'Dr. Ada M. Example'))
@@ -257,7 +335,7 @@ class Welcome(unittest.TestCase):
         with self.store.connect() as db:
             self.assertTrue(lw.resume(db))
         self.step(TUESDAY + dt.timedelta(minutes=20))
-        self.assertEqual(self.reader.writes()[-1][6], 'welcome:1:invite:0')  # nothing was logged, so the same send id
+        self.assertEqual(self.reader.writes()[-1][6], self.sid(0))  # nothing was logged, so the same send id
 
     def test_a_limit_pauses_and_the_next_try_has_a_new_send_id(self):
         self.reader.answers['invite'] = (4, {'sent': 'failed', 'status': 429, 'error': 'limit'}, '')
@@ -266,7 +344,7 @@ class Welcome(unittest.TestCase):
         with self.store.connect() as db:
             lw.resume(db)
         self.step(TUESDAY + dt.timedelta(days=1))
-        self.assertEqual([w[6] for w in self.reader.writes()], ['welcome:1:invite:0', 'welcome:1:invite:1'])
+        self.assertEqual([w[6] for w in self.reader.writes()], [self.sid(0), self.sid(1)])
 
     def test_an_unclear_invite_is_never_sent_again(self):
         self.reader.answers['invite'] = (4, {'sent': 'uncertain'}, '')
