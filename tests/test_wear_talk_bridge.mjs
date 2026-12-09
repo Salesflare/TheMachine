@@ -189,9 +189,11 @@ try {
   assert.equal(sendRes.status, 'queued');
   await page.waitForFunction(() => window.__watchEvents.some(e => e.type === 'state' && e.undo?.kind === 'undo' && e.undo.label.includes('Dana')));
 
-  // Watch taps Undo button
+  // Watch taps Undo button: the bar says undone at once, talk_undo reaches the server a moment later (its answer: recorded)
+  const undoAnswered = page.waitForResponse(r => r.url().endsWith('/api/action') && /"talk_undo"/.test(r.request().postData() || ''));
   await page.evaluate(() => __fromWatch({op: 'undo'}));
   await page.waitForFunction(() => window.__watchEvents.some(e => e.type === 'state' && e.undo?.kind === 'undone'));
+  await undoAnswered;
   assert.ok(actions.some(a => a.action === 'talk_undo' && a.args.approval_id === 'voice:1'), 'watch Undo must invoke talk_undo');
 
   // Do it on B and report a bug
