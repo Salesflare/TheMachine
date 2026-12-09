@@ -74,7 +74,7 @@ def forwarded(view, own):
     head = [i18n.t('From: {}', who),
             i18n.t('Date: {}', f"{when:%a}, {when:%b} {when.day}, {when.year} at {when:%H:%M}"),
             i18n.t('Subject: {}', ' '.join(str(view.get('title') or '').split())[:300]),
-            i18n.t('To: {}', ' '.join(str(view.get('to') or '').split())[:300])]
+            i18n.t('To: {}', ' '.join(', '.join(mail_senders.recipients(view.get('to'))).split())[:300])]
     return {'wrote': '---------- ' + i18n.t('Forwarded message') + ' ---------', 'text': said(view)[0],
             'forward': [x[:1000] for x in head if not x.endswith(': ')]}
 
