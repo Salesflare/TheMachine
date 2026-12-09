@@ -299,7 +299,8 @@ const CHIP_ICON={person:'<svg class="ci" viewBox="0 0 24 24" aria-hidden="true">
 // Photos only as saved on this Machine; logos also as an https link, with no referrer, asked with CORS so its pixels can
 // be checked and asked again without when the host refuses that.
 const LOGO_URL=/^https:\/\/[^\s"'<>\\]+$/,PHOTO_URL=/^api\/person-photo\?p=[0-9a-f]{32}$/;
-const initials=name=>{const w=String(name||'').trim().split(/\s+/).filter(x=>/^\p{L}/u.test(x));return((w[0]?.[0]||'?')+(w.length>1?w.at(-1)[0]:'')).toUpperCase()};
+// A channel (#general: Slack, Teams, Discord) gets its # in the circle, set as the letters are; a name without letters gets ?
+const initials=name=>{const s=String(name||'').trim(),w=s.split(/\s+/).filter(x=>/^\p{L}/u.test(x));return s[0]==='#'?'#':((w[0]?.[0]||'?')+(w.length>1?w.at(-1)[0]:'')).toUpperCase()};
 const picImg=(u,px,cors)=>html`<img src="${u}" alt="" width="${px}" height="${px}" loading="lazy" decoding="async" referrerpolicy="no-referrer"${cors?html` crossorigin="anonymous"`:''}>`;
 const personPic=(n,big,cls='')=>{const u=PHOTO_URL.test(n.profile?.photo||'')?n.profile.photo:'';return html`<span class="person-pic${big?' big':''}${cls}" data-i="${initials(n.name)}" aria-hidden="true">${u?picImg(u,big?44:26):''}</span>`};
 // Small, the site's own square icon comes before a looked-up logo (often a wide wordmark); big, the other way round.

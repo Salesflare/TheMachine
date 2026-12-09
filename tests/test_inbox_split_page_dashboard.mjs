@@ -32,6 +32,10 @@ Object.assign(rows[li],{state:'todo',todo:'e'.repeat(16),title:'Send Sam the pil
 const TODOS={intercom:['todo','Answer Dana about switching plans'],slack:['done','Send Rae the launch notes'],teams:['todo','Go through Kai\'s notes in the doc'],
  telegram:['todo','Bring the projector to the booth'],email:['done','Confirm the booth quote']};
 rows.forEach((r,i)=>{const t=TODOS[r.channel];if(t)Object.assign(r,{state:t[0],todo:(i+1).toString(16).repeat(16),title:t[1]})});
+// the Slack row is a channel (a place, titled by its name): its circle has the channel's #, never "?"
+const slackRow=rows.find(r=>r.channel==='slack');slackRow.who='#launch';
+// the email has no subject: its window's head is who it's with by name, never "Name <address>"
+data.reply[rows[mail].id].subject='';
 // a long email thread and a long chat; the WhatsApp one stays two lines
 const para='The venue moved the load-in to the morning, so the booth has to be up by nine. '.repeat(6);
 const at=(i,base)=>new Date(Date.parse(base)-(41-i)*60000).toISOString().replace('.000Z','+00:00');
@@ -152,6 +156,7 @@ try{
   await page.waitForFunction(n=>document.querySelectorAll('#ib-list .ib-item').length===n,rows.length,{timeout:8000});
   // no "Checked …" status or Check now beside the channels: messages come in by themselves
   assert.ok(!/Checked|Check now/.test(await page.locator('#conversations').innerText())&&!await page.locator('#conversations [data-check-now]').count(),'no check row');
+  assert.equal(await page.locator(`[data-ib-event="${slackRow.id}"] .person-pic`).getAttribute('data-i'),'#','a channel shows #');
   if(width<900){  // a phone: the page as before, the footer under the list, a tap opens the pushed screen
    assert.ok(await page.evaluate(()=>!document.querySelector('#conversations.ib-split')&&!document.documentElement.classList.contains('ib-wide')));
    assert.ok(await page.locator('.site-footer').isVisible(),'the footer stays on a phone');await shot('page-phone-list');
@@ -223,6 +228,7 @@ try{
   await tap(mail,'a long email thread');await win.locator('#send-thread .reply-last').waitFor();await still('the thread drawn');
   // the head as a chat's: their photo with the mail mark, the subject, "Email · who" or "Email · N people"
   assert.equal(await win.locator('#send-title .reply-av img').count(),1);
+  assert.equal(await win.locator('#send-title .reply-name').innerText(),'Mila Under','the name only, no address or escaped brackets');
   assert.match(await win.locator('#send-title .reply-sub').innerText(),/^Email · (\d+ people|\S.*)$/);
   // folded as Gmail's: the first, "N earlier messages", the last two, the newest open
   assert.equal(await win.locator('#send-thread .reply-near').count(),3);
