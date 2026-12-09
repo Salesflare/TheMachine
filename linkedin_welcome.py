@@ -24,6 +24,7 @@ import json
 import os
 import secrets
 import subprocess
+import sys
 from pathlib import Path
 
 import abilities
@@ -239,18 +240,65 @@ def whose(db, node_id):
 def forget(db, tied, names=()):
     """Delete permanently: the people the sequence has for this person (by profile, conversation or full name) go,
     with every step and text sent to them; a step still due goes with them, so nothing more is sent.
-    Returns how many people went."""
+    Returns the send ids of what was sent to them, for the reader's log to forget (forget_sends)."""
     if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='linkedin_welcome_people'").fetchone():
-        return 0
+        return []
     slugs, conversations = set(tied.get('slugs') or ()), set(tied.get('conversations') or ())
     # by name only when the Graph knew no LinkedIn profile or conversation of theirs: never someone else of that name
     wanted = set() if slugs or conversations else {tuple(folded(n)) for n in names if len(folded(n)) > 1}
     ids = [r['id'] for r in db.execute('SELECT id,slug,name,conversation FROM linkedin_welcome_people').fetchall()
            if r['slug'] in slugs or (r['conversation'] and r['conversation'] in conversations) or tuple(folded(r['name'])) in wanted]
+    sent = [r[0] for i in ids for r in db.execute('SELECT send_id FROM linkedin_welcome_steps WHERE person_id=? AND send_id IS NOT NULL', (i,))]
     for person_id in ids:
         db.execute('DELETE FROM linkedin_welcome_steps WHERE person_id=?', (person_id,))
         db.execute('DELETE FROM linkedin_welcome_people WHERE id=?', (person_id,))
-    return len(ids)
+    return sent
+
+
+SENDS_OWED = 'linkedin-sends'  # a Delete permanently owed to the reader's send log (graph_actions.forget_in_chats)
+
+
+def send_keys(tokens=(), slugs=(), names=()):
+    """What picks one person's sends in the reader's log: their send ids, their LinkedIn profiles, and their full names
+    (more than one word: never a first or last name alone). {(kind, value)}."""
+    return ({('token', str(t)) for t in tokens if t} | {('slug', str(s).casefold()) for s in slugs if s}
+            | {('name', ' '.join(folded(n))) for n in names if len(folded(n)) > 1})
+
+
+def owed_keys(salt, keys):
+    """The same keys as an owed deletion keeps them: salted hashes, never the name, profile or send id itself."""
+    return {f'{SENDS_OWED}:' + hashlib.sha256(f'{salt}|{kind}|{value}'.encode()).hexdigest() for kind, value in keys}
+
+
+def forget_sends(config, gone, keys=(), salt=None, owed=()):
+    """Delete permanently in the LinkedIn reader's own send log: every send with one of these keys (send_keys), or
+    with one of the owed ones (owed_keys with this salt, when a deletion is retried), or into a conversation the
+    Machine now keeps out (gone), keeps only when, its outcome and a salted id, so it is still never sent twice.
+    Returns how many sends were forgotten, or None when the reader couldn't be run or read its log (the deletion
+    owes it: graph_actions.forget_in_chats)."""
+    reader = str((config or {}).get('linkedin_inbox', READER))
+    program = [sys.executable, reader] if reader.endswith('.py') else [reader]  # no file runs by itself on Windows
+
+    def run(*args, given=None):
+        try:
+            r = subprocess.run([*program, *args], input=json.dumps(given) if given is not None else None, capture_output=True, text=True, timeout=60)
+            return json.loads(r.stdout) if r.returncode == 0 else None
+        except (OSError, ValueError, subprocess.TimeoutExpired):
+            return None
+
+    listed = run('send-people')
+    if not isinstance(listed, dict):
+        return None
+    keys, owed = set(keys), {o for o in owed if str(o).startswith(SENDS_OWED + ':')}
+
+    def theirs(s):
+        mine = send_keys([s['token']], s.get('slugs') or (), s.get('names') or ())
+        return bool(mine & keys or salt and owed_keys(salt, mine) & owed or any(gone('li:' + c) for c in s.get('conversations') or ()))
+    chosen = sorted(s['token'] for s in listed.get('sends') or () if isinstance(s, dict) and isinstance(s.get('token'), str) and theirs(s))
+    if not chosen:
+        return 0
+    done = run('forget-sends', given={'tokens': chosen})
+    return done.get('forgotten', 0) if isinstance(done, dict) else None
 
 
 def replied(db, rows):

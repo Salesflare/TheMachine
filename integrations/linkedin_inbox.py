@@ -17,6 +17,8 @@ conversation is marked as read. Reading never writes anything to LinkedIn.
   linkedin-inbox relationship --profile SLUG [--profile SLUG ...]  (JSON: connected yet?)
   linkedin-inbox verify-invite --send-id ID          (JSON: did that invite go out?)
   linkedin-inbox discover                           (refresh LinkedIn's query ids)
+  linkedin-inbox send-people                        (JSON: who each logged send went to)
+  linkedin-inbox forget-sends < {"tokens": [...]}   (Delete permanently: who and what go, the salted id stays)
 
 `send` and `invite` only preview the resolved recipient unless --yes is given. Only run them
 with --yes for a message or invite the owner explicitly approved. Every write is logged before
@@ -654,7 +656,7 @@ def log_send(entry):
 def send_entries():
     entries, damaged = [], False
     try:
-        for line in SENDS_LOG.read_text().splitlines():
+        for line in SENDS_LOG.read_text().split('\n'):  # only newlines: a text may hold other line separators
             if not line.strip(): continue
             try:
                 entry=json.loads(line)
@@ -665,14 +667,93 @@ def send_entries():
     return entries, damaged
 
 
+def token_hash(token):
+    """A send id as a forgotten entry keeps it: salted, so the log can't be matched against ids from elsewhere."""
+    import hashlib, secrets
+    salt_file = SENDS_LOG.parent / 'sends.salt'
+    if not salt_file.exists():
+        SENDS_LOG.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+        try:
+            fd = os.open(salt_file, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+            with os.fdopen(fd, 'w') as f:
+                f.write(secrets.token_hex(32))
+        except FileExistsError:
+            pass
+    return hashlib.sha256((salt_file.read_text().strip() + '\n' + str(token)).encode()).hexdigest()
+
+
+def entries_of(entries, token):
+    """The log entries of this send id, forgotten ones (only their salted id left) included."""
+    hashed = token_hash(token) if any('token_sha' in e for e in entries) else None
+    return [e for e in entries if e.get('token') == token or (hashed and e.get('token_sha') == hashed)]
+
+
 def prior_send(token):
     entries, damaged=send_entries()
-    for e in reversed(entries):
-        if e.get('token') == token and e.get('result') in ('sent', 'uncertain', 'intent'):
+    for e in reversed(entries_of(entries, token)):
+        if e.get('result') in ('sent', 'uncertain', 'intent'):
             return e
     if damaged and SENDS_LOG.exists():
         raise Fail('send history is unreadable or damaged; reconcile it before sending')
     return None
+
+
+def cmd_send_people(a):
+    # JSON: who each logged send went to, by send id, for Delete permanently to pick the ones to forget
+    try:
+        SENDS_LOG.read_bytes()
+    except FileNotFoundError:
+        pass  # nothing sent yet
+    except OSError as error:  # a log it can't read is never "nothing to forget"
+        raise Fail('could not read the send log: ' + type(error).__name__)
+    sends = {}
+    for e in send_entries()[0]:
+        if 'token' not in e:
+            continue
+        to, s = e.get('to') if isinstance(e.get('to'), dict) else {}, sends.setdefault(e['token'], {'names': set(), 'conversations': set(), 'slugs': set()})
+        s['names'] |= {n.strip() for n in str(to.get('name') or '').split(',') if n.strip()}
+        s['conversations'] |= {str(c) for c in (to.get('conversationUrn'), e.get('conversation')) if c}
+        s['slugs'] |= {str(to['slug']).casefold()} if to.get('slug') else set()
+    print(json.dumps({'sends': [{'token': t, **{k: sorted(v) for k, v in s.items()}} for t, s in sends.items()]}, ensure_ascii=False))
+
+
+def cmd_forget_sends(a):
+    # Delete permanently: the entries of these send ids (stdin: {"tokens": [...]}) keep only when, the outcome and
+    # the salted id, so a send id already used is still never sent again; who it went to and the text go.
+    try:
+        given = json.loads(sys.stdin.read() or '{}')
+    except ValueError:
+        given = None
+    if not isinstance(given, dict) or not isinstance(given.get('tokens'), list) or not all(isinstance(t, str) and t for t in given['tokens']):
+        raise Fail('give {"tokens": [send ids]} on stdin')
+    tokens = set(given['tokens'])
+    SENDS_LOG.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    with (SENDS_LOG.parent / 'send.lock').open('a') as lock:
+        portable.lock(lock)
+        try:
+            lines = [line for line in SENDS_LOG.read_text().split('\n') if line.strip()]  # only newlines, as send_entries
+        except FileNotFoundError:
+            lines = []
+        out, n = [], 0
+        for line in lines:
+            try:
+                e = json.loads(line)
+            except ValueError:
+                e = None
+            if isinstance(e, dict) and e.get('token') in tokens:
+                e, n = {k: v for k, v in {'at': e.get('at'), 'token_sha': token_hash(e['token']), 'kind': e.get('kind'),
+                                           'result': e.get('result'), 'forgotten': True}.items() if v is not None}, n + 1
+                line = json.dumps(e)
+            out.append(line)
+        if n:
+            temp = SENDS_LOG.with_name(SENDS_LOG.name + '.forget')
+            fd = os.open(temp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+            with os.fdopen(fd, 'w') as f:
+                f.write(''.join(line + '\n' for line in out))
+                f.flush()
+                os.fsync(f.fileno())
+            os.replace(temp, SENDS_LOG)
+    print(json.dumps({'forgotten': n}))
 
 
 def cmd_send(a):
@@ -774,7 +855,7 @@ def cmd_connections(a):
 def cmd_verify(a):
     # Was an earlier send (by token) delivered? The send log first, then the conversation itself.
     entries, damaged=send_entries()
-    mine = [e for e in entries if e.get('token') == a.token]
+    mine = entries_of(entries, a.token)
     done = next((e for e in reversed(mine) if e.get('result') == 'sent'), None)
     if done:
         print(json.dumps({'found': True, 'message': done.get('message'), 'via': 'log'}))
@@ -882,7 +963,7 @@ def cmd_relationship(a):
 def cmd_verify_invite(a):
     # Did an earlier invite (by token) go out? The log first; for an unclear one, whether they are connected now.
     entries, damaged = send_entries()
-    mine = [e for e in entries if e.get('token') == a.token]
+    mine = entries_of(entries, a.token)
     done = next((e for e in reversed(mine) if e.get('result') in ('sent', 'skipped')), None)
     if done:
         print(json.dumps({'found': True, 'result': done['result'], 'reason': done.get('reason'), 'via': 'log'}))
@@ -974,6 +1055,10 @@ def main():
     p.set_defaults(fn=cmd_verify_invite)
     p = sub.add_parser('discover', help='refresh LinkedIn query ids after LinkedIn changes them')
     p.set_defaults(fn=cmd_discover)
+    p = sub.add_parser('send-people', help='JSON: who each logged send went to, by send id (no texts)')
+    p.set_defaults(fn=cmd_send_people)
+    p = sub.add_parser('forget-sends', help='Delete permanently: keep only when, outcome and a salted id of these sends (stdin JSON)')
+    p.set_defaults(fn=cmd_forget_sends)
     a = ap.parse_args()
     try:
         a.fn(a)
