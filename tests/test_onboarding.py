@@ -760,13 +760,29 @@ elif args[:2] == ["api", "call"]:
         self.assertEqual(onboarding.print_doctor(results, ui), 1)
         self.assertIn('fix: assistant connect whatsapp', ui.text())
 
-    def test_doctor_says_a_custom_domain_needs_its_proxy_key(self):
-        # Without tailnet_proxy_key the service ignores the peer address your own Caddy passes: it refuses everyone
-        config = self.config(EXAMPLE['work-gmail'])
-        for host, key, warned in (('box.example.ts.net', None, False), ('my.example.com', None, True), ('my.example.com', 'k' * 64, False)):
-            onboarding.write_private(self.path, json.dumps({**config, 'dashboard_host': host, **({'tailnet_proxy_key': key} if key else {})}))
-            text = '\n'.join(t for _, t, _ in onboarding.doctor(self.path))
-            self.assertEqual('tailnet_proxy_key' in text, warned, host)
+    def test_doctor_checks_your_own_caddy_apart_from_serve(self):
+        # Every host Serve doesn't hold (a custom domain, an alias, the ts.net name on :443): answers, lets you in, has its key
+        from machine.upkeep import serve_heal
+        from machine.web import serving
+        config = {**self.config(EXAMPLE['work-gmail']), 'dashboard_host': 'box.example.ts.net:8443', 'dashboard_aliases': ['box.example.ts.net', 'my.example.com']}
+        onboarding.write_private(self.path, json.dumps(config))
+        key = Path(config['database']).parent / serving.PROXY_KEY_NAME
+        def lines(codes):
+            serving._PROXY_KEY.clear()
+            with mock.patch.object(serve_heal, 'status', return_value={'Web': {'box.example.ts.net:8443': {}}}), \
+                    mock.patch('machine.web.serving.answer', side_effect=lambda url: codes.get(url.split('/')[2])):
+                return '\n'.join(f'{m} {t}' for m, t, _ in onboarding.doctor(self.path) if t.startswith(('box.example', 'my.example')))
+        text = lines({'box.example.ts.net': 200, 'my.example.com': 403})
+        self.assertNotIn('box.example.ts.net:8443', text)
+        self.assertIn('✓ box.example.ts.net answers', text)
+        self.assertIn("! my.example.com answers, but with 403: it doesn't let you in", text)
+        self.assertEqual(text.count('without its key'), 2)
+        text = lines({'box.example.ts.net': 200})
+        self.assertIn("! my.example.com doesn't answer", text)
+        onboarding.write_private(key, 'k' * 64)
+        self.assertNotIn('without its key', lines({'box.example.ts.net': 200, 'my.example.com': 200}))
+        onboarding.write_private(self.path, json.dumps({**config, 'manage_url': 'https://example.test/m'}))
+        self.assertEqual(lines({}), '')
 
     def test_doctor_checks_the_telegram_bot_and_the_gateway_unit(self):
         (self.home / '.openclaw').mkdir()

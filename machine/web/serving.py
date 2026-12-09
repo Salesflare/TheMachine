@@ -57,6 +57,57 @@ def tailnet_login(ip):
     return login
 
 
+PROXY_KEY_NAME = 'tailnet-proxy-key'
+_PROXY_KEY = {}
+# When a request last came in through your own Caddy before it sent a key (handler.py caddy_peer): Needs you says so
+older_caddy = {'at': 0.0}
+
+
+def proxy_key(config):
+    """The key your own Caddy proves itself with in X-Tailnet-Proxy: data/tailnet-proxy-key, a key of this Machine's
+    own that no export or import carries (moving.py). '' while there is none. Read at most every 10 seconds."""
+    hit = _PROXY_KEY.get('key')
+    if hit and hit[0] > time.monotonic():
+        return hit[1]
+    try:
+        from pathlib import Path
+        key = (Path(config['database']).expanduser().parent / PROXY_KEY_NAME).read_text().strip()
+    except (KeyError, OSError, TypeError, UnicodeDecodeError):
+        key = ''
+    _PROXY_KEY['key'] = (time.monotonic() + 10, key)
+    return key
+
+
+def answer(url):
+    """The HTTP status this address answers with (a refusal too), or None when nothing answers."""
+    import urllib.error
+    import urllib.request
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url, method='HEAD'), timeout=5) as response:
+            return response.status
+    except urllib.error.HTTPError as error:
+        return error.code
+    except (OSError, ValueError):
+        return None
+
+
+def own_proxy_checks(config, held, data):
+    """The doctor's lines for your own proxy (Caddy) on each dashboard host and alias Serve doesn't hold (`held`: Serve's
+    Web hosts): whether it answers, whether it lets you in, and whether it has its key. Reachability and
+    authentication are separate lines."""
+    from machine.dashboard_link import dashboard_link
+    held = {h.removesuffix(':443') for h in held}
+    for host in [h for h in dashboard_hosts(config) if h and h.removesuffix(':443') not in held]:
+        if (code := answer(dashboard_link({**config, 'dashboard_host': host}))) is None:
+            yield '!', f'{host} doesn\'t answer (your own proxy, not Serve)', 'check Caddy: deploy/Caddyfile'
+            continue
+        yield ('✓' if code < 400 else '!', f'{host} answers' + ('' if code < 400 else f', but with {code}: it doesn\'t let you in'),
+               '' if code < 400 else 'tailscale_owner in config.json, and Caddy\'s X-Tailnet-Client (deploy/Caddyfile)')
+        if not proxy_key(config):
+            yield ('!', f'{host} works through your own Caddy without its key: set one so only your Caddy can vouch for you',
+                   f'TAILNET_PROXY_KEY in Caddy\'s environment, restart Caddy, then the same value in {data / PROXY_KEY_NAME} (docs/operations.md)')
+
+
 def dashboard_csrf(token, owner):
     """The dashboard's CSRF token: the same for every page of this owner on this Machine."""
     return hmac.new(token.encode(), owner.encode(), hashlib.sha256).hexdigest()

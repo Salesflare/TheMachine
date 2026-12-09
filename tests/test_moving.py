@@ -35,7 +35,7 @@ class Moving(unittest.TestCase):
         db.close()
         for name, text in (('slack.env', 'SLACK_TOKEN=xoxb-example\n'), ('owner-token', 'owner-example'),
                            ('machine-token', 'hosted-example'), ('events-old.sqlite.bak', 'old copy'),
-                           ('notes.txt', 'kept as data')):
+                           ('notes.txt', 'kept as data'), ('tailnet-proxy-key', 'caddy-example')):
             (self.data / name).write_text(text)
         self.config = self.data / 'config.json'
         self.config.write_text(json.dumps({
@@ -98,7 +98,7 @@ class Moving(unittest.TestCase):
         self.assertNotIn('data/events-old.sqlite.bak', names)
         blob = b''.join(self.files(path).values())
         self.assertNotIn(manifest['code'].encode(), blob)  # the code is never in the archive
-        for secret in (b'xoxb-example', b'owner-example', b'hosted-example', b'123:example', b'relay-example'):
+        for secret in (b'xoxb-example', b'owner-example', b'hosted-example', b'123:example', b'relay-example', b'caddy-example'):
             self.assertNotIn(secret, blob)
         self.assertEqual(manifest['telegram'], {'enabled': True, 'owner_allow_from': ['tg:1000']})
         self.assertFalse(manifest['includes_keys'])
@@ -508,6 +508,7 @@ class Moving(unittest.TestCase):
         self.assertEqual(oct((config_path.parent / 'slack.env').stat().st_mode & 0o777), '0o600')
         self.assertIn('123:example', (claw / 'openclaw.json').read_text())
         self.assertFalse((config_path.parent / 'machine-token').exists())
+        self.assertFalse((config_path.parent / 'tailnet-proxy-key').exists())  # your own Caddy's key stays where it was
 
     @unittest.skipUnless(HAS_OPENSSL, 'openssl not installed')
     def test_a_wrong_passphrase_that_decrypts_to_noise_is_still_a_wrong_passphrase(self):

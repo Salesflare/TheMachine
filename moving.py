@@ -41,6 +41,8 @@ from machine.export import hold as moved
 from machine.export import home as elsewhere
 from machine.export import inventory
 
+PROXY_KEY_NAME = 'tailnet-proxy-key'  # your own Caddy's key (machine/web/serving.py): this Machine's only, never moved
+
 FORMAT = 2  # 2: parts with counts and checksums, what was not exported, OpenClaw's conversations
 APP = Path(__file__).resolve().parent
 PASSPHRASE_ENV = 'THE_MACHINE_EXPORT_PASSPHRASE'
@@ -231,7 +233,7 @@ def plan(config_path, workspace=None, openclaw_home=None, left_out=None, home=No
         resolved = path.resolve()
         # the message key sealed with the recovery key opens nothing after an import (it seals with a key of its own):
         # the built-in backup carries it apart (backup.py)
-        if path == config_path or resolved in hosted or path.name in ('machine-token', message_seal.KEY_NAME, message_seal.KEYRING_NAME, message_seal.KEY_NAME + '.moving',
+        if path == config_path or resolved in hosted or path.name in ('machine-token', PROXY_KEY_NAME, message_seal.KEY_NAME, message_seal.KEYRING_NAME, message_seal.KEY_NAME + '.moving',
                                                                       message_seal.RECOVERY_NAME):
             continue
         # a key first, whatever its type: signal-cli keeps a linked device's keys in a database (signal-keys/account.db)
@@ -930,7 +932,7 @@ def _import(archive_path, config_path, passphrase=None, workspace=None, openclaw
         for folder, mode in (('data', 0o600), ('secrets/data', 0o600)):
             root = unpacked / folder
             for path in sorted(root.rglob('*')) if root.is_dir() else []:
-                if path.is_file():
+                if path.is_file() and path.name != PROXY_KEY_NAME:  # your own Caddy's key stays on its Machine
                     target = data / path.relative_to(root)
                     target.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
                     _atomic_copy(path, target, mode)
