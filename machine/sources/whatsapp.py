@@ -280,6 +280,17 @@ def whatsapp_event(account, raw):
             'title':metadata['chat_name'][:1000], 'body':body[:40000], 'metadata':metadata, 'deleted':revoked or empty}
 
 
+def page_rows(page):
+    """The rows of one `wacli messages list` answer. A window with no messages comes back as "messages": null (wacli's
+    empty list), so that is an empty page; a page without the key or with anything else is whatsapp_invalid_page."""
+    rows = page.get('messages', ()) if isinstance(page, dict) else ()
+    if rows is None:
+        return []
+    if not isinstance(rows, list):
+        raise SourceError('whatsapp_invalid_page')
+    return rows
+
+
 def sync_whatsapp(store, config, account, source=None):
     source = source or WhatsApp(config, account)
     linked = source.profile()
@@ -291,10 +302,7 @@ def sync_whatsapp(store, config, account, source=None):
     before = stamp.isoformat()
     start, full = live_arrival.window(store, config, account, stamp)  # woken by a new message: only what is new
     def read_window(start, end):
-        page = source.read(['messages','list','--after',start.isoformat(),'--before',end.isoformat(),'--limit','1000'])
-        rows = page.get('messages')
-        if not isinstance(rows, list):
-            raise SourceError('whatsapp_invalid_page')
+        rows = page_rows(source.read(['messages','list','--after',start.isoformat(),'--before',end.isoformat(),'--limit','1000']))
         if len(rows) < 1000:
             return rows
         # CLI has no opaque page cursor; split a saturated window rather than
