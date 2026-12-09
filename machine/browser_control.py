@@ -72,12 +72,14 @@ ALLOWED = frozenset(('Accessibility', 'Animation', 'Audits', 'CSS', 'Console', '
                      'Debugger', 'Emulation', 'Fetch', 'IO', 'Input', 'Inspector', 'LayerTree', 'Log', 'Media', 'Network',
                      'Overlay', 'Page', 'Performance', 'Profiler', 'Runtime'))
 REFUSED = frozenset(('DOM.setFileInputFiles', 'Page.setDownloadBehavior', 'Network.loadNetworkResource',
-                     'Network.clearBrowserCache', 'Network.setUserAgentOverride', 'Emulation.setUserAgentOverride'))
+                     'Network.clearBrowserCache', 'Network.setUserAgentOverride', 'Emulation.setUserAgentOverride', 'Network.getRequestPostData'))
 NOT_HERE = "Not in the owner's Chrome"
 # What signs the owner in never leaves their Chrome: these events carry raw headers and cookies, these fields cookies or
 # raw header text, these headers credentials (the extension drops them too: extension/control.js scrub)
 HIDDEN_EVENTS = frozenset(('Network.requestWillBeSentExtraInfo', 'Network.responseReceivedExtraInfo', 'Network.responseReceivedEarlyHints'))
-HIDDEN_FIELDS = frozenset(('headersText', 'requestHeadersText', 'associatedCookies', 'blockedCookies', 'exemptedCookies', 'cookiePartitionKey'))
+# postData: what a page posts, like a password typed in a sign-in form
+HIDDEN_FIELDS = frozenset(('headersText', 'requestHeadersText', 'associatedCookies', 'blockedCookies', 'exemptedCookies', 'cookiePartitionKey',
+                           'postData', 'postDataEntries'))
 HIDDEN_HEADERS = frozenset(('cookie', 'set-cookie', 'authorization', 'proxy-authorization'))
 UPGRADING = threading.BoundedSemaphore(UPGRADES)
 

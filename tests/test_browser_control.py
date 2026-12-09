@@ -437,6 +437,8 @@ class Guards(Base):
         self.assertFalse(got[0]['params']['hasExtraInfo'])  # so Playwright waits for no extra info
         self.assertEqual(got[1]['params']['responseHeaders'], [{'name': 'x', 'value': 'y'}])
         self.assertEqual(bc.scrub({'response': {'headers': {'COOKIE': 'x'}}, 'blockedCookies': [1]}), {'response': {'headers': {}}})
+        self.assertEqual(bc.scrub({'request': {'url': 'u', 'postData': 'password=x', 'postDataEntries': [{'bytes': 'eA=='}]}}), {'request': {'url': 'u'}})
+        self.assertFalse(bc.allowed('Network.getRequestPostData'))
 
     def test_stop_and_remove_refuse_calls_at_once(self):
         ext = self.extension(tabs=(7,))
