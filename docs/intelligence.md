@@ -740,9 +740,14 @@ differently, the same topic in another source, an answer that already came in.
   to-do's title and its evidence's titles in the same accounts (signals only, never its own evidence, without bulk
   mail, mail a program sent or The Machine's own notices). Its heading then says "found by words" instead of "found
   by meaning", so the run knows how close the matches are.
-- With Obsidian or Notion connected, it then lists the owner's notes and Notion pages in the to-do's area that bear on
-  it, the same way, as untrusted knowledge (up to 4, 2,000 characters in all), and the run can look further with
-  `assistant note-find` ([Sources](sources.md#obsidian), [Notion](sources.md#notion)).
+- With a notes connection (every event kind `machine/kinds.py` marks `notes`: Obsidian notes, Notion pages), it then
+  lists the owner's notes in the to-do's area that bear on it, the same way, as untrusted knowledge (up to 4, 2,000
+  characters in all). Then one rule says when to look further: once, when the to-do turns on something the owner may
+  have written down and nothing in the job settles it, the run judges, by meaning, never a word list. `assistant
+  note-find` searches the synced notes and, where a notes connection searches live (Notion), its pages by title, also
+  ones never synced, which `assistant doc --file` then reads; with GBrain on, the rule names `gbrain__search` too
+  ([Sources](sources.md#obsidian), [Notion](sources.md#notion), [GBrain](gbrain.md)). evals/notes-search has the
+  numbers.
 - **Nothing leaves your Machine:** signal text goes only to an embedding server you run on `127.0.0.1`, never to a model
   provider.
 

@@ -19,6 +19,8 @@ The pages your Notion connection can see. It brings in:
 
 Pages work like [Obsidian](obsidian.md) notes. When you edit a page, the same page updates. When your Machine works on a to-do, it reads the pages that bear on it, in the to-do's area only. When you first connect, your pages come in as context only, so they don't fill your to-dos.
 
+When a to-do turns on something you may have written down, like a decision, a price or a plan, your Machine searches your pages once, older pages too by their title.
+
 The first sync goes back 7 days. People link to your [Graph](graph.md) by their email address. When Notion doesn't share one, only by a full name exactly one person in your Graph has.
 
 To use it only for doing things, turn off **Read pages and comments** under **Details**.
