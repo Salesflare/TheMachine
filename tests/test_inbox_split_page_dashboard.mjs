@@ -149,6 +149,10 @@ try{
    // the rows as on a computer, a chat app's: photo and mark, name and time, the preview under; a line under one only
    // for the to-do that came of it (a link)
    await audit('phone list');
+   // nothing draws a line after the last row: no border, gradient hairline or hr below it (the footer's included)
+   assert.deepEqual(await page.evaluate(()=>{const end=[...document.querySelectorAll('#ib-list .ib-item')].pop().getBoundingClientRect().bottom-1;
+    return [...document.querySelectorAll('body *')].filter(e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);
+     return r.width&&r.bottom>end&&s.visibility!=='hidden'&&(e.tagName==='HR'||/gradient/.test(s.backgroundImage)||['Top','Bottom'].some(k=>parseFloat(s['border'+k+'Width'])&&s['border'+k+'Style']!=='none'&&(k==='Bottom'||r.top>=end)))}).map(e=>e.tagName+'.'+e.className)}),[],'no line after the last row');
    assert.ok(await page.evaluate(()=>[...document.querySelectorAll('#ib-list .ib-out')].every(p=>p.querySelector('a[href^="#card="]'))&&!/Not checked|Answered|No action/.test(document.querySelector('#ib-list').innerText)),'only a to-do under a row');
    await list.nth(wa).locator('[data-ib-reply]').click();
    await page.waitForFunction(()=>{const d=document.querySelector('#send-dialog');return d.open&&!d.closest('#ib-pane')&&document.querySelector('#send-ctx')});

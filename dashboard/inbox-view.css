@@ -2,7 +2,7 @@
 .ib-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 12px}
 .ib-channel{min-height:34px;border:0;border-radius:999px;background-color:var(--sunken);font-size:var(--fs-sm)}
 .ib-list{list-style:none;margin:0;padding:0}
-#ib-list{margin:0 -11px}.ib-split>#ib-list{margin:0}
+#ib-list{margin:0 -11px}.ib-split>#ib-list{margin:0}body:has(#conversations:not([hidden]) #ib-list) .site-footer{background:none}
 .ib-item{border-radius:10px;margin-bottom:3.5px}.ib-sel .ib-what{color:var(--text)}.ib-split .ib-item:hover{background:var(--c-hover)}.ib-split .ib-item.ib-sel{background:var(--c-line)}
 #ib-list .ib-row{display:grid;grid-template-columns:45px minmax(0,1fr) auto;align-items:center;gap:0 14px;width:100%;margin:0;padding:11px;border:0;background:none;box-shadow:none;color:var(--text);font:inherit;text-align:left;cursor:pointer}
 .ib-src{grid-row:span 2;position:relative}
