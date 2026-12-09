@@ -368,11 +368,16 @@ def catalog_stale(lang, en=None, cat=None):
 
 def source(key, value, means=None):
     """What the model reads for one entry: the English, and as a note what glossary.md says it means (means),
-    else the key when it says more ("Close (a closeness)", "{} tickets (to an event)" for a plural entry)."""
+    else the key when it says more ("Close (a closeness)", "{} tickets (to an event)" for a plural entry). The words
+    the code reads (literals: "tomorrow" in "option is 2h, tomorrow, 3d or 1w") go with it the first time, not only
+    in the retry's notes, so a language that would translate them gets it right at once."""
     if key in (means or {}):
-        return {'english': value, 'meaning': means[key]}
-    shown = value.get('other') if isinstance(value, dict) else value
-    return {'english': value, 'meaning': key} if shown != key else {'english': value}
+        out = {'english': value, 'meaning': means[key]}
+    else:
+        shown = value.get('other') if isinstance(value, dict) else value
+        out = {'english': value, 'meaning': key} if shown != key else {'english': value}
+    keep = literals(key)
+    return {**out, 'keep': keep} if keep else out
 
 
 def translate_entries(lang, keys, en, words=None, ask=ask):
@@ -386,7 +391,8 @@ def translate_entries(lang, keys, en, words=None, ask=ask):
     def batch(chunk, notes=None):
         items = {str(i): source(k, en[k], words.get('means')) for i, k in enumerate(chunk)}
         payload = ('Return one JSON object {"t": {"<id>": <translation>}} with every id. Translate each "english" on '
-                   'its own; "meaning", when there, says what it is and is not translated. A plain "english" string '
+                   'its own; "meaning", when there, says what it is and is not translated; "keep", when there, lists words '
+                   'that stay exactly as written in English, the code reads them. A plain "english" string '
                    'becomes a string, also when it holds a count. An "english" object of count forms (one, other) becomes an object with exactly '
                    f'these keys for {language_name(lang)}: {json.dumps(list(forms))}, each the whole text for that count.'
                    + (f'\nLast time these answers were wrong: {json.dumps(notes, ensure_ascii=False)}' if notes else '')
