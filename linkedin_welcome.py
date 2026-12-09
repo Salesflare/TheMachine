@@ -42,7 +42,7 @@ CREATE TABLE IF NOT EXISTS linkedin_welcome(id INTEGER PRIMARY KEY CHECK(id=1),t
   revision INTEGER NOT NULL,approved INTEGER,state TEXT NOT NULL,why TEXT,updated_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS linkedin_welcome_people(id INTEGER PRIMARY KEY,slug TEXT NOT NULL UNIQUE,name TEXT NOT NULL,first_name TEXT,
   source TEXT,step TEXT NOT NULL,state TEXT NOT NULL,due_at TEXT NOT NULL,started_at TEXT NOT NULL,invited_at TEXT,accepted_at TEXT,
-  conversation TEXT,why TEXT,updated_at TEXT NOT NULL);
+  conversation TEXT,member TEXT,why TEXT,updated_at TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS linkedin_welcome_due ON linkedin_welcome_people(state,due_at);
 CREATE TABLE IF NOT EXISTS linkedin_welcome_steps(id INTEGER PRIMARY KEY,person_id INTEGER NOT NULL,step TEXT NOT NULL,at TEXT NOT NULL,
   outcome TEXT NOT NULL,why TEXT,text TEXT,revision INTEGER,send_id TEXT)'''
@@ -52,7 +52,7 @@ WHY = {'replied': 'They wrote back', 'name': 'The LinkedIn profile has another n
        'unclear': 'Unclear whether it went out', 'expired': 'Didn’t accept within 21 days', 'stopped': 'Sequence stopped',
        'signed-out': 'LinkedIn is signed out in your Machine’s browser', 'security-check': 'LinkedIn asked for a security check',
        'limit': 'LinkedIn’s invite limit was reached', 'failed': 'LinkedIn couldn’t be reached', 'changed': 'Texts or timing changed',
-       'off': 'Can do things is off for LinkedIn'}
+       'off': 'Can do things is off for LinkedIn', 'source': 'Added through a key that isn’t approved'}
 PAUSES = {'signed-out', 'security-check', 'limit', 'failed'}
 
 
@@ -204,9 +204,9 @@ def folded(name):
 
 
 def same_person(given, shown):
-    """The profile LinkedIn shows is the person given: their first or last name word is in it."""
+    """The profile LinkedIn shows is the person given: their first and their last name word are both in it."""
     given, shown = folded(given), set(folded(shown))
-    return bool(given) and (given[0] in shown or given[-1] in shown)
+    return bool(given) and given[0] in shown and given[-1] in shown
 
 
 def connected_in_graph(db, slug):
@@ -236,7 +236,8 @@ def forget(db, tied, names=()):
     if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='linkedin_welcome_people'").fetchone():
         return 0
     slugs, conversations = set(tied.get('slugs') or ()), set(tied.get('conversations') or ())
-    wanted = {tuple(folded(n)) for n in names if folded(n)}
+    # by name only when the Graph knew no LinkedIn profile or conversation of theirs: never someone else of that name
+    wanted = set() if slugs or conversations else {tuple(folded(n)) for n in names if len(folded(n)) > 1}
     ids = [r['id'] for r in db.execute('SELECT id,slug,name,conversation FROM linkedin_welcome_people').fetchall()
            if r['slug'] in slugs or (r['conversation'] and r['conversation'] in conversations) or tuple(folded(r['name'])) in wanted]
     for person_id in ids:
@@ -322,6 +323,8 @@ def step(connect, config, reader=None, current=None):
         if not (is_work_day(here) and in_hours(here)):
             return {'wait': 'hours'}
         s = settings(db)
+        for r in db.execute("SELECT id FROM linkedin_welcome_people WHERE state='waiting' AND source IS NOT ?", (s['source'],)).fetchall():
+            _end(db, r['id'], 'stopped', 'source', at)  # only people added through the approved key are sent anything
         waiting = db.execute("SELECT * FROM linkedin_welcome_people WHERE state='waiting'").fetchall()
         for person_id in replied(db, waiting):
             _end(db, person_id, 'stopped', 'replied', at)
@@ -340,7 +343,17 @@ def step(connect, config, reader=None, current=None):
             return {**did, 'stopped': row['id']}
     if not row:
         return did
-    return {**did, **(invite(connect, reader, row, s, at) if row['step'] == 'invite' else message(connect, reader, row, s, at))}
+    def still():
+        """Right before the write, read again: still on, the same approval and source, Careful off, in hours, and this
+        person still waiting at this step. Pause, Stop, an edit or Delete permanently during the reads before wins."""
+        now = _at(now_iso()).astimezone(local_tz()) if current is None else here
+        with connect() as db:
+            fresh, person = settings(db), db.execute('SELECT state,step,source FROM linkedin_welcome_people WHERE id=?', (row['id'],)).fetchone()
+            return not running(db, config) and fresh['approved'] == s['approved'] and fresh['source'] == s['source'] \
+                and is_work_day(now) and in_hours(now) and person is not None and person['state'] == 'waiting' \
+                and person['step'] == row['step'] and person['source'] == s['source']
+    write = invite if row['step'] == 'invite' else message
+    return {**did, **write(connect, reader, row, s, at, still)}
 
 
 def _paused(connect, why, at):
@@ -402,7 +415,7 @@ def _failed(connect, row, code, out, err, at):
     return {'stopped': row['id'], 'why': reason}
 
 
-def invite(connect, reader, row, s, at):
+def invite(connect, reader, row, s, at, still=lambda: True):
     code, out, err = reader('invite', '--profile', row['slug'], '--json')
     preview = (out or {}).get('preview')
     if code or not preview:
@@ -414,9 +427,12 @@ def invite(connect, reader, row, s, at):
             _end(db, row['id'], 'stopped', stop, at)
             return {'stopped': row['id'], 'why': stop}
         first = preview.get('first') or str(preview.get('name') or '').split(' ')[0]
-        db.execute('UPDATE linkedin_welcome_people SET first_name=?,name=? WHERE id=?', (first, preview.get('name') or row['name'], row['id']))
+        db.execute('UPDATE linkedin_welcome_people SET first_name=?,name=?,member=? WHERE id=?',
+                   (first, preview.get('name') or row['name'], preview.get('member'), row['id']))
         send_id = _send_id(db, row)
     note = fill(s['texts']['invite'], first)
+    if not still():
+        return {'wait': 'changed'}
     code, out, err = reader('invite', '--profile', row['slug'], '--note', note, '--send-id', send_id, '--yes', '--json')
     sent = (out or {}).get('sent')
     with connect() as db:
@@ -432,11 +448,22 @@ def invite(connect, reader, row, s, at):
     return _failed(connect, row, code, out, err, at)
 
 
-def message(connect, reader, row, s, at):
+def message(connect, reader, row, s, at, still=lambda: True):
     text = fill(s['texts'][row['step']], row['first_name'])
     with connect() as db:
         send_id = _send_id(db, row)
     target = ['--conversation', row['conversation']] if row['conversation'] else ['--profile', row['slug']]
+    if not row['conversation']:  # the profile again: the one invited (pinned at the invite), or nothing goes
+        code, out, err = reader('send', *target, '--text', text, '--json')
+        preview = (out or {}).get('preview')
+        if code or not preview:
+            return _failed(connect, row, code, out, err, at)
+        if not row['member'] or preview.get('recipientUrn') != row['member'] or not same_person(row['name'], preview.get('name')):
+            with connect() as db:
+                _end(db, row['id'], 'stopped', 'name', at)
+            return {'stopped': row['id'], 'why': 'name'}
+    if not still():
+        return {'wait': 'changed'}
     code, out, err = reader('send', *target, '--text', text, '--send-id', send_id, '--yes', '--json')
     sent = (out or {}).get('sent')
     with connect() as db:

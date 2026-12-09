@@ -36,6 +36,9 @@ class FakeReader:
         if cmd == 'invite' and '--yes' not in args:
             p = self.profiles.get(args[2])
             return (0, {'preview': p}, '') if p else (2, None, 'linkedin-inbox: no linkedin profile matches "x"')
+        if cmd == 'send' and '--yes' not in args and args[1] == '--profile':  # the reader's send preview, as its JS shapes it
+            p = self.profiles.get(args[2])
+            return (0, {'preview': {'recipientUrn': p['member'], 'name': p['name']}}, '') if p else (2, None, 'linkedin-inbox: no recipient matches')
         answer = self.answers.get(cmd, (0, {'sent': 'sent', 'conversationUrn': 'urn:li:msg_conversation:C1'}, ''))
         return answer
 
@@ -123,6 +126,66 @@ class Welcome(unittest.TestCase):
     def test_one_person_once(self):
         with self.store.connect() as db:
             self.assertEqual(lw.add(db, 'Ada Example', 'Ada-Example', 'ai:zap'), 'exists')
+
+    def test_someone_added_through_another_key_is_never_sent_anything(self):
+        with self.store.connect() as db:
+            lw.add(db, 'Bo Sample', 'bo-sample', 'ai:other', (TUESDAY - dt.timedelta(hours=1)).isoformat())  # due first
+        self.assertEqual(self.step(TUESDAY)['invited'], 1)
+        self.assertEqual([w[2] for w in self.reader.writes()], ['ada-example'])
+        with self.store.connect() as db:
+            self.assertEqual(db.execute("SELECT state,why FROM linkedin_welcome_people WHERE slug='bo-sample'").fetchone()[:], ('stopped', 'source'))
+
+    def test_a_pause_stop_or_delete_during_the_reads_wins_over_the_write(self):
+        for change in ('pause', 'stop', 'delete'):
+            with self.subTest(change=change):
+                with self.store.connect() as db:
+                    db.execute('DELETE FROM linkedin_welcome_people')
+                    lw.resume(db, TUESDAY.isoformat())
+                    lw.add(db, 'Ada Example', 'ada-example', 'ai:zap', TUESDAY.isoformat())
+                fake, calls = self.reader, []
+
+                def meanwhile(*args):  # the owner acts while the reader reads the profile
+                    calls.append(args)
+                    if args[0] == 'invite' and '--yes' not in args:
+                        with self.store.connect() as db:
+                            {'pause': lambda: lw.pause(db), 'stop': lambda: lw.stop(db),
+                             'delete': lambda: db.execute('DELETE FROM linkedin_welcome_people')}[change]()
+                    return fake(*args)
+                self.assertEqual(lw.step(self.store.connect, CONFIG, meanwhile, TUESDAY.isoformat()), {'wait': 'changed'})
+                self.assertEqual([c for c in calls if '--yes' in c], [])
+                with self.store.connect() as db:
+                    lw.approve(db, lw.settings(db)['revision'])  # Stop turns it off: on again for the next case
+
+    def test_the_first_message_goes_only_to_the_profile_invited(self):
+        self.step(TUESDAY)
+        self.reader.connected['ada-example'] = {'connected': True}
+        self.step(TUESDAY + dt.timedelta(hours=1))
+        self.reader.profiles['ada-example'] = {**self.reader.profiles['ada-example'], 'member': 'urn:li:fsd_profile:SOMEONE'}
+        self.assertEqual(self.step(TUESDAY + dt.timedelta(hours=4))['why'], 'name')
+        self.assertEqual(len(self.reader.writes()), 1)  # only the invite
+
+    def test_delete_permanently_never_takes_someone_else_of_the_same_name(self):
+        with self.store.connect() as db:
+            lw.add(db, 'Ada Example', 'ada-example-2', 'ai:zap', TUESDAY.isoformat())
+            lw.forget(db, {'slugs': ['ada-example'], 'conversations': []}, ['Ada Example'])
+            self.assertEqual([r[0] for r in db.execute('SELECT slug FROM linkedin_welcome_people')], ['ada-example-2'])
+
+    def test_what_was_sent_is_sealed_at_rest_and_reads_back(self):
+        import contextlib
+        import sqlite3
+        self.store = machine_main.Store(self.store.path, protect=True)  # message protection on, as a Machine has it
+        self.step(TUESDAY)
+        with contextlib.closing(sqlite3.connect(self.store.path)) as raw:
+            stored = raw.execute("SELECT text FROM linkedin_welcome_steps WHERE step='invite'").fetchone()[0]
+        self.assertIsInstance(stored, bytes)
+        self.assertNotIn(b'Ada', stored)
+        with self.store.connect() as db:
+            self.assertEqual(db.execute("SELECT text FROM linkedin_welcome_steps WHERE step='invite'").fetchone()[0],
+                             'Hi Ada, saw you tried our app. Happy to connect!')
+
+    def test_a_shared_first_name_is_not_the_same_person(self):
+        self.assertFalse(lw.same_person('Ada Example', 'Ada Lovelace'))
+        self.assertTrue(lw.same_person('Ada Example', 'Dr. Ada M. Example'))
 
     def test_already_connected_or_invited_is_never_invited(self):
         self.reader.profiles['ada-example']['relationship'] = 'connected'

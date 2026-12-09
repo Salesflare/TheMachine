@@ -126,7 +126,7 @@ WORDS = {
         meet_prefs.value memory_seed_pages.page memory_seed_state.value milestones.detail notify_prefs.value pacing_prefs.value
         secondhand_searches.url secondhand_searches.filters security_prefs.value share_meta.value team_learning_prefs.value routines.why
         fleet_briefs.view fleet_notices.view merge_effects.receipt note_page_lines.item section_topics.section topic_aliases.target
-        topic_routes.under topic_state.name routine_runs.used linkedin_welcome.texts linkedin_welcome_steps.text''',
+        topic_routes.under topic_state.name routine_runs.used linkedin_welcome.texts''',
     'a key SQL matches: what kind of to-do, item, subscription or search it is': '''
         suggestions.dedupe_key suggestion_keys.dedupe_key purchases.store purchases.store_name purchases.item reorder_mail.store
         reorder_todos.store reorder_todos.item subs_items.key subs_kept.key section_topics.key topic_aliases.key
