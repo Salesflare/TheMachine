@@ -257,7 +257,8 @@ Each conversation also keeps who on the team last closed or answered it and when
 
 **Read-only by design:**
 
-- REST with API version 2.11, and only `GET /me`, `GET /conversations/<id>` and the conversation search (a read-only POST). Anything else is refused before the token is read, so reading never writes.
+- REST with API version 2.11, and only `GET /me`, `GET /conversations/<id>`, `GET /contacts/<id>` and the conversation search (a read-only POST). Anything else is refused before the token is read, so reading never writes.
+- A conversation the team opened that its customer never wrote in (a teammate's message, a video, a campaign) names no customer by its authors. It is named by the contact it went to (`GET /contacts/<id>`, once per contact a sync), so the Inbox shows who it's with, not the teammate. An app without permission to read users leaves it as before.
 - Replies are separate: see [Intercom replies](usage.md#intercom-replies).
 - Connecting reads the workspace from the token on `GET /me` and keeps its ID and name, the admin and the region (US, EU or Australia). Every sync checks the workspace and admin again, exactly.
 - A token from another workspace can't replace an account's own: add it as another account.

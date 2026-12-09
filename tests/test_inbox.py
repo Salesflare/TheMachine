@@ -299,6 +299,36 @@ class Inbox(unittest.TestCase):
         self.assertNotIn('pic', rows['Two people'])  # two people: no one photo
         self.assertNotIn('pic', rows['Outside photo'])  # only a photo from outside: initials
 
+    def test_a_conversation_the_team_opened_is_with_its_contact_not_the_teammate(self):
+        # a real one's shape: a teammate's video message (automated, opened by the admin), the customer never wrote; the
+        # connector named its contact from who it went to (contact_found). The Graph links it to the teammate (its first
+        # author) and the contact: the row is the contact's, by name and photo, never the teammate's
+        ACCOUNTS.append({'id': 'ic', 'service': 'intercom', 'boundary': 'work:Lumen'})
+        self.addCleanup(ACCOUNTS.pop)
+        pic, yuri_pic = 'api/person-photo?p=' + 'c' * 32, 'api/person-photo?p=' + 'd' * 32
+
+        def opened(n, **contact):
+            return {'account_id': 'ic', 'source_id': f'ic{n}', 'kind': 'intercom.conversation', 'occurred_at': (NOW - dt.timedelta(minutes=n)).isoformat(),
+                    'title': 'Welcome', 'body': "Yuri Vale: Hey Fabiano! Here's a quick video I made for you", 'deleted': False,
+                    'metadata': {'conversation_id': f'c{n}', 'from': 'yuri@team.example', 'from_name': 'Yuri Vale', 'delivered_as': 'automated',
+                                 'author_roles': {'Yuri Vale': 'team'}, 'admin_emails': {'7': 'yuri@team.example'}, 'last_author_type': 'admin',
+                                 'contact_ids': ['6b1032aa8a78a9e0942b1026'], 'contact_name': '', 'contact_email': '', **contact}}
+        named, alone, nobody = self.add(opened(1, contact_name='Fabiano Rocha', contact_email='fabiano@client.example', contact_found='recipient'),
+                                        opened(2, contact_name='Henrik Moll', contact_email='henrik@client.example', contact_found='recipient'),
+                                        opened(3))
+        with self.store.connect() as db:
+            graph.ensure(db)
+            for node, ident, photo in (('p:yuri', 'email:yuri@team.example', yuri_pic), ('p:fabiano', 'email:fabiano@client.example', pic)):
+                db.execute("INSERT INTO graph_nodes(id,kind,name,strength,signals,info) VALUES(?,'person',?,1,1,?)",
+                           (node, node, json.dumps({'identifiers': [ident], 'profile': {'photo': photo}})))
+            db.executemany('INSERT INTO graph_events(node_id,event_id,at,probable) VALUES(?,?,?,0)',
+                           [('p:yuri', named, ''), ('p:fabiano', named, ''), ('p:yuri', alone, ''), ('p:yuri', nobody, '')])
+        got = {r['id']: r for r in self.page()['items']}
+        self.assertEqual((got[named]['who'], got[named].get('pic')), ('Fabiano Rocha', pic))  # their photo, not the teammate's
+        self.assertEqual((got[alone]['who'], got[alone].get('pic')), ('Henrik Moll', None))  # the Graph has only the teammate: initials
+        self.assertEqual((got[nobody]['who'], got[nobody].get('pic')), ('', None))  # no contact at all: Unknown sender, no teammate photo
+        self.assertTrue(got[named]['what'].startswith('Yuri: Hey Fabiano'))
+
     def test_off_by_default_and_the_owners_only(self):
         self.assertFalse(inbox.on({}))
         self.assertFalse(inbox.on({'inbox': 'yes'}))  # only true turns it on

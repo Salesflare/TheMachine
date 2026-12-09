@@ -767,9 +767,20 @@ def career(experience, title, company):
     return out
 
 
+# A service's stand-in for someone without a photo, by (host, path start): LinkedIn's stock silhouette (its static host,
+# not its media one) and Salesflare's generated letter tile (/avatars/avatar_tile_t_80.png). Shown as a photo, it is one
+# big letter on gray where every other circle has two initials.
+PLACEHOLDER_PICTURES = (('static.licdn.com', '/'), ('lib.salesflare.com', '/avatars/avatar_tile_'))
+
+
 def placeholder(url):
-    """LinkedIn's stock silhouette for someone without a photo (served from its static host, not its media one)."""
-    return (urllib.parse.urlsplit(url).hostname or '').lower() == 'static.licdn.com'
+    """Whether this picture link is a service's stand-in for no photo (PLACEHOLDER_PICTURES)."""
+    try:
+        parts = urllib.parse.urlsplit(str(url or ''))
+    except ValueError:
+        return False
+    host = (parts.hostname or '').lower()
+    return any(host == h and (parts.path or '/').startswith(p) for h, p in PLACEHOLDER_PICTURES)
 
 
 def fetch_person(cfg, person, timeout=15, why=None):
@@ -1332,8 +1343,8 @@ def offer_photos(db, offers, source, now, known_only=True):
     kept = 0
     for ids, url, chosen in offers:
         for identifier in ids:
-            if known is not None and identifier not in known:
-                continue
+            if (known is not None and identifier not in known) or placeholder(url):
+                continue  # a service's stand-in for no photo is no photo: the circle's initials show instead
             row = db.execute('SELECT url,chosen FROM contact_photo_links WHERE identifier=?', (identifier,)).fetchone()
             if row and (row[1] > int(chosen) or (row[0] == url and row[1] == int(chosen))):
                 db.execute('UPDATE contact_photo_links SET seen_at=? WHERE identifier=?', (now, identifier))
@@ -1351,6 +1362,14 @@ def contact_photos_step(connect, now, limit=CONTACT_PHOTOS_PER_PASS, fetch=None)
     retry = (dt.datetime.fromisoformat(now) - dt.timedelta(days=CONTACT_PHOTO_DAYS)).isoformat()
     with connect() as db:
         contact_tables(db)
+        # a stand-in saved from such a link before placeholder() knew it (saved in the same pass that tried the link)
+        # goes, with its link: the person shows their initials, or a real photo another source has
+        hosts = ' OR '.join('url LIKE ?' for _ in PLACEHOLDER_PICTURES)
+        for identifier, url, tried in db.execute(f'SELECT identifier,url,tried_at FROM contact_photo_links WHERE {hosts}',
+                                                 [f'%://{h}%' for h, _ in PLACEHOLDER_PICTURES]).fetchall():
+            if placeholder(url):
+                db.execute('DELETE FROM person_photos WHERE identifier=? AND saved_at=?', (identifier, tried))
+                db.execute('DELETE FROM contact_photo_links WHERE identifier=?', (identifier,))
         people = graph_people(db)
         have = {people[i] for (i,) in db.execute('SELECT identifier FROM person_photos') if i in people}
         rows = db.execute('SELECT identifier,url FROM contact_photo_links WHERE tried_at IS NULL OR tried_at<? '
