@@ -223,6 +223,13 @@ class Moving(unittest.TestCase):
         self.assertEqual([kinds[p] for p in found], ['secret', 'secret', 'secret'])
         self.assertEqual(kinds[self.data / 'events.sqlite'], 'db')
 
+    def test_your_own_caddys_key_never_leaves_whichever_root_holds_it(self):
+        # Also when a configured credential names it, so another root of the export would carry it
+        config = json.loads(self.config.read_text())
+        config['credentials']['caddy'] = str(self.data / 'tailnet-proxy-key')
+        self.config.write_text(json.dumps(config))
+        self.assertFalse([p for _, p, _ in moving.plan(self.config, self.space, self.claw) if p.name == 'tailnet-proxy-key'])
+
     @unittest.skipUnless(HAS_OPENSSL, 'openssl not installed')
     def test_a_key_database_leaves_only_with_the_keys(self):
         self.key_databases()

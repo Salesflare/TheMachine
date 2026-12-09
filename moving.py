@@ -37,11 +37,11 @@ from pathlib import Path
 import message_seal
 import portable
 import timeutil
+from machine.config import PROXY_KEY_NAME, proxy_key_path
 from machine.export import hold as moved
 from machine.export import home as elsewhere
 from machine.export import inventory
 
-PROXY_KEY_NAME = 'tailnet-proxy-key'  # your own Caddy's key (machine/web/serving.py): this Machine's only, never moved
 
 FORMAT = 2  # 2: parts with counts and checksums, what was not exported, OpenClaw's conversations
 APP = Path(__file__).resolve().parent
@@ -233,7 +233,7 @@ def plan(config_path, workspace=None, openclaw_home=None, left_out=None, home=No
         resolved = path.resolve()
         # the message key sealed with the recovery key opens nothing after an import (it seals with a key of its own):
         # the built-in backup carries it apart (backup.py)
-        if path == config_path or resolved in hosted or path.name in ('machine-token', PROXY_KEY_NAME, message_seal.KEY_NAME, message_seal.KEYRING_NAME, message_seal.KEY_NAME + '.moving',
+        if path == config_path or resolved in hosted or path.name in ('machine-token', message_seal.KEY_NAME, message_seal.KEYRING_NAME, message_seal.KEY_NAME + '.moving',
                                                                       message_seal.RECOVERY_NAME):
             continue
         # a key first, whatever its type: signal-cli keeps a linked device's keys in a database (signal-keys/account.db)
@@ -268,8 +268,12 @@ def plan(config_path, workspace=None, openclaw_home=None, left_out=None, home=No
         items.append((kind, path, entry))
     # A configured credential can be reached through more than one root. Prefer the workspace's
     # restorable location, but never downgrade a known secret to an ordinary file.
+    # Your own Caddy's key stays on this Machine, whichever root would carry it
+    own = {proxy_key_path(config).resolve()} if config.get('database') else set()
     unique = {}
     for kind, path, name in items:
+        if path.resolve() in own or path.name == PROXY_KEY_NAME:
+            continue
         previous = unique.get(path.resolve())
         if previous is None or kind == 'secret' or name.startswith(('workspace/', 'secrets/workspace/')):
             unique[path.resolve()] = (kind, path, name)

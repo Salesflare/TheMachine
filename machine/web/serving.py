@@ -11,7 +11,7 @@ import time
 
 import dashboard_parts
 import locale_prefs
-from machine.config import ROOT
+from machine.config import PROXY_KEY_NAME, ROOT, proxy_key_path
 import portable
 
 
@@ -57,7 +57,6 @@ def tailnet_login(ip):
     return login
 
 
-PROXY_KEY_NAME = 'tailnet-proxy-key'
 _PROXY_KEY = {}
 # When a request last came in through your own Caddy before it sent a key (handler.py caddy_peer): Needs you says so
 older_caddy = {'at': 0.0}
@@ -70,8 +69,7 @@ def proxy_key(config):
     if hit and hit[0] > time.monotonic():
         return hit[1]
     try:
-        from pathlib import Path
-        key = (Path(config['database']).expanduser().parent / PROXY_KEY_NAME).read_text().strip()
+        key = proxy_key_path(config).read_text().strip()
     except (KeyError, OSError, TypeError, UnicodeDecodeError):
         key = ''
     _PROXY_KEY['key'] = (time.monotonic() + 10, key)
@@ -91,21 +89,29 @@ def answer(url):
         return None
 
 
-def own_proxy_checks(config, held, data):
-    """The doctor's lines for your own proxy (Caddy) on each dashboard host and alias Serve doesn't hold (`held`: Serve's
-    Web hosts): whether it answers, whether it lets you in, and whether it has its key. Reachability and
-    authentication are separate lines."""
+def serve_holds(config, found, host):
+    """Whether Tailscale Serve (found: its status) answers this dashboard host at its path (dashboard_base) with this
+    service: the longest of its mounts the path falls under, as Serve matches them, proxies to this port."""
+    web = ((found or {}).get('Web') or {}).get(host if ':' in host else host + ':443') or {}
+    path, port = dashboard_base(config, host), str(config.get('port', 8787))
+    mounts = [m for m in (web.get('Handlers') or {}) if path.startswith(m.rstrip('/') + '/') or path == m]
+    target = str(((web.get('Handlers') or {}).get(max(mounts, key=len)) or {}).get('Proxy', '')).rstrip('/') if mounts else ''
+    return target.endswith(':' + port) and ('127.0.0.1' in target or 'localhost' in target)
+
+
+def own_proxy_checks(config, found, data):
+    """The doctor's lines for your own proxy (Caddy) on each dashboard host and alias Serve doesn't answer
+    (serve_holds): whether anything answers there (any status: a HEAD the app doesn't handle counts too), and, apart
+    from that, whether this Machine has the key your own Caddy proves itself with."""
     from machine.dashboard_link import dashboard_link
-    held = {h.removesuffix(':443') for h in held}
-    for host in [h for h in dashboard_hosts(config) if h and h.removesuffix(':443') not in held]:
-        if (code := answer(dashboard_link({**config, 'dashboard_host': host}))) is None:
-            yield '!', f'{host} doesn\'t answer (your own proxy, not Serve)', 'check Caddy: deploy/Caddyfile'
-            continue
-        yield ('✓' if code < 400 else '!', f'{host} answers' + ('' if code < 400 else f', but with {code}: it doesn\'t let you in'),
-               '' if code < 400 else 'tailscale_owner in config.json, and Caddy\'s X-Tailnet-Client (deploy/Caddyfile)')
-        if not proxy_key(config):
-            yield ('!', f'{host} works through your own Caddy without its key: set one so only your Caddy can vouch for you',
-                   f'TAILNET_PROXY_KEY in Caddy\'s environment, restart Caddy, then the same value in {data / PROXY_KEY_NAME} (docs/operations.md)')
+    keyless = not proxy_key(config)
+    for host in [h for h in dashboard_hosts(config) if h and not serve_holds(config, found, h)]:
+        url = dashboard_link({**config, 'dashboard_host': host, 'dashboard_path': dashboard_base(config, host)})
+        yield ('✓', f'{host} answers', '') if answer(url) is not None else \
+            ('!', f'{host} doesn\'t answer (your own proxy, not Serve)', 'check Caddy: deploy/Caddyfile')
+        if keyless:
+            yield ('!', f'{host}: no key for your own Caddy yet. It works; the key makes sure only your Caddy can vouch for you',
+                   f'set it up in the order in docs/operations.md, then the key in {data / PROXY_KEY_NAME}')
 
 
 def dashboard_csrf(token, owner):

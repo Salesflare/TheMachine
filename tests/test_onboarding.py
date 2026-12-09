@@ -761,26 +761,35 @@ elif args[:2] == ["api", "call"]:
         self.assertIn('fix: assistant connect whatsapp', ui.text())
 
     def test_doctor_checks_your_own_caddy_apart_from_serve(self):
-        # Every host Serve doesn't hold (a custom domain, an alias, the ts.net name on :443): answers, lets you in, has its key
+        # Every host and alias Serve doesn't answer at its own path: whether it answers, and apart from that the key
+        from machine.config import proxy_key_path
         from machine.upkeep import serve_heal
         from machine.web import serving
         config = {**self.config(EXAMPLE['work-gmail']), 'dashboard_host': 'box.example.ts.net:8443', 'dashboard_aliases': ['box.example.ts.net', 'my.example.com']}
         onboarding.write_private(self.path, json.dumps(config))
-        key = Path(config['database']).parent / serving.PROXY_KEY_NAME
-        def lines(codes):
+        mine = {'Proxy': f"http://127.0.0.1:{config.get('port', 8787)}"}
+        # Serve holds :8443 at / ; on :443 only another app's mount, not the alias path /assistant/
+        found = {'Web': {'box.example.ts.net:8443': {'Handlers': {'/': mine}}, 'box.example.ts.net:443': {'Handlers': {'/files/': {'Proxy': 'http://127.0.0.1:9000'}}}}}
+        asked = []
+        def lines(codes, found=found):
             serving._PROXY_KEY.clear()
-            with mock.patch.object(serve_heal, 'status', return_value={'Web': {'box.example.ts.net:8443': {}}}), \
-                    mock.patch('machine.web.serving.answer', side_effect=lambda url: codes.get(url.split('/')[2])):
+            asked.clear()
+            def answer(url):
+                asked.append(url)
+                return codes.get(url.split('/')[2])
+            with mock.patch.object(serve_heal, 'status', return_value=found), mock.patch('machine.web.serving.answer', side_effect=answer):
                 return '\n'.join(f'{m} {t}' for m, t, _ in onboarding.doctor(self.path) if t.startswith(('box.example', 'my.example')))
-        text = lines({'box.example.ts.net': 200, 'my.example.com': 403})
+        text = lines({'box.example.ts.net': 501, 'my.example.com': 403})  # the app has no HEAD: any answer counts
         self.assertNotIn('box.example.ts.net:8443', text)
         self.assertIn('✓ box.example.ts.net answers', text)
-        self.assertIn("! my.example.com answers, but with 403: it doesn't let you in", text)
-        self.assertEqual(text.count('without its key'), 2)
-        text = lines({'box.example.ts.net': 200})
-        self.assertIn("! my.example.com doesn't answer", text)
-        onboarding.write_private(key, 'k' * 64)
-        self.assertNotIn('without its key', lines({'box.example.ts.net': 200, 'my.example.com': 200}))
+        self.assertIn('✓ my.example.com answers', text)
+        self.assertIn('https://box.example.ts.net/assistant/', asked)
+        self.assertEqual(text.count('no key for your own Caddy'), 2)
+        self.assertIn("! my.example.com doesn't answer", lines({'box.example.ts.net': 200}))
+        # Serve mounted at / on :443 too: that alias is Serve's
+        self.assertNotIn('box.example.ts.net answers', lines({}, {'Web': {**found['Web'], 'box.example.ts.net:443': {'Handlers': {'/': mine}}}}))
+        onboarding.write_private(proxy_key_path(config), 'k' * 64)
+        self.assertNotIn('no key', lines({'box.example.ts.net': 200, 'my.example.com': 200}))
         onboarding.write_private(self.path, json.dumps({**config, 'manage_url': 'https://example.test/m'}))
         self.assertEqual(lines({}), '')
 
