@@ -6981,7 +6981,6 @@
  "The source is gone or unknown": "Die Quelle ist weg oder unbekannt",
  "The subject needs one line of text": "Der Betreff braucht eine Zeile Text",
  "The subscription was canceled": "Das Abo wurde gekündigt",
- "The switch didn’t finish. Try again.": "Der Wechsel wurde nicht abgeschlossen. Versuch es noch einmal.",
  "The target database is still open (SQLite WAL files exist). Close its readers and stop personal-assistant before importing; do not delete its WAL files.": "Die Zieldatenbank ist noch offen (SQLite-WAL-Dateien existieren). Schließe ihre Leser und stoppe personal-assistant vor dem Import; lösche ihre WAL-Dateien nicht.",
  "The task carries on by itself once you are in.": "Die Aufgabe läuft von selbst weiter, sobald du angemeldet bist.",
  "The team didn’t confirm it. Try again.": "Das Team hat es nicht bestätigt. Versuch es noch einmal.",

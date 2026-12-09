@@ -7155,7 +7155,6 @@
  "The source is gone or unknown": "Источник удалён или неизвестен",
  "The subject needs one line of text": "В теме должна быть одна строка текста",
  "The subscription was canceled": "Подписка отменена",
- "The switch didn’t finish. Try again.": "Не удалось переключиться. Попробуйте ещё раз.",
  "The target database is still open (SQLite WAL files exist). Close its readers and stop personal-assistant before importing; do not delete its WAL files.": "База данных назначения всё ещё открыта (есть файлы SQLite WAL). Закройте процессы, которые её читают, и остановите personal-assistant перед импортом. Не удаляйте файлы WAL.",
  "The task carries on by itself once you are in.": "Задание продолжится автоматически, как только вы войдёте.",
  "The team didn’t confirm it. Try again.": "Команда не подтвердила. Попробуйте ещё раз.",

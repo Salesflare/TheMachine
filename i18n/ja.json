@@ -6894,7 +6894,6 @@
  "The source is gone or unknown": "ソースが見つからないか、不明です",
  "The subject needs one line of text": "件名は1行で入力してください",
  "The subscription was canceled": "サブスクリプションが解約された",
- "The switch didn’t finish. Try again.": "切り替えが完了しませんでした。もう一度お試しください。",
  "The target database is still open (SQLite WAL files exist). Close its readers and stop personal-assistant before importing; do not delete its WAL files.": "インポート先のデータベースがまだ開いています（SQLite WALファイルが存在します）。インポートする前に読み取り側を閉じ、personal-assistantを停止してください。WALファイルは削除しないでください。",
  "The task carries on by itself once you are in.": "ログインすると、タスクは自動的に続行されます。",
  "The team didn’t confirm it. Try again.": "チームで確認できませんでした。もう一度お試しください。",
