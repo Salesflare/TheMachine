@@ -792,6 +792,8 @@ elif args[:2] == ["api", "call"]:
         self.assertNotIn('no key', lines({'box.example.ts.net': 200, 'my.example.com': 200}))
         onboarding.write_private(self.path, json.dumps({**config, 'manage_url': 'https://example.test/m'}))
         self.assertEqual(lines({}), '')
+        # No dashboard host yet: nothing to probe (the doctor says it's empty on its own line)
+        self.assertEqual(list(serving.own_proxy_checks({**config, 'dashboard_host': ''}, found, self.path.parent)), [])
 
     def test_doctor_checks_the_telegram_bot_and_the_gateway_unit(self):
         (self.home / '.openclaw').mkdir()

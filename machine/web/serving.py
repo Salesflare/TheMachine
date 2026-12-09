@@ -104,6 +104,8 @@ def own_proxy_checks(config, found, data):
     (serve_holds): whether anything answers there (any status: a HEAD the app doesn't handle counts too), and, apart
     from that, whether this Machine has the key your own Caddy proves itself with."""
     from machine.dashboard_link import dashboard_link
+    if not config.get('dashboard_host'):
+        return  # nothing to probe: the doctor says it's empty on its own line
     keyless = not proxy_key(config)
     for host in [h for h in dashboard_hosts(config) if h and not serve_holds(config, found, h)]:
         url = dashboard_link({**config, 'dashboard_host': host, 'dashboard_path': dashboard_base(config, host)})
