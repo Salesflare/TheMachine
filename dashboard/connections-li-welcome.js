@@ -9,7 +9,7 @@ const LIW_STEP={invite:'Invite next',accept:'Invited, waits for an accept',dm1:'
 const LIW_LONG='Maximiliana';  // a long first name, for the note's length
 const LIW_END={done:'Done',stopped:'Stopped',expired:'Expired'};
 const LIW_FIELDS=[['invite','Connection request note'],['dm1','First message, 2 hours after they accept'],['dm2','Second message, 3 days later']];
-const liwFill=(s,name)=>s.includes('{first_name}')?s.replaceAll('{first_name}',name).split(/\s+/).join(' ').trim():s.trim();
+const liwFill=(s,name)=>s.includes('{first_name}')?s.split('{first_name}').join(name).split(/\s+/).join(' ').trim():s.trim();
 const liwSet=v=>{liw=v;renderHealthTabs();if($('#liw-dialog')?.open)liwDraw()};
 async function liwPost(action,args={}){try{liwSet(await connectPost(action,args));return true}catch(e){errCaught(e);toast(e.message,true);return false}}
 function liwBox(){if(!liw){if(!liwAsked){liwAsked=true;connectPost('linkedin_welcome_view').then(liwSet,e=>{liwAsked=false;errCaught(e)})}return html`<p class="muted">${t('Loading the LinkedIn welcome…')}</p>`}
