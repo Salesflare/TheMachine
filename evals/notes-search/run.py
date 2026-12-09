@@ -2,14 +2,15 @@
 a made-up Machine (cases.json). Throwaway stores; nothing is sent. README.md has the set, the arms and the bar.
 
     OPENAI_BASE_URL=... OPENAI_API_KEY=... python3 evals/notes-search/run.py --model <model> --out FILE \
-        [--root <checkout>] [--embeddings http://127.0.0.1:8792] [--todos N1,C1] [--repeat 1] [--cap 1000000]
+        [--root <checkout>] [--embeddings http://127.0.0.1:8792] [--todos N1,C1] [--repeat 1] [--cap 1000000] [--backfill]
 
 --root runs the code of another checkout (main) with this set and harness, so two arms differ only in the app's code.
 Each run is the job message App.preparation_step builds, PREPARATION.md as the instructions, the assistant_signals tool
 and an exec tool that runs the read-only `assistant` commands a run uses (note-find, note, doc-find, doc), each through
 App.action as the command line calls it. The Notion connection's live search is a stand-in: it matches page titles
 (as Notion's search does) over the stored pages and the older pages in `live` that were never synced. judge.py rates
-the arms' results blind."""
+the arms' results blind. --backfill has the older Notion pages in as Notion's history keeps them (history_events),
+searchable by meaning."""
 import argparse
 import contextlib
 import datetime as dt
@@ -69,8 +70,9 @@ def file_id(key):
     return (key.lower() + '0' * 32)[:32]
 
 
-def seed(A, machine, folder, embeddings_url):
-    """A throwaway Machine: its mail and notes stored and reviewed, its to-dos waiting, embeddings as the owner's."""
+def seed(A, machine, folder, embeddings_url, backfill=False):
+    """A throwaway Machine: its mail and notes stored and reviewed, its to-dos waiting, embeddings as the owner's. With
+    backfill, the older Notion pages (`live`) are in too, as Notion's history brings them in (history_events)."""
     store = A.Store(Path(folder) / 'events.sqlite')
     app = object.__new__(A.App)
     app.store = store
@@ -88,6 +90,8 @@ def seed(A, machine, folder, embeddings_url):
     rows = [mail_event(m, machine) for m in machine['mail']] + [note_event(n, machine) for n in machine['notes']]
     for account in sorted({r['account_id'] for r in rows}):
         store.commit_page(account, {}, [r for r in rows if r['account_id'] == account])
+    if backfill:
+        store.commit_page('notion', None, history_events(machine), record_sync=False, history=True)
     accounts = [a['id'] for a in machine['accounts']]
     for _ in range(5):
         claim = store.begin_analysis(accounts, 120, A.REVIEW_SESSION_PREFIX + 'seed', 'seed')
@@ -97,14 +101,24 @@ def seed(A, machine, folder, embeddings_url):
     if embeddings_url:
         import embeddings
         embeddings.backfill(store.connect, app.config['embeddings'], out=lambda *a: None)
+        while embeddings.embed_pending(store.connect, app.config['embeddings'], 16, history=True):
+            pass  # history's vectors, as the service adds them in the background
     with store.connect() as db:
-        ids = {r['source_id'].split('-', 1)[1]: r['id'] for r in db.execute('SELECT id,source_id FROM events')}
+        ids = {r['source_id'].split('-', 1)[-1]: r['id'] for r in db.execute('SELECT id,source_id FROM events')}
     cards = {}
     for todo in machine['todos']:
         saved = store.suggest('eval:' + todo['key'], todo['title'], todo['body'], [ids[k] for k in todo['evidence']], 'digest', '08:30',
                               work=todo['area'] == 'work', personal=todo['area'] == 'personal')
         cards[todo['key']] = saved['id']
     return app, ids, cards
+
+
+def history_events(machine):
+    """The older Notion pages as connectors/notion.py history_page keeps them: one notion.page a page, its text, context."""
+    return [{'account_id': 'notion', 'source_id': 'page:' + file_id(n['key']), 'kind': 'notion.page', 'occurred_at': iso(n['at']),
+             'title': n['title'], 'body': n['body'], 'deleted': False, 'reviewed': True,
+             'metadata': {'provider': 'notion', 'file_id': file_id(n['key']), 'doc_title': n['title'],
+                          'source_url': f"https://www.notion.so/{file_id(n['key'])}"}} for n in machine['live']]
 
 
 def live_pages(machine):
@@ -219,11 +233,11 @@ def agent_run(rb, root, app, cli, request, owner, base, key, model, effort, spen
     return {'turns': turns, 'calls': calls, 'seconds': round(time.time() - started, 1), 'result': saved or None, 'outputs': outputs}
 
 
-def run_one(rb, A, root, machine, todo, base, key, model, effort, spend, embeddings_url, label):
+def run_one(rb, A, root, machine, todo, base, key, model, effort, spend, embeddings_url, label, backfill=False):
     from machine.sources.connectors import load_connector
     import cli
     with tempfile.TemporaryDirectory() as folder:
-        app, ids, cards = seed(A, machine, folder, embeddings_url)
+        app, ids, cards = seed(A, machine, folder, embeddings_url, backfill)
         sid = cards[todo['key']]
         app.store.decide(sid, 'accept', '', 'eval-doit-' + todo['key'], 'dashboard')
         sent, reads = [], []
@@ -270,6 +284,7 @@ def main():
     p.add_argument('--repeat', type=int, default=1)
     p.add_argument('--cap', type=int, default=1_000_000)
     p.add_argument('--out', required=True)
+    p.add_argument('--backfill', action='store_true', help='the older Notion pages in as history (the third arm)')
     a = p.parse_args()
     root = Path(a.root).resolve()
     rb, A = load(root)
@@ -288,7 +303,7 @@ def main():
             ready()
             label = f'{todo["key"]}:{round_no}'
             with patch_everywhere(A, 'now', return_value=clock):
-                got = run_one(rb, A, root, machine, todo, base, key, a.model, a.effort, spend, a.embeddings, label)
+                got = run_one(rb, A, root, machine, todo, base, key, a.model, a.effort, spend, a.embeddings, label, a.backfill)
             got.update(todo=todo['key'], round=round_no, tokens=spend.by.get(label, {}))
             rows.append(got)
             print(f"{label}: turns={got.get('turns')} in={got['tokens'].get('input')} prefetched={got.get('note_in_message')} "

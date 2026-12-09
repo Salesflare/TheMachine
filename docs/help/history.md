@@ -1,14 +1,14 @@
 ---
 title: History
 area: connections
-summary: A year of older mail, meetings and WhatsApp, Slack and Teams messages by default, or all of it, to search, read and know your people. Never a to-do.
+summary: A year of older mail, meetings, chats and Notion pages by default, or all of it, to search, read and know your people. Never a to-do.
 covers: history
 code: machine/app/history.py, machine/store/history.py, machine/store/graph_history.py
 keywords: older messages, backfill, archive, past emails, all history, how far back
 ---
 ## What it keeps
 
-Your Machine brings in about a year of older email, meetings and WhatsApp, Slack and Teams messages, or more if you pick it (see How far back, below). Search finds them, also by meaning, threads show them, and the [Calendar](calendar.md) shows past meetings.
+Your Machine brings in about a year of older email, meetings, [Notion](notion.md) pages and WhatsApp, Slack and Teams messages, or more if you pick it (see How far back, below). Search finds them, also by meaning, threads show them, and the [Calendar](calendar.md) shows past meetings.
 
 Each connection in **Connections** says how far back it reaches, like **History: back to** November 2025.
 

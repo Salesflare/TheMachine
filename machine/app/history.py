@@ -1,7 +1,8 @@
-"""History backfill in the service: older WhatsApp, Slack and Teams messages, email and meetings brought in slowly in
-the background, as history only (machine/store/history.py has the line between history and signal). A mixin of
-assistant.App (APP_MIXINS); the source readers come from App.HISTORY_SOURCES (Gmail, Calendar and WhatsApp stay in
-assistant.py; Slack reads through its collector's own client, Teams through connectors/teams.py history_page).
+"""History backfill in the service: older WhatsApp, Slack and Teams messages, email, meetings and Notion pages brought
+in slowly in the background, as history only (machine/store/history.py has the line between history and signal). A
+mixin of assistant.App (APP_MIXINS); the source readers come from App.HISTORY_SOURCES (Gmail, Calendar and WhatsApp
+stay in assistant.py; Slack reads through its collector's own client, Teams and Notion through their connectors'
+history_page).
 
 When it runs: only after the first look ended, never while a review, a first import or a sync read runs, with room on
 the disk and in memory, at the lowest CPU and disk priority, one small step at a time (STEP_GAP_SECONDS apart), so
@@ -522,6 +523,11 @@ class HistoryApp:
             return dt.datetime.fromtimestamp(int(state['after']), dt.timezone.utc).isoformat()
         if kind(account) == 'slack' and re.fullmatch(r'\d+(\.\d+)?', str(state.get('after') or '')):
             return dt.datetime.fromtimestamp(float(state['after']), dt.timezone.utc).isoformat()  # its first import's window
+        if kind(account) == 'connector':  # a connector whose sync reads a window of its own (Notion: its owner's fresh pages)
+            from machine.sources.connectors import load_connector
+            days = getattr(load_connector(account.get('service')), 'HISTORY_UPPER_DAYS', None)
+            if isinstance(days, int):
+                return history.before(stamp, days)
         return history.before(stamp, int(self.config.get('bootstrap_days', 7)) + 1)
 
     def history_keep(self, account, events):

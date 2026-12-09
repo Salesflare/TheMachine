@@ -674,6 +674,33 @@ class TeamsHistory(Base):
         self.assertEqual(seen[0][0]['chats'], [])  # its chats are not read again
 
 
+class NotionHistory(Base):
+    """A Notion connection from before its history (2026-12): after the update its walk starts by itself, after the
+    first look, one small step at a time, from where its sync's own window ends."""
+    accounts = [{'id': 'notion', 'service': 'notion', 'transport': 'api', 'boundary': 'work', 'credential': 'notion'}]
+
+    def test_an_existing_notion_connection_walks_its_older_pages_one_step_at_a_time(self):
+        from connectors import notion
+        self.store.commit_page('notion', {'since': NOW, 'texts': {}}, [])  # its live sync has run: no milestone of its own
+        seen = []
+
+        def page(config, account, helpers, state, upper, target):
+            seen.append((upper, target))
+            state['cursor'] = f'c{len(seen)}'
+            return [{'account_id': 'notion', 'source_id': f'page:{len(seen):032x}', 'kind': 'notion.page', 'occurred_at': '2026-06-01T09:00:00+00:00',
+                     'title': 'Older page', 'body': 'What it says.', 'metadata': {'provider': 'notion'}, 'deleted': False}], len(seen) == 2
+        import machine.sources.connectors as connectors
+        with mock.patch.object(connectors, 'load_connector', return_value=mock.Mock(history_page=page, HISTORY_UPPER_DAYS=notion.HISTORY_UPPER_DAYS)):
+            self.assertFalse(self.app.history_step())  # never before the first look ended
+            self.first_look_over()
+            self.assertTrue(self.app.history_step())
+            self.assertTrue(self.app.history_step())
+            self.assertFalse(self.app.history_step())  # all in
+        self.assertEqual(seen, [(history.before(NOW, notion.HISTORY_UPPER_DAYS), history.target(NOW, history.DEFAULT_DAYS))] * 2)
+        self.assertEqual(self.rows(), [(f'page:{1:032x}', 1, 1, 1), (f'page:{2:032x}', 1, 1, 1)])  # history: reviewed, never news
+        self.assertEqual(history.kind(self.accounts[0]), 'connector')
+
+
 class AllHistory(Base):
     """"All" per connection (2026-11-29): past the old 730-day cap with the clock pinned, never before the first look
     or a connection's own first week, fair between connections, and resumable. Every mail and chat is made up."""

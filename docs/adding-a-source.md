@@ -155,6 +155,7 @@ Start from `**_NO` for the defaults, as the other rows do. Code reads the regist
 - For a long backlog, commit page by page, each with the cursor of the next page.
 - When the provider explicitly rejects an expired cursor, record that expiry and replay the supported bounded window (`config.get('bootstrap_days', 7)`) with deduplication. Do not clear a valid retained continuation because a request timed out or was rate limited; disclose any unrecoverable coverage gap.
 - On the first run, read only that recent window, not years of history.
+- Older messages or pages come in through History instead: write `history_page(config, account, helpers, state, upper, target)` (one small page a step, newest first, from `upper` back to `target`; returns `(events, done)`) and set `history` in the service's `machine/services.py` row. `HISTORY_UPPER_DAYS` in the connector moves `upper` to the end of a window its sync reads itself. See `connectors/teams.py` and `connectors/notion.py`, and [History](sources.md#history).
 
 ## 5. Dashboard and noise rules
 
