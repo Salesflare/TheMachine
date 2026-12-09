@@ -84,6 +84,7 @@ try{if(localStorage.getItem('side')==='collapsed')root.dataset.side='collapsed'}
 /*@include dashboard/todos-chat.css*/
 /*@include dashboard/events-message.css*/
 /*@include dashboard/events-reactions.css*/
+/*@include dashboard/events-message-call.css*/
 /*@include dashboard/events-reply-context.css*/
 /*@include dashboard/events-reply-box.css*/
 /*@include dashboard/events-reply-more.css*/
@@ -150,12 +151,7 @@ try{if(localStorage.getItem('side')==='collapsed')root.dataset.side='collapsed'}
 <!--@include dashboard/settings-panels.html-->
 <!--@include dashboard/connections-panels.html-->
 ><section id="talk-view" class="talk-view" hidden aria-label="Talk"></section
-><section id="browser-pane" class="browser-pane" hidden aria-label="Browser"><div class="bp-head"><h2>Browser<span id="bp-job" class="bp-job" translate="no" hidden></span></h2
-><button type="button" id="bp-stop" class="bp-stop" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2.5" fill="currentColor"/></svg>Stop</button
-><button type="button" id="bp-full" class="bp-full" aria-pressed="false">Full size</button
-><a id="bp-tab" target="_blank" rel="noopener">Open in new tab ↗</a
-><button type="button" id="bp-close" aria-label="Close the browser" title="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div
-><template data-frame="bp-frame"><iframe id="bp-frame" title="The Machine’s browser" allow="clipboard-read; clipboard-write"></iframe></template></section>
+<!--@include dashboard/shell-browser.html-->
 </main><footer class="site-footer"><p id="copyright">© The Machine</p><div class="footer-controls"><a id="help-link" class="footer-link" href="https://themachine.computer/help" target="_blank" rel="noopener">Help</a><a id="source-code" class="footer-link" href="https://github.com/Salesflare/TheMachine" target="_blank" rel="noopener">Source code</a><a id="report-problem" class="footer-link" href="https://github.com/Salesflare/TheMachine/issues/new" target="_blank" rel="noopener">Something's wrong?</a></div></footer>
 <!--@include dashboard/shell-dialogs.html-->
 <!--@include dashboard/connections-dialogs.html-->
@@ -208,6 +204,7 @@ addEventListener('load',()=>{if(!self.appStarted)fail()});setTimeout(()=>{if(!se
 /*@include dashboard/events-email.js*/
 /*@include dashboard/events-message.js*/
 /*@include dashboard/events-reactions.js*/
+/*@include dashboard/events-message-call.js*/
 /*@include dashboard/events-email-frame.js*/
 /*@include dashboard/events-reply.js*/
 /*@include dashboard/events-reply-window.js*/

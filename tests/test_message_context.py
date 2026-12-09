@@ -272,7 +272,7 @@ class MessageContext(unittest.TestCase):
             for side in ('before', 'after'):
                 self.app.store.conversation_ids(Spy(), anchor, side)
         self.assertEqual([s for s, _ in seen], [conversation._SIDE_SQL['before'], conversation._SIDE_SQL['after']])
-        self.assertTrue(all(p[2] == '$.chat_id' for _, p in seen))
+        self.assertTrue(all(p[1:4] == (anchor['kind'], 'whatsapp.call', '$.chat_id') for _, p in seen), 'with its calls (COMPANION)')
         self.assertNotIn('chat_id', ''.join(conversation._SIDE_SQL.values()))
 
     def test_a_chat_id_with_quotes_reads_only_its_chat(self):

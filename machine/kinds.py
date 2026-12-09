@@ -71,6 +71,7 @@ KINDS = {
     'notion.transcript': {**_NO, 'service': 'notion', 'name': 'Notion transcript', 'view': 'card', 'family': MEETING, 'mark': 'notion', 'markdown': True},
     # notifications
     'android.notification': {**_NO, 'service': 'android', 'name': 'phone', 'view': 'notification', 'family': NOTIFICATION, 'mark': 'android'},
+    'whatsapp.call': {**_NO, 'service': 'whatsapp', 'name': 'WhatsApp', 'view': 'chat', 'family': NOTIFICATION, 'mark': 'whatsapp'},  # in its chat's thread only (machine/sources/whatsapp.call_events)
     'android.call': {**_NO, 'via': 'phone', 'service': 'android', 'name': 'call', 'view': 'notification', 'family': NOTIFICATION, 'mark': 'phone'},
     'gateway.alert': {**_NO, 'service': 'gateway', 'name': 'The Machine', 'view': 'notification', 'family': NOTIFICATION, 'mark': 'gateway'},
     'machine.system_log': {**_NO, 'service': None, 'name': 'The Machine', 'view': 'notification', 'family': NOTIFICATION, 'mark': 'gateway'},

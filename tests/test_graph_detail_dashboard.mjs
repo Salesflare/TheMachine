@@ -151,7 +151,8 @@ try{
  await page.keyboard.press('Escape');
  // One to one: messages a minute apart from the same sender are one turn, no names; the source link at the end.
  await ann.click();
- await page.locator('#email-dialog .convo-say').nth(2).waitFor();
+ // its own messages, not the group's still sliding out (a phone's window goes back out to the right, events-pushed.js)
+ await page.locator('#email-dialog .convo-say',{hasText:'message 56'}).waitFor();
  assert.deepEqual(calls.pop(),{originals:[54,55,56]});
  assert.equal(await page.locator('#email-title').textContent(),'WhatsApp with Ann');
  assert.equal(await page.locator('#email-dialog .convo-turn').count(),2);

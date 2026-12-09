@@ -7,8 +7,8 @@ A reply in a Slack thread often answers what was said in the channel before the 
 list of questions): its thread then comes with the channel's run before the thread's first message, so the reply
 reads with what it answers. A Teams channel thread is its own conversation (its chat_id), read the same way as a chat.
 
-Only messages of the same connection (account) and kind as the message are read, so a Work one never shows with a
-Personal one and the other way around; a teammate's shared message (fleet.*) and an Intercom conversation (one
+Only messages of the same connection (account) and kind as the message are read (and a WhatsApp chat's calls,
+COMPANION), so a Work one never shows with a Personal one and the other way around; a teammate's shared message (fleet.*) and an Intercom conversation (one
 stored event that already holds all its turns) get nothing added. Read-only."""
 import datetime as dt
 import json
@@ -20,14 +20,16 @@ from machine.owner_error import OwnerError
 CONTEXT_KEYS = {'slack.message': 'channel_id', 'whatsapp.message': 'chat_id', 'telegram.message': 'chat_id',
                 'signal.message': 'chat_id', 'teams.message': 'chat_id',
                 'linkedin.message': 'conversation_id', 'x.dm': 'conversation_id', 'gmail.message': 'thread_id'}
+# kind -> another kind shown in its conversation, never one opened by itself: a WhatsApp chat's calls
+COMPANION = {'whatsapp.message': 'whatsapp.call'}
 BEFORE_MAX, BEFORE_MIN, AFTER_MAX, EARLIER_PAGE = 10, 3, 20, 20
 THREAD_MAX = 20  # a Slack thread reply: its thread's earlier messages shown at once (more come with Show earlier)
 SCAN = 400  # candidate rows read on each side; a busy channel's threads are filtered out in Python
 # One fixed query per side; the metadata key goes in as a bound JSON path, never into the SQL text
 _SIDE_SQL = {
-    'before': 'SELECT id,occurred_at,metadata FROM events WHERE account_id=? AND kind=? AND deleted=0 AND json_extract(metadata,?)=? '
+    'before': 'SELECT id,occurred_at,metadata FROM events WHERE account_id=? AND kind IN (?,?) AND deleted=0 AND json_extract(metadata,?)=? '
               'AND (occurred_at < ? OR (occurred_at=? AND id < ?)) ORDER BY occurred_at DESC,id DESC LIMIT ?',
-    'after': 'SELECT id,occurred_at,metadata FROM events WHERE account_id=? AND kind=? AND deleted=0 AND json_extract(metadata,?)=? '
+    'after': 'SELECT id,occurred_at,metadata FROM events WHERE account_id=? AND kind IN (?,?) AND deleted=0 AND json_extract(metadata,?)=? '
              'AND (occurred_at > ? OR (occurred_at=? AND id > ?)) ORDER BY occurred_at ASC,id ASC LIMIT ?',
 }
 
@@ -124,7 +126,7 @@ def conversation_ids(db, anchor, side, cursor=None):
     start = cursor or anchor
     rows = db.execute(
         _SIDE_SQL['before' if side == 'before' else 'after'],
-        (anchor['account_id'], kind, '$.' + key, str(_meta(anchor)[key]), start['occurred_at'], start['occurred_at'], start['id'], SCAN)).fetchall()
+        (anchor['account_id'], kind, COMPANION.get(kind, kind), '$.' + key, str(_meta(anchor)[key]), start['occurred_at'], start['occurred_at'], start['id'], SCAN)).fetchall()
     if kind == 'slack.message':
         m = _meta(anchor)
         rows = [r for r in rows if slack_member(m, _meta(r))]
@@ -165,7 +167,7 @@ class ConversationStore:
                 cursor = db.execute('SELECT id,account_id,kind,occurred_at,metadata FROM events WHERE id=? AND deleted=0', (int(before),)).fetchone()
                 key = CONTEXT_KEYS[anchor['kind']]
                 # Only a message of this same conversation pages it: never a way to read another chat
-                if not cursor or cursor['account_id'] != anchor['account_id'] or cursor['kind'] != anchor['kind'] \
+                if not cursor or cursor['account_id'] != anchor['account_id'] or cursor['kind'] not in (anchor['kind'], COMPANION.get(anchor['kind'])) \
                         or _meta(cursor).get(key) != _meta(anchor).get(key) \
                         or anchor['kind'] == 'slack.message' and cursor['id'] != anchor['id'] and not slack_member(_meta(anchor), _meta(cursor)) \
                         and not (start and slack_member(_meta(start), _meta(cursor))):

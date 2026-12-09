@@ -14,6 +14,8 @@ A photo, voice message or file without a caption shows as what it is, like "Phot
 
 A reaction shows as a small emoji on the corner of the message it reacts to, like in WhatsApp. Tap it to see who reacted with what. A changed reaction replaces the old one, and one taken back is gone. A reaction never needs a reply and never becomes a to-do.
 
+Calls show in the chat where they happened, like in WhatsApp: "Voice call · 19 sec", "Missed voice call" in orange, or "Voice call · No answer" for one you made. A call never becomes a to-do, and there is no call button.
+
 ## Read photos and voice notes
 
 Off until you turn it on. In **Connections**, open WhatsApp, then **Details**, and turn on **Read photos and voice notes** and The Machine reads the photos and voice notes in your work chats: a receipt, a screenshot, a photo of a letter or a form, a spoken question.
