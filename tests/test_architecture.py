@@ -377,7 +377,7 @@ OTHER_WRITERS = {
     'fleet_learnings': {'shared_graph.py'},
     'fleet_meta': {'family.py', 'fleet_requests.py', 'security_levels.py', 'shared_graph.py'},
     'fleet_rules': {'fleet_requests.py'},
-    'graph_edits': {'machine/stamps.py'},  # stamps.removed: a removal fences a build computing from before it (store modules can't import graph)
+    'graph_edits': {'machine/stamps.py', 'graph_publish.py'},  # stamps.removed: a removal fences a build computing from before it (store modules can't import graph); a publish fences older builds
     'graph_events': {'graph_publish.py'},  # a build's publish, as the changes only (graph.py is at its line budget)
     'graph_imports': {'crm_import.py'},
     'graph_links': {'graph_publish.py', 'graph_show.py', 'project_split.py'},  # an edit on its page before the next build (graph.py is at its line budget); project_split: a person taken off a project it splits up

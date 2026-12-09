@@ -408,13 +408,13 @@ class Lock(unittest.TestCase):
             before = {t: sorted(map(tuple, db.execute(f'SELECT * FROM {t}'))) for t in graph_publish.TABLES}
             edits = graph._edits(db)
             self.build()
-            self.assertEqual(graph._edits(db), edits)  # nothing in the graph changed: no row written again
+            self.assertEqual(graph._edits(db), edits + 1)  # the publish's own generation only: no row written again
             self.assertEqual({t: sorted(map(tuple, db.execute(f'SELECT * FROM {t}'))) for t in graph_publish.TABLES}, before)
             db.execute("INSERT OR REPLACE INTO graph_names(node_id,name,created_at) VALUES(?,?,?)", (KIM, 'Kimberly Lee', NOW.isoformat()))
             edits = graph._edits(db)
             self.build()
             self.assertEqual(self.node(KIM)['name'], 'Kimberly Lee')
-            self.assertLessEqual(graph._edits(db) - edits, 3)  # her row, not every row again
+            self.assertLessEqual(graph._edits(db) - edits, 4)  # the publish and her row, not every row again
 
     def test_a_signal_on_a_node_twice_keeps_the_confirmed_label(self):
         """graph_events is diffed in SQL through a temporary table: rows on one node and signal merge (the first time,
@@ -447,6 +447,25 @@ class Lock(unittest.TestCase):
             self.assertEqual(sorted(map(tuple, db.execute('SELECT rowid,* FROM graph_history_events'))), kept)  # the same rows: none written again
             graph_history.publish(db, rows[2:])
             self.assertEqual(sorted(map(tuple, db.execute('SELECT * FROM graph_history_events'))), [('email:b@x.example', 2, '2025-03-01', 0)])
+
+    def test_an_older_build_never_publishes_over_a_newer_one(self):
+        self.build()
+        with self.store.connect() as db:
+            event, at = db.execute("SELECT event_id,at FROM graph_events WHERE node_id=? ORDER BY at LIMIT 1", (KIM,)).fetchone()
+        moved = graph.parse_time(at).replace(minute=(graph.parse_time(at).minute + 7) % 60).isoformat()
+
+        def newer(other, n):
+            if n == 1:  # a sync moves a message's time (no edit: no fence), then a whole build publishes it meanwhile
+                with self.store.connect() as db:
+                    db.execute('UPDATE events SET occurred_at=? WHERE id=?', (moved, event))
+                    db.commit()
+                self.build()
+        hook, calls = self.during(newer)
+        with hook:
+            self.build()
+        self.assertEqual(len(calls), 3)  # the first, the newer one, then the first again from a snapshot after it
+        with self.store.connect() as db:  # the older graph never put the old time back
+            self.assertEqual(db.execute('SELECT at FROM graph_events WHERE node_id=? AND event_id=?', (KIM, event)).fetchone()[0], moved)
 
     def test_only_edits_to_the_graph_are_counted(self):
         with self.store.connect() as db:  # the triggers exist once a build ran: a sync's or the review's write is no edit

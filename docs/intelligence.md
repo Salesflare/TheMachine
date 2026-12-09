@@ -19,7 +19,8 @@ A living map of who you deal with and what's going on, across every account.
   install until the first organizations are in.
 - A timed rebuild is skipped while nothing it reads changed since the last one (the change counters of its tables,
   the settings and your Fleets), for an hour at most. A build computes without the write lock and takes it only for a
-  setup step that changed something and for the publish.
+  setup step that changed something and for the publish. A build computed before another build's publish or your
+  edit computes again instead of publishing over it.
 - It needs no setup, and nothing leaves the Machine (unless you turn on
   [organization data](#organization-data-optional-enrichment)).
 - A rebuild over 5,000 signals with probable links and unnamed work takes under half a second.
