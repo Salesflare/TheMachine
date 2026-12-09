@@ -222,20 +222,15 @@ def signin_handoff(reason):
 
 # A site that won't let the Machine's own browser sign in at all (not a sign-in the owner could do there): only then
 # does a task borrow the owner's Chrome while they prefer the Machine's (machine/app/browser.py borrow_for_signins)
-SIGNIN_REFUSED = re.compile(r"(?i)\b(?:browser|app)\b[^.]{0,40}\b(?:not|isn['’]t)\b[^.]{0,20}\b(?:secure|supported|allowed)\b"
-                            r"|couldn['’]t sign you in|unusual (?:activity|traffic)"
-                            r"|\b(?:sign-?in|log-?in|access)\b[^.]{0,30}\b(?:blocked|refused|denied)\b"
-                            r"|\bblocked\b[^.]{0,30}\b(?:sign-?in|log-?in|this browser)\b")
+# The pages a site shows when it refuses this browser's sign-in itself (not a sign-in waiting on the owner: a code, an
+# approval): Google's "This browser or app may not be secure". Only a tab on one of these lets a task borrow the
+# owner's Chrome (machine/app/browser.py borrow_for_signins); anything else stays the owner's sign-in to do here.
+SIGNIN_REJECTED = re.compile(r'^https://accounts\.google\.com/(?:v\d+/)?signin/rejected(?:[/?#]|$)')
 
 
-# A blocker that waits on the owner (a code, an approval, signing in) is no refusal, even when it says "blocked"
-SIGNIN_WAITING = re.compile(r"(?i)\buntil\b|\bcodes?\b|two-?factor|\b2fa\b|\bmfa\b|\botp\b|verif|authenticator|approv|confirm"
-                            r"|passkey|security key|captcha")
-
-
-def signin_refused(reason):
-    """The task's blocker says the site refused this browser's sign-in, rather than waiting for the owner to sign in."""
-    return bool(SIGNIN_REFUSED.search(reason or '')) and not SIGNIN_WAITING.search(reason or '')
+def signin_rejected(url):
+    """A tab's address is a site's page refusing this browser's sign-in."""
+    return bool(SIGNIN_REJECTED.match(url or ''))
 
 
 def signin_link(config, suggestion_id):

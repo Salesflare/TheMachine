@@ -23,7 +23,8 @@ class BrowserHistoryApp:
         if name == 'browser_control_prefer':  # Browse with: kept by the extension (machine/browser_control.py)
             if args.get('prefer') not in browser_control.PREFER:
                 raise ValueError('Invalid choice')
-            if not browser_control.set_prefer(args['prefer']):
+            # the row's own browser: a choice made on one computer's row never lands on another that connected since
+            if not browser_control.set_prefer(args['prefer'], str(args.get('device') or '')):
                 raise OwnerError('Open Chrome on that computer, then try again')
             return {'prefer': args['prefer']}
         if name == 'browser_history_remove':

@@ -168,10 +168,6 @@ class Base(unittest.TestCase):
     def setUp(self):
         bc.reset()
         self.addCleanup(bc.reset)
-        temp = tempfile.TemporaryDirectory()
-        self.addCleanup(temp.cleanup)
-        bc.configure(temp.name)
-        self.addCleanup(bc.configure, None)
         self.upstream = Upstream()
         self.upstream.start()
         self.addCleanup(self.upstream.server.close)
@@ -346,6 +342,17 @@ class Switch(Base):
         self.assertEqual(bc.changes(), [])
         self.assertEqual(bc.status(), {'connected': True, 'prefer': 'computer', 'stopped': True, 'label': 'Chrome on Linux', 'device': 'device'})
 
+    def test_a_message_in_endless_empty_pieces_ends_the_connection(self):
+        ext = self.extension(tabs=(7,))
+        self.assertIsNotNone(bc.connected())
+        piece = lambda first: bytes([0x01 if first else 0x00, 0x80]) + os.urandom(4)  # not the last, masked, empty
+        ext.sock.sendall(piece(True) + b''.join(piece(False) for _ in range(bc.FRAGMENTS + 1)))
+        for _ in range(200):
+            if bc.connected() is None:
+                break
+            time.sleep(0.02)
+        self.assertIsNone(bc.connected())
+
     def test_the_extension_going_ends_its_connections_too(self):
         ext = self.extension(tabs=(7,))
         client = self.socket()
@@ -353,28 +360,44 @@ class Switch(Base):
         ext.close()
         self.assertIsNone(client.recv())
         self.assertEqual([c[0] for c in bc.changes()], ['machine'])
-        self.assertEqual(bc.status(), {'connected': False, 'prefer': 'computer', 'stopped': False, 'label': 'Chrome on Linux', 'device': 'device'})  # remembered
+        self.assertEqual(bc.status(), {'connected': False, 'prefer': None, 'stopped': False, 'label': '', 'device': None})  # nothing kept
 
     def test_prefer_the_machine_borrows_only_for_a_task(self):
         ext = self.extension(prefer='machine', tabs=(7,))
         self.assertEqual(self.http('/json/version')[1]['own'], True)
         self.assertTrue(bc.can_borrow())
-        bc.borrow('task-1')
+        run = ['waiting']
+        look = lambda: (time.sleep(bc.RUN_LOOK + 0.05), bc.borrowed())  # the run's state, read again
+        bc.borrow('task-1', lambda: run[0])
+        self.assertEqual(self.http('/json/version')[1]['own'], True)  # its retry is queued, not going: nothing changes
+        run[0] = 'running'
+        look()
         self.assertEqual(self.http('/json/version')[1]['Browser'], 'Chrome/146.0.0.0')
         client = self.socket()
         self.call(client, 'Browser.getVersion')
         self.assertTrue(bc.give_back('task-1'))
         self.assertIsNone(client.recv())  # the borrow's connection closes with it: no later task reuses it
         self.assertEqual(self.http('/json/version')[1]['own'], True)
-        bc.borrow('task-2', seconds=0)  # a borrow ends on its own too
+        # Its run ended, or was canceled or replaced: the borrow ends, and its connections with it
+        run[0] = 'running'
+        bc.borrow('task-3', lambda: run[0])
+        look()
+        client = self.socket()
+        self.call(client, 'Browser.getVersion')
+        run[0] = 'over'
+        look()
+        self.assertIsNone(client.recv())
+        self.assertEqual((self.http('/json/version')[1]['own'], bc.borrowing()), (True, set()))
+        bc.borrow('task-2', lambda: 'running', seconds=0)  # a borrow ends on its own too
         self.assertEqual(self.http('/json/version')[1]['own'], True)
-        self.assertTrue(bc.set_prefer('computer'))
+        self.assertFalse(bc.set_prefer('computer', 'another-computer'))  # a row of a browser not connected now
+        self.assertTrue(bc.set_prefer('computer', 'device'))
         for _ in range(100):
             if any(c.get('type') == 'prefer' for c in ext.calls):
                 break
             time.sleep(0.02)
         self.assertIn({'type': 'prefer', 'prefer': 'computer'}, ext.calls)
-        self.assertFalse(bc.set_prefer('anything'))
+        self.assertFalse(bc.set_prefer('anything', 'device'))
 
     def test_a_quiet_connection_to_the_other_browser_closes(self):
         self.extension(prefer='machine')
@@ -385,7 +408,7 @@ class Switch(Base):
             if self.upstream.got:
                 break
             time.sleep(0.02)
-        bc.set_prefer('computer')
+        bc.set_prefer('computer', 'device')
         with bc._lock:
             bc._ext[0].prefer = 'computer'
             for c in bc._clients:
@@ -431,17 +454,18 @@ class Guards(Base):
         ext.send({'type': 'event', 'tab': 7, 'method': 'Network.responseReceived',
                   'params': {'requestId': '1', 'hasExtraInfo': True, 'response': {'url': 'https://a.example/', 'status': 200,
                              'headers': {'Set-Cookie': 'sid=FIXTURE', 'Content-Type': 'text/html'}, 'headersText': 'Set-Cookie: sid=FIXTURE',
-                             'requestHeaders': {'Authorization': 'Bearer FIXTURE', 'Accept': '*/*'}}}})
+                             'requestHeaders': {'Authorization': 'Bearer FIXTURE', 'X-Api-Key': 'FIXTURE', 'Accept': '*/*'}}}})
         ext.send({'type': 'event', 'tab': 7, 'method': 'Fetch.requestPaused',
                   'params': {'requestId': '2', 'request': {'url': 'https://a.example/', 'headers': {'cookie': 'sid=FIXTURE'}},
-                             'responseHeaders': [{'name': 'set-cookie', 'value': 'sid=FIXTURE'}, {'name': 'x', 'value': 'y'}]}})
+                             'responseHeaders': [{'name': 'set-cookie', 'value': 'sid=FIXTURE'}, {'name': 'Content-Type', 'value': 'text/html'}]}})
         got = [client.recv(), client.recv()]  # the extra-info event never came
         self.assertEqual([m['method'] for m in got], ['Network.responseReceived', 'Fetch.requestPaused'])
         self.assertNotIn('FIXTURE', json.dumps(got))
         self.assertEqual(got[0]['params']['response']['headers'], {'Content-Type': 'text/html'})
         self.assertFalse(got[0]['params']['hasExtraInfo'])  # so Playwright waits for no extra info
-        self.assertEqual(got[1]['params']['responseHeaders'], [{'name': 'x', 'value': 'y'}])
+        self.assertEqual(got[1]['params']['responseHeaders'], [{'name': 'Content-Type', 'value': 'text/html'}])
         self.assertEqual(bc.scrub({'response': {'headers': {'COOKIE': 'x'}}, 'blockedCookies': [1]}), {'response': {'headers': {}}})
+        self.assertEqual(bc.scrub({'headers': {'X-Api-Key': 'k', 'Content-Type': 'text/html'}}), {'headers': {'Content-Type': 'text/html'}})
         self.assertEqual(bc.scrub({'request': {'url': 'u', 'postData': 'password=x', 'postDataEntries': [{'bytes': 'eA=='}]}}), {'request': {'url': 'u'}})
         self.assertFalse(bc.allowed('Network.getRequestPostData'))
 
@@ -525,32 +549,43 @@ class Borrowing(unittest.TestCase):
     """Prefer my Machine: a task borrows the owner's Chrome only when the site refused the Machine's own browser's
     sign-in, and only while no other run is going."""
 
-    def test_only_a_refused_signin_borrows(self):
-        self.assertTrue(machine_browser.signin_refused("Google says this browser or app may not be secure, so it couldn't sign in"))
-        self.assertTrue(machine_browser.signin_refused('The bank blocked sign-in from this browser'))
-        self.assertTrue(machine_browser.signin_refused("Couldn't sign you in"))
-        self.assertFalse(machine_browser.signin_refused('Sign in to Wise in the open Wise tab, then press Continue'))
-        self.assertFalse(machine_browser.signin_refused('Needs the code from your authenticator app'))
-        self.assertFalse(machine_browser.signin_refused('Sign-in blocked until you enter the six-digit code'))
-        self.assertFalse(machine_browser.signin_refused('Login blocked: approve it on your phone'))
+    def test_only_a_page_refusing_the_sign_in_borrows_and_only_while_its_retry_runs(self):
+        self.assertTrue(machine_browser.signin_rejected('https://accounts.google.com/v3/signin/rejected?continue=x'))
+        self.assertTrue(machine_browser.signin_rejected('https://accounts.google.com/signin/rejected'))
+        for url in ('https://accounts.google.com/v3/signin/challenge/ipp?x=1', 'https://accounts.google.com/signin/rejectedx',
+                    'https://evil.example/accounts.google.com/signin/rejected', 'https://wise.com/login'):
+            self.assertFalse(machine_browser.signin_rejected(url), url)
         import machine.app.browser as app_browser
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         store = machine_main.Store(Path(temp.name) / 'events.sqlite3')
         with store.connect() as db:
-            for task, job, status, reason in (('s1', 'j1', 'blocked', 'Sign in to Wise in the open Wise tab'),
-                                              ('s2', 'j2', 'blocked', 'This browser may not be secure, Google refused the sign-in')):
-                db.execute("INSERT INTO preparations(suggestion_id,decision_id,job_id,status,reason,created_at,updated_at) VALUES(?,?,?,?,?,'x','x')",
-                           (task, 'd' + task, job, status, reason))
+            # What a run wrote never decides it: an SMS code prompt says "blocked" too
+            for task, job, reason in (('s1', 'j1', 'Sign-in blocked. Enter the six-digit number sent by SMS.'),
+                                      ('s2', 'j2', 'Waiting on the sign-in')):
+                db.execute("INSERT INTO preparations(suggestion_id,decision_id,job_id,status,reason,created_at,updated_at) VALUES(?,?,?,'blocked',?,'x','x')",
+                           (task, 'd' + task, job, reason))
+        tabs = [{'id': 'T1', 'url': 'https://accounts.google.com/v3/signin/challenge/ipp'},  # s1: the code step, on its tab
+                {'id': 'T2', 'url': 'https://accounts.google.com/v3/signin/rejected?continue=x'}]  # s2: Google refused this browser
         runner = object.__new__(type('Runner', (), {}))  # a BrowserApp's state, without the rest
         runner.store, asked = store, []
-        runner.resume_signed_in = lambda suggestion_id, source: asked.append(suggestion_id) or True
+        runner.signin_tabs = lambda: tabs
+        runner.signin_tabs_of = lambda task, job, page, found: ({'T1'} if task == 's1' else {'T2'},
+                                                                 [t for t in found if t['id'] == ('T1' if task == 's1' else 'T2')])
+        runner.borrow_run = lambda task: app_browser.BrowserApp.borrow_run(runner, task)
+
+        def resume(suggestion_id, source):  # as Try again: the retry queued under a new job
+            asked.append(suggestion_id)
+            with store.connect() as db:
+                db.execute("UPDATE preparations SET job_id='j2b',status='queued' WHERE suggestion_id=?", (suggestion_id,))
+            return True
+        runner.resume_signed_in = resume
         bc.reset()
         self.addCleanup(bc.reset)
         original = bc.can_borrow
         bc.can_borrow = lambda: True
         self.addCleanup(setattr, bc, 'can_borrow', original)
-        waits = [('s1', 'j1', 'https://wise.com/login'), ('s2', 'j2', 'https://accounts.google.com/')]
+        waits = [('s1', 'j1', 'https://accounts.google.com/'), ('s2', 'j2', 'https://accounts.google.com/')]
         with store.connect() as db:
             db.execute("INSERT INTO preparations(suggestion_id,decision_id,job_id,status,created_at,updated_at) VALUES('s3','ds3','j3','running','x','x')")
         self.assertEqual(app_browser.BrowserApp.borrow_for_signins(runner, waits, set()), [])  # another run is going
@@ -559,6 +594,17 @@ class Borrowing(unittest.TestCase):
         done = set()
         self.assertEqual(app_browser.BrowserApp.borrow_for_signins(runner, waits, done), ['s2'])  # only the refused one
         self.assertEqual((asked, done, bc.borrowing()), (['s2'], {'j2'}, {'s2'}))
+        def state(status):
+            with store.connect() as db:
+                db.execute("UPDATE preparations SET status=? WHERE job_id='j2b'", (status,))
+            return app_browser.BrowserApp.borrow_run(runner, 's2')
+        self.assertEqual(state('queued'), 'waiting')  # queued: routing stays as it was
+        self.assertEqual(state('running'), 'running')
+        self.assertEqual(state('cancelled'), 'over')  # dismissed or ended: given back
+        with store.connect() as db:
+            db.execute("UPDATE preparations SET job_id='j2c',status='running' WHERE suggestion_id='s2'")
+        self.assertEqual(app_browser.BrowserApp.borrow_run(runner, 's2'), 'over')  # another run replaced it
+
 
 class BrowseWith(Base):
     def test_the_card_sets_it_in_the_extension(self):
@@ -568,11 +614,15 @@ class BrowseWith(Base):
         with self.assertRaises(OwnerError):
             act({'prefer': 'machine'}, owner=False)
         with self.assertRaises(OwnerError):
-            act({'prefer': 'machine'})  # no Chrome connected
+            act({'prefer': 'machine', 'device': 'device'})  # no Chrome connected
         ext = self.extension()
         with self.assertRaises(ValueError):
-            act({'prefer': 'anywhere'})
-        self.assertEqual(act({'prefer': 'machine'}), {'prefer': 'machine'})
+            act({'prefer': 'anywhere', 'device': 'device'})
+        with self.assertRaises(OwnerError):
+            act({'prefer': 'machine', 'device': 'br_another'})  # the row of another computer: never this one
+        with self.assertRaises(OwnerError):
+            act({'prefer': 'machine'})
+        self.assertEqual(act({'prefer': 'machine', 'device': 'device'}), {'prefer': 'machine'})
         for _ in range(100):
             if {'type': 'prefer', 'prefer': 'machine'} in ext.calls:
                 break
@@ -640,12 +690,11 @@ class Upgrade(unittest.TestCase):
 
 
 class Start(unittest.TestCase):
-    def test_the_switch_starts_beside_the_database(self):
+    def test_the_switch_starts_on_its_port(self):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         bc.reset()
         self.addCleanup(bc.reset)
-        self.addCleanup(bc.configure, None)
         with socket.socket() as probe:  # a free port, never the real switch's
             probe.bind(('127.0.0.1', 0))
             port = probe.getsockname()[1]
@@ -654,7 +703,7 @@ class Start(unittest.TestCase):
         self.addCleanup(server.server_close)
         self.addCleanup(server.shutdown)
         self.addCleanup(server.stop_sweep.set)
-        self.assertEqual(bc._state['path'].parent, Path(temp.name))
+        self.assertEqual(server.server_address[1], port)
 
 class OverTheWire(unittest.TestCase):
     """The app's real web server (tests/served.py): the extension's upgrade on a socket, as it arrives from the gate

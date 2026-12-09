@@ -27,7 +27,6 @@ and only the commands in ALLOWED reach the owner's Chrome: no cookies, no other 
 computer (REFUSED), no browser-wide commands, http and https pages only. The rules for what a task may do are the
 Machine's, the same in either browser: the tool is the same."""
 import json
-from pathlib import Path
 import re
 import secrets
 import socket
@@ -57,11 +56,12 @@ CONNECTIONS = 64
 CONNECT = 10
 HEAD_MAX = 16384
 TEXT_MAX = 16 << 20
+FRAGMENTS = 256  # frames one message may come in (pings between them count too)
+MESSAGE_SECONDS = 30  # from its first fragment to its last
 WRITE_WAIT = 5  # seconds a write to a connection may block before that connection is dropped (one stalled reader never holds the rest)
 TABS = 40  # the extension's tabs the Machine may hold at once
 SESSIONS = 128  # sessions on one DevTools connection
 UPGRADES = 4  # extension connections being set up or open at once (the newest one stays)
-STATE = 'browser-control.json'
 BROWSER_TARGET = 'machine-for-chrome'
 CONTEXT = 'machine-for-chrome'
 LOOPBACK_HOST = re.compile(r'(?:127\.0\.0\.1|localhost|\[::1\])(?::\d{1,5})?')
@@ -80,15 +80,17 @@ HIDDEN_EVENTS = frozenset(('Network.requestWillBeSentExtraInfo', 'Network.respon
 # postData: what a page posts, like a password typed in a sign-in form
 HIDDEN_FIELDS = frozenset(('headersText', 'requestHeadersText', 'associatedCookies', 'blockedCookies', 'exemptedCookies', 'cookiePartitionKey',
                            'postData', 'postDataEntries'))
-HIDDEN_HEADERS = frozenset(('cookie', 'set-cookie', 'authorization', 'proxy-authorization'))
+# Only these headers' values cross: what a page's type, size and redirects need, never a cookie, token or key
+SHOWN_HEADERS = frozenset(('accept', 'accept-language', 'cache-control', 'content-disposition', 'content-encoding', 'content-language', 'content-length', 'content-type',
+                           'date', 'etag', 'expires', 'last-modified', 'location', 'origin', 'referer', 'user-agent', 'vary'))
 UPGRADING = threading.BoundedSemaphore(UPGRADES)
 
 _lock = threading.RLock()
 _ext = [None]  # the connected extension, or None
 _clients = set()  # the switch's connections, either kind
-_borrow = {}  # task id -> time.monotonic() it ends
+_borrow = {}  # task id -> {'until': time.monotonic() it ends at most, 'run': its run's state (borrow), 'seen': (when, state)}
 _changes = []  # ('machine', since): the owner's Chrome went while the Machine used it since `since` (time.time())
-_state = {'path': None, 'used_since': None}
+_state = {'used_since': None}
 
 
 def allowed(method):
@@ -98,7 +100,7 @@ def allowed(method):
 
 
 def scrub(value):
-    """An event's or a result's params without cookies or credentials (HIDDEN_*); extra-info flags off, so a DevTools
+    """An event's or a result's params without cookies or credentials (HIDDEN_*, only SHOWN_HEADERS); extra-info flags off, so a DevTools
     client never waits for the events that stay out."""
     if isinstance(value, list):
         return [scrub(v) for v in value]
@@ -111,9 +113,9 @@ def scrub(value):
         if key in ('hasExtraInfo', 'redirectHasExtraInfo'):
             v = False
         elif key in ('headers', 'requestHeaders', 'responseHeaders') and isinstance(v, dict):
-            v = {name: x for name, x in v.items() if str(name).lower() not in HIDDEN_HEADERS}
+            v = {name: x for name, x in v.items() if str(name).lower() in SHOWN_HEADERS}
         elif key in ('headers', 'requestHeaders', 'responseHeaders') and isinstance(v, list):
-            v = [h for h in v if not (isinstance(h, dict) and str(h.get('name') or '').lower() in HIDDEN_HEADERS)]
+            v = [h for h in v if isinstance(h, dict) and str(h.get('name') or '').lower() in SHOWN_HEADERS]
         out[key] = scrub(v)
     return out
 
@@ -213,7 +215,6 @@ class Extension:
             self.prefer = prefer
         if isinstance(stopped, bool):
             self.stopped = stopped
-        _remember(prefer=self.prefer, stopped=self.stopped, at=time.time(), label=str(self.hello.get('label') or '')[:80], device=self.device)
 
     def take_tab(self, tab, info):
         """A tab of the extension's, new or changed: (targetId, new) or None when it doesn't read right."""
@@ -236,12 +237,16 @@ class Extension:
 
     def frame(self):
         """The next whole text message (fragments joined), or None at the end. Pings answered here."""
-        parts, size = [], 0
+        parts, size, frames, began = [], 0, 0, None
         while True:
             got = ws_read(self.read)
             if got is None:
                 return None
             opcode, fin, data = got
+            if parts:  # a message in pieces: bounded in frames and time too, not only bytes (empty pieces add none)
+                frames += 1
+                if frames > FRAGMENTS or time.monotonic() - began > MESSAGE_SECONDS:
+                    raise ValueError(FRAGMENTS)  # a broken peer
             if opcode == 8:
                 return None
             if opcode == 9:
@@ -253,9 +258,11 @@ class Extension:
             size += len(data)
             if size > TEXT_MAX:
                 raise ValueError(TEXT_MAX)  # a broken peer
-            parts.append(data)
             if fin:
-                return b''.join(parts)
+                return b''.join([*parts, data])
+            if not parts:
+                began = time.monotonic()
+            parts.append(data)
 
     def run(self):
         """Reads until the extension goes: hello first, then the rest (handle)."""
@@ -404,11 +411,35 @@ def revoked(device=None):
         ext.revoke()
 
 
+RUN_LOOK = 1.0  # seconds a borrowing run's state is taken as known
+
+
 def borrowed(clock=time.monotonic):
+    """A borrowing task's run is going now: only then does the owner's Chrome stand in (a run still waiting to start
+    changes nothing). A borrow whose run ended, was canceled or replaced, or whose time ran out, ends here."""
+    at = clock()
     with _lock:
-        for task in [t for t, until in _borrow.items() if until <= clock()]:
+        looks = [(t, b['run']) for t, b in _borrow.items() if b['until'] > at and (b['seen'] is None or at - b['seen'][0] >= RUN_LOOK)]
+    fresh = {}
+    for task, run in looks:  # outside the lock: it reads the database
+        try:
+            fresh[task] = run()
+        except Exception:  # unknown: as not going, and asked again next time
+            fresh[task] = 'waiting'
+    started = False
+    with _lock:
+        for task, state in fresh.items():
+            if task in _borrow:
+                before = _borrow[task]['seen']
+                started |= state == 'running' and (before is None or before[1] != 'running')
+                _borrow[task]['seen'] = (at, state)
+        over = [t for t, b in _borrow.items() if b['until'] <= at or b['seen'] and b['seen'][1] == 'over']
+        for task in over:
             _borrow.pop(task)
-        return bool(_borrow)
+        going = any(b['seen'] and b['seen'][1] == 'running' for b in _borrow.values())
+    if over or started:  # its run started: the Machine's own browser's connections close; it ended: the owner's
+        _reroute(urgent=True)
+    return going
 
 
 def use_computer():
@@ -423,11 +454,12 @@ def can_borrow():
     return ext is not None and not ext.stopped and ext.prefer == 'machine'
 
 
-def borrow(task, seconds=BORROW, clock=time.monotonic):
-    """The owner's Chrome for `task` (prefer 'machine'): until give_back or `seconds`. The Machine's own browser's
-    connections close now, so the next browser step lands in the owner's Chrome."""
+def borrow(task, run, seconds=BORROW, clock=time.monotonic):
+    """The owner's Chrome for `task` (prefer 'machine') while `run()` says its run is 'running' ('waiting' until it
+    starts, 'over' once it ended, was canceled or replaced), until give_back or `seconds`. Once it runs, the Machine's
+    own browser's connections close, so its next browser step lands in the owner's Chrome."""
     with _lock:
-        _borrow[task] = clock() + seconds
+        _borrow[task] = {'until': clock() + seconds, 'run': run, 'seen': None}
     _reroute(urgent=True)
 
 
@@ -444,10 +476,11 @@ def borrowing():
         return set(_borrow)
 
 
-def set_prefer(prefer):
-    """The Connections card's Browse with: sent to the extension, which keeps it. False when none is connected."""
+def set_prefer(prefer, device):
+    """The Connections card's Browse with for the browser `device` (its row): sent to the extension, which keeps it.
+    False when that browser isn't the one connected."""
     ext = connected()
-    if prefer not in PREFER or ext is None:
+    if prefer not in PREFER or ext is None or not device or ext.device != device:
         return False
     try:
         ext.send({'type': 'prefer', 'prefer': prefer})
@@ -457,14 +490,12 @@ def set_prefer(prefer):
 
 
 def status():
-    """For the Connections card: {connected, prefer, stopped, label, device} (the last known while none is connected;
-    device: the browser_devices id that connected)."""
+    """For the Connections card: {connected, prefer, stopped, label, device} (device: the browser_devices id that
+    connected). Nothing while none is connected: the card shows Browse with only then."""
     ext = connected()
     if ext is not None:
         return {'connected': True, 'prefer': ext.prefer, 'stopped': ext.stopped, 'label': ext.hello.get('label') or '', 'device': ext.device}
-    known = _remembered()
-    return {'connected': False, 'prefer': known.get('prefer') if known.get('prefer') in PREFER else None,
-            'stopped': bool(known.get('stopped')), 'label': str(known.get('label') or ''), 'device': known.get('device')}
+    return {'connected': False, 'prefer': None, 'stopped': False, 'label': '', 'device': None}
 
 
 def changes():
@@ -474,34 +505,6 @@ def changes():
         found = list(_changes)
         _changes.clear()
         return found
-
-
-def configure(folder):
-    _state['path'] = Path(folder) / STATE if folder else None
-
-
-def _remembered():
-    path = _state['path']
-    try:
-        found = json.loads(path.read_text()) if path else {}
-    except (OSError, ValueError):
-        return {}
-    return found if isinstance(found, dict) else {}
-
-
-def _remember(**values):
-    path = _state['path']
-    if not path:
-        return
-    known = {**_remembered(), **values}
-    if known == _remembered():
-        return
-    try:
-        temp = path.with_suffix('.tmp')
-        temp.write_text(json.dumps(known))
-        temp.replace(path)
-    except OSError:
-        pass
 
 
 def reset():
@@ -1002,7 +1005,6 @@ def _sweep(stop, every=2):
 def start(config):
     """The switch, in threads of its own (serve.py; `browser_control` false: none, the sandbox). None when its port is
     taken."""
-    configure(Path(config['database']).expanduser().parent)
     try:
         server = Switch(int(config.get('browser_control_port') or SWITCH_PORT), int(config.get('browser_control_cdp_port') or CDP_PORT))
     except OSError as error:
