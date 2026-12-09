@@ -4,7 +4,7 @@ import datetime as dt
 
 from graph import fade
 
-UNIT = 1_000_000        # contact weights add up in whole millionths
+UNIT = 2 ** 40          # contact weights add up in whole 2^-40ths: about a float's own rounding, so no cutoff moves
 PAIR_UNIT = 2100        # a pair's day: 0.2 / (people - 1) for 2 to 8 people is a whole number of these
 FIXED = 2 ** 40         # faded days add up as whole 2^-40ths: integers, so the same days give the same total in any order
 

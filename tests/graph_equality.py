@@ -27,8 +27,8 @@ NOW = dt.datetime(2026, 12, 8, 9, tzinfo=dt.timezone.utc)
 OWNER = 'sam@acme.com'
 CONFIG = {'accounts': [{'id': 'work', 'email': OWNER}], 'timezone': 'Europe/Brussels'}
 # What a build writes: emptied for the build from scratch, compared after both.
-OUTPUTS = ('graph_nodes', 'graph_links', 'graph_events', 'graph_history_events', 'graph_unnamed', 'graph_same',
-           'graph_probable', 'graph_state', 'mail_hidden')
+OUTPUTS = ('graph_nodes', 'graph_identifiers', 'graph_links', 'graph_events', 'graph_history_events', 'graph_unnamed',
+           'graph_same', 'graph_probable', 'graph_state', 'mail_hidden')
 CLOCK = {'graph_state': ('took_ms',), 'graph_probable': ('at',)}  # columns that measure the run itself
 FIRST = ['Ann', 'Bo', 'Kim', 'Lou', 'Max', 'Noa', 'Pat', 'Rae', 'Sid', 'Tom', 'Uma', 'Vic', 'Wes', 'Yin', 'Zoe', 'Ari',
          'Bea', 'Cal', 'Dee', 'Eli', 'Fay', 'Gus', 'Hal', 'Ivy', 'Jo', 'Kai', 'Lia', 'Mo', 'Ned', 'Oli']
@@ -141,7 +141,8 @@ def outputs(store):
 
 
 def scratch(store, folder):
-    """The Graph a build from scratch makes of the store's rows: a copy with the outputs emptied, built at NOW."""
+    """A copy of the store as it is now, its outputs emptied: built at NOW, the Graph from scratch of the same rows.
+    Taken before the store's own build, so that build's writes never reach it."""
     import machine.main as machine_main
     with store.connect() as db:
         db.execute('PRAGMA wal_checkpoint(TRUNCATE)')
@@ -153,8 +154,15 @@ def scratch(store, folder):
         for table in OUTPUTS:
             if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (table,)).fetchone():
                 db.execute(f'DELETE FROM {table}')
+    return fresh
+
+
+def compared(store, folder):
+    """The store's build against a build from scratch of a copy taken just before it: their differences."""
+    fresh = scratch(store, folder)
+    build(store)
     build(fresh)
-    return outputs(fresh)
+    return differences(outputs(store), outputs(fresh))
 
 
 def differences(have, want):
@@ -214,6 +222,16 @@ def _signal(store, rows):
     return [r['source_id'] for r in batch]
 
 
+def _edit(store, rows):
+    """History rows rewritten in place at their source: other people on them, another day."""
+    batch = [rows.row(rows.when(31, 395)) for _ in range(20)]
+    store.commit_page('work', None, batch, record_sync=False, history=True)
+    build(store)
+    again = [{**rows.row(rows.when(31, 395)), 'source_id': r['source_id']} for r in batch]
+    store.commit_page('work', None, again, record_sync=False, history=True)
+    return [r['source_id'] for r in batch]
+
+
 def _merge(store, rows):
     import graph
     with store.connect() as db:
@@ -221,6 +239,13 @@ def _merge(store, rows):
         if len(top) == 2:
             graph.merge(db, top[0], top[1], True, NOW.isoformat(), source='owner')
     return top
+
+
+def _unmerge(store, top):
+    import graph
+    if len(top) == 2:
+        with store.connect() as db:
+            graph.unmerge(db, top[0], top[1], NOW.isoformat())
 
 
 def _split(store, top):
@@ -235,6 +260,8 @@ CASES = [
     ('history rows deleted', _delete, _undelete),
     ('history rows leaving history', _leave, _return),
     ('new signals', _signal, _drop),
+    ('history rows edited at their source', _edit, _drop),
+    ('two people merged, then the merge undone', _merge, _unmerge),
     ('two people merged, then marked not the same', _merge, _split),
 ]
 
@@ -249,11 +276,9 @@ def run(folder, kind, n, names=(), report=print):
         if names and name not in names:
             continue
         undo_with = change(store, rows)
-        build(store)
-        found[name] = differences(outputs(store), scratch(store, folder / 'scratch'))
+        found[name] = compared(store, folder / 'scratch')
         undo(store, undo_with)
-        build(store)
-        found[name + ', undone'] = differences(outputs(store), scratch(store, folder / 'scratch'))
+        found[name + ', undone'] = compared(store, folder / 'scratch')
         for case in (name, name + ', undone'):
             report(f'{case}: ' + ('equal' if not found[case] else ', '.join(f'{t} -{len(a)} +{len(b)}' for t, a, b in found[case])))
     return found

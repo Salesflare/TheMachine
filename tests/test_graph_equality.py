@@ -50,6 +50,14 @@ class Units(unittest.TestCase):
             random.Random(seed).shuffle(rows)
             self.assertEqual(self.weigh(dict(rows)), want)  # exactly, to the last bit
 
+    def test_units_keep_a_floats_precision_so_no_cutoff_moves(self):
+        at = dt.datetime(2026, 1, 1, 12, tzinfo=dt.timezone.utc)
+        for n in (2, 3, 7, 12, 15, 40):
+            for share in (1 / math.sqrt(n), 0.15, 0.3, 0.05 / math.sqrt(n)):
+                per_event = {1: ('gmail.message', at, 'work', {}, [('email:a@x.example', None, share, 'them')])}
+                want = graph.fade(share, units.day_age(NOW, at.astimezone(TZ).date()), graph.HALF_LIFE['person'])
+                self.assertAlmostEqual(self.weigh(per_event)[0]['email:a@x.example'], want, places=12)
+
     def test_a_day_is_capped_in_whole_units(self):
         found = [('email:a@x.example', None, 0.6, 'them')]
         per_event = {i: ('gmail.message', NOW - dt.timedelta(hours=i), 'work', {}, found) for i in range(1, 4)}
@@ -84,6 +92,13 @@ class Units(unittest.TestCase):
 
         want = strength(mails)
         self.assertEqual(want[2], 90)
+        days = {}  # independently: per owner-local day in plain floats, faded once from the day's noon UTC
+        for at, w in mails:
+            days[at.astimezone(TZ).date()] = days.get(at.astimezone(TZ).date(), 0.0) + w
+        expected = sum(graph.fade(w, (NOW - dt.datetime.combine(d, dt.time(12), dt.timezone.utc)).total_seconds() / 86400,
+                                  graph.HALF_LIFE['person']) for d, w in days.items())
+        self.assertGreater(expected, graph.FLOOR)
+        self.assertAlmostEqual(want[4], expected, places=9)
         for seed in range(5):
             random.Random(seed).shuffle(mails)
             self.assertEqual(strength(mails)[4], want[4])

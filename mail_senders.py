@@ -277,7 +277,7 @@ class Hidden:
     day_of(at): the owner's day; units(weight): whole units; faded({day: units}): the faded total (machine/graph/units.py)."""
 
     def __init__(self, floor, day_of, units, faded):
-        self.floor, self.day_of, self.units, self.faded, self.found, self.days = floor, day_of, units, faded, {}, {}
+        self.floor, self.day_of, self.units, self.faded, self.found, self.days, self.latest = floor, day_of, units, faded, {}, {}, {}
 
     def add(self, found, why, at):
         """found: the mail's touches, its sender first. Returns the rest."""
@@ -285,14 +285,17 @@ class Hidden:
         row[2] += 1
         days, day = self.days.setdefault(found[0][0], {}), self.day_of(at)
         days[day] = days.get(day, 0) + self.units(found[0][2])
-        if at.isoformat() >= row[3]:
-            row[0], row[1], row[3] = found[0][1] or row[0], why, at.isoformat()
+        latest = (at.isoformat(), found[0][1] or '', why)  # the latest mail; at the same time, the same one in any order
+        if latest > self.latest.get(found[0][0], ('',)):
+            self.latest[found[0][0]] = latest
+            row[0], row[1], row[3] = found[0][1] or row[0], why, latest[0]
         return found[1:]
 
     def settle(self):
         """The strengths, once every mail is in."""
         for identifier, days in self.days.items():
             self.found[identifier][4] = self.faded(days)
+        self.days, self.latest = {}, {}
 
     def publish(self, db, nodes):
         """Keep the list of the ones nobody's a person by: another mail (or the owner) may have made them one anyway."""
