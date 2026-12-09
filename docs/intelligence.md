@@ -243,8 +243,8 @@ window read never pushes the real contact aside once the owner has dealt with th
 | Not relevant or Wrong facts | −0.5 ("Already handled" counts neither way) |
 
 Everything fades by half every 60 days (`strength × ½^(days/60)`); below 0.01 it isn't stored. Labels: close (3+),
-regular (1+), occasional (0.3+). Contact adds up per day in whole millionths (pairs in 2100ths), and the days are
-summed oldest first, so the same messages give exactly the same closeness in any order. A hidden sender's mail adds up
+regular (1+), occasional (0.3+). Contact adds up per day in whole millionths (pairs in 2100ths), and the faded days
+are summed in whole 2^-40ths, so the same messages give exactly the same closeness in any order. A hidden sender's mail adds up
 per day the same way (docs/graph-incremental.md).
 
 **Rhythm.** A contact day has contact between you and them (a message either way, a meeting), counted in your time zone
