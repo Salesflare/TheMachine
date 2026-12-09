@@ -44,10 +44,16 @@ class ModelPacingApp:
             return None
         model = openclaw_model(self.config)
         until = model_budget.limit_until(receipt.get('retry_at'), model_budget.for_model(getattr(self, 'model_usage', None), model))
+        # Included AI's month used up: it waits for the month's reset its account names (included_budget). Its proxy's
+        # message names a reset weeks out, past what limit_until believes, so the wait rolled on 30 minutes at a time
+        budget = models_included(self.config) and hasattr(self, 'included_budget') and self.included_budget()
+        month = bool(budget and budget['used'] >= budget['cap'] > 0 and budget['resets_at'] > time.time())
+        if month:
+            until = int(budget['resets_at'])
         known = getattr(self, 'usage_limit', None)
         if not known or known['until'] < until:
             LOG.warning('usage limit reached until=%s', dt.datetime.fromtimestamp(until, dt.timezone.utc).isoformat(timespec='minutes'))
-        self.usage_limit = {'until': until, 'at': int(time.time()), 'provider': model_budget.provider_of(model)}
+        self.usage_limit = {'until': until, 'at': int(time.time()), 'provider': model_budget.provider_of(model), **({'month': True} if month else {})}
         self.fallback_health().doubt()  # the fallback didn't carry this run: the usage rules hold until a check passes
         getattr(self, 'model_usage_wake', threading.Event()).set()
         return until
@@ -162,6 +168,9 @@ class ModelPacingApp:
         covered = self.fallback_covers()  # a working fallback billed apart carries work past the limits: no rules
         now_s, usage = time.time(), None if covered else model_budget.for_model(getattr(self, 'model_usage', None), model)
         limit = None if covered else getattr(self, 'usage_limit', None)
+        kept = getattr(self, 'included_budget_seen', (None, None))[1]  # as ahead_hold_step last read it, no request here
+        if limit and limit.get('month') and kept and kept['used'] < kept['cap']:  # the account gave room again (a raised cap)
+            self.usage_limit = limit = None
         if limit and limit['until'] > now_s and limit.get('provider') in (None, model_budget.provider_of(model)):
             return {'window': 'limit', 'until': limit['until'], 'limited': True}
         full = [{'window': '5h' if model_budget.window_kind(w['label']) == 'short' else 'week', 'until': w.get('reset'), 'limited': True}
@@ -248,8 +257,10 @@ class ModelPacingApp:
                 **({'setup': setup} if setup else {})}
 
     def model_name(self):
-        """The sign-in's name for the owner: Claude, ChatGPT, or None when it is neither."""
+        """The sign-in's name for the owner: Claude, ChatGPT, Included AI, or None when it is none of them."""
         model = openclaw_model(self.config) or ''
+        if models_included(self.config):
+            return 'Included AI'
         return 'Claude' if model.startswith(('claude-cli/', 'anthropic/')) or claude_plan_route(self.config) else 'ChatGPT' if model.startswith(('openai', 'codex')) else None
 
     def review_pause(self):

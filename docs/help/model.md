@@ -66,6 +66,8 @@ A hosted Machine that offers Included AI asks once the limit is reached: "Your C
 
 Your own model stays your main one: Included AI only stands in while the limit lasts, and the dashboard says "Using Included AI until your ChatGPT limit resets at 18:30." After the reset, your own model takes over again by itself. Once the month's included use is gone, the limit waits as before.
 
+When Included AI is your main model and its month is used up, work waits for the new month, and the top of the dashboard says so, like "Included AI usage limit reached. Resets Jan 1." Switch to your own model under Settings, **Model** to go on before then.
+
 ## With a fallback
 
 If your Machine has a fallback model on another plan or provider, it takes over when a limit is reached, and nothing waits. The top of the dashboard says "ChatGPT limit reached, using your fallback." If the fallback stops working, the pauses come back.
