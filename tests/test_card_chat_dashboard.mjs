@@ -242,9 +242,9 @@ try{
  await page.locator('.side-cards a',{hasText:'Nudge Andrea'}).click();await page.locator('#chat-log .chat-draft.current').waitFor();
  assert.match(await page.locator('#chat-log .chat-draft.current').textContent(),/did you get a chance to try it\?/);
  assert.match(await page.locator('#chat-log .chat-draft.current .chat-draft-foot button.primary').textContent(),/send to Andrea/i);
- // The header: back, the title's text and ⋯ on one center line (tests/test_chat_header_center_dashboard.mjs measures it with the real font)
+ // The header: back, the title's text and ⋮ (its dots centered in its box) on one center line (tests/test_chat_header_center_dashboard.mjs measures it with the real font)
  {const m=await page.evaluate(()=>{const q=s=>document.querySelector(s),c=r=>r.top+r.height/2,g=document.createRange();g.selectNodeContents(q('.chat-title'));
-  return {title:c(g.getBoundingClientRect()),back:c(q('.chat-back svg').getBoundingClientRect()),menu:c(q('.chat-menu>summary svg').getBoundingClientRect())}});
+  return {title:c(g.getBoundingClientRect()),back:c(q('.chat-back svg').getBoundingClientRect()),menu:c(q('.chat-menu>summary').getBoundingClientRect())}});
   assert.ok(Math.abs(m.title-m.back)<=1&&Math.abs(m.back-m.menu)<0.5,JSON.stringify(m))}
  // A snooze whose time passed is back before the service's wake-up reaches the page; the Browser pill shows only with a browser view
  assert.deepEqual(await page.evaluate(()=>{const st=wakeSnoozed({suggestions:[{status:'snoozed',snoozed_until:new Date(Date.now()-60000).toISOString(),resume_status:'prepared'},{status:'snoozed',snoozed_until:new Date(Date.now()+3600000).toISOString()}]});
@@ -371,14 +371,14 @@ try{
    const g=await page.evaluate(()=>{const q=s=>document.querySelector(s),R=n=>n.getBoundingClientRect(),h=q('.chat-title'),cs=getComputedStyle(h),cv=document.createElement('canvas').getContext('2d');cv.font=cs.font;
     const f=cv.measureText('H'),probe=document.createElement('span');probe.style.cssText='display:inline-block;width:0;height:0';h.append(probe);  // its bottom is the baseline
     const base=R(probe).bottom,cap=base-f.actualBoundingBoxAscent/2;probe.remove();
-    const box=R(q('.chat-back')),menu=R(q('.chat-menu>summary')),path=R(q('.chat-back path')),k=R(q('.chat-back svg')).width/24,dots=[...document.querySelectorAll('.chat-menu>summary circle')].map(R);
+    const box=R(q('.chat-back')),menu=R(q('.chat-menu>summary')),path=R(q('.chat-back path')),k=R(q('.chat-back svg')).width/24,pad=parseFloat(getComputedStyle(q('.chat-menu>summary')).paddingRight),dots=[{right:menu.right-pad,top:menu.top+menu.height/2-2,bottom:menu.top+menu.height/2+2}];  // ⋮'s middle dot: CSS, centered, its edge at the padding
     const range=document.createRange();range.selectNodeContents(h);
     return {box:[box.width,box.height,menu.width,menu.height],chev:path.left-k,text:R(q('.chat-log .chat-msg:not(.you)')).left,dots:Math.max(...dots.map(r=>r.right)),bubble:R(q('.chat-log .chat-msg.you')).right,
      cap:[path.top+path.height/2-cap,(dots[0].top+dots[0].bottom)/2-cap],ellipsis:cs.textOverflow,end:Math.min(range.getBoundingClientRect().right,R(h).right),menuLeft:menu.left}});
    assert.deepEqual(g.box,[44,44,44,44],'44px boxes at '+width);
    assert.ok(Math.abs(g.chev-g.text)<=0.5&&Math.abs(g.dots-g.bubble)<=0.5,'the glyphs on the gutters at '+width+': '+JSON.stringify(g));
    assert.ok(g.cap.every(d=>Math.abs(d)<=0.5),'on the title\'s cap center at '+width+': '+JSON.stringify(g.cap));
-   assert.equal(g.ellipsis,'ellipsis');assert.ok(g.end<=g.menuLeft,'the title ends before ⋯ at '+width)}
+   assert.equal(g.ellipsis,'ellipsis');assert.ok(g.end<=g.menuLeft,'the title ends before ⋮ at '+width)}
   await page.setViewportSize({width:390,height:800});await page.locator('.chat-title').click();await page.locator('.rename-box textarea').waitFor();
   await page.keyboard.press('Escape');await page.locator('.rename-box').waitFor({state:'detached'})}
  await page.evaluate(()=>scrollTo(0,document.documentElement.scrollHeight));await shot('phone-bottom');
