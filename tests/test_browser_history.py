@@ -265,13 +265,16 @@ class Machine(unittest.TestCase):
             db.execute('UPDATE browser_since SET at=? WHERE id=1', (bh.now(),))
 
     def test_delete_shared_history_after_an_upgrade_holds_for_visits_the_old_machine_moved(self):
-        # stored before the upgrade; queued across it and collected before the delete; still queued at the delete
+        # stored before the upgrade; queued across it and collected before the delete; still queued at the delete.
+        # removed: the page also removed in the extension at 09:56, on the Machine from before (the review's case: its
+        # removal reached only as far as that Machine's clock + AHEAD_MS, short of the page's own 11:15)
         for when in ('stored', 'drained', 'queued'):
-            with self.subTest(when=when):
-                self.setUp()
-                self.moved_visits_deleted(when)
+            for removed in (False, True):
+                with self.subTest(when=when, removed=removed):
+                    self.setUp()
+                    self.moved_visits_deleted(when, removed)
 
-    def moved_visits_deleted(self, when):
+    def moved_visits_deleted(self, when, removed=False):
         # a Machine from before moved a visit stamped ahead back to its clock + AHEAD_MS: at 09:55 a fast Chrome sent
         # "lamps" and a page stamped 11:15, kept at 10:55. Upgraded, the delete at 10:00; a backfill at 10:20 sends
         # 11:15 again, which is taken now: it stays deleted. A real visit after the window comes in.
@@ -282,6 +285,11 @@ class Machine(unittest.TestCase):
         old_at = lambda value, clock, visit=False: min(value, int(clock() * 1000) + bh.AHEAD_MS)  # the old clamp
         with unittest.mock.patch.object(bh, '_at', old_at):
             self.send(batch(visit(search, at=ten + 75 * minute), visit(page, title='Lamp review', at=ten + 75 * minute)))
+            if removed:  # stored: kept first, then removed
+                if when == 'stored':
+                    self.sync()
+                self.now_ms = ten - 4 * minute
+                self.send(batch(removal(page, at=ten + 75 * minute)))
         if when == 'stored':
             self.sync()
             self.assertEqual({e['occurred_at'] for e in self.events()}, {bh._iso(ten + 55 * minute)})  # moved to 10:55
@@ -289,6 +297,8 @@ class Machine(unittest.TestCase):
         if when == 'drained':
             self.sync()  # the upgraded collector takes the old queue
             self.assertEqual({e['occurred_at'] for e in self.events()}, {bh._iso(ten + 55 * minute)})
+        if removed and when != 'queued':  # the page gone already (stored: its row deleted; drained: never kept)
+            self.assertEqual([e['title'] for e in self.events() if not e['deleted']], ['lamps'])
         self.now_ms = ten
         bh.forget_all(self.store, 'browser', ten)
         while self.sync()['more']:

@@ -582,9 +582,14 @@ def forget_all(store, account_id, at_ms):
             else:
                 gone[r['key']] = ('', r['at_ms'])
         db.execute('DELETE FROM browser_seen WHERE account_id=?', (account_id,))
-        for r in db.execute('SELECT source_id,kind,occurred_at,first_seen_at FROM events WHERE account_id=? AND deleted=0', (account_id,)):
-            at = _ms(r['occurred_at'])
-            gone[r['source_id']] = (r['kind'], max(gone.get(r['source_id'], ('', 0))[1], at))
+        for address in old:  # also when its event is gone by now (removed since, or never kept)
+            legacy(address)
+        # A removed one too, by its key alone: removed on a Machine from before, its tombstone ends at the time that
+        # Machine moved it to, and the same visit sent again at its own time would come back
+        for r in db.execute("SELECT source_id,kind,occurred_at,first_seen_at,deleted FROM events WHERE account_id=? "
+                            "AND kind IN ('browser.visit','browser.search')", (account_id,)):
+            if not r['deleted']:
+                gone[r['source_id']] = (r['kind'], max(gone.get(r['source_id'], ('', 0))[1], _ms(r['occurred_at'])))
             if not since or not r['first_seen_at'] or r['first_seen_at'] < since or r['source_id'].split(':')[0] in old:
                 legacy(r['source_id'])
         db.executemany('INSERT INTO browser_forgotten(account_id,key,until_ms) VALUES(?,?,?) ON CONFLICT(account_id,key) '
@@ -672,11 +677,12 @@ def _apply(db, account, opened, labels, received_before=()):
             event = event_of(account, row, labels.get(device))
             search = event and event['kind'] == 'browser.search'
             own = (seen_key(event['source_id'], row['at_ms']),) if search else ()
+            if event and inbox_id in received_before:  # received before the upgrade: forget_all treats its address as
+                # such, also when it isn't kept (a removal reached it first: as far as that Machine's clock only)
+                seen.append((event['source_id'].split(':')[0] + LEGACY_MARK, 0))
             if event and row['at_ms'] > until(event['source_id'].split(':')[0], event['source_id'], *own):
                 final[event['source_id']] = event
                 seen += [(own[0], row['at_ms'])] if search else []
-                if inbox_id in received_before:  # received before the upgrade: forget_all treats its address as such
-                    seen.append((event['source_id'].split(':')[0] + LEGACY_MARK, 0))
         elif row['kind'] == 'removed':
             key, older = row.get('key') or url_key(row['url']), _iso(row['at_ms'])
             drop(key, older)
