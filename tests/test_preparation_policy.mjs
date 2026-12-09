@@ -70,12 +70,13 @@ const sends=(params,toolName='exec')=>sendsMessage({toolName,params});
 for(const command of ['gog gmail send --to a@example.com --subject x --body y','gog --account work gmail reply abc --body y',
   'gog gmail forward abc --to a@example.com','gog api call gmail v1 gmail.users.messages.send --json x','gog gmail drafts send d1',
   'python3 integrations/linkedin_inbox.py send --profile x --text hi --yes','linkedin-inbox send --profile example --text draft --yes',
+  'python3 integrations/linkedin_inbox.py invite --profile x --note hi --send-id s1 --yes','linkedin-inbox invite --profile x --yes',
   'python3 /opt/x/integrations/x_inbox.py send --reply-to 1 --text hi --yes','wacli --store s send text --to 1 --message hi',
   'signal-cli -a +1 send -m hi +2','openclaw message send --message hi','env A=1 timeout 30 gog gmail send --to a@example.com',
   'cd /tmp && gog gmail send --to a@example.com'])
   assert.equal(sends({command}),true,command);
 for(const command of ['gog gmail messages list --readonly','gog gmail search "send invoice" --readonly','gog gmail thread get t1',
-  'python3 integrations/linkedin_inbox.py conversations','python3 integrations/x_inbox.py dms --handle a','wacli messages list --chat c',
+  'python3 integrations/linkedin_inbox.py conversations','python3 integrations/linkedin_inbox.py relationship --profile x','python3 integrations/x_inbox.py dms --handle a','wacli messages list --chat c',
   'openclaw message read --channel x','gog calendar create primary --summary x','grep -r send memory/','echo gog gmail send'])
   assert.equal(sends({command}),false,command);
 // Ways around a plain command line, one per form: each still marked.

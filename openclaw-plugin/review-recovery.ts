@@ -270,6 +270,8 @@ function stageSends(stage: string[], depth = 0): boolean {
   }
   const words = rest.filter(token => !token.startsWith('-')).map(bare);
   if (program === 'gog') return words.slice(0, 6).some(word => /^(?:send|reply|forward)$|\.send$/.test(word));
+  // LinkedIn's invite sends a connection request with a note: a send like any message
+  if (/^linkedin[-_]inbox(?:\.py)?$/.test(program)) return words.includes('send') || words.includes('invite');
   if (SENDING_PROGRAMS.test(program) || program === 'wacli' || program === 'signal-cli') return words.includes('send');
   if (program === 'openclaw') {
     const at = words.indexOf('message');
