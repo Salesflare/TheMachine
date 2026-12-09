@@ -1394,6 +1394,7 @@
  "Continue": "Doorgaan",
  "Control+B": "Control+B",
  "Conversation": "Gesprek",
+ "Conversation info": "Gespreksinformatie",
  "Conversations with your AI": "Gesprekken met je AI",
  "Conversations you deleted": "Gesprekken die je verwijderde",
  "Copied.": "Gekopieerd.",
@@ -5907,6 +5908,7 @@
  "Show all {}": "Alle {} tonen",
  "Show as a person": "Tonen als persoon",
  "Show changes": "Wijzigingen tonen",
+ "Show done": "Toon gedane taken",
  "Show earlier": "Eerdere berichten tonen",
  "Show earlier days": "Eerdere dagen tonen",
  "Show everything": "Alles tonen",
@@ -8945,6 +8947,10 @@
  "{} due": "{} met deadline",
  "{} due on {}": "{} met deadline op {}",
  "{} due tomorrow": "{} met deadline morgen",
+ "{} earlier messages": {
+  "one": "{} eerder bericht",
+  "other": "{} eerdere berichten"
+ },
  "{} edits to the drafting guide": {
   "one": "{} aanpassing aan de gids voor concepten",
   "other": "{} aanpassingen aan de gids voor concepten"

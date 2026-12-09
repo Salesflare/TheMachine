@@ -1394,6 +1394,7 @@
  "Continue": "Continuer",
  "Control+B": "Control+B",
  "Conversation": "Conversation",
+ "Conversation info": "Infos sur la conversation",
  "Conversations with your AI": "Conversations avec votre IA",
  "Conversations you deleted": "Conversations que vous avez supprimées",
  "Copied.": "Copié.",
@@ -5907,6 +5908,7 @@
  "Show all {}": "Tout afficher ({})",
  "Show as a person": "Afficher comme personne",
  "Show changes": "Voir les modifications",
+ "Show done": "Afficher les tâches terminées",
  "Show earlier": "Afficher les messages précédents",
  "Show earlier days": "Afficher les jours précédents",
  "Show everything": "Tout afficher",
@@ -8945,6 +8947,10 @@
  "{} due": "{} à faire",
  "{} due on {}": "{} à faire {}",
  "{} due tomorrow": "{} à faire demain",
+ "{} earlier messages": {
+  "one": "{} message précédent",
+  "other": "{} messages précédents"
+ },
  "{} edits to the drafting guide": {
   "one": "{} modification du guide des brouillons",
   "other": "{} modifications du guide des brouillons"

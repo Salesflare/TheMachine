@@ -1394,6 +1394,7 @@
  "Continue": "Continua",
  "Control+B": "Control+B",
  "Conversation": "Conversazione",
+ "Conversation info": "Info sulla conversazione",
  "Conversations with your AI": "Conversazioni con la tua IA",
  "Conversations you deleted": "Conversazioni che hai eliminato",
  "Copied.": "Copiato.",
@@ -5907,6 +5908,7 @@
  "Show all {}": "Mostra tutte e {}",
  "Show as a person": "Mostra come persona",
  "Show changes": "Mostra modifiche",
+ "Show done": "Mostra le attività completate",
  "Show earlier": "Mostra messaggi precedenti",
  "Show earlier days": "Mostra giorni precedenti",
  "Show everything": "Mostra tutto",
@@ -8945,6 +8947,10 @@
  "{} due": "{} in scadenza",
  "{} due on {}": "{} in scadenza {}",
  "{} due tomorrow": "{} in scadenza domani",
+ "{} earlier messages": {
+  "one": "{} messaggio precedente",
+  "other": "{} messaggi precedenti"
+ },
  "{} edits to the drafting guide": {
   "one": "{} modifica alla guida per le bozze",
   "other": "{} modifiche alla guida per le bozze"

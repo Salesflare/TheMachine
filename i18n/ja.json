@@ -1371,6 +1371,7 @@
  "Continue": "続行",
  "Control+B": "Control+B",
  "Conversation": "会話",
+ "Conversation info": "会話情報",
  "Conversations with your AI": "AIとの会話",
  "Conversations you deleted": "削除した会話",
  "Copied.": "コピーしました。",
@@ -5825,6 +5826,7 @@
  "Show all {}": "{}をすべて表示",
  "Show as a person": "人物として表示",
  "Show changes": "変更内容を表示",
+ "Show done": "完了を表示",
  "Show earlier": "前の項目を表示",
  "Show earlier days": "前の日を表示",
  "Show everything": "すべて表示",
@@ -8837,6 +8839,9 @@
  "{} due": "{}件が期限",
  "{} due on {}": "{}の期限は{}です",
  "{} due tomorrow": "{}の期限は明日です",
+ "{} earlier messages": {
+  "other": "以前のメッセージ{}件"
+ },
  "{} edits to the drafting guide": {
   "other": "下書き作成ガイドへの{}件の編集"
  },

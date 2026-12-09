@@ -1371,6 +1371,7 @@
  "Continue": "계속",
  "Control+B": "Control+B",
  "Conversation": "대화",
+ "Conversation info": "대화 정보",
  "Conversations with your AI": "AI와 나눈 대화",
  "Conversations you deleted": "삭제한 대화",
  "Copied.": "복사했어요.",
@@ -5825,6 +5826,7 @@
  "Show all {}": "모두 보기 ({})",
  "Show as a person": "사람으로 표시",
  "Show changes": "변경 사항 보기",
+ "Show done": "완료 항목 표시",
  "Show earlier": "이전 항목 보기",
  "Show earlier days": "이전 날짜 보기",
  "Show everything": "모두 보기",
@@ -8837,6 +8839,9 @@
  "{} due": "{}개 마감",
  "{} due on {}": "{}개 마감: {}",
  "{} due tomorrow": "{}개 내일 마감",
+ "{} earlier messages": {
+  "other": "이전 메시지 {}개"
+ },
  "{} edits to the drafting guide": {
   "other": "초안 작성 가이드 수정 {}건"
  },
