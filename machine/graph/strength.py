@@ -2,7 +2,7 @@
 
 import collections
 
-from graph import DAY_CAP, FIXED, HALF_LIFE, PAIR_UNIT, UNDATED, UNIT, day_age, fade, fixed, units
+from graph import DAY_CAP, FIXED, HALF_LIFE, PAIR_UNIT, UNDATED, UNIT, day_age, fade, units
 
 
 def weigh_contact(per_event, union, current, tz, past):
@@ -50,9 +50,12 @@ def weigh_contact(per_event, union, current, tz, past):
     cap, half_life = units(DAY_CAP), HALF_LIFE['person']
     strength, live = collections.defaultdict(float), collections.defaultdict(float)
     for weights, out in ((day_weight, strength), (live_weight, live)):
-        total = collections.defaultdict(int)  # FIXED steps: exact, so any order of rows gives the same strength
+        total, faded = collections.defaultdict(int), {}  # FIXED steps: exact, so any order of rows gives the same strength
         for (node, day), n in weights.items():
-            total[node] += fixed(fade(min(cap, n) / UNIT, age(day), half_life))
+            f = faded.get(day)
+            if f is None:
+                f = faded[day] = fade(1.0, age(day), half_life)  # once per day: w * f is what fade(w, ...) gives
+            total[node] += round(min(cap, n) / UNIT * f * FIXED)
         for node, n in total.items():
             out[node] = n / FIXED
     signal_events = {e: v for e, v in per_event.items() if e not in past}  # projects and unnamed work: signals only

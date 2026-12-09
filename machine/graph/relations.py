@@ -3,16 +3,22 @@
 import collections
 import json
 
-from graph import FIXED, FLOOR, HALF_LIFE, PAIR_UNIT, fade, fixed
+from graph import FIXED, FLOOR, HALF_LIFE, PAIR_UNIT, fade
 
 
 def relation_links(pair_day, age, related, union, kept, links, nodes):
     # Each pair's days faded, then added up in FIXED steps: exact, so the same days give the same total in any order.
-    pairs, pair_last = collections.defaultdict(int), {}
+    pairs, pair_last, faded = collections.defaultdict(int), {}, {}
     for (a, b, day), n in pair_day.items():  # whole PAIR_UNITs, already capped per day
-        pairs[(a, b)] += fixed(fade(n / PAIR_UNIT, age(day), HALF_LIFE['pair']))
-        pair_last[(a, b)] = max(pair_last.get((a, b), day), day)
-    pairs = {pair: n / FIXED for pair, n in pairs.items()}
+        f = faded.get(day)
+        if f is None:
+            f = faded[day] = fade(1.0, age(day), HALF_LIFE['pair'])  # once per day: n * f is what fade(n, ...) gives
+        pairs[(a, b)] += round(n / PAIR_UNIT * f * FIXED)
+        last = pair_last.get((a, b))
+        if last is None or day > last:
+            pair_last[(a, b)] = day
+    for pair, n in pairs.items():
+        pairs[pair] = n / FIXED
     # Relations a review or the owner read in the messages ("assistant of", "sister of", "introduced by").
     relations = {}
     for r in related:
