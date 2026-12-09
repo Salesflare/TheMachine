@@ -260,6 +260,32 @@ def named(value, names):
     return ','.join(one(part) for part in str(value or '').split(',')) if value else value
 
 
+def event_photos(db, event_ids):
+    """{event id: photo} for the messages that are with one person the Graph knows (not a guess), as their Graph page
+    shows them (a photo saved on this Machine, api/person-photo): the Inbox's rows and the reply window's head. None for a
+    group, someone the Graph doesn't know yet, a photo from outside, or before the Graph is built."""
+    try:
+        rows = db.execute("SELECT DISTINCT g.event_id,n.id,n.info FROM graph_events g JOIN graph_nodes n ON n.id=g.node_id "
+                          "WHERE g.event_id IN (SELECT value FROM json_each(?)) AND g.probable=0 AND n.kind='person'",
+                          (json.dumps([int(i) for i in event_ids]),)).fetchall()
+    except sqlite3.OperationalError:  # no Graph built yet
+        return {}
+    people = {}
+    for row in rows:
+        people.setdefault(row['event_id'], []).append(row['info'])
+    out = {}
+    for event_id, infos in people.items():
+        if len(infos) != 1:
+            continue
+        try:
+            photo = str(((json.loads(infos[0] or '{}') or {}).get('profile') or {}).get('photo') or '')
+        except (ValueError, AttributeError):
+            continue
+        if graph.PICTURE.fullmatch(photo):
+            out[event_id] = photo
+    return out
+
+
 def name_only(value, names):
     """A sender outside email (a chat's, a payment's) that is only an address, by the name the graph knows for it
     (`names`, from address_names); the address when none is known."""

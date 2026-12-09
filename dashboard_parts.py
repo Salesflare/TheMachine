@@ -58,7 +58,8 @@ LAZY = {
     'replyctx': ('events-reply-context.css', 'events-reply-context.js'),  # the conversation over the reply window's box
     'replybox': ('events-reply-box.css', 'events-reply-box.js'),  # the reply window's box as a chat app's, "Message" in it
     # the reply window past its box: its title's mark, a small Draft it for me, Send later on Send, an email's thread
-    'replymore': ('events-reply-more.css', 'events-reply-more.js'),
+    'replymore': ('events-reply-more.js',),
+    'replymail': ('events-reply-mail.css', 'events-reply-mail.js'),  # an email's head and thread, out of 'replymore' (its budget)
     # a chat opened as a chat app's, from everywhere, and the reply window shown whole at once: its head and pill
     'replychat': ('events-reply-chat.css', 'events-reply-chat.js'),
     'replyattach': ('events-reply-attach.css', 'events-reply-attach.js'),
@@ -149,6 +150,7 @@ LAZY_WITH = {
     'ibfresh': ('inbox',),  # the same
     'replybox': ('compose', 'msgview', 'mailtext'),  # replyContext loads msgview (and mailtext) with it, into openReply's open window
     'replymore': ('compose', 'msgview', 'mailtext', 'replychat'),  # replyBox loads it, into openReply's open window (which loaded replychat first)
+    'replymail': ('compose', 'msgview', 'replychat'),  # replyMore runs it, in openReply's open window (as 'replymore')
     'replychat': ('compose',),  # replyAsk and replyChat only in openReply's window
     'replyattach': ('compose', 'mailtext'),  # replyMore runs it, in openReply's open window (which has both)
     'keptbox': ('kept', 'newtodo'),  # waits for Kept; New to-do's chips only for its own box

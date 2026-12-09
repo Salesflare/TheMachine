@@ -110,8 +110,9 @@ class MessageReply(unittest.TestCase):
         self.assertEqual(self.window('wa1'), {'kind': 'whatsapp', 'to': 'Robin', 'follow_up': False})
         self.assertEqual((self.prompts, self.todos()), ([], []))  # opening it drafts nothing and makes no to-do
 
-    def test_a_chat_window_shows_the_photo_of_the_one_person_it_is_with(self):
-        # the Graph's photo of the person, saved on this Machine; none for a group, a guess, an outside link or an email
+    def test_the_window_shows_the_photo_of_the_one_person_it_is_with(self):
+        # the Graph's photo of the person, saved on this Machine, a chat's or an email's; none for a group, a guess or an
+        # outside link
         pic = 'api/person-photo?p=' + 'a' * 32
         wa, mail = self.ids['wa1'], self.ids['m1']
         with self.store.connect() as db:
@@ -122,7 +123,7 @@ class MessageReply(unittest.TestCase):
             db.executemany('INSERT INTO graph_events(node_id,event_id,at,probable) VALUES(?,?,?,?)',
                            [('p:robin', wa, '', 0), ('p:out', wa, '', 1), ('p:sam', mail, '', 0)])
         self.assertEqual(self.window('wa1')['pic'], pic)
-        self.assertNotIn('pic', self.window('m1'))  # an email's window has no head photo
+        self.assertEqual(self.window('m1')['pic'], pic)  # an email's head too
         with self.store.connect() as db:
             db.execute("UPDATE graph_events SET probable=0 WHERE node_id='p:out'")  # two people: a group, no one photo
         self.assertNotIn('pic', self.window('wa1'))

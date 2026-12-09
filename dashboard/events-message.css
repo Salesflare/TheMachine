@@ -35,7 +35,7 @@
 :is(#email-content,#send-ctx) .convo-im .convo-turn{gap:3px}
 :is(#email-content,#send-ctx) .convo-im .convo-turn>.convo-meta{display:flex;align-items:center;margin:0 0 1px}
 :is(#email-content,#send-ctx) .convo-im .convo-turn .convo-say{display:flex;flex-wrap:wrap;align-items:flex-end;column-gap:10px;max-width:min(86%,52ch);padding:7px 12px 6px;border:0;border-radius:16px;box-shadow:none;background:color-mix(in srgb,var(--text) 7%,var(--surface-2))}
-:is(#email-content,#send-ctx) .convo-im .convo-turn.me .convo-say{background:color-mix(in srgb,var(--mint) 32%,var(--surface-2));border-radius:16px 5px 5px 16px}
+:is(#email-content,#send-ctx) .convo-im .convo-turn.me .convo-say{background:color-mix(in srgb,var(--mint) 32%,var(--surface-2));border-radius:16px 5px 5px 16px}[data-theme=dark] :is(#email-content,#send-ctx) .convo-turn.me .convo-say{background:color-mix(in srgb,#4e6b34 72%,var(--surface-2))}
 :is(#email-content,#send-ctx) .convo-im .convo-turn:not(.me) .convo-say{border-radius:5px 16px 16px 5px}
 :is(#email-content,#send-ctx) .convo-im .convo-turn:not(.me)>.convo-say:first-of-type{border-top-left-radius:16px}
 :is(#email-content,#send-ctx) .convo-im .convo-turn:not(.me)>.convo-say:last-child{border-bottom-left-radius:16px}

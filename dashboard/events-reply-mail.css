@@ -1,7 +1,5 @@
 /*@lazy*/
-/* The reply window past its box (events-reply-more.js): an email's thread over its compose, the compose closed till Reply
-   (⋮ itself: events-reply-chat.css). */
-/* an email: its thread, then Reply; the compose under it once one is pressed */
+/* An email's reply window (events-reply-mail.js): its thread, then Reply; the compose under it once one is pressed */
 #send-dialog.reply-mail:has(#send-thread):not(#_):not(#_):not(#_) #send-editor:not([hidden]){flex:none;min-height:0;overflow:visible}
 #send-dialog.mail-read:not(#_):not(#_):not(#_):not(#_) :is(.send-top,#send-editor,#send-files,.snooze-heading .reply-go){display:none}
 #send-dialog.reply-mail:has(#send-thread){overflow:auto;overscroll-behavior:contain}
@@ -16,3 +14,6 @@
 .reply-acts{display:flex;gap:8px;margin:12px 0 0}
 .reply-acts button{min-height:36px;padding:0 18px;border:1px solid var(--border-strong);border-radius:999px;background:none;color:var(--text)}
 #send-dialog:not(.mail-read) .reply-acts{display:none}
+.reply-fold{display:flex;align-items:center;gap:12px;width:100%;min-height:40px;padding:0;border:0;border-radius:0;background:none;color:var(--muted);font-size:.85rem}
+.reply-fold::before,.reply-fold::after{content:"";flex:1;border-top:1px solid var(--border)}.reply-fold:hover{color:var(--text)}
+.reply-fold>span{padding:2px 12px;border:1px solid var(--border-strong);border-radius:999px}

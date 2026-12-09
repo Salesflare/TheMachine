@@ -103,7 +103,9 @@ try{
     // a chat app's head: initials (or a photo) with the channel's mark on it, the name, the channel under it
     assert.ok(await win.locator('#send-title .reply-av .person-pic').isVisible()&&await win.locator('#send-title .reply-badge .via-ico').count(),`${r.kind}: its avatar and mark`);
     assert.equal(await win.locator('#send-title .reply-sub').innerText(),await page.evaluate(k=>SOURCE_KINDS.sends[k].name,rep.kind),r.kind)}
-   assert.equal(await win.locator(mail?'#send-title':'#send-title .reply-name').innerText(),mail?rep.subject.replace(/^(?:re|fwd?):\s*/i,''):rep.to,`${r.kind} from ${where}: the conversation's title`);
+   // an email's head as a chat's: initials (or a photo) with the mail mark, the subject, Email and who it's with under it
+   if(mail)assert.ok(await win.locator('#send-title .reply-av .person-pic').isVisible()&&/^Email · \S/.test(await win.locator('#send-title .reply-sub').innerText()),`${r.kind}: its avatar and Email line`);
+   assert.equal(await win.locator('#send-title .reply-name').innerText(),mail?rep.subject.replace(/^(?:re|fwd?):\s*/i,''):rep.to,`${r.kind} from ${where}: the conversation's title`);
    if(mail)assert.match(await win.locator('#send-head').innerText(),new RegExp(rep.to.split(' <')[0]),r.kind);
    else assert.ok(await win.locator('.send-top').isHidden(),`${r.kind}: no To row, the title names them`);
    assert.ok(await win.locator('#send-act').isHidden(),`${r.kind}: no footer`);

@@ -8918,6 +8918,10 @@
  "{} due": "{} due",
  "{} due on {}": "{} due on {}",
  "{} due tomorrow": "{} due tomorrow",
+ "{} earlier messages": {
+  "one": "{} earlier message",
+  "other": "{} earlier messages"
+ },
  "{} edits to the drafting guide": {
   "one": "{} edit to the drafting guide",
   "other": "{} edits to the drafting guide"

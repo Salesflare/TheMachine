@@ -46,7 +46,7 @@ function ibSplit(){const v=$('#conversations'),on=IB_WIDE.matches&&!v.hidden&&!!
  if(on!==ibOn){ibOn=on;v.classList.toggle('ib-split',on);document.documentElement.classList.toggle('ib-wide',on);
   if(on){const id=ibHash();if(id)ibOpen(id,0)}else for(const s of IB_DIALOGS)ibPark($(s))}
  if(on)v.style.setProperty('--ib-top',Math.max(0,v.getBoundingClientRect().top+scrollY)+'px')}
-IB_WIDE.addEventListener('change',ibSplit);addEventListener('resize',()=>ibOn&&ibSplit());
+IB_WIDE.addEventListener('change',ibSplit);
 // a banner or head above it grew: the split moves down, as short
 new ResizeObserver(()=>ibOn&&ibSplit()).observe($('main'));
 new MutationObserver(ibSplit).observe($('#conversations'),{attributes:true,attributeFilter:['hidden']});

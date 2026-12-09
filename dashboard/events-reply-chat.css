@@ -1,7 +1,5 @@
 /*@lazy*/
-/* A chat's reply window as a chat app's (events-reply-chat.js): its head the person's photo or initials with the
-   channel's mark on it, the name, the channel under it; its box one pill, Draft it for me (✨) inside on the left, Send
-   round outside on the right, the icons on the field's middle line. Draft it for me in an email's toolbar. */
+/* The reply window as a chat app's (events-reply-chat.js): its head, a chat's box one pill, Draft it for me (✨) */
 .reply-draft{display:inline-grid;place-items:center;flex:none;width:36px;height:36px;min-height:0;padding:0;border:0;border-radius:50%;background:none;color:var(--muted)}
 .reply-draft svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round}
 .reply-draft[aria-busy=true] svg{animation:reply-draft 1s ease-in-out infinite alternate}@keyframes reply-draft{to{opacity:.3}}

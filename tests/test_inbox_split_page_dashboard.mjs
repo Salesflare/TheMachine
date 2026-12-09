@@ -9,7 +9,9 @@ const {chromium}=await import('./browser.mjs');
 // The Inbox side by side (inbox-split.js) is an app view as tall as the window: the page itself never scrolls and has
 // no bar of its own, no footer under it, the title stays in view; only the list and the open conversation scroll, each
 // in its pane. Moving between a short chat, a long chat and a long email thread (by tap and by key) keeps it so. A phone
-// keeps the page as it was: the list, the footer under it, a tap opens the pushed screen.
+// keeps the page as it was: the list, the footer under it, a tap opens the pushed screen. A person's photo shows in
+// their row and the window's head (else initials); an email's head is a chat's, its long thread folded as Gmail's; a
+// chat's own bubbles are green in dark mode too, readable (AA).
 // Answers come from the real handlers (tests/test_message_reply.py dump_channels, made-up messages), the threads made
 // longer here; a stand-in server, so nothing is ever sent. INBOX_SPLIT_SHOTS=dir saves screenshots.
 const root=new URL('../',import.meta.url);
@@ -30,6 +32,9 @@ const at=(i,base)=>new Date(Date.parse(base)-(41-i)*60000).toISOString().replace
  a.before=Array.from({length:30},(_,i)=>({...first,event_id:1000+i,key:`long${i}@x.example`,occurred_at:at(i,first.occurred_at),body:`${i+1}. ${para}`}))}
 {const o=data.originals[`event=${rows[li].id}`],first=o.originals[0];
  o.around={event_id:first.event_id,earlier:false,after:[],before:Array.from({length:40},(_,i)=>({...first,event_id:2000+i,key:`li${i}`,from:i%2?'You':rows[li].who,occurred_at:at(i,first.occurred_at),body:`Line ${i+1}: when works for a call about the booth?`}))}}
+// the Graph's photo of the one person in the WhatsApp chat and the email (message_view.event_photos)
+const PIC='api/person-photo?p='+'c'.repeat(32);
+for(const i of [wa,mail]){rows[i].pic=PIC;data.reply[rows[i].id].pic=PIC}
 const state={suggestions:[],promises:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],inbox:true,
  review_health:{},review_runs:[],review_live:{runs:[]},connectors:[],check:{},fleet:{on:false,fleets:[]},
  locale:{locale:'en-US',region:'US',language:'en',language_set:true,clock:'24',hour12:false,auto_hour12:false,date_locale:'en-US',languages:{en:'English'},saveable:true}};
@@ -40,6 +45,7 @@ const server=createServer((req,res)=>{const url=new URL(req.url,'http://fixture.
  if(url.pathname==='/api/inbox'){res.end(JSON.stringify(['','0'].includes(url.searchParams.get('cursor')||'')?data.inbox:{items:[],next:null}));return}
  if(url.pathname==='/api/originals'){const a=data.originals[`event=${url.searchParams.get('event')}`];
   if(!a||url.searchParams.has('before')){res.statusCode=404;res.end('{"error":"Original not available"}');return}res.end(JSON.stringify(a));return}
+ if(url.pathname==='/api/person-photo'){res.setHeader('Content-Type','image/png');res.end(readFileSync(new URL('../brand/avatar-blink.png',import.meta.url)));return}
  if(url.pathname==='/api/email'){res.end('{"html":""}');return}
  if(req.method==='POST'&&url.pathname==='/api/action'){let s='';req.on('data',c=>s+=c);req.on('end',()=>{let b={};try{b=JSON.parse(s)}catch{}
   const a=b.action==='message_reply'&&!b.args?.draft&&data.reply[b.args?.event];  // the window only: nothing is sent here
@@ -85,7 +91,27 @@ try{
   const shown=i=>page.waitForFunction(id=>{const d=document.querySelector('#ib-pane>#send-dialog');return d?.open&&document.querySelector('#send-ctx')&&location.hash==='#conversations/'+id},rows[i].id);
   const tap=async(i,why)=>{await list.nth(i).locator('.ib-row').click();await shown(i);await still(why)};
   await tap(wa,'a short chat');await shot('page-chat');
+  // the photo in the row and the head, initials where there's none
+  assert.ok(await list.nth(wa).locator('.person-pic img').count()&&!await list.nth(li).locator('.person-pic img').count());
+  assert.equal(await win.locator('#send-title .reply-av img').count(),1);
+  if(scheme==='dark'){  // their bubbles and the owner's apart, the owner's a green, its words AA on it
+   const c=await page.evaluate(()=>{const rgb=s=>s.match(/[\d.]+/g).slice(0,3).map(v=>s.startsWith('color(')?v*255:+v),lum=c=>{const [r,g,b]=c.map(v=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4});return .2126*r+.7152*g+.0722*b},
+     me=document.querySelector('#send-ctx .convo-turn.me .convo-say'),them=document.querySelector('#send-ctx .convo-turn:not(.me) .convo-say'),
+     a=rgb(getComputedStyle(me).backgroundColor),b=rgb(getComputedStyle(them).backgroundColor),t=rgb(getComputedStyle(me).color),[hi,lo]=[lum(t),lum(a)].sort((x,y)=>y-x);
+    return {me:a,them:b,ratio:(hi+.05)/(lo+.05)}});
+   assert.ok(c.me[1]>c.me[0]+15&&c.me[1]>c.me[2]+15,`the owner's bubble is green ${JSON.stringify(c)}`);
+   assert.ok(Math.abs(c.me[1]-c.them[1])>25,`the two bubbles apart ${JSON.stringify(c)}`);
+   assert.ok(c.ratio>=4.5,`AA on the owner's bubble ${JSON.stringify(c)}`)}
   await tap(mail,'a long email thread');await win.locator('#send-thread .reply-last').waitFor();await still('the thread drawn');
+  // the head as a chat's: their photo with the mail mark, the subject, "Email · who" or "Email · N people"
+  assert.equal(await win.locator('#send-title .reply-av img').count(),1);
+  assert.match(await win.locator('#send-title .reply-sub').innerText(),/^Email · (\d+ people|\S.*)$/);
+  // folded as Gmail's: the first, "N earlier messages", the last two, the newest open
+  assert.equal(await win.locator('#send-thread .reply-near').count(),3);
+  const folded=+(await win.locator('#send-thread .reply-fold').innerText()).match(/^(\d+) earlier messages$/)?.[1];assert.ok(folded>20,'the ones between folded');
+  await shot('page-email-folded');
+  await win.locator('#send-thread .reply-fold').click();await still('the folded ones opened');
+  assert.equal(await win.locator('#send-thread .reply-near').count(),folded+3);assert.equal(await win.locator('#send-thread .reply-fold').count(),0);
   assert.ok(await win.evaluate(d=>{const s=[d,...d.querySelectorAll('*')].find(x=>x.scrollHeight>x.clientHeight+40&&/auto|scroll/.test(getComputedStyle(x).overflowY));return !!s}),'the thread scrolls in its pane');
   await shot('page-email');
   await win.locator('#send-thread [data-reply]').last().click();await win.locator('.mail-more').waitFor();await still('the email reply box');

@@ -5,10 +5,12 @@ answers nothing. Mail no person wrote, spam and a teammate's shared messages nev
 begin_analysis, suggest and finish_analysis; no model and nothing is sent. Every name and address is made up."""
 import datetime as dt
 import importlib.util
+import json
 import tempfile
 import unittest
 from pathlib import Path
 
+import graph
 from seams import patch_everywhere
 
 from machine.app import inbox
@@ -279,6 +281,23 @@ class Inbox(unittest.TestCase):
                              mail('Rae Fenn <rae@delta.example>', 'Status', 's', to='Kim Low <kim@delta.example>', cc=OWNER))
         self.assertEqual([r['id'] for r in self.page(show='me')['items']], [to_me])
         self.assertEqual({r['id'] for r in self.page()['items']}, {to_me, cc})
+
+    def test_a_row_with_one_person_shows_their_photo_and_a_group_none(self):
+        # the Graph's photo saved on this Machine (message_view.event_photos), as the reply window's head shows it
+        pic = 'api/person-photo?p=' + 'b' * 32
+        one, two, outside = self.add(mail('Mila Under <mila@north.example>', 'Photo', 'ph', minutes_ago=5),
+                                     mail('Rae Fenn <rae@delta.example>', 'Two people', 'two', minutes_ago=6),
+                                     chat('Outside photo', 'o1', minutes_ago=7, sender_display='Ivo Lark'))
+        with self.store.connect() as db:
+            graph.ensure(db)
+            for node, photo in (('p:mila', pic), ('p:rae', pic), ('p:yara', pic), ('p:ivo', 'https://tracker.example/p.png')):
+                db.execute("INSERT INTO graph_nodes(id,kind,name,strength,signals,info) VALUES(?,'person',?,1,1,?)", (node, node, json.dumps({'profile': {'photo': photo}})))
+            db.executemany('INSERT INTO graph_events(node_id,event_id,at,probable) VALUES(?,?,?,0)',
+                           [('p:mila', one, ''), ('p:rae', two, ''), ('p:yara', two, ''), ('p:ivo', outside, '')])
+        rows = self.rows()
+        self.assertEqual(rows['Photo']['pic'], pic)
+        self.assertNotIn('pic', rows['Two people'])  # two people: no one photo
+        self.assertNotIn('pic', rows['Outside photo'])  # only a photo from outside: initials
 
     def test_off_by_default_and_the_owners_only(self):
         self.assertFalse(inbox.on({}))

@@ -22,10 +22,8 @@ import json
 import os
 import secrets
 import shutil
-import sqlite3
 
 import chat_files
-import graph
 import help_chat
 import i18n
 import mail_attachments
@@ -37,6 +35,7 @@ from machine.config import LOG
 from machine.owner_error import OwnerError
 from machine.prompts import bias, message_reply as reply_prompt
 from machine.sources.slack import slack_named
+from machine.store import message_view
 from machine.store.voices import EVENT_CHANNELS, voice_lines
 from machine.text import shown_body
 from models import has_model
@@ -130,15 +129,15 @@ class MessageReplyApp:
         return event_id, {**view, 'account_id': row['account_id'], 'kind_of': row['kind']}, found
 
     def message_reply_action(self, name, args, owner_dashboard=False):
-        """The window: {'kind', 'to', 'subject' and 'from' for an email, 'pic' for a chat}; with draft:true also 'body', a
+        """The window: {'kind', 'to', 'subject' and 'from' for an email, 'pic' with one person}; with draft:true also 'body', a
         draft to edit."""
         if not owner_dashboard:
             raise OwnerError(i18n.t('Only the owner replies, from the dashboard'))
         event_id, view, found = self.message_reply_target(args)
         out = {'kind': found['kind'], 'to': found['name'], 'follow_up': view['reply'] == 'follow_up',
                **({'subject': found['subject'], 'from': found['from'], 'people': found['people']} if found['kind'] == 'email' else {})}
-        pic = found['kind'] != 'email' and self.message_reply_photo(event_id)
-        if pic:  # a chat's head shows who it's with as a chat app does: their photo
+        pic = self.message_reply_photo(event_id)
+        if pic:  # the head shows who it's with as a chat app does: their photo
             out['pic'] = pic
         if args.get('draft') is True:
             out['body'] = self.message_reply_draft(event_id, view, found)
@@ -148,21 +147,10 @@ class MessageReplyApp:
         return out
 
     def message_reply_photo(self, event_id):
-        """The photo of the one person a chat message is with, as their Graph page shows it (a photo saved on this Machine,
-        api/person-photo), else '': a group, someone the Graph doesn't know yet, or no photo."""
-        try:
-            with self.store.connect() as db:
-                rows = db.execute("SELECT DISTINCT n.id,n.info FROM graph_events g JOIN graph_nodes n ON n.id=g.node_id "
-                                  "WHERE g.event_id=? AND g.probable=0 AND n.kind='person'", (event_id,)).fetchall()
-        except sqlite3.OperationalError:  # no Graph built yet
-            return ''
-        if len(rows) != 1:
-            return ''
-        try:
-            photo = str(((json.loads(rows[0]['info'] or '{}') or {}).get('profile') or {}).get('photo') or '')
-        except (ValueError, AttributeError):
-            return ''
-        return photo if graph.PICTURE.fullmatch(photo) else ''
+        """The photo of the one person a message is with, as their Graph page shows it (message_view.event_photos), else
+        ''."""
+        with self.store.connect() as db:
+            return message_view.event_photos(db, [event_id]).get(event_id, '')
 
     def message_reply_draft(self, event_id, view, found):
         """Draft it for me: one turn on the lighter model background work uses (search_ask_model), over the message and
