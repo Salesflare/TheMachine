@@ -1,47 +1,49 @@
 ---
 title: Intercom
 area: connections
-summary: Kundengespräche in deinem Intercom-Arbeitsbereich. Sie antwortet erst, wenn du sendest, und zwar in deinem Namen.
+summary: Kundengespräche in deinem Intercom-Workspace. Die KI-Assistentin antwortet erst, wenn du sendest, und in deinem Namen.
 covers: connector:intercom
 code: connectors/intercom.py, onboarding.py
 site: Sign in with Intercom, More sources, Remove
-translated: 5a6938dd6c220a43
+translated: f9a54fc30297158e
 ---
-## Was sie liest
+## Was gelesen wird
 
-Kundengespräche in deinem Intercom-Arbeitsbereich: die letzten 7 Tage ab dem Zeitpunkt der Verbindung und danach neue Gespräche, sobald sie eingehen. Außerdem liest sie, zu welchem Arbeitsbereich und Teammitglied die Anmeldung gehört.
+Kundengespräche in deinem Intercom-Workspace: beim Verbinden die letzten 7 Tage und danach neue Gespräche, sobald sie eingehen. Außerdem liest die KI-Assistentin aus, zu welchem Workspace und Teammitglied die Anmeldung gehört. Bei einem Gespräch, das dein Team gestartet hat, liest sie auch den Kunden aus, an den es ging, damit sein Name angezeigt wird.
 
-## Was sie kann
+## Was die KI-Assistentin tun kann
 
-Mit deinem eigenen **Mit Intercom anmelden** kann sie in einem Gespräch in deinem Namen antworten, aber erst, nachdem du bei genau diesem Text auf **Senden** getippt hast. Sie weist nichts zu, schließt nichts, fügt keine Tags hinzu und schreibt keine Notizen. Ein Intercom-Konto, das über deine Fleet mit dir geteilt wird, liest nur mit.
+Wenn du dich mit deinem eigenen Intercom über **Mit Intercom anmelden** anmeldest, kann die KI-Assistentin in deinem Namen auf ein Gespräch antworten. Das passiert erst, wenn du bei genau diesem Text auf **Senden** drückst. Sie weist Gespräche nie zu, schließt sie nie, versieht sie nie mit Tags und schreibt nie Notizen. Ein Intercom-Zugang, der über deine Fleet mit dir geteilt wird, kann nur lesen.
 
 ## Aufgaben aus Intercom
 
-Eine Aufgabe aus Intercom zeigt den Kunden an. Mit **Nachricht lesen** öffnest du das Gespräch und einen Link dazu in Intercom. Bei jeder Nachricht steht, wer sie geschrieben hat: auf der einen Seite der Kunde, auf der anderen dein Team und sein Bot. Das gilt auch, wenn ein Teammitglied oder eine Kampagne das Gespräch begonnen hat. Die Antwort wird in diesem Gespräch gesendet, es sei denn, du bittest um eine E-Mail.
+Eine Aufgabe aus Intercom zeigt den Kunden. Über **Nachricht lesen** öffnest du das Gespräch mit einem Link dazu in Intercom. Die Nachrichten sind nach Absender sortiert: auf der einen Seite der Kunde, auf der anderen dein Team und dessen Bot. Das gilt auch, wenn ein Teammitglied oder eine Kampagne das Gespräch gestartet hat. Die Antwort wird in diesem Gespräch gesendet, außer du bittest um eine E-Mail.
 
-Nur Gespräche, die dir oder noch niemandem zugewiesen sind, werden zu Aufgaben. Wenn ein Teammitglied ein Gespräch in Intercom übernimmt, wird die Aufgabe automatisch geschlossen und du kannst sie mit **Rückgängig** wieder öffnen. Bei einem Intercom-Konto, das mit dir geteilt wird, gehören die Gespräche dir, die dem Teammitglied zugewiesen sind, in dessen Namen du schreibst.
+Nur Gespräche, die dir oder noch niemandem zugewiesen sind, werden zu Aufgaben. Wenn ein Teammitglied ein Gespräch in Intercom übernimmt, wird die Aufgabe automatisch geschlossen. Dabei kannst du **Rückgängig** wählen. Bei einem Intercom-Zugang, der mit dir geteilt wird, sind das die Gespräche, die dem Teammitglied zugewiesen sind, in dessen Namen du schreibst.
 
-Eine Intercom-Aufgabe wird auch automatisch geschlossen, sobald jemand im Team das Gespräch in Intercom schließt oder darauf antwortet und der Kunde danach nichts mehr schreibt, wenn die Aufgabe nur eine Antwort verlangt hat. Das gilt auch, wenn du geantwortet hast, kurz bevor die Aufgabe einging, also noch bevor The Machine deine Antwort gelesen hatte. Eine Notiz, Zurückstellen oder die Antwort eines Bots zählen nie.
+Eine Aufgabe aus Intercom wird auch automatisch geschlossen, wenn jemand aus dem Team das Gespräch in Intercom schließt oder darauf antwortet und der Kunde danach nichts mehr geschrieben hat, sofern die Aufgabe nur eine Antwort verlangt hat. Das gilt auch, wenn du geantwortet hast, kurz bevor die Aufgabe erstellt wurde und bevor The Machine deine Antwort gelesen hat. Eine Notiz, das Zurückstellen einer Aufgabe oder die Antwort eines Bots zählt nicht.
 
-Wenn deine Machine in Intercom nicht antworten kann (du hast bei einem mit dir geteilten Konto nur Lesezugriff, Antworten sind deaktiviert oder Intercom ist nicht verbunden), wird der Entwurf stattdessen als E-Mail erstellt. In der Aufgabe steht warum und du wirst gefragt: **Stattdessen per E-Mail senden?** Um in Intercom zu antworten, tippe in der Aufgabe auf **Eigenes Intercom verbinden** und melde dich an. Danach wird die Aufgabe erneut als Antwort in Intercom erstellt. Es wird nichts gesendet, bevor du es abschickst.
+Wenn deine Machine nicht in Intercom antworten kann (der Zugang wurde nur zum Lesen mit dir geteilt, Antworten sind nicht aktiviert oder Intercom ist nicht verbunden), wird der Entwurf stattdessen per E-Mail gesendet. Die Aufgabe erklärt warum und fragt **Stattdessen per E-Mail senden?** Um in Intercom zu antworten, tippe bei der Aufgabe auf **Eigenes Intercom verbinden** und melde dich an. Danach wird die Aufgabe erneut als Antwort in Intercom angelegt. Es wird nichts gesendet, bevor du es abschickst.
 
-Dein eigenes Intercom-Konto und ein mit dir geteiltes Konto für denselben Arbeitsbereich lesen nicht beide mit: Das geteilte Konto pausiert und seine Gespräche werden in dein eigenes Konto verschoben, jeweils nur einmal.
+Dein eigener Intercom-Zugang und ein mit dir geteilter Zugang für denselben Workspace lesen nicht beide mit. Der geteilte Zugang ruht, und seine Gespräche werden jeweils einmal zu deinem eigenen Zugang verschoben.
 
 ## Verbinden
 
 1. Im Dashboard: **Verbindungen**, **Kunden**, Intercom. Oder auf der Einrichtungsseite einer gehosteten Machine unter app.themachine.computer/setup: **Weitere Quellen**, Intercom. Auf deinem eigenen Computer musst du sie zuerst mit deinem Konto koppeln.
-2. Tippe auf **Mit Intercom anmelden**.
-3. Genehmige The Machine (von Salesflare) in Intercom. Du kehrst anschließend dorthin zurück, wo du angefangen hast.
+2. Drücke **Mit Intercom anmelden**.
+3. Genehmige The Machine (von Salesflare) in Intercom. Du kehrst dahin zurück, wo du angefangen hast.
 
-Wenn du dich bei einem anderen Arbeitsbereich anmeldest, wird ein zweites Intercom-Konto hinzugefügt.
+Wenn du dich bei einem anderen Workspace anmeldest, wird ein zweites Intercom-Konto hinzugefügt.
 
-Intercom zählt immer als Arbeit und wird dem Unternehmen zugeordnet, nach dem der Arbeitsbereich benannt ist.
+Schon vor Dezember 2026 verbunden? Bei einem Gespräch, das dein Team gestartet hat, wird der Kunde möglicherweise erst angezeigt, wenn du dich erneut anmeldest. In diesem Fall bittet dich eine Aufgabe einmalig, auf **Neu verbinden** zu drücken.
+
+Intercom zählt immer als Arbeit und wird dem Unternehmen zugeordnet, das im Workspace genannt ist.
 
 ## Entfernen
 
-- Im Dashboard: **Verbindungen**, öffne Intercom und tippe auf **Details** und dann auf **Trennen**. Intercom liest dann nichts mehr. Was bereits übernommen wurde, bleibt erhalten.
-- Auf einer gehosteten Machine kannst du auf der Einrichtungsseite auch neben Intercom auf **Entfernen** tippen.
+- Im Dashboard: **Verbindungen** öffnen, Intercom auswählen, **Details** und dann **Trennen**. Intercom wird dann nicht mehr ausgelesen. Bereits übernommene Daten bleiben erhalten.
+- Auf einer gehosteten Machine kannst du Intercom auch über **Entfernen** daneben auf der Einrichtungsseite entfernen.
 
-## Intercom deinstallieren
+## In Intercom deinstallieren
 
-Öffne in Intercom Einstellungen, Apps, Installierte Apps und entferne The Machine.
+Öffne in Intercom Einstellungen, Apps und Installierte Apps und entferne The Machine.

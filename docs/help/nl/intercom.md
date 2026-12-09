@@ -1,47 +1,49 @@
 ---
 title: Intercom
 area: connections
-summary: Klantgesprekken in je Intercom-werkruimte. Hij reageert pas nadat je zelf iets verstuurt.
+summary: Klantgesprekken in je Intercom-werkruimte. Je Machine antwoordt namens jou, maar pas nadat je het antwoord hebt verstuurd.
 covers: connector:intercom
 code: connectors/intercom.py, onboarding.py
 site: Sign in with Intercom, More sources, Remove
-translated: 5a6938dd6c220a43
+translated: f9a54fc30297158e
 ---
-## Wat hij leest
+## Wat wordt gelezen
 
-Klantgesprekken in je Intercom-werkruimte: de afgelopen 7 dagen wanneer je koppelt, en daarna nieuwe gesprekken zodra ze binnenkomen. Hij leest ook bij welke werkruimte en teamgenoot de login hoort.
+Klantgesprekken in je Intercom-werkruimte: de laatste 7 dagen op het moment dat je koppelt, en daarna nieuwe gesprekken zodra ze binnenkomen. Je Machine leest ook bij welke werkruimte en teamgenoot de login hoort. Gaat het om een gesprek dat je team is gestart, dan leest hij ook voor welke klant het is, zodat hij de naam van die klant kan tonen.
 
-## Wat hij kan doen
+## Wat je ermee kunt doen
 
-Met je eigen **Inloggen met Intercom** kan hij in een gesprek namens jou reageren, maar alleen nadat je bij die specifieke tekst op **Versturen** drukt. Hij wijst nooit gesprekken toe, sluit ze niet, voegt geen tags toe en schrijft geen notities. Een Intercom die via je Fleet met je is gedeeld, kan alleen lezen.
+Met je eigen **Inloggen met Intercom** kan je Machine namens jou antwoorden in een gesprek, maar pas nadat je op **Versturen** hebt gedrukt voor die exacte tekst. Hij wijst nooit gesprekken toe, sluit ze niet, voegt geen tags toe en schrijft geen notities. Een Intercom die via je Fleet met je is gedeeld, kan alleen lezen.
 
 ## To-do's uit Intercom
 
-Bij een to-do uit Intercom zie je de klant. Met **Bericht lezen** open je het gesprek, met een link naar Intercom. Elk bericht staat onder de naam van de schrijver: de klant aan de ene kant, en je team en de bot aan de andere kant. Dat geldt ook als een teamgenoot of campagne het gesprek is begonnen. Het antwoord wordt in dat gesprek verstuurd, tenzij je om een e-mail vraagt.
+Bij een to-do uit Intercom staat de klant. Met **Bericht lezen** open je het gesprek, met een link naar het gesprek in Intercom. Bij elk bericht staat wie het heeft geschreven: de klant aan de ene kant, en je team en de bot van je team aan de andere. Dat geldt ook als een teamgenoot of campagne het gesprek is gestart. Het antwoord wordt in dat gesprek verstuurd, tenzij je om een e-mail vraagt.
 
-Alleen gesprekken die aan jou of nog aan niemand zijn toegewezen, worden to-do's. Zodra een teamgenoot een gesprek in Intercom oppakt, wordt de bijbehorende to-do automatisch gesloten. Je kunt dit ongedaan maken met **Ongedaan maken**. In een Intercom die met je is gedeeld, zijn jouw gesprekken de gesprekken die zijn toegewezen aan de teamgenoot namens wie je schrijft.
+Alleen gesprekken die aan jou zijn toegewezen, of nog aan niemand, worden to-do's. Zodra een teamgenoot een gesprek oppakt in Intercom, wordt de to-do vanzelf gesloten. Je kunt dit ongedaan maken met **Ongedaan maken**. Bij een Intercom die met je is gedeeld, zijn jouw gesprekken de gesprekken die zijn toegewezen aan de teamgenoot namens wie je schrijft.
 
-Een to-do uit Intercom wordt ook automatisch gesloten zodra iemand uit het team het gesprek in Intercom sluit, of erop antwoordt en de klant sindsdien niets meer heeft geschreven, als de to-do alleen om een antwoord vroeg. Dit geldt ook als je net voordat de to-do binnenkwam al had geantwoord, voordat The Machine je antwoord had gelezen. Een notitie, een snooze of een antwoord van een bot telt niet mee.
+Een to-do uit Intercom wordt ook vanzelf gesloten zodra iemand uit het team het gesprek in Intercom sluit, of antwoordt en de klant daarna niets meer schrijft, als de to-do alleen om een antwoord vroeg. Dat geldt ook als je zelf antwoordde vlak voordat de to-do binnenkwam, voordat The Machine je antwoord had gelezen. Een notitie, snooze of antwoord van een bot telt nooit mee.
 
-Als je Machine niet in Intercom kan antwoorden (de Intercom is alleen met je gedeeld om te lezen, antwoorden zijn niet ingeschakeld of de Intercom is niet gekoppeld), wordt het concept in plaats daarvan per e-mail verstuurd. In de to-do staat waarom en wordt gevraagd **In plaats daarvan per e-mail versturen?** Tik op de to-do op **Koppel je eigen Intercom** en log in om in Intercom te antwoorden. De to-do wordt dan opnieuw aangemaakt als antwoord in Intercom. Er wordt niets verstuurd voordat je het zelf verstuurt.
+Als je Machine niet kan antwoorden in Intercom (omdat de gedeelde Intercom alleen-lezen is, antwoorden niet zijn ingeschakeld of de Intercom niet is gekoppeld), wordt het concept in plaats daarvan per e-mail klaargezet. In de to-do staat waarom en wordt gevraagd: **In plaats daarvan per e-mail versturen?** Wil je antwoorden in Intercom, tik dan in de to-do op **Koppel je eigen Intercom** en log in. Daarna wordt de to-do opnieuw aangemaakt als antwoord in Intercom. Er wordt niets verstuurd voordat je het verstuurt.
 
-Je eigen Intercom en een Intercom die met je is gedeeld, lezen niet allebei dezelfde werkruimte. De gedeelde Intercom blijft inactief en de gesprekken worden naar je eigen Intercom verplaatst, elk één keer.
+Je eigen Intercom en een Intercom die met je is gedeeld voor dezelfde werkruimte lezen niet allebei mee: de gedeelde Intercom blijft inactief en de gesprekken worden naar je eigen Intercom verplaatst, één keer per gesprek.
 
 ## Koppelen
 
-1. In het dashboard: **Koppelingen**, **Klanten**, Intercom. Of op de installatiepagina van een gehoste Machine op app.themachine.computer/setup: **Meer bronnen**, Intercom. Koppel je eigen computer eerst aan je account.
+1. In het dashboard: **Koppelingen**, **Klanten**, Intercom. Of op de installatiepagina van een gehoste Machine op app.themachine.computer/setup: **Meer bronnen**, Intercom. Koppel je Machine eerst aan je account als die op je eigen computer staat.
 2. Druk op **Inloggen met Intercom**.
 3. Geef The Machine (gemaakt door Salesflare) toestemming in Intercom. Je keert terug naar waar je begon.
 
 Als je inlogt op een andere werkruimte, wordt er een tweede Intercom-account toegevoegd.
 
-Intercom telt altijd als werk voor het bedrijf dat in de naam van de werkruimte staat.
+Vóór december 2026 gekoppeld? Bij een gesprek dat je team is gestart, wordt de klant mogelijk niet getoond totdat je opnieuw inlogt. Als dat gebeurt, vraagt een to-do je om één keer **Opnieuw koppelen**.
+
+Intercom telt altijd als werk, voor het bedrijf dat in de naam van de werkruimte staat.
 
 ## Verwijderen
 
-- In het dashboard: **Koppelingen**, open Intercom en kies **Details** en daarna **Ontkoppelen**. Hij stopt met lezen. Wat hij al heeft opgehaald, blijft staan.
-- Op een gehoste Machine kun je ook op de installatiepagina op **Verwijderen** drukken, naast Intercom.
+- In het dashboard: **Koppelingen**, open Intercom, **Details** en daarna **Ontkoppelen**. Je Machine leest dan niet meer mee. Wat al is binnengebracht, blijft staan.
+- Op een gehoste Machine kun je ook op de installatiepagina op **Verwijderen** ernaast drukken.
 
-## Intercom verwijderen
+## Verwijderen uit Intercom
 
-Open in Intercom **Instellingen**, **Apps**, **Geïnstalleerde apps** en verwijder The Machine.
+Open in Intercom Instellingen, Apps en Geïnstalleerde apps en verwijder The Machine.
