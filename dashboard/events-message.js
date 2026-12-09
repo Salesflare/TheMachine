@@ -84,7 +84,8 @@ p.querySelector('button').onclick=()=>{delete box.dataset.filled;setHTML(box,htm
 // own message (main: one or more) is outlined under a "This to-do" line (mark: "This message" or "New messages" when
 // opened by itself) when the thread holds more, and the viewer opens on it; quiet: no outline, it only opens on it.
 // A Slack thread shown after the channel's messages before it (thread: true, machine/store/conversation.py) starts
-// under an In thread line (plain: those came in another thread above). Each sender has the avatar circle with their initials, as people have elsewhere.
+// under an In thread line (plain: those came in another thread above). Each sender has their avatar as the Inbox and their page show it (personPic): the Graph's photo (pic),
+// else their initials.
 // One link opens the whole thread where it lives. Slack's :emoji: codes read as emoji (chatEmoji).
 const THREAD_VIA={Slack:'slack',WhatsApp:'whatsapp',Telegram:'telegram',Signal:'signal',Intercom:'intercom',LinkedIn:'linkedin','X message':'x',Teams:'teams'};
 // the app a chat kind is in, by name
@@ -97,7 +98,6 @@ const THREAD_IM=new Set(Object.values(SOURCE_KINDS.kinds).filter(r=>r.messenger)
 const isChat=o=>typeof o?.chat==='string';
 const chatTitle=o=>o.dm&&o.chat?t('DM with {}',o.chat):o.chat||'';
 const THREAD_PAUSE=10*6e4;
-const senderInitials=name=>{const w=String(name||'').trim().split(/\s+/).filter(x=>/^\p{L}/u.test(x));return((w[0]?.[0]||[...String(name||'?')][0])+(w.length>1?w.at(-1)[0]:'')).toUpperCase()};
 // A photo, video or file a chat message sent without a caption (message_view.media_shown: its text only said "Sent
 // image"): a chip with what it is, never those words as a message. A photo the Machine kept shows itself instead.
 // each kind's icon class written out whole, so the lazy CSS check (tests/test_dashboard_parts.py) finds it here
@@ -137,12 +137,12 @@ const days=[];let prev=null,inThread=false,named=0;
 for(const o of msgs){const at=Date.parse(o.occurred_at),day=convoDay(at),you=o.from==='You',me=you||o.role==='team'||o.role==='bot',marked=isMain(o)&&!msgs.every(isMain);
  if(days.at(-1)?.day!==day){days.push({day,turns:[]});prev=null}
  if(o.thread&&plain&&!inThread){days.at(-1).turns.push({thread:true});prev=null}
- inThread||=Boolean(o.thread);plain||=!inThread;
+ inThread||=!!o.thread;plain||=!inThread;
  if(o.react){days.at(-1).turns.push({line:rxLine(o)});prev=null;continue}
  const said=chatLinks(o.media_only||o.call&&self.callChip?'':String(o.body||'').replace(/\r\n/g,'\n').trim()),only=!said.text&&!o.photo;
  const who=!you&&names?sender(o.from):'',turns=days.at(-1).turns,time=html`<time datetime="${o.occurred_at}">${fmtHM(at)}</time>`;
  const say=html`${o.note?html`<span class="convo-tag">${t('Note')}</span>`:''}${o.call&&self.callChip?callChip(o.call):o.media?mediaChip(o.media):''}${said.text?chatMarkdown(said.text):''}${said.links.map(linkCard)}${o.photo?photoThumbs([o.photo]):''}`;
- if(!prev||prev.from!==o.from||prev.role!==o.role)turns.push({me,says:[],meta:im&&(me||!who||duo)?'':html`<p class="convo-meta">${who&&!me?html`<span class="convo-av" data-av="${senderInitials(who)}" aria-hidden="true"></span>`:''}${who?html`<b translate="no">${who}</b>${o.role==='bot'?html` <span class="msg-bot">${t('Bot')}</span>`:''}${im||o.untimed?'':' · '}`:''}${im||o.untimed?'':time}</p>`});
+ if(!prev||prev.from!==o.from||prev.role!==o.role)turns.push({me,says:[],meta:im&&(me||!who||duo)?'':html`<p class="convo-meta">${who&&!me?personPic({name:who,profile:{photo:o.pic}},0,' convo-av'):''}${who?html`<b translate="no">${who}</b>${o.role==='bot'?html` <span class="msg-bot">${t('Bot')}</span>`:''}${im||o.untimed?'':' · '}`:''}${im||o.untimed?'':time}</p>`});
  else if(!im&&!o.untimed&&at-Date.parse(prev.occurred_at)>=THREAD_PAUSE)turns.at(-1).says.push(html`<p class="convo-at">${time}</p>`);
  if(marked&&!quiet&&!named++)turns.at(-1).says.push(html`<p class="convo-this" aria-hidden="true">${mark||t('This to-do')}</p>`);
  const kind=only&&(o.media||o.call)&&!said.links.length?' convo-say-media':only&&said.links.length?' convo-say-link':'';
@@ -165,7 +165,7 @@ async function showEarlier(id,button,ev){const c=around.get(id),from=c?.before.f
  // what was in view stays in view
  const dialog=$('#email-dialog'),fromEnd=dialog.scrollHeight-dialog.scrollTop;
  const seen=new Set(c.before.map(o=>o.event_id).filter(v=>v!=null)),live=new Set(c.before.filter(o=>o.event_id==null).map(o=>o.occurred_at+o.from));
- c.before=[...(r?.before||[]).filter(o=>o.event_id==null?!live.has(o.occurred_at+o.from):!seen.has(o.event_id)),...c.before];c.earlier=Boolean(r?.earlier);
+ c.before=[...(r?.before||[]).filter(o=>o.event_id==null?!live.has(o.occurred_at+o.from):!seen.has(o.event_id)),...c.before];c.earlier=!!r?.earlier;
  await emailOpen(id,{keep:true,ev});dialog.scrollTop=dialog.scrollHeight-fromEnd}
 // a folded email's first words, on one line
 const peek=o=>String(o.body||'').replace(/\s+/g,' ').trim().slice(0,160);

@@ -127,17 +127,21 @@ KINDS = {
 # - send_now: a connected AI may send its draft when the owner says so in a later message (card_actions send_now)
 # - send_later: it can wait for its time (machine/store/send_later.py): its conversation can be read right before it goes.
 #   Not LinkedIn and X, where that read is the shared browser at that very minute, nor a reply in a doc's comments
+# - files: how many files one reply carries (the reply window's paperclip and camera, message_reply_send): WhatsApp one,
+#   its words the caption; an email up to five. 0 where the send path carries text only: Slack (its sign-in has no
+#   files:write), Telegram and Signal (their mirrors' outboxes send text), Teams (a file needs a OneDrive upload),
+#   Intercom (a file needs a public link), LinkedIn and X (typed in the browser), a doc's comments
 SENDS = {
-    'email': {'name': 'Email', 'text_only': False, 'to_person': True, 'send_now': True, 'send_later': True},
-    'linkedin': {'name': 'LinkedIn', 'text_only': True, 'to_person': True, 'send_now': True, 'send_later': False},
-    'slack': {'name': 'Slack', 'text_only': True, 'to_person': True, 'send_now': True, 'send_later': True},
-    'x': {'name': 'X', 'text_only': True, 'to_person': True, 'send_now': True, 'send_later': False},
-    'whatsapp': {'name': 'WhatsApp', 'text_only': True, 'to_person': True, 'send_now': False, 'send_later': True},
-    'telegram': {'name': 'Telegram', 'text_only': True, 'to_person': True, 'send_now': False, 'send_later': True},
-    'signal': {'name': 'Signal', 'text_only': True, 'to_person': True, 'send_now': False, 'send_later': True},
-    'intercom': {'name': 'Intercom', 'text_only': True, 'to_person': True, 'send_now': False, 'send_later': True},
-    'teams': {'name': 'Teams', 'text_only': True, 'to_person': True, 'send_now': False, 'send_later': True},
-    'doc_reply': {'name': 'Docs', 'text_only': True, 'to_person': False, 'send_now': False, 'send_later': False},
+    'email': {'name': 'Email', 'text_only': False, 'to_person': True, 'send_now': True, 'send_later': True, 'files': 5},
+    'linkedin': {'name': 'LinkedIn', 'text_only': True, 'to_person': True, 'send_now': True, 'send_later': False, 'files': 0},
+    'slack': {'name': 'Slack', 'text_only': True, 'to_person': True, 'send_now': True, 'send_later': True, 'files': 0},
+    'x': {'name': 'X', 'text_only': True, 'to_person': True, 'send_now': True, 'send_later': False, 'files': 0},
+    'whatsapp': {'name': 'WhatsApp', 'text_only': True, 'to_person': True, 'send_now': False, 'send_later': True, 'files': 1},
+    'telegram': {'name': 'Telegram', 'text_only': True, 'to_person': True, 'send_now': False, 'send_later': True, 'files': 0},
+    'signal': {'name': 'Signal', 'text_only': True, 'to_person': True, 'send_now': False, 'send_later': True, 'files': 0},
+    'intercom': {'name': 'Intercom', 'text_only': True, 'to_person': True, 'send_now': False, 'send_later': True, 'files': 0},
+    'teams': {'name': 'Teams', 'text_only': True, 'to_person': True, 'send_now': False, 'send_later': True, 'files': 0},
+    'doc_reply': {'name': 'Docs', 'text_only': True, 'to_person': False, 'send_now': False, 'send_later': False, 'files': 0},
 }
 SEND = tuple(SENDS)  # every send kind: a draft the owner approves before it goes out
 TEXT_ONLY = tuple(k for k, s in SENDS.items() if s['text_only'])  # a message without a subject

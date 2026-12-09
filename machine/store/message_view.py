@@ -388,6 +388,59 @@ def conversation_info(db, event_ids, limit=20):
     return {k: v[:limit] for k, v in found.items() if v}
 
 
+GROUP_CHATS = ('group', 'meeting', 'channel')  # a chat_kind with more than one other person (Telegram, Signal, Teams)
+
+
+def in_group(kind, m):
+    """Whether a chat message is in a group or a channel, not with one person: the reply window's head then shows the
+    group, never one member's photo or page (an email's: by the people its reply goes to, message_reply)."""
+    if kind == 'slack.message':
+        return not str(m.get('channel_id') or '').startswith('D')
+    return m.get('chat_kind') in GROUP_CHATS or str(m.get('chat_id') or '').endswith('@g.us') or m.get('group') is True
+
+
+def graph_person(db, node, pic=None):
+    """{'id', 'name', 'role', 'pic'} of a Graph person as Conversation info lists them, None when the Graph lacks them."""
+    row = db.execute("SELECT name,info FROM graph_nodes WHERE id=? AND kind='person'", (node,)).fetchone()
+    if not row:
+        return None
+    role = (json.loads(row['info'] or '{}') or {}).get('role')
+    return {'id': node, 'name': graph.handle_shown(row['name']), **({'role': role} if role else {}), **({'pic': pic} if pic else {})}
+
+
+def with_members(db, info, views):
+    """Conversation info for a group: everyone seen writing in it (views: its messages as event_views shows them, newest
+    last), the newest writer first, each as the Graph has them (event_people: a group message links its sender alone),
+    else by name with no page; then the rest conversation_info found. Never the owner."""
+    people = event_people(db, [v['event_id'] for v in views if isinstance(v.get('event_id'), int)])
+    known = {p['id']: p for p in info.get('people') or () if p.get('id')}
+    members, seen = [], set()
+    for v in reversed(views):
+        name, found = str(v.get('from') or '').strip(), people.get(v.get('event_id'))
+        if not name or name == 'You':
+            continue
+        key = found['node'] if found else name.casefold()
+        if key in seen:
+            continue
+        seen.add(key)
+        person = found and (known.get(found['node']) or graph_person(db, found['node'], found.get('pic')))
+        members.append(person or {'name': name})
+    rest = [p for p in info.get('people') or () if p.get('id') not in seen]
+    return {**info, 'people': members + rest} if members or rest else info
+
+
+def with_head_person(db, info, event_id):
+    """Conversation info with the one person the reply window's head shows (event_people) first among its people, so
+    their page stays a tap away now that the head opens the info: conversation_info's people leave out some (a teammate,
+    card_lead.ordered)."""
+    head = event_people(db, [event_id]).get(event_id)
+    people = info.get('people') or []
+    if not head or any(p.get('id') == head['node'] for p in people):
+        return info
+    person = graph_person(db, head['node'], head.get('pic'))
+    return {**info, 'people': [person, *people]} if person else info
+
+
 def name_only(value, names):
     """A sender outside email (a chat's, a payment's) that is only an address, by the name the graph knows for it
     (`names`, from address_names); the address when none is known."""

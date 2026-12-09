@@ -4,7 +4,8 @@
 // viewer, shown in place instead of over the page; opened from anywhere else they stay windows. A narrower screen
 // keeps the list, and a phone the pushed screen (events-pushed.js).
 // - Up and Down (or j and k) move to the next conversation and open it, Enter goes to the box (an email's Reply while its thread is read), Escape back to the list;
-//   nothing is taken while typing.
+//   nothing is taken while typing, and an open ⋮ menu keeps its own Escape (the nearest of the menu and the pane: the
+//   pane has an id, the menu none).
 // - The address names the open conversation (#conversations/<message>): a reload opens it again, Back goes to the
 //   one before. A tap adds a step, a key moves it.
 // - What's typed stays with its conversation (todos-kept.js, as replyBox keeps it).
@@ -58,7 +59,7 @@ addEventListener('click',e=>{if(!ibOn)return;const b=e.target.closest(`${IB_IN.l
  e.stopPropagation();const row=ibOf(b).querySelector('[data-ib-event]');ibFocus=ibOf(b).querySelector(IB_IN.row);ibOpen(+row.dataset.ibEvent,1)},true);
 addEventListener('keydown',e=>{if(!ibOn||$('#conversations').hidden||modalOpen()||e.ctrlKey||e.metaKey||e.altKey)return;
  const typing=e.target.closest?.('input,textarea,select,[contenteditable]'),items=ibItems(),at=items.findIndex(x=>x.classList.contains('ib-sel'));
- if(e.key==='Escape'){const row=items[at]?.querySelector(IB_IN.row)||items[0]?.querySelector(IB_IN.row);if(row&&e.target.closest?.('#ib-pane')){e.preventDefault();e.stopPropagation();row.focus()}return}
+ if(e.key==='Escape'){const row=(items[at]||items[0])?.querySelector(IB_IN.row);if(row&&e.target.closest?.('[role=menu],#ib-pane')?.id){e.preventDefault();e.stopPropagation();row.focus()}return}
  if(typing)return;
  const step={ArrowDown:1,j:1,ArrowUp:-1,k:-1}[e.key];
  if(step){const f=items.indexOf(ibOf(e.target)),from=f<0?at:f,next=items[from<0?0:Math.min(items.length-1,Math.max(0,from+step))];if(!next)return;e.preventDefault();e.stopPropagation();

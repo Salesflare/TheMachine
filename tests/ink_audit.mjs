@@ -116,10 +116,10 @@ export async function inkAudit(page,where){
 
  // initials in their circle
  if(L.pics.length){const regs=L.pics.flatMap(p=>[{x:p.x-1,y:p.y-1,w:p.w+2,h:p.h+2,bg:[p.x+.5,p.y+.5],shape:1,cross:[p.x+p.w/2,p.y+p.h/2]},{x:p.x+p.w*.2,y:p.y+p.h*.2,w:p.w*.6,h:p.h*.6}]);
-  // the letters against their circle alone: a row's source mark hidden for the moment
-  await page.evaluate(()=>{for(const m of document.querySelectorAll('.ib-src .icon'))m.style.visibility='hidden'});
+  // the letters against their circle alone: a row's source mark and the head's channel badge hidden for the moment
+  await page.evaluate(()=>{for(const m of document.querySelectorAll('.ib-src .icon,.reply-badge'))m.style.visibility='hidden'});
   const parts=[];for(const p of L.pics)parts.push(...await inkIn(page,{x:p.x-2,y:p.y-2,width:p.w+4,height:p.h+4},regs.slice(parts.length,parts.length+2)));
-  await page.evaluate(()=>{for(const m of document.querySelectorAll('.ib-src .icon'))m.style.visibility=''});
+  await page.evaluate(()=>{for(const m of document.querySelectorAll('.ib-src .icon,.reply-badge'))m.style.visibility=''});
   L.pics.forEach((p,i)=>{const c=parts[2*i],t=parts[2*i+1];if(c&&t){put(`${p.where} initials ${p.i.length>1?'(two)':'(one)'} across`,t.x-c.x);put(`${p.where} initials ${p.i.length>1?'(two)':'(one)'} up and down`,t.y-c.y)}})}
 
  // list rows: baselines (a capital's ink bottom), the photo on the first two lines, the time on the name
