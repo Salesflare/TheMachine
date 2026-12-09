@@ -801,6 +801,52 @@ class Machine(unittest.TestCase):
             self.assertEqual(db.execute('SELECT until_ms FROM browser_forgotten WHERE key=?',
                                         (bh.seen_key(self.events()[0]['source_id'], AT_MS + 9 * minute),)).fetchone()[0], AT_MS + 9 * minute)
 
+    def test_a_clear_decides_a_search_by_each_search_never_by_the_events_own_time(self):
+        # the review's cases, one event's ten minutes of "report headache diary": (removed) B searches at 12:06 and
+        # removes it at 12:06:30, A's fast clock sends 12:09, A clears at 12:05: both are gone, so is the event.
+        # (backfill) B searches at 12:08, then a backfill brings its 12:04; A's clear at 12:05 comes in at 12:09:
+        # B's 12:08 stays, the event at its time
+        minute = 60_000
+        search = 'https://www.google.com/search?q=report+headache+diary'
+        for case in ('removed', 'backfill'):
+            with self.subTest(case):
+                self.setUp()
+                _, b = self.paired('Edge on Windows')
+                if case == 'removed':
+                    self.now_ms = AT_MS + 6 * minute + 30_000
+                    self.send(batch(visit(search, title='', at=AT_MS + 6 * minute)), token=b)
+                    self.synced()
+                    self.send(batch(removal(search, at=AT_MS + 6 * minute + 30_000)), token=b)
+                    self.synced()
+                    self.now_ms = AT_MS + 7 * minute
+                    self.send(batch(visit(search, title='', at=AT_MS + 9 * minute)))
+                    self.synced()
+                    self.send(batch(clear(at=AT_MS + 5 * minute)))
+                    self.assertEqual([r['title'] for r in self.synced()], [])
+                else:
+                    self.now_ms = AT_MS + 8 * minute
+                    self.send(batch(visit(search, title='', at=AT_MS + 8 * minute)), token=b)
+                    self.synced()
+                    self.send(batch(visit(search, title='', at=AT_MS + 4 * minute, synced=True)), token=b)
+                    self.synced()
+                    self.now_ms = AT_MS + 9 * minute
+                    self.send(batch(clear(at=AT_MS + 5 * minute)))
+                    self.assertEqual([r['title'] for r in self.synced()], ['report headache diary'])
+                    self.assertEqual([e['occurred_at'] for e in self.events() if not e['deleted']], [bh._iso(AT_MS + 8 * minute)])
+
+    def test_a_clear_from_a_browser_paired_again_says_it_is_partial_for_what_it_sent_before(self):
+        # the review's case: /clinic stamped 12:45 by a fast clock; Disconnect, the same Chrome paired again, its clock
+        # put right, all history cleared at 12:05: which browser sent it can't be told, so the clear is partial
+        minute = 60_000
+        self.now_ms = AT_MS
+        self.send(batch(visit('https://www.example.com/clinic', title='Clinic report', at=AT_MS + 45 * minute)))
+        self.synced()
+        bh.revoke(self.store, self.device, 'disconnected_in_browser')
+        self.device, self.token = self.paired('Chrome on Linux')
+        self.now_ms = AT_MS + 5 * minute
+        cleared = clear(at=AT_MS + 5 * minute)
+        self.assertEqual(self.send(batch(cleared)).get('partial'), [cleared['id']])
+
     def test_delete_shared_history_on_a_new_machine_keeps_a_later_visit_of_another_page(self):
         # the review's case: no history from before the rules; a fast Chrome queues /one stamped 40 minutes ahead,
         # Delete shared history at ten, then /two at ten past on a correct clock: only /one's own key stays out

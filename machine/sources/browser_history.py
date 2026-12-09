@@ -121,7 +121,8 @@ SCHEMA = ('CREATE TABLE IF NOT EXISTS browser_devices(id TEXT PRIMARY KEY,accoun
           'CREATE TABLE IF NOT EXISTS browser_reach(account_id TEXT NOT NULL,dkey TEXT NOT NULL,at_ms INTEGER NOT NULL,'
           'PRIMARY KEY(account_id,dkey)) WITHOUT ROWID',
           # each visit a browser sent stamped ahead of the Machine's clock as it came in (its clock fast), by its event id
-          # and time: a clear from that browser, its clock put right since, still reaches each one exactly (_clear_reach)
+          # and time: a clear from that browser, its clock put right since, still reaches each one exactly; kept past the
+          # browser's token (one paired again can't be matched to it: a clear says it is partial, _clear_reach)
           'CREATE TABLE IF NOT EXISTS browser_ahead(account_id TEXT NOT NULL,device TEXT NOT NULL,source_id TEXT NOT NULL,'
           'at_ms INTEGER NOT NULL,search INTEGER NOT NULL,PRIMARY KEY(account_id,device,source_id,at_ms)) WITHOUT ROWID',
           # each removal and clear a browser sent, by its operation id: its reach is fixed when it first comes in, and
@@ -374,7 +375,6 @@ def revoke(store, device=None, why='removed', db=None):
     # its visits not read yet go; what it removed stays and is read (a deletion the Machine acknowledged is never lost)
     db.execute("DELETE FROM browser_inbox WHERE kind='visit'" + (' AND device=?' if device is not None else ''), args)
     db.execute('DELETE FROM browser_removals' + (' WHERE device=?' if device is not None else ''), args)  # it sends none again
-    db.execute('DELETE FROM browser_ahead' + (' WHERE device=?' if device is not None else ''), args)  # nor a clear
     ended = db.execute(f"UPDATE browser_devices SET token_hash='',control_hash='',control=0,code_hash=NULL,ended_at=?,ended_why=? WHERE {where}ended_at IS NULL",
                        (now(), why, *args)).rowcount
     from machine import browser_control  # its live connection too, at once (it imports nothing from here)
@@ -609,8 +609,13 @@ def _clear_reach(db, account_id, device, entry, cap_ms):
             for r in db.execute('SELECT source_id,at_ms,search FROM browser_ahead WHERE account_id=? AND device=? AND at_ms>? AND at_ms<=?',
                                 (account_id, device, entry['at_ms'], cap_ms))]
     db.execute('DELETE FROM browser_ahead WHERE account_id=? AND device=? AND at_ms<=?', (account_id, device, cap_ms))
+    # one a browser disconnected since sent (kept past its token): this may be that same browser paired again, which
+    # can't be told safely, so the clear is partial while one of those still stands
+    partial = bool(db.execute(
+        'SELECT 1 FROM browser_ahead a JOIN browser_devices d ON d.id=a.device JOIN events e ON e.account_id=a.account_id '
+        "AND e.source_id=a.source_id AND e.deleted=0 WHERE a.account_id=? AND d.ended_at IS NOT NULL AND a.at_ms>? AND a.at_ms<=? LIMIT 1",
+        (account_id, entry['at_ms'], cap_ms)).fetchone())
     since = _since(db)
-    partial = False
     for r in db.execute("SELECT occurred_at,first_seen_at,metadata FROM events WHERE account_id=? AND deleted=0 "
                         "AND kind IN ('browser.visit','browser.search') AND occurred_at>? AND occurred_at<=?",
                         (account_id, _iso(entry['at_ms']), _iso(cap_ms))).fetchall():
@@ -925,7 +930,7 @@ def _apply(db, account, opened, labels, received_before=()):
                 seen += [(own[0], row['at_ms'])] if search else []
         elif row['kind'] == 'removed_visit':  # one visit a clear reached exactly (_clear_reach)
             sid = row['source_id']
-            if row['search'] and _searched(db, account['id'], sid, seen_key(sid, row['at_ms']), seen):
+            if row['search'] and _searches_left(db, account['id'], sid, seen, seen_key(sid, row['at_ms']), dkeys):
                 seen = [k for k in seen if k[0] != seen_key(sid, row['at_ms'])]
                 done.append(inbox_id)
                 continue  # another search of its words in its ten minutes stays: so does their event
@@ -942,9 +947,45 @@ def _apply(db, account, opened, labels, received_before=()):
             for gone in _stored(db, account, f'{sql} AND occurred_at<=?', (*args, older)):
                 final.setdefault(gone['source_id'], gone)
         else:
-            drop(None, _iso(row['at_ms']))
-            found = [g for g in _stored(db, account, 'occurred_at<=? LIMIT ?', (_iso(row['at_ms']), FORGET_ROWS + len(final) + 1))
-                     if g['source_id'] not in final][:FORGET_ROWS + 1]
+            # Up to its time. A search event whose ten minutes reach past it is decided by its searches, never its own
+            # time: it stays, at its first search left, while one made after the clear stands (_searches_left)
+            cut, older = row['at_ms'], _iso(row['at_ms'])
+
+            def straddles(sid, kind):
+                return kind == 'browser.search' and cut - 600_000 < _second(sid) * 1000 <= cut
+
+            def decided(sid, event):  # the event to keep (its time its first search left), or None
+                left = _searches_left(db, account['id'], sid, seen, dkeys=dkeys)
+                if left is None:
+                    return event if event['occurred_at'] > older else None
+                return {**event, 'occurred_at': _iso(min(left))} if left else None
+
+            for sid, event in list(final.items()):
+                if event['deleted']:
+                    continue
+                kept = decided(sid, event) if straddles(sid, event['kind']) else event if event['occurred_at'] > older else None
+                if kept:
+                    final[sid] = kept
+                else:
+                    del final[sid]
+            near = set()
+            for r in db.execute("SELECT source_id,kind,occurred_at,title,body,metadata FROM events WHERE account_id=? AND deleted=0 "
+                                "AND kind='browser.search' AND occurred_at>? AND occurred_at<?",
+                                (account['id'], _iso(cut - 600_000), _iso(cut + 600_000))).fetchall():
+                if not straddles(r['source_id'], r['kind']):
+                    continue
+                near.add(r['source_id'])
+                if r['source_id'] in final:
+                    continue
+                event = {'account_id': account['id'], 'source_id': r['source_id'], 'kind': r['kind'], 'occurred_at': r['occurred_at'],
+                         'title': r['title'], 'body': r['body'], 'metadata': json.loads(r['metadata'] or '{}'), 'deleted': False, 'reviewed': True}
+                kept = decided(r['source_id'], event)
+                if not kept:
+                    final[r['source_id']] = _tombstone(account, r['source_id'], r['kind'], r['occurred_at'])
+                elif kept['occurred_at'] != r['occurred_at']:
+                    final[r['source_id']] = kept
+            found = [g for g in _stored(db, account, 'occurred_at<=? LIMIT ?', (older, FORGET_ROWS + len(final) + len(near) + 1))
+                     if g['source_id'] not in final and g['source_id'] not in near][:FORGET_ROWS + 1]
             for gone in found[:FORGET_ROWS]:
                 final[gone['source_id']] = gone
             if len(found) > FORGET_ROWS:
@@ -953,14 +994,28 @@ def _apply(db, account, opened, labels, received_before=()):
     return final, done, seen, dkeys, False
 
 
-def _searched(db, account_id, sid, gone, seen):
-    """Whether a search event (its ten minutes) still stands for a search other than `gone` (its own key): one taken
-    in this read (seen) or before (browser_seen), not forgotten itself."""
+def _survives(db, account_id, sid, key, ms, dkeys=()):
+    """Whether one search (its own key and time) in a search event still stands: kept out by none of the keys its
+    coming in is checked by (_apply): its own key (a clear's exact tombstone), the event's id, its address and each
+    deletion key the event has (a removal, browser_dkey, and this read's), all history cleared, the key rules' cutoff."""
+    cutoff = (db.execute('SELECT cutoff FROM browser_canon WHERE account_id=?', (account_id,)).fetchone() or [0])[0]
+    named = [r[0] for r in db.execute('SELECT dkey FROM browser_dkey WHERE account_id=? AND source_id=?', (account_id, sid))]
+    named += [d[1] for d in dkeys if d[2] == sid]
+    return ms > max(cutoff, _until(db, account_id, [key, sid, sid.split(':')[0], *named]))
+
+
+def _searches_left(db, account_id, sid, seen, gone=None, dkeys=()):
+    """The times of the searches a search event (its ten minutes) still stands for: each one's own key, taken in this
+    read (seen) or before (browser_seen), that still stands (_survives), other than `gone`. None when none of its
+    searches has its own key (kept from before they had one: its own time decides)."""
     address, start = sid.split(':')[0], _second(sid) * 1000
     keys = [(k, ms) for k, ms in seen if k.startswith(address + '@')]
     keys += [(r['key'], r['at_ms']) for r in db.execute('SELECT key,at_ms FROM browser_seen WHERE account_id=? AND key>? AND key<?',
                                                          (account_id, address + '@', address + 'A'))]
-    return any(k != gone and start <= ms < start + 600_000 and ms > _until(db, account_id, [k]) for k, ms in keys)
+    keys = [(k, ms) for k, ms in keys if start <= ms < start + 600_000]
+    if not keys:
+        return None
+    return [ms for k, ms in keys if k != gone and _survives(db, account_id, sid, k, ms, dkeys)]
 
 
 def _rekeyed(event, kept):
