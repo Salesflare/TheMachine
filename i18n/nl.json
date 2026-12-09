@@ -8210,6 +8210,7 @@
  "Your organization turned off transcripts.": "Je organisatie heeft transcripts uitgezet.",
  "Your organization’s Google settings don’t allow this. Nothing was changed.": "De Google-instellingen van je organisatie staan dit niet toe. Er is niets veranderd.",
  "Your own": "Je eigen",
+ "Your own Caddy reaches the dashboard without its key. It still works; add the key so only your Caddy can vouch for you.": "Je eigen Caddy heeft zonder sleutel toegang tot het dashboard. Hij werkt nog steeds. Voeg de sleutel toe, zodat alleen jouw Caddy voor je kan instaan.",
  "Your own Google Cloud app, step by step.": "Je eigen Google Cloud-app, stap voor stap.",
  "Your own Microsoft app registration, step by step.": "Je eigen Microsoft-appregistratie, stap voor stap.",
  "Your own Zoom app, step by step.": "Je eigen Zoom-app, stap voor stap.",

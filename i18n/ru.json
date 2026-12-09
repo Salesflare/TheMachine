@@ -8396,6 +8396,7 @@
  "Your organization turned off transcripts.": "Ваша организация отключила расшифровки.",
  "Your organization’s Google settings don’t allow this. Nothing was changed.": "Настройки Google вашей организации не позволяют это сделать. Ничего не изменено.",
  "Your own": "Своя модель",
+ "Your own Caddy reaches the dashboard without its key. It still works; add the key so only your Caddy can vouch for you.": "Ваша собственная Caddy получает доступ к панели управления и без ключа. Она всё равно работает. Добавьте ключ, чтобы только ваша Caddy могла подтвердить вашу личность.",
  "Your own Google Cloud app, step by step.": "Настройте собственное приложение Google Cloud шаг за шагом.",
  "Your own Microsoft app registration, step by step.": "Настройте собственную регистрацию приложения Microsoft шаг за шагом.",
  "Your own Zoom app, step by step.": "Настройте собственное приложение Zoom шаг за шагом.",
