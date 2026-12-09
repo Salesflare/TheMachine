@@ -9,6 +9,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+import graph
 import machine.main as machine_main
 import next_actions
 from machine import reply_target
@@ -107,6 +108,26 @@ class MessageReply(unittest.TestCase):
         self.assertTrue(self.window('m2')['follow_up'])
         self.assertEqual(self.window('wa1'), {'kind': 'whatsapp', 'to': 'Robin', 'follow_up': False})
         self.assertEqual((self.prompts, self.todos()), ([], []))  # opening it drafts nothing and makes no to-do
+
+    def test_a_chat_window_shows_the_photo_of_the_one_person_it_is_with(self):
+        # the Graph's photo of the person, saved on this Machine; none for a group, a guess, an outside link or an email
+        pic = 'api/person-photo?p=' + 'a' * 32
+        wa, mail = self.ids['wa1'], self.ids['m1']
+        with self.store.connect() as db:
+            graph.ensure(db)
+            for node, info in (('p:robin', {'profile': {'photo': pic}}), ('p:sam', {'profile': {'photo': pic}}),
+                               ('p:out', {'profile': {'photo': 'https://tracker.example/p.png'}})):
+                db.execute("INSERT INTO graph_nodes(id,kind,name,strength,signals,info) VALUES(?,'person',?,1,1,?)", (node, node, json.dumps(info)))
+            db.executemany('INSERT INTO graph_events(node_id,event_id,at,probable) VALUES(?,?,?,?)',
+                           [('p:robin', wa, '', 0), ('p:out', wa, '', 1), ('p:sam', mail, '', 0)])
+        self.assertEqual(self.window('wa1')['pic'], pic)
+        self.assertNotIn('pic', self.window('m1'))  # an email's window has no head photo
+        with self.store.connect() as db:
+            db.execute("UPDATE graph_events SET probable=0 WHERE node_id='p:out'")  # two people: a group, no one photo
+        self.assertNotIn('pic', self.window('wa1'))
+        with self.store.connect() as db:
+            db.execute("DELETE FROM graph_events WHERE node_id='p:robin'")  # only a photo from outside: none
+        self.assertNotIn('pic', self.window('wa1'))
 
     def test_draft_it_for_me_fills_the_box_and_keeps_nothing(self):
         self.assertEqual(self.window('m1', draft=True)['body'], 'Thanks Sam, I will read it today.')

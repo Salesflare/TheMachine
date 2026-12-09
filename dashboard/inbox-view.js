@@ -18,9 +18,10 @@ const ibTodo=(word,r)=>html`<b>${t(word)}</b> <a href="#card=${r.todo}" translat
 function ibOutcome(r){
  return r.state==='todo'?ibTodo('To-do',r):r.state==='done'?ibTodo('Done',r):r.state==='dismissed'?ibTodo('Not needed',r):r.state==='answered'?t('Answered'):
   r.state==='them'?t(['Waiting on them · {} day','Waiting on them · {} days'],r.days):r.state==='unchecked'?t('Not checked'):r.why?html`${t('No action')} · <span translate="no">${r.why}</span>`:t('No action')}
-// The owner's own last word reads as theirs, as a chat app's list has it ("You: ..."), and its action is Follow up
+// The owner's own last word reads as theirs, as a chat app's list has it ("You: ..."). No Reply on the row: the row opens
+// the conversation, its box there (as WhatsApp's and Gmail's lists)
 function ibRow(r){const mail=r.channel==='email',who=(r.who&&sender(r.who))||t('Unknown sender'),said=chatEmoji(r.what)||(mail?t('(no subject)'):''),what=r.mine?t('You: {}',said):said;
- return html`<div class="ib-item" data-ib-thread="${r.thread||r.id}"><button type="button" class="ib-row" data-ib-event="${r.id}"><span class="ib-src"><span class="icon">${markIco(sourceMark(r.kind,r.account))}</span></span><b class="ib-who" translate="no">${who}</b><span class="ib-what" translate="no">${what}</span><time class="ib-at">${ibAt(r.at)}</time></button><p class="ib-out${r.state==='todo'||r.state==='them'?' ib-strong':''}"><span>${ibOutcome(r)}</span>${r.reply?html`<button type="button" class="ghost ib-reply" data-ib-reply="${r.id}">${t(r.reply==='reply'?'Reply':'Follow up')}</button>`:''}</p></div>`}
+ return html`<div class="ib-item" data-ib-thread="${r.thread||r.id}"><button type="button" class="ib-row" data-ib-event="${r.id}"${r.reply?html` data-ib-reply`:''}><span class="ib-src"><span class="icon">${markIco(sourceMark(r.kind,r.account))}</span></span><b class="ib-who" translate="no">${who}</b><span class="ib-what" translate="no">${what}</span><time class="ib-at">${ibAt(r.at)}</time></button><p class="ib-out${r.state==='todo'||r.state==='them'?' ib-strong':''}"><span>${ibOutcome(r)}</span></p></div>`}
 function ibLoad(cursor){const q=new URLSearchParams({cursor,show:ib.show,channel:ib.channel,area:ibArea()});
  return request('api/inbox?'+q).then(r=>{if(r.channels){const had=ib.channels.length;ib.channels=r.channels;if(!had&&r.channels.length>1)ibBar()}return r})}
 function ibBar(){const bar=$('#ib-bar');if(!bar)return;
@@ -36,6 +37,7 @@ function ibPick(k,v){if(ib[k]===v)return;ib[k]=v;pagerDrop('inbox');inboxView()}
 document.addEventListener('click',e=>{const b=e.target.closest('#conversations [data-ib-show]');if(b)ibPick('show',b.dataset.ibShow);
  if(e.target.closest('[data-scope]'))setTimeout(()=>{if(!$('#conversations').hidden)inboxView()})});
 document.addEventListener('change',e=>{if(e.target.matches('#conversations .ib-channel'))ibPick('channel',e.target.value)});
-document.addEventListener('click',e=>{const row=e.target.closest('#conversations [data-ib-event]');if(row)openEvent(row.dataset.ibEvent,row.querySelector('.ib-what')?.textContent.trim()||'')});
-// Reply: the message viewer's own reply window (events-reply-window.js), right here; nothing goes out until Send
-document.addEventListener('click',e=>{const b=e.target.closest('#conversations [data-ib-reply]');if(b)lazyRun('replywin',()=>openReply(+b.dataset.ibReply))});
+// one that can be answered opens in the reply window (events-reply-window.js): a chat as its chat, an email as its thread
+// with Reply under it; nothing goes out until Send
+document.addEventListener('click',e=>{const row=e.target.closest('#conversations [data-ib-event]');if(!row)return;
+ if('ibReply' in row.dataset)lazyRun('replywin',()=>openReply(+row.dataset.ibEvent));else openEvent(row.dataset.ibEvent,row.querySelector('.ib-what')?.textContent.trim()||'')});

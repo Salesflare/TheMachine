@@ -59,7 +59,7 @@ const eventsFor=(id,ev)=>{const last=ev.ids.at(-1),r=request('api/originals?'+(e
 const relatedHTML=(list,id,at)=>list.length?html`<h3 class="email-earlier">${t(['{} related message','{} related messages'],list.length)}</h3>${list.map(o=>html`<details class="email" data-msg="${at(o)}"><summary>${sender(o.from)||kindLabel(o.kind)} · ${localeDate(new Date(o.occurred_at),DL,{day:'numeric',month:'short'})}</summary>${messageHTML(o,id,at(o))}</details>`)}`:'';
 async function emailOpen(id,{keep,ev}={}){const s=ev?null:state.suggestions.find(s=>s.id===id),box=$('#email-content'),files=s?draftFilesBlock(s):'';
 if(!keep&&!ev)mailDialog(s?.title);
-let list;try{[list]=await Promise.all([ev&&!keep?eventsFor(id,ev):originalsFor(id),lazyPart('msgview'),lazyPart('rx'),ev&&lazyPart('replywin')])}catch(e){errCaught(e);setHTML(box,html`<p class="muted">${e.message}</p>`);return}
+let list;try{[list]=await Promise.all([ev&&!keep?originals.get(id)||eventsFor(id,ev):originalsFor(id),lazyPart('msgview'),lazyPart('rx'),ev&&lazyPart('replywin')])}catch(e){errCaught(e);setHTML(box,html`<p class="muted">${e.message}</p>`);return}
 if(!list.length){setHTML(box,html`${files}<p class="muted">The original is no longer available.</p>`);return}
 const [first,...rest]=list,near=nearOf(id,list),all=[...list,...near.before,...near.after],at=o=>all.indexOf(o),src=ev?'':id,bar=ev?replyBar(first):'';
 if(first.kind==='calendar'&&(ev||!rest.length)&&!first.raw&&!files){openMeeting(first.event_id,(ev||s)?.title);return}  // the meeting itself

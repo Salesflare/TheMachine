@@ -1,26 +1,25 @@
 // A lazy part (dashboard_parts.LAZY 'replymore'): the reply window as a chat app or a mail app has it, past its box
 // (replyBox in events-reply-box.js loads it), all of it undone as the window closes (events-reply-more.css).
-// - Its title is the conversation's (openReply): a chat's person or group with its channel's mark, as WhatsApp's head,
-//   an email's subject, as Gmail's.
-// - Draft it for me is a small ✨: beside a chat's box, in an email's toolbar. Send later sits in a menu on Send, as
-//   Gmail's schedule send: the chevron beside it, or a long press (a right click) on Send.
+// - Its title is the conversation's (openReply): a chat's head as WhatsApp's (replyChat in events-reply-chat.js), an
+//   email's subject, as Gmail's.
+// - A ⋮ at the top right, as a chat app's, holds Open in its app (WhatsApp, Gmail, …: the thread's own link, no longer
+//   a line in the thread) and Send later; a long press (a right click) on Send opens it too.
 // - An email opens on its thread, the newest open and the older ones folded, with Reply (and Reply all) under it; the
 //   compose opens under the thread when one is pressed, or at once when words were kept for it.
 function replyMore(d,chat,box,go){const s=sendDraft,undo=[],on=(el,ev,fn)=>{el.addEventListener(ev,fn);undo.push(()=>el.removeEventListener(ev,fn))};
- if(chat){const mark=make('span',{class:'reply-mark','aria-hidden':'true'});setHTML(mark,markIco(sourceMark(s.kind)));$('#send-title').prepend(mark)}
- const ask=$('#send-draft');if(ask){ask.className='reply-draft';ask.ariaLabel=ask.title=t('Draft it for me');
-  setHTML(ask,html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 13.8 9 19.5 11 13.8 13 12 18.5 10.2 13 4.5 11 10.2 9z"/><path d="M18.5 3v4M16.5 5h4"/></svg>`);
-  chat?$('#send-body-label').before(ask):$('#send-rich .mail-tools').prepend(ask)}
- // Send later, in a menu on Send
- const later=$('#send-later');
- if(go&&!later.hidden){const more=make('button',{type:'button',class:'reply-later','aria-haspopup':'menu','aria-expanded':'false','aria-label':t('More send options'),title:t('More send options')}),
-   menu=make('div',{class:'reply-menu',role:'menu',hidden:''}),item=make('button',{type:'button',role:'menuitem'},t('Send later'));
-  const show=v=>{menu.hidden=!v;more.ariaExpanded=String(v);if(!v)return;  // under the chevron, or over it low in the window
-   const r=more.getBoundingClientRect(),D=d.getBoundingClientRect(),up=r.top-D.top>D.height/2;
-   menu.style.right=D.right-r.right+'px';menu.style.top=(up?r.top-menu.offsetHeight-6:r.bottom+6)-D.top+d.scrollTop+'px';item.focus()};
-  menu.append(item);go.after(more);d.append(menu);undo.push(()=>{more.remove();menu.remove()});
-  more.onclick=()=>show(menu.hidden);item.onclick=()=>{show(false);later.click()};
-  on(go,'contextmenu',e=>{e.preventDefault();show(true)});
+ if(chat)replyChat(d,s);  // its head and pill (events-reply-chat.js)
+ // ⋮ at the top right: Open in its app (what the thread's own link opens), Send later
+ const later=$('#send-later'),tmp=make('div'),items=[],sl=go&&!later.hidden,
+  src=box.querySelector('.convo-source')||(setHTML(tmp,openLink([...box.mails||[]].reverse().find(o=>o.url)||{})),tmp.querySelector('a'));
+ if(src)items.push(make('a',{role:'menuitem',href:src.href,target:'_blank',rel:'noreferrer'},src.textContent.trim()));
+ if(sl)items.push(make('button',{type:'button',role:'menuitem'},t('Send later')));
+ if(items.length){const more=make('button',{type:'button',class:'reply-kebab','aria-haspopup':'menu','aria-expanded':'false','aria-label':t('More options'),title:t('More options')}),
+   menu=make('div',{class:'reply-menu',role:'menu',hidden:''});
+  const show=v=>{menu.hidden=!v;more.ariaExpanded=String(v);if(!v)return;const r=more.getBoundingClientRect(),D=d.getBoundingClientRect();  // under ⋮
+   menu.style.right=D.right-r.right+'px';menu.style.top=r.bottom+6-D.top+d.scrollTop+'px';items[0].focus()};
+  menu.append(...items);d.querySelector('.snooze-heading>button:last-child').before(more);d.append(menu);undo.push(()=>{more.remove();menu.remove()});
+  more.onclick=()=>show(menu.hidden);on(menu,'click',e=>{const b=e.target.closest('[role=menuitem]');if(!b)return;show(false);if(b.tagName==='BUTTON')later.click()});
+  if(sl)on(go,'contextmenu',e=>{e.preventDefault();show(true)});
   on(document,'pointerdown',e=>{if(!menu.hidden&&!menu.contains(e.target)&&!more.contains(e.target))show(false)});
   on(menu,'keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();show(false);more.focus()}})}
  if(chat)return d.addEventListener('close',()=>{for(const f of undo)f()},{once:true});

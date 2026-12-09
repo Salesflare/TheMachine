@@ -45,8 +45,8 @@ IB_WIDE.addEventListener('change',ibSplit);addEventListener('resize',()=>ibOn&&i
 new MutationObserver(ibSplit).observe($('#conversations'),{attributes:true,attributeFilter:['hidden']});
 new MutationObserver(()=>{if(ibOn){ibSplit();ibMark()}}).observe($('#conversations'),{childList:true,subtree:true});  // rows drawn: marked, the height kept
 addEventListener('popstate',()=>{if(ibOn&&!$('#conversations').hidden)ibOpen(ibHash(),0)});
-// a tap on a row or its Reply opens it on the right
-addEventListener('click',e=>{if(!ibOn)return;const b=e.target.closest(`${IB_IN.list} [data-ib-event],${IB_IN.list} [data-ib-reply]`);if(!b)return;
+// a tap on a row opens it on the right
+addEventListener('click',e=>{if(!ibOn)return;const b=e.target.closest(`${IB_IN.list} [data-ib-event]`);if(!b)return;
  e.stopPropagation();const row=ibOf(b).querySelector('[data-ib-event]');ibFocus=ibOf(b).querySelector(`${IB_IN.row}`);ibOpen(+row.dataset.ibEvent,1)},true);
 addEventListener('keydown',e=>{if(!ibOn||$('#conversations').hidden||modalOpen()||e.ctrlKey||e.metaKey||e.altKey)return;
  const typing=e.target.closest?.('input,textarea,select,[contenteditable]'),items=ibItems(),at=items.findIndex(x=>x.classList.contains('ib-sel'));
@@ -55,5 +55,5 @@ addEventListener('keydown',e=>{if(!ibOn||$('#conversations').hidden||modalOpen()
  const step={ArrowDown:1,j:1,ArrowUp:-1,k:-1}[e.key];
  if(step){const f=items.indexOf(ibOf(e.target)),from=f<0?at:f,next=items[from<0?0:Math.min(items.length-1,Math.max(0,from+step))];if(!next)return;e.preventDefault();e.stopPropagation();
   (ibFocus=next.querySelector(`${IB_IN.row}`)).focus();ibOpen(+next.querySelector('[data-ib-event]').dataset.ibEvent,0);return}
- if(e.key==='Enter'&&at>=0&&(e.target.closest?.(`${IB_IN.list}`)||e.target===document.body)){
+ if(e.key==='Enter'&&at>=0&&(ibOf(e.target)===items[at]||e.target===document.body)){  // another row's Enter opens it (its click)
   const box=[...document.querySelectorAll('#ib-pane #send-body,#ib-pane #send-rich-body,#ib-pane [data-reply]')].find(x=>x.offsetParent);if(box){e.preventDefault();e.stopPropagation();box.focus()}}},true);

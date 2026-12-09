@@ -1,8 +1,8 @@
 // A lazy part (dashboard_parts.LAZY 'replybox'): the reply window's box as a messaging app or a mail app has it
 // (replyContext in events-reply-context.js loads it), all of it undone as the window closes, so a to-do's send window
 // looks as before (events-reply-box.css).
-// - A chat's: a rounded field under its thread, "Message" in it (Slack's "Message <name>"), Send beside it once
-//   something is typed; Enter sends where there is a keyboard (Shift+Enter: a new line), a phone's Enter is a new line.
+// - A chat's: a rounded field under its thread, "Message" in it (Slack's "Message <name>"), Send beside it, on
+//   once something is typed; Enter sends where there is a keyboard (Shift+Enter: a new line), a phone's Enter is a new line.
 // - An email's: From, To as chips with Reply or Reply all, a chevron for Cc and Bcc (open when the reply starts with a
 //   Cc), each chip taken out with its ×, an address typed in added; then a page with no frame, "Compose email" in it,
 //   the signature under it, and the thread quoted under that behind ••• (mailQuote); Send in the head.
@@ -17,7 +17,7 @@ function replyBox(d,chat,key,box){const s=sendDraft,text=$('#send-body'),said=$(
  // Send
  const go=make('button',{type:'button',class:'reply-go','aria-label':t('Send'),title:t('Send')}),send=()=>$('#send-confirm').click();
  setHTML(go,html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11.6 20 4l-6.2 16.5-2.6-6.8z"/><path d="m11.2 13.7 8.8-9.7"/></svg>`);go.onclick=send;
- const ready=()=>{go.hidden=chat&&!text.value.trim()};
+ const ready=()=>{go.disabled=chat&&!text.value.trim()};
  if(chat){put(go,$('#send-body-label'));on(text,'input',ready);ready();
   on(text,'keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&matchMedia('(pointer:fine)').matches){e.preventDefault();if(text.value.trim())send()}})}
  else{put(go,$('#send-dialog .snooze-heading button'),'before');

@@ -111,7 +111,7 @@ try{
   await centered();await close();await closed();
   // The Graph: a run of a chat, one Slack message, an email
   await page.goto(`http://127.0.0.1:${server.address().port}/#graph/wa%3A3247000001`);await page.locator('.graph-events .graph-event').first().waitFor();
-  const graph=async(sel)=>{asked=[];await page.locator(`.graph-events .graph-event${sel}`).first().click();await box.locator('.convo-say,.email-text').first().waitFor();await page.waitForFunction(()=>!document.querySelector('#email-content').getAnimations({subtree:true}).length)};
+  const graph=async(sel)=>{asked=[];await page.locator(`.graph-events .graph-event${sel}`).first().click();await page.waitForFunction(()=>document.querySelector('#email-dialog').open);await box.locator('.convo-say,.email-text').first().waitFor();await page.waitForFunction(()=>!document.querySelector('#email-content').getAnimations({subtree:true}).length)};
   await graph('[data-events]');await shot('graph-run');
   assert.deepEqual(asked,[data.run.query]);
   assert.equal((await says()).length,5,'the run with what was said before it');assert.equal(await box.locator('.convo-main').count(),0,'a conversation marks none');
