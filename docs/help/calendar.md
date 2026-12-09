@@ -34,7 +34,9 @@ In the week grid, events at the same time sit side by side while each stays read
 
 ## Open something
 
-Click a row to open its to-do's chat, the promise, the trip or event, or the meeting. A meeting you can't change here, like someone else's or one with guests, shows its details: when, where and who. Someone your Graph knows, and the organizations and projects the meeting is on, are links to their page. **Open in Google Calendar** (or **Open in Outlook**) under them opens it there. Looking changes nothing.
+Click a row to open its to-do's chat, the promise, the trip or event, or the meeting. A meeting you can't change here, like someone else's or one with guests, shows its details: when, where and who. Someone your Graph knows, and the organizations and projects the meeting is on, are links to their page. Someone the invite gives no name shows by the name your Graph has for them, else by their address.
+
+**Open in Google Calendar** (or **Open in Outlook**) in the **⋯** menu at the top opens it there. Looking changes nothing.
 
 A meeting room booked on a meeting shows under where, never as a person or in your Graph.
 
@@ -79,7 +81,7 @@ The Machine can add them too. Ask on a to-do, like "add this transcript to today
 
 The Machine reads both for the meeting's follow-ups. They are Work or Personal like the meeting, and go to your team only when the meeting does.
 
-A meeting opens with these details wherever you find it: on a timeline, in a message search or as a to-do's source. **Original invite** at the bottom shows the invite as it came in.
+A meeting opens with these details wherever you find it: on a timeline, in a message search or as a to-do's source. **Original invite** in the **⋯** menu at the top shows the invite as it came in. On a phone it opens as its own screen: **Back** at the top left, or your phone's Back, takes you to where you were.
 
 ## Add or change an event
 

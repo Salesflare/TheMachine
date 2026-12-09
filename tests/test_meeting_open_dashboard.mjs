@@ -72,13 +72,19 @@ try{
   const rows=await page.locator('#cal-v-rows').textContent();
   assert.match(rows,/Lou Marsh/);assert.match(rows,/Falconheavy room/);assert.doesNotMatch(rows,/falconheavy_room@/);
   await fits(page);
-  // The invite itself is one tap away: a readable heading, its description, no raw list of addresses
+  // The invite itself is in the ⋯ at the top, with Open in its calendar (events-viewer.js): nothing under the details
+  assert.equal(await page.locator('#cal-view .cal-v-foot').count(),0);
+  assert.deepEqual(await page.locator('#cal-view .snooze-heading .head-menu .chat-menu-list>*').evaluateAll(l=>l.map(x=>x.id)),['cal-v-orig','cal-v-open']);
+  await page.locator('#cal-view .head-menu>summary').click();
+  // a readable heading, its description, no raw list of addresses
   await page.locator('#cal-v-orig').click();await page.locator('#email-dialog[open] .email-text').waitFor();
+  assert.equal(await page.locator('#cal-view .head-menu').evaluate(m=>m.open),false,'a tap on one closes the menu');
   const heading=await page.locator('#email-content .email-from strong').textContent();
   assert.equal(heading,'Meeting invite');assert.notEqual(heading,'calendar');
   const text=await page.locator('#email-content').textContent();
   assert.match(text,/Quarterly numbers and the hiring plan/);assert.doesNotMatch(text,/Participants:|falconheavy_room@/);
-  assert.equal(await page.locator('#email-content .email-open a').textContent(),'Open in Google Calendar ↗');
+  assert.equal(await page.locator('#email-dialog .head-menu a').textContent(),'Open in Google Calendar ↗');
+  assert.equal(await page.locator('#email-content .email-open a').count(),0,'its one Open in is in the ⋯, not under it');
   assert.equal(await page.locator('#email-content [data-open-meeting]').count(),0);  // no way round in a circle
   await close(page);
   // A meeting that can't be read as one: its invite, still with a readable heading
@@ -104,13 +110,26 @@ try{
   assert.notEqual(await page.locator('#results article[data-event="41"]').getAttribute('data-meeting'),null);
   await page.locator('#results article[data-event="41"] h3').click();await meetingShown(page);await close(page);
   await context.close()}
+ // On a phone the meeting is a screen pushed over the page (events-pushed.js): Back at the top left in place of ×, the
+ // ⋯ at the right, no Close at the bottom; Back closes it, as the phone's Back does
+ {const {context,page}=await open(390,844);
+  await page.locator('.graph-event[data-event="41"]').click();await meetingShown(page);
+  const head=await page.evaluate(()=>{const d=document.querySelector('#cal-view'),b=d.querySelector('.snooze-heading>button:last-child'),r=e=>e.getBoundingClientRect();
+   return {pushed:d.classList.contains('push-screen'),label:b.ariaLabel,backLeft:r(b).left<r(d.querySelector('h2')).left,menuRight:r(d.querySelector('.head-menu')).right>300,
+    close:[...d.querySelectorAll('.send-act [data-cal-close]')].some(x=>x.checkVisibility())}});
+  assert.deepEqual(head,{pushed:true,label:'Back',backLeft:true,menuRight:true,close:false});
+  await page.locator('#cal-view .snooze-heading>button:last-child').click();await page.locator('#cal-view').waitFor({state:'hidden'});
+  await page.locator('.graph-event[data-event="41"]').click();await meetingShown(page);
+  await page.goBack();await page.locator('#cal-view').waitFor({state:'hidden'});
+  assert.ok(await page.locator('.graph-timeline').isVisible(),'one Back closes it, on the page it was opened from');
+  await context.close()}
  const dir=process.env.MEETING_OPEN_SHOT;
  if(dir)for(const scheme of ['light','dark'])for(const [w,h] of [[1440,900],[1440,700],[390,844]]){const {context,page}=await open(w,h,scheme);
   await page.locator('.graph-event[data-event="41"]').scrollIntoViewIfNeeded();
   await page.screenshot({path:`${dir}/timeline-${w}x${h}-${scheme}.png`});
   await page.locator('.graph-event[data-event="41"]').click();await meetingShown(page);await fits(page);
   await page.screenshot({path:`${dir}/meeting-${w}x${h}-${scheme}.png`});
-  await page.locator('#cal-v-orig').click();await page.locator('#email-dialog[open] .email-text').waitFor();await page.waitForTimeout(100);
+  await page.locator('#cal-view .head-menu>summary').click();await page.locator('#cal-v-orig').click();await page.locator('#email-dialog[open] .email-text').waitFor();await page.waitForTimeout(100);
   await page.screenshot({path:`${dir}/invite-${w}x${h}-${scheme}.png`});await context.close()}
  assert.deepEqual(errors,[]);
  console.log('meeting open dashboard ok');

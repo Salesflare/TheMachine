@@ -217,6 +217,7 @@ try{
   if(process.env.CALENDAR_SHOT){await page.waitForTimeout(400);await page.screenshot({path:`${process.env.CALENDAR_SHOT}/calendar-${width}-${scheme}.png`,fullPage:true})}
   // A phone: the meeting's room is in Where, which wraps and fits
   if(width===390){await page.locator('#calendar-view [data-cal-view="103"]').click();await page.locator('#cal-view').waitFor();
+   await page.waitForFunction(()=>!document.querySelector('#cal-view').getAnimations().length);  // slid in, as a pushed screen does
    const w=await page.evaluate(()=>{const d=[...document.querySelectorAll('#cal-v-rows div')].find(x=>x.querySelector('dt').textContent==='Where').querySelector('dd'),r=d.getBoundingClientRect();return {text:d.textContent,right:r.right}});
    assert.equal(w.text,'Main Street 14 · Falcon Heavy Meeting Room');assert.ok(w.right<=width,'Where fits '+JSON.stringify(w));
    if(process.env.CALENDAR_SHOT)await page.screenshot({path:`${process.env.CALENDAR_SHOT}/calendar-${width}-${scheme}-detail.png`});await page.keyboard.press('Escape')}

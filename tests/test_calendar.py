@@ -63,6 +63,22 @@ class Calendar(unittest.TestCase):
         self.assertEqual(pilot['with'], [{'name': 'Sam Client', 'email': 'sam@client.example'}, {'name': '', 'email': 'kim@client.example'}])
         self.assertEqual(pilot['people'], ['Sam Client', 'kim@client.example'])
 
+    def test_a_guest_the_graph_knows_by_another_address_shows_by_their_graph_name(self):
+        """The invite has only an address, and the Graph's person has it among theirs (their node is named by another
+        address): the With chip that links to their page says their name, not the address. A person the Graph knows only
+        by an address keeps the address."""
+        with self.store.connect() as db:
+            pilot_id = db.execute("SELECT id FROM events WHERE title='Pilot review'").fetchone()[0]
+            db.executemany('INSERT INTO graph_nodes(id,kind,name,strength,signals,info) VALUES(?,?,?,1,0,?)', [
+                ('email:sam@home.example', 'person', 'Sam Client', json.dumps({'identifiers': ['email:sam@home.example', 'email:sam@client.example']})),
+                ('email:kim@client.example', 'person', 'kim@client.example', json.dumps({'identifiers': ['email:kim@client.example']}))])
+            db.executemany('INSERT INTO graph_events(node_id,event_id,at,probable,direct) VALUES(?,?,?,0,1)',
+                           [('email:sam@home.example', pilot_id, '2026-10-23'), ('email:kim@client.example', pilot_id, '2026-10-23')])
+        pilot = self.store.calendar(['cal'], *self.week)[1]
+        self.assertEqual(pilot['with'], [{'name': 'Sam Client', 'email': 'sam@client.example', 'node_id': 'email:sam@home.example'},
+                                         {'name': '', 'email': 'kim@client.example', 'node_id': 'email:kim@client.example'}])
+        self.assertEqual(pilot['people'], ['Sam Client', 'kim@client.example'])
+
     def test_a_meeting_links_to_its_people_organizations_and_projects_on_the_graph(self):
         with self.store.connect() as db:
             pilot_id = db.execute("SELECT id FROM events WHERE title='Pilot review'").fetchone()[0]
