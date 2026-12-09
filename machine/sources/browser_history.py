@@ -71,6 +71,7 @@ READ_ROWS = 500  # inbox rows a read takes; the rest the next one, at once
 # a replay of it gives. Delete shared history keeps such a page or search out by its address for this long past the
 # delete (plus AHEAD_MS): a clock more than a day ahead is taken as broken
 LEGACY_SHIFT_MS = 24 * 3600 * 1000
+LEGACY_MARK = '!old'  # in browser_seen after an address's hash: a visit of it received before the upgrade (sync)
 FORGET_ROWS = 1000  # visits one read deletes for a cleared history; the rest the next one, at once
 HEARTBEAT_SECONDS = 3600
 READ_SECONDS = 600  # the browsers push and each upload wakes the read (App.collector_wake): no 15-second polling
@@ -93,7 +94,10 @@ SCHEMA = ('CREATE TABLE IF NOT EXISTS browser_devices(id TEXT PRIMARY KEY,accoun
           'PRIMARY KEY(account_id,key)) WITHOUT ROWID',
           # Delete shared history's moment: what came in by then is never read again (SHOWN), while sync purges it in
           # batches
-          'CREATE TABLE IF NOT EXISTS browser_hidden(account_id TEXT PRIMARY KEY,before TEXT NOT NULL)')
+          'CREATE TABLE IF NOT EXISTS browser_hidden(account_id TEXT PRIMARY KEY,before TEXT NOT NULL)',
+          # when this Machine began keeping each search's own key (ensure): what was received before came in on a
+          # Machine that may have moved its time (forget_all, LEGACY_SHIFT_MS)
+          'CREATE TABLE IF NOT EXISTS browser_since(id INTEGER PRIMARY KEY CHECK(id=1),at TEXT NOT NULL)')
 
 # Every read of events leaves out what Delete shared history took (browser_hidden), before its purge reaches it:
 # Store.events (Search, Ask, Talk, the dashboard), and each id query that picks browsing rows. `{e}`: the events alias.
@@ -224,6 +228,7 @@ def label_of(value):
 def ensure(db):
     for statement in SCHEMA:
         db.execute(statement)
+    db.execute('INSERT OR IGNORE INTO browser_since(id,at) VALUES(1,?)', (now(),))  # once: the first start with it
     if 'control' not in {r[1] for r in db.execute('PRAGMA table_info(browser_devices)')}:
         # Whether the person said yes to browsing in this browser (controls): a browser paired before that, or for
         # its history only, never gets the Machine's browsing until it says so (machine/browser_control.py)
@@ -515,6 +520,12 @@ def inbox_add(store, account_id, device, entries, synced=None, end=False):
     return len(entries)
 
 
+def _since(db):
+    """When this Machine began keeping each search's own key (browser_since), or None: not known, all is from before."""
+    row = db.execute('SELECT at FROM browser_since WHERE id=1').fetchone()
+    return row[0] if row else None
+
+
 def seen_key(source_id, at_ms):
     """A search's own key, whichever event it went into: its address's hash and its own millisecond."""
     return f"{source_id.split(':')[0]}@{at_ms}"
@@ -544,29 +555,38 @@ def forget_all(store, account_id, at_ms):
     its ten minutes: each one's own key (browser_seen) is tombstoned too. In the same transaction, what came in by now
     is hidden from every read (browser_hidden, SHOWN), so nothing of it is read again while sync purges it."""
     account = {'id': account_id}
-    since = (store.checkpoint(account_id) or {}).get('seen_since')  # sync: from when each search's own key is kept
     with store.connect() as db:
+        since = _since(db)
         db.execute('INSERT INTO browser_hidden(account_id,before) VALUES(?,?) ON CONFLICT(account_id) DO UPDATE SET before=excluded.before',
                    (account_id, now()))
-        gone = {}
-        for r in db.execute("SELECT payload FROM browser_inbox WHERE kind='visit' AND account_id=?", (account_id,)).fetchall():
+        gone, whole = {}, set()  # whole: searches from before their own keys were kept: all their ten minutes
+
+        def legacy(source_id):  # received on a Machine from before: its time may have been moved (LEGACY_SHIFT_MS), so
+            # its address stays out up to the delete and that far ahead, and a search's whole ten minutes
+            whole.add(source_id)
+            address = source_id.split(':')[0]
+            gone[address] = ('', max(gone.get(address, ('', 0))[1], at_ms + LEGACY_SHIFT_MS + AHEAD_MS))
+
+        for r in db.execute("SELECT payload,received_at FROM browser_inbox WHERE kind='visit' AND account_id=?", (account_id,)).fetchall():
             row = _opened(store, r['payload'])
             if event := event_of(account, row):
                 gone[event['source_id']] = (event['kind'], max(gone.get(event['source_id'], ('', 0))[1], row['at_ms']))
                 if event['kind'] == 'browser.search':
                     gone[seen_key(event['source_id'], row['at_ms'])] = ('', row['at_ms'])
+                if not since or r['received_at'] < since:  # still queued from before the upgrade
+                    legacy(event['source_id'])
+        old = set()  # addresses of visits received before the upgrade and collected after (sync: LEGACY_MARK)
         for r in db.execute('SELECT key,at_ms FROM browser_seen WHERE account_id=?', (account_id,)).fetchall():
-            gone[r['key']] = ('', r['at_ms'])
+            if r['key'].endswith(LEGACY_MARK):
+                old.add(r['key'][:-len(LEGACY_MARK)])
+            else:
+                gone[r['key']] = ('', r['at_ms'])
         db.execute('DELETE FROM browser_seen WHERE account_id=?', (account_id,))
-        whole = set()  # searches first seen before their own keys were kept (or not known since when): all ten minutes
         for r in db.execute('SELECT source_id,kind,occurred_at,first_seen_at FROM events WHERE account_id=? AND deleted=0', (account_id,)):
             at = _ms(r['occurred_at'])
             gone[r['source_id']] = (r['kind'], max(gone.get(r['source_id'], ('', 0))[1], at))
-            if not since or not r['first_seen_at'] or r['first_seen_at'] < since:  # came in on a Machine from before
-                whole.add(r['source_id'])
-                # its time may have been moved (LEGACY_SHIFT_MS): its address stays out up to the delete and that far ahead
-                address = r['source_id'].split(':')[0]
-                gone[address] = ('', max(gone.get(address, ('', 0))[1], at_ms + LEGACY_SHIFT_MS + AHEAD_MS))
+            if not since or not r['first_seen_at'] or r['first_seen_at'] < since or r['source_id'].split(':')[0] in old:
+                legacy(r['source_id'])
         db.executemany('INSERT INTO browser_forgotten(account_id,key,until_ms) VALUES(?,?,?) ON CONFLICT(account_id,key) '
                        'DO UPDATE SET until_ms=max(until_ms,excluded.until_ms)',
                        [(account_id, sid, _visit_until(sid, kind, ms, at_ms, sid in whole) if kind else ms) for sid, (kind, ms) in gone.items()])
@@ -628,7 +648,7 @@ def _stored(db, account, sql, args):
             for r in db.execute('SELECT source_id,kind,occurred_at FROM events WHERE account_id=? AND deleted=0 AND ' + sql, (account['id'], *args))]
 
 
-def _apply(db, account, opened, labels):
+def _apply(db, account, opened, labels, received_before=()):
     """The inbox rows in their order into the events to keep. A removal forgets its address up to its time, and all
     history cleared everything up to then (browser_forgotten, written when they came in): a visit from then or before
     is never kept, whenever it arrives (a backfill after pairing again, another browser's copy, a batch sent again),
@@ -655,6 +675,8 @@ def _apply(db, account, opened, labels):
             if event and row['at_ms'] > until(event['source_id'].split(':')[0], event['source_id'], *own):
                 final[event['source_id']] = event
                 seen += [(own[0], row['at_ms'])] if search else []
+                if inbox_id in received_before:  # received before the upgrade: forget_all treats its address as such
+                    seen.append((event['source_id'].split(':')[0] + LEGACY_MARK, 0))
         elif row['kind'] == 'removed':
             key, older = row.get('key') or url_key(row['url']), _iso(row['at_ms'])
             drop(key, older)
@@ -676,15 +698,14 @@ def sync(store, config, account):
     """The browsers' visits and removals into events, READ_ROWS inbox rows at a time, in their order (_apply). The
     rows read leave the inbox in the same transaction as their events (commit_page's consumed): a read cut off keeps
     both, and reads them again."""
-    since = now()  # before this read: what it keeps is first seen after
+    state = store.checkpoint(account['id']) or {}
     with store.connect() as db:
-        rows = db.execute('SELECT id,device,payload FROM browser_inbox WHERE account_id=? ORDER BY id LIMIT ?', (account['id'], READ_ROWS)).fetchall()
+        since = _since(db)
+        rows = db.execute('SELECT id,device,payload,received_at FROM browser_inbox WHERE account_id=? ORDER BY id LIMIT ?', (account['id'], READ_ROWS)).fetchall()
         labels = {r['id']: r['label'] for r in db.execute('SELECT id,label FROM browser_devices')}
         live = browsers(db, account['id'])
-        final, done, seen, unfinished = _apply(db, account, [(r['id'], r['device'], _opened(store, r['payload'])) for r in rows], labels)
-    state = store.checkpoint(account['id']) or {}
-    # from when each search's own key is kept (browser_seen): a search event first seen before has no full record
-    state.setdefault('seen_since', since)
+        old = {r['id'] for r in rows if not since or r['received_at'] < since}  # queued on a Machine from before
+        final, done, seen, unfinished = _apply(db, account, [(r['id'], r['device'], _opened(store, r['payload'])) for r in rows], labels, old)
     state.update(mode='incremental', transport=TRANSPORT, browsers=len(live),
                  coverage='Pages and searches in the browsers that run The Machine extension, after its own filters. Incognito stays out.')
 

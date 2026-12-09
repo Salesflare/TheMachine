@@ -34,7 +34,9 @@ Visits and searches are context: they show up in search, Ask and Talk, and nowhe
 
 They are kept on your Machine, sealed, until you remove them: **Remove** in the extension, or delete them from your browser's history (see below). On a hosted Machine they pass through our servers in the EU on the way.
 
-Your Machine uses them with the AI provider you chose only when you search, Ask or Talk. They never go to your team's Shared Graph or a Work Fleet, your family or friends, or a connected AI. They stay out of the Knowledge export and out of a move to another Machine: connect the extension to the new Machine instead.
+Your Machine uses them with the AI provider you chose only when you search, Ask or Talk.
+
+History you share stays on your Machine; when your Machine browses for a task, what it reads on pages goes to the AI that runs that task. They never go to your team's Shared Graph or a Work Fleet, or your family or friends. They stay out of the Knowledge export and out of a move to another Machine: connect the extension to the new Machine instead.
 
 Browser history is Personal. If you browse for work, switch it to Work on its card.
 

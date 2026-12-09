@@ -257,7 +257,21 @@ class Machine(unittest.TestCase):
     def test_delete_shared_history_after_an_upgrade_tombstones_a_search_s_whole_ten_minutes(self):
         self.lamps_deleted_and_replayed(upgraded=True)
 
+    def upgraded(self):
+        """This Machine started with the code that keeps each search's own key only now: all received so far came in
+        on the Machine from before (no browser_seen rows of its own)."""
+        with self.store.connect() as db:
+            db.execute("DELETE FROM browser_seen WHERE account_id='browser'")
+            db.execute('UPDATE browser_since SET at=? WHERE id=1', (bh.now(),))
+
     def test_delete_shared_history_after_an_upgrade_holds_for_visits_the_old_machine_moved(self):
+        # stored before the upgrade; queued across it and collected before the delete; still queued at the delete
+        for when in ('stored', 'drained', 'queued'):
+            with self.subTest(when=when):
+                self.setUp()
+                self.moved_visits_deleted(when)
+
+    def moved_visits_deleted(self, when):
         # a Machine from before moved a visit stamped ahead back to its clock + AHEAD_MS: at 09:55 a fast Chrome sent
         # "lamps" and a page stamped 11:15, kept at 10:55. Upgraded, the delete at 10:00; a backfill at 10:20 sends
         # 11:15 again, which is taken now: it stays deleted. A real visit after the window comes in.
@@ -268,14 +282,13 @@ class Machine(unittest.TestCase):
         old_at = lambda value, clock, visit=False: min(value, int(clock() * 1000) + bh.AHEAD_MS)  # the old clamp
         with unittest.mock.patch.object(bh, '_at', old_at):
             self.send(batch(visit(search, at=ten + 75 * minute), visit(page, title='Lamp review', at=ten + 75 * minute)))
-        self.sync()
-        self.assertEqual({e['occurred_at'] for e in self.events()}, {bh._iso(ten + 55 * minute)})  # moved to 10:55
-        state = self.store.checkpoint('browser')
-        state.pop('seen_since')  # a checkpoint from before the upgrade: the next read sets it from then
-        with self.store.connect() as db:
-            db.execute("DELETE FROM browser_seen WHERE account_id='browser'")
-            db.execute('UPDATE checkpoints SET state=? WHERE account_id=?', (json.dumps(state), 'browser'))
-        self.sync()
+        if when == 'stored':
+            self.sync()
+            self.assertEqual({e['occurred_at'] for e in self.events()}, {bh._iso(ten + 55 * minute)})  # moved to 10:55
+        self.upgraded()
+        if when == 'drained':
+            self.sync()  # the upgraded collector takes the old queue
+            self.assertEqual({e['occurred_at'] for e in self.events()}, {bh._iso(ten + 55 * minute)})
         self.now_ms = ten
         bh.forget_all(self.store, 'browser', ten)
         while self.sync()['more']:
@@ -283,13 +296,13 @@ class Machine(unittest.TestCase):
         self.now_ms = ten + 20 * minute
         self.send(batch(visit(search, at=ten + 75 * minute), visit(page, title='Lamp review', at=ten + 75 * minute)))
         self.sync()
-        self.assertTrue(all(e['deleted'] for e in self.events()))
-        self.assertEqual(self.owners_app().search_browsing('lamp'), [])
+        self.assertTrue(all(e['deleted'] for e in self.events()), when)
+        self.assertEqual(self.owners_app().search_browsing('lamp'), [], when)
         later = ten + bh.LEGACY_SHIFT_MS + bh.AHEAD_MS + minute  # past the window
         self.now_ms = later
         self.send(batch(visit(page, title='Lamp review', at=later)))
         self.sync()
-        self.assertEqual([r['title'] for r in self.owners_app().search_browsing('lamp')], ['Lamp review'])
+        self.assertEqual([r['title'] for r in self.owners_app().search_browsing('lamp')], ['Lamp review'], when)
 
     def lamps_deleted_and_replayed(self, upgraded):
         # the review's case: "lamps" sent stamped 10:04, then again stamped 10:01 (one event, the later upload's time),
@@ -305,16 +318,7 @@ class Machine(unittest.TestCase):
         self.sync()
         self.assertEqual([e['occurred_at'] for e in self.events()], [bh._iso(ten + minute)])  # one event, its time 10:01
         if upgraded:
-            with self.store.connect() as db:
-                db.execute("DELETE FROM browser_seen WHERE account_id='browser'")
-            state = self.store.checkpoint('browser')
-            state.pop('seen_since')  # a checkpoint from before: the next read sets it from then
-            with self.store.connect() as db:
-                db.execute('UPDATE checkpoints SET state=? WHERE account_id=?', (json.dumps(state), 'browser'))
-            self.sync()
-            with self.store.connect() as db:
-                first_seen = db.execute("SELECT first_seen_at FROM events WHERE account_id='browser'").fetchone()[0]
-            self.assertGreater(self.store.checkpoint('browser')['seen_since'], first_seen)  # it came in before
+            self.upgraded()
         self.now_ms = ten
         bh.forget_all(self.store, 'browser', ten)
         self.sync()
