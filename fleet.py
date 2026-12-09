@@ -635,6 +635,8 @@ class NetworkClient:
                     found[key] = list(found.get(key) or []) + extra
             if more.get('ack'):
                 found['ack'] = True
+            if isinstance(more.get('wakes'), list) and more['wakes']:  # a source's news through that node (App.fleet_woken)
+                found['wakes'] = list(found.get('wakes') or []) + more['wakes']
         return found
 
     def _delivery(self, path, body, found):
@@ -1681,6 +1683,7 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
         # (support.report, support.snapshot), only while its owner allows it here (support_round)
         self.support_read = None
         self.support_due = False
+        self.woken = None  # woken(items): a source's content-free news for this Machine, read now (App.fleet_woken)
         with self.connect() as db:
             ensure(db)
             shared_graph.ensure(db)
@@ -3127,6 +3130,8 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
             self.connects_due = True  # a sign-in waits for this Machine: picked up right after (connects_round)
         if found.get('support'):
             self.support_due = True  # The Machine team asks for a support read: answered right after (support_round)
+        if isinstance(found.get('wakes'), list) and self.woken:
+            self.woken(found['wakes'])  # a source with news (App.fleet_woken, which never raises)
         for ask in found.get('asks', []):
             if sealing and ask.get('id') and sealing.taken(ask['id']):
                 continue  # taken before: its answer is sent or waits in the outbox, so it's never acted on twice
