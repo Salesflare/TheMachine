@@ -152,6 +152,8 @@ When the draft follows someone's input elsewhere, like a teammate's suggestion i
 
 A chat (Slack, WhatsApp, Telegram, Intercom…) reads as one conversation, oldest first: the messages before the one the to-do is about and the replies after it. In WhatsApp, Telegram or Signal your messages sit on the right, as in the app. The to-do's message is marked "This to-do" and opens in view. **Show earlier** adds older messages. An email shows the rest of its thread folded above and below it.
 
+In a plain-text email, the older messages it quotes fold behind **•••**, as in Gmail. Press it to see them. Links and addresses read as links, never as raw `<mailto:…>` text.
+
 A message opens the same way from search, the Graph, Ask's answers or the last check, marked "This message" (or "New messages").
 
 **Open in Gmail**, in the **⋮** menu at the top right right, opens the email in the Gmail account it came to. On Android it opens in the Gmail app when you have it.
