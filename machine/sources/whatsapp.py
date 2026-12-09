@@ -1,6 +1,6 @@
-"""WhatsApp as a source: the wacli client (WhatsApp), the photo askers, a message as an event (whatsapp_event), the
-chats that are the owner's, where a reply goes (reply_spots), the first sync's history window and its sync
-(sync_whatsapp). Moved out of assistant.py as is."""
+"""WhatsApp as a source: the wacli client (WhatsApp), the photo askers, a message as an event (whatsapp_event), a
+call as an event (call_events), the chats that are the owner's, where a reply goes (reply_spots), the first sync's
+history window and its sync (sync_whatsapp). Moved out of assistant.py as is."""
 import contextlib
 import datetime as dt
 import hashlib
@@ -13,7 +13,7 @@ import subprocess
 import time
 
 import graph
-from machine.sources import live_arrival
+from machine.sources import live_arrival, phone_calls
 from machine.sources.connectors import load_connector
 from machine import reactions
 from machine.sources.rows import Skips
@@ -30,7 +30,7 @@ class WhatsApp:
         self.config, self.account = config, account
 
     def read(self, command):
-        if command[:2] not in (['auth', 'status'], ['messages', 'list'], ['chats', 'show'], ['chats', 'list'], ['profile', 'picture-info']):
+        if command[:2] not in (['auth', 'status'], ['messages', 'list'], ['chats', 'show'], ['chats', 'list'], ['profile', 'picture-info'], ['calls', 'list']):
             raise SourceError('unsupported_whatsapp_method')
         env = os.environ.copy()
         env['WACLI_READONLY'] = '1'
@@ -263,6 +263,8 @@ def whatsapp_event(account, raw):
     display = raw.get('DisplayText') or ''
     if re.fullmatch(r'(?s)(?:> .*\n)?\(message\)\s*', display):
         display = ''
+    if not raw.get('Text') and not raw.get('MediaType') and CALL_TEXT.fullmatch(display):
+        display = ''  # a call's own row ("WhatsApp audio call missed (12s)"): the call comes as a call (call_events)
     body = raw.get('Text') or display or raw.get('MediaCaption') or ''
     caption = raw.get('MediaCaption') or ''
     if caption and caption not in body:
@@ -294,6 +296,97 @@ def whatsapp_event(account, raw):
     return {'account_id':account['id'], 'source_id':identity, 'kind':'whatsapp.message',
             'occurred_at':stamp.astimezone(dt.timezone.utc).isoformat(),
             'title':metadata['chat_name'][:1000], 'body':body[:40000], 'metadata':metadata, 'deleted':revoked or empty}
+
+
+# The text wacli gives a call's own message row (its callDisplayText): "WhatsApp", the media, "call", the outcome or
+# event, the length ("(12s)", "(4m)", "(4m05s)")
+CALL_TEXT = re.compile(r'WhatsApp(?: (?:audio|video))? call(?: [a-z_]+)?(?: \((?:\d+s|\d+m(?:\d\ds)?)\))?')
+CALL_CHAT = re.compile(r'(?:[0-9]+(?::[0-9]+)?@(?:s\.whatsapp\.net|lid)|[0-9]+(?:-[0-9]+)?@g\.us)')
+CALL_ANSWERED = {'connected', 'accepted_elsewhere'}  # its log's outcome: picked up, here or on another device
+CALL_GOING = {'', 'ongoing', 'upcoming'}  # a log not final yet: the call waits for the next read
+CALL_SETTLED = dt.timedelta(minutes=10)  # a call known only by its live events is over this long after the last
+CALL_SAME = dt.timedelta(minutes=2)  # a call's log message and its live events: one call
+CALL_LABEL = {('answered', 'audio'): 'Voice call', ('answered', 'video'): 'Video call', ('missed', 'audio'): 'Missed voice call',
+              ('missed', 'video'): 'Missed video call', ('no_answer', 'audio'): 'Voice call, no answer',
+              ('no_answer', 'video'): 'Video call, no answer'}
+
+
+def call_rows(page):
+    """The rows of one `wacli calls list` answer ({"calls": [...]}; null when there are none)."""
+    rows = page.get('calls', ()) if isinstance(page, dict) else ()
+    return rows if isinstance(rows, list) else []
+
+
+def call_events(account, rows, stamp):
+    """WhatsApp calls as events (kind whatsapp.call), from wacli's call rows: each call's rows by chat and call id, its
+    log message (whose id is the message's) joined to the live events within CALL_SAME of it. A call reads as its log
+    says (answered, with how long; else missed when it came in, no answer when the owner called), or for one with live
+    events only, once CALL_SETTLED has passed: answered when it was accepted. One still going, or with no direction,
+    waits. Shown in the chat's thread (machine/store/conversation.py); stored as reviewed, so never a to-do or a reply
+    owed. A row it can't read is left out."""
+    groups = {}
+    for raw in rows:
+        if not isinstance(raw, dict):
+            continue
+        jid, cid, what = raw.get('chat_jid'), raw.get('call_id'), raw.get('event_type')
+        if not isinstance(jid, str) or not CALL_CHAT.fullmatch(jid) or not isinstance(cid, str) or not cid or len(cid) > 200 \
+                or not isinstance(what, str) or not isinstance(raw.get('timestamp'), str):
+            continue
+        try:
+            at = dt.datetime.fromisoformat(raw['timestamp'].replace('Z', '+00:00'))
+        except ValueError:
+            continue
+        if at.tzinfo is not None:
+            groups.setdefault((jid, cid), []).append((at, raw))
+    logged = lambda g: any(r.get('event_type') == 'call_log' and r.get('msg_id') == r.get('call_id') for _, r in g)
+    calls = sorted(groups.items(), key=lambda kv: (kv[0][0], min(at for at, _ in kv[1])))
+    merged = []  # [chat, its call ids, its rows]
+    for (jid, cid), rows_of in calls:
+        last = merged[-1] if merged else None
+        if last and last[0] == jid and logged(last[2]) != logged(rows_of) and \
+                abs(min(at for at, _ in rows_of) - min(at for at, _ in last[2])) <= CALL_SAME:
+            last[1].append(cid)
+            last[2].extend(rows_of)
+            continue
+        merged.append([jid, [cid], list(rows_of)])
+    out = []
+    for jid, ids, got in merged:
+        cid = next((c for c in ids if not logged(groups[(jid, c)])), ids[0])  # the live call id when there is one
+        got.sort(key=lambda x: x[0])
+        direction = next((r['direction'] for _, r in got if r.get('direction') in ('inbound', 'outbound')), None)
+        if not direction:
+            continue
+        media = next((r['media'] for _, r in got if r.get('media') in ('audio', 'video')), 'audio')
+        logs = [r for _, r in got if r.get('event_type') == 'call_log']
+        secs = lambda r: r.get('duration_secs') if isinstance(r.get('duration_secs'), int) and 0 <= r['duration_secs'] < 10 ** 7 else 0
+        if logs:
+            log = max(logs, key=lambda r: (r.get('outcome') not in CALL_GOING, secs(r)))
+            if log.get('outcome') in CALL_GOING:
+                continue
+            answered, length = log['outcome'] in CALL_ANSWERED, secs(log)
+        else:
+            if stamp - got[-1][0] < CALL_SETTLED:
+                continue
+            seen = {r.get('event_type'): at for at, r in got}  # each live event's last time
+            answered = 'accept' in seen
+            length = int((seen['terminate'] - seen['accept']).total_seconds()) if answered and seen.get('terminate', seen['accept']) > seen['accept'] else 0
+        outcome = 'answered' if answered else 'missed' if direction == 'inbound' else 'no_answer'
+        mine = direction == 'outbound'
+        name = next((r['chat_name'] for _, r in got if isinstance(r.get('chat_name'), str) and r['chat_name'].strip()), '') or 'WhatsApp chat'
+        caller = next((r['sender_name'] for _, r in got if isinstance(r.get('sender_name'), str) and r['sender_name'].strip()), '')
+        sender = next((r['sender_jid'] for _, r in got if isinstance(r.get('sender_jid'), str) and r['sender_jid']), '')
+        who = 'You' if mine else (caller if jid.endswith('@g.us') else name) or caller or 'Unknown caller'
+        body = CALL_LABEL[(outcome, media)] + (f', {phone_calls.duration_text(length)}' if answered and length else '')
+        metadata = {'chat_name': name, 'chat_id': jid, 'call_id': cid, 'from_me': mine, 'direction': direction, 'media': media,
+                    'outcome': outcome, 'duration_s': length if answered else 0, 'sender_id': None if mine else sender or None,
+                    'from': who, 'sender_display': who,
+                    'sender_identity': 'authenticated_account_owner' if mine else 'source_label_unverified',
+                    'sender_display_source': 'authenticated_account_owner' if mine else 'source_label_unverified',
+                    'transport': 'existing_wacli_local_store'}
+        out.append({'account_id': account['id'], 'source_id': hashlib.sha256(encoded(['call', jid, cid]).encode()).hexdigest(),
+                    'kind': 'whatsapp.call', 'occurred_at': got[0][0].astimezone(dt.timezone.utc).isoformat(),
+                    'title': name[:1000], 'body': body, 'metadata': metadata, 'deleted': False, 'reviewed': True})
+    return out
 
 
 def page_rows(page):
@@ -345,7 +438,11 @@ def sync_whatsapp(store, config, account, source=None):
         retained_days=config.get('bootstrap_days', 7), available_messages=len(rows), skipped_messages=dict(sorted(skipped.items())),
         upstream_live_sync='Not established by a successful local read',
         coverage='Seven-day reread of existing synced store. No network sync, backfill or media download by this collector.')
-    events = store_page(store, config, account, state, events, raws)
+    try:  # the calls of the same window, each as one event (call_events); a wacli without calls still brings messages
+        calls = call_events(account, call_rows(source.read(['calls','list','--after',start.isoformat(),'--before',stamp.isoformat(),'--limit','1000','--asc'])), stamp)
+    except SourceError:
+        calls = []
+    events = store_page(store, config, account, state, events + calls, raws)
     return {'mode':'incremental','events':len(events),'filtered':sum(skipped.values())}
 
 

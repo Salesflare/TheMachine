@@ -1,0 +1,5 @@
+/*@lazy*/
+.convo-call{display:inline-flex;align-items:center;gap:8px;color:var(--muted);font-size:var(--fs-sm);font-weight:var(--fw-medium)}
+.convo-call-ico{flex:none;width:28px;height:28px;border-radius:50%;background:color-mix(in srgb,var(--text) 8%,transparent);position:relative}
+.convo-call-ico::after{content:"";position:absolute;inset:6px;background:currentColor;-webkit-mask:var(--ico) center/contain no-repeat;mask:var(--ico) center/contain no-repeat}
+.convo-call-missed{color:var(--c-orange)}

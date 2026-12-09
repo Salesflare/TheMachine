@@ -215,7 +215,7 @@ def area_hint(db, suggestion, accounts, here):
 
 
 # Chats read as one thread on the dashboard (events-email.js chatThreadHTML): the conversation named once, then turns.
-CHAT_KINDS = {'slack.message', 'teams.message', 'whatsapp.message', 'telegram.message', 'signal.message', 'linkedin.message', 'x.dm', 'fleet.message',
+CHAT_KINDS = {'slack.message', 'teams.message', 'whatsapp.message', 'whatsapp.call', 'telegram.message', 'signal.message', 'linkedin.message', 'x.dm', 'fleet.message',
               'intercom.conversation', 'fleet.intercom'}
 
 
@@ -242,6 +242,17 @@ def chat_view(kind, m, body, occurred_at):
         out['chat'] = str(m.get('chat_name') or '')
     out['chat'] = out['chat'][:200]
     return out
+
+
+def call_view(kind, m):
+    """A WhatsApp call in its chat's thread (machine/sources/whatsapp.call_events): voice or video, answered, missed
+    or no answer, and how many seconds. Nothing for other kinds."""
+    if kind != 'whatsapp.call':
+        return {}
+    secs = m.get('duration_s')
+    return {'call': {'media': 'video' if m.get('media') == 'video' else 'audio',
+                     'outcome': m.get('outcome') if m.get('outcome') in ('answered', 'missed', 'no_answer') else 'missed',
+                     'secs': secs if isinstance(secs, int) and secs > 0 else 0}}
 
 
 def sender_first_name(metadata):
@@ -560,7 +571,7 @@ class ViewsStore(ConversationStore):
                            'event_id': r['id'], 'gmail': {'account_id': r['account_id'], 'message_id': r['source_id']} if r['kind'] == 'gmail.message' else None,
                            **({'photo': photo} if photo else {}), **media,
                            **({'reply': 'follow_up' if mine else 'reply'} if reply_target.target(r['kind'], r['account_id'], m, r['title'], mine, self.accounts) else {}),
-                           **chat_view(r['kind'], m, body, r['occurred_at'])}, m))
+                           **chat_view(r['kind'], m, body, r['occurred_at']), **call_view(r['kind'], m)}, m))
         mail = [o for o in result if o.get('view') == 'email']
         rest = [o for o in result if o.get('view') != 'email']
         # outside email a sender is only a name: a chat's, its turns' and a payment's by the graph's name for the address

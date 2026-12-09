@@ -3348,6 +3348,8 @@
  "Mine: only I answer it": "Mine: only I answer it",
  "Minimal thinking": "Minimal thinking",
  "Missed to-dos": "Missed to-dos",
+ "Missed video call": "Missed video call",
+ "Missed voice call": "Missed voice call",
  "Missing a source? Ask for it.": "Missing a source? Ask for it.",
  "Missing features": "Missing features",
  "Mixes {} separate contacts, {} never answered.": "Mixes {} separate contacts, {} never answered.",
@@ -7598,6 +7600,7 @@
  "View result": "View result",
  "View task": "View task",
  "Voice": "Voice",
+ "Voice call": "Voice call",
  "Voice couldn’t start on this Machine. Try again.": "Voice couldn’t start on this Machine. Try again.",
  "Voice didn’t answer. Try again.": "Voice didn’t answer. Try again.",
  "Voice input": "Voice input",
@@ -9433,6 +9436,7 @@
   "one": "{} script left out",
   "other": "{} scripts left out"
  },
+ "{} sec": "{} sec",
  "{} senders every week": "{} senders every week",
  "{} sending isn’t set up. Nothing was sent.": "{} sending isn’t set up. Nothing was sent.",
  "{} sends that were waiting are held. Nothing goes out until you send them again.": {

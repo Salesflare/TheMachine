@@ -219,7 +219,7 @@ class Registry(unittest.TestCase):
         self.assertEqual(cards.SOURCE_KIND, {
             'gmail.message': 'email', 'calendar.event': 'calendar', 'slack.message': 'Slack', 'teams.message': 'Teams',
             'salesflare.email': 'CRM email', 'salesflare.meeting': 'CRM meeting', 'android.notification': 'phone', 'android.call': 'call',
-            'whatsapp.message': 'WhatsApp', 'telegram.message': 'Telegram', 'signal.message': 'Signal',
+            'whatsapp.message': 'WhatsApp', 'whatsapp.call': 'WhatsApp', 'telegram.message': 'Telegram', 'signal.message': 'Signal',
             'gateway.alert': 'The Machine', 'machine.system_log': 'The Machine', 'machine.fault': 'The Machine',
             'meeting.notes': 'meeting notes', 'meeting.transcript': 'transcript', 'fleet.request': 'Fleet', 'fleet.email': 'email',
             'owner.card': 'note', 'fleet.message': 'message', 'fleet.intercom': 'Intercom', 'obsidian.note': 'Obsidian note'})
