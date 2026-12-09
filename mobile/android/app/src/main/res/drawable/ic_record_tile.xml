@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Quick Settings tile's Record meeting: a microphone -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M12,2a3,3 0,0 0,-3 3v6a3,3 0,0 0,6 0V5a3,3 0,0 0,-3 -3z M6,10.5h1.5a4.5,4.5 0,0 0,9 0H18a6,6 0,0 1,-5.25 5.95V20h-1.5v-3.55A6,6 0,0 1,6 10.5z" />
+</vector>

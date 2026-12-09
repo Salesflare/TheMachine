@@ -33,6 +33,9 @@ import i18n
 from timeutil import local_day, local_tz, now
 
 ENTRIES = [
+    {'id': 'phone-record-meeting', 'date': '2026-12-09', 'weight': 2, 'title': 'Record meeting notes on your phone',
+     'text': 'In the Android app, tap Record meeting from its icon, Quick Settings or a home-screen widget. Your Machine writes the notes and to-dos.',
+     'art': 'meeting'},
     {'id': 'gmail-every-minute', 'date': '2026-12-08', 'weight': 1, 'title': 'Gmail within a minute',
      'text': 'New Gmail now reaches your Machine within about a minute, not five.',
      'art': 'mail'},

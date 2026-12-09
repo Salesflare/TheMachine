@@ -80,6 +80,7 @@ class PhoneRecorderService : Service() {
         PhoneRecorder.sessionId = sessionId // first: finishLeft leaves the one recording alone
         PhoneRecorder.result = null
         PhoneRecorder.status = PhoneRecorder.Status.RECORDING
+        RecordTile.refresh(applicationContext)
         val store = WearAudioStore(applicationContext)
         store.bind(sessionId, pairing) // only ever sent to the Machine the phone is on now
         store.saveProgress(sessionId, PhoneRecording.Progress(startedAt, startedAt, 0))
@@ -174,6 +175,7 @@ class PhoneRecorderService : Service() {
         }
         wakeLock?.let { if (it.isHeld) runCatching { it.release() } }
         wakeLock = null
+        RecordTile.refresh(applicationContext)
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
     }
