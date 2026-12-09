@@ -189,7 +189,8 @@ class FleetApp:
         paired). A lifecycle notice's renewal waits for the next round: Graph sends it well before the end."""
         while not self.stop.wait(mail_wake.EVERY_SECONDS):
             fleet_now = getattr(self, 'fleet', None)
-            if fleet_now is not None and mail_wake.mailboxes(self.config):
+            # also with no mailbox left: the last one's route is dropped then
+            if fleet_now is not None and (mail_wake.mailboxes(self.config) or fleet_now.meta(mail_wake.KEY)):
                 try:
                     mail_wake.round(fleet_now.relay, fleet_now.meta, fleet_now.set_meta, self.config)
                 except (ValueError, OSError, KeyError, TypeError, sqlite3.Error) as error:

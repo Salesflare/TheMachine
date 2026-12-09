@@ -92,10 +92,27 @@ class Rounds(unittest.TestCase):
         self.run_at(NOW + dt.timedelta(hours=1))
         self.assertEqual(len(self.graph.calls), 1)  # backing off: no new try yet
         del self.graph.fail['subscriptions.create']
+        first = self.kept[mail_wake.KEY]['work-outlook']['route']
+        self.relay.routes.clear()  # meanwhile the control plane dropped it
         route = self.run_at(NOW + dt.timedelta(hours=7))['work-outlook']['route']
+        self.assertNotEqual(route, first)  # checked before subscribing: a new route, not a dead one
+        self.assertEqual(self.graph.calls[-1][2]['clientState'].split('.')[0], route)
         self.config['accounts'] = []
         self.assertEqual(self.run_at(NOW + dt.timedelta(hours=8)), {})
         self.assertEqual(self.relay.calls[-1], ('/mail-wake', {'op': 'drop', 'route': route}))
+
+    def test_the_worker_drops_the_last_mailbox_s_route_too(self):
+        self.run_at(NOW)
+        route = self.kept[mail_wake.KEY]['work-outlook']['route']
+        self.config['accounts'] = []
+        app = object.__new__(machine_main.App)
+        app.config, app.stop = self.config, type('Stop', (), {'calls': 0})()
+        app.stop.wait = lambda seconds, s=app.stop: setattr(s, 'calls', s.calls + 1) or s.calls > 1  # one round, then stop
+        app.fleet = type('F', (), {'relay': self.relay, 'meta': lambda _, key: self.kept.get(key),
+                                   'set_meta': lambda _, key, value: self.kept.__setitem__(key, value)})()
+        app.mail_wake_worker()
+        self.assertEqual(self.relay.calls[-1], ('/mail-wake', {'op': 'drop', 'route': route}))
+        self.assertEqual(self.kept[mail_wake.KEY], {})
 
     def test_graph_allows_the_subscription_calls_only_as_writes(self):
         self.assertEqual(ms_graph.url_for('subscriptions.create', {}, write=True)[:2], ('POST', 'Mail.Read'))

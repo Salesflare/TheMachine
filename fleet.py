@@ -635,6 +635,8 @@ class NetworkClient:
                     found[key] = list(found.get(key) or []) + extra
             if more.get('ack'):
                 found['ack'] = True
+            if isinstance(more.get('wakes'), list) and more['wakes']:  # a source's news through that node (App.fleet_woken)
+                found['wakes'] = list(found.get('wakes') or []) + more['wakes']
         return found
 
     def _delivery(self, path, body, found):

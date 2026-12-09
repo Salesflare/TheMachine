@@ -98,6 +98,11 @@ def _keep(relay, graph, account, entry, now):
                 raise
             for gone in ('subscription', 'expires'):  # Graph removed it: made anew below, at the same route
                 entry.pop(gone, None)
+    if entry.get('route') and not entry.get('subscription'):
+        try:  # a route kept from a try that failed: still there? (a week unused, the control plane dropped it)
+            relay.call('POST', '/mail-wake', {'op': 'touch', 'route': entry['route']})
+        except fleet.Off:
+            entry.clear()
     if not entry.get('route'):
         made = relay.call('POST', '/mail-wake', {'op': 'route'})
         entry.clear()
