@@ -418,7 +418,7 @@ NO_PERSONAL = {line.split(':')[0].strip(): line.split(':', 1)[1].strip() for lin
     browser_alias: hashes of addresses under earlier key rules and their hashes now
     browser_dkey: each Browser history visit's deletion key (a hash of its original address) and its id
     browser_reach: the latest time a Browser history visit came in for each deletion key
-    browser_removals: the operation ids of the Browser history removals and clears a browser sent
+    browser_removals: the operation ids of the Browser history removals and clears a browser sent, and whether a clear was partial
     browser_seen: hashes of searches' addresses with their times, until Delete shared history
     chat_fast_sessions: a job id and a time
     contact_photo_runs: when a photo source last ran

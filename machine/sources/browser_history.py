@@ -125,8 +125,10 @@ SCHEMA = ('CREATE TABLE IF NOT EXISTS browser_devices(id TEXT PRIMARY KEY,accoun
           'CREATE TABLE IF NOT EXISTS browser_ahead(account_id TEXT NOT NULL,device TEXT NOT NULL,source_id TEXT NOT NULL,'
           'at_ms INTEGER NOT NULL,search INTEGER NOT NULL,PRIMARY KEY(account_id,device,source_id,at_ms)) WITHOUT ROWID',
           # each removal and clear a browser sent, by its operation id: its reach is fixed when it first comes in, and
-          # one sent again (its answer lost) is taken as done, never reaching further (a visit after it stays)
-          'CREATE TABLE IF NOT EXISTS browser_removals(device TEXT NOT NULL,op_id TEXT NOT NULL,PRIMARY KEY(device,op_id)) WITHOUT ROWID')
+          # one sent again (its answer lost) is taken as done, never reaching further (a visit after it stays), with
+          # the same answer (partial: a clear that may not reach all, _clear_reach)
+          'CREATE TABLE IF NOT EXISTS browser_removals(device TEXT NOT NULL,op_id TEXT NOT NULL,partial INTEGER NOT NULL DEFAULT 0,'
+          'PRIMARY KEY(device,op_id)) WITHOUT ROWID')
 
 # Every read of events leaves out what Delete shared history took (browser_hidden), before its purge reaches it:
 # Store.events (Search, Ask, Talk, the dashboard), and each id query that picks browsing rows. `{e}`: the events alias.
@@ -599,29 +601,24 @@ def _key_waiting(store, db, account_id):
 def _clear_reach(db, account_id, device, entry, cap_ms):
     """A browser's clear of all its history: its own time for every browser's visits (the clear itself), and each visit
     already taken from that browser stamped later (its clock was ahead), exactly that visit (removed_visit), up to the
-    Machine's clock and its skew. A later visit of the same page stays, from any browser. Visits stored on a Machine
-    from before (none of them in browser_ahead): one stamped ahead of when it was stored is reached when its browser
-    is known (its label, that browser's alone); otherwise the clear is partial (the extension points to Delete shared
-    history). (the removals, partial)"""
+    Machine's clock and its skew. A later visit of the same page stays, from any browser. A visit stored on a Machine
+    from before (none in browser_ahead; its first time kept through re-keying, metadata first_seen) stamped ahead of
+    when it was stored, or one whose first time isn't known: which browser sent it isn't known, so the clear is partial
+    (the extension points to Delete shared history). (the removals, partial)"""
     gone = [{'kind': 'removed_visit', 'source_id': r['source_id'], 'at_ms': r['at_ms'], 'search': bool(r['search'])}
             for r in db.execute('SELECT source_id,at_ms,search FROM browser_ahead WHERE account_id=? AND device=? AND at_ms>? AND at_ms<=?',
                                 (account_id, device, entry['at_ms'], cap_ms))]
     db.execute('DELETE FROM browser_ahead WHERE account_id=? AND device=? AND at_ms<=?', (account_id, device, cap_ms))
     since = _since(db)
-    label = db.execute('SELECT label FROM browser_devices WHERE id=?', (device,)).fetchone()
-    alone = label and db.execute('SELECT count(*) FROM browser_devices WHERE account_id=? AND label=?', (account_id, label[0])).fetchone()[0] == 1
     partial = False
-    for r in db.execute("SELECT source_id,kind,occurred_at,first_seen_at,metadata FROM events WHERE account_id=? AND deleted=0 "
+    for r in db.execute("SELECT occurred_at,first_seen_at,metadata FROM events WHERE account_id=? AND deleted=0 "
                         "AND kind IN ('browser.visit','browser.search') AND occurred_at>? AND occurred_at<=?",
                         (account_id, _iso(entry['at_ms']), _iso(cap_ms))).fetchall():
-        seen = _ms(r['first_seen_at']) if r['first_seen_at'] else None
+        first = json.loads(r['metadata'] or '{}').get('first_seen') or r['first_seen_at']
+        seen = _ms(first) if first else None
         if since and seen and seen >= _ms(since) or seen and _ms(r['occurred_at']) <= seen:
             continue  # stored since the upgrade (browser_ahead has it), or not stamped ahead when stored
-        if alone and json.loads(r['metadata'] or '{}').get('browser') == label[0]:
-            gone.append({'kind': 'removed_visit', 'source_id': r['source_id'], 'at_ms': _ms(r['occurred_at']),
-                         'search': r['kind'] == 'browser.search'})
-        else:
-            partial = True
+        partial = True
     return gone, partial
 
 
@@ -664,6 +661,8 @@ def inbox_add(store, account_id, device, entries, synced=None, end=False, now_ms
             # again (its answer lost) is taken as done, never reaching further (browser_removals)
             op = entry.pop('op', None)
             if op and not db.execute('INSERT OR IGNORE INTO browser_removals(device,op_id) VALUES(?,?)', (device, op)).rowcount:
+                if partial is not None and db.execute('SELECT partial FROM browser_removals WHERE device=? AND op_id=?', (device, op)).fetchone()[0]:
+                    partial.append(op)
                 continue
             _key_waiting(store, db, account_id)
             if entry['kind'] == 'removed':
@@ -671,8 +670,10 @@ def inbox_add(store, account_id, device, entries, synced=None, end=False, now_ms
             else:
                 gone, incomplete = _clear_reach(db, account_id, device, entry, cap_ms)
                 added += [entry, *gone]
-                if incomplete and op and partial is not None:
-                    partial.append(op)
+                if incomplete and op:
+                    db.execute('UPDATE browser_removals SET partial=1 WHERE device=? AND op_id=?', (device, op))
+                    if partial is not None:
+                        partial.append(op)
         for entry in added:
             sealed = {**entry, **{k: store.sealer.seal_inbox(entry[k]) for k in ('url', 'title') if k in entry}} if store.sealer else entry
             db.execute('INSERT INTO browser_inbox(account_id,device,kind,payload,received_at) VALUES(?,?,?,?,?)',
@@ -924,6 +925,10 @@ def _apply(db, account, opened, labels, received_before=()):
                 seen += [(own[0], row['at_ms'])] if search else []
         elif row['kind'] == 'removed_visit':  # one visit a clear reached exactly (_clear_reach)
             sid = row['source_id']
+            if row['search'] and _searched(db, account['id'], sid, seen_key(sid, row['at_ms']), seen):
+                seen = [k for k in seen if k[0] != seen_key(sid, row['at_ms'])]
+                done.append(inbox_id)
+                continue  # another search of its words in its ten minutes stays: so does their event
             if sid in final and not final[sid]['deleted']:
                 del final[sid]
             for gone in _stored(db, account, 'source_id=?', (sid,)):
@@ -946,6 +951,16 @@ def _apply(db, account, opened, labels, received_before=()):
                 return final, done, seen, dkeys, True
         done.append(inbox_id)
     return final, done, seen, dkeys, False
+
+
+def _searched(db, account_id, sid, gone, seen):
+    """Whether a search event (its ten minutes) still stands for a search other than `gone` (its own key): one taken
+    in this read (seen) or before (browser_seen), not forgotten itself."""
+    address, start = sid.split(':')[0], _second(sid) * 1000
+    keys = [(k, ms) for k, ms in seen if k.startswith(address + '@')]
+    keys += [(r['key'], r['at_ms']) for r in db.execute('SELECT key,at_ms FROM browser_seen WHERE account_id=? AND key>? AND key<?',
+                                                         (account_id, address + '@', address + 'A'))]
+    return any(k != gone and start <= ms < start + 600_000 and ms > _until(db, account_id, [k]) for k, ms in keys)
 
 
 def _rekeyed(event, kept):
@@ -990,7 +1005,7 @@ def _canon(store, account):
                         for w in waiting if w.get('url')])
         if not empty and db.execute(pending, (account['id'],)).fetchone():  # with none stored: the cutoff now
             return None
-        rows = db.execute(f'SELECT id,source_id,kind,occurred_at,title,body,metadata,{shown} AS shown FROM events WHERE {live} '
+        rows = db.execute(f'SELECT id,source_id,kind,occurred_at,title,body,metadata,first_seen_at,{shown} AS shown FROM events WHERE {live} '
                           'AND id>? ORDER BY id LIMIT ?',
                           (account['id'], after, CANON_ROWS)).fetchall()
         final, aliases, moving, dkeys = {}, [], [], []
@@ -1005,7 +1020,8 @@ def _canon(store, account):
                 final[r['source_id']] = _tombstone(account, r['source_id'], r['kind'], r['occurred_at'])
                 aliases.append((account['id'], address, ''))
             elif (new := url_key(kept['url'])) != address:
-                moved = _rekeyed(event, kept)
+                # when it was first stored goes with it (a clear asks: _clear_reach), as its browser_ahead row does
+                moved = _rekeyed({**event, 'metadata': {'first_seen': r['first_seen_at'], **event['metadata']}}, kept)
                 final[r['source_id']] = _tombstone(account, r['source_id'], r['kind'], r['occurred_at'])
                 aliases.append((account['id'], address, new))
                 # by its own keys only: its old address (its deletion key) and both ids, never another original's
@@ -1034,6 +1050,8 @@ def _canon(store, account):
         db.executemany('INSERT OR IGNORE INTO browser_dkey(account_id,dkey,source_id) VALUES(?,?,?)', [d[:3] for d in dkeys])
         db.executemany('INSERT OR IGNORE INTO browser_dkey(account_id,dkey,source_id) SELECT account_id,dkey,? FROM browser_dkey '
                        'WHERE account_id=? AND source_id=?', [(d[2], d[0], d[3]) for d in dkeys if d[2] != d[3]])
+        db.executemany('UPDATE OR IGNORE browser_ahead SET source_id=? WHERE account_id=? AND source_id=?',
+                       [(d[2], d[0], d[3]) for d in dkeys if d[2] != d[3]])
         cutoff = 0 if more else _cutoff(db, account['id'])
         # old_ids: as re-keying starts (no visit comes in while it runs: sync), every event kept by then
         old_ids = db.execute("SELECT coalesce(max(id),0) FROM events WHERE account_id=? AND kind IN ('browser.visit','browser.search')",
