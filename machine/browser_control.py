@@ -159,11 +159,9 @@ def shown_url(url):
     kept = []
     for part in (p for p in query.split('&') if p):
         key, sep, value = part.partition('=')
-        if not sep:
-            if re.fullmatch(r'[\w.-]{1,40}', part, re.A) and not _key_part(part):  # a flag (?edit): never a path or a key
-                kept.append(part)
-            continue
-        kept.append(key + '=' + (value if _query_value(key, value) else ''))
+        if not re.fullmatch(r'[\w.-]{1,40}', key, re.A) or _key_part(key):  # every name, a flag (?edit) or not: a plain
+            continue  # name, never a path or a key (?KEY= is a bare key too)
+        kept.append(key + (sep + (value if _query_value(key, value) else '') if sep else ''))
     query = '&'.join(kept)
     return site + path + ('?' + query if query else '')  # never a fragment: it can hold a route with a key (#/share/...)
 

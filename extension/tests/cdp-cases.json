@@ -134,6 +134,22 @@
    "https://app.example/a?edit"
   ],
   [
+   "https://files.example/download?MDEyMzQ1Njc4OWFiY2RlZjAxMjM=",
+   "https://files.example/download"
+  ],
+  [
+   "https://files.example/download?MDEyMzQ1Njc4OWFiY2RlZjAxMjM=&page=2",
+   "https://files.example/download?page=2"
+  ],
+  [
+   "https://files.example/download?MDEyMzQ1Njc4OWFiY2RlZjAxMjM=1",
+   "https://files.example/download"
+  ],
+  [
+   "https://files.example/download?%2Fr%2Fa=1&page=2",
+   "https://files.example/download?page=2"
+  ],
+  [
    "https://app.example/list?Page=3&sort=new&id=FIXTURE",
    "https://app.example/list?Page=3&sort=new&id="
   ],
