@@ -280,10 +280,48 @@ def event_people(db, event_ids):
                           (json.dumps([int(i) for i in event_ids]),)).fetchall()
     except sqlite3.OperationalError:  # no Graph built yet
         return {}
+    team = intercom_team(db, {row['event_id'] for row in rows})
     people = {}
     for row in rows:
-        people.setdefault(row['event_id'], []).append(row)
+        if row['id'] not in team.get(row['event_id'], ()):
+            people.setdefault(row['event_id'], []).append(row)
     return {event_id: _person(found[0]['id'], found[0]['info']) for event_id, found in people.items() if len(found) == 1}
+
+
+def intercom_team(db, event_ids):
+    """{event id: Graph person ids of the teammates on it} for the Intercom conversations among these: a conversation a
+    teammate opened is linked to them too (its first author), but it is with its customer, never the teammate, so their
+    photo and page are not its. By the teammates' addresses (admin_emails, and the opener's when the team opened it)."""
+    if not event_ids:
+        return {}
+    found = db.execute('SELECT id,metadata FROM events WHERE id IN (SELECT value FROM json_each(?)) AND kind IN (?,?)',
+                       (json.dumps(sorted(event_ids)), *INTERCOM_KINDS)).fetchall()
+    addresses_of = {}
+    for row in found:
+        try:
+            m = json.loads(row['metadata'] or '{}')
+        except ValueError:
+            continue
+        if not isinstance(m, dict):
+            continue
+        admins = m.get('admin_emails') if isinstance(m.get('admin_emails'), dict) else {}
+        mine = {str(a).strip().lower() for a in admins.values() if '@' in str(a)}
+        if intercom_opener(m)[0] != 'customer':
+            mine.add(email.utils.parseaddr(str(m.get('from') or ''))[1].lower())
+        mine.discard(str(m.get('contact_email') or '').strip().lower())
+        addresses_of[row['id']] = {'email:' + a for a in mine if '@' in a}
+    every = sorted({a for got in addresses_of.values() for a in got})
+    if not every:
+        return {}
+    try:
+        nodes = db.execute('SELECT identifier,node_id FROM graph_identifiers WHERE identifier IN (SELECT value FROM json_each(?))',
+                           (json.dumps(every),)).fetchall()
+    except sqlite3.OperationalError:  # no index yet: as before
+        return {}
+    by = {}
+    for identifier, node in nodes:
+        by.setdefault(identifier, set()).add(node)
+    return {event_id: {n for a in got for n in by.get(a, ())} for event_id, got in addresses_of.items()}
 
 
 def event_photos(db, event_ids):

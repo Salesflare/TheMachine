@@ -939,6 +939,36 @@ class Enrichment(unittest.TestCase):
             self.assertEqual(db.execute("SELECT count(*) FROM contact_photo_links WHERE identifier LIKE '%kim%'").fetchone()[0], 0)
             self.assertEqual(db.execute("SELECT count(*) FROM person_photos WHERE identifier LIKE '%kim%'").fetchone()[0], 0)
 
+    def test_a_services_stand_in_for_no_photo_is_no_photo(self):
+        # Salesflare's generated letter tile (one big letter on gray, a real link's shape) and LinkedIn's silhouette are
+        # no photo: never kept, and one saved before this knew them goes at the next pass, so the initials show
+        PNG = b'\x89PNG\r\n\x1a\n' + b'4' * 40
+        now, before = tg.NOW.isoformat(), (tg.NOW - tg.dt.timedelta(days=15)).isoformat()
+        self.add(tg.mail(2, 'Thomas Sand <thomas@client.example>', 'sam@acme.com'), tg.mail(1, 'Bo Ng <bo@hooli.example>', 'sam@acme.com'))
+        self.build()
+        tile = 'https://lib.salesflare.com/avatars/avatar_tile_t_80.png'
+        for url in (tile, 'https://static.licdn.com/aero-v1/sc/h/9c8pery4andzj6ohjkjp54ma2'):
+            self.assertTrue(enrichment.placeholder(url), url)
+        for url in ('https://lib.salesflare.com/pictures/ann.png', 'https://media.licdn.com/dms/image/x', 'not a link', ''):
+            self.assertFalse(enrichment.placeholder(url), url)
+        with self.store.connect() as db:
+            self.assertEqual(enrichment.offer_photos(db, [(['email:bo@hooli.example'], tile, False)], 'salesflare', now, known_only=False), 0)
+            # Thomas: the tile saved weeks ago, in the pass that tried its link
+            db.execute("INSERT INTO contact_photo_links(identifier,url,chosen,source,seen_at,tried_at) VALUES('email:thomas@client.example',?,0,'salesflare',?,?)",
+                       (tile, before, before))
+            db.execute("INSERT INTO person_photos(identifier,key,type,data,saved_at) VALUES('email:thomas@client.example',?,?,?,?)",
+                       (enrichment.photo_key('email:thomas@client.example'), 'image/png', PNG, before))
+        self.build()
+        self.assertIn('photo', self.node('email:thomas@client.example')['profile'])
+        asked = []
+        self.assertEqual(enrichment.contact_photos_step(self.store.connect, now, fetch=lambda url: asked.append(url)), 0)
+        self.assertEqual(asked, [])
+        with self.store.connect() as db:
+            self.assertEqual(db.execute('SELECT count(*) FROM contact_photo_links').fetchone()[0], 0)
+            self.assertEqual(db.execute('SELECT count(*) FROM person_photos').fetchone()[0], 0)
+        self.build()
+        self.assertNotIn('photo', self.node('email:thomas@client.example').get('profile') or {})
+
     def test_people_are_asked_by_their_company_domain_and_a_miss_says_why(self):
         self.assertEqual([enrichment.registrable(d) for d in ('eu.umbrella.example', 'team.globex.com', 'globex.co.uk', 'mail.globex.co.uk', 'globex.com')],
                          ['umbrella.example', 'globex.com', 'globex.co.uk', 'globex.co.uk', 'globex.com'])

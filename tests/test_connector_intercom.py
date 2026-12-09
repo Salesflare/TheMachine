@@ -63,7 +63,7 @@ class IntercomTests(unittest.TestCase):
                 raise page
             return Response(json.dumps(page).encode())
         cid = path.rsplit('/', 1)[1]
-        detail = self.details[cid]
+        detail = getattr(self, 'contacts', {})[cid] if path.startswith('/contacts/') else self.details[cid]
         if isinstance(detail, Exception):
             raise detail
         return Response(json.dumps(detail).encode())
@@ -183,6 +183,66 @@ class IntercomTests(unittest.TestCase):
         for kind, role in (('bot', 'bot'), ('admin', 'team'), ('user', 'customer')):
             raw['source']['author'] = {'type': kind, 'name': 'Sam Opener', 'email': 'sam@x.example'}
             self.assertEqual(message_view.intercom_opener(intercom.event(ACCOUNT, raw, self.helpers)['metadata'])[0], role)
+
+    def team_opened(self, cid='1', contact='6b1032aa8a78a9e0942b1026'):
+        # as a teammate's video message comes (a real one's shape): opened by an admin, delivered automated, the customer
+        # never wrote; the conversation names its contact by id only (contacts.contacts[].id)
+        raw = conversation(cid, body='<p>Hey Fabiano! Here’s a quick video I made for you</p>')
+        raw['source'].update(type='conversation', delivered_as='automated', author={'type': 'admin', 'id': '7', 'name': 'Yuri Vale', 'email': 'yuri@team.example'})
+        raw['conversation_parts'] = {'conversation_parts': [], 'total_count': 0}
+        raw['contacts'] = {'type': 'contact.list', 'contacts': [{'type': 'contact', 'id': contact, 'external_id': None}]}
+        return raw
+
+    def test_a_conversation_the_team_opened_is_named_by_its_contact(self):
+        # GET /contacts/{id} (API reference, Contacts): asked once per contact a sync, read-only
+        self.details['1'] = self.team_opened()
+        self.contacts = {'6b1032aa8a78a9e0942b1026': {'type': 'contact', 'id': '6b1032aa8a78a9e0942b1026', 'role': 'user',
+                                                      'name': 'Fabiano Rocha', 'email': 'Fabiano@client.example', 'avatar': None}}
+        self.sync()
+        meta = self.rows()[0]['metadata']
+        self.assertEqual((meta['contact_name'], meta['contact_email'], meta['contact_found']), ('Fabiano Rocha', 'fabiano@client.example', 'recipient'))
+        from machine.store import message_view
+        self.assertEqual(message_view.intercom_customer(meta), 'Fabiano Rocha')
+        self.assertEqual(message_view.intercom_opener(meta)[0], 'team')
+        self.assertIn(('GET', 'api.intercom.io', '/contacts/6b1032aa8a78a9e0942b1026', None), self.requests)
+        # read again: the same conversation, not a new version to review
+        with self.store.connect() as db:
+            before = db.execute('SELECT version FROM events').fetchone()[0]
+        self.pages.append(copy.deepcopy(self.pages[0]) if self.pages else {'type': 'conversation.list', 'conversations': [{'id': '1'}], 'total_count': 1,
+                                                                          'pages': {'type': 'pages', 'page': 1, 'total_pages': 1}})
+        self.sync()
+        with self.store.connect() as db:
+            self.assertEqual(db.execute('SELECT version FROM events').fetchone()[0], before)
+
+    def test_a_named_contact_found_later_is_no_new_version(self):
+        # stored before the contact was asked (Unknown sender), then read again with it: kept beside, not reviewed again
+        self.details['1'] = self.team_opened()
+        self.contacts = {'6b1032aa8a78a9e0942b1026': {'type': 'contact', 'id': '6b1032aa8a78a9e0942b1026', 'name': 'Fabiano Rocha', 'email': None}}
+        self.store.commit_page(ACCOUNT['id'], {}, [intercom.event(ACCOUNT, self.team_opened(), self.helpers)], None)
+        with self.store.connect() as db:
+            before = db.execute('SELECT version FROM events').fetchone()[0]
+        self.sync()
+        with self.store.connect() as db:
+            row = db.execute('SELECT version,metadata FROM events').fetchone()
+        self.assertEqual(row['version'], before)
+        self.assertEqual((json.loads(row['metadata'])['contact_name'], json.loads(row['metadata'])['contact_email']), ('Fabiano Rocha', ''))
+
+    def test_a_contact_it_may_not_read_leaves_the_conversation_as_it_was(self):
+        for status in (403, 404):
+            with self.subTest(status=status):
+                self.details = {'1': self.team_opened('1', 'aaa'), '2': self.team_opened('2', 'bbb')}
+                self.pages = [{'type': 'conversation.list', 'conversations': [{'id': '1'}, {'id': '2'}], 'total_count': 2,
+                               'pages': {'type': 'pages', 'page': 1, 'total_pages': 1}}]
+                self.contacts = {k: urllib.error.HTTPError('https://api.intercom.io/contacts/' + k, status, 'No', {}, None) for k in ('aaa', 'bbb')}
+                self.requests.clear()
+                self.sync()
+                self.assertEqual([m['metadata']['contact_name'] for m in self.rows()], ['', ''])
+                asked = [p for _, _, p, _ in self.requests if p.startswith('/contacts/')]
+                self.assertEqual(asked, ['/contacts/aaa'] if status == 403 else ['/contacts/aaa', '/contacts/bbb'])  # a refusal asks once
+
+    def test_a_conversation_its_customer_wrote_in_asks_no_contact(self):
+        self.sync()
+        self.assertFalse([p for _, _, p, _ in self.requests if p.startswith('/contacts/')])
 
     def test_how_it_was_opened_is_kept_without_a_new_review(self):
         self.sync()

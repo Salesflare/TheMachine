@@ -67,6 +67,7 @@ OPENING, BODY, MAX_PARTS = 20000, 40000, 500
 OVERLAP, FULL_EVERY, MAX_PAGES = 6 * 3600, 86400, 500
 REREAD = 50  # open to-dos' conversations read again once, the first sync after handled_facts came (sync)
 CONVERSATION = re.compile(r'/conversations/[0-9]{1,20}')
+CONTACT = re.compile(r'/contacts/[0-9A-Za-z]{1,64}')
 REPLY = re.compile(r'/conversations/([0-9]{1,20})/reply')
 REPLY_FIELDS = {'type', 'admin_id', 'message_type', 'body'}
 REPLY_BODY = 20000
@@ -74,7 +75,7 @@ REPLY_BODY = 20000
 
 def readable(method, path):
     # Search is a read-only POST. No other POST or mutation is admitted.
-    return (method == 'GET' and (path == '/me' or CONVERSATION.fullmatch(path) is not None)) or \
+    return (method == 'GET' and (path == '/me' or CONVERSATION.fullmatch(path) is not None or CONTACT.fullmatch(path) is not None)) or \
         (method == 'POST' and path == '/conversations/search')
 
 
@@ -343,6 +344,37 @@ def event(account, raw, helpers):
             'body': body, 'metadata': metadata, 'deleted': False}
 
 
+def recipient(source, found, known):
+    """A conversation the team opened (a teammate's message, a video, a campaign) that its customer never wrote in has
+    no customer by its authors: name it by the Intercom contact it went to (GET /contacts/{id}), so the Inbox's row and
+    the Graph show who it is with, not the teammate. known: this sync's answers by contact id ({} on a refusal, so
+    one missing permission asks once). A contact Intercom won't give leaves the conversation as it was."""
+    m = found['metadata']
+    ids = m.get('contact_ids') or []
+    if m.get('contact_name') or m.get('contact_email') or not ids or not CONTACT.fullmatch('/contacts/' + ids[0]):
+        return found
+    if known.get('refused'):
+        return found
+    if ids[0] not in known:
+        try:
+            got = source.request('GET', '/contacts/' + ids[0])
+        except source.helpers.SourceError as error:
+            if error.status == 429 or (error.status or 0) >= 500 or str(error.category).startswith('network'):
+                raise  # the page is tried again next poll
+            if error.status in (401, 403):
+                known['refused'] = True  # no permission to read contacts: not asked again this sync
+            else:
+                known[ids[0]] = {}  # gone or unreadable
+            return found
+        known[ids[0]] = got if got.get('type') == 'contact' and str(got.get('id')) == ids[0] else {}
+    contact = known[ids[0]]
+    m['contact_name'] = ' '.join(str(contact.get('name') or '').split())[:100]
+    m['contact_email'] = str(contact.get('email') or '').strip().lower()[:200] if '@' in str(contact.get('email') or '') else ''
+    if m['contact_name'] or m['contact_email']:
+        m['contact_found'] = 'recipient'  # kept beside its reading, never a new version (Store's Intercom digest)
+    return found
+
+
 class Replier(Source):
     """Replies as the owner's own Intercom admin, with the reply token alone. Reads (GET /me, the conversation) check
     the reply token and the conversation first, and find the reply afterwards."""
@@ -449,6 +481,7 @@ def sync(store, config, account, helpers, source=None):
     if not isinstance(rows, list) or not isinstance(pages, dict):
         raise SourceError('intercom_invalid_page')
     events, skipped = [], helpers.Skips('intercom_invalid_conversation')  # one it can't take is counted, never failing the page
+    known = {}  # contacts asked this sync (recipient)
     for row in rows:
         cid = str((row or {}).get('id', '')) if isinstance(row, dict) else ''
         if not re.fullmatch(r'[0-9]{1,20}', cid):
@@ -458,7 +491,7 @@ def sync(store, config, account, helpers, source=None):
             raise SourceError('intercom_conversation_identity_mismatch')
         found = skipped.take(event, account, detail, helpers)
         if found is not skipped.SKIPPED:
-            events.append(found)
+            events.append(recipient(source, found, known))
     skipped.check()
     next_page = pages.get('next') if isinstance(pages.get('next'), dict) else {}
     cursor = next_page.get('starting_after')
@@ -494,7 +527,7 @@ def sync(store, config, account, helpers, source=None):
             try:
                 detail = source.request('GET', '/conversations/' + cid)
                 if str(detail.get('id')) == cid:
-                    events.append(event(account, detail, helpers))
+                    events.append(recipient(source, event(account, detail, helpers), known))
             except SourceError as error:
                 if error.status == 429 or (error.status or 0) >= 500 or str(error.category).startswith('network'):
                     raise  # tried again next poll; a conversation gone, out of reach or unreadable is left as it was

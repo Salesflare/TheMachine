@@ -629,6 +629,10 @@ class EventsStore:
                     # Who on the team closed or answered it is kept beside, never a new version: a conversation read
                     # again for these alone is not reviewed again (its replies change its body and updated_at anyway)
                     digest_event = {**event, 'metadata': {k: v for k, v in event['metadata'].items() if k not in INTERCOM_FACTS}}
+                    if digest_event['metadata'].pop('contact_found', None) == 'recipient':
+                        # a contact named from who a team-opened conversation went to (connectors/intercom.py recipient):
+                        # the same conversation, never a new version to review again
+                        digest_event['metadata'].update(contact_name='', contact_email='')
                 if event['kind'] == 'calendar.event' and isinstance(event.get('metadata'), dict):
                     # Its call's link, when it was made, what kind Google says it is (a birthday's is older) and Busy on an all-day
                     # one, are kept beside, never a new version: a calendar read again for them is not reviewed again
