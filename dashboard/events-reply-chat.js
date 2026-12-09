@@ -41,7 +41,8 @@ function kebab(d,items,pick){const more=make('button',{type:'button',class:'repl
  menu.addEventListener('click',e=>{const b=e.target.closest('[role=menuitem]');if(b){show(false);pick?.(b)}},o);
  document.addEventListener('pointerdown',e=>{if(!menu.hidden&&!menu.contains(e.target)&&!more.contains(e.target))show(false)},o);
  menu.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();show(false);more.focus()}},o);
- d.addEventListener('close',()=>{ac.abort();more.remove();menu.remove()},{once:true});return show}
+ // a close whose event lands after it opened again keeps it
+ d.addEventListener('close',()=>{if(!d.open){ac.abort();more.remove();menu.remove()}},o);return show}
 // Open in: the link's words with its app's mark (its via- class), as the link itself shows it
 const openItem=a=>{if(!a)return;const i=make('a',{role:'menuitem',href:a.href,target:'_blank',rel:'noreferrer'},make('span',{class:'via-ico'}),a.textContent.trim()),v=[...a.classList].find(c=>c.startsWith('via-'));if(v)i.firstChild.classList.add(v);else i.firstChild.remove();return i}
 // the viewer's ⋮: Open in, the newest link in it (another message opened in it: its link)

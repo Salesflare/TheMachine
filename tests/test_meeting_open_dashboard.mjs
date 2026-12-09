@@ -77,7 +77,7 @@ try{
   assert.equal(await page.locator('#cal-view .cal-v-foot').isVisible(),false);
   await page.locator('#cal-view .snooze-heading .reply-kebab').click();
   assert.deepEqual(await page.locator('#cal-view .reply-menu [role=menuitem]').evaluateAll(l=>l.map(x=>[x.textContent,x.querySelector('.via-ico')?.className])),
-   [['Original invite','via-ico kebab-mark via-mail'],['Open in Google Calendar ↗','via-ico kebab-mark via-gcal']]);
+   [['Original invite','via-ico via-mail'],['Open in Google Calendar ↗','via-ico via-gcal']]);
   // a readable heading, its description, no raw list of addresses
   await page.locator('#cal-view .reply-menu button').click();await page.locator('#email-dialog[open] .email-text').waitFor();
   assert.equal(await page.locator('#cal-view .reply-menu').isVisible(),false,'a tap on one closes the menu');
