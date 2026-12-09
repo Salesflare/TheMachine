@@ -56,6 +56,7 @@ try{
   await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
   const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
   await page.goto(`http://127.0.0.1:${server.address().port}/`);
+  const isOpen=()=>page.waitForFunction(()=>document.querySelector('#email-dialog').open);  // opened once what it is is known (msgRoute), the last one maybe still sliding out
   const line=page.locator('#suggestions .mail-check .mc-line');await line.waitFor();await line.click();await page.locator('#suggestions [data-mc-event]').first().waitFor();
   if(await page.locator('#suggestions [data-mc-all]').count())await page.locator('#suggestions [data-mc-all]').click();
   const dialog=page.locator('#email-dialog'),box=page.locator('#email-content');
@@ -65,7 +66,7 @@ try{
   assert.ok(whos.includes('nobody@unknown.example'),'no name known: the address');
   for(const k of kinds){const o=data[k];
    if(await dialog.evaluate(d=>d.open))await dialog.evaluate(d=>d.close());
-   await page.locator(`#suggestions [data-mc-event="${o.event_id}"]`).click();
+   await page.locator(`#suggestions [data-mc-event="${o.event_id}"]`).click();await isOpen();
    await box.locator('.convo-say,.email-text,.msg-md,.email-meta').first().waitFor();await page.waitForTimeout(120);
    if(shots){await page.screenshot({path:`${shots}/${other?'before':'after'}-${k}-${width}x${height}-${scheme}.png`});
     if(await box.locator('.email-headers').count()){await box.locator('.email-headers summary').click();
@@ -77,13 +78,14 @@ try{
    assert.equal(parts.length,new Set(parts).size,`${k} says something twice: ${JSON.stringify(parts)}`);
    assert.doesNotMatch(title+'\n'+text,/(?<!\d)1[5-9]\d{8}(?!\d)|<[@#!][A-Z0-9^]|<https?:|\*\*|```|\]\(https?:|\b[UWC]0[A-Z0-9]{8,10}\b|conversation_attribute|why you got it|^\[[\w.-]+\]/m,`${k} shows raw syntax or ids`);
    assert.ok(title.length>0&&!title.endsWith('…'),k);
-   // "Open in …" sits left, under the content, for every kind
+   // "Open in …" in ⋮ at the top right, or left under the content, for every kind
    const open=box.locator('.read-original').last();
    if(await open.count()){  // its icon is the source's own mark and loads: no empty slot before the words
     const ico=await open.evaluate(async a=>{const m=/url\("?([^")]+)"?\)/.exec(getComputedStyle(a).getPropertyValue('--ico'));
      return m?{src:m[1],ok:m[1].startsWith('data:')||(await fetch(new URL(m[1],document.baseURI))).ok}:{src:'',ok:false}});
     assert.ok(ico.ok,`${k}: the open link's icon doesn't load (${ico.src})`)}
-   if(await open.count())assert.ok(await open.evaluate(a=>{const b=document.getElementById('email-content'),r=b.getBoundingClientRect();return Math.abs(a.getBoundingClientRect().left-r.left-parseFloat(getComputedStyle(b).paddingLeft))<=2}),`${k}: the open link is not left-aligned`);
+   if(await open.count()&&await page.locator('#email-dialog .reply-kebab').count())assert.equal(await page.locator('#email-dialog .reply-menu a').getAttribute('href'),await open.getAttribute('href'),`${k}: Open in is in ⋮`);  // (events-reply-chat.js viewMore)
+   else if(await open.count())assert.ok(await open.evaluate(a=>{const b=document.getElementById('email-content'),r=b.getBoundingClientRect();return Math.abs(a.getBoundingClientRect().left-r.left-parseFloat(getComputedStyle(b).paddingLeft))<=2}),`${k}: the open link is not left-aligned`);
    // nothing widens the dialog: long code scrolls inside it
    assert.ok(await dialog.evaluate(d=>d.scrollWidth<=d.clientWidth+1),`${k} widens the dialog`);
    // the address once, quiet; none when the name already says it ("Pat Shop via hello@…")
@@ -100,7 +102,7 @@ try{
   if(!other){const shown=k=>kinds.includes(k)?data[k]:undefined;  // only the kinds this run shows
    // The CRM email: subject as the title once, the sender by name with the address quiet, "to Dana, Mira", headers out of the text
    const crm=shown('salesflare.email');if(crm){
-    await dialog.evaluate(d=>d.close());await page.locator(`#suggestions [data-mc-event="${crm.event_id}"]`).click();await box.locator('.email-text').waitFor();
+    await dialog.evaluate(d=>d.close());await page.locator(`#suggestions [data-mc-event="${crm.event_id}"]`).click();await isOpen();await box.locator('.email-text').waitFor();
     assert.equal(await page.locator('#email-title').innerText(),'Checking in on your setup');
     assert.equal(await box.locator('.email-who').innerText(),'Sam Rivera sam@client.example');
     assert.equal(await box.locator('.email-to').innerText(),'to Dana, Mira');
@@ -112,7 +114,7 @@ try{
     assert.equal(await box.locator('.email-open a').innerText(),'Open in Salesflare ↗')}
    // Details only when it adds something, and only the rows that do: never To as the address the line already shows,
    // never an address in quotes before itself
-   const rowsOf=async o=>{await dialog.evaluate(d=>d.close());await page.locator(`#suggestions [data-mc-event="${o.event_id}"]`).click();await box.locator('.email-meta').waitFor();
+   const rowsOf=async o=>{await dialog.evaluate(d=>d.close());await page.locator(`#suggestions [data-mc-event="${o.event_id}"]`).click();await isOpen();await box.locator('.email-meta').waitFor();
     if(!await box.locator('.email-headers').count())return null;await box.locator('.email-headers summary').click();
     return (await box.locator('.email-headers>div').allInnerTexts()).map(s=>s.replace(/\s+/g,' ').trim())};
    const DETAILS={'gmail.message#to-only':null,'gmail.message#reply-to':['Reply to Reader Team <readers@paper.example>','Sent via sendhub.example'],
@@ -122,12 +124,12 @@ try{
    for(const [k,want] of Object.entries(DETAILS))if(shown(k))assert.deepEqual(await rowsOf(data[k]),want,k);
    // "Open in" carries the mailbox's own mark: Gmail's for Gmail, Outlook's for Outlook mail
    for(const [k,cls,label] of [['gmail.message','via-gmail','Open in Gmail ↗'],['gmail.message#outlook','via-outlook','Open in Outlook ↗']])if(shown(k)){
-    await dialog.evaluate(d=>d.close());await page.locator(`#suggestions [data-mc-event="${data[k].event_id}"]`).click();const a=box.locator('.email-open a');await a.waitFor();
+    await dialog.evaluate(d=>d.close());await page.locator(`#suggestions [data-mc-event="${data[k].event_id}"]`).click();await isOpen();const a=box.locator('.email-open a');await page.waitForFunction(()=>document.querySelector('#email-dialog').open&&document.querySelector('#email-content .email-open a'));
     assert.match(await a.getAttribute('class'),new RegExp(`\\b${cls}\\b`),k);assert.equal(await a.innerText(),label,k)}
    const quiet=shown('gmail.message#to-only');if(quiet){await rowsOf(quiet);assert.equal(await box.locator('.email-to').innerText(),'to desk@owner.example')}
    // Intercom: the customer on one side, the team named on the other, the bot marked, no system parts, via Facebook
    const ic=shown('intercom.conversation');if(ic){
-    await dialog.evaluate(d=>d.close());await page.locator(`#suggestions [data-mc-event="${ic.event_id}"]`).click();await box.locator('.convo-say').first().waitFor();
+    await dialog.evaluate(d=>d.close());await page.locator(`#suggestions [data-mc-event="${ic.event_id}"]`).click();await isOpen();await box.locator('.convo-say').first().waitFor();
     assert.equal(await page.locator('#email-title').innerText(),'Jordan Lake');
     assert.match(await box.locator('.convo-chat').innerText(),/Intercom\s*via Facebook/);
     assert.equal(await box.locator('.convo-say').count(),4);
@@ -136,14 +138,14 @@ try{
     assert.doesNotMatch(await box.innerText(),/^Facebook$|assignment|Jordan Lake\nFacebook/m)}
    // opened by a teammate: their words on the team's side under their name, the customer's answer on the other
    const opened=shown('intercom.conversation#team');if(opened){
-    await dialog.evaluate(d=>d.close());await page.locator(`#suggestions [data-mc-event="${opened.event_id}"]`).click();await box.locator('.convo-say').first().waitFor();
+    await dialog.evaluate(d=>d.close());await page.locator(`#suggestions [data-mc-event="${opened.event_id}"]`).click();await isOpen();await box.locator('.convo-say').first().waitFor();
     assert.equal(await page.locator('#email-title').innerText(),'Toby Lark');
     assert.deepEqual(await box.locator('.convo-turn').evaluateAll(ts=>ts.map(t=>t.classList.contains('me'))),[true,false,true]);
     assert.match(await box.locator('.convo-turn').first().innerText(),/Mira Holt[\s\S]*The fair’s program/);
     assert.match(await box.locator('.convo-turn').nth(2).innerText(),/Note/i)}
    // GitHub: the title without [repo], repo #number, state, the commenting bot marked, the comment first, the issue folded
    const gh=shown('github.notification');if(gh){
-    await dialog.evaluate(d=>d.close());await page.locator(`#suggestions [data-mc-event="${gh.event_id}"]`).click();await box.locator('.msg-md').first().waitFor();
+    await dialog.evaluate(d=>d.close());await page.locator(`#suggestions [data-mc-event="${gh.event_id}"]`).click();await isOpen();await box.locator('.msg-md').first().waitFor();
     assert.equal(await page.locator('#email-title').innerText(),'Exports stop at 10,000 rows when the report has filters');
     assert.match(await box.locator('.email-from').innerText(),/acme\/widgets #812\s*Open/);
     assert.match(await box.locator('.email-to').innerText(),/^Comment by sweeper\s*Bot$/);
@@ -154,7 +156,7 @@ try{
     assert.equal(await box.locator('.msg-context code').first().innerText(),'export --all')}
    // Slack: the person, not the channel; links without brackets; names for mentions; emoji
    const sl=shown('slack.message');if(sl){
-    await dialog.evaluate(d=>d.close());await page.locator(`#suggestions [data-mc-event="${sl.event_id}"]`).click();await box.locator('.convo-say').first().waitFor();
+    await dialog.evaluate(d=>d.close());await page.locator(`#suggestions [data-mc-event="${sl.event_id}"]`).click();await isOpen();await box.locator('.convo-say').first().waitFor();
     assert.equal(await page.locator('#email-title').innerText(),'#development-planning');
     assert.match(await box.locator('.convo-meta').innerText(),/^Rowan Vale ·/);
     assert.equal(await box.locator('.convo-say a[href="https://tracker.example/b/12"]').innerText(),'the board');
@@ -163,12 +165,12 @@ try{
     assert.match(await box.locator('.convo-source').getAttribute('class'),/\bvia-slack\b/,'the link has Slack\'s own icon')}
    // An address sent without a name: the name the Graph knows, the address only when none is known
    const bare=shown('gmail.message#bare');if(bare){
-    await dialog.evaluate(d=>d.close());await page.locator(`#suggestions [data-mc-event="${bare.event_id}"]`).click();await box.locator('.email-text').waitFor();
+    await dialog.evaluate(d=>d.close());await page.locator(`#suggestions [data-mc-event="${bare.event_id}"]`).click();await isOpen();await box.locator('.email-text').waitFor();
     assert.match(await box.locator('.email-who').innerText(),/^Avery Stone\s+avery@booths\.example$/);
     assert.equal(await box.locator('.email-to').innerText(),'to Robin, nobody@unknown.example')}
    // A phone notification: the app and its text once
    const n=shown('android.notification');if(n){
-    await dialog.evaluate(d=>d.close());await page.locator(`#suggestions [data-mc-event="${n.event_id}"]`).click();await box.locator('.email-meta').waitFor();
+    await dialog.evaluate(d=>d.close());await page.locator(`#suggestions [data-mc-event="${n.event_id}"]`).click();await isOpen();await box.locator('.email-meta').waitFor();
     assert.equal(await page.locator('#email-title').innerText(),'Your daily digest is ready');
     assert.equal(await box.locator('.msg-app').innerText(),'Medium');assert.equal(await box.locator('.email-headers').count(),0)}
   }

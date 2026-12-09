@@ -16,5 +16,4 @@
 .ib-out b{font-weight:var(--fw-medium,600);color:var(--text)}
 .ib-out a{color:inherit}
 .ib-strong{color:var(--text)}
-.ib-reply{flex:none;min-height:28px;padding:2px 12px;font-size:var(--fs-xs)}
 @media (max-width:640px){.ib-who{max-width:55%}.ib-out{margin-left:0}}

@@ -5,7 +5,6 @@
 #send-dialog:is(.reply-chat,.reply-mail) :is(#send-confirm,#send-act){display:none}#send-dialog.reply-chat .send-top{display:none}
 .reply-go{display:inline-grid;place-items:center;flex:none;width:40px;height:40px;min-height:0;padding:0;border:0;border-radius:50%;background:var(--c-accent,var(--mint));color:var(--charcoal)}
 .reply-go svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
-.reply-go[hidden]{display:none}
 #send-dialog.reply-chat:not(#_):not(#_):not(#_) #send-editor:not([hidden]){display:flex;flex-direction:row;align-items:flex-end;gap:8px}
 #send-dialog.reply-chat:not(#_):not(#_):not(#_) #send-body-label{flex:1 1 auto;min-width:0;margin:0}
 #send-dialog.reply-chat:not(#_):not(#_) #send-body{max-height:calc(6lh + 20px);padding:9px 16px;border-radius:22px}

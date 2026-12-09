@@ -6,12 +6,16 @@ import {fileURLToPath} from 'node:url';
 import {dashboardPage} from './dashboard-page.mjs';
 const {chromium}=await import('./browser.mjs');
 
-// Reply and Follow up open the reply window on every channel The Machine sends on (email, WhatsApp, LinkedIn,
-// Telegram, Signal, Teams, Intercom, Slack), from an Inbox row and from the message viewer: the window's title is the
-// conversation's (a chat's person or group with its channel's mark, as WhatsApp's; an email's subject, as Gmail's), a
-// chat's conversation over its box, the box still in reach on a phone with its keyboard open, an email's thread read
-// first with the compose under it once Reply is pressed (events-reply-context.js, events-reply-more.js). No footer: Draft
-// it for me is a small sparkle, Send later in a menu on Send. A row the owner wrote last reads "You: ..." and offers Follow up. Answers come from the real handlers
+// Every channel The Machine sends on (email, WhatsApp, LinkedIn, Telegram, Signal, Teams, Intercom, Slack) opens in the
+// reply window from its Inbox row (no Reply button on the row: the row opens it, as WhatsApp's and Gmail's lists) and
+// from anywhere a message opens (openEvent: a Graph timeline, Search): a chat as a chat app's, its head the person's
+// initials or photo with the channel's mark, the name and the channel under it, ⋮ with Open in its app and Send later,
+// its conversation over one pill (Draft it for me inside) and a round Send, there from the start and off till something
+// is typed, the box in reach on a phone with its keyboard open; an email's thread read first, Reply under it (the
+// viewer's Reply too), the compose under it once pressed (events-reply-chat.js, events-reply-context.js,
+// events-reply-more.js). The first frame is the new screen: never the viewer's "X with Y", its Reply, a footer's Send now
+// or a "Draft it for me" text button. A phone doesn't focus the box (no keyboard till it's tapped), a computer does.
+// A row the owner wrote last reads "You: ...". Answers come from the real handlers
 // (tests/test_message_reply.py dump_channels, made-up messages); a stand-in server, so nothing is ever sent.
 // REPLY_CHANNELS_SHOTS=dir saves screenshots.
 const root=new URL('../',import.meta.url);
@@ -23,20 +27,23 @@ with tempfile.TemporaryDirectory() as folder:
 const run=spawnSync(process.env.PYTHON||(process.platform==='win32'?'python':'python3'),['-c',py],{cwd:fileURLToPath(root),encoding:'utf8'});
 assert.equal(run.status,0,run.stderr);
 const data=JSON.parse(run.stdout),rows=data.inbox.items,NOW=Date.parse('2026-12-08T15:00:00Z');
+// links to the source's own app, for ⋮'s Open in
+const OPEN={whatsapp:['https://web.whatsapp.com/','Open in WhatsApp ↗'],email:['https://mail.google.com/mail/u/?authuser=owner%40acme.example#all/m1','Open in Gmail ↗']};
+for(const r of rows)if(OPEN[r.channel])data.originals[`event=${r.id}`].originals[0].url=OPEN[r.channel][0];
 assert.deepEqual(new Set(rows.map(r=>r.channel)),new Set(['email','whatsapp','linkedin','telegram','signal','teams','intercom','slack']),'every channel');
 assert.ok(rows.some(r=>r.mine)&&rows.some(r=>!r.mine),'both Reply and Follow up');
 const state={suggestions:[],promises:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],inbox:true,
  review_health:{},review_runs:[],review_live:{runs:[]},connectors:[],check:{},fleet:{on:false,fleets:[]},
  locale:{locale:'en-US',region:'US',language:'en',language_set:true,clock:'24',hour12:false,auto_hour12:false,date_locale:'en-US',languages:{en:'English'},saveable:true}};
 const dashboard=await dashboardPage(),shots=process.env.REPLY_CHANNELS_SHOTS;
-let actions=[],posted=[],sends=[],refuse=false;
+let actions=[],posted=[],sends=[],refuse=false,noReply=false;  // noReply: as a message that can't be answered
 const body=req=>new Promise(ok=>{let s='';req.on('data',c=>s+=c);req.on('end',()=>{try{ok(JSON.parse(s))}catch{ok({})}})});
 const server=createServer(async(req,res)=>{const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify(state));return}
  if(url.pathname==='/api/inbox'){res.end(JSON.stringify(['','0'].includes(url.searchParams.get('cursor')||'')?data.inbox:{items:[],next:null}));return}
  if(url.pathname==='/api/originals'){const a=data.originals[decodeURIComponent(url.search.slice(1))];
-  if(!a){res.statusCode=404;res.end('{"error":"Original not available"}');return}res.end(JSON.stringify(a));return}
+  if(!a){res.statusCode=404;res.end('{"error":"Original not available"}');return}res.end(JSON.stringify(noReply?{...a,originals:a.originals.map(o=>({...o,reply:null}))}:a));return}
  if(url.pathname==='/api/email'){res.end('{"html":""}');return}
  if(req.method==='POST'&&url.pathname==='/api/action'){const b=await body(req);actions.push(b.action);
   // Send: what it was asked to keep, then held here, so nothing is ever confirmed or sent
@@ -53,7 +60,7 @@ await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const errors=[];let browser;
 try{
  browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
- const sizes=shots?[[390,844,'light'],[390,844,'dark'],[860,900,'light'],[860,900,'dark']]:[[390,844,'dark'],[860,900,'light']];  // wider, the Inbox is side by side (test_inbox_split_dashboard.mjs)
+ const sizes=shots?[[390,844,'light'],[390,844,'dark'],[860,900,'light'],[860,900,'dark']]:[[360,780,'light'],[390,844,'dark'],[860,900,'light']];  // wider, the Inbox is side by side (test_inbox_split_dashboard.mjs)
  for(const [width,height,scheme] of sizes){
   const context=await browser.newContext({viewport:{width,height},colorScheme:scheme,locale:'en-US',timezoneId:'UTC'});
   await context.clock.setFixedTime(NOW);
@@ -69,11 +76,12 @@ try{
   await page.waitForFunction(n=>document.querySelectorAll('#conversations .ib-item').length===n,rows.length,{timeout:8000}).catch(async e=>{
    throw new Error(`${e.message}\n${errors.join('\n')}\n${(await page.locator('#conversations').innerHTML()).slice(0,1500)}`)});
   await shot('inbox');
-  // a row the owner wrote last reads as theirs, with Follow up; every other row Reply
+  // a row the owner wrote last reads as theirs; no Reply button on a row: the row opens it, its second line the full width
   for(const [i,r] of rows.entries()){const item=list.nth(i);
    assert.equal(await item.locator('.ib-what').innerText(),r.mine?`You: ${r.what}`:r.what,r.kind);
    assert.notEqual(await item.locator('.ib-who').innerText(),'Unknown sender',r.kind);
-   assert.equal(await item.locator('[data-ib-reply]').innerText(),r.mine?'Follow up':'Reply',r.kind)}
+   assert.deepEqual(await item.locator('button').evaluateAll(b=>b.map(x=>x.className)),['ib-row'],r.kind);
+   assert.ok(await item.evaluate(x=>x.querySelector('.ib-out>span').getBoundingClientRect().right>=x.querySelector('.ib-out').getBoundingClientRect().right-1),`${r.kind}: the line has the width`)}
   // the window and the conversation over its box, opened from where it was pressed
   const opened=async(r,where)=>{const mail=r.channel==='email',rep=data.reply[r.id];
    await win.locator(mail?'#send-ctx .mail-quote':'#send-ctx .convo-say').first().waitFor({state:'attached'});
@@ -83,13 +91,18 @@ try{
     if(!kept){assert.ok(await page.evaluate(()=>{const d=document.querySelectorAll('#send-thread details.reply-near');return d.length>0&&[...d].every(x=>!x.open)}),`${r.kind}: the older ones folded`);
      await shot(`thread-${r.mine?'follow-up':'reply'}`);await win.locator('#send-thread [data-reply]').last().click()}
     await win.locator('.mail-more').waitFor()}
-   else{await win.locator('#send-ctx .convo-say').first().waitFor();await win.locator('#send-title .reply-mark .via-ico').waitFor({state:'attached'})}
-   assert.equal(await win.locator('#send-title').innerText(),mail?rep.subject.replace(/^(?:re|fwd?):\s*/i,''):rep.to,`${r.kind} from ${where}: the conversation's title`);
+   else{await win.locator('#send-ctx .convo-say').first().waitFor();
+    // a chat app's head: initials (or a photo) with the channel's mark on it, the name, the channel under it
+    assert.ok(await win.locator('#send-title .reply-av .person-pic').isVisible()&&await win.locator('#send-title .reply-badge .via-ico').count(),`${r.kind}: its avatar and mark`);
+    assert.equal(await win.locator('#send-title .reply-sub').innerText(),await page.evaluate(k=>SOURCE_KINDS.sends[k].name,rep.kind),r.kind)}
+   assert.equal(await win.locator(mail?'#send-title':'#send-title .reply-name').innerText(),mail?rep.subject.replace(/^(?:re|fwd?):\s*/i,''):rep.to,`${r.kind} from ${where}: the conversation's title`);
    if(mail)assert.match(await win.locator('#send-head').innerText(),new RegExp(rep.to.split(' <')[0]),r.kind);
    else assert.ok(await win.locator('.send-top').isHidden(),`${r.kind}: no To row, the title names them`);
    assert.ok(await win.locator('#send-act').isHidden(),`${r.kind}: no footer`);
    const ask=await win.locator('#send-draft').evaluate(e=>{const x=e.getBoundingClientRect();return {w:x.width,tools:!!e.closest('.mail-tools'),label:e.ariaLabel}});
-   assert.ok(ask.w<=40&&ask.label==='Draft it for me'&&ask.tools===mail,`${r.kind}: Draft it for me a small sparkle ${mail?'in the toolbar':'by the box'}: ${JSON.stringify(ask)}`);
+   assert.ok(ask.w<=41&&ask.label==='Draft it for me'&&ask.tools===mail,`${r.kind}: Draft it for me a small sparkle ${mail?'in the toolbar':'in the pill'}: ${JSON.stringify(ask)}`);
+   if(!mail)assert.equal(await page.evaluate(()=>{const p=document.querySelector('.reply-pill'),a=document.querySelector('#send-draft').getBoundingClientRect(),f=document.querySelector('#send-body').getBoundingClientRect(),g=document.querySelector('.reply-go').getBoundingClientRect(),P=p.getBoundingClientRect();
+    const m=x=>Math.round((x.top+x.bottom)/2);return p.contains(document.querySelector('#send-draft'))&&p.contains(document.querySelector('#send-body'))&&!p.contains(document.querySelector('.reply-go'))&&g.left>=P.right&&Math.abs(m(a)-m(f))<=2&&Math.abs(m(g)-m(P))<=2||JSON.stringify([P,a,f,g].map(x=>[x.left,x.right,x.top,x.bottom].map(Math.round)))}),true,`${r.kind}: one pill, the sparkle in it, Send round outside, on one line`);
    const said=await ctx.textContent(),last=data.originals[`event=${r.id}`].originals[0];
    assert.ok(said.includes(String(last.body||'').split(':').at(-1).trim().slice(0,20)),`${r.kind}: the message answered is in the window`);
    const [c,b]=await page.evaluate(()=>[document.querySelector('#send-ctx'),document.querySelector('#send-rich:not([hidden]) [contenteditable],#send-body-label:not([hidden])>#send-body')].map(e=>{const x=e.getBoundingClientRect();return {top:x.top,bottom:x.bottom,h:x.height}}));
@@ -102,65 +115,75 @@ try{
    assert.ok(await page.evaluate(h=>{const p=document.querySelector('#send-rich:not([hidden]) #send-rich-body');return p?p.dataset.hint==='Compose email'&&p.classList.contains('reply-blank')&&getComputedStyle(p,'::before').content==='"Compose email"'&&p.getAttribute('aria-labelledby')==='send-rich-label'
     :document.querySelector('#send-body').placeholder===h&&document.querySelector('#send-body').getAttribute('aria-label')==='Message'},hint),`${r.kind}: its words in the box`);
    assert.ok(await win.locator('#send-confirm').isHidden(),'Send is the window\'s own');
-   assert.equal(await win.locator('.reply-go').isVisible(),r.channel==='email',`${r.kind}: Send in the head for an email, beside a chat's field once typed in`)};
+   assert.ok(await win.locator('.reply-go').isVisible(),`${r.kind}: Send in the head for an email, beside a chat's pill from the start`);
+   await page.waitForFunction(()=>!document.getAnimations().some(a=>a.playState==='running'));  // (a phone's slides in)
+   assert.deepEqual(await page.evaluate(()=>{const d=document.querySelector('#send-dialog'),D=d.getBoundingClientRect(),out=[...d.querySelectorAll('.snooze-heading *,.reply-go,.reply-pill,.convo-say,.convo-t,#send-thread .reply-acts button')].filter(e=>e.checkVisibility()&&e.getBoundingClientRect().right>Math.min(D.right,innerWidth)+1).map(e=>e.className||e.tagName);
+    return [d.scrollWidth<=d.clientWidth+1,document.documentElement.scrollWidth<=innerWidth,out]}),[true,true,[]],`${r.kind}: nothing wider than the screen at ${width}`);
+   if(!mail&&!await win.locator('#send-body').inputValue())assert.ok(await win.locator('.reply-go').isDisabled(),`${r.kind}: Send off till something is typed`);
+   // ⋮: Open in its app (no longer a line in the thread) and Send later
+   const menu=await page.evaluate(()=>[...document.querySelectorAll('.reply-menu [role=menuitem]')].map(x=>[x.textContent.trim(),x.getAttribute('href')]));
+   const later=await page.evaluate(k=>!!SOURCE_KINDS.sends[k]?.send_later,rep.kind),want=[...OPEN[r.channel]?[[OPEN[r.channel][1],OPEN[r.channel][0]]]:[],...later?[['Send later',null]]:[]];
+   assert.deepEqual(menu,want,`${r.kind}: ⋮ holds Open in and Send later`);
+   assert.equal(await win.locator('.reply-kebab').count(),want.length?1:0,r.kind);
+   assert.ok(await page.evaluate(()=>![...document.querySelectorAll('#send-ctx .convo-source,#send-ctx .email-open')].some(e=>e.checkVisibility())),`${r.kind}: no Open in in the thread`)};
+  // the first frame after it opens is the new screen: never the viewer's "X with Y" title, its Reply, a footer's Send now
+  // or a "Draft it for me" text button (a frame sampler from before the tap till the window is whole)
+  const firstFrames=async(open,r,viewerOk)=>{await page.evaluate(ok=>{window.__frames=[];const seen=e=>!!e?.checkVisibility?.(),look=()=>{const v=document.querySelector('#email-dialog'),w=document.querySelector('#send-dialog'),bad=[];
+    if(!ok&&v.open)bad.push('the viewer: '+document.querySelector('#email-title').textContent);
+    if(!ok&&v.open&&[...v.querySelectorAll('[data-reply]')].some(seen))bad.push('the viewer\'s Reply');
+    if(w.open){if(seen(document.querySelector('#send-confirm')))bad.push('Send now');if([...w.querySelectorAll('button')].some(b=>seen(b)&&b.textContent.trim()==='Draft it for me'))bad.push('a Draft it for me text button');
+     if(!w.querySelector('#send-ctx'))bad.push('the window without its conversation')}
+    window.__frames.push(bad.join(', '));if(!(w.open&&w.querySelector('#send-ctx')))requestAnimationFrame(look)};requestAnimationFrame(look)},!!viewerOk);
+   await open();await win.locator('#send-ctx').waitFor({state:'attached'});
+   const bad=(await page.evaluate(()=>window.__frames)).filter(Boolean);assert.deepEqual(bad,[],`${r.kind}: the first frames`)};
   await page.waitForFunction(()=>document.querySelector('#email-dialog').classList.contains('push-screen'));  // its part is in
-  // a chat opens on its newest message just above Reply, however long it is; scrolled to the top, the older ones load
-  const newest=async r=>{if(r.channel!=='email')assert.ok(await page.waitForFunction(()=>{const d=document.querySelector('#email-dialog'),main=[...d.querySelectorAll('.convo-main,.convo-from')].at(-1),thread=main?.closest('.convo')||d.querySelector('.convo'),said=[...thread.querySelectorAll('.convo-say')].at(-1).getBoundingClientRect(),bar=d.querySelector('.ed-actions').getBoundingClientRect();
-    return said.bottom<=bar.top+1&&(said.bottom>bar.top-60||thread.getBoundingClientRect().top>=d.querySelector(".snooze-heading").getBoundingClientRect().bottom)},null,{timeout:3000}).then(()=>true,()=>false),`${r.kind}: the viewer opens on the newest`);};
-  for(const r of rows){
-   actions=[];await list.nth(rows.indexOf(r)).locator('[data-ib-reply]').click();await opened(r,'the Inbox');
+  for(const r of rows){const mail=r.channel==='email';
+   actions=[];await firstFrames(()=>list.nth(rows.indexOf(r)).locator('.ib-row').click(),r);if(shots&&r.channel==='whatsapp')await page.screenshot({path:`${shots}/first-frame-${width}x${height}-${scheme}.png`});  // as it opens, no waiting (on a phone, sliding in)
+   await opened(r,'the Inbox');
+   // a computer's box is ready to type in (a phone's waits for a tap: test_reply_focus below)
+   if(!mail)assert.equal(await page.evaluate(()=>document.activeElement?.id),'send-body',`${r.kind}: a computer focuses the box`);
    if(['whatsapp','email','slack'].includes(r.channel))await shot(`inbox-${r.channel}`);
+   if(OPEN[r.channel]){await win.locator('.reply-kebab').click();await win.locator('.reply-menu').waitFor();await shot(`menu-${r.channel}`);await page.keyboard.press('Escape');
+    assert.ok(await win.locator('.reply-menu').isHidden()&&await win.evaluate(d=>d.open),'Escape closes the menu only')}
    await shut('#send-dialog');await page.waitForFunction(()=>!document.querySelector('#send-ctx'),null,{timeout:3000});  // it goes with the window
-   // the same from the message viewer
-   await list.nth(rows.indexOf(r)).locator('.ib-row').click();const b=viewer.locator('[data-reply]');await b.waitFor();
-   assert.equal(await b.innerText(),r.mine?'Follow up':'Reply',r.kind);
-   await newest(r);
-   if(r.channel==='intercom')await shot('viewer-intercom');
-   await b.click();await opened(r,'the viewer');
-   if(r.channel==='slack')await shot('viewer-slack');
+   // the same from anywhere a message opens (a Graph timeline's "X with Y", Search): a chat as its chat, an email as
+   // its thread with Reply under it, never the viewer first
+   await firstFrames(()=>page.evaluate(id=>openEvent(String(id),'Robin with Owner'),r.id),r);assert.ok(!await viewer.evaluate(d=>d.open),`${r.kind}: no viewer`);
+   await opened(r,'anywhere');
    await shut('#send-dialog');await shut('#email-dialog');
    assert.deepEqual(actions,['message_reply','message_reply'],`${r.kind}: only the window was asked for, twice`)}
+  // the first frame without the slide in: the whole screen as it opens
+  if(shots&&width<=560){const r=rows.find(x=>x.channel==='whatsapp');await page.emulateMedia({reducedMotion:'reduce'});
+   await firstFrames(()=>list.nth(rows.indexOf(r)).locator('.ib-row').click(),r);await page.screenshot({path:`${shots}/first-frame-still-${width}x${height}-${scheme}.png`});
+   await shut('#send-dialog');await page.emulateMedia({reducedMotion:null})}
   // a phone's keyboard takes half the screen: the box stays in reach under a shorter conversation
   if(width<=560){const r=rows.find(x=>x.channel==='whatsapp');await list.nth(rows.indexOf(r)).locator('[data-ib-reply]').click();await opened(r,'the Inbox');
    await page.setViewportSize({width,height:430});await page.waitForFunction(()=>document.querySelector('#send-dialog').getBoundingClientRect().bottom<=430);
    const [c,b]=await page.evaluate(()=>[document.querySelector('#send-ctx'),document.querySelector('#send-body')].map(e=>{const x=e.getBoundingClientRect();return {top:x.top,bottom:x.bottom,h:x.height}}));
    assert.ok(c.h>=60&&b.h>=36&&b.bottom<=430,`keyboard open: ${JSON.stringify([c,b])}`);await shot('keyboard-whatsapp');
    await shut('#send-dialog');await page.setViewportSize({width,height})}
-  {const r=rows.find(x=>x.channel==='telegram');await page.setViewportSize({width,height:420});
-   await list.nth(rows.indexOf(r)).locator('.ib-row').click();await viewer.locator('[data-reply]').waitFor();
-   assert.ok(await viewer.evaluate(d=>d.scrollHeight>d.clientHeight+100),'long enough to scroll');await newest(r);await shot('viewer-newest');
-   const n=await viewer.locator('.convo-say').count();
-   if(await viewer.locator('.convo [data-convo-earlier]').count()){await viewer.evaluate(d=>{d.scrollTop=0});await page.waitForFunction(n=>document.querySelectorAll('#email-dialog .convo-say').length>n,n)}
-   await shut('#email-dialog');await page.setViewportSize({width,height})}
-  // a phone's message is a screen pushed over the list: the whole screen, in from the right, the back arrow at the top
-  // left beside its title; Back (the phone's, the browser's) closes the top one only, the list where it was, a reply's
-  // words kept
+  // a phone's chat is a screen pushed over the list: the whole screen, in from the right, the back arrow at the top left
+  // beside its head; Back (the phone's, the browser's) closes it, the list where it was, its words kept
   if(width<=560){const r=rows.find(x=>x.channel==='whatsapp'),still=()=>page.waitForFunction(()=>!document.getAnimations().some(a=>a.playState==='running'));
-   await page.waitForFunction(()=>document.querySelector('#email-dialog').classList.contains('push-screen'));
    await page.evaluate(()=>scrollTo(0,120));const at=await page.evaluate(()=>[scrollY,location.href,history.state?.layer]);
-   await list.nth(rows.indexOf(r)).locator('.ib-row').click();await viewer.locator('[data-reply]').waitFor();
-   assert.ok(await page.evaluate(()=>getComputedStyle(document.querySelector('#email-dialog')).transitionProperty.includes('translate')),'it slides');
-   await still();const back=viewer.locator('.snooze-heading>button:last-child');
+   await list.nth(rows.indexOf(r)).locator('.ib-row').click();await opened(r,'the Inbox');
+   assert.ok(await page.evaluate(()=>getComputedStyle(document.querySelector('#send-dialog')).transitionProperty.includes('translate')),'it slides');
+   await still();const back=win.locator('.snooze-heading>button:last-child');
    assert.equal(await back.getAttribute('aria-label'),'Back');
-   assert.ok(await page.evaluate(()=>{const d=document.querySelector('#email-dialog').getBoundingClientRect(),b=document.querySelector('#email-dialog .snooze-heading>button:last-child').getBoundingClientRect(),h=document.querySelector('#email-title').getBoundingClientRect();
-    return d.left===0&&d.top===0&&d.width===innerWidth&&d.height===innerHeight&&b.right<=h.left&&b.left<40}),'the whole screen, Back left of the title');
+   assert.ok(await page.evaluate(()=>{const d=document.querySelector('#send-dialog').getBoundingClientRect(),b=document.querySelector('#send-dialog .snooze-heading>button:last-child').getBoundingClientRect(),h=document.querySelector('#send-title').getBoundingClientRect();
+    return d.left===0&&d.top===0&&d.width===innerWidth&&d.height===innerHeight&&b.right<=h.left&&b.left<40}),'the whole screen, Back left of the head');
    await shot('pushed-open');
-   await viewer.locator('[data-reply]').click();await opened(r,'the viewer');await still();
-   assert.equal(await win.locator('.snooze-heading>button:last-child').getAttribute('aria-label'),'Back');
-   await win.locator('#send-body').fill('On my way');await win.locator('#send-body').dispatchEvent('input');
-   await page.goBack();await page.waitForFunction(()=>!document.querySelector('#send-dialog').open);
-   assert.ok(await viewer.evaluate(d=>d.open),'Back closes the reply only');
-   await viewer.locator('[data-reply]').click();
+   await win.locator('#send-body').fill('On my way');await win.locator('#send-body').dispatchEvent('input');await shot('typed-whatsapp');
+   await page.goBack();await page.waitForFunction(()=>!document.querySelector('#send-dialog').open);await still();
+   assert.deepEqual(await page.evaluate(()=>[scrollY,location.href,history.state?.layer]),at,'the list where it was, on the step it was on');await shot('pushed-closed');
+   await list.nth(rows.indexOf(r)).locator('.ib-row').click();
    await page.waitForFunction(()=>document.querySelector('#send-ctx')&&document.querySelector('#send-body').value==='On my way');  // kept
    await win.locator('#send-body').fill('');await win.locator('#send-body').dispatchEvent('input');
-   await win.locator('.snooze-heading>button:last-child').click();await page.waitForFunction(()=>!document.querySelector('#send-dialog').open);
-   await page.goBack();await page.waitForFunction(()=>!document.querySelector('#email-dialog').open);await still();
-   assert.deepEqual(await page.evaluate(()=>[scrollY,location.href,history.state?.layer]),at,'the list where it was, on the step it was on');await shot('pushed-closed');
+   await back.click();await page.waitForFunction(()=>!document.querySelector('#send-dialog').open);
    // without motion it's there at once
-   await page.emulateMedia({reducedMotion:'reduce'});await list.nth(rows.indexOf(r)).locator('.ib-row').click();await viewer.locator('[data-reply]').waitFor();
-   assert.equal(await viewer.evaluate(d=>getComputedStyle(d).translate),'none');await back.click();
-   await page.waitForFunction(()=>!document.querySelector('#email-dialog').open);await page.emulateMedia({reducedMotion:null})}
-  else assert.equal(await viewer.locator('.snooze-heading>button:last-child').getAttribute('aria-label'),'Close email','a computer keeps ×');
+   await page.emulateMedia({reducedMotion:'reduce'});await list.nth(rows.indexOf(r)).locator('.ib-row').click();await win.locator('#send-ctx').waitFor({state:'attached'});
+   assert.equal(await win.evaluate(d=>getComputedStyle(d).translate),'none');await back.click();
+   await page.waitForFunction(()=>!document.querySelector('#send-dialog').open);await page.emulateMedia({reducedMotion:null})}
   // a long chat opens on its newest, and scrolling up reads older ones (as the viewer's Show earlier), what was in view
   // staying put; its box is a chat app's, a line that grows as it's typed in, the conversation taking the rest
   {const r=rows.find(x=>x.channel==='telegram');await list.nth(rows.indexOf(r)).locator('[data-ib-reply]').click();await opened(r,'the Inbox');
@@ -198,9 +221,9 @@ try{
    assert.ok(wrote.length>=2&&wrote.every(x=>/^On .+ wrote:$/.test(x))&&/mila@north\.example/.test(wrote[1]),`quoted: ${wrote}`);
    assert.equal(await ctx.locator('.mail-quote .mail-quote').count(),wrote.length-1,'each older one inside the next');
    assert.ok(await page.evaluate(()=>{const d=document.querySelector('#send-dialog');return getComputedStyle(d).overflowY==='auto'&&d.contains(document.querySelector('#send-thread'))&&document.querySelector('#send-editor').contains(document.querySelector('#send-ctx'))}),'the thread, the page and its quote scroll as one');
-   // Send later in a menu on Send, as Gmail's schedule send
-   if(await page.evaluate(()=>SOURCE_KINDS.sends.email?.send_later)){await win.locator('.snooze-heading .reply-later').click();
-    assert.deepEqual(await win.locator('.reply-menu [role=menuitem]').allInnerTexts(),['Send later']);await shot('email-send-menu');
+   // ⋮ at the top right: Open in Gmail, Send later
+   if(await page.evaluate(()=>SOURCE_KINDS.sends.email?.send_later)){await win.locator('.reply-kebab').click();
+    assert.deepEqual(await win.locator('.reply-menu [role=menuitem]').allInnerTexts(),['Open in Gmail ↗','Send later']);await shot('email-send-menu');
     await page.keyboard.press('Escape');assert.ok(await win.locator('.reply-menu').isHidden()&&await win.evaluate(d=>d.open),'Escape closes the menu only')}
    await win.locator('#send-rich-body').click();await page.keyboard.type('Thanks');
    assert.ok(await win.locator('#send-rich-body').evaluate(e=>!e.classList.contains('reply-blank')),'its words go once it is typed in');
@@ -213,18 +236,27 @@ try{
    await list.nth(rows.indexOf(r)).locator('[data-ib-reply]').click();await opened(r,'the Inbox again').catch(()=>{});
    await page.waitForFunction(()=>/Thanks/.test(document.querySelector('#send-rich-body').textContent));
    await shut('#send-dialog')}
-  // a chat's Send shows once something is typed; Enter sends with a keyboard, Shift+Enter is a new line; kept per chat
+  // a chat's Send is on once something is typed; Enter sends with a keyboard, Shift+Enter is a new line; kept per chat
   {const r=rows.find(x=>x.channel==='whatsapp');await list.nth(rows.indexOf(r)).locator('[data-ib-reply]').click();await opened(r,'the Inbox');
    const box=win.locator('#send-body');await box.click();await page.keyboard.type('See you');
    assert.ok(await page.evaluate(()=>{const a=document.querySelector('#send-draft').getBoundingClientRect(),f=document.querySelector('#send-body').getBoundingClientRect();return a.right<=f.left+1&&a.bottom>=f.top}),'Draft it for me beside the box');
-   assert.ok(await win.locator('.reply-go').isVisible(),'Send once typed in');assert.ok(await page.evaluate(()=>{const f=document.querySelector('#send-body').getBoundingClientRect(),g=document.querySelector('.reply-go').getBoundingClientRect(),e=document.querySelector('#send-editor').getBoundingClientRect(),a=document.querySelector('#send-draft').getBoundingClientRect(),m=document.querySelector('.reply-later')?.getBoundingClientRect().width||0;return f.width>e.width-g.width-a.width-m-40}),'the field takes the width between the sparkle and Send');await shot('chat-typed');
+   assert.ok(await win.locator('.reply-go').isEnabled(),'Send once typed in');assert.ok(await page.evaluate(()=>{const f=document.querySelector('#send-body').getBoundingClientRect(),g=document.querySelector('.reply-go').getBoundingClientRect(),e=document.querySelector('#send-editor').getBoundingClientRect(),a=document.querySelector('#send-draft').getBoundingClientRect(),m=document.querySelector('.reply-later')?.getBoundingClientRect().width||0;return f.width>e.width-g.width-a.width-m-40}),'the field takes the width between the sparkle and Send');await shot('chat-typed');
    await page.keyboard.press('Shift+Enter');await page.keyboard.type('at 8');assert.equal(await box.inputValue(),'See you\nat 8');
    sends=[];await page.keyboard.press('Enter');await page.waitForFunction(()=>/Held in this test/.test(document.querySelector('#send-error').textContent));
    assert.equal(sends[0].body,'See you\nat 8');
    await shut('#send-dialog');await list.nth(rows.indexOf(r)).locator('[data-ib-reply]').click();
    await page.waitForFunction(()=>document.querySelector('#send-body').value==='See you\nat 8');await shut('#send-dialog')}
+  noReply=true;await page.evaluate(()=>originals.clear());
+  for(const c of ['email','whatsapp']){const r=rows.find(x=>x.channel===c);await page.evaluate(id=>openEvent(String(id),''),r.id);
+   await viewer.locator('.reply-kebab').waitFor();
+   assert.ok(await page.evaluate(()=>![...document.querySelectorAll('#email-content :is(.convo-source,.email-open)')].some(e=>e.checkVisibility())),`${c}: no Open in in the viewer's thread`);
+   assert.ok(await page.evaluate(()=>!document.querySelector('#email-dialog .snooze-heading button:focus-visible')),`${c}: no ring on open`);
+   await viewer.locator('.reply-kebab').click();
+   assert.deepEqual(await viewer.locator('.reply-menu [role=menuitem]').evaluateAll(a=>a.map(x=>[x.textContent.trim(),x.getAttribute('href')])),[[OPEN[c][1],OPEN[c][0]]],`${c}: the viewer's ⋮`);
+   await shot(`viewer-menu-${c}`);await page.keyboard.press('Escape');await shut('#email-dialog')}
+  noReply=false;await page.evaluate(()=>originals.clear());
   // when the window can't open, it says why in the window itself, over the viewer (a toast would sit behind it)
-  {await list.nth(0).locator('.ib-row').click();const b=viewer.locator('[data-reply]');await b.waitFor();refuse=true;await b.click();
+  {const r=rows.find(x=>x.channel==='email');refuse=true;await page.evaluate(id=>openEvent(String(id),''),r.id);
    await page.waitForFunction(()=>document.querySelector('#send-dialog').open&&/can’t be answered/.test(document.querySelector('#send-error').textContent));
    assert.ok(await win.locator('#send-editor').isHidden()&&await win.locator('#send-confirm').isHidden(),'nothing to write or send');
    assert.equal(await win.locator('#send-cancel').innerText(),'Close');
@@ -232,6 +264,17 @@ try{
    await shot('reply-error');refuse=false;await shut('#send-dialog');await shut('#email-dialog')}
   await context.close();
  }
+ {const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,locale:'en-US',timezoneId:'UTC'});
+  await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
+  const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
+  await page.goto(`http://127.0.0.1:${server.address().port}/`);
+  await page.waitForFunction(()=>typeof state!=='undefined'&&state&&!document.querySelector('#tab-inbox').hidden);
+  await page.evaluate(()=>document.querySelector('#tab-inbox').click());
+  const r=rows.find(x=>x.channel==='whatsapp'),row=page.locator('#conversations .ib-row').nth(rows.indexOf(r));await row.tap();
+  await page.locator('#send-ctx .convo-say').first().waitFor();await page.locator('.reply-menu').waitFor({state:'attached'});
+  assert.notEqual(await page.evaluate(()=>document.activeElement?.id),'send-body','a phone: no keyboard till the box is tapped');
+  await page.locator('#send-body').tap();assert.equal(await page.evaluate(()=>document.activeElement?.id),'send-body','a tap focuses it');
+  await context.close()}
  assert.deepEqual(errors,[]);assert.deepEqual(posted,[],'opening a window changes nothing');
  console.log('reply channels dashboard ok');
 }finally{await browser?.close();server.close()}

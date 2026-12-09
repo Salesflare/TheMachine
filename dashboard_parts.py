@@ -59,6 +59,8 @@ LAZY = {
     'replybox': ('events-reply-box.css', 'events-reply-box.js'),  # the reply window's box as a chat app's, "Message" in it
     # the reply window past its box: its title's mark, a small Draft it for me, Send later on Send, an email's thread
     'replymore': ('events-reply-more.css', 'events-reply-more.js'),
+    # a chat opened as a chat app's, from everywhere, and the reply window shown whole at once: its head and pill
+    'replychat': ('events-reply-chat.css', 'events-reply-chat.js'),
     'pushed': ('events-pushed.css', 'events-pushed.js'),  # a phone's message and reply window as a screen pushed over the list
     'msgview': ('events-message.css', 'events-message.js'),
     'rx': ('events-reactions.css', 'events-reactions.js'),  # reactions on messages; not in 'msgview', which is at its budget
@@ -137,12 +139,13 @@ LAZY_WITH = {
     'obsidian': ('connections',),  # the same
     'liwelcome': ('connections',),  # the same
     'kept': ('compose', 'followups'),  # only while their dialogs are open
-    'replywin': ('compose',),  # openReply waits for it
+    'replywin': ('compose', 'msgview'),  # openReply waits for it; replyBar runs in the viewer, which has msgview
     'replyctx': ('compose',),  # replyContext draws only into openReply's open window (replyFail uses none of compose's)
     'ibsplit': ('inbox',),  # loaded by inboxView, it reads the Inbox's rows and filters
     'ibfresh': ('inbox',),  # the same
     'replybox': ('compose', 'msgview'),  # replyContext loads msgview with it, into openReply's open window
-    'replymore': ('compose', 'msgview'),  # replyBox loads it, into openReply's open window
+    'replymore': ('compose', 'msgview', 'replychat'),  # replyBox loads it, into openReply's open window (which loaded replychat first)
+    'replychat': ('compose',),  # replyAsk and replyChat only in openReply's window
     'keptbox': ('kept', 'newtodo'),  # waits for Kept; New to-do's chips only for its own box
     'backup': ('settings',),  # an EXPORT_OPTIONS entry: Settings, Export asks for it
     'restored': ('backup', 'settings'),  # asked for by Settings, Export once the backup part is in; wraps its EXPORT_OPTIONS entry
