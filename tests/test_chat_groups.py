@@ -290,7 +290,7 @@ class Groups(unittest.TestCase):
         self.assertNotIn('group', one)
         self.assertNotIn('head', self.info('d1'))
         with self.store.connect() as db:
-            self.assertEqual(chat_groups.due(db, 'wa', 'whatsapp.message', TOMORROW), [GROUP])
+            self.assertEqual(chat_groups.due(db, 'wa', 'whatsapp', TOMORROW), [GROUP])
 
     def test_with_members_merges_the_list_after_the_writers_by_name(self):
         views = [{'event_id': None, 'from': 'Zoe Park'}, {'event_id': None, 'from': 'You'}, {'event_id': None, 'from': 'Abe Lund'}]

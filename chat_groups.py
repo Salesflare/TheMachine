@@ -31,18 +31,18 @@ PASS_GAP = 600  # seconds between two passes of one account, in this process
 _passes = {}  # (kind, account id) -> when its last pass started (monotonic)
 SCHEMA = ('CREATE TABLE IF NOT EXISTS chat_groups(account_id TEXT NOT NULL,chat_id TEXT NOT NULL,checked_at TEXT NOT NULL,'
           'members TEXT,photo_key TEXT,photo_type TEXT,photo BLOB,PRIMARY KEY(account_id,chat_id))')
-# The groups of an account with a recent message, newest first, by each kind's chat key (fixed statements: no column
+# The groups of an account with a recent message, newest first, by each service's chat key (fixed statements: no column
 # name is ever built into SQL).
 RECENT = {
-    'whatsapp.message': "SELECT json_extract(metadata,'$.chat_id'),max(occurred_at) FROM events WHERE account_id=? AND kind='whatsapp.message' "
+    'whatsapp': "SELECT json_extract(metadata,'$.chat_id'),max(occurred_at) FROM events WHERE account_id=? AND kind='whatsapp.message' "
                         "AND deleted=0 AND occurred_at>=? AND json_extract(metadata,'$.chat_id') LIKE '%@g.us' GROUP BY 1 ORDER BY 2 DESC",
-    'telegram.message': "SELECT json_extract(metadata,'$.chat_id'),max(occurred_at) FROM events WHERE account_id=? AND kind='telegram.message' "
+    'telegram': "SELECT json_extract(metadata,'$.chat_id'),max(occurred_at) FROM events WHERE account_id=? AND kind='telegram.message' "
                         "AND deleted=0 AND occurred_at>=? AND json_extract(metadata,'$.chat_id') LIKE '-%' GROUP BY 1 ORDER BY 2 DESC",
-    'slack.message': "SELECT json_extract(metadata,'$.channel_id'),max(occurred_at) FROM events WHERE account_id=? AND kind='slack.message' "
+    'slack': "SELECT json_extract(metadata,'$.channel_id'),max(occurred_at) FROM events WHERE account_id=? AND kind='slack.message' "
                      "AND deleted=0 AND occurred_at>=? AND json_extract(metadata,'$.channel_id') NOT LIKE 'D%' GROUP BY 1 ORDER BY 2 DESC",
 }
-GROUP_ID = {'whatsapp.message': re.compile(r'[0-9]{5,25}(?:-[0-9]{5,15})?@g\.us'), 'telegram.message': re.compile(r'-[0-9]{1,20}'),
-            'slack.message': re.compile(r'[CG][A-Z0-9]{6,20}')}
+GROUP_ID = {'whatsapp': re.compile(r'[0-9]{5,25}(?:-[0-9]{5,15})?@g\.us'), 'telegram': re.compile(r'-[0-9]{1,20}'),
+            'slack': re.compile(r'[CG][A-Z0-9]{6,20}')}
 WHATSAPP_MEMBER = re.compile(r'([0-9]{5,20})(?::[0-9]+)?@(s\.whatsapp\.net|lid)')
 
 
@@ -56,7 +56,7 @@ def key(account_id, chat_id):
     return enrichment.photo_key(f'group:{account_id}:{chat_id}')
 
 
-def due(db, account_id, kind, now):
+def due(db, account_id, service, now):
     """The account's groups to ask now: a message in the last RECENT_DAYS, none asked in the last CHECK_DAYS, newest
     first, at most PER_PASS."""
     ensure(db)
@@ -64,8 +64,8 @@ def due(db, account_id, kind, now):
     since, again = ((stamp - dt.timedelta(days=d)).isoformat() for d in (RECENT_DAYS, CHECK_DAYS))
     checked = {r[0]: r[1] for r in db.execute('SELECT chat_id,checked_at FROM chat_groups WHERE account_id=?', (account_id,))}
     found = []
-    for chat, _ in db.execute(RECENT[kind], (account_id, since)).fetchall():
-        if GROUP_ID[kind].fullmatch(str(chat or '')) and checked.get(chat, '') <= again:
+    for chat, _ in db.execute(RECENT[service], (account_id, since)).fetchall():
+        if GROUP_ID[service].fullmatch(str(chat or '')) and checked.get(chat, '') <= again:
             found.append(chat)
     return found[:PER_PASS]
 
@@ -193,7 +193,7 @@ def refresh_whatsapp(store, config, account, source, now):
     local). A group wacli has no list for keeps what was kept. Returns how many groups were asked."""
     from sources import SourceError  # noqa: PLC0415
     with store.connect() as db:
-        groups = due(db, account['id'], 'whatsapp.message', now)
+        groups = due(db, account['id'], 'whatsapp', now)
     for chat in groups:
         try:
             rows = source.read(['groups', 'participants', 'list', '--jid', chat])
@@ -222,7 +222,7 @@ def refresh_telegram(store, config, account, source, now):
     waits in the mirror's store; a later pass takes the answer. Returns how many groups were answered."""
     from sources import SourceError  # noqa: PLC0415
     with store.connect() as db:
-        groups, owner = due(db, account['id'], 'telegram.message', now), owner_check(config, db)
+        groups, owner = due(db, account['id'], 'telegram', now), owner_check(config, db)
     answered = 0
     for chat in groups:
         try:
@@ -255,7 +255,7 @@ def refresh_slack(store, config, account, source, now):
     from machine.sources.slack import slack_refused  # noqa: PLC0415
     from sources import SourceError  # noqa: PLC0415
     with store.connect() as db:
-        groups, owner = due(db, account['id'], 'slack.message', now), owner_check(config, db)
+        groups, owner = due(db, account['id'], 'slack', now), owner_check(config, db)
     asked = 0
     for channel in groups:
         try:
