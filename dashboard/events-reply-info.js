@@ -18,7 +18,9 @@ async function convInfo(s){let d=$('#conv-info');
  if(!d){d=make('dialog',{id:'conv-info','aria-label':t('Conversation info')});document.body.append(d);pushed(d);
   d.addEventListener('click',e=>{if(e.target===d||e.target.closest('[data-ci-close]'))d.close();const b=e.target.closest('[data-ci-done]');if(b){b.hidden=true;b.nextSibling.hidden=false}});
   d.addEventListener('close',()=>d.open||$('#conversations')?.classList.remove('ci-side'));$('#send-dialog').addEventListener('close',()=>d.close());
-  addEventListener('keydown',e=>{if(e.key==='Escape'&&d.open&&!d.matches(':modal')){e.stopImmediatePropagation();d.close()}},true)}
+  // Escape closes the side pane (ci-pane: shown, not modal) before the window under it; not asked with the modal
+  // pseudo-class, an older browser rejects that (tests/test_dashboard_compat.py)
+  addEventListener('keydown',e=>{if(e.key==='Escape'&&d.open&&d.matches('.ci-pane')){e.stopImmediatePropagation();d.close()}},true)}
  const c=$('#send-dialog').closest('#conversations'),side=!!c&&!PHONE.matches;
  setHTML(d,html`<div class="snooze-heading"><h2>${t('Conversation info')}</h2><button type="button" data-ci-close aria-label="${t('Close')}">×</button></div><div class="ci-body" aria-busy="true"></div>`);
  if(d.open)d.close();d.classList.toggle('ci-pane',side);c?.classList.toggle('ci-side',side);side?d.show():d.showModal();const x=await sharePost('message_info',{event:s.event}).catch(e=>(errCaught(e),{}));

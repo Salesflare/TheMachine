@@ -11,7 +11,7 @@
 //   replyMail) or in its Conversation info (events-reply-info.js) opens its page, as the Graph's own links and a
 //   to-do's do, a screen of its own, at any width. The windows close; Back opens the reply again over the page it was
 //   on (the Inbox side by side, #conversations/<message>, does that itself by its address).
-addEventListener('click',e=>{const a=e.target.closest('dialog[open] :is([href^="#graph/"],[href^="#card="])');if(!a||!$('#send-dialog').open||e.ctrlKey||e.metaKey)return;e.preventDefault();
+addEventListener('click',e=>{const a=e.target.closest('dialog[open] [href^="#graph/"],dialog[open] [href^="#card="]');if(!a||!$('#send-dialog').open||e.ctrlKey||e.metaKey)return;e.preventDefault();
  /^#conversations\//.test(location.hash)||history.replaceState({reopen:sendDraft.event,tab:$('main>section:not([hidden])').id},'');
  for(const d of document.querySelectorAll('dialog[open]'))d.close();location.hash=a.hash});
 // The line under the window's head (a button by its role, replyHead): Conversation info (events-reply-info.js)

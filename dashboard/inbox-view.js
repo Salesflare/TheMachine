@@ -42,3 +42,5 @@ document.addEventListener('change',e=>{if(e.target.matches('#conversations .ib-c
 // with Reply under it; nothing goes out until Send
 document.addEventListener('click',e=>{const row=e.target.closest('#conversations [data-ib-event]');if(!row)return;
  if('ibReply' in row.dataset)lazyRun('replywin',()=>openReply(+row.dataset.ibEvent));else openEvent(row.dataset.ibEvent,row.querySelector('.ib-what')?.textContent.trim()||'')});
+// m-ib while the Inbox's list shows: the page's footer drops its line there (a page mark, shell-core.js pageMarks)
+PAGE_MARKS.push(['m-ib','#conversations:not([hidden]) #ib-list']);pageMarks();
