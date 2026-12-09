@@ -81,6 +81,30 @@ class TodoChanges(Base):
         self.assertEqual(self.undo(), {'undone': True})
         self.assertEqual((self.row(self.work_card)['status'], self.row(self.work_card)['snoozed_until']), ('snoozed', LATER))
 
+    def test_undo_of_an_older_snooze_never_undoes_a_newer_time(self):
+        _, tokens = self.signed_in('draft')
+        self.assertFalse(self.tool(tokens['access_token'], 'snooze_todo', id=self.work_card, until=SOON)[0])
+        self.assertFalse(self.tool(tokens['access_token'], 'snooze_todo', id=self.work_card, until=LATER)[0])  # no status move
+        first = [x['undo'] for x in self.lines() if 'undo' in x][-1]
+        with self.assertRaises(ValueError) as said:
+            self.app.action('ai_undo', {'id': first['id']}, owner_dashboard=True)
+        self.assertIn('changed again', str(said.exception))
+        self.assertEqual((self.row(self.work_card)['status'], self.row(self.work_card)['snoozed_until']), ('snoozed', LATER))
+
+    def test_dismiss_says_done_when_its_reason_made_it_done(self):
+        _, tokens = self.signed_in('draft')
+        error, out = self.tool(tokens['access_token'], 'dismiss_todo', id=self.work_card, reason='I already did it')
+        self.assertFalse(error, out)
+        self.assertEqual((out['status'], self.row(self.work_card)['status']), ('done', 'completed'))
+
+    def test_rename_back_to_its_suggested_title_still_names_the_ai(self):
+        _, tokens = self.signed_in('draft')
+        suggested = self.row(self.work_card)['title']
+        self.tool(tokens['access_token'], 'rename_todo', id=self.work_card, title='From the AI')
+        self.assertFalse(self.tool(tokens['access_token'], 'rename_todo', id=self.work_card, title=suggested)[0])
+        self.assertEqual(self.last(self.work_card)['choice'], 'rename_reset')
+        self.assertEqual(self.chat_events(self.work_card).count('Renamed in Claude'), 2)
+
     def test_snooze_refuses_a_bad_time_and_changes_nothing(self):
         _, tokens = self.signed_in('draft')
         for args in ({'until': '2000-01-01'}, {'option': 'forever'}, {'until': SOON, 'option': '2h'}):

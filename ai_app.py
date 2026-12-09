@@ -944,9 +944,7 @@ class AiApp:
         decision = {'suggestion_id': str(args.get('id') or ''), 'choice': 'snooze', 'feedback': ''}
         decision.update({'snoozed_until': until} if until else {'snooze_option': option or 'tomorrow'})
         r, write = self.ai_decide(connection, 'snooze_todo', decision)
-        with self.store.connect() as db:
-            back = db.execute('SELECT snoozed_until FROM suggestions WHERE id=?', (r['id'],)).fetchone()[0]
-        return {'id': r['id'], 'status': 'snoozed', 'until': back, 'link': self.ai_link(r['id']),
+        return {'id': r['id'], 'status': 'snoozed', 'until': r['until'], 'link': self.ai_link(r['id']),
                 'note': 'Snoozed. It comes back on the list then, and the owner can undo it.'}, i18n.t('“{}”', r['title'][:80]), write, ai_access.LOGGED
 
     def ai_tool_dismiss_todo(self, connection, args):
@@ -957,8 +955,10 @@ class AiApp:
         if len(reason) > 300:
             raise ValueError('Keep the reason under 300 characters')
         r, write = self.ai_decide(connection, 'dismiss_todo', {'suggestion_id': str(args.get('id') or ''), 'choice': 'reject', 'feedback': reason})
-        return {'id': r['id'], 'status': 'dismissed', 'link': self.ai_link(r['id']),
-                'note': 'Marked not needed. The owner sees it in The Machine and can undo it for 5 minutes.'}, \
+        done = r['saved'] == todo_states.COMPLETED  # the reason said the owner did it already: Done, as on the dashboard
+        return {'id': r['id'], 'status': 'done' if done else 'dismissed', 'link': self.ai_link(r['id']),
+                'note': ('Marked done, as the reason says it was done already.' if done else 'Marked not needed.')
+                + ' The owner sees it in The Machine and can undo it for 5 minutes.'}, \
             i18n.t('“{}”', r['title'][:80]), write, ai_access.LOGGED
 
     def ai_decide(self, connection, tool, args):
@@ -993,16 +993,21 @@ class AiApp:
             move = db.execute('SELECT max(id) FROM todo_moves WHERE suggestion_id=? AND to_status=?', (found['todo']['id'], result.get('status'))).fetchone()[0]
             if result.get('duplicate') or not move:
                 raise ValueError('That to-do is done already')
-            found['write'] = self.ai_done_line(db, connection, tool, found['todo'], decision, move)
+            # what it saved: a snooze's time (a new time on a snoozed one is no move, so Undo checks the time too) and the
+            # status (a reason saying it is done already makes Not needed Done, Store._decide)
+            now = db.execute('SELECT status,snoozed_until FROM suggestions WHERE id=?', (found['todo']['id'],)).fetchone()
+            found.update(status=now['status'], until=now['snoozed_until'])
+            found['write'] = self.ai_done_line(db, connection, tool, found['todo'], decision, move, until=now['snoozed_until'])
         self.decide_action('decide', {**args, 'decision_id': decision}, ai=connection['id'], check=check, then=then)
-        return found['todo'], found['write']
+        return {**found['todo'], 'saved': found['status'], 'until': found['until']}, found['write']
 
-    def ai_done_line(self, db, connection, tool, r, decision, move=None, before=None, after=None):
-        """A to-do change's Undo (ai_writes: a decision bound to its move, or a rename's titles) and its Activity line
-        linked to it, in the change's own transaction: a to-do never changes by an AI with no line or Undo in Activity."""
+    def ai_done_line(self, db, connection, tool, r, decision, move=None, before=None, after=None, until=None):
+        """A to-do change's Undo (ai_writes: a decision bound to its move and the snooze time it saved, or a rename's
+        titles) and its Activity line linked to it, in the change's own transaction: a to-do never changes by an AI with
+        no line or Undo in Activity."""
         before = before or {'status': r['status'], 'snoozed_until': r['snoozed_until']}
         write = ai_access.note_write(db, connection['id'], tool, r['id'], [
-            {'part': 'todo', 'before': before, 'after': after or {'decision': decision, 'move': move}}])
+            {'part': 'todo', 'before': before, 'after': after or {'decision': decision, 'move': move, 'until': until}}])
         ai_access.log(db, connection['id'], tool, 'ok', i18n.t('“{}”', r['title'][:80]), write=write, todo=r['id'])
         ai_access.used(db, connection['id'])
         return write
@@ -1511,7 +1516,9 @@ class AiApp:
             def check(db):  # in the decision's own transaction: still this change's move, and a second Undo can't reopen twice
                 saved = usable(db)
                 last = db.execute('SELECT max(id) FROM todo_moves WHERE suggestion_id=?', (saved['node_id'],)).fetchone()[0]
-                if not last or last != saved['changes'][0]['after'].get('move'):
+                after = saved['changes'][0]['after']
+                until = db.execute('SELECT snoozed_until FROM suggestions WHERE id=?', (saved['node_id'],)).fetchone()[0]
+                if not last or last != after.get('move') or (saved['tool'] == 'snooze_todo' and until != after.get('until')):
                     raise OwnerError(changed)
                 ai_access.mark_undone(db, saved['id'])
             self.decide_action('decide', {'suggestion_id': done['node_id'], 'choice': choice, 'feedback': '', 'snoozed_until': again,

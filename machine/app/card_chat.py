@@ -405,7 +405,7 @@ class CardChatApp:
                             else i18n.t('Marked not needed from a connected AI: {}', note) if note else i18n.t('Marked not needed from a connected AI'))
                 elif r['choice'] == 'snooze':
                     text = i18n.t('Snoozed from {}', who) if who else i18n.t('Snoozed from a connected AI')
-                elif r['choice'] == 'rename':
+                elif r['choice'] in ('rename', 'rename_reset'):  # back to its suggested title is a rename too (rename_in)
                     text = i18n.t('Renamed in {}', who) if who else i18n.t('Renamed by a connected AI')  # "Renamed from Claude" reads as its old title
                 else:
                     continue
