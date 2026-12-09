@@ -154,7 +154,7 @@ A chat (Slack, WhatsApp, Telegram, Intercom…) reads as one conversation, oldes
 
 A message opens the same way from search, the Graph, Ask's answers or the last check, marked "This message" (or "New messages").
 
-**Open in Gmail**, in the **⋮** menu at the top, opens the email in the Gmail account it came to. On Android it opens in the Gmail app when you have it.
+**Open in Gmail**, in the **⋮** menu at the top right right, opens the email in the Gmail account it came to. On Android it opens in the Gmail app when you have it.
 
 An email's **Details** show only what its header doesn't, like full Cc addresses, Bcc or a different reply address; with nothing to add there are none.
 

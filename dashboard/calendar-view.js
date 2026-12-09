@@ -362,7 +362,7 @@ function calView(m){const [a,b0]=calTimes(m),b=isNaN(b0)||b0<=a?new Date(a.getTi
   m.files?html`<div><dt>${t('Files')}</dt><dd class="cal-v-with">${m.files.map(f=>html`<a class="cal-v-link" href="${safeHref(f.url)}" target="_blank" rel="noopener noreferrer">${f.title}</a>`)}</dd></div>`:''}${
   todo?html`<div><dt>${t('To-do')}</dt><dd><a class="cal-v-link cal-v-todo" href="#chat=${todo.id}" data-cal-todo="${todo.id}" translate="no">${todo.title}</a></dd></div>`:''}`);
  const open=$('#cal-v-open');open.hidden=!m.url;if(m.url){const k=calOpenLabel(m.url,m.account_id);open.href=m.url;open.textContent=t(k);  // its app's mark beside it, in the ⋮ (events-viewer.js)
-  open.className='cal-f-open read-original';open.classList.add(/Google/.test(k)?'via-gcal':/Outlook/.test(k)?'via-outlook_calendar':'via-cal')}
+  open.className='cal-f-open';open.classList.add(/Google/.test(k)?'via-gcal':/Outlook/.test(k)?'via-outlook_calendar':'via-cal')}
  $('#cal-v-orig').onclick=()=>openOriginal(m.id,m.title,true);
  calNotesOpen(m);if(!$('#cal-view').open)$('#cal-view').showModal();calNotesFit()}
 // A meeting's two records (meeting_notes.py): Notes (a summary, decisions, action items) first and open, then its
