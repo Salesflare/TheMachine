@@ -667,7 +667,8 @@ jobs:
           mkdir "$at"
           curl -sSfL -o "$at/client.zip" https://api.nuget.org/v3-flatcontainer/microsoft.artifactsigning.client/1.0.151/microsoft.artifactsigning.client.1.0.151.nupkg
           echo "$PACKAGE *$at/client.zip" | sha256sum -c -
-          unzip -q "$at/client.zip" -d "$at/client"
+          # 7z, as the step below uses: the runner image has no unzip, and Git bash's tar is GNU tar, which reads no zip
+          7z x -y -o"$at/client" "$at/client.zip" > /dev/null
           jq -n --arg profile "$PROFILE" --arg account "$ACCOUNT" --arg endpoint "$ENDPOINT" '{Endpoint: $endpoint, CodeSigningAccountName: $account, CertificateProfileName: $profile}' > "$at/metadata.json"
           echo "SIGN_DLIB=$(cygpath -w "$at/client/bin/x64/Azure.CodeSigning.Dlib.dll")" >> "$GITHUB_ENV"
           echo "SIGN_METADATA=$(cygpath -w "$at/metadata.json")" >> "$GITHUB_ENV"
