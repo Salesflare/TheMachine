@@ -110,7 +110,7 @@ const listShown={};const clipHTML=(id,rows,empty,n=3)=>{const k=listShown[id]||n
 const clipRows=(items,draw)=>({items,draw});
 const clipNodes=(id,rows,empty,n=3)=>{const k=listShown[id]||n,shown=rows.draw?rows.items.slice(0,k).map(rows.draw):rows.slice(0,k);rows=rows.items||rows;return rows.length?[...shown,...rows.length>k?[make('button',{type:'button',class:'quiet more-rows','data-more':id,'data-shown':k},`Show ${Math.min(10,rows.length-k)} more`)]:[]]:empty()};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-more]');if(!b)return;listShown[b.dataset.more]=(Number(b.dataset.shown)||listShown[b.dataset.more]||3)+10;render()});
-document.addEventListener('click',async e=>{const b=e.target.closest('[data-promise]');if(!b)return;b.disabled=true;const m=b.closest('details');if(m)m.open=false;try{await sharePost('promise_close',{id:Number(b.dataset.promise),status:b.dataset.close});toast(b.dataset.close==='kept'?t('Marked done.'):t('Closed: not happening.'));refresh()}catch(err){errCaught(err);b.disabled=false;toast(err.message,true)}});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-promise]');if(b)lazyRun('promiseclose',()=>promiseClose(b))})  // todos-promise-close.js
 // Do it (the owner's promise) or Nudge (theirs) in a promise's ⋯: its to-do now, prepared (a nudge: a short follow-up
 // to send), or the one it has already. Do it, and either on a promise that is a to-do already ("Open its to-do"), open
 // that to-do's chat. A new Nudge stays on the list, so the owner goes on through their promises: a toast says it is on its

@@ -10,6 +10,7 @@ it). With the connection's Messages on: its messages, read-only
 docs/ai-connections.md has the design; ai_access.py the sign-in, the checks and the log."""
 from __future__ import annotations
 
+import contextlib
 import datetime as dt
 import json
 import logging
@@ -38,7 +39,10 @@ import next_actions
 import notify
 import pairing
 import person_summary
+import project_about
+import routines
 import shared_graph
+import todo_areas
 from machine import todo_states
 from machine.app import ask_memory
 from machine.cards import looks_done, todo_state
@@ -60,7 +64,8 @@ SHARED_ADDRESS = f'https://{MCP_DOMAIN}/mcp'  # the official app's one address f
 NAME = re.compile(r'[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?')
 REACH_FRESH = 60  # seconds the account's answer about this Machine's name is kept
 # What a connected AI may change in a record's details: never Work or Personal (side), the name, merges or sharing
-AI_DETAILS = {'person': ('title', 'location', 'linkedin_url', 'notes'), 'org': tuple(graph.ORG_FIELDS)}
+AI_DETAILS = {'person': ('title', 'location', 'linkedin_url', 'notes'), 'org': tuple(graph.ORG_FIELDS), 'project': ('about',)}
+RECORD_KINDS = tuple(AI_DETAILS)  # what update_record changes; the other Graph writes are about people and organizations
 AI_SORTS = ('fact', 'preference', 'commitment', 'event')
 # Messages: the kinds an AI may read (follow_ups.MESSAGE_KINDS: mail, chats, DMs), how much, and what stays out
 CHANNEL_KINDS = follow_ups.READ_CHANNELS
@@ -1030,6 +1035,138 @@ class AiApp:
         return {'id': r['id'], 'title': done['title'], 'link': self.ai_link(r['id']),
                 'note': 'Renamed. The owner sees it in The Machine and can undo it.'}, i18n.t('“{}”', done['title'][:80]), write, ai_access.LOGGED
 
+    def ai_tool_move_todo(self, connection, args):
+        """The owner's own Move between Work and Personal (Store.move_card), asked through a connected AI. Only a
+        connection that sees both (one kept to an area never moves a to-do out of it or into it), and with Messages on
+        never into Work, which shares it with the owner's team: what it read may have steered it. With several
+        companies the owner picks which, in the app. Its row the AI's (source ai:<connection>), its chat "Moved to Work
+        in <AI>"; Undo in Activity is the move's own Undo."""
+        area = args.get('area')
+        if area not in ('work', 'personal'):
+            raise ValueError('area is work or personal')
+        if area == 'work' and connection.get('messages'):
+            raise ValueError('Messages is on for this connection, so the owner moves a to-do into Work in The Machine.')
+        firms = [x['id'] for x in todo_areas.areas(self.config.get('accounts', [])) if x['id'] != todo_areas.PERSONAL]
+        if area == 'work' and len(firms) != 1:
+            raise ValueError('The owner has no Work area' if not firms else 'The owner has several Work areas: they pick one in The Machine.')
+        target = firms[0] if area == 'work' else todo_areas.PERSONAL
+        decision, found = 'ai-move:' + uuid.uuid4().hex, {}
+
+        def check(db):
+            ids, want = self.ai_accounts(ai_access.held(db, connection), None)
+            if want is not None:
+                raise ValueError('This connection sees only Work or only Personal, so it cannot move to-dos between them')
+            found['todo'] = self.ai_todo_row(db, args.get('id'), ids, want, refuse=True)
+
+        def then(db, out):
+            r = found['todo']
+            found['write'] = self.ai_done_line(db, connection, 'move_todo', r, decision, before={'area': r['area'], 'account_ids': r['account_ids']},
+                                               after={'decision': decision, 'area': out['area']})
+        out = self.store.move_card(str(args.get('id') or ''), target, decision, 'ai:' + connection['id'], check=check, then=then)
+        r = found['todo']
+        return {'id': r['id'], 'area': area, 'label': out['label'], 'link': self.ai_link(r['id']),
+                'note': 'Moved. The owner sees it in The Machine and can undo it.'}, i18n.t('“{}”', r['title'][:80]), found['write'], ai_access.LOGGED
+
+    # ------------------------------------------------------------------ promises and routines, as the owner's own lists
+
+    def ai_promise(self, connection, promise_id, close):
+        """The promise a change is about, as list_promises has it, when this connection may see it: still open, and
+        for a close not a to-do yet (that one closes on its to-do). One outside its area is refused and logged."""
+        _, want = self.ai_accounts(connection, None)
+        p = next((p for p in self.store.promises() if str(p['id']) == str(promise_id)), None)
+        if not p:
+            raise ValueError('No such promise here')
+        if not self.ai_promise_ok(p, want):
+            raise ai_access.Refused('No such promise here', i18n.t('Refused: outside this connection’s area'))
+        if p['state'] == 'card' and close:
+            raise ValueError(f"That promise is a to-do now: mark_done or dismiss_todo on to-do {p['suggestion_id']}")
+        if p['state'] not in ('open', 'card'):
+            raise ValueError('That promise is closed already')
+        return p
+
+    def ai_tool_close_promise(self, connection, args):
+        """Done or Not needed on the owner's Promises list (Store.update_promise_in), asked through a connected AI: the
+        change and its note are the AI's (change_log, promise_log 'ai:<connection>', so it never counts as the owner's
+        own Not needed). Undo in Activity opens it again with the note it had (Store.reopen_promise)."""
+        outcome = args.get('outcome')
+        if outcome not in ('kept', 'dropped'):
+            raise ValueError('outcome is kept or dropped')
+        note = ' '.join(str(args.get('note') or '').split())
+        if len(note) > 200:
+            raise ValueError('Keep the note under 200 characters')
+        p = self.ai_promise(connection, args.get('id'), close=True)
+        with self.store.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            ai_access.held(db, connection)
+            done = self.store.update_promise_in(db, {'id': p['id'], 'status': outcome, 'reason': note or '{} ({})'.format(
+                'Done' if outcome == 'kept' else 'Not needed', connection['name'])}, source='ai:' + connection['id'])
+            write = ai_access.note_write(db, connection['id'], 'close_promise', str(p['id']), [
+                {'part': 'promise', 'before': {'status': 'open', 'note': done['note_before']}, 'after': {'status': outcome}}])
+        return {'id': p['id'], 'status': outcome, 'note': 'Closed. The owner sees it in The Machine and can undo it.'}, \
+            i18n.t('“{}”', p['what'][:80]), write
+
+    def ai_tool_move_promise_due(self, connection, args):
+        """Move date on the owner's Promises list (Store.update_promise_in), asked through a connected AI: a to-do it
+        became moves with it. Only one with a date (Undo puts that date back)."""
+        try:
+            due = dt.date.fromisoformat(str(args.get('due') or '')[:10]).isoformat()
+        except ValueError:
+            raise ValueError('due is YYYY-MM-DD') from None
+        p = self.ai_promise(connection, args.get('id'), close=False)
+        if not p['due']:
+            raise ValueError('That promise has no date. The owner gives it one in The Machine.')
+        if p['due'] == due:
+            raise ValueError('That is its date already')
+        with self.store.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            ai_access.held(db, connection)
+            self.store.update_promise_in(db, {'id': p['id'], 'due': due}, self.config.get('digest_at', '08:30'), 'ai:' + connection['id'])
+            write = ai_access.note_write(db, connection['id'], 'move_promise_due', str(p['id']), [
+                {'part': 'promise_due', 'before': {'due': p['due']}, 'after': {'due': due}}])
+        return {'id': p['id'], 'due': due, 'note': 'Moved. The owner sees it in The Machine and can undo it.'}, \
+            i18n.t('“{}”: {}', p['what'][:80], due), write
+
+    def ai_routine(self, db, connection, routine_id):
+        """One of the owner's routines (on or paused) this connection may see: its Work or Personal side."""
+        _, want = self.ai_accounts(ai_access.held(db, connection), None)
+        row = db.execute("SELECT * FROM routines WHERE id=? AND state IN ('on','paused')", (str(routine_id or ''),)).fetchone()
+        if not row:
+            raise ValueError('No such routine here')
+        if want is not None and ('work' if row['work'] else 'personal') != want:
+            raise ai_access.Refused('No such routine here', i18n.t('Refused: outside this connection’s area'))
+        return row
+
+    def ai_tool_list_routines(self, connection, args):
+        _, want = self.ai_accounts(connection, args.get('area'))
+        with self.store.connect() as db:
+            side = {r['id']: 'work' if r['work'] else 'personal' for r in db.execute('SELECT id,work FROM routines')}
+            rows = [r for r in routines.view(db) if want is None or side.get(r['id']) == want]
+        out = [{'id': r['id'], 'name': r['name'], 'does': clamp(r['instructions'], 500), 'rule': r['rule'], 'at': r['at'],
+                'state': r['state'], 'next_due': r['next_due'], 'area': side.get(r['id'])} for r in rows]
+        return {'routines': out}, i18n.t('{} routines', len(out))
+
+    def ai_routine_state(self, connection, tool, args, state):
+        """Pause or Resume on the Routines page (routines.set_state, under the routines' lock as there), asked through
+        a connected AI. Undo in Activity sets it back."""
+        with self.routines_lock(), self.store.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            row = self.ai_routine(db, connection, args.get('id'))
+            if row['state'] == state:
+                raise ValueError('It is paused already' if state == 'paused' else 'It is on already')
+            routines.set_state(db, row['id'], state, self.routines_now(), self.routines_stamp())
+            write = ai_access.note_write(db, connection['id'], tool, row['id'], [{'part': 'routine', 'before': {'state': row['state']}, 'after': {'state': state}}])
+            due = db.execute('SELECT next_due FROM routines WHERE id=?', (row['id'],)).fetchone()[0]
+        if state == 'on':
+            self.routines_wake().set()
+        return {'id': row['id'], 'state': state, **({'next_due': due} if state == 'on' else {}),
+                'note': 'Done. The owner sees it in The Machine and can undo it.'}, i18n.t('“{}”', row['name'][:80]), write
+
+    def ai_tool_pause_routine(self, connection, args):
+        return self.ai_routine_state(connection, 'pause_routine', args, 'paused')
+
+    def ai_tool_resume_routine(self, connection, args):
+        return self.ai_routine_state(connection, 'resume_routine', args, 'on')
+
     # ------------------------------------------------------------------ what the owner taught, and the brief (ai_learnings.py)
 
     def ai_tool_get_learnings(self, connection, args):
@@ -1292,12 +1429,13 @@ class AiApp:
 
     # ------------------------------------------------------------------ Graph changes, and their Undo
 
-    def ai_record(self, db, connection, node_id):
-        """The person or organization a write is about, when this connection may see it: (row, view). One outside its
-        area is refused and logged as such; the AI hears the same as for one that isn't there."""
+    def ai_record(self, db, connection, node_id, kinds=('person', 'org')):
+        """The person or organization (kinds: a project too, for update_record) a write is about, when this connection
+        may see it: (row, view). One outside its area is refused and logged as such; the AI hears the same as for one
+        that isn't there."""
         _, want = self.ai_accounts(connection, None)
         row = graph.resolve(db, str(node_id or ''))
-        view = graph.node_view(row) if row and row['kind'] in ('person', 'org') else None
+        view = graph.node_view(row) if row and row['kind'] in kinds else None
         if not view or view['id'] == graph.ME or str(view['id']).startswith('team:'):
             raise ValueError('Not in the Graph here')
         if not self.ai_node_ok(view, want):
@@ -1346,7 +1484,7 @@ class AiApp:
             raise ValueError('Up to 10 tags and 30 fields at a time')
         with self.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
-            row, view = self.ai_record(db, connection, args.get('id'))
+            row, view = self.ai_record(db, connection, args.get('id'), RECORD_KINDS)
             allowed = AI_DETAILS[row['kind']]
             wrong = [k for k in details if k not in allowed]
             if wrong:
@@ -1356,7 +1494,11 @@ class AiApp:
             if missing:
                 raise ValueError(f"No field called {', '.join(map(str, missing))[:80]}. Fields are: {', '.join(f['name'] for f in own.values())[:300] or 'none'}")
             changes, actor = [], 'ai:' + connection['id']  # who wrote it, kept with what it replaced (change_log.py)
-            if details:
+            if details and row['kind'] == 'project':  # its description, as the owner's own (project_about.edit)
+                before = project_about.state(db, row['id'])
+                project_about.edit(db, row['id'], str(details.get('about') or ''), source=actor)
+                changes.append({'part': 'about', 'before': before, 'after': project_about.state(db, row['id'])})
+            elif details:
                 before = graph.edits_state(db, row['id'])
                 if row['kind'] == 'person':
                     graph.person_edit(db, row['id'], details, ai_access.stamp(), actor=actor)
@@ -1405,7 +1547,8 @@ class AiApp:
         learning = name == 'save_learning'
         with self.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
-            row, view = ({'id': ''}, {'name': ''}) if learning else self.ai_record(db, connection, args.get('id'))
+            row, view = ({'id': ''}, {'name': ''}) if learning else self.ai_record(
+                db, connection, args.get('id'), RECORD_KINDS if name == 'update_record' else ('person', 'org'))
             asked = {k: v for k, v in args.items() if k in ai_access.TOOLS[name][2]['properties']}
             write = ai_access.note_write(db, connection['id'], name, row['id'], {'args': asked}, waiting=True)
         text = ' '.join(str(args.get('text') or '').split())[:80]
@@ -1458,6 +1601,18 @@ class AiApp:
             return graph.edits_state(db, node_id)
         if part == 'crm':
             return crm_fields.state(db, node_id)
+        if part == 'about':
+            return project_about.state(db, node_id)
+        if part in ('promise', 'promise_due'):  # close_promise, move_promise_due: the promise as it is now
+            got = db.execute('SELECT status,due FROM promises WHERE id=?', (node_id,)).fetchone()
+            if not got:
+                raise ValueError('That promise is gone')
+            return {'status': got['status']} if part == 'promise' else {'due': got['due']}
+        if part == 'routine':  # pause_routine, resume_routine
+            got = db.execute('SELECT state FROM routines WHERE id=?', (node_id,)).fetchone()
+            if not got:
+                raise ValueError('That routine is gone')
+            return {'state': got['state']}
         return person_summary.state(db, node_id)
 
     def ai_part_restore(self, db, node_id, change):
@@ -1468,6 +1623,14 @@ class AiApp:
             graph.edits_restore(db, before)
         elif part == 'crm':
             crm_fields.restore(db, node_id, before)
+        elif part == 'about':
+            project_about.restore(db, node_id, before)
+        elif part == 'promise':  # open again with the note it had
+            self.store.reopen_promise(db, node_id, before['note'])
+        elif part == 'promise_due':  # its date back, as Move date does (a to-do it became moves back with it)
+            self.store.update_promise_in(db, {'id': node_id, 'due': before['due']}, self.config.get('digest_at', '08:30'), 'dashboard')
+        elif part == 'routine':
+            routines.set_state(db, node_id, before['state'], self.routines_now(), self.routines_stamp())
         else:
             person_summary.restore(db, before)
 
@@ -1512,6 +1675,15 @@ class AiApp:
                     else 'reopen' if todo['status'] == todo_states.COMPLETED else None
                 if not choice:  # Not needed has no Reopen: the owner's way back after its Undo is a word in its chat
                     raise OwnerError(i18n.t('Undo has ended for this one. Write in the to-do’s chat to bring it back.'))
+        if done['tool'] == 'move_todo':  # the move's own Undo (move_card undo), refused once it moved again since
+            def still(db):
+                usable(db)
+
+            def undone(db, out):
+                ai_access.mark_undone(db, done['id'])
+            self.store.move_card(done['node_id'], None, 'ai-undo:' + uuid.uuid4().hex, undo=done['changes'][0]['after']['decision'],
+                                 check=still, then=undone)
+            return {'undone': True}
         if done['tool'] in decided:
             def check(db):  # in the decision's own transaction: still this change's move, and a second Undo can't reopen twice
                 saved = usable(db)
@@ -1524,7 +1696,9 @@ class AiApp:
             self.decide_action('decide', {'suggestion_id': done['node_id'], 'choice': choice, 'feedback': '', 'snoozed_until': again,
                                           'decision_id': 'ai-undo:' + uuid.uuid4().hex}, owner_dashboard=True, check=check)
             return {'undone': True}
-        with self.store.connect() as db:
+        # a routine's state changes under the routines' lock, as on the Routines page (routine_state_action)
+        lock = self.routines_lock() if done['tool'] in ('pause_routine', 'resume_routine') else contextlib.nullcontext()
+        with lock, self.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             done = usable(db)
             try:

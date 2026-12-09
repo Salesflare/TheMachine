@@ -476,6 +476,8 @@ def promise_kept(db, promise_id, detail, event_ids=(), note=None, at=None):
         judged, certainty = {'check': ('model:promise_check', 'likely'), 'refund': ('rule:refund', 'proven')}[how]
     elif detail == 'assistant':
         judged, certainty = 'model:review', 'likely'
+    elif detail.startswith('ai:'):  # a connected AI said so, the owner asking (ai_app.ai_tool_close_promise): its claim
+        judged, certainty = detail, 'likely'
     else:
         judged, certainty = 'owner', 'proven'
     try:

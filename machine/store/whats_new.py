@@ -33,6 +33,10 @@ import i18n
 from timeutil import local_day, local_tz, now
 
 ENTRIES = [
+    {'id': 'ai-promises-routines', 'date': '2026-12-09', 'weight': 2, 'title': 'Close promises from ChatGPT or Claude',
+     'text': 'With Read & edit, ask ChatGPT or Claude to mark a promise done, move its date, pause a routine or move a to-do to '
+             'Work or Personal. Activity has Undo.',
+     'action': {'label': 'Open Apps', 'run': 'go-settings-apps'}, 'art': 'connect'},
     {'id': 'go-through-done', 'date': '2026-12-09', 'weight': 1, 'title': 'Done in Go through',
      'text': 'Go through now has Done, or press D on a computer. It moves on to the next to-do, with Undo.',
      'action': {'label': 'Open To-dos', 'run': 'go-todos'}, 'art': 'brief'},

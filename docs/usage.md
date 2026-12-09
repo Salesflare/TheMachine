@@ -86,7 +86,7 @@ Nothing changes until you tap. A tap only changes your own filters or to-dos and
 
 The dashboard shows the same to-dos grouped as **For you** (what's due by tomorrow first, each marked **Prepared**, **Needs you** or **Preparing…**), **Older** (folded: nothing new on them for a week, with **Dismiss all**) and **Coming back later**. It also has:
 
-- the open [promises](architecture.md#promises), each with its own page: who promised what to whom and by when, where it stands, the message it came from, who and what it's about, its to-do and a short history, with **Done**, **Change date** and **Not needed**;
+- the open [promises](architecture.md#promises), each with its own page: who promised what to whom and by when, where it stands, the message it came from, who and what it's about, its to-do and a short history, with **Done**, **Change date** and **Not needed** (Done and Not needed show **Undo**, which opens it again);
 - Work/Personal filters, deadlines, sources and their health;
 - every done or dismissed to-do, latest first, older ones loading as you scroll (`/api/cards/done?cursor=&q=&scope=` answers a page of 30 with `next` and `total`);
 - review runs, feedback and learned facts.

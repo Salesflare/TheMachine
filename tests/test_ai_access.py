@@ -29,7 +29,8 @@ TOKEN = 'test-token'
 # tools/list for a Read & edit connection with every flag off, in this order (ai_access.TOOLS): the one copy the tests
 # share (Eras here, test_ai_calendar, test_ai_spoken_brief), so a new tool changes one line
 LISTED = ['list_todos', 'get_todo', 'list_promises', 'search_graph', 'get_graph_record', 'get_team_brief', 'create_todo', 'create_draft',
-          'mark_done', 'snooze_todo', 'dismiss_todo', 'rename_todo', 'save_fact', 'update_record', 'add_summary_line', 'search_messages',
+          'mark_done', 'snooze_todo', 'dismiss_todo', 'rename_todo', 'move_todo', 'close_promise', 'move_promise_due', 'list_routines',
+          'pause_routine', 'resume_routine', 'save_fact', 'update_record', 'add_summary_line', 'search_messages',
           'read_thread', 'why_not', 'get_learnings', 'get_brief', 'save_learning']
 HOST = 'machine.example:8443'
 ISSUER = 'https://' + HOST
@@ -917,9 +918,10 @@ class Calls(Base):
             hints = tool['annotations']
             self.assertTrue(tool['title'] and hints['title'] == tool['title'], name)
             self.assertEqual(hints['readOnlyHint'], ai_access.TOOLS[name][0] == 'read', name)
-            self.assertIs(hints['destructiveHint'], name in ('update_record', 'dismiss_todo', 'rename_todo'), name)
+            self.assertIs(hints['destructiveHint'], name in ('update_record', 'dismiss_todo', 'rename_todo', 'move_todo', 'close_promise', 'move_promise_due'), name)
             self.assertIs(hints['idempotentHint'], ai_access.TOOLS[name][0] == 'read'
-                          or name in ('mark_done', 'dismiss_todo', 'rename_todo'), name)
+                          or name in ('mark_done', 'dismiss_todo', 'rename_todo', 'move_todo', 'close_promise', 'move_promise_due',
+                                      'pause_routine', 'resume_routine'), name)
             self.assertIs(hints['openWorldHint'], False, name)
 
 

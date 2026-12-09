@@ -280,8 +280,9 @@ def save(db, item, found, current=None):
     return 'written' if text else 'cleared'
 
 
-def edit(db, node_id, text, current=None):
-    """The owner's own description: it stays until they choose Keep it updated. Empty: none, and none written."""
+def edit(db, node_id, text, current=None, source='owner'):
+    """The owner's own description: it stays until they choose Keep it updated. Empty: none, and none written. source:
+    who wrote it, kept as its source ('ai:<connection>': a connected AI the owner asked, ai_app.ai_tool_update_record)."""
     ensure(db)
     row = graph.project_row(db, node_id)
     if not isinstance(text, str):
@@ -290,8 +291,22 @@ def edit(db, node_id, text, current=None):
     if len(words) > OWNER_CHARS:
         raise OwnerError(f'A description fits in {OWNER_CHARS} characters')
     db.execute("UPDATE projects SET about=?,about_sources=?,about_by='owner',about_at=? WHERE id=?",
-               (words or None, json.dumps(['owner']) if words else None, current or now(), row['id']))
+               (words or None, json.dumps([source]) if words else None, current or now(), row['id']))
     return {'about': view(db, row['id'])}
+
+
+def state(db, node_id):
+    """A project's description as Undo in Activity puts it back (ai_app: a connected AI's edit)."""
+    ensure(db)
+    row = graph.project_row(db, node_id)
+    return dict(db.execute('SELECT about,about_sources,about_by,about_at FROM projects WHERE id=?', (row['id'],)).fetchone())
+
+
+def restore(db, node_id, before):
+    ensure(db)
+    row = graph.project_row(db, node_id)
+    db.execute('UPDATE projects SET about=?,about_sources=?,about_by=?,about_at=? WHERE id=?',
+               (before['about'], before['about_sources'], before['about_by'], before['about_at'], row['id']))
 
 
 def auto(db, node_id):
