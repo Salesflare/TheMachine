@@ -437,7 +437,7 @@ class BrowserApp:
                     LOG.info('sign-in tab not reopened suggestion=%s', suggestion_id)
         return {**seen, 'state': 'done'}
 
-    def resume_signed_in(self, host=None, suggestion_id=None, source='signed_in'):
+    def resume_signed_in(self, host=None, suggestion_id=None, source='signed_in', decision='signed-in:'):
         """Carries on the tasks blocked on a sign-in that is now done: the one named, and those waiting on `host`'s site.
         The same as tapping Continue; nothing here signs in or touches the site, but the task's own tabs left on the
         sign-in step open its page again (fresh_signin). Returns the resumed task ids."""
@@ -449,7 +449,7 @@ class BrowserApp:
                 continue
             self.fresh_signin(task, waits)
             try:
-                self.store.decide(task, 'retry', '', 'signed-in:' + job, source)
+                self.store.decide(task, 'retry', '', decision + job, source)
             except ValueError as error:
                 LOG.info('sign-in resume skipped suggestion=%s error=%s', task, error)
                 continue
@@ -531,13 +531,17 @@ class BrowserApp:
             tabs = self.signin_tabs()
         except Exception:  # no browser right now: look again later
             return []
-        waits = [w for w in waits if any(signin_rejected(t['url']) for t in self.signin_tabs_of(*w, tabs)[1])]
+        opened = self.__dict__.get('signin_opened', {})
+        def rejected(task, job, page):  # on a tab of this task's own: another tab of the site says nothing about it
+            own = self.signin_tabs_of(task, job, page, tabs)[0] | {opened.get(task)}
+            return any(t['id'] in own and signin_rejected(t['url']) for t in tabs)
+        waits = [w for w in waits if rejected(*w)]
         borrowed, resumed = self.__dict__.setdefault('browser_borrowed', {}), []
         for task, job, _ in waits[:1]:  # one at a time
             done.add(job)
-            borrowed[task] = {'job': job, 'run': None, 'noted': False}
+            borrowed[task] = {'decision': 'borrowed:' + job, 'run': None, 'noted': False}
             browser_control.borrow(task, lambda task=task: self.borrow_run(task))
-            if self.resume_signed_in(suggestion_id=task, source='computer'):
+            if self.resume_signed_in(suggestion_id=task, source='computer', decision='borrowed:') and self.borrow_run(task) != 'over':
                 resumed.append(task)
                 LOG.info('browser control: borrowed for suggestion=%s', task)
             else:
@@ -547,20 +551,21 @@ class BrowserApp:
 
     def borrow_run(self, task):
         """Where a borrowing task's retry is: 'waiting' (not started yet), 'running', or 'over' (it ended, was canceled,
-        or another run replaced it). The retry is the first run of the task after the blocked one; only that one."""
+        or another run replaced it). The retry is the run the borrow's own Try again queued (its decision), only that
+        one: the owner's own retry queued meanwhile is another run, and ends the borrow."""
         seen = self.__dict__.setdefault('browser_borrowed', {}).get(task)
         if seen is None:
             return 'over'
         with self.store.connect() as db:
-            row = db.execute('SELECT job_id,status FROM preparations WHERE suggestion_id=?', (task,)).fetchone()
-        if row is None or row['job_id'] == seen['job'] and row['status'] != 'blocked':
+            row = db.execute('SELECT job_id,decision_id,status FROM preparations WHERE suggestion_id=?', (task,)).fetchone()
+        if row is None:
             return 'over'
-        if row['job_id'] == seen['job']:
-            return 'waiting'  # the retry isn't queued yet
-        if seen['run'] is None:
-            seen['run'] = row['job_id']
-        if row['job_id'] != seen['run']:
-            return 'over'  # another run replaced it
+        if row['decision_id'] != seen['decision']:
+            # Not queued yet: the blocked run it retries is still the task's run
+            return 'waiting' if seen['run'] is None and row['status'] == 'blocked' and 'borrowed:' + row['job_id'] == seen['decision'] else 'over'
+        if seen['run'] not in (None, row['job_id']):
+            return 'over'  # the same decision's run, run again: not this borrow's any more
+        seen['run'] = row['job_id']
         if row['status'] == 'queued':
             return 'waiting'
         return 'running' if row['status'] in ('starting', 'running', 'recovering') else 'over'

@@ -37,10 +37,10 @@ import json
 import re
 import secrets
 import time
-import unicodedata
 import urllib.parse
 
 from machine import kinds
+from machine.url_keys import decoded, token_like  # noqa: F401 (extension/sanitize.js: the same tests)
 from machine.sources import phone_app
 from machine.sources.android import ONE_TIME_CODE
 from timeutil import now
@@ -71,7 +71,7 @@ READ_SECONDS = 600  # the browsers push and each upload wakes the read (App.coll
 
 SCHEMA = ('CREATE TABLE IF NOT EXISTS browser_devices(id TEXT PRIMARY KEY,account_id TEXT NOT NULL,token_hash TEXT NOT NULL,'
           'code_hash TEXT,code_until TEXT,label TEXT NOT NULL,created_at TEXT NOT NULL,paired_at TEXT,last_seen TEXT,'
-          'received INTEGER NOT NULL DEFAULT 0,synced INTEGER,ended_at TEXT,ended_why TEXT)',
+          'received INTEGER NOT NULL DEFAULT 0,synced INTEGER,ended_at TEXT,ended_why TEXT,control INTEGER NOT NULL DEFAULT 0)',
           'CREATE INDEX IF NOT EXISTS browser_devices_token ON browser_devices(token_hash)',
           'CREATE TABLE IF NOT EXISTS browser_inbox(id INTEGER PRIMARY KEY AUTOINCREMENT,account_id TEXT NOT NULL,device TEXT NOT NULL,'
           "kind TEXT NOT NULL DEFAULT 'visit',payload TEXT NOT NULL,received_at TEXT NOT NULL)",
@@ -105,36 +105,6 @@ ENGINES = (('Google', re.compile(r'(?:www\.)?google\.(?:[a-z]{2,3}|co\.[a-z]{2}|
 ORIGIN_ROUTES = ('pay', 'payment', 'payments', 'billing', 'invoice', 'invoices', 'checkout')
 KEEP_PARAMS = ((re.compile(r'(?:www\.|m\.)?youtube\.com'), '/watch', {'v': re.compile(r'[A-Za-z0-9_-]{11}')}),
                (re.compile(r'news\.ycombinator\.com'), '/item', {'id': re.compile(r'\d{1,12}')}))
-UUID = re.compile(r'[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}', re.I)
-
-
-def token_like(part):
-    """A path part or a word that looks like a key, not a name (extension/sanitize.js tokenLike, the same test)."""
-    text = str(part or '')
-    if not text:
-        return False
-    if text.startswith('eyJ') or UUID.fullmatch(text):
-        return True
-    if len(text) >= 16 and re.search(r'[=+]|%2B|%3D|%2F', text, re.I):
-        return True
-    return any(len(p) >= 32 or (len(p) >= 16 and re.search(r'\d', p) and re.search(r'[A-Za-z]', p))
-               or (len(p) >= 12 and p.isascii() and p.isdigit())
-               or (len(p) >= 12 and re.fullmatch(r'[0-9a-f]+', p, re.I) and re.search(r'\d', p) and re.search(r'[a-f]', p, re.I))
-               or (len(p) >= 20 and re.search(r'[a-z]', p) and re.search(r'[A-Z]', p[1:]))
-               for p in re.split(r'[-_.~]', text))
-
-
-def decoded(part):
-    """A path or query part as it reads (extension/sanitize.js decoded, the same steps)."""
-    text = str(part or '')
-    for _ in range(3):
-        if '%' not in text or not re.fullmatch(r'(?:[^%]|%[0-9A-Fa-f]{2})*', text):
-            break
-        try:
-            text = urllib.parse.unquote(text, errors='strict')
-        except UnicodeDecodeError:
-            break
-    return unicodedata.normalize('NFKC', text).lower()
 
 
 def _words(text):
@@ -245,6 +215,10 @@ def label_of(value):
 def ensure(db):
     for statement in SCHEMA:
         db.execute(statement)
+    if 'control' not in {r[1] for r in db.execute('PRAGMA table_info(browser_devices)')}:
+        # Whether the person said yes to browsing in this browser (controls): a browser paired before that, or for
+        # its history only, never gets the Machine's browsing until it says so (machine/browser_control.py)
+        db.execute('ALTER TABLE browser_devices ADD COLUMN control INTEGER NOT NULL DEFAULT 0')
 
 
 def app_account(config):
@@ -273,9 +247,10 @@ def new_code(store, account_id):
     return code[:4] + '-' + code[4:]
 
 
-def pair(store, config, code, label):
+def pair(store, config, code, label, control=False):
     """The extension's code for its token: (device id, token, account id); Refused 401 unknown_code for a code this
-    Machine didn't give, gave over CODE_SECONDS ago, or already took. Beyond BROWSERS_MAX the oldest browser ends."""
+    Machine didn't give, gave over CODE_SECONDS ago, or already took. Beyond BROWSERS_MAX the oldest browser ends.
+    control: the person said yes to browsing in it (consent page); without it the browser sends history only."""
     code = str(code or '').upper().replace('-', '').strip()
     if not CODE.fullmatch(code):
         raise Refused(401, 'unknown_code')
@@ -285,9 +260,9 @@ def pair(store, config, code, label):
     token, stamp = TOKEN_PREFIX + secrets.token_urlsafe(32), now()
     with store.connect() as db:
         # One statement takes the code: of two requests with it at once, only one gets a row back (the other 401)
-        row = db.execute('UPDATE browser_devices SET token_hash=?,code_hash=NULL,code_until=NULL,label=?,paired_at=? '
+        row = db.execute('UPDATE browser_devices SET token_hash=?,code_hash=NULL,code_until=NULL,label=?,paired_at=?,control=? '
                          'WHERE code_hash=? AND code_until>? AND paired_at IS NULL AND ended_at IS NULL AND account_id=? RETURNING id',
-                         (token_hash(token), label_of(label), stamp, token_hash(code), stamp, account['id'])).fetchone()
+                         (token_hash(token), label_of(label), stamp, int(control is True), token_hash(code), stamp, account['id'])).fetchone()
         if not row:
             raise Refused(401, 'unknown_code')
         for old in db.execute('SELECT id FROM browser_devices WHERE paired_at IS NOT NULL AND ended_at IS NULL '
@@ -408,7 +383,7 @@ def accept(store, config, token, body, device, limits=LIMITS, clock=time.time):
     stream of the browser's own operations, each with its stable id: {'id', 'op': 'visit', 'url', 'title', 'at_ms',
     'transition', 'synced'}, {'id', 'op': 'remove', 'url', 'at_ms'} (that address forgotten up to then) or {'id', 'op':
     'clear', 'at_ms'} (all history cleared then). An empty one says the browser is still there; "end" is the extension's
-    Disconnect. A malformed operation is left out on its own. Returns {'accepted': n, 'left_out': n}, adding up to the
+    Disconnect; "control" (true or false) is the person's yes or no to browsing in it, as they set it in the extension. A malformed operation is left out on its own. Returns {'accepted': n, 'left_out': n}, adding up to the
     operations sent; raises Refused, whose 401 and 410 make the extension forget its token. device: the row admit gave
     before the body was read (its request already counted)."""
     if len(body) > BATCH_BYTES:
@@ -419,8 +394,9 @@ def accept(store, config, token, body, device, limits=LIMITS, clock=time.time):
     hosts = [str(h).split(':')[0].lower() for h in (config.get('dashboard_host'), *config.get('dashboard_aliases', [])) if h]
     try:
         batch = json.loads(body)
-        ops, synced, end = batch.get('ops', []), batch.get('synced'), batch.get('end', False)
-        if not isinstance(ops, list) or len(ops) > OPS_MAX or synced not in (None, True, False) or not isinstance(end, bool):
+        ops, synced, end, control = batch.get('ops', []), batch.get('synced'), batch.get('end', False), batch.get('control')
+        if not isinstance(ops, list) or len(ops) > OPS_MAX or synced not in (None, True, False) or not isinstance(end, bool) \
+                or control not in (None, True, False):
             raise ValueError('batch')
     except (ValueError, TypeError, AttributeError):
         raise Refused(400, 'invalid_batch') from None
@@ -432,6 +408,9 @@ def accept(store, config, token, body, device, limits=LIMITS, clock=time.time):
         except (ValueError, TypeError, AttributeError):
             continue  # this one only: the rest comes in
     limits.take(device['id'], sum(e['kind'] == 'visit' for e in entries), request=False)
+    if control is not None:
+        with store.connect() as db:
+            db.execute('UPDATE browser_devices SET control=? WHERE id=? AND ended_at IS NULL', (int(control), device['id']))
     taken = inbox_add(store, account['id'], device['id'], entries, synced, end)
     if taken is False:
         raise Refused(401, 'unknown_browser')  # removed or disconnected while this batch came in: nothing of it kept

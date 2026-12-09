@@ -468,6 +468,37 @@ class Guards(Base):
         self.assertEqual(bc.scrub({'headers': {'X-Api-Key': 'k', 'Content-Type': 'text/html'}}), {'headers': {'Content-Type': 'text/html'}})
         self.assertEqual(bc.scrub({'request': {'url': 'u', 'postData': 'password=x', 'postDataEntries': [{'bytes': 'eA=='}]}}), {'request': {'url': 'u'}})
         self.assertFalse(bc.allowed('Network.getRequestPostData'))
+        for method in ('Fetch.fulfillRequest', 'Fetch.continueResponse', 'Network.continueInterceptedRequest', 'Storage.setCookies'):
+            self.assertFalse(bc.allowed(method), method)  # an answer of its own could set the owner's cookies
+        for method in ('Fetch.enable', 'Fetch.continueRequest', 'Fetch.failRequest', 'Fetch.continueWithAuth'):
+            self.assertTrue(bc.allowed(method), method)
+
+    def test_a_signed_address_crosses_without_its_key(self):
+        # One rule for headers, events and tabs (shown_url): where it is, never what opens it
+        ext = self.extension(tabs=(7,))
+        signed = 'https://files.example/download?token=FIXTURE&name=report.pdf'
+        status, opened = self.http('/json/new?' + signed, 'PUT')
+        self.assertEqual((status, opened['url']), (200, 'https://files.example/download?token=&name=report.pdf'))
+        self.assertNotIn('FIXTURE', json.dumps(self.http('/json/list')[1]))
+        client = self.socket()
+        self.call(client, 'Target.setAutoAttach', {'autoAttach': True, 'waitForDebuggerOnStart': False, 'flatten': True})
+        client.recv()
+        ext.send({'type': 'event', 'tab': 7, 'method': 'Network.requestWillBeSent',
+                  'params': {'requestId': '3', 'documentURL': 'https://login.example/continue?ticket=FIXTURE',
+                             'request': {'url': 'https://s3.example/k.pdf?X-Amz-Signature=FIXTURE&X-Amz-Expires=300', 'urlFragment': '#access_token=FIXTURE',
+                                         'headers': {'Referer': 'https://login.example/?code=FIXTURE', 'Accept': '*/*'}},
+                             'redirectResponse': {'url': 'https://u:FIXTURE@files.example/', 'status': 302,
+                                                  'headers': {'Location': signed, 'Content-Type': 'text/html'}}}})
+        got = next(m for m in iter(client.recv, None) if m.get('method') == 'Network.requestWillBeSent')['params']
+        self.assertNotIn('FIXTURE', json.dumps(got))
+        self.assertEqual(got['request']['url'], 'https://s3.example/k.pdf?X-Amz-Signature=&X-Amz-Expires=')
+        self.assertEqual((got['request']['headers'], got['redirectResponse']['headers']), ({'Accept': '*/*'}, {'Content-Type': 'text/html'}))
+        # The same cases as the extension's (extension/tests/control.test.js): one rule on both sides
+        for url, shown in (('https://app.example/a?q=hello&page=2#top', 'https://app.example/a?q=hello&page=2#top'),
+                           ('https://app.example/cb#access_token=FIXTURE&x=1', 'https://app.example/cb'), ('data:text/html,hi', 'data:text/html,hi'),
+                           ('https://docs.example/d/1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789abcdEF/edit',
+                            'https://docs.example/d/1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789abcdEF/edit')):
+            self.assertEqual(bc.shown_url(url), shown)
 
     def test_stop_and_remove_refuse_calls_at_once(self):
         ext = self.extension(tabs=(7,))
@@ -566,18 +597,19 @@ class Borrowing(unittest.TestCase):
                 db.execute("INSERT INTO preparations(suggestion_id,decision_id,job_id,status,reason,created_at,updated_at) VALUES(?,?,?,'blocked',?,'x','x')",
                            (task, 'd' + task, job, reason))
         tabs = [{'id': 'T1', 'url': 'https://accounts.google.com/v3/signin/challenge/ipp'},  # s1: the code step, on its tab
-                {'id': 'T2', 'url': 'https://accounts.google.com/v3/signin/rejected?continue=x'}]  # s2: Google refused this browser
+                {'id': 'T2', 'url': 'https://accounts.google.com/v3/signin/rejected?continue=x'},  # s2: Google refused this browser
+                {'id': 'T3', 'url': 'https://accounts.google.com/v3/signin/rejected'}]  # a tab of no task's: says nothing of s1
         runner = object.__new__(type('Runner', (), {}))  # a BrowserApp's state, without the rest
         runner.store, asked = store, []
         runner.signin_tabs = lambda: tabs
-        runner.signin_tabs_of = lambda task, job, page, found: ({'T1'} if task == 's1' else {'T2'},
-                                                                 [t for t in found if t['id'] == ('T1' if task == 's1' else 'T2')])
+        # As the real one: its own tab IDs, and every tab of the site
+        runner.signin_tabs_of = lambda task, job, page, found: ({'T1'} if task == 's1' else {'T2'}, list(found))
         runner.borrow_run = lambda task: app_browser.BrowserApp.borrow_run(runner, task)
 
-        def resume(suggestion_id, source):  # as Try again: the retry queued under a new job
+        def resume(suggestion_id, source, decision):  # as Try again: the retry queued under a new job and its decision
             asked.append(suggestion_id)
             with store.connect() as db:
-                db.execute("UPDATE preparations SET job_id='j2b',status='queued' WHERE suggestion_id=?", (suggestion_id,))
+                db.execute("UPDATE preparations SET decision_id=?||job_id,job_id='j2b',status='queued' WHERE suggestion_id=?", (decision, suggestion_id))
             return True
         runner.resume_signed_in = resume
         bc.reset()
@@ -604,6 +636,17 @@ class Borrowing(unittest.TestCase):
         with store.connect() as db:
             db.execute("UPDATE preparations SET job_id='j2c',status='running' WHERE suggestion_id='s2'")
         self.assertEqual(app_browser.BrowserApp.borrow_run(runner, 's2'), 'over')  # another run replaced it
+        bc.reset()
+        # The owner's own Try again got in first: its run is not the borrow's, so nothing is borrowed for it
+        with store.connect() as db:
+            db.execute("UPDATE preparations SET decision_id='ds2',job_id='j2',status='blocked' WHERE suggestion_id='s2'")
+        def owner_first(suggestion_id, source, decision):
+            with store.connect() as db:
+                db.execute("UPDATE preparations SET decision_id='tap',job_id='j2d',status='queued' WHERE suggestion_id=?", (suggestion_id,))
+            return True
+        runner.resume_signed_in = owner_first
+        self.assertEqual(app_browser.BrowserApp.borrow_for_signins(runner, waits, set()), [])
+        self.assertEqual(bc.borrowing(), set())
 
 
 class BrowseWith(Base):
@@ -642,7 +685,7 @@ class Upgrade(unittest.TestCase):
         bh.UNKNOWN.seen.clear()
         self.addCleanup(bh.UNKNOWN.seen.clear)
         code = bh.new_code(self.app.store, 'browser')
-        self.token = bh.pair(self.app.store, CONFIG, code, 'Chrome')[1]
+        self.token = bh.pair(self.app.store, CONFIG, code, 'Chrome', control=True)[1]
         bc.reset()
         self.addCleanup(bc.reset)
 
@@ -687,6 +730,21 @@ class Upgrade(unittest.TestCase):
         bh.revoke(self.app.store)
         self.assertEqual(self.open(owner=False, route='browser')[0], (401, {'error': 'unknown_browser'}))
 
+    def test_a_browser_paired_for_its_history_only_waits_for_the_persons_yes(self):
+        history = bh.pair(self.app.store, CONFIG, bh.new_code(self.app.store, 'browser'), 'Chrome')[1]
+        self.assertEqual(self.open(token=history)[0], (403, {'error': 'no_control'}))
+        with self.app.store.connect() as db:
+            device = bh.device_for(db, history)
+        bh.accept(self.app.store, CONFIG, history, json.dumps({'ops': [], 'control': True}).encode(), device)
+        (status, _), served = self.open(token=history)
+        self.assertEqual((status, served[0][1]), (101, True))
+        bh.accept(self.app.store, CONFIG, history, json.dumps({'ops': [], 'control': False}).encode(), device)
+        self.assertEqual(self.open(token=history)[0], (403, {'error': 'no_control'}))
+        with self.app.store.connect() as db:
+            self.assertFalse(bh.device_for(db, history)['control'])  # a live connection's still() says no too
+        with self.assertRaises(bh.Refused):
+            bh.accept(self.app.store, CONFIG, history, json.dumps({'ops': [], 'control': 'yes'}).encode(), device)
+
 
 
 class Start(unittest.TestCase):
@@ -719,8 +777,8 @@ class OverTheWire(unittest.TestCase):
         bh.LIMITS.seen.clear()
         bh.UNKNOWN.seen.clear()
         self.addCleanup(bh.UNKNOWN.seen.clear)
-        self.token = bh.pair(self.store, CONFIG, bh.new_code(self.store, 'browser'), 'Chrome')[1]
-        self.elsewhere = bh.pair(other, CONFIG, bh.new_code(other, 'browser'), 'Chrome')[1]
+        self.token = bh.pair(self.store, CONFIG, bh.new_code(self.store, 'browser'), 'Chrome', control=True)[1]
+        self.elsewhere = bh.pair(other, CONFIG, bh.new_code(other, 'browser'), 'Chrome', control=True)[1]
         bc.reset()
         self.addCleanup(bc.reset)
         app = object.__new__(machine_main.App)

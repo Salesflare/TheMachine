@@ -1287,7 +1287,8 @@ def make_handler(app):
                     if not isinstance(request, dict):
                         raise ValueError('pairing')
                     try:
-                        device, token, account = browser_history.pair(app.store, app.config, request.get('code'), request.get('label'))
+                        device, token, account = browser_history.pair(app.store, app.config, request.get('code'), request.get('label'),
+                                                                      request.get('control') is True)
                     except browser_history.Refused as refused:
                         if refused.status == 401:
                             browser_history.refuse_unknown(browser_history.UNKNOWN, 'unknown_code')
@@ -1328,12 +1329,16 @@ def make_handler(app):
                 self.close_connection = True
                 self.output(refused.status, {'error': refused.reason})
                 return
+            if not device['control']:  # paired for its history only: browsing waits for the person's yes in it
+                self.close_connection = True
+                self.output(403, {'error': 'no_control'})
+                return
 
             def still():
                 with app.store.connect() as db:
                     found = browser_history.device_for(db, token)
                 account = browser_history.app_account(app.config)
-                return bool(found) and bool(account) and account['id'] == found['account_id']
+                return bool(found) and bool(account) and account['id'] == found['account_id'] and bool(found['control'])
             self.close_connection = True
             begun = time.monotonic()
             try:

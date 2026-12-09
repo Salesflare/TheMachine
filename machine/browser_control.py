@@ -38,6 +38,7 @@ import urllib.parse
 
 from browser_viewer import ws_accept, ws_frame, ws_read
 from machine.config import LOG
+from machine.url_keys import decoded, token_like
 
 LAYER = 0
 
@@ -69,10 +70,15 @@ TARGET_ID = re.compile(r'[A-Za-z0-9_-]{1,64}')
 # What reaches the owner's Chrome: the page's own domains, never one that reaches past the tab (cookies, other sites'
 # storage, service workers, the browser, extensions, the computer's files)
 ALLOWED = frozenset(('Accessibility', 'Animation', 'Audits', 'CSS', 'Console', 'DOM', 'DOMDebugger', 'DOMSnapshot',
-                     'Debugger', 'Emulation', 'Fetch', 'IO', 'Input', 'Inspector', 'LayerTree', 'Log', 'Media', 'Network',
+                     'Debugger', 'Emulation', 'IO', 'Input', 'Inspector', 'LayerTree', 'Log', 'Media', 'Network',
                      'Overlay', 'Page', 'Performance', 'Profiler', 'Runtime'))
+# Of Fetch only what lets a request go on, wait or fail: never an answer of the Machine's own (Fetch.fulfillRequest,
+# continueResponse), whose Set-Cookie would land in the owner's cookie jar, for their other tabs too
+ALLOWED_METHODS = frozenset(('Fetch.enable', 'Fetch.disable', 'Fetch.continueRequest', 'Fetch.failRequest', 'Fetch.continueWithAuth',
+                             'Fetch.getResponseBody', 'Fetch.takeResponseBodyAsStream'))
 REFUSED = frozenset(('DOM.setFileInputFiles', 'Page.setDownloadBehavior', 'Network.loadNetworkResource',
-                     'Network.clearBrowserCache', 'Network.setUserAgentOverride', 'Emulation.setUserAgentOverride', 'Network.getRequestPostData'))
+                     'Network.clearBrowserCache', 'Network.setUserAgentOverride', 'Emulation.setUserAgentOverride', 'Network.getRequestPostData',
+                     'Network.setRequestInterception', 'Network.continueInterceptedRequest'))
 NOT_HERE = "Not in the owner's Chrome"
 # What signs the owner in never leaves their Chrome: these events carry raw headers and cookies, these fields cookies or
 # raw header text, these headers credentials (the extension drops them too: extension/control.js scrub)
@@ -80,9 +86,16 @@ HIDDEN_EVENTS = frozenset(('Network.requestWillBeSentExtraInfo', 'Network.respon
 # postData: what a page posts, like a password typed in a sign-in form
 HIDDEN_FIELDS = frozenset(('headersText', 'requestHeadersText', 'associatedCookies', 'blockedCookies', 'exemptedCookies', 'cookiePartitionKey',
                            'postData', 'postDataEntries'))
-# Only these headers' values cross: what a page's type, size and redirects need, never a cookie, token or key
+# Only these headers' values cross: what a page's type and size need, never a cookie, token or key, nor an address
+# (Location, Referer: a sign-in's ticket rides in them; the request's own url says where it went, as shown_url shows it)
 SHOWN_HEADERS = frozenset(('accept', 'accept-language', 'cache-control', 'content-disposition', 'content-encoding', 'content-language', 'content-length', 'content-type',
-                           'date', 'etag', 'expires', 'last-modified', 'location', 'origin', 'referer', 'user-agent', 'vary'))
+                           'date', 'etag', 'expires', 'last-modified', 'origin', 'user-agent', 'vary'))
+# The address fields of events, results and tabs: each as shown_url shows it
+URL_FIELDS = frozenset(('url', 'documentURL', 'unreachableUrl', 'userTypedURL'))
+# A query value under these names never crosses (extension/control.js SECRET_PARAMS, the same list)
+SECRET_PARAMS = re.compile(r'(?:access_token|id_token|refresh_token|token|code|auth|key|apikey|api_key|password|pass|pwd|session|sessionid|sid|'
+                           r'jwt|oauth_token|oauth_verifier|magic|signature|sig|otp|ticket|state|nonce|credential|secret|saml(?:response|request)|'
+                           r'x-(?:amz|goog)-[a-z-]+|.*(?:token|_key|password|secret|signature))')
 UPGRADING = threading.BoundedSemaphore(UPGRADES)
 
 _lock = threading.RLock()
@@ -96,7 +109,26 @@ _state = {'used_since': None}
 def allowed(method):
     """A command a tab session may send on to the owner's Chrome."""
     domain = method.split('.', 1)[0]
-    return domain in ALLOWED and 'Cookie' not in method and method not in REFUSED
+    return method in ALLOWED_METHODS or domain in ALLOWED and 'Cookie' not in method and method not in REFUSED
+
+
+def shown_url(url):
+    """An address as a DevTools client sees it (extension/control.js shownUrl, the same rules): where it is, never the
+    keys that open it. No user or password; a query value under a secret's name (SECRET_PARAMS) or that looks like a key
+    (token_like) is left empty, its name kept; a fragment with a value in it (#access_token=...) goes. Anything not
+    http(s) or ws(s) as it is."""
+    text = str(url)
+    try:
+        parts = urllib.parse.urlsplit(text)
+    except ValueError:
+        return ''
+    if parts.scheme.lower() not in ('http', 'https', 'ws', 'wss'):
+        return text
+    netloc = parts.netloc.rpartition('@')[2]
+    query = '&'.join(name + ('=' if sep else '') + ('' if SECRET_PARAMS.fullmatch(decoded(name)) or token_like(urllib.parse.unquote(v)) else v)
+                     for name, sep, v in (p.partition('=') for p in parts.query.split('&') if p)) if parts.query else ''
+    fragment = '' if '=' in parts.fragment or token_like(urllib.parse.unquote(parts.fragment)) else parts.fragment
+    return urllib.parse.urlunsplit((parts.scheme, netloc, parts.path, query, fragment))
 
 
 def scrub(value):
@@ -116,6 +148,10 @@ def scrub(value):
             v = {name: x for name, x in v.items() if str(name).lower() in SHOWN_HEADERS}
         elif key in ('headers', 'requestHeaders', 'responseHeaders') and isinstance(v, list):
             v = [h for h in v if isinstance(h, dict) and str(h.get('name') or '').lower() in SHOWN_HEADERS]
+        elif key in URL_FIELDS and isinstance(v, str):
+            v = shown_url(v)
+        elif key == 'urlFragment' and isinstance(v, str):
+            v = '' if '=' in v or token_like(urllib.parse.unquote(v.lstrip('#'))) else v
         out[key] = scrub(v)
     return out
 
@@ -223,7 +259,7 @@ class Extension:
         target = info.get('targetId')
         if not isinstance(target, str) or not TARGET_ID.fullmatch(target):
             return None
-        clean = {'targetId': target, 'url': str(info.get('url') or '')[:8192], 'title': str(info.get('title') or '')[:1024]}
+        clean = {'targetId': target, 'url': shown_url(str(info.get('url') or '')[:8192]), 'title': str(info.get('title') or '')[:1024]}
         with _lock:
             new = target not in self.tabs
             if new and len(self.tabs) >= TABS:
