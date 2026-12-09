@@ -12,6 +12,8 @@ Your WhatsApp chats, as a linked device of your phone's WhatsApp, like WhatsApp 
 
 A photo, voice message or file without a caption shows as what it is, like "Photo", with its icon. WhatsApp's own notices, such as the encryption notice or someone joining a group, have no text and are left out.
 
+A reaction shows as a small emoji on the corner of the message it reacts to, like in WhatsApp. Tap it to see who reacted with what. A changed reaction replaces the old one, and one taken back is gone. A reaction never needs a reply and never becomes a to-do.
+
 ## Read photos and voice notes
 
 Off until you turn it on. In **Connections**, open WhatsApp, then **Details**, and turn on **Read photos and voice notes** and The Machine reads the photos and voice notes in your work chats: a receipt, a screenshot, a photo of a letter or a form, a spoken question.

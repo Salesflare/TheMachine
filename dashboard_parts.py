@@ -61,6 +61,7 @@ LAZY = {
     'replymore': ('events-reply-more.css', 'events-reply-more.js'),
     'pushed': ('events-pushed.css', 'events-pushed.js'),  # a phone's message and reply window as a screen pushed over the list
     'msgview': ('events-message.css', 'events-message.js'),
+    'rx': ('events-reactions.css', 'events-reactions.js'),  # reactions on messages; not in 'msgview', which is at its budget
     'voice': ('todos-chat-voice-rec.js',),
     'ask': ('todos-ask.js',),
     'calendar': ('calendar-view.css', 'calendar-view.js'),
@@ -126,7 +127,7 @@ LAZY_WITH = {
          'routinetodos', 'digest', 'subs', 'secondhand', 'reorder'),
     # drawn or opened only by that part
     'aiedit': ('settings',), 'digest': ('routines',), 'docwrite': ('compose',), 'fbpeople': ('routinetodos',), 'fleetask': ('fleet',),
-    'logins': ('signin',), 'msgview': ('emailframe',), 'msshare': ('milestone',), 'split': ('graph',),
+    'logins': ('signin',), 'msgview': ('emailframe', 'rx'),'msshare': ('milestone',), 'split': ('graph',),
     'emailframe': ('msgview',),  # emailOpen waits for it
     'fleet': ('settings', 'connections'),  # fleetView waits for Settings', connectAdd for Connections'
     'phone': ('connections',),  # asked for only by connections-cards.js

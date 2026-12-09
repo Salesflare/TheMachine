@@ -10,6 +10,7 @@ import urllib.parse
 
 import bookings
 import bounces
+from machine import reactions
 from machine.config import LOG
 from machine.sources.exclusions import email_subject_excluded
 from machine.sources.rows import SKIPPED, Skips
@@ -147,6 +148,31 @@ def unreadable(payload):
     return ''
 
 
+REACTION_PART = 'text/vnd.google.email-reaction+json'  # Gmail's emoji reaction: {"emoji": "👍", "version": 1}
+
+
+def email_reaction(payload):
+    """The emoji of an emoji reaction mail (Gmail's, also as Outlook or IMAP read it: REACTION_PART, by its structure,
+    never its words), or None. In-Reply-To says which message it reacts to (machine/reactions.py)."""
+    def find(part, depth=0):
+        if str(part.get('mimeType') or '').lower() == REACTION_PART:
+            return part
+        for child in part.get('parts') or () if depth < 8 else ():
+            found = find(child, depth + 1) if isinstance(child, dict) else None
+            if found:
+                return found
+        return None
+
+    part = find(payload or {})
+    data = str(((part or {}).get('body') or {}).get('data') or '')
+    try:
+        said = json.loads(base64.urlsafe_b64decode(data + '=' * (-len(data) % 4))) if data else None
+    except ValueError:
+        return None
+    emoji = said.get('emoji') if isinstance(said, dict) else None
+    return emoji if isinstance(emoji, str) and 0 < len(emoji.strip()) <= reactions.EMOJI else None
+
+
 ZOOM_NOTES = re.compile(r'href=["\'](https://(?:[a-z0-9-]+\.)*zoom\.us/launch/hub\?[^"\'\s<>]+)["\']', re.I)
 
 
@@ -210,6 +236,9 @@ def message_event(account, raw, config=None):
     booked = bookings.read(bodies['text/html'])
     if booked:  # a booking's structured data (flights, hotels, trains, cars): the trip notes are built from it (trip_notes.py)
         metadata['bookings'] = booked
+    emoji = email_reaction(raw.get('payload'))
+    if emoji:  # an emoji reaction: a badge on the mail it reacts to, never a mail of its own (machine/reactions.py)
+        metadata[reactions.KEY] = reactions.mark(headers.get('in-reply-to'), emoji)
     notes = zoom_notes_link(headers.get('from', ''), bodies['text/html'])
     if notes:  # a Zoom notes mail's link to the notes: the meeting shows it when the mail has no summary in it (meeting_mail.py)
         metadata['notes_url'] = notes

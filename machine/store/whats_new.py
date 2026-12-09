@@ -33,6 +33,9 @@ import i18n
 from timeutil import local_day, local_tz, now
 
 ENTRIES = [
+    {'id': 'reactions-on-messages', 'date': '2026-12-09', 'weight': 1, 'title': 'Reactions on their message',
+     'text': 'A WhatsApp or Gmail reaction now shows as a small emoji on the message it reacts to. Tap it to see who reacted.',
+     'art': 'chats'},
     {'id': 'desktop-record-meetings', 'date': '2026-12-09', 'weight': 2, 'title': 'Record meetings in the desktop app',
      'text': 'On Linux, the robot offers to record your Zoom, Meet or Teams call, with no bot joining. Notes and to-dos land as from your watch.',
      'art': 'meeting'},

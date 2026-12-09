@@ -15,6 +15,7 @@ import time
 import graph
 from machine.sources import live_arrival
 from machine.sources.connectors import load_connector
+from machine import reactions
 from machine.sources.rows import Skips
 from machine.text import encoded
 from sources import NO_PROGRAM, SourceError
@@ -272,6 +273,8 @@ def whatsapp_event(account, raw):
                 'security_code_omitted': sensitive, 'truncated': len(body) > 40000,
                 'transport': 'existing_wacli_local_store',
                 'coverage': 'Available synced messages, not proof of complete or live account sync.'}
+    if str(raw.get('ReactionToID') or '').strip() or str(raw.get('ReactionEmoji') or '').strip():  # a badge on its message (machine/reactions.py)
+        metadata[reactions.KEY] = reactions.mark(raw.get('ReactionToID'), raw.get('ReactionEmoji'))
     return {'account_id':account['id'], 'source_id':identity, 'kind':'whatsapp.message',
             'occurred_at':stamp.astimezone(dt.timezone.utc).isoformat(),
             'title':metadata['chat_name'][:1000], 'body':body[:40000], 'metadata':metadata, 'deleted':revoked or empty}

@@ -32,6 +32,7 @@ import re
 import sqlite3
 
 import graph
+from machine import reactions
 from machine.cards import group_sender
 from machine.sources.android import android_app_shown, android_text_shown
 from machine.sources.slack import slack_plain
@@ -711,4 +712,5 @@ def shape(kind, o, m):
             o['via'] = channel
         if m.get('subject'):  # the conversation's own title, when it has one; else it reads by the customer's name
             o['subject'] = str(m['subject'])[:300]
+    o.update(reactions.shown(kind, m, o.get('body')))  # a reaction is a badge on its message (events-message.js reactsIn)
     return o
