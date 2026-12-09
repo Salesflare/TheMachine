@@ -87,8 +87,11 @@ try{
   // Your own picked, but the switch didn't finish, so Included AI still runs: its month and a used-up month still show
   // with why it didn't finish (the account's `why`) and Try again, which asks for their own once more
   ai=view({want:'own',own:true,used:10.003,error:'did not answer',why:'rate_limit'});await open('hosted');await box.locator('.usage.full').waitFor();
-  assert.ok((await box.innerText()).includes('Included AI is used up for this month. Connect your own model to keep going.'));
+  assert.equal(await box.locator('.limit-note').innerText(),'Included AI is used up for this month.');  // Try again is the one way on
+  assert.equal(await box.locator('form button.primary').count(),0);
   assert.equal(await box.locator('.upkeep-error').innerText(),'The switch didn’t finish. Your AI is at its usage limit. Try again');
+  // on a phone the choice sits under the text, full width
+  if(width<600)assert.ok(await box.evaluate(b=>b.querySelector('.seg').getBoundingClientRect().top>=b.querySelector('.grow').getBoundingClientRect().bottom-1),tag);
   assert.ok(await fits(page),tag);await shot(page,`model-own-unfinished-used-up-${tag}`);
   for(const [why,said] of [['timeout','Your AI didn’t answer in time.'],['auth','Your sign-in didn’t work. Change sign-in, then try again.'],['not_listed',''],[undefined,'']]){
    ai=view({want:'own',own:true,used:10.003,error:'x',why});await open('hosted');await box.locator('[data-ai-retry]').waitFor();

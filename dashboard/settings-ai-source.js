@@ -7,7 +7,8 @@ var aiSrc={busy:false,timer:null};
 function aiSourceDraw(){const d=upkeepCloud(),a=d?.ai,panel=$('#model-panel');if(!panel)return;let box=$('#ai-source');
  if(!a?.offered){if(box)box.hidden=true;return}
  if(!box){box=document.createElement('div');box.id='ai-source';box.className='model-panel';panel.before(box)}box.hidden=false;$('#settings-model').hidden=false;
- // the month's use and a used-up month while Included AI runs, also when a switch to their own didn't finish
+ // the month's use and a used-up month while Included AI runs, also when a switch to their own didn't finish (then
+ // its Try again is the one way on)
  const inc=a.want==='included',on=a.source==='included',moving=a.want!==a.source&&!a.error,cap=+a.cap||0,pct=cap?Math.min(100,Math.round(100*a.used/cap)||0):0,full=on&&cap&&a.used>=cap;
  const pick=(v,label)=>html`<label><input type="radio" name="ai-source" value="${v}"${a.want===v?raw(' checked'):''}${aiSrc.busy||!d.hop?raw(' disabled'):''}><span>${label}</span></label>`;
  const hop=(label,cls)=>d.hop?html`<form method="post" action="/_machine/account-hop" class="inline"><input type="hidden" name="to" value="ai"><button class="${cls}">${label}</button></form>`:'';
@@ -15,7 +16,7 @@ function aiSourceDraw(){const d=upkeepCloud(),a=d?.ai,panel=$('#model-panel');if
  // why it didn't finish, from the account's `why` (the probe's word, or not_listed); none from an older account
  const why={timeout:t('Your AI didn’t answer in time.'),rate_limit:t('Your AI is at its usage limit.'),billing:t('Your AI is at its usage limit.'),auth:t('Your sign-in didn’t work. Change sign-in, then try again.')}[a.why]||'';
  const bar=on&&cap?html`<div class="usage${full?html` full`:''}"><span>${t('This month: {}% used',pct)}${a.resets_at?' · '+t('resets in {}',untilText(a.resets_at)):''}</span><progress max="100" value="${pct}">${pct}%</progress></div>`:'';
- const next=full?html`<p class="limit-note">${t('Included AI is used up for this month. Connect your own model to keep going.')}${hop(t('Connect your own model'),'primary')}</p>`
+ const next=full?html`<p class="limit-note">${a.error?t('Included AI is used up for this month.'):html`${t('Included AI is used up for this month. Connect your own model to keep going.')}${hop(t('Connect your own model'),'primary')}`}</p>`
   :!inc&&!a.own?html`<p class="limit-note">${t('Nothing of your own is connected yet. Included AI keeps working until you connect one.')}${hop(t('Connect your own model'),'primary')}</p>`
   :'';
  const h=html`<div class="list settings-list"><div><span class="grow"><strong>${t('AI')}</strong><small>${said}</small>${!inc&&a.own&&!moving?hop(t('Change sign-in'),'link'):''}${a.error?html`<small class="upkeep-error">${t('The switch didn’t finish.')} ${why} <button type="button" class="link" data-ai-retry${aiSrc.busy?raw(' disabled'):''}>${t('Try again')}</button></small>`:''}</span>
