@@ -8,7 +8,7 @@ site: Sign in with Intercom, More sources, Remove
 ---
 ## What it reads
 
-Customer conversations in your Intercom workspace: the last 7 days when you connect, then new ones as they come in. It also reads which workspace and teammate the sign-in belongs to.
+Customer conversations in your Intercom workspace: the last 7 days when you connect, then new ones as they come in. It also reads which workspace and teammate the sign-in belongs to, and, for a conversation your team started, the one customer it went to, so it shows their name.
 
 ## What it can do
 
@@ -33,6 +33,8 @@ Your own Intercom and one shared with you for the same workspace don't both read
 3. Approve The Machine (made by Salesflare) in Intercom. You come back where you started.
 
 Signing in to another workspace adds a second Intercom account.
+
+Connected before December 2026? A conversation your team started may show no customer until you sign in again. If so, a to-do asks you to **Reconnect** once.
 
 Intercom always counts as work, for the company its workspace names.
 

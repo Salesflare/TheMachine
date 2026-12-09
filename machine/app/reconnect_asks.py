@@ -5,8 +5,10 @@ Reconnect leads and opens that account's sign-in (a hosted Machine's own, or a p
 needs, and Not needed closes it for good. Created once, never again, and never pushed or mailed: it waits on the dashboard.
 
 Whoever finds out what a sign-in lacks notes it here (note), only for what its sign-in service offers now (a broker's
-`offered`), so nothing asks before the service can grant it: ms_photos.check for Outlook. The enrichment worker then makes
-the to-dos (todos). A new kind of ask is a key in PROVIDERS with its title() and summary()."""
+`offered`), so nothing asks before the service can grant it: ms_photos.check for Outlook, and Intercom's sync for its
+contacts (intercom: the app The Machine reads them since 2026-12, so a workspace that approved it before must approve it
+again; asked only once a lookup is refused, never of every account). The enrichment worker then makes the to-dos (todos).
+A new kind of ask is a key in PROVIDERS with its title() and summary()."""
 from __future__ import annotations
 
 import sqlite3
@@ -17,7 +19,8 @@ from machine.store.machine_cards import RECONNECT_KIND, reconnect_reword, reconn
 from machine import todo_states
 
 OUTLOOK_PHOTOS = 'outlook-photos'
-PROVIDERS = {OUTLOOK_PHOTOS: 'microsoft'}  # the hosted sign-in its Reconnect opens (the dashboard's data-hosted-reconnect)
+INTERCOM_CONTACTS = 'intercom-contacts'
+PROVIDERS = {OUTLOOK_PHOTOS: 'microsoft', INTERCOM_CONTACTS: 'intercom'}  # the hosted sign-in its Reconnect opens (the dashboard's data-hosted-reconnect)
 
 
 def personal(ask, account):
@@ -31,15 +34,17 @@ def title(ask, own=False):
     account's (personal)."""
     if ask == OUTLOOK_PHOTOS and own:
         return i18n.t('Reconnect Microsoft to show your contacts’ photos')
-    return {OUTLOOK_PHOTOS: i18n.t('Reconnect Microsoft to show your colleagues’ and contacts’ photos')}.get(ask, '')
+    return {OUTLOOK_PHOTOS: i18n.t('Reconnect Microsoft to show your colleagues’ and contacts’ photos'),
+            INTERCOM_CONTACTS: i18n.t('Reconnect Intercom to show who your team wrote to')}.get(ask, '')
 
 
 def summary(ask, email, own=False):
     """The to-do's one line under its title: which account, and why."""
     if ask == OUTLOOK_PHOTOS and own:
         return i18n.t('Reconnect {} to show your contacts’ photos. Read-only.', email)
-    return {OUTLOOK_PHOTOS: i18n.t('Reconnect {} to show colleagues’ and contacts’ photos. Read-only.',
-                                   email)}.get(ask, '')
+    return {OUTLOOK_PHOTOS: i18n.t('Reconnect {} to show colleagues’ and contacts’ photos. Read-only.', email),
+            INTERCOM_CONTACTS: i18n.t('Reconnect {} so a conversation your team started shows its customer. Read-only.',
+                                      email)}.get(ask, '')
 
 
 def ensure(db):
@@ -57,6 +62,18 @@ def note(db, account, ask, missing, at):
         return
     db.execute('DELETE FROM reconnect_asks WHERE account=? AND ask=?', (account, ask))
     reconnected(db, account, ask, at)
+
+
+def intercom(store, config, at):
+    """Intercom's contacts, as each own account's last sync found them (its checkpoint's `contacts`, connectors/intercom.py):
+    refused keeps or starts the ask, read ends it. An account whose sync looked no contact up yet is left as it is."""
+    for account in config.get('accounts') or []:
+        if not isinstance(account, dict) or account.get('service') != 'intercom' or account.get('shared') or not account.get('id'):
+            continue
+        found = (store.checkpoint(account['id']) or {}).get('contacts')
+        if found in ('refused', 'read'):
+            with store.connect() as db:
+                note(db, account['id'], INTERCOM_CONTACTS, found == 'refused', at)
 
 
 def todos(store, config):
