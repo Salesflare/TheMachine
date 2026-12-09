@@ -36,6 +36,24 @@ const at=(i,base)=>new Date(Date.parse(base)-(41-i)*60000).toISOString().replace
 // the Graph's photo of the one person in the WhatsApp chat and the email (message_view.event_photos)
 const PIC='api/person-photo?p='+'c'.repeat(32);
 for(const i of [wa,mail]){rows[i].pic=PIC;data.reply[rows[i].id].pic=PIC}
+// who the Graph knows (message_reply's node and nodes): the WhatsApp chat's person, two of the email's three people;
+// the email's newest message long, as a real reply chain's
+const NODES={'p:cleo':'Cleo Ortiz','p:mila':'Mila Under','p:theo':'Theo Park'};
+data.reply[rows[wa].id].node='p:cleo';
+{const r=data.reply[rows[mail].id];r.people={...r.people,cc:['Theo Park <theo@north.example>','Ann Other <ann@else.example>']};
+ r.nodes={'mila@north.example':{node:'p:mila',pic:PIC},'theo@north.example':{node:'p:theo'}};
+ const o=data.originals[`event=${rows[mail].id}`].originals[0];o.body=[o.body,...Array.from({length:40},(_,i)=>`${i+1}. ${para.slice(0,160)}`)].join('\n\n')}
+// Conversation info (message_info): the email's people with their role, its organization, project and to-dos (two open,
+// one done); the chat's person alone, so it shows People only
+data.info={[rows[mail].id]:{people:[{id:'p:mila',name:'Mila Under',role:'Head of ops',org:{id:'o:north',name:'North'},photo:PIC},{id:'p:theo',name:'Theo Park',role:null}],
+ orgs:[{id:'o:north',name:'North'}],projects:[{id:'project:7',name:'Pilot rollout'}],
+ todos:[{id:'a'.repeat(16),title:'Send the pilot plan'},{id:'b'.repeat(16),title:'Book the kickoff'},{id:'c'.repeat(16),title:'Share the contract',done:true}]},
+ [rows[wa].id]:{people:[{id:'p:cleo',name:'Cleo Ortiz',role:'Friend',photo:PIC}]}};
+const CHAT_INFO=[['People',['#graph/p%3Acleo','Cleo Ortiz','Friend']]],
+ EMAIL_INFO=[['People',['#graph/p%3Amila','Mila Under','Head of ops · North'],['#graph/p%3Atheo','Theo Park','theo@north.example'],[null,'Ann Other','ann@else.example']],
+  ['Organizations',['#graph/o%3Anorth','North','']],['Projects',['#graph/project%3A7','Pilot rollout','']],
+  ['To-dos',[`#card=${'a'.repeat(16)}`,'Send the pilot plan',''],[`#card=${'b'.repeat(16)}`,'Book the kickoff','']]];
+const graphNode=id=>({id,kind:'person',name:NODES[id],strength:2,last_at:'2026-12-08T14:00:00Z',signals:3,ids:[],side:'work',side_by:'messages',edited:[],emails:[],phones:[],profile:{},links:[],recent:[],around:[],open:{}});
 const state={suggestions:[],promises:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],inbox:true,
  review_health:{},review_runs:[],review_live:{runs:[]},connectors:[],check:{},fleet:{on:false,fleets:[]},
  locale:{locale:'en-US',region:'US',language:'en',language_set:true,clock:'24',hour12:false,auto_hour12:false,date_locale:'en-US',languages:{en:'English'},saveable:true}};
@@ -51,8 +69,10 @@ const server=createServer((req,res)=>{const url=new URL(req.url,'http://fixture.
   if(!a||url.searchParams.has('before')){res.statusCode=404;res.end('{"error":"Original not available"}');return}res.end(JSON.stringify(a));return}
  if(url.pathname==='/api/person-photo'){res.setHeader('Content-Type','image/png');res.end(readFileSync(new URL('../brand/avatar-blink.png',import.meta.url)));return}
  if(url.pathname==='/api/email'){res.end('{"html":""}');return}
+ if(url.pathname==='/api/graph'){const n=url.searchParams.get('node');res.end(JSON.stringify(n?graphNode(n):{projects:[],people:[],quiet:[],new:[],orgs:[]}));return}
+ if(url.pathname==='/api/graph/timeline'){res.end('{"items":[],"next":null,"sources":{},"total":0}');return}
  if(req.method==='POST'&&url.pathname==='/api/action'){let s='';req.on('data',c=>s+=c);req.on('end',()=>{let b={};try{b=JSON.parse(s)}catch{}
-  const a=b.action==='message_reply'&&!b.args?.draft&&data.reply[b.args?.event];  // the window only: nothing is sent here
+  const a=b.action==='message_reply'&&!b.args?.draft&&data.reply[b.args?.event]||b.action==='message_info'&&(data.info[b.args?.event]||{});  // the window only: nothing is sent here
   if(!a){res.statusCode=400;res.end('{"error":"Not in this test"}');return}res.end(JSON.stringify(a))});return}
  if(req.method==='POST')posted.push(url.pathname);
  const mark=url.pathname.match(/^\/brand\/logos\/mono\/([a-z0-9_-]+)\.svg$/);
@@ -74,6 +94,30 @@ try{
   const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
   const list=page.locator('#ib-list .ib-item'),win=page.locator('#send-dialog');
   const shot=async name=>{if(shots)await page.screenshot({path:`${shots}/${name}-${width}x${height}-${scheme}.png`})};
+  // an email thread opens as Gmail's: the newest message's top right under the head, the ones before it above
+  const newestTop=async why=>{await page.waitForFunction(()=>!document.getAnimations().some(a=>a.playState==='running'));
+   const m=await win.evaluate(d=>({gap:d.querySelector('#send-thread .reply-last').getBoundingClientRect().top-d.querySelector('.snooze-heading').getBoundingClientRect().bottom,top:d.scrollTop,page:scrollY}));
+   assert.ok(Math.abs(m.gap)<=1&&m.top>100&&m.page===0,`${why}: the newest message's top under the head ${JSON.stringify(m)}`)};
+  // a person's link: their Graph page, the window closed; Back: the conversation again
+  const visit=async(link,node,again)=>{await link.click();
+   await page.waitForFunction(h=>location.hash===h&&!document.querySelector('#people').hidden&&!document.querySelector('#send-dialog').open,`#graph/${encodeURIComponent(node)}`);
+   await page.waitForFunction(n=>document.querySelector('#people-view').textContent.includes(n),NODES[node]);await shot('page-person');
+   await page.goBack();await again()};
+  const phoneBack=()=>page.waitForFunction(()=>{const d=document.querySelector('#send-dialog');return d.open&&document.querySelector('#send-ctx')&&!document.querySelector('#conversations').hidden&&document.querySelector('#people').hidden});
+  // Conversation info from the line under the head: its parts as expected (no heading for an empty one), a pane on the
+  // right on a computer and the whole screen on a phone; measured: each row's picture on its lines' middle and in one
+  // column with the headings, a to-do's ring on the pictures' middle, × on the title's middle
+  const info=async(name,want)=>{await win.locator('#send-title .reply-sub').click();const d=page.locator('#conv-info[open]');await d.locator('.ci-body[aria-busy=false]').waitFor();
+   await page.waitForFunction(()=>!document.getAnimations().some(a=>a.playState==='running'));
+   assert.deepEqual(await d.evaluate(d=>[...d.querySelectorAll('section')].map(s=>[s.querySelector('h3').textContent,...[...s.querySelectorAll('.ci-row')].filter(x=>x.checkVisibility()).map(x=>[x.getAttribute('href'),x.querySelector('b').textContent,x.querySelector('small')?.textContent??''])])),want,`${name}'s info`);
+   const g=await d.evaluate(d=>{const r=e=>e.getBoundingClientRect(),P=r(d),mid=e=>(r(e).top+r(e).bottom)/2,cx=e=>(r(e).left+r(e).right)/2,pics=[...d.querySelectorAll('.ci-row:not(.ci-todo)>.person-pic')],
+     ring=[...d.querySelectorAll('.ci-todo')].filter(x=>x.checkVisibility()).map(x=>{const b=getComputedStyle(x,'::before'),l=r(x).left+parseFloat(x.style.paddingLeft||getComputedStyle(x).paddingLeft)+parseFloat(b.marginLeft);return l+parseFloat(b.width)/2});
+    return {left:P.left,right:innerWidth-P.right,top:P.top,bottom:innerHeight-P.bottom,width:P.width,
+     rows:pics.map(p=>mid(p)-mid(p.nextElementSibling)),names:[...d.querySelectorAll('.ci-row b')].filter(b=>b.checkVisibility()).map(b=>r(b).left-r(pics[0].nextElementSibling).left),col:[...d.querySelectorAll('h3')].map(h=>r(h).left-r(pics[0]).left),inset:r(pics[0]).left-P.left,
+     rings:ring.map(x=>x-cx(pics[0])),close:mid(d.querySelector('.snooze-heading>button'))-mid(d.querySelector('h2'))}});
+   const phone=width<561,ok=Math.abs(g.right)<=.5&&Math.abs(g.top)<=.5&&Math.abs(g.bottom)<=.5&&(phone?Math.abs(g.left)<=.5:Math.abs(g.width-400)<=.5)&&Math.abs(g.inset-18)<=.5
+    &&[...g.rows,...g.names,...g.col,...g.rings].every(x=>Math.abs(x)<=.5)&&Math.abs(g.close)<=1;
+   assert.ok(ok,`${name}'s info measured at ${width} ${JSON.stringify(g)}`);await shot(`page-info-${name}`);return d};
   // the alignment audit (align_audit.mjs) where it stands, and its 3x crops
   const audit=async what=>{await page.evaluate(()=>document.fonts.ready);const r=await alignAudit(page,`${what} ${width} ${scheme}`);audits.push(...r);
    if(crops)for(const [name,sel] of [['composer','#send-dialog[open] .reply-pill'],['toolbar','#send-dialog[open] #send-rich .mail-tools'],['head','#send-dialog[open] .snooze-heading'],['rows','#ib-list']]){
@@ -85,12 +129,23 @@ try{
   await page.waitForFunction(()=>typeof state!=='undefined'&&state&&!document.querySelector('#tab-inbox').hidden);
   await page.evaluate(()=>document.querySelector('#tab-inbox').click());
   await page.waitForFunction(n=>document.querySelectorAll('#ib-list .ib-item').length===n,rows.length,{timeout:8000});
+  // no "Checked …" status or Check now beside the channels: messages come in by themselves
+  assert.ok(!/Checked|Check now/.test(await page.locator('#conversations').innerText())&&!await page.locator('#conversations [data-check-now]').count(),'no check row');
   if(width<900){  // a phone: the page as before, the footer under the list, a tap opens the pushed screen
    assert.ok(await page.evaluate(()=>!document.querySelector('#conversations.ib-split')&&!document.documentElement.classList.contains('ib-wide')));
    assert.ok(await page.locator('.site-footer').isVisible(),'the footer stays on a phone');await shot('page-phone-list');
    await list.nth(wa).locator('[data-ib-reply]').click();
    await page.waitForFunction(()=>{const d=document.querySelector('#send-dialog');return d.open&&!d.closest('#ib-pane')&&document.querySelector('#send-ctx')});
    await shot('page-phone-open');await page.waitForFunction(()=>!document.getAnimations().some(a=>a.playState==='running'));await audit('phone chat');
+   // the head opens their Graph page as a screen of its own; Back: the chat again, and Back once more the list
+   await visit(win.locator('#send-title .reply-open'),'p:cleo',phoneBack);
+   // its info a screen pushed over it, People only; its Back: the chat again
+   await info('chat',CHAT_INFO);await page.locator('#conv-info .snooze-heading>button').click();
+   await page.waitForFunction(()=>!document.querySelector('#conv-info').open&&document.querySelector('#send-dialog').open);
+   await page.goBack();await page.waitForFunction(()=>!document.querySelector('#send-dialog').open&&!document.querySelector('#conversations').hidden);
+   // a long email thread: the newest message's top at the top; its people
+   await list.nth(mail).locator('[data-ib-reply]').click();await win.locator('#send-thread .reply-last').waitFor();await newestTop('a phone email');
+   await shot('page-phone-email');const ci=await info('email',EMAIL_INFO);await visit(ci.locator('a[href="#graph/p%3Atheo"]'),'p:theo',phoneBack);await newestTop('a phone email again');
    await context.close();continue}
   await page.waitForFunction(()=>document.querySelector('#conversations.ib-split'));
   // the page is the window: nothing to scroll, no footer, the title in view, each pane scrolling by itself
@@ -109,6 +164,18 @@ try{
   // the photo in the row and the head, initials where there's none
   assert.ok(await list.nth(wa).locator('.person-pic img').count()&&!await list.nth(li).locator('.person-pic img').count());
   assert.equal(await win.locator('#send-title .reply-av img').count(),1);
+  // the head's photo and name open their Graph page (the whole head, as a chat app's); Back: the chat again
+  {const to=win.locator('#send-title .reply-open');assert.deepEqual([await to.getAttribute('href'),await to.getAttribute('aria-label')],['#graph/p%3Acleo','Open Cleo Ortiz']);
+   assert.ok(await to.evaluate(a=>{const r=a.getBoundingClientRect(),inside=e=>{const b=e.getBoundingClientRect();return b.left>=r.left&&b.right<=r.right&&b.top>=r.top&&b.bottom<=r.bottom};
+    return inside(a.parentNode.querySelector('.reply-av'))&&inside(a.parentNode.querySelector('.reply-name'))}),'the link covers the photo and the name');
+   await visit(to,'p:cleo',()=>shown(wa));await still('back on the chat')}
+  // the line under the name opens its info, a pane on the right; Escape closes it, the chat as it was
+  await info('chat',CHAT_INFO);await page.keyboard.press('Escape');await page.waitForFunction(()=>!document.querySelector('#conv-info').open);await shown(wa);
+  // the other way asked about, for the shots only: a small ⓘ beside ⋮ (not shipped)
+  if(shots){await page.evaluate(()=>{const b=document.createElement('button');b.id='alt-info';b.type='button';
+    b.innerHTML='<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6v.1"/></svg>';
+    b.style.cssText='display:grid;place-items:center;color:var(--muted)';document.querySelector('#send-dialog .snooze-heading>button:last-child').before(b);document.activeElement.blur()});
+   await shot('page-chat-alt-info-icon');await page.evaluate(()=>document.querySelector('#alt-info').remove())}
   // the open row stays marked under the mouse, and a hovered one is lighter than it
   const fill=i=>list.nth(i).evaluate(e=>getComputedStyle(e).backgroundColor),alpha=s=>+(s.match(/[\d.]+/g)[3]??1);
   const sel=await fill(wa);await list.nth(li).hover();await still('a row hovered');const hov=await fill(li);
@@ -131,11 +198,19 @@ try{
   // folded as Gmail's: the first, "N earlier messages", the last two, the newest open
   assert.equal(await win.locator('#send-thread .reply-near').count(),3);
   const folded=+(await win.locator('#send-thread .reply-fold').innerText()).match(/^(\d+) earlier messages$/)?.[1];assert.ok(folded>20,'the ones between folded');
-  await shot('page-email-folded');
+  await newestTop('a long email thread');await shot('page-email-folded');
+  // its people and its senders open their Graph page; Back: the thread again, as it opened
+  {const ci=await info('email',EMAIL_INFO);await ci.locator('[data-ci-done]').click();
+   assert.deepEqual(await ci.locator('.ci-done .ci-row').evaluateAll(a=>a.map(x=>[x.getAttribute('href'),x.textContent])),[[`#card=${'c'.repeat(16)}`,'Share the contract']],'Show done: the done one');
+   assert.equal(await ci.locator('[data-ci-done]').isVisible(),false);await shot('page-info-email-done');
+   await visit(ci.locator('a[href="#graph/p%3Amila"]'),'p:mila',()=>shown(mail));await win.locator('#send-thread .reply-last').waitFor();await newestTop('the thread again');
+   const from=win.locator('#send-thread .reply-who a[href]');assert.ok(await from.count()>2,'their messages link them');assert.equal(await from.first().getAttribute('href'),'#graph/p%3Amila');
+   assert.equal(await win.locator('#send-thread .reply-last .reply-who [href]').count(),0,'the owner\'s own: no link');
+   await visit(from.first(),'p:mila',()=>shown(mail));await win.locator('#send-thread .reply-last').waitFor();await still('back on the thread')}
   // ⋮ on an email being read: Open in only (Send later waits for a reply with something in it), its menu right under it
-  await win.locator('.reply-kebab').click();await win.locator('.reply-menu').waitFor();
+  await win.locator('.reply-kebab').click();await win.locator('.reply-menu[role=menu]').waitFor();
   assert.deepEqual(await page.evaluate(()=>[...document.querySelectorAll('.reply-menu [role=menuitem]')].filter(x=>!x.hidden).map(x=>x.textContent.trim())),['Open in Gmail ↗'],'no Send later while reading');
-  const [k,m]=await page.evaluate(()=>['.reply-kebab','.reply-menu'].map(s=>{const x=document.querySelector(s).getBoundingClientRect();return {right:x.right,top:x.top,bottom:x.bottom}}));
+  const [k,m]=await page.evaluate(()=>['.reply-kebab','.reply-menu[role=menu]'].map(s=>{const x=document.querySelector(s).getBoundingClientRect();return {right:x.right,top:x.top,bottom:x.bottom}}));
   assert.ok(Math.abs(k.right-m.right)<=1&&m.top>=k.bottom&&m.top<=k.bottom+10,`the menu under ⋮ at ${width} ${JSON.stringify([k,m])}`);
   await shot('page-email-menu');await page.keyboard.press('Escape');
   await win.locator('#send-thread .reply-fold').click();await still('the folded ones opened');

@@ -29,7 +29,7 @@ for(const s of IB_DIALOGS){const d=$(s);
  d.addEventListener('close',()=>{if(ibWant||d.open||!d.classList.contains('ib-in')||IB_DIALOGS.some(x=>$(x)!==d&&$(x).open&&$(x).classList.contains('ib-in')))return;
   ibSel='';ibMark();if(ibHash())history.replaceState(history.state,'',location.pathname+location.search+'#conversations')})}
 // id: the newest message of the row; step: 1 a tap (a step in history), 0 a key or Back (none)
-function ibOpen(id,step){const row=id&&document.querySelector(`${IB_IN.list} [data-ib-event="${id}"]`),item=ibOf(row);
+function ibOpen(id,step){const row=document.querySelector(`${IB_IN.list} [data-ib-event="${id}"]`),item=ibOf(row);
  if(!id){ibSel='';ibMark();for(const s of IB_DIALOGS)if($(s).classList.contains('ib-in')&&$(s).open)$(s).close();return}
  ibSel=item?ibKeyOf(item):'e:'+id;ibMark();item?.scrollIntoView({block:'nearest'});
  const h='#conversations/'+id;if(location.hash!==h)history[step?'pushState':'replaceState'](null,'',location.pathname+location.search+h);

@@ -122,14 +122,66 @@ class MessageReply(unittest.TestCase):
                 db.execute("INSERT INTO graph_nodes(id,kind,name,strength,signals,info) VALUES(?,'person',?,1,1,?)", (node, node, json.dumps(info)))
             db.executemany('INSERT INTO graph_events(node_id,event_id,at,probable) VALUES(?,?,?,?)',
                            [('p:robin', wa, '', 0), ('p:out', wa, '', 1), ('p:sam', mail, '', 0)])
-        self.assertEqual(self.window('wa1')['pic'], pic)
+        self.assertEqual({k: self.window('wa1')[k] for k in ('pic', 'node')}, {'pic': pic, 'node': 'p:robin'})  # a tap opens their page
         self.assertEqual(self.window('m1')['pic'], pic)  # an email's head too
         with self.store.connect() as db:
-            db.execute("UPDATE graph_events SET probable=0 WHERE node_id='p:out'")  # two people: a group, no one photo
-        self.assertNotIn('pic', self.window('wa1'))
+            db.execute("UPDATE graph_events SET probable=0 WHERE node_id='p:out'")  # two people: a group, no one photo or page
+        self.assertFalse({'pic', 'node'} & set(self.window('wa1')))
         with self.store.connect() as db:
-            db.execute("DELETE FROM graph_events WHERE node_id='p:robin'")  # only a photo from outside: none
+            db.execute("DELETE FROM graph_events WHERE node_id='p:robin'")  # only a photo from outside: their page, no photo
+        self.assertEqual(self.window('wa1')['node'], 'p:out')
         self.assertNotIn('pic', self.window('wa1'))
+
+    def test_an_emails_people_each_open_their_graph_page(self):
+        # by address, as the Graph has them; someone it doesn't know, or an address two people share, opens no page
+        pic = 'api/person-photo?p=' + 'a' * 32
+        with self.store.connect() as db:
+            graph.ensure(db)
+            for node, ids, info in (('p:sam', ['email:sam@client.example'], {'profile': {'photo': pic}}),
+                                    ('p:theo', ['email:theo@north.example'], {}),
+                                    ('p:lee1', ['email:lee@client.example'], {}), ('p:lee2', ['email:lee@client.example'], {})):
+                db.execute("INSERT INTO graph_nodes(id,kind,name,strength,signals,info) VALUES(?,'person',?,1,1,?)",
+                           (node, node, json.dumps({**info, 'identifiers': ids})))
+        self.assertEqual(self.window('m1')['nodes'], {'sam@client.example': {'node': 'p:sam', 'pic': pic}})
+        self.assertEqual(self.window('m3')['nodes'], {'sam@client.example': {'node': 'p:sam', 'pic': pic},
+                                                      'theo@north.example': {'node': 'p:theo'}})
+        with self.store.connect() as db:
+            db.execute('DELETE FROM graph_nodes')
+        self.assertNotIn('nodes', self.window('m1'))  # no one known: no links
+
+    def test_conversation_info_is_what_the_graph_links_the_thread_to(self):
+        # people (role, organization), organizations, open projects and to-dos, from the whole thread's links; a guess
+        # (probable) and a closed project show nowhere; each part only when it has something
+        self.store.commit_page('w', {}, [  # a thread: the one asked about, and the message before it
+            event('w', 't1', 'gmail.message', '2026-10-23T09:00:00+00:00', 'Pricing', 'Our pricing?', thread_id='th1',
+                  **{'from': 'Sam Lee <sam@client.example>', 'to': 'owner@acme.example', 'message-id': '<t1@client.example>'}),
+            event('w', 't2', 'gmail.message', '2026-10-23T10:00:00+00:00', 'Re: Pricing', 'Sent it.', thread_id='th1', from_me=True,
+                  **{'from': 'Owner <owner@acme.example>', 'to': 'Sam Lee <sam@client.example>', 'message-id': '<t2@acme.example>'})])
+        with self.store.connect() as db:
+            self.ids.update({r['source_id']: r['id'] for r in db.execute('SELECT id,source_id FROM events')})
+        m1, m2, m3 = self.ids['t1'], self.ids['t2'], self.ids['m3']
+        self.assertEqual(self.app.action('message_info', {'event': m2}, owner_dashboard=True), {})  # no Graph yet
+        with self.store.connect() as db:
+            graph.ensure(db)
+            for node, kind, info in (('p:sam', 'person', {'role': 'buyer', 'org': 'o:client'}), ('o:client', 'org', {}),
+                                     ('o:guess', 'org', {}), ('project:1', 'project', {}), ('project:2', 'project', {'closed_at': 'x'})):
+                db.execute('INSERT INTO graph_nodes(id,kind,name,strength,signals,info) VALUES(?,?,?,1,1,?)',
+                           (node, kind, node.split(':')[1].title(), json.dumps(info)))
+            db.executemany('INSERT INTO graph_events(node_id,event_id,at,probable,direct) VALUES(?,?,?,?,1)',
+                           [('p:sam', m1, 'x', 0), ('o:guess', m1, 'x', 1), ('project:1', m1, 'x', 0), ('project:2', m1, 'x', 0), ('p:sam', m3, 'x', 0)])
+            for sid, status, ids, at in (('a' * 16, 'pending', [m1], '1'), ('b' * 16, 'pending', [m3], '2'), ('c' * 16, 'completed', [m1], '3'),
+                                         ('d' * 16, 'rejected', [m1], '4')):
+                db.execute('INSERT INTO suggestions(id,dedupe_key,title,body,event_ids,account_ids,status,created_at) VALUES(?,?,?,?,?,?,?,?)',
+                           (sid, sid, 'To-do ' + sid[0], '', json.dumps(ids), '[]', status, at))
+        info = self.app.action('message_info', {'event': m2}, owner_dashboard=True)
+        self.assertEqual([(p['id'], p['role'], p['org']['id']) for p in info['people']], [('p:sam', 'buyer', 'o:client')])
+        self.assertEqual(info['orgs'], [{'id': 'o:client', 'name': 'Client'}])
+        self.assertEqual(info['projects'], [{'id': 'project:1', 'name': '1'}])
+        # on the thread, then on Sam's other message (theirs too), newest first; then the done one
+        self.assertEqual(info['todos'], [{'id': 'b' * 16, 'title': 'To-do b'}, {'id': 'a' * 16, 'title': 'To-do a'},
+                                         {'id': 'c' * 16, 'title': 'To-do c', 'done': True}])
+        with self.assertRaises(OwnerError):
+            self.app.action('message_info', {'event': m2}, owner_dashboard=False)
 
     def test_draft_it_for_me_fills_the_box_and_keeps_nothing(self):
         self.assertEqual(self.window('m1', draft=True)['body'], 'Thanks Sam, I will read it today.')

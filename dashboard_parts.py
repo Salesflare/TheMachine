@@ -63,6 +63,7 @@ LAZY = {
     # a chat opened as a chat app's, from everywhere, and the reply window shown whole at once: its head and pill
     'replychat': ('events-reply-chat.css', 'events-reply-chat.js'),
     'replyattach': ('events-reply-attach.css', 'events-reply-attach.js'),
+    'replyinfo': ('events-reply-info.css', 'events-reply-info.js'),  # Conversation info, from the reply window's head
     'pushed': ('events-pushed.css', 'events-pushed.js'),  # a phone's viewers and reply window as screens pushed over the list
     'viewer': ('events-viewer.js',),  # a viewer's ⋮ with its Open in links, a message viewer opening on its newest
     'msgview': ('events-message.css', 'events-message.js'),
@@ -151,6 +152,8 @@ LAZY_WITH = {
     'replybox': ('compose', 'msgview', 'mailtext'),  # replyContext loads msgview (and mailtext) with it, into openReply's open window
     'replymore': ('compose', 'msgview', 'mailtext', 'replychat'),  # replyBox loads it, into openReply's open window (which loaded replychat first)
     'replymail': ('msgview', 'replychat'),  # replyMore runs it, in openReply's open window (as 'replymore')
+    'pushed': ('compose',),  # sendDraft only on a click in the open reply window, which compose draws
+    'replyinfo': ('compose', 'msgview', 'pushed'),  # a tap in openReply's open window, which loaded them all (replyReady)
     'replychat': ('compose',),  # replyAsk and replyChat only in openReply's window
     'replyattach': ('compose', 'mailtext'),  # replyMore runs it, in openReply's open window (which has both)
     'keptbox': ('kept', 'newtodo'),  # waits for Kept; New to-do's chips only for its own box

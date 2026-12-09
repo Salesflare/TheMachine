@@ -1,5 +1,5 @@
 // A lazy part (dashboard_parts.LAZY 'replychat'): a chat opens as a chat app's screen, the same from everywhere, and
-// shows as it is at once.
+// shows as it is at once. Its look (events-reply-chat.css): the head, a chat's box one pill, Draft it for me (✨).
 // - A message opened by itself (openOriginal: a timeline, a Graph page, Search, an Inbox row): a chat that can be
 //   answered opens as its chat (openReply), never first in the message viewer; anything else in the viewer. What it is
 //   comes with its messages (api/originals); on a slow line the viewer shows after a moment instead of nothing.
@@ -15,9 +15,10 @@ async function msgRoute(ev,title,raw,local,run){const key='event='+ev,o={ids:(''
  if(raw)return view();
  const slow=setTimeout(view,400);let first;
  try{await lazyPart('msgview');await lazyPart('emailframe');[first]=await eventsFor(key,o)}catch{}clearTimeout(slow);
- if(!first?.reply)return view();  // an email that can be answered: its thread, Reply under it
+ // not one to answer here: the viewer (an email that can be answered: its thread, Reply under it)
+ if(!first?.reply)return view();
  if(shown)$('#email-dialog').close();lazyRun('replywin',()=>openReply(first.event_id))}
-const replyReady=id=>Promise.all(['compose','kept','replyctx','replybox','replymore','replymail','replyattach','pushed','msgview','mailtext','rx','msgcall'].map(lazyPart).concat(lazyPart('emailframe').then(()=>originals.get('event='+id)||eventsFor('event='+id,{ids:[id]}))));
+const replyReady=id=>Promise.all(['compose','kept','replyctx','replybox','replymore','replymail','replyattach','replyinfo','pushed','msgview','mailtext','rx','msgcall'].map(lazyPart).concat(lazyPart('emailframe').then(()=>originals.get('event='+id)||eventsFor('event='+id,{ids:[id]}))));
 // Draft it for me, a small ✨: beside a chat's box (replyChat puts it in the pill), in an email's toolbar
 function replyAsk(d,id,mail){const b=make('button',{type:'button',class:'reply-draft',id:'send-draft','aria-label':t('Draft it for me'),title:t('Draft it for me')});
  setHTML(b,html`<svg viewBox=".5 -1.25 24 24" aria-hidden="true"><path d="M12 3.5 13.8 9 19.5 11 13.8 13 12 18.5 10.2 13 4.5 11 10.2 9z"/><path d="M18.5 3v4M16.5 5h4"/></svg>`);
@@ -29,11 +30,12 @@ function replyAsk(d,id,mail){const b=make('button',{type:'button',class:'reply-d
 // mark on it, the title, a line under it
 function replyHead(h,s,who,title,sub){const av=make('span',{class:'reply-av'}),badge=make('span',{class:'reply-badge','aria-hidden':'true'});
  setHTML(av,personPic({name:who,profile:{photo:s.pic||''}},true));setHTML(badge,markIco(sourceMark(s.kind)));av.append(badge);
- setHTML(h,html`<span class="reply-names"><span class="reply-name" translate="no">${title}</span><small class="reply-sub">${sub}</small></span>`);h.prepend(av)}
-// A chat's head and pill (replyMore calls it), undone as the window closes
+ setHTML(h,html`<span class="reply-names"><span class="reply-name" translate="no">${title}</span><small class="reply-sub" role="button" tabindex="0">${sub}</small></span>`);h.prepend(av)}
+// A chat's head and pill (replyMore calls it), undone as the window closes. The photo and name open their page; the
+// box moved into the pill lost its focus, so it gets it back.
 function replyChat(d,s){const h=$('#send-title'),name=h.textContent,label=$('#send-body-label'),pill=make('div',{class:'reply-pill'});
- replyHead(h,s,name,name,SOURCE_KINDS.sends[s.kind]?.name||'');
- const had=document.activeElement===$('#send-body');label.before(pill);pill.append(...[$('#send-draft'),label].filter(Boolean));if(had)$('#send-body').focus();  // moved, it lost focus
+ replyHead(h,s,name,name,SOURCE_KINDS.sends[s.kind]?.name||'');if(s.node)h.firstChild.after(make('a',{class:'reply-open',href:graphHash(s.node),'aria-label':t('Open {}',name)}));
+ const had=document.activeElement===$('#send-body');label.before(pill);pill.append(...[$('#send-draft'),label].filter(Boolean));if(had)$('#send-body').focus();
  d.addEventListener('close',()=>{h.textContent=name;pill.replaceWith(label)},{once:true})}
 // ⋮ at a window's top right with its items; pick: the item chosen. Gone as the window closes. Returns show(open).
 function kebab(d,items,pick){const more=make('button',{type:'button',class:'reply-kebab','aria-haspopup':'menu','aria-expanded':'false','aria-label':t('More options'),title:t('More options')}),

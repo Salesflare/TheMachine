@@ -139,8 +139,8 @@ try{
    if(later&&!typed){await page.evaluate(m=>{const b=document.querySelector(m?'#send-rich-body':'#send-body');if(m)b.textContent='See you then';else b.value='See you then';b.dispatchEvent(new Event('input',{bubbles:true}))},mail);
     assert.deepEqual(await items(),[...open,['Send later',null]],`${r.kind}: Send later once something is typed`);
     // ⋮'s menu right under it, their right edges in line (a computer's window, the Inbox's pane, a phone's screen)
-    await win.locator('.reply-kebab').click();await win.locator('.reply-menu').waitFor();
-    const [k,m]=await page.evaluate(()=>['.reply-kebab','.reply-menu'].map(s=>{const x=document.querySelector(s).getBoundingClientRect();return {right:x.right,top:x.top,bottom:x.bottom}}));
+    await win.locator('.reply-kebab').click();await win.locator('.reply-menu[role=menu]').waitFor();
+    const [k,m]=await page.evaluate(()=>['.reply-kebab','.reply-menu[role=menu]'].map(s=>{const x=document.querySelector(s).getBoundingClientRect();return {right:x.right,top:x.top,bottom:x.bottom}}));
     assert.ok(Math.abs(k.right-m.right)<=1&&m.top>=k.bottom&&m.top<=k.bottom+10,`${r.kind}: the menu under ⋮ at ${width} ${JSON.stringify([k,m])}`);
     await page.keyboard.press('Escape');
     await page.evaluate(m=>{const b=document.querySelector(m?'#send-rich-body':'#send-body');if(m)b.textContent='';else b.value='';b.dispatchEvent(new Event('input',{bubbles:true}));b.focus()},mail)}  // back where it was
@@ -166,8 +166,8 @@ try{
    // a computer's box is ready to type in (a phone's waits for a tap: test_reply_focus below)
    if(!mail)assert.equal(await page.evaluate(()=>document.activeElement?.id),'send-body',`${r.kind}: a computer focuses the box`);
    if(['whatsapp','email','slack'].includes(r.channel))await shot(`inbox-${r.channel}`);
-   if(OPEN[r.channel]){await win.locator('.reply-kebab').click();await win.locator('.reply-menu').waitFor();await shot(`menu-${r.channel}`);await page.keyboard.press('Escape');
-    assert.ok(await win.locator('.reply-menu').isHidden()&&await win.evaluate(d=>d.open),'Escape closes the menu only')}
+   if(OPEN[r.channel]){await win.locator('.reply-kebab').click();await win.locator('.reply-menu[role=menu]').waitFor();await shot(`menu-${r.channel}`);await page.keyboard.press('Escape');
+    assert.ok(await win.locator('.reply-menu[role=menu]').isHidden()&&await win.evaluate(d=>d.open),'Escape closes the menu only')}
    await shut('#send-dialog');await page.waitForFunction(()=>!document.querySelector('#send-ctx'),null,{timeout:3000});  // it goes with the window
    // the same from anywhere a message opens (a Graph timeline's "X with Y", Search): a chat as its chat, an email as
    // its thread with Reply under it, never the viewer first
@@ -251,7 +251,7 @@ try{
    assert.ok(await win.locator('#send-rich-body').evaluate(e=>!e.classList.contains('reply-blank')),'its words go once it is typed in');
    if(await page.evaluate(()=>SOURCE_KINDS.sends.email?.send_later)){await win.locator('.reply-kebab').click();
     assert.deepEqual(await visible(),['Open in Gmail ↗','Send later']);await shot('email-send-menu');
-    await page.keyboard.press('Escape');assert.ok(await win.locator('.reply-menu').isHidden()&&await win.evaluate(d=>d.open),'Escape closes the menu only')}
+    await page.keyboard.press('Escape');assert.ok(await win.locator('.reply-menu[role=menu]').isHidden()&&await win.evaluate(d=>d.open),'Escape closes the menu only')}
    await shot('email-quoted');
    sends=[];await win.locator('.snooze-heading .reply-go').click();await page.waitForFunction(()=>/Held in this test/.test(document.querySelector('#send-error').textContent));
    assert.deepEqual([sends[0].to,sends[0].cc,sends[0].bcc,/Thanks/.test(sends[0].body)],[['Mila Under <mila@north.example>'],['Theo Park <theo@north.example>'],['ops@acme.example'],true],'it sends to the chips shown');
@@ -354,7 +354,7 @@ try{
   await page.waitForFunction(()=>typeof state!=='undefined'&&state&&!document.querySelector('#tab-inbox').hidden);
   await page.evaluate(()=>document.querySelector('#tab-inbox').click());
   const r=rows.find(x=>x.channel==='whatsapp'),row=page.locator('#conversations .ib-row').nth(rows.indexOf(r));await row.tap();
-  await page.locator('#send-ctx .convo-say').first().waitFor();await page.locator('.reply-menu').waitFor({state:'attached'});
+  await page.locator('#send-ctx .convo-say').first().waitFor();await page.locator('.reply-menu[role=menu]').waitFor({state:'attached'});
   assert.notEqual(await page.evaluate(()=>document.activeElement?.id),'send-body','a phone: no keyboard till the box is tapped');
   await page.locator('#send-body').tap();assert.equal(await page.evaluate(()=>document.activeElement?.id),'send-body','a tap focuses it');
   assert.ok(await page.evaluate(()=>{const c=document.querySelector('.reply-pill .reply-cam');return c&&c.checkVisibility()&&c.previousElementSibling?.classList.contains('reply-clip')}),'a phone: the camera beside the paperclip');

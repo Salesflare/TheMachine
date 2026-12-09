@@ -4,7 +4,17 @@
 // beside the title in place of × (events-pushed.css), its name Back. The phone's Back and the browser's close it as
 // they close any window (shell-back.js); the list under it keeps its place, and what's typed in a reply stays
 // (todos-kept.js). once: the reply window, pushed only while it's a reply (replyBox in events-reply-box.js). A window
-// that draws its title row again (a digest) gets the name again on its new ×.
+// that draws its title row again (a digest) gets the name again on its new ×. Its look (events-pushed.css): the whole
+// screen, in from the right and back out, a back arrow left of the title in place of ×, nothing at the bottom only to
+// close it.
+// - A person, organization, project or to-do linked in the reply window (its head, an email's senders: replyChat,
+//   replyMail) or in its Conversation info (events-reply-info.js) opens its page, as the Graph's own links and a
+//   to-do's do, a screen of its own, at any width. The windows close; Back opens the reply again over the page it was
+//   on (the Inbox side by side, #conversations/<message>, does that itself by its address).
+addEventListener('click',e=>{const a=e.target.closest('dialog[open] :is([href^="#graph/"],[href^="#card="])');if(!a||!$('#send-dialog').open||e.ctrlKey||e.metaKey)return;e.preventDefault();
+ /^#conversations\//.test(location.hash)||history.replaceState({reopen:sendDraft.event,tab:$('main>section:not([hidden])').id},'');
+ for(const d of document.querySelectorAll('dialog[open]'))d.close();location.hash=a.hash});
+addEventListener('popstate',e=>{const s=e.state;if(s?.reopen){history.replaceState(null,'');showTab(s.tab);lazyRun('replywin',()=>openReply(s.reopen))}});
 const PHONE=matchMedia('(max-width:560px)');
 function pushed(d,once){
  if(!d.classList.contains('push-screen')){const b=()=>d.querySelector('.snooze-heading>button:last-child')||{},
