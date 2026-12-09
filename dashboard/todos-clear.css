@@ -3,7 +3,6 @@
 .section-head:has(.clear-time)::after{content:"";order:1;flex-basis:100%}
 .clear-go{margin-left:auto;min-height:28px;padding:2px 10px;font-size:var(--fs-xs)}
 /*@lazy*/
-/* Go through's dialog (todos-clear-run.js, a part that loads when first needed) */
 #clear-run{width:min(680px,calc(100vw - 48px));max-width:none;min-height:min(440px,calc(100dvh - 64px));max-height:min(860px,calc(100dvh - 64px));padding:0;overflow:hidden;flex-direction:column}
 #clear-run[open]{display:flex}
 #clear-run:focus{outline:none}
@@ -24,9 +23,9 @@
 .cr-ask .cr-acts{padding:0;border:0}
 .cr-acts[hidden]{display:none}
 .cr-acts .primary{min-width:120px}
-.cr-acts>button{display:inline-flex;align-items:center;justify-content:center;min-height:calc(1lh + 18px)}
+.cr-acts>button{display:inline-flex;align-items:center;justify-content:center;min-height:42px}
 .cr-acts span,.cr-key{text-box:trim-both cap alphabetic}
-[data-cr=skip] .cr-key{text-box-edge:ex alphabetic}
+.cr-key svg{display:block;width:8px;fill:none;stroke:currentColor}
 .cr-key{display:none;height:18px;box-sizing:border-box;align-content:center;margin-left:8px;padding:0 5px;border:1px solid currentColor;border-radius:5px;font:500 11px/1 var(--mono);opacity:.6}
 @media (hover:hover) and (pointer:fine){.cr-key{display:inline-block}}
 .cr-end{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:24px;text-align:center}
