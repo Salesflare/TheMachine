@@ -577,7 +577,8 @@ class BrowserApp:
             raise OwnerError('That sign-in moved on. Open it again from the to-do.')
         created.pop(suggestion_id, None)  # used: once, whatever happens next
         job = made['job']
-        if not browser_control.can_borrow():
+        at = browser_control.can_borrow()  # the Chrome connected at the click, before any wait: only that one is borrowed
+        if not at:
             raise OwnerError('Your Chrome isn’t connected right now.')
         # the refusal is still there now, in that same tab: closed or moved on since the offer, nothing is borrowed
         try:
@@ -592,7 +593,7 @@ class BrowserApp:
         borrowed = self.__dict__.setdefault('browser_borrowed', {})
         borrowed[suggestion_id] = {'run': None, 'noted': False}
         # bound to the Chrome connected now: Stop, a revoke, or another Chrome connecting ends it (browser_control)
-        if not browser_control.borrow(suggestion_id, lambda: self.borrow_run(suggestion_id)):
+        if not browser_control.borrow(suggestion_id, lambda: self.borrow_run(suggestion_id), at):
             borrowed.pop(suggestion_id, None)
             raise OwnerError('Your Chrome isn’t connected right now.')
         def check(db):  # still that blocked run, in the decision's own transaction

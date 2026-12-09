@@ -64,7 +64,7 @@ const signinWithin=(promise,ms)=>Promise.race([promise,new Promise((_,no)=>setTi
 const SIGNIN_SAYS={eid:n=>t('{} signs in with itsme or eID.',n),passkey:n=>t('{} wants a passkey.',n),captcha:n=>t('{} wants a quick check that you’re not a robot.',n),account:n=>t('{} wants you to pick the right account.',n),code:n=>t('{} wants a one-time code.',n)};
 async function signinOpen(account,wait,task,page,site,after){const run=++signinRun;signinFresh=false;signinDirect=false;signinWas='';signinAway(false);signinArgs=[account,wait,task,page,site,after];signinAfter=after||null;signinTask=task||null;signinTab=page||null;signinSite=SIGNIN_SITES[site]||null;signinApproving=null;$('#signin-continue').className='ghost';$('#signin-retry').className='ghost';$('#signin-browser').hidden=false;const d=$('#signin-dialog');$('#signin-user').value='';$('#signin-save').checked=false;$('#signin-pick').hidden=true;
 $('#signin-title').textContent=signinSite?`Sign in to ${signinSite.name} on your Machine`:'Sign in';signinMode('wait');if(!d.open)d.showModal();let info=null;
-if(task){signinRefused(run);signinStatus('Opening the sign-in page…',true);
+if(task){signinStatus('Opening the sign-in page…',true);
 try{info=await signinWithin(signinPost('browser_login_open',{suggestion_id:task}),20000)}catch(err){errCaught(err);if(run===signinRun)signinFail(err.message);return}
 if(run!==signinRun||!d.open)return;if(info.site){$('#signin-title').textContent='Sign in to '+info.site;signinStatus(`Opening ${info.site} sign-in…`,true)}}
 else signinStatus('Looking for the sign-in page…',true);
@@ -99,16 +99,14 @@ function signinBrowser(info,run){const link=state.browser_link||info?.view||'';l
 signinMode('browser',view);const name=info?.site||t('This site'),says=SIGNIN_SAYS[info?.kind];
 signinStatus((info?.state==='unknown'?t(view?'Finish signing in for this task below.':'Finish signing in for this task in the browser.'):says?says(name)+' '+t(view?'Finish it below.':'Finish it in the browser.'):t(view?'Finish signing in to {} below.':'Finish signing in to {} in the browser.',name))+' '+t(signinAfter?'Then press Continue.':'I carry on by myself once you’re in.'),false);
 if(info?.kind==='captcha')signinHome();if(view)frameOn('signin-frame').src=link;signinWatch(run)}
-async function signinWatch(run){while(run===signinRun&&$('#signin-dialog').open&&signinTask){await new Promise(r=>setTimeout(r,4000));if(run!==signinRun||!$('#signin-dialog').open)return;
-try{const p=await request('api/progress?id='+encodeURIComponent(signinTask));if(p.status!=='blocked'){$('#signin-dialog').close();toast('Signed in. Carrying on with it.');refresh();return}}catch{}}}
-// The site refused this browser's sign-in (the Machine checks, only while the owner prefers its own browser and their
-// Chrome is there): one offer, and only the owner's click tries the task in their Chrome (browser_login_borrow).
+// Also whether the site refused this browser's sign-in (the Machine checks, only while the owner prefers its own browser
+// and their Chrome is there): one offer, and only the owner's click tries the task in their Chrome (browser_login_borrow).
 let signinOffer=null;
-async function signinRefused(run){$('#signin-chrome').hidden=true;signinOffer=null;while(run===signinRun&&$('#signin-dialog').open&&signinTask){
-try{const r=await signinPost('browser_login_refused',{suggestion_id:signinTask});if(run!==signinRun)return;signinOffer=r.offer||null;$('#signin-chrome').hidden=!signinOffer}catch{}
-await new Promise(r=>setTimeout(r,4000))}}
-$('#signin-chrome-go').onclick=async()=>{const id=signinTask,offer=signinOffer;if(!id||!offer)return;signinOffer=null;$('#signin-chrome').hidden=true;
-try{await signinPost('browser_login_borrow',{suggestion_id:id,offer});$('#signin-dialog').close();toast(t('Trying it in your Chrome.'));refresh()}catch(err){errCaught(err);toast(err.message,true)}};
+async function signinWatch(run){const c=$('#signin-chrome');c.hidden=true;signinOffer=null;while(run===signinRun&&$('#signin-dialog').open&&signinTask){await new Promise(r=>setTimeout(r,4000));if(run!==signinRun||!$('#signin-dialog').open)return;
+try{const p=await request('api/progress?id='+encodeURIComponent(signinTask));if(p.status!=='blocked'){$('#signin-dialog').close();toast('Signed in. Carrying on with it.');refresh();return}
+signinOffer=(await signinPost('browser_login_refused',{suggestion_id:signinTask})).offer;if(run===signinRun)c.hidden=!signinOffer}catch{}}}
+$('#signin-chrome-go').onclick=async()=>{const offer=signinOffer;signinOffer=null;
+try{await signinPost('browser_login_borrow',{suggestion_id:signinTask,offer});$('#signin-dialog').close();toast(t('Trying it in your Chrome.'));refresh()}catch(err){errCaught(err);toast(err.message,true)}};
 // After a sign-in that stalled at the site, Try again starts LinkedIn's or X's sign-in page afresh in that tab.
 $('#signin-retry').onclick=async()=>{const site=signinArgs[4];if(signinFresh&&SIGNIN_SITES[site]&&CONNECT_SITES.includes(site)){try{await connectPost('connect_site_signin',{site,fresh:true})}catch(err){errCaught(err)}}openSignin(...signinArgs)};
 $('#signin-continue').onclick=async()=>{if(signinApproving){signinCheck(signinRun,true);return}if(signinAfter){signinDone();return}const id=signinTask;$('#signin-dialog').close();try{await saveDecision(id,'retry')}catch(err){errCaught(err);toast(err.message,true)}};

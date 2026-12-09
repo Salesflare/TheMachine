@@ -100,6 +100,10 @@ def allowed(method):
 _SCHEME = re.compile(r'([A-Za-z][A-Za-z0-9+.-]*):')
 _PARTS = re.compile(r'(?:[A-Za-z][A-Za-z0-9+.-]*:)?(?://([^/?#]*))?([^?#]*)(?:\?([^#]*))?(?:#(.*))?', re.S)
 _DROP = object()
+# The only site part taken: a name (letters, digits, dots, dashes) or a bracketed IPv6 address, and a port. Anything
+# else (a user or password, an escape, a name outside ASCII) is read differently by different parsers: not shown.
+_HOST = re.compile(r'(?:[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.?|\[[0-9A-Fa-f:.]+\])(?::[0-9]{1,5})?')
+LINK = '[link]'  # an address that doesn't read one way only
 
 
 def _key_part(part):
@@ -123,7 +127,10 @@ def shown_url(url):
     crosses), and a bare key goes; never a fragment. A path part that looks like a key ends the address there, and so
     does any part after a share route (share_routes: /s/, /share/, /d/, /invite/), whatever its length; a sign-in, reset, invite or payment route
     (sensitive_route) shows only its site. Of any other scheme only its name (data:, mailto:, javascript:), but
-    about:blank and about:srcdoc; a blob: address by the one inside it."""
+    about:blank and about:srcdoc; a blob: address by the one inside it. Only an address that reads one way only: a
+    web one as scheme://site, //site, /path or a relative path, its site a plain name or IPv6 address (no user or
+    password); anything else is [link] (https:/user:pass@site, https:site, an escaped or non-ASCII site). The extension
+    checks the same against Chrome's own parser (WHATWG URL)."""
     # as the WHATWG URL parser reads it first: tabs and newlines anywhere gone, controls and spaces trimmed, and \ as /
     text = re.sub(r'[\t\n\r]', '', '' if url is None else str(url)).strip(_C0).replace('\\', '/')
     found = _SCHEME.match(text)
@@ -134,9 +141,13 @@ def shown_url(url):
         return 'blob:' + shown_url(text[5:])
     if name and name not in WEB:
         return name + ':'
-    netloc, path, query, fragment = _PARTS.fullmatch(text.replace('\\', '/')).groups()
+    if name and not text[len(name) + 1:].startswith('//'):  # https:/site, https:site: read as a site by some, a path by others
+        return LINK
+    netloc, path, query, fragment = _PARTS.fullmatch(text).groups()
+    if netloc is not None and not _HOST.fullmatch(netloc):
+        return LINK
     path, query, fragment = path or '', query or '', fragment or ''
-    site = (name + ':' if name else '') + ('' if netloc is None else '//' + netloc.rpartition('@')[2])
+    site = (name + ':' if name else '') + ('' if netloc is None else '//' + netloc)
     if sensitive_route(path):  # a sign-in, reset, invite or payment page: its site only
         return site + '/'
     segments = path.split('/')
@@ -163,8 +174,6 @@ def _shown_attribute(name, value):
     name = name.lower()
     if name not in SCHEMA['url_attributes']:
         return value
-    if name == 'srcset':
-        return ', '.join(' '.join([shown_url(u), *d]) for u, *d in (re.split(r'\s+', s.strip()) for s in value.split(',')))
     if name == 'ping':
         return ' '.join(shown_url(u) for u in re.split(r'\s+', value.strip()))
     return shown_url(value)
@@ -206,7 +215,7 @@ def shaped(kind, value):
             return _DROP
         out = []
         for i in range(0, len(value) - 1, 2):
-            if isinstance(value[i], str):
+            if isinstance(value[i], str) and value[i].lower() not in SCHEMA['dropped_attributes']:  # srcset: never
                 out += [value[i], _shown_attribute(value[i], value[i + 1])]
         return out
     if kind == 'axproperties':
@@ -302,6 +311,7 @@ class Extension:
         self.next = 0
         self.tabs = {}  # targetId -> {'tab': int, 'info': {targetId, url, title}}
         self.prefer, self.stopped, self.hello, self.private = 'computer', False, {}, False
+        self.stops = 0  # one more at each Stop: a borrow asked for before one never lands after it (borrow's `at`)
         self.gone = threading.Event()
         self.checked = clock()
         self.granted = False  # what it was last told of a borrow (grant)
@@ -386,6 +396,7 @@ class Extension:
         if prefer in PREFER:
             self.prefer = prefer
         if isinstance(stopped, bool):
+            self.stops += stopped and not self.stopped
             self.stopped = stopped
         if isinstance(message.get('private'), bool):  # the owner allowed private sites in the extension
             self.private = message['private']
@@ -631,19 +642,24 @@ def use_computer():
 
 
 def can_borrow():
-    """The owner prefers the Machine's own browser and theirs is there to borrow for a task its own couldn't do."""
+    """The owner prefers the Machine's own browser and theirs is there to borrow for a task its own couldn't do: that
+    connection and its Stop generation, for borrow's `at` (None when not)."""
     ext = connected()
-    return ext is not None and not ext.stopped and ext.prefer == 'machine'
+    return (ext, ext.stops) if ext is not None and not ext.stopped and ext.prefer == 'machine' else None
 
 
-def borrow(task, run, seconds=BORROW, clock=time.monotonic):
+def borrow(task, run, at, seconds=BORROW, clock=time.monotonic):
     """The owner's Chrome for `task` (prefer 'machine') while `run()` says its run is 'running' ('waiting' until it
     starts, 'over' once it ended, was canceled or replaced), until give_back or `seconds`. Once it runs, the Machine's
-    own browser's connections close, so its next browser step lands in the owner's Chrome."""
-    ext = connected()
-    if ext is None or ext.stopped or ext.prefer != 'machine':
+    own browser's connections close, so its next browser step lands in the owner's Chrome. `at`: can_borrow's answer
+    when the owner clicked: still that same connection, with no Stop since, or nothing is borrowed (never a Chrome that
+    connected meanwhile)."""
+    if not at:
         return False
+    ext, stops = at
     with _lock:
+        if _ext[0] is not ext or ext.gone.is_set() or ext.stopped or ext.stops != stops or ext.prefer != 'machine':
+            return False
         _borrow[task] = {'until': clock() + seconds, 'run': run, 'seen': None, 'ext': ext}
     _tell_grant()
     _reroute(urgent=True)

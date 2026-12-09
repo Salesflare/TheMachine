@@ -27,7 +27,7 @@
   ],
   [
    "https://u:FIXTURE@app.example/",
-   "https://app.example/"
+   "[link]"
   ],
   [
    "/download?token=FIXTURE&name=r.pdf",
@@ -176,6 +176,38 @@
   [
    "/\\docs.example\\d\\FIXTURE",
    "//docs.example/d/"
+  ],
+  [
+   "https:/guest:FIXTURE@example.test/photos#preview",
+   "[link]"
+  ],
+  [
+   "https:example.test/x?token=FIXTURE",
+   "[link]"
+  ],
+  [
+   "https://guest:FIXTURE@example.test/",
+   "[link]"
+  ],
+  [
+   "https://exa%6Dple.test/a",
+   "[link]"
+  ],
+  [
+   "https://bücher.example/a",
+   "[link]"
+  ],
+  [
+   "https://example.test:8443/a?page=2",
+   "https://example.test:8443/a?page=2"
+  ],
+  [
+   "https://[::1]:8080/x",
+   "https://[::1]:8080/x"
+  ],
+  [
+   "HTTPS://Example.Test./A",
+   "https://Example.Test./A"
   ]
  ],
  "events": [
@@ -253,7 +285,7 @@
     "wallTime": 2,
     "redirectHasExtraInfo": false,
     "redirectResponse": {
-     "url": "https://files.example/",
+     "url": "[link]",
      "status": 302,
      "statusText": "Found",
      "headers": {
@@ -688,7 +720,9 @@
       "class",
       "btn",
       "srcset",
-      "a.png?sig=FIXTURE 1x, b.png 2x",
+      "https://example.test/#preview,FIXTURE 1x",
+      "imagesrcset",
+      "a.png?sig=FIXTURE 1x",
       "ping",
       "/p?token=FIXTURE /q"
      ],
@@ -712,8 +746,6 @@
       "/download?token=",
       "class",
       "btn",
-      "srcset",
-      "a.png?sig= 1x, b.png 2x",
       "ping",
       "/p?token= /q"
      ],

@@ -479,6 +479,19 @@ def inbox_add(store, account_id, device, entries, synced=None, end=False):
     return len(entries)
 
 
+def forget_all(store, account_id, at_ms):
+    """Delete shared history on the Machine's card: everything every browser shared up to now goes, as all history
+    cleared in a browser does (a 'removed_all' row, read in order by sync), and none of it comes back with a later
+    backfill (browser_forgotten). Visits not read yet go at once. For a deletion the extension couldn't see (made while
+    sharing was off). Later visits still come in."""
+    with store.connect() as db:
+        db.execute("DELETE FROM browser_inbox WHERE kind='visit' AND account_id=?", (account_id,))
+        db.execute('INSERT INTO browser_inbox(account_id,device,kind,payload,received_at) VALUES(?,?,?,?,?)',
+                   (account_id, '', 'removed_all', json.dumps({'kind': 'removed_all', 'at_ms': at_ms}), now()))
+        db.execute('INSERT INTO browser_forgotten(account_id,key,until_ms) VALUES(?,?,?) ON CONFLICT(account_id,key) '
+                   "DO UPDATE SET until_ms=max(until_ms,excluded.until_ms)", (account_id, '*', at_ms))
+
+
 def _opened(store, payload):
     row = json.loads(payload)
     if store.sealer:

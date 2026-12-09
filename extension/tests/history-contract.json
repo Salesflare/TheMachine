@@ -1,0 +1,69 @@
+{
+ "about": "The history upload contract: what the extension sends for a Remove, then Disconnect (extension/sync.js), and the Machine's answer to each (machine/sources/browser_history.py accept). The extension sends removals only to a Machine whose answer names them in `removed`. Checked on both sides: extension/tests/sync.test.js and tests/test_browser_history.py.",
+ "exchanges": [
+  {
+   "send": {
+    "ops": [],
+    "synced": true,
+    "control": false
+   },
+   "answer": {
+    "accepted": 0,
+    "left_out": 0,
+    "removed": []
+   }
+  },
+  {
+   "send": {
+    "ops": [
+     {
+      "id": "r1",
+      "op": "remove",
+      "key": "00000000000000000000000000000001",
+      "at_ms": 1796212799999
+     }
+    ],
+    "synced": true,
+    "control": false
+   },
+   "answer": {
+    "accepted": 1,
+    "left_out": 0,
+    "removed": [
+     "r1"
+    ]
+   }
+  },
+  {
+   "send": {
+    "ops": [
+     {
+      "id": "r2",
+      "op": "remove",
+      "key": "00000000000000000000000000000002",
+      "at_ms": 1796212799999
+     }
+    ],
+    "synced": false
+   },
+   "answer": {
+    "accepted": 1,
+    "left_out": 0,
+    "removed": [
+     "r2"
+    ]
+   }
+  },
+  {
+   "send": {
+    "ops": [],
+    "end": true
+   },
+   "answer": {
+    "accepted": 0,
+    "left_out": 0,
+    "removed": []
+   }
+  }
+ ]
+}

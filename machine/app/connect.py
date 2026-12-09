@@ -102,7 +102,7 @@ class ConnectApp:
                 notes, calls, away = phone_app.notes_on(live), phone_calls.sending(live), phone_calls.away(live)
             for source in found['sources']:
                 if source['service'] == browser_history.SERVICE:
-                    source['browser_ext'] = True  # pairs with a code (connections-browser.js)
+                    source['browser_ext'] = True  # pairs with a code (connections-browser-pair.js)
                 if source['service'] == obsidian.SERVICE:
                     source['browser_ext'] = 'desktop'  # connects from The Machine desktop app, not a browser (connections-obsidian.js: every way in)
                 if source['service'] == 'android':

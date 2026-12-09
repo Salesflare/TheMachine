@@ -379,7 +379,7 @@ class Switch(Base):
         self.assertTrue(bc.can_borrow())
         run = ['waiting']
         look = lambda: (time.sleep(bc.RUN_LOOK + 0.05), bc.borrowed())  # the run's state, read again
-        bc.borrow('task-1', lambda: run[0])
+        bc.borrow('task-1', lambda: run[0], bc.can_borrow())
         self.assertEqual(self.http('/json/version')[1]['own'], True)  # its retry is queued, not going: nothing changes
         run[0] = 'running'
         look()
@@ -391,7 +391,7 @@ class Switch(Base):
         self.assertEqual(self.http('/json/version')[1]['own'], True)
         # Its run ended, or was canceled or replaced: the borrow ends, and its connections with it
         run[0] = 'running'
-        bc.borrow('task-3', lambda: run[0])
+        bc.borrow('task-3', lambda: run[0], bc.can_borrow())
         look()
         client = self.socket()
         self.call(client, 'Browser.getVersion')
@@ -399,7 +399,7 @@ class Switch(Base):
         look()
         self.assertIsNone(client.recv())
         self.assertEqual((self.http('/json/version')[1]['own'], bc.borrowing()), (True, set()))
-        bc.borrow('task-2', lambda: 'running', seconds=0)  # a borrow ends on its own too
+        bc.borrow('task-2', lambda: 'running', bc.can_borrow(), seconds=0)  # a borrow ends on its own too
         self.assertEqual(self.http('/json/version')[1]['own'], True)
         self.assertFalse(bc.set_prefer('computer', 'another-computer'))  # a row of a browser not connected now
         self.assertTrue(bc.set_prefer('computer', 'device'))
@@ -412,7 +412,8 @@ class Switch(Base):
     def test_a_borrow_is_bound_to_its_chrome_connection_stop_or_another_chrome_ends_it(self):
         settle = lambda: time.sleep(bc.RUN_LOOK + 0.05)
         a = self.extension(prefer='machine', tabs=(7,))
-        self.assertTrue(bc.borrow('task-1', lambda: 'running'))
+        at_click = bc.can_borrow()  # Chrome A, as the owner clicked
+        self.assertTrue(bc.borrow('task-1', lambda: 'running', at_click))
         settle()
         self.assertTrue(bc.borrowed())
         wait_for = lambda message: next((True for _ in range(100) if message in a.calls or time.sleep(0.02)), False)
@@ -428,9 +429,17 @@ class Switch(Base):
         a.send({'type': 'state', 'prefer': 'machine', 'stopped': False})
         settle()
         self.assertFalse(bc.borrowed())
+        self.assertFalse(bc.borrow('task-1b', lambda: 'running', at_click), 'a click from before that Stop borrows nothing')
         # Chrome B connects with Prefer my Machine: the retry never moves to it without another click
-        self.assertTrue(bc.borrow('task-2', lambda: 'running'))
+        at_click = bc.can_borrow()
+        self.assertTrue(bc.borrow('task-2', lambda: 'running', at_click))
         b = self.extension(prefer='machine', tabs=(8,))
+        for _ in range(100):
+            if bc.connected() not in (None, at_click[0]):
+                break
+            time.sleep(0.02)
+        self.assertIsNot(bc.connected(), at_click[0])
+        self.assertFalse(bc.borrow('task-2b', lambda: 'running', at_click), 'a click made while Chrome A was there never borrows B')
         self.assertIs(bc.connected() is not None, True)
         settle()
         self.assertFalse(bc.borrowed())
@@ -442,13 +451,13 @@ class Switch(Base):
             if bc.connected().stopped:
                 break
             time.sleep(0.02)
-        self.assertFalse(bc.borrow('task-3', lambda: 'running'))
+        self.assertFalse(bc.borrow('task-3', lambda: 'running', bc.can_borrow()))
         b.send({'type': 'state', 'prefer': 'machine', 'stopped': False})
         for _ in range(100):
             if not bc.connected().stopped:
                 break
             time.sleep(0.02)
-        self.assertTrue(bc.borrow('task-4', lambda: 'running'))
+        self.assertTrue(bc.borrow('task-4', lambda: 'running', bc.can_borrow()))
         bc.revoked('device')
         self.assertEqual(bc.borrowing(), set())
         self.assertFalse(bc.set_prefer('anything', 'device'))
@@ -705,11 +714,11 @@ class Borrowing(unittest.TestCase):
         runner.signin_tried = lambda found: app_browser.BrowserApp.signin_tried(runner, found)
         bc.reset()
         self.addCleanup(bc.reset)
-        original = bc.can_borrow
-        bc.can_borrow = lambda: True
-        self.addCleanup(setattr, bc, 'can_borrow', original)
         from machine.owner_error import OwnerError
-        live = types.SimpleNamespace(stopped=False, prefer='machine', gone=threading.Event(), grant=lambda on: None)  # the Chrome connected now
+        live = types.SimpleNamespace(stopped=False, stops=0, prefer='machine', gone=threading.Event(), grant=lambda on: None)  # the Chrome connected now
+        original = bc.can_borrow
+        bc.can_borrow = lambda: (live, 0)
+        self.addCleanup(setattr, bc, 'can_borrow', original)
         bc._ext[0] = live
         self.addCleanup(bc._ext.__setitem__, 0, None)
         offer = lambda task: app_browser.BrowserApp.signin_refused(runner, task)
@@ -735,9 +744,9 @@ class Borrowing(unittest.TestCase):
         self.assertEqual(offer('s2'), token, 'one offer per blocked run')
         self.assertEqual((asked, bc.borrowing()), ([], set()), 'a refusal alone borrows nothing')
         # Not while the owner's Chrome can't be borrowed (Prefer this computer: it is used anyway; Stop; not connected)
-        bc.can_borrow = lambda: False
+        bc.can_borrow = lambda: None
         self.assertIsNone(offer('s2'))
-        bc.can_borrow = lambda: True
+        bc.can_borrow = original
         # A click with another offer, or for another task, borrows nothing
         with self.assertRaises(OwnerError):
             click('s2', 'not-the-offer')
@@ -759,6 +768,16 @@ class Borrowing(unittest.TestCase):
         runner.signin_created['s2']['offer'] = token
         with store.connect() as db:
             db.execute("UPDATE preparations SET status='done' WHERE job_id='j3'")
+        # Another Chrome connects while the click reads the refusal tab: nothing is borrowed, from either
+        other = types.SimpleNamespace(stopped=False, stops=0, prefer='machine', gone=threading.Event(), grant=lambda on: None)
+        read = runner.signin_tabs
+        runner.signin_tabs = lambda: (bc._ext.__setitem__(0, other), read())[1]
+        with self.assertRaises(OwnerError):
+            click('s2', token)
+        self.assertEqual((asked, bc.borrowing()), ([], set()))
+        runner.signin_tabs, bc._ext[0] = read, live
+        runner.signin_created = {'s2': {'job': 'j2', 'tab': 'T2', 'tried': True}}
+        token = offer('s2')
         # The owner's click: the exact blocked run tried again in their Chrome, the offer used up
         self.assertEqual(click('s2', token), {'borrowed': True})
         self.assertEqual((asked, bc.borrowing()), (['s2'], {'s2'}))
@@ -809,7 +828,7 @@ class Borrowing(unittest.TestCase):
         runner.signin_created = {'s2': {'job': 'j2', 'tab': 'T2', 'tried': False}}
         original_pages, original_borrow = app_browser.browser_login.pages, bc.can_borrow
         app_browser.browser_login.pages = lambda config: []
-        bc.can_borrow = lambda: True
+        bc.can_borrow = lambda: (object(), 0)
         self.addCleanup(setattr, app_browser.browser_login, 'pages', original_pages)
         self.addCleanup(setattr, bc, 'can_borrow', original_borrow)
         bc.reset()
@@ -817,7 +836,7 @@ class Borrowing(unittest.TestCase):
         runner.config = {}
         tried = []
         original = bc.borrow
-        bc.borrow = lambda task, run, **kw: tried.append(task)
+        bc.borrow = lambda task, run, *a, **kw: tried.append(task)
         self.addCleanup(setattr, bc, 'borrow', original)
         decided = []
         store.decide = lambda *a, **kw: decided.append(a)

@@ -185,6 +185,27 @@ class Machine(unittest.TestCase):
         self.sync()
         self.assertEqual([e['deleted'] for e in self.events()], [1, 0])
 
+    def test_the_extensions_contract_a_remove_then_disconnect_gets_the_answers_it_waits_for(self):
+        # extension/tests/sync.test.js plays these answers: without `removed` its removals and the ending never leave
+        contract = json.loads((ROOT / 'extension/tests/history-contract.json').read_text())
+        for exchange in contract['exchanges']:
+            with self.subTest(send=exchange['send']):
+                self.assertEqual(self.send(json.dumps(exchange['send']).encode()), exchange['answer'])
+        self.assertEqual(self.refused(batch(visit())), (401, 'unknown_browser'))  # the ending landed
+
+    def test_delete_shared_history_on_the_machine_forgets_it_all_and_a_backfill_never_brings_it_back(self):
+        # what a person deleted in Chrome while sharing was off: the extension never saw it, so the Machine's card deletes
+        self.send(batch(visit(), visit('https://www.example.org/b', at=AT_MS + 9000)))
+        self.sync()
+        self.send(batch(visit('https://www.example.org/c', at=AT_MS + 9500)))  # sent, not read yet
+        bh.forget_all(self.store, 'browser', AT_MS + 10_000)
+        self.sync()
+        self.assertEqual([e['deleted'] for e in self.events()], [1, 1])
+        self.assertTrue(all(e['title'] == '' for e in self.events()))
+        self.send(batch(visit(), visit('https://www.example.org/later', at=AT_MS + 20_000)))  # a backfill, and a later visit
+        self.sync()
+        self.assertEqual([(e['deleted'], bool(e['title'])) for e in self.events()], [(1, False), (1, False), (0, True)])
+
     def test_one_bad_operation_is_left_out_alone(self):
         long = 'https://www.example.com/' + 'a' * bh.URL_MAX
         got = self.send(batch(visit(), visit(at='soon'), removal(long), {'op': 'clear', 'at_ms': AT_MS}, ['x'],
@@ -583,6 +604,16 @@ class Actions(unittest.TestCase):
             self.assertEqual(bh.browsers(db), [])
         with self.assertRaises(ValueError):
             self.act('browser_history_remove', {'id': '../x'})
+
+    def test_delete_shared_history_is_the_owners_and_needs_browser_history(self):
+        with self.assertRaises(OwnerError):
+            self.act('browser_history_forget', {})  # not connected yet
+        self.act('browser_history_pair', {})
+        with self.assertRaises(OwnerError):
+            self.act('browser_history_forget', {}, dashboard=False)
+        self.assertEqual(self.act('browser_history_forget', {}), {'deleted': True})
+        with self.app.store.connect() as db:
+            self.assertEqual(db.execute("SELECT kind FROM browser_inbox").fetchall()[0]['kind'], 'removed_all')
 
 
 if __name__ == '__main__':

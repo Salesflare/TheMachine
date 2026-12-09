@@ -78,7 +78,8 @@ LAZY = {
     'connections': ('base-layout.css', 'connections-cards.js'),
     'phone': ('connections-phone.js',),  # the Android phone's steps and rows; not in 'connections', which is at its budget
     'phoneapp': ('connections-phone-app.js',),  # The Machine app's own pages: Android notifications, Android calls
-    'browser': ('connections-browser.css', 'connections-browser.js'),  # Browser history: its pairing page under + Add and its browsers on the card
+    'browser': ('connections-browser.js',),  # Browser history: its browsers on the card, and Delete shared history
+    'browserpair': ('connections-browser-pair.css', 'connections-browser-pair.js'),  # its pairing page under + Add; not in 'browser', which is at its budget
     'obsidian': ('connections-obsidian.css', 'connections-obsidian.js'),
     'liwelcome': ('connections-li-welcome.js',),  # the LinkedIn welcome on the LinkedIn card; not in 'connections', which is at its budget  # Obsidian's page under + Add; not in 'browser', which is at its budget
     'pushask': ('settings-push-ask.css', 'settings-push-ask.js'),  # the phone app's question before the phone's (pushAskMaybe)
@@ -145,6 +146,7 @@ LAZY_WITH = {
     'phone': ('connections',),  # asked for only by connections-cards.js
     'phoneapp': ('connections',),  # the same
     'browser': ('connections',),  # the same
+    'browserpair': ('connections',),  # the same
     'obsidian': ('connections',),  # the same
     'liwelcome': ('connections',),  # the same
     'kept': ('compose', 'followups'),  # only while their dialogs are open

@@ -1,6 +1,7 @@
 """Browser history from The Machine's browser extension (machine/sources/browser_history.py): a pairing code for a
 new browser, asked for on Connections, and Remove on the Browser history card. A mixin of assistant.App (APP_MIXINS)."""
 import threading
+import time
 
 from machine.config import LOG
 from machine import browser_control
@@ -12,6 +13,7 @@ from machine.sources import browser_history
 class BrowserHistoryApp:
     # action name -> the method that handles it, called as method(name, args, owner_dashboard) (App.action)
     ACTIONS = {'browser_history_pair': 'browser_history_action', 'browser_history_remove': 'browser_history_action',
+               'browser_history_forget': 'browser_history_action',
                'browser_control_prefer': 'browser_history_action'}
 
     def browser_history_action(self, name, args, owner_dashboard=False):
@@ -27,6 +29,15 @@ class BrowserHistoryApp:
             if not browser_control.set_prefer(args['prefer'], str(args.get('device') or '')):
                 raise OwnerError('Open Chrome on that computer, then try again')
             return {'prefer': args['prefer']}
+        if name == 'browser_history_forget':  # Delete shared history: all of it, from every browser (forget_all)
+            account = browser_history.app_account(self.config)
+            if not account:
+                raise OwnerError('Browser history isn’t connected here')
+            browser_history.forget_all(self.store, account['id'], int(time.time() * 1000))
+            if hasattr(self, 'collector_wake'):
+                self.collector_wake(account['id'])
+            LOG.info('browser history shared history deleted')
+            return {'deleted': True}
         if name == 'browser_history_remove':
             device = str(args.get('id') or '')
             if not browser_history.DEVICE_ID.fullmatch(device):
