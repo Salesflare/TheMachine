@@ -241,8 +241,15 @@ class Machine(unittest.TestCase):
         self.assertEqual([(e['deleted'], e['title']) for e in self.events()], [(0, 'lamps')])
 
     def test_delete_shared_history_tombstones_each_search_its_ten_minutes_stood_for(self):
+        self.lamps_deleted_and_replayed(upgraded=False)
+
+    def test_delete_shared_history_after_an_upgrade_tombstones_a_search_s_whole_ten_minutes(self):
+        self.lamps_deleted_and_replayed(upgraded=True)
+
+    def lamps_deleted_and_replayed(self, upgraded):
         # the review's case: "lamps" sent stamped 10:04, then again stamped 10:01 (one event, the later upload's time),
-        # both ahead of a clock at 09:55; the delete at 10:00; a backfill at 10:20 sends the 10:04 one again
+        # both ahead of a clock at 09:55; the delete at 10:00; a backfill at 10:20 sends the 10:04 one again.
+        # upgraded: both came in before this Machine kept each search's own key (no browser_seen rows for them)
         minute = 60_000
         ten = AT_MS - AT_MS % (10 * minute) + 10 * minute  # 10:00, a ten-minute boundary
         search = 'https://www.google.com/search?q=lamps'
@@ -252,6 +259,17 @@ class Machine(unittest.TestCase):
         self.send(batch(visit(search, at=ten + minute)))
         self.sync()
         self.assertEqual([e['occurred_at'] for e in self.events()], [bh._iso(ten + minute)])  # one event, its time 10:01
+        if upgraded:
+            with self.store.connect() as db:
+                db.execute("DELETE FROM browser_seen WHERE account_id='browser'")
+            state = self.store.checkpoint('browser')
+            state.pop('seen_since')  # a checkpoint from before: the next read sets it from then
+            with self.store.connect() as db:
+                db.execute('UPDATE checkpoints SET state=? WHERE account_id=?', (json.dumps(state), 'browser'))
+            self.sync()
+            with self.store.connect() as db:
+                first_seen = db.execute("SELECT first_seen_at FROM events WHERE account_id='browser'").fetchone()[0]
+            self.assertGreater(self.store.checkpoint('browser')['seen_since'], first_seen)  # it came in before
         self.now_ms = ten
         bh.forget_all(self.store, 'browser', ten)
         self.sync()
@@ -259,6 +277,7 @@ class Machine(unittest.TestCase):
         self.send(batch(visit(search, at=ten + 4 * minute), visit(search, at=ten + minute)))
         self.sync()
         self.assertEqual([e['deleted'] for e in self.events()], [1])  # neither comes back
+        self.assertEqual(self.owners_app().search_browsing('lamps'), [])
         self.send(batch(visit(search, at=ten + 21 * minute)))  # searched again after: its own
         self.sync()
         self.assertEqual([(e['deleted'], e['title']) for e in self.events()], [(1, ''), (0, 'lamps')])
@@ -274,9 +293,14 @@ class Machine(unittest.TestCase):
         app = self.owners_app()
         days = ('2026-11-01T00:00:00+00:00', '2026-12-01T00:00:00+00:00')
         self.assertTrue(app.search_browsing('kettle'))
+        with self.store.connect() as db:
+            ids = [r[0] for r in db.execute("SELECT id FROM events WHERE account_id='browser' ORDER BY id")]
+        self.assertEqual(len(self.store.event_views(ids[-3:])), 3)  # the Originals viewer, by id
         bh.forget_all(self.store, 'browser', AT_MS + 60_000)  # the click; no purge has run yet
         with self.store.connect() as db:
             self.assertEqual(db.execute("SELECT count(*) FROM events WHERE account_id='browser' AND deleted=0").fetchone()[0], 12_000)
+        self.assertEqual(self.store.event_views(ids[-3:]), [])  # Originals, by id: nothing before any purge
+        self.assertEqual(self.store.event_views(ids[:50]), [])
         self.assertEqual(self.store.events(['browser'], limit=40), [])
         self.assertEqual(self.store.events(['browser'], event_ids=list(range(1, 200))), [])
         self.assertEqual(app.search_browsing('kettle'), [])  # the palette

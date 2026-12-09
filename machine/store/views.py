@@ -52,7 +52,7 @@ from machine.chat import chat_result_files
 from machine.config import WORKSPACE
 from machine.faults import FAULT_WHERE
 from machine.sources.connectors import crm_sync_health, docs_health, read_window, silent_failure, UNNAMED, whatsapp_history
-from machine.sources import groups
+from machine.sources import browser_history, groups
 from machine.sources.android import android_app_shown
 from machine.sources.salesflare import salesflare_progress
 from machine.sources.slack import slack_first_import_progress, SLACK_ID, slack_name_table, slack_named
@@ -526,7 +526,9 @@ class ViewsStore(ConversationStore):
         account still here, to someone it names)."""
         ids = [int(i) for i in ids]
         with self.connect() as db:
-            rows = slack_named(db, [dict(r) for r in db.execute('SELECT id,account_id,source_id,kind,occurred_at,title,body,metadata FROM events WHERE id IN (' + ','.join('?' for _ in ids) + ')', ids)]) if ids else []
+            # never what Delete shared history took, while its purge is still to reach it (browser_history.SHOWN)
+            rows = slack_named(db, [dict(r) for r in db.execute('SELECT id,account_id,source_id,kind,occurred_at,title,body,metadata FROM events WHERE id IN ('
+                                                                + ','.join('?' for _ in ids) + ') AND ' + browser_history.SHOWN.format(e='events'), ids)]) if ids else []
             own = own_addresses.yours(db, self.config) if rows else set()
             photos = {r['id']: whatsapp_images.shown(db, {'database': str(self.path)}, json.loads(r['metadata']))
                       for r in rows if r['kind'] == 'whatsapp.message'}  # a WhatsApp photo the Machine kept (whatsapp_images.py)

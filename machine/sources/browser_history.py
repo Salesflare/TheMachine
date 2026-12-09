@@ -516,11 +516,17 @@ def seen_key(source_id, at_ms):
     return f"{source_id.split(':')[0]}@{at_ms}"
 
 
-def _visit_until(source_id, kind, at_ms, deleted_ms):
+def _ms(iso):
+    return int(dt.datetime.fromisoformat(iso).timestamp() * 1000)
+
+
+def _visit_until(source_id, kind, at_ms, deleted_ms, whole=False):
     """How far a deleted visit's tombstone reaches: its own second; for a search (its key the start of its ten
-    minutes, event_of) its ten minutes, though never past the delete, so a search made after it still comes in."""
+    minutes, event_of) its ten minutes, though never past the delete, so a search made after it still comes in.
+    whole: all its ten minutes, for a search first seen before each one's own key was kept (it may stand for one
+    stamped later that left no key)."""
     start_s = int(source_id.rpartition(':')[2])
-    end_ms = start_s * 1000 + 999 if kind != 'browser.search' else min((start_s + 600) * 1000 - 1, deleted_ms)
+    end_ms = start_s * 1000 + 999 if kind != 'browser.search' else (start_s + 600) * 1000 - 1 if whole else min((start_s + 600) * 1000 - 1, deleted_ms)
     return max(end_ms, at_ms)
 
 
@@ -534,6 +540,7 @@ def forget_all(store, account_id, at_ms):
     its ten minutes: each one's own key (browser_seen) is tombstoned too. In the same transaction, what came in by now
     is hidden from every read (browser_hidden, SHOWN), so nothing of it is read again while sync purges it."""
     account = {'id': account_id}
+    since = (store.checkpoint(account_id) or {}).get('seen_since')  # sync: from when each search's own key is kept
     with store.connect() as db:
         db.execute('INSERT INTO browser_hidden(account_id,before) VALUES(?,?) ON CONFLICT(account_id) DO UPDATE SET before=excluded.before',
                    (account_id, now()))
@@ -547,12 +554,15 @@ def forget_all(store, account_id, at_ms):
         for r in db.execute('SELECT key,at_ms FROM browser_seen WHERE account_id=?', (account_id,)).fetchall():
             gone[r['key']] = ('', r['at_ms'])
         db.execute('DELETE FROM browser_seen WHERE account_id=?', (account_id,))
-        for r in db.execute('SELECT source_id,kind,occurred_at FROM events WHERE account_id=? AND deleted=0', (account_id,)):
-            at = int(dt.datetime.fromisoformat(r['occurred_at']).timestamp() * 1000)
+        whole = set()  # searches first seen before their own keys were kept (or not known since when): all ten minutes
+        for r in db.execute('SELECT source_id,kind,occurred_at,first_seen_at FROM events WHERE account_id=? AND deleted=0', (account_id,)):
+            at = _ms(r['occurred_at'])
             gone[r['source_id']] = (r['kind'], max(gone.get(r['source_id'], ('', 0))[1], at))
+            if r['kind'] == 'browser.search' and (not since or not r['first_seen_at'] or r['first_seen_at'] < since):
+                whole.add(r['source_id'])
         db.executemany('INSERT INTO browser_forgotten(account_id,key,until_ms) VALUES(?,?,?) ON CONFLICT(account_id,key) '
                        'DO UPDATE SET until_ms=max(until_ms,excluded.until_ms)',
-                       [(account_id, sid, _visit_until(sid, kind, ms, at_ms) if kind else ms) for sid, (kind, ms) in gone.items()])
+                       [(account_id, sid, _visit_until(sid, kind, ms, at_ms, sid in whole) if kind else ms) for sid, (kind, ms) in gone.items()])
         db.execute("DELETE FROM browser_inbox WHERE kind='visit' AND account_id=?", (account_id,))
         db.execute('INSERT INTO browser_inbox(account_id,device,kind,payload,received_at) VALUES(?,?,?,?,?)',
                    (account_id, '', 'removed_all', json.dumps({'kind': 'removed_all', 'at_ms': at_ms + AHEAD_MS}), now()))
@@ -659,12 +669,15 @@ def sync(store, config, account):
     """The browsers' visits and removals into events, READ_ROWS inbox rows at a time, in their order (_apply). The
     rows read leave the inbox in the same transaction as their events (commit_page's consumed): a read cut off keeps
     both, and reads them again."""
+    since = now()  # before this read: what it keeps is first seen after
     with store.connect() as db:
         rows = db.execute('SELECT id,device,payload FROM browser_inbox WHERE account_id=? ORDER BY id LIMIT ?', (account['id'], READ_ROWS)).fetchall()
         labels = {r['id']: r['label'] for r in db.execute('SELECT id,label FROM browser_devices')}
         live = browsers(db, account['id'])
         final, done, seen, unfinished = _apply(db, account, [(r['id'], r['device'], _opened(store, r['payload'])) for r in rows], labels)
     state = store.checkpoint(account['id']) or {}
+    # from when each search's own key is kept (browser_seen): a search event first seen before has no full record
+    state.setdefault('seen_since', since)
     state.update(mode='incremental', transport=TRANSPORT, browsers=len(live),
                  coverage='Pages and searches in the browsers that run The Machine extension, after its own filters. Incognito stays out.')
 
