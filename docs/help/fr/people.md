@@ -1,166 +1,166 @@
 ---
 title: Personnes
 area: graph
-summary: Toutes les personnes avec qui vous êtes en contact : leur page, leur résumé et leur chronologie, et comment ajouter, modifier, fusionner ou supprimer une personne.
+summary: Toutes les personnes avec qui vous êtes en contact : leur page, leur résumé et leur chronologie, ainsi que les façons d’ajouter, de modifier, de fusionner ou de supprimer quelqu’un.
 code: graph.py, crm.py, bounces.py, enrichment.py, record_log.py, dashboard.html
 order: 2
-translated: 1844115a2493243c
+translated: f8fedb30a059c70b
 ---
-Toutes les personnes avec qui vous êtes en contact, des plus proches aux autres, à partir de vos messages et réunions. Les newsletters, reçus et autres envois ne créent pas de personne tant que vous n’avez pas répondu. Ils se trouvent sous Expéditeurs masqués, en dessous de la liste : **Afficher comme une personne** permet d’en ajouter une. Les champs, tags et imports fonctionnent de la même façon dans les trois listes, et chacune a ses propres filtres : voir [Le Graph](graph.md).
+Toutes les personnes avec qui vous êtes en contact, des plus proches aux autres, d’après vos messages et vos réunions. Les newsletters, reçus et autres envois ne créent pas de fiche tant que vous n’avez pas répondu. Ils se trouvent sous Expéditeurs masqués, au bas de la liste : **Afficher comme une personne** ajoute leur fiche. Les champs, les tags et l’import fonctionnent de la même façon dans les trois listes, et chacune a ses propres filtres : voir [Le Graph](graph.md).
 
 Une boîte de réception partagée (info@, service client, nom d’un magasin) est associée à son organisation, pas à une personne, même après que vous lui avez écrit.
 
 ## Page d’une personne
 
-La page commence par sa photo, son nom, son poste, son organisation et son lieu, puis une ligne sur vos échanges (« Vous échangez tous les jours · dernier contact hier · prochaine réunion mar. 27 oct. »). Le contact récent est indiqué par « à l’instant », « il y a 3 heures », « hier » ou « il y a 3 jours », et les contacts plus anciens par une date. Survolez cette date pour voir la date exacte. En dessous :
+La page commence par sa photo, son nom, son poste, son organisation et sa ville, puis une ligne indique votre relation (« Vous échangez tous les jours · dernier contact hier · prochaine réunion mar. 27 oct. »). Le contact récent s’affiche sous la forme « à l’instant », « il y a 3 heures », « hier » ou « il y a 3 jours ». Pour un contact plus ancien, une date s’affiche : survolez-la pour voir la date exacte. En dessous :
 
-- **Contact** : ses numéros de téléphone et ses adresses e-mail. Touchez-en une pour appeler ou écrire, ou **Copier**. Son **Anniversaire** s’affiche aussi ici, avec sa source (Google Contacts, Google Agenda, Facebook, vos notes ou vous-même) : voir [Le Graph](graph.md#birthday).
-- **Avec vous** : son lien avec vous, son type de contact, Travail ou Perso, et votre Fleet Travail ou Fleet Famille, avec **Voir dans Fleet**.
-- **Aussi sur** : les autres endroits où vous échangez avec cette personne. **Slack** ouvre sa fiche dans Slack, ou votre dernier fil Slack avec elle.
-- Les **Personnes** et les **Projets** auxquels elle participe, les éléments **En cours entre vous** (promesses dans les deux sens, avec **Marquer comme fait** et **Abandonner**) et sa **Chronologie**.
+- **Contact** : ses numéros de téléphone et ses adresses e-mail. Touchez-en une pour appeler ou écrire, ou **Copier** pour la copier. Son **Anniversaire** s’affiche aussi ici, avec sa source (Google Contacts, Google Agenda, Facebook, vos notes ou vous-même) : voir [Le Graph](graph.md#birthday).
+- **Avec vous** : ce qu’elle représente pour vous, le type de contact Travail ou Perso, et votre Fleet Famille ou votre Fleet, avec **Voir dans Fleet**.
+- **Aussi sur** : les autres services où vous échangez avec cette personne. **Slack** ouvre sa fiche dans Slack ou votre conversation Slack la plus récente avec elle.
+- Les **Personnes** et **Projets** auxquels elle appartient, les **En cours entre vous** (promesses dans les deux sens, avec **Marquer comme fait** et **Abandonner**) et sa **Chronologie**.
 
-Les adresses et les chats d’une personne sont associés automatiquement lorsqu’il est évident qu’il s’agit de la même personne, par exemple une adresse e-mail professionnelle accompagnée de son adresse personnelle en copie. C’est aussi le cas si une personne avec qui vous échangez réserve un appel à partir du lien que vous lui avez envoyé dans le chat, et que son entreprise ou son nom de famille correspond.
+Les adresses et les chats d’une personne sont automatiquement regroupés quand il est évident qu’il s’agit de la même personne, par exemple une adresse e-mail professionnelle avec son adresse personnelle en copie. C’est aussi le cas lorsqu’une personne avec qui vous échangez réserve un appel à partir du lien que vous lui avez envoyé et que son entreprise ou son nom de famille correspond.
 
-Si une page affiche **Impossible de charger cette page.**, touchez **Réessayer**. Si le message s’affiche encore, utilisez **Un problème ?** en bas de la page.
+Si une page affiche **Impossible de charger cette page.**, touchez **Réessayer**. Si le message s’affiche toujours, utilisez **Un problème ?** au bas de la page.
 
 ## Résumé
 
-Quelques lignes en haut de la page d’une personne : ce qui a été décidé, demandé, prévu ou promis, avec le nom de chaque personne concernée. The Machine le réécrit lorsqu’il y a du nouveau, uniquement pour les personnes avec qui vous êtes vraiment en contact, et vérifie chaque ligne au préalable. En général, une fois par jour, ou dans les heures qui suivent un changement important, comme une nouvelle échéance ou une demande retirée.
+Quelques lignes en haut de la page d’une personne résument les décisions, les demandes, les projets et les promesses, en nommant toutes les personnes concernées. The Machine le réécrit quand il y a du nouveau, uniquement pour les personnes avec qui vous êtes vraiment en contact, et vérifie chaque ligne avant de l’afficher. En général, une fois par jour ; sous quelques heures si la situation évolue, par exemple lorsqu’une nouvelle échéance est fixée ou qu’une demande est retirée.
 
-Les lignes vagues sont ignorées. S’il n’y a rien de précis à dire, aucun résumé ne s’affiche. Chaque ligne renvoie à sa source : les messages d’une même journée sont regroupés sous une seule date, avec leur nombre, et s’ouvrent ensemble.
+Les formulations vagues sont écartées. S’il n’y a rien de précis à dire, aucun résumé ne s’affiche. Chaque ligne renvoie à sa source : les messages d’une même journée sont regroupés sous une date avec leur nombre, et s’ouvrent ensemble.
 
-**Modifier** le résumé pour le formuler à votre façon. En cas de nouveauté, The Machine affiche une **Mise à jour suggérée**, avec les options **L’utiliser** et **Garder la mienne**. **Laisser The Machine l’écrire** lui confie de nouveau le résumé.
+**Modifier** le résumé pour le formuler à votre façon. En cas de nouveauté, The Machine affiche une **Mise à jour suggérée**, avec **L’utiliser** et **Garder la mienne**. **Laisser The Machine l’écrire** lui redonne la main.
 
-Les préparatifs de réunion l’utilisent aussi, mais uniquement les lignes correspondant au type de la tâche, Travail ou Perso. Le résumé reste sur votre Machine. Votre équipe ne le voit jamais.
+Les préparations de réunion utilisent ce résumé, mais uniquement les lignes correspondant au type de la tâche, Travail ou Perso. Le résumé reste sur votre Machine et n’est jamais visible par votre équipe.
 
 ## Chronologie
 
-Chaque page de personne ou d’organisation a une chronologie, de la plus récente à la plus ancienne : e-mails, réunions et résumés Zoom, conversations Intercom (avec **Ouvrir dans Intercom**), chats WhatsApp, Telegram, Slack, LinkedIn et X, tâches, promesses et changements de projet. Les filtres en haut affichent une source à la fois. **Afficher plus** charge les éléments plus anciens.
+Chaque page de personne et d’organisation a une chronologie, de la plus récente à la plus ancienne : e-mails, réunions et leurs résumés Zoom, conversations Intercom (avec **Ouvrir dans Intercom**), chats WhatsApp, Telegram, Slack, LinkedIn et X, tâches, promesses et changements de projet. Les filtres en haut affichent une seule source à la fois. **Afficher plus** charge les éléments plus anciens.
 
-Les réunions à venir s’affichent tout en haut, sous **À venir**, de la plus proche à la plus lointaine. **Afficher tout ce qui est à venir** affiche les autres réunions. Une réunion indique qui y a participé, chaque personne n’apparaissant qu’une fois. Les réunions avec des notes ou une transcription portent la mention **Notes** ou **Transcription**. Cliquez dessus pour les lire.
+Les prochaines réunions s’affichent en haut, sous **À venir**, de la plus proche à la plus éloignée. **Afficher tout ce qui est à venir** affiche les autres réunions. Une réunion indique les personnes présentes, chacune une seule fois. Celles qui ont des notes ou une transcription affichent **Notes** ou **Transcription**. Cliquez dessus pour les lire.
 
-Vos chronologies sont personnelles : le Graph de l’équipe n’affiche que ce que vos règles de partage autorisent. Sur une page, **Équipe**, au-dessus de la chronologie, ajoute ce que vos collègues ont partagé, avec le nom de la personne à l’origine de chaque élément. **Les miens** n’affiche que vos éléments.
+Vos chronologies sont privées : le Graph de l’équipe n’affiche que ce que vos règles de partage autorisent. Sur une page, **Équipe**, au-dessus de la chronologie, ajoute les éléments partagés par vos collègues, en indiquant leur auteur. **Les miens** n’affiche que vos éléments.
 
 ### Répondre depuis la chronologie
 
-Cliquez sur un message pour le lire. Un chat auquel vous pouvez répondre s’ouvre comme le chat lui-même, depuis la chronologie, la recherche ou la boîte de réception, avec le champ de saisie en bas. Une réponse à un chat est envoyée dans le même chat sur LinkedIn, WhatsApp, Slack et les autres services du même type. Un e-mail auquel vous pouvez répondre s’ouvre dans son fil, avec **Répondre**, **Répondre à tous** et **Transférer** sous le dernier message. Votre réponse est ajoutée au fil, et les champs **À** et **Objet** sont déjà remplis.
+Cliquez sur un message pour le lire. Un chat auquel vous pouvez répondre s’ouvre dans le chat lui-même, depuis la chronologie, la recherche ou la boîte de réception, avec le champ de saisie en bas. Votre réponse est envoyée dans le même chat sur LinkedIn, WhatsApp, Slack et les autres services. Un e-mail auquel vous pouvez répondre s’ouvre dans son fil, avec **Répondre**, **Répondre à tous** et **Transférer** sous le dernier message. Votre réponse est ajoutée au fil, avec les champs **À** et **Objet** déjà remplis.
 
-Un long fil d’e-mails s’ouvre avec le dernier message en haut et affiche son premier et son dernier message. Cliquez sur **messages précédents** entre les deux pour afficher le reste.
+Un long fil d’e-mails s’ouvre avec le message le plus récent en haut et affiche le premier et le dernier message. Cliquez sur **messages précédents** entre les deux pour voir le reste.
 
-Cliquez sur la photo ou le nom d’une personne dans un chat pour ouvrir sa fiche dans le Graph. Cliquez sur la ligne sous son nom, ou sous l’objet d’un e-mail, pour afficher les **Infos sur la conversation** : les personnes, les organisations, les projets et les tâches concernés. Chaque élément ouvre sa propre page, et le bouton de retour vous ramène à la conversation. Dans un fil d’e-mails, le nom de l’expéditeur ouvre aussi sa fiche. Les personnes que le Graph ne connaît pas encore s’affichent sans lien.
+Cliquez sur la photo ou le nom d’une personne dans un chat pour ouvrir sa fiche dans Graph. Cliquez sur la ligne sous le nom, ou sous l’objet d’un e-mail, pour afficher les **Infos sur la conversation** : les personnes, les organisations, les projets et les tâches associés. Chaque élément ouvre sa propre page. Le bouton Retour vous ramène à la conversation. Cliquez sur le nom d’un expéditeur dans un fil d’e-mails pour ouvrir sa fiche. Les personnes que Graph ne connaît pas encore s’affichent sans lien.
 
-Dans la boîte de réception, cliquez ou touchez une ligne, ou appuyez sur Entrée quand elle est sélectionnée, pour l’ouvrir de la même façon. Sur un grand écran, la liste reste à gauche et la conversation s’ouvre à côté. Les flèches haut et bas permettent de passer d’une conversation à l’autre.
+Dans la boîte de réception, cliquez ou touchez une ligne, ou appuyez sur Entrée quand elle est sélectionnée, pour l’ouvrir de la même façon. Sur un grand écran, la liste reste à gauche et la conversation s’ouvre à côté. Les touches Haut et Bas permettent de passer d’une conversation à l’autre.
 
-Un chat ressemble à celui d’une application de messagerie. En haut, vous voyez la photo ou les initiales de la personne avec l’icône de l’application, son nom, puis le nom de l’application. La conversation occupe l’écran, les messages les plus récents étant en bas. Faites défiler vers le haut pour voir les anciens messages. Saisissez votre texte dans le champ en bas. Appuyez sur Entrée ou sur le bouton rond d’envoi pour envoyer le message, ou sur Maj+Entrée pour passer à la ligne. Sur un téléphone, Entrée ajoute une ligne et le clavier s’ouvre uniquement lorsque vous touchez le champ.
+Un chat s’affiche comme dans une application de messagerie. En haut, vous voyez la photo ou les initiales de la personne avec l’icône de l’application, son nom et le nom de l’application. La conversation occupe l’écran, avec le message le plus récent en bas. Faites défiler vers le haut pour voir les anciens messages. Saisissez votre texte dans le champ en bas. Appuyez sur Entrée ou sur le bouton d’envoi rond pour envoyer votre message, ou sur Maj+Entrée pour passer à la ligne. Sur téléphone, Entrée ajoute une ligne et le clavier s’ouvre uniquement lorsque vous touchez le champ.
 
-Sur un téléphone, un message s’ouvre sur son propre écran. Touchez la flèche de retour en haut à gauche ou utilisez le bouton de retour de votre téléphone pour revenir à la liste où vous étiez.
+Sur téléphone, un message s’ouvre sur son propre écran. Touchez la flèche de retour en haut à gauche ou utilisez le bouton Retour de votre téléphone pour revenir à la liste à l’endroit où vous l’aviez laissée.
 
-Une réponse par e-mail ressemble à celle d’une application de messagerie. L’objet s’affiche en haut et le fil vient en premier, pour que vous puissiez le lire. Appuyez sur **Répondre**, **Répondre à tous** ou **Transférer** sous le fil pour écrire. Utilisez la flèche à côté de **À** pour ajouter des champs Cc et Cci. Retirez une personne avec son ×, ou saisissez une adresse pour l’ajouter. Votre signature s’affiche sous votre texte et l’e-mail auquel vous répondez est cité en dessous, comme dans les applications de messagerie. Appuyez sur **•••** pour l’afficher.
+Une réponse par e-mail s’affiche comme dans une application de messagerie. L’objet apparaît en haut et le fil est affiché en premier pour que vous puissiez le lire. Appuyez sur **Répondre**, **Répondre à tous** ou **Transférer** sous le fil pour rédiger votre message. Utilisez la flèche à côté de **À** pour ajouter des champs Cc et Cci. Supprimez une personne avec son ×, ou saisissez une adresse pour l’ajouter. Votre signature apparaît sous votre texte, et l’e-mail auquel vous répondez est cité en dessous, comme dans les applications de messagerie. Appuyez sur **•••** pour l’afficher.
 
-Pour envoyer un fichier, appuyez sur le trombone : dans le champ WhatsApp ou dans la barre d’outils d’un e-mail. Sur un téléphone, l’appareil photo à côté permet de prendre une photo. Chaque fichier s’affiche au-dessus du champ, avec un × pour le retirer. WhatsApp permet d’envoyer un fichier par message. Votre texte s’affiche en dessous. Un e-mail peut contenir jusqu’à cinq fichiers.
+Pour envoyer un fichier, appuyez sur le trombone : dans le champ WhatsApp ou dans la barre d’outils d’un e-mail. Sur téléphone, l’icône d’appareil photo à côté permet de prendre une photo. Elle s’efface quand vous saisissez du texte. Chaque fichier s’affiche au-dessus du champ, avec un × pour le supprimer. WhatsApp accepte un fichier par message, et votre texte s’affiche en dessous. Un e-mail peut contenir jusqu’à cinq fichiers.
 
-Appuyez sur **Transférer** sous le fil d’un e-mail pour l’envoyer à quelqu’un d’autre. Le message est envoyé sous forme de nouvel e-mail, hors du fil, avec l’e-mail et ses pièces jointes sous votre texte. Retirez une pièce jointe avec son ×.
+Appuyez sur **Transférer** sous le fil d’un e-mail pour l’envoyer à quelqu’un d’autre. Il est envoyé sous forme de nouvel e-mail, et non dans le fil. L’e-mail et ses pièces jointes s’affichent sous votre texte. Supprimez une pièce jointe avec son ×.
 
-Appuyez sur l’icône scintillante (**Rédiger un brouillon pour moi**) pour obtenir un brouillon que vous pouvez modifier. Rien n’est envoyé tant que vous n’appuyez pas sur Envoyer. Le menu **⋮** en haut à droite propose **Ouvrir dans** l’application (WhatsApp, Gmail, etc.) et **Envoyer plus tard**. Pour un message auquel vous ne pouvez pas répondre, **Ouvrir dans** est également disponible.
+Appuyez sur l’icône scintillante (**Rédiger un brouillon pour moi**) pour créer un brouillon que vous pourrez modifier. Rien n’est envoyé tant que vous n’appuyez pas sur le bouton d’envoi. Le menu **⋮** en haut à droite propose **Ouvrir dans** l’application (WhatsApp, Gmail, etc.) et **Envoyer plus tard**. Il propose aussi **Ouvrir dans** pour les messages auxquels vous ne pouvez pas répondre.
 
-Si vous fermez la fenêtre sans envoyer votre message, votre texte est conservé pour la prochaine fois. Il s’affiche dans l’activité comme n’importe quel message envoyé. S’il ne peut pas être envoyé, il reste dans une tâche pour que vous puissiez l’envoyer depuis celle-ci.
+Si vous fermez la fenêtre sans envoyer votre message, votre texte est conservé pour la prochaine fois. Il s’affiche dans Activité comme n’importe quel message que vous envoyez. Si l’envoi échoue, le message attend dans une tâche pour que vous puissiez l’envoyer depuis celle-ci.
 
-**Répondre** s’affiche uniquement lorsque The Machine peut envoyer la réponse. Les réunions, les notifications et les messages partagés par vos collègues ne proposent pas cette option.
+**Répondre** s’affiche uniquement lorsque The Machine peut envoyer la réponse. Les réunions, les notifications et les messages partagés par vos collègues n’ont pas cette option.
 
 ## Travail et Perso
 
-Les onglets **Travail** et **Perso** répertorient les personnes selon leur type, indiqué sur leur page. Votre choix (**Modifier**) est prioritaire. Sinon, les membres de votre famille et vos amis, ainsi que les personnes dont vous êtes le proche (votre femme, votre père), sont classés dans Perso, quelle que soit l’adresse utilisée pour vous écrire. Votre équipe ne voit jamais vos contacts Perso.
+Les onglets **Travail** et **Perso** répertorient les personnes selon leur type, indiqué sur leur page. Votre choix (**Modifier**) est prioritaire. Sinon, les membres de votre famille et vos amis, ainsi que les membres de la famille ou les amis de votre entourage (votre épouse, votre père), sont classés dans Perso, quelle que soit l’adresse utilisée pour vous écrire. Votre équipe ne voit jamais les contacts Perso.
 
 ## Ajouter une personne
 
-Utilisez **Nouvelle personne** en haut de la page Personnes, ou **+** dans la barre supérieure sur un téléphone. Saisissez un nom, ainsi qu’une adresse e-mail et une organisation si vous les connaissez. Si une personne similaire figure déjà dans votre Graph, le formulaire l’affiche en premier pour que vous puissiez ouvrir sa fiche. **Ajouter** ouvre la nouvelle fiche.
+Cliquez sur **Nouvelle personne** en haut de la page Personnes, ou sur **+** dans la barre du haut sur téléphone. Saisissez un nom, puis une adresse e-mail et une organisation si vous les connaissez. Si une personne correspondante existe déjà dans votre Graph, le formulaire l’affiche en premier pour que vous puissiez ouvrir sa fiche. **Ajouter** ouvre la nouvelle page.
 
-Une personne que vous ajoutez reste dans votre liste, même si vous n’avez pas encore échangé de messages avec elle. Son premier message lui est associé.
+Une personne que vous ajoutez reste dans la liste même si vous n’avez encore aucun message avec elle. Son premier message sera associé à sa fiche.
 
 ## Modifier une personne
 
-L’option **Modifier**, en haut de sa page, permet de modifier son nom, son poste, son organisation, son lieu, son profil LinkedIn, ses numéros de téléphone et ses adresses e-mail, son lien avec vous et son type, Travail ou Perso. Le champ **Notes** permet d’ajouter ce que vous voulez garder en mémoire. Les notes sont conservées après une fusion. **Enregistrer** conserve les modifications, et **Annuler** rétablit les informations précédentes.
+**Modifier**, en haut de sa page, permet de changer son nom, son poste, son organisation, sa ville, son profil LinkedIn, ses numéros de téléphone et ses adresses e-mail, ce qu’elle représente pour vous, ainsi que son type Travail ou Perso. Le champ **Notes** vous permet de noter ce dont vous voulez vous souvenir. Les notes sont conservées lors des fusions. **Enregistrer** conserve vos modifications ; **Annuler** rétablit la version précédente.
 
-Vos modifications sont conservées, même lorsque ses informations sont recherchées de nouveau, ainsi qu’après une **Fusionner** ou une **Annuler**. Videz un champ pour réutiliser la valeur trouvée. Si vous effacez le nom, celui indiqué dans ses messages réapparaît.
+Vos modifications sont conservées même lorsque les informations de la personne sont consultées à nouveau, ainsi qu’après **Fusionner** et **Annuler**. Effacez le contenu d’un champ pour réutiliser la valeur trouvée. Si vous effacez le nom, celui qui apparaît dans ses messages est rétabli.
 
-Pour changer sa photo, cliquez dessus et choisissez **Importer une photo**, sélectionnez une photo trouvée pour cette personne ou choisissez **Retirer la photo**. La photo reste sur votre Machine.
+Pour changer sa photo, cliquez dessus : **Importer une photo**, choisissez une photo trouvée pour cette personne ou **Retirer la photo**. La photo reste sur votre Machine.
 
 ## Fusionner deux personnes
 
-Lorsque deux fiches pourraient correspondre à la même personne, la page le signale et le haut de la page Personnes indique le nombre de doublons possibles. **Vérifier** affiche ces fiches sous **Même personne ?**. **Fusionner** les regroupe en conservant tous leurs messages, notes, rôles et projets. **Pas la même** les laisse séparées définitivement. Votre choix s’affiche un instant sur la paire, puis celle-ci disparaît de la liste. La liste disparaît lorsqu’il n’y a plus de paires à vérifier.
+Quand deux personnes sont peut-être la même, leur page vous demande de le confirmer et le haut de la page Personnes indique le nombre de doublons possibles. **Vérifier** affiche les fiches sous **Même personne ?**. **Fusionner** les regroupe avec tous leurs messages, notes, rôles et projets. **Pas la même** les sépare définitivement. Votre réponse s’affiche quelque temps sur la paire, puis celle-ci disparaît de la liste. La liste disparaît quand il n’y a plus de cas à vérifier.
 
-Une personne dont l’adresse ressemble seulement à celle d’un contact connu, comme acme-corp.example et acmecorp.example, n’est jamais proposée comme étant la même personne. Vous seul pouvez lui attribuer un rôle.
+Une personne dont l’adresse ressemble simplement à une adresse que vous connaissez, comme acme-corp.example et acmecorp.example, ne sera jamais proposée comme étant la même personne. Vous seul pouvez lui attribuer un rôle.
 
-Un nom seul ne suffit jamais pour fusionner deux personnes ayant des domaines différents, car n’importe qui peut saisir ce nom. Deux adresses de domaines différents ne sont proposées que si un autre élément les relie, comme des personnes en commun ou un petit projet. Pour un prénom seul (« Sam » et « Sam Lee »), il faut davantage d’éléments : la même entreprise, le même numéro de téléphone ou le même profil LinkedIn.
+Un nom seul ne suffit jamais pour regrouper deux personnes de domaines différents, car n’importe qui peut en saisir un. Deux adresses de domaines différents ne sont proposées que si un autre élément les relie, comme les mêmes contacts ou un petit projet. Pour un prénom seul (« Sam » et « Sam Lee »), il faut davantage d’éléments : la même entreprise, le même numéro de téléphone ou le même profil LinkedIn.
 
-Une personne qui utilise votre nom à une adresse qui n’est pas la vôtre ne vous est jamais proposée. Ajoutez plutôt vos autres adresses dans **Paramètres**, sous [Vos adresses](settings.md#your-addresses).
+Une personne qui utilise votre nom à une adresse qui n’est pas la vôtre ne sera jamais proposée. Ajoutez plutôt vos autres adresses dans **Paramètres**, sous [Vos adresses](settings.md#your-addresses).
 
-Si seul le prénom correspond entre deux domaines différents, comme « Sam » et « Sam Lee », les personnes ne sont proposées que si elles ont le même numéro de téléphone ou le même profil LinkedIn.
+Si seul le prénom correspond pour des adresses de domaines différents, comme « Sam » et « Sam Lee », ces personnes ne sont proposées que si elles ont le même numéro de téléphone ou le même profil LinkedIn.
 
-Si seul le prénom correspond à celui d’une personne rencontrée lors d’une réunion organisée depuis un chat, ou si l’adresse appartient à une personne que vous connaissiez déjà et que seule la personne dans le chat dit qu’elle est à elle, une confirmation vous est demandée. The Machine n’ouvre jamais de lien pour vérifier.
+Si seul le prénom correspond à une réunion créée à partir d’un chat, ou si l’adresse appartient à une personne que vous connaissiez déjà et que seule la personne dans le chat dit que c’est la sienne, The Machine vous demande confirmation. The Machine n’ouvre jamais de lien pour vérifier.
 
-Une adresse partagée, comme info@ ou une liste de diffusion, n’est jamais associée aux personnes qui l’utilisent pour vous écrire. Un contact professionnel extérieur à votre entreprise et une conversation personnelle qui n’ont qu’un nom en commun ne sont pas associés automatiquement. Ils sont proposés pour vérification.
+Une adresse partagée, comme info@ ou une liste de diffusion, n’est jamais associée aux personnes qui écrivent par son intermédiaire. Un contact professionnel extérieur à votre entreprise et un chat personnel qui n’ont qu’un nom en commun ne sont pas regroupés automatiquement : ils sont proposés pour vérification.
 
-**Tout fusionner** fusionne toutes les paires de la liste en une seule fois, sauf celles que vous avez marquées **Pas la même**. **Annuler** juste après permet de toutes les séparer de nouveau.
+**Tout fusionner** regroupe en une seule fois toutes les paires de la liste, sauf celles que vous avez marquées **Pas la même**. **Annuler** juste après les sépare à nouveau.
 
-Pour fusionner vous-même deux personnes, ouvrez l’une de leurs pages, puis sélectionnez **⋯**, **Même personne que…** et choisissez l’autre. La page d’une personne fusionnée indique la raison sous **Fusionné à partir de**, avec **Annuler** pour les séparer de nouveau.
+Pour regrouper vous-même deux personnes, ouvrez l’une de leurs pages, puis **⋯**, **Même personne que…** et choisissez l’autre. La page de la personne regroupée indique la raison sous **Regroupée à partir de**, avec **Annuler** pour séparer à nouveau les fiches.
 
 ## Supprimer définitivement une personne
 
-Sur sa page, ouvrez le menu ⋯, sélectionnez **Supprimer définitivement…**, puis **Supprimer**. Cette action supprime la personne et les informations que votre Machine connaît à son sujet : sa fiche, ses adresses, les informations trouvées, les messages échangés uniquement entre vous deux et les notes la concernant.
+Sur sa page, ouvrez le menu ⋯ et choisissez **Supprimer définitivement…**, puis **Supprimer**. La personne et les informations que votre Machine connaît à son sujet sont supprimées : sa fiche, ses adresses, les informations trouvées, les messages échangés uniquement entre vous deux et vos notes à son sujet.
 
-Les tâches qui la concernent sont conservées, mais son nom en est retiré. Elle ne sera pas ajoutée de nouveau, y compris par un import ou une tâche d’anniversaire Facebook portant son nom ou son adresse. Cette action est irréversible.
+Les tâches qui la concernent sont conservées, mais son nom en est retiré. La personne ne sera pas ajoutée à nouveau, même par un import ou une tâche d’anniversaire Facebook portant son nom ou son adresse. Cette action est irréversible.
 
 ## E-mails rejetés
 
-Lorsqu’un e-mail envoyé à une personne est rejeté, son adresse affiche **Adresse rejetée** avec la date, et une autre de ses adresses apparaît en premier. Les nouveaux brouillons ne sont jamais envoyés à cette adresse lorsqu’une autre est connue. Si c’est sa seule adresse, un avertissement s’affiche avant l’envoi, mais vous pouvez tout de même envoyer l’e-mail.
+Lorsqu’un e-mail envoyé à une personne est rejeté, son adresse affiche **Rejeté** avec la date, et une autre de ses adresses passe en premier. Les nouveaux brouillons ne sont jamais envoyés à cette adresse si une autre est connue. Si c’est sa seule adresse, une alerte s’affiche avant l’envoi, mais vous pouvez quand même envoyer le message.
 
-Une adresse est considérée comme rejetée lorsque le serveur de messagerie indique qu’elle n’existe pas, ou après trois échecs temporaires en une semaine. Le rejet est effacé lorsque la personne vous écrit de nouveau depuis cette adresse ou lorsqu’un e-mail lui est envoyé avec succès.
+Une adresse est considérée comme rejetée lorsque le serveur de messagerie indique qu’elle n’existe pas, ou après 3 échecs temporaires sur une semaine. L’indication disparaît lorsque la personne vous écrit à nouveau depuis cette adresse ou lorsqu’un e-mail envoyé à cette adresse est distribué.
 
 ## Poste et photo
 
-Pour les personnes ayant une adresse professionnelle, le poste, la photo, le profil LinkedIn et la ville sont recherchés comme les [informations sur les organisations](organization-data.md). Sur une Machine hébergée, la recherche utilise uniquement leur nom et le domaine de leur entreprise. Pour une photo, Gravatar reçoit une empreinte de leur adresse professionnelle, jamais l’adresse elle-même. Désactivez cette option dans **Paramètres**, sous Sécurité : **Rechercher les contacts pro**.
+Les personnes qui ont une adresse professionnelle reçoivent un poste, une photo, un profil LinkedIn et une ville, trouvés comme les [informations sur les organisations](organization-data.md). Sur une Machine hébergée, la recherche ne transmet que leur nom et le domaine de leur entreprise. Pour la photo, Gravatar reçoit un hachage de leur adresse professionnelle, jamais l’adresse elle-même. Désactivez cette option dans **Paramètres**, sous Sécurité : **Rechercher les contacts pro**.
 
-Cela désactive aussi la [recherche Web avant une première réunion](calendar.md#ready-for-your-meetings).
+Cela désactive aussi la [recherche sur le Web avant une première réunion](calendar.md#ready-for-your-meetings).
 
-Ce paramètre désactive également la consultation de sites Web avant une première réunion et la recherche Web (voir [Prêt pour vos réunions](calendar.md#ready-for-your-meetings)).
+Ce réglage désactive aussi la consultation du site Web avant une première réunion et la recherche sur le Web (voir [Prêt pour vos réunions](calendar.md#ready-for-your-meetings)).
 
-Lorsque des informations sont trouvées, leur page affiche aussi leur présentation, la date de début de leur poste actuel et leurs deux postes précédents. Les préparatifs les consultent également, mais n’utilisent leur présentation que lorsqu’ils n’ont pas de biographie.
+Lorsque la recherche trouve des informations, la page de la personne affiche aussi sa présentation, depuis quand elle occupe son poste actuel et ses deux postes précédents. Les préparations les utilisent également, mais n’utilisent sa présentation que si elle n’a pas de biographie.
 
-Vos contacts sont enrichis avec les informations qu’ils ont déjà consultées : un poste, un numéro de téléphone et un fuseau horaire depuis Slack, une biographie et un lieu depuis X, un titre professionnel et une photo depuis LinkedIn, des postes depuis Google Contacts et Salesflare, ainsi que la photo d’un contact depuis Salesflare si le service en conserve une. Survolez la ligne sous son nom pour connaître la source de ces informations.
+Vos contacts se complètent avec les informations qu’ils ont déjà consultées : un poste, un numéro de téléphone et un fuseau horaire depuis Slack ; une biographie et une ville depuis X ; un titre et une photo depuis LinkedIn ; des postes depuis Google Contacts et Salesflare ; et la photo d’un contact depuis Salesflare, si le service en conserve une. Survolez la ligne sous son nom pour voir d’où viennent les informations.
 
 Outlook ajoute les photos des collègues de votre organisation et de vos contacts Outlook, ainsi que les postes et les entreprises de vos contacts ([Microsoft](microsoft.md#photos-of-colleagues-and-contacts)).
 
-Les photos WhatsApp et Telegram sont importées via votre synchronisation WhatsApp et votre connexion aux chats Telegram : jusqu’à 50 par jour pour chaque service, uniquement pour les personnes déjà présentes dans votre Graph. Rien ne leur est envoyé. Un import d’anniversaires Facebook ajoute la photo de profil d’une personne qui n’en a pas lorsque vous l’enregistrez ([Routines](routines.md)). Tout reste sur votre Machine.
+Les photos WhatsApp et Telegram sont récupérées grâce à votre synchronisation WhatsApp et à votre connexion aux chats Telegram : jusqu’à 50 par jour pour chaque service, uniquement pour les personnes déjà présentes dans votre Graph. Rien ne leur est envoyé. Un import des anniversaires Facebook ajoute la photo de profil d’une personne qui n’en a pas lorsque vous l’enregistrez ([Routines](routines.md)). Toutes ces informations restent sur votre Machine.
 
-Dans le [Graph d’équipe](team-graph.md) d’un Fleet Travail, une petite copie d’une photo professionnelle accompagne la fiche partagée d’une personne. Les photos provenant de Google Contacts, WhatsApp, Telegram ou Facebook, ainsi que celles que vous avez modifiées ou supprimées, ne sont jamais partagées.
+Dans le [Graph d’équipe](team-graph.md) d’un Fleet Travail, une petite copie d’une photo professionnelle accompagne la fiche partagée d’une personne. Les photos provenant de Google Contacts, WhatsApp, Telegram ou Facebook, ainsi que les photos que vous avez modifiées ou supprimées, ne sont jamais partagées.
 
 ## À propos de vous
 
-Vos propres adresses et numéros, y compris vos alias, sont toujours associés à vous, jamais à une personne de votre Graph. Si vous vous recherchez ou ajoutez une personne avec l’une de vos adresses, la page **À propos de vous** s’ouvre. Un import ignore votre propre ligne.
+Vos propres adresses et numéros, y compris vos alias, vous sont toujours associés et ne sont jamais considérés comme ceux d’une personne de votre Graph. Une recherche sur vous-même ou l’ajout d’une personne avec l’une de vos adresses ouvre **À propos de vous**. Un import ignore votre propre ligne.
 
 La page À propos de vous répertorie vos adresses et leur source. Modifiez-les dans **Paramètres**, sous Compte. Pour envoyer vos coordonnées à un collègue ou à un ami, choisissez **Partager mes coordonnées**. Voir [Partager un contact](share-contact.md).
 
-## Ce que vous représentez pour eux
+## Ce qu’elle représente pour vous
 
-Les rôles que votre Machine repère dans vos messages s’affichent sur leur page sous **Pour vous**, avec uniquement les mots qui indiquent le rôle, comme un titre. Dire que quelqu’un est votre comptable ou votre client ne suffit pas : il faut aussi des éléments de votre côté, comme vos propres messages ou réunions avec cette personne. Rien n’attend votre confirmation. Si une information est erronée, **Modifier** sur sa page permet de la corriger, ou utilisez **⋯** sur la ligne correspondante sous **Modifications récentes**. Votre Machine apprend de vos modifications.
+Les rôles que votre Machine repère dans vos messages apparaissent sur la page de la personne, sous **Pour vous**, avec uniquement les mots qui indiquent le rôle, comme un titre. Le fait qu’une personne dise être votre comptable ou votre cliente ne suffit pas : il faut aussi des éléments de votre côté, comme vos propres messages ou réunions avec elle. Rien n’attend votre confirmation. Une erreur ? **Modifier** sur sa page permet de corriger le rôle, ou utilisez **⋯** sur sa ligne dans **Modifications récentes**. The Machine apprend de vos modifications.
 
 ## Ce qu’elle sait sur une personne
 
-Les informations sur une personne se trouvent sur sa page, sous **Informations connues**. La section Apprentissage contient les informations générales. **Ajouter** permet d’en ajouter une autre avec vos propres mots. Chaque information a son propre menu :
+Les informations sur une personne apparaissent sur sa page, sous **Informations connues**. La section Apprentissage conserve les informations générales. **Ajouter** permet d’en ajouter une avec vos propres mots. Chaque information a un menu :
 
-- **Modifier** permet de la modifier directement.
-- **Ne concerne pas cette personne** la requalifie en information générale, sous **Apprentissage**, **Faits**.
+- **Modifier** la change directement.
+- **Ne concerne pas cette personne** la transforme à nouveau en information générale, sous **Apprentissage**, **Faits**.
 - **Retirer** la supprime partout.
 
 ## Modifications récentes
 
-La section **Modifications récentes**, repliée juste au-dessus de la chronologie d’une personne, d’une organisation ou d’un projet, répertorie ce que votre Machine a modifié ou appris à son sujet : un rôle, son lieu de travail, le lien entre deux personnes, un fait ou un changement de projet. Chaque ligne indique la date et la source. Touchez la source pour lire le message.
+La section **Modifications récentes**, repliée juste au-dessus de la chronologie d’une personne, d’une organisation ou d’un projet, répertorie ce que votre Machine a modifié ou appris à son sujet : un rôle, son lieu de travail, le lien entre deux personnes, une information ou l’avancement d’un projet. Chaque ligne indique sa date et sa source. Touchez la source pour lire le message.
 
-Si une ligne est erronée, son menu **⋯** permet de la corriger directement : **Modifier**, **Retirer**, **Ne concerne pas cette personne** ou **Annuler** pour rétablir la position précédente d’un projet. Trois lignes s’affichent. **Afficher plus** affiche le reste.
+Si une ligne est incorrecte, son menu **⋯** permet de la corriger directement avec **Modifier**, **Retirer**, **Ne concerne pas cette personne**, ou **Annuler** pour remettre un projet à son état précédent. Trois lignes sont affichées. **Afficher plus** affiche les autres.
 
-Une personne dont votre Machine a mis à jour les informations aujourd’hui est signalée par un point dans la liste Personnes. En haut de la liste, **4 personnes mises à jour aujourd’hui** indique lesquelles. Voir [Le Graph](graph.md).
+Une personne dont votre Machine a mis à jour la fiche aujourd’hui est signalée par un petit point dans la liste Personnes. Le haut de la liste indique aussi **4 personnes mises à jour aujourd’hui**, avec leurs noms. Voir [Le Graph](graph.md).
 
-## Une tâche au sujet d’une personne
+## Une tâche concernant une personne
 
 **Nouvelle tâche**, dans le menu **⋯** d’une personne, d’une organisation ou d’un projet, permet de créer une tâche à son sujet.
