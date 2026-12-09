@@ -936,7 +936,16 @@ class WearOsCompanionTest(unittest.TestCase):
         self.assertIn('android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"', manifest)
         self.assertRegex(manifest, r'android:name="\.RecordWidget"\s+android:label="@string/record_meeting"\s+android:exported="false"')
         self.assertIn('android:updatePeriodMillis="0"', (MOBILE / 'android/app/src/main/res/xml/record_widget.xml').read_text())
-        for name in ('PhoneRecorderService.kt', 'PhoneRecorder.kt', 'PhoneRecording.kt', 'RecordActivity.kt', 'RecordTile.kt'):
+        # "Record <meeting>?" only opens that screen with the meeting named, from a receiver no other app can call, and
+        # asks the Machine only for its in-person meetings, pinned to the Machine the phone is on
+        offer = (self.APP_SRC / 'RecordOffer.kt').read_text()
+        self.assertNotIn('PhoneRecorderService', offer)
+        self.assertIn('Intent(context, RecordActivity::class.java)', offer)
+        self.assertRegex(manifest, r'android:name="\.RecordOfferAlarm"\s+android:exported="false"')
+        self.assertIn('machine.act("wear_meetings", emptyMap(), timeoutMs = 15_000, pinnedTo = pairing)', offer)
+        self.assertIn('fun enabled(context: Context): Boolean = prefs(context).getBoolean(ON, true)', offer)  # on by default
+        self.assertIn('RecordOffer.clear(app)', (self.APP_SRC / 'WearSync.kt').read_text())  # nothing kept after sign-out
+        for name in ('PhoneRecorderService.kt', 'PhoneRecorder.kt', 'PhoneRecording.kt', 'RecordActivity.kt', 'RecordTile.kt', 'RecordOffer.kt'):
             self.assertNotRegex((self.APP_SRC / name).read_text(), r'\bLog\.|printStackTrace|System\.(out|err)', name)
         # Every phone language has the recorder's strings, translated
         res = MOBILE / 'android/app/src/main/res'

@@ -97,6 +97,9 @@ class WearBridgeLogicTest {
         }
 
         override fun pairingOf(sessionId: String): String = pairings[sessionId].orEmpty()
+
+        val events = mutableMapOf<String, Long>()
+        override fun eventOf(sessionId: String): Long? = events[sessionId]
     }
 
     private class FakeWatch : WearBridgeLogic.WatchReply {
@@ -386,9 +389,25 @@ class WearBridgeLogicTest {
         assertEquals(listOf(phone), done.map { it.first }) // the watch's has no finish yet
         assertEquals("Weekly review", done[0].second["title"])
         assertEquals("phone", machine.actions.single { it.first == "wear_meeting_finish" }.second["via"]) // kept as the phone's
+        assertFalse(machine.actions.single { it.first == "wear_meeting_finish" }.second.containsKey("event_id")) // not offered: time alone
         assertTrue(watch.sent.none { it.third["session_id"] == phone })
         assertTrue(watch.sent.any { it.first == "watch-1" && it.third["session_id"] == session }) // its clip's ack
         assertTrue(audio.allSessions().none { it == phone })
+    }
+
+    @Test
+    fun aRecordingOfferedForAMeetingFinishesWithThatMeeting() {
+        val (logic, machine, pair) = build()
+        val (audio, _) = pair
+        val phone = "phone_0123456789abcdef"
+        audio.bind(phone, machineA)
+        audio.events[phone] = 42L
+        audio.saveChunk(phone, 0, ByteArray(64) { 1 })
+        audio.savePendingFinish(phone, "2026-12-08T10:00:00Z", "2026-12-08T10:00:30Z", 1)
+        assertTrue(logic.flushSession(null, phone))
+        val finish = machine.actions.single { it.first == "wear_meeting_finish" }.second
+        assertEquals(42L, finish["event_id"])
+        assertEquals("phone", finish["via"])
     }
 
     @Test

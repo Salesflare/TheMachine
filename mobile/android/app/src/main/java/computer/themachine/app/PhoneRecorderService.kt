@@ -41,7 +41,7 @@ class PhoneRecorderService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
-            ACTION_START -> start()
+            ACTION_START -> start(intent.getLongExtra(RecordOffer.EXTRA_EVENT, 0L))
             ACTION_PAUSE -> setPaused(true)
             ACTION_RESUME -> setPaused(false)
             ACTION_STOP -> running.set(false)
@@ -50,7 +50,8 @@ class PhoneRecorderService : Service() {
         return START_NOT_STICKY
     }
 
-    private fun start() {
+    /** [event]: the calendar meeting the phone offered it for (RecordOffer), 0 for none. */
+    private fun start(event: Long) {
         if (running.get()) return
         val machine = WearMachineClient(applicationContext)
         val pairing = machine.pairing()
@@ -84,6 +85,7 @@ class PhoneRecorderService : Service() {
         val store = WearAudioStore(applicationContext)
         store.bind(sessionId, pairing) // only ever sent to the Machine the phone is on now
         store.saveProgress(sessionId, PhoneRecording.Progress(startedAt, startedAt, 0))
+        if (event > 0) store.saveEvent(sessionId, event)
         running.set(true)
         refresh()
         getSystemService(PowerManager::class.java)?.let { pm ->
@@ -236,8 +238,8 @@ class PhoneRecorderService : Service() {
         private const val CHANNEL = "phone_meeting_recording"
         private const val NOTIFICATION_ID = 7404
 
-        fun start(context: Context) {
-            ContextCompat.startForegroundService(context, Intent(context, PhoneRecorderService::class.java).setAction(ACTION_START))
+        fun start(context: Context, event: Long = 0L) {
+            ContextCompat.startForegroundService(context, Intent(context, PhoneRecorderService::class.java).setAction(ACTION_START).putExtra(RecordOffer.EXTRA_EVENT, event))
         }
 
         fun pause(context: Context, paused: Boolean) = command(context, if (paused) ACTION_PAUSE else ACTION_RESUME)

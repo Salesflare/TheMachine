@@ -14,10 +14,12 @@ import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.widget.Button
+import android.widget.CompoundButton
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.widget.SwitchCompat
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import java.util.Date
@@ -25,7 +27,8 @@ import java.util.Date
 /**
  * The phone's Record meeting screen (the launcher shortcut, the recording notification): the line to tell the people
  * in the meeting, Start recording, then the time recorded with Pause or Resume and Stop, then what came of it. Below,
- * recordings waiting to send with Send now and Discard, as on the watch. Nothing records before Start recording.
+ * recordings waiting to send with Send now and Discard, as on the watch, and the switch for "Record <meeting>?"
+ * (RecordOffer), whose offer opens this screen with the meeting named. Nothing records before Start recording.
  */
 class RecordActivity : AppCompatActivity() {
     private val tick = Handler(Looper.getMainLooper())
@@ -36,6 +39,9 @@ class RecordActivity : AppCompatActivity() {
     private lateinit var pause: Button
     private lateinit var settings: Button
     private lateinit var waiting: LinearLayout
+    private lateinit var meeting: TextView
+    private var offerEvent = 0L
+    private var offerTitle = ""
     private var waitingShown = emptyList<Pair<String, String>>()
     private var micRefused = false
     private var askedNotifications = false
@@ -51,6 +57,7 @@ class RecordActivity : AppCompatActivity() {
             setPadding(pad, pad, pad, pad)
         }
         timer = text(40f).apply { gravity = Gravity.CENTER }
+        meeting = text(20f).apply { gravity = Gravity.CENTER }
         status = text(16f).apply { gravity = Gravity.CENTER }
         val consent = text(18f).apply {
             gravity = Gravity.CENTER
@@ -67,10 +74,29 @@ class RecordActivity : AppCompatActivity() {
             setOnClickListener { startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null))) }
         }
         waiting = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        for (view in listOf(timer, status, consent, note, primary, pause, settings, waiting)) {
+        val offers = SwitchCompat(this).apply {
+            setText(R.string.record_offer_switch)
+            isChecked = RecordOffer.enabled(this@RecordActivity)
+            setOnCheckedChangeListener { _: CompoundButton, on: Boolean -> RecordOffer.setEnabled(this@RecordActivity, on) }
+        }
+        for (view in listOf(meeting, timer, status, consent, note, primary, pause, settings, waiting, offers)) {
             column.addView(view, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(12) })
         }
         setContentView(ScrollView(this).apply { addView(column) })
+        offered(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        offered(intent)
+    }
+
+    /** Opened from "Record <meeting>?": that meeting, while the phone is still on the Machine that named it. */
+    private fun offered(intent: Intent?) {
+        val event = intent?.getLongExtra(RecordOffer.EXTRA_EVENT, 0L) ?: 0L
+        if (event <= 0 || intent?.getStringExtra(RecordOffer.EXTRA_PAIRING) != WearMachineClient(this).pairing()) return
+        offerEvent = event
+        offerTitle = intent.getStringExtra(RecordOffer.EXTRA_TITLE).orEmpty()
     }
 
     override fun onSupportNavigateUp(): Boolean {
@@ -101,7 +127,8 @@ class RecordActivity : AppCompatActivity() {
             ActivityCompat.requestPermissions(this, missing.toTypedArray(), ASK_MIC)
             return
         }
-        PhoneRecorderService.start(this)
+        PhoneRecorderService.start(this, offerEvent)
+        offerEvent = 0L
         PhoneRecorder.status = PhoneRecorder.Status.RECORDING // until the service says otherwise
         render()
     }
@@ -118,6 +145,8 @@ class RecordActivity : AppCompatActivity() {
         val state = PhoneRecorder.status
         val recording = state == PhoneRecorder.Status.RECORDING
         val signedIn = MachinePushService.machine(this) != null
+        meeting.visibility = if (offerEvent > 0 && state == PhoneRecorder.Status.IDLE) View.VISIBLE else View.GONE
+        meeting.text = if (offerTitle.isEmpty()) getString(R.string.record_offer_untitled) else getString(R.string.record_offer_title, offerTitle)
         timer.visibility = if (recording) View.VISIBLE else View.GONE
         timer.text = elapsed(PhoneRecorder.recordedMs)
         status.setText(when {

@@ -47,6 +47,11 @@
     <string name="record_resume">Resume</string>
     <string name="record_paused">Paused</string>
     <string name="record_paused_call">Paused for a call</string>
+    <string name="record_offer_title">Record %1$s?</string>
+    <string name="record_offer_untitled">Record this meeting?</string>
+    <string name="record_offer_action">Record</string>
+    <string name="record_offer_channel">Offers to record meetings</string>
+    <string name="record_offer_switch">Offer to record in-person meetings</string>
     <string name="record_waiting">Waiting for a connection. It sends by itself.</string>
     <string name="record_sign_in">Sign in to your Machine in the app first.</string>
 </resources>

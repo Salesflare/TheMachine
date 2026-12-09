@@ -42,6 +42,11 @@
     <string name="record_resume">Retomar</string>
     <string name="record_paused">Pausado</string>
     <string name="record_paused_call">Pausado durante uma ligação</string>
+    <string name="record_offer_title">Gravar %1$s?</string>
+    <string name="record_offer_untitled">Gravar esta reunião?</string>
+    <string name="record_offer_action">Gravar</string>
+    <string name="record_offer_channel">Sugestões para gravar reuniões</string>
+    <string name="record_offer_switch">Sugerir gravar reuniões presenciais</string>
     <string name="record_waiting">Aguardando conexão. Será enviada sozinha.</string>
     <string name="record_sign_in">Primeiro entre na sua Machine pelo app.</string>
 </resources>

@@ -42,6 +42,11 @@
     <string name="record_resume">Fortsetzen</string>
     <string name="record_paused">Pausiert</string>
     <string name="record_paused_call">Pausiert wegen eines Anrufs</string>
+    <string name="record_offer_title">%1$s aufnehmen?</string>
+    <string name="record_offer_untitled">Dieses Meeting aufnehmen?</string>
+    <string name="record_offer_action">Aufnehmen</string>
+    <string name="record_offer_channel">Angebote, Meetings aufzunehmen</string>
+    <string name="record_offer_switch">Aufnahme von Meetings vor Ort anbieten</string>
     <string name="record_waiting">Wartet auf eine Verbindung. Wird von selbst gesendet.</string>
     <string name="record_sign_in">Melde dich zuerst in der App bei deiner Machine an.</string>
 </resources>

@@ -45,6 +45,24 @@ object PhoneRecording {
     fun toFinish(sessions: List<String>, active: String?, progress: (String) -> Progress?, finished: (String) -> Boolean): List<Pair<String, Progress>> =
         sessions.filter { isPhone(it) && it != active && !finished(it) }.mapNotNull { sid -> progress(sid)?.let { sid to it } }
 
+    /** A calendar meeting in person the Machine named (wear_meetings): its events id, start and end in ms, title or "". */
+    data class Meeting(val event: Long, val at: Long, val end: Long, val title: String)
+
+    /** How early before its start a meeting is offered, and how long a meeting already going on still is. */
+    const val OFFER_EARLY_MS = 60_000L
+
+    /**
+     * The meetings to offer to record at [now]: started (or starting within OFFER_EARLY_MS), not ended, not offered yet,
+     * the one that began last first. RecordOffer offers that one and counts them all as offered, also when the phone
+     * records already, so each meeting is offered once.
+     */
+    fun dueNow(meetings: List<Meeting>, offered: Set<Long>, now: Long): List<Meeting> =
+        meetings.filter { it.event !in offered && it.at - OFFER_EARLY_MS <= now && now < it.end }.sortedByDescending { it.at }
+
+    /** When to look again for one to offer: the next start not offered yet, or null for none. */
+    fun nextOffer(meetings: List<Meeting>, offered: Set<Long>, now: Long): Long? =
+        meetings.filter { it.event !in offered && it.end > now }.minOfOrNull { maxOf(it.at - OFFER_EARLY_MS, now) }
+
     /** A moment as the Machine reads it (UTC ISO 8601); java.time needs Android 8 and this app runs from 7. */
     fun iso(ms: Long): String = isoFormat().format(Date(ms))
 

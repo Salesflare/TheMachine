@@ -223,6 +223,10 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/record_widget" />
         </receiver>
+        <!-- "Record <meeting>?" at an in-person meeting's start (RecordOffer): only opens the record screen -->
+        <receiver
+            android:name=".RecordOfferAlarm"
+            android:exported="false" />
 
         <!-- Periodic 15-minute to-do refresh and pending watch audio retry (WearSyncJob) -->
         <service

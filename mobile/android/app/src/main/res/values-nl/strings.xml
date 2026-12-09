@@ -42,6 +42,11 @@
     <string name="record_resume">Hervatten</string>
     <string name="record_paused">Gepauzeerd</string>
     <string name="record_paused_call">Gepauzeerd voor een gesprek</string>
+    <string name="record_offer_title">%1$s opnemen?</string>
+    <string name="record_offer_untitled">Deze vergadering opnemen?</string>
+    <string name="record_offer_action">Opnemen</string>
+    <string name="record_offer_channel">Aanbod om vergaderingen op te nemen</string>
+    <string name="record_offer_switch">Aanbieden om fysieke vergaderingen op te nemen</string>
     <string name="record_waiting">Wacht op verbinding. Gaat vanzelf.</string>
     <string name="record_sign_in">Log eerst in op je Machine in de app.</string>
 </resources>

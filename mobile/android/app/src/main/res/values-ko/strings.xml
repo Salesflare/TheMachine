@@ -42,6 +42,11 @@
     <string name="record_resume">재개</string>
     <string name="record_paused">일시정지됨</string>
     <string name="record_paused_call">통화 중이라 일시정지됨</string>
+    <string name="record_offer_title">%1$s 녹음할까요?</string>
+    <string name="record_offer_untitled">이 회의를 녹음할까요?</string>
+    <string name="record_offer_action">녹음</string>
+    <string name="record_offer_channel">회의 녹음 제안</string>
+    <string name="record_offer_switch">대면 회의 녹음 제안하기</string>
     <string name="record_waiting">연결을 기다리는 중이에요. 자동으로 보내져요.</string>
     <string name="record_sign_in">먼저 앱에서 내 Machine에 로그인하세요.</string>
 </resources>

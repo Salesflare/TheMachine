@@ -67,6 +67,8 @@ It keeps recording with the screen off or in another app. The notification shows
 
 Your Machine turns it into meeting notes and follow-up to-dos, the same as a recording from the [watch](wear-os.md#record-meeting-notes). It names the notes after the calendar meeting at that time, when exactly one overlaps. Each 30-second clip is deleted from the phone once your Machine has it.
 
+At the start of an in-person meeting on your calendar, with someone else in it and no video link, the phone asks **Record <meeting>?**. Tap it to open **Record meeting** with that meeting named, then **Start recording**. Its notes go to that meeting. Turn **Offer to record in-person meetings** off on the same screen.
+
 Without a connection, the recording waits on the phone and goes when you're back online. **Record meeting** lists it with **Send now** and **Discard**. If the app is closed while recording, what it recorded so far is kept and sent.
 
 ## Wear OS watch

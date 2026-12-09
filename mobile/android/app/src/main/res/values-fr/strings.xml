@@ -42,6 +42,11 @@
     <string name="record_resume">Reprendre</string>
     <string name="record_paused">En pause</string>
     <string name="record_paused_call">En pause pendant un appel</string>
+    <string name="record_offer_title">Enregistrer %1$s ?</string>
+    <string name="record_offer_untitled">Enregistrer cette réunion ?</string>
+    <string name="record_offer_action">Enregistrer</string>
+    <string name="record_offer_channel">Propositions d\'enregistrer des réunions</string>
+    <string name="record_offer_switch">Proposer d\'enregistrer les réunions en personne</string>
     <string name="record_waiting">En attente de connexion. L\'envoi se fera tout seul.</string>
     <string name="record_sign_in">Connectez-vous d\'abord à votre Machine dans l\'app.</string>
 </resources>

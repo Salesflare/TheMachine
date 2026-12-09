@@ -288,6 +288,14 @@ during is finished with what it kept (`PhoneRecorder.finishLeft`, on opening the
 `WearSyncJob`). It uses the phone's own microphone (or a wired or USB one); a Bluetooth headset's would hear only its
 wearer.
 
+**Record <meeting>?** (`RecordOffer.kt`, on unless the owner turns it off on the record screen): the phone asks the
+Machine for the day's in-person meetings (`wear_meetings`: someone else in it, no video link, so never one whose notes
+come from Zoom, Meet or Teams) when the app opens, on the Machine's pushes (at most every 5 minutes) and hourly
+(`RecordOfferWorker`), pinned to the Machine it is on. An inexact alarm (`RecordOfferAlarm`, no exact-alarm
+permission) offers each meeting once around its start, unless the phone records already. The offer opens the record
+screen with the meeting named; Start recording there records, and the finish carries that meeting's `event_id`.
+Sign-out or turning it off clears the list, the alarm and the worker.
+
 **Play.** `FOREGROUND_SERVICE_MICROPHONE` needs its foreground service declaration (App content): the owner starts the
 recording, the notification shows it the whole time, and Stop ends it. Data safety: "Audio: Voice or sound
 recordings" (collected, optional, App functionality).
