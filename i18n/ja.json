@@ -8117,6 +8117,7 @@
  "Your organization turned off transcripts.": "組織で文字起こしが無効になっています。",
  "Your organization’s Google settings don’t allow this. Nothing was changed.": "組織のGoogle設定では許可されていません。変更はありません。",
  "Your own": "自分のAI",
+ "Your own Caddy reaches the dashboard without its key. It still works; add the key so only your Caddy can vouch for you.": "自分のCaddyはキーがなくてもダッシュボードにアクセスできます。引き続き動作しますが、自分のCaddyだけが認証できるよう、キーを追加してください。",
  "Your own Google Cloud app, step by step.": "Google Cloudアプリを自分で設定する方法を、順を追って説明します。",
  "Your own Microsoft app registration, step by step.": "Microsoftアプリの登録方法を、順を追って説明します。",
  "Your own Zoom app, step by step.": "Zoomアプリを自分で設定する方法を、順を追って説明します。",

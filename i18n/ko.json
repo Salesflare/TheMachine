@@ -8117,6 +8117,7 @@
  "Your organization turned off transcripts.": "조직에서 녹취록을 사용 중지했어요.",
  "Your organization’s Google settings don’t allow this. Nothing was changed.": "조직의 Google 설정에서 허용하지 않아요. 변경 사항은 없어요.",
  "Your own": "내 모델",
+ "Your own Caddy reaches the dashboard without its key. It still works; add the key so only your Caddy can vouch for you.": "내 Caddy는 키가 없어도 대시보드에 접속해요. 계속 작동하지만, 내 Caddy만 나를 인증할 수 있도록 키를 추가해 주세요.",
  "Your own Google Cloud app, step by step.": "나만의 Google Cloud 앱을 단계별로 설정해요.",
  "Your own Microsoft app registration, step by step.": "나만의 Microsoft 앱 등록을 단계별로 설정해요.",
  "Your own Zoom app, step by step.": "나만의 Zoom 앱을 단계별로 설정해요.",

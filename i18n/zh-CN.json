@@ -8117,6 +8117,7 @@
  "Your organization turned off transcripts.": "你的组织已关闭转录功能。",
  "Your organization’s Google settings don’t allow this. Nothing was changed.": "你所在组织的Google设置不允许此操作。未做任何更改。",
  "Your own": "自己的",
+ "Your own Caddy reaches the dashboard without its key. It still works; add the key so only your Caddy can vouch for you.": "你的Caddy无需密钥即可访问控制台。它仍可正常使用；添加密钥后，只有你的Caddy能替你验证身份。",
  "Your own Google Cloud app, step by step.": "一步步创建你自己的Google Cloud应用。",
  "Your own Microsoft app registration, step by step.": "一步步注册你自己的Microsoft应用。",
  "Your own Zoom app, step by step.": "一步步创建你自己的Zoom应用。",
