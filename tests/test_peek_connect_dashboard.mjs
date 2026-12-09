@@ -66,9 +66,11 @@ try{
   // Stop, in the heading beside the close: a real button with the to-do's name; the close keeps the focus, so Enter never stops a run
   await stop.waitFor();
   assert.equal((await stop.textContent()).trim(),'Stop');assert.equal(await stop.getAttribute('aria-label'),'Stop “Download the invoice”');assert.equal(await stop.isDisabled(),false);
-  assert.equal(await page.evaluate(()=>document.activeElement?.getAttribute('aria-label')),'Close');
-  {const s=await stop.boundingBox(),h=await page.locator('#peek-dialog .snooze-heading').boundingBox(),i=await page.locator('#peek-image').boundingBox(),x=await page.locator('#peek-dialog [aria-label="Close"]').boundingBox();
-   assert.ok(s.height>=30&&s.y>=h.y-1&&s.y+s.height<=i.y&&s.x+s.width<=x.x&&x.x+x.width<=width,'in the heading, left of the close, above the picture '+JSON.stringify([s,h,x]))}
+  const close=width>600?'Close':'Back';  // a phone's pushed screen: × is Back, at the top left (events-pushed.js)
+  assert.equal(await page.evaluate(()=>document.activeElement?.getAttribute('aria-label')),close);
+  await page.waitForFunction(()=>!document.getAnimations().some(a=>a.playState==='running'));  // (a phone's slides in)
+  {const s=await stop.boundingBox(),h=await page.locator('#peek-dialog .snooze-heading').boundingBox(),i=await page.locator('#peek-image').boundingBox(),x=await page.locator(`#peek-dialog [aria-label="${close}"]`).boundingBox();
+   assert.ok(s.height>=30&&s.y>=h.y-1&&s.y+s.height<=i.y&&(width>600?s.x+s.width<=x.x:x.x+x.width<=s.x)&&s.x+s.width<=width&&x.x+x.width<=width,'in the heading, beside the close (Back on its left on a phone), above the picture '+JSON.stringify([s,h,x]))}
   if(shots)await page.screenshot({path:`${shots}/peek-open-${width}.png`});
   posts.length=0;
   if(width>600){

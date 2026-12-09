@@ -227,7 +227,7 @@ await page.waitForFunction(()=>document.querySelector('#toast').textContent.star
 // Once it is saved the editor closes: not left on the to-do until the next poll
 await card.locator('.dismiss-editor').waitFor({state:'detached',timeout:5000});}
 {const b=page.locator('#task-'+ids[1]);if(!await b.getByRole('button',{name:'Try again',exact:true}).isVisible())await b.locator('.more-actions>summary').click();await b.getByRole('button',{name:'Try again',exact:true}).click()}await page.locator('#task-'+ids[1]).getByText('I’ll start shortly.',{exact:true}).waitFor();assert.equal(posts.at(-1).choice,'retry');
-await page.locator('#task-'+ids[2]).getByRole('button',{name:'Read result',exact:true}).click();await page.getByText('Full draft with',{exact:false}).waitFor();assert.equal(await page.locator('#result-content script').count(),0);await page.locator('#result-copy').click();assert.ok((await page.evaluate(()=>window.copied)).includes('Full draft with'));await page.getByRole('button',{name:'Close result'}).click();
+await page.locator('#task-'+ids[2]).getByRole('button',{name:'Read result',exact:true}).click();await page.getByText('Full draft with',{exact:false}).waitFor();assert.equal(await page.locator('#result-content script').count(),0);await page.locator('#result-copy').click();assert.ok((await page.evaluate(()=>window.copied)).includes('Full draft with'));await page.locator('#result-dialog .snooze-heading>button').click();
 suggestions[2].next_action={kind:'email',revision:'abcdef123456',from:'owner@example.com',to:['recipient@example.com'],cc:['cc@example.com'],bcc:[],subject:'Exact subject',body:'Exact email draft <script>not executable</script>',attachments:[{name:'credit <note>.pdf',sha256:'ab'.repeat(32),size:8754,type:'application/pdf'}]};
 await page.evaluate(()=>refresh());await page.locator('#task-'+ids[2]).getByRole('button',{name:'Review and send',exact:true}).click();
 await page.locator('#send-dialog').waitFor({state:'visible'});assert.match(await sendHead(page),/From: owner@example.com/);assert.match(await page.locator('#send-preview').textContent(),/Exact email draft/);assert.equal(await page.locator('#send-preview script').count(),0);
@@ -235,8 +235,8 @@ await page.locator('#send-dialog').waitFor({state:'visible'});assert.match(await
 const beforeApproval=posts.length;await page.locator('#send-dialog .snooze-heading button').click();assert.equal(posts.length,beforeApproval);
 // The same draft files open from Read result and Read email too.
 {const href='api/draft-attachment?id='+ids[2]+'&sha='+'ab'.repeat(32);
-await page.evaluate(id=>openResult(id),ids[2]);const r=page.locator('#result-files .draft-files a.attachment');await r.waitFor();assert.equal(await r.getAttribute('href'),href);{const text=await page.locator('#result-content').textContent();assert.match(text,/All checked\./);assert.doesNotMatch(text,/Attachments|credit <note>/)}await page.getByRole('button',{name:'Close result'}).click();
-await page.evaluate(id=>openEmail(id),ids[2]);const e=page.locator('#email-content .draft-files a.attachment');await e.waitFor();assert.equal(await e.getAttribute('href'),href);await page.getByText('Original question').first().waitFor();await page.getByRole('button',{name:/^(Close email|Back)$/}).click();}
+await page.evaluate(id=>openResult(id),ids[2]);const r=page.locator('#result-files .draft-files a.attachment');await r.waitFor();assert.equal(await r.getAttribute('href'),href);{const text=await page.locator('#result-content').textContent();assert.match(text,/All checked\./);assert.doesNotMatch(text,/Attachments|credit <note>/)}await page.locator('#result-dialog .snooze-heading>button').click();
+await page.evaluate(id=>openEmail(id),ids[2]);const e=page.locator('#email-content .draft-files a.attachment');await e.waitFor();assert.equal(await e.getAttribute('href'),href);await page.getByText('Original question').first().waitFor();await page.locator('#email-dialog').getByRole('button',{name:/^(Close email|Back)$/}).click();}
 await page.locator('#task-'+ids[2]).getByRole('button',{name:'Review and send',exact:true}).click();await page.locator('#send-confirm').click();await page.locator('#send-dialog').waitFor({state:'hidden'});assert.equal(posts.at(-1).revision,'abcdef123456');assert.equal(posts.at(-1).suggestion_id,ids[2]);
 // Edit the draft yourself: Send saves the edit first, then sends that exact new revision.
 {await page.locator('#task-'+ids[2]).getByRole('button',{name:'Review and send',exact:true}).click();
@@ -312,7 +312,7 @@ await page.evaluate(id=>openEmail(id),ids[0]);const f=page.frameLocator('#email-
 await page.locator('#email-dialog iframe.email-frame').evaluate(fr=>new Promise(r=>{const t=()=>fr.style.visibility?setTimeout(t,50):r();t()}));
 assert.equal(await f.locator('#box').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(255, 255, 255)');
 assert.equal(await f.locator('html').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(255, 255, 255)');
-await page.getByRole('button',{name:/^(Close email|Back)$/}).click();
+await page.locator('#email-dialog').getByRole('button',{name:/^(Close email|Back)$/}).click();
 await navClick(page.locator('#open-settings'));await toggle.click();assert.deepEqual(await theme(),['dark','dark']);
 // Picked in the app meanwhile (the shared cookie): coming back to the tab shows it.
 await page.evaluate(()=>{document.cookie='theme=light; Path=/';document.dispatchEvent(new Event('visibilitychange'))});

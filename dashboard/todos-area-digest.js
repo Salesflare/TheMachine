@@ -8,7 +8,7 @@
 let adText=null,adSent=null;
 const adAreas=()=>scopeFilter==='work'||scopeFilter==='personal'?[scopeFilter]:['work','personal'];
 function adDialog(){let d=$('#area-digest');if(d)return d;
- d=document.createElement('dialog');d.id='area-digest';d.setAttribute('aria-labelledby','area-digest-title');document.body.append(d);
+ d=document.createElement('dialog');d.id='area-digest';d.setAttribute('aria-labelledby','area-digest-title');document.body.append(d);lazyRun('pushed',()=>pushed(d));
  d.addEventListener('click',async e=>{if(e.target===d||e.target.closest('[data-ad-close]')){d.close();return}
   const b=e.target.closest('[data-ad-copy]'),text=b&&(adSent?adSentCopy(b.dataset.adCopy):adText?.[b.dataset.adCopy]);if(!text)return;
   try{await navigator.clipboard.writeText(text);toast(t('Copied.'))}catch(err){errCaught(err);toast(t('Couldn’t copy automatically. Select the text to copy it.'),true)}});

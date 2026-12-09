@@ -197,7 +197,7 @@ The full list, computed from the code: `python3 tests/test_architecture.py --own
     mail app's, with Reply all, Cc and Bcc chips, from `dashboard/events-reply-box.js`; ⋮ with Open in its app and Send later and an
     email's thread over its compose from `dashboard/events-reply-more.js`; a chat's head (photo or initials with the
     channel's mark, `pic` from the Graph), its pill with a small Draft it for me, a message that can be answered opened
-    in it from everywhere (`msgRoute`; the viewer for the rest, its Open in in a ⋮, `kebab`) and the window shown only once whole (`replyReady`) from `dashboard/events-reply-chat.js`; on a phone the viewer and the window are screens pushed over the list, from `dashboard/events-pushed.js`), its Draft it for
+    in it from everywhere (`msgRoute`; the viewer for the rest, its Open in in a ⋮, `kebab`) and the window shown only once whole (`replyReady`) from `dashboard/events-reply-chat.js`; on a phone the viewers (a message, a meeting, a result, a skill, the live browser, a digest) and the window are screens pushed over the list, from `dashboard/events-pushed.js`; a meeting's Original invite and Open in in its ⋮ (`kebab`) and a message viewer opening on its newest, from `dashboard/events-viewer.js`), its Draft it for
     me turn (`machine/prompts/message_reply.py`), and Send, which keeps what the window shows as a draft that only
     `confirm_action` sends (an email with the message it answers quoted under it, `machine/mail_quotes.py` `quote_tail`); where a reply goes is `machine/reply_target.py` (also the Reply gate in `Store.event_views`
     and the Inbox); no table.

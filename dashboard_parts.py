@@ -61,7 +61,8 @@ LAZY = {
     'replymore': ('events-reply-more.css', 'events-reply-more.js'),
     # a chat opened as a chat app's, from everywhere, and the reply window shown whole at once: its head and pill
     'replychat': ('events-reply-chat.css', 'events-reply-chat.js'),
-    'pushed': ('events-pushed.css', 'events-pushed.js'),  # a phone's message and reply window as a screen pushed over the list
+    'pushed': ('events-pushed.css', 'events-pushed.js'),  # a phone's viewers and reply window as screens pushed over the list
+    'viewer': ('events-viewer.js',),  # a viewer's ⋮ with its Open in links, a message viewer opening on its newest
     'msgview': ('events-message.css', 'events-message.js'),
     'rx': ('events-reactions.css', 'events-reactions.js'),  # reactions on messages; not in 'msgview', which is at its budget
     'voice': ('todos-chat-voice-rec.js',),

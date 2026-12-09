@@ -1074,6 +1074,9 @@ class EventsStore:
         except sqlite3.OperationalError:
             return  # no Graph yet
         per, projects_of = collections.defaultdict(list), collections.defaultdict(list)
+        # A guest the invite gave no name: the Graph's name for their node, the one it shows on their page (not only
+        # an email:<address> node's, as calendar_events looks up, but a person who has this address among theirs)
+        named = {r['id']: str(r['name'])[:80] for r in found if r['kind'] == 'person' and r['name'] and '@' not in r['name']}
         accounts = {a.get('id'): a for a in ((getattr(self, 'config', None) or {}).get('accounts') or []) if isinstance(a, dict)}
         for r in found:
             per[r['event_id']].append(r)
@@ -1121,6 +1124,7 @@ class EventsStore:
                     continue  # a meeting room the Graph knows is one: not someone it's with
                 if emails.get(w['email'].lower()):
                     w['node_id'] = emails[w['email'].lower()]
+                    w['name'] = w['name'] or named.get(w['node_id'], '')
                     if w['node_id'] in nodes:  # one person with two addresses on the invite: once, by the one that's coming
                         kept = nodes[w['node_id']]
                         if kept.get('declined') and not w.get('declined'):
@@ -1134,7 +1138,7 @@ class EventsStore:
                 gone = {w['email'].lower() for w in row['with']} - {w['email'].lower() for w in out}
                 row['guests'] = max(0, row['guests'] - len(gone))
                 row['with'] = out
-                row['people'] = list(dict.fromkeys(w['name'] or w['email'] for w in out))[:20]
+            row['people'] = list(dict.fromkeys(w['name'] or w['email'] for w in out))[:20]
             if orgs:
                 row['orgs'] = [{'node_id': k, 'name': str(v)[:80]} for k, v in orgs.items()][:6]
             if projects:

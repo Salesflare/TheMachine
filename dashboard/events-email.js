@@ -63,4 +63,4 @@ const mailDialog=title=>{const d=$('#email-dialog');$('#email-title').textConten
 // What it shows (emailOpen) is in the lazy 'emailframe' part (events-email-frame.js), with the frame it reads in.
 async function openEmail(id,o){if(!lazyIn('emailframe'))await lazyPart('emailframe');return emailOpen(id,o)}
 // The link to an event in its own calendar: Google Calendar, Outlook, or another one
-const calOpenLabel=url=>{let h='';try{h=new URL(url).hostname}catch{}return /(^|\.)google\.com$/.test(h)?'Open in Google Calendar ↗':/(^|\.)(outlook\.(com|office\.com|office365\.com|live\.com)|office\.com|live\.com)$/.test(h)?'Open in Outlook ↗':'Open in its calendar ↗'};
+const calOpenLabel=(url,acct)=>{let h='';try{h=new URL(url).hostname}catch{}const s=svcOf(acct);return /(^|\.)google\.com$/.test(h)||s==='calendar'?'Open in Google Calendar ↗':/(^|\.)(outlook\.(com|office\.com|office365\.com|live\.com)|office\.com|live\.com)$/.test(h)||s==='outlook_calendar'?'Open in Outlook ↗':'Open in calendar ↗'};
