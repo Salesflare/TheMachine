@@ -33,6 +33,9 @@ A service's row:
   the Android apps those calls go through on the phone. While a connection of it reads well, the phone's own copy of
   a call through one of them stays out (machine/sources/phone_calls.py); a call the phone made itself always comes in.
   Empty for every service today: no connection here brings in calls yet.
+- history: its connector brings in older messages or pages itself, as history (its history_page: Teams, LinkedIn, X,
+  Notion; machine/store/history.py CONNECTOR_HISTORY). False for the rest: mail, calendars, WhatsApp and Slack are
+  read by machine/app/history.py, and most have none.
 - reads, does: the words of its connection card's two switches (SWITCHES below).
 
 Where names disagree, each is kept as it is today and said here, never picked silently:
@@ -54,7 +57,7 @@ MAIL, CALENDAR, CHAT, MEETINGS, DOCS, CUSTOMERS, WORK, OTHER = 'mail', 'calendar
 CODE = 'code'  # code hosts, coding agents and engineering issues (GitHub, Codex, Linear); WORK is Projects and tasks, any task app
 GROUPS = (MAIL, CALENDAR, CHAT, MEETINGS, DOCS, CUSTOMERS, WORK, CODE, OTHER)  # + Add's groups, in the order its list shows them
 
-_NO = {'label': None, 'short': None, 'sharing': None, 'unit': None, 'group': None, 'last': False, 'read_now': False, 'signin': None, 'transports': (),
+_NO = {'label': None, 'short': None, 'sharing': None, 'unit': None, 'group': None, 'last': False, 'read_now': False, 'signin': None, 'transports': (), 'history': False,
        'video': None, 'video_links': (), 'android': (), 'calls': (),
        # no Work or Personal question when it is added (onboarding.web_form): a device, the server itself, Docs (the address it
        # reads for), Obsidian (Personal until its card says Work), a task app
@@ -97,8 +100,8 @@ SERVICES = {
                  'transports': ('telegram_mirror', 'telegram_mirror_store')},
     'signal': {**_NO, 'name': 'Signal', 'read_now': True, 'label': 'Signal chats', 'short': 'Signal chats', 'sharing': 'Signal chats', 'group': CHAT,
                'transports': ('signal_mirror', 'signal_mirror_store')},
-    'linkedin': {**_NO, 'name': 'LinkedIn', 'short': 'LinkedIn', 'sharing': 'LinkedIn', 'group': CHAT, 'transports': ('linkedin-inbox',)},
-    'x': {**_NO, 'name': 'X', 'short': 'X', 'sharing': 'X', 'group': CHAT, 'transports': ('x-inbox',)},
+    'linkedin': {**_NO, 'name': 'LinkedIn', 'short': 'LinkedIn', 'sharing': 'LinkedIn', 'group': CHAT, 'transports': ('linkedin-inbox',), 'history': True},
+    'x': {**_NO, 'name': 'X', 'short': 'X', 'sharing': 'X', 'group': CHAT, 'transports': ('x-inbox',), 'history': True},
     # LeadDelta brings in no messages: its card counts the connections it lists and the people in the Graph they are
     'leaddelta': {**_NO, 'name': 'LeadDelta', 'short': 'LeadDelta', 'unit': 'connections', 'group': CUSTOMERS},
     'intercom': {**_NO, 'name': 'Intercom', 'read_now': True, 'short': 'Intercom', 'sharing': 'Intercom', 'unit': 'conversations', 'group': CUSTOMERS,
@@ -114,11 +117,11 @@ SERVICES = {
     'ms_todo': {**_NO, 'name': 'Microsoft To Do', 'short': 'Microsoft To Do', 'unit': 'items', 'group': WORK, 'signin': 'microsoft_todo', 'no_scope': True, 'both': True},
     'google_tasks': {**_NO, 'name': 'Google Tasks', 'short': 'Google Tasks', 'unit': 'items', 'group': WORK, 'signin': 'google_tasks', 'no_scope': True, 'both': True},
     'docs': {**_NO, 'name': 'Docs', 'short': 'Microsoft OneDrive', 'unit': 'items', 'group': DOCS, 'signin': 'microsoft_docs', 'no_scope': True},
-    'notion': {**_NO, 'name': 'Notion', 'short': 'Notion', 'unit': 'items', 'group': DOCS, 'signin': 'notion'},
+    'notion': {**_NO, 'name': 'Notion', 'short': 'Notion', 'unit': 'items', 'group': DOCS, 'signin': 'notion', 'history': True},
     'google_meet': {**_NO, 'name': 'Google Meet', 'short': 'Google Meet', 'unit': 'meetings', 'group': MEETINGS, 'signin': 'google_meet',
                     'video': 'meet', 'video_links': ('meet.google.com/',)},
     # after Zoom and Google Meet: a tie between video links goes to the first row (meet.video_habit)
-    'teams': {**_NO, 'name': 'Microsoft Teams', 'read_now': True, 'short': 'Teams', 'group': CHAT, 'signin': 'microsoft_teams',
+    'teams': {**_NO, 'name': 'Microsoft Teams', 'read_now': True, 'history': True, 'short': 'Teams', 'group': CHAT, 'signin': 'microsoft_teams',
               'video': 'teams', 'video_links': ('teams.microsoft.com/', 'teams.live.com/')},
     'granola': {**_NO, 'name': 'Granola', 'short': 'Granola', 'unit': 'meetings', 'group': MEETINGS},
     'rss': {**_NO, 'name': 'RSS', 'short': 'Feed', 'unit': 'items'},

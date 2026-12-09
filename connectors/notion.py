@@ -126,6 +126,14 @@ TEXT_PAGES = 8
 TEXT_CALLS = 10
 TEXT_KEEP = 20_000
 TRANSCRIPT_KEEP = 40_000  # of a Notion AI meeting's transcript (an event's body holds 40,000)
+# History (history_page, machine/app/history.py): every page the integration may see, back to the connection's history
+# depth, as context to search and read, never news. HISTORY_PAGES a step (one search call and at most TEXT_CALLS block
+# reads each, so a step is at most about 30 calls, and steps come at least 20 s apart: about 1.5 a second at most,
+# under Notion's 3 a second per connection, which the live sync shares). It reads only what the live sync leaves:
+# pages last edited before HISTORY_UPPER_DAYS ago (the owner's own newer ones are the sync's, FRESH_DAYS).
+HISTORY_PAGES = 3
+HISTORY_UPPER_DAYS = FRESH_DAYS
+HISTORY_PEOPLE_KEEP = 200
 FIXED = '￼'  # a mention or an equation in a paragraph: never part of a change
 DONE_WORDS = re.compile(r'(?i)\s*(?:done|complete|completed|closed|finished|resolved|cancell?ed|archived)\s*')
 DUE_WORDS = re.compile(r'(?i)due|deadline|date|when')
@@ -743,11 +751,12 @@ def trim(mapping, keep):
     return dict(list(mapping.items())[-keep:]) if len(mapping) > keep else mapping
 
 
-def wanted(page, task, owner, us, start, since, now, seen, texts):
+def wanted(page, task, owner, us, start, since, now, seen, texts, older=()):
     """Why a page comes in with its text, or None: 'added' (someone else added it since the last sync, the first sync
-    excepted), 'refresh' (it came in before and changed since, whoever changed it), 'own' (the owner made it or edited
-    it last, in the last FRESH_DAYS, and this edit isn't read yet), 'wait' (any of those, edited in the last
-    SETTLE_MINUTES: a later run reads it, as the search's overlap finds it again). Never a task of theirs."""
+    excepted), 'refresh' (it came in before and changed since, whoever changed it, or history brought it in: `older`),
+    'own' (the owner made it or edited it last, in the last FRESH_DAYS, and this edit isn't read yet), 'wait' (any of
+    those, edited in the last SETTLE_MINUTES: a later run reads it, as the search's overlap finds it again). Never a
+    task of theirs."""
     if task:
         return None
     page_id = plain_id(page['id'])
@@ -764,6 +773,8 @@ def wanted(page, task, owner, us, start, since, now, seen, texts):
         why = 'refresh'  # its events say what it said: an edit, or emptying it, replaces that
     elif owner in (creator, editor) and edited and edited >= now - dt.timedelta(days=FRESH_DAYS) and changed:
         why = 'own'
+    elif page_id in older and changed:
+        why = 'refresh'  # its history row takes the new text, as history: context, never news
     return 'wait' if why and edited and edited > now - dt.timedelta(minutes=SETTLE_MINUTES) else why
 
 
@@ -848,6 +859,10 @@ def sync(store, config, account, helpers):
     pending = list(cycle.get('pending') or []) + [p for p in found if plain_id(p['id']) not in {plain_id(q['id']) for q in cycle.get('pending') or []}]
     work, rest = pending[:MAX_PAGES], pending[MAX_PAGES:]
     schemas, events, texts, reads = {}, [], dict(state.get('texts') or {}), 0
+    with store.connect() as db:  # pages history brought in (history_page): kept current, and the owner's fresh edit is news
+        older = {r[0].split(':', 1)[1] for r in db.execute(
+            'SELECT source_id FROM events WHERE account_id=? AND history=1 AND source_id IN (SELECT value FROM json_each(?))',
+            (account['id'], json.dumps(['page:' + plain_id(p['id']) for p in work])))}
     for n, page in enumerate(work):
         page_id = plain_id(page['id'])
         title = page_title(page) or 'Untitled'
@@ -857,7 +872,7 @@ def sync(store, config, account, helpers):
         created = stamp(page.get('created_time'))
         table = in_database(page)
         task = task_of(page, owner, None) if table else None  # classified once: a task never comes in as a page too
-        why = wanted(page, task, owner, us, start, since, now, seen, texts)
+        why = wanted(page, task, owner, us, start, since, now, seen, texts, older)
         if why in ('own', 'added', 'refresh') and reads >= TEXT_PAGES:  # this run has read its share: this page and the rest next run
             rest = work[n:] + rest
             break
@@ -902,7 +917,8 @@ def sync(store, config, account, helpers):
                 texts[page_id] = {'at': page.get('last_edited_time'), 'digest': digest, 'keys': keys, **({'added': True} if added else {})}
                 if digest != known.get('digest'):  # touched, its title and text as they were: nothing new to review
                     for kind, k, at, body, m, reviewed in made:
-                        events.append(event(account, kind, k, at, title, body, m, reviewed=reviewed))
+                        events.append(event(account, kind, k, at, title, body, m, reviewed=reviewed)
+                                      | ({'signal': True} if why == 'own' and not reviewed and page_id in older else {}))
                     for kind, k in known.get('keys') or ():
                         if [kind, k] not in keys:  # its text is gone (emptied, or a meeting block removed): so is what it said
                             events.append(event(account, kind, k, (stamp(page.get('last_edited_time')) or now).isoformat(), title, '',
@@ -955,6 +971,54 @@ def refresh(store, config, account, helpers):
     state.update(provider='notion', replies=not account.get('shared'), writes=sorted(writes_on(config, account, helpers)),
                  coverage='Action-only: nothing synced.')
     store.commit_page(account['id'], state, [], record_sync=False)
+
+
+def history_page(config, account, helpers, state, upper, target):
+    """One small step of older pages, kept as history (machine/app/history.py history_connector): every page the
+    integration may see, most recently edited first, last edited before `upper` and back to `target`, HISTORY_PAGES a
+    step, each with its text as the live sync reads it (page_records; a meeting's notes as its own record). Never a task
+    of the owner's (the sync's notion.task). Returns (events, done). state keeps Notion's search cursor, the last edit
+    it reached (`at`; a cursor Notion no longer takes starts the search over, skipping what was edited since then:
+    `resume`) and the people asked about. A 429 raises with its Retry-After, and all history rests."""
+    source = Source(config, account, helpers)
+    owner = str(account.get('member_id') or '')
+    upper, target, resume = stamp(upper), stamp(target), stamp(state.get('resume'))
+    cursor = state.get('cursor')
+    try:
+        found = source.call('POST', 'search', body={'filter': {'property': 'object', 'value': 'page'},
+                                                   'sort': {'direction': 'descending', 'timestamp': 'last_edited_time'},
+                                                   'page_size': HISTORY_PAGES, **({'start_cursor': cursor} if cursor else {})})
+    except helpers.SourceError as error:
+        if not (cursor and error.category == 'notion_http' and error.status in (400, 404)):
+            raise
+        state.update(cursor=None, resume=state.get('at'))  # Notion no longer takes it: from the newest again, to where it got
+        return [], False
+    people, events, old = dict(state.get('people') or {}), [], False
+    for page in found.get('results') or ():
+        edited = stamp(page.get('last_edited_time')) if isinstance(page, dict) and plain_id(page.get('id')) else None
+        if not edited or edited >= upper or resume and edited >= resume:
+            continue  # the live sync's, or read before a lost cursor
+        if edited < target:
+            old = True
+            break
+        state.pop('resume', None)
+        state['at'] = edited.isoformat()
+        if in_database(page) and task_of(page, owner, None):
+            continue
+        page_id, title, link = plain_id(page['id']), page_title(page) or 'Untitled', str(page.get('url') or '')
+        meta = {'provider': 'notion', 'file_id': page_id, 'doc_title': title, **({'source_url': link} if link.startswith('https://') else {})}
+        try:
+            read = source.blocks_text(page_id, TEXT_KEEP, {'calls': TEXT_CALLS}, markdown=True, deep=2)
+            made = page_records(source, account, page, read, meta, 'own', False, owner, None, edited, people, {'calls': TEXT_CALLS})
+        except helpers.SourceError as error:
+            if error.status not in GONE:
+                raise
+            continue  # deleted, or no longer shared with the integration, since it was listed
+        mine = owner in (plain_id((page.get('created_by') or {}).get('id')), plain_id((page.get('last_edited_by') or {}).get('id')))
+        for kind, key, at, body, m, _ in made:
+            events.append(event(account, kind, key, at, title, body, m if mine else {k: v for k, v in m.items() if k != 'own'}, reviewed=True))
+    state.update(people=trim(people, HISTORY_PEOPLE_KEEP), cursor=None if old else found.get('next_cursor'))
+    return events, old or not found.get('has_more') or not found.get('next_cursor')
 
 
 def read_text(config, account, file_id, helpers):

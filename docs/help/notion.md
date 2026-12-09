@@ -21,7 +21,7 @@ Pages work like [Obsidian](obsidian.md) notes. When you edit a page, the same pa
 
 When a to-do turns on something you may have written down, like a decision, a price or a plan, your Machine searches your pages once, older pages too by their title.
 
-The first sync goes back 7 days. People link to your [Graph](graph.md) by their email address. When Notion doesn't share one, only by a full name exactly one person in your Graph has.
+The first sync goes back 7 days. After that, your older pages come in slowly as [history](history.md), about a year back by default, so your Machine can find them by meaning. They never become to-dos. People link to your [Graph](graph.md) by their email address. When Notion doesn't share one, only by a full name exactly one person in your Graph has.
 
 To use it only for doing things, turn off **Read pages and comments** under **Details**.
 

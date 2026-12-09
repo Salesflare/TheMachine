@@ -136,6 +136,11 @@ class Notion:
             found = sorted(self.pages.values(), key=lambda p: p['last_edited_time'], reverse=True)
             if body.get('query'):
                 found = [p for p in found if body['query'].lower() in notion.page_title(p).lower()]
+            size = body.get('page_size') or 100
+            if size < min(50, len(found)):  # pages of a small search (history's), cursors 'h<offset>'
+                at = int(str(body.get('start_cursor') or 'h0')[1:])
+                more = at + size < len(found)
+                return {'results': found[at:at + size], 'has_more': more, 'next_cursor': f'h{at + size}' if more else None}
             return {'results': found, 'has_more': False, 'next_cursor': None}
         if path == 'comments' and method == 'GET':
             return {'results': self.comments.get(notion.plain_id(query['block_id']), []), 'has_more': False}
@@ -813,6 +818,79 @@ class NotionTests(unittest.TestCase):
             if p == 'users/me' else served(m, p, q, b)
         notion.check(self.config, self.account, self.helpers)
         self.assertEqual((self.account['member_id'], self.account['member_email']), (OWNER, 'owner@example.com'))
+
+    def history(self, upper='2026-11-14T12:00:00+00:00', target='2025-11-16T12:00:00+00:00', state=None):
+        """history_page steps to the end: (the events, the steps, the most calls one step made)."""
+        state, events, steps, most = state if state is not None else {}, [], 0, 0
+        while steps < 20:
+            before = len(self.api.requests)
+            got, done = notion.history_page(self.config, self.account, self.helpers, state, upper, target)
+            events, steps, most = events + got, steps + 1, max(most, len(self.api.requests) - before)
+            if done:
+                break
+        return events, steps, most
+
+    def test_history_brings_in_every_older_page_a_few_a_step_as_context(self):
+        """Every page the integration sees, last edited before the sync's own window and back to the depth, with its
+        text, a few pages a step (one search each), never a task of the owner's, and nothing past the depth."""
+        self.sync()  # the live sync: who the owner is
+        old = {'0c' * 16: page('0c' * 16, 'Pricing guardrails', OWNER, at='2026-03-01T09:00:00.000Z', edited='2026-10-01T09:00:00.000Z'),
+               '0d' * 16: page('0d' * 16, 'Remote policy', OTHER, at='2026-02-01T09:00:00.000Z', edited='2026-06-01T09:00:00.000Z'),
+               '0e' * 16: page('0e' * 16, 'Onboarding', OTHER, at='2026-01-01T09:00:00.000Z', edited='2026-05-01T09:00:00.000Z'),
+               '0f' * 16: page('0f' * 16, 'Ancient', OWNER, at='2023-01-01T09:00:00.000Z', edited='2024-01-01T09:00:00.000Z')}
+        mine = task(pid='1a' * 16, title='An old task of theirs')
+        mine['last_edited_time'] = '2026-09-01T09:00:00.000Z'
+        self.api.pages.update(old, **{'1a' * 16: mine})
+        for pid in old:
+            self.api.blocks[pid] = [{'object': 'block', 'id': notion.dashed(pid[::-1]), 'type': 'paragraph',
+                                     'paragraph': {'rich_text': [text('About ' + notion.page_title(old[pid]))]}}]
+        events, steps, most = self.history()
+        self.assertEqual([(e['title'], e['body']) for e in events],
+                         [('Pricing guardrails', 'About Pricing guardrails'), ('Remote policy', 'About Remote policy'), ('Onboarding', 'About Onboarding')])
+        self.assertTrue(all(e['kind'] == 'notion.page' and e.get('reviewed') and e['source_id'] == 'page:' + e['metadata']['file_id'] for e in events))
+        self.assertEqual([bool(e['metadata'].get('own')) for e in events], [True, False, False])
+        self.assertEqual(steps, 3)  # three pages a step: the newest ones (the sync's) and the task skipped, stopped at the depth
+        self.assertEqual(self.api.requests.count(('POST', 'search')) - 1, steps)  # one search a step
+        self.assertLessEqual(most, 1 + notion.HISTORY_PAGES * (notion.TEXT_CALLS + 1))
+
+    def test_a_history_walk_whose_cursor_ran_out_goes_on_where_it_got(self):
+        self.sync()
+        for n in range(7):
+            pid = f'{n + 1:02x}' * 16
+            self.api.pages[pid] = page(pid, f'Note {n}', OWNER, edited=f'2026-0{9 - n}-01T09:00:00.000Z')
+            self.api.blocks[pid] = [{'object': 'block', 'id': notion.dashed(pid[::-1]), 'type': 'paragraph', 'paragraph': {'rich_text': [text(f'Text {n}')]}}]
+        state, read = {}, self.text_reads()
+        for _ in range(2):  # the sync's three newest, then Note 0 to 2
+            notion.history_page(self.config, self.account, self.helpers, state, '2026-11-14T12:00:00+00:00', '2025-11-16T12:00:00+00:00')
+        self.api.fail[('POST', 'search', state['cursor'])] = 400
+        self.assertEqual(notion.history_page(self.config, self.account, self.helpers, state, '2026-11-14T12:00:00+00:00',
+                                             '2025-11-16T12:00:00+00:00'), ([], False))
+        self.api.fail.clear()  # Notion's next cursors are fresh ones
+        events, _, _ = self.history(state=state)
+        self.assertEqual([e['title'] for e in events], ['Note 3', 'Note 4', 'Note 5', 'Note 6'])
+        self.assertEqual(len(read), len(set(read)))  # none read twice
+
+    def test_a_page_history_kept_stays_current_and_the_owners_fresh_edit_is_news(self):
+        self.sync()
+        theirs, own = '0d' * 16, '0c' * 16
+        self.api.pages[own] = page(own, 'Pricing guardrails', OWNER, at='2026-03-01T09:00:00.000Z', edited='2026-10-01T09:00:00.000Z')
+        self.api.pages[theirs] = page(theirs, 'Remote policy', OTHER, at='2026-02-01T09:00:00.000Z', edited='2026-06-01T09:00:00.000Z')
+        for pid in (own, theirs):
+            self.api.blocks[pid] = [{'object': 'block', 'id': notion.dashed(pid[::-1]), 'type': 'paragraph', 'paragraph': {'rich_text': [text('As it was.')]}}]
+        events, _, _ = self.history()
+        self.assertEqual(len(events), 2)
+        self.store.commit_page(self.account['id'], None, events, record_sync=False, history=True)
+        # someone else edits theirs, the owner edits their own, after the sync's last look
+        self.api.pages[theirs].update(last_edited_time='2026-11-16T11:00:00.000Z')
+        self.api.blocks[theirs] = [{'object': 'block', 'id': notion.dashed('e1' * 16), 'type': 'paragraph', 'paragraph': {'rich_text': [text('Two office days.')]}}]
+        self.api.pages[own].update(last_edited_time='2026-11-16T11:00:00.000Z')
+        self.api.blocks[own] = [{'object': 'block', 'id': notion.dashed('e2' * 16), 'type': 'to_do',
+                                 'to_do': {'rich_text': [text('Send the new tiers to finance')], 'checked': False}}]
+        self.sync()
+        rows = {e['source_id']: e for e in self.events() if e['kind'] == 'notion.page'}
+        kept, news = rows['page:' + theirs], rows['page:' + own]
+        self.assertEqual((kept['body'], kept['history'], kept['analyzed_version'] == kept['version']), ('Two office days.', 1, True))
+        self.assertEqual((news['body'], news['history'], news['analyzed_version'] < news['version']), ('- [ ] Send the new tiers to finance', 0, True))
 
 
 class PagesInPreparation(unittest.TestCase):
