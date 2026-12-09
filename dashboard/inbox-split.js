@@ -3,7 +3,7 @@
 // window (openReply: the conversation over its box, a chat's or a mail's) or, where nothing can answer, the message
 // viewer, shown in place instead of over the page; opened from anywhere else they stay windows. A narrower screen
 // keeps the list, and a phone the pushed screen (events-pushed.js).
-// - Up and Down (or j and k) move to the next conversation and open it, Enter goes to the box, Escape back to the list;
+// - Up and Down (or j and k) move to the next conversation and open it, Enter goes to the box (an email's Reply while its thread is read), Escape back to the list;
 //   nothing is taken while typing.
 // - The address names the open conversation (#conversations/<message>): a reload opens it again, Back goes to the
 //   one before. A tap adds a step, a key moves it.
@@ -56,7 +56,7 @@ addEventListener('keydown',e=>{if(!ibOn||$('#conversations').hidden||document.qu
  if(step){const f=items.indexOf(ibOf(e.target)),from=f<0?at:f,next=items[from<0?0:Math.min(items.length-1,Math.max(0,from+step))];if(!next)return;e.preventDefault();e.stopPropagation();
   (ibFocus=next.querySelector(`${IB_IN.row}`)).focus();ibOpen(+next.querySelector('[data-ib-event]').dataset.ibEvent,0);return}
  if(e.key==='Enter'&&at>=0&&(e.target.closest?.(`${IB_IN.list}`)||e.target===document.body)){
-  const box=[...document.querySelectorAll('#ib-pane #send-body,#ib-pane #send-rich-body')].find(x=>x.offsetParent);if(box){e.preventDefault();e.stopPropagation();box.focus()}}},true);
+  const box=[...document.querySelectorAll('#ib-pane #send-body,#ib-pane #send-rich-body,#ib-pane [data-reply]')].find(x=>x.offsetParent);if(box){e.preventDefault();e.stopPropagation();box.focus()}}},true);
 // New messages: the first page again, merged in front; the rows in view stay where they are
 setInterval(async()=>{if(!ibOn||document.hidden)return;const key=ibKey(),p=pagers.get(key),rows=$(`${IB_IN.list} .pager-rows`);if(!p||p.busy||!rows)return;
  let r;try{r=await ibLoad('0')}catch{return}if(ibKey()!==key||!ibOn)return;
