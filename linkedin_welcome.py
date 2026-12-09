@@ -215,6 +215,36 @@ def connected_in_graph(db, slug):
     return any(f.get('linkedin_since') for f in facts.values() if graph.linkedin_key((f.get('linkedin_url') or ('',))[0]) == slug)
 
 
+# ------------------------------------------------------------------ Delete permanently
+
+def whose(db, node_id):
+    """What ties a Graph person to the sequence, read before Delete permanently takes their Graph rows:
+    {'slugs': their LinkedIn profiles, 'conversations': their LinkedIn conversations}."""
+    row = db.execute("SELECT id,info FROM graph_nodes WHERE id=?", (str(node_id or ''),)).fetchone()
+    if not row:
+        return {'slugs': [], 'conversations': []}
+    ids = {str(i) for i in (json.loads(row['info'] or '{}').get('identifiers') or ())} | {row['id']}
+    facts = enrichment.people_facts(db, ('linkedin_url',), ids)
+    slugs = {graph.linkedin_key((f.get('linkedin_url') or ('',))[0]) for f in facts.values()} | {graph.linkedin_key(i) for i in ids}
+    return {'slugs': sorted(s for s in slugs if s), 'conversations': sorted(i[3:] for i in ids if i.startswith('li:'))}
+
+
+def forget(db, tied, names=()):
+    """Delete permanently: the people the sequence has for this person (by profile, conversation or full name) go,
+    with every step and text sent to them; a step still due goes with them, so nothing more is sent.
+    Returns how many people went."""
+    if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='linkedin_welcome_people'").fetchone():
+        return 0
+    slugs, conversations = set(tied.get('slugs') or ()), set(tied.get('conversations') or ())
+    wanted = {tuple(folded(n)) for n in names if folded(n)}
+    ids = [r['id'] for r in db.execute('SELECT id,slug,name,conversation FROM linkedin_welcome_people').fetchall()
+           if r['slug'] in slugs or (r['conversation'] and r['conversation'] in conversations) or tuple(folded(r['name'])) in wanted]
+    for person_id in ids:
+        db.execute('DELETE FROM linkedin_welcome_steps WHERE person_id=?', (person_id,))
+        db.execute('DELETE FROM linkedin_welcome_people WHERE id=?', (person_id,))
+    return len(ids)
+
+
 def replied(db, rows):
     """The ones of these people who wrote on LinkedIn since they were added: in the conversation the first message went
     into, or a one-to-one conversation from someone of their name. One read of the messages since the oldest start."""

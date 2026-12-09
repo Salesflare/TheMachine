@@ -87,6 +87,7 @@ LEFT_OUT = {
         'enrich_prefs', 'error_feed_prefs', 'follow_up_rules', 'handoff_mail_prefs', 'meet_prefs', 'notify_prefs', 'pacing_prefs',
         'security_prefs', 'team_learning_prefs', 'voice_prefs', 'whatsapp_photo_prefs', 'own_address_choices', 'own_addresses',
         'own_domains', 'own_address_fetched', 'chat_models', 'digest_interests', 'subs_kept', 'touch_people', 'secondhand_searches',
+        'linkedin_welcome',
     },
     'photos and logos (images, not knowledge)': {
         'contact_photo_links', 'contact_photo_runs', 'org_logo_retries', 'org_logo_tries', 'person_photo_tries', 'person_photos',
@@ -130,7 +131,7 @@ LEFT_OUT = {
         'profile_runs', 'project_org_backfill', 'project_org_checks', 'project_splits', 'project_spread_kept', 'project_stall_items', 'project_stall_runs', 'opportunity_items', 'opportunity_runs', 'opportunity_facts', 'opportunity_asked', 'project_success', 'project_success_checks', 'promise_log', 'promises_next', 'recap_items', 'recaps', 'record_changes', 'review_misses',
         'scheduled_send_log', 'scheduled_sends', 'recurring_cards', 'recurring_offers', 'recurring_series', 'mail_cleanup_items', 'mail_cleanup_senders', 'mail_cleanup_spam', 'facebook_birthdays', 'digest_items', 'digest_spend', 'secondhand_seen', 'secondhand_spend', 'secondhand_todos', 'subs_items', 'subs_state', 'reorder_mail', 'purchases', 'reorder_todos', 'ms_photo_accounts', 'reconnect_asks', 'retention_runs', 'routine_changes', 'routine_offers', 'routine_runs', 'routines', 'review_runs', 'review_save_failures', 'first_pass','rule_changes', 'self_record_backups',
         'skill_task_decided', 'slipped', 'state', 'store_fixes', 'schema_migrations', 'plain_key_pass', 'suggestion_keys', 'sync_activity', 'sync_daily', 'coverage_spans', 'coverage_span_counts', 'task_links', 'task_pages',
-        'thread_snoozes', 'voice_merges',
+        'thread_snoozes', 'voice_merges', 'linkedin_welcome_people', 'linkedin_welcome_steps',
     },
     'settings of this Machine and their history, not knowledge (the full export carries them)': {'grant_history', 'action_grants', 'grant_lists_key', 'ai_ledger'},
 }

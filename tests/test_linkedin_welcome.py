@@ -136,6 +136,33 @@ class Welcome(unittest.TestCase):
         with self.store.connect() as db:
             self.assertEqual([r[0] for r in db.execute("SELECT why FROM linkedin_welcome_people ORDER BY id")], ['already-connected', 'already-invited'])
 
+    def test_delete_permanently_takes_their_rows_steps_and_texts_and_nothing_more_is_sent(self):
+        from machine.app import graph_actions
+        self.step(TUESDAY)  # the invite went out: a step with its text
+        with self.store.connect() as db:
+            for slug, name in (('bo-sample', 'Bo Sample'), ('cy-other', 'Cy Other')):
+                self.assertEqual(lw.add(db, name, slug, 'ai:zap', TUESDAY.isoformat()), 'added')
+            people = [('li:ADA', 'Ada Example', 'https://www.linkedin.com/in/ada-example/'), ('email:bo@example.com', 'Bo Sample', None)]
+            for ident, name, url in people:
+                db.execute("INSERT INTO graph_nodes(id,kind,name,strength,last_at,signals,info) VALUES(?,'person',?,1,?,1,?)",
+                           (ident, name, TUESDAY.isoformat(), '{"identifiers": ["%s"]}' % ident))
+                if url:
+                    db.execute("INSERT INTO person_facts(identifier,field,value,rank,source,seen_at) VALUES(?,'linkedin_url',?,2,'linkedin',?)",
+                               (ident, url, TUESDAY.isoformat()))
+            self.assertTrue(db.execute('SELECT 1 FROM linkedin_welcome_steps WHERE text IS NOT NULL').fetchone())
+        for ident, _, _ in people:  # one known by their LinkedIn profile, one only by their full name
+            graph_actions.delete_person_everywhere(self.store, {}, ident, workspace=Path(self.store.path).parent / 'workspace')
+        with self.store.connect() as db:
+            self.assertEqual([r[0] for r in db.execute('SELECT name FROM linkedin_welcome_people')], ['Cy Other'])
+            left = db.execute('SELECT DISTINCT person_id FROM linkedin_welcome_steps').fetchall()
+            self.assertEqual([r[0] for r in left], [r[0] for r in db.execute('SELECT id FROM linkedin_welcome_people')] if left else [])
+        before = len(self.reader.writes())
+        self.reader.profiles.clear()
+        self.reader.connected['ada-example'] = {'connected': True}  # she accepted: her first message would be due
+        for hours in (1, 4, 30):
+            self.step(TUESDAY + dt.timedelta(hours=hours))
+        self.assertEqual(self.reader.writes()[before:], [])  # Ada's message due by then is gone with her
+
     def test_known_connection_in_the_graph_is_skipped_before_linkedin(self):
         with patch.object(lw, 'connected_in_graph', return_value=True):
             self.assertEqual(self.step(TUESDAY)['stopped'], 1)
