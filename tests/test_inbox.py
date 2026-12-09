@@ -81,7 +81,8 @@ class Inbox(unittest.TestCase):
         self.assertEqual(got['channels'], [['email', 'Email'], ['whatsapp', 'WhatsApp']])
         rows = self.rows()
         self.assertEqual(rows['Re: Pricing for our team'], {**rows['Re: Pricing for our team'], 'state': 'answered', 'who': 'Mila Under', 'mine': True})
-        self.assertEqual({k: rows['Proposal'][k] for k in ('state', 'days', 'who', 'reply')}, {'state': 'them', 'days': 5, 'who': 'Rae Fenn', 'reply': 'follow_up'})
+        # the owner wrote last five days ago: answered, and nobody owes anything for that alone
+        self.assertEqual({k: rows['Proposal'].get(k) for k in ('state', 'waits', 'who', 'reply')}, {'state': 'answered', 'waits': None, 'who': 'Rae Fenn', 'reply': 'follow_up'})
         # every row a send can answer has its action, its to-do's too: Follow up where the owner wrote last
         self.assertEqual(rows['Re: Pricing for our team']['reply'], 'follow_up')
         self.assertEqual({k: rows['Contract'][k] for k in ('state', 'todo', 'title', 'reply', 'who')},
@@ -91,9 +92,10 @@ class Inbox(unittest.TestCase):
         self.assertNotIn('why', rows['Hello'])  # quality or nothing: a two-word label is no reason
         self.assertEqual({k: rows['Bringing snacks on Friday'][k] for k in ('state', 'who', 'channel')}, {'state': 'unchecked', 'who': 'Ivo Lark', 'channel': 'whatsapp'})
 
-        # a reply is expected: an open to-do, or a message to the owner no check has read yet; a check's no action is not
-        self.assertEqual([r['id'] for r in self.page(show='me')['items']], [wa, todo])
-        self.assertEqual([r['id'] for r in self.page(show='them')['items']], [late])
+        # waiting on the owner: an open to-do of theirs; a check's no action, or a message no check has read, is not
+        self.assertEqual([r['id'] for r in self.page(show='me')['items']], [todo])
+        self.assertEqual(self.rows()['Contract']['waits'], ['me'])
+        self.assertEqual([r['id'] for r in self.page(show='them')['items']], [])  # the owner's last word alone: nobody owes them
         self.assertEqual([r['id'] for r in self.page(channel='whatsapp')['items']], [wa])
         self.assertEqual([r['id'] for r in self.page(area='personal')['items']], [wa])
         self.assertNotIn('channels', self.page(cursor=f'{NOW.isoformat()}|999999'))  # only the first page lists them
@@ -180,28 +182,82 @@ class Inbox(unittest.TestCase):
         self.assertEqual(inbox.unnamed('Dana Foxworth: hi', 'Dana Fox'), 'Dana Foxworth: hi')
         self.assertEqual(inbox.unnamed('Dana Fox:', 'Dana Fox'), 'Dana Fox:')  # nothing after it: kept as it is
 
+    def promised(self, event_id, direction='theirs', who='Kim Low', what='send the signed order form'):
+        return self.store.promise({'direction': direction, 'event_id': event_id, 'who': who, 'what': what})
+
     def test_a_filter_fills_its_page_and_offers_more_only_when_more_match(self):
-        # the one late thread and the one unread chat sit under 700 newer, checked threads: each filter's first page has
+        # the one promised thread and the one to-do sit under 700 newer, checked threads: each filter's first page has
         # its row, never an empty page with Load more; a page of exactly PAGE rows has no next
-        late, = self.add(mail(f'Owner <{OWNER}>', 'Proposal', 'late', minutes_ago=60 * 24 * 9, to='Rae Fenn <rae@delta.example>', labels=('SENT',)))
-        unread, = self.add(chat('Are you coming?', 'g9', minutes_ago=60 * 24 * 8, sender_display='Ivo Lark'))
-        with self.store.connect() as db:
-            db.execute('UPDATE events SET history=1 WHERE id=?', (unread,))
+        late, asks = self.add(mail('Rae Fenn <rae@delta.example>', 'Proposal', 'late', minutes_ago=60 * 24 * 9),
+                              mail('Ivo Lark <ivo@delta.example>', 'Are you coming?', 'g9', minutes_ago=60 * 24 * 8))
+        self.promised(late, who='Rae Fenn')
+        claim = self.store.begin_analysis(['work'], 120)
+        self.store.suggest('work:g9', 'Answer Ivo about Friday', 'They asked.', [asks])
+        self.store.finish_analysis(claim['analysis_id'], 'One to-do.', no_todo=[])
         self.add(*[mail(f'P{i} <p{i}@x.example>', f'Note {i}', f'n{i}', minutes_ago=1 + i) for i in range(700)])
         with self.store.connect() as db:
-            db.execute('UPDATE events SET analyzed_version=version WHERE id<>?', (unread,))
-        for show, want in (('them', [late]), ('me', [unread])):
+            db.execute('UPDATE events SET analyzed_version=version')
+        for show, want in (('them', [late]), ('me', [asks])):
             got = self.page(show=show)
             self.assertEqual(([r['id'] for r in got['items']], got['next']), (want, None))
-        self.add(*[mail(f'Owner <{OWNER}>', f'Offer {i}', f'o{i}', minutes_ago=60 * 24 * 10 + i, to='Kim Low <kim@delta.example>', labels=('SENT',))
-                   for i in range(inbox.PAGE - 1)])
+        offers = self.add(*[mail('Kim Low <kim@delta.example>', f'Offer {i}', f'o{i}', minutes_ago=60 * 24 * 10 + i) for i in range(inbox.PAGE - 1)])
+        for i, offer in enumerate(offers):
+            self.promised(offer, what=f'send order form {i}')
         got = self.page(show='them')
         self.assertEqual((len(got['items']), got['next']), (inbox.PAGE, None))  # exactly a page: nothing more to load
-        self.add(mail(f'Owner <{OWNER}>', 'Offer last', 'olast', minutes_ago=60 * 24 * 40, to='Kim Low <kim@delta.example>', labels=('SENT',)))
+        last, = self.add(mail('Kim Low <kim@delta.example>', 'Offer last', 'olast', minutes_ago=60 * 24 * 40))
+        self.promised(last)
         first = self.page(show='them')
         rest = self.page(show='them', cursor=first['next'])
         self.assertEqual(([r['what'] for r in rest['items']], rest['next']), (['Offer last'], None))
         self.assertTrue(set(r['id'] for r in first['items']).isdisjoint(r['id'] for r in rest['items']))
+
+    def test_waiting_goes_by_what_is_owed_never_by_who_wrote_last(self):
+        # rows shaped like an owner's real "Waiting on them" list before: their own last word everywhere, none owed
+        ACCOUNTS.append({'id': 'sl', 'service': 'slack', 'boundary': 'work:Lumen'})
+        self.addCleanup(ACCOUNTS.pop)
+        days = 60 * 24 * 5
+        unsub, noreply, notify, group, dm, channel, notice, asked, they_said, owes, mine, slept = self.add(
+            mail(f'Owner <{OWNER}>', 'unsubscribe', 'u1', minutes_ago=days, to='unsubscribe-28e95d60bdcb@list.example', labels=('SENT',)),
+            mail(f'Owner <{OWNER}>', 'Re: Your receipt', 'r1', minutes_ago=days, to='no-reply@shop.example', labels=('SENT',), **{'in-reply-to': '<r@x>'}),
+            mail(f'Owner <{OWNER}>', 'Re: Build failed', 'b1', minutes_ago=days, to='do-not-reply@ci.example', cc='mailer-daemon@ci.example', labels=('SENT',)),
+            chat('some good episodes', '120363@g.us', minutes_ago=days, chat_name='Podcast club', from_me=True),
+            chat('machine empowered', 'D1', minutes_ago=days, kind='slack.message', account='sl', channel_id='D1', channel_name='DM U09RAEFENN',
+                 conversation_type='dm', message_ts='1.0', user_id='U0OWNER001'),
+            chat('yup we are telling them why', 'C1', minutes_ago=days, kind='slack.message', account='sl', channel_id='C1', channel_name='questions',
+                 conversation_type='channel', message_ts='2.0', user_id='U0OWNER001'),
+            mail(f'Owner <{OWNER}>', 'Security incident: our exposure', 'n1', minutes_ago=days, to='support@vendor.example', labels=('SENT',)),
+            mail(f'Owner <{OWNER}>', 'Signed form?', 'f1', minutes_ago=days, to='Sam Ridge <sam@ridge.example>', labels=('SENT',)),
+            mail('Saif Rahm <saif@vendor.example>', 'Re: Report', 'p1', minutes_ago=days),
+            mail('Mila Under <mila@north.example>', 'Can you send the deck?', 'd1', minutes_ago=days),
+            chat('sure, I will add it this week', '3161@s.whatsapp.net', minutes_ago=days, from_me=True),
+            mail('Yara Oak <yara@salt.example>', 'Re: Signed form', 'f2', minutes_ago=days))
+        claim = self.store.begin_analysis(['work'], 120)
+        ask = self.store.suggest('work:f1', 'Get the signed form from Sam', 'Sam has it.', [asked])
+        self.store.suggest('work:f1:asked', 'Get the signed form from Sam', 'Asked Sam for it.', [asked], card_id=ask['id'], match=True,
+                           waiting_on='Sam to send the signed form')  # the owner did their part: Waiting on others
+        deck = self.store.suggest('work:d1', 'Send Mila the deck', 'They asked for it.', [owes])
+        later = self.store.suggest('work:f2', 'Get the signed form from Yara', 'Yara has it.', [slept])
+        self.store.suggest('work:f2:asked', 'Get the signed form from Yara', 'Asked Yara.', [slept], card_id=later['id'], match=True, waiting_on='Yara to sign')
+        self.store.finish_analysis(claim['analysis_id'], 'Three to-dos.', no_todo=[])
+        self.store.decide(later['id'], 'snooze', '', 'later-1', 'dashboard')  # under Later, it comes back waiting on them
+        theirs = self.promised(they_said, who='Saif Rahm', what='send the report password link separately')
+        self.promised(mine, direction='mine', who='Kris Ulb', what='add a Done button')
+        with self.store.connect() as db:
+            got = lambda show: [r['id'] for r in inbox.page(db, ACCOUNTS, [OWNER], slack_ids=['U0OWNER001'], current=NOW, show=show)['items']]
+            every, them, me = got('all'), got('them'), got('me')
+        self.assertTrue({unsub, noreply, notify}.isdisjoint(every))  # mail only to programs is no conversation
+        shared, relayed = self.add(  # a shared address or a relay to a person: someone reads it, it stays
+            mail(f'Owner <{OWNER}>', 'Why did you leave?', 's1', to='billing@client.example', labels=('SENT',)),
+            mail(f'Owner <{OWNER}>', 'Re: Hey team!', 'i1', to='dana@client-5f50aee2.intercom-mail.com', labels=('SENT',)))
+        self.assertLessEqual({shared, relayed}, {r['id'] for r in self.page()['items']})
+        self.assertLessEqual({group, dm, channel, notice}, set(every))  # the owner's last word: in the Inbox, owed by nobody
+        self.assertEqual(sorted(them), sorted([asked, they_said, slept]))  # a Waiting on others to-do (also under Later), their promise
+        self.assertEqual(sorted(me), sorted([owes, mine]))  # a For you to-do, the owner's own promise
+        self.store.promise({'id': theirs['id'], 'status': 'kept', 'reason': 'They sent it', 'event_ids': [they_said]})
+        self.assertNotIn(they_said, [r['id'] for r in self.page(show='them')['items']])  # kept: nothing owed any more
+        self.store.decide(deck['id'], 'complete', '', 'done-1', 'dashboard')
+        self.assertNotIn(owes, [r['id'] for r in self.page(show='me')['items']])  # done: nothing waits on the owner
 
     def test_a_threads_lookup_goes_by_its_own_index(self):
         # by account_id alone SQLite walked the account's every message for each row (a quarter second a thread at scale)
@@ -272,14 +328,14 @@ class Inbox(unittest.TestCase):
         self.assertEqual({case: (got[ids[case]]['who'], got[ids[case]]['what'], got[ids[case]]['mine']) for case in cases},
                          {case: ('Dana Fox', what, mine) for case, (_, _, what, mine) in cases.items()})
         owners = {ids[c] for c, (_, _, _, mine) in cases.items() if mine}
-        self.assertEqual({r['id'] for r in self.page(show='them')['items']}, owners)  # five days since the owner's word
-        self.assertTrue(owners.isdisjoint(r['id'] for r in self.page(show='me')['items']))
+        self.assertEqual({got[i]['state'] for i in owners}, {'answered'})  # the owner's word, five days ago: owed by nobody
+        self.assertEqual((self.page(show='them')['items'], self.page(show='me')['items']), ([], []))
         self.assertEqual(review.intercom_admin_ids([{'service': 'intercom', 'admin_id': '5', 'shared': True, 'reply_admin_id': '6'}]), {'6'})  # a teammate's shared token: not theirs
 
-    def test_waiting_on_me_leaves_out_what_only_copied_the_owner(self):
+    def test_a_message_no_check_has_read_waits_on_nobody_yet(self):
         to_me, cc = self.add(mail('Mila Under <mila@north.example>', 'Quote', 'q'),
                              mail('Rae Fenn <rae@delta.example>', 'Status', 's', to='Kim Low <kim@delta.example>', cc=OWNER))
-        self.assertEqual([r['id'] for r in self.page(show='me')['items']], [to_me])
+        self.assertEqual(self.page(show='me')['items'], [])  # the check decides, not who wrote last
         self.assertEqual({r['id'] for r in self.page()['items']}, {to_me, cc})
 
     def test_a_row_with_one_person_shows_their_photo_and_a_group_none(self):

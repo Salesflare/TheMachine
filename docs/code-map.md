@@ -187,7 +187,9 @@ The full list, computed from the code: `python3 tests/test_architecture.py --own
     device, Omarchy theme (`dashboard/settings-omarchy.js`, painted by `paintOmarchy` in dashboard.html).
   - `machine/app/inbox.py` (`InboxApp`): the Inbox tab (`GET /api/inbox`, `dashboard/inbox-view.js`), behind the
     `inbox` flag: every mail and chat thread, newest first, with what came of it (its to-do, Answered, Waiting on them,
-    No action and the check's reason), paged by the newest message's time; plain code, no model call. On a wide
+    No action and the check's reason), paged by the newest message's time; plain code, no model call. Waiting on me
+    and Waiting on them go by what the review judged is owed (an open to-do on the thread and where To-dos places it,
+    or an open promise), never by who wrote last. On a wide
     screen it is a chat app's window (`dashboard/inbox-split.js`): the list in its column, the open conversation
     full-bleed beside it, the page exactly the window; each row named by its thread (`thread`) so it stays marked as
     new messages come in. It stays live (`dashboard/inbox-fresh.js`): new messages merge in on their own, and at once

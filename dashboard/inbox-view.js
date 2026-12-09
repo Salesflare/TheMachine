@@ -10,6 +10,8 @@ const ib={show:'all',channel:'',channels:[]};
 // what inbox-split.js and inbox-fresh.js find
 const IB_IN={list:'#ib-list',item:'.ib-item',row:'.ib-row',what:'.ib-what',bar:'#ib-bar'};
 const IB_SHOW=[['all','All'],['me','Waiting on me'],['them','Waiting on them']];
+// Waiting on me / on them: what the Machine judged is owed (an open to-do or promise), never who wrote last
+const IB_EMPTY={all:'No conversations yet.',me:'Nothing waits on you.',them:'You’re not waiting on anyone.'};
 // Work or Personal: the sidebar's own filter (scopeFilter), as To-dos has it
 const ibArea=()=>scopeFilter==='work'||scopeFilter==='personal'?scopeFilter:'';
 const ibKey=()=>`inbox:${ib.show}:${ib.channel}:${ibArea()}`;
@@ -30,7 +32,7 @@ function ibBar(){const bar=$('#ib-bar');if(!bar)return;
 function inboxView(fresh){const v=$('#conversations');if(!v)return;if(fresh)pagerDrop('inbox');const key=ibKey();
  if(!v.firstChild)setHTML(v,html`<div class="ib-bar" id="ib-bar"></div><div id="ib-list"></div>`);ibBar();
  const p=pager(key,ibLoad,ibRow);const list=$('#ib-list');
- if(list.dataset.key!==key){list.dataset.key=key;setHTML(list,pagerSlot(key,t(ib.show==='all'?'No conversations yet.':'No one waiting.'),'ib-list'))}
+ if(list.dataset.key!==key){list.dataset.key=key;setHTML(list,pagerSlot(key,t(IB_EMPTY[ib.show]),'ib-list'))}
  // wide: the list and the open one side by side; new messages come in on their own (inbox-fresh.js)
  pagerMount(list);if(!p.items.length&&p.next!=null&&!p.busy)pagerMore(key);lazyRun('ibsplit',()=>ibSplit());lazyRun('ibfresh',()=>ibFreshStart())}
 // A filter changed: the list starts over from the newest
