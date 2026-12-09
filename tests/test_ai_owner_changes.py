@@ -195,7 +195,7 @@ class OwnerChanges(Base):
         _, tokens = self.signed_in('draft')
         rid = self.routine()
         error, out = self.tool(tokens['access_token'], 'list_routines')
-        self.assertEqual([(r['id'], r['state'], r['area']) for r in out['routines']], [(rid, 'on', 'work')])
+        self.assertEqual([(r['id'], r['state']) for r in out['routines']], [(rid, 'on')])
         error, out = self.tool(tokens['access_token'], 'pause_routine', id=rid)
         self.assertFalse(error, out)
         self.assertEqual(self.tool(tokens['access_token'], 'pause_routine', id=rid), (True, 'It is paused already'))
@@ -203,12 +203,17 @@ class OwnerChanges(Base):
         with self.db() as db:
             self.assertEqual(db.execute('SELECT state FROM routines WHERE id=?', (rid,)).fetchone()[0], 'on')
 
-    def test_a_routine_outside_its_area_is_not_there(self):
-        _, tokens = self.signed_in('draft', area='work')
-        rid = self.routine('Water the plants', work=False)
-        self.assertEqual(self.tool(tokens['access_token'], 'list_routines')[1], {'routines': []})
-        self.assertEqual(self.tool(tokens['access_token'], 'pause_routine', id=rid), (True, 'No such routine here'))
-        self.assertEqual(self.activity()[-1]['outcome'], 'refused')
+    def test_routines_only_for_a_connection_that_sees_both_areas(self):
+        """Codex review: a routine's work flag isn't its area (the owner's own are all saved as Personal), so a
+        connection scoped to one side never sees or changes any, neither side's."""
+        work, home = self.routine('Sum up my open deals', work=False), self.routine('Water the plants', work=True)
+        for area in ('work', 'personal'):
+            _, tokens = self.signed_in('draft', area=area)
+            self.assertEqual(self.tool(tokens['access_token'], 'list_routines'), (True, self.app.ROUTINES_BOTH))
+            for rid in (work, home):
+                self.assertEqual(self.tool(tokens['access_token'], 'pause_routine', id=rid), (True, self.app.ROUTINES_BOTH))
+        with self.db() as db:
+            self.assertEqual({r[0] for r in db.execute('SELECT state FROM routines')}, {'on'})
 
     # ---- a project's description
 

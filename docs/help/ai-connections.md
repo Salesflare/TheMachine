@@ -19,7 +19,7 @@ They can also mark an open to-do done when you ask, like "mark the contract one 
 
 The same goes for **Snooze**, **Not needed**, **Rename** and **Move** between Work and Personal, when you ask: "snooze the invoice one until Monday". Each works like its button in the app, at most 20 of each a day. Not needed, Rename and Move are marked as changes, so your AI app can ask you to confirm first.
 
-They can also mark a promise done or not needed, move its date, pause or resume a routine, and fix a project's description. Each works like its button in The Machine, at most 20 of each a day. New or changed routines stay in The Machine.
+They can also mark a promise done or not needed, move its date, pause or resume a routine, and fix a project's description. Each works like its button in The Machine, at most 20 of each a day. Routines need a connection that sees both Work and Personal. New or changed routines stay in The Machine.
 
 Each change shows in **Activity** with **Undo**. Undo on a to-do marked done opens it again, as **Undo** in the app does. Undo on a snooze brings it back, on a rename puts the old title back, and on a move moves it back. Undo on a promise opens it again. Not needed has Undo for 5 minutes, as in the app.
 

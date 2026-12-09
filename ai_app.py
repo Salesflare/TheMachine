@@ -1138,23 +1138,28 @@ class AiApp:
         return {'id': p['id'], 'due': due, 'note': 'Moved. The owner sees it in The Machine and can undo it.'}, \
             i18n.t('“{}”: {}', p['what'][:80], due), write
 
+    ROUTINES_BOTH = 'Routines show only to a connection that sees both Work and Personal'
+
+    def ai_routines_seen(self, connection):
+        """Routines have no reliable Work or Personal side (the owner's own are all saved as Personal), so only a
+        connection that sees both areas sees them. Never one scoped to a side: that would show it the other side's."""
+        if self.ai_accounts(connection, None)[1] is not None:
+            raise ValueError(self.ROUTINES_BOTH)
+
     def ai_routine(self, db, connection, routine_id):
-        """One of the owner's routines (on or paused) this connection may see: its Work or Personal side."""
-        _, want = self.ai_accounts(ai_access.held(db, connection), None)
+        """One of the owner's routines (on or paused), for a connection that sees both areas."""
+        self.ai_routines_seen(ai_access.held(db, connection))
         row = db.execute("SELECT * FROM routines WHERE id=? AND state IN ('on','paused')", (str(routine_id or ''),)).fetchone()
         if not row:
             raise ValueError('No such routine here')
-        if want is not None and ('work' if row['work'] else 'personal') != want:
-            raise ai_access.Refused('No such routine here', i18n.t('Refused: outside this connection’s area'))
         return row
 
     def ai_tool_list_routines(self, connection, args):
-        _, want = self.ai_accounts(connection, args.get('area'))
+        self.ai_routines_seen(connection)
         with self.store.connect() as db:
-            side = {r['id']: 'work' if r['work'] else 'personal' for r in db.execute('SELECT id,work FROM routines')}
-            rows = [r for r in routines.view(db) if want is None or side.get(r['id']) == want]
+            rows = routines.view(db)
         out = [{'id': r['id'], 'name': r['name'], 'does': clamp(r['instructions'], 500), 'rule': r['rule'], 'at': r['at'],
-                'state': r['state'], 'next_due': r['next_due'], 'area': side.get(r['id'])} for r in rows]
+                'state': r['state'], 'next_due': r['next_due']} for r in rows]
         return {'routines': out}, i18n.t('{} routines', len(out))
 
     def ai_routine_state(self, connection, tool, args, state):
