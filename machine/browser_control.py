@@ -26,6 +26,7 @@ Safety: the switch answers no request with an Origin header or a Host other than
 and only the commands in ALLOWED reach the owner's Chrome: no cookies, no other site's storage, no files from that
 computer (REFUSED), no browser-wide commands, http and https pages only. The rules for what a task may do are the
 Machine's, the same in either browser: the tool is the same."""
+import ipaddress
 import json
 import re
 import secrets
@@ -38,7 +39,7 @@ import urllib.parse
 
 from browser_viewer import ws_accept, ws_frame, ws_read
 from machine.config import LOG
-from machine.url_keys import decoded, token_like
+from machine.url_keys import decoded, sensitive_route, token_like
 
 LAYER = 0
 
@@ -91,7 +92,9 @@ HIDDEN_FIELDS = frozenset(('headersText', 'requestHeadersText', 'associatedCooki
 SHOWN_HEADERS = frozenset(('accept', 'accept-language', 'cache-control', 'content-disposition', 'content-encoding', 'content-language', 'content-length', 'content-type',
                            'date', 'etag', 'expires', 'last-modified', 'origin', 'user-agent', 'vary'))
 # The address fields of events, results and tabs: each as shown_url shows it
-URL_FIELDS = frozenset(('url', 'documentURL', 'unreachableUrl', 'userTypedURL'))
+URL_FIELD = re.compile(r'url|urls|[A-Za-z]+(?:URL|Url|URLs|Urls)')  # DevTools' own naming: url, documentURL, baseURL, ...
+URL_ATTRIBUTES = frozenset(('href', 'src', 'action', 'formaction', 'ping', 'poster', 'cite', 'data', 'background'))
+FRAME_FIELDS = frozenset(('payloadData',))  # a WebSocket's own messages, which can sign it in: never passed on
 # A query value under these names never crosses (extension/control.js SECRET_PARAMS, the same list)
 SECRET_PARAMS = re.compile(r'(?:access_token|id_token|refresh_token|token|code|auth|key|apikey|api_key|password|pass|pwd|session|sessionid|sid|'
                            r'jwt|oauth_token|oauth_verifier|magic|signature|sig|otp|ticket|state|nonce|credential|secret|saml(?:response|request)|'
@@ -115,8 +118,9 @@ def allowed(method):
 def shown_url(url):
     """An address as a DevTools client sees it (extension/control.js shownUrl, the same rules): where it is, never the
     keys that open it. No user or password; a query value under a secret's name (SECRET_PARAMS) or that looks like a key
-    (token_like) is left empty, its name kept; a fragment with a value in it (#access_token=...) goes. Anything not
-    http(s) or ws(s) as it is."""
+    (token_like) is left empty, its name kept; a fragment with a value in it (#access_token=...) goes. A path part that
+    looks like a key ends the address there; a sign-in, reset, invite or payment route (sensitive_route) shows only
+    its site. Anything not http(s) or ws(s) as it is."""
     text = str(url)
     try:
         parts = urllib.parse.urlsplit(text)
@@ -125,6 +129,12 @@ def shown_url(url):
     if parts.scheme.lower() not in ('http', 'https', 'ws', 'wss'):
         return text
     netloc = parts.netloc.rpartition('@')[2]
+    if sensitive_route(parts.path):  # a sign-in, reset, invite or payment page: its site only
+        return urllib.parse.urlunsplit((parts.scheme, netloc, '/', '', ''))
+    segments = parts.path.split('/')
+    cut = next((i for i, part in enumerate(segments) if token_like(part) or token_like(decoded(part))), None)
+    if cut is not None:  # a key in the path: the path up to it, and nothing after
+        return urllib.parse.urlunsplit((parts.scheme, netloc, '/'.join(segments[:cut]) + '/', '', ''))
     query = '&'.join(name + ('=' if sep else '') + ('' if SECRET_PARAMS.fullmatch(decoded(name)) or token_like(urllib.parse.unquote(v)) else v)
                      for name, sep, v in (p.partition('=') for p in parts.query.split('&') if p)) if parts.query else ''
     fragment = '' if '=' in parts.fragment or token_like(urllib.parse.unquote(parts.fragment)) else parts.fragment
@@ -148,8 +158,14 @@ def scrub(value):
             v = {name: x for name, x in v.items() if str(name).lower() in SHOWN_HEADERS}
         elif key in ('headers', 'requestHeaders', 'responseHeaders') and isinstance(v, list):
             v = [h for h in v if isinstance(h, dict) and str(h.get('name') or '').lower() in SHOWN_HEADERS]
-        elif key in URL_FIELDS and isinstance(v, str):
+        elif URL_FIELD.fullmatch(key) and isinstance(v, str):
             v = shown_url(v)
+        elif URL_FIELD.fullmatch(key) and isinstance(v, list):
+            v = [shown_url(u) if isinstance(u, str) else u for u in v]
+        elif key in FRAME_FIELDS:
+            v = ''
+        elif key == 'attributes' and isinstance(v, list) and all(isinstance(a, str) for a in v):
+            v = [shown_url(a) if i % 2 and v[i - 1].lower() in URL_ATTRIBUTES else a for i, a in enumerate(v)]
         elif key == 'urlFragment' and isinstance(v, str):
             v = '' if '=' in v or token_like(urllib.parse.unquote(v.lstrip('#'))) else v
         out[key] = scrub(v)
@@ -164,9 +180,42 @@ def bound_writes(sock):
         pass
 
 
-def web_address(url):
-    """Pages the Machine may open there: http and https, and a blank tab."""
-    return url == 'about:blank' or urllib.parse.urlsplit(url).scheme in ('http', 'https')
+PRIVATE_NAMES = ('localhost', 'local', 'internal', 'lan', 'home.arpa', 'intranet', 'corp')
+
+
+def private_host(host):
+    """A name or address on the owner's own computer or network: loopback, private, link-local, a one-label or
+    .local name, also spelled as Chrome reads it (127.1, 0x7f.0.0.1, 2130706433). The extension checks the address a
+    name resolved to as well (extension/control.js)."""
+    host = str(host or '').strip('[]').rstrip('.').lower()
+    if not host or '.' not in host and ':' not in host and not host.isdigit():
+        return True
+    if any(host == n or host.endswith('.' + n) for n in PRIVATE_NAMES):
+        return True
+    try:
+        address = ipaddress.ip_address(host)
+    except ValueError:
+        try:
+            address = ipaddress.ip_address(socket.inet_aton(host)) if re.fullmatch(r'[0-9a-fx.]+', host) else None
+        except OSError:
+            address = None
+    if address is None:
+        return False
+    address = getattr(address, 'ipv4_mapped', None) or address
+    return not address.is_global
+
+
+def web_address(url, private=False):
+    """Pages the Machine may open there: http and https, and a blank tab. Never one on the owner's own computer or
+    network (private_host), unless the owner allowed private sites in the extension (`private`)."""
+    if url == 'about:blank':
+        return True
+    try:
+        parts = urllib.parse.urlsplit(url)
+        host = parts.hostname
+    except ValueError:
+        return False
+    return parts.scheme in ('http', 'https') and (private or not private_host(host))
 
 
 # ---------------------------------------------------------------- the extension's side
@@ -180,7 +229,7 @@ class Extension:
         self.pending = {}  # call id -> (done(result, error), asked at)
         self.next = 0
         self.tabs = {}  # targetId -> {'tab': int, 'info': {targetId, url, title}}
-        self.prefer, self.stopped, self.hello = 'computer', False, {}
+        self.prefer, self.stopped, self.hello, self.private = 'computer', False, {}, False
         self.gone = threading.Event()
         self.checked = clock()
 
@@ -240,8 +289,8 @@ class Extension:
             d(None, 'gone')
 
     def revoke(self):
-        """Its token ended (Removed on the card, or Disconnect): it goes now, its calls failed."""
-        self.bye('removed')
+        """Its token ended (Removed on the card, or Disconnect): it goes now, its calls failed. No goodbye first: a
+        write could wait; the extension hears why when it tries again."""
         self.end()
         _shut(self.conn)
 
@@ -251,6 +300,8 @@ class Extension:
             self.prefer = prefer
         if isinstance(stopped, bool):
             self.stopped = stopped
+        if isinstance(message.get('private'), bool):  # the owner allowed private sites in the extension
+            self.private = message['private']
 
     def take_tab(self, tab, info):
         """A tab of the extension's, new or changed: (targetId, new) or None when it doesn't read right."""
@@ -747,7 +798,7 @@ class Emulated(Connection):
             return self.event(session, 'Target.detachedFromTarget', {'sessionId': params['sessionId'], 'targetId': gone[1]})
         if method == 'Target.createTarget':
             url = params.get('url') if isinstance(params.get('url'), str) else 'about:blank'
-            if not web_address(url or 'about:blank'):
+            if not web_address(url or 'about:blank', self.ext.private):
                 return self.reply(session, ident, error=NOT_HERE)
             return self.ext.call('open', {'url': url or 'about:blank'}, lambda result, error: self.opened(session, ident, result, error))
         if method in ('Target.closeTarget', 'Target.activateTarget'):
@@ -780,7 +831,7 @@ class Emulated(Connection):
             return self.reply(session, ident)
         if not allowed(method):
             return self.reply(session, ident, error=NOT_HERE)
-        if method == 'Page.navigate' and not web_address(str(params.get('url') or '')):
+        if method == 'Page.navigate' and not web_address(str(params.get('url') or ''), self.ext.private):
             return self.reply(session, ident, error=NOT_HERE)
         if method == 'Page.createIsolatedWorld':  # never a world that reaches other sites' pages (CDP's own spelling)
             params = {**params, 'grantUniveralAccess': False}
@@ -885,7 +936,7 @@ def _http(conn, ext, method, path, host):
         if method != 'PUT':
             return _answer(conn, 405, b'Using unsafe HTTP verb GET to invoke /json/new. This action supports only PUT verb.', 'text/plain')
         url = urllib.parse.unquote(parts.query) or 'about:blank'
-        if not web_address(url):
+        if not web_address(url, ext.private):
             return _answer(conn, 403)
         try:
             opened = ext.ask('open', {'url': url})

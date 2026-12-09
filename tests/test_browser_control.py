@@ -239,6 +239,15 @@ class Rules(unittest.TestCase):
         for url, ok in (('https://a.example/', True), ('http://a.example/x', True), ('about:blank', True), ('file:///etc/passwd', False),
                         ('chrome://settings', False), ('javascript:alert(1)', False), ('data:text/html,x', False), ('', False)):
             self.assertEqual(bc.web_address(url), ok, url)
+        # Never the owner's own computer or network, however it is spelled, unless they allowed private sites
+        for url in ('http://localhost:8080/', 'http://127.0.0.1/', 'http://127.1/', 'http://0x7f.0.0.1/', 'http://2130706433/',
+                    'http://[::1]/', 'http://[::ffff:127.0.0.1]/', 'http://10.1.2.3/', 'http://192.168.1.1/', 'http://169.254.169.254/',
+                    'http://100.101.102.103/', 'http://[fe80::1]/', 'http://printer/', 'http://nas.local/', 'http://app.localhost/',
+                    'http://0.0.0.0/', 'http://router.home.arpa/'):
+            self.assertFalse(bc.web_address(url), url)
+            self.assertTrue(bc.web_address(url, private=True), url)
+        for url in ('https://8.8.8.8/', 'https://example.com/', 'https://[2606:4700::1111]/'):
+            self.assertTrue(bc.web_address(url), url)
 
     def test_the_token_comes_from_the_one_subprotocol_exactly(self):
         def of(*values):
@@ -313,6 +322,7 @@ class Switch(Base):
         for method in ('Storage.getCookies', 'Browser.close', 'Target.createBrowserContext', 'SystemInfo.getInfo'):
             self.assertEqual(self.call(client, method)[0]['error']['message'], bc.NOT_HERE, method)
         self.assertEqual(self.call(client, 'Target.createTarget', {'url': 'file:///etc/passwd'})[0]['error']['message'], bc.NOT_HERE)
+        self.assertEqual(self.call(client, 'Target.createTarget', {'url': 'http://127.0.0.1:9/'})[0]['error']['message'], bc.NOT_HERE)
         self.assertEqual(len(ext.ops('cdp')), before)  # none of them reached the extension
         self.assertEqual(self.call(client, 'Target.attachToTarget', {'targetId': 'OWNERS-TAB', 'flatten': True})[0]['error']['message'],
                          'No target with given id found')
@@ -496,9 +506,18 @@ class Guards(Base):
         # The same cases as the extension's (extension/tests/control.test.js): one rule on both sides
         for url, shown in (('https://app.example/a?q=hello&page=2#top', 'https://app.example/a?q=hello&page=2#top'),
                            ('https://app.example/cb#access_token=FIXTURE&x=1', 'https://app.example/cb'), ('data:text/html,hi', 'data:text/html,hi'),
-                           ('https://docs.example/d/1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789abcdEF/edit',
-                            'https://docs.example/d/1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789abcdEF/edit')):
+                           ('https://docs.example/d/1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789abcdEF/edit?tab=1',
+                            'https://docs.example/d/'),  # a key in the path: up to it
+                           ('https://app.example/reset/x7/FIXTURE', 'https://app.example/'),  # a reset route: its site only
+                           ('https://shop.example/checkout/abc?step=2', 'https://shop.example/'),
+                           ('https://u:p@app.example/', 'https://app.example/')):
             self.assertEqual(bc.shown_url(url), shown)
+        # Every address field by DevTools' naming, a page element's address attributes, never a WebSocket's own messages
+        got = bc.scrub({'root': {'baseURL': 'https://login.example/callback?code=FIXTURE', 'attributes': ['href', 'https://a.example/?token=FIXTURE', 'title', 'x'],
+                                 'sourceMapURL': 'https://a.example/m?sig=FIXTURE', 'urls': ['https://a.example/?key=FIXTURE']},
+                        'response': {'payloadData': '{"auth":"FIXTURE"}', 'opcode': 1}})
+        self.assertNotIn('FIXTURE', json.dumps(got))
+        self.assertEqual((got['root']['baseURL'], got['root']['attributes'][2:], got['response']), ('https://login.example/', ['title', 'x'], {'payloadData': '', 'opcode': 1}))
 
     def test_stop_and_remove_refuse_calls_at_once(self):
         ext = self.extension(tabs=(7,))
@@ -527,7 +546,7 @@ class Guards(Base):
             if not ext.alive:
                 break
             time.sleep(0.02)
-        self.assertIn({'type': 'bye', 'reason': 'removed'}, ext.calls)
+        self.assertFalse(ext.alive)  # closed, with no goodbye that could wait on a write
         self.assertEqual(ext.ops('open'), [])
 
     def test_a_token_removed_since_is_checked_before_a_call(self):
@@ -600,18 +619,23 @@ class Borrowing(unittest.TestCase):
                 {'id': 'T2', 'url': 'https://accounts.google.com/v3/signin/rejected?continue=x'},  # s2: Google refused this browser
                 {'id': 'T3', 'url': 'https://accounts.google.com/v3/signin/rejected'}]  # a tab of no task's: says nothing of s1
         runner = object.__new__(type('Runner', (), {}))  # a BrowserApp's state, without the rest
-        runner.store, asked = store, []
+        asked = []
+        class Decide:  # as Store.decide's Try again: the retry queued under a new job, check and then in its transaction
+            connect = store.connect
+            def decide(self, suggestion_id, choice, feedback, decision_id, source, check=None, then=None):
+                asked.append(suggestion_id)
+                with store.connect() as db:
+                    check(db)
+                    db.execute("UPDATE preparations SET decision_id=?,job_id=?,status='queued' WHERE suggestion_id=?", (decision_id, retry[0], suggestion_id))
+                    then(db, {})
+        retry = ['j2b']
+        runner.store = Decide()
         runner.signin_tabs = lambda: tabs
-        # As the real one: its own tab IDs, and every tab of the site
-        runner.signin_tabs_of = lambda task, job, page, found: ({'T1'} if task == 's1' else {'T2'}, list(found))
+        runner.fresh_signin = lambda task, waits: None
+        # As the real one: the blocked run's own tab IDs, and every tab of the site
+        runner.signin_tabs_of = lambda task, job, page, found: ({'T1'} if task == 's1' else set(), list(found))
+        runner.signin_created = {'s2': 'T2'}  # s2's sign-in dialog opened T2
         runner.borrow_run = lambda task: app_browser.BrowserApp.borrow_run(runner, task)
-
-        def resume(suggestion_id, source, decision):  # as Try again: the retry queued under a new job and its decision
-            asked.append(suggestion_id)
-            with store.connect() as db:
-                db.execute("UPDATE preparations SET decision_id=?||job_id,job_id='j2b',status='queued' WHERE suggestion_id=?", (decision, suggestion_id))
-            return True
-        runner.resume_signed_in = resume
         bc.reset()
         self.addCleanup(bc.reset)
         original = bc.can_borrow
@@ -623,6 +647,10 @@ class Borrowing(unittest.TestCase):
         self.assertEqual(app_browser.BrowserApp.borrow_for_signins(runner, waits, set()), [])  # another run is going
         with store.connect() as db:
             db.execute("UPDATE preparations SET status='done' WHERE job_id='j3'")
+        # A refusal tab the dialog only found (another task's) says nothing about s2
+        runner.signin_opened, runner.signin_created = {'s2': 'T3'}, {}
+        self.assertEqual(app_browser.BrowserApp.borrow_for_signins(runner, waits, set()), [])
+        runner.signin_created = {'s2': 'T2'}
         done = set()
         self.assertEqual(app_browser.BrowserApp.borrow_for_signins(runner, waits, done), ['s2'])  # only the refused one
         self.assertEqual((asked, done, bc.borrowing()), (['s2'], {'j2'}, {'s2'}))
@@ -637,15 +665,10 @@ class Borrowing(unittest.TestCase):
             db.execute("UPDATE preparations SET job_id='j2c',status='running' WHERE suggestion_id='s2'")
         self.assertEqual(app_browser.BrowserApp.borrow_run(runner, 's2'), 'over')  # another run replaced it
         bc.reset()
-        # The owner's own Try again got in first: its run is not the borrow's, so nothing is borrowed for it
+        # The owner's own Try again got in first: the blocked run moved on, so nothing is borrowed
         with store.connect() as db:
-            db.execute("UPDATE preparations SET decision_id='ds2',job_id='j2',status='blocked' WHERE suggestion_id='s2'")
-        def owner_first(suggestion_id, source, decision):
-            with store.connect() as db:
-                db.execute("UPDATE preparations SET decision_id='tap',job_id='j2d',status='queued' WHERE suggestion_id=?", (suggestion_id,))
-            return True
-        runner.resume_signed_in = owner_first
-        self.assertEqual(app_browser.BrowserApp.borrow_for_signins(runner, waits, set()), [])
+            db.execute("UPDATE preparations SET decision_id='tap',job_id='j2d',status='queued' WHERE suggestion_id='s2'")
+        self.assertEqual(app_browser.BrowserApp.borrow_for_signins(runner, [('s2', 'j2', 'https://accounts.google.com/')], set()), [])
         self.assertEqual(bc.borrowing(), set())
 
 

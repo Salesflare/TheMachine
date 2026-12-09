@@ -7,6 +7,11 @@ import urllib.parse
 
 LAYER = 0  # address parts
 
+SENSITIVE_PATHS = ('login', 'logout', 'signin', 'sign-in', 'signout', 'sign-out', 'oauth', 'oauth2', 'authorize', 'callback',
+                   'reset', 'reset-password', 'password', 'passwords', 'verify', 'magic', 'magic-link', 'unsubscribe', '2fa', 'mfa', 'otp',
+                   'invite', 'invites', 'invitation', 'invitations', 'confirm', 'confirmation', 'activate', 'activation', 'auth', 'sso', 'saml',
+                   'token', 'tokens', 'recover', 'recovery', 'forgot', 'forgot-password')
+ORIGIN_ROUTES = ('pay', 'payment', 'payments', 'billing', 'invoice', 'invoices', 'checkout')
 UUID = re.compile(r'[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}', re.I)
 
 
@@ -37,3 +42,14 @@ def decoded(part):
         except UnicodeDecodeError:
             break
     return unicodedata.normalize('NFKC', text).lower()
+
+
+def words(text):
+    return [w for w in re.split(r'[\W_]+', text) if w]
+
+
+def sensitive_route(path):
+    """A path of a sign-in, reset, invite or payment page, where even a short key can look like a name: only its site
+    is kept (the browser history's rules, and the addresses the owner's Chrome shows the Machine)."""
+    read = [decoded(p) for p in str(path or '').split('/') if p]
+    return any(p in SENSITIVE_PATHS for p in read) or any(w in ORIGIN_ROUTES for p in read for w in words(p))

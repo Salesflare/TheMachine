@@ -40,7 +40,7 @@ import time
 import urllib.parse
 
 from machine import kinds
-from machine.url_keys import decoded, token_like  # noqa: F401 (extension/sanitize.js: the same tests)
+from machine.url_keys import ORIGIN_ROUTES, SENSITIVE_PATHS, decoded, token_like, words as _words  # noqa: F401 (extension/sanitize.js: the same tests)
 from machine.sources import phone_app
 from machine.sources.android import ONE_TIME_CODE
 from timeutil import now
@@ -91,10 +91,6 @@ SENSITIVE_DOMAINS = (
     'hsbc.com', 'barclays.co.uk', 'ing.com', 'ing.be', 'ing.nl', 'kbc.be', 'belfius.be', 'bnpparibasfortis.be',
     'rabobank.nl', 'abnamro.nl', 'americanexpress.com', 'capitalone.com', 'schwab.com', 'fidelity.com', 'coinbase.com')
 SIGNIN_LABELS = ('login', 'signin', 'auth', 'sso', 'oauth', 'idp', 'accounts', 'account', 'secure', 'passport', 'myaccount')
-SENSITIVE_PATHS = ('login', 'logout', 'signin', 'sign-in', 'signout', 'sign-out', 'oauth', 'oauth2', 'authorize', 'callback',
-                   'reset', 'reset-password', 'password', 'passwords', 'verify', 'magic', 'magic-link', 'unsubscribe', '2fa', 'mfa', 'otp',
-                   'invite', 'invites', 'invitation', 'invitations', 'confirm', 'confirmation', 'activate', 'activation', 'auth', 'sso', 'saml',
-                   'token', 'tokens', 'recover', 'recovery', 'forgot', 'forgot-password')
 TOKEN_PARAMS = ('token', 'access_token', 'id_token', 'refresh_token', 'code', 'auth', 'key', 'apikey', 'api_key', 'password',
                 'pass', 'pwd', 'session', 'sessionid', 'sid', 'jwt', 'oauth_token', 'oauth_verifier', 'magic', 'signature', 'sig', 'otp', 'ticket')
 MACHINE_DOMAINS = ('themachine.computer',)
@@ -102,13 +98,8 @@ PRIVATE_SUFFIXES = ('localhost', 'local', 'internal', 'lan', 'home.arpa')
 ENGINES = (('Google', re.compile(r'(?:www\.)?google\.(?:[a-z]{2,3}|co\.[a-z]{2}|com\.[a-z]{2})'), ('/search',),
             {'q': None, 'tbm': re.compile(r'[a-z]{2,8}'), 'udm': re.compile(r'\d{1,3}')}),
 )  # Google only, as the privacy policy says
-ORIGIN_ROUTES = ('pay', 'payment', 'payments', 'billing', 'invoice', 'invoices', 'checkout')
 KEEP_PARAMS = ((re.compile(r'(?:www\.|m\.)?youtube\.com'), '/watch', {'v': re.compile(r'[A-Za-z0-9_-]{11}')}),
                (re.compile(r'news\.ycombinator\.com'), '/item', {'id': re.compile(r'\d{1,12}')}))
-
-
-def _words(text):
-    return [w for w in re.split(r'[\W_]+', text) if w]
 
 
 def title_of(text, cleaned=None):

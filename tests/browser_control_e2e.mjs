@@ -82,7 +82,7 @@ try {
       control.send(JSON.stringify({type: 'reply', id: message.id, error: String(error.message || error)}));
     }
   };
-  control.send(JSON.stringify({type: 'hello', prefer: 'computer', stopped: false, product: version.product, ua: version.userAgent,
+  control.send(JSON.stringify({type: 'hello', prefer: 'computer', stopped: false, private: true, product: version.product, ua: version.userAgent,
                                label: 'Test', version: '0.2.0', tabs: []}));
   await new Promise((r) => setTimeout(r, 300));
 

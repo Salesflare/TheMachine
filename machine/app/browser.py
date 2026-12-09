@@ -330,6 +330,8 @@ class BrowserApp:
             url = site_language(page, self.config)  # LinkedIn's in the owner's language
             try:
                 opened[suggestion_id] = browser_login.browser_cdp.open_tab(browser_login.endpoints(self.config)[0], url)
+                # only a tab made for this task says anything about it (a borrow); one the dialog found may be another's
+                self.__dict__.setdefault('signin_created', {})[suggestion_id] = opened[suggestion_id]
             except (browser_login.browser_cdp.CdpError, OSError):
                 raise OwnerError('I couldn’t open the sign-in page in the browser') from None
             state = 'opened'
@@ -437,7 +439,7 @@ class BrowserApp:
                     LOG.info('sign-in tab not reopened suggestion=%s', suggestion_id)
         return {**seen, 'state': 'done'}
 
-    def resume_signed_in(self, host=None, suggestion_id=None, source='signed_in', decision='signed-in:'):
+    def resume_signed_in(self, host=None, suggestion_id=None, source='signed_in'):
         """Carries on the tasks blocked on a sign-in that is now done: the one named, and those waiting on `host`'s site.
         The same as tapping Continue; nothing here signs in or touches the site, but the task's own tabs left on the
         sign-in step open its page again (fresh_signin). Returns the resumed task ids."""
@@ -449,7 +451,7 @@ class BrowserApp:
                 continue
             self.fresh_signin(task, waits)
             try:
-                self.store.decide(task, 'retry', '', decision + job, source)
+                self.store.decide(task, 'retry', '', 'signed-in:' + job, source)
             except ValueError as error:
                 LOG.info('sign-in resume skipped suggestion=%s error=%s', task, error)
                 continue
@@ -531,17 +533,28 @@ class BrowserApp:
             tabs = self.signin_tabs()
         except Exception:  # no browser right now: look again later
             return []
-        opened = self.__dict__.get('signin_opened', {})
-        def rejected(task, job, page):  # on a tab of this task's own: another tab of the site says nothing about it
-            own = self.signin_tabs_of(task, job, page, tabs)[0] | {opened.get(task)}
+        created = self.__dict__.get('signin_created', {})
+        def rejected(task, job, page):  # on the blocked run's own tabs, or one its dialog made: never a tab it only found
+            own = self.signin_tabs_of(task, job, page, tabs)[0] | ({created[task]} if task in created else set())
             return any(t['id'] in own and signin_rejected(t['url']) for t in tabs)
-        waits = [w for w in waits if rejected(*w)]
         borrowed, resumed = self.__dict__.setdefault('browser_borrowed', {}), []
-        for task, job, _ in waits[:1]:  # one at a time
+        for task, job, _ in [w for w in waits if rejected(*w)][:1]:  # one at a time
             done.add(job)
-            borrowed[task] = {'decision': 'borrowed:' + job, 'run': None, 'noted': False}
+            borrowed[task] = {'run': None, 'noted': False}
             browser_control.borrow(task, lambda task=task: self.borrow_run(task))
-            if self.resume_signed_in(suggestion_id=task, source='computer', decision='borrowed:') and self.borrow_run(task) != 'over':
+            def check(db, job=job, task=task):  # still that blocked run, in the decision's own transaction
+                row = db.execute('SELECT job_id,status FROM preparations WHERE suggestion_id=?', (task,)).fetchone()
+                if not row or row['job_id'] != job or row['status'] != 'blocked':
+                    raise ValueError('moved_on')
+            def then(db, result, task=task):  # the retry's own run: the only one this borrow follows
+                row = db.execute('SELECT job_id FROM preparations WHERE suggestion_id=? AND decision_id=?', (task, 'borrowed:' + job)).fetchone()
+                borrowed[task]['run'] = row['job_id'] if row else None
+            self.fresh_signin(task, waits)
+            try:
+                self.store.decide(task, 'retry', '', 'borrowed:' + job, 'computer', check=check, then=then)
+            except ValueError as error:
+                LOG.info('browser control: borrow skipped suggestion=%s error=%s', task, error)
+            if borrowed[task]['run'] and self.borrow_run(task) != 'over':
                 resumed.append(task)
                 LOG.info('browser control: borrowed for suggestion=%s', task)
             else:
@@ -550,22 +563,17 @@ class BrowserApp:
         return resumed
 
     def borrow_run(self, task):
-        """Where a borrowing task's retry is: 'waiting' (not started yet), 'running', or 'over' (it ended, was canceled,
-        or another run replaced it). The retry is the run the borrow's own Try again queued (its decision), only that
-        one: the owner's own retry queued meanwhile is another run, and ends the borrow."""
+        """Where a borrowing task's retry is: 'waiting' (queued, or its Try again still on its way), 'running', or 'over'
+        (it ended, was canceled, or another run replaced it). Only the run the borrow's own Try again queued counts."""
         seen = self.__dict__.setdefault('browser_borrowed', {}).get(task)
         if seen is None:
             return 'over'
+        if seen['run'] is None:
+            return 'waiting'
         with self.store.connect() as db:
-            row = db.execute('SELECT job_id,decision_id,status FROM preparations WHERE suggestion_id=?', (task,)).fetchone()
-        if row is None:
+            row = db.execute('SELECT job_id,status FROM preparations WHERE suggestion_id=?', (task,)).fetchone()
+        if row is None or row['job_id'] != seen['run']:
             return 'over'
-        if row['decision_id'] != seen['decision']:
-            # Not queued yet: the blocked run it retries is still the task's run
-            return 'waiting' if seen['run'] is None and row['status'] == 'blocked' and 'borrowed:' + row['job_id'] == seen['decision'] else 'over'
-        if seen['run'] not in (None, row['job_id']):
-            return 'over'  # the same decision's run, run again: not this borrow's any more
-        seen['run'] = row['job_id']
         if row['status'] == 'queued':
             return 'waiting'
         return 'running' if row['status'] in ('starting', 'running', 'recovering') else 'over'
