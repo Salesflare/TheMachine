@@ -1,5 +1,8 @@
 /*@lazy*/
-/* A viewer's ⋯ in its title row (events-viewer.js): .chat-menu's, at the right beside ×, its items as the chat's */
+/* A viewer's ⋮ in its title row (events-viewer.js): .chat-menu's, at the right beside ×, its items as the chat's */
 .head-menu[hidden],.head-menu .chat-menu-list>[hidden]{display:none}.head-menu:not(:has(.chat-menu-list>:not([hidden]))){display:none}.head-menu{margin-left:auto}
 .head-menu .chat-menu-list>*{display:flex;align-items:center;gap:8px;width:100%;margin:0;padding:8px 12px;border:0;border-radius:9px;background:none;color:var(--text);font:500 .9rem/1.3 var(--sans);text-align:left;text-decoration:none;white-space:nowrap}
 .head-menu .read-original[class*='via-']::before{-webkit-mask:var(--ico) center/contain no-repeat;mask:var(--ico) center/contain no-repeat}
+/* ⋮ as a chat app's, and the reply window's: three dots, muted, round */
+.head-menu>summary{width:36px;height:36px;padding:0;justify-items:center;color:var(--muted)}.head-menu>summary:hover,.head-menu[open]>summary{color:var(--text)}
+.head-menu>summary:not(#_)::before{content:'';width:4px;height:4px;border-radius:50%;background:currentColor;margin:0;border:0;transform:none;box-shadow:0 -6px currentColor,0 6px currentColor}

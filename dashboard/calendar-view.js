@@ -361,7 +361,8 @@ function calView(m){const [a,b0]=calTimes(m),b=isNaN(b0)||b0<=a?new Date(a.getTi
   // the invite's files, one link a line (cal-v-with's list) to where they are: never downloaded by The Machine
   m.files?html`<div><dt>${t('Files')}</dt><dd class="cal-v-with">${m.files.map(f=>html`<a class="cal-v-link" href="${safeHref(f.url)}" target="_blank" rel="noopener noreferrer">${f.title}</a>`)}</dd></div>`:''}${
   todo?html`<div><dt>${t('To-do')}</dt><dd><a class="cal-v-link cal-v-todo" href="#chat=${todo.id}" data-cal-todo="${todo.id}" translate="no">${todo.title}</a></dd></div>`:''}`);
- const open=$('#cal-v-open');open.hidden=!m.url;if(m.url){open.href=m.url;open.textContent=t(calOpenLabel(m.url))}
+ const open=$('#cal-v-open');open.hidden=!m.url;if(m.url){const k=calOpenLabel(m.url,m.account_id);open.href=m.url;open.textContent=t(k);  // its app's mark beside it, in the ⋮ (events-viewer.js)
+  open.className='cal-f-open read-original';open.classList.add(/Google/.test(k)?'via-gcal':/Outlook/.test(k)?'via-outlook_calendar':'via-cal')}
  $('#cal-v-orig').onclick=()=>openOriginal(m.id,m.title,true);
  calNotesOpen(m);if(!$('#cal-view').open)$('#cal-view').showModal();calNotesFit()}
 // A meeting's two records (meeting_notes.py): Notes (a summary, decisions, action items) first and open, then its
@@ -476,7 +477,7 @@ function calEditor(id){const m=id?(calMeetings||[]).find(x=>x.id===id):null;if(i
  $('#cal-dlg-title').textContent=m?'Change event':'New event';$('#cal-f-save').textContent=m?'Save':'Add';$('#cal-f-delete').hidden=!m;$('#cal-f-delete').textContent='Delete';$('#cal-f-delete').classList.remove('sure');
  $('#cal-f-title').value=m?m.title:'';$('#cal-f-where').value=m?m.location||'':'';$('#cal-f-notes').value='';$('#cal-f-notes-label').hidden=!!m;$('#cal-f-error').textContent='';
  $('#cal-f-notes').hidden=!m;$('#cal-f-notes').textContent=t(m?.notes?'See notes':'Add notes');
- $('#cal-f-open').hidden=!m?.url;if(m?.url){$('#cal-f-open').href=m.url;$('#cal-f-open').textContent=t(calOpenLabel(m.url))}
+ $('#cal-f-open').hidden=!m?.url;if(m?.url){$('#cal-f-open').href=m.url;$('#cal-f-open').textContent=t(calOpenLabel(m.url,m.account_id))}
  if(m&&m.edit.all_day){$('#cal-f-date').value=m.edit.start;$('#cal-f-until').value=m.edit.end;$('#cal-f-start').value='09:00';$('#cal-f-end').value='10:00';calAllDay(true)}
  else{const now=new Date(),a=m?new Date(m.edit.start):new Date(now.getFullYear(),now.getMonth(),now.getDate()+(now.getHours()>=22?1:0),now.getHours()>=22?9:now.getHours()+1),b=m?new Date(m.edit.end):new Date(a.getTime()+36e5);
   const day=m?localDay(a):(calList()||calMode==='month'?localDay(a):localDay(calOnNow()?a:calMode==='week'&&!calThree()?calAt:calStart));

@@ -72,7 +72,7 @@ try{
   const rows=await page.locator('#cal-v-rows').textContent();
   assert.match(rows,/Lou Marsh/);assert.match(rows,/Falconheavy room/);assert.doesNotMatch(rows,/falconheavy_room@/);
   await fits(page);
-  // The invite itself is in the ⋯ at the top, with Open in its calendar (events-viewer.js): nothing under the details
+  // The invite itself is in the ⋮ at the top, with Open in Google Calendar (events-viewer.js): nothing under the details
   assert.equal(await page.locator('#cal-view .cal-v-foot').count(),0);
   assert.deepEqual(await page.locator('#cal-view .snooze-heading .head-menu .chat-menu-list>*').evaluateAll(l=>l.map(x=>x.id)),['cal-v-orig','cal-v-open']);
   await page.locator('#cal-view .head-menu>summary').click();
@@ -84,7 +84,7 @@ try{
   const text=await page.locator('#email-content').textContent();
   assert.match(text,/Quarterly numbers and the hiring plan/);assert.doesNotMatch(text,/Participants:|falconheavy_room@/);
   assert.equal(await page.locator('#email-dialog .head-menu a').textContent(),'Open in Google Calendar ↗');
-  assert.equal(await page.locator('#email-content .email-open a').count(),0,'its one Open in is in the ⋯, not under it');
+  assert.equal(await page.locator('#email-content .email-open a').count(),0,'its one Open in is in the ⋮, not under it');
   assert.equal(await page.locator('#email-content [data-open-meeting]').count(),0);  // no way round in a circle
   await close(page);
   // A meeting that can't be read as one: its invite, still with a readable heading
@@ -111,13 +111,26 @@ try{
   await page.locator('#results article[data-event="41"] h3').click();await meetingShown(page);await close(page);
   await context.close()}
  // On a phone the meeting is a screen pushed over the page (events-pushed.js): Back at the top left in place of ×, the
- // ⋯ at the right, no Close at the bottom; Back closes it, as the phone's Back does
+ // ⋮ at the right, no Close at the bottom; Back closes it, as the phone's Back does
  {const {context,page}=await open(390,844);
   await page.locator('.graph-event[data-event="41"]').click();await meetingShown(page);
   const head=await page.evaluate(()=>{const d=document.querySelector('#cal-view'),b=d.querySelector('.snooze-heading>button:last-child'),r=e=>e.getBoundingClientRect();
    return {pushed:d.classList.contains('push-screen'),label:b.ariaLabel,backLeft:r(b).left<r(d.querySelector('h2')).left,menuRight:r(d.querySelector('.head-menu')).right>300,
     close:[...d.querySelectorAll('.send-act [data-cal-close]')].some(x=>x.checkVisibility())}});
   assert.deepEqual(head,{pushed:true,label:'Back',backLeft:true,menuRight:true,close:false});
+  // ⋮ as the reply window's: three dots drawn in CSS, no picture; Open in names the app, with its mark
+  assert.deepEqual(await page.locator('#cal-view .head-menu>summary').evaluate(s=>{const b=getComputedStyle(s,'::before');return [s.children.length,b.boxShadow.split('px,').length,b.transform]}),[0,2,'none'],'upright, not turned as a disclosure arrow');
+  assert.equal(await page.locator('#cal-v-open').textContent(),'Open in Google Calendar ↗');
+  assert.match(await page.locator('#cal-v-open').getAttribute('class'),/\bvia-gcal\b/);
+  // A tap opens it with no focus ring on what has focus; a key does show one
+  const ring=()=>page.evaluate(()=>document.activeElement.closest('#cal-view')&&document.activeElement.matches(':focus-visible'));
+  await page.locator('#cal-view .snooze-heading>button:last-child').click();await page.locator('#cal-view').waitFor({state:'hidden'});
+  await page.locator('.graph-event[data-event="41"]').tap();await meetingShown(page);
+  assert.equal(await ring(),false,'no ring after a tap');
+  await page.locator('#cal-view .head-menu>summary').tap();assert.equal(await ring(),false,'nor on ⋮ after a tap');
+  await page.keyboard.press('Escape');await page.keyboard.press('Escape');await page.locator('#cal-view').waitFor({state:'hidden'});
+  await page.locator('.graph-event[data-event="41"]').focus();await page.keyboard.press('Enter');await meetingShown(page);
+  assert.equal(await ring(),true,'a ring when it was opened from the keyboard');
   await page.locator('#cal-view .snooze-heading>button:last-child').click();await page.locator('#cal-view').waitFor({state:'hidden'});
   await page.locator('.graph-event[data-event="41"]').click();await meetingShown(page);
   await page.goBack();await page.locator('#cal-view').waitFor({state:'hidden'});
