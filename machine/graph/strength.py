@@ -39,10 +39,10 @@ def weigh_contact(per_event, union, current, tz, past):
         for node in people:
             (history_events if event_id in past else node_events)[node].append((at, event_id))
         if at <= current and 2 <= len(people) <= 8:
-            ordered = sorted(people)
+            ordered, step, date = sorted(people), units(0.2 / (len(people) - 1), PAIR_UNIT), at.date()
             for i, a in enumerate(ordered):
                 for b in ordered[i + 1:]:
-                    pair_day[(a, b, at.date())] = min(PAIR_UNIT // 2, pair_day[(a, b, at.date())] + units(0.2 / (len(people) - 1), PAIR_UNIT))
+                    pair_day[(a, b, date)] = min(PAIR_UNIT // 2, pair_day[(a, b, date)] + step)
 
     def age(day):
         return day_age(current, day)
