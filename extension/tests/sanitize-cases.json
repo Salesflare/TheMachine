@@ -1,5 +1,5 @@
 {
- "_": "What of a visited address may leave the browser: extension/sanitize.js and machine/sources/browser_history.py both pass every case (extension/tests/sanitize.test.js, tests/test_browser_history.py). Made-up addresses only. titles: a page's title as it may leave, for the address it came with.",
+ "_": "What of a visited address may leave the browser: extension/sanitize.js and machine/sources/browser_history.py both pass every case (extension/tests/sanitize.test.js, tests/test_browser_history.py). Made-up addresses only. titles: a page's title as it may leave, for the address it came with. deletion_keys: a visit's deletion key, its address as key rules 1 cleaned it, before any shortening since (sync.js del, browser_history.original_key).",
  "options": {
   "exclusions": [
    "example-excluded.org"
@@ -364,6 +364,33 @@
    "url": "https://www.example.com/x",
    "title": "😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀ab",
    "out": "😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀a"
+  }
+ ],
+ "deletion_keys": [
+  {
+   "url": "https://files.example/get/Zx3-Qp9_Lm2Kd7-Rt4_Vb8w/report.pdf",
+   "rules_1": "https://files.example/get/Zx3-Qp9_Lm2Kd7-Rt4_Vb8w/report.pdf",
+   "sha256": "b5c49d24cda8459931cea19f367562d2"
+  },
+  {
+   "url": "https://files.example/get/Zx3-Qp9_Lm2Kd7-Rt4_Vb8w/first.pdf",
+   "rules_1": "https://files.example/get/Zx3-Qp9_Lm2Kd7-Rt4_Vb8w/first.pdf",
+   "sha256": "fc72bc549e468f088ee5a85b2e0f4539"
+  },
+  {
+   "url": "https://files.example/get",
+   "rules_1": "https://files.example/get",
+   "sha256": "942225add9f249dd5e6faae8b6db6bc9"
+  },
+  {
+   "url": "https://www.example.com/articles/42?utm_source=mail#top",
+   "rules_1": "https://www.example.com/articles/42",
+   "sha256": "a0876e309e0e6d3e3904bd52d6adaa1d"
+  },
+  {
+   "url": "https://www.example.com/a/%5A%78%33%2D%51%70%39%5F%4C%6D%32%4B%64%37%2D%52%74%34%5F%56%62%38%77",
+   "rules_1": "https://www.example.com/a",
+   "sha256": "ec0fb03c11d1ed79c4d061b6fac6ee2d"
   }
  ]
 }

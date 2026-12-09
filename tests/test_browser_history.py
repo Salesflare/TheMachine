@@ -57,6 +57,12 @@ class Rules(unittest.TestCase):
                 else:
                     self.assertEqual((got.get('url'), got.get('search')), (case['clean'], case['search']))
 
+    def test_a_visits_deletion_key_is_the_extensions(self):
+        for case in CASES['deletion_keys']:
+            with self.subTest(url=case['url']):
+                self.assertEqual(bh.clean(case['url'], rules=1)['url'], case['rules_1'])
+                self.assertEqual(bh.original_key(case['url'], bh.clean(case['url'])), case['sha256'])
+
     def test_cleaning_is_idempotent_so_a_removals_key_is_the_visits(self):
         options = CASES['options']
         for case in CASES['cases']:

@@ -101,9 +101,11 @@
 
   // One visited address: {url, host, search: {engine, q} | null, titled}, or {drop: reason} when it never leaves the
   // browser. titled: whether its title may go (title).
-  // options.exclusions: domains the person left out; options.machineHosts: the paired Machine's host.
+  // options.exclusions: domains the person left out; options.machineHosts: the paired Machine's host; options.rules: an
+  // earlier version of the key rules (machine/url_keys.py RULES; 1 gives a visit's deletion key, sync.js).
   function clean(raw, options) {
     const opts = options || {};
+    const rules = opts.rules || RULES;
     let url;
     try { url = new URL(String(raw || '')); } catch (e) { return {drop: 'unreadable'}; }
     if (url.protocol !== 'http:' && url.protocol !== 'https:') return {drop: 'scheme'};
@@ -122,7 +124,7 @@
       return TOKEN_PARAMS.includes(name) || name.endsWith('token') || name.endsWith('_key') || name.endsWith('password');
     })) return {drop: 'token'};
     const segments = url.pathname.split('/');
-    const stop = segments.findIndex(keyLike);
+    const stop = segments.findIndex(p => keyLike(p, rules));
     const path = stop < 0 ? url.pathname : segments.slice(0, stop).join('/') || '/';
     const origin = url.protocol + '//' + host + (url.port ? ':' + url.port : '');
     const base = origin + path;
@@ -131,7 +133,7 @@
       // trimmed after the cut too: cleaned again, an address gives itself (a removal's key is the visit's)
       const q = cut(String(url.searchParams.get('q') || '').split(/\s+/).filter(Boolean).join(' '), QUERY_MAX).replace(/ +$/, '');
       if (!q) return {drop: 'empty_search'};
-      if (q.split(' ').some(keyLike)) return {drop: 'token'};  // a key or code pasted into the search box
+      if (q.split(' ').some(w => keyLike(w, rules))) return {drop: 'token'};  // a key or code pasted into the search box
       return {url: base + '?' + encodeParams(allowed(url, engine.keep, q)), host, search: {engine: engine.name, q}, titled: false};
     }
     if (parts.some(p => p.split(/[^\p{L}\p{N}]+/u).some(w => ORIGIN_ROUTES.includes(w)))) return {url: origin + '/', host, search: null, titled: false};
@@ -152,16 +154,20 @@
   // A path part, a parameter's name or value, or a search word that is a key, as written or as it reads (decoded again
   // and again up to unescaped's limit, its case kept: %2D or %252D for a key's -). Every key check goes through it
   // (machine/url_keys.py key_like, the same test)
-  function keyLike(part) {
-    return tokenLike(part) || tokenLike(unescaped(part));
+  function keyLike(part, rules) {
+    const r = rules || RULES;
+    return tokenLike(part, r) || r >= 2 && tokenLike(unescaped(part), r);
   }
 
-  function tokenLike(part) {
+  // The key rules' version (machine/url_keys.py RULES): 2 added the base64url run check and the unescaped reading
+  const RULES = 2;
+
+  function tokenLike(part, rules) {
     const text = String(part || '');
     if (!text) return false;
     if (/^eyJ/.test(text) || /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(text)) return true;
     if (text.length >= 16 && /[=+]|%2B|%3D|%2F/i.test(text)) return true;
-    if (text.split(/[^A-Za-z0-9_-]+/).some(opaque)) return true;  // each base64url run, as in a key.pdf
+    if ((rules || RULES) >= 2 && text.split(/[^A-Za-z0-9_-]+/).some(opaque)) return true;  // each base64url run, as in a key.pdf
     return text.split(/[-_.~]/).some(p => p.length >= 32 || (p.length >= 16 && /\d/.test(p) && /[A-Za-z]/.test(p)) ||
       (p.length >= 12 && /^\d+$/.test(p)) || (p.length >= 12 && /^[0-9a-f]+$/i.test(p) && /\d/.test(p) && /[a-f]/i.test(p)) ||
       (p.length >= 20 && /[a-z]/.test(p) && /[A-Z]/.test(p.slice(1))));
@@ -190,7 +196,7 @@
     return ONE_TIME_CODE.test(words) ? '' : cut(words, TITLE_MAX);
   }
 
-  const api = {clean, title, cut, decoded, unescaped, keyLike, tokenLike, domainOf, underDomain, SENSITIVE_DOMAINS, TITLE_MAX};
+  const api = {clean, RULES, title, cut, decoded, unescaped, keyLike, tokenLike, domainOf, underDomain, SENSITIVE_DOMAINS, TITLE_MAX};
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.Sanitize = api;
 })(typeof self !== 'undefined' ? self : this);

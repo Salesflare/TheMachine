@@ -21,6 +21,14 @@ test('every shared case: kept as the Machine keeps it, or left out for the same 
   }
 });
 
+test('a visit’s deletion key is its address as key rules 1 cleaned it, the same on the Machine', () => {
+  for (const c of fixture.deletion_keys) assert.equal(Sanitize.clean(c.url, {rules: 1}).url, c.rules_1, c.url);
+  const crypto = require('node:crypto');
+  for (const c of fixture.deletion_keys) {
+    assert.equal(crypto.createHash('sha256').update('browser\n' + c.rules_1).digest('hex').slice(0, 32), c.sha256, c.url);
+  }
+});
+
 test('cleaning is idempotent: a kept address cleaned again gives itself, so a removal’s key is the visit’s', () => {
   for (const c of fixture.cases.filter(x => !x.drop)) {
     const once = Sanitize.clean(c.url, fixture.options);
