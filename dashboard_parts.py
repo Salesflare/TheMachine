@@ -102,7 +102,7 @@ LAZY = {
     'routines': ('routines-page.css', 'routines-page.js'),
     'inbox': ('inbox-view.css', 'inbox-view.js'),
     'ibsplit': ('inbox-split.css', 'inbox-split.js'),
-    'ibfresh': ('inbox-fresh.css', 'inbox-fresh.js'),  # the Inbox live: new messages merged in, Checked … with Check now  # the Inbox on a wide screen: the list and the open conversation side by side
+    'ibfresh': ('inbox-fresh.js',),  # the Inbox live: new messages merged in  # the Inbox on a wide screen: the list and the open conversation side by side
     'routinetodos': ('todos-cleanup.css', 'todos-cleanup.js', 'todos-routine-change.js', 'todos-facebook-birthdays.js'),
     'digest': ('todos-digest.css', 'todos-digest.js'),
     'secondhand': ('todos-secondhand.css', 'todos-secondhand.js'),

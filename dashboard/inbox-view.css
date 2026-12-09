@@ -1,5 +1,5 @@
 /*@lazy*/
-/* The Inbox (inbox-view.js): filters, then one row per conversation, like the Last check's rows */
+/* The Inbox (inbox-view.js): filters, one row per conversation */
 .ib-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 12px}
 .ib-channel{min-height:34px;border:0;border-radius:999px;background-color:var(--sunken);font-size:var(--fs-sm)}
 .ib-list{list-style:none;margin:0;padding:0}
@@ -15,5 +15,14 @@
 .ib-out>span{flex:1;min-width:0;overflow-wrap:anywhere}
 .ib-out b{font-weight:var(--fw-medium,600);color:var(--text)}
 .ib-out a{color:inherit}
-.ib-strong{color:var(--text)}
+.ib-out:is(.ib-todo,.ib-them){color:var(--text)}.ib-src .person-pic{display:none}
 @media (max-width:640px){.ib-who{max-width:55%}.ib-out{margin-left:0}}
+.ib-split .ib-item{padding:0;border:0;border-radius:10px}.ib-item.ib-sel{background:var(--sunken)}.ib-sel .ib-what{color:var(--text)}.ib-split .ib-item:hover{background:var(--c-hover)}
+.ib-split .ib-row{display:grid;grid-template-columns:40px 1fr auto;align-items:center;gap:2px 12px;padding:10px 12px}
+.ib-split .ib-src{grid-row:span 2;position:relative}
+.ib-split .ib-src .person-pic{display:grid;width:40px;height:40px}
+.ib-split .ib-src .icon{position:absolute;right:-4px;bottom:-4px;place-items:center;border-radius:50%;background:var(--bg)}
+.ib-split .ib-at{grid-area:1/3}.ib-split .ib-what{grid-column:2/4;font-size:var(--fs-sm);text-decoration:none!important}
+.ib-split .ib-out{min-height:0;margin:-6px 12px 0 64px;padding-bottom:10px}
+.ib-split .ib-out:is(.ib-answered,.ib-unchecked){display:none}
+.ib-split>#ib-bar{display:contents}.ib-split .ib-bar>.scope-filter{grid-area:2/1;justify-self:start;margin:0 12px 10px}.ib-split .ib-bar button{white-space:nowrap}.ib-split .ib-channel{grid-area:1/1;place-self:center end;margin-right:12px}

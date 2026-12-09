@@ -1,0 +1,108 @@
+import assert from 'node:assert/strict';
+import {spawnSync} from 'node:child_process';
+import {readFileSync} from 'node:fs';
+import {createServer} from 'node:http';
+import {fileURLToPath} from 'node:url';
+import {dashboardPage} from './dashboard-page.mjs';
+const {chromium}=await import('./browser.mjs');
+
+// The Inbox side by side (inbox-split.js) is an app view as tall as the window: the page itself never scrolls and has
+// no bar of its own, no footer under it, the title stays in view; only the list and the open conversation scroll, each
+// in its pane. Moving between a short chat, a long chat and a long email thread (by tap and by key) keeps it so. A phone
+// keeps the page as it was: the list, the footer under it, a tap opens the pushed screen.
+// Answers come from the real handlers (tests/test_message_reply.py dump_channels, made-up messages), the threads made
+// longer here; a stand-in server, so nothing is ever sent. INBOX_SPLIT_SHOTS=dir saves screenshots.
+const root=new URL('../',import.meta.url);
+const py=`import sys,tempfile
+sys.path[:0]=['.','tests']
+import test_message_reply as r
+with tempfile.TemporaryDirectory() as folder:
+    print(r.dump_channels(folder))`;
+const run=spawnSync(process.env.PYTHON||(process.platform==='win32'?'python':'python3'),['-c',py],{cwd:fileURLToPath(root),encoding:'utf8'});
+assert.equal(run.status,0,run.stderr);
+const data=JSON.parse(run.stdout),rows=data.inbox.items,NOW=Date.parse('2026-12-08T15:00:00Z');
+const mail=rows.findIndex(r=>r.channel==='email'),wa=rows.findIndex(r=>r.channel==='whatsapp'),li=rows.findIndex(r=>r.channel==='linkedin');
+assert.ok(mail>=0&&wa>=0&&li>=0);
+// a long email thread and a long chat; the WhatsApp one stays two lines
+const para='The venue moved the load-in to the morning, so the booth has to be up by nine. '.repeat(6);
+const at=(i,base)=>new Date(Date.parse(base)-(41-i)*60000).toISOString().replace('.000Z','+00:00');
+{const a=data.originals[`event=${rows[mail].id}`].around,first=a.before[0];
+ a.before=Array.from({length:30},(_,i)=>({...first,event_id:1000+i,key:`long${i}@x.example`,occurred_at:at(i,first.occurred_at),body:`${i+1}. ${para}`}))}
+{const o=data.originals[`event=${rows[li].id}`],first=o.originals[0];
+ o.around={event_id:first.event_id,earlier:false,after:[],before:Array.from({length:40},(_,i)=>({...first,event_id:2000+i,key:`li${i}`,from:i%2?'You':rows[li].who,occurred_at:at(i,first.occurred_at),body:`Line ${i+1}: when works for a call about the booth?`}))}}
+const state={suggestions:[],promises:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],inbox:true,
+ review_health:{},review_runs:[],review_live:{runs:[]},connectors:[],check:{},fleet:{on:false,fleets:[]},
+ locale:{locale:'en-US',region:'US',language:'en',language_set:true,clock:'24',hour12:false,auto_hour12:false,date_locale:'en-US',languages:{en:'English'},saveable:true}};
+const dashboard=await dashboardPage(),shots=process.env.INBOX_SPLIT_SHOTS,posted=[];
+const server=createServer((req,res)=>{const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
+ if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
+ if(url.pathname==='/api/status'){res.end(JSON.stringify(state));return}
+ if(url.pathname==='/api/inbox'){res.end(JSON.stringify(['','0'].includes(url.searchParams.get('cursor')||'')?data.inbox:{items:[],next:null}));return}
+ if(url.pathname==='/api/originals'){const a=data.originals[`event=${url.searchParams.get('event')}`];
+  if(!a||url.searchParams.has('before')){res.statusCode=404;res.end('{"error":"Original not available"}');return}res.end(JSON.stringify(a));return}
+ if(url.pathname==='/api/email'){res.end('{"html":""}');return}
+ if(req.method==='POST'&&url.pathname==='/api/action'){let s='';req.on('data',c=>s+=c);req.on('end',()=>{let b={};try{b=JSON.parse(s)}catch{}
+  const a=b.action==='message_reply'&&!b.args?.draft&&data.reply[b.args?.event];  // the window only: nothing is sent here
+  if(!a){res.statusCode=400;res.end('{"error":"Not in this test"}');return}res.end(JSON.stringify(a))});return}
+ if(req.method==='POST')posted.push(url.pathname);
+ const mark=url.pathname.match(/^\/brand\/logos\/mono\/([a-z0-9_-]+)\.svg$/);
+ if(mark){try{res.setHeader('Content-Type','image/svg+xml');res.end(readFileSync(new URL(`../dashboard/logos/mono/${mark[1]}.svg`,import.meta.url)))}catch{res.statusCode=404;res.end()}return}
+ if(url.pathname.startsWith('/brand/')){res.statusCode=404;res.end();return}
+ res.end(url.pathname==='/api/events'?'[]':'{}')});
+await new Promise(r=>server.listen(0,'127.0.0.1',r));
+const errors=[];let browser;
+try{
+ browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
+ const sizes=shots?[[1440,900,'light'],[1440,900,'dark'],[2000,1080,'light'],[2000,1080,'dark'],[390,844,'light'],[390,844,'dark']]:[[1440,900,'light'],[2000,1080,'dark'],[390,844,'light']];
+ for(const [width,height,scheme] of sizes){
+  const context=await browser.newContext({viewport:{width,height},colorScheme:scheme,locale:'en-US',timezoneId:'UTC'});
+  await context.clock.install({time:NOW});
+  await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
+  const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
+  const list=page.locator('#ib-list .ib-item'),win=page.locator('#send-dialog');
+  const shot=async name=>{if(shots)await page.screenshot({path:`${shots}/${name}-${width}x${height}-${scheme}.png`})};
+  await page.goto(`http://127.0.0.1:${server.address().port}/`);
+  await page.waitForFunction(()=>typeof state!=='undefined'&&state&&!document.querySelector('#tab-inbox').hidden);
+  await page.evaluate(()=>document.querySelector('#tab-inbox').click());
+  await page.waitForFunction(n=>document.querySelectorAll('#ib-list .ib-item').length===n,rows.length,{timeout:8000});
+  if(width<900){  // a phone: the page as before, the footer under the list, a tap opens the pushed screen
+   assert.ok(await page.evaluate(()=>!document.querySelector('#conversations.ib-split')&&!document.documentElement.classList.contains('ib-wide')));
+   assert.ok(await page.locator('.site-footer').isVisible(),'the footer stays on a phone');await shot('page-phone-list');
+   await list.nth(wa).locator('[data-ib-reply]').click();
+   await page.waitForFunction(()=>{const d=document.querySelector('#send-dialog');return d.open&&!d.closest('#ib-pane')&&document.querySelector('#send-ctx')});
+   await shot('page-phone-open');await context.close();continue}
+  await page.waitForFunction(()=>document.querySelector('#conversations.ib-split'));
+  // the page is the window: nothing to scroll, no footer, the title in view, each pane scrolling by itself
+  const still=async why=>{await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+   const m=await page.evaluate(()=>{const s=document.scrollingElement,f=document.querySelector('.site-footer'),h=document.querySelector('#ib-head');
+    return {top:s.scrollTop,y:scrollY,tall:s.scrollHeight,inner:innerHeight,footer:!!f&&!!f.offsetParent,title:h.getBoundingClientRect().top,pane:document.querySelector('#ib-pane').getBoundingClientRect().bottom}});
+   assert.ok(m.top===0&&m.y===0,`${why}: the page scrolled ${JSON.stringify(m)}`);
+   assert.ok(m.tall<=m.inner,`${why}: the page is taller than the window ${JSON.stringify(m)}`);
+   assert.ok(!m.footer,`${why}: no footer under the Inbox`);
+   assert.ok(m.title>=0,`${why}: the title in view ${JSON.stringify(m)}`);
+   assert.ok(m.pane<=m.inner&&m.pane>m.inner-60,`${why}: the pane down to the window's edge ${JSON.stringify(m)}`)};
+  await still('empty');await shot('page-empty');
+  const shown=i=>page.waitForFunction(id=>{const d=document.querySelector('#ib-pane>#send-dialog');return d?.open&&document.querySelector('#send-ctx')&&location.hash==='#conversations/'+id},rows[i].id);
+  const tap=async(i,why)=>{await list.nth(i).locator('.ib-row').click();await shown(i);await still(why)};
+  await tap(wa,'a short chat');await shot('page-chat');
+  await tap(mail,'a long email thread');await win.locator('#send-thread .reply-last').waitFor();await still('the thread drawn');
+  assert.ok(await win.evaluate(d=>{const s=[d,...d.querySelectorAll('*')].find(x=>x.scrollHeight>x.clientHeight+40&&/auto|scroll/.test(getComputedStyle(x).overflowY));return !!s}),'the thread scrolls in its pane');
+  await shot('page-email');
+  await win.locator('#send-thread [data-reply]').last().click();await win.locator('.mail-more').waitFor();await still('the email reply box');
+  await tap(li,'a long chat');await tap(wa,'back to the short chat');await tap(mail,'the email again');await tap(0,'the top one');
+  // the last row, from the list scrolled down, and the keys walking the whole list
+  await page.evaluate(()=>{const l=document.querySelector('#ib-list');l.scrollTop=l.scrollHeight});
+  await tap(rows.length-1,'the last row');
+  await list.nth(0).locator('.ib-row').focus();
+  for(let i=1;i<rows.length;i++){await page.keyboard.press('ArrowDown');await shown(i);await still(`key to row ${i}`)}
+  await page.keyboard.press('Enter');await still('Enter: the box');
+  await page.mouse.move(width/2,height/2);await page.mouse.wheel(0,2000);await still('a wheel over the pane');
+  // a banner coming in above: the split moves down and gets shorter, the page still the window
+  await page.evaluate(()=>{const b=document.querySelector('#limit-banner');b.textContent='A banner over the page';b.hidden=false});
+  await page.waitForFunction(()=>document.querySelector('#ib-pane').getBoundingClientRect().bottom<=innerHeight);await still('a banner above');
+  await shot('page-keys');
+  await context.close();
+ }
+ assert.deepEqual(errors,[]);assert.deepEqual(posted,[],'opening a conversation changes nothing');
+ console.log('inbox split page dashboard ok');
+}finally{await browser?.close();server.close()}

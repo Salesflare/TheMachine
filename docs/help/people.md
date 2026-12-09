@@ -44,7 +44,7 @@ Your timelines are yours: the team's Graph shows only what your sharing rules al
 
 Click a message to read it. A chat you can answer opens as the chat itself, from the timeline, Search or the Inbox, with the box to type in at the bottom. A chat reply goes to the same chat on LinkedIn, WhatsApp, Slack and the like. An email you can answer opens as its thread, with **Reply** and **Reply all** under the newest message, and the reply goes in that thread with **To** and **Subject** filled in.
 
-In the Inbox, click or tap a row, or press Enter on it, to open it the same way.
+In the Inbox, click or tap a row, or press Enter on it, to open it the same way. On a wide screen the list stays on the left and the conversation opens beside it, and Up and Down move between conversations.
 
 A chat looks like a chat app. At the top are the person's photo or initials with the app's icon, their name, and the app under it. The conversation fills the screen, newest at the bottom; scroll up for older messages. Type in the field at the bottom. Press Enter or the round send button to send, or Shift+Enter for a new line. On a phone, Enter adds a new line, and the keyboard opens only when you tap the field.
 
