@@ -273,19 +273,33 @@ def ensure(db):
 
 class Hidden:
     """What one build leaves out: {identifier: [name, why, mails, last_at, strength]}, the latest mail's name and
-    reason. The strength fades like a person's (half_life days), and one faded below floor would be nobody anyway."""
+    reason. The strength adds up per day and fades like a person's, and one faded below floor would be nobody anyway.
+    day_of(at): the owner's day; units(weight): whole units; faded({day: units}): the faded total (machine/graph/units.py)."""
 
-    def __init__(self, now, half_life, floor):
-        self.now, self.half_life, self.floor, self.found = now, half_life, floor, {}
+    def __init__(self, floor, day_of, units, faded):
+        self.floor, self.day_of, self.units, self.faded, self.found = floor, day_of, units, faded, {}
+        self.days, self.latest, self.named = {}, {}, {}
 
     def add(self, found, why, at):
         """found: the mail's touches, its sender first. Returns the rest."""
-        row = self.found.setdefault(found[0][0], [found[0][1], why, 0, '', 0.0])
+        sender, name, when = found[0][0], found[0][1] or '', at.isoformat()
+        row = self.found.setdefault(sender, [name, why, 0, '', 0.0])
         row[2] += 1
-        row[4] += found[0][2] * 0.5 ** (max(0.0, (self.now - at).total_seconds() / 86400) / self.half_life)
-        if at.isoformat() >= row[3]:
-            row[0], row[1], row[3] = found[0][1] or row[0], why, at.isoformat()
+        days, day = self.days.setdefault(sender, {}), self.day_of(at)
+        days[day] = days.get(day, 0) + self.units(found[0][2])
+        # The latest mail's reason, and the latest name any mail gave: at the same time, the same one in any order
+        self.latest[sender] = max(self.latest.get(sender, ('',)), (when, why))
+        if name:
+            self.named[sender] = max(self.named.get(sender, ('',)), (when, name))
+        row[1], row[3] = self.latest[sender][1], self.latest[sender][0]
+        row[0] = self.named[sender][1] if sender in self.named else row[0]
         return found[1:]
+
+    def settle(self):
+        """The strengths, once every mail is in."""
+        for identifier, days in self.days.items():
+            self.found[identifier][4] = self.faded(days)
+        self.days, self.latest, self.named = {}, {}, {}
 
     def publish(self, db, nodes):
         """Keep the list of the ones nobody's a person by: another mail (or the owner) may have made them one anyway."""
