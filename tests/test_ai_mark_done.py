@@ -312,7 +312,9 @@ class MarkDone(Base):
     def test_its_row_is_never_the_owners_own(self):
         """decide_action takes the AI's id only from code: a request can't pass it, and it closes nothing else."""
         with self.assertRaises(ValueError):
-            self.app.decide_action('decide', {'suggestion_id': self.work_card, 'choice': 'reject', 'decision_id': 'x'}, ai='aic_1')
+            self.app.decide_action('decide', {'suggestion_id': self.work_card, 'choice': 'accept', 'decision_id': 'x'}, ai='aic_1')
+        with self.assertRaises(ValueError):  # Do it, a chat note or Reopen stay the owner's (snooze and reject: test_ai_todo_changes)
+            self.app.decide_action('decide', {'suggestion_id': self.work_card, 'choice': 'other', 'feedback': 'go', 'decision_id': 'y'}, ai='aic_1')
         with self.assertRaises(ValueError):  # not from the owner's dashboard or Telegram: refused, as before
             self.app.action('decide', {'suggestion_id': self.work_card, 'choice': 'complete', 'decision_id': 'ai-done:x', 'ai': 'aic_1'})
         self.assertEqual(self.status(self.work_card), 'pending')

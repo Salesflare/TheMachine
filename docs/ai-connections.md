@@ -164,6 +164,9 @@ who changed a record outlives the 90 days of Undo.
 | `create_todo` | Read & edit | A new to-do with the AI's text, marked as coming from that AI |
 | `create_draft` | Read & edit | A new to-do with an email draft (to, subject, text) from one of the owner's mail accounts, waiting for the owner's Send |
 | `mark_done` | Read & edit | The owner's own Mark done on one open to-do (`id` from `list_todos` or `get_todo`, an optional `note` up to 300 characters), through the dashboard's decision path (`App.decide_action`) with the AI's own source (`ai:<connection id>`, actor and surface `connected_ai` in [decisions](intelligence.md)): the to-do goes to Done and its chat says "Marked done from <AI name>", with the note. Only a to-do `list_todos` would show this connection (its area, not prepared ahead), still open, not mid-run (preparing, or a step, run or agent job working on it: `action_runs.active_work`) and with no Send later waiting (`send_later.waiting`; refused: "has a scheduled send, open it in the app"), all checked in the decision's own transaction, with the connection's grant read again there (`ai_access.held`: its token or key, level and area as they are now). Everything after is the app's Mark done: a shared task page shows it done (`task_pages.card_closed`) and the Fleet sees it done (handoffs, shared done lines), as for the owner's own Mark done. Applies at once, Messages on or off: it is no Graph change, and **Undo** in Activity reverses it as the app's Undo does (Undo within 5 minutes, else Reopen), refused once anything moved the to-do since (its `todo_moves` row is no longer the last). It doesn't take back what a shared task page or the Fleet already saw, as the app's Undo doesn't. Not read-only and not destructive (`idempotentHint` true), so clients ask the owner to confirm each call. The AI's description tells it to ask the owner which to-do when more than one could be meant. Being the AI's row, never the owner's tap, nothing learns from its note as the owner's words (team votes read it without the note); the completion itself counts as the owner's, who asked for it in their AI. Its Activity line and Undo go in the completion's own transaction (`ai_app.ai_done_line`); a retry on a to-do still in Done returns “That to-do is done already” |
+| `snooze_todo` | Read & edit | The owner's own Snooze on one open to-do (`id`; `until`: a date, that morning, or a local date and time; or `option`: 2h, tomorrow, 3d, 1w; tomorrow when neither), through the same path and checks as `mark_done` (`ai_app.ai_decide`, choice snooze, the app's own `snooze_time`: a future time within a year, work to-dos back on a work day). Its chat says "Snoozed from <AI name>". **Undo** in Activity brings it back on the list as Unsnooze does, or back to the snooze it had before while that time is still ahead. Not destructive and not idempotent (2h again is a later time) |
+| `dismiss_todo` | Read & edit | The owner's own Not needed on one open to-do (`id`, an optional `reason` up to 300 characters), through the same path and checks as `mark_done` (choice reject; a reason that says the owner did it already makes it Done, as on the dashboard). Its chat says "Marked not needed from <AI name>", with the reason. **Undo** in Activity is the app's own Undo, for its 5 minutes; after that it says to write in the to-do's chat, the owner's own way back for a dismissed to-do. A dismissed to-do is gone for the AI, as in `list_todos`. Destructive (`destructiveHint`), so clients confirm each call. The learning loop reads only the owner's own Not needed, never this one |
+| `rename_todo` | Read & edit | The owner's own Rename on one to-do (`id`, `title` up to 200 characters), through `rename_in` (`Store.rename_card`'s path) with the AI's source: the title is kept as the owner's and the generated one waits in `title_suggested`. Its chat says "Renamed in <AI name>". **Undo** in Activity puts the title back while it is still the one the AI gave. Destructive (it overwrites the title) and idempotent |
 | `save_fact` | Read & edit | A fact about a person or organization (`id`, `text`, `kind`: fact, preference, commitment or event, optional `until`), through `Store.remember_fact`, source "AI: <name>" |
 | `update_record` | Read & edit | Details (`details`: a person's title, location, linkedin_url, notes; an organization's own fields), the owner's own fields by name (`fields`) and tags (`add_tags`, `remove_tags`), through the dashboard's own paths (`graph.person_edit`/`org_edit`, `crm_fields.set_value`/`tag`) |
 | `add_summary_line` | Read & edit | A line on a person's summary (`id`, `text`), shown "AI: <name>" (`person_summary.add_line`) |
@@ -181,14 +184,16 @@ who changed a record outlives the 90 days of Undo.
 Every tool is listed to every connection. A tool above the connection's level is refused with what to change and where,
 and the refusal is logged. The AI can't raise its own level.
 
-**Never.** No send, no Do it, no calendar write; of existing to-dos only Mark done, with Undo. In the Graph never a merge, a delete, a
+**Never.** No send, no Do it, no chat note, no Reopen, no move between Work and Personal, no calendar write; of existing
+to-dos only Mark done, Snooze, Not needed and Rename, each with Undo. In the Graph never a merge, a delete, a
 name, an organization or role, a Work or Personal side, sharing or an owner: those tools don't exist and
 `update_record` refuses those keys.
 
 **To-dos from an AI** are marked reviewed, like a Fleet request (`App.fleet_card`): no review or preparation reads them
 by themselves, and the owner sees "From Claude" on them. A draft goes out only when the owner taps Send.
 
-**Limits.** At most 20 new to-dos, 20 to-dos marked done, and 50 Graph changes and learnings a day per connection, and 10
+**Limits.** At most 20 new to-dos, 20 to-dos marked done, 20 each snoozed, marked not needed and renamed (`TODO_CHANGES`, each
+its own count), and 50 Graph changes and learnings a day per connection, and 10
 recipients on a draft.
 
 **Arguments** are checked against the tool's schema before it runs (`ai_access.check_args`). One it doesn't take, one
@@ -447,7 +452,9 @@ fact, the record's edits (`graph.edits_state`), its field values and tags (`crm_
   change, kept in `ai_writes` the same way) is reopened as the app's Undo does it (its 5-minute Undo, else
   Reopen), only while its move into Done (the `todo_moves` row kept with it) is still the to-do's last move, checked
   in the same transaction as the decision. Activity uses the store's Undo eligibility check to choose Undo or Reopen.
-  Like the app's Undo, it doesn't take back what a shared task page or the Fleet already saw.
+  Like the app's Undo, it doesn't take back what a shared task page or the Fleet already saw. A snooze (`snooze_todo`)
+  and a Not needed (`dismiss_todo`) are undone the same way, bound to their own move: Unsnooze or the earlier snooze,
+  and the app's 5-minute Undo. A rename (`rename_todo`) gets its title back while nobody renamed it since.
 - **Refused and logged:** a change the area doesn't reach (a Personal person for a Work connection, a teammate's record,
   the owner), and any write from a Read connection.
 - **Area.** What an AI saves is in its area: Work or Personal, and with both the record's (a person's side, else Work). A

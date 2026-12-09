@@ -2158,7 +2158,7 @@ row says:
 - **Who** (`actor`): `owner`; `machine-rule` when a fixed rule did it (a to-do that woke, a send that went, a sign-in
   that worked); `machine-model` when it follows what a model wrote or judged (it looked done, a run read your words as
   asking for it); `machine` when it was The Machine and the row does not say which; `teammate` for an answer that came
-  through a Work Fleet; `ai:<connection>` for a connected AI (its Mark done, `mark_done`); `unknown`.
+  through a Work Fleet; `ai:<connection>` for a connected AI (its Mark done, Snooze, Not needed or Rename: `mark_done`, `snooze_todo`, `dismiss_todo`, `rename_todo`); `unknown`.
 - **Where** (`surface`): `dashboard`, `phone_app`, `desktop_app`, `notification`, `telegram`, `talk`, `chat`, `fleet`,
   `connected_ai`, `automatic` or `unknown`. The dashboard page says which app it ran in when its User-Agent tells.
 - **Which version** (`on_revision`): the revision of the to-do in [the proposal log](#the-proposal-log) that was on

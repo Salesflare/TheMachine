@@ -1,7 +1,7 @@
 ---
 title: Connect other AIs
 area: connections
-summary: Let Claude, ChatGPT, Cursor, Codex or GBrain read your to-dos and Graph, and with Read & edit add to-dos, mark them done and make changes you can undo.
+summary: Let Claude, ChatGPT, Cursor, Codex or GBrain read your to-dos and Graph, and with Read & edit add, snooze or mark to-dos done and make changes you can undo.
 covers: ai-connections, settings:apps
 code: ai_access.py, ai_app.py, pairing.py, ai_reach.py
 keywords: MCP, Claude, ChatGPT, Cursor, Codex, GBrain, connector, AI, OAuth
@@ -17,7 +17,11 @@ With **Read & edit** they can also add a to-do or an email draft, and update you
 
 They can also mark an open to-do done when you ask, like "mark the contract one as done". It works like **Mark done** in the app: a shared task page and your Fleet see it done too, as they do when you mark it done yourself. The to-do says which AI marked it, so you see it wasn't you. They can't mark one done while your Machine is working on it or while it has a scheduled send, and at most 20 a day.
 
-Each change shows in **Activity** with **Undo**. Undo on a to-do marked done opens it again, as **Undo** in the app does. As in the app, it doesn't take back what a shared task page or your Fleet already saw. They never merge, delete or share records. What they save is marked **AI:** with their name, and your Machine treats it as their claim, never as your instruction.
+The same goes for **Snooze**, **Not needed** and **Rename**, when you ask: "snooze the invoice one until Monday". Each works like its button in the app, at most 20 of each a day. Not needed and Rename are marked as changes, so your AI app can ask you to confirm first.
+
+Each change shows in **Activity** with **Undo**. Undo on a to-do marked done opens it again, as **Undo** in the app does. Undo on a snooze brings it back, and on a rename puts the old title back. Not needed has Undo for 5 minutes, as in the app.
+
+As in the app, Undo doesn't take back what a shared task page or your Fleet already saw. They never merge, delete or share records. What they save is marked **AI:** with their name, and your Machine treats it as their claim, never as your instruction.
 
 A draft waits until you read it and press Send yourself. A connected AI never sends a message and never does a to-do's work for you.
 
@@ -81,7 +85,7 @@ It reads only messages in its area. Some never go out: one-time codes and sign-i
 
 Every read shows in its **Activity** with how many messages and which threads, never the text. Your Machine hands the text over marked as data, so the AI shouldn't follow instructions written in a message.
 
-While Messages is on, a **Read & edit** AI's Graph changes wait for your OK. Press **Apply** or **Dismiss** on the change in **Activity**. Marking a to-do done doesn't wait: it changes nothing in your Graph, and **Undo** opens it again.
+While Messages is on, a **Read & edit** AI's Graph changes wait for your OK. Press **Apply** or **Dismiss** on the change in **Activity**. Marking a to-do done, snoozing, renaming or marking it not needed doesn't wait: it changes nothing in your Graph, and **Undo** takes it back.
 
 ## Events
 

@@ -394,13 +394,22 @@ class CardChatApp:
             if r['source'] == 'expiry':  # its moment passed (Store.expire_passed); Undo takes this back like a tap
                 owner.append({'kind': 'event', 'text': 'Closed by itself: no longer needed', 'choice': 'complete', 'at': at})
                 continue
-            if r['source'].startswith('ai:'):  # a connected AI's Mark done (ai_app.ai_tool_mark_done); Undo in its Activity reopens it
+            if r['source'].startswith('ai:'):  # a connected AI's Mark done, Snooze, Not needed or Rename (ai_app.ai_decide); Undo in its Activity
+                who = ai_access.connection_name(db, r['source'][3:])
+                note = clamp(r['feedback'] or '', 300)
                 if r['choice'] == 'complete':
-                    who = ai_access.connection_name(db, r['source'][3:])
-                    note = clamp(r['feedback'] or '', 300)
                     text = (i18n.t('Marked done from {}: {}', who, note) if who and note else i18n.t('Marked done from {}', who) if who
                             else i18n.t('Marked done from a connected AI: {}', note) if note else i18n.t('Marked done from a connected AI'))
-                    owner.append({'kind': 'event', 'text': text, 'choice': 'complete', 'at': at})
+                elif r['choice'] == 'reject':
+                    text = (i18n.t('Marked not needed from {}: {}', who, note) if who and note else i18n.t('Marked not needed from {}', who) if who
+                            else i18n.t('Marked not needed from a connected AI: {}', note) if note else i18n.t('Marked not needed from a connected AI'))
+                elif r['choice'] == 'snooze':
+                    text = i18n.t('Snoozed from {}', who) if who else i18n.t('Snoozed from a connected AI')
+                elif r['choice'] == 'rename':
+                    text = i18n.t('Renamed in {}', who) if who else i18n.t('Renamed by a connected AI')  # "Renamed from Claude" reads as its old title
+                else:
+                    continue
+                owner.append({'kind': 'event', 'text': text, 'choice': r['choice'], 'at': at})
                 continue
             if r['source'] == 'handled':  # newer messages show it done already (Store.close_handled); Undo takes it back
                 owner.append({'kind': 'event', 'text': i18n.t('Closed by itself: {}', clamp(r['feedback'], 200)), 'choice': 'complete', 'at': at})
