@@ -58,20 +58,30 @@ data.reply[rows[wa].id].node='p:cleo';
 {const r=data.reply[rows[mail].id];r.people={...r.people,cc:['Theo Park <theo@north.example>','Ann Other <ann@else.example>']};r.group=[...r.group,'Ann'];
  r.nodes={'mila@north.example':{node:'p:mila',pic:PIC},'theo@north.example':{node:'p:theo'}};
  const o=data.originals[`event=${rows[mail].id}`].originals[0];o.body=[o.body,...Array.from({length:40},(_,i)=>`${i+1}. ${para.slice(0,160)}`)].join('\n\n')}
-// Conversation info (message_info): the email's people with their role, its organization, project and to-dos (two open,
-// one done); the chat's person alone, so it shows People only. An email's people are the ones on it, each with their
-// address, the Graph's page for the ones it has. The group's: the real handler's (dump_channels)
+// Conversation info (message_info): the email's people with their role, its organization, project, files and to-dos
+// (two open, one done); the chat's person (its top, so no People), their number, to-dos, photos, links and the
+// organizations the Graph has for them (one named as they are: their own domain). An email's people are the ones on it,
+// each with their address, the Graph's page for the ones it has. The group's: the real handler's (dump_channels)
+const IMG='data:image/png;base64,'+readFileSync(new URL('../brand/avatar-blink.png',import.meta.url)).toString('base64');
 data.info={...data.info,[rows[mail].id]:{people:[{id:'p:mila',name:'Mila Under',role:'Head of ops',org:{id:'o:north',name:'North'},photo:PIC,addr:'mila@north.example'},
   {id:'p:theo',name:'Theo Park',role:null,addr:'theo@north.example'},{name:'Ann Other',addr:'ann@else.example'}],
- orgs:[{id:'o:north',name:'North'}],projects:[{id:'project:7',name:'Pilot rollout'}],
+ orgs:[{id:'o:north',name:'North',domain:'north.example'}],projects:[{id:'project:7',name:'Pilot rollout'}],
+ files:['Pilot plan.pdf','Budget.xlsx','Kickoff notes.docx','Floor plan.png'].map(name=>({name,type:'',event:rows[mail].id})),
  todos:[{id:'a'.repeat(16),title:'Send the pilot plan'},{id:'b'.repeat(16),title:'Book the kickoff'},{id:'c'.repeat(16),title:'Share the contract',done:true}]},
- [rows[wa].id]:{people:[{id:'p:cleo',name:'Cleo Ortiz',role:'Friend',photo:PIC}]}};
-const CHAT_INFO=[['People',['#graph/p%3Acleo','Cleo Ortiz','Friend']]],
- EMAIL_INFO=[['To-dos',[`#card=${'a'.repeat(16)}`,'Send the pilot plan',''],[`#card=${'b'.repeat(16)}`,'Book the kickoff','']],
+ [rows[wa].id]:{head:{line:'+15550100123'},people:[{id:'p:cleo',name:'Cleo Ortiz',role:'Friend',photo:PIC,org:{id:'org:cleo.example',name:'Cleo Ortiz'}}],
+  orgs:[{id:'org:cleo.example',name:'Cleo Ortiz',domain:'cleo.example'},{id:'o:north',name:'North',domain:'north.example'}],
+  todos:[{id:'d'.repeat(16),title:'Pick up the desk lamp'},{id:'e'.repeat(16),title:'Send the photos back',done:true}],
+  media:Array.from({length:8},(_,i)=>({id:'',src:IMG,alt:`Photo ${i+1}`})),links:['https://shop.example/p/oak-desk-lamp-with-dimmer/930','https://news.example/story']}};
+// each info as it reads: its top (name, the line under it, its buttons), then each part's heading and rows shown
+const CHAT_INFO=[['top','Cleo Ortiz','+15550100123 · WhatsApp','Profile','New to-do'],['To-dos',[`#card=${'d'.repeat(16)}`,'Pick up the desk lamp','']],
+  ['Media, links and files',['https://shop.example/p/oak-desk-lamp-with-dimmer/930','Oak desk lamp with dimmer','shop.example'],['https://news.example/story','news.example/story','news.example']],
+  ['Organizations',['#graph/org%3Acleo.example','Cleo Ortiz','cleo.example'],['#graph/o%3Anorth','North','north.example']]],
+ EMAIL_INFO=[['top','Mila, Theo, Ann','3 people · Email','New to-do'],['To-dos',[`#card=${'a'.repeat(16)}`,'Send the pilot plan',''],[`#card=${'b'.repeat(16)}`,'Book the kickoff','']],
+  ['Media, links and files',[null,'Pilot plan.pdf','PDF'],[null,'Budget.xlsx','XLSX'],[null,'Kickoff notes.docx','DOCX']],
   ['People',['#graph/p%3Amila','Mila Under','Head of ops · North'],['#graph/p%3Atheo','Theo Park','theo@north.example'],[null,'Ann Other','ann@else.example']],
-  ['Organizations',['#graph/o%3Anorth','North','']],['Projects',['#graph/project%3A7','Pilot rollout','']]],
+  ['Organizations',['#graph/o%3Anorth','North','north.example']],['Projects',['#graph/project%3A7','Pilot rollout','']]],
  // everyone seen writing in the group, newest first, never the owner: the one the Graph has a link, the other by name
- GROUP_INFO=[['People',['#graph/p%3Amira','Mira Stone','Designer'],[null,'Owen Hart','']]];
+ GROUP_INFO=[['top','Booth crew','WhatsApp','New to-do'],['People',['#graph/p%3Amira','Mira Stone','Designer'],[null,'Owen Hart','']]];
 const graphNode=id=>({id,kind:'person',name:NODES[id],strength:2,last_at:'2026-12-08T14:00:00Z',signals:3,ids:[],side:'work',side_by:'messages',edited:[],emails:[],phones:[],profile:{},links:[],recent:[],around:[],open:{}});
 const state={suggestions:[],promises:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],inbox:true,
  review_health:{},review_runs:[],review_live:{runs:[]},connectors:[],check:{},fleet:{on:false,fleets:[]},
@@ -141,14 +151,19 @@ try{
      return {open:c?.open,busy:c?.querySelector('.ci-body')?.ariaBusy,hash:location.hash,state:history.state,window:document.querySelector('#send-dialog')?.open}});
     throw new Error(`${name}'s info never loaded: ${JSON.stringify(s)} errors ${JSON.stringify([...errors,...logged.slice(-10)])}`,{cause:e})});
    await page.waitForFunction(()=>!document.getAnimations().some(a=>a.playState==='running'));
-   assert.deepEqual(await d.evaluate(d=>[...d.querySelectorAll('section')].map(s=>[s.querySelector('h3').textContent,...[...s.querySelectorAll('.ci-row')].filter(x=>x.checkVisibility()).map(x=>[x.getAttribute('href'),x.querySelector('b').textContent,x.querySelector('small')?.textContent??''])])),want,`${name}'s info`);
-   const g=await d.evaluate(d=>{const r=e=>e.getBoundingClientRect(),P=r(d),mid=e=>(r(e).top+r(e).bottom)/2,cx=e=>(r(e).left+r(e).right)/2,pics=[...d.querySelectorAll('.ci-row:not(.ci-todo)>.person-pic')],
-     ring=[...d.querySelectorAll('.ci-todo')].filter(x=>x.checkVisibility()).map(x=>{const b=getComputedStyle(x,'::before'),l=r(x).left+parseFloat(x.style.paddingLeft||getComputedStyle(x).paddingLeft)+parseFloat(b.marginLeft);return l+parseFloat(b.width)/2});
+   assert.deepEqual(await d.evaluate(d=>[...[d.querySelector('.ci-top')].filter(Boolean).map(top=>['top',top.querySelector('b').textContent,top.querySelector('small').textContent,
+    ...[...d.querySelectorAll('.ci-acts>*')].map(a=>a.textContent)]),...[...d.querySelectorAll('section')].map(s=>[s.querySelector('h3').textContent,...[...s.querySelectorAll('.ci-row')].filter(x=>x.checkVisibility()).map(x=>[x.getAttribute('href'),x.querySelector('b').textContent,x.querySelector('small')?.textContent??''])])]),want,`${name}'s info`);
+   // one grid: each row's picture, circle or icon in one column on its text's middle, the text in one column after it,
+   // the headings, Show done and See all's words and the photos on those columns, the top centered
+   const g=await d.evaluate(d=>{const r=e=>e.getBoundingClientRect(),P=r(d),mid=e=>(r(e).top+r(e).bottom)/2,cx=e=>(r(e).left+r(e).right)/2,pad=(e,k)=>parseFloat(getComputedStyle(e)[k]),
+     seen=[...d.querySelectorAll('.ci-row')].filter(x=>x.checkVisibility()),pics=seen.map(x=>x.firstElementChild),texts=seen.map(x=>x.lastElementChild),top=d.querySelector('.ci-top'),grid=d.querySelector('.ci-media');
     return {left:P.left,right:innerWidth-P.right,top:P.top,bottom:innerHeight-P.bottom,width:P.width,
-     rows:pics.map(p=>mid(p)-mid(p.nextElementSibling)),names:[...d.querySelectorAll('.ci-row b')].filter(b=>b.checkVisibility()).map(b=>r(b).left-r(pics[0].nextElementSibling).left),col:[...d.querySelectorAll('h3')].map(h=>r(h).left-r(pics[0]).left),inset:r(pics[0]).left-P.left,
-     rings:ring.map(x=>x-cx(pics[0])),close:mid(d.querySelector('.snooze-heading>button'))-mid(d.querySelector('h2'))}});
+     rows:pics.map((p,i)=>mid(p)-mid(texts[i])),names:texts.map(e=>r(e).left-r(texts[0]).left),cols:pics.map(e=>cx(e)-cx(pics[0])),col:[...d.querySelectorAll('h3')].map(h=>r(h).left-r(pics[0]).left),inset:r(pics[0]).left-P.left,
+     more:[...d.querySelectorAll('.ci-more')].filter(b=>b.checkVisibility()).map(b=>r(b).left+pad(b,'paddingLeft')-r(texts[0]).left),
+     grid:grid?[r(grid).left+pad(grid,'paddingLeft')-r(pics[0]).left,P.right-r(grid).right+pad(grid,'paddingRight')-18]:[],
+     centered:top?[...top.children].map(e=>cx(e)-(P.left+P.right)/2):[],close:mid(d.querySelector('.snooze-heading>button'))-mid(d.querySelector('h2'))}});
    const phone=width<561,ok=Math.abs(g.right)<=.5&&Math.abs(g.top)<=.5&&Math.abs(g.bottom)<=.5&&(phone?Math.abs(g.left)<=.5:Math.abs(g.width-400)<=.5)&&Math.abs(g.inset-18)<=.5
-    &&[...g.rows,...g.names,...g.col,...g.rings].every(x=>Math.abs(x)<=.5)&&Math.abs(g.close)<=1;
+    &&[...g.rows,...g.names,...g.cols,...g.col,...g.more,...g.grid,...g.centered].every(x=>Math.abs(x)<=.5)&&Math.abs(g.close)<=1;
    assert.ok(ok,`${name}'s info measured at ${width} ${JSON.stringify(g)}`);
    // beside the conversation, as a chat app's contact info: its bubbles, messages and box all left of the pane and whole
    // in their window; where list, conversation and pane don't all fit (under 1340) the pane takes the list's place
@@ -223,7 +238,7 @@ try{
    await headLine('a phone chat');
    // a tap on the photo opens its info, a screen pushed over it, and their Graph page from there a screen of its own;
    // Back: the chat again, and Back once more the list
-   {const ci=await info('chat',CHAT_INFO,'#send-title .reply-av');await visit(ci.locator('a[href="#graph/p%3Acleo"]'),'p:cleo',phoneBack)}
+   {const ci=await info('chat',CHAT_INFO,'#send-title .reply-av');await visit(ci.locator('.ci-top'),'p:cleo',phoneBack)}
    // the name, the line under it and the empty space too, People only; its Back: the chat again
    for(const tap of ['#send-title .reply-name','#send-title .reply-sub',headSpace]){await info('chat',CHAT_INFO,tap);await page.locator('#conv-info .snooze-heading>button').click();
     await page.waitForFunction(()=>!document.querySelector('#conv-info').open&&document.querySelector('#send-dialog').open)}
@@ -273,7 +288,7 @@ try{
   assert.equal(await win.locator('.snooze-heading a').count(),0,'no link in the head');
   for(const tap of ['#send-title .reply-av','#send-title .reply-name','#send-title .reply-sub',headSpace,async()=>{await win.locator('#send-title .reply-head').focus();await page.keyboard.press('Enter')}]){
    const ci=await info('chat',CHAT_INFO,tap);
-   if(tap==='#send-title .reply-av'){await visit(ci.locator('a[href="#graph/p%3Acleo"]'),'p:cleo',()=>shown(wa));await still('back on the chat');continue}
+   if(tap==='#send-title .reply-av'){await visit(ci.locator('.ci-top'),'p:cleo',()=>shown(wa));await still('back on the chat');continue}
    await page.keyboard.press('Escape');await page.waitForFunction(()=>!document.querySelector('#conv-info').open);await shown(wa)}
   // ⋮ keeps its menu (no info), Conversation info first in it and in line with the others; it opens the info too
   await menuLine('an Inbox chat');await shot('page-chat-menu');assert.ok(!await page.evaluate(()=>document.querySelector('#conv-info').open),'⋮ opens its menu only');
@@ -310,9 +325,12 @@ try{
   const folded=+(await win.locator('#send-thread .reply-fold').innerText()).match(/^(\d+) earlier messages$/)?.[1];assert.ok(folded>20,'the ones between folded');
   await newestTop('a long email thread');await shot('page-email-folded');
   // its people and its senders open their Graph page; Back: the thread again, as it opened
-  {const ci=await info('email',EMAIL_INFO);await ci.locator('[data-ci-done]').click();
-   assert.deepEqual(await ci.locator('.ci-done .ci-row').evaluateAll(a=>a.map(x=>[x.getAttribute('href'),x.textContent])),[[`#card=${'c'.repeat(16)}`,'Share the contract']],'Show done: the done one');
-   assert.equal(await ci.locator('[data-ci-done]').isVisible(),false);await shot('page-info-email-done');
+  {const ci=await info('email',EMAIL_INFO),done=ci.locator('.ci-part:has(.ci-todo) [data-ci-more]'),all=ci.locator('.ci-part:has(.ci-ico) [data-ci-more]');
+   assert.deepEqual([await done.textContent(),await all.textContent()],['Show done (1)','See all']);await done.click();
+   assert.deepEqual(await ci.locator('.ci-rest .ci-todo').evaluateAll(a=>a.map(x=>[x.getAttribute('href'),x.textContent])),[[`#card=${'c'.repeat(16)}`,'Share the contract']],'Show done: the done one');
+   assert.equal(await done.isVisible(),false);await all.click();assert.equal(await all.isVisible(),false);
+   assert.deepEqual(await ci.locator('.ci-part:has(.ci-ico) .ci-row').evaluateAll(a=>a.map(x=>x.querySelector('b').textContent)),['Pilot plan.pdf','Budget.xlsx','Kickoff notes.docx','Floor plan.png'],'See all: every file');
+   await shot('page-info-email-done');
    await visit(ci.locator('a[href="#graph/p%3Amila"]'),'p:mila',()=>shown(mail));await win.locator('#send-thread .reply-last').waitFor();await newestTop('the thread again');
    const from=win.locator('#send-thread .reply-who a[href]');assert.ok(await from.count()>2,'their messages link them');assert.equal(await from.first().getAttribute('href'),'#graph/p%3Amila');
    assert.equal(await win.locator('#send-thread .reply-last .reply-who [href]').count(),0,'the owner\'s own: no link');

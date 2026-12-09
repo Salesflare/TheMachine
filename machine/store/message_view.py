@@ -429,6 +429,75 @@ def with_members(db, info, views):
     return {**info, 'people': members + rest} if members or rest else info
 
 
+def with_orgs(db, info):
+    """Conversation info's organizations: every one the Graph has for its people (the one on their page and each they are
+    a member of) and for its messages (conversation_info's), with each one's domain and logo as its node has them, so one
+    named as a person is (a personal domain) listed too. One the Graph doesn't have is never shown."""
+    people = [p['id'] for p in info.get('people') or () if p.get('id')]
+    ids = [o['id'] for o in info.get('orgs') or ()] + [p['org']['id'] for p in info.get('people') or () if p.get('org')]
+    try:
+        ids += [r[0] for r in db.execute("SELECT b FROM graph_links WHERE kind='member' AND a IN (SELECT value FROM json_each(?)) "
+                                         'ORDER BY strength DESC', (json.dumps(people),))]
+        rows = {r['id']: r for r in db.execute("SELECT id,name,info FROM graph_nodes WHERE kind='org' AND id IN (SELECT value FROM json_each(?))",
+                                               (json.dumps(ids),))}
+    except sqlite3.OperationalError:  # no Graph built yet
+        return info
+    orgs = []
+    for i in dict.fromkeys(ids):
+        if i in rows:
+            domain = (json.loads(rows[i]['info'] or '{}') or {}).get('domain')
+            logo = graph.enrichment.node_picture(rows[i]['info'], 'logo')
+            orgs.append({'id': i, 'name': rows[i]['name'], **({'domain': domain} if domain else {}), **({'logo': logo} if logo else {})})
+    rest = {k: v for k, v in info.items() if k != 'orgs'}
+    return {**rest, 'orgs': orgs} if orgs else rest
+
+
+LINK = re.compile(r'https://[^\s<>"\'`]+')
+
+
+def conversation_files(db, views, most=30):
+    """{'media', 'files', 'links'}: what a conversation's messages carry (views: as event_views shows them, newest last),
+    the newest first, a part with nothing left out. Its photos the Machine kept ('media', as the viewer has them), an
+    email's attachments by name and type ('files', each with its message's 'event'), and the links a chat's messages say
+    ('links'; an email's are mostly its sender's tracking and footer). Only what they carry; nothing is fetched."""
+    media, links, ids = [], [], []
+    for v in reversed(views):
+        if isinstance(v.get('event_id'), int):
+            ids.append(v['event_id'])
+        if v.get('photo'):
+            media.append(v['photo'])
+        if v.get('view') != 'email':
+            for u in LINK.findall(str(v.get('body') or '')):
+                u = u.rstrip('.,;:!?)*_')
+                if u not in links:
+                    links.append(u)
+    files = []
+    rows = {r['id']: r for r in db.execute('SELECT id,kind,metadata FROM events WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(ids),))}
+    for i in dict.fromkeys(ids):
+        if i in rows and view_of(rows[i]['kind']) == 'email':
+            kept = json.loads(rows[i]['metadata'] or '{}').get('attachments')
+            files += [{'name': str(a['name'])[:120], 'type': str(a.get('type') or '')[:80], 'event': i}
+                      for a in kept if isinstance(a, dict) and a.get('name')] if isinstance(kept, list) else []
+    found = {'media': media[:most], 'files': files[:most], 'links': links[:most]}
+    return {k: v for k, v in found.items() if v}
+
+
+WHATSAPP_NUMBER = re.compile(r'(\d{6,15})@s\.whatsapp\.net')
+
+
+def head_line(db, kind, m, node):
+    """The one line under the name at the top of Conversation info: the person's number or address, as this chat has it
+    (a WhatsApp chat's number) or else as the Graph knows them (node: their Graph person), an address before a number.
+    None when neither has one: then the top says only the channel."""
+    phone = WHATSAPP_NUMBER.fullmatch(str(m.get('chat_id') or '')) if kind == 'whatsapp.message' else None
+    if phone:
+        return '+' + phone[1]
+    row = node and db.execute("SELECT info FROM graph_nodes WHERE id=? AND kind='person'", (node,)).fetchone()
+    known = [str(i) for i in (json.loads(row['info'] or '{}') or {}).get('identifiers') or ()] if row else []
+    found = next((i[6:] for i in known if i.startswith('email:')), None) or next(('+' + i[3:] for i in known if re.fullmatch(r'wa:\d{6,15}', i)), None)
+    return found
+
+
 def with_head_person(db, info, event_id):
     """Conversation info with the one person the reply window's head shows (event_people) first among its people, so
     their page stays a tap away now that the head opens the info: conversation_info's people leave out some (a teammate,
