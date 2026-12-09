@@ -106,6 +106,9 @@ def entity_ids(db, wanted):
 
 
 def publish(db, same_rows, nodes, links, event_rows, unnamed_rows):
-    """The build's tables, as the changes from what they hold (in the build's write transaction)."""
+    """The build's tables, as the changes from what they hold (in the build's write transaction). A publish is a
+    generation: it moves the fence (graph_edits), so a build computed from a snapshot before it (a sync's moved time, a
+    link) computes again instead of publishing over it; the build's mark counts it as its own write (setup.mark)."""
+    db.execute('UPDATE graph_edits SET n=n+1 WHERE id=1')
     return sum(replace(db, table, rows) for table, rows in (('graph_same', same_rows), ('graph_nodes', nodes), ('graph_links', links),
                                                             ('graph_events', event_rows), ('graph_unnamed', unnamed_rows)))
