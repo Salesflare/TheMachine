@@ -1,7 +1,7 @@
 """Intercom: customer conversations in your Intercom workspace, and replies the owner approved.
 
-Reading calls only GET /me, GET /conversations/<id> and the conversation search (a read-only POST); any other
-method or path is refused before the token is read. It never assigns, closes, tags or writes a note.
+Reading calls only GET /me, GET /conversations/<id>, GET /contacts/<id> and the conversation search (a read-only
+POST); any other method or path is refused before the token is read. It never assigns, closes, tags or writes a note.
 
 Replies (Replier) are the one write: POST /conversations/<id>/reply with type admin, message_type comment and the
 admin_id of the person who signed in with Intercom for replies, nothing else. They use their own token in their own
@@ -347,13 +347,13 @@ def event(account, raw, helpers):
 def recipient(source, found, known):
     """A conversation the team opened (a teammate's message, a video, a campaign) that its customer never wrote in has
     no customer by its authors: name it by the Intercom contact it went to (GET /contacts/{id}), so the Inbox's row and
-    the Graph show who it is with, not the teammate. known: this sync's answers by contact id ({} on a refusal, so
-    one missing permission asks once). A contact Intercom won't give leaves the conversation as it was."""
+    the Graph show who it is with, not the teammate. known: this sync's answers by contact id, and ':refused' (no
+    permission, so it asks once) or ':read' (the permission is there), keys no contact id can be. A contact Intercom won't give leaves the conversation as it was."""
     m = found['metadata']
     ids = m.get('contact_ids') or []
     if m.get('contact_name') or m.get('contact_email') or not ids or not CONTACT.fullmatch('/contacts/' + ids[0]):
         return found
-    if known.get('refused'):
+    if known.get(':refused'):
         return found
     if ids[0] not in known:
         try:
@@ -362,10 +362,11 @@ def recipient(source, found, known):
             if error.status == 429 or (error.status or 0) >= 500 or str(error.category).startswith('network'):
                 raise  # the page is tried again next poll
             if error.status in (401, 403):
-                known['refused'] = True  # no permission to read contacts: not asked again this sync
+                known[':refused'] = True  # no permission to read contacts: not asked again this sync
             else:
-                known[ids[0]] = {}  # gone or unreadable
+                known[ids[0]], known[':read'] = {}, True  # gone or unreadable, but the permission is there
             return found
+        known[':read'] = True
         known[ids[0]] = got if got.get('type') == 'contact' and str(got.get('id')) == ids[0] else {}
     contact = known[ids[0]]
     m['contact_name'] = ' '.join(str(contact.get('name') or '').split())[:100]
@@ -532,6 +533,10 @@ def sync(store, config, account, helpers, source=None):
                 if error.status == 429 or (error.status or 0) >= 500 or str(error.category).startswith('network'):
                     raise  # tried again next poll; a conversation gone, out of reach or unreadable is left as it was
         state['handled_facts'] = 1
+    if known.get(':refused') or known.get(':read'):
+        # What the sign-in allows for contacts, as this sync found it: refused asks once to reconnect (an app connected
+        # before it read contacts), read closes that ask as done (reconnect_asks.intercom). No lookup keeps the last.
+        state['contacts'] = 'refused' if known.get(':refused') else 'read'
     state['reported_conversations'] = page.get('total_count')
     state.update(coverage_complete=not cursor, coverage='Older Intercom conversations are still being collected.' if cursor
                  else f"Intercom conversations updated in the last {int(config.get('bootstrap_days', 7))} days, caught up.")

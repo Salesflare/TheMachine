@@ -258,14 +258,14 @@ Each conversation also keeps who on the team last closed or answered it and when
 **Read-only by design:**
 
 - REST with API version 2.11, and only `GET /me`, `GET /conversations/<id>`, `GET /contacts/<id>` and the conversation search (a read-only POST). Anything else is refused before the token is read, so reading never writes.
-- A conversation the team opened that its customer never wrote in (a teammate's message, a video, a campaign) names no customer by its authors. It is named by the contact it went to (`GET /contacts/<id>`, once per contact a sync), so the Inbox shows who it's with, not the teammate. An app without permission to read users leaves it as before.
+- A conversation the team opened that its customer never wrote in (a teammate's message, a video, a campaign) names no customer by its authors. It is named by the contact it went to (`GET /contacts/<id>`, once per contact a sync), so the Inbox shows who it's with, not the teammate. A sign-in from before the app could read contacts is refused there and leaves it as before. Only then, once, a to-do asks to reconnect Intercom (`reconnect_asks.intercom`, from the sync's checkpoint `contacts`); the first lookup that works closes it as done. Accounts whose lookups work are never asked.
 - Replies are separate: see [Intercom replies](usage.md#intercom-replies).
 - Connecting reads the workspace from the token on `GET /me` and keeps its ID and name, the admin and the region (US, EU or Australia). Every sync checks the workspace and admin again, exactly.
 - A token from another workspace can't replace an account's own: add it as another account.
 
 **Limits:** Intercom returns at most 500 parts per conversation. The opening message keeps up to 20,000 characters and the latest history fills the rest of a 40,000-character body; anything cut is flagged. Attachments aren't collected.
 
-**Connecting:** Sign in with Intercom, through the app The Machine (Read conversations, Write conversations, Read one admin).
+**Connecting:** Sign in with Intercom, through the app The Machine (Read conversations, Write conversations, Read one admin, Read and list users and companies). Of the last one it only reads one contact by id (`GET /contacts/<id>`). It never lists, creates or changes contacts or companies.
 
 - From a hosted Machine's account page or dashboard. Its token reaches the Machine sealed and lands in the same private credential file, with the same allowlist. The dashboard's Add links there.
 - A self-hosted Machine paired with an account can too, from its own dashboard: Connections, Customers, Intercom, then Sign in with Intercom (see [the Fleet](fleet.md)).
