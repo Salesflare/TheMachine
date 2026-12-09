@@ -30,6 +30,7 @@ import meeting_prep
 import notify
 import security_levels
 from machine import services
+from machine.sources.calendar import calendar_owned
 
 ID = re.compile(r'[a-f0-9]{32}')
 TODO = re.compile(r'[a-f0-9]{16}')
@@ -238,25 +239,24 @@ def call(db, current, accounts=()):
 
 
 AHEAD = 24 * 3600  # seconds ahead the phone app learns in-person meetings, to offer at their start (in_person)
-LINK = re.compile(r'https?://', re.I)
 
 
 def in_person(db, current):
-    """The calendar meetings with someone else, in person, going on now or starting within AHEAD, for the phone app's
-    "Record <meeting>?" at their start (mobile RecordOffer): [{'event': its events id, 'at', 'end', 'title'}] by
-    start, at most 20. In person: no video call link (meet.video_call) and no link where it meets (a video service's
-    own conference or any link in its location), so a meeting whose notes come from Zoom, Meet or Teams is never one.
-    Canceled, declined and all-day ones aren't one (meeting_prep.start_if_on), nor one with nobody else. title: ''
-    with notification text off. Recording starts only when the person says so there."""
+    """The owner's calendar meetings with someone else, in person, going on now or starting within AHEAD, for the phone
+    app's "Record <meeting>?" at their start (mobile RecordOffer): [{'event': its events id, 'at', 'end', 'title'}] by
+    start, at most 20. In person: no video call link (meet.video_call, in its conference, location or description) and
+    no conference of another service, so a meeting whose notes come from Zoom, Meet or Teams is never one; a map link
+    in its location is no call. The owner's: on their own calendar, or one shared with them they organize or are
+    invited to (calendar_owned). Canceled, declined and all-day ones aren't one (meeting_prep.start_if_on), nor one
+    with nobody else. title: '' with notification text off. Recording starts only when the person says so there."""
     found = []
     for row in meeting_notes.candidates(db, current):  # a day either side
         start, meta = meeting_prep.start_if_on(row['occurred_at'], row['metadata'])
-        if not start:
+        if not start or not calendar_owned(meta):
             continue
         end = meeting_notes.stamp(meta.get('end_at')) or start + dt.timedelta(hours=1)
         others = [a for a in meta.get('attendees') or () if isinstance(a, dict) and not a.get('self') and not a.get('resource')]
-        where = ' '.join(str(x or '') for x in (meta.get('location'), meta.get('video')))
-        online = meta.get('video') or LINK.search(where) or meet.video_call(' '.join((where, str(row['body'] or ''))))
+        online = meta.get('video') or meet.video_call(' '.join(str(x or '') for x in (meta.get('location'), row['body'])))
         if others and not online and end > current and start <= current + dt.timedelta(seconds=AHEAD):
             found.append((start, row, end))
     titles = security_levels.notify_text(db, True)

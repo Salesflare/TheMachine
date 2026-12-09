@@ -42,6 +42,7 @@ class RecordActivity : AppCompatActivity() {
     private lateinit var meeting: TextView
     private var offerEvent = 0L
     private var offerTitle = ""
+    private var offerEnd = 0L
     private var waitingShown = emptyList<Pair<String, String>>()
     private var micRefused = false
     private var askedNotifications = false
@@ -97,6 +98,7 @@ class RecordActivity : AppCompatActivity() {
         if (event <= 0 || intent?.getStringExtra(RecordOffer.EXTRA_PAIRING) != WearMachineClient(this).pairing()) return
         offerEvent = event
         offerTitle = intent.getStringExtra(RecordOffer.EXTRA_TITLE).orEmpty()
+        offerEnd = intent.getLongExtra(RecordOffer.EXTRA_END, 0L)
     }
 
     override fun onSupportNavigateUp(): Boolean {
@@ -127,7 +129,8 @@ class RecordActivity : AppCompatActivity() {
             ActivityCompat.requestPermissions(this, missing.toTypedArray(), ASK_MIC)
             return
         }
-        PhoneRecorderService.start(this, offerEvent)
+        // Started after its meeting ended (the screen kept open): not that meeting's, time alone names it
+        PhoneRecorderService.start(this, if (System.currentTimeMillis() < offerEnd) offerEvent else 0L)
         offerEvent = 0L
         PhoneRecorder.status = PhoneRecorder.Status.RECORDING // until the service says otherwise
         render()
@@ -145,6 +148,7 @@ class RecordActivity : AppCompatActivity() {
         val state = PhoneRecorder.status
         val recording = state == PhoneRecorder.Status.RECORDING
         val signedIn = MachinePushService.machine(this) != null
+        if (offerEvent > 0 && System.currentTimeMillis() >= offerEnd) offerEvent = 0L // its meeting is over
         meeting.visibility = if (offerEvent > 0 && state == PhoneRecorder.Status.IDLE) View.VISIBLE else View.GONE
         meeting.text = if (offerTitle.isEmpty()) getString(R.string.record_offer_untitled) else getString(R.string.record_offer_title, offerTitle)
         timer.visibility = if (recording) View.VISIBLE else View.GONE

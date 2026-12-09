@@ -277,6 +277,7 @@ class Desk(unittest.TestCase):
         for bad in ('http://zoom.us/j/1', 'https://zoom.us.evil.example/j/1', 'https://evilzoom.us/j/1', 'https://zoom.us@evil.example/j/1', 'https://a:b@zoom.us/j/1',
                     'https://zoom.us:8443/j/1', 'https://evil.example/?u=https://zoom.us/j/1', 'https://zoom.us/test', 'https://meet.google.com/landing', ''):
             self.assertIsNone(meet.video_link(bad), bad)
+        self.assertEqual(meet.video_link('https://[broken then https://zoom.us/j/1'), 'https://zoom.us/j/1')  # a malformed link stops nothing
 
     def calls(self, *rows):
         """Calendar events (source_id, start, end, body, metadata) as the calendar stores them."""
@@ -331,24 +332,30 @@ class Desk(unittest.TestCase):
 
     def test_the_phone_app_offers_to_record_only_in_person_meetings(self):
         zoom, guest = 'Join: https://us02web.zoom.us/j/8412?pwd=a', {'attendees': [MINE, {'email': 'sam@example.com'}]}
+        shared = {'access': 'shared_read_only', 'credential_account': MINE['email']}  # a colleague's calendar shared with the owner
         self.calls(('office', '2026-11-10T09:30:00+00:00', '2026-11-10T10:30:00+00:00', 'Agenda: https://docs.example/a', guest),
                    ('zoom', '2026-11-10T09:00:00+00:00', '2026-11-10T10:00:00+00:00', zoom, guest),
                    ('meet', '2026-11-10T09:45:00+00:00', '2026-11-10T10:15:00+00:00', '', {**guest, 'video': 'https://meet.google.com/abc-defg-hij'}),
-                   ('webex', '2026-11-10T11:00:00+00:00', '2026-11-10T12:00:00+00:00', '', {**guest, 'location': 'https://acme.webex.com/meet/sam'}),
+                   ('maps', '2026-11-10T11:00:00+00:00', '2026-11-10T12:00:00+00:00', '', {**guest, 'location': 'https://maps.google.com/?q=Cafe'}),
+                   ('broken', '2026-11-10T11:15:00+00:00', '2026-11-10T12:00:00+00:00', 'Notes: https://[broken', guest),
+                   ('theirs', '2026-11-10T11:20:00+00:00', '2026-11-10T12:00:00+00:00', '', {**shared, 'attendees': [{'email': 'kim@acme.example', 'self': True}, {'email': 'sam@example.com'}]}),
+                   ('invited', '2026-11-10T11:30:00+00:00', '2026-11-10T12:00:00+00:00', '', {**shared, 'attendees': [{'email': 'kim@acme.example', 'self': True}, {'email': MINE['email']}]}),
                    ('alone', '2026-11-10T11:00:00+00:00', '2026-11-10T12:00:00+00:00', '', {'location': 'Dentist'}),
                    ('room', '2026-11-10T11:00:00+00:00', '2026-11-10T12:00:00+00:00', '', {'attendees': [MINE, {'email': 'r@x', 'resource': True}]}),
                    ('gone', '2026-11-10T11:00:00+00:00', '2026-11-10T12:00:00+00:00', '', {**guest, 'status': 'cancelled'}),
                    ('lunch', '2026-11-10T12:00:00+00:00', '2026-11-10T13:00:00+00:00', '', {**guest, 'location': 'Cafe'}),
                    ('past', '2026-11-10T07:00:00+00:00', '2026-11-10T08:00:00+00:00', '', guest),
                    ('far', '2026-11-11T12:00:00+00:00', '2026-11-11T13:00:00+00:00', '', guest))
-        with pinned(NOW):  # 09:50: going on now and in the day ahead; no video link anywhere, someone else in it
+        # 09:50: going on now and in the day ahead, the owner's, no video link (a map link is none, a broken one stops
+        # nothing), someone else in it; on a shared calendar only one the owner is invited to
+        with pinned(NOW):
             got = self.app.action('wear_meetings', {}, owner_dashboard=True)['meetings']
-        self.assertEqual([m['title'] for m in got], ['Meeting office', 'Meeting lunch'])
+        self.assertEqual([m['title'] for m in got], ['Meeting office', 'Meeting maps', 'Meeting broken', 'Meeting invited', 'Meeting lunch'])
         self.assertEqual(got[0], {'event': 1, 'at': 1794303000000, 'end': 1794306600000, 'title': 'Meeting office'})  # ms, for the phone's alarm
         with self.store.connect() as db:
             self.assertEqual(desk.in_person(db, NOW)[0]['at'], '2026-11-10T09:30:00+00:00')
             security_levels.set_pref(db, 'notify_text', 'off')
-            self.assertEqual([m['title'] for m in desk.in_person(db, NOW)], ['', ''])
+            self.assertEqual({m['title'] for m in desk.in_person(db, NOW)}, {''})
 
     def test_the_look_hands_it_out_and_the_status_itself_stays_the_same(self):
         self.assertEqual(self.app.desk_look('', True), {})

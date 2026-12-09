@@ -36,6 +36,7 @@ object RecordOffer {
     private const val PAIRING = "pairing"
     private const val OFFERED = "offered"
     private const val ASKED = "asked"
+    private const val SHOWN = "shown"
     private const val PERIODIC = "record-offer"
     private const val CHANNEL = "record_offer"
     private const val NOTIFICATION_ID = 7406
@@ -43,6 +44,7 @@ object RecordOffer {
     const val EXTRA_EVENT = "computer.themachine.app.RECORD_EVENT"
     const val EXTRA_TITLE = "computer.themachine.app.RECORD_TITLE"
     const val EXTRA_PAIRING = "computer.themachine.app.RECORD_PAIRING"
+    const val EXTRA_END = "computer.themachine.app.RECORD_END"
     private val worker = Executors.newSingleThreadExecutor()
 
     private fun prefs(context: Context) = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -60,16 +62,17 @@ object RecordOffer {
         worker.execute { fetch(app, force) }
     }
 
-    internal fun fetch(app: Context, force: Boolean) {
+    /** Whether the Machine answered: then the list, its titles (blank with notification text off) and the offer shown are current. */
+    internal fun fetch(app: Context, force: Boolean): Boolean {
         val p = prefs(app)
-        if (!enabled(app)) return
+        if (!enabled(app)) return false
         val now = System.currentTimeMillis()
-        if (!force && now - p.getLong(ASKED, 0L) < ASK_EVERY_MS) return
+        if (!force && now - p.getLong(ASKED, 0L) < ASK_EVERY_MS) return false
         val machine = WearMachineClient(app)
-        if (!machine.signedIn()) return
+        if (!machine.signedIn()) return false
         val pairing = machine.pairing()
         val answer = machine.act("wear_meetings", emptyMap(), timeoutMs = 15_000, pinnedTo = pairing)
-        if (answer.status != 200) return // an older Machine doesn't have it, or none to reach now: as it was
+        if (answer.status != 200) return false // an older Machine doesn't have it, or none to reach now: as it was
         val list = JSONArray()
         for (m in answer.body?.get("meetings") as? List<*> ?: emptyList<Any?>()) {
             val row = m as? Map<*, *> ?: continue
@@ -80,9 +83,17 @@ object RecordOffer {
         }
         val offered = if (p.getString(PAIRING, "") == pairing) p.getString(OFFERED, "") else "" // another Machine's ids mean nothing here
         p.edit().putString(MEETINGS, list.toString()).putString(PAIRING, pairing).putString(OFFERED, offered).putLong(ASKED, now).apply()
+        // The offer showing follows: its title as the Machine says it now, or gone with its meeting
+        val shown = meetings(app).firstOrNull { it.event == p.getLong(SHOWN, 0L) }
+        if (shown == null) NotificationManagerCompat.from(app).cancel(NOTIFICATION_ID)
+        else if (showing(app)) show(app, shown, pairing)
         schedule(app)
         ensurePeriodic(app)
+        return true
     }
+
+    private fun showing(context: Context): Boolean =
+        context.getSystemService(NotificationManager::class.java)?.activeNotifications?.any { it.id == NOTIFICATION_ID } == true
 
     private fun meetings(context: Context): List<PhoneRecording.Meeting> = runCatching {
         val list = JSONArray(prefs(context).getString(MEETINGS, "[]"))
@@ -107,23 +118,28 @@ object RecordOffer {
         else runCatching { manager.setWindow(AlarmManager.RTC_WAKEUP, next, WINDOW_MS, alarm(context)) }
     }
 
-    /** The alarm: offer the meeting going on now, once, and set the next. */
+    /**
+     * The alarm: offer the meeting going on now, once, and set the next. It asks the Machine first, so the title is
+     * shown only when notification text is on now; with no answer the offer has no title.
+     */
     internal fun due(context: Context) {
         val app = context.applicationContext
         val p = prefs(app)
+        val current = fetch(app, force = true)
         val due = PhoneRecording.dueNow(meetings(app), offered(app), System.currentTimeMillis())
         if (due.isNotEmpty()) {
             val kept = meetings(app).map { it.event }.toSet() // only ids still in the list: it stays small
             p.edit().putString(OFFERED, ((offered(app) intersect kept) + due.map { it.event }).joinToString(",")).apply()
             val pairing = p.getString(PAIRING, "").orEmpty()
             if (enabled(app) && PhoneRecorder.status == PhoneRecorder.Status.IDLE && pairing == WearMachineClient(app).pairing()) {
-                show(app, due.first(), pairing)
+                show(app, if (current) due.first() else due.first().copy(title = ""), pairing)
             }
         }
         schedule(app)
     }
 
     private fun show(context: Context, meeting: PhoneRecording.Meeting, pairing: String) {
+        prefs(context).edit().putLong(SHOWN, meeting.event).apply()
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && manager.getNotificationChannel(CHANNEL) == null) {
             manager.createNotificationChannel(NotificationChannel(CHANNEL, context.getString(R.string.record_offer_channel), NotificationManager.IMPORTANCE_DEFAULT))
@@ -131,6 +147,7 @@ object RecordOffer {
         val open = Intent(context, RecordActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
             .putExtra(EXTRA_EVENT, meeting.event).putExtra(EXTRA_TITLE, meeting.title).putExtra(EXTRA_PAIRING, pairing)
+            .putExtra(EXTRA_END, meeting.end)
         val pending = PendingIntent.getActivity(context, NOTIFICATION_ID, open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val title = if (meeting.title.isEmpty()) context.getString(R.string.record_offer_untitled) else context.getString(R.string.record_offer_title, meeting.title)
         val notification = NotificationCompat.Builder(context, CHANNEL)
@@ -139,6 +156,8 @@ object RecordOffer {
             .setContentText(context.getString(R.string.record_consent))
             .setContentIntent(pending)
             .setAutoCancel(true)
+            .setOnlyAlertOnce(true) // a new title for the one showing changes it quietly
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setTimeoutAfter(maxOf(meeting.end - System.currentTimeMillis(), 60_000L)) // gone once the meeting is over
             .addAction(R.drawable.ic_record_resume, context.getString(R.string.record_offer_action), pending)
             .build()
@@ -148,7 +167,7 @@ object RecordOffer {
     /** Signed out, or turned off: nothing kept, nothing offered. */
     fun clear(context: Context) {
         val app = context.applicationContext
-        prefs(app).edit().remove(MEETINGS).remove(PAIRING).remove(OFFERED).remove(ASKED).apply()
+        prefs(app).edit().remove(MEETINGS).remove(PAIRING).remove(OFFERED).remove(ASKED).remove(SHOWN).apply()
         app.getSystemService(AlarmManager::class.java)?.cancel(alarm(app))
         runCatching { WorkManager.getInstance(app).cancelUniqueWork(PERIODIC) }
         NotificationManagerCompat.from(app).cancel(NOTIFICATION_ID)

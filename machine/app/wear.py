@@ -116,6 +116,18 @@ def _iso_utc(value, fallback):
     return (parsed or meeting_notes.stamp(fallback)).astimezone(dt.timezone.utc).isoformat()
 
 
+def _during(event, started_at, ended_at):
+    """Whether a recording from started_at to ended_at overlaps the calendar meeting (an events row)."""
+    start = meeting_notes.stamp(event['occurred_at'])
+    try:
+        end = meeting_notes.stamp(json.loads(event['metadata'] or '{}').get('end_at'))
+    except ValueError:
+        end = None
+    end = end or (start and start + dt.timedelta(hours=1))
+    began, ended = meeting_notes.stamp(started_at), meeting_notes.stamp(ended_at)
+    return bool(start and began and ended and began < end and start < ended)
+
+
 def _due_soon(row, local_now):
     if not row.get('due'):
         return False
@@ -322,6 +334,8 @@ class WearApp:
         with self.store.connect() as db:
             probe = {'occurred_at': started_at, 'metadata': {'start_at': started_at, 'end_at': ended_at}}
             named = meeting_notes.meeting(db, args['event_id']) if type(args.get('event_id')) is int else None
+            if named and not _during(named, started_at, ended_at):  # an offer kept past its meeting: time alone
+                named = None
             if named:  # the meeting the desktop app asked to record (desk.call): that one, by its own id
                 probe['metadata']['calendar_event_id'] = named['source_id']
             matched = meeting_notes.match(db, probe, overlap_only=True)  # else time is the only evidence here

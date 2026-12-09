@@ -419,6 +419,8 @@ class WearBackendTest(unittest.TestCase):
         both ={'started_at': '2026-12-07T12:35:00+00:00', 'ended_at': '2026-12-07T12:55:00+00:00', 'segments': segments}
         # Two meetings overlap it: time alone doesn't say which, the meeting the desktop app offered it for does
         self.assertFalse(self.act('wear_meeting_finish', {'session_id': 'sess_watch01', **both})['matched'])
+        far = {**both, 'started_at': '2026-12-07T15:00:00+00:00', 'ended_at': '2026-12-07T15:20:00+00:00'}
+        self.assertFalse(self.act('wear_meeting_finish', {'session_id': 'sess_late001', 'event_id': ids['two'], 'via': 'phone', **far})['matched'])  # an offer kept past its meeting
         for bad in ('7', True, None, 99999):  # not a meeting's id: time alone, as before
             self.assertFalse(self.act('wear_meeting_finish', {'session_id': 'sess_bad0001', 'event_id': bad, 'via': 'desktop', **both})['matched'])
         self.app.notes_model = lambda config, prompt: (prompts.append(prompt), NOTES)[1]
