@@ -184,6 +184,20 @@ class OwnerBoundary(unittest.TestCase):
             self.assertEqual(get({'Host':'machine.example:8443','X-Tailnet-Client':'','X-Forwarded-For':'100.1.1.1'}),200)
             self.assertEqual(get({'Host':'machine.example:8443','X-Tailnet-Client':'','X-Forwarded-For':'100.2.2.2'}),403)
 
+    def test_an_empty_owner_lets_no_one_in(self):
+        # Without tailscale_owner, a request with no login (Funnel, a tagged node, a failed whois, a local program)
+        # must not count as the owner; real logins were refused already.
+        self.app.config['tailscale_owner']=''
+        port=self.serve()
+        def get(headers):
+            conn=http.client.HTTPConnection('127.0.0.1',port)
+            conn.request('GET','/',headers={'Host':'machine.example:8443',**headers});r=conn.getresponse();r.read();conn.close();return r.status
+        with patch_everywhere(a,'tailnet_login',return_value=''):
+            for headers in ({},{'Tailscale-User-Login':''},{'X-Tailnet-Client':'100.9.9.9'},{'Tailscale-User-Login':'owner@example.com'}):
+                with self.subTest(headers=headers):
+                    self.assertEqual(get(headers),403)
+        self.assertEqual(get({'Authorization':'Bearer '+TOKEN}),403)  # the service's token is no dashboard sign-in either
+
     def test_dashboard_base_is_root_on_its_own_host_and_assistant_on_aliases(self):
         config={'dashboard_host':'assistant.example.com','dashboard_path':'/','dashboard_aliases':['the-machine.ts.net']}
         self.assertEqual(a.dashboard_base(config,'assistant.example.com'),'/')
