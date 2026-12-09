@@ -37,9 +37,11 @@ from pathlib import Path
 import message_seal
 import portable
 import timeutil
+from machine.config import PROXY_KEY_NAME, proxy_key_path
 from machine.export import hold as moved
 from machine.export import home as elsewhere
 from machine.export import inventory
+
 
 FORMAT = 2  # 2: parts with counts and checksums, what was not exported, OpenClaw's conversations
 APP = Path(__file__).resolve().parent
@@ -266,8 +268,12 @@ def plan(config_path, workspace=None, openclaw_home=None, left_out=None, home=No
         items.append((kind, path, entry))
     # A configured credential can be reached through more than one root. Prefer the workspace's
     # restorable location, but never downgrade a known secret to an ordinary file.
+    # Your own Caddy's key stays on this Machine, whichever root would carry it
+    own = {proxy_key_path(config).resolve()} if config.get('database') else set()
     unique = {}
     for kind, path, name in items:
+        if path.resolve() in own or path.name == PROXY_KEY_NAME:
+            continue
         previous = unique.get(path.resolve())
         if previous is None or kind == 'secret' or name.startswith(('workspace/', 'secrets/workspace/')):
             unique[path.resolve()] = (kind, path, name)
@@ -930,7 +936,7 @@ def _import(archive_path, config_path, passphrase=None, workspace=None, openclaw
         for folder, mode in (('data', 0o600), ('secrets/data', 0o600)):
             root = unpacked / folder
             for path in sorted(root.rglob('*')) if root.is_dir() else []:
-                if path.is_file():
+                if path.is_file() and path.name != PROXY_KEY_NAME:  # your own Caddy's key stays on its Machine
                     target = data / path.relative_to(root)
                     target.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
                     _atomic_copy(path, target, mode)

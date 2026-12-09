@@ -243,6 +243,11 @@ def needs_you(config):
             items.append({'id': key, 'text': text, 'url': None, 'action': 'Run: ' + (fix if fix.startswith('chmod') else 'assistant doctor')})
     except OSError:
         pass
+    # Your own Caddy still lets you in without its key (handler.py caddy_peer): it works, the key makes it airtight
+    from machine.web import serving
+    if time.time() - serving.older_caddy['at'] < 7 * 86400 and not serving.proxy_key(config):
+        items.append({'id': 'caddy-proxy-key', 'text': 'Your own Caddy reaches the dashboard without its key. It still '
+                      'works; add the key so only your Caddy can vouch for you.', 'url': None, 'action': 'Run: assistant doctor'})
     # USER.md past what reviews and Do it runs read: one line, so the owner shortens it instead of losing its end unseen
     import onboarding
     size = onboarding.user_md_too_long(config.get('openclaw_workspace') or WORKSPACE)

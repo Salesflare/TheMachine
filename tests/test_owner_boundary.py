@@ -10,11 +10,13 @@ import socket
 import tempfile
 import threading
 import unittest
+from unittest import mock
 from unittest.mock import patch
 import dashboard_parts
 import login_import
 from seams import patch_everywhere  # noqa: E402
 import served  # noqa: E402
+from machine.web import serving  # noqa: E402
 
 spec = importlib.util.spec_from_file_location('owner_boundary_assistant', Path(__file__).parent.parent.joinpath('assistant.py'))
 a = importlib.util.module_from_spec(spec)
@@ -174,15 +176,56 @@ class OwnerBoundary(unittest.TestCase):
             conn=http.client.HTTPConnection('127.0.0.1',port)
             conn.request('GET','/',headers=headers);r=conn.getresponse();r.read();conn.close();return r.status
         whois=lambda ip:{'100.1.1.1':'owner@example.com','100.2.2.2':'other@example.com'}.get(ip,'')
-        with patch_everywhere(a,'tailnet_login',side_effect=whois):
-            self.assertEqual(get({'Host':'machine.example:8443','X-Tailnet-Client':'100.1.1.1'}),200)
-            self.assertEqual(get({'Host':'machine.example:8443','X-Tailnet-Client':'100.2.2.2'}),403)
+        caddy={'Host':'machine.example:8443','X-Tailnet-Proxy':'caddy-key'}
+        with patch_everywhere(a,'tailnet_login',side_effect=whois), mock.patch.object(serving,'proxy_key',return_value='caddy-key'):
+            self.assertEqual(get({**caddy,'X-Tailnet-Client':'100.1.1.1'}),200)
+            self.assertEqual(get({**caddy,'X-Tailnet-Client':'100.2.2.2'}),403)
             # A forwarded peer's own claim of the owner login doesn't count.
-            self.assertEqual(get({'Host':'machine.example:8443','X-Tailnet-Client':'100.2.2.2','Tailscale-User-Login':'owner@example.com'}),403)
-            self.assertEqual(get({'Host':'elsewhere.example','X-Tailnet-Client':'100.1.1.1'}),403)
+            self.assertEqual(get({**caddy,'X-Tailnet-Client':'100.2.2.2','Tailscale-User-Login':'owner@example.com'}),403)
+            self.assertEqual(get({**caddy,'Host':'elsewhere.example','X-Tailnet-Client':'100.1.1.1'}),403)
             # 0-RTT: Caddy sends the peer header empty and its own X-Forwarded-For.
+            self.assertEqual(get({**caddy,'X-Tailnet-Client':'','X-Forwarded-For':'100.1.1.1'}),200)
+            self.assertEqual(get({**caddy,'X-Tailnet-Client':'','X-Forwarded-For':'100.2.2.2'}),403)
+
+    def test_a_peer_header_not_from_your_own_caddy_counts_for_nothing(self):
+        # Tailscale Serve passes custom headers on: someone reaching it names the owner's address. Serve sets their own
+        # login, or their real address last in X-Forwarded-For; with a key, only Caddy's X-Tailnet-Proxy counts.
+        port=self.serve()
+        def get(headers):
+            conn=http.client.HTTPConnection('127.0.0.1',port)
+            conn.request('GET','/',headers=headers);r=conn.getresponse();r.read();conn.close();return r.status
+        whois=lambda ip:{'100.1.1.1':'owner@example.com','100.2.2.2':'other@example.com'}.get(ip,'')
+        host={'Host':'machine.example:8443'}
+        with patch_everywhere(a,'tailnet_login',side_effect=whois):
+            for key in ('','caddy-key'):
+                with mock.patch.object(serving,'proxy_key',return_value=key):
+                    for proxy in ({},{'X-Tailnet-Proxy':''},{'X-Tailnet-Proxy':'wrong'}):
+                        self.assertEqual(get({**host,**proxy,'X-Tailnet-Client':'100.1.1.1','X-Forwarded-For':'100.2.2.2'}),403)
+                        self.assertEqual(get({**host,**proxy,'X-Tailnet-Client':'100.1.1.1','X-Forwarded-For':'100.1.1.1, 100.2.2.2'}),403)
+                        self.assertEqual(get({**host,**proxy,'X-Tailnet-Client':'','X-Forwarded-For':'100.2.2.2'}),403)
+                        self.assertEqual(get({**host,**proxy,'X-Tailnet-Client':'100.1.1.1','X-Forwarded-For':'100.1.1.1','Tailscale-User-Login':'other@example.com'}),403)
+                        # The owner through Serve still gets in, whatever peer header rides along.
+                        self.assertEqual(get({**host,**proxy,'X-Tailnet-Client':'100.2.2.2','X-Forwarded-For':'100.1.1.1','Tailscale-User-Login':'owner@example.com'}),200)
+                    if key:  # once the key is there, Caddy without it counts for nothing
+                        self.assertEqual(get({**host,'X-Tailnet-Client':'100.1.1.1','X-Forwarded-For':'100.1.1.1'}),403)
+
+    def test_a_caddy_from_before_the_key_still_lets_the_owner_in(self):
+        # An update never locks out a Caddy set up before tailnet-proxy-key: as Caddy sends it (no login, the same
+        # address last in X-Forwarded-For) the peer still counts, and Needs you asks for the key.
+        port=self.serve()
+        def get(headers):
+            conn=http.client.HTTPConnection('127.0.0.1',port)
+            conn.request('GET','/',headers=headers);r=conn.getresponse();r.read();conn.close();return r.status
+        whois=lambda ip:{'100.1.1.1':'owner@example.com'}.get(ip,'')
+        serving.older_caddy['at']=0
+        with patch_everywhere(a,'tailnet_login',side_effect=whois), mock.patch.object(serving,'proxy_key',return_value=''):
+            self.assertEqual(get({'Host':'machine.example:8443','X-Tailnet-Client':'100.1.1.1','X-Forwarded-For':'100.1.1.1'}),200)
             self.assertEqual(get({'Host':'machine.example:8443','X-Tailnet-Client':'','X-Forwarded-For':'100.1.1.1'}),200)
-            self.assertEqual(get({'Host':'machine.example:8443','X-Tailnet-Client':'','X-Forwarded-For':'100.2.2.2'}),403)
+            self.assertGreater(serving.older_caddy['at'],0)
+            from machine.app import status
+            with mock.patch.object(status,'main_model',return_value=None):
+                self.assertIn('caddy-proxy-key',[i['id'] for i in status.needs_you({'accounts':[]})])
+        serving.older_caddy['at']=0
 
     def test_an_empty_owner_lets_no_one_in(self):
         # Without tailscale_owner, a request with no login (Funnel, a tagged node, a failed whois, a local program)

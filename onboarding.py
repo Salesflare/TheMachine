@@ -2672,14 +2672,7 @@ def dashboard_served(config, found=None):
 
 
 def reachable(url):
-    """Does anything answer HTTPS at this address (any status: login pages and 401s count)?"""
-    try:
-        with urllib.request.urlopen(urllib.request.Request(url, method='HEAD'), timeout=5):
-            return True
-    except urllib.error.HTTPError:
-        return True
-    except (OSError, ValueError):
-        return False
+    return importlib.import_module('machine.web.serving').answer(url) is not None  # anything answers HTTPS there (401s count)
 
 
 def dashboard_url(config, found=None):
@@ -3071,6 +3064,9 @@ def doctor(config_path, workspace=None):
         add('✓', f'dashboard {served}')
     else:
         add('!', f'dashboard not reachable at {config.get("dashboard_host") or "your dashboard_host"} nor in tailscale serve', ' '.join(serve_command(config)) + ' (or a custom domain: deploy/Caddyfile)')
+    if not importlib.import_module('machine.sources.gateway').hosted(config):  # your own Caddy, where Serve doesn't answer
+        for line in importlib.import_module('machine.web.serving').own_proxy_checks(config, found, data_dir(config)):
+            add(*line)
     if put_back := importlib.import_module('machine.upkeep.serve_heal').missing(config, found):
         add('!', "the dashboard's tailnet address on :8443 (the phone app) is missing from tailscale serve; the service puts it back by itself", '; '.join(' '.join(c) for c in put_back))
     path = user_md_path(workspace)

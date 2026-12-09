@@ -35,7 +35,7 @@ class Moving(unittest.TestCase):
         db.close()
         for name, text in (('slack.env', 'SLACK_TOKEN=xoxb-example\n'), ('owner-token', 'owner-example'),
                            ('machine-token', 'hosted-example'), ('events-old.sqlite.bak', 'old copy'),
-                           ('notes.txt', 'kept as data')):
+                           ('notes.txt', 'kept as data'), ('tailnet-proxy-key', 'caddy-example')):
             (self.data / name).write_text(text)
         self.config = self.data / 'config.json'
         self.config.write_text(json.dumps({
@@ -98,7 +98,7 @@ class Moving(unittest.TestCase):
         self.assertNotIn('data/events-old.sqlite.bak', names)
         blob = b''.join(self.files(path).values())
         self.assertNotIn(manifest['code'].encode(), blob)  # the code is never in the archive
-        for secret in (b'xoxb-example', b'owner-example', b'hosted-example', b'123:example', b'relay-example'):
+        for secret in (b'xoxb-example', b'owner-example', b'hosted-example', b'123:example', b'relay-example', b'caddy-example'):
             self.assertNotIn(secret, blob)
         self.assertEqual(manifest['telegram'], {'enabled': True, 'owner_allow_from': ['tg:1000']})
         self.assertFalse(manifest['includes_keys'])
@@ -222,6 +222,13 @@ class Moving(unittest.TestCase):
         kinds = {path: kind for kind, path, _ in moving.plan(self.config, self.space, self.claw)}
         self.assertEqual([kinds[p] for p in found], ['secret', 'secret', 'secret'])
         self.assertEqual(kinds[self.data / 'events.sqlite'], 'db')
+
+    def test_your_own_caddys_key_never_leaves_whichever_root_holds_it(self):
+        # Also when a configured credential names it, so another root of the export would carry it
+        config = json.loads(self.config.read_text())
+        config['credentials']['caddy'] = str(self.data / 'tailnet-proxy-key')
+        self.config.write_text(json.dumps(config))
+        self.assertFalse([p for _, p, _ in moving.plan(self.config, self.space, self.claw) if p.name == 'tailnet-proxy-key'])
 
     @unittest.skipUnless(HAS_OPENSSL, 'openssl not installed')
     def test_a_key_database_leaves_only_with_the_keys(self):
@@ -508,6 +515,7 @@ class Moving(unittest.TestCase):
         self.assertEqual(oct((config_path.parent / 'slack.env').stat().st_mode & 0o777), '0o600')
         self.assertIn('123:example', (claw / 'openclaw.json').read_text())
         self.assertFalse((config_path.parent / 'machine-token').exists())
+        self.assertFalse((config_path.parent / 'tailnet-proxy-key').exists())  # your own Caddy's key stays where it was
 
     @unittest.skipUnless(HAS_OPENSSL, 'openssl not installed')
     def test_a_wrong_passphrase_that_decrypts_to_noise_is_still_a_wrong_passphrase(self):
