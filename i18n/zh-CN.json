@@ -1371,6 +1371,7 @@
  "Continue": "继续",
  "Control+B": "Control+B",
  "Conversation": "对话",
+ "Conversation info": "对话信息",
  "Conversations with your AI": "与你的AI对话",
  "Conversations you deleted": "已删除的对话",
  "Copied.": "已复制。",
@@ -5825,6 +5826,7 @@
  "Show all {}": "显示所有{}",
  "Show as a person": "显示为人员",
  "Show changes": "显示更改",
+ "Show done": "显示已完成",
  "Show earlier": "显示更早的内容",
  "Show earlier days": "显示更早的日期",
  "Show everything": "显示全部内容",
@@ -8837,6 +8839,9 @@
  "{} due": "{}项待办已到期",
  "{} due on {}": "{}项待办于{}到期",
  "{} due tomorrow": "{}项待办明天到期",
+ "{} earlier messages": {
+  "other": "更早的{}条消息"
+ },
  "{} edits to the drafting guide": {
   "other": "草稿指南有{}处修改"
  },
