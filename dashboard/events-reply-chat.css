@@ -12,14 +12,14 @@
 .reply-names{display:flex;flex-direction:column;min-width:0;line-height:1.2}
 .reply-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .reply-sub{font:400 .78rem/1.35 var(--sans);color:var(--muted)}
-.reply-pill{flex:1 1 auto;min-width:0;display:flex;align-items:flex-end;padding:0 6px 0 4px;border:1px solid var(--border-strong);border-radius:23px;background:var(--surface)}
+.reply-pill{flex:1 1 auto;min-width:0;display:flex;align-items:flex-end;padding:0 3px;border:1px solid var(--border-strong);border-radius:23px;background:var(--surface)}
 [data-theme="dark"] .reply-pill{background:var(--sunken)}
 .reply-pill:focus-within{border-color:color-mix(in srgb,var(--mint) 70%,transparent)}
 .reply-pill .reply-draft{width:40px;height:46px;border-radius:23px}
-#send-dialog.reply-chat:not(#_):not(#_):not(#_):not(#_) .reply-pill #send-body{display:block;min-height:44px;padding:11px 4px;border:0;border-radius:0;background:none;box-shadow:none;line-height:22px}
+#send-dialog.reply-chat:not(#_):not(#_):not(#_):not(#_) .reply-pill #send-body{display:block;margin:0;min-height:44px;padding:11px 4px;border:0;border-radius:0;background:none;box-shadow:none;line-height:22px}
 #send-dialog.reply-chat .reply-pill~.reply-go{width:48px;height:48px}
 #send-dialog.reply-chat .reply-pill~.reply-go:disabled{opacity:.45}
-#send-dialog:has(.reply-kebab) #send-ctx :is(.convo-source,.email-open),#email-dialog:has(.reply-kebab) #email-content :is(.convo-source,.email-open){display:none}  /* Open in is in ⋮ */
+#send-dialog:has(.reply-kebab) #send-ctx :is(.convo-source,.email-open),#email-dialog:has(.reply-kebab) #email-content :is(.convo-source,.email-open){display:none}
 #email-dialog.reply-viewed:focus{outline:0}
 .reply-kebab{flex:none;width:36px;height:36px;min-height:0;margin:0 0 0 auto;padding:0;border:0;border-radius:50%;background:none;color:var(--muted)}
 .reply-menu{position:fixed;z-index:5;padding:4px;border:1px solid var(--border);border-radius:10px;background:var(--surface);box-shadow:0 6px 24px rgb(0 0 0/.16)}

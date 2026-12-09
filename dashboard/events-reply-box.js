@@ -16,7 +16,7 @@ function replyBox(d,chat,box){const s=sendDraft,text=$('#send-body'),said=$('#se
  rich.dataset.hint=t('Compose email');blank();watch.observe(rich,{childList:true,subtree:true,characterData:true});d.classList.add(chat?'reply-chat':'reply-mail');lazyRun('pushed',()=>pushed(d,1));
  // Send
  const go=make('button',{type:'button',class:'reply-go','aria-label':t('Send'),title:t('Send')}),send=()=>$('#send-confirm').click();
- setHTML(go,html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11.6 20 4l-6.2 16.5-2.6-6.8z"/><path d="m11.2 13.7 8.8-9.7"/></svg>`);go.onclick=send;
+ setHTML(go,html`<svg viewBox="-.25 .25 24 24" aria-hidden="true"><path d="M3.5 11.6 20 4l-6.2 16.5-2.6-6.8z"/><path d="m11.2 13.7 8.8-9.7"/></svg>`);go.onclick=send;
  const ready=()=>{go.disabled=chat&&!text.value.trim()};
  if(chat){put(go,$('#send-body-label'));on(text,'input',ready);ready();
   on(text,'keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&matchMedia('(pointer:fine)').matches){e.preventDefault();if(text.value.trim())send()}})}
