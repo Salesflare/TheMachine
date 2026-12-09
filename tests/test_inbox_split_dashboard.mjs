@@ -100,7 +100,7 @@ try{
   // a reload opens it again
   await page.reload();await ready();await shown(k0);assert.equal(await sel(),k0);
   // opened from anywhere else, a message is a window over the page; the right keeps its own
-  await page.evaluate(id=>openEvent(String(id),'Elsewhere'),rows[mail].id);
+  await page.evaluate(id=>openOriginal(String(id),'Elsewhere',true),rows[mail].id);  // as it is (one that can be answered opens in the reply window)
   await page.waitForFunction(()=>document.querySelector('#email-dialog').matches(':modal')&&!document.querySelector('#email-dialog').closest('#ib-pane'));
   await page.evaluate(()=>document.querySelector('#email-dialog').close());await shown(k0);
   // new messages: in at the top, the open one still marked, the rows in view where they were

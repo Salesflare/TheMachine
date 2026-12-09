@@ -82,7 +82,7 @@ try{
   const line=page.locator('#suggestions .mail-check .mc-line');await line.waitFor();
   assert.deepEqual(asked,[],'nothing is read before a tap');
   await line.click();await page.locator('#suggestions [data-mc-event]').first().waitFor();
-  const tap=async k=>{asked=[];await page.locator('#suggestions [data-mc-event]').nth(Object.keys(rows).indexOf(k)).click();await box.locator('.convo-say,.email-text').first().waitFor();await page.waitForFunction(()=>!document.querySelector('#email-content').getAnimations({subtree:true}).length)};
+  const tap=async k=>{asked=[];await page.locator('#suggestions [data-mc-event]').nth(Object.keys(rows).indexOf(k)).click();await page.waitForFunction(()=>document.querySelector('#email-dialog').open);await box.locator('.convo-say,.email-text').first().waitFor();await page.waitForFunction(()=>!document.querySelector('#email-content').getAnimations({subtree:true}).length)};
   const closed=()=>page.waitForFunction(()=>!document.querySelector('#email-dialog').open);
   // WhatsApp, two new messages: the chat before them, the owner's own between, both new ones marked under one line
   await tap('two');await shot('check-whatsapp');
@@ -102,13 +102,13 @@ try{
   assert.deepEqual(await box.evaluate(n=>[...n.querySelectorAll('.convo-thread,.convo-say')].slice(-3).map(e=>e.matches('.convo-thread')?'thread':'say')),['thread','say','say']);
   assert.equal(await title.innerText(),'DM with Kai Moreno');
   assert.doesNotMatch(await box.innerText(),/Standup|beta build/);await centered();await close();await closed();
-  // An email: its thread folded around it, the opened one open and marked
-  await tap('mail');await shot('check-email');
-  assert.deepEqual(asked,[data.mail.query]);
-  assert.ok(await box.evaluate(n=>{const k=[...n.children].filter(c=>!c.matches('.ed-actions')).map(c=>c.matches('.email-main')?'main':c.matches('details.email-near')?'near':'');return k.join(',')==='near,near,main,near'}),'in thread order');
-  assert.equal(await box.locator('.email-main').getAttribute('aria-label'),'This message');
-  assert.equal(await title.innerText(),'Booth for the spring fair');assert.equal((await box.locator('.email-main').innerText()).includes('Booth for the spring fair'),false,'the subject is said once');
-  await centered();await close();await closed();
+  // An email that can be answered: its thread, as Gmail's, Reply under the newest; the opened one open, the others folded
+  const win=page.locator('#send-dialog');
+  asked=[];await page.locator('#suggestions [data-mc-event]').nth(Object.keys(rows).indexOf('mail')).click();await win.locator('#send-thread .reply-last').waitFor();await shot('check-email');
+  assert.deepEqual(await win.locator('#send-thread details.reply-near').evaluateAll(l=>l.map(d=>d.open)),[false,false,true],'in thread order, the opened one open');
+  assert.equal(await win.locator('#send-title').innerText(),'Booth for the spring fair');assert.ok(!await dialog.evaluate(d=>d.open),'not the viewer');
+  assert.deepEqual(await win.locator('#send-thread .reply-acts button').allInnerTexts(),['Reply']);
+  await win.evaluate(d=>d.close());await page.waitForFunction(()=>!document.querySelector('#send-dialog').open);
   // The Graph: a run of a chat, one Slack message, an email
   await page.goto(`http://127.0.0.1:${server.address().port}/#graph/wa%3A3247000001`);await page.locator('.graph-events .graph-event').first().waitFor();
   const graph=async(sel)=>{asked=[];await page.locator(`.graph-events .graph-event${sel}`).first().click();await page.waitForFunction(()=>document.querySelector('#email-dialog').open);await box.locator('.convo-say,.email-text').first().waitFor();await page.waitForFunction(()=>!document.querySelector('#email-content').getAnimations({subtree:true}).length)};
@@ -125,15 +125,12 @@ try{
   assert.deepEqual(asked,[data.dm.query,data.dm_earlier.query],'Show earlier pages the opened conversation');
   assert.equal((await says()).length,n+1);assert.equal(await box.locator('.convo-main').count(),1);assert.equal(await box.locator('[data-convo-earlier]').count(),0);await centered();
   await close();await closed();
-  await graph(`[data-event="${last(data.mail.query)}"]`);await shot('graph-email');
-  assert.equal(await box.locator('details.email-near').count(),3);await centered();
-  // Reply: at the bottom, in view however long the thread; it opens the reply window right there, as a mail app's: the
-  // subject its title, the thread to read first, the compose under it once its Reply is pressed, empty. Draft it for me
-  // (a small sparkle in the compose's toolbar) fills the box; Send keeps exactly what the window shows and confirms that (a stand-in
-  // server: nothing is sent)
-  const reply=box.locator('[data-reply]'),win=page.locator('#send-dialog'),rich=win.locator('#send-rich [contenteditable]');
-  assert.deepEqual(await box.locator('.ed-actions button').allInnerTexts(),['Reply']);assert.ok(await inView(reply),'Reply is in view');
-  replied=[];await reply.click();await win.locator('#send-thread .reply-last').waitFor();
+  // From the Graph the same, as a mail app's: the subject its title, the thread to read first, the compose under it once
+  // its Reply is pressed, empty. Draft it for me (a small sparkle in the compose's toolbar) fills the box; Send keeps
+  // exactly what the window shows and confirms that (a stand-in server: nothing is sent)
+  const reply=box.locator('[data-reply]'),rich=win.locator('#send-rich [contenteditable]');
+  replied=[];await page.locator(`.graph-events .graph-event[data-event="${last(data.mail.query)}"]`).first().click();await win.locator('#send-thread .reply-last').waitFor();await shot('graph-email');
+  assert.equal(await win.locator('#send-thread details.reply-near').count(),3);
   assert.ok(await win.locator('#send-editor').isHidden(),'the thread first');await win.locator('#send-thread [data-reply]').first().click();
   await win.locator('#send-draft').waitFor();assert.equal(await win.locator('#send-draft').getAttribute('aria-label'),'Draft it for me');
   assert.equal(await win.locator('#send-title').innerText(),'Booth for the spring fair');assert.equal(await win.locator('#send-subject').inputValue(),'Re: Booth for the spring fair');
@@ -143,7 +140,6 @@ try{
   assert.deepEqual(replied.map(x=>x.action),['message_reply','message_reply','message_reply_send','confirm_action']);
   assert.deepEqual([replied[2].args.event,replied[2].args.subject],[last(data.mail.query),'Re: Booth for the spring fair']);assert.match(replied[2].args.body,/lighting/);
   assert.equal(replied[3].args.suggestion_id,'b2'.repeat(8));assert.equal(replied[3].args.revision,'r1');
-  await close();await closed();
   await graph('[data-events]');assert.equal(await reply.count(),0,'a chat on an account that is not connected here: nothing to answer it with');
   await close();asked=[];await context.close();
  }

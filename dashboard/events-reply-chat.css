@@ -21,3 +21,10 @@
 #send-dialog.reply-chat:not(#_):not(#_):not(#_):not(#_) .reply-pill #send-body{display:block;min-height:44px;padding:11px 4px;border:0;border-radius:0;background:none;box-shadow:none;line-height:22px}
 #send-dialog.reply-chat .reply-pill~.reply-go{width:48px;height:48px}
 #send-dialog.reply-chat .reply-pill~.reply-go:disabled{opacity:.45}
+#send-dialog:has(.reply-kebab) #send-ctx :is(.convo-source,.email-open),#email-dialog:has(.reply-kebab) #email-content :is(.convo-source,.email-open){display:none}  /* Open in is in ⋮ */
+#email-dialog.reply-viewed:focus{outline:0}
+.reply-kebab{flex:none;width:36px;height:36px;min-height:0;margin:0 0 0 auto;padding:0;border:0;border-radius:50%;background:none;color:var(--muted)}
+.reply-kebab::before{content:'';display:block;width:4px;height:4px;margin:auto;border-radius:50%;background:currentColor;box-shadow:0 -6px currentColor,0 6px currentColor}
+.reply-menu{position:absolute;z-index:5;padding:4px;border:1px solid var(--border);border-radius:10px;background:var(--surface);box-shadow:0 6px 24px rgb(0 0 0/.16)}
+.reply-menu :is(a,button){display:flex;align-items:center;box-sizing:border-box;width:100%;min-height:36px;padding:0 14px;text-decoration:none;font-size:.9rem;white-space:nowrap;border:0;border-radius:6px;background:none;color:var(--text);text-align:left}
+.reply-menu :is(a,button):is(:hover,:focus-visible){background:var(--surface-2)}

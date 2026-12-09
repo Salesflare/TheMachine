@@ -42,7 +42,7 @@ Your timelines are yours: the team's Graph shows only what your sharing rules al
 
 ### Reply from the timeline
 
-Click a message to read it. A chat you can answer opens as the chat itself, from the timeline, Search or the Inbox, with the box to type in at the bottom. A chat reply goes to the same chat on LinkedIn, WhatsApp, Slack and the like. An email opens as its thread, with **Reply** under it (**Follow up** on your own), and the reply goes in that thread with **To** and **Subject** filled in.
+Click a message to read it. A chat you can answer opens as the chat itself, from the timeline, Search or the Inbox, with the box to type in at the bottom. A chat reply goes to the same chat on LinkedIn, WhatsApp, Slack and the like. An email you can answer opens as its thread, with **Reply** and **Reply all** under the newest message, and the reply goes in that thread with **To** and **Subject** filled in.
 
 In the Inbox, click or tap a row, or press Enter on it, to open it the same way.
 
@@ -52,7 +52,9 @@ On a phone, a message opens as its own screen. Tap the back arrow at the top lef
 
 An email reply looks like a mail app. The subject is at the top and the thread comes first, so you can read it. Press **Reply** or **Reply all** under it to write. Use the arrow next to **To** for Cc and Bcc. Remove someone with their ×, or type an address to add them. Your signature goes below your text, and the email you answer is quoted under it, as mail apps do. Press **•••** to see it.
 
-Press the sparkle (**Draft it for me**) for a draft you can change. Nothing goes out until you press send. The **⋮** menu at the top right has **Open in** the app (WhatsApp, Gmail and the like) and **Send later**. If you close the window without sending, your text is kept for next time. It shows in Activity like any message you send. If it can't go out, it waits in a to-do so you can send it from there.
+Press the sparkle (**Draft it for me**) for a draft you can change. Nothing goes out until you press send. The **⋮** menu at the top right has **Open in** the app (WhatsApp, Gmail and the like) and **Send later**; a message you can't answer has **Open in** there too.
+
+If you close the window without sending, your text is kept for next time. It shows in Activity like any message you send. If it can't go out, it waits in a to-do so you can send it from there.
 
 **Reply** shows only where The Machine can send the answer. Meetings, notifications and teammates' shared messages have none.
 

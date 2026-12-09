@@ -8,12 +8,14 @@
 // - A chat's head as WhatsApp's: the person's photo (else their initials) with the channel's mark on it, the name, and
 //   the channel under it. Its box a pill: Draft it for me (✨) inside it on the left, where a chat app has its emoji,
 //   Send round outside it on the right.
+// - ⋮ at the top right of the reply window and the viewer: Open in its app (the thread's own link, no longer a line in
+//   it), and the reply window's Send later.
 async function msgRoute(ev,title,raw,local,run){const key='event='+ev,o={ids:(''+ev).split(',').map(Number),title,raw,local,run};let shown=0;
- const view=()=>{if(shown++)return;mailDialog(title);lazyPart('emailframe').then(()=>emailOpen(key,{ev:o}),e=>{errCaught(e);setHTML($('#email-content'),html`<p class="muted">${e.message}</p>`)})};
+ const view=()=>{if(shown++)return;mailDialog(title);const d=$('#email-dialog');if(d.contains(document.activeElement)){d.tabIndex=-1;d.classList.add('reply-viewed');d.focus({preventScroll:true})}/* no ring on its Back */lazyPart('emailframe').then(()=>emailOpen(key,{ev:o})).then(viewMore,e=>{errCaught(e);setHTML($('#email-content'),html`<p class="muted">${e.message}</p>`)})};
  if(raw)return view();
  const slow=setTimeout(view,400);let first;
  try{await lazyPart('msgview');await lazyPart('emailframe');[first]=await eventsFor(key,o)}catch{}clearTimeout(slow);
- if(!isChat(first)||!first.reply)return view();
+ if(!first?.reply)return view();  // an email that can be answered: its thread, Reply under it
  if(shown)$('#email-dialog').close();lazyRun('replywin',()=>openReply(first.event_id))}
 const replyReady=id=>Promise.all(['compose','kept','replyctx','replybox','replymore','pushed','msgview','rx'].map(lazyPart).concat(lazyPart('emailframe').then(()=>originals.get('event='+id)||eventsFor('event='+id,{ids:[id]}))));
 // Draft it for me, a small ✨: beside a chat's box (replyChat puts it in the pill), in an email's toolbar
@@ -30,3 +32,17 @@ function replyChat(d,s){const h=$('#send-title'),name=h.textContent,label=$('#se
  setHTML(h,html`<span class="reply-names"><span class="reply-name" translate="no">${name}</span><small class="reply-sub">${SOURCE_KINDS.sends[s.kind]?.name||''}</small></span>`);h.prepend(av);
  const had=document.activeElement===$('#send-body');label.before(pill);pill.append(...[$('#send-draft'),label].filter(Boolean));if(had)$('#send-body').focus();  // moved, it lost focus
  d.addEventListener('close',()=>{h.textContent=name;pill.replaceWith(label)},{once:true})}
+// ⋮ at a window's top right with its items; pick: the item chosen. Gone as the window closes. Returns show(open).
+function kebab(d,items,pick){const more=make('button',{type:'button',class:'reply-kebab','aria-haspopup':'menu','aria-expanded':'false','aria-label':t('More options'),title:t('More options')}),
+  menu=make('div',{class:'reply-menu',role:'menu',hidden:''}),ac=new AbortController(),o={signal:ac.signal};
+ const show=v=>{menu.hidden=!v;more.ariaExpanded=String(v);if(!v)return;const r=more.getBoundingClientRect(),D=d.getBoundingClientRect();  // under ⋮
+  menu.style.right=D.right-r.right+'px';menu.style.top=r.bottom+6-D.top+d.scrollTop+'px';menu.querySelector('[role=menuitem]').focus()};
+ menu.append(...items);d.querySelector('.snooze-heading>button:last-child').before(more);d.append(menu);more.onclick=()=>show(menu.hidden);
+ menu.addEventListener('click',e=>{const b=e.target.closest('[role=menuitem]');if(b){show(false);pick?.(b)}},o);
+ document.addEventListener('pointerdown',e=>{if(!menu.hidden&&!menu.contains(e.target)&&!more.contains(e.target))show(false)},o);
+ menu.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();show(false);more.focus()}},o);
+ d.addEventListener('close',()=>{ac.abort();more.remove();menu.remove()},{once:true});return show}
+const openItem=a=>a&&make('a',{role:'menuitem',href:a.href,target:'_blank',rel:'noreferrer'},a.textContent.trim());
+// the viewer's ⋮: Open in, the newest link in it (another message opened in it: its link)
+function viewMore(){const d=$('#email-dialog'),a=[...$('#email-content').querySelectorAll('.email-open a,a.convo-source')].at(-1),m=d.querySelector('.reply-menu');
+ if(!d.open)return;if(m){m.replaceChildren(...[openItem(a)].filter(Boolean));d.querySelector('.reply-kebab').hidden=!a}else if(a)kebab(d,[openItem(a)])}
