@@ -70,7 +70,8 @@ LAZY = {
     'phone': ('connections-phone.js',),  # the Android phone's steps and rows; not in 'connections', which is at its budget
     'phoneapp': ('connections-phone-app.js',),  # The Machine app's own pages: Android notifications, Android calls
     'browser': ('connections-browser.css', 'connections-browser.js'),  # Browser history: its pairing page under + Add and its browsers on the card
-    'obsidian': ('connections-obsidian.css', 'connections-obsidian.js'),  # Obsidian's page under + Add; not in 'browser', which is at its budget
+    'obsidian': ('connections-obsidian.css', 'connections-obsidian.js'),
+    'liwelcome': ('connections-li-welcome.js',),  # the LinkedIn welcome on the LinkedIn card; not in 'connections', which is at its budget  # Obsidian's page under + Add; not in 'browser', which is at its budget
     'pushask': ('settings-push-ask.css', 'settings-push-ask.js'),  # the phone app's question before the phone's (pushAskMaybe)
     'fleet': ('fleet-manage.css', 'fleet-rules.js', 'fleet-sharing.js', 'fleet-tabs.js', 'fleet-manage.js'),
     'fleetask': ('fleet-questions.css', 'fleet-questions.js'),
@@ -134,6 +135,7 @@ LAZY_WITH = {
     'phoneapp': ('connections',),  # the same
     'browser': ('connections',),  # the same
     'obsidian': ('connections',),  # the same
+    'liwelcome': ('connections',),  # the same
     'kept': ('compose', 'followups'),  # only while their dialogs are open
     'replywin': ('compose',),  # openReply waits for it
     'replyctx': ('compose',),  # replyContext draws only into openReply's open window (replyFail uses none of compose's)

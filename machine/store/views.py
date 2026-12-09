@@ -1113,6 +1113,8 @@ class ViewsStore(ConversationStore):
                 channel_health = {'salesflare': salesflare_progress(account, state)}
             if account.get('service') == 'salesforce':  # Update contact details: on or off, and what it updated last
                 channel_health = {'crm_sync': crm_sync_health(account, state)}
+            if account.get('service') == 'linkedin' and (self.config or {}).get('linkedin_welcome'):  # the welcome's card (linkedin_welcome.py)
+                channel_health = {'li_welcome': True}
             if account.get('service') == 'leaddelta':  # no messages: the connections it lists, and the people they are (leaddelta_people.py)
                 import leaddelta_people
                 found = leaddelta_people.counts(db, account['id'])
