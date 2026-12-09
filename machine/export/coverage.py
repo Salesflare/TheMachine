@@ -72,7 +72,7 @@ LEFT_OUT = {
     },
     'message contents and their search index (only references go in)': {
         'chat_files', 'chats', 'event_passages', 'event_search', 'event_vector_changes', 'event_vector_skips', 'event_vectors', 'events_monotonic', 'messages', 'outbox',
-        'talk_lines', 'team_mail', 'android_inbox', 'browser_inbox', 'browser_forgotten', 'browser_seen', 'browser_hidden', 'browser_alias', 'obsidian_notes', 'signal_chats', 'signal_messages', 'signal_outbox',
+        'talk_lines', 'team_mail', 'android_inbox', 'browser_inbox', 'browser_forgotten', 'browser_seen', 'browser_hidden', 'browser_alias', 'browser_dkey', 'obsidian_notes', 'signal_chats', 'signal_messages', 'signal_outbox',
         'whatsapp_voice_notes',  # what a voice note said: in its message's text too
     },
     'teammates\' and other Machines\' data, not this Machine\'s learning': {
@@ -116,7 +116,7 @@ LEFT_OUT = {
         'board_suggestions', 'skill_clusters', 'skill_hints', 'team_learning_votes', 'team_learnings', 'board_fits', 'tool_approval_proposals',
     },
     'how The Machine runs: queues, runs, logs, caches and checks': {
-        'activity_accounts', 'activity_blocks', 'activity_seen', 'load_speed', 'agent_jobs', 'agent_relayed', 'agent_result_receipts',
+        'activity_accounts', 'browser_since', 'browser_canon', 'activity_blocks', 'activity_seen', 'load_speed', 'agent_jobs', 'agent_relayed', 'agent_result_receipts',
         'ai_activity', 'ai_writes', 'analyses', 'android_feed_health', 'android_receipts', 'board_backfill_asks', 'board_backfills',
         'board_backfills_queued', 'board_fit_undo', 'board_offers', 'bring_in_items', 'bring_in_lines', 'bring_in_state', 'calendar_clashes', 'calendar_writes', 'card_moves', 'card_uses', 'todo_moves', 'decision_asks', 'data_stamps', 'chat_fast_sessions',
         'chat_stops', 'checkpoints', 'signal_state', 'decision_annotations', 'deliveries', 'draft_saves', 'outcome_reply_scan', 'done_elsewhere_judged', 'done_elsewhere_turns',

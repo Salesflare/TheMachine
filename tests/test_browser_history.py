@@ -438,7 +438,7 @@ class Machine(unittest.TestCase):
             while self.sync()['more']:
                 pass
         with self.store.connect() as db:
-            for table in ('browser_seen', 'browser_hidden', 'browser_since', 'browser_canon', 'browser_alias'):
+            for table in ('browser_seen', 'browser_hidden', 'browser_since', 'browser_canon', 'browser_alias', 'browser_dkey'):
                 db.execute(f'DROP TABLE {table}')
             db.execute('ALTER TABLE browser_forgotten DROP COLUMN legacy_ms')
             self.assertEqual({r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table' AND name LIKE 'browser%'")},
@@ -480,7 +480,7 @@ class Machine(unittest.TestCase):
             self.sync()
         self.assertTrue(all(e['deleted'] for e in self.events()))
         with self.store.connect() as db:  # its schema as it was, then its first start
-            for table in ('browser_seen', 'browser_hidden', 'browser_since', 'browser_canon', 'browser_alias'):
+            for table in ('browser_seen', 'browser_hidden', 'browser_since', 'browser_canon', 'browser_alias', 'browser_dkey'):
                 db.execute(f'DROP TABLE {table}')
             db.execute('ALTER TABLE browser_forgotten DROP COLUMN legacy_ms')
         time.sleep(0.002)
@@ -534,7 +534,7 @@ class Machine(unittest.TestCase):
             self.sync()
         self.assertTrue(all(e['deleted'] for e in self.events()))
         with self.store.connect() as db:  # its schema as it was, then its first start
-            for table in ('browser_seen', 'browser_hidden', 'browser_since', 'browser_canon', 'browser_alias'):
+            for table in ('browser_seen', 'browser_hidden', 'browser_since', 'browser_canon', 'browser_alias', 'browser_dkey'):
                 db.execute(f'DROP TABLE {table}')
             db.execute('ALTER TABLE browser_forgotten DROP COLUMN legacy_ms')
         time.sleep(0.002)
@@ -567,7 +567,7 @@ class Machine(unittest.TestCase):
                     with unittest.mock.patch.object(bh, 'RULES', 1):
                         self.send(batch(visit(self.KEYED, title='Quarterly report', at=AT_MS)))  # queued, not read
                     with self.store.connect() as db:  # its schema as it was, then its first start
-                        for table in ('browser_seen', 'browser_hidden', 'browser_since', 'browser_canon', 'browser_alias'):
+                        for table in ('browser_seen', 'browser_hidden', 'browser_since', 'browser_canon', 'browser_alias', 'browser_dkey'):
                             db.execute(f'DROP TABLE {table}')
                         db.execute('ALTER TABLE browser_forgotten DROP COLUMN legacy_ms')
                     time.sleep(0.002)
@@ -584,8 +584,35 @@ class Machine(unittest.TestCase):
                 self.send(batch(visit(self.KEYED, title='Quarterly report', at=AT_MS)))  # a backfill sends it again
                 self.assertEqual(self.synced(), [], when)
                 with self.store.connect() as db:
-                    self.assertEqual(db.execute('SELECT new FROM browser_alias WHERE old=?', (old,)).fetchone()[0],
-                                     bh.url_key('https://files.example/get'))
+                    self.assertEqual([r[0].split(':')[0] for r in db.execute('SELECT source_id FROM browser_dkey WHERE dkey=?', (old,))],
+                                     [] if when == 'before the drain' else [bh.url_key('https://files.example/get')])
+
+    def test_a_removal_deletes_only_the_page_it_names_not_others_its_shortened_address_shares(self):
+        # the review's case: first.pdf, report.pdf and /get itself were three addresses under the old rules and are
+        # one shortened address now; removing first.pdf leaves report.pdf and a direct /get, stored from before the
+        # upgrade or sent after it (the extension's own deletion key), and a backfill of /get still comes in
+        minute = 60_000
+        first, report, plain = self.KEYED.replace('report.pdf', 'first.pdf'), self.KEYED, 'https://files.example/get'
+        pages = [(first, 'Quarterly report first', AT_MS), (report, 'Quarterly report full', AT_MS + minute),
+                 (plain, 'Quarterly report index', AT_MS + 2 * minute)]
+        for when in ('stored before the upgrade', 'sent after it'):
+            with self.subTest(when):
+                self.setUp()
+                if when == 'stored before the upgrade':
+                    self.from_before_rules(*[self.entry(url, title=title, at=at) for url, title, at in pages])
+                    self.now_ms = AT_MS + 10 * minute
+                    self.send(batch(removal(first, at=AT_MS + 5 * minute)))  # as an extension from before sends it
+                else:
+                    self.send(batch(*[visit(url, title=title, at=at, **{'del': bh.original_key(url, bh.clean(url))}) for url, title, at in pages]))
+                    self.synced()
+                    self.now_ms = AT_MS + 10 * minute
+                    self.send(batch({**removal(first, at=AT_MS + 5 * minute), 'del': bh.original_key(first, bh.clean(first))}))
+                self.assertEqual(sorted(r['title'] for r in self.synced()), ['Quarterly report full', 'Quarterly report index'], when)
+                self.assertEqual({e['source_id'].split(':')[0] for e in self.events() if not e['deleted']}, {bh.url_key(plain)})
+                self.send(batch(visit(plain, title='Quarterly report index again', at=AT_MS + 3 * minute)))  # a backfill of /get
+                self.assertIn('Quarterly report index again', [r['title'] for r in self.synced()], when)
+                self.send(batch(visit(first, title='Quarterly report first', at=AT_MS)))  # first.pdf itself: still out
+                self.assertNotIn('Quarterly report first', [r['title'] for r in self.synced()], when)
 
     def test_delete_shared_history_on_a_new_machine_keeps_a_later_visit_of_another_page(self):
         # the review's case: no history from before the rules; a fast Chrome queues /one stamped 40 minutes ahead,
@@ -643,11 +670,11 @@ class Machine(unittest.TestCase):
                 else:
                     until, passes = bh._until, []
 
-                    def pressed(*args):
+                    def pressed(*args, **kwargs):
                         if not passes:
                             passes.append(True)
                             bh.forget_all(self.store, 'browser', AT_MS + 600_000)
-                        return until(*args)
+                        return until(*args, **kwargs)
                     self.enterContext(unittest.mock.patch.object(bh, '_until', pressed))
                 while True:
                     if when == 'during it' and not passes:  # not pressed yet
