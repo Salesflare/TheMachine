@@ -438,6 +438,7 @@ class Machine(unittest.TestCase):
         with self.store.connect() as db:
             for table in ('browser_seen', 'browser_hidden', 'browser_since', 'browser_canon', 'browser_alias'):
                 db.execute(f'DROP TABLE {table}')
+            db.execute('ALTER TABLE browser_forgotten DROP COLUMN rules')
             self.assertEqual({r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table' AND name LIKE 'browser%'")},
                              {'browser_devices', 'browser_inbox', 'browser_forgotten'})
         time.sleep(0.002)
@@ -492,6 +493,30 @@ class Machine(unittest.TestCase):
         self.send(batch(visit(self.KEYED, title='Quarterly report', at=ten + 75 * minute)))
         self.assertEqual(self.synced(), [])
         self.assertEqual(self.owners_app().search_browsing('quarterly'), [])
+
+    def test_delete_shared_history_on_a_new_machine_keeps_a_later_visit_of_another_page(self):
+        # the review's case: no history from before the rules; a fast Chrome queues /one stamped 40 minutes ahead,
+        # Delete shared history at ten, then /two at ten past on a correct clock: only /one's own key stays out
+        minute = 60_000
+        for synced_first in (False, True):
+            with self.subTest(synced_first=synced_first):
+                self.setUp()
+                ten = AT_MS - AT_MS % (10 * minute) + 10 * minute
+                self.now_ms = ten - minute
+                if synced_first:
+                    self.send(batch(visit('https://shop.example/start', title='Start page', at=ten - 2 * minute)))
+                    self.synced()
+                self.send(batch(visit('https://shop.example/one', title='Quarterly report one', at=ten + 40 * minute)))
+                self.now_ms = ten
+                bh.forget_all(self.store, 'browser', ten)
+                self.synced()
+                self.now_ms = ten + 10 * minute
+                self.send(batch(visit('https://shop.example/two', title='Quarterly report two', at=ten + 10 * minute)))
+                self.assertEqual([r['title'] for r in self.synced()], ['Quarterly report two'])
+                with self.store.connect() as db:
+                    self.assertEqual(db.execute("SELECT cutoff FROM browser_canon WHERE account_id='browser'").fetchone()[0], 0)
+                self.send(batch(visit('https://shop.example/one', title='Quarterly report one', at=ten + 40 * minute)))
+                self.assertEqual([r['title'] for r in self.synced()], ['Quarterly report two'], 'the deleted one stays out')
 
     def test_a_backfill_waits_while_re_keying_waits_for_a_removal(self):
         # the review's case: the keyed visit deleted before the upgrade (its old key all that's left), another visit

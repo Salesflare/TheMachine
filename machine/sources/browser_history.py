@@ -244,6 +244,11 @@ def ensure(db):
         # legacy address (LEGACY_MARK), as a visit received before is (forget_all)
         db.executemany('INSERT OR IGNORE INTO browser_seen(account_id,key,at_ms) VALUES(?,?,0)',
                        [(r[0], _address(r[1]) + LEGACY_MARK) for r in db.execute("SELECT account_id,key FROM browser_forgotten WHERE key<>'*'").fetchall()])
+    if 'rules' not in {r[1] for r in db.execute('PRAGMA table_info(browser_forgotten)')}:
+        # The key rules (url_keys.RULES) a tombstone's key was made under: 1 for every one kept before they had a
+        # version. Only one made under rules from before can move the cutoff (_cutoff); one made under the rules now
+        # stays an exact match of its key
+        db.execute('ALTER TABLE browser_forgotten ADD COLUMN rules INTEGER NOT NULL DEFAULT 1')
     if 'control' not in {r[1] for r in db.execute('PRAGMA table_info(browser_devices)')}:
         # Whether the person said yes to browsing in this browser (controls): a browser paired before that, or for
         # its history only, never gets the Machine's browsing until it says so (machine/browser_control.py)
@@ -526,8 +531,9 @@ def inbox_add(store, account_id, device, entries, synced=None, end=False):
             db.execute('INSERT INTO browser_inbox(account_id,device,kind,payload,received_at) VALUES(?,?,?,?,?)',
                        (account_id, device, entry['kind'], json.dumps(sealed), stamp))
             if entry['kind'] != 'visit':
-                db.execute('INSERT INTO browser_forgotten(account_id,key,until_ms) VALUES(?,?,?) ON CONFLICT(account_id,key) '
-                           'DO UPDATE SET until_ms=max(until_ms,excluded.until_ms)', (account_id, forgotten_key(entry), entry['at_ms']))
+                db.execute('INSERT INTO browser_forgotten(account_id,key,until_ms,rules) VALUES(?,?,?,?) ON CONFLICT(account_id,key) '
+                           'DO UPDATE SET until_ms=max(until_ms,excluded.until_ms),rules=min(rules,excluded.rules)',
+                           (account_id, forgotten_key(entry), entry['at_ms'], RULES))
         db.execute('UPDATE browser_devices SET last_seen=?,received=received+?,synced=coalesce(?,synced) WHERE id=?',
                    (stamp, sum(e['kind'] == 'visit' for e in entries), None if synced is None else int(synced), device))
         if end:
@@ -581,6 +587,13 @@ def forget_all(store, account_id, at_ms):
         db.execute('INSERT INTO browser_hidden(account_id,before) VALUES(?,?) ON CONFLICT(account_id) DO UPDATE SET before=excluded.before',
                    (account_id, now()))
         gone, whole = {}, set()  # whole: searches from before their own keys were kept: all their ten minutes
+        # keys made under key rules from before (_cutoff): what isn't re-keyed yet (_canon: events past `after`, and
+        # browser_seen's keys and marks, written by the syncs before it)
+        canon = db.execute('SELECT rules,after FROM browser_canon WHERE account_id=?', (account_id,)).fetchone()
+        rules = canon['rules'] if canon else 1
+        rekeying = rules < RULES
+        after = canon['after'] if canon and rekeying else 0
+        old_keys = set()
 
         def legacy(source_id):  # received on a Machine from before: its time may have been moved (LEGACY_SHIFT_MS), so
             # its address stays out up to the delete and that far ahead, and a search's whole ten minutes
@@ -613,24 +626,36 @@ def forget_all(store, account_id, at_ms):
                 old.add(r['key'][:-len(LEGACY_MARK)])
             else:
                 gone[r['key']] = ('', r['at_ms'])
+            if rekeying:
+                old_keys.add(_address(r['key']))
         db.execute('DELETE FROM browser_seen WHERE account_id=?', (account_id,))
         for address in old:  # also when its event is gone by now (removed since, or never kept)
             legacy(address)
         # A removed one too, by its key alone: removed on a Machine from before, its tombstone ends at the time that
         # Machine moved it to, and the same visit sent again at its own time would come back
-        for r in db.execute("SELECT source_id,kind,occurred_at,first_seen_at,deleted FROM events WHERE account_id=? "
+        moved = []  # a visit not re-keyed yet whose address is known: its old key maps to its key now (_canon's alias)
+        for r in db.execute("SELECT id,source_id,kind,occurred_at,first_seen_at,deleted,metadata FROM events WHERE account_id=? "
                             "AND kind IN ('browser.visit','browser.search')", (account_id,)):
+            if rekeying and r['id'] > after:
+                address, url = r['source_id'].split(':')[0], json.loads(r['metadata'] or '{}').get('source_url')
+                kept = clean(url) if url else None
+                if kept is None:
+                    old_keys.add(address)
+                elif 'drop' in kept or url_key(kept['url']) != address:
+                    moved.append((account_id, address, '' if 'drop' in kept else url_key(kept['url'])))
             if not r['deleted']:
                 gone[r['source_id']] = (r['kind'], max(gone.get(r['source_id'], ('', 0))[1], _ms(r['occurred_at'])))
             if not since or not r['first_seen_at'] or r['first_seen_at'] < since or r['source_id'].split(':')[0] in old:
                 legacy(r['source_id'])
-        db.executemany('INSERT INTO browser_forgotten(account_id,key,until_ms) VALUES(?,?,?) ON CONFLICT(account_id,key) '
-                       'DO UPDATE SET until_ms=max(until_ms,excluded.until_ms)',
-                       [(account_id, sid, _visit_until(sid, kind, ms, at_ms, sid in whole) if kind else ms) for sid, (kind, ms) in gone.items()])
+        db.executemany('INSERT INTO browser_forgotten(account_id,key,until_ms,rules) VALUES(?,?,?,?) ON CONFLICT(account_id,key) '
+                       'DO UPDATE SET until_ms=max(until_ms,excluded.until_ms),rules=min(rules,excluded.rules)',
+                       [(account_id, sid, _visit_until(sid, kind, ms, at_ms, sid in whole) if kind else ms, rules if _address(sid) in old_keys else RULES)
+                        for sid, (kind, ms) in gone.items()])
+        db.executemany('INSERT OR IGNORE INTO browser_alias(account_id,old,new) VALUES(?,?,?)', moved)
         db.execute("DELETE FROM browser_inbox WHERE kind='visit' AND account_id=?", (account_id,))
         db.execute('INSERT INTO browser_inbox(account_id,device,kind,payload,received_at) VALUES(?,?,?,?,?)',
                    (account_id, '', 'removed_all', json.dumps({'kind': 'removed_all', 'at_ms': at_ms + AHEAD_MS}), now()))
-        # The tombstones above changed: a key from before new key rules whose key now isn't known moves the cutoff
+        # The tombstones above changed: a key made under the rules from before whose key now isn't known moves the cutoff
         # (_cutoff) in this same transaction, once re-keying is done (until then it sets the cutoff when it is)
         db.execute(f"UPDATE browser_canon SET cutoff=max(cutoff,?) WHERE account_id=? AND rules>={RULES}", (_cutoff(db, account_id), account_id))
 
@@ -831,17 +856,18 @@ def _canon(store, account):
 
 def _cutoff(db, account_id):
     """How far back no visit is taken any more after new key rules (browser_canon.cutoff): to the last removal kept by
-    a key from before them that no stored visit re-keyed (no alias, no visit stored under it now), whose key under the
+    a key made under the rules from before them (browser_forgotten.rules; never one made under the rules now, which
+    matches its own key alone) that no stored visit re-keyed (no alias, no visit stored under it now), whose key under the
     rules now isn't known. Never past what a visit from before the rules could be stamped: the upgrade's moment (its
     first start, browser_since; now when not known) and as far as a Machine from before moved a visit (LEGACY_SHIFT_MS)
     and a clock may run ahead (AHEAD_MS)."""
     since = _since(db)
     cap = (_ms(since) if since else int(time.time() * 1000)) + LEGACY_SHIFT_MS + AHEAD_MS
     last = db.execute(
-        "SELECT coalesce(max(until_ms),0) FROM browser_forgotten f WHERE account_id=? AND key<>'*' AND NOT EXISTS "
+        "SELECT coalesce(max(until_ms),0) FROM browser_forgotten f WHERE account_id=? AND rules<? AND key<>'*' AND NOT EXISTS "
         '(SELECT 1 FROM browser_alias a WHERE a.account_id=f.account_id AND (a.old=substr(f.key,1,32) OR a.new=substr(f.key,1,32))) '
         "AND NOT EXISTS (SELECT 1 FROM events e WHERE e.account_id=f.account_id AND e.deleted=0 AND e.kind IN ('browser.visit','browser.search') "
-        "AND e.source_id>=substr(f.key,1,32)||':' AND e.source_id<substr(f.key,1,32)||';')", (account_id,)).fetchone()[0]
+        "AND e.source_id>=substr(f.key,1,32)||':' AND e.source_id<substr(f.key,1,32)||';')", (account_id, RULES)).fetchone()[0]
     return min(last, cap)
 
 

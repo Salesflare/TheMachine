@@ -17,7 +17,7 @@ import hashlib
 import timeutil
 from machine.store import list_refs, salesflare_links
 
-SCHEMA_VERSION = 22
+SCHEMA_VERSION = 23
 
 MIGRATIONS = {
     1: 'Baseline: the tables of machine/export/inventory.py; network_sent (no code since 2026-10-21) dropped when empty',
@@ -42,10 +42,11 @@ MIGRATIONS = {
     20: 'graph_probable: what a Graph build keeps so the next one compares again only what changed (machine/graph/kept.py), a new table, empty',
     21: 'linkedin_welcome, linkedin_welcome_people and linkedin_welcome_steps: the LinkedIn welcome (linkedin_welcome.py), new tables, empty',
     22: "chat_groups: a chat group's own picture and members from its source (chat_groups.py); group_asks in the Telegram store, new tables, empty",
+    23: "browser_seen, browser_hidden, browser_since, browser_canon and browser_alias: Browser history's search keys, Delete shared history and key rules (browser_history.py), new tables",
 }
 
 # tables_digest(machine/export/inventory.TABLES) at SCHEMA_VERSION
-TABLES_DIGEST = 'c500dc1a9153c4888d2b2ac3ef42cfd7e1b8348d257525377a0518b40c2cb908'
+TABLES_DIGEST = '26c5f2c554ad0099e0c755116705203191e3e2594030f2cd8680e852e7b7abbb'
 
 
 def tables_digest(names):

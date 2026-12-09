@@ -410,7 +410,7 @@ NO_PERSONAL = {line.split(':')[0].strip(): line.split(':', 1)[1].strip() for lin
     bring_in_lines: which line of an imported file was read
     bring_in_state: bookkeeping of the import
     browser_devices: the owner's browsers with the extension: a name, hashed token and code, times and counts
-    browser_forgotten: hashes of addresses removed from Browser history and until when
+    browser_forgotten: hashes of addresses removed from Browser history, until when, and the key rules each was made under
     browser_hidden: when Delete shared history last ran, per Browser history account
     browser_since: when this Machine began keeping each search's own key
     browser_canon: the key rules a Browser history account's visits are keyed by, and how far re-keying got
