@@ -253,6 +253,16 @@ class Authorize(Base):
         self.assertIn('calls itself', page)
         self.assertIn('agent.example', page)
 
+    def test_read_and_edit_names_moves_into_work_and_resumed_routines(self):
+        """Codex review: the consent says what Read & edit may change that others may see or that runs again. Grants
+        stay as they were: the copy only describes them."""
+        _, client = self.register()
+        page = self.app.ai_consent_page(urllib.parse.urlencode(self.params(client)), 'csrf')[1]
+        edit = page.split('value="draft"', 1)[1].split('</label>', 1)[0]
+        self.assertIn('move to-dos between Work and Personal', edit)
+        self.assertIn('pause or resume routines', edit)
+        self.assertIn('It never sends anything', page)
+
     def test_the_official_app_shows_the_ai_the_account_checked(self):
         for kind, name in (('claude', 'Claude'), ('chatgpt', 'ChatGPT')):
             back = ai_access.OFFICIAL_CALLBACK + kind

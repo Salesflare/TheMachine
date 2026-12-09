@@ -1084,6 +1084,14 @@ class AiApp:
             raise ValueError('That promise is closed already')
         return p
 
+    @staticmethod
+    def ai_promise_unchanged(db, p):
+        """In the write's own transaction: the promise is still the open one ai_promise checked, never a to-do since
+        (that to-do's area and snooze are its own tools', checked against the grant there)."""
+        now = db.execute('SELECT status,due FROM promises WHERE id=?', (p['id'],)).fetchone()
+        if not now or now['status'] != 'open' or now['due'] != p['due']:
+            raise ValueError('That promise changed just now. Look again with list_promises.')
+
     def ai_tool_close_promise(self, connection, args):
         """Done or Not needed on the owner's Promises list (Store.update_promise_in), asked through a connected AI: the
         change and its note are the AI's (change_log, promise_log 'ai:<connection>', so it never counts as the owner's
@@ -1098,6 +1106,7 @@ class AiApp:
         with self.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             ai_access.held(db, connection)
+            self.ai_promise_unchanged(db, p)
             done = self.store.update_promise_in(db, {'id': p['id'], 'status': outcome, 'reason': note or '{} ({})'.format(
                 'Done' if outcome == 'kept' else 'Not needed', connection['name'])}, source='ai:' + connection['id'])
             write = ai_access.note_write(db, connection['id'], 'close_promise', str(p['id']), [
@@ -1122,9 +1131,10 @@ class AiApp:
         with self.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             ai_access.held(db, connection)
+            self.ai_promise_unchanged(db, p)
             self.store.update_promise_in(db, {'id': p['id'], 'due': due}, self.config.get('digest_at', '08:30'), 'ai:' + connection['id'])
             write = ai_access.note_write(db, connection['id'], 'move_promise_due', str(p['id']), [
-                {'part': 'promise_due', 'before': {'due': p['due']}, 'after': {'due': due}}])
+                {'part': 'promise_due', 'before': {'due': p['due']}, 'after': {'status': 'open', 'due': due}}])
         return {'id': p['id'], 'due': due, 'note': 'Moved. The owner sees it in The Machine and can undo it.'}, \
             i18n.t('“{}”: {}', p['what'][:80], due), write
 
@@ -1609,7 +1619,7 @@ class AiApp:
             got = db.execute('SELECT status,due FROM promises WHERE id=?', (node_id,)).fetchone()
             if not got:
                 raise ValueError('That promise is gone')
-            return {'status': got['status']} if part == 'promise' else {'due': got['due']}
+            return {'status': got['status']} if part == 'promise' else {'status': got['status'], 'due': got['due']}
         if part == 'routine':  # pause_routine, resume_routine
             got = db.execute('SELECT state FROM routines WHERE id=?', (node_id,)).fetchone()
             if not got:
@@ -1629,7 +1639,7 @@ class AiApp:
             project_about.restore(db, node_id, before)
         elif part == 'promise':  # open again with the note it had
             self.store.reopen_promise(db, node_id, before['note'])
-        elif part == 'promise_due':  # its date back, as Move date does (move_promise_due never takes one that is a to-do)
+        elif part == 'promise_due':  # its date back, as Move date does: only while still open, so never a to-do's snooze
             self.store.update_promise_in(db, {'id': node_id, 'due': before['due']}, self.config.get('digest_at', '08:30'), 'dashboard')
         elif part == 'routine':
             routines.set_state(db, node_id, before['state'], self.routines_now(), self.routines_stamp())

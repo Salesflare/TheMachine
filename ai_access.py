@@ -1752,7 +1752,7 @@ select{{background:#24221f;color:#eeebe4;border:1px solid #3a3833;border-radius:
 <form method="post" action="{html.escape(AUTHORIZE)}">{hidden}
 <fieldset><legend>{t('What it can do')}</legend>
 <label><input type="radio" name="level" value="read"{' checked' if level == 'read' else ''}> {t('Read')}</label>
-<label><input type="radio" name="level" value="draft"{' checked' if level == 'draft' else ''}> {t('Read & edit: also add to-dos and drafts that wait for you, change to-dos, promises and routines as their buttons do, and make Graph changes you can undo')}</label>
+<label><input type="radio" name="level" value="draft"{' checked' if level == 'draft' else ''}> {t('Read & edit: also add to-dos and drafts that wait for you, change to-dos and promises as their buttons do, move to-dos between Work and Personal, pause or resume routines, and make Graph changes you can undo')}</label>
 <label class="msg"><input type="checkbox" name="messages" value="on"> {t('Messages: also read your email and chats. Its Graph changes then wait for your OK.')}</label></fieldset>
 {area}<fieldset><legend>{t('For how long')}</legend><select name="expiry">{expiries}</select></fieldset>
 <p class="where">{t('You can change this, see everything it does, or turn it off in Settings, Apps, Connected AIs.')}</p>

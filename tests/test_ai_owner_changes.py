@@ -34,6 +34,14 @@ class OwnerChanges(Base):
         with self.db() as db:
             return dict(db.execute('SELECT status,note,due FROM promises WHERE id=?', (pid,)).fetchone())
 
+    def card_row(self, cid):
+        with self.db() as db:
+            return dict(db.execute('SELECT status,snoozed_until,area FROM suggestions WHERE id=?', (cid,)).fetchone())
+
+    def card_it(self, pid, cid):
+        with self.db() as db:
+            db.execute("UPDATE promises SET status='carded',suggestion_id=? WHERE id=?", (cid, pid))
+
     def routine(self, name='Sum up my deals', work=True):
         now = self.app.routines_now()
         with self.db() as db:
@@ -111,8 +119,8 @@ class OwnerChanges(Base):
     def test_a_promise_that_is_a_to_do_closes_on_its_to_do(self):
         _, tokens = self.signed_in('draft')
         pid = self.promise()
-        with self.db() as db:
-            db.execute("UPDATE promises SET status='carded',suggestion_id=? WHERE id=?", (self.work_card, pid))
+        self.card_it(pid, self.work_card)
+        card = self.card_row(self.work_card)
         error, text = self.tool(tokens['access_token'], 'close_promise', id=pid, outcome='kept')
         self.assertTrue(error)
         self.assertIn('mark_done or dismiss_todo on to-do ' + self.work_card, text)
@@ -120,6 +128,36 @@ class OwnerChanges(Base):
         self.assertTrue(error)
         self.assertIn('snooze_todo on to-do ' + self.work_card, text)
         self.assertEqual(self.promise_row(pid)['due'], LATER)
+        self.assertEqual(self.card_row(self.work_card), card)  # its to-do: never snoozed or closed from here
+
+    def test_a_promise_that_became_a_to_do_after_the_check_is_never_changed(self):
+        """Codex review: the linked to-do's area and snooze are never touched through a promise. Carded between the
+        area check and the write, the write's own transaction refuses it."""
+        _, tokens = self.signed_in('draft', area='personal')
+        pid = self.promise(event=2)  # a Personal promise
+        stale = [p for p in self.store.promises() if p['id'] == pid]
+        self.card_it(pid, self.work_card)  # a Work to-do, outside this Personal connection
+        card = self.card_row(self.work_card)
+        with patch.object(self.store, 'promises', return_value=stale):
+            for name, args in (('move_promise_due', {'due': LATEST}), ('close_promise', {'outcome': 'kept'})):
+                error, text = self.tool(tokens['access_token'], name, id=pid, **args)
+                self.assertTrue(error, name)
+                self.assertIn('changed just now', text)
+        self.assertEqual((self.promise_row(pid)['status'], self.promise_row(pid)['due']), ('carded', LATER))
+        self.assertEqual(self.card_row(self.work_card), card)
+
+    def test_undo_of_a_date_never_snoozes_the_to_do_it_became(self):
+        """Codex review: Undo puts only a still-open promise's date back, so it never leaves or moves a to-do's snooze."""
+        _, tokens = self.signed_in('draft')
+        pid = self.promise()
+        self.assertFalse(self.tool(tokens['access_token'], 'move_promise_due', id=pid, due=LATEST)[0])
+        self.card_it(pid, self.work_card)
+        card = self.card_row(self.work_card)
+        with self.assertRaises(ValueError) as said:
+            self.undo()
+        self.assertIn('changed again', str(said.exception))
+        self.assertEqual(self.card_row(self.work_card), card)
+        self.assertEqual(self.promise_row(pid)['due'], LATEST)
 
     def test_move_promise_due_and_undo_puts_the_date_back(self):
         _, tokens = self.signed_in('draft')
