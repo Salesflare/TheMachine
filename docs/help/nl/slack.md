@@ -1,40 +1,42 @@
 ---
 title: Slack
 area: connections
-summary: De kanalen en privéberichten waar je deel van uitmaakt. Stuurt pas een privébericht nadat je het hebt goedgekeurd.
+summary: De kanalen en directe berichten waar je deel van uitmaakt. Stuurt pas een direct bericht nadat je dat hebt goedgekeurd.
 covers: connector:slack
 code: assistant.py, next_actions.py, onboarding.py, slack_api.py
 site: Connect, Remove
-translated: 23f9e98f4680d23c
+translated: fb272d630b59b5f2
 ---
-## Wat hij leest
+## Wat de app leest
 
-De gesprekken waar je deel van uitmaakt: kanalen, privékanalen, privéberichten en groepsberichten. Bij het koppelen leest hij de afgelopen 7 dagen, daarna alles wat nieuw is. Hij wordt nooit zelf lid van een kanaal en opent nooit zelf een gesprek. Een rustig kanaal wordt ongeveer één keer per dag gelezen; als een to-do de nieuwste berichten nodig heeft, leest The Machine die meteen.
+De gesprekken waar je deel van uitmaakt: kanalen, privékanelen, directe berichten en groepsberichten. Bij het koppelen leest de app de afgelopen 7 dagen en daarna alle nieuwe berichten. Hij neemt nooit zelf deel aan een kanaal of opent zelf een gesprek. Een rustig kanaal wordt ongeveer één keer per dag gelezen. Als een to-do de nieuwste berichten nodig heeft, leest The Machine het kanaal meteen.
 
-Oudere berichten van ongeveer het afgelopen jaar komen later beetje bij beetje binnen als [geschiedenis](history.md).
+Ongeveer een jaar aan oudere berichten komt later beetje bij beetje binnen als [geschiedenis](history.md).
 
-Mensen worden weergegeven met hun naam en apps met hun naam, nooit met een Slack-ID. Iemand van wie het Slack-account is verwijderd, wordt weergegeven als een voormalige Slack-gebruiker.
+Mensen worden weergegeven met hun naam en apps met hun naam, nooit met een Slack-ID. Iemand van wie het Slack-account is verwijderd, wordt weergegeven als voormalige Slack-gebruiker.
 
-## Wat hij kan versturen
+## Wat de app kan versturen
 
-Een privébericht aan één persoon, namens jou en alleen nadat je het op de to-do hebt goedgekeurd. Een antwoord op het Slack-bericht waar een to-do vandaan komt, wordt geplaatst in de thread van dat bericht, in het privébericht of kanaal. Het concept heeft het label **In thread**. Hij plaatst nooit een nieuw bericht in een kanaal.
+Een direct bericht aan één persoon, namens jou, en alleen nadat je het op de to-do hebt goedgekeurd. Een antwoord op het Slack-bericht waar een to-do vandaan komt, wordt geplaatst in de thread van dat bericht, in het directe bericht of kanaal. In het concept staat **In thread**. De app plaatst nooit zelf een nieuw bericht in een kanaal.
 
-## Wat hij bewaart
+## Wat de app bewaart
 
-Alles wat hij leest, blijft op je Machine staan totdat je het of de Machine verwijdert. De hostingdienst bewaart geen kopie van je berichten en geen Slack-login. Ook wordt er geen AI-model getraind met je Slack-berichten. The Machine gebruikt AI, die fouten kan maken. Daarom zie je elk bericht voordat het wordt verstuurd.
+Wat de app leest, blijft op je Machine staan totdat je het verwijdert of de Machine verwijdert. De hostingdienst bewaart geen kopie van je berichten en geen Slack-login. Er wordt geen AI-model getraind op je Slack. The Machine gebruikt AI, die fouten kan maken, dus je ziet elk bericht voordat het wordt verstuurd.
+
+Als er een bericht binnenkomt, laat Slack de hostingdienst weten in welk gesprek er nieuws is. De hostingdienst geeft alleen die informatie door aan je Machine en bewaart niets.
 
 ## Koppelen
 
-1. Kies **Koppelingen**, **Chat**, **Slack** en daarna **Inloggen met Slack**. Geef vervolgens toestemming in Slack. Koppel op je eigen computer eerst je Machine aan je account op themachine.computer.
-2. Nieuwe berichten en privéberichten komen als eerste binnen. Slack staat apps toe ongeveer één gesprek per minuut te lezen, dus oudere berichten worden in de loop van een paar uur ingeladen.
+1. Ga naar **Koppelingen**, **Chat**, **Slack**, kies **Inloggen met Slack** en geef toestemming in Slack. Gebruik je je eigen computer, koppel die dan eerst aan je account op themachine.computer.
+2. Nieuwe berichten en directe berichten komen als eerste binnen: gesprekken met een nieuw bericht worden als volgende gelezen, meestal binnen een paar minuten. Slack staat apps toe om ongeveer één gesprek per minuut te lezen, dus oudere berichten komen in de loop van een paar uur binnen.
 
-Of gebruik een Maton API-sleutel: log in op maton.ai, koppel daar Slack en kopieer je Maton API-sleutel vanuit Home. Open vervolgens **Of gebruik een Maton-API-sleutel** onder Slack en plak de sleutel, of voer `assistant connect slack` uit op je eigen computer. Een Slack-koppeling via Maton blijft gewoon werken.
+Je kunt ook een Maton API-sleutel gebruiken: log in op maton.ai, koppel Slack daar en kopieer je Maton API-sleutel vanuit Home. Open daarna **Of gebruik een Maton-API-sleutel** onder Slack en plak de sleutel, of voer `assistant connect slack` uit op je eigen computer. Een Slack-koppeling via Maton blijft gewoon werken.
 
 ## Verwijderen
 
-- In het dashboard: kies **Koppelingen**, open Slack, kies **Details** en daarna **Ontkoppelen**. Wat al is binnengehaald, blijft staan.
-- Op een gehoste Machine kun je ook op je installatiepagina ernaast op **Verwijderen** drukken.
+- In het dashboard: ga naar **Koppelingen**, open Slack en kies **Details** en daarna **Ontkoppelen**. Wat al is binnengekomen, blijft staan.
+- Op een gehoste Machine kun je ook **Verwijderen** naast Slack kiezen op je installatiepagina.
 
-## Verwijderen in Slack
+## Slack verwijderen
 
-Ingelogd met Slack: open in Slack de pagina Apps beheren van je workspace en verwijder The Machine. Hij stopt meteen met lezen en vraagt je om opnieuw in te loggen. Wat al is binnengehaald, blijft staan. Via Maton: verwijder de Slack-koppeling in Maton en verwijder de Maton API-sleutel die je hebt opgegeven. Een Slack-beheerder kan beide apps ook verwijderen uit de workspace via Apps beheren.
+Als je bent ingelogd met Slack: open de pagina Apps beheren van je Slack-werkruimte en verwijder The Machine. De app stopt meteen met lezen en vraagt je om opnieuw in te loggen. Wat al is binnengekomen, blijft staan. Als je Slack via Maton gebruikt, verwijder dan de Slack-koppeling in Maton en verwijder de Maton API-sleutel die je hebt opgegeven. Een Slack-beheerder kan ook een van beide apps uit de werkruimte verwijderen via Apps beheren.
