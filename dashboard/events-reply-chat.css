@@ -1,10 +1,10 @@
 /*@lazy*/
 /* The reply window as a chat app's (events-reply-chat.js): its head, a chat's box one pill, Draft it for me (✨) */
 .reply-draft{display:inline-grid;place-items:center;flex:none;width:36px;height:36px;min-height:0;padding:0;border:0;border-radius:50%;background:none;color:var(--muted)}
-.reply-draft svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round}
+.reply-draft svg{width:29px;height:29px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round}
 .reply-draft[aria-busy=true] svg{animation:reply-draft 1s ease-in-out infinite alternate}@keyframes reply-draft{to{opacity:.3}}
 #send-rich .mail-tools .reply-draft{width:28px;height:28px;margin-right:auto}#send-rich .mail-tools .reply-draft svg{width:20px;height:20px}
-#send-title:has(.reply-av){display:flex;align-items:center;gap:12px;min-width:0}
+#send-title:has(.reply-av){display:flex;align-items:center;gap:14.5px;min-width:0}
 .reply-av{position:relative;flex:none;display:inline-flex}
 .reply-av .person-pic.big{width:38px;height:38px;font-size:13px}
 .reply-badge{position:absolute;right:-3px;bottom:-3px;display:grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--surface);color:var(--muted)}

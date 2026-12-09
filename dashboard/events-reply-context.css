@@ -11,3 +11,4 @@
 #send-ctx .email{margin:8px 0 0}
 #send-dialog:not(#_):not(#_):has(#send-ctx) :is(#send-editor,#send-body-label,#send-rich){flex:0 0 auto}
 #send-dialog:not(#_):not(#_):has(#send-ctx) #send-body{flex:0 0 auto;min-height:calc(1lh + 20px);max-height:40dvh;resize:none;overflow:auto}
+#send-dialog.ib-in:not(#_):not(#_) .send-ctx{padding:0 clamp(2px,5.2%,47px) 8px}

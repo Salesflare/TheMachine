@@ -11,11 +11,11 @@
 // - New messages come into the list on their own (inbox-fresh.js); the open one stays marked.
 const IB_WIDE=matchMedia('(min-width:900px)'),IB_DIALOGS=['#send-dialog','#email-dialog'];
 let ibSel='',ibWant=null,ibOn=false,ibFocus=null;
-const ibItems=()=>[...document.querySelectorAll(`${IB_IN.list} ${IB_IN.item}`)],ibOf=el=>el?.closest(`${IB_IN.item}`),ibKeyOf=el=>el?.dataset.ibThread||el?.querySelector('[data-ib-event]')?.dataset.ibEvent||'';
+const ibItems=()=>[...document.querySelectorAll(`${IB_IN.list} ${IB_IN.item}`)],ibOf=el=>el?.closest(IB_IN.item),ibKeyOf=el=>el?.dataset.ibThread||el?.querySelector('[data-ib-event]')?.dataset.ibEvent||'';
 const ibHash=()=>+(/^#conversations\/(\d+)$/.exec(location.hash)?.[1]||0);
 // opened before its row was drawn
 function ibMark(){if(ibSel.startsWith('e:')){const it=ibOf(document.querySelector(`${IB_IN.list} [data-ib-event="${ibSel.slice(2)}"]`));if(it)ibSel=ibKeyOf(it)}
- for(const el of ibItems()){const on=!!ibSel&&ibKeyOf(el)===ibSel;el.classList.toggle('ib-sel',on);el.querySelector(`${IB_IN.row}`)?.toggleAttribute('aria-current',on)}}
+ for(const el of ibItems()){const on=!!ibSel&&ibKeyOf(el)===ibSel;el.classList.toggle('ib-sel',on);el.querySelector(IB_IN.row)?.toggleAttribute('aria-current',on)}}
 // a window moved into the pane, shown there as part of the page; moved back before it opens as a window again
 function ibPut(d){if(d.parentNode!==$('#ib-pane')){d.ibHome??=[d.parentNode,d.nextSibling];$('#ib-pane').append(d)}d.classList.add('ib-in')}
 function ibPark(d){if(!d.ibHome)return;d.classList.remove('ib-in');if(d.open)d.close();const [p,n]=d.ibHome;p.insertBefore(d,n?.parentNode===p?n:null);d.ibHome=null}
@@ -35,13 +35,13 @@ function ibOpen(id,step){const row=id&&document.querySelector(`${IB_IN.list} [da
  const h='#conversations/'+id;if(location.hash!==h)history[step?'pushState':'replaceState'](null,'',location.pathname+location.search+h);
  const reply=!item||item.querySelector('[data-ib-reply]');ibWant=[$(reply?'#send-dialog':'#email-dialog'),Date.now()];
  // shown, or there already
- const go=()=>{if(ibHash()!==+id)return;if(reply)lazyRun('replywin',()=>openReply(+id));else{openEvent(String(id),row.querySelector(`${IB_IN.what}`)?.textContent.trim()||'');ibWant=null}},
+ const go=()=>{if(ibHash()!==+id)return;if(reply)lazyRun('replywin',()=>openReply(+id));else{openEvent(String(id),row.querySelector(IB_IN.what)?.textContent.trim()||'');ibWant=null}},
   open=IB_DIALOGS.map($).filter(d=>d.open&&d.classList.contains('ib-in'));
  // the one on the right closes first: its close event comes a moment later, and would tidy away the next one's box
  if(!open.length)return go();let n=open.length;for(const d of open){d.addEventListener('close',()=>--n||go(),{once:true});d.close()}}
 // on when the Inbox is on screen and wide enough; off, the windows go back to being windows. On, the list has its own
 // head, the title, where the page's head was; the page as tall as the window, from under what's above
-function ibSplit(){const v=$('#conversations'),on=IB_WIDE.matches&&!v.hidden&&!!$(`${IB_IN.list}`);
+function ibSplit(){const v=$('#conversations'),on=IB_WIDE.matches&&!v.hidden&&!!$(IB_IN.list);
  if(on&&!$('#ib-pane')){v.prepend(make('h1',{id:'ib-head'},t('Inbox')));v.append(make('div',{id:'ib-pane'},make('p',{class:'ib-empty'},t('Pick a conversation'))))}
  if(on!==ibOn){ibOn=on;v.classList.toggle('ib-split',on);document.documentElement.classList.toggle('ib-wide',on);
   if(on){const id=ibHash();if(id)ibOpen(id,0)}else for(const s of IB_DIALOGS)ibPark($(s))}
@@ -55,14 +55,14 @@ new MutationObserver(()=>{if(ibOn){ibSplit();ibMark()}}).observe($('#conversatio
 addEventListener('popstate',()=>{if(ibOn&&!$('#conversations').hidden)ibOpen(ibHash(),0)});
 // a tap on a row opens it on the right
 addEventListener('click',e=>{if(!ibOn)return;const b=e.target.closest(`${IB_IN.list} [data-ib-event]`);if(!b)return;
- e.stopPropagation();const row=ibOf(b).querySelector('[data-ib-event]');ibFocus=ibOf(b).querySelector(`${IB_IN.row}`);ibOpen(+row.dataset.ibEvent,1)},true);
+ e.stopPropagation();const row=ibOf(b).querySelector('[data-ib-event]');ibFocus=ibOf(b).querySelector(IB_IN.row);ibOpen(+row.dataset.ibEvent,1)},true);
 addEventListener('keydown',e=>{if(!ibOn||$('#conversations').hidden||modalOpen()||e.ctrlKey||e.metaKey||e.altKey)return;
  const typing=e.target.closest?.('input,textarea,select,[contenteditable]'),items=ibItems(),at=items.findIndex(x=>x.classList.contains('ib-sel'));
- if(e.key==='Escape'){const row=items[at]?.querySelector(`${IB_IN.row}`)||items[0]?.querySelector(`${IB_IN.row}`);if(row&&e.target.closest?.('#ib-pane')){e.preventDefault();e.stopPropagation();row.focus()}return}
+ if(e.key==='Escape'){const row=items[at]?.querySelector(IB_IN.row)||items[0]?.querySelector(IB_IN.row);if(row&&e.target.closest?.('#ib-pane')){e.preventDefault();e.stopPropagation();row.focus()}return}
  if(typing)return;
  const step={ArrowDown:1,j:1,ArrowUp:-1,k:-1}[e.key];
  if(step){const f=items.indexOf(ibOf(e.target)),from=f<0?at:f,next=items[from<0?0:Math.min(items.length-1,Math.max(0,from+step))];if(!next)return;e.preventDefault();e.stopPropagation();
-  (ibFocus=next.querySelector(`${IB_IN.row}`)).focus();ibOpen(+next.querySelector('[data-ib-event]').dataset.ibEvent,0);return}
+  (ibFocus=next.querySelector(IB_IN.row)).focus();ibOpen(+next.querySelector('[data-ib-event]').dataset.ibEvent,0);return}
  // another row's Enter opens it (its click)
  if(e.key==='Enter'&&at>=0&&(ibOf(e.target)===items[at]||e.target===document.body)){
   const box=[...document.querySelectorAll('#ib-pane #send-body,#ib-pane #send-rich-body,#ib-pane [data-reply]')].find(x=>x.offsetParent);if(box){e.preventDefault();e.stopPropagation();box.focus()}}},true);

@@ -20,7 +20,7 @@ export const alignAudit=(page,where)=>page.evaluate(where=>{
    for(const p of svg.querySelectorAll('path,circle,rect,line,polyline,polygon,ellipse')){const b=p.getBBox(),m=p.getScreenCTM();
     for(const [x,y] of [[b.x,b.y],[b.x+b.width,b.y],[b.x,b.y+b.height],[b.x+b.width,b.y+b.height]]){const q=new DOMPoint(x,y).matrixTransform(m);
      x0=Math.min(x0,q.x);y0=Math.min(y0,q.y);x1=Math.max(x1,q.x);y1=Math.max(y1,q.y)}}
-   return {x:(x0+x1)/2,y:(y0+y1)/2,left:x0,right:x1}},
+   return {x:(x0+x1)/2,y:(y0+y1)/2,left:x0,right:x1,top:y0,bottom:y1}},
   ctx=document.createElement('canvas').getContext('2d'),
   font=el=>{const s=getComputedStyle(el);ctx.font=`${s.fontStyle} ${s.fontWeight} ${s.fontSize} ${s.fontFamily}`;
    const m=ctx.measureText('Hx');return {asc:m.fontBoundingBoxAscent,desc:m.fontBoundingBoxDescent,x:ctx.measureText('x').actualBoundingBoxAscent,cap:ctx.measureText('H').actualBoundingBoxAscent,s}},
@@ -71,16 +71,21 @@ export const alignAudit=(page,where)=>page.evaluate(where=>{
  const size=(item,v)=>out.push({where,item,size:Math.round(v*100)/100});
  if(d){const pill=d.querySelector('.reply-pill'),pane=d.closest('#ib-pane')||d;
   if(vis(pill)){const P=box(pill),D=box(pane);size('composer height',P.height);size('composer gap to bottom',D.bottom-P.bottom);size('composer left padding',P.left-D.left);
-   const go=d.querySelector('.reply-pill~.reply-go');size('composer right padding',D.right-Math.max(P.right,vis(go)?box(go).right:0))}
+   const go=d.querySelector('.reply-pill~.reply-go');size('composer right padding',D.right-Math.max(P.right,vis(go)?box(go).right:0));
+   for(const [k,sel] of [['sparkle','#send-draft svg'],['paperclip','.reply-clip svg']]){const g=pill.querySelector(sel);if(vis(g)){const i=ink(g);size(`composer ${k} height`,i.bottom-i.top);if(k==='sparkle')size('composer first icon center from the left',i.x-P.left)}}}
   const head=d.querySelector('.snooze-heading'),name=d.querySelector('#send-title .reply-name'),sub=d.querySelector('#send-title .reply-sub'),av=d.querySelector('#send-title .reply-av .person-pic');
-  if(vis(head)&&vis(name)){const H=box(head);size('head height',H.height);if(vis(av))size('head avatar',box(av).height);size('head title baseline',base(name).y-H.top);if(vis(sub))size('head subline baseline',base(sub).y-H.top)}
+  if(vis(head)&&vis(name)){const H=box(head);size('head height',H.height);if(vis(av))size('head avatar',box(av).height);size('head title baseline',base(name).y-H.top);size('head title cap height',font(name).cap);
+   if(vis(av)){size('head avatar left gap',box(av).left-box(pane).left);size('head avatar to title',box(name).left-box(av).right)}if(vis(sub))size('head subline baseline',base(sub).y-H.top)}
   const says=[...d.querySelectorAll('#send-ctx .convo-say')].filter(vis);
-  if(says.length>1){const D=box(d.querySelector('#send-ctx'));size('conversation left padding',Math.min(...says.map(e=>box(e).left))-D.left);size('conversation right padding',D.right-Math.max(...says.map(e=>box(e).right)));
+  if(says.length>1){const D=box(d.querySelector('#send-ctx')),E=box(pane);size('bubbles left gap to the pane',Math.min(...says.map(e=>box(e).left))-E.left);size('bubbles right gap to the pane',E.right-Math.max(...says.map(e=>box(e).right)));
+   const turn=[...d.querySelectorAll('#send-ctx .convo-turn')].find(t=>[...t.querySelectorAll('.convo-say')].filter(vis).length>1);if(turn){const [a,b]=[...turn.querySelectorAll('.convo-say')].filter(vis).map(box);size('gap between bubbles, same sender',b.top-a.bottom)}size('conversation left padding',Math.min(...says.map(e=>box(e).left))-D.left);size('conversation right padding',D.right-Math.max(...says.map(e=>box(e).right)));
    const [a,b]=says.slice(-2).map(box);size('gap between bubbles',b.top-a.bottom)}}
  const rows=[...document.querySelectorAll('.ib-split .ib-item')].filter(vis);
  if(rows.length>1){const R=box(rows[0]),L=box(document.querySelector('#ib-list')),av=rows[0].querySelector('.person-pic'),who=rows[0].querySelector('.ib-who'),what=rows[0].querySelector('.ib-what'),at=rows[0].querySelector('.ib-at');
   size('row height',R.height);size('row gap (divider)',box(rows[1]).top-R.bottom);if(vis(av)){size('row avatar',box(av).height);size('row left gap',box(av).left-L.left);size('row avatar to text',box(who).left-box(av).right)}
-  size('row name baseline',base(who).y-R.top);if(vis(at))size('row time baseline',base(at).y-R.top);size('row preview baseline',base(what).y-R.top)}
+  if(vis(av))size('row avatar center',mid(av)-R.top);size('row name baseline',base(who).y-R.top);size('row name cap height',font(who).cap);if(vis(at))size('row time right gap',L.right-box(at).right);if(vis(at))size('row time baseline',base(at).y-R.top);size('row preview baseline',base(what).y-R.top)}
+ const chips=[...document.querySelectorAll('.ib-split .ib-bar .scope-filter button')].filter(vis);
+ if(chips.length>1){const [a,b]=chips.map(box);size('chip height',a.height);size('gap between chips',b.left-a.right);size('chips left gap',a.left-box(document.querySelector('#ib-list')).left)}
  return out},where);
 export const checkAlign=(rows,label)=>{const bad=rows.filter(r=>r.off!=null&&Math.abs(r.off)>TOLERANCE);
  assert.deepEqual(bad,[],`${label}: off by more than ${TOLERANCE}px ${JSON.stringify(bad)}`)};
