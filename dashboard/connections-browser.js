@@ -1,9 +1,11 @@
 // A lazy part (dashboard_parts.LAZY 'browser'): Browser history's browsers on the card, and Delete shared history.
-// connections-cards.js draws them only once this part is in (lazyIn('browser'), else lazyRun). Its pairing page under
-// + Add is the 'browserpair' part (connections-browser-pair.js).
+// connections-cards.js draws them and Delete only once this part is in (lazyIn('browser'), else lazyRun). Its
+// pairing page under + Add is the 'browserpair' part (connections-browser-pair.js).
 // The card's browsers, each with Remove; none yet: where to pair one
 const browserRows=c=>html`${c.browsers?.length?html`<ul class="crm-sync-list">${c.browsers.map(b=>html`<li><b>${b.label}</b><span class="muted">${b.last_seen?htmlT('Last heard {}',time(b.last_seen,true)):t('Not heard from yet')}${b.synced===false?' · '+t('This browser only'):''}${b.other?html` · ${t(b.browse)} <button type="button" class="browser-link" data-browser-prefer="${b.other}" data-browser-device="${b.id}">${t('Change')}</button>`:''} · <button type="button" class="browser-link" data-browser-remove="${b.id}">${t('Remove')}</button></span></li>`)}</ul>`
- :html`<p class="note">${t('Install The Machine’s browser extension, then pair it from + Add, Browser history.')}</p>`}<p><button type="button" class="browser-link" data-browser-forget>${t('Delete shared history')}</button></p>`;
+ :html`<p class="note">${t('Install The Machine’s browser extension, then pair it from + Add, Browser history.')}</p>`}`;
+// in the card's action row (connections-cards.js), after Disconnect
+const browserForget=()=>html`<button type="button" class="ghost danger" data-browser-forget>${t('Delete shared history')}</button>`;
 // Remove: that browser's token ends, what it brought in stays. Change: Browse with, kept by the extension
 // (machine/browser_control.py), so offered only while that Chrome is connected
 // Delete shared history: all the browsers shared goes from this Machine (browser_history.forget_all); Chrome keeps its own
