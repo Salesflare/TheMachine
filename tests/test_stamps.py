@@ -212,7 +212,11 @@ class PageQueries(unittest.TestCase):
         self.store.commit_page('w', {}, [{'account_id': 'w', 'source_id': 'w1', 'kind': 'gmail.message', 'occurred_at': timeutil.now(),
                                           'title': 'Ann', 'body': 'Can you answer?', 'metadata': {}, 'deleted': False}])
         card = self.store.suggest('k1', 'Answer Ann', 'Ann asked.', [1])['id']
-        with patch.object(views.ViewsStore, '_card_views', autospec=True, side_effect=views.ViewsStore._card_views) as made:
+        # one CARD_KEEP_S window for the whole test: polls on either side of its edge build again by design, which a
+        # busy runner once hit (4 builds, not 2)
+        clock = views.time.time()
+        with patch.object(views.ViewsStore, '_card_views', autospec=True, side_effect=views.ViewsStore._card_views) as made, \
+                patch.object(views.time, 'time', return_value=clock - clock % views.CARD_KEEP_S + 1):
             first = self.store.snapshot([])
             mine = next(c for c in first['suggestions'] if c['id'] == card)
             mine['latest_feedback'] = 'changed by a caller'
