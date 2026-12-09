@@ -7,9 +7,11 @@ import {dashboardPage} from './dashboard-page.mjs';
 const {chromium}=await import('./browser.mjs');
 
 // Reply and Follow up open the reply window on every channel The Machine sends on (email, WhatsApp, LinkedIn,
-// Telegram, Signal, Teams, Intercom, Slack), from an Inbox row and from the message viewer: the window's title says
-// which, and the conversation shows over the box (events-reply-context.js), the box still in reach on a phone with its
-// keyboard open. A row the owner wrote last reads "You: ..." and offers Follow up. Answers come from the real handlers
+// Telegram, Signal, Teams, Intercom, Slack), from an Inbox row and from the message viewer: the window's title is the
+// conversation's (a chat's person or group with its channel's mark, as WhatsApp's; an email's subject, as Gmail's), a
+// chat's conversation over its box, the box still in reach on a phone with its keyboard open, an email's thread read
+// first with the compose under it once Reply is pressed (events-reply-context.js, events-reply-more.js). No footer: Draft
+// it for me is a small sparkle, Send later in a menu on Send. A row the owner wrote last reads "You: ..." and offers Follow up. Answers come from the real handlers
 // (tests/test_message_reply.py dump_channels, made-up messages); a stand-in server, so nothing is ever sent.
 // REPLY_CHANNELS_SHOTS=dir saves screenshots.
 const root=new URL('../',import.meta.url);
@@ -73,15 +75,26 @@ try{
    assert.notEqual(await item.locator('.ib-who').innerText(),'Unknown sender',r.kind);
    assert.equal(await item.locator('[data-ib-reply]').innerText(),r.mine?'Follow up':'Reply',r.kind)}
   // the window and the conversation over its box, opened from where it was pressed
-  const opened=async(r,where)=>{await win.locator(r.channel==='email'?'#send-ctx .mail-quote':'#send-ctx .convo-say').first().waitFor({state:'attached'});
-   await win.locator(r.channel==='email'?'.mail-more':'#send-ctx .convo-say').first().waitFor();
-   assert.equal(await win.locator('#send-title').innerText(),r.mine?'Follow up':'Reply',`${r.kind} from ${where}`);
-   assert.match(await win.locator('#send-head').innerText(),new RegExp(data.reply[r.id].to.split(' <')[0]),r.kind);
+  const opened=async(r,where)=>{const mail=r.channel==='email',rep=data.reply[r.id];
+   await win.locator(mail?'#send-ctx .mail-quote':'#send-ctx .convo-say').first().waitFor({state:'attached'});
+   if(mail){await win.locator('#send-thread .reply-last').waitFor();
+    // the thread first, as Gmail's: the newest open, the older ones folded, the compose closed till Reply
+    const kept=await win.locator('#send-editor').isVisible();
+    if(!kept){assert.ok(await page.evaluate(()=>{const d=document.querySelectorAll('#send-thread details.reply-near');return d.length>0&&[...d].every(x=>!x.open)}),`${r.kind}: the older ones folded`);
+     await shot(`thread-${r.mine?'follow-up':'reply'}`);await win.locator('#send-thread [data-reply]').last().click()}
+    await win.locator('.mail-more').waitFor()}
+   else{await win.locator('#send-ctx .convo-say').first().waitFor();await win.locator('#send-title .reply-mark .via-ico').waitFor({state:'attached'})}
+   assert.equal(await win.locator('#send-title').innerText(),mail?rep.subject.replace(/^(?:re|fwd?):\s*/i,''):rep.to,`${r.kind} from ${where}: the conversation's title`);
+   if(mail)assert.match(await win.locator('#send-head').innerText(),new RegExp(rep.to.split(' <')[0]),r.kind);
+   else assert.ok(await win.locator('.send-top').isHidden(),`${r.kind}: no To row, the title names them`);
+   assert.ok(await win.locator('#send-act').isHidden(),`${r.kind}: no footer`);
+   const ask=await win.locator('#send-draft').evaluate(e=>{const x=e.getBoundingClientRect();return {w:x.width,tools:!!e.closest('.mail-tools'),label:e.ariaLabel}});
+   assert.ok(ask.w<=40&&ask.label==='Draft it for me'&&ask.tools===mail,`${r.kind}: Draft it for me a small sparkle ${mail?'in the toolbar':'by the box'}: ${JSON.stringify(ask)}`);
    const said=await ctx.textContent(),last=data.originals[`event=${r.id}`].originals[0];
    assert.ok(said.includes(String(last.body||'').split(':').at(-1).trim().slice(0,20)),`${r.kind}: the message answered is in the window`);
    const [c,b]=await page.evaluate(()=>[document.querySelector('#send-ctx'),document.querySelector('#send-rich:not([hidden]) [contenteditable],#send-body-label:not([hidden])>#send-body')].map(e=>{const x=e.getBoundingClientRect();return {top:x.top,bottom:x.bottom,h:x.height}}));
    // a chat's box is under its thread, as a messaging app's; an email's page is typed in at its top, the thread folded under it
-   if(r.channel==='email')assert.ok(b.h>=90&&b.top<height/2&&await ctx.isHidden(),`${r.kind}: the page, the quoted thread folded: ${JSON.stringify([c,b])}`);
+   if(r.channel==='email')assert.ok(b.h>=90&&b.top>=0&&b.top<height-90&&await ctx.isHidden(),`${r.kind}: the page in view, the quoted thread folded: ${JSON.stringify([c,b])}`);
    else assert.ok(c.bottom<=b.top&&b.h>=36&&b.bottom<=height&&c.h>=2*b.h,`${r.kind}: the box is under the conversation, in view: ${JSON.stringify([c,b])}`);
    // no label over it: its words in it, for a screen reader too; a chat's Send only once something is typed
    assert.ok(await page.evaluate(()=>!/Message/.test([document.querySelector('#send-body-label'),document.querySelector('#send-rich-label')].filter(e=>e.checkVisibility()).map(e=>e.innerText).join(''))),`${r.kind}: no Message label`);
@@ -184,7 +197,11 @@ try{
    const wrote=await ctx.locator('.mail-wrote').allInnerTexts();
    assert.ok(wrote.length>=2&&wrote.every(x=>/^On .+ wrote:$/.test(x))&&/mila@north\.example/.test(wrote[1]),`quoted: ${wrote}`);
    assert.equal(await ctx.locator('.mail-quote .mail-quote').count(),wrote.length-1,'each older one inside the next');
-   assert.ok(await page.evaluate(()=>{const e=document.querySelector('#send-editor');return getComputedStyle(e).overflowY==='auto'&&e.contains(document.querySelector('#send-ctx'))}),'one page with the box');
+   assert.ok(await page.evaluate(()=>{const d=document.querySelector('#send-dialog');return getComputedStyle(d).overflowY==='auto'&&d.contains(document.querySelector('#send-thread'))&&document.querySelector('#send-editor').contains(document.querySelector('#send-ctx'))}),'the thread, the page and its quote scroll as one');
+   // Send later in a menu on Send, as Gmail's schedule send
+   if(await page.evaluate(()=>SOURCE_KINDS.sends.email?.send_later)){await win.locator('.snooze-heading .reply-later').click();
+    assert.deepEqual(await win.locator('.reply-menu [role=menuitem]').allInnerTexts(),['Send later']);await shot('email-send-menu');
+    await page.keyboard.press('Escape');assert.ok(await win.locator('.reply-menu').isHidden()&&await win.evaluate(d=>d.open),'Escape closes the menu only')}
    await win.locator('#send-rich-body').click();await page.keyboard.type('Thanks');
    assert.ok(await win.locator('#send-rich-body').evaluate(e=>!e.classList.contains('reply-blank')),'its words go once it is typed in');
    await shot('email-quoted');
@@ -199,7 +216,8 @@ try{
   // a chat's Send shows once something is typed; Enter sends with a keyboard, Shift+Enter is a new line; kept per chat
   {const r=rows.find(x=>x.channel==='whatsapp');await list.nth(rows.indexOf(r)).locator('[data-ib-reply]').click();await opened(r,'the Inbox');
    const box=win.locator('#send-body');await box.click();await page.keyboard.type('See you');
-   assert.ok(await win.locator('.reply-go').isVisible(),'Send once typed in');assert.ok(await page.evaluate(()=>{const f=document.querySelector('#send-body').getBoundingClientRect(),g=document.querySelector('.reply-go').getBoundingClientRect(),e=document.querySelector('#send-editor').getBoundingClientRect();return f.width>e.width-g.width-24}),'the field takes the width beside Send');await shot('chat-typed');
+   assert.ok(await page.evaluate(()=>{const a=document.querySelector('#send-draft').getBoundingClientRect(),f=document.querySelector('#send-body').getBoundingClientRect();return a.right<=f.left+1&&a.bottom>=f.top}),'Draft it for me beside the box');
+   assert.ok(await win.locator('.reply-go').isVisible(),'Send once typed in');assert.ok(await page.evaluate(()=>{const f=document.querySelector('#send-body').getBoundingClientRect(),g=document.querySelector('.reply-go').getBoundingClientRect(),e=document.querySelector('#send-editor').getBoundingClientRect(),a=document.querySelector('#send-draft').getBoundingClientRect(),m=document.querySelector('.reply-later')?.getBoundingClientRect().width||0;return f.width>e.width-g.width-a.width-m-40}),'the field takes the width between the sparkle and Send');await shot('chat-typed');
    await page.keyboard.press('Shift+Enter');await page.keyboard.type('at 8');assert.equal(await box.inputValue(),'See you\nat 8');
    sends=[];await page.keyboard.press('Enter');await page.waitForFunction(()=>/Held in this test/.test(document.querySelector('#send-error').textContent));
    assert.equal(sends[0].body,'See you\nat 8');

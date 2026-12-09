@@ -10,12 +10,14 @@ quote), then kept on a record of its own, as New email keeps its email (Store.ow
 reads it, with the message as its evidence) and returned for the dashboard to send that exact revision with
 confirm_action, the one way a draft goes out. Its outbox, Activity line and outcome are a sent draft's. Nothing is
 sent here, and no to-do waits: the record is done once the send went through."""
+import datetime
 import email.utils
 import json
 
 import help_chat
 import i18n
 import mail_senders
+import timeutil
 from machine import model_reply, owner_name, reply_target
 from machine.kinds import SENDS
 from machine.config import LOG
@@ -27,6 +29,17 @@ from models import has_model
 
 BEFORE, AFTER = 8, 4   # messages around the one answered that the draft's turn reads
 TIMEOUT = 45           # seconds the draft's turn may take
+
+
+def quoted(view, own):
+    """The message answered, for the reply's quote (machine/mail_quotes.py quote_tail): "On Tue, Dec 8, 2026 at 14:00, Sam Lee
+    <sam@x.example> wrote:" in the owner's time, and what it said. own: the owner's address, for a follow-up on their own."""
+    when = datetime.datetime.fromisoformat(str(view['occurred_at']).replace('Z', '+00:00'))
+    when = (when if when.tzinfo else when.replace(tzinfo=datetime.timezone.utc)).astimezone(timeutil.local_tz())
+    who = ' '.join(str(view.get('from') or '').split())[:300]
+    who = own if view.get('reply') == 'follow_up' or not who else who
+    stamp = f"{when:%a}, {when:%b} {when.day}, {when.year} at {when:%H:%M}"
+    return {'wrote': i18n.t('On {}, {} wrote:', stamp, who)[:400], 'text': str(view.get('body') or '')[:20000]}
 
 
 class MessageReplyApp:
@@ -106,6 +119,7 @@ class MessageReplyApp:
                     draft[field] = list(dict.fromkeys(a for _, a in mail_senders.addresses([str(x) for x in args[field][:20]])))
             if not draft['to']:
                 raise OwnerError(i18n.t('Add who it goes to first.'))
+            draft['quote'] = quoted(view, found['from'])
         # checked before anything is kept, with the message as the record's evidence and the mailbox it goes from
         accounts = list(dict.fromkeys([view['account_id'], draft['account_id']]))
         _, action, _ = self.draft_checked({'event_ids': json.dumps([event_id]), 'account_ids': json.dumps(accounts)},

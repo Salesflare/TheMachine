@@ -145,6 +145,15 @@ class MessageReply(unittest.TestCase):
         self.assertEqual((draft['to'], draft['cc'], draft['bcc']), (['sam@client.example'], ['theo@north.example'], ['ops@acme.example']))
         mail = email.message_from_bytes(next_actions.mime_bytes(draft, {'rfc_message_id': '<id@x>'}))
         self.assertEqual((mail['To'], mail['Cc']), ('sam@client.example', 'theo@north.example'))
+        # the message answered quoted under the reply, as Gmail quotes it: "On <date>, <name> wrote:" over it
+        self.assertRegex(draft['quote']['wrote'], r'^On \w{3}, \w{3} \d{1,2}, \d{4} at \d\d:\d\d, Sam Lee <sam@client\.example> wrote:$')
+        text, page = (part.get_payload(decode=True).decode().replace('\r\n', '\n') for part in mail.walk() if part.get_content_maintype() == 'text')
+        said = [line for line in draft['quote']['text'].splitlines() if line.strip()]
+        self.assertTrue(said)
+        self.assertIn('Looks good.\n', text)
+        self.assertIn(draft['quote']['wrote'] + '\n' + '\n'.join(('> ' + line).rstrip() for line in draft['quote']['text'].strip().splitlines()), text)
+        self.assertIn('<blockquote class="gmail_quote"', page)
+        self.assertLess(page.index('Looks good.'), page.index('gmail_quote'))
         # Reply: no Cc
         sent = self.send('m3', subject='Re: Pilot plan', body='Thanks.', to=people['to'], cc=[])
         [draft] = [json.loads(t['next_action']) for t in self.todos() if t['id'] == sent['suggestion_id']]

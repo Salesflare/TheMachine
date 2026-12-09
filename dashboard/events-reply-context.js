@@ -9,7 +9,7 @@ async function replyContext(id){const key='event='+id,d=$('#send-dialog');let li
  if(!d.open||sendDraft?.event!==id||!list[0]||$('#send-ctx'))return;
  const [first]=list,chat=isChat(first),box=make('div',{id:'send-ctx',class:'send-ctx'}),sc=chat?box:$('#send-editor');let more,busy;
  const draw=()=>{const near=nearOf(key,list),all=[...near.before,first,...near.after].sort((a,b)=>Date.parse(a.occurred_at)-Date.parse(b.occurred_at));more=near.earlier;
-  setHTML(box,chat?chatThreadHTML(all.filter(isChat),{main:[first.event_id],quiet:true,head:false}):mailQuote(all.reverse()))};
+  box.mails=all;setHTML(box,chat?chatThreadHTML(all.filter(isChat),{main:[first.event_id],quiet:true,head:false}):mailQuote([...all].reverse()))};
  // older ones, near the far end or while there is nothing to scroll yet; what was in view stays in view
  const older=async()=>{const c=around.get(key),from=c?.before.find(o=>o.event_id!=null)?.event_id??c?.event_id;
   if(!more||busy||from==null||!box.offsetParent||(chat?sc.scrollTop:sc.scrollHeight-sc.scrollTop-sc.clientHeight)>80&&sc.scrollHeight>sc.clientHeight)return;busy=true;

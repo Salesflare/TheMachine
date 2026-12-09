@@ -46,6 +46,7 @@ function replyBox(d,chat,key,box){const s=sendDraft,text=$('#send-body'),said=$(
   if(e?.v&&!(chat?text.value:rich.textContent).trim()){if(chat){text.value=e.v.b;text.dispatchEvent(new Event('input'))}else mailLoad(e.v.b,false)}
   const keep=()=>{if(sendDraft!==s)return;const b=chat?text.value:mailBody(mailModel(rich));ktWrite(key,()=>b.trim()?{k:key,id:'reply',rev:'',at:Date.now(),by:ktTab,open:false,v:{b},o:[]}:null)};
   on(text,'input',keep);on(rich,'input',keep)}));
+ lazyRun('replymore',()=>{if(d.open&&sendDraft===s)replyMore(d,chat,box,go)});  // its title, Draft it for me, Send later, an email's thread (events-reply-more.js)
  d.addEventListener('close',()=>{watch.disconnect();for(const f of undo)f();said.nodeValue=was;text.placeholder='';text.removeAttribute('aria-label');rich.classList.remove('reply-blank');
   d.classList.remove('reply-chat','reply-mail','quote-open')},{once:true})}
 // An email's thread under the reply, newest first, each older one inside the one after it, as a mail app quotes them

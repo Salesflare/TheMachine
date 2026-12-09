@@ -9,7 +9,7 @@ keywords: schedule, scheduled, schedule an email, send at a time, delay, tomorro
 ---
 ## Schedule a message
 
-In the window where you check a message, press **Send later** next to **Send now**. Pick **In 2 hours**, **Tomorrow**, **Monday**, or **Choose date** and **Save time**. It goes out exactly as you saw it, at that time in your own time zone.
+In the window where you check a message, press **Send later** next to **Send now**. Pick **In 2 hours**, **Tomorrow**, **Monday**, or **Choose date** and **Save time**. It goes out exactly as you saw it, at that time in your own time zone. In a reply window, press the arrow next to send.
 
 It works for email, Slack, WhatsApp, Telegram, Signal, Teams and Intercom. Not for LinkedIn and X, where your Machine can't check for a new message right before it sends, and not for a reply in a doc.
 

@@ -11,15 +11,15 @@ async function openReply(id){let r;try{[r]=await Promise.all([sharePost('message
  const mail=r.kind==='email',d=$('#send-dialog'),c=$('#send-confirm');if(d.open)d.close();
  sendBatch=sendTask=sendRevision=null;sendDraft={kind:r.kind,compose:true,go:replySend,event:id,from:r.from,subject:r.subject||'',body:'',people:r.people,who:r.to};
  for(const x of ['send-step','send-recipients','send-bounce','send-files','send-ask','send-ask-open','send-edit','send-mailapp'])$('#'+x).hidden=true;
- $('#send-subject-label').hidden=!mail;$('#send-title').textContent=t(r.follow_up?'Follow up':'Reply');$('#send-act').hidden=false;
+ $('#send-subject-label').hidden=!mail;$('#send-title').textContent=mail&&String(r.subject||'').replace(/^(?:re|fwd?):\s*/i,'')||r.to||t('Reply');$('#send-act').hidden=false;
  c.hidden=c.disabled=false;c.textContent=t('Send now');$('#send-later').hidden=!SOURCE_KINDS.sends[r.kind]?.send_later;
  $('#send-cancel').textContent=t('Cancel');$('#send-error').textContent='';sendFine('');sendFileFirst(false);
- sendHeader=()=>sendRows([...(mail?[['From',r.from]]:[]),['To',r.to||t('Unknown sender')]]);
+ sendHeader=()=>sendRows(mail?[['From',r.from],['To',r.to||t('Unknown sender')]]:[]);  // a chat's is in its title
  // Draft it for me: only while this window is open
  const b=make('button',{type:'button',class:'ghost',id:'send-draft'},t('Draft it for me'));$('#send-cancel').before(b);d.addEventListener('close',()=>b.remove(),{once:true});
- b.onclick=async()=>{b.disabled=true;b.textContent=t('Drafting…');$('#send-error').textContent='';
+ b.onclick=async()=>{b.disabled=b.ariaBusy=true;$('#send-error').textContent='';
   try{const x=await sharePost('message_reply',{event:id,draft:true});sendDraft.body=x.body;if(mail)mailLoad(x.body);else{$('#send-body').value=x.body;$('#send-body').dispatchEvent(new Event('input'))}}
-  catch(e){errCaught(e);$('#send-error').textContent=e.message}b.disabled=false;b.textContent=t('Draft it for me')};
+  catch(e){errCaught(e);$('#send-error').textContent=e.message}b.disabled=b.ariaBusy=false};
  d.showModal();editSend();lazyRun('replyctx',()=>replyContext(id))}  // the conversation over the box
 // Send: what the window shows, kept as the reply's draft, then that exact revision confirmed
 async function replySend(b,later){const d=sendDraft,mail=d.kind==='email',subject=mail?$('#send-subject').value.trim():'',body=mail?mailOut(d.body):$('#send-body').value.trim();

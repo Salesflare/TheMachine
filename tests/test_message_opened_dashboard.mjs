@@ -127,13 +127,16 @@ try{
   await close();await closed();
   await graph(`[data-event="${last(data.mail.query)}"]`);await shot('graph-email');
   assert.equal(await box.locator('details.email-near').count(),3);await centered();
-  // Reply: at the bottom, in view however long the thread; it opens the reply window right there, in its thread with an
-  // empty box. Draft it for me fills the box; Send keeps exactly what the window shows and confirms that (a stand-in
+  // Reply: at the bottom, in view however long the thread; it opens the reply window right there, as a mail app's: the
+  // subject its title, the thread to read first, the compose under it once its Reply is pressed, empty. Draft it for me
+  // (a small sparkle in the compose's toolbar) fills the box; Send keeps exactly what the window shows and confirms that (a stand-in
   // server: nothing is sent)
   const reply=box.locator('[data-reply]'),win=page.locator('#send-dialog'),rich=win.locator('#send-rich [contenteditable]');
   assert.deepEqual(await box.locator('.ed-actions button').allInnerTexts(),['Reply']);assert.ok(await inView(reply),'Reply is in view');
-  replied=[];await reply.click();await win.locator('#send-draft').waitFor();
-  assert.equal(await win.locator('#send-title').innerText(),'Reply');assert.equal(await win.locator('#send-subject').inputValue(),'Re: Booth for the spring fair');
+  replied=[];await reply.click();await win.locator('#send-thread .reply-last').waitFor();
+  assert.ok(await win.locator('#send-editor').isHidden(),'the thread first');await win.locator('#send-thread [data-reply]').first().click();
+  await win.locator('#send-draft').waitFor();assert.equal(await win.locator('#send-draft').getAttribute('aria-label'),'Draft it for me');
+  assert.equal(await win.locator('#send-title').innerText(),'Booth for the spring fair');assert.equal(await win.locator('#send-subject').inputValue(),'Re: Booth for the spring fair');
   assert.match(await win.locator('#send-head').innerText(),/Avery Stone/);assert.equal((await rich.innerText()).trim(),'');await shot('reply-window');
   await win.locator('#send-draft').click();await page.waitForFunction(()=>/lighting/.test(document.querySelector('#send-rich [contenteditable]').innerText));await shot('reply-drafted');
   await win.locator('.snooze-heading .reply-go').click();await page.waitForFunction(()=>!document.querySelector('#send-dialog').open);  // a mail app's Send, in the head
