@@ -30,7 +30,7 @@ function inboxView(fresh){const v=$('#conversations');if(!v)return;if(fresh)page
  if(!v.firstChild)setHTML(v,html`<div class="ib-bar" id="ib-bar"></div><div id="ib-list"></div>`);ibBar();
  const p=pager(key,ibLoad,ibRow);const list=$('#ib-list');
  if(list.dataset.key!==key){list.dataset.key=key;setHTML(list,pagerSlot(key,t(ib.show==='all'?'No conversations yet.':'No one waiting.'),'ib-list'))}
- pagerMount(list);if(!p.items.length&&p.next!=null&&!p.busy)pagerMore(key);lazyRun('ibsplit',ibSplit);lazyRun('ibfresh',ibFreshStart)}  // live, with Checked … and Check now (inbox-fresh.js)  // wide: the list and the open one side by side
+ pagerMount(list);if(!p.items.length&&p.next!=null&&!p.busy)pagerMore(key);lazyRun('ibsplit',()=>ibSplit());lazyRun('ibfresh',()=>ibFreshStart())}  // live, with Checked … and Check now (inbox-fresh.js)  // wide: the list and the open one side by side
 // A filter changed: the list starts over from the newest
 function ibPick(k,v){if(ib[k]===v)return;ib[k]=v;pagerDrop('inbox');inboxView()}
 document.addEventListener('click',e=>{const b=e.target.closest('#conversations [data-ib-show]');if(b)ibPick('show',b.dataset.ibShow);

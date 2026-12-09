@@ -167,5 +167,5 @@ async function setupClick(e){const b=e.target.closest('button');if(!b)return;con
  finally{b.disabled=false;setupRender()}}
 // Import from another AI (learning-import.js, a lazy part): from the setup row, the first look's quiet button and
 // Learning, each a [data-memory-import] button. Not in a frame or the site's demo.
-function memoryImportOpen(){if(DEV.framed||state?.setup_card?.demo)return;lazyRun('memimport',memoryImportShow)}
+function memoryImportOpen(){if(DEV.framed||state?.setup_card?.demo)return;lazyRun('memimport',()=>memoryImportShow())}
 document.addEventListener('click',e=>{const b=e.target.closest?.('[data-memory-import]');if(!b)return;e.preventDefault();memoryImportOpen()});

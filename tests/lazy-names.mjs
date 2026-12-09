@@ -46,10 +46,12 @@ export function lazyNames(first,lazy){
     ||n.type==='UnaryExpression'&&n.operator==='typeof'&&n.argument.type==='Identifier'&&owners.get(n.argument.name)?.has(part)
     ||n.type==='MemberExpression'&&n.object.name==='self'&&!n.computed&&owners.get(n.property.name)?.has(part));
   const safe=(id,part,up)=>up.some((n,i)=>{
-    if(calls(n,'lazyRun',part))return true;
-    if(n.type==='CallExpression'&&n.callee.type==='MemberExpression'&&calls(n.callee.object,'lazyPart',part))return true;
+    const next=up[i+1]||id;
+    // inside a function handed to lazyRun or .then: a bare name there (lazyRun('b',bGo)) is read before the call
+    if(calls(n,'lazyRun',part)&&isFn(next)&&n.arguments.includes(next))return true;
+    if(n.type==='CallExpression'&&n.callee.type==='MemberExpression'&&calls(n.callee.object,'lazyPart',part)&&isFn(next)&&n.arguments.includes(next))return true;
     // a condition asked before this is reached: the name is not in the condition's own first part
-    const test=n.type==='LogicalExpression'?n.left:n.type==='IfStatement'||n.type==='ConditionalExpression'?n.test:null,next=up[i+1]||id;
+    const test=n.type==='LogicalExpression'?n.left:n.type==='IfStatement'||n.type==='ConditionalExpression'?n.test:null;
     if(test&&next!==test&&asks(test,part))return true;
     return isFn(n)&&some(n,x=>calls(x,'lazyPart',part)&&x.end<=id.start)});
   const found=[];

@@ -16,7 +16,8 @@ const {lazyNames}=await import('./lazy-names.mjs');
 const b='const x=1;function bGo(){}';
 const uses=(first,a)=>lazyNames(first,{a,b}).map(u=>(u.from||'main')+'>'+u.part+':'+u.name);
 for(const js of ['const go=()=>x','const row=s=>html`<p>${s.on?x:0}</p>`','function f(){if(y)return bGo()}const y=1','const o={x}','let z=x+1','[1].map(v=>v+x)',
-  'const go=()=>lazyIn("c")&&x','const go=()=>lazyRun("c",()=>x)','async function f(){x;await lazyPart("b")}','const go=()=>x&&lazyIn("b")','const o={[x]:1}','const go=({k=x})=>k']){
+  'const go=()=>lazyIn("c")&&x','const go=()=>lazyRun("c",()=>x)','async function f(){x;await lazyPart("b")}','const go=()=>x&&lazyIn("b")','const o={[x]:1}','const go=({k=x})=>k',
+  'const go=()=>lazyRun("b",bGo)','const go=()=>lazyRun("b",x?()=>1:0)']){
   const name=/bGo/.test(js)?'bGo':'x';
   assert.deepEqual(uses('',js),['a>b:'+name],js);assert.deepEqual(uses(js,''),['main>b:'+name],js);
 }
