@@ -56,8 +56,8 @@ document.addEventListener('click',async e=>{const b=e.target.closest('#fixed-not
  if(b&&window.ResizeObserver)new ResizeObserver(fit).observe(b)}
 function renderLimitBanner(){const b=$('#limit-banner');if(!b)return;const p=state.model_pause?['model',state.model_pause]:['review',state.review_pause],nodes=p[0]==='model'?limitBanner(p[1]):reviewBanner(p[1]);
  bannerSet(b,JSON.stringify([p,pauseWhen(p[1]?.until),document.documentElement.lang]),nodes);
- // Included AI standing in, or offered to, until the limit resets: its part (settings-ai-source.js) says it in place
- if(state.manage_url&&(p[1]?.standin||p[1]?.included))lazyRun('aisource',()=>standinDraw(b,p[1]))}
+ // Included AI standing in, or offered to, until the limit resets: its part (shell-standin.js) says it in place
+ if(state.manage_url&&(p[1]?.standin||p[1]?.included))lazyRun('standin',()=>standinDraw(b,p[1]))}
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-review-now]');if(!b)return;b.disabled=true;
  try{await request('api/action',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify({action:'review_now',args:{}})});
   state.review_pause=null;renderLimitBanner();notice(t('A check starts in a moment.'))}catch(err){errCaught(err);b.disabled=false;notice(err.message,true)}});
