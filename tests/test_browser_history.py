@@ -369,6 +369,65 @@ class Machine(unittest.TestCase):
         self.sync()
         self.assertEqual([r['title'] for r in self.owners_app().search_browsing('lamp')], ['Lamp review'], when)
 
+    def stored_under_old_rules(self, *ops):
+        """Sent and kept by a Machine whose key rules came before url_keys.RULES (1: no base64url key found whole)."""
+        with unittest.mock.patch.object(bh, 'RULES', 1):
+            self.send(batch(*ops))
+            while self.sync()['more']:
+                pass
+
+    def synced(self):
+        while self.sync()['more']:
+            pass
+        return self.owners_app().search_browsing('report')
+
+    KEYED = 'https://files.example/get/Zx3-Qp9_Lm2Kd7-Rt4_Vb8w/report.pdf'  # the shared fixture's: /get under the rules now
+
+    def test_new_key_rules_re_key_stored_visits_and_match_a_removal_by_either_key(self):
+        for when in ('queued before', 'sent after', 'kept by its old key alone'):
+            with self.subTest(when):
+                self.setUp()
+                self.stored_under_old_rules(visit(self.KEYED, title='Quarterly report', at=AT_MS))
+                old = bh.url_key(self.KEYED)
+                self.assertEqual([e['source_id'].split(':')[0] for e in self.events()], [old])
+                if when == 'queued before':  # removed in the browser before the upgrade, waiting in the inbox
+                    with unittest.mock.patch.object(bh, 'RULES', 1):
+                        self.send(batch(removal(self.KEYED)))
+                elif when == 'kept by its old key alone':  # removed before: the row deleted, only its key left
+                    self.stored_under_old_rules(removal(self.KEYED))
+                    self.assertTrue(all(e['deleted'] for e in self.events()))
+                got = self.synced()
+                if when == 'sent after':  # re-keyed: the shorter address, under its new key, still found
+                    self.assertEqual([r['title'] for r in got], ['Quarterly report'])
+                    live = [e for e in self.events() if not e['deleted']]
+                    self.assertEqual([(e['source_id'].split(':')[0], e['body']) for e in live],
+                                     [(bh.url_key('https://files.example/get'), 'https://files.example/get')])
+                    self.send(batch(removal(self.KEYED)))  # the extension now: the new key
+                    got = self.synced()
+                self.assertEqual(got, [], when)
+                self.send(batch(visit(self.KEYED, title='Quarterly report', at=AT_MS)))  # a backfill sends it again
+                self.assertEqual(self.synced(), [], when)
+                with self.store.connect() as db:
+                    self.assertEqual(db.execute("SELECT rules FROM browser_canon WHERE account_id='browser'").fetchone()[0], bh.RULES)
+
+    def test_new_key_rules_delete_a_stored_visit_they_leave_out(self):
+        search = 'https://www.google.com/search?q=Zx3-Qp9_Lm2Kd7-Rt4_Vb8w'  # a key pasted into the search box
+        self.stored_under_old_rules(visit(search, at=AT_MS))
+        self.assertEqual([e['deleted'] for e in self.events()], [0])
+        self.synced()
+        self.assertEqual([e['deleted'] for e in self.events()], [1])
+        self.assertEqual(self.owners_app().search_browsing('Zx3'), [])
+
+    def test_delete_shared_history_after_new_key_rules_holds_for_a_backfill(self):
+        # the review's case: shared with its title before the upgrade, Delete shared history after it, the same visit
+        # at the same time sent again by a backfill
+        self.stored_under_old_rules(visit(self.KEYED, title='Quarterly report', at=AT_MS))
+        bh.forget_all(self.store, 'browser', AT_MS + 120_000)
+        self.synced()
+        self.send(batch(visit(self.KEYED, title='Quarterly report', at=AT_MS)))
+        self.assertEqual(self.synced(), [])
+        self.assertTrue(all(e['deleted'] for e in self.events()))
+
     def lamps_deleted_and_replayed(self, upgraded):
         # the review's case: "lamps" sent stamped 10:04, then again stamped 10:01 (one event, the later upload's time),
         # both ahead of a clock at 09:55; the delete at 10:00; a backfill at 10:20 sends the 10:04 one again.

@@ -154,13 +154,13 @@
     if (!text) return false;
     if (/^eyJ/.test(text) || /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(text)) return true;
     if (text.length >= 16 && /[=+]|%2B|%3D|%2F/i.test(text)) return true;
-    if (opaque(text)) return true;
+    if (text.split(/[^A-Za-z0-9_-]+/).some(opaque)) return true;  // each base64url run, as in a key.pdf
     return text.split(/[-_.~]/).some(p => p.length >= 32 || (p.length >= 16 && /\d/.test(p) && /[A-Za-z]/.test(p)) ||
       (p.length >= 12 && /^\d+$/.test(p)) || (p.length >= 12 && /^[0-9a-f]+$/i.test(p) && /\d/.test(p) && /[a-f]/i.test(p)) ||
       (p.length >= 20 && /[a-z]/.test(p) && /[A-Z]/.test(p.slice(1))));
   }
 
-  // A base64url key whole, before it is split into words: its - and _ are of its alphabet. 16 or more of A-Z a-z 0-9
+  // A base64url key whole (each run of base64url characters in a part), before it is split into words: its - and _ are of its alphabet. 16 or more of A-Z a-z 0-9
   // - _, with a - or _, and at least 4 changes of kind inside a word (lower to upper, letter to digit and back; upper
   // to lower only after two capitals, not a word's capital): a slug (how-to-pick-a-lamp, iphone-15-pro-max,
   // How-To-Pick-A-Lamp) has few or none

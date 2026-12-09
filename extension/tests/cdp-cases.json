@@ -300,6 +300,26 @@
   [
    "HTTPS://Example.Test./A",
    "https://Example.Test./A"
+  ],
+  [
+   "https://files.example/get/Zx3-Qp9_Lm2Kd7-Rt4_Vb8w.pdf",
+   "https://files.example/get/"
+  ],
+  [
+   "https://files.example/get/report-Zx3-Qp9_Lm2Kd7-Rt4_Vb8w.pdf?page=2",
+   "https://files.example/get/"
+  ],
+  [
+   "https://app.example/a?q=Zx3-Qp9_Lm2Kd7-Rt4_Vb8w.pdf&page=2",
+   "https://app.example/a?q=&page=2"
+  ],
+  [
+   "https://app.example/a?Zx3-Qp9_Lm2Kd7-Rt4_Vb8w.pdf&page=2",
+   "https://app.example/a?page=2"
+  ],
+  [
+   "https://app.example/files/how-to-pick-a-lamp.pdf",
+   "https://app.example/files/how-to-pick-a-lamp.pdf"
   ]
  ],
  "events": [

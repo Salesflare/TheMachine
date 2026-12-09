@@ -304,6 +304,11 @@
    "url": "https://www.example.com/blog/How-To-Pick-A-Lamp",
    "clean": "https://www.example.com/blog/How-To-Pick-A-Lamp",
    "search": null
+  },
+  {
+   "url": "https://files.example/get/Zx3-Qp9_Lm2Kd7-Rt4_Vb8w.pdf",
+   "clean": "https://files.example/get",
+   "search": null
   }
  ],
  "titles": [

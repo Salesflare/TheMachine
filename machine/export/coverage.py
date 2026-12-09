@@ -72,7 +72,7 @@ LEFT_OUT = {
     },
     'message contents and their search index (only references go in)': {
         'chat_files', 'chats', 'event_passages', 'event_search', 'event_vector_changes', 'event_vector_skips', 'event_vectors', 'events_monotonic', 'messages', 'outbox',
-        'talk_lines', 'team_mail', 'android_inbox', 'browser_inbox', 'browser_forgotten', 'browser_seen', 'browser_hidden', 'obsidian_notes', 'signal_chats', 'signal_messages', 'signal_outbox',
+        'talk_lines', 'team_mail', 'android_inbox', 'browser_inbox', 'browser_forgotten', 'browser_seen', 'browser_hidden', 'browser_alias', 'obsidian_notes', 'signal_chats', 'signal_messages', 'signal_outbox',
         'whatsapp_voice_notes',  # what a voice note said: in its message's text too
     },
     'teammates\' and other Machines\' data, not this Machine\'s learning': {

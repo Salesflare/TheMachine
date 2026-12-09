@@ -12,11 +12,16 @@ SENSITIVE_PATHS = ('login', 'logout', 'signin', 'sign-in', 'signout', 'sign-out'
                    'invite', 'invites', 'invitation', 'invitations', 'confirm', 'confirmation', 'activate', 'activation', 'auth', 'sso', 'saml',
                    'token', 'tokens', 'recover', 'recovery', 'forgot', 'forgot-password')
 ORIGIN_ROUTES = ('pay', 'payment', 'payments', 'billing', 'invoice', 'invoices', 'checkout')
+# The key rules' version: a change to what token_like finds changes stored visits' keys, so each one adds a version
+# here, and token_like keeps the rules of each earlier one (rules=): browser_history re-keys what it stored under them
+# (CANON, its migration) and still matches a deletion made under them
+RULES = 2  # 2: base64url keys whole (with their - and _) inside a part, before it is split into words
 UUID = re.compile(r'[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}', re.I)
 
 
-def token_like(part):
-    """A path part or a word that looks like a key, not a name (extension/sanitize.js tokenLike, the same test)."""
+def token_like(part, rules=RULES):
+    """A path part or a word that looks like a key, not a name (extension/sanitize.js tokenLike, the same test; rules:
+    an earlier version's, RULES)."""
     text = str(part or '')
     if not text:
         return False
@@ -24,7 +29,7 @@ def token_like(part):
         return True
     if len(text) >= 16 and re.search(r'[=+]|%2B|%3D|%2F', text, re.I):
         return True
-    if _opaque(text):
+    if rules >= 2 and any(_opaque(run) for run in re.split(r'[^A-Za-z0-9_-]+', text)):  # a key.pdf too
         return True
     return any(len(p) >= 32 or (len(p) >= 16 and re.search(r'\d', p) and re.search(r'[A-Za-z]', p))
                or (len(p) >= 12 and p.isascii() and p.isdigit())
@@ -34,7 +39,7 @@ def token_like(part):
 
 
 def _opaque(text):
-    """A base64url key whole, before it is split into words: its - and _ are of its alphabet (extension/sanitize.js
+    """A base64url key whole (each run of base64url characters in a part), before it is split into words: its - and _ are of its alphabet (extension/sanitize.js
     opaque, the same test). 16 or more of A-Z a-z 0-9 - _, with a - or _, and at least 4 changes of kind inside a word
     (lower to upper, letter to digit and back; upper to lower only after two capitals, not a word's capital): a slug
     (how-to-pick-a-lamp, iphone-15-pro-max, How-To-Pick-A-Lamp) has few or none."""
