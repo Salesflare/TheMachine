@@ -247,10 +247,51 @@ def event_params(method, value):
     return got if isinstance(got, dict) else {}
 
 
+_REFUSED = object()
+
+
+def _shaped(shape, value):
+    """`value` in a param_shapes shape: only the fields it names, a plain value where it says keep, any JSON where it
+    says any; _REFUSED for another kind of value, or anything in a field it refuses (a drag's files)."""
+    if shape == 'any':
+        return value
+    if isinstance(shape, list):
+        if not isinstance(value, list):
+            return _REFUSED
+        items = [_shaped(shape[0], v) for v in value]
+        return _REFUSED if any(v is _REFUSED for v in items) else items
+    if isinstance(shape, dict):
+        if not isinstance(value, dict):
+            return _REFUSED
+        out = {}
+        for name, inner in shape.items():
+            if name not in value:
+                continue
+            if inner == 'refuse':
+                if value[name] in (None, '', [], {}):
+                    continue  # empty: nothing to carry
+                return _REFUSED
+            out[name] = _shaped(inner, value[name])
+            if out[name] is _REFUSED:
+                return _REFUSED
+        return out
+    return value if value is None or isinstance(value, (str, int, float, bool)) else _REFUSED
+
+
 def sent_params(method, given):
-    """A command's params as they reach the tab: only those the table names for it (none for a command it doesn't)."""
+    """A command's params as they reach the tab: only those the table names for it (none for a command it doesn't),
+    each in its param_shapes shape (a plain value or a list of them without one). None: the command doesn't go."""
     params = given if isinstance(given, dict) else {}
-    return {n: params[n] for n in SCHEMA['params'].get(method, ()) if n in params}
+    shapes = SCHEMA['param_shapes'].get(method, {})
+    sent = {}
+    for name in SCHEMA['params'].get(method, ()):
+        if name in params:
+            value = params[name]
+            shape = shapes.get(name, ['keep'] if isinstance(value, list) else 'keep')
+            sent[name] = _shaped(shape, value)
+            if sent[name] is _REFUSED:
+                return None
+    return sent
 
 
 def bound_writes(sock):
@@ -975,6 +1016,8 @@ class Emulated(Connection):
             return self.reply(session, ident, error=NOT_HERE)
         # only the params the table names (a world's access to other sites' pages isn't one of them)
         params = sent_params(method, params)
+        if params is None:
+            return self.reply(session, ident, error=NOT_HERE)
         if method == 'Page.navigate' and not web_address(str(params.get('url') or ''), self.ext.private):
             return self.reply(session, ident, error=NOT_HERE)
         with _lock:

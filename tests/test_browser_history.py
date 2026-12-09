@@ -202,9 +202,19 @@ class Machine(unittest.TestCase):
         self.sync()
         self.assertEqual([e['deleted'] for e in self.events()], [1, 1])
         self.assertTrue(all(e['title'] == '' for e in self.events()))
-        self.send(batch(visit(), visit('https://www.example.org/later', at=AT_MS + 20_000)))  # a backfill, and a later visit
+        self.send(batch(visit(), visit('https://www.example.org/later', at=AT_MS + 10_001 + bh.AHEAD_MS)))  # a backfill, and a later visit
         self.sync()
         self.assertEqual([(e['deleted'], bool(e['title'])) for e in self.events()], [(1, False), (1, False), (0, True)])
+
+    def test_delete_shared_history_takes_a_visit_stamped_ahead_and_its_backfill_never_brings_it_back(self):
+        ahead = AT_MS + 60_000 + bh.AHEAD_MS  # the clock is AT_MS + 60 s: as far ahead as a visit's time is taken
+        self.send(batch(visit('https://www.example.org/ahead', at=ahead)))
+        self.sync()
+        bh.forget_all(self.store, 'browser', AT_MS + 60_000)
+        self.sync()
+        self.send(batch(visit('https://www.example.org/ahead', at=ahead)))  # the same visit, from a backfill
+        self.sync()
+        self.assertEqual([(e['deleted'], e['title']) for e in self.events()], [(1, '')])
 
     def test_one_bad_operation_is_left_out_alone(self):
         long = 'https://www.example.com/' + 'a' * bh.URL_MAX

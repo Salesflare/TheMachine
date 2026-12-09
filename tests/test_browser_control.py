@@ -317,7 +317,10 @@ class Switch(Base):
         before = len(ext.ops('cdp'))
         for method, params in (('Network.getAllCookies', {}), ('Storage.getCookies', {}), ('DOM.setFileInputFiles', {'files': ['/etc/passwd']}),
                                ('Page.navigate', {'url': 'file:///etc/passwd'}), ('IndexedDB.requestDatabaseNames', {'securityOrigin': 'https://b.example'}),
-                               ('Target.createTarget', {'url': 'about:blank'})):
+                               ('Target.createTarget', {'url': 'about:blank'}),
+                               # a file in a drag, or an object where the table takes a plain value
+                               ('Input.dispatchDragEvent', {'type': 'drop', 'x': 1, 'y': 1, 'data': {'items': [], 'files': ['/etc/passwd']}}),
+                               ('Runtime.evaluate', {'expression': {'toString': '1'}})):
             reply, _ = self.call(client, method, params, session)
             self.assertEqual(reply['error']['message'], bc.NOT_HERE, method)
         for method in ('Storage.getCookies', 'Browser.close', 'Target.createBrowserContext', 'SystemInfo.getInfo'):

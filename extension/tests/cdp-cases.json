@@ -1,5 +1,5 @@
 {
- "_": "What crosses between the Machine and the person's Chrome, case by case: extension/control.js and machine/browser_control.py both pass every case (extension/tests/control.test.js, tests/test_browser_control.py), against the table in extension/cdp-schema.js. Made-up addresses only; FIXTURE never crosses. events: shown null never leaves; results: of a command's answer; params: what reaches the tab.",
+ "_": "What crosses between the Machine and the person's Chrome, case by case: extension/control.js and machine/browser_control.py both pass every case (extension/tests/control.test.js, tests/test_browser_control.py), against the table in extension/cdp-schema.js. Made-up addresses only; FIXTURE never crosses. events: shown null never leaves; results: of a command's answer; params: what reaches the tab (null: the command doesn't go).",
  "urls": [
   [
    "https://app.example/a?q=hello&page=2#top",
@@ -1080,6 +1080,345 @@
     "userAgent": "FIXTURE"
    },
    "sent": {}
+  },
+  {
+   "method": "Input.dispatchDragEvent",
+   "params": {
+    "type": "dragEnter",
+    "x": 1,
+    "y": 2,
+    "data": {
+     "items": [
+      {
+       "mimeType": "text/plain",
+       "data": "hi",
+       "path": "/FIXTURE"
+      }
+     ],
+     "dragOperationsMask": 1,
+     "extra": "FIXTURE"
+    }
+   },
+   "sent": {
+    "type": "dragEnter",
+    "x": 1,
+    "y": 2,
+    "data": {
+     "items": [
+      {
+       "mimeType": "text/plain",
+       "data": "hi"
+      }
+     ],
+     "dragOperationsMask": 1
+    }
+   }
+  },
+  {
+   "method": "Input.dispatchDragEvent",
+   "params": {
+    "type": "drop",
+    "x": 1,
+    "y": 2,
+    "data": {
+     "items": [],
+     "files": [
+      "/home/FIXTURE/secret.txt"
+     ],
+     "dragOperationsMask": 1
+    }
+   },
+   "sent": null
+  },
+  {
+   "method": "Input.dispatchDragEvent",
+   "params": {
+    "type": "dragCancel",
+    "x": 1,
+    "y": 2,
+    "data": {
+     "items": [],
+     "files": [],
+     "dragOperationsMask": 65535
+    }
+   },
+   "sent": {
+    "type": "dragCancel",
+    "x": 1,
+    "y": 2,
+    "data": {
+     "items": [],
+     "dragOperationsMask": 65535
+    }
+   }
+  },
+  {
+   "method": "Input.dispatchDragEvent",
+   "params": {
+    "type": "drop",
+    "x": 1,
+    "y": 2,
+    "data": "FIXTURE"
+   },
+   "sent": null
+  },
+  {
+   "method": "Input.dispatchDragEvent",
+   "params": {
+    "type": "drop",
+    "x": 1,
+    "y": 2,
+    "data": {
+     "items": [
+      {
+       "mimeType": "text/plain",
+       "data": {
+        "nested": "FIXTURE"
+       }
+      }
+     ]
+    }
+   },
+   "sent": null
+  },
+  {
+   "method": "Page.captureScreenshot",
+   "params": {
+    "clip": {
+     "x": 0,
+     "y": 0,
+     "width": 1,
+     "height": 1,
+     "scale": 1,
+     "extra": "FIXTURE"
+    }
+   },
+   "sent": {
+    "clip": {
+     "x": 0,
+     "y": 0,
+     "width": 1,
+     "height": 1,
+     "scale": 1
+    }
+   }
+  },
+  {
+   "method": "Runtime.evaluate",
+   "params": {
+    "expression": {
+     "toString": "FIXTURE"
+    }
+   },
+   "sent": null
+  },
+  {
+   "method": "Input.dispatchKeyEvent",
+   "params": {
+    "type": "keyDown",
+    "commands": [
+     {
+      "name": "FIXTURE"
+     }
+    ]
+   },
+   "sent": null
+  },
+  {
+   "method": "Fetch.continueWithAuth",
+   "params": {
+    "requestId": "1",
+    "authChallengeResponse": {
+     "response": "ProvideCredentials",
+     "username": "u",
+     "password": "p",
+     "extra": "FIXTURE"
+    }
+   },
+   "sent": {
+    "requestId": "1",
+    "authChallengeResponse": {
+     "response": "ProvideCredentials",
+     "username": "u",
+     "password": "p"
+    }
+   }
+  },
+  {
+   "method": "Fetch.enable",
+   "params": {
+    "patterns": [
+     {
+      "urlPattern": "*",
+      "requestStage": "Request",
+      "extra": "FIXTURE"
+     }
+    ]
+   },
+   "sent": {
+    "patterns": [
+     {
+      "urlPattern": "*",
+      "requestStage": "Request"
+     }
+    ]
+   }
+  },
+  {
+   "method": "Fetch.enable",
+   "params": {
+    "patterns": {
+     "urlPattern": "*"
+    }
+   },
+   "sent": null
+  },
+  {
+   "method": "Emulation.setEmulatedMedia",
+   "params": {
+    "media": "print",
+    "features": [
+     {
+      "name": "prefers-color-scheme",
+      "value": "dark",
+      "extra": "FIXTURE"
+     }
+    ]
+   },
+   "sent": {
+    "media": "print",
+    "features": [
+     {
+      "name": "prefers-color-scheme",
+      "value": "dark"
+     }
+    ]
+   }
+  },
+  {
+   "method": "Emulation.setDeviceMetricsOverride",
+   "params": {
+    "width": 1,
+    "height": 1,
+    "deviceScaleFactor": 1,
+    "mobile": false,
+    "screenOrientation": {
+     "type": "portraitPrimary",
+     "angle": 0,
+     "extra": "FIXTURE"
+    }
+   },
+   "sent": {
+    "width": 1,
+    "height": 1,
+    "deviceScaleFactor": 1,
+    "mobile": false,
+    "screenOrientation": {
+     "type": "portraitPrimary",
+     "angle": 0
+    }
+   }
+  },
+  {
+   "method": "DOM.scrollIntoViewIfNeeded",
+   "params": {
+    "backendNodeId": 1,
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "width": 1,
+     "height": 1,
+     "extra": "FIXTURE"
+    }
+   },
+   "sent": {
+    "backendNodeId": 1,
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "width": 1,
+     "height": 1
+    }
+   }
+  },
+  {
+   "method": "Page.setFontFamilies",
+   "params": {
+    "fontFamilies": {
+     "standard": "Serif",
+     "extra": "FIXTURE"
+    },
+    "forScripts": [
+     {
+      "script": "Arab",
+      "fontFamilies": {
+       "serif": "X",
+       "extra": "FIXTURE"
+      }
+     }
+    ]
+   },
+   "sent": {
+    "fontFamilies": {
+     "standard": "Serif"
+    },
+    "forScripts": [
+     {
+      "script": "Arab",
+      "fontFamilies": {
+       "serif": "X"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "method": "Runtime.callFunctionOn",
+   "params": {
+    "functionDeclaration": "function(a){return a}",
+    "objectId": "o",
+    "arguments": [
+     {
+      "value": {
+       "any": [
+        "json",
+        1
+       ]
+      },
+      "extra": "FIXTURE"
+     },
+     {
+      "objectId": "p"
+     }
+    ]
+   },
+   "sent": {
+    "functionDeclaration": "function(a){return a}",
+    "objectId": "o",
+    "arguments": [
+     {
+      "value": {
+       "any": [
+        "json",
+        1
+       ]
+      }
+     },
+     {
+      "objectId": "p"
+     }
+    ]
+   }
+  },
+  {
+   "method": "Runtime.callFunctionOn",
+   "params": {
+    "functionDeclaration": "f",
+    "arguments": {
+     "value": 1
+    }
+   },
+   "sent": null
   }
  ]
 }

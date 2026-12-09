@@ -483,7 +483,9 @@ def forget_all(store, account_id, at_ms):
     """Delete shared history on the Machine's card: everything every browser shared up to now goes, as all history
     cleared in a browser does (a 'removed_all' row, read in order by sync), and none of it comes back with a later
     backfill (browser_forgotten). Visits not read yet go at once. For a deletion the extension couldn't see (made while
-    sharing was off). Later visits still come in."""
+    sharing was off). Up to `at_ms` plus the skew a visit's time may have (AHEAD_MS, _at): a visit stamped ahead goes
+    too. Later visits still come in."""
+    at_ms += AHEAD_MS
     with store.connect() as db:
         db.execute("DELETE FROM browser_inbox WHERE kind='visit' AND account_id=?", (account_id,))
         db.execute('INSERT INTO browser_inbox(account_id,device,kind,payload,received_at) VALUES(?,?,?,?,?)',

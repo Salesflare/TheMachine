@@ -5,7 +5,7 @@
   const SCHEMA =
 // schema: begin
 {
- "about": "What of the Machine's own tabs leaves the person's Chrome (extension/control.js) and what the Machine's switch passes on (machine/browser_control.py), one table for both: only these commands, each with only the params `params` names for it (none for a command it doesn't name); only these events; and of each result and event only these fields. Everything else is dropped. Nothing the page logs or throws on its own crosses as a value: no console call, and an uncaught error only as where it happened (thrown); a value goes only as an answer the Machine asked for (Runtime.evaluate). Taken from what OpenClaw's browser tool sends and reads, recorded against a fenced Chromium. A field's kind: keep (as it is: ids, numbers, names, or the page's own content, like a screenshot or what a script returned), url (an address, absolute or relative, without its keys; one that doesn't read one way only, as scheme://site, //site, /path or a relative path with a plain site and no user or password, is [link]; with only the query values `query_values` names, nothing after a share route `share_routes` names, and no fragment: shownUrl), fragment (never: always empty), text (page content: a title, a dialog's message, an error, as it is, like what a script reads there), headers (only those under `headers`: a body's type and size), attributes (an element's name and value pairs, address values as url; those under `dropped_attributes` never), axproperties (the same for accessibility properties), false (always false: the extra-info events never leave), $name (a shape under defs), [shape] (a list of it).",
+ "about": "What of the Machine's own tabs leaves the person's Chrome (extension/control.js) and what the Machine's switch passes on (machine/browser_control.py), one table for both: only these commands, each with only the params `params` names for it (none for a command it doesn't name), a param that holds an object or a list only in the shape `param_shapes` gives it (other fields dropped; a param without one is a plain value or a list of them; any other kind, or a file in a drag (files), and the command doesn't go); only these events; and of each result and event only these fields. Everything else is dropped. Nothing the page logs or throws on its own crosses as a value: no console call, and an uncaught error only as where it happened (thrown); a value goes only as an answer the Machine asked for (Runtime.evaluate). Taken from what OpenClaw's browser tool sends and reads, recorded against a fenced Chromium. A field's kind: keep (as it is: ids, numbers, names, or the page's own content, like a screenshot or what a script returned), url (an address, absolute or relative, without its keys; one that doesn't read one way only, as scheme://site, //site, /path or a relative path with a plain site and no user or password, is [link]; with only the query values `query_values` names, nothing after a share route `share_routes` names, and no fragment: shownUrl), fragment (never: always empty), text (page content: a title, a dialog's message, an error, as it is, like what a script reads there), headers (only those under `headers`: a body's type and size), attributes (an element's name and value pairs, address values as url; those under `dropped_attributes` never), axproperties (the same for accessibility properties), false (always false: the extra-info events never leave), $name (a shape under defs), [shape] (a list of it).",
  "defs": {
   "frame": {
    "id": "keep",
@@ -748,6 +748,103 @@
   ],
   "Runtime.runIfWaitingForDebugger": [],
   "Runtime.terminateExecution": []
+ },
+ "param_shapes": {
+  "DOM.scrollIntoViewIfNeeded": {
+   "rect": {
+    "x": "keep",
+    "y": "keep",
+    "width": "keep",
+    "height": "keep"
+   }
+  },
+  "Emulation.setDeviceMetricsOverride": {
+   "screenOrientation": {
+    "type": "keep",
+    "angle": "keep"
+   }
+  },
+  "Emulation.setEmulatedMedia": {
+   "features": [
+    {
+     "name": "keep",
+     "value": "keep"
+    }
+   ]
+  },
+  "Fetch.continueWithAuth": {
+   "authChallengeResponse": {
+    "response": "keep",
+    "username": "keep",
+    "password": "keep"
+   }
+  },
+  "Fetch.enable": {
+   "patterns": [
+    {
+     "urlPattern": "keep",
+     "resourceType": "keep",
+     "requestStage": "keep"
+    }
+   ]
+  },
+  "Input.dispatchDragEvent": {
+   "data": {
+    "items": [
+     {
+      "mimeType": "keep",
+      "data": "keep",
+      "title": "keep",
+      "baseURL": "keep"
+     }
+    ],
+    "dragOperationsMask": "keep",
+    "files": "refuse"
+   }
+  },
+  "Page.captureScreenshot": {
+   "clip": {
+    "x": "keep",
+    "y": "keep",
+    "width": "keep",
+    "height": "keep",
+    "scale": "keep"
+   }
+  },
+  "Page.setFontFamilies": {
+   "fontFamilies": {
+    "standard": "keep",
+    "fixed": "keep",
+    "serif": "keep",
+    "sansSerif": "keep",
+    "cursive": "keep",
+    "fantasy": "keep",
+    "math": "keep"
+   },
+   "forScripts": [
+    {
+     "script": "keep",
+     "fontFamilies": {
+      "standard": "keep",
+      "fixed": "keep",
+      "serif": "keep",
+      "sansSerif": "keep",
+      "cursive": "keep",
+      "fantasy": "keep",
+      "math": "keep"
+     }
+    }
+   ]
+  },
+  "Runtime.callFunctionOn": {
+   "arguments": [
+    {
+     "value": "any",
+     "unserializableValue": "keep",
+     "objectId": "keep"
+    }
+   ]
+  }
  },
  "headers": [
   "content-type",
