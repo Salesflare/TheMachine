@@ -210,10 +210,10 @@ try {
     const t0 = performance.now();
     const tone = new Int16Array(320);
     for (let i = 0; i < 320; i++) tone[i] = Math.round(Math.sin((2 * Math.PI * 440 * i) / 16000) * 16000);
-    for (let f = 0; f < 15; f++) { // 300 ms: past the jitter buffer's start (80 ms and one audio callback)
-      __fromWatch(tone.buffer.slice(0));
-      await new Promise(r => setTimeout(r, 20));
-    }
+    // 400 ms in one burst, the way Bluetooth delivers it: past the jitter buffer's start (START_MS, 200 ms, and one
+    // audio callback, up to 93 ms) at once. Paced 20 ms apart, the wait for that start alone took ~300 ms of the
+    // 500 ms bound, and a busy runner's late timers pushed it over: this times the bridge's path, not setTimeout.
+    for (let f = 0; f < 20; f++) __fromWatch(tone.buffer.slice(0));
     const deadline = performance.now() + 2000;
     while (performance.now() < deadline) {
       const hit = window.__watchPcmOut.find(p => {

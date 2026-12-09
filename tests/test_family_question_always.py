@@ -82,7 +82,8 @@ class Base(unittest.TestCase):
     def round(self, minutes=0):
         self.later += minutes
         self.local += dt.timedelta(minutes=minutes)
-        self.fleet.question_round()
+        with self.fleet.round_reads():  # as Fleet.run does: the round reads the directory once
+            self.fleet.question_round()
 
     def sent(self, ask_id='q1'):
         return [a['status'] for a in self.answers() if a['id'] == ask_id]
