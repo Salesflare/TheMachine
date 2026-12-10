@@ -51,6 +51,10 @@ WACLI_PARTICIPANTS = {'success': True, 'error': None, 'data': [
     {'group_jid': GROUP, 'user_jid': '98765432101234@lid', 'role': 'member', 'updated_at': '2026-12-08T09:00:00Z'}]}
 
 
+def ts_now():
+    return __import__('datetime').datetime.fromisoformat(NOW)
+
+
 def event(account, source_id, kind, when, title, body, **meta):
     return {'account_id': account, 'source_id': source_id, 'kind': kind, 'occurred_at': when, 'title': title, 'body': body,
             'metadata': meta, 'deleted': False}
@@ -417,6 +421,13 @@ class DeletePermanently(unittest.TestCase):
         self.assertEqual(rosters[('wa', GROUP)], [{'name': 'Kai Moss', 'identifier': 'wa:32470000006'}])
         self.assertNotIn('wa:32470000005', json.dumps(list(rosters.values())))
 
+    def live_answers(self, name):
+        """The answered member lists the mirror in `name` keeps for the app now."""
+        seal = ts.sealer(self.data / name)
+        with contextlib.closing(ts.connect(self.data / name)) as tg:
+            return [json.loads(seal.open(bytes(r[0]))) if r[0] is not None else None
+                    for r in tg.execute("SELECT members FROM group_asks WHERE status!='queued'")]
+
     def mirror_answers(self, name, chat, members):
         """The app asks a group of the mirror in `name`, with the deletion list as it is now, and the mirror answers."""
         seal = ts.sealer(self.data / name)
@@ -443,7 +454,8 @@ class DeletePermanently(unittest.TestCase):
         # the app asks again; the mirror's answer leaves her out by the hashes alone, without her ids or a Graph person
         self.mirror_answers('tg2', '-1005550002', [{'id': '81', 'name': 'Noa Field', 'username': 'noafield'}, {'id': '72', 'name': 'Kai Moss'}])
         _, answers, _ = self.exported()
-        self.assertEqual(answers['tg2'], [[{'id': '72', 'name': 'Kai Moss'}]])
+        self.assertEqual(answers['tg2'], [])  # an export carries no group asks
+        self.assertEqual(self.live_answers('tg2'), [[{'id': '72', 'name': 'Kai Moss'}]])  # the mirror's own, without them
 
     def test_a_deletion_retried_later_still_keeps_a_silent_member_out_of_the_next_answer(self):
         # the second Telegram's store is busy during Delete permanently: it is owed, and the retry has no ids for Ivy,
@@ -462,9 +474,41 @@ class DeletePermanently(unittest.TestCase):
             self.assertEqual(forgotten_people.chats_owed(db), [])
         self.mirror_answers('tg2', '-1005550001', [{'id': '71', 'name': 'Ivy North', 'username': 'ivynorth'}, {'id': '72', 'name': 'Kai Moss'}])
         rosters, answers, _ = self.exported()
-        self.assertEqual(answers['tg2'], [[{'id': '72', 'name': 'Kai Moss'}]])
+        self.assertEqual(answers['tg2'], [])  # an export carries no group asks
+        self.assertEqual(self.live_answers('tg2'), [[{'id': '72', 'name': 'Kai Moss'}]])  # the mirror's own, without them
         self.assertNotIn('Ivy', json.dumps(answers))
         self.assertNotIn('tg:71', json.dumps(list(rosters.values())))
+
+    def test_an_answer_written_before_a_retry_never_leaves_in_an_export_or_a_backup(self):
+        # the second Telegram's store is busy during Delete permanently; its mirror answers an ask from before the
+        # deletion (no hashes yet) before the retry runs: the export and the backup made in that window carry no ask
+        seal = ts.sealer(self.data / 'tg2')
+        with contextlib.closing(ts.connect(self.data / 'tg2')) as tg:
+            self.assertEqual(ts.ask_group(tg, seal, '-1005550001'), {'pending': True})
+        busy, opened = self.data / 'tg2', ts.connect
+        def connect(folder, *args, **kwargs):
+            if Path(folder).expanduser() == busy:
+                raise sqlite3.OperationalError('database is locked')
+            return opened(folder, *args, **kwargs)
+        with patch.object(ts, 'connect', side_effect=connect):
+            graph_actions.delete_person_everywhere(self.store, self.config, self.ivy, workspace=self.space)
+        with contextlib.closing(ts.connect(self.data / 'tg2')) as tg:
+            ts.answer_group(tg, seal, '-1005550001', 'done', members=[{'id': '71', 'name': 'Ivy North', 'username': 'ivynorth'}])
+        with self.store.connect() as db:
+            self.assertEqual(forgotten_people.chats_owed(db), ['tg2'])  # the retry hasn't run
+        _, answers, _ = self.exported()
+        self.assertEqual(answers, {'tg': [], 'tg2': []})
+        place = self.tmp / 'backup'
+        backup.stage(self.config_path, place, ts_now(), workspace=self.space, openclaw_home=self.claw)
+        copies = [p for p in (place / 'copies').rglob('*') if p.is_file()]
+        self.assertTrue(any(p.name == ts.DB_NAME and p.parent.name == 'tg2' for p in copies))
+        for path in copies:
+            self.assertNotIn(b'ivynorth', path.read_bytes())
+            if path.name == ts.DB_NAME:
+                with contextlib.closing(sqlite3.connect(path)) as copy:
+                    self.assertEqual(copy.execute('SELECT count(*) FROM group_asks').fetchone()[0], 0)
+        with contextlib.closing(ts.connect(self.data / 'tg2')) as tg:  # the live store keeps its answer for the app
+            self.assertEqual(tg.execute("SELECT count(*) FROM group_asks WHERE status='done'").fetchone()[0], 1)
 
     def test_an_export_after_the_deletion_carries_no_trace_of_them_in_any_member_list(self):
         graph_actions.delete_person_everywhere(self.store, self.config, self.ivy, workspace=self.space)

@@ -52,6 +52,7 @@ import threading
 
 import message_seal
 import portable
+import telegram_store
 import timeutil
 
 LOG = logging.getLogger('personal-assistant')
@@ -952,6 +953,7 @@ def stage(config_path, place, now, workspace=None, openclaw_home=None, home=None
             with contextlib.closing(sqlite3.connect(f'file:{path}?mode=ro', uri=True, timeout=30)) as source, \
                     contextlib.closing(sqlite3.connect(place / 'copies' / 'db.tmp')) as target:
                 source.backup(target)  # sealed values stay sealed: no key needed, none in the snapshot
+            telegram_store.without_group_asks(place / 'copies' / 'db.tmp')  # a passing cache, never in a snapshot
             (place / 'copies' / entry).parent.mkdir(mode=0o700, parents=True, exist_ok=True)
             os.replace(place / 'copies' / 'db.tmp', place / 'copies' / entry)
         elif kind == 'openclaw-db':

@@ -190,7 +190,7 @@ Reads your existing `wacli` store (`auth status`, `messages list` only, always `
 - **Sends** go through the store's outbox, keyed by the approved action, at least 20 seconds apart. A send that may have gone out is never repeated.
 - When Telegram ends the login (`telegram_logged_out`) or stops accepting the app ID (`telegram_app_blocked`), the mirror stops for good and Connections says so. It never logs in again by itself.
 - Disconnect (and `./install.sh --uninstall`) logs the device out at Telegram and deletes the store.
-- **Group photo and members:** once a day per group with a message in the last week, the app asks the mirror through the store (`group_asks`), like people's photos. The mirror fetches the group's small photo and its members (only for a group it reads, never the owner, bots or deleted accounts), paced and at most 50 groups a day, sealed until the app takes them. Each ask carries the hashes of the people deleted permanently, and the mirror leaves them out as it writes its answer; a deletion or a restore drops every waiting ask. Private chats are never asked.
+- **Group photo and members:** once a day per group with a message in the last week, the app asks the mirror through the store (`group_asks`), like people's photos. The mirror fetches the group's small photo and its members (only for a group it reads, never the owner, bots or deleted accounts), paced and at most 50 groups a day, sealed until the app takes them. Each ask carries the hashes of the people deleted permanently, and the mirror leaves them out as it writes its answer; a deletion or a restore drops every waiting ask, and an export or a backup never carries them (a passing cache). Private chats are never asked.
 
 ### Signal chats
 

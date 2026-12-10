@@ -12,6 +12,7 @@ One folder per account (`store`), mode 700:
 Sealing: with the Machine's message key when its database has one (message_seal.py, which a host can keep off the
 disk), else with a key of the store's own (`store.key`, mode 600). Either way a derived key, never the message key
 itself, and the session is unreadable from a copy of the folder without that key."""
+import contextlib
 import datetime as dt
 import hashlib
 import json
@@ -270,6 +271,18 @@ def group_asks_gone(db):
     now. Commits."""
     db.execute('DELETE FROM group_asks')
     db.commit()
+
+
+def without_group_asks(copy):
+    """A copy of a database for an export or a backup (moving.export, backup.snapshot) keeps no group asks: they are a
+    passing cache between the mirror and the app, and an answer written before a deletion reached this store may still
+    name the person. Vacuumed, so no freed page keeps them. Anything but a Telegram store is left as it is."""
+    with contextlib.closing(sqlite3.connect(copy)) as db:
+        if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='group_asks'").fetchone():
+            return
+        with db:
+            db.execute('DELETE FROM group_asks')
+        db.execute('VACUUM')
 
 
 def old_answers_gone(db, before):

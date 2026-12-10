@@ -36,6 +36,7 @@ from pathlib import Path
 
 import message_seal
 import portable
+import telegram_store
 import timeutil
 from machine.config import PROXY_KEY_NAME, proxy_key_path
 from machine.export import hold as moved
@@ -536,6 +537,7 @@ def export(config_path, out_dir, passphrase=None, workspace=None, openclaw_home=
                             with closing(sqlite3.connect(path, timeout=30)) as source_db, closing(sqlite3.connect(copy)) as target:
                                 source_db.backup(target)  # a consistent copy while the service keeps writing
                         if kind == 'db':  # a key's database (signal-keys/) goes as it is
+                            telegram_store.without_group_asks(copy)
                             _open_messages(copy, path)
                             _without_browsing(copy, config)
                             tables.update(_tables(copy, str(Path(entry).relative_to('data'))))
