@@ -4,7 +4,7 @@
 // - A chat's: a rounded field under its thread, "Message" in it (Slack's "Message <name>"), Send beside it, on
 //   once something is typed; Enter sends where there is a keyboard (Shift+Enter: a new line), a phone's Enter is a new line.
 // - An email's: Send in the head, a page with no frame, "Compose email" in it; its rows (From, To with the reply mode,
-//   Cc, Bcc), signature and quoted thread are gmBox's (events-reply-gmail.js).
+//   Cc, Bcc), signature and quoted thread are gmBox's (events-reply-inline.js).
 // - What's typed stays, sealed in this browser (todos-kept.js), per chat or message (a forward's apart: s.key), till
 //   it's sent; Reply there brings it back.
 function replyBox(d,chat,box){const s=sendDraft,text=$('#send-body'),said=$('#send-body-label').firstChild,was=said.nodeValue,rich=$('#send-rich-body'),head=$('#send-head'),undo=[],
@@ -19,7 +19,7 @@ function replyBox(d,chat,box){const s=sendDraft,text=$('#send-body'),said=$('#se
  const ready=()=>{go.disabled=chat&&!text.value.trim()};
  if(chat){put(go,$('#send-body-label'));on(text,'input',ready);ready();
   on(text,'keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&matchMedia('(pointer:fine)').matches){e.preventDefault();if(text.value.trim())send()}})}
- else{put(go,$('#send-dialog .snooze-heading button'),'before');gmBox(d,s,box,head,rich,put,on)}  // its rows and page (events-reply-gmail.js)
+ else{put(go,$('#send-dialog .snooze-heading button'),'before');gmBox(d,s,box,head,rich,put,on)}  // its rows and page (events-reply-inline.js)
  // kept till it's sent
  const go0=s.go;s.go=async(...a)=>{await go0(...a);if(!d.open)self.ktWrite?.(s.key,()=>null)};
  lazyRun('kept',()=>ktReady.then(()=>{if(!d.open||sendDraft!==s)return;const e=ktGet(s.key);
