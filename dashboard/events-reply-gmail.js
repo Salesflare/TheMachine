@@ -28,7 +28,8 @@ function mgMenu(b,items,pick,end){document.querySelector('.mg-menu')?.remove();c
  m.addEventListener('click',e=>{const x=e.target.closest('[data-v]');if(x){shut();pick(x.dataset.v)}},o);
  m.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();shut();b.focus()}},o);
  document.addEventListener('pointerdown',e=>{if(!m.contains(e.target)&&!b.contains(e.target))shut()},o)}
-let gmWant;  // {id, m}: the window opening on that message writes at once, in mode m (another message's own Reply)
+// {id, m}: the window opening on that message writes at once, in mode m (another message's own Reply)
+let gmWant;
 function gmThread(d,s,box,undo,on){const rich=$('#send-rich-body'),list=make('div',{id:'send-thread',class:'reply-thread'}),P=s.people,
   subj=String(s.subject||'').replace(/^(\s*(re|fwd?|aw|sv)\s*:\s*)+/i,''),me=new Set((s.senders||[]).map(x=>x.from.toLowerCase())),
   who=v=>{const [q]=mailPeople(v);return q?mailName(q)||q.addr:String(v||'')},node=v=>s.nodes?.[mailPeople(v)[0]?.addr.toLowerCase()],
@@ -44,7 +45,8 @@ function gmThread(d,s,box,undo,on){const rich=$('#send-rich-body'),list=make('di
  let all=0,fit;
  // keep: 1 when it opens the folded ones or comes back from the compose, where they are (not scrolled to the newest)
  const draw=keep=>{const mails=[...box.mails||[]].sort((a,b)=>Date.parse(a.occurred_at)-Date.parse(b.occurred_at)),last=mails.pop(),x=rich.textContent.trim();if(!last)return;
-  const k=mails.length-3,at=mails.findIndex(o=>o.event_id===s.event),fold=!all&&k>1&&!(at>0&&at<=k)&&!mails.slice(1,k+1).some(o=>o.unread);  // never folding the answered or an unread one away
+  // never folding the answered or an unread one away
+  const k=mails.length-3,at=mails.findIndex(o=>o.event_id===s.event),fold=!all&&k>1&&!(at>0&&at<=k)&&!mails.slice(1,k+1).some(o=>o.unread);
   setHTML(list,html`${subj?html`<h3 class="mg-subject" translate="no">${subj}</h3>`:''}${fold?html`${near(mails[0])}<button type="button" class="reply-fold" data-unfold><span>${t(['{} earlier message','{} earlier messages'],k)}</span></button>${mails.slice(k+1).map(near)}`:mails.map(near)}<div class="reply-last mg-msg"><div class="mg-top">${head(last)}</div>${said(last)}</div>${x?html`<button type="button" class="mg-draft" data-mg-draft><b>${t('Draft')}</b><span>${x.slice(0,140)}</span></button>`:''}<div class="reply-acts"><button type="button" data-reply="">${mgIco('')}${t('Reply')}</button>${P?.cc.length?html`<button type="button" data-reply="1">${mgIco(1)}${t('Reply all')}</button>`:''}<button type="button" data-fwd>${mgIco('fwd')}${t('Forward')}</button></div>`);mailBodies(list,box.mails);
   // the newest message's top under the head, as Gmail opens a thread: again once scrolled (a phone's head is smaller
   // then: the size watch below runs after that frame's scroll), and, as long as nobody scrolled, whenever a part of the
@@ -63,12 +65,15 @@ function gmThread(d,s,box,undo,on){const rich=$('#send-rich-body'),list=make('di
  const send=kb?.previousElementSibling;if(send?.ariaLabel===t('Send')){send.classList.add('mg-send');send.append(make('span',{},t('Send')));bar.append(send)}
  bar.append(tools);d.append(bar);if(clip&&kb)kb.before(clip,...cam?[cam]:[]);menu?.append(drop);
  undo.push(()=>{$('#send-rich-link').before(tools);bar.remove();drop.remove();document.querySelector('.mg-menu')?.remove()});
- const compose=m=>{d.classList.remove('mail-read');if(m!=null)s.mode?.(m);fit=0;drop.hidden=false;x.ariaLabel=t('Back');d.scrollTop=0;if(m!=='fwd')rich.focus({preventScroll:true})},  // a forward's cursor in To (gmBox)
+ // the compose, the cursor in its words (a forward's in To: gmBox)
+ const compose=m=>{d.classList.remove('mail-read');if(m!=null)s.mode?.(m);fit=0;drop.hidden=false;x.ariaLabel=t('Back');d.scrollTop=0;if(m!=='fwd')rich.focus({preventScroll:true})},
   back=()=>{d.classList.add('mail-read');drop.hidden=true;x.ariaLabel=was;draw(1);d.scrollTop=d.scrollHeight},
-  reply=(id,m)=>{if(id===s.event)return compose(m);gmWant={id,m};  // another message's: its own window (in the Inbox's pane, by its address)
+  // another message's: its own window (in the Inbox's pane, by its address)
+  reply=(id,m)=>{if(id===s.event)return compose(m);gmWant={id,m};
    if(/^#conversations\//.test(location.hash))location.hash='#conversations/'+id;else{d.addEventListener('close',()=>lazyRun('replywin',()=>openReply(id)),{once:true});d.close()}},
   stay=e=>{if(!d.classList.contains('mail-read')){e.preventDefault();e.stopPropagation();back()}},
-  bare=e=>{if(!d.classList.contains('mail-read')&&e.target.closest('.snooze-heading')&&!e.target.closest('a,button'))e.stopPropagation()};  // no Conversation info from the compose's top
+  // no Conversation info from the compose's top
+  bare=e=>{if(!d.classList.contains('mail-read')&&e.target.closest('.snooze-heading')&&!e.target.closest('a,button'))e.stopPropagation()};
  on(x,'click',stay);on(d,'cancel',stay);d.addEventListener('click',bare,true);undo.push(()=>d.removeEventListener('click',bare,true));
  // Discard draft: the words and files go (nothing kept for it), the thread again
  drop.onclick=e=>{e.stopPropagation();menu.hidden=true;kb.ariaExpanded='false';for(const b of d.querySelectorAll('[data-ra-x]'))b.click();

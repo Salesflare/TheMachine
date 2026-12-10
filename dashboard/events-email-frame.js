@@ -32,6 +32,10 @@ frame.style.visibility='hidden';frame.style.colorScheme=dark()&&DARK_OK.test(vie
 // no height (no vh to fill), its box holding its place meanwhile so nothing above it scrolls.
 frame.addEventListener('load',()=>{reveal();const doc=frame.contentDocument,root=doc?.documentElement;if(!doc?.body)return;doc.addEventListener('click',openMailLink);lazyPart('mailhtml').then(()=>foldQuotes(doc),()=>{})
  for(const el of [root,doc.body])for(const [k,v] of [['height','auto'],['min-height','0'],['max-height','none'],['overflow','visible']])el.style.setProperty(k,v,'important');
+ // On the light page from the text's edge: a card centered a few pixels narrower than the frame (its own width) gets a
+ // frame of its width, so its edge is the text's, not a step in from it; one centered well inside stays centered
+ if(!dark()){const W=root.clientWidth;let l=W,r=W;for(const e of doc.body.querySelectorAll('*')){const b=e.getBoundingClientRect();if(b.width&&b.width<W-1){l=Math.min(l,b.left);r=Math.min(r,W-b.right)}}
+  if(l>.5&&l<=24&&Math.abs(l-r)<=1)frame.style.width=`calc(100% - ${2*l}px)`}
  const fit=()=>{box.style.minHeight=frame.offsetHeight+'px';frame.style.height='0';
   frame.style.height=Math.min(Math.max(root.scrollHeight,doc.body.scrollHeight,80),20000)+'px';box.style.minHeight=''};
  fit();new ResizeObserver(fit).observe(doc.body);doc.addEventListener('load',fit,true);doc.fonts?.ready.then(fit)});

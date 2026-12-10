@@ -11,7 +11,7 @@ const {chromium}=await import('./browser.mjs');
 //   centered at its own width, nothing of it folded; in dark mode it keeps its own light colors, never turned.
 // - A reply's quoted history ("On … wrote:" over a blockquote) folds behind a ••• that opens it; a box of the mail's
 //   own with no quote mark on it never folds.
-// Made-up people and mail; nothing is sent. EMAIL_BODY_SHOTS=dir saves screenshots at 1440x900, light and dark.
+// Made-up people and mail; nothing is sent. EMAIL_BODY_SHOTS=dir saves screenshots at 1440x900 and 1024x768, light and dark.
 const NOW=Date.parse('2026-12-10T09:00:00Z'),at=m=>new Date(NOW-m*6e4).toISOString();
 const BRIEF='<p>Good morning Ann!</p>\n<p>Here is your brief for today.</p>\n<h3>Today\'s tasks:</h3>\n<p><strong>Wednesday 17:11 · Quiet account</strong> North Pier has been quiet for 7 days.</p>\n<p><a href="https://app.example/tasks">Show more</a></p>\n<p>Have a good day!<br>Team Example</p>';
 const ESCAPED=BRIEF.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
@@ -68,8 +68,7 @@ const rgb=c=>(/rgba?\((\d+), (\d+), (\d+)/.exec(c)||[]).slice(1).map(Number);
 const errors=[];let browser;
 try{
  browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
- for(const scheme of ['light','dark']){
-  const [width,height]=[1440,900];
+ for(const scheme of ['light','dark'])for(const [width,height] of shots?[[1440,900],[1024,768]]:[[1440,900]]){
   const context=await browser.newContext({viewport:{width,height},colorScheme:scheme,locale:'en-US',timezoneId:'UTC'});
   await context.clock.setFixedTime(NOW);
   await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
@@ -133,6 +132,17 @@ try{
   assert.equal(await page.frameLocator(reply).locator('#quoted').isVisible(),false,'the quote waits behind •••');
   assert.equal(await page.frameLocator(reply).getByText('wrote:').isVisible(),false,'and the line that says whose it is');
   await thread.locator('details.reply-near[open]').scrollIntoViewIfNeeded();await shot('ticket');
+  // Its look, to a third of a pixel: the head's ⋮ and ✕ right above each message's Reply and ⋮; the card's edge the
+  // text's on the light page; the subject as far under the head as above the first rule
+  const look=await win.evaluate(d=>{const r=e=>e.getBoundingClientRect(),x=e=>Math.round((r(e).left+r(e).right)/2*3)/3,h=d.querySelector('.snooze-heading'),st=d.scrollTop;
+   const [kb,close]=[h.querySelector('.reply-kebab'),h.querySelector(':scope>button:last-child')],ico=[...d.querySelectorAll('#send-thread .reply-last .mg-ico')],card=d.querySelector('#send-thread details.reply-near[open] iframe.email-frame'),
+    inside=card.contentDocument.getElementById('card');d.scrollTop=0;const s=r(d.querySelector('.mg-subject')),out={head:[x(kb),x(close)],msg:ico.map(x),
+    above:Math.round((s.top-r(h).bottom)*3)/3,below:Math.round((r(d.querySelector('#send-thread .mg-msg')).top-s.bottom)*3)/3,
+    card:Math.round((r(card).left+r(inside).left)*3)/3,text:Math.round(r(d.querySelector('#send-thread .reply-last .mg-id')).left*3)/3};d.scrollTop=st;return out});
+  assert.deepEqual(look.head,look.msg,`the head's ⋮ and ✕ over each message's Reply and ⋮ in ${scheme}: ${JSON.stringify(look)}`);
+  assert.equal(look.above,look.below,`the subject as far under the head as above the first rule in ${scheme}: ${JSON.stringify(look)}`);
+  if(scheme==='light')assert.equal(look.card,look.text,`the card's edge is the text's in light: ${JSON.stringify(look)}`);
+  if(shots){await win.evaluate(d=>d.scrollTop=0);await shot('ticket-top')}
   await fold.locator('summary').click();
   assert.ok(await page.frameLocator(reply).locator('#quoted').isVisible(),'••• opens it');
   // the frame grows with it: the quote is inside, not cut
