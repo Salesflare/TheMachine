@@ -159,7 +159,7 @@ LAZY_WITH = {
     'replymail': ('msgview', 'mailtext', 'replychat'),  # replyMore runs it, in openReply's open window (as 'replymore')
     'pushed': ('compose', 'replyinfo'),  # only on a click in the open reply window, which loaded them (replyReady)
     'replyinfo': ('pushed',),  # a tap in openReply's open window, which loaded them all (replyReady)
-    'ciview': ('msgview',),  # convInfo loads it, in a window that loaded msgview (replyReady, the viewer)
+    'ciview': ('msgview', 'replyinfo'),  # only convInfo (replyinfo) loads it, in a window that loaded msgview (replyReady, the viewer)
     'replychat': ('compose', 'replyinfo'),  # replyAsk and replyChat only in openReply's window; the viewer's ⋮ loads replyinfo first
     'replyattach': ('compose', 'mailtext'),  # replyMore runs it, in openReply's open window (which has both)
     'keptbox': ('kept', 'newtodo'),  # waits for Kept; New to-do's chips only for its own box
