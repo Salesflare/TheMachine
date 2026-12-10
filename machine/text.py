@@ -6,6 +6,7 @@ import base64
 import contextlib
 import hashlib
 import hmac
+import html
 from html.parser import HTMLParser
 import json
 import os
@@ -78,6 +79,21 @@ PLAIN_PLACEHOLDER = re.compile(r'(?i)plain[- ]text version (?:is )?not available
                                r'view (?:this|the) (?:email|message) in (?:a|your) (?:web )?browser|use an html[- ]capable|'
                                r'(?:does not|doesn\'t|cannot|can\'t) (?:support|display|show) html|in html-opmaak|'
                                r'online versie van (?:deze|dit) (?:e-?mail|bericht)')
+
+# An HTML tag in a text part: a known tag name, then a space, a slash or the closing bracket. "a < b" and
+# "<name@example.com>" are no tags. dashboard/events-email-frame.js mailMarkup has the same test.
+MARKUP_TAG = re.compile(r'</?(?:p|br|div|h[1-6]|a|b|strong|em|i|u|ul|ol|li|table|tr|td|th|tbody|span|img|blockquote|html|body|font|center|hr)'
+                        r'(?:\s[^<>]*)?/?>', re.I)
+
+
+def markup_html(text):
+    """The HTML a text part carries instead of text (a sender that puts its HTML in text/plain, as is or escaped as
+    "&lt;p&gt;"), or '' for real text. Two tags at least: one is a word about markup, not markup."""
+    text = str(text or '')
+    for found in (text, html.unescape(text) if '&lt;' in text else ''):
+        if len(MARKUP_TAG.findall(found)) > 1:
+            return found
+    return ''
 
 
 def mail_people(meta):
@@ -307,7 +323,11 @@ def said_in(quote, text):
 
 def email_body(plain, html_parts, subject='', people=''):
     """Prefer the text part, unless it is empty, only points to the HTML version, or is a
-    token stub (like "empty") while the HTML has the real message."""
+    token stub (like "empty") while the HTML has the real message. A text part that is HTML (markup_html) reads as
+    the HTML it is, never as literal tags."""
+    marked = markup_html(plain)
+    if marked:
+        plain, html_parts = '', html_parts or [marked]
     plain = visible_text(plain)
     rendered = visible_text('\n'.join(x for x in (mail_html(v, subject, people) for v in html_parts) if x))
     stub = len(plain.strip()) < 40 and len(rendered.strip()) > 200
@@ -456,7 +476,8 @@ def message_images(payload):
 
 
 def message_html(payload):
-    """The message's own HTML body (not an attached .html file), or ''."""
+    """The message's own HTML body (not an attached .html file), or ''. With no HTML part, a text part that is HTML
+    (markup_html): it reads in the same frame as an HTML part, never as literal tags."""
     def walk(part):
         if _attached(part):
             return ''
@@ -468,7 +489,8 @@ def message_html(payload):
             if found:
                 return found
         return ''
-    return walk(payload or {})[:1_000_000]
+    found = walk(payload or {}) or next((m for plain, _ in body_parts(payload) if (m := markup_html(plain))), '')
+    return found[:1_000_000]
 
 
 COPY_MAGIC = b'MC1COPY\x00'

@@ -97,6 +97,23 @@ class HtmlFallback(unittest.TestCase):
         event=machine_sources_gmail.message_event(ACCOUNT,raw(plain='Real plain message',markup='<p>Different html</p>'))
         self.assertEqual(event['body'],'Real plain message')
 
+    # A sender that puts its HTML in the text part, with no HTML part: the stored text and the viewer's HTML are the
+    # mail as it reads, never its literal tags. Made-up mail.
+    BRIEF='<p>Good morning Ann!</p>\n<h3>Today:</h3>\n<p><strong>Call Bo</strong> at 10:00</p>\n<p><a href="https://app.example/tasks">Show more</a><br>Team Example</p>'
+
+    def test_html_in_the_text_part_reads_as_text(self):
+        for plain in (self.BRIEF,self.BRIEF.replace('&','&amp;').replace('<','&lt;').replace('>','&gt;')):
+            event=machine_sources_gmail.message_event(ACCOUNT,raw(plain=plain))
+            self.assertNotRegex(event['body'],r'<\/?(p|h3|strong|a|br)\b|&lt;')
+            for words in ('Good morning Ann!','Call Bo at 10:00','Show more','Team Example'):self.assertIn(words,event['body'])
+            self.assertEqual(machine_text.message_html(raw(plain=plain)['payload']),self.BRIEF)
+
+    def test_angle_brackets_in_plain_text_stay_text(self):
+        plain='If a < b and b > c, mail Ann <ann@x.example> or <https://x.example/plan>.\nUse <b> once in a sentence.'
+        self.assertEqual(machine_sources_gmail.message_event(ACCOUNT,raw(plain=plain))['body'],plain)
+        self.assertEqual(machine_text.message_html(raw(plain=plain)['payload']),'')
+        self.assertEqual(machine_text.markup_html(plain),'')
+
 
 if __name__=='__main__':unittest.main()
 

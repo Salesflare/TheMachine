@@ -11,6 +11,8 @@
 // - A sender in the thread opens their Graph page when the Graph has their address (s.nodes: message_reply; it opens
 //   as events-pushed.js has it); someone it doesn't know yet shows without a link. A tap anywhere on its head opens
 //   Conversation info (events-reply-info.js).
+// - Each message's body as the viewer draws it (mailBodies, events-email-frame.js): an HTML mail as its sender drew it,
+//   a text one as text, and a folded one's line its words, never tags.
 // Its look: events-reply-mail.css.
 function replyMail(d,s,box,undo,on){const h=$('#send-title'),title=h.textContent,
   who=o=>{const [q]=mailPeople(o);return q?mailName(q)||q.addr:String(o||'')},
@@ -19,15 +21,15 @@ function replyMail(d,s,box,undo,on){const h=$('#send-title'),title=h.textContent
  replyHead(h,s,g?x:who(s.who),x,html`${t('Email')} · ${g?t(['{} person','{} people'],g.length):who(s.who)}`);undo.push(()=>h.textContent=title);
  const rich=$('#send-rich-body'),list=make('div',{id:'send-thread',class:'reply-thread'}),
   when=o=>fmtDHM(o.occurred_at,{weekday:'short',day:'numeric',month:'short'}),
-  head=o=>html`<span class="reply-who"><b>${go(o.from,who(o.from))}</b><time>${when(o)}</time></span>`,said=o=>html`<div class="email-text">${mailText(String(o.body||'').trim())}</div>`,
-  near=o=>html`<details class="reply-near"${o.event_id===s.event?html` open`:''}><summary>${head(o)}<span class="reply-gist">${String(o.body||'').trim().slice(0,140)}</span></summary>${said(o)}</details>`;
+  head=o=>html`<span class="reply-who"><b>${go(o.from,who(o.from))}</b><time>${when(o)}</time></span>`,said=o=>html`<div class="email-body" data-ev="${o.event_id}"></div>`,
+  near=o=>html`<details class="reply-near"${o.event_id===s.event?html` open`:''}><summary>${head(o)}<span class="reply-gist"></span></summary>${said(o)}</details>`;
  let all=0,fit;
  const write=x=>{if(x!=null){const a=$('#send-head [data-all]');if(a){a.value=x;a.dispatchEvent(new Event('change',{bubbles:true}))}}
   d.classList.remove('mail-read');rich.focus();$('#send-editor').scrollIntoView({block:'nearest'})};
  // keep: 1 when it opens the folded ones, where they are (not scrolled to the newest)
  const draw=keep=>{const mails=[...box.mails||[]].sort((a,b)=>Date.parse(a.occurred_at)-Date.parse(b.occurred_at)),last=mails.pop();if(!last)return;
   const k=mails.length-3,at=mails.findIndex(o=>o.event_id===s.event),fold=!all&&k>1&&!(at>0&&at<=k);
-  setHTML(list,html`${fold?html`${near(mails[0])}<button type="button" class="reply-fold" data-unfold><span>${t(['{} earlier message','{} earlier messages'],k)}</span></button>${mails.slice(k+1).map(near)}`:mails.map(near)}<div class="reply-last">${head(last)}${said(last)}</div><div class="reply-acts"><button type="button" data-reply="">${t('Reply')}</button>${s.people?.cc.length?html`<button type="button" data-reply="1">${t('Reply all')}</button>`:''}<button type="button" data-fwd>${t('Forward')}</button></div>`);
+  setHTML(list,html`${fold?html`${near(mails[0])}<button type="button" class="reply-fold" data-unfold><span>${t(['{} earlier message','{} earlier messages'],k)}</span></button>${mails.slice(k+1).map(near)}`:mails.map(near)}<div class="reply-last">${head(last)}${said(last)}</div><div class="reply-acts"><button type="button" data-reply="">${t('Reply')}</button>${s.people?.cc.length?html`<button type="button" data-reply="1">${t('Reply all')}</button>`:''}<button type="button" data-fwd>${t('Forward')}</button></div>`);mailBodies(list,box.mails);
   // again once scrolled (a phone's head is smaller then: the window's size watch below runs after that frame's scroll),
   // and, as long as nobody scrolled, whenever a part of the window changes size after (a late font, the head, the
   // compose under it): else the newest drifted a few pixels off the head

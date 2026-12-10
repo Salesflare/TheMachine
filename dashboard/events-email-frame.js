@@ -1,29 +1,19 @@
 // A lazy part (dashboard_parts.LAZY 'emailframe'): the messages dialog and an email's HTML in its sandboxed frame.
 // events-email.js loads it through lazyPart('emailframe') when a to-do's messages are first opened.
-// Dark mode for HTML emails, like Gmail's: light backgrounds turn dark and dark text turns light,
-// keeping each color's hue. Images keep the light background they were drawn on behind their transparent parts, so a
-// dark logo on a see-through background stays readable.
-function rgbHsl(r,g,b){r/=255;g/=255;b/=255;const max=Math.max(r,g,b),min=Math.min(r,g,b),l=(max+min)/2;if(max===min)return [0,0,l];const d=max-min,s=l>.5?d/(2-max-min):d/(max+min);const h=max===r?(g-b)/d+(g<b?6:0):max===g?(b-r)/d+2:(r-g)/d+4;return [h*60,s,l]}
-function darkenEmail(doc){
-const win=doc.defaultView,hsl=(h,s,l,a)=>`hsla(${h.toFixed(0)},${(s*100).toFixed(0)}%,${(l*100).toFixed(0)}%,${a})`;
-const parse=c=>{const m=/rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?/.exec(c||'');return m?[...rgbHsl(+m[1],+m[2],+m[3]),m[4]===undefined?1:+m[4]]:null};
-// Email templates can paint the canvas on <html>, not just on their body/tables.
-// Each element's own light background, as the email drew it; an email that paints none was drawn on white.
-const light=new Map([[doc.documentElement,'#fff']]),ours=win.getComputedStyle(doc.documentElement).backgroundColor;  // ours: the frame's dark canvas (emailDoc)
-for(const el of [doc.documentElement,doc.body,...doc.body.querySelectorAll('*')]){
-if(['IMG','SVG','PICTURE','VIDEO','CANVAS'].includes(el.tagName.toUpperCase())){
- if(el.tagName.toUpperCase()==='IMG'){let p=el.parentElement;while(p&&!light.has(p))p=p.parentElement;el.style.setProperty('background-color',p?light.get(p):'#fff','important');el.style.setProperty('border-radius','4px')}
- continue}
-const cs=win.getComputedStyle(el),bg=parse(cs.backgroundColor),fg=parse(cs.color),border=parse(cs.borderTopColor);
-if(bg&&bg[3]>0&&bg[2]>.45){light.set(el,cs.backgroundColor);el.style.setProperty('background-color',hsl(bg[0],bg[1]*.6,.09+(1-bg[2])*.6,bg[3]),'important')}
-else if(bg&&bg[3]>0&&cs.backgroundColor!==ours)light.set(el,'');  // a dark background of its own: images on it need nothing behind them
-if(fg&&fg[2]<.65)el.style.setProperty('color',hsl(fg[0],fg[1],Math.max(.72,1-fg[2]*.6),fg[3]),'important');
-if(border&&border[2]>.6&&parseFloat(cs.borderTopWidth))el.style.setProperty('border-color',hsl(border[0],border[1]*.5,.3,border[3]),'important')}}
+// An HTML email reads as its sender drew it, as Gmail shows it: its own colors, tables and pictures (a card it centers
+// at its own width stays centered), a light card on a dark page, never with its colors turned. One that says it has a
+// dark look of its own (its color-scheme or a prefers-color-scheme rule) gets the dark page to draw it on. On the dark
+// page the card keeps a margin of white around what the mail draws, also when its body asks for none; on the light one
+// the mail is drawn on the page itself, from the text's edge, as a text mail is.
 const dark=()=>document.documentElement.dataset.theme!=='light';
+const DARK_OK=/color-scheme[^;>]*dark|prefers-color-scheme\s*:\s*dark/i;
+// The color under the frame, so the page shows around the card: the html's own color is the page's (else the body's
+// white would fill the whole frame).
+const under=e=>{for(;e;e=e.parentElement){const c=getComputedStyle(e).backgroundColor;if(!/^transparent$|, 0\)$/.test(c))return c}return '#fff'};
 // local: nothing from outside loads (a mail opened from Spam cleanup: a tracking pixel would tell the sender the address is live)
-function emailDoc(html,images,id,ev,local){
+function emailDoc(html,images,id,ev,local,page){
 const doc=html.replace(/cid:([^"'\s)>]+)/gi,(m,c)=>{const p=images[c]??images[decodeURIComponent(c)];return p===undefined?m:apiURL(`api/attachment?id=${id}&event=${encodeURIComponent(ev)}&part=${encodeURIComponent(p)}`)});
-return `<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src ${location.origin}${local?'':' https:'} data:; style-src 'unsafe-inline'; font-src${local?'':' https:'} data:"><meta name="referrer" content="no-referrer"><base target="_blank"><style>${dark()?'html{background:#16191d;color-scheme:dark}body{color:#e6e3dc}a{color:#BCCBA8}':'html{background:#fff}body{color:#202124}'}body{margin:0;padding:18px;font:15px/1.5 system-ui,-apple-system,sans-serif;overflow-wrap:anywhere}html,body{height:auto!important;min-height:0!important}img{max-width:100%;height:auto}table{max-width:100%}
+return `<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src ${location.origin}${local?'':' https:'} data:; style-src 'unsafe-inline'; font-src${local?'':' https:'} data:"><meta name="referrer" content="no-referrer"><base target="_blank"><style>${dark()&&DARK_OK.test(html)?'html{background:#16191d;color-scheme:dark}body{color:#e6e3dc}a{color:#BCCBA8}':`html{background:${page};color-scheme:light}body{color:#202124;${dark()?'background:#fff;border-radius:8px;padding:18px!important':'padding:0!important'}}`}body{margin:0;padding:18px;box-sizing:border-box;font:15px/1.5 system-ui,-apple-system,sans-serif;overflow-wrap:anywhere}html,body{height:auto!important;min-height:0!important}img{max-width:100%;height:auto}table{max-width:100%}
 </style>`+doc}
 // A link in an email opens outside: a new tab, or the phone's browser in the app. The app's WebView has no windows, so
 // a new-tab link goes to the top page, which the frame's sandbox (no top navigation) blocks: the dashboard opens it.
@@ -35,17 +25,24 @@ function openMailLink(e){const a=e.target.closest?.('a[href]');if(!a||e.button||
  if(url)Object.assign(document.createElement('a'),{href:url,target:'_blank',rel:'noopener noreferrer'}).click()}
 function emailFrame(box,view,o,id){
 const frame=document.createElement('iframe');frame.className='email-frame';frame.title='Email';frame.setAttribute('sandbox','allow-same-origin allow-popups allow-popups-to-escape-sandbox');frame.setAttribute('referrerpolicy','no-referrer');
-frame.style.visibility='hidden';const reveal=()=>{const doc=frame.contentDocument;if(doc?.body&&dark())try{darkenEmail(doc)}catch{}frame.style.visibility=''};setTimeout(reveal,1500);
+frame.style.visibility='hidden';frame.style.colorScheme=dark()&&DARK_OK.test(view.html)?'dark':'light';const reveal=()=>{frame.style.visibility=''};setTimeout(reveal,1500);
 // The frame takes the email's own height. Templates tie theirs to the frame's (html,body{height:100%!important},
 // min-height:100vh): measured as drawn, the frame stayed as small as it started, or grew with every fit. So html and
 // body get their natural height (inline !important outranks the email's own), and the email is measured in a frame of
 // no height (no vh to fill), its box holding its place meanwhile so nothing above it scrolls.
-frame.addEventListener('load',()=>{reveal();const doc=frame.contentDocument,root=doc?.documentElement;if(!doc?.body)return;doc.addEventListener('click',openMailLink);
+frame.addEventListener('load',()=>{reveal();const doc=frame.contentDocument,root=doc?.documentElement;if(!doc?.body)return;doc.addEventListener('click',openMailLink);lazyPart('mailhtml').then(()=>foldQuotes(doc),()=>{})
  for(const el of [root,doc.body])for(const [k,v] of [['height','auto'],['min-height','0'],['max-height','none'],['overflow','visible']])el.style.setProperty(k,v,'important');
  const fit=()=>{box.style.minHeight=frame.offsetHeight+'px';frame.style.height='0';
   frame.style.height=Math.min(Math.max(root.scrollHeight,doc.body.scrollHeight,80),20000)+'px';box.style.minHeight=''};
  fit();new ResizeObserver(fit).observe(doc.body);doc.addEventListener('load',fit,true);doc.fonts?.ready.then(fit)});
-frame.srcdoc=emailDoc(view.html,view.images||{},id,o.event_id,o.local);box.replaceChildren(frame)}
+frame.srcdoc=emailDoc(view.html,view.images||{},id,o.event_id,o.local,under(box));box.replaceChildren(frame)}
+// The reply window's thread (events-reply-mail.js): each email's body as the viewer draws it, its HTML in this frame,
+// else its text (mailText), and a text body that is HTML in the frame too (mailMarkup, the lazy part 'mailhtml'). A
+// folded one's is read as it opens, and its line under the sender (its summary's last span) is its words, never tags.
+async function mailBodies(list,mails){await lazyPart('mailhtml');for(const b of list.querySelectorAll('.email-body[data-ev]')){const o=mails.find(x=>String(x.event_id)===b.dataset.ev),d=b.closest('details');if(!o)continue;
+ const said=String(o.body||'').trim(),m=mailMarkup(said),g=d?.firstElementChild.lastElementChild;if(g)g.textContent=(m?new DOMParser().parseFromString(m,'text/html').body.textContent:said).replace(/\s+/g,' ').trim().slice(0,140);
+ const fill=async()=>{const v=await emailViewFor('',o.event_id);v.html||m?emailFrame(b,v.html?v:{html:m},o,''):setHTML(b,mailText(said))};
+ d&&!d.open?d.addEventListener('toggle',fill,{once:true}):fill()}}
 // The dialog with a to-do's messages (openEmail in events-email.js opens it once this part is in), or with one opened
 // from anywhere else (ev: {ids, title, raw, local, run}, openOriginal in events-list.js): read the same way, with what was
 // said around it. ev.ids: the newest last; several are the new ones of one row, all marked. ev.run: a Graph row that is

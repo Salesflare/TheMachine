@@ -72,6 +72,7 @@ LAZY = {
     'rx': ('events-reactions.css', 'events-reactions.js'),  # reactions on messages; not in 'msgview', which is at its budget
     'msgcall': ('events-message-call.css', 'events-message-call.js'),  # a WhatsApp call in its chat's thread; the same
     'mailtext': ('events-message-text.css', 'events-message-text.js'),  # a plain-text email's body, its quote behind •••; the same
+    'mailhtml': ('events-mail-html.js',),  # a text body that is HTML, an HTML mail's quote behind •••; not in 'emailframe' (its budget)
     'voice': ('todos-chat-voice-rec.js',),
     'ask': ('todos-ask.js',),
     'calendar': ('calendar-view.css', 'calendar-view.js'),
@@ -142,7 +143,7 @@ LAZY_WITH = {
     # drawn or opened only by that part
     'aiedit': ('settings',), 'digest': ('routines',), 'docwrite': ('compose',), 'fbpeople': ('routinetodos',), 'fleetask': ('fleet',),
     'logins': ('signin',), 'signinchrome': ('signin',), 'msgview': ('emailframe', 'rx', 'mailtext'),'msshare': ('milestone',), 'split': ('graph',),
-    'emailframe': ('msgview',),  # emailOpen waits for it
+    'emailframe': ('msgview', 'mailtext'),  # emailOpen waits for it; mailBodies runs only in openReply's window (replyReady)
     'fleet': ('settings', 'connections'),  # fleetView waits for Settings', connectAdd for Connections'
     'phone': ('connections',),  # asked for only by connections-cards.js
     'phoneapp': ('connections',),  # the same
@@ -156,7 +157,7 @@ LAZY_WITH = {
     'ibfresh': ('inbox',),  # the same
     'replybox': ('compose', 'msgview', 'mailtext'),  # replyContext loads msgview (and mailtext) with it, into openReply's open window
     'replymore': ('compose', 'msgview', 'replychat', 'replyinfo'),  # replyBox loads it, into openReply's open window (which loaded replychat and replyinfo first: replyReady)
-    'replymail': ('msgview', 'mailtext', 'replychat'),  # replyMore runs it, in openReply's open window (as 'replymore')
+    'replymail': ('msgview', 'replychat', 'emailframe'),  # replyMore runs it, in openReply's open window (as 'replymore')
     'pushed': ('compose', 'replyinfo'),  # only on a click in the open reply window, which loaded them (replyReady)
     'replyinfo': ('pushed',),  # a tap in openReply's open window, which loaded them all (replyReady)
     'ciview': ('msgview', 'replyinfo'),  # only convInfo (replyinfo) loads it, in a window that loaded msgview (replyReady, the viewer)

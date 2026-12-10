@@ -5,8 +5,8 @@ const {chromium}=await import('./browser.mjs');
 
 // An HTML email reads whole in the viewer (dashboard/events-email-frame.js). A template that sets height:100% on its
 // <html>, <body> and wrapper made the frame as tall as the frame itself (120px): only the header logo showed, never
-// the text. The frame now takes the email's own height. In dark mode a logo drawn dark on a see-through background
-// keeps the light background it was drawn on, as Gmail shows it. And "Open in Gmail" is the same link on a phone and
+// the text. The frame now takes the email's own height. In dark mode the mail keeps its own light colors, as Gmail
+// shows it, so a logo drawn dark on a see-through background stays on the light background it was drawn on. And "Open in Gmail" is the same link on a phone and
 // a computer (test_gmail_app_dashboard.mjs: Android hands it to the Gmail app); no mobile-site
 // link. Made-up mail; nothing is sent. EMAIL_FRAME_SHOTS=dir saves screenshots.
 const dashboard=await dashboardPage();
@@ -55,11 +55,12 @@ try{
   const fit=await page.evaluate(()=>{const f=document.querySelector('#email-content iframe.email-frame'),d=f.contentDocument;
    return {frame:f.getBoundingClientRect().height,last:d.getElementById('last').getBoundingClientRect().bottom}});
   assert.ok(fit.frame>=fit.last&&fit.frame>400,`${width} ${scheme}: the email is cut at ${fit.frame}px, its last line ends at ${fit.last}px`);
-  // dark mode: the logo keeps a light background behind it; light mode leaves it as the email drew it
+  // in both themes the mail keeps the light colors it was drawn in (no colors turned, as Gmail shows it): the logo as
+  // the email drew it, on its own light background
   const behind=await frame.locator('#logo').evaluate(img=>getComputedStyle(img).backgroundColor);
-  const rgb=(/rgba?\((\d+), (\d+), (\d+)/.exec(behind)||[]).slice(1).map(Number);
-  if(scheme==='dark')assert.ok(rgb.length&&Math.min(...rgb)>200,`dark mode: the logo has ${behind} behind it`);
-  else assert.match(behind,/rgba\(0, 0, 0, 0\)|transparent/);
+  assert.match(behind,/rgba\(0, 0, 0, 0\)|transparent/);
+  const canvas=await frame.locator('body>div').first().evaluate(d=>getComputedStyle(d).backgroundColor);
+  assert.equal(canvas,'rgb(246, 249, 252)',`${scheme}: the mail's own light background stays`);
   // Open in Gmail: the one link, on a phone as on a computer
   assert.equal(await page.locator('#email-content .email-open a').getAttribute('href'),DESKTOP);
   assert.equal(await page.locator('#email-content .email-open a').innerText(),'Open in Gmail ↗');
