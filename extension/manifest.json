@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "The Machine for Chrome",
   "short_name": "The Machine",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Lets your own Machine browse in your signed-in Chrome, in its own tabs. Optionally shares your browsing history as context.",
   "icons": {"16": "icons/16.png", "32": "icons/32.png", "48": "icons/48.png", "128": "icons/128.png"},
   "permissions": ["storage", "alarms", "debugger", "tabs", "tabGroups", "declarativeNetRequest", "webNavigation"],

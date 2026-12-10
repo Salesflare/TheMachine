@@ -98,7 +98,7 @@ function fake({stored = {}} = {}) {
       onUpdated: event(),
       onAttached: event(),
     },
-    webNavigation: {onCreatedNavigationTarget: event()},
+    webNavigation: {onCreatedNavigationTarget: event(), onBeforeNavigate: event(), onCommitted: event(), onHistoryStateUpdated: event(), onReferenceFragmentUpdated: event()},
     tabGroups: {update: async (id, change) => { did.push(['named', id, change.title]); }},
     declarativeNetRequest: dnr(did),
     debugger: {
@@ -112,7 +112,10 @@ function fake({stored = {}} = {}) {
   };
   let clock = Date.UTC(2026, 11, 9, 12);
   const intervals = [];
+  const visited = [];
   const env = {
+    visited: (url, at, tab) => visited.push([url, at, tab]),
+    released: (tab, at) => visited.push(['released', tab]),
     ext, WebSocket: FakeSocket, now: () => clock, version: '0.2.0', userAgent: 'Mozilla/5.0 (X11; Linux x86_64) Chrome/146.0.1.2 Safari/537.36',
     setInterval: (f, ms) => { intervals.push({f, ms}); return intervals.length; }, clearInterval: () => undefined,
     storage: {
@@ -122,7 +125,7 @@ function fake({stored = {}} = {}) {
   };
   const control = Control.create(env);
   control.listen();
-  return {control, ext, env, store, sockets, did, tabs, attached, intervals, advance: ms => { clock += ms; }};
+  return {control, ext, env, store, sockets, did, tabs, attached, intervals, visited, advance: ms => { clock += ms; }};
 }
 
 async function connected(stored) {
@@ -1106,4 +1109,26 @@ test('the debugging bar closed while a tab is still being made is Stop: the next
   assert.equal(socket.of('reply').find(r => r.id === id).error, 'Stopped');
   assert.equal(attached.size, 0);
   assert.equal((await call(socket, 'open', {url: 'https://shop.example/'})).error, 'Stopped');
+});
+
+test('every address the Machine\'s tabs go to is told to the history side, by tab, until the person takes the tab', async () => {
+  const {socket, ext, visited} = await connected();
+  const opened = await call(socket, 'open', {url: 'https://shop.example/'});
+  const tab = opened.result.tab;
+  ext.webNavigation.onBeforeNavigate.fire({tabId: tab, frameId: 0, url: 'https://shop.example/go', timeStamp: 1000});
+  ext.webNavigation.onCommitted.fire({tabId: tab, frameId: 0, url: 'https://shop.example/landed', timeStamp: 1200});
+  ext.webNavigation.onCommitted.fire({tabId: tab, frameId: 4, url: 'https://ads.example/frame', timeStamp: 1250});  // a frame: never
+  ext.webNavigation.onHistoryStateUpdated.fire({tabId: tab, frameId: 0, url: 'https://shop.example/landed?page=2', timeStamp: 1300});
+  ext.webNavigation.onReferenceFragmentUpdated.fire({tabId: tab, frameId: 0, url: 'https://shop.example/landed#top', timeStamp: 1400});
+  ext.webNavigation.onCommitted.fire({tabId: 1, frameId: 0, url: 'https://news.example/', timeStamp: 1500});  // the person's own tab
+  await settle();
+  const told = visited.filter(([url]) => url !== 'https://shop.example/');
+  assert.deepEqual(told, [['https://shop.example/go', 1000, tab], ['https://shop.example/landed', 1200, tab],
+    ['https://shop.example/landed?page=2', 1300, tab], ['https://shop.example/landed#top', 1400, tab]]);
+  // the person drags it out of the group: released, and its pages from then are theirs
+  ext.tabs.onUpdated.fire(tab, {groupId: -1});
+  await settle();
+  ext.webNavigation.onCommitted.fire({tabId: tab, frameId: 0, url: 'https://shop.example/landed', timeStamp: 1600});
+  await settle();
+  assert.deepEqual(visited.filter(([url]) => url !== 'https://shop.example/').slice(told.length), [['released', tab]]);
 });

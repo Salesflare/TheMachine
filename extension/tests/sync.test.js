@@ -110,6 +110,56 @@ test('the first read goes back seven days, sends each visit once, and only what 
   assert.equal(await Sync.read(api), 0);
 });
 
+test('the Machine\'s own pages in this Chrome are never sent as the person\'s history, and leave Chrome\'s once only its own', async () => {
+  const MACHINE = WIKI + 'Machine', SHARED = WIKI + 'Both', MINE = WIKI + 'Mine';
+  const visits = [visit(1, MACHINE, NOW - 9000), visit(2, SHARED, NOW - 8000), visit(3, SHARED, NOW - DAY), visit(4, MINE, NOW - 7000),
+    visit(5, MACHINE, NOW - 2 * DAY)];  // the person's own visit of it, an older one from before
+  const {api, sent, store} = fake({visits, stored: {floor: NOW - 7 * DAY}});
+  const deleted = [];
+  api.history.deleteUrl = async url => { deleted.push(url); for (let i = visits.length - 1; i >= 0; i--) if (visits[i].url === url) visits.splice(i, 1); };
+  // what control.js tells as its tabs go somewhere (a navigation starting a moment before Chrome dates its visit)
+  await Sync.noteMachine(api, MACHINE, NOW - 9500);
+  await Sync.noteMachine(api, SHARED, NOW - 8200);
+  await Sync.noteMachine(api, 'chrome://settings/', NOW - 8000);  // never a web page: not kept
+  assert.deepEqual(store.machineVisits.map(o => o.url), [MACHINE, SHARED]);
+  assert.equal(await Sync.read(api), 3);
+  await Sync.flush(api);
+  assert.deepEqual(sent[0].body.ops.map(o => [o.url, o.at_ms]).sort((a, b) => a[1] - b[1]),
+    [[MACHINE, NOW - 2 * DAY], [SHARED, NOW - DAY], [MINE, NOW - 7000]]);
+  // too soon: Chrome may not have written its visits yet
+  assert.equal(await Sync.purgeMachine(api), 0);
+  api.clock += 2 * 60 * 1000;
+  // MACHINE has the person's own older visit too: it stays in Chrome, as SHARED does; both are still never sent for the Machine's
+  assert.equal(await Sync.purgeMachine(api), 0);
+  assert.deepEqual(deleted, []);
+  visits.splice(visits.findIndex(v => v.visitId === '5'), 1);  // the person deleted their own visit of it
+  assert.equal(await Sync.purgeMachine(api), 1);
+  assert.deepEqual(deleted, [MACHINE]);
+  assert.deepEqual(store.machineVisits.map(o => o.url), [SHARED]);
+  // a catch-up over the same days later: the Machine's visit of SHARED is still left out
+  store.lastRead = 0; store.seen = {};
+  assert.equal(await Sync.read(api), 2);
+  await Sync.flush(api);
+  assert.deepEqual(sent[1].body.ops.map(o => o.at_ms).sort(), [NOW - DAY, NOW - 7000]);
+});
+
+test('a tab the person took from the Machine: their own visits of its address from then go as theirs, and stay in Chrome', async () => {
+  const PAGE = WIKI + 'Taken';
+  const visits = [visit(1, PAGE, NOW - 9000), visit(2, PAGE, NOW - 4000)];  // the Machine's, then the person's after taking the tab
+  const {api, sent} = fake({visits, stored: {floor: NOW - 7 * DAY}});
+  const deleted = [];
+  api.history.deleteUrl = async url => { deleted.push(url); };
+  await Sync.noteMachine(api, PAGE, NOW - 9200, 12);
+  await Sync.noteMachine(api, WIKI + 'Other', NOW - 9100, 13);
+  await Sync.releaseMachine(api, 12, NOW - 5000);
+  assert.equal(await Sync.read(api), 1);
+  await Sync.flush(api);
+  assert.deepEqual(sent[0].body.ops.map(o => [o.url, o.at_ms]), [[PAGE, NOW - 4000]]);
+  api.clock += 2 * 60 * 1000;
+  await Sync.purgeMachine(api);
+  assert.deepEqual(deleted, []);  // not every visit is the Machine's: it stays in Chrome
+});
+
 test('nothing raw is stored: only cleaned visits, never the address or title as the browser had them', async () => {
   const {api, store} = fake({visits: [visit(1, WIKI + 'reset-link/aGVsbG8gd29ybGQgdGhpcw==?k=1', NOW - 1000)],
     stored: {floor: NOW - DAY}});

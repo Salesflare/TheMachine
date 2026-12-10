@@ -21,7 +21,7 @@ const event = () => {
 
 // A worker started cold: storage as the person left it, Share browser history on or off
 // browse: this build browses (manifest.json), Chrome letting it act (its permissions and access to every site) or not
-function worker({sharing = true, stored = {}, search = async () => [], statuses = [], browse = null, onFetch = null} = {}) {
+function worker({sharing = true, stored = {}, search = async () => [], getVisits = async () => [], statuses = [], browse = null, onFetch = null} = {}) {
   const granted = {history: sharing};
   const BROWSING = ['debugger', 'tabs', 'tabGroups', 'declarativeNetRequest', 'webNavigation'];
   if (browse !== null) [...BROWSING, '<all_urls>'].forEach(p => { granted[p] = browse; });
@@ -30,6 +30,7 @@ function worker({sharing = true, stored = {}, search = async () => [], statuses 
   const alarms = new Map();
   const store = {consent: {at: NOW - 1000, version: 2}, link: LINK, status: {keys: true}, history: sharing ? 'on' : 'off', ...stored};
   const sent = [];
+  const deleted = [];
   const chrome = {
     runtime: {id: 'ext', getURL: p => 'chrome-extension://ext/' + p,
       getManifest: () => ({version: '0.2.0', permissions: ['storage', 'alarms', ...(browse === null ? [] : BROWSING)], optional_permissions: ['history']}),
@@ -41,7 +42,8 @@ function worker({sharing = true, stored = {}, search = async () => [], statuses 
       clear: async name => alarms.delete(name), onAlarm: event()},
     storage: {local: {get: async keys => Object.fromEntries([].concat(keys).filter(k => k in store).map(k => [k, JSON.parse(JSON.stringify(store[k]))])),
       set: async values => { Object.assign(store, JSON.parse(JSON.stringify(values))); }}},
-    history: {onVisited: event(), onVisitRemoved: event(), search, getVisits: async () => []},
+    history: {onVisited: event(), onVisitRemoved: event(), search, getVisits,
+      deleteUrl: async ({url}) => { deleted.push(url); chrome.history.onVisitRemoved.fire({allHistory: false, urls: [url]}); }},
     tabs: {create: async () => ({}), remove: async () => undefined, get: async () => ({}),
       onCreated: event(), onRemoved: event(), onUpdated: event(), onAttached: event()},
   };
@@ -66,7 +68,7 @@ function worker({sharing = true, stored = {}, search = async () => [], statuses 
   vm.runInContext(fs.readFileSync(path.join(DIR, 'background.js'), 'utf8'), context, {filename: 'background.js'});
   // a message from the extension's own settings page
   const ask = message => new Promise(reply => chrome.runtime.onMessage.fire(message, {id: 'ext', url: 'chrome-extension://ext/options.html'}, reply));
-  return {chrome, store, sent, ask, alarms, clock, granted, sockets};
+  return {chrome, store, sent, ask, alarms, clock, granted, sockets, deleted};
 }
 
 const settle = async () => { for (let i = 0; i < 50; i++) await new Promise(r => setTimeout(r, 2)); };
@@ -81,6 +83,20 @@ test('a deletion that wakes a cold worker finds its listener there at once, and 
   const removals = sent.flatMap(b => b.ops).filter(o => o.op === 'remove');
   assert.equal(removals.length, 1);
   assert.equal(chrome.history.onVisitRemoved.listeners.length, 1);  // arm never adds a second one
+});
+
+test('a page only the Machine visited leaves Chrome\'s history, and that deletion never goes to the Machine as the person\'s', async () => {
+  const page = 'https://shop.example/landed';
+  const {chrome, sent, deleted, store} = worker({stored: {machineVisits: [{url: page, at: NOW - 5 * 60000}]},
+    getVisits: async ({url}) => url === page ? [{visitId: '9', visitTime: NOW - 5 * 60000 + 300, transition: 'link'}] : []});
+  chrome.alarms.onAlarm.fire({name: 'read'});
+  await settle();
+  assert.deepEqual(deleted, [page]);
+  assert.deepEqual(store.machineVisits, []);
+  assert.equal(sent.flatMap(b => b.ops).filter(o => o.op === 'remove').length, 0);
+  chrome.history.onVisitRemoved.fire({allHistory: false, urls: ['https://www.example.com/articles/42']});  // the person's own still goes
+  await settle();
+  assert.equal(sent.flatMap(b => b.ops).filter(o => o.op === 'remove').length, 1);
 });
 
 test('a deletion Chrome gives while a long send waits on the Machine: none of its visits goes, it goes first', async () => {

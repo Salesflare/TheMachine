@@ -29,12 +29,24 @@ const BROWSABLE = typeof Control !== 'undefined' && Control.browsable(ext.runtim
 // only where the extension has it: Control.workersRule, clipboardRule). A person who limits the extension's site access in Chrome turns browsing off.
 const mayBrowse = () => BROWSABLE ? ext.permissions.contains({permissions: Control.PERMISSIONS, origins: ['<all_urls>']}) : Promise.resolve(false);
 
+// The Machine's own visits (control.js, Sync.noteMachine): their notes change one at a time, never behind a read or send.
+// An address taken out of Chrome's history for being only the Machine's (Sync.purgeMachine) is no deletion of the
+// person's: Chrome's event for it goes nowhere (removed), for a minute
+let machineNotes = Promise.resolve();
+const machineDeleted = new Map();
+const ownDeletion = url => Date.now() - (machineDeleted.get(url) || 0) < 60000;
+
 const api = {
   // Each Chrome history read is checked at its dispatch, with nothing between the check and the call (stale)
   history: {
     search: (query, mark) => stale(mark, true) ? Promise.reject(new Error('Stopped')) : ext.history.search(query),
     getVisits: (details, mark) => stale(mark, true) ? Promise.reject(new Error('Stopped')) : ext.history.getVisits(details),
+    deleteUrl: url => { machineDeleted.set(url, Date.now()); return ext.history.deleteUrl({url}); },
   },
+  machineUpdate: change => (machineNotes = machineNotes.then(async () => {
+    const got = await ext.storage.local.get(['machineVisits']);
+    await ext.storage.local.set({machineVisits: change(got.machineVisits || [])});
+  }).catch(() => undefined)),
   // A read's or send's mark: what it started under (stale)
   mark: () => ({pairing, history: historyGen}),
   storage: {
@@ -172,14 +184,18 @@ let ending = Promise.resolve();
 // gave browsing's permissions (also while this worker runs: listen again, arm)
 const control = BROWSABLE ? Control.create({
   ext, storage: api.storage, now: () => Date.now(), WebSocket, setInterval: (f, ms) => setInterval(f, ms), clearInterval: id => clearInterval(id), userAgent: navigator.userAgent,
-  version: ext.runtime.getManifest().version,
+  version: ext.runtime.getManifest().version, visited: (url, at, tab) => { Sync.noteMachine(api, url, at, tab).catch(() => undefined); },
+  released: (tab, at) => { Sync.releaseMachine(api, tab, at).catch(() => undefined); },
 }) : null;
 if (control) control.listen();
 
 // A read and a send. An ending still to tell a Machine is its own step (the revoke alarm), never part of this one.
 function cycle() {
   return serial(async () => {
-    if (await hasHistory()) await Sync.read(api);
+    if (await hasHistory()) {
+      await Sync.purgeMachine(api, api.mark()).catch(() => undefined);  // the Machine's own pages out of Chrome's history
+      await Sync.read(api);
+    }
     await Sync.flush(api);
   });
 }
@@ -198,6 +214,11 @@ function visited() {
 // wait (a read on its way holds the queue, and an Off click meanwhile takes the permission). It then goes to that
 // pairing, by its key only, even after sharing is off; another pairing since never gets it.
 function removed(details) {
+  if (!details.allHistory) {  // the Machine's own pages this took out of Chrome's history: never the person's deletion
+    const urls = (details.urls || []).filter(url => !ownDeletion(url));
+    if (!urls.length) return;
+    details = {...details, urls};
+  }
   const off = historyOff > 0;
   const to = off ? Promise.resolve(null)
     : Promise.all([Sync.load(api), hasHistory()]).then(([state, on]) => on && Sync.paired(state) ? pairingOf(state.link) : null);

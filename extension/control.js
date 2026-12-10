@@ -693,6 +693,8 @@
     // opens again in a new tab of theirs, where it was (with its window the Machine's: a window of its own)
     async function letGo(tabId, taken = false) {
       if (taken) released.add(tabId);
+      // From now on what this tab shows is the person's: none of its pages from here is the Machine's (Sync.releaseMachine)
+      if ((own.has(tabId) || pending.has(tabId)) && env.released) env.released(tabId, env.now());
       pending.delete(tabId);
       if (!own.has(tabId)) return;
       own.delete(tabId);
@@ -995,6 +997,19 @@
           if ((own.has(sourceTabId) || pending.has(sourceTabId)) && !own.has(tabId) && !pending.has(tabId)) shut(tabId);
         });
       }
+      // Every address its tabs go to (their top frame), as a navigation starts (a redirect's first) and lands, and a
+      // page's own address changes: told to the history side with the tab (env.visited, Sync.noteMachine), so the
+      // Machine's browsing never goes as this person's history. Only while the tab is its own: one the person took is
+      // theirs from then (letGo, env.released).
+      if (ext.webNavigation && env.visited && heard.visits !== ext.webNavigation) {
+        heard.visits = ext.webNavigation;
+        const note = ({tabId, frameId, url, timeStamp}) => {
+          if (frameId === 0 && (own.has(tabId) || pending.has(tabId))) env.visited(url, Number.isFinite(timeStamp) ? timeStamp : env.now(), tabId);
+        };
+        for (const name of ['onBeforeNavigate', 'onCommitted', 'onHistoryStateUpdated', 'onReferenceFragmentUpdated']) {
+          if (ext.webNavigation[name]) ext.webNavigation[name].addListener(note);
+        }
+      }
       if (ext.debugger && heard.debugger !== ext.debugger) {
         heard.debugger = ext.debugger;
         ext.debugger.onEvent.addListener((source, method, params) => {
@@ -1014,6 +1029,7 @@
           // The debugging bar closed, also while the tab was still being made: Stop, until the person resumes
           if (reason === 'canceled_by_user') { stop(); return; }
           if (!own.has(source.tabId)) return;
+          if (env.released) env.released(source.tabId, env.now());  // left open, no longer its own
           own.delete(source.tabId);
           network.delete(source.tabId);
           fence();
