@@ -565,10 +565,14 @@ def accept(store, config, token, body, device, limits=LIMITS, clock=time.time):
 def others(store, account_id, device):
     """Whether a browser other than `device` is paired, or shared history and some of it is still stored."""
     with store.connect() as db:
-        return bool(db.execute(
-            'SELECT 1 FROM browser_devices WHERE account_id=? AND id<>? AND (ended_at IS NULL AND paired_at IS NOT NULL OR received>0 '
-            f"AND EXISTS (SELECT 1 FROM events WHERE account_id=? AND deleted=0 AND kind IN {IN_KINDS})) LIMIT 1",
-            (account_id, device, account_id)).fetchone())
+        return _others(db, account_id, device)
+
+
+def _others(db, account_id, device):
+    return bool(db.execute(
+        'SELECT 1 FROM browser_devices WHERE account_id=? AND id<>? AND (ended_at IS NULL AND paired_at IS NOT NULL OR received>0 '
+        f"AND EXISTS (SELECT 1 FROM events WHERE account_id=? AND deleted=0 AND kind IN {IN_KINDS})) LIMIT 1",
+        (account_id, device, account_id)).fetchone())
 
 
 def forgotten_key(entry):
@@ -611,39 +615,28 @@ def _key_waiting(store, db, account_id):
         _taken(db, account_id, r['device'], row, _ms(r['received_at']))
 
 
-def _clear_reach(db, account_id, device, entry, cap_ms):
+def _clear_reach(db, account_id, device, entry, cap_ms, pending=()):
     """A browser's clear of all its history: its own time for every browser's visits (the clear itself), and each visit
     already taken from that browser stamped later (its clock was ahead), exactly that visit (removed_visit), up to the
-    Machine's clock and its skew. A later visit of the same page stays, from any browser. Another browser's visit
-    stamped ahead after the clear's time stays too, and the clear is partial (it may be this one's, synced). A visit stored on a Machine
-    from before (none in browser_ahead; its first time kept through re-keying, metadata first_seen) stamped ahead of
-    when it was stored, or one whose first time isn't known: which browser sent it isn't known, so the clear is partial
-    (the extension points to Delete shared history). (the removals, partial)"""
+    Machine's clock and its skew. Any other visit taken by then (stored, in the inbox, or earlier in this batch:
+    pending) stamped after the clear's time stays: it came in before the clear, so a clock was off (this browser's,
+    set back since, or another's), or its browser isn't known (from before the upgrade, or one paired again). The
+    clear says it is partial then: the extension points to Delete shared history. A later visit of the same page stays,
+    from any browser. (the removals, partial)"""
+    after, upto = entry['at_ms'], cap_ms
     gone = [{'kind': 'removed_visit', 'source_id': r['source_id'], 'at_ms': r['at_ms'], 'search': bool(r['search'])}
             for r in db.execute('SELECT source_id,at_ms,search FROM browser_ahead WHERE account_id=? AND device=? AND at_ms>? AND at_ms<=?',
-                                (account_id, device, entry['at_ms'], cap_ms))]
-    db.execute('DELETE FROM browser_ahead WHERE account_id=? AND device=? AND at_ms<=?', (account_id, device, cap_ms))
-    # one another browser sent stamped ahead (its visit stays: this clear isn't its), or one a browser disconnected
-    # since sent (kept past its token: maybe this same browser paired again, which can't be told safely): the clear is
-    # partial while one of those still stands after its time
-    partial = bool(db.execute(
-        # (stored, or still waiting in the inbox to be)
-        'SELECT 1 FROM browser_ahead a WHERE a.account_id=? AND a.device<>? AND a.at_ms>? AND a.at_ms<=? AND (EXISTS(SELECT 1 '
-        'FROM events e WHERE e.account_id=a.account_id AND e.source_id=a.source_id AND e.deleted=0) OR EXISTS(SELECT 1 '
-        "FROM browser_inbox i WHERE i.account_id=a.account_id AND i.device=a.device AND i.kind='visit' "
-        "AND json_extract(i.payload,'$.at_ms')=a.at_ms)) LIMIT 1",
-        (account_id, device, entry['at_ms'], cap_ms)).fetchone())
-    since = _since(db)
-    for r in db.execute("SELECT occurred_at,first_seen_at,metadata FROM events WHERE account_id=? AND deleted=0 "
-                        f"AND kind IN {IN_KINDS} AND occurred_at>? AND occurred_at<=?",
-                        (account_id, _iso(entry['at_ms']), _iso(cap_ms))).fetchall():
-        first = json.loads(r['metadata'] or '{}').get('first_seen') or r['first_seen_at']
-        seen = _ms(first) if first else None
-        if since and seen and seen >= _ms(since) or seen and _ms(r['occurred_at']) <= seen:
-            continue  # stored since the upgrade (browser_ahead has it), or not stamped ahead when stored
-        partial = True
-    return gone, partial
-
+                                (account_id, device, after, upto))]
+    db.execute('DELETE FROM browser_ahead WHERE account_id=? AND device=? AND at_ms<=?', (account_id, device, upto))
+    reached = {g['source_id'] for g in gone}
+    exact = {g['at_ms'] for g in gone}  # (this browser's own, still in the inbox: by their time)
+    partial = any(r['source_id'] not in reached for r in db.execute(
+        f'SELECT source_id FROM events WHERE account_id=? AND deleted=0 AND kind IN {IN_KINDS} AND occurred_at>? AND occurred_at<=?',
+        (account_id, _iso(after), _iso(upto))))
+    partial = partial or any(not (r['device'] == device and r['at'] in exact) for r in db.execute(
+        "SELECT device,json_extract(payload,'$.at_ms') AS at FROM browser_inbox WHERE account_id=? AND kind='visit' "
+        "AND json_extract(payload,'$.at_ms')>? AND json_extract(payload,'$.at_ms')<=?", (account_id, after, upto)))
+    return gone, partial or any(after < v['at_ms'] <= upto and v['at_ms'] not in exact for v in pending)
 
 
 def _removal_reach(store, db, account_id, entry, cap_ms):
@@ -691,7 +684,10 @@ def inbox_add(store, account_id, device, entries, synced=None, end=False, now_ms
             if entry['kind'] == 'removed':
                 added.append({**entry, 'at_ms': _removal_reach(store, db, account_id, entry, cap_ms)})
             else:
-                gone, incomplete = _clear_reach(db, account_id, device, entry, cap_ms)
+                gone, incomplete = _clear_reach(db, account_id, device, entry, cap_ms, [e for e in added if e['kind'] == 'visit'])
+                # another browser (the answer's `others`): a visit it still holds may come in later, stamped past this
+                # clear by its clock, so the clear can't say it reached everything
+                incomplete = incomplete or _others(db, account_id, device)
                 added += [entry, *gone]
                 if incomplete and op:
                     db.execute('UPDATE browser_removals SET partial=1 WHERE device=? AND op_id=?', (device, op))

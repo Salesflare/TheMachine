@@ -214,7 +214,8 @@ class Machine(unittest.TestCase):
         key = bh.url_key(bh.clean(visit()['url'])['url'])
         got = self.send(batch({'id': 'k1', 'op': 'remove', 'key': key, 'at_ms': AT_MS + 1}, {'id': 'k2', 'op': 'remove', 'key': 'nothex', 'at_ms': AT_MS},
                               {'id': 'c0', 'op': 'clear', 'at_ms': AT_MS - 10 ** 6}))
-        self.assertEqual(got, {'accepted': 2, 'left_out': 1, 'removed': ['k1', 'c0'], 'others': False})  # a bad key is left out, and not named
+        # a bad key is left out, and not named; the clear's time is before visits taken already (a clock set back): partial
+        self.assertEqual(got, {'accepted': 2, 'left_out': 1, 'removed': ['k1', 'c0'], 'partial': ['c0'], 'others': False})
         self.sync()
         self.assertEqual([e['deleted'] for e in self.events()], [1, 0])
 
@@ -755,7 +756,8 @@ class Machine(unittest.TestCase):
         self.assertEqual([r['title'] for r in self.synced()], ['Clinic report'])
         self.now_ms = AT_MS + 5 * minute
         cleared = clear(at=AT_MS + 5 * minute)
-        self.assertNotIn('partial', self.send(batch(cleared)))
+        # (partial: another browser is paired, and may still send a visit its clock stamps past the clear)
+        self.assertEqual(self.send(batch(cleared)).get('partial'), [cleared['id']])
         self.assertEqual([r['title'] for r in self.synced()], [])
         self.send(batch(visit(page, title='Clinic report', at=AT_MS + 45 * minute)))  # a backfill of it
         self.assertEqual([r['title'] for r in self.synced()], [])
@@ -859,6 +861,56 @@ class Machine(unittest.TestCase):
         self.now_ms = AT_MS + 5 * minute
         cleared = clear(at=AT_MS + 5 * minute)
         self.assertEqual(self.send(batch(cleared)).get('partial'), [cleared['id']])
+
+    def test_a_clear_while_another_browser_is_paired_says_it_is_partial_its_visit_queued_there_may_come_later(self):
+        # the review's case: browser A clears all at 12:05; B, paired, still holds a visit its fast clock stamped 12:20,
+        # sent after the clear: it comes in past A's clear, so the clear said it was partial (also to a retry). A's own
+        # visit stamped ahead still goes exactly.
+        minute = 60_000
+        self.now_ms = AT_MS
+        self.send(batch(visit('https://www.example.com/mine', title='Mine', at=AT_MS + 10 * minute)))
+        self.synced()
+        _, b = self.paired('Edge on Windows')
+        self.now_ms = AT_MS + 5 * minute
+        cleared = clear(at=AT_MS + 5 * minute)
+        self.assertEqual(self.send(batch(cleared)).get('partial'), [cleared['id']])
+        self.assertEqual(self.send(batch(cleared)).get('partial'), [cleared['id']])
+        self.assertEqual(self.synced(), [])
+        self.send(batch(visit('https://www.example.com/clinic', title='Clinic report', at=AT_MS + 20 * minute)), token=b)
+        self.assertEqual([r['title'] for r in self.synced()], ['Clinic report'])
+
+    def clear_from_a_slow_clock(self, stored, lone):
+        # the clearing browser's clock is slow (or set back since): a visit taken before its clear, stamped after the
+        # clear's time by a right clock (another browser's) or by its own before it was set back, stays: the answer says
+        # partial, also to a retry, whether that visit is stored or still in the inbox
+        minute = 60_000
+        token = None if lone else self.paired('Edge on Windows')[1]
+        self.now_ms = AT_MS
+        self.send(batch(visit('https://www.example.com/clinic', title='Clinic report', at=AT_MS - minute)), token=token)
+        if stored:
+            self.synced()
+        cleared = clear(at=AT_MS - 5 * minute)  # its clock 5 minutes slow
+        self.assertEqual(self.send(batch(cleared)).get('partial'), [cleared['id']])
+        self.assertEqual(self.send(batch(cleared)).get('partial'), [cleared['id']])
+        self.assertEqual([r['title'] for r in self.synced()], ['Clinic report'])
+
+    def test_a_clear_from_a_slow_clock_says_it_is_partial_for_another_browsers_stored_visit(self):
+        self.clear_from_a_slow_clock(stored=True, lone=False)
+
+    def test_a_clear_from_a_slow_clock_says_it_is_partial_for_another_browsers_queued_visit(self):
+        self.clear_from_a_slow_clock(stored=False, lone=False)
+
+    def test_a_clear_from_a_clock_set_back_says_it_is_partial_for_its_own_stored_visit(self):
+        self.clear_from_a_slow_clock(stored=True, lone=True)
+
+    def test_a_clear_from_a_clock_set_back_says_it_is_partial_for_its_own_queued_visit(self):
+        self.clear_from_a_slow_clock(stored=False, lone=True)
+
+    def test_a_clear_from_a_clock_set_back_says_it_is_partial_for_its_own_visit_earlier_in_the_same_batch(self):
+        minute = 60_000
+        self.now_ms = AT_MS
+        cleared = clear(at=AT_MS - 5 * minute)
+        self.assertEqual(self.send(batch(visit(at=AT_MS - minute), cleared)).get('partial'), [cleared['id']])
 
     def clear_after_another_browsers_visit_stamped_ahead(self, stored):
         # Chrome B's fast clock stamps /clinic 12:20 (taken at 12:00); Chrome A clears at 12:05: B's visit stays, and
