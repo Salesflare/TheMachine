@@ -51,6 +51,9 @@ function openThreadEnd(box,id,ev,keep,first,near){
 function appendChat(thread,items){
  const next=htmlNodes(chatThreadHTML(items,{head:false})).firstElementChild,source=thread.querySelector('.convo-source');
  next.querySelector('.convo-source')?.remove();
- if(next.firstElementChild?.matches(CONVO_DAY)&&next.firstElementChild.textContent===[...thread.querySelectorAll(CONVO_DAY)].at(-1)?.textContent)next.firstElementChild.remove();
+ // its first line is its day's: gone when the last day line shown (its class alone: not "In thread"; not a reaction's,
+ // whose words are in a span of their own) says the same
+ const f=next.firstElementChild;
+ if(f&&f.textContent===[...thread.children].findLast(e=>e.className===f.className&&!e.querySelector('[translate]'))?.textContent)f.remove();
  for(const node of [...next.children])thread.insertBefore(node,source);
 }

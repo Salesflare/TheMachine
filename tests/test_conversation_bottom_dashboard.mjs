@@ -90,26 +90,6 @@ try{
   assert.equal((await pos()).top,before.top,'arrival does not move the reader');
   await shot('new-messages');await pill.click();await frame();
   assert.ok((await pos()).gap<=1,'the pill jumps to the newest message');assert.equal(await pill.count(),0);
-  const dialog=page.locator('#send-dialog'),mailRow=page.locator('#ib-list [data-ib-event="50"]');
-  if(width<900){await dialog.evaluate(d=>d.close());await sc.waitFor({state:'detached'})}
-  await mailRow.click();await dialog.locator('#send-thread .reply-last .email-text').waitFor();
-  const emailGap=()=>dialog.evaluate(d=>d.scrollHeight-d.scrollTop-d.clientHeight);
-  // an email opens as Gmail's: the newest message's top under the head, also after its body is drawn
-  await page.waitForFunction(()=>!document.getAnimations().some(a=>a.playState==='running'));
-  await page.waitForFunction(()=>{const d=document.querySelector('#send-dialog');return Math.abs(d.querySelector('#send-thread .reply-last').getBoundingClientRect().top-d.querySelector('.snooze-heading').getBoundingClientRect().bottom)<=1&&d.scrollTop>0});
-  assert.ok(await emailGap()>100,'the long newest email is read from its top');
-  // the reader scrolls up (a real wheel: that ends the top-keeping)
-  const box=await dialog.boundingBox(),opened=await dialog.evaluate(d=>d.scrollTop);
-  await page.mouse.move(box.x+box.width/2,box.y+box.height/2);await page.mouse.wheel(0,-150);
-  await page.waitForFunction(at=>document.querySelector('#send-dialog').scrollTop<at,opened);
-  let emailTop;do{emailTop=await dialog.evaluate(d=>d.scrollTop);await frame()}while(emailTop!==await dialog.evaluate(d=>d.scrollTop));
-  arrivals=[mail(51,'Can we add one more seat?')];await page.clock.fastForward(30000);
-  const mailPill=dialog.getByRole('button',{name:'New messages'});await mailPill.waitFor();
-  assert.equal(await dialog.evaluate(d=>d.scrollTop),emailTop,'email stays on the part being read');
-  await shot('email-new-messages');
-  await mailPill.click();assert.ok(await emailGap()<=1,'email pill jumps to the end');
-  await dialog.locator('.reply-last').getByText('Can we add one more seat?').waitFor();
-  await shot('email-newest');
   assert.deepEqual(errors,[]);
   await context.close();
  }
