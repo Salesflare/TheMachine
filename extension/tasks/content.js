@@ -46,7 +46,17 @@
   }
 
   function hideLink(line) {
-    if (!line.hidden) { line.hidden = true; links.add(line); }
+    // display:none too: the app's own CSS may give the element a display that wins over the hidden attribute
+    if (!line.hidden) { line.hidden = true; line.style.setProperty('display', 'none', 'important'); links.add(line); }
+  }
+
+  // Whether an element has a letter or digit outside one of its children (an icon glyph doesn't count)
+  function hasWords(element, except) {
+    const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      if (!except.contains(node) && /[\p{L}\p{N}]/u.test(node.data)) return true;
+    }
+    return false;
   }
 
   function tidy() {
@@ -55,7 +65,7 @@
       else if (!connected || node.parentElement?.isContentEditable) { node.data = original; hidden.delete(node); }
     }
     for (const a of links) {
-      if (!a.isConnected || !connected || a.isContentEditable) { a.hidden = false; links.delete(a); }
+      if (!a.isConnected || !connected || a.isContentEditable) { a.hidden = false; a.style.removeProperty('display'); links.delete(a); }
     }
     if (!connected) return;
     const cardIds = new Set([...known.values()].map(item => item.card).filter(Boolean));
@@ -74,18 +84,24 @@
         let clean = original;
         if (a && cardIds.has(a.hash.match(/^#card=(.+)$/)?.[1])) {
           if (original.trim() === 'Open in The Machine') {
-            const line = a.parentElement;
-            const onlyLink = [...line.childNodes].every(n => n === a || n.nodeType === Node.TEXT_NODE && !n.data.trim());
-            hideLink((line === note || line.matches('p,li')) && onlyLink ? line : a);
+            // The link's whole line goes when it holds nothing else: a paragraph, To Do's linked-app row with its icon
+            let line = a;
+            while (line.parentElement !== note && !hasWords(line.parentElement, a)) line = line.parentElement;
+            hideLink(line);
           } else if (original.trim() === a.href && a.previousSibling?.nodeType === Node.TEXT_NODE
                      && (!a.nextSibling || a.nextSibling.nodeName === 'BR' || (a.nextSibling.nodeType === Node.TEXT_NODE && /^\r?\n/.test(a.nextSibling.data)))) {
-            // Google Tasks may turn the URL in its plain-text line into a link of its own.
+            // Google Tasks turns the URL in its plain-text line into a link of its own. The line goes with its line
+            // break, so the owner's lines around it stay as they were.
             const before = a.previousSibling, prefix = /(^|\n)Open in The Machine: $/;
             if (prefix.test(before.data)) {
-              hideText(before, before.data.replace(prefix, '$1'));
+              const head = before.data.replace(prefix, '');
+              hideText(before, head);
               hideLink(a);
               if (a.nextSibling?.nodeName === 'BR') hideLink(a.nextSibling);
-              else if (a.nextSibling) hideText(a.nextSibling, withoutMachineLines(a.nextSibling.data.replace(/^\r?\n/, '')));
+              else if (a.nextSibling) {
+                const tail = withoutMachineLines(a.nextSibling.data.replace(/^\r?\n/, ''));
+                hideText(a.nextSibling, head && tail ? '\n' + tail : tail);
+              }
             }
           }
         } else if (!a) {
@@ -96,20 +112,45 @@
     }
   }
 
-  function make(id, row, item) {
+  // The status as each app draws its own row details: Todoist's 20px controls on a 16px line, Google Tasks' chips (its
+  // own colors, which reach into the shadow root as custom properties), To Do's row end. In a details view it is a group
+  // of its own, as the app's own (Todoist's sidebar groups, To Do's linked-app section). Anywhere else (a details view
+  // the extension doesn't know) it floats at the bottom right.
+  const PILL = {
+    todoist: ':host{margin-inline-start:4px}.pill{height:20px;margin:-2px 0;padding:0 7px 0 5px}',
+    google_tasks: ':host{align-self:flex-start;margin:0 4px 0 0}:host(:only-child){margin-bottom:4px}.pill{height:24px;padding:0 10px 0 8px;border-color:var(--tasks-outline-variant,color-mix(in srgb,currentColor 25%,transparent));' +
+      'background:var(--tasks-background,transparent);color:var(--tasks-on-surface-variant,inherit)}' +
+      '.pill:hover{background:var(--hub-chip-hover-background,color-mix(in srgb,currentColor 10%,transparent))}',
+    ms_todo: ':host{margin-inline:8px 4px}.pill{height:24px;padding:0 9px 0 6px}',
+  };
+  const PLACE = {
+    todoist: ':host([data-place=detail]){display:block;align-self:stretch;border-top:1px solid color-mix(in srgb,currentColor 10%,transparent);padding-top:8px;margin:0}' +
+      '.head{font-size:12px;line-height:28px;font-weight:600;opacity:.62}.cell{display:flex;align-items:center;min-height:28px}',
+    ms_todo: ':host([data-place=detail]){display:flex;align-items:center;gap:14px;min-height:52px;padding:0 16px;margin:0;font-size:14px}' +
+      '.head{flex:1}',
+  };
+
+  function make(id, row, item, place) {
     const host = document.createElement('span'), button = document.createElement('button');
     host.dataset.theMachine = item.card ? 'card' : 'hand';
     host.dataset.task = id;
+    host.dataset.place = place;
+    if (place === 'float') {
+      // Light text on the page: a dark page, so a dark button (as the popover)
+      const rgb = getComputedStyle(document.body).color.match(/[\d.]+/g);
+      if (rgb && (0.21 * rgb[0] + 0.72 * rgb[1] + 0.07 * rgb[2]) > 155) host.dataset.dark = '';
+    }
     const shadow = host.attachShadow({mode: 'closed'});
     const style = document.createElement('style');
-    style.textContent = ':host{display:inline-flex;flex:none;margin-inline-start:auto;align-self:center;vertical-align:middle;max-width:100%;text-align:start}' +
-      ':host([data-open]){position:fixed;right:16px;bottom:16px;z-index:2147483646}' +
-      '.pill{box-sizing:border-box;display:inline-flex;align-items:center;gap:5px;max-width:100%;min-height:22px;padding:2px 7px;border-radius:20px;' +
-      'border:1px solid color-mix(in srgb,currentColor 20%,transparent);background:color-mix(in srgb,currentColor 5%,transparent);' +
-      'color:inherit;font-family:inherit;font-size:11px;font-weight:500;line-height:1.2;cursor:pointer;white-space:nowrap}' +
+    style.textContent = ':host{display:inline-flex;flex:none;align-self:center;vertical-align:middle;max-width:100%;text-align:start}' +
+      ':host([data-place=float]){position:fixed;right:16px;bottom:16px;z-index:2147483646;margin:0}' +
+      ':host([data-place=float]) .pill{height:28px;padding:0 12px 0 9px;background:Canvas;color:CanvasText;box-shadow:0 2px 8px rgba(0,0,0,.18)}:host([data-dark]) .pill{color-scheme:dark}' +
+      '.pill{box-sizing:border-box;display:inline-flex;align-items:center;gap:4px;max-width:100%;height:22px;padding:0 8px 0 6px;border-radius:999px;' +
+      'border:1px solid color-mix(in srgb,currentColor 22%,transparent);background:color-mix(in srgb,currentColor 5%,transparent);' +
+      'color:inherit;font-family:inherit;font-size:12px;font-weight:500;line-height:16px;cursor:pointer;white-space:nowrap}' +
       '.pill:hover{background:color-mix(in srgb,currentColor 12%,transparent)}.pill:focus-visible{outline:2px solid Highlight;outline-offset:1px}' +
-      '.pill:disabled{opacity:.65}.pill img{width:14px;height:14px;flex:none}.pill span{overflow:hidden;text-overflow:ellipsis}';
-    if (!row) host.dataset.open = '';
+      '.pill:disabled{opacity:.65}.pill img{width:14px;height:14px;flex:none}.pill span{overflow:hidden;text-overflow:ellipsis}' +
+      (place === 'row' ? PILL[service] || '' : '') + (place === 'detail' ? PLACE[service] || '' : '');
     const icon = document.createElement('img'), label = document.createElement('span');
     icon.src = ICON;
     icon.alt = '';
@@ -120,12 +161,21 @@
       button.setAttribute('aria-expanded', 'false');
     }
     button.append(icon, label);
-    shadow.append(style, button);
+    if (place === 'detail') {
+      // The app's own heading for a group, then the status as its value
+      const head = document.createElement('div'), value = document.createElement('div');
+      head.className = 'head';
+      head.textContent = 'The Machine';
+      value.className = 'cell';
+      value.append(button);
+      shadow.append(style, head, value);
+    } else shadow.append(style, button);
     button.addEventListener('click', async event => {
       event.preventDefault();
       event.stopPropagation();
       if (!event.isTrusted) return;
-      const now = row ? TaskPages.rowId(service, row) : TaskPages.openTask(service, location.href);
+      const now = row ? TaskPages.rowId(service, row)
+        : place === 'detail' ? TaskPages.detail(service, document, location.href)?.id : TaskPages.openTask(service, location.href);
       const current = known.get(id);
       if (now !== id || current?.card !== item.card || !host.isConnected) { soon(); return; }
       if (item.card) {
@@ -150,39 +200,45 @@
     return {host, row, label, key: item.card || 'hand'};
   }
 
+  // Where each status goes, keyed by task and place: every row's, and the open task's details view. An open task whose
+  // details view has no known place (a narrow window, a task without the linked-app section) gets one floating at the
+  // bottom right, as rows behind a details view that covers the page don't show.
   function scan() {
     timer = null;
-    const items = TaskPages.rows(service, document);
-    const open = TaskPages.openTask(service, location.href);
     const targets = new Map();
-    for (const {row, id} of items) {
+    for (const {row, id} of TaskPages.rows(service, document)) {
       const slot = TaskPages.slot(service, row);
-      if (slot) targets.set(id, {slot, row});
+      if (slot) targets.set(id + ' row', {id, slot, row, place: 'row'});
     }
-    // Keep the open-task fallback only when its list row isn't visible, including an overlaid details view.
-    if (open && (!targets.has(open) || !targets.get(open).slot.getClientRects().length)) targets.set(open, {slot: document.body, row: null});
-    for (const [id, node] of placed) {
-      const target = targets.get(id), item = known.get(id);
-      if (!item || node.key !== (item.card || (item.hand && 'hand')) || !target || node.row !== target.row || node.host.parentNode !== target.slot) {
+    const detail = TaskPages.detail(service, document, location.href);
+    if (detail) targets.set(detail.id + ' detail', {id: detail.id, slot: detail.slot, row: null, place: 'detail'});
+    const open = TaskPages.openTask(service, location.href);
+    if (open && !detail) {
+      targets.set(open + ' float', {id: open, slot: document.body, row: null, place: 'float'});
+    }
+    for (const [key, node] of placed) {
+      const target = targets.get(key), item = known.get(target?.id);
+      if (!item || node.key !== (item.card || (item.hand && 'hand')) || node.row !== target.row || node.host.parentNode !== target.slot) {
         popover.remove(node.host);
         node.host.remove();
-        placed.delete(id);
+        placed.delete(key);
       }
     }
-    for (const [id, {row, slot}] of targets) {
+    for (const [key, {id, row, slot, place}] of targets) {
       const item = known.get(id);
       if (!item?.card && !item?.hand) continue;
-      if (!placed.has(id)) {
-        const node = make(id, row, item);
-        placed.set(id, node);
-        slot.append(node.host);
+      if (!placed.has(key)) {
+        const node = make(id, row, item, place);
+        placed.set(key, node);
+        slot.insertBefore(node.host, place === 'row' ? TaskPages.before(service, slot) : null);
       }
-      const node = placed.get(id), label = item.card ? item.label || 'The Machine' : words.hand;
+      const node = placed.get(key), label = item.card ? item.label || 'The Machine' : words.hand;
       if (node.last !== label) { node.label.textContent = label; node.last = label; }
     }
     tidy();
-    for (const id of known.keys()) if (!targets.has(id)) known.delete(id);
-    const ids = [...targets.keys()].filter(id => Date.now() - (known.get(id)?.at || 0) >= FRESH).slice(0, 100);
+    const shown = new Set([...targets.values()].map(target => target.id));
+    for (const id of known.keys()) if (!shown.has(id)) known.delete(id);
+    const ids = [...shown].filter(id => Date.now() - (known.get(id)?.at || 0) >= FRESH).slice(0, 100);
     if (ids.length && !asking && Date.now() >= quietUntil) void look(ids);
   }
 

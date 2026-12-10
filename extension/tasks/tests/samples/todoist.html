@@ -1,31 +1,39 @@
 <!DOCTYPE html>
-<!-- A saved-page stand-in for Todoist's task list (app.todoist.com/app/today): the parts the Tasks extension reads, a
-     row per task with data-item-id and its line under the title (task-info-tags), as the live page has them, and
-     made-up tasks. For extension/tasks/tests and the store screenshots. -->
+<!-- A saved-page stand-in for Todoist's Today view (app.todoist.com/app/today), with the live page's row structure:
+     li.task_list_item[data-item-id] > body > checkbox + content (title, description, the info-tags line with the date
+     and the project name the view pushes to the right). Made-up tasks. For extension/tasks/tests and the store
+     screenshots. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <title>Today</title>
 <style>
-  body { margin: 0; font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; color: #202020; background: #fff; display: flex; height: 100vh; }
-  nav { width: 260px; background: #fcfaf8; padding: 18px 12px; box-sizing: border-box; }
-  nav p { margin: 6px 8px; padding: 6px 8px; border-radius: 6px; }
-  nav p.current { background: #ffefe5; color: #b23c17; font-weight: 600; }
-  main { flex: 1; padding: 36px 56px; max-width: 820px; }
-  h1 { font-size: 24px; margin: 0 0 4px; }
-  .sub { color: #808080; margin: 0 0 18px; }
+  :root { --text: #202020; --sec: #666; --line: #f0f0f0; --green: #058527; }
+  body { margin: 0; font: 13px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: var(--text); background: #fff; display: flex; height: 100vh; }
+  nav { width: 280px; flex: none; background: #fcfaf8; padding: 10px 12px; box-sizing: border-box; }
+  nav p { margin: 2px 0; padding: 6px 8px; border-radius: 5px; font-size: 14px; }
+  nav p.current { background: #ffefe5; color: #dc4c3e; }
+  main { flex: 1; min-width: 0; padding: 36px 56px; max-width: 800px; }
+  h1 { font-size: 26px; line-height: 35px; margin: 0; }
+  .sub { color: var(--sec); margin: 0 0 20px; }
   ul { list-style: none; padding: 0; margin: 0; }
-  li.task_list_item { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid #f0f0f0; }
-  .check { width: 18px; height: 18px; border: 1.5px solid #999; border-radius: 50%; flex: none; }
-  .p1 .check { border-color: #d1453b; } .p2 .check { border-color: #eb8909; }
-  .task_content { flex: 1; }
-  [data-testid=task-info-tags] { display: flex; align-items: center; min-height: 18px; }
-  .task_content small { color: #058527; font-size: 12px; }
-  [data-testid=task-description] { color: #808080; font-size: 12px; white-space: pre-line; }
-  @media (max-width:600px) { nav {display:none} main {min-width:0;padding:24px 16px} }
+  li.task_list_item { border-bottom: 1px solid var(--line); }
+  .task_list_item__body { display: flex; gap: 6px; padding: 8px 0; }
+  .task_checkbox { width: 24px; height: 24px; border: 0; padding: 0; background: none; flex: none; display: flex; justify-content: center; }
+  .task_checkbox span { width: 18px; height: 18px; border: 1px solid #999; border-radius: 50%; box-sizing: border-box; margin-top: 1px; }
+  .priority_1 span { border: 2px solid #d1453b; } .priority_2 span { border: 2px solid #eb8909; }
+  .task_list_item__content { flex: 1; min-width: 0; }
+  .task_content { font-size: 14px; line-height: 21px; }
+  .task_description { color: var(--sec); font-size: 12px; line-height: 18px; }
+  .task_description p { margin: 0; }
+  .task_description a { color: inherit; }
+  [data-testid=task-info-tags] { display: flex; align-items: center; height: 16px; margin-top: 4px; font-size: 12px; line-height: 16px; color: var(--sec); }
+  .due_date_controls { height: 20px; margin: -2px 0; padding: 2px 4px; border: 0; border-radius: 4px; background: none; font: inherit; color: var(--green); }
+  .task_list_item__project { margin-left: auto; color: var(--sec); text-decoration: none; }
+  @media (max-width:750px) { nav {display:none} main {padding:24px 16px} }
   @media (prefers-color-scheme:dark) {
-    body {background:#1f1f1f;color:#f1f1f1} nav {background:#282828} nav p.current {background:#472c26;color:#ffab99}
-    li.task_list_item {border-color:#383838} .task_content small {color:#80c981}
+    :root { --text: rgba(255,255,255,.88); --sec: rgba(255,255,255,.56); --line: #333; --green: #25b84c; }
+    body {background:#1e1e1e} nav {background:#282828} nav p.current {background:#472c26;color:#ff7066}
   }
 </style>
 </head>
@@ -38,10 +46,10 @@
   <h1>Today</h1>
   <p class="sub">4 tasks</p>
   <ul data-testid="task-list">
-    <li class="task_list_item p1" data-item-id="6Xr7Lp2QmVw9KdTa"><span class="check"></span><div class="task_content">Send the Q1 budget to finance<div data-testid="task-description"><a href="https://machine.example.test/#card=c0ffee0000000001">Open in The Machine</a></div><div data-testid="task-info-tags"><small>Today</small></div></div></li>
-    <li class="task_list_item p2" data-item-id="6Xr7Lp2QmVw9KdTb"><span class="check"></span><div class="task_content">Reply to the venue about the team offsite<div data-testid="task-info-tags"><small>Today</small></div></div></li>
-    <li class="task_list_item" data-item-id="6Xr7Lp2QmVw9KdTc"><span class="check"></span><div class="task_content">Book a dentist appointment<div data-testid="task-info-tags"><small>Today</small></div></div></li>
-    <li class="task_list_item" data-item-id="6Xr7Lp2QmVw9KdTd"><span class="check"></span><div class="task_content">Water the plants<div data-testid="task-info-tags"><small>Today</small></div></div></li>
+    <li class="task_list_item" data-item-id="6Xr7Lp2QmVw9KdTa"><div class="task_list_item__body" role="button"><button class="task_checkbox priority_1"><span></span></button><div class="task_list_item__content"><div class="task_content">Send the Q1 budget to finance</div><div class="task_description"><p><a href="https://machine.example.test/#card=c0ffee0000000001">Open in The Machine</a></p></div><div class="task_list_item__info_tags" data-testid="task-info-tags"><button class="due_date_controls">Today</button><a class="task_list_item__project">Work #</a></div></div></div></li>
+    <li class="task_list_item" data-item-id="6Xr7Lp2QmVw9KdTb"><div class="task_list_item__body" role="button"><button class="task_checkbox priority_2"><span></span></button><div class="task_list_item__content"><div class="task_content">Reply to the venue about the team offsite</div><div class="task_list_item__info_tags" data-testid="task-info-tags"><button class="due_date_controls">Today</button><a class="task_list_item__project">Work #</a></div></div></div></li>
+    <li class="task_list_item" data-item-id="6Xr7Lp2QmVw9KdTc"><div class="task_list_item__body" role="button"><button class="task_checkbox"><span></span></button><div class="task_list_item__content"><div class="task_content">Book a dentist appointment</div><div class="task_list_item__info_tags" data-testid="task-info-tags"><button class="due_date_controls">Today</button><a class="task_list_item__project">Home #</a></div></div></div></li>
+    <li class="task_list_item" data-item-id="6Xr7Lp2QmVw9KdTd"><div class="task_list_item__body" role="button"><button class="task_checkbox"><span></span></button><div class="task_list_item__content"><div class="task_content">Water the plants</div><div class="task_list_item__info_tags" data-testid="task-info-tags"><button class="due_date_controls">Today</button><a class="task_list_item__project">Home #</a></div></div></div></li>
   </ul>
 </main>
 <script>

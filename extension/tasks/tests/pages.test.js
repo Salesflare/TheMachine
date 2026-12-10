@@ -41,7 +41,7 @@ test('Google Tasks: the open task from /task/<id>', () => {
 
 test('rows: one attribute per app, each id once, nothing that is no id', () => {
   const row = (attr, value) => ({getAttribute: name => (name === attr ? value : null)});
-  const doc = rows => ({querySelectorAll: selector => rows.filter(r => selector.endsWith('[' + r.attr + ']')).map(r => r.el)});
+  const doc = rows => ({querySelectorAll: selector => rows.filter(r => selector.includes('[' + r.attr + ']')).map(r => r.el)});
   const items = [{attr: 'data-item-id', el: row('data-item-id', 'abc123')}, {attr: 'data-item-id', el: row('data-item-id', 'abc123')},
     {attr: 'data-item-id', el: row('data-item-id', '<b>no</b>')}, {attr: 'data-task-id', el: row('data-task-id', 'g1')}];
   assert.deepEqual(Pages.rows('todoist', doc(items)).map(r => r.id), ['abc123']);
@@ -58,4 +58,17 @@ test('rows: Google Tasks rows are the ones right inside a list item; slot: Todoi
   const bare = {querySelector: () => null};
   assert.equal(Pages.slot('todoist', bare), null);  // no known inline slot
   assert.equal(Pages.slot('google_tasks', row), row);
+  const chip = {}, chips = {querySelector: selector => (selector === '[jsname="LM4p8e"]' ? chip : null)};
+  assert.equal(Pages.slot('google_tasks', chips), chip);  // next to the date chip
+});
+
+test('detail: Todoist\'s sidebar takes the id of its details view; To Do\'s pane the id from the address', () => {
+  const sidebar = {closest: () => ({getAttribute: () => '6Xr7Lp2QmVw9KdTa'})};
+  const doc = found => ({querySelector: () => found});
+  assert.deepEqual(Pages.detail('todoist', doc(sidebar), 'https://app.todoist.com/app/today'), {id: '6Xr7Lp2QmVw9KdTa', slot: sidebar});
+  assert.equal(Pages.detail('todoist', doc(null), 'https://app.todoist.com/app/task/6Xr7Lp2QmVw9KdTa'), null);
+  const pane = {};
+  assert.deepEqual(Pages.detail('ms_todo', doc(pane), 'https://to-do.office.com/tasks/id/AQMkExample%2Bcd%3D%3D/details'), {id: 'AQMkExample+cd==', slot: pane});
+  assert.equal(Pages.detail('ms_todo', doc(pane), 'https://to-do.office.com/tasks/inbox'), null);  // no task open
+  assert.equal(Pages.detail('google_tasks', doc(pane), 'https://tasks.google.com/tasks/'), null);  // opens in its row
 });

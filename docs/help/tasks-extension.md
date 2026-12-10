@@ -8,7 +8,7 @@ keywords: chrome, edge, extension, todoist, microsoft to do, google tasks, butto
 ---
 ## What it does
 
-In Todoist, Microsoft To Do and Google Tasks on the web, the extension puts your Machine's status on the task row:
+In Todoist, Microsoft To Do and Google Tasks on the web, the extension puts your Machine's status on the task row, next to its date, and in the open task's details:
 
 - A status such as **Draft ready**, **Needs your answer** or **Waiting on them**. Select it to see the draft, result or question without leaving the list.
 - **Hand to The Machine** on one of your own tasks that isn't a to-do yet. Your Machine takes it in as a to-do and prepares it, like a task that comes due.

@@ -12,11 +12,11 @@ const strings = {hand: 'Hand to The Machine', loading: 'Loading…', edit: 'Edit
   dismiss: 'Not needed', undo: 'Undo', close: 'Close', date: 'Choose date', save: 'Save time', to: 'To', from: 'From', cc: 'Cc', bcc: 'Bcc',
   subject: 'Subject', sending: 'Sending…', sent: 'Sent', retry: 'Try again', failed: 'Not sent · Retry', busy: 'Working on it', error: 'Try again.'};
 const configs = [
-  {name: 'todoist', url: 'https://app.todoist.com/app/today', row: '[data-item-id]', slot: '[data-testid="task-info-tags"]', title: 'Send the Q1 budget to finance',
+  {name: 'todoist', url: 'https://app.todoist.com/app/today', row: '[data-item-id]', slot: '[data-testid="task-info-tags"]', before: '.task_list_item__project', title: 'Send the Q1 budget to finance',
     ids: ['6Xr7Lp2QmVw9KdTa', '6Xr7Lp2QmVw9KdTb', '6Xr7Lp2QmVw9KdTc', '6Xr7Lp2QmVw9KdTd']},
-  {name: 'google_tasks', url: 'https://tasks.google.com/tasks/', row: '[role=listitem]>[data-task-id]', slot: '[data-testid="task-title-line"]', title: 'Renew the car insurance',
+  {name: 'google_tasks', url: 'https://tasks.google.com/tasks/', row: '[role=listitem]>[data-task-id]', slot: ':is([jsname=LM4p8e], [jsname=o1L2mb])', title: 'Renew the car insurance',
     ids: ['1aBcD2eFgH3iJkLm', '1aBcD2eFgH3iJkLn', '1aBcD2eFgH3iJkLo']},
-  {name: 'ms_todo', url: 'https://to-do.office.com/tasks/inbox', row: '[role=listitem][data-task-id]', slot: '.taskItem-title', title: 'Prepare the slides for Monday’s review',
+  {name: 'ms_todo', url: 'https://to-do.office.com/tasks/inbox', row: '[role=listitem][data-task-id]', slot: '.taskItem-body', before: '.importanceButton', title: 'Prepare the slides for Monday’s review',
     ids: ['AQMkExampleTaskOne+cd==', 'AQMkExampleTaskTwo+cd==', 'AQMkExampleTaskThree+cd==']},
 ];
 const browser = await chromium.launch({executablePath: process.env.CHROMIUM_PATH || '/usr/bin/chromium', headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage']});
@@ -87,13 +87,13 @@ try {
     await count(page);
     assert.equal(await page.locator(band + ' > [data-the-machine]').count(), 3);
     if (app.name !== 'google_tasks') assert.equal(await page.getByText('Open in The Machine', {exact: true}).isVisible(), false);
-    assert.ok(await page.evaluate(selector => Array.from(document.querySelectorAll(selector)).filter(n => n.offsetWidth).every(slot => {
-      const host = slot.querySelector(':scope > [data-the-machine]');
-      if (!host) return true;
-      const native = slot.firstElementChild;
-      const b = host.getBoundingClientRect(), a = native.getBoundingClientRect(), cell = slot.getBoundingClientRect();
-      return Math.abs(b.right - cell.right) < 1 && Math.abs((b.top + b.bottom) - (a.top + a.bottom)) < 1;
-    }), band));
+    // In the app's own line for a row's details, centered on the control next to it, before what the app puts last
+    assert.ok(await page.evaluate(({band, before}) => [...document.querySelectorAll(band + ' > [data-the-machine]')].every(host => {
+      const native = host.previousElementSibling || host.nextElementSibling;
+      if (!native) return true;
+      const b = host.getBoundingClientRect(), a = native.getBoundingClientRect();
+      return Math.abs((b.top + b.bottom) - (a.top + a.bottom)) < 1 && (!before || host.nextElementSibling?.matches(before));
+    }), {band, before: mode === 'grid' ? '' : app.before}), band);
     assert.equal(await page.locator('[data-the-machine] img').count(), 0); // private shadow markup
     assert.ok(await page.evaluate(() => [...document.querySelectorAll('[data-the-machine]')].every(h => window.roots.get(h).querySelector('img').naturalWidth)));
     const filename = app.name + (mode ? '-' + mode : '') + '-' + width + 'x' + height + '-' + theme;
