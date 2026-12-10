@@ -126,6 +126,7 @@ def person_nodes(db, owner, names, strength, union, keys, x_names, roles, last_d
                 'profile': person_profile, 'edited': sorted(edited), 'side': side, 'side_by': 'owner' if edited.get('side') else None,
                 'side_why': side_why,
                 'manual': any(i in manual_people for i in group), 'notes': edited.get('notes'),
+                **({'name_from_address': True} if derived else {}),
                 **({'call_only': sorted(i for i in group if i in call_only)} if call_only & set(group) else {}),  # numbers only the phone's calls show
                 **contacts}
         if history_events.get(node):

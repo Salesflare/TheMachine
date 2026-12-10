@@ -54,13 +54,13 @@ def mail_addresses(found):
     return [a for p in (*found['people']['to'], *found['people']['cc']) for _, a in mail_senders.addresses(p)]
 
 
-def mail_group(found):
+def mail_group(found, names):
     """An email to several people named as a group chat is: their first names, one per address (the head's "Mila,
     Theo, Ann" when it has no subject, never one of them alone, and its "3 people")."""
     firsts = {}
     for p in (*found['people']['to'], *found['people']['cc']):
         for name, a in mail_senders.addresses(p):
-            firsts.setdefault(a, (name if name and '@' not in name else a).split()[0])
+            firsts.setdefault(a, message_view.address_label(name, a, names).split()[0])
     return list(firsts.values())
 
 
@@ -168,11 +168,16 @@ class MessageReplyApp:
         event_id, view, found = self.message_reply_target(args)
         out = {'kind': found['kind'], 'to': found['name'], 'follow_up': view['reply'] == 'follow_up',
                **({'subject': found['subject'], 'from': found['from'], 'people': found['people']} if found['kind'] == 'email' else {})}
+        names = {}
+        if found['kind'] == 'email':
+            with self.store.connect() as db:
+                names = message_view.address_names(db, mail_addresses(found))
+            out['to'] = message_view.named(out['to'], names)
         # the head shows who it's with as a chat app does: their photo ('pic') and Graph person ('node'); a group, a
         # channel or an email to several people shows the group ('group': true, an email's its people's first names), never
         # one member's; an email's people each with theirs ('nodes', by address)
         if self.message_group(event_id, found):
-            out['group'] = mail_group(found) if found['kind'] == 'email' else True
+            out['group'] = mail_group(found, names) if found['kind'] == 'email' else True
             # titled by the conversation's own name, as its Inbox row is ("#channel"), never by who wrote this message
             if found['kind'] != 'email':
                 out['to'] = self.message_group_title(event_id) or self.message_reply_who(event_id, out['follow_up'])
@@ -231,11 +236,17 @@ class MessageReplyApp:
             mail = {}
             for p in (*found['people']['to'], *found['people']['cc']):
                 for name, address in mail_senders.addresses(p):
-                    mail.setdefault(address, name or address)
+                    mail.setdefault(address, name)
             nodes = message_view.address_people(db, list(mail))
+            names = message_view.address_names(db, mail)
         known = {p['id']: p for p in info.get('people', ())}
-        people = [{**(known.get(nodes[a]['node']) or {'id': nodes[a]['node'], 'name': name, **({'pic': nodes[a]['pic']} if 'pic' in nodes[a] else {})}), 'addr': a}
-                  if a in nodes else {'name': name, 'addr': a} for a, name in mail.items()]
+        people = []
+        for address, name in mail.items():
+            node = nodes.get(address, {})
+            person = known.get(node.get('node'))
+            shown = (names.get(address) if person else None) or message_view.address_label(name, address, names)
+            link = {'id': node['node'], **({'pic': node['pic']} if 'pic' in node else {})} if node else {}
+            people.append({**(person or link), 'name': shown, 'addr': address})
         info = {**info, 'people': people} if people else {k: v for k, v in info.items() if k != 'people'}
         if len(mail) == 1:  # with one person: their address under their name at the top
             info['head'] = {'line': next(iter(mail))}

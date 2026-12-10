@@ -265,6 +265,9 @@ class Graph(unittest.TestCase):
         self.build()
         with self.store.connect() as db:
             people = {r['id']: r['name'] for r in db.execute("SELECT id,name FROM graph_nodes WHERE kind='person'")}
+            from machine.store import message_view
+            self.assertEqual(message_view.address_names(db, ['kit@kilnworks.example', 'kit@marlow.example']),
+                             {'kit@marlow.example': 'Kit Marlow'})
         self.assertNotIn('slack:U0NONAME', people)
         self.assertEqual(people.get('email:rue@bakehouse.example'), 'Rue Holloway')
         self.assertEqual(people.get('email:kit@kilnworks.example'), 'Kit')

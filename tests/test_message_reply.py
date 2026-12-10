@@ -11,10 +11,12 @@ import re
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 
 import follow_ups
 import graph
 import imap_mail
+import mail_senders
 import machine.main as machine_main
 import ms_graph
 import next_actions
@@ -260,6 +262,41 @@ class MessageReply(unittest.TestCase):
         self.assertEqual((rows[self.ids['v3']]['what'], rows[self.ids['v3']]['mine']), ('that was me', True))  # "You: that was me"
         self.assertEqual(reply_target.target('intercom.conversation', 'ic', {**team, 'conversation_id': '2'}, 'Welcome', False,
                                              self.app.config['accounts'])['name'], '')  # the draft's too: never the teammate
+
+    def test_unnamed_people_have_the_same_label_in_the_inbox_and_reply_window(self):
+        from machine.app import inbox
+        from machine.sources.connectors import load_connector
+        address = 'info@example.com'
+        at = '2026-10-24T09:00:00+00:00'
+        account = {'id': 'ic', 'service': 'intercom', 'admin_id': '42', 'workspace_id': 'w1'}
+        self.app.config['accounts'].append(account)
+        lead = load_connector('intercom').event(account, {
+            'id': '42', 'updated_at': int(dt.datetime.fromisoformat(at).timestamp()),
+            'source': {'body': 'When do you open?', 'author': {'type': 'lead', 'id': '123', 'email': address}},
+            'conversation_parts': {'conversation_parts': []},
+        }, SimpleNamespace(SourceError=ValueError, iso=lambda stamp: dt.datetime.fromtimestamp(stamp, dt.timezone.utc).isoformat()))
+        self.store.commit_page('ic', {}, [lead])
+        self.store.commit_page('w', {}, [event('w', 'generic', 'gmail.message', at, 'Question', 'When do you open?',
+            **{'from': f'info <{address}>', 'to': 'owner@acme.example', 'message-id': '<generic@example.com>'})])
+        with self.store.connect() as db:
+            self.ids.update({r['source_id']: r['id'] for r in db.execute("SELECT id,source_id FROM events")})
+            # A previously built Graph may have kept the same placeholder as the connector.
+            db.execute("INSERT INTO graph_nodes(id,kind,name,strength,signals,info) VALUES(?,'person','info',1,1,'{}')", ('email:' + address,))
+
+        def check(name, mail):
+            with self.store.connect() as db:
+                rows = {r['id']: r['who'] for r in inbox.page(db, self.app.config['accounts'], ['owner@acme.example'])['items']}
+            self.assertEqual([rows[self.ids[k]] for k in (lead['source_id'], 'generic')], [name, name])
+            self.assertEqual(self.window(lead['source_id'])['to'], name)
+            self.assertEqual(self.window('generic')['to'], mail)
+            self.assertEqual([a for _, a in mail_senders.addresses(self.window('generic')['people']['to'])], [address])
+            info = self.app.action('message_info', {'event': self.ids['generic']}, owner_dashboard=True)
+            self.assertEqual([(p['name'], p['addr']) for p in info['people']], [(name, address)])
+
+        check(address, address)
+        with self.store.connect() as db:
+            db.execute("UPDATE graph_nodes SET name='Information Desk' WHERE id=?", ('email:' + address,))
+        check('Information Desk', f'Information Desk <{address}>')
 
     def test_the_window_opens_in_the_thread_with_an_empty_box(self):
         self.assertEqual(self.window('m1'), {'kind': 'email', 'to': 'Sam Lee <sam@client.example>', 'follow_up': False,

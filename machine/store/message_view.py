@@ -38,7 +38,7 @@ from machine.sources.android import android_app_shown, android_text_shown
 from machine.sources.slack import slack_plain
 from machine.store import graph_identifiers
 from machine.text import UNREADABLE, _address, intercom_note
-from mail_senders import addresses, chat_named, recipients, relay
+from mail_senders import addresses, chat_named, recipients, relay, shared_address
 
 VIEWS =('email', 'chat', 'notification', 'card')
 
@@ -154,9 +154,26 @@ def header_lines(body):
 BARE = re.compile(r'\s*<?([\w.+-]+@[\w-]+(?:\.[\w-]+)+)>?\s*')
 
 
+def _local_part_name(name, address):
+    local, at, domain = address.partition('@')
+    # Shared inbox labels may be capitalized; keep a real one-word name such as "Sam" at sam@.
+    return bool(at and name and (name == local or
+                name.casefold() == local.casefold() and shared_address(address, domain.split('.')[0])))
+
+
+def _unnamed_address(part):
+    # A bare address or a header repeating its local part as its name. Leave quoted names with commas alone.
+    if m := BARE.fullmatch(part):
+        return m[1]
+    name, angle, tail = part.rpartition('<')
+    if angle and (m := BARE.fullmatch(angle + tail)) and name.count('"') != 1 and _local_part_name(name.strip().strip('"'), m[1]):
+        return m[1]
+    return ''
+
+
 def bare_addresses(*values):
     """The addresses in these From/To/Cc fields (or source lines' who) that carry no name, lowercased."""
-    return {m[1].lower() for v in values for part in str(v or '').split(',') if (m := BARE.fullmatch(part))}
+    return {a.lower() for v in values for part in str(v or '').split(',') if (a := _unnamed_address(part))}
 
 
 def address_names(db, addresses):
@@ -177,12 +194,17 @@ def address_names(db, addresses):
     names = {}
     for row in rows:
         name = str(row['name'] or '').strip()
-        if not name or '@' in name or name in graph.SOURCE_NAMES:
+        if not display_name(name) or name in graph.SOURCE_NAMES:
             continue
         try:
-            ids = {row['id'], *(json.loads(row['info'] or '{}').get('identifiers') or ())}
+            info = json.loads(row['info'] or '{}')
+            if info.get('name_from_address'):
+                continue
+            ids = {row['id'], *(info.get('identifiers') or ())}
         except (ValueError, AttributeError):
             ids = {row['id']}
+        if any(_local_part_name(name, i[6:]) for i in ids if i.startswith('email:')):
+            continue
         for i in ids & set(wanted):
             names.setdefault(i[6:], name)
     return names
@@ -193,7 +215,18 @@ NAME_KEYS = ('sender_display', 'from_name', 'contact_name', 'sender_name', 'user
 
 
 # A service's id for a person or a thing: 24 hex digits (Trello), a uuid (Shortcut)
-RAW_ID = re.compile(r'[0-9a-f]{24}|[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}')
+RAW_ID = re.compile(r'[0-9a-f]{24}|[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}', re.I)
+
+
+def display_name(name, address=''):
+    """A supplied name, or '' for an address, a connector ID or a label repeating the email's local part."""
+    name = ' '.join(str(name or '').split())
+    return name if '@' not in name and not RAW_ID.fullmatch(name) and not _local_part_name(name, address) else ''
+
+
+def address_label(name, address, names):
+    """An email participant's supplied name, known Graph name, or whole address."""
+    return display_name(name, address) or names.get(address.lower()) or address
 
 
 def sender_name(kind, m):
@@ -205,20 +238,16 @@ def sender_name(kind, m):
     raw = ' '.join(str(m.get('from') or '').split())
     if RAW_ID.fullmatch(raw):  # a service's own id for someone (Trello, Shortcut): never a name
         raw = ''
-    names = [n for n in (' '.join(str(m.get(k) or '').split()) for k in NAME_KEYS) if n and '@' not in n]
-    if '@' not in raw and '<' not in raw:
-        return raw or (names[0] if names else '')  # a name as is, or none
-    if kind == 'intercom.conversation' and not m.get('sender_display') and (customer := intercom_customer(m)):
+    if kind in INTERCOM_KINDS and not m.get('sender_display') and (customer := intercom_customer(m)):
         return customer  # also when a teammate or a bot opened it
-    name, address = email.utils.parseaddr(raw)
-    name = name.strip().strip('"')
-    name = '' if '@' in name else name
+    name, address = email.utils.parseaddr(raw) if '@' in raw or '<' in raw else (raw, '')
+    address = address or _address(m.get('from_email'))
+    name = display_name(name.strip().strip('"'), address)
+    other = next((n for k in NAME_KEYS if (n := display_name(m.get(k), address))), '')
     if relay(address) and view_of(kind) != 'email':
-        customer = ' '.join(str(m.get('contact_name') or '').split())
-        contact = str(m.get('contact_email') or '').strip()
-        return ((customer if '@' not in customer else '') or (contact if '@' in contact and not relay(contact) else '')
-                or name or (names[0] if names else ''))
-    return name or (names[0] if names else '') or address
+        contact = _address(m.get('contact_email'))
+        return display_name(m.get('contact_name'), contact) or (contact if not relay(contact) else '') or name or other
+    return name or other or (address if '@' in address else '')
 
 
 def went_to(kind, m, names=None):
@@ -228,7 +257,7 @@ def went_to(kind, m, names=None):
     names, chat, mail = names or {}, chat_named(m), view_of(kind) == 'email'
     if chat and view_of(kind) == 'chat':
         return chat
-    said = [names.get(a) or ('' if '@' in n else n) or a for n, a in addresses(m.get('to'))]
+    said = [address_label(n, a, names) for n, a in addresses(m.get('to'))]
     if mail:
         first = _address(m.get('to'))
         return said[0] if said and addresses(m.get('to'))[0][1] == first else names.get(first) or first or chat
@@ -250,13 +279,15 @@ def row_names(rows):
 
 
 def named(value, names):
-    """A From/To/Cc field with each name-less address the graph knows a name for written "Name <address>" (`names`:
-    address -> name, from Store.address_names), so the viewer and source lines say the name, the address only when
-    no name is known."""
+    """A From/To/Cc field for display: "Name <address>" when the Graph names an otherwise unnamed address;
+    the address alone when a placeholder was the only name."""
     def one(part):
-        m = BARE.fullmatch(part)
-        name = m and names.get(m[1].lower())
-        return (' ' if part[:1] == ' ' else '') + f'{name} <{m[1]}>' if name else part
+        address = _unnamed_address(part)
+        if not address:
+            return part
+        name = names.get(address.lower())
+        shown = f'{name} <{address}>' if name else address
+        return part if not name and BARE.fullmatch(part) else (' ' if part.startswith(' ') else '') + shown
     return ','.join(one(part) for part in str(value or '').split(',')) if value else value
 
 
@@ -815,16 +846,19 @@ def intercom_opener(m):
         role = 'bot'
     else:
         role = 'team' if address and (contact or address in admins.values()) else 'customer'
-    shown = str(m.get('contact_name') or '') if role == 'customer' else ''
-    return role, shown or name or ('' if relay(address) else address)
+    if role == 'customer':
+        address = address or contact
+        return role, (display_name(m.get('contact_name'), contact or address) or display_name(name, address or contact)
+                      or ('' if relay(address) else address))
+    return role, name or ('' if relay(address) else address)
 
 
 def intercom_customer(m):
     """A conversation's customer, whoever opened it: by name when Intercom gives one, else by address, else ''."""
     role, name = intercom_opener(m)
-    found = [str(m.get('contact_name') or ''), name if role == 'customer' else '', str(m.get('contact_email') or '')]
-    found = [' '.join(x.split()) for x in found if x.strip() and not relay(x)]
-    return next((x for x in found if '@' not in x), found[0] if found else '')
+    contact = _address(m.get('contact_email'))
+    return (display_name(m.get('contact_name'), contact or _address(m.get('from'))) or
+            (name if role == 'customer' else '') or (contact if not relay(contact) else ''))
 
 
 def intercom_body(kind, m, body):

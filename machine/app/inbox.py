@@ -317,12 +317,17 @@ def _who(row, meta, mine, names):
     return check_now._who_and_what({**dict(row), 'body': ''}, meta)[0]
 
 
+def _address_names(db, metadata):
+    return message_view.address_names(db, message_view.bare_addresses(
+        *(m.get(k) for m in metadata for k in ('from', 'to', 'from_email', 'contact_email'))))
+
+
 def who_with(db, row, meta, mine, names=None):
     """Who a conversation with one person is with, as its Inbox row and its reply window's head both name them (one
     answer, so the two never disagree): _who, an address by the name the Graph knows for it. '' when nothing names them
     (the row says Unknown sender). names: address_names for the page's rows, read here when not given."""
     if names is None:
-        names = message_view.address_names(db, message_view.bare_addresses(meta.get('from'), meta.get('to')))
+        names = _address_names(db, [meta])
     return message_view.name_only(_who(row, meta, mine, names), names) or ''
 
 
@@ -458,8 +463,7 @@ def _rows(db, items, accounts, slack_ids=(), owner_names=()):
     bodies = {r['id']: r['body'] for r in db.execute('SELECT id,body FROM events WHERE id IN (SELECT value FROM json_each(?))',
                                                      (json.dumps([i[0]['id'] for i in items]),))}
     named = slack_named(db, [{**dict(row), 'body': bodies.get(row['id'], ''), 'metadata': meta} for row, meta, _, _ in items])
-    names = message_view.address_names(db, message_view.bare_addresses(*(m.get('from') for _, m, _, _ in items),
-                                                                        *(m.get('to') for _, m, _, _ in items)))
+    names = _address_names(db, (m for _, m, _, _ in items))
     photos = message_view.event_photos(db, [row['id'] for row, _, _, _ in items])
     admin_names = intercom_admin_names(accounts, owner_names)
     out = []

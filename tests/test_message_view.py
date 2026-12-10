@@ -445,6 +445,7 @@ class Rules(unittest.TestCase):
         team = SAMPLES['intercom.conversation#team']['metadata']
         row = message_view.list_row('intercom.conversation', 'Program', SAMPLES['intercom.conversation#team']['body'], team)
         self.assertEqual(row['who'], 'Toby Lark')
+
         self.assertTrue(row['text'].startswith('Mira Holt: The fair’s program'))
 
         opener = message_view.intercom_opener
@@ -458,6 +459,23 @@ class Rules(unittest.TestCase):
         # a lead Intercom only names by its type never reads as "lead"
         said = message_view.intercom_turns({'from': '', 'author_roles': {'lead': 'customer', 'bot': 'bot'}}, 'Hi\n1794488700 · lead · comment: And?\n1794488800 · bot · comment: Yes', AT)
         self.assertEqual([(t['from'], t['role']) for t in said], [('', 'customer'), ('', 'customer'), ('', 'bot')])
+
+    def test_sender_names_fall_back_to_the_whole_address(self):
+        address = 'info@example.com'
+        for kind, metadata, expected in (
+            ('gmail.message', {'from': address}, address),
+            ('gmail.message', {'from': f'INFO <{address}>'}, address),
+            ('gmail.message', {'from': f'"Info Desk" <{address}>'}, 'Info Desk'),
+            ('gmail.message', {'from': 'Sam <sam@example.com>'}, 'Sam'),
+            ('teams.message', {'from': 'info', 'from_email': address}, address),
+            ('stripe.event', {'from': address, 'customer_name': 'info'}, address),
+            ('intercom.conversation', {'from': address, 'contact_email': address, 'last_author_type': 'lead'}, address),
+            ('intercom.conversation', {'from': 'operator+123@intercom.io', 'contact_email': address, 'contact_name': 'info'}, address),
+        ):
+            with self.subTest(kind=kind, metadata=metadata):
+                self.assertEqual(message_view.sender_name(kind, metadata), expected)
+        self.assertEqual(message_view.went_to('gmail.message', {'to': f'info <{address}>'}), address)
+        self.assertEqual(message_view.sender_name('trello.action', {'from_name': 'A' * 24}), '')
 
     def test_text_read_by_a_review_or_a_teammate_names_who_opened_it(self):
         e = SAMPLES['intercom.conversation#team']
