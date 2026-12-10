@@ -1,0 +1,106 @@
+import assert from 'node:assert/strict';
+import {spawnSync} from 'node:child_process';
+import {readFileSync} from 'node:fs';
+import {createServer} from 'node:http';
+import {fileURLToPath} from 'node:url';
+import {dashboardPage} from './dashboard-page.mjs';
+const {chromium}=await import('./browser.mjs');
+
+// Send in the reply window (events-reply-sent.js): the window stays open, the box empty and focused, and what was
+// sent is at the bottom at once as the owner's own, "Sending…" where its time goes, then the time; its Inbox row reads
+// "You: …" at once. A reload has it there still (machine/store/sent_echo.py kept it as the conversation's message).
+// A send that didn't go says Not sent · Retry and Retry sends it again. The Machine's answers come from the real
+// handlers (tests/test_message_reply.py dump_channels, made-up messages), before and after the outbox sent it through
+// a stand-in transport; a stand-in server here, so nothing is ever sent. REPLY_SENT_SHOTS=dir saves screenshots.
+const root=new URL('../',import.meta.url),SAID='See you Monday.';
+const dump=sent=>{const py=`import sys,tempfile
+sys.path[:0]=['.','tests']
+import test_message_reply as r
+with tempfile.TemporaryDirectory() as folder:
+    print(r.dump_channels(folder${sent?`, sent=('wa', ${JSON.stringify(sent)})`:''}))`;
+ const run=spawnSync(process.env.PYTHON||(process.platform==='win32'?'python':'python3'),['-c',py],{cwd:fileURLToPath(root),encoding:'utf8'});
+ assert.equal(run.status,0,run.stderr);return JSON.parse(run.stdout)};
+const before=dump(''),after=dump(SAID),NOW=Date.parse('2026-12-08T15:02:00Z');  // the outbox sent it at 15:01
+const wa=before.inbox.items.find(r=>r.channel==='whatsapp'&&!before.reply[r.id].group);
+assert.equal(after.inbox.items.find(r=>r.thread===wa.thread).what,SAID,'the Machine has it as the conversation\'s newest');
+const state={suggestions:[],promises:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],inbox:true,
+ review_health:{},review_runs:[],review_live:{runs:[]},connectors:[],check:{},fleet:{on:false,fleets:[]},
+ locale:{locale:'en-US',region:'US',language:'en',language_set:true,clock:'24',hour12:false,auto_hour12:false,date_locale:'en-US',languages:{en:'English'},saveable:true}};
+const dashboard=await dashboardPage(),shots=process.env.REPLY_SENT_SHOTS;
+let data=before,job='sending',sends=[],confirms=[];
+const body=req=>new Promise(ok=>{let s='';req.on('data',c=>s+=c);req.on('end',()=>{try{ok(JSON.parse(s))}catch{ok({})}})});
+const server=createServer(async(req,res)=>{const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
+ if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
+ if(url.pathname==='/api/status'){res.end(JSON.stringify(state));return}
+ if(url.pathname==='/api/inbox'){res.end(JSON.stringify(['','0'].includes(url.searchParams.get('cursor')||'')?data.inbox:{items:[],next:null}));return}
+ if(url.pathname==='/api/originals'){const a=data.originals[decodeURIComponent(url.search.slice(1))];
+  if(!a){res.statusCode=404;res.end('{"error":"Original not available"}');return}res.end(JSON.stringify(a));return}
+ if(url.pathname==='/api/email'){res.end('{"html":""}');return}
+ if(req.method==='POST'&&url.pathname==='/api/action'){const b=await body(req),a=b.args||{};
+  if(b.action==='message_info'){res.end(JSON.stringify(data.info[a.event]||{}));return}
+  // Send: kept, confirmed, and the job's state as message_reply_status says it; what the Machine has once it went
+  if(b.action==='message_reply_send'){sends.push(a);res.end(JSON.stringify({suggestion_id:'r'+sends.length,revision:1,from_options:[]}));return}
+  if(b.action==='confirm_action'){confirms.push(a.suggestion_id);res.end('{"status":"queued"}');return}
+  if(b.action==='message_reply_status'){if(job==='sent')data=after;res.end(JSON.stringify({state:job}));return}
+  const r=b.action==='message_reply'&&!a.draft&&data.reply[a.event];
+  if(!r){res.statusCode=400;res.end('{"error":"Not in this test"}');return}res.end(JSON.stringify(r));return}
+ const brand={'/brand/avatar.png':'app-icon-192.png','/brand/sans.woff2':'fonts/inter-latin.woff2','/brand/serif.woff2':'fonts/source-serif-4-latin.woff2'}[url.pathname];
+ if(brand){res.setHeader('Content-Type',brand.endsWith('png')?'image/png':'font/woff2');res.end(readFileSync(new URL(`../brand/${brand}`,import.meta.url)));return}
+ const mark=url.pathname.match(/^\/brand\/logos\/mono\/([a-z0-9_-]+)\.svg$/);
+ if(mark){try{res.setHeader('Content-Type','image/svg+xml');res.end(readFileSync(new URL(`../dashboard/logos/mono/${mark[1]}.svg`,import.meta.url)))}catch{res.statusCode=404;res.end()}return}
+ if(url.pathname.startsWith('/brand/')){res.statusCode=404;res.end();return}
+ res.end(url.pathname==='/api/events'?'[]':'{}')});
+await new Promise(r=>server.listen(0,'127.0.0.1',r));
+const errors=[];let browser;
+try{
+ browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
+ const sizes=shots?[[1440,900,'light'],[1440,900,'dark'],[390,844,'light'],[390,844,'dark']]:[[1440,900,'light'],[390,844,'dark']];
+ for(const [width,height,scheme] of sizes){
+  data=before;job='sending';sends=[];confirms=[];
+  const context=await browser.newContext({viewport:{width,height},colorScheme:scheme,locale:'en-US',timezoneId:'UTC'});
+  await context.clock.install({time:NOW});
+  await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
+  const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
+  const win=page.locator('#send-dialog'),split=width>1100;
+  const shot=async name=>{if(shots){await page.waitForFunction(()=>!document.getAnimations().some(a=>a instanceof CSSTransition&&a.playState==='running'));await page.screenshot({path:`${shots}/${name}-${width}x${height}-${scheme}.png`})}};
+  const mine=()=>page.evaluate(()=>[...document.querySelectorAll('#send-ctx .convo-turn.me .convo-say')].map(s=>[s,s.nextElementSibling?.matches('small')&&s.nextElementSibling].map(x=>x?x.innerText.trim():'').join(' ').trim()).at(-1)||'');  // with what's under it
+  const row=()=>page.locator(`#ib-list .ib-item[data-ib-thread="${wa.thread}"]`);
+  const open=async()=>{await row().locator(split?'.ib-row':'[data-ib-reply], .ib-row').first().click();
+   await page.waitForFunction(()=>document.querySelector('#send-dialog')?.open&&document.querySelector('#send-ctx .convo-say'))};
+  await page.goto(`http://127.0.0.1:${server.address().port}/`);
+  await page.waitForFunction(()=>typeof state!=='undefined'&&state&&!document.querySelector('#tab-inbox').hidden);
+  await page.evaluate(()=>document.querySelector('#tab-inbox').click());await row().waitFor();
+  await open();
+  // Send: still open, the box empty and focused, the words at the bottom as the owner's, Sending… in its time's place
+  await win.locator('#send-body').fill(SAID);await win.locator('.reply-go').click();
+  await page.waitForFunction(()=>/Sending…/.test(document.querySelector('#send-ctx')?.innerText||''),null,{timeout:8000}).catch(async e=>{
+   throw new Error(`${e.message}\n${errors.join('\n')}\n${await page.evaluate(()=>[document.querySelector('#send-error')?.textContent,document.querySelector('#send-dialog').open,document.querySelector('#send-ctx')?.innerHTML.slice(-800)].join('\n'))}`)});
+  assert.ok(await win.evaluate(d=>d.open),'the window stays open');
+  assert.match(await mine(),/^See you Monday\.\s*Sending…$/);
+  assert.equal(await win.locator('#send-body').inputValue(),'');
+  assert.ok(await page.evaluate(()=>document.activeElement?.id==='send-body'),'the box has the focus');
+  assert.equal(await row().locator('.ib-what').innerText(),`You: ${SAID}`,'its Inbox row at once');
+  assert.equal(await row().locator('.ib-at').innerText(),'15:02');
+  await page.clock.runFor(1200);assert.deepEqual([sends.map(s=>s.body),confirms],[[SAID],['r1']]);
+  await shot('sending');
+  // it went: its time where Sending… was
+  job='sent';await page.clock.runFor(1200);
+  await page.waitForFunction(()=>!/Sending…/.test(document.querySelector('#send-ctx').innerText));
+  assert.match(await mine(),/^See you Monday\.\s*15:02$/);
+  assert.ok(await win.evaluate(d=>d.open),'still open');await shot('sent');
+  if(split){  // a reload: it's there, the Machine's own (sent_echo)
+   await page.reload();await page.waitForFunction(()=>document.querySelector('#send-dialog')?.open&&document.querySelector('#send-ctx .convo-say'));
+   assert.match(await mine(),/^See you Monday\.\s*15:01$/,'after a reload');
+   assert.equal(await row().locator('.ib-what').innerText(),`You: ${SAID}`)}
+  // one that didn't go: Not sent · Retry, Retry sends it again
+  job='not_sent';await win.locator('#send-body').fill('And Tuesday?');await win.locator('.reply-go').click();
+  await page.clock.runFor(1200);await page.waitForFunction(()=>/Not sent · Retry/.test(document.querySelector('#send-ctx').innerText));
+  assert.match(await mine(),/^And Tuesday\?\s*Not sent · Retry$/);assert.ok(await win.evaluate(d=>d.open));await shot('not-sent');
+  job='sent';await win.locator('#send-ctx small button',{hasText:'Retry'}).click();await page.clock.runFor(1200);
+  await page.waitForFunction(()=>!/Not sent/.test(document.querySelector('#send-ctx').innerText));
+  assert.equal(confirms.at(-1),confirms.at(-2),'Retry confirms the same reply');assert.equal(sends.length,2,'kept once');
+  await context.close();
+ }
+ assert.deepEqual(errors,[]);
+ console.log('reply sent dashboard ok');
+}finally{await browser?.close();server.close()}

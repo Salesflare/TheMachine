@@ -35,7 +35,7 @@ from machine.sources.exclusions import (CONNECTED_APPS, CONNECTED_APPS_VERSION, 
 from machine.sources.gmail import machine_notice
 from machine.sources.phone_calls import KIND as CALL_KIND
 from machine.sources.slack import slack_named, slack_raw_title
-from machine.store import coverage_spans, event_versions, history as history_store, list_refs, row_sides
+from machine.store import coverage_spans, event_versions, history as history_store, list_refs, row_sides, sent_echo
 from machine import kinds as event_kinds, reactions
 from machine.text import encoded, in_order, same_text
 import meeting_notes
@@ -310,6 +310,20 @@ def forget_copied(db, kinds, accounts):
             db.execute('DELETE FROM "' + table + '" WHERE account_id IN (' + ','.join('?' * len(accounts)) + ')', accounts)
     db.execute('DELETE FROM events WHERE ' + which, args)
     return True
+
+
+def claim_sent(db, account, event):
+    """A synced message that is a kept send's copy (sent_echo.kept_copy): the kept row takes its source_id, or goes when
+    the copy has a row already, so it is one message, the source's. The kept row's id, or None."""
+    kept = sent_echo.kept_copy(db, account, event)
+    if kept is None:
+        return None
+    if db.execute('SELECT 1 FROM events WHERE account_id=? AND source_id=?', (account, event['source_id'])).fetchone():
+        db.execute('DELETE FROM events WHERE id=?', (kept,))
+    else:
+        # not a version: the same message, filed under the source's id; commit_page writes the copy over it next
+        db.execute('UPDATE events SET source_id=? WHERE id=?', (event['source_id'], kept))
+    return kept
 
 
 def move_meeting_transcripts(db):
@@ -648,7 +662,9 @@ class EventsStore:
                 if slack:  # its title names people as they become known: the same message, not an edit (slack_raw_title)
                     digest_event = {**event, 'title': slack_raw_title(event)}
                 digest = hashlib.sha256(encoded(digest_event).encode()).hexdigest()
-                facts = event['kind'] == 'intercom.conversation' and isinstance(event.get('metadata'), dict)
+                if not history:  # a send kept at once (sent_echo.keep): this is its copy, the same message from now on
+                    claim_sent(db, account, event)
+                facts =event['kind'] == 'intercom.conversation' and isinstance(event.get('metadata'), dict)
                 old = db.execute('SELECT id,content_hash' + (',title' if slack else '') + (',metadata' if facts else '')
                                  + (',title,occurred_at,metadata,deleted,body' if event['kind'] in MAIL_KINDS else '')
                                  + ' FROM events WHERE account_id=? AND source_id=?', (account, event['source_id'])).fetchone()
@@ -771,6 +787,11 @@ class EventsStore:
             db.executemany('UPDATE events SET analyzed_version=version WHERE id=?',
                            [(rows[e['source_id']],) for e in fresh if e['source_id'] in rows and not came_after(e.get('occurred_at'), line)])
         return [rows[e['source_id']] for e in events if e['source_id'] in rows]
+
+    def read_through(self, event_id):
+        """A conversation read up to the turn just added to it (sent_echo.keep: the owner's own, nothing new to read)."""
+        with self.connect() as db:
+            db.execute('UPDATE events SET analyzed_version=version WHERE id=? AND analyzed_version=version-1', (event_id,))
 
     def drop_empty_syncs(self, account):
         """A source that pushes (commit_page empty_receipt False): the empty reads a Machine from before kept for it.

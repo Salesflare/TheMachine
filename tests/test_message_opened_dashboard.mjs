@@ -52,6 +52,7 @@ const server=createServer(async(req,res)=>{const url=new URL(req.url,'http://fix
   res.end(JSON.stringify({originals:a.originals,around:a.around}));return}
  if(url.pathname==='/api/email'){res.end('{"html":""}');return}
  if(req.method==='POST'&&url.pathname==='/api/action'){const b=await body(req);  // Reply: the reply window (machine/app/message_reply.py), its draft and its Send
+  if(b.action==='message_reply_status'){res.end(JSON.stringify({state:'sent'}));return}  // the sent echo asks until it went
   if(REPLY[b.action]){replied.push(b);res.end(JSON.stringify(REPLY[b.action](b.args)));return}posted.push(b.action);res.end('{}');return}
  if(req.method==='POST'){posted.push(url.pathname)}
  const mark=url.pathname.match(/^\/brand\/logos\/mono\/([a-z0-9_-]+)\.svg$/);  // the sources' one-color marks, as the Machine serves them
@@ -136,10 +137,11 @@ try{
   assert.equal(await win.locator('#send-thread .mg-subject').textContent(),'Booth for the spring fair');assert.equal(await win.locator('#send-subject').inputValue(),'Re: Booth for the spring fair');
   assert.match(await win.locator('#send-head').innerText(),/Avery Stone/);assert.equal((await rich.innerText()).trim(),'');await shot('reply-window');
   await win.locator('#send-draft').click();await page.waitForFunction(()=>/lighting/.test(document.querySelector('#send-rich [contenteditable]').innerText));await shot('reply-drafted');
-  await win.locator('.mg-tools .mg-send').click();await page.waitForFunction(()=>!document.querySelector('#send-dialog').open);  // a mail app's Send, at the bottom left
+  await win.locator('.mg-tools .mg-send').click();for(const t=Date.now()+15000;!replied.some(x=>x.action==='confirm_action')&&Date.now()<t;)await new Promise(r=>setTimeout(r,20));  // a mail app's Send, at the bottom left
+  assert.ok(await page.evaluate(()=>document.querySelector('#send-dialog').open),'the window stays open after Send, what went at its bottom');
   assert.deepEqual(replied.map(x=>x.action),['message_reply','message_reply','message_reply_send','confirm_action']);
   assert.deepEqual([replied[2].args.event,replied[2].args.subject],[last(data.mail.query),'Re: Booth for the spring fair']);assert.match(replied[2].args.body,/lighting/);
-  assert.equal(replied[3].args.suggestion_id,'b2'.repeat(8));assert.equal(replied[3].args.revision,'r1');
+  assert.equal(replied[3].args.suggestion_id,'b2'.repeat(8));assert.equal(replied[3].args.revision,'r1');await win.evaluate(d=>d.close());
   await graph('[data-events]');assert.equal(await reply.count(),0,'a chat on an account that is not connected here: nothing to answer it with');
   await close();asked=[];await context.close();
  }

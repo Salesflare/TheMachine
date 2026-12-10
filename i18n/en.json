@@ -426,6 +426,7 @@
  "Admins can share the team’s Graph and connections. Check it’s really them.": "Admins can share the team’s Graph and connections. Check it’s really them.",
  "Advanced: script steps": "Advanced: script steps",
  "After": "After",
+ "After Send, the conversation stays open and your message shows at the bottom right away. If it doesn’t go out, tap Retry.": "After Send, the conversation stays open and your message shows at the bottom right away. If it doesn’t go out, tap Retry.",
  "After sending, this to-do waits {} days for a reply; it closes when they answer.": {
   "one": "After sending, this to-do waits {} day for a reply; it closes when they answer.",
   "other": "After sending, this to-do waits {} days for a reply; it closes when they answer."
@@ -5393,6 +5394,7 @@
  "Replies go elsewhere": "Replies go elsewhere",
  "Replies only after you press Send.": "Replies only after you press Send.",
  "Replies stay drafts for you to post in Word.": "Replies stay drafts for you to post in Word.",
+ "Replies stay in the conversation": "Replies stay in the conversation",
  "Reply": "Reply",
  "Reply all": "Reply all",
  "Reply all? Never heard of her.": "Reply all? Never heard of her.",
@@ -5457,6 +5459,7 @@
   "one": "Resumed {} time",
   "other": "Resumed {} times"
  },
+ "Retry": "Retry",
  "Retry needed": "Retry needed",
  "Retry {}": "Retry {}",
  "Retrying automatically.": "Retrying automatically.",

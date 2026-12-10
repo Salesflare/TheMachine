@@ -508,6 +508,7 @@
  "sort is fact, preference, commitment or event",
  "status is open, snoozed or done",
  "step is read or save",
+ "step recipients bounce files ask editor preview subject-label confirm later edit ask-open mailapp fine",
  "suggest needs {}: a short title and a body of about three sentences.{}",
  "support@themachine.computer",
  "target is the fact or rule id from sources",
