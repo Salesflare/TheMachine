@@ -564,6 +564,22 @@ class Shared(unittest.TestCase):
         self.assertEqual(self.token_of(self.adm), NEW_TOKEN)
         self.assertFalse(self.prompts(self.own, 'replace'))
 
+    def test_a_received_copy_is_sent_on_only_after_its_holder_pastes_a_new_token(self):
+        self.vouch_admin()
+        self.own.share('intercom', FLEET, ['mem3'])
+        self.run_all()
+        held = self.held(self.adm)
+        self.assertEqual(self.adm._sendable(held)[0], TOKEN)  # its sender said it is a pasted token
+        held['shared'].pop('pasted')  # a copy from before read-only shares: it could be the owner's sign-in
+        self.assertEqual(self.adm._sendable(held), (None, None))
+        path = Path(self.adm.config['credentials'][held['credential']])
+        path.write_text('OTHER=keep\nINTERCOM_TOKEN=' + TOKEN + '\n')
+        held['credential_variable'] = 'INTERCOM_TOKEN'
+        self.adm.connector_profile = lambda service, account, token: account
+        self.adm.share_replace(FLEET, 'intercom', NEW_TOKEN)
+        self.assertEqual(path.read_text(), 'OTHER=keep\nINTERCOM_TOKEN=' + NEW_TOKEN + '\n')  # only its own line changes
+        self.assertEqual(self.adm._sendable(self.held(self.adm))[0], NEW_TOKEN)
+
     def test_the_original_admin_leaves_and_another_admin_replaces(self):
         self.net.people['mem4'] = ('Kim', 'member')
         self.boxes.append(self.machine('mem4'))

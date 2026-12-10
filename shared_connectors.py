@@ -215,8 +215,11 @@ class SharedConnectors:
             except OSError:
                 return None, None
             return (token, None) if TOKEN.fullmatch(token) else (None, None)
-        if intercom_signin(account):
-            return None, None  # old recipients can still read, but never send another copy of the owner's sign-in
+        if intercom_signin(account) or (account['service'] == 'intercom' and received(account)
+                                        and not shared.get('read_only') and not shared.get('pasted')):
+            # old recipients can still read, but never send another copy of the owner's sign-in; a received copy from
+            # before read-only shares can't tell a pasted token from a sign-in, so only its owner's Machine sends it on
+            return None, None
         if account.get('transport') != 'broker':
             return self._token(account), None
         if not self.share_token:
@@ -514,12 +517,17 @@ class SharedConnectors:
         path = (self.config.get('credentials') or {}).get(held.get('credential') or '')
         if not path:
             raise OwnerError('That account has no credential file')
-        _write_private(Path(path).expanduser(), token + '\n')
+        path, variable = Path(path).expanduser(), held.get('credential_variable')
+        if variable:  # one line of a file other credentials share: only that line changes
+            kept = [line for line in (path.read_text() if path.exists() else '').splitlines() if line.split('=', 1)[0].strip() != variable]
+            _write_private(path, '\n'.join([*kept, f'{variable}={token}']) + '\n')
+        else:
+            _write_private(path, token + '\n')
         grant_id, stamp = secrets.token_hex(16), _now()
         identity = held.get(SHAREABLE[service]['identity'])
         self.relay.call('POST', '/shared', {'op': 'set', 'fleet': fleet, 'service': service, 'grant': grant_id, 'workspace': str(identity),
                                             'name': str(held.get(SHAREABLE[service]['name']) or identity)[:100]}, timeout=30)
-        shared = {**held['shared'], 'grant': grant_id, 'at': stamp, 'by': me['member_id']}
+        shared = {**held['shared'], 'grant': grant_id, 'at': stamp, 'by': me['member_id'], 'pasted': True}  # a token pasted here: sent on
         self._save(lambda config: (self._mark(config, held['id'], shared), True)[1])  # the service rereads the token
         state = self._state(fleet, service)
         state['sent'] = {}
@@ -662,6 +670,8 @@ class SharedConnectors:
                     'account': {k: held.get(k) for k in SHAREABLE[service]['fields'] if held.get(k) is not None}}
         if shared.get('read_admin'):
             question['account']['admin_id'] = shared['read_admin']
+        if not shared.get('read_only'):  # _sendable only gave a pasted token: one its holders may send on
+            question['pasted'] = True
         # Straight to the relay, sealed for this one Machine: never through ask(), which keeps questions in fleet_out
         self.relay.call('POST', '/ask', {'fleet': group['id'], 'kind': 'connector', 'question': question, 'to': [member['member_id']],
                                          'request_id': secrets.token_hex(16)})
@@ -820,14 +830,14 @@ class SharedConnectors:
             raise ft.GrantError('older than the grant this Machine holds')
         if held and held['shared'].get('origin'):
             return {'ok': True, 'grant': s['grant']}  # this Machine shares it itself
-        self._keep(group, service, s, token, hints, held)
+        self._keep(group, service, s, token, hints, held, pasted=question.get('pasted') is True and s.get('read_only') is not True)
         try:
             self.relay.call('POST', '/shared', {'op': 'held', 'fleet': group['id'], 'service': service, 'grant': s['grant']}, timeout=30)
         except Exception as error:  # noqa: BLE001 - only the Fleet page's "who holds it" waits for it
             LOG.info('shared connector held not told error=%s', type(error).__name__)
         return {'ok': True, 'grant': s['grant']}
 
-    def _keep(self, group, service, s, token, hints, held):
+    def _keep(self, group, service, s, token, hints, held, pasted=False):
         short = _short(group['id'])
         name = f'shared-{service}-{short}'
         base = Path(self.config['database']).expanduser().parent if self.config.get('database') else Path.home()
@@ -839,7 +849,7 @@ class SharedConnectors:
                    **{k: str(hints[k])[:100] for k in SHAREABLE[service]['fields'] if isinstance(hints.get(k), (str, int))},
                    SHAREABLE[service]['identity']: s['workspace'],
                    'shared': {'fleet': group['id'], 'fleet_name': fleet_name, 'service': service, 'grant': s['grant'], 'at': s['at'], 'by': s['by'],
-                              **({'read_only': True} if s.get('read_only') is True else {})}}
+                              **({'read_only': True} if s.get('read_only') is True else {}), **({'pasted': True} if pasted else {})}}
 
         if held and held['shared'].get('grant') == s['grant'] and held.get('credential') == name \
                 and (self.config.get('credentials') or {}).get(name) == str(path):

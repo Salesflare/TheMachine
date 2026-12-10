@@ -2196,7 +2196,11 @@ def connect(config_path, name, ui, account_id=None, restart=True):
         return importlib.import_module('machine.sources.obsidian_local').connect(config_path, ui, account_id, restart)
     if service not in LABELS and not setup_of(service):
         raise SetupError(f'Unknown source {name}', 'choose one of: ' + ', '.join(sources()))
-    same = siblings(config, service)
+    from shared_connectors import received
+    # never one from a Fleet grant: an own sign-in or key written into its credential file would go out as the shared one
+    same = [a for a in siblings(config, service) if not received(a)]
+    if account_id and any(a.get('id') == account_id and received(a) for a in config.get('accounts', [])):
+        raise SetupError('A connection shared through your Fleet can only read', 'add your own one instead')
     if account_id:
         account = next((a for a in same if a['id'] == account_id), None)
     elif any(missing(config, a) for a in same):
@@ -2381,6 +2385,13 @@ def connect_delivered(config_path, args, team_domains=()):
         answers['You already have'] = f'add another {label(service)} account'
     account = connect(config_path, source, AnswersUI(answers, {prompt: token}), restart=False)
     result = {'ok': True, 'name': account.get('workspace_name') or account.get('company') or label(service)}
+    if service == 'intercom' and not account.get('intercom_oauth'):
+        # a sign-in's token, whatever happens with replies: a Fleet share then asks for the read-only one, never sends it
+        config = load(config_path)
+        for a in config.get('accounts', []):
+            if a.get('id') == account['id']:
+                a['intercom_oauth'] = True
+        save(config_path, config)
     if args.get('replies') is True and service == 'intercom':
         try:
             enable_replies(config_path, account['id'], token)
