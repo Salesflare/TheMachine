@@ -299,7 +299,7 @@ class Machine(unittest.TestCase):
                 pass
         self.assertEqual([r['title'] for r in self.owners_app().search_browsing('report')], ['Shop report'])  # the clear took the file page
         with self.store.connect() as db:  # its schema as v22 had it
-            for table in ('browser_seen', 'browser_hidden', 'browser_retired', 'browser_rules', 'browser_dkey', 'browser_reach', 'browser_removals',
+            for table in ('browser_seen', 'browser_hidden', 'browser_retired', 'browser_generation', 'browser_rules', 'browser_dkey', 'browser_reach', 'browser_removals',
                           'browser_ahead'):
                 db.execute(f'DROP TABLE {table}')
             self.assertEqual({r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table' AND name LIKE 'browser%'")},
@@ -430,6 +430,49 @@ class Machine(unittest.TestCase):
         bh.forget_all(self.store, 'browser', late)
         with self.store.connect() as db:
             self.assertEqual(db.execute('SELECT count(*) FROM browser_retired').fetchone()[0], 0)
+
+    def test_a_backfill_in_the_same_drain_as_a_refills_purge_stands(self):
+        # the review's case: after new key rules the same browser pairs again and uploads its visits unchanged before
+        # the purge has run; one drain reads both: the purge first, on its own, then the visits, each shown again
+        with self.store.connect() as db:
+            db.execute('UPDATE browser_rules SET rules=1')
+        with unittest.mock.patch.object(bh, 'RULES', 1):
+            self.send(batch(visit('https://shop.example/report', title='Shop report', at=AT_MS),
+                            visit('https://www.google.com/search?q=lamps', title='lamps - Google Search', at=AT_MS + 1000)))
+            self.synced()
+        with self.store.connect() as db:
+            bh.ensure(db)
+        token = self.paired('Chrome on Linux')[1]
+        self.send(batch(visit('https://shop.example/report', title='Shop report', at=AT_MS),
+                        visit('https://www.google.com/search?q=lamps', title='lamps - Google Search', at=AT_MS + 1000)), token=token)
+        self.assertEqual([r['title'] for r in self.synced()], ['Shop report'])
+        self.assertEqual([r['title'] for r in self.owners_app().search_browsing('lamps')], ['lamps'])
+        with self.store.connect() as db:
+            self.assertEqual(db.execute('SELECT count(*) FROM browser_hidden').fetchone()[0], 0)
+
+    def test_a_clear_read_before_delete_shared_history_never_brings_a_search_back(self):
+        # the review's case: a clear queued alone (no visit waiting) straddles a stored search's ten minutes, so its read
+        # moves that event to its search left; Delete shared history commits between that read and its write: the read
+        # is void (browser_generation) and read again, and the search stays hidden until its purge deletes it
+        search = 'https://www.google.com/search?q=lamps'
+        self.now_ms = AT_MS + 400_000
+        self.send(batch(*[visit(search, title='lamps - Google Search', at=AT_MS + s * 1000) for s in (60, 200, 300)]))
+        self.synced()
+        self.send(batch(clear(at=AT_MS + 120_000)))  # the event (at 300 s) moves to 200 s: a new version
+        commit, pressed = self.store.commit_page, []
+
+        def racing(*args, **kwargs):  # after the read, before its write
+            if not pressed:
+                pressed.append(True)
+                bh.forget_all(self.store, 'browser', AT_MS + 500_000)
+            return commit(*args, **kwargs)
+        with unittest.mock.patch.object(self.store, 'commit_page', racing):
+            self.sync()
+        self.assertTrue(pressed)
+        self.assertEqual(self.owners_app().search_browsing('lamps'), [])
+        self.synced()
+        self.assertEqual(self.owners_app().search_browsing('lamps'), [])
+        self.assertTrue(all(e['deleted'] for e in self.events()))
 
     def test_a_removal_deletes_only_the_page_it_names_not_others_its_shortened_address_shares(self):
         # the review's case: first.pdf, report.pdf and /get itself are three addresses and one shortened address;

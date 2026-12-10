@@ -100,6 +100,9 @@ SCHEMA = ('CREATE TABLE IF NOT EXISTS browser_devices(id TEXT PRIMARY KEY,accoun
           # backfill may send it again (RETIRED_DAYS and AHEAD_MS, _prune_retired)
           'CREATE TABLE IF NOT EXISTS browser_retired(account_id TEXT NOT NULL,dkey TEXT NOT NULL,at_ms INTEGER NOT NULL,'
           'PRIMARY KEY(account_id,dkey,at_ms)) WITHOUT ROWID',
+          # how many times Delete shared history or a refill ran: a read of the inbox that began before one is never
+          # committed (sync's guard), whichever rows it read are still there; it reads again
+          'CREATE TABLE IF NOT EXISTS browser_generation(id INTEGER PRIMARY KEY CHECK(id=1),gen INTEGER NOT NULL)',
           # the key rules (url_keys.RULES) what is kept was keyed by, and since when: none, or older ones, and it is
           # dropped and refilled (refill)
           'CREATE TABLE IF NOT EXISTS browser_rules(id INTEGER PRIMARY KEY CHECK(id=1),rules INTEGER NOT NULL,at TEXT NOT NULL)',
@@ -285,6 +288,7 @@ def refill(db, deletions=True):
     stored = db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='events'").fetchone()
     accounts = [r[0] for r in db.execute(f'SELECT DISTINCT account_id FROM events WHERE kind IN {IN_KINDS}')] if stored else []
     _retire(db, stored)
+    _bump(db)
     dropped = ('browser_inbox', 'browser_seen', 'browser_dkey', 'browser_ahead', 'browser_hidden')
     for table in dropped if deletions else (*dropped, 'browser_forgotten', 'browser_reach', 'browser_removals'):
         db.execute(f'DELETE FROM {table}')
@@ -296,6 +300,15 @@ def refill(db, deletions=True):
         db.execute('INSERT INTO browser_inbox(account_id,device,kind,payload,received_at) VALUES(?,?,?,?,?)',
                    (account_id, '', 'removed_all', json.dumps({'kind': 'removed_all', 'at_ms': 0, 'hidden': True}), now()))
     db.execute('INSERT OR REPLACE INTO browser_rules(id,rules,at) VALUES(1,?,?)', (RULES, now()))
+
+
+def _bump(db):
+    """Delete shared history or a refill ran (browser_generation): every read begun before it reads again."""
+    db.execute('INSERT INTO browser_generation(id,gen) VALUES(1,1) ON CONFLICT(id) DO UPDATE SET gen=gen+1')
+
+
+def _generation(db):
+    return (db.execute('SELECT gen FROM browser_generation WHERE id=1').fetchone() or [0])[0]
 
 
 def _retire(db, stored):
@@ -814,6 +827,7 @@ def forget_all(store, account_id, at_ms):
     limits it; AHEAD_MS limits only what comes in after."""
     account = {'id': account_id}
     with store.connect() as db:
+        _bump(db)
         db.execute('DELETE FROM browser_hidden WHERE account_id=?', (account_id,))  # (a delete before: purged, or hidden again here)
         db.execute('INSERT INTO browser_hidden(account_id,event_id,version) SELECT account_id,id,version FROM events '
                    f'WHERE account_id=? AND deleted=0 AND kind IN {IN_KINDS}', (account_id,))
@@ -962,7 +976,10 @@ def _apply(db, account, opened, labels):
                 final.setdefault(gone['source_id'], gone)
         elif row.get('hidden'):
             # Delete shared history: the events it hid (browser_hidden), whatever their time; one changed since (a search
-            # of its words made after) stands. In batches, as they are found
+            # of its words made after) stands. In batches, as they are found. Read alone, committed before any row after
+            # it (a backfill's visit of the same event, which would stand for its purge)
+            if done or final:
+                return final, done, seen, dkeys, True
             found = [_tombstone(account, r['source_id'], r['kind'], r['occurred_at']) for r in db.execute(
                 'SELECT e.source_id,e.kind,e.occurred_at FROM browser_hidden bh JOIN events e ON e.id=bh.event_id '
                 'AND e.account_id=bh.account_id AND e.deleted=0 AND e.version<=bh.version WHERE bh.account_id=? LIMIT ?',
@@ -972,6 +989,8 @@ def _apply(db, account, opened, labels):
                 final[gone['source_id']] = gone
             if len(found) > FORGET_ROWS:
                 return final, done, seen, dkeys, True
+            done.append(inbox_id)
+            return final, done, seen, dkeys, len(done) < len(opened)
         else:
             # Up to its time. A search event whose ten minutes reach past it is decided by its searches, never its own
             # time: it stays, at its first search left, while one made after the clear stands (_searches_left)
@@ -996,7 +1015,7 @@ def _apply(db, account, opened, labels):
                     del final[sid]
             near = set()
             for r in db.execute("SELECT source_id,kind,occurred_at,title,body,metadata FROM events WHERE account_id=? AND deleted=0 "
-                                "AND kind='browser.search' AND occurred_at>? AND occurred_at<?",
+                                f"AND kind='browser.search' AND occurred_at>? AND occurred_at<? AND {SHOWN.format(e='events')}",
                                 (account['id'], _iso(cut - 600_000), _iso(cut + 600_000))).fetchall():
                 if not straddles(r['source_id'], r['kind']):
                     continue
@@ -1049,6 +1068,7 @@ def sync(store, config, account):
     both, and reads them again."""
     state = store.checkpoint(account['id']) or {}
     with store.connect() as db:
+        began = _generation(db)  # first: a Delete shared history or refill from here on voids this read (guard)
         rows = db.execute('SELECT id,device,payload,received_at FROM browser_inbox WHERE account_id=? ORDER BY id LIMIT ?',
                           (account['id'], READ_ROWS)).fetchall()
         labels = {r['id']: r['label'] for r in db.execute('SELECT id,label FROM browser_devices')}
@@ -1063,11 +1083,15 @@ def sync(store, config, account):
         db.executemany('INSERT OR IGNORE INTO browser_seen(account_id,key,at_ms) VALUES(?,?,?)', [(account['id'], k, ms) for k, ms in seen])
         db.executemany('INSERT OR IGNORE INTO browser_dkey(account_id,dkey,source_id) VALUES(?,?,?)',
                        [d for d in dkeys if d[2] in final and not final[d[2]]['deleted']])
+        # a visit that came in past every deletion (a backfill after a refill) stands, also one the same as an event still
+        # hidden for its purge (the store keeps that one as it is, its version too)
+        db.executemany('DELETE FROM browser_hidden WHERE account_id=? AND event_id IN (SELECT id FROM events WHERE account_id=? AND source_id=?)',
+                       [(account['id'], account['id'], sid) for sid, event in final.items() if not event['deleted']])
 
     stale = []
 
-    def guard(db):  # Delete shared history took these rows from the inbox meanwhile: none of what was read is kept
-        if done and db.execute(f"SELECT count(*) FROM browser_inbox WHERE id IN ({','.join('?' * len(done))})", done).fetchone()[0] < len(done):
+    def guard(db):  # Delete shared history or a refill ran meanwhile: none of what was read is kept
+        if _generation(db) != began or done and db.execute(f"SELECT count(*) FROM browser_inbox WHERE id IN ({','.join('?' * len(done))})", done).fetchone()[0] < len(done):
             stale.append(True)
             return False
         return True
