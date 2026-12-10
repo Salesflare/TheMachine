@@ -8,6 +8,8 @@ Whoever finds out what a sign-in lacks notes it here (note), only for what its s
 `offered`), so nothing asks before the service can grant it: ms_photos.check for Outlook, and Intercom's sync for its
 contacts (intercom: the app The Machine reads them since 2026-12, so a workspace that approved it before must approve it
 again; asked only once a lookup is refused, never of every account). The enrichment worker then makes the to-dos (todos).
+Only a connector from a Fleet grant (shared_connectors.received: someone else's sign-in) is never asked; the owner's own
+one that they share with a Fleet is theirs to reconnect, and is asked like any other.
 A new kind of ask is a key in PROVIDERS with its title() and summary()."""
 from __future__ import annotations
 
@@ -15,6 +17,7 @@ import sqlite3
 
 import i18n
 import ms_graph
+from shared_connectors import received
 from machine.store.machine_cards import RECONNECT_KIND, reconnect_reword, reconnect_source, reconnected
 from machine import todo_states
 
@@ -35,7 +38,7 @@ def title(ask, own=False):
     if ask == OUTLOOK_PHOTOS and own:
         return i18n.t('Reconnect Microsoft to show your contacts’ photos')
     return {OUTLOOK_PHOTOS: i18n.t('Reconnect Microsoft to show your colleagues’ and contacts’ photos'),
-            INTERCOM_CONTACTS: i18n.t('Reconnect Intercom to show who your team wrote to')}.get(ask, '')
+            INTERCOM_CONTACTS: i18n.t('Reconnect Intercom to show your customers’ names')}.get(ask, '')
 
 
 def summary(ask, email, own=False):
@@ -43,8 +46,8 @@ def summary(ask, email, own=False):
     if ask == OUTLOOK_PHOTOS and own:
         return i18n.t('Reconnect {} to show your contacts’ photos. Read-only.', email)
     return {OUTLOOK_PHOTOS: i18n.t('Reconnect {} to show colleagues’ and contacts’ photos. Read-only.', email),
-            INTERCOM_CONTACTS: i18n.t('Reconnect {} so a conversation your team started shows its customer. Read-only.',
-                                      email)}.get(ask, '')
+            INTERCOM_CONTACTS: i18n.t('Intercom can’t read contacts, so conversations show Unknown sender. Reconnect {} to fix it. '
+                                      'Read-only.', email)}.get(ask, '')
 
 
 def ensure(db):
@@ -68,7 +71,7 @@ def intercom(store, config, at):
     """Intercom's contacts, as each own account's last sync found them (its checkpoint's `contacts`, connectors/intercom.py):
     refused keeps or starts the ask, read ends it. An account whose sync looked no contact up yet is left as it is."""
     for account in config.get('accounts') or []:
-        if not isinstance(account, dict) or account.get('service') != 'intercom' or account.get('shared') or not account.get('id'):
+        if not isinstance(account, dict) or account.get('service') != 'intercom' or received(account) or not account.get('id'):
             continue
         found = (store.checkpoint(account['id']) or {}).get('contacts')
         if found in ('refused', 'read'):
@@ -77,9 +80,9 @@ def intercom(store, config, at):
 
 
 def todos(store, config):
-    """A to-do for each open ask of the owner's own accounts still here (never one shared from a Fleet), once ever per
+    """A to-do for each open ask of the owner's own accounts still here (never one from a Fleet grant), once ever per
     account and ask (Store.machine_card): one closed as done or Not needed never comes back. Returns how many are new."""
-    own = {a['id']: a for a in config.get('accounts') or [] if isinstance(a, dict) and a.get('id') and not a.get('shared')}
+    own = {a['id']: a for a in config.get('accounts') or [] if isinstance(a, dict) and a.get('id') and not received(a)}
     try:
         with store.connect() as db:
             ensure(db)
