@@ -9,13 +9,20 @@
 // - In the Inbox side by side (ci-side) the pane sits beside the conversation, which narrows to make room, as a chat
 //   app's contact info: not a modal, so the chat stays usable; Esc or × closes it, and so does the conversation
 //   closing. Where list, conversation and pane don't all fit, the pane takes the list's place.
-// - Each link opens its page, Back to the conversation (events-pushed.js).
-// Back from a page a link in the window opened (events-pushed.js): the window again, over the page it was on
-addEventListener('popstate',e=>{const s=e.state;if(s?.reopen){history.replaceState(null,'');showTab(s.tab);lazyRun('replywin',()=>openReply(s.reopen))}});
-async function convInfo(s,v){let d=$('#conv-info');
+// - Each link opens its page, Back to the info again over the conversation (events-pushed.js, ciWant below).
+// Back from a page a link in the window opened (events-pushed.js): the window again, over the page it was on. A link in
+// its Conversation info keeps the info in that step (ci: the conversation, how far it was scrolled and which Show done
+// and See all were open; the Inbox side by side's own step, else the reopen one); Back opens the info again over the
+// window, as it was, once the window is open (ciWant, for 15 s). Back from the info itself is the window.
+let ciWant=null;
+addEventListener('popstate',e=>{const s=e.state;if(s?.ci){ciWant=[...s.ci,Date.now()];history.replaceState({...s,ci:null},'')}
+ if(s?.reopen){history.replaceState(null,'');showTab(s.tab);lazyRun('replywin',()=>openReply(s.reopen))}});
+new MutationObserver(()=>{const [id,top,more,at]=ciWant||[];if($('#send-dialog').open&&sendDraft?.event===id&&Date.now()-at<15000){ciWant=null;convInfo(sendDraft,0,[top,more])}}).observe($('#send-dialog'),{attributeFilter:['open']});
+async function convInfo(s,v,was){let d=$('#conv-info');
  if(!d){d=make('dialog',{id:'conv-info','aria-label':t('Conversation info')});document.body.append(d);pushed(d);
-  // See all and Show done: the rest of their part
-  d.addEventListener('click',e=>{if(e.target===d||e.target.closest('[data-ci-close]'))d.close();const b=e.target.closest('[data-ci-more]');if(b){for(const r of b.parentNode.querySelectorAll('[hidden]'))r.hidden=false;b.hidden=true}});
+  // See all and Show done: the rest of their part; a link to a page: the info kept in this step for Back
+  d.addEventListener('click',e=>{if(e.target===d||e.target.closest('[data-ci-close]'))d.close();const b=e.target.closest('[data-ci-more]');if(b){for(const r of b.parentNode.querySelectorAll('[hidden]'))r.hidden=false;b.hidden=true}
+   if(e.target.closest('[href^="#graph/"],[href^="#card="]')&&$('#send-dialog').open)history.replaceState({...history.state,ci:[sendDraft.event,d.scrollTop,[...d.querySelectorAll('[data-ci-more]')].map(m=>m.hidden)]},'')});
   d.addEventListener('close',()=>d.open||$('#conversations')?.classList.remove('ci-side'));$('#send-dialog').addEventListener('close',()=>d.close());
   // Escape closes the side pane (ci-pane: shown, not modal) before the window under it; not asked with the modal
   // pseudo-class, an older browser rejects that (tests/test_dashboard_compat.py)
@@ -25,5 +32,6 @@ async function convInfo(s,v){let d=$('#conv-info');
  if(d.open)d.close();d.classList.toggle('ci-pane',side);c?.classList.toggle('ci-side',side);side?d.show():d.showModal();
  // The body never stays busy: a load or draw that throws says so in the pane, not a blank that waits forever.
  const body=d.querySelector('.ci-body');
- try{const [x]=await Promise.all([sharePost('message_info',{event:s.event}),lazyPart('ciview')]);ciFill(body,s,x,v)}
+ try{const [x]=await Promise.all([sharePost('message_info',{event:s.event}),lazyPart('ciview')]);ciFill(body,s,x,v);
+  if(was){d.querySelectorAll('[data-ci-more]').forEach((m,i)=>was[1]?.[i]&&m.click());d.scrollTop=was[0]}}
  catch(e){errCaught(e);setHTML(body,html`<p class="ci-row muted">${t('Couldn’t load this page.')}</p>`)}finally{body.ariaBusy=false}}
