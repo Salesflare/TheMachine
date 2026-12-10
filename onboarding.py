@@ -321,9 +321,7 @@ def catalog(config):
             continue  # a hosted Machine: Docs waits until its account page offers the Docs consent (assistant.docs_offered)
         if service in ('google_meet', 'google_tasks') and config.get('manage_url') and not config.get(service + '_broker'):
             continue  # a hosted Machine: Google Meet and Google Tasks wait until its control plane has their own sign-in
-        if service in ('teams', 'ms_todo') and not teams_setup.offered(config, service):
-            continue
-        if service == 'shop' and not shop.enabled(config):
+        if service in ('teams', 'ms_todo') and not teams_setup.offered(config, service) or service == 'shop' and not shop.enabled(config):
             continue
         setup = setup_of(service) or {}
         found.append({'name': name, 'service': service, 'label': label(service), 'group': groups.group_of(service, setup.get('group')), 'note': setup.get('note'), 'what': setup.get('what'),
@@ -939,8 +937,7 @@ def same_signin(config, account):
     email = str(account.get('email') or account.get('handle') or '').strip().lower()
     if '@' not in email:
         return [account]
-    return [a for a in config.get('accounts', []) if a is account or (a.get('service') != 'shop' and account.get('service') != 'shop'
-            and str(a.get('email') or a.get('handle') or '').strip().lower() == email)]
+    return [a for a in config.get('accounts', []) if a is account or 'shop' not in (a.get('service'), account.get('service')) and str(a.get('email') or a.get('handle') or '').strip().lower() == email]
 
 
 def set_boundary(config_path, account_id, boundary):
@@ -2194,8 +2191,7 @@ def connect(config_path, name, ui, account_id=None, restart=True):
     the service and show the first sync. Returns the account. Raises SetupError with a fix."""
     config = load(config_path)
     service = SERVICES.get(name, name)
-    if service == 'shop' and not shop.enabled(config):
-        raise SetupError('Shop sign-in is off on this Machine')
+    if service == 'shop' and not shop.enabled(config): raise SetupError('Shop sign-in is off on this Machine')  # noqa: E701
     if service == 'obsidian':  # its own ways in (desktop app, a folder here, Obsidian Sync); loaded only now (a time zone)
         return importlib.import_module('machine.sources.obsidian_local').connect(config_path, ui, account_id, restart)
     if service not in LABELS and not setup_of(service):

@@ -632,7 +632,7 @@ function suggestionCard(s,section){
 // A result that only answered, explained or planned leaves the task itself to do: Do it leads again.
 const answered=s.status==='prepared'&&outState(s)==='answered';
 const smart=taskActions(s),tpSent=taskPageSent(s,smart);
-const buy=s.status==='prepared'&&smart[0]?.kind==='shop';
+const buy=smart[0]?.kind==='shop'&&!closed(s);
 // A kind's own box, drawn by its lazy part as <box>Box (cleanupBox and fbBirthdaysBox under 'routinetodos')
 const box=buy?'buy':s.cleanup||s.facebook_birthdays?'routinetodos':s.digest?'digest':s.subs?'subs':s.secondhand?'secondhand':s.reorder?'reorder':'';
 const handled=!closed(s)&&s.handled_hint?(()=>{try{return JSON.parse(s.handled_hint)}catch{return {}}})():{},hint=handled.reason||'';
@@ -640,7 +640,7 @@ const ask=askQuestion(s,smart,hint);
 // Try again already ran without anything new and stopped asking again: retrying alone won't help, so it isn't offered.
 const retryPointless=s.preparation_cause==='retry'&&askBlocked(s);
 const asked=s.send_later?[['send-now','Send now'],['send-time','Change time'],['send-cancel','Cancel'],['reject','Not needed']]:ask?[...(askNamed(s)?[]:[['answer','Answer']]),...(s.preparation_status==='blocked'&&!retryPointless?[['retry',retryLabel(s.preparation_reason)]]:[]),['complete','Mark done'],['snooze','Snooze'],['reject','Not needed']]:withTeammate(s)?[['checkin','Check in now'],['complete','Mark done'],['snooze','Snooze'],['reject','Not needed']]:s.status==='pending'?[...(s.preparation_status==='blocked'?[['retry',retryLabel(s.preparation_reason)]]:[['accept',s.labels?.accept||doVerb(s)]]),['complete','Mark done'],['snooze','Snooze'],['change','Ask for changes'],['reject',s.labels?.reject||'Not needed']]:s.status==='snoozed'?[s.handoff_wait?['checkin','Check in now']:['accept','Unsnooze'],['snooze','Change time'],['reject','Not needed']]:[...(s.preparation_status==='blocked'?[['retry',retryLabel(s.preparation_reason)]]:answered||waitAhead(s)?[['accept',doVerb(s)]]:[]),['complete','Mark done'],['snooze','Snooze'],['change','Ask for changes'],['reject','Not needed']];
-const choices=toRead(s)?[['complete','Done'],['snooze','Snooze'],['reject','Not needed']]:box&&!buy?asked.filter(([c])=>(s.facebook_birthdays?['snooze','reject']:['complete','snooze','reject']).includes(c)):ownerStep(s)&&!ask?ownerStepChoices(asked,s):asked;
+const choices=toRead(s)?[['complete','Done'],['snooze','Snooze'],['reject','Not needed']]:box&&!closed(s)?asked.filter(([c])=>(s.facebook_birthdays?['snooze','reject']:['complete','snooze','reject']).includes(c)):ownerStep(s)&&!ask?ownerStepChoices(asked,s):asked;
 const notes=smart.map(a=>({action:a,state:a.state||s.action_status})).filter(x=>x.action!==tpSent&&actionNote(x.action.kind==='intercom'?{...x.state,as_name:x.action.as_name}:x.state,x.action.kind));
 const undo=closed(s)&&s.undo_until&&Date.parse(s.undo_until)>Date.now();
 const status=cardState(s),tn=lapsed(s)||toRead(s)?'muted':tone(cleanupSettled(s)?'prepared':s.needs_owner?'pending':s.status);
