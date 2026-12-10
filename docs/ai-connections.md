@@ -381,8 +381,13 @@ keyword search returns messages that match all the search words, newest first. M
 do not take slots from the results.
 
 After the embedding wait, search checks the current connection, area and Messages switch before looking up messages.
-Learning searches and briefs with a topic also check access after embedding. Each call in a legacy batch uses the
-grant in effect when that call starts.
+Learning searches and briefs with a topic also check access after embedding. Search, thread reads and `why_not` all
+use the same area-aware message check before choosing which messages to return.
+
+A legacy batch checks access before each call and again before sending its buffered replies. If access ended, no
+buffered data goes out. If access narrowed, a reply from the wider grant is withheld unless its messages can be
+checked against the current area, Messages switch and requested channel. Calls are not run again. Activity still
+records the calls that ran, even if their replies were withheld.
 
 **What it reads.** Only messages (mail, Slack, WhatsApp, Telegram, LinkedIn, Intercom, X DMs: `ai_app.CHANNEL_KINDS`),
 through `Store.events` (never deleted messages), in the connection's area. Never returned, whoever asks:

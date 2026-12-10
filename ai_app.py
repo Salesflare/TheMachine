@@ -428,16 +428,56 @@ class AiApp:
             replies = []
             for m in message[:20]:
                 reply = ai_access.header_error(m, headers)
+                checked = None
                 if not reply:
                     with self.store.connect() as db:
                         current, refused = ai_access.bearer(db, headers.get('Authorization'))
                     # An OAuth sign-out removes the token. The original connection identifies the refusal in Activity.
-                    reply = handle(m, current or connection, refused if current else 'off')
+                    checked = current or connection
+                    reply = handle(m, checked, refused if current else 'off')
                 if reply:
-                    replies.append(reply)
-            return (self.ai_json(200, replies) if replies else (202, {}, b''))
+                    replies.append((m, checked, reply))
+            if not replies:
+                return 202, {}, b''
+            with self.store.connect() as db:
+                current, refused = ai_access.bearer(db, headers.get('Authorization'))
+            return self.ai_json(200, [self.ai_batch_reply(m, checked, reply, current, refused if current else 'off')
+                                      for m, checked, reply in replies])
         reply = ai_access.header_error(message, headers) or handle(message, connection, why)
         return self.ai_json(ai_access.http_status(message, reply), reply) if reply else (202, {}, b'')
+
+    def ai_batch_reply(self, message, checked, reply, current, refused):
+        """A later call can wait while the owner changes access. Check buffered replies without running any calls again."""
+        if checked is None or not isinstance(message, dict):  # a routing or invalid-request error carries no private data
+            return reply
+        method = message.get('method')
+        params = message.get('params')
+        params = params if isinstance(params, dict) else {}
+        name = params.get('name') if method == 'tools/call' else None
+        result = reply.get('result', {}).get('structuredContent')
+        if not refused and current['id'] == checked['id']:
+            if method in ('ping', 'tools/list', 'events/list'):
+                return reply
+            if ai_access._covers(current, checked) and (method != 'events/subscribe' or 'error' in reply
+                                                        or params.get('name') in ai_events.enabled(current)):
+                return reply
+            if current['messages'] and name in ('search_messages', 'read_thread') and result is not None:
+                # Other replies can contain counts, reasons or to-dos from the wider area. Even for search, a person
+                # filter or an unseen match behind `more` can't be checked from the returned messages alone.
+                args, _ = ai_access.check_args(name, params.get('arguments'))
+                area = args.get('area')
+                if (current['area'] in ('both', area) or not area) and not (args.get('person') or result.get('more')):
+                    ids = {m['id'] for m in result['messages']}
+                    if name == 'read_thread':
+                        ids.add(args['id'])  # its anchor can be older than the returned messages
+                    rows, _ = self.ai_messages(current, area=area, channel=args.get('channel'), event_ids=sorted(ids))
+                    if ids == {row['id'] for row in rows}:
+                        return reply
+        why = refused or ('messages' if name in ai_access.MESSAGE_TOOLS and not current['messages'] else None)
+        said = ai_access.refusal(why) if why else 'Access changed before this reply could be sent.'
+        if method == 'tools/call' and 'result' in reply:
+            return ai_access.tool_error(reply['id'], said)
+        return ai_access._error(reply['id'], -32000, said)
 
     @staticmethod
     def ai_json(status, value, cache=False):
@@ -1217,7 +1257,8 @@ class AiApp:
         query = ' '.join(str(args.get('query') or '').split())[:ask_memory.TOPIC_CHARS]
         meaning = ask_memory.topic_meaning(self, query) if terms(query) else {}
         with self.store.connect() as db:
-            _, want = self.ai_accounts(ai_access.held(db, connection, level='read'))
+            connection.update(ai_access.held(db, connection, level='read'))
+            _, want = self.ai_accounts(connection)
             out = ai_learnings.learnings(db, self.config.get('accounts', []), want, mark, query, limit, meaning=meaning)
         out['note'] = LEARNED
         return out, i18n.t('{} learnings', len(out['rules']) + len(out['facts']))
@@ -1309,7 +1350,7 @@ class AiApp:
         today = timeutil.clock(tz).date()
         with self.store.connect() as db:
             if topic:
-                connection = ai_access.held(db, connection, level='read')
+                connection.update(ai_access.held(db, connection, level='read'))
             ids, want = self.ai_accounts(connection)
             last = ai_learnings.since(db, connection['id'])
             at = last or (timeutil.clock() - dt.timedelta(days=ai_learnings.FIRST_DAYS)).isoformat(timespec='seconds')
@@ -1348,25 +1389,33 @@ class AiApp:
 
     # ------------------------------------------------------------------ messages (with the connection's Messages on)
 
-    def ai_message_ids(self, connection, area=None):
-        """The accounts whose messages a call may read: the connection's area, narrowed by the call's own."""
+    def ai_messages(self, connection, *, area=None, channel=None, event_ids=None, query='', limit=40, meaning=None):
+        """(Readable messages, ranked hits when searching by meaning). Apply today's rules before either cutoff."""
         ids, want = self.ai_accounts(connection, area)
-        return sorted(ids), want
-
-    def ai_held(self, db, rows, want):
-        """The messages among rows that stay out, whoever asks (knowledge.held): an Only you board's or project's,
-        threads judged sensitive or kept private, and with Work only, threads about the owner's own life."""
-        return knowledge.held(db, rows, want)
-
-    def ai_messages(self, connection, area=None, **find):
-        """Messages a call may read, as Store.events gives them (deleted ones never), less those held (ai_held)."""
-        ids, want = self.ai_message_ids(connection, area)
         if not ids:
-            return []
-        rows = self.store.events(ids, kinds=list(find.pop('kinds', None) or MESSAGE_KINDS), **find)
+            return [], []
+        ids = sorted(ids)
+        kinds = [k for k, c in CHANNEL_KINDS.items() if c == channel] if channel else MESSAGE_KINDS
+
+        def visible(db):
+            hidden = event_store.message_check(db, self.config, want)
+            return lambda row: not hidden(row)
+
+        if meaning and event_ids != []:
+            settings, vector = meaning
+            hits = embeddings.related(self.store.connect, settings, ids, query=query, limit=limit, kinds=kinds,
+                                      only_ids=event_ids, query_vector=vector, visible=visible)
+            if hits:
+                ranked = [i for i, _ in hits]
+                shown = {r['id']: r for r in self.store.events(ids, kinds=kinds, event_ids=ranked, visible=visible)}
+                return [shown[i] for i in ranked if i in shown], hits
+        return self.store.events(ids, query=query, limit=limit, kinds=kinds, event_ids=event_ids, visible=visible), []
+
+    def ai_checked(self, rows):
+        """Today's privacy rules for Obsidian notes, whose area is checked separately in ai_notes."""
         with self.store.connect() as db:
-            held = self.ai_held(db, rows, want)
-        return [r for r in rows if r['id'] not in held and r['kind'] in CHANNEL_KINDS]
+            check = event_store.message_check(db, self.config)
+            return [r for r in rows if not check(r)]
 
     def ai_message(self, r, size, start=None):
         m = r['metadata'] if isinstance(r['metadata'], dict) else {}
@@ -1405,10 +1454,9 @@ class AiApp:
         channel = args.get('channel') or None
         if channel is not None and channel not in ai_access.CHANNELS:
             raise ValueError('channel is ' + ', '.join(ai_access.CHANNELS))
-        kinds = [k for k, c in CHANNEL_KINDS.items() if c == channel] if channel else MESSAGE_KINDS
         limit = clamp_int(args.get('limit'), 10, 20)
         area, person_ids = args.get('area'), None
-        accounts, _ = self.ai_message_ids(connection, area)
+        accounts, _ = self.ai_accounts(connection, area)
         settings = embeddings.settings(self.config)
         vector = None
         if accounts and settings and query:
@@ -1417,10 +1465,11 @@ class AiApp:
             except embeddings.EmbeddingError as error:
                 logging.getLogger('personal-assistant').info('connected AI search by meaning: %s', error)
         with self.store.connect() as db:
-            connection = ai_access.held(db, connection, level='read')
+            # Keep the grant that produced this reply for the legacy batch's final check.
+            connection.update(ai_access.held(db, connection, level='read'))
         if not connection['messages']:
             raise ai_access.Refused(ai_access.refusal('messages'), i18n.t(ai_access.REFUSED['messages']))
-        accounts, want = self.ai_message_ids(connection, area)
+        accounts, _ = self.ai_accounts(connection, area)
         if not accounts:
             return {'messages': [], 'note': UNTRUSTED}, self.ai_read_line([])
         if args.get('person'):
@@ -1433,19 +1482,9 @@ class AiApp:
                 if not view or not self.ai_node_ok(view, person_area):
                     raise ValueError('Not in the Graph here')
                 person_ids = graph.recent_messages(db, row['id'], 100)
-        def visible(db):
-            hidden = event_store.message_check(db, self.config, want)
-            return lambda row: not hidden(row)
-
-        hits = embeddings.related(self.store.connect, settings, accounts, query=query, limit=limit + 1,
-                                  kinds=kinds, only_ids=person_ids, query_vector=vector, visible=visible) if vector and person_ids != [] else []
+        rows, hits = self.ai_messages(connection, area=area, channel=channel, event_ids=person_ids, query=query, limit=limit + 1,
+                                      meaning=(settings, vector) if vector else None)
         starts = embeddings.starts(hits)
-        if hits:
-            ids = [i for i, _ in hits]
-            shown = {r['id']: r for r in self.store.events(accounts, kinds=kinds, event_ids=ids, visible=visible)}
-            rows = [shown[i] for i in ids if i in shown]
-        else:
-            rows = self.store.events(accounts, query=query, limit=limit + 1, kinds=kinds, event_ids=person_ids, visible=visible)
         more = {}
         if len(rows) > limit:
             more['more'] = ('The best matches. Give more words, a person or a channel to narrow it.' if hits else
@@ -1460,12 +1499,6 @@ class AiApp:
         return {'thread': shared_graph.thread_of(first['kind'], first['metadata'], first['id']), 'messages': [self.ai_message(r, MESSAGE_CHARS) for r in rows],
                 **more, 'note': UNTRUSTED}, self.ai_read_line(rows)
 
-    def ai_checked(self, rows):
-        """rows less those today's rules hide (events.message_check: an exclusion, someone deleted permanently)."""
-        with self.store.connect() as db:  # the check loads what it needs on its first row: while this is open
-            check = event_store.message_check(db, self.config)
-            return [r for r in rows if not check(r)]
-
     def ai_thread(self, connection, given, whole=True):
         """(the message, its thread's messages this connection may read under today's rules (events.message_check)
         oldest first, the last THREAD_MESSAGES, and `more` when there are earlier ones). whole False: the message alone."""
@@ -1473,7 +1506,7 @@ class AiApp:
             event = int(given)
         except (TypeError, ValueError):
             raise ValueError('id is a message id from search_messages') from None
-        found = self.ai_checked(self.ai_messages(connection, event_ids=[event]))
+        found, _ = self.ai_messages(connection, event_ids=[event])
         if not found:
             raise ValueError('No such message here')
         first = found[0]
@@ -1486,8 +1519,8 @@ class AiApp:
             with self.store.connect() as db:
                 near = event_store.conversation_ids(db, first, (at - days).isoformat(), (at + days).isoformat(), 200)
             if near:
-                rows = [r for r in self.ai_messages(connection, event_ids=near) if graph.thread_key(r['kind'], r['metadata'])[0] == key] or rows
-        rows = self.ai_checked(rows)
+                found, _ = self.ai_messages(connection, event_ids=near)
+                rows = [r for r in found if graph.thread_key(r['kind'], r['metadata'])[0] == key] or rows
         more = {'more': f'The last {THREAD_MESSAGES}. The thread has earlier ones.'} if len(rows) > THREAD_MESSAGES else {}
         return first, sorted(rows, key=lambda r: (r['occurred_at'], r['id']))[-THREAD_MESSAGES:], more
 

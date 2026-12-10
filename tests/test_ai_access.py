@@ -1569,6 +1569,14 @@ class Messages(Base):
                 released.set()
             return pending.result(timeout=5)
 
+    def batch_during_grant_change(self, token, calls, action, args):
+        batch = [{'jsonrpc': '2.0', 'id': i, 'method': 'tools/call', 'params': {'name': name, 'arguments': arguments}}
+                 for i, (name, arguments) in enumerate(calls, 1)]
+        call = lambda: self.app.ai_http('POST', '/mcp', {'Authorization': 'Bearer ' + token}, json.dumps(batch).encode(), HOST)
+        status, _, data = self.search_during_grant_change(call, action, args)
+        self.assertEqual(status, 200)
+        return data
+
     def test_stalled_search_uses_the_current_grant(self):
         self.save_search_vectors('t1b', 'chat')
         query = 'paraphrase'
@@ -1592,11 +1600,8 @@ class Messages(Base):
     def test_later_legacy_batch_call_is_refused_after_revocation(self):
         self.save_search_vectors('t1b')
         cid, token = self.joined()
-        batch = [{'jsonrpc': '2.0', 'id': i, 'method': 'tools/call', 'params': {'name': name, 'arguments': args}}
-                 for i, (name, args) in enumerate([('search_messages', {'query': 'paraphrase'}), ('list_todos', {})], 1)]
-        call = lambda: self.app.ai_http('POST', '/mcp', {'Authorization': 'Bearer ' + token}, json.dumps(batch).encode(), HOST)
-        status, _, data = self.search_during_grant_change(call, 'ai_off', {'id': cid})
-        self.assertEqual(status, 200)
+        calls = [('search_messages', {'query': 'paraphrase'}), ('list_todos', {})]
+        data = self.batch_during_grant_change(token, calls, 'ai_off', {'id': cid})
         replies = json.loads(data)
         self.assertEqual([r['id'] for r in replies], [1, 2])
         for reply in replies:
@@ -1604,6 +1609,48 @@ class Messages(Base):
             self.assertTrue(result['isError'])
             self.assertNotIn('structuredContent', result)
             self.assertIn('connection is off', result['content'][0]['text'])
+
+    def test_a_legacy_batch_checks_buffered_messages_again_before_sending(self):
+        self.save_search_vectors('t1b', 'chat')
+        for action, change, refusal in [('ai_off', {}, 'connection is off'),
+                                         ('ai_change', {'messages': False}, 'Messages is off'),
+                                         ('ai_change', {'area': 'work'}, None)]:
+            with self.subTest(action=action, change=change):
+                cid, token = self.joined()
+                first = ('search_messages', {'channel': 'whatsapp'})
+                second = ('search_messages', {'query': 'paraphrase', 'limit': 1})
+                self.assertEqual([m['id'] for m in self.found(token, **first[1])['messages']], [self.ids['chat']])
+                data = self.batch_during_grant_change(token, (first, second), action, {'id': cid, **change})
+                self.assertNotIn(b'Dinner club', data)
+                replies = json.loads(data)
+                self.assertEqual([r['id'] for r in replies], [1, 2])
+                self.assertTrue(replies[0]['result']['isError'])
+                self.assertNotIn('structuredContent', replies[0]['result'])
+                result = replies[1]['result']
+                if refusal:
+                    self.assertTrue(result['isError'])
+                    self.assertIn(refusal, result['content'][0]['text'])
+                else:
+                    self.assertFalse(result['isError'], result)
+                    self.assertEqual([m['id'] for m in result['structuredContent']['messages']], [self.ids['t1b']])
+
+    def test_a_narrowed_batch_keeps_work_but_withholds_personal_threads_on_work_accounts(self):
+        with self.db() as db:
+            db.execute("INSERT INTO share_threads(thread,verdict,at) VALUES('gm:T1','personal',?)", (a.now(),))
+        self.save_search_vectors('t1a', 't1b', 'w1')
+        cid, token = self.joined()
+        personal = {'id': self.ids['t1a']}
+        self.assertFalse(self.tool(token, 'why_not', **personal)[0])
+        calls = [('read_thread', personal), ('why_not', personal), ('list_todos', {}),
+                 ('read_thread', json.dumps({'id': str(self.ids['w1'])})),
+                 ('search_messages', {'query': 'paraphrase', 'limit': 1})]
+        data = self.batch_during_grant_change(token, calls, 'ai_change', {'id': cid, 'area': 'work'})
+        self.assertNotIn(b'Renewal quote', data)
+        results = [r['result'] for r in json.loads(data)]
+        self.assertEqual([r['isError'] for r in results], [True, True, True, False, False])
+        for result in results[-2:]:
+            self.assertEqual([m['id'] for m in result['structuredContent']['messages']], [self.ids['w1']])
+        self.assertIn('No such message', self.tool(token, 'why_not', **personal)[1])
 
     def test_private_hits_do_not_take_the_readable_hit_slots(self):
         self.store.commit_page('w', {}, [{'account_id': 'w', 'source_id': 'readable', 'kind': 'gmail.message',

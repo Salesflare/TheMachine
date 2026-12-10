@@ -1434,6 +1434,10 @@ def _error(ident, code, message):
     return {'jsonrpc': '2.0', 'id': ident, 'error': {'code': code, 'message': message}}
 
 
+def tool_error(ident, message):
+    return _ok(ident, {'content': [{'type': 'text', 'text': message}], 'isError': True})
+
+
 def flags_on(config):
     """The FLAGGED tools this Machine's config turned on: its flag true, or for 'service:<service>' an account of that
     service connected."""
