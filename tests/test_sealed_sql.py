@@ -15,6 +15,7 @@ import test_ux as ux
 import bounces
 import enrichment
 import message_seal
+from machine.app.inbox import direct_person
 from machine.store import core, first_look
 import machine.main as machine_main
 
@@ -95,6 +96,27 @@ class OnBoth(unittest.TestCase):
                 self.assertEqual(at, db.execute("SELECT id FROM events WHERE source_id='copied'").fetchone()[0])
                 self.assertEqual(bounces.clear(db, '2026-10-09T09:15:00+00:00', {'owner@example.com'}), [('pat@other.example', 'delivered')])
                 self.assertEqual([r[0] for r in db.execute('SELECT address FROM email_bounces WHERE cleared_at IS NULL')], ['lee@client.example'])
+        self.both(check)
+
+    def test_a_person_link_finds_the_same_direct_conversation_on_plain_and_sealed_stores(self):
+        owner, person, guest = 'owner@example.com', 'pat@client.example', 'guest@client.example'
+        at = lambda hour: f'2026-10-05T{hour:02d}:00:00+00:00'
+        def check(store):
+            store.commit_page('mail', {}, [
+                self.event('mail', 'direct-mail', 'gmail.message', at(9), {'from': owner, 'bcc': person, 'labels': ['SENT']}),
+                self.event('mail', 'group-mail', 'gmail.message', at(10), {'from': owner, 'to': guest, 'cc': person}),
+            ])
+            store.commit_page('other', {}, [self.event('other', 'other-mail', 'gmail.message', at(11), {'from': person, 'to': owner})])
+            store.commit_page('slack', {}, [
+                self.event('slack', 'direct-chat', 'slack.message', at(9), {'channel_id': 'D123', 'channel_name': 'DM U02AB3CD4',
+                                                                          'user_id': 'U02OWNER01'}),
+                self.event('slack', 'group-chat', 'slack.message', at(10), {'channel_id': 'C123', 'user_id': 'U02AB3CD4'}),
+            ])
+            with store.connect() as db:
+                rows = {r['source_id']: r for r in db.execute('SELECT id, source_id, kind, account_id FROM events')}
+                self.assertEqual(direct_person(db, rows['group-mail'], person.upper(), {owner}), {'event': rows['direct-mail']['id']})
+                self.assertEqual(direct_person(db, rows['group-mail'], guest, {owner}), {})
+                self.assertEqual(direct_person(db, rows['group-chat'], 'U02AB3CD4', set()), {'event': rows['direct-chat']['id']})
         self.both(check)
 
     def test_a_telegram_picture_is_asked_for_someone_met_only_in_a_group(self):

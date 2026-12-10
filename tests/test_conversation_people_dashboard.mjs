@@ -70,6 +70,7 @@ if(!preview){
   for(const [width,height,scheme] of shots?proofScreens:screens){
    const mobile=width<900,context=await browser.newContext({viewport:{width,height},colorScheme:scheme,hasTouch:mobile,isMobile:mobile,deviceScaleFactor:3,
     reducedMotion:'reduce'}),page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(String(e)));
+   const popoverFiles=[];page.on('request',r=>{if(new URL(r.url()).pathname.startsWith('/lazy-cpop-'))popoverFiles.push(r.url())});
    await page.goto(`http://127.0.0.1:${server.address().port}/#conversations`);
    const shot=async(name,locator)=>{
     if(!shots)return;
@@ -101,7 +102,9 @@ if(!preview){
     assert.ok(position==='above'?box.y+box.height<=anchor.y:box.y>=anchor.y+anchor.height,
      `${width} × ${height}: should open ${position} the name ${JSON.stringify({box,anchor})}`);
    };
+   assert.equal(popoverFiles.length,0,'reading names does not fetch the popover');
    await pointer(unknown);await message.waitFor();
+   assert.equal(popoverFiles.length,1,'the first tap fetches the popover');
    assert.match(await pop.innerText(),/555/);
    assert.equal(await pop.locator(':focus-visible').count(),0);
    assert.equal(await pop.locator(':focus').count(),0);
@@ -116,6 +119,7 @@ if(!preview){
    assert.equal(await unknown.evaluate(b=>b===document.activeElement),true);
    await chat.evaluate(el=>{el.scrollTop=el.scrollHeight});
    await pointer(unknown);await message.waitFor();await placed('below');
+   assert.equal(popoverFiles.length,1,'reopening uses the loaded popover');
    await pointer(unknown);await pop.waitFor({state:'hidden'});
    await chat.evaluate(el=>{el.scrollTop=el.scrollHeight-el.clientHeight-96});
    await known.scrollIntoViewIfNeeded();const top=await chat.evaluate(el=>el.scrollTop);

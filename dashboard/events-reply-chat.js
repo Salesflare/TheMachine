@@ -12,11 +12,15 @@
 //   Draft it for me (✨) inside it on the left, where a chat app has its emoji, Send round outside it on the right.
 // - ⋮ at the top right of the reply window and the viewer: Conversation info, Open in its app (the thread's own link, no
 //   longer a line in it), and the reply window's Send later.
-async function msgRoute(ev,title,raw,local,run){const key='event='+ev,o={ids:String(ev).split(',').map(Number),title,raw,local,run},d=$('#email-dialog');let shown=0;
- const view=()=>{if(shown++)return;mailDialog(title);if(d.contains(document.activeElement)){d.tabIndex=-1;d.classList.add('reply-viewed');d.focus({preventScroll:true})}/* no ring on its Back */lazyPart('emailframe').then(()=>emailOpen(key,{ev:o})).then(()=>viewMore(o.ids[0]),e=>{errCaught(e);setHTML($('#email-content'),html`<p class="muted">${e.message}</p>`)})};
+async function msgRoute({ev,title,raw,local,run,docked}){const d=$('#email-dialog'),key='event='+ev,o={ids:(''+ev).split(',').map(Number),title,raw,local,run};let shown=0;
+ // Focus the viewer itself so opening it doesn't put a ring on its Back button.
+ const view=()=>{if(shown++)return;mailDialog(title);if(d.contains(document.activeElement)){d.tabIndex=-1;d.classList.add('reply-viewed');d.focus({preventScroll:true})}
+  lazyPart('emailframe').then(()=>emailOpen(key,{ev:o})).then(()=>viewMore(o.ids[0]),e=>{errCaught(e);setHTML($('#email-content'),html`<p class="muted">${e.message}</p>`)})};
  if(raw||d.ibJump)return view();
- const slow=setTimeout(view,400);let first;
+ // The Inbox pane already shows Loading. Let the actual viewer or reply take the pane, not a placeholder.
+ const slow=docked?0:setTimeout(view,400);let first;
  try{await lazyPart('msgview');await lazyPart('emailframe');[first]=await eventsFor(key,o)}catch{}clearTimeout(slow);
+ if(docked&&docked()!=ev)return;
  // not one to answer here: the viewer (an email that can be answered: its thread, Reply under it)
  if(!first?.reply)return view();
  if(shown)d.close();lazyRun('replywin',()=>openReply(first.event_id))}

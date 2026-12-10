@@ -70,7 +70,7 @@ If the only name comes from the part of an email address before the @, the Inbox
 
 Click a sender’s name or picture above a chat message, a name in an email header or **Conversation info**, or an @mention The Machine recognizes. If there’s a profile, it opens in the Graph. Go back to keep reading where you left off.
 
-If there’s no profile, the name opens a menu with their address or number when available. **Message** opens an existing one-to-one conversation in the Inbox. **New to-do** starts a to-do with their name. Pressing Enter or Space on the name focuses the first action. Press Escape to close the menu.
+If there’s no profile, the name opens a menu with their address or number when available. **Message** opens an existing one-to-one conversation from the same account, even if it isn’t on the current Inbox list. **New to-do** starts a to-do with their name. Pressing Enter or Space on the name focuses the first action. Press Escape to close the menu.
 
 If your Machine is slow or restarting, the conversation's name shows at once with Loading…, and **Try again** if it can't be reached.
 

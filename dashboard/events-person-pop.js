@@ -36,7 +36,7 @@ function personPopover(b,keys){
  if(c.cpKey&&c.cpEvent)sharePost('message_person',{event:+c.cpEvent,key:c.cpKey}).then(x=>{
   if(!x.event||ac.signal.aborted)return;
   const a=make('a',{href:'#conversations/'+x.event},cpIcon('M3 3h10q1 0 1 1v6q0 1-1 1H8l-3 2v-2H3q-1 0-1-1V4q0-1 1-1Z'),t('Message'));
-  todo.before(a);place();if(keys&&todo.matches(':focus-visible'))focus(a);
+  todo.before(a);place();if(keys&&focusVisible(todo))focus(a);
   a.onclick=e=>{if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;e.preventDefault();close(false);
    for(const w of document.querySelectorAll('dialog[open]'))w.close();location.hash=a.hash;
    if(!matchMedia('(min-width:900px)').matches){openTabLink();openEvent(String(x.event))}}

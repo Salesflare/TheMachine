@@ -8,7 +8,8 @@ const dashboard=await dashboardPage(),shots=process.env.CONVERSATION_BOTTOM_SHOT
 if(shots)mkdirSync(shots,{recursive:true});
 const at=i=>new Date(Date.UTC(2026,11,10,10,i)).toISOString();
 const photo=i=>({id:'wp_'+String(i).repeat(20),...(i===3?{width:600,height:400}:{})});
-const chat=(i,body=`Message ${i}`,pic)=>({event_id:i,kind:'WhatsApp',chat:'Garden group',body,from:i%2?'Reader':'You',occurred_at:at(i),photo:pic});
+const chat=(i,body=`Message ${i}`,pic)=>({event_id:i,kind:'WhatsApp',chat:'Garden group',body,from:i%2?'Reader':'You',occurred_at:at(i),photo:pic,
+ reply:i%2?'reply':'follow_up'});
 const mail=(i,body)=>({event_id:i,kind:'email',title:'The room booking',body,from:'Reader',occurred_at:at(i)});
 const chatHistory=Array.from({length:30},(_,i)=>chat(i+1,undefined,i>=27?photo(i-26):undefined));
 const last=chatHistory.at(-1),letter=mail(50,Array(30).fill('The room is ready for the booking.').join('\n\n'));
@@ -24,7 +25,7 @@ const server=createServer(async(req,res)=>{
  const json=value=>{res.setHeader('Content-Type','application/json');res.end(JSON.stringify(value))};
  if(u.pathname==='/'){res.setHeader('Content-Type','text/html');return res.end(dashboard)}
  if(u.pathname==='/api/status')return json(status);
- if(u.pathname==='/api/inbox')return json({items:[row(last,'whatsapp'),row(letter,'email')],next:null});
+ if(u.pathname==='/api/inbox')return json({items:[row(last,'whatsapp'),row(letter,'email',false)],next:null});
  if(u.pathname==='/api/originals'){
   if(u.searchParams.has('after'))return json({after:arrivals.filter(o=>o.kind===(event===50?'email':'WhatsApp')&&o.event_id>+u.searchParams.get('after'))});
   return json(event===50?originals(letter,[mail(49,'Could we book a room?')]):originals(last,chatHistory.slice(0,-1)));
@@ -76,8 +77,16 @@ try{
   assert.ok((await pos()).gap<=1,'sent echo at the bottom');assert.equal(await pill.count(),0);
 
   // Reopen in a fresh page so a photo still has to arrive while the reader is up.
-  arrivals=[];await page.reload();if(width<900)await inbox();
-  if(width<900)await open();else await sc.getByText('Message 30',{exact:true}).waitFor();
+  arrivals=[];
+  if(width<900){await page.reload();await inbox();await open()}
+  else{
+   // A slow reload keeps the pane's loading line until the choice of viewer or reply is known.
+   let release;const held=new Promise(r=>release=r),read=page.waitForRequest('**/api/originals?event=30');
+   await page.route('**/api/originals?event=30',async route=>{await held;await route.continue()},{times:1});
+   await page.reload();await read;await page.clock.fastForward(500);
+   assert.equal(await page.locator('#email-dialog[open]').count(),0,'the loading viewer does not take the inbox pane');
+   release();await page.locator('#ib-pane #send-ctx').getByText('Message 30',{exact:true}).waitFor();
+  }
   await loaded(1);
   await sc.evaluate(s=>{s.scrollTop=Math.max(1,s.scrollTop-300)});
   await frame();const before=await pos();
@@ -90,6 +99,9 @@ try{
   assert.equal((await pos()).top,before.top,'arrival does not move the reader');
   await shot('new-messages');await pill.click();await frame();
   assert.ok((await pos()).gap<=1,'the pill jumps to the newest message');assert.equal(await pill.count(),0);
+  if(width>=900){await page.goto(url+'#conversations/50');await page.reload();
+   await page.locator('#ib-pane #email-dialog[open] .email-text').waitFor();
+   assert.equal(await page.locator('#send-dialog[open]').count(),0,'a read-only conversation still uses the viewer')}
   assert.deepEqual(errors,[]);
   await context.close();
  }
