@@ -32,6 +32,7 @@ import mail_attachments
 import mail_senders
 import timeutil
 from machine import model_reply, owner_name, reply_target
+from machine.app import inbox
 from machine.kinds import SENDS
 from machine.config import LOG
 from machine.owner_error import OwnerError
@@ -146,7 +147,7 @@ class MessageReplyApp:
         return event_id, {**view, 'account_id': row['account_id'], 'kind_of': row['kind']}, found
 
     def message_reply_action(self, name, args, owner_dashboard=False):
-        """The window: {'kind', 'to', 'subject' and 'from' for an email, 'pic' with one person or a group's own picture};
+        """The window: {'kind', 'to' (who it's with; a group's or channel's own name), 'subject' and 'from' for an email, 'pic' with one person or a group's own picture};
         with draft:true also 'body', a draft to edit."""
         if not owner_dashboard:
             raise OwnerError(i18n.t('Only the owner replies, from the dashboard'))
@@ -158,6 +159,8 @@ class MessageReplyApp:
         # one member's; an email's people each with theirs ('nodes', by address)
         if self.message_group(event_id, found):
             out['group'] = mail_group(found) if found['kind'] == 'email' else True
+            # titled by the conversation's own name, as its Inbox row is ("#channel"), never by who wrote this message
+            out['to'] = found['kind'] != 'email' and self.message_group_title(event_id) or out['to']
             pic = found['kind'] != 'email' and self.message_group_pic(event_id)
             if pic:  # the group's own picture, from its source (chat_groups.py); never a member's
                 out['pic'] = pic
@@ -242,6 +245,17 @@ class MessageReplyApp:
         m = json.loads(row['metadata'] or '{}') if row else {}
         chat = m.get('channel_id') if row and row['kind'] == 'slack.message' else m.get('chat_id')
         return (row['account_id'], str(chat)) if row and chat and message_view.in_group(row['kind'], m) else None
+
+    def message_group_title(self, event_id):
+        """A group's or channel's own name, the one its Inbox row has (inbox.conversation_title), '' when it has none."""
+        with self.store.connect() as db:
+            row = db.execute('SELECT account_id,kind,title,metadata FROM events WHERE id=?', (event_id,)).fetchone()
+            if not row:
+                return ''
+            shown = slack_named(db, [dict(row)])[0]
+            meta = shown['metadata'] if isinstance(shown['metadata'], dict) else json.loads(shown['metadata'] or '{}')
+            return inbox.conversation_title(db, shown, meta, getattr(self.store, 'owner_user_ids', ()) or (),
+                                            [self.config.get('owner_name')])
 
     def message_group_pic(self, event_id):
         """The group's own picture (chat_groups.pic: api/person-photo?p=<key>), None when its source gave none."""

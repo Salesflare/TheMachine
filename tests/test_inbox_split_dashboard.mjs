@@ -10,7 +10,8 @@ const {chromium}=await import('./browser.mjs');
 // no window over the page. The open row is marked; Up/Down and j/k move and open, Enter goes to the box, Escape back
 // to the list, nothing taken while typing. The address names the open one: Back and a reload work. Each keeps its own
 // unsent words. New messages come into the list with the open one still marked and the list where it was. A message
-// opened from anywhere else is still a window; a narrower screen keeps the list. Answers come from the real handlers
+// opened from anywhere else is still a window; a narrower screen keeps the list. A channel's head stays the channel's
+// whoever wrote last, a new message in or not. Answers come from the real handlers
 // (tests/test_message_reply.py dump_channels, made-up messages); a stand-in server, so nothing is ever sent.
 // INBOX_SPLIT_SHOTS=dir saves screenshots.
 const root=new URL('../',import.meta.url);
@@ -38,6 +39,7 @@ const server=createServer(async(req,res)=>{const url=new URL(req.url,'http://fix
   if(!a){res.statusCode=404;res.end('{"error":"Original not available"}');return}res.end(JSON.stringify(a));return}
  if(url.pathname==='/api/email'){res.end('{"html":""}');return}
  if(req.method==='POST'&&url.pathname==='/api/action'){const b=await body(req);
+  if(b.action==='message_info'){res.end(JSON.stringify(data.info[b.args?.event]||{}));return}  // Conversation info, as the real handler has it
   const a=b.action==='message_reply'&&!b.args?.draft&&data.reply[b.args?.event];  // the window only: nothing is sent here
   if(!a){res.statusCode=400;res.end('{"error":"Not in this test"}');return}res.end(JSON.stringify(a));return}
  if(req.method==='POST'){posted.push(url.pathname)}
@@ -117,6 +119,24 @@ try{
   assert.equal(await sel(),k0+1,'the open one stays marked');
   assert.ok(Math.abs(await page.evaluate(()=>document.querySelector('.ib-sel').getBoundingClientRect().top)-before)<=1,'the list stays where it was');
   assert.equal(await hash(),at(k0));
+  // a Slack channel whose newest message is a member's: its head the channel's (its row's name, "#", Slack channel),
+  // never who wrote last, as it opens, as a new message comes in, opened again on it, after Back; a tap on the head
+  // opens Conversation info, the channel's
+  await page.setViewportSize({width,height});
+  const ch=rows.find(r=>r.channel==='slack'&&data.reply[r.id].group),was=data.channel_earlier,CH=['#launch','Slack channel','#',0];
+  const head=()=>win.evaluate(d=>['.reply-name','.reply-sub'].map(s=>d.querySelector('#send-title '+s)?.textContent).concat(d.querySelector('#send-title .reply-av .person-pic')?.dataset.i,d.querySelectorAll('#send-title .reply-av img').length));
+  const open=id=>page.waitForFunction(id=>{const d=document.querySelector('#ib-pane>#send-dialog');return d?.open&&document.querySelector('#send-ctx')&&document.querySelector('#send-title .reply-head')&&location.hash==='#conversations/'+id},id);
+  const chItem=()=>page.locator(`#ib-list .ib-item[data-ib-thread="${ch.thread}"]`);
+  inbox={...data.inbox,items:data.inbox.items.map(r=>r===ch?{...r,id:was,what:'Rae: Thanks, reading them now.'}:r)};  // before its newest came in
+  await page.clock.fastForward(31000);await page.waitForFunction(id=>document.querySelector(`#ib-list [data-ib-event="${id}"]`),was);
+  await chItem().locator('.ib-row').click();await open(was);assert.deepEqual(await head(),CH,'a channel opened');await shot('split-channel');
+  inbox=data.inbox;await page.clock.fastForward(31000);await page.waitForFunction(id=>document.querySelector(`#ib-list [data-ib-event="${id}"]`),ch.id);
+  assert.ok(await chItem().evaluate(x=>x.classList.contains('ib-sel')),'the channel stays marked');assert.deepEqual(await head(),CH,'a new message came in');
+  await chItem().locator('.ib-row').click();await open(ch.id);assert.deepEqual(await head(),CH,'opened again on its newest');
+  await page.goBack();await open(was);assert.deepEqual(await head(),CH,'Back');
+  await win.locator('#send-title .reply-head').click();await page.locator('#conv-info[open] .ci-top').waitFor();
+  assert.deepEqual(await page.locator('#conv-info .ci-top').evaluate(a=>[a.querySelector('b').textContent,a.querySelector('small').textContent.split(' · ')[0],a.hasAttribute('href')]),['#launch','Slack channel',false],'the channel\'s info, no one\'s page');
+  await page.keyboard.press('Escape');await page.waitForFunction(()=>!document.querySelector('#conv-info').open);
   // narrower: the list alone, a tap opens the window as before
   await page.setViewportSize({width:860,height:800});await page.waitForFunction(()=>!document.querySelector('#conversations.ib-split'));
   assert.ok(await win.evaluate(d=>!d.open&&!d.closest('#ib-pane')),'the window back in its place');

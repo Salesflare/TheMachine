@@ -35,8 +35,8 @@ Object.assign(rows[li],{state:'todo',todo:'e'.repeat(16),title:'Send Sam the pil
 const TODOS={intercom:['todo','Answer Dana about switching plans'],slack:['done','Send Rae the launch notes'],teams:['todo','Go through Kai\'s notes in the doc'],
  telegram:['todo','Bring the projector to the booth'],email:['done','Confirm the booth quote']};
 rows.forEach((r,i)=>{const t=TODOS[r.channel];if(t)Object.assign(r,{state:t[0],todo:(i+1).toString(16).repeat(16),title:t[1]})});
-// the Slack row is a channel (a place, titled by its name): its circle has the channel's #, never "?"
-const slackRow=rows.find(r=>r.channel==='slack');slackRow.who='#launch';
+// the Slack channel (dump_channels CHANNEL, a place titled by its name): its circle has the channel's #, never "?"
+const slackRow=rows.find(r=>r.channel==='slack'&&data.reply[r.id].group);assert.equal(slackRow.who,'#launch');
 // the email has no subject: its window's head is who it's with by first name ("Mila, Theo, Ann": it went to three),
 // never "Name <address>" or one of them alone
 data.reply[rows[mail].id].subject='';
@@ -308,6 +308,8 @@ try{
   const tap=async(i,why)=>{await list.nth(i).locator('.ib-row').click();await shown(i);await still(why)};
   // a Slack channel: the head as a chat's, no paperclip (its send path carries text only: SOURCE_KINDS.sends files)
   await tap(rows.indexOf(slackRow),'a Slack channel');await headLine('an Inbox Slack channel');
+  // titled by the channel as its row is, never by who wrote its newest message
+  assert.deepEqual(await win.evaluate(d=>['.reply-name','.reply-sub'].map(s=>d.querySelector('#send-title '+s).textContent).concat(d.querySelector('#send-title .reply-av .person-pic').dataset.i)),['#launch','Slack channel','#']);
   assert.equal(await win.locator('.reply-clip').count(),0,'Slack: no paperclip');await shot('page-slack');await audit('inbox slack');
   // a group: the head the group's own (its name's initials, never a member's photo), a tap on it its info with the
   // members, never one person's page; each message beside its sender's own photo, else their initials

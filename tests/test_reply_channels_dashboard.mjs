@@ -109,7 +109,9 @@ try{
    else{await win.locator('#send-ctx .convo-say').first().waitFor();
     // a chat app's head: initials (or a photo) with the channel's mark on it, the name, the channel under it
     assert.ok(await win.locator('#send-title .reply-av .person-pic').isVisible()&&await win.locator('#send-title .reply-badge .via-ico').count(),`${r.kind}: its avatar and mark`);
-    assert.equal(await win.locator('#send-title .reply-sub').innerText(),await page.evaluate(k=>SOURCE_KINDS.sends[k].name,rep.kind),r.kind)}
+    // a group's or channel's says which it is, as its info's top does ("Slack channel", "WhatsApp group")
+    const k=await page.evaluate(k=>SOURCE_KINDS.sends[k].name,rep.kind);
+    assert.equal(await win.locator('#send-title .reply-sub').innerText(),rep.group?`${k} ${rep.kind==='slack'?'channel':'group'}`:k,r.kind)}
    // an email's head as a chat's: initials (or a photo) with the mail mark, the subject, Email and who it's with under it
    if(mail)assert.ok(await win.locator('#send-title .reply-av .person-pic').isVisible()&&/^Email · \S/.test(await win.locator('#send-title .reply-sub').innerText()),`${r.kind}: its avatar and Email line`);
    assert.equal(await win.locator('#send-title .reply-name').innerText(),mail?rep.subject.replace(/^(?:re|fwd?):\s*/i,''):rep.to,`${r.kind} from ${where}: the conversation's title`);

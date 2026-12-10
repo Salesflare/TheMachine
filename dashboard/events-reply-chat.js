@@ -6,8 +6,9 @@
 // - The reply window opens once all of it is here (replyReady: its parts and the conversation), so its first frame is
 //   the one it keeps.
 // - A chat's head as WhatsApp's: the person's photo (else their initials) with the channel's mark on it, the name, and
-//   the channel under it; a tap anywhere on it opens Conversation info. A group or channel shows its own name's
-//   initials ("#" for a channel), never a member's photo (message_reply sends none for a group). Its box a pill:
+//   the channel under it; a tap anywhere on it opens Conversation info. A group or channel shows its own name (as its
+//   Inbox row) and initials ("#" for a channel), "Slack channel" or "WhatsApp group" under it (ciKind, as its info's
+//   top), never a member's name or photo (message_reply sends neither for a group). Its box a pill:
 //   Draft it for me (✨) inside it on the left, where a chat app has its emoji, Send round outside it on the right.
 // - ⋮ at the top right of the reply window and the viewer: Conversation info, Open in its app (the thread's own link, no
 //   longer a line in it), and the reply window's Send later.
@@ -36,7 +37,7 @@ function replyHead(h,s,who,title,sub){const av=make('span',{class:'reply-av'}),b
 // A chat's head and pill (replyMore calls it), undone as the window closes. The box moved into the pill lost its focus,
 // so it gets it back.
 function replyChat(d,s){const h=$('#send-title'),name=h.textContent,label=$('#send-body-label'),pill=make('div',{class:'reply-pill'});
- replyHead(h,s,name,name,SOURCE_KINDS.sends[s.kind]?.name||'');
+ replyHead(h,s,name,name,ciKind(s));
  const had=document.activeElement===$('#send-body');label.before(pill);pill.append(...[$('#send-draft'),label].filter(Boolean));if(had)$('#send-body').focus();
  d.addEventListener('close',()=>{h.textContent=name;pill.replaceWith(label)},{once:true})}
 // ⋮ at a window's top right with its items; pick: the item chosen. Gone as the window closes. Returns show(open).

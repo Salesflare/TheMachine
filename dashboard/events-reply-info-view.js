@@ -44,7 +44,7 @@ function ciFill(b,s,x,v){const h=!v&&$('#send-title>[role=button]'),g=s.group,k=
   people=(x.people||[]).map(p=>row(p.id&&graphHash(p.id),personPic({name:p.name,profile:{photo:p.photo||p.pic}},true),p.name,[p.role,p.org?.name].filter(w=>w&&w!==p.name).join(' · ')||p.addr)),
   org=o=>row(graphHash(o.id),orgPic({name:o.name,profile:{logo:o.logo}},true),o.name,o.domain);
  setHTML(b,html`${h?html`<a class="ci-top"${n?html` href="${graphHash(n)}"`:''}><b translate="no">${h.querySelector('[translate]').textContent}</b><small>${
-  (g===true?[t(s.kind==='slack'?'{} channel':'{} group',k),x.people?.length&&t(['{} member','{} members'],x.people.length)]
+  (g===true?[ciKind(s),x.people?.length&&t(['{} member','{} members'],x.people.length)]
    :[g?.length?t(['{} person','{} people'],g.length):phoneShown(x.head?.line),k||t('Email')]).filter(Boolean).join(' · ')}</small></a><div class="ci-acts">${
   n?html`<a class="head-link" href="${graphHash(n)}">${CI_ICO('M8 8a4 4 0 1 0 8 0a4 4 0 1 0-8 0M4.5 20.5a7.5 7.5 0 0 1 15 0')}${t('Profile')}</a>`:''}<button type="button" class="head-link" data-ci-new>${CI_ICO('M12 5v14M5 12h14')}${t('New to-do')}</button></div>`:''}${
   part('To-dos',[todos.filter(c=>!c.done).map(todo),done.length?[more(t('Show done ({})',done.length)),rest(done)]:''],todos.length)}${

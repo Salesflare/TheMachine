@@ -50,7 +50,7 @@ Tap the top of a chat or an email, as in WhatsApp, for **Conversation info**: wh
 
 Each one opens its own page, and Back returns to Conversation info where you left it, then to the conversation. A sender's name in an email thread opens them too. People the Graph doesn't know yet show without a link.
 
-A group, a channel or an email to several people shows the group at the top, not one member's photo. A Telegram group shows its own photo there. Its info lists everyone seen writing in it, newest first, then the rest of its members from WhatsApp, Telegram or Slack, by name. Each message shows its sender's photo, or their initials.
+A group, a channel or an email to several people shows the group at the top, by its own name (a Slack channel as #name), not the name or photo of whoever wrote last. A Telegram group shows its own photo there. Its info lists everyone seen writing in it, newest first, then the rest of its members from WhatsApp, Telegram or Slack, by name. Each message shows its sender's photo, or their initials.
 
 In the Inbox, click or tap a row, or press Enter on it, to open it the same way. On a wide screen the list stays on the left and the conversation opens beside it, and Up and Down move between conversations.
 
