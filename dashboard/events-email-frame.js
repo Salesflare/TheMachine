@@ -4,7 +4,7 @@
 // at its own width stays centered), a light card on a dark page, never with its colors turned. One that says it has a
 // dark look of its own (its color-scheme or a prefers-color-scheme rule) gets the dark page to draw it on. On the dark
 // page the card keeps a margin of white around what the mail draws, also when its body asks for none; on the light one
-// the mail starts at the text's edge, as a text mail does.
+// the mail is drawn on the page itself, from the text's edge, as a text mail is.
 const dark=()=>document.documentElement.dataset.theme!=='light';
 const DARK_OK=/color-scheme[^;>]*dark|prefers-color-scheme\s*:\s*dark/i;
 // The color under the frame, so the page shows around the card: the html's own color is the page's (else the body's
@@ -13,7 +13,7 @@ const under=e=>{for(;e;e=e.parentElement){const c=getComputedStyle(e).background
 // local: nothing from outside loads (a mail opened from Spam cleanup: a tracking pixel would tell the sender the address is live)
 function emailDoc(html,images,id,ev,local,page){
 const doc=html.replace(/cid:([^"'\s)>]+)/gi,(m,c)=>{const p=images[c]??images[decodeURIComponent(c)];return p===undefined?m:apiURL(`api/attachment?id=${id}&event=${encodeURIComponent(ev)}&part=${encodeURIComponent(p)}`)});
-return `<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src ${location.origin}${local?'':' https:'} data:; style-src 'unsafe-inline'; font-src${local?'':' https:'} data:"><meta name="referrer" content="no-referrer"><base target="_blank"><style>${dark()&&DARK_OK.test(html)?'html{background:#16191d;color-scheme:dark}body{color:#e6e3dc}a{color:#BCCBA8}':`html{background:${page};color-scheme:light}body{background:#fff;color:#202124;border-radius:8px;padding:${dark()?18:0}px!important}`}body{margin:0;padding:18px;box-sizing:border-box;font:15px/1.5 system-ui,-apple-system,sans-serif;overflow-wrap:anywhere}html,body{height:auto!important;min-height:0!important}img{max-width:100%;height:auto}table{max-width:100%}
+return `<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src ${location.origin}${local?'':' https:'} data:; style-src 'unsafe-inline'; font-src${local?'':' https:'} data:"><meta name="referrer" content="no-referrer"><base target="_blank"><style>${dark()&&DARK_OK.test(html)?'html{background:#16191d;color-scheme:dark}body{color:#e6e3dc}a{color:#BCCBA8}':`html{background:${page};color-scheme:light}body{color:#202124;${dark()?'background:#fff;border-radius:8px;padding:18px!important':'padding:0!important'}}`}body{margin:0;padding:18px;box-sizing:border-box;font:15px/1.5 system-ui,-apple-system,sans-serif;overflow-wrap:anywhere}html,body{height:auto!important;min-height:0!important}img{max-width:100%;height:auto}table{max-width:100%}
 </style>`+doc}
 // A link in an email opens outside: a new tab, or the phone's browser in the app. The app's WebView has no windows, so
 // a new-tab link goes to the top page, which the frame's sandbox (no top navigation) blocks: the dashboard opens it.

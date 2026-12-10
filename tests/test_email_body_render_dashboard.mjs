@@ -9,7 +9,8 @@ const {chromium}=await import('./browser.mjs');
 // - A plain-text mail with angle brackets of its own ("a < b", "<ann@x.example>") stays plain text.
 // - An HTML card (a support ticket's title, an orange status line, a progress bar, a link and a logo) shows as drawn,
 //   centered at its own width, nothing of it folded; in dark mode it keeps its own light colors, never turned.
-// - A reply's quoted history ("On … wrote:" over a blockquote) folds behind a ••• that opens it.
+// - A reply's quoted history ("On … wrote:" over a blockquote) folds behind a ••• that opens it; a box of the mail's
+//   own with no quote mark on it never folds.
 // Made-up people and mail; nothing is sent. EMAIL_BODY_SHOTS=dir saves screenshots at 1440x900, light and dark.
 const NOW=Date.parse('2026-12-10T09:00:00Z'),at=m=>new Date(NOW-m*6e4).toISOString();
 const BRIEF='<p>Good morning Ann!</p>\n<p>Here is your brief for today.</p>\n<h3>Today\'s tasks:</h3>\n<p><strong>Wednesday 17:11 · Quiet account</strong> North Pier has been quiet for 7 days.</p>\n<p><a href="https://app.example/tasks">Show more</a></p>\n<p>Have a good day!<br>Team Example</p>';
@@ -31,16 +32,20 @@ const CARD=`<!doctype html><html><head><meta charset="utf-8"></head><body style=
 const REPLY_HTML=`<div dir="ltr">Just checking back in, let us know if there's anything else we can help with.</div><br>
 <div class="gmail_quote"><div dir="ltr" class="gmail_attr">On Wed, 9 Dec 2026 at 01:12, Example Help &lt;help@help.example&gt; wrote:<br></div>
 <blockquote class="gmail_quote" style="margin:0 0 0 .8ex;border-left:1px #ccc solid;padding-left:1ex"><div id="quoted">Thanks for clarifying that you're looking for a listing.</div></blockquote></div>`;
+// A follow-up with a bordered box of its own repeating the ticket's title and status, no quote mark on it (as a support
+// desk sends it): the mail's content, never folded as history.
+const BOXED=`<div dir="ltr">Just checking back in, let us know if there's anything else we can help with.</div>
+<blockquote style="margin:16px 0;padding:12px 16px;border:1px solid #e6e6e6;border-radius:4px"><b id="boxed-title">#4821: A listing for the Example connector</b> · <span style="color:#b45309">Waiting on you</span></blockquote>`;
 const mail=(event_id,from,title,body,m)=>({kind:'email',view:'email',source:'gmail.message',app:'Gmail',format:'text',attachments:[],reply:'reply',event_id,from,to:'Ann Example <ann@work.example>',title,occurred_at:at(m),body});
 const ASK=mail(11,'Ann Example <ann@work.example>','A listing for the Example connector','Hi team,\n\nCould the Example connector get a listing? A pointer is welcome too.\n\nAnn',2000);
 const TICKET=mail(12,'Example Help <help@help.example>','A listing for the Example connector','#4821: A listing for the Example connector\nWaiting on you\nWe need more information\nhelp.example',1000);
 const NUDGE=mail(13,'Example Help <help@help.example>','A listing for the Example connector','Just checking back in, let us know if there\'s anything else we can help with.',60);
 const one=o=>({originals:[o],around:null});
 const answers={1:one(mail(1,'Ann Example <ann@work.example>','Your brief for today',BRIEF,30)),2:one(mail(2,'Ann Example <ann@work.example>','Your brief for today',ESCAPED,40)),
- 3:one(mail(3,'Cas Sample <cas@x.example>','The plan',PLAIN,50)),4:one({...mail(4,'Ann Example <ann@work.example>','Your brief for tomorrow',BRIEF,45),reply:null}),
+ 3:one(mail(3,'Cas Sample <cas@x.example>','The plan',PLAIN,50)),5:one(mail(5,'Example Help <help@help.example>','A listing for the Example connector','Just checking back in.',55)),4:one({...mail(4,'Ann Example <ann@work.example>','Your brief for tomorrow',BRIEF,45),reply:null}),
  12:{originals:[{...TICKET,own:true}],around:{event_id:12,before:[ASK],after:[NUDGE],rest:[],earlier:false}}};
-const views={12:{html:CARD,images:{}},13:{html:REPLY_HTML,images:{}}};
-const rows=[1,2,3,4,12].map((event,i)=>({event,from:answers[event].originals[0].from.replace(/ <.*/,''),subject:answers[event].originals[0].title,source:'email',kind:'gmail.message',at:at(30+i)}));
+const views={5:{html:BOXED,images:{}},12:{html:CARD,images:{}},13:{html:REPLY_HTML,images:{}}};
+const rows=[1,2,3,4,5,12].map((event,i)=>({event,from:answers[event].originals[0].from.replace(/ <.*/,''),subject:answers[event].originals[0].title,source:'email',kind:'gmail.message',at:at(30+i)}));
 const state={suggestions:[{id:'a1'.repeat(8),title:'Send the deck',body:'',status:'pending',scope:'work',created_at:at(10),event_ids:[]}],promises:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],
  review_health:{last_completed:at(9)},review_runs:[],review_live:{runs:[]},connectors:[],check:{reviewed:at(9),waiting:0},fleet:{on:false,fleets:[]},
  mail_check:{at:at(9),read:rows.length,counts:{email:rows.length},todos:0,held:0,held_until:null,more:0,threads:rows},
@@ -98,6 +103,11 @@ try{
   const plain=await thread.locator('.reply-last .email-text').innerText();
   assert.match(plain,/If a < b and b > c, the plan holds\./);assert.match(plain,/Mail Bo <bo@x\.example> for the rest\./);
 
+  // A box of the mail's own under its text, with no quote mark: shown, never behind •••
+  await open(5);const boxed='#send-thread .reply-last iframe.email-frame';await drawn(boxed);await page.waitForTimeout(300);
+  assert.equal(await page.frameLocator(boxed).locator('details').count(),0,'the box is not folded as quoted history');
+  assert.ok(await page.frameLocator(boxed).locator('#boxed-title').isVisible(),'the box shows');
+
   // A ticket's HTML card: drawn whole, centered at its own width, its colors its own; the reply's quote behind •••
   await open(12);
   const card='#send-thread details.reply-near[open] iframe.email-frame';await drawn(card);
@@ -109,7 +119,9 @@ try{
   assert.ok(Math.abs(c.left-c.right)<=2,`the card is centered: ${c.left}px left, ${c.right}px right`);
   assert.deepEqual(rgb(c.state),[180,83,9],`the status line keeps its orange in ${scheme}: ${c.state}`);
   assert.deepEqual(rgb(c.cardBg),[255,255,255],`the card stays light in ${scheme}: ${c.cardBg}`);
-  assert.deepEqual(rgb(c.body),[255,255,255],`the mail is drawn on white in ${scheme}: ${c.body}`);
+  // on the dark page a white card; on the light one the page itself, as a text mail is
+  if(scheme==='dark')assert.deepEqual(rgb(c.body),[255,255,255],`the mail is drawn on white in dark: ${c.body}`);
+  else assert.match(c.body,/rgba\(0, 0, 0, 0\)|transparent/,`the mail is drawn on the page in light: ${c.body}`);
   assert.ok(c.logo>=39,'the logo shows');
   assert.doesNotMatch(await thread.innerText(),/#4821|Waiting on you/,'the stored text of the card never shows beside it');
   const reply='#send-thread .reply-last iframe.email-frame';await drawn(reply);
