@@ -7,17 +7,20 @@
 // Activity and settles like any sent draft. When that confirm doesn't go through, the reply waits in a to-do of its
 // own; no to-do is made otherwise. A lazy part (dashboard_parts.LAZY 'replywin', with events-reply.js): the viewer's Reply
 // and the Inbox's open it.
-async function openReply(id){let r;try{[r]=await Promise.all([sharePost('message_reply',{event:id}),lazyPart('replychat').then(()=>replyReady(id))])}catch(e){errCaught(e);lazyRun('replyctx',()=>replyFail(e.message));return}  // all of it here first: it shows as it stays (events-reply-chat.js)
- const mail=r.kind==='email',d=$('#send-dialog'),c=$('#send-confirm');if(d.open)d.close();
+// All of it is here first: it shows as it stays (events-reply-chat.js). A window closed just before waits for its close
+// event first (closing, todos-send.js), so what that opening tidies away on it never takes this one's.
+async function openReply(id){let r;try{[r]=await Promise.all([sharePost('message_reply',{event:id}),lazyPart('replychat').then(()=>replyReady(id))])}catch(e){errCaught(e);lazyRun('replyctx',()=>replyFail(e.message));return}
+ const mail=r.kind==='email',d=$('#send-dialog'),c=$('#send-confirm');if(d.open)d.close();await d.closing;
  sendBatch=sendTask=sendRevision=null;sendDraft={kind:r.kind,compose:true,go:replySend,event:id,from:r.from,subject:r.subject||'',body:'',people:r.people,who:r.to,pic:r.pic,node:r.node,nodes:r.nodes,group:r.group,senders:r.senders,signatures:r.signatures};
  for(const x of ['send-step','send-recipients','send-bounce','send-files','send-ask','send-ask-open','send-edit','send-mailapp'])$('#'+x).hidden=true;
  $('#send-subject-label').hidden=!mail;$('#send-title').textContent=mail&&String(r.subject||'').replace(/^(?:re|fwd?):\s*/i,'')||sender(r.to)||t('Reply');$('#send-act').hidden=false;
  c.hidden=c.disabled=false;c.textContent=t('Send now');$('#send-later').hidden=!SOURCE_KINDS.sends[r.kind]?.send_later;
  $('#send-cancel').textContent=t('Cancel');$('#send-error').textContent='';sendFine('');sendFileFirst(false);
  sendHeader=()=>sendRows(mail?[['From',r.from],['To',r.to||t('Unknown sender')]]:[]);  // a chat's is in its title
- replyAsk(d,id,mail);  // Draft it for me, only while this window is open
- d.showModal();editSend(matchMedia('(pointer:fine)').matches);lazyRun('replyctx',()=>replyContext(id))}  // the conversation over the box; the box focused only
- // where there's a keyboard: a phone's opens when they tap it, as a chat app's
+ // Draft it for me, only while this window is open; then the conversation over the box, the box focused only where
+ // there's a keyboard: a phone's opens when they tap it, as a chat app's
+ replyAsk(d,id,mail);
+ d.showModal();editSend(matchMedia('(pointer:fine)').matches);lazyRun('replyctx',()=>replyContext(id))}
 // Send: what the window shows, kept as the reply's draft, then that exact revision confirmed
 async function replySend(b,later){const d=sendDraft,mail=d.kind==='email',subject=mail?$('#send-subject').value.trim():'',body=mail?mailOut(d.body):$('#send-body').value.trim();
  if(body==null){b.disabled=false;return}
