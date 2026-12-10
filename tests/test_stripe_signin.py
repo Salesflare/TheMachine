@@ -90,6 +90,8 @@ class Broker(unittest.TestCase):
         helpers = types.SimpleNamespace(**{**vars(self.helpers), 'credential': lambda config, name: 'sat_pasted'})
         with self.assertRaises(sources.SourceError):  # a pasted key that can't read the account is still refused
             stripe.Source(self.config, pasted, helpers).verify()
+        with self.assertRaises(sources.SourceError):  # also one with no transport, which reads as 'api'
+            stripe.Source(self.config, {k: v for k, v in pasted.items() if k != 'transport'}, helpers).verify()
         with self.assertRaises(sources.SourceError):  # also the owner's own one they share with their Fleet
             stripe.Source(self.config, {**pasted, 'shared': shared_as('stripe', origin=True)}, helpers).verify()
         stripe.Source(self.config, {**pasted, 'shared': shared_as('stripe', origin=False)}, helpers).verify()  # a Fleet grant named it
@@ -155,15 +157,23 @@ class DeviceSignIn(unittest.TestCase):
             return json.loads(self.path.read_text())['accounts']
         pasted = {'id': 'billing', 'service': 'stripe', 'transport': 'api', 'credential': 'stripe', 'boundary': 'work:Acme',
                   'stripe_account': 'acct_1abcdef'}
-        own = {**pasted, 'shared': shared_as('stripe', origin=True)}
-        [account] = accounts(own)  # the owner's own, shared with their Fleet: signed in in place, still shared
+        own = {**pasted, 'transport': 'broker', 'shared': shared_as('stripe', origin=True)}
+        del own['credential']
+        [account] = accounts(own)  # the owner's own sign-in, shared with their Fleet: signed in in place, still shared
         self.assertEqual((account['id'], account['transport'], account['shared']), ('billing', 'broker', own['shared']))
+        for shared in (shared_as('stripe', origin=True), shared_as('stripe', origin=False)):
+            # the owner's own pasted key they share (teammates may hold it), or someone else's: left as it is, the sign-in
+            # comes in next to it, not shared
+            listed = {**pasted, 'credential': 'shared-stripe-f1', 'shared': shared}
+            for transport in ('api', None):  # no transport reads as 'api'
+                kept_one = {k: v for k, v in {**listed, 'transport': transport}.items() if v is not None}
+                kept, added = accounts(kept_one)
+                self.assertEqual(kept, kept_one)
+                self.assertEqual((added['transport'], added['stripe_account']), ('broker', 'acct_1abcdef'))
+                self.assertNotIn('shared', added)
+        [account] = accounts(pasted)  # the owner's own pasted key, not shared: signed in in place
+        self.assertEqual((account['id'], account['transport']), ('billing', 'broker'))
         self.assertNotIn('credential', account)
-        grant = {**pasted, 'id': 'stripe-fleet', 'credential': 'shared-stripe-f1', 'shared': shared_as('stripe', origin=False)}
-        kept, added = accounts(grant)  # someone else's sign-in: left as it is, the owner's own comes in next to it
-        self.assertEqual(kept, grant)
-        self.assertEqual((added['transport'], added['stripe_account']), ('broker', 'acct_1abcdef'))
-        self.assertNotIn('shared', added)
 
     def test_not_an_account_id_or_a_failed_check_leaves_nothing(self):
         with self.assertRaisesRegex(onboarding.SetupError, 'No Stripe sign-in'):
@@ -268,6 +278,28 @@ class SharedStripe(unittest.TestCase):
         del self.net.people['mem3']
         self.rounds()
         self.assertFalse([p for p in self.own.shared_view()['prompts'] if p['kind'] == 'replace'])  # theirs runs out within the hour
+
+    def test_a_shared_pasted_key_still_asks_for_a_replace_after_the_owner_signs_in_with_stripe(self):
+        key = Path(self.temp.name) / 'own1' / 'stripe.key'
+        key.write_text('rk_live_fixture_key\n')
+        self.own.config['credentials']['stripe'] = str(key)
+        account = next(a for a in self.own.config['accounts'] if a['id'] == 'billing')
+        account.update(transport='api', credential='stripe')
+        self.own.share('billing', FLEET, ['mem3'])
+        self.rounds()
+        self.assertEqual(self.token_of(self.mem), 'rk_live_fixture_key')  # a key that lasts
+        path = Path(self.temp.name) / 'own1' / 'config.json'
+        (path.parent / 'fleet.token').write_text('fixture-device-token\n')  # paired, so it signs in itself
+        path.write_text(json.dumps({**self.own.config, 'credentials': {**self.own.config['credentials'], 'fleet': str(path.parent / 'fleet.token')}}))
+        grant = {'provider': 'stripe', 'email': 'acct_1abcdef', 'refresh_token': 'srt_device', 'scopes': ['stripe_apps']}
+        with patch.object(onboarding, 'assistant', return_value=FOR_ONBOARDING), patch.object(onboarding, 'check', return_value=None):
+            onboarding.connect_delivered(path, {'source': 'stripe', 'grant': grant})  # the owner signs in with Stripe
+        self.own.config['accounts'] = json.loads(path.read_text())['accounts']
+        del self.net.people['mem3']  # a teammate who holds the key leaves
+        self.rounds()
+        self.assertEqual(len([p for p in self.own.shared_view()['prompts'] if p['kind'] == 'replace']), 1)  # they may keep the key
+        self.assertEqual(sorted(a.get('transport') for a in self.own.config['accounts'] if a['service'] == 'stripe'), ['api', 'broker'])
+        self.assertEqual(self.own._held(FLEET, 'stripe')['transport'], 'api')  # the share stays on the key teammates hold
 
     def test_only_a_connected_intercom_or_stripe_account_is_shared(self):
         with self.assertRaisesRegex(ValueError, 'Intercom or Stripe'):

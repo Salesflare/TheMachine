@@ -27,7 +27,6 @@ from machine.services import SERVICES as SHIPPED_SERVICES
 from machine.sources import obsidian
 from machine.sources.rows import Skips
 import next_actions
-from shared_connectors import received
 from sources import CALENDAR_SERVICES, MICROSOFT_SERVICES, SourceError, credential
 from timeutil import local_tz, now
 import todo_areas
@@ -155,7 +154,7 @@ def connector_says(account, service):
     except Exception:  # noqa: BLE001 - a card without its line, never a status without cards
         what = None
     acts = ''
-    if account and not received(account) and abilities.actions_on(account):
+    if account and abilities.actions_on(account):  # never a Fleet grant's (abilities.can_act)
         if next_actions.mail_account(account):
             acts = 'send'
         elif calendar_writes.writable(account):

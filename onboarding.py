@@ -2473,13 +2473,15 @@ def connect_grant(config_path, provider, args, team_domains=()):
 def _connect_stripe_grant(config_path, config, key, refresh, previous):
     """connect_grant for Stripe: one account per Stripe account id (no address), checked with a real read first."""
     import mail_grants
-    from shared_connectors import received  # noqa: PLC0415
+    from shared_connectors import lasts, received  # noqa: PLC0415
     mail_grants.put(config, 'stripe', key, refresh)
     try:
-        # the owner's own one, also when they share it with a Fleet (it keeps its share, now with this sign-in's token);
-        # never one from a Fleet grant, which is someone else's sign-in
+        # the owner's own one, also a signed-in one they share with a Fleet (it keeps its share, now with this sign-in's
+        # tokens). Never one from a Fleet grant, which is someone else's sign-in, nor a pasted key they share: teammates
+        # may hold that key, so its share stays on it (a holder who leaves still asks for a replace) and this comes in next
+        # to it, until the owner stops that share and shares this one.
         account = next((a for a in config.get('accounts', []) if a.get('service') == 'stripe' and not received(a)
-                        and str(a.get('stripe_account', '')).lower() == key), None)
+                        and not (a.get('shared') and lasts(a)) and str(a.get('stripe_account', '')).lower() == key), None)
         if account is None:
             account = new_account(config, 'stripe', ui=AnswersUI({'part of your life': 'work', 'company': 'work'}))
             account['boundary'] = account.get('boundary') or 'work'

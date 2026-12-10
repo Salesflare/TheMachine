@@ -224,10 +224,10 @@ class Source:
             try:
                 found = str(self.get('v1/account').get('id') or '')
             except self.helpers.SourceError as error:
-                if error.status != 403 or self.account.get('transport') == 'api' and not received(self.account):
+                if error.status != 403 or (self.account.get('transport') or 'api') == 'api' and not received(self.account):
                     raise
                 # an app's token without account access: the broker or the Fleet grant named the account. The owner's own
-                # pasted key, also one they share with a Fleet, must read it.
+                # pasted key (no transport is 'api'), also one they share with a Fleet, must read it.
                 found = ''
             if found and found.lower() != _key(self.account):
                 raise self.helpers.SourceError('account_identity_mismatch')
