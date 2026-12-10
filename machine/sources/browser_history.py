@@ -626,8 +626,11 @@ def _clear_reach(db, account_id, device, entry, cap_ms):
     # since sent (kept past its token: maybe this same browser paired again, which can't be told safely): the clear is
     # partial while one of those still stands after its time
     partial = bool(db.execute(
-        'SELECT 1 FROM browser_ahead a JOIN events e ON e.account_id=a.account_id AND e.source_id=a.source_id AND e.deleted=0 '
-        'WHERE a.account_id=? AND a.device<>? AND a.at_ms>? AND a.at_ms<=? LIMIT 1',
+        # (stored, or still waiting in the inbox to be)
+        'SELECT 1 FROM browser_ahead a WHERE a.account_id=? AND a.device<>? AND a.at_ms>? AND a.at_ms<=? AND (EXISTS(SELECT 1 '
+        'FROM events e WHERE e.account_id=a.account_id AND e.source_id=a.source_id AND e.deleted=0) OR EXISTS(SELECT 1 '
+        "FROM browser_inbox i WHERE i.account_id=a.account_id AND i.device=a.device AND i.kind='visit' "
+        "AND json_extract(i.payload,'$.at_ms')=a.at_ms)) LIMIT 1",
         (account_id, device, entry['at_ms'], cap_ms)).fetchone())
     since = _since(db)
     for r in db.execute("SELECT occurred_at,first_seen_at,metadata FROM events WHERE account_id=? AND deleted=0 "
