@@ -1,4 +1,204 @@
 {
+ "2026-12-09": {
+  "added": [
+   {
+    "text": "The Inbox shows conversations beside the list on wide screens",
+    "refs": [
+     "o2635",
+     "o2664"
+    ]
+   },
+   {
+    "text": "Conversations open in chat-style reply windows, with email compose tools and phone-friendly navigation",
+    "refs": [
+     "o2611",
+     "o2655"
+    ]
+   },
+   {
+    "text": "Reply windows support file attachments, email forwarding and easier photo sharing on phones",
+    "refs": [
+     "o2660",
+     "o2694"
+    ]
+   },
+   {
+    "text": "Android can record meeting notes from the app, a meeting prompt, Quick Settings or a home-screen widget",
+    "refs": [
+     "o2625",
+     "o2630",
+     "o2634"
+    ]
+   },
+   {
+    "text": "Older Notion pages are added to searchable history",
+    "refs": [
+     "o2675"
+    ]
+   },
+   {
+    "text": "WhatsApp calls appear in the chat where they happened",
+    "refs": [
+     "o2665"
+    ]
+   },
+   {
+    "text": "Message reactions appear as badges on the messages they respond to",
+    "refs": [
+     "o2632"
+    ]
+   },
+   {
+    "text": "Connected AIs can manage to-dos, promises, routines and project descriptions, with Undo",
+    "refs": [
+     "o2670",
+     "o2673"
+    ]
+   },
+   {
+    "text": "Done in Go through, with D on a computer and Undo",
+    "refs": [
+     "o2677"
+    ]
+   },
+   {
+    "text": "Approve, pause or stop LinkedIn welcome sequences in Connections",
+    "refs": [
+     "o2645"
+    ]
+   },
+   {
+    "text": "Detail windows on phones slide in with Back navigation",
+    "refs": [
+     "o2657"
+    ]
+   },
+   {
+    "text": "Tap anywhere at the top of a conversation for its info",
+    "refs": [
+     "o2706"
+    ]
+   },
+   {
+    "text": "Record meetings on Linux without adding a bot to the call",
+    "refs": [
+     "o2629"
+    ]
+   }
+  ],
+  "improved": [
+   {
+    "text": "Google Tasks and Google Sheets and Slides edits are open to everyone on hosted Machines",
+    "refs": [
+     "o2654"
+    ]
+   },
+   {
+    "text": "The Inbox stays up to date and shows when channels were last checked",
+    "refs": [
+     "o2644"
+    ]
+   },
+   {
+    "text": "Inbox waiting lists now reflect replies or next steps actually owed",
+    "refs": [
+     "o2702"
+    ]
+   },
+   {
+    "text": "To-do runs search notes when they may contain the answer",
+    "refs": [
+     "o2671"
+    ]
+   },
+   {
+    "text": "New Slack and Outlook messages are checked sooner",
+    "refs": [
+     "o2619",
+     "o2626"
+    ]
+   },
+   {
+    "text": "Wear OS meeting recordings can be paused and resumed",
+    "refs": [
+     "o2627"
+    ]
+   },
+   {
+    "text": "Open in menus show the app's icon",
+    "refs": [
+     "o2661"
+    ]
+   }
+  ],
+  "fixed": [
+   {
+    "text": "Included AI shows monthly usage and reset timing, even after an unfinished model switch",
+    "refs": [
+     "o2707",
+     "o2705"
+    ]
+   },
+   {
+    "text": "Links to people, organizations and projects open directly, and Back returns to where you came from",
+    "refs": [
+     "o2701"
+    ]
+   },
+   {
+    "text": "Intercom conversations show the customer even when they never sent a message",
+    "refs": [
+     "o2696"
+    ]
+   },
+   {
+    "text": "The newest email stays aligned beneath the reply window header",
+    "refs": [
+     "o2699"
+    ]
+   },
+   {
+    "text": "Channel icons show #, and subjectless emails show the sender in the reply header",
+    "refs": [
+     "o2695"
+    ]
+   },
+   {
+    "text": "WhatsApp sync handles empty chat windows and unrelated posts without failing",
+    "refs": [
+     "o2658",
+     "o2652"
+    ]
+   },
+   {
+    "text": "Inbox opens correctly even before its parts finish loading",
+    "refs": [
+     "o2653"
+    ]
+   },
+   {
+    "text": "Resizing a phone window no longer jumps the page to the wrong position",
+    "refs": [
+     "o2648"
+    ]
+   },
+   {
+    "text": "Permanently deleting a person also removes their LinkedIn send details",
+    "refs": [
+     "o2647"
+    ]
+   },
+   {
+    "text": "Intercom asks you to reconnect when contact access is denied",
+    "refs": [
+     "o2700"
+    ]
+   }
+  ],
+  "cloud": true,
+  "last": "9ec7eafe3981bcb687a4923da97b803949b2acac",
+  "release": "release-20261210-0403"
+ },
  "2026-12-08": {
   "added": [
    {
@@ -139,7 +339,7 @@
   ],
   "cloud": true,
   "last": "f7035559ffb2b9d3bc71093029279d3aff737bed",
-  "release": null
+  "release": "release-20261209-0444"
  },
  "2026-12-07": {
   "added": [
