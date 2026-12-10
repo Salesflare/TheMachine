@@ -13,7 +13,7 @@ Pulsa **Enviar más tarde**, junto a **Enviar ahora**, y elige una hora. Se envi
 
 ## Recuperar un correo o mensaje enviado
 
-No es posible una vez enviado. No se envía nada sin tu aprobación, así que léelo primero en **Revisar y enviar**. Aun así, puedes detener algunos envíos: pulsa **Cancelar** en los que [se envían más tarde](send-later.md); en [Hablar en vivo](talk-live.md), aparece **Deshacer** durante unos segundos después de que apruebes el envío; y **Dejar de enviar** detiene el resto de una serie de [seguimientos](follow-ups.md).
+No es posible una vez enviado. No se envía nada sin tu aprobación, así que léelo primero en **Revisar y enviar**. Aun así, puedes detener algunos envíos: pulsa **Cancelar** en los que [se envían más tarde](send-later.md); en [Hablar en directo](talk-live.md), aparece **Deshacer** durante unos segundos después de que apruebes el envío; y **Dejar de enviar** detiene el resto de una serie de [seguimientos](follow-ups.md).
 
 ## Dónde está un borrador
 
