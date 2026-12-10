@@ -1,10 +1,11 @@
 // Product choices on an ordinary prepared to-do, and the checkout tab shared with Reorders. A pick's checkout stays on
-// its row (shopPicked, this page only) so the owner can go back to it.
+// its row (shopPicked, this page only) so the owner can go back to it. The status line says what to do (its needs), so
+// no body under it, and no Read result (todos-shop.css): the result is only that line.
 const shopPicked={};
-function buyBox(s,a,section){
+function buyBox(s,a){
  const money=p=>new Intl.NumberFormat(DL,{style:'currency',currency:p.currency}).format(
   p.amount*p.quantity/(['JPY','KRW'].includes(p.currency)?1:100)),got=shopPicked[s.id+a.revision];
- return html`${cardBody(s,section)}<ul class="shop-picks">${a.items.map((p,i)=>html`<li>
+ return html`<ul class="shop-picks">${a.items.map((p,i)=>html`<li>
   <img src="${p.image}" width="52" height="52" alt="" referrerpolicy="no-referrer">
   <div><b translate="no">${p.title}</b><small translate="no">${p.store}${p.details?' · '+p.details:''}</small>
   <span>${money(p)}${p.quantity>1?' · '+t('Quantity: {}',p.quantity):''}</span></div>

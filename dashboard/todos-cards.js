@@ -423,7 +423,7 @@ function cardActions(s,choices,smartButtons,unmerge,hint,smart){const skill=skil
  // done on a ready one without a draft (with one, at the row's end: tail)
  const draft=smart.some(a=>DRAFT_KINDS.includes(a.kind)),ready=s.status==='prepared'&&!answered&&!ask&&!mine&&!withTeammate(s);
  const review=s.status==='prepared'||(s.status==='pending'&&!mine)||!!agentAsk(s);
- const shown=x=>/^send-/.test(x[0])||x[0]==='snooze'&&!made||x[0]==='change'&&review||x[0]==='complete'&&(ready&&(!draft||made)||ask&&!askBlocked(s)||!!ownFix(s)||shStopped(s));
+ const shown=x=>/^send-/.test(x[0])||x[0]==='snooze'&&!made||x[0]==='change'&&review||x[0]==='complete'&&(ready&&(!draft||made)||ask&&!askBlocked(s)||s.reorder||!!ownFix(s)||shStopped(s));
  const plain=others.filter(x=>!handing(x)&&x[0]!=='reject'&&x[0]!=='takeback');
  // Mark done not in sight (also one behind another lead): twice, at the row's end and atop the …, one of them shown (the CSS and actionsSize)
  const isDone=f=>/choice="complete"/.test(f?.(ID)),tail=!isDone(leads[0])&&all.find(x=>x[0]==='complete'&&(isPrimary(x[0])||!shown(x))),both=tail&&!ask&&!withTeammate(s);
@@ -433,7 +433,7 @@ function cardActions(s,choices,smartButtons,unmerge,hint,smart){const skill=skil
  const two=(leads[0]?1:0)+plain.filter(shown).length>2||useAsk(s);
  const fold=String(items)&&plain.find(x=>x[0]==='snooze'&&shown(x));
  const menu=String(items)?html`<details class="more-actions"><summary aria-label="${t('More actions')}" title="${t('More actions')}">${DOTS}</summary><div class="more-menu" role="group" aria-label="${t('More actions')}">${fold?btn(fold,html` data-row-fold-menu`):''}${items}${sub}</div></details>`:'';
- return html`<div class="actions${two?html` two-rows`:''}">${leads[0]?leads[0](ID):''}${plain.filter(shown).sort((a,b)=>made?(a[0]==='complete'?-1:b[0]==='complete'?1:0):(b[0]==='change')-(a[0]==='change')).map(x=>btn(x,x===fold?html` data-row-fold`:''))}${both?btn(tail,html` data-row-fold="d"`,mmClass):''}${menu}${plain.filter(x=>!shown(x)&&x[0]==='change').map(x=>btn(x,html` hidden`))}</div>${copy&&!skill?html`<p class="copy-why">${COPY_WHY}</p>`:''}`}
+ return html`<div class="actions${two?html` two-rows`:''}">${leads[0]?leads[0](ID):''}${plain.filter(shown).sort((a,b)=>made||s.reorder?(a[0]==='complete'?-1:b[0]==='complete'?1:0):(b[0]==='change')-(a[0]==='change')).map(x=>btn(x,x===fold?html` data-row-fold`:''))}${both?btn(tail,html` data-row-fold="d"`,mmClass):''}${menu}${plain.filter(x=>!shown(x)&&x[0]==='change').map(x=>btn(x,html` hidden`))}</div>${copy&&!skill?html`<p class="copy-why">${COPY_WHY}</p>`:''}`}
 // A line that runs out of room (a long label in another language, a narrow card) hands its Snooze to the … (it tops the
 // menu there) instead of wrapping onto another line (under a lead, the second line; without one, the only one); Ask for changes stays in sight. Measured per row, always
 // with Snooze in it (no paint in between), so a row folds only when it really doesn't fit and never flips back and forth.

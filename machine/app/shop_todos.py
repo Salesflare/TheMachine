@@ -114,8 +114,9 @@ def shortlist(db, args):
     if any(not 1 <= n <= len(found) for n in picks):
         raise ValueError('Choose only candidate numbers returned by this Shop search')
     items = [{k: v for k, v in found[n - 1].items() if k != 'description'} for n in picks]
-    return {**args, 'body': i18n.t('Review the final price and delivery at checkout.'), 'outcome': 'needs_you',
-            'needs': i18n.t('Choose a product')}, {'kind': 'shop', 'label': 'Choose a product', 'revision': run, 'items': items}
+    # the card's one line is its needs (the dashboard shows the products, no body); the body is for elsewhere
+    return {**args, 'body': i18n.t('Products from Shop to choose from.'), 'outcome': 'needs_you',
+            'needs': i18n.t('Pick one; you review the price at checkout')},{'kind': 'shop', 'label': 'Choose a product', 'revision': run, 'items': items}
 
 
 class ShopTodosApp:

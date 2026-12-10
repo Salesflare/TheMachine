@@ -16,9 +16,9 @@ const card={id:'fixture-reorder',title:'Running low on House Blend?',body:'House
  store:'beans.example',store_name:'Bean Collective',price_text:'$24.50',last_text:'Nov 11, 2026',qty:1,usual:28,
  way:{kind:'open',url:'https://beans.example/products/house-blend-1kg'}}};
 const handoff='/fixture-checkout?key=fixture';
-const ink={id:'fixture-ink',title:'Replace the desk printer cartridge',body:'Review the final price and delivery at checkout.',
+const ink={id:'fixture-ink',title:'Replace the desk printer cartridge',body:'Products from Shop to choose from.',
  status:'prepared',scope:'personal',area:'personal',created_at:stamp,event_ids:[],
- outcome:JSON.stringify({state:'needs_you',needs:'Choose a product'}),next_actions:[{kind:'shop',revision:'fixture',items:[
+ outcome:JSON.stringify({state:'needs_you',needs:'Pick one; you review the price at checkout'}),next_actions:[{kind:'shop',revision:'fixture',items:[
   {title:'Black Ink',store:'Supply Store',amount:2599,currency:'CAD',quantity:1,details:'Color: Black',image:'https://cdn.shopify.com/fixture/ink.svg'},
   {title:'Black Ink XL',store:'Paper Store',amount:3099,currency:'CAD',quantity:1,details:'Color: Black',image:'https://cdn.shopify.com/fixture/ink-xl.svg'},
  ]}]};
@@ -75,6 +75,9 @@ else {
    // one row of buttons, one lead: the checkout
    assert.equal(await todo.locator('.actions').count(),1);
    assert.deepEqual(await todo.locator('.actions .primary').evaluateAll(b=>b.map(x=>x.textContent)),['Check out at the store ↗']);
+   // Mark done before Snooze, as on every other to-do
+   assert.deepEqual(await todo.locator('.actions>button:visible').evaluateAll(b=>b.map(x=>x.textContent.trim())),
+    ['Check out at the store ↗','Mark done','Snooze']);
    await shot(todo,'reorder');
    const [tab]=await Promise.all([context.waitForEvent('page'),button.click()]);
    await tab.waitForURL(base+handoff);
@@ -89,6 +92,9 @@ else {
    assert.equal(await products.getByText('Review and send',{exact:true}).count(),0);
    assert.equal(await products.locator('button[data-shop-pick]').count(),2);
    assert.equal(await products.locator('.primary').count(),0);
+   // one line says what to do; the body and Read result would only repeat it
+   assert.match(await products.innerText(),/Pick one; you review the price at checkout\./);
+   assert.doesNotMatch(await products.innerText(),/Products from Shop|Read result/);
    const empty=page.locator('#task-'+noMatch.id);
    await empty.getByText(noMatch.body,{exact:true}).waitFor();
    assert.equal(await empty.locator('.shop-picks').count(),0);

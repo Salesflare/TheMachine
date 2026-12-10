@@ -1,6 +1,8 @@
 /*@lazy*/
-.shop-picks{list-style:none;margin:12px 0 0;padding:0}
+.shop-picks{list-style:none;margin:0;padding:0}
 .shop-picks li{display:flex;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--c-line)}.shop-picks li:last-child{padding-bottom:0}
 .shop-picks img{flex:none;object-fit:contain;border-radius:6px;background:var(--c-bg)}
 .shop-picks li>div{flex:1;min-width:0;overflow-wrap:anywhere}.shop-picks small{display:block;color:var(--c-text-2)}
 .shop-picks li>:last-child{flex:none}.shop-picks a{line-height:inherit}
+/* its result is the status line above the products: Read result would only repeat it (todos-shop.js) */
+.todo:has(.shop-picks) [data-result="read"]{display:none}
