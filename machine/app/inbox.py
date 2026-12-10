@@ -9,7 +9,9 @@ own reason for no to-do (analyses.whys, review_whys), kept with each review for 
 Waiting on me and Waiting on them go by what the review judged, never by who wrote last (waits): a thread waits on them
 when an open to-do on it waits on someone else (Waiting on others, machine.cards.waits_on_others) or someone there
 promised the owner something still open; it waits on the owner when an open to-do on it is theirs to do (For you, or
-Later) or they promised something there still open. A message no check has read yet waits on nobody.
+Later) or they promised something there still open. A message no check has read yet waits on nobody. The two only
+filter: a row there is All's row, its newest message and the To-do line under it when a to-do came of it. They read
+only the threads an open to-do or promise is on (_candidates), never every message.
 
 Paged by the newest message's time: each account's messages are walked newest first by its (account_id, occurred_at)
 index, a few at a time, and merged, until a page has PAGE matching threads and one more shows there is a next page
@@ -83,12 +85,15 @@ def cursor_of(text):
     return at, int(event_id)
 
 
+COLUMNS = 'id,account_id,kind,occurred_at,title,metadata,history,analyzed_version,version'
+
+
 def _walk(db, account_id, kinds, before):
     """One account's conversation messages, newest first, from before (occurred_at, id) on, CHUNK at a time."""
     marks = ','.join('?' * len(kinds))
     while True:
         where, args = ('', []) if before is None else (' AND (occurred_at,id)<(?,?)', list(before))
-        rows = db.execute(f'SELECT id,account_id,kind,occurred_at,title,metadata,history,analyzed_version,version FROM events '
+        rows = db.execute(f'SELECT {COLUMNS} FROM events '
                           f'WHERE account_id=? AND deleted=0 AND kind IN ({marks}){where} ORDER BY occurred_at DESC,id DESC LIMIT ?',
                           (account_id, *kinds, *args, CHUNK)).fetchall()
         yield from rows
@@ -141,6 +146,22 @@ THREAD_QUERIES = {(key, order): "SELECT id,kind,title,metadata FROM events WHERE
                   "AND kind IN (SELECT value FROM json_each(?)) AND (occurred_at,id)>=(?,?) "
                   "ORDER BY occurred_at " + order + ",id " + order + " LIMIT ?"
                   for key, sql in THREAD_SQL.items() for order in ('ASC', 'DESC')}
+# A filter's messages: only those of a thread an open to-do or promise has a message of (_open_threads), each found by
+# its thread key's index (or by the open message's own id), newest first, never a pass over every conversation message.
+# Without it Waiting on me / on them walked the owner's whole history to fill a page (or to show there is no next one)
+CANDIDATES = ' UNION '.join(
+    [f'SELECT {COLUMNS} FROM events WHERE {sql} IN (SELECT value FROM json_each(:values)) AND {{where}}' for sql in THREAD_SQL.values()]
+    + [f'SELECT {COLUMNS} FROM events WHERE id IN (SELECT value FROM json_each(:ids)) AND {{where}}']).format(
+    where='deleted=0 AND account_id IN (SELECT value FROM json_each(:accounts)) AND kind IN (SELECT value FROM json_each(:kinds))'
+          ' AND (:at IS NULL OR (occurred_at,id)<(:at,:id))') + ' ORDER BY occurred_at DESC,id DESC'
+
+
+def _candidates(db, account_ids, kinds, before, ids, raw):
+    """The messages of the threads a filter can show (raw: those threads' key values; ids: the open to-dos' and
+    promises' own messages), newest first from before (occurred_at, id) on: the walk's rows that _may lets through."""
+    at, event_id = before or (None, 0)
+    return db.execute(CANDIDATES, {'values': json.dumps(raw), 'ids': json.dumps(sorted(ids)), 'accounts': json.dumps(account_ids),
+                                   'kinds': json.dumps(kinds), 'at': at, 'id': event_id})
 
 
 def _thread_query(db, row, field, since=('', 0), order='DESC'):
@@ -178,8 +199,8 @@ def _thread_ids(db, row, meta):
 
 
 def _todos(db, ids):
-    """The to-dos with one of these messages as evidence: [(id, title, status, its event ids, who it waits on (_side),
-    the step it waits on (_waiting_on))], newest first."""
+    """The to-dos with one of these messages as evidence: [(id, title, status, its event ids, who it waits on (_side))],
+    newest first."""
     keys = list_refs.keys(db, 'suggestions', 'event_ids', ids)
     if keys is None:  # a database without the side tables: the lists themselves
         found = db.execute('SELECT DISTINCT s.id FROM suggestions s, json_each(s.event_ids) j WHERE j.value IN (SELECT value FROM json_each(?))',
@@ -194,17 +215,8 @@ def _todos(db, ids):
             events = {int(i) for i in json.loads(r['event_ids'] or '[]') if str(i).isdigit()}
         except (TypeError, ValueError):
             events = set()
-        out.append((r['id'], r['title'], r['status'], events, _side(r), _waiting_on(r)))
+        out.append((r['id'], r['title'], r['status'], events, _side(r)))
     return out
-
-
-def _waiting_on(todo):
-    """A waiting to-do's step and who it waits on, as its status line says it ("Sam to send the signed form"), or ''."""
-    try:
-        outcome = json.loads(todo['outcome'] or '{}')
-    except (TypeError, ValueError):
-        return ''
-    return ' '.join(str(outcome.get('waiting_on') or '').split()) if isinstance(outcome, dict) else ''
 
 
 TODO_COLUMNS = 'id,title,status,event_ids,outcome,handled_hint,resume_status'
@@ -223,41 +235,10 @@ def _side(todo):
 
 
 def _promised(db, ids):
-    """What is owed in these messages, by side: {'them': (who, what) of an open promise someone made the owner, 'me':
-    one of the owner's own}, the newest of each (the review's promises; one made into a to-do goes by that to-do)."""
-    found = {}
-    for r in db.execute("SELECT direction,who,what FROM promises WHERE status='open' AND event_id IN (SELECT value FROM json_each(?)) "
-                        "ORDER BY created_at DESC", (json.dumps(ids),)):
-        found.setdefault('them' if r['direction'] == 'theirs' else 'me', (r['who'], r['what']))
-    return found
-
-
-def _owed(todos, promised):
-    """The line a filter's row shows in place of the newest message: what is owed, by side. A to-do leads (the newest
-    open one on that side): waiting on them, the step and who it waits on ("Sam to send the signed form"), else its
-    title; the owner's, its title. Else the promise: {'by': its maker's first name, 'what'}; the owner's, by ''.
-    'mine' says the dashboard puts "You:" in front; 'ask', "answer" (_step); 'todo' names the to-do it came from (its row then skips the To-do line)."""
-    out = {}
-    for t in todos:
-        if t[4] and t[4] not in out:
-            out[t[4]] = {'what': t[1], 'mine': True, 'todo': t[0]} if t[4] == 'me' else {'what': t[5] or t[1], 'todo': t[0]}
-    for side, (who, what) in promised.items():
-        if side not in out:
-            first = ' '.join(str(who or '').split()[:1])
-            out[side] = {'what': what, 'mine': True} if side == 'me' else {'what': what, **({'by': first} if first else {})}
-    return {side: _step(o) for side, o in out.items()}
-
-
-def _step(owed):
-    """A step, never a bare question: a title asking something ("Who picks up the kids?") is owed as its answer, so
-    'ask' tells the dashboard to put "answer" in front, and the question mark goes. Behind "You:" or a name, a title's
-    capital reads lowercase ("You: send the deck"); an acronym ("API") stays."""
-    what = ' '.join(str(owed['what'] or '').split())
-    ask = what.endswith('?')
-    what = what.rstrip('?').rstrip() if ask else what
-    if (owed.get('mine') or owed.get('by')) and what[:1].isupper() and what[1:2].islower():
-        what = what[0].lower() + what[1:]
-    return {**owed, 'what': what, **({'ask': True} if ask else {})}
+    """Who is owed something in these messages: 'them' for an open promise someone made the owner, 'me' for one of
+    the owner's own (the review's promises)."""
+    return {'them' if r[0] == 'theirs' else 'me' for r in db.execute(
+        "SELECT DISTINCT direction FROM promises WHERE status='open' AND event_id IN (SELECT value FROM json_each(?))", (json.dumps(ids),))}
 
 
 def _why(db, event_id):
@@ -294,12 +275,12 @@ def outcome(db, row, meta, mine, ids, current):
     - answered: the owner wrote last;
     - unchecked: not read by a check (older history, or still waiting for one);
     - none: a check read it and made no to-do, with its reason when it gave one worth showing.
-    waits: who the thread waits on, 'me' and/or 'them' (the module's rule), left out when nobody; owed: what is owed
-    on each of those sides (_owed)."""
+    waits: who the thread waits on, 'me' and/or 'them' (the module's rule: an open to-do on that side, or an open
+    promise), left out when nobody. Only Waiting on me / on them go by it: their rows are All's rows, the same words."""
     todos = _todos(db, ids)
-    owed = _owed(todos, _promised(db, ids))
-    found = _state(db, row, mine, todos, set(owed), current)
-    return {**found, 'waits': sorted(owed), 'owed': owed} if owed else found
+    waits = {t[4] for t in todos if t[4]} | _promised(db, ids)
+    found = _state(db, row, mine, todos, waits, current)
+    return {**found, 'waits': sorted(waits)} if waits else found
 
 
 def _state(db, row, mine, todos, waits, current):
@@ -348,11 +329,17 @@ def page(db, accounts, own, slack_ids=(), cursor='', show='all', channel='', are
     before = cursor_of(cursor)
     picked = [a for a in accounts if not area or suggestion_scope([a['id']], accounts) == area]
     kinds = [k for k in KINDS if not channel or channel_of(k) == channel]
-    may = _may(show, db)
     intercom_ids = intercom_admin_ids(accounts)  # the owner's own Intercom admin: a conversation they wrote last in is theirs
-    walks = [_walk(db, a['id'], kinds, before) for a in picked] if kinds else []
+    if show == 'all':
+        may = None
+        walks = [_walk(db, a['id'], kinds, before) for a in picked] if kinds else []
+        rows = heapq.merge(*walks, key=lambda r: (r['occurred_at'], r['id']), reverse=True)
+    else:  # a filter reads only the threads it can show (_candidates), _may still checks each
+        ids, values, raw = _open_threads(db)
+        may = _may(ids, values)
+        rows = _candidates(db, [a['id'] for a in picked], kinds, before, ids, raw) if kinds and picked else ()
     items, seen = [], set()
-    for row in heapq.merge(*walks, key=lambda r: (r['occurred_at'], r['id']), reverse=True):
+    for row in rows:
         meta = _meta(row)
         key = check_now._thread_key(row['account_id'], row['kind'], meta, row['id'])
         # a thread's row is its newest message a person wrote: an automated one after it (a notification on the
@@ -369,10 +356,8 @@ def page(db, accounts, own, slack_ids=(), cursor='', show='all', channel='', are
         # the thread's own short name: the wide Inbox keeps it marked as its newest message changes
         found = {**outcome(db, row, meta, mine, _thread_ids(db, row, meta), current),
                  'thread': hashlib.sha256(repr(key).encode()).hexdigest()[:12]}
-        if show == 'all' or show in found.get('waits', ()):
-            # a filter's row says what is owed on its side, in place of the newest message; All keeps the message
-            owed = found.pop('owed', {})
-            items.append((row, meta, mine, {**found, **({'owed': owed[show]} if show in owed else {})}))
+        if show == 'all' or show in found.get('waits', ()):  # a filter only leaves rows out: each row reads as in All
+            items.append((row, meta, mine, found))
             if len(items) > PAGE:  # one more than a page: there is a next page, and it starts after this page's last row
                 break
     more = len(items) > PAGE
@@ -381,14 +366,9 @@ def page(db, accounts, own, slack_ids=(), cursor='', show='all', channel='', are
             **({} if before else {'channels': channels(accounts)})}
 
 
-def _may(show, db):
-    """What a row alone tells about a filter, before any lookup: None for all; for Waiting on me or on them, its
-    thread is one an open to-do or promise has a message of. Never narrower than the filter itself: outcome's waits
-    still decides."""
-    if show == 'all':
-        return None
-    ids, values = _open_threads(db)
-
+def _may(ids, values):
+    """What a row alone tells about Waiting on me or on them, before any lookup: its thread is one an open to-do or
+    promise has a message of. Never narrower than the filter itself: outcome's waits still decides."""
     def may(row, meta):
         field = check_now.thread_field(row['kind'], meta)
         return str(field[1]) in values if field else row['id'] in ids
@@ -396,20 +376,21 @@ def _may(show, db):
 
 
 def _open_threads(db):
-    """The open to-dos' and promises' messages: (their ids, every thread key value they have). A row whose thread
-    value is none of these has no open to-do or promise on its thread (_thread_ids only finds messages with the row's
-    own value)."""
+    """The open to-dos' and promises' messages: (their ids, every thread key value they have as text, the same values
+    as stored, for the index lookup). A row whose thread value is none of these has no open to-do or promise on its
+    thread (_thread_ids only finds messages with the row's own value)."""
     ids = {r[0] for r in db.execute("SELECT event_id FROM promises WHERE status='open'")}
     for (text,) in db.execute('SELECT event_ids FROM suggestions WHERE status IN (SELECT value FROM json_each(?))', (json.dumps(todo_states.OPEN),)):
         try:
             ids |= {int(i) for i in json.loads(text or '[]') if str(i).isdigit()}
         except (TypeError, ValueError):
             continue
-    values = set()
+    raw = []
     for r in db.execute('SELECT metadata FROM events WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(sorted(ids)),)):
         meta = _meta(r)
-        values |= {str(meta[k]) for k in THREAD_SQL if meta.get(k)}
-    return ids, values
+        raw += [meta[k] for k in THREAD_SQL if meta.get(k) and isinstance(meta[k], (str, int))]
+    raw = list(dict.fromkeys(raw))
+    return ids, {str(v) for v in raw}, raw
 
 
 def unnamed(what, who):
