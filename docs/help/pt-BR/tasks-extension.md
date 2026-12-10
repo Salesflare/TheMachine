@@ -24,7 +24,7 @@ A extensão funciona com os apps de tarefas que você conectou: [Todoist](todois
 
 Somente os IDs das tarefas nessas páginas e o endereço da tarefa aberta. Nunca o título, as notas nem qualquer outra informação da página. Os IDs são enviados apenas para sua Machine, e a extensão guarda apenas a informação de qual Machine está conectada.
 
-É uma extensão separada do [Histórico do navegador](browser.md) e não pede acesso ao seu histórico.
+É uma extensão separada do [Histórico de navegação](browser.md) e não pede acesso ao seu histórico.
 
 ## Conectar
 

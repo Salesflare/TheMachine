@@ -24,7 +24,7 @@ Funziona con le app per attività che hai collegato: [Todoist](todoist.md), [Mic
 
 Legge solo gli ID delle attività su queste pagine e l’indirizzo dell’attività che hai aperta. Non legge mai il titolo o le note di un’attività, né altri contenuti della pagina. Invia gli ID solo alla tua Machine e conserva solo l’informazione sulla Machine a cui è collegata.
 
-È un’estensione separata da [Cronologia del browser](browser.md) e non richiede accesso alla cronologia.
+È un’estensione separata da [Cronologia di navigazione](browser.md) e non richiede accesso alla cronologia.
 
 ## Collegala
 
