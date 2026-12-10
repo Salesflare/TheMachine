@@ -44,6 +44,7 @@ function replyAttach(d,chat,box,go){const s=sendDraft,most=SOURCE_KINDS.sends[s.
  s.carries=()=>one&&files.length>0||!!s.forward;
  s.attach=()=>{if(busy()||s.forward&&!got)throw Error(t('Wait for the files to upload.'));const up=files.filter(f=>!f.orig).map(f=>f.id);
   return {...up.length?{draft:key,files:up}:{},...s.forward?{forward:true,keep:files.filter(f=>f.orig).map(f=>f.orig)}:{}}};
+ s.sent=()=>{files=[];draw()};
  const hold=on=>{for(const b of [go,$('#send-confirm'),$('#send-later')])b.disabled=on};
  s.forwardTo=async()=>{if(s.forward)return;s.forward=true;hold(true);s.key+='|fwd';lazyRun('kept',()=>{const e=ktGet(s.key);e?.v&&!rich.textContent.trim()&&mailLoad(e.v.b,false)});
   const p=s.sendTo(),head=$('#send-head'),subj=String(s.subject||'').replace(/^(\s*(re|fwd?|aw|sv)\s*:\s*)+/i,'');

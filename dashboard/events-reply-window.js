@@ -4,8 +4,9 @@
 // 'replyctx', events-reply-context.js). Draft it for me fills the box
 // with a draft to change (one small turn). Nothing goes out until Send: that keeps exactly what the window shows as a
 // draft (message_reply_send) and sends that revision (sendConfirmed, Store.confirm_action), so it goes out, shows in
-// Activity and settles like any sent draft. When that confirm doesn't go through, the reply waits in a to-do of its
-// own; no to-do is made otherwise. A lazy part (dashboard_parts.LAZY 'replywin', with events-reply.js): the viewer's Reply
+// Activity and settles like any sent draft. The window stays open after Send, what went at its bottom
+// (events-reply-sent.js); Send later and a forward close it, and when their confirm doesn't go through the reply waits
+// in a to-do of its own. A lazy part (dashboard_parts.LAZY 'replywin', with events-reply.js): the viewer's Reply
 // and the Inbox's open it.
 // All of it is here first: it shows as it stays (events-reply-chat.js). Only the latest open shows (tapped again while
 // the Machine was slow, each would open over the last); fail: where why goes instead (the Inbox's right, inbox-wait.js).
@@ -24,13 +25,11 @@ async function openReply(id,fail){const n=++replyAt;let r;try{[r]=await Promise.
  // Draft it for me, only while this window is open; then the conversation over the box, the box focused only where
  // there's a keyboard: a phone's opens when they tap it, as a chat app's
  replyAsk(d,id,mail);
- d.showModal();editSend(matchMedia('(pointer:fine)').matches);lazyRun('replyctx',()=>replyContext(id))}
+ d.showModal();editSend(matchMedia('(pointer:fine)').matches);lazyRun('replyctx',()=>replyContext(id));lazyPart('replysent').catch(()=>{})}  // here by Send (which asks again)
 // Send: what the window shows, kept as the reply's draft, then that exact revision confirmed
 async function replySend(b,later){const d=sendDraft,mail=d.kind==='email',subject=mail?$('#send-subject').value.trim():'',body=mail?mailOut(d.body):$('#send-body').value.trim();
  if(body==null){b.disabled=false;return}
  const miss=mail&&!subject?t('Add a subject first.'):!body.trim()&&!d.carries?.()?t('Write the message first.'):'';
  if(miss){$('#send-error').textContent=miss;b.disabled=false;return}
- const r=await sharePost('message_reply_send',{event:d.event,subject,body,...d.sendTo?.(),...d.attach?.()});self.keptGone?.();
- try{await sendConfirmed(r.suggestion_id,r.revision,d.kind,{later,...(r.from_options?.length>1?{sender:d.from}:{})})}
- catch(e){errCaught(e);$('#send-dialog').close();toastOpen(t('Not sent. The reply waits in a to-do.'),r.suggestion_id);await refresh();return}
- await sendDone(later,t('Sending your reply…'))}
+ // kept and confirmed there (events-reply-sent.js): the window stays open, what went at the bottom of it
+ await lazyPart('replysent');await replySent({event:d.event,subject,body,...d.sendTo?.(),...d.attach?.()},b,later)}

@@ -40,7 +40,7 @@ from machine.config import LOG
 from machine.owner_error import OwnerError
 from machine.prompts import bias, message_reply as reply_prompt
 from machine.sources.slack import slack_named
-from machine.store import message_view
+from machine.store import message_view, sent_echo
 from machine.store.voices import EVENT_CHANNELS, voice_lines
 from machine.text import shown_body
 from models import has_model
@@ -129,7 +129,16 @@ def readable(config, files):
 
 
 class MessageReplyApp:
-    ACTIONS = {'message_reply': 'message_reply_action', 'message_reply_send': 'message_reply_send_action', 'message_info': 'message_info_action'}
+    ACTIONS = {'message_reply': 'message_reply_action', 'message_reply_send': 'message_reply_send_action', 'message_info': 'message_info_action',
+               'message_reply_status': 'message_reply_status_action'}
+
+    def message_reply_status_action(self, name, args, owner_dashboard=False):
+        """Where a reply the window sent is ({'state': 'sending' | 'sent' | 'not_sent', 'at', 'error'}): its bubble's
+        Sending…, then its time, or Not sent · Retry (dashboard/events-reply-sent.js)."""
+        if not owner_dashboard:
+            raise OwnerError(i18n.t('Only the owner replies, from the dashboard'))
+        with self.store.connect() as db:
+            return sent_echo.status(db, str(args.get('suggestion_id') or '')[:64])
 
     def message_reply_target(self, args):
         """(event id, its view, its reply target) for a message Reply is offered on (Store.event_views), else OwnerError."""
