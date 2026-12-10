@@ -35,6 +35,6 @@ Contacten en to-do's worden ook als spreadsheets (CSV) meegeleverd. Bovenaan sta
 
 ## Wat er niet in staat
 
-Wachtwoorden, sleutels en logins worden nooit meegenomen. Ook gegevens, instellingen en foto's van teamgenoten blijven buiten de export. Bekijk [Verplaatsen naar een andere computer](moving.md) als je je hele Machine wilt overzetten.
+Wachtwoorden, sleutels en logins worden nooit meegenomen. Ook gegevens, instellingen en foto's van teamgenoten blijven buiten de export. Bekijk [Overzetten naar een andere computer](moving.md) als je je hele Machine wilt overzetten.
 
 Voor ontwikkelaars: [de bestandsindeling](https://github.com/Salesflare/TheMachine/blob/main/docs/knowledge-export.md).

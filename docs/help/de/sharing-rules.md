@@ -25,7 +25,7 @@ Regeln lassen sich nur im Dashboard ändern, niemals über eine Nachricht. Nach 
 
 In einer Standard Work Fleet gibt es bei den Themen, wer jemanden kennt, Besprechungskontext und Zuständigkeit für gemeinsam genutzte E-Mails nur **Immer** und **Nie**. **Immer** antwortet nur mit Informationen, die der [Team Graph](team-graph.md) bereits mit deinem Team teilt, und nennt nur Personen, die darin geteilt werden. Eine als **Erst mich fragen** gespeicherte Regel gilt wie **Immer**.
 
-Solange der Team Graph nichts teilt, bleiben **Erst mich fragen** auch bei den Themen, wer jemanden kennt, und Besprechungskontext aktiv. Das gilt ebenso für eine vorsichtige Fleet. Mehr dazu unter [Fleet](fleet.md#answered-by-itself-in-a-work-fleet).
+Solange der Team Graph nichts teilt, bleiben **Erst mich fragen** auch bei den Themen, wer jemanden kennt, und Besprechungskontext aktiv. Das gilt ebenso für eine vorsichtige Fleet. Mehr dazu unter [Fleets](fleet.md#answered-by-itself-in-a-work-fleet).
 
 ## Wenn jemand zum ersten Mal fragt
 

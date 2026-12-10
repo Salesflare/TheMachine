@@ -35,6 +35,6 @@ Kontakte und Aufgaben gibt es außerdem als Tabellen (CSV). Eine README-Datei ga
 
 ## Was nicht enthalten ist
 
-Passwörter, Schlüssel und Anmeldedaten sind nie enthalten. Auch die Daten, Einstellungen und Fotos deiner Teammitglieder bleiben außen vor. Wenn du deine gesamte Machine übertragen möchtest, lies den Artikel [Auf einen anderen Computer umziehen](moving.md).
+Passwörter, Schlüssel und Anmeldedaten sind nie enthalten. Auch die Daten, Einstellungen und Fotos deiner Teammitglieder bleiben außen vor. Wenn du deine gesamte Machine übertragen möchtest, lies den Artikel [Auf einen anderen Computer übertragen](moving.md).
 
 Für Entwickler: [das Dateiformat](https://github.com/Salesflare/TheMachine/blob/main/docs/knowledge-export.md).

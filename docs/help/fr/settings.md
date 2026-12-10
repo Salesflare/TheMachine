@@ -30,7 +30,7 @@ Un onglet sans contenu est masqué.
 - **Ouvrir le navigateur de la Machine ↗** : le navigateur que votre Machine utilise pour des sites comme LinkedIn.
 - **Règles Fleet** : voir [Règles de partage](sharing-rules.md).
 - **Exporter** :
-  - **Tout** : tout ce que votre Machine sait, dans un seul fichier chiffré, pour le transférer ou le conserver, et **Importer** pour en importer un. Voir [Passer sur un autre ordinateur](moving.md).
+  - **Tout** : tout ce que votre Machine sait, dans un seul fichier chiffré, pour le transférer ou le conserver, et **Importer** pour en importer un. Voir [Transférer vers un autre ordinateur](moving.md).
   - **Connaissances pour une autre IA** : ce que votre Machine a appris, dans des fichiers lisibles par toute IA. Voir [Connaissances pour une autre IA](knowledge-export.md).
 
 ## Version

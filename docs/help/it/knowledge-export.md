@@ -35,6 +35,6 @@ I contatti e le attività sono disponibili anche come fogli di calcolo (CSV). In
 
 ## Cosa non include
 
-Le password, le chiavi e i dati di accesso non vengono mai inclusi. Non vengono inclusi nemmeno i dati, le impostazioni e le foto dei tuoi compagni di team. Per spostare tutta la tua Machine, consulta [Passa a un altro computer](moving.md).
+Le password, le chiavi e i dati di accesso non vengono mai inclusi. Non vengono inclusi nemmeno i dati, le impostazioni e le foto dei tuoi compagni di team. Per spostare tutta la tua Machine, consulta [Sposta su un altro computer](moving.md).
 
 Per gli sviluppatori: [il formato dei file](https://github.com/Salesflare/TheMachine/blob/main/docs/knowledge-export.md).

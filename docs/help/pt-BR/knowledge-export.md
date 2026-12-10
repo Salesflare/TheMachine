@@ -35,6 +35,6 @@ Contatos e tarefas também vêm em planilhas (CSV). Um README no início explica
 
 ## O que fica de fora
 
-Senhas, chaves e dados de acesso nunca são incluídos. Os dados, as configurações e as fotos de colegas de equipe também ficam de fora. Para transferir sua Machine inteira, consulte [Mudar para outro computador](moving.md).
+Senhas, chaves e dados de acesso nunca são incluídos. Os dados, as configurações e as fotos de colegas de equipe também ficam de fora. Para transferir sua Machine inteira, consulte [Transferir para outro computador](moving.md).
 
 Para desenvolvedores: [o formato do arquivo](https://github.com/Salesflare/TheMachine/blob/main/docs/knowledge-export.md).

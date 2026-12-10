@@ -25,7 +25,7 @@ translated: 6e85b33dc1eaebf2
 
 在标准工作Fleet中，对于谁认识某人、会议背景以及由谁处理共享邮件，只能选择**始终**或**从不**。选择**始终**时，回答只会包含[Team Graph](team-graph.md)已与你的团队分享的信息，也只会提及已分享的人员。保存为**先问我**的规则会按**始终**处理。
 
-Team Graph尚未开始分享时，谁认识某人和会议背景也会保持为**先问我**；谨慎Fleet同样如此。请参阅[Fleet](fleet.md#answered-by-itself-in-a-work-fleet)。
+Team Graph尚未开始分享时，谁认识某人和会议背景也会保持为**先问我**；谨慎Fleet同样如此。请参阅[Fleets](fleet.md#answered-by-itself-in-a-work-fleet)。
 
 ## 第一次有人提问时
 
