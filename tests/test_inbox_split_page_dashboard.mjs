@@ -125,7 +125,8 @@ try{
  const sizes=shots||crops?[[1024,768,'light'],[1024,768,'dark'],[1440,900,'light'],[1440,900,'dark'],[2000,1080,'light'],[2000,1080,'dark'],[390,844,'light'],[390,844,'dark']]:[[1024,768,'dark'],[1440,900,'light'],[2000,1080,'dark'],[390,844,'light']];
  // INBOX_SIZES=1440,390 runs those widths only (a quick look while tuning)
  for(const [width,height,scheme] of sizes.filter(([w])=>!process.env.INBOX_SIZES||process.env.INBOX_SIZES.split(',').includes(String(w)))){
-  const context=await browser.newContext({viewport:{width,height},colorScheme:scheme,locale:'en-US',timezoneId:'UTC',deviceScaleFactor:+process.env.INBOX_ALIGN_DPR||3});
+  const context=await browser.newContext({viewport:{width,height},colorScheme:scheme,locale:'en-US',timezoneId:'UTC',deviceScaleFactor:+process.env.INBOX_ALIGN_DPR||3,
+   hasTouch:width<561});
   await context.clock.install({time:NOW});
   await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
   const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>m.type()==='error'&&logged.push(m.text()));
@@ -367,6 +368,36 @@ try{
    await page.waitForFunction(()=>{const d=document.querySelector('#send-dialog');return d.open&&!d.closest('#ib-pane')&&document.querySelector('#send-ctx')});
    await shot('page-phone-open');await page.waitForFunction(()=>!document.getAnimations().some(a=>a.playState==='running'));await audit('phone chat');
    await headLine('a phone chat');
+   // The whole header still opens info, but the browser must not tint the row (including its safe-area padding).
+   // Force :active without releasing a tap, which would navigate away before the screenshot.
+   {
+    await page.emulateMedia({reducedMotion:'reduce'});
+    const cdp=await context.newCDPSession(page),head=win.locator('.snooze-heading'),selector='#send-dialog .snooze-heading';
+    await cdp.send('DOM.enable');await cdp.send('CSS.enable');
+    const {root:{nodeId}}=await cdp.send('DOM.getDocument');
+    const active=async(s,on)=>{const {nodeId:id}=await cdp.send('DOM.querySelector',{nodeId,selector:selector+s});
+     await cdp.send('CSS.forcePseudoState',{nodeId:id,forcedPseudoClasses:on?['active']:[]})};
+    const colors=locator=>locator.evaluate(e=>{const s=getComputedStyle(e);return [s.backgroundColor,s.webkitTapHighlightColor]});
+    const idle=await colors(head),transparent='rgba(0, 0, 0, 0)';
+    const pressShot=name=>shots&&page.screenshot({path:`${shots}/header-${name}-${width}x${height}-${scheme}.png`,scale:'css'});
+    assert.equal(idle[1],transparent,'the whole header suppresses the native tap highlight');
+    await pressShot('idle');
+    await active('',true);
+    assert.deepEqual(await colors(head),idle,'pressing empty space leaves the header unchanged');
+    for(const [name,s] of [['back',' > button:last-child'],['name',' .reply-head'],['menu',' .reply-kebab']]){
+     const target=page.locator(selector+s),before=await colors(target);
+     assert.equal(before[1],transparent,`${name} has no native tap highlight`);
+     if(name==='name')assert.ok(await target.evaluate(e=>e.getBoundingClientRect().right<e.parentElement.getBoundingClientRect().right-20),
+      'the name press area stops before the empty space');
+     await active(s,true);
+     assert.notEqual((await colors(target))[0],before[0],`${name} has its own press tint`);
+     assert.deepEqual(await colors(head),idle,`${name} leaves the header unchanged`);
+     await pressShot(name);
+     await active(s,false);
+     assert.deepEqual(await colors(target),before,`${name} clears its press tint`);
+    }
+    await active('',false);await cdp.detach();await page.emulateMedia({reducedMotion:null});
+   }
    // a tap on the photo opens its info, a screen pushed over it: its back arrow where the window's is and as big, the
    // window scrolling only up and down, each part's line from edge to edge, the long to-do cut with "…" in its row
    {const ci=await info('chat',CHAT_INFO,'#send-title .reply-av'),[a,b]=[await backAt('#send-dialog'),await backAt('#conv-info')];

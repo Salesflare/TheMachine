@@ -26,7 +26,6 @@ article h3{font-weight:650}
 textarea{display:block;width:100%;min-height:44px;height:44px;margin-top:14px;background:var(--sunken);resize:vertical}
 textarea:focus,textarea.filled{height:84px;border-color:var(--border-strong)}
 .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
-.actions .spacer{flex:1}
 .empty{display:flex;align-items:center}
 .empty img{width:52px;height:52px;object-fit:contain;flex:none;opacity:.9}
 .empty img.sleepy{width:88px;height:88px;opacity:1}
