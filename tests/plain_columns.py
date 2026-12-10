@@ -20,7 +20,7 @@ ai_connections.events ai_event_seen.item ai_event_subs.args ai_event_subs.name
 analyses.items analyses.resumed_from android_feed_health.last_checked android_feed_health.last_recorded android_inbox.payload
 phone_devices.last_seen phone_devices.ended_why
 browser_devices.last_seen browser_devices.ended_why browser_inbox.device browser_inbox.payload
-browser_devices.prefer browser_ahead.device browser_removals.device browser_alias.old browser_alias.new browser_dkey.dkey browser_reach.dkey browser_hidden.before
+browser_devices.prefer browser_ahead.device browser_removals.device browser_alias.old browser_alias.new browser_dkey.dkey browser_reach.dkey
 ref_suggestion_events.ref ref_suggestion_accounts.ref ref_analysis_events.ref ref_card_use_events.ref ref_board_backfill_ask_events.ref
 ref_graph_unnamed_events.ref graph_probable.projects
 board_backfill_asks.fit board_backfills.ranked board_fits.fit board_suggestions.projects boards.visibility board_suggestions.visibility

@@ -1129,6 +1129,32 @@ class Machine(unittest.TestCase):
         with self.store.connect() as db:
             self.assertEqual(db.execute("SELECT count(*) FROM events WHERE account_id='browser' AND deleted=0").fetchone()[0], 1)
 
+    def test_delete_shared_history_after_the_machines_clock_was_put_back_hides_and_purges_all_that_was_stored(self):
+        # visits and a search taken at 13:00 and 14:00; the Machine's clock put back to 11:00 since; Delete shared
+        # history then: none of it is shown at once, and the purge deletes it all, whatever its time; a visit after stands
+        hour = 3_600_000
+        self.now_ms = AT_MS + 2 * hour
+        self.send(batch(visit('https://www.example.org/lamp', title='Lamp review', at=AT_MS + 2 * hour),
+                        visit('https://www.google.com/search?q=lamps', at=AT_MS + 2 * hour + 60_000)))
+        self.synced()
+        self.now_ms = AT_MS + 3 * hour
+        self.send(batch(visit('https://www.example.org/lamp-shop', title='Lamp shop', at=AT_MS + 3 * hour)))
+        self.synced()
+        app = self.owners_app()
+        self.assertEqual(sorted(r['title'] for r in app.search_browsing('lamp')), ['Lamp review', 'Lamp shop'])
+        self.assertEqual(len(self.store.events(['browser'], limit=40)), 3)  # and the search
+        self.now_ms = AT_MS
+        bh.forget_all(self.store, 'browser', AT_MS)
+        self.assertEqual(app.search_browsing('lamp'), [])  # hidden before any purge
+        self.assertEqual(self.store.events(['browser'], limit=40), [])
+        while self.sync()['more']:
+            pass
+        with self.store.connect() as db:
+            self.assertEqual(db.execute("SELECT count(*) FROM events WHERE account_id='browser' AND (deleted=0 OR title<>'')").fetchone()[0], 0)
+        self.send(batch(visit('https://www.example.org/lamp-after', title='Lamp after', at=AT_MS + 60_000)))
+        self.synced()
+        self.assertEqual([r['title'] for r in app.search_browsing('lamp')], ['Lamp after'])
+
     def test_a_read_delete_shared_history_overtook_keeps_nothing(self):
         self.send(batch(visit()))
         real = bh._apply
