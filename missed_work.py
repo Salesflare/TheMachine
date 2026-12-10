@@ -46,6 +46,7 @@ import subprocess
 import timeutil
 import uuid
 from pathlib import Path
+from machine import kinds
 from machine.owner_error import OwnerError
 from machine.prompts.review import OWED_NOW, WHOSE_WORK
 from machine.store import review_whys
@@ -83,6 +84,8 @@ MEETING = frozenset({'calendar.event', 'outlook.event', 'ms_graph.event', 'outlo
                      'meeting.notes', 'meeting.transcript'})
 MESSAGE = frozenset({'slack.message', 'teams.message', 'whatsapp.message', 'telegram.message', 'signal.message', 'linkedin.message', 'x.dm', 'intercom.conversation',
                      'android.notification', 'fleet.intercom'})
+# a connected mailbox's own mail (its Sent label says who sent it), not mail another app copied in
+MAILBOX = frozenset(k for k in kinds.of(family=kinds.MAIL) if kinds.KINDS[k]['service'] in ('gmail', 'outlook'))
 CHANNELS = ('email', 'message', 'meeting')
 WHAT = ('reply', 'promise_by_owner', 'promise_to_owner', 'deadline', 'request', 'none')
 # The conversation a signal is in, from metadata keys kept in the clear when messages are sealed (message_seal.PLAIN_METADATA)
@@ -205,7 +208,7 @@ def thread_of(row, metadata=None):
 
 
 def mine(row, metadata, primary):
-    if row['kind'] in ('gmail.message', 'ms_graph.message', 'outlook.message'):
+    if row['kind'] in MAILBOX:
         return mail_senders.owner_sent(metadata, primary)
     return bool(metadata.get('from_me')) or (row['kind'] in EMAIL and _address(metadata.get('from')) in primary)
 
