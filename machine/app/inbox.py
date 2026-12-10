@@ -47,7 +47,7 @@ from machine.app import handled_check
 from machine.sources.slack import slack_name_table, slack_named
 from machine.store import list_refs, message_view, review_whys
 from machine.store.facts import suggestion_scope
-from machine.store.review import intercom_admin_ids, owner_wrote
+from machine.store.review import intercom_admin_ids, intercom_admin_names, owner_wrote
 from machine.store.review_wait import NO_REPLY
 
 PAGE = 30          # threads per page
@@ -315,6 +315,15 @@ def _who(row, meta, mine, names):
     return check_now._who_and_what({**dict(row), 'body': ''}, meta)[0]
 
 
+def who_with(db, row, meta, mine, names=None):
+    """Who a conversation with one person is with, as its Inbox row and its reply window's head both name them (one
+    answer, so the two never disagree): _who, an address by the name the Graph knows for it. '' when nothing names them
+    (the row says Unknown sender). names: address_names for the page's rows, read here when not given."""
+    if names is None:
+        names = message_view.address_names(db, message_view.bare_addresses(meta.get('from'), meta.get('to')))
+    return message_view.name_only(_who(row, meta, mine, names), names) or ''
+
+
 def page(db, accounts, own, slack_ids=(), cursor='', show='all', channel='', area='', current=None, owner_names=()):
     """One page of the Inbox: {'items': [...], 'next': cursor or None, 'channels': [[id, name]] the owner has}.
     accounts: the readable connected accounts; own: the owner's addresses; slack_ids: their Slack user ids;
@@ -449,11 +458,13 @@ def _rows(db, items, accounts, slack_ids=(), owner_names=()):
     names = message_view.address_names(db, message_view.bare_addresses(*(m.get('from') for _, m, _, _ in items),
                                                                         *(m.get('to') for _, m, _, _ in items)))
     photos = message_view.event_photos(db, [row['id'] for row, _, _, _ in items])
+    admin_names = intercom_admin_names(accounts, owner_names)
     out = []
     for (row, meta, mine, found), shown in zip(items, named):
         meta = shown['metadata'] if isinstance(shown.get('metadata'), dict) else meta
         group = check_now.source_group(row['kind'])
         by = ''  # who said the preview's words, when the row's title is not them: a group's member, an Intercom teammate
+        said_mine = mine  # the preview's words are the owner's: "You:"
         if group == EMAIL:
             what = check_now._snippet(row['title'], 160) or check_now._snippet(shown.get('body'))
         elif row['kind'] in message_view.INTERCOM_KINDS:  # one row holds the whole conversation: its newest turn, not its first
@@ -461,10 +472,12 @@ def _rows(db, items, accounts, slack_ids=(), owner_names=()):
             last = turns[-1] if turns else {'body': '', 'role': 'customer', 'from': ''}
             what = check_now._snippet(last['body'])
             if last['role'] != 'customer':
-                by = '' if mine else last['from']  # the owner's own (owner_wrote, by their admin id): "You:"
+                # the owner's own: their reply (owner_wrote, by their admin id), or a note of theirs, by their admin's name
+                said_mine = bool(mine) and not last.get('note') or ' '.join(str(last['from']).split()).casefold() in admin_names
+                by = '' if said_mine else last['from']
         else:
             what = check_now._who_and_what({**shown, 'title': shown.get('title') or ''}, meta)[1]
-        who = message_view.name_only(_who(row, meta, mine, names), names)
+        who = who_with(db, row, meta, mine, names)
         place = conversation_title(db, row, meta, slack_ids, owner_names)
         if place:  # a group or channel is titled by its own name; who wrote the newest message leads its words
             what, by, who = unnamed(what, who), ('' if mine else who), place
@@ -472,7 +485,7 @@ def _rows(db, items, accounts, slack_ids=(), owner_names=()):
         if by and by != UNKNOWN_SENDER:
             what = f'{by.split()[0]}: {unnamed(what, by)}'
         out.append({'id': row['id'], 'kind': row['kind'], 'account': row['account_id'], 'at': row['occurred_at'],
-                    'who': who or '', 'what': what[:160], 'mine': bool(mine), 'channel': channel_of(row['kind']),
+                    'who': who or '', 'what': what[:160], 'mine': bool(said_mine), 'channel': channel_of(row['kind']),
                     **({'pic': photos[row['id']]} if row['id'] in photos and not place else {}),
                     'reply': ('follow_up' if mine else 'reply') if reply_target.target(row['kind'], row['account_id'], meta, row['title'], mine, accounts) else '',
                     **found})

@@ -437,6 +437,29 @@ class Inbox(unittest.TestCase):
         self.assertEqual((got[nobody]['who'], got[nobody].get('pic')), ('', None))  # no contact at all: Unknown sender, no teammate photo
         self.assertTrue(got[named]['what'].startswith('Yuri: Hey Fabiano'))
 
+    def test_the_owners_own_note_reads_as_theirs_and_an_email_only_lead_by_their_address(self):
+        # a real one's shape: a teammate opened it (a payment notice), its contact is a lead with only an address, and the owner's
+        # newest turn is a note, which the conversation's last admin (replies only) leaves out: theirs by their admin's
+        # name. A teammate's note is still theirs.
+        ACCOUNTS.append({'id': 'ic', 'service': 'intercom', 'boundary': 'work:Lumen', 'admin_id': '42', 'reply_admin_id': '42',
+                         'reply_admin_name': 'Owner Person'})
+        self.addCleanup(ACCOUNTS.pop)
+
+        def lead(n, by):
+            return {'account_id': 'ic', 'source_id': f'ic{n}', 'kind': 'intercom.conversation', 'occurred_at': (NOW - dt.timedelta(minutes=n)).isoformat(),
+                    'title': 'Payment', 'deleted': False,
+                    'body': f"Your payment didn't go through.\n1796897006 · Development Team · close: \n1796898562 · {by} · note: sorry, that was me",
+                    'metadata': {'conversation_id': f'c{n}', 'from': 'developer@team.example', 'from_name': 'Development Team', 'delivered_as': 'admin_initiated',
+                                 'author_roles': {'Development Team': 'team', by: 'team'}, 'admin_emails': {'42': OWNER, '8': 'developer@team.example'},
+                                 'last_author_type': 'admin', 'last_admin_id': '8', 'contact_ids': ['641d7474e348f9a1473929b4'],
+                                 'contact_name': '', 'contact_email': 'lead@client.example', 'contact_found': 'recipient'}}
+        own, theirs = self.add(lead(1, 'Owner Person'), lead(2, 'Sam Team'))
+        got = {r['id']: r for r in self.page()['items']}
+        self.assertEqual((got[own]['who'], got[own]['what'], got[own]['mine']), ('lead@client.example', 'sorry, that was me', True))  # "You: ..."
+        self.assertEqual((got[theirs]['who'], got[theirs]['what'], got[theirs]['mine']), ('lead@client.example', 'Sam: sorry, that was me', False))
+        self.assertNotIn('follow_up', (got[own]['reply'], got[theirs]['reply']))  # a note answers no one: never a Follow up
+        self.assertEqual(review.intercom_admin_names([{'service': 'intercom', 'reply_admin_name': ' Owner  Person '}], ['Owner Person', None]), {'owner person'})
+
     def test_off_by_default_and_the_owners_only(self):
         self.assertFalse(inbox.on({}))
         self.assertFalse(inbox.on({'inbox': 'yes'}))  # only true turns it on

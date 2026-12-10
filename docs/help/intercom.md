@@ -34,7 +34,7 @@ Your own Intercom and one shared with you for the same workspace don't both read
 
 Signing in to another workspace adds a second Intercom account.
 
-Connected before December 2026? A conversation your team started may show no customer until you sign in again. If so, a to-do asks you to **Reconnect** once.
+Connected before December 2026? A conversation your team started may show no customer until you sign in again. If so, a to-do asks you to **Reconnect** once. After that, the conversations it already brought in get their customer's name too, a few at a time.
 
 Intercom always counts as work, for the company its workspace names.
 

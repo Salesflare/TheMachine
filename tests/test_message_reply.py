@@ -5,6 +5,7 @@ draft to edit only when asked for. Send keeps exactly what the window showed as 
 confirm (confirm_action); no to-do waits before that. No live calls or sends."""
 import email
 import json
+import re
 import tempfile
 import unittest
 from pathlib import Path
@@ -101,6 +102,45 @@ class MessageReply(unittest.TestCase):
         [todo] = self.todos()
         draft = json.loads(todo['next_action'])
         self.assertEqual((draft['kind'], draft['user_id']), ('slack', 'U09RAEFENN'))  # to them, never to the owner
+
+    def test_the_head_names_whoever_the_inbox_row_names_on_every_channel(self):
+        # one answer for both (inbox.who_with): wherever the window's head names someone, the Inbox row names the same
+        # person, on every channel it sends on, groups and channels too (dump_channels: the real handlers)
+        with tempfile.TemporaryDirectory() as folder:
+            dumped = json.loads(dump_channels(folder))
+        bare = lambda x: re.sub(r'\s*<[^>]+>', '', str(x or '')).strip()  # as the dashboard shows both (sender)
+        rows = {str(r['id']): r for r in dumped['inbox']['items']}
+        named = {i: (bare(w['to']), bare(rows[i]['who'])) for i, w in dumped['reply'].items() if i in rows and w.get('to')}
+        self.assertGreaterEqual(len(named), len(CHANNELS) + 2)
+        self.assertEqual({i: head for i, (head, _) in named.items()}, {i: row for i, (_, row) in named.items()})
+
+    def test_an_intercom_conversation_the_team_opened_is_its_contacts_in_the_head_and_the_row(self):
+        # real ones' shapes: a teammate's video message whose contact was named (contact_found), one whose contact the
+        # sign-in couldn't read, and a payment notice to an email-only lead the owner answered with a note. The head and
+        # the row name the same person, never the teammate who opened it (its from)
+        from machine.app import inbox
+        self.app.config['accounts'].append({'id': 'ic', 'service': 'intercom', 'boundary': 'work:Acme', 'admin_id': '42', 'workspace_id': 'w1'})
+        team = dict(from_name='Yuri Vale', delivered_as='automated', author_roles={'Yuri Vale': 'team'}, admin_emails={'7': 'yuri@team.example'},
+                    last_author_type='admin', last_admin_id='7', contact_ids=['6b1032aa8a78a9e0942b1026'], contact_name='', contact_email='')
+        team['from'] = 'yuri@team.example'
+        video = "Hey Fabiano! Here's a quick video I made for you\n1796832556 · Yuri Vale · close: "
+        self.store.commit_page('ic', {}, [
+            event('ic', 'v1', 'intercom.conversation', '2026-10-24T09:00:00+00:00', 'Welcome', video, conversation_id='1',
+                  **{**team, 'contact_name': 'Fabiano Rocha', 'contact_email': 'fabiano@client.example', 'contact_found': 'recipient'}),
+            event('ic', 'v2', 'intercom.conversation', '2026-10-24T09:01:00+00:00', 'Welcome', video, conversation_id='2', **team),
+            event('ic', 'v3', 'intercom.conversation', '2026-10-24T09:02:00+00:00', 'Payment', "Your payment didn't go through.\n1796898562 · Owner Person · note: that was me",
+                  conversation_id='3', **{**team, 'from': 'developer@team.example', 'from_name': 'Development Team', 'author_roles': {'Development Team': 'team', 'Owner Person': 'team'},
+                                          'admin_emails': {'8': 'developer@team.example', '42': 'owner@acme.example'}, 'last_admin_id': '8',
+                                          'contact_email': 'lead@client.example', 'contact_found': 'recipient'})])
+        with self.store.connect() as db:
+            self.ids.update({r['source_id']: r['id'] for r in db.execute("SELECT id,source_id FROM events WHERE account_id='ic'")})
+            rows = {r['id']: r for r in inbox.page(db, self.app.config['accounts'], ['owner@acme.example'], owner_names=['Owner Person'])['items']}
+        heads = {s: self.window(s)['to'] for s in ('v1', 'v2', 'v3')}
+        self.assertEqual(heads, {'v1': 'Fabiano Rocha', 'v2': '', 'v3': 'lead@client.example'})  # v2: nothing names them
+        self.assertEqual({s: rows[self.ids[s]]['who'] for s in heads}, heads)
+        self.assertEqual((rows[self.ids['v3']]['what'], rows[self.ids['v3']]['mine']), ('that was me', True))  # "You: that was me"
+        self.assertEqual(reply_target.target('intercom.conversation', 'ic', {**team, 'conversation_id': '2'}, 'Welcome', False,
+                                             self.app.config['accounts'])['name'], '')  # the draft's too: never the teammate
 
     def test_the_window_opens_in_the_thread_with_an_empty_box(self):
         self.assertEqual(self.window('m1'), {'kind': 'email', 'to': 'Sam Lee <sam@client.example>', 'follow_up': False,
