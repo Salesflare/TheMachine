@@ -270,37 +270,76 @@ def _person(node_id, info):
     return {'node': node_id, **({'pic': photo} if graph.PICTURE.fullmatch(photo) else {})}
 
 
+# A conversation's id at its source (each with an index on it, core.py) and who wrote a message in it
+_CONVERSATION, _SENDER = ('channel_id', 'chat_id'), ('user_id', 'sender_id')
+
+
+def _earlier_person(db, row, m):
+    """The people the Graph linked the latest earlier message in the same conversation to: in a one-to-one chat any of
+    them (the owner's own too: it is with them), in a group or channel one from the same sender (its latest 200 linked
+    ones at most). One read by the conversation's index alone (the +s keep SQLite off the account's, a walk over all its
+    messages); [] for a conversation the Graph has linked nothing in yet (a new one)."""
+    key = next((k for k in _CONVERSATION if isinstance(m.get(k), str) and m[k]), None)
+    sender = next((m[k] for k in _SENDER if isinstance(m.get(k), str) and m[k]), None)
+    group = in_group(row['kind'], m)
+    if not key or group and not sender:
+        return []
+    # the sender is compared here, as each row opens: a sealed Machine's SQL sees only the plain keys (message_seal)
+    for earlier in db.execute(f"SELECT e.id,e.metadata FROM events e WHERE json_extract(e.metadata,'$.{key}')=? AND +e.account_id=? "
+                              "AND e.id<>? AND +e.occurred_at<=? AND e.deleted=0 AND EXISTS(SELECT 1 FROM graph_events x JOIN graph_nodes y "
+                              "ON y.id=x.node_id AND y.kind='person' WHERE x.event_id=e.id AND x.probable=0) "
+                              "ORDER BY e.occurred_at DESC,e.id DESC LIMIT 200", (m[key], row['account_id'], row['id'], row['occurred_at'])):
+        if group:
+            try:
+                theirs = json.loads(earlier['metadata'] or '{}')
+            except (TypeError, ValueError):
+                continue
+            if not isinstance(theirs, dict) or next((theirs[k] for k in _SENDER if isinstance(theirs.get(k), str) and theirs[k]), None) != sender:
+                continue
+        return db.execute("SELECT n.id,n.info FROM graph_events g JOIN graph_nodes n ON n.id=g.node_id AND n.kind='person' "
+                          'WHERE g.event_id=? AND g.probable=0', (earlier['id'],)).fetchall()
+    return []
+
+
 def _not_linked_yet(db, event_ids):
     """event_people's rows for messages the Graph hasn't linked yet (it links each one on its next build, so a
-    conversation's newest has none and opened without its person): the people whose identifiers its parties are, read
-    as the build reads them (graph.event_parties, every source's), so a Slack member matched by their email, a chat
-    number or an address finds the same person the build will. Never a guess; a message it linked to nobody stays so."""
+    conversation's newest has none and opened without its person): the person the Graph linked on the conversation's
+    earlier messages (_earlier_person); in a conversation it linked nothing in yet, the people whose identifiers its
+    parties are, read as the build reads them (graph.event_parties, every source's), so a Slack member matched by their
+    email, a chat number or an address finds the same person the build will. Never a guess; a message it linked to
+    nobody stays so."""
     ids = [int(i) for i in event_ids]
     if not ids:
         return []
     linked = {r[0] for r in db.execute('SELECT DISTINCT event_id FROM graph_events WHERE event_id IN (SELECT value FROM json_each(?))', (json.dumps(ids),))}
-    found = {}
+    found, out = {}, []
     nobody = graph.Owner({})  # the owner's own identities are no person in the Graph: they find no one either way
-    for row in db.execute('SELECT id,kind,metadata FROM events WHERE id IN (SELECT value FROM json_each(?)) AND deleted=0', (json.dumps(ids),)):
+    for row in db.execute('SELECT id,account_id,kind,occurred_at,metadata FROM events WHERE id IN (SELECT value FROM json_each(?)) AND deleted=0', (json.dumps(ids),)):
         if row['id'] in linked:
             continue
         try:
             m = json.loads(row['metadata'] or '{}')
-            found[row['id']] = graph.event_parties(row['kind'], m, nobody)[1] if isinstance(m, dict) else set()
         except (TypeError, ValueError):
             continue
+        if not isinstance(m, dict):
+            continue
+        earlier = _earlier_person(db, row, m)
+        if earlier:
+            out += [{'event_id': row['id'], 'id': p['id'], 'info': p['info']} for p in earlier]
+        else:
+            found[row['id']] = graph.event_parties(row['kind'], m, nobody)[1]
     every = sorted({i for got in found.values() for i in got})
     if not every:
-        return []
+        return out
     try:
         people = db.execute("SELECT g.identifier,n.id,n.info FROM graph_identifiers g JOIN graph_nodes n ON n.id=g.node_id "
                             "WHERE g.identifier IN (SELECT value FROM json_each(?)) AND n.kind='person'", (json.dumps(every),)).fetchall()
     except sqlite3.OperationalError:  # a database without the lookup table: their next build links them
-        return []
+        return out
     by = {}
     for p in people:
         by.setdefault(p['identifier'], {})[p['id']] = p['info']
-    return [{'event_id': event_id, 'id': node, 'info': info}
+    return out + [{'event_id': event_id, 'id': node, 'info': info}
             for event_id, got in found.items() for node, info in {n: i for a in got for n, i in by.get(a, {}).items()}.items()]
 
 

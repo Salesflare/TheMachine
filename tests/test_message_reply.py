@@ -156,7 +156,7 @@ class MessageReply(unittest.TestCase):
                        (json.dumps({'identifiers': ['email:rae@acme.example', 'slack:U09RAEFENN'], 'profile': {'photo': pic}}),))
         for s in ('d1', 'd2'):  # theirs and the owner's own in the DM: the same person
             self.assertEqual({k: self.window(s).get(k) for k in ('node', 'pic')}, {'node': 'email:rae@acme.example', 'pic': pic}, s)
-        info =self.app.action('message_info', {'event': self.ids['d1']}, owner_dashboard=True)
+        info = self.app.action('message_info', {'event': self.ids['d1']}, owner_dashboard=True)
         self.assertEqual([p['id'] for p in info['people']], ['email:rae@acme.example'])  # its Profile
         with self.store.connect() as db:
             people = message_view.event_people(db, [self.ids['c1'], self.ids['n1']])
@@ -165,6 +165,44 @@ class MessageReply(unittest.TestCase):
             # linked by the build: its links alone, to nobody too
             db.execute("INSERT INTO graph_events(node_id,event_id,at,probable) VALUES('email:rae@acme.example',?,'',1)", (self.ids['d1'],))
             self.assertEqual(message_view.event_people(db, [self.ids['d1']]), {})
+
+    def test_a_new_message_takes_the_person_the_graph_linked_earlier_in_its_conversation(self):
+        # first the person the build linked the conversation's latest earlier message to (one-to-one: any of its
+        # messages; a channel: the same sender's), before any lookup by identity; a new conversation looks them up
+        self.app.config['accounts'].append({'id': 'sl', 'service': 'slack', 'boundary': 'work:Acme'})
+        self.store.owner_user_ids = {'U0OWNER001'}
+        dm = dict(channel_id='D1', channel_name='DM U09RAEFENN', conversation_type='dm')
+        channel = dict(channel_id='C1', channel_name='launch', conversation_type='channel')
+        self.store.commit_page('sl', {}, [
+            event('sl', 'd1', 'slack.message', '2026-10-23T09:00:00+00:00', 'DM', 'Got it', user_id='U0OWNER001', message_ts='1.0', **dm),
+            event('sl', 'd2', 'slack.message', '2026-10-23T09:05:00+00:00', 'DM', 'Thanks', user_id='U09RAEFENN', message_ts='2.0', **dm),
+            event('sl', 'c1', 'slack.message', '2026-10-23T09:00:00+00:00', 'launch', 'Shipped', user_id='U09RAEFENN', message_ts='3.0', **channel),
+            event('sl', 'c2', 'slack.message', '2026-10-23T09:01:00+00:00', 'launch', 'Nice', user_id='U0KAIMORE1', message_ts='4.0', **channel),
+            event('sl', 'c3', 'slack.message', '2026-10-23T09:10:00+00:00', 'launch', 'Again', user_id='U09RAEFENN', message_ts='5.0', **channel),
+            event('sl', 'c4', 'slack.message', '2026-10-23T09:11:00+00:00', 'launch', 'Hm', user_id='U0NEWCOME1', message_ts='6.0', **channel),
+            event('sl', 'n1', 'slack.message', '2026-10-23T09:15:00+00:00', 'DM', 'Hi', user_id='U0KAIMORE1', message_ts='7.0',
+                  channel_id='D2', channel_name='DM U0KAIMORE1', conversation_type='dm')])
+        with self.store.connect() as db:
+            ids = {r['source_id']: r['id'] for r in db.execute('SELECT id,source_id FROM events')}
+            graph.ensure(db)
+            # Rae's person has no Slack identifier (a lookup by identity finds no one): only the earlier links find her
+            for node, identifiers in (('p:rae', ['email:rae@acme.example']), ('p:kai', ['slack:U0KAIMORE1'])):
+                db.execute("INSERT INTO graph_nodes(id,kind,name,strength,signals,info) VALUES(?,'person',?,1,1,?)",
+                           (node, node, json.dumps({'identifiers': identifiers})))
+            db.executemany("INSERT INTO graph_events(node_id,event_id,at,probable) VALUES(?,?,'',0)",
+                           [('p:rae', ids['d1']), ('p:rae', ids['c1']), ('p:kai', ids['c2'])])
+            read = []
+            db.set_trace_callback(lambda sql: 'FROM events e WHERE' in sql and read.append(sql))
+            people = message_view.event_people(db, [ids[s] for s in ('d2', 'c3', 'c4', 'n1')])
+            db.set_trace_callback(None)
+            # the DM's newest (theirs, after the owner's linked one) and Rae's next in the channel, never Kai's link
+            # there; a newcomer with nothing linked and no identity known: no one; a new DM: by identity
+            self.assertEqual({k: v['node'] for k, v in people.items()}, {ids['d2']: 'p:rae', ids['c3']: 'p:rae', ids['n1']: 'p:kai'})
+            # each one read: the conversation's messages by its index, never a walk over the account's
+            self.assertEqual(len(read), 4)
+            for sql in read:
+                plan = [r[3] for r in db.execute('EXPLAIN QUERY PLAN ' + sql) if r[3].startswith(('SEARCH e', 'SCAN e'))]
+                self.assertEqual(plan, ['SEARCH e USING INDEX events_channel (<expr>=?)'], sql)
 
     def test_an_emails_people_each_open_their_graph_page(self):
         # by address, as the Graph has them; someone it doesn't know, or an address two people share, opens no page
