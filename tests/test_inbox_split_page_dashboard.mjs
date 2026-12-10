@@ -202,8 +202,12 @@ try{
    return Object.fromEntries([['back','.snooze-heading>button:last-child'],['photo','#send-title .reply-av .person-pic'],['more','.reply-kebab'],['send','.snooze-heading .reply-go']]
     .map(([k,s])=>[k,d.querySelector(s)]).filter(([,e])=>seen(e)).map(([k,e])=>[k,Math.round((mid(e)-names)*100)/100]))});
    assert.ok(Object.keys(m).length>=2&&Object.values(m).every(x=>Math.abs(x)<=1),`${why}: the head on one middle line at ${width} ${JSON.stringify(m)}`);return m};
-  // the empty space in the head beside the title, left of ⋮
-  const headSpace=async()=>{const p=await win.evaluate(d=>{const r=e=>d.querySelector(e).getBoundingClientRect(),t=r('#send-title .reply-names'),k=r('.reply-kebab'),h=r('.snooze-heading');return {x:(t.right+k.left)/2,y:(h.top+h.bottom)/2}});
+  // the empty space in the head beside the title, left of ⋮. A click at a point, so measured once an info closed just
+  // before has left the layout: its close event (a frame after Escape) gives the pane's room back (ci-side), and under
+  // 1340 the list comes back where the conversation was. A frame landing between the measure and the click sent the
+  // click to the list (a CI run, 30 s on a shut info).
+  const headSpace=async()=>{await page.waitForFunction(()=>!document.querySelector('#conversations.ci-side'));
+   const p=await win.evaluate(d=>{const r=e=>d.querySelector(e).getBoundingClientRect(),t=r('#send-title .reply-names'),k=r('.reply-kebab'),h=r('.snooze-heading');return {x:(t.right+k.left)/2,y:(h.top+h.bottom)/2}});
    await page.mouse.click(p.x,p.y)};
   // ⋮: Conversation info first, its items' boxes and their words in one column (Open in's words after its app's mark)
   const menuLine=async why=>{await win.locator('.reply-kebab').click();await win.locator('.reply-menu[role=menu]').waitFor();
