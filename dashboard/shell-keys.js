@@ -34,7 +34,8 @@ const kbNav=sel=>()=>{const el=$(sel);if(!el)return;if(chatId&&el.dataset.tab===
  {id:'cal-month',group:'Calendar',label:'Month',keywords:'calendar grid',keys:'m',when:onCal,run:()=>lazyRun('calendar',()=>calSetMode('month'))})}
 actionAdd(
  {id:'go-todos',group:'Go to',label:'To-dos',keywords:'todos suggestions cards home inbox',keys:'g t',run:kbNav('nav [data-tab="inbox"]')},
- {id:'go-suggestions',group:'Go to',alias:true,keys:'g s',run:kbNav('nav [data-tab="inbox"]')},  // the old key, still working, not listed
+ // the old key, still working, not listed
+ {id:'go-suggestions',group:'Go to',alias:true,keys:'g s',run:kbNav('nav [data-tab="inbox"]')},
  {id:'go-calendar',group:'Go to',label:'Calendar',keywords:'meetings today agenda',keys:'g c',run:kbNav('nav [data-tab="calendar"]')},
  {id:'go-routines',group:'Go to',label:'Routines',keywords:'automations recurring scheduled every week',keys:'g r',run:kbNav('nav [data-tab="routines"]')},
  {id:'go-events',group:'Go to',label:'Messages',keywords:'events signals search mail emails everything read',keys:'g e',run:()=>msgSearch('')},
@@ -43,7 +44,8 @@ actionAdd(
  {id:'go-projects',group:'Go to',label:'Projects',keywords:'graph',keys:'g j',run:kbNav('.side-sub a[data-graph-sub="projects"]')},
  {id:'go-fleet',group:'Go to',label:'Fleet',keywords:'team teammates',keys:'g f',when:()=>kbHas($('#tab-fleet')),run:kbNav('#tab-fleet')},
  {id:'go-learning',group:'Go to',label:'Learning',keywords:'feedback quality learned decided changes how it is going',keys:'g l',run:kbNav('nav [data-tab="feedback"]')},
- {id:'go-feedback',group:'Go to',alias:true,keys:'g b',run:kbNav('nav [data-tab="feedback"]')},  // the old key, still working, not listed
+ // the old key, still working, not listed
+ {id:'go-feedback',group:'Go to',alias:true,keys:'g b',run:kbNav('nav [data-tab="feedback"]')},
  {id:'go-connections',group:'Go to',label:'Connections',keywords:'sources health accounts',keys:'g n',run:kbNav('nav [data-tab="health"]')},
  {id:'go-settings',group:'Go to',label:'Settings',keywords:'preferences',keys:'g ,',run:()=>showSettings()},
  {id:'go-settings-tabs',group:'Go to',each:()=>SETTINGS_TABS.filter(([t])=>{const b=document.querySelector(`[data-settings-tab="${t}"]`);return b&&!b.hidden}).map(([t,l])=>({id:'go-settings-'+t,label:window.t('Settings: {}',window.t(l)),keywords:'settings '+t+(t==='apps'?' ai chatgpt claude phone':''),run:()=>showSettings(t)}))},
@@ -63,7 +65,8 @@ actionAdd(
 // Actions
 actionAdd(
  {id:'new-card',group:'Actions',label:'New to-do',keywords:'add task todo card create',keys:'n',run:()=>newTodo()},
- {id:'talk',group:'Actions',label:'Talk',keywords:'talk live voice speak conversation',keys:'t',when:()=>talkOk()||!!talk?.main,run:()=>talkMain()},  // on the Calendar, T stays Today (it comes first)
+ // on the Calendar, T stays Today (it comes first)
+ {id:'talk',group:'Actions',label:'Talk',keywords:'talk live voice speak conversation',keys:'t',when:()=>talkOk()||!!talk?.main,run:()=>talkMain()},
  {id:'add-connection',group:'Actions',label:'Add a connection',keywords:'connect source account gmail slack',run:()=>{showTab('health','add');$('#connect-add')?.scrollIntoView({block:'start'})}},
  {id:'open-browser',group:'Actions',label:'Open the browser',keywords:'browser /browser chrome',when:()=>kbHas($('#open-browser'))&&!!$('#open-browser').getAttribute('href'),run:()=>$('#open-browser').click()},
  {id:'theme',group:'Actions',label:()=>document.documentElement.dataset.theme==='light'?'Switch to dark mode':'Switch to light mode',keywords:'theme light dark mode appearance',run:()=>$('#theme-toggle').click()},
@@ -105,7 +108,8 @@ const pal={from:null,ctx:null,items:[],sel:0,q:'',seq:0,timer:0,found:null,msgs:
 // Only with a model (the one Settings, Model shows); once the Machine says there is none, Search reads as before.
 const palAskable=()=>!pal.askOff&&!!(state.model_status||state.chat_model?.models?.length);
 function palAskShow(){const on=palAskable(),h=$('#pal-hint'),q=$('#pal-q'),side=$('#side-find');
-  const say=t(on?'Search or ask':'Search');if(q)q.placeholder=say;if(side)side.placeholder=say;  // one label for the field and its sidebar row
+  // one label for the field and its sidebar row
+  const say=t(on?'Search or ask':'Search');if(q)q.placeholder=say;if(side)side.placeholder=say;
   if(h){h.hidden=!on||!!pal.q.trim()||!pal.hint;if(!h.hidden)h.textContent=t('Try: {}',pal.hint.q)}}
 
 // J/K (or ↓ ↑): the next or previous item in the page's list (cards, events, the Graph's rows); in a chat, the next
@@ -134,17 +138,22 @@ function kbLand(n=0,seq=++kbLandSeq,from=null){const a=document.activeElement,se
  // No to-do yet (only Done / dismissed and the like): no focus and no ring until a key was pressed
  if(first?.matches('summary')&&kbInput!=='key'&&sec.id==='inbox')return;
  if(sec.id==='fleet')return;
- if(first){kbPick(first,first.getBoundingClientRect().top>innerHeight-80);return}  // the page stays where it is when the item shows
- if(KB_LISTS[sec.id]&&n<10){setTimeout(()=>kbLand(n+1,seq,sec),200);return}  // the list is still loading
+ // the page stays where it is when the item shows
+ if(first){kbPick(first,first.getBoundingClientRect().top>innerHeight-80);return}
+ // the list is still loading
+ if(KB_LISTS[sec.id]&&n<10){setTimeout(()=>kbLand(n+1,seq,sec),200);return}
  const shown=x=>x.getClientRects().length&&!x.disabled;
- const t=[...sec.querySelectorAll('[role="tab"][aria-selected="true"]')].find(shown)||[...sec.querySelectorAll('button,a[href],[tabindex="0"]')].find(shown);  // never a fold (For developers) as a page opens
+ // never a fold (For developers) as a page opens
+ const t=[...sec.querySelectorAll('[role="tab"][aria-selected="true"]')].find(shown)||[...sec.querySelectorAll('button,a[href],[tabindex="0"]')].find(shown);
  if(t){t.focus({preventScroll:true})}}
 function kbMove(step){if(chatId&&!$('#inbox').hidden){const rows=[...document.querySelectorAll('#side-cards a[href^="#chat="]')],i=rows.findIndex(a=>a.getAttribute('href')==='#chat='+chatId),n=rows[i+step];
   if(n)chatGo(n.getAttribute('href').slice(6));return}
- const xs=kbItems();if(!xs.length)return;const a=document.activeElement;if(!kbSel?.isConnected&&xs.includes(a))kbSel=a;  // a redraw that put focus back
+ // a redraw that put focus back
+ const xs=kbItems();if(!xs.length)return;const a=document.activeElement;if(!kbSel?.isConnected&&xs.includes(a))kbSel=a;
  const now=kbSel?.isConnected?xs.indexOf(kbSel):-1;
  const prev=now<0&&kbSel?.id?xs.findIndex(x=>x.id===kbSel.id):now;kbPick(xs[prev<0?(step>0?0:xs.length-1):Math.max(0,Math.min(xs.length-1,prev+step))])}
-function kbEnter(){kbLive();const el=kbSel;if(!el?.isConnected||document.activeElement!==el||el.matches('summary'))return false;  // a summary opens itself
+// a summary opens itself
+function kbEnter(){kbLive();const el=kbSel;if(!el?.isConnected||document.activeElement!==el||el.matches('summary'))return false;
  if(el.id?.startsWith('task-')){chatGo(el.id.slice(5));return true}const t=el.querySelector('[data-graph-open],a[href],button');if(t){t.click();return true}el.click();return true}
 document.addEventListener('focusin',e=>{const t=e.target;
  if(kbSel&&t!==kbSel&&!kbSel.contains(t)&&!t.closest?.('#palette,#keys-sheet')){kbSel.classList.remove('kb-on');kbSel=null}
@@ -157,7 +166,8 @@ const kbInChat=()=>!!chatId&&!$('#inbox').hidden;
 // Esc closes the open chat, as its Back does; the card it was about gets focus again
 function kbChatClose(){const b=document.querySelector('#suggestions [data-chat-back]');if(!b)return false;b.click();return true}
 $('#suggestions').addEventListener('keydown',e=>{if(e.key!=='Escape'||e.target.id!=='chat-input'||e.isComposing||e.defaultPrevented)return;e.preventDefault();
- if(e.target.value.trim()){e.target.blur();return}kbChatClose()});  // with words in the box the first Esc only leaves it
+ // with words in the box the first Esc only leaves it
+ if(e.target.value.trim()){e.target.blur();return}kbChatClose()});
 
 // The keys. Never while typing (a field, a text area, contenteditable), during IME composition, or over another dialog.
 let kbG=0;
@@ -193,6 +203,7 @@ const KB_TIPS=[['nav [data-tab="inbox"]','g t'],['nav [data-tab="calendar"]','g 
 for(const [sel,keys] of KB_TIPS){const el=$(sel);if(!el)continue;const name=i18nEnglish(el.querySelector('.nl,.lbl'))||I18N.attrs.get(el)?.['aria-label']?.en||el.getAttribute('aria-label')||'';el.title=name+' ('+kbText(keys)+')';el.dataset.keys=kbText(keys);el.setAttribute('aria-keyshortcuts',kbAria(keys))}
 const KB_CARD=[['[data-choice="snooze"]','s'],['[data-choice="complete"]','d'],['[data-rename]','e']];
 function kbHints(){for(const [sel,keys] of KB_CARD)for(const b of document.querySelectorAll('#suggestions '+sel)){if(b.dataset.kb)continue;b.dataset.kb=keys;b.setAttribute('aria-keyshortcuts',kbAria(keys));
-  b.dataset.kbLabel=kbPart(keys);if(!b.closest('.more-menu')&&!b.title)b.title=i18nEnglish(b)+' ('+kbPart(keys)+')'}}  // in a menu: a quiet key after the label (CSS)
+  // in a menu: a quiet key after the label (CSS)
+  b.dataset.kbLabel=kbPart(keys);if(!b.closest('.more-menu')&&!b.title)b.title=i18nEnglish(b)+' ('+kbPart(keys)+')'}}
 new MutationObserver(()=>{kbHints();kbLive()}).observe($('#suggestions'),{childList:true,subtree:true});kbHints();
 window.machineActions={add:actionAdd,list:()=>actsFor(kbCtx()),open:palOpen};

@@ -235,7 +235,7 @@ try{
    await page.waitForFunction(()=>document.querySelector('#send-thread .reply-last .email-text')&&[...document.querySelectorAll('#send-thread details.mg-msg .reply-gist')].every(g=>g.textContent));
    const g=await win.evaluate(d=>{const r=e=>e.getBoundingClientRect(),s=d.querySelector('#send-thread .mg-subject'),cs=getComputedStyle(s),near=[...d.querySelectorAll('#send-thread details.mg-msg')],last=d.querySelector('#send-thread .reply-last'),bar=d.querySelector('#send-thread .reply-acts');
     return {subject:s.textContent,size:parseFloat(cs.fontSize),lines:Math.round(r(s).height/parseFloat(cs.lineHeight)),cut:s.scrollWidth>s.clientWidth+1||cs.textOverflow==='ellipsis',
-     folded:near.filter(x=>!x.open).every(x=>x.querySelector('.person-pic')&&/ago$/.test(x.querySelector('.mg-ago').textContent)&&x.querySelector('.mg-ago').checkVisibility()&&x.querySelector('.reply-gist').checkVisibility()&&!x.querySelector('.email-body').checkVisibility()),
+     folded:near.filter(x=>!x.open).every(x=>x.querySelector('.person-pic')&&/ago$/.test(x.querySelector('.mg-ago').textContent)&&(x.querySelector('.mg-ago').checkVisibility()||x.querySelector('.mg-when').checkVisibility())&&x.querySelector('.reply-gist').checkVisibility()&&!x.querySelector('.email-body').checkVisibility()),
      open:near.filter(x=>x.open).map(x=>x.querySelector('.reply-gist').textContent.split('.')[0]),
      last:[last.querySelector('.mg-top>.person-pic').checkVisibility(),/ago$/.test(last.querySelector('.mg-ago').textContent),/^to \S/.test(last.querySelector('.mg-to').textContent),[...last.querySelectorAll('.mg-top>.mg-ico')].map(x=>x.ariaLabel)],
      files:[...last.querySelectorAll('.mg-file')].map(x=>[x.querySelector('.mg-fname>span').textContent,!!x.querySelector('img'),x.querySelector('a[download]')?.getAttribute('download')]),
@@ -258,8 +258,10 @@ try{
    await win.locator('#send-thread .reply-last [data-mg-more]').click();
    assert.deepEqual(await win.locator('.mg-menu [role=menuitem]').allInnerTexts(),['Reply all','Forward'],`${why}: the message's ⋮`);
    await page.keyboard.press('Escape');assert.equal(await win.locator('.mg-menu').count(),0,`${why}: Escape closes it`);
-   // Reply: the compose alone, the cursor in its words
+   // Reply: the compose alone, the cursor in its words (a computer's opens as a card under the thread,
+   // tests/test_email_inline_reply_dashboard.mjs: popped out here, the whole pane)
    await win.locator('#send-thread .reply-acts [data-reply=""]').click();await win.locator('.mail-more').waitFor();
+   if(!phone){await win.locator('.mg-mode').click();await win.locator('.mg-menu [role=menuitem]',{hasText:'Pop out'}).click()}
    await page.waitForFunction(()=>!document.getAnimations().some(a=>a.playState==='running'));
    const c=await win.evaluate(d=>{const r=e=>e?.checkVisibility({visibilityProperty:true})?Math.round(e.getBoundingClientRect().left):null,q=s=>d.querySelector(s),D=d.getBoundingClientRect(),t=q('.mg-tools').getBoundingClientRect();
     return {thread:q('#send-thread').checkVisibility(),focus:document.activeElement?.id,back:q('.snooze-heading>button:last-child').ariaLabel,
@@ -316,13 +318,14 @@ try{
    await win.locator('#send-rich-body').click();await page.keyboard.type('Thanks for the quote');
    await win.locator('.snooze-heading>button:last-child').click();await win.locator('#send-thread .mg-draft').waitFor();
    assert.ok(await win.evaluate(d=>d.open)&&/Thanks for the quote/.test(await win.locator('.mg-draft').innerText()),`${why}: Back keeps it`);await shot('page-email-draft');
-   await win.locator('.mg-draft').click();assert.ok(!await seen('#send-thread')&&/Thanks for the quote/.test(await win.locator('#send-rich-body').innerText()),`${why}: the draft again`);
+   // the draft again: a phone's compose alone, a computer's card under the thread
+   await win.locator('.mg-draft').click();assert.ok((phone?!await seen('#send-thread'):await seen('.mg-card'))&&/Thanks for the quote/.test(await win.locator('#send-rich-body').innerText()),`${why}: the draft again`);
    // Escape (a phone's Back) goes back to the thread too
    if(phone){await page.keyboard.press('Escape');await win.locator('#send-thread .mg-draft').waitFor();assert.ok(await win.evaluate(d=>d.open));await win.locator('.mg-draft').click()}
    await win.locator('.reply-kebab').click();await win.locator('.reply-menu [role=menuitem]',{hasText:'Discard draft'}).click();
    await win.locator('#send-thread').waitFor();assert.ok(!await win.locator('.mg-draft').count()&&!(await win.locator('#send-rich-body').innerText()).trim(),`${why}: Discard draft drops it`);
    // its toast says so; gone before the next measure (its shadow would sit on the filter pills)
-   assert.equal(await page.locator('#toast.show').innerText(),'Draft discarded',`${why}: the toast`);await page.evaluate(()=>document.querySelector('#toast').classList.remove('show'));await page.waitForFunction(()=>!document.getAnimations().some(a=>a.playState==='running'));
+   assert.match(await page.locator('#toast.show').innerText(),/^Draft discarded\s+Undo$/,`${why}: the toast, with Undo`);await page.evaluate(()=>document.querySelector('#toast').classList.remove('show'));await page.waitForFunction(()=>!document.getAnimations().some(a=>a.playState==='running'));
    await win.locator('.reply-kebab').click();assert.ok(!await seen('.reply-menu [role=menuitem]:text("Discard draft")'),`${why}: nothing to discard while reading`);await page.keyboard.press('Escape')};
   await page.goto(`http://127.0.0.1:${server.address().port}/`);
   await page.waitForFunction(()=>typeof state!=='undefined'&&state&&!document.querySelector('#tab-inbox').hidden);
@@ -500,9 +503,9 @@ try{
   assert.equal(await win.locator('#send-title .reply-av img').count(),0);
   assert.deepEqual(await win.evaluate(d=>[d.querySelector('#send-title .reply-name').innerText,d.querySelector('#send-title .person-pic').dataset.i]),['Mila, Theo, Ann','MA'],'the names only, no address or escaped brackets');
   assert.match(await win.locator('#send-title .reply-sub').innerText(),/^Email · (\d+ people|\S.*)$/);
-  // folded as Gmail's: the first, "N earlier messages", the last two, the newest open
+  // folded as Gmail's: the first, "N more messages", the last two, the newest open
   assert.equal(await win.locator('#send-thread .reply-near').count(),3);
-  const folded=+(await win.locator('#send-thread .reply-fold').innerText()).match(/^(\d+) earlier messages$/)?.[1];assert.ok(folded>20,'the ones between folded');
+  const folded=+(await win.locator('#send-thread .reply-fold').innerText()).match(/^(\d+) more messages$/)?.[1];assert.ok(folded>20,'the ones between folded');
   await newestTop('a long email thread');await shot('page-email');
   if(shots){const y=await win.evaluate(d=>[d.scrollTop,d.scrollTop=0][0]);await shot('page-email-top');await win.evaluate((d,y)=>d.scrollTop=y,y)}  // the folded rows over it
   // its people and its senders open their Graph page; Back: the thread again, as it opened

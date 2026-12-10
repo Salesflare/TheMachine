@@ -1,0 +1,52 @@
+/*@lazy*/
+/* An email's compose as Gmail's (events-reply-inline.js): its rows, chips by name, the signature, the quote behind
+   •••, and on a computer the card under the thread. Each selector names one of the part's own classes or ids. */
+#send-head .reply-to dd{position:relative;display:flex;flex-wrap:wrap;align-items:center;align-content:flex-start;align-self:start;gap:4px;min-height:26px}
+#send-head .reply-to[data-f=to] dd{padding-right:32px}
+#send-head .reply-to dt{display:flex;align-items:center;align-self:start;height:26px}
+.to-chip{display:inline-flex;align-items:center;gap:2px;padding:1px 2px 1px 10px;border:1px solid var(--border);border-radius:999px;background:var(--surface-2)}
+.to-chip button{min-height:0;width:22px;height:22px;padding:0;border:0;border-radius:50%;background:none;color:var(--faint);line-height:1}
+.to-chip .mg-chip{width:auto;border-radius:0;color:var(--text);font:inherit}
+.mg-chip>:last-child,.mg-addr .mg-chip>:first-child{display:none}
+.mg-addr .mg-chip>:last-child{display:inline}
+#send-head .reply-to input{flex:1 1 4ch;min-width:4ch;box-sizing:border-box;min-height:0;height:26px;margin:0;padding:0;border:0;background:none;color:var(--text);box-shadow:none}
+.reply-to input.bad{color:var(--orange)}
+.mg-mode{display:inline-flex;align-items:center;gap:3px;min-height:0;height:26px;padding:0;border:0;background:none;color:var(--muted)}
+.mg-mode::after{content:'';margin-top:3px;border:4px solid transparent;border-top-color:currentColor}
+#send-dialog .mg-from:not(#_){appearance:none;width:auto;max-width:100%;min-height:0;padding:0 18px 0 0;border:0;background:linear-gradient(45deg,transparent 50%,var(--muted) 50%) right 9px top 55%/5px 5px no-repeat,linear-gradient(135deg,var(--muted) 50%,transparent 50%) right 4px top 55%/5px 5px no-repeat;color:var(--text);font:inherit;cursor:pointer}
+.mg-from option{background:var(--surface);color:var(--text)}
+#send-dialog.reply-mail:not(.mg-subj):not(#_) #send-subject-label{display:none}
+.reply-more{position:absolute;top:0;right:0;width:28px;height:26px;min-height:0;padding:0;border:0;color:var(--faint)}
+.reply-more:not(#_):not(#_){border-radius:50%;background:none}
+@media(hover:hover) and (pointer:fine){.reply-more:not(#_):not(#_):hover{background:var(--tile)}}
+.reply-more:not(#_):not(#_):focus-visible{background:var(--tile)}
+.reply-more::before{content:'';display:inline-block;width:7px;height:7px;border:solid currentColor;border-width:0 1.6px 1.6px 0;transform:translateY(-2px) rotate(45deg)}
+.reply-more[aria-expanded=true]::before{transform:translateY(2px) rotate(-135deg)}
+.reply-sig{margin:0 0 8px;color:var(--faint);font-size:.85rem;white-space:pre-line}
+.mail-more{--mm:var(--surface-2);--mb:var(--border)}
+[data-theme=light] .mail-more{--mm:var(--sunken);--mb:#0000}
+.mail-more:not(#_){min-height:0;padding:0 10px;border:1px solid var(--mb);border-radius:999px;background:var(--mm);color:var(--muted);line-height:18px;letter-spacing:1px}
+.mail-more:hover{background:color-mix(in srgb,var(--mm),var(--text) 6%)}
+/* Send and the toolbar at the bottom of the pane, or of the card */
+.mg-tools{position:sticky;bottom:0;z-index:1;display:flex;align-items:center;gap:8px;margin-top:auto;background:var(--surface);padding:6px 0 4px;box-shadow:-30px 0 var(--surface),30px 0 var(--surface)}
+#send-dialog .mg-tools .mail-tools{display:flex;justify-self:auto;gap:2px;flex:1;min-width:0;max-width:none;padding:0;background:none}
+.mg-tools .mg-send{display:inline-flex;align-items:center;gap:6px;width:auto;height:36px;padding:0 16px 0 12px;border-radius:999px;font-weight:600}
+.mg-tools .mg-send svg{width:18px;height:18px}
+#send-dialog .mg-tools .mail-tools button{min-width:36px;min-height:36px;padding:0 6px}
+#send-dialog .mg-tools .mail-tools :is(.reply-draft,.reply-clip){width:36px;height:36px}
+#send-dialog:not(.mg-in) .mg-trash{display:none}
+.mg-trash{margin-left:auto}
+/* a computer's card under the thread: the owner's photo left of it, its rows, the words, its bottom row */
+.mg-card{position:relative;display:none;flex:none;box-sizing:border-box;width:100%;max-width:760px;margin:14px 0 24px;container-type:inline-size}
+#send-dialog.mg-in .mg-card{display:block}
+#send-dialog.mg-in #send-thread{flex:none}
+#send-dialog.mg-in #send-thread :is(.reply-acts,.mg-draft){display:none}
+.mg-me{position:absolute;top:4px;left:0}
+.mg-me .person-pic.big{width:40px;height:40px;font-size:15px}
+.mg-cbox{margin-left:52px;padding:6px 16px 4px;border:1px solid var(--border);border-radius:16px;background:var(--surface);box-shadow:0 1px 2px rgb(0 0 0/.1),0 2px 10px rgb(0 0 0/.08)}
+.mg-cbox .mg-tools{position:static;margin:0;box-shadow:none;background:none}
+.mg-cbox #send-editor{min-height:120px}
+/* the toolbar scrolls sideways when the card is narrow; a narrow card has the pane's whole width, no photo */
+#send-dialog .mg-cbox .mail-tools{flex:0 1 auto;overflow-x:auto;scrollbar-width:none}
+@container (max-width:519px){.mg-cbox{margin-left:0}.mg-me{display:none}}
+.mg-who{display:block;max-width:100%;min-height:26px;padding:0;overflow:hidden;border:0;background:none;color:var(--text);font:inherit;text-align:left;text-overflow:ellipsis;white-space:nowrap;cursor:text}

@@ -246,6 +246,8 @@ try{
   // in at its top with the signature under it, the thread quoted under that behind •••, newest first, each older one
   // inside the next, the page and the thread scrolling as one; Send sends the recipients shown
   {const r=rows.find(x=>x.channel==='email');await list.nth(rows.indexOf(r)).locator('[data-ib-reply]').click();await opened(r,'the Inbox');
+   // a computer's opens as a card under the thread (tests/test_email_inline_reply_dashboard.mjs): popped out here
+   if(await win.locator('.mg-card').isVisible()){await win.locator('.mg-mode').first().click();await win.locator('.mg-menu [role=menuitem]',{hasText:'Pop out'}).click()}
    const chips=f=>win.locator(`[data-f="${f}"] .to-chip`).allInnerTexts().then(x=>x.map(y=>y.replace(/×$/,'').trim()));
    // the reply mode an icon at To's start (Reply, Reply all, Forward), never a select
    assert.deepEqual([await chips('to'),await chips('cc'),await win.locator('[data-all]').count()],[['Mila Under'],['Theo Park'],0],'Reply all, its Cc shown');
@@ -321,6 +323,9 @@ try{
    await shot('thread-forward');let open;fwdGate=new Promise(ok=>open=ok);await win.locator('[data-fwd]').click();
    const off=()=>page.evaluate(()=>['.mg-tools .mg-send','#send-confirm','#send-later'].map(s=>document.querySelector(s).disabled));
    await page.waitForFunction(()=>document.querySelector('#send-subject').value.startsWith('Fwd: '));
+   // a computer's opens as a card (tests/test_email_inline_reply_dashboard.mjs): popped out here
+   if(await win.locator('.mg-card').isVisible()){await win.locator('.mg-mode').first().click();await win.locator('.mg-menu [role=menuitem]',{hasText:'Pop out'}).click();
+    await page.waitForFunction(()=>document.activeElement?.closest('[data-f]')?.dataset.f==='to')}
    assert.deepEqual(await off(),[true,true,true],'Send and Send later wait for the email and its files');
    open();fwdGate=null;await win.locator('.reply-tray .chat-att',{hasText:'Pilot plan.pdf'}).waitFor();assert.deepEqual(await off(),[false,false,false]);
    const chips=f=>win.locator(`[data-f="${f}"] .to-chip`).count();

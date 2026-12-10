@@ -1774,7 +1774,9 @@
  "Edit or move": "Edit or move",
  "Edit or remove anything that’s off.": "Edit or remove anything that’s off.",
  "Edit project": "Edit project",
+ "Edit recipients": "Edit recipients",
  "Edit skill": "Edit skill",
+ "Edit subject": "Edit subject",
  "Edit the HTML": "Edit the HTML",
  "Edit the text": "Edit the text",
  "Edit this board": "Edit this board",
@@ -4857,6 +4859,7 @@
  "Please reconnect this account.": "Please reconnect this account.",
  "Poke me": "Poke me",
  "Poke the robot": "Poke the robot",
+ "Pop out": "Pop out",
  "Possible doubles. Merge them or keep them apart.": "Possible doubles. Merge them or keep them apart.",
  "Post": "Post",
  "Post now": "Post now",
@@ -9335,6 +9338,10 @@
   "other": "{} more like this wait. Always shares them too."
  },
  "{} more like this {}. Always shares {} too.": "{} more like this {}. Always shares {} too.",
+ "{} more messages": {
+  "one": "{} more message",
+  "other": "{} more messages"
+ },
  "{} more ready for your OK.": {
   "one": "{} more ready for your OK.",
   "other": "{} more ready for your OK."

@@ -46,7 +46,7 @@ Click a message to read it. A chat you can answer opens as the chat itself, from
 
 An email you can answer opens as its thread, the newest open, **Reply**, **Reply all** and **Forward** under it. The reply goes in that thread, **To** and **Subject** filled in.
 
-An email thread shows its subject large at the top and each message as a card, the newest at the top of the screen. Older messages fold to one line: tap one to open it. Unread ones stay open. A long thread shows its first and last messages; click **earlier messages** for the rest. Tap **to …** under a sender for From, To, Cc and the date. Attachments show as cards to open or download.
+An email thread shows its subject large at the top and each message as a card, the newest at the top of the screen. Older messages fold to one line: tap one to open it. Unread ones stay open. A long thread shows its first and last messages; click **more messages** for the rest. Tap **to …** under a sender for From, To, Cc and the date. Attachments show as cards to open or download.
 
 Tap the top of a chat or an email, as in WhatsApp, for **Conversation info**: who it's with, their number or address and the channel, **Profile** and **New to-do**. Below come its to-dos (**Show done** for finished ones), the photos, files and links its messages carry, its people, and every organization the Graph has for them, with their domains.
 
@@ -62,7 +62,13 @@ On a phone, a message opens as its own screen. Tap the back arrow at the top lef
 
 An email reply looks like Gmail's. Press **Reply**, **Reply all** or **Forward** to write, with the cursor in your text. The icon before the names switches between the three. Pick **From** when you have more than one address. The arrow next to **To** shows Bcc and the subject. Tap a name for its address, or its × to remove it. Your signature and the quoted email, behind **•••**, go below your text.
 
-The back arrow returns to the thread and keeps what you wrote as a draft at its end. To drop it, choose **Discard draft** under ⋮.
+On a computer the reply opens as a card under the last message, the thread still above it, with your photo beside it. The names show as one line: click it to change To, Cc and Bcc.
+
+The menu at the start switches Reply, Reply all and Forward, and has **Edit subject** and **Pop out**, which opens the reply over the whole window.
+
+Press Ctrl+Enter or ⌘Enter to send. Esc closes the card and keeps what you wrote as a draft; the trash icon discards it, with **Undo** for a few seconds.
+
+On a phone, or after **Pop out**, the back arrow returns to the thread and keeps what you wrote as a draft at its end. To drop it, choose **Discard draft** under ⋮.
 
 To send a file, press the paperclip: inside the WhatsApp field, or at the top of an email reply. On a phone, the camera next to it takes a photo; in a chat it steps aside while you type. Files go by WhatsApp and email; other chats send text only. Each file shows over the box with an × to remove it. WhatsApp takes one file a message, and what you type goes under it. An email takes up to five.
 
