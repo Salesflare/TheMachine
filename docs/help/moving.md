@@ -14,7 +14,7 @@ Everything your Machine learns belongs to you: messages, to-dos, drafts, the Gra
 On your own computer:
 
 1. In **Settings** › **General** › **Export**, press **Export** next to Everything.
-2. Optionally pick a passphrase. Without one, you get an export code: write it down, the import needs it.
+2. Optionally pick a passphrase. Without one, you get an export code in nine groups of four. Write it down, the import needs it.
 3. Optionally turn on **Include keys and tokens** (needs a passphrase), so you don't have to connect your sources again.
 4. Press **Start export**, then **Download**. The file is deleted after 24 hours, or at once with **Delete**.
 
@@ -28,7 +28,7 @@ The file is always encrypted. Settings then lists what is in it and what isn't. 
 2. Type its passphrase or export code and press **Open**. The Machine checks the whole file first.
 3. Hosted: press **Import now**. On your own computer: press **Replace with this export**, then **Replace**. The Machine restarts with it in a few minutes, and Settings says **Imported**.
 
-The import replaces what that Machine has now, after keeping a copy. Nothing goes out by itself: queued sends wait for you.
+Older exports still open with their original code or passphrase. The import replaces what that Machine has now, after keeping a copy. Nothing goes out by itself: queued sends wait for you.
 
 If Settings can't restart The Machine on your computer, it shows the commands to run instead.
 

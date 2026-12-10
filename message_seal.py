@@ -357,7 +357,7 @@ def wait_for_key(database, say=print, every=5, limit=None, protect=False, waitin
 # so every backup carries it) and, with backups on, the backup repository's password derived from it (backup.py). With
 # the printed key alone a restore opens the backup repository and then the message key.
 RECOVERY_NAME = 'message-content.recovery'
-RECOVERY_BYTES = 20  # 160 random bits: 32 letters and digits, then a group that catches a typo
+RECOVERY_BYTES = 32  # 256 random bits: 52 letters and digits, then a group that catches a typo
 RECOVERY_GROUP = 4
 
 
@@ -370,9 +370,9 @@ def _recovery_check(raw):
 
 
 def new_recovery_key():
-    """A new recovery key as the owner writes it down: nine groups of four letters and digits. Shown once, kept nowhere."""
+    """A new recovery key as the owner writes it down: 14 groups of four letters and digits. Shown once, kept nowhere."""
     raw = secrets.token_bytes(RECOVERY_BYTES)
-    letters = base64.b32encode(raw).decode() + _recovery_check(raw)
+    letters = base64.b32encode(raw).decode().rstrip('=') + _recovery_check(raw)
     return '-'.join(letters[i:i + RECOVERY_GROUP] for i in range(0, len(letters), RECOVERY_GROUP))
 
 
@@ -380,11 +380,11 @@ def recovery_bytes(text):
     """The key as typed (any case, with or without spaces and dashes; 0, 1 and 8 read as O, I and B) as its bytes.
     RecoveryError when it is not one, or a letter is wrong."""
     letters = re.sub(r'[\s-]', '', str(text or '')).upper().translate(str.maketrans('018', 'OIB'))
-    size = len(base64.b32encode(bytes(RECOVERY_BYTES)))
-    if len(letters) != size + RECOVERY_GROUP or not re.fullmatch('[A-Z2-7]+', letters):
-        raise RecoveryError('That is not a recovery key: it has nine groups of four letters and digits')
-    raw = base64.b32decode(letters[:size])
-    if not hmac.compare_digest(letters[size:], _recovery_check(raw)):
+    size = len(letters) - RECOVERY_GROUP
+    if size not in (32, 52) or not re.fullmatch('[A-Z2-7]+', letters):
+        raise RecoveryError('That is not a recovery key: check its letters and digits')
+    raw = base64.b32decode(letters[:size] + '=' * (-size % 8))
+    if base64.b32encode(raw).decode().rstrip('=') != letters[:size] or not hmac.compare_digest(letters[size:], _recovery_check(raw)):
         raise RecoveryError('A letter or digit of the recovery key is wrong')
     return raw
 

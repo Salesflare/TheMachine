@@ -41,7 +41,7 @@ the-machine-knowledge/
 ```
 
 The download is a zip with this folder at its root, or that zip encrypted with a passphrase (`.zip.enc`: OpenSSL
-`enc -aes-256-cbc -pbkdf2 -iter 600000 -md sha256`, the same as the full export; open it with
+`enc -aes-256-cbc -pbkdf2 -iter 600000 -md sha256`; open it with
 `openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -md sha256 -in <file> -out knowledge.zip`).
 
 ## Ids

@@ -1,6 +1,7 @@
 """Export and import: what moves, what stays behind, and that keys only travel encrypted."""
 import base64
 import io
+import math
 import os
 import json
 import shutil
@@ -69,7 +70,7 @@ class Moving(unittest.TestCase):
     def files(self, path):
         """{name: bytes} of an export, opened with its code or passphrase."""
         plain = self.tmp / 'opened.tar.gz'
-        proc, stream, _ = moving._decrypted(path, self.code)  # the archive as openssl decrypts it
+        proc, stream, _ = moving._decrypted(path, self.code)
         plain.write_bytes(stream.read())
         moving._done(proc, stream)
         with tarfile.open(plain, 'r:gz') as archive:
@@ -87,11 +88,13 @@ class Moving(unittest.TestCase):
         local = self.tmp / 'local'
         return local / 'data/config.json', local / 'workspace', local / 'openclaw'
 
-    @unittest.skipUnless(HAS_OPENSSL, 'openssl not installed')
     def test_without_a_passphrase_no_key_leaves(self):
         path, manifest = self.export()
         self.assertTrue(path.name.endswith('.tar.gz.enc'))  # always encrypted, with an export code made for it
-        self.assertRegex(manifest['code'], r'^([A-Z2-9]{4}-){4}[A-Z2-9]{4}$')
+        self.assertEqual(manifest['format'], 4)
+        self.assertTrue(path.read_bytes().startswith(b'TMEX0004'))
+        self.assertRegex(manifest['code'], rf'^([{moving.CODE}]{{4}}-){{8}}[{moving.CODE}]{{4}}$')
+        self.assertGreaterEqual(len(manifest['code'].replace('-', '')) * math.log2(len(set(moving.CODE))), 160)
         self.assertNotIn(b'Example subject', path.read_bytes())
         names, _ = self.names(path)
         self.assertIn('data/events.sqlite', names)
@@ -491,6 +494,69 @@ class Moving(unittest.TestCase):
         moving.import_(older, config_path, workspace=space, openclaw_home=claw)
         self.assertEqual((space / 'USER.md').read_text(), 'About the owner\n')
 
+    def legacy_export(self, zipped=False):
+        """Use the old writer's public format, independent of the current encryption settings."""
+        files = {'manifest.json': b'{"format": 3}', 'config/config.json': b'{}', 'workspace/USER.md': b'An older note\n'}
+        plain = io.BytesIO()
+        if zipped:
+            with zipfile.ZipFile(plain, 'w') as archive:
+                for name, data in files.items():
+                    archive.writestr(name, data)
+        else:
+            with tarfile.open(fileobj=plain, mode='w:gz') as archive:
+                for name, data in files.items():
+                    info = tarfile.TarInfo(name)
+                    info.size = len(data)
+                    archive.addfile(info, io.BytesIO(data))
+        code = 'ABCD-EFGH-JKMN-PQRS-TUVW'
+        encrypted = subprocess.run(
+            ['openssl', 'enc', '-aes-256-cbc', '-pbkdf2', '-iter', '600000', '-md', 'sha256', '-salt', '-pass', 'env:EXAMPLE_CODE'],
+            input=plain.getvalue(), capture_output=True, check=True, env={**os.environ, 'EXAMPLE_CODE': code})
+        target = self.tmp / ('older.zip.enc' if zipped else 'older.tar.gz.enc')
+        target.write_bytes(encrypted.stdout)
+        return target, code
+
+    @unittest.skipUnless(HAS_OPENSSL, 'openssl not installed')
+    def test_older_encrypted_tar_and_zip_still_import_with_the_shorter_code(self):
+        for zipped in (False, True):
+            with self.subTest(zipped=zipped):
+                path, code = self.legacy_export(zipped)
+                local = self.tmp / path.name.removesuffix('.enc')
+                config_path, space = local / 'data/config.json', local / 'workspace'
+                moving.import_(path, config_path, passphrase=code.lower().replace('-', ' '),
+                               workspace=space, openclaw_home=local / 'openclaw')
+                self.assertEqual((space / 'USER.md').read_bytes(), b'An older note\n')
+
+    def test_modified_encrypted_exports_never_stage_or_replace_data(self):
+        (self.data / 'file.bin').write_bytes(os.urandom((2 << 20) + 1))  # forces multiple encrypted records
+        path, _ = self.export()
+        raw = path.read_bytes()
+        header, record = 24, (1 << 20) + 16
+        self.assertGreater(len(raw), header + 2 * record)
+
+        def flip(offset):
+            return raw[:offset] + bytes([raw[offset] ^ 1]) + raw[offset + 1:]
+
+        changes = {'version': flip(7), 'salt': flip(8), 'payload': flip(header + record + 10),
+                   'tag': flip(len(raw) - 1), 'truncated': raw[:header + 2 * record], 'appended': raw + b'x',
+                   'reordered': raw[:header] + raw[header + record:header + 2 * record] + raw[header:header + record] +
+                   raw[header + 2 * record:]}
+        target, space, claw = self.target()
+        target.parent.mkdir(parents=True)
+        original = b'{"accounts": [{"id": "existing"}]}\n'
+        target.write_bytes(original)
+        for damage, changed in changes.items():
+            with self.subTest(damage=damage):
+                path.write_bytes(changed)
+                with self.assertRaises(moving.MoveError):
+                    if damage == 'tag':
+                        moving.stage(path, target, passphrase=self.code)
+                    else:
+                        moving.import_(path, target, passphrase=self.code, workspace=space, openclaw_home=claw, force=True)
+                self.assertEqual(target.read_bytes(), original)
+                self.assertFalse(space.exists())
+                self.assertFalse(list(target.parent.parent.glob('.data.import-*')))
+
     def test_a_short_passphrase_is_refused(self):
         with self.assertRaisesRegex(moving.MoveError, 'at least'):
             self.export('short')
@@ -524,7 +590,7 @@ class Moving(unittest.TestCase):
     @unittest.skipUnless(HAS_OPENSSL, 'openssl not installed')
     def test_a_wrong_passphrase_that_decrypts_to_noise_is_still_a_wrong_passphrase(self):
         # The cipher has no integrity check: about 1 in 256 wrong passphrases get past the padding check.
-        path, _ = self.export('a long example passphrase')
+        path, _ = self.legacy_export()
         config_path, space, claw = self.target()
         noisy = Path(tempfile.mkdtemp()) / 'noise'
         self.addCleanup(shutil.rmtree, noisy.parent)

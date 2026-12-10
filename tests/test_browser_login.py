@@ -347,6 +347,33 @@ class StoreTest(unittest.TestCase):
         self.assertTrue({browser_login.SEALED, browser_login.STORE, browser_login.KEY, browser_login.ACCOUNTS,
                          browser_login.ACCOUNTS_STORE} <= moving.SECRET_NAMES)
 
+    def test_both_old_fallback_files_open_and_the_next_save_uses_600000_rounds(self):
+        with tempfile.TemporaryDirectory() as folder:
+            store = browser_login.LoginStore(folder)
+            old = {'example.invalid': {'username': USER, 'password': SECRET}}
+            env = {**os.environ, 'EXAMPLE_LOGIN_KEY': 'example-only-fallback'}
+            store.key_path.write_text(env['EXAMPLE_LOGIN_KEY'])
+
+            def openssl(data, rounds, *flags):
+                return subprocess.run(
+                    ['openssl', 'enc', '-aes-256-cbc', '-pbkdf2', '-iter', str(rounds), '-md', 'sha256', '-salt',
+                     *flags, '-pass', 'env:EXAMPLE_LOGIN_KEY'], input=data, capture_output=True, check=True, env=env).stdout
+
+            store.path.write_bytes(openssl(json.dumps(old).encode(), 100_000))
+            self.assertEqual(store.get('example.invalid')['password'], SECRET)
+            v2 = {'version': 2, 'logins': browser_login.upgrade(old), 'picks': {}}
+            old_v2 = openssl(json.dumps(v2).encode(), 100_000)
+            store.accounts_store.write_bytes(old_v2)
+            self.assertEqual(store.get('example.invalid')['password'], SECRET)
+            self.assertEqual(store.accounts_store.read_bytes(), old_v2)  # reading does not rewrite the file
+
+            store.save('other.invalid', USER, SECRET)
+            latest = store.accounts_store.read_bytes()
+            self.assertTrue(latest.startswith(b'TMLOGIN2\0Salted__'))
+            content = json.loads(openssl(latest[len(b'TMLOGIN2\0'):], 600_000, '-d'))
+            self.assertEqual(len(content['logins']), 2)
+            self.assertEqual(store.get('other.invalid')['password'], SECRET)
+
 
 def message_key(folder):
     import base64, secrets as random
