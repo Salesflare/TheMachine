@@ -73,11 +73,11 @@ class WhatsApp:
         return data
 
     def picture(self, jid):
-        """A person's profile picture, asked through the always-on mirror (`wacli sync --follow --profile-picture-budget`),
+        """A person's or group's picture, asked through the always-on mirror (`wacli sync --follow --profile-picture-budget`),
         which owns the session: {'id', 'url'}, or {} when they have none the owner can see. Read-only here: wacli only
         passes this one query on to the mirror, and refuses it when no mirror answers (SourceError)."""
-        if not re.fullmatch(r'[0-9]{5,20}@(?:s\.whatsapp\.net|lid)', str(jid)):
-            raise SourceError('whatsapp_invalid_person')
+        if not re.fullmatch(r'[0-9]{5,20}@(?:s\.whatsapp\.net|lid)', str(jid)) and not chat_groups.GROUP_ID['whatsapp'].fullmatch(str(jid)):
+            raise SourceError('whatsapp_invalid_picture_target')
         data = self.read(['profile', 'picture-info', '--jid', jid])
         if data.get('none') is True or data.get('unchanged') is True:
             return {}

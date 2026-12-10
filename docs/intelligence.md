@@ -984,10 +984,11 @@ at most 200 KB, checked by its own bytes, fetched over `https` from a public add
 
 - The Machine's own WhatsApp reads stay `--read-only`. The one exception, `profile picture-info`, is passed on only to
   your always-on `wacli sync --follow`, and only when that was started with `--profile-picture-budget N` (at most N a
-  day, people only). Without it, nothing is asked.
+  day for people and groups combined). Without it, nothing is asked.
 - It asks for people in your Graph with no photo whose WhatsApp address it has seen in a chat, closest first, at most 50
-  a day (`whatsapp_photo_asks`). Someone without one, or who hides it, is asked again after 30 days. When the mirror
-  can't answer, the Machine waits 6 hours.
+  a day (`whatsapp_photo_asks`). Groups with a message in the last seven days use any remaining slots. Saved pictures
+  stay on the Machine. A missing or hidden picture is retried after 30 days if it is still eligible, and a failed
+  download after a day. When the mirror can't answer, the Machine waits 6 hours before asking again.
 - Nothing is sent to them: no message, read receipt or presence.
 
 **Telegram pictures.** The same rules through the Telegram mirror (`telegram_mirror.py`), the process that holds the

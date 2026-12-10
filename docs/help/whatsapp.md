@@ -64,7 +64,7 @@ If WhatsApp takes too long to answer, the setup says so. Press **Try again** a m
 
 ## Pictures
 
-The Machine asks WhatsApp for the profile pictures of people in your graph who have none, at most 50 a day, through the sync that keeps WhatsApp up to date. Nothing is sent to them. Someone who hides their picture from you stays without one.
+Your WhatsApp sync looks up pictures for people in your Graph and active groups, up to 50 a day in total. Pictures stay on your Machine. The Inbox, conversation header, and Conversation info show a group's picture if WhatsApp makes it available to you. Otherwise, they show the group's initials. Nothing is sent to the person or group.
 
 ## Remove it
 

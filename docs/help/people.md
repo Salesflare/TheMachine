@@ -52,7 +52,7 @@ Tap the top of a chat or an email, as in WhatsApp, for **Conversation info**: wh
 
 Each one opens its own page, and Back returns to Conversation info where you left it, then to the conversation. A sender's name in an email thread opens them too. People the Graph doesn't know yet show without a link.
 
-A group, a channel or an email to several people shows the group at the top, by its own name (a Slack channel as #name), not the name or photo of whoever wrote last. A Telegram group shows its own photo there. Its info lists everyone seen writing in it, newest first, then the rest of its members from WhatsApp, Telegram or Slack, by name. Each message shows its sender's photo, or their initials.
+A group, channel or email to several people shows its own name at the top (a Slack channel as #name). WhatsApp and Telegram groups show their own photo when available. Conversation info lists people seen writing, newest first, then the other members the service lists, by name. Each message shows its sender's photo or initials.
 
 In the Inbox, click or tap a row, or press Enter on it, to open it the same way. On a wide screen the list stays on the left and the conversation opens beside it, and Up and Down move between conversations. A conversation you can't answer from here opens there too, to read, with a line at the bottom saying why: for example your own post in a Slack channel, since replies from here go to one person.
 
@@ -152,7 +152,7 @@ Your connections fill in more with what they already read: a title, phone and ti
 
 Outlook adds the photos of colleagues at your organization and of your Outlook contacts, plus your contacts' job titles and companies ([Microsoft](microsoft.md#photos-of-colleagues-and-contacts)).
 
-WhatsApp and Telegram pictures come through your WhatsApp sync and your Telegram chats connection: up to 50 a day each, only for people already in your Graph. Nothing is sent to them. A Facebook birthdays import adds the profile picture of someone without a photo when you save it ([Routines](routines.md)). It all stays on your Machine.
+People's WhatsApp and Telegram pictures come through your WhatsApp sync and your Telegram chats connection: up to 50 lookups a day each, only for people already in your Graph. WhatsApp groups share that daily limit. A Facebook birthdays import adds the profile picture of someone without a photo when you save it ([Routines](routines.md)). The pictures stay on your Machine.
 
 In a Work Fleet's [Team Graph](team-graph.md), a small copy of a work photo goes with a person's shared record. Pictures from Google contacts, WhatsApp, Telegram or Facebook, and pictures you changed or removed, never go.
 
