@@ -838,7 +838,6 @@ def people_due(db, now, limit):
     current = dt.datetime.fromisoformat(now)
     fresh = (current - dt.timedelta(days=REFRESH_DAYS)).isoformat()
     retry = (current - dt.timedelta(hours=RETRY_HOURS)).isoformat()
-    again = (current - dt.timedelta(days=PHOTO_RETRY_DAYS)).isoformat()
     since = backfill_since(db, now)
     try:
         saved = {r[0] for r in db.execute('SELECT identifier FROM person_photos')}
@@ -859,6 +858,7 @@ def people_due(db, now, limit):
             continue
         identifier = 'email:' + found[0]
         status, at, profile = looked.get(identifier, (None, None, None))
+        again = (current - dt.timedelta(days=PHOTO_RETRY_DAYS + photo_retry_spread(identifier))).isoformat()
         if status and not due_again(status, at, profile, identifier in saved, fresh, retry, again, since):
             continue
         left = left or bool(since and status and status != 'error' and at < since)
@@ -869,9 +869,16 @@ def people_due(db, now, limit):
     return [item for *_, item in sorted(ranked, key=lambda r: r[:3])[:limit]]
 
 
+def photo_retry_spread(identifier):
+    """0 to PHOTO_RETRY_SPREAD - 1 extra days before someone's photo retry, fixed per person, so people looked up in
+    one batch are not all looked up again on the same day."""
+    return int(hashlib.sha256(identifier.encode()).hexdigest()[:8], 16) % PHOTO_RETRY_SPREAD
+
+
 def due_again(status, at, profile, has_photo, fresh, retry, again, since):
-    """Whether someone looked up before is due again: after 90 days (a day after an error), after 30 when the photo
-    link had already expired and none is saved here, and once in the one-time backfill (looked up before it began)."""
+    """Whether someone looked up before is due again: after 90 days (a day after an error), after 30 to 36 when the
+    photo link had already expired and none is saved here, and once in the one-time backfill (looked up before it
+    began). A photo retry that brought an expired link again ("photo_gone": "again") waits for the 90 days."""
     if status == 'error':
         return at < retry
     if at < fresh or (since and at < since):
@@ -893,15 +900,17 @@ def backfill_since(db, now):
 
 def save_person(db, identifier, status, profile, now):
     """Stores a person look-up; an error keeps what was there. A photo link that has already expired is not kept
-    (photo_gone: looked up again after 30 days). Their company's profile, when the answer brought it, goes to that
-    organization (fill_org), never into theirs."""
+    (photo_gone: looked up again after 30 days, once; expired again on that retry, "again": after the usual 90). Their
+    company's profile, when the answer brought it, goes to that organization (fill_org), never into theirs."""
     if isinstance(profile, dict) and 'org' in profile:
         profile = dict(profile)
         org = profile.pop('org')
         if status == 'found' and profile.get('company_domain'):
             fill_org(db, profile['company_domain'], org, now)
     if profile and profile.get('photo') and link_expired(profile['photo'], now):
-        profile = {**{k: v for k, v in profile.items() if k != 'photo'}, 'photo_gone': True}
+        before = db.execute('SELECT profile FROM person_profiles WHERE identifier=?', (identifier,)).fetchone()
+        gone = 'again' if before and before[0] and '"photo_gone": ' in before[0] else True
+        profile = {**{k: v for k, v in profile.items() if k != 'photo'}, 'photo_gone': gone}
     db.execute('INSERT INTO person_profiles(identifier,status,profile,fetched_at) VALUES(?,?,?,?) '
                "ON CONFLICT(identifier) DO UPDATE SET status=excluded.status,profile=CASE WHEN excluded.status='error' THEN person_profiles.profile ELSE excluded.profile END,fetched_at=excluded.fetched_at",
                (identifier, status, json.dumps(profile) if profile else None, now))
@@ -952,6 +961,7 @@ def people_step(connect, config, now, per_pass=None, paired=False, stop=None):
 # retries beyond that, so never more outside calls than the day's lookups. Nobody with a photo: looked up again in 30 days.
 PHOTO_BYTES = 200_000
 PHOTO_RETRY_DAYS = 30
+PHOTO_RETRY_SPREAD = 7  # photo retries of one batch spread over a week (photo_retry_spread)
 PHOTOS_PER_PASS = 250  # keeps up with a pass's lookups
 GRAVATAR = 'https://gravatar.com/avatar/{hash}?s=160&d=404'
 

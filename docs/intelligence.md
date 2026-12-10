@@ -965,7 +965,8 @@ at most 200 KB, checked by its own bytes, fetched over `https` from a public add
 
 - **From a lookup:** right after each lookup, the lookup's own photo link while it still works (not LinkedIn's stock
   silhouette), otherwise their Gravatar. One try per lookup (`person_photo_tries`). With neither, initials show; when
-  the lookup's link had expired, that person is looked up again after 30 days instead of 90.
+  the lookup's link had expired, that person is looked up again after 30 to 36 days instead of 90 (spread per person,
+  so one batch isn't due on one day), once: when that retry brings an expired link too, the next lookup is after 90.
 - **From your own contacts**, for anyone without a photo, personal contacts too, with the permissions the Machine
   already has: Google contacts, other contacts and the Workspace directory through a `gog` sign-in (once a day, read
   only; hosted Google sign-ins don't include Contacts), and someone's Slack profile picture. A photo the person chose
