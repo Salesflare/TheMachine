@@ -239,7 +239,7 @@ desktop; the messages themselves don't change and are not reviewed again.
 
 - What it unpacks sits in a private folder next to the data folder and is overwritten once placed.
 - It refuses to overwrite a setup that already has sources unless you pass `--force`, which keeps a copy of the current data folder first (private; a message key kept in memory stays out of it).
-- A file you already have there (say `USER.md`) is kept, with the imported one next to it as `.from-export`.
+- A file you already have there (say `USER.md`) is kept, with the imported one next to it as `.from-export`. A Telegram chats store kept that way is listed to connect again.
 - It checks every file against the manifest's checksums before it replaces anything.
 - Nothing goes out by itself: sends that were waiting are held (their to-dos show Send again), agent jobs that ran stop with their work kept, and automated follow-ups are paused until you resume them.
 - Nothing old comes back as new: a source read again after the move (a new Google sign-in, WhatsApp linked again) keeps what happened before the export as history, never as a to-do.

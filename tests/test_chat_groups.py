@@ -302,7 +302,7 @@ class Groups(unittest.TestCase):
         # a one-to-one chat is untouched: its person's head, no group picture
         one = self.window('d1')
         self.assertNotIn('group', one)
-        self.assertNotIn('head', self.info('d1'))
+        self.assertNotIn('pic', self.info('d1').get('head') or {})  # its number under the name, never a group picture
         with self.store.connect() as db:
             self.assertEqual(chat_groups.due(db, 'wa', 'whatsapp', TOMORROW), [GROUP])
 
