@@ -29,27 +29,29 @@ for(const s of IB_DIALOGS){const d=$(s);
   // the pane's comes back after
   if(was)this.addEventListener('close',()=>{if(ibOn&&ibHash())ibOpen(ibHash(),0)},{once:true})};
  d.addEventListener('close',()=>{if(ibWant||d.open||!d.classList.contains('ib-in')||ibShown().some(x=>x!==d))return;
-  ibSel='';ibMark();if(ibHash())history.replaceState(history.state,'',location.pathname+location.search+'#conversations')})}
+  ibSel='';ibMark();ibW();if(ibHash())history.replaceState(history.state,'',location.pathname+location.search+'#conversations')})}
+// the right while nothing shows there: Pick a conversation, Loading… or why it didn't open (inbox-wait.js)
+const ibW=(...a)=>lazyRun('ibwait',()=>ibWait($('#ib-pane>.ib-empty'),...a));
 // id: the newest message of the row; step: 1 a tap (a step in history), 0 a key or Back (none)
 function ibOpen(id,step){const row=document.querySelector(`${IB_IN.list} [data-ib-event="${id}"]`),item=ibOf(row);
- if(!id){ibSel='';ibMark();for(const d of ibShown())d.close();return}
+ if(!id){ibSel='';ibMark();ibW();for(const d of ibShown())d.close();return}
  ibSel=item?ibKeyOf(item):'e:'+id;ibMark();item?.scrollIntoView({block:'nearest'});
  // Opened again without a tap (a late Back, the split drawn again) while the address names it and it's open: left as
  // it is, so what's open over it (Conversation info) stays. Closing and opening it again closed that too. So is one
  // still on its way (ibWant names it): Back and the Inbox shown again both open it, and the later window came in over
  // the info opened in between, and closed it. Back to another one opens that one: the address already names it.
  const h='#conversations/'+id;if(location.hash==h){if(!step&&(ibShown()[0]&&ibId==id||ibWant?.[2]==id&&Date.now()-ibWant[1]<15e3))return}else history[step?'pushState':'replaceState'](null,'',location.pathname+location.search+h);
- const reply=!item||item.querySelector('[data-ib-reply]');ibWant=[$(IB_DIALOGS[+!reply]),Date.now(),id];
- // shown, or there already. The viewer too shows a moment later (msgRoute loads first): ibWant stays till it does, or it
- // opened as a window over the page
- const go=()=>ibHash()==id&&ibOpenRow(row,ibId=id,reply),
+ const reply=!item||item.querySelector('[data-ib-reply]');ibWant=[$(IB_DIALOGS[+!reply]),Date.now(),id];ibW(id,item);
+ // shown, or there already (inbox-wait.js). The viewer too shows a moment later (msgRoute loads first): ibWant stays
+ // till it does, or it opened as a window over the page
+ const go=()=>lazyRun('ibwait',()=>ibGo(id,row,reply)),
   open=ibShown();
  // the one on the right closes first: its close event comes a moment later, and would tidy away the next one's box
  if(!open.length)return go();let n=open.length;for(const d of open){d.addEventListener('close',()=>--n||go(),{once:true});d.close()}}
 // on when the Inbox is on screen and wide enough; off, the windows go back to being windows. On, the list has its own
 // head, the title, where the page's head was; the page as tall as the window, from under what's above
 function ibSplit(){const v=$('#conversations'),on=IB_WIDE.matches&&!v.hidden&&!!$(IB_IN.list);
- if(on&&!$('#ib-pane')){v.prepend(make('h1',{id:'ib-head'},t('Inbox')));v.append(make('div',{id:'ib-pane'},make('p',{class:'ib-empty'},t('Pick a conversation'))))}
+ if(on&&!$('#ib-pane')){v.prepend(make('h1',{id:'ib-head'},t('Inbox')));v.append(make('div',{id:'ib-pane'},make('div',{class:'ib-empty'},t('Pick a conversation'))));ibW()}
  if(on!==ibOn){ibOn=on;v.classList.toggle('ib-split',on);document.documentElement.classList.toggle('ib-wide',on);
   if(on){const id=ibHash();if(id)ibOpen(id,0)}else for(const s of IB_DIALOGS)ibPark($(s))}
  if(on)v.style.setProperty('--ib-top',Math.max(0,v.getBoundingClientRect().top+scrollY)+'px')}

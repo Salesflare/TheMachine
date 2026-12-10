@@ -56,6 +56,8 @@ A group, a channel or an email to several people shows the group at the top, by 
 
 In the Inbox, click or tap a row, or press Enter on it, to open it the same way. On a wide screen the list stays on the left and the conversation opens beside it, and Up and Down move between conversations. A conversation you can't answer from here opens there too, to read, with a line at the bottom saying why: for example your own post in a Slack channel, since replies from here go to one person.
 
+If your Machine is slow or restarting, the conversation's name shows at once with Loading…, and **Try again** if it can't be reached.
+
 A chat looks like a chat app. At the top are the person's photo or initials with the app's icon, their name, and the app under it. The conversation fills the screen, newest at the bottom; scroll up for older messages. Type in the field at the bottom. Press Enter or the round send button to send, or Shift+Enter for a new line. On a phone, Enter adds a new line, and the keyboard opens only when you tap the field.
 
 Chats stay at the newest message as photos load. If you're reading older messages when something arrives, select **New messages** to jump to the bottom.

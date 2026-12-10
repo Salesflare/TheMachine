@@ -1,0 +1,7 @@
+/*@lazy*/
+/* The Inbox's right while what's open loads (inbox-wait.js): its head as the reply window's, the words in the middle */
+.ib-empty:has(.ib-wait){grid-template-rows:auto 1fr}
+.ib-wait{place-self:stretch;display:flex;align-items:center;gap:14.5px;height:60px;padding:0 13px;border-bottom:1px solid var(--border);color:var(--text)}
+.ib-wait .person-pic{width:38px;height:38px;font-size:14px}.ib-wait .icon{right:-3px;bottom:-3px;width:18px;height:18px}
+.ib-wait b{align-self:center;padding-top:3px;font:var(--fw-heading) var(--fs-lg)/1.2 var(--serif)}
+.ib-wait~p button{display:block;margin:12px auto 0}
