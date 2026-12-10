@@ -231,9 +231,11 @@ try{
   // subject behind the chevron; a chip's address on a tap; the toolbar at the bottom. Back keeps the draft (a Draft
   // card at the end of the thread), Discard draft drops it.
   const gmail=async why=>{const phone=width<600,seen=s=>win.locator(s).first().isVisible();
+   // each body drawn as the viewer draws it (mailBodies), each line under a sender its words
+   await page.waitForFunction(()=>document.querySelector('#send-thread .reply-last .email-text')&&[...document.querySelectorAll('#send-thread details.mg-msg .reply-gist')].every(g=>g.textContent));
    const g=await win.evaluate(d=>{const r=e=>e.getBoundingClientRect(),s=d.querySelector('#send-thread .mg-subject'),cs=getComputedStyle(s),near=[...d.querySelectorAll('#send-thread details.mg-msg')],last=d.querySelector('#send-thread .reply-last'),bar=d.querySelector('#send-thread .reply-acts');
     return {subject:s.textContent,size:parseFloat(cs.fontSize),lines:Math.round(r(s).height/parseFloat(cs.lineHeight)),cut:s.scrollWidth>s.clientWidth+1||cs.textOverflow==='ellipsis',
-     folded:near.filter(x=>!x.open).every(x=>x.querySelector('.person-pic')&&/ago$/.test(x.querySelector('.mg-ago').textContent)&&x.querySelector('.mg-ago').checkVisibility()&&x.querySelector('.reply-gist').checkVisibility()&&!x.querySelector('.email-text').checkVisibility()),
+     folded:near.filter(x=>!x.open).every(x=>x.querySelector('.person-pic')&&/ago$/.test(x.querySelector('.mg-ago').textContent)&&x.querySelector('.mg-ago').checkVisibility()&&x.querySelector('.reply-gist').checkVisibility()&&!x.querySelector('.email-body').checkVisibility()),
      open:near.filter(x=>x.open).map(x=>x.querySelector('.reply-gist').textContent.split('.')[0]),
      last:[last.querySelector('.mg-top>.person-pic').checkVisibility(),/ago$/.test(last.querySelector('.mg-ago').textContent),/^to \S/.test(last.querySelector('.mg-to').textContent),[...last.querySelectorAll('.mg-top>.mg-ico')].map(x=>x.ariaLabel)],
      files:[...last.querySelectorAll('.mg-file')].map(x=>[x.querySelector('.mg-fname>span').textContent,!!x.querySelector('img'),x.querySelector('a[download]')?.getAttribute('download')]),

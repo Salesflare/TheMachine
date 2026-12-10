@@ -36,11 +36,11 @@ frame.addEventListener('load',()=>{reveal();const doc=frame.contentDocument,root
   frame.style.height=Math.min(Math.max(root.scrollHeight,doc.body.scrollHeight,80),20000)+'px';box.style.minHeight=''};
  fit();new ResizeObserver(fit).observe(doc.body);doc.addEventListener('load',fit,true);doc.fonts?.ready.then(fit)});
 frame.srcdoc=emailDoc(view.html,view.images||{},id,o.event_id,o.local,under(box));box.replaceChildren(frame)}
-// The reply window's thread (events-reply-mail.js): each email's body as the viewer draws it, its HTML in this frame,
-// else its text (mailText), and a text body that is HTML in the frame too (mailMarkup, the lazy part 'mailhtml'). A
-// folded one's is read as it opens, and its line under the sender (its summary's last span) is its words, never tags.
+// The reply window's thread (gmThread, events-reply-gmail.js): each email's body as the viewer draws it, its HTML in
+// this frame, else its text (mailText), and a text body that is HTML in the frame too (mailMarkup, the lazy part
+// 'mailhtml'). A folded one's is read as it opens, and its line under the sender ([data-gist]) is its words, never tags.
 async function mailBodies(list,mails){await lazyPart('mailhtml');for(const b of list.querySelectorAll('.email-body[data-ev]')){const o=mails.find(x=>String(x.event_id)===b.dataset.ev),d=b.closest('details');if(!o)continue;
- const said=String(o.body||'').trim(),m=mailMarkup(said),g=d?.firstElementChild.lastElementChild;if(g)g.textContent=(m?new DOMParser().parseFromString(m,'text/html').body.textContent:said).replace(/\s+/g,' ').trim().slice(0,140);
+ const said=String(o.body||'').trim(),m=mailMarkup(said),g=d?.querySelector('[data-gist]');if(g)g.textContent=(m?new DOMParser().parseFromString(m,'text/html').body.textContent:said).replace(/\s+/g,' ').trim().slice(0,140);
  const fill=async()=>{const v=await emailViewFor('',o.event_id);v.html||m?emailFrame(b,v.html?v:{html:m},o,''):setHTML(b,mailText(said))};
  d&&!d.open?d.addEventListener('toggle',fill,{once:true}):fill()}}
 // The dialog with a to-do's messages (openEmail in events-email.js opens it once this part is in), or with one opened

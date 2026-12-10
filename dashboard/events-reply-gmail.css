@@ -29,7 +29,7 @@
 :is(.mg-ico,.reply-acts,.mg-mode,.mg-doc) svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .mg-dots::before{content:'';width:4px;height:4px;border-radius:50%;background:currentColor;box-shadow:0 -6px currentColor,0 6px currentColor}
 .mg-msg>:not(.mg-top){margin:0 0 14px 52px}
-@media(max-width:560px){.mg-msg>:not(.mg-top){margin-left:0}}
+@media(max-width:560px){.mg-msg>:not(.mg-top){margin-left:0}}:root:not([data-theme=light]) .mg-msg>.email-body:has(iframe){margin-left:0}
 #send-thread .email-text{overflow-wrap:break-word}#send-thread .email-text p{margin:0 0 10px}
 .mg-meta{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;padding:10px 12px;border-radius:10px;background:var(--surface-2);font-size:.82rem}
 .mg-meta[hidden]{display:none}.mg-meta div{display:contents}.mg-meta dt{color:var(--faint)}.mg-meta dd{margin:0;overflow-wrap:anywhere}
@@ -86,9 +86,9 @@
 .mg-from option{background:var(--surface);color:var(--text)}
 #send-dialog.reply-mail:not(.mg-subj):not(#_) #send-subject-label{display:none}
 .reply-more{position:absolute;top:0;right:0;width:28px;height:26px;min-height:0;padding:0;border:0;color:var(--faint)}
-.reply-more:not(#_):not(#_){border-radius:50%;background:none;box-shadow:none}
+.reply-more:not(#_):not(#_){border-radius:50%;background:none}
 @media(hover:hover) and (pointer:fine){.reply-more:not(#_):not(#_):hover{background:var(--tile)}}
-.reply-more:not(#_):not(#_):focus-visible{background:var(--tile);box-shadow:var(--ring)}
+.reply-more:not(#_):not(#_):focus-visible{background:var(--tile)}
 .reply-more::before{content:'';display:inline-block;width:7px;height:7px;border:solid currentColor;border-width:0 1.6px 1.6px 0;transform:translateY(-2px) rotate(45deg)}
 .reply-more[aria-expanded=true]::before{transform:translateY(2px) rotate(-135deg)}
 .reply-sig{margin:0 0 8px;color:var(--faint);font-size:.85rem;white-space:pre-line}
