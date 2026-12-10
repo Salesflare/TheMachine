@@ -3220,6 +3220,7 @@
  "Max thinking": "사고 수준 최대",
  "May": "5월",
  "Maybe yours": "내 것일 수도 있어요",
+ "Media, links and files": "미디어, 링크 및 파일",
  "Medicines": "의약품",
  "Medium thinking": "사고 수준 중간",
  "Meet notes": "Meet 메모",
@@ -5538,6 +5539,7 @@
  "Security": "보안",
  "Security alert": "보안 알림",
  "Security level": "보안 수준",
+ "See all": "모두 보기",
  "See all results for “{}”": "“{}” 검색 결과 모두 보기",
  "See changes": "변경 사항 보기",
  "See each look in Activity": "활동에서 각 조회 기록 보기",
@@ -5832,6 +5834,7 @@
  "Show as a person": "사람으로 표시",
  "Show changes": "변경 사항 보기",
  "Show done": "완료 항목 표시",
+ "Show done ({})": "완료 항목 표시 ({})",
  "Show earlier": "이전 항목 보기",
  "Show earlier days": "이전 날짜 보기",
  "Show everything": "모두 보기",
@@ -8797,6 +8800,7 @@
  "{} changes wait to send.": {
   "other": "보낼 변경 사항 {}개가 있어요."
  },
+ "{} channel": "{}개 채널",
  "{} checked": "{}개 확인됨",
  "{} client threads": {
   "other": "고객 대화 {}개"
@@ -8932,6 +8936,7 @@
  "{} gets, without asking you: {}.": "{}에게 묻지 않고 다음 내용을 전달해요: {}.",
  "{} goes for good, with its moves. Its messages and people stay.": "영구 삭제: {}. 이동 기록도 함께 삭제돼요. 메시지와 사람들은 그대로 남아요.",
  "{} goes to": "{}로 이동해요",
+ "{} group": "{}개 그룹",
  "{} guests": {
   "other": "게스트 {}명"
  },
@@ -9061,6 +9066,9 @@
  },
  "{} meetings: {} and {} more": {
   "other": "{}개 회의: {}, 그 외 {}개"
+ },
+ "{} members": {
+  "other": "{}명"
  },
  "{} message": "{}개 메시지",
  "{} message from {}": "{}개의 메시지, 보낸 사람: {}",

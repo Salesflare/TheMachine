@@ -3220,6 +3220,7 @@
  "Max thinking": "思考：最大",
  "May": "5月",
  "Maybe yours": "自分のものかも",
+ "Media, links and files": "メディア、リンク、ファイル",
  "Medicines": "薬",
  "Medium thinking": "思考：中",
  "Meet notes": "Meetのメモ",
@@ -5538,6 +5539,7 @@
  "Security": "セキュリティ",
  "Security alert": "セキュリティアラート",
  "Security level": "セキュリティレベル",
+ "See all": "すべて表示",
  "See all results for “{}”": "「{}」の検索結果をすべて表示",
  "See changes": "変更を確認",
  "See each look in Activity": "アクティビティですべての閲覧を確認",
@@ -5832,6 +5834,7 @@
  "Show as a person": "人物として表示",
  "Show changes": "変更内容を表示",
  "Show done": "完了を表示",
+ "Show done ({})": "完了を表示（{}）",
  "Show earlier": "前の項目を表示",
  "Show earlier days": "前の日を表示",
  "Show everything": "すべて表示",
@@ -8797,6 +8800,7 @@
  "{} changes wait to send.": {
   "other": "変更が{}件、送信待ちです。"
  },
+ "{} channel": "{}チャンネル",
  "{} checked": "{}件確認済み",
  "{} client threads": {
   "other": "クライアントとのスレッド{}件"
@@ -8932,6 +8936,7 @@
  "{} gets, without asking you: {}.": "{}には確認なしで次が届きます：{}。",
  "{} goes for good, with its moves. Its messages and people stay.": "{}は移動履歴とともに完全に削除されます。メッセージと人物は残ります。",
  "{} goes to": "{}の移動先：",
+ "{} group": "{}グループ",
  "{} guests": {
   "other": "ゲスト{}人"
  },
@@ -9061,6 +9066,9 @@
  },
  "{} meetings: {} and {} more": {
   "other": "{}件の会議：{}、ほか{}件"
+ },
+ "{} members": {
+  "other": "{}人"
  },
  "{} message": "{}件のメッセージ",
  "{} message from {}": "{}件のメッセージ（{}から）",

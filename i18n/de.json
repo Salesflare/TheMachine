@@ -3268,6 +3268,7 @@
  "Max thinking": "Maximales Nachdenken",
  "May": "Mai",
  "Maybe yours": "Vielleicht deine",
+ "Media, links and files": "Medien, Links und Dateien",
  "Medicines": "Medikamente",
  "Medium thinking": "Mittleres Nachdenken",
  "Meet notes": "Meet-Notizen",
@@ -5612,6 +5613,7 @@
  "Security": "Sicherheit",
  "Security alert": "Sicherheitswarnung",
  "Security level": "Sicherheitsstufe",
+ "See all": "Alle ansehen",
  "See all results for “{}”": "Alle Ergebnisse für „{}“ ansehen",
  "See changes": "Änderungen ansehen",
  "See each look in Activity": "Jeden Zugriff unter „Aktivität“ ansehen",
@@ -5914,6 +5916,7 @@
  "Show as a person": "Als Person zeigen",
  "Show changes": "Änderungen anzeigen",
  "Show done": "Erledigte anzeigen",
+ "Show done ({})": "Erledigte anzeigen ({})",
  "Show earlier": "Frühere Nachrichten anzeigen",
  "Show earlier days": "Frühere Tage anzeigen",
  "Show everything": "Alles zeigen",
@@ -8899,6 +8902,7 @@
   "one": "{} Änderung wartet aufs Senden.",
   "other": "{} Änderungen warten aufs Senden."
  },
+ "{} channel": "{} Kanal",
  "{} checked": "{} geprüft",
  "{} client threads": {
   "one": "{} Kundenunterhaltung",
@@ -9062,6 +9066,7 @@
  "{} gets, without asking you: {}.": "{} bekommt, ohne dich zu fragen: {}.",
  "{} goes for good, with its moves. Its messages and people stay.": "{} wird endgültig gelöscht, mit seinen Verschiebungen. Nachrichten und Personen bleiben.",
  "{} goes to": "{} geht nach",
+ "{} group": "{} Gruppe",
  "{} guests": {
   "one": "{} Gast",
   "other": "{} Gäste"
@@ -9206,6 +9211,10 @@
  "{} meetings: {} and {} more": {
   "one": "{} Termin: {} und {} weitere",
   "other": "{} Termine: {} und {} weitere"
+ },
+ "{} members": {
+  "one": "{} Mitglied",
+  "other": "{} Mitglieder"
  },
  "{} message": "{}-Nachricht",
  "{} message from {}": "{}-Nachricht von {}",
