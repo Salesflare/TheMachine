@@ -42,21 +42,21 @@ function replyChat(d,s){const h=$('#send-title'),name=h.textContent,label=$('#se
  d.addEventListener('close',()=>{h.textContent=name;pill.replaceWith(label)},{once:true})}
 // ⋮ at a window's top right with its items, and Back to the to-do in one opened from a to-do (todoBack,
 // events-todo-open.js); pick: the item chosen. Gone as the window closes. Returns show(open).
-function kebab(d,items,pick){const more=make('button',{type:'button',class:'reply-kebab','aria-haspopup':'menu','aria-expanded':'false','aria-label':t('More options'),title:t('More options')}),
+function kebab(d,items,pick){const more=make('button',{type:'button',class:'reply-kebab','aria-haspopup':'menu','aria-label':t('More options'),title:t('More options')}),
   menu=make('div',{class:'reply-menu',role:'menu',hidden:''}),ac=new AbortController(),o={signal:ac.signal};
  // an item with a showIf() shows while that holds, ⋮ while one shows
  const upd=()=>{for(const i of items)if(i.showIf)i.hidden=!i.showIf();more.hidden=items.every(i=>i.hidden)};
  // under ⋮, right edges in line: measured from where it lands at 0 0, so whatever box it's placed in
- const show=v=>{upd();menu.hidden=!v||more.hidden;more.ariaExpanded=String(!menu.hidden);if(menu.hidden)return;
+ const show=v=>{upd();more.ariaExpanded=!(menu.hidden=!v||more.hidden);if(menu.hidden)return;
   const r=more.getBoundingClientRect(),m=menu.style;m.right=m.top=0;const z=menu.getBoundingClientRect();m.right=z.right-r.right+'px';m.top=r.bottom+6-z.top+'px';menu.querySelector('[role=menuitem]:not([hidden])').focus()};
  // one ⋮ a window: a ⋮ still there (its close event not come yet) goes first
- const off=()=>{ac.abort();more.remove();menu.remove()};d.kebabOff?.();d.kebabOff=off;
+ d.kebabOff?.();const off=d.kebabOff=()=>{ac.abort();more.remove();menu.remove()};
  d.addEventListener('input',upd,o);menu.append(...items,...self.todoBack?.(d)||[]);d.querySelector('.snooze-heading>button:last-child').before(more);d.append(menu);more.onclick=()=>show(menu.hidden);
  menu.addEventListener('click',e=>{const b=e.target.closest('[role=menuitem]');if(b){show(false);pick?.(b)}},o);
  document.addEventListener('pointerdown',e=>{if(!menu.hidden&&!menu.contains(e.target)&&!more.contains(e.target))show(false)},o);
  menu.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();show(false);more.focus()}},o);
  // a close whose event lands after it opened again keeps it
- d.addEventListener('close',()=>{if(!d.open)off()},o);upd();return show}
+ d.addEventListener('close',()=>{if(!d.open)off()},o);show(0);return show}
 // Open in: the link's words with its app's mark (its via- class), as the link itself shows it
 const openItem=a=>{if(!a)return;const i=make('a',{role:'menuitem',href:a.href,target:'_blank',rel:'noreferrer'},make('span',{class:'via-ico'}),a.textContent.trim()),v=[...a.classList].find(c=>c.startsWith('via-'));if(v)i.firstChild.classList.add(v);else i.firstChild.remove();return i}
 // the viewer's ⋮: Conversation info (of message ev, events-reply-info.js), Open in, the newest link in it (another
