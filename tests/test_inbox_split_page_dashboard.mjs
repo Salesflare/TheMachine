@@ -102,7 +102,7 @@ const server=createServer((req,res)=>{const url=new URL(req.url,'http://fixture.
  if(url.pathname.startsWith('/brand/')){res.statusCode=404;res.end();return}
  res.end(url.pathname==='/api/events'?'[]':'{}')});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
-const errors=[];let browser;
+const errors=[],logged=[];let browser;
 try{
  browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
  const sizes=shots||crops?[[1024,768,'light'],[1024,768,'dark'],[1440,900,'light'],[1440,900,'dark'],[2000,1080,'light'],[2000,1080,'dark'],[390,844,'light'],[390,844,'dark']]:[[1024,768,'dark'],[1440,900,'light'],[2000,1080,'dark'],[390,844,'light']];
@@ -111,7 +111,7 @@ try{
   const context=await browser.newContext({viewport:{width,height},colorScheme:scheme,locale:'en-US',timezoneId:'UTC',deviceScaleFactor:+process.env.INBOX_ALIGN_DPR||3});
   await context.clock.install({time:NOW});
   await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
-  const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
+  const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>m.type()==='error'&&logged.push(m.text()));
   const list=page.locator('#ib-list .ib-item'),win=page.locator('#send-dialog');
   const shot=async name=>{if(shots)await page.screenshot({path:`${shots}/${name}-${width}x${height}-${scheme}.png`})};
   // an email thread opens as Gmail's: the newest message's top right under the head, the ones before it above
@@ -121,10 +121,13 @@ try{
    const m=await win.evaluate(d=>({gap:d.querySelector('#send-thread .reply-last').getBoundingClientRect().top-d.querySelector('.snooze-heading').getBoundingClientRect().bottom,top:d.scrollTop,page:scrollY}));
    assert.ok(Math.abs(m.gap)<=1&&m.top>100&&(width<900||m.page===0),`${why}: the newest message's top under the head ${JSON.stringify(m)}`)};
   // a person's link: their Graph page, the window closed; Back: the conversation again
-  const visit=async(link,node,again)=>{await link.click();
+  // Back settles before the next step: the hash is the conversation's again and the reopen state is used up, so a late
+  // reopen can't close the window (and the info over it) after the next tap. A CI run once timed out there.
+  const visit=async(link,node,again)=>{const back=await page.evaluate(()=>location.hash);await link.click();
    await page.waitForFunction(h=>location.hash===h&&!document.querySelector('#people').hidden&&!document.querySelector('#send-dialog').open,`#graph/${encodeURIComponent(node)}`);
    await page.waitForFunction(n=>document.querySelector('#people-view').textContent.includes(n),NODES[node]);await shot('page-person');
-   await page.goBack();await again()};
+   await page.goBack();await page.waitForFunction(h=>location.hash===h&&!history.state?.reopen,back);await again();
+   await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))))};
   const phoneBack=()=>page.waitForFunction(()=>{const d=document.querySelector('#send-dialog');return d.open&&document.querySelector('#send-ctx')&&!document.querySelector('#conversations').hidden&&document.querySelector('#people').hidden});
   // Conversation info from a tap on the head (tap: where, the line under the name unless said; a function taps itself):
   // its parts as expected (no heading for an empty one), a pane on the right on a computer and the whole screen on a
@@ -132,7 +135,11 @@ try{
   // pictures' middle, × on the title's middle
   const info=async(name,want,tap='#send-title .reply-sub')=>{await(typeof tap==='function'?tap():win.locator(tap).click());await page.mouse.move(0,0);
    // the line under the name plain, underlined only under the mouse
-   assert.equal(await win.locator('#send-title .reply-sub').evaluate(e=>getComputedStyle(e).textDecorationLine),'none','no lasting underline');const d=page.locator('#conv-info[open]');await d.locator('.ci-body[aria-busy=false]').waitFor();
+   assert.equal(await win.locator('#send-title .reply-sub').evaluate(e=>getComputedStyle(e).textDecorationLine),'none','no lasting underline');const d=page.locator('#conv-info[open]');
+   // A timeout names what it saw: the dialog open or not, the body busy, where the page is, and the page's errors.
+   await d.locator('.ci-body[aria-busy=false]').waitFor().catch(async e=>{const s=await page.evaluate(()=>{const c=document.querySelector('#conv-info');
+     return {open:c?.open,busy:c?.querySelector('.ci-body')?.ariaBusy,hash:location.hash,state:history.state,window:document.querySelector('#send-dialog')?.open}});
+    throw new Error(`${name}'s info never loaded: ${JSON.stringify(s)} errors ${JSON.stringify([...errors,...logged.slice(-10)])}`,{cause:e})});
    await page.waitForFunction(()=>!document.getAnimations().some(a=>a.playState==='running'));
    assert.deepEqual(await d.evaluate(d=>[...d.querySelectorAll('section')].map(s=>[s.querySelector('h3').textContent,...[...s.querySelectorAll('.ci-row')].filter(x=>x.checkVisibility()).map(x=>[x.getAttribute('href'),x.querySelector('b').textContent,x.querySelector('small')?.textContent??''])])),want,`${name}'s info`);
    const g=await d.evaluate(d=>{const r=e=>e.getBoundingClientRect(),P=r(d),mid=e=>(r(e).top+r(e).bottom)/2,cx=e=>(r(e).left+r(e).right)/2,pics=[...d.querySelectorAll('.ci-row:not(.ci-todo)>.person-pic')],
