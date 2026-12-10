@@ -9,6 +9,8 @@ order: 1
 ---
 A Fleet lets your Machine work with the Machines of your team, family or friends, over The Machine Network. What they tell each other is encrypted end to end, and your Machine answers only by your rules.
 
+With version 2 of the Network's message format, Machines use hybrid post-quantum key exchange (X25519 + ML-KEM-768) to protect new messages if someone saves them to decrypt later. Older Machines can still receive messages with version 1, which uses X25519 alone.
+
 ## Kinds of Fleet
 
 - **Work Fleet**: your team. Hand off work, ask who knows someone, get intros and a team brief.

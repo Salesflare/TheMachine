@@ -33,6 +33,7 @@ import urllib.parse
 
 import activity_log
 import calendar_busy
+import network
 import network_crypto as nc
 import security_levels
 import timeutil
@@ -510,7 +511,10 @@ class Meet:
             raise OwnerError('This Machine is not on The Machine Network')
         msg = secrets.token_hex(16)
         body = {**payload, 's': row['id']}
-        env = nc.seal(body, sealing.private, json.loads(row['keys']), {'p': 'meet', 'k': KIND, 'f': me, 't': row['peer'], 'r': msg})
+        keys = json.loads(row['keys'])
+        if not network.remember_peer(self.connect, 'meet:' + row['peer'], keys):
+            raise nc.SealError('meeting peer no longer shows its hybrid key')
+        env = nc.seal(body, sealing.private, keys, {'p': 'meet', 'k': KIND, 'f': me, 't': row['peer'], 'r': msg})
         return sealing.send_or_keep('POST', '/meet', {'op': 'send', 'to': row['peer'], 'id': msg, 'sealed': env}, 'meet:' + msg, 20)
 
     # -- the proposer
@@ -551,7 +555,7 @@ class Meet:
             self._meet_save(session, 'fallback', window, minutes, note='no_machine')
             return 'fallback'
         session.update(peer=found['id'], keys=json.dumps(keys), name=name or ' '.join(str(found.get('name') or '').split())[:80])
-        if not self._meet_pin(found['id'], checked['fingerprint']):
+        if not self._meet_pin(found['id'], checked['fingerprint']) or not network.remember_peer(self.connect, 'meet:' + found['id'], keys):
             self._meet_save(session, 'fallback', window, minutes, note='keys')
             return 'fallback'
         self._meet_save(session, 'asked', window, minutes, deadline=stamp(current + dt.timedelta(seconds=ANSWER_WAIT)))
@@ -801,7 +805,7 @@ class Meet:
                 return None
             db.execute('INSERT INTO meet_seen(msg,at) VALUES(?,?)', (mid, stamp(self._meet_now())))
         name = ' '.join(str(msg.get('name') or '').split())[:80]
-        if not self._meet_pin(peer, checked['fingerprint']):
+        if not self._meet_pin(peer, checked['fingerprint']) or not network.remember_peer(self.connect, 'meet:' + peer, keys):
             with self.connect() as db:
                 self._meet_log(db, 'asked_in', name, [''], 'keys', peer)
             return None

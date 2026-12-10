@@ -781,7 +781,7 @@ class AgentJobs(unittest.TestCase):
         agent_remote._ready.update(at=None)
         self.assertEqual(agent_remote.serve_once(laptop, signed_in), 0)
         self.assertEqual({k: v for k, v in net.sent[-1][1].items() if k != 'keys'}, {'action': 'jobs', 'tools': ['codex']})
-        self.assertEqual(set(net.sent[-1][1]['keys']), {'v', 'box', 'sign', 'sig'})  # public halves only
+        self.assertEqual(set(net.sent[-1][1]['keys']), {'v', 'box', 'sign', 'sig', 'kem', 'kem_sig'})  # public halves only
         home._where['at'] = None
         self.assertEqual(home.tools(wait=True), [{'id': 'codex', 'name': 'Codex', 'place': 'device', 'device': 'Laptop'}])
         job = wait(home, home.start(self.sid, 'codex', 'Fix the typo in README')['id'], done=('waiting', 'failed'))

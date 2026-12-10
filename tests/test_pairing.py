@@ -37,9 +37,10 @@ class Base(unittest.TestCase):
         self.public = nc.public_keys(self.private)
         self.posts = []
 
-    def sealed(self, token='fd_' + 'x' * 40, rid=RID):
+    def sealed(self, token='fd_' + 'x' * 40, rid=RID, hybrid=True):
         return nc.seal_box({'token': token, 'device': 'dev_1', 'label': 'Desk'}, nc.unb64(self.public['box'], 32),
-                           {'p': 'pair', 'r': rid}, info=pairing.BOX_INFO)
+                           {'p': 'pair', 'r': rid}, info=pairing.BOX_INFO,
+                           to_kem=nc.unb64(self.public['kem']) if hybrid else None)
 
     def post(self, answers):
         def post(path, body):
@@ -55,7 +56,9 @@ class Pairing(Base):
         path, body = self.posts[0]
         self.assertEqual(path, '/pair-request')
         self.assertEqual((body['sign'], body['box'], body['keys_sig']), (self.public['sign'], self.public['box'], self.public['sig']))
+        self.assertEqual((body['kem'], body['kem_sig']), (self.public['kem'], self.public['kem_sig']))
         self.assertTrue(verify(body, pairing.REQUEST_PREFIX))
+        self.assertFalse(verify({k: v for k, v in body.items() if not k.startswith('kem')}, pairing.REQUEST_PREFIX))
         body['label'] = 'Other'
         self.assertFalse(verify(body, pairing.REQUEST_PREFIX))
         self.assertEqual((made['id'], made['url']), (RID, PAGE))
@@ -77,6 +80,12 @@ class Pairing(Base):
         body = self.posts[0][1]
         message = pairing.PICKUP_PREFIX + json.dumps({k: body[k] for k in ('id', 'nonce', 'at')}, sort_keys=True, separators=(',', ':')).encode()
         self.assertTrue(nc.ed25519_verify(nc.unb64(self.public['sign'], 32), message, nc.unb64(body['sig'], 64)))
+
+    def test_new_pair_request_refuses_v1_pickup_but_old_pickup_still_opens(self):
+        found = {'state': 'paired', 'sealed': self.sealed(hybrid=False)}
+        post = self.post({'/pair-pickup': found})
+        self.assertEqual(pairing.pickup(self.config, RID, post=post, require_hybrid=True), {'state': 'gone'})
+        self.assertEqual(pairing.pickup(self.config, RID, post=post)['state'], 'paired')
 
     def test_the_token_is_kept_0600_and_in_the_config_like_the_cli(self):
         path = pairing.keep(self.config, self.config_path, 'fd_secret')

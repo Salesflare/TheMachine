@@ -7,6 +7,7 @@ import os
 import tempfile
 import unittest
 import urllib.error
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import fleet
@@ -17,6 +18,10 @@ import machine.main as machine_main
 CONFIG = {'accounts': [{'id': 'work', 'email': 'owner@acme.example', 'service': 'gmail', 'boundary': 'work:Acme'}],
           'fleet': {'url': 'https://cp.example/api/fleet'}, 'credentials': {}}
 NAMES = {'me1': 'Owner', 'pat1': 'Pat'}
+
+
+def legacy(private):
+    return {k: private[k] for k in ('v', 'box', 'sign')}
 
 
 class FakeNetwork:
@@ -44,7 +49,7 @@ class FakeRelay:
         if route == '/directory':
             return self.net.directory(self.me)
         if route == '/keys':
-            self.net.keys[self.me] = {k: body[k] for k in ('v', 'box', 'sign', 'sig')}
+            self.net.keys[self.me] = dict(body)
             return {'ok': True}
         if route == '/ask':
             ids = {}
@@ -192,6 +197,50 @@ class Crypto(unittest.TestCase):
             self.assertRegex(nc.check_keys(public)['fingerprint'], r'^([0-9a-f]{4} ){5}[0-9a-f]{4}$')
             self.assertIsNone(nc.check_keys({**public, 'box': nc.public_keys(nc.new_keys())['box']}))
 
+    def test_old_key_file_upgrades_once_without_changing_identity(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / 'network-keys.json'
+            old = legacy(nc.new_keys())
+            path.write_text(json.dumps(old))
+            with ThreadPoolExecutor(max_workers=3) as pool:
+                a, b, c = pool.map(nc.load_or_make, [path] * 3)
+            self.assertEqual(a, b)
+            self.assertEqual(b, c)
+            self.assertEqual(a, nc.load_or_make(path))
+            self.assertEqual(legacy(a), old)
+            self.assertEqual(nc.check_keys(nc.public_keys(a))['fingerprint'], nc.check_keys(nc.public_keys(old))['fingerprint'])
+
+    def test_old_to_new_and_new_to_old_stay_v1_until_the_recipient_upgrades(self):
+        old, new = legacy(nc.new_keys()), nc.new_keys()
+        ctx = {'p': 'ask', 'f': 'left', 't': 'right', 'r': 'request'}
+        # Old clients see and verify just the classical part of the new public record.
+        old_view = {**nc.public_keys(new), 'v': 1}
+        for k in ('kem', 'kem_sig'):
+            old_view.pop(k)
+        for sender, private, recipient in ((old, new, old_view), (new, old, nc.public_keys(old))):
+            env = nc.seal({'ok': True}, sender, recipient, ctx)
+            self.assertEqual((env['v'], env['alg']), (1, nc.ALG))
+            self.assertEqual(nc.open_sealed(env, private, nc.public_keys(sender), ctx), {'ok': True})
+        env = nc.seal({'ok': True}, old, nc.public_keys(new), ctx)
+        self.assertEqual(env['v'], 2)
+        self.assertEqual(nc.open_sealed(env, new, nc.public_keys(old), ctx), {'ok': True})
+
+    def test_hybrid_tampering_never_opens_or_falls_back(self):
+        alice, bob = nc.new_keys(), nc.new_keys()
+        to, sender = nc.public_keys(bob), nc.public_keys(alice)
+        ctx = {'p': 'ask', 'r': 'req'}
+        env = nc.seal({'ok': True}, alice, to, ctx)
+        self.assertEqual((env['v'], env['alg']), (2, nc.ALG_V2))
+        stripped = {k: v for k, v in env.items() if k != 'kem_ct'}
+        ct = nc.unb64(env['kem_ct'])
+        for modified in (stripped, {**stripped, 'v': 1, 'alg': nc.ALG},
+                         {**env, 'kem_ct': nc.b64(bytes([ct[0] ^ 1]) + ct[1:])}):
+            with self.assertRaises(nc.SealError):
+                nc.open_sealed(modified, bob, sender, ctx)
+        for modified in ({**to, 'v': 1}, {**to, 'kem_sig': sender['kem_sig']}, {**to, 'kem': sender['kem']}):
+            with self.assertRaises(nc.SealError):
+                nc.seal({}, alice, modified, ctx)
+
 
 class Machines(unittest.TestCase):
     def machine(self, me, sealed=True, where=''):
@@ -215,6 +264,7 @@ class Machines(unittest.TestCase):
         self.assertIn('me1', self.net.keys); self.assertIn('pat1', self.net.keys)
         sent = self.me.ask('relationships', {'about': 'client.example'})
         stored = self.net.asks[sent['ids']['pat1']]
+        self.assertEqual(stored['sealed']['v'], 2)
         self.assertIsNone(stored['question'])  # the Network only holds the sealed envelope
         self.assertNotIn('client.example', json.dumps(stored))
         self.pat.step(wait=0)
@@ -224,6 +274,7 @@ class Machines(unittest.TestCase):
         self.pat.decide(row['id'], 'once')
         self.assertIsNone(stored['answer'])
         self.assertIsNotNone(stored['answer_sealed'])
+        self.assertEqual(stored['answer_sealed']['v'], 2)
         self.me.step(wait=0)
         with self.me.connect() as db:
             out = db.execute('SELECT * FROM fleet_out').fetchone()
@@ -248,6 +299,27 @@ class Machines(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.me.ask('relationships', {'about': 'client.example'})
         self.assertEqual(self.net.asks, {})
+
+    def test_legacy_peer_can_upgrade_but_replaying_its_v1_advertisement_is_refused(self):
+        first = self.machine('me1', where='new')
+        private = self.pat.relay.private
+        old = nc.public_keys(legacy(private))
+        hybrid = nc.public_keys(private)
+        self.net.keys['pat1'] = old
+        first.directory(refresh=True)
+        sent = first.ask('relationships', {'about': 'client.example'})
+        self.assertEqual(self.net.asks[sent['ids']['pat1']]['sealed']['v'], 1)
+        self.net.keys['pat1'] = hybrid
+        first.directory(refresh=True)
+        self.assertEqual(first.relay._keys_of('pat1'), hybrid)
+        self.assertFalse(first.view()['sealing']['key_changes'])
+        self.net.keys['pat1'] = old
+        restarted = self.machine('me1', where='new')
+        restarted.directory(refresh=True)
+        with self.assertRaisesRegex(ValueError, 'stopped showing its keys'):
+            restarted.ask('relationships', {'about': 'client.example'})
+        self.assertEqual(restarted.relay._keys_of('pat1'), hybrid)
+        self.assertEqual(len(self.net.asks), 1)
 
     def test_nothing_in_the_clear_to_or_from_a_machine_without_keys(self):
         self.net = FakeNetwork()

@@ -5,7 +5,7 @@ no restart (docs/ai-connections.md, Pairing). The code way (`cli.py fleet-pair`,
    pins), signed with its own sign key. The control plane answers with a page on the account (/pair/<id>) and a short
    code; the dashboard opens the page and shows the code, so the owner can match the two.
 2. On that page the signed-in owner confirms (and picks a name for the account when it has none). The control plane
-   then seals this Machine's new token for its box key, bound to the request.
+   then seals this Machine's new token for its advertised keys, bound to the request.
 3. pickup(): POST /api/fleet/pair-pickup, signed again, until it says paired (or gone). The sealed token opens only
    with this Machine's private box key; keep() writes it 0600 next to the database and into the config, like the CLI.
 
@@ -61,11 +61,13 @@ def _signed(private, prefix, body):
 
 
 def request_body(private, label, emails, clock=None):
-    """The signed pair request: label, the owner's addresses, both public keys. keys_sig is the Network's own
+    """The signed pair request: label, the owner's addresses, and public keys. keys_sig is the Network's own
     signature of the keys (network_crypto.public_keys), so the control plane can publish them for this Machine."""
     public = nc.public_keys(private)
     body = {'label': str(label or 'My Machine')[:80], 'emails': list(emails or [])[:20], 'sign': public['sign'], 'box': public['box'],
             'nonce': secrets.token_hex(16), 'at': int((clock or time.time)())}
+    if 'kem' in public:
+        body.update(kem=public['kem'], kem_sig=public['kem_sig'])
     return {**_signed(private, REQUEST_PREFIX, body), 'keys_sig': public['sig']}
 
 
@@ -121,7 +123,7 @@ def start(config, label, post=None, clock=None):
     return {'id': request_id, 'url': found['url'], 'code': mine, 'until': (clock or time.time)() + wait}
 
 
-def pickup(config, request_id, post=None, clock=None):
+def pickup(config, request_id, post=None, clock=None, *, require_hybrid=False):
     """One look: {'state': 'waiting'} or {'state': 'gone'}, or {'state': 'paired', 'token', 'label', 'device'} with
     the token opened. A sealed token that doesn't open here (not for this Machine, or changed) counts as gone."""
     private = keys(config)
@@ -130,7 +132,8 @@ def pickup(config, request_id, post=None, clock=None):
     if state != 'paired':
         return {'state': 'waiting' if state == 'waiting' else 'gone'}
     try:
-        body = nc.open_box(found.get('sealed'), private, {'p': 'pair', 'r': request_id}, info=BOX_INFO)
+        body = nc.open_box(found.get('sealed'), private, {'p': 'pair', 'r': request_id}, info=BOX_INFO,
+                           require_hybrid=require_hybrid)
     except nc.SealError:
         LOG.warning('pairing token not opened')
         return {'state': 'gone'}

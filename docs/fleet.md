@@ -614,7 +614,8 @@ plane has no app for (`GET /signins`).
    published after pairing. The control plane refuses when that key changed since. The link works once, for 10
    minutes, signed in as the Machine's owner.
 2. It opens in a new tab and leads to the provider. At the callback the control plane seals what the sign-in hands back
-   for this Machine's box key (`network_crypto.open_box`).
+   for this Machine's published keys (`network_crypto.open_box`). Machines that published a hybrid key receive a
+   [v2 box](network.md#hybrid-key-exchange-protocol-v2); older Machines receive a v1 box.
 3. The Machine fetches it once (`GET /connects`). It is deleted there as it is handed out, or after 15 minutes.
 4. The Machine connects it as Connections, Add would (`onboarding.connect_delivered`), checks the key first (Intercom:
    `GET /me`), and reports back (`POST /connects`). Replies turn on only for the owner's own Sign in with Intercom, never
