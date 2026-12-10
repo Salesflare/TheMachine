@@ -689,7 +689,17 @@ def for_chat(app, question, limit=CHAT_CHARS):
     return '\n'.join([CHAT_HEAD, *lines]) if lines else ''
 
 
-TOPIC_CHARS = 500  # of a connected AI's topic for its brief (ai_app.ai_brief_text)
+TOPIC_CHARS = 500  # of a connected AI's learning query or brief topic
+
+
+def topic_meaning(app, topic):
+    """Score a topic against stored rules and facts. No scores when local embeddings are off, slow or down."""
+    settings = embeddings.settings(app.config)
+    vector = _chat_vector(app, topic, settings)
+    if not vector:
+        return {}
+    with app.store.connect() as db:
+        return _near_current(db, vector, settings)
 
 
 def on_topic(app, topic, items, meaning=True):
@@ -697,13 +707,7 @@ def on_topic(app, topic, items, meaning=True):
     facts (matching), then, with meaning, by their stored fact vectors against one embedding of the topic (when the
     Machine has embeddings, as for_chat); items without a stored vector by words only. [] when nothing matches."""
     worded = {id(f): s for s, f in matching(items, topic)}
-    near = {}
-    if meaning and items:
-        settings = embeddings.settings(app.config)
-        vector = _chat_vector(app, topic, settings)
-        if vector:
-            with app.store.connect() as db:
-                near = _near_current(db, vector, settings)
+    near = topic_meaning(app, topic) if meaning and items else {}
     scored = [(worded.get(id(f), 0.0), near.get(f['id'], 0.0), i) for i, f in enumerate(items)]
     return [items[i] for w, m, i in sorted(scored, key=lambda x: (-x[0], -x[1], x[2])) if w or m]
 

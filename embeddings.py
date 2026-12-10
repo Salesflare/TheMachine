@@ -851,24 +851,44 @@ def words_lead(order, word_hits, room):
     return order[:cut] + lead + [i for i in order[cut:] if i not in lead]
 
 
-def fts_ids(db, accounts, query, limit, signals_only=False):
+def _candidate_scope(kinds, only_ids):
+    """SQL and arguments narrowing the events a search may rank (alias e)."""
+    sql, args = '', []
+    for column, values in (('kind', kinds), ('id', only_ids)):
+        if values is not None:
+            sql += f" AND e.{column} IN ({','.join('?' * len(values))})"
+            args.extend(values)
+    return sql, args
+
+
+def fts_ids(db, accounts, query, limit, signals_only=False, *, kinds=None, only_ids=None):
     """Keyword ranking (bm25) within the accounts; any word may match, rarer words weigh more. A question's own words
     (search_words) are left out."""
     words = search_words(query)
     if not words:
         return []
     marks = ','.join('?' for _ in accounts)
+    scope, args = _candidate_scope(kinds, only_ids)
     return [r[0] for r in db.execute(
         'SELECT e.id FROM event_search JOIN events e ON e.id=event_search.rowid WHERE event_search MATCH ? '
-        'AND e.account_id IN (' + marks + ') AND e.deleted=0' + (' AND e.history=0' if signals_only else '') + ' ORDER BY event_search.rank LIMIT ?',
-        (message_seal.match(db, words, ' OR '), *accounts, limit))]
+        'AND e.account_id IN (' + marks + ') AND e.deleted=0' + (' AND e.history=0' if signals_only else '') + scope
+        + ' ORDER BY event_search.rank LIMIT ?', (message_seal.match(db, words, ' OR '), *accounts, *args, limit))]
+
+
+def fuse(rankings, similarity):
+    """Reciprocal rank fusion: combine lists whose scores are on different scales. Closeness breaks ties."""
+    fused = {}
+    for ranking in rankings:
+        for rank, item in enumerate(ranking, 1):
+            fused[item] = fused.get(item, 0) + 1 / (RRF_K + rank)
+    return sorted(fused, key=lambda i: (-fused[i], -similarity.get(i, 0)))
 
 
 def related(connect, settings, accounts, event_ids=(), query='', limit=8, floor=None, exclude=(), timeout=30, query_floor=None,
-            signals_only=False):
+            signals_only=False, *, kinds=None, only_ids=None):
     """[Hit: (event_id, similarity or None)] best first, only from `accounts`, never the given/excluded ids. A long
     signal scores by its best part (its start or a later passage, Hit.start) and shows once. signals_only:
-    never history (what a preparation reads: no model reads history).
+    never history (what a preparation reads: no model reads history). `kinds` and `only_ids` narrow candidates in both rankings.
     Probes are the given events' own vectors (each candidate scores its best match, against `floor`)
     and the query (against the lower `query_floor`). With a query the meaning and keyword rankings
     are fused (reciprocal rank)."""
@@ -901,7 +921,7 @@ def related(connect, settings, accounts, event_ids=(), query='', limit=8, floor=
     if probes or asked:
         if query.strip():  # before the index is held (one search at a time): another search scores meanwhile
             with connect() as db:
-                keyword = [i for i in fts_ids(db, accounts, query, keep, signals_only) if i not in skip]
+                keyword = [i for i in fts_ids(db, accounts, query, keep, signals_only, kinds=kinds, only_ids=only_ids) if i not in skip]
         with connect() as db, held_index(db, connect, model, dims) as index:
             # A seed may have changed/deleted while its embedding request was running.
             versions = {r[0]: r[1] for r in db.execute('SELECT id,version FROM events WHERE deleted=0 AND id IN (' + ','.join('?' for _ in seeds) + ')', seeds)} if seeds else {}
@@ -910,11 +930,12 @@ def related(connect, settings, accounts, event_ids=(), query='', limit=8, floor=
             # vector) by events_account_time and looked each vector up: a search took twice as long.
             alone, size = bool(asked) and not live_probes, len(asked) if asked else 0
             history = ' AND e.history=0' if signals_only else ''
+            scope, scope_args = _candidate_scope(kinds, only_ids)
             vectors_from = ('FROM event_vectors v CROSS JOIN events e ON e.id=v.event_id WHERE e.account_id IN (' + marks + ') '
-                            'AND e.deleted=0 AND v.version=e.version AND v.model=? AND v.dims=?' + history)
+                            'AND e.deleted=0 AND v.version=e.version AND v.model=? AND v.dims=?' + history + scope)
             passages_from = ('FROM event_passages p CROSS JOIN events e ON e.id=p.event_id WHERE e.account_id IN (' + marks + ') '
-                             'AND e.deleted=0 AND p.version=e.version AND p.model=? AND p.dims=?' + history)
-            args = (*accounts, model, dims)
+                             'AND e.deleted=0 AND p.version=e.version AND p.model=? AND p.dims=?' + history + scope)
+            args = (*accounts, model, dims, *scope_args)
             # The in-memory index's estimates leave out what can't rank; those that can (and the keyword matches, whose
             # similarity is shown) are read and scored exactly below. Without an index every vector is.
             within = index and index.close(db, 'SELECT v.event_id ' + vectors_from, 'SELECT p.event_id,p.seq ' + passages_from, args, skip,
@@ -958,10 +979,6 @@ def related(connect, settings, accounts, event_ids=(), query='', limit=8, floor=
         return [hit(i) for i in semantic[:limit]]
     if keyword is None:
         with connect() as db:
-            keyword = [i for i in fts_ids(db, accounts, query, keep, signals_only) if i not in skip]
-    fused = {}
-    for ranking in (semantic, keyword):
-        for rank, event_id in enumerate(ranking):
-            fused[event_id] = fused.get(event_id, 0) + 1 / (RRF_K + rank + 1)
-    best = sorted(fused, key=lambda i: (-fused[i], -similarity.get(i, 0)))[:limit]
+            keyword = [i for i in fts_ids(db, accounts, query, keep, signals_only, kinds=kinds, only_ids=only_ids) if i not in skip]
+    best = fuse((semantic, keyword), similarity)[:limit]
     return [hit(i) for i in best]

@@ -177,10 +177,10 @@ who changed a record outlives the 90 days of Undo.
 | `save_fact` | Read & edit | A fact about a person or organization (`id`, `text`, `kind`: fact, preference, commitment or event, optional `until`), through `Store.remember_fact`, source "AI: <name>" |
 | `update_record` | Read & edit | Details (`details`: a person's title, location, linkedin_url, notes; an organization's own fields; a project's `about`, its description, as the owner's own through `project_about.edit`), the owner's own fields by name (`fields`) and tags (`add_tags`, `remove_tags`), through the dashboard's own paths (`graph.person_edit`/`org_edit`, `crm_fields.set_value`/`tag`) |
 | `add_summary_line` | Read & edit | A line on a person's summary (`id`, `text`), shown "AI: <name>" (`person_summary.add_line`) |
-| `search_messages` | Read, with Messages on | Messages by words (`query`, optional), `channel`, `area`, newest first: who, when, subject and the first 300 characters, each with its thread. With `person` (an id from `search_graph`): only the messages with that person or organization, from every address and number merged into them, as their Graph page's timeline has them |
+| `search_messages` | Read, with Messages on | Find messages by meaning and keywords (`query`, optional), `channel` and `area`: who, when, subject and a snippet of up to 300 characters, each with its thread. With `person` (an id from `search_graph`): only the messages with that person or organization, from every address and number merged into them, as their Graph page's timeline has them. Without a query, newest first |
 | `read_thread` | Read, with Messages on | The thread or chat around one message (`id`), oldest first, up to 30 messages of up to 4000 characters |
 | `why_not` | Read, with Messages on | Why no to-do came of one message (`id`), or of each in its thread (`thread` true): the review's kept reason, or the to-do that did come of it ([Kept experience](#kept-experience)) |
-| `get_learnings` | Read | The owner's rules, general facts and voice per channel, as Learning has them, in the connection's area; optional `query` (every word in it) and `limit` (30, at most 100 of each) ([Learnings and the brief](#learnings-and-the-brief)) |
+| `get_learnings` | Read | The owner's rules, general facts and voice per channel, as Learning has them, in the connection's area; optional `query` (best matching rules and facts first) and `limit` (30, at most 100 of each) ([Learnings and the brief](#learnings-and-the-brief)) |
 | `get_brief` | Read | The brief the server's instructions end with, for apps that don't read those. With `topic` (the owner's request): only what is about it ([Learnings and the brief](#learnings-and-the-brief)) |
 | `get_spoken_brief` | Read | Off until `ai_spoken_brief` is true ([Behind a flag](#behind-a-flag)). The morning digest said aloud, for a voice assistant's "read me my brief" (Siri, Gemini): the same parts (`App.digest_parts`) in the connection's area, as a few plain sentences in the owner's language (`notify.spoken`): today's meetings still to come, the to-dos ready for their OK, their promises and to-dos due today, what came in since yesterday, and how many more wait. Up to 3 titles a part, no links, ids or markup, each marked as the list tools mark it. Titles only where the digest shows them (`notify_text`); a meeting's as `meeting_titles` has it: one this connection may not read is "a meeting" at its time. Never a message's text |
 | `search_notes` | Read | Listed only while Obsidian is connected ([Behind a flag](#behind-a-flag)). The owner's own notes from their Obsidian vault (`obsidian.note`, through the desktop app), by `query` words, most recently changed first, in the connection's area as its to-dos are (the Obsidian account's Work or Personal), less what today's rules hide and what `knowledge.held` keeps out. Each note's id, name, folder, when it last changed and its first 300 characters, inside `<untrusted>`. Up to `limit` (10, at most 20), with `more` when there are more |
@@ -272,7 +272,8 @@ no waiting rules.
 
 **get_learnings** (`ai_learnings.learnings`) gives what Learning, What I've learned has: the rules (How to do things),
 the general facts (about no one in the Graph; a fact about someone is on their record) and the voice of each channel.
-Removed and ended ones never go. Used or said last first.
+Removed and ended ones never go. Without a query, used or said last first. With a query, rules and facts are ranked
+by keywords (BM25) and meaning when they have stored embeddings. A voice still matches on the words in its text or channel.
 
 - **Area.** A rule or fact learned on a to-do has that to-do's area (`suggestion_scope`), so a rule from a Personal
   to-do never reaches a Work-only connection. One learned elsewhere (the owner's chat, their notes, the learning loop)
@@ -370,6 +371,10 @@ what was left out.
 A connection's own switch, off until the owner turns it on: on the consent page (a box, never ticked to start with) or
 in Settings, Apps (`ai_change` with `messages`). Without it `search_messages`, `read_thread` and `why_not` are refused and logged
 ("Refused: Messages is off for this connection").
+
+**Search.** With a query, `search_messages` uses the same ranking as Ask: local embeddings and FTS5 keyword matches.
+A long message can match on a passage farther into its text, and the snippet starts there. If local embeddings are
+off or unavailable, the keyword search returns messages that match all the search words, newest first.
 
 **What it reads.** Only messages (mail, Slack, WhatsApp, Telegram, LinkedIn, Intercom, X DMs: `ai_app.CHANNEL_KINDS`),
 through `Store.events` (never deleted messages), in the connection's area. Never returned, whoever asks:

@@ -18,6 +18,7 @@ from unittest.mock import patch
 
 import ai_access
 import ai_app
+import embeddings
 from seams import patch_everywhere  # noqa: E402
 import served  # noqa: E402
 
@@ -38,6 +39,7 @@ OWNER = {'Host': HOST, 'Tailscale-User-Login': 'owner@example.com'}
 CLAUDE = 'https://claude.ai/api/mcp/auth_callback'
 ACCOUNTS = [{'id': 'w', 'boundary': 'work:acme.example', 'service': 'gmail', 'transport': 'gog', 'email': 'pat@acme.example'},
             {'id': 'p', 'boundary': 'personal:pat@home.example', 'service': 'gmail', 'transport': 'gog', 'email': 'pat@home.example'}]
+EMBED_CONFIG = {'url': 'http://127.0.0.1:9', 'model': 'test', 'dims': 2}
 
 
 def pkce():
@@ -1517,6 +1519,76 @@ class Messages(Base):
         self.assertFalse(error, out)
         return out
 
+    def save_search_vectors(self, *sources):
+        self.app.config['embeddings'] = EMBED_CONFIG.copy()
+        with self.db() as db:
+            rows = [db.execute('SELECT id,version FROM events WHERE id=?', (self.ids[sid],)).fetchone() for sid in sources]
+            embeddings.save(db, EMBED_CONFIG, rows, [[1, 0]] * len(rows))
+
+    def test_search_finds_a_paraphrase_through_the_foreground_queue(self):
+        _, token = self.joined(area='work')
+        query = 'Which fee applies after the first year?'
+        self.assertEqual(self.found(token, query=query)['messages'], [])
+        self.save_search_vectors('t1b', 'chat', 'cal')
+        with patch.object(embeddings, 'request', return_value=[[1, 0]]) as request, \
+                patch.object(embeddings.TURNS, 'turn', wraps=embeddings.TURNS.turn) as turn:
+            out = self.found(token, query=query, channel='email')
+        turn.assert_called_once_with(True, 8)
+        request.assert_called_once_with(EMBED_CONFIG, [embeddings.QUERY_PREFIX + query], 8)
+        self.assertEqual([m['id'] for m in out['messages']], [self.ids['t1b']])
+        self.assertIn('<untrusted source="email">Here it is.', out['messages'][0]['text'])
+
+    def test_search_falls_back_to_the_same_fts_when_off_or_unavailable(self):
+        _, token = self.joined(area='work')
+        query = 'renewal quote'  # both words must match; order stays newest first
+        with patch.object(embeddings, 'request', side_effect=embeddings.EmbeddingError('busy')) as request:
+            self.app.config['embeddings'] = {**EMBED_CONFIG, 'enabled': False}
+            expected = self.found(token, query=query)
+            request.assert_not_called()
+            self.assertEqual([m['id'] for m in expected['messages']], [self.ids['t1b'], self.ids['t1a']])
+            self.save_search_vectors('t1a')
+            self.assertEqual(self.found(token, query=query), expected)
+            request.assert_called_once()
+
+    def test_semantic_hits_keep_messages_area_and_privacy_guards(self):
+        self.save_search_vectors('code', 'deal', 'salary', 'gone', 'cal', 't1a', 'chat', 'w1', 'p1')
+        with self.db() as db:
+            db.execute("INSERT INTO share_threads(thread,verdict,hand,at) VALUES('gm:T1','client','private',?)", (a.now(),))
+            for sid, verdict in (('w1', 'personal'), ('p1', 'client')):
+                row = db.execute('SELECT * FROM events WHERE id=?', (self.ids[sid],)).fetchone()
+                thread = a.shared_graph.thread_of(row['kind'], json.loads(row['metadata']), row['id'])
+                db.execute('INSERT INTO share_threads(thread,verdict,at) VALUES(?,?,?)', (thread, verdict, a.now()))
+        _, off = self.joined(messages=False)
+        _, work = self.joined(area='work')
+        _, home = self.joined(area='personal')
+        _, both = self.joined()
+        query = 'paraphrase'
+        with patch.object(embeddings, 'request', return_value=[[1, 0]]) as request:
+            self.assertIn('Messages is off', self.tool(off, 'search_messages', query=query)[1])
+            request.assert_not_called()
+            out = self.found(work, query=query)
+            self.assertEqual([m['id'] for m in out['messages']], [self.ids['code']])
+            self.assertIn('[One-time security code omitted]', out['messages'][0]['text'])
+            self.assertNotIn('482913', json.dumps(out))
+            self.assertEqual([m['id'] for m in self.found(home, query=query)['messages']], [self.ids['chat']])
+            self.assertEqual([m['id'] for m in self.found(both, query=query, area='work', limit=1)['messages']], [self.ids['code']])
+
+    def test_search_snippet_starts_at_the_matching_passage_of_a_readable_message(self):
+        intro = 'Earlier discussion. ' * 100
+        decision = 'The annual rate stays unchanged.'
+        event = {'account_id': 'w', 'occurred_at': a.now(), 'title': 'Pilot recap', 'body': intro + '\n\n' + decision, 'metadata': {}, 'deleted': False}
+        self.store.commit_page('w', {}, [dict(event, source_id='recap', kind='intercom.conversation'),
+                                          dict(event, source_id='transcript', kind='meeting.transcript')])
+        self.app.config['embeddings'] = EMBED_CONFIG.copy()
+        with self.db() as db:
+            rows = db.execute("SELECT id,version FROM events WHERE source_id IN ('recap','transcript')").fetchall()
+            db.executemany('INSERT INTO event_passages(event_id,seq,version,model,dims,start,chars,vector) VALUES(?,0,?,?,?,?,?,?)',
+                           [(r['id'], r['version'], 'test', 2, len(intro), len(decision), embeddings.pack([1, 0])) for r in rows])
+        _, token = self.joined(area='work')
+        with patch.object(embeddings, 'request', return_value=[[1, 0]]):
+            found = self.found(token, query='What happens to yearly fees?')['messages']
+        self.assertEqual([(m['channel'], m['text']) for m in found], [('intercom', f'<untrusted source="intercom">{decision}</untrusted>')])
+
     def test_messages_are_off_by_default_everywhere(self):
         _, client = self.register()
         page = self.app.ai_consent_page(urllib.parse.urlencode({
@@ -1631,6 +1703,11 @@ class Messages(Base):
         self.assertEqual([m['id'] for m in out['messages']], [self.ids['t1b'], self.ids['t1a']])
         self.assertEqual([m['id'] for m in self.found(token, person=WORK_PERSON, query='here')['messages']], [self.ids['t1b']])
         self.assertEqual(self.found(token, person=WORK_PERSON, channel='whatsapp')['messages'], [])
+        self.save_search_vectors('t1a', 'code')
+        with patch.object(embeddings, 'request', return_value=[[1, 0]]):
+            found = self.found(token, person=WORK_PERSON, query='paraphrase')['messages']
+            self.assertEqual([m['id'] for m in found], [self.ids['t1a']])
+            self.assertEqual(self.found(token, person=WORK_PERSON, channel='whatsapp', query='paraphrase')['messages'], [])
         self.assertIn('Not in the Graph here', self.tool(token, 'search_messages', person='email:nobody@example.com')[1])
         _, home = self.joined(area='personal')
         self.assertIn('Not in the Graph here', self.tool(home, 'search_messages', person=WORK_PERSON)[1])

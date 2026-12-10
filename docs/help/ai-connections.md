@@ -33,7 +33,7 @@ A draft waits until you read it and press Send yourself. A connected AI never se
 
 ## What it learns from you
 
-When a chat starts, the AI gets a short brief: who you are, your top rules, promises coming due, and what changed since its last visit. Once it knows what you asked, it can get a brief on just that topic. It can also read what **Learning** has: your rules, general facts and how you write in each channel. So it writes the way you would.
+When a chat starts, the AI gets a short brief: who you are, your top rules, promises coming due, and what changed since its last visit. Once it knows what you asked, it can get a brief on just that topic. It can also look up relevant rules and facts in **Learning** and read how you write in each channel.
 
 With **Read & edit**, it can save what you settle in the chat. A fact goes in right away, with **Undo** in **Activity**. A rule steers your Machine's own work, so it waits in **Learning** until you press **Approve** or **Dismiss**. It never changes how you write.
 
@@ -88,6 +88,8 @@ Teammates' Team Graph records never go to an outside AI.
 ## Messages
 
 **Messages** lets an AI search and read your email, Slack, WhatsApp and other chats. It is off until you turn it on, on the page where you connect it or later in **Settings**, **Apps**. It only reads: it never sends, deletes or marks anything.
+
+The AI can find a message by what it means, even if the search uses different words. It searches by keywords when search by meaning isn't available.
 
 It reads only messages in its area. Some never go out: one-time codes and sign-in links, threads linked to an **Only you** board or project, threads The Machine judged sensitive (deals, HR, legal, health, money), threads you kept private, and deleted messages.
 

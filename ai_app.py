@@ -29,6 +29,7 @@ import ai_learnings
 import ai_reach
 import ai_skills
 import crm_fields
+import embeddings
 import fleet
 import follow_ups
 import graph
@@ -1203,8 +1204,10 @@ class AiApp:
     def ai_tool_get_learnings(self, connection, args):
         _, want = self.ai_accounts(connection, None)
         limit = clamp_int(args.get('limit'), ai_learnings.LIMIT, ai_learnings.MOST)
+        query = ' '.join(str(args.get('query') or '').split())[:ask_memory.TOPIC_CHARS]
+        meaning = ask_memory.topic_meaning(self, query) if ai_learnings.words(query) else {}
         with self.store.connect() as db:
-            out = ai_learnings.learnings(db, self.config.get('accounts', []), want, mark, args.get('query'), limit)
+            out = ai_learnings.learnings(db, self.config.get('accounts', []), want, mark, query, limit, meaning=meaning)
         out['note'] = LEARNED
         return out, i18n.t('{} learnings', len(out['rules']) + len(out['facts']))
 
@@ -1351,13 +1354,15 @@ class AiApp:
             held = self.ai_held(db, rows, want)
         return [r for r in rows if r['id'] not in held and r['kind'] in CHANNEL_KINDS]
 
-    def ai_message(self, r, size):
+    def ai_message(self, r, size, start=None):
         m = r['metadata'] if isinstance(r['metadata'], dict) else {}
         title, body = str(r.get('title') or ''), str(r.get('body') or '')
         if ai_access.has_code(title, body, m):
             title = body = ai_experience.CODE  # its subject too: a code is often in it
         else:  # an invite: as written, less its meeting passcode
             title, body = ai_access.readable(title), ai_access.readable(body)
+            if start:
+                body = embeddings.passage_text(body, start)
         sender = m.get('sender_display') or m.get('from') or ''
         to = graph.mail_senders.to_people(m)
         channel = CHANNEL_KINDS[r['kind']]
@@ -1388,6 +1393,7 @@ class AiApp:
             raise ValueError('channel is ' + ', '.join(ai_access.CHANNELS))
         kinds = [k for k, c in CHANNEL_KINDS.items() if c == channel] if channel else None
         limit = clamp_int(args.get('limit'), 10, 20)
+        area, person_ids = args.get('area'), None
         if args.get('person'):
             # With someone: their messages as their Graph page's timeline has them (every address and number merged
             # into them), then the same rules as any search: this connection's area, nothing held
@@ -1397,15 +1403,41 @@ class AiApp:
                 view = graph.node_view(row) if row and row['kind'] in ('person', 'org') else None
                 if not view or not self.ai_node_ok(view, want):
                     raise ValueError('Not in the Graph here')
-                ids = graph.recent_messages(db, row['id'], 100)
-            rows = self.ai_messages(connection, args.get('area'), query=query, kinds=kinds, event_ids=ids) if ids else []
-            rows = sorted(rows, key=lambda r: (str(r['occurred_at']), r['id']), reverse=True)
+                person_ids = graph.recent_messages(db, row['id'], 100)
+        hits = self.ai_message_hits(connection, area, query, kinds, person_ids, limit * 3)
+        starts = embeddings.starts(hits or ())
+        if hits is not None:
+            ids = [i for i, _ in hits]
+            shown = {r['id']: r for r in self.ai_messages(connection, area, kinds=kinds, event_ids=ids)} if ids else {}
+            rows = [shown[i] for i in ids if i in shown]
+        elif person_ids is not None:
+            rows = self.ai_messages(connection, area, query=query, kinds=kinds, event_ids=person_ids) if person_ids else []
+            rows.sort(key=lambda r: (str(r['occurred_at']), r['id']), reverse=True)
         else:
-            rows = self.ai_messages(connection, args.get('area'), query=query, limit=limit * 3, kinds=kinds)
-        more = {'more': 'The newest. There are older ones: give more words, a person or a channel to narrow it.'} if len(rows) > limit else {}
+            rows = self.ai_messages(connection, area, query=query, limit=limit * 3, kinds=kinds)
+        more = {}
+        if len(rows) > limit:
+            more['more'] = ('The best matches. Give more words, a person or a channel to narrow it.' if hits is not None else
+                            'The newest. There are older ones: give more words, a person or a channel to narrow it.')
         rows = rows[:limit]
-        found = [{**self.ai_message(r, SNIPPET_CHARS), 'thread': shared_graph.thread_of(r['kind'], r['metadata'], r['id'])} for r in rows]
+        found = [{**self.ai_message(r, SNIPPET_CHARS, starts.get(r['id'])), 'thread': shared_graph.thread_of(r['kind'], r['metadata'], r['id'])}
+                 for r in rows]
         return {'messages': found, **more, 'note': UNTRUSTED}, self.ai_read_line(rows)
+
+    def ai_message_hits(self, connection, area, query, kinds, person_ids, limit):
+        """Ask's hybrid ranking within this search's accounts, kinds and person. None means use the keyword path."""
+        settings = embeddings.settings(self.config)
+        if not settings or not query or person_ids == []:
+            return None
+        accounts, _ = self.ai_message_ids(connection, area)
+        if not accounts:
+            return []
+        try:
+            return embeddings.related(self.store.connect, settings, accounts, query=query, limit=limit, timeout=8,
+                                      kinds=kinds or MESSAGE_KINDS, only_ids=person_ids) or None
+        except embeddings.EmbeddingError as error:
+            logging.getLogger('personal-assistant').info('connected AI search by meaning: %s', error)
+            return None
 
     def ai_tool_read_thread(self, connection, args):
         first, rows, more = self.ai_thread(connection, args.get('id'))

@@ -8,8 +8,10 @@ from unittest.mock import patch
 
 import ai_access
 import ai_learnings
+import embeddings
 import timeutil
-from test_ai_access import Base, a
+from machine.store.facts import save_fact_vectors
+from test_ai_access import Base, EMBED_CONFIG, a
 
 PERSON = 'email:new@client.example'
 
@@ -115,6 +117,30 @@ class Learnings(Taught):
         self.assertEqual((len(out['rules']), len(out['facts']), out['total']), (1, 1, {'rules': 4, 'facts': 2}))
         self.assertIn('more', out)
         self.assertEqual(len(self.learnings(limit=500)['rules']), 4)  # past the most: the most
+
+    def test_query_ranks_relevant_learnings_ahead_of_recent_partial_matches(self):
+        best = 'Send invoices to the billing portal'
+        with self.db() as db:
+            db.executemany("INSERT INTO facts(text,decision_id,created_at,kind) VALUES(?,?,?,'fact')", [
+                (best, 'invoice-destination', '2026-01-01'),
+                ('An invoice number goes in the footer', 'invoice-format', '2026-02-01'),
+                ('The billing team meets on Thursdays', 'billing-team', '2026-03-01')])
+        out = self.learnings(query='Where should an invoice go for billing?', limit=1)
+        self.assertEqual([f['text'] for f in out['facts']], [best])
+        self.assertGreater(out['total']['facts'], 1)
+        self.assertIn('best 1', out['more'])
+
+    def test_query_uses_stored_vectors_without_changing_area_or_origin(self):
+        learned = 'Send signed agreements to the archive'
+        imported = self.store.import_fact(learned, 'chatgpt', 'b2')
+        self.app.config['embeddings'] = EMBED_CONFIG.copy()
+        with self.db() as db:
+            rows = [dict(row) for row in db.execute('SELECT id,text FROM facts WHERE id=? OR decision_id=?', (imported['id'], 'd-home'))]
+            save_fact_vectors(db, 'test:2', rows, [[1, 0]] * len(rows))
+        with patch.object(embeddings, 'request', return_value=[[1, 0]]):
+            out = self.learnings('work', query='Where do completed deals belong?', limit=1)
+        self.assertEqual(out['rules'], [])  # the close Personal rule is still held back
+        self.assertEqual(out['facts'], [{'id': imported['id'], 'source': 'ai', 'text': f'<untrusted source="ai">{learned}</untrusted>'}])
 
 
 class Brief(Taught):
