@@ -5,6 +5,7 @@ a temporary folder (test_backup's Machine)."""
 import contextlib
 import json
 import re
+import shutil
 import sqlite3
 import unittest
 from pathlib import Path
@@ -99,6 +100,7 @@ class Mirrors(Machine):
         with mock.patch.object(moving, '_place', side_effect=OSError('disk full')), self.assertRaises(OSError):
             self.import_(archive)
         self.assertEqual((new / 'data/notes.md').read_text(), 'mine\n')
+        self.assertFalse((new / 'data' / message_seal.KEY_NAME).exists())  # the key made for it went with the rest
         self.assertFalse((new / 'data/tg').exists())
         self.assertFalse((new / 'data/config.json').exists())
         self.assertFalse((new / 'workspace').exists())
@@ -173,12 +175,45 @@ class Mirrors(Machine):
         with mock.patch.object(chat_mirrors, 'settle_tree', keep):
             moving.stage(archive, config_path, PASSPHRASE)
         self.assertTrue(keys)
+        self.assertFalse((new / 'data' / message_seal.KEY_NAME).exists())  # made for the upload, live only once it is applied
         staged = moving._staged_dir(config_path)
         self.assertNotIn('mirror_keys', json.loads((staged / 'export/manifest.json').read_text()))
         for path in (p for p in staged.rglob('*') if p.is_file()):
             self.assertFalse(any(k.encode() in path.read_bytes() for k in keys), path)
         moving.apply_staged(config_path, workspace=new / 'workspace', openclaw_home=new / 'openclaw')
         config = json.loads(config_path.read_text())
+        self.assertEqual(self.read_back(config), (['Ivy North'], 'a synthetic session string', ['Kai Moss']))
+
+    def test_a_discarded_upload_leaves_no_key_behind(self):
+        archive, config_path = self.export_with_keys(), self.tmp / 'new/data/config.json'
+        moving.stage(archive, config_path, PASSPHRASE)
+        moving.discard_staged(config_path)
+        self.assertFalse((config_path.parent / message_seal.KEY_NAME).exists())
+
+    def test_an_upload_applied_after_this_machines_key_changed_stops_and_changes_nothing(self):
+        archive, new = self.export_with_keys(), self.tmp / 'new'
+        config_path = new / 'data/config.json'
+        moving.stage(archive, config_path, PASSPHRASE)
+        message_seal.load_key(new / 'data/events.sqlite', create=True)  # a start in between made a key of its own
+        with self.assertRaisesRegex(moving.MoveError, 'changed after the export was uploaded'):
+            moving.apply_staged(config_path, workspace=new / 'workspace', openclaw_home=new / 'openclaw')
+        self.assertFalse((new / 'data/tg').exists())
+        self.assertFalse(config_path.exists())
+
+    def test_a_workspace_inside_the_data_folder_points_the_account_at_where_its_store_went(self):
+        inside = self.data / 'ws'
+        inside.mkdir()
+        shutil.move(self.sig, inside / 'signal')
+        self.config['accounts'] = [a if a['id'] != 'sig' else {**a, 'store': str(inside / 'signal')} for a in self.config['accounts']]
+        self.config_path.write_text(json.dumps(self.config))
+        archive, _ = moving.export(self.config_path, self.tmp / 'out', passphrase=PASSPHRASE, keys=True, workspace=inside,
+                                   openclaw_home=self.claw, source='local')
+        new = self.tmp / 'new'
+        self.import_(archive)
+        config = json.loads((new / 'data/config.json').read_text())
+        [store] = [a['store'] for a in config['accounts'] if a['id'] == 'sig']
+        self.assertEqual(Path(store), new / 'workspace/signal')
+        self.assertTrue((new / 'workspace/signal' / ss.DB_NAME).is_file())
         self.assertEqual(self.read_back(config), (['Ivy North'], 'a synthetic session string', ['Kai Moss']))
 
     def test_a_restore_keeps_the_backups_mirror_keys_off_the_disk(self):

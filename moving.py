@@ -17,6 +17,7 @@ overwritten before they are removed, as is what an import unpacks.
 An import puts it all back on a fresh install and holds what was waiting (machine/export/hold.py): nothing is sent
 by itself, and nothing old comes back as a new to-do.
 """
+import base64
 import datetime as dt
 import hashlib
 import io
@@ -893,7 +894,11 @@ def stage(archive_path, config_path, passphrase=None, now=None):
             data = Path(config_path).expanduser().parent
             config = _rebase(original_config, manifest.get('data_dir'), str(data))
             config = _rebase(config, manifest.get('workspace_dir'), str(_workspace(None)))
-            _, settled = _settle_mirrors(unpacked, manifest.pop('mirror_keys'), config)
+            key, fresh = _destination_key(config)
+            _, settled = _settle_mirrors(unpacked, manifest.pop('mirror_keys'), key)
+            fd = os.open(folder / 'mirrors.json', os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)  # the key, checked as it goes live
+            with os.fdopen(fd, 'w') as out:
+                out.write(json.dumps({'check': _key_check(key), 'new': key.hex() if fresh else None}))
             for entry in settled if isinstance(manifest.get('files'), dict) else ():
                 if entry in manifest['files']:
                     manifest['files'][entry] = {'bytes': (unpacked / entry).stat().st_size,
@@ -905,8 +910,8 @@ def stage(archive_path, config_path, passphrase=None, now=None):
                    'not_exported': manifest.get('not_exported') or [], 'includes_keys': bool(manifest.get('includes_keys')),
                    'staged_at': (now or timeutil.clock()).isoformat(timespec='seconds')}
         (folder / 'staged.json').write_text(json.dumps(summary))
-        for name in os.listdir(folder):  # only the unpacked export and its summary stay
-            if name not in ('export', 'staged.json'):
+        for name in os.listdir(folder):  # only the unpacked export, its summary and its mirrors' key stay
+            if name not in ('export', 'staged.json', 'mirrors.json'):
                 portable.shred_tree(folder / name)
         return summary
     except BaseException:
@@ -976,35 +981,94 @@ MIRROR_ROOTS = ('data', 'secrets/data', 'workspace', 'secrets/workspace')  # whe
 
 
 def _destination_key(config):
-    """The message key the mirrors here derive their keys from (telegram_store.store_key), or None when they use
-    their own store's key. With message protection on, one is made now if there is none yet; one that can't be had
-    (a locked keyring, a host's key not there) stops the import before anything is put in place."""
+    """(the message key the mirrors here derive their keys from, whether it is new), or (None, False) when they use
+    their own store's key (telegram_store.store_key). With message protection on and no key yet, a new one is made in
+    memory only: _install_key puts it in place during the publish, after the copy a failed import is taken back from,
+    so a refused import or a discarded upload leaves none behind. One that can't be had (a locked keyring, a host's
+    key not there) stops the import before anything is put in place."""
     database = config.get('database') and Path(config['database']).expanduser()
     if not database:
-        return None
+        return None, False
     try:
         key = message_seal.load_key(database)
     except (message_seal.SealError, OSError):
         key = None
-    if key is None and message_seal.wanted(config):
-        try:
-            key = message_seal.load_key(database, create=True)
-        except (message_seal.SealError, OSError):
-            key = None
-        if not key:
-            raise MoveError("This Machine's message key can't be read right now, so the chats from Telegram and Signal "
-                            "can't be sealed with it. Nothing was imported. Start The Machine or unlock its keyring, then "
-                            'import again.')
-    return key
+        if message_seal.wanted(config):
+            raise MoveError("This Machine's message key can't be read right now, so the chats from Telegram and Signal can't be "
+                            'sealed with it. Nothing was imported. Start The Machine or unlock its keyring, then import again.') from None
+    if key or not message_seal.wanted(config):
+        return key, False
+    path = message_seal.key_path(database)
+    if path.is_symlink() or path.with_name(message_seal.KEYRING_NAME).exists():  # kept elsewhere: never a new one here
+        raise MoveError("This Machine's message key can't be read right now, so the chats from Telegram and Signal can't be "
+                        'sealed with it. Nothing was imported. Start The Machine or unlock its keyring, then import again.')
+    return secrets.token_bytes(32), True
 
 
-def _settle_mirrors(unpacked, keys, config, now=None):
+def _key_check(key):
+    """A check value of the key a staged upload's mirrors were sealed with (None: their stores' own keys)."""
+    return hashlib.blake2b(key, person=b'tm-mirror-check', digest_size=16).hexdigest() if key else None
+
+
+def _install_key(config, key):
+    """The message key _destination_key made, put in place during the publish. One that appeared there since and is
+    another stops the import: the mirrors are sealed with this one."""
+    database = Path(config['database']).expanduser()
+    path = message_seal.key_path(database)
+    path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    try:
+        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    except FileExistsError:
+        if message_seal.load_key(database) != key:
+            raise MoveError("This Machine's message key changed after the export was uploaded, so its chats from Telegram and Signal "
+                            'no longer match it. Nothing was imported. Upload the export again.') from None
+        return
+    with os.fdopen(fd, 'wb') as out:
+        out.write(base64.b64encode(key) + b'\n')
+        out.flush()
+        os.fsync(out.fileno())
+
+
+def _staged_key(folder, config):
+    """A staged upload's mirrors (stage: mirrors.json), checked against the key that goes live with them: this
+    Machine's, else the one made for them at the upload, which is then returned to put in place (_install_key)."""
+    record = json.loads((Path(folder) / 'mirrors.json').read_text())
+    database = config.get('database') and Path(config['database']).expanduser()
+    try:
+        live = message_seal.load_key(database) if database else None
+    except (message_seal.SealError, OSError):
+        live = None
+    new = bytes.fromhex(record['new']) if record.get('new') else None
+    if _key_check(live or new) != record.get('check'):
+        raise MoveError("This Machine's message key changed after the export was uploaded, so its chats from Telegram and Signal "
+                        'no longer match it. Nothing was imported. Upload the export again.')
+    return new if live is None else None
+
+
+def _mirror_places(config, original_config, manifest, unpacked, data, space):
+    """Each chat mirror account pointed at where its store's database goes, from its entry in the export, the one
+    place the conflict check (_mirror_conflicts) and the publish put it too: a workspace inside the data folder
+    goes with the workspace, as the export (plan) chose."""
+    for old, new in zip(original_config.get('accounts') or (), config.get('accounts') or ()):
+        module = isinstance(old, dict) and next((m for m in chat_mirrors.STORES if old.get('service') == m.SERVICE), None)
+        if not module or not old.get('store') or not isinstance(new, dict):
+            continue
+        database = Path(old['store']).expanduser() / module.DB_NAME
+        for root, folder, base in ((manifest.get('workspace_dir'), 'workspace', space), (manifest.get('data_dir'), 'data', data)):
+            if root and database.is_relative_to(Path(root).expanduser()):
+                relative = database.relative_to(Path(root).expanduser())
+                if (unpacked / folder / relative).is_file():
+                    new['store'] = str((base / relative).parent)
+                    break
+
+
+def _settle_mirrors(unpacked, keys, key, now=None):
     """In the unpacked copy, before any of it is put in place: each chat mirror sealed with this Machine's own key
-    (chat_mirrors.settle_tree; `keys`: what they are sealed with now) and, with `now`, what waited to go out held
-    (machine/export/hold.py). Returns ({what: count} held, the files it sealed again, relative to `unpacked`)."""
+    (chat_mirrors.settle_tree; `keys`: what they are sealed with now; `key`: _destination_key's) and, with `now`,
+    what waited to go out held (machine/export/hold.py). Returns ({what: count} held, the files it sealed again,
+    relative to `unpacked`)."""
     settled = []
     if keys:
-        key = _destination_key(config)
 
         def destination(folder, module):
             raw = key
@@ -1147,9 +1211,16 @@ def _import(archive_path, config_path, passphrase=None, workspace=None, openclaw
                 hosted_here = {}
         config = _rebase(original_config, manifest.get('data_dir'), str(data))
         config = _rebase(config, manifest.get('workspace_dir'), str(_workspace(workspace)))
+        _mirror_places(config, original_config, manifest, unpacked, data, _workspace(workspace))
         _mirror_conflicts(unpacked, workspace)
         # Sealed with this Machine's key and their sends held while still unpacked: no mirror is ever in place half done.
-        held, _ = _settle_mirrors(unpacked, manifest.get('mirror_keys') if mirror_keys is None else mirror_keys, config, now)
+        keys, key, fresh = manifest.get('mirror_keys') if mirror_keys is None else mirror_keys, None, False
+        if staged and (Path(staged) / 'mirrors.json').is_file():  # sealed at the upload already
+            new = _staged_key(staged, config)
+            fresh, key = bool(new), new
+        elif keys:
+            key, fresh = _destination_key(config)
+        held, _ = _settle_mirrors(unpacked, keys, key, now)
         before = temp / 'before'
         if 'aside' not in placed:  # no restore around it to take back what it put in place: it does so itself
             placed['aside'] = str(temp / 'aside')
@@ -1170,6 +1241,8 @@ def _import(archive_path, config_path, passphrase=None, workspace=None, openclaw
             shutil.copytree(data, before, symlinks=True)
         data.mkdir(mode=0o700, parents=True, exist_ok=True)
         try:
+            if fresh:  # after the copy it is taken back from
+                _install_key(config, key)
             return _publish(unpacked, manifest, config, config_path, data, hosted_here, workspace, openclaw_home, home_dir,
                             now, placed, held)
         except BaseException:
