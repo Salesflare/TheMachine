@@ -81,9 +81,9 @@ try{
   const win=page.locator('#send-dialog'),thread=win.locator('#send-thread');
   const open=async event=>{if(await win.evaluate(d=>d.open)){await win.evaluate(d=>d.close());await page.waitForFunction(()=>!document.querySelector('#send-dialog').open)}
    await page.locator(`#suggestions [data-mc-event="${event}"]`).click();await thread.locator('.reply-last').waitFor()};
-  // a frame's document once drawn and shown
-  const drawn=async sel=>{const f=page.locator(sel);await f.waitFor();await page.waitForFunction(s=>{const f=document.querySelector(s);return f?.style.visibility===''&&f.contentDocument?.body?.childElementCount},sel);
-   await page.waitForTimeout(200);return f};
+  // a frame's document once drawn and shown, and the part that folds quotes in (it folds on the frame's load, a task later)
+  const drawn=async sel=>{const f=page.locator(sel);await f.waitFor();await page.waitForFunction(s=>{const f=document.querySelector(s);return f?.style.visibility===''&&f.contentDocument?.body?.childElementCount&&typeof foldQuotes==='function'},sel);
+   await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));return f};
   const inFrame=(sel,fn,arg)=>page.locator(sel).evaluate((f,[fn,arg])=>new Function('doc','arg',`return (${fn})(doc,arg)`)(f.contentDocument,arg),[fn.toString(),arg]);
 
   // HTML in the text part, with no HTML part, as is and escaped: formatted, no tag in sight
@@ -104,7 +104,7 @@ try{
   assert.match(plain,/If a < b and b > c, the plan holds\./);assert.match(plain,/Mail Bo <bo@x\.example> for the rest\./);
 
   // A box of the mail's own under its text, with no quote mark: shown, never behind •••
-  await open(5);const boxed='#send-thread .reply-last iframe.email-frame';await drawn(boxed);await page.waitForTimeout(300);
+  await open(5);const boxed='#send-thread .reply-last iframe.email-frame';await drawn(boxed);
   assert.equal(await page.frameLocator(boxed).locator('details').count(),0,'the box is not folded as quoted history');
   assert.ok(await page.frameLocator(boxed).locator('#boxed-title').isVisible(),'the box shows');
 
