@@ -506,14 +506,14 @@ class AiApp:
         return getattr(self, 'ai_tool_' + name)(connection, args)
 
     def ai_tool_list_skills(self, connection, args):
-        _, want = self.ai_accounts(connection, args.get('area'))
+        allowed, want = self.ai_accounts(connection, args.get('area'))
         with self.store.connect() as db:
-            return {'skills': ai_skills.visible(db, self.config.get('accounts', []), want)}, ''
+            return {'skills': ai_skills.visible(db, self.config.get('accounts', []), allowed, want)}, ''
 
     def ai_tool_get_skill(self, connection, args):
-        _, want = self.ai_accounts(connection)
+        allowed, want = self.ai_accounts(connection)
         with self.store.connect() as db:
-            rows = ai_skills.visible(db, self.config.get('accounts', []), want, skill_id=args.get('id'), prompt=args.get('prompt'))
+            rows = ai_skills.visible(db, self.config.get('accounts', []), allowed, want, skill_id=args.get('id'), prompt=args.get('prompt'))
         if not rows:
             raise ValueError('No such skill here')
         return rows[0], ''

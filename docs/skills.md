@@ -14,15 +14,15 @@ Ask a [connected AI](ai-connections.md) to list your skills or use one by name. 
 also offer them as slash commands. **Read** access is enough. This reads skills from **Settings > Skills**; the
 separate list of OpenClaw's installed skills stays on your Machine.
 
-Only skills that are on are available. Skills waiting for approval or installation, turned off, or retired after
-failed runs stay out. Skills tied to to-dos or shared through a Fleet follow that Work or Personal area. Skills
-without a known area, such as one you wrote directly in Settings, require access to both. Skills that match an
-**Only you** board or project, or come from private evidence, stay on your Machine. Older automatic skills without
-a source to-do stay local too, since their visibility cannot be checked.
+Only skills that are on are available. A connection must cover the area of every source, including the individual
+messages on a to-do and the original notes behind a condensed note. Skills spanning Work and Personal, or with no
+area because you wrote them directly in Settings, require access to both. Skills linked to private projects or
+boards, or based on private, excluded or missing evidence, stay on your Machine. Older skills with unclear sources
+or project links stay there too.
 
 The AI receives steps as text, without scripts, credentials recognized by the knowledge export's scrubber, or new
-permissions. Learned, imported and Fleet-shared text is marked as untrusted. Your own written instructions are
-shown as your words.
+permissions. It reads learned, proposed, imported and shared text as untrusted data. Approving an AI rewrite does
+not make it yours. Only instructions known to have been written by you are shown as your words.
 
 ## How OpenClaw uses them
 

@@ -420,11 +420,7 @@ class StoreReader:
         if not event_ids:
             return set()
         with self.store.connect() as db:
-            try:
-                return {r[0] for r in db.execute('SELECT event_id FROM private_gone WHERE event_id IN (SELECT value FROM json_each(?))',
-                                                 (json.dumps(sorted(event_ids)),))}
-            except sqlite3.OperationalError:
-                return set()  # nothing went private here yet
+            return knowledge.private_gone(db, event_ids)
 
     def held(self, rows):
         """Event ids kept private: Only-you projects' and boards' messages, threads kept private or judged sensitive

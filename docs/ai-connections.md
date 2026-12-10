@@ -218,7 +218,8 @@ with `todos_total` or `promises_total` when there are more.
 **Skill prompts.** The server advertises `prompts` in `initialize` and `server/discover`. `prompts/list` lists the
 same skills, and `prompts/get` takes the returned prompt `name` without arguments. Clients that support MCP prompts
 can offer these as slash commands. All four reads use the same [skill visibility and scrubbing rules](skills.md#use-skills-in-a-connected-ai),
-require Read access and work with Messages off. Activity records the calls without skill content.
+require Read access and work with Messages off. They share the connection's call limit. Activity records the calls
+without skill content. Prompts with untrusted instructions also warn the AI to treat the text as data.
 
 **Retries.** The same add (`create_todo`, `create_draft`) by the same connection with the same arguments within 10
 minutes gives the first result again while that to-do is open (`ai_access.added_before`). It makes nothing new and

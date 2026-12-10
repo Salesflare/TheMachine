@@ -204,6 +204,14 @@ def held_check(db, area=None):
 PRIVATE_GONE = 'CREATE TABLE IF NOT EXISTS private_gone(event_id INTEGER PRIMARY KEY,at TEXT NOT NULL)'
 
 
+def private_gone(db, event_ids):
+    """Source IDs held back when they were removed, even if a copy of the row is present."""
+    if not event_ids or not db.execute("SELECT 1 FROM sqlite_master WHERE name='private_gone'").fetchone():
+        return set()
+    return {r[0] for r in db.execute('SELECT event_id FROM private_gone WHERE event_id IN (SELECT value FROM json_each(?))',
+                                    (json.dumps(sorted(event_ids)),))}
+
+
 def mark_private_gone(db, event_ids, at):
     """Before these messages go (an exclusion, Delete permanently; leaving a Work Fleet takes the marks too): the ids of those held back
     (held), in private_gone. Their thread's privacy marks go with them, and what stays that rested on them (a to-do, a

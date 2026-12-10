@@ -567,9 +567,48 @@ def bring_back_aside(db):
 
 
 def merge_originals(db, originals, into, text):
+    if into.startswith('fact:'):
+        target = db.execute('SELECT id,original_ids FROM facts WHERE id=?', (into[5:],)).fetchone()
+        before = original_ids(db, target)
+        if before is not None:  # never infer that all the originals of a legacy merge are still here
+            db.execute('UPDATE facts SET original_ids=? WHERE id=?',
+                       (json.dumps(sorted(set(before) | {o['id'] for o in originals})), target['id']))
     db.executemany('UPDATE facts SET removed_at=?,merged_into=? WHERE id=?', [(now(), into, o['id']) for o in originals])
     db.execute("INSERT INTO rule_changes(at,kind,text,ref) VALUES(?,'condense',?,?)",
                (now(), f'Condensed {len(originals)} note' + ('' if len(originals) == 1 else 's') + ' into: ' + text[:200], into))
+
+
+def original_ids(db, fact):
+    """Exact original note IDs, or None for an older merge whose full ancestry can't be checked."""
+    if fact['original_ids'] is not None:
+        return json.loads(fact['original_ids'])
+    ref = 'fact:' + str(fact['id'])
+    if (db.execute('SELECT 1 FROM facts WHERE merged_into=? LIMIT 1', (ref,)).fetchone()
+            or db.execute("SELECT 1 FROM rule_changes WHERE kind='condense' AND ref=? LIMIT 1", (ref,)).fetchone()):
+        return None
+    return []
+
+
+def note_lineage(db, roots, limit=256):
+    """The roots and all their original notes, or None if a link is missing or the safety bound is exceeded."""
+    seen, notes, pending = set(), [], [(i, None) for i in roots]
+    while pending:
+        if len(notes) + len(pending) > limit:
+            return None
+        note_id, parent = pending.pop()
+        row = db.execute('SELECT id,suggestion_id,side,written_side,scope,scope_inferred,removed_at,merged_into,original_ids '
+                         'FROM facts WHERE id=?', (note_id,)).fetchone()
+        if not row or (parent and (row['merged_into'] != parent or not row['removed_at'])):
+            return None
+        if note_id in seen:
+            continue
+        originals = original_ids(db, row)
+        if originals is None or (row['removed_at'] and not row['merged_into']):
+            return None
+        seen.add(note_id)
+        notes.append(row)
+        pending.extend((i, 'fact:' + str(note_id)) for i in originals)
+    return notes
 
 
 def fact_line(f, ids=False):
@@ -986,6 +1025,7 @@ class FactsStore:
                                  (text, f'import:{assistant}:{batch}', now(), kind, 'import:' + assistant, now() if edited else None)).lastrowid
             row_sides.fact(db, fact_id)
             if old:
+                db.execute('UPDATE facts SET original_ids=? WHERE id=?', (json.dumps([old['id']]), fact_id))
                 db.execute('UPDATE facts SET removed_at=?,merged_into=? WHERE id=?', (now(), 'fact:' + str(fact_id), old['id']))
                 db.execute("INSERT INTO rule_changes(at,kind,text,ref) VALUES(?,'condense',?,?)",
                            (now(), f'Replaced by an import from {IMPORTED_FROM[assistant]}: ' + old['text'][:200], 'fact:' + str(fact_id)))

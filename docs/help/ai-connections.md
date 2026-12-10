@@ -11,7 +11,7 @@ order: 95
 
 Claude, ChatGPT, Cursor, Codex, GBrain and other AIs can connect to your Machine. They can read your to-dos, promises, team briefs, active skills and the people and companies in your Graph.
 
-Ask the AI to list your [skills](skills.md) or use one by name. Apps with MCP prompt support can also show them as slash commands. The connection's Work and Personal limits still apply.
+Ask the AI to list your [skills](skills.md) or use one by name. Apps with MCP prompt support can also show them as slash commands. Every source behind a skill must fit the connection's Work or Personal access. Skills with private, missing or unclear sources stay on your Machine.
 
 They see each to-do where your **To-dos** list has it, with the same status: one that looks done is with the done ones, not with the open ones.
 
