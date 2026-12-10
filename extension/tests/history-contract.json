@@ -1,5 +1,5 @@
 {
- "about": "The history upload contract: what the extension sends for a Remove, then Disconnect (extension/sync.js), and the Machine's answer to each (machine/sources/browser_history.py accept). The extension sends removals only to a Machine whose answer names them in `removed`. Checked on both sides: extension/tests/sync.test.js and tests/test_browser_history.py.",
+ "about": "The history upload contract: what the extension sends for a Remove, then Disconnect (extension/sync.js), and the Machine's answer to each (machine/sources/browser_history.py accept). The extension sends removals only to a Machine whose answer names them in `removed`; `others` says whether another browser may still have shared history stored. Checked on both sides: extension/tests/sync.test.js and tests/test_browser_history.py.",
  "exchanges": [
   {
    "send": {
@@ -10,7 +10,8 @@
    "answer": {
     "accepted": 0,
     "left_out": 0,
-    "removed": []
+    "removed": [],
+    "others": false
    }
   },
   {
@@ -31,7 +32,8 @@
     "left_out": 0,
     "removed": [
      "r1"
-    ]
+    ],
+    "others": false
    }
   },
   {
@@ -51,7 +53,8 @@
     "left_out": 0,
     "removed": [
      "r2"
-    ]
+    ],
+    "others": false
    }
   },
   {
@@ -62,7 +65,8 @@
    "answer": {
     "accepted": 0,
     "left_out": 0,
-    "removed": []
+    "removed": [],
+    "others": false
    }
   }
  ]

@@ -555,7 +555,19 @@ def accept(store, config, token, body, device, limits=LIMITS, clock=time.time):
     # such a Machine, and keeps any not named here
     # `partial`: a clear that may have left visits stored on this Machine before its update (_clear_reach): the
     # extension points to Delete shared history
-    return {'accepted': len(entries), 'left_out': len(ops) - len(entries), 'removed': removed, **({'partial': partial} if partial else {})}
+    # `others`: another browser is paired, or one shared history and some is still stored: a deletion this browser
+    # can't send (never sent from here) may still be on the Machine from it (the extension points to Delete shared history)
+    return {'accepted': len(entries), 'left_out': len(ops) - len(entries), 'removed': removed, **({'partial': partial} if partial else {}),
+            'others': others(store, account['id'], device['id'])}
+
+
+def others(store, account_id, device):
+    """Whether a browser other than `device` is paired, or shared history and some of it is still stored."""
+    with store.connect() as db:
+        return bool(db.execute(
+            'SELECT 1 FROM browser_devices WHERE account_id=? AND id<>? AND (ended_at IS NULL AND paired_at IS NOT NULL OR received>0 '
+            "AND EXISTS (SELECT 1 FROM events WHERE account_id=? AND deleted=0 AND kind IN ('browser.visit','browser.search'))) LIMIT 1",
+            (account_id, device, account_id)).fetchone())
 
 
 def forgotten_key(entry):
