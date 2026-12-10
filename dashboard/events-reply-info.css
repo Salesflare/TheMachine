@@ -1,10 +1,10 @@
-/*@lazy*/
 /* The whole row opens Conversation info, but only its controls show a press. */
 .snooze-heading:has(.reply-head){-webkit-tap-highlight-color:transparent}
 @media(hover:none),(pointer:coarse){
  .reply-head{width:fit-content;max-width:100%;border-radius:var(--r-sm)}
  .reply-head:active,#send-dialog .snooze-heading:has(.reply-head)>button:active{background-color:var(--c-hover)}
 }
+/*@lazy*/
 #conv-info:not(#_):not(#_){padding:0}#conv-info .snooze-heading{padding:16px 18px 0}.ci-body{padding-bottom:16px}
 @media(min-width:561px){#conv-info:not(#_):not(#_){inset:0 0 0 auto;width:400px;height:100dvh;max-height:none;margin:0;border-radius:0;box-shadow:-1px 0 var(--border)}#conv-info::backdrop{background:none;backdrop-filter:none}}
 /* A phone's has no padding of its own (its parts and lines run edge to edge), so its head isn't pulled out past the
