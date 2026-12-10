@@ -412,7 +412,7 @@ NO_PERSONAL = {line.split(':')[0].strip(): line.split(':', 1)[1].strip() for lin
     browser_devices: the owner's browsers with the extension: a name, hashed token and code, times and counts
     browser_forgotten: hashes of addresses removed from Browser history, until when, and how far one made under older key rules reaches
     browser_hidden: which stored visits and searches (event ids and versions) Delete shared history took, per Browser history account
-    browser_since: when this Machine began keeping each search's own key
+    browser_since: when this Machine first started with the browser history collector it has now (what came before was dropped then)
     browser_canon: the key rules a Browser history account's visits are keyed by, and how far re-keying got
     browser_ahead: Browser history visits stamped ahead of the Machine's clock, by event id, time and browser
     browser_alias: hashes of addresses under earlier key rules and their hashes now
