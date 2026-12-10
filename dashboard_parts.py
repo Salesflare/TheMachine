@@ -158,9 +158,9 @@ LAZY_WITH = {
     'ibfresh': ('inbox',),  # the same
     'replybox': ('compose', 'msgview', 'mailtext', 'replygm'),  # replyContext loads msgview (and mailtext) with it, into openReply's open window (which loaded replygm first: replyReady)
     'replymore': ('compose', 'msgview', 'replychat', 'replyinfo'),  # replyBox loads it, into openReply's open window (which loaded replychat and replyinfo first: replyReady)
-    'replymail': ('msgview', 'replychat', 'emailframe', 'replygm'),  # replyMore runs it, in openReply's open window (as 'replymore')
+    'replymail': ('msgview', 'replychat', 'replygm'),  # replyMore runs it, in openReply's open window (as 'replymore')
     # gmBox and gmThread run in openReply's open window, which loaded them all (replyReady); it reopens there itself
-    'replygm': ('compose', 'msgview', 'mailtext', 'emailframe', 'replychat', 'replybox', 'replywin', 'replyattach'),
+    'replygm': ('compose', 'msgview', 'mailtext', 'emailframe', 'replybox'),
     'pushed': ('compose', 'replyinfo'),  # only on a click in the open reply window, which loaded them (replyReady)
     'replyinfo': ('pushed',),  # a tap in openReply's open window, which loaded them all (replyReady)
     'ciview': ('msgview', 'replyinfo'),  # only convInfo (replyinfo) loads it, in a window that loaded msgview (replyReady, the viewer)
