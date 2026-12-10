@@ -9,7 +9,8 @@ const {chromium}=await import('./browser.mjs');
 // The Inbox on a wide screen (inbox-split.js): the list on the left, the open conversation and its box on the right,
 // no window over the page. The open row is marked; Up/Down and j/k move and open, Enter goes to the box, Escape back
 // to the list, nothing taken while typing. The address names the open one: Back and a reload work. Each keeps its own
-// unsent words. New messages come into the list with the open one still marked and the list where it was. A message
+// unsent words. One nothing here can answer opens on the right too, read, with a line saying why where the box would
+// be (on a phone at its screen's foot). New messages come into the list with the open one still marked and the list where it was. A message
 // opened from anywhere else is still a window; a narrower screen keeps the list. A channel's head stays the channel's
 // whoever wrote last, a new message in or not. Answers come from the real handlers
 // (tests/test_message_reply.py dump_channels, made-up messages); a stand-in server, so nothing is ever sent.
@@ -19,7 +20,7 @@ const py=`import sys,tempfile
 sys.path[:0]=['.','tests']
 import test_message_reply as r
 with tempfile.TemporaryDirectory() as folder:
-    print(r.dump_channels(folder, alias_mail=True))`;
+    print(r.dump_channels(folder, alias_mail=True, own_channel=True))`;
 const run=spawnSync(process.env.PYTHON||(process.platform==='win32'?'python':'python3'),['-c',py],{cwd:fileURLToPath(root),encoding:'utf8'});
 assert.equal(run.status,0,run.stderr);
 const data=JSON.parse(run.stdout),rows=data.inbox.items,NOW=Date.parse('2026-12-08T15:00:00Z');
@@ -62,7 +63,7 @@ try{
   await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
   const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
   const win=page.locator('#send-dialog'),pane=page.locator('#ib-pane'),list=page.locator('#ib-list .ib-item');
-  const shot=async name=>{if(shots)await page.screenshot({path:`${shots}/${name}-${width}x${height}-${scheme}.png`})};
+  const shot=async name=>{if(shots)await page.screenshot({path:`${shots}/${name}-${name.startsWith('phone')?'390x844':`${width}x${height}`}-${scheme}.png`})};
   const sel=()=>page.evaluate(()=>[...document.querySelectorAll('#ib-list .ib-item')].findIndex(x=>x.classList.contains('ib-sel')));
   const at=i=>`#conversations/${rows[i].id}`,hash=()=>page.evaluate(()=>location.hash);
   const shown=i=>page.waitForFunction(id=>{const d=document.querySelector('#ib-pane>#send-dialog');return d?.open&&!d.matches(':modal')&&document.querySelector('#send-ctx')&&location.hash==='#conversations/'+id},rows[i].id);
@@ -88,6 +89,7 @@ try{
   await win.locator('#send-body').fill('');
   // Back: the one before
   await page.goBack();await shown(mail);assert.equal(await sel(),mail);
+  await win.locator('#send-thread .mg-subject').waitFor();  // the one before itself (its email thread), not only its row marked
   await page.goForward();await shown(wa);
   // keys: Down and j open the next, k the one before, a step replaced, not added; Enter the box, Escape the list
   const steps=await page.evaluate(()=>history.length);
@@ -123,7 +125,7 @@ try{
   // never who wrote last, as it opens, as a new message comes in, opened again on it, after Back; a tap on the head
   // opens Conversation info, the channel's
   await page.setViewportSize({width,height});
-  const ch=rows.find(r=>r.channel==='slack'&&data.reply[r.id].group),was=data.channel_earlier,CH=['#launch','Slack channel','#',0];
+  const ch=rows.find(r=>r.channel==='slack'&&data.reply[r.id]?.group),was=data.channel_earlier,CH=['#launch','Slack channel','#',0];
   const head=()=>win.evaluate(d=>['.reply-name','.reply-sub'].map(s=>d.querySelector('#send-title '+s)?.textContent).concat(d.querySelector('#send-title .reply-av .person-pic')?.dataset.i,d.querySelectorAll('#send-title .reply-av img').length));
   const open=id=>page.waitForFunction(id=>{const d=document.querySelector('#ib-pane>#send-dialog');return d?.open&&document.querySelector('#send-ctx')&&document.querySelector('#send-title .reply-head')&&location.hash==='#conversations/'+id},id);
   const chItem=()=>page.locator(`#ib-list .ib-item[data-ib-thread="${ch.thread}"]`);
@@ -145,10 +147,28 @@ try{
   assert.equal(await aliasRow.locator('.ib-what').innerText(),'Support ticket update');
   assert.deepEqual(await win.locator('#send-title').evaluate(h=>[h.querySelector('.reply-name').textContent,h.querySelector('.reply-sub').textContent]),['Support Desk','Email · support@acme.example'],'named by the alias, its address under it');
   assert.equal(await win.locator('#send-thread .reply-last .mg-line b').innerText(),'Support Desk');
+  // one nothing here can answer (the owner's own post in a Slack channel): on the right as well, never a window over the
+  // page; read, with no box, and a line saying why where the box would be. The next tap opens the next one there.
+  const ro=rows.findIndex(r=>r.channel==='slack'&&!r.reply),view=page.locator('#email-dialog'),why='Replies from here go to one person, not to a group or channel';
+  assert.ok(ro>=0);assert.equal(rows[ro].why,why);
+  const readOnly=()=>page.waitForFunction(id=>{const d=document.querySelector('#ib-pane>#email-dialog');return d?.open&&!d.matches(':modal')&&d.querySelector('.ib-why')&&
+   d.querySelector('#email-content .convo-turn')&&location.hash==='#conversations/'+id},rows[ro].id);
+  await list.nth(ro).locator('.ib-row').click();await readOnly();assert.equal(await sel(),ro);
+  assert.ok(await win.evaluate(d=>!d.open),'no reply window');assert.equal(await view.locator('.ib-why').innerText(),why);
+  assert.ok(await page.evaluate(()=>{const r=document.querySelector('#email-dialog .ib-why').getBoundingClientRect();return r.bottom<=innerHeight&&r.bottom>innerHeight-80}),'the line at the bottom, as the box');
+  await shot('split-read-only');
+  await list.nth(wa).locator('.ib-row').click();await shown(wa);assert.ok(await view.evaluate(d=>!d.open&&!d.querySelector('.ib-why')),'the line goes with it');
+  await page.goBack();await readOnly();
   // narrower: the list alone, a tap opens the window as before
   await page.setViewportSize({width:860,height:800});await page.waitForFunction(()=>!document.querySelector('#conversations.ib-split'));
   assert.ok(await win.evaluate(d=>!d.open&&!d.closest('#ib-pane')),'the window back in its place');
   await list.nth(wa).locator('[data-ib-reply]').click();await page.waitForFunction(()=>document.querySelector('#send-dialog').matches(':modal'));
+  // a phone: the one nothing here can answer as its own screen, the line saying why at its foot
+  await page.evaluate(()=>document.querySelector('#send-dialog').close());await page.setViewportSize({width:390,height:844});
+  await list.nth(ro).locator('.ib-row').click();
+  await page.waitForFunction(()=>{const d=document.querySelector('#email-dialog');return d.matches(':modal')&&d.querySelector('.ib-why')&&d.querySelector('#email-content .convo-turn')&&
+   Math.abs(d.getBoundingClientRect().left)<1&&d.getAnimations({subtree:true}).every(a=>a.playState!=='running')});  // slid in
+  assert.equal(await view.locator('.ib-why').innerText(),why);await shot('phone-read-only');
   await context.close();
  }
  assert.deepEqual(errors,[]);assert.deepEqual(posted,[],'opening a conversation changes nothing');

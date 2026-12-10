@@ -54,7 +54,7 @@ Each one opens its own page, and Back returns to Conversation info where you lef
 
 A group, a channel or an email to several people shows the group at the top, by its own name (a Slack channel as #name), not the name or photo of whoever wrote last. A Telegram group shows its own photo there. Its info lists everyone seen writing in it, newest first, then the rest of its members from WhatsApp, Telegram or Slack, by name. Each message shows its sender's photo, or their initials.
 
-In the Inbox, click or tap a row, or press Enter on it, to open it the same way. On a wide screen the list stays on the left and the conversation opens beside it, and Up and Down move between conversations.
+In the Inbox, click or tap a row, or press Enter on it, to open it the same way. On a wide screen the list stays on the left and the conversation opens beside it, and Up and Down move between conversations. A conversation you can't answer from here opens there too, to read, with a line at the bottom saying why: for example your own post in a Slack channel, since replies from here go to one person.
 
 A chat looks like a chat app. At the top are the person's photo or initials with the app's icon, their name, and the app under it. The conversation fills the screen, newest at the bottom; scroll up for older messages. Type in the field at the bottom. Press Enter or the round send button to send, or Shift+Enter for a new line. On a phone, Enter adds a new line, and the keyboard opens only when you tap the field.
 

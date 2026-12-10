@@ -1,8 +1,8 @@
 // A lazy part (dashboard_parts.LAZY 'ibsplit'): the Inbox on a wide screen as a mail or chat app's, the list on the
 // left and the open conversation on the right, each scrolling by itself (inbox-split.css). The right is the reply
 // window (openReply: the conversation over its box, a chat's or a mail's) or, where nothing can answer, the message
-// viewer, shown in place instead of over the page; opened from anywhere else they stay windows. A narrower screen
-// keeps the list, and a phone the pushed screen (events-pushed.js).
+// viewer with a line saying why (ibOpenRow, inbox-view.js), shown in place instead of over the page; opened from
+// anywhere else they stay windows. A narrower screen keeps the list, and a phone the pushed screen (events-pushed.js).
 // - Up and Down (or j and k) move to the next conversation and open it, Enter goes to the box (an email's Reply while its thread is read), Escape back to the list;
 //   nothing is taken while typing, and an open ⋮ menu keeps its own Escape (the nearest of the menu and the pane: the
 //   pane has an id, the menu none).
@@ -11,7 +11,8 @@
 // - What's typed stays with its conversation (todos-kept.js, as replyBox keeps it).
 // - New messages come into the list on their own (inbox-fresh.js); the open one stays marked.
 const IB_WIDE=matchMedia('(min-width:900px)'),IB_DIALOGS=['#send-dialog','#email-dialog'];
-let ibSel='',ibWant=null,ibOn=false,ibFocus=null;
+// ibId: the message the right was last opened on
+let ibSel='',ibWant=null,ibOn=false,ibFocus=null,ibId;
 const ibItems=()=>[...document.querySelectorAll(`${IB_IN.list} ${IB_IN.item}`)],ibOf=el=>el?.closest(IB_IN.item),ibKeyOf=el=>el?.dataset.ibThread||el?.querySelector('[data-ib-event]')?.dataset.ibEvent||'';
 const ibShown=()=>[...document.querySelectorAll('.ib-in[open]')],ibHash=()=>+(/^#conversations\/(\d+)$/.exec(location.hash)?.[1]||0);
 // opened before its row was drawn
@@ -36,11 +37,12 @@ function ibOpen(id,step){const row=document.querySelector(`${IB_IN.list} [data-i
  // Opened again without a tap (a late Back, the split drawn again) while the address names it and it's open: left as
  // it is, so what's open over it (Conversation info) stays. Closing and opening it again closed that too. So is one
  // still on its way (ibWant names it): Back and the Inbox shown again both open it, and the later window came in over
- // the info opened in between, and closed it.
- const h='#conversations/'+id;if(location.hash==h){if(!step&&(ibShown()[0]||ibWant?.[2]==id&&Date.now()-ibWant[1]<15e3))return}else history[step?'pushState':'replaceState'](null,'',location.pathname+location.search+h);
- const reply=!item||item.querySelector('[data-ib-reply]');ibWant=[$(reply?'#send-dialog':'#email-dialog'),Date.now(),id];
- // shown, or there already
- const go=()=>{if(ibHash()!==+id)return;if(reply)lazyRun('replywin',()=>openReply(+id));else{openEvent(String(id),row.querySelector(IB_IN.what)?.textContent.trim()||'');ibWant=null}},
+ // the info opened in between, and closed it. Back to another one opens that one: the address already names it.
+ const h='#conversations/'+id;if(location.hash==h){if(!step&&(ibShown()[0]&&ibId==id||ibWant?.[2]==id&&Date.now()-ibWant[1]<15e3))return}else history[step?'pushState':'replaceState'](null,'',location.pathname+location.search+h);
+ const reply=!item||item.querySelector('[data-ib-reply]');ibWant=[$(IB_DIALOGS[+!reply]),Date.now(),id];
+ // shown, or there already. The viewer too shows a moment later (msgRoute loads first): ibWant stays till it does, or it
+ // opened as a window over the page
+ const go=()=>ibHash()==id&&ibOpenRow(row,ibId=id,reply),
   open=ibShown();
  // the one on the right closes first: its close event comes a moment later, and would tidy away the next one's box
  if(!open.length)return go();let n=open.length;for(const d of open){d.addEventListener('close',()=>--n||go(),{once:true});d.close()}}
