@@ -2,11 +2,12 @@
 // Picture dialog, as the photo croppers in Gmail, WhatsApp and Slack have it. What it does:
 // - The picture fills a square stage under a round frame (every picture shows round, base-design.css); outside the
 //   frame it is dimmed. It opens centered: a person's photo filling the frame (the largest square), an organization's
-//   logo whole inside it (a wide wordmark fits, on white, as logos show).
+//   logo whole inside it, centered with a small margin (a wide wordmark fits, on white, as logos show).
 // - Drag (mouse, touch or pen) moves it. Zoom with the slider, the mouse wheel or trackpad (at the pointer) or a pinch
 //   (between the fingers). Zoom goes from the whole picture inside the frame up to 4x filling it; zoomed in, the
 //   picture always covers the frame, zoomed out it stays inside it, the rest of the frame filled: white for a logo, a
-//   neutral gray for a photo (what the saved picture has there too); outside the frame the stage is dark.
+//   neutral gray for a photo (what the saved picture has there too). Past the picture the stage is the dialog's own
+//   surface, no band of its own, so only the circle stands out (its ring white, edged for a white logo on white).
 // - Keyboard: the stage takes focus; arrow keys move the picture (Shift: further), + and - zoom, 0 goes back to the
 //   start, Enter saves; the slider is a native range.
 // - Save sends a square JPEG of what the frame holds, 512px (sharp on a retina screen at the page's 72px), its quality
@@ -36,12 +37,13 @@ async function cropOpen(src,org,save,back){const bmp=await cropDecode(src),w=bmp
 <p class="ed-note warn" data-crm-error role="alert" hidden></p><div class="ed-actions"><span class="grow"></span><button type="button" class="ghost" data-crop-cancel>Cancel</button><button type="button" class="primary" data-crop-save>Save</button></div>`);
  const f=$('#crm-form'),stage=f.querySelector('.crop-stage'),cv=stage.querySelector('canvas'),g=cv.getContext('2d'),zoom=f.querySelector('.crop-zoom input');
  // s: stage px per picture px; (x,y): the picture's point at the frame's center. The frame is 84% of the stage.
- let S=0,F=0,lo=1,hi=1,s=1,x=w/2,y=h/2,frame=0;const fit=()=>{S=stage.clientWidth||320;F=S*.84;lo=F/Math.max(w,h);hi=4*F/Math.min(w,h)};
+ // Zoomed all the way out the whole picture, corners too, sits inside the circle with a small margin.
+ let S=0,F=0,lo=1,hi=1,s=1,x=w/2,y=h/2,frame=0;const fit=()=>{S=stage.clientWidth||320;F=S*.84;lo=.92*F/Math.hypot(w,h);hi=4*F/Math.min(w,h)};
  const clamp=()=>{s=Math.min(hi,Math.max(lo,s));const r=F/2/s,c=(v,n)=>Math.min(Math.max(v,Math.min(r,n-r)),Math.max(r,n-r));x=c(x,w);y=c(y,h)};
  const draw=()=>{frame=0;const d=devicePixelRatio||1;if(cv.width!==Math.round(S*d))cv.width=cv.height=Math.round(S*d);
-  g.setTransform(d,0,0,d,0,0);g.fillStyle='#18181b';g.fillRect(0,0,S,S);g.beginPath();g.arc(S/2,S/2,F/2,0,7);g.fillStyle=fill;g.fill();g.imageSmoothingQuality='high';g.drawImage(bmp,S/2-x*s,S/2-y*s,w*s,h*s);
-  g.beginPath();g.rect(0,0,S,S);g.arc(S/2,S/2,F/2,0,7);g.fillStyle='rgba(0,0,0,.5)';g.fill('evenodd');
-  g.beginPath();g.arc(S/2,S/2,F/2,0,7);g.strokeStyle='#fff';g.lineWidth=2;g.stroke();zoom.value=Math.round(1000*Math.log(s/lo)/Math.log(hi/lo))};
+  g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,S,S);g.beginPath();g.arc(S/2,S/2,F/2,0,7);g.fillStyle=fill;g.fill();g.imageSmoothingQuality='high';const X=S/2-x*s,Y=S/2-y*s;g.drawImage(bmp,X,Y,w*s,h*s);
+  g.save();g.beginPath();g.rect(X,Y,w*s,h*s);g.clip();g.beginPath();g.rect(0,0,S,S);g.arc(S/2,S/2,F/2,0,7);g.fillStyle='rgba(0,0,0,.5)';g.fill('evenodd');g.restore();
+  g.beginPath();g.arc(S/2,S/2,F/2,0,7);g.strokeStyle='rgba(0,0,0,.2)';g.lineWidth=4;g.stroke();g.strokeStyle='#fff';g.lineWidth=2;g.stroke();zoom.value=Math.round(1000*Math.log(s/lo)/Math.log(hi/lo))};
  const paint=()=>{clamp();frame||=requestAnimationFrame(draw)};
  // zoom to z, the picture's point at (px,py) (stage px from its center) staying there
  const zoomAt=(z,px=0,py=0)=>{x+=px/s;y+=py/s;s=Math.min(hi,Math.max(lo,z));x-=px/s;y-=py/s;paint()};

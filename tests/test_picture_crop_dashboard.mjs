@@ -48,7 +48,7 @@ const fixtures=page=>page.evaluate(async()=>{const jpeg=(c,q)=>new Promise(r=>c.
  const [e,x]=canvas(400,200);x.fillStyle='#e11d48';x.fillRect(0,0,400,100);x.fillStyle='#2563eb';x.fillRect(0,100,400,100);const raw=await jpeg(e,.95);
  const exif=[0xff,0xe1,0,34,0x45,0x78,0x69,0x66,0,0,0x4d,0x4d,0,0x2a,0,0,0,8,0,1,0x01,0x12,0,3,0,0,0,1,0,6,0,0,0,0,0,0];  // APP1: Orientation 6
  const turned=new Uint8Array(raw.length+exif.length);turned.set(raw.slice(0,2));turned.set(exif,2);turned.set(raw.slice(2),2+exif.length);
- const [l,y]=canvas(600,150);y.fillStyle='#fff';y.fillRect(0,0,600,150);y.fillStyle='#0f766e';y.font='bold 88px sans-serif';y.textAlign='center';y.fillText('Brushworks',300,106);const logo=await jpeg(l,.92);
+ const [l,y]=canvas(600,150);y.fillStyle='#fff';y.fillRect(0,0,600,150);y.fillStyle='#0f766e';y.font='bold 72px sans-serif';y.textAlign='center';y.textBaseline='middle';y.fillText('Brushworks',300,75,560);const logo=await jpeg(l,.92);
  const b64=a=>{let s='';for(let i=0;i<a.length;i+=32768)s+=String.fromCharCode(...a.subarray(i,i+32768));return btoa(s)};return {big:b64(big),turned:b64(turned),logo:b64(logo)}});
 // The colors of the saved picture at these points of its 512px square
 const pixels=(page,link,points)=>page.evaluate(async([link,points])=>{const i=new Image();i.src=link;await i.decode();const c=document.createElement('canvas');c.width=i.naturalWidth;c.height=i.naturalHeight;
@@ -105,8 +105,9 @@ try{
   near(turned.at[0],[37,99,235],'left');near(turned.at[1],[225,29,72],'right');
 
   // A wide logo: whole inside the frame, on white
-  await open(org.id);await pick(file('logo'));await shot(page,'logo',size);
-  const logo=await pixels(page,await save(org.id,'logo '+width),[[256,40],[256,472],[60,256]]);near(logo.at[0],[255,255,255],'above');near(logo.at[1],[255,255,255],'below');
+  await open(org.id);assert.equal(await page.locator('#toast.show').count(),0,'no Saved. left behind the dialog');await pick(file('logo'));await shot(page,'logo',size);
+  const logo=await pixels(page,await save(org.id,'logo '+width),[[256,40],[256,472],[14,256],[498,256]]);near(logo.at[0],[255,255,255],'above');near(logo.at[1],[255,255,255],'below');
+  near(logo.at[2],[255,255,255],'left margin');near(logo.at[3],[255,255,255],'right margin');
   await shot(page,'logo-saved',size);
   // in its list row too, though a wordmark that small would give way to its letter if it weren't the owner's own
   await page.evaluate(()=>{location.hash='#graph=orgs'});
