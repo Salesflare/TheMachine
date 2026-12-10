@@ -1,62 +1,63 @@
 ---
 title: Famiglia
 area: fleet
-summary: Una Fleet di famiglia gratuita per un massimo di 6 persone: disponibilità condivise, attività, programmi e domande.
+summary: Una Fleet di famiglia gratuita per un massimo di 6 persone: quando siete tutti liberi, potete condividere attività, programmi e domande.
 covers: family
 code: family.py, family_questions.py, dashboard.html
 order: 6
-translated: 9346730821b6a879
+keywords: family, household, shared to-dos, shopping list
+translated: ade9ed372580c5a7
 ---
 ## Cosa puoi fare
 
-- Trovare un orario: «Quando siamo tutti liberi sabato?» Si condividono solo gli orari in cui si è impegnati. Se il calendario di qualcuno non è disponibile o lo è solo in parte, viene indicato; quegli orari non vengono mai considerati liberi.
-- Attività: chiedere a qualcuno della tua famiglia di fare qualcosa. Può accettare o rifiutare.
-- Programmi: proporne uno. Tutti rispondono «Ci sono» o «Non posso». «Ci sono» lo aggiunge al tuo calendario Google, senza invitare nessuno. Puoi annullare l’aggiunta. Se non c’è un calendario che la Machine può modificare, ti dà un link per aggiungerlo tu.
+- Trovare un orario: «Quando siamo tutti liberi sabato?» Si condividono solo gli orari in cui qualcuno è occupato. Se il calendario di una persona non è disponibile o lo è solo in parte, viene indicata e quegli orari non risultano mai liberi.
+- Attività: chiedi a una persona della tua famiglia di fare qualcosa. Può accettare o rifiutare.
+- Programmi: proponine uno. Tutti rispondono «Ci sono» o «Non riesco». «Ci sono» lo aggiunge al tuo Google Calendar, senza invitare nessuno; puoi annullare per rimuoverlo. Se la Machine non può modificare un calendario, ti dà un link per aggiungerlo da te.
 
 Le domande di lavoro non passano mai da una Fleet di famiglia.
 
 ## Chiedi alla Machine di qualcuno
 
-Nel riquadro della tua Fleet di famiglia, nella scheda Fleet, scegli una persona e chiedi: «Novità sul tappeto?»
+Nel riquadro Famiglia della scheda Fleet, scegli una persona e chiedi: «Ci sono novità sul tappeto?»
 
-- La sua Machine prepara una bozza di risposta basandosi sui suoi messaggi personali. La persona vede la bozza e i messaggi da cui proviene, può modificarla e inviarla. Non ricevi nulla prima, a meno che non abbia impostato [Sempre](family.md#always-for-one-person) per te.
-- La risposta appare nel riquadro della tua Fleet di famiglia e come notifica. Se dopo tre giorni non arriva, compare **Nessuna risposta**.
-- La bozza non include informazioni di lavoro, contenuti contrassegnati come sensibili o privati, codici, link e numeri di conto. La tua Machine presta attenzione anche a regali e sorprese, ma può non accorgersene. Se non è sicura, non prepara una bozza e puoi rispondere con parole tue.
-- Se la domanda non riguarda una normale questione domestica, non viene preparata una bozza e non si cerca nulla. Vedrai solo la domanda.
-- Tutte le domande che ricevi e il contenuto esatto delle risposte inviate sono disponibili in [Movimenti](activity.md).
-- Non vuoi ricevere domande da qualcuno? Imposta **Mai** per quella persona nel riquadro Condivisione. Non riceverà alcuna notifica.
-- Una Machine non aggiornata non può ancora rispondere. Lo vedrai.
+- La Machine di quella persona prepara una bozza di risposta usando i suoi messaggi personali. La persona vede la bozza e i messaggi da cui è stata ricavata, può modificarla e inviarla. Prima non ti arriva nulla, a meno che non abbia impostato [Sempre](family.md#always-for-one-person) per te.
+- La risposta appare nel riquadro Famiglia e come notifica. Se dopo tre giorni non arriva, compare **Nessuna risposta**.
+- La bozza esclude il lavoro, ciò che è contrassegnato come sensibile o mantenuto privato, e codici, link e numeri di conto. La tua Machine presta attenzione anche a regali e sorprese, ma può non accorgersene. Se non è sicura, non prepara una bozza e puoi rispondere con parole tue.
+- Se la domanda non riguarda una normale questione domestica, non viene preparata una bozza e non viene cercato nulla. Puoi vedere solo la domanda.
+- Tutte le domande che ti vengono rivolte e il testo esatto inviato si trovano in [Movimenti](activity.md).
+- Non vuoi ricevere domande da una persona? Imposta **Mai** per quella persona nella scheda Condivisione. Non riceverà alcuna notifica.
+- Se una Machine non è aggiornata, non può ancora rispondere. Te ne accorgi.
 
 ## Sempre per una persona
 
-Nel riquadro Condivisione, **Aggiungi un’eccezione** imposta **Sempre** per le domande di una persona. Da quel momento, le normali risposte su questioni domestiche vengono inviate automaticamente, anche se riguardano qualcosa che la persona non conosce ancora.
+Nella scheda Condivisione, **Aggiungi un’eccezione** imposta **Sempre** per le domande di una persona. Da quel momento, le normali risposte sulle faccende di casa le vengono inviate automaticamente, anche su qualcosa di cui non era ancora a conoscenza.
 
-- Prima ti chiede conferma per domande su salute, denaro, lavoro, problemi legali, regali e sorprese, relazioni, password e codici, informazioni private o confidenziali, questioni di altre persone o su dove ti trovi. Ti chiede conferma anche se qualcosa non è chiaro. Può non accorgersi di alcuni casi, quindi imposta questa opzione per una persona a cui risponderesti quasi sempre.
-- Ricevi prima una notifica con **Ferma**. L’attività mostra la risposta e i relativi messaggi. Puoi modificarla, scegliere **Invia ora**, **Ferma** o **Rifiuta**. Altrimenti viene inviata dopo 10-18 minuti. Di notte, aspetta il mattino.
-- Nei giorni vicini alle festività in cui si fanno regali e al compleanno della persona, ti viene chiesta conferma per qualsiasi cosa acquistata o prenotata.
-- Le risposte provengono solo da email di mittenti verificati dal tuo servizio di posta oppure da una conversazione a cui hai partecipato. Se un messaggio successivo cambia le cose o riguarda un’altra casa, un’altra auto o un’altra persona, ti viene chiesta conferma.
-- Al massimo 3 al giorno. La persona vede che la risposta è stata inviata automaticamente. Ogni risposta compare anche in **Movimenti**, dove puoi scegliere **Chiedimi prima** per disattivare **Sempre**.
+- Prima ti chiede conferma per domande su salute, denaro, lavoro, problemi legali, regali e sorprese, relazioni, password e codici, argomenti privati o confidenziali, questioni che riguardano altre persone o dove ti trovi. Ti chiede conferma anche se qualcosa non è chiaro. Potrebbe non accorgersene, quindi imposta questa opzione solo per una persona a cui risponderesti quasi sempre.
+- Prima ricevi una notifica con **Ferma**. Nell’attività trovi la risposta e i relativi messaggi: puoi modificarla, scegliere **Invia ora**, **Ferma** o **Rifiuta**. Altrimenti viene inviata dopo 10-18 minuti. Di notte aspetta fino al mattino.
+- Nei periodi delle feste in cui si fanno regali e per il suo compleanno, ti chiede conferma per qualsiasi cosa acquistata o prenotata.
+- Le risposte vengono inviate automaticamente solo se provengono da un’email di un mittente verificato dal tuo servizio di posta o da una conversazione a cui hai partecipato. Se un messaggio successivo cambia la situazione, o riguarda un’altra casa, un’altra auto o un’altra persona, ti chiede conferma.
+- Al massimo 3 al giorno. L’altra persona vede che la risposta è stata inviata automaticamente. In **Movimenti** trovi anche ogni risposta, con **Chiedimi prima** per disattivare Sempre.
 
-## Suggerimenti per invitare
+## Suggerimenti di invito
 
-Quando un’attività riguarda programmi di famiglia con qualcuno che non fa ancora parte della tua Fleet di famiglia, per esempio «Chi va a prendere i bambini mercoledì?», può comparire il suggerimento di invitarlo.
+Quando un’attività riguarda programmi di famiglia con una persona che non fa ancora parte della tua Famiglia, per esempio «Chi va a prendere i bambini mercoledì?», può suggerirti di invitarla.
 
-- **Invita** apre il modulo d’invito con il suo indirizzo già inserito e mostra l’email che riceverà. Non viene inviato nulla senza il tuo consenso.
+- **Invita** apre il modulo d’invito con il suo indirizzo già inserito e mostra l’email che riceverà. Non viene inviata senza il tuo consenso.
 - **Non ora** nasconde il suggerimento per 90 giorni.
-- Solo per persone che fanno parte della famiglia, secondo il tuo Graph o le tue parole. Mai per contatti di lavoro, persone già nella tua Fleet di famiglia o persone con un invito in sospeso. Al massimo una volta per persona.
+- Solo per persone che fanno parte della famiglia, secondo il tuo Graph o le parole che hai usato. Mai per contatti di lavoro, persone che fanno già parte della tua Famiglia o qualcuno con un invito in sospeso. Al massimo una volta per persona.
 - Puoi disattivare l’opzione in Impostazioni, Generali, nella sezione Fleet: **Suggerisci di invitare la famiglia**.
 
-## È già stato fatto
+## Già fatto
 
-Se ricevete entrambi la stessa email, bolletta o modulo e uno di voi segna la propria attività come completata, nell’attività dell’altra persona compare «Robin l’ha fatto · sab 7 nov».
+Quando ricevete la stessa email, bolletta o modulo e uno di voi segna come completata la propria attività, nell’attività dell’altra persona compare «Robin l’ha fatto · sab 7 nov».
 
-- **Fatto** chiude la tua attività. **Serve ancora** la mantiene e nasconde la nota.
-- Nulla viene chiuso automaticamente.
+- **Fatto** chiude la tua attività. **Serve ancora** la mantiene e nasconde la notifica.
+- Nessuna attività si chiude da sola.
 - Un promemoria con lo stesso link al modulo viene considerato la stessa attività.
-- Si condivide solo un codice, mai l’attività. Puoi disattivare l’opzione nel riquadro Condivisione, alla voce Attività già completate.
+- Viene condiviso solo un codice, mai l’attività. Puoi disattivare l’opzione nella scheda Condivisione: Attività già completate.
 
 ## Regole
 
-Per impostazione predefinita, si condividono gli orari liberi e quelli occupati; per le attività, i programmi e le domande ti viene chiesta conferma. Puoi modificare questa impostazione nel riquadro Condivisione: consulta [Regole di condivisione](sharing-rules.md).
+Per impostazione predefinita, si condividono gli orari liberi e occupati, mentre attività, programmi e domande richiedono la tua conferma. Puoi modificare l’impostazione nella scheda Condivisione: consulta [Regole di condivisione](sharing-rules.md).
 
 Una Fleet di famiglia è gratuita. Le Machine ospitate al suo interno costano {price.family_pair} al mese per le prime due insieme, poi {price.family_seat} ciascuna, IVA esclusa. Consulta [Piani e fatturazione](plans-and-billing.md).
