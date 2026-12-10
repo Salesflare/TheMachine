@@ -1027,7 +1027,7 @@ class NothingOutsideTheSealedFields(unittest.TestCase):
         modules, which source_modules leaves out. A text column sealed whole (events.title) has its own test below."""
         import missed_work
         import sealed_sql_scan
-        from machine.store import conversation, events as event_store, review_last_look, voices
+        from machine.store import conversation, events as event_store, message_view, review_last_look, voices
         with tempfile.TemporaryDirectory() as temp:
             with machine_main.Store(Path(temp) / 'events.sqlite').connect() as db:
                 make_source_tables(db)
@@ -1044,6 +1044,7 @@ class NothingOutsideTheSealedFields(unittest.TestCase):
             'machine/app/inbox.py': (1, 'a key of check_now.THREAD_FIELDS (thread_field)'),
             'machine/store/conversation.py': (2, 'a bound path made from conversation.CONTEXT_KEYS'),
             'machine/store/events.py': (1, 'a key of events.THREAD_KEYS (conversation_ids)'),
+            'machine/store/message_view.py': (1, 'a key of message_view._CONVERSATION'),
             'machine/store/review.py': (1, "channel_id, chat_id or conversation_id from the function's own `keys`"),
             'machine/store/review_last_look.py': (1, 'a key of review_last_look.THREAD_KEYS'),
             'machine/store/voices.py': (1, 'the keys of voices.CONVERSATION_KEYS'),
@@ -1057,6 +1058,7 @@ class NothingOutsideTheSealedFields(unittest.TestCase):
         self.assertLessEqual({key for keys in voices.CONVERSATION_KEYS.values() for key in keys}, plain)
         self.assertLessEqual({key for key, _ in missed_work.THREAD_KEYS}, plain)
         self.assertLessEqual(set(review_last_look.THREAD_KEYS), plain)
+        self.assertLessEqual(set(message_view._CONVERSATION), plain)
         for file, words in (('machine/app/follow_ups.py', ('thread_id', 'channel_id', 'chat_id', 'conversation_id')),
                             ('machine/store/review.py', ('channel_id', 'chat_id', 'conversation_id'))):
             self.assertLessEqual(set(words), plain)
