@@ -145,6 +145,24 @@ class ReviewPause(unittest.TestCase):
             self.assertLess(self.app.note_usage_limit({'status': 'error', 'error': 'usage_limited'}), NOW + DAY)
             self.app.usage_limit = None
 
+    def test_included_ais_last_cents_count_as_the_months_end(self):
+        """The proxy refuses a turn once the month's cost plus that turn's worst case passes the cap: a month with a few
+        cents left refused every review, which waited 30 minutes and failed again all day. A refusal then waits for the
+        month's reset too, and the cents left don't end that wait; with room for a turn left, the usual wait."""
+        self.signed_in('included/gpt-6-luna')
+        month = NOW + 23 * DAY
+        def budget(used):
+            self.app.included_budget_seen = (time.monotonic(), {'used': used, 'drafts_used': 1.0, 'cap': 10.0, 'resets_at': float(month), 'at': a.now()})
+            return self.app.included_budget_seen[1]
+        self.app.included_budget = lambda: budget(9.96)
+        with patch.object(type(self.app), 'check_limited', lambda app: True):  # OpenClaw's words: "rate-limited"
+            self.assertEqual(self.app.note_usage_limit({'status': 'error', 'error': 'rate_limited'}), month)
+        self.step('limit', month)
+        self.step('limit', month)
+        self.app.usage_limit = None
+        self.app.included_budget = lambda: budget(9.4)
+        self.assertLess(self.app.note_usage_limit({'status': 'error', 'error': 'usage_limited'}), NOW + DAY)
+
     def test_a_full_window(self):
         self.signed_in('claude-cli/claude-opus-5-5', claude_usage=claude(100))
         self.step('5h', NOW + 2 * HOUR)

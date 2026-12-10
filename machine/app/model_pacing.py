@@ -22,6 +22,15 @@ from timeutil import now
 
 LOG = logging.getLogger('personal-assistant')
 USAGE_FRESH = 30  # seconds: a usage reading this young still counts before the first look's next batch (fresh_usage)
+# US dollars: Included AI's proxy refuses a turn once the month's cost plus that turn's worst case passes the cap, so a
+# month with less than this left carries no review: about the worst case of one turn on its main model (the control
+# plane's included_ai.worst_case at its largest request and answer). A refusal then is the month's end, not a hiccup.
+INCLUDED_LEFT_FLOOR = 0.5
+
+
+def month_used_up(budget, now_s):
+    """Included AI's month (included_budget's answer) has no room for a turn left until its reset."""
+    return bool(budget and budget['cap'] > 0 and budget['used'] + INCLUDED_LEFT_FLOOR >= budget['cap'] and budget['resets_at'] > now_s)
 
 
 class ModelPacingApp:
@@ -45,9 +54,10 @@ class ModelPacingApp:
         model = openclaw_model(self.config)
         until = model_budget.limit_until(receipt.get('retry_at'), model_budget.for_model(getattr(self, 'model_usage', None), model))
         # Included AI's month used up: it waits for the month's reset its account names (included_budget). Its proxy's
-        # message names a reset weeks out, past what limit_until believes, so the wait rolled on 30 minutes at a time
+        # message names a reset weeks out, past what limit_until believes, so the wait rolled on 30 minutes at a time.
+        # Its last few cents count as used up (month_used_up): the proxy refuses a review well before the cap itself
         budget = models_included(self.config) and hasattr(self, 'included_budget') and self.included_budget()
-        month = bool(budget and budget['used'] >= budget['cap'] > 0 and budget['resets_at'] > time.time())
+        month = month_used_up(budget, time.time())
         if month:
             until = int(budget['resets_at'])
         known = getattr(self, 'usage_limit', None)
@@ -169,7 +179,7 @@ class ModelPacingApp:
         now_s, usage = time.time(), None if covered else model_budget.for_model(getattr(self, 'model_usage', None), model)
         limit = None if covered else getattr(self, 'usage_limit', None)
         kept = getattr(self, 'included_budget_seen', (None, None))[1]  # as ahead_hold_step last read it, no request here
-        if limit and limit.get('month') and kept and kept['used'] < kept['cap']:  # the account gave room again (a raised cap)
+        if limit and limit.get('month') and kept and not month_used_up(kept, now_s):  # the account gave room again (a raised cap)
             self.usage_limit = limit = None
         if limit and limit['until'] > now_s and limit.get('provider') in (None, model_budget.provider_of(model)):
             return {'window': 'limit', 'until': limit['until'], 'limited': True}
