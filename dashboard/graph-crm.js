@@ -218,7 +218,7 @@ async function picCrop(src){const c=crm,f=$('#crm-form'),kept=[...f.childNodes];
 // picture Inbox rows and chats), before the toast: their page loads again after it, which takes seconds while the
 // Graph builds, and the lists wait for the next build.
 function picShow(node,link,was){const q=CSS.escape(node),pics=new Set([...document.querySelectorAll(`[data-pic-edit="${q}"],[data-node="${q}"],a[href="${CSS.escape(graphHash(node))}"]`)].map(e=>e.querySelector('.person-pic,.org-pic')));
- if(was)for(const i of document.querySelectorAll(`:is(.person-pic,.org-pic)>img[src="${CSS.escape(was)}"]`))pics.add(i.parentElement);
+ if(was){const v=CSS.escape(was);for(const i of document.querySelectorAll(`.person-pic>img[src="${v}"],.org-pic>img[src="${v}"]`))pics.add(i.parentElement)}
  for(const p of pics){if(!p)continue;const i=p.querySelector('img');if(!link){i?.remove();continue}p.classList.toggle('logo-own',p.matches('.org-pic'));
   const n=p.matches('.big')?44:26,img=i||p.appendChild(make('img',{alt:'',width:n,height:n}));img.fetchPriority='high';img.src=link}}  /* not after the page's slow refresh */
 async function picOpen(node){const org=String(node).startsWith('org:'),now=$('#people-view .graph-detail>.name-row .pic-edit'),pic=nodeHTML(...now?.childNodes||[]);crm={mode:'picture',node,org,was:now?.querySelector('img')?.getAttribute('src')};$('#toast').classList.remove('show');  /* a last save's Saved. would sit behind the open dialog */  /* the page's own avatar as markup: innerHTML is a string, which html`` shows as text */
