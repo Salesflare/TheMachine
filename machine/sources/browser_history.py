@@ -73,7 +73,8 @@ READ_ROWS = 500  # inbox rows a read takes; the rest the next one, at once
 # a replay of it gives. Delete shared history keeps such a page or search out by its address for this long past the
 # delete (plus AHEAD_MS): a clock more than a day ahead is taken as broken
 LEGACY_SHIFT_MS = 24 * 3600 * 1000
-LEGACY_MARK = '!old'  # in browser_seen after an address's hash: a visit of it received before the upgrade (sync)
+LEGACY_MARK = '!old'  # in browser_seen after an address's hash: a visit of it received before the upgrade (sync), at_ms
+# its latest time as taken (0: not known). Both of its hashes are marked: its address's and its deletion key's
 CANON_ROWS = 1000  # stored visits one read re-keys under new key rules (_canon); the rest the next one, at once
 FORGET_ROWS = 1000  # visits one read deletes for a cleared history; the rest the next one, at once
 HEARTBEAT_SECONDS = 3600
@@ -273,8 +274,9 @@ def ensure(db):
                   "(SELECT coalesce(max(seq),0) FROM sqlite_sequence WHERE name='browser_inbox'))", (now(),)).rowcount:  # once: the first start with it
         # Each address a removal (or a Delete) forgot before came in on a Machine that may have moved its time: a
         # legacy address (LEGACY_MARK), as a visit received before is (forget_all)
-        db.executemany('INSERT OR IGNORE INTO browser_seen(account_id,key,at_ms) VALUES(?,?,0)',
-                       [(r[0], _address(r[1]) + LEGACY_MARK) for r in db.execute("SELECT account_id,key FROM browser_forgotten WHERE key<>'*'").fetchall()])
+        db.executemany('INSERT INTO browser_seen(account_id,key,at_ms) VALUES(?,?,?) ON CONFLICT(account_id,key) DO UPDATE SET at_ms=max(at_ms,excluded.at_ms)',
+                       [(r[0], _address(r[1]) + LEGACY_MARK, r[2]) for r in db.execute(
+                           "SELECT account_id,key,until_ms FROM browser_forgotten WHERE key<>'*'").fetchall()])
     if 'legacy_ms' not in {r[1] for r in db.execute('PRAGMA table_info(browser_forgotten)')}:
         # How far a tombstone made under key rules from before (url_keys.RULES) reaches: every one kept until now, and
         # what Delete shared history writes for visits not re-keyed yet (forget_all). Kept apart from until_ms (the
@@ -839,17 +841,17 @@ def forget_all(store, account_id, at_ms):
         if not since:
             for r in db.execute("SELECT key,until_ms FROM browser_forgotten WHERE account_id=? AND key<>'*'", (account_id,)).fetchall():
                 legacy(_address(r['key']), r['until_ms'])
-        old = set()  # addresses of visits received before the upgrade and collected after (sync: LEGACY_MARK)
+        old = {}  # hashes of visits received before the upgrade and collected after, kept or not (sync: LEGACY_MARK)
         for r in db.execute('SELECT key,at_ms FROM browser_seen WHERE account_id=?', (account_id,)).fetchall():
             if r['key'].endswith(LEGACY_MARK):
-                old.add(r['key'][:-len(LEGACY_MARK)])
+                old[r['key'][:-len(LEGACY_MARK)]] = r['at_ms']
             else:
                 gone[r['key']] = ('', r['at_ms'])
             if rekeying:
                 old_keys.add(_address(r['key']))
         db.execute('DELETE FROM browser_seen WHERE account_id=?', (account_id,))
-        for address in old:  # also when its event is gone by now (removed since, or never kept)
-            legacy(address)
+        for address, ms in old.items():  # also when its event is gone by now (removed since, or never kept)
+            legacy(address, ms)
         # A removed one too, by its key alone: removed on a Machine from before, its tombstone ends at the time that
         # Machine moved it to, and the same visit sent again at its own time would come back
         for r in db.execute("SELECT id,source_id,kind,occurred_at,first_seen_at,deleted,metadata FROM events WHERE account_id=? "
@@ -964,9 +966,10 @@ def _apply(db, account, opened, labels, received_before=()):
             event = event_of(account, row, labels.get(device))
             search = event and event['kind'] == 'browser.search'
             own = (seen_key(event['source_id'], row['at_ms']),) if search else ()
-            if event and inbox_id in received_before:  # received before the upgrade: forget_all treats its address as
-                # such, also when it isn't kept (a removal reached it first: as far as that Machine's clock only)
-                seen.append((event['source_id'].split(':')[0] + LEGACY_MARK, 0))
+            if event and inbox_id in received_before:  # received before the upgrade: forget_all treats it as such, also
+                # when it isn't kept (a removal reached it first: as far as that Machine's clock only), by both its
+                # hashes (a backfill is kept out by its deletion key) and its time as taken (LEGACY_MARK)
+                seen += [(k + LEGACY_MARK, row['at_ms']) for k in {event['source_id'].split(':')[0], deletion_key(row)}]
             # Kept out by its own keys only (exact): its deletion key (a removal, also one from before the upgrade, and
             # Delete shared history's), its id and its id under that key, its search's own; never by another address
             # its shortened one shares
@@ -1228,7 +1231,9 @@ def sync(store, config, account):
         for i, d, r in read:  # one queued before the upgrade (no deletion key kept) is taken as it leaves the inbox
             if i in done and r['kind'] == 'visit' and not r.get('del'):
                 _taken(db, account['id'], d, r, _ms(received[i]))
-        db.executemany('INSERT OR IGNORE INTO browser_seen(account_id,key,at_ms) VALUES(?,?,?)', [(account['id'], k, ms) for k, ms in seen])
+        db.executemany('INSERT INTO browser_seen(account_id,key,at_ms) VALUES(?,?,?) ON CONFLICT(account_id,key) DO UPDATE SET '
+                       f"at_ms=CASE WHEN key LIKE '%{LEGACY_MARK}' THEN max(at_ms,excluded.at_ms) ELSE at_ms END",
+                       [(account['id'], k, ms) for k, ms in seen])
         db.executemany('INSERT OR IGNORE INTO browser_dkey(account_id,dkey,source_id) VALUES(?,?,?)',
                        [d for d in dkeys if d[2] in final and not final[d[2]]['deleted']])
 

@@ -561,6 +561,40 @@ class Machine(unittest.TestCase):
         self.assertEqual(self.synced(), [])
         self.assertEqual(self.owners_app().search_browsing('quarterly'), [])
 
+    def test_delete_shared_history_holds_for_a_shortened_visit_queued_before_the_upgrade_that_a_removal_took(self):
+        # on a Machine from before, a fast Chrome's file page (an address kept shorter now) stamped 11:15 was queued,
+        # moved to 10:55. Upgraded (also with the clock put back a day first), its removal comes in and is answered;
+        # Delete shared history at 10:00, before or after the queue is read (the removal keeping the visit out). Another
+        # browser then backfills the 11:15 visit: it stays out, by the visit's deletion key and its time as taken
+        minute = 60_000
+        ten = AT_MS - AT_MS % (10 * minute) + 10 * minute
+        old_at = lambda value, clock, visit=False: min(value, int(clock() * 1000) + bh.AHEAD_MS)  # the old clamp
+        for drained in (False, True):
+            for clock_back in (False, True):
+                with self.subTest(drained=drained, clock_back=clock_back):
+                    self.setUp()
+                    self.now_ms = ten - 5 * minute
+                    with unittest.mock.patch.object(bh, '_at', old_at):
+                        self.send(batch(visit(self.KEYED, title='Quarterly report', at=ten + 75 * minute)))
+                    self.upgraded(clock_back)
+                    self.now_ms = ten - 4 * minute
+                    self.assertNotIn('error', self.send(batch(removal(self.KEYED, at=ten + 55 * minute))))
+                    if drained:
+                        while self.sync()['more']:
+                            pass
+                        self.assertEqual([e for e in self.events() if not e['deleted']], [])
+                    self.now_ms = ten
+                    bh.forget_all(self.store, 'browser', ten)
+                    while self.sync()['more']:
+                        pass
+                    self.now_ms = ten + 20 * minute
+                    token = self.paired('Edge on Windows')[1]
+                    self.send(batch(visit(self.KEYED, title='Quarterly report', at=ten + 75 * minute)), token=token)
+                    while self.sync()['more']:
+                        pass
+                    self.assertEqual([e for e in self.events() if not e['deleted']], [])
+                    self.assertEqual(self.owners_app().search_browsing('quarterly'), [])
+
     def test_a_key_removed_under_both_rules_moves_the_cutoff_only_as_far_as_the_old_removal(self):
         # the review's case: /one (the same key under both rules) visited and removed on a Machine from before, only its
         # key left; after the upgrade and re-keying the extension removes it again, later. Its tombstone reaches that
