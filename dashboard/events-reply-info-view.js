@@ -23,7 +23,7 @@ document.head.append(Object.assign(document.createElement('style'),{id:'ci-view'
 .ci-acts svg,.ci-ico svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .ci-part{padding-top:4px;border-top:1px solid var(--c-line)}.ci-part>h3{margin:14px 18px 6px;font:600 .8rem var(--sans);color:var(--muted)}
 .ci-row{display:flex;align-items:center;gap:12px;min-height:56px;padding:6px 18px;color:inherit;text-decoration:none}.ci-row[href]:hover{background:var(--c-hover)}
-.ci-row>.org-pic{width:45px;height:45px;font-size:15px}.ci-row small{display:block;color:var(--muted)}.ci-row>span{min-width:0}.ci-row :is(b,small){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ci-row>.org-pic{width:45px;height:45px;font-size:15px}.ci-row small{color:var(--muted)}.ci-row>span{min-width:0}.ci-row :is(b,small){display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ci-todo{min-height:44px}.ci-todo b{font-weight:400}
 .ci-check{flex:none;display:grid;place-items:center;width:45px}
 .ci-check::before{content:'';box-sizing:border-box;width:20px;height:20px;border:1.5px solid var(--faint);border-radius:50%;color:var(--surface);font:700 12px/17px var(--sans);text-align:center}

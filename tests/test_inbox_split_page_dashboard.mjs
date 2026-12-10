@@ -62,6 +62,8 @@ data.reply[rows[wa].id].node='p:cleo';
 // (two open, one done); the chat's person (its top, so no People), their number, to-dos, photos, links and the
 // organizations the Graph has for them (one named as they are: their own domain). An email's people are the ones on it,
 // each with their address, the Graph's page for the ones it has. The group's: the real handler's (dump_channels)
+// the chat's open to-do longer than a phone's row: it ends in "…" in its row
+const LAMP='Pick up the desk lamp and the two oak chairs from the shop on the corner before it closes';
 const IMG='data:image/png;base64,'+readFileSync(new URL('../brand/avatar-blink.png',import.meta.url)).toString('base64');
 data.info={...data.info,[rows[mail].id]:{people:[{id:'p:mila',name:'Mila Under',role:'Head of ops',org:{id:'o:north',name:'North'},photo:PIC,addr:'mila@north.example'},
   {id:'p:theo',name:'Theo Park',role:null,addr:'theo@north.example'},{name:'Ann Other',addr:'ann@else.example'}],
@@ -70,10 +72,10 @@ data.info={...data.info,[rows[mail].id]:{people:[{id:'p:mila',name:'Mila Under',
  todos:[{id:'a'.repeat(16),title:'Send the pilot plan'},{id:'b'.repeat(16),title:'Book the kickoff'},{id:'c'.repeat(16),title:'Share the contract',done:true}]},
  [rows[wa].id]:{head:{line:'+15550100123'},people:[{id:'p:cleo',name:'Cleo Ortiz',role:'Friend',photo:PIC,org:{id:'org:cleo.example',name:'Cleo Ortiz'}}],
   orgs:[{id:'org:cleo.example',name:'Cleo Ortiz',domain:'cleo.example'},{id:'o:north',name:'North',domain:'north.example'}],
-  todos:[{id:'d'.repeat(16),title:'Pick up the desk lamp'},{id:'e'.repeat(16),title:'Send the photos back',done:true}],
+  todos:[{id:'d'.repeat(16),title:LAMP},{id:'e'.repeat(16),title:'Send the photos back',done:true}],
   media:Array.from({length:8},(_,i)=>({id:'',src:IMG,alt:`Photo ${i+1}`})),links:['https://shop.example/p/oak-desk-lamp-with-dimmer/930','https://news.example/story']}};
 // each info as it reads: its top (name, the line under it, its buttons), then each part's heading and rows shown
-const CHAT_INFO=[['top','Cleo Ortiz','+1 555 010 0123 · WhatsApp','Profile','New to-do'],['To-dos',[`#card=${'d'.repeat(16)}`,'Pick up the desk lamp','']],
+const CHAT_INFO=[['top','Cleo Ortiz','+1 555 010 0123 · WhatsApp','Profile','New to-do'],['To-dos',[`#card=${'d'.repeat(16)}`,LAMP,'']],
   ['Media, links and files',['https://shop.example/p/oak-desk-lamp-with-dimmer/930','Oak desk lamp with dimmer','shop.example'],['https://news.example/story','news.example/story','news.example']],
   ['Organizations',['#graph/org%3Acleo.example','Cleo Ortiz','cleo.example'],['#graph/o%3Anorth','North','north.example']]],
  EMAIL_INFO=[['top','Mila, Theo, Ann','3 people · Email','New to-do'],['To-dos',[`#card=${'a'.repeat(16)}`,'Send the pilot plan',''],[`#card=${'b'.repeat(16)}`,'Book the kickoff','']],
@@ -135,9 +137,22 @@ try{
   // reopen can't close the window (and the info over it) after the next tap. A CI run once timed out there.
   const visit=async(link,node,again)=>{const back=await page.evaluate(()=>location.hash);await link.click();
    await page.waitForFunction(h=>location.hash===h&&!document.querySelector('#people').hidden&&!document.querySelector('#send-dialog').open,`#graph/${encodeURIComponent(node)}`);
-   await page.waitForFunction(n=>document.querySelector('#people-view').textContent.includes(n),NODES[node]);await shot('page-person');
+   await page.waitForFunction(n=>document.querySelector('#people-view').textContent.includes(n),NODES[node]);
+   if(shots){await page.waitForFunction(()=>!document.getAnimations().some(a=>a.playState==='running'));await shot('page-person')}
    await page.goBack();await page.waitForFunction(h=>location.hash===h&&!history.state?.reopen,back);await again();
    await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))))};
+  // a phone's back arrow (events-pushed.css) in its window: its box from the window's left, its arrow's (the box less
+  // its padding and border), its size, and how far the window scrolls sideways
+  const backAt=sel=>page.evaluate(s=>{const d=document.querySelector(s),b=d.querySelector('.snooze-heading>button:last-child'),D=d.getBoundingClientRect(),B=b.getBoundingClientRect(),c=getComputedStyle(b);
+   return {box:B.left-D.left,arrow:B.left+parseFloat(c.paddingLeft)+parseFloat(c.borderLeftWidth)-D.left,width:B.width,height:B.height,sideways:d.scrollWidth-d.clientWidth}},sel);
+  // the info's Back, from a page one of its links opened: the info again over the window, loaded, scrolled where it was
+  const infoAgain=async(top,why)=>{await page.waitForFunction(()=>document.querySelector('#conv-info[open] .ci-body[aria-busy=false]')&&document.querySelector('#send-dialog').open,null,{timeout:8000})
+    .catch(async e=>{throw new Error(`${why}: no info again ${JSON.stringify(await page.evaluate(()=>({hash:location.hash,state:history.state,info:document.querySelector('#conv-info')?.open})))}`,{cause:e})});
+   await page.waitForFunction(()=>!document.getAnimations().some(a=>a.playState==='running'));
+   const at=await page.evaluate(()=>document.querySelector('#conv-info').scrollTop);assert.ok(Math.abs(at-top)<=1,`${why}: the info scrolled back to ${top}, at ${at}`)};
+  // scrolled down a little first (as far as it goes, up to 160), the link in view
+  const scrollInfo=async link=>{await page.evaluate(()=>{document.querySelector('#conv-info').scrollTop=160});await link.scrollIntoViewIfNeeded();
+   return page.evaluate(()=>document.querySelector('#conv-info').scrollTop)};
   const phoneBack=()=>page.waitForFunction(()=>{const d=document.querySelector('#send-dialog');return d.open&&document.querySelector('#send-ctx')&&!document.querySelector('#conversations').hidden&&document.querySelector('#people').hidden});
   // Conversation info from a tap on the head (tap: where, the line under the name unless said; a function taps itself):
   // its parts as expected (no heading for an empty one), a pane on the right on a computer and the whole screen on a
@@ -236,9 +251,32 @@ try{
    await page.waitForFunction(()=>{const d=document.querySelector('#send-dialog');return d.open&&!d.closest('#ib-pane')&&document.querySelector('#send-ctx')});
    await shot('page-phone-open');await page.waitForFunction(()=>!document.getAnimations().some(a=>a.playState==='running'));await audit('phone chat');
    await headLine('a phone chat');
-   // a tap on the photo opens its info, a screen pushed over it, and their Graph page from there a screen of its own;
-   // Back: the chat again, and Back once more the list
-   {const ci=await info('chat',CHAT_INFO,'#send-title .reply-av');await visit(ci.locator('.ci-top'),'p:cleo',phoneBack)}
+   // a tap on the photo opens its info, a screen pushed over it: its back arrow where the window's is and as big, the
+   // window scrolling only up and down, each part's line from edge to edge, the long to-do cut with "…" in its row
+   {const ci=await info('chat',CHAT_INFO,'#send-title .reply-av'),[a,b]=[await backAt('#send-dialog'),await backAt('#conv-info')];
+    assert.ok(['box','arrow','width','height'].every(k=>Math.abs(a[k]-b[k])<=.5)&&a.arrow>=12&&!a.sideways&&!b.sideways,`the info's back arrow as the window's ${JSON.stringify({window:a,info:b})}`);
+    const m=await ci.evaluate(d=>{const D=d.getBoundingClientRect(),left=D.left+d.clientLeft,right=left+d.clientWidth,todo=d.querySelector('.ci-todo b'),T=todo.getBoundingClientRect();
+     return {lines:[...d.querySelectorAll('.ci-part')].map(p=>{const r=p.getBoundingClientRect();return [r.left-left,right-r.right]}),
+      todo:{cut:todo.scrollWidth>todo.clientWidth,end:getComputedStyle(todo).textOverflow,gap:right-T.right}}});
+    assert.ok(m.lines.length>2&&m.lines.flat().every(x=>Math.abs(x)<=.5),`each line edge to edge ${JSON.stringify(m.lines)}`);
+    assert.ok(m.todo.cut&&m.todo.end==='ellipsis'&&Math.abs(m.todo.gap-18)<=.5,`the long to-do ends in "…" in its row ${JSON.stringify(m.todo)}`);
+    // their Graph page (Profile) from there, a screen of its own; Back: the info again, scrolled where it was, over
+    // the chat; Back once more the chat
+    let top=await scrollInfo(ci.locator('.ci-acts a'));assert.ok(top>40,`the info scrolls ${top}`);
+    await visit(ci.locator('.ci-acts a'),'p:cleo',()=>infoAgain(top,'Back from Profile'));await shot('page-phone-info-again');
+    // the same from its top (the name) and an organization, with the app's own back arrow on the info after
+    await visit(ci.locator('.ci-top'),'p:cleo',()=>infoAgain(0,'Back from the name'));
+    top=await scrollInfo(ci.locator('a[href="#graph/o%3Anorth"]'));
+    await ci.locator('a[href="#graph/o%3Anorth"]').click();await page.waitForFunction(()=>location.hash==='#graph/o%3Anorth'&&!document.querySelector('#send-dialog').open);
+    await page.goBack();await infoAgain(top,'Back from an organization');
+    // and a to-do
+    await ci.locator('.ci-todo').first().click();await page.waitForFunction(h=>location.hash===h&&!document.querySelector('#send-dialog').open,`#card=${'d'.repeat(16)}`);
+    await page.goBack();await infoAgain(top,'Back from a to-do');
+    // a photo opens over the info; Back: the info as it was
+    await ci.locator('.ci-media .wa-photo').first().click();await page.waitForFunction(()=>document.querySelector('#wa-photo-view')?.open);
+    await page.goBack();await page.waitForFunction(()=>!document.querySelector('#wa-photo-view').open);await infoAgain(top,'Back from a photo');
+    // Back from the info itself: the chat
+    await page.goBack();await page.waitForFunction(()=>!document.querySelector('#conv-info').open);await phoneBack()}
    // the name, the line under it and the empty space too, People only; its Back: the chat again
    for(const tap of ['#send-title .reply-name','#send-title .reply-sub',headSpace]){await info('chat',CHAT_INFO,tap);await page.locator('#conv-info .snooze-heading>button').click();
     await page.waitForFunction(()=>!document.querySelector('#conv-info').open&&document.querySelector('#send-dialog').open)}
@@ -251,7 +289,9 @@ try{
    assert.ok(!await page.evaluate(()=>document.querySelector('#conv-info').open),'Back opens no info');
    // a long email thread: the newest message's top at the top; its people
    await list.nth(mail).locator('[data-ib-reply]').click();await win.locator('#send-thread .reply-last').waitFor();await newestTop('a phone email');
-   await shot('page-phone-email');await headLine('a phone email');const ci=await info('email',EMAIL_INFO,'#send-title .reply-name');await visit(ci.locator('a[href="#graph/p%3Atheo"]'),'p:theo',phoneBack);await newestTop('a phone email again');
+   await shot('page-phone-email');await headLine('a phone email');const ci=await info('email',EMAIL_INFO,'#send-title .reply-name');const top=await scrollInfo(ci.locator('a[href="#graph/p%3Atheo"]'));
+   await visit(ci.locator('a[href="#graph/p%3Atheo"]'),'p:theo',()=>infoAgain(top,'Back from a person on an email'));
+   await page.locator('#conv-info .snooze-heading>button').click();await page.waitForFunction(()=>!document.querySelector('#conv-info').open);await phoneBack();await newestTop('a phone email again');
    await context.close();continue}
   await page.waitForFunction(()=>document.querySelector('#conversations.ib-split'));
   // the page is the window: nothing to scroll, no footer, the title in view, each pane scrolling by itself
@@ -288,7 +328,8 @@ try{
   assert.equal(await win.locator('.snooze-heading a').count(),0,'no link in the head');
   for(const tap of ['#send-title .reply-av','#send-title .reply-name','#send-title .reply-sub',headSpace,async()=>{await win.locator('#send-title .reply-head').focus();await page.keyboard.press('Enter')}]){
    const ci=await info('chat',CHAT_INFO,tap);
-   if(tap==='#send-title .reply-av'){await visit(ci.locator('.ci-top'),'p:cleo',()=>shown(wa));await still('back on the chat');continue}
+   // Back from their page: the chat, its info beside it again
+   if(tap==='#send-title .reply-av'){await visit(ci.locator('.ci-top'),'p:cleo',async()=>{await shown(wa);await infoAgain(0,'Back from the name in the Inbox')});await still('back on the chat')}
    // The Inbox opening the same conversation again (a late Back, the split redrawn) leaves the window and its info as
    // they are: it once closed and reopened the window, and the info with it, after the tap (a CI run, 30 s on a shut
    // info).
@@ -337,7 +378,11 @@ try{
    assert.equal(await done.isVisible(),false);await all.click();assert.equal(await all.isVisible(),false);
    assert.deepEqual(await ci.locator('.ci-part:has(.ci-ico) .ci-row').evaluateAll(a=>a.map(x=>x.querySelector('b').textContent)),['Pilot plan.pdf','Budget.xlsx','Kickoff notes.docx','Floor plan.png'],'See all: every file');
    await shot('page-info-email-done');
-   await visit(ci.locator('a[href="#graph/p%3Amila"]'),'p:mila',()=>shown(mail));await win.locator('#send-thread .reply-last').waitFor();await newestTop('the thread again');
+   const top=await scrollInfo(ci.locator('a[href="#graph/p%3Amila"]'));
+   await visit(ci.locator('a[href="#graph/p%3Amila"]'),'p:mila',async()=>{await shown(mail);await infoAgain(top,'Back from a person in the Inbox')});
+   assert.deepEqual([await done.isVisible(),await all.isVisible(),await ci.locator('.ci-rest .ci-todo').isVisible()],[false,false,true],'Show done and See all open again');
+   await page.keyboard.press('Escape');await page.waitForFunction(()=>!document.querySelector('#conv-info').open);
+   await win.locator('#send-thread .reply-last').waitFor();await newestTop('the thread again');
    const from=win.locator('#send-thread .reply-who a[href]');assert.ok(await from.count()>2,'their messages link them');assert.equal(await from.first().getAttribute('href'),'#graph/p%3Amila');
    assert.equal(await win.locator('#send-thread .reply-last .reply-who [href]').count(),0,'the owner\'s own: no link');
    await visit(from.first(),'p:mila',()=>shown(mail));await win.locator('#send-thread .reply-last').waitFor();await still('back on the thread')}

@@ -1,5 +1,8 @@
 /*@lazy*/
 #conv-info:not(#_):not(#_){padding:0}#conv-info .snooze-heading{padding:16px 18px 0}.ci-body{padding-bottom:16px}
 @media(min-width:561px){#conv-info:not(#_):not(#_){inset:0 0 0 auto;width:400px;height:100dvh;max-height:none;margin:0;border-radius:0;box-shadow:-1px 0 var(--border)}#conv-info::backdrop{background:none;backdrop-filter:none}}
+/* A phone's has no padding of its own (its parts and lines run edge to edge), so its head isn't pulled out past the
+   sides as other windows' are: the back arrow where theirs is, nothing to scroll sideways. */
+@media(max-width:560px){#conv-info:not(#_):not(#_) .snooze-heading,#conv-info:not(#_)::before{margin-inline:0}}
 #conv-info.ci-pane:not(#_):not(#_){position:fixed;z-index:30}.ci-side #ib-pane{margin-right:min(400px,100vw)}
 @media(max-width:1339px){#conversations.ci-side:not(#_){grid-template-columns:0 minmax(0,1fr)}.ci-side>:not(#ib-pane){display:none}}

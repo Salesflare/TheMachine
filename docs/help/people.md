@@ -48,7 +48,7 @@ A long email thread opens with the newest message at the top and shows its first
 
 Tap the top of a chat or an email, as in WhatsApp, for **Conversation info**: who it's with, their number or address and the channel, **Profile** and **New to-do**. Below come its to-dos (**Show done** for finished ones), the photos, files and links its messages carry, its people, and every organization the Graph has for them, with their domains.
 
-Each one opens its own page, and Back returns to the conversation. A sender's name in an email thread opens them too. People the Graph doesn't know yet show without a link.
+Each one opens its own page, and Back returns to Conversation info where you left it, then to the conversation. A sender's name in an email thread opens them too. People the Graph doesn't know yet show without a link.
 
 A group, a channel or an email to several people shows the group at the top, not one member's photo. A Telegram group shows its own photo there. Its info lists everyone seen writing in it, newest first, then the rest of its members from WhatsApp, Telegram or Slack, by name. Each message shows its sender's photo, or their initials.
 
