@@ -66,13 +66,11 @@ await card.getByRole('button',{name:'Read email',exact:true}).click();const dial
 await dialog.getByText('Ann Example',{exact:true}).waitFor();
 {const link=dialog.locator('a.attachment');assert.equal(await link.count(),1);assert.equal(await link.getAttribute('href'),'api/attachment?id='+ids[0]+'&event=7&part=1');assert.match(await link.textContent(),/Board <deck>\.pdf1006 KB/);}
 const frame=page.frameLocator('#email-dialog iframe.email-frame');await frame.locator('#hello').waitFor();
-// HTML emails render dark: light backgrounds go dark, dark text goes light, hue kept.
+// HTML emails keep their own colors in dark mode, as Gmail shows them: a light mail stays light, never turned.
 {await page.locator('#email-dialog iframe.email-frame').evaluate(f=>new Promise(r=>{const t=()=>f.style.visibility?setTimeout(t,50):r();t()}));
-const light=c=>{const [r,g,b]=c.match(/[\d.]+/g).map(Number);return (Math.max(r,g,b)+Math.min(r,g,b))/510};
 const css=(sel,prop)=>frame.locator(sel).evaluate((el,p)=>getComputedStyle(el)[p],prop);
-assert.ok(light(await css('html','backgroundColor'))<.3,'The email document background must turn dark, including original root inline styles.');
-assert.ok(light(await css('#box','backgroundColor'))<.3);assert.ok(light(await css('body','color'))>.7);
-assert.ok(light(await css('#dark','color'))>.7);const blue=(await css('#blue','color')).match(/[\d.]+/g).map(Number);assert.ok(light(await css('#blue','color'))>.7&&blue[2]>blue[0])}
+assert.equal(await css('#box','backgroundColor'),'rgb(255, 255, 255)');assert.equal(await css('body','backgroundColor'),'rgb(255, 255, 255)');
+assert.equal(await css('#dark','color'),'rgb(51, 51, 51)');assert.equal(await css('#blue','color'),'rgb(26, 13, 171)')}
 assert.equal(await frame.locator('#hello b').textContent(),'HTML');assert.equal(await frame.locator('a').first().getAttribute('target'),null);
 assert.match(await frame.locator('#logo').getAttribute('src'),/api\/attachment\?id=aaaaaaaaaaaaaaaa&event=7&part=2$/);
 await page.waitForTimeout(300);assert.equal(await page.evaluate(()=>window.pwned),undefined);
