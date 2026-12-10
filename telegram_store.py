@@ -31,6 +31,18 @@ SERVICE = 'telegram'  # the accounts in config.json this store is for
 # A Telegram mirror's own tables: a database holding all of them is one, whatever its name (chat_mirrors.store_of).
 MIRROR_TABLES = frozenset({'state', 'chats', 'messages', 'outbox'})
 SEALED_FILES = (SESSION_NAME,)  # files of the store sealed with its key, besides its database
+# Every value sealed with the store's key, as fixed queries (chat_mirrors.rekey_db): (read them, write one back).
+# tests/test_chat_mirrors.py checks they cover every BLOB column of SCHEMA.
+SEALED_SQL = (
+    ("SELECT rowid,name FROM chats WHERE typeof(name)='blob'", 'UPDATE chats SET name=? WHERE rowid=?'),
+    ("SELECT rowid,sender_name FROM messages WHERE typeof(sender_name)='blob'", 'UPDATE messages SET sender_name=? WHERE rowid=?'),
+    ("SELECT rowid,text FROM messages WHERE typeof(text)='blob'", 'UPDATE messages SET text=? WHERE rowid=?'),
+    ("SELECT rowid,text FROM outbox WHERE typeof(text)='blob'", 'UPDATE outbox SET text=? WHERE rowid=?'),
+    ("SELECT rowid,data FROM photo_asks WHERE typeof(data)='blob'", 'UPDATE photo_asks SET data=? WHERE rowid=?'),
+    ("SELECT rowid,photo FROM group_asks WHERE typeof(photo)='blob'", 'UPDATE group_asks SET photo=? WHERE rowid=?'),
+    ("SELECT rowid,members FROM group_asks WHERE typeof(members)='blob'", 'UPDATE group_asks SET members=? WHERE rowid=?'),
+    ("SELECT rowid,keep_out FROM group_asks WHERE typeof(keep_out)='blob'", 'UPDATE group_asks SET keep_out=? WHERE rowid=?'),
+)
 OWN_KEY = 'store.key'
 LOCK_NAME = 'LOCK'
 # Chats read by default: private chats with people and groups up to this many members. Channels, bots, Telegram's

@@ -86,19 +86,21 @@ def _reseal(value, old, new):
     return value
 
 
-def rekey_db(path, old, new):
-    """Every sealed value of a mirror's database (a copy, never the live one) sealed again with `new`. Vacuumed, so no
-    freed page keeps a value sealed with the old key."""
+def rekey_db(path, module, old, new):
+    """Every sealed value of a mirror's database (a copy, never the live one) sealed again with `new`, by its store's
+    own fixed queries (SEALED_SQL; a table an older store doesn't have yet is skipped). Vacuumed, so no freed page
+    keeps a value sealed with the old key."""
     with contextlib.closing(sqlite3.connect(path)) as db:
-        tables = [r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'")]
         with db:
-            for table in tables:
-                for column in [r[1] for r in db.execute(f'PRAGMA table_info("{table}")')]:
-                    rows = db.execute(f'SELECT rowid,"{column}" FROM "{table}" WHERE typeof("{column}")=\'blob\'').fetchall()
-                    for rowid, value in rows:
-                        fresh = _reseal(value, old, new)
-                        if fresh is not value:
-                            db.execute(f'UPDATE "{table}" SET "{column}"=? WHERE rowid=?', (fresh, rowid))
+            for read, write in module.SEALED_SQL:
+                try:
+                    rows = db.execute(read).fetchall()
+                except sqlite3.OperationalError:  # no such table or column in this store
+                    continue
+                for rowid, value in rows:
+                    fresh = _reseal(value, old, new)
+                    if fresh is not value:
+                        db.execute(write, (fresh, rowid))
         db.execute('VACUUM')
 
 
@@ -151,7 +153,10 @@ def settle(went, keys, config):
         if not module:
             continue
         new = module.sealer(Path(path).parent, database and Path(database).expanduser())
-        (rekey_db if store_of(path) is module else rekey_file)(path, old, new)
+        if store_of(path) is module:
+            rekey_db(path, module, old, new)
+        else:
+            rekey_file(path, old, new)
         settled.append(str(path))
     return settled
 
@@ -172,7 +177,7 @@ def rekey_tree(tree, message_key):
             continue  # a store with no key never sealed anything
         fresh = module.DB_NAME not in keys.get(folder, {})
         old, new = message_seal.Sealer(module.derive(raw)), move_key(keys, folder, module)
-        rekey_db(path, old, new)
+        rekey_db(path, module, old, new)
         for name in module.SEALED_FILES if fresh else ():
             for sealed in (Path(tree) / folder / name, Path(tree) / 'secrets' / folder / name):
                 if sealed.is_file():

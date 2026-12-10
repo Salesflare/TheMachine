@@ -32,6 +32,14 @@ SERVICE = 'signal'  # the accounts in config.json this store is for
 # A Signal mirror's own tables: a database holding all of them is one, whatever its name (chat_mirrors.store_of).
 MIRROR_TABLES = frozenset({'signal_state', 'signal_chats', 'signal_messages', 'signal_outbox'})
 SEALED_FILES = ()  # files of the store sealed with its key, besides its database (signal-keys/ is signal-cli's own)
+# Every value sealed with the store's key, as fixed queries (chat_mirrors.rekey_db): (read them, write one back).
+# tests/test_chat_mirrors.py checks they cover every BLOB column of SCHEMA.
+SEALED_SQL = (
+    ("SELECT rowid,name FROM signal_chats WHERE typeof(name)='blob'", 'UPDATE signal_chats SET name=? WHERE rowid=?'),
+    ("SELECT rowid,sender_name FROM signal_messages WHERE typeof(sender_name)='blob'", 'UPDATE signal_messages SET sender_name=? WHERE rowid=?'),
+    ("SELECT rowid,text FROM signal_messages WHERE typeof(text)='blob'", 'UPDATE signal_messages SET text=? WHERE rowid=?'),
+    ("SELECT rowid,text FROM signal_outbox WHERE typeof(text)='blob'", 'UPDATE signal_outbox SET text=? WHERE rowid=?'),
+)
 LOCK_NAME = 'LOCK'
 DEVICE = 'The Machine'  # the name the phone shows under Signal, Settings, Linked devices
 SCHEMA = '''

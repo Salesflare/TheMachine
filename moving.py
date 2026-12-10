@@ -603,7 +603,7 @@ def _moved_mirror(path, copy, entry, config, keys):
     module = chat_mirrors.store_of(path, config)
     old = module and _mirror_sealer(module, path, config)
     if old:
-        chat_mirrors.rekey_db(copy, old, chat_mirrors.move_key(keys, chat_mirrors.key_folder(entry), module))
+        chat_mirrors.rekey_db(copy, module, old, chat_mirrors.move_key(keys, chat_mirrors.key_folder(entry), module))
 
 
 def _moved_sealed_file(path, entry, config, keys):

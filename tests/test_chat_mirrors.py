@@ -4,6 +4,7 @@ and a Signal store in the workspace goes through the SQLite copy with what its W
 a temporary folder (test_backup's Machine)."""
 import contextlib
 import json
+import re
 import sqlite3
 import unittest
 from pathlib import Path
@@ -94,6 +95,17 @@ class Mirrors(Machine):
         self.assertIs(chat_mirrors.store_of(self.tmp / 'renamed.sqlite'), ss)
         chat_mirrors.scrubbed_copy(self.sig / ss.DB_NAME, copy)
         self.assertIsNone(chat_mirrors.store_of(self.tmp / 'nothing.sqlite'))
+
+
+class SealedQueries(unittest.TestCase):
+    def test_every_blob_column_of_a_store_is_carried_across(self):
+        for module in chat_mirrors.STORES:
+            with contextlib.closing(sqlite3.connect(':memory:')) as db:
+                db.executescript(module.SCHEMA)
+                blobs = {(table, column) for (table,) in db.execute("SELECT name FROM sqlite_master WHERE type='table'")
+                         for column, kind in db.execute('SELECT name,type FROM pragma_table_info(?)', (table,)) if kind.upper() == 'BLOB'}
+            covered = {re.match(r'UPDATE (\w+) SET (\w+)=\? WHERE rowid=\?$', write).groups() for _, write in module.SEALED_SQL}
+            self.assertEqual(blobs, covered, module.__name__)
 
 
 if __name__ == '__main__':
