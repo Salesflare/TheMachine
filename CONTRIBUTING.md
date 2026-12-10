@@ -58,6 +58,10 @@ page to settle (`quiet`). `tests/test_fixed_waits.py` counts the
 `//` comment, which takes the rest of its line with it.
 When a test checks localized UI copy, look up the expected wording by its English key in the catalog (see
 `tests/i18n-catalog.mjs`). Use fixture text when the test needs wording or string lengths that stay fixed.
+For calendar dates relative to today, set Node's `TZ` and the browser's `timezoneId` to the same zone, and
+derive the fixtures and expectations from the same instant passed to `context.clock.setFixedTime`.
+To check a different instant and zone in the calendar write test, run, for example:
+`CALENDAR_TEST_NOW=2026-12-10T23:59:00Z CALENDAR_TEST_TZ=Pacific/Auckland python3 scripts/test.py test_calendar_write_dashboard.mjs`.
 
 CI runs the suite on every pull request with the minimum supported Python, Node and OpenClaw. A weekly run adds a
 newer combination (the latest OpenClaw) and macOS and Windows.

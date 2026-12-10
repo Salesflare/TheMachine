@@ -15,9 +15,10 @@ const {chromium}=await import('./browser.mjs');
 process.env.TZ='Europe/Brussels';
 const dashboard=await dashboardPage();
 const brand={'/brand/avatar.png':'brand/app-icon-192.png','/brand/serif.woff2':'brand/fonts/source-serif-4-latin.woff2','/brand/sans.woff2':'brand/fonts/inter-latin.woff2'};
-const at=(days,h,m=0)=>{const d=new Date();d.setDate(d.getDate()+days);d.setHours(h,m,0,0);return d};
+const NOW=new Date('2026-12-10T12:00:00+01:00');  // midday keeps the now line in view
+const at=(days,h,m=0)=>{const d=new Date(NOW);d.setDate(d.getDate()+days);d.setHours(h,m,0,0);return d};
 const key=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
-const iso=d=>d.toISOString(),now=iso(new Date());
+const iso=d=>d.toISOString(),now=iso(NOW);
 const mtg=(id,title,a,b,extra={})=>({id,account_id:'cal',title,start:iso(a),end:iso(b),all_day:false,location:'',guests:2,url:'https://calendar.example/e/'+id,...extra});
 const meetings=[
  // Today, like a real calendar: half hours and hours on the quarter hour, three at once at 10:30, back to back at 9, a quarter hour at 13:15
@@ -47,8 +48,8 @@ let browser;
 const open=async(width,height,scheme='dark',hash='')=>{const mobile=width<600;
  const context=await browser.newContext({viewport:{width,height},isMobile:mobile,hasTouch:mobile,locale:'en-GB',timezoneId:'Europe/Brussels',colorScheme:scheme});
  await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
- // Midday today, so the now line test doesn't depend on when the suite runs (late evening it fell off the grid)
- const page=await context.newPage();await page.clock.setFixedTime(at(0,12));page.on('pageerror',e=>errors.push(width+': '+e.message));await page.goto(base+hash);await page.locator('#task-'+cards[0].id).waitFor();return {context,page}};
+ await context.clock.setFixedTime(NOW);
+ const page=await context.newPage();page.on('pageerror',e=>errors.push(width+': '+e.message));await page.goto(base+hash);await page.locator('#task-'+cards[0].id).waitFor();return {context,page}};
 const go=async(page,hash)=>{await page.evaluate(h=>{location.hash=h},hash);await page.waitForFunction(h=>location.hash===h&&!document.querySelector('#calendar').hidden,hash)};
 const range=page=>page.locator('.cal-range').textContent();
 // Where the time grid opens: the first timed meeting (or 08:00 when earlier) with a little room above, and the now
@@ -144,7 +145,7 @@ try{
   await page.keyboard.press('ArrowRight');await stays('an arrow in a field moves the caret, not the week');
   await page.evaluate(()=>document.getElementById('kb-probe').remove());
   // m picks Month, on this month; the view is remembered on this device, and the Calendar opens on the current period
-  await page.keyboard.press('m');await page.locator('.cal-mg').waitFor();assert.equal(await range(page),new Date().toLocaleDateString('en-GB',{month:'long',year:'numeric'}));
+  await page.keyboard.press('m');await page.locator('.cal-mg').waitFor();assert.equal(await range(page),NOW.toLocaleDateString('en-GB',{month:'long',year:'numeric'}));
   await page.keyboard.press('ArrowLeft');await page.waitForFunction(()=>!document.querySelector('.cal-today.now'));
   await page.reload();await page.locator('#task-'+cards[0].id).waitFor({state:'attached'});await page.evaluate(()=>{history.replaceState(null,'',location.pathname);showTab('inbox')});
   await page.locator('nav [data-tab="calendar"]').click();await page.locator('.cal-mg').waitFor();assert.ok(await page.locator('.cal-today.now').count(),'opens on this month');

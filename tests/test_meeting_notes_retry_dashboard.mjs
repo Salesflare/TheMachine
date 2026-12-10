@@ -11,7 +11,8 @@ const {chromium}=await import('./browser.mjs');
 process.env.TZ='Europe/Brussels';
 const dashboard=await dashboardPage();
 const brand={'/brand/avatar.png':'brand/app-icon-192.png','/brand/serif.woff2':'brand/fonts/source-serif-4-latin.woff2','/brand/sans.woff2':'brand/fonts/inter-latin.woff2'};
-const at=(h,m=0)=>{const d=new Date();d.setHours(h,m,0,0);return d.toISOString()},now=new Date().toISOString();
+const NOW=new Date('2026-12-10T12:00:00+01:00');
+const at=(h,m=0)=>{const d=new Date(NOW);d.setHours(h,m,0,0);return d.toISOString()},now=NOW.toISOString();
 const meetings=[{id:204,account_id:'cal',title:'Quarterly planning',start:at(13),end:at(15,15),all_day:false,location:'Room 4',guests:2,url:null,transcript:{by:'owner',at:now,chars:60}}];
 const notes={notes:null,transcript:{id:40,text:'Robin: Let’s plan the quarter.\nAlex: Agreed.',by:'owner',at:now,chars:60,next_offset:null,minutes:45},zoom:null,google_meet:null,writing:null};
 let failing=0,reads=0;  // failing: how many reads fail from now on (Infinity: all)
@@ -30,6 +31,7 @@ const errors=[];let browser;
 const until=async(fn,label,ms=8000)=>{const t=Date.now();while(!(await fn())){if(Date.now()-t>ms)throw Error('timed out: '+label);await new Promise(r=>setTimeout(r,50))}};
 const open=async(width,height,scheme='light')=>{const mobile=width<600;
  const context=await browser.newContext({viewport:{width,height},isMobile:mobile,hasTouch:mobile,locale:'en-US',timezoneId:'Europe/Brussels',colorScheme:scheme});
+ await context.clock.setFixedTime(NOW);
  await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
  const page=await context.newPage();page.on('pageerror',e=>errors.push(width+': '+e.message));
  await page.goto(base);

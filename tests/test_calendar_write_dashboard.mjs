@@ -12,16 +12,19 @@ const {chromium}=await import('./browser.mjs');
 // talks to a map service) and Invite adds people as chips, only on the owner's own calendar; the button says how many get
 // an invite and the list of who is right above it. No invite is sent: the fixture only records the request.
 // On a phone New event is a round + on the Today row, and the sticky header has an edge. Nothing is wider than the screen at 360. SHOT_DIR=<folder> saves screenshots at 1440, 390 and 360, light and dark.
-process.env.TZ='Europe/Brussels';
+const TZ=process.env.CALENDAR_TEST_TZ||'Europe/Brussels';
+process.env.TZ=TZ;
+const NOW=new Date(process.env.CALENDAR_TEST_NOW||'2026-12-10T21:30:00Z');
 const dashboard=await dashboardPage();
-const at=(days,h,m=0)=>{const d=new Date();d.setDate(d.getDate()+days);d.setHours(h,m,0,0);return d};
+const at=(days,h,m=0)=>{const d=new Date(NOW);d.setDate(d.getDate()+days);d.setHours(h,m,0,0);return d};
 const pad=n=>String(n).padStart(2,'0'),day=n=>{const d=at(n,12);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
-const iso=d=>d.toISOString(),now=iso(new Date());
+const iso=d=>d.toISOString(),now=iso(NOW);
 const local=d=>{const o=-d.getTimezoneOffset();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'T'+pad(d.getHours())+':'+pad(d.getMinutes())+':00'+(o<0?'-':'+')+pad(Math.floor(Math.abs(o)/60))+':'+pad(Math.abs(o)%60)};
 const calendars=[{id:'cal',name:'owner@example.com',own:true,invite:true},{id:'kid',name:'Kid’s calendar',own:false,invite:false}];
 const meetings=[
  {id:201,account_id:'kid',title:'Swimming',start:iso(at(1,10)),end:iso(at(1,11)),all_day:false,location:'Pool',guests:0,people:[],shared:'Kid',url:'https://calendar.google.com/calendar/event?eid=swim',edit:{start:local(at(1,10)),end:local(at(1,11)),all_day:false}},
- {id:202,account_id:'kid',title:'Daycare closed',start:iso(at(2,0)),end:iso(at(3,0)),all_day:true,location:'',guests:0,people:[],shared:'Kid',url:null,edit:{start:day(2),end:day(2),all_day:true}},
+ // The Machine's midnight (+14:00) falls on the previous day in the browser's zone.
+ {id:202,account_id:'kid',title:'Daycare closed',start:iso(new Date(day(2)+'T00:00:00+14:00')),end:iso(new Date(day(3)+'T00:00:00+14:00')),day:day(2),until:day(3),all_day:true,location:'',guests:0,people:[],shared:'Kid',url:null,edit:{start:day(2),end:day(2),all_day:true}},
  {id:203,account_id:'cal',title:'Quarterly planning',start:iso(at(1,14)),end:iso(at(1,15)),all_day:false,location:'',guests:8,url:'https://calendar.google.com/calendar/event?eid=plan'},
  {id:205,account_id:'cal',title:'Lunch',start:iso(at(2,12)),end:iso(at(2,13)),all_day:false,location:'',guests:0,people:[],url:null,edit:{start:local(at(2,12)),end:local(at(2,13)),all_day:false}},
  {id:206,account_id:'kid',title:'Overnight visit',start:iso(at(1,23)),end:iso(at(2,1)),all_day:false,location:'',guests:0,people:[],url:null,edit:{start:local(at(1,23)),end:local(at(2,1)),all_day:false}},
@@ -49,9 +52,9 @@ const base='http://127.0.0.1:'+server.address().port+'/',shots=process.env.SHOT_
 const errors=[];let browser;
 const writes=()=>calls.filter(c=>c.action==='calendar_write');
 const open=async(width,height,scheme='dark')=>{const mobile=width<600;
- const context=await browser.newContext({viewport:{width,height},isMobile:mobile,hasTouch:mobile,locale:'en-GB',timezoneId:'Europe/Brussels',colorScheme:scheme});
+ const context=await browser.newContext({viewport:{width,height},isMobile:mobile,hasTouch:mobile,locale:'en-GB',timezoneId:TZ,colorScheme:scheme});
  await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():(outside.push(route.request().url()),route.abort()));
- await context.addInitScript(stamp=>{const NativeDate=Date;globalThis.Date=class extends NativeDate{constructor(...args){super(...(args.length?args:[stamp]))}static now(){return stamp}}},at(0,22,30).getTime());
+ await context.clock.setFixedTime(NOW);
  const page=await context.newPage();page.on('pageerror',e=>errors.push(width+': '+e.message));
  await page.goto(base);await page.locator('#task-'+sid).waitFor();return {context,page}};
 const showCal=async page=>{await page.evaluate(()=>showTab('calendar'));await page.locator('#calendar-view .cal-item').first().waitFor();await page.waitForFunction(()=>!document.querySelector('#calendar-view').textContent.includes('Loading'))};
@@ -123,8 +126,10 @@ try{
   assert.deepEqual({...writes()[0].args,request_id:0},{request_id:0,op:'delete',event:201});
   await page.waitForFunction(()=>document.querySelector('#cal-f-error').textContent.includes('view only'));assert.ok(await page.locator('#cal-dialog').isVisible());
   answer={status:'done',calendar:'Kid’s calendar'};await page.locator('#cal-dialog [data-cal-close]').first().click();
-  // An all-day event keeps its last day
-  await page.locator('#calendar-view [data-cal-edit="202"]').first().click();assert.ok(await page.locator('#cal-f-allday').isChecked());
+  // An all-day event appears only on its own date, and the editor keeps both the first and last day.
+  const allDay=page.locator('#calendar-view [data-cal-edit="202"]');
+  assert.deepEqual(await allDay.evaluateAll(rows=>rows.map(row=>row.closest('.cal-block').dataset.day)),[day(2)]);
+  await allDay.click();assert.ok(await page.locator('#cal-f-allday').isChecked());
   assert.deepEqual([await page.locator('#cal-f-date').inputValue(),await page.locator('#cal-f-until').inputValue()],[day(2),day(2)]);await page.locator('#cal-dialog [data-cal-close]').first().click();
   // An overnight event keeps both dates; a title-only edit must not turn it into an invalid same-day event.
   calls=[];await page.locator('#calendar-view [data-cal-edit="206"]').first().click();
@@ -137,7 +142,6 @@ try{
   await page.locator('#cal-f-cal').selectOption('kid');assert.ok(await page.locator('#cal-f-invite-wrap').isHidden(),'no invites from a shared calendar');
   await page.locator('#cal-f-cal').selectOption('cal');assert.ok(await page.locator('#cal-f-invite-wrap').isVisible());
   assert.equal(await page.locator('#cal-f-fine').textContent(),'Nobody is invited.');assert.equal(await page.locator('#cal-f-save').textContent(),'Add');
-  assert.equal(await page.locator('#cal-f-start').inputValue(),'09:00','a late-night new event starts tomorrow morning');
   await page.locator('#cal-f-title').fill('Coffee with Sam');
   await page.locator('#cal-f-where').pressSequentially('labath',{delay:40});await page.locator('#cal-f-where-sug button').first().waitFor();
   assert.ok(lookups.length<=2&&lookups.at(-1)[1]==='labath','debounced: not a lookup per key, '+JSON.stringify(lookups));
@@ -205,10 +209,13 @@ try{
    await page.evaluate(()=>{calSetMode('agenda');scrollTo(0,0)})}
   await context.close()}
  // From another page, before the Calendar was opened: the "+" menu's New event (last there) asks for the calendars first
- {const {context,page}=await open(390,844);await page.locator('#new-card-top').click();await page.locator('#new-menu:not([hidden])').waitFor();
+ {const {context,page}=await open(390,844);await context.clock.setFixedTime(at(0,22,30));
+  await page.locator('#new-card-top').click();await page.locator('#new-menu:not([hidden])').waitFor();
   assert.equal(await page.locator('#new-menu button').last().textContent(),'New event');
   await page.locator('#new-menu [data-new-what="event"]').click();await page.locator('#cal-dialog').waitFor({state:'visible'});
-  assert.deepEqual(await page.locator('#cal-f-cal option').allTextContents(),['owner@example.com','Kid’s calendar']);await context.close()}
+  assert.deepEqual(await page.locator('#cal-f-cal option').allTextContents(),['owner@example.com','Kid’s calendar']);
+  assert.deepEqual([await page.locator('#cal-f-date').inputValue(),await page.locator('#cal-f-start').inputValue()],[day(1),'09:00'],'a late-night new event starts tomorrow morning');
+  await context.close()}
  // Nothing to change: no New event and no editor
  {writable=false;const {context,page}=await open(1440,900);await showCal(page);assert.equal(await page.locator('[data-cal-new]').count(),0);assert.equal(await page.locator('[data-cal-edit]').count(),0);await context.close();writable=true}
  assert.deepEqual(errors,[]);assert.deepEqual(outside,[],'the page talks only to its Machine');

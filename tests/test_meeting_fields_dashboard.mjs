@@ -12,8 +12,9 @@ const {chromium}=await import('./browser.mjs');
 process.env.TZ='Europe/Brussels';
 const dashboard=await dashboardPage();
 const brand={'/brand/avatar.png':'brand/app-icon-192.png','/brand/serif.woff2':'brand/fonts/source-serif-4-latin.woff2','/brand/sans.woff2':'brand/fonts/inter-latin.woff2'};
-const at=(days,h,m=0)=>{const d=new Date();d.setDate(d.getDate()+days);d.setHours(h,m,0,0);return d};
-const iso=d=>d.toISOString(),now=iso(new Date());
+const NOW=new Date('2026-12-10T12:00:00+01:00');
+const at=(days,h,m=0)=>{const d=new Date(NOW);d.setDate(d.getDate()+days);d.setHours(h,m,0,0);return d};
+const iso=d=>d.toISOString(),now=iso(NOW);
 const turns=Array.from({length:42},(_,i)=>`[${Math.floor(i*3/60)}:${String(i*3%60).padStart(2,'0')}:00] Speaker ${i%2+1}: ${i%2?'Agreed, let’s take that to the next board.':'We went through the quarter’s numbers and the hiring plan.'}`).join('\n');
 const meetings=[
  {id:201,account_id:'cal',title:'Board meeting Q4',start:iso(at(0,10)),end:iso(at(0,12)),all_day:false,location:'Room 2',guests:3,
@@ -51,6 +52,7 @@ const base='http://127.0.0.1:'+server.address().port+'/';
 const errors=[];let browser;
 const open=async(width,height,scheme='dark')=>{const mobile=width<600;
  const context=await browser.newContext({viewport:{width,height},isMobile:mobile,hasTouch:mobile,locale:'en-US',timezoneId:'Europe/Brussels',colorScheme:scheme});
+ await context.clock.setFixedTime(NOW);
  await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
  const page=await context.newPage();page.on('pageerror',e=>errors.push(width+': '+e.message));
  await page.goto(base);await page.evaluate(()=>showTab('calendar'));await page.waitForFunction(()=>calMeetings!==null&&![...calWeeks.values()].some(w=>w.loading));return {context,page}};
@@ -157,7 +159,7 @@ try{
   await page.keyboard.press('Escape');await view(page,204);
   assert.equal(await page.locator('#cal-v-notes-writing').textContent(),'Writing notes…');
   // A usage limit: it says it waits for it
-  owned[204].writing={status:'waiting',done:2,total:4,until:Date.now()/1000+3600,error:null};
+  owned[204].writing={status:'waiting',done:2,total:4,until:NOW.getTime()/1000+3600,error:null};
   await page.waitForFunction(()=>/usage limit/.test($('#cal-v-notes-writing').textContent),null,{timeout:8000});
   // Done: the notes show, marked as written by The Machine, and Generate is gone
   owned[204].writing=null;owned[204].notes={id:41,text:'## Summary\n\nThe plan for next quarter is set.\n\n## Decisions\n\n- Two hires in Q1\n\n## Action items\n\n- **Dana**: send the budget by Friday',
