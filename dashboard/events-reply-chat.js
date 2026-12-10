@@ -52,9 +52,9 @@ function kebab(d,items,pick){const more=make('button',{type:'button',class:'repl
  // one ⋮ a window: a ⋮ still there (its close event not come yet) goes first
  d.kebabOff?.();const off=d.kebabOff=()=>{ac.abort();more.remove();menu.remove()};
  d.addEventListener('input',upd,o);menu.append(...items,...self.todoBack?.(d)||[]);d.querySelector('.snooze-heading>button:last-child').before(more);d.append(menu);more.onclick=()=>show(menu.hidden);
- menu.addEventListener('click',e=>{const b=e.target.closest('[role=menuitem]');if(b){show(false);pick?.(b)}},o);
- document.addEventListener('pointerdown',e=>{if(!menu.hidden&&!menu.contains(e.target)&&!more.contains(e.target))show(false)},o);
- menu.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();show(false);more.focus()}},o);
+ menu.addEventListener('click',e=>{const b=e.target.closest('[role=menuitem]');if(b)show(0),pick?.(b)},o);
+ document.addEventListener('pointerdown',e=>{if(!menu.hidden&&!menu.contains(e.target)&&!more.contains(e.target))show(0)},o);
+ menu.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();show(0);more.focus()}},o);
  // a close whose event lands after it opened again keeps it
  d.addEventListener('close',()=>{if(!d.open)off()},o);show(0);return show}
 // Open in: the link's words with its app's mark (its via- class), as the link itself shows it
