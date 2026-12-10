@@ -860,6 +860,19 @@ class Machine(unittest.TestCase):
         cleared = clear(at=AT_MS + 5 * minute)
         self.assertEqual(self.send(batch(cleared)).get('partial'), [cleared['id']])
 
+    def test_a_clear_that_leaves_another_browsers_visit_stamped_after_it_says_it_is_partial(self):
+        # the review's case: Chrome B's fast clock stamps /clinic 12:20 (taken at 12:00); Chrome A clears at 12:05:
+        # B's visit stays, and the answer says the clear is partial
+        minute = 60_000
+        _, b = self.paired('Edge on Windows')
+        self.now_ms = AT_MS
+        self.send(batch(visit('https://www.example.com/clinic', title='Clinic report', at=AT_MS + 20 * minute)), token=b)
+        self.synced()
+        self.now_ms = AT_MS + 5 * minute
+        cleared = clear(at=AT_MS + 5 * minute)
+        self.assertEqual(self.send(batch(cleared)).get('partial'), [cleared['id']])
+        self.assertEqual([r['title'] for r in self.synced()], ['Clinic report'])
+
     def test_delete_shared_history_on_a_new_machine_keeps_a_later_visit_of_another_page(self):
         # the review's case: no history from before the rules; a fast Chrome queues /one stamped 40 minutes ahead,
         # Delete shared history at ten, then /two at ten past on a correct clock: only /one's own key stays out

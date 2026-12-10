@@ -613,7 +613,8 @@ def _key_waiting(store, db, account_id):
 def _clear_reach(db, account_id, device, entry, cap_ms):
     """A browser's clear of all its history: its own time for every browser's visits (the clear itself), and each visit
     already taken from that browser stamped later (its clock was ahead), exactly that visit (removed_visit), up to the
-    Machine's clock and its skew. A later visit of the same page stays, from any browser. A visit stored on a Machine
+    Machine's clock and its skew. A later visit of the same page stays, from any browser. Another browser's visit
+    stamped ahead after the clear's time stays too, and the clear is partial (it may be this one's, synced). A visit stored on a Machine
     from before (none in browser_ahead; its first time kept through re-keying, metadata first_seen) stamped ahead of
     when it was stored, or one whose first time isn't known: which browser sent it isn't known, so the clear is partial
     (the extension points to Delete shared history). (the removals, partial)"""
@@ -621,12 +622,13 @@ def _clear_reach(db, account_id, device, entry, cap_ms):
             for r in db.execute('SELECT source_id,at_ms,search FROM browser_ahead WHERE account_id=? AND device=? AND at_ms>? AND at_ms<=?',
                                 (account_id, device, entry['at_ms'], cap_ms))]
     db.execute('DELETE FROM browser_ahead WHERE account_id=? AND device=? AND at_ms<=?', (account_id, device, cap_ms))
-    # one a browser disconnected since sent (kept past its token): this may be that same browser paired again, which
-    # can't be told safely, so the clear is partial while one of those still stands
+    # one another browser sent stamped ahead (its visit stays: this clear isn't its), or one a browser disconnected
+    # since sent (kept past its token: maybe this same browser paired again, which can't be told safely): the clear is
+    # partial while one of those still stands after its time
     partial = bool(db.execute(
-        'SELECT 1 FROM browser_ahead a JOIN browser_devices d ON d.id=a.device JOIN events e ON e.account_id=a.account_id '
-        "AND e.source_id=a.source_id AND e.deleted=0 WHERE a.account_id=? AND d.ended_at IS NOT NULL AND a.at_ms>? AND a.at_ms<=? LIMIT 1",
-        (account_id, entry['at_ms'], cap_ms)).fetchone())
+        'SELECT 1 FROM browser_ahead a JOIN events e ON e.account_id=a.account_id AND e.source_id=a.source_id AND e.deleted=0 '
+        'WHERE a.account_id=? AND a.device<>? AND a.at_ms>? AND a.at_ms<=? LIMIT 1',
+        (account_id, device, entry['at_ms'], cap_ms)).fetchone())
     since = _since(db)
     for r in db.execute("SELECT occurred_at,first_seen_at,metadata FROM events WHERE account_id=? AND deleted=0 "
                         "AND kind IN ('browser.visit','browser.search') AND occurred_at>? AND occurred_at<=?",
