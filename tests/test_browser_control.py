@@ -476,12 +476,19 @@ class Switch(Base):
             if self.upstream.got:
                 break
             time.sleep(0.02)
+        self.assertTrue(self.upstream.got)
         bc.set_prefer('computer', 'device')
         with bc._lock:
             bc._ext[0].prefer = 'computer'
+        self.assertEqual(bc._reroute(), [])  # in use a moment ago: it stays
+        with bc._lock:
             for c in bc._clients:
                 c.last -= bc.IDLE
-        self.assertEqual(len(bc._reroute()), 1)
+        # Quiet for IDLE: closed. By this look, or by the one the extension's connect runs on its own thread (it may
+        # come after the lines above), so the test checks the connection, not which look closed it
+        bc._reroute()
+        passed.settimeout(5)
+        self.assertEqual(passed.recv(1), b'')
 
     def test_a_removed_token_ends_the_connection(self):
         alive = [True]
