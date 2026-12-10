@@ -8,8 +8,9 @@ errors never quote them.
 "Save for next time" keeps a site's username and password in browser-logins.sealed in the data folder, sealed with the
 message key (message_seal.py: the same key as the messages, so a hosted Machine keeps it off the disk, and no backup of
 the disk holds a key that opens them). Without a message key (message protection turned off) they go in
-browser-logins.enc with a key of their own next to it (browser-logins.key, readable by this user only), as before; once
-there is a message key they move over and the old file and its key are overwritten and removed. Saved sign-ins are
+browser-logins.enc with a key of their own next to it (browser-logins.key, readable by this user only). Fallback files
+use 600,000 PBKDF2 rounds on write and still open older 100,000-round files. Once there is a message key they move over
+and the old file and its key are overwritten and removed. Saved sign-ins are
 listed and forgotten on the dashboard; a move (moving.py) only takes them along with a passphrase. One-time codes are
 never saved.
 
@@ -38,6 +39,7 @@ STORE, KEY = 'browser-logins.enc', 'browser-logins.key'  # only without a messag
 ACCOUNTS, ACCOUNTS_STORE = 'browser-logins.v2.sealed', 'browser-logins.v2.enc'  # accounts per site; the older file is its backup
 DEFAULT_ACCOUNT = 'Default'
 OPENSSL = 'openssl'
+FALLBACK_MAGIC = b'TMLOGIN2\0'  # older fallback files start directly with OpenSSL's Salted__ header
 SETTLE = 10  # seconds a submitted page has to move on before the dialog says it is still there
 
 # Finds the sign-in fields on the page: {u, p, c, next} (username, password, one-time code, a Next/Sign in button).
@@ -617,12 +619,16 @@ class LoginStore:
         return self.key_path.read_text().strip()
 
     def _openssl(self, data, decrypt):
-        run = subprocess.run([OPENSSL, 'enc', '-aes-256-cbc', '-pbkdf2', '-iter', '100000', '-md', 'sha256', '-salt',
+        current = not decrypt or data.startswith(FALLBACK_MAGIC)
+        if decrypt and current:
+            data = data[len(FALLBACK_MAGIC):]
+        run = subprocess.run([OPENSSL, 'enc', '-aes-256-cbc', '-pbkdf2', '-iter', '600000' if current else '100000',
+                              '-md', 'sha256', '-salt',
                               *(['-d'] if decrypt else []), '-pass', 'env:MACHINE_LOGIN_KEY'],
                              input=data, capture_output=True, env={**os.environ, 'MACHINE_LOGIN_KEY': self._key()})
         if run.returncode:
             raise OwnerError('Saved sign-ins could not be ' + ('read' if decrypt else 'saved'))
-        return run.stdout
+        return run.stdout if decrypt else FALLBACK_MAGIC + run.stdout
 
     def _read_file(self, sealed, own):
         """What one pair of files holds (`sealed` with the message key, `own` with the key of its own), or None when

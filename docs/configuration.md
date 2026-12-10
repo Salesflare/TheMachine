@@ -290,7 +290,8 @@ program when it is not on the PATH. The repository is any place restic takes: a 
 cloud bucket, whose access keys go in `restic.env` as `KEY=value` lines.
 
 **The recovery key** is made at setup and shown once (`--save <file>` writes it to a file instead; the dashboard offers Print and Save as file). It is not kept
-on this computer. The repository's password and the key that opens the backed-up messages both come from it, so with
+on this computer. New keys have 256 random bits, written in 14 groups of four including the final typo check.
+Existing 160-bit keys (nine groups) still work. The repository's password and the key that opens the backed-up messages both come from it, so with
 the key alone a clean install can restore. `assistant backup key` makes a new one: the old one no longer opens the
 backup, and a fresh snapshot follows. A snapshot from before the change also needs the key it was made with
 (`assistant backup restore --earlier-key`).

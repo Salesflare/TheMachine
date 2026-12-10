@@ -7,10 +7,10 @@ config.json, connectors you built yourself, your OpenClaw workspace (AGENTS.md, 
 conversations and their photos (machine/export/home.py), the agent jobs' own transcripts and who may talk to your
 Telegram bot. Its manifest.json lists every part with counts and checksums, and what could not come along and why.
 
-It is always encrypted as a whole (AES-256, stretched with PBKDF2, through openssl, so only `assistant import` or
-openssl opens it), with a passphrase you pick or, without one, an export code made for it and shown once (CODE).
+It is always encrypted and authenticated (AES-256-GCM, with PBKDF2), with a passphrase you pick or, without one,
+an export code made for it and shown once (CODE). Import also reads older OpenSSL exports.
 Keys and tokens come along only when asked (`keys=True`), and then only with a passphrase you pick; without them the
-import lists what to connect again. The archive is packed straight into openssl, so no unencrypted archive is
+import lists what to connect again. The archive is packed straight into the encryptor, so no unencrypted archive is
 written; the database copies it needs on the way sit in a private folder (700) next to the archive and are
 overwritten before they are removed, as is what an import unpacks.
 
@@ -42,18 +42,21 @@ import portable
 import telegram_store
 import timeutil
 from machine.config import PROXY_KEY_NAME, proxy_key_path
+from machine.model_usage import node_bin
 from machine.export import hold as moved
 from machine.export import home as elsewhere
 from machine.export import inventory
 
 
-FORMAT = 3  # 2: parts with counts and checksums, what was not exported, OpenClaw's conversations; 3: chat mirrors' mirror_keys
+FORMAT = 4  # 3: chat mirrors' mirror_keys; 4: authenticated archive envelope
 APP = Path(__file__).resolve().parent
 PASSPHRASE_ENV = 'THE_MACHINE_EXPORT_PASSPHRASE'
 MIN_PASSPHRASE = 10
-# An export code: 20 characters that can't be mistaken for one another (no 0/O, 1/I/L), about 99 bits, in groups of 4
+# An export code: 36 characters that can't be mistaken for one another (no 0/O, 1/I/L), about 178 bits, in groups of 4
 CODE = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
-# openssl is on every Linux and macOS; the passphrase reaches it through its environment, never its arguments
+CODE_LENGTH, LEGACY_CODE_LENGTH = 36, 20
+WRONG_PASSPHRASE = 'Wrong export code or passphrase, or the file is damaged'
+# OpenSSL for older full exports and the separate knowledge export.
 OPENSSL = ['openssl', 'enc', '-aes-256-cbc', '-pbkdf2', '-iter', '600000', '-md', 'sha256']
 # Workspace parts that are not yours to move: the app itself (git's bookkeeping is in REBUILDABLE)
 WORKSPACE_SKIP = {'tools'}
@@ -485,17 +488,29 @@ def _add_bytes(archive, name, data):
 
 
 def new_code():
-    """A fresh export code, like ABCD-EFGH-JKMN-PQRS-TUVW."""
-    raw = ''.join(secrets.choice(CODE) for _ in range(20))
-    return '-'.join(raw[i:i + 4] for i in range(0, 20, 4))
+    """A fresh export code, in groups of four."""
+    return _group_code(''.join(secrets.choice(CODE) for _ in range(CODE_LENGTH)))
+
+
+def _group_code(raw):
+    return '-'.join(raw[i:i + 4] for i in range(0, len(raw), 4))
 
 
 def _code_form(text):
     """What was typed, as an export code is written (upper case, groups of 4), or None when it can't be one."""
     raw = re.sub(r'[\s-]', '', text or '').upper()
-    if len(raw) != 20 or any(c not in CODE for c in raw):
+    if len(raw) not in (CODE_LENGTH, LEGACY_CODE_LENGTH) or any(c not in CODE for c in raw):
         return None
-    return '-'.join(raw[i:i + 4] for i in range(0, 20, 4))
+    return _group_code(raw)
+
+
+def _archive_process(mode, passphrase, node, *, stdin, stdout):
+    try:
+        return subprocess.Popen([shutil.which(node) or 'node', str(APP / 'machine/export/archive-seal.mjs'), mode],
+                                env={**os.environ, PASSPHRASE_ENV: passphrase}, stdin=stdin, stdout=stdout,
+                                stderr=subprocess.DEVNULL)
+    except FileNotFoundError:
+        raise MoveError('Node.js is needed to encrypt or open this export; install it and try again') from None
 
 
 def export(config_path, out_dir, passphrase=None, workspace=None, openclaw_home=None, source='local', now=None, keys=False,
@@ -528,12 +543,8 @@ def export(config_path, out_dir, passphrase=None, workspace=None, openclaw_home=
     files, tables, emptied, versions, mirror_keys = {}, {}, [], {}, {}
     try:
         sealed = work / name
-        env = {**os.environ, PASSPHRASE_ENV: passphrase or code}
-        try:
-            proc = subprocess.Popen(OPENSSL + ['-salt', '-out', str(sealed), '-pass', f'env:{PASSPHRASE_ENV}'], env=env,
-                                    stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        except FileNotFoundError:
-            raise MoveError('openssl is needed for an export; install it and try again') from None
+        with sealed.open('wb') as output:
+            proc = _archive_process('seal', passphrase or code, node_bin(config), stdin=subprocess.PIPE, stdout=output)
         try:
             with tarfile.open(fileobj=proc.stdin, mode='w|gz') as archive:
                 _add_bytes(archive, 'README.txt', readme(manifest).encode())
@@ -581,7 +592,7 @@ def export(config_path, out_dir, passphrase=None, workspace=None, openclaw_home=
             proc.wait()
             try:
                 proc.stdin.close()
-            except OSError:  # openssl is gone: what was still buffered for it is dropped
+            except OSError:  # the encryptor is gone: what was still buffered for it is dropped
                 pass
             raise
         os.chmod(sealed, 0o600)
@@ -673,34 +684,36 @@ def _openssl_reader(archive_path, passphrase):
         raise MoveError('openssl is needed to open an export; install it and try again') from None
 
 
-def _decrypted(archive_path, passphrase):
-    """Opens an encrypted export with the passphrase as typed, then as an export code is written: (openssl, the
-    archive it decrypts as a stream, whether that is a zip). The cipher has no integrity check, so a wrong passphrase
-    sometimes (about 1 in 256) "decrypts" to noise: only a result that starts like an archive counts, the rest is a
-    wrong passphrase, not a damaged export."""
-    for attempt in dict.fromkeys(p for p in (passphrase, _code_form(passphrase)) if p):
-        proc = _openssl_reader(archive_path, attempt)
-        head = proc.stdout.read(len(ZIP_HEAD))
-        if head[:2] == GZIP_HEAD or head == ZIP_HEAD:
-            return proc, io.BufferedReader(_Joined(head, proc.stdout), 1 << 20), head == ZIP_HEAD
-        proc.kill()
-        proc.wait()
-    raise MoveError('Wrong export code or passphrase, or the file is damaged')
+def _decrypted(archive_path, passphrase, node='node'):
+    """Try the passphrase as typed, then as an export code is written. Return the decryptor, its stream and whether
+    it is a zip. Legacy OpenSSL decryption may return noise even with a wrong passphrase; check the archive header."""
+    with open(archive_path, 'rb', buffering=0) as source:
+        legacy = source.read(8) == b'Salted__'
+        for attempt in dict.fromkeys(p for p in (passphrase, _code_form(passphrase)) if p):
+            source.seek(0)
+            proc = (_openssl_reader(archive_path, attempt) if legacy else
+                    _archive_process('open', attempt, node, stdin=source, stdout=subprocess.PIPE))
+            head = proc.stdout.read(len(ZIP_HEAD))
+            if head[:2] == GZIP_HEAD or head == ZIP_HEAD:
+                return proc, io.BufferedReader(_Joined(head, proc.stdout), 1 << 20), head == ZIP_HEAD
+            proc.kill()
+            proc.wait()
+            proc.stdout.close()
+    raise MoveError(WRONG_PASSPHRASE)
 
 
 def _done(proc, stream):
-    """What is left of a decrypted stream read, then openssl's verdict: one that fails at the end (a wrong passphrase
-    whose noise looked like an archive, a cut-off file) is not an export to import."""
+    """Read to the end and check the decryptor's verdict before accepting the archive."""
     while stream.read(1 << 20):
         pass
     if proc.wait(timeout=600):
-        raise MoveError('Wrong export code or passphrase, or the file is damaged')
+        raise MoveError(WRONG_PASSPHRASE)
 
 
-def _unpack_encrypted(archive_path, temp, passphrase, unpacked):
-    """An encrypted export unpacked into `unpacked` straight from openssl: the decrypted archive, and the manifest
+def _unpack_encrypted(archive_path, temp, passphrase, unpacked, node):
+    """An encrypted export unpacked into `unpacked` straight from the decryptor: the archive, and the manifest
     that may hold the chat mirrors' keys for the move, never on the disk (_safe_extract). Returns the manifest's bytes."""
-    proc, stream, zipped = _decrypted(archive_path, passphrase)
+    proc, stream, zipped = _decrypted(archive_path, passphrase, node)
     try:
         if not zipped:
             with tarfile.open(fileobj=stream, mode='r|gz') as archive:
@@ -722,6 +735,8 @@ def _unpack_encrypted(archive_path, temp, passphrase, unpacked):
         if proc.poll() is None:
             proc.kill()
             proc.wait()
+        stream.close()
+        proc.stdout.close()
 
 
 def readme(manifest):
@@ -889,7 +904,7 @@ def stage(archive_path, config_path, passphrase=None, now=None):
     os.makedirs(folder.parent, mode=0o700, exist_ok=True)
     folder.mkdir(mode=0o700)
     try:
-        unpacked, manifest, original_config = _unpack(Path(archive_path).expanduser(), folder, passphrase)
+        unpacked, manifest, original_config = _unpack(Path(archive_path).expanduser(), folder, passphrase, config_path)
         if manifest.get('mirror_keys'):  # the move's keys never wait on the disk: sealed with this Machine's own now
             data = Path(config_path).expanduser().parent
             config = _rebase(original_config, manifest.get('data_dir'), str(data))
@@ -1157,7 +1172,7 @@ def take_back(data, before, placed, place=None):
         portable.shred_tree(place)
 
 
-def _unpack(archive_path, temp, passphrase):
+def _unpack(archive_path, temp, passphrase, config_path):
     """Open, unpack and check an export into the private folder `temp`: (unpacked folder, manifest, its config).
     Nothing of this install is touched."""
     archive_path = Path(archive_path)
@@ -1166,7 +1181,10 @@ def _unpack(archive_path, temp, passphrase):
     unpacked = temp / 'export'
     try:
         if archive_path.name.endswith('.enc'):
-            raw = _unpack_encrypted(archive_path, temp, passphrase, unpacked)
+            config = {}
+            with suppress(OSError, ValueError):
+                config = json.loads(Path(config_path).expanduser().read_text())
+            raw = _unpack_encrypted(archive_path, temp, passphrase, unpacked, node_bin(config if isinstance(config, dict) else {}))
         else:
             with (zipfile.ZipFile(archive_path) if zipfile.is_zipfile(archive_path) else tarfile.open(archive_path, 'r:gz')) as archive:
                 raw = _safe_extract(archive, unpacked)
@@ -1234,7 +1252,7 @@ def _import(archive_path, config_path, passphrase=None, workspace=None, openclaw
         if staged:
             unpacked, manifest, original_config = _unpack_staged(staged)
         else:
-            unpacked, manifest, original_config = _unpack(archive_path, temp, passphrase)
+            unpacked, manifest, original_config = _unpack(archive_path, temp, passphrase, config_path)
         hosted_here = {}
         if keep_hosted and config_path.exists():
             try:

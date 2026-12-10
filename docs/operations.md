@@ -229,13 +229,14 @@ desktop; the messages themselves don't change and are not reviewed again.
 - your OpenClaw workspace (`AGENTS.md`, `USER.md`, memory notes), OpenClaw's conversations, scheduled jobs and the photos in chats, the agent jobs' Claude Code and Codex transcripts, and who may talk to your Telegram bot;
 - `manifest.json`: every part with its counts and checksums, and what could not come along and why.
 
-**Encryption:** the archive is always a `.tar.gz.enc`, encrypted as a whole (AES-256, stretched with PBKDF2 through `openssl`).
+**Encryption:** the archive is always a `.tar.gz.enc`, encrypted and authenticated with AES-256-GCM and PBKDF2
+([format details](moving.md#archive-encryption)).
 
-- Without `--keys` it gets an export code, shown once (like `ABCD-EFGH-JKMN-PQRS-TUVW`). Save it: the import asks for it.
+- If you don't pick a passphrase, it gets a 36-character export code in nine groups of four. Save it: the import asks for it.
 - Keys and tokens only come along with `--keys`, encrypted with a passphrase you pick. Never by default: without them, OpenClaw's sign-in tables are emptied in the copy too. A file counts as a key by its name (`.env` and `.env.local` but not the `.env.example` template, `id_rsa`, `.netrc`, `.aws/credentials`, `.docker/config.json`, `.kube/config`, anything ending in `.key`, `.pem`, `.sealed`, `.p12`, `.pfx`, `.ppk`, `.jks`, `.kdbx` or `.ovpn`, also behind a backup ending like `server.pem.old`), by its folder (`signal-keys/`, `keyring/`, `.ssh/`), or by what it says (a private key, a token with a provider's prefix, an `Authorization: Bearer`, a `NAME_KEY=value` line or YAML `api_key:` whose value has a digit and is no sample like `your_api_key_here`, or a token or password written out; transcripts and logs count only the first forms, so a link's `?token=`, code that names a token or a sample `POSTGRES_PASSWORD=postgres` is not a key), wherever it sits: the data folder, the workspace, OpenClaw's skills and conversations. The export lists each one it left out.
-- No unencrypted archive is written. It is packed straight into `openssl`, and the database copies it needs on the way sit in a private folder next to it and are overwritten before they are removed.
+- No unencrypted archive is written. It is packed straight into the encryptor, and the database copies it needs on the way sit in a private folder next to it and are overwritten before they are removed.
 
-**On the other computer**, install The Machine first, then `assistant import the-machine-export-<date>.tar.gz.enc`. It asks the export code or passphrase; older `.zip` and `.tar.gz` exports import too.
+**On the other computer**, install The Machine first, then `assistant import the-machine-export-<date>.tar.gz.enc`. It asks for the export code or passphrase. Older OpenSSL-encrypted, `.zip` and `.tar.gz` exports still import.
 
 - What it unpacks sits in a private folder next to the data folder and is overwritten once placed.
 - It refuses to overwrite a setup that already has sources unless you pass `--force`, which keeps a copy of the current data folder first (private; a message key kept in memory stays out of it).

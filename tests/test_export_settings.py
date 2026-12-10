@@ -92,7 +92,7 @@ class ExportSettings(unittest.TestCase):
     def test_export_with_a_code_download_and_delete(self):
         view = self.export()
         self.assertEqual(view['state'], 'ready', view)
-        self.assertRegex(view['code'], r'^[A-Z0-9]{4}(-[A-Z0-9]{4}){4}$')
+        self.assertRegex(view['code'], r'^[A-Z2-9]{4}(-[A-Z2-9]{4}){8}$')
         labels = {p['key']: p for p in view['parts']}
         self.assertEqual(labels['messages']['rows'], 2)
         self.assertEqual(labels['todos']['rows'], 1)

@@ -881,7 +881,7 @@ def zipped(bundle):
 
 
 def encrypt(data, passphrase):
-    """The zip encrypted as the full export is (AES-256, PBKDF2, openssl: moving.OPENSSL). It opens with
+    """The zip encrypted with OpenSSL (AES-256-CBC, PBKDF2: moving.OPENSSL). It opens with
     `openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -md sha256 -in <file> -out knowledge.zip`."""
     if len(passphrase or '') < MIN_PASSPHRASE:
         raise OwnerError(f'Pick a passphrase of at least {MIN_PASSPHRASE} characters, or none.')

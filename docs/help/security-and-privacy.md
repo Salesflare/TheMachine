@@ -36,6 +36,8 @@ They are a safety net, so keep your own copy of what you can't lose: **Everythin
 
 On your own computer, turn on **Backup** in **Settings** › **General** › **Export**. Every night an encrypted copy goes to another disk or a server you pick, and we have no copy. You see a recovery key once: print it or save it away from this computer. Without it the backup can't be opened.
 
+New recovery keys have 14 groups of four. Existing keys with nine groups still work.
+
 A restore never brings back what you deleted or turned off after the backup. When it can't tell what changed after the backup, it stops, says why and changes nothing. If it fails or is stopped half way, it takes back all it put in place. After a crash or power cut, the restore says so: move the data folder aside, then restore again.
 
 To restore anyway, add `--restricted`. What it can still trust is applied, but some of what you deleted since may come back, so connected AIs are off, follow-ups and learnings wait for you, and a Fleet's **Always** asks you first (brief facts go to **Never**).

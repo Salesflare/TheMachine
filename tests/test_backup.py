@@ -2,6 +2,7 @@
 back permissions, and a clean install restored with the printed recovery key alone reads its messages and has
 those deletions and revocations applied before it starts. restic is played by FakeRestic (a folder per snapshot);
 RealRestic runs the same with restic itself when it is installed. Made-up data and keys only, in a temporary folder."""
+import base64
 import datetime as dt
 import hashlib
 import json
@@ -188,9 +189,10 @@ class RecoveryKey(unittest.TestCase):
         self.db = self.tmp / 'events.sqlite'
         self.key = message_seal.load_key(self.db, create=True)
 
-    def test_a_key_is_nine_groups_and_a_typo_is_caught(self):
+    def test_a_key_has_256_random_bits_in_14_groups_and_catches_typos(self):
         text = message_seal.new_recovery_key()
-        self.assertRegex(text, r'^([A-Z2-7]{4}-){8}[A-Z2-7]{4}$')
+        self.assertRegex(text, r'^([A-Z2-7]{4}-){13}[A-Z2-7]{4}$')
+        self.assertEqual(len(message_seal.recovery_bytes(text)), 32)
         self.assertNotEqual(text, message_seal.new_recovery_key())
         typed = text.replace('-', ' ').lower()
         self.assertEqual(message_seal.recovery_bytes(typed), message_seal.recovery_bytes(text))
@@ -199,6 +201,26 @@ class RecoveryKey(unittest.TestCase):
             message_seal.recovery_bytes(wrong)
         with self.assertRaises(message_seal.RecoveryError):
             message_seal.recovery_bytes(text[:-5])
+        # The last Base32 data character has padding bits: a typo there must not decode to the same key.
+        with self.assertRaises(message_seal.RecoveryError):
+            message_seal.recovery_bytes(text[:-6] + ('B' if text[-6] == 'A' else 'R') + text[-5:])
+
+    def test_an_old_recovery_key_still_opens_its_message_key_and_backup_password(self):
+        raw = bytes(range(20))
+        letters = base64.b32encode(raw).decode()
+        check = base64.b32encode(hashlib.blake2b(raw, person=b'mc1-recovery-ck', digest_size=5).digest()).decode()[:4]
+        typed = ' '.join((letters + check)[i:i + 4] for i in range(0, 36, 4)).lower()
+
+        def legacy_secret(purpose):
+            return hashlib.blake2b(b'mc1-recovery-' + purpose, key=raw, digest_size=32).digest()
+
+        sealed = message_seal.Sealer(legacy_secret(b'wrap')).seal_bytes(self.key)
+        path = message_seal.recovery_path(self.db)
+        path.write_text(json.dumps({'format': 1, 'id': base64.b32encode(legacy_secret(b'id')).decode()[:8],
+                                    'sealed': base64.b64encode(sealed).decode()}))
+        self.assertEqual(message_seal.recovery_bytes(typed), raw)
+        self.assertEqual(message_seal.open_with_recovery(path, typed), self.key)
+        self.assertEqual(message_seal.repository_password(typed), legacy_secret(b'repository').hex())
 
     def test_the_message_key_opens_with_its_recovery_key_only(self):
         text, other = message_seal.new_recovery_key(), message_seal.new_recovery_key()

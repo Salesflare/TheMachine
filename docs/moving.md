@@ -61,7 +61,23 @@ were.
 ## Credentials
 
 Only on request: `assistant export --keys`, or the Include keys and tokens choice in Settings. Keys need a passphrase
-you pick; an export code alone never carries them. The whole archive is encrypted either way (AES-256 with PBKDF2).
+you pick; an export code alone never carries them. An automatically generated code has 36 random characters in
+nine groups of four, about 178 bits of entropy.
+
+## Archive encryption
+
+New full exports (format 4) authenticate the compressed tar stream with AES-256-GCM. The header is the ASCII
+string `TMEX0004` and a 16-byte random salt. The 32-byte key comes from the UTF-8 passphrase or export code,
+with PBKDF2-HMAC-SHA256 at 600,000 iterations. The code is used as shown, including its dashes.
+
+Each record encrypts up to 1 MiB and ends with a 16-byte tag. The 12-byte nonce is eight zero bytes and the
+record's zero-based 32-bit big-endian index. The associated data is the header followed by a byte: 0 for a full
+record and 1 for the last, shorter record. An exact multiple of 1 MiB ends with a tag-only record. Import verifies
+each record before unpacking it and requires the final record before accepting the archive.
+
+The reader is `machine/export/archive-seal.mjs`, using the Node.js already installed for The Machine. Update the
+destination Machine before importing a format 4 export. Older OpenSSL AES-256-CBC exports (tar or zip) still import
+with their original code or passphrase.
 
 ## After an import
 
