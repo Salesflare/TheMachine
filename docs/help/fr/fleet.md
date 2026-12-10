@@ -1,109 +1,111 @@
 ---
-title: Fleets
+title: Fleet
 area: fleet
 summary: Une Fleet Travail pour votre équipe, une Fleet Famille pour la maison. Des Machines qui s’entraident, selon vos règles de partage.
 covers: tab:fleet, network
 code: fleet.py, network.py, dashboard.html
 site: Company sign-in, Ask to join, Approve, Removed lately, Activity, Download CSV, Ask me before starting a member's Machine
 order: 1
-translated: c4daf06cbaa88e9d
+translated: 5fd397e948d97541
 ---
-Une Fleet permet à votre Machine de travailler avec les Machines de votre équipe, de votre famille ou de vos amis, via The Machine Network. Ce qu’elles se disent est chiffré de bout en bout, et votre Machine ne répond qu’en suivant vos règles.
+Une Fleet permet à votre Machine de travailler avec les Machines de votre équipe, de votre famille ou de vos amis, via The Machine Network. Les échanges sont chiffrés de bout en bout, et votre Machine répond uniquement selon vos règles.
+
+Avec la version 2 du format de message du Network, les Machines utilisent un échange de clés hybride post-quantique (X25519 + ML-KEM-768) pour protéger les nouveaux messages si quelqu’un les enregistre afin de les déchiffrer plus tard. Les Machines plus anciennes peuvent toujours recevoir des messages avec la version 1, qui utilise uniquement X25519.
 
 ## Types de Fleet
 
-- **Fleet Travail** : votre équipe. Transférez du travail, demandez **qui connaît quelqu’un**, obtenez des mises en relation et un brief d’équipe.
-- **Fleet Famille** : jusqu’à 6 personnes. Quand tout le monde est disponible, partagez des tâches et des projets, et posez des questions à la Machine des autres. Gratuitement. Les Machines hébergées dans la Fleet bénéficient d’un tarif famille. Voir [Famille](family.md).
-- **Amis** : échangez avec qui vous voulez sur The Machine, une personne à la fois. Gratuitement. Voir [Amis](friends.md).
+- **Fleet Travail** : votre équipe. Transférez du travail, demandez qui connaît quelqu’un, obtenez des mises en relation et un brief d’équipe.
+- **Fleet Famille** : jusqu’à 6 personnes. Quand tout le monde est disponible, partagez des tâches et des plans, et posez des questions à la Machine de chacun. Gratuit. Les Machines hébergées dans cette Fleet bénéficient d’un tarif famille. Voir [Famille](family.md).
+- **Amis** : toute personne sur The Machine, une par une. Gratuit. Voir [Amis](friends.md).
 
 ## L’onglet Fleet
 
-Il s’affiche dès que vous rejoignez une Fleet. Vous y trouverez un panneau pour chaque Fleet, puis Amis, Network, Partage et Activité. Les propriétaires et les admins ont aussi accès à **Gérer**, et une Fleet Travail qui partage son Graph affiche **Ce qui est partagé**.
+Il s’affiche dès que vous rejoignez une Fleet. Vous y trouverez un panneau pour chaque Fleet, puis Amis, Network, Partage et Activité. Les propriétaires et les admins voient aussi **Gérer**, et une Fleet Travail qui partage son Graph voit **Ce qui est partagé**.
 
 ## Coût, départ et création d’une Fleet
 
-Sous le nom de chaque Fleet, **Ce qu’elle coûte** indique le nombre de places, qui paie pour votre Machine et, pour le propriétaire, la carte et les factures de la Fleet. **Quitter cette Fleet** vous permet de la quitter. Le propriétaire doit d’abord transférer son rôle à quelqu’un d’autre. **Créer une autre Fleet** en crée une nouvelle.
+Sous le nom de chaque Fleet, **Ce qu’elle coûte** indique le nombre de places, qui paie pour votre Machine et, pour la personne propriétaire, la carte bancaire et les factures de la Fleet. **Quitter cette Fleet** vous permet de la quitter. La personne propriétaire doit d’abord transférer la Fleet à quelqu’un d’autre. **Créer une autre Fleet** permet d’en créer une nouvelle.
 
-Chaque option ouvre la page correspondante de votre compte. Si le prix change, le montant s’affiche pour confirmation. Sur une Machine auto-hébergée, votre compte s’ouvre dans un nouvel onglet, où vous pouvez vous connecter.
+Chaque option ouvre cette étape de votre compte. Si le prix change, le montant s’affiche pour confirmation. Sur une Machine auto-hébergée, votre compte s’ouvre dans un nouvel onglet, où vous vous connectez.
 
-Quand vous quittez une Fleet Travail, votre Machine supprime les données professionnelles de cette entreprise ainsi que ce qu’elle en a appris. Les apprentissages qui concernent uniquement votre façon de travailler, sans nommer l’entreprise, sont conservés pendant 7 jours sous **D’un emploi que vous avez quitté**, dans Apprentissage. Vous pouvez les garder ou les supprimer. Les apprentissages incertains sont supprimés avec le reste.
+Quand vous quittez une Fleet Travail, votre Machine supprime les données professionnelles de cette entreprise et ce qu’elle en a appris. Les apprentissages qui portent uniquement sur votre façon de travailler, sans rien révéler sur l’entreprise, sont conservés pendant 7 jours sous **D’un emploi que vous avez quitté**, dans Apprentissage. Vous pouvez les garder ou les retirer. Ceux qui sont incertains sont supprimés avec le reste.
 
-## Poser des questions à votre Fleet
+## Poser une question à votre Fleet
 
-Depuis l’onglet Fleet, demandez « qui connaît quelqu’un chez Acme ? », ou choisissez **Demander à la Fleet** sur une organisation dans le [Graph](graph.md). La Machine de chaque collègue répond selon ses propres règles de partage et lui demande d’abord son accord si la règle le prévoit.
+Posez la question « qui connaît quelqu’un chez Acme ? » depuis l’onglet Fleet, ou choisissez **Interroger la Fleet** sur une organisation dans le [Graph](graph.md). La Machine de chaque collègue répond selon ses propres règles de partage et lui demande d’abord son accord si sa règle l’exige.
 
-Pour toute autre question, utilisez **Demandez ce que vous voulez** dans le panneau de votre Fleet Travail. Chaque collègue reçoit une réponse provisoire rédigée à partir de ses propres comptes professionnels, et rien n’est transmis tant qu’il ne l’envoie pas. La réponse provisoire ne tient compte que de ce qu’il a écrit ou des réunions auxquelles il a participé. Les e-mails simplement reçus, comme une newsletter ou un e-mail en copie, sont repérés, mais ne servent pas à rédiger de réponse.
+Pour toute autre question, utilisez **Demandez ce que vous voulez** dans le panneau de votre Fleet Travail. Chaque collègue reçoit un brouillon de réponse préparé à partir de ses propres comptes professionnels. Rien ne vous est transmis avant son envoi. Le brouillon tient uniquement compte de ce que la personne a écrit ou des réunions auxquelles elle a participé. Les e-mails simplement reçus, comme une newsletter ou un e-mail en copie, sont indiqués comme trouvés, mais ne donnent lieu à aucun brouillon.
 
 ## Réponses automatiques dans une Fleet Travail
 
-Dans une Fleet Travail Standard, votre Machine répond automatiquement à trois types de questions des collègues : **qui connaît quelqu’un**, le **contexte de réunion** (« qui est cette personne invitée ? ») et **qui gère les e-mails partagés**. Elle utilise uniquement les informations du [Graph d’équipe](team-graph.md) déjà partagées avec votre équipe, jamais les échanges privés, personnels ou sensibles. Chaque réponse apparaît dans l’onglet Fleet, sous **Activité**.
+Dans une Fleet Travail Standard, votre Machine répond automatiquement à trois types de questions de vos collègues : **qui connaît quelqu’un**, **contexte de réunion** (« qui est cette personne invitée ? ») et **qui gère les e-mails partagés**. Elle utilise uniquement les informations que le [Graph d’équipe](team-graph.md) partage déjà avec votre équipe, jamais les échanges privés, personnels ou sensibles. Chaque réponse apparaît dans l’onglet Fleet, sous **Activité**.
 
-Pour désactiver une réponse, choisissez **Jamais** sous **Partage**. Une règle enregistrée sur **Me demander d’abord** fonctionne comme **Toujours**, sauf après une restauration lancée sans journal fiable pour votre Machine. Dans ce cas, elle reste sur **Me demander d’abord** jusqu’à ce que vous choisissiez **Garder** ou **Remettre** dans **Sauvegarde**. Tant que le partage du Graph d’équipe est désactivé, les questions sur les contacts connus et le contexte de réunion vous sont d’abord soumises.
+Pour désactiver une réponse, réglez-la sur **Jamais** sous **Partage**. Une règle enregistrée comme **Me demander d’abord** fonctionne comme **Toujours**, sauf après une restauration que vous avez choisi d’effectuer sans journal fiable pour la Machine. Dans ce cas, elle reste réglée sur **Me demander d’abord** jusqu’à ce que vous choisissiez **Garder** ou **Remettre** sous **Sauvegarde**. Quand le partage du Graph d’équipe est désactivé, les questions « qui connaît quelqu’un » et « contexte de réunion » vous sont d’abord soumises.
 
-Les Fleets Travail en mode prudent, Amis et Famille vous demandent toujours votre accord. Les mises en relation, les transferts et les questions gratuites conservent leurs propres règles.
+Les Fleets Travail avec validation, Amis et Famille vous demandent toujours votre accord au préalable. Les mises en relation, les transferts et les questions gratuites conservent leurs propres règles.
 
 ## Apprentissages de l’équipe
 
-Votre Machine consigne la façon dont votre équipe travaille à partir des échanges avec des clients déjà partagés dans le Graph d’équipe, au maximum une fois par jour. Par exemple : « Les demandes de remboursement sont traitées depuis la boîte de réception du support avec le modèle de remboursement. » Ils apparaissent dans le panneau de votre Fleet Travail, sous **Apprentissages de l’équipe**, et sont visibles par tout le monde dans la Fleet. Chaque apprentissage est aussi consigné sous **Activité**. Personne n’est sollicité au préalable.
+Votre Machine consigne le mode de fonctionnement de votre équipe à partir des échanges avec les clients que le Graph d’équipe partage déjà, au maximum une fois par jour. Par exemple : « Les demandes de remboursement reçoivent une réponse depuis la boîte de réception du support, avec le modèle de remboursement. » Ces apprentissages apparaissent dans le panneau de votre Fleet Travail, sous **Apprentissages de l’équipe**, et sont visibles par tout le monde dans la Fleet. Chacun est également enregistré sous **Activité**. Personne n’est sollicité au préalable.
 
 - Uniquement les échanges auxquels une personne de votre équipe a participé. Jamais les échanges privés, personnels ou sensibles.
-- Uniquement ce qui se vérifie auprès de plusieurs clients : un processus, un outil, un style d’écriture ou la répartition des tâches. Jamais une information sur un seul client, un avis sur votre propre produit, ni des noms, des adresses, des numéros ou des citations.
-- Les apprentissages incertains sont écartés.
+- Uniquement les informations qui se vérifient auprès de plusieurs clients : un processus, un outil, un style d’écriture ou la répartition des tâches. Jamais une information sur un seul client, un avis sur votre propre produit, ni des noms, adresses, numéros ou citations.
+- Les informations incertaines sont écartées.
 
-Votre Machine utilise les apprentissages pertinents lorsqu’elle prépare une tâche professionnelle pour cette entreprise. Vos faits, règles et compétences personnels passent en premier, et les tâches personnelles ne s’appuient jamais sur ces apprentissages. Une tâche qui en utilise un le précise, par exemple : « Un apprentissage de l’équipe a été utilisé : les remboursements partent de la boîte de réception du support. » Appuyez sur **Retirer** pour le supprimer de toute la Fleet.
+Votre Machine utilise les apprentissages pertinents lorsqu’elle prépare une tâche professionnelle pour cette entreprise. Vos propres faits, règles et compétences sont prioritaires, et les tâches personnelles n’en tiennent jamais compte. Une tâche qui s’appuie sur un apprentissage le précise, par exemple : « Apprentissage de l’équipe utilisé : les remboursements sont envoyés depuis la boîte de réception du support. » Touchez **Retirer** pour le supprimer pour toute la Fleet.
 
-Tout le monde dans la Fleet peut **Retirer** un apprentissage. Il est alors supprimé pour tout le monde et ne sera pas recréé. Pour empêcher cela, désactivez **Proposer de partager des apprentissages** dans Paramètres, Sécurité. Les Fleets Travail en mode prudent ne reçoivent aucun apprentissage.
+N’importe qui dans la Fleet peut **Retirer** un apprentissage. Il disparaît pour tout le monde et ne sera pas créé à nouveau. Pour désactiver cette option, désactivez **Proposer de partager des apprentissages** dans Paramètres, Sécurité. Les Fleets Travail avec validation n’en reçoivent aucun.
 
 ## Brief d’équipe
 
-Choisissez **Quotidienne** ou **Hebdomadaire** pour le **Brief d’équipe** dans l’onglet Fleet, sous **Partage**. Votre Machine demande alors aux Machines de vos collègues des nombres et des dates. Les éléments qui nécessitent votre attention apparaissent dans Tâches, sous Travail : un client qui attend la réponse d’un collègue, une entreprise sans nouvelles depuis au moins deux semaines, deux personnes de l’équipe qui écrivent aux mêmes contacts, ou une réunion partagée.
+Choisissez **Quotidienne** ou **Hebdomadaire** pour le **Brief d’équipe** dans l’onglet Fleet, sous **Partage**. Votre Machine demande alors aux Machines de vos collègues des nombres et des dates. Les éléments qui nécessitent votre attention apparaissent dans les tâches, sous Travail : un client qui attend une réponse d’un collègue, une entreprise sans activité depuis au moins deux semaines, deux personnes de votre équipe qui écrivent aux mêmes contacts ou une réunion partagée.
 
-- Une tâche indique qui doit agir, depuis quand, ce qui a été demandé et les enjeux, par exemple un projet en cours. Si rien de précis ne peut être indiqué, l’élément reste dans le brief et ne devient pas une tâche.
-- L’entreprise et les collègues renvoient vers leurs pages. **Détails** affiche ce qu’ils ont écrit (appuyez dessus pour le lire), les enjeux, les personnes de l’équipe en contact et leurs échanges les plus récents, uniquement ceux que partage le [Graph d’équipe](team-graph.md).
-- Si ce qu’ils ont écrit se trouve uniquement dans la boîte mail d’un collègue, la tâche indique à qui poser la question.
-- **Demander à l’équipe** leur envoie une question préremplie à ce sujet. Leurs réponses s’affichent dans la tâche.
-- **Pas nécessaire** ferme la tâche et le brief en tient compte. Elle ne réapparaît qu’en cas de nouveauté.
-- Quand quelqu’un répond ou prend la tâche en charge, elle se ferme automatiquement. Une tâche concernant une entreprise pour laquelle vous avez déjà une tâche est ajoutée à celle-ci.
+- Une tâche indique qui doit agir, depuis quand, ce que cette personne a demandé et l’enjeu, par exemple un projet en cours. S’il n’y a rien de précis à indiquer, l’élément reste dans le brief sans devenir une tâche.
+- L’entreprise et les collègues renvoient vers leurs pages. **Détails** affiche ce qu’ils ont écrit (touchez pour le lire), l’enjeu, les personnes de l’équipe en contact avec eux et leurs échanges récents. Seules les informations partagées par le [Graph d’équipe](team-graph.md) sont incluses.
+- Si ce qu’ils ont écrit figure uniquement dans les e-mails d’un collègue, la tâche indique à qui poser la question.
+- **Demander à l’équipe** leur envoie une question préremplie à ce sujet. Leurs réponses apparaissent dans la tâche.
+- **Pas nécessaire** clôt la tâche et permet au brief d’en tenir compte. Elle ne réapparaît qu’en cas de nouveauté.
+- Quand quelqu’un répond ou prend la tâche en charge, elle se clôt automatiquement. Si une tâche porte sur une entreprise pour laquelle vous avez déjà une tâche, elle s’ajoute à celle-ci.
 
 ## Demandes de brief
 
-Chaque matin, la Machine d’un collègue qui a activé le brief d’équipe demande à votre Machine des nombres et des dates. Dans une Fleet Travail, votre Machine répond automatiquement, uniquement avec les informations déjà partagées dans le [Graph d’équipe](team-graph.md), et ne répond pas si le partage du Graph d’équipe est désactivé. Chaque réponse apparaît dans l’onglet Fleet, sous **Activité**, jamais sous forme de tâche ou de notification.
+Chaque matin, la Machine d’un collègue dont le brief d’équipe est activé demande à votre Machine des nombres et des dates. Dans une Fleet Travail, votre Machine répond automatiquement en utilisant uniquement les informations déjà partagées par le [Graph d’équipe](team-graph.md). Elle ne répond pas si le partage du Graph d’équipe est désactivé. Chaque réponse apparaît dans l’onglet Fleet, sous **Activité**, jamais sous forme de tâche ou de notification.
 
-Pour arrêter le partage, désactivez **Partager mes faits de brief avec l’équipe** dans l’onglet Fleet, sous **Partage**. Votre nom apparaîtra alors dans leur brief comme n’ayant pas répondu.
+Pour désactiver cette option, désactivez **Partager mes faits de brief avec l’équipe** dans l’onglet Fleet, sous **Partage**. Votre nom apparaîtra alors dans le brief comme personne n’ayant pas répondu.
 
-Dans une Fleet avec validation, les demandes apparaissent dans l’onglet Fleet, sous **Demandes de brief**. Choisissez **Partager une fois**, **Toujours partager**, **Refuser** ou **Jamais**. Rien n’est partagé avant votre choix, et les demandes sans réponse expirent.
+Dans une Fleet avec validation, les demandes vous attendent dans l’onglet Fleet, sous **Demandes de brief**. Choisissez **Partager une fois**, **Toujours partager**, **Refuser** ou **Jamais**. Rien n’est partagé avant votre choix, et les demandes sans réponse expirent.
 
 ## Graph d’équipe
 
-Dans une Fleet Travail, le travail client est partagé avec votre équipe après que vous l’avez vérifié. Voir [Graph d’équipe](team-graph.md).
+Dans une Fleet Travail, le travail sur les clients est partagé avec votre équipe après que vous l’avez vérifié. Voir [Graph d’équipe](team-graph.md).
 
 ## Connexions partagées
 
-Un propriétaire ou un admin peut connecter Stripe ou Intercom une fois, puis le partager avec l’équipe depuis **Connexions partagées** dans l’onglet Fleet. Les collègues peuvent consulter la connexion, mais pas la modifier, et voient qui l’a partagée. Seuls les admins peuvent la modifier ou arrêter le partage. Voir [Stripe](stripe.md) et [Intercom](intercom.md).
+Une personne propriétaire ou admin peut connecter Stripe ou Intercom une seule fois et partager la connexion avec l’équipe depuis **Connexions partagées**, dans l’onglet Fleet. Les collègues peuvent consulter la connexion, mais pas la modifier. Ils peuvent voir qui l’a partagée. Seuls les admins peuvent la modifier ou arrêter le partage. Voir [Stripe](stripe.md) et [Intercom](intercom.md).
 
-## Ce à quoi votre Machine répond
+## Réponses de votre Machine
 
-Définissez les règles pour chaque Fleet dans le panneau Partage. Voir [Règles de partage](sharing-rules.md). **Paramètres** propose un raccourci : **Règles Fleet**.
+Configurez les réponses pour chaque Fleet, dans le panneau Partage. Voir [Règles de partage](sharing-rules.md). **Paramètres** propose un raccourci : **Règles Fleet**.
 
-## Connexion avec le compte de l’entreprise
+## Connexion avec un compte d’entreprise
 
-Permettez à vos collègues de rejoindre la Fleet avec leur compte professionnel. Dans une Fleet Travail hébergée, un propriétaire ou un admin connecté avec Google Workspace ou Microsoft 365 peut activer **Connexion avec le compte de l’entreprise** sur la page Compte.
+Permettez à vos collègues de rejoindre la Fleet avec leur compte d’entreprise. Dans une Fleet Travail hébergée, une personne propriétaire ou admin connectée avec Google Workspace ou Microsoft 365 peut activer **Connexion avec un compte d’entreprise** sur la page Compte.
 
-Les collègues qui se connectent avec le domaine de l’entreprise voient **Demander à rejoindre**. Un propriétaire ou un admin doit **Approuver** chaque demande. Les comptes Gmail personnels et Outlook.com ne sont jamais acceptés.
+Les collègues qui se connectent avec le domaine de leur entreprise voient **Demander à rejoindre**. Une personne propriétaire ou admin doit **Approuver** chaque demande. Les comptes Gmail personnels et Outlook.com ne sont jamais acceptés.
 
-Retirer une personne de la Fleet la déconnecte partout.
+Le retrait d’une personne de la Fleet la déconnecte partout.
 
 Pour rejoindre une Fleet, en créer une ou associer une Machine sur votre propre ordinateur, consultez [Forfaits et facturation](plans-and-billing.md) et [Les amis et le Network](friends.md).
 
-## Propriétaires et admins
+## Pour les propriétaires et les admins
 
-**Gérer** dans l’onglet Fleet répertorie chaque Fleet que vous administrez : ses membres, leurs rôles et les invitations. Sur une Machine hébergée, vous pouvez inviter des personnes, modifier les rôles, retirer des membres et répondre aux demandes d’adhésion directement depuis cette page. Toute modification qui a une incidence sur le prix ouvre votre compte pour confirmation. Sur une Machine auto-hébergée, la liste des membres s’affiche avec un lien vers les paramètres de la Fleet dans votre compte, où vous pouvez gérer les membres et les invitations.
+**Gérer** dans l’onglet Fleet affiche chaque Fleet que vous gérez, avec ses membres, leurs rôles et les invitations. Sur une Machine hébergée, vous pouvez envoyer des invitations, modifier les rôles, retirer des membres et répondre aux demandes d’adhésion directement depuis cet écran. Une modification qui change le prix ouvre votre compte pour confirmation. Sur une Machine auto-hébergée, cet écran indique les membres de la Fleet et propose un lien vers ses paramètres dans votre compte, où vous gérez les membres et les invitations.
 
-**Paramètres de la Fleet**, sous le nom de chaque Fleet dans son panneau et dans Gérer, ouvre les paramètres de cette Fleet dans votre compte : connexions partagées, sécurité, connexion avec le compte de l’entreprise, Machine qui répond, et les deux éléments suivants :
+**Paramètres de la Fleet**, sous le nom de chaque Fleet dans son panneau et dans Gérer, ouvre les paramètres de cette Fleet dans votre compte : connexions partagées, sécurité, connexion avec un compte d’entreprise, Machine chargée de répondre, et les deux options suivantes :
 
-- **Personnes récemment retirées** : chaque personne retirée ou partie. « Retirée, confirmé » signifie que sa Machine a supprimé les données professionnelles et qu’elle est déconnectée partout. Jusque-là, le statut **En attente** s’affiche avec la raison.
-- **Activité** : qui a fait quoi et quand : invitations, arrivées, retraits, rôles, Machines hébergées, facturation, connexions partagées et approbations. L’activité indique aussi chaque fois que notre équipe d’assistance a consulté le rapport d’une Machine ou ses journaux. Jamais le contenu des messages. **Télécharger le CSV** permet de l’exporter. L’activité est conservée pendant 12 mois.
+- **Membres retirés récemment** : chaque personne retirée ou ayant quitté la Fleet. « Retrait confirmé » signifie que sa Machine a supprimé les données professionnelles et que la personne est déconnectée partout. En attendant, l’état **En attente** indique la raison.
+- **Activité** : qui a fait quoi et quand : invitations, adhésions, retraits, rôles, Machines hébergées, facturation, connexions partagées et approbations. L’activité indique aussi chaque fois que notre équipe d’assistance a consulté le rapport de la Machine d’un membre ou ses journaux. Jamais le contenu des messages. **Télécharger le CSV** permet de l’exporter. Les données sont conservées 12 mois.
 
-**Me demander avant de démarrer la Machine d’un membre**, pour le propriétaire : activée, la Machine d’un nouveau membre attend votre accord, même dans une Fleet gratuite. Désactivée, la Machine démarre immédiatement dans une Fleet gratuite, et vous recevez une notification. Une Machine payante attend toujours votre confirmation du montant.
+**Me demander avant de démarrer la Machine d’un membre**, pour la personne propriétaire : si l’option est activée, la Machine d’un nouveau membre attend votre accord, même dans une Fleet gratuite. Si elle est désactivée, la Machine démarre aussitôt dans une Fleet gratuite et vous en êtes informé. Pour une Machine payante, il faut toujours confirmer le montant.
 
-Après **Arrêter le partage**, une connexion partagée affiche « Retirée, confirmé » dès que toutes les Machines ont perdu l’accès.
+Après avoir choisi **Arrêter le partage**, une connexion partagée affiche « Retrait confirmé » dès que toutes les Machines n’y ont plus accès.

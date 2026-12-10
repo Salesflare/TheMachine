@@ -40,7 +40,7 @@ In einer Work Fleet verbindet ein Inhaber oder Admin Stripe einmal und teilt die
 1. Verbinde Stripe auf deiner Machine (siehe oben). Im Feld **Geteilte Verbindungen** auf dem Fleet-Tab findest du ebenfalls **Stripe verbinden**.
 2. Öffne im Fleet-Tab **Stripe teilen**. Alle sind ausgewählt. Entferne die Auswahl bei allen, die keinen Zugriff erhalten sollen. Klicke auf **Teilen**.
 
-Die Machines deiner Teammitglieder können Stripe dann ebenfalls auslesen. Unter „Verbindungen“ siehst du, wer die Verbindung geteilt hat. Nur Admins der Fleet können sie ändern oder beenden. Deine Machine erneuert den Zugriff für die Teammitglieder stündlich. Ist sie ausgeschaltet, wird ihr Stripe-Zugriff pausiert. Niemand erhält deine Anmeldedaten. Weitere Details: [Fleet](fleet.md).
+Die Machines deiner Teammitglieder können Stripe dann ebenfalls auslesen. Unter „Verbindungen“ siehst du, wer die Verbindung geteilt hat. Nur Admins der Fleet können sie ändern oder beenden. Deine Machine erneuert den Zugriff für die Teammitglieder stündlich. Ist sie ausgeschaltet, wird ihr Stripe-Zugriff pausiert. Niemand erhält deine Anmeldedaten. Weitere Details: [Fleets](fleet.md).
 
 Wenn ein Teammitglied dasselbe Stripe-Konto selbst verbindet, wird es nur einmal ausgelesen. Die geteilte Verbindung bleibt dann ungenutzt.
 

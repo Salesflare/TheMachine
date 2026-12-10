@@ -30,7 +30,7 @@ Le schede senza contenuti sono nascoste.
 - **Apri il browser della Machine ↗**: il browser che la tua Machine usa per siti come LinkedIn.
 - **Regole Fleet**: vedi [Regole di condivisione](sharing-rules.md).
 - **Esporta**:
-  - **Tutto**: tutto quello che la tua Machine sa, in un unico file crittografato, da trasferire o conservare. Usa **Importa** per importare un file. Vedi [Passa a un altro computer](moving.md).
+  - **Tutto**: tutto quello che la tua Machine sa, in un unico file crittografato, da trasferire o conservare. Usa **Importa** per importare un file. Vedi [Sposta su un altro computer](moving.md).
   - **Conoscenze per un’altra IA**: quello che la tua Machine ha imparato, in file leggibili da qualsiasi IA. Vedi [Conoscenze per un’altra IA](knowledge-export.md).
 
 ## Versione

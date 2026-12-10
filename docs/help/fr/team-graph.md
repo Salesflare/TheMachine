@@ -35,7 +35,7 @@ Un admin peut exiger que tout le monde utilise son **E-mail pro** et son **Agend
 - Une petite copie du logo d’une organisation et de la photo professionnelle d’une personne, provenant d’une recherche, de Slack, LinkedIn, X, Salesflare ou Microsoft. Jamais une photo de Google Contacts, WhatsApp, Telegram ou Facebook, ni une photo que vous avez modifiée ou supprimée.
 - Sur un tableau d’équipe, les réunions, notes Zoom, conversations Intercom et chats d’un projet. Les éléments sensibles, comme les transactions, et les chats réservés aux collègues ne sont pas partagés.
 - Le nombre et les dates des demandes de [récap d’équipe](fleet.md#brief-requests) d’un collègue.
-- Les réponses aux questions d’un collègue sur les personnes qui connaissent quelqu’un ou sur le contexte d’une réunion. Consultez [Fleets](fleet.md#answered-by-itself-in-a-work-fleet).
+- Les réponses aux questions d’un collègue sur les personnes qui connaissent quelqu’un ou sur le contexte d’une réunion. Consultez [Fleet](fleet.md#answered-by-itself-in-a-work-fleet).
 - Les [apprentissages d’équipe](fleet.md#team-learnings) : le fonctionnement de l’équipe, sans noms ni détails sur les clients.
 
 ## Ce qui n’est pas partagé automatiquement
@@ -114,4 +114,4 @@ Un admin désactive **Partager le Graph dans cette Fleet** dans **Ce qui est par
 
 Désactivez vos connexions dans **Vos connexions**, sauf si la Fleet les exige. Le contenu qu’elles ont partagé est retiré.
 
-Consultez également [Fleets](fleet.md) et [Sécurité et confidentialité](security-and-privacy.md).
+Consultez également [Fleet](fleet.md) et [Sécurité et confidentialité](security-and-privacy.md).
