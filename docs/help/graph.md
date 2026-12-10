@@ -14,6 +14,12 @@ Your Machine builds a map of who you deal with and what's going on, from your me
 
 Your own changes show at once. New people, new messages on their timelines and looked-up details show within 30 minutes.
 
+## Back to where you were
+
+On a computer, a page opened from somewhere else, like a name in an Inbox conversation, has **‹ Inbox** (or **‹ To-dos**, **‹ Calendar**) at its top left. It takes you back to the same place: the same filter, the conversation still open, the list where you left it. Your browser's Back and your mouse's back button do the same.
+
+A page you open from the Graph itself shows the Graph's own path instead. On a phone, use **‹ People** or your phone's Back.
+
 ## Updated today
 
 A quiet line on top of each list says what your Machine updated today, like **Updated 4 people today**. Tap it to see who and what changed; a name opens their page with **Recent changes** open. A small dot marks each row and board tile it changed today. It counts only your Machine's own changes, from midnight.

@@ -7,10 +7,11 @@ function openRoutineLink(){const m=/^#routines\/([a-f0-9]{32})$/.exec(location.h
  history.replaceState(null,'',location.pathname+location.search+'#routines');rtWant=m[1];if($('#routines').hidden)showTab('routines');else routinesView();return true}
 document.addEventListener('click',e=>{const a=e.target.closest('a[href^="#routines/"]');if(!a||e.ctrlKey||e.metaKey||e.shiftKey||e.defaultPrevented)return;
  e.preventDefault();history.replaceState(null,'',location.pathname+location.search+a.getAttribute('href'));openRoutineLink()});
+// The Inbox tapped loads anew; opened by Back or a link it is as it was left (inbox-fresh.js ibFreshStart).
 // A tab tapped whose views are a part not in yet (Learning, Connections) asks for it now: the page's own fetching of the
 // parts goes one at a time after a few quiet seconds each, and Connections waited its turn, its cards missing meanwhile.
 // The part draws itself once in (learning-missed.js, connections-cards.js).
-$('nav').addEventListener('click',e=>{const t=e.target.closest('button')?.dataset.tab;if(t==='routines')routinesView();if(t==='conversations')lazyRun('inbox',()=>inboxView(1));if(t==='feedback')lazyRun('learning',()=>{});if(t==='health')lazyRun('connections',()=>{});
+$('nav').addEventListener('click',e=>{const t=e.target.closest('button')?.dataset.tab;if(t==='routines')routinesView();if(t==='conversations')lazyRun('inbox',()=>inboxView(e.isTrusted));if(t==='feedback')lazyRun('learning',()=>{});if(t==='health')lazyRun('connections',()=>{});
  if(t==='calendar')lazyRun('calendar',()=>{if(!calRouting&&(e.isTrusted||!/^#calendar\?/.test(location.hash))){calSetAll(calDay(0));calFrom=calDay(0);calTo=calDay(7);calMoreFailed={};calUp=false;calPush(true);scrollTo({top:0})}calendarView(true)});
  else if(t&&/^#calendar\?/.test(location.hash))history.replaceState(null,'',location.pathname+location.search)});
 DESK.addEventListener?.('change',()=>{if(!$('#calendar').hidden&&lazyIn('calendar')){calPush(true);calShowNow()}});
@@ -28,13 +29,15 @@ const PAGE_TITLES={conversations:'Inbox',calendar:'Calendar',routines:'Routines'
 // The Graph's title is the pane on screen, with Graph as a quiet crumb and the same count as its row in the sidebar
 // A page's section, as its breadcrumb says: an organization opened from a project is under Organizations
 const graphNodePane=id=>id==='me'?'people':/^(team:)?org:/.test(id)?'orgs':/^(team:)?project:/.test(id)?'projects':/^note:/.test(id)?'':'people';  /* team:…: a record only teammates have */
-function graphHead(){if(/^promise:/.test(graphDrawn||''))return html`<div><p class="page-crumb">Graph</p><h2 class="page-title">Promise</h2></div>`;const name=GRAPH_SUBS[graphDrawn?graphNodePane(graphDrawn):graphShown];if(!name)return html`<h2 class="page-title">Graph</h2>`;const c=graphCounts||{},n={people:c.person,orgs:c.org,projects:c.project}[graphShown];
+// A page opened from another tab leads back there in the crumb's place (graphBackLink)
+const graphCrumb=()=>(lazyIn('graph')?graphBackLink():'')||html`<p class="page-crumb">Graph</p>`;
+function graphHead(){if(/^promise:/.test(graphDrawn||''))return html`<div>${graphCrumb()}<h2 class="page-title">Promise</h2></div>`;const name=GRAPH_SUBS[graphDrawn?graphNodePane(graphDrawn):graphShown];if(!name)return html`<h2 class="page-title">Graph</h2>`;const c=graphCounts||{},n={people:c.person,orgs:c.org,projects:c.project}[graphShown];
  const words={people:['{} person','{} people'],orgs:['{} organization','{} organizations'],projects:['{} open project','{} open projects']}[graphShown];
  const mode=graphShown==='projects'&&!graphDrawn&&graphBoards.length?html`<div class="view-mode" role="group" aria-label="View">${[['list','List'],['board','Board']].map(([v,t])=>html`<button type="button" data-proj-view="${v}" aria-pressed="${projView()===v}">${t}</button>`)}</div>`:'';
  const team=!graphDrawn&&['people','orgs','projects'].includes(graphShown)&&teamOn()?html`<div class="view-mode" role="group" aria-label="Whose">${[['mine','Mine'],['team','Team']].map(([v,t])=>html`<button type="button" data-graph-team="${v}" aria-pressed="${(v==='team')===graphTeam}">${t}</button>`)}</div>`:'';
  const made={people:['person','New person'],orgs:['org','New organization'],projects:['project','New project']}[graphShown];  /* a board has its own + New project */
  const add=made&&!graphDrawn&&!(graphShown==='projects'&&projView()==='board')?html`<button type="button" class="ghost head-new" data-graph-new="${made[0]}">+ ${t(made[1])}</button>`:'';
- return html`<div><p class="page-crumb">Graph</p><h2 class="page-title">${name}</h2>${n&&!graphDrawn&&words?html`<p class="page-sub">${t(words,n)}</p>`:''}</div>${team||mode||add?html`<div class="head-modes">${team}${mode}${add}</div>`:''}`}
+ return html`<div>${graphCrumb()}<h2 class="page-title">${name}</h2>${n&&!graphDrawn&&words?html`<p class="page-sub">${t(words,n)}</p>`:''}</div>${team||mode||add?html`<div class="head-modes">${team}${mode}${add}</div>`:''}`}
 // The browser tab's title follows the page: the card in a chat, the person or pane on the Graph, else the tab's name
 function docTitle(tab=[...document.querySelectorAll('main>section')].find(x=>!x.hidden)?.id||'inbox'){
  const node=tab==='people'&&graphNode?document.querySelector('#people-view .graph-crumbs [aria-current]')?.textContent:'',card=tab==='inbox'&&chatId?(state&&cardOf(chatId))?.title:'';

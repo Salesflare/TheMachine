@@ -20,4 +20,10 @@ async function ibFresh(){const v=$('#conversations');if(ibFreshBusy||!v||v.hidde
 setInterval(()=>{const v=$('#conversations');if(!v||v.hidden||document.hidden)return;const busy=checkBusy();
  if(ibWasBusy&&!busy||Date.now()-ibFreshAt>=30000)ibFresh();ibWasBusy=busy},3000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-ibFreshAt>=10000)ibFresh()});
-function ibFreshStart(){ibFreshAt=ibFreshAt||Date.now()}
+// Back to the Inbox from a page opened there (a person's): the list as it was left (only the tab's own tap loads it anew,
+// shell-page-head.js), scrolled where it was, the conversation open again (inbox-split.js), anything new merged in front.
+// The place is the list's own scroll side by side, the page's otherwise.
+let ibPlace=[],ibBack=0;
+document.addEventListener('scroll',()=>{const l=$('#ib-list');if(l&&!$('#conversations').hidden)ibPlace=[ibKey(),l.scrollTop,scrollY]},true);
+addEventListener('popstate',()=>{ibBack=$('#conversations').hidden&&/^#conversations\b/.test(location.hash)});
+function ibFreshStart(){ibFreshAt=ibFreshAt||Date.now();const [k,top,y]=ibPlace;if(ibBack&&k===ibKey()){$('#ib-list').scrollTop=top;scrollTo(0,y)}ibBack=0;ibFresh()}
