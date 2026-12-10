@@ -12,13 +12,12 @@ const {chromium}=await import('./browser.mjs');
 process.env.TZ='Europe/Brussels';  // the same days here as in the page, also on a CI runner in UTC
 const dashboard=await dashboardPage();
 const brand={'/brand/avatar.png':'brand/app-icon-192.png','/brand/serif.woff2':'brand/fonts/source-serif-4-latin.woff2','/brand/sans.woff2':'brand/fonts/inter-latin.woff2'};
-const at=(days,h,m=0)=>{const d=new Date();d.setDate(d.getDate()+days);d.setHours(h,m,0,0);return d};
+// Use the same noon for both clocks so the standup at 00:00 is already over.
+const NOW=new Date('2026-12-10T12:00:00+01:00');
+const at=(days,h,m=0)=>{const d=new Date(NOW);d.setDate(d.getDate()+days);d.setHours(h,m,0,0);return d};
 const day=n=>{const d=at(n,12);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};
-// The page's clock is pinned to noon of the day the fixtures were built: from the real clock, a run in the first minute
-// after midnight saw the 00:00 standup as not over yet, and a run over midnight put every row a day off
-const NOON=at(0,12);
-const soon=at(0,18);  // a fixed hour, so a late run keeps it on today
-const iso=d=>d.toISOString(),now=iso(new Date());
+const soon=at(0,18);
+const iso=d=>d.toISOString(),now=iso(NOW);
 const meetings=[
  {id:101,account_id:'cal',title:'Team standup',start:iso(at(0,0,0)),end:iso(at(0,0,1)),all_day:false,location:'',guests:6,url:'https://calendar.google.com/calendar/event?eid=standup'},
  {id:102,account_id:'cal',title:'Pilot review with Northwind',start:iso(soon),end:iso(new Date(soon.getTime()+45*6e4)),all_day:false,location:'Zoom',guests:3,url:'https://calendar.google.com/calendar/event?eid=pilot'},
@@ -69,7 +68,7 @@ const errors=[];let browser;
 const open=async(width,height,scheme='dark')=>{const mobile=width<600;
  const context=await browser.newContext({viewport:{width,height},isMobile:mobile,hasTouch:mobile,locale:'en-GB',timezoneId:'Europe/Brussels',colorScheme:scheme});
  await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
- const page=await context.newPage();await context.clock.setFixedTime(NOON);page.on('pageerror',e=>errors.push(width+': '+e.message));
+ const page=await context.newPage();await context.clock.setFixedTime(NOW);page.on('pageerror',e=>errors.push(width+': '+e.message));
  await page.goto(base);await page.locator('#task-'+cards[1].id).waitFor();return {context,page}};
 const showCal=async page=>{await page.evaluate(()=>showTab('calendar'));await page.locator('#calendar-view .cal-item,#calendar-view .cal-chip').first().waitFor();await page.waitForFunction(()=>calMeetings!==null&&![...calWeeks.values()].some(w=>w.loading))};
 const blocks=page=>page.locator('#calendar-view .cal-block').evaluateAll(b=>b.map(x=>({day:x.querySelector('.cal-day span').textContent,rows:[...x.querySelectorAll('.cal-item')].map(r=>r.querySelector('.cal-time').textContent+' | '+r.querySelector('.cal-title').textContent+' | '+(r.querySelector('.cal-sub')?.textContent||''))})));
@@ -190,7 +189,7 @@ try{
   await page.evaluate(()=>showTab('calendar'));await page.locator('[data-cal-go="0"]').click();await page.locator('[data-cal-mode="week"]').click();  // Week opens on the week in view
   assert.equal(await page.locator('.cal-tg .cal-tg-day').count(),7);assert.match(await page.locator('.cal-tg-day.today').textContent(),/^Today\d+$/);
   assert.match(await page.locator('.cal-tg-day').first().textContent(),/^(Mon|Today)\d+$/);
-  const wd=(new Date().getDay()+6)%7;assert.equal(await page.locator('.cal-tg-strip .cal-chip',{hasText:'Team offsite'}).count(),[3,4].filter(n=>wd+n<=6).length);
+  const wd=(NOW.getDay()+6)%7;assert.equal(await page.locator('.cal-tg-strip .cal-chip',{hasText:'Team offsite'}).count(),[3,4].filter(n=>wd+n<=6).length);
   assert.equal(await page.locator('#calendar-view .cal-block .cal-day span').first().textContent(),'Overdue');
   const w=await page.locator('main').evaluate(m=>m.getBoundingClientRect().width);assert.ok(w>1000,'the week gets a wider main area '+w);await fits(page,'week 1440');
   if(process.env.CALENDAR_SHOT){for(const scheme of ['dark','light']){await page.emulateMedia({colorScheme:scheme});await page.waitForTimeout(500);await page.screenshot({path:`${process.env.CALENDAR_SHOT}/calendar-1440-${scheme}-week.png`,fullPage:true})}await page.emulateMedia({colorScheme:'dark'})}
