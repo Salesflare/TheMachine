@@ -20,6 +20,7 @@ from unittest.mock import patch
 
 import chat_groups
 import chat_mirrors
+import enrichment
 import graph
 import backup
 import forgotten_people
@@ -103,7 +104,7 @@ class Groups(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory(); self.addCleanup(self.temp.cleanup)
         self.store = machine_main.Store(Path(self.temp.name) / 'e.sqlite')
         self.app = object.__new__(machine_main.App); self.app.store = self.store
-        self.app.config = {'accounts': [dict(x) for x in ACCOUNTS], 'prepare_ahead': False}
+        self.app.config = {'accounts': [dict(x) for x in ACCOUNTS], 'prepare_ahead': False, 'inbox': True}
         self.store.accounts = self.app.config['accounts']
         crew = dict(chat_id=GROUP, chat_name='Booth crew')
         self.store.commit_page('wa', {}, [
@@ -159,7 +160,7 @@ class Groups(unittest.TestCase):
         kept = self.members('wa', GROUP)
         self.assertEqual([(m['name'], m.get('node')) for m in kept],
                          [('Mira Stone', 'p:mira'), ('Owen Hart', None)])  # named by their messages; the owner and an unnamed lid left out
-        self.assertIsNone(self.row('wa', GROUP)['photo_key'])  # the pinned wacli gives no group pictures
+        self.assertIsNone(self.row('wa', GROUP)['photo_key'])  # the participant read doesn't ask for pictures
 
     def test_whatsapp_reads_only_the_participant_list_and_wacli_without_a_snapshot_is_none(self):
         source = WhatsApp({}, ACCOUNTS[0])
@@ -279,19 +280,23 @@ class Groups(unittest.TestCase):
     # ------------------------------------------------------------------------------------------ the window and the info
 
     def test_the_head_shows_the_groups_own_picture_and_the_info_lists_every_member(self):
+        group_row = lambda: next(r for r in self.app.inbox_page({'channel': 'whatsapp'})['items'] if r['who'] == 'Booth crew')
         before = self.window('g1')
         self.assertEqual((before.get('group'), before.get('pic'), before.get('node')), (True, None, None))  # nothing kept: as today
         self.assertNotIn('head', self.info('g1'))
+        self.assertNotIn('pic', group_row())
+        ask = lambda account, jid: {'id': '1', 'url': 'https://pps.whatsapp.net/v/g.jpg'} if (account, jid) == ('wa', GROUP) else {}
+        self.assertEqual(enrichment.whatsapp_photos_step(self.store.connect, NOW, ask, ['wa'], fetch=lambda _: (JPEG, 'image/jpeg')), 1)
         chat_groups.refresh_whatsapp(self.store, self.app.config, ACCOUNTS[0], FakeWhatsApp({'data': WACLI_PARTICIPANTS['data'] + [
             {'group_jid': GROUP, 'user_jid': '32470000004@s.whatsapp.net', 'role': 'member'}]}), NOW)
-        with self.store.connect() as db:  # a picture, as a source with one keeps it
-            chat_groups.save(db, 'wa', GROUP, NOW, members=json.loads(self.row('wa', GROUP)['members']), picture=(JPEG, 'image/jpeg'))
+        with self.store.connect() as db:
             mira_pic = 'api/person-photo?p=' + 'c' * 32
             db.execute("UPDATE graph_nodes SET info=? WHERE id='p:mira'",
                        (json.dumps({'role': 'Designer', 'identifiers': ['wa:32470000002'], 'profile': {'photo': mira_pic}}),))
         head = self.window('g2')
         self.assertEqual(head.get('group'), True)
         self.assertRegex(head['pic'], PHOTO_URL)  # the group's own, never a member's
+        self.assertEqual(group_row()['pic'], head['pic'])
         self.assertNotEqual(head['pic'], mira_pic)
         self.assertNotIn('node', head)
         info = self.info('g2')

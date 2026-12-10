@@ -33,6 +33,9 @@ import i18n
 from timeutil import local_day, local_tz, now
 
 ENTRIES = [
+    {'id': 'whatsapp-group-pictures', 'date': '2026-12-10', 'weight': 1, 'title': 'WhatsApp group pictures in the Inbox',
+     'text': 'WhatsApp groups show their own picture in the Inbox and in the conversation when it is available.',
+     'art': 'chats'},
     {'id': 'back-from-a-profile', 'date': '2026-12-10', 'weight': 1, 'title': 'Back to your Inbox',
      'text': 'A profile opened from the Inbox now has ‹ Inbox at its top left. It takes you back to the same conversation and place in the list.',
      'art': 'profile'},

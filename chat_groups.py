@@ -4,7 +4,7 @@
 Each source's sync asks for the groups it saw a message in over the last week, at most PER_PASS groups a pass and each
 group at most once a day (CHECK_DAYS), with the access it already has. Never for a one-to-one chat, never on a page load.
 - WhatsApp: the participants wacli's own sync keeps for each group (`groups participants list`, read-only, local: no
-  call to WhatsApp). No picture: the pinned wacli answers read-only picture queries for people only.
+  call to WhatsApp). Pictures are asked for separately by the WhatsApp photo worker, with the same budget as people's.
 - Telegram: the group's small photo and its members, which the mirror fetches when asked (telegram_store.ask_group),
   for the small groups it reads.
 - Slack: the channel's members (conversations.members, which the sign-in's read scopes already cover). Slack channels
@@ -56,33 +56,50 @@ def key(account_id, chat_id):
     return enrichment.photo_key(f'group:{account_id}:{chat_id}')
 
 
+def recent(db, account_id, service, stamp):
+    since = (stamp - dt.timedelta(days=RECENT_DAYS)).isoformat()
+    return (chat for chat, _ in db.execute(RECENT[service], (account_id, since))
+            if GROUP_ID[service].fullmatch(str(chat or '')))
+
+
 def due(db, account_id, service, now):
     """The account's groups to ask now: a message in the last RECENT_DAYS, none asked in the last CHECK_DAYS, newest
     first, at most PER_PASS."""
     ensure(db)
     stamp = dt.datetime.fromisoformat(now)
-    since, again = ((stamp - dt.timedelta(days=d)).isoformat() for d in (RECENT_DAYS, CHECK_DAYS))
+    again = (stamp - dt.timedelta(days=CHECK_DAYS)).isoformat()
     checked = {r[0]: r[1] for r in db.execute('SELECT chat_id,checked_at FROM chat_groups WHERE account_id=?', (account_id,))}
     found = []
-    for chat, _ in db.execute(RECENT[service], (account_id, since)).fetchall():
-        if GROUP_ID[service].fullmatch(str(chat or '')) and checked.get(chat, '') <= again:
+    for chat in recent(db, account_id, service, stamp):
+        if checked.get(chat, '') <= again:
             found.append(chat)
-    return found[:PER_PASS]
+            if len(found) == PER_PASS:
+                break
+    return found
 
 
-def save(db, account_id, chat_id, now, members=None, picture=None):
+def save(db, account_id, chat_id, now, members=None, picture=...):
     """One group's answer: its members ([{'name', 'handle', 'identifier'}], None when the source gave none) and its
-    picture ((bytes, type), None when it has none). An answer without a picture keeps no older one: it changed."""
+    picture ((bytes, type), None when it has none). A members-only read leaves the picture alone."""
     ensure(db)
     gone = forgotten_people.check(db)  # someone deleted permanently is never kept again, from any source
     kept = [m for m in members or () if isinstance(m, dict) and (m.get('name') or m.get('identifier'))
             and not (m.get('identifier') and gone(str(m['identifier'])))][:MEMBERS_MOST]
+    db.execute('INSERT INTO chat_groups(account_id,chat_id,checked_at,members) VALUES(?,?,?,?) '
+               'ON CONFLICT(account_id,chat_id) DO UPDATE SET checked_at=excluded.checked_at,members=excluded.members',
+               (account_id, chat_id, now, json.dumps(kept) if members is not None else None))
+    if picture is not ...:
+        save_picture(db, account_id, chat_id, picture)
+
+
+def save_picture(db, account_id, chat_id, picture):
+    """Keep a validated picture (or clear it), without changing the member list or its refresh time."""
     image = picture if picture and enrichment.image_type(picture[0]) == picture[1] and len(picture[0]) <= enrichment.PHOTO_BYTES else None
-    db.execute('INSERT INTO chat_groups(account_id,chat_id,checked_at,members,photo_key,photo_type,photo) VALUES(?,?,?,?,?,?,?) '
-               'ON CONFLICT(account_id,chat_id) DO UPDATE SET checked_at=excluded.checked_at,members=excluded.members,'
+    db.execute("INSERT INTO chat_groups(account_id,chat_id,checked_at,photo_key,photo_type,photo) VALUES(?,?,'',?,?,?) "
+               'ON CONFLICT(account_id,chat_id) DO UPDATE SET '
                'photo_key=excluded.photo_key,photo_type=excluded.photo_type,photo=excluded.photo',
-               (account_id, chat_id, now, json.dumps(kept) if members is not None else None,
-                key(account_id, chat_id) if image else None, image[1] if image else None, image[0] if image else None))
+               (account_id, chat_id, key(account_id, chat_id) if image else None, image[1] if image else None, image[0] if image else None))
+    return bool(image)
 
 
 def forget(db, gone):

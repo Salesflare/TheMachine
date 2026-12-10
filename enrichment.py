@@ -16,6 +16,7 @@ import datetime as dt
 import hashlib
 import http.client
 import ipaddress
+import itertools
 import json
 import os
 import re
@@ -1446,10 +1447,8 @@ def keep_photo(db, node_id, got, now):
 
 
 # WhatsApp pictures: asked through the owner's always-on WhatsApp mirror (`wacli sync --follow
-# --profile-picture-budget N`), which owns the session; this Machine's own WhatsApp reads stay read-only. Only people
-# already in the graph without a photo, whose WhatsApp address the Machine has seen in a chat, at most 50 asks a day (the
-# mirror keeps its own daily cap too). Each picture is saved once here. Someone who has none, or hides it from the owner,
-# is asked again after 30 days. Nothing is sent to them: no message, read receipt or presence.
+# --profile-picture-budget N`), which owns the session; this Machine's own WhatsApp reads stay read-only. People in the
+# graph without a photo and active groups share the same daily cap and retry rules. Each picture is saved once here.
 WHATSAPP_PHOTOS_PER_DAY = 50
 WHATSAPP_PAUSE_HOURS = 6  # the mirror couldn't answer (off, older, restarting): try again later, not every pass
 WHATSAPP_USER = re.compile(r'([0-9]{5,20})(?::[0-9]+)?@(s\.whatsapp\.net|lid)')
@@ -1483,7 +1482,7 @@ def whatsapp_addresses(db, wanted, accounts):
 
 
 def whatsapp_photos_step(connect, now, ask, accounts, limit=WHATSAPP_PHOTOS_PER_DAY, fetch=None):
-    """Asks the WhatsApp mirror for the pictures of people in the graph who have none (chat_photos_step)."""
+    """Asks the WhatsApp mirror for the missing pictures of people and groups (chat_photos_step)."""
     return chat_photos_step(connect, now, ask, accounts, WHATSAPP_CHAT, limit=limit, fetch=fetch)
 
 
@@ -1509,6 +1508,18 @@ PHOTO_ASKS_SQL = {
 WHATSAPP_CHAT = {'name': 'whatsapp', 'table': 'whatsapp_photo_asks', 'identifier': r'wa:[0-9]{5,20}', 'addresses': whatsapp_addresses}
 
 
+def whatsapp_group_targets(db, accounts, stamp, asked, retry):
+    """Recent groups without a saved photo, by account and JID. Use the photo key to keep the ask history separate."""
+    import chat_groups  # noqa: PLC0415 - the group cache uses the photo helpers here
+    for account in accounts:
+        have = {r[0] for r in db.execute('SELECT chat_id FROM chat_groups WHERE account_id=? AND photo_key IS NOT NULL', (account,))}
+        for jid in chat_groups.recent(db, account, 'whatsapp', stamp):
+            identifier = 'group:' + chat_groups.key(account, jid)
+            at, since = asked.get(identifier, ('', retry))
+            if jid not in have and at <= since:
+                yield identifier, (account, jid)
+
+
 def chat_photos_step(connect, now, ask, accounts, chat, limit=WHATSAPP_PHOTOS_PER_DAY, fetch=None):
     """Asks a chat app's mirror (WhatsApp, Telegram) for the pictures of people in the graph who have none, strongest
     first, within the day's budget. ask(account id, address) gives {'id', 'url'} or {'id', 'data': (bytes, type)},
@@ -1520,14 +1531,17 @@ def chat_photos_step(connect, now, ask, accounts, chat, limit=WHATSAPP_PHOTOS_PE
     if not accounts:
         return 0
     statements, paused_key = PHOTO_ASKS_SQL[chat['table']], chat['name'] + ':paused'
+    group_pause = 'whatsapp:groups:paused'
     stamp = dt.datetime.fromisoformat(now)
     today = stamp.astimezone(dt.timezone.utc).strftime('%Y-%m-%dT00:00:00')
     retry = (stamp - dt.timedelta(days=PHOTO_RETRY_DAYS)).isoformat()
     with connect() as db:
         db.execute(statements['create'])
         contact_tables(db)
-        paused = db.execute('SELECT ran_at FROM contact_photo_runs WHERE source=?', (paused_key,)).fetchone()
-        if paused and paused[0] > (stamp - dt.timedelta(hours=WHATSAPP_PAUSE_HOURS)).isoformat():
+        pause_since = (stamp - dt.timedelta(hours=WHATSAPP_PAUSE_HOURS)).isoformat()
+        paused = {r[0] for r in db.execute('SELECT source FROM contact_photo_runs WHERE source IN (?,?) AND ran_at>?',
+                                          (paused_key, group_pause, pause_since))}
+        if paused_key in paused:
             return 0
         left = limit - db.execute(statements['today'], (today,)).fetchone()[0]
         if left <= 0:
@@ -1552,20 +1566,28 @@ def chat_photos_step(connect, now, ask, accounts, chat, limit=WHATSAPP_PHOTOS_PE
                 continue
             wanted.append(identifier)
         addresses = chat['addresses'](db, set(wanted), accounts) if wanted else {}
+        targets = [(i, addresses[i]) for i in wanted if i in addresses][:left]
+        # An older WhatsApp follower can answer for people but not groups. A group refusal must not pause people.
+        if chat is WHATSAPP_CHAT and len(targets) < left and group_pause not in paused:
+            targets.extend(itertools.islice(whatsapp_group_targets(db, accounts, stamp, asked, retry), left - len(targets)))
     saved = 0
-    for identifier in [i for i in wanted if i in addresses][:left]:
-        account, address = addresses[identifier]
+    for identifier, (account, address) in targets:
+        group = identifier.startswith('group:')
         answer = ask(account, address)
         if answer is None:
             with connect() as db:
-                db.execute('INSERT INTO contact_photo_runs(source,ran_at) VALUES(?,?) ON CONFLICT(source) DO UPDATE SET ran_at=excluded.ran_at', (paused_key, now))
+                db.execute('INSERT INTO contact_photo_runs(source,ran_at) VALUES(?,?) ON CONFLICT(source) DO UPDATE SET ran_at=excluded.ran_at',
+                           (group_pause if group else paused_key, now))
             break
         if answer.get('pending'):
             continue
         got = answer.get('data') or (fetch(answer['url']) if answer.get('url') else None)
         with connect() as db:
             db.execute(statements['save'], (identifier, now, answer.get('id') or None))
-            if got and not db.execute('SELECT 1 FROM person_photos WHERE identifier=?', (identifier,)).fetchone():
+            if got and group:
+                import chat_groups  # noqa: PLC0415 - the group cache uses the photo helpers here
+                saved += chat_groups.save_picture(db, account, address, got)
+            elif got and not db.execute('SELECT 1 FROM person_photos WHERE identifier=?', (identifier,)).fetchone():
                 db.execute('INSERT INTO person_photos(identifier,key,type,data,saved_at) VALUES(?,?,?,?,?)',
                            (identifier, photo_key(identifier), got[1], got[0], now))
                 saved += 1
