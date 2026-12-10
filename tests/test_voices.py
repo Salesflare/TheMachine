@@ -16,6 +16,7 @@ from machine.store import outcomes  # noqa: E402
 import datetime as dt
 import embeddings
 import graph
+import i18n
 import locale_prefs
 import machine.app.preparation as machine_app_preparation
 import machine.cards as machine_cards
@@ -521,7 +522,7 @@ class Voices(unittest.TestCase):
             db.execute("UPDATE action_jobs SET status='cancelled'")
         with patch.object(locale_prefs, 'language', return_value='nl'):
             self.assertEqual(self.store.answered_elsewhere(), [self.chat_sid])
-        self.assertEqual(self.hint(self.chat_sid)['reason'], 'Beantwoord op WhatsApp')
+        self.assertEqual(self.hint(self.chat_sid)['reason'], i18n.t('Answered on WhatsApp', lang='nl'))
 
 
 class Learned(unittest.TestCase):

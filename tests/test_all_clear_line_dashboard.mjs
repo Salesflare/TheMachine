@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {catalogText} from './i18n-catalog.mjs';
 import {readFile,mkdir} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {dashboardPage} from './dashboard-page.mjs';
@@ -117,7 +118,8 @@ try{
  // Dutch.
  language='nl';check=done();
  [context,page]=await open();
- assert.ok(['Helemaal bij.','Alles rustig. Terug naar mijn dutje.','Schone lei. Tijd voor een dutje.'].includes(await line(page)),await line(page));
+ const nl=JSON.parse(cats.nl);
+ assert.ok(OK.map(key=>catalogText(nl,key)).includes(await line(page)),await line(page));
  await context.close();
  // Nothing connected yet (a new Machine): the line says so, never that a check found nothing, and Check now has
  // nothing to read; while a check runs it still says that. In every size and theme.

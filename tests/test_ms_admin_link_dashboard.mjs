@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {catalogText} from './i18n-catalog.mjs';
 import {readFile,mkdir} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {dashboardPage} from './dashboard-page.mjs';
@@ -109,9 +110,10 @@ try{
  page.on('pageerror',e=>errors.push(e.message));
  await page.goto(base+'/#connections=other');
  await page.locator('#connect-add [data-connect-signin="outlook"]').click();
- await page.getByText('Goedkeuring van je beheerder nodig? Stuur hem of haar deze link.').waitFor();
+ const nlCatalog=JSON.parse(nl);
+ await page.getByText(catalogText(nlCatalog,'Need your admin’s approval? Send them this link.')).waitFor();
  assert.equal(await hint(page).locator('a').innerText(),'themachine.computer/m365-admin-consent');
- await hint(page).getByRole('button',{name:'Link kopiëren'}).waitFor();
+ await hint(page).getByRole('button',{name:catalogText(nlCatalog,'Copy link')}).waitFor();
  await context.close();
  assert.deepEqual(errors,[]);
  console.log('ok');

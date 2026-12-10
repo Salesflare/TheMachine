@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {catalogText} from './i18n-catalog.mjs';
 import {readFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {dashboardPage} from './dashboard-page.mjs';
@@ -38,7 +39,8 @@ try{
  await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
  const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
  await page.goto('http://127.0.0.1:'+server.address().port);await page.locator('#task-c1').waitFor();
- await page.waitForFunction(()=>document.documentElement.lang==='nl'&&(document.querySelector('#open-settings')?.innerText||'').includes('Instellingen'));
+ const nl=JSON.parse(cats.nl),label=(key,...args)=>catalogText(nl,key,...args);
+ await page.waitForFunction(text=>document.documentElement.lang==='nl'&&(document.querySelector('#open-settings')?.innerText||'').includes(text),label('Settings'));
  const read=()=>page.evaluate(()=>({title:document.querySelector('#task-c1 h3').innerText.trim(),body:document.querySelector('#task-c1 .body').innerText.trim(),
   lead:document.querySelector('#task-c2 .lead-line')?.innerText.trim(),date:document.querySelector('#task-c1 .src-date')?.innerText.trim(),
   date2:document.querySelector('#task-c2 .src-date')?.innerText.trim(),
@@ -49,8 +51,8 @@ try{
  assert.equal(got.title,'Change project');
  assert.equal(got.body,'Change the intro.');
  assert.equal(got.lead,'Change the venue');
- assert.equal(got.hand,'Overdragen aan Codex');
- assert.equal(got.hole,'Overdragen aan Change the intro.');
+ assert.equal(got.hand,label('Hand to {}','Codex'));
+ assert.equal(got.hole,label('Hand to {}','Change the intro.'));
  assert.match(got.date,/^di 27 okt\.?$/);
  assert.match(got.date2,/^di 27 okt\.?$/);
  // English, en-BE: the date words follow the UI language, the region only the order

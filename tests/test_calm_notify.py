@@ -4,6 +4,7 @@ day, and summary only after AWAY_DAYS without a visit. Made-up data; every send 
 import tempfile, unittest
 from pathlib import Path
 from unittest.mock import patch
+import i18n
 import locale_prefs
 import notify
 from machine.delivery import deliver
@@ -199,8 +200,9 @@ class Summary(unittest.TestCase):
                                                      '1 meeting today, at 10:00.'])
         locale_prefs.configure({'language': 'nl'})
         nl = notify.compose(meeting, [], [], 'https://m.example/', **args)
-        self.assertEqual(nl['push']['title'], 'Goedemorgen Sam, 2 antwoorden staan klaar om te versturen')
-        self.assertEqual(nl['push']['body'], 'Send the reply to Robin\nSend the reply to Kai\n12 andere kunnen wachten, ongeveer 5 min werk.')
+        self.assertEqual(nl['push']['title'], i18n.t('Morning {}, {} replies are ready to send', 'Sam', 2, lang='nl'))
+        self.assertEqual(nl['push']['body'], 'Send the reply to Robin\nSend the reply to Kai\n'
+                         + i18n.t('{} more can wait, about {} min to clear.', 12, 5, lang='nl'))
 
 
 if __name__ == '__main__':

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {readFile,mkdir} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {dashboardPage} from './dashboard-page.mjs';
+import {catalogText,readCatalog} from './i18n-catalog.mjs';
 const {chromium}=await import('./browser.mjs');
 
 // Connections, Code, Codex (codex_signin.py): Codex signs in with its own device code, shown right in the form with
@@ -10,7 +11,8 @@ const {chromium}=await import('./browser.mjs');
 // (codex_signin, codex_signin_state). The tile says whether Codex is signed in. In Dutch every line reads Dutch.
 // SHOTS=<folder> saves screenshots.
 const dashboard=await dashboardPage();
-const cats={};for(const l of ['nl'])cats[l]=await readFile(new URL(`../i18n/${l}.json`,import.meta.url),'utf8');
+const nl=await readCatalog('nl');
+const dutch=key=>catalogText(nl,key);
 const MANAGE='https://app.example.org/setup';
 const DEVICE='https://auth.openai.com/codex/device';
 let hosted=true,lang='en',codex='signed_out',states={},posted=[],local=[],actions=[];
@@ -21,7 +23,7 @@ const server=createServer(async(req,res)=>{
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(url.pathname.startsWith('/brand/')){const f=url.pathname==='/brand/avatar.png'?'app-icon-192.png':url.pathname.slice(7);res.setHeader('Content-Type','image/png');
   try{res.end(await readFile(new URL('../brand/'+f.replace(/[^\w.-]/g,''),import.meta.url)))}catch{res.statusCode=404;res.end()}return}
- const cat=/^\/i18n\/(\w\w(?:-[A-Z]{2})?)\.json$/.exec(url.pathname);if(cat){res.end(cats[cat[1]]||'{}');return}
+ const cat=/^\/i18n\/(\w\w(?:-[A-Z]{2})?)\.json$/.exec(url.pathname);if(cat){res.end(JSON.stringify(cat[1]==='nl'?nl:{}));return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify({suggestions:[],promises:[],connectors:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],
   review_health:{},review_runs:[],locale:locale(),...(hosted?{manage_url:MANAGE}:{})}));return}
  if(url.pathname==='/_machine/connect'){let body='';for await(const b of req)body+=b;const form=Object.fromEntries(new URLSearchParams(body));posted.push(form);
@@ -117,16 +119,20 @@ try{
   await page.goto('about:blank');await page.goto(base+'/#connections=code');
   await page.waitForFunction(()=>document.documentElement.lang==='nl');
   const nlTile=box(page).locator('[data-codex-signin]');await nlTile.waitFor({timeout:10000});
-  await page.waitForFunction(()=>/Uitgelogd/.test(document.querySelector('[data-codex-signin]')?.innerText||''));
-  if(width>560)assert.match(await nlTile.innerText(),/Codeer-to-do's op je ChatGPT-abonnement/);
+  await nlTile.getByText(dutch('Signed out'),{exact:true}).waitFor();
+  if(width>560)assert.ok((await nlTile.innerText()).includes(dutch('Coding to-dos on your ChatGPT plan')));
   await nlTile.click();
-  await box(page).getByRole('button',{name:'Code ophalen'}).waitFor();
-  await box(page).getByText('Draag codeer-to-do\'s over aan Codex, op je ChatGPT-abonnement.',{exact:false}).waitFor();
+  await box(page).getByRole('button',{name:dutch('Get a code')}).waitFor();
+  await box(page).getByText(dutch('Hand coding to-dos to Codex, on your ChatGPT plan. OpenAI gives you a code to sign in with.')).waitFor();
   await shot(page,`codex-intro-nl-${tag}`);
   await page.goto('about:blank');await page.goto(base+'/#connect=codex/c_00000000000000ff');
-  await box(page).getByText('Vul deze code in bij OpenAI om in te loggen:').waitFor({timeout:10000});
-  await box(page).getByRole('link',{name:'OpenAI openen ↗'}).waitFor();
-  await box(page).getByText('Weigert OpenAI de code?').waitFor();
+  // Newer catalogs translate the template before the page sees the provider-specific English text.
+  const codePrompt='Enter this code at {} to sign in:';
+  const prompt=nl[codePrompt]===undefined?dutch('Enter this code at OpenAI to sign in:'):catalogText(nl,codePrompt,'OpenAI');
+  const link=catalogText(nl,'Open {}','OpenAI')+' ↗';
+  await box(page).getByText(prompt,{exact:true}).waitFor({timeout:10000});
+  await box(page).getByRole('link',{name:link,exact:true}).waitFor();
+  await box(page).getByText(dutch('OpenAI turns the code down?')).waitFor();
   await shot(page,`codex-code-nl-${tag}`);
   await context.close();
  }

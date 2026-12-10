@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {catalogText} from './i18n-catalog.mjs';
 import {readFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {dashboardPage} from './dashboard-page.mjs';
@@ -11,8 +12,12 @@ const {chromium}=await import('./browser.mjs');
 // longer languages, never three and a lonely one. SHOTS=<folder>: screenshots.
 const raw=await dashboardPage(),CSRF='c'.repeat(64),now=new Date().toISOString(),shots=process.env.SHOTS||'';
 const page_=()=>raw.replace('__CSRF__',CSRF).replaceAll('__UI_VERSION__','v1').replace('__BASE__','/').replace('__CACHE_SCOPE__','a1'.repeat(16));
-// The day's translations may not have these yet
-const cats={};for(const [l,x] of [['de','Später senden'],['fr','Envoyer plus tard']])cats[l]=JSON.stringify({...JSON.parse(await readFile(new URL(`../i18n/${l}.json`,import.meta.url),'utf8')),'Send later':x});
+// Keep the button widths that exercise the two-by-two layout fixed.
+const buttons=['Send now','Send later','Ask for changes','Discard'];
+const longLabels={de:['Jetzt senden','Später senden','Änderungen anfragen','Verwerfen'],
+ fr:['Envoyer maintenant','Envoyer plus tard','Demander des modifications','Supprimer']};
+const cats={};for(const [l,labels] of Object.entries(longLabels))cats[l]=JSON.stringify({
+ ...JSON.parse(await readFile(new URL(`../i18n/${l}.json`,import.meta.url),'utf8')),...Object.fromEntries(buttons.map((key,i)=>[key,labels[i]]))});
 const BRAND={'/brand/avatar.png':'app-icon-192.png','/brand/serif.woff2':'fonts/source-serif-4-latin.woff2','/brand/sans.woff2':'fonts/inter-latin.woff2'};  // the real width of the words
 const E='1'.repeat(16),T='5'.repeat(16),N='7'.repeat(16),rev=n=>n.repeat(12);
 const card=(id,title,x)=>({id,title,body:'Text.',status:'prepared',scope:'work',created_at:now,preparation_status:'done',event_ids:[1],...x});
@@ -104,7 +109,8 @@ try{
   await p.locator('#send-error',{hasText:'It can’t be scheduled now.'}).waitFor();await kept(p,0);assert.match(await p.locator('#send-rich-body').innerText(),/Later\./);await c.close();
 
   // The longer languages
-  for(const [l,said3] of [['de',['Jetzt senden','Später senden','Änderungen anfragen','Verwerfen']],['fr',['Envoyer maintenant','Envoyer plus tard','Demander des modifications','Supprimer']]]){reset();lang=l;
+  for(const l of ['de','fr']){reset();lang=l;
+   const cat=JSON.parse(cats[l]),said3=buttons.map(key=>catalogText(cat,key));
    const c=await b.newContext({viewport:{width,height},hasTouch:width<500,isMobile:width<500,locale:l,timezoneId:'UTC'});await c.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
    const p=await c.newPage();p.setDefaultTimeout(15000);p.on('pageerror',e=>errors.push(width+' '+l+': '+e.message));
    await p.goto(base);await ready(p);await p.waitForFunction(l=>document.documentElement.lang===l,l);await smart(p);await p.locator('#send-later',{hasText:said3[1]}).waitFor();await shot(p,'13-drafted-'+l);await fits(p,said3.slice(0,3),l+' as drafted');

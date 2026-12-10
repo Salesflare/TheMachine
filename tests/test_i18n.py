@@ -211,22 +211,26 @@ class ServerTextTest(unittest.TestCase):
 
     def test_t_translates_fills_and_falls_back_to_english(self):
         locale_prefs.configure({'language': 'nl'})
-        self.assertEqual(i18n.t('Language'), 'Taal')
-        self.assertEqual(i18n.t('Language', lang='fr'), 'Langue')
+        nl, fr = i18n.catalog('nl'), i18n.catalog('fr')
+        self.assertEqual(i18n.t('Language'), nl['Language'])
+        self.assertEqual(i18n.t('Language', lang='fr'), fr['Language'])
         self.assertEqual(i18n.t('Not in any catalog {}', 3), 'Not in any catalog 3')
-        self.assertEqual(i18n.t('Forgot {} saved sign-ins.', 1), '1 opgeslagen login vergeten.')
-        self.assertEqual(i18n.t('Forgot {} saved sign-ins.', 2), '2 opgeslagen logins vergeten.')
+        forgot = nl['Forgot {} saved sign-ins.']
+        self.assertEqual(i18n.t('Forgot {} saved sign-ins.', 1), i18n.fill(forgot['one'], [1]))
+        self.assertEqual(i18n.t('Forgot {} saved sign-ins.', 2), i18n.fill(forgot['other'], [2]))
         self.assertEqual(i18n.t('Forgot {} saved sign-ins.', 1, lang='en'), 'Forgot 1 saved sign-in.')
         self.assertEqual(i18n.fill('{1} then {0}', ['a', 'b']), 'b then a')
         self.assertEqual(i18n.plural_form('fr', 0), 'one')
         self.assertEqual(i18n.plural_form('pt-BR', 0), 'one')
         self.assertEqual(i18n.plural_form('it', 0), 'other')
-        self.assertEqual(i18n.t('{} meetings', 2, lang='pt-BR'), '2 reuniões')
-        self.assertEqual(i18n.t('{} meetings', 1, lang='it'), '1 riunione')
+        self.assertEqual(i18n.t('{} meetings', 2, lang='pt-BR'), i18n.fill(i18n.catalog('pt-BR')['{} meetings']['other'], [2]))
+        self.assertEqual(i18n.t('{} meetings', 1, lang='it'), i18n.fill(i18n.catalog('it')['{} meetings']['one'], [1]))
         # Russian counts one, few and many; Chinese, Japanese and Korean have one form for any number
         self.assertEqual([i18n.plural_form('ru', n) for n in (1, 21, 2, 4, 22, 5, 11, 12, 14, 0, 25, 111, 1.5)],
                          ['one', 'one', 'few', 'few', 'few', 'many', 'many', 'many', 'many', 'many', 'many', 'many', 'other'])
-        self.assertEqual([i18n.t('{} meetings', n, lang='ru') for n in (1, 3, 5)], ['1 встреча', '3 встречи', '5 встреч'])
+        ru = i18n.catalog('ru')['{} meetings']
+        self.assertEqual([i18n.t('{} meetings', n, lang='ru') for n in (1, 3, 5)],
+                         [i18n.fill(ru[form], [n]) for n, form in [(1, 'one'), (3, 'few'), (5, 'many')]])
         self.assertEqual({i18n.plural_form(lang, n) for lang in ('zh-CN', 'ja', 'ko') for n in (0, 1, 2)}, {'other'})
         self.assertEqual(i18n.t('{} meetings', 1, lang='ja'), i18n.t('{} meetings', 2, lang='ja').replace('2', '1'))
         self.assertEqual(i18n.language_name('zh-CN'), 'Simplified Chinese')
@@ -239,11 +243,13 @@ class ServerTextTest(unittest.TestCase):
         locale_prefs.configure({'language': 'nl'})
         out = notify.compose([{'at': '2026-10-27T09:00', 'title': 'Standup', 'guests': []}], [{'title': 'A'}], [{'title': 'B'}, {'title': 'C'}],
                              name='Robin', total=14)
-        self.assertEqual(out['subject'], 'Goedemorgen Robin, 1 voor vandaag')
+        subject = i18n.t('Morning {}, {} due today', 'Robin', 1, lang='nl')
+        waiting = i18n.t('{} more can wait, about {} min to clear.', 13, 7, lang='nl')
+        meeting = i18n.t('{} meetings today, the first at {}.', 1, '09:00', lang='nl')
         # "1 due today" lists that one: the rest can wait, the meetings come after
-        self.assertEqual(out['text'], 'Goedemorgen Robin, 1 voor vandaag\n\n• A\n\n'
-                                      '13 andere kunnen wachten, ongeveer 7 min werk.\n\n1 afspraak vandaag, om 09:00.')
-        self.assertEqual(out['push']['body'], 'A\n13 andere kunnen wachten, ongeveer 7 min werk.\n1 afspraak vandaag, om 09:00.')
+        self.assertEqual(out['subject'], subject)
+        self.assertEqual(out['text'], '\n\n'.join([subject, '• A', waiting, meeting]))
+        self.assertEqual(out['push']['body'], '\n'.join(['A', waiting, meeting]))
         locale_prefs.configure({})
         self.assertEqual(notify.compose([], [{'title': 'A'}], [])['subject'], 'Good morning, 1 due today')
 

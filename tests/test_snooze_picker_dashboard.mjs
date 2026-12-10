@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {catalogText} from './i18n-catalog.mjs';
 import {mkdir,readFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {dashboardPage} from './dashboard-page.mjs';
@@ -81,7 +82,8 @@ try{
  lang='nl';{const {context,page}=await open({width:390,height:844});
   await page.locator('html[lang="nl"]').waitFor({state:'attached'});
   await page.evaluate(id=>openSnooze(id),A);await page.locator('#snooze-dialog [data-snooze]').last().click();
-  assert.equal(await said(page),'Gesnoozed tot donderdag 08:00. Ik stuur je een melding.');
+  const nlCatalog=JSON.parse(nl);
+  assert.equal(await said(page),catalogText(nlCatalog,'Snoozed until {}.','donderdag 08:00')+' '+catalogText(nlCatalog,'I’ll send you a notification.'));
   if(shots)await page.screenshot({path:`${shots}/toast-390-nl.png`,animations:'disabled'});
   await context.close()}
  assert.deepEqual(errors,[]);
