@@ -200,8 +200,8 @@ The full list, computed from the code: `python3 tests/test_architecture.py --own
     with its box, older ones as it's scrolled, from `dashboard/events-reply-context.js`; the box as a chat app's or a
     mail app's from `dashboard/events-reply-box.js`; ⋮ with Open in its app and Send later and an
     from `dashboard/events-reply-more.js`; an email's head from `dashboard/events-reply-mail.js`; its thread as Gmail's
-    (the subject over message cards, a long one folded, "N earlier messages", unread ones open, files as cards, a bar of
-    Reply, Reply all and Forward) and its compose (From with each mailbox's signature, `message_reply_from`; the reply
+    (the subject over a flat list of messages, the newest open, a long run folded, "N earlier messages", unread ones open,
+    files as cards, Reply, Reply all and Forward after the last) and its compose (a named Send at the bottom left; From with each mailbox's signature, `message_reply_from`; the reply
     mode at To's start; Bcc and the subject behind the chevron; Back keeping a draft, Discard draft) from
     `dashboard/events-reply-gmail.js`; the head (photo or initials with the channel's mark,
     `pic`: `message_view.event_photos`, also the Inbox rows'; a group's own initials, `group`: `message_view.in_group`), a chat's pill with a small Draft it for me, a message that can be answered opened

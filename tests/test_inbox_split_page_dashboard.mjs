@@ -235,14 +235,18 @@ try{
      open:near.filter(x=>x.open).map(x=>x.querySelector('.reply-gist').textContent.split('.')[0]),
      last:[last.querySelector('.mg-top>.person-pic').checkVisibility(),/ago$/.test(last.querySelector('.mg-ago').textContent),/^to \S/.test(last.querySelector('.mg-to').textContent),[...last.querySelectorAll('.mg-top>.mg-ico')].map(x=>x.ariaLabel)],
      files:[...last.querySelectorAll('.mg-file')].map(x=>[x.querySelector('.mg-fname>span').textContent,!!x.querySelector('img'),x.querySelector('a[download]')?.getAttribute('download')]),
-     bar:[[...bar.querySelectorAll('button')].map(x=>x.textContent),getComputedStyle(bar).position]}});
+     newest:[last.matches('details')?last.open:true,last.querySelector('.email-text').checkVisibility()],
+     flat:near.concat(last).every(x=>{const c=getComputedStyle(x),m=getComputedStyle(x.querySelector('.mg-top'),'::before');return c.borderLeftWidth==='0px'&&c.borderTopWidth==='1px'&&c.backgroundColor==='rgba(0, 0, 0, 0)'&&(m.content==='none'||m.content==='normal')}),
+     bar:[[...bar.querySelectorAll('button')].map(x=>x.textContent),getComputedStyle(bar).position,Math.round(r(bar).top-r(last).bottom)]}});
    assert.equal(g.subject,'The booth quote for the spring fair, the load-in times and who brings the banner',`${why}: the subject without its Re:`);
    assert.ok(g.size>=22&&(!phone||g.lines>=2)&&!g.cut,`${why}: the subject large, whole and wrapping ${JSON.stringify(g)}`);
    assert.ok(g.folded,`${why}: an older one folded to its photo, name, day and a line`);
    assert.deepEqual(g.open,['30'],`${why}: the unread one open, the rest folded`);
    assert.deepEqual(g.last,[true,true,true,['Reply','More options']],`${why}: the newest's photo, how long ago, who it went to, its Reply and ⋮`);
    assert.deepEqual(g.files,[['Booth layout.png',true,'Booth layout.png'],['Quote for the spring fair.pdf',false,'Quote for the spring fair.pdf']],`${why}: its files as cards`);
-   assert.deepEqual(g.bar,[['Reply','Reply all','Forward'],'sticky'],`${why}: the bar at the bottom`);
+   assert.deepEqual(g.newest,[true,true],`${why}: the newest open, its words shown`);
+   assert.ok(g.flat,`${why}: a flat list, a thin line between messages, no card or chevron`);
+   assert.deepEqual(g.bar,[['Reply','Reply all','Forward'],'static',0],`${why}: the bar right after the last message, in the flow`);
    // "to …" opens From, To and Date; its ⋮ Reply all and Forward
    const to=win.locator('#send-thread .reply-last .mg-to');await to.click();
    assert.deepEqual([await to.getAttribute('aria-expanded'),...await win.locator('#send-thread .reply-last .mg-meta dt').allInnerTexts()].filter(x=>x!=='Cc'),['true','From','To','Date'],`${why}: the details`);
@@ -255,16 +259,26 @@ try{
    await page.waitForFunction(()=>!document.getAnimations().some(a=>a.playState==='running'));
    const c=await win.evaluate(d=>{const r=e=>e?.checkVisibility({visibilityProperty:true})?Math.round(e.getBoundingClientRect().left):null,q=s=>d.querySelector(s),D=d.getBoundingClientRect(),t=q('.mg-tools').getBoundingClientRect();
     return {thread:q('#send-thread').checkVisibility(),focus:document.activeElement?.id,back:q('.snooze-heading>button:last-child').ariaLabel,
-     order:['.snooze-heading>button:last-child','.snooze-heading .reply-clip','.snooze-heading .reply-go','.reply-kebab'].map(s=>r(q(s))),title:r(q('#send-title')),
+     order:['.snooze-heading>button:last-child','.snooze-heading .reply-clip','.reply-kebab'].map(s=>r(q(s))),title:r(q('#send-title')),
+     send:[d.querySelectorAll('.reply-go').length,q('.snooze-heading .reply-go')==null,q('.mg-tools .reply-go')?.textContent,q('.mg-tools').firstElementChild===q('.mg-tools .reply-go')],
+     rules:[...d.querySelectorAll('.snooze-heading,#send-head,.send-top,.send-top>*')].filter(e=>e.checkVisibility()&&e.getBoundingClientRect().height).flatMap(e=>{const c=getComputedStyle(e),b=e.getBoundingClientRect(),f=q('[data-from]').getBoundingClientRect();return [[c.borderBottomWidth,b.bottom],[c.borderTopWidth,b.top]].filter(([w,y])=>w!=='0px'&&y<=f.top+1).map(([,y])=>Math.round(y))}),
      rows:[q('.mg-mode')?.closest('[data-f]')?.dataset.f,d.querySelectorAll('[data-all]').length,d.querySelectorAll('[data-f=bcc]').length,q('#send-subject-label').checkVisibility()],
      from:[...d.querySelectorAll('[data-from] option')].map(o=>o.textContent),sig:q('.reply-sig').innerText,
      tools:[!!q('.mg-tools .mail-tools'),Math.round(Math.min(D.bottom,innerHeight)-t.bottom)],whole:[D.left,D.top,Math.round(D.width),Math.round(D.height)]}});
    assert.ok(!c.thread&&c.focus==='send-rich-body'&&c.back==='Back',`${why}: the compose alone, the cursor in it ${JSON.stringify(c)}`);
-   assert.ok(c.order.every(x=>x!=null)&&c.order.every((x,i)=>!i||x>c.order[i-1])&&c.title==null,`${why}: Back, paperclip, Send, ⋮ on top ${JSON.stringify(c)}`);
+   assert.ok(c.order.every(x=>x!=null)&&c.order.every((x,i)=>!i||x>c.order[i-1])&&c.title==null,`${why}: Back, paperclip, ⋮ on top ${JSON.stringify(c)}`);
+   assert.ok(c.order[2]-c.order[1]<=(phone?84:44),`${why}: the paperclip beside ⋮ (a phone's camera between) ${JSON.stringify(c.order)}`);
+   assert.deepEqual(c.send,[1,true,'Send',true],`${why}: one Send, named, at the start of the bottom bar`);
+   assert.ok(c.rules.length<=1,`${why}: one line between the top and From ${JSON.stringify(c.rules)}`);
    assert.deepEqual(c.rows,['to',0,0,false],`${why}: the mode at To's start, no select, Bcc and the subject folded`);
    assert.deepEqual([c.from,c.sig],[[data.reply[rows[mail].id].from,'me@home.example'],'Booth team\nNorth fair'],`${why}: From two mailboxes, the first's signature`);
    assert.ok(c.tools[0]&&c.tools[1]>=0&&c.tools[1]<=24,`${why}: the toolbar at the bottom ${JSON.stringify(c)}`);
-   if(phone)assert.deepEqual(c.whole,[0,0,width,height],`${why}: a phone's whole screen`);
+   if(phone){assert.deepEqual(c.whole,[0,0,width,height],`${why}: a phone's whole screen`);
+    // the keyboard up (the page's viewport resizes its content to what's left): Send and the toolbar just over it
+    await page.setViewportSize({width,height:420});await page.waitForFunction(()=>innerHeight===420);await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+    const k=await win.evaluate(d=>{const b=d.querySelector('.mg-tools').getBoundingClientRect(),s=d.querySelector('.mg-send');return [Math.round(innerHeight-b.bottom),s.checkVisibility()&&s.getBoundingClientRect().bottom<=innerHeight]});
+    assert.ok(k[0]>=0&&k[0]<=24&&k[1],`${why}: Send and the toolbar over the keyboard ${JSON.stringify(k)}`);
+    await page.setViewportSize({width,height});await page.waitForFunction(h=>innerHeight===h,height)}
    await win.locator('[data-from]').selectOption('1');assert.equal(await win.locator('.reply-sig').innerText(),'Sent from home',`${why}: the other mailbox's signature`);
    await win.locator('[data-from]').selectOption('0');
    const chips=f=>win.locator(`[data-f="${f}"] .mg-chip>:first-child`).allInnerTexts();
@@ -450,7 +464,8 @@ try{
   // folded as Gmail's: the first, "N earlier messages", the last two, the newest open
   assert.equal(await win.locator('#send-thread .reply-near').count(),3);
   const folded=+(await win.locator('#send-thread .reply-fold').innerText()).match(/^(\d+) earlier messages$/)?.[1];assert.ok(folded>20,'the ones between folded');
-  await newestTop('a long email thread');await shot('page-email-folded');
+  await newestTop('a long email thread');await shot('page-email');
+  if(shots){const y=await win.evaluate(d=>[d.scrollTop,d.scrollTop=0][0]);await shot('page-email-top');await win.evaluate((d,y)=>d.scrollTop=y,y)}  // the folded rows over it
   // its people and its senders open their Graph page; Back: the thread again, as it opened
   {const ci=await info('email',EMAIL_INFO),done=ci.locator('.ci-part:has(.ci-todo) [data-ci-more]'),all=ci.locator('.ci-part:has(.ci-ico) [data-ci-more]');
    assert.deepEqual([await done.textContent(),await all.textContent()],['Show done (1)','See all']);await done.click();
@@ -481,7 +496,7 @@ try{
   await win.locator('#send-thread .reply-fold').click();await still('the folded ones opened');
   assert.equal(await win.locator('#send-thread .reply-near').count(),folded+3);assert.equal(await win.locator('#send-thread .reply-fold').count(),0);
   assert.ok(await win.evaluate(d=>{const s=[d,...d.querySelectorAll('*')].find(x=>x.scrollHeight>x.clientHeight+40&&/auto|scroll/.test(getComputedStyle(x).overflowY));return !!s}),'the thread scrolls in its pane');
-  await shot('page-email');
+  await shot('page-email-unfolded');
   await gmail('an Inbox email');
   await win.locator('#send-thread [data-reply]').last().click();await win.locator('.mail-more').waitFor();await still('the email reply box');await audit('inbox email');
   await tap(li,'a long chat');await tap(wa,'back to the short chat');await tap(mail,'the email again');await tap(0,'the top one');

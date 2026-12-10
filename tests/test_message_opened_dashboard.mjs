@@ -136,7 +136,7 @@ try{
   assert.equal(await win.locator('#send-thread .mg-subject').textContent(),'Booth for the spring fair');assert.equal(await win.locator('#send-subject').inputValue(),'Re: Booth for the spring fair');
   assert.match(await win.locator('#send-head').innerText(),/Avery Stone/);assert.equal((await rich.innerText()).trim(),'');await shot('reply-window');
   await win.locator('#send-draft').click();await page.waitForFunction(()=>/lighting/.test(document.querySelector('#send-rich [contenteditable]').innerText));await shot('reply-drafted');
-  await win.locator('.snooze-heading .reply-go').click();await page.waitForFunction(()=>!document.querySelector('#send-dialog').open);  // a mail app's Send, in the head
+  await win.locator('.mg-tools .mg-send').click();await page.waitForFunction(()=>!document.querySelector('#send-dialog').open);  // a mail app's Send, at the bottom left
   assert.deepEqual(replied.map(x=>x.action),['message_reply','message_reply','message_reply_send','confirm_action']);
   assert.deepEqual([replied[2].args.event,replied[2].args.subject],[last(data.mail.query),'Re: Booth for the spring fair']);assert.match(replied[2].args.body,/lighting/);
   assert.equal(replied[3].args.suggestion_id,'b2'.repeat(8));assert.equal(replied[3].args.revision,'r1');

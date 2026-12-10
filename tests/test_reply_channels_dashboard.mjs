@@ -139,7 +139,7 @@ try{
    assert.ok(await page.evaluate(h=>{const p=document.querySelector('#send-rich:not([hidden]) #send-rich-body');return p?p.dataset.hint==='Compose email'&&p.classList.contains('reply-blank')&&getComputedStyle(p,'::before').content==='"Compose email"'&&p.getAttribute('aria-labelledby')==='send-rich-label'
     :document.querySelector('#send-body').placeholder===h&&document.querySelector('#send-body').getAttribute('aria-label')==='Message'},hint),`${r.kind}: its words in the box`);
    assert.ok(await win.locator('#send-confirm').isHidden(),'Send is the window\'s own');
-   assert.ok(await win.locator('.reply-go').isVisible(),`${r.kind}: Send in the head for an email, beside a chat's pill from the start`);
+   assert.ok(await win.locator('.reply-go').isVisible(),`${r.kind}: Send at the bottom left for an email, beside a chat's pill from the start`);
    await page.waitForFunction(()=>!document.getAnimations().some(a=>a.playState==='running'));  // (a phone's slides in)
    assert.deepEqual(await page.evaluate(()=>{const d=document.querySelector('#send-dialog'),D=d.getBoundingClientRect(),out=[...d.querySelectorAll('.snooze-heading *,.reply-go,.reply-pill,.convo-say,.convo-t,#send-thread .reply-acts button')].filter(e=>e.checkVisibility()&&e.getBoundingClientRect().right>Math.min(D.right,innerWidth)+1).map(e=>e.className||e.tagName);
     return [d.scrollWidth<=d.clientWidth+1,document.documentElement.scrollWidth<=innerWidth,out]}),[true,true,[]],`${r.kind}: nothing wider than the screen at ${width}`);
@@ -241,7 +241,7 @@ try{
    await shut('#send-dialog')}
   // an email's window is a mail app's reply: From, To and Cc as chips (Reply all, pressed under the thread), a page typed
   // in at its top with the signature under it, the thread quoted under that behind •••, newest first, each older one
-  // inside the next, the page and the thread scrolling as one; Send in the head sends the recipients shown
+  // inside the next, the page and the thread scrolling as one; Send sends the recipients shown
   {const r=rows.find(x=>x.channel==='email');await list.nth(rows.indexOf(r)).locator('[data-ib-reply]').click();await opened(r,'the Inbox');
    const chips=f=>win.locator(`[data-f="${f}"] .to-chip`).allInnerTexts().then(x=>x.map(y=>y.replace(/×$/,'').trim()));
    // the reply mode an icon at To's start (Reply, Reply all, Forward), never a select
@@ -271,7 +271,7 @@ try{
     assert.deepEqual(await visible(),['Conversation info','Open in Gmail ↗','Send later','Discard draft']);await shot('email-send-menu');
     await page.keyboard.press('Escape');assert.ok(await win.locator('.reply-menu[role=menu]').isHidden()&&await win.evaluate(d=>d.open),'Escape closes the menu only')}
    await shot('email-quoted');
-   sends=[];await win.locator('.snooze-heading .reply-go').click();await page.waitForFunction(()=>/Held in this test/.test(document.querySelector('#send-error').textContent));
+   sends=[];await win.locator('.mg-tools .mg-send').click();await page.waitForFunction(()=>/Held in this test/.test(document.querySelector('#send-error').textContent));
    assert.deepEqual([sends[0].to,sends[0].cc,sends[0].bcc,/Thanks/.test(sends[0].body)],[['Mila Under <mila@north.example>'],['Theo Park <theo@north.example>'],['ops@acme.example'],true],'it sends to the chips shown');
    // closed unsent, it is kept: Reply there again brings it back
    await shut('#send-dialog');await page.waitForFunction(()=>!document.querySelector('#send-dialog').classList.contains('reply-mail'));
@@ -316,23 +316,23 @@ try{
    await win.locator('#send-thread .reply-acts [data-fwd]').waitFor();
    assert.deepEqual(await win.locator('#send-thread .reply-acts button').allInnerTexts(),['Reply','Reply all','Forward']);
    await shot('thread-forward');let open;fwdGate=new Promise(ok=>open=ok);await win.locator('[data-fwd]').click();
-   const off=()=>page.evaluate(()=>['.snooze-heading .reply-go','#send-confirm','#send-later'].map(s=>document.querySelector(s).disabled));
+   const off=()=>page.evaluate(()=>['.mg-tools .mg-send','#send-confirm','#send-later'].map(s=>document.querySelector(s).disabled));
    await page.waitForFunction(()=>document.querySelector('#send-subject').value.startsWith('Fwd: '));
    assert.deepEqual(await off(),[true,true,true],'Send and Send later wait for the email and its files');
    open();fwdGate=null;await win.locator('.reply-tray .chat-att',{hasText:'Pilot plan.pdf'}).waitFor();assert.deepEqual(await off(),[false,false,false]);
    const chips=f=>win.locator(`[data-f="${f}"] .to-chip`).count();
    assert.deepEqual([await chips('to'),await chips('cc'),await win.locator('[data-all]').count()],[0,0,0],'To empty, no Reply all');
    assert.equal(await win.locator('#send-subject').inputValue(),'Fwd: '+rep.subject.replace(/^(?:re|fwd?):\s*/i,''));
-   assert.ok(await win.locator('.snooze-heading .reply-clip').isVisible(),'the paperclip in the top bar, beside Send');
+   assert.ok(await win.locator('.snooze-heading .reply-clip').isVisible(),'the paperclip in the top bar, beside ⋮');
    assert.equal(await page.evaluate(()=>document.activeElement?.closest('[data-f]')?.dataset.f),'to','who it goes to, first');
    await page.keyboard.type('kim@north.example');await page.keyboard.press('Enter');
    await win.locator('#send-rich-body').click();await page.keyboard.type('FYI');
    assert.ok(await win.locator('[data-f="cc"]').isHidden(),'Cc and Bcc folded');await win.locator('.mail-more').click();
    assert.equal(await ctx.locator('.reply-fwd').innerText(),'---------- Forwarded message ---------\nFrom: Sam Lee <sam@client.example>\nDate: Tue, Dec 8, 2026 at 14:00\nSubject: Booth quote\n\nSent it this morning.','under ••• the email as it goes (the server\'s quote)');
    assert.ok(await page.locator('#send-fine').isHidden(),'all of it goes');await shot('forward-email');
-   sends=[];await win.locator('.snooze-heading .reply-go').click();await page.waitForFunction(()=>/Held in this test/.test(document.querySelector('#send-error').textContent));
+   sends=[];await win.locator('.mg-tools .mg-send').click();await page.waitForFunction(()=>/Held in this test/.test(document.querySelector('#send-error').textContent));
    assert.deepEqual([sends[0].forward,sends[0].to,sends[0].cc,sends[0].keep,sends[0].drop,sends[0].subject.startsWith('Fwd: ')],[true,['kim@north.example'],[],['p1'],undefined,true],'a forward to who the window names, with the files shown');
-   await win.locator('.reply-tray .chat-att-x').click();sends=[];await win.locator('.snooze-heading .reply-go').click();
+   await win.locator('.reply-tray .chat-att-x').click();sends=[];await win.locator('.mg-tools .mg-send').click();
    await page.waitForFunction(()=>/Held in this test/.test(document.querySelector('#send-error').textContent));
    assert.deepEqual(sends[0].keep,[],'a file taken out stays behind');
    await shut('#send-dialog');assert.ok(!await page.evaluate(()=>document.querySelector('#send-later').disabled));

@@ -55,11 +55,13 @@ function gmThread(d,s,box,undo,on){const rich=$('#send-rich-body'),list=make('di
  d.classList.add('mail-read');$('#send-dialog .send-top').before(list);undo.push(()=>list.remove());draw();
  const ro=new ResizeObserver(()=>fit&&d.classList.contains('mail-read')&&fit());for(const c of d.children)ro.observe(c);undo.push(()=>ro.disconnect());
  for(const e of['wheel','keydown','pointerdown'])on(d,e,()=>fit=0);
- // the compose: the toolbar at the bottom, the paperclip in the top bar beside Send, Back (x) back to the thread
+ // the compose: Send and the toolbar at the bottom, the paperclip in the top bar beside ⋮, Back (x) back to the thread
  // (found by what they are: their classes are their own parts', events-reply-attach.js and events-reply-chat.js)
  const tools=$('#send-rich .mail-tools'),bar=make('div',{class:'mg-tools'}),[clip,cam]=['Attach a file','Take a photo'].map(k=>[...tools.children].find(b=>b.title===t(k))),x=d.querySelector('.snooze-heading>button:last-child'),was=x.ariaLabel,
   kb=d.querySelector('.snooze-heading [aria-haspopup=menu]'),menu=d.querySelector('[role=menu]'),drop=make('button',{type:'button',role:'menuitem',hidden:''},t('Discard draft'));
- bar.append(tools);d.append(bar);if(clip&&kb)kb.previousElementSibling.before(clip,...cam?[cam]:[]);menu?.append(drop);  // before Send (a phone's camera beside the paperclip)
+ // Send, named, at the start of the bottom bar (Gmail's); the paperclip (a phone's camera beside it) in the top bar before ⋮
+ const send=kb?.previousElementSibling;if(send?.ariaLabel===t('Send')){send.classList.add('mg-send');send.append(make('span',{},t('Send')));bar.append(send)}
+ bar.append(tools);d.append(bar);if(clip&&kb)kb.before(clip,...cam?[cam]:[]);menu?.append(drop);
  undo.push(()=>{$('#send-rich-link').before(tools);bar.remove();drop.remove();document.querySelector('.mg-menu')?.remove()});
  const compose=m=>{d.classList.remove('mail-read');if(m!=null)s.mode?.(m);fit=0;drop.hidden=false;x.ariaLabel=t('Back');d.scrollTop=0;if(m!=='fwd')rich.focus({preventScroll:true})},  // a forward's cursor in To (gmBox)
   back=()=>{d.classList.add('mail-read');drop.hidden=true;x.ariaLabel=was;draw(1);d.scrollTop=d.scrollHeight},
