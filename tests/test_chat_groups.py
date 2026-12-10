@@ -25,6 +25,7 @@ import backup
 import forgotten_people
 import machine.main as machine_main
 import moving
+import signal_store
 import telegram_mirror as tm
 import telegram_store as ts
 from machine.app import graph_actions
@@ -631,6 +632,25 @@ class DeletePermanently(unittest.TestCase):
         self.assertEqual(result['held'].get('telegram'), 1)
         self.assertTrue([line for line in result['reconnect'] if line.startswith('tg2: Telegram kept your own chats store')])
         self.assertTrue(str(mine / (ts.DB_NAME + '.from-export')) in result['restored'])
+
+    def test_an_import_holds_only_the_signal_sends_it_wrote(self):
+        def queue(folder, send):
+            with contextlib.closing(signal_store.connect(folder)) as db, db:
+                db.execute("INSERT INTO signal_outbox(id,op,chat_id,created_at) VALUES(?,'send','90',?)", (send, NOW))
+            with contextlib.closing(sqlite3.connect(folder / signal_store.DB_NAME)) as db:
+                db.execute('PRAGMA journal_mode=DELETE')
+        queue(self.data / 'sig', 's1')
+        out = self.tmp / 'out'
+        archive, _ = moving.export(self.config_path, out, passphrase='a synthetic passphrase for tests', keys=True,
+                                   workspace=self.space, openclaw_home=self.claw, source='local')
+        new = out / 'new'
+        queue(new / 'data/sig-mine', 's9')  # a store of this computer's own the export doesn't have
+        result = moving.import_(archive, new / 'data/config.json', passphrase='a synthetic passphrase for tests',
+                                workspace=new / 'workspace', openclaw_home=new / 'openclaw')
+        for folder, want in (('sig', [('s1', 'held')]), ('sig-mine', [('s9', 'queued')])):
+            with contextlib.closing(sqlite3.connect(new / 'data' / folder / signal_store.DB_NAME)) as db:
+                self.assertEqual(db.execute('SELECT id,status FROM signal_outbox').fetchall(), want, folder)
+        self.assertEqual(result['held'].get('sends'), 1)
 
     def test_an_export_after_the_deletion_carries_no_trace_of_them_in_any_member_list(self):
         graph_actions.delete_person_everywhere(self.store, self.config, self.ivy, workspace=self.space)

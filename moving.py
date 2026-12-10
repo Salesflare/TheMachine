@@ -861,8 +861,8 @@ def _check(unpacked, manifest):
 
 def _hold(config, manifest, data, now, restored=()):
     """What waited to go out stays waiting for the owner (machine/export/hold.py). {what: count}. Telegram: every
-    mirror database this import wrote (`restored`, where each file went; telegram_store.is_mirror_db), never one of
-    this computer's own that it left in place."""
+    mirror database this import wrote (`restored`, where each file went; telegram_store.is_mirror_db), and Signal
+    every store it wrote, never one of this computer's own that it left in place."""
     held = {}
     main = Path(config.get('database') or data / 'events.sqlite').expanduser()
     since = manifest.get('created_at') or now.isoformat(timespec='seconds')
@@ -876,7 +876,9 @@ def _hold(config, manifest, data, now, restored=()):
             count = moved.hold_telegram(db, now.isoformat(timespec='seconds'))
         if count:
             held['telegram'] = held.get('telegram', 0) + count
-    for path in data.rglob('signal.sqlite'):  # Signal sends count with the others
+    import signal_store  # noqa: PLC0415
+    names = (signal_store.DB_NAME, signal_store.DB_NAME + '.from-export')
+    for path in sorted({p.resolve() for p in map(Path, restored) if p.name in names and p.is_file()}):  # Signal sends count with the others
         with closing(sqlite3.connect(path, timeout=30)) as db, db:
             held['sends'] = held.get('sends', 0) + moved.hold_signal(db, now.isoformat(timespec='seconds'))
     return held
