@@ -47,7 +47,7 @@ from machine.export import home as elsewhere
 from machine.export import inventory
 
 
-FORMAT = 2  # 2: parts with counts and checksums, what was not exported, OpenClaw's conversations
+FORMAT = 3  # 2: parts with counts and checksums, what was not exported, OpenClaw's conversations; 3: chat mirrors' mirror_keys
 APP = Path(__file__).resolve().parent
 PASSPHRASE_ENV = 'THE_MACHINE_EXPORT_PASSPHRASE'
 MIN_PASSPHRASE = 10
@@ -1045,6 +1045,38 @@ def _staged_key(folder, config):
     return new if live is None else None
 
 
+def _left_out_mirrors(unpacked, config):
+    """An export without mirror_keys (one made before them): its chat mirrors are sealed with the old Machine's key,
+    which it doesn't carry. Each one the key going live can't open is left out of the unpacked copy, so everything
+    else is still imported. Returns a note for each."""
+    database = config.get('database') and Path(config['database']).expanduser()
+    try:
+        live = message_seal.load_key(database) if database else None
+    except (message_seal.SealError, OSError):
+        live = None
+    notes = []
+    for root in MIRROR_ROOTS:
+        for path in sorted((unpacked / root).rglob('*')) if (unpacked / root).is_dir() else []:
+            module = path.is_file() and chat_mirrors.store_of(path)
+            if not module:
+                continue
+            folder = chat_mirrors.key_folder(path.relative_to(unpacked).as_posix())
+            own = unpacked / 'secrets' / folder / module.OWN_KEY
+            raw = live or (bytes.fromhex(own.read_text().strip()) if own.is_file() and not message_seal.wanted(config) else None)
+            sealer = raw and message_seal.Sealer(module.derive(raw))
+            files = [unpacked / place / name for place in (folder, f'secrets/{folder}') for name in module.SEALED_FILES]
+            files = [f for f in files if f.is_file()]
+            if sealer and chat_mirrors.opens(path, module, sealer) and all(chat_mirrors.opens(f, None, sealer) for f in files):
+                continue
+            for gone in [path, *files]:
+                portable.shred(gone)
+            name = module.SERVICE.capitalize()
+            notes.append(f'the chats from {name} were left out: this export is older and can\'t be opened with this '
+                         f'Machine\'s key. Everything else was imported. To bring the {name} chat history along, make a '
+                         f'new export on the old Machine if you still have it, then connect {name} again')
+    return notes
+
+
 def _mirror_places(config, original_config, manifest, unpacked, data, space):
     """Each chat mirror account pointed at where its store's database goes, from its entry in the export, the one
     place the conflict check (_mirror_conflicts) and the publish put it too: a workspace inside the data folder
@@ -1214,12 +1246,14 @@ def _import(archive_path, config_path, passphrase=None, workspace=None, openclaw
         _mirror_places(config, original_config, manifest, unpacked, data, _workspace(workspace))
         _mirror_conflicts(unpacked, workspace)
         # Sealed with this Machine's key and their sends held while still unpacked: no mirror is ever in place half done.
-        keys, key, fresh = manifest.get('mirror_keys') if mirror_keys is None else mirror_keys, None, False
+        keys, key, fresh, left_out = manifest.get('mirror_keys') if mirror_keys is None else mirror_keys, None, False, []
         if staged and (Path(staged) / 'mirrors.json').is_file():  # sealed at the upload already
             new = _staged_key(staged, config)
             fresh, key = bool(new), new
         elif keys:
             key, fresh = _destination_key(config)
+        else:  # an older export: no keys for its mirrors
+            left_out = _left_out_mirrors(unpacked, config)
         held, _ = _settle_mirrors(unpacked, keys, key, now)
         before = temp / 'before'
         if 'aside' not in placed:  # no restore around it to take back what it put in place: it does so itself
@@ -1243,8 +1277,10 @@ def _import(archive_path, config_path, passphrase=None, workspace=None, openclaw
         try:
             if fresh:  # after the copy it is taken back from
                 _install_key(config, key)
-            return _publish(unpacked, manifest, config, config_path, data, hosted_here, workspace, openclaw_home, home_dir,
+            done = _publish(unpacked, manifest, config, config_path, data, hosted_here, workspace, openclaw_home, home_dir,
                             now, placed, held)
+            done['notes'] += left_out
+            return done
         except BaseException:
             if own:
                 try:

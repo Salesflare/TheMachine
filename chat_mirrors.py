@@ -88,6 +88,27 @@ def _reseal(value, old, new):
     return value
 
 
+def opens(path, module, sealer):
+    """Whether `sealer` opens what a mirror's database (or, with module None, a sealed file) keeps sealed: its first
+    sealed value of each kind of column. One with nothing sealed opens with any key."""
+    if module is None:
+        values = [Path(path).read_bytes()]
+    else:
+        values = []
+        with contextlib.closing(sqlite3.connect(f'file:{path}?mode=ro', uri=True)) as db:
+            for read, _ in module.SEALED_SQL:
+                try:
+                    values += [row[1] for row in db.execute(read + ' LIMIT 1')]
+                except sqlite3.OperationalError:  # no such table or column in this store
+                    continue
+    try:
+        for value in values:
+            _reseal(value, sealer, sealer)  # a value not sealed stays as it is
+    except ValueError:  # message_seal.SealError: sealed with another key
+        return False
+    return True
+
+
 def rekey_db(path, module, old, new):
     """Every sealed value of a mirror's database (a copy, never the live one) sealed again with `new`, by its store's
     own fixed queries (SEALED_SQL; a table an older store doesn't have yet is skipped). Vacuumed, so no freed page

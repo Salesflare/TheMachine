@@ -216,6 +216,22 @@ class Mirrors(Machine):
         self.assertTrue((new / 'workspace/signal' / ss.DB_NAME).is_file())
         self.assertEqual(self.read_back(config), (['Ivy North'], 'a synthetic session string', ['Kai Moss']))
 
+    def test_an_older_machine_refuses_an_export_with_mirror_keys(self):
+        archive = self.export_with_keys()
+        with mock.patch.object(moving, 'FORMAT', 2), self.assertRaisesRegex(moving.MoveError, 'newer than this install'):
+            self.import_(archive)
+
+    def test_an_older_export_imports_everything_but_the_chats_it_cannot_open(self):
+        with mock.patch.object(moving, '_mirror_sealer', return_value=None):  # as before mirror_keys: sealed as they were
+            archive = self.export_with_keys()
+        new = self.tmp / 'new'
+        done = self.import_(archive)
+        self.assertEqual([n.split(':')[0] for n in done['notes'] if 'were left out' in n],
+                         ['the chats from Telegram were left out', 'the chats from Signal were left out'])
+        self.assertFalse((new / 'data/tg' / ts.DB_NAME).exists() or (new / 'data/tg' / ts.SESSION_NAME).exists())
+        self.assertFalse((new / 'workspace/signal' / ss.DB_NAME).exists())
+        self.assertTrue((new / 'data/events.sqlite').is_file() and (new / 'workspace/USER.md').is_file())
+
     def test_a_restore_keeps_the_backups_mirror_keys_off_the_disk(self):
         key = self.setup_backup()['key']
         self.assertTrue(self.nightly()['ok'])
