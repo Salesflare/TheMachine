@@ -1,51 +1,51 @@
 ---
 title: Google Tasks
 area: connections
-summary: Trae tus tareas abiertas de Google Tasks a The Machine y consúltalas también allí. Si las completas en un sitio, quedan completadas en los dos.
+summary: Trae tus tareas abiertas de Google Tasks a The Machine y consulta también allí tus tareas pendientes. Si completas una en cualquiera de las dos, se completa en ambas.
 covers: connector:google_tasks
 code: connectors/google_tasks.py, task_sync.py, machine/app/task_sync.py
 site: Sign in with Google
-translated: b095632d297baaa2
+translated: 1f99fc56da4a1429
 ---
-## Mover tus tareas
+## Trae tus tareas
 
-Conecta Google Tasks para importar las tareas abiertas de tus listas, con sus títulos y fechas de vencimiento. Cada tarea se asigna a Trabajo o Personal según el tema, igual que las tareas que añades. Si añades una tarea a **Trabajo - The Machine** o **Personal - The Machine**, se asigna a esa área y su tarjeta muestra **Trabajo y personal**. Las tareas completadas hace poco se conservan como contexto y no se convierten en tareas.
+Conecta Google Tasks para importar las tareas abiertas de tus listas. También se importan sus títulos y fechas de vencimiento. Cada tarea se asigna a Trabajo o Personal según de qué trate, igual que una tarea que añadas. Una tarea que pongas en **Trabajo - The Machine** o **Personal - The Machine** se asigna a esa categoría y su tarjeta muestra **Trabajo y personal**. Las tareas completadas hace poco se conservan como contexto, pero no se convierten en tareas pendientes.
 
-Si mueves una tarea entre esas dos listas, su tarea correspondiente también se mueve. Google Tasks nunca se comparte con un Fleet de trabajo.
+Si mueves una tarea entre esas dos listas, también se mueve la tarea pendiente correspondiente. Google Tasks nunca se comparte con un Fleet de trabajo.
 
-Las listas grandes pueden necesitar varias pasadas. Cuando termine la importación, **Actividad** muestra cuántas tareas se han importado. Después, se importan las tareas nuevas y las que vencen hoy o llevan poco tiempo vencidas, cuando corresponda. Si creaste una tarea a partir de un mensaje de Gmail, incluye un enlace a ese mensaje. Si esa conversación ya tiene una tarea abierta de la misma dirección de Gmail, se añade a ella.
+Las listas grandes pueden tardar varios ciclos en importarse. Cuando termine la importación, **Actividad** muestra cuántas tareas pendientes se han importado. Después, se importan las tareas nuevas y las que vencen hoy o llevan poco tiempo vencidas, según corresponda. Si creaste una tarea a partir de un mensaje de Gmail, se incluye un enlace al mensaje. Si esa conversación ya tiene una tarea pendiente abierta de la misma dirección de Gmail, la tarea se añade a ella.
 
-## Qué se sincroniza
+## Qué se mantiene sincronizado
 
-- Si marcas una tarea como completada en Google Tasks, aquí se cierra la tarea correspondiente. **Deshacer** la vuelve a abrir.
-- Si vuelves a abrir una tarea en Google Tasks, aquí también puede volver a abrirse. Los cambios en el título o la fecha de vencimiento de una tarea abierta también se reflejan aquí.
-- Si mueves una tarea a un día posterior, su tarea correspondiente se pospone hasta entonces. Si la mueves a hoy o a un día anterior, se vuelve a mostrar la tarea pospuesta. Las tareas con un Enviar más tarde mantienen la hora programada.
-- Si eliminas una de tus tareas en Google Tasks, se rompe el enlace y la tarea correspondiente se queda aquí.
+- Si completas una tarea en Google Tasks, se cierra aquí la tarea pendiente correspondiente. **Deshacer** la recupera.
+- Si vuelves a abrir una tarea en Google Tasks, también puede volver a abrirse aquí la tarea pendiente correspondiente. Los cambios en el título o la fecha de vencimiento de una tarea abierta también se reflejan aquí.
+- Si mueves una tarea a un día posterior, su tarea pendiente se pospone hasta entonces. Si la mueves a hoy o a un día anterior, se recupera la tarea pendiente pospuesta. Una tarea pendiente con la opción **Enviar más tarde** conserva su hora.
+- Si eliminas una de tus tareas en Google Tasks, se interrumpe el vínculo y la tarea pendiente se conserva aquí.
 
-## Tus tareas en Google Tasks
+## Tus tareas pendientes en Google Tasks
 
-Tus tareas abiertas también aparecen en Google Tasks, incluidas las pospuestas y las que están a la espera, con su fecha de vencimiento y un enlace a la tarea correspondiente en las notas: las personales, en una lista llamada **Personal - The Machine**; las de trabajo, en **Trabajo - The Machine**. Puedes cambiarles el nombre a estas listas. Las tareas cuya área aún no está clara se asignan a Trabajo y se mueven cuando se determina el área.
+Tus tareas pendientes abiertas también aparecen en Google Tasks, incluidas las pospuestas y las que están esperando, con su fecha de vencimiento y un enlace a la tarea pendiente en las notas de la tarea: las personales, en una lista llamada **Personal - The Machine**, y las de trabajo, en **Trabajo - The Machine**. Puedes cambiar el nombre de estas listas. Una tarea pendiente cuya categoría aún no está clara se asigna a Trabajo y se mueve cuando se determina su categoría.
 
-Las copias mantienen el mismo orden que tus tareas en The Machine: primero las que requieren tu atención, después las que están a la espera y, por último, las pospuestas, cada una con la fecha en que vuelve a aparecer. Si arrastras una copia a otro sitio, se queda allí hasta que cambie el orden en The Machine.
+Las copias aparecen en el mismo orden que tus tareas pendientes en The Machine: primero las que requieren tu atención, luego las que están esperando y, por último, las pospuestas, cada una con la fecha en que vuelve a aparecer. Si arrastras una copia a otro lugar, se queda allí hasta que cambie el orden en The Machine.
 
-Cuando pospones una tarea, su copia sigue abierta y se mueve al día en que vuelve a aparecer. Cuando queda a la espera de otras personas, en sus notas aparece una línea «A la espera de otras personas» y se mueve a la fecha en que toca hacer seguimiento. La fecha de vencimiento de la tarea se mantiene en las notas como una línea «Vence». En **Para ti**, solo aparece lo que haya añadido tu Machine.
+Cuando pospones una tarea pendiente, su copia sigue abierta y se mueve al día en que vuelve a aparecer. Cuando está esperando a otras personas, su copia se mueve al momento de hacer seguimiento. La fecha límite original se conserva en la tarea pendiente de The Machine. En las notas de la copia hay una línea **Abrir en The Machine**, además de cualquier otra cosa que hayas añadido.
 
-Si una tarea parece completada, se marca como tal en Google Tasks y vuelve a abrirse si reaparece. Si cambias aquí el título, también se actualiza en la copia, a menos que hayas cambiado el título en Google Tasks desde entonces. En ese caso, se conserva el título de Google Tasks.
+En Google Tasks, las tareas pendientes que parecen completadas aparecen marcadas. Si vuelven a aparecer, se abren de nuevo. Si cambias aquí el título, también se actualiza en la copia, a menos que hayas cambiado el título en Google Tasks desde entonces. En ese caso, prevalece el tuyo.
 
-Los mensajes de la tarea se quedan aquí. Si mueves una copia a otra lista, el enlace se conserva siempre que sus notas sigan incluyéndolo.
+Los mensajes de la tarea pendiente se mantienen aquí. Si mueves una copia a otra lista, el vínculo se conserva siempre que las notas sigan incluyéndolo.
 
-- Si marcas una tarea como **Hecho** o **No hace falta** aquí, se completa en Google Tasks, también cuando cierras tus propias tareas. **Deshacer** la vuelve a abrir allí. No se elimina nada de Google Tasks.
-- Si eliminas una copia en Google Tasks, aquí se cierra la tarea correspondiente como **No hace falta**, y puedes usar **Deshacer**.
-- Si completas una tarea en Google Tasks, aquí también se cierra la tarea correspondiente, igual que con tus propias tareas.
+- Si marcas una tarea como completada o como **No hace falta** aquí, se completa en Google Tasks, también si es una tarea tuya que cierras. **Deshacer** la vuelve a abrir allí. No se elimina nada en Google Tasks.
+- Si eliminas una copia en Google Tasks, la tarea pendiente correspondiente se cierra aquí como **No hace falta**, y puedes usar **Deshacer**.
+- Si completas una tarea en Google Tasks, se cierra aquí la tarea pendiente correspondiente, igual que con tus propias tareas.
 
-Si tienes conectadas varias aplicaciones de tareas, como Google Tasks y Todoist o dos cuentas de Google Tasks, cada una recibe todas tus tareas. Si completas una tarea en una aplicación, se cierra aquí y también en las copias de las demás aplicaciones.
+Si conectas varias aplicaciones de tareas (Google Tasks y Todoist, o dos cuentas de Google Tasks), cada una recibe todas las tareas pendientes. Si completas una tarea en una aplicación, se cierra aquí la tarea pendiente y también sus copias en las demás aplicaciones.
 
-Para dejar de hacerlo, desactiva **Añadir y cerrar tareas** en **Detalles**. Las tareas seguirán importándose. Si vuelves a activarlo, solo se enviarán a Google Tasks las tareas que decidas a partir de ese momento.
+Para dejar de hacerlo, desactiva **Añadir y cerrar tareas** en **Detalles**. Tus tareas se seguirán importando. Cuando vuelvas a activarlo, solo se enviará a Google Tasks lo que decidas a partir de ese momento.
 
-## Conectar
+## Conéctala
 
-En **Conexiones**, pulsa **+ Añadir**, elige Google Tasks, pulsa **Iniciar sesión con Google** y permite el acceso a tus tareas. Google solo te lo pide cuando añades Google Tasks. La primera vez que inicias sesión con Google no se incluye este permiso. Si no lo permites, no cambia nada más: Gmail y Calendar siguen conectados como hasta ahora. Si ejecutas The Machine por tu cuenta, vincúlala primero a tu cuenta.
+En **Conexiones**, pulsa **+ Añadir**, elige Google Tasks y, después, **Iniciar sesión con Google** y permite el acceso a tus tareas. Google solo te pide este permiso cuando añades Google Tasks. No se incluye la primera vez que inicias sesión con Google. Si dices que no, no cambia nada más: Gmail y Calendar siguen conectados como antes. Si ejecutas The Machine por tu cuenta, primero vincúlala a tu cuenta.
 
-## Desconectar
+## Desconéctala
 
-En **Conexiones**, abre Google Tasks y selecciona **Detalles** y **Desconectar**. Esto solo elimina el acceso a tus tareas: Gmail y Calendar siguen conectados. Las tareas que ya se hayan importado se quedan aquí y tus listas de Google Tasks no cambian.
+En **Conexiones**, abre Google Tasks y, después, **Detalles** y **Desconectar**. Esto solo quita el acceso a tus tareas: Gmail y Calendar siguen conectados. Las tareas pendientes que ya se importaron se conservan aquí y tus listas de Google Tasks siguen igual.
