@@ -37,7 +37,7 @@ document.addEventListener('keydown',e=>{if(e.key===' '&&e.target.matches?.('a.cp
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!self.cpOpen?.()&&self.ciEscape?.())e.stopImmediatePropagation()},true);
 
 document.addEventListener('click',e=>{const b=e.target.closest('[data-cp]');if(!b||e.defaultPrevented)return;
- lazyRun('cpop',()=>{if(b.isConnected&&b.closest('dialog')?.open)personPopover(b)})});
+ lazyRun('replychat',()=>lazyRun('cpop',()=>{if(b.isConnected&&b.closest('dialog')?.open)personPopover(b,e.detail===0)}))});
 
 addEventListener('click',e=>{const a=e.target.closest('dialog[open] [href^="#graph/"],dialog[open] [href^="#card="]'),w=$('#send-dialog').open;if(!a||e.defaultPrevented||!w&&!a.closest('[aria-busy],.cp-person')||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;e.preventDefault();
  const d=$(w?'#send-dialog':'#email-dialog'),tab=$('main>section:not([hidden])').id;

@@ -31,9 +31,8 @@ function replyAsk(d,id,mail){const b=make('button',{type:'button',class:'reply-d
 // A window's head as a chat app's (a chat's, an email's: replyMail): who's photo (else their initials) with the channel's
 // mark on it, the title, a line under it. All of it one button, as WhatsApp's: a tap anywhere on the head opens
 // Conversation info (events-pushed.js), where their page is.
-function replyHead(h,s,who,title,sub){const av=make('span',{class:'reply-av'}),badge=make('span',{class:'reply-badge','aria-hidden':'true'});
- setHTML(av,personPic({name:who,profile:{photo:s.pic||''}},true));setHTML(badge,markIco(sourceMark(s.kind)));av.append(badge);
- setHTML(h,html`<span class="reply-head" role="button" tabindex="0"><span class="reply-names"><span class="reply-name" translate="no">${title}</span><small class="reply-sub">${sub}</small></span></span>`);h.firstChild.prepend(av)}
+function replyHead(h,s,who,title,sub){
+ setHTML(h,html`<span class="reply-head" role="button" tabindex="0"><span class="reply-av">${personPic({name:who,profile:{photo:s.pic}},true)}<span class="reply-badge" aria-hidden="true">${markIco(sourceMark(s.kind))}</span></span><span class="reply-names"><span class="reply-name" translate="no">${title}</span><small class="reply-sub">${sub}</small></span></span>`)}
 // A chat's head and pill (replyMore calls it), undone as the window closes. The box moved into the pill lost its focus,
 // so it gets it back.
 function replyChat(d,s){const h=$('#send-title'),name=h.textContent,label=$('#send-body-label'),pill=make('div',{class:'reply-pill'});

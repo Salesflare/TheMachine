@@ -1,27 +1,42 @@
 // An unknown person's details belong to the window that named them, including when it is modal.
 let personPop;
 self.cpOpen=()=>!!personPop;
-function personPopover(b){
+const cpIcon=path=>htmlNodes(html`<svg viewBox="0 0 16 16" aria-hidden="true"><path d="${path}"/></svg>`);
+function personPopover(b,keys){
  if(personPop?.anchor===b)return personPop.close();
  personPop?.close();
  const d=b.closest('dialog'),c=b.dataset,ac=new AbortController(),on={signal:ac.signal},
   p=make('div',{class:'cp-pop',popover:'manual',role:'dialog','aria-label':c.cp}),
-  todo=make('button',{type:'button'},t('New to-do')),
+  addr=c.cpAddr!==c.cp&&c.cpAddr,
+  todo=make('button',{type:'button'},cpIcon('M8 3v10M3 8h10'),t('New to-do')),
   close=(focus=true)=>{ac.abort();p.remove();b.ariaExpanded='false';personPop=null;if(focus&&b.isConnected)b.focus({preventScroll:true})};
  personPop={anchor:b,close};
- p.append(make('b',{translate:'no'},c.cp),c.cpAddr&&c.cpAddr!==c.cp?make('small',{translate:'no'},phoneShown(c.cpAddr)):'',todo);
- d.append(p);p.showPopover?.();b.ariaExpanded='true';
- const place=()=>{if(!b.getClientRects().length)return close(false);const r=b.getBoundingClientRect(),z=p.getBoundingClientRect(),x=p.offsetLeft-z.left,y=p.offsetTop-z.top;
-  p.style.left=x+Math.max(8,Math.min(r.left,innerWidth-z.width-8))+'px';
-  p.style.top=y+Math.max(8,r.bottom+6+z.height>innerHeight-8?r.top-z.height-6:r.bottom+6)+'px'};
- place();todo.focus({preventScroll:true});
- todo.onclick=()=>{close();newTodo({text:c.cpAddr&&c.cpAddr!==c.cp?c.cp+' ('+c.cpAddr+')':c.cp})};
+ p.append(make('div',{translate:'no'},make('b',{},c.cp),addr&&make('small',{},phoneShown(addr))),make('hr'),todo);
+ d.append(p);p.showPopover?.({source:b});b.ariaExpanded='true';
+ const v=visualViewport,editor=d.querySelector('#send-editor'),fields=d.querySelector('.send-top');
+ // The composer is the lower edge of the reading area. If neither side fits the entire menu, let it scroll.
+ const place=()=>{if(!b.getClientRects().length)return close(false);
+  const r=b.getBoundingClientRect(),left=v.offsetLeft+8,top=v.offsetTop+8,
+   composer=fields?.checkVisibility()?fields:editor,
+   bottom=Math.min(top+v.height-16,composer?.checkVisibility()?composer.getBoundingClientRect().top-8:Infinity),
+   below=Math.max(top,r.bottom+6),above=Math.min(bottom,r.top-6),s=p.style;
+  if(bottom<=top)return close(false);
+  s.maxWidth=Math.min(280,v.width-16)+'px';s.maxHeight='none';
+  const z=p.getBoundingClientRect(),down=z.height<=bottom-below||bottom-below>=above-top;
+  s.maxHeight=Math.max(0,down?bottom-below:above-top)+'px';
+  s.left=Math.max(left,Math.min(r.left,left+v.width-16-z.width))+'px';
+  s.top=(down?below:Math.max(top,above-z.height))+'px'};
+ const focus=a=>a.focus({preventScroll:true});
+ place();if(ac.signal.aborted)return;if(keys)focus(todo);
+ todo.onclick=()=>{close();newTodo({text:addr?c.cp+' ('+addr+')':c.cp})};
  addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();close()}},{...on,capture:true});
  document.addEventListener('pointerdown',e=>{if(!b.contains(e.target)&&!p.contains(e.target))close(false)},on);
- addEventListener('resize',place,on);addEventListener('scroll',place,{...on,capture:true});d.addEventListener('close',()=>close(false),on);
+ v.addEventListener('resize',place,on);v.addEventListener('scroll',place,on);
+ addEventListener('scroll',e=>{if(e.target!==p)place()},{...on,capture:true});d.addEventListener('close',()=>close(false),on);
  if(c.cpKey&&c.cpEvent)sharePost('message_person',{event:+c.cpEvent,key:c.cpKey}).then(x=>{
   if(!x.event||ac.signal.aborted)return;
-  const a=make('a',{href:'#conversations/'+x.event},t('Message'));todo.before(a);place();
+  const a=make('a',{href:'#conversations/'+x.event},cpIcon('M3 3h10q1 0 1 1v6q0 1-1 1H8l-3 2v-2H3q-1 0-1-1V4q0-1 1-1Z'),t('Message'));
+  todo.before(a);place();if(keys&&todo.matches(':focus-visible'))focus(a);
   a.onclick=e=>{if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;e.preventDefault();close(false);
    for(const w of document.querySelectorAll('dialog[open]'))w.close();location.hash=a.hash;
    if(!matchMedia('(min-width:900px)').matches){openTabLink();openEvent(String(x.event))}}
@@ -29,10 +44,11 @@ function personPopover(b){
 }
 
 document.head.append(make('style', {}, `
-.cp-pop{position:fixed;z-index:40;inset:auto;left:0;top:0;box-sizing:border-box;margin:0;width:max-content;max-width:min(280px,calc(100vw - 16px));padding:8px 0;border:1px solid var(--border);border-radius:12px;background:var(--surface);color:var(--text);box-shadow:0 6px 24px #0003;font-size:var(--fs-sm)}
-.cp-pop>b,.cp-pop>small{display:block;margin:0 12px;padding:3px 0;overflow-wrap:anywhere}
-.cp-pop>small{color:var(--muted)}
-.cp-pop :is(a,button):not(#_){display:block;width:100%;padding:6px 12px;min-height:32px;margin:0;border:0;border-radius:0;background:none;box-shadow:none;color:inherit;font:inherit;text-align:start;text-decoration:none}
-.cp-pop :is(a,button):is(:hover,:active){background:var(--c-hover)}
-.cp-pop :focus-visible{outline:2px solid var(--mint);outline-offset:-2px}
+.cp-pop{inset:auto;left:0;top:0;margin:0;width:max-content;overflow:auto;overscroll-behavior:contain;color:var(--text)}
+.cp-pop>div{padding:6px 14px;font:400 .9rem/1.4 var(--sans);overflow-wrap:anywhere}
+.cp-pop small{display:block;margin-top:2px}
+.cp-pop>hr{margin:3px 0;border:0;border-top:1px solid var(--border)}
+.cp-pop>:is(a,button){white-space:normal;overflow-wrap:anywhere}
+/* Center the bubble next to the label's descender. */
+.cp-pop>a>svg{translate:0 1px}
 `));
