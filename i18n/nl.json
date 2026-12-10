@@ -3268,6 +3268,7 @@
  "Max thinking": "Maximaal denkwerk",
  "May": "mei",
  "Maybe yours": "Misschien van jou",
+ "Media, links and files": "Media, links en bestanden",
  "Medicines": "Medicijnen",
  "Medium thinking": "Gemiddeld denkwerk",
  "Meet notes": "Meet-notities",
@@ -5612,6 +5613,7 @@
  "Security": "Beveiliging",
  "Security alert": "Beveiligingsmelding",
  "Security level": "Beveiligingsniveau",
+ "See all": "Alles bekijken",
  "See all results for “{}”": "Alle resultaten voor “{}”",
  "See changes": "Bekijk wijzigingen",
  "See each look in Activity": "Bekijk elke blik in Activiteit",
@@ -5914,6 +5916,7 @@
  "Show as a person": "Tonen als persoon",
  "Show changes": "Wijzigingen tonen",
  "Show done": "Toon gedane taken",
+ "Show done ({})": "Toon Gedaan ({})",
  "Show earlier": "Eerdere berichten tonen",
  "Show earlier days": "Eerdere dagen tonen",
  "Show everything": "Alles tonen",
@@ -8899,6 +8902,7 @@
   "one": "{} wijziging wacht op verzending.",
   "other": "{} wijzigingen wachten op verzending."
  },
+ "{} channel": "{} kanaal",
  "{} checked": "{} gecheckt",
  "{} client threads": {
   "one": "{} klantthread",
@@ -9062,6 +9066,7 @@
  "{} gets, without asking you: {}.": "{} krijgt, zonder het jou te vragen: {}.",
  "{} goes for good, with its moves. Its messages and people stay.": "{} verdwijnt voorgoed, met zijn verplaatsingen. De berichten en personen blijven.",
  "{} goes to": "{} gaat naar",
+ "{} group": "{} groep",
  "{} guests": {
   "one": "{} gast",
   "other": "{} gasten"
@@ -9206,6 +9211,10 @@
  "{} meetings: {} and {} more": {
   "one": "{} afspraak: {} en nog {}",
   "other": "{} afspraken: {} en nog {}"
+ },
+ "{} members": {
+  "one": "{} lid",
+  "other": "{} leden"
  },
  "{} message": "{}-bericht",
  "{} message from {}": "{}-bericht van {}",

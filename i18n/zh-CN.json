@@ -3220,6 +3220,7 @@
  "Max thinking": "最高思考强度",
  "May": "5月",
  "Maybe yours": "可能是你的",
+ "Media, links and files": "媒体、链接和文件",
  "Medicines": "药品",
  "Medium thinking": "中等思考强度",
  "Meet notes": "Meet会议纪要",
@@ -5538,6 +5539,7 @@
  "Security": "安全",
  "Security alert": "安全提醒",
  "Security level": "安全级别",
+ "See all": "查看全部",
  "See all results for “{}”": "查看“{}”的所有结果",
  "See changes": "查看更改",
  "See each look in Activity": "在“动态”中查看每次浏览",
@@ -5832,6 +5834,7 @@
  "Show as a person": "显示为人员",
  "Show changes": "显示更改",
  "Show done": "显示已完成",
+ "Show done ({})": "显示已完成项（{}）",
  "Show earlier": "显示更早的内容",
  "Show earlier days": "显示更早的日期",
  "Show everything": "显示全部内容",
@@ -8797,6 +8800,7 @@
  "{} changes wait to send.": {
   "other": "有{}项更改等待发送。"
  },
+ "{} channel": "{} 个频道",
  "{} checked": "{}项已检查",
  "{} client threads": {
   "other": "{}个客户对话"
@@ -8932,6 +8936,7 @@
  "{} gets, without asking you: {}.": "{}会在不询问你的情况下收到：{}。",
  "{} goes for good, with its moves. Its messages and people stay.": "{}将被永久删除，连同它的移动记录。消息和联系人会保留。",
  "{} goes to": "{}移至",
+ "{} group": "{} 个群组",
  "{} guests": {
   "other": "{}位访客"
  },
@@ -9061,6 +9066,9 @@
  },
  "{} meetings: {} and {} more": {
   "other": "{}场会议：{}，还有{}场"
+ },
+ "{} members": {
+  "other": "{} 位成员"
  },
  "{} message": "{}条消息",
  "{} message from {}": "{}条来自{}的消息",
