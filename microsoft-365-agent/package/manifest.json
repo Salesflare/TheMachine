@@ -1,0 +1,34 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/teams/v1.25/MicrosoftTeams.schema.json",
+  "manifestVersion": "1.25",
+  "version": "1.0.0",
+  "id": "b1665cbf-a954-4ddd-9dd5-6ad23b8f2799",
+  "developer": {
+    "name": "Salesflare BV",
+    "websiteUrl": "https://themachine.computer",
+    "privacyUrl": "https://themachine.computer/privacy",
+    "termsOfUseUrl": "https://themachine.computer/terms"
+  },
+  "icons": {
+    "color": "color.png",
+    "outline": "outline.png"
+  },
+  "name": {
+    "short": "The Machine",
+    "full": "The Machine: AI to-do list and CRM"
+  },
+  "description": {
+    "short": "AI to-do list, CRM, second brain and inbox that works with every AI.",
+    "full": "The Machine is an AI to-do list, CRM, second brain and unified inbox in one. It reads the email, calendar, chats and tools a person already uses and turns them into to-dos, promises, email drafts and a Graph of the people and organizations they work with. It runs fully automated and works with every AI, including ChatGPT, Claude and Microsoft 365 Copilot.\n\nIn Microsoft 365 Copilot, The Machine can:\n- Show what needs doing today, across email, Teams, Slack and more\n- List what was promised to whom, and when it is due\n- Look up a person or organization before a meeting\n- Draft replies in the owner's own voice, as drafts that wait in The Machine\n- Add, snooze, rename or close to-dos\n\nThe Machine never sends anything by itself. Drafts wait for their owner to send them.\n\nIt needs an account at The Machine. New hosted Machines start with a 7-day free trial. Copilot asks to sign in the first time The Machine is used."
+  },
+  "accentColor": "#1B1B1B",
+  "copilotAgents": {
+    "declarativeAgents": [
+      {
+        "id": "theMachine",
+        "file": "declarativeAgent.json"
+      }
+    ]
+  },
+  "validDomains": []
+}

@@ -28,6 +28,12 @@ The official app is also published in ChatGPT:
 sign-in with the shared address. Like every official app connection it reaches a hosted Machine or a paired self-hosted
 one. A custom MCP server in ChatGPT stays the way in for the private address, or for a Machine not on the Network.
 
+### Microsoft 365 Copilot: the agent package
+
+`microsoft-365-agent/` is a declarative agent for Microsoft 365 Copilot whose one action is the shared address, with
+dynamic tool discovery and sign-in through an OAuth client registration in the Teams Developer Portal. It is submitted
+for Microsoft's Agent Store and not listed there yet. `scripts/m365_package.py` checks and zips it; its README has the setup.
+
 ### The official app: one shared address
 
 `https://mcp.themachine.computer/mcp` (`ai_app.SHARED_ADDRESS`) is the same for every Machine. The account

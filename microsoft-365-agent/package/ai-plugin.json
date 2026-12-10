@@ -1,0 +1,25 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/copilot/plugin/v2.4/schema.json",
+  "schema_version": "v2.4",
+  "name_for_human": "The Machine",
+  "namespace": "themachine",
+  "description_for_human": "Read and update the to-dos, promises, people and drafts in The Machine.",
+  "description_for_model": "The Machine holds the user's to-dos, promises, calendar, people and organizations (the Graph), messages, notes, routines and learnings about how they work. Use it to answer about their work and contacts, to draft emails that wait for them to send, and to add or update their to-dos.",
+  "contact_email": "support@themachine.computer",
+  "legal_info_url": "https://themachine.computer/terms",
+  "privacy_policy_url": "https://themachine.computer/privacy",
+  "functions": [],
+  "runtimes": [
+    {
+      "type": "RemoteMCPServer",
+      "spec": {
+        "url": "https://mcp.themachine.computer/mcp"
+      },
+      "run_for_functions": ["*"],
+      "auth": {
+        "type": "OAuthPluginVault",
+        "reference_id": "${{THE_MACHINE_AUTH_ID}}"
+      }
+    }
+  ]
+}
