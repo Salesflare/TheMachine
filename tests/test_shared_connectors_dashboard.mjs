@@ -106,7 +106,7 @@ try{
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
    if(shots){const base=`${shots}/intercom-${name}-${width}x${height}-${colorScheme}`;
     await page.screenshot({path:`${base}.png`,scale:'css'});
-    await node.locator(name==='share'?'.share-pick,.share-form .actions':'.conn-row,.notice-card').all().then(async rows=>{
+    await node.locator(name==='share'?'.share-pick,.share-form .actions':name==='depart'?':scope':'.conn-row,.notice-card').all().then(async rows=>{
      for(const [i,row] of rows.entries())await row.screenshot({path:`${base}-ink-${i}.png`})})}};
   await page.goto('http://127.0.0.1:'+server.address().port);
   await navClick(page.locator('nav [data-tab="fleet"]'));
@@ -130,6 +130,7 @@ try{
   await page.evaluate(()=>fleetView());
   const depart=page.locator('#share-left');
   await depart.getByText(/uninstall The Machine \(Read Only\).*own replies still work/).waitFor();
+  await shot('depart',depart);
   assert.equal(await depart.locator('input[type=password]').count(),0);
   const dialog=page.waitForEvent('dialog');
   const stop=page.getByRole('button',{name:'Stop sharing'}).click();
