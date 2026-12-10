@@ -413,7 +413,7 @@ NO_PERSONAL = {line.split(':')[0].strip(): line.split(':', 1)[1].strip() for lin
     browser_forgotten: hashes of addresses removed from Browser history, and until when
     browser_hidden: which stored visits and searches (event ids and versions) Delete shared history took, per Browser history account
     browser_rules: the key rules Browser history's visits are kept by, and since when (what came before was dropped then)
-    browser_ahead: Browser history visits stamped ahead of the Machine's clock, by event id, time and browser
+    browser_ahead: Browser history visits stamped ahead of the Machine's clock, by event id, time, browser and deletion key
     browser_dkey: each Browser history visit's deletion key (a hash of its original address) and its id
     browser_reach: the latest time a Browser history visit came in for each deletion key
     browser_removals: the operation ids of the Browser history removals and clears a browser sent, and whether a clear was partial

@@ -107,10 +107,11 @@ SCHEMA = ('CREATE TABLE IF NOT EXISTS browser_devices(id TEXT PRIMARY KEY,accoun
           'CREATE TABLE IF NOT EXISTS browser_reach(account_id TEXT NOT NULL,dkey TEXT NOT NULL,at_ms INTEGER NOT NULL,'
           'PRIMARY KEY(account_id,dkey)) WITHOUT ROWID',
           # each visit a browser sent stamped ahead of the Machine's clock as it came in (its clock fast), by its event id
-          # and time: a clear from that browser, its clock put right since, still reaches each one exactly; kept past the
-          # browser's token (one paired again can't be matched to it: a clear says it is partial, _clear_reach)
+          # and time, and its deletion key: a clear from that browser, its clock put right since, still reaches each one
+          # exactly; kept past the browser's token (one paired again can't be matched to it: a clear says it is partial,
+          # _clear_reach)
           'CREATE TABLE IF NOT EXISTS browser_ahead(account_id TEXT NOT NULL,device TEXT NOT NULL,source_id TEXT NOT NULL,'
-          'at_ms INTEGER NOT NULL,search INTEGER NOT NULL,PRIMARY KEY(account_id,device,source_id,at_ms)) WITHOUT ROWID',
+          "at_ms INTEGER NOT NULL,search INTEGER NOT NULL,dkey TEXT NOT NULL DEFAULT '',PRIMARY KEY(account_id,device,source_id,at_ms)) WITHOUT ROWID",
           # each removal and clear a browser sent, by its operation id: its reach is fixed when it first comes in, and
           # one sent again (its answer lost) is taken as done, never reaching further (a visit after it stays), with
           # the same answer (partial: a clear that may not reach all, _clear_reach)
@@ -262,20 +263,23 @@ def ensure(db):
     db.execute('CREATE INDEX IF NOT EXISTS browser_devices_control ON browser_devices(control_hash)')
     kept = db.execute('SELECT rules FROM browser_rules WHERE id=1').fetchone()
     if not kept or kept[0] < RULES:  # a Machine from before this collector (none), or new key rules: once
-        refill(db)
+        refill(db, deletions=bool(kept))
 
 
-def refill(db):
+def refill(db, deletions=True):
     """What was kept under other key rules is dropped and refilled, never matched again: at the upgrade from the
     collector from before (no extension that collected history was ever released; it moved times to its clock and kept
     keys before url_keys), and at every change of url_keys.RULES after it. Its visits are hidden at once and purged by
-    sync (a Delete shared history with no tombstones: browser_hidden and its row), every removal and queued row goes,
-    and each browser ends (revoke's way, in SQL): it pairs again, and its backfill refills what it still has, by the
-    rules now. Then the rules now are kept (browser_rules)."""
+    sync (a Delete shared history with no tombstones: browser_hidden and its row), every queued row goes, and each
+    browser ends (revoke's way, in SQL): it pairs again, and its backfill refills what it still has, by the rules now.
+    deletions: every deletion kept (browser_forgotten, browser_removals, browser_reach) stays, so what the owner deleted
+    never comes back with the backfill: each is kept by deletion keys, which no change of the rules moves (removals,
+    clears, and _exact's). The upgrade drops them too (False): the collector from before kept them by its own rules.
+    Then the rules now are kept (browser_rules)."""
     stored = db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='events'").fetchone()
     accounts = [r[0] for r in db.execute(f'SELECT DISTINCT account_id FROM events WHERE kind IN {IN_KINDS}')] if stored else []
-    for table in ('browser_inbox', 'browser_forgotten', 'browser_seen', 'browser_dkey', 'browser_reach',
-                  'browser_removals', 'browser_ahead', 'browser_hidden'):
+    dropped = ('browser_inbox', 'browser_seen', 'browser_dkey', 'browser_ahead', 'browser_hidden')
+    for table in dropped if deletions else (*dropped, 'browser_forgotten', 'browser_reach', 'browser_removals'):
         db.execute(f'DELETE FROM {table}')
     db.execute("UPDATE browser_devices SET token_hash='',control_hash='',control=0,code_hash=NULL,ended_at=?,ended_why='upgraded' "
                'WHERE ended_at IS NULL', (now(),))
@@ -573,16 +577,26 @@ def _others(db, account_id, device):
         (account_id, device, account_id)).fetchone())
 
 
-def forgotten_key(entry):
-    """An inbox removal's key in browser_forgotten and how far it reaches: all history cleared ('*'), a removal's
-    deletion key (only the visits it names, _apply), or one visit a clear reached exactly (removed_visit: its event id,
-    to the end of its second; a search's own key, _clear_reach)."""
+def forgotten_keys(entry):
+    """An inbox removal's keys in browser_forgotten and how far they reach: all history cleared ('*'), a removal's
+    deletion key (only the visits it names, _apply), or one visit a clear reached exactly (removed_visit: _exact, to the
+    end of its second; a search's own, _clear_reach)."""
     if entry['kind'] == 'removed_all':
-        return '*', entry['at_ms']
+        return [('*', entry['at_ms'])]
     if entry['kind'] == 'removed_visit':
-        sid = entry['source_id']
-        return (seen_key(sid, entry['at_ms']), entry['at_ms']) if entry['search'] else (sid, _visit_until(sid, 'browser.visit', entry['at_ms'], 0))
-    return deletion_key(entry), entry['at_ms']
+        sid, ms, search = entry['source_id'], entry['at_ms'], entry['search']
+        until = ms if search else _visit_until(sid, 'browser.visit', ms, 0)
+        return [(k, until) for k in _exact(sid, ms, search, [entry['dkey']] if entry.get('dkey') else [])]
+    return [(deletion_key(entry), entry['at_ms'])]
+
+
+def _exact(sid, ms, search, dkeys):
+    """The keys one deletion of exactly one visit (an event id) or one search (its own millisecond) is kept by: under
+    the key rules now (the event id, seen_key) and by each of its deletion keys, which no change of the rules moves
+    (their `dkey:second`, `dkey@ms`): a refill after new rules keeps it out still. _apply and _survives read both."""
+    if search:
+        return [seen_key(sid, ms), *(f'{d}@{ms}' for d in dkeys)]
+    return [sid, *(f'{d}:{_second(sid)}' for d in dkeys)]
 
 
 def _named(dkey):
@@ -599,8 +613,8 @@ def _taken(db, account_id, device, row, clock_ms):
     db.execute('INSERT INTO browser_reach(account_id,dkey,at_ms) VALUES(?,?,?) ON CONFLICT(account_id,dkey) DO UPDATE '
                'SET at_ms=max(at_ms,excluded.at_ms)', (account_id, deletion_key(row), row['at_ms']))
     if row['at_ms'] > clock_ms and (event := event_of({'id': account_id}, row)):
-        db.execute('INSERT OR IGNORE INTO browser_ahead(account_id,device,source_id,at_ms,search) VALUES(?,?,?,?,?)',
-                   (account_id, device or '', event['source_id'], row['at_ms'], int(event['kind'] == 'browser.search')))
+        db.execute('INSERT OR IGNORE INTO browser_ahead(account_id,device,source_id,at_ms,search,dkey) VALUES(?,?,?,?,?,?)',
+                   (account_id, device or '', event['source_id'], row['at_ms'], int(event['kind'] == 'browser.search'), deletion_key(row)))
 
 
 def _clear_reach(db, account_id, device, entry, pending=()):
@@ -613,8 +627,8 @@ def _clear_reach(db, account_id, device, entry, pending=()):
     another's) or its browser isn't known (one paired again). The extension then points to
     Delete shared history. A later visit of the same page stays, from any browser. (the removals, partial)"""
     after = entry['at_ms']
-    gone = [{'kind': 'removed_visit', 'source_id': r['source_id'], 'at_ms': r['at_ms'], 'search': bool(r['search'])}
-            for r in db.execute('SELECT source_id,at_ms,search FROM browser_ahead WHERE account_id=? AND device=? AND at_ms>?',
+    gone = [{'kind': 'removed_visit', 'source_id': r['source_id'], 'at_ms': r['at_ms'], 'search': bool(r['search']), 'dkey': r['dkey']}
+            for r in db.execute('SELECT source_id,at_ms,search,dkey FROM browser_ahead WHERE account_id=? AND device=? AND at_ms>?',
                                 (account_id, device, after))]
     db.execute('DELETE FROM browser_ahead WHERE account_id=? AND device=?', (account_id, device))
     exact = {(g['source_id'], g['at_ms']) for g in gone}
@@ -698,8 +712,8 @@ def inbox_add(store, account_id, device, entries, synced=None, end=False, now_ms
             db.execute('INSERT INTO browser_inbox(account_id,device,kind,payload,received_at) VALUES(?,?,?,?,?)',
                        (account_id, device, entry['kind'], json.dumps(sealed), stamp))
             if entry['kind'] != 'visit':
-                db.execute('INSERT INTO browser_forgotten(account_id,key,until_ms) VALUES(?,?,?) ON CONFLICT(account_id,key) '
-                           'DO UPDATE SET until_ms=max(until_ms,excluded.until_ms)', (account_id, *forgotten_key(entry)))
+                db.executemany('INSERT INTO browser_forgotten(account_id,key,until_ms) VALUES(?,?,?) ON CONFLICT(account_id,key) '
+                               'DO UPDATE SET until_ms=max(until_ms,excluded.until_ms)', [(account_id, *k) for k in forgotten_keys(entry)])
         db.execute('UPDATE browser_devices SET last_seen=?,received=received+?,synced=coalesce(?,synced) WHERE id=?',
                    (stamp, sum(e['kind'] == 'visit' for e in added), None if synced is None else int(synced), device))
         if end:
@@ -758,22 +772,31 @@ def forget_all(store, account_id, at_ms):
         db.execute('DELETE FROM browser_hidden WHERE account_id=?', (account_id,))  # (a delete before: purged, or hidden again here)
         db.execute('INSERT INTO browser_hidden(account_id,event_id,version) SELECT account_id,id,version FROM events '
                    f'WHERE account_id=? AND deleted=0 AND kind IN {IN_KINDS}', (account_id,))
-        gone = {}
+        gone, searches = {}, []  # events by id (kind, latest time), and each search's own (its event's id, time)
+        dkeys = {}
+        for r in db.execute('SELECT dkey,source_id FROM browser_dkey WHERE account_id=?', (account_id,)):
+            dkeys.setdefault(r['source_id'], set()).add(r['dkey'])
         for r in db.execute("SELECT id,payload FROM browser_inbox WHERE kind='visit' AND account_id=?", (account_id,)).fetchall():
             row = _opened(store, r['payload'])
             if event := event_of(account, row):
-                gone[event['source_id']] = (event['kind'], max(gone.get(event['source_id'], ('', 0))[1], row['at_ms']))
+                sid = event['source_id']
+                gone[sid] = (event['kind'], max(gone.get(sid, ('', 0))[1], row['at_ms']))
+                dkeys.setdefault(sid, set()).add(deletion_key(row))
                 if event['kind'] == 'browser.search':
-                    gone[seen_key(event['source_id'], row['at_ms'])] = ('', row['at_ms'])
+                    searches.append((sid, row['at_ms']))
         for r in db.execute('SELECT key,at_ms FROM browser_seen WHERE account_id=?', (account_id,)).fetchall():
-            gone[r['key']] = ('', r['at_ms'])
+            at_s = r['at_ms'] // 1000
+            searches.append((f"{r['key'].split('@')[0]}:{at_s - at_s % 600}", r['at_ms']))
         db.execute('DELETE FROM browser_seen WHERE account_id=?', (account_id,))
         for r in db.execute(f"SELECT source_id,kind,occurred_at FROM events WHERE account_id=? AND deleted=0 AND kind IN {IN_KINDS}",
                             (account_id,)):
             gone[r['source_id']] = (r['kind'], max(gone.get(r['source_id'], ('', 0))[1], _ms(r['occurred_at'])))
-        tombstones = [(account_id, sid, _visit_until(sid, kind, ms, at_ms) if kind else ms) for sid, (kind, ms) in gone.items()]
+        tombstones = {}
+        for key, until in [*((k, _visit_until(sid, kind, ms, at_ms)) for sid, (kind, ms) in gone.items() for k in _exact(sid, ms, False, dkeys.get(sid, ()))),
+                           *((k, ms) for sid, ms in searches for k in _exact(sid, ms, True, dkeys.get(sid, ())))]:
+            tombstones[key] = max(tombstones.get(key, 0), until)
         db.executemany('INSERT INTO browser_forgotten(account_id,key,until_ms) VALUES(?,?,?) ON CONFLICT(account_id,key) '
-                       'DO UPDATE SET until_ms=max(until_ms,excluded.until_ms)', tombstones)
+                       'DO UPDATE SET until_ms=max(until_ms,excluded.until_ms)', [(account_id, k, u) for k, u in tombstones.items()])
         db.execute("DELETE FROM browser_inbox WHERE kind='visit' AND account_id=?", (account_id,))
         db.execute('INSERT INTO browser_inbox(account_id,device,kind,payload,received_at) VALUES(?,?,?,?,?)',
                    (account_id, '', 'removed_all', json.dumps({'kind': 'removed_all', 'at_ms': at_ms + AHEAD_MS, 'hidden': True}), now()))
@@ -862,12 +885,12 @@ def _apply(db, account, opened, labels):
         if row['kind'] == 'visit':
             event = event_of(account, row, labels.get(device))
             search = event and event['kind'] == 'browser.search'
-            own = (seen_key(event['source_id'], row['at_ms']),) if search else ()
-            # Kept out by its own keys only (exact): its deletion key (a removal, and Delete shared
-            # history's), its id and its id under that key, its search's own; never by another address
-            # its shortened one shares
+            # Kept out by its own keys only (exact): its deletion key (a removal), and Delete shared history's and a
+            # clear's exact ones (_exact: its id, its search's own, each under the rules now and by its deletion key);
+            # never by another address its shortened one shares
             dkey = deletion_key(row)
-            if event and row['at_ms'] > _until(db, account['id'], [dkey, f"{dkey}:{_second(event['source_id'])}", event['source_id'], *own]):
+            own = _exact(event['source_id'], row['at_ms'], True, [dkey]) if search else []
+            if event and row['at_ms'] > _until(db, account['id'], [dkey, *_exact(event['source_id'], 0, False, [dkey]), *own]):
                 final[event['source_id']] = event
                 dkeys.append((account['id'], dkey, event['source_id']))
                 seen += [(own[0], row['at_ms'])] if search else []
@@ -955,7 +978,7 @@ def _survives(db, account_id, sid, key, ms, dkeys=()):
     deletion key the event has (a removal, browser_dkey, and this read's), all history cleared."""
     named = [r[0] for r in db.execute('SELECT dkey FROM browser_dkey WHERE account_id=? AND source_id=?', (account_id, sid))]
     named += [d[1] for d in dkeys if d[2] == sid]
-    return ms > _until(db, account_id, [key, sid, sid.split(':')[0], *named])
+    return ms > _until(db, account_id, [key, *_exact(sid, ms, True, named)[1:], *_exact(sid, 0, False, named), sid.split(':')[0], *named])
 
 
 def _searches_left(db, account_id, sid, seen, gone=None, dkeys=()):

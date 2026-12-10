@@ -325,7 +325,7 @@ class Machine(unittest.TestCase):
     def test_new_key_rules_drop_what_was_kept_and_the_backfill_refills_it(self):
         # kept under key rules 1 (the file page by its long address, another page, a removal by its key, a visit still
         # queued); the rules go to 2 (refill, as every later change of url_keys.RULES does): none of it is read again,
-        # the purge deletes it, the browser pairs again, and its backfill refills it by the rules now, once
+        # the purge deletes it, the removal stays, the browser pairs again, and its backfill refills it by the rules now, once
         with self.store.connect() as db:
             db.execute('UPDATE browser_rules SET rules=1')
         with unittest.mock.patch.object(bh, 'RULES', 1):
@@ -343,8 +343,9 @@ class Machine(unittest.TestCase):
         self.synced()
         with self.store.connect() as db:
             self.assertEqual(db.execute("SELECT count(*) FROM events WHERE account_id='browser' AND (deleted=0 OR title<>'')").fetchone()[0], 0)
-            for table in ('browser_forgotten', 'browser_inbox', 'browser_dkey'):
+            for table in ('browser_inbox', 'browser_dkey'):
                 self.assertEqual(db.execute(f'SELECT count(*) FROM {table}').fetchone()[0], 0, table)
+            self.assertEqual([r[0] for r in db.execute('SELECT key FROM browser_forgotten')], [bh.url_key('https://shop.example/gone')])  # kept
             self.assertEqual(db.execute('SELECT rules FROM browser_rules').fetchone()[0], bh.RULES)
         token = self.paired('Edge on Windows')[1]
         self.send(batch(visit(self.KEYED, title='Quarterly report', at=AT_MS), visit('https://shop.example/report', title='Shop report', at=AT_MS + 1000),
@@ -356,6 +357,31 @@ class Machine(unittest.TestCase):
         self.assertEqual(len(self.owners_app().search_browsing('report')), 3)
         self.send(batch(visit('https://shop.example/next', title='Next report', at=AT_MS + 4000)), token=token)  # still paired
         self.assertEqual(len(self.synced()), 4)
+
+    def test_what_delete_shared_history_took_stays_out_after_new_key_rules_and_a_backfill(self):
+        # the review's case: under key rules 1 the file page (its own address then, /get now) and a search are shared,
+        # Delete shared history takes them, then a page is shared after it; the rules go to 2 (refill), the browser
+        # pairs again and its backfill sends all three: the deleted two stay out, by their deletion keys, the later one comes in
+        search = 'https://www.google.com/search?q=lamps'
+        with self.store.connect() as db:
+            db.execute('UPDATE browser_rules SET rules=1')
+        with unittest.mock.patch.object(bh, 'RULES', 1):
+            self.send(batch(visit(self.KEYED, title='Quarterly report', at=AT_MS), visit(search, title='lamps - Google Search', at=AT_MS + 1000)))
+            self.synced()
+            bh.forget_all(self.store, 'browser', AT_MS + 60_000)
+            self.synced()
+            self.send(batch(visit('https://shop.example/report', title='Shop report', at=AT_MS + 120_000)))
+            self.synced()
+            self.assertEqual([r['title'] for r in self.owners_app().search_browsing('report')], ['Shop report'])
+        with self.store.connect() as db:
+            bh.ensure(db)  # the rules now
+        self.synced()
+        token = self.paired('Edge on Windows')[1]
+        self.send(batch(visit(self.KEYED, title='Quarterly report', at=AT_MS), visit(search, title='lamps - Google Search', at=AT_MS + 1000),
+                        visit('https://shop.example/report', title='Shop report', at=AT_MS + 120_000)), token=token)
+        self.assertEqual([r['title'] for r in self.synced()], ['Shop report'])
+        self.assertEqual(self.owners_app().search_browsing('lamps'), [])
+        self.assertEqual([e['title'] for e in self.events() if not e['deleted']], ['Shop report'])
 
     def test_a_removal_deletes_only_the_page_it_names_not_others_its_shortened_address_shares(self):
         # the review's case: first.pdf, report.pdf and /get itself are three addresses and one shortened address;
