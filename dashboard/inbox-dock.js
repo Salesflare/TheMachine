@@ -1,3 +1,5 @@
+// The floating info pane lives outside the Inbox, so it follows a page mark while the dock is visible.
+PAGE_MARKS.push(['m-ci-docked','#conversations.ib-split:not([hidden])>#ib-pane>.ib-in[open]+.ci-dock:not([hidden])']);pageMarks();
 // With 400px each for the list and info, 1620px leaves room for the 760px email column and its gutters.
 // Measure the Inbox, since its room changes with the dashboard's navigation as well as the window.
 function ibDocked(d){return ibOn&&d.classList.contains('ib-in')&&d.closest('#conversations').clientWidth>=1620}

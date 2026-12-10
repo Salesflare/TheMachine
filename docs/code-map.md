@@ -195,9 +195,10 @@ The full list, computed from the code: `python3 tests/test_architecture.py --own
     open to-do or promise is on. On a wide screen it is a chat app's window (`dashboard/inbox-split.js`): the list in its column, the open
     conversation beside it, the page exactly the window; each row named by its thread (`thread`) so it stays marked as
     new messages come in. Email threads and inline replies are centered in the conversation pane. With room for all three
-    columns, the Inbox shows Conversation info beside it (`dashboard/inbox-dock.js`). While one opens, its side shows the row's photo and name over Loading…, or why it
-    didn't open with Try again (`dashboard/inbox-wait.js`), never the reply window's bare box. It stays live (`dashboard/inbox-fresh.js`): new messages merge in on their own, and at once
-    when a check ends.
+    columns, the Inbox shows Conversation info beside it (`dashboard/inbox-dock.js`). A page mark hides the floating
+    info pane while the dock is visible. While a conversation opens, its side shows the row's photo and name over
+    Loading…, or why it didn't open with Try again (`dashboard/inbox-wait.js`), never the reply window's bare box.
+    It stays live (`dashboard/inbox-fresh.js`): new messages merge in on their own, and at once when a check ends.
   - `machine/app/message_reply.py` (`MessageReplyApp`): Reply on a message opened anywhere (the message
     viewer, an Inbox row, a to-do): the reply window (`dashboard/events-reply-window.js`, in the send dialog, the conversation
     with its box, older ones as it's scrolled, from `dashboard/events-reply-context.js`; the box as a chat app's or a
