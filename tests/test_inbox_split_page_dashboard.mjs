@@ -330,6 +330,10 @@ try{
   assert.equal(await win.locator('.snooze-heading a').count(),0,'no link in the head');
   for(const tap of ['#send-title .reply-av','#send-title .reply-name','#send-title .reply-sub',headSpace,async()=>{await win.locator('#send-title .reply-head').focus();await page.keyboard.press('Enter')}]){
    const ci=await info('chat',CHAT_INFO,tap);
+   // the long to-do ends in "…" inside the pane beside the chat too, as on a phone, nothing past its edge
+   if(tap==='#send-title .reply-av'){const m=await ci.evaluate(d=>{const right=d.getBoundingClientRect().left+d.clientLeft+d.clientWidth,todo=d.querySelector('.ci-todo b'),T=todo.getBoundingClientRect();
+     return {cut:todo.scrollWidth>todo.clientWidth,end:getComputedStyle(todo).textOverflow,gap:right-T.right,sideways:d.scrollWidth-d.clientWidth}});
+    assert.ok(m.cut&&m.end==='ellipsis'&&Math.abs(m.gap-18)<=.5&&!m.sideways,`${width}: the long to-do ends in "…" in the pane ${JSON.stringify(m)}`);await shot('page-info-chat')}
    // Back from their page: the chat, its info beside it again
    if(tap==='#send-title .reply-av'){await visit(ci.locator('.ci-top'),'p:cleo',async()=>{await shown(wa);await infoAgain(0,'Back from the name in the Inbox')});await still('back on the chat')}
    // The Inbox opening the same conversation again (a late Back, the split redrawn) leaves the window and its info as

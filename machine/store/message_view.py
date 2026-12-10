@@ -270,16 +270,51 @@ def _person(node_id, info):
     return {'node': node_id, **({'pic': photo} if graph.PICTURE.fullmatch(photo) else {})}
 
 
+def _not_linked_yet(db, event_ids):
+    """event_people's rows for messages the Graph hasn't linked yet (it links each one on its next build, so a
+    conversation's newest has none and opened without its person): the people whose identifiers its parties are, read
+    as the build reads them (graph.event_parties, every source's), so a Slack member matched by their email, a chat
+    number or an address finds the same person the build will. Never a guess; a message it linked to nobody stays so."""
+    ids = [int(i) for i in event_ids]
+    if not ids:
+        return []
+    linked = {r[0] for r in db.execute('SELECT DISTINCT event_id FROM graph_events WHERE event_id IN (SELECT value FROM json_each(?))', (json.dumps(ids),))}
+    found = {}
+    nobody = graph.Owner({})  # the owner's own identities are no person in the Graph: they find no one either way
+    for row in db.execute('SELECT id,kind,metadata FROM events WHERE id IN (SELECT value FROM json_each(?)) AND deleted=0', (json.dumps(ids),)):
+        if row['id'] in linked:
+            continue
+        try:
+            m = json.loads(row['metadata'] or '{}')
+            found[row['id']] = graph.event_parties(row['kind'], m, nobody)[1] if isinstance(m, dict) else set()
+        except (TypeError, ValueError):
+            continue
+    every = sorted({i for got in found.values() for i in got})
+    if not every:
+        return []
+    try:
+        people = db.execute("SELECT g.identifier,n.id,n.info FROM graph_identifiers g JOIN graph_nodes n ON n.id=g.node_id "
+                            "WHERE g.identifier IN (SELECT value FROM json_each(?)) AND n.kind='person'", (json.dumps(every),)).fetchall()
+    except sqlite3.OperationalError:  # a database without the lookup table: their next build links them
+        return []
+    by = {}
+    for p in people:
+        by.setdefault(p['identifier'], {})[p['id']] = p['info']
+    return [{'event_id': event_id, 'id': node, 'info': info}
+            for event_id, got in found.items() for node, info in {n: i for a in got for n, i in by.get(a, {}).items()}.items()]
+
+
 def event_people(db, event_ids):
     """{event id: _person} for the messages that are with one person the Graph knows (not a guess): the Inbox's rows and
-    the reply window's head (their photo, their Graph page). None for a group, someone the Graph doesn't know yet, or
-    before the Graph is built."""
+    the reply window's head (their photo, their Graph page). A message newer than the Graph's last build finds them by
+    its identities (_not_linked_yet). None for a group, someone the Graph doesn't know yet, or before the Graph is built."""
     try:
         rows = db.execute("SELECT DISTINCT g.event_id,n.id,n.info FROM graph_events g JOIN graph_nodes n ON n.id=g.node_id "
                           "WHERE g.event_id IN (SELECT value FROM json_each(?)) AND g.probable=0 AND n.kind='person'",
                           (json.dumps([int(i) for i in event_ids]),)).fetchall()
     except sqlite3.OperationalError:  # no Graph built yet
         return {}
+    rows = [*rows, *_not_linked_yet(db, set(event_ids) - {row['event_id'] for row in rows})]
     team = intercom_team(db, {row['event_id'] for row in rows})
     people = {}
     for row in rows:
