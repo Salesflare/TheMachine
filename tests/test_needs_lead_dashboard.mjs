@@ -66,8 +66,9 @@ try{
   await page.locator('#feedback-say').fill('The second one, it covers both floors.');await page.locator('#task-say [data-choice="other"]').click();
   const sent=await waitForAction(posts,'decide');
   assert.deepEqual([sent.args.suggestion_id,sent.args.choice,sent.args.feedback],['say','other','The second one, it covers both floors.']);
-  // Go through (one tap per to-do) leaves out what waits on an answer
-  assert.equal(await page.evaluate(()=>crKind(state.suggestions.find(s=>s.id==='say'))),'');
+  // Go through takes what waits on an answer too, as one to read and answer (no one-tap send). 'ask' is still
+  // untouched; 'say' is being prepared again from the answer once the page has the decision's status
+  assert.equal(await page.evaluate(()=>crKind(state.suggestions.find(s=>s.id==='ask'))),'look');
   await context.close();
  }
  assert.deepEqual(errors,[]);

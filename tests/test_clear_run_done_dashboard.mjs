@@ -52,7 +52,7 @@ try{
   const context=await browser.newContext({viewport:{width,height},isMobile:mobile,hasTouch:mobile,locale:'en-US',timezoneId:'Europe/Brussels',colorScheme:scheme,deviceScaleFactor:3});
   await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
   const page=await context.newPage();page.on('pageerror',e=>errors.push(width+': '+e.message));
-  const run=page.locator('#clear-run'),acts=run.locator('.cr-acts:not(.cr-ask .cr-acts)');
+  const run=page.locator('#clear-run'),acts=run.locator('.cr-acts');
   const pos=n=>page.waitForFunction(n=>document.querySelector('#clear-run .cr-pos')?.textContent===n+' of 3',n);
   const done=()=>mobile?run.locator('[data-cr="done"]').click():page.keyboard.press('d');
   cards=base();posts=[];
@@ -63,6 +63,7 @@ try{
   const row=await rowCheck(acts);
   assert.deepEqual(row.labels,['go','ask','done','snooze','skip']);
   assert.equal(await run.locator('[data-cr="done"]').textContent(),'DoneD');
+  assert.equal(await run.locator('[data-cr="ask"]').textContent(),'Ask for changesC');
   assert.equal(await run.locator('[data-cr="done"] kbd').isVisible(),!mobile,'the key shows on a computer only');
   assert.equal(row.allTop,mobile?2:1,'the action row: '+JSON.stringify(row));
   assert.equal(row.tops.length,1,'the secondary buttons share one line: '+JSON.stringify(row));
@@ -70,7 +71,7 @@ try{
   assert.equal(row.gaps.length,1,'one gap: '+JSON.stringify(row));
   // by ink, within one device pixel (a third of a CSS px at 3x): each label's capital and each key badge on its
   // button's middle, each key centered in its badge
-  const ink=await rowInk(page,acts);assert.equal(ink.length,5);assert.equal(ink.filter(x=>'badge' in x).length,mobile?0:4);
+  const ink=await rowInk(page,acts);assert.equal(ink.length,5);assert.equal(ink.filter(x=>'badge' in x).length,mobile?0:5);
   for(const x of ink)for(const v of [x.label,x.badge??0,x.glyph??0])assert.ok(Math.abs(v)<=0.34,'off center: '+JSON.stringify(x));
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'no sideways scroll');
   if(shots){await page.screenshot({path:`${shots}/go-through-${width}-${scheme}.png`});await acts.screenshot({path:`${shots}/go-through-row-${width}-${scheme}-3x.png`})}

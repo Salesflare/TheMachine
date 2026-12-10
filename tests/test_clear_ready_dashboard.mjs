@@ -4,7 +4,7 @@ import {dashboardPage} from './dashboard-page.mjs';
 const {chromium}=await import('./browser.mjs');
 
 // Go through (dashboard/todos-clear.js), on made-up data: the For you header says "about 5 min" (the owner's
-// pace from the status) and, from two on, offers Go through, prepared and needs-you to-dos in one run. The run shows one to-do at a time with its title, who it
+// pace from the status) and, from two on, offers Go through, prepared and needs-you to-dos in one run, also those that ask the owner something. The run shows one to-do at a time with its title, who it
 // goes to and the whole draft; Enter sends exactly the revision on screen through the send dialog's own confirm, → skips
 // (nothing posted), S snoozes, Esc closes. A draft that needs a choice (who gets it) opens the send dialog instead. A
 // send that fails keeps that to-do on screen with the error. A draft that changed after it was shown never goes: the
@@ -125,19 +125,20 @@ try{
   await head.locator('[data-clear-run]').click();await run(page).waitFor({state:'visible'});
   await page.keyboard.press('Escape');await run(page).waitFor({state:'hidden'});
   assert.equal(posts.length,4);assert.equal(cards[5].status,'pending');
-  // A draft whose result asks the owner something takes an answer, not a tap: it stays in For you, and is in neither
-  // the header's time (5 x 45 s now) nor the run. With only such to-dos left, no time and no Go through at all
+  // A draft whose result asks the owner something takes an answer, not a tap: it is in the run and the header's time
+  // (6 x 45 s), with Answer in front and no Send. With only such to-dos left, Go through still goes through them
   reset();const ask=JSON.stringify({state:'needs_you',needs:'What is the link to the revised screens?'});cards[3].outcome=ask;
   cards[0].outcome=JSON.stringify({state:'needs_you',needs:'check the draft and send it'});  // the usual line of a ready draft: counts
   await page.evaluate(()=>refresh());
-  await page.waitForFunction(()=>document.querySelector('#section-foryou .clear-time')?.textContent==='about 4 min');
-  assert.equal(await page.locator('#task-'+id(4)).count(),1);
+  await page.waitForFunction(()=>document.querySelector('#section-foryou .clear-time')?.textContent==='about 5 min');
   await head.locator('[data-clear-run]').click();await run(page).waitFor({state:'visible'});
-  assert.equal(await page.evaluate(()=>cr.ids.length),5);assert.ok(!(await page.evaluate(()=>cr.ids)).includes(id(4)));
+  assert.equal(await page.evaluate(()=>cr.ids.length),6);
+  for(let i=0;i<3;i++)await run(page).locator('[data-cr="skip"]').click();
+  assert.equal(await run(page).locator('.cr-title').textContent(),'Tell Lee the invoice is paid');
+  assert.deepEqual(await run(page).locator('.cr-acts button').evaluateAll(b=>b.map(x=>x.dataset.cr)),['ask','done','snooze','skip']);
+  assert.equal(await run(page).locator('[data-cr="ask"] span').textContent(),'Answer');
   await page.keyboard.press('Escape');await run(page).waitFor({state:'hidden'});
-  cards=[cards[3],{...cards[2],outcome:ask}];await page.evaluate(()=>refresh());
-  await page.waitForFunction(()=>document.querySelectorAll('#inbox article.card').length===2&&!document.querySelector('#section-foryou .clear-time'));
-  assert.equal(await head.locator('[data-clear-run]').count(),0);
+  assert.equal(posts.length,0);
   await context.close()}
  assert.deepEqual(errors,[]);
  console.log('clear ready dashboard ok');

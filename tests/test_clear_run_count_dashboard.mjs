@@ -6,8 +6,8 @@ const {chromium}=await import('./browser.mjs');
 
 // Go through's end counts as cleared only the to-dos that closed. Do it and Ask for changes start a preparation: the
 // end said "3 to-dos cleared" while they were still being prepared. Here one Do it finishes at once (closed), one stays
-// preparing and one gets Ask for changes: "1 to-do cleared", "2 to-dos are being prepared." With none closed it never
-// says cleared. All made up; nothing is sent. SHOTS=<folder> saves screenshots, light and dark.
+// preparing and one gets Ask for changes: "1 to-do cleared", "2 more to-dos are still being prepared." With none closed
+// it never says cleared. The one asked for changes stays on screen (Rewriting…) until Next. All made up; nothing is sent. SHOTS=<folder> saves screenshots, light and dark.
 const dashboard=await dashboardPage();
 const at=h=>new Date(Date.now()-h*36e5).toISOString();
 const id=n=>(n+'').padStart(2,'0').repeat(8);
@@ -48,10 +48,11 @@ try{
   await open();await at(1);await go();
   await at(2);await go();
   await at(3);await run.locator('[data-cr="ask"]').click();await run.locator('#cr-ask').fill('Only the recycled kind.');await run.locator('[data-cr="ask-save"]').click();
+  await run.locator('.cr-redo').waitFor();await go();
   await run.locator('.cr-done').waitFor();
   assert.deepEqual(posts,[[id(1),'accept'],[id(2),'accept'],[id(3),'other']]);
   assert.match(await run.locator('.cr-done').textContent(),/^1 to-do cleared in \d+:\d\d$/);
-  assert.equal(await run.locator('.cr-end p:not(.cr-done)').textContent(),'2 to-dos are being prepared.');
+  assert.equal(await run.locator('.cr-end p:not(.cr-done)').textContent(),'2 more to-dos are still being prepared.');
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'no sideways scroll');
   if(shots)await page.screenshot({path:`${shots}/go-through-end-${width}-${scheme}.png`});
   await run.locator('[data-cr="close"]').click();await run.waitFor({state:'hidden'});
@@ -60,7 +61,7 @@ try{
   await page.reload();await page.locator('#task-'+id(1)).waitFor();
   await open();await at(1);await go();await at(2);await go();await at(3);await run.locator('[data-cr="skip"]').click();
   await run.locator('.cr-done').waitFor();
-  assert.equal(await run.locator('.cr-done').textContent(),'2 to-dos are being prepared.');
+  assert.equal(await run.locator('.cr-done').textContent(),'2 more to-dos are still being prepared.');
   assert.doesNotMatch(await run.innerText(),/cleared/);
   if(shots)await page.screenshot({path:`${shots}/go-through-preparing-${width}-${scheme}.png`});
   await context.close();

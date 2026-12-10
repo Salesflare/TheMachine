@@ -1,0 +1,8 @@
+/*@lazy*/
+.cr-new{margin-left:10px;color:var(--mint)}
+.cr-new::before{content:"";display:inline-block;width:6px;height:6px;margin:0 6px 1px 0;border-radius:50%;background:currentColor}
+#cr-ask{flex:1 0 100%;box-sizing:border-box;height:auto;min-height:calc(2lh + 18px);max-height:40dvh;margin:0;field-sizing:content;resize:none;line-height:1.45}
+.cr-redo .dm{animation:cr-pulse 1.6s ease-in-out infinite}
+@keyframes cr-pulse{50%{opacity:.45}}
+@media (prefers-reduced-motion:reduce){.cr-redo .dm{animation:none}}
+.cr-redo blockquote{margin:0}

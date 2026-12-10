@@ -17,11 +17,7 @@
 .cr-body{line-height:1.55;color:var(--muted)}
 .cr-error{margin:0 20px;color:var(--c-orange);font-size:var(--fs-sm)}
 .cr-error:empty{display:none}
-.cr-ask{padding:0 20px 4px}
-.cr-ask textarea{width:100%;box-sizing:border-box;margin-bottom:10px}
 .cr-acts{display:flex;flex-wrap:wrap;gap:8px;padding:12px 20px 18px;border-top:1px solid var(--border)}
-.cr-ask .cr-acts{padding:0;border:0}
-.cr-acts[hidden]{display:none}
 .cr-acts .primary{min-width:120px}
 .cr-acts>button{display:inline-flex;align-items:center;justify-content:center;min-height:43px}
 .cr-acts span,.cr-key{text-box:trim-both cap alphabetic}
@@ -34,7 +30,7 @@
   #clear-run:not(#_):not(#_){padding:0;overflow:hidden;min-height:0}
   .cr-top{padding:calc(10px + env(safe-area-inset-top)) 16px 0}
   .cr-main{padding:8px 16px 12px}
-  .cr-error{margin:0 16px}.cr-ask{padding:0 16px 4px}
+  .cr-error{margin:0 16px}
   .cr-acts{padding:12px 16px max(16px,env(safe-area-inset-bottom))}
   .cr-acts .primary{flex:1 0 100%}
   .cr-acts>button:not(.primary){flex:1 1 auto;min-width:0;padding-left:8px;padding-right:8px}

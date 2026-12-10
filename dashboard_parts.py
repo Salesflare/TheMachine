@@ -81,6 +81,7 @@ LAZY = {
     'ask': ('todos-ask.js',),
     'calendar': ('calendar-view.css', 'calendar-view.js'),
     'clearrun': ('todos-clear.css', 'todos-clear-run.js'),
+    'clearlive': ('todos-clear-live.css', 'todos-clear-live.js'),  # Go through kept current, its saves behind the screen, Ask for changes' box; not in 'clearrun', which is at its budget
     'connections': ('base-layout.css', 'connections-cards.js'),
     'phone': ('connections-phone.js',),  # the Android phone's steps and rows; not in 'connections', which is at its budget
     'phoneapp': ('connections-phone-app.js',),  # The Machine app's own pages: Android notifications, Android calls
@@ -158,6 +159,8 @@ LAZY_WITH = {
     'kept': ('compose', 'followups'),  # only while their dialogs are open
     'replywin': ('compose', 'msgview'),  # openReply waits for it; replyBar runs in the viewer, which has msgview
     'replyctx': ('compose',),  # replyContext draws only into openReply's open window (replyFail uses none of compose's)
+    'clearrun': ('clearlive',),  # every use is in Go through's open dialog, which openClearRun opens once clearlive is in
+    'clearlive': ('clearrun',),  # only openClearRun loads it
     'ibsplit': ('inbox',),  # loaded by inboxView, it reads the Inbox's rows and filters
     'ibfresh': ('inbox',),  # the same
     'replybox': ('compose', 'msgview', 'mailtext', 'replygm'),  # replyContext loads msgview (and mailtext) with it, into openReply's open window (which loaded replygm first: replyReady)

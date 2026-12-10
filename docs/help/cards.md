@@ -76,11 +76,11 @@ Such a Personal to-do still replies from the work address its email came in on, 
 
 With two or more waiting, **Go through** in the header of For you steps through them one at a time, in the list's order, each draft in full, with **Send** or **Do it**, **Ask for changes**, **Done**, **Snooze** and **Skip**.
 
-Done marks it done and moves on, with Undo. On a computer, Enter sends what's on screen, `D` marks it done, `S` snoozes, `→` skips and Esc stops. The header says how long they take at your pace, like "about 2 min".
+Done marks it done and moves on, with Undo. On a computer, Enter sends what's on screen, `C` asks for changes, `D` marks it done, `S` snoozes, `→` skips and Esc stops. The header says how long they take at your pace, like "about 2 min".
 
-At the end it counts what went out or closed, and what is still being prepared.
+**Ask for changes** opens a box in place of the buttons. Ctrl+Enter (⌘Enter on a Mac) sends what you typed, and Esc goes back to the to-do. The to-do then shows **Rewriting…** with your words, and Enter moves on while it's rewritten. When the new draft is ready, it comes back at the end of the run, marked **New draft**.
 
-A to-do that asks you something is left out of both: it takes your answer, not a tap.
+A to-do that asks you something is in the run too: **Answer** gives your answer. To-dos still being prepared join once they're ready. At the end it counts what went out or closed, and what is still being prepared.
 
 ## Check now
 
