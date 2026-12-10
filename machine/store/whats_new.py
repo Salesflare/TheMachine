@@ -33,6 +33,9 @@ import i18n
 from timeutil import local_day, local_tz, now
 
 ENTRIES = [
+    {'id': 'back-from-a-profile', 'date': '2026-12-10', 'weight': 1, 'title': 'Back to your Inbox',
+     'text': 'A profile opened from the Inbox now has ‹ Inbox at its top left. It takes you back to the same conversation and place in the list.',
+     'art': 'profile'},
     {'id': 'todo-opens-the-chat', 'date': '2026-12-10', 'weight': 2, 'title': 'Reply right from a to-do',
      'text': "A to-do's messages now open as the chat or email thread, as in the Inbox, with the box to reply. Its own messages are marked and in view.",
      'art': 'chats'},
