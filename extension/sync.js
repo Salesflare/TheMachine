@@ -270,17 +270,23 @@
   // The Machine's own browsing in this Chrome (control.js, its tabs) is never this person's history. Each address it
   // went to is noted with its time (noteMachine), kept CATCH_UP_DAYS (as far back as a read goes), at most MACHINE_MAX:
   // a visit of that address from MACHINE_BEFORE before to MACHINE_AFTER after one is the Machine's (an address is noted
-  // as its navigation starts, a redirect's first one too, and Chrome dates the visit when it lands)
+  // as its navigation starts, a redirect's first one too, and Chrome dates the visit when it lands). Each note is of its
+  // tab: once that tab is the person's (they took it out of the Machine's group, releaseMachine), none of its notes counts
+  // for a visit after then, so theirs of the same address goes as theirs, and stays in Chrome.
   const MACHINE_BEFORE = 5000;
   const MACHINE_AFTER = 60000;
   const MACHINE_MAX = 1000;
-  const machineOwn = (ours, url, time) => ours.some(o => o.url === url && time >= o.at - MACHINE_BEFORE && time <= o.at + MACHINE_AFTER);
+  const machineOwn = (ours, url, time) => ours.some(o => o.url === url && time >= o.at - MACHINE_BEFORE &&
+    time <= Math.min(o.at + MACHINE_AFTER, o.until === undefined ? Infinity : o.until));
   const machineUpdate = (api, change) => api.machineUpdate ? api.machineUpdate(change)
     : api.storage.get(['machineVisits']).then(got => api.storage.set({machineVisits: change(got.machineVisits || [])}));
-  function noteMachine(api, url, at) {
+  function noteMachine(api, url, at, tab) {
     if (typeof url !== 'string' || !/^https?:\/\//i.test(url) || url.length > URL_MAX || !Number.isFinite(at)) return Promise.resolve();
     const now = api.now();
-    return machineUpdate(api, ours => [...ours.filter(o => o.at >= now - CATCH_UP_DAYS * DAY), {url, at}].slice(-MACHINE_MAX));
+    return machineUpdate(api, ours => [...ours.filter(o => o.at >= now - CATCH_UP_DAYS * DAY), {url, at, tab}].slice(-MACHINE_MAX));
+  }
+  function releaseMachine(api, tab, at) {
+    return machineUpdate(api, ours => ours.map(o => o.tab === tab && o.until === undefined ? {...o, until: at} : o));
   }
 
   // ...and taken out of Chrome's own history too, while this may read it (Share browser history on), once Chrome wrote
@@ -965,7 +971,7 @@
     return (await load(api)).status;
   }
 
-  const api = {noteMachine, purgeMachine, load, migrate, sentIndexFor, paired, ready, allowedLink, item, allowed, read, noteRemoved, forget, exclude, include, setSynced, setPaused, historyOn, historyOff, flush, urlKey,
+  const api = {noteMachine, releaseMachine, purgeMachine, load, migrate, sentIndexFor, paired, ready, allowedLink, item, allowed, read, noteRemoved, forget, exclude, include, setSynced, setPaused, historyOn, historyOff, flush, urlKey,
     backoff, prune, pack, pair, allowControl, unpair, retryRevoke, clearMissed, noteMissed, originPattern, neededOrigins, releasable, uploadHost, pairCode, machineAddress, browserLabel,
     BATCH_MAX, BATCH_BYTES, QUEUE_MAX, URL_MAX, BACKFILL_DAYS, HEARTBEAT, SKIP_TRANSITIONS, URLS_PER_READ, RECONCILE_EVERY, RECONCILE_URLS};
   if (typeof module === 'object' && module.exports) module.exports = api;

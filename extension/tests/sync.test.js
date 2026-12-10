@@ -143,6 +143,23 @@ test('the Machine\'s own pages in this Chrome are never sent as the person\'s hi
   assert.deepEqual(sent[1].body.ops.map(o => o.at_ms).sort(), [NOW - DAY, NOW - 7000]);
 });
 
+test('a tab the person took from the Machine: their own visits of its address from then go as theirs, and stay in Chrome', async () => {
+  const PAGE = WIKI + 'Taken';
+  const visits = [visit(1, PAGE, NOW - 9000), visit(2, PAGE, NOW - 4000)];  // the Machine's, then the person's after taking the tab
+  const {api, sent} = fake({visits, stored: {floor: NOW - 7 * DAY}});
+  const deleted = [];
+  api.history.deleteUrl = async url => { deleted.push(url); };
+  await Sync.noteMachine(api, PAGE, NOW - 9200, 12);
+  await Sync.noteMachine(api, WIKI + 'Other', NOW - 9100, 13);
+  await Sync.releaseMachine(api, 12, NOW - 5000);
+  assert.equal(await Sync.read(api), 1);
+  await Sync.flush(api);
+  assert.deepEqual(sent[0].body.ops.map(o => [o.url, o.at_ms]), [[PAGE, NOW - 4000]]);
+  api.clock += 2 * 60 * 1000;
+  await Sync.purgeMachine(api);
+  assert.deepEqual(deleted, []);  // not every visit is the Machine's: it stays in Chrome
+});
+
 test('nothing raw is stored: only cleaned visits, never the address or title as the browser had them', async () => {
   const {api, store} = fake({visits: [visit(1, WIKI + 'reset-link/aGVsbG8gd29ybGQgdGhpcw==?k=1', NOW - 1000)],
     stored: {floor: NOW - DAY}});

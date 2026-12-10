@@ -184,7 +184,8 @@ let ending = Promise.resolve();
 // gave browsing's permissions (also while this worker runs: listen again, arm)
 const control = BROWSABLE ? Control.create({
   ext, storage: api.storage, now: () => Date.now(), WebSocket, setInterval: (f, ms) => setInterval(f, ms), clearInterval: id => clearInterval(id), userAgent: navigator.userAgent,
-  version: ext.runtime.getManifest().version, visited: (url, at) => { Sync.noteMachine(api, url, at).catch(() => undefined); },
+  version: ext.runtime.getManifest().version, visited: (url, at, tab) => { Sync.noteMachine(api, url, at, tab).catch(() => undefined); },
+  released: (tab, at) => { Sync.releaseMachine(api, tab, at).catch(() => undefined); },
 }) : null;
 if (control) control.listen();
 
