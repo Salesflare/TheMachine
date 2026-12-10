@@ -51,7 +51,7 @@ const state={suggestions:[{id:'a1'.repeat(8),title:'Send the deck',body:'',statu
  mail_check:{at:at(9),read:rows.length,counts:{email:rows.length},todos:0,held:0,held_until:null,more:0,threads:rows},
  locale:{locale:'en-US',region:'US',language:'en',language_set:true,clock:'24',hour12:false,auto_hour12:false,date_locale:'en-US',languages:{en:'English'},saveable:true}};
 // a mail that can be answered opens the Inbox's email window (message_reply); one that can't, the message viewer
-const REPLY={message_reply:()=>({kind:'email',to:'Example Help <help@help.example>',follow_up:false,subject:'Re: A listing',from:'ann@work.example'})};
+const REPLY={message_reply:a=>{const o=answers[a?.event]?.originals[0]||TICKET;return {kind:'email',to:o.from,follow_up:false,subject:'Re: '+o.title,from:'owner@work.example'}}};
 const body=req=>new Promise(ok=>{let s='';req.on('data',c=>s+=c);req.on('end',()=>{try{ok(JSON.parse(s))}catch{ok({})}})});
 const dashboard=await dashboardPage(),shots=process.env.EMAIL_BODY_SHOTS;
 const server=createServer(async(req,res)=>{const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
