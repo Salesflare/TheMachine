@@ -8,6 +8,22 @@ Skills are kept in **Settings > Skills** on the dashboard. You can write your ow
 your Machine proposes, install one a teammate or friend shares with you, or let your Machine learn one from a task
 ([Learned from a task](#learned-from-a-task)).
 
+## Use skills in a connected AI
+
+Ask a [connected AI](ai-connections.md) to list your skills or use one by name. An app that supports MCP prompts can
+also offer them as slash commands. **Read** access is enough. This reads skills from **Settings > Skills**; the
+separate list of OpenClaw's installed skills stays on your Machine.
+
+Only skills that are on are available. Skills waiting for approval or installation, turned off, or retired after
+failed runs stay out. Skills tied to to-dos or shared through a Fleet follow that Work or Personal area. Skills
+without a known area, such as one you wrote directly in Settings, require access to both. Skills that match an
+**Only you** board or project, or come from private evidence, stay on your Machine. Older automatic skills without
+a source to-do stay local too, since their visibility cannot be checked.
+
+The AI receives steps as text, without scripts, credentials recognized by the knowledge export's scrubber, or new
+permissions. Learned, imported and Fleet-shared text is marked as untrusted. Your own written instructions are
+shown as your words.
+
 ## How OpenClaw uses them
 
 Skills are plain [OpenClaw skills](https://docs.openclaw.ai/tools/skills). Each skill that is on is written to

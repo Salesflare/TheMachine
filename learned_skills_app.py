@@ -133,7 +133,8 @@ class LearnedSkillsApp:
                     continue
             saved = None
             try:  # written and gone from what waits in one transaction: a restart between the two can't write it twice
-                saved = self.skills.learn(*learned_skills.as_skill(kept[0]), replaces=replaces, once=lambda db, d=d: learned_skills.take(db, d))
+                saved = self.skills.learn(*learned_skills.as_skill(kept[0]), replaces=replaces, task=d['id'],
+                                          once=lambda db, d=d: learned_skills.take(db, d))
             except Exception as error:  # noqa: BLE001 - one that doesn't fit a skill's shape is left out
                 LOG.info('learned skill not written error=%s', type(error).__name__)
             if saved:

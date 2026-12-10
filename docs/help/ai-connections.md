@@ -9,7 +9,9 @@ order: 95
 ---
 ## What another AI can do
 
-Claude, ChatGPT, Cursor, Codex, GBrain and other AIs can connect to your Machine. They can read your to-dos, promises, team briefs and the people and companies in your Graph.
+Claude, ChatGPT, Cursor, Codex, GBrain and other AIs can connect to your Machine. They can read your to-dos, promises, team briefs, active skills and the people and companies in your Graph.
+
+Ask the AI to list your [skills](skills.md) or use one by name. Apps with MCP prompt support can also show them as slash commands. The connection's Work and Personal limits still apply.
 
 They see each to-do where your **To-dos** list has it, with the same status: one that looks done is with the done ones, not with the open ones.
 

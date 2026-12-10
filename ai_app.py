@@ -27,6 +27,7 @@ import ai_events
 import ai_experience
 import ai_learnings
 import ai_reach
+import ai_skills
 import crm_fields
 import fleet
 import follow_ups
@@ -503,6 +504,19 @@ class AiApp:
         if name in ai_access.WRITES and (connection.get('messages') or rule):
             return self.ai_wait(connection, name, args)
         return getattr(self, 'ai_tool_' + name)(connection, args)
+
+    def ai_tool_list_skills(self, connection, args):
+        _, want = self.ai_accounts(connection, args.get('area'))
+        with self.store.connect() as db:
+            return {'skills': ai_skills.visible(db, self.config.get('accounts', []), want)}, ''
+
+    def ai_tool_get_skill(self, connection, args):
+        _, want = self.ai_accounts(connection)
+        with self.store.connect() as db:
+            rows = ai_skills.visible(db, self.config.get('accounts', []), want, skill_id=args.get('id'), prompt=args.get('prompt'))
+        if not rows:
+            raise ValueError('No such skill here')
+        return rows[0], ''
 
     def ai_link(self, card_id):
         base = self.ai_issuer()

@@ -16,6 +16,12 @@ In **Settings**, **Skills**, press **New skill** or **Start from an example**. G
 
 Every to-do your Machine prepares gets the skill that fits it, without you asking: one named like its board, project or title, in full. Your other skills are listed with it, so one for that kind of work, like a reply in a known kind of thread or a CRM update, is followed too.
 
+## Use a skill in another AI
+
+Ask a [connected AI](ai-connections.md) to list your active skills or use one by name. Apps with MCP prompt support can also show them as slash commands. **Read** access is enough.
+
+Skills that are off, awaiting approval or tied to private work stay on your Machine. Each connection sees skills in its own area. A skill without a known area needs access to both Work and Personal.
+
 ## Import
 
 Press **Import**:
