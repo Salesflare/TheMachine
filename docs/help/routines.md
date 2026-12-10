@@ -93,7 +93,9 @@ When the site asks you to sign in, shows a robot check or stops the read, a to-d
 
 **Change search** on its routine’s card takes a new address or filters, and **Change when** another rhythm, like “every 6 hours”.
 
-**Reorders** reads the order confirmations from online stores in your mail and notices what you buy again and again, like coffee, pet food or vitamins. When one is likely due again, it makes a to-do with the item, the store, the last price and when you last bought it. **Open at the store** takes you to its page there, to buy it yourself. Nothing is bought for you.
+**Reorders** reads the order confirmations from online stores in your mail and notices what you buy again and again, like coffee, pet food or vitamins. When one is likely due again, it makes a to-do with the item, the store, the last price and when you last bought it.
+
+**Check out at the store** opens [the store's checkout](shop.md) with the same item and quantity, when The Machine can verify a match. If it can't, it opens the item's page there. Review and pay on the store's page. The Machine never buys anything for you.
 
 It needs at least three orders of the same item at a steady pace, so a one-off or an odd gap makes no to-do. For now it reads stores that run on Shopify. Your AI reads only new order mail from those stores, in one short question per run. These to-dos never send a notification, and ordering the item again closes the open one.
 

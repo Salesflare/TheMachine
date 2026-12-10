@@ -38,6 +38,7 @@ Collectors read existing source content. The optional Salesflare `join_pipelines
 | `leaddelta` (plugin) | A LeadDelta API key (Integrations, API Key; paid plans), pasted, read-only | `credential`, `poll_seconds` (3600; the list is read about once a day) |
 | `salesforce` (plugin) | None: Connect Salesforce on a hosted Machine's setup page signs in with your own Salesforce user, through a token broker (`salesforce_broker`) | `email` |
 | `docs` (plugin) | The owner's own Google (broker) or Microsoft sign-in for that address, plus a separate consent for files | `email`, `transport` (borrowed from the mail account), `provider` (`google` or `microsoft`, else from the mail account), `boundary` |
+| `shop` (plugin) | None for checkout. With [`shop_signin`](configuration.md#local-shop-prototype) on a self-hosted Machine, Sign in with Shop (device code, scope `personal_agent`), personal only; see [Shop](#shop) | `boundary` `personal:me`, `signals` false (read only when Reorders runs) |
 | `shortcut` (plugin) | Sign in with Shortcut, or a Shortcut API token | `credential` (`workspace` is filled in from the sign-in or token) |
 | `notion` (plugin) | Sign in with Notion, or a Notion internal integration token | `credential` (`workspace_name` and the member are filled in from the sign-in or token), `boundary` |
 | `todoist` (plugin) | Sign in with Todoist (`data:read_write`), or a Todoist API token | `credential` (the member is filled in from the sign-in or token), `boundary` |
@@ -475,6 +476,14 @@ Story moves between workflow states (`shortcut.move`), with their owners and dea
 
 - A sign-in reads only (scope `read`). A pasted token has full account access (there is no read-only token); this connector only reads with it: GET-only story search and story history, and it checks that the token belongs to the chosen workspace.
 - It starts with the last seven days, searches with a one-day overlap and commits its paging checkpoints. The story's current context may be newer than a single move.
+
+### Shop
+
+Reorder to-dos can hand off to checkout at Shopify stores without connecting an account. On the owner's tap, the Machine sends the public product URL or the item title and store to Shop MCP. It creates a cart only after checking the merchant, product, options and price. Checkout links are returned to the owner and never stored.
+
+The [local Shop prototype](configuration.md#local-shop-prototype) adds a personal connection under **Connections → Other**. **Sign in with Shop** opens a Shop device code. The verified account email names the connection. The access token stays in a private credential file. Reconnect when it expires, and revoke access in Shop if needed.
+
+**Run now** on the Reorders routine imports up to 30 recent Shop orders as personal evidence and matches them with mail receipts. The routine doesn't read Shop in the background. A buying to-do searches the catalog without signing in and opens checkout only once the owner chooses an offer. When available, a personal checkout uses the saved delivery address; the owner chooses and approves payment on the checkout page. The Machine never pays or stores card data.
 
 ### Notion
 

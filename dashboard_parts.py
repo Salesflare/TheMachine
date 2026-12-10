@@ -123,6 +123,7 @@ LAZY = {
     'secondhand': ('todos-secondhand.css', 'todos-secondhand.js'),
     'subs': ('todos-subs.css', 'todos-subs.js'),
     'reorder': ('todos-reorder.css', 'todos-reorder.js'),
+    'buy': ('todos-shop.css', 'todos-shop.js'),
     'older': ('todos-older.css', 'todos-older.js'),
     'areadigest': ('todos-area-digest.css', 'todos-area-digest.js'),
     'talk': ('todos-chat-talk-view.js', 'todos-chat-talk-live.js'),
@@ -146,9 +147,8 @@ LAZY_EARLY = ('mailcheck', 'milestone')
 # every script to the main script's names, its own and these.
 LAZY_WITH = {
     # the main script: only once its part set or opened what it acts on (talk, mic, fr, aiView, Help's own model box)
-    '': ('talk', 'voice', 'followups', 'settings', 'help',
-         # a to-do's box: todos-cards.js asks lazyIn(box), box one of these
-         'routinetodos', 'digest', 'subs', 'secondhand', 'reorder'),
+    # (a to-do's kind box isn't here: todos-cards.js reads it as self[box+'Box'] once lazyIn(box))
+    '': ('talk', 'voice', 'followups', 'settings', 'help'),
     # drawn or opened only by that part
     'aiedit': ('settings',), 'digest': ('routines',), 'docwrite': ('compose',), 'fbpeople': ('routinetodos',), 'fleetask': ('fleet',),
     'logins': ('signin',), 'signinchrome': ('signin',), 'msgview': ('emailframe', 'rx', 'mailtext'),'msshare': ('milestone',), 'split': ('graph',), 'crop': ('graph',),

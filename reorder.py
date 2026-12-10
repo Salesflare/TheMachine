@@ -15,10 +15,9 @@ the usual one), is due when its usual gap is nearly up (due). One to-do per item
 list and the morning summary. A newer order of that item closes it by itself (bought_again). No pattern: no to-do.
 Quality or nothing.
 
-Its action (way) opens the item's page at the store, else its order-status page, else the store: nothing is bought
-here. That is the seam for buying: a Shop connection (Sign in with Shop, connectors/shop.py) gives way a 'shop' to
-ask, and when its checkout for this store offers Shop Pay, way says 'buy' and the to-do's Do it prepares the checkout
-for the owner to confirm (machine/app/purchase.py). Until then it is always 'open'.
+On the dashboard's Do it, way asks Shop MCP for an exact match and a merchant checkout. If none is available it
+opens the original link. An optional local Shop sign-in also provides order history when the owner runs Reorders.
+The Machine never submits payment.
 
 Tables (this module owns them): reorder_mail (each mail read, so it is never read twice), purchases (one row per item
 per order) and reorder_todos (one row per to-do: what it shows)."""
@@ -32,7 +31,10 @@ import i18n
 import locale_prefs
 import mail_cleanup
 import refunds
+import reorder_checkout
 import subscriptions
+import todo_areas
+from connectors import shop as shop_mcp
 from machine import todo_states
 from machine.store.review_wait import People, mail_wait
 
@@ -109,10 +111,12 @@ def shopify(address, body):
 
 def store_of(name, address, found):
     """(key, name) of the store: the sender's site, or for Shopify's own sender the site its order-status link is on."""
-    site = subscriptions._site(str(address or '').rpartition('@')[2])
+    def site_of(host):
+        return host if host.endswith('.myshopify.com') else subscriptions._site(host)
+
+    site = site_of(str(address or '').rpartition('@')[2].lower())
     if site in SHOPIFY_HOSTS:
-        page = next((u for u in found if STATUS.search(u) and subscriptions._site(_host(u)) not in SHOPIFY_HOSTS), '')
-        site = subscriptions._site(_host(page)) if page else ''
+        site = next((site_of(_host(u)) for u in found if STATUS.search(u) and site_of(_host(u)) not in SHOPIFY_HOSTS), '')
     return site, _flat(name, 60) or site
 
 
@@ -266,6 +270,66 @@ def record(db, found, read, stamp):
                         i['price'], i['currency'], i['link'], c['status'], int(i['again']), area, c['account'], c['day']))
 
 
+def shop_order(account, order, today):
+    """Project a Shop order into private evidence. No address, wallet, tracking or private URLs are needed."""
+    seller = shop_mcp.obj(order.get('seller'))
+    domain, source = seller.get('domain'), order.get('id')
+    if not isinstance(source, str) or not source or not isinstance(domain, str):
+        return None
+    merchant = shop_mcp.url(f'https://{domain}/')
+    if not merchant or merchant.path != '/' or order.get('status') in ('canceled', 'cancelled', 'refunded'):
+        return None
+    try:
+        placed = dt.datetime.fromisoformat(order['placed_at'])
+    except (ValueError, TypeError, KeyError):
+        return None
+    if not today - dt.timedelta(days=LOOK_DAYS) <= placed.date() <= today:
+        return None
+    site = shop_mcp.url(seller.get('url'))
+    store = reorder_checkout.domain(site.hostname if site else merchant.hostname)
+    currency = order.get('currency')
+    if not isinstance(currency, str) or currency not in reorder_checkout.CURRENCY:
+        return None
+    name, items = _flat(seller.get('name'), 60) or store, []
+    for line in shop_mcp.rows(order.get('line_items')):
+        item, quantity = shop_mcp.obj(line.get('item')), shop_mcp.obj(line.get('quantity'))
+        title, variant = _flat(item.get('title'), NAME), _flat(item.get('variant_title'), NAME)
+        price, qty = item.get('price'), quantity.get('original')
+        if (not title or type(price) is not int or price <= 0 or type(qty) is not int or not 1 <= qty <= 99
+                or quantity.get('total') != qty):
+            continue
+        link, _ = reorder_checkout.public_product(item.get('url'), store)
+        items.append({'line_id': line.get('id'), 'title': title, 'variant': variant, 'qty': qty,
+                      'price': str(Decimal(price).scaleb(0 if currency in reorder_checkout.WHOLE_UNITS else -2)), 'link': link})
+    if not items:
+        return None
+    return {'account_id': account, 'source_id': source, 'kind': 'shop.order', 'occurred_at': placed.isoformat(),
+            'title': name, 'body': '\n'.join(i['title'] for i in items), 'deleted': False,
+            'metadata': {'store': store, 'shopify': merchant.hostname.endswith('.myshopify.com'), 'label': order.get('label'),
+                         'status': order.get('status'), 'currency': currency, 'line_items': items}}
+
+
+def record_shop(db, account, events):
+    """Index the already stored order evidence. Shop-only orders must identify a Shopify merchant."""
+    for event in events:
+        row = db.execute("SELECT id FROM events WHERE account_id=? AND source_id=? AND kind='shop.order' AND deleted=0",
+                         (account, event['source_id'])).fetchone()
+        if not row:
+            continue
+        m, day = event['metadata'], event['occurred_at'][:10]
+        for item in m['line_items']:
+            key = item_key(item['title'], item['variant'])
+            prior = db.execute("SELECT 1 FROM purchases p JOIN events e ON p.event_id=e.id "
+                               "WHERE p.store=? AND p.item=? AND p.area='work' AND e.kind<>'shop.order' LIMIT 1",
+                               (m['store'], key)).fetchone()
+            if prior or not (m['shopify'] or db.execute('SELECT 1 FROM reorder_mail WHERE store=? LIMIT 1', (m['store'],)).fetchone()):
+                continue
+            db.execute('INSERT OR IGNORE INTO purchases(event_id,store,store_name,item,title,variant,qty,price,currency,link,'
+                       "again,area,account_id,bought_on) VALUES(?,?,?,?,?,?,?,?,?,?,1,'personal',?,?)",
+                       (row[0], m['store'], event['title'], key, item['title'], item['variant'], item['qty'], item['price'],
+                        m['currency'], item['link'], account, day))
+
+
 # --- the pattern ---------------------------------------------------------------------------------------------------
 
 def _orders(rows):
@@ -274,6 +338,8 @@ def _orders(rows):
     for r in sorted(rows, key=lambda r: r['bought_on']):
         day = dt.date.fromisoformat(r['bought_on'])
         if out and (day - out[-1][0]).days <= SAME_ORDER_DAYS:
+            if 'from_shop' in r.keys() and r['from_shop'] and not out[-1][1]['from_shop']:
+                continue  # prefer the receipt evidence (and its original product link) over the Shop copy
             out[-1] = (day, r)
         else:
             out.append((day, r))
@@ -303,10 +369,13 @@ def due(db, today):
     """The items due again today: [{store, item, usual, last, row, times}], no to-do for that purchase yet. Due from a
     few days before the usual gap is up (lead) until twice the gap has passed (then the owner stopped buying it)."""
     groups = {}
-    for r in db.execute('SELECT * FROM purchases ORDER BY bought_on'):
+    for r in db.execute("SELECT p.*, e.kind='shop.order' AS from_shop FROM purchases p JOIN events e ON p.event_id=e.id "
+                        "WHERE e.deleted=0 ORDER BY bought_on,from_shop DESC"):
         groups.setdefault((r['store'], r['item']), []).append(r)
     out = []
     for (store, item), rows in groups.items():
+        if any(r['area'] == 'work' for r in rows):
+            rows = [r for r in rows if not r['from_shop']]  # do not mix Shop's personal history into Work
         found = pattern(rows)
         if not found:
             continue
@@ -324,8 +393,11 @@ def bought_again(db):
     out = []
     for t in db.execute(f'SELECT r.store,r.item,r.last_on,s.* FROM reorder_todos r JOIN suggestions s ON s.id=r.suggestion_id '
                         f'WHERE s.status NOT IN {todo_states.sql(todo_states.CLOSED)}'):
-        newer = db.execute('SELECT MAX(bought_on) FROM purchases WHERE store=? AND item=? AND bought_on>?',
-                           (t['store'], t['item'], (dt.date.fromisoformat(t['last_on']) + dt.timedelta(days=SAME_ORDER_DAYS)).isoformat())).fetchone()[0]
+        newer = db.execute("SELECT MAX(p.bought_on) FROM purchases p JOIN events e ON e.id=p.event_id "
+                           "WHERE p.store=? AND p.item=? AND p.bought_on>? AND e.deleted=0 "
+                           "AND (p.area='work' OR e.kind<>'shop.order' OR ?=1)",
+                           (t['store'], t['item'], (dt.date.fromisoformat(t['last_on']) + dt.timedelta(days=SAME_ORDER_DAYS)).isoformat(),
+                            t['area'] == todo_areas.PERSONAL)).fetchone()[0]
         if newer:
             out.append((t, newer))
     return out
@@ -333,10 +405,16 @@ def bought_again(db):
 
 # --- the to-do -----------------------------------------------------------------------------------------------------
 
-def way(shown, shop=None):
-    """How the owner reorders it: {'kind': 'open', 'url'}: the item's page at the store, else its order-status page,
-    else the store. shop: a Shop connection that can check out at this store; none yet, so it is always 'open'. The
-    buying flow plugs in here: with one, this returns {'kind': 'buy', ...} for the to-do's Do it."""
+def way(shown, shop=None, names=()):
+    """Without a client (a to-do view), this doesn't use the network. Do it asks for a checkout with the saved facts
+    (names: the people the to-do is about, kept out of a search by its title)."""
+    if shop is not None:
+        try:
+            url = reorder_checkout.handoff(shown, shop, names)
+        except shop_mcp.ShopError:
+            url = None
+        if url:
+            return {'kind': 'checkout', 'url': url}
     for url in (shown.get('link'), shown.get('status_link')):
         if str(url or '').startswith('https://'):
             return {'kind': 'open', 'url': url}
@@ -351,9 +429,20 @@ def money_text(amount, currency):
         return f'{amount} {currency}'
 
 
+def literal(value):
+    """A store's or item's name as plain words where Markdown is drawn (Routines, Telegram, a card's text): what a
+    merchant or a receipt wrote never becomes a link or markup there. No scheme, no brackets or emphasis marks, and a
+    dot inside a domain-like word as a one-dot leader, which reads the same but isn't a site to Telegram."""
+    value = re.sub(r'(?i)\b(?:https?|ftp|mailto|tg|javascript):/*', '', str(value or ''))
+    value = re.sub(r'[\[\]()<>*_`~|\\]', ' ', value)
+    value = re.sub(r'(?<=[^\W_])\.(?=[^\W\d_]{2,}\b)', '\u2024', value)
+    return ' '.join(value.split())
+
+
 def text(found):
     """The to-do's title and body, in the owner's language."""
-    row, usual = found['row'], found['usual']
+    usual, row = found['usual'], {k: literal(found['row'][k]) for k in ('title', 'variant', 'store_name')} | {
+        k: found['row'][k] for k in ('price', 'currency')}
     name = f'{row["title"]} ({row["variant"]})' if row['variant'] else row['title']
     price, day = money_text(row['price'], row['currency']), locale_prefs.day_text(found['last'], weekday=False, year=True)
     title = i18n.t('Running low on {}?', row['title'])[:90]
@@ -383,17 +472,21 @@ def is_reorder(db, suggestion_id):
 
 
 def view(db, suggestion_id):
-    """What a reorder to-do shows, or None: {title, variant, qty, price, currency, store, store_name, last_on, usual,
-    times, way}."""
-    try:
-        row = db.execute('SELECT shown FROM reorder_todos WHERE suggestion_id=?', (suggestion_id,)).fetchone()
-    except Exception:
-        return None
-    if not row:
-        return None
-    s = _meta(row[0])
-    if not s.get('store'):
+    """What a reorder to-do shows, with localized price and purchase date, or None."""
+    s = saved(db, suggestion_id)
+    if not s:
         return None
     out = {k: s.get(k) for k in ('title', 'variant', 'qty', 'price', 'currency', 'store', 'store_name', 'last_on', 'usual', 'times')}
+    out['price_text'] = locale_prefs.money_text(Decimal(s['price']), s['currency'])
+    out['last_text'] = locale_prefs.day_text(dt.date.fromisoformat(s['last_on']), weekday=False, year=True)
     out['way'] = way(s)
     return out
+
+
+def saved(db, suggestion_id):
+    try:
+        row = db.execute('SELECT shown FROM reorder_todos WHERE suggestion_id=?', (suggestion_id,)).fetchone()
+    except Exception:  # before this routine has ever run
+        return None
+    shown = _meta(row[0]) if row else {}
+    return shown if shown.get('store') else None

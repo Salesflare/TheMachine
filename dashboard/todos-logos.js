@@ -7,7 +7,7 @@ const MONO=['airbnb','android','bol','booking','calendar','claude','discord','do
  'gbrain','github','gmail','google_docs','google_meet','googlechrome','googledrive','googlekeep','googlemaps','googlemessages','googlephotos','handoff',
  'googleplay','googletasks','granola','hubspot','icloud_calendar','instagram','intercom','komoot','lastpass','leaddelta','linear','linkedin','medium','messenger','netflix',
  'notion','obsidian','openai','outlook','outlook_calendar','paypal','phone','pinterest','podcastaddict','producthunt','proton_calendar','reddit','revolut','rss',
- 'salesflare','salesforce','shopify','shortcut','signal','slack','snapchat','source','spotify','strava','stremio','stripe','tailscale','teams',
+ 'salesflare','salesforce','shop','shopify','shortcut','signal','slack','snapchat','source','spotify','strava','stremio','stripe','tailscale','teams',
  'telegram','tiktok','ms_todo','todoist','trello','uber','vinted','waze','web_page','whatsapp','wise','x','youtube','zoom'];
 // Other names for a mark: a connector's own key, the older via- names; mail, cal and the rest are the line icons in
 // todos-chat.css (Other email is the plain envelope, Other calendar and a calendar link the plain calendar)

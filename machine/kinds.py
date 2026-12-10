@@ -78,6 +78,7 @@ KINDS = {
     'gateway.alert': {**_NO, 'service': 'gateway', 'name': 'The Machine', 'view': 'notification', 'family': NOTIFICATION, 'mark': 'gateway'},
     'machine.system_log': {**_NO, 'service': None, 'name': 'The Machine', 'view': 'notification', 'family': NOTIFICATION, 'mark': 'gateway'},
     # cards: an item with a state
+    'shop.order': {**_NO, 'service': 'shop', 'name': 'Shop order', 'view': 'card', 'family': CARD, 'mark': 'shop'},
     'docs.comment': {**_NO, 'service': 'docs', 'name': 'Doc comment', 'view': 'card', 'family': CARD, 'send': 'doc_reply', 'mark': 'docs', 'markdown': True},
     'docs.mention': {**_NO, 'service': 'docs', 'name': 'Doc mention', 'view': 'card', 'family': CARD, 'send': 'doc_reply', 'mark': 'docs', 'markdown': True},
     'docs.suggestion': {**_NO, 'service': 'docs', 'name': 'Suggested edit', 'view': 'card', 'family': CARD, 'send': 'doc_reply', 'mark': 'docs', 'markdown': True},

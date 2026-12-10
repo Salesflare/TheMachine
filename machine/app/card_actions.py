@@ -27,7 +27,7 @@ from machine.delivery.push import (NOTICE_DECISION, notice_decision_refused, nud
 from machine.sources.calendar import calendar_write_events, calendar_write_ids
 from machine.sources.connectors import CONNECTOR_HELPERS, doc_comments, doc_write_files, load_connector
 from machine.sources.signal_chats import owner_signal_chats
-from machine.app import handled_check
+from machine.app import handled_check, shop_todos
 from machine.sources.telegram import owner_telegram_chats
 from machine.sources.whatsapp import owner_whatsapp_chats, reply_spots
 import meeting_prep
@@ -240,6 +240,13 @@ class CardActionsApp:
         with self.store.connect() as db:
             row=db.execute('SELECT account_ids,event_ids,body FROM suggestions WHERE id=?',(args['suggestion_id'],)).fetchone()
         if not row:raise ValueError('Unknown suggestion')
+        shop_action = None
+        # A run that searched Shop saves only what its search picked (shop_todos.shortlist): never a finish, a
+        # purchase or another step of the agent's own, with or without shop_picks
+        with self.store.connect() as db:
+            if shop_todos.buying_run(db, args.get('job_id')):
+                args, shop_action = shop_todos.shortlist(db, args)
+                unsaved.pop(args.get('job_id'), None)  # a step it refused here is never asked back (hand_back.lost)
         # reply: the chat's answer to the owner's message; body: the card's status. A chat turn that only answered
         # leaves the status as it was, so the card never shows a chat reply as its body.
         if args.get('reply') is not None and (not isinstance(args['reply'],str) or len(args['reply'])>1000):
@@ -252,6 +259,7 @@ class CardActionsApp:
         args={**args,'body':body,**({'title':title} if title is not None else {})}
         if args.get('next_action') and args.get('next_actions'):raise ValueError('Use next_action or next_actions, not both')
         args,action,spots=self.draft_checked(row,args)
+        action = shop_action or action
         for item in next_actions.actions(action):
             if item['kind']=='handoff' and not (getattr(self,'fleet',None) and self.fleet.teammate(item)):
                 raise OwnerError('Hand off through The Machine only to a teammate in a Work Fleet (their email as listed); use a Slack message or email for anyone else')

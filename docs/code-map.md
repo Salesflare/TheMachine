@@ -86,7 +86,8 @@ The full list, computed from the code: `python3 tests/test_architecture.py --own
     to-do per run with what passed; a login, robot check or block is a to-do with Open, never solved here.
   - `reorder_app.py` (`ReorderTemplate`): Reorders, every morning: plain code lists Shopify stores' order mail not read
     yet (`reorder.py`), one small model call only when there is any, then a quiet to-do per item nearly due again.
-    Its link opens the store (`reorder.way`, where a later Shop checkout plugs in); Do it is refused.
+    Its link opens the store. Do it checks the exact item in Shop MCP (`reorder_checkout.py`) and opens the store's checkout for the owner to review and pay. The local Shop connection (`connectors/shop.py`) can also supply order evidence on Run now.
+  - `machine/app/shop_todos.py`: an ordinary buying to-do's preparation sends a product-only query; the Machine searches the same catalog anonymously, a turn without tools picks offers by number, and they are saved with the result. The preparation agent never sees what merchants wrote. The owner picks an exact offer to open checkout via the same handoff as Reorders. Catalog evidence and the pick outcome use the preparation journal.
 - **App methods of a domain** (workers, reads, what its actions call): in its mixin when it has one. A mixin imports
   what it needs like any module, never `assistant`, and only `machine/main.py` imports it (`assistant.py` re-exports it). The mixins today:
   - `support_app.py` (`SupportApp`): Help and Report a bug.
@@ -443,7 +444,7 @@ The full list, computed from the code: `python3 tests/test_architecture.py --own
   stylesheet part is whole rules and the parts follow each other in the page's order, so the cascade is the one of the
   whole sheet: a rule that overrides another comes after it, in the same part or a later one. A markup part is whole
   elements. `tests/test_dashboard_parts.py` checks both, and that each include line is in its place. The markup is in
-  parts by area (`shell-sidebar.html`, `shell-main.html`, `shell-browser.html`, `settings-panels.html`, the dialogs); a new element goes in
+  parts by area (`shell-sidebar.html`, `shell-main.html`, `shell-browser.html`, `shell-footer.html`, `settings-panels.html`, the dialogs); a new element goes in
   its area's part. The stylesheet
   is in parts already, in the page's order (`base-tokens.css` with the shared design tokens first); some runs still mix
   areas, as the sheet grew: a new rule goes in its area's part, after any rule it overrides.

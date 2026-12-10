@@ -12,6 +12,8 @@ from unittest.mock import patch
 
 import machine.main as machine_main
 import reorder  # noqa: E402
+import reorder_checkout  # noqa: E402
+from connectors import shop  # noqa: E402
 import routine_templates  # noqa: E402
 from machine import todo_kinds  # noqa: E402
 from machine.owner_error import OwnerError  # noqa: E402
@@ -23,8 +25,13 @@ TODAY = NOW.date()
 BEANS = 'Bean Collective <orders@beancollective.example>'
 STATUS = 'https://beancollective.example/71234567/orders/0f1e2d3c4b5a69788796a5b4c3d2e1f0'
 PRODUCT = 'https://beancollective.example/products/house-blend-1kg'
+VARIANT_ID = 'gid://shopify/ProductVariant/123'
+PRODUCT_ID = 'gid://shopify/p/abc'
+CHECKOUT = 'https://beancollective.example/checkouts/test?key=example'
 ITEMS = {'House Blend': 'Whole bean / 1 kg', 'Decaf': 'Ground / 250 g', 'Desk Lamp': 'Black'}  # what the stand-in model "reads"
 
+def rpc(document):
+    return 200, {'jsonrpc': '2.0', 'id': 1, 'result': {'structuredContent': document}}
 
 def order(item='House Blend', variant='Whole bean / 1 kg', price='€24.50', n=1001, status=STATUS, product=PRODUCT):
     return (f'Thank you for your purchase!\nOrder #{n}\n{item}\n{variant}\nQuantity: 1\n{price}\n'
@@ -163,6 +170,131 @@ class Reorders(unittest.TestCase):
             self.assertEqual(reorder.candidates(db, ['w', 'p'], NOW), [])  # all read
             self.assertEqual(reorder.due(db, TODAY), [])  # its to-do is there
             self.assertEqual(db.execute("SELECT COUNT(*) FROM reorder_mail WHERE state='other'").fetchone()[0], 3)  # the shipping notices
+
+    def test_dashboard_checkout_uses_the_same_items_or_opens_the_original_page(self):
+        self.beans()
+        self.add()
+        sid = self.todos()[0]['id']
+        args = {'suggestion_id': sid, 'qty': 99, 'url': 'https://wrong.example'}
+        seller = {'domain': 'beans.myshopify.com', 'url': 'https://beancollective.example/'}
+        selected = [{'name': 'Grind', 'label': 'Whole bean'}, {'name': 'Size', 'label': '1 kg'}]
+        options = [{'name': s['name'], 'values': [{'label': s['label']}]} for s in selected]
+        variant = {'id': VARIANT_ID, 'seller': seller, 'options': selected,
+                   'availability': {'available': True}, 'price': {'amount': 2500, 'currency': 'EUR'},
+                   'inputs': [{'id': PRODUCT, 'match': 'featured'}]}
+        product = {'title': 'House Blend', 'id': PRODUCT_ID, 'options': options, 'variants': [variant]}
+        line = {'line_items': [{'item': {'id': VARIANT_ID, 'price': 2500}, 'quantity': 1}], 'currency': 'EUR'}
+        with patch.object(shop, 'request') as send:
+            def reply(host, path, body, headers):
+                name, arguments = (x := json.loads(body)['params'])['name'], x['arguments']
+                self.assertNotIn('Authorization', headers)
+                if name == 'lookup_catalog':
+                    self.assertEqual(arguments['catalog']['ids'], [PRODUCT])
+                    return rpc({'products': [product]})
+                if name == 'get_product':
+                    self.assertEqual(arguments['catalog']['selected'], selected)
+                    return rpc({'product': product})
+                if name == 'create_cart':
+                    self.assertEqual(arguments['shop'], seller['domain'])
+                    self.assertEqual(arguments['cart'], {'line_items': [{'item': {'id': VARIANT_ID}, 'quantity': 1}]})
+                    return rpc({'id': 'cart-test', **line})
+                if name == 'create_checkout':
+                    self.assertEqual(arguments['checkout']['cart_id'], 'cart-test')
+                    return rpc({'id': 'checkout-test', 'continue_url': CHECKOUT, 'status': 'incomplete', **line})
+                self.fail('Unexpected Shop call: ' + name)
+
+            send.side_effect = reply
+            with self.assertRaises(OwnerError):
+                self.app.action('reorder_checkout', args)
+            send.assert_not_called()
+            self.assertEqual(self.app.action('reorder_checkout', args, owner_dashboard=True), {'kind': 'checkout', 'url': CHECKOUT})
+            self.assertEqual(send.call_count, 4)
+            self.assertNotIn(CHECKOUT, json.dumps(self.view(sid)[1]))
+            self.assertEqual(self.todos()[0]['status'], 'pending')
+            for change in ({'seller': {'domain': 'other.myshopify.com'}}, {'price': {'amount': 4000, 'currency': 'EUR'}},
+                           {'options': [{'name': 'Grind', 'label': 'Ground'}]}):
+                with self.subTest(change=change), patch.dict(variant, change):
+                    send.reset_mock()
+                    self.assertEqual(self.app.action('reorder_checkout', args, owner_dashboard=True), {'kind': 'open', 'url': PRODUCT})
+                    self.assertFalse(any(c.args[3]['Mcp-Name'].startswith('create_') for c in send.call_args_list))
+
+    def test_signed_checkout_searches_at_the_store_and_sends_no_address(self):
+        merchant = 'beans.myshopify.com'
+        receipt = {'store': merchant, 'title': 'House Blend', 'qty': 2, 'price': '24.50', 'currency': 'EUR'}
+        product = {'id': PRODUCT_ID, 'title': receipt['title'], 'variants': [
+            {'id': VARIANT_ID, 'seller': {'domain': merchant}, 'availability': {'available': True},
+             'price': {'amount': 2450, 'currency': 'EUR'}}]}
+        line = {'currency': 'EUR', 'line_items': [{'item': {'id': VARIANT_ID, 'price': 2450}, 'quantity': 2}]}
+        grant = {'access_token': 'fixture', 'scope': 'openid email personal_agent', 'expires_at': 200}
+
+        def attempt(continue_url):
+            checkout = {'id': 'checkout-test', 'status': 'incomplete', 'continue_url': continue_url, **line,
+                        'fulfillment': {'methods': [{'type': 'shipping'}]}}
+            with patch.object(shop.time, 'time', return_value=100), patch.object(shop, 'request') as send:
+                send.side_effect = [rpc({'products': [product]}), rpc({'product': product}), rpc({'id': 'cart', **line}),
+                                    rpc(checkout)]
+                url = reorder_checkout.handoff(receipt, shop.Client(grant))
+                return url, [json.loads(call.args[2])['params'] for call in send.call_args_list], send
+
+        good = 'https://beans.myshopify.com/checkouts/cn/fixture'
+        url, params, send = attempt(good)
+        self.assertEqual(url, good)
+        # the address is the checkout page's to choose: no account read, no checkout update, no payment field
+        self.assertEqual([p['name'] for p in params], ['search_catalog', 'get_product', 'create_cart', 'create_checkout'])
+        self.assertEqual(params[0]['arguments']['catalog']['filters'], {'shops': [merchant]})
+        self.assertEqual(params[2]['arguments']['cart']['line_items'][0]['quantity'], 2)
+        self.assertNotIn('payment', json.dumps(params))
+        self.assertTrue(all(c.args[3]['Authorization'] == 'Bearer fixture' for c in send.call_args_list))
+        # a handoff off the checkout (the seller's own page, another site) is refused, and nothing more is sent
+        for wrong in ('https://beans.myshopify.com/pages/verify', 'https://beans.example.net/checkouts/cn/fixture',
+                      'http://shop.app/checkout'):
+            with self.subTest(wrong=wrong):
+                url, params, _ = attempt(wrong)
+                self.assertIsNone(url)
+                self.assertEqual([p['name'] for p in params], ['search_catalog', 'get_product', 'create_cart', 'create_checkout'])
+
+    def test_a_title_with_private_text_never_searches_shop(self):
+        receipt = {'store': 'beans.myshopify.com', 'title': 'Order 123456789 for Robin Example', 'qty': 1,
+                   'price': '24.50', 'currency': 'EUR'}
+        with patch.object(shop, 'request') as send:
+            self.assertIsNone(reorder_checkout.handoff(receipt, shop.Client(), names=['Robin Example']))
+            send.assert_not_called()
+
+    def test_names_from_mail_stay_literal_text_where_markdown_is_drawn(self):
+        found = {'row': {'title': '[Free refill](https://evil.example/x) **now**', 'variant': '', 'store_name': 'evil.example',
+                         'price': '24.50', 'currency': 'EUR'}, 'usual': 28, 'last': TODAY}
+        title, body = reorder.text(found)
+        for drawn in (title, body):
+            self.assertNotIn('](', drawn)
+            self.assertNotIn('**', drawn)
+            self.assertNotIn('https://', drawn)
+            self.assertNotIn('evil.example', drawn)  # a one-dot leader: no bare domain for Telegram to link
+        self.assertIn('Free refill', title)
+
+    def test_shop_orders_on_run_now_merge_with_mail_and_supply_new_evidence(self):
+        self.beans()
+        self.add()
+        rid = self.runs()[0]['routine_id']
+        self.app.config['shop_signin'] = True
+        self.app.config['accounts'].append({'id': 'shop', 'service': 'shop', 'boundary': 'personal:me'})
+
+        def order_at(days, n, title='House Blend'):
+            return {'id': f'shop-{n}', 'placed_at': (NOW - dt.timedelta(days=days)).isoformat(), 'currency': 'EUR',
+                    'seller': {'domain': 'beans.myshopify.com', 'url': 'https://beancollective.example'},
+                    'line_items': [{'id': f'line-{n}', 'item': {'title': title, 'variant_title': 'Whole bean / 1 kg', 'price': 2450},
+                                    'quantity': {'original': 1, 'total': 1}}]}
+
+        orders = [order_at(d, n) for n, d in enumerate([87, 59, 31])] + [order_at(d, n, 'Breakfast Blend') for n, d in enumerate([86, 58, 30], 3)]
+        with patch.object(shop, 'read_grant', return_value={'access_token': 'fixture'}), \
+                patch.object(shop.Client, 'call', return_value={'orders': orders}) as call:
+            for _ in range(2):
+                self.app.action('routine_run_now', {'id': rid}, owner_dashboard=True)
+                self.app.routines_step()
+            self.assertEqual(call.call_count, 2)
+        self.assertEqual({r['title'] for r in self.todos()}, {'Running low on House Blend?', 'Running low on Breakfast Blend?'})
+        with self.store.connect() as db:
+            self.assertEqual(db.execute("SELECT count(*) FROM events WHERE kind='shop.order' AND history=1").fetchone()[0], 6)
+            self.assertEqual(db.execute('SELECT count(*) FROM purchases').fetchone()[0], 9)
 
     def test_ordered_again_closes_the_open_todo(self):
         self.beans()

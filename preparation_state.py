@@ -377,7 +377,7 @@ def _raw(db, sql, *params):
     return cursor.execute(sql, params).fetchall()
 
 
-def tool_intent(db, args, stamp):
+def tool_intent(db, args, stamp, *, once=False):
     db.execute('BEGIN IMMEDIATE')
     run = db.execute('''SELECT r.*,p.status current_status,p.job_id current_job,p.decision_id,p.action_id,s.status owner_status,s.early
         FROM preparation_runs r JOIN preparations p USING(suggestion_id) JOIN suggestions s ON s.id=r.suggestion_id
@@ -392,12 +392,18 @@ def tool_intent(db, args, stamp):
         return {'active': True, 'refused': unread_address(args.get('web_search') is True)}
     if args.get('sends') and prepared_ahead(db, run):
         return {'active': True, 'refused': SENDS_AHEAD}
-    db.execute('INSERT OR IGNORE INTO preparation_calls(job_id,call_id,tool,params,started_at) VALUES(?,?,?,?,?)',
-               (args['job_id'], journal_scrub.kept(db, args['call_id']), args['tool'], journal_scrub.dumps(db, args.get('params',{}),ensure_ascii=False), stamp))
+    if not insert_call(db, args, stamp) and once:
+        return {'active': True, 'existing': True}
     note_basis(db, run, args)
     # A command the run waits for (the plugin asks with awaited): nobody asked for work prepared ahead, so it gets the
     # shorter time limit (review-recovery.ts commandLimit).
     return {'active': True, 'ahead': True} if args.get('awaited') and prepared_ahead(db, run) else {'active': True}
+
+
+def insert_call(db, args, stamp):
+    return db.execute('INSERT OR IGNORE INTO preparation_calls(job_id,call_id,tool,params,started_at) VALUES(?,?,?,?,?)',
+                      (args['job_id'], journal_scrub.kept(db, args['call_id']), args['tool'],
+                       journal_scrub.dumps(db, args.get('params', {}), ensure_ascii=False), stamp)).rowcount
 
 
 def note_route(db, job_id, to, stamp):
@@ -506,6 +512,18 @@ def short(value, limit):
     return text if len(text) <= limit else text[:limit] + '…'
 
 
+# Calls whose result is what merchants wrote (Shop's catalog, machine/app/shop_todos.py): a later run of the to-do
+# reads only how many products there were, never their text
+MERCHANT_TOOLS = {'search_catalog'}
+
+
+def result_shown(call):
+    result = decoded(call['result'])
+    if call['tool'] in MERCHANT_TOOLS and isinstance(result, dict):
+        return {'products_found': len(result.get('offers') or []), 'products_on_todo': len(result.get('picks') or [])}
+    return result
+
+
 def summary(call):
     """One compact line per earlier call: what it was, on what, and whether it finished."""
     params = decoded(call['params'])
@@ -516,7 +534,7 @@ def summary(call):
     elif call['finished_at'] is None:
         outcome = 'no result recorded (uncertain: check the app before repeating)'
     else:
-        result = decoded(call['result'])
+        result = result_shown(call)
         outcome = 'done' + (': ' + short(result, 160) if result not in (None, '', {}) else '')
     return {'call_ref': call_ref(call), 'at': call['started_at'], 'tool': call['tool'],
             'params': short(params, 300), 'outcome': outcome, 'detail_complete': complete_details(call)}
@@ -532,7 +550,7 @@ def history(db, job_id, offset=0, ref=None):
         selected = next((c for c in calls if call_ref(c) == ref), None)
         if selected is None:
             raise ValueError('Unknown earlier call on this task')
-        detail = dict(selected, params=decoded(selected['params']), result=decoded(selected['result']))
+        detail = dict(selected, params=decoded(selected['params']), result=result_shown(selected))
         text = json.dumps(detail, ensure_ascii=False)
         instruction = 'Exact saved call details. Follow next_offset with the same call_ref; join history pages to recover the full JSON. Reconcile completed or uncertain work in the original app before repeating it.'
         if not complete_details(selected):
