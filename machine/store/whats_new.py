@@ -64,6 +64,10 @@ ENTRIES = [
     {'id': 'reorder-checkout', 'date': '2026-12-10', 'weight': 2, 'title': 'Shop right from your to-do',
      'text': 'Do it finds products to choose from. A Reorders to-do opens checkout with your usual quantity. You pay at the store.',
      'art': 'shop'},
+    {'id': 'reply-stays-open', 'date': '2026-12-10', 'weight': 2, 'title': 'Replies stay in the conversation',
+     'text': 'After Send, the conversation stays open and your message shows at the bottom right away. If it doesn’t go '
+             'out, tap Retry.',
+     'art': 'chats'},
     {'id': 'browse-in-your-chrome', 'date': '2026-12-09', 'weight': 3, 'title': 'Your Machine browses in your Chrome',
      'text': 'With The Machine for Chrome, your Machine can do a task on a site where you are signed in, in its own tabs. '
              'Stop ends it at once.',

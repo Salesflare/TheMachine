@@ -788,11 +788,34 @@ OWN_CHANNEL = 'roadmap'
 OWN_CHANNEL_SAID = [('U09RAEFENN', 'Did anyone find the partner pricing?'), (None, 'Not yet, but I found the email with it.')]
 
 
-def dump_channels(folder, now='2026-12-08T15:00:00+00:00', alias_mail=False, own_channel=False):
+def send_reply(app, account, words, when):
+    """Reply to `account`'s newest message as the reply window does (message_reply_send, confirm_action), and the outbox
+    sends it at `when` through a stand-in transport that answers as the channel's does: nothing goes out."""
+    import timeutil
+
+    class Sent:
+        def preflight(self, action): return None
+        def send(self, action, job): return {'message_id': f'{action["kind"]}:{account}-sent'}
+        def reconcile(self, action, job): return {}
+    with app.store.connect() as db:
+        newest = db.execute('SELECT id FROM events WHERE account_id=? ORDER BY occurred_at DESC LIMIT 1', (account,)).fetchone()[0]
+    reply = app.action('message_reply_send', {'event': newest, 'body': words}, owner_dashboard=True)
+    app.store.confirm_action(reply['suggestion_id'], reply['revision'], 'tap-1', 'dashboard')
+    timeutil.pin(when)
+    try:
+        app.action_step(Sent())
+    finally:
+        timeutil.pin(None)
+    return newest
+
+
+def dump_channels(folder, now='2026-12-08T15:00:00+00:00', alias_mail=False, own_channel=False, sent=None):
     """A conversation on every channel The Machine sends on, as the dashboard reads it for Reply and Follow up: the
     Inbox page (api/inbox), each row's message opened (api/originals?event=) and its reply window (message_reply), all
     from the real handlers. test_reply_channels_dashboard.mjs reads it. All names and messages are made up.
-    own_channel: also a Slack channel the owner wrote last in, a row nothing here can answer (no reply window)."""
+    own_channel: also a Slack channel the owner wrote last in, a row nothing here can answer (no reply window).
+    sent=(account, words): that reply sent first from the reply window, as the outbox sends it (a stand-in transport,
+    nothing goes out), a minute after `now` (test_reply_sent_dashboard.mjs)."""
     import datetime as dt
     from test_message_context import asked
     at = lambda m: (dt.datetime.fromisoformat(now) - dt.timedelta(minutes=m)).isoformat()
@@ -848,8 +871,9 @@ def dump_channels(folder, now='2026-12-08T15:00:00+00:00', alias_mail=False, own
                    "WHERE json_extract(metadata,'$.sender_display')='Mira Stone'")
         # the channel's message before its newest one, its row's newest until the next one came in
         earlier = db.execute("SELECT id FROM events WHERE source_id=?", (f'ch{len(CHANNEL_SAID) - 2}',)).fetchone()[0]
-    inbox_page = json.loads(json.dumps(app.inbox_page({})))
-    ids = [r['id'] for r in inbox_page['items']] + [earlier]
+    replied = [send_reply(app, *sent, at(-1))] if sent else []  # the window stays on it, so it is still asked for
+    inbox_page =json.loads(json.dumps(app.inbox_page({})))
+    ids = [r['id'] for r in inbox_page['items']] + [earlier] + replied
     found = {f'event={i}': asked(app, f'event={i}')[1] for i in ids}
     for i in ids:  # scrolled up: older ones, page by page, as the window asks for them
         query, around = f'event={i}', found[f'event={i}']['around']
@@ -857,7 +881,7 @@ def dump_channels(folder, now='2026-12-08T15:00:00+00:00', alias_mail=False, own
             query = f'event={i}&before={next(o["event_id"] for o in around["before"] if o.get("event_id") is not None)}'
             found[query] = asked(app, query)[1]
             around = found[query]['around']
-    answered = [i for i in ids if i == earlier or next(r for r in inbox_page['items'] if r['id'] == i)['reply']]
+    answered = [i for i in ids if i == earlier or i in replied or next(r for r in inbox_page['items'] if r['id'] == i)['reply']]
     return json.dumps({'inbox': inbox_page, 'originals': found, 'channel_earlier': earlier,
                        'reply': {i: app.action('message_reply', {'event': i}, owner_dashboard=True) for i in answered},
                        'info': {i: app.action('message_info', {'event': i}, owner_dashboard=True) for i in ids}})

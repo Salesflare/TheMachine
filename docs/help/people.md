@@ -80,7 +80,9 @@ Press **Forward** under an email's thread to send it to someone else. It goes as
 
 Press the sparkle (**Draft it for me**) for a draft you can change. Nothing goes out until you press send. The **⋮** menu at the top right has **Conversation info**, **Open in** the app (WhatsApp, Gmail and the like) and **Send later**; a message you can't answer has **Conversation info** and **Open in** there too.
 
-If you close the window without sending, your text is kept for next time. It shows in Activity like any message you send. If it can't go out, it waits in a to-do so you can send it from there.
+After you press send, the conversation stays open and your message shows at the bottom right away, with "Sending…" until it goes out. If it doesn't go, it says **Not sent**: press **Retry** to send it again. It stays in the conversation when you open it later, before the app itself syncs it.
+
+If you close the window without sending, your text is kept for next time. It shows in Activity like any message you send. If **Send later** or a forward can't be set up, it waits in a to-do so you can send it from there.
 
 **Reply** shows only where The Machine can send the answer. Meetings, notifications and teammates' shared messages have none.
 

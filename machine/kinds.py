@@ -144,6 +144,21 @@ SENDS = {
     'teams': {'name': 'Teams', 'text_only': True, 'to_person': True, 'send_now': False, 'send_later': True, 'files': 0},
     'doc_reply': {'name': 'Docs', 'text_only': True, 'to_person': False, 'send_now': False, 'send_later': False, 'files': 0},
 }
+# Each send kind: the provider's id of a message it sent, as its synced copy's metadata spells it ({source_id}: the
+# copy's own id; a Message-ID any case, no <>), in the form the send's result names it (next_actions' transports).
+# machine/store/sent_echo.py matches a kept send to its synced copy by these; not on the page.
+SENT_IDS = {
+    'email': ('mid:{message-id}', 'id:{source_id}'),
+    'linkedin': ('{message_id}',),
+    'slack': ('slack:{channel_id}:{message_ts}',),
+    'x': ('xdm:{message_id}', 'x:{tweet_id}'),
+    'whatsapp': ('whatsapp:{message_id}',),
+    'telegram': ('telegram:{chat_id}:{message_id}',),
+    'signal': ('signal:{chat_id}:{sent_at}',),
+    'intercom': ('intercom:{conversation_id}',),  # the conversation's own row: a reply is its newest part
+    'teams': ('teams:{chat_id}:{message_id}',),
+    'doc_reply': ('doc:{comment_id}:{reply_id}',),
+}
 SEND = tuple(SENDS)  # every send kind: a draft the owner approves before it goes out
 TEXT_ONLY = tuple(k for k, s in SENDS.items() if s['text_only'])  # a message without a subject
 TO_PERSON = tuple(k for k, s in SENDS.items() if s['to_person'])  # it reaches a person, not a doc's comments
