@@ -70,6 +70,7 @@ BROWSERS_MAX = 10
 URL_MAX, TITLE_MAX, QUERY_MAX, LABEL_MAX = 2048, 300, 300, 60
 READ_ROWS = 500  # inbox rows a read takes; the rest the next one, at once
 FORGET_ROWS = 1000  # visits one read deletes for a cleared history; the rest the next one, at once
+RETIRED_DAYS = 90  # how far back a read of the extension ever goes (extension/sync.js CATCH_UP_DAYS: Chrome's own history)
 HEARTBEAT_SECONDS = 3600
 READ_SECONDS = 600  # the browsers push and each upload wakes the read (App.collector_wake): no 15-second polling
 
@@ -94,6 +95,11 @@ SCHEMA = ('CREATE TABLE IF NOT EXISTS browser_devices(id TEXT PRIMARY KEY,accoun
           # by the rows themselves, never by a clock: one put back since hides nothing new, misses nothing old
           'CREATE TABLE IF NOT EXISTS browser_hidden(account_id TEXT NOT NULL,event_id INTEGER NOT NULL,version INTEGER NOT NULL,'
           'PRIMARY KEY(account_id,event_id)) WITHOUT ROWID',
+          # each visit and search a refill retired (stored or queued then), by its deletion key and time: until its purge and
+          # any backfill after it, Delete shared history tombstones it as one stored (forget_all); kept as long as a
+          # backfill may send it again (RETIRED_DAYS and AHEAD_MS, _prune_retired)
+          'CREATE TABLE IF NOT EXISTS browser_retired(account_id TEXT NOT NULL,dkey TEXT NOT NULL,at_ms INTEGER NOT NULL,'
+          'PRIMARY KEY(account_id,dkey,at_ms)) WITHOUT ROWID',
           # the key rules (url_keys.RULES) what is kept was keyed by, and since when: none, or older ones, and it is
           # dropped and refilled (refill)
           'CREATE TABLE IF NOT EXISTS browser_rules(id INTEGER PRIMARY KEY CHECK(id=1),rules INTEGER NOT NULL,at TEXT NOT NULL)',
@@ -278,6 +284,7 @@ def refill(db, deletions=True):
     Then the rules now are kept (browser_rules)."""
     stored = db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='events'").fetchone()
     accounts = [r[0] for r in db.execute(f'SELECT DISTINCT account_id FROM events WHERE kind IN {IN_KINDS}')] if stored else []
+    _retire(db, stored)
     dropped = ('browser_inbox', 'browser_seen', 'browser_dkey', 'browser_ahead', 'browser_hidden')
     for table in dropped if deletions else (*dropped, 'browser_forgotten', 'browser_reach', 'browser_removals'):
         db.execute(f'DELETE FROM {table}')
@@ -289,6 +296,43 @@ def refill(db, deletions=True):
         db.execute('INSERT INTO browser_inbox(account_id,device,kind,payload,received_at) VALUES(?,?,?,?,?)',
                    (account_id, '', 'removed_all', json.dumps({'kind': 'removed_all', 'at_ms': 0, 'hidden': True}), now()))
     db.execute('INSERT OR REPLACE INTO browser_rules(id,rules,at) VALUES(1,?,?)', (RULES, now()))
+
+
+def _retire(db, stored):
+    """Each visit and search refill drops, stored or queued, by its deletion keys (browser_dkey; a visit from before
+    with none: its address's, _named) and its time, into browser_retired: what was its own keys under the rules then
+    (its event id, browser_seen) is gone, its deletion keys aren't."""
+    rows = []
+    if stored:
+        dkeys = {}
+        for r in db.execute('SELECT account_id,dkey,source_id FROM browser_dkey'):
+            dkeys.setdefault((r[0], r[2]), set()).add(r[1])
+        for r in db.execute(f'SELECT account_id,source_id,occurred_at FROM events WHERE deleted=0 AND kind IN {IN_KINDS}'):
+            account_id, sid, ms = r[0], r[1], _ms(r[2])
+            rows += [(account_id, d, ms) for d in dkeys.get((account_id, sid)) or {sid.split(':')[0]}]
+        for r in db.execute('SELECT account_id,key,at_ms FROM browser_seen'):  # each search an event stood for
+            address, at_s = r[1].split('@')[0], r[2] // 1000
+            rows += [(r[0], d, r[2]) for d in dkeys.get((r[0], f'{address}:{at_s - at_s % 600}')) or {address}]
+    for r in db.execute("SELECT account_id,payload FROM browser_inbox WHERE kind='visit'"):
+        row = json.loads(r[1])  # its deletion key and time aren't sealed (an address is: no key from it)
+        if (dkey := row.get('del') or row.get('key')) and isinstance(row.get('at_ms'), int):
+            rows.append((r[0], dkey, row['at_ms']))
+    db.executemany('INSERT OR IGNORE INTO browser_retired(account_id,dkey,at_ms) VALUES(?,?,?)', rows)
+
+
+def _prune_retired(db, clock_ms):
+    """browser_retired past any backfill: older than RETIRED_DAYS, and AHEAD_MS for a clock ahead, by the Machine's."""
+    db.execute('DELETE FROM browser_retired WHERE at_ms<?', (clock_ms - RETIRED_DAYS * 86_400_000 - AHEAD_MS,))
+
+
+def _retired_keys(dkey, ms, deleted_ms):
+    """A retired visit's or search's tombstones by its deletion key, as _exact writes them for one stored (its kind is
+    not known: both, each reaching no later than a stored one of that kind would): its second, its ten minutes, its
+    own millisecond."""
+    at_s = ms // 1000
+    return [(f'{dkey}:{at_s}', _visit_until(f'{dkey}:{at_s}', 'browser.visit', ms, deleted_ms)),
+            (f'{dkey}:{at_s - at_s % 600}', _visit_until(f'{dkey}:{at_s - at_s % 600}', 'browser.search', ms, deleted_ms)),
+            (f'{dkey}@{ms}', ms)]
 
 
 def app_account(config):
@@ -682,6 +726,7 @@ def inbox_add(store, account_id, device, entries, synced=None, end=False, now_ms
         if entries and db.execute('SELECT count(*) FROM browser_inbox').fetchone()[0] + len(entries) > INBOX_MAX:
             return None
         clock_ms = now_ms or _ms(stamp)
+        _prune_retired(db, clock_ms)
         added = []
         for entry in entries:
             if entry['kind'] == 'visit':
@@ -791,9 +836,12 @@ def forget_all(store, account_id, at_ms):
         for r in db.execute(f"SELECT source_id,kind,occurred_at FROM events WHERE account_id=? AND deleted=0 AND kind IN {IN_KINDS}",
                             (account_id,)):
             gone[r['source_id']] = (r['kind'], max(gone.get(r['source_id'], ('', 0))[1], _ms(r['occurred_at'])))
+        _prune_retired(db, at_ms)
+        retired = db.execute('SELECT dkey,at_ms FROM browser_retired WHERE account_id=?', (account_id,)).fetchall()
         tombstones = {}
         for key, until in [*((k, _visit_until(sid, kind, ms, at_ms)) for sid, (kind, ms) in gone.items() for k in _exact(sid, ms, False, dkeys.get(sid, ()))),
-                           *((k, ms) for sid, ms in searches for k in _exact(sid, ms, True, dkeys.get(sid, ())))]:
+                           *((k, ms) for sid, ms in searches for k in _exact(sid, ms, True, dkeys.get(sid, ()))),
+                           *(k for r in retired for k in _retired_keys(r['dkey'], r['at_ms'], at_ms))]:  # (refill's, as stored)
             tombstones[key] = max(tombstones.get(key, 0), until)
         db.executemany('INSERT INTO browser_forgotten(account_id,key,until_ms) VALUES(?,?,?) ON CONFLICT(account_id,key) '
                        'DO UPDATE SET until_ms=max(until_ms,excluded.until_ms)', [(account_id, k, u) for k, u in tombstones.items()])
@@ -840,7 +888,7 @@ def event_of(account, row, label=None):
 def forget_waiting(db):
     """In a copy for an export without Browser history (moving._without_browsing): no browser, token or visit waiting."""
     for table in ('browser_inbox', 'browser_devices', 'browser_forgotten', 'browser_seen', 'browser_hidden', 'browser_dkey',
-                  'browser_reach', 'browser_removals', 'browser_ahead'):
+                  'browser_reach', 'browser_removals', 'browser_ahead', 'browser_retired'):
         if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (table,)).fetchone():
             db.execute(f'DELETE FROM {table}')
 

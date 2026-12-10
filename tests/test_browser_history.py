@@ -299,7 +299,8 @@ class Machine(unittest.TestCase):
                 pass
         self.assertEqual([r['title'] for r in self.owners_app().search_browsing('report')], ['Shop report'])  # the clear took the file page
         with self.store.connect() as db:  # its schema as v22 had it
-            for table in ('browser_seen', 'browser_hidden', 'browser_rules', 'browser_dkey', 'browser_reach', 'browser_removals', 'browser_ahead'):
+            for table in ('browser_seen', 'browser_hidden', 'browser_retired', 'browser_rules', 'browser_dkey', 'browser_reach', 'browser_removals',
+                          'browser_ahead'):
                 db.execute(f'DROP TABLE {table}')
             self.assertEqual({r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table' AND name LIKE 'browser%'")},
                              {'browser_devices', 'browser_inbox', 'browser_forgotten'})
@@ -382,6 +383,53 @@ class Machine(unittest.TestCase):
         self.assertEqual([r['title'] for r in self.synced()], ['Shop report'])
         self.assertEqual(self.owners_app().search_browsing('lamps'), [])
         self.assertEqual([e['title'] for e in self.events() if not e['deleted']], ['Shop report'])
+
+    def test_delete_shared_history_after_new_key_rules_keeps_out_what_the_refill_retired(self):
+        # the review's case: under key rules 1 the file page (its own address then, /get now) and a search are stored,
+        # another page still queued; the rules go to 2 (refill) and Delete shared history comes before the purge ran,
+        # or after it; the browser pairs again and its backfill sends all of them, and a page made after the delete:
+        # only that one comes in, by the retired visits' deletion keys (browser_retired)
+        search = 'https://www.google.com/search?q=lamps'
+        for when in ('before the purge', 'after it'):
+            with self.subTest(when):
+                self.setUp()
+                with self.store.connect() as db:
+                    db.execute('UPDATE browser_rules SET rules=1')
+                with unittest.mock.patch.object(bh, 'RULES', 1):
+                    self.send(batch(visit(self.KEYED, title='Quarterly report', at=AT_MS), visit(search, title='lamps - Google Search', at=AT_MS + 1000)))
+                    self.synced()
+                    self.send(batch(visit('https://shop.example/queued', title='Queued report', at=AT_MS + 2000)))
+                with self.store.connect() as db:
+                    bh.ensure(db)  # the rules now
+                if when == 'after it':
+                    self.synced()
+                    self.assertEqual([e for e in self.events() if not e['deleted']], [])
+                bh.forget_all(self.store, 'browser', AT_MS + 60_000)
+                self.synced()
+                token = self.paired('Edge on Windows')[1]
+                self.send(batch(visit(self.KEYED, title='Quarterly report', at=AT_MS), visit(search, title='lamps - Google Search', at=AT_MS + 1000),
+                                visit('https://shop.example/queued', title='Queued report', at=AT_MS + 2000),
+                                visit('https://shop.example/report', title='Shop report', at=AT_MS + 120_000)), token=token)
+                self.assertEqual([r['title'] for r in self.synced()], ['Shop report'], when)
+                self.assertEqual(self.owners_app().search_browsing('lamps'), [], when)
+                self.assertEqual([e['title'] for e in self.events() if not e['deleted']], ['Shop report'], when)
+
+    def test_retired_visits_are_kept_only_as_long_as_a_backfill_may_send_them(self):
+        with self.store.connect() as db:
+            db.execute('UPDATE browser_rules SET rules=1')
+        with unittest.mock.patch.object(bh, 'RULES', 1):
+            self.send(batch(visit(self.KEYED, title='Quarterly report', at=AT_MS)))
+            self.synced()
+        with self.store.connect() as db:
+            bh.ensure(db)
+            self.assertEqual([r[0] for r in db.execute('SELECT dkey FROM browser_retired')], [bh.url_key(self.KEYED)])
+        late = AT_MS + bh.RETIRED_DAYS * 86_400_000 + bh.AHEAD_MS + 1
+        bh.forget_all(self.store, 'browser', late - 2)  # still within: kept
+        with self.store.connect() as db:
+            self.assertEqual(db.execute('SELECT count(*) FROM browser_retired').fetchone()[0], 1)
+        bh.forget_all(self.store, 'browser', late)
+        with self.store.connect() as db:
+            self.assertEqual(db.execute('SELECT count(*) FROM browser_retired').fetchone()[0], 0)
 
     def test_a_removal_deletes_only_the_page_it_names_not_others_its_shortened_address_shares(self):
         # the review's case: first.pdf, report.pdf and /get itself are three addresses and one shortened address;
