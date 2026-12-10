@@ -634,6 +634,7 @@
  "Ask for a window of at most 43 days": "최대 43일 범위로 요청하기",
  "Ask for an intro": "소개 요청",
  "Ask for changes": "수정 요청",
+ "Ask for changes and move on": "수정 요청하고 계속하기",
  "Ask for changes…": "수정 요청…",
  "Ask from search is only in your own dashboard.": "검색에서 질문하기는 내 대시보드에서만 가능해요.",
  "Ask how anything in The Machine works. Answers come from the help pages, with links.": "The Machine의 기능을 무엇이든 물어보세요. 도움말 페이지를 바탕으로 링크와 함께 답변해요.",
@@ -2593,6 +2594,7 @@
  "In ChatGPT: Skills, Installed, a skill’s ⋯ menu, Download. Upload the .zip here.": "ChatGPT에서 스킬, 설치됨, 스킬의 ⋯ 메뉴, 다운로드 순으로 선택해요. 여기에서 .zip 파일을 업로드해요.",
  "In Claude, add it under Customize, Skills.": "Claude에서 사용자 지정 > 스킬에 추가하세요.",
  "In Claude: Customize, Skills, open your skill and download it as a .skill file. Upload it here.": "Claude에서 사용자 지정, 스킬로 이동해 스킬을 열고 .skill 파일로 다운로드해요. 여기에서 업로드해요.",
+ "In Go through, press C to ask for changes. The to-do shows it is being rewritten, and you can go on; the new draft comes back, marked.": "Go through에서 C를 눌러 수정 요청하세요. 할 일에 다시 작성 중이라고 표시되고, 계속 진행할 수 있어요. 새 초안은 표시된 상태로 돌아와요.",
  "In Granola: Settings, Connectors, API keys. Needs a Business or Enterprise plan. Only reads.": "Granola에서 설정 > 커넥터 > API 키로 이동하세요. Business 또는 Enterprise 요금제가 필요해요. 읽기만 가능해요.",
  "In Intercom's Developer Hub, open your app, then Authentication, and copy its access token.": "Intercom의 Developer Hub에서 앱을 연 다음 인증으로 이동해 액세스 토큰을 복사해요.",
  "In LeadDelta: Integrations, API Key, Generate API Key. Needs a paid LeadDelta plan. Only reads.": "LeadDelta에서 Integrations, API Key, Generate API Key를 선택하세요. 유료 LeadDelta 요금제가 필요해요. 읽기 전용이에요.",
@@ -3539,6 +3541,7 @@
  "New doc": "새 문서",
  "New doc in {}": "{}에 새 문서",
  "New doc: {}": "새 문서: {}",
+ "New draft": "새 초안",
  "New email": "새 이메일",
  "New event": "새 일정",
  "New field for {}": "{}의 새 필드",
@@ -6413,6 +6416,7 @@
  "Telegram {}": "Telegram {}",
  "Telegram, Slack and other source tokens": "Telegram, Slack 및 기타 소스 토큰",
  "Tell me how to do it instead": "대신 어떻게 하면 되는지 알려 주세요",
+ "Tell me what to change": "수정할 내용을 알려 주세요",
  "Tell me what to change (Ctrl+Enter saves)": "무엇을 바꿀지 알려 주세요 (Ctrl+Enter를 누르면 저장돼요)",
  "Tell me what to change first.": "먼저 무엇을 바꿀지 알려 주세요.",
  "Tell me what to change in the draft, and I redo it": "초안에서 무엇을 바꿀지 알려 주면 다시 작성할게요",
@@ -9172,6 +9176,9 @@
  "{} more like this {}. Always shares {} too.": "{1}와 비슷한 항목이 {0}개 더 있어요. 항상 {2}도 함께 공유해요.",
  "{} more ready for your OK.": {
   "other": "승인 대기 중인 항목이 {}개 더 있어요."
+ },
+ "{} more to-dos are still being prepared.": {
+  "other": "할 일이 {}개 더 준비 중이에요."
  },
  "{} more waiting.": {
   "other": "{}개가 더 기다리고 있어요."
