@@ -307,11 +307,14 @@ class Machines(unittest.TestCase):
         hybrid = nc.public_keys(private)
         self.net.keys['pat1'] = old
         first.directory(refresh=True)
+        cached = first.fleets()[first.ref('work')]
+        self.assertEqual(first._public(cached, 'pat1'), old)
         sent = first.ask('relationships', {'about': 'client.example'})
         self.assertEqual(self.net.asks[sent['ids']['pat1']]['sealed']['v'], 1)
         self.net.keys['pat1'] = hybrid
         first.directory(refresh=True)
         self.assertEqual(first.relay._keys_of('pat1'), hybrid)
+        self.assertIsNone(first._public(cached, 'pat1'))
         self.assertFalse(first.view()['sealing']['key_changes'])
         self.net.keys['pat1'] = old
         restarted = self.machine('me1', where='new')

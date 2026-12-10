@@ -43,7 +43,7 @@ Open **Settings**, **Apps**. Below **The Machine apps** come **Add in ChatGPT** 
 
 On a Machine on your own computer, press **Set up** under **Get your address** first. A page on your account opens: check that it shows the same code, confirm and pick a name. Your Machine pairs by itself, no restart. Both ways need this.
 
-With version 2 of the Network's pairing box, the account sends your Machine its pairing credential using hybrid post-quantum key exchange (X25519 + ML-KEM-768).
+When the account supports version 2 of the pairing protocol, it sends your Machine its pairing credential using hybrid post-quantum key exchange (X25519 + ML-KEM-768). Pairing still works with accounts that use version 1.
 
 Your Machine then sets up its secure address by itself. That takes a few minutes.
 

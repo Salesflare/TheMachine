@@ -577,15 +577,18 @@ address with `/mcp`.
 
 A self-hosted Machine that isn't paired yet shows **Get your address** (`pairing.py`):
 
-1. `POST /api/fleet/pair-request` (no token) with the Machine's Network public keys (`network_crypto`), its label and the
+1. The Machine reads `GET /api/fleet/health` on the pairing host. Only a response with `"pairing_version": 2`
+   enables v2 for the request. A legacy response or an unavailable check uses v1. Then the Machine calls
+   `POST /api/fleet/pair-request` (no token) with its Network public keys (`network_crypto`), its label and the
    owner's addresses, signed with its own sign key over `tm-device-pair/1\n` + the JSON, plus `keys_sig`. The signed
-   JSON includes `kem` and `kem_sig` when the Machine supports the [v2 hybrid box](network.md#hybrid-key-exchange-protocol-v2). The answer is
+   JSON adds `kem` and `kem_sig` only for the [v2 hybrid box](network.md#hybrid-key-exchange-protocol-v2). The answer is
    one page on the account, `/pair/<id>` (opened only when it is https on the Network's own hosts), and a short code
    (base32 of sha256 of the sign key, `XXXX-XXXX`) that the dashboard shows too.
 2. On that page the signed-in owner checks the code, confirms, and picks the account's name when it has none. The
    account pairs the device, publishes its keys, and seals the new token for the Machine, bound to the request
-   (`open_box` with info `tm-device-pair/1`, context `{p: pair, r: <id>}`). A hybrid request requires a v2 box;
-   older Machines still send the original request and receive a v1 box.
+   (`open_box` with info `tm-device-pair/1`, context `{p: pair, r: <id>}`). The reply must match the request's box
+   version. The account should advertise v2 only after it can verify v2 requests and return v2 boxes; it still
+   answers v1 requests from older Machines with v1 boxes.
 3. The Machine picks it up (`POST /api/fleet/pair-pickup`, signed again) every 2 seconds for up to 10 minutes, opens it,
    writes it 0600 to `fleet-token` next to the database and into the config as the `fleet` credential (as `cli.py
    fleet-pair` does, which keeps working), and starts the Fleet at once (`App.fleet_live`), no restart.

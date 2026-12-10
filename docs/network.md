@@ -29,8 +29,9 @@ ciphertext now to decrypt later. Ed25519 still signs messages and public keys. I
 - A new Machine can still open authentic v1 messages, including messages that were already queued. The upgrade
   does not change the protection on old ciphertext. A Team Graph record with a v1 wrap for any recipient still has
   a v1 route to that record's data key.
-- The account uses the same hybrid box format for one-click pairing tokens and for sign-in grants sent to a Machine
-  with a hybrid key. The account already handles those credentials; the box protects their delivery to the Machine.
+- One-click pairing uses a hybrid box only when the account [advertises v2 pairing](ai-connections.md#pairing).
+  The same box format can protect sign-in grants for a Machine with a hybrid key when the account supports it.
+  The account already handles those credentials; the box protects their delivery to the Machine.
 - The optional `cryptography` and `pqcrypto` packages provide native crypto. Python implementations are available
   without them, but Python arithmetic is not constant-time. Prefer the native backend where available.
 

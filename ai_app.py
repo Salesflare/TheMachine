@@ -218,7 +218,7 @@ class AiApp:
                     found['state'] = 'gone'
                     return
                 try:
-                    got = pairing.pickup(self.config, found['id'], require_hybrid=True)
+                    got = pairing.pickup(self.config, found['id'], version=found['version'])
                 except fleet.Limited:
                     got = {'state': 'waiting'}
                 except ValueError as error:

@@ -1,11 +1,14 @@
 """One-click pairing (pairing.py) and the address for AIs in Settings, Apps (ai_app.ai_reach): the signed request and
 pickup, the sealed token opened only for this request, the token file 0600 and the config like `cli.py fleet-pair`,
 the Fleet starting live without a restart, and Unpair."""
+import io
 import json
 import stat
 import tempfile
 import threading
 import unittest
+import urllib.error
+import urllib.parse
 from pathlib import Path
 from unittest.mock import patch
 
@@ -17,11 +20,20 @@ import machine.main as machine_main
 
 RID = 'R' * 22
 PAGE = 'https://app.themachine.computer/pair/' + RID
+V1_FIELDS = ('label', 'emails', 'sign', 'box', 'nonce', 'at')  # cloud/device_pair.py on the deployed account
+# A v1 box produced by cloud/device_connect.seal_for for request RID and the test box key below.
+V1_SEALED = {
+    'v': 1, 'alg': 'x25519-hkdf-sha256-hmacctr-box',
+    'eph': 'jO4CWP86tOwQEud8PJTb69h/RZKjTJIAgnizTutaMDg=', 'n': 'TVDtqfReVpiZ8DBArHQJTg==',
+    'ct': ('fg7UiqIIfGZbU/n8xSMaL2MsRPz6NMNMtZTEXdlRWPtGlShbMiLwUXdRUlo4odiLz7mN778AurT'
+           'MyKa5o39D2mzxMUCLI4snausLYFm7wCTwjcdWto+k'),
+    'mac': 'Inl8iyrCcMOiUF1gz3jVkR0CJl2n+oC/ZnFet7IRcbU=',
+}
 
 
-def verify(body, prefix):
-    signed = {k: v for k, v in body.items() if k not in ('sig', 'keys_sig')}
-    message = prefix + json.dumps(signed, sort_keys=True, separators=(',', ':')).encode()
+def verify(body, fields):
+    signed = {k: body[k] for k in fields}
+    message = b'tm-device-pair/1\n' + json.dumps(signed, sort_keys=True, separators=(',', ':')).encode()
     return nc.ed25519_verify(nc.unb64(body['sign'], 32), message, nc.unb64(body['sig'], 64))
 
 
@@ -49,43 +61,68 @@ class Base(unittest.TestCase):
             return found.pop(0) if isinstance(found, list) else found
         return post
 
+    def account(self, answers):
+        post = self.post(answers)
+
+        def urlopen(req, timeout):
+            url = req if isinstance(req, str) else req.full_url
+            path = urllib.parse.urlsplit(url).path.removeprefix('/api/fleet')
+            key = url if url in answers else path
+            found = answers[key] if isinstance(req, str) else post(key, json.loads(req.data))
+            if isinstance(found, Exception):
+                raise found
+            response = io.BytesIO(json.dumps(found).encode())
+            response.geturl = lambda: url
+            return response
+
+        return patch.object(pairing.urllib.request, 'urlopen', urlopen)
+
 
 class Pairing(Base):
-    def test_the_request_is_signed_with_this_machines_key_and_carries_its_keys(self):
-        made = pairing.start(self.config, 'Desk', post=self.post({'/pair-request': {'id': RID, 'url': PAGE, 'code': 'X', 'expires_in': 600}}))
+    def test_the_advertised_v2_request_is_signed_with_this_machines_key_and_carries_its_keys(self):
+        with self.account({'/health': {'ok': True, 'pairing_version': 2},
+                           '/pair-request': {'id': RID, 'url': PAGE, 'code': 'X', 'expires_in': 600}}):
+            made = pairing.start(self.config, 'Desk')
         path, body = self.posts[0]
         self.assertEqual(path, '/pair-request')
         self.assertEqual((body['sign'], body['box'], body['keys_sig']), (self.public['sign'], self.public['box'], self.public['sig']))
         self.assertEqual((body['kem'], body['kem_sig']), (self.public['kem'], self.public['kem_sig']))
-        self.assertTrue(verify(body, pairing.REQUEST_PREFIX))
-        self.assertFalse(verify({k: v for k, v in body.items() if not k.startswith('kem')}, pairing.REQUEST_PREFIX))
+        fields = V1_FIELDS + ('kem', 'kem_sig')
+        self.assertTrue(verify(body, fields))
+        self.assertFalse(verify(body, V1_FIELDS))
         body['label'] = 'Other'
-        self.assertFalse(verify(body, pairing.REQUEST_PREFIX))
-        self.assertEqual((made['id'], made['url']), (RID, PAGE))
+        self.assertFalse(verify(body, fields))
+        self.assertEqual((made['id'], made['url'], made['version']), (RID, PAGE, 2))
         self.assertRegex(made['code'], r'^[A-Z2-7]{4}-[A-Z2-7]{4}$')
+
+    def test_the_old_address_uses_its_own_advertisement_and_the_same_nonce(self):
+        with self.account({fleet.NETWORK + '/api/fleet/health': {'ok': True, 'pairing_version': 2},
+                           fleet.NETWORK + '/api/fleet/pair-request': urllib.error.URLError('unreachable'),
+                           '/health': {'ok': True}, '/pair-request': {'id': RID, 'url': PAGE}}):
+            made = pairing.start(self.config, 'Desk')
+        (_, first), (_, second) = self.posts
+        self.assertIn('kem', first)
+        self.assertNotIn('kem', second)
+        self.assertEqual(second['nonce'], first['nonce'])
+        self.assertTrue(verify(second, V1_FIELDS))
+        self.assertEqual(made['version'], 1)
 
     def test_only_the_accounts_own_pair_page_is_opened(self):
         for url in ('https://evil.example/pair/' + RID, 'http://app.themachine.computer/pair/' + RID,
                     'https://app.themachine.computer/pair/other', PAGE + '?x=1'):
-            with self.assertRaises(ValueError):
-                pairing.start(self.config, 'Desk', post=self.post({'/pair-request': {'id': RID, 'url': url}}))
+            with self.account({'/health': {'ok': True}, '/pair-request': {'id': RID, 'url': url}}), self.assertRaises(ValueError):
+                pairing.start(self.config, 'Desk')
 
     def test_pickup_is_signed_and_opens_the_token_only_for_this_request(self):
         post = self.post({'/pair-pickup': [{'state': 'waiting'}, {'state': 'paired', 'sealed': self.sealed()},
                                            {'state': 'paired', 'sealed': self.sealed(rid='O' * 22)}]})
         self.assertEqual(pairing.pickup(self.config, RID, post=post), {'state': 'waiting'})
-        got = pairing.pickup(self.config, RID, post=post)
+        got = pairing.pickup(self.config, RID, post=post, version=2)
         self.assertEqual((got['state'], got['token'], got['device']), ('paired', 'fd_' + 'x' * 40, 'dev_1'))
-        self.assertEqual(pairing.pickup(self.config, RID, post=post), {'state': 'gone'})  # sealed for another request
+        self.assertEqual(pairing.pickup(self.config, RID, post=post, version=2), {'state': 'gone'})  # for another request
         body = self.posts[0][1]
         message = pairing.PICKUP_PREFIX + json.dumps({k: body[k] for k in ('id', 'nonce', 'at')}, sort_keys=True, separators=(',', ':')).encode()
         self.assertTrue(nc.ed25519_verify(nc.unb64(self.public['sign'], 32), message, nc.unb64(body['sig'], 64)))
-
-    def test_new_pair_request_refuses_v1_pickup_but_old_pickup_still_opens(self):
-        found = {'state': 'paired', 'sealed': self.sealed(hybrid=False)}
-        post = self.post({'/pair-pickup': found})
-        self.assertEqual(pairing.pickup(self.config, RID, post=post, require_hybrid=True), {'state': 'gone'})
-        self.assertEqual(pairing.pickup(self.config, RID, post=post)['state'], 'paired')
 
     def test_the_token_is_kept_0600_and_in_the_config_like_the_cli(self):
         path = pairing.keep(self.config, self.config_path, 'fd_secret')
@@ -130,30 +167,48 @@ class App(Base):
         self.assertEqual(reach['address'], 'https://pat.mcp.themachine.computer/mcp')
         self.assertTrue(reach['hosted'])
 
-    def test_not_paired_then_get_your_address_pairs_and_starts_the_fleet_live(self):
+    def test_get_your_address_pairs_with_the_v1_account_and_starts_the_fleet_live(self):
         self.app.fleet = None
+        private = dict(self.private, box=nc.b64(bytes([17]) * 32))
+        (self.dir / 'network-keys.json').write_text(json.dumps(private))
         self.assertEqual(self.app.ai_reach(), {'hosted': False, 'paired': False, 'name': None, 'address': None, 'shared': None, 'pairing': None})
-        with patch.object(pairing, '_post', self.post({'/pair-request': {'id': RID, 'url': PAGE, 'expires_in': 600},
-                                                      '/pair-pickup': [{'state': 'waiting'}, {'state': 'paired', 'sealed': self.sealed()}]})), \
-                patch.object(threading, 'Thread', self.thread), patch('ai_app.threading.Thread', self.thread):
+        with self.account({'/health': {'ok': True}, '/pair-request': {'id': RID, 'url': PAGE, 'expires_in': 600},
+                           '/pair-pickup': [{'state': 'waiting'}, {'state': 'paired', 'sealed': V1_SEALED}]}), \
+                patch.object(threading, 'Thread', self.thread):
             out = self.app.action('ai_pair_start', {}, owner_dashboard=True)
             self.assertEqual((out['url'], out['state']), (PAGE, 'waiting'))
+            path, body = self.posts[0]
+            self.assertEqual(path, '/pair-request')
+            self.assertEqual(set(body), {*V1_FIELDS, 'sig', 'keys_sig'})
+            self.assertTrue(verify(body, V1_FIELDS))
             self.assertEqual(self.app.action('ai_pair_state', {}, owner_dashboard=True)['state'], 'waiting')
             guard = threading.Lock()
             guard.acquire()
             self.app.ai_pair_watch(guard, wait=lambda s: None)
         self.assertIsNotNone(self.app.fleet)  # live, no restart
         self.assertEqual(self.started[:3], ['pair-watch', 'fleet', 'bug-queue'])  # and mcp-reach with cryptography (test_ai_reach)
-        self.assertEqual(stat.S_IMODE((self.dir / 'fleet-token').stat().st_mode), 0o600)
+        token = self.dir / 'fleet-token'
+        self.assertEqual(stat.S_IMODE(token.stat().st_mode), 0o600)
+        self.assertEqual(token.read_text().strip(), 'fd_' + 'x' * 40)
         self.assertEqual(json.loads(self.config_path.read_text())['credentials']['fleet'], str(self.dir / 'fleet-token'))
         self.app.fleet.relay = FakeRelay({'username': 'pat', 'hosted': False})
         state = self.app.action('ai_pair_state', {'fresh': True}, owner_dashboard=True)
         self.assertEqual((state['state'], state['reach']['address']), ('paired', 'https://pat.mcp.themachine.computer/mcp'))
 
+    def test_an_advertised_v2_request_refuses_a_v1_reply(self):
+        self.app.fleet = None
+        with self.account({'/health': {'ok': True, 'pairing_version': 2}, '/pair-request': {'id': RID, 'url': PAGE},
+                           '/pair-pickup': {'state': 'paired', 'sealed': self.sealed(hybrid=False)}}), \
+                patch.object(threading, 'Thread', self.thread):
+            self.app.action('ai_pair_start', {}, owner_dashboard=True)
+            self.app.ai_pair_watch(self.app.ai_pair_lock, wait=lambda s: None)
+        self.assertEqual(self.app.ai_reach()['pairing']['state'], 'gone')
+        self.assertFalse((self.dir / 'fleet-token').exists())
+
     def test_a_page_nobody_confirmed_ends(self):
         self.app.fleet = None
-        with patch.object(pairing, '_post', self.post({'/pair-request': {'id': RID, 'url': PAGE}, '/pair-pickup': {'state': 'gone'}})), \
-                patch('ai_app.threading.Thread', self.thread):
+        with self.account({'/health': {'ok': True}, '/pair-request': {'id': RID, 'url': PAGE}, '/pair-pickup': {'state': 'gone'}}), \
+                patch.object(threading, 'Thread', self.thread):
             self.app.action('ai_pair_start', {}, owner_dashboard=True)
             guard = threading.Lock()
             guard.acquire()

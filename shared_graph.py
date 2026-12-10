@@ -1416,10 +1416,7 @@ class SharedGraph(shared_graph_takeback.TakeBack, shared_graph_boards.TeamBoards
         return {'ok': True, 'removed': not back}
 
     def _public(self, group, mid):
-        m = next((x for x in group.get('members', []) if x.get('member_id') == mid), None)
-        keys = m.get('keys') if m else None
-        check = getattr(self.relay, 'keys_for_send', None)
-        return check(mid, keys) if check else keys if nc.check_keys(keys) else None
+        return self.relay.current_keys(group, mid)
 
     def _seq(self, fleet):
         seq = max(int(time.time() * 1000), int(self.meta('graph_seq:' + fleet, 0) or 0) + 1)

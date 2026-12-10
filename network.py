@@ -188,13 +188,10 @@ class Sealing:
             pin = db.execute('SELECT keys FROM network_pins WHERE member_id=?', (member_id,)).fetchone()
         return json.loads(pin['keys']) if pin else None
 
-    def _current_keys(self, group, member_id):
-        """A member's keys as the directory shows them now, if they check out; else None."""
+    def current_keys(self, group, member_id):
+        """Check the current directory entry, including against a pin when the directory is cached."""
         m = next((x for x in group.get('members', []) if x.get('member_id') == member_id), None)
-        return self.keys_for_send(member_id, m.get('keys') if m else None)
-
-    def keys_for_send(self, member_id, public):
-        """Check the current entry, including against a pin when a caller has an older cached directory."""
+        public = m.get('keys') if m else None
         checked = nc.check_keys(public)
         if not checked:
             return None
@@ -219,7 +216,7 @@ class Sealing:
             to = [m['member_id'] for m in group.get('members', []) if not m.get('me')]
         sealed = {}
         for member_id in to:
-            keys = self._current_keys(group, member_id)
+            keys = self.current_keys(group, member_id)
             if keys:
                 sealed[member_id] = nc.seal(question, self.private, keys, {'p': 'ask', 'k': kind, 'f': me, 't': member_id, 'r': body.get('request_id')})
             elif self._keys_of(member_id):
@@ -281,7 +278,7 @@ class Sealing:
         ask_id, to, kind = str(body.get('id') or ''), str(body.get('to') or ''), str(body.get('kind') or 'handoff')
         group = self._group(body.get('fleet'))
         me = self._me(group)
-        keys = self._current_keys(group, to) or self._keys_of(to)
+        keys = self.current_keys(group, to) or self._keys_of(to)
         if not (self.private and me and ask_id and keys):
             raise OwnerError("Their Machine has no keys on The Machine Network, so it can't be told; nothing was sent.")
         sealed = nc.seal({'id': ask_id}, self.private, keys, {'p': 'withdraw', 'k': kind, 'f': me, 't': to, 'r': ask_id})
