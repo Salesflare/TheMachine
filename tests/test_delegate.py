@@ -234,7 +234,7 @@ class SlackSender(unittest.TestCase):
             with self.assertRaises(ValueError):
                 sender.preflight(self.action)
         self.assertEqual(set(n.SlackTransport.METHODS), {'users.info', 'users.lookupByEmail', 'conversations.open', 'chat.postMessage', 'conversations.history',
-                                                         'conversations.replies'})
+                                                         'conversations.replies', 'auth.test', 'conversations.info', 'conversations.members'})
 
     def graph_db(self, folder, people):
         import sqlite3

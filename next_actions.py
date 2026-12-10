@@ -18,6 +18,7 @@ import google_api
 import mail_attachments
 import ms_graph, signal_send, smtp_mail, teams_send
 from whatsapp_send import WhatsAppTransport  # noqa: F401  (next_actions.WhatsAppTransport, as callers use it)
+from slack_send import SLACK_BROADCAST, SlackTransport, names_agree, slack_text
 import signatures
 import html
 import i18n
@@ -311,6 +312,9 @@ def preview(value):
     if value['kind'] == 'handoff':
         return 'Hand off to ' + value['to_name'] + ' through The Machine\n\n' + value['body']
     if value['kind'] == 'slack':
+        if value.get('channel_id'):
+            return ('Slack message ' + ('in a thread in ' if value.get('thread_ts') else 'in ')
+                    + value['to_name'] + '\n\n' + value['body'])
         thread = value.get('thread') or {}
         where = ('' if not thread else ', in thread' if thread.get('dm') else ', in thread in #' + thread.get('channel_name', 'channel'))
         return ('Slack message to ' + value['to_name'] + (' (' + value['to_email'] + ')' if value.get('to_email') else '') + where
@@ -341,6 +345,15 @@ def reply_spot(action, spots):
                 not spot.get('own') and names_agree(action['to_name'], str(spot.get('sender_name') or ''))):
             return spot, True
     return None, False
+
+
+def slack_channel_draft(destination, body):
+    """The Inbox alone builds a channel draft from stored evidence, after checking the owner and destination.
+    Model drafts still go through validate(), which refuses channel_id and thread_ts."""
+    if not body.strip() or len(body) > 8000 or '\x00' in body:
+        raise OwnerError(i18n.t('Provide the concrete Slack message, at most 8000 characters'))
+    action = {**destination, 'body': body, 'broadcast': bool(re.search(SLACK_BROADCAST, body, re.ASCII))}
+    return {**action, 'revision': hashlib.sha256(canonical(action).encode()).hexdigest()[:12]}
 
 
 def slack_thread(action, spots):
@@ -1087,6 +1100,8 @@ def revise(action, subject=None, body=None):
             raise OwnerError('The draft needs some text, within the size limit')
         body = paragraphs(body)
         result['body'] = body.strip() if action['kind'] in TEXT_KINDS else draft_marks.closing_spaced(body)
+        if result.get('broadcast') and result['body'] != action['body']:
+            result['broadcast'] = False  # only the original Inbox composer showed the mention warning
     if subject is not None and action['kind'] not in TEXT_KINDS:
         if not isinstance(subject, str) or not subject.strip() or len(subject) > 250 or '\r' in subject or '\n' in subject or '\x00' in subject:
             raise OwnerError('The subject needs one line of text')
@@ -1832,210 +1847,6 @@ class IntercomTransport:
             return {}
 
 
-def slack_text(body):
-    """Plain draft text in Slack's own format: [text](https://url) links become <url|text>."""
-    text = body.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;')
-    return re.sub(r'\[([^\]\n]+)\]\((https://[^)\s]+)\)', lambda m: '<' + m[2].replace('&amp;', '&') + '|' + m[1] + '>', text)
-
-
-def name_words(text):
-    """A name's words, folded: case, accents and dots or underscores of a handle (yuri.viana) don't count."""
-    import unicodedata
-    return re.findall(r'[a-z0-9]+', unicodedata.normalize('NFKD', str(text or '')).encode('ascii', 'ignore').decode().casefold())
-
-
-def names_agree(name, known, short=False):
-    """`name` is `known`: every word of the name is in it ("Sam" is "Sam Peeters"). With `short`, also when `known` is
-    a shorter form of the name that starts the same, such as a first-name handle ("sam" for "Sam Peeters")."""
-    wanted, have = name_words(name), name_words(known)
-    if not wanted or not have:
-        return False
-    return set(wanted) <= set(have) or (short and have[0] == wanted[0] and set(have) <= set(wanted))
-
-
-def slack_names_of(user):
-    """Every name Slack gives a member: their real and display names (also Slack's normalized forms) and handle."""
-    profile = user.get('profile') or {}
-    return [str(x) for x in (user.get('real_name'), profile.get('real_name'), profile.get('real_name_normalized'),
-                             profile.get('display_name'), profile.get('display_name_normalized'), user.get('name')) if x]
-
-
-def graph_names_of(database, user):
-    """The names the people graph knows this Slack member by: the person who holds their Slack ID (else their Slack
-    email), with the name kept for them and the names on each of their identifiers. None known: []."""
-    if not database or not user.get('id'):
-        return []
-    import sqlite3
-    ids = ['slack:' + user['id']] + ['email:' + e for e in [str((user.get('profile') or {}).get('email') or '').lower()] if e]
-    try:
-        with contextlib.closing(sqlite3.connect('file:' + str(Path(database).expanduser()) + '?mode=ro', uri=True, timeout=5)) as db:
-            marks = ','.join('?' * len(ids))
-            row = db.execute("SELECT n.id,n.name,n.info FROM graph_nodes n, json_each(n.info,'$.identifiers') j WHERE n.kind='person' "
-                             f"AND j.value IN ({marks}) ORDER BY j.value=? DESC LIMIT 1", (*ids, ids[0])).fetchone()
-            if not row:
-                return []
-            try:
-                held = [str(i) for i in json.loads(row[2] or '{}').get('identifiers') or ()]
-            except ValueError:
-                held = []
-            held = list(dict.fromkeys([row[0], *held, *ids]))
-            marks = ','.join('?' * len(held))
-            names = [row[1], *(r[0] for r in db.execute(f'SELECT name FROM graph_names WHERE node_id IN ({marks})', held)),
-                     *(r[0] for r in db.execute(f'SELECT name FROM identity_names WHERE identifier IN ({marks})', held))]
-            return [n for n in names if isinstance(n, str) and n.strip()]
-    except sqlite3.Error:
-        return []
-
-
-def same_person(name, user, graph_names=()):
-    """The name in the draft is this Slack member. The member is fixed by their user ID (the transport checks that);
-    the name only has to be one of theirs: Slack's real or display name or handle, or a name the people graph knows
-    them by (graph_names_of). A first-name handle ("sam") is enough for "Sam Peeters", unless the graph knows that
-    member by another name ("Sam Jones"): that is someone else."""
-    slack = slack_names_of(user)
-    if any(names_agree(name, known) for known in [*slack, *graph_names]):
-        return True
-    return (any(names_agree(name, known, short=True) for known in slack)
-            and all(names_agree(name, known, short=True) for known in graph_names))
-
-
-class WrongConversation(RuntimeError):
-    """Slack opened a conversation with someone other than the member the message is for."""
-
-
-class SlackTransport:
-    """Sends one owner-approved Slack direct message as the owner, with their own Slack sign-in (slack_api.py) or
-    through the Maton Slack connection they had before.
-    Separate from the read-only Slack source: only these methods (look up, open the DM, post, read it
-    back), and only a direct message to one person, or a reply in the thread of the Slack message the to-do came from
-    (action['thread'], set by the service from that message, never by the draft); never a new channel post."""
-    METHODS = {'users.info': 'GET', 'users.lookupByEmail': 'GET', 'conversations.open': 'POST', 'chat.postMessage': 'POST', 'conversations.history': 'GET',
-               'conversations.replies': 'GET'}
-
-    def __init__(self, config, credential):
-        self.config, self.credential = config, credential
-
-    def account(self, action):
-        return next(a for a in self.config['accounts'] if a['id'] == action['account_id'] and a.get('service') == 'slack')
-
-    def call(self, action, method, params):
-        import urllib.parse
-        import urllib.request
-        account = self.account(action)
-        broker = account.get('transport') == 'broker'  # signed in with Slack (slack_api.py): straight to Slack's Web API
-        if broker:
-            import slack_api
-            try:
-                token = slack_api.broker_token(self.config, account)[0]
-            except slack_api.TokenError as error:
-                raise RuntimeError('Slack sign-in unavailable: ' + error.label) from None
-            headers, url = {'Authorization': 'Bearer ' + token, 'Accept': 'application/json'}, slack_api.API + method
-        else:
-            secret = self.credential(self.config, account['credential'])
-            found = re.findall(r'^' + re.escape(account['credential_variable']) + r'=(.*)$', secret, re.M)
-            if len(found) != 1:
-                raise RuntimeError('Slack credential unavailable')
-            headers = {'Authorization': 'Bearer ' + found[0].strip().strip('"\''), 'Maton-Connection': account['connection_id'], 'Accept': 'application/json'}
-            url = 'https://api.maton.ai/slack/api/' + method
-        if self.METHODS[method] == 'GET':
-            request = urllib.request.Request(url + '?' + urllib.parse.urlencode(params), headers=headers)
-        else:
-            request = urllib.request.Request(url, data=json.dumps(params).encode(), method='POST',
-                                             headers={**headers, 'Content-Type': 'application/json; charset=utf-8'})
-        with urllib.request.urlopen(request, timeout=45) as response:
-            if not broker and response.headers.get('Maton-Connection') != account['connection_id']:
-                raise RuntimeError('Slack connection mismatch')
-            data = json.load(response)
-        if broker and isinstance(data, dict) and data.get('error') in ('invalid_auth', 'token_expired'):
-            import slack_api
-            slack_api.forget_token(account)  # Slack refused it before doing anything: the next try gets a fresh one
-        return data
-
-    def person(self, action):
-        reply = (self.call(action, 'users.info', {'user': action['user_id']}) if action.get('user_id')
-                 else self.call(action, 'users.lookupByEmail', {'email': action['to_email']}))
-        if not reply.get('ok'):
-            raise OwnerError('I couldn’t find ' + action['to_name'] + ' in Slack. Nothing was sent.')
-        user = reply['user']
-        if user.get('deleted') or user.get('is_bot'):
-            raise ValueError(action['to_name'] + '’s Slack account is deactivated or a bot. Nothing was sent.')
-        found = user.get('real_name') or user.get('name') or user.get('id')
-        if not user.get('id') or (action.get('user_id') and user['id'] != action['user_id']):  # the identity, never just a name
-            raise OwnerError(f"That Slack user is {found}, not {action['to_name']}. Nothing was sent.")
-        if not same_person(action['to_name'], user, graph_names_of(self.config.get('database'), user)):
-            raise OwnerError(f"That Slack user is {found}, not {action['to_name']}. Nothing was sent.")
-        return user['id']
-
-    def preflight(self, action):
-        if action['kind'] != 'slack':
-            raise OwnerError('Only an owner-approved Slack message can use the Slack transport')
-        self.person(action)
-
-    def channel(self, action, user_id):
-        """The direct message with exactly this member: Slack's answer names who it is with (return_im), and a
-        conversation with anyone else is never used."""
-        reply = self.call(action, 'conversations.open', {'users': user_id, 'return_im': True})
-        if not reply.get('ok'):
-            raise RuntimeError('Slack direct message unavailable')
-        channel = reply['channel']
-        if channel.get('user') and channel['user'] != user_id or channel.get('is_im') is False:
-            raise WrongConversation()
-        return channel['id']
-
-    def send(self, action, job):
-        import urllib.error
-        thread = action.get('thread') or {}
-        try:
-            user_id = self.person(action)
-            channel = self.place(action, user_id)
-        except WrongConversation:
-            return {'rejected': 'wrong_conversation'}  # nothing was posted, and it never goes to that conversation
-        except urllib.error.HTTPError as error:
-            if 400 <= error.code < 500 and error.code not in (408, 429):
-                return {'rejected': error.code}  # refused for good; nothing was posted
-            return {'not_sent': True}
-        except Exception:
-            return {'not_sent': True}  # nothing was posted yet; try again shortly
-        try:
-            # No unfurls, of pages or media: Slack would fetch a link in the text before anyone taps it
-            reply = self.call(action, 'chat.postMessage', {'channel': channel, 'text': slack_text(action['body']),
-                                                           'unfurl_links': False, 'unfurl_media': False,
-                                                           **({'thread_ts': thread['ts']} if thread else {})})
-        except urllib.error.HTTPError as error:
-            if error.code == 429:
-                return {'not_sent': True}  # Slack refused it for now and posted nothing: send it again shortly
-            # A refused request (4xx) posted nothing; a server error might have.
-            return {'rejected': error.code} if 400 <= error.code < 500 and error.code != 408 else {}
-        except Exception:
-            return {}  # unknown outcome: reconcile checks the conversation, never resends
-        if reply.get('ok'):
-            return {'message_id': f"slack:{channel}:{reply['ts']}", 'channel_id': channel, 'user_id': user_id}
-        if reply.get('error') == 'ratelimited':
-            return {'not_sent': True}
-        return {'rejected': reply.get('error') or 'unknown'}
-
-    def place(self, action, user_id):
-        """The conversation it goes to: the DM with this member, or, for a reply in a thread, that thread's channel.
-        A thread in their DM is used only when it is the DM Slack opens with them."""
-        thread = action.get('thread') or {}
-        if thread and not thread.get('dm'):
-            return thread['channel_id']
-        channel = self.channel(action, user_id)
-        if thread and channel != thread['channel_id']:
-            raise WrongConversation()
-        return channel
-
-    def reconcile(self, action, job):
-        user_id = self.person(action)
-        channel = self.place(action, user_id)
-        since = datetime.datetime.fromisoformat(job['created_at']).timestamp() - 60
-        thread = action.get('thread') or {}
-        reply = (self.call(action, 'conversations.replies', {'channel': channel, 'ts': thread['ts'], 'oldest': f'{since:.6f}', 'limit': 50}) if thread
-                 else self.call(action, 'conversations.history', {'channel': channel, 'oldest': f'{since:.6f}', 'limit': 50}))
-        owner = self.account(action).get('user_id')
-        text = slack_text(action['body'])
-        found = [m for m in reply.get('messages', []) if m.get('user') == owner and m.get('text') == text]
-        return {'message_id': f"slack:{channel}:{found[0]['ts']}", 'channel_id': channel, 'user_id': user_id} if len(found) == 1 else {}
 
 
 # Fixes to The Machine itself. A Do it run never edits the running code: it clones it into its own

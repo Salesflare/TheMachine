@@ -59,6 +59,7 @@ LAZY = {
     'replyctx': ('events-reply-context.css', 'events-reply-context.js'),  # the conversation over the reply window's box
     'threadend': ('events-thread-end.js',),  # chat and mail readers follow new messages
     'replybox': ('events-reply-box.css', 'events-reply-box.js'),  # the reply window's box as a chat app's, "Message" in it
+    'replyslack': ('events-reply-slack.css', 'events-reply-slack.js'),
     # the reply window past its box: its title's mark, a small Draft it for me, Send later on Send, an email's thread
     'replymore': ('events-reply-more.js',),
     'replymail': ('events-reply-mail.js',),  # an email's head, out of 'replymore' (its budget)
@@ -169,7 +170,8 @@ LAZY_WITH = {
     'ibsplit': ('inbox',),  # loaded by inboxView, it reads the Inbox's rows and filters
     'ibfresh': ('inbox',),  # the same
     'ibwait': ('inbox', 'ibsplit'),  # loaded only by inbox-split.js, as the Inbox goes side by side
-    'replybox': ('compose', 'msgview', 'mailtext', 'replyin'),  # replyContext loads msgview (and mailtext) with it, into openReply's open window (which loaded replyin first: replyReady)
+    'replybox': ('compose', 'msgview', 'mailtext', 'replyin', 'replyslack'),  # replyContext loads msgview (and mailtext) with it, into openReply's open window (which loaded replyin first: replyReady; and replyslack for a Slack channel)
+    'replyslack': ('compose',),  # only an Inbox row opens this window
     'replymore': ('compose', 'msgview', 'replychat', 'replyinfo'),  # replyBox loads it, into openReply's open window (which loaded replychat and replyinfo first: replyReady)
     'replymail': ('msgview', 'replychat', 'replygm'),  # replyMore runs it, in openReply's open window (as 'replymore')
     # gmBox and gmThread run in openReply's open window, which loaded them all (replyReady); it reopens there itself

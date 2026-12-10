@@ -30,8 +30,10 @@ import help_chat
 import i18n
 import mail_attachments
 import mail_senders
+import next_actions
 import own_addresses
 import signatures
+import slack_send
 import timeutil
 from machine import model_reply, owner_name, reply_target
 from machine.app import inbox
@@ -44,6 +46,7 @@ from machine.store import message_view, sent_echo
 from machine.store.voices import EVENT_CHANNELS, voice_lines
 from machine.text import shown_body
 from models import has_model
+from sources import credential
 
 BEFORE, AFTER = 8, 4   # messages around the one answered that the draft's turn reads
 TIMEOUT = 45           # seconds the draft's turn may take
@@ -140,6 +143,60 @@ class MessageReplyApp:
         with self.store.connect() as db:
             return sent_echo.status(db, str(args.get('suggestion_id') or '')[:64])
 
+    def inbox_slack_target(self, args):
+        """Only the owner dashboard calls this. Resolve both the conversation and the optional thread from evidence."""
+        if args.get('inbox') is not True:
+            return None
+        event_id = int(args['event'])
+        with self.store.connect() as db:
+            row = db.execute('SELECT account_id,kind,metadata FROM events WHERE id=? AND deleted=0', (event_id,)).fetchone()
+            found = row and reply_target.slack_channel(row['kind'], row['account_id'], json.loads(row['metadata']), self.config['accounts'])
+            if not found:
+                return None
+            if args.get('thread_event') is not None:
+                event_id = int(args['thread_event'])
+                other = db.execute("SELECT metadata FROM events WHERE id=? AND account_id=? AND kind='slack.message' AND deleted=0",
+                                   (event_id, found['account_id'])).fetchone()
+                meta = json.loads(other['metadata']) if other else {}
+                ts = str(meta.get('thread_ts') or meta.get('message_ts') or '')
+                if meta.get('channel_id') != found['channel_id'] or not reply_target.SLACK_TS.fullmatch(ts):
+                    raise OwnerError(i18n.t('This message can’t be answered from here'))
+                found['thread_ts'] = ts
+        return event_id, found
+
+    def slack_reply_echo(self, found, ids):
+        """The owner sees their own approved send until the exact Slack receipt appears in this account's signals."""
+        posts = {}
+        with self.store.connect() as db:
+            for sid in ids[:20]:
+                row = db.execute('SELECT status,payload,message_id,error FROM action_jobs WHERE suggestion_id=? ORDER BY created_at DESC LIMIT 1',
+                                 (str(sid),)).fetchone()
+                if not row:
+                    continue
+                action = json.loads(row['payload'])
+                if any(action.get(k) != found[k] for k in ('kind', 'account_id', 'channel_id')):
+                    continue
+                post = posts[sid] = {'status': row['status']}
+                if row['error']:
+                    post['error'] = row['error']
+                if row['status'] == 'sent' and str(row['message_id']).startswith('slack:' + found['channel_id'] + ':'):
+                    event = db.execute("SELECT id,deleted FROM events WHERE account_id=? AND kind='slack.message' AND source_id=?",
+                                       (found['account_id'], row['message_id'][6:])).fetchone()
+                    if event:
+                        post['synced'] = True
+                        if not event['deleted']:
+                            post['message'] = next(iter(self.store.event_views([event['id']])), None)
+        return {'echo': posts}
+
+    def slack_reply_access(self, found):
+        try:
+            next_actions.SlackTransport(self.config, credential).channel_access(found)
+        except slack_send.SlackReadOnly as error:
+            return str(error)
+        except (OSError, RuntimeError, ValueError, KeyError):
+            return i18n.t(slack_send.SLACK_CANNOT_POST)
+        return ''
+
     def message_reply_target(self, args):
         """(event id, its view, its reply target) for a message Reply is offered on (Store.event_views), else OwnerError."""
         try:
@@ -165,6 +222,13 @@ class MessageReplyApp:
         with draft:true also 'body', a draft to edit."""
         if not owner_dashboard:
             raise OwnerError(i18n.t('Only the owner replies, from the dashboard'))
+        if slack := self.inbox_slack_target(args):
+            event_id, found = slack
+            if isinstance(args.get('echo'), list):
+                return self.slack_reply_echo(found, args['echo'])
+            return {'kind': 'slack', 'slack_channel': True, 'group': True,
+                    'to': self.message_group_title(event_id) or i18n.t('Slack channel'),
+                    'why': self.slack_reply_access(found), 'broadcast': slack_send.SLACK_BROADCAST}
         event_id, view, found = self.message_reply_target(args)
         out = {'kind': found['kind'], 'to': found['name'], 'follow_up': view['reply'] == 'follow_up',
                **({'subject': found['subject'], 'from': found['from'], 'people': found['people']} if found['kind'] == 'email' else {})}
@@ -359,6 +423,15 @@ class MessageReplyApp:
         the dashboard confirms exactly this revision (confirm_action). {'suggestion_id', 'revision'}."""
         if not owner_dashboard:
             raise OwnerError(i18n.t('Only the owner replies, from the dashboard'))
+        if slack := self.inbox_slack_target(args):
+            event_id, found = slack
+            if why := self.slack_reply_access(found):
+                raise OwnerError(why)
+            name = self.message_group_title(event_id) or i18n.t('Slack channel')
+            account = found['account_id']
+            action = next_actions.slack_channel_draft({**found, 'to_name': name}, str(args.get('body') or '').strip())
+            title = i18n.t('Reply in a thread in {}', name) if found.get('thread_ts') else i18n.t('Post in {}', name)
+            return self.keep_reply(event_id, account, title, action)
         event_id, view, found = self.message_reply_target(args)
         forward = args.get('forward') is True
         if forward and found['kind'] != 'email':
@@ -404,7 +477,10 @@ class MessageReplyApp:
         who = ' '.join((email.utils.parseaddr(raw)[0] or raw).split())[:80]
         title = i18n.t('Forward this email') if forward else (i18n.t('Follow up with {}', who) if mine else i18n.t('Reply to {}', who)) if who else (
             i18n.t('Follow up on this message') if mine else i18n.t('Reply to this message'))
-        card = self.store.owner_card(title, view['account_id'], work=self.is_work([view['account_id']]), attach=[event_id], accepted=True)
+        return self.keep_reply(event_id, view['account_id'], title, action)
+
+    def keep_reply(self, event_id, account, title, action):
+        card = self.store.owner_card(title, account, work=self.is_work([account]), attach=[event_id], accepted=True)
         self.store.prepare(card['id'], i18n.t('A reply you wrote.'), next_action=action, outcome={'state': 'needs_you', 'needs': 'send the reply'})
         return {'suggestion_id': card['id'], 'revision': action['revision'], 'from_options': action.get('from_options') or []}
 

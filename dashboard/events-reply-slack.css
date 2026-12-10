@@ -1,0 +1,20 @@
+/*@lazy*/
+/* their words in line with the box's, the close over Send */
+.sl-thread,.sl-warning{margin:0 0 4px;padding:0 0 0 6px;font-size:var(--fs-sm);color:var(--muted)}
+.sl-thread:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:8px}
+.sl-thread button{border:0;background:none;color:inherit;font-size:20px;min-width:48px;min-height:36px;padding:0}
+.sl-warning{color:var(--c-orange)}
+/* read-only: the Inbox's own why line (.ib-why) */
+.sl-why{margin:auto 0 0;padding:14px;border-top:1px solid var(--border);color:var(--muted);font-size:var(--fs-sm);text-align:center}
+.sl-send-state{display:block;color:var(--muted);font-size:var(--fs-xs)}
+/* Reply in thread: beside the message on hover, as Slack's, never over its words; a phone taps the message instead */
+#send-ctx .convo-say:has(>.sl-reply){position:relative}
+#send-ctx .sl-reply{position:absolute;top:0;bottom:0;left:100%;display:grid;place-items:center;width:32px;height:32px;min-height:0;margin:auto 0 auto 4px;padding:0;border:0;background:none;color:var(--muted)}
+#send-ctx .me .sl-reply{left:auto;right:100%;margin:auto 4px auto 0}
+.sl-reply svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round}
+#send-ctx .convo-say:has(>.sl-on){box-shadow:inset 0 0 0 1px var(--mint);border-color:var(--mint)}
+/* the reply window's own menu look (.reply-menu), above the message */
+.sl-menu{position:absolute;z-index:5;right:0;bottom:calc(100% + 4px);padding:4px;border:1px solid var(--border);border-radius:10px;background:var(--surface);box-shadow:0 6px 24px rgb(0 0 0/.16)}
+.sl-menu button{min-height:36px;padding:0 14px;font-size:.9rem;white-space:nowrap;border:0;border-radius:6px;background:none;color:var(--text)}
+@media(hover:hover){.sl-reply:not(:focus):not(.sl-on){opacity:0}.convo-say:hover>.sl-reply,.convo-say:focus-within>.sl-reply{opacity:1}}
+@media(pointer:coarse){#send-ctx .sl-reply{display:none}}

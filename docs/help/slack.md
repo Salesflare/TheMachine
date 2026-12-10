@@ -1,7 +1,7 @@
 ---
 title: Slack
 area: connections
-summary: The channels and direct messages you're in. Sends a direct message only after you approve it.
+summary: Read the Slack conversations you're in and send messages as yourself from the Inbox.
 covers: connector:slack
 code: assistant.py, next_actions.py, onboarding.py, slack_api.py
 site: Connect, Remove
@@ -16,7 +16,11 @@ People show by their name and apps by theirs, never by a Slack ID. Someone whose
 
 ## What it can send
 
-A direct message to one person, as you, and only after you approve it on the to-do. A reply to the Slack message a to-do came from goes in that message's thread, in its direct message or channel; the draft says **In thread**. It never starts a new post in a channel.
+From the [Inbox](people.md#reply-from-the-timeline), open a Slack channel or group DM and type in the box at the bottom. To answer a specific message, hover over it and choose **Reply in thread**, or on a phone tap the message. The message you're answering is outlined. A reply to a message already in a thread stays in that thread. Select **×** to go back to the channel.
+
+Nothing goes out until you press **Send**; Enter adds a new line. Typing `@name` won't notify a person. Typing `@channel`, `@here`, or `@everyone` shows a warning before you send. If your connection can't post or you're no longer a member, the conversation is read-only.
+
+A to-do can still draft a direct message to one person. A reply to the Slack message a to-do came from goes in that message's thread. Its draft says **In thread** and waits for your approval.
 
 ## What it keeps
 

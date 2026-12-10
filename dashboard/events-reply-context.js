@@ -9,7 +9,7 @@ async function replyContext(id){const key='event='+id,d=$('#send-dialog');let li
  if(!d.open||sendDraft?.event!==id||!list[0]||$('#send-ctx'))return;
  const [first]=list,chat=isChat(first),td=d.todo,box=make('div',{id:'send-ctx',class:'send-ctx'}),sc=chat?box:$('#send-editor'),content=chat?box.appendChild(make('div')):box,added=[];let more,busy;
  const draw=()=>{const near=nearOf(key,list),all=[...near.before,first,...near.after,...added].sort((a,b)=>Date.parse(a.occurred_at)-Date.parse(b.occurred_at)).concat(box.pend||[]);more=near.earlier;
-  box.mails=all;setHTML(content,chat?chatThreadHTML(all.filter(isChat),{main:td?.ids||[first.event_id],quiet:!td,head:false}):mailQuote([...all].reverse()));self.replySentMark?.(box)};box.rd=draw;d.ctx=box;
+  box.mails=box.mix?.(all)||all;setHTML(content,chat?chatThreadHTML(box.mails.filter(isChat),{main:td?.ids||[first.event_id],quiet:!td,head:false}):mailQuote([...all].reverse()));self.replySentMark?.(box)};box.rd=draw;d.ctx=box;
  // older ones, near the far end or while there is nothing to scroll yet; what was in view stays in view
  const older=async()=>{const c=around.get(key),from=c?.before.find(o=>o.event_id!=null)?.event_id??c?.event_id;
   if(!more||busy||from==null||!box.offsetParent||(chat?sc.scrollTop:sc.scrollHeight-sc.scrollTop-sc.clientHeight)>80&&sc.scrollHeight>sc.clientHeight)return;busy=true;
@@ -19,7 +19,8 @@ async function replyContext(id){const key='event='+id,d=$('#send-dialog');let li
  // a chat's box: a line, growing as it's typed in (an email's page grows by itself)
  const text=$('#send-body'),grow=()=>{text.style.height='auto';text.style.height=Math.min(text.scrollHeight+2,Math.round(innerHeight*.4))+'px'};
  draw();sc.addEventListener('scroll',older);if(chat)$('#send-editor').before(box);else $('#send-rich').after(box);sendDraft.key=chat?`reply|${first.kind}|${first.chat}`:key;replyBox(d,chat,box);
- text.rows=1;text.addEventListener('input',grow);grow();if(chat)followReply(d,box,content,id,rows=>{added.push(...rows);box.mails.push(...rows);appendChat(content.firstElementChild,rows)},td);older();
+ // new ones as they come; a Slack channel's redrawn whole, so each keeps its Reply in thread and a sent one its synced copy
+ text.rows=1;text.addEventListener('input',grow);grow();if(chat)followReply(d,box,content,id,rows=>{added.push(...rows);if(box.mix)return draw();box.mails.push(...rows);appendChat(content.firstElementChild,rows)},td);older();
  d.addEventListener('close',()=>{sc.removeEventListener('scroll',older);box.remove();text.removeEventListener('input',grow);text.style.height='';text.removeAttribute('rows')},{once:true})}
 // The window couldn't open (the message can't be answered, the Machine didn't answer): it opens with only why, over
 // whatever is open (the message viewer), where a toast would sit behind it unseen

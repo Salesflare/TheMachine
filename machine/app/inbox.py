@@ -495,12 +495,14 @@ def _rows(db, items, accounts, slack_ids=(), owner_names=()):
             what = f'{by.split()[0]}: {unnamed(what, by)}'
         # why: what keeps a reply here from it, the line under it opened read-only (in the owner's language)
         target, why = reply_target.answer(row['kind'], row['account_id'], meta, row['title'], mine, accounts)
+        channel = reply_target.slack_channel(row['kind'], row['account_id'], meta, accounts)
         pic = (chat_groups.pic(db, row['account_id'], meta.get('chat_id')) if row['kind'] == 'whatsapp.message'
                and message_view.in_group(row['kind'], meta) else photos.get(row['id']) if not place else None)
         out.append({'id': row['id'], 'kind': row['kind'], 'account': row['account_id'], 'at': row['occurred_at'],
                     'who': who or '', 'what': what[:160], 'mine': bool(said_mine), 'channel': channel_of(row['kind']),
                     **({'pic': pic} if pic else {}),
-                    'reply': ('follow_up' if mine else 'reply') if target else '', **({'why': i18n.t(reply_target.WHY[why])} if why else {}),
+                    'reply': ('channel' if channel else 'follow_up' if mine else 'reply') if channel or target else '',
+                    **({'why': i18n.t(reply_target.WHY[why])} if why and not channel else {}),
                     **found})
     return out
 

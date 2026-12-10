@@ -44,6 +44,7 @@ class SlackSignin(unittest.TestCase):
         patch.object(onboarding, '_assistant', FOR_ONBOARDING).start()
         self.broker_calls, self.slack_calls, self.maton_calls = [], [], []
         self.broker_status, self.expired_once, self.team = 200, False, 'T0TEAM123'
+        self.scopes = ['channels:read']
         patch('urllib.request.urlopen', side_effect=self.respond).start()
         patch.object(machine_sources_slack.Slack, 'pace', lambda self, method: None).start()
         self.addCleanup(patch.stopall)
@@ -56,7 +57,8 @@ class SlackSignin(unittest.TestCase):
             if self.broker_status != 200:
                 raise urllib.error.HTTPError(request.full_url, self.broker_status, 'no', {}, None)
             n = len(self.broker_calls)
-            return Response(json.dumps({'access_token': f'xoxe.xoxp-{n}', 'expires_in': 43200, 'refresh_token': f'xoxe-1-r{n}'}).encode())
+            return Response(json.dumps({'access_token': f'xoxe.xoxp-{n}', 'expires_in': 43200,
+                                        'refresh_token': f'xoxe-1-r{n}', 'scopes': self.scopes}).encode())
         method = url.path.rsplit('/', 1)[-1]
         params = dict(urllib.parse.parse_qsl(url.query))
         if url.netloc == 'api.maton.ai':
@@ -120,6 +122,16 @@ class SlackSignin(unittest.TestCase):
     def test_a_maton_account_keeps_reading_through_maton(self):
         machine_sources_slack.Slack(self.config, MATON).get('auth.test')
         self.assertEqual((self.maton_calls, self.slack_calls, self.broker_calls), (['auth.test'], [], []))
+
+    def test_channel_post_uses_the_scope_on_the_grant(self):
+        slack_api.broker_token(self.config, BROKER)
+        with self.assertRaisesRegex(slack_api.TokenError, 'slack_missing_scope'):
+            slack_api.broker_token(self.config, BROKER, scope='chat:write')
+        self.assertEqual(len(self.broker_calls), 1)
+        self.scopes.append('chat:write')
+        slack_api.broker_token(self.config, BROKER, fresh=True, scope='chat:write')
+        slack_api.broker_token(self.config, BROKER, scope='chat:write')
+        self.assertEqual(len(self.broker_calls), 2)
 
     def test_an_approved_dm_goes_straight_to_slack_as_the_owner(self):
         self.config['accounts'] = [BROKER]

@@ -195,6 +195,7 @@ The sidebar pages (renamed 2026-11-01): Suggestions is now *To-dos* (the plural 
 | Kids (the notes about the owner's children: their school, activities and care) | Kinderen | Enfants | Kinder | Hijos | Figli | Filhos | 孩子 | 子ども | 아이 | Дети |
 | board | bord | tableau | Board | tablero | bacheca | quadro | 看板 | ボード | 보드 | доска |
 | chat | chat | chat | Chat | chat | chat | chat | 聊天 | チャット | 채팅 | чат |
+| Reply in thread (Slack) | Reageren in thread | Répondre dans le fil | Im Thread antworten | Responder en el hilo | Rispondi nella conversazione | Responder na conversa | 在线程中回复 | スレッドで返信 | 스레드에서 답장 | Ответить в треде |
 | Careful / Standard (security) | Voorzichtig / Standaard | Prudent / Standard | Vorsichtig / Standard | Prudente / Estándar | Prudente / Standard | Cuidadoso / Padrão | 谨慎 / 标准 | 慎重 / 標準 | 신중 / 표준 | Осторожно / Стандарт |
 | Fleet rules | Fleet-regels | règles Fleet | Fleet-Regeln | reglas de Fleet | regole Fleet | regras do Fleet | Fleet 规则 | Fleet のルール | Fleet 규칙 | правила Fleet |
 | sign in / sign out | inloggen / uitloggen | se connecter / se déconnecter | anmelden / abmelden | iniciar sesión / cerrar sesión | accedi / esci | entrar / sair | 登录 / 退出登录 | ログイン / ログアウト | 로그인 / 로그아웃 | войти / выйти |
