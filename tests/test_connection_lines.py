@@ -2,9 +2,11 @@
 and, where it can act, that it does so only after the owner's OK (assistant.connector_says)."""
 import unittest
 
+import abilities
 import onboarding
 from connectors import intercom
 import machine.sources.connectors as machine_sources_connectors
+from test_shared_connectors import shared_as
 
 SHARED = {'fleet': 'f1', 'fleet_name': 'Example', 'grant': 'g1'}
 
@@ -43,6 +45,16 @@ class ConnectionLines(unittest.TestCase):
         for account, acts in cases:
             with self.subTest(account=account):
                 self.assertEqual(self.says({'id': 'x', **account}).get('acts', ''), acts)
+
+    def test_the_owners_own_intercom_they_share_still_replies_and_one_from_a_fleet_grant_only_reads(self):
+        replies = {**intercom.SETUP['account'], 'id': 'x', 'reply_credential': 'intercom-reply', 'reply_admin_id': '42'}
+        own = {**replies, 'shared': shared_as('intercom', origin=True)}
+        self.assertEqual(self.says(own).get('acts'), 'reply')
+        self.assertEqual(abilities.view(own)['abilities'], ['signals', 'actions'])
+        self.assertTrue(abilities.view(own)['actions'])
+        borrowed = {**replies, 'shared': shared_as('intercom', origin=False)}
+        self.assertNotIn('acts', self.says(borrowed))
+        self.assertEqual((abilities.view(borrowed)['abilities'], abilities.view(borrowed)['actions']), (['signals'], False))
 
     def test_no_account_still_says_what(self):
         self.assertEqual(machine_sources_connectors.connector_says(None, 'zoom'), {'what': 'Meeting summaries and transcripts from Zoom.'})

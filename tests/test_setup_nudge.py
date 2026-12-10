@@ -10,6 +10,7 @@ from pathlib import Path
 import assistant as a
 import machine.app.setup_card as setup_card
 from machine.app import setup_nudge
+from test_shared_connectors import shared_as
 
 NOW = dt.datetime(2026, 11, 20, 10, 0, tzinfo=dt.timezone.utc)
 STARTED = '2026-11-15'
@@ -70,6 +71,13 @@ class SetupNudge(unittest.TestCase):
         self.failed_note('whatsapp')
         config = dict(self.config, accounts=[*self.config['accounts'], {'id': 'wa', 'service': 'whatsapp'}])
         self.assertIsNone(self.pick(config=config))
+
+    def test_the_owners_own_intercom_they_share_is_connected_and_one_from_a_fleet_grant_is_not(self):
+        intercom = {'id': 'ic', 'service': 'intercom', 'workspace_id': 'ws1'}
+        own = dict(self.config, accounts=[*self.config['accounts'], {**intercom, 'shared': shared_as('intercom', origin=True)}])
+        self.assertIsNone(self.pick(failed=('intercom',), config=own))
+        borrowed = dict(self.config, accounts=[*self.config['accounts'], {**intercom, 'shared': shared_as('intercom', origin=False)}])
+        self.assertEqual(self.pick(failed=('intercom',), config=borrowed)['id'], 'nudge-retry-intercom')
 
     def test_whatsapp_from_mail_by_people_with_a_count_only(self):
         self.mail('Robin <robin@example.org>', body='Text me: https://wa.me/32470000000', title='Garden plan for Saturday', n=2)

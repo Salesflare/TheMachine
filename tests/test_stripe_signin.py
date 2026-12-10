@@ -17,7 +17,7 @@ import onboarding
 import shared_connectors
 from connectors import stripe
 from test_connectors import FOR_ONBOARDING, Response
-from test_shared_connectors import FLEET, FakeNetwork, FakeRelay
+from test_shared_connectors import FLEET, FakeNetwork, FakeRelay, shared_as
 import machine.main as machine_main
 import machine.sources.connectors as machine_sources_connectors
 import sources
@@ -90,6 +90,9 @@ class Broker(unittest.TestCase):
         helpers = types.SimpleNamespace(**{**vars(self.helpers), 'credential': lambda config, name: 'sat_pasted'})
         with self.assertRaises(sources.SourceError):  # a pasted key that can't read the account is still refused
             stripe.Source(self.config, pasted, helpers).verify()
+        with self.assertRaises(sources.SourceError):  # also the owner's own one they share with their Fleet
+            stripe.Source(self.config, {**pasted, 'shared': shared_as('stripe', origin=True)}, helpers).verify()
+        stripe.Source(self.config, {**pasted, 'shared': shared_as('stripe', origin=False)}, helpers).verify()  # a Fleet grant named it
         self.account_status = 200
         with self.assertRaisesRegex(sources.SourceError, 'account_identity_mismatch'):  # the key reads another account
             stripe.Source(self.config, {**pasted, 'stripe_account': 'acct_other1'}, helpers).verify()
@@ -144,6 +147,23 @@ class DeviceSignIn(unittest.TestCase):
         self.assertEqual(mail_grants.get(config, 'stripe', 'acct_1abcdef'), 'srt_device')
         onboarding.connect_delivered(self.path, self.args(refresh_token='srt_again'))  # signed in again: the same account
         self.assertEqual(len(json.loads(self.path.read_text())['accounts']), 1)
+
+    def test_signing_in_to_the_owners_own_shared_stripe_signs_that_one_in_and_a_fleet_grant_stays_apart(self):
+        def accounts(*listed):
+            self.path.write_text(json.dumps({**json.loads(self.path.read_text()), 'accounts': list(listed)}))
+            onboarding.connect_delivered(self.path, self.args())
+            return json.loads(self.path.read_text())['accounts']
+        pasted = {'id': 'billing', 'service': 'stripe', 'transport': 'api', 'credential': 'stripe', 'boundary': 'work:Acme',
+                  'stripe_account': 'acct_1abcdef'}
+        own = {**pasted, 'shared': shared_as('stripe', origin=True)}
+        [account] = accounts(own)  # the owner's own, shared with their Fleet: signed in in place, still shared
+        self.assertEqual((account['id'], account['transport'], account['shared']), ('billing', 'broker', own['shared']))
+        self.assertNotIn('credential', account)
+        grant = {**pasted, 'id': 'stripe-fleet', 'credential': 'shared-stripe-f1', 'shared': shared_as('stripe', origin=False)}
+        kept, added = accounts(grant)  # someone else's sign-in: left as it is, the owner's own comes in next to it
+        self.assertEqual(kept, grant)
+        self.assertEqual((added['transport'], added['stripe_account']), ('broker', 'acct_1abcdef'))
+        self.assertNotIn('shared', added)
 
     def test_not_an_account_id_or_a_failed_check_leaves_nothing(self):
         with self.assertRaisesRegex(onboarding.SetupError, 'No Stripe sign-in'):

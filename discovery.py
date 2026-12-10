@@ -326,8 +326,9 @@ class Discovery:
         inbox by its name (info@, sales@, support@: own_addresses.ROLE), a mailbox shared from a Fleet, an address a
         Fleet teammate also has, and one the owner or the Machine marked as the team's or shared (Settings, Account)."""
         import own_addresses as known
+        from shared_connectors import received  # noqa: PLC0415
         out = {e for e in self.own_addresses() if known.role_like(e)}
-        out |= {normal(a.get('email')) for a in self.config.get('accounts', []) if isinstance(a, dict) and a.get('shared')}
+        out |= {normal(a.get('email')) for a in self.config.get('accounts', []) if isinstance(a, dict) and received(a)}
         out |= self.fleet_mates()[1]
         try:
             with self.connect() as db:

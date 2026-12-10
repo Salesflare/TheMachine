@@ -40,6 +40,7 @@ import urllib.parse
 import urllib.request
 
 import google_links
+from shared_connectors import received  # an account from a Fleet grant: someone else's token, read-only (plugin.received)
 
 KINDS = {'intercom.conversation': 'Intercom'}
 # How each kind reads in the message viewer (email, chat, notification or card) and the app its link opens in
@@ -77,12 +78,6 @@ def readable(method, path):
     # Search is a read-only POST. No other POST or mutation is admitted.
     return (method == 'GET' and (path == '/me' or CONVERSATION.fullmatch(path) is not None or CONTACT.fullmatch(path) is not None)) or \
         (method == 'POST' and path == '/conversations/search')
-
-
-def received(account):
-    """An account that came from a Fleet grant: someone else's token, read-only whatever its app may do."""
-    shared = account.get('shared')
-    return bool(shared) and not (isinstance(shared, dict) and shared.get('origin'))
 
 
 def replies_on(account):

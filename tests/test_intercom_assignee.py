@@ -15,6 +15,7 @@ import machine.sources.connectors as machine_sources_connectors
 import machine.store.review as machine_store_review
 from machine.store import action_outcomes
 import sources
+from test_shared_connectors import shared_as
 import timeutil
 
 ROOT = Path(__file__).parent.parent
@@ -146,6 +147,17 @@ class Store(unittest.TestCase):
         with self.store.connect() as db:
             self.assertEqual(self.store.intercom_owner(db, 'ic')[0], {'63'})
         self.assertIn('id', self.store.suggest('c8', 'Answer Casey about import', 'Casey asks about import.', [2]))
+
+    def test_the_owners_own_intercom_they_share_finds_them_by_its_sign_in_and_a_fleet_grants_does_not(self):
+        teammate = conversation('63', parts=[said('63', 'Owner', 'owner@example.com')])
+        own = {**OWN, 'shared': shared_as('intercom', origin=True)}
+        self.store.accounts = [own]  # no mailbox: the Intercom sign-in's own address is the owner's
+        self.sync(teammate, account=own)
+        with self.store.connect() as db:
+            self.assertEqual(self.store.intercom_owner(db, 'ic'), ({'42', '63'}, {'owner@example.com'}))
+        self.store.accounts = [{**own, 'shared': shared_as('intercom', origin=False)}]  # someone else's sign-in
+        with self.store.connect() as db:
+            self.assertEqual(self.store.intercom_owner(db, 'ic'), (set(), set()))
 
     def test_the_line_is_in_every_language(self):
         for lang in ('nl', 'fr', 'de', 'es', 'it', 'pt-BR', 'zh-CN', 'ja', 'ko', 'ru'):

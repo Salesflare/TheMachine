@@ -24,6 +24,14 @@ TOKEN = 'fixture-intercom-token'
 NEW_TOKEN = 'fixture-replacement-token'
 
 
+def shared_as(service, origin):
+    """An account's `shared` as shared_connectors keeps it: the owner's own one they share with a Fleet (share, origin)
+    or one from a Fleet grant, someone else's sign-in (the receiving side, without origin)."""
+    out = {'fleet': FLEET, 'fleet_name': 'Team', 'service': service, 'grant': 'g' * 32, 'at': '2026-11-08T14:55:45+00:00',
+           'by': 'fm_1' if origin else 'fm_2'}
+    return {**out, 'origin': True} if origin else out
+
+
 class FakeNetwork:
     """The control plane's part: membership and roles, public keys, trust statements, the shared flag, and the
     mailbox. It stores what it's given; it never gets the token."""

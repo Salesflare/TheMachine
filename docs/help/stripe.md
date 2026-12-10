@@ -39,7 +39,7 @@ In a Work Fleet, an owner or admin connects Stripe once and shares it with the t
 1. Connect Stripe on your own Machine (above). The Fleet tab's **Shared connections** box also has **Connect Stripe**.
 2. On the Fleet tab, open **Share Stripe**. Everyone is ticked; untick who shouldn't get it. Press **Share**.
 
-Teammates' Machines can then read it too. Connections shows who shared it, and only the Fleet's admins can change or stop it. Your Machine renews their access every hour, so while it is off, their Stripe pauses. Nobody gets your sign-in itself. Details: [Fleets](fleet.md).
+Teammates' Machines can then read it too. Connections shows who shared it, and only the Fleet's admins can change or stop it. Your Machine renews their access every hour, so while it is off, their Stripe pauses. Nobody gets your sign-in itself. Signing in with Stripe again keeps it shared. Details: [Fleets](fleet.md).
 
 A teammate who also connects the same Stripe account themselves reads it once: the shared one rests.
 

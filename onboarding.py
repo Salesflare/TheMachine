@@ -2473,16 +2473,19 @@ def connect_grant(config_path, provider, args, team_domains=()):
 def _connect_stripe_grant(config_path, config, key, refresh, previous):
     """connect_grant for Stripe: one account per Stripe account id (no address), checked with a real read first."""
     import mail_grants
+    from shared_connectors import received  # noqa: PLC0415
     mail_grants.put(config, 'stripe', key, refresh)
     try:
-        account = next((a for a in config.get('accounts', []) if a.get('service') == 'stripe' and not a.get('shared')
+        # the owner's own one, also when they share it with a Fleet (it keeps its share, now with this sign-in's token);
+        # never one from a Fleet grant, which is someone else's sign-in
+        account = next((a for a in config.get('accounts', []) if a.get('service') == 'stripe' and not received(a)
                         and str(a.get('stripe_account', '')).lower() == key), None)
         if account is None:
             account = new_account(config, 'stripe', ui=AnswersUI({'part of your life': 'work', 'company': 'work'}))
             account['boundary'] = account.get('boundary') or 'work'
         account = {**account, 'stripe_account': key, 'transport': 'broker'}
-        for name in ('credential', 'credential_variable', 'connection_id', 'shared', 'account_name'):
-            account.pop(name, None)  # started from another Stripe account here: not its key, nor its Fleet share
+        for name in ('credential', 'credential_variable', 'connection_id', 'account_name'):
+            account.pop(name, None)  # started from another Stripe account here: not its key (new_account leaves out its Fleet share)
         error = check(config, account)
         if error and not error.startswith(BUSY):
             raise SetupError('Stripe did not check out', 'sign in again from Connections, + Add', code=error)
