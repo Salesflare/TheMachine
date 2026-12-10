@@ -7818,6 +7818,8 @@
  "WhatsApp can’t be read right now, so I can’t find the chat. Put the message in the body and say in one line that they can send it on WhatsApp themselves.": "지금은 WhatsApp을 읽을 수 없어 채팅을 찾을 수 없어요. 메시지 본문에 내용을 넣고, WhatsApp으로 직접 보낼 수 있다고 한 줄로 안내해 주세요.",
  "WhatsApp changes the code every few seconds. This follows it.": "WhatsApp 코드는 몇 초마다 바뀌어요. 이 기능이 코드를 따라가요.",
  "WhatsApp from {} ·": "{}의 WhatsApp ·",
+ "WhatsApp group pictures in the Inbox": "받은 편지함의 WhatsApp 그룹 사진",
+ "WhatsApp groups show their own picture in the Inbox and in the conversation when it is available.": "사진이 있으면 받은 편지함과 대화에 WhatsApp 그룹 사진이 표시돼요.",
  "WhatsApp is not installed on this Machine": "이 Machine에는 WhatsApp이 설치되어 있지 않아요",
  "WhatsApp is not linked": "WhatsApp이 연결되어 있지 않아요",
  "WhatsApp is not linked yet": "WhatsApp이 아직 연결되어 있지 않아요",
