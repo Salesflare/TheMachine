@@ -231,7 +231,7 @@ try{
   const gmail=async why=>{const phone=width<600,seen=s=>win.locator(s).first().isVisible();
    const g=await win.evaluate(d=>{const r=e=>e.getBoundingClientRect(),s=d.querySelector('#send-thread .mg-subject'),cs=getComputedStyle(s),near=[...d.querySelectorAll('#send-thread details.mg-msg')],last=d.querySelector('#send-thread .reply-last'),bar=d.querySelector('#send-thread .reply-acts');
     return {subject:s.textContent,size:parseFloat(cs.fontSize),lines:Math.round(r(s).height/parseFloat(cs.lineHeight)),cut:s.scrollWidth>s.clientWidth+1||cs.textOverflow==='ellipsis',
-     folded:near.filter(x=>!x.open).every(x=>x.querySelector('.person-pic')&&x.querySelector('.mg-day').checkVisibility()&&x.querySelector('.reply-gist').checkVisibility()&&!x.querySelector('.email-text').checkVisibility()),
+     folded:near.filter(x=>!x.open).every(x=>x.querySelector('.person-pic')&&/ago$/.test(x.querySelector('.mg-ago').textContent)&&x.querySelector('.mg-ago').checkVisibility()&&x.querySelector('.reply-gist').checkVisibility()&&!x.querySelector('.email-text').checkVisibility()),
      open:near.filter(x=>x.open).map(x=>x.querySelector('.reply-gist').textContent.split('.')[0]),
      last:[last.querySelector('.mg-top>.person-pic').checkVisibility(),/ago$/.test(last.querySelector('.mg-ago').textContent),/^to \S/.test(last.querySelector('.mg-to').textContent),[...last.querySelectorAll('.mg-top>.mg-ico')].map(x=>x.ariaLabel)],
      files:[...last.querySelectorAll('.mg-file')].map(x=>[x.querySelector('.mg-fname>span').textContent,!!x.querySelector('img'),x.querySelector('a[download]')?.getAttribute('download')]),
@@ -281,13 +281,16 @@ try{
     await page.setViewportSize({width,height});await page.waitForFunction(h=>innerHeight===h,height)}
    await win.locator('[data-from]').selectOption('1');assert.equal(await win.locator('.reply-sig').innerText(),'Sent from home',`${why}: the other mailbox's signature`);
    await win.locator('[data-from]').selectOption('0');
+   // From as the rows' other values: its own chevron, no native control or pill
+   assert.deepEqual(await win.locator('[data-from]').evaluate(e=>{const c=getComputedStyle(e);return [c.appearance,c.backgroundColor,c.borderTopWidth]}),['none','rgba(0, 0, 0, 0)','0px'],`${why}: From plain`);
    const chips=f=>win.locator(`[data-f="${f}"] .mg-chip>:first-child`).allInnerTexts();
    await win.locator('.mg-mode').click();assert.deepEqual(await win.locator('.mg-menu [role=menuitem]').allInnerTexts(),['Reply','Reply all','Forward'],`${why}: the reply modes`);
    await win.locator('.mg-menu [role=menuitem]',{hasText:'Reply all'}).click();assert.deepEqual(await chips('cc'),['Theo Park','Ann Other'],`${why}: Reply all`);assert.deepEqual(await chips('to'),['Mila Under'],`${why}: a bare address takes the thread's name`);
    const row=await win.locator('[data-f=to]').evaluate(r=>{const a=r.querySelector('.to-chip').getBoundingClientRect(),b=r.querySelector('[data-more]').getBoundingClientRect();return Math.abs((a.top+a.bottom)/2-(b.top+b.bottom)/2)});assert.ok(row<3,`${why}: the chevron sits on the chips' line (${row})`);
    await win.locator('[data-more]').click();assert.ok(await seen('[data-f=bcc]')&&await seen('#send-subject-label'),`${why}: the chevron shows Bcc and the subject`);
-   await win.locator('[data-f=to] .mg-chip').first().click();assert.match(await win.locator('[data-f=to] .mg-chip').first().innerText(),/@/,`${why}: a chip's address on a tap`);
    await shot('page-email-compose');await audit(`${why} compose`);
+   await win.locator('[data-f=to] .mg-chip').first().click();assert.match(await win.locator('[data-f=to] .mg-chip').first().innerText(),/@/,`${why}: a chip's address on a tap`);
+   await win.locator('[data-f=to] .mg-chip').first().click();assert.equal(await win.locator('[data-f=to] .mg-chip').first().innerText(),'Mila Under',`${why}: its name again on the next`);
    await win.locator('[data-more]').click();await win.locator('.mg-mode').click();await win.locator('.mg-menu [role=menuitem]',{hasText:/^Reply$/}).click();
    assert.equal(await win.locator('[data-f=cc]').count(),0,`${why}: Reply, no Cc`);
    // Back keeps the draft: the thread again, a Draft card at its end; it opens the compose with the words

@@ -20,8 +20,8 @@
 .reply-person{color:inherit;text-decoration:none}.reply-person:hover{text-decoration:underline}
 .mg-line time{flex:none;color:var(--faint);font-size:.8rem}
 .reply-gist{overflow:hidden;color:var(--muted);text-overflow:ellipsis;white-space:nowrap}
-.mg-msg:not([open],.reply-last) :is(.mg-ago,.mg-to,.mg-ico){display:none}
-:is(.mg-msg[open],.reply-last) :is(.mg-day,.reply-gist){display:none}
+.mg-msg:not([open],.reply-last) :is(.mg-to,.mg-ico){display:none}
+:is(.mg-msg[open],.reply-last) .reply-gist{display:none}
 .mg-to{align-self:flex-start;max-width:100%;min-height:0;padding:0;overflow:hidden;border:0;background:none;color:var(--muted);font-size:.85rem;text-align:left;text-overflow:ellipsis;white-space:nowrap}
 .mg-to::after{content:'';display:inline-block;width:5px;height:5px;margin:0 2px 3px 8px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
 .mg-to[aria-expanded=true]::after{transform:translateY(3px) rotate(-135deg)}
@@ -82,7 +82,8 @@
 .reply-to input.bad{color:var(--orange)}
 .mg-mode{display:inline-flex;align-items:center;gap:3px;min-height:0;height:26px;padding:0;border:0;background:none;color:var(--muted)}
 .mg-mode::after{content:'';margin-top:3px;border:4px solid transparent;border-top-color:currentColor}
-.mg-from{appearance:auto;width:auto;max-width:100%;min-height:0;padding:0;border:0;background:none;color:var(--text);font:inherit}
+#send-dialog .mg-from:not(#_){appearance:none;width:auto;max-width:100%;min-height:0;padding:0 18px 0 0;border:0;background:linear-gradient(45deg,transparent 50%,var(--muted) 50%) right 9px top 55%/5px 5px no-repeat,linear-gradient(135deg,var(--muted) 50%,transparent 50%) right 4px top 55%/5px 5px no-repeat;color:var(--text);font:inherit;cursor:pointer}
+.mg-from option{background:var(--surface);color:var(--text)}
 #send-dialog.reply-mail:not(.mg-subj):not(#_) #send-subject-label{display:none}
 .reply-more{position:absolute;top:0;right:0;width:28px;height:26px;min-height:0;padding:0;border:0;background:none;color:var(--faint)}
 .reply-more::before{content:'';display:inline-block;width:7px;height:7px;border:solid currentColor;border-width:0 1.6px 1.6px 0;transform:translateY(-2px) rotate(45deg)}
