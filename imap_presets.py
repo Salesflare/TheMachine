@@ -13,13 +13,16 @@ import ipaddress
 import json
 import re
 import socket
+import time
 import urllib.parse
 import urllib.request
 
 TIMEOUT = 5  # seconds per lookup
 QUICK = 3  # seconds for a lookup while the + Add form is open (microsoft_365)
 MAX_ANSWER = 65536
-DOH = 'https://cloudflare-dns.com/dns-query'
+# DNS over HTTPS for the MX lookup, in order: the next one when a resolver fails or is slow (Cloudflare's stops
+# serving some countries). Both take ?name=&type= and answer the same JSON.
+DOH = ('https://cloudflare-dns.com/dns-query', 'https://dns.google/resolve')
 
 ZOHO_HELP = 'https://www.zoho.com/mail/help/adminconsole/two-factor-authentication.html#alink5'
 # Known providers: the domains of their addresses -> their settings. `username`: 'email' (the whole address) or
@@ -246,12 +249,25 @@ def parse_autoconfig(text, email):
     return out
 
 
-def mx_hosts(domain, fetch=_fetch):
-    """The domain's mail servers, from DNS over HTTPS (only the domain is asked, never the address)."""
-    text = fetch(DOH + '?' + urllib.parse.urlencode({'name': domain, 'type': 'MX'}))
-    try:
-        answers = json.loads(text or '{}').get('Answer') or []
-    except ValueError:
+def mx_hosts(domain, fetch=None, timeout=TIMEOUT):
+    """The domain's mail servers, from DNS over HTTPS (only the domain is asked, never the address). The resolvers in
+    DOH in turn until one answers, all within `timeout` seconds: each but the last gets half of what is left."""
+    query = '?' + urllib.parse.urlencode({'name': domain, 'type': 'MX'})
+    deadline = time.monotonic() + timeout
+    data = {}
+    for i, resolver in enumerate(DOH):
+        left = deadline - time.monotonic()
+        if left <= 0:
+            break
+        text = fetch(resolver + query) if fetch else _fetch(resolver + query, left if i == len(DOH) - 1 else left / 2)
+        try:
+            data = json.loads(text or '')
+        except ValueError:
+            continue
+        if isinstance(data, dict):
+            break
+    answers = (data.get('Answer') if isinstance(data, dict) else None) or []
+    if not isinstance(answers, list):
         return []
     hosts = []
     for answer in answers:
@@ -274,7 +290,7 @@ def microsoft_365(email, fetch=None):
         return oauth_of(email) == 'outlook'
     if not re.fullmatch(r'[a-z0-9.-]+\.[a-z]{2,}', domain):
         return False
-    hosts = mx_hosts(domain, fetch or (lambda url: _fetch(url, QUICK)))[:3]
+    hosts = mx_hosts(domain, fetch, QUICK)[:3]
     return any(_mx_match(host, OAUTH_MX) == 'outlook' for host in hosts)
 
 
@@ -300,7 +316,7 @@ def lookup(email, fetch=_fetch, network=True):
             if found['imap_host'] in OAUTH_HOSTS:
                 return {'oauth': OAUTH_HOSTS[found['imap_host']]}
             return found
-    for host in mx_hosts(domain, fetch)[:3]:
+    for host in mx_hosts(domain, None if fetch is _fetch else fetch)[:3]:
         if _mx_match(host, OAUTH_MX):
             return {'oauth': _mx_match(host, OAUTH_MX)}
         entry = _mx_match(host, MX_PROVIDERS)

@@ -41,10 +41,52 @@ class Microsoft365(unittest.TestCase):
     def test_only_the_domain_is_asked_with_a_short_timeout(self):
         with mock.patch.object(imap_presets._OPENER, 'open', side_effect=OSError) as opened:
             self.assertFalse(imap_presets.microsoft_365('alex@acme.test'))
-        request = opened.call_args.args[0]
-        self.assertTrue(request.full_url.startswith(imap_presets.DOH))
-        self.assertNotIn('alex', request.full_url)
-        self.assertEqual(opened.call_args.kwargs['timeout'], imap_presets.QUICK)
+        requests = [call.args[0] for call in opened.call_args_list]
+        self.assertEqual([r.full_url.split('?')[0] for r in requests], list(imap_presets.DOH))  # each resolver once
+        for request in requests:
+            self.assertNotIn('alex', request.full_url)
+            self.assertEqual(request.get_header('Accept'), 'application/dns-json')
+        first, second = (call.kwargs['timeout'] for call in opened.call_args_list)
+        self.assertLessEqual(first, imap_presets.QUICK / 2)  # the first leaves time for the next
+        self.assertLessEqual(second, imap_presets.QUICK)  # only what is left of the one budget
+
+    def test_a_slow_first_resolver_leaves_the_rest_of_one_budget(self):
+        clock = [100.0]
+
+        def opened(request, timeout):
+            clock[0] += timeout  # the resolver uses up its whole share, then times out
+            raise TimeoutError('timed out')
+        with mock.patch.object(imap_presets.time, 'monotonic', side_effect=lambda: clock[0]), \
+                mock.patch.object(imap_presets._OPENER, 'open', side_effect=opened) as calls:
+            self.assertFalse(imap_presets.microsoft_365('alex@acme.test'))
+        self.assertEqual([call.kwargs['timeout'] for call in calls.call_args_list], [imap_presets.QUICK / 2, imap_presets.QUICK / 2])
+        self.assertEqual(clock[0], 100.0 + imap_presets.QUICK)
+
+    def test_the_next_resolver_answers_when_the_first_fails(self):
+        first, second = imap_presets.DOH
+        answer = json.dumps({'Answer': [{'type': 15, 'data': '0 cloudco-test.mail.protection.outlook.com.'}]})
+
+        class Reply:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *exc):
+                return False
+
+            def read(self, size):
+                return answer.encode()
+
+        def opened(request, timeout):
+            if request.full_url.startswith(first):
+                raise TimeoutError('timed out')
+            return Reply()
+        with mock.patch.object(imap_presets._OPENER, 'open', side_effect=opened) as calls:
+            self.assertTrue(imap_presets.microsoft_365('alex@cloudco.test'))
+        self.assertTrue(calls.call_args_list[1].args[0].full_url.startswith(second + '?'))
+        # a resolver that answers, even with no MX, is the answer: no second lookup
+        self.assertEqual(imap_presets.mx_hosts('acme.test', fetch=lambda url: '{"Status": 3}' if url.startswith(first) else answer), [])
+        self.assertEqual(imap_presets.mx_hosts('acme.test', fetch=lambda url: 'blocked' if url.startswith(first) else answer),
+                         ['cloudco-test.mail.protection.outlook.com'])
 
 
 class Signin(unittest.TestCase):
