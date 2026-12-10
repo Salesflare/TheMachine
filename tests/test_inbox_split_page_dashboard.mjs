@@ -297,7 +297,11 @@ try{
    assert.ok(await chev(),`${why}: the chevron plain at rest`);
    if(!phone){await win.locator('[data-more]').hover();assert.ok(!await chev(),`${why}: the chevron's background under the mouse`);await page.mouse.move(0,0);assert.ok(await chev(),`${why}: plain again`)}
    // the quote's ••• a pill against what's behind it at every width (a phone's screen is white, a computer's page isn't)
-   assert.ok(await win.locator('.mail-more').evaluate(b=>{const c=getComputedStyle(b).backgroundColor;let p=b.parentElement;while(p&&getComputedStyle(p).backgroundColor==='rgba(0, 0, 0, 0)')p=p.parentElement;return c!=='rgba(0, 0, 0, 0)'&&c!==getComputedStyle(p).backgroundColor}),`${why}: the ••• a pill`);
+   // (in dark the chips' raised fill and line, never darker than the sheet; in light a sunken fill)
+   const pill=await win.evaluate(d=>{const b=getComputedStyle(d.querySelector('.mail-more')),k=getComputedStyle(d.querySelector('.to-chip'));let p=d.querySelector('.mail-more').parentElement;while(p&&getComputedStyle(p).backgroundColor==='rgba(0, 0, 0, 0)')p=p.parentElement;
+    const s=getComputedStyle(p).backgroundColor,lum=x=>x.match(/[\d.]+/g).slice(0,3).reduce((a,v)=>a+ +v,0);
+    return {chip:b.backgroundColor===k.backgroundColor&&b.borderTopColor===k.borderTopColor,apart:b.backgroundColor!==s,lighter:lum(b.backgroundColor)>=lum(s)}});
+   assert.deepEqual(pill,scheme==='dark'?{chip:true,apart:pill.apart,lighter:true}:{chip:false,apart:true,lighter:false},`${why}: the ••• a pill as the chips in dark, a sunken one in light`);
    // one rule under the head, across the whole window (as under the thread's)
    const rule=()=>win.evaluate(d=>{const h=d.querySelector('.snooze-heading').getBoundingClientRect(),D=d.getBoundingClientRect();return Math.abs(h.left-D.left-d.clientLeft)<=1&&Math.abs(h.right-(D.left+d.clientLeft+d.clientWidth))<=1});
    assert.ok(await rule(),`${why}: the compose head's rule full width`);

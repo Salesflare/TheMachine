@@ -92,5 +92,7 @@
 .reply-more::before{content:'';display:inline-block;width:7px;height:7px;border:solid currentColor;border-width:0 1.6px 1.6px 0;transform:translateY(-2px) rotate(45deg)}
 .reply-more[aria-expanded=true]::before{transform:translateY(2px) rotate(-135deg)}
 .reply-sig{margin:0 0 8px;color:var(--faint);font-size:.85rem;white-space:pre-line}
-.mail-more:not(#_){min-height:0;padding:0 10px;border:0;border-radius:999px;background:var(--sunken);color:var(--muted);line-height:20px;letter-spacing:1px}
-.mail-more:not(#_):hover{background:color-mix(in srgb,var(--sunken),var(--text) 6%)}
+.mail-more{--mm:var(--surface-2);--mb:var(--border)}
+[data-theme=light] .mail-more{--mm:var(--sunken);--mb:#0000}
+.mail-more:not(#_){min-height:0;padding:0 10px;border:1px solid var(--mb);border-radius:999px;background:var(--mm);color:var(--muted);line-height:18px;letter-spacing:1px}
+.mail-more:hover{background:color-mix(in srgb,var(--mm),var(--text) 6%)}
