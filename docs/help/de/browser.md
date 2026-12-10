@@ -1,68 +1,72 @@
 ---
 title: Browserverlauf
 area: connections
-summary: Die Seiten, die du besuchst, und deine Google-Suchbegriffe, erfasst über die Browsererweiterung von The Machine. Nur als Kontext.
+summary: Die Seiten, die du besuchst, und deine Google-Suchanfragen, erfasst über die Browsererweiterung von The Machine. Dienen nur als Kontext.
 covers: connector:browser
-code: machine/sources/browser_history.py, machine/app/browser_history.py, extension/sanitize.js, extension/sync.js
+code: machine/sources/browser_history.py, machine/app/browser_history.py, machine/browser_control.py, extension/sanitize.js, extension/sync.js
 site: Remove
 keywords: chrome, edge, firefox, extension, history, searches, browsing
-translated: fd2806f76ccce09e
+translated: e6667a69321ac2a6
 ---
-## Was gelesen wird
+## Was erfasst wird
 
-Die Adresse und der Titel jeder Seite, die du in einem Browser mit der Erweiterung von The Machine besuchst, wann du sie besucht hast und die Wörter deiner Google-Suchen. Inhalte der Seiten werden nie gelesen.
+Die Adresse und der Titel jeder Seite, die du mit der Erweiterung von The Machine im Browser besuchst, der Zeitpunkt deines Besuchs und die Wörter deiner Google-Suchanfragen. Die Inhalte der Seiten werden nie gelesen.
 
 Nicht erfasst werden:
 
 - Inkognito- und private Fenster.
-- Alles nach einem `?` in einer Adresse, außer den Suchbegriffen bei Google und einigen IDs, zum Beispiel der ID eines YouTube-Videos.
-- Teile einer Adresse, die wie ein Schlüssel, ein Code oder eine lange zufällige ID aussehen, und alles danach.
-- Adressen mit Benutzernamen oder Passwort, Anmelde-, Passwort-, Einladungs-, Zurücksetzungs-, Bank- und Zahlungsseiten sowie lokale Adressen.
-- Abrechnungs-, Rechnungs-, Zahlungs- und Bezahlseiten jeder Website: Erfasst wird nur die Website, ohne Titel.
-- Titel mit einem Einmalcode.
+- Alles nach einem `?` in einer Adresse, außer den Google-Suchwörtern und einigen IDs, zum Beispiel der ID eines YouTube-Videos.
+- Teile einer Adresse, die wie ein Schlüssel, ein Code oder eine lange zufällige ID aussehen, sowie alles, was danach kommt.
+- Adressen mit Benutzernamen oder Passwort sowie Seiten zum Anmelden, für Passwörter, Einladungen, Zurücksetzungen, Banken und Zahlungen und lokale Adressen.
+- Abrechnungs-, Rechnungs-, Zahlungs- und Bezahlseiten jeder Website. Erfasst wird nur die Website, ohne Titel.
+- Titel mit einem einmalig verwendbaren Code.
 - Die eigenen Seiten deiner Machine.
-- Websites, die du ausschließt, sowie alles, während der Browserverlauf pausiert ist.
+- Websites, die du ausschließt, sowie alles während der Pause.
 
-Diese Filter funktionieren nach bestem Bemühen. Dabei kann etwas Privates durchrutschen. Schließe die Website aus oder entferne die Seite, wenn das passiert.
+Diese Filter funktionieren so gut wie möglich, können aber etwas Privates übersehen. Schließe die Website aus oder entferne die Seite, wenn das passiert.
 
-Auch Besuche, die dein Browser von anderen Geräten synchronisiert, etwa von Chrome auf deinem Handy, werden erfasst. Deaktiviere **Besuche von anderen Geräten einbeziehen, die dieser Browser synchronisiert** in den Einstellungen der Erweiterung, damit nur die Besuche dieses Browsers gesendet werden. Wenn zwei deiner Browser denselben Besuch senden, wird er nur einmal erfasst.
+Auch Besuche, die dein Browser von anderen Geräten synchronisiert, zum Beispiel von Chrome auf deinem Handy, werden erfasst. Deaktiviere in den Einstellungen der Erweiterung **„Besuche von meinen anderen Geräten einbeziehen, die dieser Browser synchronisiert“**, damit nur Besuche aus diesem Browser gesendet werden. Wenn zwei deiner Browser denselben Besuch senden, wird er nur einmal erfasst.
 
-Nach dem Verbinden werden zuerst die letzten 7 Tage erfasst, danach alle paar Minuten neue Besuche.
+Wenn du die Erweiterung verbindest, werden zuerst die letzten 7 Tage übertragen. Danach kommen alle paar Minuten neue Besuche hinzu.
 
-## Was damit geschieht
+## Wofür die Daten verwendet werden
 
-Besuche und Suchanfragen dienen als Kontext: Sie erscheinen in der Suche, bei Fragen und im Chat, sonst nirgends. Sie erstellen nie eine Aufgabe oder eine Überprüfung, und kein Hintergrundprozess liest sie.
+Besuche und Suchanfragen dienen als Kontext. Sie erscheinen in der Suche, in „Fragen“ und „Sprechen“, sonst nirgends. Sie erstellen weder Aufgaben noch Reviews, und kein Hintergrundprozess liest sie.
 
-Sie bleiben versiegelt auf deiner Machine, bis du sie entfernst: mit **Entfernen** in der Erweiterung oder indem du sie aus dem Browserverlauf löschst (siehe unten). Auf einer gehosteten Machine laufen sie auf dem Weg über unsere Server in der EU.
+Sie bleiben versiegelt auf deiner Machine, bis du sie entfernst: über „**Entfernen**“ in der Erweiterung oder indem du sie aus dem Browserverlauf löschst (siehe unten). Bei einer gehosteten Machine laufen sie auf dem Weg über unsere Server in der EU.
 
-Deine Machine verwendet sie nur dann mit dem KI-Anbieter deiner Wahl, wenn du suchst, Fragen stellst oder chattest. Sie gelangen nie in den geteilten Graph oder eine Work Fleet deines Teams, zu deiner Familie oder deinen Freunden oder an eine verbundene KI. Sie sind weder im Wissensexport enthalten noch beim Umzug auf eine andere Machine dabei. Verbinde stattdessen die Erweiterung mit der neuen Machine.
+Wenn ein Update ändert, wie deine Machine Adressen bereinigt, müssen deine Browser sich erneut verbinden. Jeder Browser sendet dann zurück, was noch vorhanden ist, bis zu 90 Tage. Was dein Browser nicht mehr im Verlauf hat, lässt sich nicht wiederherstellen.
 
-Der Browserverlauf ist persönlich. Wenn du beruflich surfst, ändere die Einstellung auf der zugehörigen Karte zu Arbeit.
+Deine Machine verwendet die Daten nur dann mit dem von dir gewählten KI-Anbieter, wenn du suchst, „Fragen“ oder „Sprechen“ nutzt.
+
+Dein geteilter Browserverlauf bleibt auf deiner Machine. Wenn deine Machine für eine Aufgabe im Web surft, werden die Inhalte der gelesenen Seiten an die KI gesendet, die diese Aufgabe ausführt. Die Daten gelangen nie in den Shared Graph deines Teams, eine Work Fleet oder zu deiner Familie oder deinen Freunden. Sie sind weder im Knowledge-Export enthalten noch beim Umzug auf eine andere Machine. Verbinde die Erweiterung stattdessen mit der neuen Machine.
+
+Der Browserverlauf ist persönlich. Wenn du für die Arbeit surfst, ändere die Einstellung auf der zugehörigen Karte zu „Arbeit“.
 
 ## Was die Erweiterung kann
 
 Nichts in deinem Browser. Sie liest nur deinen Browserverlauf.
 
-## Verbinden
+## Verbindung herstellen
 
-1. Installiere [The Machine: Browserverlauf](https://chromewebstore.google.com/detail/the-machine-browser-histo/olikfphbjcnnfhkhebflbepmanicjjja) aus dem Chrome Web Store. Auch Edge, Brave und Arc installieren die Erweiterung von dort. In den Firefox-Add-ons ist sie noch nicht verfügbar. Auf der ersten Seite steht, was sie liest. Sie liest nichts, bevor du zustimmst. Erst dann fragt sie deinen Browser nach dem Zugriff auf den Browserverlauf.
-2. Öffne im Dashboard **Verbindungen**, dann **Andere**, und wähle **Browserverlauf** aus. Dort findest du die Adresse deiner Machine und einen Code.
+1. Installiere [The Machine: Browserverlauf](https://chromewebstore.google.com/detail/the-machine-browser-histo/olikfphbjcnnfhkhebflbepmanicjjja) aus dem Chrome Web Store. Edge, Brave und Arc installieren die Erweiterung ebenfalls von dort. In den Firefox-Add-ons ist sie noch nicht verfügbar. Auf der ersten Seite steht, was die Erweiterung erfasst. Sie liest nichts, bis du zustimmst. Erst dann fragt sie deinen Browser nach Zugriff auf den Browserverlauf.
+2. Öffne im Dashboard „**Verbindungen**“, dann „**Andere**“, und wähle „Browserverlauf“ aus. Dort findest du die Adresse deiner Machine und einen Code.
 3. Gib die Adresse und den Code in der Erweiterung ein. Der Code ist 10 Minuten lang gültig und kann nur einmal verwendet werden.
 
-Bevor du verbindest, zeigt die Erweiterung, an welche Machine dein Browserverlauf gesendet wird. Ein Browser sendet an eine Machine. Wenn du wechseln möchtest, trenne die Verbindung zuerst.
+Bevor du die Verbindung herstellst, zeigt die Erweiterung, an welche Machine dein Browserverlauf gesendet wird. Ein Browser sendet an jeweils eine Machine. Zum Wechseln musst du zuerst die Verbindung trennen.
 
-Eine Machine auf deinem eigenen Computer benötigt eine `https`-Adresse. Beim Verbinden fragt die Erweiterung nach dem Zugriff auf diese Adresse.
+Eine Machine auf deinem eigenen Computer benötigt eine `https`-Adresse. Beim Verbinden fragt die Erweiterung nach Zugriff auf diese Adresse.
 
-Hast du die Erweiterung vor ihrer Veröffentlichung im Store manuell aus einer ZIP-Datei geladen? Entferne diese Version und installiere die aus dem Store. Nur die Version aus dem Store aktualisiert sich automatisch. Verbinde sie danach erneut.
+Hast du die Erweiterung vor ihrer Veröffentlichung im Store manuell aus einer ZIP-Datei installiert? Entferne diese Version und installiere die aus dem Store. Nur die Version aus dem Store wird automatisch aktualisiert. Verbinde sie danach erneut.
 
 ## In der Erweiterung
 
-Die Schaltfläche der Erweiterung zeigt die zuletzt gesendeten Seiten. Mit **Entfernen** löschst du eine Seite von deiner Machine. **Website ausschließen** sorgt dafür, dass eine Website von da an nicht mehr erfasst wird. **Pausieren** beendet das Lesen, bis du es wieder einschaltest. Besuche während der Pause werden nie gesendet.
+Die Schaltfläche der Erweiterung zeigt die zuletzt gesendeten Seiten. Mit „**Entfernen**“ löschst du eine Seite von deiner Machine. Mit „**Website ausschließen**“ wird eine Website ab dann nicht mehr erfasst. „**Pausieren**“ stoppt das Lesen, bis du es wieder aktivierst. Besuche während der Pause werden nie gesendet.
 
-Wenn du den Browserverlauf in deinem Browser löschst, werden dieselben Seiten auch von deiner Machine gelöscht. Sie kommen nie zurück, auch nicht, wenn du die Verbindung erneut herstellst. Ein späterer Besuch der Seite wird erfasst. Wenn du den gesamten Browserverlauf löschst, wird er auch dort gelöscht.
+Wenn du den Browserverlauf in deinem Browser löschst, werden dieselben Seiten auch von deiner Machine entfernt. Sie kommen nicht zurück, auch nicht, wenn du die Verbindung erneut herstellst. Ein späterer Besuch der Seite wird wieder erfasst. Wenn du den gesamten Verlauf löschst, wird er auch dort vollständig entfernt.
 
 ## Browser entfernen
 
-Öffne im Dashboard **Verbindungen**, wähle **Browserverlauf** aus und klicke neben dem Browser auf **Entfernen**. Dann werden sofort keine Daten mehr gesendet. Bereits erfasste Daten bleiben erhalten.
+Öffne im Dashboard „**Verbindungen**“, dann „Browserverlauf“, und wähle neben dem Browser „**Entfernen**“. Der Browser sendet dann sofort nichts mehr. Was er bereits übertragen hat, bleibt erhalten.
 
-Mit **Trennen** in der Erweiterung trennst du die Verbindung direkt im Browser. Wenn deine Machine nicht erreichbar ist, zeigt die Erweiterung das an und versucht es automatisch erneut. Wenn du den Browserverlauf über die zugehörige Karte trennst, werden alle Browser getrennt. Das gilt auch, wenn du deine Machine aus einem Backup wiederherstellst. Verbinde dann jeden Browser erneut.
+Mit „**Trennen**“ in der Erweiterung erreichst du dasselbe direkt im Browser. Wenn deine Machine nicht erreichbar ist, weist die Erweiterung darauf hin und versucht es automatisch erneut. Wenn du den Browserverlauf auf seiner Karte trennst, werden alle Browser getrennt. Das passiert auch, wenn du deine Machine aus einem Backup wiederherstellst. Verbinde dann jeden Browser erneut.
