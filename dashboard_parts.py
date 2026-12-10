@@ -121,6 +121,7 @@ LAZY = {
     'inbox': ('inbox-view.css', 'inbox-view.js'),
     'ibsplit': ('inbox-split.css', 'inbox-split.js'),
     'ibwait': ('inbox-wait.css', 'inbox-wait.js'),  # the Inbox's right while one loads or didn't open; not in 'ibsplit', which is at its budget
+    'ibdock': ('inbox-dock.css', 'inbox-dock.js'),  # the always visible info panel on the widest Inbox layout
     'ibfresh': ('inbox-fresh.js',),  # the Inbox live: new messages merged in  # the Inbox on a wide screen: the list and the open conversation side by side
     'iblink': ('inbox-link.js',),  # a conversation dialog's jump to the Inbox
     'routinetodos': ('todos-cleanup.css', 'todos-cleanup.js', 'todos-routine-change.js', 'todos-facebook-birthdays.js'),
@@ -173,6 +174,7 @@ LAZY_WITH = {
     'ibfresh': ('inbox',),  # the same
     'iblink': ('inbox', 'ibsplit'),  # ibLinkOpen runs once the Inbox and its split are drawn
     'ibwait': ('inbox', 'ibsplit'),  # loaded only by inbox-split.js, as the Inbox goes side by side
+    'ibdock': ('ibsplit',),  # ibGo loads it; the dock loads replyinfo when it first draws
     'replybox': ('compose', 'msgview', 'mailtext', 'replyin', 'replyslack'),  # replyContext loads msgview (and mailtext) with it, into openReply's open window (which loaded replyin first: replyReady; and replyslack for a Slack channel)
     'replyslack': ('compose',),  # only an Inbox row opens this window
     'replymore': ('compose', 'msgview', 'replychat', 'replyinfo', 'emailframe'),  # openReply loaded these first (replyReady)

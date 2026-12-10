@@ -54,7 +54,7 @@ In the Inbox on a wide screen, Conversation info opens beside the conversation. 
 
 Conversation info shows who the conversation is with, their number or address and the channel, **Profile** and **New to-do**. Below are its to-dos (**Show done** for finished ones), photos, files, links, people, and organizations with their domains.
 
-Each one opens its own page, and Back returns to Conversation info where you left it, then to the conversation. A sender's name in an email thread opens them too. People the Graph doesn't know yet show without a link.
+Each one opens its own page, and Back returns to the conversation and any info you opened. A sender's name in an email thread opens them too. People the Graph doesn't know yet show without a link.
 
 A group, channel or email to several people shows its own name at the top (a Slack channel as #name). WhatsApp and Telegram groups show their own photo when available. Conversation info lists people seen writing, newest first, then the other members the service lists, by name. Each message shows its sender's photo or initials.
 
@@ -63,6 +63,8 @@ In the Inbox, click or tap a row, or press Enter on it, to open it the same way.
 In a [Slack channel or group DM](slack.md#what-it-can-send), type in the box to post to the conversation, or choose **Reply in thread** on a message. Close the thread reply with **×** to return to the channel. Your message appears at the bottom after you press **Send**.
 
 Your sent WhatsApp messages show [check marks for delivery and reading](whatsapp.md#what-it-reads) beside the time. Other apps don't show these marks.
+
+In the side-by-side Inbox, the email thread and reply are centered in the conversation pane. When there's enough room for three columns, **Conversation info** stays visible on the right, so you won't see it in the **⋮** menu. A conversation opened in its own window still has **Conversation info** in its menu.
 
 If the only name comes from the part of an email address before the @, the Inbox, the conversation header and **Conversation info** show the whole address. A display name from the source or a known name in the Graph still shows as a name.
 

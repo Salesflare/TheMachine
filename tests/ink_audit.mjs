@@ -70,8 +70,8 @@ export async function inkAudit(page,where){
    c.font=`${s.fontStyle} ${s.fontWeight} ${s.fontSize} ${s.fontFamily}`;const T=text.getBoundingClientRect(),x=T.left+parseFloat(s.borderLeftWidth)+parseFloat(s.paddingLeft);
    const ic=sel=>{const e=pill.querySelector(sel)||d.querySelector(sel);return vis(e)?R(e):null};
    composer={pill:R(pill),text:CAPS.test(ch)?{x,y:T.top,w:c.measureText(ch).width,h:T.height}:null,sparkle:ic('#send-draft svg'),clip:ic('.reply-clip svg'),cam:ic('.reply-cam svg'),go:ic('.reply-go')}}
-  const pics=[...document.querySelectorAll('#ib-list .ib-src .person-pic,#send-dialog[open] .reply-av .person-pic,#conv-info[open] :is(.person-pic,.org-pic)')]
-   .filter(p=>vis(p)&&!p.querySelector('img')&&p.dataset.i).map(p=>({...R(p),i:p.dataset.i,where:p.closest('#ib-list')?'row':p.closest('#conv-info')?'info':'head'}));
+  const pics=[...document.querySelectorAll('#ib-list .ib-src .person-pic,#send-dialog[open] .reply-av .person-pic,:is(#conv-info[open],.ci-dock:not([hidden])) :is(.person-pic,.org-pic)')]
+   .filter(p=>vis(p)&&!p.querySelector('img')&&p.dataset.i).map(p=>({...R(p),i:p.dataset.i,where:p.closest('#ib-list')?'row':p.closest('.ci-body')?'info':'head'}));
   const rows=[...document.querySelectorAll('#ib-list .ib-item')].filter(vis).slice(0,6).map(it=>{const q=s=>{const e=it.querySelector(s);return vis(e)?e:null},
    lines=['.ib-who','.ib-what','.ib-out'].map(q).filter(Boolean);
    return {item:R(it),pic:q('.ib-src .person-pic')&&R(q('.ib-src .person-pic')),lines:lines.map(e=>({...R(e),cap:cap(e)})),at:q('.ib-at')&&cap(q('.ib-at'),/[1247]/),mark:q('.ib-src .icon')&&R(q('.ib-src .icon'))}});

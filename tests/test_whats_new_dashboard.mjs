@@ -17,6 +17,7 @@ const SEARCH={id:'ask',title:'Search answers questions',text:'Type a question in
 const PLAIN={id:'plain',title:'Faster first load',text:'The dashboard opens sooner.',action:null};
 const IMPORT={id:'ms-todo-import',title:'Move your Microsoft To Do tasks',text:'Connect Microsoft To Do to bring in your open tasks.',action:{label:'Open Connections',run:'go-connections'},art:'taskimport'};
 const TASKS={id:'task-app-actions',title:'Review drafts in your task app',text:'See your to-do’s status in Todoist, Microsoft To Do and Google Tasks. Open it to read a result, review a draft or snooze without leaving your list.',art:'taskactions'};
+const INBOX={id:'inbox-wide-layout',title:'More room in the Inbox',text:'Email threads are centered in the Inbox. On wider screens, Conversation info stays visible beside the open conversation.',art:'inboxwide'};
 const ID='00000000000000a1';let news=null,greeting=null,seen=0;
 const cards=[{id:ID,title:'Reply to Sam about pricing',body:'Sam asked for pricing.',status:'pending',scope:'work',created_at:now,event_ids:[1]}];
 const state=()=>({suggestions:cards,whats_new:news,greeting,first_tips:[],promises:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],review_live:{runs:[]},connectors:[],fleet:{on:false,fleets:[]},
@@ -63,6 +64,11 @@ try{
   assert.equal(await tasksPage.locator('#whats-new .wn-art.on svg circle').count(),3);
   if(process.env.WHATS_NEW_SHOTS)await tasksPage.screenshot({path:`${process.env.WHATS_NEW_SHOTS}/whats-new-${width}-${colorScheme}.png`});
   await tasksContext.close();
+  news={entries:[INBOX]};const {context:inboxContext,page:inboxPage}=await open(width,'',colorScheme);
+  await dialog(inboxPage).waitFor();assert.equal(await shown(inboxPage),INBOX.title);
+  assert.equal(await inboxPage.locator('#whats-new .wn-art.on svg rect[height="160"]').count(),3,'the three-column illustration is drawn');
+  if(process.env.WHATS_NEW_SHOTS)await inboxPage.screenshot({path:`${process.env.WHATS_NEW_SHOTS}/whats-new-inbox-${width}-${colorScheme}.png`});
+  await inboxContext.close();
  }
  for(const width of [1440,390]){
   // One entry: its picture edge to edge on top, title, text with its button, × and Done, small and inside the screen

@@ -19,6 +19,7 @@ const wnKept=move=>[30,250].map(x=>wnR('c',x,34,140,112,12)+wnBar(x+16,50,60,'s'
  +wnBar(x+16,108,52,'m')+`<path class="l" d="M${x+74} 104v14"/>`).join('')
  +(move?wnGo(178,90,56):`${wnC('f',210,90,24)}<g class="l" transform="translate(198 78)"><path d="M3 12a9 9 0 0 1 15.4-6.4L21 8M21 3v5h-5M21 12a9 9 0 0 1-15.4 6.4L3 16M3 21v-5h5"/></g>`);
 const WN_ART={
+ inboxwide:()=>WN_ART.chats()+wnR('c',14,10,70,160,12)+wnR('f',356,10,70,160,12),
  inboxjump:()=>WN_ART.chats()+wnGo(46,90,25),
  slackreply:()=>WN_ART.chats()+wnGo(364,144,16),
  ticks:()=>WN_ART.chats()+'<path class="k" d="m304 142 4 4 8-8m-3 6 2 2 8-8"/>',
@@ -117,9 +118,7 @@ const WN_ART={
  new:()=>wnStar(220,90,24)};
 let wn={list:[],i:0};
 // A tap on the backdrop (the dialog itself is the target there, and on its own padding too)
-const wnBeside=(d,e)=>{const r=d.getBoundingClientRect();return e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom};
-function whatsNewSeen(){if(!state?.whats_new)return;state.whats_new=null;
- sharePost('whats_new_seen',{}).catch(()=>{})}
+const wnBeside=(d,{clientX:x,clientY:y})=>{const r=d.getBoundingClientRect();return x<r.left||x>r.right||y<r.top||y>r.bottom};
 // An entry's button: a command of the palette by its id (shell-keys.js ACTIONS), or Search itself
 function whatsNewRun(run){if(run==='search')return palOpen();const ctx=kbCtx(),a=actsFor(ctx).find(x=>x.id===run);if(a)actRun(a,ctx)}
 // One view: its picture, dot and text; Back (not on the first) left, Next right, Done in Next's place on the last.
@@ -130,13 +129,13 @@ function whatsNewGo(i){const d=$('#whats-new'),n=wn.list.length;if(!(i>=0&&i<n))
  for(const sel of ['.wn-art','.wn-view','.wn-dots button'])d.querySelectorAll(sel).forEach((x,j)=>x.classList.toggle('on',j===i));
  d.querySelectorAll('.wn-dots button').forEach((b,j)=>b.toggleAttribute('aria-current',j===i));
  d.querySelector('#wn-title')?.removeAttribute('id');d.querySelector('.wn-view.on h2').id='wn-title';
- setHTML(acts,html`${i?html`<button type="button" class="ghost" data-wn-go="${i-1}">Back</button>`:''}<a href="https://themachine.computer/changelog" target="_blank" rel="noopener">All changes</a>${last?html`<button type="button" class="primary" data-wn-close>Done</button>`:html`<button type="button" class="primary" data-wn-go="${i+1}">Next</button>`}`);
+ setHTML(acts,html`${i?html`<button type="button" class="ghost" data-wn-go="${i-1}">Back</button>`:''}<a href="https://themachine.computer/changelog" target="_blank" rel="noopener">All changes</a><button type="button" class="primary" ${last?'data-wn-close':html`data-wn-go="${i+1}"`}>${last?t('Done'):t('Next')}</button>`);
  // Enter keeps going
  if(held)(acts.querySelector(held)||acts.querySelector('.primary')).focus()}
 function whatsNewOpen(n){const list=(n?.entries||[]).slice(0,5);if(!list.length||document.querySelector('dialog[open]'))return;
  let d=$('#whats-new');
  if(!d){d=document.body.appendChild(make('dialog',{id:'whats-new',tabindex:-1,'aria-labelledby':'wn-title'}));
-  d.addEventListener('close',whatsNewSeen);
+  d.onclose=()=>{if(state?.whats_new){state.whats_new=null;sharePost('whats_new_seen',{}).catch(()=>{})}};
   d.addEventListener('keydown',e=>{const by={ArrowRight:1,ArrowLeft:-1}[e.key];if(by&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey){e.preventDefault();whatsNewGo(wn.i+by)}});
   let sw=null;
   d.addEventListener('touchstart',e=>{sw=e.touches.length===1?e.touches[0]:null},{passive:true});

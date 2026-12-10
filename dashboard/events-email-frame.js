@@ -79,7 +79,8 @@ if(isChat(first)){const others=list.filter(o=>!isChat(o)),main=near.main??first.
 const threaded=near.before.length||near.after.length||near.earlier;
 setHTML(box,html`${near.earlier?earlierButton():''}${near.before.map(o=>emailRow(o,at(o)))}<div class="email${threaded?' email-main':''}" data-msg="0"${threaded?html` aria-label="${mark||t('The message this to-do is about')}"`:''}>${messageHTML(first,src,0,shown)}</div>${near.after.map(o=>emailRow(o,at(o)))}${relatedHTML(rest.filter(o=>!isChat(o)),src,at)}${chatThreads(rest).map(c=>chatThreadHTML(c))}${bar}`);
 fillMessage(box.querySelector('[data-msg="0"]'),first,src);wire();inView()}
-const replyInfoItem=()=>replyMenuButton(t('Conversation info'),replyDial('M12 11v5m0-8h.01'));
+const replyInfoItem=d=>Object.assign(replyMenuButton(t('Conversation info'),replyDial('M12 11v5m0-8h.01')),{showIf:()=>!self.ibDocked?.(d)});
 // The viewer's ⋮: Conversation info and Open in, the newest link in the thread.
-function viewMore(ev){const d=$('#email-dialog'),a=openItem([...$('#email-content').querySelectorAll('.email-open a,a.convo-source')].at(-1)),i=replyInfoItem();
- if(d.open)kebab(d,a?[i,a]:[i],b=>b===i&&lazyRun('replyinfo',()=>convInfo({event:ev},d)),ev)}
+function viewMore(event){const d=$('#email-dialog');if(!d.open)return;
+ const s={event},a=openItem([...$('#email-content').querySelectorAll('.email-open a,a.convo-source')].at(-1)),i=replyInfoItem(d);
+ kebab(d,a?[i,a]:[i],b=>b===i&&lazyRun('replyinfo',()=>convInfo(s,d)),event);self.ibDock?.(d,s,d)}

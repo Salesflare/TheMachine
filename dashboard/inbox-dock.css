@@ -1,0 +1,5 @@
+/*@lazy*/
+#ib-pane:has(>.ib-in[open]+.ci-dock:not([hidden])){flex-direction:row;margin-right:0}
+.ib-in+.ci-dock{box-sizing:border-box;flex:0 0 400px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;background:var(--bg);border-left:1px solid var(--border)}
+.ci-dock .snooze-heading{padding:16px 18px 0}
+.ib-in:not([open])+.ci-dock,body:has(.ib-split:not([hidden]) .ib-in[open]+.ci-dock:not([hidden])) #conv-info.ci-pane{display:none}

@@ -193,8 +193,9 @@ The full list, computed from the code: `python3 tests/test_architecture.py --own
     and Waiting on them go by what the review judged is owed (an open to-do on the thread and where To-dos places it,
     or an open promise), never by who wrote last; they only filter (their rows are All's) and read only the threads an
     open to-do or promise is on. On a wide screen it is a chat app's window (`dashboard/inbox-split.js`): the list in its column, the open
-    conversation full-bleed beside it, the page exactly the window; each row named by its thread (`thread`) so it stays
-    marked as new messages come in. While one opens, its side shows the row's photo and name over Loading…, or why it
+    conversation beside it, the page exactly the window; each row named by its thread (`thread`) so it stays marked as
+    new messages come in. Email threads and inline replies are centered in the conversation pane. With room for all three
+    columns, the Inbox shows Conversation info beside it (`dashboard/inbox-dock.js`). While one opens, its side shows the row's photo and name over Loading…, or why it
     didn't open with Try again (`dashboard/inbox-wait.js`), never the reply window's bare box. It stays live (`dashboard/inbox-fresh.js`): new messages merge in on their own, and at once
     when a check ends.
   - `machine/app/message_reply.py` (`MessageReplyApp`): Reply on a message opened anywhere (the message
