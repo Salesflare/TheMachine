@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs';
 import {createServer} from 'node:http';
 import {fileURLToPath} from 'node:url';
 import {dashboardPage} from './dashboard-page.mjs';
+import {catalogText,readCatalog} from './i18n-catalog.mjs';
 import {alignAudit,checkAlign} from './align_audit.mjs';
 import {inkAudit} from './ink_audit.mjs';
 const {chromium}=await import('./browser.mjs');
@@ -96,7 +97,7 @@ const state={suggestions:[],promises:[],suggestion_counts:{},decisions:[],analys
 // INBOX_ALIGN_CROPS=dir saves 3x crops of each composer, head and the rows, and the audit's numbers (align.json);
 // INBOX_ALIGN_REPORT=file measures without failing (for a before) and saves the numbers there; INBOX_ALIGN_DPR=1.5
 // runs at that pixel ratio (a laptop's, or a scaled desktop's)
-const dashboard=await dashboardPage(),shots=process.env.INBOX_SPLIT_SHOTS,crops=process.env.INBOX_ALIGN_CROPS,posted=[],audits=[];
+const dashboard=await dashboardPage(),en=await readCatalog('en'),shots=process.env.INBOX_SPLIT_SHOTS,crops=process.env.INBOX_ALIGN_CROPS,posted=[],audits=[];
 const server=createServer((req,res)=>{const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify(state));return}
@@ -496,6 +497,23 @@ try{
    await manual.locator('[data-ci-close]').click();await manual.waitFor({state:'hidden'});
    await page.setViewportSize({width,height});await ready(wa);
    await visit(dock.getByRole('link',{name:'Profile'}),'p:cleo',async()=>{await shown(wa);await ready(wa)});
+   // Keep the only sender's address as the name when the docked header is no longer a button. It doesn't need
+   // a second line or a People row. In a group, the address is the name in the People row, with no second line.
+   const id=rows[mail].id,address='info@north.example',reply=data.reply[id],details=data.info[id];
+   try{
+    data.reply[id]={...reply,to:address,people:{to:[address],cc:[],all:false},group:null,nodes:{}};
+    data.info[id]={head:{line:address.toUpperCase()},people:[{name:address,addr:address}]};
+    await tap(mail,'wide email from an unnamed sender');
+    const top=dock.locator('.ci-top');await top.getByText(address,{exact:true}).waitFor();
+    assert.equal(await top.locator('small').textContent(),catalogText(en,'Email'));
+    assert.equal(await dock.locator('.ci-row').count(),0);
+    await tap(wa,'back to chat');await ready(wa);
+    data.reply[id]=reply;
+    data.info[id]={...details,people:[...details.people,{name:address,addr:address}]};
+    await tap(mail,'wide email with an unnamed participant');await ready(mail);
+    const person=dock.locator('.ci-row').filter({hasText:address});
+    assert.equal(await person.locator('b').textContent(),address);assert.equal(await person.locator('small').count(),0);
+   }finally{data.reply[id]=reply;data.info[id]=details}
    await page.evaluate(()=>document.querySelector('[data-tab="inbox"]').click());
    await page.evaluate(id=>lazyRun('replywin',()=>openReply(id)),rows[wa].id);
    await page.waitForFunction(()=>document.querySelector('#send-dialog:modal .reply-pill'));
