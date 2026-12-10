@@ -13,7 +13,7 @@ const crPrep=()=>(crFuv?.foryou||[]).filter(s=>plainTodo(s)&&TODO.PREPARING.incl
 function crTick(){if(!cr||cr.busy)return;const id=cr.ids[cr.at],was=crRedo(id),end=!crNow();let n=0;
  for(const[k,v]of cr.w)if(v.on==1&&!crKind(crOf(k)))v.p=1;
  for(const x of crList(crFuv||{},'foryou')){const i=cr.ids.lastIndexOf(x.id),v=cr.w.get(x.id);if(v?.p&&v.on<2)v.on=2;else if(i>=0)continue;if(i<cr.at)cr.ids.push(x.id),n++}
- if(end?n||crPrep()!==cr.prep:id!==cr.ids[cr.at]||was!==crRedo(id))crDraw();else if(n)$('#clear-run .cr-pos').firstChild.textContent=t('{} of {}',cr.at+1,cr.ids.length)}
+ if(end?n||crPrep()!==cr.prep:id!==cr.ids[cr.at]||was!==crRedo(id))crDraw();else if(n)crCount()}
 // Done, Do it and Ask for changes go on at once and save behind the screen, as the to-dos do (decideAtOnce): a slow
 // Machine never holds the run (a status read or a decision could take most of a minute on a busy one). Ask for
 // changes stays on its to-do (w.text), which shows Rewriting… until the owner moves on (Next) or the new draft is in.
@@ -25,5 +25,7 @@ async function crLater(id,w,f){if(!w.text)cr.left.push(id),cr.at++;cr.asking=fal
 // like the rest: Ctrl+Enter (⌘Enter) sends, Esc goes back. The box keeps one height focused or not and grows with
 // what is typed (todos-clear-live.css).
 const crAskBar=(s,q,ask,b)=>html`<textarea id="cr-ask" spellcheck="true" autocapitalize="sentences" data-keep="ask|${s.id}|" rows="2" placeholder="${t(q?'Your answer':'Tell me what to change')}" aria-label="${ask}"></textarea>${b('ask-save',t(q?'Send answer':'Send changes'),kbText('mod+enter'),1)}${b('ask-back',t('Back'),'Esc')}`;
-const crRedoBox=w=>html`<div class="cr-draft"><div class="draft cr-redo" role="status"><p class="dm">${t('Rewriting…')}</p><blockquote translate="no">${w.text}</blockquote></div></div>`;
-function crAskSave(s){const text=$('#cr-ask').value.trim();if(!text)return $('#cr-ask').focus();crLater(s.id,{text},()=>saveDecision(s.id,'other',text,!!(needsAsk(s)||s.needs_owner)))}
+// Its box, and the run's other drawing of its own (crRedoBox, crNew): todos-clear-run.js draws them in
+const crRedoBox=w=>html`<div class="draft cr-redo" role="status"><p class="dm">${t('Rewriting…')}</p><blockquote translate="no">${w.text}</blockquote></div>`;
+const crBox=()=>$('#cr-ask'),crNew=w=>w?.on==2?html`<span class="cr-new">${t('New draft')}</span>`:'';
+function crAskSave(s){const text=crBox().value.trim();if(!text)return crBox().focus();crLater(s.id,{text},()=>saveDecision(s.id,'other',text,!!(needsAsk(s)||s.needs_owner)))}

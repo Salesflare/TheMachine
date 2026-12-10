@@ -93,7 +93,7 @@ try{
   await run.locator('[data-cr="skip"]').click();await run.locator('.cr-end').waitFor();
   assert.match(await run.locator('.cr-end').innerText(),/2 more to-dos are still being prepared\./);
   // the new draft comes back into the run, marked (once the run has seen it being prepared: a tick, 1.5 s)
-  await page.waitForTimeout(2000);
+  await page.waitForFunction(i=>cr?.w.get(i)?.p,id(1));
   Object.assign(cards[0],{status:'prepared',preparation_status:'done',next_actions:mail('dd44ee55ff66','Hi Sam,\n\n3 pm works.\n\nAlex')});
   await page.evaluate(()=>refresh());
   await run.locator('.cr-new').waitFor({timeout:5000});
