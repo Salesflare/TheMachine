@@ -85,9 +85,6 @@ const server = createServer(async (req, res) => {
 await new Promise(r => server.listen(0, '127.0.0.1', r));
 
 const INIT = () => {
-  const realNow = Date.now;
-  window.__skew = 0;
-  Date.now = () => realNow() + window.__skew;
   window.__phoneMicCalls = 0;
   if (!navigator.mediaDevices) navigator.mediaDevices = {};
   navigator.mediaDevices.getUserMedia = async () => { window.__phoneMicCalls++; throw new Error('phone mic must not be opened'); };
@@ -141,14 +138,24 @@ try {
   });
   const context = await browser.newContext({viewport: {width: 412, height: 844}, locale: 'en-US', timezoneId: 'Europe/Brussels'});
   await context.route('**/*', route => new URL(route.request().url()).hostname === '127.0.0.1' ? route.continue() : route.abort());
-  await context.addInitScript(INIT);
-
   const page = await context.newPage();
+  await page.addInitScript(INIT);
+  await page.clock.install();
   page.on('pageerror', e => pageErrors.push(e.message));
   reset();
   const baseUrl = `http://127.0.0.1:${server.address().port}/`;
+  const draftSelector = `#task-${A} .draft[data-rev="r1"]`;
+  const leaveDraftInView = async tab => {
+    await tab.waitForFunction(sel => {
+      const box = document.querySelector(sel)?.getBoundingClientRect();
+      return box?.height > 0 && box.top >= 0 && box.bottom <= innerHeight;
+    }, draftSelector);
+    await tab.clock.runFor(2500); // let the 500 ms scan accrue at least 1.5 s with the whole draft in view
+    await tab.clock.resume();
+  };
   await page.goto(baseUrl);
-  await page.waitForFunction(() => typeof state === 'object' && Array.isArray(state.suggestions) && state.suggestions.length === 2);
+  // The native listener already exists, but a slow start can leave the dashboard running before the bridge script.
+  await leaveDraftInView(page);
 
   // Inject wear-talk-bridge.js just as WearTalkHost does
   await page.evaluate(([src, base]) => { (0, eval)(`(${src})(${JSON.stringify(base)})`); }, [bridgeSource, baseUrl]);
@@ -248,7 +255,8 @@ try {
     __say({type: 'response.done', response: {id: 'rbye', status: 'completed'}});
   });
   await page.waitForFunction(() => window.__watchEvents.some(e => e.type === 'ended' && e.reason === 'goodbye'));
-  assert.ok(!actions.some(a => a.action === 'draft_seen'), 'watch Talk must never mark drafts seen via phone WebView');
+  // The native host can keep the page alive briefly while it ends Talk on the Machine.
+  await leaveDraftInView(page);
 
   // --- 2. Per-to-do Talk (10-minute limit) ---
   await page.evaluate(() => { window.__watchEvents.length = 0; });
@@ -259,7 +267,8 @@ try {
   assert.equal(perTodoStart.args.main, undefined);
 
   // Advance clock past 10 minutes -> ends cleanly with limit message
-  await page.evaluate(() => { window.__skew += 605000; __say({type: 'response.done', response: {id: 'rlim', status: 'completed'}}); });
+  await page.clock.setSystemTime(await page.evaluate(() => Date.now() + 605000));
+  await page.evaluate(() => __say({type: 'response.done', response: {id: 'rlim', status: 'completed'}}));
   await page.waitForFunction(() => window.__watchEvents.some(e => e.type === 'ended' && e.reason === 'limit' && e.message.includes('10 minutes')));
 
   // --- 3. Open on a computer: the watch is asked (busy), and "End it and start here" replaces it ---
@@ -446,6 +455,15 @@ try {
     assert.ok(r.jump < 0.5 * 32767 * 0.2, `down ${rate}: no step at block or frame edges: ${JSON.stringify(r)}`);
   }
 
+  assert.ok(!actions.some(a => a.action === 'draft_seen'), 'watch Talk must never mark drafts seen via phone WebView');
+
+  // The same draft still counts as seen on a regular dashboard, with no native watch listener.
+  await page.close();
+  const visiblePage = await context.newPage();
+  const seen = visiblePage.waitForResponse(r => r.url().endsWith('/api/action') && r.request().postDataJSON()?.action === 'draft_seen');
+  await visiblePage.goto(baseUrl);
+  await leaveDraftInView(visiblePage);
+  assert.equal((await seen).request().postDataJSON().args.revision, DRAFT.revision);
   assert.deepEqual(pageErrors, []);
   console.log(`wear talk bridge ok (WebAudio loopback ${audioRttMs} ms)`);
 } finally {

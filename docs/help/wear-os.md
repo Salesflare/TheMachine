@@ -38,6 +38,8 @@ If the link to your phone drops for a moment, the watch shows **Reconnecting…*
 
 Sending by voice uses your Machine's same rules: the whole draft is read aloud (recipients, Cc, Bcc, subject, files and text), only a clear yes sends, **Undo** counts down on the watch screen and by voice, and too-long drafts wait for your phone or computer screen.
 
+The watch does not show drafts or mark them as seen. You can read drafts yourself on your phone or computer.
+
 ## To-dos on your wrist
 
 Add the **To-dos** complication to your watch face to see how many to-dos wait in **For you**: the same number **For you** shows in the app. Tap it to open the watch app. The **To-dos** tile shows the top 3 titles, and the watch app lists all of **For you** in the app's order. Asks from your Fleet, and any to-dos past the first 100, stay on your phone; the list ends with how many.
