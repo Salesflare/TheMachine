@@ -126,6 +126,10 @@ SAMPLES = {
     'trello.action': ev('tr', 'tr1', 'trello.action', 'Venue shortlist', 'Action: updateCard\nBoard: Spring fair\nlistAfter: {"id": "65f0c1d2e3a4b5c6d7e8f901", "name": "Doing"}\n'
                         'listBefore: {"id": "65f0c1d2e3a4b5c6d7e8f902", "name": "Ideas"}\nold: {"idList": "65f0c1d2e3a4b5c6d7e8f902"}',
                         **{'sender_display': 'Kit Navarro', 'from': '65f0c1d2e3a4b5c6d7e8f903', 'source_url': 'https://trello.example/c/1'}),
+    'shop.order': ev('shp', 'shop-1', 'shop.order', 'Bean Collective', 'House Blend\nBreakfast Blend',
+                     **{'store': 'beans.example', 'shopify': False, 'label': 'Order #1001', 'status': 'delivered', 'currency': 'EUR',
+                        'line_items': [{'title': 'House Blend', 'variant': 'Whole bean / 1 kg', 'qty': 1, 'price': '24.50', 'link': None},
+                                       {'title': 'Breakfast Blend', 'variant': '', 'qty': 2, 'price': '19.00', 'link': None}]}),
     'stripe.event': ev('st', 'st1', 'stripe.event', 'Payment failed: Harbor Ltd, 1,049.50 EUR',  # as stored before the codes read in words
                        'Payment failed: Harbor Ltd, 1,049.50 EUR.\nEmail: billing@harbor.example\nAttempt 1; no automatic retry scheduled.\n'
                        'Reason: subscription_create.',

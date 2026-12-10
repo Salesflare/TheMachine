@@ -243,11 +243,11 @@ CARD_ACTIONS = {
     'card_repeat_skip',
     'card_report_seen',
     'card_use_sources',
-    'shop_pick',
     'recurring_method_edit',
     'recurring_method_undo',
     'recurring_offer',
     'repeat_read',
+    'shop_pick',
 }
 OWNER_ACTIONS |= CARD_ACTIONS
 # A card chat's Stop button and the files added to a message (chat_files.py): the owner's own, from the dashboard.
@@ -508,10 +508,10 @@ ROUTINE_ACTIONS = {
     'birthdays_facebook',
     'digest_feedback',
     'digest_interest',
+    'reorder_checkout',
     'routine_accept',
     'routine_change_keep',
     'routine_change_save',
-    'reorder_checkout',
     'routine_cleanup',
     'routine_edit',
     'routine_new',

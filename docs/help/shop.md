@@ -5,7 +5,7 @@ summary: Find products or reorder something you bought before, then review and p
 covers: connector:shop
 code: connectors/shop.py, machine/app/shop_todos.py, reorder_checkout.py, reorder_app.py, dashboard/todos-shop.js, dashboard/todos-reorder.js
 order: 11
-keywords: shop, shop pay, shopify, checkout, reorder, buy again, gift, shopping
+keywords: shop, shop pay, shopify, checkout, reorder, buy again, gift
 ---
 ## Choose a product
 

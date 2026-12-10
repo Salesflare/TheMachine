@@ -13,6 +13,7 @@ from machine import kinds
 
 KINDS = {kind: row['name'] for kind, row in kinds.KINDS.items() if row['service'] == 'shop'}
 VIEWS = dict.fromkeys(KINDS, 'card')
+APP = ''  # an order's links are the store's own pages: "Open original"
 SETUP = {
     'label': 'Shop',
     'learn': 'shop',

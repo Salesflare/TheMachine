@@ -109,7 +109,8 @@ class AppMixins(unittest.TestCase):
         self.assertEqual(set(a.SharedGraphApp.ACTIONS), a.GRAPH_SHARE_ACTIONS)
         self.assertEqual(set(a.MeetApp.ACTIONS), a.MEET_ACTIONS)
         self.assertEqual({n for n, m in a.ConnectApp.ACTIONS.items() if m == 'connect_owner_action'}, set(a.CONNECT_ACTIONS))
-        repeat = {n for n, m in a.RecurringApp.ACTIONS.items()}
+        from machine.app.shop_todos import ShopTodosApp  # a to-do's product pick: its own mixin, in CARD_ACTIONS
+        repeat = {n for n, m in a.RecurringApp.ACTIONS.items()} | set(ShopTodosApp.ACTIONS)
         self.assertEqual({n for n, m in a.CardActionsApp.ACTIONS.items() if m == 'card_owner_action'}, a.CARD_ACTIONS - repeat)
         self.assertEqual({n for n, m in a.SettingsActionsApp.ACTIONS.items() if m == 'learnings_action'},
                          a.LEARNING_ACTIONS - set(a.MissedWorkApp.ACTIONS) - set(a.BringInApp.ACTIONS)
