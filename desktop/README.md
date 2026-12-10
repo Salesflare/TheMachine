@@ -228,6 +228,9 @@ Machine: `GET /api/exit` with its cookie, upgraded to `tm-exit/1`, over TLS (rus
 connection the Machine asks for a host and port, and the app connects there and carries the bytes both ways, in frames
 of a type byte, a stream number and a length (at most 16 KB). The app opens no port of its own.
 
+The app's Rust HTTP calls, browser tunnel and updater prefer hybrid X25519MLKEM768 key exchange on TLS 1.3 with AWS-LC.
+They still support classical key exchange and TLS 1.2 for servers that need them.
+
 The app connects only to ports 80 and 443 on public internet addresses, checked after its own DNS lookup: never this
 computer, its local network or its IPv6 /64, private, shared, link-local (cloud metadata), test or multicast ranges,
 nor the Machine's own address. It keeps to 64 streams, 4 MB/s down, 1 MB/s up and 2 GB a day; a connection gets 10
@@ -457,6 +460,9 @@ token and Origin. No others.
 | Clicks beside the robot | taken in the window's corners | go through | go through | go through |
 
 ## Develop
+
+AWS-LC builds with the platform C toolchain. The Windows and macOS CI images already have CMake if the build needs it.
+On x86-64 Windows, rustls enables the bundled NASM objects as a fallback when NASM is absent. macOS doesn't need NASM.
 
 ```bash
 scripts/sandbox.sh busy 8870                                  # a Machine with made-up data
