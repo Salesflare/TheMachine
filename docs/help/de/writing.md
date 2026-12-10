@@ -1,43 +1,43 @@
 ---
 title: Schreiben
 area: settings
-summary: Deine E-Mail-Signaturen und ein paar Zeilen pro Kanal zu deinem Schreibstil. Entwürfe richten sich danach.
+summary: Deine E-Mail-Signaturen und ein paar Zeilen dazu, wie du auf den einzelnen Kanälen schreibst. Entwürfe halten sich daran.
 covers: settings:writing
 code: dashboard.html, signatures.py, authorship.py, learning_loop.py
 order: 3
 keywords: tone, style, voice, write like me, sound like me, my style, wording, formal, informal
-translated: 7115b8eb9464b0bf
+translated: c0330aff67839764
 ---
 ## Signaturen
 
-Unter **Einstellungen** und **Schreiben** hat jedes E-Mail-Konto eine Signatur für deine ausgehenden E-Mails. Mit **Aus Gmail importieren** übernimmst du die Gmail-Signatur. Für Outlook findest du sie mit **In gesendeter Mail suchen** in deinen gesendeten E-Mails. Passe sie nach Wunsch an und drücke dann **Speichern**. Die Schaltfläche erscheint, sobald du etwas änderst.
+In „Einstellungen“ unter „Schreiben“ hat jedes E-Mail-Konto eine Signatur für deine ausgehenden E-Mails. Mit „Aus Gmail importieren“ übernimmst du die Signatur aus Gmail. Für Outlook findest du sie mit „In gesendeter Mail suchen“ in deinen gesendeten Nachrichten. Passe sie nach Wunsch an und klicke dann auf „Speichern“. Die Option erscheint, sobald du etwas änderst.
 
 ## So schreibst du
 
-Ein paar Zeilen pro Kanal, etwa für E-Mail oder Slack, und eine für alle Kanäle. Entwürfe richten sich danach. Die Zeilen werden automatisch anhand deiner Nachrichten, Notizen und Änderungen aktualisiert. Ändere eine Zeile und drücke **Speichern**, oder **Entfernen**.
+Ein paar Zeilen pro Kanal, zum Beispiel für E-Mail oder Slack, und eine für alle Fälle. Entwürfe richten sich danach. Sie werden automatisch anhand deiner Nachrichten, Notizen und Bearbeitungen aktualisiert. Ändere eine Zeile und klicke auf „Speichern“ oder „Entfernen“.
 
-Solange die Machine deinen Schreibstil noch nicht kennt, bleiben Entwürfe schlicht: kurze Sätze, einfache Wörter und ungefähr so lang wie die Nachricht, auf die sie antworten. Wenn du länger oder formeller schreibst, richten sich die Entwürfe nach deinen Zeilen.
+Solange deine Machine noch nicht weiß, wie du schreibst, bleiben Entwürfe schlicht: kurze Sätze, alltägliche Wörter und ungefähr so lang wie die Nachricht, auf die sie antworten. Wenn du länger oder formeller schreibst, haben deine Vorgaben Vorrang.
 
-Eine Chat-Antwort, etwa für WhatsApp, Telegram, Slack oder Teams, ist ungefähr so lang wie deine letzten Nachrichten dort. Das gilt für eine bestimmte Person, wenn du schon genug mit ihr geschrieben hast. Gibt es keine Nachrichten als Orientierung, bleibt die Antwort ein oder zwei Zeilen lang.
+Eine Chat-Antwort, etwa in WhatsApp, Telegram, Slack oder Teams, ist ungefähr so lang wie deine letzten Nachrichten dort, wenn du mit der Person schon oft genug geschrieben hast. Gibt es keine solchen Nachrichten als Orientierung, bleibt sie ein oder zwei Zeilen lang.
 
-Am schnellsten bringst du der Machine deinen Schreibstil bei, indem du einen Entwurf vor dem Senden bearbeitest. Sie lernt aus deinen Änderungen.
+Am schnellsten bringst du deiner Machine etwas bei, indem du einen Entwurf vor dem Senden bearbeitest. Sie lernt aus deinen Änderungen.
 
-Die Machine lernt nur aus Texten, die du selbst geschrieben hast. Ein unverändert gesendeter Entwurf zählt nicht als dein Schreibstil.
+Sie lernt nur aus Texten, die du selbst geschrieben hast. Bei E-Mails schaut sie sich deine gesendeten Nachrichten an. Ein Entwurf, den du unverändert sendest, gilt nicht als von dir geschrieben.
 
-Hast du OpenClaw schon einmal verwendet? Entwürfe berücksichtigen dort `USER.md`, nicht `AGENTS.md` oder `SOUL.md`. Regeln dazu, wie Entwürfe formuliert werden, gehören in `USER.md`. Du kannst sie auch mit **Änderungen anfragen** mitteilen.
+Hast du OpenClaw schon verwendet? Entwürfe lesen dessen `USER.md`, nicht `AGENTS.md` oder `SOUL.md`. Lass Regeln dazu, wie Entwürfe formuliert werden, in `USER.md` stehen oder formuliere sie mit „Änderungen anfragen“.
 
-### Sie lernt weiter
+### Sie lernt ständig weiter
 
-Etwa zweimal am Tag prüft die Machine, sofern genug Neues dazugekommen ist, bearbeitete Entwürfe, verworfene oder zurückgestellte Aufgaben und Korrekturen im Chat einer Aufgabe. Anschließend nimmt sie ein paar kleine Änderungen an deinem Schreibstil, deinen Regeln und Fakten vor. Wenn die Limits deines Tarifs knapp werden, wartet sie mit diesen Prüfungen.
+Etwa zweimal täglich schaut sie sich Entwürfe an, die du geändert hast, Aufgaben, die du verworfen oder zurückgestellt hast, und Korrekturen im Chat einer Aufgabe. Dafür muss genug Neues zusammengekommen sein. Anschließend nimmt sie ein paar kleine Änderungen daran vor, wie du schreibst, an deinen Regeln und an Fakten. Diese Prüfungen warten, wenn du dich den Limits deines Tarifs näherst.
 
-Unter **Lernen** und **Änderungen** siehst du jede Änderung und den Grund dafür. Mit **Rückgängig** machst du sie rückgängig. Zeilen, die du selbst geschrieben hast, bleiben unverändert.
+Unter „Lernen“ > „Änderungen“ siehst du jede Änderung und den Grund dafür. Mit „Rückgängig“ machst du sie rückgängig. Zeilen, die du selbst geschrieben hast, bleiben unverändert.
 
 ### Wenn eine Zeile nicht stimmt
 
-Korrigiere sie direkt dort, wo du sie siehst:
+Korrigiere sie dort, wo du sie siehst:
 
-- Ändere unter **Einstellungen** und **Schreiben** den Text im Feld des jeweiligen Kanals und drücke **Speichern**. Deine Formulierung bleibt dann erhalten.
-- Oder schreib es im Chat einer beliebigen Aufgabe, zum Beispiel: „Ich schreibe nur Satzanfänge klein, aber keine Namen.“ Der Chat zeigt **In „So schreibst du“ gespeichert** und **Bearbeiten**.
-- Unter **Lernen** und **Was ich gelernt habe** findest du ebenfalls alle Zeilen. Jede Zeile hat die Schaltfläche **Bearbeiten**.
+- Ändere unter „Einstellungen“ > „Schreiben“ den Text im Feld des jeweiligen Kanals und klicke auf „Speichern“. Deine Formulierung bleibt dann erhalten.
+- Oder sag es im Chat einer beliebigen Aufgabe, zum Beispiel: „Ich schreibe nur den Satzanfang klein, nicht Namen.“ Der Chat zeigt **In „So schreibst du“ gespeichert** und die Option „Bearbeiten“.
+- Unter „Lernen“ > „Was ich gelernt habe“ findest du ebenfalls alle Zeilen, jeweils mit „Bearbeiten“.
 
-Formuliere genau: Entwürfe halten sich Wort für Wort an deine Zeilen. „Kleinschreiben“ allein bedeutet auch, Namen kleinzuschreiben. „Sätze beginnen klein, Namen behalten ihre Großschreibung“ ist dagegen eindeutig. Angewohnheiten gelten nur für den jeweiligen Kanal. Was für Chats gilt, wirkt sich also nicht auf deine E-Mails aus.
+Sei präzise: Entwürfe halten sich wortwörtlich an diese Zeilen. „Alles kleinschreiben“ allein schreibt auch Namen klein; „Sätze beginnen klein, Namen behalten ihre Großschreibung“ tut das nicht. Gewohnheiten bleiben auf ihren Kanal beschränkt, daher wirken sich Gewohnheiten aus Chats nie auf deine E-Mails aus.

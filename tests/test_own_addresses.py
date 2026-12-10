@@ -275,7 +275,7 @@ class Outlook(unittest.TestCase):
 
 
 class InTheGraph(unittest.TestCase):
-    """The build finds the owner's alias, and their timelines say You for it: a mail from it, and no "Sam Lee" among
+    """The build finds the owner's alias, and their timelines say You for sent mail from it, with no "Sam Lee" among
     the people on a meeting. The graph never makes a person of it."""
     add = tg.Graph.add
     build = tg.Graph.build
@@ -288,7 +288,7 @@ class InTheGraph(unittest.TestCase):
             oa.save_fetched(db, 'work', oa.send_as_entries(sendas({'sendAsEmail': 'sam@acme.com', 'isPrimary': True},
                                                                   {'sendAsEmail': 'sam.lee@acme-labs.example', 'treatAsAlias': True}), 'sam@acme.com'), NOW)
         self.add(tg.mail(3, 'Ivy Park <ivy@globex.example>', 'sam@acme.com'),
-                 tg.mail(2, 'Sam Lee <sam.lee@acme-labs.example>', 'ivy@globex.example'),  # from the alias, not in Sent here
+                 tg.mail(2, 'Sam Lee <sam.lee@acme-labs.example>', 'ivy@globex.example', ('SENT',)),
                  {'account_id': 'work', 'source_id': 'cal1', 'kind': 'calendar.event', 'occurred_at': tg.at(1), 'title': 'Pilot call', 'body': '',
                   'deleted': False, 'metadata': {'attendees': [{'email': 'sam@acme.com', 'self': True},
                                                                {'email': 'sam.lee@acme-labs.example', 'displayName': 'Sam Lee'},

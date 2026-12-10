@@ -299,11 +299,11 @@ class IntercomTests(unittest.TestCase):
         account = {**ACCOUNT, 'email': 'owner@example.com'}
         page = {'type': 'conversation.list', 'conversations': [{'id': '1'}], 'total_count': 1, 'pages': {'type': 'pages', 'page': 1, 'total_pages': 1}}
 
-        def run(contact, shared=False):
+        def run(contact, shared=None):
             self.details['1'], self.pages = self.team_opened(), [copy.deepcopy(page)]
             self.contacts = {'6b1032aa8a78a9e0942b1026': contact}
             self.sync(account)
-            config = {'accounts': [{**account, 'shared': True} if shared else account]}
+            config = {'accounts': [{**account, 'shared': shared} if shared else account]}
             reconnect_asks.intercom(self.store, config, '2026-12-09T10:00:00+00:00')
             reconnect_asks.todos(self.store, config)
             with self.store.connect() as db:
@@ -314,10 +314,14 @@ class IntercomTests(unittest.TestCase):
         named = {'type': 'contact', 'id': '6b1032aa8a78a9e0942b1026', 'name': 'Fabiano Rocha'}
         refused = urllib.error.HTTPError('https://api.intercom.io/contacts/x', 403, 'No', {}, None)
         self.assertEqual(run(named), [])  # a sign-in that reads contacts is never asked
-        self.assertEqual(run(refused, shared=True), [])  # nor one shared from a Fleet
-        [card] = run(refused)
-        self.assertEqual((card['title'], card['body']), ('Reconnect Intercom to show who your team wrote to',
-                                                         'Reconnect owner@example.com so a conversation your team started shows its customer. Read-only.'))
+        # nor one from a Fleet grant: someone else's sign-in, shaped as shared_connectors keeps it
+        grant = {'fleet': 'fl_1', 'fleet_name': 'Team', 'service': 'intercom', 'grant': 'g1', 'at': '2026-11-08T14:55:45+00:00', 'by': 'fm_2'}
+        self.assertEqual(run(refused, shared=grant), [])
+        # the owner's own sign-in that they share with their Fleet is theirs to reconnect: asked like any other
+        [card] = run(refused, shared={**grant, 'by': 'fm_1', 'origin': True})
+        self.assertEqual((card['title'], card['body']), ('Reconnect Intercom to show your customers’ names',
+                                                         'Intercom can’t read contacts, so conversations show Unknown sender. '
+                                                         'Reconnect owner@example.com to fix it. Read-only.'))
         self.assertEqual((card['reconnect']['provider'], card['reconnect']['email'], card['reconnect']['source']), ('intercom', 'owner@example.com', 'intercom'))
         self.assertEqual(len(run(refused)), 1)  # once, not a to-do per sync
         self.assertEqual([c['status'] for c in run(named)], ['completed'])  # reconnected: done by itself

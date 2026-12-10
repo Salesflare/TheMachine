@@ -22,7 +22,7 @@ from machine import stamps
 from machine.store.graph_history import live
 from machine.prompts.profile import VOICE_CHARS, VOICE_LINES
 from machine.sources.connectors import load_connector
-from machine.store.voices import OWN_KINDS, PROFILE_SKIP, sentences, similar, voice_block, voice_channel, VOICE_MAX
+from machine.store.voices import OWN_KINDS, PROFILE_SKIP, own_predicate, sentences, similar, voice_block, voice_channel, VOICE_MAX
 from machine.text import clamp, encoded, unquoted, without_forward
 import shared_graph
 import team_learnings
@@ -219,10 +219,7 @@ class ProfileStore:
             db.execute('BEGIN')  # one read snapshot across replenishment and all source queues
             sent = authorship.MachineSent.load(db)  # drafts sent from a to-do are no example of how the owner writes
             for kind in OWN_KINDS:
-                predicate = ("instr(metadata,'\"SENT\"')>0" if kind == 'gmail.message' else
-                             f"json_extract(metadata,'$.user_id') IN ({','.join('?' for _ in ids)})" if kind == 'slack.message' else
-                             "json_extract(metadata,'$.from_me')=1")
-                params = ids if kind == 'slack.message' else []
+                predicate, params = own_predicate(kind, ids)
                 queue, copies = [], []
                 # Per-source candidates, replenished after template/media filtering.
                 # At most 40 * limit rows per source keeps even huge template archives bounded.

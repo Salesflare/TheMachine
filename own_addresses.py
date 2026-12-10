@@ -92,6 +92,11 @@ def configured(config):
     return found - {''}, {clean(e) for e in config.get('not_owner_emails') or ()} - {''}
 
 
+def mail_primaries(accounts):
+    """Primary addresses of the owner's connected mailboxes, without aliases or mailboxes shared with them."""
+    return {clean(a.get('email')) for a in mail_accounts({'accounts': accounts})}
+
+
 def primaries(config):
     """The addresses of the owner's own mailboxes and calendars, and of their own Slack and Intercom sign-ins."""
     found = {}

@@ -21,9 +21,17 @@ from machine.graph.units import faded_days, units
 LATER = ('thread_id', 'channel_id', 'thread_ts', 'message_ts', 'chat_id', 'conversation_id', 'repo', 'number',
          'recurring_event_id', 'issue_id', 'task_id', 'file_id', 'comment_id', 'headline', 'created', 'updated')
 
+def owner_wrote(kind, m, owner):
+    """Who wrote a message used as evidence on a person or project."""
+    if kind == 'gmail.message':
+        return mail_senders.owner_sent(m, owner.mail_primaries)
+    return ('SENT' in (m.get('labels') or ()) or bool(m.get('from_me')) or m.get('user_id') in owner.slack
+            or any(a in owner.emails for _, a in addresses(m.get('from'))[:1]))
+
+
 def sent_to(kind, m, owner):
     """The addresses the owner wrote to in a message (read_identities' wrote_to), or None."""
-    if (kind == 'gmail.message' and ('SENT' in (m.get('labels') or ()) or any(a in owner.emails for _, a in addresses(m.get('from'))[:1]))
+    if (kind == 'gmail.message' and mail_senders.owner_sent(m, owner.mail_primaries)
             and not automated(m)):
         return tuple(a for _, a in addresses(m.get('to')) + addresses(m.get('cc')))
     return None

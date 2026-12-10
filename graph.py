@@ -280,6 +280,7 @@ class Owner:
     def __init__(self, config, db=None):
         import own_addresses
         accounts = config.get('accounts', [])
+        self.mail_primaries = own_addresses.mail_primaries(accounts)
         self.emails = {str(a.get('email', '')).lower() for a in accounts if '@' in str(a.get('email', ''))}
         for a in accounts:
             self.emails |= {str(e).lower() for e in a.get('owner_emails') or () if '@' in str(e)}
@@ -468,7 +469,7 @@ def _touches(kind, m, owner, wrote_to):
             return []
         sender = addresses(m.get('from'))[:1]
         to, cc = addresses(m.get('to')), addresses(m.get('cc'))
-        if 'SENT' in labels or (sender and sender[0][1] in owner.emails):
+        if mail_senders.owner_sent(m, owner.mail_primaries):
             if automated(m):
                 return []  # an out-of-office reply or a mailing: it goes to the bounce address it answers, nobody the owner wrote to
             to = [(n, a) for n, a in to if not owner.mine(a) and not relay(a)]
@@ -1301,8 +1302,8 @@ def excerpt(text, head=320, tail=220):
 
 
 def person_evidence(db, node_id, owner, limit=8):
-    """What a review needs to tell who someone is to the owner: their first direct contact (often an
-    introduction) and the latest ones, meetings as titles only."""
+    """First and latest direct contacts for a role review, with meetings as titles only."""
+    from machine.graph.identities import owner_wrote
     rows = db.execute('SELECT e.id,e.kind,e.occurred_at,e.title,e.body,e.metadata FROM graph_events g JOIN events e ON e.id=g.event_id '
                       'WHERE g.node_id=? AND g.direct=1 AND e.deleted=0 ORDER BY e.occurred_at', (node_id,)).fetchall()
     meetings = [r for r in rows if r['kind'] in ('calendar.event', 'salesflare.meeting')]
@@ -1312,8 +1313,7 @@ def person_evidence(db, node_id, owner, limit=8):
     out = []
     for r in sorted({r['id']: r for r in picked}.values(), key=lambda r: r['occurred_at']):
         m = json.loads(r['metadata'] or '{}')
-        sent = ('SENT' in (m.get('labels') or ()) or bool(m.get('from_me')) or m.get('user_id') in owner.slack
-                or any(a in owner.emails for _, a in addresses(m.get('from'))[:1]))
+        sent = owner_wrote(r['kind'], m, owner)
         # the owner's day: an all-day event on its own date, a message at 00:30 their time on that day (not UTC's)
         item = {'event_id': r['id'], 'kind': r['kind'], 'at': timeutil.local_day_text(r['occurred_at'], m), 'title': str(r['title'] or '')[:120]}
         if r in meetings:

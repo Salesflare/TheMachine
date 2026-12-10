@@ -93,8 +93,7 @@ class ConversationApp:
             stored = {r[0] for r in db.execute("SELECT source_id FROM events WHERE account_id=? AND kind='gmail.message' "
                                                "AND json_extract(metadata,'$.thread_id')=?", (account['id'], str(thread)))}
             gone = graph.forgotten(db) if graph.anyone_forgotten(db) else None
-            own = own_addresses.yours(db, self.config)
-        own |= {str(a.get('email') or '').lower() for a in self.config.get('accounts', []) if '@' in str(a.get('email') or '')}
+        primary = own_addresses.mail_primaries(self.config.get('accounts', []))
         cache = self.__dict__.setdefault('_live_threads', {})
         key = (account['id'], str(thread))
         if key not in cache or cache[key][0] < time.monotonic() - LIVE_TTL:
@@ -119,11 +118,10 @@ class ConversationApp:
                 continue
             m = event['metadata']
             sender = str(m.get('from') or '')
-            mine = own_message(event, own=own)
+            mine = own_message(event, primary=primary)
             body, cut = shown_body(event['body'])
             out.append({'kind': 'email', 'from': ('You' if mine else sender)[:300], 'to': mail_senders.to_text(m)[:500],
                         'cc': ', '.join(mail_senders.recipients(m.get('cc')))[:500], 'title': event['title'][:500], 'occurred_at': event['occurred_at'],
                         'body': body[:20000], 'clipped': cut or len(body) > 20000, 'url': m.get('source_url'),
                         'event_id': None, 'live': True, 'attachments': []})
         return sorted(out, key=lambda o: o['occurred_at'])[-BEFORE_MAX:]
-

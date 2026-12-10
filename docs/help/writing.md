@@ -21,7 +21,7 @@ A chat reply, like WhatsApp, Telegram, Slack or Teams, is about as long as your 
 
 The quickest way to teach it: edit a draft before sending. It learns from what you changed.
 
-It learns only from what you wrote yourself. A draft sent as is never counts as your writing.
+It learns only from what you wrote yourself. For email, it looks at your sent mail. A draft sent as is never counts as your writing.
 
 Used OpenClaw before? Drafts read its `USER.md`, not `AGENTS.md` or `SOUL.md`. Keep rules on how drafts come out in `USER.md`, or say them with **Ask for changes**.
 

@@ -203,15 +203,16 @@ class Audit(unittest.TestCase):
                            (before['adjusted']['high'] - before['adjusted']['low']) * after['precision'])
         self.assertEqual((after['left'], after['few']), (1, True))  # one miss left: the page says Few, not a percentage
 
-    def add_sent(self, rows):
-        """Mails the owner sent (or got), reviewed with nothing made: [(body, from)], their event ids."""
+    def add_sent(self, rows, incoming=()):
+        """Mails the owner sent, except the incoming row indexes: [(body, from)], their event ids."""
         ids = []
         with self.store.connect() as db:
             for n, (body, sender) in enumerate(rows):
                 ids.append(db.execute(
                     'INSERT INTO events(account_id,source_id,kind,occurred_at,title,body,metadata,content_hash,version,analyzed_version,ingested_at) '
                     'VALUES(?,?,?,?,?,?,?,?,1,1,?)', ('work', f'o{n}', 'gmail.message', self.stamp, 'Trying the app', body,
-                                                     json.dumps({'thread_id': f'to{n}', 'from': sender, 'labels': ['SENT']}), f'ho{n}', self.stamp)).lastrowid)
+                                                     json.dumps({'thread_id': f'to{n}', 'from': sender, 'labels': ['INBOX' if n in incoming else 'SENT']}),
+                                                     f'ho{n}', self.stamp)).lastrowid)
             db.execute("INSERT INTO analyses(id,started_at,finished_at,items,status) VALUES('r2',?,?,?,'complete')",
                        (self.stamp, self.stamp, json.dumps([{'id': i, 'version': 1} for i in ids])))
         return ids
@@ -223,7 +224,8 @@ class Audit(unittest.TestCase):
         ids = self.add_sent([(offer.format(n), 'Owner <owner@example.com>') for n in names]
                             + [(offer.format('Sol'), 'Sol <sol@other.example>'),  # someone else's copy is their own message
                                ('Thanks, see you then.', 'owner@example.com'), ('Thanks, see you then.', 'owner@example.com'),  # too short to be a template
-                               ('Here is a whole different note about the quarterly plan we talked through on the phone yesterday.', 'owner@example.com')])
+                               ('Here is a whole different note about the quarterly plan we talked through on the phone yesterday.', 'owner@example.com')],
+                            incoming={len(names)})
         own = frozenset({'owner@example.com'})
         with self.store.connect() as db:
             found, skipped = mw.candidates(db, ACCOUNTS, '2000-01-01', own, machine_sources_calendar.calendar_owned, machine_store_review.bulk_kind)

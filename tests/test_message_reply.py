@@ -3,6 +3,8 @@ Last check, an Inbox row. Reply opens a reply window right there (machine/app/me
 send fits (machine/reply_target.py), To and the subject of an email reply in its thread filled in, an empty box, and a
 draft to edit only when asked for. Send keeps exactly what the window showed as a ready draft for the dashboard to
 confirm (confirm_action); no to-do waits before that. No live calls or sends."""
+import base64
+import datetime as dt
 import email
 import json
 import re
@@ -10,22 +12,48 @@ import tempfile
 import unittest
 from pathlib import Path
 
+import follow_ups
 import graph
+import imap_mail
 import machine.main as machine_main
+import ms_graph
 import next_actions
+import own_addresses
 from machine import reply_target
 from machine.app import message_reply
 from machine.kinds import KINDS, SENDS
 from machine.owner_error import OwnerError
+from machine.sources.gmail import message_event
 from machine.store import message_view
+from machine.web.handler import event_glance
 
 ACCOUNTS = [{'id': 'w', 'service': 'gmail', 'boundary': 'work:Acme', 'email': 'owner@acme.example', 'transport': 'gog'},
             {'id': 'wa', 'service': 'whatsapp', 'boundary': 'personal:me'}]
+SUPPORT = 'support@acme.example'
+SUPPORT_FROM = f'Support Desk <{SUPPORT}>'
+SUPPORT_BODY = 'Your support ticket was updated.'
 
 
 def event(account, source_id, kind, when, title, body, **meta):
     return {'account_id': account, 'source_id': source_id, 'kind': kind, 'occurred_at': when, 'title': title, 'body': body,
             'metadata': meta, 'deleted': False}
+
+
+def support_alias(store, account, at):
+    with store.connect() as db:
+        aliases = own_addresses.send_as_entries({'sendAs': [{'sendAsEmail': SUPPORT, 'treatAsAlias': True,
+                                                              'verificationStatus': 'accepted'}]}, account['email'])
+        own_addresses.save_fetched(db, account['id'], aliases, at)
+        own_addresses.refresh(db, {'accounts': [account]}, [], [], at)
+        own_addresses.choose(db, SUPPORT, 'confirm', at)
+
+
+def support_mail(account, key, at, sender=SUPPORT_FROM, labels=('INBOX',), to=None, title='Support ticket update', body=SUPPORT_BODY):
+    headers = {'From': sender, 'To': to or account['email'], 'Subject': title, 'Message-ID': f'<{key}@acme.example>'}
+    return {'id': key, 'threadId': key, 'internalDate': str(int(dt.datetime.fromisoformat(at).timestamp() * 1000)),
+            'labelIds': list(labels), 'snippet': body, 'payload': {'mimeType': 'text/plain',
+                'headers': [{'name': name, 'value': value} for name, value in headers.items()],
+                'body': {'data': base64.urlsafe_b64encode(body.encode()).decode().rstrip('=')}}}
 
 
 class MessageReply(unittest.TestCase):
@@ -76,6 +104,69 @@ class MessageReply(unittest.TestCase):
         self.assertNotIn('reply', self.store.event_views([self.ids['wa1']])[0])
         # a message naming no one to answer (no sender address): no Reply either
         self.assertIsNone(reply_target.target('gmail.message', 'w', {'from': 'nobody'}, 'Hi', False, ACCOUNTS))
+
+    def test_received_send_as_alias_is_not_the_owner(self):
+        account, at = self.app.config['accounts'][0], '2026-10-24T10:00:00+00:00'
+        self.app.config['inbox'] = True
+        support_alias(self.store, account, at)
+        self.assertIn(SUPPORT, self.app.owner_emails())
+        raw = [
+            support_mail(account, 'alias-in', at),
+            support_mail(account, 'alias-out', at, labels=('SENT',), to='Sam <sam@client.example>',
+                         title='Ticket follow-up', body='Thanks Sam, I checked the export.'),
+            support_mail(account, 'primary-from', at, sender='Owner <OWNER@acme.example>',
+                         to='Sam <sam@client.example>', title='Note from the primary address', body='The export looks good to me.'),
+        ]
+        events = [message_event(account, item) for item in raw]
+        self.store.commit_page('w', {}, events)
+        rows = {r['what']: r for r in self.app.inbox_page({})['items']}
+        ids = [rows[e['title']]['id'] for e in events]
+        self.assertEqual([rows[e['title']]['mine'] for e in events], [False, True, True])
+        self.assertEqual(rows[events[0]['title']]['who'], 'Support Desk')
+        views = self.store.event_views(ids)
+        self.assertEqual([v['from'] for v in views], [SUPPORT_FROM, 'You', 'You'])
+        self.assertEqual([v['reply'] for v in views], ['reply', 'follow_up', 'follow_up'])
+        window = self.app.message_reply_action('message_reply', {'event': ids[0]}, owner_dashboard=True)
+        self.assertEqual((window['to'], window['follow_up']), (SUPPORT_FROM, False))
+        self.assertEqual([event_glance(e, self.store.accounts)['from_me'] for e in events], [False, True, True])
+        with self.store.connect() as db:
+            owner = graph.Owner(self.app.config, db)
+        from machine.graph.identities import sent_to
+        self.assertEqual([sent_to(e['kind'], e['metadata'], owner) for e in events],
+                         [None, ('sam@client.example',), ('sam@client.example',)])
+        self.assertEqual([self.app.follow_up_mine()(e) for e in events], [False, True, True])
+        fresh = follow_ups.thread_since({'messages': raw}, {}, owner.mail_primaries)
+        self.assertEqual([r['mine'] for r in fresh], [False, True, True])
+        # A voice study requires at least five samples in the channel, spread across recipients.
+        extra = [
+            'I can meet after lunch on Thursday.',
+            'The replacement file is in the shared folder.',
+            'Could you bring a spare adapter to the office?',
+            'I booked a table by the window.',
+        ]
+        self.store.commit_page('w', {}, [
+            message_event(account, support_mail(account, f'sent-{i}', at, labels=('SENT',),
+                                                to=f'peer-{i}@client.example', body=body))
+            for i, body in enumerate(extra)
+        ])
+        for samples in (self.store.own_messages(), self.store.voice_sample()['messages']):
+            texts = [item['text'] for item in samples]
+            self.assertIn('Thanks Sam, I checked the export.', texts)
+            self.assertNotIn(SUPPORT_BODY, texts)
+
+    def test_outlook_and_imap_sent_folders_count_for_an_alias(self):
+        at = '2026-10-24T10:00:00+00:00'
+        known = {'inbox': 'folder-a', 'sentitems': 'folder-b'}
+        for service, inbox_labels, sent_labels in (
+                ('outlook', ms_graph.labels({'parentFolderId': 'folder-a', 'isRead': True}, known),
+                 ms_graph.labels({'parentFolderId': 'folder-b', 'isRead': True}, known)),
+                ('imap', imap_mail.labels('i', ['\\Seen']), imap_mail.labels('s', ['\\Seen']))):
+            with self.subTest(service=service):
+                account = {**self.store.accounts[0], 'service': service}
+                incoming = message_event(account, support_mail(account, 'received', at, labels=inbox_labels))
+                outgoing = message_event(account, support_mail(account, 'sent', at, labels=sent_labels))
+                self.assertFalse(event_glance(incoming, [account])['from_me'])
+                self.assertTrue(event_glance(outgoing, [account])['from_me'])
 
     def test_slack_reply_and_follow_up_go_where_the_viewer_says(self):
         # the viewer and the window read a Slack message the same way (slack_named): the owner's own in a DM is a
@@ -626,7 +717,7 @@ CHANNEL_SAID = [(None, 'The launch notes are in the doc.'), ('U09RAEFENN', 'Than
 NAMES = {'w': 'Mila Under', 'wa': 'Cleo Ortiz', 'li': 'Sam Lee', 'tg': 'Ivo Lark', 'sg': 'Nell Ortiz', 'tm': 'Kai Moreno', 'sl': 'Rae Fenn'}
 
 
-def dump_channels(folder, now='2026-12-08T15:00:00+00:00'):
+def dump_channels(folder, now='2026-12-08T15:00:00+00:00', alias_mail=False):
     """A conversation on every channel The Machine sends on, as the dashboard reads it for Reply and Follow up: the
     Inbox page (api/inbox), each row's message opened (api/originals?event=) and its reply window (message_reply), all
     from the real handlers. test_reply_channels_dashboard.mjs reads it. All names and messages are made up."""
@@ -658,6 +749,10 @@ def dump_channels(folder, now='2026-12-08T15:00:00+00:00'):
                 title = name
             rows.append(event(account, f'{account}{i}', kind, at(ago), title, text, **meta))
         store.commit_page(account, {}, rows)
+    if alias_mail:
+        account = next(a for a in store.accounts if a['service'] == 'gmail')
+        support_alias(store, account, at(220))
+        store.commit_page(account['id'], {}, [message_event(account, support_mail(account, 'alias-in', at(220)))])
     store.commit_page('ic', {}, [event('ic', 'ic0', 'intercom.conversation', at(15), 'Billing question', 'Dana Fox: Can I change my plan mid-month?',
                                        conversation_id='ic-1', contact_name='Dana Fox', from_name='Dana Fox', last_author_type='user')])
     # a WhatsApp group: its head the group's, its members in Conversation info, the one the Graph has with her photo
