@@ -2,12 +2,13 @@
 .ib-wide{scrollbar-gutter:auto;overflow:hidden}.ib-wide main{max-width:none;padding:0}.ib-wide :is(#page-head,.site-footer){display:none}
 #conversations.ib-split{display:grid;grid-template-columns:minmax(320px,min(400px,36%)) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);height:calc(100dvh - var(--ib-top))}
 #ib-head{display:none}.ib-split>#ib-head{grid-area:1/1;display:flex;align-items:center;height:60px;margin:0;padding:0 20px;font:var(--fw-heading) var(--fs-xl)/1 var(--serif)}
-.ib-split>#ib-list{overflow:auto;overscroll-behavior:contain;padding:0 10px;scrollbar-width:thin}
+.ib-split>#ib-bar{display:contents}.ib-sel .ib-what{color:var(--text)}.ib-split .ib-item:hover{background:var(--c-hover)}.ib-split .ib-item.ib-sel{background:var(--c-line)}
+.ib-split>#ib-list{margin:0;overflow:auto;overscroll-behavior:contain;padding:0 10px;scrollbar-width:thin}
 #ib-pane{grid-area:1/2/-1;display:flex;flex-direction:column;min-height:0;border-left:1px solid var(--border)}
 .ib-empty{display:none;flex:1;place-items:center;margin:0;color:var(--faint)}
 #ib-pane:not(:has(>dialog[open]))>.ib-empty{display:grid}
 dialog.ib-in:not(#_):not(#_){position:static;flex:1 1 0;width:auto;max-width:none;height:auto;max-height:none;margin:0;border:0;box-shadow:none;padding:0 var(--ib-x,24px) 6px;background:var(--bg);scrollbar-width:thin;--head-up:0px;--head-line:60px;--surface:var(--bg)}.ib-in.reply-chat{--ib-x:9px}
 dialog.ib-in:not(#_):not(#_):not(#_) .snooze-heading{align-items:center;height:60px;margin:0 calc(-1*var(--ib-x,24px)) 8px;padding:0 12px 0 13px;border-bottom:1px solid var(--border);background:var(--bg)}dialog.ib-in:not(#_):not(#_) .snooze-heading::before{display:none}
 dialog.ib-in .snooze-heading>button:last-child,#send-dialog.ib-in #send-error:empty{display:none}
-#send-dialog.ib-in:not(#_):not(#_)[open]{display:flex;flex-direction:column}
+.ib-in:not(#_):not(#_):not(#_)[open]{display:flex;flex-direction:column}
 .ib-in .reply-go+.reply-kebab{margin-left:0}#send-dialog.ib-in .reply-pill{padding-right:48px}#send-dialog.ib-in .reply-pill~.reply-go{width:36px;height:36px;margin:0 6px 6px -50px;z-index:1}

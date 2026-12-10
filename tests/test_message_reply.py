@@ -105,6 +105,34 @@ class MessageReply(unittest.TestCase):
         # a message naming no one to answer (no sender address): no Reply either
         self.assertIsNone(reply_target.target('gmail.message', 'w', {'from': 'nobody'}, 'Hi', False, ACCOUNTS))
 
+    def test_why_nothing_here_answers(self):
+        """answer says why for the Inbox's read-only line, the same call that decides Reply (target is its first half)."""
+        slack = [*ACCOUNTS, {'id': 'sl', 'service': 'slack', 'boundary': 'work:Acme'}, {'id': 'im', 'service': 'imap', 'boundary': 'work:Acme'}]
+        own_post = {'channel_id': 'C0ROADMAP', 'channel_name': 'roadmap', 'user_id': 'U0OWNER001'}
+        cases = {
+            'the owner\'s own post in a Slack channel': (('slack.message', 'sl', own_post, '', True), 'channel'),
+            'a Teams channel thread': (('teams.message', 'sl', {'chat_id': '19:x', 'chat_kind': 'channel'}, '', False), 'channel'),
+            'the owner\'s own in a Slack DM with no one named': (('slack.message', 'sl', {'channel_name': 'DM ', 'user_id': 'U0OWNER001'}, '', True), 'nobody'),
+            'an email from no address': (('gmail.message', 'w', {'from': 'nobody'}, 'Hi', False), 'nobody'),
+            'a mailbox that only reads': (('imap.message', 'im', {'from': 'a@b.example'}, 'Hi', False), 'send'),
+            'a connection that is gone': (('whatsapp.message', 'gone', {'chat_id': '1'}, '', False), 'send'),
+        }
+        for name, (args, why) in cases.items():
+            with self.subTest(name):
+                self.assertEqual(reply_target.answer(*args, slack), (None, why))
+                self.assertIsNone(reply_target.target(*args, slack))
+        found, why = reply_target.answer('whatsapp.message', 'wa', {'chat_id': '1', 'chat_name': 'Cleo'}, '', False, slack)
+        self.assertEqual((found['kind'], why), ('whatsapp', ''))
+
+    def test_inbox_row_says_why_it_cant_be_answered(self):
+        with tempfile.TemporaryDirectory() as folder:
+            rows = json.loads(dump_channels(folder, own_channel=True))['inbox']['items']
+        own = next(r for r in rows if r['who'] == '#' + OWN_CHANNEL)
+        # the row carries the line itself, in the owner's language
+        self.assertEqual((own['reply'], own['why'], own['mine']), ('', reply_target.WHY['channel'], True))
+        self.assertEqual(set(reply_target.WHY), {'send', 'channel', 'nobody'})
+        self.assertTrue(all(r['reply'] and 'why' not in r for r in rows if r is not own), 'a row that can be answered has no why')
+
     def test_received_send_as_alias_is_not_the_owner(self):
         account, at = self.app.config['accounts'][0], '2026-10-24T10:00:00+00:00'
         self.app.config['inbox'] = True
@@ -755,12 +783,16 @@ GROUP_SAID = [('Mira Stone', 'Who brings the banner?'), ('Owen Hart', 'I can, it
 CHANNEL = 'launch'
 CHANNEL_SAID = [(None, 'The launch notes are in the doc.'), ('U09RAEFENN', 'Thanks, reading them now.'), ('U0NOORVALE', 'Looks good to me.')]
 NAMES = {'w': 'Mila Under', 'wa': 'Cleo Ortiz', 'li': 'Sam Lee', 'tg': 'Ivo Lark', 'sg': 'Nell Ortiz', 'tm': 'Kai Moreno', 'sl': 'Rae Fenn'}
+# a Slack channel whose newest message is the owner's own: nothing here can answer it (a Slack reply goes to a person)
+OWN_CHANNEL = 'roadmap'
+OWN_CHANNEL_SAID = [('U09RAEFENN', 'Did anyone find the partner pricing?'), (None, 'Not yet, but I found the email with it.')]
 
 
-def dump_channels(folder, now='2026-12-08T15:00:00+00:00', alias_mail=False):
+def dump_channels(folder, now='2026-12-08T15:00:00+00:00', alias_mail=False, own_channel=False):
     """A conversation on every channel The Machine sends on, as the dashboard reads it for Reply and Follow up: the
     Inbox page (api/inbox), each row's message opened (api/originals?event=) and its reply window (message_reply), all
-    from the real handlers. test_reply_channels_dashboard.mjs reads it. All names and messages are made up."""
+    from the real handlers. test_reply_channels_dashboard.mjs reads it. All names and messages are made up.
+    own_channel: also a Slack channel the owner wrote last in, a row nothing here can answer (no reply window)."""
     import datetime as dt
     from test_message_context import asked
     at = lambda m: (dt.datetime.fromisoformat(now) - dt.timedelta(minutes=m)).isoformat()
@@ -802,6 +834,10 @@ def dump_channels(folder, now='2026-12-08T15:00:00+00:00', alias_mail=False):
     store.commit_page('sl', {}, [event('sl', f'ch{i}', 'slack.message', at(260 - i), CHANNEL, text, channel_id='C0LAUNCH1', channel_name=CHANNEL,
                                        user_id=who or 'U0OWNER001', message_ts=f'{100 + i}.0')
                                  for i, (who, text) in enumerate(CHANNEL_SAID)])
+    if own_channel:
+        store.commit_page('sl', {}, [event('sl', f'own{i}', 'slack.message', at(240 - i), OWN_CHANNEL, text, channel_id='C0ROADMAP',
+                                           channel_name=OWN_CHANNEL, user_id=who or 'U0OWNER001', message_ts=f'{200 + i}.0')
+                                     for i, (who, text) in enumerate(OWN_CHANNEL_SAID)])
     with store.connect() as db:
         db.execute("INSERT INTO identity_names(identifier,name,checked_at) VALUES('slack:U09RAEFENN','Rae Fenn','2026-12-08')")
         db.execute("INSERT INTO identity_names(identifier,name,checked_at) VALUES('slack:U0NOORVALE','Noor Vale','2026-12-08')")
@@ -821,8 +857,9 @@ def dump_channels(folder, now='2026-12-08T15:00:00+00:00', alias_mail=False):
             query = f'event={i}&before={next(o["event_id"] for o in around["before"] if o.get("event_id") is not None)}'
             found[query] = asked(app, query)[1]
             around = found[query]['around']
+    answered = [i for i in ids if i == earlier or next(r for r in inbox_page['items'] if r['id'] == i)['reply']]
     return json.dumps({'inbox': inbox_page, 'originals': found, 'channel_earlier': earlier,
-                       'reply': {i: app.action('message_reply', {'event': i}, owner_dashboard=True) for i in ids},
+                       'reply': {i: app.action('message_reply', {'event': i}, owner_dashboard=True) for i in answered},
                        'info': {i: app.action('message_info', {'event': i}, owner_dashboard=True) for i in ids}})
 
 

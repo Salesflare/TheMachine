@@ -24,7 +24,7 @@ const ibOut=r=>{const w={todo:'To-do',done:'Done',dismissed:'Not needed'}[r.stat
 // The owner's own last word reads as theirs, as a chat app's list has it ("You: ..."). No Reply on the row: the row opens
 // the conversation, its box there (as WhatsApp's and Gmail's lists)
 function ibRow(r){const mail=r.channel==='email',who=(r.who&&sender(r.who))||t('Unknown sender'),said=chatEmoji(r.what)||(mail?t('(no subject)'):''),what=r.mine?t('You: {}',said):said;
- return html`<div class="ib-item" data-ib-thread="${r.thread||r.id}"><button type="button" class="ib-row" data-ib-event="${r.id}"${r.reply?html` data-ib-reply`:''}><span class="ib-src">${personPic({name:who,profile:{photo:r.pic}})}<span class="icon">${markIco(sourceMark(r.kind,r.account))}</span></span><b class="ib-who" translate="no">${who}</b><span class="ib-what" translate="no">${what}</span><time class="ib-at">${ibAt(r.at)}</time></button>${ibOut(r)}</div>`}
+ return html`<div class="ib-item" data-ib-thread="${r.thread||r.id}"><button type="button" class="ib-row" data-ib-event="${r.id}"${r.reply?html` data-ib-reply`:html` data-ib-why="${r.why}"`}><span class="ib-src">${personPic({name:who,profile:{photo:r.pic}})}<span class="icon">${markIco(sourceMark(r.kind,r.account))}</span></span><b class="ib-who" translate="no">${who}</b><span class="ib-what" translate="no">${what}</span><time class="ib-at">${ibAt(r.at)}</time></button>${ibOut(r)}</div>`}
 function ibLoad(cursor){const q=new URLSearchParams({cursor,show:ib.show,channel:ib.channel,area:ibArea()});
  return request('api/inbox?'+q).then(r=>{if(r.channels){const had=ib.channels.length;ib.channels=r.channels;if(!had&&r.channels.length>1)ibBar()}return r})}
 function ibBar(){const bar=$('#ib-bar');if(!bar)return;
@@ -41,9 +41,13 @@ function ibPick(k,v){if(ib[k]===v)return;ib[k]=v;pagerDrop('inbox');inboxView()}
 document.addEventListener('click',e=>{const b=e.target.closest('#conversations [data-ib-show]');if(b)ibPick('show',b.dataset.ibShow);
  if(e.target.closest('[data-scope]'))setTimeout(()=>{if(!$('#conversations').hidden)inboxView()})});
 document.addEventListener('change',e=>{if(e.target.matches('#conversations .ib-channel'))ibPick('channel',e.target.value)});
-// one that can be answered opens in the reply window (events-reply-window.js): a chat as its chat, an email as its thread
-// with Reply under it; nothing goes out until Send
-document.addEventListener('click',e=>{const row=e.target.closest('#conversations [data-ib-event]');if(!row)return;
- if('ibReply' in row.dataset)lazyRun('replywin',()=>openReply(+row.dataset.ibEvent));else openEvent(row.dataset.ibEvent,row.querySelector('.ib-what')?.textContent.trim()||'')});
+// A row opened (here, and on the right by inbox-split.js): one that can be answered in the reply window
+// (events-reply-window.js), a chat as its chat, an email as its thread with Reply under it, nothing out until Send;
+// any other in the message viewer, a line where the box would be saying why (the row's why, machine/reply_target.py
+// answer), gone as it closes
+function ibOpenRow(row,id=+row.dataset.ibEvent,reply='ibReply' in row.dataset){if(reply)return lazyRun('replywin',()=>openReply(id));
+ const d=$('#email-dialog'),w=row.dataset.ibWhy;$('.ib-why')?.remove();openEvent(''+id,row.querySelector('.ib-what').textContent);
+ if(w){d.append(make('p',{class:'ib-why'},w));d.addEventListener('close',()=>$('.ib-why')?.remove(),{once:true})}}
+document.addEventListener('click',e=>{const row=e.target.closest('#conversations [data-ib-event]');if(row)ibOpenRow(row)});
 // m-ib while the Inbox's list shows: the page's footer drops its line there (a page mark, shell-core.js pageMarks)
 PAGE_MARKS.push(['m-ib','#conversations:not([hidden]) #ib-list']);pageMarks();
