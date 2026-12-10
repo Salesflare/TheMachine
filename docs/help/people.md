@@ -48,7 +48,9 @@ An email you can answer opens as its thread, the newest open, **Reply**, **Reply
 
 An email thread shows its subject large at the top and each message as a card, the newest at the top of the screen. Older messages fold to one line: tap one to open it. Unread ones stay open. A long thread shows its first and last messages; click **more messages** for the rest. Tap **to …** under a sender for From, To, Cc and the date. Attachments show as cards to open or download.
 
-Tap the top of a chat or an email, as in WhatsApp, for **Conversation info**: who it's with, their number or address and the channel, **Profile** and **New to-do**. Below come its to-dos (**Show done** for finished ones), the photos, files and links its messages carry, its people, and every organization the Graph has for them, with their domains.
+Tap the name, photo, or empty space in a chat or email header to open **Conversation info**. You can also find it under **More options** (⋮). On touchscreens, only the control you press shows a brief highlight.
+
+Conversation info shows who the conversation is with, their number or address and the channel, **Profile** and **New to-do**. Below are its to-dos (**Show done** for finished ones), photos, files, links, people, and organizations with their domains.
 
 Each one opens its own page, and Back returns to Conversation info where you left it, then to the conversation. A sender's name in an email thread opens them too. People the Graph doesn't know yet show without a link.
 
