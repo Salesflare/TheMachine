@@ -133,6 +133,39 @@ class MessageReply(unittest.TestCase):
         self.assertEqual(self.window('wa1')['node'], 'p:out')
         self.assertNotIn('pic', self.window('wa1'))
 
+    def test_a_message_newer_than_the_graph_finds_its_person_by_their_identities(self):
+        # the Graph links each message on its next build: till then the newest one in a chat (the one its Inbox row
+        # opens) finds its person by who it is with (graph.touches, as the build reads it), never a guess; a Slack DM by
+        # their member id, a channel message by its sender; a linked message keeps its links; no raw member id shows
+        pic = 'api/person-photo?p=' + 'b' * 32
+        self.app.config['accounts'].append({'id': 'sl', 'service': 'slack', 'boundary': 'work:Acme'})
+        self.store.owner_user_ids = {'U0OWNER001'}
+        dm = dict(channel_id='D1', channel_name='DM U09RAEFENN', conversation_type='dm')
+        self.store.commit_page('sl', {}, [
+            event('sl', 'd1', 'slack.message', '2026-10-23T09:00:00+00:00', 'DM', 'Got it', user_id='U09RAEFENN', message_ts='1.0', **dm),
+            event('sl', 'd2', 'slack.message', '2026-10-23T09:05:00+00:00', 'DM', 'Sent', user_id='U0OWNER001', message_ts='2.0', **dm),
+            event('sl', 'c1', 'slack.message', '2026-10-23T09:10:00+00:00', 'launch', 'Shipped', user_id='U09RAEFENN', message_ts='3.0',
+                  channel_id='C1', channel_name='launch', conversation_type='channel'),
+            event('sl', 'n1', 'slack.message', '2026-10-23T09:15:00+00:00', 'DM', 'Hi', user_id='U0NOBODY01', message_ts='4.0',
+                  channel_id='D2', channel_name='DM U0NOBODY01', conversation_type='dm')])
+        with self.store.connect() as db:
+            self.ids = {r['source_id']: r['id'] for r in db.execute('SELECT id,source_id FROM events')}
+            db.execute("INSERT INTO identity_names(identifier,name,checked_at) VALUES('slack:U09RAEFENN','Rae Fenn','2026-10-23')")
+            graph.ensure(db)
+            db.execute("INSERT INTO graph_nodes(id,kind,name,strength,signals,info) VALUES('email:rae@acme.example','person','Rae Fenn',1,1,?)",
+                       (json.dumps({'identifiers': ['email:rae@acme.example', 'slack:U09RAEFENN'], 'profile': {'photo': pic}}),))
+        for s in ('d1', 'd2'):  # theirs and the owner's own in the DM: the same person
+            self.assertEqual({k: self.window(s).get(k) for k in ('node', 'pic')}, {'node': 'email:rae@acme.example', 'pic': pic}, s)
+        info =self.app.action('message_info', {'event': self.ids['d1']}, owner_dashboard=True)
+        self.assertEqual([p['id'] for p in info['people']], ['email:rae@acme.example'])  # its Profile
+        with self.store.connect() as db:
+            people = message_view.event_people(db, [self.ids['c1'], self.ids['n1']])
+            # a channel's sender, with their photo; someone the Graph doesn't have yet: no page, nothing made up
+            self.assertEqual(people, {self.ids['c1']: {'node': 'email:rae@acme.example', 'pic': pic}})
+            # linked by the build: its links alone, to nobody too
+            db.execute("INSERT INTO graph_events(node_id,event_id,at,probable) VALUES('email:rae@acme.example',?,'',1)", (self.ids['d1'],))
+            self.assertEqual(message_view.event_people(db, [self.ids['d1']]), {})
+
     def test_an_emails_people_each_open_their_graph_page(self):
         # by address, as the Graph has them; someone it doesn't know, or an address two people share, opens no page
         pic = 'api/person-photo?p=' + 'a' * 32
