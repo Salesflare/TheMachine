@@ -870,7 +870,7 @@ def quoted_sends(body, own):
     return out
 
 
-def thread_sends(thread, message_id, own_emails):
+def thread_sends(thread, message_id, primary):
     """The owner's earlier sends in a real thread before message_id, newest first ([ISO date]), until a message from
     someone else. thread: Gmail's threads.get answer (format metadata, the From header; an Outlook conversation is
     answered in the same shape). None when the message isn't in it."""
@@ -880,8 +880,7 @@ def thread_sends(thread, message_id, own_emails):
         if 'DRAFT' in labels:
             continue
         sender = next((h.get('value') for h in (m.get('payload') or {}).get('headers') or () if str(h.get('name')).casefold() == 'from'), '')
-        address = ADDRESS.findall(str(sender or ''))
-        mine = 'SENT' in labels or bool(address and address[-1].casefold() in own_emails)
+        mine = mail_senders.owner_sent({'labels': labels, 'from': sender}, primary)
         try:
             at = dt.datetime.fromtimestamp(int(m.get('internalDate')) / 1000, dt.timezone.utc).isoformat()
         except (TypeError, ValueError):
@@ -1073,7 +1072,7 @@ def collected_since(db, project_id, found, mine=mine_default):
     return [m for m in messages(db, project_id, mine) if m['id'] not in known and (since is None or parse(m['at']) > since)]
 
 
-def thread_since(thread, channel_basis, own_emails):
+def thread_since(thread, channel_basis, primary):
     """The messages in a freshly read email thread (Gmail's threads.get, format metadata; an Outlook conversation in
     the same shape) added after the basis: [{'id', 'at', 'mine'}]. Drafts and delivery reports don't count."""
     seen = set(channel_basis.get('seen') or ()) | {str(channel_basis.get('source_id') or '')}
@@ -1092,9 +1091,8 @@ def thread_since(thread, channel_basis, own_emails):
         sender = next((h.get('value') for h in (m.get('payload') or {}).get('headers') or () if str(h.get('name')).casefold() == 'from'), '')
         if bounces.system_sender(sender):
             continue  # a delivery report is no message in the thread: a bounce is checked on its own (hold_bounced)
-        address = ADDRESS.findall(str(sender or ''))
         out.append({'id': str(m.get('id')), 'at': at.isoformat() if at else None, 'from': str(sender or '')[:200],
-                    'mine': 'SENT' in labels or bool(address and address[-1].casefold() in own_emails)})
+                    'mine': mail_senders.owner_sent({'labels': labels, 'from': sender}, primary)})
     return out
 
 
@@ -1258,7 +1256,7 @@ def automated(meta):
                 or meta.get('bot_id') or meta.get('subtype') == 'bot_message')
 
 
-def reply_since(db, job, action, mine=mine_default, own_emails=()):
+def reply_since(db, job, action, mine=mine_default, primary=()):
     """What holds a reply the owner approved, right before it goes: the messages from someone else in its
     conversation synced after its basis (reply_basis), unless the owner wrote there after them. [{'id', 'at', 'mine',
     'from'}], [] when nothing is new or there is nothing to check against."""
@@ -1271,11 +1269,8 @@ def reply_since(db, job, action, mine=mine_default, own_emails=()):
         known = set(json.loads(known[0] or '[]')) if known else set()
     except (TypeError, ValueError):
         known = set()
-    own_emails = {str(e).casefold() for e in own_emails}
-
     def own(r):
-        address = ADDRESS.findall(str(_meta(r['metadata']).get('from') or ''))
-        return mine(dict(r)) or bool(address and address[-1].casefold() in own_emails)
+        return mine(dict(r)) or r['kind'] == 'gmail.message' and mail_senders.owner_sent(_meta(r['metadata']), primary)
 
     after = parse(since)
     news = [r for r in rows if r['id'] not in known and not dict(r).get('history') and parse(r['ingested_at']) > after

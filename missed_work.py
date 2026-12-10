@@ -204,8 +204,10 @@ def thread_of(row, metadata=None):
     return None
 
 
-def mine(row, metadata, own):
-    return bool(metadata.get('from_me')) or (row['kind'] in EMAIL and _address(metadata.get('from')) in own)
+def mine(row, metadata, primary):
+    if row['kind'] in ('gmail.message', 'ms_graph.message', 'outlook.message'):
+        return mail_senders.owner_sent(metadata, primary)
+    return bool(metadata.get('from_me')) or (row['kind'] in EMAIL and _address(metadata.get('from')) in primary)
 
 
 def area_of(account):

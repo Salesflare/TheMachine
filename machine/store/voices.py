@@ -150,7 +150,7 @@ def voice_lines(text, indent='  '):
 
 
 def own_predicate(kind, owner_slack_ids=()):
-    """SQL for "the owner wrote this" on one kind of message, with its parameters (same rule as own_message)."""
+    """SQL for messages the owner sent. Learning requires the provider's Sent label for email, even from a primary address."""
     if kind == 'gmail.message':
         return "EXISTS(SELECT 1 FROM json_each(json_extract(events.metadata,'$.labels')) WHERE value='SENT')", []
     if kind == 'slack.message':

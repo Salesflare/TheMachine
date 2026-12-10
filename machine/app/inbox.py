@@ -38,6 +38,7 @@ import check_now
 import follow_ups
 import graph
 import mail_senders
+import own_addresses
 import shared_graph_private
 import timeutil
 from machine import cards as machine_cards, kinds as kinds_registry, todo_states
@@ -329,6 +330,7 @@ def page(db, accounts, own, slack_ids=(), cursor='', show='all', channel='', are
     before = cursor_of(cursor)
     picked = [a for a in accounts if not area or suggestion_scope([a['id']], accounts) == area]
     kinds = [k for k in KINDS if not channel or channel_of(k) == channel]
+    primary = own_addresses.mail_primaries(accounts)
     intercom_ids = intercom_admin_ids(accounts)  # the owner's own Intercom admin: a conversation they wrote last in is theirs
     if show == 'all':
         may = None
@@ -352,7 +354,7 @@ def page(db, accounts, own, slack_ids=(), cursor='', show='all', channel='', are
             continue
         if before and _shown_before(db, row, meta, before):
             continue
-        mine = owner_wrote(row['kind'], meta, slack_ids, own, intercom_ids)
+        mine = owner_wrote(row['kind'], meta, slack_ids, own, intercom_ids, primary=primary)
         # the thread's own short name: the wide Inbox keeps it marked as its newest message changes
         found = {**outcome(db, row, meta, mine, _thread_ids(db, row, meta), current),
                  'thread': hashlib.sha256(repr(key).encode()).hexdigest()[:12]}

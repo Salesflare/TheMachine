@@ -25,7 +25,7 @@ import json
 import re
 
 from graph import DOMAIN_PREFIXES, DOMAIN_SUFFIXES, folded_words, name_match, name_words, parse_time
-from mail_senders import address_name, addresses, bulk
+from mail_senders import address_name, addresses, bulk, owner_sent
 from whatsapp_images import MARK
 import enrichment
 
@@ -249,7 +249,7 @@ class _Proof:
                                  "FROM events WHERE kind='gmail.message' AND (instr(lower(json_extract(metadata,'$.from')),?) OR "
                                  "instr(lower(json_extract(metadata,'$.to')),?))", (identifier[6:], identifier[6:])):
             sender = {a for _, a in addresses(r[0])[:1]}
-            mine = 'SENT' in str(r[2] or '') or bool(sender & self.keys.owner.emails)
+            mine = owner_sent({'from': r[0], 'labels': json.loads(r[2] or '[]')}, self.keys.owner.mail_primaries)
             if parse_time(r[3]) < before and identifier[6:] in ({a for _, a in addresses(r[1])} if mine else sender):
                 ways.add(mine)
         return len(ways) == 2

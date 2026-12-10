@@ -82,7 +82,7 @@ import routine_changes
 import routine_offers
 import shared_connectors
 import skills
-from sources import CALENDAR_SERVICES, MAIL_SERVICES, short_outage
+from sources import CALENDAR_SERVICES, short_outage
 import still_needed
 from timeutil import local_tz, now
 import task_sync
@@ -535,13 +535,15 @@ class ViewsStore(ConversationStore):
             # a chat sender's own photo beside their name, as the Inbox and their page show it (a group message links its
             # sender alone: message_view.event_people)
             senders = message_view.event_photos(db, [r['id'] for r in rows if r['kind'] in CHAT_KINDS])
-        own |= {str(a.get('email') or '').lower() for a in self.accounts if a.get('service', 'gmail') in MAIL_SERVICES and '@' in str(a.get('email') or '')}
+        primary = own_addresses.mail_primaries(self.accounts)
+        own |= primary
+        intercom_ids = intercom_admin_ids(self.accounts)
         rows.sort(key=lambda r: ids.index(r['id']))
         result = []
         for r in rows:
             m = json.loads(r['metadata'])
             url = m.get('source_url')
-            mine = owner_wrote(r['kind'], m, self.owner_user_ids, own, intercom_admin_ids(self.accounts))
+            mine = owner_wrote(r['kind'], m, self.owner_user_ids, own, intercom_ids, primary=primary)
             if r['kind'] == 'android.notification':
                 m['app_name'] = android_app_shown(m.get('package_name'), m.get('app_name'))  # its app by name, never the package
             # A chat message is said by a person, never by its channel or chat (an unnamed Slack sender stays blank)

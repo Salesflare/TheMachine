@@ -99,6 +99,12 @@ def header_address(value):
     return found[0].lower().removeprefix('mailto:') if found else ''
 
 
+def owner_sent(m, primary=()):
+    """A mailbox's Sent label (also normalized from Outlook and IMAP), or From a primary mailbox address.
+    Send-as aliases and other addresses the owner handles do not establish who sent an incoming message."""
+    return 'SENT' in (m.get('labels') or ()) or bool(primary) and header_address(m.get('from')) in primary
+
+
 def bulk(address):
     return bool(BULK.search(address))
 
@@ -149,7 +155,7 @@ def unsubscribe_like(kind, m, owner=None):
     """Whether a message could be an unsubscribe the owner's mail app sent (list_unsubscribes reads its subject).
     Without owner, only by their mailbox's SENT label."""
     return (kind == 'gmail.message' and not m.get('in-reply-to') and not m.get('cc')
-            and ('SENT' in (m.get('labels') or ()) or owner is not None and any(owner.mine(a) for _, a in addresses(m.get('from'))[:1]))
+            and owner_sent(m, owner.mail_primaries if owner is not None else ())
             and len(addresses(m.get('to'))) == 1)
 
 

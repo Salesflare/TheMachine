@@ -842,7 +842,7 @@ class GraphActionsApp:
                 return None
             m = r['metadata']
             row = {'id': r['id'], 'type': 'event', 'account_id': r['account_id'], 'kind': r['kind'], 'occurred_at': r['occurred_at'], 'title': r['title'][:200],
-                   'source': item['source'], 'source_url': m.get('source_url'), 'probable': item['probable'], **event_glance(r, accounts, owner)}
+                   'source': item['source'], 'source_url': m.get('source_url'), 'probable': item['probable'], **event_glance(r, accounts)}
             if r['kind'] == 'intercom.conversation':
                 row['state'] = 'open' if m.get('open') is True or m.get('state') in ('open', 'snoozed') else 'closed'
                 row['thread'] = None  # one conversation is one row

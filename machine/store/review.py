@@ -24,6 +24,7 @@ import meeting_mail
 import next_actions
 from machine.store.graph_history import live
 from machine.sources.calendar import all_day_span, calendar_owned, calendar_owner_name
+from machine.sources.gmail import MAIL_KINDS
 from machine.sources.slack import slack_named, slack_named_out
 from machine.store import evidence_moments, first_pass, graph_identifiers, message_view, review_catch_up, review_last_look, review_saves, review_split, review_wait, review_whys, todo_likely
 from machine.store.events import RUN_SIGNAL_BUDGET, SET_ASIDE_AFTER
@@ -458,25 +459,28 @@ def service_review_ended(db, analysis):
     return bool(run and run['status'] in REVIEW_TERMINAL and run['finished_at'])
 
 
-def own_message(event, owner_slack_ids=(), own=()):
-    """Whether a collected message is the owner's own: sent email, their Slack user, a from_me chat. What decides
-    anything by itself goes by that alone: the sent label of a mailbox of theirs can't be made up, a From can. What only
-    shows who wrote a message also counts mail from another address of theirs (own: own_addresses), sent elsewhere."""
+def own_message(event, owner_slack_ids=(), primary=()):
+    """Whether a collected message is the owner's own: sent email, their Slack user, a from_me chat.
+    Pass primary mailbox addresses to also recognize primary-address mail sent elsewhere. Omit them when a
+    provider's Sent label is required as proof, since the From header can be made up."""
     m = event['metadata'] if isinstance(event['metadata'], dict) else json.loads(event['metadata'])
-    if event['kind'] == 'gmail.message':
-        return 'SENT' in (m.get('labels') or ()) or bool(own) and _address(m.get('from')) in own
+    if event['kind'] in MAIL_KINDS:
+        return mail_senders.owner_sent(m, primary)
     if event['kind'] == 'slack.message':
         return m.get('user_id') in owner_slack_ids
     return bool(m.get('from_me'))
 
 
-def owner_wrote(kind, meta, owner_slack_ids=(), own=(), intercom_ids=()):
+def owner_wrote(kind, meta, owner_slack_ids=(), own=(), intercom_ids=(), *, primary=()):
     """Whether a screen shows a message as the owner's (an Inbox row's "You:", Follow up instead of Reply in the message
-    viewer and on an Inbox row): own_message, or mail of theirs in any mailbox, sent, a draft or from an address of
-    theirs (own), or an Intercom conversation the owner wrote last in (intercom_ids: intercom_admin_ids). One answer for
-    both, so a row and the message it opens never disagree."""
-    return (own_message({'kind': kind, 'metadata': meta}, owner_slack_ids, own) or bool({'SENT', 'DRAFT'} & set(meta.get('labels') or ()))
-            or meta.get('from_me') is True or bool(own) and _address(meta.get('from')) in own
+    viewer and on an Inbox row): own_message, or an Intercom conversation the owner wrote last in. One answer for
+    both, so a row and the message it opens never disagree. Intercom's admin lookup also uses the owner's addresses
+    (own); only primary mailbox addresses (primary) count as From evidence for mail."""
+    mine = own_message({'kind': kind, 'metadata': meta}, owner_slack_ids, primary)
+    if mine or kind in MAIL_KINDS:
+        return mine
+    return (bool({'SENT', 'DRAFT'} & set(meta.get('labels') or ())) or meta.get('from_me') is True
+            or bool(own) and _address(meta.get('from')) in own
             or kind in message_view.INTERCOM_KINDS and intercom_owner_last(meta, own, intercom_ids))
 
 
@@ -1002,7 +1006,7 @@ class ReviewStore:
         return {str(a.get('email', '')).lower() for a in self.accounts if '@' in str(a.get('email', ''))}
 
     def review_own_addresses(self, db):
-        """The owner's addresses for who wrote to whom (most_promising): the mailboxes', the ones they own
+        """The owner's addresses for recognizing who received a message (most_promising): the mailboxes', the ones they own
         (own_addresses.yours) and each mailbox's verified send-as addresses, fetched with the first import, before the
         rest is detected. Without the aliases, mail to an alias looked like mail they were only copied on (2026-11-04:
         a first look read the owner's sent mail before the people writing to their alias)."""
@@ -1029,11 +1033,11 @@ class ReviewStore:
         if row['kind'] != 'gmail.message':
             return 1 if row['kind'] == 'calendar.event' else 2
         labels = set(m.get('labels') or [])
-        if 'SENT' in labels:
+        if mail_senders.owner_sent(m, own_addresses.mail_primaries(self.accounts)):
             return 3
         sender = _address(m.get('from'))
         to = {x.lower() for x in re.findall(r'[^\s<>"\',;]+@[^\s<>"\',;]+', mail_senders.to_text(m))}
-        if not sender or sender in own or ROBOT_SENDER.match(sender) or labels & AUTOMATED_LABELS:
+        if not sender or ROBOT_SENDER.match(sender) or labels & AUTOMATED_LABELS:
             return 3
         if own and (not own & to or len(to) > 2):
             return 2

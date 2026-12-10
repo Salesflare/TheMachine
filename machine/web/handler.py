@@ -31,6 +31,7 @@ import graph
 import graph_updates
 import locale_prefs
 import login_import
+import own_addresses
 import run_stamp
 from machine.actions import DASHBOARD_ACTIONS, OWNER_ACTIONS, UPLOAD_ACTIONS
 from machine.browser import browser_link, PANE_QUERY
@@ -42,7 +43,7 @@ from machine.faults import fault_frames, fault_message, fault_where, source_url
 from machine import omarchy
 from machine.sources.calendar import calendar_account_owner, company_domains, invite_people, team_people
 from machine.sources.connectors import writable_calendars
-from machine.sources import browser_history, phone_app
+from machine.sources import browser_history, gmail, phone_app
 from machine.store import decision_rows, message_view
 from machine.store.review import own_message
 from machine.store.views import DONE_FIRST
@@ -157,13 +158,15 @@ MAIL_HEAD = re.compile(r'(?:(?:From|To|Cc|Date|Subject): [^\n]*\n)+\s*')
 SLACK_LINK = re.compile(r'<(https?://[^|>]+)(?:\|([^>]+))?>')
 
 
-def event_glance(event, accounts, own=(), chars=240):
-    """An event as a row in the Graph shows it: who wrote it (You for the owner, also from another address of theirs:
-    own) and the start of its text, in one line."""
+def event_glance(event, accounts, chars=240):
+    """An event as a row in the Graph shows it: who wrote it and the start of its text, in one line."""
     m = event.get('metadata') or {}
     account = next((a for a in accounts if a.get('id') == event.get('account_id')), {})
-    mine = bool(m.get('from_me')) or 'SENT' in (m.get('labels') or ()) or own_message(
-        {'kind': event.get('kind'), 'metadata': m}, [account['user_id']] if account.get('user_id') else (), own)
+    kind = event.get('kind')
+    mine = own_message({'kind': kind, 'metadata': m}, [account['user_id']] if account.get('user_id') else (),
+                       own_addresses.mail_primaries(accounts) if kind in gmail.MAIL_KINDS else ())
+    if kind not in gmail.MAIL_KINDS:
+        mine = mine or bool(m.get('from_me')) or 'SENT' in (m.get('labels') or ())
     sender = str(m.get('sender_display') or m.get('from') or '')
     who = 'You' if mine else (email.utils.parseaddr(sender)[0] or sender if '@' in sender else sender)
     text = shown_body(event.get('body'))[0]
@@ -752,7 +755,7 @@ def make_handler(app):
                 rows = sorted(app.store.events([a['id'] for a in app.config['accounts']], event_ids=order),
                               key=lambda r: order.index(r['id']) if r['id'] in order else len(order))
                 found['source'] = [{'id': r['id'], 'account_id': r['account_id'], 'kind': r['kind'], 'occurred_at': r['occurred_at'], 'title': r['title'][:200],
-                                    'source_url': r['metadata'].get('source_url'), **event_glance(r, app.config['accounts'], app.owner_emails())} for r in rows][:3]
+                                    'source_url': r['metadata'].get('source_url'), **event_glance(r, app.config['accounts'])} for r in rows][:3]
                 self.output(200, found)
             except (ValueError, sqlite3.OperationalError):
                 self.output(404, {'error': 'No such promise'})
