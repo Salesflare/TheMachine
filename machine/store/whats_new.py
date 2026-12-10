@@ -47,6 +47,10 @@ ENTRIES = [
     {'id': 'ai-skills', 'date': '2026-12-10', 'weight': 2, 'title': 'Your skills in connected AIs',
      'text': 'Ask a connected AI to list or use your active skills. Apps that support MCP prompts can also show them as slash commands.',
      'action': {'label': 'Open Apps', 'run': 'go-settings-apps'}, 'art': 'learn'},
+    {'id': 'ai-search-by-meaning', 'date': '2026-12-10', 'weight': 2, 'title': 'Connected AIs search by meaning',
+     'text': 'With Messages on, ChatGPT and Claude can find a message even when the search uses different words. '
+             'They can also look up rules and facts by topic.',
+     'action': {'label': 'Open Apps', 'run': 'go-settings-apps'}, 'art': 'mail'},
     {'id': 'browse-in-your-chrome', 'date': '2026-12-09', 'weight': 3, 'title': 'Your Machine browses in your Chrome',
      'text': 'With The Machine for Chrome, your Machine can do a task on a site where you are signed in, in its own tabs. '
              'Stop ends it at once.',

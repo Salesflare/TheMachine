@@ -27,6 +27,7 @@ import sqlite3
 import sys
 import tempfile
 import threading
+from contextlib import closing
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -86,6 +87,19 @@ def with_memory(app):
     """The app with EARLIER as its memory search (the sandbox only: a real install keeps the real one)."""
     app.memory_search = memory_search(now())
     return app
+
+
+def agreement_snapshot(database, folder):
+    """A disposable database for MCP's grant and activity writes. The supplied database stays read-only."""
+    import message_seal
+    source = Path(database).expanduser().absolute()
+    target = Path(folder) / 'events.sqlite'
+    with closing(sqlite3.connect(source.as_uri() + '?mode=ro', uri=True)) as reader, closing(sqlite3.connect(target)) as writer:
+        reader.backup(writer)
+    key = message_seal.key_path(source)
+    if key.is_file():
+        message_seal.key_path(target).symlink_to(key)
+    return target
 
 
 def sandbox(folder):
@@ -159,9 +173,13 @@ class Surfaces:
     """Each question through each surface's own path: what the model (or the owner's screen) gets back."""
 
     def __init__(self, app, assistant, area=None):
-        self.app, self.a = app, assistant
-        self.conn = {'id': 'eval', 'name': 'Eval', 'area': area or 'both', 'messages': True, 'level': 'read'}
+        import ai_access
         import knowledge
+        self.app, self.a = app, assistant
+        with app.store.connect() as db:
+            made = ai_access.new_key(db, 'Knowledge eval', 'read', area or 'both', '1d')
+            ai_access.change(db, made['id'], messages=True)
+        self.mcp_headers = {'Authorization': 'Bearer ' + made['key']}
         self.k = knowledge
         self.caller = knowledge.connection(app.config, area) if area else knowledge.owner()
 
@@ -169,10 +187,18 @@ class Surfaces:
         return [x['id'] for x in self.app.config.get('accounts', [])]
 
     def mcp(self, name, **args):
-        try:
-            return self.app.ai_tool(self.conn, name, args)[0]
-        except ValueError as error:
-            return {'error': str(error)}
+        message = {'jsonrpc': '2.0', 'id': 1, 'method': 'tools/call', 'params': {'name': name, 'arguments': args}}
+        issuer = 'https://machine.example'
+        status, _, data = self.app.ai_mcp(self.mcp_headers, json.dumps(message).encode(), issuer, issuer + '/mcp')
+        if status != 200:
+            raise ValueError('MCP %s failed (HTTP %s)' % (name, status))
+        reply = json.loads(data)
+        if 'error' in reply:
+            raise ValueError('MCP %s: %s' % (name, reply['error']['message']))
+        result = reply.get('result', {})
+        if result.get('isError'):
+            raise ValueError('MCP %s: %s' % (name, result['content'][0]['text']))
+        return result['structuredContent']
 
     def talk(self, name, **args):
         return self.app.talk_machine_tool(name, args)
@@ -418,8 +444,9 @@ def report(results, out=sys.stdout):
 # ------------------------------------------------------------------ a real install, read-only: agreement, counts only
 
 def agreement(app, assistant, sample=40):
-    """On a real install's database copy: for its strongest people, the ones with meetings ahead, merged identities and
+    """On a disposable snapshot: for its strongest people, the ones with meetings ahead, merged identities and
     WhatsApp-only, does every surface agree with the Graph page? {check: [passed, total]} per surface; no names."""
+    import ai_access
     surfaces = Surfaces(app, assistant)
     current = now().isoformat()
     with app.store.connect() as db:
@@ -437,6 +464,8 @@ def agreement(app, assistant, sample=40):
         t[0] += bool(ok)
         t[1] += 1
     groups = (('strongest', rows), ('meetings ahead', ahead), ('merged', merged), ('whatsapp only', whatsapp))
+    # The offline audit can run more calls in a minute than a live connection: two per record, plus each phone lookup.
+    app.ai_limiter = ai_access.Limiter(per_minute=2 * sum(len(people) for _, people in groups) + len(whatsapp))
     for group, people in groups:
         for p in people:
             truth = _page_messages(app, p['id'])
@@ -538,11 +567,12 @@ def main():
     sys.path.insert(0, str(ROOT))
     if args.db:
         config = json.loads(Path(args.config).read_text())
-        config['database'] = args.db
         import assistant
-        uri = sqlite3.connect('file:%s?mode=ro' % args.db, uri=True)
-        uri.close()
-        print_agreement(agreement(app_for(config, assistant), assistant))
+        cache = Path.home() / '.cache'
+        cache.mkdir(exist_ok=True)
+        with tempfile.TemporaryDirectory(prefix='knowledge-eval-', dir=cache) as folder:
+            config['database'] = str(agreement_snapshot(args.db, folder))
+            print_agreement(agreement(app_for(config, assistant), assistant))
         return
     with tempfile.TemporaryDirectory() as folder:
         config, ids = sandbox(folder)

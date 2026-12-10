@@ -269,10 +269,10 @@ TOOLS = {
                                   "can edit, remove or undo it, and The Machine's next rewrite may revise or drop it.", {
         'type': 'object', 'properties': {'id': _NODE, 'text': {'type': 'string', 'description': 'One short line, up to 180 characters'}},
         'required': ['id', 'text']}),
-    'search_messages': ('read', "Search the owner's messages (email, Slack, WhatsApp and other chats) by words, newest first: who, "
-                                "when, the subject and the start of the text. With person: the messages with that person or "
+    'search_messages': ('read', "Search the owner's messages (email, Slack, WhatsApp and other chats) by meaning and keywords when available: "
+                                "who, when, the subject and a snippet. With person: the messages with that person or "
                                 "organization, from every address and number they have, as their Graph page shows them. Read-only.", {
-        'type': 'object', 'properties': {'query': {'type': 'string', 'description': 'Words to find; left out: the newest messages'},
+        'type': 'object', 'properties': {'query': {'type': 'string', 'description': 'A question or words to find; left out: the newest messages'},
                                          'person': {**_NODE, 'description': 'Only messages with this person or organization (an id from search_graph)'},
                                          'channel': {'type': 'string', 'enum': list(CHANNELS)}, 'area': _AREA,
                                          'limit': {'type': 'integer', 'minimum': 1, 'maximum': 20}}}),
@@ -287,7 +287,7 @@ TOOLS = {
     'get_learnings': ('read', "What the owner taught The Machine: their rules for kinds of tasks, general facts about them and "
                               "how they work, and how they write on each channel (their voice). Read it before you draft anything "
                               "for the owner.", {
-        'type': 'object', 'properties': {'query': {'type': 'string', 'description': 'Words to find; left out: all of them, used last first'},
+        'type': 'object', 'properties': {'query': {'type': 'string', 'description': 'A topic or words to find; left out: all of them, used last first'},
                                          'limit': {'type': 'integer', 'minimum': 1, 'maximum': 100}}}),
     'get_brief': ('read', "A short brief from The Machine. Give topic, the owner's request in their words, to get only the "
                           "rules, facts and promises about it, or a line that it has nothing specific. Without topic: who the "
@@ -1432,6 +1432,10 @@ def _ok(ident, result):
 
 def _error(ident, code, message):
     return {'jsonrpc': '2.0', 'id': ident, 'error': {'code': code, 'message': message}}
+
+
+def tool_error(ident, message):
+    return _ok(ident, {'content': [{'type': 'text', 'text': message}], 'isError': True})
 
 
 def flags_on(config):

@@ -17,6 +17,7 @@ import re
 import sqlite3
 
 from machine.store import facts as fact_store
+import embeddings
 import timeutil
 
 FLAG = 'ai_learnings'  # config: get_learnings, get_brief, save_learning and the brief in the server's instructions
@@ -104,17 +105,32 @@ def item(row, mark):
     return out
 
 
-def learnings(db, accounts, want, mark, query=None, limit=LIMIT):
-    """get_learnings' answer: rules, facts and voices, those that hold every word of query when one is given."""
+def rank(rows, query, asked, meaning):
+    """Rank visible rows by words and meaning, keeping literal matches the scorer would miss."""
+    exact = {row['id']: row for row in rows if matches(row['text'], asked)}
+    if not fact_store.terms(query):
+        return list(exact.values())  # numbers or short words alone have no BM25 ranking
+    scores = fact_store.word_scores(rows, query, rows)
+    by_id = {row['id']: row for row in rows}
+    order = lambda scores: sorted((i for i in by_id if i in scores), key=scores.get, reverse=True)
+    semantic = order(meaning)
+    if not semantic or any(not fact_store.terms(word) for word in asked):
+        return [*exact.values(), *(by_id[i] for i in embeddings.fuse((semantic, order(scores)), meaning) if i not in exact)]
+    return [by_id[i] for i in embeddings.fuse((semantic, order(scores)), meaning)]
+
+
+def learnings(db, accounts, want, mark, query=None, limit=LIMIT, *, meaning=None):
+    """get_learnings' answer: rules and facts ranked by relevance when asked, voices as written."""
     asked = words(query)
     rules, facts = rows(db, accounts, want)
-    rules = [r for r in rules if matches(r['text'], asked)]
-    facts = [r for r in facts if matches(r['text'], asked)]
+    if asked:
+        rules, facts = rank(rules, query, asked, meaning or {}), rank(facts, query, asked, meaning or {})
     said = [{'channel': 'Everywhere' if v['channel'] == 'All' else v['channel'], 'text': str(v['text'])[:VOICE_CHARS]}
             for v in voices(db) if matches(v['channel'] + ' ' + v['text'], asked)]
     out = {'rules': [item(r, mark) for r in rules[:limit]], 'facts': [item(r, mark) for r in facts[:limit]], 'voices': said}
     if len(rules) > limit or len(facts) > limit:
-        out['more'] = f'The {limit} used last of each. Give a query or a higher limit (up to {MOST}) for others.'
+        out['more'] = (f'The best {limit} matches of each. Narrow the query or give a higher limit (up to {MOST}) for others.' if asked
+                       else f'The {limit} used last of each. Give a query or a higher limit (up to {MOST}) for others.')
     out['total'] = {'rules': len(rules), 'facts': len(facts)}
     return out
 
