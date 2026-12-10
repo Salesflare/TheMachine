@@ -31,6 +31,9 @@ def readable(items):
 class ConversationApp:
     ACTIONS = {}
 
+    def messages_after(self, event, after):
+        return readable(self.store.messages_after(event, after))
+
     def message_context(self, suggestion_id, before=None, event=None, also=()):
         """The to-do's source message (or `event`, one opened by itself) with what was said around it
         (Store.message_context), or None. An email thread

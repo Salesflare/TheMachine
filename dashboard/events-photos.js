@@ -8,7 +8,6 @@ document.head.append(Object.assign(document.createElement('style'),{id:'wa-photo
 .wa-photo{display:block;padding:0;border:1px solid var(--border);border-radius:10px;background:var(--sunken);overflow:hidden;cursor:zoom-in;width:112px;height:112px;min-height:0;line-height:0}
 .wa-photo img{width:100%;height:100%;object-fit:cover;display:block}
 .wa-photo:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
-.convo-say .wa-photos{margin:6px 0 2px}.convo-say .wa-photo{width:180px;height:auto;max-height:240px}.convo-say .wa-photo img{height:auto;max-height:240px}
 .wa-reads{display:grid;gap:6px;margin:8px 0}.wa-read{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:.85rem;color:var(--muted);cursor:pointer}
 .wa-read small{display:block;font-size:var(--fs-xs,.78rem);color:var(--muted);opacity:.85}.wa-read .lookup-switch{min-height:0;box-shadow:inset 0 0 0 1px var(--border)}.wa-read .lookup-switch[aria-checked=true]{background:var(--mint)}
 #wa-photo-view{border:0;padding:0;background:transparent;width:fit-content;max-width:min(94vw,1100px);max-height:92vh;overflow:visible}
@@ -25,7 +24,7 @@ document.head.append(Object.assign(document.createElement('style'),{id:'wa-photo
 const PHOTO_DATA=/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/;
 // Images the owner added (chat_files.py: New to-do, a share, the chat) show the same way: a thumbnail, tap for full size.
 const photoSrc=p=>PHOTO_DATA.test(p?.src||'')?p.src:/^wp_[0-9a-f]{20}$/.test(p?.id||'')?'api/whatsapp-photo?id='+p.id:/^cf_[0-9a-f]{20}$/.test(p?.id||'')?'api/chat-file?id='+p.id:'';
-const photoThumb=p=>{const u=photoSrc(p);return u?html`<button type="button" class="wa-photo" data-photo="${u}" data-alt="${p.alt||''}" aria-label="${t('Open the photo')}"><img src="${u}" alt="${p.alt||t('Photo')}" loading="lazy" decoding="async"></button>`:''};
+const photoThumb=p=>{const u=photoSrc(p),w=+p?.width,h=+p?.height;return u?html`<button type="button" class="wa-photo" data-photo="${u}" data-alt="${p.alt||''}" aria-label="${t('Open the photo')}"><img src="${u}" alt="${p.alt||t('Photo')}" loading="lazy" decoding="async"${w>0&&h>0?html` width="${w}" height="${h}"`:''}></button>`:''};
 const photoThumbs=(list,most=4)=>(list||[]).some(photoSrc)?html`<div class="wa-photos">${list.slice(0,most).map(photoThumb)}</div>`:'';
 // A file's name as the owner reads it, for every file they added: its own name, unless a camera, phone or screenshot
 // tool made one up (PXL_20261112_175613197.jpg, IMG_0042.jpg, Screenshot 2026-11-12 at 18.56.13.png, a pasted image):

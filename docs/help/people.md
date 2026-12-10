@@ -58,6 +58,8 @@ In the Inbox, click or tap a row, or press Enter on it, to open it the same way.
 
 A chat looks like a chat app. At the top are the person's photo or initials with the app's icon, their name, and the app under it. The conversation fills the screen, newest at the bottom; scroll up for older messages. Type in the field at the bottom. Press Enter or the round send button to send, or Shift+Enter for a new line. On a phone, Enter adds a new line, and the keyboard opens only when you tap the field.
 
+Chats stay at the newest message as photos load. If you're reading older messages when something arrives, select **New messages** to jump to the bottom.
+
 On a phone, a message opens as its own screen. Tap the back arrow at the top left, or use your phone's Back, to return to the list where you left it.
 
 An email reply looks like Gmail's. Press **Reply**, **Reply all** or **Forward** to write, with the cursor in your text. The icon before the names switches between the three. Pick **From** when you have more than one address. The arrow next to **To** shows Bcc and the subject. Tap a name for its address, or its × to remove it. Your signature and the quoted email, behind **•••**, go below your text.

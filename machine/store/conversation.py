@@ -133,6 +133,18 @@ def conversation_ids(db, anchor, side, cursor=None):
     return rows
 
 
+def context_cursor(db, anchor, event_id, start=None):
+    """Only a message in the same conversation can be used as a paging cursor."""
+    cursor = db.execute('SELECT id,account_id,kind,occurred_at,metadata FROM events WHERE id=? AND deleted=0', (int(event_id),)).fetchone()
+    key = CONTEXT_KEYS[anchor['kind']]
+    if not cursor or cursor['account_id'] != anchor['account_id'] or cursor['kind'] not in (anchor['kind'], COMPANION.get(anchor['kind'])) \
+            or _meta(cursor).get(key) != _meta(anchor).get(key) \
+            or anchor['kind'] == 'slack.message' and cursor['id'] != anchor['id'] and not slack_member(_meta(anchor), _meta(cursor)) \
+            and not (start and slack_member(_meta(start), _meta(cursor))):
+        raise OwnerError('Original not available')
+    return cursor
+
+
 class ConversationStore:
     """Store methods for a source message's conversation."""
 
@@ -141,6 +153,16 @@ class ConversationStore:
 
     def conversation_ids(self, db, anchor, side, cursor=None):
         return conversation_ids(db, anchor, side, cursor)
+
+    def messages_after(self, event, after):
+        """A page of newly collected messages in a dashboard conversation, oldest first."""
+        with self.connect() as db:
+            anchor = event_anchor(db, [int(event)])
+            if not anchor:
+                return []
+            cursor = context_cursor(db, anchor, after)
+            rows = self.conversation_ids(db, anchor, 'after', cursor)[:AFTER_MAX]
+        return self.event_views([r['id'] for r in rows]) if rows else []
 
     def message_context(self, suggestion_id, before=None, event=None, also=()):
         """{'event_id', 'before', 'after', 'earlier'} for a to-do's source message, or for `event`, a message opened by
@@ -164,14 +186,7 @@ class ConversationStore:
             also = {int(i) for i in also} - {anchor['id']}
             start = thread_start(anchor, older)
             if before is not None:
-                cursor = db.execute('SELECT id,account_id,kind,occurred_at,metadata FROM events WHERE id=? AND deleted=0', (int(before),)).fetchone()
-                key = CONTEXT_KEYS[anchor['kind']]
-                # Only a message of this same conversation pages it: never a way to read another chat
-                if not cursor or cursor['account_id'] != anchor['account_id'] or cursor['kind'] not in (anchor['kind'], COMPANION.get(anchor['kind'])) \
-                        or _meta(cursor).get(key) != _meta(anchor).get(key) \
-                        or anchor['kind'] == 'slack.message' and cursor['id'] != anchor['id'] and not slack_member(_meta(anchor), _meta(cursor)) \
-                        and not (start and slack_member(_meta(start), _meta(cursor))):
-                    raise OwnerError('Original not available')  # only a message of this same conversation pages it
+                cursor = context_cursor(db, anchor, before, start)
                 thread = set()
                 if start and (cursor['id'] == start['id'] or not thread_reply(cursor)):  # past the thread: the channel before it
                     rows = self.conversation_ids(db, start, 'before', cursor)

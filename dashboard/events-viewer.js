@@ -9,12 +9,6 @@
  new MutationObserver(()=>d.open&&draw()).observe(d,{attributes:true,attributeFilter:['open']});
  new MutationObserver(()=>d.open&&shown[0]?.isConnected&&draw()).observe(open,{attributes:true,attributeFilter:['href','hidden']})}
 // The message viewer.
-// A chat opens on its newest message, as a chat app does: the end of its conversation at the bottom, just above Reply, also
-// an Intercom conversation, opened as a whole with no one message marked. One opened from a timeline that's further
-// up stays in the middle, as emailOpen puts it (events-email-frame.js).
 // Scrolled up to the top, it loads the older messages, as Show earlier does (showEarlier keeps what was in view).
-{const d=$('#email-dialog'),c=$('#email-content'),top=()=>d.querySelector('.snooze-heading').getBoundingClientRect().bottom;
- new MutationObserver(()=>{const main=[...c.querySelectorAll('.convo-main,.convo-from')].at(-1),thread=main?.closest('.convo')||c.querySelector('.convo');if(!thread)return;
-  const bar=c.querySelector('.ed-actions');d.scrollTop+=thread.getBoundingClientRect().bottom-(bar||d).getBoundingClientRect()[bar?'top':'bottom'];
-  if(main?.getBoundingClientRect().bottom<top()+40)main.scrollIntoView({block:'center'})}).observe(c,{childList:true});
+{const d=$('#email-dialog'),c=$('#email-content');
  let was=0;d.addEventListener('scroll',()=>{const up=d.scrollTop<was;was=d.scrollTop;if(up&&was<60)c.querySelector('.convo [data-convo-earlier]:not(:disabled)')?.click()},{passive:true})}

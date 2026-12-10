@@ -121,8 +121,8 @@ const linkSite=u=>{try{return new URL(u).hostname.replace(/^www\./,'')}catch{ret
 const linkWhere=u=>{try{const x=new URL(u),s=linkSite(u)+x.pathname.replace(/\/+$/,'');return s.length>44?s.slice(0,43)+'…':s}catch{return u}};
 const linkCard=u=>{const name=linkName(u);return html`<a class="convo-link" href="${u}" target="_blank" rel="noreferrer" title="${u}">${name?html`<span class="convo-link-name">${name}</span>`:''}<span class="convo-link-site"><i class="via-ico via-link" aria-hidden="true"></i><span>${name?linkSite(u):linkWhere(u)}</span></span></a>`};
 // A day line as people say it: Today, Yesterday, else the date
-const convoDay=at=>{const d=new Date(at),n=Math.round((new Date().setHours(0,0,0,0)-new Date(at).setHours(0,0,0,0))/864e5);
- return n===0?t('Today'):n===1?t('Yesterday'):localeDate(d,DL,{weekday:'long',day:'numeric',month:'long',...(d.getFullYear()!==new Date().getFullYear()?{year:'numeric'}:{})})};
+const convoDay=at=>{const d=new Date(at),n=Math.round((new Date().setHours(0,0,0,0)-d.setHours(0,0,0,0))/864e5);
+ return!n?t('Today'):n===1?t('Yesterday'):localeDate(d,DL,{weekday:'long',day:'numeric',month:'long',...(d.getFullYear()!==new Date().getFullYear()?{year:'numeric'}:{})})};
 // A reaction whose message isn't shown: one short line, never the whole message again
 const rxLine=o=>{const r=o.react,w=sender(o.from);return html`<p class="convo-day"><span translate="no">${r.said?t('{} reacted {} to: {}',w,r.emoji,r.said):t('{} reacted {}',w,r.emoji)}</span></p>`};
 // A reaction is a badge on its message, or one short line (reactsIn, events-reactions.js)
@@ -153,7 +153,7 @@ const app=THREAD_APP(first.kind)||first.app||src,title=titled?app:head?chatTitle
 const url=[first,...[...items].reverse()].find(o=>o?.url&&safeURL(o.url))?.url;
 return html`<div class="convo${im?' convo-im':''}">${title?html`<p class="convo-chat">${viaIco(THREAD_VIA[first.kind],true)}<span translate="no">${title}</span>${im&&app&&!sameText(app,title)?html`<span class="convo-app">${app}</span>`:''}${first.via?html`<span class="msg-via">${t('via {}',first.via)}</span>`:''}</p>`:''}${earlier?earlierButton():''}${days.map(d=>html`<p class="convo-day"><span>${d.day}</span></p>${d.turns.map(x=>x.line||(x.thread?html`<p class="convo-day convo-thread"><span>${t('In thread')}</span></p>`:html`<div class="convo-turn${x.me?' me':''}">${x.meta}${x.says}</div>`))}`)}${url?html`<a class="convo-source read-original ${openVia(first)}" href="${url}" target="_blank" rel="noreferrer">${app?t('Open in {} ↗',app):t('Open original')}</a>`:''}</div>`}
 // A to-do's chat sources by conversation: the to-do's own conversation first, each one thread.
-function chatThreads(list){const by=new Map();for(const o of list.filter(isChat)){const k=o.kind+'\u0000'+o.chat;if(!by.has(k))by.set(k,[]);by.get(k).push(o)}return [...by.values()]}
+function chatThreads(list){const by=new Map();for(const o of list)if(isChat(o)){const k=o.kind+'\u0000'+o.chat;(by.get(k)||by.set(k,[]).get(k)).push(o)}return[...by.values()]}
 // A to-do's source opens with what was said around it (api/originals' around, machine/store/conversation.py): the
 // messages before it and the replies after it, the source tinted and in view, and a quiet Show earlier for older ones.
 const earlierButton=()=>html`<button type="button" class="link convo-earlier" data-convo-earlier>${t('Show earlier')}</button>`;
@@ -165,7 +165,7 @@ async function showEarlier(id,button,ev){const c=around.get(id),from=c?.before.f
  button.disabled=true;let r;try{r=(await request(`api/originals?${ev.todo?'id='+encodeURIComponent(id):'event='+c.event_id}&before=${encodeURIComponent(from)}`)).around}catch(e){button.disabled=false;errCaught(e);toast(e.message,true);return}
  // what was in view stays in view
  const dialog=$('#email-dialog'),fromEnd=dialog.scrollHeight-dialog.scrollTop;
- const seen=new Set(c.before.map(o=>o.event_id).filter(v=>v!=null)),live=new Set(c.before.filter(o=>o.event_id==null).map(o=>o.occurred_at+o.from));
+ const seen=new Set(c.before.map(o=>o.event_id)),live=new Set(c.before.filter(o=>o.event_id==null).map(o=>o.occurred_at+o.from));
  c.before=[...(r?.before||[]).filter(o=>o.event_id==null?!live.has(o.occurred_at+o.from):!seen.has(o.event_id)),...c.before];c.earlier=!!r?.earlier;
  await emailOpen(id,{keep:true,ev});dialog.scrollTop=dialog.scrollHeight-fromEnd}
 // a folded email's first words, on one line

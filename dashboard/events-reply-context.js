@@ -5,24 +5,22 @@
 // gives way as a phone's keyboard opens (events-reply-context.css). An email's thread sits under the box as its quoted
 // history, one page with it, and scrolling down reads older ones (replyBox's mailQuote, events-reply-box.js).
 async function replyContext(id){const key='event='+id,d=$('#send-dialog');let list;
- try{[list]=await Promise.all([lazyPart('emailframe').then(()=>originals.get(key)||eventsFor(key,{ids:[id]})),lazyPart('msgview'),lazyPart('mailtext'),lazyPart('replybox'),lazyPart('rx'),lazyPart('msgcall')])}catch(e){errCaught(e);return}
+ try{[list]=await Promise.all([lazyPart('emailframe').then(()=>originals.get(key)||eventsFor(key,{ids:[id]})),lazyPart('msgview'),lazyPart('mailtext'),lazyPart('replybox'),lazyPart('rx'),lazyPart('msgcall'),lazyPart('threadend')])}catch(e){errCaught(e);return}
  if(!d.open||sendDraft?.event!==id||!list[0]||$('#send-ctx'))return;
- const [first]=list,chat=isChat(first),td=$('#send-dialog').todo,box=make('div',{id:'send-ctx',class:'send-ctx'}),sc=chat?box:$('#send-editor');let more,busy;
- const draw=()=>{const near=nearOf(key,list),all=[...near.before,first,...near.after].sort((a,b)=>Date.parse(a.occurred_at)-Date.parse(b.occurred_at));more=near.earlier;
-  box.mails=all;setHTML(box,chat?chatThreadHTML(all.filter(isChat),{main:td?.ids||[first.event_id],quiet:!td,head:false}):mailQuote([...all].reverse()))};
+ const [first]=list,chat=isChat(first),td=$('#send-dialog').todo,box=make('div',{id:'send-ctx',class:'send-ctx'}),sc=chat?box:$('#send-editor'),content=chat?box.appendChild(make('div')):box,added=[];let more,busy;
+ const draw=()=>{const near=nearOf(key,list),all=[...near.before,first,...near.after,...added].sort((a,b)=>Date.parse(a.occurred_at)-Date.parse(b.occurred_at));more=near.earlier;
+  box.mails=all;setHTML(content,chat?chatThreadHTML(all.filter(isChat),{main:td?.ids||[first.event_id],quiet:!td,head:false}):mailQuote([...all].reverse()))};
  // older ones, near the far end or while there is nothing to scroll yet; what was in view stays in view
  const older=async()=>{const c=around.get(key),from=c?.before.find(o=>o.event_id!=null)?.event_id??c?.event_id;
   if(!more||busy||from==null||!box.offsetParent||(chat?sc.scrollTop:sc.scrollHeight-sc.scrollTop-sc.clientHeight)>80&&sc.scrollHeight>sc.clientHeight)return;busy=true;
   try{const r=(await request(`api/originals?${key}&before=${encodeURIComponent(from)}`)).around,seen=new Set(c.before.map(o=>o.event_id));
    c.before=[...(r?.before||[]).filter(o=>o.event_id==null||!seen.has(o.event_id)),...c.before];c.earlier=Boolean(r?.earlier);
    const h=sc.scrollHeight;draw();if(chat)sc.scrollTop+=sc.scrollHeight-h}catch(e){errCaught(e);more=false}busy=false;older()};
- // a chat's newest in view, also once the keyboard shrinks it; opened from a to-do, its first message there in the middle
- const end=()=>{const m=box.querySelector('.convo-main'),r=m?.getBoundingClientRect();if(chat)box.scrollTop=m?box.scrollTop+r.top-box.getBoundingClientRect().top-(box.clientHeight-r.height)/2:box.scrollHeight},seen=new ResizeObserver(end);
  // a chat's box: a line, growing as it's typed in (an email's page grows by itself)
  const text=$('#send-body'),grow=()=>{text.style.height='auto';text.style.height=Math.min(text.scrollHeight+2,Math.round(innerHeight*.4))+'px'};
  draw();sc.addEventListener('scroll',older);if(chat)$('#send-editor').before(box);else $('#send-rich').after(box);sendDraft.key=chat?`reply|${first.kind}|${first.chat}`:key;replyBox(d,chat,box);
- text.rows=1;text.addEventListener('input',grow);grow();end();seen.observe(box);older();
- d.addEventListener('close',()=>{seen.disconnect();sc.removeEventListener('scroll',older);box.remove();text.removeEventListener('input',grow);text.style.height='';text.removeAttribute('rows')},{once:true})}
+ text.rows=1;text.addEventListener('input',grow);grow();if(chat)followReply(d,box,content,id,rows=>{added.push(...rows);box.mails.push(...rows);appendChat(content.firstElementChild,rows)},td);older();
+ d.addEventListener('close',()=>{sc.removeEventListener('scroll',older);box.remove();text.removeEventListener('input',grow);text.style.height='';text.removeAttribute('rows')},{once:true})}
 // The window couldn't open (the message can't be answered, the Machine didn't answer): it opens with only why, over
 // whatever is open (the message viewer), where a toast would sit behind it unseen
 function replyFail(why){const d=$('#send-dialog');if(d.open)d.close();

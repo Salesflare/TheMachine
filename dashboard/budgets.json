@@ -58,6 +58,7 @@
     "reorder": 1500,
     "replywin": 1400,
     "replyctx": 2090,
+    "threadend": 1900,
     "replybox": 2550,
     "replymore": 706,
     "replymail": 300,
