@@ -670,6 +670,7 @@
  "Ask for a window of at most 43 days": "Запросить период не более 43 дней",
  "Ask for an intro": "Попросить представить",
  "Ask for changes": "Попросить изменить",
+ "Ask for changes and move on": "Попросить изменить и продолжить",
  "Ask for changes…": "Попросить изменить…",
  "Ask from search is only in your own dashboard.": "Задать вопрос из поиска можно только на своей панели управления.",
  "Ask how anything in The Machine works. Answers come from the help pages, with links.": "Спросите, как работает что угодно в The Machine. Ответы взяты из справки и содержат ссылки.",
@@ -2722,6 +2723,7 @@
  "In ChatGPT: Skills, Installed, a skill’s ⋯ menu, Download. Upload the .zip here.": "В ChatGPT: Навыки, Установленные, меню ⋯ у навыка, Скачать. Загрузите сюда файл .zip.",
  "In Claude, add it under Customize, Skills.": "В Claude добавьте его в разделе «Настроить» → «Навыки».",
  "In Claude: Customize, Skills, open your skill and download it as a .skill file. Upload it here.": "В Claude: Настроить, Навыки, откройте навык и скачайте его в виде файла .skill. Загрузите его сюда.",
+ "In Go through, press C to ask for changes. The to-do shows it is being rewritten, and you can go on; the new draft comes back, marked.": "В режиме разбора нажмите C, чтобы попросить изменить задачу. У задачи появится статус «Переписывается», и вы сможете продолжить. Новый черновик вернётся с отметкой.",
  "In Granola: Settings, Connectors, API keys. Needs a Business or Enterprise plan. Only reads.": "В Granola: Настройки → Connectors → API keys. Нужен тариф Business или Enterprise. Только чтение.",
  "In Intercom's Developer Hub, open your app, then Authentication, and copy its access token.": "В Developer Hub Intercom откройте приложение, затем Authentication и скопируйте токен доступа.",
  "In LeadDelta: Integrations, API Key, Generate API Key. Needs a paid LeadDelta plan. Only reads.": "В LeadDelta: Integrations, API Key, Generate API Key. Нужен платный тариф LeadDelta. Доступ только на чтение.",
@@ -3698,6 +3700,7 @@
  "New doc": "Новый документ",
  "New doc in {}": "Новый документ в {}",
  "New doc: {}": "Новый документ: {}",
+ "New draft": "Новый черновик",
  "New email": "Новое письмо",
  "New event": "Новое событие",
  "New field for {}": "Новое поле для {}",
@@ -6674,6 +6677,7 @@
  "Telegram {}": "Telegram {}",
  "Telegram, Slack and other source tokens": "Токены Telegram, Slack и других источников",
  "Tell me how to do it instead": "Вместо этого расскажите, как это сделать",
+ "Tell me what to change": "Расскажите, что изменить",
  "Tell me what to change (Ctrl+Enter saves)": "Скажите, что изменить (Ctrl+Enter для сохранения)",
  "Tell me what to change first.": "Сначала скажите, что изменить.",
  "Tell me what to change in the draft, and I redo it": "Скажите, что изменить в черновике, и я переделаю его",
@@ -9649,6 +9653,12 @@
   "many": "Ещё {} готовы к вашему подтверждению.",
   "one": "Ещё {} готово к вашему подтверждению.",
   "other": "Ещё {} готовы к вашему подтверждению."
+ },
+ "{} more to-dos are still being prepared.": {
+  "few": "Готовятся ещё {} задачи.",
+  "many": "Готовятся ещё {} задач.",
+  "one": "Готовится ещё {} задача.",
+  "other": "Готовится ещё {} задачи."
  },
  "{} more waiting.": {
   "few": "Ещё {} ожидают.",

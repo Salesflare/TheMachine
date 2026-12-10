@@ -646,6 +646,7 @@
  "Ask for a window of at most 43 days": "Vraag een periode van hoogstens 43 dagen",
  "Ask for an intro": "Om een intro vragen",
  "Ask for changes": "Wijzigingen vragen",
+ "Ask for changes and move on": "Wijzigingen vragen en doorgaan",
  "Ask for changes…": "Wijzigingen vragen…",
  "Ask from search is only in your own dashboard.": "Vragen vanuit zoeken kan alleen in je eigen dashboard.",
  "Ask how anything in The Machine works. Answers come from the help pages, with links.": "Vraag hoe iets in The Machine werkt. Antwoorden komen uit de helppagina's, met links.",
@@ -2636,6 +2637,7 @@
  "In ChatGPT: Skills, Installed, a skill’s ⋯ menu, Download. Upload the .zip here.": "In ChatGPT: Skills, Installed, ⋯-menu van een skill, Download. Upload de .zip hier.",
  "In Claude, add it under Customize, Skills.": "Voeg het in Claude toe onder Aanpassen, Skills.",
  "In Claude: Customize, Skills, open your skill and download it as a .skill file. Upload it here.": "In Claude: Customize, Skills, open je skill en download hem als .skill-bestand. Upload hem hier.",
+ "In Go through, press C to ask for changes. The to-do shows it is being rewritten, and you can go on; the new draft comes back, marked.": "Druk tijdens het doornemen op C om wijzigingen te vragen. Bij de to-do staat dat hij wordt herschreven, en je kunt doorgaan. Het nieuwe concept komt gemarkeerd terug.",
  "In Granola: Settings, Connectors, API keys. Needs a Business or Enterprise plan. Only reads.": "In Granola: Instellingen, Verbindingen, API-sleutels. Vereist een Business- of Enterprise-abonnement. Alleen-lezen.",
  "In Intercom's Developer Hub, open your app, then Authentication, and copy its access token.": "Open in de Developer Hub van Intercom je app, dan Authentication, en kopieer het toegangstoken.",
  "In LeadDelta: Integrations, API Key, Generate API Key. Needs a paid LeadDelta plan. Only reads.": "In LeadDelta: Integraties, API-sleutel, API-sleutel genereren. Hiervoor heb je een betaald LeadDelta-abonnement nodig. De koppeling heeft alleen leestoegang.",
@@ -3592,6 +3594,7 @@
  "New doc": "Nieuw document",
  "New doc in {}": "Nieuw document in {}",
  "New doc: {}": "Nieuw document: {}",
+ "New draft": "Nieuw concept",
  "New email": "Nieuwe e-mail",
  "New event": "Nieuwe afspraak",
  "New field for {}": "Nieuw veld voor {}",
@@ -6500,6 +6503,7 @@
  "Telegram {}": "Telegram {}",
  "Telegram, Slack and other source tokens": "Tokens van Telegram, Slack en andere bronnen",
  "Tell me how to do it instead": "Zeg hoe ik het anders moet doen",
+ "Tell me what to change": "Vertel me wat ik moet wijzigen",
  "Tell me what to change (Ctrl+Enter saves)": "Zeg wat ik moet aanpassen (Ctrl+Enter bewaart)",
  "Tell me what to change first.": "Zeg me eerst wat er moet veranderen.",
  "Tell me what to change in the draft, and I redo it": "Zeg wat er in het concept moet veranderen, dan doe ik het opnieuw",
@@ -9331,6 +9335,10 @@
  "{} more ready for your OK.": {
   "one": "Nog {} klaargezet voor je akkoord.",
   "other": "Nog {} klaargezet voor je akkoord."
+ },
+ "{} more to-dos are still being prepared.": {
+  "one": "Er wordt nog {} extra to-do voorbereid.",
+  "other": "Er worden nog {} extra to-do's voorbereid."
  },
  "{} more waiting.": {
   "one": "Nog {} in de wachtrij.",

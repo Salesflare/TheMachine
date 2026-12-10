@@ -646,6 +646,7 @@
  "Ask for a window of at most 43 days": "Frag nach einem Zeitraum von höchstens 43 Tagen",
  "Ask for an intro": "Um eine Vorstellung bitten",
  "Ask for changes": "Änderungen anfragen",
+ "Ask for changes and move on": "Änderungen anfragen und weitermachen",
  "Ask for changes…": "Änderungen anfragen…",
  "Ask from search is only in your own dashboard.": "Fragen aus der Suche gibt es nur in deinem eigenen Dashboard.",
  "Ask how anything in The Machine works. Answers come from the help pages, with links.": "Frag, wie etwas in The Machine funktioniert. Antworten kommen aus den Hilfeseiten, mit Links.",
@@ -2636,6 +2637,7 @@
  "In ChatGPT: Skills, Installed, a skill’s ⋯ menu, Download. Upload the .zip here.": "In ChatGPT: Skills, Installiert, das ⋯-Menü eines Skills, Herunterladen. Lade die .zip hier hoch.",
  "In Claude, add it under Customize, Skills.": "Füge den Skill in Claude unter „Anpassen“ > „Skills“ hinzu.",
  "In Claude: Customize, Skills, open your skill and download it as a .skill file. Upload it here.": "In Claude: Anpassen, Skills, öffne deinen Skill und lade ihn als .skill-Datei herunter. Lade sie hier hoch.",
+ "In Go through, press C to ask for changes. The to-do shows it is being rewritten, and you can go on; the new draft comes back, marked.": "Drück in „Go through“ auf C, um Änderungen anzufragen. Bei der Aufgabe wird angezeigt, dass sie neu geschrieben wird, und du kannst weitermachen. Der neue Entwurf kommt markiert zurück.",
  "In Granola: Settings, Connectors, API keys. Needs a Business or Enterprise plan. Only reads.": "In Granola: Einstellungen, Konnektoren, API-Schlüssel. Dafür brauchst du einen Business- oder Enterprise-Plan. Es werden nur Daten gelesen.",
  "In Intercom's Developer Hub, open your app, then Authentication, and copy its access token.": "Öffne im Developer Hub von Intercom deine App, dann Authentication, und kopiere ihr Zugriffstoken.",
  "In LeadDelta: Integrations, API Key, Generate API Key. Needs a paid LeadDelta plan. Only reads.": "In LeadDelta: Integrationen, API-Schlüssel, API-Schlüssel generieren. Dafür brauchst du einen kostenpflichtigen LeadDelta-Tarif. Es werden nur Daten gelesen.",
@@ -3592,6 +3594,7 @@
  "New doc": "Neues Dokument",
  "New doc in {}": "Neues Dokument in {}",
  "New doc: {}": "Neues Dokument: {}",
+ "New draft": "Neuer Entwurf",
  "New email": "Neue E-Mail",
  "New event": "Neuer Termin",
  "New field for {}": "Neues Feld für {}",
@@ -6500,6 +6503,7 @@
  "Telegram {}": "Telegram {}",
  "Telegram, Slack and other source tokens": "Tokens von Telegram, Slack und anderen Quellen",
  "Tell me how to do it instead": "Sag mir, wie ich es stattdessen machen soll",
+ "Tell me what to change": "Sag mir, was ich ändern soll",
  "Tell me what to change (Ctrl+Enter saves)": "Sag mir, was ich ändern soll (Ctrl+Enter speichert)",
  "Tell me what to change first.": "Sag mir zuerst, was ich ändern soll.",
  "Tell me what to change in the draft, and I redo it": "Sag mir, was ich am Entwurf ändern soll, und ich mache ihn neu",
@@ -9331,6 +9335,10 @@
  "{} more ready for your OK.": {
   "one": "{} weitere wartet auf dein OK.",
   "other": "{} weitere warten auf dein OK."
+ },
+ "{} more to-dos are still being prepared.": {
+  "one": "{} weitere Aufgabe wird noch vorbereitet.",
+  "other": "{} weitere Aufgaben werden noch vorbereitet."
  },
  "{} more waiting.": {
   "one": "Noch {} wartet.",

@@ -634,6 +634,7 @@
  "Ask for a window of at most 43 days": "期間は最大43日間で指定してください",
  "Ask for an intro": "紹介を頼む",
  "Ask for changes": "修正を依頼",
+ "Ask for changes and move on": "修正を依頼して次へ進む",
  "Ask for changes…": "修正を依頼…",
  "Ask from search is only in your own dashboard.": "検索からの質問は、自分のダッシュボードでのみ利用できます。",
  "Ask how anything in The Machine works. Answers come from the help pages, with links.": "The Machineの使い方なら何でも質問できます。回答はヘルプページをもとに、リンク付きで表示されます。",
@@ -2593,6 +2594,7 @@
  "In ChatGPT: Skills, Installed, a skill’s ⋯ menu, Download. Upload the .zip here.": "ChatGPTで「スキル」から「インストール済み」を開き、スキルの⋯メニューで「ダウンロード」を選びます。.zipをここにアップロードしてください。",
  "In Claude, add it under Customize, Skills.": "Claudeで、「カスタマイズ」>「スキル」に追加してください。",
  "In Claude: Customize, Skills, open your skill and download it as a .skill file. Upload it here.": "Claudeで「カスタマイズ」から「スキル」を開き、スキルを選んで.skillファイルとしてダウンロードします。ここにアップロードしてください。",
+ "In Go through, press C to ask for changes. The to-do shows it is being rewritten, and you can go on; the new draft comes back, marked.": "「確認する」画面でCキーを押すと、修正を依頼できます。ToDoには書き直し中と表示され、そのまま先に進めます。新しい下書きにはマークが付いて戻ってきます。",
  "In Granola: Settings, Connectors, API keys. Needs a Business or Enterprise plan. Only reads.": "Granolaで「設定」から「コネクタ」、「APIキー」の順に開きます。BusinessまたはEnterpriseプランが必要です。読み取り専用です。",
  "In Intercom's Developer Hub, open your app, then Authentication, and copy its access token.": "IntercomのDeveloper Hubでアプリを開き、「Authentication」に進んでアクセストークンをコピーします。",
  "In LeadDelta: Integrations, API Key, Generate API Key. Needs a paid LeadDelta plan. Only reads.": "LeadDeltaで「連携」>「APIキー」>「APIキーを生成」を選択してください。有料プランが必要です。読み取り専用です。",
@@ -3539,6 +3541,7 @@
  "New doc": "新しいドキュメント",
  "New doc in {}": "{}に新しいドキュメント",
  "New doc: {}": "新しいドキュメント：{}",
+ "New draft": "新しい下書き",
  "New email": "新着メール",
  "New event": "新しい予定",
  "New field for {}": "{}の新しいフィールド",
@@ -6413,6 +6416,7 @@
  "Telegram {}": "Telegram {}",
  "Telegram, Slack and other source tokens": "Telegram、Slackなどの連携元トークン",
  "Tell me how to do it instead": "代わりに、やり方を教えてください",
+ "Tell me what to change": "変更点を教えてください",
  "Tell me what to change (Ctrl+Enter saves)": "変更内容を教えてください（Ctrl+Enterで保存）",
  "Tell me what to change first.": "まず、変更内容を教えてください。",
  "Tell me what to change in the draft, and I redo it": "下書きの変更内容を教えてください。修正します",
@@ -9172,6 +9176,9 @@
  "{} more like this {}. Always shares {} too.": "{}件の{}に似たもの。{}も必ず共有します。",
  "{} more ready for your OK.": {
   "other": "承認待ちがあと{}件あります。"
+ },
+ "{} more to-dos are still being prepared.": {
+  "other": "ほかに{}件のToDoを準備中です。"
  },
  "{} more waiting.": {
   "other": "ほかに{}件待っています。"

@@ -634,6 +634,7 @@
  "Ask for a window of at most 43 days": "要求时间范围不超过43天",
  "Ask for an intro": "请求引荐",
  "Ask for changes": "要求修改",
+ "Ask for changes and move on": "要求修改并继续",
  "Ask for changes…": "要求修改…",
  "Ask from search is only in your own dashboard.": "只能在你自己的控制面板中通过搜索提问。",
  "Ask how anything in The Machine works. Answers come from the help pages, with links.": "询问The Machine中的任何功能如何运作。答案来自帮助页面，并附有链接。",
@@ -2593,6 +2594,7 @@
  "In ChatGPT: Skills, Installed, a skill’s ⋯ menu, Download. Upload the .zip here.": "在ChatGPT中：依次选择“技能”“已安装”，点击技能的⋯菜单，再选“下载”。将.zip文件上传到这里。",
  "In Claude, add it under Customize, Skills.": "在Claude中，将其添加到“自定义”>“技能”下。",
  "In Claude: Customize, Skills, open your skill and download it as a .skill file. Upload it here.": "在Claude中：依次选择“自定义”“技能”，打开你的技能并下载为.skill文件。然后上传到这里。",
+ "In Go through, press C to ask for changes. The to-do shows it is being rewritten, and you can go on; the new draft comes back, marked.": "在“逐项处理”中，按C键即可要求修改。待办会显示正在重写，你可以继续处理；新草稿返回后会带有标记。",
  "In Granola: Settings, Connectors, API keys. Needs a Business or Enterprise plan. Only reads.": "在Granola中依次选择：设置、连接器、API密钥。需要Business或Enterprise套餐。仅读取数据。",
  "In Intercom's Developer Hub, open your app, then Authentication, and copy its access token.": "在Intercom的Developer Hub中打开你的应用，然后选择“身份验证”并复制访问令牌。",
  "In LeadDelta: Integrations, API Key, Generate API Key. Needs a paid LeadDelta plan. Only reads.": "在LeadDelta中：依次点击“集成”>“API密钥”>“生成API密钥”。需要付费的LeadDelta套餐。仅读取数据。",
@@ -3539,6 +3541,7 @@
  "New doc": "新建文档",
  "New doc in {}": "在{}中新建文档",
  "New doc: {}": "新建文档：{}",
+ "New draft": "新草稿",
  "New email": "新邮件",
  "New event": "新活动",
  "New field for {}": "为{}添加新字段",
@@ -6413,6 +6416,7 @@
  "Telegram {}": "Telegram {}",
  "Telegram, Slack and other source tokens": "Telegram、Slack及其他来源的令牌",
  "Tell me how to do it instead": "改为告诉我怎么做",
+ "Tell me what to change": "告诉我需要改什么",
  "Tell me what to change (Ctrl+Enter saves)": "告诉我需要改什么（按Ctrl+Enter保存）",
  "Tell me what to change first.": "先告诉我需要改什么。",
  "Tell me what to change in the draft, and I redo it": "告诉我草稿里要改什么，我会重新做",
@@ -9172,6 +9176,9 @@
  "{} more like this {}. Always shares {} too.": "还有{}条类似的{}。也始终分享{}。",
  "{} more ready for your OK.": {
   "other": "还有{}项已备好，等你确认。"
+ },
+ "{} more to-dos are still being prepared.": {
+  "other": "还有{}个待办正在准备中。"
  },
  "{} more waiting.": {
   "other": "还有{}项待处理。"

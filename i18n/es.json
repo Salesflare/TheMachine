@@ -646,6 +646,7 @@
  "Ask for a window of at most 43 days": "Pide un periodo de 43 días como máximo",
  "Ask for an intro": "Pedir una presentación",
  "Ask for changes": "Pedir cambios",
+ "Ask for changes and move on": "Pedir cambios y seguir",
  "Ask for changes…": "Pedir cambios…",
  "Ask from search is only in your own dashboard.": "Preguntar desde la búsqueda solo está en tu propio panel.",
  "Ask how anything in The Machine works. Answers come from the help pages, with links.": "Pregunta cómo funciona cualquier cosa en The Machine. Las respuestas vienen de las páginas de ayuda, con enlaces.",
@@ -2636,6 +2637,7 @@
  "In ChatGPT: Skills, Installed, a skill’s ⋯ menu, Download. Upload the .zip here.": "En ChatGPT: Skills, Instaladas, el menú ⋯ de una habilidad, Descargar. Sube el .zip aquí.",
  "In Claude, add it under Customize, Skills.": "En Claude, añádela en Personalizar > Habilidades.",
  "In Claude: Customize, Skills, open your skill and download it as a .skill file. Upload it here.": "En Claude: Personalizar, Skills, abre tu habilidad y descárgala como archivo .skill. Súbela aquí.",
+ "In Go through, press C to ask for changes. The to-do shows it is being rewritten, and you can go on; the new draft comes back, marked.": "En Revisar, pulsa C para pedir cambios. La tarea aparecerá como en proceso de reescritura y podrás seguir. El nuevo borrador volverá marcado.",
  "In Granola: Settings, Connectors, API keys. Needs a Business or Enterprise plan. Only reads.": "En Granola: Ajustes, Conectores, claves de API. Necesitas un plan Business o Enterprise. Solo lectura.",
  "In Intercom's Developer Hub, open your app, then Authentication, and copy its access token.": "En el Developer Hub de Intercom, abre tu app, luego Authentication, y copia su token de acceso.",
  "In LeadDelta: Integrations, API Key, Generate API Key. Needs a paid LeadDelta plan. Only reads.": "En LeadDelta: Integraciones, Clave de API, Generar clave de API. Necesitas un plan de pago de LeadDelta. Solo lee datos.",
@@ -3592,6 +3594,7 @@
  "New doc": "Documento nuevo",
  "New doc in {}": "Documento nuevo en {}",
  "New doc: {}": "Documento nuevo: {}",
+ "New draft": "Nuevo borrador",
  "New email": "Nuevo correo",
  "New event": "Nuevo evento",
  "New field for {}": "Nuevo campo para {}",
@@ -6500,6 +6503,7 @@
  "Telegram {}": "Telegram {}",
  "Telegram, Slack and other source tokens": "Tokens de Telegram, Slack y otras fuentes",
  "Tell me how to do it instead": "Dime cómo hacerlo de otra forma",
+ "Tell me what to change": "Dime qué cambiar",
  "Tell me what to change (Ctrl+Enter saves)": "Dime qué cambiar (Ctrl+Enter guarda)",
  "Tell me what to change first.": "Dime primero qué cambiar.",
  "Tell me what to change in the draft, and I redo it": "Dime qué cambiar en el borrador y lo rehago",
@@ -9331,6 +9335,10 @@
  "{} more ready for your OK.": {
   "one": "{} más para revisar.",
   "other": "{} más para revisar."
+ },
+ "{} more to-dos are still being prepared.": {
+  "one": "Queda {} tarea más por preparar.",
+  "other": "Quedan {} tareas más por preparar."
  },
  "{} more waiting.": {
   "one": "{} más en espera.",

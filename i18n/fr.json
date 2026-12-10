@@ -646,6 +646,7 @@
  "Ask for a window of at most 43 days": "Demandez une période de 43 jours au plus",
  "Ask for an intro": "Demander une intro",
  "Ask for changes": "Demander des modifications",
+ "Ask for changes and move on": "Demander des modifications et continuer",
  "Ask for changes…": "Demander des modifications…",
  "Ask from search is only in your own dashboard.": "Poser une question depuis la recherche n’est possible que dans votre propre tableau de bord.",
  "Ask how anything in The Machine works. Answers come from the help pages, with links.": "Demandez comment fonctionne n’importe quoi dans The Machine. Les réponses viennent des pages d’aide, avec liens.",
@@ -2636,6 +2637,7 @@
  "In ChatGPT: Skills, Installed, a skill’s ⋯ menu, Download. Upload the .zip here.": "Dans ChatGPT : Skills, Installés, menu ⋯ d’une compétence, Télécharger. Importez le .zip ici.",
  "In Claude, add it under Customize, Skills.": "Dans Claude, ajoutez-la sous Personnaliser > Compétences.",
  "In Claude: Customize, Skills, open your skill and download it as a .skill file. Upload it here.": "Dans Claude : Personnaliser, Skills, ouvrez votre compétence et téléchargez-la en fichier .skill. Importez-la ici.",
+ "In Go through, press C to ask for changes. The to-do shows it is being rewritten, and you can go on; the new draft comes back, marked.": "Dans Go through, appuyez sur C pour demander des modifications. La tâche indique qu’elle est en cours de réécriture, et vous pouvez continuer. Le nouveau brouillon revient avec un marqueur.",
  "In Granola: Settings, Connectors, API keys. Needs a Business or Enterprise plan. Only reads.": "Dans Granola : Paramètres, Connecteurs, Clés API. Nécessite un forfait Business ou Enterprise. Lecture seule.",
  "In Intercom's Developer Hub, open your app, then Authentication, and copy its access token.": "Dans le Developer Hub d’Intercom, ouvrez votre app, puis Authentication, et copiez son jeton d’accès.",
  "In LeadDelta: Integrations, API Key, Generate API Key. Needs a paid LeadDelta plan. Only reads.": "Dans LeadDelta : Integrations, API Key, Generate API Key. Nécessite un forfait LeadDelta payant. Lecture seule.",
@@ -3592,6 +3594,7 @@
  "New doc": "Nouveau document",
  "New doc in {}": "Nouveau document dans {}",
  "New doc: {}": "Nouveau document : {}",
+ "New draft": "Nouveau brouillon",
  "New email": "Nouvel e-mail",
  "New event": "Nouvel événement",
  "New field for {}": "Nouveau champ pour {}",
@@ -6500,6 +6503,7 @@
  "Telegram {}": "Telegram {}",
  "Telegram, Slack and other source tokens": "Jetons de Telegram, Slack et d’autres sources",
  "Tell me how to do it instead": "Dites-moi comment faire autrement",
+ "Tell me what to change": "Indiquez-moi quoi modifier",
  "Tell me what to change (Ctrl+Enter saves)": "Dites-moi quoi changer (Ctrl+Entrée pour enregistrer)",
  "Tell me what to change first.": "Dites-moi d’abord quoi changer.",
  "Tell me what to change in the draft, and I redo it": "Dites-moi quoi changer dans le brouillon, et je le refais",
@@ -9331,6 +9335,10 @@
  "{} more ready for your OK.": {
   "one": "{} autre à valider.",
   "other": "{} autres à valider."
+ },
+ "{} more to-dos are still being prepared.": {
+  "one": "Encore {} tâche en cours de préparation.",
+  "other": "Encore {} tâches en cours de préparation."
  },
  "{} more waiting.": {
   "one": "{} autre en attente.",
