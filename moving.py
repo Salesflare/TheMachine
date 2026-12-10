@@ -724,7 +724,7 @@ def _atomic_copy(source, target, mode=0o600):
 
 def _place(source, target, notes, mode=0o600, placed=None):
     """Copy one file into place. A different file already there is kept, and the imported one sits next to it.
-    placed: _import's record, so a failed restore takes back what this wrote (home.note_new)."""
+    placed: _import's record, so a failed restore takes back what this wrote (home.note_new). Returns where it went."""
     if target.exists() and target.read_bytes() != source.read_bytes():
         target = target.with_name(target.name + '.from-export')
         notes.append(f'kept your {target.name[:-len(".from-export")]}; the exported one is {target}')
@@ -732,6 +732,24 @@ def _place(source, target, notes, mode=0o600, placed=None):
         elsewhere.note_new(target, placed)
     target.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     _atomic_copy(source, target, mode)
+    return target
+
+
+def _keep_copy(data, keep, config):
+    """The copy of the data folder an import with --force keeps first: as it is, links staying links, but a Telegram
+    mirror's database (telegram_store.is_mirror_db) goes through the SQLite copy and scrub, its -wal, -shm and
+    -journal left out, so no group ask is kept here either."""
+    mirrors = []
+
+    def skip(folder, names):
+        here = [Path(folder) / n for n in names]
+        found = [p for p in here if not p.is_symlink() and p.is_file() and telegram_store.is_mirror_db(p, config)]
+        mirrors.extend(found)
+        return {p.name for p in found} | {p.name + end for p in found for end in ('-wal', '-shm', '-journal')}
+    shutil.copytree(data, keep, symlinks=True, ignore=skip)
+    for path in mirrors:
+        telegram_store.scrubbed_copy(path, keep / path.relative_to(data))
+        os.chmod(keep / path.relative_to(data), 0o600)
 
 
 @contextmanager
@@ -843,7 +861,8 @@ def _check(unpacked, manifest):
 
 def _hold(config, manifest, data, now, restored=()):
     """What waited to go out stays waiting for the owner (machine/export/hold.py). {what: count}. Telegram: every
-    mirror database in the data folder or among what the import `restored` (telegram_store.is_mirror_db)."""
+    mirror database this import wrote (`restored`, where each file went; telegram_store.is_mirror_db), never one of
+    this computer's own that it left in place."""
     held = {}
     main = Path(config.get('database') or data / 'events.sqlite').expanduser()
     since = manifest.get('created_at') or now.isoformat(timespec='seconds')
@@ -851,9 +870,7 @@ def _hold(config, manifest, data, now, restored=()):
         with closing(sqlite3.connect(main, timeout=30)) as db, db:
             held.update(moved.hold(db, now.isoformat(timespec='seconds'), since, bool(manifest.get('includes_keys')),
                                    manifest.get('source')))
-    found = [p for p in data.rglob('*') if p.suffix in inventory.DB_SUFFIXES] + [Path(p) for p in restored]
-    mirrors = {p.resolve() for p in found if p.is_file() and telegram_store.is_mirror_db(p, config)}
-    mirrors |= {p for p in telegram_store.stores(config) if p.is_file()}
+    mirrors = {p.resolve() for p in map(Path, restored) if p.is_file() and telegram_store.is_mirror_db(p, config)}
     for path in sorted(mirrors):  # every mirror the import put in place, wherever it sits (a workspace store too)
         with closing(sqlite3.connect(path, timeout=30)) as db, db:
             count = moved.hold_telegram(db, now.isoformat(timespec='seconds'))
@@ -949,10 +966,14 @@ def _import(archive_path, config_path, passphrase=None, workspace=None, openclaw
         if force and data.exists() and any(data.iterdir()):
             keep = data.with_name(f'{data.name}.before-import-{now:%Y%m%d-%H%M%S}')
             # links stay links: a message key the host or the keyring keeps in memory never lands on the disk here
-            shutil.copytree(data, keep, symlinks=True)
+            try:
+                here = json.loads(config_path.read_text()) if config_path.is_file() else {}
+            except ValueError:
+                here = {}
+            _keep_copy(data, keep, here if isinstance(here, dict) else {})
             os.chmod(keep, 0o700)
         data.mkdir(mode=0o700, parents=True, exist_ok=True)
-        restored, notes = [], []
+        restored, notes, again = [], [], []  # again: accounts to connect again, besides the export's own (reconnect)
         for folder, mode in (('data', 0o600), ('secrets/data', 0o600)):
             root = unpacked / folder
             for path in sorted(root.rglob('*')) if root.is_dir() else []:
@@ -1015,19 +1036,22 @@ def _import(archive_path, config_path, passphrase=None, workspace=None, openclaw
             for path in sorted((unpacked / folder).rglob('*')) if (unpacked / folder).is_dir() else []:
                 if path.is_file():
                     target = space / path.relative_to(unpacked / folder)
-                    _place(path, target, notes, placed=placed)
-                    restored.append(str(target))
+                    went = _place(path, target, notes, placed=placed)
+                    restored.append(str(went))
+                    if went != target and telegram_store.is_mirror_db(went, config):
+                        again += [f'{a.get("id")}: Telegram kept your own chats store in {target.parent}; the exported '
+                                  f'one is {went}. Connect Telegram again to use it' for a in config.get('accounts') or ()
+                                  if isinstance(a, dict) and (target.parent / telegram_store.DB_NAME).resolve()
+                                  in telegram_store.stores({'accounts': [a]})]
         for path in sorted((unpacked / 'connectors').rglob('*')) if (unpacked / 'connectors').is_dir() else []:
             if path.is_file():
                 target = APP / path.relative_to(unpacked / 'connectors')
-                _place(path, target, notes, mode=0o644, placed=placed)
-                restored.append(str(target))
+                restored.append(str(_place(path, target, notes, mode=0o644, placed=placed)))
         home = _openclaw_home(openclaw_home)
         for path in sorted((unpacked / 'secrets/openclaw').rglob('*')) if (unpacked / 'secrets/openclaw').is_dir() else []:
             if path.is_file():
                 target = home / path.relative_to(unpacked / 'secrets/openclaw')
-                _place(path, target, notes, placed=placed)
-                restored.append(str(target))
+                restored.append(str(_place(path, target, notes, placed=placed)))
         stamp = f'{now:%Y%m%d-%H%M%S}'
         for folder in ('openclaw', 'home', 'agents-home', 'secrets/home', 'secrets/agents-home'):  # secrets/openclaw: above
             for path in sorted((unpacked / folder).rglob('*')) if (unpacked / folder).is_dir() else []:
@@ -1040,10 +1064,9 @@ def _import(archive_path, config_path, passphrase=None, workspace=None, openclaw
                 if folder == 'openclaw' and path.suffix == '.sqlite':
                     restored.append(str(elsewhere.restore_db(path, target, notes, stamp, placed)))
                 else:
-                    _place(path, target, notes, placed=placed)
-                    restored.append(str(target))
+                    restored.append(str(_place(path, target, notes, placed=placed)))
         held = _hold(config, manifest, data, now, restored)
-        return {'restored': restored, 'reconnect': manifest.get('reconnect') or [], 'notes': notes,
+        return {'restored': restored, 'reconnect': (manifest.get('reconnect') or []) + again, 'notes': notes,
                 'telegram': manifest.get('telegram'), 'held': held, 'parts': manifest.get('parts') or {},
                 'not_exported': manifest.get('not_exported') or []}
     finally:

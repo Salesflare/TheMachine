@@ -588,6 +588,50 @@ class DeletePermanently(unittest.TestCase):
                 self.assertEqual(tg.execute('SELECT status FROM outbox').fetchall(), [('held',)], path)
         self.assertEqual(result['held'].get('telegram'), 2)
 
+    def test_an_import_with_force_keeps_no_group_ask_in_its_copy_of_the_data_folder(self):
+        with contextlib.closing(ts.connect(self.data / 'tg')) as tg:
+            sealed = bytes(tg.execute('SELECT members FROM group_asks').fetchone()[0])
+        archive, _ = moving.export(self.config_path, self.tmp / 'out', passphrase='a synthetic passphrase for tests', keys=True,
+                                   workspace=self.space, openclaw_home=self.claw, source='local')
+        for path in self.data.rglob('*.sqlite'):  # the service stopped: no database left open
+            with contextlib.closing(sqlite3.connect(path)) as db:
+                db.execute('PRAGMA journal_mode=DELETE')
+        moving.import_(archive, self.config_path, passphrase='a synthetic passphrase for tests', workspace=self.space,
+                       openclaw_home=self.claw, force=True)
+        [keep] = self.data.parent.glob('data.before-import-*')
+        files = [p for p in keep.rglob('*') if p.is_file()]
+        self.assertTrue((keep / 'tg' / ts.DB_NAME).is_file() and (keep / 'events.sqlite').is_file())
+        self.assertEqual([p for p in files if sealed in p.read_bytes()], [])
+        self.assertFalse([p for p in files if p.name.startswith(ts.DB_NAME + '-')])
+        with contextlib.closing(sqlite3.connect(keep / 'tg' / ts.DB_NAME)) as copy:  # the rest of the store is kept
+            self.assertEqual(copy.execute('SELECT count(*) FROM group_asks').fetchone()[0], 0)
+            self.assertTrue(ts.is_mirror_db(keep / 'tg' / ts.DB_NAME))
+
+    def test_an_import_beside_a_mirror_of_this_computer_holds_only_the_one_it_wrote(self):
+        store = self.space / 'mirror'
+        store.mkdir()
+        self.config['accounts'][1] = {**self.other, 'store': str(store)}
+        self.config_path.write_text(json.dumps(self.config))
+        with contextlib.closing(ts.connect(store)) as tg, tg:
+            tg.execute("INSERT INTO outbox(id,op,chat_id,created_at) VALUES('s1','send','72',?)", (NOW,))
+        out = self.tmp / 'out'
+        archive, _ = moving.export(self.config_path, out, passphrase='a synthetic passphrase for tests', keys=True,
+                                   workspace=self.space, openclaw_home=self.claw, source='local')
+        new = out / 'new'
+        mine = new / 'workspace/mirror'  # this computer already has a mirror there, with an approved send of its own
+        mine.mkdir(parents=True)
+        with contextlib.closing(ts.connect(mine)) as tg, tg:
+            tg.execute("INSERT INTO outbox(id,op,chat_id,created_at) VALUES('s9','send','90',?)", (NOW,))
+        result = moving.import_(archive, new / 'data/config.json', passphrase='a synthetic passphrase for tests',
+                                workspace=new / 'workspace', openclaw_home=new / 'openclaw')
+        with contextlib.closing(sqlite3.connect(mine / ts.DB_NAME)) as tg:
+            self.assertEqual(tg.execute('SELECT id,status FROM outbox').fetchall(), [('s9', 'queued')])
+        with contextlib.closing(sqlite3.connect(mine / (ts.DB_NAME + '.from-export'))) as tg:
+            self.assertEqual(tg.execute('SELECT id,status FROM outbox').fetchall(), [('s1', 'held')])
+        self.assertEqual(result['held'].get('telegram'), 1)
+        self.assertTrue([line for line in result['reconnect'] if line.startswith('tg2: Telegram kept your own chats store')])
+        self.assertTrue(str(mine / (ts.DB_NAME + '.from-export')) in result['restored'])
+
     def test_an_export_after_the_deletion_carries_no_trace_of_them_in_any_member_list(self):
         graph_actions.delete_person_everywhere(self.store, self.config, self.ivy, workspace=self.space)
         # an answer that finishes after the deletion, from the mirror or any other source, never puts them back
