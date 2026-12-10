@@ -313,12 +313,10 @@ button.inline-node{display:inline;min-height:0;box-shadow:none;border-radius:0;p
 .board-fits .fit-pick{display:flex;align-items:center;flex:none;cursor:pointer}.board-fits .fit-pick input{margin:0;width:18px;height:18px}
 .board-fits .fit-acts{display:flex;gap:4px;flex:none;margin-left:auto}
 .board-fits .fit-acts button{margin:0;min-height:30px;padding:0 8px;font-size:var(--fs-sm);white-space:nowrap}
-/*@eager*/
 @media (max-width:600px){.board-fits li{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:10px;row-gap:2px;align-items:start}  /* on a phone the name and why get the row's width, Add and Leave out sit together under them */
-/*@lazy*/
  .board-fits li .fit-pick{padding-top:1px}.board-fits li :is(.fit-text,.fit-acts){grid-column:-2/-1}.board-fits li .fit-acts{margin-left:-8px}.board-fits li .fit-acts button{min-height:28px}
-/*@eager*/
  .board-fits li:not(:has(.fit-pick)){grid-template-columns:minmax(0,1fr)}}  /* one project to review has no tick box: the text and buttons get the whole row */
+/*@eager*/
 .proj-new{display:none;margin:0 0 10px}
 /*@lazy*/
 /* A project's description (project_about.py): a short paragraph under the name line, when it was updated quietly under it */
@@ -359,9 +357,7 @@ button.inline-node{display:inline;min-height:0;box-shadow:none;border-radius:0;p
 .board-suggest-text{flex:1 1 320px;min-width:0}
 .board-suggest-title{margin:0;font:var(--fw-heading) var(--fs-md)/1.3 var(--serif);color:var(--text)}
 .board-suggest-sub{margin:2px 0 0;color:var(--c-text-3);font-size:var(--fs-sm)}
-/*@eager*/
 .seen-by{display:inline-flex;align-items:center;gap:4px;color:var(--c-text-2);font-weight:600;white-space:nowrap}.seen-by svg{width:13px;height:13px;flex:none}
-/*@lazy*/
 .board-sub .seen-by{margin-right:2px}.ed-seen{display:flex;flex-wrap:wrap;gap:6px 16px;border:0;margin:0;padding:0}.ed-seen legend{padding:0;margin-bottom:6px}.ed-seen label{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}.ed-seen input[type=radio]{flex:none;width:18px;height:18px;min-height:0;margin:0}.ed-people+.sp-line{margin-top:calc(-1*var(--sp-2));color:var(--c-text-2);font-size:var(--fs-sm)}
 /*@eager*/
 /*@lazy*/

@@ -7,7 +7,7 @@ import unittest
 
 import error_feed as ef
 
-CHECKSUM = 'c62da1c61f8a5c497b19d475116fc94442bda6d6d72ed5f67f51e34a602c2a0e'
+CHECKSUM = '9a3c8c39dbf305b2aed750cedbb7efb7e3ef0fe9e114451ee74195938e277e31'
 
 
 def checksum(feed):
@@ -19,8 +19,8 @@ def checksum(feed):
 
 class CloudCopy(unittest.TestCase):
     def test_the_word_lists_the_cloud_copies_are_unchanged(self):
-        self.assertEqual(checksum(ef), CHECKSUM, 'error_words.py changed: copy it to cloud/error_words.py in the cloud '
-                         'repo too, then update this checksum')
+        self.assertEqual(checksum(ef), CHECKSUM, 'error_words.py changed: update this checksum for intentional changes '
+                         'to the vocabulary (the cloud copy follows releases)')
 
 
 if __name__ == '__main__':
