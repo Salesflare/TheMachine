@@ -1,0 +1,82 @@
+/*@lazy*/
+/* An email's reply window as Gmail's (events-reply-gmail.js): the thread as cards under its subject with a bar of
+   Reply, Reply all and Forward at the bottom; the compose alone once one is pressed, Back on the left of its top, the
+   toolbar at its bottom. Each selector names one of the part's own classes or ids, so nothing else is styled. */
+#send-dialog.reply-mail:has(#send-thread)[open]{display:flex;flex-direction:column}
+#send-dialog.reply-mail:has(#send-thread){overflow:auto;overscroll-behavior:contain}
+#send-dialog.reply-mail:has(#send-thread):not(#_):not(#_):not(#_) #send-editor:not([hidden]){flex:none;min-height:0;overflow:visible}
+#send-dialog.mail-read:not(#_):not(#_):not(#_):not(#_) :is(.send-top,#send-editor,#send-files,.mg-tools,.snooze-heading .reply-go,.snooze-heading .reply-clip){display:none}
+#send-dialog:not(.mail-read) #send-thread{display:none}
+#send-thread{flex:1 0 auto;display:flex;flex-direction:column;gap:8px;font-size:.92rem}
+.mg-subject{margin:2px 0 6px;font:600 1.45rem/1.3 var(--serif);color:var(--text);overflow-wrap:anywhere}
+.mg-msg{flex:none;border:1px solid var(--border);border-radius:14px;background:var(--surface)}
+.mg-top{display:flex;align-items:flex-start;gap:12px;padding:12px 8px 12px 14px;list-style:none;cursor:pointer}.mg-top::-webkit-details-marker{display:none}
+.reply-last>.mg-top{cursor:auto}
+.mg-top .person-pic.big{flex:none;width:40px;height:40px;font-size:15px}
+.mg-id{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;padding:1px 0}
+.mg-line{display:flex;align-items:baseline;gap:8px;min-width:0}
+.mg-line b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.reply-person{color:inherit;text-decoration:none}.reply-person:hover{text-decoration:underline}
+.mg-line time{flex:none;color:var(--faint);font-size:.8rem}
+.reply-gist{overflow:hidden;color:var(--muted);text-overflow:ellipsis;white-space:nowrap}
+.mg-msg:not([open],.reply-last) :is(.mg-ago,.mg-to,.mg-ico){display:none}
+:is(.mg-msg[open],.reply-last) :is(.mg-day,.reply-gist){display:none}
+.mg-to{align-self:flex-start;max-width:100%;min-height:0;padding:0;overflow:hidden;border:0;background:none;color:var(--muted);font-size:.85rem;text-align:left;text-overflow:ellipsis;white-space:nowrap}
+.mg-to::after{content:'';display:inline-block;width:5px;height:5px;margin:0 2px 3px 8px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
+.mg-to[aria-expanded=true]::after{transform:translateY(3px) rotate(-135deg)}
+.mg-ico{display:inline-grid;place-items:center;flex:none;width:36px;height:36px;min-height:0;margin:2px 0 0;padding:0;border:0;border-radius:50%;background:none;color:var(--muted)}
+:is(.mg-ico,.reply-acts,.mg-mode,.mg-doc) svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.mg-dots::before{content:'';width:4px;height:4px;border-radius:50%;background:currentColor;box-shadow:0 -6px currentColor,0 6px currentColor}
+.mg-msg>:not(.mg-top){margin:0 14px 12px}
+#send-thread .email-text{overflow-wrap:break-word}#send-thread .email-text p{margin:0 0 10px}
+.mg-meta{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;padding:10px 12px;border-radius:10px;background:var(--surface-2);font-size:.82rem}
+.mg-meta[hidden]{display:none}.mg-meta div{display:contents}.mg-meta dt{color:var(--faint)}.mg-meta dd{margin:0;overflow-wrap:anywhere}
+.mg-files{display:flex;flex-wrap:wrap;gap:8px}
+.mg-file{position:relative;width:min(240px,100%);overflow:hidden;border:1px solid var(--border);border-radius:12px;background:var(--surface-2)}
+.mg-file>a:first-child{display:flex;flex-direction:column;color:var(--text);text-decoration:none}
+.mg-file img{display:block;width:100%;height:132px;object-fit:cover;background:var(--sunken)}
+.mg-doc{display:grid;place-items:center;height:72px;color:var(--muted)}.mg-doc svg{width:26px;height:26px}
+.mg-fname{display:flex;flex-direction:column;min-width:0;padding:8px 48px 8px 12px;font-size:.85rem;line-height:1.35}
+.mg-fname>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mg-fname small{color:var(--faint)}
+.mg-file>.mg-ico{position:absolute;right:4px;bottom:4px}
+.reply-fold{display:flex;flex:none;align-items:center;gap:12px;width:100%;min-height:40px;padding:0;border:0;border-radius:0;background:none;color:var(--muted);font-size:.85rem}
+.reply-fold::before,.reply-fold::after{content:"";flex:1;border-top:1px solid var(--border)}.reply-fold:hover{color:var(--text)}
+.reply-fold>span{padding:2px 12px;border:1px solid var(--border-strong);border-radius:999px}
+.mg-draft{display:flex;flex:none;align-items:baseline;gap:10px;min-height:48px;padding:12px 14px;overflow:hidden;border:1px dashed var(--border-strong);border-radius:14px;background:none;color:var(--muted);text-align:left;white-space:nowrap}
+.mg-draft b{color:var(--orange);font-weight:600}.mg-draft span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.reply-acts,.mg-tools{position:sticky;bottom:0;z-index:1;display:flex;gap:8px;margin-top:auto;background:var(--surface);box-shadow:-30px 0 var(--surface),30px 0 var(--surface)}
+.reply-acts{padding:10px 0 12px}
+.reply-acts button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:0 18px;border:1px solid var(--border-strong);border-radius:999px;background:var(--surface);color:var(--text)}
+@media(max-width:560px){.reply-acts button{flex:1 1 0;padding:0 8px}}
+#send-dialog.reply-mail:not(.mail-read) #send-title{visibility:hidden}
+#send-dialog.reply-mail:not(.mail-read):not(#_):not(#_):not(#_) .snooze-heading>button:last-child{display:inline-grid;place-items:center;align-self:center;order:-1;width:36px;height:36px;min-width:0;margin:0 0 0 -6px;padding:0;font-size:0}
+#send-dialog.reply-mail:not(.mail-read) .snooze-heading>button:last-child::before{content:'';width:22px;height:22px;background:currentColor;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M10 3 5 8l5 5' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+#send-dialog:has(#send-thread) .snooze-heading .reply-clip{width:36px;height:36px;margin-left:auto;border-radius:50%}
+#send-dialog:has(#send-thread) .snooze-heading .reply-clip svg{width:21px;height:21px}
+#send-dialog:has(#send-thread) .snooze-heading .reply-clip+.reply-go{margin-left:0}
+.mg-tools{padding:6px 0 4px}
+#send-dialog .mg-tools .mail-tools{display:flex;justify-self:auto;gap:2px;width:100%;max-width:none;padding:0;background:none}
+#send-dialog .mg-tools .mail-tools button{min-width:36px;min-height:36px;padding:0 6px}
+#send-dialog .mg-tools .mail-tools :is(.reply-draft,.reply-clip){width:36px;height:36px}
+.mg-menu{position:fixed;z-index:5;padding:4px;border:1px solid var(--border);border-radius:10px;background:var(--surface);box-shadow:0 6px 24px rgb(0 0 0/.16)}
+.mg-menu button{display:flex;align-items:center;box-sizing:border-box;width:100%;min-height:36px;padding:0 14px;border:0;border-radius:6px;background:none;color:var(--text);font-size:.9rem;text-align:left;white-space:nowrap}
+.mg-menu button:is(:hover,:focus-visible){background:var(--surface-2)}
+#send-head .reply-to dd{position:relative;display:flex;flex-wrap:wrap;align-items:center;align-content:flex-start;align-self:start;gap:4px;min-height:26px}
+#send-head .reply-to[data-f=to] dd{padding-right:32px}
+#send-head .reply-to dt{display:flex;align-items:center;align-self:start;height:26px}
+.to-chip{display:inline-flex;align-items:center;gap:2px;padding:1px 2px 1px 10px;border:1px solid var(--border);border-radius:999px;background:var(--surface-2)}
+.to-chip button{min-height:0;width:22px;height:22px;padding:0;border:0;border-radius:50%;background:none;color:var(--faint);line-height:1}
+.to-chip .mg-chip{width:auto;border-radius:0;color:var(--text);font:inherit}
+.mg-chip>:last-child,.mg-addr .mg-chip>:first-child{display:none}
+.mg-addr .mg-chip>:last-child{display:inline}
+#send-head .reply-to input{flex:1 1 4ch;min-width:4ch;box-sizing:border-box;min-height:0;height:26px;margin:0;padding:0;border:0;background:none;color:var(--text);box-shadow:none}
+.reply-to input.bad{color:var(--orange)}
+.mg-mode{display:inline-flex;align-items:center;gap:3px;min-height:0;height:26px;padding:0;border:0;background:none;color:var(--muted)}
+.mg-mode::after{content:'';margin-top:3px;border:4px solid transparent;border-top-color:currentColor}
+.mg-from{appearance:auto;width:auto;max-width:100%;min-height:0;padding:0;border:0;background:none;color:var(--text);font:inherit}
+#send-dialog.reply-mail:not(.mg-subj):not(#_) #send-subject-label{display:none}
+.reply-more{position:absolute;top:0;right:0;width:28px;height:26px;min-height:0;padding:0;border:0;background:none;color:var(--faint)}
+.reply-more::before{content:'';display:inline-block;width:7px;height:7px;border:solid currentColor;border-width:0 1.6px 1.6px 0;transform:translateY(-2px) rotate(45deg)}
+.reply-more[aria-expanded=true]::before{transform:translateY(2px) rotate(-135deg)}
+.reply-sig{margin:0 0 8px;color:var(--faint);font-size:.85rem;white-space:pre-line}
+.mail-more{min-height:0;padding:0 10px;border:0;border-radius:999px;background:var(--surface-2);color:var(--muted);line-height:20px;letter-spacing:1px}

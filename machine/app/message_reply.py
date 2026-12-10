@@ -30,6 +30,8 @@ import help_chat
 import i18n
 import mail_attachments
 import mail_senders
+import own_addresses
+import signatures
 import timeutil
 from machine import model_reply, owner_name, reply_target
 from machine.app import inbox
@@ -139,15 +141,18 @@ class MessageReplyApp:
         with self.store.connect() as db:  # the message as the viewer had it (slack_named), so both find the same target
             row = db.execute('SELECT account_id,kind,title,metadata FROM events WHERE id=? AND deleted=0', (event_id,)).fetchone()
             row = row and slack_named(db, [dict(row)])[0]
+            # every address of the owner's (each alias a mailbox sends as, each one found as theirs), never in To or Cc
+            own = own_addresses.yours(db, self.config) | {a for found in own_addresses.senders(db, self.config).values() for a in found}
         found = view and view.get('reply') and row and reply_target.target(
             row['kind'], row['account_id'], json.loads(row['metadata'] or '{}'), row['title'], view['reply'] == 'follow_up',
-            self.config.get('accounts', []))
+            self.config.get('accounts', []), own)
         if not found:
             raise OwnerError(i18n.t('This message can’t be answered from here'))
         return event_id, {**view, 'account_id': row['account_id'], 'kind_of': row['kind']}, found
 
     def message_reply_action(self, name, args, owner_dashboard=False):
-        """The window: {'kind', 'to' (who it's with; a group's or channel's own name), 'subject' and 'from' for an email, 'pic' with one person or a group's own picture};
+        """The window: {'kind', 'to' (who it's with; a group's or channel's own name), 'subject' and 'from' for an email
+        (with its From choices and signatures: message_reply_from), 'pic' with one person or a group's own picture};
         with draft:true also 'body', a draft to edit."""
         if not owner_dashboard:
             raise OwnerError(i18n.t('Only the owner replies, from the dashboard'))
@@ -176,6 +181,7 @@ class MessageReplyApp:
                 nodes = message_view.address_people(db, mail_addresses(found))
             if nodes:
                 out['nodes'] = nodes
+            out['senders'], out['signatures'] = self.message_reply_from(found)
         if args.get('draft') is True:
             out['body'] = self.message_reply_draft(event_id, view, found)
         if args.get('forward') is True and found['kind'] == 'email':  # Forward: the email as it goes (shown as sent) and its files
@@ -277,6 +283,25 @@ class MessageReplyApp:
             meta = shown['metadata'] if isinstance(shown['metadata'], dict) else json.loads(shown['metadata'] or '{}')
             return inbox.who_with(db, row, meta, mine)
 
+    def message_reply_from(self, found):
+        """An email reply's From choices, as Gmail offers them: the mailbox it goes from first, then its aliases (the
+        ones Gmail confirms it sends as, own_addresses.senders), then each other mailbox the owner sends from with its
+        own ([{'account_id', 'from'}]); and each mailbox's signature as text ({account_id: text}, signatures.py), the one
+        Send adds, so the window shows it under the words."""
+        boxes = sorted(self.compose_mailboxes(), key=lambda a: a['id'] != found['account_id'])
+        with self.store.connect() as db:
+            senders = own_addresses.senders(db, self.config)
+        choices, seen = [], set()
+        if not any(a['id'] == found['account_id'] for a in boxes):  # its own mailbox, even where a new email can't go from it
+            choices, seen = [{'account_id': found['account_id'], 'from': found['from']}], {found['from'].lower()}
+        for a in boxes:
+            for sender in [a['email'], *(x for x in senders.get(a['id']) or () if a.get('service', 'gmail') == 'gmail')]:
+                if sender and sender.lower() not in seen:
+                    seen.add(sender.lower())
+                    choices.append({'account_id': a['id'], 'from': sender})
+        said = {a['id']: signatures.text((signatures.get(self.config, a['id']) or {}).get('html'))[:600] for a in boxes}
+        return choices, {k: v for k, v in said.items() if v}
+
     def message_reply_person(self, event_id):
         """{'node', 'pic'} of the one person a message is with, as their Graph page has them (message_view.event_people),
         else {}."""
@@ -334,6 +359,13 @@ class MessageReplyApp:
                     draft[field] = list(dict.fromkeys(a for _, a in mail_senders.addresses([str(x) for x in args[field][:20]])))
             if not draft.get('to'):
                 raise OwnerError(i18n.t('Add who it goes to first.'))
+            # From another of the owner's mailboxes, picked in the window (message_reply_from): the reply goes from it,
+            # still in the thread by its headers
+            pick = str(args.get('account_id') or '')
+            if pick and pick != draft['account_id']:
+                if not any(a['id'] == pick for a in self.compose_mailboxes()):
+                    raise OwnerError(i18n.t('Pick a mailbox to send it from.'))
+                draft['account_id'] = pick
             draft['quote'] = forwarded(view, found['from']) if forward else quoted(view, found['from'])
         # checked before anything is kept, with the message as the record's evidence and the mailbox it goes from; the
         # files as readable copies in the private folder for just that (next_actions.store_attachments keeps its own)

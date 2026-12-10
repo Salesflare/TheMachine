@@ -42,9 +42,9 @@ Your timelines are yours: the team's Graph shows only what your sharing rules al
 
 ### Reply from the timeline
 
-Click a message to read it. A chat you can answer opens as the chat itself, from the timeline, Search or the Inbox, with the box to type in at the bottom. A chat reply goes to the same chat on LinkedIn, WhatsApp, Slack and the like. An email you can answer opens as its thread, with **Reply**, **Reply all** and **Forward** under the newest message. The reply goes in that thread, **To** and **Subject** filled in.
+Click a message to read it. A chat you can answer opens as the chat itself, from the timeline, Search or the Inbox, with the box to type in at the bottom. A chat reply goes to the same chat on LinkedIn, WhatsApp, Slack and the like. An email you can answer opens as its thread, with **Reply**, **Reply all** and **Forward** in a bar at the bottom. The reply goes in that thread, **To** and **Subject** filled in.
 
-A long email thread opens with the newest message at the top and shows its first and last messages. Click **earlier messages** between them for the rest.
+An email thread shows its subject large at the top and each message as a card, the newest at the top of the screen. Older messages fold to one line: tap one to open it. Unread ones stay open. A long thread shows its first and last messages; click **earlier messages** for the rest. Tap **to …** under a sender for From, To, Cc and the date. Attachments show as cards to open or download.
 
 Tap the top of a chat or an email, as in WhatsApp, for **Conversation info**: who it's with, their number or address and the channel, **Profile** and **New to-do**. Below come its to-dos (**Show done** for finished ones), the photos, files and links its messages carry, its people, and every organization the Graph has for them, with their domains.
 
@@ -58,9 +58,11 @@ A chat looks like a chat app. At the top are the person's photo or initials with
 
 On a phone, a message opens as its own screen. Tap the back arrow at the top left, or use your phone's Back, to return to the list where you left it.
 
-An email reply looks like a mail app. The subject is at the top and the thread comes first, so you can read it. Press **Reply**, **Reply all** or **Forward** under it to write. Use the arrow next to **To** for Cc and Bcc. Remove someone with their ×, or type an address to add them. Your signature goes below your text, and the email you answer is quoted under it, as mail apps do. Press **•••** to see it.
+An email reply looks like Gmail's. Press **Reply**, **Reply all** or **Forward** to write, with the cursor in your text. The icon before the names switches between the three. Pick **From** when you have more than one address. The arrow next to **To** shows Bcc and the subject. Tap a name for its address, or its × to remove it. Your signature and the quoted email, behind **•••**, go below your text.
 
-To send a file, press the paperclip: inside the WhatsApp field, or in an email's toolbar. On a phone, the camera next to it takes a photo; in a chat it steps aside while you type. Files go by WhatsApp and email; other chats send text only. Each file shows over the box with an × to remove it. WhatsApp takes one file a message, and what you type goes under it. An email takes up to five.
+The back arrow returns to the thread and keeps what you wrote as a draft at its end. To drop it, choose **Discard draft** under ⋮.
+
+To send a file, press the paperclip: inside the WhatsApp field, or at the top of an email reply. On a phone, the camera next to it takes a photo; in a chat it steps aside while you type. Files go by WhatsApp and email; other chats send text only. Each file shows over the box with an × to remove it. WhatsApp takes one file a message, and what you type goes under it. An email takes up to five.
 
 Press **Forward** under an email's thread to send it to someone else. It goes as a new email, not in the thread, with the email and its attachments under your text. Remove an attachment with its ×.
 

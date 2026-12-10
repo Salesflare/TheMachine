@@ -106,7 +106,7 @@ try{
   const win=page.locator('#send-dialog');
   asked=[];await page.locator('#suggestions [data-mc-event]').nth(Object.keys(rows).indexOf('mail')).click();await win.locator('#send-thread .reply-last').waitFor();await shot('check-email');
   assert.deepEqual(await win.locator('#send-thread details.reply-near').evaluateAll(l=>l.map(d=>d.open)),[false,false,true],'in thread order, the opened one open');
-  assert.equal(await win.locator('#send-title .reply-name').innerText(),'Booth for the spring fair');assert.ok(!await dialog.evaluate(d=>d.open),'not the viewer');
+  assert.equal(await win.locator('#send-thread .mg-subject').textContent(),'Booth for the spring fair');assert.ok(!await dialog.evaluate(d=>d.open),'not the viewer');
   assert.deepEqual(await win.locator('#send-thread .reply-acts button').allInnerTexts(),['Reply','Forward']);
   await win.evaluate(d=>d.close());await page.waitForFunction(()=>!document.querySelector('#send-dialog').open);
   // The Graph: a run of a chat, one Slack message, an email
@@ -133,7 +133,7 @@ try{
   assert.equal(await win.locator('#send-thread details.reply-near').count(),3);
   assert.ok(await win.locator('#send-editor').isHidden(),'the thread first');await win.locator('#send-thread [data-reply]').first().click();
   await win.locator('#send-draft').waitFor();assert.equal(await win.locator('#send-draft').getAttribute('aria-label'),'Draft it for me');
-  assert.equal(await win.locator('#send-title .reply-name').innerText(),'Booth for the spring fair');assert.equal(await win.locator('#send-subject').inputValue(),'Re: Booth for the spring fair');
+  assert.equal(await win.locator('#send-thread .mg-subject').textContent(),'Booth for the spring fair');assert.equal(await win.locator('#send-subject').inputValue(),'Re: Booth for the spring fair');
   assert.match(await win.locator('#send-head').innerText(),/Avery Stone/);assert.equal((await rich.innerText()).trim(),'');await shot('reply-window');
   await win.locator('#send-draft').click();await page.waitForFunction(()=>/lighting/.test(document.querySelector('#send-rich [contenteditable]').innerText));await shot('reply-drafted');
   await win.locator('.snooze-heading .reply-go').click();await page.waitForFunction(()=>!document.querySelector('#send-dialog').open);  // a mail app's Send, in the head

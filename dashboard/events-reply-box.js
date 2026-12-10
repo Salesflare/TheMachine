@@ -3,9 +3,8 @@
 // looks as before (events-reply-box.css).
 // - A chat's: a rounded field under its thread, "Message" in it (Slack's "Message <name>"), Send beside it, on
 //   once something is typed; Enter sends where there is a keyboard (Shift+Enter: a new line), a phone's Enter is a new line.
-// - An email's: From, To as chips with Reply or Reply all, a chevron for Cc and Bcc (open when the reply starts with a
-//   Cc), each chip taken out with its ×, an address typed in added; then a page with no frame, "Compose email" in it,
-//   the signature under it, and the thread quoted under that behind ••• (mailQuote); Send in the head.
+// - An email's: Send in the head, a page with no frame, "Compose email" in it; its rows (From, To with the reply mode,
+//   Cc, Bcc), signature and quoted thread are gmBox's (events-reply-gmail.js).
 // - What's typed stays, sealed in this browser (todos-kept.js), per chat or message (a forward's apart: s.key), till
 //   it's sent; Reply there brings it back.
 function replyBox(d,chat,box){const s=sendDraft,text=$('#send-body'),said=$('#send-body-label').firstChild,was=said.nodeValue,rich=$('#send-rich-body'),head=$('#send-head'),undo=[],
@@ -20,26 +19,7 @@ function replyBox(d,chat,box){const s=sendDraft,text=$('#send-body'),said=$('#se
  const ready=()=>{go.disabled=chat&&!text.value.trim()};
  if(chat){put(go,$('#send-body-label'));on(text,'input',ready);ready();
   on(text,'keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&matchMedia('(pointer:fine)').matches){e.preventDefault();if(text.value.trim())send()}})}
- else{put(go,$('#send-dialog .snooze-heading button'),'before');
-  put(make('p',{class:'reply-sig'},t('+ your signature')),rich);
-  // the thread quoted under it, behind •••
-  const fold=make('button',{type:'button',class:'mail-more','aria-expanded':'false','aria-label':t('Show quoted text'),title:t('Show quoted text')},'•••');
-  fold.onclick=()=>{fold.ariaExpanded=String(d.classList.toggle('quote-open'));$('#send-editor').dispatchEvent(new Event('scroll'))};put(fold,box,'before')}
- // To, Cc and Bcc as chips
- const p={to:[...s.people?.to||[]],cc:s.people?.all?[...s.people.cc]:[],bcc:[]},name={to:'To',cc:'Cc',bcc:'Bcc'};let more=p.cc.length>0;
- const chip=(x,i)=>{const [q]=mailPeople(x);return html`<span class="to-chip" title="${q?mailFull(q):x}">${q?mailName(q)||q.addr:x}<button type="button" data-rm="${i}" aria-label="${t('Remove {}',x)}">×</button></span>`};
- const row=f=>html`<div class="reply-to" data-f="${f}"><dt>${t(name[f])}</dt><dd>${f==='to'&&s.people.cc.length?html`<select data-all aria-label="${t('Reply all')}"><option value="">${t('Reply')}</option><option value="1">${t('Reply all')}</option></select>`:''}${p[f].map(chip)}<input data-add type="email" multiple autocomplete="email" aria-label="${t(name[f])}">${f==='to'?html`<button type="button" class="reply-more" data-more aria-expanded="${String(more)}" aria-label="${t('Cc and Bcc')}" title="${t('Cc and Bcc')}"></button>`:''}</dd></div>`;
- const draw=focus=>{setHTML(head,html`<div><dt>${t('From')}</dt><dd>${s.from}</dd></div>${row('to')}${more?[row('cc'),row('bcc')]:''}`);
-  const all=head.querySelector('[data-all]');if(all)all.value=s.people.cc.every(x=>p.cc.includes(x))?'1':'';if(focus)head.querySelector(`[data-f="${focus}"] [data-add]`)?.focus()};
- const add=x=>{const f=x.closest('[data-f]').dataset.f,got=mailPeople(x.value).map(mailFull);if(!x.value.trim())return;
-  x.classList.toggle('bad',!got.length);if(!got.length)return;p[f]=[...new Set([...p[f],...got])];draw(f)};
- if(!chat&&s.people){sendHeader=draw;draw();s.sendTo=()=>{for(const x of head.querySelectorAll('[data-add]'))add(x);return p};
-  on(head,'click',e=>{const b=e.target.closest('button');if(!b)return;const f=b.closest('[data-f]')?.dataset.f;
-   if(b.dataset.rm!=null){p[f].splice(+b.dataset.rm,1);draw(f)}else if(b.dataset.more!=null){more=!more;draw()}});
-  on(head,'change',e=>{if(e.target.dataset.all==null)return;const all=s.people.cc;p.cc=e.target.value?[...new Set([...p.cc,...all])]:p.cc.filter(x=>!all.includes(x));more||=p.cc.length>0;draw()});
-  on(head,'keydown',e=>{const x=e.target;if(x.dataset?.add==null)return;
-   if((e.key==='Enter'||e.key===',')&&x.value.trim()){e.preventDefault();add(x)}else if(e.key==='Backspace'&&!x.value){const f=x.closest('[data-f]').dataset.f;if(p[f].length){p[f].pop();draw(f)}}});
-  on(head,'focusout',e=>{if(e.target.dataset?.add!=null&&!head.contains(e.relatedTarget))add(e.target)})}
+ else{put(go,$('#send-dialog .snooze-heading button'),'before');gmBox(d,s,box,head,rich,put,on)}  // its rows and page (events-reply-gmail.js)
  // kept till it's sent
  const go0=s.go;s.go=async(...a)=>{await go0(...a);if(!d.open)self.ktWrite?.(s.key,()=>null)};
  lazyRun('kept',()=>ktReady.then(()=>{if(!d.open||sendDraft!==s)return;const e=ktGet(s.key);

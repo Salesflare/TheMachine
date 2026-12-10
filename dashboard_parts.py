@@ -60,7 +60,8 @@ LAZY = {
     'replybox': ('events-reply-box.css', 'events-reply-box.js'),  # the reply window's box as a chat app's, "Message" in it
     # the reply window past its box: its title's mark, a small Draft it for me, Send later on Send, an email's thread
     'replymore': ('events-reply-more.js',),
-    'replymail': ('events-reply-mail.css', 'events-reply-mail.js'),  # an email's head and thread, out of 'replymore' (its budget)
+    'replymail': ('events-reply-mail.js',),  # an email's head, out of 'replymore' (its budget)
+    'replygm': ('events-reply-gmail.css', 'events-reply-gmail.js'),  # an email's thread and compose as Gmail's
     # a chat opened as a chat app's, from everywhere, and the reply window shown whole at once: its head and pill
     'replychat': ('events-reply-chat.css', 'events-reply-chat.js'),
     'replyattach': ('events-reply-attach.css', 'events-reply-attach.js'),
@@ -155,9 +156,11 @@ LAZY_WITH = {
     'replyctx': ('compose',),  # replyContext draws only into openReply's open window (replyFail uses none of compose's)
     'ibsplit': ('inbox',),  # loaded by inboxView, it reads the Inbox's rows and filters
     'ibfresh': ('inbox',),  # the same
-    'replybox': ('compose', 'msgview', 'mailtext'),  # replyContext loads msgview (and mailtext) with it, into openReply's open window
+    'replybox': ('compose', 'msgview', 'mailtext', 'replygm'),  # replyContext loads msgview (and mailtext) with it, into openReply's open window (which loaded replygm first: replyReady)
     'replymore': ('compose', 'msgview', 'replychat', 'replyinfo'),  # replyBox loads it, into openReply's open window (which loaded replychat and replyinfo first: replyReady)
-    'replymail': ('msgview', 'replychat', 'emailframe'),  # replyMore runs it, in openReply's open window (as 'replymore')
+    'replymail': ('msgview', 'replychat', 'emailframe', 'replygm'),  # replyMore runs it, in openReply's open window (as 'replymore')
+    # gmBox and gmThread run in openReply's open window, which loaded them all (replyReady); it reopens there itself
+    'replygm': ('compose', 'msgview', 'mailtext', 'emailframe', 'replychat', 'replybox', 'replywin', 'replyattach'),
     'pushed': ('compose', 'replyinfo'),  # only on a click in the open reply window, which loaded them (replyReady)
     'replyinfo': ('pushed',),  # a tap in openReply's open window, which loaded them all (replyReady)
     'ciview': ('msgview', 'replyinfo'),  # only convInfo (replyinfo) loads it, in a window that loaded msgview (replyReady, the viewer)

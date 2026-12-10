@@ -82,7 +82,7 @@ try{
   await list.nth(mail).locator('[data-ib-reply]').click();await shown(mail);assert.equal(await sel(),mail);
   // an email as Gmail's: its subject the title, the thread to read first, the compose under it once Reply is pressed
   await win.locator('#send-thread .reply-last').waitFor();assert.ok(await win.locator('#send-editor').isHidden(),'the thread first');
-  assert.equal(await win.locator('#send-title .reply-name').innerText(),data.reply[rows[mail].id].subject.replace(/^(?:re|fwd?):\s*/i,''));await shot('split-email');
+  assert.equal(await win.locator('#send-thread .mg-subject').textContent(),data.reply[rows[mail].id].subject.replace(/^(?:re|fwd?):\s*/i,''));await shot('split-email');
   await win.locator('#send-thread [data-reply]').last().click();await win.locator('.mail-more').waitFor();await shot('split-email-compose');
   await list.nth(wa).locator('.ib-row').click();await shown(wa);await page.waitForFunction(()=>document.querySelector('#send-body').value==='See you at 8');
   await win.locator('#send-body').fill('');

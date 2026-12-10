@@ -236,7 +236,8 @@ class MessageReply(unittest.TestCase):
     def test_the_window_opens_in_the_thread_with_an_empty_box(self):
         self.assertEqual(self.window('m1'), {'kind': 'email', 'to': 'Sam Lee <sam@client.example>', 'follow_up': False,
                                              'subject': 'Re: Acme contract', 'from': 'owner@acme.example',
-                                             'people': {'to': ['Sam Lee <sam@client.example>'], 'cc': [], 'all': False}})
+                                             'people': {'to': ['Sam Lee <sam@client.example>'], 'cc': [], 'all': False},
+                                             'senders': [{'account_id': 'w', 'from': 'owner@acme.example'}], 'signatures': {}})
         self.assertEqual(self.window('m2')['subject'], 'Re: Acme contract')  # one Re:
         self.assertTrue(self.window('m2')['follow_up'])
         self.assertEqual(self.window('wa1'), {'kind': 'whatsapp', 'to': 'Robin', 'follow_up': False})
@@ -574,6 +575,45 @@ class MessageReply(unittest.TestCase):
             with self.assertRaisesRegex(OwnerError, 'Add who it goes to first'):
                 self.send('m3', subject='Re: Pilot plan', body='Hi', to=to)
         self.assertEqual(len(self.todos()), 2)
+
+    def test_reply_all_never_goes_to_any_of_the_owners_own_addresses(self):
+        # an alias Gmail sends as and an address found as the owner's are the owner's too: never in To or Cc
+        self.app.config['owner_emails'] = ['me@acme.example', 'ann@home.example', 'sales@acme.example']
+        with self.store.connect() as db:
+            own_addresses.save_fetched(db, 'w', [{'address': 'owner@acme.example', 'primary': True, 'verified': True},
+                                                 {'address': 'sales@acme.example', 'alias': True, 'verified': True}], '2026-10-20T00:00:00+00:00')
+        self.store.commit_page('w', {}, [event('w', 'm4', 'gmail.message', '2026-10-22T10:00:00+00:00', 'Booth', 'Who brings the banner?',
+            **{'from': 'Sam Lee <sam@client.example>', 'to': 'Sales <sales@acme.example>, Ann <ann@home.example>',
+               'cc': 'Me <ME@acme.example>, Theo Park <theo@north.example>, Owner <owner@acme.example>', 'message-id': '<m4@client.example>'}),
+            event('w', 'm5', 'gmail.message', '2026-10-22T11:00:00+00:00', 'Re: Booth', 'I can.',
+            **{'from': 'Sales <sales@acme.example>', 'to': 'Sam Lee <sam@client.example>, ann@home.example',
+               'cc': 'me@acme.example, Theo Park <theo@north.example>', 'from_me': True, 'message-id': '<m5@acme.example>'})])
+        with self.store.connect() as db:
+            self.ids.update({r['source_id']: r['id'] for r in db.execute('SELECT id,source_id FROM events')})
+        self.assertEqual(self.window('m4')['people'], {'to': ['Sam Lee <sam@client.example>'], 'cc': ['Theo Park <theo@north.example>'], 'all': True})
+        self.assertEqual(self.window('m5')['people']['to'], ['Sam Lee <sam@client.example>'])  # a follow-up on their own: them, not the owner
+        self.assertNotIn('acme.example>', ' '.join(self.window('m5')['people']['cc']))
+        # From: the mailbox, then the alias Gmail confirms
+        self.assertEqual(self.window('m4')['senders'], [{'account_id': 'w', 'from': 'owner@acme.example'}, {'account_id': 'w', 'from': 'sales@acme.example'}])
+
+    def test_the_subject_says_re_as_gmail_writes_it(self):
+        for title, want in (('RE: Booth', 'Re: Booth'), ('re:Booth', 'Re: Booth'), ('Re: Booth', 'Re: Booth'), ('Booth', 'Re: Booth'),
+                            ('AW: Stand', 'AW: Stand'), ('', 'Re:')):
+            self.assertEqual(reply_target.reply_subject(title), want, title)
+
+    def test_the_window_shows_each_mailboxs_signature_and_sends_from_the_one_picked(self):
+        root = Path(self.temp.name)
+        self.app.config['database'] = str(root / 'e.sqlite')
+        (root / 'signatures.json').write_text(json.dumps({'w': {'html': '<p>Ann Owner<br>Acme</p>', 'source': 'owner', 'updated_at': '2026-10-20'}}))
+        self.app.config['accounts'].append({'id': 'p', 'service': 'gmail', 'boundary': 'personal:me', 'email': 'ann@home.example', 'transport': 'gog'})
+        got = self.window('m3')
+        self.assertEqual(got['senders'], [{'account_id': 'w', 'from': 'owner@acme.example'}, {'account_id': 'p', 'from': 'ann@home.example'}])
+        self.assertEqual(got['signatures'], {'w': 'Ann Owner\nAcme'})
+        sent = self.send('m3', subject='Re: Pilot plan', body='Will do.', to=got['people']['to'], account_id='p')
+        [draft] = [json.loads(t['next_action']) for t in self.todos() if t['id'] == sent['suggestion_id']]
+        self.assertEqual((draft['account_id'], draft['in_reply_to']), ('p', '<m3@client.example>'))  # still in the thread
+        with self.assertRaisesRegex(OwnerError, 'Pick a mailbox'):  # never from one that can't send
+            self.send('m3', subject='Re: Pilot plan', body='Will do.', to=got['people']['to'], account_id='wa')
 
     def files_setup(self):
         root = Path(self.temp.name)

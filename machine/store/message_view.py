@@ -659,6 +659,8 @@ def shape_email(o, m, title):
         o['from'] = shown + (' <' + rest if cut else '')
     if m.get('unreadable') in UNREADABLE:  # said in one line instead (events-message.js)
         o['unreadable'] = 'Read it in your mail app.'
+    if 'UNREAD' in (m.get('labels') or ()):  # unread in the mailbox when it was collected: the reply window opens it, as Gmail does
+        o['unread'] = True
     o['body'] = drop_repeats(o['body'], title)
     details_only(o)
 

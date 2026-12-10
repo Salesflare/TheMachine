@@ -16,9 +16,15 @@ SLACK_USER = re.compile(r'[UW][A-Z0-9]{6,20}')
 
 
 def reply_subject(title):
-    """The subject a reply in the thread takes: the message's own, with one Re: in front."""
+    """The subject a reply in the thread takes: the message's own, with one Re: in front, written "Re:" as Gmail writes
+    it (an Outlook "RE:" or "re:" becomes "Re:"; another language's own prefix, "AW:", stays)."""
     title = ' '.join(str(title or '').split())[:240]
+    if (found := RE_PREFIX.match(title)):
+        return 'Re: ' + title[found.end():].strip()
     return title if next_actions.REPLY_PREFIX.match(title) else ('Re: ' + title if title else 'Re:')
+
+
+RE_PREFIX = re.compile(r'\s*re\s*:', re.I)
 
 
 def bare_subject(title):
@@ -44,12 +50,13 @@ def _mailbox(account, accounts):
     return next_actions.sending_account({'accounts': accounts}, [account['id']] if account else [])
 
 
-def target(kind, account_id, m, title, mine, accounts):
+def target(kind, account_id, m, title, mine, accounts, own=()):
     """{'kind', 'account_id', ..., 'to': who it reaches, as the window's To line} for a reply to this message, or None
     when nothing here can answer it: its kind has no send (machine/kinds.py), its connection is gone, or the message
     names no one to answer (the owner's own post in a Slack channel or on X, a Teams channel thread). m: the
     message's metadata as the dashboard shows it (slack_named). mine: the owner wrote it (review.owner_wrote), so the
-    reply follows up with whoever it went to."""
+    reply follows up with whoever it went to. own: the owner's other addresses (their aliases and the ones found as
+    theirs, own_addresses), never put in To or Cc beside their mailboxes."""
     send = (KINDS.get(kind) or {}).get('send')
     account = next((a for a in accounts if a.get('id') == account_id), None)
     if not send or not account or not isinstance(m, dict):
@@ -63,11 +70,13 @@ def target(kind, account_id, m, title, mine, accounts):
         mid = str(m.get('message-id') or '').strip()
         threaded = bool(next_actions.MESSAGE_ID.fullmatch(mid))
         refs = [r for r in str(m.get('references') or m.get('in-reply-to') or '').split() if next_actions.MESSAGE_ID.fullmatch(r)]
-        # a follow-up goes to everyone it went to; a reply to who wrote it (their Reply-To first)
-        to = list(dict.fromkeys(a for _, a in found))[:20] if mine else [found[0][1]]
-        # Reply all, as a mail app's: everyone else it went to in Cc, never the owner's own addresses; the window
-        # starts on it when the message had a Cc (people.all), and sends the recipients it shows (message_reply_send)
-        own = {str(a.get('email') or '').lower() for a in accounts} | {box['email'].lower()}
+        # Reply all, as a mail app's: everyone else it went to in Cc, never any of the owner's own addresses (each
+        # mailbox, each alias); the window starts on it when the message had a Cc (people.all), and sends the
+        # recipients it shows (message_reply_send)
+        own = {str(a.get('email') or '').lower() for a in accounts} | {box['email'].lower()} | {str(a).lower() for a in own}
+        # a follow-up goes to everyone it went to but the owner (all of them when it only went to the owner); a reply
+        # to who wrote it (their Reply-To first)
+        to = list(dict.fromkeys(a for _, a in found if a not in own) or dict.fromkeys(a for _, a in found))[:20] if mine else [found[0][1]]
         rest = mail_senders.addresses(m.get('cc')) if mine else [*mail_senders.addresses(m.get('to')), *mail_senders.addresses(m.get('cc'))]
         cc = list(dict.fromkeys(_person(n, a) for n, a in rest if a not in own and a not in to))[:20]
         out = {'kind': 'email', 'account_id': box['id'], 'to': to, 'subject': reply_subject(title) if threaded else bare_subject(title)}
