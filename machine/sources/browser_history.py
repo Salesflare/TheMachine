@@ -652,17 +652,18 @@ def _clear_reach(db, account_id, device, entry, pending=()):
     return gone, stays()
 
 
-def _removal_reach(store, db, account_id, entry, cap_ms):
+def _removal_reach(store, db, account_id, entry):
     """How far a removal reaches: the later of its own time (the extension's: its click, or the row's time) and the
     latest visit of the page it names that came in (browser_reach; one stored or queued before it was kept: its
-    event, and the inbox's rows, keyed now), up to the Machine's clock and its allowed skew. A browser clock set back
-    since the visit still reaches it, and a backfill of it stays out. Another page's never: by its deletion key only."""
+    event, and the inbox's rows, keyed now), whatever its time: each came in before the removal (the skew limits only
+    what comes in; the Machine's clock may have been put back since). A browser clock set back since the visit still
+    reaches it, and a backfill of it stays out. Another page's never: by its deletion key only."""
     dkey = deletion_key(entry)
     sql, args = _named(dkey)
     stored = db.execute(f"SELECT max(occurred_at) FROM events WHERE account_id=? AND kind IN {IN_KINDS} AND {sql}",
                         (account_id, *args)).fetchone()[0]
     reach = db.execute('SELECT max(at_ms) FROM browser_reach WHERE account_id=? AND dkey=?', (account_id, dkey)).fetchone()[0] or 0
-    return max(entry['at_ms'], min(max(_ms(stored) if stored else 0, reach), cap_ms))
+    return max(entry['at_ms'], _ms(stored) if stored else 0, reach)
 
 
 def inbox_add(store, account_id, device, entries, synced=None, end=False, now_ms=None, partial=None):
@@ -679,7 +680,6 @@ def inbox_add(store, account_id, device, entries, synced=None, end=False, now_ms
         if entries and db.execute('SELECT count(*) FROM browser_inbox').fetchone()[0] + len(entries) > INBOX_MAX:
             return None
         clock_ms = now_ms or _ms(stamp)
-        cap_ms = clock_ms + AHEAD_MS
         added = []
         for entry in entries:
             if entry['kind'] == 'visit':
@@ -695,7 +695,7 @@ def inbox_add(store, account_id, device, entries, synced=None, end=False, now_ms
                 continue
             _key_waiting(store, db, account_id)
             if entry['kind'] == 'removed':
-                added.append({**entry, 'at_ms': _removal_reach(store, db, account_id, entry, cap_ms)})
+                added.append({**entry, 'at_ms': _removal_reach(store, db, account_id, entry)})
             else:
                 gone, incomplete = _clear_reach(db, account_id, device, entry, [e for e in added if e['kind'] == 'visit'])
                 # another browser (the answer's `others`): a visit it still holds may come in later, stamped past this

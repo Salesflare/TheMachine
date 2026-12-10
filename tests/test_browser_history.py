@@ -910,6 +910,21 @@ class Machine(unittest.TestCase):
         self.synced()
         self.assertEqual([e['occurred_at'] for e in self.events() if not e['deleted']], [bh._iso(AT_MS + 2 * hour)])
 
+    def test_a_removal_reaches_a_stored_visit_past_the_skew_after_the_machines_clock_was_put_back(self):
+        # a visit taken at 13:00; the Machine's own clock put back to 11:00 since; the page removed at 11:30 by a browser
+        # clock set back too: the visit goes (the skew only limits what comes in), and a backfill of it stays out
+        hour = 3_600_000
+        self.now_ms = AT_MS + 2 * hour
+        self.send(batch(visit(at=AT_MS + 2 * hour)))
+        self.synced()
+        self.now_ms = AT_MS
+        self.send(batch(removal(at=AT_MS + hour // 2)))
+        self.synced()
+        self.assertEqual([e for e in self.events() if not e['deleted']], [])
+        self.send(batch(visit(at=AT_MS + 2 * hour)))
+        self.synced()
+        self.assertEqual([e for e in self.events() if not e['deleted']], [])
+
     def clear_from_a_slow_clock(self, stored, lone):
         # the clearing browser's clock is slow (or set back since): a visit taken before its clear, stamped after the
         # clear's time by a right clock (another browser's) or by its own before it was set back, stays: the answer says
