@@ -1,8 +1,9 @@
 // A lazy part (dashboard_parts.LAZY 'ciview', loaded as Conversation info opens: convInfo, events-reply-info.js): what
 // Conversation info shows, as WhatsApp's contact info has it. Its look: the style sheet below.
 // - At the top who it's with, large, with the channel's mark, as the window's head has them, and one line under the
-//   name: their number or address and the channel (message_info's head.line), an email to several people's count and
-//   the channel, else only the channel. Never the name again. A tap there opens their page; a group has none.
+//   name: their number (grouped as the person page shows it) or address and the channel (message_info's head.line), a
+//   chat group's "WhatsApp group · 5 members" (a Slack one's "channel", members from the source's list when there is
+//   one), an email to several people's count and the channel, else only the channel. Never the name again. A tap there opens their page; a group has none.
 // - Under it the buttons that work here: their page (Profile) and New to-do about them. No search, mute or "open in":
 //   none would do anything here.
 // - Then its parts, each left out when it has nothing: the to-dos on it or its people (open ones as the list has them,
@@ -32,7 +33,7 @@ document.head.append(Object.assign(document.createElement('style'),{id:'ci-view'
 .ci-media .wa-photo{width:auto;height:auto;aspect-ratio:1;border-radius:8px}
 .ci-ico{flex:none;display:grid;place-items:center;width:45px;height:45px;border-radius:10px;background:var(--sunken);color:var(--muted)}.ci-ico svg,.ci-ico .via-ico{width:20px;height:20px}`}));
 const CI_ICO=d=>html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
-function ciFill(b,s,x,v){const h=!v&&$('#send-title>[role=button]'),g=s.group,one=Object.values(s.nodes||{}),n=!g&&(s.node||one.length===1&&one[0].node),
+function ciFill(b,s,x,v){const h=!v&&$('#send-title>[role=button]'),g=s.group,k=SOURCE_KINDS.sends[s.kind]?.name,one=Object.values(s.nodes||{}),n=!g&&(s.node||one.length===1&&one[0].node),
   row=(href,pic,name,sub,cls='')=>html`<a class="ci-row${cls}"${href?html` href="${href}"`:''}${/^https:/.test(href)?html` target="_blank" rel="noreferrer"`:''}>${pic}<span><b>${name}</b>${sub?html`<small>${sub}</small>`:''}</span></a>`,
   more=label=>html`<button type="button" class="ci-more" data-ci-more>${label}</button>`,rest=r=>r.length?html`<div class="ci-rest" hidden>${r}</div>`:'',
   part=(k,rows,has=rows.length)=>has?html`<section class="ci-part"><h3>${t(k)}</h3>${rows}</section>`:'',
@@ -43,7 +44,8 @@ function ciFill(b,s,x,v){const h=!v&&$('#send-title>[role=button]'),g=s.group,on
   people=(x.people||[]).map(p=>row(p.id&&graphHash(p.id),personPic({name:p.name,profile:{photo:p.photo||p.pic}},true),p.name,[p.role,p.org?.name].filter(w=>w&&w!==p.name).join(' · ')||p.addr)),
   org=o=>row(graphHash(o.id),orgPic({name:o.name,profile:{logo:o.logo}},true),o.name,o.domain);
  setHTML(b,html`${h?html`<a class="ci-top"${n?html` href="${graphHash(n)}"`:''}><b translate="no">${h.querySelector('[translate]').textContent}</b><small>${
-  [g?.length?t(['{} person','{} people'],g.length):x.head?.line,SOURCE_KINDS.sends[s.kind]?.name||t('Email')].filter(Boolean).join(' · ')}</small></a><div class="ci-acts">${
+  (g===true?[t(s.kind==='slack'?'{} channel':'{} group',k),x.people?.length&&t(['{} member','{} members'],x.people.length)]
+   :[g?.length?t(['{} person','{} people'],g.length):phoneShown(x.head?.line),k||t('Email')]).filter(Boolean).join(' · ')}</small></a><div class="ci-acts">${
   n?html`<a class="head-link" href="${graphHash(n)}">${CI_ICO('M8 8a4 4 0 1 0 8 0a4 4 0 1 0-8 0M4.5 20.5a7.5 7.5 0 0 1 15 0')}${t('Profile')}</a>`:''}<button type="button" class="head-link" data-ci-new>${CI_ICO('M12 5v14M5 12h14')}${t('New to-do')}</button></div>`:''}${
   part('To-dos',[todos.filter(c=>!c.done).map(todo),done.length?[more(t('Show done ({})',done.length)),rest(done)]:''],todos.length)}${
   part('Media, links and files',[thumbs.length?html`<div class="ci-media">${thumbs.slice(0,6)}${rest(thumbs.slice(6))}</div>`:'',files.slice(0,3),rest(files.slice(3)),

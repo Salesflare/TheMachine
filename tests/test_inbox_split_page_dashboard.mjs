@@ -73,7 +73,7 @@ data.info={...data.info,[rows[mail].id]:{people:[{id:'p:mila',name:'Mila Under',
   todos:[{id:'d'.repeat(16),title:'Pick up the desk lamp'},{id:'e'.repeat(16),title:'Send the photos back',done:true}],
   media:Array.from({length:8},(_,i)=>({id:'',src:IMG,alt:`Photo ${i+1}`})),links:['https://shop.example/p/oak-desk-lamp-with-dimmer/930','https://news.example/story']}};
 // each info as it reads: its top (name, the line under it, its buttons), then each part's heading and rows shown
-const CHAT_INFO=[['top','Cleo Ortiz','+15550100123 · WhatsApp','Profile','New to-do'],['To-dos',[`#card=${'d'.repeat(16)}`,'Pick up the desk lamp','']],
+const CHAT_INFO=[['top','Cleo Ortiz','+1 555 010 0123 · WhatsApp','Profile','New to-do'],['To-dos',[`#card=${'d'.repeat(16)}`,'Pick up the desk lamp','']],
   ['Media, links and files',['https://shop.example/p/oak-desk-lamp-with-dimmer/930','Oak desk lamp with dimmer','shop.example'],['https://news.example/story','news.example/story','news.example']],
   ['Organizations',['#graph/org%3Acleo.example','Cleo Ortiz','cleo.example'],['#graph/o%3Anorth','North','north.example']]],
  EMAIL_INFO=[['top','Mila, Theo, Ann','3 people · Email','New to-do'],['To-dos',[`#card=${'a'.repeat(16)}`,'Send the pilot plan',''],[`#card=${'b'.repeat(16)}`,'Book the kickoff','']],
@@ -81,7 +81,7 @@ const CHAT_INFO=[['top','Cleo Ortiz','+15550100123 · WhatsApp','Profile','New t
   ['People',['#graph/p%3Amila','Mila Under','Head of ops · North'],['#graph/p%3Atheo','Theo Park','theo@north.example'],[null,'Ann Other','ann@else.example']],
   ['Organizations',['#graph/o%3Anorth','North','north.example']],['Projects',['#graph/project%3A7','Pilot rollout','']]],
  // everyone seen writing in the group, newest first, never the owner: the one the Graph has a link, the other by name
- GROUP_INFO=[['top','Booth crew','WhatsApp','New to-do'],['People',['#graph/p%3Amira','Mira Stone','Designer'],[null,'Owen Hart','']]];
+ GROUP_INFO=[['top','Booth crew','WhatsApp group · 2 members','New to-do'],['People',['#graph/p%3Amira','Mira Stone','Designer'],[null,'Owen Hart','']]];
 const graphNode=id=>({id,kind:'person',name:NODES[id],strength:2,last_at:'2026-12-08T14:00:00Z',signals:3,ids:[],side:'work',side_by:'messages',edited:[],emails:[],phones:[],profile:{},links:[],recent:[],around:[],open:{}});
 const state={suggestions:[],promises:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],inbox:true,
  review_health:{},review_runs:[],review_live:{runs:[]},connectors:[],check:{},fleet:{on:false,fleets:[]},

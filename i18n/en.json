@@ -8902,6 +8902,7 @@
   "one": "{} change waits to send.",
   "other": "{} changes wait to send."
  },
+ "{} channel": "{} channel",
  "{} checked": "{} checked",
  "{} client threads": {
   "one": "{} client thread",
@@ -9065,6 +9066,7 @@
  "{} gets, without asking you: {}.": "{} gets, without asking you: {}.",
  "{} goes for good, with its moves. Its messages and people stay.": "{} goes for good, with its moves. Its messages and people stay.",
  "{} goes to": "{} goes to",
+ "{} group": "{} group",
  "{} guests": {
   "one": "{} guest",
   "other": "{} guests"
@@ -9209,6 +9211,10 @@
  "{} meetings: {} and {} more": {
   "one": "{} meeting: {} and {} more",
   "other": "{} meetings: {} and {} more"
+ },
+ "{} members": {
+  "one": "{} member",
+  "other": "{} members"
  },
  "{} message": "{} message",
  "{} message from {}": "{} message from {}",
