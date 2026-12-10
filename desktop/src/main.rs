@@ -1280,7 +1280,20 @@ fn front(app: &AppHandle) {
     }
 }
 
+fn install_tls_provider() {
+    // Install this before any client runs, so the updater never installs its ring fallback.
+    rustls::crypto::aws_lc_rs::default_provider().install_default().expect("install the desktop TLS provider");
+}
+
+#[test]
+fn tls_prefers_hybrid_key_exchange() {
+    install_tls_provider();
+    let provider = rustls::crypto::CryptoProvider::get_default().expect("desktop TLS provider");
+    assert_eq!(provider.kx_groups[0].name(), rustls::NamedGroup::X25519MLKEM768);
+}
+
 fn main() {
+    install_tls_provider();
     // GNOME's Wayland has no layer-shell, and a plain Wayland window can't stay on top or keep its place: XWayland can.
     // So too where the gtk-layer-shell doesn't know this GTK: there a popup of any window could crash the app (windows.rs).
     #[cfg(target_os = "linux")]

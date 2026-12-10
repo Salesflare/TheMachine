@@ -181,6 +181,8 @@ reach the Machine's browser through the owner's desktop app, so they see the own
 - Only the owner: the app opens `GET /api/exit` (an upgrade to `tm-exit/1`) to the Machine it is signed in to, over
   the same TLS and sign-in as its other calls; the Machine takes it only from its owner and its own origin, as every
   dashboard route. A web page can't ask for that upgrade.
+- The desktop app's Rust HTTP calls, tunnel and updater prefer hybrid X25519MLKEM768 key exchange on TLS 1.3 and retain
+  support for classical key exchange and TLS 1.2.
 - On the computer the app only connects out, never listens. It connects only to public internet addresses on ports 80
   and 443, checked after its own DNS lookup and on the address it checked (also for a redirect, which is a new
   connection): no private, loopback, link-local, cloud metadata, carrier-grade NAT, Tailscale, multicast or reserved

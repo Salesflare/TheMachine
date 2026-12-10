@@ -504,10 +504,7 @@ fn open(to: &Machine) -> Result<(Arc<Wire>, Incoming), Ended> {
     let tls = if plain {
         None
     } else {
-        let provider = Arc::new(rustls::crypto::ring::default_provider());
-        let config = rustls::ClientConfig::builder_with_provider(provider)
-            .with_safe_default_protocol_versions()
-            .map_err(|_| Ended::Lost)?
+        let config = rustls::ClientConfig::builder()
             .with_root_certificates(roots())
             .with_no_client_auth();
         let name = rustls::pki_types::ServerName::try_from(host.clone()).map_err(|_| Ended::Refused)?;
