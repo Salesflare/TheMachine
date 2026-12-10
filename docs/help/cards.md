@@ -148,11 +148,13 @@ When it names a channel that isn't connected, Connect next to it opens that conn
 
 A title says what needs doing, and changes only when that does. A done to-do keeps its title, with how it ended under it, like "Done: Sam signed it on Tuesday".
 
-Above the draft, one faint line names the message it came from, with that service's logo. Tap it to read the thread. The draft shows the logo of where it goes, so you see at once if it's a Slack reply or an email.
+Above the draft, one faint line names the message it came from, with that service's logo. Tap it to open that conversation in the same window as the Inbox: a chat you can answer as the chat itself, with the box to type in, an email as its thread with **Reply** under it. The draft shows the logo of where it goes, so you see at once if it's a Slack reply or an email.
 
 When the draft follows someone's input elsewhere, like a teammate's suggestion in Slack, a line says so, like "Based on Sam in #ops". Tap it to read that message. It goes when an update replaces that draft.
 
-A chat (Slack, WhatsApp, Telegram, Intercom…) reads as one conversation, oldest first: the messages before the one the to-do is about and the replies after it. In WhatsApp, Telegram or Signal your messages sit on the right, as in the app. The to-do's message is marked "This to-do" and opens in view. **Show earlier** adds older messages. An email shows the rest of its thread folded above and below it.
+A chat (Slack, WhatsApp, Telegram, Intercom…) reads as one conversation, oldest first: the messages before the one the to-do is about and the replies after it. In WhatsApp, Telegram or Signal your messages sit on the right, as in the app.
+
+The to-do's messages are marked "This to-do" and open in view, in a chat and in an email thread. **Show earlier**, or scrolling up, adds older messages. An email shows the rest of its thread folded above and below it. **Back to the to-do** in the **⋮** menu closes it with the to-do in view.
 
 In a plain-text email, the older messages it quotes fold behind **•••**, as in Gmail. Press it to see them. Links and addresses read as links, never as raw `<mailto:…>` text.
 
@@ -162,7 +164,7 @@ A message opens the same way from search, the Graph, Ask's answers or the last c
 
 An email's **Details** show only what its header doesn't, like full Cc addresses, Bcc or a different reply address; with nothing to add there are none.
 
-A reply in a Slack thread also shows what was said before the thread started. A to-do's link to its own message opens it here too, with **Open in Slack** in its **⋮** menu.
+A reply in a Slack thread also shows what was said before the thread started. **Open in Slack**, or the message's own app, is in the **⋮** menu.
 
 **Details** shows its name, project and area (tap one to change it), your last note and a coding agent's result. Its title opens the chat. A done to-do stays short; the message it came from is under **Details**.
 

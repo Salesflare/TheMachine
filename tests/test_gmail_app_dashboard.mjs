@@ -38,11 +38,11 @@ try{
   const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
   await page.goto('http://127.0.0.1:'+server.address().port);await page.locator('#task-m1').waitFor();
   await page.locator('#task-m1 .read-original').first().click();
-  const link=page.locator('#email-content .email-open a');await link.waitFor();
+  await page.locator('#email-dialog .reply-kebab').click();const link=page.locator('#email-dialog .reply-menu a[href^="https://mail.google.com/"]');await link.waitFor();
   assert.equal(await link.getAttribute('href'),GMAIL,`${name}: one link on every device`);
   assert.equal(await page.evaluate(u=>gmailIntent(u),GMAIL),INTENT);
   // the dashboard's own handler runs first; this one, added last, sees what it did and keeps the page here
-  await page.evaluate(()=>{window.seen=null;addEventListener('click',e=>{if(e.target.closest('.email-open a')){window.seen=e.defaultPrevented;e.preventDefault()}})});
+  await page.evaluate(()=>{window.seen=null;addEventListener('click',e=>{if(e.target.closest('.reply-menu a')){window.seen=e.defaultPrevented;e.preventDefault()}})});
   await link.click();
   assert.equal(await page.evaluate(()=>window.seen),intent,`${name}: ${intent?'opened as an intent for the Gmail app':'opened as it is'}`);
   await context.close();

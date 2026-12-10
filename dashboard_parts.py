@@ -64,6 +64,9 @@ LAZY = {
     'replygm': ('events-reply-gmail.css', 'events-reply-gmail.js'),  # an email's thread and compose as Gmail's
     # a chat opened as a chat app's, from everywhere, and the reply window shown whole at once: its head and pill
     'replychat': ('events-reply-chat.css', 'events-reply-chat.js'),
+    # a to-do's messages opened in the window the Inbox opens them in, marked, with Back to the to-do in its ⋮
+    'msgtodo': ('events-todo-open.js',),
+    'mailtodo': ('events-todo-mail.js',),  # its email thread in the reply window: the to-do's mail marked and in view
     'replyattach': ('events-reply-attach.css', 'events-reply-attach.js'),
     'replyinfo': ('events-reply-info.css', 'events-reply-info.js'),  # Conversation info, from the reply window's head
     'ciview': ('events-reply-info-view.js',),  # what Conversation info shows, loaded as it opens
@@ -166,6 +169,9 @@ LAZY_WITH = {
     'replyinfo': ('pushed',),  # a tap in openReply's open window, which loaded them all (replyReady)
     'ciview': ('msgview', 'replyinfo'),  # only convInfo (replyinfo) loads it, in a window that loaded msgview (replyReady, the viewer)
     'replychat': ('compose', 'replyinfo'),  # replyAsk and replyChat only in openReply's window; the viewer's ⋮ loads replyinfo first
+    # todoOpen loads the viewer's parts before anything here runs (emailOpen, viewMore, the marker's style)
+    'msgtodo': ('emailframe', 'msgview', 'replychat'),
+    'mailtodo': ('msgtodo',),  # only todoOpen loads it
     'replyattach': ('compose', 'mailtext'),  # replyMore runs it, in openReply's open window (which has both)
     'keptbox': ('kept', 'newtodo'),  # waits for Kept; New to-do's chips only for its own box
     'backup': ('settings',),  # an EXPORT_OPTIONS entry: Settings, Export asks for it

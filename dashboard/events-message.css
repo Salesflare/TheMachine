@@ -12,6 +12,7 @@
 .convo-this{display:flex;align-items:center;gap:6px;margin:8px 4px 2px;font-size:var(--fs-xs);font-weight:var(--fw-medium);color:var(--muted)}
 .convo-this::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--mint)}
 .convo-turn.me>.convo-this{flex-direction:row-reverse}
+.convo-this[data-todo]{margin:6px 0 -8px}
 /* A link as a card: the page's name over the site, or the site and path */
 .convo-link{display:flex;flex-direction:column;gap:2px;min-width:0;max-width:100%;padding:8px 10px;border-radius:10px;background:color-mix(in srgb,var(--text) 6%,var(--surface-2));color:var(--text);text-decoration:none;line-height:1.35}
 .convo-link:hover{background:color-mix(in srgb,var(--text) 10%,var(--surface-2))}

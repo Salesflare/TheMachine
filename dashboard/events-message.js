@@ -162,7 +162,7 @@ const nearOf=(id,list)=>{const c=around.get(id);if(!c)return {before:[],after:[]
  const b=c.before.filter(keep).map(mark),a=c.after.filter(keep).map(mark),k=new Set(isChat(list[0])?[...b,...a]:reactsIn([...b,...list,...a]));
  return {before:b.filter(o=>k.has(o)),after:a.filter(o=>k.has(o)),main:c.event_id,earlier:c.earlier,rest:(c.rest||[]).filter(x=>x.items)}};
 async function showEarlier(id,button,ev){const c=around.get(id),from=c?.before.find(o=>o.event_id!=null)?.event_id??c?.event_id;if(!c||from==null)return;
- button.disabled=true;let r;try{r=(await request(`api/originals?${ev?'event='+c.event_id:'id='+encodeURIComponent(id)}&before=${encodeURIComponent(from)}`)).around}catch(e){button.disabled=false;errCaught(e);toast(e.message,true);return}
+ button.disabled=true;let r;try{r=(await request(`api/originals?${ev.todo?'id='+encodeURIComponent(id):'event='+c.event_id}&before=${encodeURIComponent(from)}`)).around}catch(e){button.disabled=false;errCaught(e);toast(e.message,true);return}
  // what was in view stays in view
  const dialog=$('#email-dialog'),fromEnd=dialog.scrollHeight-dialog.scrollTop;
  const seen=new Set(c.before.map(o=>o.event_id).filter(v=>v!=null)),live=new Set(c.before.filter(o=>o.event_id==null).map(o=>o.occurred_at+o.from));

@@ -135,13 +135,15 @@ class DashboardParts(unittest.TestCase):
     def test_the_rules_that_load_later_style_only_what_their_group_draws(self):
         # A rule in a lazy run of a group's .css part waits for the group's scripts: each of its selectors names a
         # class, id or data- attribute that the group's .js parts write and no other part does, so it styles nothing
-        # the page draws before the group is there.
+        # the page draws before the group is there. A part whose code runs only with the group in
+        # (dashboard_parts.LAZY_WITH) may write them too: it can't draw them before the group is there either.
         parts = {p.name: p.read_text(encoding='utf-8') for p in (ROOT / 'dashboard').iterdir() if p.suffix in ('.js', '.html')}
         parts['dashboard.html'] = (ROOT / dashboard_parts.PAGE).read_text(encoding='utf-8')
         named = lambda token, text: re.search(r'(?<![\w-])' + re.escape(token) + r'(?![\w-])', text)
         for group, names in dashboard_parts.LAZY.items():
             own = ''.join(parts[name] for name in names if name.endswith('.js'))
-            others = '\n'.join(text for name, text in parts.items() if name not in names)
+            along = {n for g, ns in dashboard_parts.LAZY.items() if group in dashboard_parts.LAZY_WITH.get(g, ()) for n in ns}
+            others = '\n'.join(text for name, text in parts.items() if name not in names and name not in along)
             def group_only(token):
                 spelled = [token] + (['dataset.' + re.sub(r'-([a-z])', lambda m: m[1].upper(), token[5:])] if token.startswith('data-') else [])
                 return any(named(t, own) for t in spelled) and not any(named(t, others) for t in spelled)
