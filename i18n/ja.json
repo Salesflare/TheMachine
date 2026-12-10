@@ -1747,7 +1747,9 @@
  "Edit or move": "編集または移動",
  "Edit or remove anything that’s off.": "違っているところは修正または削除してください。",
  "Edit project": "プロジェクトを編集",
+ "Edit recipients": "宛先を編集",
  "Edit skill": "スキルを編集",
+ "Edit subject": "件名を編集",
  "Edit the HTML": "HTMLを編集",
  "Edit the text": "テキストを編集",
  "Edit this board": "このボードを編集",
@@ -4792,6 +4794,7 @@
  "Please reconnect this account.": "このアカウントを再接続してください。",
  "Poke me": "つつく",
  "Poke the robot": "ロボットをつつく",
+ "Pop out": "別ウィンドウで開く",
  "Possible doubles. Merge them or keep them apart.": "重複している可能性があります。統合するか、別々にしておけます。",
  "Post": "投稿",
  "Post now": "今すぐ投稿",
@@ -9177,6 +9180,9 @@
   "other": "同様のものがあと{}件待っています。毎回、共有もします。"
  },
  "{} more like this {}. Always shares {} too.": "{}件の{}に似たもの。{}も必ず共有します。",
+ "{} more messages": {
+  "other": "あと{}件のメッセージ"
+ },
  "{} more ready for your OK.": {
   "other": "承認待ちがあと{}件あります。"
  },

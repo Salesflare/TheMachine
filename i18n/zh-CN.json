@@ -1747,7 +1747,9 @@
  "Edit or move": "编辑或移动",
  "Edit or remove anything that’s off.": "修改不准确的内容，或将其删除。",
  "Edit project": "编辑项目",
+ "Edit recipients": "编辑收件人",
  "Edit skill": "编辑技能",
+ "Edit subject": "编辑主题",
  "Edit the HTML": "编辑HTML",
  "Edit the text": "编辑文本",
  "Edit this board": "编辑此看板",
@@ -4792,6 +4794,7 @@
  "Please reconnect this account.": "请重新连接此账号。",
  "Poke me": "戳我",
  "Poke the robot": "戳戳机器人",
+ "Pop out": "弹出",
  "Possible doubles. Merge them or keep them apart.": "可能有重复项。合并它们，或分别保留。",
  "Post": "发布",
  "Post now": "立即发布",
@@ -9177,6 +9180,9 @@
   "other": "还有{}条类似内容在等待处理。也会始终分享这类内容。"
  },
  "{} more like this {}. Always shares {} too.": "还有{}条类似的{}。也始终分享{}。",
+ "{} more messages": {
+  "other": "还有{}条消息"
+ },
  "{} more ready for your OK.": {
   "other": "还有{}项已备好，等你确认。"
  },
