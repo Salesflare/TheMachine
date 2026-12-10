@@ -392,7 +392,7 @@ CONFIG_WRITERS = {
     ('machine/app/card_chat.py', 'save_hours'): 'reports it (config_saved)',
     ('installer.py', 'setup_config'): 'the first config.json, before the service ever started: its first start records it (reconcile)',
     ('installer.py', 'activate'): 'the installer turning delivery on, service stopped: the next start records it (reconcile)',
-    ('moving.py', '_import'): 'an import onto a new computer, service stopped: the next start records it (reconcile)',
+    ('moving.py', '_publish'): 'an import onto a new computer, service stopped: the next start records it (reconcile)',
 }
 REPORTS = {'note', 'meta_saved', 'config_saved'}
 

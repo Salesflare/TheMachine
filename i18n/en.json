@@ -7118,6 +7118,7 @@
  "This Machine isn’t linked to an account. Email": "This Machine isn’t linked to an account. Email",
  "This Machine isn’t linked to an account. Email support@themachine.computer instead.": "This Machine isn’t linked to an account. Email support@themachine.computer instead.",
  "This Machine makes no to-dos": "This Machine makes no to-dos",
+ "This Machine's message key can't be read right now, so the chats from Telegram and Signal can't be sealed with it. Nothing was imported. Start The Machine or unlock its keyring, then import again.": "This Machine's message key can't be read right now, so the chats from Telegram and Signal can't be sealed with it. Nothing was imported. Start The Machine or unlock its keyring, then import again.",
  "This Machine’s learnings key changed since, so it can’t withdraw this one.": "This Machine’s learnings key changed since, so it can’t withdraw this one.",
  "This account can view the doc but not edit it. Nothing was changed; ask the doc’s owner for edit access.": "This account can view the doc but not edit it. Nothing was changed; ask the doc’s owner for edit access.",
  "This account is shared with you; only an admin of that Fleet can share it": "This account is shared with you; only an admin of that Fleet can share it",
