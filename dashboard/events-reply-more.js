@@ -11,11 +11,11 @@ function replyMore(d,chat,box,go){const s=sendDraft,undo=[],on=(el,ev,fn)=>{el.a
  if(chat)replyChat(d,s);  // its head and pill (events-reply-chat.js)
  if(SOURCE_KINDS.sends[s.kind].files)lazyRun('replyattach',()=>replyAttach(d,chat,box,go));
  // ⋮ at the top right: Conversation info, Open in its app (what the thread's own link opens), Send later
- const later=$('#send-later'),tmp=make('div'),mi=x=>make('button',{type:'button',role:'menuitem'},x),info=mi(t('Conversation info')),items=[info],sl=go&&!later.hidden,
+ const later=$('#send-later'),tmp=make('div'),mi=x=>make('button',{type:'button',role:'menuitem'},t(x)),info=mi('Conversation info'),items=[info],sl=go&&!later.hidden,
   src=box.querySelector('.convo-source')||(setHTML(tmp,openLink([...box.mails||[]].reverse().find(o=>o.url)||{})),tmp.querySelector('a'));
  if(src)items.push(openItem(src));
  // Send later only with something to send (a chat's Send is off till then; an email's words or files), Send there and on
- if(sl)items.push(Object.assign(mi(t('Send later')),{showIf:()=>go.checkVisibility()&&!go.disabled&&(chat||s.carries?.()||$('#send-rich-body').textContent.trim())}));
- const show=kebab(d,items,b=>b===info?convInfo(s):b.href||later.click());if(sl)on(go,'contextmenu',e=>{e.preventDefault();show(true)});
- if(chat)return d.addEventListener('close',()=>{for(const f of undo)f()},{once:true});
- lazyRun('replymail',()=>{if(d.open&&sendDraft===s)replyMail(d,s,box,undo,on)})}  // an email's head and thread (events-reply-mail.js)
+ if(sl)items.push(Object.assign(mi('Send later'),{showIf:()=>go.checkVisibility()&&!go.disabled&&(chat||s.carries?.()||$('#send-rich-body').textContent.trim())}));
+ const show=kebab(d,items,b=>b===info?convInfo(s):b.href||later.click(),s.event);if(sl)on(go,'contextmenu',e=>{e.preventDefault();show(1)});
+ if(chat)d.addEventListener('close',()=>undo.forEach(f=>f()),{once:true});
+ else lazyRun('replymail',()=>{if(d.open&&sendDraft===s)replyMail(d,s,box,undo,on)})}  // an email's head and thread (events-reply-mail.js)

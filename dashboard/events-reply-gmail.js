@@ -53,7 +53,8 @@ function gmThread(d,s,box,undo,on){const rich=$('#send-rich-body'),list=make('di
   // then: the size watch below runs after that frame's scroll), and, as long as nobody scrolled, whenever a part of the
   // window changes size after (a late font, the head): else the newest drifted a few pixels off the head
   // (+1: its rule under the head's)
-  const top=()=>d.scrollTop+=list.querySelector('.reply-last').getBoundingClientRect().top-d.querySelector('.snooze-heading').getBoundingClientRect().bottom+1;
+  const top=()=>{const msg=d.ibJump&&list.querySelector(`[data-ev="${s.event}"]`)?.parentElement||list.querySelector('.reply-last');
+   d.scrollTop+=msg.getBoundingClientRect().top-d.querySelector('.snooze-heading').getBoundingClientRect().bottom+1};
   fit=keep!==1&&d.classList.contains('mail-read')&&top;fit&&fit()};
  d.classList.add('mail-read');$('#send-dialog .send-top').before(list);undo.push(()=>list.remove());draw();
  const ro=new ResizeObserver(()=>fit&&d.classList.contains('mail-read')&&fit());for(const c of d.children)ro.observe(c);undo.push(()=>ro.disconnect());

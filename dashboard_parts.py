@@ -121,6 +121,7 @@ LAZY = {
     'ibsplit': ('inbox-split.css', 'inbox-split.js'),
     'ibwait': ('inbox-wait.css', 'inbox-wait.js'),  # the Inbox's right while one loads or didn't open; not in 'ibsplit', which is at its budget
     'ibfresh': ('inbox-fresh.js',),  # the Inbox live: new messages merged in  # the Inbox on a wide screen: the list and the open conversation side by side
+    'iblink': ('inbox-link.css', 'inbox-link.js'),  # a conversation dialog's jump to the Inbox
     'routinetodos': ('todos-cleanup.css', 'todos-cleanup.js', 'todos-routine-change.js', 'todos-facebook-birthdays.js'),
     'digest': ('todos-digest.css', 'todos-digest.js'),
     'secondhand': ('todos-secondhand.css', 'todos-secondhand.js'),
@@ -169,6 +170,7 @@ LAZY_WITH = {
     'clearlive': ('clearrun',),  # only openClearRun loads it
     'ibsplit': ('inbox',),  # loaded by inboxView, it reads the Inbox's rows and filters
     'ibfresh': ('inbox',),  # the same
+    'iblink': ('inbox', 'ibsplit'),  # ibLinkOpen runs once the Inbox and its split are drawn
     'ibwait': ('inbox', 'ibsplit'),  # loaded only by inbox-split.js, as the Inbox goes side by side
     'replybox': ('compose', 'msgview', 'mailtext', 'replyin', 'replyslack'),  # replyContext loads msgview (and mailtext) with it, into openReply's open window (which loaded replyin first: replyReady; and replyslack for a Slack channel)
     'replyslack': ('compose',),  # only an Inbox row opens this window
@@ -179,7 +181,6 @@ LAZY_WITH = {
     'replyin': ('compose', 'msgview', 'replygm', 'replybox'),  # gmBox runs in openReply's open window too (replyReady)
     'threadend': ('msgview',),  # emailOpen and replyContext load it with the message renderer
     'pushed': ('compose', 'replyinfo'),  # only on a click in the open reply window, which loaded them (replyReady)
-    'replyinfo': ('pushed',),  # a tap in openReply's open window, which loaded them all (replyReady)
     'ciview': ('msgview', 'replyinfo'),  # only convInfo (replyinfo) loads it, in a window that loaded msgview (replyReady, the viewer)
     'replychat': ('compose', 'replyinfo'),  # replyAsk and replyChat only in openReply's window; the viewer's ⋮ loads replyinfo first
     # todoOpen loads the viewer's parts before anything here runs (emailOpen, viewMore, the marker's style)

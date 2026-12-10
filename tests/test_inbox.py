@@ -466,11 +466,32 @@ class Inbox(unittest.TestCase):
         self.assertTrue(inbox.on({'inbox': True}))
         app = type('App', (inbox.InboxApp,), {'config': {'accounts': ACCOUNTS}, 'store': self.store, 'owner_emails': lambda self: [OWNER]})()
         self.assertIsNone(app.inbox_page({}))
+        self.assertIsNone(app.inbox_page({'event': '1'}))
         app.config['inbox'] = True
         self.add(mail('Mila Under <mila@north.example>', 'Hi', 'hi'))
         self.assertEqual([r['what'] for r in app.inbox_page({})['items']], ['Hi'])
         source = Path(__file__).parent.parent.joinpath('machine/web/handler.py').read_text()
         self.assertIn("'/api/inbox': 'get_api_inbox'", source)  # a dashboard GET route: the owner's sign-in only
+
+    def test_a_message_resolves_to_its_inbox_row_beyond_the_first_page(self):
+        sender = 'Reader <reader@example.org>'
+        old, newest, automated, excluded, foreign, deleted = self.add(
+            mail(sender, 'First message', 't', minutes_ago=300),
+            mail(sender, 'Follow-up', 't', minutes_ago=250),
+            mail(sender, 'Spam', 't', minutes_ago=200, labels=('SPAM',)),
+            mail(sender, 'Newsletter', 'other', labels=('CATEGORY_PROMOTIONS',)),
+            {**mail(sender, 'Other account', 't'), 'account_id': 'disconnected'},
+            {**mail(sender, 'Removed', 't'), 'deleted': True})
+        self.add(*(mail(sender, f'Later {i}', f'later{i}', minutes_ago=i) for i in range(inbox.PAGE)))
+        first = self.page()
+        self.assertNotIn(newest, [r['id'] for r in first['items']])
+        expected, = self.page(cursor=first['next'])['items']
+        self.assertEqual(expected['id'], newest)
+        with self.store.connect() as db:
+            for event in (old, newest, automated):
+                self.assertEqual(inbox.row_for_event(db, event, ACCOUNTS, [OWNER]), expected)
+            for event in (excluded, foreign, deleted, 99999):
+                self.assertIsNone(inbox.row_for_event(db, event, ACCOUNTS, [OWNER]))
 
 
 if __name__ == '__main__':

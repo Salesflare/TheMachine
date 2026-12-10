@@ -13,14 +13,15 @@
 const IB_WIDE=matchMedia('(min-width:900px)'),IB_DIALOGS=['#send-dialog','#email-dialog'];
 // ibId: the message the right was last opened on
 let ibSel='',ibWant=null,ibOn=false,ibFocus=null,ibId;
-const ibItems=()=>[...document.querySelectorAll(`${IB_IN.list} ${IB_IN.item}`)],ibOf=el=>el?.closest(IB_IN.item),ibKeyOf=el=>el?.dataset.ibThread||el?.querySelector('[data-ib-event]')?.dataset.ibEvent||'';
-const ibShown=()=>[...document.querySelectorAll('.ib-in[open]')],ibHash=()=>+(/^#conversations\/(\d+)$/.exec(location.hash)?.[1]||0);
+const ibItems=()=>[...document.querySelectorAll(`${IB_IN.list} ${IB_IN.item}`)],ibOf=el=>el?.closest(IB_IN.item),ibKeyOf=el=>el?.dataset.ibThread||'';
+const ibRowAt=id=>$(`[data-ib-event="${id}"]`);
+const ibShown=()=>document.querySelectorAll('.ib-in[open]'),ibHash=()=>+(/^#conversations\/(\d+)$/.exec(location.hash)?.[1]||0);
 // opened before its row was drawn
-function ibMark(){if(ibSel.startsWith('e:')){const it=ibOf($(`${IB_IN.list} [data-ib-event="${ibSel.slice(2)}"]`));if(it)ibSel=ibKeyOf(it)}
+function ibMark(){if(ibSel.startsWith('e:'))ibSel=ibKeyOf(ibOf(ibRowAt(ibSel.slice(2))))||ibSel;
  for(const el of ibItems()){const on=!!ibSel&&ibKeyOf(el)===ibSel;el.classList.toggle('ib-sel',on);el.querySelector(IB_IN.row)?.toggleAttribute('aria-current',on)}}
 // a window moved into the pane, shown there as part of the page; moved back before it opens as a window again
 function ibPut(d){if(d.parentNode!==$('#ib-pane')){d.ibHome??=[d.parentNode,d.nextSibling];$('#ib-pane').append(d)}d.classList.add('ib-in')}
-function ibPark(d){if(!d.ibHome)return;d.classList.remove('ib-in');if(d.open)d.close();const [p,n]=d.ibHome;p.insertBefore(d,n?.parentNode===p?n:null);d.ibHome=null}
+function ibPark(d){if(!d.ibHome)return;d.classList.remove('ib-in');d.close();const [p,n]=d.ibHome;p.insertBefore(d,n?.parentNode===p?n:null);d.ibHome=null}
 for(const s of IB_DIALOGS){const d=$(s);
  // the keys stay with the list, not the box it focuses
  d.showModal=function(){if(ibWant?.[0]===this&&Date.now()-ibWant[1]<15e3){ibWant=null;ibPut(this);this.show();const f=ibFocus;ibFocus=null;
@@ -28,32 +29,32 @@ for(const s of IB_DIALOGS){const d=$(s);
   const was=ibOn&&this.ibHome;ibPark(this);HTMLDialogElement.prototype.showModal.call(this);
   // the pane's comes back after
   if(was)this.addEventListener('close',()=>{if(ibOn&&ibHash())ibOpen(ibHash(),0)},{once:true})};
- d.addEventListener('close',()=>{if(ibWant||d.open||!d.classList.contains('ib-in')||ibShown().some(x=>x!==d))return;
-  ibSel='';ibMark();ibW();if(ibHash())history.replaceState(history.state,'',new URL('#conversations',location))})}
+ d.addEventListener('close',()=>{if(ibWant||!d.classList.contains('ib-in')||ibShown()[0])return;
+  ibSel='';ibMark();ibW();if(ibHash())history.replaceState(null,'',backURL('#conversations'))})}
 // the right while nothing shows there: Pick a conversation, Loading… or why it didn't open (inbox-wait.js)
 const ibW=(...a)=>lazyRun('ibwait',()=>ibWait(...a));
 // id: the newest message of the row; step: 1 a tap (a step in history), 0 a key or Back (none)
-function ibOpen(id,step){const row=$(`${IB_IN.list} [data-ib-event="${id}"]`),item=ibOf(row);
+function ibOpen(id,step,target,reply){const row=target||ibRowAt(id),item=ibOf(row);
  if(!id){ibSel='';ibMark();ibW();for(const d of ibShown())d.close();return}
+ if(!target&&history.state?.ibJump&&id===ibHash())return lazyRun('iblink',()=>ibLinkOpen());
  ibSel=item?ibKeyOf(item):'e:'+id;ibMark();item?.scrollIntoView({block:'nearest'});
  // Opened again without a tap (a late Back, the split drawn again) while the address names it and it's open: left as
  // it is, so what's open over it (Conversation info) stays. Closing and opening it again closed that too. So is one
  // still on its way (ibWant names it): Back and the Inbox shown again both open it, and the later window came in over
  // the info opened in between, and closed it. Back to another one opens that one: the address already names it.
- const h='#conversations/'+id;if(location.hash==h){if(!step&&(ibShown()[0]&&ibId==id||ibWant?.[2]==id&&Date.now()-ibWant[1]<15e3))return}else history[step?'pushState':'replaceState'](null,'',new URL(h,location));
- const reply=!item||item.querySelector('[data-ib-reply]');ibWant=[$(IB_DIALOGS[+!reply]),Date.now(),id];ibW(id,item);
+ const h='#conversations/'+id;if(location.hash==h){if(!step&&(ibShown()[0]&&ibId==id||ibWant?.[2]==id&&Date.now()-ibWant[1]<15e3))return}else history[step?'pushState':'replaceState'](null,'',backURL(h));
+ reply??=!row||'ibReply' in row.dataset;ibWant=[$(IB_DIALOGS[+!reply]),Date.now(),id];ibW(id,item);
  // shown, or there already (inbox-wait.js). The viewer too shows a moment later (msgRoute loads first): ibWant stays
  // till it does, or it opened as a window over the page
- const go=()=>lazyRun('ibwait',()=>ibGo(id,row,reply)),
-  open=ibShown();
+ const go=()=>lazyRun('ibwait',()=>ibGo(id,row,reply)),open=ibShown();let n=open.length;
  // the one on the right closes first: its close event comes a moment later, and would tidy away the next one's box
- if(!open.length)return go();let n=open.length;for(const d of open){d.addEventListener('close',()=>--n||go(),{once:true});d.close()}}
+ if(!n)return go();for(const d of open){d.addEventListener('close',()=>--n||go(),{once:true});d.close()}}
 // on when the Inbox is on screen and wide enough; off, the windows go back to being windows. On, the list has its own
 // head, the title, where the page's head was; the page as tall as the window, from under what's above
 function ibSplit(){const v=$('#conversations'),on=IB_WIDE.matches&&!v.hidden&&!!$(IB_IN.list);
  if(on&&!$('#ib-pane')){v.prepend(make('h1',{id:'ib-head'},t('Inbox')));v.append(make('div',{id:'ib-pane'},make('div',{class:'ib-empty'})));ibW()}
  if(on!==ibOn){ibOn=on;v.classList.toggle('ib-split',on);document.documentElement.classList.toggle('ib-wide',on);
-  if(on){const id=ibHash();if(id)ibOpen(id,0)}else for(const s of IB_DIALOGS)ibPark($(s))}
+  if(on){const id=ibHash();if(id)ibOpen(id,0)}else{ibWant=null;for(const s of IB_DIALOGS)ibPark($(s))}}
  if(on)v.style.setProperty('--ib-top',Math.max(0,v.getBoundingClientRect().top+scrollY)+'px')}
 IB_WIDE.addEventListener('change',ibSplit);
 // a banner or head above it grew: the split moves down, as short
@@ -63,15 +64,15 @@ new MutationObserver(ibSplit).observe($('#conversations'),{attributes:true,attri
 new MutationObserver(()=>{if(ibOn){ibSplit();ibMark()}}).observe($('#conversations'),{childList:true,subtree:true});
 addEventListener('popstate',()=>{if(ibOn&&!$('#conversations').hidden)ibOpen(ibHash(),0)});
 // a tap on a row opens it on the right
-addEventListener('click',e=>{if(!ibOn)return;const b=e.target.closest(`${IB_IN.list} [data-ib-event]`);if(!b)return;
- e.stopPropagation();const row=ibOf(b).querySelector('[data-ib-event]');ibFocus=ibOf(b).querySelector(IB_IN.row);ibOpen(+row.dataset.ibEvent,1)},true);
+addEventListener('click',e=>{if(!ibOn)return;const b=e.target.closest(IB_IN.row);if(!b)return;
+ e.stopPropagation();ibFocus=b;ibOpen(+b.dataset.ibEvent,1)},true);
 addEventListener('keydown',e=>{if(!ibOn||$('#conversations').hidden||modalOpen()||e.ctrlKey||e.metaKey||e.altKey)return;
  const typing=e.target.closest?.('input,textarea,select,[contenteditable]'),items=ibItems(),at=items.findIndex(x=>x.classList.contains('ib-sel'));
  if(e.key==='Escape'){const row=(items[at]||items[0])?.querySelector(IB_IN.row);if(row&&e.target.closest?.('[role=menu],#ib-pane')?.id){e.preventDefault();e.stopPropagation();row.focus()}return}
  if(typing)return;
  const step={ArrowDown:1,j:1,ArrowUp:-1,k:-1}[e.key];
  if(step){const f=items.indexOf(ibOf(e.target)),from=f<0?at:f,next=items[from<0?0:Math.min(items.length-1,Math.max(0,from+step))];if(!next)return;e.preventDefault();e.stopPropagation();
-  (ibFocus=next.querySelector(IB_IN.row)).focus();ibOpen(+next.querySelector('[data-ib-event]').dataset.ibEvent,0);return}
+  (ibFocus=next.querySelector(IB_IN.row)).focus();ibOpen(+ibFocus.dataset.ibEvent,0);return}
  // another row's Enter opens it (its click)
  if(e.key==='Enter'&&at>=0&&(ibOf(e.target)===items[at]||e.target===document.body)){
   const box=[...document.querySelectorAll('#ib-pane #send-body,#ib-pane #send-rich-body,#ib-pane [data-reply]')].find(x=>x.offsetParent);if(box){e.preventDefault();e.stopPropagation();box.focus()}}},true);

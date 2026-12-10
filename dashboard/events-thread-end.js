@@ -34,8 +34,8 @@ function followThread(d,sc,content,anchor,last,draw){
 
 // The reply window's chat (replyContext): newest at the bottom, new ones added as they come; opened from a to-do, its
 // own message in the middle instead, also once the keyboard shrinks the window
-function followReply(d,box,content,id,draw,td){const f=followThread(d,box,content,id,box.mails.at(-1).event_id,draw);if(!td)return;
- const mid=()=>{const m=box.querySelector('.convo-main'),r=m?.getBoundingClientRect();if(m)box.scrollTop+=r.top-box.getBoundingClientRect().top-(box.clientHeight-r.height)/2},seen=new ResizeObserver(mid);
+function followReply(d,box,content,id,draw,at){const f=followThread(d,box,content,id,box.mails.at(-1).event_id,draw);if(!at)return;
+ const mid=()=>{const r=box.querySelector('.convo-main,.convo-from')?.getBoundingClientRect();if(r)box.scrollTop+=r.top-box.getBoundingClientRect().top-(box.clientHeight-r.height)/2},seen=new ResizeObserver(mid);
  f.pause();mid();seen.observe(box);d.addEventListener('close',()=>seen.disconnect(),{once:true})}
 
 // Leave the explicitly opened older message in view. Inbox rows and whole chats open at the end; an email at its top.

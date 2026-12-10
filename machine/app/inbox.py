@@ -145,7 +145,7 @@ THREAD_SQL = {key: f"json_extract(metadata,'$.{key}')" for key in ('thread_id', 
 # A thread's messages from a point on, oldest or newest first: one whole query per key and order, made once here.
 # +account_id: the thread key's index finds the thread's few messages; by account_id alone SQLite walked the whole
 # account's messages in time order for each row (about a quarter second per thread on tens of thousands)
-THREAD_QUERIES = {(key, order): "SELECT id,kind,title,metadata FROM events WHERE +account_id=? AND deleted=0 AND " + sql + "=? "
+THREAD_QUERIES = {(key, order): f"SELECT {COLUMNS} FROM events WHERE +account_id=? AND deleted=0 AND " + sql + "=? "
                   "AND kind IN (SELECT value FROM json_each(?)) AND (occurred_at,id)>=(?,?) "
                   "ORDER BY occurred_at " + order + ",id " + order + " LIMIT ?"
                   for key, sql in THREAD_SQL.items() for order in ('ASC', 'DESC')}
@@ -167,11 +167,11 @@ def _candidates(db, account_ids, kinds, before, ids, raw):
                                    'kinds': json.dumps(kinds), 'at': at, 'id': event_id})
 
 
-def _thread_query(db, row, field, since=('', 0), order='DESC'):
-    """Up to THREAD_IDS messages of row's thread (field: check_now.thread_field) at or after since, in this order."""
+def _thread_query(db, row, field, since=('', 0), order='DESC', limit=THREAD_IDS):
+    """Up to limit messages of row's thread (field: check_now.thread_field) at or after since, in this order."""
     group = check_now.source_group(row['kind'])
     same = [k for k in KINDS if check_now.source_group(k) == group]
-    return db.execute(THREAD_QUERIES[field[0], order], (row['account_id'], field[1], json.dumps(same), *since, THREAD_IDS))
+    return db.execute(THREAD_QUERIES[field[0], order], (row['account_id'], field[1], json.dumps(same), *since, limit))
 
 
 def _shown_before(db, row, meta, cursor):
@@ -332,6 +332,36 @@ def who_with(db, row, meta, mine, names=None):
     return message_view.name_only(_who(row, meta, mine, names), names) or ''
 
 
+def _key(row, meta):
+    return check_now._thread_key(row['account_id'], row['kind'], meta, row['id'])
+
+
+def _item(db, row, meta, key, current, own, slack_ids, intercom_ids, primary):
+    mine = owner_wrote(row['kind'], meta, slack_ids, own, intercom_ids, primary=primary)
+    found = {**outcome(db, row, meta, mine, _thread_ids(db, row, meta), current),
+             'thread': hashlib.sha256(repr(key).encode()).hexdigest()[:12]}
+    return row, meta, mine, found
+
+
+def row_for_event(db, event, accounts, own, slack_ids=(), owner_names=()):
+    """The Inbox row for a stored message, even if its thread is past the first page. Same account and last-word
+    gates as the list. Seek by event id and then the thread's index, stopping at its newest eligible message."""
+    anchor = db.execute(f'SELECT {COLUMNS} FROM events WHERE id=? AND deleted=0', (event,)).fetchone()
+    if not anchor or anchor['kind'] not in KINDS or not any(a['id'] == anchor['account_id'] for a in accounts):
+        return None
+    meta = _meta(anchor)
+    key = _key(anchor, meta)
+    field = check_now.thread_field(anchor['kind'], meta)
+    rows = _thread_query(db, anchor, field, limit=-1) if field else [anchor]
+    for row in rows:
+        meta = _meta(row)
+        if _key(row, meta) == key and last_word(row['kind'], meta, row['title']):
+            item = _item(db, row, meta, key, timeutil.clock(), own, slack_ids,
+                         intercom_admin_ids(accounts), own_addresses.mail_primaries(accounts))
+            return _rows(db, [item], accounts, slack_ids, owner_names)[0]
+    return None
+
+
 def page(db, accounts, own, slack_ids=(), cursor='', show='all', channel='', area='', current=None, owner_names=()):
     """One page of the Inbox: {'items': [...], 'next': cursor or None, 'channels': [[id, name]] the owner has}.
     accounts: the readable connected accounts; own: the owner's addresses; slack_ids: their Slack user ids;
@@ -359,7 +389,7 @@ def page(db, accounts, own, slack_ids=(), cursor='', show='all', channel='', are
     items, seen = [], set()
     for row in rows:
         meta = _meta(row)
-        key = check_now._thread_key(row['account_id'], row['kind'], meta, row['id'])
+        key = _key(row, meta)
         # a thread's row is its newest message a person wrote: an automated one after it (a notification on the
         # thread, a bounce) is passed over, not taken as the thread's
         if key in seen or not last_word(row['kind'], meta, row['title']):
@@ -370,12 +400,9 @@ def page(db, accounts, own, slack_ids=(), cursor='', show='all', channel='', are
             continue
         if before and _shown_before(db, row, meta, before):
             continue
-        mine = owner_wrote(row['kind'], meta, slack_ids, own, intercom_ids, primary=primary)
-        # the thread's own short name: the wide Inbox keeps it marked as its newest message changes
-        found = {**outcome(db, row, meta, mine, _thread_ids(db, row, meta), current),
-                 'thread': hashlib.sha256(repr(key).encode()).hexdigest()[:12]}
-        if show == 'all' or show in found.get('waits', ()):  # a filter only leaves rows out: each row reads as in All
-            items.append((row, meta, mine, found))
+        item = _item(db, row, meta, key, current, own, slack_ids, intercom_ids, primary)
+        if show == 'all' or show in item[-1].get('waits', ()):  # a filter only leaves rows out: each row reads as in All
+            items.append(item)
             if len(items) > PAGE:  # one more than a page: there is a next page, and it starts after this page's last row
                 break
     more = len(items) > PAGE
@@ -525,5 +552,9 @@ class InboxApp:
         readable = set(browser_history.readable(self.config['accounts']))
         accounts = [a for a in self.config['accounts'] if a['id'] in readable]
         with self.store.connect() as db:
-            return page(db, accounts, self.owner_emails(), getattr(self.store, 'owner_user_ids', ()) or (), args.get('cursor', ''),
-                        args.get('show') or 'all', args.get('channel', ''), args.get('area', ''), owner_names=[self.config.get('owner_name')])
+            own, slack = self.owner_emails(), getattr(self.store, 'owner_user_ids', ()) or ()
+            names = [self.config.get('owner_name')]
+            if event := args.get('event'):
+                return {'row': row_for_event(db, int(event), accounts, own, slack, names)}
+            return page(db, accounts, own, slack, args.get('cursor', ''), args.get('show') or 'all',
+                        args.get('channel', ''), args.get('area', ''), owner_names=names)
