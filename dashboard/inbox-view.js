@@ -19,12 +19,11 @@ const ibKey=()=>`inbox:${ib.show}:${ib.channel}:${ibArea()}`;
 const ibAt=v=>{const d=new Date(v);return isNaN(d)?'':localDay(d)===localDay(new Date())?fmtHM(d):localeDate(d,DL,{day:'numeric',month:'short'})};
 const ibTodo=(word,r)=>html`<b>${t(word)}</b> <a href="#card=${r.todo}" translate="no">${r.title}</a>`;
 // Under the row only a to-do that came of it (To-do, Done, Not needed: a link to it); nothing for the rest
-const ibOut=r=>{const w={todo:'To-do',done:'Done',dismissed:'Not needed'}[r.state];return w&&r.todo&&r.todo!==r.owed?.todo?html`<p class="ib-out ib-${r.state}"><span>${ibTodo(w,r)}</span></p>`:''};
+// The same in every tab: Waiting on me / on them only filter, their rows read as All's
+const ibOut=r=>{const w={todo:'To-do',done:'Done',dismissed:'Not needed'}[r.state];return w&&r.todo?html`<p class="ib-out ib-${r.state}"><span>${ibTodo(w,r)}</span></p>`:''};
 // The owner's own last word reads as theirs, as a chat app's list has it ("You: ..."). No Reply on the row: the row opens
 // the conversation, its box there (as WhatsApp's and Gmail's lists)
-// Under Waiting on me / on them the second line is what is owed (its to-do or promise), not the newest message
-const ibOwed=(o,w=o.what)=>o.mine?t('You: {}',o.ask?t('answer {}',w):w):o.by?t('{}: {}',o.by,o.ask?t('answer {}',w):w):o.ask?t('Answer {}',w):w;
-function ibRow(r){const mail=r.channel==='email',who=(r.who&&sender(r.who))||t('Unknown sender'),said=chatEmoji(r.what)||(mail?t('(no subject)'):''),what=r.owed?ibOwed(r.owed):r.mine?t('You: {}',said):said;
+function ibRow(r){const mail=r.channel==='email',who=(r.who&&sender(r.who))||t('Unknown sender'),said=chatEmoji(r.what)||(mail?t('(no subject)'):''),what=r.mine?t('You: {}',said):said;
  return html`<div class="ib-item" data-ib-thread="${r.thread||r.id}"><button type="button" class="ib-row" data-ib-event="${r.id}"${r.reply?html` data-ib-reply`:''}><span class="ib-src">${personPic({name:who,profile:{photo:r.pic}})}<span class="icon">${markIco(sourceMark(r.kind,r.account))}</span></span><b class="ib-who" translate="no">${who}</b><span class="ib-what" translate="no">${what}</span><time class="ib-at">${ibAt(r.at)}</time></button>${ibOut(r)}</div>`}
 function ibLoad(cursor){const q=new URLSearchParams({cursor,show:ib.show,channel:ib.channel,area:ibArea()});
  return request('api/inbox?'+q).then(r=>{if(r.channels){const had=ib.channels.length;ib.channels=r.channels;if(!had&&r.channels.length>1)ibBar()}return r})}

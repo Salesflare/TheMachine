@@ -212,15 +212,57 @@ class Inbox(unittest.TestCase):
         self.assertEqual(([r['what'] for r in rest['items']], rest['next']), (['Offer last'], None))
         self.assertTrue(set(r['id'] for r in first['items']).isdisjoint(r['id'] for r in rest['items']))
 
-    def test_a_question_owed_reads_as_a_step(self):
-        # a For you to-do titled with the question someone asked: the owner owes its answer, never the bare question
-        asked, = self.add(mail('Robin Moor <robin@moor.example>', 'Wednesday', 'k1', minutes_ago=90))
-        claim = self.store.begin_analysis(['work'], 120)
-        todo = self.store.suggest('work:k1', 'Who picks up the kids on Wednesday?', 'They asked.', [asked])
+    def test_a_filter_reads_only_the_threads_it_can_show(self):
+        # Waiting on me / on them once walked every message to fill a page (seconds on a real history): the same
+        # number of reads with 700 more threads around, and the open threads found by their thread key's index
+        asks, = self.add(mail('Ivo Lark <ivo@delta.example>', 'Are you coming?', 'g9', minutes_ago=60 * 24 * 8))
+        late, = self.add(chat('I will send the form', 'kim@s.whatsapp.net', minutes_ago=60 * 24 * 9))
+        self.promised(late)
+        claim = self.store.begin_analysis(['work', 'home'], 120)
+        self.store.suggest('work:g9', 'Answer Ivo about Friday', 'They asked.', [asks])
         self.store.finish_analysis(claim['analysis_id'], 'One to-do.', no_todo=[])
-        row, = self.page(show='me')['items']
-        self.assertEqual(row['owed'], {'what': 'who picks up the kids on Wednesday', 'mine': True, 'todo': todo['id'], 'ask': True})
-        self.assertNotIn('owed', self.page()['items'][0])  # All keeps the message
+
+        def reads(show):
+            with self.store.connect() as db:
+                said = []
+                db.set_trace_callback(said.append)
+                got = inbox.page(db, ACCOUNTS, [OWNER], current=NOW, show=show)
+                db.set_trace_callback(None)
+            return [r['id'] for r in got['items']], len(said)
+        before = {show: reads(show) for show in ('me', 'them')}
+        self.assertEqual((before['me'][0], before['them'][0]), ([asks], [late]))
+        self.add(*[mail(f'P{i} <p{i}@x.example>', f'Note {i}', f'n{i}', minutes_ago=1 + i) for i in range(700)])
+        self.add(*[chat(f'Hi {i}', f'{i}@s.whatsapp.net', minutes_ago=1 + i) for i in range(100)])
+        self.assertEqual({show: reads(show) for show in ('me', 'them')}, before)
+        with self.store.connect() as db:
+            plan = ' '.join(str(tuple(r)) for r in db.execute('EXPLAIN QUERY PLAN ' + inbox.CANDIDATES, {
+                'values': '["g9"]', 'ids': '[1]', 'accounts': '["work"]', 'kinds': '["gmail.message"]', 'at': None, 'id': 0}))
+        self.assertNotIn('SCAN events', plan)  # every part by an index: the thread keys', the id
+
+    def test_waiting_rows_read_as_all_rows(self):
+        # Waiting on me / on them only filter: a row there is All's row, the newest message and, when a to-do came of
+        # the thread, the To-do line under it (state todo, its title), in both tabs; never a summary of what is owed
+        asked, owes, mine = self.add(
+            mail(f'Owner <{OWNER}>', 'Signed form?', 'f1', minutes_ago=90, to='Sam Ridge <sam@ridge.example>', labels=('SENT',)),
+            mail('Robin Moor <robin@moor.example>', 'Wednesday', 'k1', minutes_ago=60),
+            chat('sure, I will add it this week', '3161@s.whatsapp.net', minutes_ago=30, from_me=True))
+        claim = self.store.begin_analysis(['work', 'home'], 120)
+        ask = self.store.suggest('work:f1', 'Get the signed form from Sam', 'Sam has it.', [asked])
+        self.store.suggest('work:f1:asked', 'Get the signed form from Sam', 'Asked Sam.', [asked], card_id=ask['id'], match=True, waiting_on='Sam to send the signed form')
+        todo = self.store.suggest('work:k1', 'Who picks up the kids on Wednesday?', 'They asked.', [owes])
+        self.store.finish_analysis(claim['analysis_id'], 'Two to-dos.', no_todo=[])
+        self.promised(mine, direction='mine', who='Kris Ulb', what='add a Done button')
+        every = {r['id']: r for r in self.page()['items']}
+        me, them = self.page(show='me')['items'], self.page(show='them')['items']
+        self.assertEqual(([r['id'] for r in me], [r['id'] for r in them]), ([mine, owes], [asked]))
+        for row in (*me, *them):
+            self.assertEqual(row, every[row['id']])
+            self.assertNotIn('owed', row)
+        self.assertEqual({k: every[owes][k] for k in ('what', 'mine', 'state', 'todo', 'title')},
+                         {'what': 'Wednesday', 'mine': False, 'state': 'todo', 'todo': todo['id'], 'title': 'Who picks up the kids on Wednesday?'})
+        self.assertEqual({k: every[asked][k] for k in ('what', 'mine', 'state', 'todo')}, {'what': 'Signed form?', 'mine': True, 'state': 'todo', 'todo': ask['id']})
+        self.assertEqual({k: every[mine][k] for k in ('what', 'mine', 'state')}, {'what': 'sure, I will add it this week', 'mine': True, 'state': 'answered'})
+        self.assertNotIn('todo', every[mine])  # a promise with no to-do: no To-do line, the message says it
 
     def test_waiting_goes_by_what_is_owed_never_by_who_wrote_last(self):
         # rows shaped like an owner's real "Waiting on them" list before: their own last word everywhere, none owed
@@ -264,12 +306,6 @@ class Inbox(unittest.TestCase):
         self.assertLessEqual({group, dm, channel, notice}, set(every))  # the owner's last word: in the Inbox, owed by nobody
         self.assertEqual(sorted(them), sorted([asked, they_said, slept]))  # a Waiting on others to-do (also under Later), their promise
         self.assertEqual(sorted(me), sorted([owes, mine]))  # a For you to-do, the owner's own promise
-        # a filter's row says what is owed on its side, from the to-do or promise behind it; All keeps the message
-        owed = lambda show: {r['id']: r.get('owed') for r in self.page(show=show)['items']}
-        self.assertEqual(owed('them'), {asked: {'what': 'Sam to send the signed form', 'todo': ask['id']}, slept: {'what': 'Yara to sign', 'todo': later['id']},
-                                        they_said: {'what': 'send the report password link separately', 'by': 'Saif'}})
-        self.assertEqual(owed('me'), {owes: {'what': 'send Mila the deck', 'mine': True, 'todo': deck['id']}, mine: {'what': 'add a Done button', 'mine': True}})
-        self.assertEqual({r.get('owed') for r in self.page()['items']}, {None})
         self.store.promise({'id': theirs['id'], 'status': 'kept', 'reason': 'They sent it', 'event_ids': [they_said]})
         self.assertNotIn(they_said, [r['id'] for r in self.page(show='them')['items']])  # kept: nothing owed any more
         self.store.decide(deck['id'], 'complete', '', 'done-1', 'dashboard')
