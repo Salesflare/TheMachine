@@ -352,7 +352,8 @@ to-dos and the to-do events leave it out. `get_todo` still gives it, as `looks d
 whether a to-do came of it (and which, when this connection may see it), the review's kept reason (`review_whys`, via
 `missed_work.reviews_said`), up to 3 lines the proposal log kept on what was weighed and not made
 (`experience_records.resting_on`, its not-made rows only), or that the first pass set it aside or no finished review has read it yet. The
-message itself follows the Messages rules below; it is logged like `read_thread`, without text.
+message itself follows the Messages rules below; if it is private, `why_not` returns `No such message here`.
+Successful reads are logged like `read_thread`, without text.
 
 **Rules.** The connection's level, area and Messages switch, as for every tool. A message outside its area, or held
 for it (`knowledge.held_check`: Only you, sensitive, kept private, and for Work only the owner's own life), gives ids
@@ -383,7 +384,8 @@ through `Store.events` (never deleted messages), in the connection's area. Never
   by "to sign in" or "Use it to verify"; a promo's, a shop's or the office wifi's code with "Log in" in the next
   sentence stays): the text and
   the subject are replaced, as the chat sources do when they store one;
-- messages of an Only you board or project (`graph.hidden_event_ids`);
+- every message in a thread linked to an Only you board or project, even if only one message was linked
+  (`graph.hidden_event_ids` and the Shared Graph's thread lookup);
 - threads the Shared Graph's review judged sensitive, or that the owner kept private by hand (`share_threads`);
 - for a Work-only connection, threads the review found are the owner's own life; for a Personal-only one, threads it
   found are with a client or the team.

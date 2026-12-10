@@ -593,7 +593,6 @@ class PreparationApp:
         action='status' if job['status']=='running' else 'start'
         if action=='start' and self.store.machine_fix(job):return  # Do it on a to-do from the computer's logs: its one fix
         request={'action':action,'job_id':job['job_id'],'session_job_id':job.get('session_job_id') or job['job_id']}
-        memory=None  # what this start's prompt read of what was learned (recall.py); logged once it is admitted
         if action=='status' and job.get('started_at'):
             # Old enough that it can't still be waiting in the queue: the runner also checks the run is still in its session.
             request['probe']=(dt.datetime.fromisoformat(now())-dt.datetime.fromisoformat(job['started_at'])).total_seconds()>=PREPARATION_PROBE_SECONDS
@@ -650,10 +649,12 @@ class PreparationApp:
             except Exception as error:LOG.error('agent work error=%s',type(error).__name__)
             request['message']=start.text()
             request['_parts']=run_record.parts(start,request['message'])  # the parts that went, by name and hash (run_inputs)
+            # Both the memory log and the skill's evidence use what was actually kept in the prompt.
+            memory_rows=memory.rows() if memory else []
             request['_input_event_ids']=[*json.loads(card['event_ids'] or '[]'),card['based_on'],
                                          *request.pop('_newer_reads',()),*(v['id'] for v in request.get('_inline_reads',())),
-                                         *(i.row_id for i in (memory.items() if memory else ()) if i.kind=='signal')]
-        if memory:request['_memory'],request['_memory_for']=memory.rows(),memory.purpose  # a retry resends its first start, with that start's list
+                                         *(row_id for kind,row_id,*_ in memory_rows if kind=='signal')]
+            if memory:request['_memory'],request['_memory_for']=memory_rows,memory.purpose  # a retry resends its first start, with that start's list
         result=runner(request)
         if result.get('status') in preparation_state.TERMINAL:  # the run ended: the files its to-do links as they are now (result_files.py)
             with self.store.connect() as db:  # not while its save is held: that save keeps them once it lands (handled_check.py)
