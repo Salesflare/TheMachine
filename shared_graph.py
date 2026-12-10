@@ -471,7 +471,7 @@ def _items(db, event_ids):
     return set(found)
 
 
-def _threads_of(db, event_ids):
+def threads_of(db, event_ids):
     out = set()
     if event_ids:
         for e in db.execute('SELECT id,kind,metadata FROM events WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(sorted(event_ids)),)):
@@ -512,7 +512,7 @@ class Scope(shared_graph_private.Kept):
         self.kept = set(self.private)  # Keep private by hand: never, also not on a board shared by name
         self.private |= self.only_you
         self.hidden_events = graph.hidden_event_ids(db) if self.only_you else set()
-        self.hidden_threads = _threads_of(db, self.hidden_events)
+        self.hidden_threads = threads_of(db, self.hidden_events)
         self.granted_projects, self.board_threads, self.hand_threads = set(), set(), set()
         self.board_items = set()  # meetings, Intercom and chats of a board shared by name: shared by being on it
         self._team_items, self._private_events = None, None
@@ -586,9 +586,9 @@ class Scope(shared_graph_private.Kept):
         out.private = self.private - shown
         out.granted_projects = shown
         out.hidden_events = graph.hidden_event_ids(self._db, {int(i[8:]) for i in shown}) if out.only_you else set()
-        out.hidden_threads = _threads_of(self._db, out.hidden_events)
+        out.hidden_threads = threads_of(self._db, out.hidden_events)
         events = graph.project_event_ids(self._db, {int(i[8:]) for i in shown})
-        out.board_threads = _threads_of(self._db, events)
+        out.board_threads = threads_of(self._db, events)
         out.board_items = _items(self._db, events)
         out.hand_threads = set(threads)
         return out
@@ -2636,7 +2636,7 @@ class SharedGraph(shared_graph_takeback.TakeBack, shared_graph_boards.TeamBoards
                     scope = scope.granted(set().union(*(p for p, _ in granted)), set().union(*(t for _, t in granted)))
                     named = (lambda t, mine=scope.board_threads | scope.hand_threads: t in mine)
                 # then the meetings and chats of the team's boards: they wait for this call before they go
-                on_board = _threads_of(db, scope.team_items)
+                on_board = threads_of(db, scope.team_items)
                 boards = (lambda t, on=on_board: t in on) if on_board else None
                 again = regroup(db)
                 for item in unjudged(db, scope, limit - len(out), first=[named, boards, went], again=again):

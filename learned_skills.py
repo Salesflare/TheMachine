@@ -354,10 +354,11 @@ def ensure(db):
                'tries INTEGER NOT NULL DEFAULT 0,claim TEXT,claimed_at TEXT)')
 
 
-def keep(db, suggestion_id, task, item):
+def keep(db, suggestion_id, task, item, evidence=None):
     """A scrubbed procedure waits for the check: one per to-do, its latest, and the newest WAITING in all."""
     db.execute('DELETE FROM learned_drafts WHERE suggestion_id=?', (str(suggestion_id),))
-    db.execute('INSERT INTO learned_drafts(suggestion_id,data,at) VALUES(?,?,?)', (str(suggestion_id), json.dumps({'task': task, 'item': item}), timeutil.now()))
+    db.execute('INSERT INTO learned_drafts(suggestion_id,data,at) VALUES(?,?,?)',
+               (str(suggestion_id), json.dumps({'task': task, 'item': item, 'evidence': evidence}), timeutil.now()))
     db.execute('DELETE FROM learned_drafts WHERE suggestion_id NOT IN (SELECT suggestion_id FROM learned_drafts ORDER BY at DESC,rowid DESC LIMIT ?)', (WAITING,))
 
 

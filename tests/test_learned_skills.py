@@ -125,6 +125,7 @@ class LearnedSkills(unittest.TestCase):
         self.assertIn('becomes a skill', saved['procedure'])
         [row] = self.learned()
         self.assertEqual(row['status'], 'on')  # on without an Approve tap
+        self.assertEqual(row['task'], self.first)
         self.assertTrue(row['description'].startswith('Use when working on portal.supplier.example: '))
         for part in ('## Steps', "## Didn't work", '## Workarounds', '## Done when', 'Open Billing, then Invoices'):
             self.assertIn(part, row['body'])

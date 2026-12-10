@@ -1,7 +1,7 @@
 # Connected AIs (MCP)
 
 Other AIs (Claude, ChatGPT, Cursor, Codex, GBrain and anything else that speaks MCP) can connect to a Machine. They
-read to-dos, promises, team briefs and the Graph. With **Read & edit** they also add to-dos and drafts and make Graph
+read to-dos, promises, team briefs, active skills and the Graph. With **Read & edit** they also add to-dos and drafts and make Graph
 changes the owner can undo. With **Messages** on they can also search and read messages. They never send and never act.
 
 This page is the design. What the owner sees is in [the help article](help/ai-connections.md). It is about AIs from
@@ -161,6 +161,8 @@ who changed a record outlives the 90 days of Undo.
 | `search_graph` | Read | People, organizations and projects that match a name, email or company |
 | `get_graph_record` | Read | One person, organization or project: role, organization, closeness, last contact, open to-dos (snoozed ones too, with their status and when they come back), promises |
 | `get_team_brief` | Read | The latest team brief of each Work Fleet, as the Fleet tab shows it |
+| `list_skills` | Read | Active skills visible to this connection: `id`, name, one-line description, area, source and MCP prompt name. Optional `area` narrows the list |
+| `get_skill` | Read | The same skill with its full Markdown instructions (`body`), by `id` from `list_skills` |
 | `create_todo` | Read & edit | A new to-do with the AI's text, marked as coming from that AI |
 | `create_draft` | Read & edit | A new to-do with an email draft (to, subject, text) from one of the owner's mail accounts, waiting for the owner's Send |
 | `mark_done` | Read & edit | The owner's own Mark done on one open to-do (`id` from `list_todos` or `get_todo`, an optional `note` up to 300 characters), through the dashboard's decision path (`App.decide_action`) with the AI's own source (`ai:<connection id>`, actor and surface `connected_ai` in [decisions](intelligence.md)): the to-do goes to Done and its chat says "Marked done from <AI name>", with the note. Only a to-do `list_todos` would show this connection (its area, not prepared ahead), still open, not mid-run (preparing, or a step, run or agent job working on it: `action_runs.active_work`) and with no Send later waiting (`send_later.waiting`; refused: "has a scheduled send, open it in the app"), all checked in the decision's own transaction, with the connection's grant read again there (`ai_access.held`: its token or key, level and area as they are now). Everything after is the app's Mark done: a shared task page shows it done (`task_pages.card_closed`) and the Fleet sees it done (handoffs, shared done lines), as for the owner's own Mark done. Applies at once, Messages on or off: it is no Graph change, and **Undo** in Activity reverses it as the app's Undo does (Undo within 5 minutes, else Reopen), refused once anything moved the to-do since (its `todo_moves` row is no longer the last). It doesn't take back what a shared task page or the Fleet already saw, as the app's Undo doesn't. Not read-only and not destructive (`idempotentHint` true), so clients ask the owner to confirm each call. The AI's description tells it to ask the owner which to-do when more than one could be meant. Being the AI's row, never the owner's tap, nothing learns from its note as the owner's words (team votes read it without the note); the completion itself counts as the owner's, who asked for it in their AI. Its Activity line and Undo go in the completion's own transaction (`ai_app.ai_done_line`); a retry on a to-do still in Done returns “That to-do is done already” |
@@ -212,6 +214,16 @@ around every call (`WRAPPED`) is left out, and so is anything given to a tool th
 the next ones (`next`). `search_graph` gives `total` (up to 1000 matches) and says when to narrow the search (`more`), as
 `search_messages` and `read_thread` do when they leave some out. A Graph record lists up to 20 to-dos and 20 promises,
 with `todos_total` or `promises_total` when there are more.
+
+**Skill prompts.** The server advertises `prompts` in `initialize` and `server/discover`. `prompts/list` lists the
+same skills, and `prompts/get` takes the returned prompt `name` without arguments. Clients that support MCP prompts
+can offer these as slash commands. All four reads use the same [skill visibility and scrubbing rules](skills.md#use-skills-in-a-connected-ai),
+require Read access and work with Messages off. They share the connection's call limit. Activity records the calls
+without skill content. Prompts with untrusted instructions also warn the AI to treat the text as data.
+
+Skill access checks every recorded message the preparation read, including related messages outside the to-do. A reply
+in a thread linked to an Only you project is private, even if only another message in the thread was linked. Skills
+made from notes and skills without a complete record of their inputs aren't available to connected AIs.
 
 **Retries.** The same add (`create_todo`, `create_draft`) by the same connection with the same arguments within 10
 minutes gives the first result again while that to-do is open (`ai_access.added_before`). It makes nothing new and
@@ -340,7 +352,8 @@ to-dos and the to-do events leave it out. `get_todo` still gives it, as `looks d
 whether a to-do came of it (and which, when this connection may see it), the review's kept reason (`review_whys`, via
 `missed_work.reviews_said`), up to 3 lines the proposal log kept on what was weighed and not made
 (`experience_records.resting_on`, its not-made rows only), or that the first pass set it aside or no finished review has read it yet. The
-message itself follows the Messages rules below; it is logged like `read_thread`, without text.
+message itself follows the Messages rules below; if it is private, `why_not` returns `No such message here`.
+Successful reads are logged like `read_thread`, without text.
 
 **Rules.** The connection's level, area and Messages switch, as for every tool. A message outside its area, or held
 for it (`knowledge.held_check`: Only you, sensitive, kept private, and for Work only the owner's own life), gives ids
@@ -371,7 +384,8 @@ through `Store.events` (never deleted messages), in the connection's area. Never
   by "to sign in" or "Use it to verify"; a promo's, a shop's or the office wifi's code with "Log in" in the next
   sentence stays): the text and
   the subject are replaced, as the chat sources do when they store one;
-- messages of an Only you board or project (`graph.hidden_event_ids`);
+- every message in a thread linked to an Only you board or project, even if only one message was linked
+  (`graph.hidden_event_ids` and the Shared Graph's thread lookup);
 - threads the Shared Graph's review judged sensitive, or that the owner kept private by hand (`share_threads`);
 - for a Work-only connection, threads the review found are the owner's own life; for a Personal-only one, threads it
   found are with a client or the team.
@@ -517,18 +531,18 @@ now and Activity as any connection.
 ## The endpoint
 
 `POST /mcp` is MCP over Streamable HTTP: JSON-RPC in, JSON out, no sessions and no server-sent events (`GET` and `DELETE`
-answer 405). Methods: `initialize`, `ping`, `tools/list`, `tools/call`, and `events/list`, `events/subscribe`,
-`events/unsubscribe` (Events above).
+answer 405). Methods: `initialize`, `ping`, `tools/list`, `tools/call`, `prompts/list`, `prompts/get`, `events/list`,
+`events/subscribe`, and `events/unsubscribe` (Events above).
 
 - Both MCP eras on the same endpoint (`ai_access.handle`, `era`). Legacy (2025-03-26 to 2025-11-25): `initialize`
   first, every answer exactly as before. MCP 2.0 (2026-07-28): a request whose `params._meta` names
   `io.modelcontextprotocol/protocolVersion`, no `initialize`; `server/discover` gives the versions, the same
-  capabilities (`tools`, `events`) and the same instructions and brief as `initialize`. Every other method runs the
+  capabilities (`tools`, `prompts`, `events`) and the same instructions and brief as `initialize`. Every other method runs the
   same code as in the legacy era; its result only adds `resultType: "complete"` and the server's name in `_meta`.
   `server/discover` is answered as 2.0 even without a version, since ChatGPT's plugin scan opens with it.
 - A 2.0 request says so in the status too: 404 for a method it doesn't have, 400 for a version it doesn't speak
   (-32022, with the versions it does) and for a header that disagrees with the body (-32020: `MCP-Protocol-Version`,
-  `Mcp-Method`, and `Mcp-Name` on `tools/call`, Base64 sentinel decoded). A header left out is let through. A legacy
+  `Mcp-Method`, and `Mcp-Name` on `tools/call` or `prompts/get`, Base64 sentinel decoded). A header left out is let through. A legacy
   answer is always 200, as before. A JSON-RPC batch that sends `Mcp-Method`, `Mcp-Name` or a 2.0
   `MCP-Protocol-Version` is refused whole (400, -32020); each call in any other batch is checked as a single one.
 

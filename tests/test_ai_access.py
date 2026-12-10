@@ -28,7 +28,7 @@ spec.loader.exec_module(a)
 TOKEN = 'test-token'
 # tools/list for a Read & edit connection with every flag off, in this order (ai_access.TOOLS): the one copy the tests
 # share (Eras here, test_ai_calendar, test_ai_spoken_brief), so a new tool changes one line
-LISTED = ['list_todos', 'get_todo', 'list_promises', 'search_graph', 'get_graph_record', 'get_team_brief', 'create_todo', 'create_draft',
+LISTED = ['list_todos', 'get_todo', 'list_promises', 'search_graph', 'get_graph_record', 'get_team_brief', 'list_skills', 'get_skill', 'create_todo', 'create_draft',
           'mark_done', 'snooze_todo', 'dismiss_todo', 'rename_todo', 'move_todo', 'close_promise', 'move_promise_due', 'list_routines',
           'pause_routine', 'resume_routine', 'save_fact', 'update_record', 'add_summary_line', 'search_messages',
           'read_thread', 'why_not', 'get_learnings', 'get_brief', 'save_learning']
@@ -1890,6 +1890,7 @@ class Http(Base):
         self.assertEqual(self.request(port, 'GET', '/oauth/authorize?' + query, headers={'Host': HOST})[0], 403)
         status, headers, page = self.request(port, 'GET', '/oauth/authorize?' + query, headers=OWNER)
         self.assertEqual(status, 200)
+        self.assertIn(b'active skills', page)
         self.assertIn("frame-ancestors 'none'", headers['Content-Security-Policy'])
         csrf = a.dashboard_csrf(TOKEN, 'owner@example.com')
         form = {'client_id': client['client_id'], 'redirect_uri': CLAUDE, 'code_challenge': challenge, 'level': 'read',
@@ -2085,7 +2086,7 @@ class Eras(Base):
         self.assertEqual(found['id'], 'server-discover-1')
         result = found['result']
         self.assertEqual((result['resultType'], result['supportedVersions']), ('complete', ['2026-07-28']))
-        self.assertEqual(result['capabilities'], {'tools': {'listChanged': False}, 'events': {}})
+        self.assertEqual(result['capabilities'], {'tools': {'listChanged': False}, 'prompts': {'listChanged': False}, 'events': {}})
         self.assertEqual(result['_meta']['io.modelcontextprotocol/serverInfo']['name'], 'the-machine')
         _, started = self.legacy(bearer, 'initialize', {'protocolVersion': '2025-11-25', 'capabilities': {}})
         self.assertTrue(result['instructions'].startswith(ai_access.INSTRUCTIONS))  # the brief after it: since the last visit
@@ -2094,7 +2095,7 @@ class Eras(Base):
         status, tools = self.modern(bearer, 'tools/list', ident=2)
         self.assertEqual(status, 200)
         self.assertEqual(self.plain(tools)['result'], self.legacy(bearer, 'tools/list', ident=2)[1]['result'])
-        # exactly the 17 the plugin lists, and why_not, in this order: a tool behind a flag (ai_access.FLAGGED) only once it is on
+        # A tool behind a flag (ai_access.FLAGGED) is listed only once it is on.
         self.assertEqual([t['name'] for t in tools['result']['tools']], LISTED)
         self.assertEqual(started['result']['instructions'].split('\n\n')[0], ai_access.INSTRUCTIONS)
         status, events = self.modern(bearer, 'events/list', ident=3)
@@ -2117,10 +2118,10 @@ class Eras(Base):
         self.assertEqual(status, 200)
         self.assertEqual(set(started['result']), {'protocolVersion', 'capabilities', 'serverInfo', 'instructions'})
         self.assertEqual(started['result']['protocolVersion'], '2025-06-18')
-        self.assertEqual(started['result']['capabilities'], {'tools': {'listChanged': False}, 'events': {}})
+        self.assertEqual(started['result']['capabilities'], {'tools': {'listChanged': False}, 'prompts': {'listChanged': False}, 'events': {}})
         self.assertEqual(started['result']['serverInfo'], ai_access.SERVER)
         self.assertEqual(self.post(bearer, {'jsonrpc': '2.0', 'method': 'notifications/initialized'})[0], 202)
-        for method in ('tools/list', 'events/list', 'ping'):
+        for method in ('tools/list', 'events/list', 'prompts/list', 'ping'):
             status, reply = self.legacy(bearer, method)
             self.assertEqual(status, 200)
             self.assertNotIn('resultType', reply['result'])
@@ -2128,7 +2129,7 @@ class Eras(Base):
         status, reply = self.legacy(bearer, 'tools/call', {'name': 'list_todos', 'arguments': {}, '_meta': {'openai/userAgent': 'x'}})
         self.assertEqual(status, 200)
         self.assertEqual(set(reply['result']) - {'structuredContent'}, {'content', 'isError'})
-        for method in ('resources/list', 'prompts/list'):  # a legacy method it doesn't have: 200 with the error, as before
+        for method in ('resources/list', 'prompts/unknown'):  # a legacy method it doesn't have: 200 with the error, as before
             self.assertEqual(self.legacy(bearer, method), (200, {'jsonrpc': '2.0', 'id': 1, 'error': {'code': -32601, 'message': 'Method not found'}}))
 
     def test_every_tool_answers_the_same_in_both_eras(self):

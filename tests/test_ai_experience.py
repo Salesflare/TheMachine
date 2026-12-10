@@ -102,13 +102,19 @@ class Experience(Base):
                 self.assertIn('withheld', found['made'])
 
     def test_only_you_gives_ids_and_times_only(self):
+        token = self.joined(messages=True)
+        self.assertIn('Robin asked for the quote.', self.history(token)['versions'][0]['text'])
         with self.db() as db:
             project = db.execute("INSERT INTO projects(name,created_at,visibility) VALUES('Deal',?,'only_you')", (a.now(),)).lastrowid
             db.execute("INSERT INTO event_projects VALUES(?,?,'review',?)", (self.ids['q2'], project, a.now()))
-        found = self.history(self.joined(messages=True))
+        found = self.history(token)
         first, second = found['versions']
-        self.assertIn('Robin asked for the quote.', first['text'])  # version 1 rested on q1 only
-        self.assertEqual(second['withheld'], 'It is kept private.')
+        for version, ids in ((first, [self.ids['q1']]), (second, [self.ids['q1'], self.ids['q2']])):
+            self.assertEqual(version['withheld'], 'It is kept private.')
+            self.assertEqual(version['rested_on'], ids)
+            self.assertTrue(version['at'])
+            self.assertFalse({'title', 'text', 'known_then'}.intersection(version))
+        self.assertNotIn('why', found['made'])
         self.assertNotIn('Any news', json.dumps(found))
 
     def test_a_work_only_connection_never_gets_the_owners_own_life(self):
@@ -289,11 +295,17 @@ class Experience(Base):
         self.assertIn('No such message', self.tool(self.joined(messages=True), 'why_not', id=self.ids['n1'])[1])
         with self.db() as db:
             db.execute('DELETE FROM share_threads')
+        token = self.joined(messages=True)
+        error, out = self.tool(token, 'why_not', id=self.ids['n1'], thread=True)
+        self.assertFalse(error, out)
+        self.assertCountEqual([m['id'] for m in out['messages']], [self.ids['n1'], self.ids['n2']])
+        with self.db() as db:
             project = db.execute("INSERT INTO projects(name,created_at,visibility) VALUES('Deal',?,'only_you')", (a.now(),)).lastrowid
             db.execute("INSERT INTO event_projects VALUES(?,?,'review',?)", (self.ids['n2'], project, a.now()))
-        out = self.tool(self.joined(messages=True), 'why_not', id=self.ids['n1'], thread=True)[1]
-        self.assertEqual([m['id'] for m in out['messages']], [self.ids['n1']])
-        self.assertNotIn('Second newsletter', json.dumps(out))
+        for message in ('n1', 'n2'):
+            for thread in (False, True):
+                with self.subTest(message=message, thread=thread):
+                    self.assertEqual(self.tool(token, 'why_not', id=self.ids[message], thread=thread), (True, 'No such message here'))
 
     def test_why_not_is_logged_without_the_text(self):
         self.reviewed(self.ids['n1'], why='Only a newsletter')

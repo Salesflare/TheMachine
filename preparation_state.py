@@ -40,6 +40,7 @@ AUTO_RETRIES = 2
 AUTO_RETRY_BACKOFF = (60, 900)
 FAILED_BEFORE = ('ai_run_failed', 'ai_run_timed_out', 'run_ended_without_preparation', 'completion_unconfirmed', 'ai_run_interrupted',
                  'prompt_too_long', 'invalid_attachments', 'invalid_request')
+MAX_SOURCE_EVENTS = 500  # a run with more inputs can't establish shareable skill provenance
 
 
 def retry_left(job):
@@ -84,6 +85,8 @@ def initialize(db):
         db.execute('UPDATE preparation_runs SET basis=?', (action_basis.BEFORE,))
     if 'saved_at' not in run_columns:
         db.execute('ALTER TABLE preparation_runs ADD COLUMN saved_at TEXT')
+    if 'input_event_ids' not in run_columns:
+        db.execute('ALTER TABLE preparation_runs ADD COLUMN input_event_ids TEXT')
     # The Slack reads a run asked for (machine/app/sync.py run_slack_wait): its own first ask, the conversations as
     # [account id, channel id, asked at], when it was told to stop waiting, and when its blocker began waiting for them
     if 'slack_wait_at' not in run_columns:
@@ -134,11 +137,49 @@ def same_start(db, request, stamp, usable=lambda kept: True):
             return kept
     db.execute('INSERT OR REPLACE INTO gateway_starts(job_id,request,created_at) VALUES(?,?,?)',
                (request['job_id'], json.dumps(request, ensure_ascii=False), stamp))
+    if request.get('kind', 'preparation') == 'preparation' and '_input_event_ids' in request:
+        ids = event_ids(request['_input_event_ids'])
+        db.execute('UPDATE preparation_runs SET input_event_ids=? WHERE job_id=?',
+                   (json.dumps(sorted(ids)) if len(ids) <= MAX_SOURCE_EVENTS else None, request['job_id']))
     return request
 
 
 def start_settled(db, job_id):
     db.execute('DELETE FROM gateway_starts WHERE job_id=?', (job_id,))
+
+
+def event_ids(values):
+    return {int(i) for i in values if str(i).isdigit()}
+
+
+def record_reads(db, job_id, ids):
+    """Union the events shown by a tool with the actual start's inputs. NULL stays unknown, including on overflow."""
+    if ids is None:
+        db.execute('UPDATE preparation_runs SET input_event_ids=NULL WHERE job_id=?', (job_id,))
+    elif ids:
+        db.execute('UPDATE preparation_runs SET input_event_ids=(SELECT CASE WHEN count(*)<=? THEN json_group_array(id) END '
+               'FROM (SELECT value AS id FROM json_each(input_event_ids) UNION SELECT value FROM json_each(?) ORDER BY id)) '
+               'WHERE job_id=? AND input_event_ids IS NOT NULL', (MAX_SOURCE_EVENTS, json.dumps(sorted(event_ids(ids))), job_id))
+
+
+def input_evidence(db, job_id, suggestion_id, *, history=False):
+    """The event IDs read so far in this session. History can bring in earlier sessions of the same to-do too."""
+    run = db.execute('SELECT rowid,* FROM preparation_runs WHERE job_id=? AND suggestion_id=?', (job_id, suggestion_id)).fetchone()
+    if not run:
+        return None
+    rows = db.execute('SELECT job_id,input_event_ids FROM preparation_runs WHERE suggestion_id=? AND rowid<=? '
+                      'AND (? OR session_job_id=? OR job_id=?) LIMIT ?',
+                      (suggestion_id, run['rowid'], history, run['session_job_id'], run['session_job_id'], MAX_SOURCE_EVENTS + 1)).fetchall()
+    if len(rows) > MAX_SOURCE_EVENTS or not any(r['job_id'] == run['session_job_id'] for r in rows):
+        return None
+    ids = set()
+    for row in rows:
+        if row['input_event_ids'] is None:
+            return None
+        ids.update(json.loads(row['input_event_ids']))
+        if len(ids) > MAX_SOURCE_EVENTS:
+            return None
+    return json.dumps(sorted(ids))
 
 
 # A page address a to-do prepared ahead didn't read and that could carry what it read (the plugin's outbound-urls.ts

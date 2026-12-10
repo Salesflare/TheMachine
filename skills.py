@@ -49,6 +49,7 @@ import urllib.request
 import zipfile
 from pathlib import Path
 import change_log
+import preparation_state
 import run_stamp
 from machine import todo_states
 from machine.owner_error import OwnerError
@@ -69,6 +70,7 @@ FOLDER = 'the-machine'          # under <workspace>/skills
 MARKER = '.managed-by-the-machine'
 NAME_CHARS, DESCRIPTION_CHARS, BODY_CHARS, NOTE_CHARS = 60, 300, 16000, 300
 MAX_SKILLS, OPEN_PROPOSALS, OPEN_PER_SENDER = 100, 3, 5
+MAX_SOURCE_EVENTS = preparation_state.MAX_SOURCE_EVENTS
 SLUG = re.compile(r'[a-z0-9]+(?:-[a-z0-9]+)*')
 SHA = re.compile(r'[0-9a-f]{64}')
 FRONTMATTER = re.compile(r'\A---\s*\n(.*?)\n---\s*\n?', re.S)
@@ -118,6 +120,12 @@ def ensure(db):
         db.execute('ALTER TABLE skills ADD COLUMN related TEXT')
     if 'task' not in have:  # a proposal made by a to-do's run: that to-do's id, so its card offers Create skill
         db.execute('ALTER TABLE skills ADD COLUMN task TEXT')
+    if 'source_task_ids' not in have:  # additional to-dos whose rewrites contributed to this skill
+        db.execute('ALTER TABLE skills ADD COLUMN source_task_ids TEXT')
+    if 'input_event_ids' not in have:  # NULL when any inputs are unverified, including older card-only snapshots
+        db.execute('ALTER TABLE skills ADD COLUMN input_event_ids TEXT')
+    if 'body_by' not in have:  # authorship, independent of who owns or approved the skill
+        db.execute('ALTER TABLE skills ADD COLUMN body_by TEXT')
     if 'asked' not in have:  # a to-do's proposal the owner asked for in that run's message (skills-propose --asked)
         db.execute('ALTER TABLE skills ADD COLUMN asked INTEGER NOT NULL DEFAULT 0')
     run_stamp.columns(db, 'skills')  # a proposal's run and try (propose; run_stamp.py, 2026-11-29)
@@ -448,6 +456,36 @@ def other_names(skills_dir):
     return names
 
 
+def task_evidence(db, tasks, previous='[]'):
+    """Keep the union of the original source IDs, even if the to-do's evidence is later changed."""
+    if previous is None:
+        return None
+    events = set(json.loads(previous))
+    for task in set(tasks):
+        todo = db.execute('SELECT event_ids FROM suggestions WHERE id=?', (task,)).fetchone()
+        ids = json.loads(todo['event_ids']) if todo else []
+        if not ids:
+            return None
+        events.update(ids)
+        if len(events) > MAX_SOURCE_EVENTS:
+            return None
+    return json.dumps(sorted(events))
+
+
+def merge_evidence(first, second):
+    if first is None or second is None:
+        return None
+    events = set(json.loads(first)) | set(json.loads(second))
+    return json.dumps(sorted(events)) if len(events) <= MAX_SOURCE_EVENTS else None
+
+
+def active(db):
+    """Installed and on, the same rows that the workspace gets. A Store without a Skills instance has none yet."""
+    if not db.execute("SELECT 1 FROM sqlite_master WHERE name='skills' AND type='table'").fetchone():
+        return []
+    return db.execute("SELECT * FROM skills WHERE status='on' ORDER BY created_at,id").fetchall()
+
+
 def sync(db, workspace):
     """Writes every skill that is on to the workspace and removes the rest of The Machine's own. Returns the slugs."""
     skills_dir = Path(workspace) / 'skills'
@@ -461,7 +499,7 @@ def sync(db, workspace):
     root.mkdir(parents=True, exist_ok=True)
     (root / MARKER).write_text('Skills kept by The Machine (Settings > Skills). This folder is rewritten.\n')
     wanted = {}
-    for row in db.execute("SELECT * FROM skills WHERE status='on' ORDER BY created_at"):
+    for row in active(db):
         wanted[row['slug']] = render(row)
     for slug, text in wanted.items():
         target = root / slug / 'SKILL.md'
@@ -649,7 +687,7 @@ class Skills:
         return row
 
     # -- the owner's own
-    def save(self, skill_id, name, description, body, _db=None):
+    def save(self, skill_id, name, description, body, _db=None, *, from_notes=False):
         if isinstance(body, str) and not (name or description) and FRONTMATTER.match(body):
             name, description, body = from_skill_md(body)
         name, description, body = validate(name, description, body)
@@ -659,21 +697,28 @@ class Skills:
                 row = self.row(db, skill_id)
                 if row['status'] not in ('on', 'off'):
                     raise OwnerError('Install or approve it first')
-                if row['sha'] == sha:
+                if row['sha'] == sha and not from_notes:
                     return row['id'] if _db is not None else self.view()
                 slug = row['slug'] if row['name'] == name else self._slug(db, name, keep_id=row['id'])
                 saved_id = row['id']
                 # the owner's edit makes a learned skill theirs: learning never changes it again (learned_skills.py)
                 change_log.change(db, 'skills', (row['id'],), {'name': name, 'description': description, 'body': body}, stamp, 'owner')  # kept first
+                # Editing an AI-written skill can leave its text in place; approval or an edit does not attest to authorship.
+                by = 'ai' if from_notes else row['body_by']
+                evidence = None if from_notes else row['input_event_ids']
                 db.execute("UPDATE skills SET name=?,slug=?,description=?,body=?,sha=?,version=version+1,updated_at=?,"
+                           "body_by=?,input_event_ids=?,"
                            "origin=CASE WHEN origin='learned' THEN 'mine' ELSE origin END,note=CASE WHEN origin='learned' THEN NULL ELSE note END WHERE id=?",
-                           (name, slug, description, body, sha, stamp, row['id']))
+                           (name, slug, description, body, sha, stamp, by, evidence, row['id']))
             else:
                 if db.execute("SELECT COUNT(*) FROM skills WHERE status IN ('on','off')").fetchone()[0] >= MAX_SKILLS:
                     raise OwnerError(f'At most {MAX_SKILLS} skills')
                 saved_id = 'sk_' + secrets.token_hex(8)
-                db.execute("INSERT INTO skills(id,slug,name,description,body,status,origin,sha,created_at,updated_at) VALUES(?,?,?,?,?,'on','mine',?,?,?)",
-                           (saved_id, self._slug(db, name), name, description, body, sha, stamp, stamp))
+                by = 'ai' if from_notes else 'owner'
+                evidence = None if from_notes else '[]'
+                db.execute("INSERT INTO skills(id,slug,name,description,body,status,origin,sha,created_at,updated_at,body_by,input_event_ids) "
+                           "VALUES(?,?,?,?,?,'on','mine',?,?,?,?,?)",
+                           (saved_id, self._slug(db, name), name, description, body, sha, stamp, stamp, by, evidence))
         if _db is not None:
             return saved_id
         self.sync()
@@ -700,7 +745,7 @@ class Skills:
         return self.view()
 
     # -- learned from Do it (learned_skills.py decides what; this is where it is written)
-    def learn(self, name, description, body, replaces=None, once=None):
+    def learn(self, name, description, body, replaces=None, once=None, task=None, evidence=None):
         """A checked procedure as a skill of origin 'learned', on at once: a new one, or `replaces` (a learned skill for
         the same site or workflow) rewritten as a whole, a new version, and on again if it had been retired. Never one
         of the owner's: a skill they edited is theirs ('mine'). `once` (db) runs in the same transaction, and a false answer
@@ -710,6 +755,7 @@ class Skills:
         with self.connect() as db:
             if once and not once(db):
                 return None
+            sources = task_evidence(db, [task], evidence) if task else None
             if replaces:
                 row = db.execute("SELECT * FROM skills WHERE id=? AND origin='learned' AND status IN ('on','off')", (replaces,)).fetchone()
                 if not row:
@@ -717,15 +763,20 @@ class Skills:
                 # on again when learning retired it (note failed:<n>, stuck:3 before); one the owner turned off stays off
                 change_log.change(db, 'skills', (row['id'],), {'description': description, 'body': body}, stamp, 'learning')  # kept first
                 db.execute("UPDATE skills SET description=?,body=?,sha=?,note=NULL,version=version+(sha!=?),updated_at=?,"
-                           "status=CASE WHEN status='off' AND coalesce(note,'') NOT LIKE 'failed:%' AND coalesce(note,'')!='stuck:3' THEN 'off' ELSE 'on' END WHERE id=?",
-                           (description, body, sha, sha, stamp, row['id']))
+                           "status=CASE WHEN status='off' AND coalesce(note,'') NOT LIKE 'failed:%' AND coalesce(note,'')!='stuck:3' THEN 'off' ELSE 'on' END,"
+                           "task=coalesce(task,?),body_by='ai',input_event_ids=? WHERE id=?",
+                           (description, body, sha, sha, stamp, task,
+                            merge_evidence(row['input_event_ids'], sources), row['id']))
+                if row['task']:
+                    self._add_source_task(db, row, task)
                 saved = row['id']
             else:
                 if db.execute("SELECT COUNT(*) FROM skills WHERE status IN ('on','off')").fetchone()[0] >= MAX_SKILLS:
                     return None
                 saved = 'sk_' + secrets.token_hex(8)
-                db.execute("INSERT INTO skills(id,slug,name,description,body,status,origin,sha,created_at,updated_at) VALUES(?,?,?,?,?,'on','learned',?,?,?)",
-                           (saved, self._slug(db, name), name, description, body, sha, stamp, stamp))
+                db.execute("INSERT INTO skills(id,slug,name,description,body,status,origin,sha,created_at,updated_at,task,body_by,input_event_ids) "
+                           "VALUES(?,?,?,?,?,'on','learned',?,?,?,?,'ai',?)",
+                           (saved, self._slug(db, name), name, description, body, sha, stamp, stamp, task, sources))
         self.sync()
         return saved
 
@@ -787,11 +838,13 @@ class Skills:
                     return {'ok': True, 'duplicate': True}
             stamp, sha = now(), digest(name, description, body)
             skill_id = 'sk_' + secrets.token_hex(8)
+            evidence = preparation_state.input_evidence(db, job, task) if job and task else None
             db.execute("INSERT INTO skills(id,slug,name,description,body,status,origin,sha,note,replaces,base_sha,related,task,asked,created_at,updated_at,"
-                       "run_id,run_attempt) VALUES(?,?,?,?,?,'proposed','proposed',?,?,?,?,?,?,?,?,?,?,?)",
+                       "run_id,run_attempt,body_by,input_event_ids) VALUES(?,?,?,?,?,'proposed','proposed',?,?,?,?,?,?,?,?,?,?,?,'ai',?)",
                        (skill_id, slug_of(name), name, description, body, sha, one_line(why, NOTE_CHARS) or None, target and target['id'],
                         target and target['sha'], json.dumps({'id': linked['id'], 'name': linked['name'], 'relation': relation}) if linked else None,
-                        task or None, 1 if task and asked else 0, stamp, stamp, *(run_stamp.stamp(db, job) if task and job else (None, None))))
+                        task or None, 1 if task and asked else 0, stamp, stamp, *(run_stamp.stamp(db, job) if task and job else (None, None)),
+                        task_evidence(db, [task], evidence) if task else None))
         return {'ok': True, 'id': skill_id, **({'update': target['name']} if target else {})}
 
     # -- shared over the Network
@@ -860,8 +913,8 @@ class Skills:
                 return 'answered'
             db.execute("DELETE FROM skills WHERE status='incoming' AND fleet=? AND member_id=? AND their_slug=?",
                        (fleet_ref, teammate['member_id'], question['slug']))
-            db.execute("INSERT OR IGNORE INTO skills(id,slug,name,description,body,status,origin,version,sha,author,fleet,member_id,ask_id,their_slug,replaces,note,created_at,updated_at) "
-                       "VALUES(?,?,?,?,?,'incoming','shared',?,?,?,?,?,?,?,?,?,?,?)",
+            db.execute("INSERT OR IGNORE INTO skills(id,slug,name,description,body,status,origin,version,sha,author,fleet,member_id,ask_id,their_slug,replaces,note,created_at,updated_at,body_by,input_event_ids) "
+                       "VALUES(?,?,?,?,?,'incoming','shared',?,?,?,?,?,?,?,?,?,?,?,'external','[]')",
                        ('sk_' + secrets.token_hex(8), question['slug'], question['name'], question['description'], question['body'],
                         question['version'], question['sha'], one_line(name, 80) or 'A teammate', fleet_ref, teammate['member_id'], str(ask.get('id') or ''), question['slug'],
                         installed['id'] if installed else None, question.get('note'), stamp, stamp))
@@ -888,15 +941,17 @@ class Skills:
                 if reviewed != shown['review']:
                     raise OwnerError(f"{target['name']} changed since. Look at the before and after again")
                 change_log.change(db, 'skills', (target['id'],), {'body': row['body']}, now(), 'owner')  # what it was, kept first
-                db.execute('UPDATE skills SET body=?,sha=?,version=version+1,updated_at=? WHERE id=?',
-                           (row['body'], digest(target['name'], target['description'], row['body']), now(), target['id']))
+                sources = merge_evidence(target['input_event_ids'], row['input_event_ids'])
+                db.execute("UPDATE skills SET body=?,sha=?,version=version+1,updated_at=?,body_by='ai',input_event_ids=? WHERE id=?",
+                           (row['body'], digest(target['name'], target['description'], row['body']), now(), sources, target['id']))
+                self._add_source_task(db, target, row['task'])
                 db.execute('DELETE FROM skills WHERE id=?', (row['id'],))
                 self._task_decided(db, row, 'created')
             elif choice in ('install', 'approve'):
                 self._task_decided(db, row, 'created')
                 if row['replaces'] and db.execute('SELECT 1 FROM skills WHERE id=?', (row['replaces'],)).fetchone():
                     change_log.change(db, 'skills', (row['replaces'],), {k: row[k] for k in ('name', 'description', 'body')}, now(), 'owner')
-                    db.execute('UPDATE skills SET name=?,description=?,body=?,sha=?,version=?,author=?,updated_at=? WHERE id=?',
+                    db.execute("UPDATE skills SET name=?,description=?,body=?,sha=?,version=?,author=?,updated_at=?,body_by='external',input_event_ids='[]' WHERE id=?",
                                (row['name'], row['description'], row['body'], row['sha'], row['version'], row['author'], now(), row['replaces']))
                     db.execute('DELETE FROM skills WHERE id=?', (row['id'],))
                 else:
@@ -917,6 +972,13 @@ class Skills:
                 LOG.warning('skill answer error=%s', type(error).__name__)
         self.sync()
         return self.view()
+
+    @staticmethod
+    def _add_source_task(db, row, task):
+        if task and task != row['task']:
+            sources = set(json.loads(row['source_task_ids'] or '[]'))
+            if task not in sources:
+                db.execute('UPDATE skills SET source_task_ids=? WHERE id=?', (json.dumps(sorted(sources | {task})), row['id']))
 
     @staticmethod
     def _task_decided(db, row, choice):
@@ -1951,7 +2013,7 @@ class Importer:
                     row = self.keeper.row(db, existing['id'])
                     slug = row['slug'] if row['name'] == name else self.keeper._slug(db, name, keep_id=row['id'])
                     change_log.change(db, 'skills', (row['id'],), {'name': name, 'description': description, 'body': body}, stamp, 'owner', 'import')
-                    db.execute('UPDATE skills SET name=?,slug=?,description=?,body=?,sha=?,imported=?,version=version+?,updated_at=? WHERE id=?',
+                    db.execute("UPDATE skills SET name=?,slug=?,description=?,body=?,sha=?,imported=?,version=version+?,updated_at=?,body_by='external',input_event_ids='[]' WHERE id=?",
                                (name, slug, description, body, sha, json.dumps(imported), 0 if row['sha'] == sha else 1, stamp, row['id']))
                 public.update(done='Replaced', skill_id=row['id'], existing=None)
                 results.append({'key': key, 'name': name, 'status': 'replaced', 'id': row['id'], 'left_out': public['left_out'], 'flags': public['flags']})
@@ -1969,8 +2031,8 @@ class Importer:
                     results.append({'key': key, 'name': name, 'status': 'skipped', 'reason': f'At most {MAX_SKILLS} skills'})
                     continue
                 skill_id = 'sk_' + secrets.token_hex(8)
-                db.execute("INSERT INTO skills(id,slug,name,description,body,status,origin,sha,imported,created_at,updated_at) "
-                           "VALUES(?,?,?,?,?,'on','mine',?,?,?,?)",
+                db.execute("INSERT INTO skills(id,slug,name,description,body,status,origin,sha,imported,created_at,updated_at,body_by,input_event_ids) "
+                           "VALUES(?,?,?,?,?,'on','mine',?,?,?,?,'external','[]')",
                            (skill_id, self.keeper._slug(db, name), name, description, body,
                             digest(name, description, body), json.dumps(imported), stamp, stamp))
             # Shown as done from now on, not as a duplicate of itself: the list re-renders right after.

@@ -17,7 +17,7 @@ import fleet
 import fleet_reviews
 from gbrain_app import GBrainApp
 import locale_prefs
-from machine.app import same_item
+from machine.app import prep_reads, same_item
 from machine.actions import FAMILY_ACTIONS
 from machine.app.action_runs import ActionRunsApp
 from machine.app.send_later import SendLaterApp
@@ -279,7 +279,10 @@ class App(*APP_MIXINS):
 
     def action(self, name, args, owner_dashboard=False):
         if name in self.ACTION_HANDLERS:  # an action a domain mixin handles (APP_MIXINS)
-            return getattr(self, self.ACTION_HANDLERS[name])(name, args, owner_dashboard)
+            result = getattr(self, self.ACTION_HANDLERS[name])(name, args, owner_dashboard)
+            if not owner_dashboard and (args.get('_prep_run') or args.get('job_id')):
+                prep_reads.record_reply(self.store, name, args, result)
+            return result
         if name in self.TEMPLATE_ACTIONS:  # an action on a routine template's to-do (ROUTINE_TEMPLATES)
             cls = self.TEMPLATE_ACTIONS[name]
             return getattr(self.template(cls.KEYS[0]), cls.ACTIONS[name])(name, args, owner_dashboard)

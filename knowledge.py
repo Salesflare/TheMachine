@@ -167,7 +167,7 @@ def last_contact(db, node_id):
 # ------------------------------------------------------------------ messages
 
 def held(db, rows, area=None):
-    """The event ids among rows a connected AI never reads: an Only you board's or project's (graph.hidden_event_ids),
+    """The event ids among rows a connected AI never reads: threads on an Only you board or project,
     threads the review judged sensitive or the owner kept private, with Work only, threads about the owner's own life,
     and with Personal only, threads with a client or the team (shared_graph's calls, share_threads)."""
     is_held = held_check(db, area)
@@ -183,25 +183,35 @@ def held_check(db, area=None):
         """(verdict, hand) of the row's thread (share_threads), (None, None) when none was made."""
         if not loaded:
             loaded['hidden'] = set(graph.hidden_event_ids(db))
+            loaded['threads'] = shared_graph.threads_of(db, loaded['hidden'])
             try:
                 loaded['calls'] = {t[0]: (t[1], t[2]) for t in db.execute('SELECT thread,verdict,hand FROM share_threads')}
             except sqlite3.OperationalError:
                 loaded['calls'] = {}  # no Shared Graph here
         meta = r['metadata'] if isinstance(r['metadata'], dict) else json.loads(r['metadata'] or '{}')
-        return loaded['calls'].get(shared_graph.thread_of(r['kind'], meta, r['id']), (None, None))
+        thread = shared_graph.thread_of(r['kind'], meta, r['id'])
+        return thread, loaded['calls'].get(thread, (None, None))
 
     def check(r):
-        verdict, hand = call(r)
-        if r['id'] in loaded['hidden']:
+        thread, (verdict, hand) = call(r)
+        if r['id'] in loaded['hidden'] or thread in loaded['threads']:
             return True
         # by meaning, either way: the owner's own life stays out of Work only, a client's or the team's out of Personal only
         return (verdict == 'sensitive' or hand == 'private' or (verdict == 'personal' and area == 'work')
                 or (verdict in ('client', 'internal') and area == 'personal'))
-    check.verdict = lambda r: call(r)[0]
+    check.verdict = lambda r: call(r)[1][0]
     return check
 
 
 PRIVATE_GONE = 'CREATE TABLE IF NOT EXISTS private_gone(event_id INTEGER PRIMARY KEY,at TEXT NOT NULL)'
+
+
+def private_gone(db, event_ids):
+    """Source IDs held back when they were removed, even if a copy of the row is present."""
+    if not event_ids or not db.execute("SELECT 1 FROM sqlite_master WHERE name='private_gone'").fetchone():
+        return set()
+    return {r[0] for r in db.execute('SELECT event_id FROM private_gone WHERE event_id IN (SELECT value FROM json_each(?))',
+                                    (json.dumps(sorted(event_ids)),))}
 
 
 def mark_private_gone(db, event_ids, at):

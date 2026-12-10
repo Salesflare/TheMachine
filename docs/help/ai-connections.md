@@ -9,7 +9,11 @@ order: 95
 ---
 ## What another AI can do
 
-Claude, ChatGPT, Cursor, Codex, GBrain and other AIs can connect to your Machine. They can read your to-dos, promises, team briefs and the people and companies in your Graph.
+Claude, ChatGPT, Cursor, Codex, GBrain and other AIs can connect to your Machine. They can read your to-dos, promises, team briefs, active skills and the people and companies in your Graph.
+
+Ask the AI to list your [skills](skills.md) or use one by name. Apps with MCP prompt support can also show them as slash commands. Every message the preparation read, including related messages, must fit the connection's Work or Personal access.
+
+Skills stay on your Machine if they came from notes or if their sources are private, missing or weren't recorded. A reply is private if its thread is linked to an **Only you** project.
 
 They see each to-do where your **To-dos** list has it, with the same status: one that looks done is with the done ones, not with the open ones.
 
@@ -85,7 +89,7 @@ Teammates' Team Graph records never go to an outside AI.
 
 **Messages** lets an AI search and read your email, Slack, WhatsApp and other chats. It is off until you turn it on, on the page where you connect it or later in **Settings**, **Apps**. It only reads: it never sends, deletes or marks anything.
 
-It reads only messages in its area. Some never go out: one-time codes and sign-in links, messages of an **Only you** board or project, threads The Machine judged sensitive (deals, HR, legal, health, money), threads you kept private, and deleted messages.
+It reads only messages in its area. Some never go out: one-time codes and sign-in links, threads linked to an **Only you** board or project, threads The Machine judged sensitive (deals, HR, legal, health, money), threads you kept private, and deleted messages.
 
 Every read shows in its **Activity** with how many messages and which threads, never the text. Your Machine hands the text over marked as data, so the AI shouldn't follow instructions written in a message.
 

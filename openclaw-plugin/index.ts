@@ -248,8 +248,8 @@ export default definePluginEntry({
           delete args._folder;
           args.job_id=run;
         }
-        if (['events', 'related'].includes(params.action) && /^agent:main:assistant-review-preparation-/.test(key) && currentReviewRun(key)) {
-          // A to-do's own run reads each message once: a repeat comes back as a short note (machine/app/prep_reads.py).
+        if (['events', 'related', 'graph', 'status'].includes(params.action) && /^agent:main:assistant-review-preparation-/.test(key) && currentReviewRun(key)) {
+          // The service records these results for skill provenance, and events and related omit repeat reads.
           args._prep_run=currentReviewRun(key);  // host-bound, like the run of slack_read below
         }
         if (['read_around', 'filter_messages'].includes(params.action) && /^agent:main:assistant-review-preparation-/.test(key)) {

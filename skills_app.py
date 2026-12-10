@@ -291,6 +291,7 @@ class SkillsApp:
                     c = db.execute("SELECT * FROM skill_clusters WHERE id=? AND status='accepting'", (offered['id'],)).fetchone()
                     if not c:
                         continue
+                    ids = json.loads(c['fact_ids'])
                     if c['target_id']:
                         row = db.execute("SELECT * FROM skills WHERE id=? AND status IN ('on','off') AND origin!='shared'", (c['target_id'],)).fetchone()
                         if not row:
@@ -298,10 +299,9 @@ class SkillsApp:
                         if c['reviewed_sha'] and row['sha'] != c['reviewed_sha'] or c['base_sha'] and row['sha'] != c['base_sha']:
                             raise OwnerError('That skill changed after its before and after were shown')
                         after = c['body'] if c['base_sha'] else skill_update_after(row['body'], c['body'])
-                        skill_id = self.skills.save(row['id'], row['name'], row['description'], after, _db=db)
+                        skill_id = self.skills.save(row['id'], row['name'], row['description'], after, _db=db, from_notes=True)
                     else:
-                        skill_id = self.skills.save(None, c['name'], c['description'], c['body'], _db=db)
-                    ids = json.loads(c['fact_ids'])
+                        skill_id = self.skills.save(None, c['name'], c['description'], c['body'], _db=db, from_notes=True)
                     moved = db.execute('UPDATE facts SET removed_at=?,merged_into=? WHERE removed_at IS NULL AND id IN (' + ','.join('?' for _ in ids) + ')',
                                        (now(), 'skill:' + skill_id, *ids)).rowcount
                     db.execute("INSERT INTO rule_changes(at,kind,text,ref) VALUES(?,'condense',?,?)",

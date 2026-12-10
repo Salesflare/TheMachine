@@ -68,10 +68,11 @@ NOTES_MAX = 400
 TEXT_CHARS = 20_000
 # A last pass over every file: anything shaped like a key, token or password is replaced (moving.TOKEN_LIKE and the
 # common key prefixes). The export never reads credentials; this catches one pasted into a note or a skill.
-SECRET = re.compile(r'(?i)\b(?:token|api[_-]?key|secret|password|passwd|bearer)["\']?\s*[:=]\s*["\']?[A-Za-z0-9_\-./+]{12,}'
+SECRET = re.compile(r'(?i)\b(?:[A-Z0-9]+[_-])*(?:token|api[_-]?key|secret|password|passwd|bearer)["\']?\s*[:=]\s*["\']?[A-Za-z0-9_\-./+]{12,}'
                     r'|\bbearer\s+[A-Za-z0-9_\-.=+/]{20,}'
                     r'|\b(?:sk|pk|rk)-[A-Za-z0-9_\-]{20,}|\bgh[pousr]_[A-Za-z0-9]{20,}|\bxox[abpsr]-[A-Za-z0-9-]{10,}'
-                    r'|\bAKIA[0-9A-Z]{16}\b|\bAIza[0-9A-Za-z_\-]{30,}|-----BEGIN [A-Z ]*PRIVATE KEY-----')
+                    r'|\bAKIA[0-9A-Z]{16}\b|\bAIza[0-9A-Za-z_\-]{30,}|\btm_ai_[A-Za-z0-9_\-]{43}'
+                    r'|-----BEGIN [A-Z ]*PRIVATE KEY-----(?s:.*?)(?:-----END [A-Z ]*PRIVATE KEY-----|$)')
 REMOVED = '[removed: looked like a key]'
 RECORDS = ('entities', 'relationships', 'facts', 'rules', 'fact_history', 'writing_style', 'signatures', 'skills', 'summaries', 'promises',
            'todos', 'team_briefs', 'sources', *experience_records.FILES, 'runs', 'prompt_parts')  # records/<name>.jsonl
@@ -125,6 +126,12 @@ class Options:
 
 def scrub(text):
     return SECRET.sub(REMOVED, str(text or ''))
+
+
+def skill_slug(row):
+    """An external name that cannot carry a normalized copy of a secret from the skill's display name."""
+    slug = row['slug']
+    return slug if scrub(row['name']) == row['name'] and scrub(slug) == slug else row['id']
 
 
 def clip(text, chars=TEXT_CHARS):
@@ -413,11 +420,7 @@ class StoreReader:
         if not event_ids:
             return set()
         with self.store.connect() as db:
-            try:
-                return {r[0] for r in db.execute('SELECT event_id FROM private_gone WHERE event_id IN (SELECT value FROM json_each(?))',
-                                                 (json.dumps(sorted(event_ids)),))}
-            except sqlite3.OperationalError:
-                return set()  # nothing went private here yet
+            return knowledge.private_gone(db, event_ids)
 
     def held(self, rows):
         """Event ids kept private: Only-you projects' and boards' messages, threads kept private or judged sensitive
@@ -663,7 +666,8 @@ def collect(reader, options=Options(), now=None):
     signature_rows = [{'account': accounts.get(k, {}).get('email') or k, 'source': v.get('source'), 'updated_at': v.get('updated_at'),
                        'text': signatures.text(v.get('html')), 'html': v.get('html')}
                       for k, v in sorted(sig.items()) if isinstance(v, dict) and signatures.text(v.get('html'))]
-    voices, skill_list = reader.voices(), reader.skills()
+    voices = reader.voices()
+    skill_list = [{**s, 'slug': skill_slug(s)} for s in reader.skills()]
     # what took a past fact's place, by its merged_into: an id in this export, else none (forgotten, private, gone)
     targets = {'fact:' + r['id'].split('-', 1)[1]: r['id'] for r in fact_rows + rule_rows + history_rows}
     targets.update({'skill:' + s['id']: 'skill-' + s['slug'] for s in skill_list})
@@ -734,8 +738,8 @@ def collect(reader, options=Options(), now=None):
         'writing_style': [{'id': 'style-' + _slug_id(v['channel']), 'channel': v['channel'], 'text': v['text'],
                            'said_by': 'owner' if v.get('source') == 'owner' else 'the-machine', 'updated_at': v.get('updated_at')} for v in voices],
         'signatures': signature_rows,
-        'skills': [{'id': 'skill-' + s['slug'], 'slug': s['slug'], 'name': s['name'], 'description': s['description'], 'status': s['status'],
-                    'origin': s['origin'], 'version': s['version'], 'updated_at': s['updated_at'], 'body': clip(s['body'], 60000)}
+        'skills': [{'id': 'skill-' + s['slug'], 'slug': s['slug'], 'name': scrub(s['name']), 'description': scrub(s['description']), 'status': s['status'],
+                    'origin': s['origin'], 'version': s['version'], 'updated_at': s['updated_at'], 'body': clip(scrub(s['body']), 60000)}
                    for s in skill_list],
         'summaries': summary_rows, 'promises': promise_rows, 'todos': todo_rows, 'team_briefs': brief_rows,
         'notes': [{'path': p, 'text': t} for p, t in reader.notes()],
