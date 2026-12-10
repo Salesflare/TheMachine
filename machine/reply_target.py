@@ -93,8 +93,10 @@ def target(kind, account_id, m, title, mine, accounts):
     key = next((k for k in PLACES if m.get(k)), None)
     if not key or m.get('chat_kind') == 'channel':
         return None
+    # an Intercom conversation's from is whoever opened it, a teammate when the team did: never who it's with (the
+    # window names them as the Inbox row does, message_reply)
     name = (m.get('chat_name') or m.get('contact_name') or m.get('contact_email') or m.get('doc_title')
-            or ('' if mine else m.get('sender_display') or m.get('from')))
+            or ('' if mine or send == 'intercom' else m.get('sender_display') or m.get('from')))
     return {'kind': send, 'account_id': account['id'], key: str(m[key]), 'name': ' '.join(str(name or '').split())[:200]}
 
 

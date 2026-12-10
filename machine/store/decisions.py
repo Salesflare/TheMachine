@@ -1388,6 +1388,24 @@ class DecisionsStore:
                 wanted.append(r['source_id'])
         return wanted[:limit]
 
+    def intercom_unnamed(self, account_id, below=None, limit=50):
+        """[(event id, conversation id)] of an Intercom account's conversations kept with their contact's id but no name or
+        address for them (read before a sign-in could look contacts up, or before the sync did), newest first and below
+        this event id: the sync reads each once again, so it names who it's with (connectors/intercom.py)."""
+        found = []
+        with self.connect() as db:
+            for r in db.execute("SELECT id,source_id,metadata FROM events WHERE account_id=? AND kind='intercom.conversation' "
+                                'AND deleted=0 AND id<? ORDER BY id DESC', (account_id, below if isinstance(below, int) else 1 << 62)):
+                try:
+                    m = json.loads(r['metadata'] or '{}')
+                except (ValueError, TypeError):
+                    continue
+                if isinstance(m, dict) and m.get('contact_ids') and not m.get('contact_name') and not m.get('contact_email'):
+                    found.append((r['id'], r['source_id']))
+                    if len(found) >= limit:
+                        break
+        return found
+
     def close_looks_done(self, hours=LOOKS_DONE_HOURS, undo_hours=24):
         """A to-do that has looked done for `hours`, with a record behind it (handled_hint: a later message showed it
         handled, or a teammate's Machine closed theirs), without the owner taking it back closes by itself: Done,
