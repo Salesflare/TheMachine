@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 
 LOCAL =('127.0.0.1', '::1', 'localhost')
-BROWSER_PORTS = (9222, 9333)  # the DevTools of a browser on this computer, someone's own: never from the sandbox
+BROWSER_PORTS = (9222, 9230, 9333)  # the DevTools of a browser on this computer (9230: the switch), someone's own: never from the sandbox
 BLOCKED = []  # what was refused, for the sandbox's own log and tests
 
 

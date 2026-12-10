@@ -3,6 +3,7 @@ address again with the extension's own rules and cases; a browser pairs with a o
 dashboard and its token is kept hashed; a batch is sealed, bounded and comes in as reviewed context, one event for one
 visit whichever browser sent it; removals and Disconnect reach the Machine; browsing never reaches a Fleet, the
 Shared Graph or a connected AI."""
+import datetime as dt
 import email.message
 import io
 import json
@@ -10,6 +11,7 @@ from pathlib import Path
 import re
 import tempfile
 import types
+import time
 import unittest
 import unittest.mock
 
@@ -56,6 +58,23 @@ class Rules(unittest.TestCase):
                 else:
                     self.assertEqual((got.get('url'), got.get('search')), (case['clean'], case['search']))
 
+    def test_a_visits_deletion_key_is_the_extensions(self):
+        for case in CASES['deletion_keys']:
+            with self.subTest(url=case['url']):
+                self.assertEqual(bh.clean(case['url'], rules=1)['url'], case['rules_1'])
+                self.assertEqual(bh.original_key(case['url'], bh.clean(case['url'])), case['sha256'])
+
+    def test_cleaning_is_idempotent_so_a_removals_key_is_the_visits(self):
+        options = CASES['options']
+        for case in CASES['cases']:
+            if 'drop' in case:
+                continue
+            with self.subTest(url=case['url']):
+                once = bh.clean(case['url'], options['exclusions'], options['machineHosts'])
+                twice = bh.clean(once['url'], options['exclusions'], options['machineHosts'])
+                self.assertEqual((twice['url'], twice['search']), (once['url'], once['search']))
+                self.assertEqual(bh.url_key(twice['url']), bh.url_key(once['url']))
+
     def test_every_shared_title_gives_what_the_extension_gives(self):
         options = CASES['options']
         for case in CASES['titles']:
@@ -80,14 +99,16 @@ class Machine(unittest.TestCase):
 
     def paired(self, label):
         code = bh.new_code(self.store, 'browser')
-        device, token, account = bh.pair(self.store, CONFIG, code, label)
+        device, token, account, _ = bh.pair(self.store, CONFIG, code, label)
         self.assertEqual(account, 'browser')
         return device, token
+
+    now_ms = AT_MS + 60_000  # the clock a batch comes in by
 
     def send(self, body, token=None, config=CONFIG):
         token = self.token if token is None else token
         device = bh.admit(self.store, config, token, self.limits, bh.Limits(5, 1))
-        return bh.accept(self.store, config, token, body, device, self.limits, clock=lambda: AT_MS / 1000 + 60)
+        return bh.accept(self.store, config, token, body, device, self.limits, clock=lambda: self.now_ms / 1000)
 
     def refused(self, body, token=None, config=CONFIG):
         with self.assertRaises(bh.Refused) as caught:
@@ -96,7 +117,7 @@ class Machine(unittest.TestCase):
 
     def events(self):
         with self.store.connect() as db:
-            return [dict(r) for r in db.execute('SELECT source_id,kind,title,body,metadata,deleted,analyzed_version,version '
+            return [dict(r) for r in db.execute('SELECT source_id,kind,occurred_at,title,body,metadata,deleted,analyzed_version,version '
                                                 'FROM events WHERE account_id=? ORDER BY occurred_at,id', ('browser',))]
 
     def sync(self):
@@ -142,7 +163,7 @@ class Machine(unittest.TestCase):
 
     def test_a_batch_is_sealed_and_comes_in_as_reviewed_context(self):
         self.assertEqual(self.send(batch(visit(), visit('https://www.google.com/search?q=hiking+boots&ei=x', title='hiking boots - Google'),
-                                         visit('https://accounts.google.com/signin'))), {'accepted': 2, 'left_out': 1})
+                                         visit('https://accounts.google.com/signin'))), {'accepted': 2, 'left_out': 1, 'removed': [], 'others': False})
         with self.store.connect() as db:
             raw = ' '.join(r[0] for r in db.execute('SELECT payload FROM browser_inbox'))
         self.assertNotIn('example.com', raw)
@@ -175,11 +196,716 @@ class Machine(unittest.TestCase):
         self.sync()
         self.assertEqual([e['deleted'] for e in self.events()], [1, 1, 1])
 
+    def test_every_answer_says_whether_another_browser_may_still_have_shared_history_stored(self):
+        self.assertIs(self.send(batch())['others'], False)
+        device, other = self.paired('Edge on Windows')
+        self.assertIs(self.send(batch())['others'], True)  # paired
+        self.send(batch(visit()), token=other)
+        self.sync()
+        bh.revoke(self.store, device, 'disconnected_in_browser')
+        self.assertIs(self.send(batch())['others'], True)  # ended, its history still stored
+        bh.forget_all(self.store, 'browser', AT_MS + 10 ** 7)
+        while self.sync()['more']:
+            pass
+        self.assertIs(self.send(batch())['others'], False)
+
+    def test_a_removal_by_its_key_alone_reaches_the_machine_and_is_named_taken(self):
+        self.send(batch(visit(), visit('https://www.example.org/b', at=AT_MS + 9000)))
+        self.sync()
+        key = bh.url_key(bh.clean(visit()['url'])['url'])
+        got = self.send(batch({'id': 'k1', 'op': 'remove', 'key': key, 'at_ms': AT_MS + 1}, {'id': 'k2', 'op': 'remove', 'key': 'nothex', 'at_ms': AT_MS},
+                              {'id': 'c0', 'op': 'clear', 'at_ms': AT_MS - 10 ** 6}))
+        # a bad key is left out, and not named; the clear's time is before visits taken already (a clock set back): partial
+        self.assertEqual(got, {'accepted': 2, 'left_out': 1, 'removed': ['k1', 'c0'], 'partial': ['c0'], 'others': False})
+        self.sync()
+        self.assertEqual([e['deleted'] for e in self.events()], [1, 0])
+
+    def test_the_extensions_contract_a_remove_then_disconnect_gets_the_answers_it_waits_for(self):
+        # extension/tests/sync.test.js plays these answers: without `removed` its removals and the ending never leave
+        contract = json.loads((ROOT / 'extension/tests/history-contract.json').read_text())
+        for exchange in contract['exchanges']:
+            with self.subTest(send=exchange['send']):
+                self.assertEqual(self.send(json.dumps(exchange['send']).encode()), exchange['answer'])
+        self.assertEqual(self.refused(batch(visit())), (401, 'unknown_browser'))  # the ending landed
+
+    def test_delete_shared_history_on_the_machine_forgets_it_all_and_a_backfill_never_brings_it_back(self):
+        # what a person deleted in Chrome while sharing was off: the extension never saw it, so the Machine's card deletes
+        self.send(batch(visit(), visit('https://www.example.org/b', at=AT_MS + 9000)))
+        self.sync()
+        self.send(batch(visit('https://www.example.org/c', at=AT_MS + 9500)))  # sent, not read yet
+        bh.forget_all(self.store, 'browser', AT_MS + 10_000)
+        self.sync()
+        self.assertEqual([e['deleted'] for e in self.events()], [1, 1])
+        self.assertTrue(all(e['title'] == '' for e in self.events()))
+        self.send(batch(visit(), visit('https://www.example.org/later', at=AT_MS + 10_001)))  # a backfill, and a visit just after
+        self.sync()
+        self.assertEqual([(e['deleted'], bool(e['title'])) for e in self.events()], [(1, False), (1, False), (0, True)])
+
+    def test_delete_shared_history_holds_for_visits_stamped_ahead_and_times_never_move(self):
+        # the review's case: a clock 09:55, the delete 10:00, a backfill 10:20; a visit's own time is kept as sent
+        minute, base = 60_000, AT_MS  # base: 09:55
+        self.now_ms = base
+        self.send(batch(visit('https://www.example.org/soon', at=base + 55 * minute),  # 10:50: within the skew
+                        visit('https://www.example.org/far', at=base + 80 * minute)))  # 11:15: too far ahead, left out
+        self.sync()
+        self.assertEqual([e['occurred_at'] for e in self.events()], [bh._iso(base + 55 * minute)])
+        self.now_ms = base + 5 * minute
+        bh.forget_all(self.store, 'browser', self.now_ms)  # 10:00
+        self.sync()
+        self.now_ms = base + 25 * minute  # 10:20: a backfill sends both again, and a visit made right after the delete
+        self.send(batch(visit('https://www.example.org/soon', at=base + 55 * minute),
+                        visit('https://www.example.org/far', at=base + 80 * minute),
+                        visit('https://www.example.org/after', at=base + 5 * minute + 1000)))
+        self.sync()
+        kept = {e['source_id'].split(':')[0]: (e['deleted'], e['occurred_at']) for e in self.events()}
+        self.assertEqual(kept[bh.url_key('https://www.example.org/soon')], (1, bh._iso(base + 55 * minute)))  # stays deleted
+        self.assertEqual(kept[bh.url_key('https://www.example.org/far')], (0, bh._iso(base + 80 * minute)))  # its own time
+        self.assertEqual(kept[bh.url_key('https://www.example.org/after')], (0, bh._iso(base + 5 * minute + 1000)))
+
+    def test_a_search_after_delete_shared_history_comes_in_though_its_ten_minutes_began_before(self):
+        search = 'https://www.google.com/search?q=lamps'
+        self.send(batch(visit(search, title='lamps - Google Search', at=AT_MS)))
+        self.sync()
+        bh.forget_all(self.store, 'browser', AT_MS + 30_000)
+        self.sync()
+        self.send(batch(visit(search, title='lamps - Google Search', at=AT_MS),  # the same search again: stays out
+                        visit(search, title='lamps - Google Search', at=AT_MS + 40_000)))  # searched again after
+        self.sync()
+        self.assertEqual([(e['deleted'], e['title']) for e in self.events()], [(0, 'lamps')])
+
+    def test_delete_shared_history_tombstones_each_search_its_ten_minutes_stood_for(self):
+        self.lamps_deleted_and_replayed()
+
+    def synced(self):
+        while self.sync()['more']:
+            pass
+        return self.owners_app().search_browsing('report')
+
+    KEYED = 'https://files.example/get/Zx3-Qp9_Lm2Kd7-Rt4_Vb8w/report.pdf'  # the shared fixture's: /get under the rules now
+
+    def test_an_upgrade_drops_what_a_machine_from_before_collected_and_the_backfill_refills_it(self):
+        # a v22 Machine (origin/main's collector: key rules 1, browser_devices, browser_inbox and browser_forgotten only)
+        # took a fast Chrome's file page stamped ahead (moved to its clock), another page, then the clear, and drained
+        # them together: the file page's address and a '*' tombstone kept. Upgraded with its clock put back a day: none
+        # of it is read again, the purge deletes it, no removal or browser from before stays, and after pairing again
+        # another browser's backfill at the page's own time comes in, by the rules now
+        minute = 60_000
+        old_at = lambda value, clock, visit=False: min(value, int(clock() * 1000) + bh.AHEAD_MS)  # the old clamp
+        self.now_ms = AT_MS
+        with unittest.mock.patch.object(bh, '_at', old_at), unittest.mock.patch.object(bh, 'RULES', 1):
+            self.send(batch(visit(self.KEYED, title='Quarterly report', at=AT_MS + 80 * minute),
+                            visit('https://shop.example/report', title='Shop report', at=AT_MS - minute), clear(at=AT_MS - 2 * minute)))
+            while self.sync()['more']:
+                pass
+        self.assertEqual([r['title'] for r in self.owners_app().search_browsing('report')], ['Shop report'])  # the clear took the file page
+        with self.store.connect() as db:  # its schema as v22 had it
+            for table in ('browser_seen', 'browser_hidden', 'browser_retired', 'browser_generation', 'browser_rules', 'browser_dkey', 'browser_reach', 'browser_removals',
+                          'browser_ahead'):
+                db.execute(f'DROP TABLE {table}')
+            self.assertEqual({r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table' AND name LIKE 'browser%'")},
+                             {'browser_devices', 'browser_inbox', 'browser_forgotten'})
+            self.assertIn('*', {r[0] for r in db.execute('SELECT key FROM browser_forgotten')})
+        back = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=1)).isoformat()
+        with self.store.connect() as db, unittest.mock.patch.object(bh, 'now', lambda: back):
+            bh.ensure(db)  # its first start
+        self.assertEqual(self.owners_app().search_browsing('report'), [])  # at once, before any purge
+        self.assertEqual(self.refused(batch(visit())), (401, 'unknown_browser'))  # the browser from before pairs again
+        self.synced()
+        with self.store.connect() as db:
+            self.assertEqual(db.execute("SELECT count(*) FROM events WHERE account_id='browser' AND (deleted=0 OR title<>'')").fetchone()[0], 0)
+            self.assertEqual(db.execute('SELECT count(*) FROM browser_forgotten').fetchone()[0], 0)
+            self.assertEqual(db.execute('SELECT rules FROM browser_rules').fetchone()[0], bh.RULES)
+        with self.store.connect() as db:
+            bh.ensure(db)  # every start after: nothing dropped again
+        token = self.paired('Edge on Windows')[1]
+        self.now_ms = AT_MS + 30 * minute
+        self.send(batch(visit(self.KEYED, title='Quarterly report', at=AT_MS + 80 * minute),
+                        visit('https://shop.example/report', title='Shop report', at=AT_MS - minute)), token=token)
+        self.assertEqual(sorted(r['title'] for r in self.synced()), ['Quarterly report', 'Shop report'])
+
+    def test_new_key_rules_drop_what_was_kept_and_the_backfill_refills_it(self):
+        # kept under key rules 1 (the file page by its long address, another page, a removal by its key, a visit still
+        # queued); the rules go to 2 (refill, as every later change of url_keys.RULES does): none of it is read again,
+        # the purge deletes it, the removal stays, the browser pairs again, and its backfill refills it by the rules now, once
+        with self.store.connect() as db:
+            db.execute('UPDATE browser_rules SET rules=1')
+        with unittest.mock.patch.object(bh, 'RULES', 1):
+            self.send(batch(visit(self.KEYED, title='Quarterly report', at=AT_MS), visit('https://shop.example/report', title='Shop report', at=AT_MS + 1000),
+                            removal('https://shop.example/gone', at=AT_MS + 2000)))
+            self.synced()
+            self.send(batch(visit('https://shop.example/later', title='Later report', at=AT_MS + 3000)))  # still queued
+            with self.store.connect() as db:
+                bh.ensure(db)  # the same rules: nothing dropped
+            self.assertEqual(sorted(r['title'] for r in self.owners_app().search_browsing('report')), ['Quarterly report', 'Shop report'])
+        with self.store.connect() as db:
+            bh.ensure(db)  # its first start with the rules now
+        self.assertEqual(self.owners_app().search_browsing('report'), [])  # at once, before any purge
+        self.assertEqual(self.refused(batch(visit())), (401, 'unknown_browser'))
+        self.synced()
+        with self.store.connect() as db:
+            self.assertEqual(db.execute("SELECT count(*) FROM events WHERE account_id='browser' AND (deleted=0 OR title<>'')").fetchone()[0], 0)
+            for table in ('browser_inbox', 'browser_dkey'):
+                self.assertEqual(db.execute(f'SELECT count(*) FROM {table}').fetchone()[0], 0, table)
+            self.assertEqual([r[0] for r in db.execute('SELECT key FROM browser_forgotten')], [bh.url_key('https://shop.example/gone')])  # kept
+            self.assertEqual(db.execute('SELECT rules FROM browser_rules').fetchone()[0], bh.RULES)
+        token = self.paired('Edge on Windows')[1]
+        self.send(batch(visit(self.KEYED, title='Quarterly report', at=AT_MS), visit('https://shop.example/report', title='Shop report', at=AT_MS + 1000),
+                        visit('https://shop.example/later', title='Later report', at=AT_MS + 3000)), token=token)
+        self.assertEqual(sorted(r['title'] for r in self.synced()), ['Later report', 'Quarterly report', 'Shop report'])
+        self.assertIn(bh.url_key('https://files.example/get'), {e['source_id'].split(':')[0] for e in self.events() if not e['deleted']})
+        with self.store.connect() as db:
+            bh.ensure(db)  # every start after: nothing dropped again
+        self.assertEqual(len(self.owners_app().search_browsing('report')), 3)
+        self.send(batch(visit('https://shop.example/next', title='Next report', at=AT_MS + 4000)), token=token)  # still paired
+        self.assertEqual(len(self.synced()), 4)
+
+    def test_what_delete_shared_history_took_stays_out_after_new_key_rules_and_a_backfill(self):
+        # the review's case: under key rules 1 the file page (its own address then, /get now) and a search are shared,
+        # Delete shared history takes them, then a page is shared after it; the rules go to 2 (refill), the browser
+        # pairs again and its backfill sends all three: the deleted two stay out, by their deletion keys, the later one comes in
+        search = 'https://www.google.com/search?q=lamps'
+        with self.store.connect() as db:
+            db.execute('UPDATE browser_rules SET rules=1')
+        with unittest.mock.patch.object(bh, 'RULES', 1):
+            self.send(batch(visit(self.KEYED, title='Quarterly report', at=AT_MS), visit(search, title='lamps - Google Search', at=AT_MS + 1000)))
+            self.synced()
+            bh.forget_all(self.store, 'browser', AT_MS + 60_000)
+            self.synced()
+            self.send(batch(visit('https://shop.example/report', title='Shop report', at=AT_MS + 120_000)))
+            self.synced()
+            self.assertEqual([r['title'] for r in self.owners_app().search_browsing('report')], ['Shop report'])
+        with self.store.connect() as db:
+            bh.ensure(db)  # the rules now
+        self.synced()
+        token = self.paired('Edge on Windows')[1]
+        self.send(batch(visit(self.KEYED, title='Quarterly report', at=AT_MS), visit(search, title='lamps - Google Search', at=AT_MS + 1000),
+                        visit('https://shop.example/report', title='Shop report', at=AT_MS + 120_000)), token=token)
+        self.assertEqual([r['title'] for r in self.synced()], ['Shop report'])
+        self.assertEqual(self.owners_app().search_browsing('lamps'), [])
+        self.assertEqual([e['title'] for e in self.events() if not e['deleted']], ['Shop report'])
+
+    def test_delete_shared_history_after_new_key_rules_keeps_out_what_the_refill_retired(self):
+        # the review's case: under key rules 1 the file page (its own address then, /get now) and a search are stored,
+        # another page still queued; the rules go to 2 (refill) and Delete shared history comes before the purge ran,
+        # or after it; the browser pairs again and its backfill sends all of them, and a page made after the delete:
+        # only that one comes in, by the retired visits' deletion keys (browser_retired)
+        search = 'https://www.google.com/search?q=lamps'
+        for when in ('before the purge', 'after it'):
+            with self.subTest(when):
+                self.setUp()
+                with self.store.connect() as db:
+                    db.execute('UPDATE browser_rules SET rules=1')
+                with unittest.mock.patch.object(bh, 'RULES', 1):
+                    self.send(batch(visit(self.KEYED, title='Quarterly report', at=AT_MS), visit(search, title='lamps - Google Search', at=AT_MS + 1000)))
+                    self.synced()
+                    self.send(batch(visit('https://shop.example/queued', title='Queued report', at=AT_MS + 2000)))
+                with self.store.connect() as db:
+                    bh.ensure(db)  # the rules now
+                if when == 'after it':
+                    self.synced()
+                    self.assertEqual([e for e in self.events() if not e['deleted']], [])
+                bh.forget_all(self.store, 'browser', AT_MS + 60_000)
+                self.synced()
+                token = self.paired('Edge on Windows')[1]
+                self.send(batch(visit(self.KEYED, title='Quarterly report', at=AT_MS), visit(search, title='lamps - Google Search', at=AT_MS + 1000),
+                                visit('https://shop.example/queued', title='Queued report', at=AT_MS + 2000),
+                                visit('https://shop.example/report', title='Shop report', at=AT_MS + 120_000)), token=token)
+                self.assertEqual([r['title'] for r in self.synced()], ['Shop report'], when)
+                self.assertEqual(self.owners_app().search_browsing('lamps'), [], when)
+                self.assertEqual([e['title'] for e in self.events() if not e['deleted']], ['Shop report'], when)
+
+    def test_retired_visits_are_kept_only_as_long_as_a_backfill_may_send_them(self):
+        with self.store.connect() as db:
+            db.execute('UPDATE browser_rules SET rules=1')
+        with unittest.mock.patch.object(bh, 'RULES', 1):
+            self.send(batch(visit(self.KEYED, title='Quarterly report', at=AT_MS)))
+            self.synced()
+        with self.store.connect() as db:
+            bh.ensure(db)
+            self.assertEqual([r[0] for r in db.execute('SELECT dkey FROM browser_retired')], [bh.url_key(self.KEYED)])
+        late = AT_MS + bh.RETIRED_DAYS * 86_400_000 + bh.AHEAD_MS + 1
+        bh.forget_all(self.store, 'browser', late - 2)  # still within: kept
+        with self.store.connect() as db:
+            self.assertEqual(db.execute('SELECT count(*) FROM browser_retired').fetchone()[0], 1)
+        bh.forget_all(self.store, 'browser', late)
+        with self.store.connect() as db:
+            self.assertEqual(db.execute('SELECT count(*) FROM browser_retired').fetchone()[0], 0)
+
+    def test_a_backfill_in_the_same_drain_as_a_refills_purge_stands(self):
+        # the review's case: after new key rules the same browser pairs again and uploads its visits unchanged before
+        # the purge has run; one drain reads both: the purge first, on its own, then the visits, each shown again
+        with self.store.connect() as db:
+            db.execute('UPDATE browser_rules SET rules=1')
+        with unittest.mock.patch.object(bh, 'RULES', 1):
+            self.send(batch(visit('https://shop.example/report', title='Shop report', at=AT_MS),
+                            visit('https://www.google.com/search?q=lamps', title='lamps - Google Search', at=AT_MS + 1000)))
+            self.synced()
+        with self.store.connect() as db:
+            bh.ensure(db)
+        token = self.paired('Chrome on Linux')[1]
+        self.send(batch(visit('https://shop.example/report', title='Shop report', at=AT_MS),
+                        visit('https://www.google.com/search?q=lamps', title='lamps - Google Search', at=AT_MS + 1000)), token=token)
+        self.assertEqual([r['title'] for r in self.synced()], ['Shop report'])
+        self.assertEqual([r['title'] for r in self.owners_app().search_browsing('lamps')], ['lamps'])
+        with self.store.connect() as db:
+            self.assertEqual(db.execute('SELECT count(*) FROM browser_hidden').fetchone()[0], 0)
+
+    def test_a_clear_read_before_delete_shared_history_never_brings_a_search_back(self):
+        # the review's case: a clear queued alone (no visit waiting) straddles a stored search's ten minutes, so its read
+        # moves that event to its search left; Delete shared history commits between that read and its write: the read
+        # is void (browser_generation) and read again, and the search stays hidden until its purge deletes it
+        search = 'https://www.google.com/search?q=lamps'
+        self.now_ms = AT_MS + 400_000
+        self.send(batch(*[visit(search, title='lamps - Google Search', at=AT_MS + s * 1000) for s in (60, 200, 300)]))
+        self.synced()
+        self.send(batch(clear(at=AT_MS + 120_000)))  # the event (at 300 s) moves to 200 s: a new version
+        commit, pressed = self.store.commit_page, []
+
+        def racing(*args, **kwargs):  # after the read, before its write
+            if not pressed:
+                pressed.append(True)
+                bh.forget_all(self.store, 'browser', AT_MS + 500_000)
+            return commit(*args, **kwargs)
+        with unittest.mock.patch.object(self.store, 'commit_page', racing):
+            self.sync()
+        self.assertTrue(pressed)
+        self.assertEqual(self.owners_app().search_browsing('lamps'), [])
+        self.synced()
+        self.assertEqual(self.owners_app().search_browsing('lamps'), [])
+        self.assertTrue(all(e['deleted'] for e in self.events()))
+
+    def test_after_a_refill_a_browser_paired_again_backfills_as_far_as_any_browser_keeps_history(self):
+        self.assertIsNone(bh.backfill_days(self.store, 'browser'))
+        self.send(batch(visit()))
+        self.synced()
+        with self.store.connect() as db:
+            db.execute('UPDATE browser_rules SET rules=1')
+            bh.ensure(db)
+        self.assertEqual(bh.backfill_days(self.store, 'browser'), bh.RETIRED_DAYS)
+        self.now_ms = AT_MS + bh.RETIRED_DAYS * 86_400_000 + bh.AHEAD_MS + 1
+        self.paired('Edge on Windows')
+        self.send(batch(), token=self.paired('Chrome on Linux')[1])  # a batch past the window prunes what it kept
+        self.assertIsNone(bh.backfill_days(self.store, 'browser'))
+
+    def test_a_removal_deletes_only_the_page_it_names_not_others_its_shortened_address_shares(self):
+        # the review's case: first.pdf, report.pdf and /get itself are three addresses and one shortened address;
+        # removing first.pdf (the extension's own deletion key) leaves report.pdf and a direct /get, and a backfill of
+        # /get still comes in
+        minute = 60_000
+        first, report, plain = self.KEYED.replace('report.pdf', 'first.pdf'), self.KEYED, 'https://files.example/get'
+        pages = [(first, 'Quarterly report first', AT_MS), (report, 'Quarterly report full', AT_MS + minute),
+                 (plain, 'Quarterly report index', AT_MS + 2 * minute)]
+        self.send(batch(*[visit(url, title=title, at=at, **{'del': bh.original_key(url, bh.clean(url))}) for url, title, at in pages]))
+        self.synced()
+        self.now_ms = AT_MS + 10 * minute
+        self.send(batch({**removal(first, at=AT_MS + 5 * minute), 'del': bh.original_key(first, bh.clean(first))}))
+        self.assertEqual(sorted(r['title'] for r in self.synced()), ['Quarterly report full', 'Quarterly report index'])
+        self.assertEqual({e['source_id'].split(':')[0] for e in self.events() if not e['deleted']}, {bh.url_key(plain)})
+        self.send(batch(visit(plain, title='Quarterly report index again', at=AT_MS + 3 * minute)))  # a backfill of /get
+        self.assertIn('Quarterly report index again', [r['title'] for r in self.synced()])
+        self.send(batch(visit(first, title='Quarterly report first', at=AT_MS)))  # first.pdf itself: still out
+        self.assertNotIn('Quarterly report first', [r['title'] for r in self.synced()])
+
+    def test_two_pages_that_shorten_to_one_address_in_the_same_second_stay_two_and_go_alone(self):
+        # the review's case: first.pdf and report.pdf opened in one second both shorten to /get; removing first.pdf
+        # leaves report.pdf
+        first, report = self.KEYED.replace('report.pdf', 'first.pdf'), self.KEYED
+        pages = [(first, 'Quarterly report first', AT_MS), (report, 'Quarterly report full', AT_MS + 400)]
+        self.send(batch(*[visit(url, title=title, at=at, **{'del': bh.original_key(url, bh.clean(url))}) for url, title, at in pages]))
+        self.assertEqual(sorted(r['title'] for r in self.synced()), ['Quarterly report first', 'Quarterly report full'])
+        self.now_ms = AT_MS + 600_000
+        self.send(batch({**removal(first, at=AT_MS + 300_000), 'del': bh.original_key(first, bh.clean(first))}))
+        self.assertEqual([r['title'] for r in self.synced()], ['Quarterly report full'])
+        self.send(batch(visit(report, title='Quarterly report full', at=AT_MS + 400)))  # sent again: still one
+        self.assertEqual(len([e for e in self.events() if not e['deleted']]), 1)
+
+    def test_a_removal_from_a_clock_set_back_still_reaches_its_page_and_its_backfill_but_not_another(self):
+        # the review's case: Chrome's clock ran ahead (within the skew the Machine takes) when first.pdf and report.pdf
+        # were visited, then was set back; Remove on first.pdf comes stamped before its visit. It goes, stays out when
+        # sent again, and report.pdf (the same shortened address) stays
+        ahead = 50 * 60_000
+        first, report = self.KEYED.replace('report.pdf', 'first.pdf'), self.KEYED
+        dels = {u: bh.original_key(u, bh.clean(u)) for u in (first, report)}
+        self.now_ms = AT_MS + 60_000  # the Machine's clock, right all along
+        self.send(batch(visit(first, title='Quarterly report first', at=AT_MS + ahead, **{'del': dels[first]}),
+                        visit(report, title='Quarterly report full', at=AT_MS + ahead + 5000, **{'del': dels[report]})))
+        self.synced()
+        self.now_ms = AT_MS + 10 * 60_000
+        self.send(batch({**removal(first, at=AT_MS + 9 * 60_000), 'del': dels[first]}))
+        self.assertEqual([r['title'] for r in self.synced()], ['Quarterly report full'])
+        self.send(batch(visit(first, title='Quarterly report first', at=AT_MS + ahead, **{'del': dels[first]})))  # a backfill
+        self.assertEqual([r['title'] for r in self.synced()], ['Quarterly report full'])
+
+    def test_a_removal_sent_again_after_its_answer_was_lost_never_reaches_a_later_visit(self):
+        # the review's case: removed at 10:00 offline, revisited at 10:02; the batch lands but its answer is lost, and
+        # the same batch (the same ids) comes again: taken as done, as far as it reached the first time
+        minute = 60_000
+        page = 'https://www.example.com/report'
+        self.send(batch(visit(page, title='Report', at=AT_MS - 30 * minute)))
+        self.synced()
+        self.now_ms = AT_MS + 3 * minute
+        body = batch(removal(page, at=AT_MS), visit(page, title='Report again', at=AT_MS + 2 * minute))
+        first, again = self.send(body), self.send(body)
+        self.assertEqual(first['removed'], again['removed'])  # acknowledged both times
+        self.assertEqual([r['title'] for r in self.synced()], ['Report again'])
+
+    def test_a_search_deleted_after_the_clock_was_set_back_stays_out_though_an_older_copy_came_last(self):
+        # the review's case: a search stamped 12:48 comes in, then a late sync's 12:42 copy of it (one ten minutes'
+        # event, its time now 12:42); deleted at 12:05 once the clock is right, another browser's 12:48 stays out
+        minute = 60_000
+        search = 'https://www.google.com/search?q=clinic+opening+hours'
+        _, other = self.paired('Edge on Windows')
+        self.now_ms = AT_MS
+        self.send(batch(visit(search, title='', at=AT_MS + 48 * minute)))
+        self.synced()
+        self.send(batch(visit(search, title='', at=AT_MS + 42 * minute, synced=True)))
+        self.synced()
+        self.send(batch(removal(search, at=AT_MS + 5 * minute)))
+        self.synced()
+        self.send(batch(visit(search, title='', at=AT_MS + 48 * minute)), token=other)
+        with self.store.connect() as db:  # its tombstone reaches the 12:48 the Machine took, not the event's 12:42
+            self.assertEqual(db.execute('SELECT until_ms FROM browser_forgotten WHERE key=?', (bh.original_key(search, bh.clean(search)),)).fetchone()[0],
+                             AT_MS + 48 * minute)
+        self.assertEqual([e for e in self.events() if not e['deleted']], [])
+
+    def test_a_clear_from_a_clock_set_back_reaches_what_was_shared_but_not_a_later_visit_nor_on_a_retry(self):
+        # the review's case: /clinic shared 45 minutes ahead (within the skew taken); the clock is put right and all
+        # Chrome history cleared at 12:05; its backfill stays out; the same page visited at 12:07, in this Chrome and
+        # in another, stays, also when the clear is sent again
+        minute = 60_000
+        page = 'https://www.example.com/clinic'
+        _, other = self.paired('Edge on Windows')
+        self.now_ms = AT_MS
+        self.send(batch(visit(page, title='Clinic report', at=AT_MS + 45 * minute)))
+        self.assertEqual([r['title'] for r in self.synced()], ['Clinic report'])
+        self.now_ms = AT_MS + 5 * minute
+        cleared = clear(at=AT_MS + 5 * minute)
+        # (partial: another browser is paired, and may still send a visit its clock stamps past the clear)
+        self.assertEqual(self.send(batch(cleared)).get('partial'), [cleared['id']])
+        self.assertEqual([r['title'] for r in self.synced()], [])
+        self.send(batch(visit(page, title='Clinic report', at=AT_MS + 45 * minute)))  # a backfill of it
+        self.assertEqual([r['title'] for r in self.synced()], [])
+        self.now_ms = AT_MS + 8 * minute
+        self.send(batch(visit(page, title='Clinic report', at=AT_MS + 7 * minute)))
+        self.send(batch(visit(page, title='Clinic report', at=AT_MS + 7 * minute + 2000)), token=other)
+        self.send(batch(cleared))  # sent again, its answer lost
+        self.assertEqual([r['title'] for r in self.synced()], ['Clinic report'])  # one page in search
+        self.assertEqual([e['occurred_at'] for e in self.events() if not e['deleted']],
+                         [bh._iso(AT_MS + 7 * minute), bh._iso(AT_MS + 7 * minute + 2000)])
+
+    def test_a_clear_reaching_a_fast_clocks_search_keeps_another_browsers_later_search_of_the_same_words(self):
+        # the review's case: Chrome A searches stamped 12:09 (its clock fast), Chrome B the same words at 12:07, one
+        # event's ten minutes; A, its clock put right, clears at 12:05: B's search stays
+        minute = 60_000
+        search = 'https://www.google.com/search?q=report+headache+diary'
+        _, other = self.paired('Edge on Windows')
+        self.now_ms = AT_MS
+        self.send(batch(visit(search, title='', at=AT_MS + 9 * minute)))
+        self.synced()
+        self.now_ms = AT_MS + 7 * minute
+        self.send(batch(visit(search, title='', at=AT_MS + 7 * minute)), token=other)
+        self.synced()
+        self.now_ms = AT_MS + 8 * minute
+        self.send(batch(clear(at=AT_MS + 5 * minute)))
+        self.assertEqual([r['title'] for r in self.synced()], ['report headache diary'])
+        self.assertEqual(len([e for e in self.events() if not e['deleted']]), 1)
+        with self.store.connect() as db:  # A's own search stays out: its own key, never the event's
+            self.assertEqual(db.execute('SELECT until_ms FROM browser_forgotten WHERE key=?',
+                                        (bh.seen_key(self.events()[0]['source_id'], AT_MS + 9 * minute),)).fetchone()[0], AT_MS + 9 * minute)
+
+    def test_a_clear_decides_a_search_by_each_search_never_by_the_events_own_time(self):
+        # the review's cases, one event's ten minutes of "report headache diary": (removed) B searches at 12:06 and
+        # removes it at 12:06:30, A's fast clock sends 12:09, A clears at 12:05: both are gone, so is the event.
+        # (backfill) B searches at 12:08, then a backfill brings its 12:04; A's clear at 12:05 comes in at 12:09:
+        # B's 12:08 stays, the event at its time
+        minute = 60_000
+        search = 'https://www.google.com/search?q=report+headache+diary'
+        for case in ('removed', 'backfill'):
+            with self.subTest(case):
+                self.setUp()
+                _, b = self.paired('Edge on Windows')
+                if case == 'removed':
+                    self.now_ms = AT_MS + 6 * minute + 30_000
+                    self.send(batch(visit(search, title='', at=AT_MS + 6 * minute)), token=b)
+                    self.synced()
+                    self.send(batch(removal(search, at=AT_MS + 6 * minute + 30_000)), token=b)
+                    self.synced()
+                    self.now_ms = AT_MS + 7 * minute
+                    self.send(batch(visit(search, title='', at=AT_MS + 9 * minute)))
+                    self.synced()
+                    self.send(batch(clear(at=AT_MS + 5 * minute)))
+                    self.assertEqual([r['title'] for r in self.synced()], [])
+                else:
+                    self.now_ms = AT_MS + 8 * minute
+                    self.send(batch(visit(search, title='', at=AT_MS + 8 * minute)), token=b)
+                    self.synced()
+                    self.send(batch(visit(search, title='', at=AT_MS + 4 * minute, synced=True)), token=b)
+                    self.synced()
+                    self.now_ms = AT_MS + 9 * minute
+                    self.send(batch(clear(at=AT_MS + 5 * minute)))
+                    self.assertEqual([r['title'] for r in self.synced()], ['report headache diary'])
+                    self.assertEqual([e['occurred_at'] for e in self.events() if not e['deleted']], [bh._iso(AT_MS + 8 * minute)])
+
+    def test_a_clear_from_a_browser_paired_again_says_it_is_partial_for_what_it_sent_before(self):
+        # the review's case: /clinic stamped 12:45 by a fast clock; Disconnect, the same Chrome paired again, its clock
+        # put right, all history cleared at 12:05: which browser sent it can't be told, so the clear is partial
+        minute = 60_000
+        self.now_ms = AT_MS
+        self.send(batch(visit('https://www.example.com/clinic', title='Clinic report', at=AT_MS + 45 * minute)))
+        self.synced()
+        bh.revoke(self.store, self.device, 'disconnected_in_browser')
+        self.device, self.token = self.paired('Chrome on Linux')
+        self.now_ms = AT_MS + 5 * minute
+        cleared = clear(at=AT_MS + 5 * minute)
+        self.assertEqual(self.send(batch(cleared)).get('partial'), [cleared['id']])
+
+    def test_a_clear_while_another_browser_is_paired_says_it_is_partial_its_visit_queued_there_may_come_later(self):
+        # the review's case: browser A clears all at 12:05; B, paired, still holds a visit its fast clock stamped 12:20,
+        # sent after the clear: it comes in past A's clear, so the clear said it was partial (also to a retry). A's own
+        # visit stamped ahead still goes exactly.
+        minute = 60_000
+        self.now_ms = AT_MS
+        self.send(batch(visit('https://www.example.com/mine', title='Mine', at=AT_MS + 10 * minute)))
+        self.synced()
+        _, b = self.paired('Edge on Windows')
+        self.now_ms = AT_MS + 5 * minute
+        cleared = clear(at=AT_MS + 5 * minute)
+        self.assertEqual(self.send(batch(cleared)).get('partial'), [cleared['id']])
+        self.assertEqual(self.send(batch(cleared)).get('partial'), [cleared['id']])
+        self.assertEqual(self.synced(), [])
+        self.send(batch(visit('https://www.example.com/clinic', title='Clinic report', at=AT_MS + 20 * minute)), token=b)
+        self.assertEqual([r['title'] for r in self.synced()], ['Clinic report'])
+
+    def test_a_clear_says_it_is_partial_for_a_search_its_event_groups_after_the_clear_from_a_clock_set_back(self):
+        # the review's case: the same words searched at 12:00 and 12:08 (one event, its ten minutes, its time 12:00); the
+        # clock set back, all history cleared at 12:05: the 12:08 search stays (the purge decides by each search), so partial
+        minute = 60_000
+        words = 'https://www.google.com/search?q=clinic+results'
+        self.now_ms = AT_MS + 8 * minute
+        self.send(batch(visit(words, title='clinic results - Google', at=AT_MS + 8 * minute)))
+        self.synced()
+        self.send(batch(visit(words, title='clinic results - Google', at=AT_MS)))  # (a backfill after: the event's time is 12:00)
+        self.synced()
+        self.assertEqual(len([e for e in self.events() if e['kind'] == 'browser.search' and not e['deleted']]), 1)
+        cleared = clear(at=AT_MS + 5 * minute)
+        self.assertEqual(self.send(batch(cleared)).get('partial'), [cleared['id']])
+        self.assertEqual(self.send(batch(cleared)).get('partial'), [cleared['id']])
+        self.synced()
+        self.assertEqual([e['occurred_at'] for e in self.events() if e['kind'] == 'browser.search' and not e['deleted']],
+                         [bh._iso(AT_MS + 8 * minute)])
+
+    def test_a_clear_says_it_is_partial_for_a_stored_visit_past_the_skew_after_the_machines_clock_was_put_back(self):
+        # the review's case: a visit taken at 13:00; the Machine's own clock put back to 11:00 since; a clear at 12:00
+        # from the browser's clock set back too: the visit stays, so partial (the skew only limits what comes in)
+        hour = 3_600_000
+        self.now_ms = AT_MS + 2 * hour
+        self.send(batch(visit(at=AT_MS + 2 * hour)))
+        self.synced()
+        self.now_ms = AT_MS
+        cleared = clear(at=AT_MS + hour - 1)
+        self.assertEqual(self.send(batch(cleared)).get('partial'), [cleared['id']])
+        self.synced()
+        self.assertEqual([e['occurred_at'] for e in self.events() if not e['deleted']], [bh._iso(AT_MS + 2 * hour)])
+
+    def test_a_removal_reaches_a_stored_visit_past_the_skew_after_the_machines_clock_was_put_back(self):
+        # a visit taken at 13:00; the Machine's own clock put back to 11:00 since; the page removed at 11:30 by a browser
+        # clock set back too: the visit goes (the skew only limits what comes in), and a backfill of it stays out
+        hour = 3_600_000
+        self.now_ms = AT_MS + 2 * hour
+        self.send(batch(visit(at=AT_MS + 2 * hour)))
+        self.synced()
+        self.now_ms = AT_MS
+        self.send(batch(removal(at=AT_MS + hour // 2)))
+        self.synced()
+        self.assertEqual([e for e in self.events() if not e['deleted']], [])
+        self.send(batch(visit(at=AT_MS + 2 * hour)))
+        self.synced()
+        self.assertEqual([e for e in self.events() if not e['deleted']], [])
+
+    def clear_from_a_slow_clock(self, stored, lone):
+        # the clearing browser's clock is slow (or set back since): a visit taken before its clear, stamped after the
+        # clear's time by a right clock (another browser's) or by its own before it was set back, stays: the answer says
+        # partial, also to a retry, whether that visit is stored or still in the inbox
+        minute = 60_000
+        token = None if lone else self.paired('Edge on Windows')[1]
+        self.now_ms = AT_MS
+        self.send(batch(visit('https://www.example.com/clinic', title='Clinic report', at=AT_MS - minute)), token=token)
+        if stored:
+            self.synced()
+        cleared = clear(at=AT_MS - 5 * minute)  # its clock 5 minutes slow
+        self.assertEqual(self.send(batch(cleared)).get('partial'), [cleared['id']])
+        self.assertEqual(self.send(batch(cleared)).get('partial'), [cleared['id']])
+        self.assertEqual([r['title'] for r in self.synced()], ['Clinic report'])
+
+    def test_a_clear_from_a_slow_clock_says_it_is_partial_for_another_browsers_stored_visit(self):
+        self.clear_from_a_slow_clock(stored=True, lone=False)
+
+    def test_a_clear_from_a_slow_clock_says_it_is_partial_for_another_browsers_queued_visit(self):
+        self.clear_from_a_slow_clock(stored=False, lone=False)
+
+    def test_a_clear_from_a_clock_set_back_says_it_is_partial_for_its_own_stored_visit(self):
+        self.clear_from_a_slow_clock(stored=True, lone=True)
+
+    def test_a_clear_from_a_clock_set_back_says_it_is_partial_for_its_own_queued_visit(self):
+        self.clear_from_a_slow_clock(stored=False, lone=True)
+
+    def test_a_clear_from_a_clock_set_back_says_it_is_partial_for_its_own_visit_earlier_in_the_same_batch(self):
+        minute = 60_000
+        self.now_ms = AT_MS
+        cleared = clear(at=AT_MS - 5 * minute)
+        self.assertEqual(self.send(batch(visit(at=AT_MS - minute), cleared)).get('partial'), [cleared['id']])
+
+    def clear_after_another_browsers_visit_stamped_ahead(self, stored):
+        # Chrome B's fast clock stamps /clinic 12:20 (taken at 12:00); Chrome A clears at 12:05: B's visit stays, and
+        # the answer says the clear is partial, also to a retry
+        minute = 60_000
+        _, b = self.paired('Edge on Windows')
+        self.now_ms = AT_MS
+        self.send(batch(visit('https://www.example.com/clinic', title='Clinic report', at=AT_MS + 20 * minute)), token=b)
+        if stored:
+            self.synced()
+        self.now_ms = AT_MS + 5 * minute
+        cleared = clear(at=AT_MS + 5 * minute)
+        self.assertEqual(self.send(batch(cleared)).get('partial'), [cleared['id']])
+        self.assertEqual(self.send(batch(cleared)).get('partial'), [cleared['id']])
+        self.assertEqual([r['title'] for r in self.synced()], ['Clinic report'])
+
+    def test_a_clear_that_leaves_another_browsers_visit_stamped_after_it_says_it_is_partial(self):
+        self.clear_after_another_browsers_visit_stamped_ahead(stored=True)
+
+    def test_a_clear_that_leaves_another_browsers_visit_stamped_after_it_still_in_the_inbox_says_it_is_partial(self):
+        self.clear_after_another_browsers_visit_stamped_ahead(stored=False)
+
+    def test_delete_shared_history_on_a_new_machine_keeps_a_later_visit_of_another_page(self):
+        # the review's case: no history from before the rules; a fast Chrome queues /one stamped 40 minutes ahead,
+        # Delete shared history at ten, then /two at ten past on a correct clock: only /one's own key stays out
+        minute = 60_000
+        for synced_first in (False, True):
+            with self.subTest(synced_first=synced_first):
+                self.setUp()
+                ten = AT_MS - AT_MS % (10 * minute) + 10 * minute
+                self.now_ms = ten - minute
+                if synced_first:
+                    self.send(batch(visit('https://shop.example/start', title='Start page', at=ten - 2 * minute)))
+                    self.synced()
+                self.send(batch(visit('https://shop.example/one', title='Quarterly report one', at=ten + 40 * minute)))
+                self.now_ms = ten
+                bh.forget_all(self.store, 'browser', ten)
+                self.synced()
+                self.now_ms = ten + 10 * minute
+                self.send(batch(visit('https://shop.example/two', title='Quarterly report two', at=ten + 10 * minute)))
+                self.assertEqual([r['title'] for r in self.synced()], ['Quarterly report two'])
+                self.send(batch(visit('https://shop.example/one', title='Quarterly report one', at=ten + 40 * minute)))
+                self.assertEqual([r['title'] for r in self.synced()], ['Quarterly report two'], 'the deleted one stays out')
+
+    def lamps_deleted_and_replayed(self):
+        # the review's case: "lamps" sent stamped 10:04, then again stamped 10:01 (one event, the later upload's time),
+        # both ahead of a clock at 09:55; the delete at 10:00; a backfill at 10:20 sends the 10:04 one again.
+        minute = 60_000
+        ten = AT_MS - AT_MS % (10 * minute) + 10 * minute  # 10:00, a ten-minute boundary
+        search = 'https://www.google.com/search?q=lamps'
+        self.now_ms = ten - 5 * minute
+        self.send(batch(visit(search, at=ten + 4 * minute)))
+        self.sync()
+        self.send(batch(visit(search, at=ten + minute)))
+        self.sync()
+        self.assertEqual([e['occurred_at'] for e in self.events()], [bh._iso(ten + minute)])  # one event, its time 10:01
+        self.now_ms = ten
+        bh.forget_all(self.store, 'browser', ten)
+        self.sync()
+        self.now_ms = ten + 20 * minute
+        self.send(batch(visit(search, at=ten + 4 * minute), visit(search, at=ten + minute)))
+        self.sync()
+        self.assertEqual([e['deleted'] for e in self.events()], [1])  # neither comes back
+        self.assertEqual(self.owners_app().search_browsing('lamps'), [])
+        again = ten + 21 * minute  # searched again after: its own
+        self.send(batch(visit(search, at=again)))
+        self.sync()
+        self.assertEqual([(e['deleted'], e['title']) for e in self.events()], [(1, ''), (0, 'lamps')])
+
+    def test_delete_shared_history_hides_everything_at_once_while_the_purge_runs_in_batches(self):
+        self.limits = bh.Limits(100, 20_000)
+        entries = [{'kind': 'visit', 'url': f'https://shop.example.com/kettles/{i}', 'title': f'Kettle model {i}',
+                    'at_ms': AT_MS - i * 1000, 'transition': 'link', 'synced': False} for i in range(12_000)]
+        for start in range(0, len(entries), 4000):
+            bh.inbox_add(self.store, 'browser', self.device, entries[start:start + 4000])
+        while self.sync()['more']:
+            pass
+        app = self.owners_app()
+        days = ('2026-11-01T00:00:00+00:00', '2026-12-01T00:00:00+00:00')
+        self.assertTrue(app.search_browsing('kettle'))
+        with self.store.connect() as db:
+            ids = [r[0] for r in db.execute("SELECT id FROM events WHERE account_id='browser' ORDER BY id")]
+        self.assertEqual(len(self.store.event_views(ids[-3:])), 3)  # the Originals viewer, by id
+        bh.forget_all(self.store, 'browser', AT_MS + 60_000)  # the click; no purge has run yet
+        with self.store.connect() as db:
+            self.assertEqual(db.execute("SELECT count(*) FROM events WHERE account_id='browser' AND deleted=0").fetchone()[0], 12_000)
+        self.assertEqual(self.store.event_views(ids[-3:]), [])  # Originals, by id: nothing before any purge
+        self.assertEqual(self.store.event_views(ids[:50]), [])
+        self.assertEqual(self.store.events(['browser'], limit=40), [])
+        self.assertEqual(self.store.events(['browser'], event_ids=list(range(1, 200))), [])
+        self.assertEqual(app.search_browsing('kettle'), [])  # the palette
+        self.assertEqual(app.search_ask_browsing('kettle', ['browser'], days), [])  # Ask and Talk
+        self.assertEqual(app.search_ask_browsing('what did I look at', ['browser'], days), [])
+        self.assertEqual(app.search_ask_web('pages', '', ['browser'], days), ([], False))
+        self.sync()  # one purge pass: most still waits, all still hidden
+        with self.store.connect() as db:
+            self.assertGreater(db.execute("SELECT count(*) FROM events WHERE account_id='browser' AND deleted=0").fetchone()[0], 10_000)
+        self.assertEqual(app.search_browsing('kettle'), [])
+        self.send(batch(visit('https://shop.example.com/kettles/new', title='Kettle bought after', at=AT_MS + 120_000)))
+        while self.sync()['more']:
+            pass
+        self.assertEqual([r['title'] for r in app.search_browsing('kettle')], ['Kettle bought after'])  # made after: shown
+        with self.store.connect() as db:
+            self.assertEqual(db.execute("SELECT count(*) FROM events WHERE account_id='browser' AND deleted=0").fetchone()[0], 1)
+
+    def test_delete_shared_history_after_the_machines_clock_was_put_back_hides_and_purges_all_that_was_stored(self):
+        # visits and a search taken at 13:00 and 14:00; the Machine's clock put back to 11:00 since; Delete shared
+        # history then: none of it is shown at once, and the purge deletes it all, whatever its time; a visit after stands
+        hour = 3_600_000
+        self.now_ms = AT_MS + 2 * hour
+        self.send(batch(visit('https://www.example.org/lamp', title='Lamp review', at=AT_MS + 2 * hour),
+                        visit('https://www.google.com/search?q=lamps', at=AT_MS + 2 * hour + 60_000)))
+        self.synced()
+        self.now_ms = AT_MS + 3 * hour
+        self.send(batch(visit('https://www.example.org/lamp-shop', title='Lamp shop', at=AT_MS + 3 * hour)))
+        self.synced()
+        app = self.owners_app()
+        self.assertEqual(sorted(r['title'] for r in app.search_browsing('lamp')), ['Lamp review', 'Lamp shop'])
+        self.assertEqual(len(self.store.events(['browser'], limit=40)), 3)  # and the search
+        self.now_ms = AT_MS
+        bh.forget_all(self.store, 'browser', AT_MS)
+        self.assertEqual(app.search_browsing('lamp'), [])  # hidden before any purge
+        self.assertEqual(self.store.events(['browser'], limit=40), [])
+        while self.sync()['more']:
+            pass
+        with self.store.connect() as db:
+            self.assertEqual(db.execute("SELECT count(*) FROM events WHERE account_id='browser' AND (deleted=0 OR title<>'')").fetchone()[0], 0)
+        self.send(batch(visit('https://www.example.org/lamp-after', title='Lamp after', at=AT_MS + 60_000)))
+        self.synced()
+        self.assertEqual([r['title'] for r in app.search_browsing('lamp')], ['Lamp after'])
+
+    def test_a_read_delete_shared_history_overtook_keeps_nothing(self):
+        self.send(batch(visit()))
+        real = bh._apply
+
+        def overtaken(*args):  # the delete lands between the read and its write
+            got = real(*args)
+            bh.forget_all(self.store, 'browser', AT_MS + 60_000)
+            return got
+        with unittest.mock.patch.object(bh, "_apply", overtaken):
+            self.assertTrue(self.sync()['more'])
+        self.assertEqual(self.events(), [])
+        self.sync()
+        self.send(batch(visit()))  # sent again by a backfill: stays out
+        self.sync()
+        self.assertEqual(self.events(), [])
+
     def test_one_bad_operation_is_left_out_alone(self):
         long = 'https://www.example.com/' + 'a' * bh.URL_MAX
         got = self.send(batch(visit(), visit(at='soon'), removal(long), {'op': 'clear', 'at_ms': AT_MS}, ['x'],
                               visit('https://www.example.org/b', at=AT_MS + 1)))
-        self.assertEqual(got, {'accepted': 2, 'left_out': 4})
+        self.assertEqual(got, {'accepted': 2, 'left_out': 4, 'removed': [], 'others': False})
         self.sync()
         self.assertEqual(len(self.events()), 2)
 
@@ -427,6 +1153,27 @@ class Machine(unittest.TestCase):
         with self.assertRaises(ValueError):
             ReviewApp.events_action(app, 'events', {'account_ids': ['browser'], 'query': 'hiking'})
 
+class Upgrade(unittest.TestCase):
+    # browser_devices as the Machine had it before browsing (origin/main when this came): no control columns
+    BEFORE = ('CREATE TABLE browser_devices(id TEXT PRIMARY KEY,account_id TEXT NOT NULL,token_hash TEXT NOT NULL,'
+              'code_hash TEXT,code_until TEXT,label TEXT NOT NULL,created_at TEXT NOT NULL,paired_at TEXT,last_seen TEXT,'
+              'received INTEGER NOT NULL DEFAULT 0,synced INTEGER,ended_at TEXT,ended_why TEXT)',
+              'CREATE INDEX browser_devices_token ON browser_devices(token_hash)')
+
+    def test_a_machine_from_before_browsing_starts_and_keeps_its_browsers(self):
+        import sqlite3
+        db = sqlite3.connect(':memory:')
+        for statement in self.BEFORE:
+            db.execute(statement)
+        db.execute("INSERT INTO browser_devices(id,account_id,token_hash,label,created_at) VALUES('br_00000000000000aa','a','h','Chrome','2026-12-01')")
+        bh.ensure(db)
+        bh.ensure(db)  # and every start after
+        columns = {r[1] for r in db.execute('PRAGMA table_info(browser_devices)')}
+        self.assertLessEqual({'control', 'control_hash'}, columns)
+        self.assertEqual(db.execute('SELECT id,control,control_hash FROM browser_devices').fetchall(), [('br_00000000000000aa', 0, '')])
+        self.assertIn('browser_devices_control', {r[1] for r in db.execute("SELECT * FROM sqlite_master WHERE type='index'")})
+
+
 class Dispatch(unittest.TestCase):
     def test_every_android_transport_and_the_browser_reach_their_own_sync(self):
         from unittest import mock
@@ -476,12 +1223,31 @@ class Upload(unittest.TestCase):
         self.assertEqual(self.post(b'{"code": "AAAA-AAAA"}', pairing=True), (401, {'error': 'unknown_code'}))
         status, answer = self.post(pair, pairing=True, origin='chrome-extension://abcdefghijklmnopabcdefghijklmnop')
         self.assertEqual((status, set(answer)), (200, {'id', 'token', 'account', 'batch_max', 'heartbeat_seconds'}))
-        self.assertEqual(self.post(batch(visit()), token=answer['token']), (200, {'accepted': 1, 'left_out': 0}))
+        self.assertEqual(self.post(batch(visit()), token=answer['token']), (200, {'accepted': 1, 'left_out': 0, 'removed': [], 'others': False}))
         self.assertEqual(self.woken, ['browser'])
         self.assertEqual(self.post(batch(visit()), owner=False, token=answer['token'], route='browser'), (403, {'error': 'Unauthorized'}))  # not hosted
         self.app.config = {**CONFIG, 'manage_url': 'https://themachine.computer'}
-        self.assertEqual(self.post(batch(visit(at=AT_MS + 1)), owner=False, token=answer['token'], route='browser'), (200, {'accepted': 1, 'left_out': 0}))
+        self.assertEqual(self.post(batch(visit(at=AT_MS + 1)), owner=False, token=answer['token'], route='browser'), (200, {'accepted': 1, 'left_out': 0, 'removed': [], 'others': False}))
         self.assertEqual(self.post(pair, pairing=True, owner=False, token=answer['token'], route='browser'), (403, {'error': 'Unauthorized'}))
+        with self.app.store.connect() as db:  # after a refill: the pairing says how far back to send
+            db.execute("INSERT INTO browser_retired(account_id,dkey,at_ms) VALUES('browser',?,?)", ('0' * 32, AT_MS))
+        status, again = self.post(json.dumps({'code': bh.new_code(self.app.store, 'browser'), 'label': 'Edge'}).encode(), pairing=True,
+                                  origin='chrome-extension://abcdefghijklmnopabcdefghijklmnop')
+        self.assertEqual((status, again.get('backfill_days')), (200, bh.RETIRED_DAYS))
+
+    def test_pairing_with_a_yes_to_browsing_gives_its_own_key_and_later_only_with_a_new_code(self):
+        status, answer = self.post(json.dumps({'code': bh.new_code(self.app.store, 'browser'), 'control': True}).encode(), pairing=True)
+        self.assertEqual(status, 200)
+        self.assertTrue(bh.TOKEN.fullmatch(answer['control']))
+        self.assertNotEqual(answer['control'], answer['token'])
+        self.assertEqual(self.post(batch(visit()), token=answer['control'])[0], 401)  # browsing's key sends no history
+        history = self.post(json.dumps({'code': bh.new_code(self.app.store, 'browser')}).encode(), pairing=True)[1]
+        self.assertNotIn('control', history)
+        later = json.dumps({'code': bh.new_code(self.app.store, 'browser'), 'control': True, 'token': history['token']}).encode()
+        self.assertEqual(self.post(later, pairing=True, owner=False), (403, {'error': 'Unauthorized'}))  # the owner's yes, signed in
+        status, turned = self.post(later, pairing=True)
+        self.assertEqual((status, turned['id'], turned['token']), (200, history['id'], history['token']))
+        self.assertTrue(bh.TOKEN.fullmatch(turned['control']))
 
     def test_one_token_header_only(self):
         code = bh.new_code(self.app.store, 'browser')
@@ -490,7 +1256,7 @@ class Upload(unittest.TestCase):
         for twice in ([token, token], [token, 'tmbr1_' + 'y' * 43]):
             self.assertEqual(self.post(batch(visit()), tokens=twice), (400, {'error': 'one_token'}))  # signed in
             self.assertEqual(self.post(batch(visit()), owner=False, route='browser', tokens=twice), (403, {'error': 'Unauthorized'}))  # the gate's way
-        self.assertEqual(self.post(batch(visit()), owner=False, route='browser', token=token), (200, {'accepted': 1, 'left_out': 0}))
+        self.assertEqual(self.post(batch(visit()), owner=False, route='browser', token=token), (200, {'accepted': 1, 'left_out': 0, 'removed': [], 'others': False}))
         self.assertEqual(self.woken, ['browser'])
 
     def test_wrong_codes_and_unknown_tokens_share_a_small_allowance(self):
@@ -532,12 +1298,22 @@ class Actions(unittest.TestCase):
         self.assertEqual(self.act('browser_history_pair', {})['account'], 'browser-2')
         self.assertEqual([a['id'] for a in self.app.config['accounts']], ['browser', 'browser-2'])
         config = self.app.config
-        device, _, _ = bh.pair(self.app.store, config, self.act('browser_history_pair', {})['code'], 'Chrome')
+        device, _, _, _ = bh.pair(self.app.store, config, self.act('browser_history_pair', {})['code'], 'Chrome')
         self.act('browser_history_remove', {'id': device})
         with self.app.store.connect() as db:
             self.assertEqual(bh.browsers(db), [])
         with self.assertRaises(ValueError):
             self.act('browser_history_remove', {'id': '../x'})
+
+    def test_delete_shared_history_is_the_owners_and_needs_browser_history(self):
+        with self.assertRaises(OwnerError):
+            self.act('browser_history_forget', {})  # not connected yet
+        self.act('browser_history_pair', {})
+        with self.assertRaises(OwnerError):
+            self.act('browser_history_forget', {}, dashboard=False)
+        self.assertEqual(self.act('browser_history_forget', {}), {'deleted': True})
+        with self.app.store.connect() as db:
+            self.assertEqual(db.execute("SELECT kind FROM browser_inbox").fetchall()[0]['kind'], 'removed_all')
 
 
 if __name__ == '__main__':

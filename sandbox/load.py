@@ -98,6 +98,7 @@ def make_config(directory, fixture, states, port, network_port, workspace):
         'accounts': accounts, 'sandbox': True, 'openclaw_config': str(directory / 'openclaw.json'),
         'openclaw_workspace': str(workspace),  # USER.md, notes and skills: the sandbox's own, never ~/.openclaw
         'browser_cdp_url': 'http://127.0.0.1:9',  # no browser: never the one on this computer (guard.py refuses it too)
+        'browser_control': False,  # no switch (machine/browser_control.py): its port is the Machine's on this computer
     }
     # OpenClaw's own settings as the dashboard reads them (the main model and its thinking level), made up
     (directory / 'openclaw.json').write_text(json.dumps({'agents': {'defaults': {'model': {'primary': 'acme/lm-2.5-swift'}, 'thinkingDefault': 'low'}}}))

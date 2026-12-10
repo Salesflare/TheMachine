@@ -211,7 +211,7 @@ class SearchAskApp:
             ids = embeddings.fts_ids(db, browsing, question, limit * 10 if days else limit * 3)  # room for pages that repeat
             days_rows = [(r[0], r[1]) for r in db.execute(  # newest first; kind and time are plain, nothing opened
                 f"SELECT id,kind FROM events WHERE account_id IN ({','.join('?' * len(browsing))}) AND kind IN ({','.join('?' * len(kinds))}) "
-                'AND deleted=0 AND occurred_at>=? AND occurred_at<? ORDER BY occurred_at DESC LIMIT ?',
+                'AND deleted=0 AND ' + browser_history.SHOWN.format(e='events') + ' AND occurred_at>=? AND occurred_at<? ORDER BY occurred_at DESC LIMIT ?',
                 (*browsing, *kinds, days[0], days[1] or now(), DAYS_BROWSING))] if days else []
         rows = self.store.events(browsing, event_ids=ids, kinds=kinds) if ids else []
         place = {e: n for n, e in enumerate(ids)}
@@ -233,7 +233,7 @@ class SearchAskApp:
         it come too: at most FOLLOW, within FOLLOW_MINUTES and before the next one. nomatch: none is about the subject."""
         kind, cap = ('browser.search', WEB_SEARCHES) if what == 'searches' else ('browser.visit', WEB_PAGES)
         marks = ','.join('?' * len(browsers))
-        sql, args = f'SELECT id FROM events WHERE account_id IN ({marks}) AND kind=? AND deleted=0', [*browsers, kind]
+        sql, args = f'SELECT id FROM events WHERE account_id IN ({marks}) AND kind=? AND deleted=0 AND {browser_history.SHOWN.format(e="events")}', [*browsers, kind]
         if days:
             sql, args = sql + ' AND occurred_at>=? AND occurred_at<?', [*args, days[0], days[1] or now()]
         with self.store.connect() as db:
@@ -257,7 +257,7 @@ class SearchAskApp:
                 start = dt.datetime.fromisoformat(str(r['occurred_at']).replace('Z', '+00:00'))
                 until = min([(start + dt.timedelta(minutes=FOLLOW_MINUTES)).isoformat(), *(t for t in times if t > r['occurred_at'])])
                 after[r['id']] = [x[0] for x in db.execute(
-                    f"SELECT id FROM events WHERE account_id IN ({marks}) AND kind='browser.visit' AND deleted=0 AND occurred_at>? AND occurred_at<? "
+                    f"SELECT id FROM events WHERE account_id IN ({marks}) AND kind='browser.visit' AND deleted=0 AND {browser_history.SHOWN.format(e='events')} AND occurred_at>? AND occurred_at<? "
                     'ORDER BY occurred_at LIMIT ?', (*browsers, r['occurred_at'], until, FOLLOW * 3))]
         pages = {p['id']: p for p in self.store.events(browsers, event_ids=[i for ids in after.values() for i in ids], kinds=['browser.visit'])} \
             if any(after.values()) else {}

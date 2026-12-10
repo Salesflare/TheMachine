@@ -52,7 +52,7 @@ from machine.chat import chat_result_files
 from machine.config import WORKSPACE
 from machine.faults import FAULT_WHERE
 from machine.sources.connectors import crm_sync_health, docs_health, read_window, silent_failure, UNNAMED, whatsapp_history
-from machine.sources import groups
+from machine.sources import browser_history, groups
 from machine.sources.android import android_app_shown
 from machine.sources.salesflare import salesflare_progress
 from machine.sources.slack import slack_first_import_progress, SLACK_ID, slack_name_table, slack_named
@@ -526,7 +526,9 @@ class ViewsStore(ConversationStore):
         account still here, to someone it names)."""
         ids = [int(i) for i in ids]
         with self.connect() as db:
-            rows = slack_named(db, [dict(r) for r in db.execute('SELECT id,account_id,source_id,kind,occurred_at,title,body,metadata FROM events WHERE id IN (' + ','.join('?' for _ in ids) + ')', ids)]) if ids else []
+            # never what Delete shared history took, while its purge is still to reach it (browser_history.SHOWN)
+            rows = slack_named(db, [dict(r) for r in db.execute('SELECT id,account_id,source_id,kind,occurred_at,title,body,metadata FROM events WHERE id IN ('
+                                                                + ','.join('?' for _ in ids) + ') AND ' + browser_history.SHOWN.format(e='events'), ids)]) if ids else []
             own = own_addresses.yours(db, self.config) if rows else set()
             photos = {r['id']: whatsapp_images.shown(db, {'database': str(self.path)}, json.loads(r['metadata']))
                       for r in rows if r['kind'] == 'whatsapp.message'}  # a WhatsApp photo the Machine kept (whatsapp_images.py)
@@ -1112,8 +1114,13 @@ class ViewsStore(ConversationStore):
                                                                                             for p in live],
                                       **({'phone_waiting': True} if phone_app.waiting(live) else {}), **({'calls': calls} if calls else {})}
             if account.get('transport') == 'extension':  # the extension's browsers, each with Remove (browser_history.browsers)
+                from machine import browser_control
                 from machine.sources import browser_history
                 live = browser_history.browsers(db, account['id'])
+                control = browser_control.status()  # Browse with (its words) and the other choice, on the browser whose Chrome is connected
+                prefer = control['prefer']
+                live = [{**b, 'browse': browser_control.BROWSE_WITH[prefer], 'other': next(p for p in browser_control.PREFER if p != prefer)}
+                        if control['connected'] and b['id'] == control['device'] else b for b in live]
                 channel_health = {'transport': 'extension', 'browsers': live, **({'browser_waiting': True} if browser_history.waiting(live) else {})}
             if account.get('service') == 'whatsapp' and not account.get('shared'):  # Read photos (whatsapp_images.py)
                 channel_health = {'photos': whatsapp_images.view(db, account), 'history': whatsapp_history(account)}

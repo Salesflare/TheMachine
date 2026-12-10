@@ -220,6 +220,28 @@ def signin_handoff(reason):
     return bool(reason) and bool(HANDOFF.search(reason)) and 'try again' not in reason.lower()
 
 
+# The pages a site shows when it refuses this browser's sign-in itself (not a sign-in waiting on the owner: a code, an
+# approval): Google's "This browser or app may not be secure". A tab on one of these only offers the owner the choice
+# in the sign-in dialog they are looking at (machine/app/browser.py signin_refused); their click borrows their Chrome
+# (borrow_on_click), never the address by itself.
+SIGNIN_REJECTED = re.compile(r'^https://accounts\.google\.com/(?:v\d+/)?signin/rejected(?:[/?#]|$)')
+
+
+def signin_rejected(url):
+    """A tab's address is a site's page refusing this browser's sign-in."""
+    return bool(SIGNIN_REJECTED.match(url or ''))
+
+
+# The steps of that sign-in before a refusal: its email or password page. The choice is offered only after one of these
+# was seen in the same tab, so a tab that lands on the refusal page directly (a link) offers nothing.
+SIGNIN_STEP = re.compile(r'^https://accounts\.google\.com/(?:(?:v\d+/)?signin/(?:v\d+/)?(?:identifier|challenge/pwd)|ServiceLogin)(?:[/?#]|$)')
+
+
+def signin_step(url):
+    """A tab's address is that sign-in's email or password step."""
+    return bool(SIGNIN_STEP.match(url or ''))
+
+
 def signin_link(config, suggestion_id):
     """The dashboard address that opens the sign-in for a card blocked on one (Telegram's Sign in button), or None
     without a dashboard address."""
@@ -568,6 +590,9 @@ PREPARING_TOOLS = {'read': 'Reading a file', 'write': 'Writing notes', 'edit': '
                    'wait': None, 'process': None, 'skills_read': None, 'skills_search': None, 'tool_search': None,
                    'tool_describe': None, 'tool_call': None}
 PREPARING_CONNECTED = 'Checking a connected app'  # a tool of an app the owner connected (named <app>__<tool>)
+# The browser tool moved between the owner's Chrome and the Machine's own (machine/browser_control.py,
+# preparation_state.note_route): 'machine' when their Chrome went mid-run, 'computer' when a task borrowed it
+PREPARING_ROUTE = {'machine': 'Carried on in the Machine instead', 'computer': 'Continued in Chrome on the computer'}
 PREPARING_BROWSER = {'open': 'Opening a page', 'navigate': 'Opening a page', 'snapshot': 'Reading the page',
                      'screenshot': 'Reading the page', 'pdf': 'Reading the page', 'console': 'Reading the page',
                      'act': 'Working on the page', 'upload': 'Working on the page', 'dialog': 'Working on the page',
@@ -634,6 +659,8 @@ def preparing_line(tool, params, event_kinds=None):
                                        for a in (args.get('next_actions') if isinstance(args.get('next_actions'), list) else [])):
             return PREPARING_DRAFT
         return PREPARING_ACTIONS.get(action, PREPARING_OTHER)
+    if tool == 'browser_route':
+        return PREPARING_ROUTE.get(params.get('to'))
     if tool == 'read' and str(params.get('path') or '').lower().endswith('.pdf'):
         return PREPARING_PDF
     if tool in PREPARING_TOOLS:

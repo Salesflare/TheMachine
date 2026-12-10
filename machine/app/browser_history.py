@@ -1,8 +1,10 @@
 """Browser history from The Machine's browser extension (machine/sources/browser_history.py): a pairing code for a
 new browser, asked for on Connections, and Remove on the Browser history card. A mixin of assistant.App (APP_MIXINS)."""
 import threading
+import time
 
 from machine.config import LOG
+from machine import browser_control
 from machine.dashboard_link import dashboard_address
 from machine.owner_error import OwnerError
 from machine.sources import browser_history
@@ -10,7 +12,9 @@ from machine.sources import browser_history
 
 class BrowserHistoryApp:
     # action name -> the method that handles it, called as method(name, args, owner_dashboard) (App.action)
-    ACTIONS = {'browser_history_pair': 'browser_history_action', 'browser_history_remove': 'browser_history_action'}
+    ACTIONS = {'browser_history_pair': 'browser_history_action', 'browser_history_remove': 'browser_history_action',
+               'browser_history_forget': 'browser_history_action',
+               'browser_control_prefer': 'browser_history_action'}
 
     def browser_history_action(self, name, args, owner_dashboard=False):
         """pair: a one-time code for a new browser, and the account it feeds (made the first time and taken by the
@@ -18,6 +22,24 @@ class BrowserHistoryApp:
         owner's own dashboard, never an agent's call."""
         if not owner_dashboard:
             raise OwnerError('Only the owner connects a browser, from Connections')
+        if name == 'browser_control_prefer':  # Browse with: kept by the Machine, a hint to the extension (browser_control)
+            if args.get('prefer') not in browser_control.PREFER:
+                raise ValueError('Invalid choice')
+            # the row's own browser: a choice made on one computer's row never lands on another that connected since
+            device = str(args.get('device') or '')
+            if not browser_history.kept_prefer(self.store, device, args['prefer']):
+                raise OwnerError('That browser isn’t connected here any more')
+            browser_control.set_prefer(args['prefer'], device)
+            return {'prefer': args['prefer'], 'saved': True}
+        if name == 'browser_history_forget':  # Delete shared history: all of it, from every browser (forget_all)
+            account = browser_history.app_account(self.config)
+            if not account:
+                raise OwnerError('Browser history isn’t connected here')
+            browser_history.forget_all(self.store, account['id'], int(time.time() * 1000))
+            if hasattr(self, 'collector_wake'):
+                self.collector_wake(account['id'])
+            LOG.info('browser history shared history deleted')
+            return {'deleted': True}
         if name == 'browser_history_remove':
             device = str(args.get('id') or '')
             if not browser_history.DEVICE_ID.fullmatch(device):

@@ -359,6 +359,14 @@ def tool_intent(db, args, stamp):
     return {'active': True, 'ahead': True} if args.get('awaited') and prepared_ahead(db, run) else {'active': True}
 
 
+def note_route(db, job_id, to, stamp):
+    """One line in a running to-do's steps (machine/browser.py PREPARING_ROUTE): its browser moved, 'machine' when the
+    owner's Chrome went mid-run and it carried on in the Machine's own, 'computer' when it borrowed their Chrome
+    (machine/browser_control.py). Recorded as a step of its own, never something the run did."""
+    db.execute('INSERT OR IGNORE INTO preparation_calls(job_id,call_id,tool,params,started_at,finished_at) VALUES(?,?,?,?,?,?)',
+               (job_id, journal_scrub.kept(db, f'browser-route-{to}-{stamp}'), 'browser_route', journal_scrub.dumps(db, {'to': to}), stamp, stamp))
+
+
 # A browser step that can change something on a page (a click, typing, an upload, a dialog's answer): Activity lists a
 # run with one under Steps on the web (activity_log), with what allowed it
 OUTWARD_BROWSER = ('act', 'upload', 'dialog')

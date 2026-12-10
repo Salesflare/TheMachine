@@ -977,6 +977,8 @@ class PreparationApp:
             except Exception as error:LOG.error('browser wait error=%s',type(error).__name__)
             try:self.watch_sign_ins()
             except Exception as error:LOG.error('sign-in watch error=%s',type(error).__name__)
+            try:self.browser_route_step()  # the owner's Chrome, borrowed or gone (machine/browser_control.py)
+            except Exception as error:LOG.error('browser route error=%s',type(error).__name__)
             try:self.seal_attachments()
             except Exception as error:LOG.error('attachment seal error=%s',type(error).__name__)
             try:self.expire_step()

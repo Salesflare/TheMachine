@@ -5,6 +5,7 @@ from concurrent.futures import ThreadPoolExecutor
 import json
 from pathlib import Path
 import re
+import secrets
 import sqlite3
 import subprocess
 import sys
@@ -18,16 +19,22 @@ import login_export_mail
 import login_import
 import todo_areas
 from machine.browser import (browser_lease_script, browser_link, browser_wait, preparation_steps, run_tab,
-                             same_site, signin_address, signin_handoff, signin_kind, signin_look, signin_name, SIGNIN_WATCH,
+                             same_site, signin_address, signin_handoff, signin_kind, signin_look, signin_name, signin_rejected, signin_step, SIGNIN_WATCH,
                              same_browser, site_language, task_page, task_tabs)
-from machine import browser_exit
+from machine import browser_control, browser_exit
 from machine.config import BROWSER_LEASE, LOG
 import mail_attachments
 import next_actions
 import security_levels
 from timeutil import now
+import preparation_state
+import datetime as dt
 from machine import todo_states
 from machine.owner_error import OwnerError
+
+
+class MovedOn(Exception):
+    """A borrow's blocked run moved on (its retry went elsewhere) before the decision took it."""
 
 
 class BrowserApp:
@@ -36,6 +43,7 @@ class BrowserApp:
                'browser_login_open': 'browser_login_action', 'browser_login_pages': 'browser_login_action',
                'browser_login_fill': 'browser_login_action', 'browser_login_choose': 'browser_login_action',
                'browser_login_check': 'browser_login_action', 'browser_logins': 'browser_login_action',
+               'browser_login_refused': 'browser_login_action', 'browser_login_borrow': 'browser_login_action',
                'browser_login_forget': 'browser_login_action', 'browser_login_rename': 'browser_login_action',
                'browser_login_import': 'browser_login_import_action'}
 
@@ -120,6 +128,16 @@ class BrowserApp:
             if not isinstance(args.get('suggestion_id'), str):
                 raise OwnerError('Which task?')
             return self.signin_open(args['suggestion_id'])
+        if name == 'browser_login_refused':
+            # the dialog asks while it is open: did the site refuse this browser's sign-in? Then it offers the owner's Chrome
+            if not isinstance(args.get('suggestion_id'), str):
+                raise OwnerError('Which task?')
+            return {'offer': self.signin_refused(args['suggestion_id'])}
+        if name == 'browser_login_borrow':
+            # the owner's own click on that offer: the only thing that borrows their Chrome
+            if not isinstance(args.get('suggestion_id'), str) or not isinstance(args.get('offer'), str):
+                raise OwnerError('Which task?')
+            return self.borrow_on_click(args['suggestion_id'], args['offer'])
         if name == 'browser_login_check':
             # The owner closed the browser (its pane, the dialog's view): look now rather than at the next round, so a
             # task whose sign-in is done carries on at once. Read-only, the same look as watch_sign_ins.
@@ -328,6 +346,12 @@ class BrowserApp:
             url = site_language(page, self.config)  # LinkedIn's in the owner's language
             try:
                 opened[suggestion_id] = browser_login.browser_cdp.open_tab(browser_login.endpoints(self.config)[0], url)
+                # only a tab made for this blocked run says anything about it (a borrow); one the dialog found may be
+                # another's, and one made for an earlier run of the task says nothing about this one
+                with self.store.connect() as db:
+                    blocked = db.execute("SELECT job_id FROM preparations WHERE suggestion_id=? AND status='blocked'", (suggestion_id,)).fetchone()
+                if blocked:
+                    self.__dict__.setdefault('signin_created', {})[suggestion_id] = {'job': blocked[0], 'tab': opened[suggestion_id], 'tried': False}
             except (browser_login.browser_cdp.CdpError, OSError):
                 raise OwnerError('I couldn’t open the sign-in page in the browser') from None
             state = 'opened'
@@ -493,13 +517,14 @@ class BrowserApp:
         if not waits:
             state['seen'].clear()
             return []
+        resumed = []
         try:
             forms = browser_login.pages(self.config)
             tabs = self.signin_tabs()
         except Exception:  # no browser right now: look again later
-            return []
+            return resumed
+        self.signin_tried(tabs)  # also while another run goes and nothing is borrowed
         self.exit_challenges([(f.get('host'), 'signin') for f in forms])  # a run stopped at a sign-in: asked again?
-        resumed = []
         for task, job, page in waits:
             at, past = signin_look(self.signin_tabs_of(task, job, page, tabs)[1], page, forms)
             if job in state['seen'] and past:
@@ -509,6 +534,134 @@ class BrowserApp:
             elif at or any(same_site(f.get('host'), page) for f in forms):
                 state['seen'].add(job)
         return resumed
+
+    def signin_tried(self, tabs):
+        """Notes each sign-in dialog's tab seen at the sign-in's email or password step (signin_step), and returns
+        the dialogs' tabs {task: {job, tab, tried}}."""
+        created = self.__dict__.setdefault('signin_created', {})
+        for made in created.values():
+            if any(t['id'] == made['tab'] and signin_step(t['url']) for t in tabs):
+                made['tried'] = True
+        return created
+
+    def signin_refused(self, suggestion_id):
+        """The site refused the Machine's browser's sign-in for this task's blocked run: the one-time offer the sign-in
+        dialog shows as "Try it in my Chrome", or None. Only while the owner prefers the Machine's own browser with their
+        Chrome there to borrow, and only for the live tab the dialog itself opened for that exact blocked run, seen at the
+        sign-in's email or password step (signin_tried) and now on the refusal page (signin_rejected). This only offers:
+        nothing is borrowed until the owner clicks it (borrow_on_click)."""
+        if not browser_control.can_borrow():
+            return None
+        made = self.__dict__.get('signin_created', {}).get(suggestion_id)
+        if not made:
+            return None
+        with self.store.connect() as db:
+            row = db.execute('SELECT job_id,status FROM preparations WHERE suggestion_id=?', (suggestion_id,)).fetchone()
+        if not row or row['job_id'] != made['job'] or row['status'] != 'blocked':
+            return None
+        try:
+            tabs = self.signin_tabs()
+        except Exception:  # no browser right now: nothing to offer
+            return None
+        self.signin_tried(tabs)
+        if not (made['tried'] and any(t['id'] == made['tab'] and signin_rejected(t['url']) for t in tabs)):
+            return None
+        made.setdefault('offer', secrets.token_urlsafe(16))
+        return made['offer']
+
+    def borrow_on_click(self, suggestion_id, offer):
+        """The owner clicked "Try it in my Chrome" on the refusal their dialog showed: the task's blocked run is tried
+        again in their Chrome (machine/browser_control.py borrow). The click is the evidence: the offer it carries must be
+        the one signin_refused gave for that exact blocked run, and it is used once, whatever happens next. Only while no
+        other run is going, and only for the retry this starts: the owner's Chrome stands in while that run goes, and is
+        given back when it ends, is canceled or replaced (borrow_run)."""
+        created = self.__dict__.setdefault('signin_created', {})
+        made = created.get(suggestion_id)
+        if not made or not made.get('offer') or not secrets.compare_digest(made['offer'], offer):
+            raise OwnerError('That sign-in moved on. Open it again from the to-do.')
+        created.pop(suggestion_id, None)  # used: once, whatever happens next
+        job = made['job']
+        at = browser_control.can_borrow()  # the Chrome connected at the click, before any wait: only that one is borrowed
+        if not at:
+            raise OwnerError('Your Chrome isn’t connected right now.')
+        # the refusal is still there now, in that same tab: closed or moved on since the offer, nothing is borrowed
+        try:
+            live = any(t['id'] == made['tab'] and signin_rejected(t['url']) for t in self.signin_tabs())
+        except Exception:
+            live = False
+        if not live:
+            raise OwnerError('That sign-in moved on. Open it again from the to-do.')
+        with self.store.connect() as db:
+            if browser_control.borrowing() or db.execute("SELECT 1 FROM preparations WHERE status IN ('starting','running') LIMIT 1").fetchone():
+                raise OwnerError('Another task is using the browser. Try again once it’s done.')
+        borrowed = self.__dict__.setdefault('browser_borrowed', {})
+        borrowed[suggestion_id] = {'run': None, 'noted': False}
+        # bound to the Chrome connected now: Stop, a revoke, or another Chrome connecting ends it (browser_control)
+        if not browser_control.borrow(suggestion_id, lambda: self.borrow_run(suggestion_id), at):
+            borrowed.pop(suggestion_id, None)
+            raise OwnerError('Your Chrome isn’t connected right now.')
+        def check(db):  # still that blocked run, in the decision's own transaction
+            row = db.execute('SELECT job_id,status FROM preparations WHERE suggestion_id=?', (suggestion_id,)).fetchone()
+            if not row or row['job_id'] != job or row['status'] != 'blocked':
+                raise MovedOn
+        def then(db, result):  # the retry's own run: the only one this borrow follows
+            row = db.execute('SELECT job_id FROM preparations WHERE suggestion_id=? AND decision_id=?', (suggestion_id, 'borrowed:' + job)).fetchone()
+            borrowed[suggestion_id]['run'] = row['job_id'] if row else None
+        self.signin_watch_done(job)
+        try:
+            self.store.decide(suggestion_id, 'retry', '', 'borrowed:' + job, 'computer', check=check, then=then)
+        except (ValueError, MovedOn) as error:
+            LOG.info('browser control: borrow skipped suggestion=%s error=%s', suggestion_id, str(error) or 'moved on')
+        if borrowed[suggestion_id]['run'] and self.borrow_run(suggestion_id) != 'over':
+            LOG.info('browser control: borrowed for suggestion=%s', suggestion_id)
+            return {'borrowed': True}
+        borrowed.pop(suggestion_id, None)
+        browser_control.give_back(suggestion_id)
+        raise OwnerError('That sign-in moved on. Open it again from the to-do.')
+
+    def signin_watch_done(self, job):
+        """A blocked run the watcher no longer carries on by itself (its retry went elsewhere)."""
+        self.__dict__.setdefault('signin_watch', {'next': 0.0, 'seen': set(), 'done': set()})['done'].add(job)
+
+    def borrow_run(self, task):
+        """Where a borrowing task's retry is: 'waiting' (queued, or its Try again still on its way), 'running', or 'over'
+        (it ended, was canceled, or another run replaced it). Only the run the borrow's own Try again queued counts."""
+        seen = self.__dict__.setdefault('browser_borrowed', {}).get(task)
+        if seen is None:
+            return 'over'
+        if seen['run'] is None:
+            return 'waiting'
+        with self.store.connect() as db:
+            row = db.execute('SELECT job_id,status FROM preparations WHERE suggestion_id=?', (task,)).fetchone()
+        if row is None or row['job_id'] != seen['run']:
+            return 'over'
+        if row['status'] == 'queued':
+            return 'waiting'
+        return 'running' if row['status'] in ('starting', 'running', 'recovering') else 'over'
+
+    def browser_route_step(self):
+        """The owner's Chrome in the to-dos' steps (machine/browser_control.py): a running task that used it when it went
+        says it carried on in the Machine's own; a borrowing task's retry says so once it starts. A borrow that ended
+        (borrow_run 'over', or its time ran out) is forgotten here."""
+        changes = browser_control.changes()
+        borrowed = self.__dict__.setdefault('browser_borrowed', {})
+        if not changes and not borrowed:
+            return
+        stamp = now()
+        browser_control.borrowed()  # ends a borrow whose run is over
+        with self.store.connect() as db:
+            for to, since in changes:
+                since = dt.datetime.fromtimestamp(since, dt.timezone.utc).isoformat()
+                for job in db.execute("SELECT DISTINCT p.job_id FROM preparations p JOIN preparation_calls c ON c.job_id=p.job_id "
+                                      "WHERE p.status IN ('starting','running') AND c.tool='browser' AND c.started_at>=?", (since,)).fetchall():
+                    preparation_state.note_route(db, job['job_id'], to, stamp)
+            live = browser_control.borrowing()
+            for task, seen in list(borrowed.items()):
+                if task not in live:
+                    borrowed.pop(task)
+                elif seen['run'] and not seen['noted']:
+                    preparation_state.note_route(db, seen['run'], 'computer', stamp)
+                    seen['noted'] = True
 
     def release_finished_browser_lease(self, lease_file=BROWSER_LEASE):
         """A Do it run holds the browser as `assistant-<first 8 of its job ID>`. Runs can end without

@@ -13,7 +13,7 @@ import embeddings
 import error_feed
 import grant_history
 from machine.actions import DASHBOARD_ACTIONS
-from machine import browser_exit
+from machine import browser_control, browser_exit
 from machine.browser import AGENT_DB
 from machine.config import LOG
 from machine.model_usage import node_bin
@@ -68,6 +68,9 @@ class ServeApp:
         # the browser's way out through the owner's computer, while browser_exit is on (machine/browser_exit.py)
         if self.config.get('browser_exit'):
             browser_exit.start(self.config, Path(self.config['database']).expanduser().parent)
+        # the browser tool's switch: the Machine's own browser, or the owner's Chrome (machine/browser_control.py)
+        if self.config.get('browser_control', True):
+            browser_control.start(self.config)
         watch_faults(self.store)
         if getattr(self, 'agents', None):
             self.agents.version = self.store.code_version  # failed jobs in the error reports carry it

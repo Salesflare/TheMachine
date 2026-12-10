@@ -384,7 +384,7 @@ function renderConnectSignin(){const s=connectSignin,box=$('#connect-add'),paire
  // Codex: its own code, on a hosted or a self-hosted Machine; a hosted Machine: its own form, never the pairing one
  if(s.provider==='codex')body=codexBody(s,back);
  else if(s.phoneApp)body=lazyIn('phoneapp')?phoneAppBody(back,s):phoneWait('phoneapp');
- else if(s.browserExt)body=s.source=='obsidian'?lazyIn('obsidian')?obsidianBody(back):phoneWait('obsidian'):lazyIn('browser')?browserBody(back):phoneWait('browser');
+ else if(s.browserExt)body=s.source=='obsidian'?lazyIn('obsidian')?obsidianBody(back):phoneWait('obsidian'):lazyIn('browserpair')?browserBody(back):phoneWait('browserpair');
  else if(s.hosted)body=hostedSigninBody(s,copy,back);
  else if(s.state==='started')body=html`<p>Sign in at ${s.label} in the tab that opened. This updates by itself.</p><div class="actions"><button type="button" data-signin-go>Start again</button>${back}</div>`;
  else if(s.state==='connecting')body=html`<p class="muted">Connecting…</p>`;
@@ -561,7 +561,7 @@ function connActions(c){const name=connTitle(c)||c.id;
  // Disconnect: the account page when it holds the grant
  if(c.hosted_signin&&state.manage_url)return html`<div class="actions conn-actions">${hostedReconnect(c,docsConnect(c),'ghost')}${c.account_page?html`<a class="btn-link" href="${safeHref(c.account_page)}" target="_blank" rel="noopener">Disconnect ↗</a>`:html`<button type="button" class="ghost danger" data-disconnect="${c.id}" data-name="${name}">Disconnect</button>`}</div>`;
  if(c.account_page)return html`<div class="actions conn-actions"><a class="btn-link" href="${safeHref(c.account_page)}" target="_blank" rel="noopener">Reconnect or disconnect ↗</a></div>`;
- return html`${c.shared_with?html`<p class="note">Shared with ${c.shared_with}.</p>`:''}${c.connect_name?html`<div class="actions conn-actions"><button type="button" class="ghost" data-reconnect="${c.connect_name}" data-account="${c.id}"${c.signin?html` data-signin-source="${c.signin}"`:''}>Reconnect</button><button type="button" class="ghost danger" data-disconnect="${c.id}" data-name="${name}">Disconnect</button></div>`:''}`}
+ return html`${c.shared_with?html`<p class="note">Shared with ${c.shared_with}.</p>`:''}${c.connect_name?html`<div class="actions conn-actions"><button type="button" class="ghost" data-reconnect="${c.connect_name}" data-account="${c.id}"${c.signin?html` data-signin-source="${c.signin}"`:''}>Reconnect</button><button type="button" class="ghost danger" data-disconnect="${c.id}" data-name="${name}">Disconnect</button>${c.transport==='extension'&&lazyIn('browser')?browserForget():''}</div>`:''}`}
 // Salesflare (assistant.py salesflare_progress): what it reads, the round of accounts it is on, Stop or Start, Restart
 // for a round that is stuck, and where its API keys are.
 // No access to any account (no_access_all) says so with the way out (another key).
