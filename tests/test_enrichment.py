@@ -579,7 +579,28 @@ class Enrichment(unittest.TestCase):
         with self.store.connect() as db:
             day = lambda n: (tg.NOW + tg.dt.timedelta(days=n)).isoformat()
             self.assertEqual(enrichment.people_due(db, day(29), 10), [])
-            self.assertEqual({p['identifier'] for p in enrichment.people_due(db, day(31), 10)}, {'email:lee@globex.com', 'email:rae@initech.example'})
+            self.assertEqual({p['identifier'] for p in enrichment.people_due(db, day(37), 10)}, {'email:lee@globex.com', 'email:rae@initech.example'})
+
+    def test_a_photo_retry_that_brings_an_expired_link_again_waits_for_the_usual_refresh(self):
+        self.add(tg.mail(3, 'Lee Parker <lee@globex.com>', 'sam@acme.com'), tg.mail(2, 'Sam <sam@acme.com>', 'Lee Parker <lee@globex.com>', ('SENT',)))
+        self.build()
+        now, lee = tg.NOW.isoformat(), 'email:lee@globex.com'
+        day = lambda n: (tg.NOW + tg.dt.timedelta(days=n)).isoformat()
+        expired = 'https://media.licdn.com/dms/image/v2/x/profile-displayphoto-shrink_200_200/0?e=1700000000&v=beta&t=abc'
+        due = lambda db, at: [p['identifier'] for p in enrichment.people_due(db, at, 10)]
+        spread = enrichment.photo_retry_spread(lee)
+        self.assertIn(spread, range(enrichment.PHOTO_RETRY_SPREAD))
+        with self.store.connect() as db:
+            enrichment.people_due(db, now, 10)  # the backfill starts (and ends: nobody was looked up before)
+            enrichment.save_person(db, lee, 'found', {'title': 'Head of Sales', 'photo': expired}, now)
+            self.assertEqual(due(db, day(30 + spread - 1)), [])
+            self.assertEqual(due(db, day(30 + spread + 1)), [lee])  # the one photo retry, on this person's own day
+            enrichment.save_person(db, lee, 'found', {'title': 'Head of Sales', 'photo': expired}, day(30 + spread + 1))
+            self.assertIn('"photo_gone": "again"', db.execute('SELECT profile FROM person_profiles WHERE identifier=?', (lee,)).fetchone()[0])
+            self.assertEqual(due(db, day(2 * (30 + spread) + 2)), [])  # no second photo retry
+            self.assertEqual(due(db, day(30 + spread + 1 + enrichment.REFRESH_DAYS + 1)), [lee])  # the usual refresh
+        spreads = {enrichment.photo_retry_spread(f'email:p{i}@globex.com') for i in range(50)}
+        self.assertGreater(len(spreads), 3)  # one batch comes due over several days
 
     def test_a_photo_download_takes_only_a_small_image_from_a_public_address(self):
         import socket
