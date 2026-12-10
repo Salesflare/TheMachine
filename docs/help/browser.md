@@ -1,15 +1,15 @@
 ---
 title: Browser history
 area: connections
-summary: The pages you visit and what you search on Google, through The Machine's browser extension. Context only.
+summary: The Machine for Chrome lets your Machine browse in your Chrome, and can share the pages you visit as context.
 covers: connector:browser
 code: machine/sources/browser_history.py, machine/app/browser_history.py, machine/browser_control.py, extension/sanitize.js, extension/sync.js
 site: Remove
-keywords: chrome, edge, firefox, extension, history, searches, browsing
+keywords: chrome, edge, firefox, extension, history, searches, browsing, debugging, stop
 ---
 ## What it reads
 
-The address and title of each page you visit in a browser with The Machine's extension, when you visited it, and the words of your Google searches. It never reads what is on the pages.
+Browser history is optional. Turn on **Share browser history** in the extension's settings to share it. Then it reads the address and title of each page you visit, when you visited it, and the words of your Google searches. It never reads what is on the pages.
 
 It leaves out:
 
@@ -26,7 +26,7 @@ These filters are best effort: they can miss something private. Exclude the site
 
 Visits your browser syncs from your other devices, like your phone's Chrome, come in too. Turn off **Include visits from my other devices that this browser syncs** in the extension's settings to send only this browser's. A visit two of your browsers both send comes in once.
 
-When you connect, the last 7 days come first, then new visits every few minutes.
+When you turn it on, the last 7 days come first, then new visits every few minutes. Turn it off and the extension gives back its access to your history. Nothing from while it was off is ever sent.
 
 ## What it does with them
 
@@ -44,13 +44,18 @@ Browser history is Personal. If you browse for work, switch it to Work on its ca
 
 ## What it can do
 
-Nothing in your browser. It only reads your history.
+Your Machine can browse in your Chrome for a task, signed in as you. See **Browsing for your Machine** below. Browser history itself only reads.
 
 ## Connect it
 
-1. Add [The Machine: Browser history](https://chromewebstore.google.com/detail/the-machine-browser-histo/olikfphbjcnnfhkhebflbepmanicjjja) from the Chrome Web Store. Edge, Brave and Arc install it from there too. It isn't in Firefox Add-ons yet. Its first page says what it reads. Nothing is read until you agree, and only then does it ask your browser for access to your history.
+1. Add [The Machine for Chrome](https://chromewebstore.google.com/detail/the-machine-browser-histo/olikfphbjcnnfhkhebflbepmanicjjja) from the Chrome Web Store. Edge, Brave and Arc install it from there too. It isn't in Firefox Add-ons yet. Its first page says how it works. Nothing starts until you agree.
 2. In the dashboard, open **Connections**, then **Other**, and pick Browser history. It shows your Machine's address and a code.
 3. In the extension, enter the address and the code. The code works for 10 minutes, once.
+4. To share your history too, turn on **Share browser history** in the extension's settings. Your browser asks for access to your history then.
+
+Shared your history before the extension was called The Machine for Chrome? The update asks you once to accept its new permission, for browsing. Until you accept it on Chrome's extensions page, Chrome keeps the extension off. Nothing is lost: once it's back on, it sends the visits from while it was off.
+
+To let your Machine browse here too, press **Review** in the extension's button and agree. Connected before for your history only? Then enter a new code from **Connections** in the extension's settings. Browsing gets its own key; your history's key can't turn it on.
 
 The extension shows which Machine your history will go to before you connect. A browser sends to one Machine. To switch, disconnect first.
 
@@ -60,9 +65,30 @@ Loaded it by hand from a zip before it was in the store? Remove that copy and ad
 
 ## In the extension
 
-The extension's button shows the latest pages it sent. **Remove** takes one off your Machine. **Exclude site** keeps a site out from then on. **Pause** stops reading until you turn it back on. Visits while paused are never sent.
+The extension's button shows the latest pages it sent. **Remove** takes one off your Machine. **Exclude site** keeps a site out from then on. **Pause** stops reading until you turn it back on. Visits while paused are never sent. If your Machine is too old to take removals, the settings say "Your Machine needs an update"; they go once it has one.
 
-When you delete history in your browser, the same pages go from your Machine too, and never come back, also not after you connect again. A later visit to the page does come in. Clearing all history clears it there as well.
+When you delete a page from your browser's history, it goes from your Machine too, and never comes back, also not after you connect again. A later visit to the page does come in. Clearing all history clears it there as well. Clearing a time range doesn't fully reach your Machine: Chrome only reports pages with no visit left. Use **Delete shared history** after one.
+
+This works while **Share browser history** is on: history you delete while it is off doesn't reach your Machine. Delete it there instead: **Connections**, open Browser history, then **Delete shared history**. Everything your browsers shared up to then goes, and none of it comes back; later visits still come in.
+
+## Browsing for your Machine
+
+When your Machine needs a website for a task, it can use your Chrome, signed in as you:
+
+- Your Machine can read and act on pages in the tabs it opens.
+- It opens its own tabs, in a window and tab group named **Your Machine is using Chrome**. It only uses those tabs, never your other tabs. Drag a tab out of the group and it's yours again.
+- What it sees in its tabs, like a page's text, titles, messages and screenshots, goes to your Machine for the task and from there to the AI provider set up for that task, also when history sharing is off. Web addresses in browser data are shortened. That can be anything your accounts show there, like messages, health or financial details.
+- In its tabs, sites keep what you already allowed them in Chrome, like files a site may open, your camera or your location. It can't use Chrome's cookie store, pick files on your computer itself or change Chrome's settings. Its approval rules are the same as in its own browser.
+- It can't open pages on this computer or your own network, like your router or a printer. Turn on **Private sites** in the extension's settings to allow that. It may still reach devices on your network through public names, and a site's own saved data and background workers in your Chrome can still be read or used. With Private sites off, its tabs open no WebSockets.
+- It needs the extension's site access set to **On all sites** in Chrome. Limit it, and browsing turns off at once and its tabs close until you set it back.
+- It can't read or change your clipboard, also on a site you allowed to.
+- While it uses a tab, Chrome shows a bar saying The Machine for Chrome started debugging this browser. That is expected. Closing the bar stops your Machine.
+- The extension's badge says ON. **Stop** in its button ends it at once: its tabs close, and the task carries on in your Machine's own browser. **Let it browse here** allows it again. Disconnect and Withdraw close its tabs too. When Chrome restarts the extension, its tabs close and the task goes on in a new window.
+- Its window holds only its own tabs. Any other tab there closes at once. Drag a tab out of it to keep it: your Machine never uses that tab again.
+- **Browse with** in the extension or on the card: **Prefer this computer** uses your Chrome whenever it's open. **Prefer my Machine** uses your Machine's own browser, and your Chrome only when you ask: if Google refuses your Machine's sign-in, the sign-in dialog offers to try it in your Chrome. While it borrows your Chrome for that task, any chat that browses at the same time uses your Chrome too.
+- A task's steps say when it moved from one browser to the other.
+
+It works in Chrome, Edge, Brave and Arc, not in Firefox.
 
 ## Remove a browser
 

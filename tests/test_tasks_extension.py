@@ -186,7 +186,8 @@ class Extension(unittest.TestCase):
         # sync.js reads Address (address.js) when it loads: Chrome's worker imports it first, and Firefox's list too
         chrome = re.search(r"importScripts\(([^)]*)\)", (ROOT / 'extension' / 'background.js').read_text())[1]
         firefox = json.loads((ROOT / 'extension' / 'manifest.firefox.json').read_text())['background']['scripts']
-        self.assertEqual(firefox, [*re.findall(r"'([^']+)'", chrome), 'background.js'])
+        browsing = {'cdp-schema.js', 'control.js'}  # Chrome's only: Firefox has no chrome.debugger, so it never browses
+        self.assertEqual(firefox, [*(s for s in re.findall(r"'([^']+)'", chrome) if s not in browsing), 'background.js'])
         self.assertLess(firefox.index('address.js'), firefox.index('sync.js'))
 
     def test_the_button_shows_the_extensions_own_icon(self):

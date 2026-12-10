@@ -33,6 +33,10 @@ import i18n
 from timeutil import local_day, local_tz, now
 
 ENTRIES = [
+    {'id': 'browse-in-your-chrome', 'date': '2026-12-09', 'weight': 3, 'title': 'Your Machine browses in your Chrome',
+     'text': 'With The Machine for Chrome, your Machine can do a task on a site where you are signed in, in its own tabs. '
+             'Stop ends it at once.',
+     'action': {'label': 'Open Connections', 'run': 'go-connections'}, 'art': 'connect'},
     {'id': 'ai-promises-routines', 'date': '2026-12-09', 'weight': 2, 'title': 'Close promises from ChatGPT or Claude',
      'text': 'With Read & edit, ask ChatGPT or Claude to mark a promise done, move its date, pause a routine or move a to-do to '
              'Work or Personal. Activity has Undo.',
