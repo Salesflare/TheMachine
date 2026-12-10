@@ -69,7 +69,6 @@ INBOX_MAX = 20000
 BROWSERS_MAX = 10
 URL_MAX, TITLE_MAX, QUERY_MAX, LABEL_MAX = 2048, 300, 300, 60
 READ_ROWS = 500  # inbox rows a read takes; the rest the next one, at once
-CANON_ROWS = 1000  # stored visits one read re-keys under new key rules (_canon); the rest the next one, at once
 FORGET_ROWS = 1000  # visits one read deletes for a cleared history; the rest the next one, at once
 HEARTBEAT_SECONDS = 3600
 READ_SECONDS = 600  # the browsers push and each upload wakes the read (App.collector_wake): no 15-second polling
@@ -95,20 +94,9 @@ SCHEMA = ('CREATE TABLE IF NOT EXISTS browser_devices(id TEXT PRIMARY KEY,accoun
           # by the rows themselves, never by a clock: one put back since hides nothing new, misses nothing old
           'CREATE TABLE IF NOT EXISTS browser_hidden(account_id TEXT NOT NULL,event_id INTEGER NOT NULL,version INTEGER NOT NULL,'
           'PRIMARY KEY(account_id,event_id)) WITHOUT ROWID',
-          # when this Machine first started with this collector (ensure): what a Machine from before collected was
-          # dropped then, once (_drop_before)
-          'CREATE TABLE IF NOT EXISTS browser_since(id INTEGER PRIMARY KEY CHECK(id=1),at TEXT NOT NULL)',
-          # the key rules (url_keys.RULES) an account's stored visits are keyed by, and how far their re-keying got
-          # (events.id): a change to the rules re-keys them (_canon); cutoff: the last removal kept by a key alone
-          # from before, up to which no visit is taken any more (its address has no key under the rules now); old_ids:
-          # the events up to this id were kept under rules from before (a deleted one, its address gone, keeps its old
-          # key for good: forget_all)
-          'CREATE TABLE IF NOT EXISTS browser_canon(account_id TEXT PRIMARY KEY,rules INTEGER NOT NULL,after INTEGER NOT NULL DEFAULT 0,'
-          'cutoff INTEGER NOT NULL DEFAULT 0,old_ids INTEGER NOT NULL DEFAULT 0)',
-          # an address's key under earlier rules and its key now ('': left out now): a deletion by either matches both
-          'CREATE TABLE IF NOT EXISTS browser_alias(account_id TEXT NOT NULL,old TEXT NOT NULL,new TEXT NOT NULL,'
-          'PRIMARY KEY(account_id,old)) WITHOUT ROWID',
-          'CREATE INDEX IF NOT EXISTS browser_alias_new ON browser_alias(account_id,new)',
+          # the key rules (url_keys.RULES) what is kept was keyed by, and since when: none, or older ones, and it is
+          # dropped and refilled (refill)
+          'CREATE TABLE IF NOT EXISTS browser_rules(id INTEGER PRIMARY KEY CHECK(id=1),rules INTEGER NOT NULL,at TEXT NOT NULL)',
           # each stored visit's deletion keys: its original address's key (the address as key rules 1 kept it, before
           # any shortening: the extension's `del`, or the address an extension from before sent), never the address.
           # A removal deletes only the visits it names by that key, never others its shortened address shares (_apply)
@@ -259,13 +247,6 @@ def label_of(value):
 def ensure(db):
     for statement in SCHEMA:
         db.execute(statement)
-    if 'legacy_ms' not in {r[1] for r in db.execute('PRAGMA table_info(browser_forgotten)')}:
-        # How far a tombstone made under key rules from before (url_keys.RULES) reaches: every one kept until now, and
-        # what Delete shared history writes for visits not re-keyed yet (forget_all). Kept apart from until_ms (the
-        # latest of either, for the key itself): only this moves the cutoff (_cutoff), so a delete under the rules now
-        # never moves it, also of the same key
-        db.execute('ALTER TABLE browser_forgotten ADD COLUMN legacy_ms INTEGER NOT NULL DEFAULT 0')
-        db.execute("UPDATE browser_forgotten SET legacy_ms=until_ms WHERE key<>'*'")
     if 'control' not in {r[1] for r in db.execute('PRAGMA table_info(browser_devices)')}:
         # Whether the person said yes to browsing in this browser (controls): a browser paired before that, or for
         # its history only, never gets the Machine's browsing until it says so (machine/browser_control.py)
@@ -279,30 +260,31 @@ def ensure(db):
         db.execute('ALTER TABLE browser_devices ADD COLUMN prefer TEXT')
     # after every column it names exists (a Machine from before has the table without them: SCHEMA leaves it as is)
     db.execute('CREATE INDEX IF NOT EXISTS browser_devices_control ON browser_devices(control_hash)')
-    if db.execute('INSERT OR IGNORE INTO browser_since(id,at) VALUES(1,?)', (now(),)).rowcount:  # once: the first start with it
-        _drop_before(db)
+    kept = db.execute('SELECT rules FROM browser_rules WHERE id=1').fetchone()
+    if not kept or kept[0] < RULES:  # a Machine from before this collector (none), or new key rules: once
+        refill(db)
 
 
-def _drop_before(db):
-    """What a Machine from before collected is dropped at the upgrade, once: no extension that collected history was
-    ever released, and that Machine's visits and removals were kept by other rules (times moved to its clock, keys
-    before url_keys), which nothing here has to match again. Its visits are hidden at once and purged by sync (a
-    Delete shared history with no tombstones: browser_hidden and its row), every removal and queued row goes, and each
-    browser ends (revoke's way, in SQL: it pairs again, and its backfill refills what it still has, by the rules now)."""
+def refill(db):
+    """What was kept under other key rules is dropped and refilled, never matched again: at the upgrade from the
+    collector from before (no extension that collected history was ever released; it moved times to its clock and kept
+    keys before url_keys), and at every change of url_keys.RULES after it. Its visits are hidden at once and purged by
+    sync (a Delete shared history with no tombstones: browser_hidden and its row), every removal and queued row goes,
+    and each browser ends (revoke's way, in SQL): it pairs again, and its backfill refills what it still has, by the
+    rules now. Then the rules now are kept (browser_rules)."""
     stored = db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='events'").fetchone()
     accounts = [r[0] for r in db.execute(f'SELECT DISTINCT account_id FROM events WHERE kind IN {IN_KINDS}')] if stored else []
-    for table in ('browser_inbox', 'browser_forgotten', 'browser_seen', 'browser_alias', 'browser_dkey', 'browser_reach',
+    for table in ('browser_inbox', 'browser_forgotten', 'browser_seen', 'browser_dkey', 'browser_reach',
                   'browser_removals', 'browser_ahead', 'browser_hidden'):
         db.execute(f'DELETE FROM {table}')
     db.execute("UPDATE browser_devices SET token_hash='',control_hash='',control=0,code_hash=NULL,ended_at=?,ended_why='upgraded' "
                'WHERE ended_at IS NULL', (now(),))
     for account_id in accounts:
-        # what is left is keyed by the rules now: nothing to re-key (_canon)
-        db.execute(f'INSERT OR REPLACE INTO browser_canon(account_id,rules) VALUES(?,{RULES})', (account_id,))
         db.execute('INSERT INTO browser_hidden(account_id,event_id,version) SELECT account_id,id,version FROM events '
                    f'WHERE account_id=? AND deleted=0 AND kind IN {IN_KINDS}', (account_id,))
         db.execute('INSERT INTO browser_inbox(account_id,device,kind,payload,received_at) VALUES(?,?,?,?,?)',
                    (account_id, '', 'removed_all', json.dumps({'kind': 'removed_all', 'at_ms': 0, 'hidden': True}), now()))
+    db.execute('INSERT OR REPLACE INTO browser_rules(id,rules,at) VALUES(1,?,?)', (RULES, now()))
 
 
 def app_account(config):
@@ -777,15 +759,6 @@ def forget_all(store, account_id, at_ms):
         db.execute('INSERT INTO browser_hidden(account_id,event_id,version) SELECT account_id,id,version FROM events '
                    f'WHERE account_id=? AND deleted=0 AND kind IN {IN_KINDS}', (account_id,))
         gone = {}
-        # keys made under key rules from before (_cutoff): what isn't re-keyed yet (_canon: events past `after`, and
-        # browser_seen's keys and marks, written by the syncs before it), and an event kept then with only its key
-        # left (deleted: no address to re-key), also after re-keying is done (browser_canon.old_ids)
-        canon = db.execute('SELECT rules,after,old_ids FROM browser_canon WHERE account_id=?', (account_id,)).fetchone()
-        rekeying = (canon['rules'] if canon else 1) < RULES
-        after = canon['after'] if canon and rekeying else 0
-        old_ids = canon['old_ids'] if canon else float('inf')
-        old_keys = set()
-        moved = []  # a visit's key under earlier rules and its key now (_canon's alias)
         for r in db.execute("SELECT id,payload FROM browser_inbox WHERE kind='visit' AND account_id=?", (account_id,)).fetchall():
             row = _opened(store, r['payload'])
             if event := event_of(account, row):
@@ -794,30 +767,16 @@ def forget_all(store, account_id, at_ms):
                     gone[seen_key(event['source_id'], row['at_ms'])] = ('', row['at_ms'])
         for r in db.execute('SELECT key,at_ms FROM browser_seen WHERE account_id=?', (account_id,)).fetchall():
             gone[r['key']] = ('', r['at_ms'])
-            if rekeying:
-                old_keys.add(_address(r['key']))
         db.execute('DELETE FROM browser_seen WHERE account_id=?', (account_id,))
-        for r in db.execute("SELECT id,source_id,kind,occurred_at,deleted,metadata FROM events WHERE account_id=? "
-                            f"AND kind IN {IN_KINDS}", (account_id,)):
-            address, url = r['source_id'].split(':')[0], json.loads(r['metadata'] or '{}').get('source_url')
-            kept = clean(url) if url else None
-            if kept is None and (rekeying and r['id'] > after or r['id'] <= old_ids):
-                old_keys.add(address)
-            elif kept is not None and rekeying and r['id'] > after and ('drop' in kept or url_key(kept['url']) != address):
-                moved.append((account_id, address, '' if 'drop' in kept else url_key(kept['url'])))
-            if not r['deleted']:
-                gone[r['source_id']] = (r['kind'], max(gone.get(r['source_id'], ('', 0))[1], _ms(r['occurred_at'])))
-        tombstones = [(sid, _visit_until(sid, kind, ms, at_ms) if kind else ms) for sid, (kind, ms) in gone.items()]
-        db.executemany('INSERT INTO browser_forgotten(account_id,key,until_ms,legacy_ms) VALUES(?,?,?,?) ON CONFLICT(account_id,key) '
-                       'DO UPDATE SET until_ms=max(until_ms,excluded.until_ms),legacy_ms=max(legacy_ms,excluded.legacy_ms)',
-                       [(account_id, sid, until, until if _address(sid) in old_keys else 0) for sid, until in tombstones])
-        db.executemany('INSERT OR IGNORE INTO browser_alias(account_id,old,new) VALUES(?,?,?)', moved)
+        for r in db.execute(f"SELECT source_id,kind,occurred_at FROM events WHERE account_id=? AND deleted=0 AND kind IN {IN_KINDS}",
+                            (account_id,)):
+            gone[r['source_id']] = (r['kind'], max(gone.get(r['source_id'], ('', 0))[1], _ms(r['occurred_at'])))
+        tombstones = [(account_id, sid, _visit_until(sid, kind, ms, at_ms) if kind else ms) for sid, (kind, ms) in gone.items()]
+        db.executemany('INSERT INTO browser_forgotten(account_id,key,until_ms) VALUES(?,?,?) ON CONFLICT(account_id,key) '
+                       'DO UPDATE SET until_ms=max(until_ms,excluded.until_ms)', tombstones)
         db.execute("DELETE FROM browser_inbox WHERE kind='visit' AND account_id=?", (account_id,))
         db.execute('INSERT INTO browser_inbox(account_id,device,kind,payload,received_at) VALUES(?,?,?,?,?)',
                    (account_id, '', 'removed_all', json.dumps({'kind': 'removed_all', 'at_ms': at_ms + AHEAD_MS, 'hidden': True}), now()))
-        # The tombstones above changed: a key made under the rules from before whose key now isn't known moves the cutoff
-        # (_cutoff) in this same transaction, once re-keying is done (until then it sets the cutoff when it is)
-        db.execute(f"UPDATE browser_canon SET cutoff=max(cutoff,?) WHERE account_id=? AND rules>={RULES}", (_cutoff(db, account_id), account_id))
 
 
 def _opened(store, payload):
@@ -857,7 +816,7 @@ def event_of(account, row, label=None):
 
 def forget_waiting(db):
     """In a copy for an export without Browser history (moving._without_browsing): no browser, token or visit waiting."""
-    for table in ('browser_inbox', 'browser_devices', 'browser_forgotten', 'browser_seen', 'browser_hidden', 'browser_alias', 'browser_dkey',
+    for table in ('browser_inbox', 'browser_devices', 'browser_forgotten', 'browser_seen', 'browser_hidden', 'browser_dkey',
                   'browser_reach', 'browser_removals', 'browser_ahead'):
         if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (table,)).fetchone():
             db.execute(f'DELETE FROM {table}')
@@ -877,7 +836,7 @@ def _stored(db, account, sql, args):
 
 def _until(db, account_id, keys):
     """How far back these exact keys are forgotten: their removals, all history cleared ('*'), a deleted visit's own key
-    (forget_all). Never another address's: browser_alias only moves the cutoff (_cutoff)."""
+    (forget_all). Never another address's."""
     keys = tuple({k for k in keys if k})
     marks = ','.join('?' * len(keys))
     return max([r[0] for r in db.execute(f"SELECT until_ms FROM browser_forgotten WHERE account_id=? AND key IN ({marks},'*')",
@@ -892,7 +851,6 @@ def _apply(db, account, opened, labels):
     after it); a later visit of it stays. An old visit is kept like a new one: no age limit. (events by source_id,
     the inbox ids done, whether more waits)."""
     final, done, seen, dkeys = {}, [], [], []
-    cutoff = (db.execute('SELECT cutoff FROM browser_canon WHERE account_id=?', (account['id'],)).fetchone() or [0])[0]  # _canon
 
     def drop(dkey, older):
         named = {sid for k, sid in [(d[1], d[2]) for d in dkeys] if k == dkey} if dkey is not None else None
@@ -909,8 +867,7 @@ def _apply(db, account, opened, labels):
             # history's), its id and its id under that key, its search's own; never by another address
             # its shortened one shares
             dkey = deletion_key(row)
-            if event and row['at_ms'] > max(cutoff, _until(db, account['id'], [dkey, f"{dkey}:{_second(event['source_id'])}",
-                                                                              event['source_id'], *own])):
+            if event and row['at_ms'] > _until(db, account['id'], [dkey, f"{dkey}:{_second(event['source_id'])}", event['source_id'], *own]):
                 final[event['source_id']] = event
                 dkeys.append((account['id'], dkey, event['source_id']))
                 seen += [(own[0], row['at_ms'])] if search else []
@@ -995,11 +952,10 @@ def _apply(db, account, opened, labels):
 def _survives(db, account_id, sid, key, ms, dkeys=()):
     """Whether one search (its own key and time) in a search event still stands: kept out by none of the keys its
     coming in is checked by (_apply): its own key (a clear's exact tombstone), the event's id, its address and each
-    deletion key the event has (a removal, browser_dkey, and this read's), all history cleared, the key rules' cutoff."""
-    cutoff = (db.execute('SELECT cutoff FROM browser_canon WHERE account_id=?', (account_id,)).fetchone() or [0])[0]
+    deletion key the event has (a removal, browser_dkey, and this read's), all history cleared."""
     named = [r[0] for r in db.execute('SELECT dkey FROM browser_dkey WHERE account_id=? AND source_id=?', (account_id, sid))]
     named += [d[1] for d in dkeys if d[2] == sid]
-    return ms > max(cutoff, _until(db, account_id, [key, sid, sid.split(':')[0], *named]))
+    return ms > _until(db, account_id, [key, sid, sid.split(':')[0], *named])
 
 
 def _searches_left(db, account_id, sid, seen, gone=None, dkeys=()):
@@ -1016,135 +972,13 @@ def _searches_left(db, account_id, sid, seen, gone=None, dkeys=()):
     return [ms for k, ms in keys if k != gone and _survives(db, account_id, sid, k, ms, dkeys)]
 
 
-def _rekeyed(event, kept):
-    """A stored visit or search as the key rules now keep its address (clean's `kept`), under that address's key."""
-    address, at, *original = event['source_id'].split(':')
-    metadata = {**event['metadata'], 'source_url': kept['url'], 'host': kept['host']}
-    search = event['kind'] == 'browser.search'
-    # its deletion key: the one its id kept, or its address stored under the rules before (key rules 1's own)
-    new = url_key(kept['url'])
-    source_id = f'{new}:{at}:{original[0]}' if original and not search else visit_id(new, at, address, search)
-    title = event['title'] if search or kept['titled'] else kept['host'].removeprefix('www.')
-    return {**event, 'source_id': source_id, 'title': title, 'body': '' if search else kept['url'],
-            'metadata': metadata, 'deleted': False, 'reviewed': True}
-
-
-def _canon(store, account):
-    """Stored visits re-keyed under the key rules now (url_keys.RULES), CANON_ROWS at a time from where the last read
-    stopped: one whose address is kept shorter goes under its new key (its old one, its deletion key, in its id:
-    visit_id), one now left out is deleted, and each old key maps to its new one (browser_alias, '' for one left out:
-    the cutoff's own); a removal by its old key reaches it by browser_dkey. Removals and Delete shared history waiting in the inbox go first (sync reads them), and a
-    visit hidden, deleted or forgotten by then keeps its alias alone: never a copy under its new key (checked again in
-    the write's own transaction). A removal kept by its key alone (its visit deleted: no address to re-key) can't be
-    matched under the new rules: once done, no visit up to the last of those is taken any more (browser_canon.cutoff;
-    a backfill of older history, the only one that sends them, leaves them out), also when no visit is stored at all.
-    True when more waits, None when it waits for the inbox's removals. Once per change of the rules: browser_canon
-    keeps which."""
-    pending = "SELECT 1 FROM browser_inbox WHERE account_id=? AND kind IN ('removed','removed_all') LIMIT 1"
-    shown = SHOWN.format(e='events')
-    with store.connect() as db:
-        row = db.execute('SELECT rules,after FROM browser_canon WHERE account_id=?', (account['id'],)).fetchone()
-        rules, after = (row['rules'], row['after']) if row else (1, 0)  # 1: the rules from before they had a version
-        live = f"account_id=? AND deleted=0 AND kind IN {IN_KINDS}"
-        empty = row is None and not db.execute(f'SELECT 1 FROM events WHERE {live} LIMIT 1', (account['id'],)).fetchone()
-        if rules >= RULES:
-            return False
-        # A removal waiting by its address: its old key maps to its key now, so it matches both, and its tombstone in
-        # browser_forgotten isn't one kept by its key alone (the cutoff)
-        waiting = [_opened(store, r['payload']) for r in db.execute(
-            "SELECT payload FROM browser_inbox WHERE account_id=? AND kind='removed'", (account['id'],))]
-        db.executemany('INSERT OR IGNORE INTO browser_alias(account_id,old,new) VALUES(?,?,?)',
-                       [(account['id'], url_key(w['url']), '' if 'drop' in (kept := clean(w['url'])) else url_key(kept['url']))
-                        for w in waiting if w.get('url')])
-        if not empty and db.execute(pending, (account['id'],)).fetchone():  # with none stored: the cutoff now
-            return None
-        rows = db.execute(f'SELECT id,source_id,kind,occurred_at,title,body,metadata,first_seen_at,{shown} AS shown FROM events WHERE {live} '
-                          'AND id>? ORDER BY id LIMIT ?',
-                          (account['id'], after, CANON_ROWS)).fetchall()
-        final, aliases, moving, dkeys = {}, [], [], []
-        for r in rows:
-            event = {'account_id': account['id'], 'source_id': r['source_id'], 'kind': r['kind'], 'occurred_at': r['occurred_at'],
-                     'title': r['title'], 'body': r['body'], 'metadata': json.loads(r['metadata'] or '{}')}
-            url, address = event['metadata'].get('source_url'), r['source_id'].split(':')[0]
-            if not url:
-                continue
-            kept = clean(url)
-            if 'drop' in kept:
-                final[r['source_id']] = _tombstone(account, r['source_id'], r['kind'], r['occurred_at'])
-                aliases.append((account['id'], address, ''))
-            elif (new := url_key(kept['url'])) != address:
-                # when it was first stored goes with it (a clear asks: _clear_reach), as its browser_ahead row does
-                moved = _rekeyed({**event, 'metadata': {'first_seen': r['first_seen_at'], **event['metadata']}}, kept)
-                final[r['source_id']] = _tombstone(account, r['source_id'], r['kind'], r['occurred_at'])
-                aliases.append((account['id'], address, new))
-                # by its own keys only: its old address (its deletion key) and both ids, never another original's
-                if r['shown'] and _ms(r['occurred_at']) > _until(db, account['id'], [address, r['source_id'], moved['source_id'],
-                                                                                    f"{address}:{_second(moved['source_id'])}"]):
-                    final.setdefault(moved['source_id'], moved)
-                    moving.append(r['id'])
-                    dkeys.append((account['id'], address, moved['source_id'], r['source_id']))
-            else:
-                dkeys.append((account['id'], address, r['source_id'], r['source_id']))
-    more = len(rows) >= CANON_ROWS
-    stale = []
-
-    def guard(db):  # a removal or Delete shared history came in meanwhile: only the aliases now, the rest after it
-        marks = ','.join('?' * len(moving))
-        if rows and db.execute(pending, (account['id'],)).fetchone() or moving and db.execute(
-                f'SELECT count(*) FROM events WHERE id IN ({marks}) AND deleted=0 AND {shown}', moving).fetchone()[0] < len(moving):
-            db.executemany('INSERT OR REPLACE INTO browser_alias(account_id,old,new) VALUES(?,?,?)', aliases)
-            stale.append(True)
-            return False
-        return True
-
-    def consumed(db):
-        db.executemany('INSERT OR REPLACE INTO browser_alias(account_id,old,new) VALUES(?,?,?)', aliases)
-        # a visit's deletion keys go with it: its old address, and those its old id had
-        db.executemany('INSERT OR IGNORE INTO browser_dkey(account_id,dkey,source_id) VALUES(?,?,?)', [d[:3] for d in dkeys])
-        db.executemany('INSERT OR IGNORE INTO browser_dkey(account_id,dkey,source_id) SELECT account_id,dkey,? FROM browser_dkey '
-                       'WHERE account_id=? AND source_id=?', [(d[2], d[0], d[3]) for d in dkeys if d[2] != d[3]])
-        db.executemany('UPDATE OR IGNORE browser_ahead SET source_id=? WHERE account_id=? AND source_id=?',
-                       [(d[2], d[0], d[3]) for d in dkeys if d[2] != d[3]])
-        cutoff = 0 if more else _cutoff(db, account['id'])
-        # old_ids: as re-keying starts (no visit comes in while it runs: sync), every event kept by then
-        old_ids = db.execute(f"SELECT coalesce(max(id),0) FROM events WHERE account_id=? AND kind IN {IN_KINDS}",
-                             (account['id'],)).fetchone()[0]
-        db.execute('INSERT INTO browser_canon(account_id,rules,after,cutoff,old_ids) VALUES(?,?,?,?,?) ON CONFLICT(account_id) DO UPDATE SET '
-                   'old_ids=CASE WHEN browser_canon.after=0 AND browser_canon.rules<? THEN max(old_ids,excluded.old_ids) ELSE old_ids END,'
-                   'rules=excluded.rules,after=excluded.after,cutoff=max(cutoff,excluded.cutoff)',
-                   (account['id'], rules if more else RULES, rows[-1]['id'] if more else 0, cutoff, old_ids, RULES))
-
-    store.commit_page(account['id'], store.checkpoint(account['id']) or {}, list(final.values()), record_sync=False,
-                      guard=guard, consumed=consumed)
-    return more or bool(stale)
-
-
-def _cutoff(db, account_id):
-    """How far back no visit is taken any more after new key rules (browser_canon.cutoff): to the last removal kept by
-    a key made under the rules from before them (browser_forgotten.legacy_ms; never one made under the rules now, which
-    matches its own key alone) that no stored visit re-keyed (no alias, no visit stored under it now), whose key under the
-    rules now isn't known."""
-    return db.execute(
-        "SELECT coalesce(max(legacy_ms),0) FROM browser_forgotten f WHERE account_id=? AND key<>'*' AND NOT EXISTS "
-        '(SELECT 1 FROM browser_alias a WHERE a.account_id=f.account_id AND (a.old=substr(f.key,1,32) OR a.new=substr(f.key,1,32))) '
-        'AND NOT EXISTS (SELECT 1 FROM browser_dkey k WHERE k.account_id=f.account_id AND k.dkey=substr(f.key,1,32)) '
-        f"AND NOT EXISTS (SELECT 1 FROM events e WHERE e.account_id=f.account_id AND e.deleted=0 AND e.kind IN {IN_KINDS} "
-        "AND e.source_id>=substr(f.key,1,32)||':' AND e.source_id<substr(f.key,1,32)||';')", (account_id,)).fetchone()[0]
-
-
 def sync(store, config, account):
     """The browsers' visits and removals into events, READ_ROWS inbox rows at a time, in their order (_apply). The
     rows read leave the inbox in the same transaction as their events (commit_page's consumed): a read cut off keeps
     both, and reads them again."""
-    canon = _canon(store, account)
-    if canon:  # stored visits re-keyed first, before anything new is read against their keys
-        return {'mode': 'incremental', 'events': 0, 'more': True}
     state = store.checkpoint(account['id']) or {}
     with store.connect() as db:
-        # Re-keying waits for removals (_canon None): only they are read now; visits stay in the inbox until the re-keying
-        # and its cutoff are done, so none comes in under a key the cutoff or an alias would have kept out
-        held = " AND kind<>'visit'" if canon is None else ''
-        rows = db.execute(f'SELECT id,device,payload,received_at FROM browser_inbox WHERE account_id=?{held} ORDER BY id LIMIT ?',
+        rows = db.execute('SELECT id,device,payload,received_at FROM browser_inbox WHERE account_id=? ORDER BY id LIMIT ?',
                           (account['id'], READ_ROWS)).fetchall()
         labels = {r['id']: r['label'] for r in db.execute('SELECT id,label FROM browser_devices')}
         live = browsers(db, account['id'])
@@ -1169,7 +1003,7 @@ def sync(store, config, account):
 
     store.commit_page(account['id'], state, list(final.values()), empty_receipt=False, guard=guard, consumed=consumed)
     return {'mode': 'incremental', 'events': 0 if stale else len(final),
-            'more': len(rows) >= READ_ROWS or unfinished or bool(stale) or canon is None}
+            'more': len(rows) >= READ_ROWS or unfinished or bool(stale)}
 
 
 def step(config, account, ui):

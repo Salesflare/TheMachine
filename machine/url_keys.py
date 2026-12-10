@@ -13,8 +13,8 @@ SENSITIVE_PATHS = ('login', 'logout', 'signin', 'sign-in', 'signout', 'sign-out'
                    'token', 'tokens', 'recover', 'recovery', 'forgot', 'forgot-password')
 ORIGIN_ROUTES = ('pay', 'payment', 'payments', 'billing', 'invoice', 'invoices', 'checkout')
 # The key rules' version: a change to what token_like finds changes stored visits' keys, so each one adds a version
-# here, and token_like keeps the rules of each earlier one (rules=): browser_history re-keys what it stored under them
-# (CANON, its migration) and still matches a deletion made under them
+# here. browser_history drops what it kept under earlier ones and the browsers' backfill refills it (refill); token_like
+# keeps the rules of each earlier one (rules=) for a visit's deletion key, made under rules 1 (original_key)
 RULES = 2  # 2: base64url keys whole (with their - and _) inside a part, before it is split into words
 UUID = re.compile(r'[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}', re.I)
 

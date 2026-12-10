@@ -42,11 +42,11 @@ MIGRATIONS = {
     20: 'graph_probable: what a Graph build keeps so the next one compares again only what changed (machine/graph/kept.py), a new table, empty',
     21: 'linkedin_welcome, linkedin_welcome_people and linkedin_welcome_steps: the LinkedIn welcome (linkedin_welcome.py), new tables, empty',
     22: "chat_groups: a chat group's own picture and members from its source (chat_groups.py); group_asks in the Telegram store, new tables, empty",
-    23: "browser_seen, browser_hidden, browser_since, browser_canon, browser_alias, browser_dkey, browser_reach, browser_removals and browser_ahead: Browser history's search keys, Delete shared history, key rules, deletion keys, removals' reach and visits stamped ahead (browser_history.py), new tables",
+    23: "browser_seen, browser_hidden, browser_rules, browser_dkey, browser_reach, browser_removals and browser_ahead: Browser history's search keys, Delete shared history, key rules, deletion keys, removals' reach and visits stamped ahead (browser_history.py), new tables",
 }
 
 # tables_digest(machine/export/inventory.TABLES) at SCHEMA_VERSION
-TABLES_DIGEST = '358d8faaa67955be1d3c61160aa3e75db62db18ccd6ba00cea1b9fdc41cd18cc'
+TABLES_DIGEST = 'eedf66ec521061818f7411172a5c09ed481ee1a2841859118a1177e99aec40fc'
 
 
 def tables_digest(names):
