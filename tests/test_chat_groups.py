@@ -15,7 +15,6 @@ import tarfile
 import tempfile
 import types
 import unittest
-import zipfile
 from pathlib import Path
 from unittest.mock import patch
 
@@ -527,15 +526,11 @@ class DeletePermanently(unittest.TestCase):
             sealed = bytes(tg.execute('SELECT members FROM group_asks').fetchone()[0])
         archive, _ = moving.export(self.config_path, self.tmp / 'out', passphrase='a synthetic passphrase for tests', keys=True,
                                    workspace=self.space, openclaw_home=self.claw, source='local')
-        opened = self.tmp / 'opened'
-        opened.mkdir()
-        plain = moving._decrypt(archive, opened, 'a synthetic passphrase for tests')
-        if zipfile.is_zipfile(plain):
-            with zipfile.ZipFile(plain) as box:
-                members = {name: box.read(name) for name in box.namelist()}
-        else:
-            with tarfile.open(plain) as box:
-                members = {m.name: box.extractfile(m).read() for m in box.getmembers() if m.isfile()}
+        proc, stream, zipped = moving._decrypted(archive, 'a synthetic passphrase for tests')
+        self.assertFalse(zipped)
+        with tarfile.open(fileobj=stream, mode='r|gz') as box:
+            members = {m.name: box.extractfile(m).read() for m in box if m.isfile()}
+        moving._done(proc, stream)
         self.assertTrue([name for name in members if name.endswith('mirror/' + ts.DB_NAME)])  # the store still moves
         self.assertEqual([name for name, data in members.items() if sealed in data], [])
         place = self.tmp / 'backup'
@@ -609,7 +604,7 @@ class DeletePermanently(unittest.TestCase):
             self.assertEqual(copy.execute('SELECT count(*) FROM group_asks').fetchone()[0], 0)
             self.assertTrue(chat_mirrors.is_mirror_db(keep / 'tg' / ts.DB_NAME))
 
-    def test_an_import_beside_a_mirror_of_this_computer_holds_only_the_one_it_wrote(self):
+    def test_an_import_beside_a_mirror_of_this_computer_stops_and_changes_nothing(self):
         store = self.space / 'mirror'
         store.mkdir()
         self.config['accounts'][1] = {**self.other, 'store': str(store)}
@@ -624,15 +619,13 @@ class DeletePermanently(unittest.TestCase):
         mine.mkdir(parents=True)
         with contextlib.closing(ts.connect(mine)) as tg, tg:
             tg.execute("INSERT INTO outbox(id,op,chat_id,created_at) VALUES('s9','send','90',?)", (NOW,))
-        result = moving.import_(archive, new / 'data/config.json', passphrase='a synthetic passphrase for tests',
-                                workspace=new / 'workspace', openclaw_home=new / 'openclaw')
+        with self.assertRaisesRegex(moving.MoveError, 'already has its own Telegram chats store in ' + re.escape(str(mine))):
+            moving.import_(archive, new / 'data/config.json', passphrase='a synthetic passphrase for tests',
+                           workspace=new / 'workspace', openclaw_home=new / 'openclaw')
         with contextlib.closing(sqlite3.connect(mine / ts.DB_NAME)) as tg:
             self.assertEqual(tg.execute('SELECT id,status FROM outbox').fetchall(), [('s9', 'queued')])
-        with contextlib.closing(sqlite3.connect(mine / (ts.DB_NAME + '.from-export'))) as tg:
-            self.assertEqual(tg.execute('SELECT id,status FROM outbox').fetchall(), [('s1', 'held')])
-        self.assertEqual(result['held'].get('telegram'), 1)
-        self.assertTrue([line for line in result['reconnect'] if line.startswith('tg2: Telegram kept your own chats store')])
-        self.assertTrue(str(mine / (ts.DB_NAME + '.from-export')) in result['restored'])
+        self.assertEqual(sorted(p.name for p in mine.iterdir() if not p.name.startswith(ts.DB_NAME + '-')), [ts.DB_NAME])
+        self.assertFalse((new / 'data/config.json').exists())
 
     def test_an_import_holds_only_the_signal_sends_it_wrote(self):
         def queue(folder, send):

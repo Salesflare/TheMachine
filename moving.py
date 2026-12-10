@@ -640,49 +640,87 @@ def _open_file(path, config):
     return message_seal.Sealer(key).open_bytes(path.read_bytes())
 
 
-DECRYPTED_NAME = 'export.tar.gz'
+DECRYPTED_NAME = 'export.zip'  # an encrypted zip, which can't be read as a stream (_unpack_encrypted)
+GZIP_HEAD, ZIP_HEAD = b'\x1f\x8b', b'PK\x03\x04'
 
 
-def _decrypt(archive_path, folder, passphrase):
-    """Opens an encrypted export with the passphrase as typed, then as an export code is written, into `folder` (the
-    import's private temp folder) under a fixed name; returns that path. The cipher has no integrity check, so a wrong
-    passphrase sometimes (about 1 in 256) "decrypts" to noise: only a result that starts like an archive counts, the
-    rest is a wrong passphrase, not a damaged export."""
-    folder = Path(folder).resolve()
-    plain = folder / DECRYPTED_NAME  # never a name from the archive or the caller, so it can't point elsewhere
+class _Joined(io.RawIOBase):
+    """The bytes already read (`head`) and then the rest of a stream, as one stream."""
+    def __init__(self, head, rest):
+        super().__init__()
+        self.head, self.rest = head, rest
+
+    def readable(self):
+        return True
+
+    def readinto(self, buffer):
+        if self.head:
+            n = min(len(buffer), len(self.head))
+            buffer[:n], self.head = self.head[:n], self.head[n:]
+            return n
+        data = self.rest.read1(len(buffer))
+        buffer[:len(data)] = data
+        return len(data)
+
+
+def _openssl_reader(archive_path, passphrase):
+    """openssl decrypting an export to its output, never to a file."""
+    try:
+        return subprocess.Popen(OPENSSL + ['-d', '-in', str(archive_path), '-pass', f'env:{PASSPHRASE_ENV}'],
+                                env={**os.environ, PASSPHRASE_ENV: passphrase}, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+    except FileNotFoundError:
+        raise MoveError('openssl is needed to open an export; install it and try again') from None
+
+
+def _decrypted(archive_path, passphrase):
+    """Opens an encrypted export with the passphrase as typed, then as an export code is written: (openssl, the
+    archive it decrypts as a stream, whether that is a zip). The cipher has no integrity check, so a wrong passphrase
+    sometimes (about 1 in 256) "decrypts" to noise: only a result that starts like an archive counts, the rest is a
+    wrong passphrase, not a damaged export."""
     for attempt in dict.fromkeys(p for p in (passphrase, _code_form(passphrase)) if p):
-        try:
-            _openssl(['-in', str(archive_path), '-out', str(plain)], attempt, decrypt=True)
-        except MoveError:
-            continue
-        head = _head(plain, folder)
-        if head[:2] == b'\x1f\x8b' or head == b'PK\x03\x04':  # gzip or zip
-            return plain
+        proc = _openssl_reader(archive_path, attempt)
+        head = proc.stdout.read(len(ZIP_HEAD))
+        if head[:2] == GZIP_HEAD or head == ZIP_HEAD:
+            return proc, io.BufferedReader(_Joined(head, proc.stdout), 1 << 20), head == ZIP_HEAD
+        proc.kill()
+        proc.wait()
     raise MoveError('Wrong export code or passphrase, or the file is damaged')
 
 
-def _head(path, folder, size=4):
-    """The first bytes of a file directly in `folder`, never through a symlink."""
-    path = Path(path)
-    if path.parent.resolve() != Path(folder).resolve() or path.name in ('', '.', '..'):
-        raise MoveError('The decrypted export is not in the import folder')
-    try:
-        fd = os.open(path, os.O_RDONLY | getattr(os, 'O_NOFOLLOW', 0))
-    except OSError:
-        raise MoveError('The decrypted export could not be read') from None
-    with os.fdopen(fd, 'rb') as file:
-        return file.read(size)
+def _done(proc, stream):
+    """What is left of a decrypted stream read, then openssl's verdict: one that fails at the end (a wrong passphrase
+    whose noise looked like an archive, a cut-off file) is not an export to import."""
+    while stream.read(1 << 20):
+        pass
+    if proc.wait(timeout=600):
+        raise MoveError('Wrong export code or passphrase, or the file is damaged')
 
 
-def _openssl(args, passphrase, decrypt=False):
-    env = {**os.environ, PASSPHRASE_ENV: passphrase}
+def _unpack_encrypted(archive_path, temp, passphrase, unpacked):
+    """An encrypted export unpacked into `unpacked` straight from openssl: the decrypted archive, and the manifest
+    that may hold the chat mirrors' keys for the move, never on the disk (_safe_extract). Returns the manifest's bytes."""
+    proc, stream, zipped = _decrypted(archive_path, passphrase)
     try:
-        result = subprocess.run(OPENSSL + (['-d'] if decrypt else []) + args + ['-pass', f'env:{PASSPHRASE_ENV}'],
-                                env=env, capture_output=True, text=True, timeout=600)
-    except FileNotFoundError:
-        raise MoveError('openssl is needed to open an export; install it and try again') from None
-    if result.returncode:
-        raise MoveError('Wrong export code or passphrase, or the file is damaged' if decrypt else 'Could not encrypt the export')
+        if not zipped:
+            with tarfile.open(fileobj=stream, mode='r|gz') as archive:
+                raw = _safe_extract(archive, unpacked)
+            _done(proc, stream)
+            return raw
+        # A zip can't be read as a stream: written to the private folder, shredded once unpacked.
+        plain = Path(temp).resolve() / DECRYPTED_NAME  # never a name from the archive or the caller
+        fd = os.open(plain, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, 'O_NOFOLLOW', 0), 0o600)
+        try:
+            with os.fdopen(fd, 'wb') as out:
+                shutil.copyfileobj(stream, out)
+            _done(proc, stream)
+            with zipfile.ZipFile(plain) as archive:
+                return _safe_extract(archive, unpacked)
+        finally:
+            portable.shred(plain)
+    finally:
+        if proc.poll() is None:
+            proc.kill()
+            proc.wait()
 
 
 def readme(manifest):
@@ -716,17 +754,29 @@ def _outside(name, zipped=False):
 
 
 def _safe_extract(archive, target):
+    """An archive's files and folders unpacked into `target`, none outside it and no links. Returns manifest.json's
+    bytes, which it never writes: it may hold the move's keys for the chat mirrors (chat_mirrors.py). A tar is read
+    one member at a time, so it can come straight from openssl."""
+    manifest = None
     if isinstance(archive, zipfile.ZipFile):
         for member in archive.infolist():
             kind = (member.external_attr >> 16) & 0o170000
             if _outside(member.filename, zipped=True) or kind not in (0, 0o100000, 0o040000):  # files and folders only, no links
                 raise MoveError('This archive has entries outside its own folder; not importing it')
-        archive.extractall(target)
-        return
-    for member in archive.getmembers():
+        for member in archive.infolist():
+            if Path(member.filename).as_posix() == 'manifest.json':
+                manifest = archive.read(member)
+            else:
+                archive.extract(member, target)
+        return manifest
+    for member in archive:
         if _outside(member.name) or not (member.isfile() or member.isdir()):
             raise MoveError('This archive has entries outside its own folder; not importing it')
-    archive.extractall(target, filter='data') if hasattr(tarfile, 'data_filter') else archive.extractall(target)
+        if member.isfile() and Path(member.name).as_posix() == 'manifest.json':
+            manifest = archive.extractfile(member).read()
+        else:
+            archive.extract(member, target, filter='data') if hasattr(tarfile, 'data_filter') else archive.extract(member, target)
+    return manifest
 
 
 def _rebase(value, old, new):
@@ -848,10 +898,9 @@ def stage(archive_path, config_path, passphrase=None, now=None):
                 if entry in manifest['files']:
                     manifest['files'][entry] = {'bytes': (unpacked / entry).stat().st_size,
                                                 'sha256': inventory.file_digest(unpacked / entry)}
-            portable.shred(unpacked / 'manifest.json')
-            fd = os.open(unpacked / 'manifest.json', os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-            with os.fdopen(fd, 'w') as out:
-                out.write(json.dumps(manifest))
+        fd = os.open(unpacked / 'manifest.json', os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)  # for apply_staged
+        with os.fdopen(fd, 'w') as out:
+            out.write(json.dumps(manifest))
         summary = {'created_at': manifest.get('created_at'), 'source': manifest.get('source'), 'parts': manifest.get('parts') or {},
                    'not_exported': manifest.get('not_exported') or [], 'includes_keys': bool(manifest.get('includes_keys')),
                    'staged_at': (now or timeutil.clock()).isoformat(timespec='seconds')}
@@ -991,9 +1040,18 @@ def take_back(data, before, placed, place=None):
     """An import or a restore that failed after it began putting things in place: everything it put there goes
     again, so nothing half applied is left. The data folder is as it was before, files it added elsewhere go, files it
     replaced elsewhere (OpenClaw databases too) get their copy from before back, and `place` goes when it made it."""
-    portable.shred_tree(data)
-    if Path(before).is_dir():
-        shutil.copytree(before, data, symlinks=True, dirs_exist_ok=True)
+    if Path(before).is_dir():  # copied back beside it first: a copy that fails leaves both as they are
+        back = data.with_name(f'.{data.name}.taking-back')
+        portable.shred_tree(back)
+        shutil.copytree(before, back, symlinks=True)
+        portable.shred_tree(data)
+        if data.exists():  # a file still open on Windows
+            shutil.copytree(back, data, symlinks=True, dirs_exist_ok=True)
+            portable.shred_tree(back)
+        else:
+            os.replace(back, data)
+    else:
+        portable.shred_tree(data)
     for path in placed.get('created') or ():
         portable.shred_tree(path)
     for target, kept in placed.get('replaced') or ():
@@ -1007,20 +1065,20 @@ def _unpack(archive_path, temp, passphrase):
     """Open, unpack and check an export into the private folder `temp`: (unpacked folder, manifest, its config).
     Nothing of this install is touched."""
     archive_path = Path(archive_path)
-    plain = archive_path
-    if archive_path.name.endswith('.enc'):
-        if not passphrase:
-            raise MoveError('This export is encrypted; give its export code or passphrase')
-        plain = _decrypt(archive_path, temp, passphrase)
+    if archive_path.name.endswith('.enc') and not passphrase:
+        raise MoveError('This export is encrypted; give its export code or passphrase')
     unpacked = temp / 'export'
     try:
-        with (zipfile.ZipFile(plain) if zipfile.is_zipfile(plain) else tarfile.open(plain, 'r:gz')) as archive:
-            _safe_extract(archive, unpacked)
-    except (tarfile.TarError, zipfile.BadZipFile, OSError):
+        if archive_path.name.endswith('.enc'):
+            raw = _unpack_encrypted(archive_path, temp, passphrase, unpacked)
+        else:
+            with (zipfile.ZipFile(archive_path) if zipfile.is_zipfile(archive_path) else tarfile.open(archive_path, 'r:gz')) as archive:
+                raw = _safe_extract(archive, unpacked)
+    except (tarfile.TarError, zipfile.BadZipFile, OSError, EOFError):
         raise MoveError('This is not an export of The Machine, or it is damaged') from None
     try:
-        manifest = json.loads((unpacked / 'manifest.json').read_text())
-    except (OSError, ValueError):
+        manifest = json.loads(raw)
+    except (TypeError, ValueError):
         raise MoveError('This archive has no manifest; it is not an export of The Machine') from None
     if not isinstance(manifest, dict) or not isinstance(manifest.get('format', 0), int):
         raise MoveError('The export manifest is invalid; nothing was imported')
@@ -1075,6 +1133,7 @@ def _import(archive_path, config_path, passphrase=None, workspace=None, openclaw
     placed.setdefault('replaced', [])
     data = config_path.parent
     temp = staged or Path(portable.private_dir(data.parent, f'.{data.name}.import-'))  # what it unpacks: private, overwritten after
+    keep_temp = False
     try:
         if staged:
             unpacked, manifest, original_config = _unpack_staged(staged)
@@ -1088,6 +1147,7 @@ def _import(archive_path, config_path, passphrase=None, workspace=None, openclaw
                 hosted_here = {}
         config = _rebase(original_config, manifest.get('data_dir'), str(data))
         config = _rebase(config, manifest.get('workspace_dir'), str(_workspace(workspace)))
+        _mirror_conflicts(unpacked, workspace)
         # Sealed with this Machine's key and their sends held while still unpacked: no mirror is ever in place half done.
         held, _ = _settle_mirrors(unpacked, manifest.get('mirror_keys') if mirror_keys is None else mirror_keys, config, now)
         before = temp / 'before'
@@ -1114,15 +1174,37 @@ def _import(archive_path, config_path, passphrase=None, workspace=None, openclaw
                             now, placed, held)
         except BaseException:
             if own:
-                take_back(data, before, placed)
+                try:
+                    take_back(data, before, placed)
+                except BaseException:
+                    keep_temp = True  # what was there before stays, for the owner to put back
+                    raise MoveError(f'The import stopped half way and could not take back all it had put in place. What '
+                                    f'was there before is kept in {temp}: put it back from there before you try '
+                                    'again.') from None
             raise
     finally:
-        portable.shred_tree(temp)
+        if not keep_temp:
+            portable.shred_tree(temp)
+
+
+def _mirror_conflicts(unpacked, workspace):
+    """A chat mirror's store the export puts in the workspace where this computer already has one: the import stops
+    before anything is put in place. Side by side, the account would stay on this computer's store, sealed with a key
+    the import doesn't give it."""
+    space = _workspace(workspace)
+    for folder in ('workspace', 'secrets/workspace'):
+        for path in sorted((unpacked / folder).rglob('*')) if (unpacked / folder).is_dir() else []:
+            module = path.is_file() and chat_mirrors.store_of(path)
+            target = space / path.relative_to(unpacked / folder)
+            if module and target.exists():
+                name = module.SERVICE.capitalize()
+                raise MoveError(f'This computer already has its own {name} chats store in {target.parent}. Nothing was '
+                                f'imported. Move that folder somewhere else, or disconnect {name} here, then import again.')
 
 
 def _publish(unpacked, manifest, config, config_path, data, hosted_here, workspace, openclaw_home, home_dir, now, placed, held):
     """_import's second half: the unpacked export, its chat mirrors already settled, put in place."""
-    restored, notes, again = [], [], []  # again: accounts to connect again, besides the export's own (reconnect)
+    restored, notes = [], []
     for folder, mode in (('data', 0o600), ('secrets/data', 0o600)):
         root = unpacked / folder
         for path in sorted(root.rglob('*')) if root.is_dir() else []:
@@ -1183,14 +1265,7 @@ def _publish(unpacked, manifest, config, config_path, data, hosted_here, workspa
         for path in sorted((unpacked / folder).rglob('*')) if (unpacked / folder).is_dir() else []:
             if path.is_file():
                 target = space / path.relative_to(unpacked / folder)
-                went = _place(path, target, notes, placed=placed)
-                restored.append(str(went))
-                module = went != target and chat_mirrors.store_of(went, config)
-                if module:
-                    name = module.SERVICE.capitalize()
-                    again += [f'{a.get("id")}: {name} kept your own chats store in {target.parent}; the exported '
-                              f'one is {went}. Connect {name} again to use it' for a in config.get('accounts') or ()
-                              if (target.parent / module.DB_NAME).resolve() in chat_mirrors.stores({'accounts': [a]})]
+                restored.append(str(_place(path, target, notes, placed=placed)))
     for path in sorted((unpacked / 'connectors').rglob('*')) if (unpacked / 'connectors').is_dir() else []:
         if path.is_file():
             target = APP / path.relative_to(unpacked / 'connectors')
@@ -1214,6 +1289,6 @@ def _publish(unpacked, manifest, config, config_path, data, hosted_here, workspa
             else:
                 restored.append(str(_place(path, target, notes, placed=placed)))
     held = {**held, **{k: held.get(k, 0) + v for k, v in _hold(config, manifest, data, now).items()}}
-    return {'restored': restored, 'reconnect': (manifest.get('reconnect') or []) + again, 'notes': notes,
+    return {'restored': restored, 'reconnect': manifest.get('reconnect') or [], 'notes': notes,
             'telegram': manifest.get('telegram'), 'held': held, 'parts': manifest.get('parts') or {},
             'not_exported': manifest.get('not_exported') or []}

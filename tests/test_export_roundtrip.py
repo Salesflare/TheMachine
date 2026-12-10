@@ -194,7 +194,9 @@ class RoundTrip(unittest.TestCase):
         self.assertNotIn('data/owner-token', names)
         self.assertNotIn('data/message-content.key', names)
         plain = self.tmp / 'peek.tar.gz'
-        moving._openssl(['-in', str(self.archive), '-out', str(plain)], PASSPHRASE, decrypt=True)
+        proc, stream, _ = moving._decrypted(self.archive, PASSPHRASE)  # the archive as openssl decrypts it
+        plain.write_bytes(stream.read())
+        moving._done(proc, stream)
         with tarfile.open(plain, 'r:gz') as archive:
             agent = archive.extractfile('openclaw/agents/main/agent/openclaw-agent.sqlite').read()
         plain.unlink()
@@ -309,7 +311,9 @@ class RoundTrip(unittest.TestCase):
     def test_a_damaged_export_imports_nothing(self):
         damaged = self.tmp / 'damaged.tar.gz'
         plain = self.tmp / 'plain.tar.gz'
-        moving._openssl(['-in', str(self.archive), '-out', str(plain)], PASSPHRASE, decrypt=True)
+        proc, stream, _ = moving._decrypted(self.archive, PASSPHRASE)  # the archive as openssl decrypts it
+        plain.write_bytes(stream.read())
+        moving._done(proc, stream)
         with tarfile.open(plain, 'r:gz') as source, tarfile.open(damaged, 'w:gz') as target:
             for member in source.getmembers():
                 data = source.extractfile(member).read() if member.isfile() else None

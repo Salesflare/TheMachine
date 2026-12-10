@@ -112,6 +112,56 @@ class Mirrors(Machine):
         self.assertFalse((new / 'data/config.json').exists())
         self.assertFalse((new / 'workspace').exists())
 
+    def test_an_import_keeps_no_move_key_on_the_disk_while_it_unpacks(self):
+        archive, seen = self.export_with_keys(), {}
+        settle = chat_mirrors.settle_tree
+
+        def look(tree, found, destination):  # the moment the move's keys are in use: what is on the disk then
+            keys = [k.encode() for folder in found.values() for k in folder.values()]
+            files = [p for p in Path(tree).parent.rglob('*') if p.is_file()]
+            seen['keys'] = len(keys)
+            seen['on disk'] = [p.name for p in files if any(k in p.read_bytes() for k in keys)]
+            seen['names'] = {p.name for p in files} & {'manifest.json', moving.DECRYPTED_NAME, 'export.tar.gz'}
+            return settle(tree, found, destination)
+        with mock.patch.object(chat_mirrors, 'settle_tree', look):
+            self.import_(archive)
+        self.assertEqual(seen, {'keys': 2, 'on disk': [], 'names': set()})
+
+    def test_an_import_onto_a_signal_store_already_in_the_workspace_stops_and_changes_nothing(self):
+        archive, new = self.export_with_keys(), self.tmp / 'new'
+        mine = new / 'workspace/signal'
+        with contextlib.closing(ss.connect(mine)) as db, db:
+            db.execute("INSERT INTO signal_chats(id,kind,name,updated_at) VALUES('c9','person','Max Rowe',?)", (AT,))
+        before = sorted(p.name for p in mine.iterdir())
+        with self.assertRaisesRegex(moving.MoveError, 'already has its own Signal chats store'):
+            self.import_(archive)
+        self.assertEqual(sorted(p.name for p in mine.iterdir()), before)
+        self.assertFalse((new / 'data/config.json').exists())
+        self.assertFalse((new / 'data/message-content.key').exists())  # stopped before it made a key too
+
+    def test_a_take_back_whose_copy_fails_leaves_the_folder_and_its_copy_as_they_are(self):
+        data, before = self.tmp / 'live', self.tmp / 'before'
+        for folder, text in ((data, 'half imported\n'), (before, 'mine\n')):
+            folder.mkdir()
+            (folder / 'notes.md').write_text(text)
+        with mock.patch.object(moving.shutil, 'copytree', side_effect=OSError('disk full')), self.assertRaises(OSError):
+            moving.take_back(data, before, {})
+        self.assertEqual(((data / 'notes.md').read_text(), (before / 'notes.md').read_text()), ('half imported\n', 'mine\n'))
+        moving.take_back(data, before, {})
+        self.assertEqual(sorted(p.name for p in self.tmp.iterdir() if p.name.startswith(('live', '.live'))), ['live'])
+        self.assertEqual((data / 'notes.md').read_text(), 'mine\n')
+
+    def test_an_import_that_cannot_take_back_keeps_what_was_there_before(self):
+        archive, new = self.export_with_keys(), self.tmp / 'new'
+        (new / 'data').mkdir(parents=True)
+        (new / 'data/notes.md').write_text('mine\n')
+        with mock.patch.object(moving, '_place', side_effect=OSError('disk full')), \
+                mock.patch.object(moving, 'take_back', side_effect=OSError('disk gone')), \
+                self.assertRaisesRegex(moving.MoveError, 'What was there before is kept in (.+): put it back') as stopped:
+            self.import_(archive)
+        kept = Path(re.search('kept in (.+): put it back', str(stopped.exception)).group(1))
+        self.assertEqual((kept / 'before/notes.md').read_text(), 'mine\n')
+
     def test_a_staged_upload_keeps_no_move_key_on_the_disk(self):
         archive, new, keys = self.export_with_keys(), self.tmp / 'new', []
         settle = chat_mirrors.settle_tree
