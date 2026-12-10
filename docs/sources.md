@@ -476,6 +476,14 @@ Story moves between workflow states (`shortcut.move`), with their owners and dea
 - A sign-in reads only (scope `read`). A pasted token has full account access (there is no read-only token); this connector only reads with it: GET-only story search and story history, and it checks that the token belongs to the chosen workspace.
 - It starts with the last seven days, searches with a one-day overlap and commits its paging checkpoints. The story's current context may be newer than a single move.
 
+### Shop
+
+Reorder to-dos can hand off to checkout at Shopify stores without connecting an account. On the owner's tap, the Machine sends the public product URL or the item title and store to Shop MCP. It creates a cart only after checking the merchant, product, options and price. Checkout links are returned to the owner and never stored.
+
+The [local Shop prototype](configuration.md#local-shop-prototype) adds a personal connection under **Connections → Other**. **Sign in with Shop** opens a Shop device code. The verified account email names the connection. The access token stays in a private credential file. Reconnect when it expires, and revoke access in Shop if needed.
+
+**Run now** on the Reorders routine imports up to 30 recent Shop orders as personal evidence and matches them with mail receipts. The routine doesn't read Shop in the background. When available, a personal checkout uses the saved delivery address; the owner chooses and approves payment on the checkout page. The Machine never pays or stores card data.
+
 ### Notion
 
 Pages, comments, mentions, assigned database items and heads-ups from a Notion workspace (`connectors/notion.py`): `notion.comment` and `notion.mention` (a comment on the owner's page, a reply in a discussion they're in, or one that @mentions them), `notion.task` (a database item whose people property names the owner, with its due date and status), `notion.page` (a page with its text, see below) and `notion.edit` (someone else changed a page the owner left an open comment on: a quiet heads-up, `notion_heads_up.py`, never a buzz). The first sync goes back seven days; later ones search pages by last edit with a two-hour overlap.

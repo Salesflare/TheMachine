@@ -151,6 +151,12 @@
 | `todo_consent` | unset | A hosted Machine: set by the control plane when **+ Add** can offer Microsoft To Do |
 | `accounts` | `[]` | Sources, below |
 
+### Local Shop prototype
+
+`"shop_signin": true` enables the optional Shop connection on a self-hosted Machine. It defaults to `false` and is not offered on hosted Machines. Restart after changing it. The public Shop CLI client is for personal testing only. Set `shop_client_id` to use a different device-flow client enabled for `personal_agent` when one is available.
+
+This setting does not affect checkout without sign-in. See [Shop](sources.md#shop).
+
 ## Accounts
 
 Every account has `id`, `service`, `transport` and `boundary` (`work:<Company>` or `personal:<name>`), plus optional `boundary_by` (`owner`: you marked it Work or Personal yourself, in the dashboard or on the setup page; leaving a Work Fleet follows it, see [Fleet](fleet.md#leaving-a-work-fleet-with-your-machine)), `scope` (`work`/`personal`, overrides the label the boundary implies), `poll_seconds` and `exclude` (noise rules, below). `config.example.json` has one complete example per built-in source; each plugin in `connectors/` (GitHub, Stripe, X, LinkedIn, RSS) shows its own at the top of its file.

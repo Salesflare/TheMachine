@@ -61,6 +61,9 @@ ENTRIES = [
     {'id': 'conversation-newest', 'date': '2026-12-10', 'weight': 1, 'title': 'Conversations stay at the newest message',
      'text': 'Chats stay at the bottom as photos load. If you scroll up, select New messages to jump back when a message arrives.',
      'art': 'chats'},
+    {'id': 'reorder-checkout', 'date': '2026-12-10', 'weight': 2, 'title': 'Reorder right from your to-do',
+     'text': 'When Reorders finds the same item, Do it opens the store’s checkout with your usual quantity. Review and pay there.',
+     'action': {'label': 'Open Routines', 'run': 'go-routines'}, 'art': 'new'},
     {'id': 'browse-in-your-chrome', 'date': '2026-12-09', 'weight': 3, 'title': 'Your Machine browses in your Chrome',
      'text': 'With The Machine for Chrome, your Machine can do a task on a site where you are signed in, in its own tabs. '
              'Stop ends it at once.',

@@ -86,7 +86,7 @@ The full list, computed from the code: `python3 tests/test_architecture.py --own
     to-do per run with what passed; a login, robot check or block is a to-do with Open, never solved here.
   - `reorder_app.py` (`ReorderTemplate`): Reorders, every morning: plain code lists Shopify stores' order mail not read
     yet (`reorder.py`), one small model call only when there is any, then a quiet to-do per item nearly due again.
-    Its link opens the store (`reorder.way`, where a later Shop checkout plugs in); Do it is refused.
+    Its link opens the store. Do it checks the exact item in Shop MCP (`reorder_checkout.py`) and opens the store's checkout for the owner to review and pay. The local Shop connection (`connectors/shop.py`) can also supply order evidence on Run now.
 - **App methods of a domain** (workers, reads, what its actions call): in its mixin when it has one. A mixin imports
   what it needs like any module, never `assistant`, and only `machine/main.py` imports it (`assistant.py` re-exports it). The mixins today:
   - `support_app.py` (`SupportApp`): Help and Report a bug.

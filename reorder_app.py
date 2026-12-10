@@ -8,8 +8,8 @@ mail is kept as purchases. Then plain code finds the items due again (reorder.du
 it waits in the list and the morning summary, no buzz. An item ordered again closes its open to-do by itself. A test
 run only lists what is due.
 
-Each to-do is Work or Personal by what the order was for (the model's area). Its link opens the store (reorder.way):
-nothing is bought here, so Do it is refused (todo_kinds.py) until a Shop connection can check out."""
+Each to-do is Work or Personal by what the order was for (the model's area). Do it hands the owner to the store to
+review and pay. The local Shop prototype can also read their orders when they press Run now."""
 import datetime as dt
 import logging
 
@@ -20,17 +20,23 @@ import reorder
 import routine_templates
 import routines
 import todo_areas
+from connectors import shop
+from machine import todo_states
+from machine.owner_error import OwnerError
+from machine.sources.connectors import CONNECTOR_HELPERS
 from machine.store import outcomes
 from models import background_model
 import timeutil
 
 LOG = logging.getLogger('personal-assistant')
 REORDER_TIMEOUT = 120  # seconds the model call may take
+SHOP_ORDER_PAGES = 3
 
 
 class ReorderTemplate(routine_templates.Template):
     KEYS = ('reorder',)
     KIND = 'reorder'
+    ACTIONS = {'reorder_checkout': 'checkout_action'}
 
     def run(self, run, key):
         """A Reorders run (routine_template_run): always done here, never an agent turn (True). No order mail to read:
@@ -38,15 +44,62 @@ class ReorderTemplate(routine_templates.Template):
         if run['id'] in self.app.__dict__.get('_routine_steps', ()):
             return True  # its pass is running
         found = self.reorder_found()
+        account = self.shop_account() if str(run['period']).startswith('now:') else None
         if not found:
-            self.reorder_finish(run)
+            if account:
+                self.routine_spawn(lambda _: self.reorder_finish(run, account), run['id'])
+            else:
+                self.reorder_finish(run)
             return True
         now_run = str(run['period']).startswith(('now:', 'test:'))  # the owner pressed it: only the usage limit holds it
         if self.background_pause(owner=now_run, job='routine') or not (now_run or self.background_spaced()):
             return True  # a next step
         self.background_started()
-        self.routine_spawn(lambda _: self.reorder_pass(run, found), run['id'])
+        self.routine_spawn(lambda _: self.reorder_pass(run, found, account), run['id'])
         return True
+
+    def shop_account(self):
+        if not shop.enabled(self.config):
+            return None
+        found = [a for a in self.config.get('accounts', []) if a.get('service') == 'shop' and not a.get('shared')
+                 and todo_areas.area_of_account(a) == todo_areas.PERSONAL]
+        return found[0] if len(found) == 1 else None
+
+    def checkout_action(self, name, args, owner_dashboard):
+        if not owner_dashboard:
+            raise OwnerError('Open it at the store from the to-do.')
+        sid = args.get('suggestion_id')
+        if not isinstance(sid, str):
+            raise ValueError('Invalid to-do')
+        with self.store.connect() as db:
+            row = db.execute('SELECT status,area FROM suggestions WHERE id=?', (sid,)).fetchone()
+            shown = reorder.saved(db, sid)
+        if not shown or not row or row['status'] not in todo_states.OPEN_NOT_SNOOZED:
+            raise OwnerError('That to-do is no longer open')
+        account = self.shop_account() if row['area'] == todo_areas.PERSONAL else None
+        grant = shop.read_grant(self.config, account, CONNECTOR_HELPERS) if account else None
+        return reorder.way(shown, shop.Client(grant))
+
+    def shop_orders(self, account, today):
+        grant = shop.read_grant(self.config, account, CONNECTOR_HELPERS)
+        if not grant:
+            return
+        aid = account['id']
+        client, events, page = shop.Client(grant), [], {'limit': 10}
+        dates = {'from': (today - dt.timedelta(days=reorder.LOOK_DAYS)).isoformat(), 'to': today.isoformat()}
+        try:
+            for _ in range(SHOP_ORDER_PAGES):
+                found = client.call('search_orders', {'orders': {'filters': {'status': 'all', 'date': dates}, 'pagination': page}})
+                events.extend(e for order in shop.rows(found.get('orders')) if (e := reorder.shop_order(aid, order, today)))
+                pagination = shop.obj(found.get('pagination'))
+                if not pagination.get('has_next_page') or not pagination.get('cursor'):
+                    break
+                page = {'limit': 10, 'cursor': pagination['cursor']}
+        except shop.ShopError:
+            pass  # keep the pages read so far, and still run over mail
+        if events:
+            self.store.commit_page(aid, None, events, record_sync=False, history=True,
+                                   after=lambda db, rules, left: reorder.record_shop(db, aid, events))
 
     def reorder_found(self):
         accounts = [a['id'] for a in self.cleanup_accounts()]
@@ -64,7 +117,7 @@ class ReorderTemplate(routine_templates.Template):
         except help_chat.Unavailable:
             return None
 
-    def reorder_pass(self, run, found):
+    def reorder_pass(self, run, found, account=None):
         """The one model call over the new order mail; what holds up is kept, then the run ends as reorder_finish. A
         reply that isn't one: didn't work, and the next run reads the same mail again."""
         areas = {}
@@ -82,11 +135,13 @@ class ReorderTemplate(routine_templates.Template):
             with self.store.connect() as db:
                 db.execute('BEGIN IMMEDIATE')
                 reorder.record(db, found, reorder.confirmed(found, answer), self.routines_stamp())
-        self.reorder_finish(run)
+        self.reorder_finish(run, account)
 
-    def reorder_finish(self, run):
+    def reorder_finish(self, run, account=None):
         """Plain code: close what was ordered again, make a to-do per item due, and the run's result."""
         today, stamp, test = self.routines_now().date(), self.routines_stamp(), routines.is_test(run)
+        if account and not test:
+            self.shop_orders(account, today)
         with self.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             reorder.ensure(db)

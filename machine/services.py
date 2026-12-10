@@ -126,6 +126,7 @@ SERVICES = {
     'granola': {**_NO, 'name': 'Granola', 'short': 'Granola', 'unit': 'meetings', 'group': MEETINGS},
     'rss': {**_NO, 'name': 'RSS', 'short': 'Feed', 'unit': 'items'},
     'web_page': {**_NO, 'name': 'Web page', 'short': 'Web page', 'unit': 'updates'},
+    'shop': {**_NO, 'name': 'Shop', 'short': 'Shop', 'unit': 'orders', 'group': OTHER, 'no_scope': True},
     'browser': {**_NO, 'name': 'Browser history', 'label': 'Browser history', 'short': 'Browser history', 'unit': 'visits',
                 'transports': ('extension',)},
     'obsidian': {**_NO, 'name': 'Obsidian', 'label': 'Obsidian', 'short': 'Obsidian', 'unit': 'notes', 'group': DOCS,
@@ -167,7 +168,7 @@ SWITCHES = {
     'google_docs': ('Read comments and shares', 'Open docs, make edits you approve'),
     'notion': ('Read pages and comments','Open pages, make edits you approve'),
     'obsidian': ('Read notes', 'Edit notes you approve'), 'rss': ('Read the feed', None), 'web_page': ('Watch the page', None),
-    'browser': ('Read visits', None), 'gateway': ('Watch Machine health', None),
+    'browser': ('Read visits', None), 'gateway': ('Watch Machine health', None), 'shop': ('Read Shop orders', None),
 }
 for _key, (_reads, _does) in SWITCHES.items():
     SERVICES[_key]['reads'], SERVICES[_key]['does'] = _reads, _does
@@ -204,5 +205,5 @@ def android_apps():
 
 
 def page():
-    """The rows as the page carries them: {service: {field: value}} with PAGE_FIELDS only."""
-    return {key: {name: row[name] for name in PAGE_FIELDS} for key, row in SERVICES.items()}
+    """The rows as the page carries them, with only populated PAGE_FIELDS."""
+    return {key: {name: row[name] for name in PAGE_FIELDS if row[name]} for key, row in SERVICES.items()}

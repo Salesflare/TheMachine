@@ -30,6 +30,8 @@ Plurals: Chinese, Japanese and Korean have one form (a plural entry is `{"other"
 
 ## The Machine is "she" (and "he" in Dutch)
 
+Keep the Shop and Shop Pay brand names in English in every language.
+
 One grammatical gender for The Machine, and for an owner's Machine, in each language: the one its word for "machine"
 has, so pronouns, articles and agreement never switch within a page. The name itself stays The Machine. Calling
 it an assistant follows the same gender (the last part of each rule), and so does The Machine speaking for itself

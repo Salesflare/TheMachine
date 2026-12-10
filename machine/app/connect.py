@@ -230,6 +230,8 @@ class ConnectApp:
             account = next((a for a in self.config['accounts'] if a['id'] == args.get('account')), None)
             if not account:
                 raise OwnerError('That account is not connected here')
+            if account.get('service') == 'shop':
+                raise OwnerError('Shop orders stay personal')
             if reconnect_help(account, None).get('shared_by'):
                 raise OwnerError('Shared by ' + reconnect_help(account, None)['shared_by'] + ': only its admins can change it')
             if not getattr(self, 'config_path', None):

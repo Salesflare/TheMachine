@@ -10,6 +10,7 @@
   "port": 8787,
   "database": "~/.local/share/personal-assistant/events.sqlite",
   "message_protection": true,
+  "shop_signin": false,
   "credentials": {
     "api-token": "~/.local/share/personal-assistant/api-token",
     "owner-token": "~/.local/share/personal-assistant/owner-token",

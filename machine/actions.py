@@ -510,6 +510,7 @@ ROUTINE_ACTIONS = {
     'routine_accept',
     'routine_change_keep',
     'routine_change_save',
+    'reorder_checkout',
     'routine_cleanup',
     'routine_edit',
     'routine_new',

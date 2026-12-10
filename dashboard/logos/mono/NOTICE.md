@@ -10,6 +10,7 @@ the rest of The Machine; each keeps the terms listed below.
 
 `ms_todo.svg` is the one-color version of the check mark drawn for The Machine.
 `handoff.svg` is The Machine's hand-off icon.
+`shop.svg` is a bag outline drawn for The Machine's Shop connection.
 
 ## Simple Icons (CC0 1.0)
 

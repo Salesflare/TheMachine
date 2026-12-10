@@ -36,6 +36,7 @@ import message_seal
 import portable
 import service
 import signal_setup, wacli_release, whatsapp_setup  # noqa: E401 - Signal's and WhatsApp's setup steps
+from connectors import shop
 from machine import openclaw_cli
 from machine import services as service_registry
 from machine.owner_error import OwnerError
@@ -322,6 +323,8 @@ def catalog(config):
             continue  # a hosted Machine: Google Meet and Google Tasks wait until its control plane has their own sign-in
         if service in ('teams', 'ms_todo') and not teams_setup.offered(config, service):
             continue
+        if service == 'shop' and not shop.enabled(config):
+            continue
         setup = setup_of(service) or {}
         found.append({'name': name, 'service': service, 'label': label(service), 'group': groups.group_of(service, setup.get('group')), 'note': setup.get('note'), 'what': setup.get('what'),
                       'connected': have.get(service, 0), 'broker': service in brokered or bool(setup.get('broker')),
@@ -348,7 +351,7 @@ WEB_NOTES = {
     'notion': 'Replies, new pages and edits wait for your OK.',
     'linear': 'Comments and changes wait for your OK.',
     'todoist': 'Shared projects stay out. Your to-dos go to Todoist too, and Done syncs both ways.'}  # Get your token (SETUP token_url) opens the page
-WEB_LEARN = {'telegram': 'telegram-chats', 'signal': 'signal-chats', 'imap': 'imap', **calendar_setup.LEARN}  # its help article, behind Learn more: how it reads, and that it isn't the to-dos bot
+WEB_LEARN = {'telegram': 'telegram-chats', 'signal': 'signal-chats', 'imap': 'imap', **calendar_setup.LEARN}
 WEB_SECRETS = {'slack': 'Maton API key', 'salesflare': 'Salesflare API key', 'imap': 'Password', **calendar_setup.SECRETS}
 WEB_ASKS = {'whatsapp': [['phone', 'Your WhatsApp phone number, with its country code (+32 470 12 34 56)']], 'gmail': [['email', 'Google account']], 'calendar': [['email', 'Google account']], 'imap': [['email', 'Email address']], **calendar_setup.ASKS}
 TERMINAL_NOTE = re.compile(r'\b(?:openclaw|gh auth|assistant connect|wacli)\b|config\.json')  # setup-file notes stay in the terminal
@@ -372,7 +375,7 @@ def web_form(config, service):
     scope = service not in NO_SCOPE and setup.get('boundary') != 'workspace'
     works = [b.split(':', 1)[1] for b in boundaries(config, service) if b.startswith('work:')]
     company = works[0] if works else next((company_of(a.get('email')) for a in config.get('accounts', []) if company_of(a.get('email'))), '')
-    return {'ask': ask, 'secret': secret, 'learn': WEB_LEARN.get(service), 'note': None if TERMINAL_NOTE.search(note) else note or None,
+    return {'ask': ask, 'secret': secret, 'learn': WEB_LEARN.get(service) or setup.get('learn'), 'button': setup.get('button'), 'note': None if TERMINAL_NOTE.search(note) else note or None,
             'token_url': setup.get('token_url') if str(setup.get('token_url') or '').startswith('https://') else None, 'scope': scope, 'personal': service in ('whatsapp', 'telegram', 'signal'), 'browser': setup.get('browser'), 'company': company if scope else '',
             'auto': scope and service in ADDRESS_SCOPE, 'advanced': imap_setup.FIELDS if service == 'imap' else calendar_setup.FIELDS.get(service)}
 
@@ -936,7 +939,8 @@ def same_signin(config, account):
     email = str(account.get('email') or account.get('handle') or '').strip().lower()
     if '@' not in email:
         return [account]
-    return [a for a in config.get('accounts', []) if a is account or str(a.get('email') or a.get('handle') or '').strip().lower() == email]
+    return [a for a in config.get('accounts', []) if a is account or (a.get('service') != 'shop' and account.get('service') != 'shop'
+            and str(a.get('email') or a.get('handle') or '').strip().lower() == email)]
 
 
 def set_boundary(config_path, account_id, boundary):
@@ -1036,7 +1040,9 @@ def new_account(config, service, account_id=None, ui=None):
     account = expand(json.loads(json.dumps(account)), home())
     account.pop('exclude', None)  # example noise rules are not yours
     options = boundaries(config, service)
-    if service in ('android', 'whatsapp', 'telegram', 'signal', 'gateway') and not same:
+    if service == 'shop':
+        account['boundary'] = 'personal:me'
+    elif service in ('android', 'whatsapp', 'telegram', 'signal', 'gateway') and not same:
         # the example's Personal (personal:me), unless the owner picked Work or Personal for it (the setup page asks
         # for WhatsApp): then their pick, marked as theirs, so it never shows as guessed
         if service in ('whatsapp', 'telegram', 'signal') and getattr(ui, 'marks', False):
@@ -2121,7 +2127,7 @@ def step_microsoft(config, account, ui):
 STEPS = {'gmail': step_google, 'calendar': step_google, 'outlook': step_microsoft, 'outlook_calendar': step_microsoft, 'imap': lambda *step: imap_setup.step(*step), **{s: lambda *step: calendar_setup.step(*step) for s in calendar_setup.SERVICES}, 'slack': step_slack, 'salesflare': step_salesflare,
          'whatsapp': step_whatsapp, 'telegram': step_telegram, 'signal': signal_setup.step_signal, 'android': step_android, 'gateway': step_gateway,
          # Browser history connects from the dashboard; its module loads only then (its imports build a time zone)
-         'browser': lambda *step: importlib.import_module('machine.sources.browser_history').step(*step)}
+         'browser': lambda *step: importlib.import_module('machine.sources.browser_history').step(*step), 'shop': shop.step}
 
 
 def sources():
@@ -2188,6 +2194,8 @@ def connect(config_path, name, ui, account_id=None, restart=True):
     the service and show the first sync. Returns the account. Raises SetupError with a fix."""
     config = load(config_path)
     service = SERVICES.get(name, name)
+    if service == 'shop' and not shop.enabled(config):
+        raise SetupError('Shop sign-in is off on this Machine')
     if service == 'obsidian':  # its own ways in (desktop app, a folder here, Obsidian Sync); loaded only now (a time zone)
         return importlib.import_module('machine.sources.obsidian_local').connect(config_path, ui, account_id, restart)
     if service not in LABELS and not setup_of(service):
@@ -2226,7 +2234,7 @@ def connect(config_path, name, ui, account_id=None, restart=True):
         raise
     if error and error.startswith(BUSY):
         ui.say(f'  ! not read yet: {hint(error) or error}. Saved; the first sync reads it.')
-    if not existing and getattr(ui, 'guess', False) and account.get('email') and service not in BOTH:  # a task app: Work and Personal alike
+    if not existing and getattr(ui, 'guess', False) and account.get('email') and service not in (*BOTH, 'shop'):
         boundary, by = guess_boundary(config, account['email'], account, getattr(ui, 'team_domains', ()), account.get('tenant_id'))
         if boundary:
             account['boundary'], account['boundary_by'] = boundary, by
