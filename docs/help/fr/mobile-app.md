@@ -74,7 +74,7 @@ Sans connexion, l’enregistrement reste sur le téléphone et est envoyé dès 
 
 ## Montre Wear OS
 
-L’application Android inclut une application complémentaire pour Wear OS 4 et les versions ultérieures, sans connexion distincte : [Parler en direct](talk-live.md#on-your-watch) depuis votre poignet, une complication, une tuile et une liste de vos tâches (**Parler**, **Marquer comme fait** et **Mettre en attente**), ainsi que l’enregistrement de notes de réunion. Consultez [Application Wear OS pour montre](wear-os.md).
+L’application Android inclut une application complémentaire pour Wear OS 4 et les versions ultérieures, sans connexion distincte : [Parler en direct](talk-live.md#on-your-watch) depuis votre poignet, une complication, une tuile et une liste de vos tâches (**Parler**, **Marquer comme fait** et **Mettre en attente**), ainsi que l’enregistrement de notes de réunion. Consultez [Application pour montre Wear OS](wear-os.md).
 
 ## Partager vers The Machine
 
