@@ -42,7 +42,7 @@ const state={suggestions:[],promises:[],suggestion_counts:{},decisions:[],analys
  review_health:{},review_runs:[],review_live:{runs:[]},connectors:[],check:{},fleet:{on:false,fleets:[]},
  locale:{locale:'en-US',region:'US',language:'en',language_set:true,clock:'24',hour12:false,auto_hour12:false,date_locale:'en-US',languages:{en:'English'},saveable:true}};
 const dashboard=await dashboardPage(),shots=process.env.REPLY_CHANNELS_SHOTS;
-let actions=[],posted=[],sends=[],uploads=[],removed=[],refuse=false,noReply=false,fwdGate=null,fwdFail=false,fwdClip=false;  // fwd*: Forward's lookup held, failing, cut  // noReply: as a message that can't be answered
+let actions=[],posted=[],sends=[],uploads=[],removed=[],refuse=false,noReply=false,fwdGate=null,fwdFail=false,fwdClip=false,infoFail=false;  // infoFail: Conversation info's load fails;  // fwd*: Forward's lookup held, failing, cut  // noReply: as a message that can't be answered
 const body=req=>new Promise(ok=>{let s='';req.on('data',c=>s+=c);req.on('end',()=>{try{ok(JSON.parse(s))}catch{ok({})}})});
 const server=createServer(async(req,res)=>{const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
@@ -58,6 +58,7 @@ const server=createServer(async(req,res)=>{const url=new URL(req.url,'http://fix
   if(b.action==='chat_upload'){uploads.push(b.args);res.end(JSON.stringify({id:'cf_'+String(uploads.length).padStart(20,'0'),name:b.args.name,type:/\.png$/.test(b.args.name)?'image/png':'application/pdf',size:99}));return}
   if(b.action==='chat_file_remove'){removed.push(b.args);res.end('{"removed":true}');return}
   // Conversation info (message_info): one made-up person
+  if(b.action==='message_info'&&infoFail){res.statusCode=500;res.end('{"error":"Held in this test"}');return}
   if(b.action==='message_info'){res.end(JSON.stringify({people:[{id:'p:robin',name:'Robin Vale',role:'Friend'}]}));return}
   if(b.action==='message_reply'&&b.args?.forward){await fwdGate;if(fwdFail){res.statusCode=400;res.end('{"error":"Couldn’t read the email"}');return}
    res.end(JSON.stringify({...data.reply[b.args.event],files:[{id:'p1',name:'Pilot plan.pdf',size:48213}],clipped:fwdClip,
@@ -352,6 +353,10 @@ try{
    assert.ok(await page.evaluate(()=>{const b=document.querySelector('#conv-info .ci-row').getBoundingClientRect();return document.elementFromPoint(b.left+8,b.top+8)?.closest('#conv-info')&&!document.querySelector('#conv-info').classList.contains('ci-pane')}),`${c}: the info on top`);
    assert.deepEqual([await ci.locator('.ci-row b').allInnerTexts(),actions],[['Robin Vale'],['message_info']],`${c}: the viewer's message's info`);
    await shot(`viewer-info-${c}`);await page.keyboard.press('Escape');await page.waitForFunction(()=>!document.querySelector('#conv-info').open&&document.querySelector('#email-dialog').open);
+   // A load that fails says so in the info and never stays busy (a CI run once waited 30 s on a busy one).
+   if(c==='whatsapp'){infoFail=true;await viewer.locator('.reply-kebab').click();await viewer.locator('.reply-menu [role=menuitem]').first().click();await ci.waitFor();
+    assert.equal(await ci.innerText(),'Couldn’t load this page.','a failed info load says so');infoFail=false;
+    await page.keyboard.press('Escape');await page.waitForFunction(()=>!document.querySelector('#conv-info').open&&document.querySelector('#email-dialog').open)}
    await shut('#email-dialog');
    await page.waitForFunction(()=>!document.querySelector('#email-dialog .reply-kebab'))}  // its close has run: the next one's ⋮ is its own
   noReply=false;await page.evaluate(()=>originals.clear());

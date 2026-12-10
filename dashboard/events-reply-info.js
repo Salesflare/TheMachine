@@ -23,5 +23,7 @@ async function convInfo(s,v){let d=$('#conv-info');
  const c=(v||$('#send-dialog')).closest('#conversations'),side=c&&!PHONE.matches;
  setHTML(d,html`<div class="snooze-heading"><h2>${t('Conversation info')}</h2><button type="button" data-ci-close aria-label="${t('Close')}">×</button></div><div class="ci-body" aria-busy="true"></div>`);
  if(d.open)d.close();d.classList.toggle('ci-pane',side);c?.classList.toggle('ci-side',side);side?d.show():d.showModal();
- const [x]=await Promise.all([sharePost('message_info',{event:s.event}).catch(e=>(errCaught(e),{})),lazyPart('ciview')]),body=d.querySelector('.ci-body');
- ciFill(body,s,x,v);body.ariaBusy=false}
+ // The body never stays busy: a load or draw that throws says so in the pane, not a blank that waits forever.
+ const body=d.querySelector('.ci-body');
+ try{const [x]=await Promise.all([sharePost('message_info',{event:s.event}),lazyPart('ciview')]);ciFill(body,s,x,v)}
+ catch(e){errCaught(e);setHTML(body,html`<p class="ci-row muted">${t('Couldn’t load this page.')}</p>`)}finally{body.ariaBusy=false}}
