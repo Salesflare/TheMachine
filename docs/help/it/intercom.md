@@ -1,51 +1,51 @@
 ---
 title: Intercom
 area: connections
-summary: Conversazioni con i clienti nel tuo workspace Intercom. Risponde solo dopo che invii il messaggio, a tuo nome.
+summary: Le conversazioni con i clienti nel tuo spazio di lavoro Intercom. Risponde come te solo dopo che invii il messaggio.
 covers: connector:intercom
 code: connectors/intercom.py, onboarding.py
 site: Sign in with Intercom, More sources, Remove
-translated: 1d52ea0388eb30f0
+translated: 964a0a9b33dd3561
 ---
 ## Cosa legge
 
-Legge le conversazioni con i clienti nel tuo workspace Intercom: quelle degli ultimi 7 giorni quando colleghi l’account, poi le nuove man mano che arrivano. Legge anche a quale workspace e collega appartiene l’accesso e, se la conversazione è stata avviata dal tuo team, a quale cliente è stata inviata, così può mostrarne il nome.
+Le conversazioni con i clienti nel tuo spazio di lavoro Intercom: quelle degli ultimi 7 giorni al momento della connessione, poi le nuove man mano che arrivano. Legge anche a quale spazio di lavoro e collega appartiene l’accesso e, per le conversazioni avviate dal tuo team, a quale cliente sono state inviate, così può mostrarne il nome.
 
 ## Cosa può fare
 
-Se colleghi il tuo Intercom con **Accedi con Intercom**, può rispondere a tuo nome in una conversazione, ma solo dopo che premi **Invia** su quel testo specifico. Non assegna, chiude o etichetta le conversazioni e non aggiunge note. Un Intercom condiviso con te tramite la tua Fleet può solo leggere.
+Se colleghi il tuo account con **Accedi con Intercom**, può rispondere a una conversazione come te, ma solo dopo che premi **Invia** su quel preciso testo. Non assegna, chiude o tagga le conversazioni e non scrive note. Un Intercom condiviso con te tramite la tua Fleet può solo leggere.
 
 ## Attività da Intercom
 
-Un’attività da Intercom mostra il cliente e **Leggi il messaggio** apre la conversazione, con un link per visualizzarla in Intercom. Ogni messaggio è indicato con il nome di chi l’ha scritto: da una parte il cliente, dall’altra il tuo team e il suo bot. Vale anche quando la conversazione è stata avviata da un collega o da una campagna. La risposta viene inviata in quella conversazione, a meno che tu non chieda di inviarla via email.
+Un’attività di Intercom mostra il cliente. **Leggi il messaggio** apre la conversazione, con **Apri in Intercom** nel menu **⋮**. Ogni messaggio è mostrato sotto il nome di chi l’ha scritto: da una parte il cliente, dall’altra il tuo team e il suo bot. Vale anche quando la conversazione è stata avviata da un collega o da una campagna. La risposta viene inviata in quella conversazione, a meno che tu non chieda di inviarla via email.
 
-Solo le conversazioni assegnate a te o ancora non assegnate diventano attività. Quando un collega ne prende una in Intercom, la relativa attività si chiude da sola e puoi usare **Annulla**. In un Intercom condiviso con te, le tue conversazioni sono quelle assegnate al collega con cui scrivi.
+Solo le conversazioni assegnate a te, o non ancora assegnate, diventano attività. Quando un collega se ne occupa in Intercom, l’attività si chiude da sola e puoi usare **Annulla**. In un Intercom condiviso con te, le tue conversazioni sono quelle assegnate al collega con cui scrivi.
 
-Un’attività da Intercom si chiude automaticamente anche quando qualcuno del team chiude la conversazione in Intercom o risponde al cliente, se il cliente non ha scritto di nuovo e l’attività chiedeva solo una risposta. Vale anche se hai risposto appena prima che arrivasse l’attività, prima che The Machine leggesse la tua risposta. Una nota, un posticipo o una risposta del bot non contano.
+Un’attività di Intercom si chiude da sola anche quando qualcuno del team chiude la conversazione in Intercom, oppure risponde e il cliente non ha scritto altro, se l’attività richiedeva solo una risposta. Vale anche se hai risposto appena prima che arrivasse l’attività, prima che The Machine leggesse la tua risposta. Una nota, un posticipo o una risposta del bot non contano.
 
-Quando la tua Machine non può rispondere in Intercom, perché è condiviso con te in sola lettura, le risposte non sono attive o non è collegata, la bozza viene preparata per l’invio via email. L’attività spiega il motivo e ti chiede **Inviare via email invece?** Per rispondere in Intercom, tocca **Collega il tuo Intercom** nell’attività e accedi. L’attività viene quindi riscritta come risposta in Intercom. Non viene inviato nulla prima che tu lo invii.
+Quando la tua Machine non può rispondere in Intercom (perché è condiviso in sola lettura, le risposte non sono abilitate o non è connesso), la bozza viene preparata per l’invio via email. L’attività spiega perché e ti chiede **Inviare via email invece?** Per rispondere in Intercom, tocca **Collega il tuo Intercom** nell’attività e accedi. L’attività viene quindi riscritta come risposta in Intercom. Non viene inviato nulla prima che tu lo invii.
 
-Il tuo Intercom personale e uno condiviso con te per lo stesso workspace non leggono entrambi: quello condiviso resta inattivo e le sue conversazioni passano al tuo, una sola volta ciascuna.
+La tua connessione Intercom e una condivisa con te per lo stesso spazio di lavoro non leggono entrambe: quella condivisa si ferma e le sue conversazioni passano alla tua, una sola volta ciascuna.
 
-## Collegare Intercom
+## Connetti Intercom
 
-1. Nella dashboard: **Connessioni**, **Clienti**, Intercom. Oppure, nella pagina di configurazione di una Machine ospitata, su app.themachine.computer/setup: **Altre fonti**, Intercom. Se usi il tuo computer, abbinalo prima al tuo account.
+1. Nella dashboard: **Connessioni**, **Clienti**, Intercom. Oppure, nella pagina di configurazione di una Machine ospitata, su app.themachine.computer/setup: **Altre fonti**, Intercom. Se usi il tuo computer, prima abbina la Machine al tuo account.
 2. Premi **Accedi con Intercom**.
-3. Autorizza The Machine (creata da Salesflare) in Intercom. Tornerai alla pagina da cui eri partito.
+3. Autorizza The Machine (creata da Salesflare) in Intercom. Tornerai alla pagina da cui hai iniziato.
 
-Se accedi a un altro workspace, aggiungi un secondo account Intercom.
+Se accedi a un altro spazio di lavoro, aggiungi un secondo account Intercom.
 
-Hai effettuato la connessione prima di dicembre 2026? Intercom potrebbe non consentire ancora a The Machine di leggere i contatti, quindi una conversazione avviata dal tuo team mostra «Mittente sconosciuto». In tal caso, un’attività te lo segnala e ti chiede di **Riconnetti** una volta. Vale anche se condividi la connessione con il tuo team. Dopo la riconnessione, anche le conversazioni già importate mostrano il nome del cliente, alcune alla volta.
+Hai effettuato la connessione prima di dicembre 2026? Intercom potrebbe non consentire ancora a The Machine di leggere i contatti, quindi una conversazione avviata dal tuo team mostra Mittente sconosciuto. In questo caso, un’attività te lo segnala e ti chiede di **Riconnetti** una volta, anche se condividi la connessione con il team. In seguito, anche le conversazioni già importate mostreranno il nome del cliente, alcune alla volta.
 
-Lo vedi ancora dopo la riconnessione? Non puoi autorizzare le app in quel workspace. Chiedi a un amministratore Intercom che può installare app di accedere al posto tuo.
+Il problema si presenta ancora dopo la riconnessione? Non puoi autorizzare app in quello spazio di lavoro. Chiedi a un amministratore Intercom che può installare app di accedere al posto tuo.
 
-Intercom viene sempre considerato lavoro e associato all’azienda indicata nel nome del suo workspace.
+Intercom viene sempre considerato lavoro, per l’azienda indicata nel nome del suo spazio di lavoro.
 
-## Rimuovere Intercom
+## Rimuovi Intercom
 
-- Nella dashboard: **Connessioni**, apri Intercom, **Dettagli**, poi **Disconnetti**. Intercom smette di leggere i dati. Quelli già importati restano.
-- Su una Machine ospitata, puoi anche premere **Rimuovi** accanto a Intercom nella pagina di configurazione.
+- Nella dashboard: **Connessioni**, apri Intercom, **Dettagli**, poi **Disconnetti**. Intercom smette di leggere le conversazioni. Quelle già importate rimangono.
+- Su una Machine ospitata puoi anche premere **Rimuovi** accanto a Intercom nella pagina di configurazione.
 
-## Disinstallare Intercom
+## Disinstalla l’app da Intercom
 
-In Intercom, apri **Impostazioni**, **App**, **App installate** e rimuovi The Machine.
+In Intercom, apri Impostazioni, App, App installate e rimuovi The Machine.
