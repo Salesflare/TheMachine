@@ -46,7 +46,9 @@ Click a message to read it. A chat you can answer opens as the chat itself, from
 
 A long email thread opens with the newest message at the top and shows its first and last messages. Click **earlier messages** between them for the rest.
 
-Tap anywhere at the top of a chat or an email, as in WhatsApp, for **Conversation info**: its to-dos first, then its people, organizations and projects. Each one opens its own page, and Back returns to the conversation. A sender's name in an email thread opens them too. People the Graph doesn't know yet show without a link.
+Tap the top of a chat or an email, as in WhatsApp, for **Conversation info**: who it's with, their number or address and the channel, **Profile** and **New to-do**. Below come its to-dos (**Show done** for finished ones), the photos, files and links its messages carry, its people, and every organization the Graph has for them, with their domains.
+
+Each one opens its own page, and Back returns to the conversation. A sender's name in an email thread opens them too. People the Graph doesn't know yet show without a link.
 
 A group, a channel or an email to several people shows the group at the top, not one member's photo. Its info lists everyone seen writing in it. Each message shows its sender's photo, or their initials.
 

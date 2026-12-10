@@ -3268,6 +3268,7 @@
  "Max thinking": "Max thinking",
  "May": "May",
  "Maybe yours": "Maybe yours",
+ "Media, links and files": "Media, links and files",
  "Medicines": "Medicines",
  "Medium thinking": "Medium thinking",
  "Meet notes": "Meet notes",
@@ -5612,6 +5613,7 @@
  "Security": "Security",
  "Security alert": "Security alert",
  "Security level": "Security level",
+ "See all": "See all",
  "See all results for “{}”": "See all results for “{}”",
  "See changes": "See changes",
  "See each look in Activity": "See each look in Activity",
@@ -5914,6 +5916,7 @@
  "Show as a person": "Show as a person",
  "Show changes": "Show changes",
  "Show done": "Show done",
+ "Show done ({})": "Show done ({})",
  "Show earlier": "Show earlier",
  "Show earlier days": "Show earlier days",
  "Show everything": "Show everything",
@@ -8899,6 +8902,7 @@
   "one": "{} change waits to send.",
   "other": "{} changes wait to send."
  },
+ "{} channel": "{} channel",
  "{} checked": "{} checked",
  "{} client threads": {
   "one": "{} client thread",
@@ -9062,6 +9066,7 @@
  "{} gets, without asking you: {}.": "{} gets, without asking you: {}.",
  "{} goes for good, with its moves. Its messages and people stay.": "{} goes for good, with its moves. Its messages and people stay.",
  "{} goes to": "{} goes to",
+ "{} group": "{} group",
  "{} guests": {
   "one": "{} guest",
   "other": "{} guests"
@@ -9206,6 +9211,10 @@
  "{} meetings: {} and {} more": {
   "one": "{} meeting: {} and {} more",
   "other": "{} meetings: {} and {} more"
+ },
+ "{} members": {
+  "one": "{} member",
+  "other": "{} members"
  },
  "{} message": "{} message",
  "{} message from {}": "{} message from {}",

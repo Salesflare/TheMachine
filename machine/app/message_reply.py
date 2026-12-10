@@ -189,11 +189,11 @@ class MessageReplyApp:
         ids = [event_id, *(m['event_id'] for m in views if isinstance(m.get('event_id'), int))]
         group = found['kind'] != 'email' and self.message_group(event_id, {'kind': None})
         with self.store.connect() as db:
-            info = message_view.conversation_info(db, ids)
+            info = {**message_view.conversation_info(db, ids), **message_view.conversation_files(db, views)}
             if group:  # a group's people: everyone seen writing in it, never one member alone
-                return message_view.with_members(db, info, views)
+                return message_view.with_orgs(db, message_view.with_members(db, info, views))
             if found['kind'] != 'email':
-                return message_view.with_head_person(db, info, event_id)
+                return message_view.with_orgs(db, self.message_info_head(db, event_id, message_view.with_head_person(db, info, event_id)))
             # an email's people are the ones on it (its To and Cc, as the window has them), each with their address: the
             # Graph's person for an address one person has, else just the name, no page
             mail = {}
@@ -204,7 +204,19 @@ class MessageReplyApp:
         known = {p['id']: p for p in info.get('people', ())}
         people = [{**(known.get(nodes[a]['node']) or {'id': nodes[a]['node'], 'name': name, **({'pic': nodes[a]['pic']} if 'pic' in nodes[a] else {})}), 'addr': a}
                   if a in nodes else {'name': name, 'addr': a} for a, name in mail.items()]
-        return {**info, 'people': people} if people else {k: v for k, v in info.items() if k != 'people'}
+        info = {**info, 'people': people} if people else {k: v for k, v in info.items() if k != 'people'}
+        if len(mail) == 1:  # with one person: their address under their name at the top
+            info['head'] = {'line': next(iter(mail))}
+        with self.store.connect() as db:
+            return message_view.with_orgs(db, info)
+
+    def message_info_head(self, db, event_id, info):
+        """Conversation info with the line under the name at its top ('head': {'line'}), for a chat with one person: their
+        number or address (message_view.head_line), left out when none is known."""
+        row = db.execute('SELECT kind,metadata FROM events WHERE id=?', (event_id,)).fetchone()
+        person = message_view.event_people(db, [event_id]).get(event_id)
+        line = row and message_view.head_line(db, row['kind'], json.loads(row['metadata'] or '{}'), person and person['node'])
+        return {**info, 'head': {'line': line}} if line else info
 
     def message_group(self, event_id, found):
         """Whether a message is with more than one person: a group or channel (message_view.in_group), or an email whose

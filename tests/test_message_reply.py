@@ -162,7 +162,8 @@ class MessageReply(unittest.TestCase):
             self.ids.update({r['source_id']: r['id'] for r in db.execute('SELECT id,source_id FROM events')})
         m1, m2, m3 = self.ids['t1'], self.ids['t2'], self.ids['m3']
         # no Graph yet: only who it's with, by name and address, no page
-        self.assertEqual(self.app.action('message_info', {'event': m2}, owner_dashboard=True), {'people': [{'name': 'Sam Lee', 'addr': 'sam@client.example'}]})
+        self.assertEqual(self.app.action('message_info', {'event': m2}, owner_dashboard=True),
+                         {'people': [{'name': 'Sam Lee', 'addr': 'sam@client.example'}], 'head': {'line': 'sam@client.example'}})
         with self.store.connect() as db:
             graph.ensure(db)
             for node, kind, info in (('p:sam', 'person', {'role': 'buyer', 'org': 'o:client', 'identifiers': ['email:sam@client.example']}), ('o:client', 'org', {}),
@@ -214,6 +215,43 @@ class MessageReply(unittest.TestCase):
                 info(gone)
         with self.assertRaises(OwnerError):
             self.app.action('message_info', {'event': wa}, owner_dashboard=False)
+
+    def test_conversation_info_tops_with_their_number_and_lists_media_links_files_and_every_org(self):
+        # the line under the name at the top: a WhatsApp chat's number, else the Graph's address for them, an email's one
+        # address; what the messages carry, newest first: photos, a chat's links (never an email's: its sender's tracking
+        # and footer) and an email's files; every organization the Graph has for its people, the one named as the person
+        # too (a personal domain), each with its domain, and one the Graph doesn't have never
+        info = lambda i: self.app.action('message_info', {'event': i}, owner_dashboard=True)
+        photo, chat = {'id': 'wp_' + '1' * 20, 'size': 10 ** 7, 'mime': 'image/jpeg'}, dict(sender_display='Kai Berg', chat_id='15550100123@s.whatsapp.net')
+        self.store.commit_page('wa', {}, [
+            event('wa', 'n1', 'whatsapp.message', '2026-10-20T09:00:00+00:00', 'Kai Berg', 'The lamp: https://shop.example/p/oak-desk-lamp/930.', message_id='N1', **chat),
+            event('wa', 'n2', 'whatsapp.message', '2026-10-20T09:01:00+00:00', 'Kai Berg', 'Sent image', message_id='N2', photo=photo, **chat)])
+        self.store.commit_page('w', {}, [event('w', 'f1', 'gmail.message', '2026-10-21T09:00:00+00:00', 'Plan', 'See https://track.example/x', thread_id='th9',
+                                               attachments=[{'name': 'Plan.pdf', 'type': 'application/pdf'}, {'type': 'image/png'}],
+                                               **{'from': 'Sam Lee <sam@client.example>', 'to': 'owner@acme.example', 'message-id': '<f1@client.example>'})])
+        with self.store.connect() as db:
+            self.ids.update({r['source_id']: r['id'] for r in db.execute('SELECT id,source_id FROM events')})
+            graph.ensure(db)
+            for node, kind, name, info_ in (('p:kai', 'person', 'Kai Berg', {'org': 'org:kaiberg.example', 'identifiers': ['wa:15550100123', 'email:kai@kaiberg.example']}),
+                                            ('p:lu', 'person', 'Lu Chen', {'identifiers': ['wa:15550100999']}),
+                                            ('org:kaiberg.example', 'org', 'Kai Berg', {'domain': 'kaiberg.example'}),
+                                            ('org:north.example', 'org', 'North', {'domain': 'north.example'})):
+                db.execute('INSERT INTO graph_nodes(id,kind,name,strength,signals,info) VALUES(?,?,?,1,1,?)', (node, kind, name, json.dumps(info_)))
+            db.executemany("INSERT INTO graph_events(node_id,event_id,at,probable,direct) VALUES('p:kai',?,'x',0,1)", [(self.ids['n1'],), (self.ids['n2'],)])
+            db.executemany("INSERT INTO graph_links(a,b,kind,strength) VALUES('p:kai',?,'member',1)", [('org:north.example',), ('org:gone.example',)])
+        found = info(self.ids['n2'])
+        self.assertEqual(found['head'], {'line': '+15550100123'})
+        self.assertEqual((found['media'], found['links']), ([{'id': 'wp_' + '1' * 20, 'alt': ''}], ['https://shop.example/p/oak-desk-lamp/930']))
+        self.assertNotIn('files', found)
+        self.assertEqual(found['orgs'], [{'id': 'org:kaiberg.example', 'name': 'Kai Berg', 'domain': 'kaiberg.example'},
+                                         {'id': 'org:north.example', 'name': 'North', 'domain': 'north.example'}])
+        # the Graph's for them when the chat has no number: an address first, else a number; neither, no line
+        with self.store.connect() as db:
+            self.assertEqual([message_view.head_line(db, 'telegram.message', {}, n) for n in ('p:kai', 'p:lu', 'p:none', None)],
+                             ['kai@kaiberg.example', '+15550100999', None, None])
+        mail = info(self.ids['f1'])
+        self.assertEqual((mail['head'], mail['files']), ({'line': 'sam@client.example'}, [{'name': 'Plan.pdf', 'type': 'application/pdf', 'event': self.ids['f1']}]))
+        self.assertNotIn('links', mail)
 
     def test_a_group_shows_the_group_its_members_and_each_senders_photo(self):
         # a WhatsApp group: the head shows the group (no member's photo or page), Conversation info its members (everyone

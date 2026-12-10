@@ -64,6 +64,7 @@ LAZY = {
     'replychat': ('events-reply-chat.css', 'events-reply-chat.js'),
     'replyattach': ('events-reply-attach.css', 'events-reply-attach.js'),
     'replyinfo': ('events-reply-info.css', 'events-reply-info.js'),  # Conversation info, from the reply window's head
+    'ciview': ('events-reply-info-view.js',),  # what Conversation info shows, loaded as it opens
     'pushed': ('events-pushed.css', 'events-pushed.js'),  # a phone's viewers and reply window as screens pushed over the list
     'viewer': ('events-viewer.js',),  # a viewer's ⋮ with its Open in links, a message viewer opening on its newest
     'msgview': ('events-message.css', 'events-message.js'),
@@ -156,6 +157,7 @@ LAZY_WITH = {
     'replymail': ('msgview', 'mailtext', 'replychat'),  # replyMore runs it, in openReply's open window (as 'replymore')
     'pushed': ('compose', 'replyinfo'),  # only on a click in the open reply window, which loaded them (replyReady)
     'replyinfo': ('pushed',),  # a tap in openReply's open window, which loaded them all (replyReady)
+    'ciview': ('msgview',),  # convInfo loads it, in a window that loaded msgview (replyReady, the viewer)
     'replychat': ('compose', 'replyinfo'),  # replyAsk and replyChat only in openReply's window; the viewer's ⋮ loads replyinfo first
     'replyattach': ('compose', 'mailtext'),  # replyMore runs it, in openReply's open window (which has both)
     'keptbox': ('kept', 'newtodo'),  # waits for Kept; New to-do's chips only for its own box
