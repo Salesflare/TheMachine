@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {catalogText,fillCatalogText} from './i18n-catalog.mjs';
 import {readFile,mkdir} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {scopeClick} from './nav-click.mjs';
@@ -43,7 +44,10 @@ const shown=page=>page.locator('#suggestions article[id^="task-"]').count();
 try{
  browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
  suggestions=[card('a','work','Reply to the supplier'),card('b','work','Send the quarterly numbers'),card('c','personal','Book the dentist')];
+ const nl=JSON.parse(cats.nl);
  for(const [lang,width,height] of [['en',1440,900],['nl',1440,900],['en',390,844],['nl',390,844]]){
+  const label=key=>lang==='nl'?catalogText(nl,key):key;
+  const scopeLine=(...keys)=>keys.map(label).join(' · '),count=nl['{} to-dos for you'];
   // A browser that kept Personal from before, on a Machine without a filter yet: the Machine takes it, once.
   locale=view(lang,null);saved=[];
   let [context,page]=await open({width,height,kept:'personal'});
@@ -51,26 +55,26 @@ try{
   await page.waitForFunction(()=>localStorage.getItem('scope-filter')===null);
   assert.deepEqual(saved,[{todo_scope:'personal'}]);assert.equal(locale.todo_scope,'personal');
   if(lang==='nl')await page.waitForFunction(()=>document.documentElement.lang==='nl');
-  assert.equal((await note(page).innerText()).replace(/\s+/g,' ').trim(),lang==='nl'?'Alleen privé · Werk · Alles tonen':'Personal only · Work · Show all');
-  assert.equal(await note(page).locator('[data-scope="work"]').getAttribute('aria-label'),lang==='nl'?'Naar Werk':'Switch to Work');
+  assert.equal((await note(page).innerText()).replace(/\s+/g,' ').trim(),scopeLine('Personal only','Work','Show all'));
+  assert.equal(await note(page).locator('[data-scope="work"]').getAttribute('aria-label'),label('Switch to Work'));
   assert.equal(await shown(page),1);
-  if(width>=1440)assert.equal(await page.locator('#page-head .page-sub').innerText(),lang==='nl'?'1 to-do voor jou':'1 to-do for you');
+  if(width>=1440)assert.equal(await page.locator('#page-head .page-sub').innerText(),lang==='nl'?fillCatalogText(count.one,1):'1 to-do for you');
   await shot(page,`${lang}-${width}x${height}-personal`);
   // The line switches to the other area in place: the same filter as the sidebar's, kept on the Machine
   assert.deepEqual((await callAfter(page,scopeSaved,()=>note(page).locator('[data-scope="work"]').click())).args,{todo_scope:'work'});
-  await note(page).getByText(lang==='nl'?'Alleen werk':'Work only',{exact:true}).waitFor();
-  assert.equal((await note(page).innerText()).replace(/\s+/g,' ').trim(),lang==='nl'?'Alleen werk · Privé · Alles tonen':'Work only · Personal · Show all');
+  await note(page).getByText(label('Work only'),{exact:true}).waitFor();
+  assert.equal((await note(page).innerText()).replace(/\s+/g,' ').trim(),scopeLine('Work only','Personal','Show all'));
   assert.equal(await page.locator('.side-label [data-scope="work"]').getAttribute('aria-pressed'),'true');
   assert.equal(await shown(page),2);
   await shot(page,`${lang}-${width}x${height}-work`);
   assert.deepEqual((await callAfter(page,scopeSaved,()=>note(page).locator('[data-scope="personal"]').click())).args,{todo_scope:'personal'});
-  await note(page).getByText(lang==='nl'?'Alleen privé':'Personal only',{exact:true}).waitFor();
+  await note(page).getByText(label('Personal only'),{exact:true}).waitFor();
   // Another device switches to Work: the next refresh shows it here too.
   locale={...locale,todo_scope:'work'};await page.evaluate(()=>refresh());
-  await note(page).getByText(lang==='nl'?'Alleen werk':'Work only',{exact:true}).waitFor();
+  await note(page).getByText(label('Work only'),{exact:true}).waitFor();
   assert.equal(await shown(page),2);
   // Greeting counts read in the owner's language.
-  if(width>=1440)assert.equal(await page.locator('#page-head .page-sub').innerText(),lang==='nl'?"2 to-do's voor jou":'2 to-dos for you');
+  if(width>=1440)assert.equal(await page.locator('#page-head .page-sub').innerText(),lang==='nl'?fillCatalogText(count.other,2):'2 to-dos for you');
   // Show all: the Machine keeps All, and the line goes.
   assert.deepEqual((await callAfter(page,scopeSaved,()=>note(page).locator('[data-scope="all"]').click())).args,{todo_scope:'all'});
   await note(page).waitFor({state:'detached'});assert.equal(await shown(page),3);
@@ -81,7 +85,7 @@ try{
   [context,page]=await open({width,height});
   if(lang==='nl')await page.waitForFunction(()=>document.documentElement.lang==='nl');
   await note(page).waitFor();
-  assert.equal((await note(page).innerText()).replace(/\s+/g,' ').trim(),lang==='nl'?"Geen privé-to-do's · Werk · Alles tonen":'No personal to-dos · Work · Show all');
+  assert.equal((await note(page).innerText()).replace(/\s+/g,' ').trim(),scopeLine('No personal to-dos','Work','Show all'));
   assert.equal(await page.locator('#suggestions .all-clear').count(),0);
   if(width>=1440)assert.equal(await page.locator('#page-head .page-sub').count(),0,'no All clear while a filter hides the rest');
   assert.deepEqual(saved,[],'a Machine that has a filter is never overwritten by a browser');

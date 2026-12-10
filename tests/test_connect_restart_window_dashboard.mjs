@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {catalogText} from './i18n-catalog.mjs';
 import {readFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {dashboardPage} from './dashboard-page.mjs';
@@ -10,6 +11,7 @@ const {chromium}=await import('./browser.mjs');
 // sources as normal, the new one marked connected, never "Can’t reach your Machine". A real outage (a plain 502, no
 // restart note) still says so. In Dutch, as the teammate saw it (2026-11-10). SHOTS=<dir> keeps screenshots.
 const dashboard=await dashboardPage(),nl=await readFile(new URL('../i18n/nl.json',import.meta.url),'utf8');
+const nlCatalog=JSON.parse(nl),label=key=>catalogText(nlCatalog,key);
 const py=await readFile(new URL('../machine/config.py',import.meta.url),'utf8');
 const BRAND=Object.fromEntries([...py.slice(py.indexOf('BRAND_ASSETS = {'),py.indexOf('}',py.indexOf('BRAND_ASSETS = {'))).matchAll(/'\/brand\/([\w.-]+)': ROOT \/ '([\w./-]+)'/g)].map(m=>[m[1],m[2]]));
 const shots=process.env.SHOTS||'',ago=h=>new Date(Date.now()-h*3600e3).toISOString();
@@ -36,8 +38,9 @@ const server=createServer(async(req,res)=>{let body='';for await(const b of req)
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const base='http://127.0.0.1:'+server.address().port+'/';
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
-const errors=[],SAD=/niet bereikbaar|Can’t reach|reach your Machine/;
-const pane=p=>p.locator('#connect-add').innerText();
+const errors=[],outageKey='Can’t reach your Machine right now. Try again in a moment.',outage=label(outageKey);
+const noOutage=async p=>{const text=await p.locator('#connect-add').innerText();
+ assert.ok(!text.includes(outage)&&!text.includes(outageKey),text)};
 const bar=p=>p.evaluate(()=>{const b=document.querySelector('#offline-bar');return b.hidden||!b.offsetParent?'':b.innerText.replace(/\s+/g,' ').trim()});
 async function open(scheme,width){
  const context=await browser.newContext({viewport:{width,height:width<500?844:900},colorScheme:scheme,timezoneId:'Europe/Brussels',locale:'nl-BE'}),page=await context.newPage();
@@ -55,12 +58,12 @@ try{
   // The restart: the account page's connect saved Intercom and the service is away for a few seconds
   mode='restart';
   await page.evaluate(()=>{connectList=null;showHealthPane('customers')});  // Intercom's kind
-  await page.waitForFunction(()=>/Laden…/.test(document.querySelector('#connect-add').innerText),null,{timeout:5000});
+  await page.locator('#connect-add').getByText(label('Loading…'),{exact:true}).waitFor({timeout:5000});
   await page.waitForFunction(()=>!document.querySelector('#offline-bar').hidden,null,{timeout:6000});
-  assert.equal(await bar(page),'Je Machine start opnieuw op.','the calm restart bar, no Try now');
-  assert.doesNotMatch(await pane(page),SAD);
+  assert.equal(await bar(page),label('Your Machine is restarting.'),'the calm restart bar, no Try now');
+  await noOutage(page);
   await page.waitForTimeout(2500);  // still away: still waiting, still no error
-  assert.doesNotMatch(await pane(page),SAD);
+  await noOutage(page);
   assert.equal(sourceCalls,0);
   await shoot(page,`during-${width}-${scheme}`);
   // Back, with the new account: the sources as normal, Intercom marked connected, the bar gone
@@ -68,7 +71,7 @@ try{
   await page.locator('#connect-add .connect-source').first().waitFor({timeout:8000});
   const tile=page.locator('#connect-add [data-connect-signin="intercom"]');
   assert.equal(await tile.locator('.cs-on').count(),1,'Intercom shows as connected');
-  assert.doesNotMatch(await pane(page),SAD);
+  await noOutage(page);
   await page.waitForFunction(()=>document.querySelector('#offline-bar').hidden,null,{timeout:8000});
   await page.waitForTimeout(400);
   await shoot(page,`after-${width}-${scheme}`);
@@ -78,7 +81,7 @@ try{
  const {context,page}=await open('light',1440);
  mode='down';
  await page.evaluate(()=>{connectList=null;showHealthPane('customers')});  // Intercom's kind
- await page.waitForFunction(()=>/niet bereikbaar/.test(document.querySelector('#connect-add').innerText),null,{timeout:6000});
+ await page.locator('#connect-add').getByText(outage,{exact:true}).waitFor({timeout:6000});
  await context.close();
  assert.deepEqual(errors,[]);
 }finally{await browser.close();server.close()}

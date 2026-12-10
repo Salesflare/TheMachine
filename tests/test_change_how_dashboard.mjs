@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {catalogText} from './i18n-catalog.mjs';
 import {readFile,mkdir} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {dashboardPage} from './dashboard-page.mjs';
@@ -10,6 +11,10 @@ const {chromium}=await import('./browser.mjs');
 // SHOTS=<folder> saves screenshots at 1440x900 and 390x844, light and dark.
 const dashboard=await dashboardPage();
 const cats={};for(const l of ['en','fr'])cats[l]=await readFile(new URL(`../i18n/${l}.json`,import.meta.url),'utf8');
+// Keep the button widths that exercise the phone overflow case fixed.
+const frCat={...JSON.parse(cats.fr),'Do it':'Faire','Ask for changes':'Demander des modifications',
+ 'Snooze':'Mettre en attente','Mark done':'Marquer comme fait'};
+cats.fr=JSON.stringify(frCat);
 const now=new Date().toISOString();let language='en';
 const cards=[{id:'p1',title:'Reply to Priya about the pricing for forty seats',body:'Priya asked what forty seats would cost per year.',status:'pending',scope:'work',created_at:now,event_ids:[1]},
  {id:'p2',title:'Book a table for the team dinner',body:'Dana suggested Thursday at 19:00.',status:'pending',scope:'work',labels:{accept:'Prepare'},created_at:now,event_ids:[2]},
@@ -53,14 +58,16 @@ try{
   await page.locator('#task-p1 .actions>[data-choice="change"]').waitFor();
   await context.close();
  }
- // French on a phone: Faire, then Demander des modifications and the …; Mettre en attente tops the …. On a wide screen it is back in the row.
+ // French on a phone: Snooze moves to the menu. On a wide screen it goes back into the row.
+ const label=key=>catalogText(frCat,key);
+ const doIt=label('Do it'),change=label('Ask for changes'),snooze=label('Snooze'),done=label('Mark done');
  for(const scheme of ['light','dark']){
   language='fr';const {context,page}=await open(390,scheme);
-  await page.locator('#task-p1 .actions>[data-choice="change"]',{hasText:'Demander des modifications'}).waitFor();
+  await page.locator('#task-p1 .actions>[data-choice="change"]',{hasText:change}).waitFor();
   const fr=async()=>{for(let i=0;i<40&&(await row(page,'p1')).length!==3;i++)await page.waitForTimeout(50);return row(page,'p1')};
-  assert.deepEqual(await fr(),['Faire@0','Demander des modifications@1','More@1']);
+  assert.deepEqual(await fr(),[doIt+'@0',change+'@1','More@1']);
   for(const id of ['p1','p2','r1'])assert.ok((await row(page,id)).every(x=>/@[01]$/.test(x)),id+' runs onto a third line: '+(await row(page,id)).join(' '));
-  assert.equal((await menu(page,'p1'))[0],'Mettre en attente');
+  assert.equal((await menu(page,'p1'))[0],snooze);
   if(shots){await page.screenshot({path:`${shots}/change-how-fr-phone-${scheme}.png`});await page.locator('#task-p1').screenshot({path:`${shots}/change-how-fr-card-phone-${scheme}.png`})}
   // The … one opens the snooze picker for this to-do
   await page.locator('#task-p1 .more-actions>summary').click();
@@ -70,10 +77,10 @@ try{
   await page.keyboard.press('Escape');
   await page.setViewportSize({width:1440,height:900});
   for(let i=0;i<40&&(await row(page,'p1')).length<4;i++)await page.waitForTimeout(50);
-  // Marquer comme fait is at its end where this computer's font leaves it room, else it tops the …
-  const wide=await row(page,'p1'),done='Marquer comme fait';assert.equal(wide.includes(done+'@0'),!(await menu(page,'p1')).includes(done));
-  assert.deepEqual(wide.filter(x=>x!==done+'@0'),['Faire@0','Demander des modifications@0','Mettre en attente@0','More@0']);
-  assert.ok(!(await menu(page,'p1')).includes('Mettre en attente'));
+  // Mark done is at its end where this computer's font leaves it room, else it tops the menu.
+  const wide=await row(page,'p1');assert.equal(wide.includes(done+'@0'),!(await menu(page,'p1')).includes(done));
+  assert.deepEqual(wide.filter(x=>x!==done+'@0'),[doIt,change,snooze,'More'].map(x=>x+'@0'));
+  assert.ok(!(await menu(page,'p1')).includes(snooze));
   await context.close();
  }
  assert.deepEqual(errors,[]);

@@ -4,6 +4,7 @@
 // Enter, Escape) picks, in the dialog's colors, inside the dialog. Also in Dutch and dark, and it fits at 390px.
 // Synthetic data, a local fixture server, nothing sent. SHOTS=<folder> saves screenshots.
 import assert from 'node:assert/strict';
+import {catalogText} from './i18n-catalog.mjs';
 import {readFile,mkdir} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {dashboardPage} from './dashboard-page.mjs';
@@ -11,6 +12,7 @@ const {chromium}=await import('./browser.mjs');
 
 const dashboard=await dashboardPage();
 const nl=await readFile(new URL('../i18n/nl.json',import.meta.url),'utf8'),en=await readFile(new URL('../i18n/en.json',import.meta.url),'utf8');
+const nlCatalog=JSON.parse(nl);
 const aliasId='1234567890abcdef',plainId='0011223344556677',aliasRev='1234567890ab',plainRev='abcdefabcdef';
 const mailbox='sam@acme.example',alias='partnerships@acme.example';
 const body='Hi Casey,\n\nThanks for reaching out. Happy to talk about a partnership. Does Thursday work?\n\nSam';
@@ -50,6 +52,7 @@ try{
  browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
  for(const [width,height,language,scheme] of [[1440,900,'en','light'],[1440,700,'en','light'],[390,844,'en','light'],[1440,900,'nl','dark'],[390,844,'nl','dark']]){
   lang=language;
+  const label=key=>language==='nl'?catalogText(nlCatalog,key):key;
   const context=await browser.newContext({viewport:{width,height},locale:language==='nl'?'nl-BE':'en-GB',colorScheme:scheme}),page=await context.newPage();
   await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
   page.on('pageerror',e=>errors.push(e.message));
@@ -64,7 +67,7 @@ try{
   assert.equal(await from.evaluate(e=>e.tagName),'BUTTON','no native select');
   assert.equal(await from.getAttribute('aria-haspopup'),'menu');
   assert.equal(await fromValue(page),alias);
-  assert.equal(await page.locator('#send-head dt').first().textContent(),language==='nl'?'Van':'From');
+  assert.equal(await page.locator('#send-head dt').first().textContent(),label('From'));
   assert.equal(calls.filter(c=>c.action==='confirm_action').length,0);
   assert.equal(await fits(page),true,`fits at ${width}x${height}`);
   // The top reads like a compose header: From, To, Cc and Subject share one label column and one value column, the
@@ -72,7 +75,7 @@ try{
   const top=await page.evaluate(()=>{const box=e=>e.getBoundingClientRect(),rows=[...document.querySelectorAll('#send-head>div'),document.querySelector('#send-subject-label')];
    return {labels:rows.map(r=>Math.round(box(r.firstElementChild).left)),values:rows.map(r=>Math.round(box(r.lastElementChild).left)),heights:rows.slice(0,3).map(r=>Math.round(box(r).height)),
     gap:Math.round(box(rows[0].lastElementChild).left-box(rows[0]).left),subject:(s=>({lines:Math.round(s.clientHeight/parseFloat(getComputedStyle(s).lineHeight)),cut:s.scrollHeight>s.clientHeight+1||s.scrollWidth>s.clientWidth+1}))(document.querySelector('#send-subject'))}});
-  assert.deepEqual(await page.locator('#send-head dt').allTextContents(),language==='nl'?['Van','Aan','Cc']:['From','To','Cc']);
+  assert.deepEqual(await page.locator('#send-head dt').allTextContents(),['From','To','Cc'].map(label));
   assert.equal(new Set(top.labels).size,1,JSON.stringify(top));assert.equal(new Set(top.values).size,1,JSON.stringify(top));
   assert.equal(new Set(top.heights).size,1,JSON.stringify(top));assert.ok(top.gap<=110,'no wide empty label column: '+top.gap);
   assert.equal(await page.locator('#send-subject').inputValue(),subject);assert.equal(top.subject.cut,false,'the subject is not cut off');
@@ -87,7 +90,7 @@ try{
   await from.click();
   const menu=page.locator('#cm-menu');await menu.waitFor({state:'visible'});
   assert.equal(await from.getAttribute('aria-expanded'),'true');
-  assert.equal(await menu.getAttribute('aria-label'),language==='nl'?'Versturen vanaf':'Send from');
+  assert.equal(await menu.getAttribute('aria-label'),label('Send from'));
   assert.deepEqual(await menu.locator('[role=menuitemradio]>span').allTextContents(),[mailbox,alias]);
   assert.deepEqual(await menu.locator('[role=menuitemradio]').evaluateAll(l=>l.map(i=>i.getAttribute('aria-checked'))),['false','true']);
   const look=await page.evaluate(()=>{const m=document.querySelector('#cm-menu'),d=document.querySelector('#send-dialog'),r=m.getBoundingClientRect(),b=d.getBoundingClientRect(),

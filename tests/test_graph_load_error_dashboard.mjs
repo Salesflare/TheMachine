@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {catalogText,readCatalog} from './i18n-catalog.mjs';
 import {readFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {dashboardPage} from './dashboard-page.mjs';
@@ -23,7 +24,10 @@ await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const base='http://127.0.0.1:'+server.address().port+'/',shotDir=process.env.LOAD_ERROR_SHOT,errors=[];let browser;
 try{
  browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
- for(const [width,height,language,text,retry] of [[1440,900,'en','Couldn’t load this page.','Try again'],[1440,700,'nl','Deze pagina kon niet laden.','Opnieuw proberen'],[390,844,'en','Couldn’t load this page.','Try again']]){
+ const nl=await readCatalog('nl');
+ for(const [width,height,language] of [[1440,900,'en'],[1440,700,'nl'],[390,844,'en']]){
+  const label=key=>language==='nl'?catalogText(nl,key):key;
+  const text=label('Couldn’t load this page.'),retry=label('Try again');
   fail=true;lang=language;const mobile=width<600,tag=`${width}x${height}-${language}`;
   const context=await browser.newContext({viewport:{width,height},isMobile:mobile,hasTouch:mobile,locale:'en-US'}),page=await context.newPage();
   await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());

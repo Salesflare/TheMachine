@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {catalogText} from './i18n-catalog.mjs';
 import {readFile,mkdir} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {dashboardPage} from './dashboard-page.mjs';
@@ -72,7 +73,7 @@ try{
  }
  language='nl';
  {const [context,page]=await open({width:390,height:844});
-  assert.deepEqual(await line(page,'l1'),['Dit is niet Sam Lee. Het kwam van acme-corp.example, niet van acmecorp.example.']);
+  assert.deepEqual(await line(page,'l1'),[catalogText(JSON.parse(cats.nl),'This isn’t {}. It came from {}, not {}.','Sam Lee','acme-corp.example','acmecorp.example')]);
   await context.close()}
  assert.deepEqual(errors,[]);
  console.log('lookalike ok');

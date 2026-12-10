@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {catalogText,fillCatalogText,readCatalog} from './i18n-catalog.mjs';
 import {readFile,mkdir} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {dashboardPage} from './dashboard-page.mjs';
@@ -76,9 +77,10 @@ try{
  {language='nl';const context=await browser.newContext({viewport:{width:390,height:844},locale:'nl-BE'}),page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
   await page.goto(base+'/#chat='+ID);await page.waitForFunction(()=>document.documentElement.lang==='nl');const fold=page.locator('#chat-log .chat-steps').nth(1);await fold.waitFor();await fold.locator('summary').click();
   const got=(await rows(fold)).map(r=>r.text);
-  assert.equal(got[0],'Gebruikte de browser op shop.example.com · 30');
-  assert.equal(got[1],'Voerde een opdracht uit · 20');
-  assert.equal(await fold.locator('summary').innerText(),'58 dingen nagekeken');
+  const nl=await readCatalog('nl');
+  assert.equal(got[0],catalogText(nl,'Used the browser on {}','shop.example.com')+' · 30');
+  assert.equal(got[1],catalogText(nl,'Ran a command')+' · 20');
+  assert.equal(await fold.locator('summary').innerText(),fillCatalogText(nl['Checked {} things'].other,58));
   await context.close()}
  assert.deepEqual(errors,[]);
  console.log('chat steps dashboard ok');

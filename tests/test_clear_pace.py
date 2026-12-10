@@ -5,6 +5,7 @@ import sqlite3
 import unittest
 
 import clear_pace
+import i18n
 
 UTC = dt.timezone.utc
 NOW = dt.datetime(2026, 11, 7, 10, 0, tzinfo=UTC)
@@ -46,7 +47,7 @@ class ClearPace(unittest.TestCase):
         self.assertEqual(clear_pace.line(1, 12, lang='en'), '1 ready · about 1 min')
         self.assertEqual(clear_pace.line(5, 45, lang='en'), '5 ready · about 4 min')  # as the dashboard rounds: up
         self.assertEqual(clear_pace.line(0, 30, lang='en'), '')
-        self.assertEqual(clear_pace.line(4, 30, lang='nl'), '4 klaargezet · ongeveer 2 min')
+        self.assertEqual(clear_pace.line(4, 30, lang='nl'), i18n.t('{} ready · about {} min', 4, 2, lang='nl'))
 
 
 if __name__ == '__main__':

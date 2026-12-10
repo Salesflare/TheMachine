@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {catalogText} from './i18n-catalog.mjs';
 import {readFile,mkdir} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {dashboardPage} from './dashboard-page.mjs';
@@ -84,8 +85,11 @@ try{
  // Dutch
  language='nl';
  {const [context,page]=await open({width:390,height:844});
-  assert.deepEqual(await line(page,'g1'),['Laatste contact 12 dagen geleden via e-mail; niets sindsdien.']);
-  assert.deepEqual(await line(page,'g2'),['Je laatste bericht: 5 dagen geleden via e-mail; nog geen antwoord. Misschien hebben ze geantwoord via WhatsApp of LinkedIn (niet gesynchroniseerd). WhatsApp koppelen']);
+  const nl=JSON.parse(cats.nl),label=(key,...args)=>catalogText(nl,key,...args),mail=label('email');
+  const channels=new Intl.ListFormat('nl',{type:'disjunction'}).format(['WhatsApp','LinkedIn']);
+  assert.deepEqual(await line(page,'g1'),[label('Last contact {} days ago by {}; nothing since.',12,mail)]);
+  assert.deepEqual(await line(page,'g2'),[[label('Your last message: {} days ago by {}; no reply since.',5,mail),
+   label('They may have replied on {} (not synced).',channels),label('Connect {}','WhatsApp')].join(' ')]);
   if(shots)await page.locator('#task-g2').screenshot({path:`${shots}/gap-line-nl-390x844.png`});
   await context.close()}
  assert.deepEqual(errors,[]);

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import {mkdir,readFile} from 'node:fs/promises';
+import {catalogText,readCatalog} from './i18n-catalog.mjs';
+import {mkdir} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {dashboardPage} from './dashboard-page.mjs';
 import {waitForAction} from './page-calls.mjs';
@@ -59,14 +60,17 @@ try{
   if(shots){await page.locator('#connectors article[data-conn="mail"]').scrollIntoViewIfNeeded();await page.screenshot({path:`${shots}/history-card-${tag}.png`})}
   await context.close()}
  // In the owner's language
- {const nl=JSON.parse(await readFile(new URL('../i18n/nl.json',import.meta.url),'utf8'));
+ {const nl=await readCatalog('nl');
+  // Switching only the UI language keeps the fixture’s default date locale.
+  const mailHistory=catalogText(nl,'History: back to {}.','November 2025');
+  const calendarHistory=catalogText(nl,'History coming in: back to {} so far.','March 2026');
   const context=await browser.newContext({viewport:{width:1440,height:900},locale:'nl-NL'});
   await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
   const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
   await page.goto(base+'/#connections=other');await page.locator('#connectors article[data-conn="mail"]').waitFor({state:'attached'});await page.evaluate(()=>{for(const a of document.querySelectorAll('#connectors>article:not([hidden])'))cardShow(a.dataset.conn)});await page.locator('#connectors article[data-conn="mail"] .conn-body').waitFor();
-  await page.evaluate(cat=>i18nUse('nl',cat),nl);await page.getByText('Geschiedenis: terug tot').first().waitFor({timeout:8000});
-  const n=await notes(page);assert.ok(n.mail.some(x=>/^Geschiedenis: terug tot \S+ 2025\.$/.test(x)),`nl: ${n.mail}`);
-  assert.ok(n.cal.some(x=>/^Geschiedenis komt binnen: tot nu toe terug tot \S+ 2026\.$/.test(x)),`nl: ${n.cal}`);await context.close()}
+  await page.evaluate(cat=>i18nUse('nl',cat),nl);await page.getByText(mailHistory,{exact:true}).first().waitFor({timeout:8000});
+  const n=await notes(page);assert.ok(n.mail.includes(mailHistory),`nl: ${n.mail}`);
+  assert.ok(n.cal.includes(calendarHistory),`nl: ${n.cal}`);await context.close()}
  assert.deepEqual(errors,[]);
 }finally{await browser?.close();server.close()}
 console.log('connections history dashboard ok');

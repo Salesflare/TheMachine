@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {catalogText,readCatalog} from './i18n-catalog.mjs';
 import {readFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
 const {chromium}=await import('./browser.mjs');
@@ -62,7 +63,8 @@ try{
  await q.goto(base);await q.waitForTimeout(800);
  const words=await q.evaluate(()=>({whole:document.querySelector('[data-v="whole"]').textContent,in:document.querySelector('[data-v="in"]').getAttribute('aria-label'),
   out:document.querySelector('[data-v="out"]').title,title:document.querySelector('#machine-note strong').textContent,ok:document.querySelector('#machine-note button').textContent}));
- assert.deepEqual(words,{whole:'Hele scherm',in:'Inzoomen',out:'Uitzoomen',title:'De eigen browser van je Machine',ok:'Begrepen'});
+ const nl=await readCatalog('nl'),label=key=>catalogText(nl,key);
+ assert.deepEqual(words,{whole:label('Whole screen'),in:label('Zoom in'),out:label('Zoom out'),title:label("Your Machine's own browser"),ok:label('Got it')});
  // A phone: the window shows at its width, too small to type in. While a password export waits on the owner (a
  // sign-in form, a master password, 200x100 of the screen) the view zooms to it; once that's done, back to the window
  const phone=await context.newPage();phone.on('pageerror',e=>errors.push(e.message));

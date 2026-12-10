@@ -139,7 +139,7 @@ class OwnersLanguageTest(unittest.TestCase):
             with patch_everywhere(machine_delivery_telegram, 'telegram_request', side_effect=lambda config, args: args):
                 sent = machine_delivery_telegram.telegram(config, row, 'send')
             self.assertTrue(sent['message'].startswith(i18n.t('Ready: {}', '**Quote for Acme**', lang=lang)), sent['message'])
-            self.assertIn({'nl': 'Klaargezet', 'fr': 'Prêt'}[lang], sent['message'])
+            self.assertNotIn('Ready: **Quote for Acme**', sent['message'])
             self.assertIn('[' + i18n.t('View result', lang=lang) + ']', sent['message'])
             self.assertNotIn('View result', sent['message'])
         with patch_everywhere(machine_delivery_telegram, 'telegram_request', side_effect=lambda config, args: args):

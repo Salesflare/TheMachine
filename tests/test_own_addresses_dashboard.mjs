@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {catalogText} from './i18n-catalog.mjs';
 import {readFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {navClick} from './nav-click.mjs';
@@ -112,6 +113,7 @@ try{
   await context.close();
  }
  // Dutch and dark, the way the owner reads it: every reason, choice and line translated, and at 390px it all fits
+ const nlCatalog=JSON.parse(nl),label=key=>catalogText(nlCatalog,key);
  for(const [width,height] of [[1440,900],[390,844]]){
   reset();lang='nl';
   const context=await browser.newContext({viewport:{width,height},locale:'nl-BE',colorScheme:'dark'}),page=await context.newPage();
@@ -120,10 +122,12 @@ try{
   await page.goto(base);await page.locator('#updated',{hasText:/\d/}).waitFor({state:'attached'});
   await page.locator('html[lang="nl"]').waitFor({state:'attached'}).catch(()=>{});
   await navClick(page.locator('#open-settings'));await page.locator('#addr-maybe-list>div').first().waitFor();
-  await page.waitForFunction(()=>/Van mij/.test(document.querySelector('#addr-maybe-list').innerText));
-  const text=await page.locator('#addr-maybe-list>div').first().innerText();
-  assert.deepEqual((await desc(page.locator('#addr-maybe-list>div').first())).slice(1,3),['Lijkt een teamadres','Gmail-alias']);
-  assert.match(text,/Van mij: alleen ik beantwoord het\nDe mail ervan kan je to-do's worden\.\nVan het team: anderen beantwoorden het ook\nEen gedeelde inbox, zoals support@\. Geen to-do's ervan\. De mail vult de Graph nog steeds aan\.\nNiet van mij\nHet telt niet als van jou\./);
+  const row=page.locator('#addr-maybe-list>div').first();
+  await row.getByText(label('Mine: only I answer it'),{exact:true}).waitFor();
+  assert.deepEqual((await desc(row)).slice(1,3),['Looks like a team address','Gmail alias'].map(label));
+  assert.ok((await row.innerText()).includes(['Mine: only I answer it','Its mail can become your to-dos.',
+   'The team’s: others answer it too','A shared inbox, like support@. No to-dos from it. Its mail still fills in the Graph.',
+   'Not mine','It won’t count as yours.'].map(label).join('\n')));
   assert.equal(await fits(page),true);
   await shot(page,`after-nl-${width}x${height}`);
   await context.close();

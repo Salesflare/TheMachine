@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {catalogText} from './i18n-catalog.mjs';
 import {readFile,mkdir} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {dashboardPage} from './dashboard-page.mjs';
@@ -84,7 +85,8 @@ try{
  }
  language='nl';
  {const [context,page]=await open({width:390,height:844});
-  assert.deepEqual(await line(page,'b1'),['Op basis van Robin in #support · wo 4 nov']);
+  const nl=JSON.parse(cats.nl);
+  assert.deepEqual(await line(page,'b1'),[catalogText(nl,'Based on {} in {}','Robin','#support')+' · wo 4 nov']);
   if(shots)await page.locator('#task-b1').screenshot({path:`${shots}/based-on-nl-390x844.png`});
   await context.close()}
  assert.deepEqual(errors,[]);

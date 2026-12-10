@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {catalogText,fillCatalogText} from './i18n-catalog.mjs';
 import {readFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {dashboardPage} from './dashboard-page.mjs';
@@ -15,6 +16,7 @@ const {chromium}=await import('./browser.mjs');
 const dashboard=await dashboardPage();
 const LANG=process.env.TEAM_BOARDS_LANG||'en',SHOTS=process.env.TEAM_BOARDS_SHOT;
 const cats={};for(const l of ['en','nl'])cats[l]=await readFile(new URL(`../i18n/${l}.json`,import.meta.url),'utf8');
+const nl=JSON.parse(cats.nl),label=(key,...args)=>catalogText(nl,key,...args);
 const FL='fl_'+'c'.repeat(16),day=n=>new Date(Date.now()-n*864e5).toISOString();
 const sharing=[{fleet:FL,name:'Acme',admin:false,confirmed:true,prompts:[],off:null,waiting:0,week:null,teammates:2,started:true,paused:null,require:[],connections:[],people:[],new_devices:[]}];
 const stages=[{name:'Invited'},{name:'Trying it'},{name:'Feedback'},{name:'Up and running'},{name:'Stalled or declined',side:true}];
@@ -23,10 +25,11 @@ const mine=[{id:1,name:'Pilot program',visibility:'team',stages,stuck:0,maybes:[
  projects:[proj(1,'Pilot review: Paperkite','Invited'),proj(2,'Pilot review: Bramblebox','Invited',{held:true}),proj(3,'Pilot review: Quillfeather','Trying it'),proj(4,'Pilot review: Fernwave','Up and running',{held:true}),proj(5,'Pilot program: Inkwell','Feedback')]}];
 const team=(i,name,stage,extra={})=>({id:'team:project:'+String(i).padStart(32,'0'),name,stage,reason:'they said yes to a trial',by:'review',at:day(5),first:false,days:5,org:null,team_only:true,owner_name:'Ada',fleet:FL,via:'via Ada',yours:false,needs_you:false,...extra});
 const pilots=['Paperkite','Bramblebox','Quillfeather','Otterly Mail','Fernwave','Copperleaf','Driftwood','Halcyon','Juniper'];
+const nextStep='Pilot terms to send'; // Avoid matching the UI label template for Send actions.
 const teamBoards=[
  {name:'Pilot program',stages,team:true,stuck:0,by:['Ada'],seen:'team',projects:[...pilots.map((n,i)=>team(i+1,'Pilot review: '+n,'Invited',{line:'Email: Re: Pilot for '+n,line_at:day(6+i)})),
   team(20,'Lanternfish','Trying it',{at:day(2),line:'Moved to Invited: agreed to try it',line_at:day(9),no_reply_days:12}),team(21,'Mossgate','Feedback',{org:{name:'Mossgate',logo:null}}),
-  team(22,'Pilot program: Copperfield','Up and running',{org:{name:'Copperfield Ltd',logo:null},days:14,next:'Send the pilot terms',line:'Email: Pilot terms',line_at:day(14)}),team(23,'Pilot progr: Wrenfield','Up and running')]},
+  team(22,'Pilot program: Copperfield','Up and running',{org:{name:'Copperfield Ltd',logo:null},days:14,next:nextStep,line:'Email: Pilot terms',line_at:day(14)}),team(23,'Pilot progr: Wrenfield','Up and running')]},
  {name:'Acquisition talks',stages:[{name:'Contacted'},{name:'Interested'},{name:'Stalled or declined',side:true}],team:true,stuck:0,by:['Ada'],seen:'people',
   projects:[team(30,'Buyer talks: Northfund','Contacted'),team(31,'Buyer talks: Globex','Interested',{owner_name:'Bo'})]}];
 const teamDetail={id:'team:project:'+'3'.padStart(32,'0'),kind:'project',name:'Buyer talks: Northfund',role:null,team_only:true,links:[],recent:[],probable_ids:[],last_at:day(2),
@@ -82,7 +85,8 @@ try{
    assert.equal((await invited.locator('.tile .tile-name').first().textContent()).trim(),'Pilot review: Paperkite');
    // A move newer than the newest line: the tile says the move, not the older stage
    assert.match(await page.locator('.tile[data-node$="020"] .tile-why').textContent(),/^\S.* · they said yes to a trial$/)}
-  else assert.match(tsub,/^Bord van Ada, gedeeld met het team · .* · een check verplaatst ze naarmate er berichten van het team binnenkomen$/);
+  else{assert.ok(tsub.startsWith(label("{}'s board, shared with the team",'Ada')+' · '),tsub);
+   assert.ok(tsub.endsWith(' · '+label("a check moves them as the team's messages come in")),tsub)}
   // The same tile as on the owner's board: name without the board's (also cut short), no organization line when it is the name, days since its newest line,
   // next step, and the stage's "no reply in 10+ days" (without the owner's own filter and follow-ups)
   const copper=page.locator('.tile[data-node$="022"]');
@@ -90,7 +94,7 @@ try{
   assert.equal((await page.locator('.tile[data-node$="023"] .tile-name').textContent()).trim(),'Wrenfield');
   assert.equal(await copper.locator('.tile-org').count(),0);  // its organization is its name already
   assert.equal((await copper.locator('.tile-age').textContent()).trim(),'14d');
-  assert.equal((await copper.locator('.tile-next').textContent()).trim(),'Send the pilot terms');
+  assert.equal((await copper.locator('.tile-next').textContent()).trim(),nextStep);
   assert.equal(await copper.locator('.tile-menu').count(),0);assert.equal(await copper.getAttribute('draggable'),null);
   const trying=page.locator('.lane[data-lane="Trying it"]');
   if(LANG==='en')assert.equal((await trying.locator('.lane-sum').textContent()).trim(),'1 with no reply in 10+ days');
@@ -117,8 +121,11 @@ try{
   assert.equal(await page.locator('.team-block').count(),0);assert.equal(await page.locator('.graph-detail .team-ask').count(),1);
   const tl=page.locator('.graph-timeline');assert.equal(await tl.locator('.ge-whose button').count(),2);
   assert.equal(await tl.locator('.ge-whose [aria-pressed="true"]').getAttribute('data-tl-whose'),'team');
-  assert.match(await tl.locator('.ge-team.ge-change').innerText(),LANG==='en'?/Bo agreed to the terms\s+\d\d:\d\d · via Ada/:/via Ada/);
-  assert.match(await tl.locator('[data-team-thread]').innerText(),LANG==='en'?/Re: Terms\s+2 messages · \d\d:\d\d · via Ada/:/2 berichten · .* · via Ada/);
+  const change=await tl.locator('.ge-team.ge-change').innerText(),thread=await tl.locator('[data-team-thread]').innerText();
+  if(LANG==='en'){assert.match(change,/Bo agreed to the terms\s+\d\d:\d\d · via Ada/);
+   assert.match(thread,/Re: Terms\s+2 messages · \d\d:\d\d · via Ada/)}
+  else{const via=label('via {}','Ada');assert.ok(change.includes(via),change);
+   assert.ok(thread.includes(fillCatalogText(nl['{} messages'].other,2)+' · '),thread);assert.ok(thread.includes(' · '+via),thread)}
   assert.match(await tl.locator('[data-team-thread] .ge-preview').innerText(),/^Bo: Here are the terms\.$/);  // a preview like own mail
   await fits(page,w+' project');await page.mouse.move(0,0);await shot(page,`teammate-project-${w}-${scheme}`);
   await tl.locator('[data-team-thread]').click();await page.locator('#email-dialog[open] .email-text',{hasText:'Here are the terms.'}).waitFor();
