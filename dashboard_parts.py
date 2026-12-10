@@ -96,6 +96,7 @@ LAZY = {
     'fudialog': ('graph-followups-dialog.js',),
     'help': ('help-panel.js',),
     'split': ('graph-split.css', 'graph-split.js'),
+    'crop': ('graph-crop.js',),  # the Picture dialog's crop step, loaded as a picture is picked (picCrop)
     'settings': ('settings-ai.css', 'settings-export.css', 'settings-general.js', 'settings-skills.js', 'settings-ai.js',
                  'settings-export.js', 'settings-notify.js', 'settings-upkeep.js', 'settings-apps.js',
                  'settings-activity.js'),
@@ -142,7 +143,7 @@ LAZY_WITH = {
          'routinetodos', 'digest', 'subs', 'secondhand', 'reorder'),
     # drawn or opened only by that part
     'aiedit': ('settings',), 'digest': ('routines',), 'docwrite': ('compose',), 'fbpeople': ('routinetodos',), 'fleetask': ('fleet',),
-    'logins': ('signin',), 'signinchrome': ('signin',), 'msgview': ('emailframe', 'rx', 'mailtext'),'msshare': ('milestone',), 'split': ('graph',),
+    'logins': ('signin',), 'signinchrome': ('signin',), 'msgview': ('emailframe', 'rx', 'mailtext'),'msshare': ('milestone',), 'split': ('graph',), 'crop': ('graph',),
     'emailframe': ('msgview', 'mailtext'),  # emailOpen waits for it; mailBodies runs only in openReply's window (replyReady)
     'fleet': ('settings', 'connections'),  # fleetView waits for Settings', connectAdd for Connections'
     'phone': ('connections',),  # asked for only by connections-cards.js

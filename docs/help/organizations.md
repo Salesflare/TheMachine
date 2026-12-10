@@ -23,7 +23,7 @@ An organization you added can be deleted from its **⋯** menu while nobody is i
 
 ## Edit an organization
 
-**Edit** at the top changes its details and what it is to you. To change its logo, click it: **Upload a picture**, pick one found for it, or **Remove picture**.
+**Edit** at the top changes its details and what it is to you. To change its logo, click it: **Upload a picture**, pick one found for it, or **Remove picture**. A new logo opens whole in the crop circle, on white, so a wide one fits; drag and zoom to change that, then **Save**.
 
 ## Combine two organizations
 

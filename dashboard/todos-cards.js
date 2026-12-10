@@ -317,7 +317,7 @@ const logoReads=i=>{const w=i.naturalWidth,h=i.naturalHeight;if(!w||!h||w>2.2*h|
  if([0,92,2208,2300].every(ink))i.classList.add('bleed');return true};
 document.addEventListener('error',e=>{const i=e.target;if(i?.tagName!=='IMG'||!i.parentElement?.matches('.org-pic,.person-pic'))return;
  if(i.hasAttribute('crossorigin'))i.removeAttribute('crossorigin');else i.remove()},true);
-document.addEventListener('load',e=>{const i=e.target;if(i?.tagName==='IMG'&&i.parentElement?.matches('.org-pic')&&!logoReads(i))i.remove()},true);
+document.addEventListener('load',e=>{const i=e.target;if(i?.tagName==='IMG'&&i.parentElement?.matches('.org-pic:not(.logo-own)')&&!logoReads(i))i.remove()},true);
 const chipIcon=(k,n)=>k==='org'?orgPic({name:n.name,profile:{logo:n.logo}},0,' chip-av'):personPic({name:n.name,profile:{photo:n.photo}},0,' chip-av');
 const whoFirst=s=>{const p=(s.people||[])[0];if(!p?.id||!p.name)return null;let w={};try{w=JSON.parse(s.awaiting||'{}')||{}}catch{}
  const waited=s.handoff_wait?.name||w.name;return waited&&(s.people||[]).find(x=>x.name===waited)||p};
