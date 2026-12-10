@@ -1850,11 +1850,12 @@ def late_ids(db, now):
 
 
 def sendable(accounts):
-    """The channels the owner's connected accounts can send on (a Fleet-shared one reads only)."""
+    """The channels the owner's connected accounts can send on (one from a Fleet grant reads only)."""
     import next_actions
+    from shared_connectors import received  # noqa: PLC0415
     out = set()
     for a in accounts:
-        if a.get('shared') and not (isinstance(a.get('shared'), dict) and a['shared'].get('origin')):
+        if received(a):
             continue
         service = a.get('service', 'gmail')
         if service in ('gmail', 'outlook', 'imap') and next_actions.mail_account(a):

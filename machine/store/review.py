@@ -34,6 +34,7 @@ from machine.store import outcomes
 from machine.store import proposals
 import project_success
 import shared_graph
+from shared_connectors import received
 from timeutil import in_hours, is_work_day, local_tz, now
 from machine import kinds, todo_states
 from machine.owner_error import OwnerError
@@ -491,9 +492,7 @@ def intercom_admin_ids(accounts):
     for a in accounts:
         if a.get('service') != 'intercom':
             continue
-        shared = a.get('shared')
-        received = bool(shared) and not (isinstance(shared, dict) and shared.get('origin'))
-        ids |= {str(a.get('reply_admin_id') or '')} | ({str(a.get('admin_id') or '')} if not received else set())
+        ids |= {str(a.get('reply_admin_id') or '')} | ({str(a.get('admin_id') or '')} if not received(a) else set())
     return {i for i in ids if i}
 
 
@@ -1112,7 +1111,7 @@ class ReviewStore:
         from one of the owner's addresses."""
         account = next((a for a in self.accounts if a.get('id') == account_id), None) or {}
         emails = own_addresses.yours(db, self.config) | {str(a.get('email') or '').lower() for a in self.accounts
-                                                         if '@' in str(a.get('email') or '') and not a.get('shared')}
+                                                         if '@' in str(a.get('email') or '') and not received(a)}
         ids = intercom_admin_ids([{**account, 'service': 'intercom'}])
         # admin_emails is read from the rows: with message protection on it is sealed (message_seal.PLAIN_METADATA)
         for (metadata,) in db.execute("SELECT metadata FROM events WHERE kind='intercom.conversation' AND account_id=? "

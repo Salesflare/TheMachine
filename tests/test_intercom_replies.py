@@ -14,6 +14,7 @@ from unittest.mock import Mock, patch
 
 from connectors import intercom
 import assistant_on_use
+import follow_ups
 import machine.cards as machine_cards
 import machine.main as machine_main
 import machine.sources.connectors as machine_sources_connectors
@@ -21,6 +22,7 @@ import next_actions as n
 import onboarding
 import sources
 from test_connectors import Response
+from test_shared_connectors import shared_as
 import test_ux as ux
 
 __getattr__ = assistant_on_use.handed_out('a', 'assistant_plugins')  # `a` for the tests that still import it from here
@@ -125,8 +127,12 @@ class Allowlist(unittest.TestCase):
             with self.assertRaises(sources.SourceError):
                 intercom.Replier({}, account, helpers)
         helpers.credential.assert_not_called()
-        # The one who shared it keeps their own replies
-        self.assertTrue(intercom.replies_on({**ACCOUNT, 'shared': {'fleet': 'f1', 'origin': True}}))
+        # The one who shared it keeps their own replies: here, in the prompt's check and for automated follow-ups
+        own = {**ACCOUNT, 'shared': shared_as('intercom', origin=True)}
+        self.assertTrue(intercom.replies_on(own))
+        self.assertTrue(n.intercom_replies_on(own))
+        self.assertEqual(follow_ups.sendable([own]), {'intercom'})
+        self.assertEqual(follow_ups.sendable([{**ACCOUNT, 'shared': shared_as('intercom', origin=False)}]), set())
 
     def test_reply_text_is_plain_html(self):
         self.assertEqual(intercom.reply_html('Hi Casey,\n\nYes: <b>CSV</b> & JSON.\nThanks'),
@@ -370,6 +376,8 @@ class Channel(Send):
         action = self.email()
         self.assertEqual(action['intercom_fallback'], 'off')
         self.assertIn('Sign in with Intercom', n.INTERCOM_FALLBACK['off'])
+        self.accounts[0] = {**self.accounts[0], 'shared': shared_as('intercom', origin=True)}  # theirs, shared with their Fleet
+        self.assertEqual(self.email()['intercom_fallback'], 'off')
         self.assertEqual(self.fake.writes(), [])  # nothing went anywhere
 
 

@@ -36,6 +36,7 @@ import urllib.request
 
 import i18n
 import locale_prefs
+from shared_connectors import received
 
 KINDS = {'stripe.event': 'Stripe'}
 # How each kind reads in the message viewer (email, chat, notification or card) and the app its link opens in
@@ -223,9 +224,11 @@ class Source:
             try:
                 found = str(self.get('v1/account').get('id') or '')
             except self.helpers.SourceError as error:
-                if error.status != 403 or self.account.get('transport') == 'api' and not self.account.get('shared'):
+                if error.status != 403 or (self.account.get('transport') or 'api') == 'api' and not received(self.account):
                     raise
-                found = ''  # an app's token without account access: the broker or the Fleet grant named the account
+                # an app's token without account access: the broker or the Fleet grant named the account. The owner's own
+                # pasted key (no transport is 'api'), also one they share with a Fleet, must read it.
+                found = ''
             if found and found.lower() != _key(self.account):
                 raise self.helpers.SourceError('account_identity_mismatch')
             self.verified = True

@@ -38,6 +38,7 @@ from urllib.parse import urlsplit
 from machine.owner_error import OwnerError
 from machine import draft_marks, mail_quotes, new_post, step_labels
 from machine.kinds import SEND, TEXT_ONLY, TO_PERSON
+from shared_connectors import received
 
 SEND_SCOPES = {'https://www.googleapis.com/auth/gmail.send',
                'https://www.googleapis.com/auth/gmail.compose',
@@ -207,9 +208,8 @@ def text_length(action, body):
 
 def intercom_replies_on(account):
     """As connectors/intercom.py replies_on (which checks again at send): the owner's own reply token and admin id, and
-    never an account from a Fleet grant."""
-    shared = account.get('shared')
-    if shared and not (isinstance(shared, dict) and shared.get('origin')):
+    never an account from a Fleet grant (shared_connectors.received)."""
+    if received(account):
         return False
     return (bool(account.get('reply_credential')) and account['reply_credential'] != account.get('credential')
             and re.fullmatch(r'[0-9]{1,20}', str(account.get('reply_admin_id') or '')) is not None)
@@ -243,8 +243,7 @@ def intercom_channel(value, result, config, conversations):
             raise ValueError(f"This conversation is in Intercom: reply there with {{kind:intercom,account_id:{account['id']},conversation_id:{cid},body}}. "
                              'Email them only when the owner asked for email; then add by_email:true.')
         else:
-            shared = account.get('shared')
-            reasons.append('shared' if shared and not (isinstance(shared, dict) and shared.get('origin')) else 'off')
+            reasons.append('shared' if received(account) else 'off')
     return next(r for r in INTERCOM_FALLBACK if r in reasons)
 
 

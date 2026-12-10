@@ -5,7 +5,8 @@
   out or change something (an email, a reply, a calendar change, a doc), each still only after the owner's OK.
 
 A connection has the abilities its kind allows (capable): every one brings in signals; one that can send, reply, change
-events or work with docs can also do things, unless a Fleet shares it (someone else's sign-in only reads). One with both
+events or work with docs can also do things, unless it came from a Fleet grant (shared_connectors.received: someone
+else's sign-in only reads; the owner's own one they share with a Fleet still does). One with both
 gets a switch for each on its card (switchable), at least one of them on (both off is Disconnect). A chat's or
 Intercom's replies answer what came in, so there only Can do things has a switch. Off is stored on the account
 as "signals": false or "actions": false in config.json; a key that isn't there is on, so every connection from before
@@ -15,6 +16,7 @@ of connection (labels: "Read mail", "Send emails you approve")."""
 from __future__ import annotations
 from machine import services
 from machine.owner_error import OwnerError
+from shared_connectors import received
 import task_sync
 from timeutil import now
 
@@ -28,10 +30,10 @@ OPT_IN = ('obsidian',)  # Can do things is off until the owner turns it on (its 
 
 def can_act(account):
     """Whether this kind of connection can do things at all (switch or not): send mail, reply in a chat, change a
-    calendar, or work with docs. Never one a Fleet shares."""
+    calendar, or work with docs. Never one from a Fleet grant; the owner's own one that they share still can."""
     import calendar_writes  # noqa: PLC0415 - next_actions and calendar_writes import this module's callers
     import next_actions  # noqa: PLC0415
-    if not isinstance(account, dict) or account.get('shared'):
+    if not isinstance(account, dict) or received(account):
         return False
     service = account.get('service', 'gmail')
     return bool(next_actions.mail_account(account) or calendar_writes.writable(account) or service in REPLY_SERVICES

@@ -62,6 +62,12 @@ def shareable(account):
     return isinstance(account, dict) and account.get('service') in SHAREABLE and (account.get('transport') or 'api') in TRANSPORTS
 
 
+def lasts(account):
+    """Whether a token this account's share sends keeps working after its holder leaves: a pasted key does (so a holder
+    who leaves asks for a replace), a sign-in's access token ('broker') runs out within the hour (SHAREABLE)."""
+    return account.get('transport') != 'broker'
+
+
 def received(account):
     """A connector that came from a Fleet grant: someone else's sign-in. The owner's own one that they share with a
     Fleet (shared.origin) is not: it stays theirs to reconnect."""
@@ -497,7 +503,7 @@ class SharedConnectors:
         if not share or not held or held['shared'].get('grant') != share.get('grant'):
             return
         # A signed-in account's access token is asked for only when one goes out, so no round refreshes it for nothing
-        lapses = held.get('transport') == 'broker'
+        lapses = not lasts(held)
         token, left = (None, None) if lapses else self._sendable(held)
         if not token and not lapses:
             return

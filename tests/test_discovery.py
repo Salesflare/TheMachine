@@ -16,6 +16,7 @@ import graph  # noqa: E402
 import machine.sources.whatsapp as machine_sources_whatsapp
 import own_addresses
 import security_levels
+from test_shared_connectors import shared_as
 
 discovery = fleet.discovery
 
@@ -577,6 +578,12 @@ class Discovery(unittest.TestCase):
         self.assertIn('info@acme.example', self.fleet._findable_wanted())
         self.fleet.network_action('address_off', 'info@acme.example')
         self.assertNotIn('info@acme.example', self.relay.sent('/discover')[-1]['emails'])
+
+    def test_sharing_their_own_intercom_never_makes_the_owners_address_shared_and_a_fleet_grants_does(self):
+        intercom = {'id': 'ic', 'service': 'intercom', 'transport': 'api', 'email': 'owner@gmail.com'}
+        for origin, shared in ((True, False), (False, True)):
+            self.fleet.config = {**CONFIG, 'accounts': [*CONFIG['accounts'], {**intercom, 'shared': shared_as('intercom', origin=origin)}]}
+            self.assertEqual('owner@gmail.com' in self.fleet.shared_addresses(), shared, origin)
 
     def test_upgrade_stops_a_shared_address_the_owner_never_chose(self):
         """A Machine findable before by every connected address: its next round sends them again without the shared ones."""

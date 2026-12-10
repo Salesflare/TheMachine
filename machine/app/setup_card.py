@@ -13,6 +13,7 @@ from machine.delivery.push import (
     phone_qr,
 )
 from machine.owner_error import OwnerError
+from shared_connectors import received
 
 
 class SetupCardApp:
@@ -93,7 +94,7 @@ def setup_card(store, config):
     Outlook's), how many mail accounts (another one: add, the provider the owner has), a connection beyond mail, calendar
     and WhatsApp (more), a line ever kept from another assistant's memory (memory_import.py), and since when the owner has had to-dos (the first one shown, else when this Machine started
     counting): after that first day the dashboard folds the to-do into one line. The owner's own accounts only."""
-    services = [str(a.get('service') or '') for a in config.get('accounts') or [] if isinstance(a, dict) and not a.get('shared')]
+    services = [str(a.get('service') or '') for a in config.get('accounts') or [] if isinstance(a, dict) and not received(a)]
     with store.connect() as db:
         closed = {r['name'][6:] for r in db.execute("SELECT name FROM milestones WHERE name LIKE 'setup:%'")}
         at = dict(db.execute("SELECT name,at FROM milestones WHERE name IN ('first_card_shown','tracking_since')").fetchall())

@@ -25,6 +25,7 @@ from pathlib import Path
 import i18n
 import mail_senders
 import own_addresses
+from shared_connectors import received
 import timeutil
 from machine import kinds, services
 from machine.sources.mail_senders import HINT_MAILS, sender_domain_in
@@ -116,7 +117,7 @@ def candidates(db, config, current, failed):
     """[(id, title, button, href, icon, replaces)] with a signal, the strongest kind first."""
     import onboarding
     hosted = str(config.get('manage_url') or '').startswith('https://')
-    have = {str(a.get('service') or '') for a in config.get('accounts') or [] if isinstance(a, dict) and not a.get('shared')}
+    have = {str(a.get('service') or '') for a in config.get('accounts') or [] if isinstance(a, dict) and not received(a)}
     out = []
     for service, why in failed.items():
         if service in have:

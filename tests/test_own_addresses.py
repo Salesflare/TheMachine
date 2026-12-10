@@ -12,6 +12,7 @@ import own_addresses as oa
 import test_graph as tg
 import machine.sources.calendar as machine_sources_calendar
 import machine.store.review as machine_store_review
+from test_shared_connectors import shared_as
 import threading
 
 graph = tg.graph
@@ -59,6 +60,13 @@ class Detection(unittest.TestCase):
         found = self.detect(signals=[meeting('kid-cal', {'email': 'robin@example.test', 'self': True})])
         self.assertNotIn('kim@acme.test', found)
         self.assertNotIn('robin@example.test', found)
+
+    def test_the_owners_own_intercom_they_share_is_theirs_and_one_from_a_fleet_grant_is_not(self):
+        intercom = {'id': 'own-intercom', 'service': 'intercom', 'transport': 'api', 'email': 'sam.intercom@acme.test'}
+        own = {'accounts': [*CONFIG['accounts'], {**intercom, 'shared': shared_as('intercom', origin=True)}]}
+        self.assertEqual(self.detect(config=own)['sam.intercom@acme.test']['sources'], ['intercom'])
+        borrowed = {'accounts': [*CONFIG['accounts'], {**intercom, 'shared': shared_as('intercom', origin=False)}]}
+        self.assertNotIn('sam.intercom@acme.test', self.detect(config=borrowed))
 
     def test_role_addresses_are_only_maybe(self):
         found = self.detect(aliases=[{'sendAsEmail': 'sales@sideco.test', 'treatAsAlias': True}, {'sendAsEmail': 'support-eu@sideco.test'}])

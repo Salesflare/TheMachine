@@ -140,7 +140,8 @@ def crm_sync_health(account, state):
 
 # A connection's card, under Connected: what it brings in (the line + Add shows for it: onboarding.WHAT, a connector's
 # SETUP['what']) and what it can do, each only after the owner's OK: 'send' (email), 'reply' (a chat, LinkedIn, X or
-# Intercom message), 'calendar' (add or change an event). A connection a Fleet shares only reads. Docs says its own.
+# Intercom message), 'calendar' (add or change an event). One from a Fleet grant only reads (shared_connectors.received);
+# the owner's own one that they share with a Fleet says what it does. Docs says its own.
 # With Can do things off (abilities.py) it says none. Other email's + Add line names providers (setup copy), so its
 # card says Gmail's.
 REPLY_SERVICES = abilities.REPLY_SERVICES
@@ -153,7 +154,7 @@ def connector_says(account, service):
     except Exception:  # noqa: BLE001 - a card without its line, never a status without cards
         what = None
     acts = ''
-    if account and not account.get('shared') and abilities.actions_on(account):
+    if account and abilities.actions_on(account):  # never a Fleet grant's (abilities.can_act)
         if next_actions.mail_account(account):
             acts = 'send'
         elif calendar_writes.writable(account):

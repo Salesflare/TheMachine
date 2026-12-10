@@ -7,6 +7,7 @@ from pathlib import Path
 import machine.actions as machine_actions
 import machine.app.setup_card as machine_app_setup_card
 import machine.main as machine_main
+from test_shared_connectors import shared_as
 
 
 class SetupCard(unittest.TestCase):
@@ -25,6 +26,13 @@ class SetupCard(unittest.TestCase):
         self.assertTrue(card.pop('since'))  # when this Machine started counting, until a first to-do shows
         self.assertEqual(card, {'closed': False, 'dismissed': [], 'phones': 0, 'desktop': False, 'whatsapp': False, 'calendar': True,
                                 'mail_accounts': 1, 'add': 'google', 'more': False, 'memory': False})
+
+    def test_the_owners_own_intercom_they_share_counts_and_one_from_a_fleet_grant_does_not(self):
+        intercom = {'id': 'ic', 'service': 'intercom', 'workspace_id': 'ws1'}
+        own = {**self.config, 'accounts': [*self.config['accounts'], {**intercom, 'shared': shared_as('intercom', origin=True)}]}
+        self.assertTrue(self.card(own)['more'])
+        borrowed = {**self.config, 'accounts': [*self.config['accounts'], {**intercom, 'shared': shared_as('intercom', origin=False)}]}
+        self.assertFalse(self.card(borrowed)['more'])
 
     def test_the_desktop_app_step_is_done_once_a_robot_looked_and_closes_like_any(self):
         # done from the robot's first look (Store.note_desktop_app), on every device

@@ -12,7 +12,7 @@ Customer conversations in your Intercom workspace: the last 7 days when you conn
 
 ## What it can do
 
-With your own **Sign in with Intercom**, it can reply in a conversation as you, only after you press **Send** on that exact text. It never assigns, closes, tags or writes notes. An Intercom shared with you through your Fleet only reads.
+With your own **Sign in with Intercom**, it can reply in a conversation as you, only after you press **Send** on that exact text. It never assigns, closes, tags or writes notes. Sharing your own Intercom with your Fleet keeps your replies. An Intercom shared with you through your Fleet only reads.
 
 ## To-dos from Intercom
 
