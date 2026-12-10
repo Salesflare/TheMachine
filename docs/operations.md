@@ -359,7 +359,7 @@ Broker-token rotations replace only the exact login that made the request, never
   `salesflare_invalid_json`) and the other fixed codes in the source, each only as a whole (`imap_no_inbox`), with
   unfamiliar words removed. An HTTP status goes as words (`salesflare: HTTP
   unauthorized`, `HTTP rate limited`), since the control plane takes no 3-digit numbers. They live in
-  `error_words.py`, and the control plane keeps the same lists, or it blanks those messages.
+  `error_words.py`. The control plane syncs its copy when a release ships and blanks messages outside those lists.
 
 Rollback uses a reviewed source revert, preserving SQLite and receipts. Old notification/catch-up code does not
 provide these guarantees; reverting it must not discard pending entries or replay uncertain sends.
