@@ -879,6 +879,37 @@ class Machine(unittest.TestCase):
         self.send(batch(visit('https://www.example.com/clinic', title='Clinic report', at=AT_MS + 20 * minute)), token=b)
         self.assertEqual([r['title'] for r in self.synced()], ['Clinic report'])
 
+    def test_a_clear_says_it_is_partial_for_a_search_its_event_groups_after_the_clear_from_a_clock_set_back(self):
+        # the review's case: the same words searched at 12:00 and 12:08 (one event, its ten minutes, its time 12:00); the
+        # clock set back, all history cleared at 12:05: the 12:08 search stays (the purge decides by each search), so partial
+        minute = 60_000
+        words = 'https://www.google.com/search?q=clinic+results'
+        self.now_ms = AT_MS + 8 * minute
+        self.send(batch(visit(words, title='clinic results - Google', at=AT_MS + 8 * minute)))
+        self.synced()
+        self.send(batch(visit(words, title='clinic results - Google', at=AT_MS)))  # (a backfill after: the event's time is 12:00)
+        self.synced()
+        self.assertEqual(len([e for e in self.events() if e['kind'] == 'browser.search' and not e['deleted']]), 1)
+        cleared = clear(at=AT_MS + 5 * minute)
+        self.assertEqual(self.send(batch(cleared)).get('partial'), [cleared['id']])
+        self.assertEqual(self.send(batch(cleared)).get('partial'), [cleared['id']])
+        self.synced()
+        self.assertEqual([e['occurred_at'] for e in self.events() if e['kind'] == 'browser.search' and not e['deleted']],
+                         [bh._iso(AT_MS + 8 * minute)])
+
+    def test_a_clear_says_it_is_partial_for_a_stored_visit_past_the_skew_after_the_machines_clock_was_put_back(self):
+        # the review's case: a visit taken at 13:00; the Machine's own clock put back to 11:00 since; a clear at 12:00
+        # from the browser's clock set back too: the visit stays, so partial (the skew only limits what comes in)
+        hour = 3_600_000
+        self.now_ms = AT_MS + 2 * hour
+        self.send(batch(visit(at=AT_MS + 2 * hour)))
+        self.synced()
+        self.now_ms = AT_MS
+        cleared = clear(at=AT_MS + hour - 1)
+        self.assertEqual(self.send(batch(cleared)).get('partial'), [cleared['id']])
+        self.synced()
+        self.assertEqual([e['occurred_at'] for e in self.events() if not e['deleted']], [bh._iso(AT_MS + 2 * hour)])
+
     def clear_from_a_slow_clock(self, stored, lone):
         # the clearing browser's clock is slow (or set back since): a visit taken before its clear, stamped after the
         # clear's time by a right clock (another browser's) or by its own before it was set back, stays: the answer says

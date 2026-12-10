@@ -615,28 +615,41 @@ def _key_waiting(store, db, account_id):
         _taken(db, account_id, r['device'], row, _ms(r['received_at']))
 
 
-def _clear_reach(db, account_id, device, entry, cap_ms, pending=()):
+def _clear_reach(db, account_id, device, entry, pending=()):
     """A browser's clear of all its history: its own time for every browser's visits (the clear itself), and each visit
-    already taken from that browser stamped later (its clock was ahead), exactly that visit (removed_visit), up to the
-    Machine's clock and its skew. Any other visit taken by then (stored, in the inbox, or earlier in this batch:
-    pending) stamped after the clear's time stays: it came in before the clear, so a clock was off (this browser's,
-    set back since, or another's), or its browser isn't known (from before the upgrade, or one paired again). The
-    clear says it is partial then: the extension points to Delete shared history. A later visit of the same page stays,
-    from any browser. (the removals, partial)"""
-    after, upto = entry['at_ms'], cap_ms
+    already taken from that browser stamped later (its clock was ahead), exactly that visit or search (removed_visit).
+    Whether the clear is partial is decided as the purge decides (_apply): by each visit, and each search a search event
+    groups (_searches_left), never the event's own time. Any one taken by now (stored, in the inbox, or earlier in this
+    batch: pending), at any time after the clear's (no cap: the Machine's clock may have been put back since) and not
+    reached exactly, stays: it came in before the clear, so a clock was off (this browser's, set back since, or
+    another's) or its browser isn't known (from before the upgrade, or one paired again). The extension then points to
+    Delete shared history. A later visit of the same page stays, from any browser. (the removals, partial)"""
+    after = entry['at_ms']
     gone = [{'kind': 'removed_visit', 'source_id': r['source_id'], 'at_ms': r['at_ms'], 'search': bool(r['search'])}
-            for r in db.execute('SELECT source_id,at_ms,search FROM browser_ahead WHERE account_id=? AND device=? AND at_ms>? AND at_ms<=?',
-                                (account_id, device, after, upto))]
-    db.execute('DELETE FROM browser_ahead WHERE account_id=? AND device=? AND at_ms<=?', (account_id, device, upto))
-    reached = {g['source_id'] for g in gone}
-    exact = {g['at_ms'] for g in gone}  # (this browser's own, still in the inbox: by their time)
-    partial = any(r['source_id'] not in reached for r in db.execute(
-        f'SELECT source_id FROM events WHERE account_id=? AND deleted=0 AND kind IN {IN_KINDS} AND occurred_at>? AND occurred_at<=?',
-        (account_id, _iso(after), _iso(upto))))
-    partial = partial or any(not (r['device'] == device and r['at'] in exact) for r in db.execute(
-        "SELECT device,json_extract(payload,'$.at_ms') AS at FROM browser_inbox WHERE account_id=? AND kind='visit' "
-        "AND json_extract(payload,'$.at_ms')>? AND json_extract(payload,'$.at_ms')<=?", (account_id, after, upto)))
-    return gone, partial or any(after < v['at_ms'] <= upto and v['at_ms'] not in exact for v in pending)
+            for r in db.execute('SELECT source_id,at_ms,search FROM browser_ahead WHERE account_id=? AND device=? AND at_ms>?',
+                                (account_id, device, after))]
+    db.execute('DELETE FROM browser_ahead WHERE account_id=? AND device=?', (account_id, device))
+    exact = {(g['source_id'], g['at_ms']) for g in gone}
+    times = {g['at_ms'] for g in gone}  # (this browser's own, still in the inbox: by their time)
+
+    def stays():
+        for r in db.execute(f'SELECT source_id,kind,occurred_at FROM events WHERE account_id=? AND deleted=0 AND kind IN {IN_KINDS} '
+                            f"AND occurred_at>? AND {SHOWN.format(e='events')}", (account_id, _iso(after - 600_000))):  # (hidden: Delete shared history purges it)
+            sid = r['source_id']
+            if r['kind'] != 'browser.search':
+                if _ms(r['occurred_at']) > after and not any(g == sid for g, _ in exact):
+                    return True
+                continue
+            left = _searches_left(db, account_id, sid, [])
+            if any(ms > after and (sid, ms) not in exact for ms in ([_ms(r['occurred_at'])] if left is None else left)):
+                return True
+        for r in db.execute("SELECT device,json_extract(payload,'$.at_ms') AS at FROM browser_inbox WHERE account_id=? "
+                            "AND kind='visit' AND json_extract(payload,'$.at_ms')>?", (account_id, after)):
+            if not (r['device'] == device and r['at'] in times):
+                return True
+        return any(v['at_ms'] > after and v['at_ms'] not in times for v in pending)
+
+    return gone, stays()
 
 
 def _removal_reach(store, db, account_id, entry, cap_ms):
@@ -684,7 +697,7 @@ def inbox_add(store, account_id, device, entries, synced=None, end=False, now_ms
             if entry['kind'] == 'removed':
                 added.append({**entry, 'at_ms': _removal_reach(store, db, account_id, entry, cap_ms)})
             else:
-                gone, incomplete = _clear_reach(db, account_id, device, entry, cap_ms, [e for e in added if e['kind'] == 'visit'])
+                gone, incomplete = _clear_reach(db, account_id, device, entry, [e for e in added if e['kind'] == 'visit'])
                 # another browser (the answer's `others`): a visit it still holds may come in later, stamped past this
                 # clear by its clock, so the clear can't say it reached everything
                 incomplete = incomplete or _others(db, account_id, device)
