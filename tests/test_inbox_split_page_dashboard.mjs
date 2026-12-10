@@ -436,6 +436,15 @@ try{
   // space beside them, Enter on it; Escape closes it, the chat as it was. No link of its own: the person's page is in
   // the info (Back: the chat again)
   assert.equal(await win.locator('.snooze-heading a').count(),0,'no link in the head');
+  // Back from a page opens the conversation twice before its window is in (Back's own, and the Inbox shown again): the
+  // later one waits for the first, so its answer never closes the window, or the info opened over it in between
+  {let n=0;await page.route('**/api/action',async r=>{if(r.request().postDataJSON()?.action==='message_reply'&&++n===2)await new Promise(f=>setTimeout(f,1500));await r.continue()});
+   await win.evaluate(d=>d.close());await page.waitForFunction(()=>!document.querySelector('#send-dialog').open);
+   await page.evaluate(id=>{history.replaceState(null,'','#conversations/'+id);ibOpen(id,0);ibOpen(id,0)},rows[wa].id);
+   await shown(wa);await win.locator('#send-title .reply-name').click();await page.locator('#conv-info[open] .ci-body[aria-busy=false]').waitFor();
+   await page.waitForTimeout(2500);await page.unroute('**/api/action');
+   assert.deepEqual(await page.evaluate(()=>[document.querySelector('#send-dialog').open,document.querySelector('#send-dialog').classList.contains('ib-in'),document.querySelector('#conv-info').open]),[true,true,true],'a second opening in flight leaves the window and its info');
+   await page.keyboard.press('Escape');await page.waitForFunction(()=>!document.querySelector('#conv-info').open)}
   for(const tap of ['#send-title .reply-av','#send-title .reply-name','#send-title .reply-sub',headSpace,async()=>{await win.locator('#send-title .reply-head').focus();await page.keyboard.press('Enter')}]){
    const ci=await info('chat',CHAT_INFO,tap);
    // the long to-do ends in "…" inside the pane beside the chat too, as on a phone, nothing past its edge
