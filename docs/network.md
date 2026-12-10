@@ -92,9 +92,9 @@ has it. Code: `shared_connectors.py` and `fleet_trust.py`.
 ### Who gets it
 
 - **Only an admin's Machine sends it**, and only to the Machines an admin said OK to. The first share lists the members
-  to tick; confirmed admins get it by default. Someone who joins later shows on the admin's Fleet tab: "Share Intercom
-  with <name>'s Machine?". The OK is for the keys their Machine had then: when they change, nothing goes until an admin
-  says OK again. Members never pass it on.
+  by name and account email, with the same role badges as in People. Confirmed admins get it automatically. Someone who
+  joins later shows on the admin's Fleet tab: "Share Intercom with <name>'s Machine?". The OK is for the keys their
+  Machine had then: when they change, nothing goes until an admin says OK again. Members never pass it on.
 - **A signed grant goes with it**, for that Fleet, connector, workspace and recipient (member id and key fingerprint),
   and for a hash of the token (SHA-256 over the grant id and the token). The receiving Machine takes the token only
   when it came sealed, from an admin it trusts, with a grant for exactly this Machine and token that is still the Fleet's

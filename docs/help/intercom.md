@@ -42,7 +42,7 @@ Intercom always counts as work, for the company its workspace names.
 
 ## Share with your Work Fleet
 
-In **Fleet**, open your Work Fleet, go to **Shared connections**, and choose **Share Intercom**. Pick who gets access and sign in once more in the same workspace. Approve **The Machine (Read Only)**. Teammates get a separate sign-in that can only read. Your own connection still replies. If read-only sign-in isn't available yet, sharing waits.
+In **Fleet**, open your Work Fleet, go to **Shared connections**, and choose **Share Intercom**. Check the names and email addresses to pick who gets access. Press **Sign in to share**, sign in to the same workspace, and approve **The Machine (Read Only)**. Teammates get a separate sign-in that can only read. Your own connection still replies. If read-only sign-in isn't available yet, sharing waits.
 
 Already sharing your own sign-in? In **Connections**, open Intercom and choose **Switch to read-only**. Teammates can keep reading while you sign in. Their Machines replace the old copy the next time they sync. To revoke any old copy outside The Machine, uninstall **The Machine** in Intercom and reconnect your own connection to restore replies.
 
