@@ -26,12 +26,14 @@ const open={cards:[{id:TARGET.id,title:TARGET.title,status:'snoozed',due:TARGET.
 const nodes={'email:robin@example.test':{id:'email:robin@example.test',kind:'person',name:'Robin Vale',strength:2,signals:4,ids:['robin@example.test'],links:[],open,recent:[]},
  'org:harborline':{id:'org:harborline',kind:'org',name:'Harborline',signals:4,links:[],open,recent:[]},
  'project:harborline-pilot':{id:'project:harborline-pilot',kind:'project',name:'Harborline pilot',signals:4,links:[],open,todos:[],recent:[]}};
+// doneHeld: Done's pages wait until it's let go (a slow Machine), so the landing is seen before and after the first page
+let doneHeld=null,doneGo=()=>{};
 const server=createServer(async(req,res)=>{for await(const _ of req);const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(brand[url.pathname]){res.setHeader('Content-Type',url.pathname.endsWith('.png')?'image/png':'font/woff2');res.end(await readFile(new URL('../'+brand[url.pathname],import.meta.url)));return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify(status()));return}
  if(url.pathname==='/api/graph'){const n=url.searchParams.get('node');res.end(JSON.stringify(n?nodes[n]||{}:{people:[nodes['email:robin@example.test']],projects:[],orgs:[],quiet:[],new:[]}));return}
- if(url.pathname==='/api/cards/done'){res.end(JSON.stringify({cards:url.searchParams.get('id')?[]:DONE,next:'more',total:250}));return}
+ if(url.pathname==='/api/cards/done'){if(!url.searchParams.get('id'))await doneHeld;res.end(JSON.stringify({cards:url.searchParams.get('id')?[]:DONE,next:'more',total:250}));return}
  if(url.pathname==='/api/card_chat'||url.pathname==='/api/cards/chat'){res.end(JSON.stringify({messages:[],steps:[]}));return}
  res.statusCode=url.pathname.startsWith('/brand/')?404:200;res.end('{}')});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
@@ -72,8 +74,17 @@ try{
   if(shots&&node.startsWith('email:'))await page.screenshot({path:`${shots}/open-between-${scheme}-390.png`});
   // one that looks done (no row in For you): its row in Done, highlighted, never its chat
   await toRecord();
+  // Done's first page comes after the landing: the row stays, highlighted (it went away with that page once)
+  doneHeld=new Promise(r=>{doneGo=r});
   const other=page.locator(`#people-view .graph-open a[href="#card=${DONEISH.id}"]`);await other.waitFor();await other.scrollIntoViewIfNeeded();await other.tap();
-  await page.waitForFunction(i=>document.querySelector('#finished-list[open] #task-'+i)?.classList.contains('flash'),DONEISH.id,{timeout:8000});
+  // On a timeout it says where the to-do was: its list, whether that list is open, the address, the chat, the toast.
+  await page.waitForFunction(i=>document.querySelector('#finished-list[open] #task-'+i)?.classList.contains('flash'),DONEISH.id,{timeout:8000}).catch(async e=>{
+   const seen=await page.evaluate(i=>{const c=document.getElementById('task-'+i),f=document.getElementById('finished-list');
+    return {hash:location.hash,chat:chatId,tab:document.querySelector('nav button[data-tab].active')?.dataset.tab,row:!!c,cls:c?.className,
+     in:c?.closest('details,section')?.id,finished:!!f,open:f?.open,rows:f?.querySelectorAll('article').length,toast:document.querySelector('.toast')?.textContent}},DONEISH.id).catch(x=>x.message);
+   throw new Error(`${node}: the done-looking to-do's row in Done ${JSON.stringify(seen)} ${errors}`,{cause:e})});
+  doneGo();doneHeld=null;await page.locator('#finished-list #task-'+DONE[0].id).waitFor();
+  assert.equal(await page.evaluate(i=>!!document.querySelector('#finished-list[open] #task-'+i+'.flash'),DONEISH.id),true,`${node}: the row stays after Done's first page`);
   assert.equal(await page.evaluate(()=>chatId),null,`${node}: no chat`);
   if(shots&&node.startsWith('email:'))await page.screenshot({path:`${shots}/open-between-no-row-${scheme}-390.png`});
   await context.close();
