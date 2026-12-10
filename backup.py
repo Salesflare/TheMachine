@@ -677,6 +677,9 @@ def apply_journal(store, config_path, found, workspace=None, message_key=None):
             if not forgotten_people.restore(db, salt, found['people'], found.get('at') or ''):
                 done['not_applied'].append('people')  # one key per Machine: only another Machine's journal differs
         gone = forgotten_people.check(db)
+        if _has(db, 'chat_groups'):  # a member list keeps someone the Graph may not know yet: by the hashes alone
+            import chat_groups  # noqa: PLC0415
+            chat_groups.forget(db, gone)
         people = []
         for node_id, info in db.execute("SELECT id,info FROM graph_nodes WHERE kind='person'").fetchall() if _has(db, 'graph_nodes') else ():
             with contextlib.suppress(ValueError, TypeError):

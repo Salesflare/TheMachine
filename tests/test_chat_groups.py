@@ -18,6 +18,8 @@ from unittest.mock import patch
 
 import chat_groups
 import graph
+import backup
+import forgotten_people
 import machine.main as machine_main
 import moving
 import telegram_mirror as tm
@@ -321,10 +323,12 @@ class DeletePermanently(unittest.TestCase):
         self.tmp = Path(tempfile.mkdtemp(prefix='chat-groups-'))
         self.addCleanup(shutil.rmtree, self.tmp, True)
         self.data, self.space, self.claw = self.tmp / 'old/data', self.tmp / 'old/workspace', self.tmp / 'old/openclaw'
-        for folder in (self.data / 'tg', self.space, self.claw):
+        for folder in (self.data / 'tg', self.data / 'tg2', self.space, self.claw):
             folder.mkdir(parents=True)
         self.account = {**ACCOUNTS[1], 'store': str(self.data / 'tg')}
-        self.config = {'database': str(self.data / 'events.sqlite'), 'accounts': [self.account]}
+        self.other = {**ACCOUNTS[1], 'id': 'tg2', 'store': str(self.data / 'tg2')}  # a second Telegram, where Ivy never wrote
+        ts.connect(self.data / 'tg2').close()
+        self.config = {'database': str(self.data / 'events.sqlite'), 'accounts': [self.account, self.other]}
         self.config_path = self.data / 'config.json'
         self.config_path.write_text(json.dumps(self.config))
         self.store = machine_main.Store(self.data / 'events.sqlite', protect=True)
@@ -345,6 +349,52 @@ class DeletePermanently(unittest.TestCase):
         with contextlib.closing(ts.connect(self.data / 'tg')) as tg:  # a mirror answer the app hasn't taken yet
             ts.ask_group(tg, self.seal, '-1007654321')
             ts.answer_group(tg, self.seal, '-1007654321', 'done', members=[{'id': '71', 'name': 'Ivy North', 'username': 'ivynorth'}])
+
+    def exported(self):
+        """(every kept member list, answered group asks per mirror store, whether each mirror keeps Ivy out) as an export
+        made now restores them."""
+        out = self.tmp / f'out{len(list(self.tmp.glob("out*")))}'
+        archive, _ = moving.export(self.config_path, out, passphrase='a synthetic passphrase for tests', keys=True,
+                                   workspace=self.space, openclaw_home=self.claw, source='local')
+        new = out / 'new'
+        moving.import_(archive, new / 'data/config.json', passphrase='a synthetic passphrase for tests',
+                       workspace=new / 'workspace', openclaw_home=new / 'openclaw')
+        with machine_main.Store(new / 'data/events.sqlite', protect=True).connect() as db:
+            rosters = {(r[0], r[1]): json.loads(r[2]) for r in db.execute('SELECT account_id,chat_id,members FROM chat_groups WHERE members IS NOT NULL')}
+        answers, out_kept = {}, {}
+        for name in ('tg', 'tg2'):
+            with contextlib.closing(ts.connect(new / 'data' / name)) as tg:
+                answers[name] = tg.execute("SELECT count(*) FROM group_asks WHERE status!='queued'").fetchone()[0]
+                out_kept[name] = ts.forgotten(tg)('71')
+        return rosters, answers, out_kept
+
+    def test_a_silent_member_on_another_telegram_is_kept_out_by_every_mirror_and_every_save(self):
+        with self.store.connect() as db:  # Ivy only listed in a group on the second Telegram: she never wrote there
+            chat_groups.save(db, 'tg2', '-1005550001', NOW, members=[{'name': 'Ivy North', 'identifier': 'tg:71'}, {'name': 'Kai Moss', 'identifier': 'tg:72'}])
+        graph_actions.delete_person_everywhere(self.store, self.config, self.ivy, workspace=self.space)
+        # the second mirror keeps her out from now on, and a list it gives later never brings her back
+        self.store.commit_page('tg2', {}, [event('tg2', 'u1', 'telegram.message', '2026-12-09T09:00:00+00:00', 'Board games', 'Friday?',
+                                                 message_id=5, chat_id='-1005550001', chat_kind='group', sender_id='72', **{'from': 'Kai Moss'})])
+        late = FakeTelegram({'-1005550001': {'photo': None, 'members': [{'id': '71', 'name': 'Ivy North', 'username': 'ivynorth'},
+                                                                        {'id': '72', 'name': 'Kai Moss', 'username': None}]}})
+        chat_groups.refresh_telegram(self.store, self.config, self.other, late, TOMORROW)
+        rosters, answers, kept_out = self.exported()
+        self.assertEqual(rosters[('tg2', '-1005550001')], [{'name': 'Kai Moss', 'identifier': 'tg:72', 'handle': None}])
+        self.assertNotIn('Ivy', json.dumps(list(rosters.values())))
+        self.assertEqual((answers, kept_out), ({'tg': 0, 'tg2': 0}, {'tg': True, 'tg2': True}))
+
+    def test_a_restore_takes_them_out_of_every_member_list_by_the_hashes_alone(self):
+        # the backup's snapshot: Ivy only on a WhatsApp roster, no Graph person for her; she was deleted after it
+        with self.store.connect() as db:
+            chat_groups.save(db, 'wa', GROUP, NOW, members=[{'name': 'Ivy North', 'identifier': 'wa:32470000005'},
+                                                            {'name': 'Kai Moss', 'identifier': 'wa:32470000006'}])
+            salt = forgotten_people.salt(db, create=True)
+            self.assertFalse(db.execute("SELECT 1 FROM graph_identifiers WHERE identifier='wa:32470000005'").fetchone())
+        found = {'salt': salt, 'at': NOW, 'people': [forgotten_people.digest(salt, 'wa:32470000005')]}
+        backup.apply_journal(self.store, self.config_path, found, self.space)
+        rosters, _, _ = self.exported()
+        self.assertEqual(rosters[('wa', GROUP)], [{'name': 'Kai Moss', 'identifier': 'wa:32470000006'}])
+        self.assertNotIn('wa:32470000005', json.dumps(list(rosters.values())))
 
     def test_an_export_after_the_deletion_carries_no_trace_of_them_in_any_member_list(self):
         graph_actions.delete_person_everywhere(self.store, self.config, self.ivy, workspace=self.space)

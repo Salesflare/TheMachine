@@ -149,6 +149,7 @@ def delete_person_everywhere(store, config, node_id, workspace=None):
     name them. The owner's Delete permanently and a restore that applies a later deletion (backup.py) both use it."""
     with store.connect() as db:
         welcomed = linkedin_welcome.whose(db, node_id)  # read while the Graph still knows their LinkedIn profile
+        known = person_identifiers(db, node_id)  # their chat ids, for every mirror, also one that never saw them write
         done = graph.delete_person(db, node_id, config, now())
         welcome_sends = linkedin_welcome.forget(db, welcomed, done['needles'])  # nor the LinkedIn welcome's row, steps and texts for them
         memory_use.forget_person(db, done['needles'])  # the log of what prompts read never keeps their address
@@ -162,13 +163,31 @@ def delete_person_everywhere(store, config, node_id, workspace=None):
         sends = linkedin_welcome.send_keys(welcome_sends, welcomed['slugs'], () if welcomed['slugs'] or welcomed['conversations'] else done['needles'])
         owed_sends = linkedin_welcome.owed_keys(forgotten_people.salt(db, create=True), sends) if _has_salt(db) else set()
     notes = forget_in_notes((workspace or WORKSPACE) / 'memory', done.pop('needles'))
-    removed, missed = forget_in_chats(config, gone, linkedin=sends)
+    removed, missed = forget_in_chats(config, gone, linkedin=sends, ids=known)
     if LINKEDIN_SENDS in missed:
         missed += sorted(owed_sends)
     if missed:
         with store.connect() as db:
             forgotten_people.owe_chats(db, missed)
     return {**done, 'notes': notes, 'chat_messages': removed}
+
+
+def person_identifiers(db, node_id):
+    """A person's identifiers as the Graph keeps them ('tg:71', 'sig:...'), with any alias joined by hand."""
+    row = db.execute("SELECT info FROM graph_nodes WHERE id=? AND kind='person'", (str(node_id or ''),)).fetchone()
+    try:
+        ids = {str(i) for i in json.loads(row[0] or '{}').get('identifiers') or ()} if row else set()
+    except (TypeError, ValueError):
+        ids = set()
+    ids.add(str(node_id))
+    for a, b in db.execute('SELECT a,b FROM graph_merges WHERE same=1').fetchall() if _has_table(db, 'graph_merges') else ():
+        if a in ids or b in ids:
+            ids |= {a, b}
+    return sorted(ids)
+
+
+def _has_table(db, name):
+    return bool(db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (name,)).fetchone())
 
 
 def retry_chats(store, config):
@@ -198,12 +217,14 @@ def _has_salt(db):
     return bool(db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='forgotten_salt'").fetchone())
 
 
-def forget_in_chats(config, gone, only=None, linkedin=(), salt=None):
+def forget_in_chats(config, gone, only=None, linkedin=(), salt=None, ids=()):
     """Delete permanently in the stores the Telegram and Signal mirrors keep: every person there whose identifier
     the Machine now keeps out (gone, graph.forgotten) loses their chats and messages, and the mirror keeps nothing new
     from them (chat_forgotten.py). Then the LinkedIn reader's send log (linkedin_welcome.forget_sends; linkedin: the
     person's own keys, linkedin_welcome.send_keys; on a retry the owed ones in `only`, hashed with salt). only: these account ids. A store that can't be opened
-    is logged and owed (retry_chats). Returns (how many messages went, the account ids of the stores it could not open)."""
+    is logged and owed (retry_chats). ids: the identifiers of the person deleted now, kept out of every mirror's store
+    too, also one where they never wrote (a silent group member). Returns (how many messages went, the account ids of
+    the stores it could not open)."""
     removed, missed = 0, []
     for account in (config or {}).get('accounts') or ():
         found = CHAT_STORES.get(account.get('service')) if isinstance(account, dict) else None
@@ -215,7 +236,8 @@ def forget_in_chats(config, gone, only=None, linkedin=(), salt=None):
         module, prefix = found
         try:
             with contextlib.closing(module.connect(Path(store).expanduser())) as db:
-                removed += module.forget_people(db, [i for i in module.people(db) if gone(prefix + i)])
+                own = [i[len(prefix):] for i in ids if str(i).startswith(prefix)]
+                removed += module.forget_people(db, sorted({*(i for i in module.people(db) if gone(prefix + i)), *own}))
         except (sqlite3.Error, OSError) as error:
             LOG.warning('Delete permanently could not reach the %s store of %s yet: %s', account.get('service'), account.get('id'), type(error).__name__)
             missed.append(account.get('id'))
