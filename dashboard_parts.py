@@ -49,6 +49,7 @@ LAZY = {
     'sendlater': ('todos-send-later.js',),
     'keptbox': ('todos-kept-box.js',),
     'signin': ('connections-signin-dialog.js',),
+    'signinchrome': ('connections-signin-chrome.js',),  # the sign-in's Try it in my Chrome; not in 'signin', which is at its budget
     'logins': ('connections-logins.css', 'connections-logins.js'),
     'loginimport': ('connections-login-import.css', 'connections-login-import.js'),
     'emailframe': ('events-email-frame.js',),
@@ -140,12 +141,11 @@ LAZY_WITH = {
          'routinetodos', 'digest', 'subs', 'secondhand', 'reorder'),
     # drawn or opened only by that part
     'aiedit': ('settings',), 'digest': ('routines',), 'docwrite': ('compose',), 'fbpeople': ('routinetodos',), 'fleetask': ('fleet',),
-    'logins': ('signin',), 'msgview': ('emailframe', 'rx', 'mailtext'),'msshare': ('milestone',), 'split': ('graph',),
+    'logins': ('signin',), 'signinchrome': ('signin',), 'msgview': ('emailframe', 'rx', 'mailtext'),'msshare': ('milestone',), 'split': ('graph',),
     'emailframe': ('msgview',),  # emailOpen waits for it
     'fleet': ('settings', 'connections'),  # fleetView waits for Settings', connectAdd for Connections'
     'phone': ('connections',),  # asked for only by connections-cards.js
     'phoneapp': ('connections',),  # the same
-    'browser': ('connections',),  # the same
     'browserpair': ('connections',),  # the same
     'obsidian': ('connections',),  # the same
     'liwelcome': ('connections',),  # the same

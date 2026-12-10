@@ -33,6 +33,10 @@ from machine import todo_states
 from machine.owner_error import OwnerError
 
 
+class MovedOn(Exception):
+    """A borrow's blocked run moved on (its retry went elsewhere) before the decision took it."""
+
+
 class BrowserApp:
     # action name -> the method that handles it, called as method(name, args, owner_dashboard) (App.action)
     ACTIONS = {'browser_focus': 'browser_focus_action', 'browser_show': 'browser_show_action',
@@ -599,15 +603,15 @@ class BrowserApp:
         def check(db):  # still that blocked run, in the decision's own transaction
             row = db.execute('SELECT job_id,status FROM preparations WHERE suggestion_id=?', (suggestion_id,)).fetchone()
             if not row or row['job_id'] != job or row['status'] != 'blocked':
-                raise ValueError('moved_on')
+                raise MovedOn
         def then(db, result):  # the retry's own run: the only one this borrow follows
             row = db.execute('SELECT job_id FROM preparations WHERE suggestion_id=? AND decision_id=?', (suggestion_id, 'borrowed:' + job)).fetchone()
             borrowed[suggestion_id]['run'] = row['job_id'] if row else None
         self.signin_watch_done(job)
         try:
             self.store.decide(suggestion_id, 'retry', '', 'borrowed:' + job, 'computer', check=check, then=then)
-        except ValueError as error:
-            LOG.info('browser control: borrow skipped suggestion=%s error=%s', suggestion_id, error)
+        except (ValueError, MovedOn) as error:
+            LOG.info('browser control: borrow skipped suggestion=%s error=%s', suggestion_id, str(error) or 'moved on')
         if borrowed[suggestion_id]['run'] and self.borrow_run(suggestion_id) != 'over':
             LOG.info('browser control: borrowed for suggestion=%s', suggestion_id)
             return {'borrowed': True}

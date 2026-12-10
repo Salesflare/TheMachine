@@ -49,6 +49,7 @@ from timeutil import now
 
 SERVICE, TRANSPORT = 'browser', 'extension'
 KINDS = kinds.of(service=SERVICE)  # browser.visit, browser.search
+IN_KINDS = '(' + ','.join(f"'{k}'" for k in KINDS) + ')'  # SQL: kind IN {IN_KINDS}
 Limits, Refused, read_body, AHEAD_MS = phone_app.Limits, phone_app.Refused, phone_app.read_body, phone_app.AHEAD_MS  # the phone's, the same
 TOKEN_PREFIX = 'tmbr1_'
 TOKEN = re.compile(r'tmbr1_[A-Za-z0-9_-]{43}')  # the hosted gate checks X-Browser-Token against this before it passes one on
@@ -566,7 +567,7 @@ def others(store, account_id, device):
     with store.connect() as db:
         return bool(db.execute(
             'SELECT 1 FROM browser_devices WHERE account_id=? AND id<>? AND (ended_at IS NULL AND paired_at IS NOT NULL OR received>0 '
-            "AND EXISTS (SELECT 1 FROM events WHERE account_id=? AND deleted=0 AND kind IN ('browser.visit','browser.search'))) LIMIT 1",
+            f"AND EXISTS (SELECT 1 FROM events WHERE account_id=? AND deleted=0 AND kind IN {IN_KINDS})) LIMIT 1",
             (account_id, device, account_id)).fetchone())
 
 
@@ -634,7 +635,7 @@ def _clear_reach(db, account_id, device, entry, cap_ms):
         (account_id, device, entry['at_ms'], cap_ms)).fetchone())
     since = _since(db)
     for r in db.execute("SELECT occurred_at,first_seen_at,metadata FROM events WHERE account_id=? AND deleted=0 "
-                        "AND kind IN ('browser.visit','browser.search') AND occurred_at>? AND occurred_at<=?",
+                        f"AND kind IN {IN_KINDS} AND occurred_at>? AND occurred_at<=?",
                         (account_id, _iso(entry['at_ms']), _iso(cap_ms))).fetchall():
         first = json.loads(r['metadata'] or '{}').get('first_seen') or r['first_seen_at']
         seen = _ms(first) if first else None
@@ -652,7 +653,7 @@ def _removal_reach(store, db, account_id, entry, cap_ms):
     since the visit still reaches it, and a backfill of it stays out. Another page's never: by its deletion key only."""
     dkey = deletion_key(entry)
     sql, args = _named(dkey)
-    stored = db.execute(f"SELECT max(occurred_at) FROM events WHERE account_id=? AND kind IN ('browser.visit','browser.search') AND {sql}",
+    stored = db.execute(f"SELECT max(occurred_at) FROM events WHERE account_id=? AND kind IN {IN_KINDS} AND {sql}",
                         (account_id, *args)).fetchone()[0]
     reach = db.execute('SELECT max(at_ms) FROM browser_reach WHERE account_id=? AND dkey=?', (account_id, dkey)).fetchone()[0] or 0
     return max(entry['at_ms'], min(max(_ms(stored) if stored else 0, reach), cap_ms))
@@ -822,7 +823,7 @@ def forget_all(store, account_id, at_ms):
         # A removed one too, by its key alone: removed on a Machine from before, its tombstone ends at the time that
         # Machine moved it to, and the same visit sent again at its own time would come back
         for r in db.execute("SELECT id,source_id,kind,occurred_at,first_seen_at,deleted,metadata FROM events WHERE account_id=? "
-                            "AND kind IN ('browser.visit','browser.search')", (account_id,)):
+                            f"AND kind IN {IN_KINDS}", (account_id,)):
             address, url = r['source_id'].split(':')[0], json.loads(r['metadata'] or '{}').get('source_url')
             kept = clean(url) if url else None
             if kept is None and (rekeying and r['id'] > after or r['id'] <= old_ids):
@@ -1064,7 +1065,7 @@ def _canon(store, account):
     with store.connect() as db:
         row = db.execute('SELECT rules,after FROM browser_canon WHERE account_id=?', (account['id'],)).fetchone()
         rules, after = (row['rules'], row['after']) if row else (1, 0)  # 1: the rules from before they had a version
-        live = "account_id=? AND deleted=0 AND kind IN ('browser.visit','browser.search')"
+        live = f"account_id=? AND deleted=0 AND kind IN {IN_KINDS}"
         empty = row is None and not db.execute(f'SELECT 1 FROM events WHERE {live} LIMIT 1', (account['id'],)).fetchone()
         if rules >= RULES:
             return False
@@ -1126,7 +1127,7 @@ def _canon(store, account):
                        [(d[2], d[0], d[3]) for d in dkeys if d[2] != d[3]])
         cutoff = 0 if more else _cutoff(db, account['id'])
         # old_ids: as re-keying starts (no visit comes in while it runs: sync), every event kept by then
-        old_ids = db.execute("SELECT coalesce(max(id),0) FROM events WHERE account_id=? AND kind IN ('browser.visit','browser.search')",
+        old_ids = db.execute(f"SELECT coalesce(max(id),0) FROM events WHERE account_id=? AND kind IN {IN_KINDS}",
                              (account['id'],)).fetchone()[0]
         db.execute('INSERT INTO browser_canon(account_id,rules,after,cutoff,old_ids) VALUES(?,?,?,?,?) ON CONFLICT(account_id) DO UPDATE SET '
                    'old_ids=CASE WHEN browser_canon.after=0 AND browser_canon.rules<? THEN max(old_ids,excluded.old_ids) ELSE old_ids END,'
@@ -1151,7 +1152,7 @@ def _cutoff(db, account_id):
         "SELECT coalesce(max(legacy_ms),0) FROM browser_forgotten f WHERE account_id=? AND key<>'*' AND NOT EXISTS "
         '(SELECT 1 FROM browser_alias a WHERE a.account_id=f.account_id AND (a.old=substr(f.key,1,32) OR a.new=substr(f.key,1,32))) '
         'AND NOT EXISTS (SELECT 1 FROM browser_dkey k WHERE k.account_id=f.account_id AND k.dkey=substr(f.key,1,32)) '
-        "AND NOT EXISTS (SELECT 1 FROM events e WHERE e.account_id=f.account_id AND e.deleted=0 AND e.kind IN ('browser.visit','browser.search') "
+        f"AND NOT EXISTS (SELECT 1 FROM events e WHERE e.account_id=f.account_id AND e.deleted=0 AND e.kind IN {IN_KINDS} "
         "AND e.source_id>=substr(f.key,1,32)||':' AND e.source_id<substr(f.key,1,32)||';')", (account_id,)).fetchone()[0]
     return min(last, cap)
 
