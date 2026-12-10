@@ -11,15 +11,15 @@ keywords: shop, shop pay, shopify, checkout, reorder, buy again, gift, shopping
 
 Tap **Do it** on a to-do to buy something. The Machine searches Shop using the product details, preferences, budget and shipping country it knows. If it finds at least two good matches, it shows a short list with pictures, stores and prices. If it doesn't, it says so and leaves the list empty.
 
-Tap **Choose** on a product to open its checkout. Check the final price and delivery there. The list doesn't confirm that an item will arrive by a certain date.
+Tap **Choose** on a product to open its checkout. Check the final price and delivery there. The list doesn't confirm that an item will arrive by a certain date. The product you chose keeps a **Checkout** link, to go back to it.
 
 ## Buy something again
 
-On a to-do from [Reorders](routines.md#templates), tap **Do it**. The Machine looks for the same product and options at the same store. When the current price is close to what you paid last time, it opens the store's checkout with the same quantity. You don't need a Shop sign-in.
+On a to-do from [Reorders](routines.md#templates), tap **Check out at the store**. The Machine looks for the same product and options at the same store. When the current price is close to what you paid last time, it opens the store's checkout with the same quantity. You don't need a Shop sign-in.
 
 The store shows the final price, delivery and payment options. Review and pay there. The Machine doesn't submit payment or see your card details.
 
-If there isn't an exact match, or checkout isn't available, the original store link opens. **Open at the store** also takes you there directly.
+If there isn't an exact match, or checkout isn't available, the item's page at the store opens instead.
 
 ## Sign in with Shop
 

@@ -153,7 +153,7 @@
 
 ### Local Shop prototype
 
-`"shop_signin": true` enables the optional Shop connection on a self-hosted Machine. It defaults to `false` and is not offered on hosted Machines. Restart after changing it. The public Shop CLI client is for personal testing only. Set `shop_client_id` to use a different device-flow client enabled for `personal_agent` when one is available.
+`shop_signin` set to `true` enables the optional Shop connection on a self-hosted Machine. It defaults to `false` and is not offered on hosted Machines. Restart after changing it. The public Shop CLI client is for personal testing only. Set `shop_client_id` to use a different device-flow client enabled for `personal_agent` when one is available.
 
 This setting does not affect checkout without sign-in. See [Shop](sources.md#shop).
 

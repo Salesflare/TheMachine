@@ -25,7 +25,7 @@ const ink={id:'fixture-ink',title:'Replace the desk printer cartridge',body:'Rev
 const noMatch={...ink,id:'fixture-no-match',title:'Get ink for the label printer',body:'I couldn’t find enough good matches on Shop.',
  outcome:JSON.stringify({state:'answered'}),next_actions:[]};
 const entry={id:'reorder-checkout',art:'shop',title:'Shop right from your to-do',
- text:'Do it finds product options to choose from, or opens checkout with your usual quantity on a Reorders to-do. Review and pay at the store.'};
+ text:'Do it finds products to choose from. A Reorders to-do opens checkout with your usual quantity. You pay at the store.'};
 const image='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 52 52"><rect x="10" y="13" width="32" height="28" rx="3" fill="#4b5563"/><path d="M17 13v-3h18v3M14 31h24" stroke="#737f8d" stroke-width="4"/><circle cx="26" cy="22" r="4" fill="#d1d5db"/></svg>';
 const server=createServer(async(req,res)=>{
  const url=new URL(req.url,'http://fixture.invalid');
@@ -66,11 +66,16 @@ else {
     return host==='127.0.0.1'?route.continue():route.abort();
    });
    const page=await context.newPage(),errors=[];page.on('pageerror',err=>errors.push(err.message));
+   // a shot (SHOTS): the element clear of the sticky bar, nothing hovered
+   const shot=async(el,name)=>{if(!shots)return;await el.evaluate(e=>e.scrollIntoView({block:'center'}));await page.mouse.move(0,0);
+    await el.screenshot({path:`${shots}/${name}-${width}x${height}-${theme}.png`})};
    await page.goto(base);
-   const todo=page.locator('#task-'+card.id),button=todo.getByRole('button',{name:'Do it',exact:true});
+   const todo=page.locator('#task-'+card.id),button=todo.getByRole('button',{name:'Check out at the store ↗',exact:true});
    await button.waitFor();
-   assert.equal(await todo.getByText('Open at the store').getAttribute('href'),card.reorder.way.url);
-   if(shots)await todo.screenshot({path:`${shots}/reorder-${width}x${height}-${theme}.png`});
+   // one row of buttons, one lead: the checkout
+   assert.equal(await todo.locator('.actions').count(),1);
+   assert.deepEqual(await todo.locator('.actions .primary').evaluateAll(b=>b.map(x=>x.textContent)),['Check out at the store ↗']);
+   await shot(todo,'reorder');
    const [tab]=await Promise.all([context.waitForEvent('page'),button.click()]);
    await tab.waitForURL(base+handoff);
    assert.equal(await tab.evaluate(()=>window.opener),null);
@@ -80,21 +85,25 @@ else {
    await page.waitForFunction(()=>[...document.querySelectorAll('.shop-picks img')].length===2&&
     [...document.querySelectorAll('.shop-picks img')].every(img=>img.naturalWidth>0));
    assert.match(await products.innerText(),/Paper Store/);
-   assert.match(await products.innerText(),/CAD\s+30\.99/);
+   assert.match(await products.innerText(),/CA\$30\.99/);
    assert.equal(await products.getByText('Review and send',{exact:true}).count(),0);
-   assert.equal(await products.locator('button.primary[data-shop-pick]').count(),2);
-   assert.equal(await products.locator('button.primary[data-choice="complete"]').count(),0);
+   assert.equal(await products.locator('button[data-shop-pick]').count(),2);
+   assert.equal(await products.locator('.primary').count(),0);
    const empty=page.locator('#task-'+noMatch.id);
    await empty.getByText(noMatch.body,{exact:true}).waitFor();
    assert.equal(await empty.locator('.shop-picks').count(),0);
-   if(shots){
-    await products.screenshot({path:`${shots}/products-${width}x${height}-${theme}.png`});
-    await empty.screenshot({path:`${shots}/no-match-${width}x${height}-${theme}.png`});
-   }
+   await shot(products,'products');
+   await shot(empty,'no-match');
    const [checkout]=await Promise.all([context.waitForEvent('page'),choose.click()]);
    await checkout.waitForURL(base+handoff);
    assert.equal(await checkout.evaluate(()=>window.opener),null);
    await checkout.close();
+   // the pick's row keeps its checkout; the others can still be chosen
+   const again=products.getByRole('link',{name:'Checkout ↗',exact:true});
+   await again.waitFor();
+   assert.equal(await again.getAttribute('href'),base+handoff);
+   assert.equal(await products.locator('button[data-shop-pick]').count(),1);
+   await shot(products,'picked');
    await page.evaluate(entry=>lazyRun('whatsnew',()=>whatsNewOpen({entries:[entry]})),entry);
    await page.getByRole('heading',{name:entry.title}).waitFor();
    if(shots)await page.locator('#whats-new').screenshot({path:`${shots}/whats-new-${width}x${height}-${theme}.png`});
@@ -111,6 +120,8 @@ else {
    const row=page.locator('#connectors article[data-conn="fixture-shop"]');
    assert.match(await row.innerText(),/shopper@example\.test/);
    assert.equal(await row.locator('.via-shop').count(),1);
+   await shot(tile,'shop-tile');
+   if(shots){await row.locator('[data-conn-open]').click();await shot(row,'shop-card')}
    await tile.click();
    await page.getByRole('button',{name:'Sign in with Shop',exact:true}).waitFor();
    if(shots)await page.locator('#connect-add').screenshot({path:`${shots}/shop-${width}x${height}-${theme}.png`});

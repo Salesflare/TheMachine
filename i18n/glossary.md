@@ -30,8 +30,6 @@ Plurals: Chinese, Japanese and Korean have one form (a plural entry is `{"other"
 
 ## The Machine is "she" (and "he" in Dutch)
 
-Keep the Shop and Shop Pay brand names in English in every language.
-
 One grammatical gender for The Machine, and for an owner's Machine, in each language: the one its word for "machine"
 has, so pronouns, articles and agreement never switch within a page. The name itself stays The Machine. Calling
 it an assistant follows the same gender (the last part of each rule), and so does The Machine speaking for itself
@@ -164,6 +162,7 @@ never The Machine. The table gives each language's verbs for starting and trying
 
 The user-facing name is *to-do* (decided 2026-10-26): Dutch keeps "to-do", the others use their own word, the same one every time.
 
+Keep the Shop and Shop Pay brand names in English in every language.
 **For you** is the one list of open to-dos that wait on the owner (it replaced Ready for you and To decide). Each one's chip says **Prepared**, **Needs you** or **Preparing…** (there is no Preparing list any more, so a to-do never moves while it prepares), and the help pages use the same words: For you is Voor jou, Pour vous, Für dich, Para ti, Per te, Para você; Prepared is Klaargezet, Préparée, Vorbereitet, Preparada, Preparata, Preparada; Needs you is Wacht op jou, Vous attend, Braucht dich, Te necesita, Serve il tuo intervento, Precisa de você. In zh-CN, ja, ko, ru: For you is 待你处理, 確認待ち, 내 확인, Для вас; Prepared is 已备好, 準備済み, 준비됨, Подготовлено; Needs you is 需要你, 対応が必要, 확인 필요, Ждёт вас; Preparing… is 准备中…, 準備中…, 준비 중…, Готовится….
 
 **Draft ready** is a status in The Machine: Tasks: a draft is ready to review, and nothing has been sent. It is Concept klaar, Brouillon prêt, Entwurf bereit, Borrador listo, Bozza pronta, Rascunho pronto; in zh-CN, ja, ko, ru: 草稿已备好, 下書き準備完了, 초안 준비됨, Черновик готов. **Needs your answer** is a to-do with a question to answer: Wacht op je antwoord, Attend votre réponse, Braucht deine Antwort, Espera tu respuesta, Aspetta la tua risposta, Aguarda sua resposta; in zh-CN, ja, ko, ru: 等你回答, 回答待ち, 답변 필요, Ждёт вашего ответа.

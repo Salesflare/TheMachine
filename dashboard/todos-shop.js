@@ -1,13 +1,18 @@
-// Product choices on an ordinary prepared to-do, and the checkout tab shared with Reorders.
-function shopChoices(s,a,section){
- const money=p=>new Intl.NumberFormat(DL,{style:'currency',currency:p.currency,currencyDisplay:'code'}).format(
-  p.amount*p.quantity/(['JPY','KRW'].includes(p.currency)?1:100));
+// Product choices on an ordinary prepared to-do, and the checkout tab shared with Reorders. A pick's checkout stays on
+// its row (shopPicked, this page only) so the owner can go back to it.
+const shopPicked={};
+function buyBox(s,a,section){
+ const money=p=>new Intl.NumberFormat(DL,{style:'currency',currency:p.currency}).format(
+  p.amount*p.quantity/(['JPY','KRW'].includes(p.currency)?1:100)),got=shopPicked[s.id+a.revision];
  return html`${cardBody(s,section)}<ul class="shop-picks">${a.items.map((p,i)=>html`<li>
   <img src="${p.image}" width="52" height="52" alt="" referrerpolicy="no-referrer">
   <div><b translate="no">${p.title}</b><small translate="no">${p.store}${p.details?' · '+p.details:''}</small>
   <span>${money(p)}${p.quantity>1?' · '+t('Quantity: {}',p.quantity):''}</span></div>
-  <button type="button" class="primary" data-shop-pick="${s.id}:${a.revision}:${i+1}" aria-label="${t('Choose {}',p.title)}">${t('Choose')}</button></li>`)}</ul>`;
+  ${got?.[0]===i+1?html`<a class="btn-link" href="${got[1]}" target="_blank" rel="noreferrer">${t('Checkout')} ↗</a>`
+  :html`<button type="button" data-shop-pick="${s.id}:${a.revision}:${i+1}" aria-label="${t('Choose {}',p.title)}">${t('Choose')}</button>`}</li>`)}</ul>`;
 }
+// Reorders: its one lead in the to-do's buttons (todos-cards.js cardActions)
+function roGo(s){return k=>html`<button type="button" class="${k('primary','button')}" data-reorder-checkout="${s.id}">${t('Check out at the store')} ↗</button>`}
 document.addEventListener('click',async e=>{
  const b=e.target.closest('[data-shop-pick],[data-reorder-checkout]');if(!b||b.disabled)return;
  const tab=window.open('','_blank');if(tab)tab.opener=null;
@@ -18,8 +23,9 @@ document.addEventListener('click',async e=>{
   body:JSON.stringify({action,args})});
   const url=safeURL(r.url);if(!url)throw Error(t('Couldn’t open the store.'));
   const link=make('a',{class:'btn-link primary',href:url,rel:'noreferrer'},r.kind==='checkout'?t('Review checkout'):t('Open at the store'));
+  if(revision){shopPicked[suggestion_id+revision]=[+number,url];render()}
   if(tab&&!tab.closed){tab.document.body.append(link);link.click()}
-  else{link.target='_blank';b.replaceWith(link)}
+  else if(!revision){link.target='_blank';b.replaceWith(link)}
  }catch(err){tab?.close();errCaught(err);toast(err.message,true)}
  finally{b.disabled=false;b.removeAttribute('aria-busy')}
 });

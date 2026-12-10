@@ -62,7 +62,7 @@ ENTRIES = [
      'text': 'Chats stay at the bottom as photos load. If you scroll up, select New messages to jump back when a message arrives.',
      'art': 'chats'},
     {'id': 'reorder-checkout', 'date': '2026-12-10', 'weight': 2, 'title': 'Shop right from your to-do',
-     'text': 'Do it finds product options to choose from, or opens checkout with your usual quantity on a Reorders to-do. Review and pay at the store.',
+     'text': 'Do it finds products to choose from. A Reorders to-do opens checkout with your usual quantity. You pay at the store.',
      'art': 'shop'},
     {'id': 'browse-in-your-chrome', 'date': '2026-12-09', 'weight': 3, 'title': 'Your Machine browses in your Chrome',
      'text': 'With The Machine for Chrome, your Machine can do a task on a site where you are signed in, in its own tabs. '

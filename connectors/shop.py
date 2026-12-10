@@ -17,7 +17,7 @@ SETUP = {
     'label': 'Shop',
     'learn': 'shop',
     'button': 'Sign in with Shop',
-    'what': 'Read your Shop orders when you run Reorders. Review and pay at the store.',
+    'what': 'Your Shop orders, for Reorders. You pay at checkout.',
     'account': {'id': 'personal-shop', 'service': 'shop', 'transport': 'api', 'boundary': 'personal:me',
                 'signals': False},
     'errors': {'shop_signin': ('Shop didn’t accept that sign-in', 'sign in with Shop again')},
