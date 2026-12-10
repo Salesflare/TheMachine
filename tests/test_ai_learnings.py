@@ -130,6 +130,33 @@ class Learnings(Taught):
         self.assertGreater(out['total']['facts'], 1)
         self.assertIn('best 1', out['more'])
 
+    def test_literal_query_preserves_numbers_and_short_words(self):
+        rule = 'Use UK shipping rates for 2026'
+        with self.db() as db:
+            db.executemany("INSERT INTO facts(text,decision_id,created_at,kind) VALUES(?,?,?,'draft')", [
+                (rule, 'shipping-2026', '2026-01-01'),
+                ('Use US shipping rates for 2027', 'shipping-2027', '2026-02-01')])
+        for query in ('2026', 'UK', 'shipping 2026'):
+            with self.subTest(query=query):
+                self.assertEqual([r['text'] for r in self.learnings(query=query, limit=1)['rules']], [rule])
+
+    def test_learning_search_uses_the_area_after_embedding(self):
+        _, tokens = self.signed_in('read')
+        self.app.config['embeddings'] = EMBED_CONFIG.copy()
+        with self.db() as db:
+            cid = db.execute('SELECT id FROM ai_connections').fetchone()[0]
+            rows = [dict(row) for row in db.execute("SELECT id,text FROM facts WHERE decision_id IN ('d-work','d-home')")]
+            save_fact_vectors(db, 'test:2', rows, [[1, 0]] * len(rows))
+
+        def narrowed(*args):
+            self.app.ai_dashboard_action('ai_change', {'id': cid, 'area': 'work'}, True)
+            return [[1, 0]]
+
+        with patch.object(embeddings, 'request', side_effect=narrowed):
+            error, out = self.tool(tokens['access_token'], 'get_learnings', query='guidance')
+        self.assertFalse(error, out)
+        self.assertEqual([r['text'] for r in out['rules']], ['Send contracts as PDF'])
+
     def test_query_uses_stored_vectors_without_changing_area_or_origin(self):
         learned = 'Send signed agreements to the archive'
         imported = self.store.import_fact(learned, 'chatgpt', 'b2')

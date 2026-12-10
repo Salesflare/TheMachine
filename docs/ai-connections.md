@@ -273,7 +273,9 @@ no waiting rules.
 **get_learnings** (`ai_learnings.learnings`) gives what Learning, What I've learned has: the rules (How to do things),
 the general facts (about no one in the Graph; a fact about someone is on their record) and the voice of each channel.
 Removed and ended ones never go. Without a query, used or said last first. With a query, rules and facts are ranked
-by keywords (BM25) and meaning when they have stored embeddings. A voice still matches on the words in its text or channel.
+by keywords (BM25) and meaning when they have stored embeddings. Literal matches still work when there are no meaning
+matches or the keyword scorer skips a term, such as a year or a short word. A voice still matches on the words in its
+text or channel.
 
 - **Area.** A rule or fact learned on a to-do has that to-do's area (`suggestion_scope`), so a rule from a Personal
   to-do never reaches a Work-only connection. One learned elsewhere (the owner's chat, their notes, the learning loop)
@@ -373,8 +375,14 @@ in Settings, Apps (`ai_change` with `messages`). Without it `search_messages`, `
 ("Refused: Messages is off for this connection").
 
 **Search.** With a query, `search_messages` uses the same ranking as Ask: local embeddings and FTS5 keyword matches.
-A long message can match on a passage farther into its text, and the snippet starts there. If local embeddings are
-off or unavailable, the keyword search returns messages that match all the search words, newest first.
+A long message can match on a passage farther into its text, and the snippet starts there. The embedding queue, model
+check and query embedding share one eight-second budget. If local embeddings are off, unavailable or out of time, the
+keyword search returns messages that match all the search words, newest first. Messages that the connection cannot read
+do not take slots from the results.
+
+After the embedding wait, search checks the current connection, area and Messages switch before looking up messages.
+Learning searches and briefs with a topic also check access after embedding. Each call in a legacy batch uses the
+grant in effect when that call starts.
 
 **What it reads.** Only messages (mail, Slack, WhatsApp, Telegram, LinkedIn, Intercom, X DMs: `ai_app.CHANNEL_KINDS`),
 through `Store.events` (never deleted messages), in the connection's area. Never returned, whoever asks:
@@ -393,9 +401,9 @@ through `Store.events` (never deleted messages), in the connection's area. Never
   (`graph.hidden_event_ids` and the Shared Graph's thread lookup);
 - threads the Shared Graph's review judged sensitive, or that the owner kept private by hand (`share_threads`);
 - for a Work-only connection, threads the review found are the owner's own life; for a Personal-only one, threads it
-  found are with a client or the team.
-- in `read_thread` and `why_not`, a message today's rules hide (`events.message_check`: an exclusion rule, someone
-  deleted permanently, an account that left; `AiApp.ai_checked`), as the chat's own message reads do.
+  found are with a client or the team;
+- a message today's rules hide (`events.message_check`): an exclusion rule, someone deleted permanently, or an account
+  that left.
 
 **Logged, never copied.** Every read is an Activity line with how many messages and which threads (subject or chat
 name), never the text (`READ_DETAIL`).

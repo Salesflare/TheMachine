@@ -7,12 +7,14 @@ import datetime as dt
 import hashlib
 import http.client
 import importlib.util
+import io
 import json
 import secrets
 import tempfile
 import threading
 import unittest
 import urllib.parse
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from unittest.mock import patch
 
@@ -1549,6 +1551,109 @@ class Messages(Base):
             self.save_search_vectors('t1a')
             self.assertEqual(self.found(token, query=query), expected)
             request.assert_called_once()
+
+    def search_during_grant_change(self, call, action, args):
+        awaiting, released = threading.Event(), threading.Event()
+
+        def stalled(*args, **kwargs):
+            awaiting.set()
+            self.assertTrue(released.wait(5), 'the embedding was never released')
+            return [[1, 0]]
+
+        with patch.object(embeddings, 'request', side_effect=stalled), ThreadPoolExecutor(max_workers=1) as pool:
+            pending = pool.submit(call)
+            try:
+                self.assertTrue(awaiting.wait(5), 'the search never reached the embedding server')
+                self.app.ai_dashboard_action(action, args, True)
+            finally:
+                released.set()
+            return pending.result(timeout=5)
+
+    def test_stalled_search_uses_the_current_grant(self):
+        self.save_search_vectors('t1b', 'chat')
+        query = 'paraphrase'
+        for action, change, refusal in [('ai_off', {}, 'connection is off'),
+                                         ('ai_change', {'messages': False}, 'Messages is off'),
+                                         ('ai_change', {'area': 'work'}, None)]:
+            with self.subTest(action=action, change=change):
+                cid, token = self.joined()
+                call = lambda: self.call(token, params={'name': 'search_messages', 'arguments': {'query': query, 'limit': 1}})
+                _, _, reply = self.search_during_grant_change(call, action, {'id': cid, **change})
+                result = reply['result']
+                if refusal:
+                    self.assertTrue(result['isError'])
+                    self.assertNotIn('structuredContent', result)
+                    self.assertIn(refusal, result['content'][0]['text'])
+                    self.assertEqual(self.activity()[-1]['outcome'], 'refused')
+                else:
+                    self.assertFalse(result['isError'], result)
+                    self.assertEqual([m['id'] for m in result['structuredContent']['messages']], [self.ids['t1b']])
+
+    def test_later_legacy_batch_call_is_refused_after_revocation(self):
+        self.save_search_vectors('t1b')
+        cid, token = self.joined()
+        batch = [{'jsonrpc': '2.0', 'id': i, 'method': 'tools/call', 'params': {'name': name, 'arguments': args}}
+                 for i, (name, args) in enumerate([('search_messages', {'query': 'paraphrase'}), ('list_todos', {})], 1)]
+        call = lambda: self.app.ai_http('POST', '/mcp', {'Authorization': 'Bearer ' + token}, json.dumps(batch).encode(), HOST)
+        status, _, data = self.search_during_grant_change(call, 'ai_off', {'id': cid})
+        self.assertEqual(status, 200)
+        replies = json.loads(data)
+        self.assertEqual([r['id'] for r in replies], [1, 2])
+        for reply in replies:
+            result = reply['result']
+            self.assertTrue(result['isError'])
+            self.assertNotIn('structuredContent', result)
+            self.assertIn('connection is off', result['content'][0]['text'])
+
+    def test_private_hits_do_not_take_the_readable_hit_slots(self):
+        self.store.commit_page('w', {}, [{'account_id': 'w', 'source_id': 'readable', 'kind': 'gmail.message',
+                                          'occurred_at': '2026-01-01T00:00:00+00:00', 'title': 'Renewal notice',
+                                          'body': 'The subscription renews this month.', 'metadata': {'thread_id': 'T6'}, 'deleted': False}])
+        self.save_search_vectors('t1b', 'deal', 'salary')
+        with self.db() as db:
+            row = db.execute("SELECT id,version FROM events WHERE source_id='readable'").fetchone()
+            self.ids['readable'] = row['id']
+            embeddings.save(db, EMBED_CONFIG, [row], [[0.8, 0.6]])
+            # The stronger matches are on an Only you project, sensitive, or kept private by hand.
+            db.execute("INSERT INTO share_threads(thread,verdict,hand,at) VALUES('gm:T1','client','private',?)", (a.now(),))
+        _, token = self.joined(area='work')
+        for query, response in [('paraphrase', [[1, 0]]), ('renewal', [[0, -1]]),
+                                ('renewal', embeddings.EmbeddingError('timeout'))]:
+            with self.subTest(query=query, response=response), patch.object(embeddings, 'request', side_effect=[response]):
+                out = self.found(token, query=query, limit=1)
+                self.assertEqual([m['id'] for m in out['messages']], [self.ids['readable']])
+                self.assertNotIn('more', out)
+
+    def test_search_deadline_is_shared_by_the_queue_and_both_http_calls(self):
+        self.save_search_vectors('t1a')
+        _, token = self.joined(area='work')
+        turns = embeddings.Turns()
+        clock = 100.0
+
+        def release(timeout):
+            nonlocal clock
+            self.assertEqual(timeout, 8)
+            clock += 3
+            turns.busy = False
+
+        def urlopen(req, timeout):
+            nonlocal clock
+            if isinstance(req, str):
+                self.assertTrue(req.endswith('/models'))
+                self.assertEqual(timeout, 5)
+                clock += 4.5
+                return io.BytesIO(b'{"data":[{"id":"test"}]}')
+            self.assertEqual(timeout, 0.5)
+            clock += timeout
+            raise TimeoutError('timed out')
+
+        turns.busy = True
+        with patch.object(embeddings, 'TURNS', turns), patch.object(turns.ready, 'wait', side_effect=release), \
+                patch.object(embeddings.time, 'monotonic', side_effect=lambda: clock), patch.dict(embeddings.SERVED, clear=True), \
+                patch.object(embeddings.urllib.request, 'urlopen', side_effect=urlopen) as opened:
+            out = self.found(token, query='renewal quote')
+        self.assertEqual(opened.call_count, 2)
+        self.assertEqual([m['id'] for m in out['messages']], [self.ids['t1b'], self.ids['t1a']])
 
     def test_semantic_hits_keep_messages_area_and_privacy_guards(self):
         self.save_search_vectors('code', 'deal', 'salary', 'gone', 'cal', 't1a', 'chat', 'w1', 'p1')

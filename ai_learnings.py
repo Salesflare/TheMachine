@@ -105,12 +105,18 @@ def item(row, mark):
     return out
 
 
-def rank(rows, query, meaning):
-    """Rank just the visible rows by BM25 and stored-vector similarity. Ties keep recent use within each ranking."""
-    words = fact_store.word_scores(rows, query, rows)
+def rank(rows, query, asked, meaning):
+    """Rank visible rows by words and meaning, keeping literal matches the scorer would miss."""
+    exact = {row['id']: row for row in rows if matches(row['text'], asked)}
+    if not fact_store.terms(query):
+        return list(exact.values())  # numbers or short words alone have no BM25 ranking
+    scores = fact_store.word_scores(rows, query, rows)
     by_id = {row['id']: row for row in rows}
     order = lambda scores: sorted((i for i in by_id if i in scores), key=scores.get, reverse=True)
-    return [by_id[i] for i in embeddings.fuse((order(meaning), order(words)), meaning)]
+    semantic = order(meaning)
+    if not semantic or any(not fact_store.terms(word) for word in asked):
+        return [*exact.values(), *(by_id[i] for i in embeddings.fuse((semantic, order(scores)), meaning) if i not in exact)]
+    return [by_id[i] for i in embeddings.fuse((semantic, order(scores)), meaning)]
 
 
 def learnings(db, accounts, want, mark, query=None, limit=LIMIT, *, meaning=None):
@@ -118,7 +124,7 @@ def learnings(db, accounts, want, mark, query=None, limit=LIMIT, *, meaning=None
     asked = words(query)
     rules, facts = rows(db, accounts, want)
     if asked:
-        rules, facts = rank(rules, query, meaning or {}), rank(facts, query, meaning or {})
+        rules, facts = rank(rules, query, asked, meaning or {}), rank(facts, query, asked, meaning or {})
     said = [{'channel': 'Everywhere' if v['channel'] == 'All' else v['channel'], 'text': str(v['text'])[:VOICE_CHARS]}
             for v in voices(db) if matches(v['channel'] + ' ' + v['text'], asked)]
     out = {'rules': [item(r, mark) for r in rules[:limit]], 'facts': [item(r, mark) for r in facts[:limit]], 'voices': said}

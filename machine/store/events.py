@@ -58,7 +58,7 @@ def once_without(db, event_ids, label):
                                      (*ids, json.dumps(label)))}
 
 
-def message_check(db, config):
+def message_check(db, config, area=None):
     """Today's rules for a stored message, as a check: row (or a reading merged over it) -> why its words may not be
     shown, or None. An account that left this Machine, an exclusion rule of today (machine/sources/exclusions.py),
     someone deleted permanently (graph.from_forgotten), a thread kept private or judged sensitive or on an Only you
@@ -74,7 +74,7 @@ def message_check(db, config):
             gone, owner = graph.forgotten(db), graph.Owner(config, db)
     except sqlite3.Error:
         broken = True
-    is_held = knowledge.held_check(db)  # loads the private threads and Only you messages once for every row
+    is_held = knowledge.held_check(db, area)  # loads the private threads and Only you messages once for every row
     failed = []
 
     def check(row):
@@ -876,7 +876,7 @@ class EventsStore:
             db.execute('COMMIT')
         return count
 
-    def events(self, account_ids, query='', limit=40, pending=False, event_ids=None, reviewable=False, since='', kinds=None):
+    def events(self, account_ids, query='', limit=40, pending=False, event_ids=None, reviewable=False, since='', kinds=None, *, visible=None):
         if not account_ids:
             raise ValueError('Explicit account_ids are required')
         limit = max(len(set(event_ids)), 1) if event_ids is not None else min(max(int(limit), 1), RUN_SIGNAL_BUDGET)
@@ -906,10 +906,19 @@ class EventsStore:
             args.extend(event_ids)
         # Upcoming appointments nearest first; email and historical signals newest first.
         sql += " ORDER BY CASE WHEN e.kind='calendar.event' AND e.occurred_at>=? THEN 0 ELSE 1 END, "
-        sql += "CASE WHEN e.kind='calendar.event' AND e.occurred_at>=? THEN e.occurred_at END ASC, e.occurred_at DESC,e.id DESC LIMIT ?"
+        sql += "CASE WHEN e.kind='calendar.event' AND e.occurred_at>=? THEN e.occurred_at END ASC, e.occurred_at DESC,e.id DESC"
         args.extend([now(), now()])
         with self.connect() as db:
-            rows = [dict(r) for r in db.execute(sql, (*args, limit))]
+            if visible is None:
+                rows = [dict(r) for r in db.execute(sql + ' LIMIT ?', (*args, limit))]
+            else:
+                shown = visible(db)
+                rows = []
+                for r in db.execute(sql, args):
+                    if shown(r):
+                        rows.append(dict(r))
+                        if len(rows) == limit:
+                            break
             for row in rows:
                 row['metadata'] = json.loads(row['metadata'])
             rows = slack_named(db, rows)

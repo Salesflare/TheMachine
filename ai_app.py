@@ -56,7 +56,7 @@ from machine.store import events as event_store
 from machine.store import browsing_refs, row_sides, send_later
 from machine.store.cards import rename_in
 from machine.store.decisions import undo_allowed
-from machine.store.facts import fact_until, save_learned
+from machine.store.facts import fact_until, save_learned, terms
 import timeutil
 
 OPEN = todo_states.OPEN_NOT_SNOOZED  # list_todos' "open": snoozed ones are their own status there (status=snoozed)
@@ -418,14 +418,25 @@ class AiApp:
         except ValueError:
             return self.ai_json(400, ai_access._error(None, -32700, 'Parse error'))
         brief = self.ai_brief if ai_learnings.on(self.config) else None
-        handle = lambda m: ai_access.handle(self.store.connect, m, connection, why, self.ai_tool, self.ai_limiter, brief,  # noqa: E731
-                                            events=self.ai_transport, flags=ai_access.flags_on(self.config))
+        def handle(m, current, refused):
+            return ai_access.handle(self.store.connect, m, current, refused, self.ai_tool, self.ai_limiter, brief,
+                                    events=self.ai_transport, flags=ai_access.flags_on(self.config))
+
         if isinstance(message, list):
             if refused := ai_access.batch_header_error(headers):
                 return self.ai_json(400, refused)
-            replies = [r for r in (ai_access.header_error(m, headers) or handle(m) for m in message[:20]) if r]
+            replies = []
+            for m in message[:20]:
+                reply = ai_access.header_error(m, headers)
+                if not reply:
+                    with self.store.connect() as db:
+                        current, refused = ai_access.bearer(db, headers.get('Authorization'))
+                    # An OAuth sign-out removes the token. The original connection identifies the refusal in Activity.
+                    reply = handle(m, current or connection, refused if current else 'off')
+                if reply:
+                    replies.append(reply)
             return (self.ai_json(200, replies) if replies else (202, {}, b''))
-        reply = ai_access.header_error(message, headers) or handle(message)
+        reply = ai_access.header_error(message, headers) or handle(message, connection, why)
         return self.ai_json(ai_access.http_status(message, reply), reply) if reply else (202, {}, b'')
 
     @staticmethod
@@ -1202,11 +1213,11 @@ class AiApp:
     # ------------------------------------------------------------------ what the owner taught, and the brief (ai_learnings.py)
 
     def ai_tool_get_learnings(self, connection, args):
-        _, want = self.ai_accounts(connection, None)
         limit = clamp_int(args.get('limit'), ai_learnings.LIMIT, ai_learnings.MOST)
         query = ' '.join(str(args.get('query') or '').split())[:ask_memory.TOPIC_CHARS]
-        meaning = ask_memory.topic_meaning(self, query) if ai_learnings.words(query) else {}
+        meaning = ask_memory.topic_meaning(self, query) if terms(query) else {}
         with self.store.connect() as db:
+            _, want = self.ai_accounts(ai_access.held(db, connection, level='read'))
             out = ai_learnings.learnings(db, self.config.get('accounts', []), want, mark, query, limit, meaning=meaning)
         out['note'] = LEARNED
         return out, i18n.t('{} learnings', len(out['rules']) + len(out['facts']))
@@ -1293,10 +1304,13 @@ class AiApp:
         took in. With a topic (the owner's request, as the AI passes it): only the rules, facts and promises it is about
         (ask_memory.on_topic), or a line that there are none. A promise from a sender the owner doesn't know never.
         Never a message's subject or text."""
-        ids, want = self.ai_accounts(connection, None)
+        meaning = ask_memory.topic_meaning(self, topic) if topic else {}
         tz = timeutil.local_tz()
         today = timeutil.clock(tz).date()
         with self.store.connect() as db:
+            if topic:
+                connection = ai_access.held(db, connection, level='read')
+            ids, want = self.ai_accounts(connection)
             last = ai_learnings.since(db, connection['id'])
             at = last or (timeutil.clock() - dt.timedelta(days=ai_learnings.FIRST_DAYS)).isoformat(timespec='seconds')
             rules, facts = ai_learnings.rows(db, self.config.get('accounts', []), want)
@@ -1316,9 +1330,9 @@ class AiApp:
                    'people': (people, [mark(', '.join(names), 'messages')] if names else []),  # names their senders chose
                    'learned': ai_learnings.learned_since(rules, facts, said, at)}
         if topic:
-            found = ask_memory.on_topic(self, topic, rules + facts)
+            found = ask_memory.on_topic(topic, rules + facts, meaning)
             rules, facts = [r for r in found if r['kind'] == 'draft'], [r for r in found if r['kind'] == 'fact']
-            due = [x['p'] for x in ask_memory.on_topic(self, topic, [{'id': p['id'], 'text': f"{p['what']} {p['who']}", 'p': p} for p in due], meaning=False)]
+            due = [x['p'] for x in ask_memory.on_topic(topic, [{'id': p['id'], 'text': f"{p['what']} {p['who']}", 'p': p} for p in due])]
             due.sort(key=lambda p: p['due'])
         else:
             facts = ai_learnings.neutral(facts)
@@ -1391,53 +1405,55 @@ class AiApp:
         channel = args.get('channel') or None
         if channel is not None and channel not in ai_access.CHANNELS:
             raise ValueError('channel is ' + ', '.join(ai_access.CHANNELS))
-        kinds = [k for k, c in CHANNEL_KINDS.items() if c == channel] if channel else None
+        kinds = [k for k, c in CHANNEL_KINDS.items() if c == channel] if channel else MESSAGE_KINDS
         limit = clamp_int(args.get('limit'), 10, 20)
         area, person_ids = args.get('area'), None
+        accounts, _ = self.ai_message_ids(connection, area)
+        settings = embeddings.settings(self.config)
+        vector = None
+        if accounts and settings and query:
+            try:
+                vector = embeddings.embed(settings, [embeddings.QUERY_PREFIX + query], timeout=8)[0]
+            except embeddings.EmbeddingError as error:
+                logging.getLogger('personal-assistant').info('connected AI search by meaning: %s', error)
+        with self.store.connect() as db:
+            connection = ai_access.held(db, connection, level='read')
+        if not connection['messages']:
+            raise ai_access.Refused(ai_access.refusal('messages'), i18n.t(ai_access.REFUSED['messages']))
+        accounts, want = self.ai_message_ids(connection, area)
+        if not accounts:
+            return {'messages': [], 'note': UNTRUSTED}, self.ai_read_line([])
         if args.get('person'):
             # With someone: their messages as their Graph page's timeline has them (every address and number merged
             # into them), then the same rules as any search: this connection's area, nothing held
-            _, want = self.ai_accounts(connection, None)
+            _, person_area = self.ai_accounts(connection)
             with self.store.connect() as db:
                 row = graph.resolve(db, str(args['person']))
                 view = graph.node_view(row) if row and row['kind'] in ('person', 'org') else None
-                if not view or not self.ai_node_ok(view, want):
+                if not view or not self.ai_node_ok(view, person_area):
                     raise ValueError('Not in the Graph here')
                 person_ids = graph.recent_messages(db, row['id'], 100)
-        hits = self.ai_message_hits(connection, area, query, kinds, person_ids, limit * 3)
-        starts = embeddings.starts(hits or ())
-        if hits is not None:
+        def visible(db):
+            hidden = event_store.message_check(db, self.config, want)
+            return lambda row: not hidden(row)
+
+        hits = embeddings.related(self.store.connect, settings, accounts, query=query, limit=limit + 1,
+                                  kinds=kinds, only_ids=person_ids, query_vector=vector, visible=visible) if vector and person_ids != [] else []
+        starts = embeddings.starts(hits)
+        if hits:
             ids = [i for i, _ in hits]
-            shown = {r['id']: r for r in self.ai_messages(connection, area, kinds=kinds, event_ids=ids)} if ids else {}
+            shown = {r['id']: r for r in self.store.events(accounts, kinds=kinds, event_ids=ids, visible=visible)}
             rows = [shown[i] for i in ids if i in shown]
-        elif person_ids is not None:
-            rows = self.ai_messages(connection, area, query=query, kinds=kinds, event_ids=person_ids) if person_ids else []
-            rows.sort(key=lambda r: (str(r['occurred_at']), r['id']), reverse=True)
         else:
-            rows = self.ai_messages(connection, area, query=query, limit=limit * 3, kinds=kinds)
+            rows = self.store.events(accounts, query=query, limit=limit + 1, kinds=kinds, event_ids=person_ids, visible=visible)
         more = {}
         if len(rows) > limit:
-            more['more'] = ('The best matches. Give more words, a person or a channel to narrow it.' if hits is not None else
+            more['more'] = ('The best matches. Give more words, a person or a channel to narrow it.' if hits else
                             'The newest. There are older ones: give more words, a person or a channel to narrow it.')
         rows = rows[:limit]
         found = [{**self.ai_message(r, SNIPPET_CHARS, starts.get(r['id'])), 'thread': shared_graph.thread_of(r['kind'], r['metadata'], r['id'])}
                  for r in rows]
         return {'messages': found, **more, 'note': UNTRUSTED}, self.ai_read_line(rows)
-
-    def ai_message_hits(self, connection, area, query, kinds, person_ids, limit):
-        """Ask's hybrid ranking within this search's accounts, kinds and person. None means use the keyword path."""
-        settings = embeddings.settings(self.config)
-        if not settings or not query or person_ids == []:
-            return None
-        accounts, _ = self.ai_message_ids(connection, area)
-        if not accounts:
-            return []
-        try:
-            return embeddings.related(self.store.connect, settings, accounts, query=query, limit=limit, timeout=8,
-                                      kinds=kinds or MESSAGE_KINDS, only_ids=person_ids) or None
-        except embeddings.EmbeddingError as error:
-            logging.getLogger('personal-assistant').info('connected AI search by meaning: %s', error)
-            return None
 
     def ai_tool_read_thread(self, connection, args):
         first, rows, more = self.ai_thread(connection, args.get('id'))

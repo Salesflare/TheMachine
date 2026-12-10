@@ -35,6 +35,8 @@ A draft waits until you read it and press Send yourself. A connected AI never se
 
 When a chat starts, the AI gets a short brief: who you are, your top rules, promises coming due, and what changed since its last visit. Once it knows what you asked, it can get a brief on just that topic. It can also look up relevant rules and facts in **Learning** and read how you write in each channel.
 
+The AI can look up rules and facts by meaning or by exact words, including short terms and years.
+
 With **Read & edit**, it can save what you settle in the chat. A fact goes in right away, with **Undo** in **Activity**. A rule steers your Machine's own work, so it waits in **Learning** until you press **Approve** or **Dismiss**. It never changes how you write.
 
 It can also ask how a to-do came about: why it was made, how it changed and what came of it. With **Messages** on, it can ask why no to-do came of a message. What you kept private stays out.
@@ -89,7 +91,7 @@ Teammates' Team Graph records never go to an outside AI.
 
 **Messages** lets an AI search and read your email, Slack, WhatsApp and other chats. It is off until you turn it on, on the page where you connect it or later in **Settings**, **Apps**. It only reads: it never sends, deletes or marks anything.
 
-The AI can find a message by what it means, even if the search uses different words. It searches by keywords when search by meaning isn't available.
+The AI can find a message by what it means, even if the search uses different words. It searches by keywords when search by meaning isn't available or takes too long.
 
 It reads only messages in its area. Some never go out: one-time codes and sign-in links, threads linked to an **Only you** board or project, threads The Machine judged sensitive (deals, HR, legal, health, money), threads you kept private, and deleted messages.
 
@@ -106,6 +108,8 @@ It still can't send anything, and its changes show in **Activity** with **Undo**
 ## In Settings
 
 Open **Settings**, **Apps** to see each AI that connected, once, with its access, area, end date and last use. **Messages** turns on and off right there. Press **Change** to change its access, its area or how long it lasts. The next call uses it. Access **Off** also ends every sign-in, so the AI signs in again after you turn it back on. A key keeps working once it's on again.
+
+If a search is waiting for results by meaning, it checks your new settings before returning anything.
 
 **Activity** lists every call, refused ones too. **Turn off now** pauses it: every sign-in ends, its history stays. **Remove** takes it away with its history.
 
