@@ -20,6 +20,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import chat_groups
+import chat_mirrors
 import graph
 import backup
 import forgotten_people
@@ -566,7 +567,7 @@ class DeletePermanently(unittest.TestCase):
         self.assertFalse((backup.folder(self.data / 'events.sqlite') / 'before-change').exists())  # the scrubbed copy is gone
         with contextlib.closing(sqlite3.connect(self.data / 'telegram-before-update.sqlite')) as copy:  # the copy itself stays
             self.assertEqual(copy.execute('SELECT count(*) FROM group_asks').fetchone()[0], 1)
-        self.assertTrue(ts.is_mirror_db(self.data / 'telegram-before-update.sqlite'))
+        self.assertTrue(chat_mirrors.is_mirror_db(self.data / 'telegram-before-update.sqlite'))
 
     def test_an_import_holds_the_queued_sends_of_every_mirror_it_restores(self):
         # one mirror keeps its store in the workspace; both have an approved send still waiting when the export is made
@@ -606,7 +607,7 @@ class DeletePermanently(unittest.TestCase):
         self.assertFalse([p for p in files if p.name.startswith(ts.DB_NAME + '-')])
         with contextlib.closing(sqlite3.connect(keep / 'tg' / ts.DB_NAME)) as copy:  # the rest of the store is kept
             self.assertEqual(copy.execute('SELECT count(*) FROM group_asks').fetchone()[0], 0)
-            self.assertTrue(ts.is_mirror_db(keep / 'tg' / ts.DB_NAME))
+            self.assertTrue(chat_mirrors.is_mirror_db(keep / 'tg' / ts.DB_NAME))
 
     def test_an_import_beside_a_mirror_of_this_computer_holds_only_the_one_it_wrote(self):
         store = self.space / 'mirror'

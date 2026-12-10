@@ -27,6 +27,10 @@ import timeutil
 
 DB_NAME = 'telegram.sqlite'
 SESSION_NAME = 'session.sealed'
+SERVICE = 'telegram'  # the accounts in config.json this store is for
+# A Telegram mirror's own tables: a database holding all of them is one, whatever its name (chat_mirrors.store_of).
+MIRROR_TABLES = frozenset({'state', 'chats', 'messages', 'outbox'})
+SEALED_FILES = (SESSION_NAME,)  # files of the store sealed with its key, besides its database
 OWN_KEY = 'store.key'
 LOCK_NAME = 'LOCK'
 # Chats read by default: private chats with people and groups up to this many members. Channels, bots, Telegram's
@@ -97,6 +101,11 @@ def store_key(store, database=None, create=True):
                 out.write(key.hex() + '\n')
         else:
             return None
+    return derive(key)
+
+
+def derive(key):
+    """This store's 32-byte key from the Machine's message key (or the store's own key)."""
     return hashlib.blake2b(key=key, person=b'tm-telegram', digest_size=32).digest()
 
 
@@ -271,44 +280,6 @@ def group_asks_gone(db):
     now. Commits."""
     db.execute('DELETE FROM group_asks')
     db.commit()
-
-
-# A Telegram mirror's own tables: a database holding all of them is a mirror's, whatever its name (is_mirror_db).
-MIRROR_TABLES = frozenset({'state', 'chats', 'messages', 'outbox'})
-
-
-def stores(config):
-    """The databases of every Telegram account in config.json, resolved: wherever their `store` sits."""
-    return {(Path(a['store']).expanduser() / DB_NAME).resolve() for a in (config or {}).get('accounts') or ()
-            if isinstance(a, dict) and a.get('service') == 'telegram' and a.get('store')}
-
-
-def is_mirror_db(path, config=None):
-    """Whether a file is a Telegram mirror's database: a configured store's (config), one named like it, or any SQLite
-    file with a mirror's tables (MIRROR_TABLES), so a copy made before a change (telegram-before-update.sqlite) counts
-    too. The one test the export (moving.plan), the backup (backup.snapshot_before_change) and the import's hold
-    (moving._hold) share, so none of them misses a mirror."""
-    path = Path(path)
-    if path.name == DB_NAME or path.resolve() in stores(config):
-        return True
-    try:
-        with open(path, 'rb') as handle:
-            if handle.read(16) != b'SQLite format 3\x00':
-                return False
-        uri = 'file:' + str(path).replace('?', '%3f').replace('#', '%23') + '?mode=ro&immutable=1'
-        with contextlib.closing(sqlite3.connect(uri, uri=True, timeout=1)) as db:
-            tables = {row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
-    except (OSError, sqlite3.Error):
-        return False
-    return MIRROR_TABLES <= tables
-
-
-def scrubbed_copy(path, target):
-    """A database copied through SQLite for an export or a backup (its -wal included), then without_group_asks."""
-    with contextlib.closing(sqlite3.connect(f'file:{path}?mode=ro', uri=True, timeout=30)) as source, \
-            contextlib.closing(sqlite3.connect(target)) as copy:
-        source.backup(copy)  # sealed values stay sealed: no key needed
-    without_group_asks(target)
 
 
 def without_group_asks(copy):

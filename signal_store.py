@@ -28,6 +28,10 @@ import timeutil
 DB_NAME = 'signal.sqlite'
 CLI_DIR = 'signal-keys'
 OWN_KEY = 'store.key'
+SERVICE = 'signal'  # the accounts in config.json this store is for
+# A Signal mirror's own tables: a database holding all of them is one, whatever its name (chat_mirrors.store_of).
+MIRROR_TABLES = frozenset({'signal_state', 'signal_chats', 'signal_messages', 'signal_outbox'})
+SEALED_FILES = ()  # files of the store sealed with its key, besides its database (signal-keys/ is signal-cli's own)
 LOCK_NAME = 'LOCK'
 DEVICE = 'The Machine'  # the name the phone shows under Signal, Settings, Linked devices
 SCHEMA = '''
@@ -104,6 +108,11 @@ def store_key(store, database=None, create=True):
                 out.write(key.hex() + '\n')
         else:
             return None
+    return derive(key)
+
+
+def derive(key):
+    """This store's 32-byte key from the Machine's message key (or the store's own key)."""
     return hashlib.blake2b(key=key, person=b'tm-signal', digest_size=32).digest()
 
 

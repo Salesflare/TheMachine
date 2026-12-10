@@ -50,9 +50,9 @@ import subprocess
 import tempfile
 import threading
 
+import chat_mirrors
 import message_seal
 import portable
-import telegram_store
 import timeutil
 
 LOG = logging.getLogger('personal-assistant')
@@ -950,7 +950,7 @@ def stage(config_path, place, now, workspace=None, openclaw_home=None, home=None
     entries = []
     for kind, path, entry in moving.plan(config_path, workspace, openclaw_home, home=home):
         if kind in ('db', 'store-db') or (kind == 'secret' and moving.is_db(path)):  # a key's database too (signal-keys/)
-            telegram_store.scrubbed_copy(path, place / 'copies' / 'db.tmp')  # group asks: a passing cache, never kept
+            chat_mirrors.scrubbed_copy(path, place / 'copies' / 'db.tmp')  # group asks: a passing cache, never kept
             (place / 'copies' / entry).parent.mkdir(mode=0o700, parents=True, exist_ok=True)
             os.replace(place / 'copies' / 'db.tmp', place / 'copies' / entry)
         elif kind == 'openclaw-db':
@@ -985,18 +985,18 @@ def before_change_copies(database, live=()):
 def snapshot_before_change(restic, database, now, live=()):
     """Each copy made before a change becomes a snapshot of its own (tagged with its kind); on the disk only the
     newest of each kind stays, the others go once their snapshot is made. A Telegram mirror's copy goes through the
-    same SQLite copy and scrub as the nightly one (telegram_store.scrubbed_copy), under its own name. Returns how many
+    same SQLite copy and scrub as the nightly one (chat_mirrors.scrubbed_copy), under its own name. Returns how many
     were taken."""
     import retention  # noqa: PLC0415
     taken, kept = 0, set()
     for path in before_change_copies(database, live):
         kind = retention._kind(path)
-        if telegram_store.is_mirror_db(path):
+        if chat_mirrors.is_mirror_db(path):
             scrubbed = folder(database) / 'before-change'
             portable.shred_tree(scrubbed)
             scrubbed.mkdir(mode=0o700, parents=True)
             try:
-                telegram_store.scrubbed_copy(path, scrubbed / path.name)
+                chat_mirrors.scrubbed_copy(path, scrubbed / path.name)
                 restic.backup([scrubbed / path.name], [BEFORE, 'of:' + kind])
             finally:
                 portable.shred_tree(scrubbed)
@@ -1395,12 +1395,14 @@ def restore(recovery_key, repository, config_path, snapshot=None, workspace=None
         export = tree / 'export'
         export.mkdir(mode=0o700, exist_ok=True)
         _open_tree(export, key)
+        mirror_keys = chat_mirrors.rekey_tree(export, key)  # the import seals them with this install's key (chat_mirrors.settle)
         from machine.export import inventory  # noqa: PLC0415
         files = {str(p.relative_to(export)): {'bytes': p.stat().st_size, 'sha256': inventory.file_digest(p)}
                  for p in sorted(export.rglob('*')) if p.is_file()}
         manifest = {'format': moving.FORMAT, 'created_at': meta.get('created_at'), 'source': 'backup', 'data_dir': meta.get('data_dir'),
                     'workspace_dir': meta.get('workspace_dir'), 'includes_keys': True, 'telegram': meta.get('telegram'),
-                    'reconnect': meta.get('reconnect') or [], 'left_out': {}, 'files': files, 'parts': {}, 'not_exported': []}
+                    'reconnect': meta.get('reconnect') or [], 'left_out': {}, 'files': files, 'parts': {}, 'not_exported': [],
+                    'mirror_keys': mirror_keys}
         (export / 'manifest.json').write_text(json.dumps(manifest))
         before, placed = work / 'before', {'aside': str(work / 'aside')}
         place = None if folder(data / 'events.sqlite').exists() else folder(data / 'events.sqlite')

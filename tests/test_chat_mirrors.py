@@ -1,0 +1,100 @@
+"""Chat mirrors on the move (chat_mirrors.py): after an export with keys or a backup's restore onto a fresh install, a
+Telegram and a Signal store read back with the new Machine's own key (their sealed values and the Telegram session),
+and a Signal store in the workspace goes through the SQLite copy with what its WAL still holds. Made-up data only, in
+a temporary folder (test_backup's Machine)."""
+import contextlib
+import json
+import sqlite3
+import unittest
+from pathlib import Path
+
+import chat_mirrors
+import message_seal
+import moving
+import signal_store as ss
+import telegram_store as ts
+
+from test_backup import HAS_OPENSSL, NOW, Machine
+
+AT = NOW.isoformat()
+PASSPHRASE = 'a synthetic passphrase for tests'
+
+
+@unittest.skipUnless(HAS_OPENSSL, 'openssl not installed')
+class Mirrors(Machine):
+    def setUp(self):
+        super().setUp()
+        self.tg, self.sig = self.data / 'tg', self.space / 'signal'  # a Signal store in the workspace
+        self.config['accounts'] += [{'id': 'tg', 'service': 'telegram', 'store': str(self.tg)},
+                                    {'id': 'sig', 'service': 'signal', 'store': str(self.sig)}]
+        self.config_path.write_text(json.dumps(self.config))
+        seal = ts.sealer(self.tg, self.db)
+        with contextlib.closing(ts.connect(self.tg)) as tg, tg:
+            tg.execute("INSERT INTO chats(id,kind,name,updated_at) VALUES('71','user',?,?)", (seal.seal('Ivy North'), AT))
+        ts.save_session(self.tg, seal, 'a synthetic session string')
+        sealed = ss.sealer(self.sig, self.db)
+        with contextlib.closing(ss.connect(self.sig)) as db, db:
+            db.execute("INSERT INTO signal_chats(id,kind,name,updated_at) VALUES('c1','person',?,?)", (sealed.seal('Kai Moss'), AT))
+        self.old_key = message_seal.load_key(self.db)
+
+    def hold_open(self):
+        """The Signal mirror still running: its newest chat only in the WAL, never checkpointed."""
+        db = ss.connect(self.sig)
+        self.addCleanup(db.close)
+        db.execute('PRAGMA wal_autocheckpoint=0')
+        with db:
+            db.execute("INSERT INTO signal_chats(id,kind,name,updated_at) VALUES('c2','person',?,?)",
+                       (ss.sealer(self.sig, self.db).seal('Lou Park'), AT))
+        self.assertGreater((self.sig / (ss.DB_NAME + '-wal')).stat().st_size, 0)
+
+    def read_back(self, config):
+        """(Telegram chat names, its session, Signal chat names) as the new Machine's own key opens them."""
+        database = Path(config['database'])
+        key = message_seal.load_key(database)
+        self.assertTrue(key)
+        self.assertNotEqual(key, self.old_key)  # a key of its own, never the old Machine's
+        stores = {a['id']: Path(a['store']) for a in config['accounts'] if a.get('store')}
+        seal = ts.sealer(stores['tg'], database, create=False)
+        with contextlib.closing(ts.connect(stores['tg'])) as tg:
+            names = [seal.open(bytes(r[0])) for r in tg.execute('SELECT name FROM chats ORDER BY id')]
+        session = ts.load_session(stores['tg'], seal)
+        sealed = ss.sealer(stores['sig'], database, create=False)
+        with contextlib.closing(ss.connect(stores['sig'])) as db:
+            people = [sealed.open(bytes(r[0])) for r in db.execute('SELECT name FROM signal_chats ORDER BY id')]
+        return names, session, people
+
+    def test_an_export_with_keys_reads_back_on_a_fresh_install(self):
+        self.hold_open()
+        out = self.tmp / 'out'
+        archive, manifest = moving.export(self.config_path, out, passphrase=PASSPHRASE, keys=True, workspace=self.space,
+                                          openclaw_home=self.claw, source='local')
+        self.assertNotIn('mirror_keys', manifest)  # the move's keys stay inside the encrypted archive
+        new = self.tmp / 'new'
+        moving.import_(archive, new / 'data/config.json', passphrase=PASSPHRASE, workspace=new / 'workspace',
+                       openclaw_home=new / 'openclaw')
+        config = json.loads((new / 'data/config.json').read_text())
+        self.assertEqual(self.read_back(config), (['Ivy North'], 'a synthetic session string', ['Kai Moss', 'Lou Park']))
+
+    def test_a_restore_onto_a_fresh_install_reads_back(self):
+        self.hold_open()
+        key = self.setup_backup()['key']
+        self.assertTrue(self.nightly()['ok'])
+        self.restore(key)
+        config, _ = self.restored()
+        self.assertEqual(self.read_back(config), (['Ivy North'], 'a synthetic session string', ['Kai Moss', 'Lou Park']))
+
+    def test_a_signal_store_in_the_workspace_is_a_mirror_copied_through_sqlite(self):
+        kinds = {path.resolve(): kind for kind, path, _ in moving.plan(self.config_path, self.space, self.claw)}
+        self.assertEqual(kinds[(self.sig / ss.DB_NAME).resolve()], 'store-db')
+        self.assertIs(chat_mirrors.store_of(self.sig / ss.DB_NAME), ss)
+        copy = self.tmp / 'copy.sqlite'
+        with contextlib.closing(sqlite3.connect(self.tmp / 'renamed.sqlite')) as other:  # by its tables, whatever its name
+            with contextlib.closing(sqlite3.connect(self.sig / ss.DB_NAME)) as source:
+                source.backup(other)
+        self.assertIs(chat_mirrors.store_of(self.tmp / 'renamed.sqlite'), ss)
+        chat_mirrors.scrubbed_copy(self.sig / ss.DB_NAME, copy)
+        self.assertIsNone(chat_mirrors.store_of(self.tmp / 'nothing.sqlite'))
+
+
+if __name__ == '__main__':
+    unittest.main()

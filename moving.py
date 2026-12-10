@@ -34,6 +34,7 @@ from contextlib import closing
 from contextlib import contextmanager
 from pathlib import Path
 
+import chat_mirrors
 import message_seal
 import portable
 import telegram_store
@@ -216,11 +217,11 @@ def _key_ending(name):
 
 
 def _mirror_stores(items, config):
-    """A Telegram mirror's database, wherever a root found it (its `store` may sit in the workspace), told apart by
-    telegram_store.is_mirror_db: an ordinary file becomes 'store-db', copied through SQLite and
-    scrubbed like every database (telegram_store.without_group_asks), never byte for byte; its -wal, -shm and -journal
-    stay out (the SQLite copy holds what they had)."""
-    found = {path.resolve() for kind, path, _ in items if kind != 'openclaw-db' and telegram_store.is_mirror_db(path, config)}
+    """A chat mirror's database (Telegram or Signal), wherever a root found it (its `store` may sit in the workspace),
+    told apart by chat_mirrors.is_mirror_db: an ordinary file becomes 'store-db', copied through SQLite like every
+    database (chat_mirrors.scrubbed_copy), never byte for byte; its -wal, -shm and -journal stay out (the SQLite copy
+    holds what they had)."""
+    found = {path.resolve() for kind, path, _ in items if kind != 'openclaw-db' and chat_mirrors.is_mirror_db(path, config)}
     out = []
     for kind, path, name in items:
         if any(path.name == base.name + end and path.parent.resolve() == base.parent for base in found for end in ('-wal', '-shm', '-journal')):
@@ -522,7 +523,7 @@ def export(config_path, out_dir, passphrase=None, workspace=None, openclaw_home=
     out_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
     name = f'the-machine-export-{now:%Y-%m-%d}.tar.gz.enc'
     work = Path(portable.private_dir(out_dir, '.the-machine-export-'))
-    files, tables, emptied, versions = {}, {}, [], {}
+    files, tables, emptied, versions, mirror_keys = {}, {}, [], {}, {}
     try:
         sealed = work / name
         env = {**os.environ, PASSPHRASE_ENV: passphrase or code}
@@ -536,6 +537,11 @@ def export(config_path, out_dir, passphrase=None, workspace=None, openclaw_home=
                 _add_bytes(archive, 'README.txt', readme(manifest).encode())
                 for kind, path, entry in items:
                     database = kind in ('db', 'openclaw-db', 'store-db') or (kind == 'secret' and is_db(path))
+                    moved = None if database else _moved_sealed_file(path, entry, config, mirror_keys)
+                    if moved is not None:  # a mirror's session, sealed with the move's key
+                        _add_bytes(archive, entry, moved)
+                        files[entry] = {'bytes': len(moved), 'sha256': hashlib.sha256(moved).hexdigest()}
+                        continue
                     if not database and message_seal.is_sealed_file(path):  # an email attachment kept sealed (mail_attachments.py)
                         data = _open_file(path, config)
                         _add_bytes(archive, entry, data)
@@ -550,7 +556,8 @@ def export(config_path, out_dir, passphrase=None, workspace=None, openclaw_home=
                         if kind == 'openclaw-db':
                             emptied += elsewhere.copy_db(path, copy, secrets_too)
                         else:
-                            telegram_store.scrubbed_copy(path, copy)  # consistent while the service writes; no group asks
+                            chat_mirrors.scrubbed_copy(path, copy)  # consistent while the service writes; no group asks
+                            _moved_mirror(path, copy, entry, config, mirror_keys)
                         if kind == 'db':  # a key's database (signal-keys/) goes as it is
                             _open_messages(copy, path)
                             _without_browsing(copy, config)
@@ -562,7 +569,8 @@ def export(config_path, out_dir, passphrase=None, workspace=None, openclaw_home=
                         portable.shred(copy)
                 manifest.update(files=files, tables=tables, schema_versions=versions, parts=parts(files, tables),
                                 not_exported=not_exported(config, secrets_too, emptied, kept_back))
-                _add_bytes(archive, 'manifest.json', json.dumps(manifest, indent=2).encode())  # last: it has the checksums
+                inside = {**manifest, 'mirror_keys': mirror_keys} if mirror_keys else manifest  # never shown, never outside
+                _add_bytes(archive, 'manifest.json', json.dumps(inside, indent=2).encode())  # last: it has the checksums
             proc.stdin.close()
             if proc.wait(timeout=600):
                 raise MoveError('Could not encrypt the export')
@@ -580,6 +588,33 @@ def export(config_path, out_dir, passphrase=None, workspace=None, openclaw_home=
     finally:
         portable.shred_tree(work)
     return target, ({**manifest, 'code': code} if code else manifest)
+
+
+def _mirror_sealer(module, path, config):
+    """The sealer a chat mirror's store in `path`'s folder seals with on this Machine, None when it has no key (it never
+    sealed anything)."""
+    database = config.get('database')
+    return module.sealer(path.parent, database and Path(database).expanduser(), create=False)
+
+
+def _moved_mirror(path, copy, entry, config, keys):
+    """A chat mirror's database in an export (its copy): sealed again with the move's key (chat_mirrors), as no
+    export carries the message key its own derives from."""
+    module = chat_mirrors.store_of(path, config)
+    old = module and _mirror_sealer(module, path, config)
+    if old:
+        chat_mirrors.rekey_db(copy, old, chat_mirrors.move_key(keys, chat_mirrors.key_folder(entry), module))
+
+
+def _moved_sealed_file(path, entry, config, keys):
+    """A chat mirror's sealed file (its session) as an export holds it, sealed with the move's key; None for any
+    other file."""
+    module = next((m for m in chat_mirrors.STORES if path.name in m.SEALED_FILES), None)
+    old = module and _mirror_sealer(module, path, config)
+    if not old:
+        return None
+    new = chat_mirrors.move_key(keys, chat_mirrors.key_folder(entry), module)
+    return chat_mirrors._reseal(path.read_bytes(), old, new)
 
 
 def _open_messages(copy, original):
@@ -737,18 +772,18 @@ def _place(source, target, notes, mode=0o600, placed=None):
 
 def _keep_copy(data, keep, config):
     """The copy of the data folder an import with --force keeps first: as it is, links staying links, but a Telegram
-    mirror's database (telegram_store.is_mirror_db) goes through the SQLite copy and scrub, its -wal, -shm and
+    mirror's database (chat_mirrors.is_mirror_db) goes through the SQLite copy and scrub, its -wal, -shm and
     -journal left out, so no group ask is kept here either."""
     mirrors = []
 
     def skip(folder, names):
         here = [Path(folder) / n for n in names]
-        found = [p for p in here if not p.is_symlink() and p.is_file() and telegram_store.is_mirror_db(p, config)]
+        found = [p for p in here if not p.is_symlink() and p.is_file() and chat_mirrors.is_mirror_db(p, config)]
         mirrors.extend(found)
         return {p.name for p in found} | {p.name + end for p in found for end in ('-wal', '-shm', '-journal')}
     shutil.copytree(data, keep, symlinks=True, ignore=skip)
     for path in mirrors:
-        telegram_store.scrubbed_copy(path, keep / path.relative_to(data))
+        chat_mirrors.scrubbed_copy(path, keep / path.relative_to(data))
         os.chmod(keep / path.relative_to(data), 0o600)
 
 
@@ -860,9 +895,9 @@ def _check(unpacked, manifest):
 
 
 def _hold(config, manifest, data, now, restored=()):
-    """What waited to go out stays waiting for the owner (machine/export/hold.py). {what: count}. Telegram: every
-    mirror database this import wrote (`restored`, where each file went; telegram_store.is_mirror_db), and Signal
-    every store it wrote, never one of this computer's own that it left in place."""
+    """What waited to go out stays waiting for the owner (machine/export/hold.py). {what: count}. Chat mirrors: every
+    one's database this import wrote (`restored`, where each file went; chat_mirrors.store_of), never one of this
+    computer's own that it left in place."""
     held = {}
     main = Path(config.get('database') or data / 'events.sqlite').expanduser()
     since = manifest.get('created_at') or now.isoformat(timespec='seconds')
@@ -870,17 +905,15 @@ def _hold(config, manifest, data, now, restored=()):
         with closing(sqlite3.connect(main, timeout=30)) as db, db:
             held.update(moved.hold(db, now.isoformat(timespec='seconds'), since, bool(manifest.get('includes_keys')),
                                    manifest.get('source')))
-    mirrors = {p.resolve() for p in map(Path, restored) if p.is_file() and telegram_store.is_mirror_db(p, config)}
-    for path in sorted(mirrors):  # every mirror the import put in place, wherever it sits (a workspace store too)
+    mirrors = {p.resolve(): chat_mirrors.store_of(p, config) for p in map(Path, restored) if p.is_file()}
+    for path, module in sorted((p, m) for p, m in mirrors.items() if m):  # wherever it sits (a workspace store too)
         with closing(sqlite3.connect(path, timeout=30)) as db, db:
-            count = moved.hold_telegram(db, now.isoformat(timespec='seconds'))
-        if count:
-            held['telegram'] = held.get('telegram', 0) + count
-    import signal_store  # noqa: PLC0415
-    names = (signal_store.DB_NAME, signal_store.DB_NAME + '.from-export')
-    for path in sorted({p.resolve() for p in map(Path, restored) if p.name in names and p.is_file()}):  # Signal sends count with the others
-        with closing(sqlite3.connect(path, timeout=30)) as db, db:
-            held['sends'] = held.get('sends', 0) + moved.hold_signal(db, now.isoformat(timespec='seconds'))
+            if module is telegram_store:
+                count = moved.hold_telegram(db, now.isoformat(timespec='seconds'))
+                if count:
+                    held['telegram'] = held.get('telegram', 0) + count
+            else:  # Signal sends count with the others
+                held['sends'] = held.get('sends', 0) + moved.hold_signal(db, now.isoformat(timespec='seconds'))
     return held
 
 
@@ -976,6 +1009,7 @@ def _import(archive_path, config_path, passphrase=None, workspace=None, openclaw
             os.chmod(keep, 0o700)
         data.mkdir(mode=0o700, parents=True, exist_ok=True)
         restored, notes, again = [], [], []  # again: accounts to connect again, besides the export's own (reconnect)
+        moved_to = {}  # {entry in the export: where it went}, for chat_mirrors.settle
         for folder, mode in (('data', 0o600), ('secrets/data', 0o600)):
             root = unpacked / folder
             for path in sorted(root.rglob('*')) if root.is_dir() else []:
@@ -984,6 +1018,7 @@ def _import(archive_path, config_path, passphrase=None, workspace=None, openclaw
                     target.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
                     _atomic_copy(path, target, mode)
                     restored.append(str(target))
+                    moved_to[path.relative_to(unpacked).as_posix()] = target
         config = _rebase(original_config, manifest.get('data_dir'), str(data))
         config = _rebase(config, manifest.get('workspace_dir'), str(_workspace(workspace)))
         for key in HOSTED_KEYS:
@@ -1040,11 +1075,13 @@ def _import(archive_path, config_path, passphrase=None, workspace=None, openclaw
                     target = space / path.relative_to(unpacked / folder)
                     went = _place(path, target, notes, placed=placed)
                     restored.append(str(went))
-                    if went != target and telegram_store.is_mirror_db(went, config):
-                        again += [f'{a.get("id")}: Telegram kept your own chats store in {target.parent}; the exported '
-                                  f'one is {went}. Connect Telegram again to use it' for a in config.get('accounts') or ()
-                                  if isinstance(a, dict) and (target.parent / telegram_store.DB_NAME).resolve()
-                                  in telegram_store.stores({'accounts': [a]})]
+                    moved_to[path.relative_to(unpacked).as_posix()] = went
+                    module = went != target and chat_mirrors.store_of(went, config)
+                    if module:
+                        name = module.SERVICE.capitalize()
+                        again += [f'{a.get("id")}: {name} kept your own chats store in {target.parent}; the exported '
+                                  f'one is {went}. Connect {name} again to use it' for a in config.get('accounts') or ()
+                                  if (target.parent / module.DB_NAME).resolve() in chat_mirrors.stores({'accounts': [a]})]
         for path in sorted((unpacked / 'connectors').rglob('*')) if (unpacked / 'connectors').is_dir() else []:
             if path.is_file():
                 target = APP / path.relative_to(unpacked / 'connectors')
@@ -1067,6 +1104,7 @@ def _import(archive_path, config_path, passphrase=None, workspace=None, openclaw
                     restored.append(str(elsewhere.restore_db(path, target, notes, stamp, placed)))
                 else:
                     restored.append(str(_place(path, target, notes, placed=placed)))
+        chat_mirrors.settle(moved_to, manifest.get('mirror_keys'), config)  # sealed with this Machine's key, before anything reads them
         held = _hold(config, manifest, data, now, restored)
         return {'restored': restored, 'reconnect': (manifest.get('reconnect') or []) + again, 'notes': notes,
                 'telegram': manifest.get('telegram'), 'held': held, 'parts': manifest.get('parts') or {},
