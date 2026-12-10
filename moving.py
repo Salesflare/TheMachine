@@ -31,6 +31,7 @@ import tarfile
 import tempfile
 import zipfile
 from contextlib import closing
+from contextlib import suppress
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -837,7 +838,20 @@ def stage(archive_path, config_path, passphrase=None, now=None):
     os.makedirs(folder.parent, mode=0o700, exist_ok=True)
     folder.mkdir(mode=0o700)
     try:
-        _, manifest, _ = _unpack(Path(archive_path).expanduser(), folder, passphrase)
+        unpacked, manifest, original_config = _unpack(Path(archive_path).expanduser(), folder, passphrase)
+        if manifest.get('mirror_keys'):  # the move's keys never wait on the disk: sealed with this Machine's own now
+            data = Path(config_path).expanduser().parent
+            config = _rebase(original_config, manifest.get('data_dir'), str(data))
+            config = _rebase(config, manifest.get('workspace_dir'), str(_workspace(None)))
+            _, settled = _settle_mirrors(unpacked, manifest.pop('mirror_keys'), config)
+            for entry in settled if isinstance(manifest.get('files'), dict) else ():
+                if entry in manifest['files']:
+                    manifest['files'][entry] = {'bytes': (unpacked / entry).stat().st_size,
+                                                'sha256': inventory.file_digest(unpacked / entry)}
+            portable.shred(unpacked / 'manifest.json')
+            fd = os.open(unpacked / 'manifest.json', os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+            with os.fdopen(fd, 'w') as out:
+                out.write(json.dumps(manifest))
         summary = {'created_at': manifest.get('created_at'), 'source': manifest.get('source'), 'parts': manifest.get('parts') or {},
                    'not_exported': manifest.get('not_exported') or [], 'includes_keys': bool(manifest.get('includes_keys')),
                    'staged_at': (now or timeutil.clock()).isoformat(timespec='seconds')}
@@ -869,14 +883,16 @@ def discard_staged(config_path):
     portable.shred_tree(_staged_dir(config_path))
 
 
-def apply_staged(config_path, workspace=None, openclaw_home=None, force=False, now=None, home=None, keep_hosted=False, placed=None):
-    """Put the staged export in place, with the service stopped. The staged folder is shredded afterwards. placed: see
-    _import."""
+def apply_staged(config_path, workspace=None, openclaw_home=None, force=False, now=None, home=None, keep_hosted=False, placed=None,
+                 mirror_keys=None):
+    """Put the staged export in place, with the service stopped. The staged folder is shredded afterwards. placed and
+    mirror_keys: see _import."""
     folder = _staged_dir(config_path)
     if not staged(config_path, now):
         raise MoveError('There is no export waiting to be imported; upload it again')
     with offline_target(config_path):
-        return _import(None, config_path, None, workspace, openclaw_home, force, now, home, keep_hosted, staged=folder, placed=placed)
+        return _import(None, config_path, None, workspace, openclaw_home, force, now, home, keep_hosted, staged=folder, placed=placed,
+                       mirror_keys=mirror_keys)
 
 
 def _unpack_staged(folder):
@@ -894,10 +910,9 @@ def _check(unpacked, manifest):
             raise MoveError('The export is damaged (a file does not match its checksum); nothing was imported.')
 
 
-def _hold(config, manifest, data, now, restored=()):
-    """What waited to go out stays waiting for the owner (machine/export/hold.py). {what: count}. Chat mirrors: every
-    one's database this import wrote (`restored`, where each file went; chat_mirrors.store_of), never one of this
-    computer's own that it left in place."""
+def _hold(config, manifest, data, now):
+    """What waited to go out stays waiting for the owner (machine/export/hold.py). {what: count}. The main database's,
+    once in place; the chat mirrors' are held before (_settle_mirrors)."""
     held = {}
     main = Path(config.get('database') or data / 'events.sqlite').expanduser()
     since = manifest.get('created_at') or now.isoformat(timespec='seconds')
@@ -905,16 +920,87 @@ def _hold(config, manifest, data, now, restored=()):
         with closing(sqlite3.connect(main, timeout=30)) as db, db:
             held.update(moved.hold(db, now.isoformat(timespec='seconds'), since, bool(manifest.get('includes_keys')),
                                    manifest.get('source')))
-    mirrors = {p.resolve(): chat_mirrors.store_of(p, config) for p in map(Path, restored) if p.is_file()}
-    for path, module in sorted((p, m) for p, m in mirrors.items() if m):  # wherever it sits (a workspace store too)
-        with closing(sqlite3.connect(path, timeout=30)) as db, db:
-            if module is telegram_store:
-                count = moved.hold_telegram(db, now.isoformat(timespec='seconds'))
-                if count:
-                    held['telegram'] = held.get('telegram', 0) + count
-            else:  # Signal sends count with the others
-                held['sends'] = held.get('sends', 0) + moved.hold_signal(db, now.isoformat(timespec='seconds'))
     return held
+
+
+MIRROR_ROOTS = ('data', 'secrets/data', 'workspace', 'secrets/workspace')  # where an export holds chat mirrors
+
+
+def _destination_key(config):
+    """The message key the mirrors here derive their keys from (telegram_store.store_key), or None when they use
+    their own store's key. With message protection on, one is made now if there is none yet; one that can't be had
+    (a locked keyring, a host's key not there) stops the import before anything is put in place."""
+    database = config.get('database') and Path(config['database']).expanduser()
+    if not database:
+        return None
+    try:
+        key = message_seal.load_key(database)
+    except (message_seal.SealError, OSError):
+        key = None
+    if key is None and message_seal.wanted(config):
+        try:
+            key = message_seal.load_key(database, create=True)
+        except (message_seal.SealError, OSError):
+            key = None
+        if not key:
+            raise MoveError("This Machine's message key can't be read right now, so the chats from Telegram and Signal "
+                            "can't be sealed with it. Nothing was imported. Start The Machine or unlock its keyring, then "
+                            'import again.')
+    return key
+
+
+def _settle_mirrors(unpacked, keys, config, now=None):
+    """In the unpacked copy, before any of it is put in place: each chat mirror sealed with this Machine's own key
+    (chat_mirrors.settle_tree; `keys`: what they are sealed with now) and, with `now`, what waited to go out held
+    (machine/export/hold.py). Returns ({what: count} held, the files it sealed again, relative to `unpacked`)."""
+    settled = []
+    if keys:
+        key = _destination_key(config)
+
+        def destination(folder, module):
+            raw = key
+            if raw is None:  # the store's own key, which goes along with it
+                own = unpacked / 'secrets' / folder / module.OWN_KEY
+                if own.is_file():
+                    raw = bytes.fromhex(own.read_text().strip())
+                else:
+                    raw = os.urandom(32)
+                    own.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+                    fd = os.open(own, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+                    with os.fdopen(fd, 'w') as out:
+                        out.write(raw.hex() + '\n')
+            return message_seal.Sealer(module.derive(raw))
+        settled = chat_mirrors.settle_tree(unpacked, keys, destination)
+    held = {}
+    for root in MIRROR_ROOTS if now else ():
+        for path in sorted((unpacked / root).rglob('*')) if (unpacked / root).is_dir() else []:
+            module = path.is_file() and chat_mirrors.store_of(path)
+            if not module:
+                continue
+            with closing(sqlite3.connect(path, timeout=30)) as db, db:
+                if module is telegram_store:
+                    count = moved.hold_telegram(db, now.isoformat(timespec='seconds'))
+                    if count:
+                        held['telegram'] = held.get('telegram', 0) + count
+                else:  # Signal sends count with the others
+                    held['sends'] = held.get('sends', 0) + moved.hold_signal(db, now.isoformat(timespec='seconds'))
+    return held, settled
+
+
+def take_back(data, before, placed, place=None):
+    """An import or a restore that failed after it began putting things in place: everything it put there goes
+    again, so nothing half applied is left. The data folder is as it was before, files it added elsewhere go, files it
+    replaced elsewhere (OpenClaw databases too) get their copy from before back, and `place` goes when it made it."""
+    portable.shred_tree(data)
+    if Path(before).is_dir():
+        shutil.copytree(before, data, symlinks=True, dirs_exist_ok=True)
+    for path in placed.get('created') or ():
+        portable.shred_tree(path)
+    for target, kept in placed.get('replaced') or ():
+        with suppress(FileNotFoundError):
+            os.replace(kept, target)
+    if place:
+        portable.shred_tree(place)
 
 
 def _unpack(archive_path, temp, passphrase):
@@ -972,11 +1058,13 @@ def occupied(config_path):
 
 
 def _import(archive_path, config_path, passphrase=None, workspace=None, openclaw_home=None, force=False, now=None, home=None,
-            keep_hosted=False, staged=None, placed=None):
+            keep_hosted=False, staged=None, placed=None, mirror_keys=None):
     """Put an export back on this computer. Returns {'restored', 'reconnect', 'notes', 'telegram', 'held', 'parts',
     'not_exported'}. keep_hosted: a hosted Machine takes an export of a computer, keeping its own hosted settings.
     placed: filled as it goes, also when it fails half way, with what outside the data folder it put there (`created`:
-    files that were not there) or replaced (`replaced`: [file, its copy from before]), so a restore can take it back."""
+    files that were not there) or replaced (`replaced`: [file, its copy from before]), so a restore can take it back.
+    Without it, an import that fails half way takes back what it put in place itself (take_back). mirror_keys: what
+    the chat mirrors are sealed with now, kept in memory by a restore (chat_mirrors.sealed_with); else the manifest's."""
     config_path = Path(config_path).expanduser()
     now, home_dir = now or timeutil.clock(), home
     if occupied(config_path) and not force:
@@ -998,6 +1086,16 @@ def _import(archive_path, config_path, passphrase=None, workspace=None, openclaw
                 hosted_here = json.loads(config_path.read_text())
             except ValueError:
                 hosted_here = {}
+        config = _rebase(original_config, manifest.get('data_dir'), str(data))
+        config = _rebase(config, manifest.get('workspace_dir'), str(_workspace(workspace)))
+        # Sealed with this Machine's key and their sends held while still unpacked: no mirror is ever in place half done.
+        held, _ = _settle_mirrors(unpacked, manifest.get('mirror_keys') if mirror_keys is None else mirror_keys, config, now)
+        before = temp / 'before'
+        if 'aside' not in placed:  # no restore around it to take back what it put in place: it does so itself
+            placed['aside'] = str(temp / 'aside')
+            own = True
+        else:
+            own = False
         if force and data.exists() and any(data.iterdir()):
             keep = data.with_name(f'{data.name}.before-import-{now:%Y%m%d-%H%M%S}')
             # links stay links: a message key the host or the keyring keeps in memory never lands on the disk here
@@ -1007,107 +1105,115 @@ def _import(archive_path, config_path, passphrase=None, workspace=None, openclaw
                 here = {}
             _keep_copy(data, keep, here if isinstance(here, dict) else {})
             os.chmod(keep, 0o700)
+            before = keep
+        elif own and data.is_dir():  # a clean install's few files
+            shutil.copytree(data, before, symlinks=True)
         data.mkdir(mode=0o700, parents=True, exist_ok=True)
-        restored, notes, again = [], [], []  # again: accounts to connect again, besides the export's own (reconnect)
-        moved_to = {}  # {entry in the export: where it went}, for chat_mirrors.settle
-        for folder, mode in (('data', 0o600), ('secrets/data', 0o600)):
-            root = unpacked / folder
-            for path in sorted(root.rglob('*')) if root.is_dir() else []:
-                if path.is_file() and path.name != PROXY_KEY_NAME:  # your own Caddy's key stays on its Machine
-                    target = data / path.relative_to(root)
-                    target.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-                    _atomic_copy(path, target, mode)
-                    restored.append(str(target))
-                    moved_to[path.relative_to(unpacked).as_posix()] = target
-        config = _rebase(original_config, manifest.get('data_dir'), str(data))
-        config = _rebase(config, manifest.get('workspace_dir'), str(_workspace(workspace)))
-        for key in HOSTED_KEYS:
-            config.pop(key, None)
-            if key in hosted_here:
-                config[key] = hosted_here[key]
-        for name in HOSTED_ONLY:
-            (config.get('credentials') or {}).pop(name, None)
-            if name in (hosted_here.get('credentials') or {}):
-                config.setdefault('credentials', {})[name] = hosted_here['credentials'][name]
-        if (config.get('enrichment') or {}).get('by') == 'hosting':
-            config['enrichment'] = {'enabled': False}  # hosting did the look-ups; set up your own service to turn it on
-            notes.append('organization look-ups were done by the hosting; the profiles found so far are kept')
-        for account in config.get('accounts') or []:
-            if account.get('transport') == 'broker' and account.get('service') in ('outlook', 'outlook_calendar'):
-                account['transport'] = 'graph'  # Microsoft from here on goes through your own app registration
-            elif account.get('transport') == 'broker':
-                account['transport'] = 'gog'  # Google from here on goes through your own sign-in
-        for name, path in list((config.get('credentials') or {}).items()):
-            if not Path(path).expanduser().exists() and (unpacked / 'secrets/elsewhere' / Path(path).name).is_file():
-                target = data / Path(path).name
-                _place(unpacked / 'secrets/elsewhere' / Path(path).name, target, notes)
-                config['credentials'][name] = str(target)
-        # Always copy external identity keys into this installation, even on the same computer.
-        # Keep their destination separate when a credential has the same basename.
-        found = config.get('network_keys')
-        if found:
-            name = Path(found).name
-            source = next((p for p in (unpacked / 'secrets/network' / name, unpacked / 'secrets/elsewhere' / name) if p.is_file()), None)
-            if source:
-                target = data / name
-                credential_paths = {Path(p).expanduser().resolve() for p in (config.get('credentials') or {}).values()}
-                if target.resolve() in credential_paths or (target.exists() and target.read_bytes() != source.read_bytes()):
-                    target = data / 'network-identity' / name
-                    number = 2
-                    while target.resolve() in credential_paths or (target.exists() and target.read_bytes() != source.read_bytes()):
-                        target = data / 'network-identity' / f'{name}.{number}'
-                        number += 1
-                _atomic_copy(source, target)
-                config['network_keys'] = str(target)
-                restored.append(str(target))
-            elif not manifest.get('includes_keys') or not Path(found).expanduser().is_file():
-                config.pop('network_keys')  # never reuse the exporting Machine's external path in a plain import
-        if config_path.exists():
-            shutil.copyfile(config_path, config_path.with_name(config_path.name + '.bak'))
-        fd = os.open(config_path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-        with os.fdopen(fd, 'w') as handle:
-            handle.write(json.dumps(config, indent=2) + '\n')
-        restored.append(str(config_path))
-        space = _workspace(workspace)
-        for folder in ('workspace', 'secrets/workspace'):
-            for path in sorted((unpacked / folder).rglob('*')) if (unpacked / folder).is_dir() else []:
-                if path.is_file():
-                    target = space / path.relative_to(unpacked / folder)
-                    went = _place(path, target, notes, placed=placed)
-                    restored.append(str(went))
-                    moved_to[path.relative_to(unpacked).as_posix()] = went
-                    module = went != target and chat_mirrors.store_of(went, config)
-                    if module:
-                        name = module.SERVICE.capitalize()
-                        again += [f'{a.get("id")}: {name} kept your own chats store in {target.parent}; the exported '
-                                  f'one is {went}. Connect {name} again to use it' for a in config.get('accounts') or ()
-                                  if (target.parent / module.DB_NAME).resolve() in chat_mirrors.stores({'accounts': [a]})]
-        for path in sorted((unpacked / 'connectors').rglob('*')) if (unpacked / 'connectors').is_dir() else []:
-            if path.is_file():
-                target = APP / path.relative_to(unpacked / 'connectors')
-                restored.append(str(_place(path, target, notes, mode=0o644, placed=placed)))
-        home = _openclaw_home(openclaw_home)
-        for path in sorted((unpacked / 'secrets/openclaw').rglob('*')) if (unpacked / 'secrets/openclaw').is_dir() else []:
-            if path.is_file():
-                target = home / path.relative_to(unpacked / 'secrets/openclaw')
-                restored.append(str(_place(path, target, notes, placed=placed)))
-        stamp = f'{now:%Y%m%d-%H%M%S}'
-        for folder in ('openclaw', 'home', 'agents-home', 'secrets/home', 'secrets/agents-home'):  # secrets/openclaw: above
-            for path in sorted((unpacked / folder).rglob('*')) if (unpacked / folder).is_dir() else []:
-                if not path.is_file():
-                    continue
-                entry = str(path.relative_to(unpacked)).removeprefix('secrets/')
-                target = elsewhere.target_for(entry, home, home_root(openclaw_home, home_dir), data, config)
-                if target is None:
-                    continue
-                if folder == 'openclaw' and path.suffix == '.sqlite':
-                    restored.append(str(elsewhere.restore_db(path, target, notes, stamp, placed)))
-                else:
-                    restored.append(str(_place(path, target, notes, placed=placed)))
-        chat_mirrors.settle(moved_to, manifest.get('mirror_keys'), config)  # sealed with this Machine's key, before anything reads them
-        held = _hold(config, manifest, data, now, restored)
-        return {'restored': restored, 'reconnect': (manifest.get('reconnect') or []) + again, 'notes': notes,
-                'telegram': manifest.get('telegram'), 'held': held, 'parts': manifest.get('parts') or {},
-                'not_exported': manifest.get('not_exported') or []}
+        try:
+            return _publish(unpacked, manifest, config, config_path, data, hosted_here, workspace, openclaw_home, home_dir,
+                            now, placed, held)
+        except BaseException:
+            if own:
+                take_back(data, before, placed)
+            raise
     finally:
         portable.shred_tree(temp)
+
+
+def _publish(unpacked, manifest, config, config_path, data, hosted_here, workspace, openclaw_home, home_dir, now, placed, held):
+    """_import's second half: the unpacked export, its chat mirrors already settled, put in place."""
+    restored, notes, again = [], [], []  # again: accounts to connect again, besides the export's own (reconnect)
+    for folder, mode in (('data', 0o600), ('secrets/data', 0o600)):
+        root = unpacked / folder
+        for path in sorted(root.rglob('*')) if root.is_dir() else []:
+            if path.is_file() and path.name != PROXY_KEY_NAME:  # your own Caddy's key stays on its Machine
+                target = data / path.relative_to(root)
+                target.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+                _atomic_copy(path, target, mode)
+                restored.append(str(target))
+    for key in HOSTED_KEYS:
+        config.pop(key, None)
+        if key in hosted_here:
+            config[key] = hosted_here[key]
+    for name in HOSTED_ONLY:
+        (config.get('credentials') or {}).pop(name, None)
+        if name in (hosted_here.get('credentials') or {}):
+            config.setdefault('credentials', {})[name] = hosted_here['credentials'][name]
+    if (config.get('enrichment') or {}).get('by') == 'hosting':
+        config['enrichment'] = {'enabled': False}  # hosting did the look-ups; set up your own service to turn it on
+        notes.append('organization look-ups were done by the hosting; the profiles found so far are kept')
+    for account in config.get('accounts') or []:
+        if account.get('transport') == 'broker' and account.get('service') in ('outlook', 'outlook_calendar'):
+            account['transport'] = 'graph'  # Microsoft from here on goes through your own app registration
+        elif account.get('transport') == 'broker':
+            account['transport'] = 'gog'  # Google from here on goes through your own sign-in
+    for name, path in list((config.get('credentials') or {}).items()):
+        if not Path(path).expanduser().exists() and (unpacked / 'secrets/elsewhere' / Path(path).name).is_file():
+            target = data / Path(path).name
+            _place(unpacked / 'secrets/elsewhere' / Path(path).name, target, notes)
+            config['credentials'][name] = str(target)
+    # Always copy external identity keys into this installation, even on the same computer.
+    # Keep their destination separate when a credential has the same basename.
+    found = config.get('network_keys')
+    if found:
+        name = Path(found).name
+        source = next((p for p in (unpacked / 'secrets/network' / name, unpacked / 'secrets/elsewhere' / name) if p.is_file()), None)
+        if source:
+            target = data / name
+            credential_paths = {Path(p).expanduser().resolve() for p in (config.get('credentials') or {}).values()}
+            if target.resolve() in credential_paths or (target.exists() and target.read_bytes() != source.read_bytes()):
+                target = data / 'network-identity' / name
+                number = 2
+                while target.resolve() in credential_paths or (target.exists() and target.read_bytes() != source.read_bytes()):
+                    target = data / 'network-identity' / f'{name}.{number}'
+                    number += 1
+            _atomic_copy(source, target)
+            config['network_keys'] = str(target)
+            restored.append(str(target))
+        elif not manifest.get('includes_keys') or not Path(found).expanduser().is_file():
+            config.pop('network_keys')  # never reuse the exporting Machine's external path in a plain import
+    if config_path.exists():
+        shutil.copyfile(config_path, config_path.with_name(config_path.name + '.bak'))
+    fd = os.open(config_path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, 'w') as handle:
+        handle.write(json.dumps(config, indent=2) + '\n')
+    restored.append(str(config_path))
+    space = _workspace(workspace)
+    for folder in ('workspace', 'secrets/workspace'):
+        for path in sorted((unpacked / folder).rglob('*')) if (unpacked / folder).is_dir() else []:
+            if path.is_file():
+                target = space / path.relative_to(unpacked / folder)
+                went = _place(path, target, notes, placed=placed)
+                restored.append(str(went))
+                module = went != target and chat_mirrors.store_of(went, config)
+                if module:
+                    name = module.SERVICE.capitalize()
+                    again += [f'{a.get("id")}: {name} kept your own chats store in {target.parent}; the exported '
+                              f'one is {went}. Connect {name} again to use it' for a in config.get('accounts') or ()
+                              if (target.parent / module.DB_NAME).resolve() in chat_mirrors.stores({'accounts': [a]})]
+    for path in sorted((unpacked / 'connectors').rglob('*')) if (unpacked / 'connectors').is_dir() else []:
+        if path.is_file():
+            target = APP / path.relative_to(unpacked / 'connectors')
+            restored.append(str(_place(path, target, notes, mode=0o644, placed=placed)))
+    home = _openclaw_home(openclaw_home)
+    for path in sorted((unpacked / 'secrets/openclaw').rglob('*')) if (unpacked / 'secrets/openclaw').is_dir() else []:
+        if path.is_file():
+            target = home / path.relative_to(unpacked / 'secrets/openclaw')
+            restored.append(str(_place(path, target, notes, placed=placed)))
+    stamp = f'{now:%Y%m%d-%H%M%S}'
+    for folder in ('openclaw', 'home', 'agents-home', 'secrets/home', 'secrets/agents-home'):  # secrets/openclaw: above
+        for path in sorted((unpacked / folder).rglob('*')) if (unpacked / folder).is_dir() else []:
+            if not path.is_file():
+                continue
+            entry = str(path.relative_to(unpacked)).removeprefix('secrets/')
+            target = elsewhere.target_for(entry, home, home_root(openclaw_home, home_dir), data, config)
+            if target is None:
+                continue
+            if folder == 'openclaw' and path.suffix == '.sqlite':
+                restored.append(str(elsewhere.restore_db(path, target, notes, stamp, placed)))
+            else:
+                restored.append(str(_place(path, target, notes, placed=placed)))
+    held = {**held, **{k: held.get(k, 0) + v for k, v in _hold(config, manifest, data, now).items()}}
+    return {'restored': restored, 'reconnect': (manifest.get('reconnect') or []) + again, 'notes': notes,
+            'telegram': manifest.get('telegram'), 'held': held, 'parts': manifest.get('parts') or {},
+            'not_exported': manifest.get('not_exported') or []}

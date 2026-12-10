@@ -8,6 +8,7 @@ import re
 import sqlite3
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import chat_mirrors
 import message_seal
@@ -32,6 +33,7 @@ class Mirrors(Machine):
         seal = ts.sealer(self.tg, self.db)
         with contextlib.closing(ts.connect(self.tg)) as tg, tg:
             tg.execute("INSERT INTO chats(id,kind,name,updated_at) VALUES('71','user',?,?)", (seal.seal('Ivy North'), AT))
+            tg.execute("INSERT INTO outbox(id,op,chat_id,text,created_at) VALUES('a1','send','71',?,?)", (seal.seal('See you at ten'), AT))
         ts.save_session(self.tg, seal, 'a synthetic session string')
         sealed = ss.sealer(self.sig, self.db)
         with contextlib.closing(ss.connect(self.sig)) as db, db:
@@ -63,6 +65,88 @@ class Mirrors(Machine):
         with contextlib.closing(ss.connect(stores['sig'])) as db:
             people = [sealed.open(bytes(r[0])) for r in db.execute('SELECT name FROM signal_chats ORDER BY id')]
         return names, session, people
+
+    def export_with_keys(self):
+        archive, _ = moving.export(self.config_path, self.tmp / 'out', passphrase=PASSPHRASE, keys=True, workspace=self.space,
+                                   openclaw_home=self.claw, source='local')
+        return archive
+
+    def import_(self, archive):
+        new = self.tmp / 'new'
+        return moving.import_(archive, new / 'data/config.json', passphrase=PASSPHRASE, workspace=new / 'workspace',
+                              openclaw_home=new / 'openclaw')
+
+    def test_each_mirror_is_sealed_and_held_before_it_is_put_in_place(self):
+        archive, new, seen = self.export_with_keys(), self.tmp / 'new', {}
+        copy = moving._atomic_copy
+
+        def watch(source, target, mode=0o600):
+            if source.name == ts.DB_NAME:  # what is about to go live: already this Machine's, its send held
+                seal = message_seal.Sealer(ts.derive(message_seal.load_key(new / 'data/events.sqlite')))
+                with contextlib.closing(sqlite3.connect(source)) as db:
+                    seen['name'] = seal.open(bytes(db.execute('SELECT name FROM chats').fetchone()[0]))
+                    seen['send'] = db.execute('SELECT status FROM outbox').fetchone()[0]
+            return copy(source, target, mode)
+        with mock.patch.object(moving, '_atomic_copy', watch):
+            done = self.import_(archive)
+        self.assertEqual(seen, {'name': 'Ivy North', 'send': 'held'})
+        self.assertEqual(done['held'].get('telegram'), 1)
+
+    def test_an_import_that_fails_half_way_takes_back_what_it_put_in_place(self):
+        archive, new = self.export_with_keys(), self.tmp / 'new'
+        (new / 'data').mkdir(parents=True)
+        (new / 'data/notes.md').write_text('mine\n')
+        with mock.patch.object(moving, '_place', side_effect=OSError('disk full')), self.assertRaises(OSError):
+            self.import_(archive)
+        self.assertEqual((new / 'data/notes.md').read_text(), 'mine\n')
+        self.assertFalse((new / 'data/tg').exists())
+        self.assertFalse((new / 'data/config.json').exists())
+        self.assertFalse((new / 'workspace').exists())
+
+    def test_with_protection_on_an_import_without_the_message_key_stops_and_changes_nothing(self):
+        archive, new = self.export_with_keys(), self.tmp / 'new'
+        with mock.patch.object(message_seal, 'load_key', side_effect=message_seal.SealError('the keyring is locked')), \
+                self.assertRaisesRegex(moving.MoveError, 'message key'):
+            self.import_(archive)
+        self.assertFalse((new / 'data/tg').exists())
+        self.assertFalse((new / 'data/config.json').exists())
+        self.assertFalse((new / 'workspace').exists())
+
+    def test_a_staged_upload_keeps_no_move_key_on_the_disk(self):
+        archive, new, keys = self.export_with_keys(), self.tmp / 'new', []
+        settle = chat_mirrors.settle_tree
+
+        def keep(tree, found, destination):
+            keys.extend(k for folder in found.values() for k in folder.values())
+            return settle(tree, found, destination)
+        config_path = new / 'data/config.json'
+        with mock.patch.object(chat_mirrors, 'settle_tree', keep):
+            moving.stage(archive, config_path, PASSPHRASE)
+        self.assertTrue(keys)
+        staged = moving._staged_dir(config_path)
+        self.assertNotIn('mirror_keys', json.loads((staged / 'export/manifest.json').read_text()))
+        for path in (p for p in staged.rglob('*') if p.is_file()):
+            self.assertFalse(any(k.encode() in path.read_bytes() for k in keys), path)
+        moving.apply_staged(config_path, workspace=new / 'workspace', openclaw_home=new / 'openclaw')
+        config = json.loads(config_path.read_text())
+        self.assertEqual(self.read_back(config), (['Ivy North'], 'a synthetic session string', ['Kai Moss']))
+
+    def test_a_restore_keeps_the_backups_mirror_keys_off_the_disk(self):
+        key = self.setup_backup()['key']
+        self.assertTrue(self.nightly()['ok'])
+        apply, seen = moving.apply_staged, {}
+
+        def check(config_path, **kw):
+            staged, keys = moving._staged_dir(config_path), kw.get('mirror_keys') or {}
+            seen['keys'] = [k for folder in keys.values() for k in folder.values()]
+            seen['in manifest'] = 'mirror_keys' in json.loads((staged / 'export/manifest.json').read_text())
+            seen['on disk'] = [str(p) for p in staged.rglob('*') if p.is_file() and any(k.encode() in p.read_bytes() for k in seen['keys'])]
+            return apply(config_path, **kw)
+        with mock.patch.object(moving, 'apply_staged', check):
+            self.restore(key)
+        self.assertEqual((len(seen['keys']), seen['in manifest'], seen['on disk']), (2, False, []))
+        config, _ = self.restored()
+        self.assertEqual(self.read_back(config), (['Ivy North'], 'a synthetic session string', ['Kai Moss']))
 
     def test_an_export_with_keys_reads_back_on_a_fresh_install(self):
         self.hold_open()

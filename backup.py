@@ -1302,19 +1302,10 @@ def _open_tree(tree, key):
 
 
 def _take_back(data, before, placed, place=None):
-    """A restore that failed after it began putting things in place: everything it put there goes again, so nothing
-    half applied is left. The data folder is as it was before (a clean install's), files it added elsewhere go,
-    OpenClaw databases it replaced get their copy from before back, and the backup's own folder goes when it made it."""
-    portable.shred_tree(data)
-    if before.is_dir():
-        shutil.copytree(before, data, symlinks=True)
-    for path in placed.get('created') or ():
-        portable.shred_tree(path)
-    for target, kept in placed.get('replaced') or ():
-        with contextlib.suppress(FileNotFoundError):
-            os.replace(kept, target)
-    if place:
-        portable.shred_tree(place)
+    """A restore that failed after it began putting things in place: everything it put there goes again
+    (moving.take_back, which an import that fails half way uses too)."""
+    import moving  # noqa: PLC0415
+    moving.take_back(data, before, placed, place)
 
 
 def restore(recovery_key, repository, config_path, snapshot=None, workspace=None, openclaw_home=None, binary='restic',
@@ -1395,14 +1386,13 @@ def restore(recovery_key, repository, config_path, snapshot=None, workspace=None
         export = tree / 'export'
         export.mkdir(mode=0o700, exist_ok=True)
         _open_tree(export, key)
-        mirror_keys = chat_mirrors.rekey_tree(export, key)  # the import seals them with this install's key (chat_mirrors.settle)
+        mirror_keys = chat_mirrors.sealed_with(export, key)  # in memory only: the import seals them with this install's key
         from machine.export import inventory  # noqa: PLC0415
         files = {str(p.relative_to(export)): {'bytes': p.stat().st_size, 'sha256': inventory.file_digest(p)}
                  for p in sorted(export.rglob('*')) if p.is_file()}
         manifest = {'format': moving.FORMAT, 'created_at': meta.get('created_at'), 'source': 'backup', 'data_dir': meta.get('data_dir'),
                     'workspace_dir': meta.get('workspace_dir'), 'includes_keys': True, 'telegram': meta.get('telegram'),
-                    'reconnect': meta.get('reconnect') or [], 'left_out': {}, 'files': files, 'parts': {}, 'not_exported': [],
-                    'mirror_keys': mirror_keys}
+                    'reconnect': meta.get('reconnect') or [], 'left_out': {}, 'files': files, 'parts': {}, 'not_exported': []}
         (export / 'manifest.json').write_text(json.dumps(manifest))
         before, placed = work / 'before', {'aside': str(work / 'aside')}
         place = None if folder(data / 'events.sqlite').exists() else folder(data / 'events.sqlite')
@@ -1417,7 +1407,8 @@ def restore(recovery_key, repository, config_path, snapshot=None, workspace=None
                                                             'staged_at': now.isoformat(timespec='seconds')}))
             if data.is_dir():  # a clean install's few files (checked above), put back if it fails half way
                 shutil.copytree(data, before / 'data', symlinks=True)
-            done = moving.apply_staged(config_path, workspace=workspace, openclaw_home=openclaw_home, now=now, home=home, placed=placed)
+            done = moving.apply_staged(config_path, workspace=workspace, openclaw_home=openclaw_home, now=now, home=home, placed=placed,
+                                       mirror_keys=mirror_keys)
             stage = 'journal'
             config = json.loads(config_path.read_text())
             database = Path(config['database']).expanduser()

@@ -5,7 +5,9 @@ one Machine's key to the next.
 A mirror seals with a key derived from the Machine's message key (or its store's own key), and neither an export nor
 a backup's restore carries that key. So on the way out each mirror's sealed values are sealed again with a key made
 for the move (rekey_db, rekey_file), which travels in the manifest inside the encrypted archive (`mirror_keys`:
-{folder in the export: {store's database name: key}}), and the import seals them with the new Machine's own (settle).
+{folder in the export: {store's database name: key}}). A restore takes the backup's own keys (sealed_with), in memory.
+The import seals them with the new Machine's own in its unpacked copy (settle_tree), before any of it is put in place,
+so neither a move's key nor a backup's ever lands on the disk outside the archive.
 Standard library only."""
 import contextlib
 import os
@@ -123,48 +125,10 @@ def move_key(keys, folder, module):
     return message_seal.Sealer(bytes.fromhex(kept[module.DB_NAME]))
 
 
-def _moved_with(keys, entry, path):
-    """(store module, the move's sealer) for a file an import put in place, when the export sealed it with a move's
-    key; else (None, None)."""
-    found = keys.get(key_folder(entry)) if isinstance(keys, dict) else None
-    if not isinstance(found, dict) or not Path(path).is_file():
-        return None, None
-    name = Path(path).name.removesuffix('.from-export')
-    module = store_of(path)
-    module = module or next((m for m in STORES if name in m.SEALED_FILES), None)
-    key = module and found.get(module.DB_NAME)
-    return (module, message_seal.Sealer(bytes.fromhex(key))) if key else (None, None)
-
-
-def settle(went, keys, config):
-    """After an import put its files in place (`went`: {entry in the export: where it went}): each mirror's database
-    and sealed files, sealed with the move's key (`keys`, the manifest's mirror_keys), sealed with this Machine's own.
-    With message protection on, the message key is made now if there is none yet, so the stores derive from the key
-    the database will be sealed with. Returns where each was settled."""
-    if not keys:
-        return []
-    database = config.get('database')
-    if database and message_seal.wanted(config):
-        with contextlib.suppress(message_seal.SealError, OSError):  # a key the host or the keyring keeps: as it is
-            message_seal.load_key(Path(database).expanduser(), create=True)
-    settled = []
-    for entry, path in went.items():
-        module, old = _moved_with(keys, entry, path)
-        if not module:
-            continue
-        new = module.sealer(Path(path).parent, database and Path(database).expanduser())
-        if store_of(path) is module:
-            rekey_db(path, module, old, new)
-        else:
-            rekey_file(path, old, new)
-        settled.append(str(path))
-    return settled
-
-
-def rekey_tree(tree, message_key):
-    """A backup's restored files, laid out as an export (`tree`): each mirror's database and sealed files sealed again
-    with a key made for the move, from the key the store had (derived from the backup's message key, else the store's
-    own key in the tree). Returns the manifest's mirror_keys for them."""
+def sealed_with(tree, message_key):
+    """A backup's restored files, laid out as an export (`tree`): the key each mirror there is sealed with, derived
+    from the backup's message key, else from the store's own key in the tree, as {folder: {store's database name:
+    key}} (mirror_keys' shape). Kept in memory only: the import seals them with this Machine's own (settle_tree)."""
     keys = {}
     for path in sorted(Path(tree).rglob('*')):
         module = path.is_file() and store_of(path)
@@ -173,13 +137,31 @@ def rekey_tree(tree, message_key):
         folder = key_folder(path.relative_to(tree).as_posix())
         own = Path(tree) / 'secrets' / folder / module.OWN_KEY
         raw = message_key or (bytes.fromhex(own.read_text().strip()) if own.is_file() else None)
-        if raw is None:
-            continue  # a store with no key never sealed anything
-        fresh = module.DB_NAME not in keys.get(folder, {})
-        old, new = message_seal.Sealer(module.derive(raw)), move_key(keys, folder, module)
-        rekey_db(path, module, old, new)
-        for name in module.SEALED_FILES if fresh else ():
-            for sealed in (Path(tree) / folder / name, Path(tree) / 'secrets' / folder / name):
-                if sealed.is_file():
-                    rekey_file(sealed, old, new)
+        if raw is not None:  # a store with no key never sealed anything
+            keys.setdefault(folder, {})[module.DB_NAME] = module.derive(raw).hex()
     return keys
+
+
+def settle_tree(tree, keys, destination):
+    """An unpacked export or restore (`tree`), before any of it is put in place: each mirror's database and sealed
+    files, sealed with the key `keys` gives for its folder (mirror_keys: the move's, or a backup's own), sealed again
+    with this Machine's own (`destination(folder, module)`: its Sealer). Returns the files it changed, relative to
+    the tree."""
+    settled, tree = [], Path(tree)
+    for path in sorted(tree.rglob('*')):
+        if not path.is_file():
+            continue
+        entry = path.relative_to(tree).as_posix()
+        module = store_of(path)
+        sealed_file = not module and next((m for m in STORES if path.name in m.SEALED_FILES), None)
+        found = keys.get(key_folder(entry)) if isinstance(keys, dict) else None
+        key = isinstance(found, dict) and (module or sealed_file) and found.get((module or sealed_file).DB_NAME)
+        if not key:
+            continue
+        old, new = message_seal.Sealer(bytes.fromhex(key)), destination(key_folder(entry), module or sealed_file)
+        if module:
+            rekey_db(path, module, old, new)
+        else:
+            rekey_file(path, old, new)
+        settled.append(entry)
+    return settled
