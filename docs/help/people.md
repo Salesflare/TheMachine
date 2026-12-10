@@ -50,6 +50,8 @@ An email thread shows its subject large at the top and each message as a card, t
 
 Tap the name, photo, or empty space in a chat or email header to open **Conversation info**. You can also find it under **More options** (⋮). On touchscreens, only the control you press shows a brief highlight.
 
+In the Inbox on a wide screen, Conversation info opens beside the conversation. On a phone, it opens as its own screen. Scroll down to see the later sections.
+
 Conversation info shows who the conversation is with, their number or address and the channel, **Profile** and **New to-do**. Below are its to-dos (**Show done** for finished ones), photos, files, links, people, and organizations with their domains.
 
 Each one opens its own page, and Back returns to Conversation info where you left it, then to the conversation. A sender's name in an email thread opens them too. People the Graph doesn't know yet show without a link.
