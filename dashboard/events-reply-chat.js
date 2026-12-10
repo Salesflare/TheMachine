@@ -20,7 +20,7 @@ async function msgRoute(ev,title,raw,local,run){const key='event='+ev,o={ids:(''
  // not one to answer here: the viewer (an email that can be answered: its thread, Reply under it)
  if(!first?.reply)return view();
  if(shown)$('#email-dialog').close();lazyRun('replywin',()=>openReply(first.event_id))}
-const replyReady=id=>Promise.all(['compose','kept','replyctx','replybox','replymore','replymail','replyattach','replyinfo','pushed','msgview','mailtext','rx','msgcall'].map(lazyPart).concat(lazyPart('emailframe').then(()=>originals.get('event='+id)||eventsFor('event='+id,{ids:[id]}))));
+const replyReady=id=>Promise.all(['compose','kept','replyctx','replybox','replymore','replymail','replygm','replyattach','replyinfo','pushed','msgview','mailtext','rx','msgcall'].map(lazyPart).concat(lazyPart('emailframe').then(()=>originals.get('event='+id)||eventsFor('event='+id,{ids:[id]}))));
 // Draft it for me, a small ✨: beside a chat's box (replyChat puts it in the pill), in an email's toolbar
 function replyAsk(d,id,mail){const b=make('button',{type:'button',class:'reply-draft',id:'send-draft','aria-label':t('Draft it for me'),title:t('Draft it for me')});
  setHTML(b,html`<svg viewBox=".5 -1.25 24 24" aria-hidden="true"><path d="M12 3.5 13.8 9 19.5 11 13.8 13 12 18.5 10.2 13 4.5 11 10.2 9z"/><path d="M18.5 3v4M16.5 5h4"/></svg>`);

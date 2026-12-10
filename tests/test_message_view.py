@@ -332,6 +332,12 @@ class Rules(unittest.TestCase):
                                  'From: Sam <sam@client.example>\nTo: dana@team.example\nBcc: log@team.example\nReply-To: help@client.example\n\nHello'}, {})
         self.assertEqual((crm['bcc'], crm['reply_to'], crm['body']), ('log@team.example', 'help@client.example', 'Hello'))
 
+    def test_an_email_unread_in_the_mailbox_says_so_for_the_reply_window_to_open_it(self):
+        shaped = lambda **m: message_view.shape('gmail.message', {'title': 'Hi', 'body': 'Hello', 'from': 'sam@client.example'}, m)
+        self.assertIs(shaped(labels=['INBOX', 'UNREAD'])['unread'], True)
+        self.assertNotIn('unread', shaped(labels=['INBOX']))
+        self.assertNotIn('unread', shaped())
+
     def test_a_google_group_sender_reads_as_people_say_it(self):
         shown = lambda sender: message_view.shape('gmail.message', {'title': 'Hi', 'body': 'Hello', 'from': sender}, {})['from']
         self.assertEqual(shown("\"'Pat Shop' via hello@team.example readers\" <hello@team.example>"), 'Pat Shop via hello@team.example <hello@team.example>')

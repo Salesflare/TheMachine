@@ -22,7 +22,7 @@ function ibPut(d){if(d.parentNode!==$('#ib-pane')){d.ibHome??=[d.parentNode,d.ne
 function ibPark(d){if(!d.ibHome)return;d.classList.remove('ib-in');if(d.open)d.close();const [p,n]=d.ibHome;p.insertBefore(d,n?.parentNode===p?n:null);d.ibHome=null}
 for(const s of IB_DIALOGS){const d=$(s);
  // the keys stay with the list, not the box it focuses
- d.showModal=function(){if(ibWant?.[0]===this&&Date.now()-ibWant[1]<15000){ibWant=null;ibPut(this);HTMLDialogElement.prototype.show.call(this);const f=ibFocus;ibFocus=null;
+ d.showModal=function(){if(ibWant?.[0]===this&&Date.now()-ibWant[1]<15e3){ibWant=null;ibPut(this);HTMLDialogElement.prototype.show.call(this);const f=ibFocus;ibFocus=null;
   if(f)requestAnimationFrame(()=>{if(f.isConnected&&document.activeElement?.closest('#ib-pane'))f.focus({preventScroll:true})});return}
   const was=ibOn&&this.ibHome;ibPark(this);HTMLDialogElement.prototype.showModal.call(this);
   // the pane's comes back after
@@ -34,9 +34,11 @@ function ibOpen(id,step){const row=document.querySelector(`${IB_IN.list} [data-i
  if(!id){ibSel='';ibMark();for(const d of ibShown())d.close();return}
  ibSel=item?ibKeyOf(item):'e:'+id;ibMark();item?.scrollIntoView({block:'nearest'});
  // Opened again without a tap (a late Back, the split drawn again) while the address names it and it's open: left as
- // it is, so what's open over it (Conversation info) stays. Closing and opening it again closed that too.
- const h='#conversations/'+id;if(location.hash==h){if(!step&&ibShown()[0])return}else history[step?'pushState':'replaceState'](null,'',location.pathname+location.search+h);
- const reply=!item||item.querySelector('[data-ib-reply]');ibWant=[$(reply?'#send-dialog':'#email-dialog'),Date.now()];
+ // it is, so what's open over it (Conversation info) stays. Closing and opening it again closed that too. So is one
+ // still on its way (ibWant names it): Back and the Inbox shown again both open it, and the later window came in over
+ // the info opened in between, and closed it.
+ const h='#conversations/'+id;if(location.hash==h){if(!step&&(ibShown()[0]||ibWant?.[2]==id&&Date.now()-ibWant[1]<15e3))return}else history[step?'pushState':'replaceState'](null,'',location.pathname+location.search+h);
+ const reply=!item||item.querySelector('[data-ib-reply]');ibWant=[$(reply?'#send-dialog':'#email-dialog'),Date.now(),id];
  // shown, or there already
  const go=()=>{if(ibHash()!==+id)return;if(reply)lazyRun('replywin',()=>openReply(+id));else{openEvent(String(id),row.querySelector(IB_IN.what)?.textContent.trim()||'');ibWant=null}},
   open=ibShown();

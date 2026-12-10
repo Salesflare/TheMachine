@@ -37,14 +37,15 @@ const TODOS={intercom:['todo','Answer Dana about switching plans'],slack:['done'
 rows.forEach((r,i)=>{const t=TODOS[r.channel];if(t)Object.assign(r,{state:t[0],todo:(i+1).toString(16).repeat(16),title:t[1]})});
 // the Slack channel (dump_channels CHANNEL, a place titled by its name): its circle has the channel's #, never "?"
 const slackRow=rows.find(r=>r.channel==='slack'&&data.reply[r.id].group);assert.equal(slackRow.who,'#launch');
-// the email has no subject: its window's head is who it's with by first name ("Mila, Theo, Ann": it went to three),
-// never "Name <address>" or one of them alone
-data.reply[rows[mail].id].subject='';
+// the email's window's head is who it's with by first name ("Mila, Theo, Ann": it went to three), never "Name
+// <address>" or one of them alone; its subject a long one, the page's title under the head, whole and wrapping
+data.reply[rows[mail].id].subject='Re: The booth quote for the spring fair, the load-in times and who brings the banner';
 // a long email thread and a long chat; the WhatsApp one stays two lines
 const para='The venue moved the load-in to the morning, so the booth has to be up by nine. '.repeat(6);
 const at=(i,base)=>new Date(Date.parse(base)-(41-i)*60000).toISOString().replace('.000Z','+00:00');
 {const a=data.originals[`event=${rows[mail].id}`].around,first=a.before[0];
- a.before=Array.from({length:30},(_,i)=>({...first,event_id:1000+i,key:`long${i}@x.example`,occurred_at:at(i,first.occurred_at),body:`${i+1}. ${para}`,url:`https://mail.google.com/mail/u/0/#all/long${i}`}))}
+ a.before=Array.from({length:30},(_,i)=>({...first,event_id:1000+i,key:`long${i}@x.example`,occurred_at:at(i,first.occurred_at),body:`${i+1}. ${para}`,url:`https://mail.google.com/mail/u/0/#all/long${i}`}));
+ a.before[29].unread=true}  // unread in the mailbox: open
 {const o=data.originals[`event=${rows[li].id}`],first=o.originals[0];
  o.around={event_id:first.event_id,earlier:false,after:[],before:Array.from({length:40},(_,i)=>({...first,event_id:2000+i,key:`li${i}`,from:i%2?'You':rows[li].who,occurred_at:at(i,first.occurred_at),body:`Line ${i+1}: when works for a call about the booth?`}))}}
 // the Graph's photo of the one person in the WhatsApp chat and the email's sender (message_view.event_photos); the
@@ -57,7 +58,11 @@ const NODES={'p:cleo':'Cleo Ortiz','p:mila':'Mila Under','p:theo':'Theo Park'};
 data.reply[rows[wa].id].node='p:cleo';
 {const r=data.reply[rows[mail].id];r.people={...r.people,cc:['Theo Park <theo@north.example>','Ann Other <ann@else.example>']};r.group=[...r.group,'Ann'];
  r.nodes={'mila@north.example':{node:'p:mila',pic:PIC},'theo@north.example':{node:'p:theo'}};
- const o=data.originals[`event=${rows[mail].id}`].originals[0];o.body=[o.body,...Array.from({length:40},(_,i)=>`${i+1}. ${para.slice(0,160)}`)].join('\n\n')}
+ // two mailboxes to send from, each with its signature (message_reply_from)
+ r.senders=[{account_id:'work',from:r.from},{account_id:'home',from:'me@home.example'}];r.signatures={work:'Booth team\nNorth fair',home:'Sent from home'};
+ // the newest with a long body and two files: a picture shows its preview, a PDF its icon, each a download
+ const o=data.originals[`event=${rows[mail].id}`].originals[0];o.body=[o.body,...Array.from({length:40},(_,i)=>`${i+1}. ${para.slice(0,160)}`)].join('\n\n');
+ o.attachments=[{part:'1',name:'Booth layout.png',mime:'image/png',size:182000},{part:'2',name:'Quote for the spring fair.pdf',mime:'application/pdf',size:48000}]}
 // Conversation info (message_info): the email's people with their role, its organization, project, files and to-dos
 // (two open, one done); the chat's person (its top, so no People), their number, to-dos, photos, links and the
 // organizations the Graph has for them (one named as they are: their own domain). An email's people are the ones on it,
@@ -98,7 +103,7 @@ const server=createServer((req,res)=>{const url=new URL(req.url,'http://fixture.
  if(url.pathname==='/api/inbox'){res.end(JSON.stringify(['','0'].includes(url.searchParams.get('cursor')||'')?data.inbox:{items:[],next:null}));return}
  if(url.pathname==='/api/originals'){const a=data.originals[`event=${url.searchParams.get('event')}`];
   if(!a||url.searchParams.has('before')){res.statusCode=404;res.end('{"error":"Original not available"}');return}res.end(JSON.stringify(a));return}
- if(url.pathname==='/api/person-photo'){res.setHeader('Content-Type','image/png');res.end(readFileSync(new URL('../brand/avatar-blink.png',import.meta.url)));return}
+ if(url.pathname==='/api/person-photo'||url.pathname==='/api/attachment'){res.setHeader('Content-Type','image/png');res.end(readFileSync(new URL('../brand/avatar-blink.png',import.meta.url)));return}
  if(url.pathname==='/api/email'){res.end('{"html":""}');return}
  if(url.pathname==='/api/graph'){const n=url.searchParams.get('node');res.end(JSON.stringify(n?graphNode(n):{projects:[],people:[],quiet:[],new:[],orgs:[]}));return}
  if(url.pathname==='/api/graph/timeline'){res.end('{"items":[],"next":null,"sources":{},"total":0}');return}
@@ -129,9 +134,11 @@ try{
   // an email thread opens as Gmail's: the newest message's top right under the head, the ones before it above
   const newestTop=async why=>{await page.waitForFunction(()=>!document.getAnimations().some(a=>a.playState==='running'));
    // a phone's head gets smaller once scrolled, and the window sets its scroll again on the next frame: let it settle
-   await page.waitForFunction(()=>{const d=document.querySelector('#send-dialog');return Math.abs(d.querySelector('#send-thread .reply-last').getBoundingClientRect().top-d.querySelector('.snooze-heading').getBoundingClientRect().bottom)<=1},null,{timeout:3000}).catch(()=>{});
-   const m=await win.evaluate(d=>({gap:d.querySelector('#send-thread .reply-last').getBoundingClientRect().top-d.querySelector('.snooze-heading').getBoundingClientRect().bottom,top:d.scrollTop,page:scrollY}));
-   assert.ok(Math.abs(m.gap)<=1&&m.top>100&&(width<900||m.page===0),`${why}: the newest message's top under the head ${JSON.stringify(m)}`)};
+   await page.waitForFunction(()=>{const d=document.querySelector('#send-dialog');return Math.abs(d.querySelector('#send-thread .reply-last').getBoundingClientRect().top-d.querySelector('.snooze-heading').getBoundingClientRect().bottom+1)<=.5},null,{timeout:3000}).catch(()=>{});
+   // its rule tucked under the head's (the head covers it), so one rule shows, across the whole window as over the compose
+   const m=await win.evaluate(d=>{const n=d.querySelector('#send-thread .reply-last').getBoundingClientRect(),h=d.querySelector('.snooze-heading'),H=h.getBoundingClientRect(),D=d.getBoundingClientRect();
+    return {gap:n.top-H.bottom,top:d.scrollTop,page:scrollY,covered:h.contains(document.elementFromPoint(n.left+4,n.top+.5)),wide:Math.abs(H.left-D.left-d.clientLeft)<=1&&Math.abs(H.right-(D.left+d.clientLeft+d.clientWidth))<=1}});
+   assert.ok(Math.abs(m.gap+1)<=.5&&m.covered&&m.wide&&m.top>100&&(width<900||m.page===0),`${why}: the newest message's top under the head, one full-width rule ${JSON.stringify(m)}`)};
   // a person's link: their Graph page, the window closed; Back: the conversation again
   // Back settles before the next step: the hash is the conversation's again and the reopen state is used up, so a late
   // reopen can't close the window (and the info over it) after the next tap. A CI run once timed out there.
@@ -215,6 +222,108 @@ try{
     const pad=name==='composer'?12:4,h=name==='rows'?Math.min(b.height,4*90):b.height;
     await page.screenshot({path:`${crops}/${what.replace(/\W+/g,'-')}-${name}-${width}-${scheme}.png`,clip:{x:Math.max(0,b.x-pad),y:Math.max(0,b.y-pad),width:Math.min(b.width+2*pad,width),height:h+2*pad}})}
    if(!process.env.INBOX_ALIGN_REPORT)checkAlign(r,`${what} at ${width} ${scheme}`)};
+  // An email's window as Gmail's (events-reply-gmail.js), from its thread: the subject large, whole and wrapping over
+  // the cards; an older card folded to its photo, name, day and a line, an unread one open; the newest open with its
+  // photo, how long ago, "to …" that opens From, To and Date, its own Reply and ⋮ (Reply all, Forward), its files as
+  // cards with a preview and a download; Reply, Reply all, Forward in a bar at the bottom. Then Reply: the compose alone
+  // (a phone's whole screen), the cursor in its words; Back, the paperclip, Send and ⋮ on top; From a choice of two
+  // mailboxes, each with its signature under the words; the reply mode at To's start, never a select; Bcc and the
+  // subject behind the chevron; a chip's address on a tap; the toolbar at the bottom. Back keeps the draft (a Draft
+  // card at the end of the thread), Discard draft drops it.
+  const gmail=async why=>{const phone=width<600,seen=s=>win.locator(s).first().isVisible();
+   // each body drawn as the viewer draws it (mailBodies), each line under a sender its words
+   await page.waitForFunction(()=>document.querySelector('#send-thread .reply-last .email-text')&&[...document.querySelectorAll('#send-thread details.mg-msg .reply-gist')].every(g=>g.textContent));
+   const g=await win.evaluate(d=>{const r=e=>e.getBoundingClientRect(),s=d.querySelector('#send-thread .mg-subject'),cs=getComputedStyle(s),near=[...d.querySelectorAll('#send-thread details.mg-msg')],last=d.querySelector('#send-thread .reply-last'),bar=d.querySelector('#send-thread .reply-acts');
+    return {subject:s.textContent,size:parseFloat(cs.fontSize),lines:Math.round(r(s).height/parseFloat(cs.lineHeight)),cut:s.scrollWidth>s.clientWidth+1||cs.textOverflow==='ellipsis',
+     folded:near.filter(x=>!x.open).every(x=>x.querySelector('.person-pic')&&/ago$/.test(x.querySelector('.mg-ago').textContent)&&x.querySelector('.mg-ago').checkVisibility()&&x.querySelector('.reply-gist').checkVisibility()&&!x.querySelector('.email-body').checkVisibility()),
+     open:near.filter(x=>x.open).map(x=>x.querySelector('.reply-gist').textContent.split('.')[0]),
+     last:[last.querySelector('.mg-top>.person-pic').checkVisibility(),/ago$/.test(last.querySelector('.mg-ago').textContent),/^to \S/.test(last.querySelector('.mg-to').textContent),[...last.querySelectorAll('.mg-top>.mg-ico')].map(x=>x.ariaLabel)],
+     files:[...last.querySelectorAll('.mg-file')].map(x=>[x.querySelector('.mg-fname>span').textContent,!!x.querySelector('img'),x.querySelector('a[download]')?.getAttribute('download')]),
+     newest:[last.matches('details')?last.open:true,last.querySelector('.email-text').checkVisibility()],
+     flat:near.concat(last).every(x=>{const c=getComputedStyle(x),m=getComputedStyle(x.querySelector('.mg-top'),'::before');return c.borderLeftWidth==='0px'&&c.borderTopWidth==='1px'&&c.backgroundColor==='rgba(0, 0, 0, 0)'&&(m.content==='none'||m.content==='normal')}),
+     bar:[[...bar.querySelectorAll('button')].map(x=>x.textContent),getComputedStyle(bar).position,Math.round(r(bar).top-r(last).bottom)]}});
+   assert.equal(g.subject,'The booth quote for the spring fair, the load-in times and who brings the banner',`${why}: the subject without its Re:`);
+   assert.ok(g.size>=22&&(!phone||g.lines>=2)&&!g.cut,`${why}: the subject large, whole and wrapping ${JSON.stringify(g)}`);
+   assert.ok(g.folded,`${why}: an older one folded to its photo, name, day and a line`);
+   assert.deepEqual(g.open,['30'],`${why}: the unread one open, the rest folded`);
+   assert.deepEqual(g.last,[true,true,true,['Reply','More options']],`${why}: the newest's photo, how long ago, who it went to, its Reply and ⋮`);
+   assert.deepEqual(g.files,[['Booth layout.png',true,'Booth layout.png'],['Quote for the spring fair.pdf',false,'Quote for the spring fair.pdf']],`${why}: its files as cards`);
+   assert.deepEqual(g.newest,[true,true],`${why}: the newest open, its words shown`);
+   assert.ok(g.flat,`${why}: a flat list, a thin line between messages, no card or chevron`);
+   assert.deepEqual(g.bar,[['Reply','Reply all','Forward'],'static',0],`${why}: the bar right after the last message, in the flow`);
+   // "to …" opens From, To and Date; its ⋮ Reply all and Forward
+   const to=win.locator('#send-thread .reply-last .mg-to');await to.click();
+   assert.deepEqual([await to.getAttribute('aria-expanded'),...await win.locator('#send-thread .reply-last .mg-meta dt').allInnerTexts()].filter(x=>x!=='Cc'),['true','From','To','Date'],`${why}: the details`);
+   await shot('page-email-details');await to.click();assert.ok(!await seen('#send-thread .reply-last .mg-meta'),`${why}: folded again`);
+   await win.locator('#send-thread .reply-last [data-mg-more]').click();
+   assert.deepEqual(await win.locator('.mg-menu [role=menuitem]').allInnerTexts(),['Reply all','Forward'],`${why}: the message's ⋮`);
+   await page.keyboard.press('Escape');assert.equal(await win.locator('.mg-menu').count(),0,`${why}: Escape closes it`);
+   // Reply: the compose alone, the cursor in its words
+   await win.locator('#send-thread .reply-acts [data-reply=""]').click();await win.locator('.mail-more').waitFor();
+   await page.waitForFunction(()=>!document.getAnimations().some(a=>a.playState==='running'));
+   const c=await win.evaluate(d=>{const r=e=>e?.checkVisibility({visibilityProperty:true})?Math.round(e.getBoundingClientRect().left):null,q=s=>d.querySelector(s),D=d.getBoundingClientRect(),t=q('.mg-tools').getBoundingClientRect();
+    return {thread:q('#send-thread').checkVisibility(),focus:document.activeElement?.id,back:q('.snooze-heading>button:last-child').ariaLabel,
+     order:['.snooze-heading>button:last-child','.snooze-heading .reply-clip','.reply-kebab'].map(s=>r(q(s))),title:r(q('#send-title')),
+     send:[d.querySelectorAll('.reply-go').length,q('.snooze-heading .reply-go')==null,q('.mg-tools .reply-go')?.textContent,q('.mg-tools').firstElementChild===q('.mg-tools .reply-go')],
+     rules:[...d.querySelectorAll('.snooze-heading,#send-head,.send-top,.send-top>*')].filter(e=>e.checkVisibility()&&e.getBoundingClientRect().height).flatMap(e=>{const c=getComputedStyle(e),b=e.getBoundingClientRect(),f=q('[data-from]').getBoundingClientRect();return [[c.borderBottomWidth,b.bottom],[c.borderTopWidth,b.top]].filter(([w,y])=>w!=='0px'&&y<=f.top+1).map(([,y])=>Math.round(y))}),
+     rows:[q('.mg-mode')?.closest('[data-f]')?.dataset.f,d.querySelectorAll('[data-all]').length,d.querySelectorAll('[data-f=bcc]').length,q('#send-subject-label').checkVisibility()],
+     from:[...d.querySelectorAll('[data-from] option')].map(o=>o.textContent),sig:q('.reply-sig').innerText,
+     tools:[!!q('.mg-tools .mail-tools'),Math.round(Math.min(D.bottom,innerHeight)-t.bottom)],whole:[D.left,D.top,Math.round(D.width),Math.round(D.height)]}});
+   assert.ok(!c.thread&&c.focus==='send-rich-body'&&c.back==='Back',`${why}: the compose alone, the cursor in it ${JSON.stringify(c)}`);
+   assert.ok(c.order.every(x=>x!=null)&&c.order.every((x,i)=>!i||x>c.order[i-1])&&c.title==null,`${why}: Back, paperclip, ⋮ on top ${JSON.stringify(c)}`);
+   assert.ok(c.order[2]-c.order[1]<=(phone?84:44),`${why}: the paperclip beside ⋮ (a phone's camera between) ${JSON.stringify(c.order)}`);
+   assert.deepEqual(c.send,[1,true,'Send',true],`${why}: one Send, named, at the start of the bottom bar`);
+   assert.ok(c.rules.length<=1,`${why}: one line between the top and From ${JSON.stringify(c.rules)}`);
+   assert.deepEqual(c.rows,['to',0,0,false],`${why}: the mode at To's start, no select, Bcc and the subject folded`);
+   assert.deepEqual([c.from,c.sig],[[data.reply[rows[mail].id].from,'me@home.example'],'Booth team\nNorth fair'],`${why}: From two mailboxes, the first's signature`);
+   assert.ok(c.tools[0]&&c.tools[1]>=0&&c.tools[1]<=24,`${why}: the toolbar at the bottom ${JSON.stringify(c)}`);
+   if(phone){assert.deepEqual(c.whole,[0,0,width,height],`${why}: a phone's whole screen`);
+    // the keyboard up (the page's viewport resizes its content to what's left): Send and the toolbar just over it
+    await page.setViewportSize({width,height:420});await page.waitForFunction(()=>innerHeight===420);await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+    const k=await win.evaluate(d=>{const b=d.querySelector('.mg-tools').getBoundingClientRect(),s=d.querySelector('.mg-send');return [Math.round(innerHeight-b.bottom),s.checkVisibility()&&s.getBoundingClientRect().bottom<=innerHeight]});
+    assert.ok(k[0]>=0&&k[0]<=24&&k[1],`${why}: Send and the toolbar over the keyboard ${JSON.stringify(k)}`);
+    await page.setViewportSize({width,height});await page.waitForFunction(h=>innerHeight===h,height)}
+   await win.locator('[data-from]').selectOption('1');assert.equal(await win.locator('.reply-sig').innerText(),'Sent from home',`${why}: the other mailbox's signature`);
+   await win.locator('[data-from]').selectOption('0');
+   // From as the rows' other values: its own chevron, no native control or pill
+   assert.deepEqual(await win.locator('[data-from]').evaluate(e=>{const c=getComputedStyle(e);return [c.appearance,c.backgroundColor,c.borderTopWidth]}),['none','rgba(0, 0, 0, 0)','0px'],`${why}: From plain`);
+   const chips=f=>win.locator(`[data-f="${f}"] .mg-chip>:first-child`).allInnerTexts();
+   await win.locator('.mg-mode').click();assert.deepEqual(await win.locator('.mg-menu [role=menuitem]').allInnerTexts(),['Reply','Reply all','Forward'],`${why}: the reply modes`);
+   await win.locator('.mg-menu [role=menuitem]',{hasText:'Reply all'}).click();assert.deepEqual(await chips('cc'),['Theo Park','Ann Other'],`${why}: Reply all`);assert.deepEqual(await chips('to'),['Mila Under'],`${why}: a bare address takes the thread's name`);
+   const row=await win.locator('[data-f=to]').evaluate(r=>{const a=r.querySelector('.to-chip').getBoundingClientRect(),b=r.querySelector('[data-more]').getBoundingClientRect();return Math.abs((a.top+a.bottom)/2-(b.top+b.bottom)/2)});assert.ok(row<3,`${why}: the chevron sits on the chips' line (${row})`);
+   await win.locator('[data-more]').click();assert.ok(await seen('[data-f=bcc]')&&await seen('#send-subject-label'),`${why}: the chevron shows Bcc and the subject`);
+   // the chevron a plain icon: no background once the tap or the mouse has left it, one under a computer's mouse
+   // (its alpha, once the background's fade has ended)
+   const chev=()=>win.locator('[data-more]').evaluate(b=>Promise.all(b.getAnimations().map(a=>a.finished)).then(()=>/,\s*0\)$|^transparent$/.test(getComputedStyle(b).backgroundColor)));
+   await page.mouse.move(0,0);await win.locator('[data-more]').evaluate(b=>b.blur());
+   assert.ok(await chev(),`${why}: the chevron plain at rest`);
+   if(!phone){await win.locator('[data-more]').hover();assert.ok(!await chev(),`${why}: the chevron's background under the mouse`);await page.mouse.move(0,0);assert.ok(await chev(),`${why}: plain again`)}
+   // the quote's ••• a pill against what's behind it at every width (a phone's screen is white, a computer's page isn't)
+   // (in dark the chips' raised fill and line, never darker than the sheet; in light a sunken fill)
+   const pill=await win.evaluate(d=>{const b=getComputedStyle(d.querySelector('.mail-more')),k=getComputedStyle(d.querySelector('.to-chip'));let p=d.querySelector('.mail-more').parentElement;while(p&&getComputedStyle(p).backgroundColor==='rgba(0, 0, 0, 0)')p=p.parentElement;
+    const s=getComputedStyle(p).backgroundColor,lum=x=>x.match(/[\d.]+/g).slice(0,3).reduce((a,v)=>a+ +v,0);
+    return {chip:b.backgroundColor===k.backgroundColor&&b.borderTopColor===k.borderTopColor,apart:b.backgroundColor!==s,lighter:lum(b.backgroundColor)>=lum(s)}});
+   assert.deepEqual(pill,scheme==='dark'?{chip:true,apart:pill.apart,lighter:true}:{chip:false,apart:true,lighter:false},`${why}: the ••• a pill as the chips in dark, a sunken one in light`);
+   // one rule under the head, across the whole window (as under the thread's)
+   const rule=()=>win.evaluate(d=>{const h=d.querySelector('.snooze-heading').getBoundingClientRect(),D=d.getBoundingClientRect();return Math.abs(h.left-D.left-d.clientLeft)<=1&&Math.abs(h.right-(D.left+d.clientLeft+d.clientWidth))<=1});
+   assert.ok(await rule(),`${why}: the compose head's rule full width`);
+   await shot('page-email-compose');await audit(`${why} compose`);
+   await win.locator('[data-f=to] .mg-chip').first().click();assert.match(await win.locator('[data-f=to] .mg-chip').first().innerText(),/@/,`${why}: a chip's address on a tap`);
+   await win.locator('[data-f=to] .mg-chip').first().click();assert.equal(await win.locator('[data-f=to] .mg-chip').first().innerText(),'Mila Under',`${why}: its name again on the next`);
+   await win.locator('[data-more]').click();await win.locator('.mg-mode').click();await win.locator('.mg-menu [role=menuitem]',{hasText:/^Reply$/}).click();
+   assert.equal(await win.locator('[data-f=cc]').count(),0,`${why}: Reply, no Cc`);
+   // Back keeps the draft: the thread again, a Draft card at its end; it opens the compose with the words
+   await win.locator('#send-rich-body').click();await page.keyboard.type('Thanks for the quote');
+   await win.locator('.snooze-heading>button:last-child').click();await win.locator('#send-thread .mg-draft').waitFor();
+   assert.ok(await win.evaluate(d=>d.open)&&/Thanks for the quote/.test(await win.locator('.mg-draft').innerText()),`${why}: Back keeps it`);await shot('page-email-draft');
+   await win.locator('.mg-draft').click();assert.ok(!await seen('#send-thread')&&/Thanks for the quote/.test(await win.locator('#send-rich-body').innerText()),`${why}: the draft again`);
+   // Escape (a phone's Back) goes back to the thread too
+   if(phone){await page.keyboard.press('Escape');await win.locator('#send-thread .mg-draft').waitFor();assert.ok(await win.evaluate(d=>d.open));await win.locator('.mg-draft').click()}
+   await win.locator('.reply-kebab').click();await win.locator('.reply-menu [role=menuitem]',{hasText:'Discard draft'}).click();
+   await win.locator('#send-thread').waitFor();assert.ok(!await win.locator('.mg-draft').count()&&!(await win.locator('#send-rich-body').innerText()).trim(),`${why}: Discard draft drops it`);
+   // its toast says so; gone before the next measure (its shadow would sit on the filter pills)
+   assert.equal(await page.locator('#toast.show').innerText(),'Draft discarded',`${why}: the toast`);await page.evaluate(()=>document.querySelector('#toast').classList.remove('show'));await page.waitForFunction(()=>!document.getAnimations().some(a=>a.playState==='running'));
+   await win.locator('.reply-kebab').click();assert.ok(!await seen('.reply-menu [role=menuitem]:text("Discard draft")'),`${why}: nothing to discard while reading`);await page.keyboard.press('Escape')};
   await page.goto(`http://127.0.0.1:${server.address().port}/`);
   await page.waitForFunction(()=>typeof state!=='undefined'&&state&&!document.querySelector('#tab-inbox').hidden);
   await page.evaluate(()=>document.querySelector('#tab-inbox').click());
@@ -292,6 +401,7 @@ try{
    await shot('page-phone-email');await headLine('a phone email');const ci=await info('email',EMAIL_INFO,'#send-title .reply-name');const top=await scrollInfo(ci.locator('a[href="#graph/p%3Atheo"]'));
    await visit(ci.locator('a[href="#graph/p%3Atheo"]'),'p:theo',()=>infoAgain(top,'Back from a person on an email'));
    await page.locator('#conv-info .snooze-heading>button').click();await page.waitForFunction(()=>!document.querySelector('#conv-info').open);await phoneBack();await newestTop('a phone email again');
+   await gmail('a phone email');
    await context.close();continue}
   await page.waitForFunction(()=>document.querySelector('#conversations.ib-split'));
   // the page is the window: nothing to scroll, no footer, the title in view, each pane scrolling by itself
@@ -328,6 +438,16 @@ try{
   // space beside them, Enter on it; Escape closes it, the chat as it was. No link of its own: the person's page is in
   // the info (Back: the chat again)
   assert.equal(await win.locator('.snooze-heading a').count(),0,'no link in the head');
+  // Back from a page opens the conversation twice before its window is in (Back's own, and the Inbox shown again): the
+  // later one waits for the first, so its answer never closes the window, or the info opened over it in between
+  {let n=0;await page.route('**/api/action',async r=>{if(r.request().postDataJSON()?.action==='message_reply'&&++n===2)await new Promise(f=>setTimeout(f,1500));await r.continue()});
+   await win.evaluate(d=>d.close());await page.waitForFunction(()=>!document.querySelector('#send-dialog').open);
+   await page.evaluate(id=>{const o=openReply;window.ibOpening=0;openReply=async x=>{ibOpening++;try{return await o(x)}finally{ibOpening--}};
+    history.replaceState(null,'','#conversations/'+id);ibOpen(id,0);ibOpen(id,0)},rows[wa].id);
+   await shown(wa);await win.locator('#send-title .reply-name').click();await page.locator('#conv-info[open] .ci-body[aria-busy=false]').waitFor();
+   await page.waitForFunction(()=>ibOpening===0);await page.unroute('**/api/action');
+   assert.deepEqual(await page.evaluate(()=>[document.querySelector('#send-dialog').open,document.querySelector('#send-dialog').classList.contains('ib-in'),document.querySelector('#conv-info').open]),[true,true,true],'a second opening in flight leaves the window and its info');
+   await page.keyboard.press('Escape');await page.waitForFunction(()=>!document.querySelector('#conv-info').open)}
   for(const tap of ['#send-title .reply-av','#send-title .reply-name','#send-title .reply-sub',headSpace,async()=>{await win.locator('#send-title .reply-head').focus();await page.keyboard.press('Enter')}]){
    const ci=await info('chat',CHAT_INFO,tap);
    // the long to-do ends in "…" inside the pane beside the chat too, as on a phone, nothing past its edge
@@ -368,15 +488,16 @@ try{
    assert.ok(Math.abs(c.me[1]-c.them[1])>25,`the two bubbles apart ${JSON.stringify(c)}`);
    assert.ok(c.ratio>=4.5,`AA on the owner's bubble ${JSON.stringify(c)}`)}
   await tap(mail,'a long email thread');await win.locator('#send-thread .reply-last').waitFor();await still('the thread drawn');
-  // the head as a chat's: their photo with the mail mark, the subject, "Email · who" or "Email · N people"; this one
-  // went to three people, so no one's photo
+  // the head as a chat's: their photo with the mail mark, who it's with, "Email · their address" or "Email · N people";
+  // this one went to three people, so no one's photo
   assert.equal(await win.locator('#send-title .reply-av img').count(),0);
   assert.deepEqual(await win.evaluate(d=>[d.querySelector('#send-title .reply-name').innerText,d.querySelector('#send-title .person-pic').dataset.i]),['Mila, Theo, Ann','MA'],'the names only, no address or escaped brackets');
   assert.match(await win.locator('#send-title .reply-sub').innerText(),/^Email · (\d+ people|\S.*)$/);
   // folded as Gmail's: the first, "N earlier messages", the last two, the newest open
   assert.equal(await win.locator('#send-thread .reply-near').count(),3);
   const folded=+(await win.locator('#send-thread .reply-fold').innerText()).match(/^(\d+) earlier messages$/)?.[1];assert.ok(folded>20,'the ones between folded');
-  await newestTop('a long email thread');await shot('page-email-folded');
+  await newestTop('a long email thread');await shot('page-email');
+  if(shots){const y=await win.evaluate(d=>[d.scrollTop,d.scrollTop=0][0]);await shot('page-email-top');await win.evaluate((d,y)=>d.scrollTop=y,y)}  // the folded rows over it
   // its people and its senders open their Graph page; Back: the thread again, as it opened
   {const ci=await info('email',EMAIL_INFO),done=ci.locator('.ci-part:has(.ci-todo) [data-ci-more]'),all=ci.locator('.ci-part:has(.ci-ico) [data-ci-more]');
    assert.deepEqual([await done.textContent(),await all.textContent()],['Show done (1)','See all']);await done.click();
@@ -389,8 +510,8 @@ try{
    assert.deepEqual([await done.isVisible(),await all.isVisible(),await ci.locator('.ci-rest .ci-todo').isVisible()],[false,false,true],'Show done and See all open again');
    await page.keyboard.press('Escape');await page.waitForFunction(()=>!document.querySelector('#conv-info').open);
    await win.locator('#send-thread .reply-last').waitFor();await newestTop('the thread again');
-   const from=win.locator('#send-thread .reply-who a[href]');assert.ok(await from.count()>2,'their messages link them');assert.equal(await from.first().getAttribute('href'),'#graph/p%3Amila');
-   assert.equal(await win.locator('#send-thread .reply-last .reply-who [href]').count(),0,'the owner\'s own: no link');
+   const from=win.locator('#send-thread .mg-line a[href]');assert.ok(await from.count()>2,'their messages link them');assert.equal(await from.first().getAttribute('href'),'#graph/p%3Amila');
+   assert.equal(await win.locator('#send-thread .reply-last .mg-line [href]').count(),0,'the owner\'s own: no link');
    await visit(from.first(),'p:mila',()=>shown(mail));await win.locator('#send-thread .reply-last').waitFor();await still('back on the thread')}
   await headLine('an Inbox email');
   // ⋮ on an email being read: Conversation info and Open in (Send later waits for a reply with something in it), its
@@ -407,7 +528,8 @@ try{
   await win.locator('#send-thread .reply-fold').click();await still('the folded ones opened');
   assert.equal(await win.locator('#send-thread .reply-near').count(),folded+3);assert.equal(await win.locator('#send-thread .reply-fold').count(),0);
   assert.ok(await win.evaluate(d=>{const s=[d,...d.querySelectorAll('*')].find(x=>x.scrollHeight>x.clientHeight+40&&/auto|scroll/.test(getComputedStyle(x).overflowY));return !!s}),'the thread scrolls in its pane');
-  await shot('page-email');
+  await shot('page-email-unfolded');
+  await gmail('an Inbox email');
   await win.locator('#send-thread [data-reply]').last().click();await win.locator('.mail-more').waitFor();await still('the email reply box');await audit('inbox email');
   await tap(li,'a long chat');await tap(wa,'back to the short chat');await tap(mail,'the email again');await tap(0,'the top one');
   // the last row, from the list scrolled down, and the keys walking the whole list

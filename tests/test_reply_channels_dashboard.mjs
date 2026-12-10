@@ -84,6 +84,9 @@ try{
   const win=page.locator('#send-dialog'),ctx=win.locator('#send-ctx'),viewer=page.locator('#email-dialog');
   const shot=async name=>{if(shots){await page.waitForFunction(()=>!document.getAnimations().some(a=>a instanceof CSSTransition&&a.playState==='running'));await page.screenshot({path:`${shots}/${name}-${width}x${height}-${scheme}.png`})}};
   const shut=sel=>page.evaluate(s=>{const d=document.querySelector(s);if(d?.open)d.close()},sel);
+  // a send, held by the test server: its own answer, not the words still shown from the one before
+  const held=async go=>{const r=page.waitForResponse(q=>q.request().postData()?.includes('"message_reply_send"'));await go();await r;
+   await page.waitForFunction(()=>/Held in this test/.test(document.querySelector('#send-error').textContent));};
   await page.goto(`http://127.0.0.1:${server.address().port}/`);
   await page.waitForFunction(()=>typeof state!=='undefined'&&state&&!document.querySelector('#tab-inbox').hidden);
   await page.evaluate(()=>document.querySelector('#tab-inbox').click());
@@ -113,8 +116,11 @@ try{
     const k=await page.evaluate(k=>SOURCE_KINDS.sends[k].name,rep.kind);
     assert.equal(await win.locator('#send-title .reply-sub').innerText(),rep.group?`${k} ${rep.kind==='slack'?'channel':'group'}`:k,r.kind)}
    // an email's head as a chat's: initials (or a photo) with the mail mark, the subject, Email and who it's with under it
-   if(mail)assert.ok(await win.locator('#send-title .reply-av .person-pic').isVisible()&&/^Email · \S/.test(await win.locator('#send-title .reply-sub').innerText()),`${r.kind}: its avatar and Email line`);
-   assert.equal(await win.locator('#send-title .reply-name').innerText(),mail?rep.subject.replace(/^(?:re|fwd?):\s*/i,''):rep.to,`${r.kind} from ${where}: the conversation's title`);
+   // (Gmail's compose hides the head behind its own bar, so an email's head is read, not looked at)
+   if(mail)assert.ok(await win.locator('#send-title .reply-av .person-pic').count()&&/^Email · \S/.test(await win.locator('#send-title .reply-sub').textContent()),`${r.kind}: its avatar and Email line`);
+   // an email's head names who it's with as a chat's does; its subject is the thread's title under it (Gmail's)
+   assert.equal((await win.locator('#send-title .reply-name').textContent()).trim(),mail?rep.group?.join(', ')||rep.to.split(' <')[0]:rep.to,`${r.kind} from ${where}: the conversation's title`);
+   if(mail)assert.equal(await win.locator('#send-thread .mg-subject').textContent(),rep.subject.replace(/^(?:re|fwd?):\s*/i,''),`${r.kind}: the subject over the thread`);
    if(mail)assert.match(await win.locator('#send-head').innerText(),new RegExp(rep.to.split(' <')[0]),r.kind);
    else assert.ok(await win.locator('.send-top').isHidden(),`${r.kind}: no To row, the title names them`);
    // a paperclip only where its send path carries files (Slack, Telegram, Signal, Teams, Intercom, LinkedIn: none)
@@ -136,7 +142,7 @@ try{
    assert.ok(await page.evaluate(h=>{const p=document.querySelector('#send-rich:not([hidden]) #send-rich-body');return p?p.dataset.hint==='Compose email'&&p.classList.contains('reply-blank')&&getComputedStyle(p,'::before').content==='"Compose email"'&&p.getAttribute('aria-labelledby')==='send-rich-label'
     :document.querySelector('#send-body').placeholder===h&&document.querySelector('#send-body').getAttribute('aria-label')==='Message'},hint),`${r.kind}: its words in the box`);
    assert.ok(await win.locator('#send-confirm').isHidden(),'Send is the window\'s own');
-   assert.ok(await win.locator('.reply-go').isVisible(),`${r.kind}: Send in the head for an email, beside a chat's pill from the start`);
+   assert.ok(await win.locator('.reply-go').isVisible(),`${r.kind}: Send at the bottom left for an email, beside a chat's pill from the start`);
    await page.waitForFunction(()=>!document.getAnimations().some(a=>a.playState==='running'));  // (a phone's slides in)
    assert.deepEqual(await page.evaluate(()=>{const d=document.querySelector('#send-dialog'),D=d.getBoundingClientRect(),out=[...d.querySelectorAll('.snooze-heading *,.reply-go,.reply-pill,.convo-say,.convo-t,#send-thread .reply-acts button')].filter(e=>e.checkVisibility()&&e.getBoundingClientRect().right>Math.min(D.right,innerWidth)+1).map(e=>e.className||e.tagName);
     return [d.scrollWidth<=d.clientWidth+1,document.documentElement.scrollWidth<=innerWidth,out]}),[true,true,[]],`${r.kind}: nothing wider than the screen at ${width}`);
@@ -146,10 +152,11 @@ try{
    const items=()=>page.evaluate(()=>[...document.querySelectorAll('.reply-menu [role=menuitem]')].filter(x=>!x.hidden).map(x=>[x.textContent.trim(),x.getAttribute('href')]));
    const later=await page.evaluate(k=>!!SOURCE_KINDS.sends[k]?.send_later,rep.kind),open=OPEN[r.channel]?[[OPEN[r.channel][1],OPEN[r.channel][0]]]:[];
    const typed=await page.evaluate(()=>!!(document.querySelector('#send-body:not([hidden])')?.value.trim()||document.querySelector('#send-rich:not([hidden]) #send-rich-body')?.textContent.trim()));
-   assert.deepEqual(await items(),[['Conversation info',null],...open,...later&&typed?[['Send later',null]]:[]],`${r.kind}: ⋮ holds Conversation info, Open in, Send later only with something to send`);
+   // (an email being written adds Discard draft, as Gmail's compose ⋮ does)
+   assert.deepEqual(await items(),[['Conversation info',null],...open,...later&&typed?[['Send later',null]]:[],...mail?[['Discard draft',null]]:[]],`${r.kind}: ⋮ holds Conversation info, Open in, Send later only with something to send`);
    assert.ok(await win.locator('.reply-kebab').isVisible(),`${r.kind}: ⋮ always, with Conversation info`);
    if(later&&!typed){await page.evaluate(m=>{const b=document.querySelector(m?'#send-rich-body':'#send-body');if(m)b.textContent='See you then';else b.value='See you then';b.dispatchEvent(new Event('input',{bubbles:true}))},mail);
-    assert.deepEqual(await items(),[['Conversation info',null],...open,['Send later',null]],`${r.kind}: Send later once something is typed`);
+    assert.deepEqual(await items(),[['Conversation info',null],...open,['Send later',null],...mail?[['Discard draft',null]]:[]],`${r.kind}: Send later once something is typed`);
     // ⋮'s menu right under it, their right edges in line (a computer's window, the Inbox's pane, a phone's screen)
     await win.locator('.reply-kebab').click();await win.locator('.reply-menu[role=menu]').waitFor();
     const [k,m]=await page.evaluate(()=>['.reply-kebab','.reply-menu[role=menu]'].map(s=>{const x=document.querySelector(s).getBoundingClientRect();return {right:x.right,top:x.top,bottom:x.bottom}}));
@@ -235,37 +242,39 @@ try{
    await win.locator('#send-body').fill(Array(40).fill('A line of the reply').join('\n'));
    const [,b1]=await size();assert.ok(b1>b0&&b1<=height*.4+1,`it grows, to 40% of the screen at most: ${[b0,b1]}`);
    await shut('#send-dialog')}
-  // an email's window is a mail app's reply: From, To and Cc as chips (Reply all, as the message had a Cc), a page typed
+  // an email's window is a mail app's reply: From, To and Cc as chips (Reply all, pressed under the thread), a page typed
   // in at its top with the signature under it, the thread quoted under that behind •••, newest first, each older one
-  // inside the next, the page and the thread scrolling as one; Send in the head sends the recipients shown
+  // inside the next, the page and the thread scrolling as one; Send sends the recipients shown
   {const r=rows.find(x=>x.channel==='email');await list.nth(rows.indexOf(r)).locator('[data-ib-reply]').click();await opened(r,'the Inbox');
    const chips=f=>win.locator(`[data-f="${f}"] .to-chip`).allInnerTexts().then(x=>x.map(y=>y.replace(/×$/,'').trim()));
-   assert.deepEqual([await chips('to'),await chips('cc'),await win.locator('[data-all]').inputValue()],[['Mila Under'],['Theo Park'],'1'],'Reply all, its Cc open');
+   // the reply mode an icon at To's start (Reply, Reply all, Forward), never a select
+   assert.deepEqual([await chips('to'),await chips('cc'),await win.locator('[data-all]').count()],[['Mila Under'],['Theo Park'],0],'Reply all, its Cc shown');
    assert.ok(await win.locator('.reply-sig').isVisible(),'the signature under the page');
    await shot('email-reply');
-   await win.locator('[data-all]').selectOption('');assert.deepEqual(await chips('cc'),[],'Reply: no Cc');
-   await win.locator('[data-all]').selectOption('1');assert.deepEqual(await chips('cc'),['Theo Park']);
-   await win.locator('[data-more]').click();assert.ok(await win.locator('[data-f="bcc"]').isHidden(),'the chevron folds Cc and Bcc');
+   const mode=async m=>{await win.locator('[data-f="to"] .mg-mode').click();await win.locator('.mg-menu [role=menuitem]',{hasText:new RegExp(`^${m}$`)}).click()};
+   await mode('Reply');assert.deepEqual(await chips('cc'),[],'Reply: no Cc');
+   await mode('Reply all');assert.deepEqual(await chips('cc'),['Theo Park']);
+   assert.ok(await win.locator('[data-f="bcc"]').isHidden(),'Bcc behind the chevron');
    await win.locator('[data-more]').click();
    await win.locator('[data-f="bcc"] [data-add]').fill('ops@acme.example');await page.keyboard.press('Enter');
    await win.locator('[data-f="cc"] [data-add]').fill('lee@north.example');await page.keyboard.press('Enter');
-   await win.locator('[data-f="cc"] .to-chip',{hasText:'lee@north.example'}).locator('button').click();
+   await win.locator('[data-f="cc"] .to-chip',{hasText:'lee@north.example'}).locator('[data-rm]').click();
    assert.deepEqual([await chips('cc'),await chips('bcc')],[['Theo Park'],['ops@acme.example']],'added and taken out');
    await win.locator('.mail-more').click();await ctx.waitFor();
    const wrote=await ctx.locator('.mail-wrote').allInnerTexts();
    assert.ok(wrote.length>=2&&wrote.every(x=>/^On .+ wrote:$/.test(x))&&/mila@north\.example/.test(wrote[1]),`quoted: ${wrote}`);
    assert.equal(await ctx.locator('.mail-quote .mail-quote').count(),wrote.length-1,'each older one inside the next');
    assert.ok(await page.evaluate(()=>{const d=document.querySelector('#send-dialog');return getComputedStyle(d).overflowY==='auto'&&d.contains(document.querySelector('#send-thread'))&&document.querySelector('#send-editor').contains(document.querySelector('#send-ctx'))}),'the thread, the page and its quote scroll as one');
-   // ⋮ at the top right: Conversation info, Open in Gmail, and Send later once there's something to send
+   // ⋮ at the top right: Conversation info, Open in Gmail, Send later once there's something to send, and Discard draft
    const visible=()=>page.evaluate(()=>[...document.querySelectorAll('.reply-menu [role=menuitem]')].filter(x=>!x.hidden).map(x=>x.textContent.trim()));
-   await win.locator('.reply-kebab').click();assert.deepEqual(await visible(),['Conversation info','Open in Gmail ↗'],'nothing written: no Send later');await page.keyboard.press('Escape');
+   await win.locator('.reply-kebab').click();assert.deepEqual(await visible(),['Conversation info','Open in Gmail ↗','Discard draft'],'nothing written: no Send later');await page.keyboard.press('Escape');
    await win.locator('#send-rich-body').click();await page.keyboard.type('Thanks');
    assert.ok(await win.locator('#send-rich-body').evaluate(e=>!e.classList.contains('reply-blank')),'its words go once it is typed in');
    if(await page.evaluate(()=>SOURCE_KINDS.sends.email?.send_later)){await win.locator('.reply-kebab').click();
-    assert.deepEqual(await visible(),['Conversation info','Open in Gmail ↗','Send later']);await shot('email-send-menu');
+    assert.deepEqual(await visible(),['Conversation info','Open in Gmail ↗','Send later','Discard draft']);await shot('email-send-menu');
     await page.keyboard.press('Escape');assert.ok(await win.locator('.reply-menu[role=menu]').isHidden()&&await win.evaluate(d=>d.open),'Escape closes the menu only')}
    await shot('email-quoted');
-   sends=[];await win.locator('.snooze-heading .reply-go').click();await page.waitForFunction(()=>/Held in this test/.test(document.querySelector('#send-error').textContent));
+   sends=[];await held(()=>win.locator('.mg-tools .mg-send').click());
    assert.deepEqual([sends[0].to,sends[0].cc,sends[0].bcc,/Thanks/.test(sends[0].body)],[['Mila Under <mila@north.example>'],['Theo Park <theo@north.example>'],['ops@acme.example'],true],'it sends to the chips shown');
    // closed unsent, it is kept: Reply there again brings it back
    await shut('#send-dialog');await page.waitForFunction(()=>!document.querySelector('#send-dialog').classList.contains('reply-mail'));
@@ -280,7 +289,7 @@ try{
    assert.ok(await page.evaluate(()=>{const a=document.querySelector('#send-draft').getBoundingClientRect(),f=document.querySelector('#send-body').getBoundingClientRect();return a.right<=f.left+1&&a.bottom>=f.top}),'Draft it for me beside the box');
    assert.ok(await win.locator('.reply-go').isEnabled(),'Send once typed in');assert.ok(await page.evaluate(()=>{const f=document.querySelector('#send-body').getBoundingClientRect(),g=document.querySelector('.reply-go').getBoundingClientRect(),e=document.querySelector('#send-editor').getBoundingClientRect(),a=document.querySelector('#send-draft').getBoundingClientRect(),m=document.querySelector('.reply-later')?.getBoundingClientRect().width||0,c=document.querySelector('.reply-clip')?.getBoundingClientRect().width||0;return f.width>e.width-g.width-a.width-m-c-40}),'the field takes the width between the sparkle and the paperclip');await shot('chat-typed');
    await page.keyboard.press('Shift+Enter');await page.keyboard.type('at 8');assert.equal(await box.inputValue(),'See you\nat 8');
-   sends=[];await page.keyboard.press('Enter');await page.waitForFunction(()=>/Held in this test/.test(document.querySelector('#send-error').textContent));
+   sends=[];await held(()=>page.keyboard.press('Enter'));
    assert.equal(sends[0].body,'See you\nat 8');
    await shut('#send-dialog');await list.nth(rows.indexOf(r)).locator('[data-ib-reply]').click();
    await page.waitForFunction(()=>document.querySelector('#send-body').value==='See you\nat 8');
@@ -299,35 +308,34 @@ try{
    await win.locator('#send-body').fill('The layout');await page.mouse.move(0,0);await shot('attach-whatsapp');
    const back=()=>page.waitForResponse(q=>q.request().postData()?.includes('chat_file_remove'));let gone=back();await attach({name:'plan.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.4\n')});await gone;await win.locator('.reply-tray .chat-att:not(.img):not(.up)').waitFor();
    assert.equal(await win.locator('.reply-tray .chat-att').count(),1,'one file a WhatsApp message');assert.equal(removed.length,1,'the one it replaced taken back');
-   sends=[];await win.locator('.reply-go').click();await page.waitForFunction(()=>/Held in this test/.test(document.querySelector('#send-error').textContent));
+   sends=[];await held(()=>win.locator('.reply-go').click());
    assert.deepEqual([sends[0].body,sends[0].files,/^[0-9a-f]{16}$/.test(sends[0].draft),sends[0].forward],['The layout',['cf_'+'2'.padStart(20,'0')],true,undefined],'Send takes the file, the words its caption');
    gone=back();await win.locator('.reply-tray .chat-att-x').click();assert.equal(await win.locator('.reply-tray').isHidden(),true);await gone;assert.equal(removed.length,2,'× takes it back');
    await win.locator('#send-body').fill('');await win.locator('#send-body').dispatchEvent('input');assert.ok(await win.locator('.reply-go').isDisabled(),'nothing to send again');
    await shut('#send-dialog');await page.waitForFunction(()=>!document.querySelector('.reply-clip,.reply-tray'))}  // undone as it closes
   // Forward under an email's thread: a new email, To empty, "Fwd:" before the subject, the email's own files as chips
-  // (Send takes exactly those still shown, and waits for them); an email's paperclip in its toolbar
+  // (Send takes exactly those still shown, and waits for them); an email's paperclip in its top bar, as Gmail's
   {const r=rows.find(x=>x.channel==='email'),rep=data.reply[r.id];await list.nth(rows.indexOf(r)).locator('[data-ib-reply]').click();
    await win.locator('#send-thread .reply-acts [data-fwd]').waitFor();
    assert.deepEqual(await win.locator('#send-thread .reply-acts button').allInnerTexts(),['Reply','Reply all','Forward']);
    await shot('thread-forward');let open;fwdGate=new Promise(ok=>open=ok);await win.locator('[data-fwd]').click();
-   const off=()=>page.evaluate(()=>['.snooze-heading .reply-go','#send-confirm','#send-later'].map(s=>document.querySelector(s).disabled));
+   const off=()=>page.evaluate(()=>['.mg-tools .mg-send','#send-confirm','#send-later'].map(s=>document.querySelector(s).disabled));
    await page.waitForFunction(()=>document.querySelector('#send-subject').value.startsWith('Fwd: '));
    assert.deepEqual(await off(),[true,true,true],'Send and Send later wait for the email and its files');
    open();fwdGate=null;await win.locator('.reply-tray .chat-att',{hasText:'Pilot plan.pdf'}).waitFor();assert.deepEqual(await off(),[false,false,false]);
    const chips=f=>win.locator(`[data-f="${f}"] .to-chip`).count();
    assert.deepEqual([await chips('to'),await chips('cc'),await win.locator('[data-all]').count()],[0,0,0],'To empty, no Reply all');
    assert.equal(await win.locator('#send-subject').inputValue(),'Fwd: '+rep.subject.replace(/^(?:re|fwd?):\s*/i,''));
-   assert.ok(await win.locator('#send-rich .mail-tools .reply-clip').isVisible(),'the paperclip in the toolbar');
+   assert.ok(await win.locator('.snooze-heading .reply-clip').isVisible(),'the paperclip in the top bar, beside ⋮');
    assert.equal(await page.evaluate(()=>document.activeElement?.closest('[data-f]')?.dataset.f),'to','who it goes to, first');
    await page.keyboard.type('kim@north.example');await page.keyboard.press('Enter');
    await win.locator('#send-rich-body').click();await page.keyboard.type('FYI');
    assert.ok(await win.locator('[data-f="cc"]').isHidden(),'Cc and Bcc folded');await win.locator('.mail-more').click();
    assert.equal(await ctx.locator('.reply-fwd').innerText(),'---------- Forwarded message ---------\nFrom: Sam Lee <sam@client.example>\nDate: Tue, Dec 8, 2026 at 14:00\nSubject: Booth quote\n\nSent it this morning.','under ••• the email as it goes (the server\'s quote)');
    assert.ok(await page.locator('#send-fine').isHidden(),'all of it goes');await shot('forward-email');
-   sends=[];await win.locator('.snooze-heading .reply-go').click();await page.waitForFunction(()=>/Held in this test/.test(document.querySelector('#send-error').textContent));
+   sends=[];await held(()=>win.locator('.mg-tools .mg-send').click());
    assert.deepEqual([sends[0].forward,sends[0].to,sends[0].cc,sends[0].keep,sends[0].drop,sends[0].subject.startsWith('Fwd: ')],[true,['kim@north.example'],[],['p1'],undefined,true],'a forward to who the window names, with the files shown');
-   await win.locator('.reply-tray .chat-att-x').click();sends=[];await win.locator('.snooze-heading .reply-go').click();
-   await page.waitForFunction(()=>/Held in this test/.test(document.querySelector('#send-error').textContent));
+   await win.locator('.reply-tray .chat-att-x').click();sends=[];await held(()=>win.locator('.mg-tools .mg-send').click());
    assert.deepEqual(sends[0].keep,[],'a file taken out stays behind');
    await shut('#send-dialog');assert.ok(!await page.evaluate(()=>document.querySelector('#send-later').disabled));
    // its words are kept apart from a reply's: the window opens on the thread again (no reply kept), Forward brings them back
@@ -396,11 +404,11 @@ try{
   const [fc]=await Promise.all([page.waitForEvent('filechooser'),page.locator('.reply-cam').tap()]);
   assert.ok(await fc.element().evaluate(i=>i.accept==='image/*'&&i.getAttribute('capture')==='environment'),'it takes a photo');await fc.setFiles({name:'garden.png',mimeType:'image/png',buffer:PHOTO});await page.locator('.reply-tray .chat-att.img:not(.up)').waitFor();
   await page.locator('#send-body').fill('The layout');await page.locator('#send-body').tap();if(shots)await page.screenshot({path:`${shots}/attach-phone-390x844-${scheme}.png`});
-  // an email's camera too, beside its paperclip in the toolbar
+  // an email's camera too, beside its paperclip in the top bar
   await page.evaluate(()=>document.querySelector('#send-dialog').close());await page.waitForFunction(()=>!document.querySelector('.reply-clip'));
   await page.locator('#conversations .ib-row').nth(rows.findIndex(x=>x.channel==='email')).tap();await page.locator('#send-thread [data-reply]').last().tap();
-  const cam=page.locator('#send-rich .mail-tools .reply-cam');await cam.waitFor();
-  assert.ok(await page.evaluate(()=>document.querySelector('#send-rich .mail-tools .reply-cam').previousElementSibling?.matches('.reply-clip')),'an email: the camera beside the paperclip');
+  const cam=page.locator('.snooze-heading .reply-cam');await cam.waitFor();
+  assert.ok(await page.evaluate(()=>document.querySelector('.snooze-heading .reply-cam').previousElementSibling?.matches('.reply-clip')),'an email: the camera beside the paperclip');
   const [fm]=await Promise.all([page.waitForEvent('filechooser'),cam.tap()]);
   assert.ok(await fm.element().evaluate(i=>i.accept==='image/*'&&i.getAttribute('capture')==='environment'),'it takes a photo');await fm.setFiles({name:'garden.png',mimeType:'image/png',buffer:PHOTO});
   await page.locator('#send-rich .reply-tray .chat-att.img:not(.up)').waitFor();if(shots)await page.screenshot({path:`${shots}/camera-email-phone-390x844-${scheme}.png`});

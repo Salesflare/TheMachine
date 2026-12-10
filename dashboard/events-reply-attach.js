@@ -49,9 +49,10 @@ function replyAttach(d,chat,box,go){const s=sendDraft,most=SOURCE_KINDS.sends[s.
   const p=s.sendTo(),head=$('#send-head'),subj=String(s.subject||'').replace(/^(\s*(re|fwd?|aw|sv)\s*:\s*)+/i,'');
   for(const f of ['to','cc','bcc'])p[f].length=0;s.people={to:[],cc:[],all:false};$('#send-subject').value=t('Fwd: {}',subj);
   if(head.querySelector('[data-f=cc]'))head.querySelector('[data-more]').click();sendHeader('to');setHTML(box,'');
-  try{const r=await sharePost('message_reply',{event:s.event,forward:true}),q=r.quote;if(sendDraft!==s)return;
+  try{const r=await sharePost('message_reply',{event:s.event,forward:true}),q=r.quote;if(sendDraft!==s||!s.forward)return;
    setHTML(box,html`<div class="reply-fwd"><p>${[q.wrote,...q.forward].map((x,i)=>html`${i?html`<br>`:''}${x}`)}</p>${mailText(q.text.trim())}</div>`);  // under •••, as it goes (message_reply_send)
    files=[...r.files.map(f=>({...f,key:'o'+f.id,orig:f.id,type:'file',state:'ok'})),...files];got=1;draw();hold(false);r.clipped&&sendFine(t('Only the first part of the email goes with it.'))}
   catch(e){errCaught(e);err.textContent=e.message}};
+ s.unforward=()=>{s.forward=false;s.key=s.key.slice(0,-4);files=files.filter(f=>!f.orig);hold(false);draw()};  // back to a reply (gmBox's reply mode)
  d.addEventListener('close',()=>{ac.abort();forget(files);files=[];hold(false);for(const x of [...put,tray,...d.querySelectorAll('input[type=file][hidden]')])x.remove()},{once:true})}
 const RA_CAM=html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 8.5a2 2 0 0 1 2-2h2.2l1.5-2.2h5.6l1.5 2.2h2.2a2 2 0 0 1 2 2v9.2a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/><circle cx="12" cy="12.8" r="3.6"/></svg>`;  // New to-do's camera (new-todo-dialog.js)
