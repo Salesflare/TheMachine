@@ -1,50 +1,50 @@
 ---
 title: Intercom
 area: connections
-summary: Les conversations clients dans votre espace de travail Intercom. Elle répond uniquement après votre envoi, en votre nom.
+summary: Les conversations avec vos clients dans votre espace de travail Intercom. Elle répond uniquement après que vous avez envoyé le message, en votre nom.
 covers: connector:intercom
 code: connectors/intercom.py, onboarding.py
 site: Sign in with Intercom, More sources, Remove
-translated: 1d52ea0388eb30f0
+translated: 964a0a9b33dd3561
 ---
 ## Ce qu’elle lit
 
-Les conversations clients dans votre espace de travail Intercom : celles des 7 derniers jours au moment de la connexion, puis les nouvelles au fur et à mesure. Elle lit aussi à quel espace de travail et à quel collègue la connexion est associée. Pour une conversation lancée par votre équipe, elle lit également à quel client elle a été envoyée afin d’afficher son nom.
+Les conversations avec vos clients dans votre espace de travail Intercom : celles des 7 derniers jours au moment de la connexion, puis les nouvelles au fur et à mesure. Elle lit aussi le nom de l’espace de travail et du collègue associé à la connexion, et, pour les conversations lancées par votre équipe, le nom du client à qui elles ont été envoyées.
 
 ## Ce qu’elle peut faire
 
-Avec votre propre connexion via **Se connecter avec Intercom**, elle peut répondre dans une conversation en votre nom, mais seulement après que vous avez appuyé sur **Envoyer** pour ce texte précis. Elle n’attribue jamais de conversation, ne la clôture pas, ne la marque pas et n’y ajoute pas de note. Une connexion Intercom partagée avec vous via votre Fleet ne fait que lire les conversations.
+Avec votre propre connexion **Se connecter avec Intercom**, elle peut répondre en votre nom dans une conversation, mais uniquement après que vous avez appuyé sur **Envoyer** pour envoyer ce texte précis. Elle n’attribue jamais de conversations, ne les ferme pas, n’ajoute pas de tags et ne rédige pas de notes. Une connexion Intercom partagée avec vous via votre Fleet ne fait que lire.
 
-## Tâches issues d’Intercom
+## Tâches d’Intercom
 
-Une tâche issue d’Intercom affiche le nom du client. **Lire le message** ouvre la conversation et propose un lien vers celle-ci dans Intercom. Chaque message est associé à son auteur : le client d’un côté, votre équipe et son bot de l’autre, y compris lorsqu’un collègue ou une campagne a lancé la conversation. La réponse est envoyée dans cette conversation, sauf si vous demandez un e-mail.
+Une tâche Intercom indique le client. **Lire le message** ouvre la conversation, avec **Ouvrir dans Intercom** dans son menu **⋮**. Chaque message est attribué à son auteur : le client d’un côté, votre équipe et son bot de l’autre, y compris lorsqu’un collègue ou une campagne a lancé la conversation. La réponse est envoyée dans cette conversation, sauf si vous demandez un e-mail.
 
-Seules les conversations qui vous sont attribuées, ou qui ne le sont encore à personne, deviennent des tâches. Lorsqu’un collègue prend en charge une conversation dans Intercom, la tâche correspondante se ferme automatiquement. Vous pouvez alors appuyer sur **Annuler**. Dans un Intercom partagé avec vous, vos conversations sont celles attribuées au collègue au nom duquel vous écrivez.
+Seules les conversations qui vous sont attribuées, ou qui ne le sont encore à personne, deviennent des tâches. Lorsqu’un collègue s’attribue une conversation dans Intercom, la tâche se ferme automatiquement. Vous pouvez alors appuyer sur **Annuler**. Sur une connexion Intercom partagée avec vous, vos conversations sont celles attribuées au collègue au nom duquel vous écrivez.
 
-Une tâche Intercom se ferme aussi automatiquement lorsqu’un membre de l’équipe clôt la conversation dans Intercom, ou y répond sans que le client ait écrit depuis, si la tâche demandait uniquement une réponse. C’est également le cas si vous avez répondu juste avant l’arrivée de la tâche, avant que The Machine ne lise votre réponse. Une note, une mise en attente ou la réponse d’un bot ne compte jamais.
+Une tâche Intercom se ferme aussi automatiquement lorsqu’un membre de l’équipe ferme la conversation dans Intercom, ou y répond sans que le client ait écrit depuis, si la tâche demandait uniquement une réponse. C’est aussi le cas si vous avez répondu juste avant l’arrivée de la tâche, avant que The Machine ne lise votre réponse. Une note, une mise en attente ou la réponse d’un bot ne compte jamais.
 
-Quand votre Machine ne peut pas répondre dans Intercom (accès partagé en lecture seule, réponses désactivées ou connexion absente), le brouillon est envoyé par e-mail à la place. La tâche en explique la raison et vous propose **Envoyer plutôt par e-mail ?** Pour répondre dans Intercom, appuyez sur **Connecter votre propre Intercom** dans la tâche, puis connectez-vous. La tâche est alors recréée comme réponse dans Intercom. Rien n’est envoyé avant que vous ne l’envoyiez.
+Lorsque votre Machine ne peut pas répondre dans Intercom (connexion partagée en lecture seule, réponses désactivées ou connexion absente), le brouillon est envoyé par e-mail à la place. La tâche en indique la raison et vous propose **Envoyer plutôt par e-mail ?** Pour répondre dans Intercom, appuyez sur **Connecter votre propre Intercom** dans la tâche et connectez-vous. La tâche est alors recréée sous forme de réponse dans Intercom. Rien n’est envoyé avant que vous l’envoyiez.
 
-Votre propre compte Intercom et un compte partagé avec vous pour le même espace de travail ne lisent pas tous les deux les conversations : le compte partagé est mis en veille et ses conversations sont transférées vers le vôtre, une seule fois chacune.
+Votre propre connexion Intercom et une connexion partagée avec vous pour le même espace de travail ne lisent pas toutes les deux les conversations : la connexion partagée est mise en veille et ses conversations sont transférées vers votre connexion, chacune une seule fois.
 
-## Connecter le service
+## Connecter Intercom
 
-1. Dans le tableau de bord : **Connexions**, **Clients**, Intercom. Ou, sur la page de configuration d’une Machine hébergée, à l’adresse app.themachine.computer/setup : **Plus de sources**, Intercom. Sur votre propre ordinateur, associez d’abord votre compte.
+1. Dans le tableau de bord : **Connexions**, **Clients**, Intercom. Ou, sur la page de configuration d’une Machine hébergée à app.themachine.computer/setup : **Autres sources**, Intercom. Sur votre propre ordinateur, associez d’abord votre Machine à votre compte.
 2. Appuyez sur **Se connecter avec Intercom**.
-3. Autorisez The Machine (créée par Salesflare) dans Intercom. Vous revenez à la page de départ.
+3. Autorisez The Machine (créée par Salesflare) dans Intercom. Vous revenez à la page où vous étiez.
 
-Si vous vous connectez à un autre espace de travail, un deuxième compte Intercom est ajouté.
+En vous connectant à un autre espace de travail, vous ajoutez un deuxième compte Intercom.
 
-Vous vous êtes connecté avant décembre 2026 ? Intercom ne permet peut-être pas encore à The Machine de lire les contacts. Dans ce cas, les conversations lancées par votre équipe affichent « Expéditeur inconnu ». Une tâche vous l’indique et vous demande de **Reconnecter** le compte une fois, même si vous partagez la connexion avec votre équipe. Ensuite, les conversations déjà importées affichent aussi le nom du client, petit à petit.
+Connexion établie avant décembre 2026 ? Intercom n’autorise peut-être pas encore The Machine à lire les contacts. Une conversation lancée par votre équipe affichera alors « Expéditeur inconnu ». Dans ce cas, une tâche vous l’indique et vous demande de **Reconnecter** une fois, même si vous partagez la connexion avec votre équipe. Ensuite, le nom du client s’affiche aussi pour les conversations déjà importées, petit à petit.
 
 Le problème persiste après la reconnexion ? Vous ne pouvez alors pas autoriser les applications dans cet espace de travail. Demandez à un administrateur Intercom autorisé à installer des applications de se connecter à votre place.
 
-Intercom est toujours considéré comme professionnel, pour l’entreprise indiquée dans le nom de son espace de travail.
+Intercom est toujours considéré comme du travail, pour l’entreprise indiquée par le nom de son espace de travail.
 
-## Supprimer le service
+## Déconnecter Intercom
 
 - Dans le tableau de bord : **Connexions**, ouvrez Intercom, puis **Détails** et **Déconnecter**. La lecture s’arrête. Les éléments déjà importés sont conservés.
-- Sur une Machine hébergée, vous pouvez aussi appuyer sur **Retirer** à côté d’Intercom, sur la page de configuration.
+- Sur une Machine hébergée, vous pouvez aussi appuyer sur **Retirer** à côté d’Intercom sur la page de configuration.
 
 ## Désinstaller l’application dans Intercom
 
