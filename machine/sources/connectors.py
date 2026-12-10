@@ -20,6 +20,7 @@ import calendar_writes
 import doc_writes
 import enrichment
 import file_writes
+import i18n
 from machine.browser import browser_read_failure, recover_browser
 from machine.config import ROOT
 from machine import names
@@ -27,6 +28,7 @@ from machine.services import SERVICES as SHIPPED_SERVICES
 from machine.sources import obsidian
 from machine.sources.rows import Skips
 import next_actions
+from shared_connectors import intercom_signin
 from sources import CALENDAR_SERVICES, MICROSOFT_SERVICES, SourceError, credential
 from timeutil import local_tz, now
 import todo_areas
@@ -456,7 +458,10 @@ def reconnect_help(account, manage, docs_consent=False):
     if shared and not shared.get('origin'):  # a Fleet admin's shared connector: only its admins change it (shared_connectors.py)
         return {'shared_by': str(shared.get('fleet_name') or 'your Fleet')}
     if shared:
-        return {'connect_name': 'crm' if service == 'salesflare' else service, 'shared_with': str(shared.get('fleet_name') or 'your Fleet')}
+        return {'connect_name': 'crm' if service == 'salesflare' else service, 'shared_with': str(shared.get('fleet_name') or 'your Fleet'),
+                **({'share_warning': [i18n.t('Teammates have a copy of your Intercom sign-in that can reply. Switch them to read-only.'),
+                                      i18n.t('Switch to read-only'), {'share-ro': account['id'], 'fleet': shared['fleet']}]}
+                   if intercom_signin(account) and not shared.get('read_only') and shared.get('fleet') else {})}
     # A hosted Machine: Reconnect is the sign-in form under + Add (`hosted_signin`, the control plane's own sign-in, which
     # comes back to it); Disconnect stays on the account page, which holds the grant
     if manage and service == 'docs':  # its Connect Microsoft documents (or Connect Google Docs) consent, once the account page offers it

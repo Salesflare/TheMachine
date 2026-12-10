@@ -108,10 +108,12 @@ fleetOn('change',async e=>{const t=e.target.closest('[data-net-addr],[data-net-t
  try{await fleetPost('fleet_network',{do:t.dataset.netToggle||(t.checked?'address_on':'address_off'),...(t.dataset.netToggle?{}:{email:t.dataset.netAddr})});await fleetView()}catch(err){errCaught(err);t.checked=!t.checked;toast(err.message,true)}finally{t.disabled=false}});
 fleetOn('submit',async e=>{const t=e.target;if(t.classList.contains('fleet-intro-form')){e.preventDefault();
   try{await fleetPost('fleet_intro',{fleet:t.dataset.fleet,member_id:t.dataset.member,about:t.dataset.about,note:t.elements.note.value.trim()});toast('Asked. This tab shows how it goes.');await fleetView()}catch(err){errCaught(err);toast(err.message,true)}}});
-fleetOn('submit',async e=>{const t=e.target;if(!t.matches('.share-form,.share-replace'))return;e.preventDefault();const btn=t.querySelector('button:not([type=button])');btn.disabled=true;
- try{if(t.matches('.share-form')){const r=await fleetPost('fleet_share',{fleet:t.dataset.fleet,account:t.dataset.account,members:[...t.querySelectorAll('input[name=m]:checked:not(:disabled)')].map(i=>i.value)});toast(`Shared with ${r.shared_with} ${r.shared_with===1?'Machine':'Machines'}.`)}
-  else{await fleetPost('fleet_share_replace',{fleet:t.dataset.fleet,service:t.dataset.service,token:t.elements.token.value.trim()});t.elements.token.value='';toast('Replaced. Teammates get the new one.')}
-  await fleetView()}catch(err){errCaught(err);btn.disabled=false;toast(err.message,true)}});
+fleetOn('click',async e=>{const b=e.target.closest('[data-share-stop]');if(!b||!confirm(b.dataset.shareWarn))return;b.disabled=true;
+ try{await fleetPost('fleet_share_stop',{fleet:b.dataset.fleet,service:b.dataset.shareStop});toast('Stopped sharing.');await fleetView()}
+ catch(err){errCaught(err);b.disabled=false;toast(err.message,true)}});
+fleetOn('submit',async e=>{const f=e.target;if(!f.matches('.share-form,.share-replace'))return;e.preventDefault();const btn=f.querySelector('button:not([type=button])'),{fleet,account,service}=f.dataset;
+ if(f.matches('.share-form'))return lazyRun('fleetshare',()=>fleetShare(btn,{fleet,account,members:[...f.querySelectorAll('input[name=m]:checked:not(:disabled)')].map(i=>i.value)}));
+ btn.disabled=true;try{await fleetPost('fleet_share_replace',{fleet,service,token:f.elements.token.value.trim()});f.elements.token.value='';toast('Replaced. Teammates get the new one.');await fleetView()}catch(err){errCaught(err);btn.disabled=false;toast(err.message,true)}});
 fleetOn('change',async e=>{const t=e.target;try{
  const b=t.closest('.fleet-rule');let res;
  if(t.dataset.fleetRule)res=await fleetPost('fleet_rule',{fleet:t.dataset.fleet,member_id:t.dataset.fleetRule,kind:t.dataset.kind,rule:t.value});

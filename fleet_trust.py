@@ -274,12 +274,12 @@ def statement(kind, fleet, member, key, by, at=None):
     return {'t': kind, 'fleet': fleet, 'member': member, 'key': key, 'by': by, **({'at': str(at)} if at else {})}
 
 
-def grant(private, fleet, service, workspace, token, grant_id, to, to_fp, by, at):
+def grant(private, fleet, service, workspace, token, grant_id, to, to_fp, by, at, read_only=False):
     """A trusted admin's signed OK for one recipient to hold this token."""
     if not GRANT_ID.fullmatch(str(grant_id)):
         raise ValueError('grant id')
     return sign(private, {'t': 'grant', 'fleet': fleet, 'service': service, 'workspace': str(workspace), 'hash': token_hash(grant_id, token),
-                          'grant': grant_id, 'to': to, 'to_fp': to_fp, 'by': by, 'at': at})
+                          'grant': grant_id, 'to': to, 'to_fp': to_fp, 'by': by, 'at': at, **({'read_only': True} if read_only else {})})
 
 
 def check_grant(item, token, fleet, service, me, my_fp, trusted, workspace=None):

@@ -33,6 +33,7 @@ from machine.sources.connectors import CONNECTOR_HELPERS, load_connector, writab
 from machine.store.review import own_message
 import notify
 import security_levels
+from shared_connectors import INTERCOM_READ
 import shared_graph
 import shared_graph_kept
 from sources import credential, SourceError
@@ -361,6 +362,8 @@ class FleetApp:
         if name == 'fleet_share':  # share a connected Intercom with a Work Fleet: the members ticked, and every confirmed admin
             members = args.get('members') if isinstance(args.get('members'), list) else []
             return self.fleet.share(str(args.get('account') or ''), str(args.get('fleet') or ''), [str(m) for m in members][:200])
+        if name == 'fleet_share_state':
+            return self.fleet.signin_state(INTERCOM_READ)
         if name == 'fleet_share_ok':
             return self.fleet.share_ok(str(args.get('id') or ''), args.get('choice'))
         if name == 'fleet_share_replace':
@@ -546,7 +549,7 @@ class FleetApp:
         try:
             plugin.Source(self.config, account, helpers).connect()
         except SourceError as error:
-            raise ValueError('account_identity_mismatch' in str(error) and 'That token is for another workspace'
+            raise OwnerError('account_identity_mismatch' in str(error) and 'That token is for another workspace'
                              or 'That token does not work: ' + str(error)) from None
         return account
 
@@ -680,6 +683,11 @@ class FleetApp:
             return {'ok': False, 'error': 'Not something this Machine connects this way.'}
         if not getattr(self, 'config_path', None):
             return {'ok': False, 'error': 'This Machine cannot save its settings.'}
+        if body['args'].get('source') == INTERCOM_READ:
+            try:
+                return self.fleet.share_read_delivered(body['args'].get('ref'), body['args'].get('token'))
+            except OwnerError as error:
+                return {'ok': False, 'error': str(error)}
         lock = self.__dict__.setdefault('connect_lock', threading.Lock())
         with lock:
             if any(v['state'] == 'running' for v in self.__dict__.setdefault('connect_sessions', {}).values()):

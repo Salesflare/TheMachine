@@ -2196,7 +2196,7 @@ def connect(config_path, name, ui, account_id=None, restart=True):
         return importlib.import_module('machine.sources.obsidian_local').connect(config_path, ui, account_id, restart)
     if service not in LABELS and not setup_of(service):
         raise SetupError(f'Unknown source {name}', 'choose one of: ' + ', '.join(sources()))
-    same = siblings(config, service)
+    same = [a for a in siblings(config, service) if not a.get('shared') or isinstance(a['shared'], dict) and a['shared'].get('origin')]  # never one from a Fleet grant (shared_connectors.received): an own key would go out as the shared one
     if account_id:
         account = next((a for a in same if a['id'] == account_id), None)
     elif any(missing(config, a) for a in same):
@@ -2283,11 +2283,10 @@ def disconnect(config_path, account_id):
     return account
 
 
-def enable_replies(config_path, account_id, token):
-    """Intercom replies for one account, from the owner's own Sign in with Intercom: the token goes in its own
-    credential file (<account>-reply, mode 600), apart from the read token, with the admin it belongs to (GET /me),
-    who is the only one replies go out as. Refused for an account from a Fleet grant: a shared token only reads.
-    Returns (admin id, name)."""
+def enable_replies(config_path, account_id, token, replies=True):
+    """Marks the owner's own Sign in with Intercom as one, so a Fleet share asks for the read-only app instead. replies: the token
+    also goes in <account>-reply (mode 600), apart from the read token, with its admin (GET /me), who replies go out as. Never for
+    an account from a Fleet grant: a shared token only reads. Returns (admin id, name)."""
     config = load(config_path)
     account = next((a for a in config.get('accounts', []) if a.get('id') == account_id and a.get('service') == 'intercom'), None)
     if not account:
@@ -2296,9 +2295,12 @@ def enable_replies(config_path, account_id, token):
     plugin = a.load_connector('intercom')
     if plugin.received(account):
         raise SetupError('A connection shared through your Fleet can only read', 'sign in with Intercom yourself to reply')
+    account['intercom_oauth'] = True
+    if not replies: return save(config_path, config)  # noqa: E701
     try:
         admin, name = plugin.reply_profile(config, account, token, a.CONNECTOR_HELPERS)
     except a.SourceError as error:
+        save(config_path, config)  # the OAuth token can still reply in Intercom, even if the reply check did not finish
         raise SetupError('Intercom replies are not on', 'sign in with Intercom again, in the same workspace', code=error)
     name_ = f'{account_id}-reply'
     if name_ == account.get('credential'):
@@ -2353,11 +2355,10 @@ class AnswersUI(UI):
 
 
 def connect_delivered(config_path, args, team_domains=()):
-    """A sign-in started on this Machine's dashboard, sealed for this paired self-hosted Machine (fleet.py connects_round):
-    {source, answers, secrets, replies?, another?}, as a hosted Machine's `connect` command. Only the sources in
-    DELIVERED, and only the key that source asks for. The connector checks the key first (Intercom: GET /me, its
-    workspace and admin) and keeps it in its private credential file. replies: the owner's own Sign in with Intercom,
-    which also replies as them (enable_replies checks their admin first). Returns {'ok', 'name', 'replies'?}."""
+    """A sign-in started on this Machine's dashboard, sealed for this paired self-hosted Machine (fleet.py connects_round): {source,
+    answers, secrets, replies?, another?}, as a hosted Machine's `connect` command. Only the sources in DELIVERED, and only the key that
+    source asks for. The connector checks the key first (Intercom: GET /me, its workspace and admin) and keeps it in its private credential
+    file. replies: the owner's own Sign in with Intercom, which also replies as them (enable_replies). Returns {'ok', 'name', 'replies'?}."""
     source = args.get('source') if isinstance(args, dict) else None
     if source in GRANT_SERVICES and source in DELIVERED:
         return connect_grant(config_path, source, args, team_domains)
@@ -2379,10 +2380,9 @@ def connect_delivered(config_path, args, team_domains=()):
         answers['You already have'] = f'add another {label(service)} account'
     account = connect(config_path, source, AnswersUI(answers, {prompt: token}), restart=False)
     result = {'ok': True, 'name': account.get('workspace_name') or account.get('company') or label(service)}
-    if args.get('replies') is True and service == 'intercom':
+    if service == 'intercom':  # marked as a sign-in, replies or not
         try:
-            enable_replies(config_path, account['id'], token)
-            result['replies'] = True
+            result.update(enable_replies(config_path, account['id'], token, args.get('replies') is True) and {'replies': True} or {})
         except SetupError:
             result['replies'] = False
     return result

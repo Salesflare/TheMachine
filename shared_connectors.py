@@ -34,6 +34,7 @@ import time
 from pathlib import Path
 
 import fleet_trust as ft
+import i18n
 import network_crypto as nc
 import timeutil
 from machine.owner_error import OwnerError
@@ -55,6 +56,19 @@ TOKEN = re.compile(r'[A-Za-z0-9_=:.+/-]{8,512}')
 # token ('broker'). Never a key that opens more than the account, such as a Maton key, which reaches every connection
 # behind it (Slack, mail, ...). An account without a transport is read as 'api', as the connectors do.
 TRANSPORTS = ('api', 'broker')
+INTERCOM_READ = 'intercom_read'
+
+
+def intercom_signin(account):
+    return account.get('service') == 'intercom' and bool(account.get('intercom_oauth') or account.get('reply_credential'))
+
+
+def intercom_revoke(read_only, legacy):
+    if read_only:
+        return i18n.t('In Intercom, go to Settings, Apps, Installed apps and uninstall The Machine (Read Only). Your own replies still work.')
+    if legacy:
+        return i18n.t('To revoke the old sign-in, uninstall The Machine in Intercom and reconnect to restore replies.')
+    return ''
 
 
 def shareable(account):
@@ -185,10 +199,26 @@ class SharedConnectors:
             value = found.get(account['credential_variable'], '').strip().strip('"').strip("'")
         return value if TOKEN.fullmatch(value or '') else None
 
+    def _read_path(self, fleet):
+        base = Path(self.config['database']).expanduser().parent
+        return base / f'intercom-read-{_short(fleet)}.env'
+
     def _sendable(self, account, min_left=0):
         """(token, seconds it works or None when it lasts) to send for this account: a pasted token as is, or a signed-in
         account's fresh access token (share_token), never its sign-in. Nothing for any other transport (TRANSPORTS)."""
         if not shareable(account):
+            return None, None
+        shared = account.get('shared') or {}
+        if account['service'] == 'intercom' and shared.get('origin') and shared.get('read_only'):
+            try:
+                token = self._read_path(shared['fleet']).read_text().strip()
+            except OSError:
+                return None, None
+            return (token, None) if TOKEN.fullmatch(token) else (None, None)
+        if intercom_signin(account) or (account['service'] == 'intercom' and received(account)
+                                        and not shared.get('read_only') and not shared.get('pasted')):
+            # old recipients can still read, but never send another copy of the owner's sign-in; a received copy from
+            # before read-only shares can't tell a pasted token from a sign-in, so only its owner's Machine sends it on
             return None, None
         if account.get('transport') != 'broker':
             return self._token(account), None
@@ -229,7 +259,7 @@ class SharedConnectors:
             raise OwnerError('Only a connected Intercom or Stripe account can be shared')
         if not shareable(account):
             raise OwnerError('This connection can’t be shared: connect it for the team first')
-        if isinstance(account.get('shared'), dict) and not account['shared'].get('origin'):
+        if received(account):
             raise OwnerError('This account is shared with you; only an admin of that Fleet can share it')
         group = self._group(fleet)
         me = group and self._me_in(group)
@@ -239,11 +269,14 @@ class SharedConnectors:
         if me['member_id'] not in trusted:
             raise OwnerError('Only a confirmed admin of the Fleet can share a connector')
         service = account['service']
+        shared = account.get('shared') or {}
+        current = self._share_of(group, service)
+        if (shared and shared.get('fleet') != fleet) or (current and current.get('grant') != shared.get('grant')):
+            raise OwnerError('Stop the existing share first')
         if self._held(fleet, service) and self._held(fleet, service) is not account:
             raise OwnerError(f'{group.get("name") or "That Fleet"} already shares {SHAREABLE[service]["label"]}')
         identity = account.get(SHAREABLE[service]['identity'])
-        token = self._sendable(account, FRESH_LEFT)[0]
-        if not identity or not token:
+        if not identity:
             raise OwnerError('Connect it first, so its account is known')
         chosen = {str(m) for m in members or ()}
         approved = {}
@@ -253,19 +286,73 @@ class SharedConnectors:
                 continue
             if m['member_id'] in chosen or m['member_id'] in trusted:
                 approved[m['member_id']] = {'fp': keys['fp'], 'at': _now(), 'name': str(m.get('label') or m.get('name') or '')[:80]}
+        declined = [m['member_id'] for m in group.get('members', []) if not m.get('me') and m['member_id'] not in approved]
+        if intercom_signin(account):
+            ref = secrets.token_hex(16)
+            state = self._state(fleet, service) if current else {'approved': approved, 'declined': declined}
+            if current:  # preserve anyone an admin approved, including one whose Machine has been offline
+                state.setdefault('approved', {})
+                for item in current.get('grants') or []:
+                    s = item.get('s', {})
+                    if s.get('fleet') == fleet and s.get('service') == service and s.get('by') in trusted and ft.verified(item, trusted[s['by']]):
+                        fps = state.setdefault('vouched', {}).setdefault(s.get('to'), [])
+                        if s.get('to_fp') not in fps:
+                            fps.append(s['to_fp'])
+            intent = {'ref': ref, 'account': account_id, 'fleet': fleet, 'grant': (current or {}).get('grant'), 'at': _now(), 'state': state}
+            self.set_meta(INTERCOM_READ, intent)
+            try:
+                url = self.connect_start(INTERCOM_READ, nonce=ref)
+            except ValueError:
+                self.set_meta(INTERCOM_READ, None)
+                raise
+            return {'url': url}
+        if not self._sendable(account, FRESH_LEFT)[0]:
+            raise OwnerError('Connect it first, so its account is known')
+        return self._publish_share(account, group, me, {'approved': approved, 'declined': declined})
+
+    def share_read_delivered(self, ref, token):
+        """Only a read-app callback for the owner's pending share may publish a new grant."""
+        intent = self.meta(INTERCOM_READ) or {}
+        if not ref or ref != intent.get('ref') or _age(intent.get('at')) > 1800:
+            raise OwnerError('This sharing request expired. Start again.')
+        self.set_meta(INTERCOM_READ, None)
+        self.directory(refresh=True)
+        group = self._group(intent['fleet'])
+        me = group and self._me_in(group)
+        current = group and self._share_of(group, 'intercom')
+        account = next((a for a in self.config.get('accounts', []) if a.get('id') == intent['account']), {})
+        if (not me or me['member_id'] not in self.trust(group)[0] or not intercom_signin(account)
+                or received(account) or account.get('retired') or not account.get('workspace_id')
+                or (account.get('shared') or {}).get('fleet') not in (None, intent['fleet'])
+                or (current or {}).get('grant') != intent['grant']
+                or (current and account.get('shared', {}).get('grant') != intent['grant'])):
+            raise OwnerError('This share changed. Start again.')
+        if (not isinstance(token, str) or not TOKEN.fullmatch(token) or token == self._token(account)
+                or token == self._token({'credential': account.get('reply_credential')})):
+            raise OwnerError('Intercom did not send a separate read-only sign-in.')
+        probe = self.connector_profile('intercom', dict(account), token)
+        return self._publish_share(account, group, me, intent['state'], token, probe['admin_id'])
+
+    def _publish_share(self, account, group, me, state, read_token=None, read_admin=None):
+        fleet, service = group['id'], account['service']
+        identity = account[SHAREABLE[service]['identity']]
         grant_id = secrets.token_hex(16)
         stamp = _now()
+        if read_token:
+            _write_private(self._read_path(fleet), read_token + '\n')
         self.relay.call('POST', '/shared', {'op': 'set', 'fleet': fleet, 'service': service, 'grant': grant_id,
-                                            'workspace': str(identity), 'name': str(account.get(SHAREABLE[service]['name']) or identity)[:100]}, timeout=30)
+                                            'workspace': str(identity), 'name': str(account.get(SHAREABLE[service]['name']) or identity)[:100],
+                                            **({'read_only': True} if read_token else {})}, timeout=30)
         shared = {'fleet': fleet, 'fleet_name': str(group.get('name') or '')[:80], 'service': service, 'grant': grant_id, 'at': stamp,
                   'by': me['member_id'], 'origin': True}
-        self._save(lambda config: self._mark(config, account_id, shared))
-        declined = [m['member_id'] for m in group.get('members', []) if not m.get('me') and m['member_id'] not in approved]
-        self._set_state(fleet, service, {'approved': approved, 'declined': declined, 'sent': {}, 'holders': {}})
+        if read_token:
+            shared.update(read_only=True, read_admin=read_admin)
+        self._save(lambda config: self._mark(config, account['id'], shared))
+        self._set_state(fleet, service, {**state, 'sent': {}, 'holders': {}})
         self._drop_prompts(lambda p: p['fleet'] == fleet and p['service'] == service)
         self.directory(refresh=True)
         self.shared_round()
-        return {'ok': True, 'shared_with': len(approved)}
+        return {'ok': True, 'shared_with': len(state.get('approved', {}))}
 
     def _mark(self, config, account_id, shared):
         for a in config.get('accounts', []):
@@ -291,6 +378,8 @@ class SharedConnectors:
         self.relay.call('POST', '/shared', {'op': 'off', 'fleet': fleet, 'service': service}, timeout=30)
         held = self._held(fleet, service)
         if held and held['shared'].get('origin'):
+            if held['shared'].get('read_only'):
+                self._read_path(fleet).unlink(missing_ok=True)
             self._save(lambda config: self._mark(config, held['id'], None))
         self._set_state(fleet, service, {})
         self._drop_prompts(lambda p: p['fleet'] == fleet and p['service'] == service)
@@ -419,6 +508,8 @@ class SharedConnectors:
             raise OwnerError('Only a confirmed admin of the Fleet can replace the token')
         if not held:
             raise OwnerError('This Machine does not hold that connector')
+        if (self._share_of(group, service) or {}).get('read_only') or held['shared'].get('read_only') or intercom_signin(held):
+            raise OwnerError('Sign in with the read-only Intercom app to replace this share.')
         if not self.connector_profile:
             raise OwnerError('This Machine cannot check a token')
         probe = {k: held.get(k) for k in ('id', 'service', 'transport', 'region', *SHAREABLE[service]['fields'])}
@@ -426,12 +517,17 @@ class SharedConnectors:
         path = (self.config.get('credentials') or {}).get(held.get('credential') or '')
         if not path:
             raise OwnerError('That account has no credential file')
-        _write_private(Path(path).expanduser(), token + '\n')
+        path, variable = Path(path).expanduser(), held.get('credential_variable')
+        if variable:  # one line of a file other credentials share: only that line changes
+            kept = [line for line in (path.read_text() if path.exists() else '').splitlines() if line.split('=', 1)[0].strip() != variable]
+            _write_private(path, '\n'.join([*kept, f'{variable}={token}']) + '\n')
+        else:
+            _write_private(path, token + '\n')
         grant_id, stamp = secrets.token_hex(16), _now()
         identity = held.get(SHAREABLE[service]['identity'])
         self.relay.call('POST', '/shared', {'op': 'set', 'fleet': fleet, 'service': service, 'grant': grant_id, 'workspace': str(identity),
                                             'name': str(held.get(SHAREABLE[service]['name']) or identity)[:100]}, timeout=30)
-        shared = {**held['shared'], 'grant': grant_id, 'at': stamp, 'by': me['member_id']}
+        shared = {**held['shared'], 'grant': grant_id, 'at': stamp, 'by': me['member_id'], 'pasted': True}  # a token pasted here: sent on
         self._save(lambda config: (self._mark(config, held['id'], shared), True)[1])  # the service rereads the token
         state = self._state(fleet, service)
         state['sent'] = {}
@@ -502,11 +598,11 @@ class SharedConnectors:
         held = self._held(group['id'], service)
         if not share or not held or held['shared'].get('grant') != share.get('grant'):
             return
+        if share.get('read_only') and not held['shared'].get('read_only'):
+            return
         # A signed-in account's access token is asked for only when one goes out, so no round refreshes it for nothing
         lapses = not lasts(held)
         token, left = (None, None) if lapses else self._sendable(held)
-        if not token and not lapses:
-            return
         state = self._state(group['id'], service)
         approved, sent = state.setdefault('approved', {}), state.setdefault('sent', {})
         declined = set(state.get('declined') or [])
@@ -534,6 +630,8 @@ class SharedConnectors:
                 kept.setdefault(s['to'], []).append(s.get('to_fp'))
         vouched = {mid: set(fps) for mid, fps in kept.items() if mid in members}
         for mid, m in members.items():
+            if not token and not lapses:
+                break
             if m.get('me'):
                 continue
             keys = ft.keys_of(m)
@@ -564,11 +662,16 @@ class SharedConnectors:
         self._set_state(group['id'], service, state)
 
     def _send(self, group, me, service, held, token, share, member, keys):
+        shared = held['shared']
         item = ft.grant(self._private(), group['id'], service, held.get(SHAREABLE[service]['identity']), token, share['grant'],
-                        member['member_id'], keys['fp'], me['member_id'], _now())
+                        member['member_id'], keys['fp'], me['member_id'], _now(), read_only=shared.get('read_only', False))
         self.relay.call('POST', '/shared', {'op': 'grant', 'fleet': group['id'], 'service': service, 'item': item}, timeout=30)
         question = {'op': 'share', 'grant': item, 'token': token, 'fleet_name': str(group.get('name') or '')[:80],
                     'account': {k: held.get(k) for k in SHAREABLE[service]['fields'] if held.get(k) is not None}}
+        if shared.get('read_admin'):
+            question['account']['admin_id'] = shared['read_admin']
+        if not shared.get('read_only'):  # _sendable only gave a pasted token: one its holders may send on
+            question['pasted'] = True
         # Straight to the relay, sealed for this one Machine: never through ask(), which keeps questions in fleet_out
         self.relay.call('POST', '/ask', {'fleet': group['id'], 'kind': 'connector', 'question': question, 'to': [member['member_id']],
                                          'request_id': secrets.token_hex(16)})
@@ -592,7 +695,11 @@ class SharedConnectors:
             if isinstance(shared, dict) and shared.get('origin'):
                 group = by_id.get(shared.get('fleet'))
                 share = group and self._share_of(group, a.get('service'))
-                if group and not share:
+                if not share:
+                    if shared.get('read_only'):
+                        self._read_path(shared['fleet']).unlink(missing_ok=True)
+                    if not group and not shared.get('read_only'):
+                        continue
                     self._save(lambda config, aid=a['id']: self._mark(config, aid, None))
 
     def _queue_drops(self, accounts, groups):
@@ -716,19 +823,21 @@ class SharedConnectors:
         share = self._share_of(group, service)
         if not share or share.get('grant') != s['grant']:
             raise ft.GrantError('that grant was replaced or revoked')
+        if share.get('read_only') and s.get('read_only') is not True:
+            raise ft.GrantError('that grant is not read-only')
         held = self._held(group['id'], service)
         if held and held['shared'].get('at', '') > s['at']:
             raise ft.GrantError('older than the grant this Machine holds')
         if held and held['shared'].get('origin'):
             return {'ok': True, 'grant': s['grant']}  # this Machine shares it itself
-        self._keep(group, service, s, token, hints, held)
+        self._keep(group, service, s, token, hints, held, pasted=question.get('pasted') is True and s.get('read_only') is not True)
         try:
             self.relay.call('POST', '/shared', {'op': 'held', 'fleet': group['id'], 'service': service, 'grant': s['grant']}, timeout=30)
         except Exception as error:  # noqa: BLE001 - only the Fleet page's "who holds it" waits for it
             LOG.info('shared connector held not told error=%s', type(error).__name__)
         return {'ok': True, 'grant': s['grant']}
 
-    def _keep(self, group, service, s, token, hints, held):
+    def _keep(self, group, service, s, token, hints, held, pasted=False):
         short = _short(group['id'])
         name = f'shared-{service}-{short}'
         base = Path(self.config['database']).expanduser().parent if self.config.get('database') else Path.home()
@@ -739,7 +848,8 @@ class SharedConnectors:
                    'boundary': 'work:' + (fleet_name or 'Fleet'), 'credential': name, 'poll_seconds': 600,
                    **{k: str(hints[k])[:100] for k in SHAREABLE[service]['fields'] if isinstance(hints.get(k), (str, int))},
                    SHAREABLE[service]['identity']: s['workspace'],
-                   'shared': {'fleet': group['id'], 'fleet_name': fleet_name, 'service': service, 'grant': s['grant'], 'at': s['at'], 'by': s['by']}}
+                   'shared': {'fleet': group['id'], 'fleet_name': fleet_name, 'service': service, 'grant': s['grant'], 'at': s['at'], 'by': s['by'],
+                              **({'read_only': True} if s.get('read_only') is True else {}), **({'pasted': True} if pasted else {})}}
 
         if held and held['shared'].get('grant') == s['grant'] and held.get('credential') == name \
                 and (self.config.get('credentials') or {}).get(name) == str(path):
@@ -769,7 +879,15 @@ class SharedConnectors:
 
     # -- the Fleet tab
     def shared_view(self):
-        prompts = [{k: p.get(k) for k in ('id', 'kind', 'fleet', 'fleet_name', 'service', 'name', 'email', 'fp', 'at')} for p in self._prompts()]
+        prompts = []
+        for p in self._prompts():
+            view = {k: p.get(k) for k in ('id', 'kind', 'fleet', 'fleet_name', 'service', 'name', 'email', 'fp', 'at')}
+            held = self._held(p['fleet'], 'intercom') if p['kind'] == 'replace' and p['service'] == 'intercom' else None
+            if held and (revoke := intercom_revoke(held['shared'].get('read_only'), intercom_signin(held))):
+                view['departure'] = i18n.t('{} left {}.', p['name'], p['fleet_name']) + ' ' + revoke
+                if held['shared'].get('origin'):
+                    view['account'] = held['id']
+            prompts.append(view)
         shares = []
         for group in self._work_groups():
             me = self._me_in(group)
@@ -781,10 +899,13 @@ class SharedConnectors:
                 if not isinstance(s, dict) or s.get('service') not in SHAREABLE:
                     continue
                 held = self._held(group['id'], s['service'])
+                revoke = intercom_revoke(s.get('read_only') or (held and held['shared'].get('read_only')),
+                                         held and intercom_signin(held))
                 shares.append({'fleet': group['id'], 'fleet_name': group.get('name'), 'service': s['service'], 'label': SHAREABLE[s['service']]['label'],
                                'workspace': s.get('name'), 'by': names.get(s.get('by'), ''), 'held_by': [names[m] for m in s.get('held') or [] if m in names],
                                'mine': bool(held and held['shared'].get('origin')), 'have': bool(held and held['shared'].get('grant') == s.get('grant')),
-                               'admin': me['member_id'] in trusted})
+                               'admin': me['member_id'] in trusted,
+                               **({'stop_prompt': i18n.t('Stop sharing Intercom?') + ' ' + revoke} if revoke else {})})
             if unconfirmed and me['member_id'] in trusted:
                 shares.append({'fleet': group['id'], 'fleet_name': group.get('name'), 'unconfirmed': [names.get(m, '') for m in unconfirmed]})
         candidates = []
@@ -798,7 +919,7 @@ class SharedConnectors:
                                                 'confirmed': m['member_id'] in trusted}
                                                for m in group.get('members', []) if not m.get('me')]})
         own = [{'id': a['id'], 'service': a['service'], 'label': SHAREABLE[a['service']]['label'], 'workspace': a.get(SHAREABLE[a['service']]['name']) or '',
-                **({} if shareable(a) else {'blocked': True})}
+                **({} if shareable(a) else {'blocked': True}), 'read_signin': intercom_signin(a)}
                for a in self.config.get('accounts', []) if a.get('service') in SHAREABLE and not a.get('shared') and not a.get('retired')
                and a.get(SHAREABLE[a['service']]['identity'])]
         try:  # the Shared Graph: whether this Machine's Work is shared, asked off or off, per Work Fleet (shared_graph.py)

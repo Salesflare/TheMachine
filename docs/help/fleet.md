@@ -80,7 +80,9 @@ In a Work Fleet, client work is shared with your team, after you look it over. S
 
 ## Shared connections
 
-An owner or admin can connect Stripe or Intercom once and share it with the team, from **Shared connections** in the Fleet tab. Teammates can read it, not change it, and see who shared it. Only admins change or stop it. See [Stripe](stripe.md) and [Intercom](intercom.md).
+Fleet owners and admins set up and manage Stripe and Intercom under **Shared connections** in the Fleet tab. Recipients have read-only access and can tell who granted it. See [Stripe](stripe.md) and [Intercom](intercom.md) for setup and removal.
+
+Check account emails when picking recipients. **Admin** and **Owner** badges match the People list.
 
 ## What your Machine answers
 

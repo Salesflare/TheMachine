@@ -1,5 +1,4 @@
 /*@lazy*/
-/* Fleet › Manage (dashboard/fleet-manage.js): a row per person or invite, its buttons to the right, under it on a phone */
 .manage-head{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;margin:0 0 14px}.manage-head h2{margin:0;font-size:1.15rem}.manage-head+.fleet-acct{margin:calc(-1*var(--sp-2)) 0 var(--sp-4)}
 .manage-fleet{margin:0 0 28px}
 .manage-fleet .fleet-people{gap:0}
@@ -33,7 +32,6 @@
 /*@lazy*/
 @media (max-width:640px){.manage-invite-form{grid-template-columns:minmax(0,1fr)}.manage-fleet .fp-row>.actions{justify-content:flex-start}}
 .manage-fleet .actions>button,.manage-fleet .actions>select{flex:0 0 auto;width:auto;min-width:0}
-/* Fleet, Network: the Settings tabs' layout (section heads, a bordered list of rows, Leave apart at the bottom) */
 #fleet-network .section-head{flex-direction:column;align-items:flex-start;gap:3px}#fleet-network .section-head p{margin:0}#fleet-network>.section-head:first-child{margin-top:var(--sp-4,16px)}
 #fleet-network .net-list{max-width:none}#fleet-network .net-list>.net-row,#fleet-network .net-list>.meet-pref{display:flex;flex-wrap:nowrap;align-items:center;gap:12px;padding:12px 16px;border-top:1px solid var(--border);margin:0;font:inherit}#fleet-network .net-list>:first-child{border-top:0}
 #fleet-network .net-list .grow{flex:1 1 auto;min-width:0}#fleet-network .net-list strong{font-weight:var(--fw-medium,500)}
@@ -46,3 +44,6 @@
 #fleet-network .net-leave{margin-top:var(--sp-8,40px)}.fleet-pane .net-leave button.acct-quiet{background:none;min-height:0}.fleet-pane .net-leave button.acct-quiet:hover{color:var(--orange)}
 .actions.fleet-yn{flex-wrap:nowrap;align-items:center}.actions.fleet-yn>button,.actions.fleet-yn>button.primary{flex:0 0 auto;width:auto;margin-left:0}.actions.fleet-yn>button~button{background:none;border-color:transparent;box-shadow:none}@media(max-width:560px){.actions.fleet-yn>button{padding:11px 14px;font-size:inherit}}
 .fleet-intro>summary{width:fit-content;cursor:pointer;color:inherit;text-decoration:underline var(--border-strong);text-underline-offset:2px;font-weight:400}.fleet-intro>summary:hover{text-decoration-color:currentColor}.fleet-intro>summary::before{content:none}.fleet-intro[open]>summary{margin-bottom:6px}
+/* Keep the checkbox on the name line, with a 1px optical lift to match the text. */
+.share-pick{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:var(--sp-2);padding:var(--sp-1) 0;line-height:24px}
+.share-pick input{margin:0;translate:0 -1px}.share-pick small{grid-column:2;font-size:var(--fs-sm);line-height:20px}

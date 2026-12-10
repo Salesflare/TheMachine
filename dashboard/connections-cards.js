@@ -129,13 +129,13 @@ const LOGOS=/^(android|calendar|codex|crm|docs|exchange|github|gmail|google_docs
 // another connection beside it, with a way to its card. Adding one more stays possible. Its own accounts only (not one a
 // teammate shares), matched by service as connect_sources counts them, or the sign-ins it rests on (`via`: Google Docs
 // on a Google sign-in). Named as its card is (connTitle), never "Zoom".
-const connectHave=x=>x?.connected?(state.connectors||[]).filter(c=>x.via?x.via.includes(c.id):c.service===x.service&&!c.shared_by):[],connectHaveName=c=>c.card_title||c.display_name||c.email||c.id;
+const connectHave=x=>x?.connected?(state.connectors||[]).filter(c=>x.via?x.via.includes(c.id):c.service===x.service&&!c.shared_by):[];
 // the phone's calls: the phones that send them now (connect_sources phones), not every phone on the card
 // Its row goes by the card as it is now (its phones' calls, phone_app.phones), as its page and the notifications row
 // do, not by the list from before the phone's first upload said so
 const callsNow=x=>{if(x.name!=='android_calls')return x;const a=appPhones(),on=(a?.phones||[]).filter(p=>p.calls).map(p=>p.label);
  return {...x,connected:on.length,via:on[0]&&[a.id],phones:on}};
-function connectHaveLine(x){const have=x.connected&&x.phones||connectHave(x).map(connectHaveName);return !have.length?x.away?t('Phone disconnected'):'':have.length===1?t('Connected: {}',have[0]):t(['Connected: {} and {} more','Connected: {} and {} more'],have[0],have.length-1)}
+function connectHaveLine(x){const have=x.connected&&x.phones||connectHave(x).map(connTitle);return !have.length?x.away?t('Phone disconnected'):'':have.length===1?t('Connected: {}',have[0]):t(['Connected: {} and {} more','Connected: {} and {} more'],have[0],have.length-1)}
 function connectHaveNote(x){const have=connectHave(x);if(!have.length)return '';
  return html`<p class="fine connect-note connect-have"><span>${connectHaveLine(x)}</span> <button type="button" class="browser-link" data-connect-card="${have[0].id}">${t('Open its card')}</button><br><span>${t('This adds a new connection. Existing ones stay.')}</span></p>`}
 function connectInner(x,why,ext,note=connectHaveLine(x),tag=false){const on=x.connected?html`<span class="cs-on" title="${t('{} connected',x.connected)}" aria-label="${t('{} connected',x.connected)}">✓</span>`:'';
@@ -169,7 +169,7 @@ function renderConnectAdd(){const box=$('#connect-add');if(connectRun)return ren
  // Connected with no card of its own in its kind (Codex, GBrain, Google Docs on a Google sign-in, Teams meetings): a row
  // there too, with the others, which opens its setup or the card it rests on
  const extra=on.filter(([g,x])=>!(state.connectors||[]).some(c=>healthGroup(c)===g&&c.service===x.service)).map(([g,x])=>{const have=connectHave(x)[0];
-  return {g,k:/^(codex|gbrain)$/.test(x.name)?x.name:have?.id,c:{service:x.service,card_title:have?connectHaveName(have):x.label,card_subtitle:have?x.label:''},on:x.name==='gbrain'?t('On'):t('Connected')}}).filter(e=>e.k);
+  return {g,k:/^(codex|gbrain)$/.test(x.name)?x.name:have?.id,c:{service:x.service,card_title:have?connTitle(have):x.label,card_subtitle:have?x.label:''},on:x.name==='gbrain'?t('On'):t('Connected')}}).filter(e=>e.k);
  const picks=[...why].map(([n,w])=>connectTile(by.get(n),w));
  const order=new Intl.Collator(I18N.lang||'en',{sensitivity:'base'}),list=(h,tiles,cls='')=>html`<section class="connect-group${cls}">${h?html`<h4>${h}</h4>`:''}<div class="connect-sources">${tiles}</div></section>`;
  connTiles=new Map(CONNECT_GROUPS.map(([k])=>[k,groups.get(k).sort((a,b)=>a[2]-b[2]||order.compare(a[0],b[0])).map(([,tile])=>tile)]));
@@ -558,7 +558,7 @@ function scopeRow(c){if(c.both)return html`<p class="conn-scope">Each task goes 
 document.addEventListener('change',async e=>{const s=e.target.closest('select[data-scope]');if(!s)return;let b=s.value;
  if(!b){const name=(prompt('Company name')||'').trim();if(!name){s.value=s.dataset.was;return}b='work:'+name}
  s.disabled=true;try{const r=await connectPost('connect_scope',{account:s.dataset.scope,boundary:b});if(r.restarting)restartSoon();toast(r.restarting?'Saved. Restarting…':r.live?'Saved.':'Saved. Restart the service to use it.');setTimeout(refresh,r.restarting?8000:500)}catch(err){errCaught(err);toast(err.message,true);s.disabled=false;s.value=s.dataset.was}});
-function connActions(c){const name=connTitle(c)||c.id;
+function connActions(c){const name=connTitle(c);
  // shared_connectors.py: no token, no Disconnect here
  if(c.shared_by)return html`<p class="note">${t('Shared by {}. Its admins manage it.',c.shared_by)}</p>`;
  // Disconnect: the account page when it holds the grant
@@ -670,7 +670,7 @@ function historyRow(c){const h=c.history_depth;if(!h)return '';const cur=h.choic
 document.addEventListener('change',async e=>{const s=e.target.closest('select[data-history-depth]');if(!s)return;
  s.disabled=true;try{await connectPost('history_depth',{account:s.dataset.historyDepth,choice:s.value});toast(t('Saved'));setTimeout(refresh,300)}catch(err){errCaught(err);toast(err.message,true);s.value=s.dataset.was}finally{s.disabled=false}});
 // machine/names.py account_card
-const connTitle=c=>c.card_title||c.display_name||c.email;
+const connTitle=c=>c.card_title||c.display_name||c.email||c.id;
 // A connected source's row shows its source's one-color mark, as the rest of the page's rows (todos-logos.js): Google Docs
 // is docs signed in with Google, a catch-all (Other email) the plain envelope. Without a mark: its line icon.
 const CAT_ICO={mail:'via-mail',calendar:'via-cal',chat:'via-chat',meetings:'conn-ico-meet',docs:'via-file',customers:'conn-ico-people',
@@ -679,10 +679,11 @@ const CAT_ICO={mail:'via-mail',calendar:'via-cal',chat:'via-chat',meetings:'conn
  connLogo=c=>{const k=connMark(c);return monoKey(k)?html`<span class="icon" aria-hidden="true">${markIco(k)}</span>`:connectLogo({service:c.service},k)};
 function connectorCard(c,open){
 const unit=SERVICE_ROWS[c.service]?.unit||'messages',tone=connectorTone(c),phone=c.service==='android'?JSON.parse(c.state||'{}'):{},synced=c.signals!==false;
-const opened=connOpened.has(c.id)||tone==='orange'&&!connClosed.has(c.id),recent=!synced||c.phone_waiting||c.figures?'':CALENDAR_SERVICES.includes(c.service)?t('{} next 7 days',(c.upcoming_7d||0).toLocaleString(DL)):t('{} last 24h',(c.signals_24h||0).toLocaleString(DL));
+const opened=connOpened.has(c.id)||connAttn(c)&&!connClosed.has(c.id),recent=!synced||c.phone_waiting||c.figures?'':CALENDAR_SERVICES.includes(c.service)?t('{} next 7 days',(c.upcoming_7d||0).toLocaleString(DL)):t('{} last 24h',(c.signals_24h||0).toLocaleString(DL));
 // Its row: Work or Personal first (never the part cut off), then how it is and what it brought in lately; it opens the card
 return html`<article data-group="${healthGroup(c)}" data-conn="${c.id}"><button type="button" class="conn-row" data-conn-open="${c.id}" aria-expanded="${opened}">${connLogo(c)}<span class="conn-row-text"><span class="conn-name">${connTitle(c)}</span><small>${c.card_subtitle?html`<span class="conn-sub">${c.card_subtitle}</span> · `:''}<span class="state-dot t-${tone}" aria-hidden="true"></span> <span class="connection-status">${connectorHealth(c).text}</span>${recent?html` · <span>${recent}</span>`:''}</small></span><span class="cs-go" aria-hidden="true">›</span></button><div class="conn-body"${opened?'':html` hidden`}>
 ${connWhat(c)}
+${c.share_warning&&pageNotice(...c.share_warning)}
 ${synced?html`${c.phone_waiting?'':html`<div class="figures">${connFigures(c,unit).map(([n,label])=>html`<div><b>${(n||0).toLocaleString(DL)}</b><span>${t(label)}</span></div>`)}</div>`}
 ${spark(c)}<div class="conn-foot">${c.silent_since||c.phone_waiting?'':html`<small>${c.last_success?htmlT('Last sync {}',time(c.last_success,true)):t('Not synced yet')}</small>`}${c.last_sync_signals==null?'':html`<small title="${t('New or changed messages and events, without duplicates. Last 24h counts when they came in here, not when they were sent.')}">${t('{} in last sync',c.last_sync_signals)}</small>`}</div>`:''}
 ${c.service==='salesflare'?salesflareBox(c):''}${c.service==='salesforce'?crmSyncBox(c):''}${c.li_welcome?lazyIn('liwelcome')?liwBox():phoneWait('liwelcome'):''}${c.signed_out?html`<p class="alert">Signed out of ${service(c.service)}. ${c.sign_in_url?html`<a class="head-link" href="${safeHref(c.sign_in_url)}" target="_blank" rel="noopener">Sign in again</a>`:c.sign_in_hint?c.sign_in_hint[0].toUpperCase()+c.sign_in_hint.slice(1)+'.':'Sign in again in the browser it reads with.'} <button type="button" class="browser-link" data-signin="${c.id}">Sign in here</button></p>`:c.sign_in_command?html`<p class="alert">${syncError(c.error)}. ${reconnectButton(c)||'Run the command below in a terminal on this computer.'}</p><details class="signin-fallback"${reconnectButton(c)?'':html` open`}><summary>Or use a terminal</summary><pre class="signin-command">${c.sign_in_command}</pre><button type="button" class="browser-link" data-copy-command="${c.sign_in_command}">Copy command</button> <small>It syncs again within a minute after.</small></details>`:c.error&&!connectorHealth(c).resting?html`<p class="alert">${c.error==='android_offline'?'':/^slack(:HTTP_429|_ratelimited)$/.test(c.error)?'Slack is taking a short pause. ':syncError(c.error)+'. '}${c.silent_since?t('Nothing new since {}.',date(c.silent_since))+' ':''}${c.error==='android_offline'?c.transport==='app-feed'?'Open The Machine app on the phone.':'Open the OpenClaw app on the phone.':connectorTone(c)==='orange'?(reconnectButton(c)||'Please reconnect this account.'):c.retry_at?t('Next try {}.',ago(c.retry_at)):'Retrying automatically.'}</p>`:''}

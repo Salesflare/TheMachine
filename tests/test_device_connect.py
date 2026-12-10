@@ -257,6 +257,21 @@ class ConnectDelivered(unittest.TestCase):
         self.assertEqual(onboarding.connect_delivered(self.path, self.args()), {'ok': True, 'name': 'Example Support'})
         [account] = json.loads(self.path.read_text())['accounts']
         self.assertNotIn('reply_credential', account)
+        self.assertTrue(account['intercom_oauth'])  # still a sign-in: a Fleet share asks for the read-only one
+
+    def test_a_sign_in_never_writes_over_one_from_a_fleet_grant(self):
+        config = json.loads(self.path.read_text())
+        shared = Path(self.temp.name) / 'shared.env'
+        shared.write_text('fixture-shared-token\n')
+        config['credentials']['intercom'] = str(shared)
+        config['accounts'].append({'id': 'intercom', 'service': 'intercom', 'transport': 'api', 'boundary': 'work:Acme', 'credential': 'intercom',
+                                   'workspace_id': 'abc123', 'shared': {'fleet': 'fl_1', 'grant': 'g' * 32, 'by': 'fm_2'}})
+        self.path.write_text(json.dumps(config))
+        onboarding.connect_delivered(self.path, self.args())
+        self.assertEqual(shared.read_text().strip(), 'fixture-shared-token')
+        accounts = json.loads(self.path.read_text())['accounts']
+        self.assertEqual(len(accounts), 2)
+        self.assertNotIn('intercom_oauth', accounts[0])
 
     def test_a_token_intercom_turns_down_is_not_kept(self):
         self.fake.me['app']['id_code'] = 'bad code!'  # not a profile that checks out
