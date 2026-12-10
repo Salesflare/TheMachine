@@ -348,6 +348,14 @@ def _retired_keys(dkey, ms, deleted_ms):
             (f'{dkey}@{ms}', ms)]
 
 
+def backfill_days(store, account_id):
+    """How far back a browser paired now should send its history (the pairing's answer, extension/sync.js): after a
+    refill dropped what was kept (browser_retired, within RETIRED_DAYS), as far back as any browser keeps it; else
+    None (the extension's own first week)."""
+    with store.connect() as db:  # (pruned as batches come in, _prune_retired)
+        return RETIRED_DAYS if db.execute('SELECT 1 FROM browser_retired WHERE account_id=? LIMIT 1', (account_id,)).fetchone() else None
+
+
 def app_account(config):
     """The Browser history account the extension's browsers feed, or None (not set up, or disconnected since)."""
     return next((a for a in config.get('accounts', []) if a.get('service') == SERVICE and a.get('transport') == TRANSPORT), None)

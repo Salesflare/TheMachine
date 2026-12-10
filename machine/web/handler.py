@@ -1295,8 +1295,10 @@ def make_handler(app):
                         if refused.status == 401:
                             browser_history.refuse_unknown(browser_history.UNKNOWN, 'unknown_code')
                         raise
+                    days = browser_history.backfill_days(app.store, account)  # after a refill: the history dropped, sent again
                     self.output(200, {'id': device, 'token': token, 'account': account, 'batch_max': browser_history.OPS_MAX,
-                                      'heartbeat_seconds': browser_history.HEARTBEAT_SECONDS, **({'control': control} if control else {})})
+                                      'heartbeat_seconds': browser_history.HEARTBEAT_SECONDS, **({'control': control} if control else {}),
+                                      **({'backfill_days': days} if days else {})})
                     return
                 taken = browser_history.accept(app.store, app.config, token, body, device)
                 if hasattr(app, 'collector_wake'):  # read at once: the browsers push, nothing polls them often

@@ -474,6 +474,19 @@ class Machine(unittest.TestCase):
         self.assertEqual(self.owners_app().search_browsing('lamps'), [])
         self.assertTrue(all(e['deleted'] for e in self.events()))
 
+    def test_after_a_refill_a_browser_paired_again_backfills_as_far_as_any_browser_keeps_history(self):
+        self.assertIsNone(bh.backfill_days(self.store, 'browser'))
+        self.send(batch(visit()))
+        self.synced()
+        with self.store.connect() as db:
+            db.execute('UPDATE browser_rules SET rules=1')
+            bh.ensure(db)
+        self.assertEqual(bh.backfill_days(self.store, 'browser'), bh.RETIRED_DAYS)
+        self.now_ms = AT_MS + bh.RETIRED_DAYS * 86_400_000 + bh.AHEAD_MS + 1
+        self.paired('Edge on Windows')
+        self.send(batch(), token=self.paired('Chrome on Linux')[1])  # a batch past the window prunes what it kept
+        self.assertIsNone(bh.backfill_days(self.store, 'browser'))
+
     def test_a_removal_deletes_only_the_page_it_names_not_others_its_shortened_address_shares(self):
         # the review's case: first.pdf, report.pdf and /get itself are three addresses and one shortened address;
         # removing first.pdf (the extension's own deletion key) leaves report.pdf and a direct /get, and a backfill of
@@ -1216,6 +1229,11 @@ class Upload(unittest.TestCase):
         self.app.config = {**CONFIG, 'manage_url': 'https://themachine.computer'}
         self.assertEqual(self.post(batch(visit(at=AT_MS + 1)), owner=False, token=answer['token'], route='browser'), (200, {'accepted': 1, 'left_out': 0, 'removed': [], 'others': False}))
         self.assertEqual(self.post(pair, pairing=True, owner=False, token=answer['token'], route='browser'), (403, {'error': 'Unauthorized'}))
+        with self.app.store.connect() as db:  # after a refill: the pairing says how far back to send
+            db.execute("INSERT INTO browser_retired(account_id,dkey,at_ms) VALUES('browser',?,?)", ('0' * 32, AT_MS))
+        status, again = self.post(json.dumps({'code': bh.new_code(self.app.store, 'browser'), 'label': 'Edge'}).encode(), pairing=True,
+                                  origin='chrome-extension://abcdefghijklmnopabcdefghijklmnop')
+        self.assertEqual((status, again.get('backfill_days')), (200, bh.RETIRED_DAYS))
 
     def test_pairing_with_a_yes_to_browsing_gives_its_own_key_and_later_only_with_a_new_code(self):
         status, answer = self.post(json.dumps({'code': bh.new_code(self.app.store, 'browser'), 'control': True}).encode(), pairing=True)
