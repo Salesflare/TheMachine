@@ -179,9 +179,9 @@ OWNER_ACTIONS |= FLEET_REQUEST_ACTIONS
 # Shared connectors (shared_connectors.py): sharing, OKs, replacing and stopping, from the owner's dashboard only.
 SHARE_ACTIONS = {
     'fleet_share',
-    'fleet_share_state',
     'fleet_share_ok',
     'fleet_share_replace',
+    'fleet_share_state',
     'fleet_share_stop',
 }
 OWNER_ACTIONS |= SHARE_ACTIONS

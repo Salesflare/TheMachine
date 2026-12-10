@@ -1,4 +1,3 @@
-const connTitle=c=>c.card_title||c.display_name||c.email;
 // Connections' shared part: what the rest of the page uses from Connections (a source's health and tone for badges and
 // cards, Reconnect buttons, the QR code, posting to connect) and the way in: connectOpen, connectAdd and links. The
 // Connections tab's own views (connections-cards.js) load when first needed (dashboard_parts.LAZY).
@@ -27,6 +26,8 @@ if(syncFlaky(c))return {tone:'amber',text:/HTTP_(429|5\d\d)|network|timeout/i.te
 return {tone:'mint',text:'Connected'}
 }
 function connectorTone(c){return connectorHealth(c).tone}
+// A card that opens by itself: it needs help, or it shares its owner's own Intercom sign-in (share_warning)
+const connAttn=c=>connectorTone(c)==='orange'||!!c.share_warning;
 // Keeps failing, though retries get through: no longer a blip that recovered
 const syncFlaky=c=>c.failures_24h>=6&&!!c.last_failure&&Date.now()-Date.parse(c.last_failure.at)<3*3600e3;
 let healthPane=(localStorage.getItem('health-pane')||'').replace(/^phone$/,'other'),healthPicked=false,savedLoginCount=0;

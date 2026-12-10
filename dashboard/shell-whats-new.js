@@ -19,7 +19,6 @@ const wnKept=move=>[30,250].map(x=>wnR('c',x,34,140,112,12)+wnBar(x+16,50,60,'s'
  +wnBar(x+16,108,52,'m')+`<path class="l" d="M${x+74} 104v14"/>`).join('')
  +(move?wnGo(178,90,56):`${wnC('f',210,90,24)}<g class="l" transform="translate(198 78)"><path d="M3 12a9 9 0 0 1 15.4-6.4L21 8M21 3v5h-5M21 12a9 9 0 0 1-15.4 6.4L3 16M3 21v-5h5"/></g>`);
 const WN_ART={
- intercomshare:()=>wnR('c',34,44,130,92,12)+wnBar(50,66,68)+wnGo(174,90,72)+wnR('f',268,44,138,92,12)+wnBar(284,66,70)+wnTick(380,108),
  taskimport:()=>wnKept(true),
  taskactions:()=>wnR('c',30,18,380,144,14)
   +[0,1,2].map(i=>wnC('q',52,48+i*37,7)+wnBar(69,45+i*37,112,'s')+wnR('t',320,38+i*37,70,20,10)).join('')

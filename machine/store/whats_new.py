@@ -42,7 +42,7 @@ ENTRIES = [
     {'id': 'intercom-read-only-sharing', 'date': '2026-12-10', 'weight': 1, 'who': 'team',
      'title': 'Share Intercom with read-only access',
      'text': 'Sharing Intercom with your Work Fleet asks for a separate sign-in. If you already share your own sign-in, look for Switch to read-only in Connections.',
-     'art': 'intercomshare'},
+     'art': 'connect'},
     {'id': 'todo-opens-the-chat', 'date': '2026-12-10', 'weight': 2, 'title': 'Reply right from a to-do',
      'text': "A to-do's messages now open as the chat or email thread, as in the Inbox, with the box to reply. Its own messages are marked and in view.",
      'art': 'chats'},
