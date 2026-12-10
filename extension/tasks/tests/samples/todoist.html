@@ -21,6 +21,12 @@
   .task_content { flex: 1; }
   [data-testid=task-info-tags] { display: flex; align-items: center; min-height: 18px; }
   .task_content small { color: #058527; font-size: 12px; }
+  [data-testid=task-description] { color: #808080; font-size: 12px; white-space: pre-line; }
+  @media (max-width:600px) { nav {display:none} main {min-width:0;padding:24px 16px} }
+  @media (prefers-color-scheme:dark) {
+    body {background:#1f1f1f;color:#f1f1f1} nav {background:#282828} nav p.current {background:#472c26;color:#ffab99}
+    li.task_list_item {border-color:#383838} .task_content small {color:#80c981}
+  }
 </style>
 </head>
 <body>
@@ -32,7 +38,7 @@
   <h1>Today</h1>
   <p class="sub">4 tasks</p>
   <ul data-testid="task-list">
-    <li class="task_list_item p1" data-item-id="6Xr7Lp2QmVw9KdTa"><span class="check"></span><div class="task_content">Send the Q1 budget to finance<div data-testid="task-info-tags"><small>Today</small></div></div></li>
+    <li class="task_list_item p1" data-item-id="6Xr7Lp2QmVw9KdTa"><span class="check"></span><div class="task_content">Send the Q1 budget to finance<div data-testid="task-description"><a href="https://machine.example.test/#card=c0ffee0000000001">Open in The Machine</a></div><div data-testid="task-info-tags"><small>Today</small></div></div></li>
     <li class="task_list_item p2" data-item-id="6Xr7Lp2QmVw9KdTb"><span class="check"></span><div class="task_content">Reply to the venue about the team offsite<div data-testid="task-info-tags"><small>Today</small></div></div></li>
     <li class="task_list_item" data-item-id="6Xr7Lp2QmVw9KdTc"><span class="check"></span><div class="task_content">Book a dentist appointment<div data-testid="task-info-tags"><small>Today</small></div></div></li>
     <li class="task_list_item" data-item-id="6Xr7Lp2QmVw9KdTd"><span class="check"></span><div class="task_content">Water the plants<div data-testid="task-info-tags"><small>Today</small></div></div></li>

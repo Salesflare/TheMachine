@@ -1013,7 +1013,7 @@ class TodoistTests(unittest.TestCase):
         self.sync()
         self.assertEqual(len([u for u in self.updates() if 'content' in u]), 1)  # a closed one's copy keeps its title
 
-    def test_a_snooze_moves_the_copys_date_and_keeps_the_due_date_in_its_description(self):
+    def test_a_snooze_moves_the_copys_date_and_leaves_its_description_alone(self):
         self.config['dashboard_host'] = 'machine.example.test'
         sid = self.new_todo(due='2026-12-05')
         self.sync()
@@ -1024,14 +1024,15 @@ class TodoistTests(unittest.TestCase):
         until = self.card(sid)['snoozed_until']
         day, time = task_sync.landing(until)
         self.assertIsNone(time)  # a week lands at the "Snoozes land at" time: the day alone
-        self.assertEqual(self.updates(), [{'id': tid, 'due': {'date': day}, 'labels': [], 'description': 'Due 2026-12-05\n' + links}])
+        self.assertEqual(self.updates(), [{'id': tid, 'due': {'date': day}, 'labels': []}])
+        self.assertEqual(self.api.items[tid]['description'], links)
         self.assertNotIn('deadline', self.updates()[0])  # Todoist Free: no deadlines
         self.sync()
         self.assertEqual(self.store.follow_tasks()['edited'], 0)
         self.assertEqual((self.card(sid)['status'], self.card(sid)['due'], self.card(sid)['snoozed_until']), ('snoozed', '2026-12-05', until))
         self.store.decide(sid, 'accept', '', 'u1', 'dashboard')  # unsnoozed early: its date goes back
         self.sync()
-        self.assertEqual(self.updates()[1], {'id': tid, 'due': {'date': '2026-12-05'}, 'labels': [], 'description': links})
+        self.assertEqual(self.updates()[1], {'id': tid, 'due': {'date': '2026-12-05'}, 'labels': []})
         self.sync()
         self.assertEqual(self.store.follow_tasks()['edited'], 0)
         self.assertEqual(len(self.updates()), 2)

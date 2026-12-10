@@ -397,7 +397,8 @@ class GoogleTasks(unittest.TestCase):
         [key] = list(self.links())
         self.assertEqual(path, '/lists/M-1/tasks')
         self.assertEqual(body, {'title': 'Call the plumber about the leak', 'due': '2026-12-05T00:00:00.000Z',
-                                'notes': f'Open in The Machine: https://machine.example.test/#card={sid}\ntm:{key}'})
+                                'notes': f'Open in The Machine: https://machine.example.test/#card={sid}'})
+        self.assertEqual(key, self.meta(key)['remote_id'])
         self.assertTrue(self.meta(key)['machine'])
         self.sync()
         self.app.task_sync_step()  # never brought back in as the owner's
@@ -482,6 +483,36 @@ class GoogleTasks(unittest.TestCase):
         self.app.task_sync_step()
         self.assertEqual(len(self.writes_of('POST', '/tasks')), 1)
         self.assertEqual(list(self.links()), [pending_key[len(task_sync.NEW):]])
+
+    def test_a_lost_create_answer_with_only_the_link_settles_to_the_provider_id(self):
+        self.config['dashboard_host'] = 'machine.example.test'
+        sid = self.new_todo()
+        self.lose_create = True
+        with self.assertRaises(sources.SourceError):
+            self.sync()
+        self.sync()
+        self.app.task_sync_step()
+        [tid] = self.lists['M-1']['tasks']
+        self.assertEqual(self.lists['M-1']['tasks'][tid]['notes'], f'Open in The Machine: https://machine.example.test/#card={sid}')
+        self.assertEqual(list(self.links()), [tid])
+        self.assertEqual(self.app.task_page('google_tasks', [tid]), {tid: {'card': sid}})
+        self.assertEqual(len(self.writes_of('POST', '/tasks')), 1)
+
+    def test_old_notes_are_cleaned_once_and_the_remainder_keeps_its_spacing(self):
+        sid = self.new_todo()
+        self.sync()  # a legacy copy with a marker and no dashboard link
+        [key] = self.links()
+        [tid] = self.lists['M-1']['tasks']
+        other = 'tm:34028cdf-cf31-4ba5-8278-fdb9aa860510'
+        owner = f'  Owner text  \r\n{other}\r\n\r\n Another line  '
+        self.lists['M-1']['tasks'][tid]['notes'] = f'tm:{key}\r\n{owner}'
+        self.config['dashboard_host'] = 'machine.example.test'
+        self.sync()
+        clean = f'Open in The Machine: https://machine.example.test/#card={sid}\r\n{owner}'
+        self.assertEqual(self.lists['M-1']['tasks'][tid]['notes'], clean)
+        self.sync()
+        self.assertEqual(self.writes_of('PATCH', tid), [(f'/lists/M-1/tasks/{tid}', {'notes': clean})])
+        self.assertEqual(self.app.task_page('google_tasks', [tid]), {tid: {'card': sid}})
 
     def test_done_not_needed_and_undo_sync_both_ways_without_deleting(self):
         sid = self.new_todo('Send the signed lease')

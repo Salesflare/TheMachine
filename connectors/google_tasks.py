@@ -71,7 +71,6 @@ COMPLETED_DAYS = 30
 PUSH_MAX = 50
 STATUSES = {'close': {'status': 'completed'}, 'reopen': {'status': 'needsAction', 'completed': None}}
 ID = re.compile(r'[A-Za-z0-9_-]{1,256}')
-MARKER = re.compile(r'^tm:([0-9a-f-]{36})$', re.M)
 GMAIL_THREAD = re.compile(r'[0-9a-f]{8,32}')
 NOT_CONNECTED = ('google_scope_not_granted', 'google_broker_not_configured', 'google_broker_not_https', 'google_signin_unreadable')
 
@@ -176,7 +175,8 @@ def event_of(source, item, lid, key, before, now, copy=False, side=None):
     return {'account_id': source.account['id'], 'source_id': task_sync.SOURCE + key, 'kind': KIND,
             'occurred_at': (completed if done and completed else changed).isoformat(),
             'title': ' '.join(str(item.get('title') or '').split())[:500] or 'Google Tasks task',
-            'body': MARKER.sub('', str(item.get('notes') or '')).strip()[:MAX_TEXT], 'metadata': meta, 'deleted': False, 'reviewed': True}
+            'body': (task_sync.LEGACY_NOTE.sub('', str(item.get('notes') or '')) if copy else str(item.get('notes') or '')).strip()[:MAX_TEXT],
+            'metadata': meta, 'deleted': False, 'reviewed': True}
 
 
 def gone_event(aid, key, now):
@@ -186,7 +186,7 @@ def gone_event(aid, key, now):
 
 def machine_marker(item):
     """The key in a copy's notes ('tm:<key>' on a line of its own), or None."""
-    found = MARKER.search(str(item.get('notes') or ''))
+    found = task_sync.LEGACY_NOTE.search(str(item.get('notes') or ''))
     return found.group(1) if found else None
 
 
@@ -198,6 +198,9 @@ def read_page(source, lid, info, since, round_, known, links, refs, now, settled
         params.update(updatedMin=since, showDeleted=True)
     items, token = source.page('tasks.tasks.list', params, round_['next'])
     events = {}
+    root = dashboard_link(source.config)
+    by_card = {link['suggestion_id']: key for key, link in links.items() if link['origin'] == 'machine'} if root else {}
+    card_line = re.compile(r'^Open in The Machine: ' + re.escape(root) + r'#card=([a-zA-Z0-9_-]{1,64})\r?$', re.M) if root else None
     for item in items:
         remote, when = item['id'], timestamp(item.get('updated'))
         if when and (not round_.get('top') or when > timestamp(round_['top'])):
@@ -206,19 +209,32 @@ def read_page(source, lid, info, since, round_, known, links, refs, now, settled
             if (lid, remote) in refs:
                 round_['gone'].append([lid, remote])
             continue
-        marker = machine_marker(item)
-        if marker and task_sync.NEW + marker in links:
+        ref = refs.get((lid, remote))
+        marker = machine_marker(item) if not ref else None
+        card = card_line.search(str(item.get('notes') or '')) if card_line and not ref and not marker else None
+        if ref or remote in links:
+            key = ref or remote
+            copy = (links.get(key) or {}).get('origin') == 'machine' or bool(known.get(key, {}).get('machine'))
+        elif marker and task_sync.NEW + marker in links:
             # Lost create answer: settle the outbox row to its key so it is never made a second time.
             key, copy = marker, True
-            settled.append(key)
+            settled.append((key, key))
             links[key] = {**links.pop(task_sync.NEW + key), 'external_id': key}
         elif marker and marker in links:
             key, copy = marker, links[marker].get('origin') == 'machine'
         elif marker:
             continue  # an unknown or unlinked Machine marker: never adopted as an owner task
-        else:  # one the owner put in The Machine's own list is theirs, on that list's side (adopt_task)
-            key = refs.get((lid, remote), remote)
-            copy = (links.get(key) or {}).get('origin') == 'machine'
+        elif card:
+            key = by_card.get(card[1])
+            if not key:
+                continue  # a copy whose tie ended
+            copy = True
+            if key.startswith(task_sync.NEW):
+                settled.append((key[len(task_sync.NEW):], remote))
+                links[remote] = {**links.pop(key), 'external_id': remote}
+                by_card[card[1]] = key = remote
+        else:  # one the owner put in The Machine's own list is theirs (adopt_task)
+            key, copy = remote, False
         before = known.get(key) or {}
         event = event_of(source, item, lid, key, before, now, copy=copy, side=info.get('machine'))
         if event:
@@ -300,8 +316,8 @@ def sync_round(store, source):
         if settled:
             with store.connect() as db:
                 db.execute('BEGIN IMMEDIATE')
-                for key in settled:
-                    task_sync.made(db, SERVICE, aid, key, key, at=now.isoformat())
+                for key, remote in settled:
+                    task_sync.made(db, SERVICE, aid, key, remote, at=now.isoformat())
         state.update(provider=SERVICE, writes=[], mode='incremental' if not more or state.get('caught_up') else 'full',
                      coverage_complete=not more)
         if not more:
@@ -313,6 +329,9 @@ def sync_round(store, source):
         if not more:
             if writing:
                 write(source, store, state, state['lists'])
+                if dashboard_link(source.config) and state.get('notes_v2') is not True:
+                    tidy(source, store, state, state['lists'])
+                    store.commit_page(aid, state, [], record_sync=False, empty_receipt=False)
                 if arrange(source, store, state, state['lists']):
                     store.commit_page(aid, state, [], record_sync=False, empty_receipt=False)  # the order written, kept
             return {'mode': mode, 'events': count, 'more': False}
@@ -361,18 +380,17 @@ def destination(source, state, lists, side):
 
 
 def adding(config, link):
-    """One copy for Google Tasks: its title, due date and, in notes, a link back to the to-do and its key. No message text."""
+    """One copy for Google Tasks: its title, due date and a link back to the to-do. No message text."""
     key, sid = link['external_id'][len(task_sync.NEW):], link['suggestion_id']
-    root = dashboard_link(config)
     body = {'title': ' '.join(str(link['title'] or '').split())[:500] or 'To-do',
-            'notes': (f'Open in The Machine: {root}#card={sid}\n' if root else '') + f'tm:{key}'}
+            'notes': task_sync.copy_note(dashboard_link(config, f'#card={sid}'), key)}
     due = str(link['due'] or link['due_at'] or '')[:10]
     if re.fullmatch(r'\d{4}-\d{2}-\d{2}', due):
         body['due'] = f'{due}T00:00:00.000Z'  # Google Tasks keeps the date only
     return body
 
 
-def moved_body(link, ask, fresh=None):
+def moved_body(link, ask, fresh=None, tidy=False):
     """What moves a copy for its to-do (task_sync.to_push), and its mark with what it wrote (task_sync.wrote): 'park'
     moves its due date to the day the to-do is back, puts the to-do's own due date and, while it waits on others, a
     "Waiting on others" line on top of its notes; 'back' puts its date back and takes away only the lines The Machine
@@ -386,6 +404,8 @@ def moved_body(link, ask, fresh=None):
         added = [task_sync.due_line(real, real_time)] if ask == 'park' and real and real != day else []
         added += [task_sync.WAITING_LINE] if ask == 'park' and link['away']['waiting'] else []
         text = str(fresh.get('notes') or '')
+        if tidy:
+            added = []
         notes = task_sync.noted(text, added, task_sync.written(link)[2])
         if notes != text:
             body['notes'] = notes
@@ -488,9 +508,10 @@ def write(source, store, state, lists):
                 raise
             if not isinstance(created, dict) or not identifier(created.get('id')):
                 raise source.helpers.SourceError('google_tasks_invalid_page')
+            remote = created['id'] if dashboard_link(config) else key
             with store.connect() as db:
-                task_sync.made(db, SERVICE, mine, key, key, at=at)
-            created_events.append(event_of(source, {**payload, 'status': 'needsAction', **created}, target, key, {}, when, copy=True))
+                task_sync.made(db, SERVICE, mine, key, remote, at=at)
+            created_events.append(event_of(source, {**payload, 'status': 'needsAction', **created}, target, remote, {}, when, copy=True))
             written += 1
         for link, side in moves:  # Google moves a task between lists itself: its tie and the owner's edits stay
             meta, target = json.loads(link['task_meta'] or '{}'), targets[side]
@@ -522,7 +543,7 @@ def write(source, store, state, lists):
                     except source.helpers.SourceError as error:
                         if error.status != 404:
                             raise
-                body, shown, added = moved_body(link, ask, fresh)
+                body, shown, added = moved_body(link, ask, fresh, tidy=bool(dashboard_link(config)))
                 mark = task_sync.wrote(mark, shown, added)  # what it shows now: read back, not the owner's move
             try:
                 source.call('tasks.tasks.patch', {'tasklist': meta['project_id'], 'task': meta['remote_id']},
@@ -549,3 +570,25 @@ def write(source, store, state, lists):
         if created_events or [state.get(key) for key in LIST_KEYS.values()] != before_lists:
             store.commit_page(mine, state, created_events, record_sync=False, empty_receipt=False)
     return written
+
+
+def tidy(source, store, state, lists):
+    def update(link, meta):
+        lid, remote = meta.get('project_id'), meta.get('remote_id')
+        if lid not in lists or not identifier(remote):
+            return False
+        params = {'tasklist': lid, 'task': remote}
+        try:
+            item = source.call('tasks.tasks.get', params)
+            old = str(item.get('notes') or '')
+            url = dashboard_link(source.config, '#card=' + link['suggestion_id'])
+            clean = task_sync.tidy_note(old, task_sync.written(link)[2], link['external_id'], url)
+            if clean == old:
+                return False
+            source.call('tasks.tasks.patch', params, body={'notes': clean}, write=True)
+            return True
+        except source.helpers.SourceError as error:
+            if not refused(error):
+                raise
+            return False
+    return task_sync.tidy_copies(store, SERVICE, source.account['id'], state, update)

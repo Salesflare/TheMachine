@@ -8,6 +8,9 @@ Add-ons yet. Version 0.2.0 renames it from "The Machine: Browser history" and ad
 store item, so people who have it get the update. Chrome asks them once to accept the new permissions; until they do,
 the extension stays off.
 
+The separate [The Machine: Tasks listing](tasks/STORE.md) covers task status and review in Todoist, Microsoft To Do
+and Google Tasks. Its update uses the same permissions.
+
 ## Build
 
 ```

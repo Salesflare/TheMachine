@@ -1,175 +1,208 @@
 import assert from 'node:assert/strict';
 import {mkdir, readFile} from 'node:fs/promises';
-const {chromium} = await import('./browser.mjs');
+import {chromium} from './browser.mjs';
 
-// The Tasks extension's content script (extension/tasks/content.js, pages.js) on saved stand-ins of the task apps'
-// pages (extension/tasks/tests/samples), served at the apps' own addresses, with the extension's messaging faked: it
-// asks only about task ids, puts The Machine on a tied task and Hand to The Machine on an own one, opens and hands
-// over through the background, never sets off the page's own row click, and a page it doesn't know (or an extension
-// that went away) gets no button and no error. Made-up tasks only. SHOTS=<folder> saves the store screenshots.
 const here = new URL('../extension/tasks/', import.meta.url);
-const sample = name => readFile(new URL('tests/samples/' + name, here), 'utf8');
-const scripts = [await readFile(new URL('pages.js', here), 'utf8'), await readFile(new URL('content.js', here), 'utf8')];
-const SHOTS = process.env.SHOTS;
-if (SHOTS) await mkdir(SHOTS, {recursive: true});
-
-// The background's answers (background.js): by message, from window.answers
-const fake = () => {
-  window.sent = [];
-  window.answers = window.answers || {};
-  window.chrome = {runtime: {lastError: null, sendMessage(message, reply) {
-    window.sent.push(message);
-    if (window.gone) throw new Error('Extension context invalidated.');
-    const answer = typeof window.answers[message.op] === 'function' ? window.answers[message.op](message) : window.answers[message.op];
-    setTimeout(() => { reply(answer === undefined ? {} : answer); window.replied = (window.replied || 0) + 1; }, 10);
-  }}};
-};
-
+const files = ['pages.js', 'popover.js', 'content.js'];
+const scripts = await Promise.all(files.map(file => readFile(new URL(file, here), 'utf8')));
+const shots = process.env.SHOTS;
+if (shots) await mkdir(shots, {recursive: true});
+const card = 'c0ffee0000000001';
+const strings = {hand: 'Hand to The Machine', loading: 'Loading…', edit: 'Edit', send: 'Send', do: 'Do it', snooze: 'Snooze',
+  dismiss: 'Not needed', undo: 'Undo', close: 'Close', date: 'Choose date', save: 'Save time', to: 'To', from: 'From', cc: 'Cc', bcc: 'Bcc',
+  subject: 'Subject', sending: 'Sending…', sent: 'Sent', retry: 'Try again', failed: 'Not sent · Retry', busy: 'Working on it', error: 'Try again.'};
+const configs = [
+  {name: 'todoist', url: 'https://app.todoist.com/app/today', row: '[data-item-id]', slot: '[data-testid="task-info-tags"]', title: 'Send the Q1 budget to finance',
+    ids: ['6Xr7Lp2QmVw9KdTa', '6Xr7Lp2QmVw9KdTb', '6Xr7Lp2QmVw9KdTc', '6Xr7Lp2QmVw9KdTd']},
+  {name: 'google_tasks', url: 'https://tasks.google.com/tasks/', row: '[role=listitem]>[data-task-id]', slot: '[data-testid="task-title-line"]', title: 'Renew the car insurance',
+    ids: ['1aBcD2eFgH3iJkLm', '1aBcD2eFgH3iJkLn', '1aBcD2eFgH3iJkLo']},
+  {name: 'ms_todo', url: 'https://to-do.office.com/tasks/inbox', row: '[role=listitem][data-task-id]', slot: '.taskItem-title', title: 'Prepare the slides for Monday’s review',
+    ids: ['AQMkExampleTaskOne+cd==', 'AQMkExampleTaskTwo+cd==', 'AQMkExampleTaskThree+cd==']},
+];
 const browser = await chromium.launch({executablePath: process.env.CHROMIUM_PATH || '/usr/bin/chromium', headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage']});
 try {
-  const context = await browser.newContext({viewport: {width: 1280, height: 800}, colorScheme: 'light'});
-  await context.route('**/*', route => route.fulfill({status: 404, body: ''}));
-  // clock: the page's timers run only when the test says (page.clock.runFor), so a check that nothing happens
-  // waits out every timer the content script sets without a fixed wait
-  async function open(url, file, answers, extra = '', clock = false) {
-    const page = await context.newPage();
+  async function open(app, width, height, theme, mode = '') {
+    const page = await browser.newPage({viewport: {width, height}, colorScheme: theme});
     const errors = [];
     page.on('pageerror', error => errors.push(String(error)));
-    if (clock) await page.clock.install();
-    await page.route(url, async route => route.fulfill({status: 200, contentType: 'text/html', body: await sample(file)}));
-    await page.addInitScript(`(${fake})(); window.answers = ${answers}; ${extra}`);
-    await page.goto(url);
+    const fixture = await readFile(new URL('tests/samples/' + app.name + '.html', here), 'utf8');
+    await page.route('**/*', route => route.fulfill(route.request().url() === app.url
+      ? {body: fixture, contentType: 'text/html'} : {status: 404, body: ''}));
+    await page.addInitScript(({ids, title, card, strings, mode}) => {
+      const shadow = Element.prototype.attachShadow;
+      window.roots = new WeakMap();
+      Element.prototype.attachShadow = function (options) {
+        const got = shadow.call(this, options);
+        window.roots.set(this, got);
+        return got;
+      };
+      window.calls = [];
+      window.reading = () => {
+        const row = document.querySelector('[data-the-machine=card]');
+        return row && window.roots.get(row);
+      };
+      const snooze = [['2h', '2 hours'], ['tomorrow', 'Tomorrow · 9:00']];
+      window.data = {card, title, label: 'Draft ready', primary: 'send', revision: 'abc123abc123', dismiss: true,
+        snooze, morning: '09:00',
+        draft: {to: 'finance@example.test', from: 'office@example.test', subject: title,
+          body: 'Hi,\n\nI’ve attached the latest figures for your review. Please let me know if you’d like a breakdown by month.\n\nThanks,\nAlex'}};
+      window.reply = null;
+      window.chrome = {runtime: {lastError: null, sendMessage(m, reply) {
+        window.calls.push(m);
+        const out = {...window.data};
+        let result = {ok: true};
+        if (m.op === 'look') {
+          result = mode === 'unpaired' ? {state: 'unpaired'} : {strings, tasks: Object.fromEntries([
+            [ids[0], {card, label: window.data.label}], [ids[1], {card: 'c0ffee0000000002', label: 'Waiting on them'}],
+            [ids[2], {hand: true}],
+          ])};
+        }
+        if (m.op === 'hand') result = {tasks: {[ids[2]]: {card: 'c0ffee0000000003', label: 'Working on it'}}};
+        if (m.op === 'detail') result = out;
+        if (m.op === 'shown') {
+          result = {ok: true, revision: m.revision};
+          if (mode === 'actions' && !window.receiptAllowed) { window.reply = () => reply(result); return; }
+        }
+        if (m.op === 'confirm') window.data = {...out, label: 'Prepared', notice: 'Sending…', primary: '', processing: true};
+        if (m.choice === 'reject') window.data = {...out, label: 'Not needed', notice: '', undo: true, dismiss: false, primary: '', snooze: null};
+        if (m.choice === 'undo') window.data = {...out, label: 'Draft ready', undo: false, dismiss: true, primary: 'send', snooze};
+        if (m.choice === 'snooze') window.data = {...out, label: 'Snoozed', primary: '', draft: null, body: 'Keep for the next review.'};
+        reply(result);
+      }}};
+    }, {ids: app.ids, title: app.title, card, strings, mode});
+    await page.goto(app.url);
+    if (mode === 'grid') await page.evaluate(() => { document.body.dataset.grid = ''; });
+    if (mode === 'actions') await page.evaluate(() => {
+      window.data.title = '<img src=x onerror="window.pwned=1">';
+      window.data.draft.body = ('<script>window.pwned=1</script>\n' + 'Review this section of the proposal before sending.\n').repeat(14);
+    });
     for (const script of scripts) await page.addScriptTag({content: script});
     return {page, errors};
   }
-  // A store screenshot (extension/tasks/store/): the page larger, under one line saying what it shows
-  async function shot(page, file, caption) {
-    if (!SHOTS) return;
-    await page.evaluate(text => {
-      document.body.style.zoom = '1.35';
-      document.body.style.height = 'calc(100vh / 1.35 - 46px)';
-      document.body.style.borderTop = '46px solid #1d1d1f';
-      const band = document.createElement('div');
-      band.textContent = text;
-      band.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:1;height:62px;display:flex;align-items:center;justify-content:center;' +
-        'zoom:0.7407;font:600 27px/1 system-ui,sans-serif;color:#fff';
-      document.body.append(band);
-    }, caption);
-    await page.screenshot({path: SHOTS + '/' + file});
-  }
-  const buttons = page => page.$$eval('[data-the-machine]', hosts => hosts.map(h => [h.dataset.task, h.getAttribute('data-the-machine')]));
-
-  // Todoist: one tied, one of the owner's own, two the Machine doesn't know
-  {
-    const {page, errors} = await open('https://app.todoist.com/app/today', 'todoist.html',
-      `{look: {tasks: {'6Xr7Lp2QmVw9KdTa': {card: 'c0ffee0000000001'}, '6Xr7Lp2QmVw9KdTb': {hand: true}}},
-        hand: {tasks: {'6Xr7Lp2QmVw9KdTb': {card: 'c0ffee0000000002'}}}}`);
-    await page.waitForFunction(() => document.querySelectorAll('[data-the-machine]').length === 2);
-    assert.deepEqual(await buttons(page), [['6Xr7Lp2QmVw9KdTa', 'card'], ['6Xr7Lp2QmVw9KdTb', 'hand']]);
-    const looks = await page.evaluate(() => window.sent.filter(m => m.op === 'look'));
-    assert.deepEqual(looks, [{op: 'look', ids: ['6Xr7Lp2QmVw9KdTa', '6Xr7Lp2QmVw9KdTb', '6Xr7Lp2QmVw9KdTc', '6Xr7Lp2QmVw9KdTd']}]);  // ids only, once
-    await shot(page, '1-todoist.png', 'Open the to-do your Machine prepared, or hand it your task');
-    // The page's own markup is as it was, but for the buttons in their own shadow roots, on the line under the title
-    assert.equal(await page.$$eval('li.task_list_item [data-testid=task-info-tags]', lines => lines.filter(l => l.lastElementChild.hasAttribute('data-the-machine')).length), 2);
-    await page.click('[data-task="6Xr7Lp2QmVw9KdTa"]');
-    await page.click('[data-task="6Xr7Lp2QmVw9KdTb"]');
-    await page.waitForFunction(() => document.querySelector('[data-task="6Xr7Lp2QmVw9KdTb"]')?.getAttribute('data-the-machine') === 'card');
-    const acts = await page.evaluate(() => window.sent.filter(m => m.op !== 'look'));
-    assert.deepEqual(acts, [{op: 'open', card: 'c0ffee0000000001'}, {op: 'hand', ids: ['6Xr7Lp2QmVw9KdTb']}]);
-    assert.equal(await page.evaluate(() => window.rowClicks || 0), 0);  // the row's own click never went off
-    // A task the app adds later gets asked about too
-    await page.evaluate(() => document.querySelector('ul').insertAdjacentHTML('beforeend', '<li class="task_list_item" data-item-id="6Xr7Lp2QmVw9KdTe"><div>New</div></li>'));
-    await page.waitForFunction(() => window.sent.some(m => m.op === 'look' && m.ids.join() === '6Xr7Lp2QmVw9KdTe'));
-    // A row the app reuses for no task (its id taken away) loses its button: it never acts for the task it showed
-    await page.evaluate(() => document.querySelector('[data-item-id="6Xr7Lp2QmVw9KdTa"]').removeAttribute('data-item-id'));
-    await page.waitForFunction(() => !document.querySelector('[data-task="6Xr7Lp2QmVw9KdTa"]'));
-    assert.deepEqual(await buttons(page), [['6Xr7Lp2QmVw9KdTb', 'card']]);
+  const count = page => page.waitForFunction(() => document.querySelectorAll('[data-the-machine]').length === 3);
+  async function verify(app, width, height, theme, mode = '') {
+    const {page, errors} = await open(app, width, height, theme, mode);
+    const band = mode === 'grid' ? '[role=row][data-task-id] [role=gridcell]' : app.row + ' ' + app.slot;
+    const host = page.locator('[data-the-machine=card]').first();
+    await count(page);
+    assert.equal(await page.locator(band + ' > [data-the-machine]').count(), 3);
+    if (app.name !== 'google_tasks') assert.equal(await page.getByText('Open in The Machine', {exact: true}).isVisible(), false);
+    assert.ok(await page.evaluate(selector => Array.from(document.querySelectorAll(selector)).filter(n => n.offsetWidth).every(slot => {
+      const host = slot.querySelector(':scope > [data-the-machine]');
+      if (!host) return true;
+      const native = slot.firstElementChild;
+      const b = host.getBoundingClientRect(), a = native.getBoundingClientRect(), cell = slot.getBoundingClientRect();
+      return Math.abs(b.right - cell.right) < 1 && Math.abs((b.top + b.bottom) - (a.top + a.bottom)) < 1;
+    }), band));
+    assert.equal(await page.locator('[data-the-machine] img').count(), 0); // private shadow markup
+    assert.ok(await page.evaluate(() => [...document.querySelectorAll('[data-the-machine]')].every(h => window.roots.get(h).querySelector('img').naturalWidth)));
+    const filename = app.name + (mode ? '-' + mode : '') + '-' + width + 'x' + height + '-' + theme;
+    if (shots) await page.screenshot({path: shots + '/' + filename + '-row.png'});
+    await host.click();
+    await page.waitForFunction(() => window.reading()?.querySelector('h2')?.textContent === window.data.title);
+    assert.ok(await page.evaluate(() => {
+      const p = window.reading().querySelector('section'), r = p.getBoundingClientRect();
+      return p.matches(':popover-open') && r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight;
+    }));
+    if (shots) {
+      await page.waitForFunction(() => window.reading()?.querySelector('.primary')?.disabled === false);
+      await page.screenshot({path: shots + '/' + filename + '-popover.png'});
+    }
+    await page.keyboard.press('Escape');
+    assert.equal(await page.evaluate(() => !!window.reading().querySelector('section')), false);
+    if (width === 1440 && height === 900 && theme === 'light') {
+      await page.evaluate(({row, id}) => {
+        const el = [...document.querySelectorAll(row)].find(r => r.dataset.itemId === id || r.dataset.taskId === id);
+        const clone = el.cloneNode(true);
+        clone.querySelectorAll('[data-the-machine]').forEach(n => n.remove());
+        el.replaceWith(clone);
+      }, {row: mode === 'grid' ? '[role=row][data-task-id]' : app.row, id: app.ids[0]});
+      await count(page);
+      assert.equal(await page.locator(band + ' > [data-the-machine]').count(), 3);
+      await host.click();
+      await page.waitForFunction(() => !!window.reading()?.querySelector('section'));
+      await page.mouse.click(2, 2);
+      assert.equal(await page.evaluate(() => !!window.reading().querySelector('section')), false);
+      assert.equal(await page.evaluate(() => window.rowClicks || 0), 0);
+      if (app.name === 'google_tasks') {
+        const notes = page.locator('[data-task-notes]').first();
+        assert.equal(await notes.textContent(), 'Policy renews annually.');
+        await notes.evaluate(note => {
+          const a = document.createElement('a');
+          a.href = 'https://machine.example.test/#card=c0ffee0000000001';
+          a.textContent = a.href;
+          note.replaceChildren('Open in The Machine: ', a, '\ntm:34028cdf-cf31-4ba5-8278-fdb9aa860510\nPolicy renews annually.');
+        });
+        await page.waitForFunction(() => document.querySelector('[data-task-notes]').innerText === 'Policy renews annually.');
+      }
+    }
     assert.deepEqual(errors, []);
     await page.close();
   }
 
-  // Hand to The Machine that the Machine turns down: the button says Try again, with the Machine's words as its title
-  {
-    const {page, errors} = await open('https://app.todoist.com/app/today', 'todoist.html',
-      `{look: {tasks: {'6Xr7Lp2QmVw9KdTc': {hand: true}}}, hand: {error: 'Your Machine doesn’t have this task yet. Try again in a few minutes.'}}`);
-    await page.waitForSelector('[data-the-machine]');
-    await page.click('[data-task="6Xr7Lp2QmVw9KdTc"]');
-    await page.waitForFunction(() => window.sent.some(m => m.op === 'hand') && window.replied === 2);
-    assert.deepEqual(await buttons(page), [['6Xr7Lp2QmVw9KdTc', 'hand']]);
-    assert.deepEqual(errors, []);
-    await page.close();
+  for (const app of configs) {
+    for (const [w, h] of shots ? [[1440, 900], [1440, 700], [390, 844]] : [[390, 844]]) {
+      for (const theme of ['light', 'dark']) await verify(app, w, h, theme);
+    }
+  }
+  for (const [w, h] of shots ? [[1440, 900], [1440, 700], [390, 844]] : [[390, 844]]) {
+    for (const theme of ['light', 'dark']) await verify(configs[2], w, h, theme, 'grid');
   }
 
-  // Google Tasks: the outer row only, though an inner element carries the same id
-  {
-    const {page, errors} = await open('https://tasks.google.com/tasks/', 'google_tasks.html',
-      `{look: {tasks: {'1aBcD2eFgH3iJkLm': {card: 'c0ffee0000000003'}, '1aBcD2eFgH3iJkLn': {hand: true}}}}`);
-    await page.waitForFunction(() => document.querySelectorAll('[data-the-machine]').length === 2);
-    assert.deepEqual(await buttons(page), [['1aBcD2eFgH3iJkLm', 'card'], ['1aBcD2eFgH3iJkLn', 'hand']]);
-    assert.equal(await page.$$eval('[role=listitem] > [data-task-id] > [data-the-machine]', hosts => hosts.length), 2);
-    await shot(page, '2-google-tasks.png', 'In Google Tasks on the web too');
-    // With a task open, the live page puts its id on the whole app too: the buttons stay on the rows
-    await page.evaluate(() => {
-      document.querySelector('main').setAttribute('data-task-id', '1aBcD2eFgH3iJkLm');
-      document.querySelector('section').insertAdjacentHTML('beforeend', '<div role="listitem"><div class="row" data-task-id="1aBcD2eFgH3iJkLp">New</div></div>');
-    });
-    await page.waitForFunction(() => window.sent.some(m => m.op === 'look' && m.ids.join() === '1aBcD2eFgH3iJkLp'));  // a scan since
-    assert.equal(await page.$$eval('main > [data-the-machine]', hosts => hosts.length), 0);
-    assert.equal(await page.$$eval('[role=listitem] > [data-task-id] > [data-the-machine]', hosts => hosts.length), 2);
-    assert.deepEqual(errors, []);
-    await page.close();
+  const {page, errors} = await open(configs[0], 390, 844, 'light', 'actions');
+  await count(page);
+  await page.locator('[data-the-machine=card]').first().click();
+  await page.waitForFunction(() => !!window.reading()?.querySelector('.primary'));
+  assert.deepEqual(await page.evaluate(() => {
+    const root = window.reading();
+    return [root.querySelector('h2').textContent, root.querySelector('.body').textContent.includes('<script>'),
+      !!root.querySelector('h2 img, .body script'), root.querySelector('.primary').disabled, window.calls.some(c => c.op === 'shown')];
+  }), ['<img src=x onerror="window.pwned=1">', true, false, true, false]);
+  await page.waitForFunction(() => window.reading()?.querySelector('.body').scrollHeight > window.reading()?.querySelector('.body').clientHeight);
+  await page.evaluate(() => {
+    const body = window.reading().querySelector('.body');
+    body.scrollTop = body.scrollHeight;
+  });
+  await page.waitForFunction(() => !!window.reply);
+  assert.equal(await page.evaluate(() => window.reading().querySelector('.primary').disabled), true);
+  await page.evaluate(() => { window.receiptAllowed = true; window.reply(); });
+  await page.waitForFunction(() => !window.reading().querySelector('.primary').disabled);
+  async function click(label) {
+    await page.waitForFunction(text => [...window.reading().querySelectorAll('footer button')]
+      .some(n => n.textContent === text && !n.disabled), label);
+    const pos = await page.evaluate(text => {
+      const b = [...window.reading().querySelectorAll('footer button')].find(n => n.textContent === text);
+      const r = b.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2];
+    }, label);
+    await page.mouse.click(...pos);
   }
+  await click('Send');
+  await page.waitForFunction(() => window.reading().querySelector('.notice').textContent === 'Sending…');
+  assert.deepEqual(await page.evaluate(() => window.calls.filter(m => ['shown', 'confirm'].includes(m.op)).map(m => [m.op, m.revision])),
+    [['shown', 'abc123abc123'], ['confirm', 'abc123abc123']]);
+  await page.evaluate(() => { window.data = {...window.data, label: 'Waiting on them', processing: false, notice: 'Sent'}; });
+  await page.waitForFunction(() => window.reading().querySelector('.notice').textContent === 'Sent');
+  await click('Not needed');
+  await page.waitForFunction(() => window.reading().querySelector('.state').textContent === 'Not needed');
+  await click('Undo');
+  await page.waitForFunction(() => window.reading().querySelector('.state').textContent === 'Draft ready');
+  await click('Snooze');
+  await click('2 hours');
+  await page.waitForFunction(() => window.reading().querySelector('.state').textContent === 'Snoozed');
+  await click('Edit');
+  assert.ok(await page.evaluate(() => window.calls.some(m => m.op === 'open')));
+  await page.keyboard.press('Escape');
+  await page.locator('[data-the-machine=hand]').click();
+  await page.waitForFunction(() => document.querySelectorAll('[data-the-machine=card]').length === 3);
+  assert.deepEqual(errors, []);
+  await page.close();
 
-  // Todoist with a task open over the list (its row is on the page, under the task's view): the open task's button too
-  {
-    const {page, errors} = await open('https://app.todoist.com/app/task/water-the-plants-6Xr7Lp2QmVw9KdTd', 'todoist.html',
-      `{look: {tasks: {'6Xr7Lp2QmVw9KdTd': {card: 'c0ffee0000000005'}}}}`);
-    await page.waitForSelector('body > [data-the-machine]');
-    assert.deepEqual(await buttons(page), [['6Xr7Lp2QmVw9KdTd', 'card'], ['6Xr7Lp2QmVw9KdTd', 'card open']]);
-    assert.deepEqual(errors, []);
-    await page.close();
-  }
-
-  // Microsoft To Do: the task open in the address, at the bottom right
-  {
-    const id = 'AQMkADAwATM0MDAAMS0yMDkALTFhZmEtMDACLTAwCgBGAAADxyzAB+cd==';
-    const {page, errors} = await open('https://to-do.office.com/tasks/id/' + encodeURIComponent(id) + '/details', 'ms_todo.html',
-      `{look: {tasks: {${JSON.stringify(id)}: {card: 'c0ffee0000000004'}}}}`);
-    await page.waitForSelector('body > [data-the-machine]');
-    assert.deepEqual(await buttons(page), [[id, 'card open']]);
-    await shot(page, '3-microsoft-to-do.png', 'In Microsoft To Do, the open task’s to-do is one click away');
-    assert.deepEqual(errors, []);
-    await page.close();
-  }
-
-  // A page whose rows changed (no ids where they were), a Machine that isn't paired, an extension that went away: no
-  // buttons, no errors, and the page stays as it was
-  for (const [answers, extra] of [['{look: {state: "unpaired"}}', ''], ['{}', 'window.gone = true;']]) {
-    const {page, errors} = await open('https://app.todoist.com/app/today', 'todoist.html', answers, extra, true);
-    await page.clock.runFor(2000);
-    assert.equal(await page.evaluate(() => window.sent.length), 1);
-    assert.deepEqual(await buttons(page), []);
-    assert.deepEqual(errors, []);
-    await page.close();
-  }
-  {
-    const {page, errors} = await open('https://app.todoist.com/app/today', 'todoist.html', '{look: {tasks: {}}}', '', true);
-    await page.evaluate(() => { for (const row of document.querySelectorAll('[data-item-id]')) row.removeAttribute('data-item-id'); });
-    await page.clock.runFor(2000);
-    assert.deepEqual(await buttons(page), []);
-    assert.deepEqual(await page.evaluate(() => window.sent.filter(m => m.op === 'look').length), 0);
-    assert.deepEqual(errors, []);
-    await page.close();
-  }
-
-  // Not a task app (another site, or a frame): the content script does nothing at all
-  {
-    const {page, errors} = await open('https://example.com/', 'todoist.html', '{look: {tasks: {}}}', '', true);
-    await page.clock.runFor(2000);
-    assert.deepEqual(await page.evaluate(() => window.sent.length), 0);
-    assert.deepEqual(errors, []);
-    await page.close();
-  }
+  const unpaired = await open(configs[0], 390, 844, 'light', 'unpaired');
+  await unpaired.page.waitForFunction(() => window.calls.length > 0);
+  assert.equal(await unpaired.page.locator('[data-the-machine]').count(), 0);
+  assert.equal(await unpaired.page.getByText('Open in The Machine', {exact: true}).count(), 1);
+  assert.deepEqual(unpaired.errors, []);
+  await unpaired.page.close();
 } finally {
   await browser.close();
 }

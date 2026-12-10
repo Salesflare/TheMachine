@@ -29,6 +29,7 @@ import enrichment
 import fleet
 import graph
 import graph_updates
+import i18n
 import locale_prefs
 import login_import
 import run_stamp
@@ -1378,15 +1379,33 @@ def make_handler(app):
                 if not hmac.compare_digest(self.headers.get('X-Tasks-Key', '').encode(), key.encode()):
                     self.output(401, {'error': 'unknown_key'})
                     return
-                if op not in ('look', 'hand') or not isinstance(ids, list) or not 0 < len(ids) <= task_sync.PAGE_IDS_MAX \
+                if op not in ('look', 'hand', 'detail', 'shown', 'confirm', 'decide') or not isinstance(ids, list) or not 0 < len(ids) <= task_sync.PAGE_IDS_MAX \
                         or not all(isinstance(i, str) and TASK_ID.fullmatch(i) for i in ids):
                     raise ValueError('ids')
                 if service not in task_sync.SERVICES:
                     self.output(200, {'tasks': {}})  # an app this Machine doesn't sync (yet): no buttons
                     return
-                self.output(200, {'tasks': app.task_page(service, ids, hand=op == 'hand')})
+                if op in ('look', 'hand'):
+                    tasks = app.task_page(service, ids, hand=op == 'hand')
+                    self.output(200, {'tasks': app.task_badges(tasks), 'strings': app.task_strings()} if request.get('v') == 2 else {'tasks': tasks})
+                    return
+                if len(ids) != 1:
+                    raise ValueError('id')
+                if op in ('confirm', 'decide') and not re.fullmatch(r'[a-f0-9-]{36}', str(request.get('nonce', ''))):
+                    raise ValueError('nonce')
+                if op == 'decide' and (request.get('choice') not in ('accept', 'reject', 'snooze', 'undo')
+                                       or request['choice'] == 'snooze' and not isinstance(request.get('option'), str)):
+                    raise ValueError('choice')
+                if op in ('confirm', 'decide'):
+                    app.status_written()
+                try:
+                    result = app.task_popover(service, ids[0], request)
+                finally:
+                    if op in ('confirm', 'decide'):
+                        app.status_written()
+                self.output(200, result)
             except OwnerError as error:
-                self.output(409, {'error': str(error)})
+                self.output(409, {'error': i18n.t(str(error))})
             except (ValueError, AttributeError):
                 self.output(400, {'error': 'invalid'})
             except sqlite3.OperationalError:

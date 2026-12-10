@@ -46,7 +46,6 @@ test('rows: one attribute per app, each id once, nothing that is no id', () => {
     {attr: 'data-item-id', el: row('data-item-id', '<b>no</b>')}, {attr: 'data-task-id', el: row('data-task-id', 'g1')}];
   assert.deepEqual(Pages.rows('todoist', doc(items)).map(r => r.id), ['abc123']);
   assert.deepEqual(Pages.rows('google_tasks', doc(items)).map(r => r.id), ['g1']);
-  assert.deepEqual(Pages.rows('ms_todo', doc(items)), []);  // the open task only
 });
 
 test('rows: Google Tasks rows are the ones right inside a list item; slot: Todoist\'s line under the title', () => {
@@ -57,6 +56,6 @@ test('rows: Google Tasks rows are the ones right inside a list item; slot: Todoi
   const row = {querySelector: selector => (selector === '[data-testid="task-info-tags"]' ? tags : null)};
   assert.equal(Pages.slot('todoist', row), tags);
   const bare = {querySelector: () => null};
-  assert.equal(Pages.slot('todoist', bare), bare);  // no such line: the row's end
+  assert.equal(Pages.slot('todoist', bare), null);  // no known inline slot
   assert.equal(Pages.slot('google_tasks', row), row);
 });

@@ -54,7 +54,7 @@ REASON_CHARS = 2000  # a stated reason is a few lines; the review's tool allows 
 # which of those it cannot say. draft_read_aloud: Talk live read the whole draft out in this conversation (Talk.heard).
 # draft_on_siri: Siri showed and said the whole draft before its confirmation (machine/app/siri.py, siri_send).
 # Gemini on the Android app is none of these: the app only hands the draft to a model, which proves no reader.
-SIGNALS = {'draft_on_screen': 'dashboard', 'draft_read_aloud': 'talk', 'draft_on_siri': 'siri'}
+SIGNALS = {'draft_on_screen': 'dashboard', 'draft_on_tasks': 'tasks_extension', 'draft_read_aloud': 'talk', 'draft_on_siri': 'siri'}
 WORDS = ('title', 'body', 'next_action', 'reason')
 
 

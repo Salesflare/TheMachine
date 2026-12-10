@@ -27,7 +27,7 @@ Your open to-dos show up in Google Tasks too, snoozed and waiting ones included,
 
 Copies stand in the same order as your to-dos in The Machine: the ones that need you on top, then waiting ones, then snoozed ones, each with the date it comes back. Drag one elsewhere and it stays there until the order in The Machine changes.
 
-When you snooze a to-do, its copy stays open and moves to the day it comes back. When it waits on others, its copy gets a "Waiting on others" line in its notes and moves to when it's time to check in. The to-do's own due date stays as a "Due" line in the notes. Back in **For you**, only what your Machine added goes.
+When you snooze a to-do, its copy stays open and moves to the day it comes back. When it waits on others, its copy moves to when it's time to check in. The original deadline stays on the to-do in The Machine. A copy's notes have one **Open in The Machine** line alongside anything you added.
 
 A to-do that looks done is ticked off in Google Tasks, and opens again if it comes back. A new title here goes to its copy too, unless you changed the title in Google Tasks since: then yours wins.
 

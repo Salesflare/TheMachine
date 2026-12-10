@@ -13,20 +13,101 @@ one The Machine made there is never brought in. From then on Store.follow_tasks 
 At most task_sync.ADOPT_MAX per pass, oldest first: a first sync with many due tasks fills in over a few passes.
 A mixin of assistant.App (APP_MIXINS)."""
 import datetime as dt
+import hmac
 import json
 import sqlite3
 
+import i18n
+from machine import todo_states
+from machine.cards import ask_question, snooze_choices, snooze_due, todo_state
 from machine.config import LOG
 from machine.owner_error import OwnerError
 from machine.app.new_cards import owner_card_area
+from machine.store import decision_rows, proposals
 from machine.store.core import checkpoint
+import next_actions
+import talk_live
 import task_sync
-from timeutil import local_tz, now
+from timeutil import WORK_HOURS, local_tz, now
 import todo_areas
+
+TASK_SURFACE = 'tasks_extension'
+TASK_SEEN = 'draft_on_tasks'
+
+TASK_LABELS = {
+    'done': 'Done', 'dismissed': 'Not needed', 'looks done': 'Looks done', 'snoozed': 'Snoozed',
+    'waiting on others': 'Waiting on them', 'needs you': 'Needs you', 'prepared': 'Prepared', 'preparing': 'Working on it',
+}
+INLINE_SENDS = tuple(k for k in next_actions.SEND_KINDS if k not in ('email_demo',))
+
+
+def task_label(row, steps):
+    state = todo_state(row)
+    if state == 'prepared' and any(a['kind'] in next_actions.SEND_KINDS for a in steps):
+        return i18n.t('Draft ready')
+    if state == 'needs you' and ask_question(row, steps):
+        return i18n.t('Needs your answer')
+    return i18n.t(TASK_LABELS[state])
+
+
+def inline_step(row, steps):
+    """Only steps this small surface can show in full. The dashboard handles recipient choices, files and rich reviews."""
+    if row['status'] != todo_states.PREPARED or ask_question(row, steps) or row.get('handled_hint'):
+        return None
+    choices = [a for a in steps if a['kind'] != 'open']
+    if len(choices) != 1:
+        return None
+    a = choices[0]
+    if a['kind'] == 'prepare' or a['kind'] in ('calendar', 'linear'):
+        return a
+    if a['kind'] not in INLINE_SENDS or any(a.get(k) for k in ('attachments', 'quote', 'delegate', 'still_owed')):
+        return None
+    if a['kind'] == 'email':
+        if (a.get('to') and not a.get('to_options') and len(a.get('from_options') or ()) <= 1
+                and not a.get('intercom_fallback') and not a.get('reply_elsewhere')):
+            return a
+    elif a.get('body') and (a.get('to_name') or a.get('to_screen_name')):
+        return a  # next_actions.preview names the channel/thread, addressee and body as sent
+    return None
+
+
+def task_strings():
+    return {
+        'hand': i18n.t('Hand to The Machine'), 'handing': i18n.t('Handing over…'), 'loading': i18n.t('Loading…'),
+        'edit': i18n.t('Edit'), 'send': i18n.t('Send'), 'do': i18n.t('Do it'), 'snooze': i18n.t('Snooze'),
+        'dismiss': i18n.t('Not needed'), 'undo': i18n.t('Undo'), 'close': i18n.t('Close'),
+        'date': i18n.t('Choose date'), 'save': i18n.t('Save time'), 'to': i18n.t('To'), 'from': i18n.t('From'),
+        'cc': i18n.t('Cc'), 'bcc': i18n.t('Bcc'), 'subject': i18n.t('Subject'),
+        'sending': i18n.t('Sending…'), 'sent': i18n.t('Sent'), 'retry': i18n.t('Try again'),
+        'failed': i18n.t('Not sent · Retry'), 'checking': i18n.t('Checking it went out…'),
+        'signature': i18n.t('+ your signature'),
+        'busy': i18n.t('Working on it'), 'error': i18n.t('Your Machine couldn’t be reached. Try again in a moment.'),
+    }
+
+
+# The same row state the dashboard uses, including a preparation that stopped to ask a question.
+TASK_ROW = ('SELECT s.*,p.status AS preparation_status,p.reason AS preparation_reason,p.questions AS preparation_questions '
+            'FROM suggestions s LEFT JOIN preparations p ON p.suggestion_id=s.id ')
+
+
+def task_job_label(job, draft):
+    status = job['status'] if job else ''
+    if status in ('queued', 'sending'):
+        return i18n.t('Sending…') if draft else i18n.t('Working on it')
+    if status == 'local_preparation':
+        return i18n.t('Working on it')
+    if status in ('sent', 'done'):
+        return i18n.t('Sent') if draft else i18n.t('Done')
+    if status == 'uncertain':
+        return i18n.t('Checking it went out…')
+    if status in ('blocked', 'failed', 'cancelled'):
+        return i18n.t('Not sent · Retry') if draft else i18n.t('Try again')
+    return ''
 
 
 class TaskSyncApp:
     ACTIONS = {}
+    task_strings = staticmethod(task_strings)
 
     def task_sync_step(self):
         """Bring in the owner's tasks that surface, then follow every tied task (Store.follow_tasks). Returns how many
@@ -143,3 +224,93 @@ class TaskSyncApp:
         if 'card' not in got:
             raise OwnerError('Your Machine couldn’t take this task. Try again in a few minutes.')
         return {page_id: {'card': got['card']}}
+
+    def task_badges(self, tasks):
+        """Bulk lookups return only the pill label, never a title or draft."""
+        with self.store.connect() as db:
+            rows = db.execute(TASK_ROW + 'WHERE s.id IN (SELECT value FROM json_each(?))',
+                              (json.dumps([t['card'] for t in tasks.values() if 'card' in t]),))
+            labels = {r['id']: task_label(dict(r), next_actions.visible_actions(r['next_action'])) for r in rows}
+        return {key: {**item, 'label': labels[item['card']]} if 'card' in item else item
+                for key, item in tasks.items() if 'card' not in item or item['card'] in labels}
+
+    def task_popover(self, service, provider_id, request):
+        """Read and act on only the to-do tied to this provider task on the paired Machine."""
+        op = request['op']
+        sid = self.task_page(service, [provider_id]).get(provider_id, {}).get('card')
+        if not sid or sid != request.get('card'):
+            raise OwnerError('This result changed or is no longer ready. Use its current buttons.')
+        with self.store.connect() as db:
+            found = db.execute(TASK_ROW + 'WHERE s.id=?', (sid,)).fetchone()
+            if not found:
+                raise OwnerError('Unknown suggestion')
+            row = dict(found)
+            steps = next_actions.visible_actions(row['next_action'])
+            step = inline_step(row, steps)
+            draft = next((a for a in steps if a['kind'] in next_actions.SEND_KINDS), None)
+            current = step or draft
+            job = db.execute('SELECT * FROM action_jobs WHERE suggestion_id=? AND revision=?',
+                             (sid, current['revision'])).fetchone() if current else None
+            if not job and (row['status'] in todo_states.CLOSED or todo_state(row) == 'waiting on others'):
+                job = db.execute("SELECT * FROM action_jobs WHERE suggestion_id=? AND status='sent' ORDER BY updated_at DESC LIMIT 1",
+                                 (sid,)).fetchone()
+                if job:
+                    draft = json.loads(job['payload'])
+            rev = proposals.newest(db, [sid]).get(sid)
+            digest = talk_live.digest(step) if step else ''
+            checked = bool(step and talk_live.seen(db, sid, step['revision'], digest, TASK_SEEN))
+
+        if op in ('shown', 'confirm'):
+            if not step or request.get('revision') != step['revision'] or not hmac.compare_digest(
+                    str(request.get('shown') or '').encode(), digest.encode()):
+                raise OwnerError('This result changed or is no longer ready. Use its current buttons.')
+            if op == 'shown':
+                self.record_draft_seen(sid, step, TASK_SEEN)
+                return {'ok': True, 'revision': step['revision']}
+            if not checked:
+                raise OwnerError('Review the draft before sending it.')
+            args = {'suggestion_id': sid, 'rev': rev, 'revision': step['revision'], 'approval_id': request['nonce']}
+            with decision_rows.tapped(args, surface=TASK_SURFACE):
+                self.action('confirm_action', args, owner_dashboard=True)
+            return {'ok': True}
+
+        if op == 'decide':
+            choice = request['choice']
+            args = {'suggestion_id': sid, 'rev': rev, 'choice': choice, 'decision_id': request['nonce']}
+            if choice == 'accept' and (row['status'] != todo_states.PENDING or row.get('owner_step') or request.get('rev') != rev):
+                raise OwnerError('This result changed or is no longer ready. Use its current buttons.')
+            if choice == 'snooze':
+                args['snoozed_until' if 'T' in request['option'] else 'snooze_option'] = request['option']
+            with decision_rows.tapped(args, surface=TASK_SURFACE):
+                return self.action('decide', args, owner_dashboard=True)
+
+        label = task_label(row, steps)
+        question = ask_question(row, steps)
+        closed = row['status'] in todo_states.CLOSED
+        body = question or row['body']
+        out = {'card': sid, 'rev': rev, 'title': row['title'], 'body': body, 'label': label,
+               'dismiss': not closed, 'undo': (row['undo_until'] or '') > now() and row['status'] == todo_states.REJECTED,
+               'run': row['status'] == todo_states.PENDING and not row.get('owner_step'),
+               'notice': task_job_label(job, draft)}
+        if not closed:
+            work = self.is_work(row['account_ids'])
+            due = snooze_due(row['due'], row['due_at'], work) if row['due'] else None
+            out['snooze'] = snooze_choices(work) + ([due] if due else [])
+            out['morning'] = WORK_HOURS['morning']
+        if draft and not question and draft['kind'] == 'email':
+            out['draft'] = {k: ', '.join(draft[k]) if isinstance(draft.get(k), list) else str(draft.get(k) or '')
+                            for k in ('from', 'to', 'cc', 'bcc', 'subject', 'body')}
+            if not out['draft']['to']:
+                out['draft']['to'] = draft.get('to_name') or ', '.join(draft.get('to_options') or [])
+            out['draft']['signature'] = bool(draft.get('signature'))
+        elif draft and not question:
+            out['body'] = next_actions.preview(draft)
+        if step:
+            if not draft:
+                out['body'] = next_actions.preview(step)
+            status = job['status'] if job else ''
+            if not status or status in ('blocked', 'failed', 'cancelled'):
+                out.update(revision=step['revision'], shown=digest, primary='send' if draft else 'do', retry=bool(status))
+        out['processing'] = todo_state(row) == 'preparing' or bool(
+            job and job['status'] in ('queued', 'sending', 'local_preparation', 'uncertain'))
+        return out

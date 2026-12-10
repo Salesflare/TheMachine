@@ -29,7 +29,7 @@ What the to-do's messages say stays here. A list called **The Machine** from bef
 
 Microsoft To Do can't take an order from other apps, so copies that need you are marked important, and waiting and snoozed ones aren't. Sort a list by importance to see them on top. Change it yourself and it stays until the to-do moves.
 
-When you snooze a to-do, its copy stays open and moves to the day it comes back. When it waits on others, its copy gets the category **Waiting** and moves to when it's time to check in. The to-do's own due date stays as a "Due" line in the task's notes, unless the notes have formatting: those are never changed. Back in **For you**, only what your Machine added goes.
+When you snooze a to-do, its copy stays open and moves to the day it comes back. When it waits on others, its copy gets the category **Waiting** and moves to when it's time to check in. The original deadline stays on the to-do in The Machine. Your own notes stay as you wrote them.
 
 A to-do that looks done is ticked off in Microsoft To Do, and opens again if it comes back. A new title here goes to its copy too, unless you changed the title in Microsoft To Do since: then yours wins.
 

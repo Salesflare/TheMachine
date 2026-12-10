@@ -16,6 +16,7 @@ const ROUTINES={id:'routines',title:'Routines run work for you',text:'Tell The M
 const SEARCH={id:'ask',title:'Search answers questions',text:'Type a question into Search.',action:{label:'Open Search',run:'search'},art:'mail'};
 const PLAIN={id:'plain',title:'Faster first load',text:'The dashboard opens sooner.',action:null};
 const IMPORT={id:'ms-todo-import',title:'Move your Microsoft To Do tasks',text:'Connect Microsoft To Do to bring in your open tasks.',action:{label:'Open Connections',run:'go-connections'},art:'taskimport'};
+const TASKS={id:'task-app-actions',title:'Review drafts in your task app',text:'See your to-do’s status in Todoist, Microsoft To Do and Google Tasks. Open it to read a result, review a draft or snooze without leaving your list.',art:'taskactions'};
 const ID='00000000000000a1';let news=null,greeting=null,seen=0;
 const cards=[{id:ID,title:'Reply to Sam about pricing',body:'Sam asked for pricing.',status:'pending',scope:'work',created_at:now,event_ids:[1]}];
 const state=()=>({suggestions:cards,whats_new:news,greeting,first_tips:[],promises:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],review_live:{runs:[]},connectors:[],fleet:{on:false,fleets:[]},
@@ -56,6 +57,12 @@ try{
   await callAfter(page,'whats_new_seen',()=>page.locator('#whats-new [data-wn-run]').click());
   assert.equal(await tab(page),'health');
   await context.close();
+  news={entries:[TASKS]};const {context:tasksContext,page:tasksPage}=await open(width,'',colorScheme);
+  await dialog(tasksPage).waitFor();assert.equal(await shown(tasksPage),TASKS.title);
+  const frame=await dialog(tasksPage).boundingBox();assert.ok(frame.x>=16&&frame.x+frame.width<=width-16);
+  assert.equal(await tasksPage.locator('#whats-new .wn-art.on svg circle').count(),3);
+  if(process.env.WHATS_NEW_SHOTS)await tasksPage.screenshot({path:`${process.env.WHATS_NEW_SHOTS}/whats-new-${width}-${colorScheme}.png`});
+  await tasksContext.close();
  }
  for(const width of [1440,390]){
   // One entry: its picture edge to edge on top, title, text with its button, × and Done, small and inside the screen
