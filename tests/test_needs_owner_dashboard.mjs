@@ -73,7 +73,7 @@ try{
    assert.deepEqual(await lead(c),['Answer'],c);
    assert.equal(await page.locator(sel(c)+' .foot-links [data-result="read"]').count(),1,c);
    assert.equal(await page.locator(sel(c)+' .foot-links [data-result="copy"]').count(),1,c);
-   assert.equal(await page.evaluate(id=>crKind(state.suggestions.find(s=>s.id===id)),c.repeat(16)),'',c+': not one to go through at a tap');
+   assert.equal(await page.evaluate(id=>crKind(state.suggestions.find(s=>s.id===id)),c.repeat(16)),'look',c+': in Go through, with Answer in front: no tap sends it');
    assert.doesNotMatch(await page.locator(sel(c)).textContent(),/This can’t be sent from here|Prepared/,c);
   }
   assert.match(await page.locator(sel('b')).textContent(),/Our price is \[price\]/,'the partial draft shows');

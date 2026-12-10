@@ -77,7 +77,8 @@ try{
   await p.locator('[data-clear-run]').first().evaluate(x=>x.click());await p.locator('#clear-run[open]').waitFor();
   while(await p.locator('#clear-run .cr-title').innerText()!=='Book a table')await p.locator('#clear-run [data-cr=skip]').click();
   await p.locator('#clear-run [data-cr=ask]').click();await value('#cr-ask','Somewhere quieter');await p.locator('#cr-ask').pressSequentially(', by the sea');await shot(p,'4-go-through');
-  await p.keyboard.press('Escape');await toast(p,'Kept, not sent.');await again();await value('#feedback-'+P,'Somewhere quieter, by the sea');
+  await p.keyboard.press('Escape');await p.locator('#clear-run [data-cr=ask]').click();await value('#cr-ask','Somewhere quieter, by the sea');  // Esc is Back: the box is kept
+  await p.locator('#clear-run .cr-x').click();await toast(p,'Kept, not sent.');await again();await value('#feedback-'+P,'Somewhere quieter, by the sea');
   fail='decide';await p.locator(`#task-${P} [data-choice=other]`).click();await toast(p,'Not now.');fail='';await stored(p,1);
   await p.locator(`#task-${P} [data-choice=other]`).click();await stored(p,0);assert.equal(sent('decide').at(-1).feedback,'Somewhere quieter, by the sea');
   await again();assert.equal(await p.locator('#feedback-'+P).count(),0);

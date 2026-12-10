@@ -51,6 +51,10 @@ ENTRIES = [
      'text': 'With Messages on, ChatGPT and Claude can find a message even when the search uses different words. '
              'They can also look up rules and facts by topic.',
      'action': {'label': 'Open Apps', 'run': 'go-settings-apps'}, 'art': 'mail'},
+    {'id': 'go-through-ask', 'date': '2026-12-10', 'weight': 1, 'title': 'Ask for changes and move on',
+     'text': 'In Go through, press C to ask for changes. The to-do shows it is being rewritten, and you can go on; '
+             'the new draft comes back, marked.',
+     'action': {'label': 'Open To-dos', 'run': 'go-todos'}, 'art': 'brief'},
     {'id': 'browse-in-your-chrome', 'date': '2026-12-09', 'weight': 3, 'title': 'Your Machine browses in your Chrome',
      'text': 'With The Machine for Chrome, your Machine can do a task on a site where you are signed in, in its own tabs. '
              'Stop ends it at once.',

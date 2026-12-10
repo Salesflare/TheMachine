@@ -646,6 +646,7 @@
  "Ask for a window of at most 43 days": "Ask for a window of at most 43 days",
  "Ask for an intro": "Ask for an intro",
  "Ask for changes": "Ask for changes",
+ "Ask for changes and move on": "Ask for changes and move on",
  "Ask for changes…": "Ask for changes…",
  "Ask from search is only in your own dashboard.": "Ask from search is only in your own dashboard.",
  "Ask how anything in The Machine works. Answers come from the help pages, with links.": "Ask how anything in The Machine works. Answers come from the help pages, with links.",
@@ -2636,6 +2637,7 @@
  "In ChatGPT: Skills, Installed, a skill’s ⋯ menu, Download. Upload the .zip here.": "In ChatGPT: Skills, Installed, a skill’s ⋯ menu, Download. Upload the .zip here.",
  "In Claude, add it under Customize, Skills.": "In Claude, add it under Customize, Skills.",
  "In Claude: Customize, Skills, open your skill and download it as a .skill file. Upload it here.": "In Claude: Customize, Skills, open your skill and download it as a .skill file. Upload it here.",
+ "In Go through, press C to ask for changes. The to-do shows it is being rewritten, and you can go on; the new draft comes back, marked.": "In Go through, press C to ask for changes. The to-do shows it is being rewritten, and you can go on; the new draft comes back, marked.",
  "In Granola: Settings, Connectors, API keys. Needs a Business or Enterprise plan. Only reads.": "In Granola: Settings, Connectors, API keys. Needs a Business or Enterprise plan. Only reads.",
  "In Intercom's Developer Hub, open your app, then Authentication, and copy its access token.": "In Intercom's Developer Hub, open your app, then Authentication, and copy its access token.",
  "In LeadDelta: Integrations, API Key, Generate API Key. Needs a paid LeadDelta plan. Only reads.": "In LeadDelta: Integrations, API Key, Generate API Key. Needs a paid LeadDelta plan. Only reads.",
@@ -3592,6 +3594,7 @@
  "New doc": "New doc",
  "New doc in {}": "New doc in {}",
  "New doc: {}": "New doc: {}",
+ "New draft": "New draft",
  "New email": "New email",
  "New event": "New event",
  "New field for {}": "New field for {}",
@@ -6500,6 +6503,7 @@
  "Telegram {}": "Telegram {}",
  "Telegram, Slack and other source tokens": "Telegram, Slack and other source tokens",
  "Tell me how to do it instead": "Tell me how to do it instead",
+ "Tell me what to change": "Tell me what to change",
  "Tell me what to change (Ctrl+Enter saves)": "Tell me what to change (Ctrl+Enter saves)",
  "Tell me what to change first.": "Tell me what to change first.",
  "Tell me what to change in the draft, and I redo it": "Tell me what to change in the draft, and I redo it",
@@ -9331,6 +9335,10 @@
  "{} more ready for your OK.": {
   "one": "{} more ready for your OK.",
   "other": "{} more ready for your OK."
+ },
+ "{} more to-dos are still being prepared.": {
+  "one": "{} more to-do is still being prepared.",
+  "other": "{} more to-dos are still being prepared."
  },
  "{} more waiting.": {
   "one": "{} more waiting.",
