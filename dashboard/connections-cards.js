@@ -429,8 +429,10 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-reco
  // a sign-in through the control plane (Docs from Microsoft on a self-hosted Machine): its Sign in step, in the + Add pane.
  // data-signin-source, not data-signin: that one opens the Machine browser's sign-in dialog (connections-signin.js).
  // start: the sign-in it asks for, which may not be the source's own (Allow edits: microsoft_docs_write, not microsoft_docs)
- if(b.dataset.signinSource){const p=b.dataset.signinSource;connectRun=null;connectSignin={source:b.dataset.reconnect,provider:p,start:p,label:SIGNIN_COPY[p]?.label||p,own:false,state:'intro',...(b.dataset.personal?{personal:true}:{})};
-  showHealthPane('add');$('nav button[data-tab="health"]')?.click();$('#connect-add').dataset.sig='';await connectAdd(true);
+ // The step is set after the pane is shown: set before, that draw put it on screen from inside itself, where the move to
+ // the source's own category is dropped (renderHealthTabs draws once at a time), and the Connections list stayed.
+ if(b.dataset.signinSource){const p=b.dataset.signinSource;showHealthPane('add');$('nav button[data-tab="health"]')?.click();
+  connectRun=null;connectSignin={source:b.dataset.reconnect,provider:p,start:p,label:SIGNIN_COPY[p]?.label||p,state:'intro',...(b.dataset.personal?{personal:true}:{})};$('#connect-add').dataset.sig='';await connectAdd(true);
   if(connectSignin?.source===b.dataset.reconnect&&connectList?.sources.find(v=>v.name===b.dataset.reconnect)?.signin_off){connectSignin={...connectSignin,off:true};renderConnectSignin()}
   viewTop($('#connect-add'));return}
  if(connectRun&&connectRun.state==='running'){showHealthPane('add');$('nav button[data-tab="health"]')?.click();return}
