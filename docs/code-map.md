@@ -443,7 +443,7 @@ The full list, computed from the code: `python3 tests/test_architecture.py --own
   stylesheet part is whole rules and the parts follow each other in the page's order, so the cascade is the one of the
   whole sheet: a rule that overrides another comes after it, in the same part or a later one. A markup part is whole
   elements. `tests/test_dashboard_parts.py` checks both, and that each include line is in its place. The markup is in
-  parts by area (`shell-sidebar.html`, `shell-main.html`, `shell-browser.html`, `settings-panels.html`, the dialogs); a new element goes in
+  parts by area (`shell-sidebar.html`, `shell-main.html`, `shell-browser.html`, `shell-footer.html`, `settings-panels.html`, the dialogs); a new element goes in
   its area's part. The stylesheet
   is in parts already, in the page's order (`base-tokens.css` with the shared design tokens first); some runs still mix
   areas, as the sheet grew: a new rule goes in its area's part, after any rule it overrides.
