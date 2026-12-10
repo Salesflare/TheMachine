@@ -2,6 +2,7 @@
 import contextlib
 import importlib.util
 import io
+import json
 import subprocess
 import sys
 import tempfile
@@ -644,6 +645,21 @@ class Skill(unittest.TestCase):
             self.assertEqual(len(chrome), 1)
             with zipfile.ZipFile(chrome[0]) as box:
                 self.assertIn('manifest.json', box.namelist())
+                self.assertEqual(json.loads(box.read('manifest.json'))['name'], 'The Machine for Chrome')
+            # Edge Add-ons gets the same files under its own name: only the strings package.EDGE names differ
+            edge = [p for p in package.build(Path(out) / 'again') if '-edge-' in p.name]
+            self.assertEqual(len(edge), 1)
+            with zipfile.ZipFile(chrome[0]) as c, zipfile.ZipFile(edge[0]) as e:
+                self.assertEqual(c.namelist(), e.namelist())
+                manifest = json.loads(e.read('manifest.json'))
+                self.assertEqual(manifest['name'], 'The Machine for Edge')
+                self.assertNotIn('Chrome', manifest['description'])
+                self.assertIn("'Your Machine is using Edge'", e.read('control.js').decode())
+                self.assertNotIn('for Chrome', e.read('options.html').decode() + e.read('popup.html').decode() + e.read('consent.html').decode())
+                self.assertNotIn('using Chrome', e.read('consent.html').decode())
+                for name in c.namelist():
+                    if name not in package.EDGE:
+                        self.assertEqual(c.read(name), e.read(name), name)
         for help_page in ('browser.md', 'tasks-extension.md'):  # where people get them: the store, never the zip
             text = HERE.joinpath('docs/help', help_page).read_text(encoding='utf-8')
             self.assertIn('https://chromewebstore.google.com/detail/', text)
