@@ -44,6 +44,7 @@ task is tied to, or Hand to The Machine for an open task of the owner's own with
 import datetime as dt
 import hashlib
 import json
+import re
 import uuid
 
 from machine import services as service_registry, todo_states
@@ -415,6 +416,45 @@ WAITING_CATEGORY = 'Waiting'        # Microsoft To Do's category for the same
 WAITING_LINE = 'Waiting on others'  # Google Tasks' line in its notes for the same
 DEADLINE = 'deadline='              # in a mark's added: the Todoist deadline The Machine set ('deadline=2026-12-10')
 FRESH_MAX = 25                      # notes read fresh before a move, per pass: the rest wait for the next
+NOTE_LABEL = 'Open in The Machine'
+LEGACY_NOTE = re.compile(r'^tm:([0-9a-f-]{36})\r?$', re.M)
+
+
+def copy_note(url, key):
+    """Google Tasks notes are plain text. The link's existing card fragment doubles as the recovery key."""
+    return f'{NOTE_LABEL}: {url}' if url else f'tm:{key}'
+
+
+def tidy_note(text, before=(), key=None, url=None):
+    """Remove recorded headings from the top and this copy's exact old marker, preserving every other byte."""
+    clean = noted(text, [], [line for line in before if not line.startswith(DEADLINE)])
+    if key and url:
+        line = f'{NOTE_LABEL}: {url}'
+        clean = re.sub(r'^tm:' + re.escape(key) + r'(?:\r?\n|$)',
+                       (lambda m: '' if line in clean.splitlines() else line + m[0][len(m[0].rstrip('\r\n')):]), clean, flags=re.M)
+    return clean
+
+
+def tidy_copies(store, service, account, state, update):
+    """One bounded sweep of existing copies, resumable at the last inspected provider key."""
+    if state.get('notes_v2') is True:
+        return 0
+    with store.connect() as db:
+        rows = db.execute('SELECT l.*,e.metadata AS task_meta FROM task_links l JOIN events e '
+                          'ON e.account_id=l.account_id AND e.kind=? AND e.source_id=?||l.external_id AND e.deleted=0 '
+                          "WHERE l.service=? AND l.account_id=? AND l.origin='machine' AND l.unlinked_at IS NULL "
+                          'AND l.external_id>? ORDER BY l.external_id LIMIT ?',
+                          (kind_of(service), SOURCE, service, account, state.get('notes_v2') or '', FRESH_MAX)).fetchall()
+    writes = 0
+    for row in rows:
+        done = update(dict(row), json.loads(row['task_meta']))
+        if done is None:  # rate budget reached
+            return writes
+        writes += done
+        state['notes_v2'] = row['external_id']
+    if len(rows) < FRESH_MAX:
+        state['notes_v2'] = True
+    return writes
 
 
 def noted(text, lines, before=()):

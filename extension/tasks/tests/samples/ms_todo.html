@@ -1,39 +1,65 @@
 <!DOCTYPE html>
-<!-- A saved-page stand-in for Microsoft To Do on the web with a task open (to-do.office.com/tasks/id/<id>/details): the
-     extension reads only the open task's id from the address. Made-up tasks. For extension/tasks/tests and the store
-     screenshots. -->
+<!-- A saved-page stand-in for Microsoft To Do (to-do.office.com), with the web app's row structure: .taskItem[role=
+     listitem][data-task-id] > .taskItem-body > check, the title button (.taskItem-titleWrapper) and the importance star
+     at the row's end; the details pane .details with section cards, one the linked-app section (.linkedResources).
+     body[data-grid] shows the grid view instead (role=row / gridcell). Made-up tasks. For extension/tasks/tests and the
+     store screenshots. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <title>To Do</title>
 <style>
-  body { margin: 0; font: 14px/1.4 "Segoe UI", system-ui, sans-serif; color: #252423; background: #faf9f8; display: flex; height: 100vh; }
-  nav { width: 230px; padding: 16px 10px; box-sizing: border-box; background: #fff; border-right: 1px solid #edebe9; }
-  nav p { margin: 2px 0; padding: 8px 12px; border-radius: 4px; }
-  nav p.current { background: #eff6fc; font-weight: 600; }
-  main { flex: 1; padding: 24px 32px; background: #2564cf; color: #fff; }
-  h1 { font-size: 22px; margin: 0 0 18px; }
-  .row { display: flex; align-items: center; gap: 12px; background: #fff; color: #252423; border-radius: 4px; padding: 12px 14px; margin: 0 0 6px; }
-  .row.selected { background: #eff6fc; }
-  .check { width: 16px; height: 16px; border: 1.5px solid #2564cf; border-radius: 50%; flex: none; }
-  aside { width: 340px; background: #faf9f8; padding: 20px; box-sizing: border-box; border-left: 1px solid #edebe9; }
-  aside .card { background: #fff; border-radius: 4px; padding: 14px; margin-bottom: 8px; }
-  aside h2 { font-size: 17px; margin: 0; }
-  aside p { margin: 0; color: #605e5c; }
+  :root { --row: #fff; --rowsel: #eff6fc; --text: #252423; --sec: #605e5c; --line: #edebe9; --accent: #2564cf; --pane: #faf9f8; }
+  body { margin: 0; font: 14px/20px "Segoe UI", system-ui, sans-serif; color: var(--text); background: var(--pane); display: flex; height: 100vh; }
+  nav { width: 220px; flex: none; padding: 16px 8px; box-sizing: border-box; background: var(--row); border-right: 1px solid var(--line); }
+  nav p { margin: 2px 0; padding: 8px 16px; border-radius: 4px; }
+  nav p.current { background: var(--rowsel); font-weight: 600; }
+  main { flex: 1; min-width: 0; padding: 24px 32px; background: var(--accent); color: #fff; }
+  h1 { font-size: 20px; line-height: 28px; font-weight: 600; margin: 0 0 16px; }
+  .taskItem { margin-bottom: 2px; }
+  .taskItem-body, [role=row] { display: flex; align-items: center; min-height: 52px; padding: 0 16px; background: var(--row); color: var(--text); border-radius: 4px; }
+  .taskItem.selected .taskItem-body, [role=row].selected { background: var(--rowsel); }
+  .checkBox { width: 18px; height: 18px; margin: 0 14px 0 2px; border: 1px solid var(--accent); border-radius: 50%; flex: none; }
+  .taskItem-titleWrapper, [role=gridcell] { flex: 1; min-width: 0; padding: 8px 0; border: 0; background: none; font: inherit; color: inherit; text-align: start; display: flex; align-items: center; gap: 8px; }
+  .importanceButton { width: 32px; height: 32px; flex: none; display: flex; align-items: center; justify-content: center; color: var(--accent); }
+  .grid { display: none; }
+  body[data-grid] .grid { display: block; }
+  body[data-grid] [role=list] { display: none; }
+  .details { width: 360px; flex: none; padding: 16px; box-sizing: border-box; border-left: 1px solid var(--line); }
+  .section { background: var(--row); border: 1px solid var(--line); border-radius: 4px; margin-bottom: 8px; }
+  .section-item { display: flex; align-items: center; gap: 14px; min-height: 52px; padding: 0 16px; color: var(--sec); }
+  .section-item a { color: var(--accent); text-decoration: none; }
+  @media (max-width:650px) { nav,.details {display:none} main {padding:20px 12px} }
+  @media (prefers-color-scheme:dark) {
+    :root { --row: #2c2c2c; --rowsel: #253a58; --text: #f1f1f1; --sec: #c8c6c4; --line: #393939; --accent: #4f8bf0; --pane: #202020; }
+    main { background: #102747; }
+  }
 </style>
 </head>
 <body>
 <nav><p>My Day</p><p>Important</p><p>Planned</p><p class="current">Tasks</p></nav>
 <main>
   <h1>Tasks</h1>
-  <div class="row selected"><span class="check"></span>Prepare the slides for Monday’s review</div>
-  <div class="row"><span class="check"></span>Order new business cards</div>
-  <div class="row"><span class="check"></span>Ask IT for a second monitor</div>
+  <div role="list">
+    <div class="taskItem selected" role="listitem" data-task-id="AQMkExampleTaskOne+cd=="><div class="taskItem-body"><span class="checkBox"></span><button class="taskItem-titleWrapper"><span class="taskItem-title">Prepare the slides for Monday’s review</span></button><span class="importanceButton">☆</span></div></div>
+    <div class="taskItem" role="listitem" data-task-id="AQMkExampleTaskTwo+cd=="><div class="taskItem-body"><span class="checkBox"></span><button class="taskItem-titleWrapper"><span class="taskItem-title">Order new business cards</span></button><span class="importanceButton">☆</span></div></div>
+    <div class="taskItem" role="listitem" data-task-id="AQMkExampleTaskThree+cd=="><div class="taskItem-body"><span class="checkBox"></span><button class="taskItem-titleWrapper"><span class="taskItem-title">Ask IT for a second monitor</span></button><span class="importanceButton">☆</span></div></div>
+  </div>
+  <div class="grid" role="grid">
+    <div class="selected" role="row" data-task-id="AQMkExampleTaskOne+cd=="><span class="checkBox"></span><div role="gridcell"><span>Prepare the slides for Monday’s review</span></div></div>
+    <div role="row" data-task-id="AQMkExampleTaskTwo+cd=="><span class="checkBox"></span><div role="gridcell"><span>Order new business cards</span></div></div>
+    <div role="row" data-task-id="AQMkExampleTaskThree+cd=="><span class="checkBox"></span><div role="gridcell"><span>Ask IT for a second monitor</span></div></div>
+  </div>
 </main>
-<aside>
-  <div class="card"><h2>Prepare the slides for Monday’s review</h2></div>
-  <div class="card"><p>Due Mon, Dec 7</p></div>
-  <div class="card"><p>Add note</p></div>
-</aside>
+<div class="details">
+  <div class="section"><div class="section-item" style="color:inherit;font-size:16px;font-weight:600">Prepare the slides for Monday’s review</div></div>
+  <div class="section"><div class="section-item">Due Mon, Dec 7</div></div>
+  <div class="section linkedResources"><div class="section-item linkedResource">↗ <a href="https://machine.example.test/#card=c0ffee0000000001">Open in The Machine</a></div></div>
+  <div class="section"><div class="section-item detailNote">Add note</div></div>
+</div>
+<script>
+  // The page's own row click opens the task: the extension's button must not set it off
+  document.querySelector('main').addEventListener('click', () => { window.rowClicks = (window.rowClicks || 0) + 1; });
+</script>
 </body>
 </html>

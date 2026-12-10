@@ -588,7 +588,7 @@ def sections_of(found, state, places):
     return sections
 
 
-TIDY_SQL = ("SELECT l.external_id,e.body,e.metadata FROM task_links l JOIN events e ON e.account_id=l.account_id AND e.source_id='task:'||l.external_id "
+TIDY_SQL = ("SELECT l.*,e.body,e.metadata FROM task_links l JOIN events e ON e.account_id=l.account_id AND e.source_id='task:'||l.external_id "
             "AND e.kind='todoist.task' AND e.deleted=0 WHERE l.service='todoist' AND l.account_id=? AND l.origin='machine' AND l.unlinked_at IS NULL "
             "AND l.external_id NOT LIKE 'new:%' ORDER BY l.created_at")
 
@@ -606,7 +606,7 @@ def arrange(source, store, state, projects):
     with store.connect() as db:
         moving = {link['external_id'] for link, _ in task_sync.to_move(db, 'todoist', mine, config.get('accounts', []), places)}
         wanted = task_sync.layout(db, 'todoist', mine, places, config.get('digest_at', '08:30'))
-        old = [(r['external_id'], r['body'], json.loads(r['metadata'] or '{}')) for r in db.execute(TIDY_SQL, (mine,))] if plain else []
+        old = [dict(r) for r in db.execute(TIDY_SQL, (mine,))] if plain else []
     sections, written = state.setdefault('sections', {}), state.setdefault('order', {})
     commands, made, orders, room = [], {}, {}, task_sync.ARRANGE_MAX
     for place, groups in wanted.items():
@@ -641,16 +641,21 @@ def arrange(source, store, state, projects):
         reorder = command_id(mine, f"order:{at}:{hashlib.sha256(json.dumps(rows).encode()).hexdigest()[:16]}")
         commands.append({'type': 'item_reorder', 'uuid': reorder, 'args': {'items': rows}})
     reads = 0
-    for tid, body, meta in old:
+    for row in old:
+        tid, body, meta = row['external_id'], row['body'], json.loads(row['metadata'] or '{}')
+        if projects.get(str(meta.get('project_id') or ''), {}).get('shared'):
+            continue
         labels = meta.get('labels') or []
-        if reads >= task_sync.FRESH_MAX or not (OLD_LINKS.search(body or '') or own_labels(labels, plain) != labels):
+        before = task_sync.written(row)[2]
+        if reads >= task_sync.FRESH_MAX or not (OLD_LINKS.search(body or '') or own_labels(labels, plain) != labels
+                                               or task_sync.tidy_note(body, before) != (body or '')):
             continue
         reads += 1
         fresh = source.task(tid)
         if fresh is None:
             continue  # done or gone there
         text, labels = str(fresh.get('description') or ''), [str(x) for x in fresh.get('labels') or ()]
-        args = {'id': tid, 'description': OLD_LINKS.sub(r'\1', text), 'labels': own_labels(labels, plain)}
+        args = {'id': tid, 'description': OLD_LINKS.sub(r'\1', task_sync.tidy_note(text, before)), 'labels': own_labels(labels, plain)}
         if (args['description'], args['labels']) != (text, labels):
             said = hashlib.sha256(json.dumps(args, sort_keys=True).encode()).hexdigest()[:16]
             commands.append({'type': 'item_update', 'uuid': command_id(tid, f'tidy:{said}'), 'args': args})
@@ -765,7 +770,7 @@ def moving(link, ask, mark, at, deadlines, fresh, plain=False):
                 if current != real:
                     args['deadline'] = {'date': real}
                 added.append(task_sync.DEADLINE + real)
-            else:
+            elif not plain:
                 lines = [task_sync.due_line(real, real_time)]
         clear = bool(ours) and current == ours and not added  # The Machine's own deadline, unchanged since: it goes
         text = str(fresh.get('description') or '')

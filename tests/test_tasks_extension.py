@@ -19,6 +19,7 @@ import zipfile
 
 import test_connector_todoist
 from machine.owner_error import OwnerError
+from machine.store import proposals
 from machine.web.handler import make_handler
 from machine.web.serving import tasks_key
 import task_sync
@@ -139,6 +140,49 @@ class Endpoint(unittest.TestCase):
             self.assertEqual(self.post(body, key=self.key)[0], 400, body)
         self.assertEqual(self.post(b'x' * 16385, key=self.key)[0], 400)
 
+    def test_a_send_requires_this_surface_to_show_the_current_revision(self):
+        scope = {'service': 'todoist', 'ids': ['t1'], 'card': self.app.task_page('todoist', ['t1'])['t1']['card']}
+        sid = scope['card']
+        self.store.decide(sid, 'accept', '', 'extension-test-accept', 'dashboard')
+        draft = {'kind': 'email', 'from': 'owner@example.test', 'to': ['reader@example.test'], 'account_id': 'mail',
+                 'body': 'First draft.', 'subject': 'Project notes', 'revision': '000000000001'}
+        self.store.prepare(sid, 'Ready to review.', next_action=draft)
+        def post(op, **extra):
+            return self.post({**scope, 'op': op, **extra}, key=self.key)
+        def approve(revision, shown):
+            return post('confirm', revision=revision, shown=shown, nonce='024e5203-71f7-4ad4-8ee5-358468aee9cc')
+        status, lookup = post('look', v=2)
+        self.assertEqual((status, lookup['tasks']), (200, {'t1': {'card': sid, 'label': 'Draft ready'}}))
+        self.assertEqual(lookup['strings']['send'], 'Send')
+        self.assertNotIn(draft['body'], json.dumps(lookup))
+        status, detail = post('detail')
+        self.assertEqual((status, detail['title'], detail['label'], detail['draft']['body']),
+                         (200, self.todos_title(sid), 'Draft ready', draft['body']))
+        self.assertEqual(post('detail', ids=['t2'])[0], 409)
+        self.assertEqual(approve(draft['revision'], detail['shown'])[0], 409)
+        self.assertEqual(post('shown', revision=draft['revision'], shown='wrong')[0], 409)
+        self.assertEqual(post('shown', revision=draft['revision'], shown=detail['shown']), (200, {'ok': True, 'revision': draft['revision']}))
+        revision = '000000000002'
+        self.store.prepare(sid, 'A newer draft.', next_action={**draft, 'revision': revision, 'body': 'Second draft.'})
+        _, newer = post('detail')
+        self.assertEqual(approve(draft['revision'], detail['shown'])[0], 409)
+        self.assertEqual(approve(revision, newer['shown'])[0], 409)
+        self.assertEqual(post('shown', revision=revision, shown=newer['shown'])[0], 200)
+        self.assertEqual(approve(revision, newer['shown']), (200, {'ok': True}))
+        self.assertEqual(approve(revision, newer['shown']), (200, {'ok': True}))
+        with self.store.connect() as db:
+            jobs = db.execute('SELECT revision,status,payload FROM action_jobs WHERE suggestion_id=?', (sid,)).fetchall()
+            self.assertEqual([(r['revision'], r['status'], json.loads(r['payload'])['body']) for r in jobs],
+                             [(revision, 'queued', 'Second draft.')])
+            self.assertEqual(db.execute("SELECT surface FROM decisions WHERE suggestion_id=? AND choice='send'", (sid,)).fetchone()[0],
+                             'tasks_extension')
+            shown = [r for ver in proposals.history(db, sid) for r in ver['shown']]
+            self.assertEqual({r['draft_revision'] for r in shown if r['surface'] == 'tasks_extension'}, {draft['revision'], revision})
+
+    def todos_title(self, sid):
+        with self.store.connect() as db:
+            return db.execute('SELECT title FROM suggestions WHERE id=?', (sid,)).fetchone()[0]
+
 
 class Extension(unittest.TestCase):
     @unittest.skipUnless(shutil.which('node'), 'needs node')
@@ -156,7 +200,7 @@ class Extension(unittest.TestCase):
         self.assertEqual(manifest['optional_host_permissions'], ['https://*/*'])
         self.assertEqual(manifest['content_scripts'], [{'matches': ['https://app.todoist.com/app/*', 'https://to-do.office.com/tasks/*',
                                                                     'https://to-do.live.com/tasks/*', 'https://tasks.google.com/*'],
-                                                        'js': ['pages.js', 'content.js'], 'run_at': 'document_idle'}])
+                                                        'js': ['pages.js', 'popover.js', 'content.js'], 'run_at': 'document_idle'}])
         for absent in ('externally_connectable', 'web_accessible_resources', 'optional_permissions'):
             self.assertNotIn(absent, manifest)
         self.assertEqual(manifest['incognito'], 'not_allowed')
@@ -172,9 +216,9 @@ class Extension(unittest.TestCase):
             if path.name != 'background.js':
                 self.assertNotRegex(text, r'(?<![.\w])fetch\(', path.name)
         content = (HERE / 'content.js').read_text() + (HERE / 'pages.js').read_text()
-        # what it reads of the page: its address and one attribute per row, never text, values, titles or cookies
+        # IDs are the only provider information in requests. The notes cleaner works locally on its own lines.
         self.assertNotRegex(content, r'innerText|\.textContent(?!\s*=)|\.value\b|document\.title|document\.cookie|localStorage|outerHTML')
-        self.assertEqual(sorted(set(re.findall(r'getAttribute\((\w+)\)', content))), ['name'])
+        self.assertNotRegex(content[content.index('function tidy()'):content.index('function make(')], r'\bsend\(')
         background = (HERE / 'background.js').read_text()
         self.assertEqual(background.count('fetch('), 1)
         self.assertIn("redirect: 'error'", background)
@@ -201,7 +245,7 @@ class Extension(unittest.TestCase):
         spec.loader.exec_module(package)
         with tempfile.TemporaryDirectory() as out:
             made = package.build(Path(out))
-            self.assertEqual([p.name for p in made], ['the-machine-tasks-chrome-0.1.0.zip'])
+            self.assertEqual([p.name for p in made], ['the-machine-tasks-chrome-0.2.0.zip'])
             with zipfile.ZipFile(made[0]) as box:
                 names = set(box.namelist())
                 manifest = json.loads(box.read('manifest.json'))

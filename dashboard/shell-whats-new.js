@@ -19,6 +19,10 @@ const wnKept=move=>[30,250].map(x=>wnR('c',x,34,140,112,12)+wnBar(x+16,50,60,'s'
  +(move?wnGo(178,90,56):`${wnC('f',210,90,24)}<g class="l" transform="translate(198 78)"><path d="M3 12a9 9 0 0 1 15.4-6.4L21 8M21 3v5h-5M21 12a9 9 0 0 1-15.4 6.4L3 16M3 21v-5h5"/></g>`);
 const WN_ART={
  taskimport:()=>wnKept(true),
+ taskactions:()=>wnR('c',30,18,380,144,14)
+  +[0,1,2].map(i=>wnC('q',52,48+i*37,7)+wnBar(69,45+i*37,112,'s')+wnR('t',320,38+i*37,70,20,10)).join('')
+  +wnR('f',186,67,204,99,12)+wnBar(201,83,103,'s')+wnBar(201,103,166)+wnBar(201,116,125)
+  +wnR('m',201,135,66,17,8)+wnBar(218,141,32,'t'),
  // The desktop app: the dashboard in a window of its own, and the robot beside it with its small box open
  desktop:()=>wnR('c',24,20,254,140,12)
   +[0,1,2].map(i=>wnR(i?'c':'f',40,34+i*38,222,32,8)+wnBar(54,43+i*38,[150,120,170][i],'s')+wnBar(54,53+i*38,100)).join('')

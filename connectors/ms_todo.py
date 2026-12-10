@@ -500,7 +500,7 @@ def due_body(link):
     return None
 
 
-def moved_body(link, ask, fresh=None):
+def moved_body(link, ask, fresh=None, tidy=False):
     """What moves a copy for its to-do (task_sync.to_push), and its mark with what it wrote (task_sync.wrote): 'park'
     moves its due date to the day the to-do is back (To Do keeps the day only), keeps the to-do's own due date as a
     line on top of its notes, and gives it the category Waiting while it waits on others; 'back' puts its date back
@@ -521,7 +521,7 @@ def moved_body(link, ask, fresh=None):
     notes = (fresh or {}).get('body') if isinstance((fresh or {}).get('body'), dict) else None
     if notes is not None and str(notes.get('contentType') or 'text').lower() == 'text':
         text = str(notes.get('content') or '')
-        added = [task_sync.due_line(real, real_time)] if ask == 'park' and real and real != day else []
+        added = [task_sync.due_line(real, real_time)] if not tidy and ask == 'park' and real and real != day else []
         changed = task_sync.noted(text, added, task_sync.written(link)[2])
         if changed != text:
             body['body'] = {'content': changed, 'contentType': 'text'}
@@ -629,7 +629,8 @@ def write(source, store, state, lists):
     titles = titles[:max(0, PUSH_MAX - len(pushes))]
     # the Work list from before is renamed also with nothing to send
     sides = {link['side'] for link in news} | {side for _, side in moves} | ({'work'} if state.get('rename') else set())
-    if not sides and not pushes and not stale and not titles:
+    clean_notes = bool(dashboard_link(config)) and state.get('notes_v2') is not True
+    if not sides and not pushes and not stale and not titles and not clean_notes:
         return 0
     written, created_events = 0, []
     try:
@@ -717,7 +718,7 @@ def write(source, store, state, lists):
                     except source.helpers.SourceError as error:
                         if error.status != 404:
                             raise
-                body, shown, added = moved_body(link, ask, fresh)
+                body, shown, added = moved_body(link, ask, fresh, tidy=bool(dashboard_link(config)))
                 done = task_sync.wrote(mark, shown, added)  # what it shows now: read back, not the owner's move
             try:
                 source.call('todo.tasks.update', {'id': lid, 'task': remote}, body=body, write=True)
@@ -740,6 +741,35 @@ def write(source, store, state, lists):
                     raise
                 continue  # deleted or refused since the read: the next read says what it is
             written += 1
+        if clean_notes:
+            written += tidy(source, store, state, lists)
     finally:
         store.commit_page(mine, state, created_events, record_sync=False, empty_receipt=False)  # where copies go, kept
     return written
+
+
+def tidy(source, store, state, lists):
+    def update(link, meta):
+        before = task_sync.written(link)[2]
+        lid, remote = meta.get('project_id'), meta.get('remote_id')
+        if not before or not private(lists.get(lid)) or not identifier(remote):
+            return False
+        if ms_graph.left() is not None and ms_graph.left() < 5:
+            return None
+        params = {'id': lid, 'task': remote}
+        try:
+            item = source.call('todo.tasks.get', params)
+            notes = item.get('body') or {}
+            if str(notes.get('contentType') or 'text').lower() != 'text':
+                return False  # never serialize the owner's HTML back to the provider
+            old = str(notes.get('content') or '')
+            clean = task_sync.tidy_note(old, before)
+            if old == clean:
+                return False
+            source.call('todo.tasks.update', params, body={'body': {'content': clean, 'contentType': 'text'}}, write=True)
+            return True
+        except source.helpers.SourceError as error:
+            if not refused(error):
+                raise
+            return False
+    return task_sync.tidy_copies(store, SERVICE, source.account['id'], state, update)

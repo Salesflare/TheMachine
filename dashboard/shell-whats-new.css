@@ -1,7 +1,4 @@
 /*@lazy*/
-/* What's new (shell-whats-new.js): one small notice, centered on a phone too (never the whole screen, unlike the other
-   dialogs). Its picture fills the top edge to edge; its pictures and views lie on top of each other, so it keeps one
-   size from view to view. */
 #whats-new{--wn-pad:24px;width:min(440px,calc(100vw - 32px));padding:var(--wn-pad);outline:0}
 #whats-new .wn-arts,#whats-new .wn-views{display:grid}
 #whats-new .wn-art,#whats-new .wn-view{grid-area:1/1;min-width:0}

@@ -3,25 +3,27 @@ title: The Machine: Tasks
 area: connections
 summary: A browser extension that puts The Machine on your tasks in Todoist, Microsoft To Do and Google Tasks on the web.
 covers: tasks-extension
-code: extension/tasks/content.js, extension/tasks/background.js, machine/web/handler.py, machine/app/task_sync.py, task_sync.py
+code: extension/tasks/content.js, extension/tasks/popover.js, extension/tasks/background.js, machine/web/handler.py, machine/app/task_sync.py, task_sync.py
 keywords: chrome, edge, extension, todoist, microsoft to do, google tasks, button, hand over
 ---
 ## What it does
 
-In Todoist, Microsoft To Do and Google Tasks on the web, it adds a small button to your tasks:
+In Todoist, Microsoft To Do and Google Tasks on the web, the extension puts your Machine's status on the task row, next to its date, and in the open task's details:
 
-- **The Machine** on a task that is a to-do on your Machine. It opens that to-do, with its draft, what it found and **Do it**.
+- A status such as **Draft ready**, **Needs your answer** or **Waiting on them**. Select it to see the draft, result or question without leaving the list.
 - **Hand to The Machine** on one of your own tasks that isn't a to-do yet. Your Machine takes it in as a to-do and prepares it, like a task that comes due.
 
-Nothing is sent or done by itself. You still approve each step in your Machine.
+Read the draft, scrolling to the end if needed, to enable **Send**. Use **Do it** to start work when offered. **Edit** opens the to-do on your Machine, where you can answer questions, change drafts and review steps that need a bigger view.
 
-The task you have open also gets one at the bottom right. In Microsoft To Do, only that one does.
+Use **Snooze** to choose when it comes back, or **Not needed** to dismiss it, with **Undo**. Press Escape or click outside to close the popover.
+
+While connected, the status replaces the **Open in The Machine** line in the task's notes. Without the extension, the link still opens the to-do. Older copies are cleaned up as they sync. Your own notes stay.
 
 It works with the task apps you connected: [Todoist](todoist.md), [Microsoft To Do](ms-todo.md) or [Google Tasks](google-tasks.md). A task your Machine hasn't brought in yet gets no button. Try again a few minutes after you add it.
 
 ## What it reads
 
-Only the ids of the tasks on those pages, and the address of the task you have open. Never a task's title, notes or anything else on the page. It sends the ids only to your Machine, and keeps only which Machine it's connected to.
+The extension sends task IDs only to your Machine. It recognizes the link and old marker in displayed notes on the page to hide them locally. It does not send your notes or task titles from those sites, and keeps only its connection to your Machine.
 
 It is a separate extension from [Browser history](browser.md), and asks for no access to your history.
 

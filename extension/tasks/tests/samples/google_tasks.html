@@ -1,34 +1,53 @@
 <!DOCTYPE html>
-<!-- A saved-page stand-in for Google Tasks (tasks.google.com): a row carries data-task-id inside its role=listitem,
-     and an inner element (the date chip) the same id, as the live page's do. Made-up tasks. For extension/tasks/tests
-     and the store screenshots. -->
+<!-- A saved-page stand-in for Google Tasks (tasks.google.com), with the live page's row structure: the data-task-id
+     element right inside role=listitem; the title line .I85i7; the notes preview [jsname=NorrI]; the chip line
+     [jsname=o1L2mb] (hidden while empty) with the date chip in [jsname=sMyUPe] > [jsname=LM4p8e], both with the task's
+     id too. Made-up tasks. For extension/tasks/tests and the store screenshots. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <title>Tasks</title>
 <style>
-  body { margin: 0; font: 14px/1.4 "Google Sans", Roboto, system-ui, sans-serif; color: #1f1f1f; background: #f8fafd; display: flex; height: 100vh; }
-  nav { width: 250px; padding: 18px 12px; box-sizing: border-box; }
-  nav p { margin: 4px 0; padding: 8px 16px; border-radius: 18px; }
-  nav p.current { background: #c2e7ff; font-weight: 600; }
-  main { flex: 1; padding: 24px 40px; }
-  section { background: #fff; border-radius: 16px; max-width: 560px; padding: 18px 8px 10px; }
-  h2 { font-size: 18px; font-weight: 500; margin: 0 16px 10px; }
-  .row { display: flex; align-items: center; gap: 14px; padding: 10px 16px; }
-  .check { width: 18px; height: 18px; border: 2px solid #444746; border-radius: 50%; flex: none; }
-  .title { flex: 1; }
-  .title small { display: block; color: #444746; font-size: 12px; }
+  :root { --tasks-background: #fff; --tasks-outline-variant: #c4c7c5; --tasks-on-surface-variant: #444746; --tasks-on-surface: #1f1f1f; --hub-chip-hover-background: #f7f7f7; --page: #f8fafd; }
+  body { margin: 0; font: 16px/20px "Google Sans Text", "Google Sans", Roboto, Arial, sans-serif; color: var(--tasks-on-surface); background: var(--page); display: flex; height: 100vh; }
+  nav { width: 256px; padding: 16px 12px; box-sizing: border-box; font-size: 14px; }
+  nav p { margin: 2px 0; padding: 8px 16px; border-radius: 18px; }
+  nav p.current { background: #c2e7ff; font-weight: 500; }
+  main { flex: 1; min-width: 0; padding: 16px 24px; }
+  .KSMGS { background: var(--tasks-background); border-radius: 16px; max-width: 560px; padding: 14px 0 10px; }
+  h2 { font-size: 22px; line-height: 28px; font-weight: 400; margin: 0 24px 12px; }
+  .KYeDle { display: flex; gap: 8px; padding: 4px 24px 4px 16px; }
+  .check { width: 18px; height: 18px; margin: 5px; border: 2px solid var(--tasks-on-surface-variant); border-radius: 50%; box-sizing: border-box; flex: none; }
+  .NANCWd { display: flex; flex-direction: column; flex: 1; min-width: 0; margin: 2px 0; min-height: 28px; }
+  .I85i7 { display: flex; font-size: 14px; line-height: 20px; padding: 4px 0; }
+  .BuWuP { color: var(--tasks-on-surface-variant); font-size: 12px; line-height: 16px; white-space: pre-wrap; padding: 2px 0; }
+  .ZBiRBc { display: flex; flex-flow: wrap; margin: 1px 2px 3px -2px; }
+  .ZBiRBc:empty { display: none; }
+  .w2Xirf { margin-bottom: 4px; }
+  .dfgOyf { display: flex; flex: 1; }
+  .lq5Efd { display: flex; align-items: center; box-sizing: content-box; height: 16px; padding: 3px 10px; margin-right: 4px; border: 1px solid var(--tasks-outline-variant); border-radius: 15px; background: var(--tasks-background); color: var(--tasks-on-surface-variant); font-size: 12px; line-height: 16px; font-weight: 500; }
+  @media (max-width:650px) { nav {display:none} main {padding:12px} }
+  @media (prefers-color-scheme:dark) {
+    :root { --tasks-background: #1f1f1f; --tasks-outline-variant: #444746; --tasks-on-surface-variant: #c4c7c5; --tasks-on-surface: #e3e3e3; --hub-chip-hover-background: #2a2a2a; --page: #131314; }
+    nav p.current { background: #004a77; }
+  }
 </style>
 </head>
 <body>
-<nav><p class="current">All tasks</p><p>Starred</p><p style="margin-top:16px;color:#444746">Lists</p><p>My Tasks</p><p>Errands</p></nav>
+<nav><p class="current">All tasks</p><p>Starred</p><p style="margin-top:16px">Lists</p><p>My Tasks</p><p>Errands</p></nav>
 <main>
-  <section data-task-list-id="~list01">
+  <div class="KSMGS" data-task-list-id="~list01">
     <h2>My Tasks</h2>
-    <div role="listitem"><div class="row" data-task-id="1aBcD2eFgH3iJkLm"><span class="check"></span><div class="title">Renew the car insurance<small data-task-id="1aBcD2eFgH3iJkLm">Tomorrow</small></div></div></div>
-    <div role="listitem"><div class="row" data-task-id="1aBcD2eFgH3iJkLn"><span class="check"></span><div class="title">Send the signed lease to the landlord<small data-task-id="1aBcD2eFgH3iJkLn">Fri, Dec 11</small></div></div></div>
-    <div role="listitem"><div class="row" data-task-id="1aBcD2eFgH3iJkLo"><span class="check"></span><div class="title">Pick up the dry cleaning</div></div></div>
-  </section>
+    <div role="listitem"><div class="KYeDle" data-task-id="1aBcD2eFgH3iJkLm"><span class="check"></span><div class="NANCWd"><div class="I85i7" jsname="qxu9vd">Renew the car insurance</div><div class="BuWuP" jsname="NorrI" data-task-notes>Open in The Machine: https://machine.example.test/#card=c0ffee0000000001
+tm:34028cdf-cf31-4ba5-8278-fdb9aa860510
+Policy renews annually.</div><div class="ZBiRBc" jsname="o1L2mb"><div class="w2Xirf" jsname="sMyUPe" data-task-id="1aBcD2eFgH3iJkLm"><div class="dfgOyf" jsname="LM4p8e" data-task-id="1aBcD2eFgH3iJkLm"><span class="lq5Efd">Tomorrow</span></div></div></div></div></div></div>
+    <div role="listitem"><div class="KYeDle" data-task-id="1aBcD2eFgH3iJkLn"><span class="check"></span><div class="NANCWd"><div class="I85i7" jsname="qxu9vd">Send the signed lease</div><div class="ZBiRBc" jsname="o1L2mb"><div class="w2Xirf" jsname="sMyUPe" data-task-id="1aBcD2eFgH3iJkLn"><div class="dfgOyf" jsname="LM4p8e" data-task-id="1aBcD2eFgH3iJkLn"><span class="lq5Efd">Fri, Dec 11</span></div></div></div></div></div></div>
+    <div role="listitem"><div class="KYeDle" data-task-id="1aBcD2eFgH3iJkLo"><span class="check"></span><div class="NANCWd"><div class="I85i7" jsname="qxu9vd">Pick up the dry cleaning</div><div class="ZBiRBc" jsname="o1L2mb"></div></div></div></div>
+  </div>
 </main>
+<script>
+  // The page's own row click opens the task: the extension's button must not set it off
+  document.querySelector('.KSMGS').addEventListener('click', () => { window.rowClicks = (window.rowClicks || 0) + 1; });
+</script>
 </body>
 </html>

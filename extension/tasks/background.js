@@ -2,8 +2,8 @@
 //  - keeps nothing but the pairing: the Machine's address and its key (chrome.storage.local, out of content scripts' reach)
 //  - pairing: the person types their Machine's address in the extension's settings while signed in to it in this
 //    browser; the Machine gives its key to an extension's request over that sign-in (POST api/tasks/extension, op pair)
-//  - a task app's page (content.js) asks which of its task ids the Machine knows (look), hands one over (hand) or opens
-//    a to-do (open). Only task ids leave the page, only to the paired Machine, with the person's sign-in and the key.
+//  - a task app's page (content.js) looks up task ids, reads a linked to-do and acts on its current revision, hands one
+//    over or opens it. Only task ids and the extension's action arguments go to the paired Machine.
 //    Which app a request is about comes from the sending tab's address, never from the page.
 //  - no web page can talk to it (no externally_connectable)
 /* global importScripts, Address, TaskPages */
@@ -64,25 +64,26 @@ async function disconnect() {
 }
 
 // What the Machine says about these task ids of one app: {tasks: {id: {card} | {hand: true}}}, {error} or {state}
-async function tasks(service, op, ids) {
+async function tasks(service, op, ids, extra) {
   const link = await pairing();
   if (!link) return {state: 'unpaired'};
-  const got = await ask(link.machine, {op, service, ids}, link.key);
+  const got = await ask(link.machine, {op, service, ids, ...extra}, link.key);
   if (signedOut(got)) {
     badge(true);
     return {state: 'signed_out'};
   }
   if (got.status === 401) return {state: 'unpaired'};  // the Machine's key changed: pair again in the settings
   if (got.status === 409) return {error: String(got.data.error || '').slice(0, 200)};
+  if (got.status === 200 && !['look', 'hand'].includes(op)) return got.data;
   if (got.status !== 200 || !got.data.tasks || typeof got.data.tasks !== 'object') return {state: got.status ? 'machine' : 'offline'};
   badge(false);
   const out = {};
   for (const id of ids) {
     const item = Object.prototype.hasOwnProperty.call(got.data.tasks, id) ? got.data.tasks[id] : null;
-    if (item && CARD.test(item.card || '')) out[id] = {card: item.card};
+    if (item && CARD.test(item.card || '')) out[id] = {card: item.card, ...(typeof item.label === 'string' && {label: item.label})};
     else if (item && item.hand === true && op === 'look') out[id] = {hand: true};
   }
-  return {tasks: out};
+  return {tasks: out, ...(got.data.strings && {strings: got.data.strings})};
 }
 
 async function open(card, tab) {
@@ -102,11 +103,14 @@ async function handle(message, sender) {
     return {};
   }
   const service = own && sender.tab && TaskPages.serviceOf(sender.url);
-  if (!service) return {};
+  if (!service || sender.frameId > 0) return {};
   if (message.op === 'open') return open(message.card, sender.tab);
-  const ids = Array.isArray(message.ids) ? message.ids.map(TaskPages.taskId).filter(Boolean).slice(0, message.op === 'hand' ? 1 : 100) : [];
-  if (!ids.length || !['look', 'hand'].includes(message.op)) return {};
-  return tasks(service, message.op, ids);
+  const {op, card, revision, shown, rev, nonce, choice, option} = message;
+  const ids = Array.isArray(message.ids) ? message.ids.map(TaskPages.taskId).filter(Boolean).slice(0, op === 'look' ? 100 : 1) : [];
+  if (!ids.length) return {};
+  if (['look', 'hand'].includes(op)) return tasks(service, op, ids, message.v === 2 ? {v: 2} : {});
+  if (!['detail', 'shown', 'confirm', 'decide'].includes(op) || !CARD.test(card || '')) return {};
+  return tasks(service, op, ids, {card, revision, shown, rev, nonce, choice, option});
 }
 
 chrome.runtime.onMessage.addListener((message, sender, reply) => {

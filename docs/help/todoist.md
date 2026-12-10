@@ -35,7 +35,7 @@ Your open to-dos show up in Todoist too, snoozed and waiting ones included, with
 
 On Todoist's free plan, when there's no room for another project, they go to your Inbox, and so do they once you share that project. Each one has one **Open in The Machine** link in its description. A copy made without that link gets the label **machine** instead.
 
-When you snooze a to-do, its copy stays open and moves to the day it comes back. When it waits on others, its copy moves to when it's time to check in. The to-do's own due date stays as the task's deadline (Todoist Pro and Business, unless it has one of yours) or a "Due" line in its description. Back in **For you**, only what your Machine added goes.
+When you snooze a to-do, its copy stays open and moves to the day it comes back. When it waits on others, its copy moves to when it's time to check in. The original deadline stays in The Machine and in Todoist's deadline field on Pro and Business, unless you already set a deadline there.
 
 In each project your Machine adds three sections, in the same order as your to-dos in The Machine: **Needs you** on top, then **Waiting**, then **Later** (snoozed), each with the date it comes back. They're made once and never deleted, and your own sections stay as they are. Drag a copy elsewhere and it stays there until its to-do moves to another section.
 

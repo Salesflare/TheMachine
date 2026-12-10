@@ -286,10 +286,14 @@ class TalkApp:
         if not action or shown != {'to': [str(x) for x in action.get('to') or []], 'subject': str(action.get('subject') or ''),
                                    'body': str(action.get('body') or action.get('message') or '')}:
             return {'ok': False}
+        self.record_draft_seen(sid, action)
+        return {'ok': True}
+
+    def record_draft_seen(self, sid, action, signal='draft_on_screen'):
+        revision = action['revision']
         with self.store.connect() as db:
             # under which revision of the to-do it was presented, apart from when that was made (the proposal log)
-            talk_live.saw(db, sid, revision, talk_live.digest(action), int(time.time() * 1000), proposals.presented(db, sid, revision))
-        return {'ok': True}
+            talk_live.saw(db, sid, revision, talk_live.digest(action), int(time.time() * 1000), proposals.presented(db, sid, revision), signal)
 
     def talk_seen(self, talk_id, sid, revision, action):
         """Whether the owner has seen this exact draft on screen or heard it read out in this conversation."""

@@ -839,10 +839,10 @@ def showings(db, sid):
     return db.execute('SELECT revision,seen_at,proposal_revision,signal_kind,last_at,times FROM draft_seen WHERE suggestion_id=? ORDER BY seen_at', (sid,)).fetchall()
 
 
-def seen(db, sid, revision, digest_):
-    """Whether the dashboard showed this exact draft (this revision, this text) in full."""
-    return bool(db.execute("SELECT 1 FROM draft_seen WHERE suggestion_id=? AND revision=? AND digest=? AND signal_kind='draft_on_screen'",
-                           (sid, revision, digest_)).fetchone())
+def seen(db, sid, revision, digest_, signal='draft_on_screen'):
+    """Whether this exact draft (this revision, this text) was shown in full on the named surface."""
+    return bool(db.execute('SELECT 1 FROM draft_seen WHERE suggestion_id=? AND revision=? AND digest=? AND signal_kind=?',
+                           (sid, revision, digest_, signal)).fetchone())
 
 
 def digest(action):
