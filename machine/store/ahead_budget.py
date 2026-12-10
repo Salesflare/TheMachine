@@ -46,8 +46,8 @@ def included_room(budget, drafts, pending, idle_days, now_s):
     one a day, one every so many days (idle_days: since the last draft ahead started). budget: GET
     /api/included-ai/budget's answer (App.included_budget); drafts: those it covers; pending: those started since, whose
     cost it may not have yet, kept aside from what is left. None (unknown), a month that has reset since, or a cap of 0
-    (the control plane lets no call through): none."""
-    if not budget or now_s >= budget['resets_at']:
+    (the control plane lets no call through): none. Nor once the account counts the month as used up (`used_up`)."""
+    if not budget or now_s >= budget['resets_at'] or budget.get('used_up'):
         return 0
     per_draft = budget['drafts_used'] / drafts if drafts >= MEASURED and budget['drafts_used'] > 0 else DRAFT_USD
     left = budget['cap'] - budget['used'] - pending * per_draft

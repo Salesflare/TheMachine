@@ -22,15 +22,15 @@ from timeutil import now
 
 LOG = logging.getLogger('personal-assistant')
 USAGE_FRESH = 30  # seconds: a usage reading this young still counts before the first look's next batch (fresh_usage)
-# US dollars: Included AI's proxy refuses a turn once the month's cost plus that turn's worst case passes the cap, so a
-# month with less than this left carries no review: about the worst case of one turn on its main model (the control
-# plane's included_ai.worst_case at its largest request and answer). A refusal then is the month's end, not a hiccup.
-INCLUDED_LEFT_FLOOR = 0.5
 
 
 def month_used_up(budget, now_s):
-    """Included AI's month (included_budget's answer) has no room for a turn left until its reset."""
-    return bool(budget and budget['cap'] > 0 and budget['used'] + INCLUDED_LEFT_FLOOR >= budget['cap'] and budget['resets_at'] > now_s)
+    """Included AI's month (included_budget's answer) is used up until its reset, as its account says (`used_up`: the
+    cost reached the cap, or its proxy refused a call for the cap, which it does once the cost plus a call's worst case
+    passes it, a few cents short). An account that doesn't say: the cost at the cap."""
+    if not budget or budget['resets_at'] <= now_s:
+        return False
+    return budget['used_up'] if isinstance(budget.get('used_up'), bool) else budget['used'] >= budget['cap'] > 0
 
 
 class ModelPacingApp:
@@ -55,8 +55,8 @@ class ModelPacingApp:
         until = model_budget.limit_until(receipt.get('retry_at'), model_budget.for_model(getattr(self, 'model_usage', None), model))
         # Included AI's month used up: it waits for the month's reset its account names (included_budget). Its proxy's
         # message names a reset weeks out, past what limit_until believes, so the wait rolled on 30 minutes at a time.
-        # Its last few cents count as used up (month_used_up): the proxy refuses a review well before the cap itself
-        budget = models_included(self.config) and hasattr(self, 'included_budget') and self.included_budget()
+        # The account's word on it (month_used_up), read again now: the refusal just marked it there
+        budget = models_included(self.config) and hasattr(self, 'included_budget') and self.included_budget(fresh=True)
         month = month_used_up(budget, time.time())
         if month:
             until = int(budget['resets_at'])

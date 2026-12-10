@@ -134,33 +134,38 @@ class ReviewPause(unittest.TestCase):
         def budget(used):
             self.app.included_budget_seen = (time.monotonic(), {'used': used, 'drafts_used': 1.0, 'cap': 10.0, 'resets_at': float(month), 'at': a.now()})
             return self.app.included_budget_seen[1]
-        self.app.included_budget = lambda: budget(10.01)
+        self.app.included_budget = lambda fresh=False: budget(10.01)  # an account that doesn't say used_up: the cost at the cap
         self.assertEqual(self.app.note_usage_limit({'status': 'error', 'error': 'usage_limited'}), month)
         self.step('limit', month)
         self.assertEqual((self.app.model_pause()['until'], self.app.model_pause()['name']), (month, 'Included AI'))
         budget(2.0)  # the cap raised: work goes on
         self.step(None)
         for left in (4.2, None):  # not used up, or the account not reachable: the usual wait
-            self.app.included_budget = lambda: left and budget(left)
+            self.app.included_budget = lambda fresh=False: left and budget(left)
             self.assertLess(self.app.note_usage_limit({'status': 'error', 'error': 'usage_limited'}), NOW + DAY)
             self.app.usage_limit = None
 
-    def test_included_ais_last_cents_count_as_the_months_end(self):
-        """The proxy refuses a turn once the month's cost plus that turn's worst case passes the cap: a month with a few
-        cents left refused every review, which waited 30 minutes and failed again all day. A refusal then waits for the
-        month's reset too, and the cents left don't end that wait; with room for a turn left, the usual wait."""
+    def test_the_accounts_used_up_month_is_the_months_end_a_few_cents_short_of_the_cap(self):
+        """The proxy refuses a turn once the month's cost plus that turn's worst case passes the cap: a month a few cents
+        short of it refused every review, which waited 30 minutes and failed again all day. The account says the month
+        is used up from that refusal on (`used_up`), read again at the refusal: the wait is the month's reset, and the
+        cents left don't end it. Room again on the account (a raised cap) does; a month it doesn't call used up, the usual wait."""
         self.signed_in('included/gpt-6-luna')
-        month = NOW + 23 * DAY
-        def budget(used):
-            self.app.included_budget_seen = (time.monotonic(), {'used': used, 'drafts_used': 1.0, 'cap': 10.0, 'resets_at': float(month), 'at': a.now()})
+        month, asked = NOW + 23 * DAY, []
+        def budget(used_up):
+            self.app.included_budget_seen = (time.monotonic(), {'used': 9.96, 'drafts_used': 1.0, 'cap': 10.0, 'resets_at': float(month),
+                                                                'at': a.now(), 'used_up': used_up})
             return self.app.included_budget_seen[1]
-        self.app.included_budget = lambda: budget(9.96)
+        budget(False)  # as last read, before the refusal
+        self.app.included_budget = lambda fresh=False: asked.append(fresh) or budget(True)
         with patch.object(type(self.app), 'check_limited', lambda app: True):  # OpenClaw's words: "rate-limited"
             self.assertEqual(self.app.note_usage_limit({'status': 'error', 'error': 'rate_limited'}), month)
+        self.assertEqual(asked, [True])
         self.step('limit', month)
         self.step('limit', month)
-        self.app.usage_limit = None
-        self.app.included_budget = lambda: budget(9.4)
+        budget(False)  # the cap raised: work goes on
+        self.step(None)
+        self.app.included_budget = lambda fresh=False: budget(False)
         self.assertLess(self.app.note_usage_limit({'status': 'error', 'error': 'usage_limited'}), NOW + DAY)
 
     def test_a_full_window(self):

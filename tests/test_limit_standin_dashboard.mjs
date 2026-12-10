@@ -71,7 +71,7 @@ try{
   // Not offered, used up, on Included AI already, or self-hosted: the limit as today
   const today=/^ChatGPT 5-hour limit reached\. Resets at 5:30 PM\. Nothing is lost/;
   ai=null;r=await show(limit);assert.match(r.text,today);assert.ok(!r.button);
-  ai=view({used:10});r=await show(limit);assert.match(r.text,today);
+  ai=view({used:9.96,used_up:true});r=await show(limit);assert.match(r.text,today);
   ai=view({source:'included',want:'included'});r=await show(limit);assert.match(r.text,today);
   ai=view();r=await show(limit,false);assert.match(r.text,today);assert.ok(!r.button);
   r=await show({window:'5h',until:soon,name:'ChatGPT'});assert.match(r.text,today);  // no offer from the Machine: none

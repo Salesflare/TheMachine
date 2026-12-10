@@ -6,7 +6,7 @@ var sti={v:null,at:0};
 async function standinDraw(b,p){if(p.standin&&Date.now()-sti.at>6e4){sti.at=Date.now();try{const r=await fetch('/_machine/ai',{credentials:'same-origin',redirect:'manual'});sti.v=r.ok?await r.json():null}catch{sti.v=null}}
  const a=sti.v,n=p.name||'AI',w=pauseWhen(p.until);let s;
  if(p.included)s=[make('span',{},w?t('Using Included AI until your {} limit resets {}.',n,/^\d/.test(w)?t('at {}',w):w):t('Using Included AI until your {} limit resets.',n))];
- else if(a?.offered&&a.source!=='included'&&!(a.cap&&a.used>=a.cap))s=a.standin?[make('span',{},t('Setting up Included AI…'))]:[make('span',{},t('Your {} limit is reached. Continue on Included AI until it resets?',n)),
+ else if(a?.offered&&a.source!=='included'&&!a.used_up)s=a.standin?[make('span',{},t('Setting up Included AI…'))]:[make('span',{},t('Your {} limit is reached. Continue on Included AI until it resets?',n)),
   make('button',{type:'button',class:'head-link','data-standin':p.until||''},t('Use Included AI'))];
  else{if(b.dataset.sti){b.dataset.sti=b.dataset.shown='';renderLimitBanner()}return}const k=b.dataset.shown+JSON.stringify(s.map(x=>x.outerHTML));if(b.dataset.sti!==k){b.dataset.sti=k;b.replaceChildren(...s)}}
 document.addEventListener('click',async e=>{const x=e.target.closest('[data-standin]');if(!x)return;x.disabled=true;
