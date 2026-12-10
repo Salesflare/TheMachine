@@ -7,7 +7,7 @@ async function ibLinkItem(d,menu,id,o){
  if(tab.hidden||!v.hidden)return;
  try{row=await ibFind(id)}catch{return}
  if(!row||!menu.isConnected||!d.open||tab.hidden||!v.hidden)return;
- const h='#conversations/'+id,a=make('a',{href:backURL(h),role:'menuitem',class:'ib-link'},tab.querySelector('svg').cloneNode(true),t('Open in Inbox'));
+ const h='#conversations/'+id,a=make('a',{href:backURL(h),role:'menuitem'},tab.querySelector('svg').cloneNode(true),t('Open in Inbox'));
  a.addEventListener('click',e=>{
   e.preventDefault();if(tab.hidden||!v.hidden)return;
   const from=location.hash||(d.todo?'#card='+d.todo.id:'#'+$('main>section:not([hidden])').id);

@@ -40,6 +40,8 @@ function replyChat(d,s){const h=$('#send-title'),name=h.textContent,label=$('#se
  replyHead(h,s,name,name,ciKind(s));
  const had=document.activeElement===$('#send-body');label.before(pill);pill.append(...[$('#send-draft'),label].filter(Boolean));if(had)$('#send-body').focus();
  d.addEventListener('close',()=>{h.textContent=name;pill.replaceWith(label)},{once:true})}
+const replyDial=path=>html`<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="${path}"/></svg>`;
+function replyMenuButton(label,art){const b=make('button',{type:'button',role:'menuitem'});setHTML(b,art);b.append(label);return b}
 // ⋮ at a window's top right with its items, and Back to the to-do in one opened from a to-do (todoBack,
 // events-todo-open.js); pick: the item chosen. Gone as the window closes. Returns show(open).
 function kebab(d,items,pick,event){const more=make('button',{type:'button',class:'reply-kebab','aria-haspopup':'menu','aria-label':t('More options'),title:t('More options')}),
@@ -48,7 +50,7 @@ function kebab(d,items,pick,event){const more=make('button',{type:'button',class
  const upd=()=>{for(const i of items)if(i.showIf)i.hidden=!i.showIf();more.hidden=items.every(i=>i.hidden)};
  // under ⋮, right edges in line: measured from where it lands at 0 0, so whatever box it's placed in
  const show=v=>{upd();more.ariaExpanded=!(menu.hidden=!v||more.hidden);if(menu.hidden)return;
-  const r=more.getBoundingClientRect(),m=menu.style;m.right=m.top=0;const z=menu.getBoundingClientRect();m.right=z.right-r.right+'px';m.top=r.bottom+6-z.top+'px';menu.querySelector(':not([hidden])').focus()};
+  const r=more.getBoundingClientRect(),m=menu.style;m.right=m.top=0;const z=menu.getBoundingClientRect();m.right=z.right-r.right+'px';m.top=Math.round(r.bottom+6)-z.top+'px';menu.querySelector(':not([hidden])').focus()};
  // one ⋮ a window: a ⋮ still there (its close event not come yet) goes first
  d.kebabOff?.();const off=d.kebabOff=()=>{ac.abort();more.remove();menu.remove()};
  d.addEventListener('input',upd,o);menu.append(...items,...self.todoBack?.(d)||[]);d.querySelector('.snooze-heading>button:last-child').before(more);d.append(menu);more.onclick=()=>show(menu.hidden);
@@ -60,9 +62,5 @@ function kebab(d,items,pick,event){const more=make('button',{type:'button',class
  if(event)lazyRun('iblink',()=>ibLinkItem(d,menu,event,o));
  return show}
 // Open in: the link's words with its app's mark (its via- class), as the link itself shows it
-const openItem=a=>{if(!a)return;const i=make('a',{role:'menuitem',href:a.href,target:'_blank',rel:'noreferrer'},make('span',{class:'via-ico'}),a.textContent.trim()),v=[...a.classList].find(c=>c.startsWith('via-'));if(v)i.firstChild.classList.add(v);else i.firstChild.remove();return i}
-// the viewer's ⋮: Conversation info (of message ev, events-reply-info.js), Open in, the newest link in it (another
-// message opened in it: its own)
-function viewMore(ev){const d=$('#email-dialog'),a=openItem([...$('#email-content').querySelectorAll('.email-open a,a.convo-source')].at(-1)),
-  i=make('button',{type:'button',role:'menuitem'},t('Conversation info'));
- if(d.open)kebab(d,a?[i,a]:[i],b=>b===i&&lazyRun('replyinfo',()=>convInfo({event:ev},d)),ev)}
+const openItem=a=>a&&make('a',{role:'menuitem',href:a.href,target:'_blank',rel:'noreferrer'},
+ make('span',{class:'via-ico '+([...a.classList].find(c=>c.startsWith('via-'))||'via-link'),'aria-hidden':'true'}),a.textContent.trim());

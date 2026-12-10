@@ -14,7 +14,8 @@ const {chromium}=await import('./browser.mjs');
 // conversation went on after them. The same message opened from a Graph person's timeline and from Search opens that
 // same window, there with nothing marked. Back to the to-do closes it with the to-do in view. Answers come from the real
 // handlers (tests/test_todo_open.py dump_todo_open, made-up messages); a stand-in server, so nothing is ever sent.
-// TODO_OPEN_SHOTS=dir saves screenshots; TODO_OPEN_PAGE=<other dashboard.html> only takes them (a before set).
+// TODO_OPEN_SHOTS=dir saves screenshots; INBOX_JUMP_SHOTS=dir takes the menus before and after opening in Inbox.
+// TODO_OPEN_PAGE=<other dashboard.html> takes a before set.
 const root=new URL('../',import.meta.url);
 const py=`import sys,tempfile
 sys.path[:0]=['.','tests']
@@ -131,20 +132,21 @@ try{
   for(const k of menuShots?['slack']:['slack','email']){
    const id=data.main[k],row=data.inbox[id];
    assert.notEqual(row.id,id,'the Inbox lists a newer message than the source');
-   await open(k);
-   await win.locator('.reply-kebab').click();
+  await open(k);
+  await win.locator('.reply-kebab').click();
+   const snapMenu=async where=>{if(menuShots){
+    await quiet(page);
+    assert.ok(await page.evaluate(async()=>{await document.fonts.ready;return [...document.images].filter(x=>x.checkVisibility()).every(x=>x.complete&&x.naturalWidth)}),'visible images loaded');
+    const path=`${menuShots}/${other?'before':'after'}-${where}-${width}x${height}-${scheme}`;
+    await page.screenshot({path:path+'.png'});await menu.screenshot({path:path+'-crop.png'});
+   }};
    if(!other){
     await link.waitFor();
     assert.equal(await menu.getByRole('menuitem').first().innerText(),'Open in Inbox');
     assert.equal(await link.locator('svg').innerHTML(),await page.locator('#tab-inbox svg').innerHTML());
    }
-   if(menuShots){
-    await quiet(page);
-    assert.ok(await page.evaluate(async()=>{await document.fonts.ready;return [...document.images].filter(x=>x.checkVisibility()).every(x=>x.complete&&x.naturalWidth)}),'visible images loaded');
-    const path=`${menuShots}/${other?'before':'after'}-menu-${width}x${height}-${scheme}`;
-    await page.screenshot({path:path+'.png'});await menu.screenshot({path:path+'-crop.png'});
-   }
-   if(other)continue;
+   await snapMenu('menu');
+   if(other&&!await link.count())continue;
    await link.click();
    await page.locator('#conversations').waitFor({state:'visible'});
    const selected=page.locator(`#ib-list [data-ib-thread="${row.thread}"] .ib-row[aria-current]`);
@@ -156,7 +158,7 @@ try{
    if(width>=900)assert.ok(await win.evaluate(d=>d.parentElement.id==='ib-pane'&&!d.matches(':modal')),'open on the right');
    else assert.ok(await win.evaluate(d=>d.matches(':modal')&&Math.abs(d.offsetWidth-innerWidth)<1&&Math.abs(d.offsetHeight-innerHeight)<1),'open full screen');
    await win.locator('.reply-kebab').click();
-   assert.equal(await link.count(),0,'no jump from the Inbox itself');await page.keyboard.press('Escape');
+   assert.equal(await link.count(),0,'no jump from the Inbox itself');await snapMenu('inbox-menu');await page.keyboard.press('Escape');
    await page.goBack();
    await win.waitFor({state:'hidden'});await page.locator('#conversations').waitFor({state:'hidden'});
    await page.waitForFunction(id=>{const r=document.getElementById('task-'+id)?.getBoundingClientRect();return r&&r.bottom>0&&r.top<innerHeight},data.todos[k]);

@@ -88,7 +88,7 @@ Press **Forward** under an email's thread to send it to someone else. It goes as
 
 Press the sparkle (**Draft it for me**) for a draft you can change. Nothing goes out until you press send. The **⋮** menu at the top right has **Conversation info**, **Open in** the app (WhatsApp, Gmail and the like) and **Send later**; a message you can't answer has **Conversation info** and **Open in** there too.
 
-Outside the Inbox, the **⋮** menu also offers **Open in Inbox** if the conversation is in your Inbox. It opens the same message there. Your browser's Back button returns to the page the conversation came from.
+In the Inbox and in a conversation window, **Conversation info** is marked with a circled i. Outside the Inbox, the **⋮** menu also offers **Open in Inbox** if the conversation is in your Inbox. It opens the same message there. Your browser's Back button returns to the page the conversation came from.
 
 After you press send, the conversation stays open and your message shows at the bottom right away, with "Sending…" until it goes out. If it doesn't go, it says **Not sent**: press **Retry** to send it again. It stays in the conversation when you open it later, before the app itself syncs it.
 
