@@ -86,7 +86,7 @@ Someone you add stays, also with no messages yet. Their first message joins them
 
 Your edits stay, also when their details are looked up again, and through **Merge** and **Undo**. Empty a field to use the looked-up value again. An empty name brings back the one from their messages.
 
-To change their picture, click it: **Upload a picture**, pick one found for them, or **Remove picture**. It stays on your Machine.
+To change their picture, click it: **Upload a picture**, pick one found for them, or **Remove picture**. Before it's saved, crop it: drag to move it in the circle, and zoom with the slider, your mouse wheel or a pinch, out until the whole picture fits. Big phone photos are made small for you and come out the right way up. **Save** shows the new picture everywhere at once. It stays on your Machine.
 
 ## Merge two people
 

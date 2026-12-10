@@ -37,6 +37,10 @@ ENTRIES = [
      'text': 'See your to-do’s status in Todoist, Microsoft To Do and Google Tasks. Open it to read a result, '
              'review a draft or snooze without leaving your list.',
      'art': 'taskactions'},
+    {'id': 'crop-pictures', 'date': '2026-12-10', 'weight': 2, 'title': 'Crop pictures',
+     'text': 'A picture you upload for a person or organization now opens to crop: drag and zoom it, or fit a wide logo whole. '
+             'It shows everywhere at once.',
+     'art': 'profile'},
     {'id': 'browse-in-your-chrome', 'date': '2026-12-09', 'weight': 3, 'title': 'Your Machine browses in your Chrome',
      'text': 'With The Machine for Chrome, your Machine can do a task on a site where you are signed in, in its own tabs. '
              'Stop ends it at once.',

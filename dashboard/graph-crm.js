@@ -210,23 +210,31 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-field-edit
 document.addEventListener('keydown',e=>{const w=e.target.closest?.('.field-inline');if(!w||e.isComposing)return;
  if(e.key==='Enter'&&e.target.matches('input')){e.preventDefault();fieldEditSave(w,e.target.value)}else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();people(graphNode,true)}},true);
 document.addEventListener('change',e=>{const w=e.target.closest?.('.field-inline');if(w&&e.target.matches('select'))fieldEditSave(w,e.target.value)});
-// The picture: upload one (made small here, before it leaves the browser), pick one found for them, or remove it.
-const picSmall=src=>new Promise((ok,no)=>{const im=new Image();im.onload=()=>{const k=Math.min(1,256/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.naturalWidth*k));c.height=Math.max(1,Math.round(im.naturalHeight*k));
- const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);let q=.85,u=c.toDataURL('image/jpeg',q);while(u.length>60000&&q>.3)u=c.toDataURL('image/jpeg',q-=.15);ok(u)};im.onerror=()=>no(new Error('That isn’t a picture this browser can read.'));im.src=src});
-async function picOpen(node){const org=String(node).startsWith('org:'),now=$('#people-view .graph-detail>.name-row .pic-edit'),pic=nodeHTML(...now?.childNodes||[]);crm={mode:'picture',node,org};  /* the page's own avatar as markup: innerHTML is a string, which html`` shows as text */
+// The picture: upload one or pick one found for them, cropped (and made small) here before it leaves the browser
+// (graph-crop.js), or remove it.
+async function picCrop(src){const c=crm,f=$('#crm-form'),kept=[...f.childNodes];crmSay('');for(const i of f.querySelectorAll('input[type=file]'))i.value='';
+ try{await lazyPart('crop');if(crm===c)await cropOpen(src,c.org,data=>picSave({data},'Saved.'),()=>f.replaceChildren(...kept))}catch(x){if(crm===c)crmSay(x.message)}}
+// A saved picture shows at once wherever they are on screen (their page, list rows, a to-do's chips, and by its old
+// picture Inbox rows and chats), before the toast: their page loads again after it, which takes seconds while the
+// Graph builds, and the lists wait for the next build.
+function picShow(node,link,was){const q=CSS.escape(node),pics=new Set([...document.querySelectorAll(`[data-pic-edit="${q}"],[data-node="${q}"],a[href="${CSS.escape(graphHash(node))}"]`)].map(e=>e.querySelector('.person-pic,.org-pic')));
+ if(was)for(const i of document.querySelectorAll(`:is(.person-pic,.org-pic)>img[src="${CSS.escape(was)}"]`))pics.add(i.parentElement);
+ for(const p of pics){if(!p)continue;const i=p.querySelector('img');if(!link){i?.remove();continue}p.classList.toggle('logo-own',p.matches('.org-pic'));
+  const n=p.matches('.big')?44:26,img=i||p.appendChild(make('img',{alt:'',width:n,height:n}));img.fetchPriority='high';img.src=link}}  /* not after the page's slow refresh */
+async function picOpen(node){const org=String(node).startsWith('org:'),now=$('#people-view .graph-detail>.name-row .pic-edit'),pic=nodeHTML(...now?.childNodes||[]);crm={mode:'picture',node,org,was:now?.querySelector('img')?.getAttribute('src')};  /* the page's own avatar as markup: innerHTML is a string, which html`` shows as text */
  setHTML($('#crm-form'),html`${crmHead('Picture')}<div class="pic-now">${pic}</div><div class="pic-pick"><label class="crm-file"><input name="pic" type="file" accept="image/png,image/jpeg,image/webp,image/gif"><span class="crm-file-name">Upload a picture</span></label></div><fieldset class="pic-found" hidden><legend>Found for ${org?'it':'them'}</legend><div class="pic-grid" data-pic-found></div></fieldset><p class="ed-note warn" data-crm-error role="alert" hidden></p><div class="ed-actions">${now?.querySelector('img')?html`<button type="button" class="ghost danger" data-pic-remove>Remove picture</button>`:''}<span class="grow"></span><button type="button" class="ghost" data-crm-close>Close</button></div>`);
  crmShow();
  try{const r=await graphPost('graph_pictures_found',{node_id:node});if(crm?.node!==node||!r.found?.length)return;const box=$('#crm-form [data-pic-found]');
   setHTML(box,html`${r.found.map((u,i)=>html`<button type="button" class="pic-option" data-pic-found-i="${i}" aria-label="Use this picture"><img src="${u}" alt="" width="56" height="56"></button>`)}`);crm.found=r.found;box.parentElement.hidden=false}catch{}}
 async function picSave(args,done){const c=crm;if(!c)return;crmSay('');$('#crm-form').querySelectorAll('button,input').forEach(x=>x.disabled=true);
- try{await graphPost('graph_picture',{node_id:c.node,...args});$('#crm-dialog').close();toast(done);pagerDrop('graph');await people(graphNode,true)}
+ try{const r=await graphPost('graph_picture',{node_id:c.node,...args});$('#crm-dialog').close();if(r.picture!=null)picShow(c.node,r.picture,c.was);toast(done);pagerDrop('graph');pagerDrop('inbox');await people(graphNode,true)}
  catch(x){errCaught(x);crmSay(x.message);$('#crm-form').querySelectorAll('button,input').forEach(x=>x.disabled=false)}}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-pic-edit]');if(!b)return;e.preventDefault();picOpen(b.dataset.picEdit)});
 $('#crm-form').addEventListener('click',async e=>{const c=crm;if(c?.mode!=='picture')return;
  if(e.target.closest('[data-pic-remove]')){e.preventDefault();return picSave({remove:true},'Removed.')}
- const o=e.target.closest('[data-pic-found-i]');if(o){e.preventDefault();try{picSave({data:await picSmall(c.found[+o.dataset.picFoundI])},'Saved.')}catch(x){errCaught(x);crmSay(x.message)}}});
+ const o=e.target.closest('[data-pic-found-i]');if(o){e.preventDefault();picCrop(c.found[+o.dataset.picFoundI])}});
 $('#crm-form').addEventListener('change',e=>{const c=crm;if(c?.mode!=='picture'||e.target.name!=='pic')return;const file=e.target.files?.[0];if(!file)return;
- if(file.size>15*1024*1024)return crmSay('That picture is too big: up to 15 MB.');const r=new FileReader();r.onload=async()=>{try{picSave({data:await picSmall(r.result)},'Saved.')}catch(x){errCaught(x);crmSay(x.message)}};r.readAsDataURL(file)});
+ if(file.size>15*1024*1024)return crmSay('That picture is too big: up to 15 MB.');picCrop(file)});
 async function crmFieldsSave(c){for(const f of c.fields){const now=String($('#crm-form').elements['f'+f.id]?.value??'').trim();if(now===String(f.value??''))continue;
   await graphPost('graph_field_set',{node_id:c.node,field_id:f.id,value:now})}
  $('#crm-dialog').close();toast('Saved.');graphFieldsStale=false;await people(graphNode,true)}
