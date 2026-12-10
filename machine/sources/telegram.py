@@ -98,10 +98,11 @@ class Telegram:
             answer['data'] = (data, kind)
         return answer
 
-    def group(self, chat_id):
+    def group(self, chat_id, keep_out=None):
         """A small group's photo and members, asked through the mirror (telegram_store.ask_group): {'photo': (bytes,
         type) or None, 'members': [{'id', 'name', 'username'}]}, {} when it is no group the mirror reads, or {'pending':
-        True} while the mirror hasn't answered. SourceError when the mirror can't answer."""
+        True} while the mirror hasn't answered. keep_out: forgotten_people.keep_out, the people the answer leaves out.
+        SourceError when the mirror can't answer."""
         if not re.fullmatch(r'-[0-9]{1,20}', str(chat_id)):
             raise SourceError('telegram_invalid_chat')
         self.profile()
@@ -112,7 +113,7 @@ class Telegram:
             if seal is None:
                 raise SourceError('telegram_source_unavailable')
             with contextlib.closing(telegram_store.connect(store)) as db:
-                answer = telegram_store.ask_group(db, seal, str(chat_id))
+                answer = telegram_store.ask_group(db, seal, str(chat_id), keep_out)
         except (sqlite3.Error, OSError, ValueError, message_seal.SealError):
             raise SourceError('telegram_source_unavailable') from None
         if 'photo' in answer:

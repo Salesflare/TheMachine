@@ -190,6 +190,20 @@ def _has_table(db, name):
     return bool(db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (name,)).fetchone())
 
 
+def group_asks_gone(config):
+    """A restore (backup.apply_journal): every Telegram mirror's group asks go, answered or waiting, since a snapshot's
+    answer may name someone deleted after it and nothing here tells whom. The app asks again with today's list."""
+    for account in (config or {}).get('accounts') or ():
+        store = account.get('store') if isinstance(account, dict) and account.get('service') == 'telegram' else None
+        if not store or not (Path(store).expanduser() / telegram_store.DB_NAME).is_file():
+            continue
+        try:
+            with contextlib.closing(telegram_store.connect(Path(store).expanduser())) as db:
+                telegram_store.group_asks_gone(db)
+        except (sqlite3.Error, OSError) as error:
+            LOG.warning('A restore could not reach the Telegram store of %s: %s', account.get('id'), type(error).__name__)
+
+
 def retry_chats(store, config):
     """The service's round (workers.py): the chat stores a Delete permanently could not open (locked, say) drop the
     people deleted permanently now; one still closed waits for the next round. A deletion while it waits on a store

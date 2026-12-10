@@ -691,6 +691,8 @@ def apply_journal(store, config_path, found, workspace=None, message_key=None):
         deleted = set(found.get('events') or ())
         events = [(r[0], r[1]) for r in db.execute('SELECT account_id,source_id FROM events WHERE deleted=0')
                   if salt and _digest(salt, r[0], r[1]) in deleted] if deleted and _has(db, 'events') else []
+    if found.get('people'):
+        graph_actions.group_asks_gone(config)  # nor a Telegram mirror's group answer from the snapshot
     for node_id in people:
         with contextlib.suppress(ValueError):  # gone already with someone deleted before it
             graph_actions.delete_person_everywhere(store, config, node_id, workspace)

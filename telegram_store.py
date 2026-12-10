@@ -20,6 +20,7 @@ import sqlite3
 from pathlib import Path
 
 import chat_forgotten
+import forgotten_people
 import message_seal
 import timeutil
 
@@ -46,7 +47,7 @@ CREATE TABLE IF NOT EXISTS outbox(id TEXT PRIMARY KEY, op TEXT NOT NULL, chat_id
 CREATE TABLE IF NOT EXISTS photo_asks(user_id TEXT PRIMARY KEY, asked_at TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'queued',
   photo_id TEXT, type TEXT, data BLOB, done_at TEXT);
 CREATE TABLE IF NOT EXISTS group_asks(chat_id TEXT PRIMARY KEY, asked_at TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'queued',
-  photo BLOB, members BLOB, done_at TEXT);
+  photo BLOB, members BLOB, done_at TEXT, keep_out BLOB);
 '''
 # Profile photos: the small one (160 px) only, at most this big, like every other photo the Machine keeps
 # (enrichment.PHOTO_BYTES). The mirror answers at most PHOTOS_PER_DAY asks a day.
@@ -212,17 +213,21 @@ def answer_photo(db, seal, user_id, status, photo_id=None, data=None):
     return status
 
 
-def ask_group(db, seal, chat_id):
+def ask_group(db, seal, chat_id, keep_out=None):
     """The app's ask for a group's photo and members (chat_groups.refresh_telegram), on a writable connection, like
     ask_photo: the mirror's answer once it has one, taken out of the store, else the ask is left for the mirror.
     {'photo': bytes or None, 'members': [{'id', 'name', 'username'}]} for a group it reads, {} for one it doesn't,
-    {'pending': True} while it waits."""
+    {'pending': True} while it waits. keep_out: the people deleted permanently as forgotten_people.keep_out gives
+    them, sealed with the ask and renewed on each ask while it waits, so the answer never names them."""
+    out = seal.seal(json.dumps(keep_out)) if keep_out else None
     row = db.execute('SELECT * FROM group_asks WHERE chat_id=?', (str(chat_id),)).fetchone()
     if row is None:
-        db.execute('INSERT INTO group_asks(chat_id, asked_at) VALUES (?, ?)', (str(chat_id), now()))
+        db.execute('INSERT INTO group_asks(chat_id, asked_at, keep_out) VALUES (?, ?, ?)', (str(chat_id), now(), out))
         db.commit()
         return {'pending': True}
     if row['status'] == 'queued':
+        db.execute("UPDATE group_asks SET keep_out=? WHERE chat_id=? AND status='queued'", (out, str(chat_id)))
+        db.commit()
         return {'pending': True}
     db.execute('DELETE FROM group_asks WHERE chat_id=?', (str(chat_id),))
     db.commit()
@@ -235,13 +240,36 @@ def ask_group(db, seal, chat_id):
 
 def answer_group(db, seal, chat_id, status, photo=None, members=None):
     """The mirror's answer to one group ask: 'done' with its photo (at most PHOTO_BYTES, else none) and its members,
-    both sealed here, or 'none' for a group it doesn't read. Returns the answer kept."""
+    both sealed here, or 'none' for a group it doesn't read. Anyone deleted permanently is left out as it is written,
+    by the ask's keep_out hashes alone. Returns the answer kept."""
     keep = photo if status == 'done' and photo and len(photo) <= PHOTO_BYTES else None
+    if members is not None:
+        members = _without_forgotten(db, seal, chat_id, members)
     listed = seal.seal(json.dumps(members)) if status == 'done' and members is not None else None
     db.execute('UPDATE group_asks SET status=?, photo=?, members=?, done_at=? WHERE chat_id=?',
                (status, seal.seal_bytes(keep) if keep else None, listed, now(), str(chat_id)))
     db.commit()
     return status
+
+
+def _without_forgotten(db, seal, chat_id, members):
+    """members without anyone on the ask's keep_out list; None (no list kept) when that list can't be read."""
+    row = db.execute('SELECT keep_out FROM group_asks WHERE chat_id=?', (str(chat_id),)).fetchone()
+    if not row or row['keep_out'] is None:
+        return members
+    try:
+        found = json.loads(seal.open(bytes(row['keep_out'])))
+        key, digests = found['salt'], set(found['digests'])
+    except Exception:  # noqa: BLE001 - a list it can't read keeps no members at all
+        return None
+    return [m for m in members if not (isinstance(m, dict) and forgotten_people.digest(key, 'tg:' + str(m.get('id'))) in digests)]
+
+
+def group_asks_gone(db):
+    """Every group ask, answered or waiting: after a deletion or a restore, the app asks again with the list as it is
+    now. Commits."""
+    db.execute('DELETE FROM group_asks')
+    db.commit()
 
 
 def old_answers_gone(db, before):
@@ -273,10 +301,9 @@ def forget_people(db, user_ids):
     their photo; and they stay out (chat_forgotten.py). A group's answered member lists go whoever is deleted: they
     are sealed here and may name someone who never wrote, and the app asks again the next day. Returns how many
     messages went."""
-    db.execute("DELETE FROM group_asks WHERE status!='queued'")
+    group_asks_gone(db)
     ids = sorted({str(i) for i in user_ids if str(i).isdigit()})
     if not ids:
-        db.commit()
         return 0
     marks = ','.join('?' * len(ids))
     gone = db.execute(f'DELETE FROM messages WHERE chat_id IN ({marks}) OR sender_id IN ({marks})', ids + ids).rowcount

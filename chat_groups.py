@@ -242,10 +242,11 @@ def refresh_telegram(store, config, account, source, now):
     from sources import SourceError  # noqa: PLC0415
     with store.connect() as db:
         groups, owner = due(db, account['id'], 'telegram', now), owner_check(config, db)
+        keep_out = forgotten_people.keep_out(db)  # the mirror leaves them out as it writes its answer
     answered = 0
     for chat in groups:
         try:
-            answer = source.group(chat)
+            answer = source.group(chat, keep_out)
         except SourceError:
             break  # the mirror can't answer now: the next pass asks again
         if answer.get('pending'):
