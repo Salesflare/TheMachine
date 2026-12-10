@@ -19,7 +19,7 @@ translated: a66fc66804b48b27
 - Rapports d’erreur, sauf si vous les désactivez : en cas de problème, le type d’erreur et l’endroit où elle se produit dans le code sont signalés. Jamais vos messages, vos noms ou vos adresses. Voir [Rapports d’erreur](error-reports.md).
 - Statistiques d’utilisation sur une Machine hébergée : un décompte quotidien de vos actions, comme les tâches ouvertes ou les e-mails envoyés, jamais leur contenu, ainsi que le temps de chargement de votre tableau de bord (temps de chargement uniquement, sur téléphone ou ordinateur, dans l’application ou le navigateur).
 - Emportez vos données ou supprimez-les : exportez tout depuis **Paramètres** › **Général**, ou supprimez votre Machine et ses sauvegardes en appuyant sur un seul bouton. Voir [Résilier ou supprimer](cancel-and-delete.md).
-- Nos accès sont consignés : chaque fois que notre équipe consulte le rapport de votre Machine hébergée ou ses journaux. Les propriétaires et les administrateurs de Fleet peuvent le voir dans **Activité**. Voir [Fleet](fleet.md).
+- Nos accès sont consignés : chaque fois que notre équipe consulte le rapport de votre Machine hébergée ou ses journaux. Les propriétaires et les administrateurs de Fleet peuvent le voir dans **Activité**. Voir [Fleets](fleet.md).
 
 ## Sauvegardes
 

@@ -74,7 +74,7 @@ Si no hay conexión, la grabación se queda en el móvil y se envía cuando vuel
 
 ## Reloj Wear OS
 
-La app de Android incluye una app complementaria para Wear OS 4 y versiones posteriores, sin necesidad de iniciar sesión por separado. Desde la muñeca puedes usar [Hablar en vivo](talk-live.md#on-your-watch), además de una complicación, un mosaico y una lista de tus tareas (**Hablar**, **Marcar como hecho** y **Posponer**), y grabar notas de reuniones. Consulta [App para relojes Wear OS](wear-os.md).
+La app de Android incluye una app complementaria para Wear OS 4 y versiones posteriores, sin necesidad de iniciar sesión por separado. Desde la muñeca puedes usar [Hablar en directo](talk-live.md#on-your-watch), además de una complicación, un mosaico y una lista de tus tareas (**Hablar**, **Marcar como hecho** y **Posponer**), y grabar notas de reuniones. Consulta [App de Wear OS para el reloj](wear-os.md).
 
 ## Compartir con The Machine
 

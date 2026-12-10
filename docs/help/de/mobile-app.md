@@ -74,7 +74,7 @@ Ohne Verbindung bleibt die Aufnahme auf dem Handy und wird gesendet, sobald du w
 
 ## Wear OS-Uhr
 
-Die Android-App enthält eine Begleit-App für Wear OS 4 und höher. Eine separate Anmeldung ist nicht nötig. Sie bietet [Live sprechen](talk-live.md#on-your-watch) direkt vom Handgelenk aus, eine Komplikation, eine Kachel und eine Liste deiner Aufgaben (**Talk**, **Als erledigt markieren** und **Zurückstellen**) sowie die Aufnahme von Besprechungsnotizen. Siehe [Wear OS-App](wear-os.md).
+Die Android-App enthält eine Begleit-App für Wear OS 4 und höher. Eine separate Anmeldung ist nicht nötig. Sie bietet [Live sprechen](talk-live.md#on-your-watch) direkt vom Handgelenk aus, eine Komplikation, eine Kachel und eine Liste deiner Aufgaben (**Talk**, **Als erledigt markieren** und **Zurückstellen**) sowie die Aufnahme von Besprechungsnotizen. Siehe [Wear OS-App für deine Uhr](wear-os.md).
 
 ## Mit The Machine teilen
 

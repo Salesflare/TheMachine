@@ -74,7 +74,7 @@ Sem conexão, a gravação fica no celular e é enviada quando você voltar a fi
 
 ## Relógio Wear OS
 
-O app para Android inclui um app complementar para Wear OS 4 ou mais recente, sem precisar entrar separadamente. Ele oferece [Converse ao vivo](talk-live.md#on-your-watch) pelo pulso, um indicador, um bloco e uma lista das suas tarefas (**Conversar**, **Marcar como feito** e **Adiar**), além da gravação de notas de reunião. Saiba mais em [App da The Machine para Wear OS](wear-os.md).
+O app para Android inclui um app complementar para Wear OS 4 ou mais recente, sem precisar entrar separadamente. Ele oferece [Converse ao vivo](talk-live.md#on-your-watch) pelo pulso, um indicador, um bloco e uma lista das suas tarefas (**Conversar**, **Marcar como feito** e **Adiar**), além da gravação de notas de reunião. Saiba mais em [Aplicativo para relógios Wear OS](wear-os.md).
 
 ## Compartilhe com a The Machine
 
