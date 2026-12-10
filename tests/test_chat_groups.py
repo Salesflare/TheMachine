@@ -11,9 +11,11 @@ import os
 import re
 import shutil
 import sqlite3
+import tarfile
 import tempfile
 import types
 import unittest
+import zipfile
 from pathlib import Path
 from unittest.mock import patch
 
@@ -509,6 +511,39 @@ class DeletePermanently(unittest.TestCase):
                     self.assertEqual(copy.execute('SELECT count(*) FROM group_asks').fetchone()[0], 0)
         with contextlib.closing(ts.connect(self.data / 'tg2')) as tg:  # the live store keeps its answer for the app
             self.assertEqual(tg.execute("SELECT count(*) FROM group_asks WHERE status='done'").fetchone()[0], 1)
+
+    def test_a_mirror_store_in_the_workspace_goes_through_the_scrub_too(self):
+        # the second Telegram keeps its store in the workspace, where the planner otherwise copies files byte for byte
+        store = self.space / 'mirror'
+        store.mkdir()
+        self.config['accounts'][1] = {**self.other, 'store': str(store)}
+        self.config_path.write_text(json.dumps(self.config))
+        seal = ts.sealer(store)
+        with contextlib.closing(ts.connect(store)) as tg:
+            ts.ask_group(tg, seal, '-1005550001')
+            ts.answer_group(tg, seal, '-1005550001', 'done', members=[{'id': '71', 'name': 'Ivy North', 'username': 'ivynorth'}])
+            sealed = bytes(tg.execute('SELECT members FROM group_asks').fetchone()[0])
+        archive, _ = moving.export(self.config_path, self.tmp / 'out', passphrase='a synthetic passphrase for tests', keys=True,
+                                   workspace=self.space, openclaw_home=self.claw, source='local')
+        opened = self.tmp / 'opened'
+        opened.mkdir()
+        plain = moving._decrypt(archive, opened, 'a synthetic passphrase for tests')
+        if zipfile.is_zipfile(plain):
+            with zipfile.ZipFile(plain) as box:
+                members = {name: box.read(name) for name in box.namelist()}
+        else:
+            with tarfile.open(plain) as box:
+                members = {m.name: box.extractfile(m).read() for m in box.getmembers() if m.isfile()}
+        self.assertTrue([name for name in members if name.endswith('mirror/' + ts.DB_NAME)])  # the store still moves
+        self.assertEqual([name for name, data in members.items() if sealed in data], [])
+        place = self.tmp / 'backup'
+        backup.stage(self.config_path, place, ts_now(), workspace=self.space, openclaw_home=self.claw)
+        copies = [p for p in (place / 'copies').rglob('*') if p.is_file()]
+        self.assertTrue([p for p in copies if p.name == ts.DB_NAME and p.parent.name == 'mirror'])
+        self.assertEqual([p for p in copies if sealed in p.read_bytes()], [])
+        kinds = {path.resolve(): kind for kind, path, _ in moving.plan(self.config_path, self.space, self.claw)}
+        self.assertEqual(kinds[(store / ts.DB_NAME).resolve()], 'store-db')
+        self.assertFalse([path for path in kinds if path.name.startswith(ts.DB_NAME + '-')])  # no -wal or -shm byte for byte
 
     def test_an_export_after_the_deletion_carries_no_trace_of_them_in_any_member_list(self):
         graph_actions.delete_person_everywhere(self.store, self.config, self.ivy, workspace=self.space)

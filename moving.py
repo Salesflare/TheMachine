@@ -215,9 +215,26 @@ def _key_ending(name):
     return bool(ends) and ends[-1] in ('.env', *SECRET_SUFFIXES)
 
 
+def _mirror_stores(items, config):
+    """The one place a Telegram mirror's database is told apart, wherever a root found it (its `store` may sit in the
+    workspace): by its configured store or its name, an ordinary file becomes 'store-db', copied through SQLite and
+    scrubbed like every database (telegram_store.without_group_asks), never byte for byte; its -wal, -shm and -journal
+    stay out (the SQLite copy holds what they had)."""
+    stores = {(Path(a['store']).expanduser() / telegram_store.DB_NAME).resolve() for a in config.get('accounts') or ()
+              if isinstance(a, dict) and a.get('service') == 'telegram' and a.get('store')}
+    found = {path.resolve() for _, path, _ in items if path.resolve() in stores or path.name == telegram_store.DB_NAME}
+    out = []
+    for kind, path, name in items:
+        if any(path.name == base.name + end and path.parent.resolve() == base.parent for base in found for end in ('-wal', '-shm', '-journal')):
+            continue
+        out.append(('store-db' if kind == 'file' and path.resolve() in found else kind, path, name))
+    return out
+
+
 def plan(config_path, workspace=None, openclaw_home=None, left_out=None, home=None):
-    """What an export holds: [(kind, source path, name in the archive)]. kind is db, file, secret or openclaw-db (an
-    OpenClaw database, its sign-in tables emptied without keys). left_out, when given, collects the bytes of what was
+    """What an export holds: [(kind, source path, name in the archive)]. kind is db, file, secret, store-db (a Telegram
+    mirror's database outside the data folder, _mirror_stores) or openclaw-db (an OpenClaw database, its sign-in tables
+    emptied without keys). left_out, when given, collects the bytes of what was
     skipped as rebuildable (see _files)."""
     config_path = Path(config_path).expanduser()
     config = json.loads(config_path.read_text())
@@ -267,6 +284,7 @@ def plan(config_path, workspace=None, openclaw_home=None, left_out=None, home=No
         if kind == 'file' and _secretish(path, Path(entry)):  # a skill's .env, a token in a saved fix: a key too
             kind, entry = 'secret', f'secrets/{entry}'
         items.append((kind, path, entry))
+    items = _mirror_stores(items, config)
     # A configured credential can be reached through more than one root. Prefer the workspace's
     # restorable location, but never downgrade a known secret to an ordinary file.
     # Your own Caddy's key stays on this Machine, whichever root would carry it
@@ -519,7 +537,7 @@ def export(config_path, out_dir, passphrase=None, workspace=None, openclaw_home=
             with tarfile.open(fileobj=proc.stdin, mode='w|gz') as archive:
                 _add_bytes(archive, 'README.txt', readme(manifest).encode())
                 for kind, path, entry in items:
-                    database = kind in ('db', 'openclaw-db') or (kind == 'secret' and is_db(path))
+                    database = kind in ('db', 'openclaw-db', 'store-db') or (kind == 'secret' and is_db(path))
                     if not database and message_seal.is_sealed_file(path):  # an email attachment kept sealed (mail_attachments.py)
                         data = _open_file(path, config)
                         _add_bytes(archive, entry, data)
@@ -536,8 +554,8 @@ def export(config_path, out_dir, passphrase=None, workspace=None, openclaw_home=
                         else:
                             with closing(sqlite3.connect(path, timeout=30)) as source_db, closing(sqlite3.connect(copy)) as target:
                                 source_db.backup(target)  # a consistent copy while the service keeps writing
+                            telegram_store.without_group_asks(copy)  # a passing cache, wherever the store sits
                         if kind == 'db':  # a key's database (signal-keys/) goes as it is
-                            telegram_store.without_group_asks(copy)
                             _open_messages(copy, path)
                             _without_browsing(copy, config)
                             tables.update(_tables(copy, str(Path(entry).relative_to('data'))))

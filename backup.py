@@ -949,7 +949,7 @@ def stage(config_path, place, now, workspace=None, openclaw_home=None, home=None
         (place / name).mkdir(mode=0o700, parents=True, exist_ok=True)
     entries = []
     for kind, path, entry in moving.plan(config_path, workspace, openclaw_home, home=home):
-        if kind == 'db' or (kind == 'secret' and moving.is_db(path)):  # a key's database too (signal-keys/)
+        if kind in ('db', 'store-db') or (kind == 'secret' and moving.is_db(path)):  # a key's database too (signal-keys/)
             with contextlib.closing(sqlite3.connect(f'file:{path}?mode=ro', uri=True, timeout=30)) as source, \
                     contextlib.closing(sqlite3.connect(place / 'copies' / 'db.tmp')) as target:
                 source.backup(target)  # sealed values stay sealed: no key needed, none in the snapshot
