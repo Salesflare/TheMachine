@@ -300,13 +300,31 @@ class Groups(unittest.TestCase):
         with self.store.connect() as db:
             self.assertEqual(chat_groups.due(db, 'wa', 'whatsapp', TOMORROW), [GROUP])
 
-    def test_with_members_merges_the_list_after_the_writers_by_name(self):
+    def test_with_members_puts_the_list_after_the_writers_and_never_joins_two_by_name(self):
         views = [{'event_id': None, 'from': 'Zoe Park'}, {'event_id': None, 'from': 'You'}, {'event_id': None, 'from': 'Abe Lund'}]
         with self.store.connect() as db:
-            got = message_view.with_members(db, {}, views, [{'name': 'Zoe Park'}, {'name': 'Cleo Diaz'}, {'name': 'Ben Ortiz'},
-                                                            {'name': '', 'node': 'p:mira'}])
-        self.assertEqual([p['name'] for p in got['people']], ['Abe Lund', 'Zoe Park', 'Ben Ortiz', 'Cleo Diaz', 'Mira Stone'])
+            got = message_view.with_members(db, {}, views, [{'name': 'Zoe Park', 'identifier': 'wa:32470000021'}, {'name': 'Cleo Diaz'},
+                                                            {'name': 'Ben Ortiz'}, {'name': '', 'node': 'p:mira'}])
+        # a writer without an id at the source and a listed Zoe Park may be two people: both stay
+        self.assertEqual([p['name'] for p in got['people']], ['Abe Lund', 'Zoe Park', 'Ben Ortiz', 'Cleo Diaz', 'Mira Stone', 'Zoe Park'])
 
+    def test_two_members_sharing_a_name_stay_two_people(self):
+        # two Sam Lees in one group: the one who wrote (by their number), and another the Graph knows, who never wrote
+        self.store.commit_page('wa', {}, [event('wa', 'g9', 'whatsapp.message', '2026-12-08T09:09:00+00:00', 'Booth crew', 'On my way',
+                                                message_id='G9', sender_display='Sam Lee', **{'from': 'Sam Lee'},
+                                                sender_id='32470000011@s.whatsapp.net', chat_id=GROUP, chat_name='Booth crew')])
+        with self.store.connect() as db:
+            self.ids = {r['source_id']: r['id'] for r in db.execute('SELECT id,source_id FROM events')}
+            db.execute("INSERT INTO graph_nodes(id,kind,name,strength,signals,info) VALUES('p:sam2','person','Sam Lee',1,1,?)",
+                       (json.dumps({'role': 'Driver', 'identifiers': ['wa:32470000012']}),))
+            chat_groups.save(db, 'wa', GROUP, NOW, members=[{'name': 'Sam Lee', 'identifier': 'wa:32470000011'},
+                                                            {'name': 'Sam Lee', 'identifier': 'wa:32470000012'},
+                                                            {'name': 'Mira Stone', 'identifier': 'wa:32470000002'}])
+        people = self.info('g9')['people']
+        sams = [(p.get('id'), p.get('role')) for p in people if p['name'] == 'Sam Lee']
+        self.assertEqual(sams, [(None, None), ('p:sam2', 'Driver')])  # the writer first, unlinked; the other with their own page
+        self.assertEqual([p['name'] for p in people].count('Mira Stone'), 1)  # a writer and her listed number: one person
+        self.assertEqual(next(p for p in people if p['name'] == 'Mira Stone').get('id'), 'p:mira')
 
 @unittest.skipUnless(shutil.which('openssl'), 'openssl not installed')
 class DeletePermanently(unittest.TestCase):
