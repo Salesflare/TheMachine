@@ -289,6 +289,12 @@ try{
   for(const tap of ['#send-title .reply-av','#send-title .reply-name','#send-title .reply-sub',headSpace,async()=>{await win.locator('#send-title .reply-head').focus();await page.keyboard.press('Enter')}]){
    const ci=await info('chat',CHAT_INFO,tap);
    if(tap==='#send-title .reply-av'){await visit(ci.locator('.ci-top'),'p:cleo',()=>shown(wa));await still('back on the chat');continue}
+   // The Inbox opening the same conversation again (a late Back, the split redrawn) leaves the window and its info as
+   // they are: it once closed and reopened the window, and the info with it, after the tap (a CI run, 30 s on a shut
+   // info).
+   if(tap==='#send-title .reply-name'){await page.evaluate(()=>dispatchEvent(new PopStateEvent('popstate',{state:null})));
+    await page.evaluate(()=>new Promise(r=>setTimeout(()=>requestAnimationFrame(()=>requestAnimationFrame(r)),50)));
+    assert.deepEqual(await page.evaluate(()=>[document.querySelector('#conv-info').open,document.querySelector('#send-dialog').open]),[true,true],'the info stays open')}
    await page.keyboard.press('Escape');await page.waitForFunction(()=>!document.querySelector('#conv-info').open);await shown(wa)}
   // ⋮ keeps its menu (no info), Conversation info first in it and in line with the others; it opens the info too
   await menuLine('an Inbox chat');await shot('page-chat-menu');assert.ok(!await page.evaluate(()=>document.querySelector('#conv-info').open),'⋮ opens its menu only');
