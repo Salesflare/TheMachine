@@ -61,6 +61,16 @@ class Agent(unittest.TestCase):
             self.assertIn('the agent needs 3 to 12 conversation starters', found)
             self.assertTrue(any('https://' in p for p in found))
 
+    def test_a_brand_name_we_dont_own_in_the_description_fails_the_checks(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            for name in m365_package.FILES:
+                (folder / name).write_bytes((PACKAGE / name).read_bytes())
+            app = json.loads((PACKAGE / 'manifest.json').read_text(encoding='utf-8'))
+            app['description']['full'] += ' Works with Slack too.'
+            (folder / 'manifest.json').write_text(json.dumps(app), encoding='utf-8')
+            self.assertIn("brand name not ours in the app description: 'Slack'", m365_package.problems(folder))
+
 
 if __name__ == '__main__':
     unittest.main()
