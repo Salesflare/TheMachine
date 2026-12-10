@@ -123,18 +123,16 @@ fleetOn('click',async e=>{const p=e.target.closest('[data-fleet-pick]');if(p){co
  const n=e.target.closest('[data-fleet-note-send]');if(!n)return;const box=n.closest('.fleet-note-editor'),id=n.dataset.fleetNoteSend;
  const note=[box?.querySelector('.reason[aria-pressed="true"]')?.dataset.fleetPick,(box?.querySelector('textarea')?.value||'').trim()].filter(Boolean).join(': ').slice(0,160);n.disabled=true;
  try{const r=await fleetPost('fleet_decide',{id,choice:n.dataset.choiceF,...(note?{note}:{})});fleetNoting.delete(id);toast((r.status==='answered'?'Accepted.':'Declined.')+(note?' They see your note.':''));await fleetView();await refresh()}catch(err){errCaught(err);n.disabled=false;toast(err.message,true)}});
-fleetOn('click',async e=>{const b=e.target.closest('[data-share-ok],[data-share-stop]');if(!b)return;
- if(b.dataset.shareStop&&!confirm('Stop sharing it? Every teammate\'s Machine loses access to it.'))return;b.disabled=true;
+fleetOn('click',async e=>{const b=e.target.closest('[data-share-ok]');if(!b)return;b.disabled=true;
  const member=b.dataset.kind==='member',card=member?b.closest('article'):null,label=b.textContent;if(member)b.textContent='Sharing…';
- try{if(b.dataset.shareStop){await fleetPost('fleet_share_stop',{fleet:b.dataset.fleet,service:b.dataset.shareStop});toast('Stopped sharing.')}
-  else{const r=await fleetPost('fleet_share_ok',{id:b.dataset.shareOk,choice:b.dataset.choice});if(card)card.hidden=true;toast(r.done?(b.dataset.kind==='optout'?'Approved. Their Work stops going to the team.':'Done. Their Machine gets it next.'):'Okay.')}
+ try{const r=await fleetPost('fleet_share_ok',{id:b.dataset.shareOk,choice:b.dataset.choice});if(card)card.hidden=true;toast(r.done?(b.dataset.kind==='optout'?'Approved. Their Work stops going to the team.':'Done. Their Machine gets it next.'):'Okay.');
   await fleetView();if(member)graphSendingWatch()}catch(err){errCaught(err);b.disabled=false;if(member)b.textContent=label;toast(err.message,true)}});
 fleetOn('click',async e=>{const b=e.target.closest('[data-fleet-decide]');if(!b)return;
  if(b.dataset.choiceF==='decline'&&FLEET_REQ.includes(fleetData?.waiting?.find(x=>x.id===b.dataset.fleetDecide)?.kind)){fleetNoting.set(b.dataset.fleetDecide,'decline');fleetRedraw();return}
  b.disabled=true;
  try{const r=await fleetPost('fleet_decide',{id:b.dataset.fleetDecide,choice:b.dataset.choiceF}),c=r.calendar;toast(c?t('Answered. Added to {}.',c.name):r.status==='answered'?'Answered.':'Declined.');if(c){$('#toast').append(' ',make('button',{type:'button','data-plan-undo':c.id},t('Undo')));clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').classList.remove('show'),15000)}await fleetView();await refresh()}catch(err){errCaught(err);b.disabled=false;toast(err.message,true)}});
 // Undo after I'm in: the event leaves the calendar, the yes stays (family.py)
-document.addEventListener('click',async e=>{const b=e.target.closest('[data-plan-undo]');if(!b)return;b.disabled=true;
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-plan-undo],[data-share-ro]');if(!b)return;if(b.dataset.shareRo)return lazyRun('fleetshare',()=>fleetShare(b));b.disabled=true;
  try{await fleetPost('family_plan_undo',{id:b.dataset.planUndo});toast(t('Removed from your calendar.'));refresh()}catch(err){errCaught(err);b.disabled=false;toast(err.message,true)}});
 $('#suggestions').addEventListener('click',async e=>{const c=e.target.closest('[data-handoff-cancel]');if(c){handingOff.delete(c.dataset.handoffCancel);render();return}
  const drop=e.target.closest('[data-handoff-drop]'),dd=drop&&handingOff.get(drop.closest('form').dataset.card);

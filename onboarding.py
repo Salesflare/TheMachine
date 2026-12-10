@@ -2296,9 +2296,11 @@ def enable_replies(config_path, account_id, token):
     plugin = a.load_connector('intercom')
     if plugin.received(account):
         raise SetupError('A connection shared through your Fleet can only read', 'sign in with Intercom yourself to reply')
+    account['intercom_oauth'] = True
     try:
         admin, name = plugin.reply_profile(config, account, token, a.CONNECTOR_HELPERS)
     except a.SourceError as error:
+        save(config_path, config)  # the OAuth token can still reply in Intercom, even if the reply check did not finish
         raise SetupError('Intercom replies are not on', 'sign in with Intercom again, in the same workspace', code=error)
     name_ = f'{account_id}-reply'
     if name_ == account.get('credential'):

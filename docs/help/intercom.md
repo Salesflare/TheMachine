@@ -34,11 +34,21 @@ Your own Intercom and one shared with you for the same workspace don't both read
 
 Signing in to another workspace adds a second Intercom account.
 
-Connected before December 2026? Intercom may not let The Machine read contacts yet, so a conversation your team started shows Unknown sender. If so, a to-do says so and asks you to **Reconnect** once, also when you share the connection with your team. After that, the conversations it already brought in get their customer's name too, a few at a time.
+Connected before December 2026? Intercom may not let The Machine read contacts yet, so a conversation your team started shows Unknown sender. If so, a to-do asks you to **Reconnect** once. After that, the conversations it already brought in get their customer's name too, a few at a time.
 
 Still there after you reconnect? Then you can't approve apps in that workspace: ask an Intercom admin who can install apps to sign in instead.
 
 Intercom always counts as work, for the company its workspace names.
+
+## Share with your Work Fleet
+
+In **Fleet**, open your Work Fleet, go to **Shared connections**, and choose **Share Intercom**. Pick who gets access and sign in once more in the same workspace. Approve **The Machine (Read Only)**. Teammates get a separate sign-in that can only read. Your own connection still replies. If read-only sign-in isn't available yet, sharing waits.
+
+Already sharing your own sign-in? In **Connections**, open Intercom and choose **Switch to read-only**. Teammates can keep reading while you sign in. Their Machines replace the old copy the next time they sync. To revoke any old copy outside The Machine, uninstall **The Machine** in Intercom and reconnect your own connection to restore replies.
+
+When someone leaves or you stop sharing, their Machine deletes its shared copy. To revoke a read-only sign-in in Intercom, go to **Settings**, **Apps**, **Installed apps**, and uninstall **The Machine (Read Only)**. Your own replies still work. If you're still sharing, sign in again so teammates can keep reading.
+
+If you shared a token you pasted in the CLI, replace it with a token from a dedicated read-only app when someone leaves. Revoke the old token in Intercom.
 
 ## Remove it
 

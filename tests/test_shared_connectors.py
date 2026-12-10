@@ -15,6 +15,7 @@ from pathlib import Path
 import fleet
 import fleet_trust as ft
 import network_crypto as nc
+from shared_connectors import INTERCOM_READ
 from kept_connections import kept_connections
 import machine.main as machine_main
 import machine.sources.connectors as machine_sources_connectors
@@ -22,6 +23,7 @@ import machine.sources.connectors as machine_sources_connectors
 FLEET = 'fl_' + '2' * 16
 TOKEN = 'fixture-intercom-token'
 NEW_TOKEN = 'fixture-replacement-token'
+READ_TOKEN = 'fixture-read-only-token'
 
 
 def shared_as(service, origin):
@@ -70,7 +72,7 @@ class FakeRelay:
             op, service = body['op'], body['service']
             if op == 'set':
                 self.net.shared[service] = {'service': service, 'grant': body['grant'], 'name': body['name'], 'workspace': body['workspace'],
-                                            'by': self.me, 'held': [], 'grants': []}
+                                            'by': self.me, 'held': [], 'grants': [], **({'read_only': True} if body.get('read_only') else {})}
             elif op == 'off':
                 self.net.shared.pop(service, None)
             elif op == 'grant':
@@ -205,6 +207,93 @@ class Shared(unittest.TestCase):
             for table in ('fleet_in', 'fleet_out', 'fleet_log', 'fleet_meta'):
                 self.assertNotIn(TOKEN, json.dumps([list(r) for r in db.execute(f'SELECT * FROM {table}')]))
         self.assertEqual(machine_sources_connectors.reconnect_help(self.held(self.mem), None), {'shared_by': 'Acme'})  # no Reconnect or Disconnect
+
+    def own_signin(self):
+        account = self.own.config['accounts'][-1]
+        reply_path = Path(self.temp.name) / 'own1' / 'intercom-reply.env'
+        reply_path.write_text(TOKEN + '\n')
+        self.own.config['credentials']['intercom-reply'] = str(reply_path)
+        account['reply_credential'] = 'intercom-reply'  # the way older OAuth sign-ins are stored
+        self.own.connector_profile = lambda service, account, token: {**account, 'admin_id': '8'}
+        return account, reply_path
+
+    def read_start(self, members=()):
+        # The callback is bound to the signed request's nonce. Neither the URL nor pending state contains the token.
+        with patch.object(self.own, 'connect_start', return_value='https://cp.example/connect/start/fixture') as start:
+            self.assertIn('url', self.own.share('intercom', FLEET, members))
+        ref = self.own.meta(INTERCOM_READ)['ref']
+        start.assert_called_once_with(INTERCOM_READ, nonce=ref)
+        return ref
+
+    def test_oauth_share_sends_only_read_only_token_and_stop_leaves_owner_intact(self):
+        self.vouch_admin()
+        account, reply_path = self.own_signin()
+        ref = self.read_start(['mem3'])
+        self.assertFalse(self.net.shared)
+        with self.assertRaisesRegex(ValueError, 'expired'):
+            self.own.share_read_delivered('another-request', READ_TOKEN)
+        with self.assertRaisesRegex(ValueError, 'separate read-only'):
+            self.own.share_read_delivered(ref, TOKEN)
+        self.assertFalse(self.net.asks)
+        ref = self.read_start(['mem3'])
+        self.assertTrue(self.own.share_read_delivered(ref, READ_TOKEN)['ok'])
+        for question in self.net.asks.values():
+            to = question['to']
+            dest = next(box for box in self.boxes if box.member_id == to)
+            body = nc.open_sealed(question['sealed'], dest.relay.private, self.net.keys['own1'],
+                                  {'p': 'ask', 'k': 'connector', 'f': 'own1', 't': to, 'r': question['request_id']})
+            self.assertEqual(body['token'], READ_TOKEN)
+            self.assertNotIn(TOKEN, json.dumps(body))
+        self.run_all()
+        self.assertEqual(self.token_of(self.mem), READ_TOKEN)
+        self.assertEqual(self.held(self.mem)['admin_id'], '8')
+        self.assertEqual(self.own._token(account), TOKEN)
+        self.assertEqual(reply_path.read_text().strip(), TOKEN)
+        self.assertNotIn(READ_TOKEN, json.dumps(self.net.calls))
+        del self.net.people['mem3']
+        self.everyone_sees()
+        self.assertIsNone(self.held(self.mem))
+        self.assertIn('uninstall The Machine (Read Only). Your own replies still work.',
+                      self.prompts(self.own, 'replace')[0]['departure'])
+        self.assertIn('uninstall The Machine (Read Only)', self.own.shared_view()['shares'][0]['stop_prompt'])
+        with self.assertRaisesRegex(ValueError, 'read-only Intercom app'):
+            self.adm.share_replace(FLEET, 'intercom', NEW_TOKEN)
+        self.own.share_stop(FLEET, 'intercom')
+        self.everyone_sees()
+        self.assertFalse(self.own._read_path(FLEET).exists())
+        self.assertFalse(self.held(self.adm))
+        self.assertEqual(self.own._token(account), TOKEN)
+        self.assertEqual(reply_path.read_text().strip(), TOKEN)
+
+    def test_switch_keeps_existing_share_until_callback_then_replaces_it(self):
+        self.own.share('intercom', FLEET, ['mem3'])
+        self.run_all()
+        old = self.held(self.mem)
+        path = Path(self.mem.config['credentials'][old['credential']])
+        account, reply_path = self.own_signin()  # stored legacy OAuth share after upgrading
+        self.assertEqual(machine_sources_connectors.reconnect_help(account, None)['share_warning'][2]['fleet'], FLEET)
+        ref = self.read_start()
+        self.assertEqual(self.token_of(self.mem), TOKEN)
+        self.own.share_read_delivered(ref, READ_TOKEN)
+        self.mem.directory(refresh=True)
+        self.mem.shared_round()  # before any replacement arrives, the old copy goes
+        self.assertFalse(path.exists())
+        self.run_all()
+        self.assertEqual(self.token_of(self.mem), READ_TOKEN)
+        self.assertEqual(self.held(self.mem)['id'], old['id'])
+        self.assertNotEqual(self.held(self.mem)['shared']['grant'], old['shared']['grant'])
+        self.assertNotIn('share_warning', machine_sources_connectors.reconnect_help(account, None))
+        self.assertEqual(reply_path.read_text().strip(), TOKEN)
+
+    def test_oauth_share_when_read_app_is_unset_refuses_without_a_grant(self):
+        self.own_signin()
+        with patch.object(self.own.relay, 'call', side_effect=ValueError(fleet.SIGNIN_REFUSED)):
+            # Use the actual start refusal path while keeping the directory already available.
+            with patch.object(self.own, '_group', return_value=self.net.directory('own1')['fleets'][0]):
+                with self.assertRaisesRegex(ValueError, 'Sharing Intercom needs a read-only sign-in. Coming soon.'):
+                    self.own.share('intercom', FLEET, ['mem3'])
+        self.assertFalse(self.net.shared)
+        self.assertFalse(self.own.meta(INTERCOM_READ))
 
     def test_a_key_that_opens_more_than_the_account_is_never_sent(self):
         """A Stripe account reached through Maton has a key for every connection behind it: shown, never shareable."""

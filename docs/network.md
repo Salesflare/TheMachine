@@ -110,6 +110,10 @@ has it. Code: `shared_connectors.py` and `fleet_trust.py`.
 - **Where it lives.** In a credential file of its own (mode 600) next to the database: never in `config.json`, the
   Fleet's tables or a log. The account is read-only and in the Fleet's company (`work:<Fleet>`). Connections shows
   "Shared by <Fleet>. Its admins manage it." with nothing to change.
+- **Intercom with Sign in with Intercom** uses a separate app for sharing, with read permissions only. An admin
+  signs in again in the same workspace. The read-only token is delivered sealed to the initiating Machine, which
+  checks the workspace and then seals it for approved recipients. Older shares keep reading until the admin chooses
+  **Switch to read-only** in Connections. The new grant replaces the old token on recipients' next sync.
 - **Stripe with Sign in with Stripe** rolls its sign-in on every refresh, so the sign-in never leaves the admin's
   Machine. That Machine sends teammates access tokens, an hour each, under the same grant, and a fresh one when theirs
   has less than 20 minutes left. Nothing lasting goes out. While the admin's Machine is off for over an hour, the team's
@@ -117,18 +121,20 @@ has it. Code: `shared_connectors.py` and `fleet_trust.py`.
 
 ### Leaving and stopping
 
-- **Leaving.** Leaving or being removed takes the shared account with the Fleet's other work accounts. The remaining
-  admins' Machines then show "<name> left <Fleet>. Replace the Intercom token so it stops working on their Machine." with
-  a field for the new one. Any admin can replace it, the new token goes to who stays, and every Machine drops the old one.
-  Stripe needs no replacing: the leaver's access token runs out within the hour.
-- **Stop sharing** on an admin's Fleet tab removes it for everyone.
+- **Leaving.** The departing Machine drops its copy. For a read-only Intercom OAuth share, the Fleet prompt asks an
+  admin to uninstall **The Machine (Read Only)** in Intercom to revoke provider access. Their own replies still work.
+  For a pasted token, the prompt still asks for a replacement after revocation. Stripe's access token runs out within
+  the hour.
+- **Stop sharing** on an admin's Fleet tab removes the shared copy for everyone. Uninstall the read-only app in Intercom
+  to revoke an OAuth share at Intercom itself. If the old reply-capable token was shared, uninstalling the original app
+  revokes that old credential and requires reconnecting the owner's own sign-in.
 - **Confirmed removal.** After a stop, each Machine that had the token says it deleted it (`op: dropped`, retried for a
   week). The Fleet page on the account says "Removed, confirmed" once all have.
 - **Timing.** A stopped or replaced share reaches the Machines at once (their Network inbox answers as soon as the shared
   connectors change). A Machine that was away sees it at its next directory, within about 10 minutes.
 
-**Limits.** A Machine that joins after the owner changed trusts the first root it sees. Intercom's API doesn't say what a
-token may do, so use a dedicated Intercom app with read permissions only.
+**Limits.** A Machine that joins after the owner changed trusts the first root it sees. For pasted Intercom tokens, use a
+dedicated app with read permissions only.
 
 ## Shared Graph
 

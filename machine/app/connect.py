@@ -18,6 +18,7 @@ import ews_calendar
 import fleet
 import gbrain
 import imap_presets
+from shared_connectors import INTERCOM_READ
 from machine.browser import LINKEDIN_SIGNIN_PATH, browser_link, site_language
 from machine.config import LOG, SIGNIN_ERROR
 from machine.faults import restart_self
@@ -138,7 +139,7 @@ class ConnectApp:
             source = fleet.SIGNIN_OF.get(onboarding.SERVICES.get(source, source), source)  # Gmail and Calendar: Google
             if hosted:
                 raise OwnerError('Your account page signs this one in')
-            if source not in fleet.SIGNIN_SOURCES:
+            if source not in fleet.SIGNIN_SOURCES or source == INTERCOM_READ:
                 raise OwnerError('That source signs in another way')
             if getattr(self, 'fleet', None) is None:
                 raise OwnerError('Pair this Machine first')

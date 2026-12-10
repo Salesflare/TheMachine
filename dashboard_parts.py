@@ -94,6 +94,7 @@ LAZY = {
     'liwelcome': ('connections-li-welcome.js',),  # the LinkedIn welcome on the LinkedIn card; not in 'connections', which is at its budget  # Obsidian's page under + Add; not in 'browser', which is at its budget
     'pushask': ('settings-push-ask.css', 'settings-push-ask.js'),  # the phone app's question before the phone's (pushAskMaybe)
     'fleet': ('fleet-manage.css', 'fleet-rules.js', 'fleet-sharing.js', 'fleet-tabs.js', 'fleet-manage.js'),
+    'fleetshare': ('fleet-intercom.js',),
     'fleetask': ('fleet-questions.css', 'fleet-questions.js'),
     'fbpeople': ('todos-facebook-people.css', 'todos-facebook-people.js'),
     'brief': ('fleet-brief-todo.js',),
