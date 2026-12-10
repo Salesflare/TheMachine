@@ -22,6 +22,7 @@ import routines
 import todo_areas
 from connectors import shop
 from machine import todo_states
+from machine.app import shop_todos
 from machine.owner_error import OwnerError
 from machine.sources.connectors import CONNECTOR_HELPERS
 from machine.store import outcomes
@@ -65,11 +66,12 @@ class ReorderTemplate(routine_templates.Template):
         if not isinstance(sid, str):
             raise ValueError('Invalid to-do')
         with self.store.connect() as db:
-            row = db.execute('SELECT status,area FROM suggestions WHERE id=?', (sid,)).fetchone()
+            row = db.execute('SELECT status,area,title,body,event_ids FROM suggestions WHERE id=?', (sid,)).fetchone()
             shown = reorder.saved(db, sid)
+            names = shop_todos.todo_names(db, self.config, row) if row else []
         if not shown or not row or row['status'] not in todo_states.OPEN_NOT_SNOOZED:
             raise OwnerError('That to-do is no longer open')
-        return reorder.way(shown, shop.checkout_client(self.config, row['area'], CONNECTOR_HELPERS))
+        return reorder.way(shown, shop.checkout_client(self.config, row['area'], CONNECTOR_HELPERS), names)
 
     def shop_orders(self, account, today):
         grant = shop.read_grant(self.config, account, CONNECTOR_HELPERS)
@@ -143,7 +145,7 @@ class ReorderTemplate(routine_templates.Template):
         if test:
             made = [reorder.text(d)[0] for d in due]
         else:
-            made = [d['row']['title'] for d in due if self.reorder_todo(d)]
+            made = [reorder.literal(d['row']['title']) for d in due if self.reorder_todo(d)]
         with self.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             if made:
@@ -159,7 +161,7 @@ class ReorderTemplate(routine_templates.Template):
         try:
             saved = self.store.suggest(f"{reorder.KEY}{found['store']}:{found['item']}:{found['last'].isoformat()}"[:300], title, body,
                                        [row['event_id']], 'now', work=work, personal=not work, quiet=True,
-                                       expires_at=until.isoformat(), expires_what=i18n.t('the reorder of {}', row['title'])[:80])
+                                       expires_at=until.isoformat(), expires_what=i18n.t('the reorder of {}', reorder.literal(row['title']))[:80])
         except ValueError as error:
             LOG.info('reorder to-do not saved error=%s', type(error).__name__)
             return None

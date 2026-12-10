@@ -1,5 +1,6 @@
 """Reorder checkout: prove seller, exact product and variant, quantity and unit price before handing off."""
 import re
+import unicodedata
 import urllib.parse
 from decimal import Decimal, InvalidOperation
 
@@ -11,6 +12,37 @@ VARIANT_ID = re.compile(r'gid://shopify/ProductVariant/([0-9]+)')
 CURRENCY = {'USD', 'CAD', 'EUR', 'GBP', 'AUD', 'NZD', 'CHF', 'SEK', 'NOK', 'DKK', 'PLN', 'CZK', 'MXN', 'BRL',
             'JPY', 'KRW', 'INR', 'SGD', 'HKD', 'ILS', 'RON', 'HUF', 'BGN', 'ZAR'}
 WHOLE_UNITS = {'JPY', 'KRW'}
+# Where a checkout's continue_url may send the owner: Shopify's own checkout hosts (any path), else the merchant's own
+# checkout path on its store domain. Never a product or other page a merchant controls.
+CHECKOUT_HOSTS = {'shop.app', 'shop.com', 'checkout.shopify.com', 'pay.shopify.com'}
+CHECKOUT_PATH = re.compile(r'/checkouts/[\w/-]+')
+# A Shop search query carries product words only: what could be private stops it (query_problem)
+# A house number and a capitalized street name with its type ("12 Main Street"), or a street and its number as in much of
+# Europe ("Kerkstraat 12", "Rue de Rivoli 8"). Capitals on both, so "2 TB drive" or "road bike" stay product words.
+ADDRESS = re.compile(r"\b\d{1,5}[a-z]?,?\s+(?:[A-Z][\w'’.-]*\s+){1,3}(?:Street|St|Avenue|Ave|Road|Rd|Boulevard|Blvd|Lane|Ln|"
+                     r"Drive|Dr|Way|Court|Ct|Place|Pl|Terrace|Crescent|Highway|Hwy)\b"
+                     r"|\b[A-Z][\w'’-]*?(?:straat|laan|weg|plein|gracht|kade|steenweg|strasse|straße|gasse|platz)\s+\d{1,5}[a-z]?\b"
+                     r"|\b(?:Rue|Avenue|Via|Calle|Avenida|Chemin)\s+(?:[\w'’-]+\s+){1,4}\d{1,5}\b")
+PHONE = re.compile(r'\+?\d[\d ().-]{6,}\d')
+
+
+def query_problem(query, names=()):
+    """Why a Shop search query isn't product words only, or None: an address, a link, a phone number or a long digit
+    run (an order, account or card number), or a person's name from the to-do or the owner's own (names: full names).
+    Shop sees the query, so nothing that says who the owner or the recipient is, or where they live, goes in it."""
+    if re.search(r'https?://|www\.|\S+@\S+', query, re.I):
+        return 'links or email addresses'
+    if ADDRESS.search(query):
+        return 'a street address'
+    if re.search(r'\d{7,}', query) or any(sum(c.isdigit() for c in m) >= 7 for m in PHONE.findall(query)):
+        return 'a phone, order or account number'
+    words = re.findall(r'[a-z]+', unicodedata.normalize('NFKD', query).encode('ascii', 'ignore').decode().casefold())
+    for name in names:
+        parts = re.findall(r'[a-z]+', unicodedata.normalize('NFKD', str(name or '')).encode('ascii', 'ignore').decode().casefold())
+        # a first name alone ("a mug for Emma"), or the whole name anywhere
+        if parts and len(parts[0]) > 1 and (parts[0] in words or ' '.join(parts) in ' '.join(words)):
+            return 'a person’s name'
+    return None
 
 
 def text(value):
@@ -71,7 +103,7 @@ def warnings(document):
     return any(m.get('type') in ('warning', 'error') for m in shop.rows(document.get('messages')))
 
 
-def find(receipt, client):
+def find(receipt, client, names=()):
     store, currency, title = receipt['store'], receipt.get('currency'), text(receipt.get('title'))
     if not title or currency not in CURRENCY or not shop.url(f'https://{store}/'):
         return None
@@ -85,6 +117,8 @@ def find(receipt, client):
     if link:
         result = client.call('lookup_catalog', {'catalog': {**catalog, 'ids': [link]}})
     else:
+        if query_problem(receipt['title'], names):
+            return None  # a personalized name (an engraving, a recipient) never goes to Shop as a search
         result = client.call('search_catalog', {'catalog': {**catalog, 'query': receipt['title'], 'pagination': {'limit': 10}}})
         if shop.obj(result.get('pagination')).get('has_next_page'):
             return None  # an unseen result could also match
@@ -142,40 +176,31 @@ def line_matches(document, qty, variant, matches_price):
     return item.get('id') == variant and matches_price(item.get('price'), document.get('currency'))
 
 
-def with_address(client, merchant, checkout, country=None):
-    """Use only Shop's preferred address and send it back only to this checkout. Never select a card."""
-    fulfillment = shop.obj(checkout.get('fulfillment'))
-    methods = [m for m in shop.rows(fulfillment.get('methods')) if m.get('type') == 'shipping']
-    if (checkout.get('status') != 'incomplete' or len(methods) != 1 or methods[0].get('selected_destination_id')
-            or not isinstance(checkout.get('id'), str) or not shop.access(client.grant)):
-        return checkout
-    account = client.call('get_account', {})
-    preferred = account.get('preferred_address_id')
-    address = next((a for a in shop.rows(account.get('addresses')) if preferred and a.get('id') == preferred), None)
-    if not address or (country and address.get('address_country') != country):
-        return checkout
-    method = methods[0]
-    method['destinations'] = [a for a in shop.rows(method.get('destinations')) if a.get('id') != preferred] + [address]
-    method['selected_destination_id'] = preferred
-    # Round-trip the merchant's document; the buyer will choose a payment method in Shop Pay.
-    document = {k: v for k, v in checkout.items() if k not in ('next', 'signals', 'attribution')}
-    return client.write('update_checkout', shop=merchant, id=checkout['id'], checkout=document)
-
-
-def handoff(receipt, client):
+def handoff(receipt, client, names=()):
     """Make a cart and a single merchant checkout, and give its review URL unchanged. No completion call."""
     qty = receipt.get('qty')
     if type(qty) is not int or not 1 <= qty <= 99:
         return None
-    match = find(receipt, client)
+    match = find(receipt, client, names)
     if not match:
         return None
     variant, merchant = match
     return checkout_url(client, receipt['store'], merchant, variant, qty, lambda amount, currency: price_ok(receipt, amount, currency))
 
 
-def checkout_url(client, store, merchant, variant, qty, matches_price, country=None):
-    """Handoff shared by Reorders and product picks. No completion call."""
+def checkout_ok(url, store, merchant):
+    """The owner is sent only to the checkout Shop made: Shopify's checkout hosts, or the checkout path on the
+    merchant's own domain (store: the receipt's store, or the seller's site)."""
+    parsed = shop.url(url)
+    if not parsed:
+        return False
+    host = domain(parsed.hostname)
+    return host in CHECKOUT_HOSTS or (host in {domain(store), domain(merchant)} and bool(CHECKOUT_PATH.fullmatch(parsed.path)))
+
+
+def checkout_url(client, store, merchant, variant, qty, matches_price):
+    """Handoff shared by Reorders and product picks: its continue_url, checked, and nothing else sent to the merchant
+    (no address, no payment). No completion call."""
     def matches(document):
         return line_matches(document, qty, variant, matches_price)
 
@@ -184,17 +209,7 @@ def checkout_url(client, store, merchant, variant, qty, matches_price, country=N
         return None
     checkout = client.write('create_checkout', shop=merchant,
                             checkout={'cart_id': cart['id'], 'line_items': [], 'context': {'reviewer': 'human'}})
-    if not matches(checkout):
-        return None
-    try:
-        checkout = with_address(client, merchant, checkout, country)
-    except shop.ShopError:
-        # The original checkout is still safe to review on the merchant's site.
-        pass
     url = checkout.get('continue_url')
-    parsed = shop.url(url)
     if (checkout.get('status') in ('incomplete', 'requires_escalation', 'ready_for_complete')
-            and matches(checkout) and parsed
-            and domain(parsed.hostname) in {domain(store), domain(merchant), 'shop.app', 'shop.com',
-                                           'checkout.shopify.com', 'pay.shopify.com'}):
+            and matches(checkout) and checkout_ok(url, store, merchant)):
         return url

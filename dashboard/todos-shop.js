@@ -12,8 +12,11 @@ function buyBox(s,a){
   ${got?.[0]===i+1?html`<a class="btn-link" href="${got[1]}" target="_blank" rel="noreferrer">${t('Checkout')} ↗</a>`
   :html`<button type="button" data-shop-pick="${s.id}:${a.revision}:${i+1}" aria-label="${t('Choose {}',p.title)}">${t('Choose')}</button>`}</li>`)}</ul>`;
 }
-// Reorders: its one lead in the to-do's buttons (todos-cards.js cardActions)
-function roGo(s){return k=>html`<button type="button" class="${k('primary','button')}" data-reorder-checkout="${s.id}">${t('Check out at the store')} ↗</button>`}
+// Reorders: its one lead in the to-do's buttons (todos-cards.js cardActions). Check out opens only a checkout Shop made
+// (reorder_checkout.checkout_ok); without one the lead turns into a link that says it is the store's page (roPage)
+const roPage={};
+function roGo(s){const u=roPage[s.id];return k=>u?html`<a class="${k('primary btn-link','a')}" href="${u}" target="_blank" rel="noreferrer">${t('Open at the store')} ↗</a>`
+ :html`<button type="button" class="${k('primary','button')}" data-reorder-checkout="${s.id}">${t('Check out at the store')} ↗</button>`}
 document.addEventListener('click',async e=>{
  const b=e.target.closest('[data-shop-pick],[data-reorder-checkout]');if(!b||b.disabled)return;
  const tab=window.open('','_blank');if(tab)tab.opener=null;
@@ -23,7 +26,8 @@ document.addEventListener('click',async e=>{
  const r=await request('api/action',{method:'POST',restartWait:false,headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},
   body:JSON.stringify({action,args})});
   const url=safeURL(r.url);if(!url)throw Error(t('Couldn’t open the store.'));
-  const link=make('a',{class:'btn-link primary',href:url,rel:'noreferrer'},r.kind==='checkout'?t('Review checkout'):t('Open at the store'));
+  if(r.kind!=='checkout'){tab?.close();roPage[args.suggestion_id]=url;render();return}
+  const link=make('a',{class:'btn-link primary',href:url,rel:'noreferrer'},t('Review checkout'));
   if(revision){shopPicked[suggestion_id+revision]=[+number,url];render()}
   if(tab&&!tab.closed){tab.document.body.append(link);link.click()}
   else if(!revision){link.target='_blank';b.replaceWith(link)}

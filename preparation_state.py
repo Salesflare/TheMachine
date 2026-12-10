@@ -512,6 +512,18 @@ def short(value, limit):
     return text if len(text) <= limit else text[:limit] + '…'
 
 
+# Calls whose result is what merchants wrote (Shop's catalog, machine/app/shop_todos.py): a later run of the to-do
+# reads only how many products there were, never their text
+MERCHANT_TOOLS = {'search_catalog'}
+
+
+def result_shown(call):
+    result = decoded(call['result'])
+    if call['tool'] in MERCHANT_TOOLS and isinstance(result, dict):
+        return {'products_found': len(result.get('offers') or []), 'products_on_todo': len(result.get('picks') or [])}
+    return result
+
+
 def summary(call):
     """One compact line per earlier call: what it was, on what, and whether it finished."""
     params = decoded(call['params'])
@@ -522,7 +534,7 @@ def summary(call):
     elif call['finished_at'] is None:
         outcome = 'no result recorded (uncertain: check the app before repeating)'
     else:
-        result = decoded(call['result'])
+        result = result_shown(call)
         outcome = 'done' + (': ' + short(result, 160) if result not in (None, '', {}) else '')
     return {'call_ref': call_ref(call), 'at': call['started_at'], 'tool': call['tool'],
             'params': short(params, 300), 'outcome': outcome, 'detail_complete': complete_details(call)}
@@ -538,7 +550,7 @@ def history(db, job_id, offset=0, ref=None):
         selected = next((c for c in calls if call_ref(c) == ref), None)
         if selected is None:
             raise ValueError('Unknown earlier call on this task')
-        detail = dict(selected, params=decoded(selected['params']), result=decoded(selected['result']))
+        detail = dict(selected, params=decoded(selected['params']), result=result_shown(selected))
         text = json.dumps(detail, ensure_ascii=False)
         instruction = 'Exact saved call details. Follow next_offset with the same call_ref; join history pages to recover the full JSON. Reconcile completed or uncertain work in the original app before repeating it.'
         if not complete_details(selected):

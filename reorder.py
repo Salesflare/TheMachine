@@ -405,11 +405,12 @@ def bought_again(db):
 
 # --- the to-do -----------------------------------------------------------------------------------------------------
 
-def way(shown, shop=None):
-    """Without a client (a to-do view), this doesn't use the network. Do it asks for a checkout with the saved facts."""
+def way(shown, shop=None, names=()):
+    """Without a client (a to-do view), this doesn't use the network. Do it asks for a checkout with the saved facts
+    (names: the people the to-do is about, kept out of a search by its title)."""
     if shop is not None:
         try:
-            url = reorder_checkout.handoff(shown, shop)
+            url = reorder_checkout.handoff(shown, shop, names)
         except shop_mcp.ShopError:
             url = None
         if url:
@@ -428,9 +429,20 @@ def money_text(amount, currency):
         return f'{amount} {currency}'
 
 
+def literal(value):
+    """A store's or item's name as plain words where Markdown is drawn (Routines, Telegram, a card's text): what a
+    merchant or a receipt wrote never becomes a link or markup there. No scheme, no brackets or emphasis marks, and a
+    dot inside a domain-like word as a one-dot leader, which reads the same but isn't a site to Telegram."""
+    value = re.sub(r'(?i)\b(?:https?|ftp|mailto|tg|javascript):/*', '', str(value or ''))
+    value = re.sub(r'[\[\]()<>*_`~|\\]', ' ', value)
+    value = re.sub(r'(?<=[^\W_])\.(?=[^\W\d_]{2,}\b)', '\u2024', value)
+    return ' '.join(value.split())
+
+
 def text(found):
     """The to-do's title and body, in the owner's language."""
-    row, usual = found['row'], found['usual']
+    usual, row = found['usual'], {k: literal(found['row'][k]) for k in ('title', 'variant', 'store_name')} | {
+        k: found['row'][k] for k in ('price', 'currency')}
     name = f'{row["title"]} ({row["variant"]})' if row['variant'] else row['title']
     price, day = money_text(row['price'], row['currency']), locale_prefs.day_text(found['last'], weekday=False, year=True)
     title = i18n.t('Running low on {}?', row['title'])[:90]

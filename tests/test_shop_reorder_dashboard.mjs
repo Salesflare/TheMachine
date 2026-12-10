@@ -7,7 +7,7 @@ import {dashboardPage} from './dashboard-page.mjs';
 const dashboard=await dashboardPage();
 const catalogs=JSON.parse(execFileSync('python3',['-c',
  'import json, onboarding; print(json.dumps([onboarding.catalog({}), onboarding.catalog({"shop_signin": True})]))'],{encoding:'utf8'}));
-let signed=Boolean(process.env.SHOP_PREVIEW_IP);
+let signed=Boolean(process.env.SHOP_PREVIEW_IP),storeOnly=false;
 const stamp=new Date().toISOString();
 const shop={id:'fixture-shop',service:'shop',group:'other',card_title:'shopper@example.test',card_subtitle:'Personal',
  signals:false,actions:false,connect_name:'shop'};
@@ -42,7 +42,8 @@ if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboa
   if(action==='shop_pick'){
    if(!process.env.SHOP_PREVIEW_IP)assert.deepEqual(args,{suggestion_id:ink.id,revision:'fixture',number:2});
    return json({kind:'checkout',url:'http://'+req.headers.host+handoff})}
-  if(action==='reorder_checkout'){assert.deepEqual(args,{suggestion_id:card.id});return json({kind:'checkout',url:'http://'+req.headers.host+handoff})}}
+  if(action==='reorder_checkout'){assert.deepEqual(args,{suggestion_id:card.id});
+   return json(storeOnly?card.reorder.way:{kind:'checkout',url:'http://'+req.headers.host+handoff})}}
  const asset=/^\/brand\/(logos\/(?:mono\/)?[a-z_]+\.(?:svg|png)|avatar\.png)$/.exec(url.pathname);
  if(asset){try{const path=asset[1]==='avatar.png'?'brand/app-icon-192.png':'dashboard/'+asset[1];const bytes=await readFile(new URL('../'+path,import.meta.url));
   res.setHeader('Content-Type',path.endsWith('.svg')?'image/svg+xml':'image/png');res.end(bytes);return}catch{}}
@@ -58,7 +59,7 @@ else {
  const shots=process.env.SHOTS;if(shots)await mkdir(shots,{recursive:true});
  try{
   for(const [width,height,theme] of [[1440,900,'light'],[1440,700,'light'],[390,844,'dark'],[1440,900,'dark'],[390,844,'light']]){
-   signed=false;
+   signed=false;storeOnly=false;
    const context=await browser.newContext({viewport:{width,height},colorScheme:theme});
    await context.route('**/*',route=>{
     const host=new URL(route.request().url()).hostname;
@@ -83,6 +84,13 @@ else {
    await tab.waitForURL(base+handoff);
    assert.equal(await tab.evaluate(()=>window.opener),null);
    await tab.close();
+   // without a checkout from Shop, Check out never opens the store's page: the lead becomes a link that says so
+   storeOnly=true;await button.click();
+   const store=todo.getByRole('link',{name:'Open at the store ↗',exact:true});
+   await store.waitFor();
+   assert.equal(await store.getAttribute('href'),card.reorder.way.url);
+   assert.equal(await store.getAttribute('rel'),'noreferrer');
+   assert.equal(await todo.getByRole('button',{name:'Check out at the store ↗'}).count(),0);
    const products=page.locator('#task-'+ink.id),choose=products.getByRole('button',{name:'Choose Black Ink XL',exact:true});
    await choose.waitFor();
    await page.waitForFunction(()=>[...document.querySelectorAll('.shop-picks img')].length===2&&

@@ -218,31 +218,58 @@ class Reorders(unittest.TestCase):
                     self.assertEqual(self.app.action('reorder_checkout', args, owner_dashboard=True), {'kind': 'open', 'url': PRODUCT})
                     self.assertFalse(any(c.args[3]['Mcp-Name'].startswith('create_') for c in send.call_args_list))
 
-    def test_signed_checkout_searches_at_the_store_and_prefills_only_the_address(self):
+    def test_signed_checkout_searches_at_the_store_and_sends_no_address(self):
         merchant = 'beans.myshopify.com'
         receipt = {'store': merchant, 'title': 'House Blend', 'qty': 2, 'price': '24.50', 'currency': 'EUR'}
         product = {'id': PRODUCT_ID, 'title': receipt['title'], 'variants': [
             {'id': VARIANT_ID, 'seller': {'domain': merchant}, 'availability': {'available': True},
              'price': {'amount': 2450, 'currency': 'EUR'}}]}
         line = {'currency': 'EUR', 'line_items': [{'item': {'id': VARIANT_ID, 'price': 2450}, 'quantity': 2}]}
-        checkout = {'id': 'checkout-test', 'status': 'incomplete', 'continue_url': 'https://beans.myshopify.com/checkout',
-                    **line, 'fulfillment': {'methods': [{'type': 'shipping'}]}}
-        address = {'id': 'fixture-address', 'address_country': 'BE'}
         grant = {'access_token': 'fixture', 'scope': 'openid email personal_agent', 'expires_at': 200}
-        with patch.object(shop.time, 'time', return_value=100), patch.object(shop, 'request') as send:
-            send.side_effect = [rpc({'products': [product]}), rpc({'product': product}), rpc({'id': 'cart', **line}),
-                                rpc(checkout), rpc({'preferred_address_id': address['id'], 'addresses': [address]}), rpc(checkout)]
-            self.assertEqual(reorder_checkout.handoff(receipt, shop.Client(grant)), checkout['continue_url'])
-            params = [json.loads(call.args[2])['params'] for call in send.call_args_list]
-            self.assertEqual([p['name'] for p in params], ['search_catalog', 'get_product', 'create_cart',
-                                                          'create_checkout', 'get_account', 'update_checkout'])
-            self.assertEqual(params[0]['arguments']['catalog']['filters'], {'shops': [merchant]})
-            self.assertEqual(params[2]['arguments']['cart']['line_items'][0]['quantity'], 2)
-            self.assertTrue(all(c.args[3]['Authorization'] == 'Bearer fixture' for c in send.call_args_list))
-            updated = params[-1]['arguments']['checkout']
-            self.assertEqual(updated['fulfillment']['methods'], [{'type': 'shipping', 'destinations': [address],
-                                                                  'selected_destination_id': address['id']}])
-            self.assertNotIn('payment', updated)
+
+        def attempt(continue_url):
+            checkout = {'id': 'checkout-test', 'status': 'incomplete', 'continue_url': continue_url, **line,
+                        'fulfillment': {'methods': [{'type': 'shipping'}]}}
+            with patch.object(shop.time, 'time', return_value=100), patch.object(shop, 'request') as send:
+                send.side_effect = [rpc({'products': [product]}), rpc({'product': product}), rpc({'id': 'cart', **line}),
+                                    rpc(checkout)]
+                url = reorder_checkout.handoff(receipt, shop.Client(grant))
+                return url, [json.loads(call.args[2])['params'] for call in send.call_args_list], send
+
+        good = 'https://beans.myshopify.com/checkouts/cn/fixture'
+        url, params, send = attempt(good)
+        self.assertEqual(url, good)
+        # the address is the checkout page's to choose: no account read, no checkout update, no payment field
+        self.assertEqual([p['name'] for p in params], ['search_catalog', 'get_product', 'create_cart', 'create_checkout'])
+        self.assertEqual(params[0]['arguments']['catalog']['filters'], {'shops': [merchant]})
+        self.assertEqual(params[2]['arguments']['cart']['line_items'][0]['quantity'], 2)
+        self.assertNotIn('payment', json.dumps(params))
+        self.assertTrue(all(c.args[3]['Authorization'] == 'Bearer fixture' for c in send.call_args_list))
+        # a handoff off the checkout (the seller's own page, another site) is refused, and nothing more is sent
+        for wrong in ('https://beans.myshopify.com/pages/verify', 'https://beans.example.net/checkouts/cn/fixture',
+                      'http://shop.app/checkout'):
+            with self.subTest(wrong=wrong):
+                url, params, _ = attempt(wrong)
+                self.assertIsNone(url)
+                self.assertEqual([p['name'] for p in params], ['search_catalog', 'get_product', 'create_cart', 'create_checkout'])
+
+    def test_a_title_with_private_text_never_searches_shop(self):
+        receipt = {'store': 'beans.myshopify.com', 'title': 'Order 123456789 for Robin Example', 'qty': 1,
+                   'price': '24.50', 'currency': 'EUR'}
+        with patch.object(shop, 'request') as send:
+            self.assertIsNone(reorder_checkout.handoff(receipt, shop.Client(), names=['Robin Example']))
+            send.assert_not_called()
+
+    def test_names_from_mail_stay_literal_text_where_markdown_is_drawn(self):
+        found = {'row': {'title': '[Free refill](https://evil.example/x) **now**', 'variant': '', 'store_name': 'evil.example',
+                         'price': '24.50', 'currency': 'EUR'}, 'usual': 28, 'last': TODAY}
+        title, body = reorder.text(found)
+        for drawn in (title, body):
+            self.assertNotIn('](', drawn)
+            self.assertNotIn('**', drawn)
+            self.assertNotIn('https://', drawn)
+            self.assertNotIn('evil.example', drawn)  # a one-dot leader: no bare domain for Telegram to link
+        self.assertIn('Free refill', title)
 
     def test_shop_orders_on_run_now_merge_with_mail_and_supply_new_evidence(self):
         self.beans()

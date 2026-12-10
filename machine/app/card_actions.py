@@ -241,11 +241,12 @@ class CardActionsApp:
             row=db.execute('SELECT account_ids,event_ids,body FROM suggestions WHERE id=?',(args['suggestion_id'],)).fetchone()
         if not row:raise ValueError('Unknown suggestion')
         shop_action = None
-        if 'shop_picks' in args:
-            if args.get('next_actions') or args.get('next_action') or args.get('send_now') or args.get('do_now'):
-                raise ValueError('Save Shop picks without other next actions or immediate steps')
-            with self.store.connect() as db:
+        # A run that searched Shop saves only what its search picked (shop_todos.shortlist): never a finish, a
+        # purchase or another step of the agent's own, with or without shop_picks
+        with self.store.connect() as db:
+            if shop_todos.buying_run(db, args.get('job_id')):
                 args, shop_action = shop_todos.shortlist(db, args)
+                unsaved.pop(args.get('job_id'), None)  # a step it refused here is never asked back (hand_back.lost)
         # reply: the chat's answer to the owner's message; body: the card's status. A chat turn that only answered
         # leaves the status as it was, so the card never shows a chat reply as its body.
         if args.get('reply') is not None and (not isinstance(args['reply'],str) or len(args['reply'])>1000):

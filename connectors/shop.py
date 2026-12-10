@@ -29,7 +29,7 @@ CLI_CLIENT = '5c733ab2-1903-400a-891e-7ba20c09e2a3'
 SCOPE = 'personal_agent'
 PROTOCOL = '2026-07-28'
 OPTIONAL = {'search_catalog', 'lookup_catalog', 'get_product', 'create_cart', 'create_checkout'}
-SIGNED = {'get_account', 'search_orders', 'update_checkout'}
+SIGNED = {'get_account', 'search_orders'}
 MAX_RESPONSE = 2 * 1024 * 1024
 TOKEN = re.compile(r'[A-Za-z0-9_.~+/=-]{1,8192}')
 

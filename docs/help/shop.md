@@ -19,8 +19,10 @@ On a to-do from [Reorders](routines.md#templates), tap **Check out at the store*
 
 The store shows the final price, delivery and payment options. Review and pay there. The Machine doesn't submit payment or see your card details.
 
-If there isn't an exact match, or checkout isn't available, the item's page at the store opens instead.
+If there isn't an exact match, or checkout isn't available, the button turns into **Open at the store**, a link to the item's page at the store.
+
+Shop sees only product words. The Machine leaves out names, addresses, phone and order numbers, and the products' own text never reaches the agent that prepares the to-do.
 
 ## Sign in with Shop
 
-Search works without signing in. If **Sign in with Shop** is available and connected, a personal checkout can use your saved delivery address. You still review and approve any Shop Pay payment yourself.
+Search works without signing in. If **Sign in with Shop** is available and connected, checkout opens with your Shop sign-in. You choose the delivery address and approve any Shop Pay payment in checkout yourself.
