@@ -25,9 +25,9 @@ USAGE_FRESH = 30  # seconds: a usage reading this young still counts before the 
 
 
 def month_used_up(budget, now_s):
-    """Included AI's month (included_budget's answer) is used up until its reset, as its account says (`used_up`: the
-    cost reached the cap, or its proxy refused a call for the cap, which it does once the cost plus a call's worst case
-    passes it, a few cents short). An account that doesn't say: the cost at the cap."""
+    """Included AI's month (included_budget's answer) is used up until its reset, as its account says (`used_up`: what
+    is left can't cover one main-model call, so its proxy refuses reviews a few cents short of the cap; a large drafts
+    call refused on its own leaves it open). An account that doesn't say: the cost at the cap."""
     if not budget or budget['resets_at'] <= now_s:
         return False
     return budget['used_up'] if isinstance(budget.get('used_up'), bool) else budget['used'] >= budget['cap'] > 0
@@ -55,7 +55,7 @@ class ModelPacingApp:
         until = model_budget.limit_until(receipt.get('retry_at'), model_budget.for_model(getattr(self, 'model_usage', None), model))
         # Included AI's month used up: it waits for the month's reset its account names (included_budget). Its proxy's
         # message names a reset weeks out, past what limit_until believes, so the wait rolled on 30 minutes at a time.
-        # The account's word on it (month_used_up), read again now: the refusal just marked it there
+        # The account's word on it (month_used_up), read again now: the cost behind this refusal is in it
         budget = models_included(self.config) and hasattr(self, 'included_budget') and self.included_budget(fresh=True)
         month = month_used_up(budget, time.time())
         if month:

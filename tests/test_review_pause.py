@@ -148,8 +148,9 @@ class ReviewPause(unittest.TestCase):
     def test_the_accounts_used_up_month_is_the_months_end_a_few_cents_short_of_the_cap(self):
         """The proxy refuses a turn once the month's cost plus that turn's worst case passes the cap: a month a few cents
         short of it refused every review, which waited 30 minutes and failed again all day. The account says the month
-        is used up from that refusal on (`used_up`), read again at the refusal: the wait is the month's reset, and the
-        cents left don't end it. Room again on the account (a raised cap) does; a month it doesn't call used up, the usual wait."""
+        is used up (`used_up`), read again at the refusal: the wait is the month's reset, and the cents left don't end
+        it. Room again on the account (a raised cap) does. A month it doesn't call used up (a large drafts call refused
+        on its own, with room for reviews left): the usual wait."""
         self.signed_in('included/gpt-6-luna')
         month, asked = NOW + 23 * DAY, []
         def budget(used_up):
