@@ -56,8 +56,12 @@ Left out:
 <a id="your-addresses"></a>
 ### Your addresses
 
-Who counts as you (in timelines, participant lines, "You:" labels, boards and the Graph) is every address of yours, not
-only the ones in config (`own_addresses.py`). Each graph build finds them in the sources already connected:
+Your addresses help the Graph identify you and the review tell which mail was sent to you (`own_addresses.py`).
+An email counts as yours if Gmail labels it Sent, Outlook or IMAP finds it in Sent, or its From is the primary address
+of one of your connected mailboxes. An alias in From alone doesn't make an incoming message yours. Writing style
+learns from mail in Sent, excluding drafts The Machine wrote for you.
+
+Each graph build finds your addresses in the sources already connected:
 
 - your own mailboxes and calendars (never one shared from a Fleet, never someone else's calendar you can see);
 - Gmail send-as aliases (read once a day with the `gmail.readonly` scope mail already has) or Outlook proxy addresses

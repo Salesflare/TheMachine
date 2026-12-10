@@ -19,7 +19,7 @@ const py=`import sys,tempfile
 sys.path[:0]=['.','tests']
 import test_message_reply as r
 with tempfile.TemporaryDirectory() as folder:
-    print(r.dump_channels(folder))`;
+    print(r.dump_channels(folder, alias_mail=True))`;
 const run=spawnSync(process.env.PYTHON||(process.platform==='win32'?'python':'python3'),['-c',py],{cwd:fileURLToPath(root),encoding:'utf8'});
 assert.equal(run.status,0,run.stderr);
 const data=JSON.parse(run.stdout),rows=data.inbox.items,NOW=Date.parse('2026-12-08T15:00:00Z');
@@ -137,6 +137,14 @@ try{
   await win.locator('#send-title .reply-head').click();await page.locator('#conv-info[open] .ci-top').waitFor();
   assert.deepEqual(await page.locator('#conv-info .ci-top').evaluate(a=>[a.querySelector('b').textContent,a.querySelector('small').textContent.split(' · ')[0],a.hasAttribute('href')]),['#launch','Slack channel',false],'the channel\'s info, no one\'s page');
   await page.keyboard.press('Escape');await page.waitForFunction(()=>!document.querySelector('#conv-info').open);
+  const alias=rows.findIndex(r=>r.what==='Support ticket update'),aliasRow=list.nth(alias).locator('.ib-row');
+  assert.ok(alias>=0);
+  await aliasRow.click();await shown(alias);await win.locator('#send-thread .reply-last .reply-who b').waitFor();
+  await shot('split-alias');
+  assert.equal(await aliasRow.locator('.ib-who').innerText(),'Support Desk');
+  assert.equal(await aliasRow.locator('.ib-what').innerText(),'Support ticket update');
+  assert.equal(await win.locator('#send-title .reply-sub').innerText(),'Email · Support Desk');
+  assert.equal(await win.locator('#send-thread .reply-last .reply-who b').innerText(),'Support Desk');
   // narrower: the list alone, a tap opens the window as before
   await page.setViewportSize({width:860,height:800});await page.waitForFunction(()=>!document.querySelector('#conversations.ib-split'));
   assert.ok(await win.evaluate(d=>!d.open&&!d.closest('#ib-pane')),'the window back in its place');

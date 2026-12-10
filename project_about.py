@@ -165,14 +165,14 @@ def due(db, current=None, limit=PER_PASS):
 def evidence(db, owner, item):
     """One project's page for the turn, each item with its id: E a message, F a fact, P a promise, T a to-do, M why it
     is at its stage, N its next step, O how it ended (the owner's words), D what finishes it."""
+    from machine.graph.identities import owner_wrote
     row = db.execute('SELECT p.*,b.name board FROM projects p LEFT JOIN boards b ON b.id=p.board_id WHERE p.id=?', (item['pid'],)).fetchone()
     events, facts, promises, todos = _state(db, row, full=True)
     picked = events[:1] + events[1:][-(SIGNALS - 1):]
     signals = []
     for r in picked:
         m = json.loads(r['metadata'] or '{}') if str(r['metadata'] or '').startswith('{') else {}
-        sent = ('SENT' in (m.get('labels') or ()) or bool(m.get('from_me')) or m.get('user_id') in owner.slack
-                or any(a in owner.emails for _, a in graph.addresses(m.get('from'))[:1]))
+        sent = owner_wrote(r['kind'], m, owner)
         entry = {'id': f"E{r['id']}", 'date': timeutil.local_day_text(r['occurred_at'], m), 'kind': r['kind'], 'title': person_summary.clip(r['title'], 120)}
         if r['kind'] in ('calendar.event', 'salesflare.meeting'):
             entry['meeting'] = True
@@ -422,4 +422,3 @@ def _ids(raw):
     except ValueError:
         return []
     return [int(i) for i in found if str(i).isdigit()] if isinstance(found, list) else []
-

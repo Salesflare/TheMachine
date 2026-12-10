@@ -18,7 +18,7 @@ import i18n
 from machine.config import WORKSPACE
 from machine.store import action_outcomes, ahead_budget
 from machine.sources.calendar import company_domains
-from machine.sources.gmail import Gmail
+from machine.sources.gmail import Gmail, MAIL_KINDS
 from machine.store import cards as waiting_cards, decision_rows
 from machine.store.evidence_moments import Moments, conversation_of
 from machine.store.review import own_message
@@ -186,11 +186,12 @@ class FollowUpsApp:
                 meta = json.loads(row['metadata'] or '{}') if not isinstance(row['metadata'], dict) else row['metadata']
                 wanted.append((row['id'], row['source_id'], row['account_id'], meta.get('thread_id') or meta.get('threadId')))
         accounts = {a.get('id'): a for a in self.config.get('accounts') or [] if isinstance(a, dict)}
+        primary = own_addresses.mail_primaries(accounts.values())
         for event_id, message_id, account_id, thread_id in wanted[:limit]:
             account, sends = accounts.get(account_id), None
             if account and thread_id and account.get('service', 'gmail') in ('gmail', *MICROSOFT_SERVICES):
                 try:
-                    sends = follow_ups.thread_sends(self.follow_up_thread(account, thread_id), message_id, own['emails'] | {str(account.get('email') or '').lower()})
+                    sends = follow_ups.thread_sends(self.follow_up_thread(account, thread_id), message_id, primary)
                 except (SourceError, OSError, ValueError, KeyError) as error:
                     LOG.info('follow-up thread not read event=%s why=%s', event_id, str(error)[:80])
             with self.store.connect() as db:
@@ -345,7 +346,8 @@ class FollowUpsApp:
 
     def follow_up_mine(self):
         ids = self.store.owner_user_ids
-        return lambda e: own_message(e, ids) or follow_ups.mine_default(e)
+        primary = own_addresses.mail_primaries(self.config.get('accounts', []))
+        return lambda e: own_message(e, ids, primary) or (e['kind'] not in MAIL_KINDS and follow_ups.mine_default(e))
 
     def follow_up_thread(self, account, thread_id):
         """An email thread read now from its source, never from a cache: Gmail's thread or Outlook's conversation, who sent
@@ -367,14 +369,13 @@ class FollowUpsApp:
                 # messages only). Nothing new keeps an earlier hold as its basis, so a later retry isn't held again for it.
                 if str(job.get('source') or '').startswith('auto') or action.get('kind') not in TO_PERSON:
                     return None
-                news = follow_ups.reply_since(db, job, action, self.follow_up_mine(), self.follow_up_own(db)['emails'])
+                news = follow_ups.reply_since(db, job, action, self.follow_up_mine())
                 return ('changed', news) if news else None
             # Its To bounced since the draft (bounces.py): held, and moved to a working address when there is one
             bad = bounces.flags(db, action.get('to') or []) if action.get('kind') == 'email' else {}
             if bad:
                 return 'bounced', sorted(bad)
             news = follow_ups.collected_since(db, card['project_id'], found, self.follow_up_mine())
-            own = self.follow_up_own(db)
         channels = found.get('channels') or {}
         here = channels.get(action.get('kind')) or {'at': found.get('at')}
         try:
@@ -383,7 +384,7 @@ class FollowUpsApp:
                 account = next((x for x in self.config.get('accounts') or () if isinstance(x, dict) and x.get('id') == account_id), None)
                 if account and thread_id and account.get('service', 'gmail') in ('gmail', *MICROSOFT_SERVICES):
                     news = news + follow_ups.thread_since(self.follow_up_thread(account, thread_id), here,
-                                                          own['emails'] | {str(account.get('email') or '').lower()})
+                                                          own_addresses.mail_primaries(self.config.get('accounts', [])))
             elif action.get('kind') == 'whatsapp':
                 news = news + follow_ups.chat_since(self.follow_up_chat(action), here)
         except Exception as error:  # noqa: BLE001 - offline, signed out, an odd answer: fail closed
