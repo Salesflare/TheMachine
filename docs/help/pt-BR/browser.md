@@ -1,68 +1,72 @@
 ---
 title: Histórico do navegador
 area: connections
-summary: As páginas que você visita e o que pesquisa no Google pela extensão de navegador da The Machine. Apenas contexto.
+summary: As páginas que você visita e o que pesquisa no Google, pela extensão de navegador da The Machine. Apenas contexto.
 covers: connector:browser
-code: machine/sources/browser_history.py, machine/app/browser_history.py, extension/sanitize.js, extension/sync.js
+code: machine/sources/browser_history.py, machine/app/browser_history.py, machine/browser_control.py, extension/sanitize.js, extension/sync.js
 site: Remove
 keywords: chrome, edge, firefox, extension, history, searches, browsing
-translated: fd2806f76ccce09e
+translated: e6667a69321ac2a6
 ---
 ## O que é lido
 
 O endereço e o título de cada página que você visita em um navegador com a extensão da The Machine, quando você a visitou e os termos das suas pesquisas no Google. O conteúdo das páginas nunca é lido.
 
-Estes itens são ignorados:
+Estes dados não incluem:
 
 - Janelas anônimas e privadas.
-- Tudo o que vem depois de `?` em um endereço, exceto os termos de pesquisa do Google e alguns IDs, como o de um vídeo do YouTube.
+- Tudo o que vem depois de `?` em um endereço, exceto os termos pesquisados no Google e alguns IDs, como o de um vídeo do YouTube.
 - Partes de um endereço que pareçam uma chave, um código ou um ID longo e aleatório, e tudo o que vier depois delas.
-- Endereços com nome de usuário ou senha, páginas de login, senha, convite, redefinição de senha, banco e pagamento, além de endereços locais.
-- Páginas de cobrança, fatura, pagamento e finalização de compra de qualquer site: só o site é registrado, sem título.
+- Endereços com nome de usuário ou senha, páginas de login, senha, convite, redefinição, banco e pagamento, além de endereços locais.
+- Páginas de cobrança, fatura, pagamento e finalização de compra de qualquer site: apenas o site é registrado, sem título.
 - Títulos que contenham um código de uso único.
 - Páginas da sua Machine.
-- Sites que você excluir e tudo o que acontecer enquanto a extensão estiver pausada.
+- Sites que você exclui e tudo o que acontece enquanto a leitura está pausada.
 
 Esses filtros funcionam da melhor forma possível, mas podem deixar passar algo privado. Se isso acontecer, exclua o site ou remova a página.
 
-As visitas que o navegador sincroniza de outros dispositivos, como as do Chrome no seu celular, também são incluídas. Desative **Incluir visitas de outros dispositivos que este navegador sincroniza** nas configurações da extensão para enviar apenas as visitas deste navegador. Se dois dos seus navegadores enviarem a mesma visita, ela será incluída uma única vez.
+Também são incluídas as visitas que seu navegador sincroniza de outros dispositivos, como o Chrome do seu celular. Desative **Incluir visitas de outros dispositivos sincronizadas por este navegador** nas configurações da extensão para enviar apenas as visitas deste navegador. Se duas cópias do navegador enviarem a mesma visita, ela será registrada uma só vez.
 
-Quando você conecta a extensão, as visitas dos últimos 7 dias são enviadas primeiro. Depois, as novas visitas são enviadas a cada poucos minutos.
+Quando você conecta a extensão, primeiro são enviados os últimos 7 dias. Depois, as novas visitas são enviadas a cada poucos minutos.
 
-## O que acontece com esses dados
+## O que é feito com esses dados
 
-As visitas e pesquisas servem como contexto: aparecem na busca, em Perguntar e em Conversar, e em nenhum outro lugar. Nunca criam tarefas ou avaliações, e nenhum processo em segundo plano as lê.
+As visitas e pesquisas servem de contexto: aparecem na pesquisa, em Ask e Talk, e em nenhum outro lugar. Nunca geram uma tarefa ou uma revisão, e nenhuma tarefa em segundo plano as lê.
 
-Elas ficam armazenadas na sua Machine, protegidas, até você removê-las: toque em **Remover** na extensão ou apague-as do histórico do navegador (veja abaixo). Em uma Machine hospedada, elas passam pelos nossos servidores na UE durante o envio.
+Elas ficam armazenadas e protegidas na sua Machine até você removê-las: toque em **Remover** na extensão ou exclua-as do histórico do navegador (veja abaixo). Em uma Machine hospedada, elas passam pelos nossos servidores na UE durante o envio.
 
-Sua Machine só usa esses dados com o provedor de IA que você escolheu quando você pesquisa, pergunta ou conversa. Eles nunca são enviados para o Graph compartilhado da sua equipe, para um Fleet de Trabalho, para sua família ou seus amigos, nem para uma IA conectada. Eles não são incluídos na exportação da Knowledge nem na transferência para outra Machine. Em vez disso, conecte a extensão à nova Machine.
+Se uma atualização mudar a forma como sua Machine limpa os endereços, os navegadores precisarão se conectar novamente. Cada um enviará de volta o que ainda tiver, até 90 dias. O histórico que o navegador já não mantém não pode ser recuperado.
 
-O histórico do navegador é Pessoal. Se você navegar para o trabalho, mude a categoria para Trabalho no cartão dele.
+Sua Machine só usa esses dados com o provedor de IA escolhido por você quando você pesquisa, usa Ask ou Talk.
 
-## O que a extensão pode fazer
+O histórico que você compartilha fica na sua Machine. Quando sua Machine navega para realizar uma tarefa, o conteúdo que ela lê nas páginas é enviado à IA que executa essa tarefa. Esses dados nunca vão para o Graph compartilhado da sua equipe, para um Fleet de Trabalho, nem para sua família ou seus amigos. Eles não são incluídos na exportação de Knowledge nem na transferência para outra Machine. Em vez disso, conecte a extensão à nova Machine.
 
-Nada no seu navegador. Ela só lê o histórico.
+O Histórico do navegador é Pessoal. Se você navegar para trabalhar, mude para Trabalho no cartão dele.
 
-## Conectar a extensão
+## O que ele pode fazer
 
-1. Adicione [The Machine: Histórico do navegador](https://chromewebstore.google.com/detail/the-machine-browser-histo/olikfphbjcnnfhkhebflbepmanicjjja) pela Chrome Web Store. O Edge, o Brave e o Arc também instalam a extensão por lá. Ela ainda não está disponível nos complementos do Firefox. A primeira página da extensão informa o que ela lê. Nada é lido até você concordar. Só então ela pede ao navegador acesso ao seu histórico.
-2. No painel, abra **Conexões**, depois **Outras** e selecione Histórico do navegador. Você verá o endereço da sua Machine e um código.
-3. Na extensão, insira o endereço e o código. O código é válido por 10 minutos e só pode ser usado uma vez.
+Nada no seu navegador. Ele só lê seu histórico.
 
-Antes de conectar, a extensão mostra para qual Machine seu histórico será enviado. Cada navegador envia dados para uma única Machine. Para trocar, desconecte primeiro.
+## Como conectar
 
-Uma Machine instalada no seu próprio computador precisa de um endereço `https`. Ao conectar, a extensão pede acesso a esse endereço.
+1. Adicione [The Machine: Histórico do navegador](https://chromewebstore.google.com/detail/the-machine-browser-histo/olikfphbjcnnfhkhebflbepmanicjjja) pela Chrome Web Store. Também é possível instalá-la por lá no Edge, Brave e Arc. Ela ainda não está disponível no Firefox Add-ons. A primeira tela informa o que é lido. Nada é lido até você concordar. Só então a extensão pede acesso ao histórico do navegador.
+2. No painel, abra **Conexões**, depois **Outras** e escolha Histórico do navegador. A tela mostra o endereço da sua Machine e um código.
+3. Na extensão, informe o endereço e o código. O código só funciona uma vez e por 10 minutos.
 
-Instalou a extensão manualmente por um arquivo zip antes de ela estar disponível na loja? Remova essa cópia e instale a versão da loja. Só a versão da loja é atualizada automaticamente. Depois, conecte-a novamente.
+Antes de conectar, a extensão mostra para qual Machine seu histórico será enviado. Cada navegador envia dados para uma única Machine. Para trocar de Machine, desconecte primeiro.
+
+Uma Machine instalada no seu computador precisa de um endereço `https`. Ao conectar, a extensão pede acesso a esse endereço.
+
+Instalou manualmente um arquivo zip antes de a extensão estar na loja? Remova essa cópia e instale a versão da loja, que é atualizada automaticamente. Depois, conecte-a novamente.
 
 ## Na extensão
 
-O botão da extensão mostra as páginas mais recentes que ela enviou. **Remover** apaga uma página da sua Machine. **Excluir site** impede que a extensão envie dados desse site daqui em diante. **Pausar** interrompe a leitura até você ativá-la novamente. As visitas feitas durante a pausa nunca são enviadas.
+O botão da extensão mostra as páginas mais recentes que ela enviou. **Remover** exclui uma página da sua Machine. **Excluir site** impede que os dados de um site sejam enviados dali em diante. **Pausar** interrompe a leitura até você retomá-la. As visitas feitas durante a pausa nunca são enviadas.
 
-Quando você apaga o histórico no navegador, as mesmas páginas também são apagadas da sua Machine e nunca voltam, nem mesmo se você conectar a extensão novamente. Uma nova visita à página é incluída. Se você apagar todo o histórico, ele também será apagado da sua Machine.
+Quando você exclui o histórico no navegador, as mesmas páginas também são removidas da sua Machine e não voltam, mesmo que você conecte a extensão novamente. Uma visita posterior à página será registrada. Se você limpar todo o histórico, ele também será apagado da sua Machine.
 
 ## Remover um navegador
 
-No painel, abra **Conexões**, selecione Histórico do navegador e toque em **Remover** ao lado do navegador. O envio é interrompido na hora. Os dados que já foram enviados continuam na sua Machine.
+No painel, abra **Conexões**, acesse Histórico do navegador e toque em **Remover** ao lado do navegador. O envio é interrompido na hora. O que já foi enviado continua na sua Machine.
 
-Na extensão, **Desconectar** faz a mesma coisa pelo navegador. Se não for possível acessar sua Machine, a extensão avisa e tenta novamente automaticamente. Desconectar o Histórico do navegador pelo cartão da conexão encerra a conexão de todos os navegadores. Restaurar sua Machine de um backup também encerra as conexões. Conecte cada navegador novamente.
+Na extensão, **Desconectar** faz o mesmo pelo navegador. Se não for possível acessar sua Machine, a extensão avisa e tenta novamente automaticamente. Ao desconectar o Histórico do navegador pelo cartão dele, você desconecta todos os navegadores. Restaurar sua Machine de um backup também faz isso. Nesse caso, conecte cada navegador novamente.
