@@ -118,7 +118,7 @@ Per completare l’attività in un altro modo, scrivilo nella sua **Chat**. La r
 Nel menu **…**:
 
 - **Passa…**: assegnala a un collega, a [Claude Code o Codex](hand-to-agent.md), oppure [chiedi a qualcuno di rivederla](ask-to-review.md).
-- **Ripeti…**: [ricompare secondo una frequenza](recurring.md). 
+- **Ripeti…**: [ricompare secondo una frequenza](recurring.md).
 - **Non serve**: l’attività scompare. Puoi anche indicare il motivo: **Non pertinente**, **Fatti sbagliati** o **Già gestito**. La tua Machine impara dalla tua scelta.
 
 Tocca il titolo o **Nome** in **Dettagli** per rinominare l’attività, oppure chiedilo nella chat, per esempio «Rinominala …». Il titolo che scegli resta invariato.
