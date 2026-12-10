@@ -545,6 +545,49 @@ class DeletePermanently(unittest.TestCase):
         self.assertEqual(kinds[(store / ts.DB_NAME).resolve()], 'store-db')
         self.assertFalse([path for path in kinds if path.name.startswith(ts.DB_NAME + '-')])  # no -wal or -shm byte for byte
 
+    def test_a_mirror_copy_made_before_a_change_reaches_restic_without_group_asks(self):
+        # an update copied the mirror's store next to the database first, under a name of its own
+        with contextlib.closing(ts.connect(self.data / 'tg')) as tg:
+            sealed = bytes(tg.execute('SELECT members FROM group_asks').fetchone()[0])
+            with contextlib.closing(sqlite3.connect(self.data / 'telegram-before-update.sqlite')) as copy:
+                tg.backup(copy)
+        sent = {}
+
+        class Restic:
+            def backup(self, paths, tags):
+                for path in paths:
+                    sent[Path(path).name] = Path(path).read_bytes()
+                return {'id': 'synthetic'}
+        self.assertEqual(backup.snapshot_before_change(Restic(), self.data / 'events.sqlite', NOW), 1)
+        self.assertEqual(list(sent), ['telegram-before-update.sqlite'])
+        self.assertNotIn(sealed, sent['telegram-before-update.sqlite'])
+        self.assertNotIn(b'ivynorth', sent['telegram-before-update.sqlite'])
+        self.assertFalse((backup.folder(self.data / 'events.sqlite') / 'before-change').exists())  # the scrubbed copy is gone
+        with contextlib.closing(sqlite3.connect(self.data / 'telegram-before-update.sqlite')) as copy:  # the copy itself stays
+            self.assertEqual(copy.execute('SELECT count(*) FROM group_asks').fetchone()[0], 1)
+        self.assertTrue(ts.is_mirror_db(self.data / 'telegram-before-update.sqlite'))
+
+    def test_an_import_holds_the_queued_sends_of_every_mirror_it_restores(self):
+        # one mirror keeps its store in the workspace; both have an approved send still waiting when the export is made
+        store = self.space / 'mirror'
+        store.mkdir()
+        self.config['accounts'][1] = {**self.other, 'store': str(store)}
+        self.config_path.write_text(json.dumps(self.config))
+        for folder in (self.data / 'tg', store):
+            with contextlib.closing(ts.connect(folder)) as tg, tg:
+                tg.execute("INSERT INTO outbox(id,op,chat_id,created_at) VALUES('s1','send','72',?)", (NOW,))
+        out = self.tmp / 'out'
+        archive, _ = moving.export(self.config_path, out, passphrase='a synthetic passphrase for tests', keys=True,
+                                   workspace=self.space, openclaw_home=self.claw, source='local')
+        new = out / 'new'
+        result = moving.import_(archive, new / 'data/config.json', passphrase='a synthetic passphrase for tests',
+                                workspace=new / 'workspace', openclaw_home=new / 'openclaw')
+        stores = [new / 'data/tg' / ts.DB_NAME, new / 'workspace/mirror' / ts.DB_NAME]
+        for path in stores:
+            with contextlib.closing(sqlite3.connect(path)) as tg:
+                self.assertEqual(tg.execute('SELECT status FROM outbox').fetchall(), [('held',)], path)
+        self.assertEqual(result['held'].get('telegram'), 2)
+
     def test_an_export_after_the_deletion_carries_no_trace_of_them_in_any_member_list(self):
         graph_actions.delete_person_everywhere(self.store, self.config, self.ivy, workspace=self.space)
         # an answer that finishes after the deletion, from the mirror or any other source, never puts them back

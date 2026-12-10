@@ -273,6 +273,44 @@ def group_asks_gone(db):
     db.commit()
 
 
+# A Telegram mirror's own tables: a database holding all of them is a mirror's, whatever its name (is_mirror_db).
+MIRROR_TABLES = frozenset({'state', 'chats', 'messages', 'outbox'})
+
+
+def stores(config):
+    """The databases of every Telegram account in config.json, resolved: wherever their `store` sits."""
+    return {(Path(a['store']).expanduser() / DB_NAME).resolve() for a in (config or {}).get('accounts') or ()
+            if isinstance(a, dict) and a.get('service') == 'telegram' and a.get('store')}
+
+
+def is_mirror_db(path, config=None):
+    """Whether a file is a Telegram mirror's database: a configured store's (config), one named like it, or any SQLite
+    file with a mirror's tables (MIRROR_TABLES), so a copy made before a change (telegram-before-update.sqlite) counts
+    too. The one test the export (moving.plan), the backup (backup.snapshot_before_change) and the import's hold
+    (moving._hold) share, so none of them misses a mirror."""
+    path = Path(path)
+    if path.name == DB_NAME or path.resolve() in stores(config):
+        return True
+    try:
+        with open(path, 'rb') as handle:
+            if handle.read(16) != b'SQLite format 3\x00':
+                return False
+        uri = 'file:' + str(path).replace('?', '%3f').replace('#', '%23') + '?mode=ro&immutable=1'
+        with contextlib.closing(sqlite3.connect(uri, uri=True, timeout=1)) as db:
+            tables = {row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+    except (OSError, sqlite3.Error):
+        return False
+    return MIRROR_TABLES <= tables
+
+
+def scrubbed_copy(path, target):
+    """A database copied through SQLite for an export or a backup (its -wal included), then without_group_asks."""
+    with contextlib.closing(sqlite3.connect(f'file:{path}?mode=ro', uri=True, timeout=30)) as source, \
+            contextlib.closing(sqlite3.connect(target)) as copy:
+        source.backup(copy)  # sealed values stay sealed: no key needed
+    without_group_asks(target)
+
+
 def without_group_asks(copy):
     """A copy of a database for an export or a backup (moving.export, backup.snapshot) keeps no group asks: they are a
     passing cache between the mirror and the app, and an answer written before a deletion reached this store may still
