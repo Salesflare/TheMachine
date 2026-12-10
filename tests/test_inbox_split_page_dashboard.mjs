@@ -439,14 +439,21 @@ try{
   // the info (Back: the chat again)
   assert.equal(await win.locator('.snooze-heading a').count(),0,'no link in the head');
   // Back from a page opens the conversation twice before its window is in (Back's own, and the Inbox shown again): the
-  // later one waits for the first, so its answer never closes the window, or the info opened over it in between
+  // later one waits for the first, so its answer never closes the window, or the info opened over it in between.
+  // The window's close event comes late here, after the answer: Chromium fires it with the next frame, and on a busy
+  // machine that came after the window was open again, which took that opening's conversation with it (a CI run, 30 s
+  // on a window with none). The opening waits for it (openReply).
   {let n=0;await page.route('**/api/action',async r=>{if(r.request().postDataJSON()?.action==='message_reply'&&++n===2)await new Promise(f=>setTimeout(f,1500));await r.continue()});
-   await win.evaluate(d=>d.close());await page.waitForFunction(()=>!document.querySelector('#send-dialog').open);
+   await win.evaluate(d=>{const hold=e=>{if(e.target!==d)return;e.stopImmediatePropagation();removeEventListener('close',hold,true);window.lateClose=()=>d.dispatchEvent(new Event('close'))};
+    addEventListener('close',hold,true);d.close()});await page.waitForFunction(()=>!document.querySelector('#send-dialog').open);
+   const answered=page.waitForResponse(r=>r.url().endsWith('/api/action')&&r.request().postDataJSON()?.action==='message_reply');
    await page.evaluate(id=>{const o=openReply;window.ibOpening=0;openReply=async x=>{ibOpening++;try{return await o(x)}finally{ibOpening--}};
     history.replaceState(null,'','#conversations/'+id);ibOpen(id,0);ibOpen(id,0)},rows[wa].id);
+   await answered;await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));await page.evaluate(()=>lateClose());
    await shown(wa);await win.locator('#send-title .reply-name').click();await page.locator('#conv-info[open] .ci-body[aria-busy=false]').waitFor();
    await page.waitForFunction(()=>ibOpening===0);await page.unroute('**/api/action');
-   assert.deepEqual(await page.evaluate(()=>[document.querySelector('#send-dialog').open,document.querySelector('#send-dialog').classList.contains('ib-in'),document.querySelector('#conv-info').open]),[true,true,true],'a second opening in flight leaves the window and its info');
+   assert.deepEqual(await page.evaluate(()=>[document.querySelector('#send-dialog').open,document.querySelector('#send-dialog').classList.contains('ib-in'),document.querySelector('#conv-info').open,
+    document.querySelectorAll('#ib-pane #send-ctx .convo-say').length>0]),[true,true,true,true],'a second opening in flight, and a late close event before it, leave the window, its conversation and its info');
    await page.keyboard.press('Escape');await page.waitForFunction(()=>!document.querySelector('#conv-info').open)}
   for(const tap of ['#send-title .reply-av','#send-title .reply-name','#send-title .reply-sub',headSpace,async()=>{await win.locator('#send-title .reply-head').focus();await page.keyboard.press('Enter')}]){
    const ci=await info('chat',CHAT_INFO,tap);

@@ -167,6 +167,11 @@ $('#send-ask-save').onclick=async()=>{const text=$('#send-ask-text').value.trim(
  b.disabled=true;try{await saveDecision(sendTask,'other',text);$('#send-ask-text').value='';self.ktType?.();$('#send-dialog').close()}catch(e){errCaught(e);$('#send-error').textContent=e.message}finally{b.disabled=false}};
 $('#send-ask-text').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)&&!e.isComposing){e.preventDefault();$('#send-ask-save').click()}});
 $('#send-cancel').onclick=()=>$('#send-dialog').close();
+// The window's close event: Chromium fires it with the next frame. Each reply opening tidies away its conversation,
+// head and Draft it for me on it, so a window opened again before then lost them, and the info over it (a CI run, 30 s
+// on a window with no conversation). Closed, the window keeps a promise of that event (closing) for openReply to wait
+// on, as the Inbox's own switch waits (ibOpen, inbox-split.js).
+{const d=$('#send-dialog'),shut=d.close;d.close=function(...a){if(this.open&&!this.closing)this.closing=new Promise(r=>this.addEventListener('close',()=>{this.closing=null;r()},{once:true}));return shut.apply(this,a)}}
 // A closed send panel keeps nothing: the next one fills it again, and a sent or canceled draft never reads as typing
 $('#send-dialog').addEventListener('close',()=>{if($('#send-dialog').open)return;sendBatch=null;if(sendDraft?.compose)sendDraft=null;$('#send-mailapp').hidden=true;$('#send-step').hidden=true;for(const id of ['send-subject','send-body','send-ask-text'])$('#'+id).value='';$('#send-rich-body').replaceChildren();$('#send-error').textContent=''});
 // The subject wraps as it grows (field-sizing, or its height here where that's missing) but stays one line of text:
