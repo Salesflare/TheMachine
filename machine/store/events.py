@@ -709,7 +709,12 @@ class EventsStore:
                 import experience
                 import deletion_reach
                 from machine.store import proposals
-                experience.forget_messages(db, gone_found)
+                # the links to their runs, read before their memory-use lines and to-dos go; the tool calls and run
+                # evidence that quote them go once this commits (forget_quoting below): matching those reads every sealed
+                # call since the oldest of them, a minute on a large history, and under this write lock every other
+                # writer of the Machine waited past its busy timeout (Gmail's trash emptied 26 month-old messages)
+                tied = experience.ties(db, gone_found)
+                experience.forget_events(db, set(gone_found))
                 proposals.events_gone(db, gone_found)
                 deletion_reach.gone(db, 'message', gone_found, words=True)  # the copies of their words (inventory.LINKS '*')
             if state is None:
@@ -735,6 +740,12 @@ class EventsStore:
             db.execute('DELETE FROM android_receipts WHERE processed_at<?',((dt.datetime.fromisoformat(now())-dt.timedelta(days=30)).isoformat(),))
             if after is not None:
                 after(db, rules, left)
+        if gone_found:
+            import experience
+            try:
+                experience.forget_quoting(self.connect, gone_found, tied)
+            except sqlite3.Error as error:  # the page is in; what is left is found by the next deletion that reaches it
+                LOG.warning('tool calls quoting deleted messages not cleared error=%s', type(error).__name__)
         return len(changed)
 
     def keep_found(self, account, events):

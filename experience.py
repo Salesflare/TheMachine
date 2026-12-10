@@ -202,15 +202,52 @@ def forget_messages(db, found):
     """Messages that go (found: messages(), read before they went): their verdicts and memory-use lines, and the tool
     calls and run evidence tied to them, or whose text carries one (the module's notes). Returns {'calls', 'evidence',
     'lines'}: counts only."""
-    import retention  # it imports this module
     found = found or {}
+    if not found:
+        return {'calls': 0, 'evidence': 0, 'lines': 0}
+    gone = quoting(db, found, _tied(db, set(found)))
+    return {**_forget_quoting(db, gone), 'lines': forget_events(db, set(found))}
+
+
+def ties(db, found):
+    """The exact links of these messages (found: messages()) to Do it jobs and runs, read in the transaction that removes
+    them, before the memory-use lines and to-dos that hold those links go: for forget_quoting after it commits."""
+    return _tied(db, set(found or {}))
+
+
+def forget_quoting(connect, found, tied, batch=200):
+    """forget_messages's tool calls and run evidence, after the transaction that removed the messages committed (their
+    verdicts and memory-use lines went in it, forget_events; tied: ties(), read there). The matching opens every sealed
+    tool call since the oldest of them and reads its words, which takes a minute on a large history: it runs on a read
+    of its own, which holds no write lock, and what it found goes `batch` rows per short write. Returns {'calls',
+    'evidence'}: counts only."""
+    if not found:
+        return {'calls': 0, 'evidence': 0}
+    with connect() as db:  # SELECTs only: no write transaction begins, so every other writer goes on meanwhile
+        gone = quoting(db, found, tied)
+    done = {'calls': 0, 'evidence': 0}
+    for start in range(0, max(len(gone['calls']), len(gone['evidence'])), batch):
+        with connect() as db:
+            part = _forget_quoting(db, {k: v[start:start + batch] for k, v in gone.items()})
+        done = {k: done[k] + part[k] for k in done}
+    return done
+
+
+def _forget_quoting(db, gone):
+    import retention  # it imports this module
+    preparation_state.forget_calls(db, rowids=gone['calls'])
+    return {'calls': len(gone['calls']),
+            'evidence': retention.clear_evidence(db, gone['evidence']) if gone['evidence'] else 0}
+
+
+def quoting(db, found, tied):
+    """The tool calls and run evidence of the jobs and runs in tied, or whose text names or carries one of these
+    messages (found: messages()): {'calls': rowids, 'evidence': rowids}. Reads only."""
     event_ids, names = set(found), {n for f in found.values() for n in f['names']}
     prints = {p for f in found.values() for p in f['prints']}
-    if not event_ids:
-        return {'calls': 0, 'evidence': 0, 'lines': 0}
     times = [f['since'] for f in found.values() if f['since']]
     first = min(times) if len(times) == len(found) else None  # one with no time: every row is read
-    tied, gone = _tied(db, event_ids), {'calls': [], 'evidence': []}
+    gone = {'calls': [], 'evidence': []}
     tables = (('calls', 'preparation_calls', 'job_id', 'params,result,error'), ('evidence', 'profile_runs', 'run_id', 'evidence'))
     for name, table, key, columns in tables:
         if not _has(db, table) or columns.split(',')[0] not in {r[1] for r in db.execute(f'PRAGMA table_info({table})')}:
@@ -230,9 +267,7 @@ def forget_messages(db, found):
                 texts, leaves = [t for t in tuple(row)[1:] if isinstance(t, str) and t], []
                 if texts and (_named(texts, event_ids, names, leaves) or (prints and _carries(_words(' '.join(leaves)), prints))):
                     gone[name].append(row[0])
-    preparation_state.forget_calls(db, rowids=gone['calls'])
-    cleared = retention.clear_evidence(db, gone['evidence']) if gone['evidence'] else 0
-    return {'calls': len(gone['calls']), 'evidence': cleared, 'lines': forget_events(db, event_ids)}
+    return gone
 
 
 def forget_facts(db, fact_ids):

@@ -6,6 +6,8 @@ whose change lists never name a deleted message, find them in a bounded hourly c
 alone. Made-up data only."""
 import datetime as dt
 import json
+import sqlite3
+from unittest import mock
 
 import experience_fixtures as fx
 import test_event_versions as tev
@@ -13,6 +15,7 @@ import test_experience as tx
 import test_imap as ti
 import test_ms_graph as tg
 from connectors import granola, teams
+import experience as experience_store
 from machine.export import experience_inspector as experience
 from machine.sources.signal_chats import signal_event
 from machine.sources.telegram import telegram_event
@@ -222,6 +225,75 @@ class TextGoesEverywhere(tx.Case):
         self.assertEqual(item['deleted_at_source']['kind'], 'deleted')
         self.assertIn('Deleted at its source (deleted, ', ' '.join(g['why'] for g in found['gaps']))
         self.assertNotIn(CANARY, json.dumps(found))
+
+
+class QuotingGoesAfterTheCommit(tx.Case):
+    """The tool calls that quote a message deleted at its source go after the page that deleted it commits, matched on a
+    read that holds no write lock (experience.forget_quoting): on a large history that match took over a minute, and
+    every other writer timed out behind it."""
+
+    BODY = CANARY + ' The offer ends Friday and the pilot starts on the first of next month for the whole team.'
+
+    def build(self, w):
+        first, = w.arrive(fx.mail('m1', fx.START, self.BODY, **{'message-id': '<offer-0001@client.example>'}))
+        w.tick()
+        sid = w.todo('offer', 'Offer ends Friday', 'Robin wrote about an offer.', [first])
+        w.sql("INSERT INTO preparation_runs(job_id,suggestion_id,session_job_id,status,started_at) VALUES('run-1',?,'session-1','done',?)",
+              sid, timeutil.now())
+        calls = (('session-1', 'c1', 'nothing about it'),  # tied: the run of the to-do made from it
+                 ('other-1', 'c2', json.dumps({'id': '<offer-0001@client.example>'})),  # names it
+                 ('other-2', 'c3', 'Pasted: ' + self.BODY),  # carries its words
+                 ('other-3', 'c4', 'An unrelated page about the weather.'))  # stays
+        for job, call, result in calls:
+            w.sql("INSERT INTO preparation_calls(job_id,call_id,tool,params,result,started_at) VALUES(?,?,'read',?,?,?)",
+                  job, call, '{}', result, timeutil.now())
+        w.tick()
+        return sid
+
+    def test_the_calls_that_go_are_the_ones_it_found_before(self):
+        world, _ = self.case(self.build)
+        with world.store.connect() as db:  # what forget_messages found in the deleting transaction, before this change
+            event_id, = [r[0] for r in db.execute("SELECT id FROM events WHERE source_id='m1'")]
+            found = experience_store.messages(db, [event_id])
+            before = experience_store.quoting(db, found, experience_store.ties(db, found))['calls']
+            names = dict(db.execute('SELECT rowid,call_id FROM preparation_calls').fetchall())
+        self.assertEqual(sorted(names[r] for r in before), ['c1', 'c2', 'c3'])
+        world.store.commit_page('own', {}, [world.store.tombstone('own', 'm1')])
+        self.assertEqual([r[0] for r in world.sql('SELECT call_id FROM preparation_calls')], ['c4'])
+
+    def test_other_writers_go_on_while_the_calls_are_matched(self):
+        world, _ = self.case(self.build)
+        real, wrote = experience_store.quoting, []
+
+        def quoting(db, found, tied):
+            other = sqlite3.connect(world.path, timeout=0)  # waits for no one: a held write lock fails it at once
+            try:
+                other.execute('BEGIN IMMEDIATE')
+                other.execute('ROLLBACK')
+                wrote.append(True)
+            finally:
+                other.close()
+            return real(db, found, tied)
+        with mock.patch.object(experience_store, 'quoting', quoting):
+            world.store.commit_page('own', {}, [world.store.tombstone('own', 'm1')])
+        self.assertEqual(wrote, [True])
+        self.assertEqual(world.sql("SELECT deleted FROM events WHERE source_id='m1'")[0][0], 1)
+        self.assertEqual([r[0] for r in world.sql('SELECT call_id FROM preparation_calls')], ['c4'])
+
+    def test_the_rows_go_in_small_writes(self):
+        world, _ = self.case(self.build)
+        with world.store.connect() as db:
+            event_id, = [r[0] for r in db.execute("SELECT id FROM events WHERE source_id='m1'")]
+            found = experience_store.messages(db, [event_id])
+            tied = experience_store.ties(db, found)
+        opened = []
+
+        def connect(real=world.store.connect):
+            opened.append(True)
+            return real()
+        self.assertEqual(experience_store.forget_quoting(connect, found, tied, batch=1), {'calls': 3, 'evidence': 0})
+        self.assertEqual(len(opened), 1 + 3)  # one read, then one write per row
+        self.assertEqual(experience_store.forget_quoting(connect, found, tied), {'calls': 0, 'evidence': 0})  # a second run: nothing left
 
 
 class Inspector(tx.Case):
