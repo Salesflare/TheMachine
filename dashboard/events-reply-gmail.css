@@ -2,13 +2,14 @@
 /* An email's reply window as Gmail's (events-reply-gmail.js): the thread as a flat list under its subject, thin lines
    between its messages, then Reply, Reply all and Forward after the last; the compose alone once one is pressed, Back
    on the left of its top, Send and the toolbar at its bottom. Each selector names one of the part's own classes or ids, so nothing else is styled. */
-#send-dialog.reply-mail:has(#send-thread)[open]{display:flex;flex-direction:column}
-#send-dialog.reply-mail:has(#send-thread){overflow:auto;overscroll-behavior:contain}
+#send-dialog.reply-mail:has(#send-thread)[open]{display:flex;flex-direction:column;overflow:auto;overscroll-behavior:contain}
 #send-dialog.reply-mail:has(#send-thread):not(#_):not(#_):not(#_) #send-editor:not([hidden]){flex:none;min-height:0;overflow:visible}
 #send-dialog.mail-read:not(#_):not(#_):not(#_):not(#_) :is(.send-top,#send-editor,#send-files,.mg-tools,.snooze-heading .reply-go,.snooze-heading .reply-clip){display:none}
 #send-dialog:not(.mail-read) #send-thread{display:none}
+/* the head's ⋮ beside its ✕, as each message's Reply and ⋮: 36px, 12px apart */
+.mail-read .snooze-heading{gap:12px}.mail-read .snooze-heading>div{flex:1}#send-dialog.mail-read .snooze-heading button{width:36px;height:36px}
 #send-thread{flex:1 0 auto;display:flex;flex-direction:column;font-size:.92rem}
-.mg-subject{margin:2px 0 10px;font:600 1.45rem/1.3 var(--serif);color:var(--text);overflow-wrap:anywhere}
+.mg-subject{margin:8px 0 10px;font:600 1.45rem/1.3 var(--serif);color:var(--text);overflow-wrap:anywhere}
 .mg-msg{flex:none;border-top:1px solid var(--border)}
 .mg-top{display:flex;align-items:flex-start;gap:12px;padding:12px 0;list-style:none;cursor:pointer}
 .mg-top::before{content:none}.mg-top::-webkit-details-marker{display:none}
@@ -47,8 +48,7 @@
 .mg-draft{display:flex;flex:none;align-items:baseline;gap:10px;min-height:48px;padding:12px 0;overflow:hidden;border:0;border-top:1px solid var(--border);border-radius:0;background:none;color:var(--muted);text-align:left;white-space:nowrap}
 .mg-draft b{color:var(--orange);font-weight:600}.mg-draft span{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .reply-acts{display:flex;flex-wrap:wrap;gap:8px;padding:14px 0 12px;border-top:1px solid var(--border)}
-
-.mg-tools{position:sticky;bottom:0;z-index:1;display:flex;align-items:center;gap:8px;margin-top:auto;background:var(--surface);box-shadow:-30px 0 var(--surface),30px 0 var(--surface)}
+.mg-tools{position:sticky;bottom:0;z-index:1;display:flex;align-items:center;gap:8px;margin-top:auto;padding:6px 0 4px;background:var(--surface);box-shadow:-30px 0 var(--surface),30px 0 var(--surface)}
 .reply-acts button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:0 18px;border:1px solid var(--border-strong);border-radius:999px;background:var(--surface);color:var(--text)}
 @media(max-width:560px){.reply-acts button{flex:1 1 0;padding:0 8px}}
 #send-dialog.reply-mail:not(.mail-read) #send-title{visibility:hidden}
@@ -57,13 +57,9 @@
 #send-dialog:has(#send-thread) .snooze-heading .reply-clip{width:36px;height:36px;margin-left:auto;border-radius:50%}
 #send-dialog:has(#send-thread) .snooze-heading .reply-clip svg{width:21px;height:21px}
 #send-dialog:has(#send-thread) .snooze-heading .reply-clip~*{margin-left:0}
-.mg-tools{padding:6px 0 4px}
 #send-dialog .mg-tools .mail-tools{display:flex;justify-self:auto;gap:2px;flex:1;min-width:0;max-width:none;padding:0;background:none}
-
 .mg-tools .mg-send{display:inline-flex;align-items:center;gap:6px;width:auto;height:36px;padding:0 16px 0 12px;border-radius:999px;font-weight:600}
-
 .mg-tools .mg-send svg{width:18px;height:18px}
-
 #send-dialog.reply-mail:has(#send-thread) .send-top{border-top:0}
 #send-dialog .mg-tools .mail-tools button{min-width:36px;min-height:36px;padding:0 6px}
 #send-dialog .mg-tools .mail-tools :is(.reply-draft,.reply-clip){width:36px;height:36px}
