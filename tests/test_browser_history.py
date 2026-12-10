@@ -3,6 +3,7 @@ address again with the extension's own rules and cases; a browser pairs with a o
 dashboard and its token is kept hashed; a batch is sealed, bounded and comes in as reviewed context, one event for one
 visit whichever browser sent it; removals and Disconnect reach the Machine; browsing never reaches a Fleet, the
 Shared Graph or a connected AI."""
+import datetime as dt
 import email.message
 import io
 import json
@@ -278,11 +279,13 @@ class Machine(unittest.TestCase):
     def test_delete_shared_history_after_an_upgrade_tombstones_a_search_s_whole_ten_minutes(self):
         self.lamps_deleted_and_replayed(upgraded=True)
 
-    def upgraded(self):
+    def upgraded(self, clock_back=False):
         """This Machine started with the code that keeps each search's own key only now: all received so far came in
-        on the Machine from before (no browser_seen rows of its own), and its first start marks what it had (ensure)."""
+        on the Machine from before (no browser_seen rows of its own), and its first start marks what it had (ensure).
+        clock_back: the Machine's clock was put back a day before it, so by the clock what came in is from after."""
         time.sleep(0.002)  # received before it, by the clock
-        with self.store.connect() as db:
+        back = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=1)).isoformat()
+        with self.store.connect() as db, unittest.mock.patch.object(bh, 'now', (lambda: back) if clock_back else bh.now):
             db.execute("DELETE FROM browser_seen WHERE account_id='browser'")
             db.execute('DELETE FROM browser_since')
             bh.ensure(db)
@@ -349,7 +352,16 @@ class Machine(unittest.TestCase):
                     self.setUp()
                     self.moved_visits_deleted(when, removed)
 
-    def moved_visits_deleted(self, when, removed=False):
+    def test_delete_shared_history_holds_for_visits_the_old_machine_moved_when_its_clock_went_back_before_the_upgrade(self):
+        # the Machine's clock put back a day before the upgrade: what came in before it still counts as from before (by
+        # the rows there were, never a clock), stored or queued, so after the delete and pairing again a replay of
+        # the visit at its own time stays out
+        for when in ('stored', 'drained', 'queued'):
+            with self.subTest(when=when):
+                self.setUp()
+                self.moved_visits_deleted(when, clock_back=True)
+
+    def moved_visits_deleted(self, when, removed=False, clock_back=False):
         # a Machine from before moved a visit stamped ahead back to its clock + AHEAD_MS: at 09:55 a fast Chrome sent
         # "lamps" and a page stamped 11:15, kept at 10:55. Upgraded, the delete at 10:00; a backfill at 10:20 sends
         # 11:15 again, which is taken now: it stays deleted. A real visit after the window comes in.
@@ -368,7 +380,7 @@ class Machine(unittest.TestCase):
         if when == 'stored':
             self.sync()
             self.assertEqual({e['occurred_at'] for e in self.events()}, {bh._iso(ten + 55 * minute)})  # moved to 10:55
-        self.upgraded()
+        self.upgraded(clock_back)
         if when == 'drained':
             self.sync()  # the upgraded collector takes the old queue
             self.assertEqual({e['occurred_at'] for e in self.events()}, {bh._iso(ten + 55 * minute)})
@@ -379,7 +391,8 @@ class Machine(unittest.TestCase):
         while self.sync()['more']:
             pass
         self.now_ms = ten + 20 * minute
-        self.send(batch(visit(search, at=ten + 75 * minute), visit(page, title='Lamp review', at=ten + 75 * minute)))
+        token = self.paired('Chrome paired again')[1] if clock_back else None
+        self.send(batch(visit(search, at=ten + 75 * minute), visit(page, title='Lamp review', at=ten + 75 * minute)), token=token)
         self.sync()
         self.assertTrue(all(e['deleted'] for e in self.events()), when)
         self.assertEqual(self.owners_app().search_browsing('lamp'), [], when)
@@ -514,6 +527,37 @@ class Machine(unittest.TestCase):
         self.synced()
         self.now_ms = ten + 20 * minute
         self.send(batch(visit(self.KEYED, title='Quarterly report', at=ten + 75 * minute)))
+        self.assertEqual(self.synced(), [])
+        self.assertEqual(self.owners_app().search_browsing('quarterly'), [])
+
+    def test_delete_shared_history_after_re_keying_holds_for_a_moved_visit_when_the_clock_went_back_before_the_upgrade(self):
+        # on a Machine from before, a fast Chrome's keyed page stamped 11:15 was moved to 10:55; the clock put back a day
+        # before the upgrade; re-keying stores it under its new key (a new row); Delete shared history at 10:00; paired
+        # again, a backfill sends the 11:15 visit under its new key: it stays out (its old row from before: its deletion key)
+        minute = 60_000
+        ten = AT_MS - AT_MS % (10 * minute) + 10 * minute
+        old_at = lambda value, clock, visit=False: min(value, int(clock() * 1000) + bh.AHEAD_MS)  # the old clamp
+        self.now_ms = ten - 5 * minute
+        with unittest.mock.patch.object(bh, '_at', old_at), unittest.mock.patch.object(bh, 'RULES', 1):
+            self.send(batch(visit(self.KEYED, title='Quarterly report', at=ten + 75 * minute)))
+            self.sync()
+        with self.store.connect() as db:  # its schema as it was, then its first start, by a clock a day back
+            for table in ('browser_seen', 'browser_hidden', 'browser_since', 'browser_canon', 'browser_alias', 'browser_dkey', 'browser_reach', 'browser_removals', 'browser_ahead'):
+                db.execute(f'DROP TABLE {table}')
+            db.execute('ALTER TABLE browser_forgotten DROP COLUMN legacy_ms')
+        back = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=1)).isoformat()
+        with self.store.connect() as db, unittest.mock.patch.object(bh, 'now', lambda: back):
+            bh.ensure(db)
+        self.synced()  # re-keying done before the delete
+        with self.store.connect() as db:
+            moved = [r[0] for r in db.execute("SELECT source_id FROM events WHERE account_id='browser' AND deleted=0")]
+        self.assertEqual([sid.split(':')[0] for sid in moved], [bh.url_key(bh.clean(self.KEYED)['url'])])  # a new row
+        self.now_ms = ten
+        bh.forget_all(self.store, 'browser', ten)
+        self.synced()
+        self.now_ms = ten + 20 * minute
+        token = self.paired('Chrome paired again')[1]
+        self.send(batch(visit(self.KEYED, title='Quarterly report', at=ten + 75 * minute)), token=token)
         self.assertEqual(self.synced(), [])
         self.assertEqual(self.owners_app().search_browsing('quarterly'), [])
 
