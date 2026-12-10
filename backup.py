@@ -52,6 +52,7 @@ import threading
 
 import message_seal
 import portable
+import telegram_store
 import timeutil
 
 LOG = logging.getLogger('personal-assistant')
@@ -677,6 +678,9 @@ def apply_journal(store, config_path, found, workspace=None, message_key=None):
             if not forgotten_people.restore(db, salt, found['people'], found.get('at') or ''):
                 done['not_applied'].append('people')  # one key per Machine: only another Machine's journal differs
         gone = forgotten_people.check(db)
+        if _has(db, 'chat_groups'):  # a member list keeps someone the Graph may not know yet: by the hashes alone
+            import chat_groups  # noqa: PLC0415
+            chat_groups.forget(db, gone)
         people = []
         for node_id, info in db.execute("SELECT id,info FROM graph_nodes WHERE kind='person'").fetchall() if _has(db, 'graph_nodes') else ():
             with contextlib.suppress(ValueError, TypeError):
@@ -688,6 +692,8 @@ def apply_journal(store, config_path, found, workspace=None, message_key=None):
         deleted = set(found.get('events') or ())
         events = [(r[0], r[1]) for r in db.execute('SELECT account_id,source_id FROM events WHERE deleted=0')
                   if salt and _digest(salt, r[0], r[1]) in deleted] if deleted and _has(db, 'events') else []
+    if found.get('people'):
+        graph_actions.group_asks_gone(config)  # nor a Telegram mirror's group answer from the snapshot
     for node_id in people:
         with contextlib.suppress(ValueError):  # gone already with someone deleted before it
             graph_actions.delete_person_everywhere(store, config, node_id, workspace)
@@ -943,10 +949,8 @@ def stage(config_path, place, now, workspace=None, openclaw_home=None, home=None
         (place / name).mkdir(mode=0o700, parents=True, exist_ok=True)
     entries = []
     for kind, path, entry in moving.plan(config_path, workspace, openclaw_home, home=home):
-        if kind == 'db' or (kind == 'secret' and moving.is_db(path)):  # a key's database too (signal-keys/)
-            with contextlib.closing(sqlite3.connect(f'file:{path}?mode=ro', uri=True, timeout=30)) as source, \
-                    contextlib.closing(sqlite3.connect(place / 'copies' / 'db.tmp')) as target:
-                source.backup(target)  # sealed values stay sealed: no key needed, none in the snapshot
+        if kind in ('db', 'store-db') or (kind == 'secret' and moving.is_db(path)):  # a key's database too (signal-keys/)
+            telegram_store.scrubbed_copy(path, place / 'copies' / 'db.tmp')  # group asks: a passing cache, never kept
             (place / 'copies' / entry).parent.mkdir(mode=0o700, parents=True, exist_ok=True)
             os.replace(place / 'copies' / 'db.tmp', place / 'copies' / entry)
         elif kind == 'openclaw-db':
@@ -980,12 +984,24 @@ def before_change_copies(database, live=()):
 
 def snapshot_before_change(restic, database, now, live=()):
     """Each copy made before a change becomes a snapshot of its own (tagged with its kind); on the disk only the
-    newest of each kind stays, the others go once their snapshot is made. Returns how many were taken."""
+    newest of each kind stays, the others go once their snapshot is made. A Telegram mirror's copy goes through the
+    same SQLite copy and scrub as the nightly one (telegram_store.scrubbed_copy), under its own name. Returns how many
+    were taken."""
     import retention  # noqa: PLC0415
     taken, kept = 0, set()
     for path in before_change_copies(database, live):
         kind = retention._kind(path)
-        restic.backup([path], [BEFORE, 'of:' + kind])
+        if telegram_store.is_mirror_db(path):
+            scrubbed = folder(database) / 'before-change'
+            portable.shred_tree(scrubbed)
+            scrubbed.mkdir(mode=0o700, parents=True)
+            try:
+                telegram_store.scrubbed_copy(path, scrubbed / path.name)
+                restic.backup([scrubbed / path.name], [BEFORE, 'of:' + kind])
+            finally:
+                portable.shred_tree(scrubbed)
+        else:
+            restic.backup([path], [BEFORE, 'of:' + kind])
         taken += 1
         if kind in kept:
             for item in [path] + [path.with_name(path.name + end) for end in retention.COMPANIONS]:

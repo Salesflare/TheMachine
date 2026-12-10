@@ -104,6 +104,7 @@ DERIVED = {'suggestions': ('title', 'body', 'handled_hint', 'owner_words', 'titl
            'chat_files': ('name',),
            'whatsapp_photos': ('description', 'text'),  # what the Machine read in a WhatsApp photo (whatsapp_images.py)  # a file's name the owner added to a chat message (chat_files.py)
            'whatsapp_voice_notes': ('text',),  # what was said in a WhatsApp voice note, written down (whatsapp_voice.py)
+           'chat_groups': ('members',),  # a chat group's members as its source lists them: names and numbers (chat_groups.py)
            'talk_lines': ('text',),  # what the owner and The Machine said in Talk live (talk_live.py)
            'run_turns': ('text',),  # a run's start message, the owner's chat messages and the replies (run_record.py)
            'note_versions': ('text',),  # earlier versions of the owner's USER.md and MEMORY.md (note_history.py)

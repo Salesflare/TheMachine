@@ -100,6 +100,17 @@ def check(db):
     return functools.lru_cache(maxsize=None)(lambda identifier: digest(key, identifier) in digests)  # once per identifier and build
 
 
+def keep_out(db):
+    """{'salt', 'digests'} for a mirror that keeps a list of people for the app (telegram_store.answer_group): it drops
+    anyone deleted permanently as it writes, by these hashes alone. None while nobody is."""
+    try:
+        digests = all_digests(db)
+        key = salt(db) if digests else None
+    except sqlite3.OperationalError:
+        return None
+    return {'salt': key, 'digests': digests} if digests and key else None
+
+
 def all_digests(db):
     return sorted(r[0] for r in db.execute('SELECT digest FROM forgotten_people'))
 

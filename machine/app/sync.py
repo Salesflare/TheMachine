@@ -10,6 +10,7 @@ import sqlite3
 import threading
 import time
 
+import chat_groups
 import enrichment
 import graph
 import imap_mail
@@ -122,6 +123,8 @@ def slack_read_failed(store, config, account, state, channel, scan, params, erro
 def sync_slack(store, config, account, source=None):
     source = source or Slack(config, account)
     source.profile()
+    if isinstance(source, Slack):  # its channels' members, once a day each, with the sign-in's own scopes (chat_groups.py)
+        chat_groups.refresh('slack', store, config, account, source, now())
     state = store.checkpoint(account['id']) or {}
     if not state:
         state = {'mode': 'bootstrap', 'phase': 'discover', 'channels': [],

@@ -5,12 +5,14 @@ One folder per account (`store`), mode 700:
 - `session.sealed`: the Telegram session (Telethon's StringSession), sealed. Never logged, never in config.json.
 - `telegram.sqlite`: `state` (who is signed in, the last good contact, why it stopped), `chats` (the private chats and
   small groups it reads, and why others are skipped), `messages` (their text sealed), `outbox` (sends the owner
-  approved, and a log-out) and `photo_asks` (people's small profile photos the app asked for, sealed until the app
-  takes them). WAL, so the app reads while the mirror writes.
+  approved, and a log-out), `photo_asks` (people's small profile photos the app asked for, sealed until the app
+  takes them) and `group_asks` (a small group's photo and members, the same way). WAL, so the app reads while the
+  mirror writes.
 
 Sealing: with the Machine's message key when its database has one (message_seal.py, which a host can keep off the
 disk), else with a key of the store's own (`store.key`, mode 600). Either way a derived key, never the message key
 itself, and the session is unreadable from a copy of the folder without that key."""
+import contextlib
 import datetime as dt
 import hashlib
 import json
@@ -19,6 +21,7 @@ import sqlite3
 from pathlib import Path
 
 import chat_forgotten
+import forgotten_people
 import message_seal
 import timeutil
 
@@ -44,11 +47,14 @@ CREATE TABLE IF NOT EXISTS outbox(id TEXT PRIMARY KEY, op TEXT NOT NULL, chat_id
   status TEXT NOT NULL DEFAULT 'queued', msg_id INTEGER, error TEXT, done_at TEXT);
 CREATE TABLE IF NOT EXISTS photo_asks(user_id TEXT PRIMARY KEY, asked_at TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'queued',
   photo_id TEXT, type TEXT, data BLOB, done_at TEXT);
+CREATE TABLE IF NOT EXISTS group_asks(chat_id TEXT PRIMARY KEY, asked_at TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'queued',
+  photo BLOB, members BLOB, done_at TEXT, keep_out BLOB);
 '''
 # Profile photos: the small one (160 px) only, at most this big, like every other photo the Machine keeps
 # (enrichment.PHOTO_BYTES). The mirror answers at most PHOTOS_PER_DAY asks a day.
 PHOTO_BYTES = 200_000
 PHOTOS_PER_DAY = 50
+GROUPS_PER_DAY = 50  # group asks (a group's photo and members) the mirror answers a day
 # Why the mirror stopped, as the app shows it (state `error`)
 ERRORS = {
     'signed_out': 'Telegram signed this Machine out. Log in again to keep reading.',
@@ -208,6 +214,121 @@ def answer_photo(db, seal, user_id, status, photo_id=None, data=None):
     return status
 
 
+def ask_group(db, seal, chat_id, keep_out=None):
+    """The app's ask for a group's photo and members (chat_groups.refresh_telegram), on a writable connection, like
+    ask_photo: the mirror's answer once it has one, taken out of the store, else the ask is left for the mirror.
+    {'photo': bytes or None, 'members': [{'id', 'name', 'username'}]} for a group it reads, {} for one it doesn't,
+    {'pending': True} while it waits. keep_out: the people deleted permanently as forgotten_people.keep_out gives
+    them, sealed with the ask and renewed on each ask while it waits, so the answer never names them."""
+    out = seal.seal(json.dumps(keep_out)) if keep_out else None
+    row = db.execute('SELECT * FROM group_asks WHERE chat_id=?', (str(chat_id),)).fetchone()
+    if row is None:
+        db.execute('INSERT INTO group_asks(chat_id, asked_at, keep_out) VALUES (?, ?, ?)', (str(chat_id), now(), out))
+        db.commit()
+        return {'pending': True}
+    if row['status'] == 'queued':
+        db.execute("UPDATE group_asks SET keep_out=? WHERE chat_id=? AND status='queued'", (out, str(chat_id)))
+        db.commit()
+        return {'pending': True}
+    db.execute('DELETE FROM group_asks WHERE chat_id=?', (str(chat_id),))
+    db.commit()
+    if row['status'] != 'done':
+        return {}
+    members = json.loads(seal.open(bytes(row['members']))) if row['members'] is not None else None
+    return {'photo': seal.open_bytes(bytes(row['photo'])) if row['photo'] is not None else None,
+            'members': [m for m in members if isinstance(m, dict)] if isinstance(members, list) else None}
+
+
+def answer_group(db, seal, chat_id, status, photo=None, members=None):
+    """The mirror's answer to one group ask: 'done' with its photo (at most PHOTO_BYTES, else none) and its members,
+    both sealed here, or 'none' for a group it doesn't read. Anyone deleted permanently is left out as it is written,
+    by the ask's keep_out hashes alone. Returns the answer kept."""
+    keep = photo if status == 'done' and photo and len(photo) <= PHOTO_BYTES else None
+    if members is not None:
+        members = _without_forgotten(db, seal, chat_id, members)
+    listed = seal.seal(json.dumps(members)) if status == 'done' and members is not None else None
+    db.execute('UPDATE group_asks SET status=?, photo=?, members=?, done_at=? WHERE chat_id=?',
+               (status, seal.seal_bytes(keep) if keep else None, listed, now(), str(chat_id)))
+    db.commit()
+    return status
+
+
+def _without_forgotten(db, seal, chat_id, members):
+    """members without anyone on the ask's keep_out list; None (no list kept) when that list can't be read."""
+    row = db.execute('SELECT keep_out FROM group_asks WHERE chat_id=?', (str(chat_id),)).fetchone()
+    if not row or row['keep_out'] is None:
+        return members
+    try:
+        found = json.loads(seal.open(bytes(row['keep_out'])))
+        key, digests = found['salt'], set(found['digests'])
+    except Exception:  # noqa: BLE001 - a list it can't read keeps no members at all
+        return None
+    return [m for m in members if not (isinstance(m, dict) and forgotten_people.digest(key, 'tg:' + str(m.get('id'))) in digests)]
+
+
+def group_asks_gone(db):
+    """Every group ask, answered or waiting: after a deletion or a restore, the app asks again with the list as it is
+    now. Commits."""
+    db.execute('DELETE FROM group_asks')
+    db.commit()
+
+
+# A Telegram mirror's own tables: a database holding all of them is a mirror's, whatever its name (is_mirror_db).
+MIRROR_TABLES = frozenset({'state', 'chats', 'messages', 'outbox'})
+
+
+def stores(config):
+    """The databases of every Telegram account in config.json, resolved: wherever their `store` sits."""
+    return {(Path(a['store']).expanduser() / DB_NAME).resolve() for a in (config or {}).get('accounts') or ()
+            if isinstance(a, dict) and a.get('service') == 'telegram' and a.get('store')}
+
+
+def is_mirror_db(path, config=None):
+    """Whether a file is a Telegram mirror's database: a configured store's (config), one named like it, or any SQLite
+    file with a mirror's tables (MIRROR_TABLES), so a copy made before a change (telegram-before-update.sqlite) counts
+    too. The one test the export (moving.plan), the backup (backup.snapshot_before_change) and the import's hold
+    (moving._hold) share, so none of them misses a mirror."""
+    path = Path(path)
+    if path.name == DB_NAME or path.resolve() in stores(config):
+        return True
+    try:
+        with open(path, 'rb') as handle:
+            if handle.read(16) != b'SQLite format 3\x00':
+                return False
+        uri = 'file:' + str(path).replace('?', '%3f').replace('#', '%23') + '?mode=ro&immutable=1'
+        with contextlib.closing(sqlite3.connect(uri, uri=True, timeout=1)) as db:
+            tables = {row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+    except (OSError, sqlite3.Error):
+        return False
+    return MIRROR_TABLES <= tables
+
+
+def scrubbed_copy(path, target):
+    """A database copied through SQLite for an export or a backup (its -wal included), then without_group_asks."""
+    with contextlib.closing(sqlite3.connect(f'file:{path}?mode=ro', uri=True, timeout=30)) as source, \
+            contextlib.closing(sqlite3.connect(target)) as copy:
+        source.backup(copy)  # sealed values stay sealed: no key needed
+    without_group_asks(target)
+
+
+def without_group_asks(copy):
+    """A copy of a database for an export or a backup (moving.export, backup.snapshot) keeps no group asks: they are a
+    passing cache between the mirror and the app, and an answer written before a deletion reached this store may still
+    name the person. Vacuumed, so no freed page keeps them. Anything but a Telegram store is left as it is."""
+    with contextlib.closing(sqlite3.connect(copy)) as db:
+        if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='group_asks'").fetchone():
+            return
+        with db:
+            db.execute('DELETE FROM group_asks')
+        db.execute('VACUUM')
+
+
+def old_answers_gone(db, before):
+    """Answers the app never took (photo_asks, group_asks), gone after a while."""
+    db.execute("DELETE FROM photo_asks WHERE status!='queued' AND done_at<?", (before,))
+    db.execute("DELETE FROM group_asks WHERE status!='queued' AND done_at<?", (before,))
+
+
 def hold_outbox(db, reason, at):
     """After an import (machine/export/hold.py): what waited to go out stops with `reason`, never sent by itself."""
     return db.execute("UPDATE outbox SET status='held',error=?,done_at=? WHERE status='queued'", (reason, at)).rowcount
@@ -228,7 +349,10 @@ def forgotten(db):
 
 def forget_people(db, user_ids):
     """Delete permanently: their one-to-one chat with its messages, what they sent in groups, a send waiting for them,
-    their photo; and they stay out (chat_forgotten.py). Returns how many messages went."""
+    their photo; and they stay out (chat_forgotten.py). A group's answered member lists go whoever is deleted: they
+    are sealed here and may name someone who never wrote, and the app asks again the next day. Returns how many
+    messages went."""
+    group_asks_gone(db)
     ids = sorted({str(i) for i in user_ids if str(i).isdigit()})
     if not ids:
         return 0

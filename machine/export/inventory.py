@@ -61,7 +61,7 @@ def _names(text):
 # rebuilding it would cost hours on a big mailbox.
 _BY_PART = {
     'messages': _names('''events event_versions source_deletions private_gone checkpoints sync_activity sync_daily coverage_spans coverage_span_counts history_backfill android_inbox browser_inbox obsidian_notes
-        android_receipts android_feed_health chats messages state outbox signal_state signal_chats signal_messages signal_outbox photo_asks email_bounce_events email_bounce_scan email_bounce_cc email_bounce_cc_scan
+        android_receipts android_feed_health chats messages state outbox signal_state signal_chats signal_messages signal_outbox photo_asks group_asks chat_groups email_bounce_events email_bounce_scan email_bounce_cc email_bounce_cc_scan
         email_bounces own_addresses own_address_choices own_address_fetched own_domains slack_members meet_links meet_log
         meet_pins meet_seen meet_sessions meet_prefs meeting_moves talk_lines moved_in'''),
     'todos': _names('''suggestions suggestion_keys todo_moves card_moves card_uses decision_asks analyses review_runs review_save_failures first_pass first_look_ahead ahead_holds feedback_prompts
@@ -121,7 +121,7 @@ REGENERABLE = _names('meeting_prep_web opportunity_facts fleet_briefs graph_prob
 OPERATIONAL = _names('''activity_seen ai_activity ai_clients ai_codes ai_event_outbox ai_event_seen ai_event_verified ai_tokens
     ai_writes android_receipts board_fit_undo digest_spend error_feed fault_versions faults fleet_notices gateway_starts
     help_topics learned_drafts load_speed meet_seen network_aliases network_replies network_request_nodes network_sealed
-    network_taken network_twins notify_queue opportunity_asked pacing_starts photo_asks retention_runs secondhand_spend
+    network_taken network_twins notify_queue opportunity_asked pacing_starts photo_asks group_asks retention_runs secondhand_spend
     sync_activity whatsapp_media_left_out''')
 EPHEMERAL = _names('notify_app_lines')
 OWNER_LIMIT = _names('memory_use first_pass')  # kept, unless the owner set days (retention.py, _prune_days)
@@ -187,6 +187,7 @@ LINKS = {line.split()[0]: tuple(line.split()[1:]) for line in '''
     chat_files todo:suggestion_id decision:decision_id
     chat_models todo:suggestion_id
     chat_stops todo:suggestion_id job:job_id
+    chat_groups account:account_id
     chats store:id
     checkpoints account:account_id
     contact_marks person:identifier
@@ -246,6 +247,7 @@ LINKS = {line.split()[0]: tuple(line.split()[1:]) for line in '''
     gbrain_notes person:node_id
     gbrain_pages person:node_id
     grant_history account:account_id
+    group_asks store:chat_id
     graph_events person:node_id message:event_id
     graph_history_events person:node_id message:event_id
     graph_probable message:event_id
