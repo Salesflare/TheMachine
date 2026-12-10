@@ -4,7 +4,52 @@ What changed in The Machine, day by day: new features, improvements and fixes, i
 
 ## December 2026
 
+### December 9, 2026
+
+Released in [release-20261210-0403](https://github.com/Salesflare/TheMachine/releases/tag/release-20261210-0403).
+
+**Added**
+
+- The Inbox shows conversations beside the list on wide screens ([#2635](https://github.com/Salesflare/TheMachine/pull/2635), [#2664](https://github.com/Salesflare/TheMachine/pull/2664))
+- Conversations open in chat-style reply windows, with email compose tools and phone-friendly navigation ([#2611](https://github.com/Salesflare/TheMachine/pull/2611), [#2655](https://github.com/Salesflare/TheMachine/pull/2655))
+- Reply windows support file attachments, email forwarding and easier photo sharing on phones ([#2660](https://github.com/Salesflare/TheMachine/pull/2660), [#2694](https://github.com/Salesflare/TheMachine/pull/2694))
+- Android can record meeting notes from the app, a meeting prompt, Quick Settings or a home-screen widget ([#2625](https://github.com/Salesflare/TheMachine/pull/2625), [#2630](https://github.com/Salesflare/TheMachine/pull/2630), [#2634](https://github.com/Salesflare/TheMachine/pull/2634))
+- Older Notion pages are added to searchable history ([#2675](https://github.com/Salesflare/TheMachine/pull/2675))
+- WhatsApp calls appear in the chat where they happened ([#2665](https://github.com/Salesflare/TheMachine/pull/2665))
+- Message reactions appear as badges on the messages they respond to ([#2632](https://github.com/Salesflare/TheMachine/pull/2632))
+- Connected AIs can manage to-dos, promises, routines and project descriptions, with Undo ([#2670](https://github.com/Salesflare/TheMachine/pull/2670), [#2673](https://github.com/Salesflare/TheMachine/pull/2673))
+- Done in Go through, with D on a computer and Undo ([#2677](https://github.com/Salesflare/TheMachine/pull/2677))
+- Approve, pause or stop LinkedIn welcome sequences in Connections ([#2645](https://github.com/Salesflare/TheMachine/pull/2645))
+- Detail windows on phones slide in with Back navigation ([#2657](https://github.com/Salesflare/TheMachine/pull/2657))
+- Tap anywhere at the top of a conversation for its info ([#2706](https://github.com/Salesflare/TheMachine/pull/2706))
+- Record meetings on Linux without adding a bot to the call ([#2629](https://github.com/Salesflare/TheMachine/pull/2629))
+
+**Improved**
+
+- Google Tasks and Google Sheets and Slides edits are open to everyone on hosted Machines ([#2654](https://github.com/Salesflare/TheMachine/pull/2654))
+- The Inbox stays up to date and shows when channels were last checked ([#2644](https://github.com/Salesflare/TheMachine/pull/2644))
+- Inbox waiting lists now reflect replies or next steps actually owed ([#2702](https://github.com/Salesflare/TheMachine/pull/2702))
+- To-do runs search notes when they may contain the answer ([#2671](https://github.com/Salesflare/TheMachine/pull/2671))
+- New Slack and Outlook messages are checked sooner ([#2619](https://github.com/Salesflare/TheMachine/pull/2619), [#2626](https://github.com/Salesflare/TheMachine/pull/2626))
+- Wear OS meeting recordings can be paused and resumed ([#2627](https://github.com/Salesflare/TheMachine/pull/2627))
+- Open in menus show the app's icon ([#2661](https://github.com/Salesflare/TheMachine/pull/2661))
+
+**Fixed**
+
+- Included AI shows monthly usage and reset timing, even after an unfinished model switch ([#2707](https://github.com/Salesflare/TheMachine/pull/2707), [#2705](https://github.com/Salesflare/TheMachine/pull/2705))
+- Links to people, organizations and projects open directly, and Back returns to where you came from ([#2701](https://github.com/Salesflare/TheMachine/pull/2701))
+- Intercom conversations show the customer even when they never sent a message ([#2696](https://github.com/Salesflare/TheMachine/pull/2696))
+- The newest email stays aligned beneath the reply window header ([#2699](https://github.com/Salesflare/TheMachine/pull/2699))
+- Channel icons show #, and subjectless emails show the sender in the reply header ([#2695](https://github.com/Salesflare/TheMachine/pull/2695))
+- WhatsApp sync handles empty chat windows and unrelated posts without failing ([#2658](https://github.com/Salesflare/TheMachine/pull/2658), [#2652](https://github.com/Salesflare/TheMachine/pull/2652))
+- Inbox opens correctly even before its parts finish loading ([#2653](https://github.com/Salesflare/TheMachine/pull/2653))
+- Resizing a phone window no longer jumps the page to the wrong position ([#2648](https://github.com/Salesflare/TheMachine/pull/2648))
+- Permanently deleting a person also removes their LinkedIn send details ([#2647](https://github.com/Salesflare/TheMachine/pull/2647))
+- Intercom asks you to reconnect when contact access is denied ([#2700](https://github.com/Salesflare/TheMachine/pull/2700))
+
 ### December 8, 2026
+
+Released in [release-20261209-0444](https://github.com/Salesflare/TheMachine/releases/tag/release-20261209-0444).
 
 **Added**
 
