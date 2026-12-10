@@ -77,6 +77,7 @@ When your Machine needs a website for a task, it can use your Chrome, signed in 
 
 - Your Machine can read and act on pages in the tabs it opens.
 - It opens its own tabs, in a window and tab group named **Your Machine is using Chrome**. It only uses those tabs, never your other tabs. Drag a tab out of the group and it's yours again.
+- Pages it opens aren't shared as your history. While history sharing is on, they're also taken out of your Chrome history, unless you visited them yourself too.
 - What it sees in its tabs, like a page's text, titles, messages and screenshots, goes to your Machine for the task and from there to the AI provider set up for that task, also when history sharing is off. Web addresses in browser data are shortened. That can be anything your accounts show there, like messages, health or financial details.
 - In its tabs, sites keep what you already allowed them in Chrome, like files a site may open, your camera or your location. It can't use Chrome's cookie store, pick files on your computer itself or change Chrome's settings. Its approval rules are the same as in its own browser.
 - It can't open pages on this computer or your own network, like your router or a printer. Turn on **Private sites** in the extension's settings to allow that. It may still reach devices on your network through public names, and a site's own saved data and background workers in your Chrome can still be read or used. With Private sites off, its tabs open no WebSockets.

@@ -995,6 +995,18 @@
           if ((own.has(sourceTabId) || pending.has(sourceTabId)) && !own.has(tabId) && !pending.has(tabId)) shut(tabId);
         });
       }
+      // Every address its tabs go to, as a navigation starts (a redirect's first) and lands, and a page's own address
+      // changes: told to the history side (env.visited, Sync.noteMachine), so the Machine's browsing never goes as this
+      // person's history. A tab given to the person is theirs from then (own no longer has it).
+      if (ext.webNavigation && env.visited && heard.visits !== ext.webNavigation) {
+        heard.visits = ext.webNavigation;
+        const note = ({tabId, url, timeStamp}) => {
+          if (own.has(tabId) || pending.has(tabId)) env.visited(url, Number.isFinite(timeStamp) ? timeStamp : env.now());
+        };
+        for (const name of ['onBeforeNavigate', 'onCommitted', 'onHistoryStateUpdated', 'onReferenceFragmentUpdated']) {
+          if (ext.webNavigation[name]) ext.webNavigation[name].addListener(note);
+        }
+      }
       if (ext.debugger && heard.debugger !== ext.debugger) {
         heard.debugger = ext.debugger;
         ext.debugger.onEvent.addListener((source, method, params) => {

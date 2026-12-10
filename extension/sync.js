@@ -267,11 +267,53 @@
     if (left.length > SEEN_MAX) left.sort((a, b) => seen[a] - seen[b]).slice(0, left.length - SEEN_MAX).forEach(k => delete seen[k]);
   }
 
+  // The Machine's own browsing in this Chrome (control.js, its tabs) is never this person's history. Each address it
+  // went to is noted with its time (noteMachine), kept CATCH_UP_DAYS (as far back as a read goes), at most MACHINE_MAX:
+  // a visit of that address from MACHINE_BEFORE before to MACHINE_AFTER after one is the Machine's (an address is noted
+  // as its navigation starts, a redirect's first one too, and Chrome dates the visit when it lands)
+  const MACHINE_BEFORE = 5000;
+  const MACHINE_AFTER = 60000;
+  const MACHINE_MAX = 1000;
+  const machineOwn = (ours, url, time) => ours.some(o => o.url === url && time >= o.at - MACHINE_BEFORE && time <= o.at + MACHINE_AFTER);
+  const machineUpdate = (api, change) => api.machineUpdate ? api.machineUpdate(change)
+    : api.storage.get(['machineVisits']).then(got => api.storage.set({machineVisits: change(got.machineVisits || [])}));
+  function noteMachine(api, url, at) {
+    if (typeof url !== 'string' || !/^https?:\/\//i.test(url) || url.length > URL_MAX || !Number.isFinite(at)) return Promise.resolve();
+    const now = api.now();
+    return machineUpdate(api, ours => [...ours.filter(o => o.at >= now - CATCH_UP_DAYS * DAY), {url, at}].slice(-MACHINE_MAX));
+  }
+
+  // ...and taken out of Chrome's own history too, while this may read it (Share browser history on), once Chrome wrote
+  // its visits (MACHINE_AFTER after the last note of it). history.deleteUrl takes every visit of an address, so only one
+  // whose every visit is the Machine's goes; one the person visited too stays in Chrome, and is still never sent for
+  // the Machine's visits (take). Its notes go once Chrome has none of its visits left.
+  async function purgeMachine(api, mark) {
+    if (!api.history.deleteUrl) return 0;
+    const ours = (await api.storage.get(['machineVisits'])).machineVisits || [];
+    const until = api.now() - MACHINE_AFTER;
+    const last = new Map();
+    for (const o of ours) last.set(o.url, Math.max(last.get(o.url) || 0, o.at));
+    const done = new Set();
+    for (const [url, at] of last) {
+      if (at > until || (api.halted && api.halted())) continue;
+      try {
+        const visits = await api.history.getVisits({url}, mark);
+        if (visits.some(v => !machineOwn(ours, url, v.visitTime))) continue;
+        if (visits.length) await api.history.deleteUrl(url);
+        done.add(url);
+      } catch (e) {
+        continue;
+      }
+    }
+    if (done.size) await machineUpdate(api, kept => kept.filter(o => !(done.has(o.url) && o.at <= until)));
+    return done.size;
+  }
+
   // The visits of these pages not seen yet, from `oldest` on, into the stream, at most `room` of them (the queue's
   // room: none is ever dropped to make way). A page whose visits can't be read is skipped alone. Returns {added, stop}:
   // stop, when the room ran out, is where the next read goes on: {page: the page's index, url, after: the time of its
   // last visit queued} (from `skip`, the stop of the read before, its visits up to then are left out: they went).
-  async function take(api, state, pages, oldest, room, skip, mark) {
+  async function take(api, state, pages, oldest, room, skip, mark, ours = []) {
     let added = 0;
     for (const [index, page] of pages.entries()) {
       try {
@@ -283,6 +325,7 @@
         for (const v of visits) {
           const id = String(v.visitId);
           if (v.visitTime < oldest || v.visitTime <= done || state.seen[id]) continue;
+          if (machineOwn(ours, page.url, v.visitTime)) { state.seen[id] = v.visitTime; continue; }  // the Machine's, not theirs
           if (added >= room) return {added, stop: {page: index, url: page.url, after: last}};
           state.seen[id] = v.visitTime;
           last = v.visitTime;
@@ -323,7 +366,8 @@
     const late = Math.max(state.floor || now - BACKFILL_DAYS * DAY, now - (SEEN_DAYS - 1) * DAY);
     // After a gap the window reaches back to the last read: its visits count too, at most CATCH_UP_DAYS back
     const oldest = Math.min(late, Math.max(cursor.from, state.floor || 0, now - CATCH_UP_DAYS * DAY));
-    const taken = await take(api, state, found, oldest, room, cursor.skip, mark);
+    const ours = (await api.storage.get(['machineVisits'])).machineVisits || [];
+    const taken = await take(api, state, found, oldest, room, cursor.skip, mark, ours);
     let added = taken.added;
     let next = null;
     if (taken.stop) {  // the queue's room ran out: on from the last visit queued, that page again (the ones after it too)
@@ -338,7 +382,7 @@
     if (!next) change.lastRead = cursor.started;
     if (!next && now - state.reconciled >= RECONCILE_EVERY && !halted()) {
       const synced = await api.history.search({text: '', startTime: late, endTime: now, maxResults: RECONCILE_URLS}, mark);
-      const again = await take(api, state, synced, late, room - added, null, mark);
+      const again = await take(api, state, synced, late, room - added, null, mark, ours);
       added += again.added;
       if (!again.stop) change.reconciled = now;  // no room for all of it: again at the next read
     }
@@ -921,7 +965,7 @@
     return (await load(api)).status;
   }
 
-  const api = {load, migrate, sentIndexFor, paired, ready, allowedLink, item, allowed, read, noteRemoved, forget, exclude, include, setSynced, setPaused, historyOn, historyOff, flush, urlKey,
+  const api = {noteMachine, purgeMachine, load, migrate, sentIndexFor, paired, ready, allowedLink, item, allowed, read, noteRemoved, forget, exclude, include, setSynced, setPaused, historyOn, historyOff, flush, urlKey,
     backoff, prune, pack, pair, allowControl, unpair, retryRevoke, clearMissed, noteMissed, originPattern, neededOrigins, releasable, uploadHost, pairCode, machineAddress, browserLabel,
     BATCH_MAX, BATCH_BYTES, QUEUE_MAX, URL_MAX, BACKFILL_DAYS, HEARTBEAT, SKIP_TRANSITIONS, URLS_PER_READ, RECONCILE_EVERY, RECONCILE_URLS};
   if (typeof module === 'object' && module.exports) module.exports = api;
