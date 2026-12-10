@@ -1774,7 +1774,9 @@
  "Edit or move": "Bewerken of verplaatsen",
  "Edit or remove anything that’s off.": "Pas aan of verwijder wat niet klopt.",
  "Edit project": "Project bewerken",
+ "Edit recipients": "Ontvangers bewerken",
  "Edit skill": "Skill bewerken",
+ "Edit subject": "Onderwerp bewerken",
  "Edit the HTML": "De HTML bewerken",
  "Edit the text": "Bewerk de tekst",
  "Edit this board": "Dit bord bewerken",
@@ -4857,6 +4859,7 @@
  "Please reconnect this account.": "Koppel dit account opnieuw.",
  "Poke me": "Por me",
  "Poke the robot": "Por de robot",
+ "Pop out": "Openen in apart venster",
  "Possible doubles. Merge them or keep them apart.": "Mogelijke duplicaten. Voeg ze samen of houd ze apart.",
  "Post": "Plaatsen",
  "Post now": "Nu plaatsen",
@@ -9335,6 +9338,10 @@
   "other": "Er wachten nog {} zoals deze. Altijd deelt die ook."
  },
  "{} more like this {}. Always shares {} too.": "Nog {} zoals deze {}. Altijd deelt ook {}.",
+ "{} more messages": {
+  "one": "Nog {} bericht",
+  "other": "Nog {} berichten"
+ },
  "{} more ready for your OK.": {
   "one": "Nog {} klaargezet voor je akkoord.",
   "other": "Nog {} klaargezet voor je akkoord."

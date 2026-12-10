@@ -1774,7 +1774,9 @@
  "Edit or move": "Bearbeiten oder verschieben",
  "Edit or remove anything that’s off.": "Bearbeite oder entferne, was nicht stimmt.",
  "Edit project": "Projekt bearbeiten",
+ "Edit recipients": "Empfänger bearbeiten",
  "Edit skill": "Skill bearbeiten",
+ "Edit subject": "Betreff bearbeiten",
  "Edit the HTML": "HTML bearbeiten",
  "Edit the text": "Text bearbeiten",
  "Edit this board": "Dieses Board bearbeiten",
@@ -4857,6 +4859,7 @@
  "Please reconnect this account.": "Bitte verbinde dieses Konto neu.",
  "Poke me": "Stups mich",
  "Poke the robot": "Den Roboter stupsen",
+ "Pop out": "In eigenem Fenster öffnen",
  "Possible doubles. Merge them or keep them apart.": "Mögliche Duplikate. Führe sie zusammen oder lass sie getrennt.",
  "Post": "Posten",
  "Post now": "Jetzt posten",
@@ -9335,6 +9338,10 @@
   "other": "{} weitere wie diese warten. „Immer“ teilt sie auch."
  },
  "{} more like this {}. Always shares {} too.": "{} weitere wie diese {}. „Immer“ teilt auch {}.",
+ "{} more messages": {
+  "one": "{} weitere Nachricht",
+  "other": "{} weitere Nachrichten"
+ },
  "{} more ready for your OK.": {
   "one": "{} weitere wartet auf dein OK.",
   "other": "{} weitere warten auf dein OK."
