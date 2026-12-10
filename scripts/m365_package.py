@@ -22,6 +22,8 @@ WHEN = (2026, 1, 1, 0, 0, 0)
 # The Agent Store's checks (Microsoft's validation guidelines for agents), as far as files can show them
 ICONS = {'color.png': 192, 'outline.png': 32}
 NOT_IN_TEXT = re.compile(r'https?://|www\.|\b(?:ignore|reset|new instructions)\b', re.I)
+# Partner Center's package check: brand names the publisher doesn't own, in the app's descriptions
+OTHER_BRANDS = re.compile(r'\b(?:slack|workplace by facebook|flock|stride|hipchat|hangouts meet|g ?suite)\b', re.I)
 
 
 def png_size(data):
@@ -52,6 +54,8 @@ def problems(folder=FOLDER):
     texts = [agent['description'], agent['instructions'], plugin['description_for_human'], plugin['description_for_model'],
              app['description']['short']] + [s['text'] for s in starters] + [s.get('title', '') for s in starters]
     out += [f'not allowed in agent text: {m.group(0)!r}' for t in texts for m in [NOT_IN_TEXT.search(t)] if m]
+    out += [f'brand name not ours in the app description: {m.group(0)!r}' for t in app['description'].values()
+            for m in [OTHER_BRANDS.search(t)] if m]
     if [a['file'] for a in agent.get('actions', [])] != ['ai-plugin.json']:
         out.append('the agent must use ai-plugin.json as its one action')
     if app['copilotAgents']['declarativeAgents'][0]['file'] != 'declarativeAgent.json':
