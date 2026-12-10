@@ -16,16 +16,32 @@ const card={id:'fixture-reorder',title:'Running low on House Blend?',body:'House
  store:'beans.example',store_name:'Bean Collective',price_text:'$24.50',last_text:'Nov 11, 2026',qty:1,usual:28,
  way:{kind:'open',url:'https://beans.example/products/house-blend-1kg'}}};
 const handoff='/fixture-checkout?key=fixture';
+const ink={id:'fixture-ink',title:'Replace the desk printer cartridge',body:'Review the final price and delivery at checkout.',
+ status:'prepared',scope:'personal',area:'personal',created_at:stamp,event_ids:[],
+ outcome:JSON.stringify({state:'needs_you',needs:'Choose a product'}),next_actions:[{kind:'shop',revision:'fixture',items:[
+  {title:'Black Ink',store:'Supply Store',amount:2599,currency:'CAD',quantity:1,details:'Color: Black',image:'https://cdn.shopify.com/fixture/ink.svg'},
+  {title:'Black Ink XL',store:'Paper Store',amount:3099,currency:'CAD',quantity:1,details:'Color: Black',image:'https://cdn.shopify.com/fixture/ink-xl.svg'},
+ ]}]};
+const noMatch={...ink,id:'fixture-no-match',title:'Get ink for the label printer',body:'I couldn’t find enough good matches on Shop.',
+ outcome:JSON.stringify({state:'answered'}),next_actions:[]};
+const entry={id:'reorder-checkout',art:'shop',title:'Shop right from your to-do',
+ text:'Do it finds product options to choose from, or opens checkout with your usual quantity on a Reorders to-do. Review and pay at the store.'};
+const image='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 52 52"><rect x="10" y="13" width="32" height="28" rx="3" fill="#4b5563"/><path d="M17 13v-3h18v3M14 31h24" stroke="#737f8d" stroke-width="4"/><circle cx="26" cy="22" r="4" fill="#d1d5db"/></svg>';
 const server=createServer(async(req,res)=>{
  const url=new URL(req.url,'http://fixture.invalid');
  const json=data=>{res.setHeader('Content-Type','application/json');res.end(JSON.stringify(data))};
- if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard.replaceAll('__CSRF__','fixture'));return}
- if(url.pathname==='/api/status')return json({suggestions:[card],connectors:signed?[shop]:[],promises:[],suggestion_counts:{},review_health:{},
+if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard.replaceAll('__CSRF__','fixture'));return}
+ if(url.pathname.startsWith('/fixture/')&&url.pathname.endsWith('.svg')){res.setHeader('Content-Type','image/svg+xml');res.end(image);return}
+ const previewInk=process.env.SHOP_PREVIEW_IP?{...ink,next_actions:ink.next_actions.map(a=>({...a,items:a.items.map(p=>({...p,image:new URL(p.image).pathname}))}))}:ink;
+ if(url.pathname==='/api/status')return json({suggestions:[previewInk,noMatch,card],connectors:signed?[shop]:[],promises:[],suggestion_counts:{},review_health:{},
   locale:{locale:'en-US',language:'en',date_locale:'en-US',language_set:true}});
  if(url.pathname==='/api/session')return json({csrf:'fixture'});
  if(url.pathname==='/fixture-checkout'){res.end('Preview checkout. No real order or payment.');return}
  if(url.pathname==='/api/action'){let body='';for await(const chunk of req)body+=chunk;
   const {action,args}=JSON.parse(body);if(action==='connect_sources')return json({sources:catalogs[Number(signed)],saveable:true});
+  if(action==='shop_pick'){
+   if(!process.env.SHOP_PREVIEW_IP)assert.deepEqual(args,{suggestion_id:ink.id,revision:'fixture',number:2});
+   return json({kind:'checkout',url:'http://'+req.headers.host+handoff})}
   if(action==='reorder_checkout'){assert.deepEqual(args,{suggestion_id:card.id});return json({kind:'checkout',url:'http://'+req.headers.host+handoff})}}
  const asset=/^\/brand\/(logos\/(?:mono\/)?[a-z_]+\.(?:svg|png)|avatar\.png)$/.exec(url.pathname);
  if(asset){try{const path=asset[1]==='avatar.png'?'brand/app-icon-192.png':'dashboard/'+asset[1];const bytes=await readFile(new URL('../'+path,import.meta.url));
@@ -35,26 +51,54 @@ const server=createServer(async(req,res)=>{
 const host=process.env.SHOP_PREVIEW_IP||'127.0.0.1';
 await new Promise(r=>server.listen(Number(process.env.SHOP_PREVIEW_PORT)||0,host,r));
 const base='http://'+host+':'+server.address().port;
-if(process.env.SHOP_PREVIEW_IP)console.log('Synthetic Reorders preview: '+base);
+if(process.env.SHOP_PREVIEW_IP)console.log('Synthetic Shop to-dos preview: '+base);
 else {
  const {chromium}=await import('./browser.mjs');
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
  const shots=process.env.SHOTS;if(shots)await mkdir(shots,{recursive:true});
  try{
-  for(const [width,height] of [[1440,900],[1440,700],[390,844]]){
+  for(const [width,height,theme] of [[1440,900,'light'],[1440,700,'light'],[390,844,'dark'],[1440,900,'dark'],[390,844,'light']]){
    signed=false;
-   const context=await browser.newContext({viewport:{width,height},colorScheme:width===390?'dark':'light'});
-   await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
+   const context=await browser.newContext({viewport:{width,height},colorScheme:theme});
+   await context.route('**/*',route=>{
+    const host=new URL(route.request().url()).hostname;
+    if(host==='cdn.shopify.com')return route.fulfill({contentType:'image/svg+xml',body:image});
+    return host==='127.0.0.1'?route.continue():route.abort();
+   });
    const page=await context.newPage(),errors=[];page.on('pageerror',err=>errors.push(err.message));
    await page.goto(base);
    const todo=page.locator('#task-'+card.id),button=todo.getByRole('button',{name:'Do it',exact:true});
    await button.waitFor();
    assert.equal(await todo.getByText('Open at the store').getAttribute('href'),card.reorder.way.url);
-   if(shots)await todo.screenshot({path:`${shots}/reorder-${width}x${height}.png`});
+   if(shots)await todo.screenshot({path:`${shots}/reorder-${width}x${height}-${theme}.png`});
    const [tab]=await Promise.all([context.waitForEvent('page'),button.click()]);
    await tab.waitForURL(base+handoff);
    assert.equal(await tab.evaluate(()=>window.opener),null);
    await tab.close();
+   const products=page.locator('#task-'+ink.id),choose=products.getByRole('button',{name:'Choose Black Ink XL',exact:true});
+   await choose.waitFor();
+   await page.waitForFunction(()=>[...document.querySelectorAll('.shop-picks img')].length===2&&
+    [...document.querySelectorAll('.shop-picks img')].every(img=>img.naturalWidth>0));
+   assert.match(await products.innerText(),/Paper Store/);
+   assert.match(await products.innerText(),/CAD\s+30\.99/);
+   assert.equal(await products.getByText('Review and send',{exact:true}).count(),0);
+   assert.equal(await products.locator('button.primary[data-shop-pick]').count(),2);
+   assert.equal(await products.locator('button.primary[data-choice="complete"]').count(),0);
+   const empty=page.locator('#task-'+noMatch.id);
+   await empty.getByText(noMatch.body,{exact:true}).waitFor();
+   assert.equal(await empty.locator('.shop-picks').count(),0);
+   if(shots){
+    await products.screenshot({path:`${shots}/products-${width}x${height}-${theme}.png`});
+    await empty.screenshot({path:`${shots}/no-match-${width}x${height}-${theme}.png`});
+   }
+   const [checkout]=await Promise.all([context.waitForEvent('page'),choose.click()]);
+   await checkout.waitForURL(base+handoff);
+   assert.equal(await checkout.evaluate(()=>window.opener),null);
+   await checkout.close();
+   await page.evaluate(entry=>lazyRun('whatsnew',()=>whatsNewOpen({entries:[entry]})),entry);
+   await page.getByRole('heading',{name:entry.title}).waitFor();
+   if(shots)await page.locator('#whats-new').screenshot({path:`${shots}/whats-new-${width}x${height}-${theme}.png`});
+   await page.locator('#whats-new').getByRole('button',{name:'Done'}).click();
    await page.goto(base+'/#connections=other');
    await page.locator('#connect-add .connect-source').first().waitFor();
    assert.equal(await page.locator('#connect-add [data-connect="shop"]').count(),0);
@@ -69,7 +113,7 @@ else {
    assert.equal(await row.locator('.via-shop').count(),1);
    await tile.click();
    await page.getByRole('button',{name:'Sign in with Shop',exact:true}).waitFor();
-   if(shots)await page.locator('#connect-add').screenshot({path:`${shots}/shop-${width}x${height}.png`});
+   if(shots)await page.locator('#connect-add').screenshot({path:`${shots}/shop-${width}x${height}-${theme}.png`});
    assert.deepEqual(errors,[]);
    await context.close();
   }

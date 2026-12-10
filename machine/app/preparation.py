@@ -58,6 +58,7 @@ from models import background_model, job_model, openclaw_model
 import next_actions
 import parked_fixes
 import preparation_state
+from machine.app import shop_todos
 import recurring
 import routine_changes
 import talk_live
@@ -176,7 +177,7 @@ def chat_prompt(job, config=None):
 - Browser lease owner: assistant-{j[:8]} (python3 {browser_lease_script(config)} claim --owner assistant-{j[:8]} --minutes 30 --wait 10).
 - Attachments folder: {WORKSPACE}/data/assistant-attachments/{j}/{calendar_prompt(config)}{doc_write_prompt(config)}{linear_prompt(config)}{github_route.prompt(config or {})}{calendars_prompt(config)}{meeting_notes_prompt(config)}{slack_prompt(config)}
 - Save with assistant_signals prepare args suggestion_id={sid}, job_id={j}, reply=<your answer to their message, short; the chat shows it, and stays above the draft: it doesn't say that a draft it leaves wasn't sent or waits for their OK, which the draft shows and which stops being true when they tap Send>, body=<the card's status after this: where the task stands and what is ready, about the task, never a reply to them; leave it out when only answered and the status didn't change>, next_actions=[...] (the current ones again when you only answered), outcome and note_kind as the earlier instructions say (outcome answered when you only answered and no draft is waiting); or record a blocker with assistant_signals preparation_blocked args suggestion_id={sid}, job_id={j}, reason, details, and questions when only the owner can unblock it. When they say they talk to this person on another channel (WhatsApp, Telegram), switch the draft to it as PREPARATION.md says; a limit of The Machine is never a question for them. When they say the person doesn't know about it yet, the message first says what it is about.
-- {corrections.PROMPT}'''
+- {corrections.PROMPT}''' + shop_todos.PROMPT
 
 
 def activity_lines(found):
@@ -378,6 +379,8 @@ If what you are about to submit differs from what they reviewed (another amount,
     opening += '\n' + i18n.prompt_rule()
     if job.get('owner_step') and not job.get('finish'):
         opening+=OWNER_STEP_PREPARATION
+    elif not job.get('finish') and not job.get('next_step'):
+        opening+=shop_todos.PROMPT
     opening+=job.get('redo') or ''
     opening+=job.get('redo_fix') or ''
     if job.get('done_when'):  # the result that closes it (outcomes.py): a send is the owner's part, not this

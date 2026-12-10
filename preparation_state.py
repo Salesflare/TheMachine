@@ -377,7 +377,7 @@ def _raw(db, sql, *params):
     return cursor.execute(sql, params).fetchall()
 
 
-def tool_intent(db, args, stamp):
+def tool_intent(db, args, stamp, *, once=False):
     db.execute('BEGIN IMMEDIATE')
     run = db.execute('''SELECT r.*,p.status current_status,p.job_id current_job,p.decision_id,p.action_id,s.status owner_status,s.early
         FROM preparation_runs r JOIN preparations p USING(suggestion_id) JOIN suggestions s ON s.id=r.suggestion_id
@@ -392,12 +392,18 @@ def tool_intent(db, args, stamp):
         return {'active': True, 'refused': unread_address(args.get('web_search') is True)}
     if args.get('sends') and prepared_ahead(db, run):
         return {'active': True, 'refused': SENDS_AHEAD}
-    db.execute('INSERT OR IGNORE INTO preparation_calls(job_id,call_id,tool,params,started_at) VALUES(?,?,?,?,?)',
-               (args['job_id'], journal_scrub.kept(db, args['call_id']), args['tool'], journal_scrub.dumps(db, args.get('params',{}),ensure_ascii=False), stamp))
+    if not insert_call(db, args, stamp) and once:
+        return {'active': True, 'existing': True}
     note_basis(db, run, args)
     # A command the run waits for (the plugin asks with awaited): nobody asked for work prepared ahead, so it gets the
     # shorter time limit (review-recovery.ts commandLimit).
     return {'active': True, 'ahead': True} if args.get('awaited') and prepared_ahead(db, run) else {'active': True}
+
+
+def insert_call(db, args, stamp):
+    return db.execute('INSERT OR IGNORE INTO preparation_calls(job_id,call_id,tool,params,started_at) VALUES(?,?,?,?,?)',
+                      (args['job_id'], journal_scrub.kept(db, args['call_id']), args['tool'],
+                       journal_scrub.dumps(db, args.get('params', {}), ensure_ascii=False), stamp)).rowcount
 
 
 def note_route(db, job_id, to, stamp):

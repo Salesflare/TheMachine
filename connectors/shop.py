@@ -1,4 +1,4 @@
-"""Shop MCP for Reorders. Checkout ends at Shop's buyer handoff; no tool here submits payment."""
+"""Shop MCP for shopping and Reorders. Checkout ends at the buyer handoff; no tool here submits payment."""
 import http.client
 import json
 import re
@@ -8,6 +8,7 @@ import uuid
 from pathlib import Path
 
 import i18n
+import todo_areas
 from machine import kinds
 
 KINDS = {kind: row['name'] for kind, row in kinds.KINDS.items() if row['service'] == 'shop'}
@@ -46,6 +47,19 @@ def client_id(config):
 
 def enabled(config):
     return bool(client_id(config))
+
+
+def personal_account(config):
+    if not enabled(config):
+        return None
+    found = [a for a in config.get('accounts', []) if a.get('service') == 'shop' and not a.get('shared')
+             and todo_areas.area_of_account(a) == todo_areas.PERSONAL]
+    return found[0] if len(found) == 1 else None
+
+
+def checkout_client(config, area, helpers):
+    account = personal_account(config) if area == todo_areas.PERSONAL else None
+    return Client(read_grant(config, account, helpers) if account else None)
 
 
 def request(host, path, body, headers):

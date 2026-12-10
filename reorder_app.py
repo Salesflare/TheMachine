@@ -44,7 +44,7 @@ class ReorderTemplate(routine_templates.Template):
         if run['id'] in self.app.__dict__.get('_routine_steps', ()):
             return True  # its pass is running
         found = self.reorder_found()
-        account = self.shop_account() if str(run['period']).startswith('now:') else None
+        account = shop.personal_account(self.config) if str(run['period']).startswith('now:') else None
         if not found:
             if account:
                 self.routine_spawn(lambda _: self.reorder_finish(run, account), run['id'])
@@ -58,13 +58,6 @@ class ReorderTemplate(routine_templates.Template):
         self.routine_spawn(lambda _: self.reorder_pass(run, found, account), run['id'])
         return True
 
-    def shop_account(self):
-        if not shop.enabled(self.config):
-            return None
-        found = [a for a in self.config.get('accounts', []) if a.get('service') == 'shop' and not a.get('shared')
-                 and todo_areas.area_of_account(a) == todo_areas.PERSONAL]
-        return found[0] if len(found) == 1 else None
-
     def checkout_action(self, name, args, owner_dashboard):
         if not owner_dashboard:
             raise OwnerError('Open it at the store from the to-do.')
@@ -76,9 +69,7 @@ class ReorderTemplate(routine_templates.Template):
             shown = reorder.saved(db, sid)
         if not shown or not row or row['status'] not in todo_states.OPEN_NOT_SNOOZED:
             raise OwnerError('That to-do is no longer open')
-        account = self.shop_account() if row['area'] == todo_areas.PERSONAL else None
-        grant = shop.read_grant(self.config, account, CONNECTOR_HELPERS) if account else None
-        return reorder.way(shown, shop.Client(grant))
+        return reorder.way(shown, shop.checkout_client(self.config, row['area'], CONNECTOR_HELPERS))
 
     def shop_orders(self, account, today):
         grant = shop.read_grant(self.config, account, CONNECTOR_HELPERS)

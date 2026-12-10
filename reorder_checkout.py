@@ -134,15 +134,15 @@ def find(receipt, client):
         return next(iter(matches.items()))
 
 
-def line_matches(document, receipt, variant):
+def line_matches(document, qty, variant, matches_price):
     lines = list(shop.rows(document.get('line_items')))
-    if len(lines) != 1 or type(lines[0].get('quantity')) is not int or lines[0]['quantity'] != receipt['qty']:
+    if len(lines) != 1 or type(lines[0].get('quantity')) is not int or lines[0]['quantity'] != qty:
         return False
     item = shop.obj(lines[0].get('item'))
-    return item.get('id') == variant and price_ok(receipt, item.get('price'), document.get('currency'))
+    return item.get('id') == variant and matches_price(item.get('price'), document.get('currency'))
 
 
-def with_address(client, merchant, checkout):
+def with_address(client, merchant, checkout, country=None):
     """Use only Shop's preferred address and send it back only to this checkout. Never select a card."""
     fulfillment = shop.obj(checkout.get('fulfillment'))
     methods = [m for m in shop.rows(fulfillment.get('methods')) if m.get('type') == 'shipping']
@@ -152,7 +152,7 @@ def with_address(client, merchant, checkout):
     account = client.call('get_account', {})
     preferred = account.get('preferred_address_id')
     address = next((a for a in shop.rows(account.get('addresses')) if preferred and a.get('id') == preferred), None)
-    if not address:
+    if not address or (country and address.get('address_country') != country):
         return checkout
     method = methods[0]
     method['destinations'] = [a for a in shop.rows(method.get('destinations')) if a.get('id') != preferred] + [address]
@@ -171,22 +171,30 @@ def handoff(receipt, client):
     if not match:
         return None
     variant, merchant = match
+    return checkout_url(client, receipt['store'], merchant, variant, qty, lambda amount, currency: price_ok(receipt, amount, currency))
+
+
+def checkout_url(client, store, merchant, variant, qty, matches_price, country=None):
+    """Handoff shared by Reorders and product picks. No completion call."""
+    def matches(document):
+        return line_matches(document, qty, variant, matches_price)
+
     cart = client.write('create_cart', shop=merchant, cart={'line_items': [{'item': {'id': variant}, 'quantity': qty}]})
-    if not isinstance(cart.get('id'), str) or not cart['id'] or not line_matches(cart, receipt, variant) or warnings(cart):
+    if not isinstance(cart.get('id'), str) or not cart['id'] or not matches(cart) or warnings(cart):
         return None
     checkout = client.write('create_checkout', shop=merchant,
                             checkout={'cart_id': cart['id'], 'line_items': [], 'context': {'reviewer': 'human'}})
-    if not line_matches(checkout, receipt, variant):
+    if not matches(checkout):
         return None
     try:
-        checkout = with_address(client, merchant, checkout)
+        checkout = with_address(client, merchant, checkout, country)
     except shop.ShopError:
         # The original checkout is still safe to review on the merchant's site.
         pass
     url = checkout.get('continue_url')
     parsed = shop.url(url)
     if (checkout.get('status') in ('incomplete', 'requires_escalation', 'ready_for_complete')
-            and line_matches(checkout, receipt, variant) and parsed
-            and domain(parsed.hostname) in {domain(receipt['store']), domain(merchant), 'shop.app', 'shop.com',
+            and matches(checkout) and parsed
+            and domain(parsed.hostname) in {domain(store), domain(merchant), 'shop.app', 'shop.com',
                                            'checkout.shopify.com', 'pay.shopify.com'}):
         return url
