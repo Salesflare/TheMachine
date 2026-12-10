@@ -35,7 +35,7 @@ box.replaceChildren(...items.length?[make('strong',{},'Needs you'),make('ul',{},
 if(manage&&box.querySelector('a[href$="#model"]'))lazyRun('aioffer',()=>aiOffer())}
 // The one link or button on a Needs you line
 const needsYouAction=i=>i.url?make('a',{class:'head-link',href:i.url,...i.blank?{target:'_blank',rel:'noopener'}:{}},i.action||'Open'):i.hosted?hostedReconnectNode(i.hosted,i.action||'Reconnect','head-link')
- :i.reconnect?make('button',{type:'button',class:'head-link','data-reconnect':i.reconnect.connect_name??'','data-account':i.reconnect.id??'',...i.reconnect.signin?{'data-signin':i.reconnect.signin}:{}},i.action||'Reconnect')
+ :i.reconnect?make('button',{type:'button',class:'head-link','data-reconnect':i.reconnect.connect_name??'','data-account':i.reconnect.id??'',...i.reconnect.signin?{'data-signin-source':i.reconnect.signin}:{}},i.action||'Reconnect')
  :i.tab?make('button',{type:'button',class:'head-link','data-show':i.tab},i.action):i.action?make('code',{},i.action.replace(/^Run: /,'')):'';
 // Each thing that needs you shows on Suggestions, and on the tab it belongs to (a source on Connections, skills on
 // Settings › Skills); never on every tab, and never stacked over another tab's own notice
