@@ -270,9 +270,13 @@ def forgotten(db):
 
 def forget_people(db, user_ids):
     """Delete permanently: their one-to-one chat with its messages, what they sent in groups, a send waiting for them,
-    their photo; and they stay out (chat_forgotten.py). Returns how many messages went."""
+    their photo; and they stay out (chat_forgotten.py). A group's answered member lists go whoever is deleted: they
+    are sealed here and may name someone who never wrote, and the app asks again the next day. Returns how many
+    messages went."""
+    db.execute("DELETE FROM group_asks WHERE status!='queued'")
     ids = sorted({str(i) for i in user_ids if str(i).isdigit()})
     if not ids:
+        db.commit()
         return 0
     marks = ','.join('?' * len(ids))
     gone = db.execute(f'DELETE FROM messages WHERE chat_id IN ({marks}) OR sender_id IN ({marks})', ids + ids).rowcount

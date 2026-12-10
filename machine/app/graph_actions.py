@@ -11,6 +11,7 @@ import sqlite3
 import time
 from pathlib import Path
 
+import chat_groups
 import crm
 import crm_fields
 import crm_fixes
@@ -156,6 +157,7 @@ def delete_person_everywhere(store, config, node_id, workspace=None):
         learned_skills.forget(db)  # nor a procedure that still waits for its check
         note_history.forget_mentions(db, lambda text: graph.mentions(text, done['needles']))  # nor a kept version of USER.md or MEMORY.md
         gone = graph.forgotten(db)
+        chat_groups.forget(db, gone)  # nor a chat group's member list from its source
         # the reader's send log goes by their own keys only; owed, as salted hashes, when the reader can't run
         sends = linkedin_welcome.send_keys(welcome_sends, welcomed['slugs'], () if welcomed['slugs'] or welcomed['conversations'] else done['needles'])
         owed_sends = linkedin_welcome.owed_keys(forgotten_people.salt(db, create=True), sends) if _has_salt(db) else set()

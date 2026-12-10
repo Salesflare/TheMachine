@@ -4,9 +4,12 @@ Asked once a day per group in the sync, never for a one-to-one chat; the reply w
 picture and Conversation info its members. Stand-in sources shaped like the real answers; no live calls. All people
 and numbers are made up."""
 import asyncio
+import contextlib
 import hashlib
 import json
+import os
 import re
+import shutil
 import tempfile
 import types
 import unittest
@@ -16,8 +19,10 @@ from unittest.mock import patch
 import chat_groups
 import graph
 import machine.main as machine_main
+import moving
 import telegram_mirror as tm
 import telegram_store as ts
+from machine.app import graph_actions
 from machine.sources import whatsapp as wa_source
 from machine.sources.slack import Slack
 from machine.sources.telegram import Telegram
@@ -298,6 +303,66 @@ class Groups(unittest.TestCase):
             got = message_view.with_members(db, {}, views, [{'name': 'Zoe Park'}, {'name': 'Cleo Diaz'}, {'name': 'Ben Ortiz'},
                                                             {'name': '', 'node': 'p:mira'}])
         self.assertEqual([p['name'] for p in got['people']], ['Abe Lund', 'Zoe Park', 'Ben Ortiz', 'Cleo Diaz', 'Mira Stone'])
+
+
+@unittest.skipUnless(shutil.which('openssl'), 'openssl not installed')
+class DeletePermanently(unittest.TestCase):
+    """Delete permanently reaches a group's member list: the kept roster, the Telegram mirror's answers, and a later
+    answer from any source. Read back from an export made after the deletion, not from the dashboard."""
+
+    def setUp(self):
+        patcher = patch.dict(os.environ)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        os.environ.pop('MESSAGE_PROTECTION_TEST', None)
+        connectors = patch.object(moving, 'own_connectors', return_value=[])
+        connectors.start()
+        self.addCleanup(connectors.stop)
+        self.tmp = Path(tempfile.mkdtemp(prefix='chat-groups-'))
+        self.addCleanup(shutil.rmtree, self.tmp, True)
+        self.data, self.space, self.claw = self.tmp / 'old/data', self.tmp / 'old/workspace', self.tmp / 'old/openclaw'
+        for folder in (self.data / 'tg', self.space, self.claw):
+            folder.mkdir(parents=True)
+        self.account = {**ACCOUNTS[1], 'store': str(self.data / 'tg')}
+        self.config = {'database': str(self.data / 'events.sqlite'), 'accounts': [self.account]}
+        self.config_path = self.data / 'config.json'
+        self.config_path.write_text(json.dumps(self.config))
+        self.store = machine_main.Store(self.data / 'events.sqlite', protect=True)
+        club = dict(chat_id='-1001234567', chat_name='Climbing club', chat_kind='group')
+        self.store.commit_page('tg', {}, [
+            event('tg', 't1', 'telegram.message', '2026-12-08T10:00:00+00:00', 'Ivy North', 'Rope check at six?', message_id=1,
+                  chat_id='71', chat_kind='dm', sender_id='71', **{'from': 'Ivy North'}),
+            event('tg', 't2', 'telegram.message', '2026-12-08T10:05:00+00:00', 'Climbing club', 'Bring chalk', message_id=2,
+                  sender_id='72', **{'from': 'Kai Moss'}, **club)])
+        with self.store.connect() as db:
+            db.isolation_level = None
+            graph.build(db, {**self.config, 'embeddings': {'model': 'test', 'dims': 4}}, NOW)
+        with self.store.connect() as db:
+            [(self.ivy,)] = db.execute("SELECT node_id FROM graph_identifiers WHERE identifier='tg:71'").fetchall()
+            chat_groups.save(db, 'tg', '-1001234567', NOW, members=[
+                {'name': 'Ivy North', 'identifier': 'tg:71', 'handle': 'ivynorth'}, {'name': 'Kai Moss', 'identifier': 'tg:72'}])
+        self.seal = ts.sealer(self.data / 'tg')
+        with contextlib.closing(ts.connect(self.data / 'tg')) as tg:  # a mirror answer the app hasn't taken yet
+            ts.ask_group(tg, self.seal, '-1007654321')
+            ts.answer_group(tg, self.seal, '-1007654321', 'done', members=[{'id': '71', 'name': 'Ivy North', 'username': 'ivynorth'}])
+
+    def test_an_export_after_the_deletion_carries_no_trace_of_them_in_any_member_list(self):
+        graph_actions.delete_person_everywhere(self.store, self.config, self.ivy, workspace=self.space)
+        # an answer that finishes after the deletion, from the mirror or any other source, never puts them back
+        late = FakeTelegram({'-1001234567': {'photo': None, 'members': [{'id': '71', 'name': 'Ivy North', 'username': 'ivynorth'},
+                                                                        {'id': '73', 'name': 'Lou Park', 'username': None}]}})
+        chat_groups.refresh_telegram(self.store, self.config, self.account, late, TOMORROW)
+        archive, _ = moving.export(self.config_path, self.tmp / 'out', passphrase='a synthetic passphrase for tests', keys=True,
+                                   workspace=self.space, openclaw_home=self.claw, source='local')
+        new = self.tmp / 'new'
+        moving.import_(archive, new / 'data/config.json', passphrase='a synthetic passphrase for tests',
+                       workspace=new / 'workspace', openclaw_home=new / 'openclaw')
+        restored = machine_main.Store(new / 'data/events.sqlite', protect=True)
+        with restored.connect() as db:
+            rosters = [json.loads(r[0]) for r in db.execute('SELECT members FROM chat_groups WHERE members IS NOT NULL')]
+        self.assertEqual(rosters, [[{'name': 'Lou Park', 'identifier': 'tg:73', 'handle': None}]])
+        with contextlib.closing(ts.connect(new / 'data/tg')) as tg:
+            self.assertEqual(tg.execute("SELECT count(*) FROM group_asks WHERE status!='queued'").fetchone()[0], 0)
 
 
 if __name__ == '__main__':

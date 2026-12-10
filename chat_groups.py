@@ -74,13 +74,32 @@ def save(db, account_id, chat_id, now, members=None, picture=None):
     """One group's answer: its members ([{'name', 'handle', 'identifier'}], None when the source gave none) and its
     picture ((bytes, type), None when it has none). An answer without a picture keeps no older one: it changed."""
     ensure(db)
-    kept = [m for m in members or () if isinstance(m, dict) and (m.get('name') or m.get('identifier'))][:MEMBERS_MOST]
+    gone = forgotten_people.check(db)  # someone deleted permanently is never kept again, from any source
+    kept = [m for m in members or () if isinstance(m, dict) and (m.get('name') or m.get('identifier'))
+            and not (m.get('identifier') and gone(str(m['identifier'])))][:MEMBERS_MOST]
     image = picture if picture and enrichment.image_type(picture[0]) == picture[1] and len(picture[0]) <= enrichment.PHOTO_BYTES else None
     db.execute('INSERT INTO chat_groups(account_id,chat_id,checked_at,members,photo_key,photo_type,photo) VALUES(?,?,?,?,?,?,?) '
                'ON CONFLICT(account_id,chat_id) DO UPDATE SET checked_at=excluded.checked_at,members=excluded.members,'
                'photo_key=excluded.photo_key,photo_type=excluded.photo_type,photo=excluded.photo',
                (account_id, chat_id, now, json.dumps(kept) if members is not None else None,
                 key(account_id, chat_id) if image else None, image[1] if image else None, image[0] if image else None))
+
+
+def forget(db, gone):
+    """Delete permanently (graph_actions.delete_person_everywhere): every kept member list loses the people deleted
+    permanently (gone: identifier -> bool, graph.forgotten), so no export or later read carries them."""
+    ensure(db)
+    for account_id, chat_id, kept in db.execute('SELECT account_id,chat_id,members FROM chat_groups WHERE members IS NOT NULL').fetchall():
+        try:
+            listed = json.loads(kept)
+        except (TypeError, ValueError):
+            listed = None
+        if not isinstance(listed, list):
+            db.execute('UPDATE chat_groups SET members=NULL WHERE account_id=? AND chat_id=?', (account_id, chat_id))
+            continue
+        left = [m for m in listed if not (isinstance(m, dict) and m.get('identifier') and gone(str(m['identifier'])))]
+        if len(left) != len(listed):
+            db.execute('UPDATE chat_groups SET members=? WHERE account_id=? AND chat_id=?', (json.dumps(left), account_id, chat_id))
 
 
 def checked(db, account_id, chat_id, now):
