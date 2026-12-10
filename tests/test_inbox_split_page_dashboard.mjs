@@ -134,9 +134,11 @@ try{
   // an email thread opens as Gmail's: the newest message's top right under the head, the ones before it above
   const newestTop=async why=>{await page.waitForFunction(()=>!document.getAnimations().some(a=>a.playState==='running'));
    // a phone's head gets smaller once scrolled, and the window sets its scroll again on the next frame: let it settle
-   await page.waitForFunction(()=>{const d=document.querySelector('#send-dialog');return Math.abs(d.querySelector('#send-thread .reply-last').getBoundingClientRect().top-d.querySelector('.snooze-heading').getBoundingClientRect().bottom)<=1},null,{timeout:3000}).catch(()=>{});
-   const m=await win.evaluate(d=>({gap:d.querySelector('#send-thread .reply-last').getBoundingClientRect().top-d.querySelector('.snooze-heading').getBoundingClientRect().bottom,top:d.scrollTop,page:scrollY}));
-   assert.ok(Math.abs(m.gap)<=1&&m.top>100&&(width<900||m.page===0),`${why}: the newest message's top under the head ${JSON.stringify(m)}`)};
+   await page.waitForFunction(()=>{const d=document.querySelector('#send-dialog');return Math.abs(d.querySelector('#send-thread .reply-last').getBoundingClientRect().top-d.querySelector('.snooze-heading').getBoundingClientRect().bottom+1)<=.5},null,{timeout:3000}).catch(()=>{});
+   // its rule tucked under the head's (the head covers it), so one rule shows, across the whole window as over the compose
+   const m=await win.evaluate(d=>{const n=d.querySelector('#send-thread .reply-last').getBoundingClientRect(),h=d.querySelector('.snooze-heading'),H=h.getBoundingClientRect(),D=d.getBoundingClientRect();
+    return {gap:n.top-H.bottom,top:d.scrollTop,page:scrollY,covered:h.contains(document.elementFromPoint(n.left+4,n.top+.5)),wide:Math.abs(H.left-D.left-d.clientLeft)<=1&&Math.abs(H.right-(D.left+d.clientLeft+d.clientWidth))<=1}});
+   assert.ok(Math.abs(m.gap+1)<=.5&&m.covered&&m.wide&&m.top>100&&(width<900||m.page===0),`${why}: the newest message's top under the head, one full-width rule ${JSON.stringify(m)}`)};
   // a person's link: their Graph page, the window closed; Back: the conversation again
   // Back settles before the next step: the hash is the conversation's again and the reopen state is used up, so a late
   // reopen can't close the window (and the info over it) after the next tap. A CI run once timed out there.
@@ -288,6 +290,17 @@ try{
    await win.locator('.mg-menu [role=menuitem]',{hasText:'Reply all'}).click();assert.deepEqual(await chips('cc'),['Theo Park','Ann Other'],`${why}: Reply all`);assert.deepEqual(await chips('to'),['Mila Under'],`${why}: a bare address takes the thread's name`);
    const row=await win.locator('[data-f=to]').evaluate(r=>{const a=r.querySelector('.to-chip').getBoundingClientRect(),b=r.querySelector('[data-more]').getBoundingClientRect();return Math.abs((a.top+a.bottom)/2-(b.top+b.bottom)/2)});assert.ok(row<3,`${why}: the chevron sits on the chips' line (${row})`);
    await win.locator('[data-more]').click();assert.ok(await seen('[data-f=bcc]')&&await seen('#send-subject-label'),`${why}: the chevron shows Bcc and the subject`);
+   // the chevron a plain icon: no background once the tap or the mouse has left it, one under a computer's mouse
+   // (its alpha, once the background's fade has ended)
+   const chev=()=>win.locator('[data-more]').evaluate(b=>Promise.all(b.getAnimations().map(a=>a.finished)).then(()=>/,\s*0\)$|^transparent$/.test(getComputedStyle(b).backgroundColor)));
+   await page.mouse.move(0,0);await win.locator('[data-more]').evaluate(b=>b.blur());
+   assert.ok(await chev(),`${why}: the chevron plain at rest`);
+   if(!phone){await win.locator('[data-more]').hover();assert.ok(!await chev(),`${why}: the chevron's background under the mouse`);await page.mouse.move(0,0);assert.ok(await chev(),`${why}: plain again`)}
+   // the quote's ••• a pill against what's behind it at every width (a phone's screen is white, a computer's page isn't)
+   assert.ok(await win.locator('.mail-more').evaluate(b=>{const c=getComputedStyle(b).backgroundColor;let p=b.parentElement;while(p&&getComputedStyle(p).backgroundColor==='rgba(0, 0, 0, 0)')p=p.parentElement;return c!=='rgba(0, 0, 0, 0)'&&c!==getComputedStyle(p).backgroundColor}),`${why}: the ••• a pill`);
+   // one rule under the head, across the whole window (as under the thread's)
+   const rule=()=>win.evaluate(d=>{const h=d.querySelector('.snooze-heading').getBoundingClientRect(),D=d.getBoundingClientRect();return Math.abs(h.left-D.left-d.clientLeft)<=1&&Math.abs(h.right-(D.left+d.clientLeft+d.clientWidth))<=1});
+   assert.ok(await rule(),`${why}: the compose head's rule full width`);
    await shot('page-email-compose');await audit(`${why} compose`);
    await win.locator('[data-f=to] .mg-chip').first().click();assert.match(await win.locator('[data-f=to] .mg-chip').first().innerText(),/@/,`${why}: a chip's address on a tap`);
    await win.locator('[data-f=to] .mg-chip').first().click();assert.equal(await win.locator('[data-f=to] .mg-chip').first().innerText(),'Mila Under',`${why}: its name again on the next`);

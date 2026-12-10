@@ -49,7 +49,8 @@ function gmThread(d,s,box,undo,on){const rich=$('#send-rich-body'),list=make('di
   // the newest message's top under the head, as Gmail opens a thread: again once scrolled (a phone's head is smaller
   // then: the size watch below runs after that frame's scroll), and, as long as nobody scrolled, whenever a part of the
   // window changes size after (a late font, the head): else the newest drifted a few pixels off the head
-  const top=()=>d.scrollTop+=list.querySelector('.reply-last').getBoundingClientRect().top-d.querySelector('.snooze-heading').getBoundingClientRect().bottom;
+  // (its rule tucked under the head's, so one full-width rule shows, as over the compose)
+  const top=()=>d.scrollTop+=list.querySelector('.reply-last').getBoundingClientRect().top-d.querySelector('.snooze-heading').getBoundingClientRect().bottom+1;
   fit=keep!==1&&d.classList.contains('mail-read')&&top;fit&&fit()};
  d.classList.add('mail-read');$('#send-dialog .send-top').before(list);undo.push(()=>list.remove());draw();
  const ro=new ResizeObserver(()=>fit&&d.classList.contains('mail-read')&&fit());for(const c of d.children)ro.observe(c);undo.push(()=>ro.disconnect());

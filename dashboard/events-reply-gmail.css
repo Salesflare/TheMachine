@@ -85,8 +85,12 @@
 #send-dialog .mg-from:not(#_){appearance:none;width:auto;max-width:100%;min-height:0;padding:0 18px 0 0;border:0;background:linear-gradient(45deg,transparent 50%,var(--muted) 50%) right 9px top 55%/5px 5px no-repeat,linear-gradient(135deg,var(--muted) 50%,transparent 50%) right 4px top 55%/5px 5px no-repeat;color:var(--text);font:inherit;cursor:pointer}
 .mg-from option{background:var(--surface);color:var(--text)}
 #send-dialog.reply-mail:not(.mg-subj):not(#_) #send-subject-label{display:none}
-.reply-more{position:absolute;top:0;right:0;width:28px;height:26px;min-height:0;padding:0;border:0;background:none;color:var(--faint)}
+.reply-more{position:absolute;top:0;right:0;width:28px;height:26px;min-height:0;padding:0;border:0;color:var(--faint)}
+.reply-more:not(#_):not(#_){border-radius:50%;background:none;box-shadow:none}
+@media(hover:hover) and (pointer:fine){.reply-more:not(#_):not(#_):hover{background:var(--tile)}}
+.reply-more:not(#_):not(#_):focus-visible{background:var(--tile);box-shadow:var(--ring)}
 .reply-more::before{content:'';display:inline-block;width:7px;height:7px;border:solid currentColor;border-width:0 1.6px 1.6px 0;transform:translateY(-2px) rotate(45deg)}
 .reply-more[aria-expanded=true]::before{transform:translateY(2px) rotate(-135deg)}
 .reply-sig{margin:0 0 8px;color:var(--faint);font-size:.85rem;white-space:pre-line}
-.mail-more{min-height:0;padding:0 10px;border:0;border-radius:999px;background:var(--surface-2);color:var(--muted);line-height:20px;letter-spacing:1px}
+.mail-more:not(#_){min-height:0;padding:0 10px;border:0;border-radius:999px;background:var(--sunken);color:var(--muted);line-height:20px;letter-spacing:1px}
+.mail-more:not(#_):hover{background:color-mix(in srgb,var(--sunken),var(--text) 6%)}
