@@ -40,7 +40,8 @@ function replyChat(d,s){const h=$('#send-title'),name=h.textContent,label=$('#se
  replyHead(h,s,name,name,ciKind(s));
  const had=document.activeElement===$('#send-body');label.before(pill);pill.append(...[$('#send-draft'),label].filter(Boolean));if(had)$('#send-body').focus();
  d.addEventListener('close',()=>{h.textContent=name;pill.replaceWith(label)},{once:true})}
-// ⋮ at a window's top right with its items; pick: the item chosen. Gone as the window closes. Returns show(open).
+// ⋮ at a window's top right with its items, and Back to the to-do in one opened from a to-do (todoBack,
+// events-todo-open.js); pick: the item chosen. Gone as the window closes. Returns show(open).
 function kebab(d,items,pick){const more=make('button',{type:'button',class:'reply-kebab','aria-haspopup':'menu','aria-expanded':'false','aria-label':t('More options'),title:t('More options')}),
   menu=make('div',{class:'reply-menu',role:'menu',hidden:''}),ac=new AbortController(),o={signal:ac.signal};
  // an item with a showIf() shows while that holds, ⋮ while one shows
@@ -48,7 +49,7 @@ function kebab(d,items,pick){const more=make('button',{type:'button',class:'repl
  // under ⋮, right edges in line: measured from where it lands at 0 0, so whatever box it's placed in
  const show=v=>{upd();menu.hidden=!v||more.hidden;more.ariaExpanded=String(!menu.hidden);if(menu.hidden)return;
   const r=more.getBoundingClientRect(),m=menu.style;m.right=m.top=0;const z=menu.getBoundingClientRect();m.right=z.right-r.right+'px';m.top=r.bottom+6-z.top+'px';menu.querySelector('[role=menuitem]:not([hidden])').focus()};
- d.addEventListener('input',upd,o);menu.append(...items);d.querySelector('.snooze-heading>button:last-child').before(more);d.append(menu);more.onclick=()=>show(menu.hidden);
+ d.addEventListener('input',upd,o);menu.append(...items,...self.todoBack?.(d)||[]);d.querySelector('.snooze-heading>button:last-child').before(more);d.append(menu);more.onclick=()=>show(menu.hidden);
  menu.addEventListener('click',e=>{const b=e.target.closest('[role=menuitem]');if(b){show(false);pick?.(b)}},o);
  document.addEventListener('pointerdown',e=>{if(!menu.hidden&&!menu.contains(e.target)&&!more.contains(e.target))show(false)},o);
  menu.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();show(false);more.focus()}},o);

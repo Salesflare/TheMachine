@@ -31,7 +31,7 @@ async function evAnswer(q){const n=++evAsked,box=$('#ev-answer');box.hidden=true
  setHTML(box,html`<h3 class="ge-day">${t('Answer (a heading)')}</h3><p dir="auto" translate="no">${text}</p>${src.map((m,i)=>html`<button type="button" class="ev-src" data-src="${i}" translate="no">${[m.title||m.from,m.at?humanTime(m.at):''].filter(Boolean).join(' · ')}</button>`)}`);
  box.onclick=e=>{const b=e.target.closest('[data-src]');if(b)msgOpen(src[+b.dataset.src])}}
 $('#results').onclick=e=>{const m=e.target.closest('[data-ev-soon]');if(m){for(const a of m.parentElement.querySelectorAll('article[hidden]'))a.hidden=false;m.remove();return}openEventFrom(e)};
-// Any collected message opens in the same reader as a card's originals: the full email, the WhatsApp text, the Slack thread.
+// Any collected message opens in the same window as a to-do's messages: the full email, the WhatsApp text, the Slack thread.
 function openEventFrom(e){const a=e.target.closest('article[data-event]');if(!a||e.target.closest('a,button,input'))return false;const title=a.querySelector('h3,h4')?.textContent;
  if(a.dataset.events)openConversation(a);else('meeting' in a.dataset?openMeeting:openEvent)(a.dataset.meeting||a.dataset.pair||a.dataset.event,title);return true}
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches?.('article[data-event]'))openEventFrom(e)});

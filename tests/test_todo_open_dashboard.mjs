@@ -1,0 +1,132 @@
+import assert from 'node:assert/strict';
+import {spawnSync} from 'node:child_process';
+import {readFileSync} from 'node:fs';
+import {createServer} from 'node:http';
+import {fileURLToPath} from 'node:url';
+import {dashboardPage} from './dashboard-page.mjs';
+import {quiet,trackRequests} from './page-calls.mjs';
+const {chromium}=await import('./browser.mjs');
+
+// A to-do's messages open in the same window as the Inbox's (events-todo-open.js): a Slack DM, a WhatsApp group and an
+// email thread that can be answered open in the reply window, never the old viewer titled by the to-do: the person's
+// or group's head, the conversation with its Message box (an email's thread with Reply under it), ⋮ with Conversation
+// info and Back to the to-do. The to-do's own messages are marked "This to-do" and in view as it opens, also when the
+// conversation went on after them. The same message opened from a Graph person's timeline and from Search opens that
+// same window, there with nothing marked. Back to the to-do closes it with the to-do in view. Answers come from the real
+// handlers (tests/test_todo_open.py dump_todo_open, made-up messages); a stand-in server, so nothing is ever sent.
+// TODO_OPEN_SHOTS=dir saves screenshots; TODO_OPEN_PAGE=<other dashboard.html> only takes them (a before set).
+const root=new URL('../',import.meta.url);
+const py=`import sys,tempfile
+sys.path[:0]=['.','tests']
+import test_todo_open as c
+with tempfile.TemporaryDirectory() as folder:
+    print(c.dump_todo_open(folder))`;
+const run=spawnSync(process.env.PYTHON||(process.platform==='win32'?'python':'python3'),['-c',py],{cwd:fileURLToPath(root),encoding:'utf8'});
+assert.equal(run.status,0,run.stderr);
+const data=JSON.parse(run.stdout),NOW=Date.parse('2026-12-08T15:00:00Z');
+const SRC={slack:'Source: Slack DM from Rae Fenn',whatsapp:'Source: WhatsApp from Mira Stone',email:'Source: email from Avery Stone'};
+const cards=Object.entries(data.todos).map(([k,id])=>({id,title:data.titles[k],body:'',status:'pending',scope:'work',created_at:new Date(NOW-6e5).toISOString(),
+ event_ids:data.marked[k],source_line:SRC[k]}));
+const original=k=>data.originals[`event=${data.main[k]}`].originals[0];
+const person={id:'p:rae',kind:'person',name:'Rae Fenn',strength:2,closeness:'close',last_at:original('slack').occurred_at,signals:9,ids:[],links:[],open:{cards:[]},log:[],
+ recent:[{id:data.main.slack,account_id:'sl',kind:'slack.message',occurred_at:original('slack').occurred_at,title:'#DM Rae Fenn',from:'Rae Fenn',from_me:false,dm:true,preview:original('slack').body}]};
+const state={suggestions:cards,promises:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],review_live:{runs:[]},
+ connectors:[],check:{},fleet:{on:false,fleets:[]},
+ locale:{locale:'en-US',region:'US',language:'en',language_set:true,clock:'24',hour12:false,auto_hour12:false,date_locale:'en-US',languages:{en:'English'},saveable:true}};
+const other=process.env.TODO_OPEN_PAGE,dashboard=await dashboardPage(other||undefined),shots=process.env.TODO_OPEN_SHOTS;
+let actions=[];
+const body=req=>new Promise(ok=>{let s='';req.on('data',c=>s+=c);req.on('end',()=>{try{ok(JSON.parse(s))}catch{ok({})}})});
+const server=createServer(async(req,res)=>{const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
+ if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
+ if(url.pathname==='/api/status'){res.end(JSON.stringify(state));return}
+ if(url.pathname==='/api/originals'){const a=data.originals[decodeURIComponent(url.search.slice(1))];
+  if(!a){res.statusCode=404;res.end('{"error":"Original not available"}');return}res.end(JSON.stringify(a));return}
+ if(url.pathname==='/api/graph'){res.end(JSON.stringify(url.searchParams.get('node')?person:{projects:[],people:[person],quiet:[],new:[],orgs:[]}));return}
+ if(url.pathname==='/api/events'){const o=original('slack');
+  res.end(JSON.stringify(url.searchParams.get('q')?[{id:o.event_id,account_id:'sl',kind:'slack.message',occurred_at:o.occurred_at,title:'DM',body:o.body,metadata:{}}]:[]));return}
+ if(url.pathname==='/api/email'){res.end('{"html":""}');return}
+ if(req.method==='POST'&&url.pathname==='/api/action'){const b=await body(req);actions.push(b.action);
+  if(b.action==='message_reply'&&!b.args.draft){res.end(JSON.stringify(data.reply[b.args.event]));return}
+  res.statusCode=400;res.end('{"error":"Held in this test"}');return}  // nothing else is done here, nothing sent
+ const mark=url.pathname.match(/^\/brand\/logos\/mono\/([a-z0-9_-]+)\.svg$/);
+ if(mark){try{res.setHeader('Content-Type','image/svg+xml');res.end(readFileSync(new URL(`../dashboard/logos/mono/${mark[1]}.svg`,import.meta.url)))}catch{res.statusCode=404;res.end()}return}
+ if(url.pathname.startsWith('/brand/')){res.statusCode=404;res.end();return}
+ res.end('{}')});
+await new Promise(r=>server.listen(0,'127.0.0.1',r));
+const errors=[];let browser;
+const SAID={slack:['Could you send me the booth pricing sheet by Friday?','Finance needs it for the budget review.'],
+ whatsapp:['Can someone book the parking for Saturday?','We need two spots near the hall.']};
+const HEAD={slack:['Rae Fenn','Slack'],whatsapp:['Booth crew','WhatsApp group'],email:['Avery Stone','Email · avery@fair.example']};  // the subject is the thread's title under it (gmThread)
+try{
+ browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
+ const sizes=shots?[[1440,900,'light'],[1440,900,'dark'],[390,844,'light'],[390,844,'dark']]:[[390,844,'dark'],[1440,900,'light']];
+ for(const [width,height,scheme] of sizes){
+  const context=await browser.newContext({viewport:{width,height},colorScheme:scheme,locale:'en-US',timezoneId:'UTC'});
+  await context.clock.setFixedTime(NOW);
+  await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
+  const page=await context.newPage();trackRequests(page);page.on('pageerror',e=>errors.push(e.message));
+  const win=page.locator('#send-dialog'),viewer=page.locator('#email-dialog');
+  const shot=async k=>{if(shots)await page.screenshot({path:`${shots}/${other?'before':'after'}-${k}-${width}x${height}-${scheme}.png`})};
+  const settled=()=>page.waitForFunction(()=>!document.getAnimations().some(a=>a.playState==='running'&&a instanceof CSSTransition));
+  await page.goto(`http://127.0.0.1:${server.address().port}/`);await page.locator('#task-'+data.todos.slack).waitFor();
+  const open=async k=>{await page.locator(`#task-${data.todos[k]} [data-original="read"]`).click();
+   if(other){await viewer.locator('.convo-say,.email-text').first().waitFor();await quiet(page);return}
+   await win.locator(k==='email'?'#send-thread [data-todo]':'#send-ctx .convo-main').first().waitFor();await settled();await quiet(page)};
+  const shut=async()=>{for(const d of [win,viewer])await d.evaluate(d=>d.open&&d.close())};
+  // in view: inside the window's scrolling box, under its head and over its box
+  const inView=sel=>page.evaluate(sel=>{const e=document.querySelector(sel),r=e.getBoundingClientRect(),d=e.closest('dialog'),
+   top=d.querySelector('.snooze-heading').getBoundingClientRect().bottom,sc=e.closest('#send-ctx')||d,bottom=Math.min(sc.getBoundingClientRect().bottom,(d.querySelector('#send-body-label')||d).getBoundingClientRect().top||1e9);
+   return r.height>0&&r.top>=top-1&&r.bottom<=bottom+1},sel);
+  for(const k of ['slack','whatsapp','email']){
+   actions=[];await open(k);await shot(`todo-${k}`);
+   if(other){await shut();continue}
+   assert.ok(!await viewer.evaluate(d=>d.open),`${k}: not the old viewer`);
+   assert.deepEqual([await win.locator('#send-title .reply-name').innerText(),await win.locator('#send-title .reply-sub').innerText()],HEAD[k],`${k}: the head the Inbox shows`);
+   assert.doesNotMatch(await win.innerText(),new RegExp(data.titles[k]),`${k}: never titled by the to-do`);
+   assert.ok(actions.includes('message_reply'),`${k}: the reply window, as the Inbox opens it`);
+   if(k==='email'){
+    assert.deepEqual(await win.locator('#send-thread .convo-this').allInnerTexts(),['This to-do']);
+    assert.ok(await win.locator('#send-thread [data-todo] + details.reply-near[open]').count()===1,'the to-do\'s mail, open under its line');
+    assert.match(await win.locator('#send-thread details[open]').innerText(),/lighting option/);
+    assert.ok(await inView('#send-thread [data-todo]'),'the to-do\'s mail in view, though the thread went on after it');
+    assert.equal(await win.locator('#send-thread .mg-subject').innerText(),'Quote for the booth');
+    // its line right under the head, as a thread opens on its newest (and kept there as the mails take their size)
+    // (or as far down as the window scrolls, when the thread is short)
+    const [gap,end]=await page.evaluate(()=>{const d=document.querySelector('#send-dialog');
+     return [document.querySelector('#send-thread [data-todo]').getBoundingClientRect().top-d.querySelector('.snooze-heading').getBoundingClientRect().bottom,d.scrollTop+d.clientHeight>=d.scrollHeight-1]});
+    assert.ok(gap>=0&&(gap<=16||end),'the to-do\'s line at the top: '+gap);
+    assert.ok(await win.locator('#send-thread .reply-acts [data-reply]').first().isVisible(),'Reply under the thread');
+   }else{
+    assert.deepEqual(await win.locator('#send-ctx .convo-main .convo-said, #send-ctx .convo-main:not(:has(.convo-said))').allInnerTexts(),SAID[k],`${k}: the to-do's messages marked`);
+    assert.deepEqual(await win.locator('#send-ctx .convo-this').allInnerTexts(),['This to-do'],'one line over them');
+    assert.ok(await inView('#send-ctx .convo-main'),`${k}: the to-do's first message in view, though the chat went on after it`);
+    assert.ok(await win.locator('#send-body').isVisible(),'the Message box');
+    assert.match(await win.locator('#send-ctx').innerText(),/./);
+    assert.doesNotMatch(await win.locator('#send-ctx').innerText(),/DM with/,'no "DM with" line: the head names them');
+   }
+   // ⋮: Conversation info, and Back to the to-do, which closes the window with the to-do in view
+   await win.locator('.reply-kebab').click();const items=win.locator('.reply-menu [role=menuitem]:visible');  // (the compose's own, like Discard draft, hide while reading)
+   assert.deepEqual((await items.allInnerTexts()).map(s=>s.trim()).filter(s=>!/^Open in /.test(s)&&s!=='Send later'),['Conversation info','Back to the to-do']);
+   if(k==='slack')await shot('todo-slack-menu');
+   await items.filter({hasText:'Back to the to-do'}).click();await page.waitForFunction(()=>!document.querySelector('#send-dialog').open);
+   assert.ok(await page.locator('#task-'+data.todos[k]).evaluate(e=>{const r=e.getBoundingClientRect();return r.bottom>0&&r.top<innerHeight}),'the to-do in view');
+   assert.ok(!page.url().includes('#chat='),'it stays on To-dos');
+  }
+  if(other){await context.close();continue}
+  // the same message from a Graph person and from Search: the same window, nothing marked
+  const same=async how=>{await win.locator('#send-ctx .convo-say').first().waitFor();await settled();
+   assert.ok(!await viewer.evaluate(d=>d.open),`${how}: not the viewer`);
+   assert.deepEqual([await win.locator('#send-title .reply-name').innerText(),await win.locator('#send-title .reply-sub').innerText()],HEAD.slack,`${how}: the same head`);
+   assert.equal(await win.locator('#send-ctx .convo-this').count(),0,`${how}: nothing marked`);
+   assert.ok(await win.locator('#send-body').isVisible());
+   await win.locator('.reply-kebab').click();
+   assert.ok(!(await win.locator('.reply-menu').innerText()).includes('Back to the to-do'),`${how}: no to-do to go back to`);
+   await shut()};
+  await page.goto(`http://127.0.0.1:${server.address().port}/#graph/p%3Arae`);await page.locator('.graph-events .graph-event').first().waitFor();
+  await page.locator(`.graph-events .graph-event[data-event="${data.main.slack}"]`).click();await same('Graph');await shot('graph-slack');
+  await page.evaluate(()=>msgSearch('pricing sheet'));await page.locator(`#results article[data-event="${data.main.slack}"]`).click();await same('Search');
+  await context.close();
+ }
+ assert.deepEqual(errors,[]);
+ console.log('todo open dashboard ok');
+}finally{await browser?.close();server.close()}

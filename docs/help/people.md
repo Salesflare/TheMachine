@@ -42,7 +42,9 @@ Your timelines are yours: the team's Graph shows only what your sharing rules al
 
 ### Reply from the timeline
 
-Click a message to read it. A chat you can answer opens as the chat itself, from the timeline, Search or the Inbox, with the box to type in at the bottom. A chat reply goes to the same chat on LinkedIn, WhatsApp, Slack and the like. An email you can answer opens as its thread, the newest open, **Reply**, **Reply all** and **Forward** under it. The reply goes in that thread, **To** and **Subject** filled in.
+Click a message to read it. A chat you can answer opens as the chat itself, from the timeline, Search, the Inbox or a to-do, with the box to type in at the bottom. A chat reply goes to the same chat on LinkedIn, WhatsApp, Slack and the like.
+
+An email you can answer opens as its thread, the newest open, **Reply**, **Reply all** and **Forward** under it. The reply goes in that thread, **To** and **Subject** filled in.
 
 An email thread shows its subject large at the top and each message as a card, the newest at the top of the screen. Older messages fold to one line: tap one to open it. Unread ones stay open. A long thread shows its first and last messages; click **earlier messages** for the rest. Tap **to …** under a sender for From, To, Cc and the date. Attachments show as cards to open or download.
 

@@ -71,7 +71,7 @@ try{
   await viewer(cards[0]);await page.waitForFunction(()=>document.querySelector('#email-dialog').scrollTop>200);await quiet(page);
   const main=await page.evaluate(()=>[document.querySelector('.convo-main').getBoundingClientRect().top,document.querySelector('.convo-chat').getBoundingClientRect().bottom]);
   assert.ok(main[0]>=main[1],'the to-do\'s message is not under the title');
-  await check(page,'#email-dialog',{name:'viewer',title:LONG,shot});
+  await check(page,'#email-dialog',{name:'viewer',title:'DM with Kai Moreno',shot});
   // a link reached with the keyboard isn't left behind the title and the conversation's line
   await page.locator('#email-content a').nth(14).focus();
   for(let i=0;i<9;i++){await page.keyboard.press('Shift+Tab');await quiet(page,undefined,{frames:3});
@@ -81,11 +81,11 @@ try{
   await scrollTo(page,'#email-dialog',300);
   // clicked where it stands: Playwright's click first scrolls it "into view", which moves the dialog back up and the
   // head with it, so the click could land where the × just was (and it wouldn't be "from there")
-  const x=await page.locator('#email-dialog .snooze-heading button').boundingBox();
+  const x=await page.locator('#email-dialog .snooze-heading>button:last-child').boundingBox();
   assert.equal(await page.evaluate(([cx,cy])=>document.elementFromPoint(cx,cy)?.closest('button')?.getAttribute('aria-label'),[x.x+x.width/2,x.y+x.height/2]),width<=560?'Back':'Close email','the × (on a phone Back) is on top, scrolled');
   await page.mouse.click(x.x+x.width/2,x.y+x.height/2);
   assert.equal(await page.locator('#email-dialog').evaluate(d=>d.open),false);
-  await viewer(cards[1]);await check(page,'#email-dialog',{name:'viewer-short-title',title:SHORT,shot});
+  await viewer(cards[1]);await check(page,'#email-dialog',{name:'viewer-again',title:'DM with Kai Moreno',shot});
   await page.keyboard.press('Escape');assert.equal(await page.locator('#email-dialog').evaluate(d=>d.open),false,'Esc closes it');
   // a result
   await page.evaluate(id=>openResult(id),cards[2].id);await page.locator('#result-dialog[open]').waitFor();

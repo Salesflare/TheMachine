@@ -76,7 +76,7 @@ assert.match(await frame.locator('#logo').getAttribute('src'),/api\/attachment\?
 await page.waitForTimeout(300);assert.equal(await page.evaluate(()=>window.pwned),undefined);
 assert.equal(await dialog.locator('iframe').getAttribute('sandbox'),'allow-same-origin allow-popups allow-popups-to-escape-sandbox');
 assert.ok(parseInt(await dialog.locator('iframe').evaluate(f=>f.style.height))>=80);
-assert.equal(await dialog.getByRole('link',{name:'Open in Gmail ↗'}).first().getAttribute('href'),'https://mail.google.com/mail/u/?authuser=owner%40example.com#all/abc');
+await dialog.locator('.reply-kebab').click();assert.equal(await dialog.getByRole('menuitem',{name:'Open in Gmail ↗'}).first().getAttribute('href'),'https://mail.google.com/mail/u/?authuser=owner%40example.com#all/abc');
 await dialog.getByText('1 related message').waitFor();await dialog.locator('details.email > summary').first().click();await dialog.getByText('Earlier note').waitFor();
 await page.screenshot({path:'/tmp/261012-email-dialog.png'});
 await dialog.getByRole('button',{name:/^(Close email|Back)$/}).click();await dialog.waitFor({state:'hidden'});
@@ -234,7 +234,8 @@ const beforeApproval=posts.length;await page.locator('#send-dialog .snooze-headi
 // The same draft files open from Read result and Read email too.
 {const href='api/draft-attachment?id='+ids[2]+'&sha='+'ab'.repeat(32);
 await page.evaluate(id=>openResult(id),ids[2]);const r=page.locator('#result-files .draft-files a.attachment');await r.waitFor();assert.equal(await r.getAttribute('href'),href);{const text=await page.locator('#result-content').textContent();assert.match(text,/All checked\./);assert.doesNotMatch(text,/Attachments|credit <note>/)}await page.locator('#result-dialog .snooze-heading>button').click();
-await page.evaluate(id=>openEmail(id),ids[2]);const e=page.locator('#email-content .draft-files a.attachment');await e.waitFor();assert.equal(await e.getAttribute('href'),href);await page.getByText('Original question').first().waitFor();await page.locator('#email-dialog').getByRole('button',{name:/^(Close email|Back)$/}).click();}
+// its messages open as from the Inbox (events-todo-open.js), the draft's files stay with the result and the draft
+await page.evaluate(id=>openEmail(id),ids[2]);await page.getByText('Original question').first().waitFor();await page.locator('#email-dialog').getByRole('button',{name:/^(Close email|Back)$/}).click();}
 await page.locator('#task-'+ids[2]).getByRole('button',{name:'Review and send',exact:true}).click();await page.locator('#send-confirm').click();await page.locator('#send-dialog').waitFor({state:'hidden'});assert.equal(posts.at(-1).revision,'abcdef123456');assert.equal(posts.at(-1).suggestion_id,ids[2]);
 // Edit the draft yourself: Send saves the edit first, then sends that exact new revision.
 {await page.locator('#task-'+ids[2]).getByRole('button',{name:'Review and send',exact:true}).click();

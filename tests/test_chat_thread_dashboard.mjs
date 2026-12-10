@@ -51,7 +51,7 @@ try{
   if(other){await context.close();continue}
   // Slack DM: the conversation once, five texts once each, in time order, no preview line, Details or groups
   await open('slack');
-  assert.equal(await box.locator('.convo-chat').innerText(),'DM with Rowan Vale');
+  assert.equal(await page.locator('#email-title').innerText(),'DM with Rowan Vale');assert.equal(await box.locator('.convo-chat').innerText(),'Slack');
   assert.equal(await box.locator('.convo-chat .via-ico.via-slack').count(),1);
   assert.deepEqual(await box.locator('.convo-say').allInnerTexts(),['I just noticed we pay for the mail warmup tool with my personal credit card 🙃',
    'Could we move it to the company card asap?','Also worth checking what it costs per month','And whether we still need it 👍🏼','Will look at it tomorrow morning.']);
@@ -72,9 +72,9 @@ try{
   assert.equal(await link.innerText(),'Open in Slack ↗');assert.equal(await link.getAttribute('href'),'https://acme.slack.example/archives/D0ROWAN/p1');
   // No horizontal scroll at any width
   assert.ok(await box.evaluate(n=>n.closest('dialog').scrollWidth<=n.closest('dialog').clientWidth+1),'no sideways scroll');
-  // WhatsApp group: the chat's name once, each sender's run under their name; the to-do's message mid-thread is tinted
+  // WhatsApp group: the chat's name once (the dialog's title, as from anywhere), each sender's run under their name; the to-do's message mid-thread is tinted
   await open('whatsapp');
-  assert.equal(await box.locator('.convo-chat span[translate]').innerText(),'Climbing crew');assert.equal(await box.locator('.convo-chat .convo-app').innerText(),'WhatsApp');
+  assert.equal(await page.locator('#email-title').innerText(),'Climbing crew');assert.equal(await box.locator('.convo-chat').innerText(),'WhatsApp');
   // a messenger reads like its app: names over the other side's runs, the owner's bubbles on the right, each bubble its time
   assert.equal(await box.locator('.convo.convo-im').count(),1);
   assert.deepEqual(await box.locator('.convo-meta').allInnerTexts(),['Sasha Brook','Milo Grant']);
@@ -95,24 +95,24 @@ try{
   assert.match(await box.locator('.convo-main .convo-said').innerText(),/^Chalk and tape from here:/);
   // A 1:1 names nobody over the bubbles (the line on top names the person); a link bubble is one surface, its time inside
   await open('wa1on1');
-  assert.equal(await box.locator('.convo-chat span[translate]').innerText(),'Robin Hale');assert.equal(await box.locator('.convo-meta').count(),0);
+  assert.equal(await page.locator('#email-title').innerText(),'Robin Hale');assert.equal(await box.locator('.convo-meta').count(),0);
   const bubble=box.locator('.convo-say-link'),[b,card,tm]=await Promise.all([bubble,bubble.locator('.convo-link'),bubble.locator('.convo-t')].map(l=>l.boundingBox()));
   assert.equal(await bubble.locator('.convo-link').evaluate(n=>getComputedStyle(n).backgroundColor),'rgba(0, 0, 0, 0)');
   assert.ok(tm.x+tm.width<=b.x+b.width&&tm.y+tm.height<=b.y+b.height&&card.x+card.width<=b.x+b.width,'the link fills its bubble, the time inside it');
   // Intercom: one conversation, its turns; the event-only parts left out, an internal note marked
   await open('intercom');
-  assert.equal(await box.locator('.convo-chat').innerText(),'Juno Park');
+  assert.equal(await page.locator('#email-title').innerText(),'Juno Park');
   assert.deepEqual(await box.locator('.convo-meta').allInnerTexts(),['Juno Park · 11:50','Kit Navarro · 11:55','Juno Park · 12:08']);
   assert.equal(await box.locator('.convo-say').count(),4);assert.equal(await box.locator('.convo-note .convo-tag').innerText(),'NOTE');
   assert.match(await box.locator('.convo-say').last().innerText(),/books 🙏$/);
   assert.equal(await box.locator('.convo-main').count(),0,'the whole conversation is the to-do\'s');
   assert.equal(await box.locator('a.convo-source').innerText(),'Open in Intercom ↗');
-  // An email reads as before: sender, subject, To, the text, Open in Gmail; no Details when To is a bare address
+  // An email reads as before: sender, subject (the title), To, the text, Open in Gmail; no Details when To is a bare address
   // already shown in full (the message viewer says nothing twice: tests/test_message_view_dashboard.mjs)
   await open('email');await box.locator('.email-text').waitFor();
   assert.equal(await box.locator('.convo').count(),0);
   assert.equal(await box.locator('.email-from strong').innerText(),'Avery Stone <avery@booths.example>'.replace(/\s*<[^>]+>/,''));
-  assert.equal(await box.locator('.email-subject').innerText(),'Quote for the booth');
+  assert.equal(await page.locator('#email-title').innerText(),'Quote for the booth');assert.equal(await box.locator('.email-subject').count(),0,'the subject once, as the title');
   assert.equal(await box.locator('.email-to').innerText(),'to owner@example.com');assert.equal(await box.locator('.email-headers').count(),0);
   // A single Slack message opened from Messages reads the same way: its text once
   await page.evaluate(ev=>openEvent(String(ev),'x'),data.slack.originals[1].event_id);await box.locator('.convo-say').waitFor();

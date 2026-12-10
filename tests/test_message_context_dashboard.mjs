@@ -38,7 +38,9 @@ const server=createServer(async(req,res)=>{const url=new URL(req.url,'http://fix
  if(url.pathname==='/api/status'){res.end(JSON.stringify({suggestions:cards,promises:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],review_live:{runs:[]},connectors:[],fleet:{on:false,fleets:[]}}));return}
  if(url.pathname==='/api/originals'){const v=byId[url.searchParams.get('id')],before=url.searchParams.get('before');
   if(before){asked.push(before);res.end(JSON.stringify(String(v.earlier?.from)===before?{around:v.earlier.around}:{error:'Original not available'}));return}
-  res.end(JSON.stringify({originals:v.originals,around:v.around}));return}
+  // with nothing to answer, so they read in the message viewer (one that can be answered opens the reply window:
+  // tests/test_todo_open_dashboard.mjs)
+  res.end(JSON.stringify({originals:v.originals.map(({reply,...o})=>o),around:v.around}));return}
  if(url.pathname==='/api/email'){res.end(JSON.stringify({html:''}));return}
  const mark=url.pathname.match(/^\/brand\/logos\/mono\/([a-z0-9-]+)\.svg$/);  // the sources' one-color marks, as the Machine serves them
  if(mark){try{res.setHeader('Content-Type','image/svg+xml');res.end(readFileSync(new URL(`../dashboard/logos/mono/${mark[1]}.svg`,import.meta.url)))}catch{res.statusCode=404;res.end()}return}
@@ -58,7 +60,7 @@ try{
   const shot=async name=>{if(shots)await page.screenshot({path:`${shots}/${name}-${width}x${height}-${scheme}.png`})};
   // Slack DM: today's five before the to-do's message, it, and the two replies; not yesterday's, another channel or a thread
   await open('slack');await shot('slack');
-  assert.equal(await box.locator('.convo-chat').innerText(),'DM with Kai Moreno');
+  assert.equal(await page.locator('#email-title').innerText(),'DM with Kai Moreno');assert.equal(await box.locator('.convo-chat').innerText(),'Slack');
   const said=await box.locator('.convo-say').allInnerTexts();
   assert.deepEqual(said,['Quick one about the bug reports from the phone app','A tester says the report button does nothing on Android','No to-do showed up for it on our side either',
    'Odd. Did they send a screenshot?','Yes, it shows the form filled in and then nothing','I’ll have an agent dig into it','Great, thanks 🙏','Let me know if you need the tester’s device details']);
@@ -72,8 +74,9 @@ try{
   if(width<=560)assert.equal(await dialog.evaluate(d=>Math.round(d.getBoundingClientRect().width)),width,'on a phone the sheet is the full width, no scrollbar gutter beside it');
   // Show earlier: yesterday's message above, the day line with it, the screen where it was, then no more button
   const earlier=box.locator('[data-convo-earlier]');assert.equal(await earlier.innerText(),'Show earlier');
-  // on a phone, scrolled to the top the earlier ones come by themselves (events-pushed.js); elsewhere the button
-  const scrolls=await dialog.evaluate(d=>d.scrollHeight>d.clientHeight+1),mainTop=width===390
+  // on a phone, scrolled to the top the earlier ones come by themselves (events-pushed.js); elsewhere, or with nothing
+  // to scroll, the button
+  const scrolls=await dialog.evaluate(d=>d.scrollHeight>d.clientHeight+1),mainTop=width===390&&scrolls
    ?await dialog.evaluate(d=>{d.scrollTop=0;return d.querySelector('.convo-main').getBoundingClientRect().top})
    :await earlier.evaluate(b=>{const t=document.querySelector('#email-content .convo-main').getBoundingClientRect().top;b.click();return t});
   if(width===390)await shot('slack-top');
@@ -86,7 +89,7 @@ try{
   if(width===390){await dialog.evaluate(d=>d.scrollTop=0);await shot('slack-earlier')}
   // WhatsApp group: the chat's run before the to-do's message and the reply after it, nothing from another account
   await open('whatsapp');await shot('whatsapp');
-  assert.equal(await box.locator('.convo-chat span[translate]').innerText(),'Garden club');
+  assert.equal(await page.locator('#email-title').innerText(),'Garden club');assert.equal(await box.locator('.convo-chat').innerText(),'WhatsApp');
   assert.equal(await box.locator('.convo-say').count(),5);assert.equal(await box.locator('.convo-main .convo-said').innerText(),'I can pick it up Friday evening');
   // the conversation's line stays in view while the thread scrolls
   assert.equal(await box.locator('.convo-chat').evaluate(n=>getComputedStyle(n).position),'sticky');

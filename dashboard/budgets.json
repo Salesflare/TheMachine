@@ -62,6 +62,8 @@
     "replymail": 300,
     "replygm": 8100,
     "replychat": 3300,
+    "msgtodo": 860,
+    "mailtodo": 470,
     "replyattach": 3050,
     "replyinfo": 1890,
     "ciview": 2460,

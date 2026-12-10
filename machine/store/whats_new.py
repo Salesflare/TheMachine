@@ -33,6 +33,9 @@ import i18n
 from timeutil import local_day, local_tz, now
 
 ENTRIES = [
+    {'id': 'todo-opens-the-chat', 'date': '2026-12-10', 'weight': 2, 'title': 'Reply right from a to-do',
+     'text': "A to-do's messages now open as the chat or email thread, as in the Inbox, with the box to reply. Its own messages are marked and in view.",
+     'art': 'chats'},
     {'id': 'task-app-actions', 'date': '2026-12-10', 'weight': 2, 'title': 'Review drafts in your task app',
      'text': 'See your to-do’s status in Todoist, Microsoft To Do and Google Tasks. Open it to read a result, '
              'review a draft or snooze without leaving your list.',
