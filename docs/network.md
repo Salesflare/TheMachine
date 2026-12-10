@@ -5,7 +5,7 @@ see, how messages stay reliable, and where it's going. What Fleets do is in [Fle
 
 ## End-to-end encryption
 
-- **Keys.** Your Machine makes its own keys (X25519 to receive, Ed25519 to sign) and keeps the private ones in
+- **Keys.** Your Machine makes its own keys (X25519 and ML-KEM-768 to receive, Ed25519 to sign) and keeps the private ones in
   `network-keys.json` next to its database, readable only by you. It publishes the public keys to the Network directory.
 - **Sealed.** Questions and answers are sealed for the receiving Machine and signed by the sending one, bound to who
   sends what to whom. The Network can't read them, change them or replay them elsewhere.
@@ -13,12 +13,36 @@ see, how messages stay reliable, and where it's going. What Fleets do is in [Fle
   by your Machine. A Machine without keys yet (from before end-to-end encryption) can't be asked until it updates.
 - **Key-change warnings.** Your Machine pins a teammate's or friend's keys the first time it sees them. If they change (a
   reinstall, a new computer), the Fleet tab shows a warning with the old and new fingerprints. If their keys disappear,
-  nothing is sent to them until they're back.
+  nothing is sent to them until they're back. Adding ML-KEM to the same identity keeps its safety number.
 - **Local-first.** History stays on your Machine. The Network keeps a sealed message only until it's delivered and
   answered, and clears answers once your Machine acknowledges them.
 
-The sealing needs nothing beyond Python: it uses the `cryptography` package when it's installed (fast), and otherwise
-its own implementation of the same standard algorithms (`network_crypto.py`).
+### Hybrid key exchange, protocol v2
+
+From Network envelope version 2, the key exchange is hybrid post-quantum: ephemeral X25519 plus ML-KEM-768
+([FIPS 203](https://csrc.nist.gov/pubs/fips/203/final)). It protects new sealed messages against someone saving the
+ciphertext now to decrypt later. Ed25519 still signs messages and public keys. It is classical authentication.
+
+- A sender uses v2 when the recipient advertises a signed ML-KEM key, and v1 (X25519 only) for older recipients.
+  Once your Machine has pinned a peer's v2 capability, it won't use a legacy advertisement for that peer. On first
+  contact it cannot tell a legacy peer from one whose entire v2 advertisement was withheld.
+- A new Machine can still open authentic v1 messages, including messages that were already queued. The upgrade
+  does not change the protection on old ciphertext. A Team Graph record with a v1 wrap for any recipient still has
+  a v1 route to that record's data key.
+- One-click pairing uses a hybrid box only when the account [advertises v2 pairing](ai-connections.md#pairing).
+  The same box format can protect sign-in grants for a Machine with a hybrid key when the account supports it.
+  The account already handles those credentials; the box protects their delivery to the Machine.
+- The optional `cryptography` and `pqcrypto` packages provide native crypto. Python implementations are available
+  without them, but Python arithmetic is not constant-time. Prefer the native backend where available.
+
+**Wire format.** The v2 advertisement adds base64 `kem` (1184 bytes) and `kem_sig` (64 bytes). The latter signs
+`b"tm-network-keys/2\\n" || X25519 public || Ed25519 public || ML-KEM public`. The legacy key signature is retained
+for v1 clients. A v2 envelope adds base64 `kem_ct` (1088 bytes); `eph` is the X25519 encapsulation. The combiner
+is concatenate-then-HKDF-SHA256: input is the X25519 secret followed by the ML-KEM secret. Salt is SHA-256 of
+`b"tm-network-hybrid/2\\x00" || eph || kem_ct || recipient X25519 public || recipient ML-KEM public`. HKDF info is
+the same prefix, the existing purpose-specific info, a zero byte, and the canonical routing context. A v2
+message signature uses the `tm-network-msg/2` domain and covers the context, both encapsulations, nonce,
+ciphertext and MAC in that order. Control plane boxes use separate purpose strings and no sender signature.
 
 **Moving your Machine.** `assistant export --keys` carries `network-keys.json` (encrypted with your passphrase) and
 `assistant import` puts it back, so your teammates and friends see the same Machine. An export without keys makes a new

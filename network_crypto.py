@@ -1,11 +1,12 @@
 """End-to-end encryption between Machines on The Machine Network (docs/network.md).
 
-Each Machine has two keypairs, made on the Machine and never sent anywhere: X25519 to agree a key, Ed25519 to sign.
-Only the public halves go to the Network's directory. A message to a teammate or friend is sealed for their Machine:
+Each Machine keeps its private keys on disk and publishes X25519, ML-KEM-768 and Ed25519 public keys.
+A message to a teammate or friend is sealed for their Machine:
 
 - a fresh X25519 key per message; with the receiver's public key it gives a shared secret (forward secret for the
   sender's side);
-- HKDF-SHA256 turns that into an encryption key and a MAC key;
+- v2 also encapsulates to the receiver's ML-KEM-768 key. HKDF-SHA256 combines both shared secrets, binding both
+  encapsulations and both recipient public keys, and derives an encryption key and a MAC key;
 - the body is encrypted with HMAC-SHA256 in counter mode as the keystream, then authenticated with HMAC-SHA256
   (encrypt-then-MAC); both from the standard library's OpenSSL-backed hashlib/hmac;
 - the sender signs everything with its Ed25519 key, bound to the context the Network routed it in (who to whom, what
@@ -26,12 +27,17 @@ import secrets
 import tempfile
 from pathlib import Path
 
-VERSION = 1
+import ml_kem
+import portable
+
+LEGACY_VERSION, VERSION = 1, 2
 ALG = 'x25519-hkdf-sha256-hmacctr-ed25519'
+ALG_V2 = 'x25519-mlkem768-hkdf-sha256-hmacctr-ed25519'
 # A sign-in the control plane sealed for this Machine (fleet.py connects_round): the same sealing, without a sender
 # signature, since this Machine fetched it from the control plane itself over its own token. Its own domain, so it is
 # never taken for a message from another Machine.
 ALG_BOX = 'x25519-hkdf-sha256-hmacctr-box'
+ALG_BOX_V2 = 'x25519-mlkem768-hkdf-sha256-hmacctr-box'
 BOX_INFO = b'tm-device-connect/1'
 MAX_BODY = 64 * 1024
 
@@ -52,8 +58,10 @@ def b64(data):
 
 
 def unb64(text, size=None):
+    if not isinstance(text, str) or (size is not None and len(text) != 4 * ((size + 2) // 3)):
+        raise SealError('bad encoding or size')
     try:
-        data = base64.b64decode(str(text), validate=True)
+        data = base64.b64decode(text, validate=True)
     except (ValueError, TypeError):
         raise SealError('bad encoding') from None
     if size is not None and len(data) != size:
@@ -306,35 +314,71 @@ def ed25519_verify(public, message, signature):
 def new_keys():
     """This Machine's keypairs, to keep private (mode 600) on the Machine."""
     box, sign = secrets.token_bytes(32), secrets.token_bytes(32)
-    return {'v': VERSION, 'box': b64(box), 'sign': b64(sign)}
+    # The file version stays at 1 so an older Machine can still read its original keys on rollback.
+    return _add_kem({'v': LEGACY_VERSION, 'box': b64(box), 'sign': b64(sign)})
+
+
+def _add_kem(private):
+    return {**private, 'kem': b64(ml_kem.keygen()[1])}
 
 
 def public_keys(private):
-    """What the Network's directory shows of this Machine: both public keys, the box key signed by the sign key."""
-    return dict(_public_keys(private['box'], private['sign']))
+    """Legacy box signature plus a v2 signature binding all three keys, when available."""
+    return dict(_public_keys(private['box'], private['sign'], private.get('kem')))
 
 
 @functools.lru_cache(maxsize=64)
-def _public_keys(box, sign):
+def _public_keys(box, sign, kem):
     """Ed25519 signatures are deterministic: the same private keys always give the same entry, so make it once."""
     box_pub = x25519_public(unb64(box, 32))
     sign_secret = unb64(sign, 32)
     sign_pub = ed25519_public(sign_secret)
-    return tuple({'v': VERSION, 'box': b64(box_pub), 'sign': b64(sign_pub),
-                  'sig': b64(ed25519_sign(sign_secret, b'tm-network-keys/1\n' + box_pub))}.items())
+    result = {'v': LEGACY_VERSION, 'box': b64(box_pub), 'sign': b64(sign_pub),
+              'sig': b64(ed25519_sign(sign_secret, b'tm-network-keys/1\n' + box_pub))}
+    if kem is not None:
+        kem_pub = _kem_public(kem)
+        result.update(v=VERSION, kem=b64(kem_pub),
+                      kem_sig=b64(ed25519_sign(sign_secret, _hybrid_advertisement(box_pub, sign_pub, kem_pub))))
+    return tuple(result.items())
+
+
+def _kem_public(encoded):
+    try:
+        return ml_kem.public_from_private(unb64(encoded, ml_kem.PRIVATE_SIZE))
+    except ValueError as error:
+        raise SealError('invalid ML-KEM private key') from error
+
+
+def _hybrid_advertisement(box, sign, kem):
+    return b'tm-network-keys/2\n' + box + sign + kem
 
 
 def check_keys(public):
-    """A directory entry's keys, checked: {'box','sign'} as bytes plus a short fingerprint, or None."""
+    """Verify both advertisements. An incomplete or invalid v2 entry is never treated as v1."""
     if not isinstance(public, dict):
         return None
     try:
         box, sign, sig = unb64(public.get('box'), 32), unb64(public.get('sign'), 32), unb64(public.get('sig'), 64)
+        version = public.get('v', LEGACY_VERSION)
+        if version == VERSION:
+            kem = unb64(public.get('kem'), ml_kem.PUBLIC_SIZE)
+            kem_sig = unb64(public.get('kem_sig'), 64)
+            if not _kem_signed(box, sign, kem, kem_sig):
+                return None
+        elif version == LEGACY_VERSION and 'kem' not in public and 'kem_sig' not in public:
+            kem = None
+        else:
+            return None
     except SealError:
         return None
     if not _keys_signed(box, sign, sig):
         return None
-    return {'box': box, 'sign': sign, 'fingerprint': fingerprint(sign, box)}
+    return {'box': box, 'sign': sign, 'kem': kem, 'fingerprint': fingerprint(sign, box)}
+
+
+@functools.lru_cache(maxsize=256)
+def _kem_signed(box, sign, kem, sig):
+    return ed25519_verify(sign, _hybrid_advertisement(box, sign, kem), sig) and ml_kem.valid_public(kem)
 
 
 @functools.lru_cache(maxsize=4096)
@@ -345,42 +389,59 @@ def _keys_signed(box, sign, sig):
 
 
 def fingerprint(sign, box):
-    """A Machine's safety number: the same on both sides, changes when its keys change."""
+    """A Machine's stable safety number. Its signing key authenticates the added ML-KEM key."""
     digest = hashlib.sha256(b'tm-network-fp/1' + sign + box).hexdigest()[:24]
     return ' '.join(digest[i:i + 4] for i in range(0, 24, 4))
 
 
 def load_or_make(path):
-    """Publish a complete key file once; concurrent first use reads the same winner."""
+    """Create or upgrade the private file atomically, keeping the existing X25519 and Ed25519 identity."""
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     def read():
         try:
             found = json.loads(path.read_text())
-            if not isinstance(found, dict) or found.get('v') != VERSION:
+            if not isinstance(found, dict) or found.get('v') != LEGACY_VERSION:
                 raise SealError('invalid key file; do not rotate it automatically')
             unb64(found.get('box'), 32)
             unb64(found.get('sign'), 32)
+            if 'kem' in found:
+                _kem_public(found['kem'])
             return found
+        except FileNotFoundError:
+            return None
         except (json.JSONDecodeError, UnicodeError):
             raise SealError('invalid key file; do not rotate it automatically') from None
-    try:
-        return read()
-    except FileNotFoundError:
-        pass
+    found = read()
+    if found and 'kem' in found:
+        return found
+    with path.with_name(path.name + '.lock').open('ab') as lock:
+        portable.lock(lock)
+        found = read()
+        if found and 'kem' in found:
+            return found
+        if not found:
+            try:
+                _write_keys(path, new_keys(), replace=False)
+                return read()
+            except FileExistsError:  # an old process can still publish v1 without taking the lock
+                found = read()
+        upgraded = _add_kem(found)
+        _write_keys(path, upgraded, replace=True)
+        return upgraded
+
+
+def _write_keys(path, keys, *, replace):
     fd, temporary = tempfile.mkstemp(prefix=path.name + '.', dir=path.parent)
     try:
         with os.fdopen(fd, 'w') as handle:
-            json.dump(new_keys(), handle)
+            json.dump(keys, handle)
             handle.flush()
             os.fsync(handle.fileno())
-        try:
-            os.link(temporary, path)  # no replacement of a key published by another process
-        except FileExistsError:
-            pass
-        return read()
+        (os.replace if replace else os.link)(temporary, path)
     finally:
-        os.unlink(temporary)
+        if os.path.exists(temporary):
+            os.unlink(temporary)
 
 
 # ---------------------------------------------------------------- sealing
@@ -409,97 +470,124 @@ def context_bytes(context):
     return json.dumps(keep, sort_keys=True, separators=(',', ':')).encode()
 
 
-def _signed(ctx, env):
-    return (b'tm-network-msg/1\n' + ctx + b'\n' + unb64(env['eph']) + unb64(env['n']) + unb64(env['ct']) + unb64(env['mac']))
+def _combined(x_secret, kem_secret, eph, kem_ct, box, kem, info, ctx):
+    # Concatenate-then-HKDF with a fixed-width transcript; no key can be silently omitted.
+    prefix = b'tm-network-hybrid/2\x00'
+    salt = hashlib.sha256(prefix + eph + kem_ct + box + kem).digest()
+    return _hkdf(x_secret + kem_secret, salt, prefix + info + b'\x00' + ctx)
 
 
-def seal(body, private, to_public, context):
-    """`body` (JSON-able) sealed for one Machine: only it can open it, and it can check it came from us."""
+def _seal_payload(body, box, kem, ctx, info, legacy_alg, hybrid_alg):
     data = json.dumps(body, separators=(',', ':'), sort_keys=True).encode()
     if len(data) > MAX_BODY:
         raise SealError('too big')
-    recipient = check_keys(to_public)
-    if not recipient:
-        raise SealError('their keys do not check out')
     eph = secrets.token_bytes(32)
     eph_pub = x25519_public(eph)
-    ctx = context_bytes(context)
-    keys = _hkdf(x25519(eph, recipient['box']), eph_pub + recipient['box'], b'tm-network/1' + ctx)
+    shared = x25519(eph, box)
+    if kem is None:
+        keys = _hkdf(shared, eph_pub + box, info + ctx)
+        env = {'v': LEGACY_VERSION, 'alg': legacy_alg}
+    else:
+        try:
+            kem_ct, kem_secret = ml_kem.encaps(kem)
+        except ValueError as error:
+            raise SealError('bad ML-KEM public key') from error
+        keys = _combined(shared, kem_secret, eph_pub, kem_ct, box, kem, info, ctx)
+        env = {'v': VERSION, 'alg': hybrid_alg, 'kem_ct': b64(kem_ct)}
     nonce = secrets.token_bytes(16)
     ct = _stream(keys[:32], nonce, data)
     mac = hmac.new(keys[32:], nonce + ct, hashlib.sha256).digest()
-    env = {'v': VERSION, 'alg': ALG, 'eph': b64(eph_pub), 'n': b64(nonce), 'ct': b64(ct), 'mac': b64(mac),
-           'to': recipient['fingerprint']}
-    env['sig'] = b64(ed25519_sign(unb64(private['sign'], 32), _signed(ctx, env)))
-    return env
+    return {**env, 'eph': b64(eph_pub), 'n': b64(nonce), 'ct': b64(ct), 'mac': b64(mac)}
 
 
-def is_sealed(value):
-    return isinstance(value, dict) and value.get('alg') == ALG and 'ct' in value
+def _matches(env, legacy_alg, hybrid_alg):
+    return isinstance(env, dict) and 'ct' in env and (
+        (env.get('v') == LEGACY_VERSION and env.get('alg') == legacy_alg and 'kem_ct' not in env) or
+        (env.get('v') == VERSION and env.get('alg') == hybrid_alg and 'kem_ct' in env))
 
 
-def open_sealed(env, private, from_public, context):
-    """The body of a sealed message for us, from `from_public`, routed as `context`; SealError otherwise."""
-    if not is_sealed(env) or env.get('v') != VERSION:
-        raise SealError('not a sealed message')
-    for field, size in (('eph', 32), ('n', 16), ('mac', 32), ('sig', 64)):
-        unb64(env.get(field), size)
-    if len(unb64(env.get('ct'))) > MAX_BODY:
+def _payload(env):
+    eph, nonce, mac = (unb64(env.get(k), n) for k, n in (('eph', 32), ('n', 16), ('mac', 32)))
+    kem_ct = unb64(env.get('kem_ct'), ml_kem.CIPHERTEXT_SIZE) if env['v'] == VERSION else b''
+    ct = env.get('ct')
+    if not isinstance(ct, str) or len(ct) > 4 * ((MAX_BODY + 2) // 3):
+        raise SealError('bad ciphertext size')
+    ct = unb64(ct)
+    if len(ct) > MAX_BODY:
         raise SealError('too big')
-    sender = check_keys(from_public)
-    if not sender:
-        raise SealError('sender keys do not check out')
-    ctx = context_bytes(context)
-    if not ed25519_verify(sender['sign'], _signed(ctx, env), unb64(env.get('sig'), 64)):
-        raise SealError('not signed by the sender for this conversation')
+    return eph, kem_ct, nonce, ct, mac
+
+
+def _signed(ctx, payload):
+    eph, kem_ct, nonce, ct, mac = payload
+    domain = b'tm-network-msg/2\n' if kem_ct else b'tm-network-msg/1\n'
+    return domain + ctx + b'\n' + eph + kem_ct + nonce + ct + mac
+
+
+def _open_payload(payload, private, ctx, info):
+    eph, kem_ct, nonce, ct, mac = payload
     box = unb64(private['box'], 32)
     mine = x25519_public(box)
-    eph_pub = unb64(env['eph'], 32)
-    keys = _hkdf(x25519(box, eph_pub), eph_pub + mine, b'tm-network/1' + ctx)
-    nonce, ct = unb64(env['n'], 16), unb64(env['ct'])
-    if not hmac.compare_digest(hmac.new(keys[32:], nonce + ct, hashlib.sha256).digest(), unb64(env['mac'], 32)):
-        raise SealError('changed on the way')
-    if len(ct) > MAX_BODY:
-        raise SealError('too big')
-    try:
-        return json.loads(_stream(keys[:32], nonce, ct))
-    except ValueError:
-        raise SealError('not readable') from None
-
-
-# ---------------------------------------------------------------- sealed for this Machine by the control plane
-def seal_box(body, to_box, context, info=BOX_INFO):
-    """`body` sealed for the Machine whose X25519 public key is `to_box` (bytes), unsigned: what the control plane does
-    for a sign-in (cloud/device_connect.py). Here for tests and symmetry."""
-    data = json.dumps(body, separators=(',', ':'), sort_keys=True).encode()
-    if len(data) > MAX_BODY:
-        raise SealError('too big')
-    eph = secrets.token_bytes(32)
-    eph_pub = x25519_public(eph)
-    keys = _hkdf(x25519(eph, to_box), eph_pub + to_box, info + context_bytes(context))
-    nonce = secrets.token_bytes(16)
-    ct = _stream(keys[:32], nonce, data)
-    return {'v': VERSION, 'alg': ALG_BOX, 'eph': b64(eph_pub), 'n': b64(nonce), 'ct': b64(ct),
-            'mac': b64(hmac.new(keys[32:], nonce + ct, hashlib.sha256).digest())}
-
-
-def open_box(env, private, context, info=BOX_INFO):
-    """A sign-in sealed for this Machine and bound to `context` ({'p': 'connect', 't': device id, 'r': connect id});
-    SealError otherwise. Only for what this Machine fetched from the control plane itself: it carries no signature."""
-    if not isinstance(env, dict) or env.get('alg') != ALG_BOX or env.get('v') != VERSION:
-        raise SealError('not sealed for this Machine')
-    for field, size in (('eph', 32), ('n', 16), ('mac', 32)):
-        unb64(env.get(field), size)
-    ct = unb64(env.get('ct'))
-    if len(ct) > MAX_BODY:
-        raise SealError('too big')
-    box = unb64(private['box'], 32)
-    eph_pub = unb64(env['eph'], 32)
-    keys = _hkdf(x25519(box, eph_pub), eph_pub + x25519_public(box), info + context_bytes(context))
-    nonce = unb64(env['n'], 16)
-    if not hmac.compare_digest(hmac.new(keys[32:], nonce + ct, hashlib.sha256).digest(), unb64(env['mac'], 32)):
+    shared = x25519(box, eph)
+    if kem_ct:
+        try:
+            dk = unb64(private.get('kem'), ml_kem.PRIVATE_SIZE)
+            kem = ml_kem.public_from_private(dk)
+            kem_secret = ml_kem.decaps(dk, kem_ct)
+        except ValueError as error:
+            raise SealError('bad ML-KEM decapsulation') from error
+        keys = _combined(shared, kem_secret, eph, kem_ct, mine, kem, info, ctx)
+    else:
+        keys = _hkdf(shared, eph + mine, info + ctx)
+    if not hmac.compare_digest(hmac.new(keys[32:], nonce + ct, hashlib.sha256).digest(), mac):
         raise SealError('changed on the way, or not for this Machine')
     try:
         return json.loads(_stream(keys[:32], nonce, ct))
     except ValueError:
         raise SealError('not readable') from None
+
+
+def seal(body, private, to_public, context):
+    """`body` (JSON-able) sealed for one Machine: only it can open it, and it can check it came from us."""
+    recipient = check_keys(to_public)
+    if not recipient:
+        raise SealError('their keys do not check out')
+    ctx = context_bytes(context)
+    env = _seal_payload(body, recipient['box'], recipient['kem'], ctx, b'tm-network/1', ALG, ALG_V2)
+    env['to'] = recipient['fingerprint']
+    env['sig'] = b64(ed25519_sign(unb64(private['sign'], 32), _signed(ctx, _payload(env))))
+    return env
+
+
+def is_sealed(value):
+    return _matches(value, ALG, ALG_V2)
+
+
+def open_sealed(env, private, from_public, context):
+    """The body of a sealed message for us, from `from_public`, routed as `context`; SealError otherwise."""
+    if not is_sealed(env):
+        raise SealError('not a sealed message')
+    payload = _payload(env)
+    sender = check_keys(from_public)
+    if not sender:
+        raise SealError('sender keys do not check out')
+    ctx = context_bytes(context)
+    if not ed25519_verify(sender['sign'], _signed(ctx, payload), unb64(env.get('sig'), 64)):
+        raise SealError('not signed by the sender for this conversation')
+    return _open_payload(payload, private, ctx, b'tm-network/1')
+
+
+# ---------------------------------------------------------------- sealed for this Machine by the control plane
+def seal_box(body, to_box, context, info=BOX_INFO, *, to_kem=None):
+    """Seal for checked recipient public keys (raw bytes). No sender signature: control-plane boxes only."""
+    return _seal_payload(body, to_box, to_kem, context_bytes(context), info, ALG_BOX, ALG_BOX_V2)
+
+
+def open_box(env, private, context, info=BOX_INFO, *, require_hybrid=False):
+    """A sign-in sealed for this Machine and bound to `context` ({'p': 'connect', 't': device id, 'r': connect id});
+    SealError otherwise. Only for what this Machine fetched from the control plane itself: it carries no signature."""
+    if not _matches(env, ALG_BOX, ALG_BOX_V2):
+        raise SealError('not sealed for this Machine')
+    if require_hybrid and env['v'] != VERSION:
+        raise SealError('hybrid sealing required')
+    return _open_payload(_payload(env), private, context_bytes(context), info)

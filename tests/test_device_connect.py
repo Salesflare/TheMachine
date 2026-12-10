@@ -192,7 +192,8 @@ class Round(unittest.TestCase):
         return fleet_with(self, items)
 
     def sealed(self, f, cid, body):
-        return {'id': cid, 'sealed': nc.seal_box(body, nc.unb64(nc.public_keys(f.private)['box'], 32), context('dev_1', cid))}
+        keys = nc.check_keys(nc.public_keys(f.private))
+        return {'id': cid, 'sealed': nc.seal_box(body, keys['box'], context('dev_1', cid), to_kem=keys['kem'])}
 
     def test_picked_up_when_the_inbox_says_so_opened_connected_and_reported(self):
         f = self.fleet_with([])

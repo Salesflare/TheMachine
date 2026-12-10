@@ -77,6 +77,27 @@ def keys_path(config):
     return Path(found).expanduser() if found else None
 
 
+def _downgraded(checked, pin):
+    return checked['kem'] is None and bool(pin and json.loads(pin['keys']).get('v') == nc.VERSION)
+
+
+def remember_peer(connect, slot, public):
+    """Persist hybrid support for routes that get keys outside the Fleet directory. Call after identity checks."""
+    checked = nc.check_keys(public)
+    if not checked:
+        return False
+    with connect() as db:
+        ensure(db)
+        pin = db.execute('SELECT keys FROM network_pins WHERE member_id=?', (slot,)).fetchone()
+        if _downgraded(checked, pin):
+            return False
+        if checked['kem'] and (not pin or json.loads(pin['keys']) != public):
+            db.execute('INSERT INTO network_pins(member_id,fingerprint,keys,first_at) VALUES(?,?,?,?) '
+                       'ON CONFLICT(member_id) DO UPDATE SET fingerprint=excluded.fingerprint,keys=excluded.keys',
+                       (slot, checked['fingerprint'], json.dumps(public), now()))
+    return True
+
+
 class Sealing:
     """The relay connection, sealing and opening on the way (see the module docstring)."""
 
@@ -109,21 +130,26 @@ class Sealing:
 
     # -- the directory and keys
     def _directory(self, found):
-        changes, publish = [], False
+        changes = []
+        publish = bool(self.public and self.fleet.meta('network_published_version') != self.public['v'])
         with self.fleet.connect() as db:
             for group in (found or {}).get('fleets', []):
                 for m in group.get('members', []):
                     if m.get('me'):
-                        publish = publish or bool(self.public and (m.get('keys') or {}).get('box') != self.public['box'])
+                        shown = m.get('keys') or {}
+                        publish = publish or bool(self.public and any(shown.get(k) != self.public[k] for k in self.public))
                         continue
-                    checked = nc.check_keys(m.get('keys')) if m.get('keys') else None
+                    checked = nc.check_keys(m.get('keys'))
                     if m.get('keys') and not checked:
                         LOG.warning('network keys do not check out member=%s', m.get('member_id'))
                         m['keys'] = None
                     if not checked:
                         continue
                     pin = db.execute('SELECT * FROM network_pins WHERE member_id=?', (m['member_id'],)).fetchone()
-                    if not pin:
+                    if _downgraded(checked, pin):
+                        m['keys'] = None
+                        LOG.warning('network key downgrade refused member=%s', m['member_id'])
+                    elif not pin:
                         db.execute('INSERT INTO network_pins(member_id,fingerprint,keys,name,first_at) VALUES(?,?,?,?,?)',
                                    (m['member_id'], checked['fingerprint'], json.dumps(m['keys']), str(m.get('name') or '')[:80], now()))
                     elif pin['fingerprint'] != checked['fingerprint']:
@@ -131,6 +157,8 @@ class Sealing:
                                    (checked['fingerprint'], json.dumps(m['keys']), now(), m['member_id']))
                         changes.append({'member_id': m['member_id'], 'name': str(m.get('name') or '')[:80], 'at': now(),
                                         'was': pin['fingerprint'], 'now': checked['fingerprint']})
+                    elif checked['kem'] and m['keys'].get('kem') != json.loads(pin['keys']).get('kem'):
+                        db.execute('UPDATE network_pins SET keys=? WHERE member_id=?', (json.dumps(m['keys']), m['member_id']))
         if publish:
             self._publish()
         if changes:
@@ -143,6 +171,7 @@ class Sealing:
     def _publish(self):
         try:
             self.inner.call('POST', '/keys', self.public, timeout=30)
+            self.fleet.set_meta('network_published_version', self.public['v'])
             if not self.fleet.meta('network_published_at'):
                 self.fleet.set_meta('network_published_at', now())
         except Exception as error:  # away: published on a later directory round, never "off"
@@ -159,10 +188,16 @@ class Sealing:
             pin = db.execute('SELECT keys FROM network_pins WHERE member_id=?', (member_id,)).fetchone()
         return json.loads(pin['keys']) if pin else None
 
-    def _current_keys(self, group, member_id):
-        """A member's keys as the directory shows them now, if they check out; else None."""
+    def current_keys(self, group, member_id):
+        """Check the current directory entry, including against a pin when the directory is cached."""
         m = next((x for x in group.get('members', []) if x.get('member_id') == member_id), None)
-        return m.get('keys') if m and m.get('keys') and nc.check_keys(m['keys']) else None
+        public = m.get('keys') if m else None
+        checked = nc.check_keys(public)
+        if not checked:
+            return None
+        if not checked['kem'] and (self._keys_of(member_id) or {}).get('v') == nc.VERSION:
+            return None
+        return public
 
     # -- asking
     def _seal_ask(self, body):
@@ -181,7 +216,7 @@ class Sealing:
             to = [m['member_id'] for m in group.get('members', []) if not m.get('me')]
         sealed = {}
         for member_id in to:
-            keys = self._current_keys(group, member_id)
+            keys = self.current_keys(group, member_id)
             if keys:
                 sealed[member_id] = nc.seal(question, self.private, keys, {'p': 'ask', 'k': kind, 'f': me, 't': member_id, 'r': body.get('request_id')})
             elif self._keys_of(member_id):
@@ -243,7 +278,7 @@ class Sealing:
         ask_id, to, kind = str(body.get('id') or ''), str(body.get('to') or ''), str(body.get('kind') or 'handoff')
         group = self._group(body.get('fleet'))
         me = self._me(group)
-        keys = self._current_keys(group, to) or self._keys_of(to)
+        keys = self.current_keys(group, to) or self._keys_of(to)
         if not (self.private and me and ask_id and keys):
             raise OwnerError("Their Machine has no keys on The Machine Network, so it can't be told; nothing was sent.")
         sealed = nc.seal({'id': ask_id}, self.private, keys, {'p': 'withdraw', 'k': kind, 'f': me, 't': to, 'r': ask_id})
@@ -405,5 +440,3 @@ def wrap(inner, fleet, config):
     except OSError as error:
         LOG.warning('network keys unavailable error=%s', type(error).__name__)
     return Sealing(inner, fleet, private)
-
-

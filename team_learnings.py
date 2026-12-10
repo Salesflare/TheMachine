@@ -46,6 +46,7 @@ import uuid
 from pathlib import Path
 
 import grant_history
+import network
 import network_crypto as nc
 import timeutil
 from machine.owner_error import OwnerError
@@ -861,7 +862,7 @@ def keys_path(config):
     return Path(found).expanduser()
 
 
-def team_keys(call):
+def team_keys(call, connect):
     """The team's public keys from the Network, only when they are the pinned ones: (keys, fingerprint)."""
     team = call('POST', '/learnings', {'action': 'key'}) or {}
     checked = nc.check_keys(team.get('keys'))
@@ -869,6 +870,8 @@ def team_keys(call):
         raise OwnerError('The Machine team can’t take learnings yet. Nothing was sent.')
     if not TEAM_KEY_FINGERPRINT or checked['fingerprint'] != TEAM_KEY_FINGERPRINT:
         raise OwnerError('That isn’t the team’s key, so nothing was sent. Update The Machine and try again.')
+    if not network.remember_peer(connect, 'learnings:team', team['keys']):
+        raise OwnerError('The Machine team’s encryption keys are incomplete. Nothing was sent. Try again later.')
     return team['keys'], checked['fingerprint']
 
 
@@ -896,7 +899,7 @@ def share(db_connect, config, batch_id, chosen, named, call, version=None, auto=
                 if not auto_on(db):
                     raise OwnerError('Sending automatically is off')
     else:
-        keys, team_fp = team_keys(call)
+        keys, team_fp = team_keys(call, db_connect)
         mine = nc.load_or_make(keys_path(config))
         public = nc.public_keys(mine)
         me = nc.check_keys(public)['fingerprint']
@@ -977,7 +980,7 @@ def withdraw(db_connect, config, batch_id, n, call):
         raise ValueError('Unknown learning')
     if str(n) in (record.get('withdrawn') or {}):
         return {'status': 'withdrawn'}
-    keys, team_fp = team_keys(call)
+    keys, team_fp = team_keys(call, db_connect)
     mine = nc.load_or_make(keys_path(config))
     public = nc.public_keys(mine)
     me = nc.check_keys(public)['fingerprint']

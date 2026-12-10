@@ -44,7 +44,7 @@ class Relay:
         if route == '/directory':
             return {'fleets': []}
         if route == '/keys':
-            mine['keys'] = {k: body[k] for k in ('v', 'box', 'sign', 'sig')}
+            mine['keys'] = dict(body)
             return {'ok': True}
         if route != '/meet':
             return {'ok': True}
@@ -62,7 +62,7 @@ class Relay:
             to = self.net.by_id(body['to'])
             if not to or self.net.people[to]['allow'] != 'freebusy' and not any(m['from'] == self.net.people[to]['id'] and m['to'] == mine['id'] for m in self.net.sent):
                 raise ValueError('nobody to send to')
-            assert set(body['sealed']) <= {'v', 'alg', 'eph', 'n', 'ct', 'mac', 'to', 'sig'}  # sealed only
+            assert set(body['sealed']) <= {'v', 'alg', 'eph', 'kem_ct', 'n', 'ct', 'mac', 'to', 'sig'}  # sealed only
             msg = {'id': body['id'], 'from': mine['id'], 'to': body['to'], 'sealed': body['sealed']}
             self.net.mail.append(msg)
             self.net.sent.append(msg)

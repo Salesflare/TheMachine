@@ -53,7 +53,7 @@ class FakeRelay:
         if route == '/me':
             return {'ok': True}
         if route == '/keys':
-            self.net.keys[self.me] = {k: body[k] for k in ('v', 'box', 'sign', 'sig')}
+            self.net.keys[self.me] = dict(body)
             return {'ok': True}
         if route == '/trust':
             self.net.trust.append(body['item'])

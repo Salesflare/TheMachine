@@ -32,6 +32,7 @@ import threading
 import time
 
 import agent_jobs as aj
+import network
 import network_crypto as nc
 import timeutil
 
@@ -74,11 +75,11 @@ def pinned(jobs, slot, public):
         row = db.execute('SELECT fingerprint FROM agent_key_pins WHERE slot=?', (slot,)).fetchone()
         if not row:
             db.execute('INSERT INTO agent_key_pins(slot,fingerprint,first_at) VALUES(?,?,?)', (slot, checked['fingerprint'], aj.now()))
-            return public
+            row = {'fingerprint': checked['fingerprint']}
     if row['fingerprint'] != checked['fingerprint']:
         LOG.warning('agent keys changed slot=%s', slot[:40])
         return False
-    return public
+    return public if network.remember_peer(jobs.connect, 'agent:' + slot, public) else False
 
 
 def job_context(sender, device, digest):

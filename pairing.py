@@ -1,11 +1,11 @@
 """One-click pairing: a self-hosted Machine pairs with its owner's account from its own dashboard, no code to copy and
 no restart (docs/ai-connections.md, Pairing). The code way (`cli.py fleet-pair`, fleet.pair) keeps working.
 
-1. start(): POST /api/fleet/pair-request with this Machine's public keys (network_crypto, the same keys the Network
-   pins), signed with its own sign key. The control plane answers with a page on the account (/pair/<id>) and a short
-   code; the dashboard opens the page and shows the code, so the owner can match the two.
+1. start(): check /api/fleet/health for explicit v2 pairing support, then POST /api/fleet/pair-request with this
+   Machine's public keys, signed with its own sign key. The control plane answers with a page on the account
+   (/pair/<id>) and a short code; the dashboard opens the page and shows the code, so the owner can match the two.
 2. On that page the signed-in owner confirms (and picks a name for the account when it has none). The control plane
-   then seals this Machine's new token for its box key, bound to the request.
+   then seals this Machine's new token for its advertised keys, bound to the request.
 3. pickup(): POST /api/fleet/pair-pickup, signed again, until it says paired (or gone). The sealed token opens only
    with this Machine's private box key; keep() writes it 0600 next to the database and into the config, like the CLI.
 
@@ -60,12 +60,14 @@ def _signed(private, prefix, body):
     return {**body, 'sig': nc.b64(nc.ed25519_sign(nc.unb64(private['sign'], 32), message))}
 
 
-def request_body(private, label, emails, clock=None):
-    """The signed pair request: label, the owner's addresses, both public keys. keys_sig is the Network's own
+def request_body(private, label, emails, clock=None, *, version=nc.LEGACY_VERSION, nonce=None):
+    """The signed pair request: label, the owner's addresses, and public keys. keys_sig is the Network's own
     signature of the keys (network_crypto.public_keys), so the control plane can publish them for this Machine."""
     public = nc.public_keys(private)
     body = {'label': str(label or 'My Machine')[:80], 'emails': list(emails or [])[:20], 'sign': public['sign'], 'box': public['box'],
-            'nonce': secrets.token_hex(16), 'at': int((clock or time.time)())}
+            'nonce': nonce or secrets.token_hex(16), 'at': int((clock or time.time)())}
+    if version == nc.VERSION:
+        body.update(kem=public['kem'], kem_sig=public['kem_sig'])
     return {**_signed(private, REQUEST_PREFIX, body), 'keys_sig': public['sig']}
 
 
@@ -73,31 +75,50 @@ def pickup_body(private, request_id, clock=None):
     return _signed(private, PICKUP_PREFIX, {'id': request_id, 'nonce': secrets.token_hex(16), 'at': int((clock or time.time)())})
 
 
-def _post(path, body, timeout=20):
-    """POST to the Network's public pairing routes: NETWORK first, its old address RELAY when that can't be reached."""
+def _on_account(call):
+    """Try the Network's public pairing routes, then its old address if it can't be reached."""
     for base in (fleet.NETWORK, fleet.RELAY):
-        request = urllib.request.Request(base + '/api/fleet' + path, method='POST', headers={'Content-Type': 'application/json'},
-                                         data=json.dumps(body).encode())
         try:
-            with urllib.request.urlopen(request, timeout=timeout) as response:
-                found = json.loads(response.read() or b'{}')
-            return found if isinstance(found, dict) else {}
-        except urllib.error.HTTPError as error:
-            with error:
-                try:
-                    found = json.loads(error.read() or b'{}')
-                except ValueError:
-                    found = {}
-            found = found if isinstance(found, dict) else {}
-            if error.code == 404:
-                raise OwnerError('Your account can’t pair this way yet. Try again later.') from None
-            if error.code == 429:
-                raise fleet.Limited(str(found.get('error') or 'Not now; try again later.')) from None
-            raise ValueError(str(found.get('error') or f'The Network said {error.code}')) from None
-        except (urllib.error.URLError, OSError):
-            if base == fleet.RELAY:
-                raise OwnerError('The Network did not answer. Try again in a minute.') from None
-    return {}
+            return call(base)
+        except OSError:
+            pass
+    raise OwnerError('The Network did not answer. Try again in a minute.') from None
+
+
+def _pair_version(base):
+    """An old account's health reply has no pairing version. An unavailable probe also leaves pairing on v1."""
+    url = base + '/api/fleet/health'
+    try:
+        with urllib.request.urlopen(url, timeout=3) as response:
+            found = json.loads(response.read(4096)) if response.geturl() == url else None
+        if isinstance(found, dict) and found.get('pairing_version') == nc.VERSION:
+            return nc.VERSION
+    except urllib.error.HTTPError as error:
+        error.close()
+    except (OSError, ValueError):
+        pass
+    return nc.LEGACY_VERSION
+
+
+def _post(base, path, body, timeout=20):
+    request = urllib.request.Request(base + '/api/fleet' + path, method='POST', headers={'Content-Type': 'application/json'},
+                                     data=json.dumps(body).encode())
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as response:
+            found = json.loads(response.read() or b'{}')
+        return found if isinstance(found, dict) else {}
+    except urllib.error.HTTPError as error:
+        with error:
+            try:
+                found = json.loads(error.read() or b'{}')
+            except ValueError:
+                found = {}
+        found = found if isinstance(found, dict) else {}
+        if error.code == 404:
+            raise OwnerError('Your account can’t pair this way yet. Try again later.') from None
+        if error.code == 429:
+            raise fleet.Limited(str(found.get('error') or 'Not now; try again later.')) from None
+        raise ValueError(str(found.get('error') or f'The Network said {error.code}')) from None
 
 
 def page_ok(url, request_id):
@@ -106,10 +127,16 @@ def page_ok(url, request_id):
     return link.scheme == 'https' and link.hostname in fleet.MAIN_HOSTS and link.path == '/pair/' + request_id and not link.query
 
 
-def start(config, label, post=None, clock=None):
-    """Asks the account for a pair page: {id, url, code, until}. ValueError when it can't."""
+def start(config, label, clock=None):
+    """Asks the account for a pair page and remembers if this request used v2. ValueError when it can't."""
     private = keys(config)
-    found = (post or _post)('/pair-request', request_body(private, label, fleet.account_emails(config), clock))
+    emails, nonce = fleet.account_emails(config), secrets.token_hex(16)
+
+    def ask(base):
+        version = _pair_version(base)
+        return version, _post(base, '/pair-request', request_body(private, label, emails, clock, version=version, nonce=nonce))
+
+    version, found = _on_account(ask)
     request_id = str(found.get('id') or '')
     if not REQUEST_ID.fullmatch(request_id) or not page_ok(found.get('url'), request_id):
         raise OwnerError('Your account gave no pair page. Try again.')
@@ -118,19 +145,24 @@ def start(config, label, post=None, clock=None):
         wait = max(30, min(int(found.get('expires_in') or EXPIRES), EXPIRES))
     except (TypeError, ValueError):
         wait = EXPIRES
-    return {'id': request_id, 'url': found['url'], 'code': mine, 'until': (clock or time.time)() + wait}
+    return {'id': request_id, 'url': found['url'], 'code': mine, 'until': (clock or time.time)() + wait,
+            'version': version}
 
 
-def pickup(config, request_id, post=None, clock=None):
+def pickup(config, request_id, post=None, clock=None, *, version=nc.LEGACY_VERSION):
     """One look: {'state': 'waiting'} or {'state': 'gone'}, or {'state': 'paired', 'token', 'label', 'device'} with
     the token opened. A sealed token that doesn't open here (not for this Machine, or changed) counts as gone."""
     private = keys(config)
-    found = (post or _post)('/pair-pickup', pickup_body(private, request_id, clock))
+    body = pickup_body(private, request_id, clock)
+    found = post('/pair-pickup', body) if post else _on_account(lambda base: _post(base, '/pair-pickup', body))
     state = found.get('state')
     if state != 'paired':
         return {'state': 'waiting' if state == 'waiting' else 'gone'}
+    sealed = found.get('sealed')
+    if not isinstance(sealed, dict) or sealed.get('v') != version:
+        return {'state': 'gone'}
     try:
-        body = nc.open_box(found.get('sealed'), private, {'p': 'pair', 'r': request_id}, info=BOX_INFO)
+        body = nc.open_box(sealed, private, {'p': 'pair', 'r': request_id}, info=BOX_INFO)
     except nc.SealError:
         LOG.warning('pairing token not opened')
         return {'state': 'gone'}
