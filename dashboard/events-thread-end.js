@@ -32,6 +32,12 @@ function followThread(d,sc,content,anchor,last,draw){
  d.addEventListener('close',read.stop,{once:true});threadReaders.set(d,read);return read;
 }
 
+// The reply window's chat (replyContext): newest at the bottom, new ones added as they come; opened from a to-do, its
+// own message in the middle instead, also once the keyboard shrinks the window
+function followReply(d,box,content,id,draw,td){const f=followThread(d,box,content,id,box.mails.at(-1).event_id,draw);if(!td)return;
+ const mid=()=>{const m=box.querySelector('.convo-main'),r=m?.getBoundingClientRect();if(m)box.scrollTop+=r.top-box.getBoundingClientRect().top-(box.clientHeight-r.height)/2},seen=new ResizeObserver(mid);
+ f.pause();mid();seen.observe(box);d.addEventListener('close',()=>seen.disconnect(),{once:true})}
+
 // Leave the explicitly opened older message in view. Inbox rows and whole chats open at the end; an email at its top.
 function openThreadEnd(box,id,ev,keep,first,near){
  if(keep)return;
@@ -44,7 +50,8 @@ function openThreadEnd(box,id,ev,keep,first,near){
   const bar=box.querySelector('.ed-actions'),htmlRows=htmlNodes(html`${rows.map(o=>emailRow(o,0))}`);
   [...htmlRows.children].forEach((el,i)=>el.addEventListener('toggle',()=>{if(el.open)fillMessage(el,rows[i],'')}));box.insertBefore(htmlRows,bar);
  });
- if(!isChat(first)){f.pause();main?main.scrollIntoView({block:'start'}):d.scrollTop=0}
+ // an email at its top; a to-do's chat with its own message in view (new ones then show the pill)
+ if(!isChat(first)||ev.todo&&main){f.pause();main?main.scrollIntoView({block:isChat(first)?'center':'start'}):d.scrollTop=0}
 }
 
 // Keep the bubbles already on screen (including images still loading) in the DOM when a batch arrives.
