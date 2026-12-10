@@ -227,6 +227,39 @@ class IntercomTests(unittest.TestCase):
         self.assertEqual(row['version'], before)
         self.assertEqual((json.loads(row['metadata'])['contact_name'], json.loads(row['metadata'])['contact_email']), ('Fabiano Rocha', ''))
 
+    def test_conversations_kept_before_their_contact_was_named_are_read_again_once(self):
+        # kept while the sign-in couldn't read contacts (Unknown sender): a refusal leaves them be; once a lookup works
+        # each is read again once, newest first, REREAD a sync, and named in place (no new version to review)
+        page = lambda: {'type': 'conversation.list', 'conversations': [{'id': '3'}], 'total_count': 1, 'pages': {'type': 'pages', 'page': 1, 'total_pages': 1}}
+        old = {'1': self.team_opened('1', 'aaa'), '2': self.team_opened('2', 'bbb')}
+        self.store.commit_page(ACCOUNT['id'], {}, [intercom.event(ACCOUNT, raw, self.helpers) for raw in old.values()], None)
+        self.details = {**old, '3': conversation('3')}
+        refused = urllib.error.HTTPError('https://api.intercom.io/contacts/x', 403, 'No', {}, None)
+        self.contacts, self.pages = {'aaa': refused, 'bbb': refused}, [page()]
+        self.sync()
+        state = self.store.checkpoint(ACCOUNT['id'])
+        self.assertEqual((state['contacts'], state.get('contacts_named'), state.get('contacts_below')), ('refused', None, None))
+        self.assertEqual([p for _, _, p, _ in self.requests if p.startswith('/contacts/')], ['/contacts/bbb'])  # one ask, then it stops
+
+        with self.store.connect() as db:
+            versions = {r['source_id']: r['version'] for r in db.execute('SELECT source_id,version FROM events')}
+        self.contacts = {'aaa': {'type': 'contact', 'id': 'aaa', 'name': 'Ana Reis', 'email': None},
+                         'bbb': {'type': 'contact', 'id': 'bbb', 'name': None, 'email': 'Bo@client.example'}}
+        with patch.object(intercom, 'REREAD', 1):
+            for _ in range(3):
+                self.pages = [page()]
+                self.sync()
+        with self.store.connect() as db:
+            got = {r['source_id']: (r['version'], json.loads(r['metadata'])) for r in db.execute('SELECT source_id,version,metadata FROM events')}
+        self.assertEqual({k: (v, m['contact_name'], m['contact_email']) for k, (v, m) in got.items() if k != '3'},
+                         {'1': (versions['1'], 'Ana Reis', ''), '2': (versions['2'], '', 'bo@client.example')})
+        state = self.store.checkpoint(ACCOUNT['id'])
+        self.assertEqual((state['contacts'], state['contacts_named']), ('read', True))
+        self.requests.clear()
+        self.pages = [page()]
+        self.sync()
+        self.assertEqual([p for _, _, p, _ in self.requests if p.startswith(('/contacts/', '/conversations/1', '/conversations/2'))], [])  # done: never again
+
     def test_a_contact_it_may_not_read_leaves_the_conversation_as_it_was(self):
         for status in (403, 404):
             with self.subTest(status=status):
@@ -266,11 +299,11 @@ class IntercomTests(unittest.TestCase):
         account = {**ACCOUNT, 'email': 'owner@example.com'}
         page = {'type': 'conversation.list', 'conversations': [{'id': '1'}], 'total_count': 1, 'pages': {'type': 'pages', 'page': 1, 'total_pages': 1}}
 
-        def run(contact, shared=False):
+        def run(contact, shared=None):
             self.details['1'], self.pages = self.team_opened(), [copy.deepcopy(page)]
             self.contacts = {'6b1032aa8a78a9e0942b1026': contact}
             self.sync(account)
-            config = {'accounts': [{**account, 'shared': True} if shared else account]}
+            config = {'accounts': [{**account, 'shared': shared} if shared else account]}
             reconnect_asks.intercom(self.store, config, '2026-12-09T10:00:00+00:00')
             reconnect_asks.todos(self.store, config)
             with self.store.connect() as db:
@@ -281,10 +314,14 @@ class IntercomTests(unittest.TestCase):
         named = {'type': 'contact', 'id': '6b1032aa8a78a9e0942b1026', 'name': 'Fabiano Rocha'}
         refused = urllib.error.HTTPError('https://api.intercom.io/contacts/x', 403, 'No', {}, None)
         self.assertEqual(run(named), [])  # a sign-in that reads contacts is never asked
-        self.assertEqual(run(refused, shared=True), [])  # nor one shared from a Fleet
-        [card] = run(refused)
-        self.assertEqual((card['title'], card['body']), ('Reconnect Intercom to show who your team wrote to',
-                                                         'Reconnect owner@example.com so a conversation your team started shows its customer. Read-only.'))
+        # nor one from a Fleet grant: someone else's sign-in, shaped as shared_connectors keeps it
+        grant = {'fleet': 'fl_1', 'fleet_name': 'Team', 'service': 'intercom', 'grant': 'g1', 'at': '2026-11-08T14:55:45+00:00', 'by': 'fm_2'}
+        self.assertEqual(run(refused, shared=grant), [])
+        # the owner's own sign-in that they share with their Fleet is theirs to reconnect: asked like any other
+        [card] = run(refused, shared={**grant, 'by': 'fm_1', 'origin': True})
+        self.assertEqual((card['title'], card['body']), ('Reconnect Intercom to show your customers’ names',
+                                                         'Intercom can’t read contacts, so conversations show Unknown sender. '
+                                                         'Reconnect owner@example.com to fix it. Read-only.'))
         self.assertEqual((card['reconnect']['provider'], card['reconnect']['email'], card['reconnect']['source']), ('intercom', 'owner@example.com', 'intercom'))
         self.assertEqual(len(run(refused)), 1)  # once, not a to-do per sync
         self.assertEqual([c['status'] for c in run(named)], ['completed'])  # reconnected: done by itself

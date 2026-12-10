@@ -68,9 +68,10 @@ const box=container.querySelector('.email-body');if(!box||box.dataset.filled)ret
 // an invite's raw guest addresses: the meeting's With has them by name
 const said=String(o.body||'').replace(/\r\n/g,'\n').split('\n').filter(l=>!(o.kind==='calendar'&&/^Participants: /.test(l))).join('\n').trim();
 const text=()=>{setHTML(box,o.changes?.length?pageChangesHTML(o):said?o.format==='markdown'?html`<div class="msg-md">${chatMarkdown(said)}</div>`:mailText(said):o.view==='notification'||o.view==='card'&&o.card?'':html`<p class="muted">${t(o.unreadable||'No description.')}</p>`);requestAnimationFrame(()=>foldLong(box))};
-// a message around the source reads as its stored text
-if(o.kind!=='email'||o.near){text();return}
-const view=await emailViewFor(id,o.event_id);if(!view.html){text();if(view.failed)emailRetry(container,box,o,id);return}
+// a message around the source reads as its stored text; an email's, when it is HTML, in the email frame (mailShown)
+const shown=()=>lazyPart('mailhtml').then(()=>mailShown(box,said,o,id,text),text);
+if(o.kind!=='email'||o.near){(o.kind=='email'?shown:text)();return}
+const view=await emailViewFor(id,o.event_id);if(!view.html){await shown();if(view.failed)emailRetry(container,box,o,id);return}
 // its frame (events-email-frame.js)
 lazyPart('emailframe').then(()=>emailFrame(box,view,o,id),text)}
 // The full email didn't come (Gmail or the Machine didn't answer): the saved text stays, with one line to try again.

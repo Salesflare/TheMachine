@@ -34,7 +34,9 @@ Your own Intercom and one shared with you for the same workspace don't both read
 
 Signing in to another workspace adds a second Intercom account.
 
-Connected before December 2026? A conversation your team started may show no customer until you sign in again. If so, a to-do asks you to **Reconnect** once.
+Connected before December 2026? Intercom may not let The Machine read contacts yet, so a conversation your team started shows Unknown sender. If so, a to-do says so and asks you to **Reconnect** once, also when you share the connection with your team. After that, the conversations it already brought in get their customer's name too, a few at a time.
+
+Still there after you reconnect? Then you can't approve apps in that workspace: ask an Intercom admin who can install apps to sign in instead.
 
 Intercom always counts as work, for the company its workspace names.
 

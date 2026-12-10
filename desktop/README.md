@@ -477,6 +477,9 @@ with a home of its own: nothing of the desktop it is started on is seen or touch
 On Windows, the window smoke clicks back into the dashboard after closing WebView2's Find bar and checks that the page
 has keyboard focus before the next shortcut test. Closing Find with Escape doesn't always return focus to the page.
 
+The Windows robot smoke checks that a recovered notification is acknowledged, then closes it with the bubble's close
+button. A separate check covers the bubble's timeout after mouse input.
+
 On macOS, the smoke recognizes Settings by its fixed width because its height varies with the rows it shows. The
 hosted to-do check after a restart brings TextEdit to the front and waits for the list's quick actions before clicking.
 

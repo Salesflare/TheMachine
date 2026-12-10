@@ -62,7 +62,9 @@ def shareable(account):
     return isinstance(account, dict) and account.get('service') in SHAREABLE and (account.get('transport') or 'api') in TRANSPORTS
 
 
-def _received(account):
+def received(account):
+    """A connector that came from a Fleet grant: someone else's sign-in. The owner's own one that they share with a
+    Fleet (shared.origin) is not: it stays theirs to reconnect."""
     shared = account.get('shared')
     return bool(shared) and not (isinstance(shared, dict) and shared.get('origin'))
 
@@ -71,14 +73,14 @@ def covered_by(accounts, account):
     """The id of the owner's own connection that reads the same workspace (Intercom) or Stripe account as this one from a
     Fleet share, else None. A covered share rests: no sync of its own, so one workspace never comes in twice (double
     signals, double to-dos), and what it brought in moves to that own connection (merge_covered), which can also reply."""
-    if not isinstance(account, dict) or account.get('service') not in SHAREABLE or not _received(account):
+    if not isinstance(account, dict) or account.get('service') not in SHAREABLE or not received(account):
         return None
     key = SHAREABLE[account['service']]['identity']
     identity = str(account.get(key) or '')
     if not identity:
         return None
     return next((a['id'] for a in accounts or [] if isinstance(a, dict) and a.get('id') and a.get('id') != account.get('id')
-                 and a.get('service') == account['service'] and not _received(a) and not a.get('retired')
+                 and a.get('service') == account['service'] and not received(a) and not a.get('retired')
                  and a.get('signals') is not False and str(a.get(key) or '') == identity), None)
 
 

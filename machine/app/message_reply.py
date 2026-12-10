@@ -160,12 +160,17 @@ class MessageReplyApp:
         if self.message_group(event_id, found):
             out['group'] = mail_group(found) if found['kind'] == 'email' else True
             # titled by the conversation's own name, as its Inbox row is ("#channel"), never by who wrote this message
-            out['to'] = found['kind'] != 'email' and self.message_group_title(event_id) or out['to']
+            if found['kind'] != 'email':
+                out['to'] = self.message_group_title(event_id) or self.message_reply_who(event_id, out['follow_up'])
             pic = found['kind'] != 'email' and self.message_group_pic(event_id)
             if pic:  # the group's own picture, from its source (chat_groups.py); never a member's
                 out['pic'] = pic
         else:
             out.update(self.message_reply_person(event_id))
+            if found['kind'] != 'email':  # who it's with, as its Inbox row names them (inbox.who_with); an email's is its To
+                out['to'] = self.message_reply_who(event_id, out['follow_up'])
+        if found['kind'] != 'email' and out['to']:  # the draft is to the one the window names
+            found = {**found, 'name': out['to']}
         if found['kind'] == 'email':
             with self.store.connect() as db:
                 nodes = message_view.address_people(db, mail_addresses(found))
@@ -262,6 +267,15 @@ class MessageReplyApp:
         with self.store.connect() as db:
             at = self.message_group_at(db, event_id)
             return chat_groups.pic(db, *at) if at else None
+
+    def message_reply_who(self, event_id, mine):
+        """Who a chat with one person is with, by the same answer as its Inbox row (inbox.who_with), the message read
+        as the row reads it (slack_named). mine: the owner's own (Follow up)."""
+        with self.store.connect() as db:
+            row = dict(db.execute('SELECT id,account_id,kind,title,occurred_at,metadata FROM events WHERE id=?', (event_id,)).fetchone())
+            shown = slack_named(db, [{**row, 'body': ''}])[0]
+            meta = shown['metadata'] if isinstance(shown['metadata'], dict) else json.loads(shown['metadata'] or '{}')
+            return inbox.who_with(db, row, meta, mine)
 
     def message_reply_person(self, event_id):
         """{'node', 'pic'} of the one person a message is with, as their Graph page has them (message_view.event_people),

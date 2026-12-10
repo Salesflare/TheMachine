@@ -497,6 +497,14 @@ def intercom_admin_ids(accounts):
     return {i for i in ids if i}
 
 
+def intercom_admin_names(accounts, owner_names=()):
+    """The names the owner's own Intercom admin writes under, casefolded: a conversation's text names each part's author,
+    never their id, so a note of theirs (which last_admin_id leaves out) is known by name. The admin replies go out as
+    (reply_admin_name) and the owner's own names."""
+    names = [a.get('reply_admin_name') for a in accounts if a.get('service') == 'intercom'] + list(owner_names or ())
+    return {' '.join(str(n).split()).casefold() for n in names if n and str(n).strip()}
+
+
 def intercom_last_admin(meta):
     """The admin id of the teammate who wrote a conversation's last part, '' when its customer or a bot did. Kept since
     ingest stores it (last_admin_id); an older row goes by its latest team reply (team_reply), when no customer wrote

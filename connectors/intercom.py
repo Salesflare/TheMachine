@@ -533,6 +533,26 @@ def sync(store, config, account, helpers, source=None):
                 if error.status == 429 or (error.status or 0) >= 500 or str(error.category).startswith('network'):
                     raise  # tried again next poll; a conversation gone, out of reach or unreadable is left as it was
         state['handled_facts'] = 1
+    if not state.get('contacts_named') and not known.get(':refused') and hasattr(store, 'intercom_unnamed'):
+        # Conversations kept before their contact could be named (read before the sync looked contacts up, or while the
+        # sign-in couldn't): each read again once, REREAD a sync, newest first. A refusal stops it where it is, until a
+        # lookup works (after a reconnect, reconnect_asks.intercom); a contact without a name or address stays unnamed.
+        have = {e['source_id'] for e in events}
+        todo = store.intercom_unnamed(account['id'], state.get('contacts_below'), REREAD)
+        for event_id, cid in todo:
+            if cid not in have and re.fullmatch(r'[0-9]{1,20}', str(cid)):
+                try:
+                    detail = source.request('GET', '/conversations/' + cid)
+                    if str(detail.get('id')) == cid:
+                        events.append(recipient(source, event(account, detail, helpers), known))
+                except SourceError as error:
+                    if error.status == 429 or (error.status or 0) >= 500 or str(error.category).startswith('network'):
+                        raise  # tried again next poll; a conversation gone, out of reach or unreadable is passed
+            if known.get(':refused'):
+                break
+            state['contacts_below'] = event_id
+        if len(todo) < REREAD and not known.get(':refused'):
+            state['contacts_named'] = True  # all of them read again: none is looked for again
     if known.get(':refused') or known.get(':read'):
         # What the sign-in allows for contacts, as this sync found it: refused asks once to reconnect (an app connected
         # before it read contacts), read closes that ask as done (reconnect_asks.intercom). No lookup keeps the last.

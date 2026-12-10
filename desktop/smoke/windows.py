@@ -1416,7 +1416,10 @@ def _():
     need(machine.notices and not app.bubble(), 'no answer: not taken')
     machine.odd = None
     need(until(app.bubble, 45, 0.05), 'asked again, and said')
-    goes()
+    need(until(lambda: not machine.notices, 5), 'and is got')
+    # A visible window can precede its input watcher. The timeout is tested in 'it speaks up'.
+    press(app, '#close', BUBBLE)
+    need(until(lambda: not app.bubble()), 'the bubble closes')
     app.again('--toggle')
     need(until(app.box), 'the box opens')
     n = len(machine.named)
