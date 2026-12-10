@@ -30,9 +30,10 @@ class Addresses(unittest.TestCase):
                        '"Docs (owner@example.com)" <share@docs.example> (owner@example.com)', '[owner@example.com] <share@docs.example>'):
             self.assertEqual(_address(header), 'share@docs.example', header)
             self.assertEqual(message_view._address(header), 'share@docs.example', header)
-            self.assertFalse(own_message({'kind': 'gmail.message', 'metadata': {'from': header, 'labels': ['INBOX']}}, own=OWN))
+            self.assertFalse(own_message({'kind': 'gmail.message', 'metadata': {'from': header, 'labels': ['INBOX']}}, primary=OWN))
             self.assertFalse(missed_work.mine({'kind': 'gmail.message'}, {'from': header}, OWN))
-            self.assertFalse(handler.event_glance({'kind': 'gmail.message', 'body': '', 'metadata': {'from': header}}, [], OWN)['from_me'])
+            self.assertFalse(handler.event_glance({'kind': 'gmail.message', 'body': '', 'metadata': {'from': header}},
+                                                 [{'email': address, 'service': 'gmail'} for address in OWN])['from_me'])
         # The Machine's own mailer by a name only: a review still reads it
         self.assertFalse(gmail.machine_notice('gmail.message', {'from': '"digest@themachine.computer" <x@y.example>', 'machine_notice': True}))
         self.assertTrue(gmail.machine_notice('gmail.message', {'from': 'The Machine <digest@themachine.computer>', 'machine_notice': True}))
@@ -57,15 +58,15 @@ class Addresses(unittest.TestCase):
 
 
 class OwnMail(unittest.TestCase):
-    def test_what_is_shown_counts_every_address_of_theirs_what_decides_only_sent_mail(self):
+    def test_what_is_shown_counts_primary_mailboxes_what_decides_only_sent_mail(self):
         mail = lambda sender, *labels: {'kind': 'gmail.message', 'metadata': {'from': sender, 'labels': list(labels)}}
         elsewhere, alias = mail('Owner <owner@home.example>', 'INBOX'), mail('Sales <sales@example.com>', 'SENT')
         self.assertFalse(own_message(elsewhere))  # a From can be made up
-        self.assertTrue(own_message(elsewhere, own=OWN))
+        self.assertTrue(own_message(elsewhere, primary=OWN))
         self.assertTrue(own_message(alias))
-        self.assertTrue(own_message(alias, own=OWN))
-        self.assertFalse(own_message(mail('Ann <ann@x.example>', 'INBOX'), own=OWN))
-        self.assertTrue(handler.event_glance({**elsewhere, 'body': ''}, [], OWN)['from_me'])
+        self.assertTrue(own_message(alias, primary=OWN))
+        self.assertFalse(own_message(mail('Ann <ann@x.example>', 'INBOX'), primary=OWN))
+        self.assertTrue(handler.event_glance({**elsewhere, 'body': ''}, [{'service': 'gmail', 'email': 'owner@home.example'}])['from_me'])
 
 
 WATCH = {'kind': 'gmail.message', 'account_id': 'work', 'since': '2026-10-10T09:00:00+00:00', 'from': 'bob@x.example', 'thread_id': 't1'}
