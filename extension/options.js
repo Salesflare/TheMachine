@@ -1,7 +1,8 @@
-// The settings page: connect to a Machine with the code its Connections page shows, the synced-devices switch,
-// pause, excluded sites, and withdrawing the agreement. It only reads the extension's state; every change goes to the
+// The settings page: connect to a Machine with the code its Connections page shows, Browse with and Stop (control.js),
+// Share browser history (asks the browser for the history permission when turned on, gives it back when turned off),
+// the synced-devices switch, pause, excluded sites, and withdrawing the agreement. It only reads the extension's state; every change goes to the
 // background (background.js OPS), which makes it in turn with the reads and sends.
-/* global Sync */
+/* global Sync, Control */
 const ext = typeof browser !== 'undefined' ? browser : chrome;
 const $ = id => document.getElementById(id);
 const ask = (op, args) => ext.runtime.sendMessage({op, args});
@@ -31,14 +32,42 @@ function when(ms) {
   return ms ? new Date(ms).toLocaleString([], {dateStyle: 'medium', timeStyle: 'short'}) : '';
 }
 
+const PREFER_NOTES = {
+  computer: 'Your Machine uses this Chrome whenever it’s open, and its own browser otherwise.',
+  machine: 'Your Machine uses its own browser, and this Chrome only when a site needs you signed in.',
+};
+
 async function render() {
   const state = await Sync.load(api);
+  const history = await ext.permissions.contains({permissions: ['history']});
   $('needs-consent').hidden = !!state.consent;
   $('connect').hidden = !state.consent || !!state.link;
   $('connected').hidden = !state.consent || !state.link;
-  for (const id of ['settings', 'exclusions', 'withdraw-box']) $(id).hidden = !state.consent;
+  $('history-box').hidden = $('withdraw-box').hidden = !state.consent;
+  $('history').checked = history;
+  $('history-off').hidden = history;
+  for (const id of ['settings', 'exclusions']) $(id).hidden = !state.consent || !history;
+  const control = ext.debugger && state.consent && state.link ? (await ask('control-status')).result : null;
+  $('browse').hidden = !control;
+  if (control) {
+    $('agree-browse').hidden = control.agreed;
+    // Agreed after pairing for history only: browsing needs its own key, from a new code (Sync.allowControl)
+    $('browse-form').hidden = !control.agreed || control.keyed;
+    // Chrome's site access limited (on click, some sites): browsing is off until it is back on all sites
+    $('site-access').hidden = !control.agreed || !control.keyed || control.allowed;
+    const ready = control.agreed && control.keyed && control.allowed;
+    for (const id of ['prefer-box', 'prefer-note', 'private-box', 'private-note', 'control-state']) $(id).hidden = !ready;
+    $('private').checked = !!control.private;
+    $('prefer').value = control.prefer;
+    $('prefer-note').textContent = PREFER_NOTES[control.prefer];
+    $('control-state').textContent = control.stopped ? 'Stopped. Your Machine uses its own browser.'
+      : control.using ? 'Your Machine is browsing in this Chrome now.' : control.connected ? '' : 'Waiting for your Machine.';
+    $('stop').hidden = !ready || control.stopped;
+    $('resume').hidden = !ready || !control.stopped;
+  }
   if (state.link) {
     $('machine').textContent = new URL(state.link.machine).host;
+    $('last').hidden = !history;
     $('last').textContent = state.status.last_sent ? 'Last sent ' + when(state.status.last_sent) + '.'
       : state.status.error ? 'Your Machine didn’t answer yet. The extension tries again by itself.' : 'Nothing sent yet.';
     $('dropped').hidden = !state.dropped;
@@ -46,11 +75,22 @@ async function render() {
   } else if (state.status.ended) {
     $('pair-note').textContent = ENDED[state.status.ended] || '';
   }
+  // Removals waiting on a Machine from before that can't take them by key (Sync.flush, retryRevoke)
+  $('update-note').hidden = !((state.status.keys === false && state.ops.some(o => o.op === 'remove'))
+    || Object.values(state.revokes).some(r => r.keys === false));
   const hosts = [...new Set(Object.values(state.revokes).map(r => r.host))];
   $('revoke-note').hidden = !hosts.length;
   if (hosts.length) {
-    $('revoke-note').textContent = 'Removing this browser from ' + hosts.join(', ') + ' didn’t finish yet. The extension tries again by itself.';
+    const removals = Object.values(state.revokes).some(r => (r.ops || []).length);
+    $('revoke-note').textContent = (removals ? 'Your deletions didn’t reach ' + hosts.join(', ') + ' yet, and removing this browser from it didn’t finish.'
+      : 'Removing this browser from ' + hosts.join(', ') + ' didn’t finish yet.') + ' The extension tries again by itself.';
   }
+  // Removals a Machine never took (its token ended first), or a clear that may have left pages (stored before its update, or another browser's)
+  const missed = Object.entries(state.missed || {});
+  $('missed').hidden = !missed.length;
+  $('missed-note').textContent = missed.map(([host, kind]) => (kind === 'failed' ? 'Your deletions didn’t reach ' + host + '.'
+    : kind === 'elsewhere' ? 'A page you deleted came from another device, so ' + host + ' may still have it from that browser.'
+    : 'Clearing history may have left some pages on ' + host + '.') + ' Use Delete shared history there.').join(' ');
   $('synced').checked = !!state.settings.synced;
   $('paused').checked = !!state.settings.paused;
   const list = $('excluded');
@@ -97,9 +137,57 @@ $('pair-form').addEventListener('submit', event => {
   });
 });
 
+$('browse-form').addEventListener('submit', async event => {
+  event.preventDefault();
+  const note = $('browse-note');
+  if (!Sync.pairCode($('browse-code').value)) { note.textContent = ERRORS.code; return; }
+  const answer = await ask('allow-browse', {code: $('browse-code').value});
+  const error = !answer || !answer.ok ? 'machine' : answer.result && answer.result.error;
+  note.textContent = error ? ERRORS[error] || ERRORS.machine : '';
+  if (!error) $('browse-code').value = '';
+  render();
+});
+
+$('missed-done').addEventListener('click', async () => {
+  await ask('missed-done');
+  render();
+});
+
 $('disconnect').addEventListener('click', async () => {
   await ask('disconnect');
   render();
+});
+
+$('prefer').addEventListener('change', async () => {
+  await ask('prefer', {prefer: $('prefer').value});
+  render();
+});
+
+$('private').addEventListener('change', async () => {
+  await ask('private', {allow: $('private').checked});
+  render();
+});
+
+$('stop').addEventListener('click', async () => {
+  await ask('stop');
+  render();
+});
+
+$('resume').addEventListener('click', async () => {
+  await ask('resume');
+  render();
+});
+
+$('history').addEventListener('change', () => {
+  const on = $('history').checked;
+  $('history-note').textContent = '';
+  // Asked for at once, while the click still counts (Firefox)
+  const asked = on ? ext.permissions.request({permissions: ['history']}) : Promise.resolve(true);
+  asked.then(async granted => {
+    if (!granted) $('history-note').textContent = 'Your browser didn’t allow access to your history. Nothing was read.';
+    else await ask('history', {on});
+    render();
+  });
 });
 
 $('synced').addEventListener('change', async () => {

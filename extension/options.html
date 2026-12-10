@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Browser history settings</title>
+<title>The Machine for Chrome settings</title>
 <link rel="stylesheet" href="page.css">
 </head>
 <body class="page">
 <main>
-  <h1>Browser history</h1>
+  <h1>The Machine for Chrome</h1>
 
   <section id="needs-consent" hidden>
     <p>Nothing is read until you agree to what this extension sends.</p>
@@ -29,17 +29,52 @@
 
   <section id="connected" hidden>
     <h2>Connected</h2>
-    <p>Sending to <b id="machine"></b>.</p>
+    <p>Connected to <b id="machine"></b>.</p>
     <p id="last" class="note"></p>
     <p id="dropped" class="note" hidden></p>
-    <p class="note">To send to another Machine, disconnect first. This ends this browser on that Machine.</p>
+    <p class="note">To connect to another Machine, disconnect first. This ends this browser on that Machine.</p>
     <button id="disconnect">Disconnect</button>
   </section>
 
   <p id="revoke-note" class="note" role="status" hidden></p>
+  <div id="missed" role="status" hidden><p id="missed-note" class="note"></p><button id="missed-done">OK</button></div>
+  <p id="update-note" class="note" role="status" hidden>Your Machine needs an update. Pages you removed go to it once it has one.</p>
+
+  <section id="browse" hidden>
+    <h2>Browsing for your Machine</h2>
+    <p id="agree-browse" hidden>Your Machine can now browse in this Chrome too, in its own tabs. <a href="consent.html">Review and turn it on</a></p>
+    <p id="site-access" class="note" hidden>Browsing is off: Chrome limits this extension’s site access. To turn it back on, set <b>Site access</b> to <b>On all sites</b> on the extension’s page in Chrome.</p>
+    <form id="browse-form" hidden>
+      <p>To let your Machine browse here, open Connections on your Machine, add <b>Browser history</b> and enter the new code.</p>
+      <label>Code<input id="browse-code" type="text" autocomplete="off" placeholder="ABCD-EFGH" maxlength="9" required></label>
+      <button class="primary" type="submit">Let it browse</button>
+      <p id="browse-note" class="note" role="status"></p>
+    </form>
+    <label id="prefer-box">Browse with
+      <select id="prefer">
+        <option value="computer">Prefer this computer</option>
+        <option value="machine">Prefer my Machine</option>
+      </select>
+    </label>
+    <p id="prefer-note" class="note"></p>
+    <label id="private-box" class="check"><input id="private" type="checkbox"> Private sites</label>
+    <p id="private-note" class="note">Off: your Machine can’t open pages on this computer or your own network, like your router. It may still reach devices on your network through public names, and a site’s own saved data and background workers in your Chrome can still be read or used.</p>
+    <p id="control-state" class="note" role="status"></p>
+    <button id="stop" hidden>Stop</button>
+    <button id="resume" hidden>Let it browse here again</button>
+  </section>
+
+  <section id="history-box" hidden>
+    <h2>Browser history</h2>
+    <label class="check"><input id="history" type="checkbox"> Share browser history</label>
+    <p class="note">Your Machine uses it as context when you search, Ask or Talk.<span id="history-off"> Off unless you turn it on.</span></p>
+    <p class="note">History you share stays on your Machine; when your Machine browses for a task, what it reads on pages goes to the AI that runs that task.</p>
+    <p class="note">Cleared a time range in Chrome? Use <b>Delete shared history</b> on your Machine too.</p>
+    <p id="history-note" class="note" role="status"></p>
+  </section>
 
   <section id="settings" hidden>
-    <h2>Settings</h2>
+    <h2>History settings</h2>
     <label class="check"><input id="synced" type="checkbox"> Include visits from my other devices that this browser syncs</label>
     <label class="check"><input id="paused" type="checkbox"> Pause: read and send nothing</label>
   </section>
@@ -56,13 +91,14 @@
 
   <section id="withdraw-box" hidden>
     <h2>Your agreement</h2>
-    <p class="note">Withdraw it to stop reading and disconnect this browser.</p>
+    <p class="note">Withdraw it to stop everything and disconnect this browser.</p>
     <button id="withdraw">Withdraw</button>
   </section>
 </main>
 <script src="sanitize.js"></script>
 <script src="address.js"></script>
 <script src="sync.js"></script>
+<script src="control.js"></script>
 <script src="options.js"></script>
 </body>
 </html>

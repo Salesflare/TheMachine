@@ -3,9 +3,9 @@
   "private": true,
   "license": "AGPL-3.0-only",
   "type": "commonjs",
-  "description": "The Machine's browser extension: browsing history and searches to the owner's own Machine. See extension/STORE.md.",
+  "description": "The Machine for Chrome: the owner's Machine browses in their own Chrome, and optionally gets their browsing history. See extension/STORE.md.",
   "scripts": {
-    "test": "node --test tests/sanitize.test.js tests/sync.test.js",
+    "test": "node --test tests/sanitize.test.js tests/sync.test.js tests/control.test.js",
     "package": "python3 package.py"
   }
 }

@@ -196,7 +196,13 @@
     return ONE_TIME_CODE.test(words) ? '' : cut(words, TITLE_MAX);
   }
 
-  const api = {clean, RULES, title, cut, decoded, unescaped, keyLike, tokenLike, domainOf, underDomain, SENSITIVE_DOMAINS, TITLE_MAX};
+  // A sign-in, reset, invite or payment route (machine/url_keys.py sensitive_route): browsing shows only its site
+  function sensitiveRoute(pathname) {
+    const parts = String(pathname || '').split('/').filter(Boolean).map(decoded);
+    return parts.some(p => SENSITIVE_PATHS.includes(p) || p.split(/[^\p{L}\p{N}]+/u).some(w => ORIGIN_ROUTES.includes(w)));
+  }
+
+  const api = {clean, RULES, title, cut, decoded, unescaped, keyLike, tokenLike, sensitiveRoute, domainOf, underDomain, SENSITIVE_DOMAINS, TITLE_MAX};
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.Sanitize = api;
 })(typeof self !== 'undefined' ? self : this);

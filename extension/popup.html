@@ -2,12 +2,12 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Browser history</title>
+<title>The Machine for Chrome</title>
 <link rel="stylesheet" href="page.css">
 </head>
 <body class="popup">
 <header>
-  <b>Browser history</b>
+  <b>The Machine</b>
   <span id="state" class="note"></span>
 </header>
 
@@ -16,8 +16,22 @@
   <a id="start-link" class="button primary" href="#"></a>
 </section>
 
+<section id="browse" hidden>
+  <div class="row-between"><span id="control-state"></span><button id="stop" class="primary" hidden>Stop</button><button id="resume" hidden>Let it browse here</button><a id="agree-browse" class="button primary" href="#" hidden>Review</a></div>
+  <label id="prefer-box" class="inline">Browse with
+    <select id="prefer">
+      <option value="computer">Prefer this computer</option>
+      <option value="machine">Prefer my Machine</option>
+    </select>
+  </label>
+</section>
+
+<section id="history-off" hidden>
+  <p class="note">Browser history isn’t shared. You can turn it on in Settings.</p>
+</section>
+
 <section id="main" hidden>
-  <label class="check"><input id="paused" type="checkbox"> Pause</label>
+  <label class="check"><input id="paused" type="checkbox"> Pause history</label>
   <h2>Recently sent to your Machine</h2>
   <ul id="recent" class="list"></ul>
   <p id="dropped" class="note" hidden></p>
@@ -28,6 +42,7 @@
 <script src="sanitize.js"></script>
 <script src="address.js"></script>
 <script src="sync.js"></script>
+<script src="control.js"></script>
 <script src="popup.js"></script>
 </body>
 </html>
