@@ -20,9 +20,9 @@ Every to-do your Machine prepares gets the skill that fits it, without you askin
 
 Ask a [connected AI](ai-connections.md) to list your active skills or use one by name. Apps with MCP prompt support can also show them as slash commands. **Read** access is enough.
 
-Every source must fit the connection's area, including the messages on the to-do and the original notes behind a condensed note. A skill that spans Work and Personal or one you wrote directly in Settings needs access to both.
+Every source must fit the connection's area, including related messages the preparation read beyond the to-do's own messages. A skill that spans Work and Personal or one you wrote directly in Settings needs access to both.
 
-Skills that are off, awaiting approval, or based on private, missing or unclear sources stay on your Machine. A connected AI reads AI-written instructions as data, even after you approve them.
+Skills that are off, awaiting approval, made from notes, or based on private, missing or unrecorded sources stay on your Machine. A reply is private if its thread is linked to an **Only you** project. A connected AI reads AI-written instructions as data, even after you approve them.
 
 ## Import
 

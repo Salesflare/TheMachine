@@ -221,6 +221,10 @@ can offer these as slash commands. All four reads use the same [skill visibility
 require Read access and work with Messages off. They share the connection's call limit. Activity records the calls
 without skill content. Prompts with untrusted instructions also warn the AI to treat the text as data.
 
+Skill access checks every recorded message the preparation read, including related messages outside the to-do. A reply
+in a thread linked to an Only you project is private, even if only another message in the thread was linked. Skills
+made from notes and skills without a complete record of their inputs aren't available to connected AIs.
+
 **Retries.** The same add (`create_todo`, `create_draft`) by the same connection with the same arguments within 10
 minutes gives the first result again while that to-do is open (`ai_access.added_before`). It makes nothing new and
 doesn't count toward the daily limit. Activity keeps a hash of the arguments for those 10 minutes, so it holds across a

@@ -422,7 +422,7 @@ class CardActionsApp:
             saved={**saved,'method':'saved: the to-do shows it with Edit and Undo, and the next one follows it'}
         if not saved.get('replayed'):  # the skills it opened are logged, and its own procedure waits for the check
             self.learned_used(args['suggestion_id'],args.get('job_id'),args.get('skill_failed'))
-            try:procedure_note=self.learned_saved(args['suggestion_id'],procedure,outcome) or procedure_note
+            try:procedure_note=self.learned_saved(args['suggestion_id'],procedure,outcome,args.get('job_id')) or procedure_note
             except Exception as error:LOG.error('learned skill save error=%s',type(error).__name__)
             if args.get('procedure') is not None and procedure_note:saved={**saved,'procedure':procedure_note}
         if (outcome or {}).get('state')=='already_done' and not saved.get('replayed') and self.handled_close(args['suggestion_id'],args.get('job_id'),args['body']):

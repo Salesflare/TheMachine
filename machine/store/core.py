@@ -458,7 +458,7 @@ class StoreCore:
             # they are there); NULL on one from before, from a connected AI, from the owner's notes or condensed.
             # scope: where a rule or fact the learning loop wrote holds (learning_loop.scope_of): 'global', 'area' (its side),
             # 'channel:<name>' or 'with:<node id>' (one person or organization, also in fact_about). NULL: everywhere, as before.
-            for column in ('fact_kind', 'valid_until', 'confirmed_at', 'source', 'side', 'used_at', 'kept_at', 'quote', 'scope', 'original_ids'):
+            for column in ('fact_kind', 'valid_until', 'confirmed_at', 'source', 'side', 'used_at', 'kept_at', 'quote', 'scope'):
                 if column not in have_facts:
                     db.execute('ALTER TABLE facts ADD COLUMN ' + column + ' TEXT')
                     if column == 'used_at':
@@ -470,8 +470,6 @@ class StoreCore:
             db.execute('CREATE TABLE IF NOT EXISTS note_kinds(decision_id TEXT PRIMARY KEY,suggestion_id TEXT NOT NULL,kind TEXT NOT NULL,source TEXT NOT NULL,created_at TEXT NOT NULL)')
             # Changes to how cards and drafts are made, shown on the hit-rate chart.
             db.execute('CREATE TABLE IF NOT EXISTS rule_changes(id INTEGER PRIMARY KEY,at TEXT NOT NULL,kind TEXT NOT NULL,text TEXT NOT NULL,ref TEXT)')
-            db.execute("CREATE INDEX IF NOT EXISTS fact_merges_into ON facts(merged_into) WHERE merged_into IS NOT NULL")
-            db.execute("CREATE INDEX IF NOT EXISTS rule_changes_condense_ref ON rule_changes(ref) WHERE kind='condense'")
             # The weekly recap as sent (its text, so a tap's result shows in place) and the lines it offers a choice on:
             # a busy source to filter or keep, a card snoozed again and again to drop, do now or keep.
             if 'text' not in {r[1] for r in db.execute('PRAGMA table_info(recaps)')}:

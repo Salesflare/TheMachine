@@ -7,47 +7,18 @@ import knowledge
 import security_levels
 import skills
 from machine.export.knowledge import scrub, skill_slug
-from machine.store.facts import note_lineage, suggestion_scope
-
-
-def _notes(db, skill_id):
-    roots = set()
-    for cluster in db.execute("SELECT fact_ids FROM skill_clusters WHERE skill_id=? AND status='done'", (skill_id,)):
-        ids = json.loads(cluster['fact_ids'])
-        if not ids:
-            return None
-        roots.update(ids)
-    notes = note_lineage(db, roots)
-    if notes is None or any(n['id'] in roots and n['merged_into'] != 'skill:' + skill_id for n in notes):
-        return None  # a missing reverse link cannot establish that this is still the original note
-    return notes
+from machine.store.facts import suggestion_scope
 
 
 def _area(db, row, accounts, sides, allowed, fleets, projects, boards, held):
     """Every side the skill rests on, or None when its evidence must stay on the Machine."""
-    if row['source_event_ids'] is None:
+    if row['input_event_ids'] is None:
         return None
-    events = set(json.loads(row['source_event_ids']))
+    events = set(json.loads(row['input_event_ids']))
     tasks = set(json.loads(row['source_task_ids'] or '[]'))
     if row['task']:
         tasks.add(row['task'])
-    notes = _notes(db, row['id'])
-    if notes is None:
-        return None
     areas = set()
-    for note in notes:
-        if not note['suggestion_id']:
-            return None
-        tasks.add(note['suggestion_id'])
-        areas.update(s for s in (note['side'], note['written_side']) if s)
-        for scope in (note['scope'], note['scope_inferred']):
-            if scope in ('area:work', 'area:personal'):
-                areas.add(scope[5:])
-        links = {r[0] for r in db.execute(
-            "SELECT node_id FROM fact_about WHERE fact_id=? AND node_id LIKE 'project:%'", (note['id'],))}
-        links.update(s[5:] for s in (note['scope'], note['scope_inferred']) if s and s.startswith('with:project:'))
-        if any(not p[8:].isdigit() or int(p[8:]) not in projects for p in links):
-            return None
     if len(tasks) > skills.MAX_SOURCE_EVENTS:
         return None
     if row['origin'] == 'shared':

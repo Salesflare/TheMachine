@@ -10,6 +10,7 @@ import threading
 import help_chat
 import model_service
 import learned_skills
+import preparation_state
 from machine import cards
 import memory_use
 from models import background_model
@@ -58,7 +59,7 @@ class LearnedSkillsApp:
             return None, 'not kept: only a run that got its task done teaches a skill'
         return item, None
 
-    def learned_saved(self, suggestion_id, item, outcome):
+    def learned_saved(self, suggestion_id, item, outcome, job_id=None):
         """After the save: the procedure of a run that got its task done, with personal details out, waits for the
         check (learned_drafts). One that ends on a question to the owner isn't there yet. Returns what the run is told,
         or None."""
@@ -70,7 +71,8 @@ class LearnedSkillsApp:
                 return 'not kept: the task still waits for the owner\'s answer; give it again when it is done'
             names = self.learned_names(db, suggestion_id)
             task = learned_skills.scrub_text(row['title'] if row else '', item.get('site') or '', names)
-            learned_skills.keep(db, suggestion_id, task, learned_skills.scrub(item, names))
+            evidence = preparation_state.input_evidence(db, job_id, suggestion_id)
+            learned_skills.keep(db, suggestion_id, task, learned_skills.scrub(item, names), evidence)
         return 'kept: after a check it becomes a skill for later tasks on this site or workflow'
 
     def learned_names(self, db, suggestion_id):
@@ -133,7 +135,7 @@ class LearnedSkillsApp:
                     continue
             saved = None
             try:  # written and gone from what waits in one transaction: a restart between the two can't write it twice
-                saved = self.skills.learn(*learned_skills.as_skill(kept[0]), replaces=replaces, task=d['id'],
+                saved = self.skills.learn(*learned_skills.as_skill(kept[0]), replaces=replaces, task=d['id'], evidence=d.get('evidence'),
                                           once=lambda db, d=d: learned_skills.take(db, d))
             except Exception as error:  # noqa: BLE001 - one that doesn't fit a skill's shape is left out
                 LOG.info('learned skill not written error=%s', type(error).__name__)

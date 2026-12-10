@@ -22,6 +22,7 @@ import time
 
 import ai_access
 import graph
+import preparation_state
 import todo_areas
 from mail_senders import recipients, to_people
 from machine.app import message_reads
@@ -253,3 +254,31 @@ def read_once(reads, args, rows):
             or int(args.get('body_offset') or 0) or int(args.get('row_offset') or 0)):
         return rows, []
     return reads.split(str(run), rows)
+
+
+def record_reply(store, name, args, result):
+    """Keep the event IDs in a preparation's reply before handing its text to the model. Search candidates and
+    pagination IDs aren't reads; previews and metadata continuations are. A status read can show other to-dos."""
+    if name not in ('events', 'related', 'read_around', 'filter_messages', 'graph', 'status', 'slack_read', 'mail_attachment'):
+        return
+    job = args.get('job_id') if name in ('slack_read', 'mail_attachment') else args.get('_prep_run')
+    if not job or not isinstance(result, dict):
+        return
+    with store.connect() as db:
+        if name in ('events', 'related', 'read_around', 'filter_messages'):
+            ids = [r['id'] for r in (result.get('events') or result.get('messages') or ())]
+            if 'metadata_text' in result:
+                ids.append(result['id'])
+        elif name == 'graph':
+            ids = [str(line).split(' ', 1)[0] for line in result.get('recent', ())]
+        elif name == 'status':
+            cards = result.get('suggestions') or ([result['suggestion']] if result.get('suggestion') else [])
+            ids = [i for row in db.execute('SELECT event_ids FROM suggestions WHERE id IN (SELECT value FROM json_each(?))',
+                                           (json.dumps([c['id'] for c in cards]),)) for i in json.loads(row[0])]
+        elif name == 'slack_read':
+            ids = result.get('event_ids') or ()
+        elif args.get('event_id') is not None:
+            ids = [args['event_id']]
+        else:  # a provider message ID or an attachment path does not attest to a collected event
+            ids = None
+        preparation_state.record_reads(db, job, ids)

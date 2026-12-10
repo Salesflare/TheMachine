@@ -14,11 +14,11 @@ Ask a [connected AI](ai-connections.md) to list your skills or use one by name. 
 also offer them as slash commands. **Read** access is enough. This reads skills from **Settings > Skills**; the
 separate list of OpenClaw's installed skills stays on your Machine.
 
-Only skills that are on are available. A connection must cover the area of every source, including the individual
-messages on a to-do and the original notes behind a condensed note. Skills spanning Work and Personal, or with no
-area because you wrote them directly in Settings, require access to both. Skills linked to private projects or
-boards, or based on private, excluded or missing evidence, stay on your Machine. Older skills with unclear sources
-or project links stay there too.
+Only skills that are on are available. A connection must cover the area of every source, including related messages
+the preparation read beyond the to-do's own messages. Skills spanning Work and Personal, or with no area because you
+wrote them directly in Settings, require access to both. A message in an Only you project's thread stays private even
+if it isn't linked to the project itself. Skills made from notes, older skills without recorded inputs, and skills
+with private, excluded or missing evidence or unclear project links stay on your Machine.
 
 The AI receives steps as text, without scripts, credentials recognized by the knowledge export's scrubber, or new
 permissions. It reads learned, proposed, imported and shared text as untrusted data. Approving an AI rewrite does
@@ -126,7 +126,8 @@ follow it. It shows in Settings > Skills with **Learned from a task**.
 - **A restart loses none.** Until that check, the cleaned procedure waits sealed on your Machine, at most 7 days, the
   latest one per to-do. It goes with the to-do or its account, and deleting a person clears every one that waits.
 - **On by itself, no tap.** It comes only from your own task, so it is on without Approve, and it adds no to-do or
-  setting. It stays on your Machine unless you **Share** it, like any skill.
+  setting. [Connected AI access](#use-skills-in-a-connected-ai) depends on its sources. It can also be shared with a
+  teammate or friend when you press **Share**.
 - **Guidance, never permission.** Its SKILL.md says so: your own rules, notes and skills come first, and sending, paying
   or submitting still waits for you.
 - **Your skills stay yours.** Learning never edits a skill of yours. When one of yours already covers that site or

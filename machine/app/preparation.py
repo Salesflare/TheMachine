@@ -615,7 +615,7 @@ class PreparationApp:
                         try:job['finish']={**step,'staged':stage_finish_files(step,job['job_id'],self.config)}
                         except (ValueError,OSError) as error:job['finish']={**step,'files_error':str(error) if isinstance(error,ValueError) else 'a file is missing'}
             with self.store.connect() as db:
-                card=db.execute('SELECT early,owner_step,done_when FROM suggestions WHERE id=?',(job['suggestion_id'],)).fetchone()
+                card=db.execute('SELECT early,owner_step,done_when,event_ids,based_on FROM suggestions WHERE id=?',(job['suggestion_id'],)).fetchone()
                 job['ahead'],job['owner_step']=bool(card['early']),bool(card['owner_step'])
                 if card['done_when']:job['done_when']=card['done_when']  # the result that closes it (outcomes.py)
                 redo=None if job.get('finish') else parked_redo(db,job['suggestion_id'])
@@ -650,6 +650,9 @@ class PreparationApp:
             except Exception as error:LOG.error('agent work error=%s',type(error).__name__)
             request['message']=start.text()
             request['_parts']=run_record.parts(start,request['message'])  # the parts that went, by name and hash (run_inputs)
+            request['_input_event_ids']=[*json.loads(card['event_ids'] or '[]'),card['based_on'],
+                                         *request.pop('_newer_reads',()),*(v['id'] for v in request.get('_inline_reads',())),
+                                         *(i.row_id for i in (memory.items() if memory else ()) if i.kind=='signal')]
         if memory:request['_memory'],request['_memory_for']=memory.rows(),memory.purpose  # a retry resends its first start, with that start's list
         result=runner(request)
         if result.get('status') in preparation_state.TERMINAL:  # the run ended: the files its to-do links as they are now (result_files.py)
@@ -812,7 +815,9 @@ class PreparationApp:
                 ids=json.loads(row['event_ids'] or '[]') if row else []
                 # with the people its title names too, and the group DMs with them (handled_check.py)
                 found=self.handled_since(db,ids,self.handled_people(db,ids,row['title'] if row else ''))
-            start.add('newer',newer_activity_lines(found),start_message.NEWER)
+            if found:
+                request['_newer_reads']=[r['id'] for r in found]
+                start.add('newer',newer_activity_lines(found),start_message.NEWER,lambda:request.pop('_newer_reads',None))
         except Exception as error:LOG.error('newer activity error=%s',type(error).__name__)
         try:  # an automated follow-up: which one, its channel, what earlier ones said (follow_ups.py)
             start.add('follow_up',self.follow_up_lines(job['suggestion_id'])+changing,start_message.OWNER)
@@ -1008,6 +1013,10 @@ class PreparationApp:
                 return saved
             if name == 'preparation_run_said': return run_record.said(db,self.config,args,now())  # the plugin's llm_output: model, effort, tokens, reply
             found=preparation_state.history(db,args['job_id'],args.get('offset',0),args.get('call_ref'))
+            if found['history'] not in ('', '[]'):
+                sid=db.execute('SELECT suggestion_id FROM preparation_runs WHERE job_id=?',(args['job_id'],)).fetchone()[0]
+                evidence=preparation_state.input_evidence(db,args['job_id'],sid,history=True)
+                preparation_state.record_reads(db,args['job_id'],json.loads(evidence) if evidence is not None else None)
         return history_once(self.run_reads,args['job_id'],args,found)  # a page read before in this run: a short note
 
     def tool_approval_proposal_action(self, name, args, owner_dashboard=False):

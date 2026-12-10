@@ -223,7 +223,7 @@ const handled=await beforeDispatch({content:'I fixed it already',timestamp:17916
  await todo.execute('t',{action:'prepare',args:{suggestion_id:'s1',body:'Ready.',_wait:999,_held:true}});
  await todo.execute('t',{action:'preparation_blocked',suggestion_id:'s0',args:{suggestion_id:'s1',reason:'Waiting.'}});
  await own.execute('t',{action:'prepare',args:{suggestion_id:'s1',body:'Ready.',_wait:999}});
- assert.deepEqual(calls,[['status',{suggestion_id:'s1'}],['prepare',{suggestion_id:'s1',body:'Ready.'}],
+ assert.deepEqual(calls,[['status',{suggestion_id:'s1',_prep_run:run}],['prepare',{suggestion_id:'s1',body:'Ready.'}],
                          ['preparation_blocked',{suggestion_id:'s1',reason:'Waiting.'}],['prepare',{suggestion_id:'s1',body:'Ready.'}]]);
  globalThis.fixtureCall=saved;delete globalThis.fixtureRuns;
 }
@@ -253,15 +253,17 @@ const handled=await beforeDispatch({content:'I fixed it already',timestamp:17916
  assert.deepEqual(calls,[['suggest',{title:'Reply',_session:key,_run:run}],['suggest',{title:'Reply'}]]);
  globalThis.fixtureCall=saved;delete globalThis.fixtureRuns;
 }
-// A to-do's run reads each message once (prep_reads.py): its events and related carry its own run, never one the model
-// gives; other chats' reads carry none.
+// A to-do's reads carry their own run for skill provenance (prep_reads.py), never one the model gives.
+// Other chats' reads carry none.
 {
  const saved=globalThis.fixtureCall,calls=[];const run='f'.repeat(32),key='agent:main:assistant-review-preparation-'+run;
  globalThis.fixtureRuns={[key]:run};globalThis.fixtureCall=async(action,args)=>{calls.push([action,args]);return {events:[]};};
  await toolFactory({agentId:'main',sessionKey:key}).execute('t',{action:'events',args:{account_ids:['work'],event_ids:[5],_prep_run:'spoof'}});
  await toolFactory({agentId:'main',sessionKey:key}).execute('t',{action:'related',args:{account_ids:['work'],event_ids:[5]}});
+ await toolFactory({agentId:'main',sessionKey:key}).execute('t',{action:'graph',args:{node_id:'project:1',_prep_run:'spoof'}});
  await toolFactory({agentId:'main',sessionKey:'agent:main:main',messageChannel:'telegram',nativeChannelId:'1000001'}).execute('t',{action:'events',args:{account_ids:['work'],event_ids:[5],_prep_run:'spoof'}});
  assert.deepEqual(calls,[['events',{account_ids:['work'],event_ids:[5],_prep_run:run}],['related',{account_ids:['work'],event_ids:[5],_prep_run:run}],
+                         ['graph',{node_id:'project:1',_prep_run:run,_review_session:key,_session:key,_run:run}],
                          ['events',{account_ids:['work'],event_ids:[5]}]]);
  globalThis.fixtureCall=saved;delete globalThis.fixtureRuns;
 }

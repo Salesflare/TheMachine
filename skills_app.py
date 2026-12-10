@@ -21,7 +21,6 @@ from machine.app.card_actions import owner_turn
 from machine.config import LOG
 from machine.prompts.profile import SKILLS_LEASE, SKILLS_PAGES, SKILLS_READ, SKILLS_SIGNIN, SKILLS_SITES
 from machine.store.decisions import skill_update_after
-from machine.store.facts import note_lineage
 from machine.store.voices import sentences
 from machine.store import todo_moves
 from machine import todo_states
@@ -293,8 +292,6 @@ class SkillsApp:
                     if not c:
                         continue
                     ids = json.loads(c['fact_ids'])
-                    notes = note_lineage(db, ids)
-                    tasks = [n['suggestion_id'] for n in notes] if notes else [None]
                     if c['target_id']:
                         row = db.execute("SELECT * FROM skills WHERE id=? AND status IN ('on','off') AND origin!='shared'", (c['target_id'],)).fetchone()
                         if not row:
@@ -302,9 +299,9 @@ class SkillsApp:
                         if c['reviewed_sha'] and row['sha'] != c['reviewed_sha'] or c['base_sha'] and row['sha'] != c['base_sha']:
                             raise OwnerError('That skill changed after its before and after were shown')
                         after = c['body'] if c['base_sha'] else skill_update_after(row['body'], c['body'])
-                        skill_id = self.skills.save(row['id'], row['name'], row['description'], after, _db=db, from_notes=tasks)
+                        skill_id = self.skills.save(row['id'], row['name'], row['description'], after, _db=db, from_notes=True)
                     else:
-                        skill_id = self.skills.save(None, c['name'], c['description'], c['body'], _db=db, from_notes=tasks)
+                        skill_id = self.skills.save(None, c['name'], c['description'], c['body'], _db=db, from_notes=True)
                     moved = db.execute('UPDATE facts SET removed_at=?,merged_into=? WHERE removed_at IS NULL AND id IN (' + ','.join('?' for _ in ids) + ')',
                                        (now(), 'skill:' + skill_id, *ids)).rowcount
                     db.execute("INSERT INTO rule_changes(at,kind,text,ref) VALUES(?,'condense',?,?)",
