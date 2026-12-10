@@ -15,6 +15,9 @@
 // and See all were open; the Inbox side by side's own step, else the reopen one); Back opens the info again over the
 // window, as it was, once the window is open (ciWant, for 15 s). Back from the info itself is the window.
 let ciWant=null;
+// a chat's channel under its name in the window's head (replyChat), a group's what it is, as the info's top has it:
+// "Slack channel", "WhatsApp group"
+const ciKind=s=>{const k=SOURCE_KINDS.sends[s.kind]?.name||'';return s.group===true?t(s.kind==='slack'?'{} channel':'{} group',k):k};
 addEventListener('popstate',e=>{const s=e.state;if(s?.ci){ciWant=[...s.ci,Date.now()];history.replaceState({...s,ci:null},'')}
  if(s?.reopen){history.replaceState(null,'');showTab(s.tab);lazyRun('replywin',()=>openReply(s.reopen))}});
 new MutationObserver(()=>{const [id,top,more,at]=ciWant||[];if($('#send-dialog').open&&sendDraft?.event===id&&Date.now()-at<15000){ciWant=null;convInfo(sendDraft,0,[top,more])}}).observe($('#send-dialog'),{attributeFilter:['open']});

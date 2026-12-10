@@ -291,6 +291,32 @@ class MessageReply(unittest.TestCase):
                  ('whatsapp.message', {'chat_id': 'grp1@g.us'}, True), ('whatsapp.message', {'chat_id': '3161@s.whatsapp.net'}, False)]
         self.assertEqual([message_view.in_group(k, m) for k, m, _ in cases], [want for *_, want in cases])
 
+    def test_a_slack_channel_is_titled_by_the_channel_never_by_who_wrote_last(self):
+        # the reply window's head names the conversation as its Inbox row does (inbox.conversation_title): "#channel", a
+        # group DM's members; the newest message's sender only says where the reply goes
+        self.app.config['accounts'].append({'id': 'sl', 'service': 'slack', 'boundary': 'work:Acme'})
+        self.store.owner_user_ids = {'U0OWNER001'}
+        self.app.config['owner_name'] = 'Owner Lane'  # the group DM's slug names the owner too: never listed
+        self.store.commit_page('sl', {}, [
+            event('sl', 'c1', 'slack.message', '2026-10-23T09:00:00+00:00', 'launch', 'Notes are in', user_id='U0OWNER001', message_ts='1.0',
+                  channel_id='C1', channel_name='launch'),
+            event('sl', 'c2', 'slack.message', '2026-10-23T09:05:00+00:00', 'launch', 'Reading now', user_id='U09RAEFENN', message_ts='2.0',
+                  channel_id='C1', channel_name='launch'),
+            event('sl', 'g1', 'slack.message', '2026-10-23T09:10:00+00:00', 'mpdm', 'Lunch?', user_id='U09RAEFENN', message_ts='3.0',
+                  channel_id='G1', channel_name='mpdm-owner--rae--noor-1')])
+        with self.store.connect() as db:
+            db.execute("INSERT INTO identity_names(identifier,name,checked_at) VALUES('slack:U09RAEFENN','Rae Fenn','2026-10-23')")
+            self.ids = {r['source_id']: r['id'] for r in db.execute('SELECT id,source_id FROM events')}
+        head = self.window('c2')
+        self.assertEqual((head['to'], head.get('group')), ('#launch', True))
+        self.assertNotIn('pic', head)
+        self.assertEqual(self.window('g1')['to'], 'Rae, Noor')
+        # the reply still answers who wrote it (reply_target), in its thread there
+        self.send('c2', body='Thanks')
+        [todo] = self.todos()
+        draft = json.loads(todo['next_action'])
+        self.assertEqual((draft['kind'], draft['user_id'], draft['to_name']), ('slack', 'U09RAEFENN', 'Rae Fenn'))
+
     def test_draft_it_for_me_fills_the_box_and_keeps_nothing(self):
         self.assertEqual(self.window('m1', draft=True)['body'], 'Thanks Sam, I will read it today.')
         self.assertIn('Here is the contract.', self.prompts[0])
@@ -483,6 +509,9 @@ CHANNELS = [  # (account, service, kind, metadata of the conversation, [(minutes
 GROUP = 'Booth crew'
 GROUP_SAID = [('Mira Stone', 'Who brings the banner?'), ('Owen Hart', 'I can, it is in my van.'), ('Mira Stone', 'Great, see you at eight.'),
               (None, 'I will bring coffee.')]  # None: the owner
+# a Slack channel whose newest message is a member's (None: the owner): titled by the channel, never by who wrote last
+CHANNEL = 'launch'
+CHANNEL_SAID = [(None, 'The launch notes are in the doc.'), ('U09RAEFENN', 'Thanks, reading them now.'), ('U0NOORVALE', 'Looks good to me.')]
 NAMES = {'w': 'Mila Under', 'wa': 'Cleo Ortiz', 'li': 'Sam Lee', 'tg': 'Ivo Lark', 'sg': 'Nell Ortiz', 'tm': 'Kai Moreno', 'sl': 'Rae Fenn'}
 
 
@@ -524,15 +553,21 @@ def dump_channels(folder, now='2026-12-08T15:00:00+00:00'):
     store.commit_page('wa', {}, [event('wa', f'grp{i}', 'whatsapp.message', at(200 - i), GROUP, text, chat_id='grp1@g.us', chat_name=GROUP,
                                        from_me=who is None, sender_display=who or '', message_id=f'grp{i}')
                                  for i, (who, text) in enumerate(GROUP_SAID)])
+    store.commit_page('sl', {}, [event('sl', f'ch{i}', 'slack.message', at(260 - i), CHANNEL, text, channel_id='C0LAUNCH1', channel_name=CHANNEL,
+                                       user_id=who or 'U0OWNER001', message_ts=f'{100 + i}.0')
+                                 for i, (who, text) in enumerate(CHANNEL_SAID)])
     with store.connect() as db:
         db.execute("INSERT INTO identity_names(identifier,name,checked_at) VALUES('slack:U09RAEFENN','Rae Fenn','2026-12-08')")
+        db.execute("INSERT INTO identity_names(identifier,name,checked_at) VALUES('slack:U0NOORVALE','Noor Vale','2026-12-08')")
         graph.ensure(db)
         db.execute("INSERT INTO graph_nodes(id,kind,name,strength,signals,info) VALUES('p:mira','person','Mira Stone',1,1,?)",
                    (json.dumps({'role': 'Designer', 'profile': {'photo': 'api/person-photo?p=' + 'd' * 32}}),))
         db.execute("INSERT INTO graph_events(node_id,event_id,at,probable,direct) SELECT 'p:mira',id,occurred_at,0,1 FROM events "
                    "WHERE json_extract(metadata,'$.sender_display')='Mira Stone'")
+        # the channel's message before its newest one, its row's newest until the next one came in
+        earlier = db.execute("SELECT id FROM events WHERE source_id=?", (f'ch{len(CHANNEL_SAID) - 2}',)).fetchone()[0]
     inbox_page = json.loads(json.dumps(app.inbox_page({})))
-    ids = [r['id'] for r in inbox_page['items']]
+    ids = [r['id'] for r in inbox_page['items']] + [earlier]
     found = {f'event={i}': asked(app, f'event={i}')[1] for i in ids}
     for i in ids:  # scrolled up: older ones, page by page, as the window asks for them
         query, around = f'event={i}', found[f'event={i}']['around']
@@ -540,7 +575,7 @@ def dump_channels(folder, now='2026-12-08T15:00:00+00:00'):
             query = f'event={i}&before={next(o["event_id"] for o in around["before"] if o.get("event_id") is not None)}'
             found[query] = asked(app, query)[1]
             around = found[query]['around']
-    return json.dumps({'inbox': inbox_page, 'originals': found,
+    return json.dumps({'inbox': inbox_page, 'originals': found, 'channel_earlier': earlier,
                        'reply': {i: app.action('message_reply', {'event': i}, owner_dashboard=True) for i in ids},
                        'info': {i: app.action('message_info', {'event': i}, owner_dashboard=True) for i in ids}})
 

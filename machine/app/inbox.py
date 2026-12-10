@@ -405,10 +405,11 @@ GROUP_CHATS = message_view.GROUP_CHATS
 MEMBERS = 3  # a Slack group DM's members named in its title, then "+2"
 
 
-def _conversation(db, row, meta, slack_ids, owner_names=()):
-    """A group conversation's own title: "#channel", a Slack group DM's other members by first name ("Ana, Yuri, Ivo,
-    +2", as Slack lists them), a group chat's name. '' for a one-to-one chat or mail (its other person titles it) and
-    for a group nobody named. meta: as slack_named shows it."""
+def conversation_title(db, row, meta, slack_ids, owner_names=()):
+    """A group conversation's own title, its Inbox row's and its reply window's head (message_reply): "#channel", a
+    Slack group DM's other members by first name ("Ana, Yuri, Ivo, +2", as Slack lists them), a group chat's name. ''
+    for a one-to-one chat or mail (its other person titles it) and for a group nobody named. meta: as slack_named shows
+    it."""
     if row['kind'] == 'slack.message':
         if check_now._slack_dm(row, meta):
             return ''
@@ -437,7 +438,7 @@ def _slack_group(db, row, meta, place, slack_ids, owner_names=()):
 def _rows(db, items, accounts, slack_ids=(), owner_names=()):
     """The page's rows as the dashboard draws them: the newest message's kind, account and time, who, the subject or
     first words in plain text, the one person's photo (pic, not a group's), what came of it, and whether Reply fits (machine/reply_target.py, as the message viewer's).
-    A group or channel is titled by its own name (_conversation), its newest message's words led by who wrote them; an
+    A group or channel is titled by its own name (conversation_title), its newest message's words led by who wrote them; an
     Intercom conversation shows its newest turn, a teammate's led by their name. owner_names: the names the owner goes
     by, so a Slack group DM's slug never lists them."""
     if not items:
@@ -464,7 +465,7 @@ def _rows(db, items, accounts, slack_ids=(), owner_names=()):
         else:
             what = check_now._who_and_what({**shown, 'title': shown.get('title') or ''}, meta)[1]
         who = message_view.name_only(_who(row, meta, mine, names), names)
-        place = _conversation(db, row, meta, slack_ids, owner_names)
+        place = conversation_title(db, row, meta, slack_ids, owner_names)
         if place:  # a group or channel is titled by its own name; who wrote the newest message leads its words
             what, by, who = unnamed(what, who), ('' if mine else who), place
         what = unnamed(what, who)
