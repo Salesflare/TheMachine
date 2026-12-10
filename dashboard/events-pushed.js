@@ -7,16 +7,6 @@
 // that draws its title row again (a digest) gets the name again on its new ×. Its look (events-pushed.css): the whole
 // screen, in from the right and back out, a back arrow left of the title in place of ×, nothing at the bottom only to
 // close it.
-// - A person, organization, project or to-do linked in the reply window (its head, an email's senders: replyChat,
-//   replyMail) or in its Conversation info (events-reply-info.js) opens its page, as the Graph's own links and a
-//   to-do's do, a screen of its own, at any width. The windows close; Back opens the reply again over the page it was
-//   on (the Inbox side by side, #conversations/<message>, does that itself by its address), and its Conversation info
-//   again when the link was there (ci, events-reply-info.js).
-// From the message viewer's Conversation info (no reply window open; its body is the part with aria-busy) the page
-// opens the same; Back is the page under it.
-addEventListener('click',e=>{const a=e.target.closest('[href^="#graph/"],[href^="#card="]'),w=$('#send-dialog').open;if(!a||!a.closest('.ci-body')&&!(w&&a.closest('dialog[open]'))||e.ctrlKey||e.metaKey)return;e.preventDefault();
- w&&!/^#conversations\//.test(location.hash)&&history.replaceState({reopen:sendDraft.event,tab:$('main>section:not([hidden])').id,ci:history.state?.ci},'');
- for(const d of document.querySelectorAll('dialog[open]'))d.close();location.hash=a.hash});
 // A tap anywhere on a reply window's head (a button by its role, replyHead), its empty space too, as in WhatsApp:
 // Conversation info (events-reply-info.js). Back, ⋮ and Send keep their own.
 for(const k of['click','keydown'])$('#send-dialog').addEventListener(k,e=>{if(e.target.closest('.snooze-heading')?.querySelector('#send-title>[role=button]')&&!e.target.closest('a,button')&&(k<'d'||/^( |Enter)$/.test(e.key))){e.preventDefault();convInfo(sendDraft)}});

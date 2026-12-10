@@ -91,11 +91,14 @@ def cursor_of(text):
 COLUMNS = 'id,account_id,kind,occurred_at,title,metadata,history,analyzed_version,version'
 
 
-def _walk(db, account_id, kinds, before):
+def _walk(db, account_id, kinds, before, *, contains=None):
     """One account's conversation messages, newest first, from before (occurred_at, id) on, CHUNK at a time."""
     marks = ','.join('?' * len(kinds))
     while True:
         where, args = ('', []) if before is None else (' AND (occurred_at,id)<(?,?)', list(before))
+        if contains:
+            where += ' AND instr(lower(metadata),?)>0'
+            args.append(contains.lower())
         rows = db.execute(f'SELECT {COLUMNS} FROM events '
                           f'WHERE account_id=? AND deleted=0 AND kind IN ({marks}){where} ORDER BY occurred_at DESC,id DESC LIMIT ?',
                           (account_id, *kinds, *args, CHUNK)).fetchall()
@@ -137,6 +140,33 @@ def last_word(kind, meta, title=''):
     """Whether this message can be its thread's last word: the one its row shows. The one place that decides it:
     the walk and an earlier page's check use it."""
     return not _automated(kind, meta, title)
+
+
+def direct_person(db, source, key, own):
+    """Newest Inbox message with just this identity, in the same account. Never match a display name."""
+    kind, account = source['kind'], source['account_id']
+    channel = channel_of(kind)
+    if channel == EMAIL and key.lower() not in own and '@' in key:
+        def matches(m):
+            return {a for f in ('from', 'to', 'cc', 'bcc') for _, a in mail_senders.addresses(m.get(f))} - own == {key.lower()}
+        kinds = tuple(k for k in KINDS if channel_of(k) == EMAIL)
+        rows = _walk(db, account, kinds, None, contains=key if key.isascii() else None)
+    elif kind == 'slack.message':
+        def matches(m):
+            return not message_view.in_group(kind, m) and graph.slack_dm_user(m) == key
+        rows = _walk(db, account, (kind,), None, contains=key)
+    elif kind in ('whatsapp.message', 'telegram.message'):
+        def matches(m):
+            return not message_view.in_group(kind, m)
+        rows = db.execute(f"SELECT {COLUMNS} FROM events WHERE {THREAD_SQL['chat_id']}=? AND +account_id=? "
+                          "AND kind=? AND deleted=0 ORDER BY occurred_at DESC,id DESC", (key, account, kind))
+    else:
+        return {}
+    for row in rows:
+        meta = _meta(row)
+        if matches(meta) and last_word(row['kind'], meta, row['title']):
+            return {'event': row['id']}
+    return {}
 
 
 # A thread's key as SQL, one fixed expression per key of check_now.THREAD_FIELDS: written out, so the indexes on these

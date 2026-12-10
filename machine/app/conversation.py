@@ -13,6 +13,7 @@ from machine.config import LOG
 from machine.sources.exclusions import excluded_by_rules, routine_rules
 from machine.sources.gmail import Gmail, message_event
 from machine.store.conversation import BEFORE_MAX
+from machine.store.message_view import mail_people
 from machine.store.review import own_message
 from machine.text import shown_body
 
@@ -127,4 +128,8 @@ class ConversationApp:
                         'cc': ', '.join(mail_senders.recipients(m.get('cc')))[:500], 'title': event['title'][:500], 'occurred_at': event['occurred_at'],
                         'body': body[:20000], 'clipped': cut or len(body) > 20000, 'url': m.get('source_url'),
                         'event_id': None, 'live': True, 'attachments': []})
-        return sorted(out, key=lambda o: o['occurred_at'])[-BEFORE_MAX:]
+        out = sorted(out, key=lambda o: o['occurred_at'])[-BEFORE_MAX:]
+        if out:
+            with self.store.connect() as db:
+                mail_people(db, out, own_addresses.yours(db, self.config) | primary)
+        return out

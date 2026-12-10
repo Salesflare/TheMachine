@@ -300,10 +300,15 @@ def event(account, raw, helpers):
     # Who wrote each part, by the name the text shows (message_view.intercom_turns): the customer, someone on the team,
     # or a bot (Fin, Operator, an AI answer). Its turns then read as a chat with sides.
     roles = {}
+    addresses = {}
     for author in people:
         if not isinstance(author, dict):
             continue
         name = author.get('name') or author.get('email') or author.get('type', '')
+        addr = str(author.get('email') or '').lower()[:200]
+        if '@' in addr and name and len(addresses) < 40:
+            label = str(name)[:100]
+            addresses[label] = addr if addresses.get(label, addr) == addr else ''
         if not name or name in roles or len(roles) >= 40:
             continue
         kind = author.get('type')
@@ -322,7 +327,7 @@ def event(account, raw, helpers):
                 'contact_ids': [str(c['id'])[:64] for c in ((raw.get('contacts') or {}).get('contacts') or [] if isinstance(raw.get('contacts'), dict) else [])
                                 if isinstance(c, dict) and c.get('id')][:10],
                 'contact_name': ' '.join(str(customer.get('name') or '').split())[:100],
-                'author_roles': roles, 'channel': str(source.get('type') or '')[:40],
+                'author_roles': roles, 'author_addresses': addresses, 'channel': str(source.get('type') or '')[:40],
                 # How the first message came: customer_initiated, admin_initiated, operator_initiated, automated, campaigns_initiated
                 'delivered_as': str(source.get('delivered_as') or '')[:40],
                 'subject': ' '.join(plain(raw.get('title') or source.get('subject') or '').split())[:300],

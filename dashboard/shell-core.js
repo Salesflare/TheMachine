@@ -190,9 +190,9 @@ const lazyIdle=()=>new Promise(r=>self.requestIdleCallback?requestIdleCallback(r
 const LAZY_QUIET=3000;let lazyTouched=performance.now();
 for(const type of ['pointerdown','keydown','wheel','touchstart'])addEventListener(type,()=>{lazyTouched=performance.now()},{capture:true,passive:true});
 const lazyQuiet=()=>new Promise(r=>{const wait=()=>{const left=LAZY_QUIET-(performance.now()-lazyTouched);if(left>0)setTimeout(wait,left);else lazyIdle().then(()=>performance.now()-lazyTouched<LAZY_QUIET?wait():r())};wait()});
-const lazyAll=()=>lazyAllRun??=(async()=>{for(const group of Object.keys(self.LAZY_FILES||{})){await lazyQuiet();await lazyPart(group).catch(()=>{})}})();
-function lazySoon(){if(lazySoonRun||!self.LAZY_FILES)return;lazySoonRun=true;let gone=false;
- const go=()=>{if(gone)return;gone=true;lazyTouched=Math.max(lazyTouched,performance.now());lazyAll()};
+const lazyAll=()=>lazyAllRun??=(async()=>{for(const group of Object.keys(self.LAZY_FILES))if(group!=='cpop'){await lazyQuiet();await lazyPart(group).catch(()=>{})}})();
+function lazySoon(){if(lazySoonRun||!self.LAZY_FILES)return;lazySoonRun=true;
+ const go=()=>lazyAllRun||(lazyTouched=performance.now(),lazyAll());
  if(document.readyState==='complete')go();else{addEventListener('load',go,{once:true});setTimeout(go,5000)}}
 addEventListener('popstate',e=>backPop(e));  // shell-back.js
 const lazyIn=group=>!self.LAZY_FILES?.[group]||!!lazyDone[group];

@@ -68,6 +68,10 @@ In the side-by-side Inbox, the email thread and reply are centered in the conver
 
 If the only name comes from the part of an email address before the @, the Inbox, the conversation header and **Conversation info** show the whole address. A display name from the source or a known name in the Graph still shows as a name.
 
+Click a sender’s name or picture above a chat message, a name in an email header or **Conversation info**, or an @mention The Machine recognizes. If there’s a profile, it opens in the Graph. Go back to keep reading where you left off.
+
+If there’s no profile, the name opens a small panel with their address or number when available. **Message** opens an existing one-to-one conversation in the Inbox. **New to-do** starts a to-do with their name. Press Escape to close the panel.
+
 If your Machine is slow or restarting, the conversation's name shows at once with Loading…, and **Try again** if it can't be reached.
 
 A chat looks like a chat app. At the top are the person's photo or initials with the app's icon, their name, and the app under it. The conversation fills the screen, newest at the bottom; scroll up for older messages. Type in the field at the bottom. Press Enter or the round send button to send, or Shift+Enter for a new line. On a phone, Enter adds a new line, and the keyboard opens only when you tap the field.

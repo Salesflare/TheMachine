@@ -846,7 +846,7 @@ def send_reply(app, account, words, when):
     return newest
 
 
-def dump_channels(folder, now='2026-12-08T15:00:00+00:00', alias_mail=False, own_channel=False, sent=None):
+def dump_channels(folder, now='2026-12-08T15:00:00+00:00', alias_mail=False, own_channel=False, sent=None, clickable=False):
     """A conversation on every channel The Machine sends on, as the dashboard reads it for Reply and Follow up: the
     Inbox page (api/inbox), each row's message opened (api/originals?event=) and its reply window (message_reply), all
     from the real handlers. test_reply_channels_dashboard.mjs reads it. All names and messages are made up.
@@ -890,11 +890,24 @@ def dump_channels(folder, now='2026-12-08T15:00:00+00:00', alias_mail=False, own
                                        conversation_id='ic-1', contact_name='Dana Fox', from_name='Dana Fox', last_author_type='user')])
     # a WhatsApp group: its head the group's, its members in Conversation info, the one the Graph has with her photo
     store.commit_page('wa', {}, [event('wa', f'grp{i}', 'whatsapp.message', at(200 - i), GROUP, text, chat_id='grp1@g.us', chat_name=GROUP,
-                                       from_me=who is None, sender_display=who or '', message_id=f'grp{i}')
+                                       from_me=who is None, sender_display=who or '', message_id=f'grp{i}',
+                                       **({'sender_id': '15550100200@s.whatsapp.net' if who == 'Owen Hart' else '15550100300@s.whatsapp.net'}
+                                          if clickable and who else {}))
                                  for i, (who, text) in enumerate(GROUP_SAID)])
+    if clickable:
+        store.commit_page('wa', {}, [event('wa', 'one', 'whatsapp.message', at(110), 'Owen Hart', 'I have the banner.',
+                                           chat_id='15550100200@s.whatsapp.net', chat_name='Owen Hart', sender_display='Owen Hart',
+                                           sender_id='15550100200@s.whatsapp.net', message_id='one')])
+        store.commit_page('w', {}, [event('w', 'mail-people', 'gmail.message', at(140), 'Spring fair logistics', 'The booth opens at nine.',
+                                           thread_id='fair', **{'from': 'Mila Under <mila@north.example>', 'to': [owner, 'Theo Park <theo@north.example>'],
+                                                               'cc': 'Ann Other <ann@else.example>', 'labels': ['INBOX']})])
     store.commit_page('sl', {}, [event('sl', f'ch{i}', 'slack.message', at(260 - i), CHANNEL, text, channel_id='C0LAUNCH1', channel_name=CHANNEL,
                                        user_id=who or 'U0OWNER001', message_ts=f'{100 + i}.0')
                                  for i, (who, text) in enumerate(CHANNEL_SAID)])
+    if clickable:
+        store.commit_page('sl', {}, [event('sl', 'ch3', 'slack.message', at(100), CHANNEL,
+                                           'Ask <@U09RAEFENN> and <@U0OWNER001>. Example: `<@U09RAEFENN>`.',
+                                           channel_id='C0LAUNCH1', channel_name=CHANNEL, user_id='U0NOORVALE', message_ts='103.0')])
     if own_channel:
         store.commit_page('sl', {}, [event('sl', f'own{i}', 'slack.message', at(240 - i), OWN_CHANNEL, text, channel_id='C1',
                                            channel_name=OWN_CHANNEL, user_id=who or 'U0OWNER001', message_ts=f'{200 + i}.0')
@@ -907,6 +920,11 @@ def dump_channels(folder, now='2026-12-08T15:00:00+00:00', alias_mail=False, own
                    (json.dumps({'role': 'Designer', 'profile': {'photo': 'api/person-photo?p=' + 'd' * 32}}),))
         db.execute("INSERT INTO graph_events(node_id,event_id,at,probable,direct) SELECT 'p:mira',id,occurred_at,0,1 FROM events "
                    "WHERE json_extract(metadata,'$.sender_display')='Mira Stone'")
+        if clickable:
+            for label, identifier in [('Mila Under', 'email:mila@north.example'), ('Theo Park', 'email:theo@north.example'),
+                                      ('Rae Fenn', 'slack:U09RAEFENN')]:
+                db.execute("INSERT INTO graph_nodes(id,kind,name,strength,signals,info) VALUES(?,'person',?,1,1,?)",
+                           (identifier, label, json.dumps({'identifiers': [identifier]})))
         # the channel's message before its newest one, its row's newest until the next one came in
         earlier = db.execute("SELECT id FROM events WHERE source_id=?", (f'ch{len(CHANNEL_SAID) - 2}',)).fetchone()[0]
     replied = [send_reply(app, *sent, at(-1))] if sent else []  # the window stays on it, so it is still asked for
@@ -920,7 +938,13 @@ def dump_channels(folder, now='2026-12-08T15:00:00+00:00', alias_mail=False, own
             found[query] = asked(app, query)[1]
             around = found[query]['around']
     answered = [i for i in ids if i == earlier or i in replied or next(r for r in inbox_page['items'] if r['id'] == i)['reply']]
+    direct = {}
+    if clickable:
+        group = next(r['id'] for r in inbox_page['items'] if r['who'] == GROUP)
+        direct = {addr: app.action('message_person', {'event': group, 'key': addr}, owner_dashboard=True)
+                  for addr in ('15550100200@s.whatsapp.net', '15550100300@s.whatsapp.net')}
     return json.dumps({'inbox': inbox_page, 'originals': found, 'channel_earlier': earlier,
+                       'direct': direct,
                        'reply': {i: app.action('message_reply', {'event': i}, owner_dashboard=True) for i in answered},
                        'info': {i: app.action('message_info', {'event': i}, owner_dashboard=True) for i in ids}})
 

@@ -32,13 +32,12 @@ function mgMenu(b,items,pick,end){mgMenuOff();const m=make('div',{class:'mg-menu
 let gmWant;
 function gmThread(d,s,box,undo,on){const rich=$('#send-rich-body'),list=make('div',{id:'send-thread',class:'reply-thread'}),P=s.people,
   subj=String(s.subject||'').replace(/^(\s*(re|fwd?|aw|sv)\s*:\s*)+/i,''),me=new Set((s.senders||[]).map(x=>x.from.toLowerCase())),
-  who=v=>{const [q]=mailPeople(v);return q?mailName(q)||q.addr:String(v||'')},node=v=>s.nodes?.[mailPeople(v)[0]?.addr.toLowerCase()],
-  go=v=>{const g=node(v);return g?html`<a class="reply-person" href="${graphHash(g.node)}">${who(v)}</a>`:who(v)},
+  who=v=>{const [q]=mailPeople(v);return q?mailName(q)||q.addr:String(v||'')},
   to=o=>[...mailPeople(o.to),...mailPeople(o.cc)].map(p=>me.has(p.addr.toLowerCase())?t('me'):mailFirst(p)).join(', '),
   ico=(k,x,label,more)=>html`<button type="button" class="mg-ico${more?' mg-dots':''}" ${more?'data-mg-more':'data-mg'}="${x}"${more?html` aria-haspopup="menu"`:''} aria-label="${label}" title="${label}">${more?'':mgIco(k)}</button>`,
   // a computer's: the address muted by the name, the date and how long ago at the right; a phone's: how long ago by the name
-  head=o=>{const [p]=mailPeople(o.from);return html`${personPic({name:who(o.from),profile:{photo:node(o.from)?.pic||''}},true)}<span class="mg-id"><span class="mg-line"><b translate="no">${go(o.from)}</b><span class="mg-mail" translate="no">${p&&mailName(p)?p.addr:''}</span><time class="mg-ago">${ago(o.occurred_at)}</time></span><span class="reply-gist" data-gist></span>${to(o)?html`<button type="button" class="mg-to" data-mg-to aria-expanded="false" translate="no">${t('to {}',to(o))}</button>`:''}</span><time class="mg-when">${fmtDHM(o.occurred_at,{weekday:'short',day:'numeric',month:'short'})}<span> (${ago(o.occurred_at)})</span></time>${o.event_id===s.event||o.reply?[ico('',o.event_id,t('Reply')),ico('',o.event_id,t('More options'),1)]:''}`},
-  meta=o=>html`<dl class="mg-meta" hidden>${[['From',o.from],['To',o.to],['Cc',o.cc]].filter(x=>x[1]).map(([k,v])=>html`<div><dt>${t(k)}</dt><dd translate="no">${mailPeople(v).map(mailFull).join(', ')||v}</dd></div>`)}<div><dt>${t('Date')}</dt><dd>${fmtDHM(o.occurred_at,{weekday:'short',day:'numeric',month:'short',year:'numeric'})}</dd></div></dl>`,
+  head=o=>{const [p]=mailPeople(o.from),key=p?.addr.toLowerCase();return html`${personPic({name:who(o.from),profile:{photo:(o.people?.[key]||s.nodes?.[key])?.pic}},true)}<span class="mg-id"><span class="mg-line"><b translate="no">${p?convMail(o,p,who(o.from),s.nodes,'reply-person'):o.from==='You'?t('You'):who(o.from)}</b><span class="mg-mail" translate="no">${p&&mailName(p)?p.addr:''}</span><time class="mg-ago">${ago(o.occurred_at)}</time></span><span class="reply-gist" data-gist></span>${to(o)?html`<button type="button" class="mg-to" data-mg-to aria-expanded="false" translate="no">${t('to {}',to(o))}</button>`:''}</span><time class="mg-when">${fmtDHM(o.occurred_at,{weekday:'short',day:'numeric',month:'short'})}<span> (${ago(o.occurred_at)})</span></time>${o.event_id===s.event||o.reply?[ico('',o.event_id,t('Reply')),ico('',o.event_id,t('More options'),1)]:''}`},
+  meta=o=>html`<dl class="mg-meta" hidden>${[['From',o.from],['To',o.to],['Cc',o.cc]].filter(x=>x[1]).map(([k,v])=>{const p=mailPeople(v);return html`<div><dt>${t(k)}</dt><dd translate="no">${p.length?convMailList(o,p,mailFull,s.nodes):v}</dd></div>`})}<div><dt>${t('Date')}</dt><dd>${fmtDHM(o.occurred_at,{weekday:'short',day:'numeric',month:'short',year:'numeric'})}</dd></div></dl>`,
   url=(o,a)=>`api/attachment?id=&event=${encodeURIComponent(o.event_id)}&part=${encodeURIComponent(a.part)}`,
   files=o=>o.attachments?.length?html`<div class="mg-files">${o.attachments.map(a=>html`<div class="mg-file"><a href="${url(o,a)}" target="_blank" rel="noreferrer">${/^image\//.test(a.mime||'')?html`<img src="${url(o,a)}" alt="" loading="lazy">`:html`<span class="mg-doc">${CLIP}</span>`}<span class="mg-fname"><span translate="no">${a.name}</span><small>${fileSize(a.size)}</small></span></a><a class="mg-ico" href="${url(o,a)}" download="${a.name}" aria-label="${t('Download')}" title="${t('Download')}">${mgIco('d')}</a></div>`)}</div>`:'',
   said=o=>html`${meta(o)}<div class="email-body" data-ev="${o.event_id}"></div>${files(o)}`,
@@ -71,8 +70,12 @@ function gmThread(d,s,box,undo,on){const rich=$('#send-rich-body'),list=make('di
   else if(v.mgMore){e.preventDefault();mgMenu(b,[['1',t('Reply all')],['fwd',t('Forward')]],m=>reply(+v.mgMore,m),1)}
   else if(v.mgDraft!=null)compose()
   else if(v.reply!=null)compose(v.reply);else if(v.fwd!=null)compose('fwd')});
+ d.convMailState=was=>[...list.querySelectorAll('.mg-msg')].map((e,i)=>{
+  const b=e.querySelector('.mg-to');if(!was)return [e.open,b?.ariaExpanded==='true'];
+  if(e.tagName==='DETAILS')e.open=!!was[i]?.[0];if(was[i]?.[1])b?.click()
+ });undo.push(()=>delete d.convMailState);
  // the conversation's older pages, and words kept for it (its Draft card), as they come in
  const seen=new MutationObserver(()=>draw()),kept=new MutationObserver(()=>{if(c.reading())draw(fit?0:1)});
  seen.observe(box,{childList:true});kept.observe(rich,{childList:true,subtree:true,characterData:true});
  d.addEventListener('close',()=>{seen.disconnect();kept.disconnect();for(const f of undo)f();d.classList.remove('mail-read')},{once:true});
- if(gmWant?.id===s.event){const m=gmWant.m;gmWant=null;compose(m)}}
+ convRestore(d,s.event,()=>fit=0);if(gmWant?.id===s.event){const m=gmWant.m;gmWant=null;compose(m)}}

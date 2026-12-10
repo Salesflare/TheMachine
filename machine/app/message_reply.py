@@ -133,7 +133,23 @@ def readable(config, files):
 
 class MessageReplyApp:
     ACTIONS = {'message_reply': 'message_reply_action', 'message_reply_send': 'message_reply_send_action', 'message_info': 'message_info_action',
-               'message_reply_status': 'message_reply_status_action'}
+               'message_person': 'message_person_action', 'message_reply_status': 'message_reply_status_action'}
+
+    def message_person_action(self, name, args, owner_dashboard=False):
+        """Find an existing one-to-one Inbox conversation for a person in a message."""
+        if not owner_dashboard:
+            raise OwnerError(i18n.t('Only the owner replies, from the dashboard'))
+        from machine.sources import browser_history
+        key = str(args.get('key') or '')[:320]
+        if not key or not inbox.on(self.config):
+            return {}
+        readable = set(browser_history.readable(self.config['accounts']))
+        own = self.owner_emails()
+        with self.store.connect() as db:
+            row = db.execute('SELECT kind,account_id FROM events WHERE id=? AND deleted=0', (int(args['event']),)).fetchone()
+            if not row or row['account_id'] not in readable:
+                return {}
+            return inbox.direct_person(db, row, key, own)
 
     def message_reply_status_action(self, name, args, owner_dashboard=False):
         """Where a reply the window sent is ({'state': 'sending' | 'sent' | 'not_sent', 'at', 'error'}): its bubble's

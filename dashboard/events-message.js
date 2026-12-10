@@ -27,17 +27,6 @@ const openVia=o=>'via-'+(o.source==='gmail.message'&&outlookURL(o.url)?'outlook'
 const openLink=o=>!o.url||!safeURL(o.url)?'':html`<p class="email-open"><a class="read-original ${openVia(o)}" href="${o.url}" target="_blank" rel="noreferrer">${o.kind==='calendar'?t(calOpenLabel(o.url,o.account_id)):o.app?t('Open in {} ↗',o.app):o.kind==='email'?t('Open in {} ↗',outlookURL(o.url)?'Outlook':'Gmail'):t('Open original')}</a></p>`;
 const attachmentsHTML=(o,id)=>(o.attachments||[]).length?html`<div class="attachments">${o.attachments.map(a=>html`<a class="attachment" href="api/attachment?id=${id}&event=${encodeURIComponent(o.event_id)}&part=${encodeURIComponent(a.part)}" target="_blank" rel="noreferrer">${CLIP}${a.name}<small>${fileSize(a.size)}</small></a>`)}</div>`:'';
 const srcIcon=o=>o.source?html`<span class="icon">${markIco(sourceMark(o.source,o.account_id,o.app))}</span>`:'';
-// An email: the sender by name with the address quiet, "to Dana, Mira", the date, and the subject only when the
-// dialog's title isn't it already. A name that already says the address ("Sam via sales@…") has none after it.
-// Details only with rows the header lacks: To/Cc when a name hides an address, Bcc, Reply-To, Sent via (details_only).
-function mailHead(o,shown){const [f]=mailPeople(o.from),name=f?.name||sender(o.from),addr=f&&f.name&&!sameText(f.name,f.addr)&&!f.name.toLowerCase().includes(f.addr.toLowerCase())?f.addr:'';
- const to=mailPeople(o.to),cc=mailPeople(o.cc),list=ps=>ps.map(mailFirst).join(', ');
- const line=[to.length?t('to {}',list(to)):'',cc.length?t('cc {}',list(cc)):''].filter(Boolean).join(' · ');
- const adds=ps=>ps.some(p=>mailFull(p)!==mailFirst(p)),full=ps=>ps.map(mailFull).join(', ');
- const rows=[[t('To'),adds(to)&&full(to)],[t('Cc'),adds(cc)&&full(cc)],[t('Bcc'),full(mailPeople(o.bcc))],[t('Reply to'),full(mailPeople(o.reply_to))],[t('Sent via'),o.sent_via||'']]
-  .filter(([,v])=>v).map(([k,v])=>html`<div><span>${k}</span> ${v}</div>`);
- const meta=[...rows,o.details?html`<pre class="email-tech">${o.details}</pre>`:''].filter(Boolean);
- return html`<div class="email-meta"><div class="email-from"><span class="email-who"><strong translate="no">${name||kindLabel(o.kind)}</strong>${addr?html` <span class="email-addr" translate="no">${addr}</span>`:''}</span>${msgWhen(o)}</div>${line?html`<div class="email-to" translate="no">${line}</div>`:''}${o.title&&!sameText(o.title,shown)?html`<div class="email-subject" translate="no">${o.title}</div>`:''}${meta.length?html`<details class="email-headers"><summary>${t('Details')}</summary>${meta}</details>`:''}</div>`}
 // A notification: its app with its icon and the time, then its title (when the dialog's title isn't it) and text, once each
 function noteHead(o,shown){const app=o.app_name||o.app||kindLabel(o.kind);
  return html`<div class="email-meta"><div class="email-from"><span class="msg-app">${srcIcon(o)}${sameText(app,shown)?'':html`<strong translate="no">${app}</strong>`}</span>${msgWhen(o)}</div>${o.title&&!sameText(o.title,shown)?html`<div class="msg-note-title" translate="no">${o.title}</div>`:''}</div>`}
@@ -123,9 +112,18 @@ const linkCard=u=>{const name=linkName(u);return html`<a class="convo-link" href
 // A reaction whose message isn't shown: one short line, never the whole message again
 const rxLine=o=>{const r=o.react,w=sender(o.from);return html`<p class="convo-day"><span translate="no">${r.said?t('{} reacted {} to: {}',w,r.emoji,r.said):t('{} reacted {}',w,r.emoji)}</span></p>`};
 // A reaction is a badge on its message, or one short line (reactsIn, events-reactions.js)
+function convSaid(o,text){
+ const body=chatMarkdown(text);if(!o.mentions)return body;
+ const el=make('template');setHTML(el,body);
+ const walk=document.createTreeWalker(el.content,NodeFilter.SHOW_TEXT),nodes=[];
+ for(let n;(n=walk.nextNode());)if(n.data.includes('\ue000'))nodes.push(n);
+ for(const n of nodes){const plain=n.parentElement?.closest('a,code'),parts=n.data.split(/\ue000(\d+)\ue001/);
+  n.replaceWith(htmlNodes(html`${parts.map((x,i)=>{const p=i%2&&o.mentions[x];return p?plain?p.label:convPerson(p.label,p):x})}`))}
+ return nodeHTML(...el.content.childNodes)
+}
 function chatThreadHTML(items,{main=[],mark='',quiet,plain,names=true,head=true,src,earlier,titled}={}){
 const isMain=o=>main.includes(o.event_id);
-const msgs=reactsIn(items.flatMap(o=>o.turns?.length?o.turns.map(x=>({...x,kind:o.kind})):[o]).filter(o=>String(o.body||'').trim()||o.photo||o.media).sort((a,b)=>Date.parse(a.occurred_at)-Date.parse(b.occurred_at)));
+const msgs=reactsIn(items.flatMap(o=>o.turns?.length?o.turns.map(x=>({...x,kind:o.kind,person:x.role?{...x.person,event:o.event_id}:x.person})):[o]).filter(o=>String(o.body||'').trim()||o.photo||o.media).sort((a,b)=>Date.parse(a.occurred_at)-Date.parse(b.occurred_at)));
 const first=items.findLast(isMain)||items[0]||{},im=THREAD_IM.has(first.kind);
 // a messenger's 1:1 (one other person, who the chat is named after) names nobody over the bubbles: the line on top does
 const others=new Set(msgs.filter(o=>o.from!=='You'&&!o.role).map(o=>sender(o.from)).filter(Boolean)),firstWord=s=>String(s||'').trim().split(/\s+/)[0].toLowerCase();
@@ -137,10 +135,10 @@ for(const o of msgs){const at=Date.parse(o.occurred_at),day=convoDay(at),you=o.f
  if(o.thread&&plain&&!inThread){days.at(-1).turns.push({thread:true});prev=null}
  inThread||=!!o.thread;plain||=!inThread;
  if(o.react){days.at(-1).turns.push({line:rxLine(o)});prev=null;continue}
- const said=chatLinks(o.media_only||o.call&&self.callChip?'':String(o.body||'').replace(/\r\n/g,'\n').trim()),only=!said.text&&!o.photo;
+ const said=chatLinks(o.media_only||o.call&&self.callChip?'':String(o.mention_body||o.body||'').replace(/\r\n/g,'\n').trim()),only=!said.text&&!o.photo;
  const who=!you&&names?sender(o.from):'',turns=days.at(-1).turns,time=html`<time datetime="${o.occurred_at}">${fmtHM(at)}</time>`;
- const say=html`${o.note?html`<span class="convo-tag">${t('Note')}</span>`:''}${o.call&&self.callChip?callChip(o.call):o.media?mediaChip(o.media):''}${said.text?chatMarkdown(said.text):''}${said.links.map(linkCard)}${o.photo?photoThumbs([o.photo]):''}`;
- if(!prev||prev.from!==o.from||prev.role!==o.role)turns.push({me,says:[],meta:im&&(me||!who||duo)?'':html`<p class="convo-meta">${who&&!me?personPic({name:who,profile:{photo:o.pic}},0,' convo-av'):''}${who?html`<b translate="no">${who}</b>${o.role==='bot'?html` <span class="msg-bot">${t('Bot')}</span>`:''}${im||o.untimed?'':' · '}`:''}${im||o.untimed?'':time}</p>`});
+ const say=html`${o.note?html`<span class="convo-tag">${t('Note')}</span>`:''}${o.call&&self.callChip?callChip(o.call):o.media?mediaChip(o.media):''}${said.text?convSaid(o,said.text):''}${said.links.map(linkCard)}${o.photo?photoThumbs([o.photo]):''}`;
+ if(!prev||prev.from!==o.from||prev.role!==o.role||prev.person?.key!==o.person?.key)turns.push({me,says:[],meta:im&&(me||!who||duo)?'':html`<p class="convo-meta">${who?html`${convSender(o,who,me)}${im||o.untimed?'':' · '}`:''}${im||o.untimed?'':time}</p>`});
  else if(!im&&!o.untimed&&at-Date.parse(prev.occurred_at)>=THREAD_PAUSE)turns.at(-1).says.push(html`<p class="convo-at">${time}</p>`);
  if(marked&&!quiet&&!named++)turns.at(-1).says.push(html`<p class="convo-this" aria-hidden="true">${mark||t('This to-do')}</p>`);
  const kind=only&&(o.media||o.call)&&!said.links.length?' convo-say-media':only&&said.links.length?' convo-say-link':'';

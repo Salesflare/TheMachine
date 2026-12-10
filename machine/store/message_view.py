@@ -434,6 +434,89 @@ def event_photos(db, event_ids):
     return {k: v['pic'] for k, v in event_people(db, event_ids).items() if 'pic' in v}
 
 
+def chat_person(kind, m):
+    """Stable address of a chat sender. A WhatsApp hidden ID is a key, never a phone number."""
+    sender = str(m.get('sender_id') or '')
+    if kind == 'whatsapp.message':
+        jid = re.fullmatch(r'([0-9]{5,20})(?::[0-9]+)?@(s\.whatsapp\.net|lid)', sender)
+        if jid:
+            return {'key': jid[1] + '@' + jid[2], **({'addr': '+' + jid[1]} if jid[2] == 's.whatsapp.net' else {})}
+    if kind == 'telegram.message' and sender.isdigit():
+        return {'key': sender}
+    if kind == 'slack.message' and re.fullmatch(r'[UW][A-Z0-9]{6,20}', str(m.get('user_id') or '')):
+        return {'key': m['user_id']}
+    return {}
+
+
+def mail_people(db, items, own):
+    """The Graph target (if unique) and owner flag for the addresses that appear in each email header."""
+    fields = ('from', 'to', 'cc', 'bcc', 'reply_to')
+    collected = [{a for k in fields for _, a in addresses(o.get(k))} for o in items]
+    nodes = address_people(db, {a for got in collected for a in got})
+    for o, got in zip(items, collected):
+        people = {a: {'mine': True} if a in own else nodes[a] for a in got if a in own or a in nodes}
+        if people:
+            o['people'] = people
+
+
+def slack_mentions(db, user_ids):
+    """A native Slack mention links only to a unique Graph identity, including the member's known email."""
+    if not user_ids:
+        return {}
+    args = (json.dumps(['slack:' + i for i in sorted(user_ids)]),)
+    try:
+        rows = db.execute("WITH ids AS (SELECT value id FROM json_each(?)), aliases AS (SELECT id,id AS alias FROM ids "
+                          "UNION SELECT id,'email:'||lower(email) FROM ids JOIN identity_names ON identifier=id WHERE email<>'') "
+                          "SELECT a.id,n.id FROM aliases a JOIN graph_identifiers i ON i.identifier=a.alias "
+                          "JOIN graph_nodes n ON n.id=i.node_id AND n.kind='person'", args)
+        nodes = {}
+        for identifier, node in rows:
+            nodes.setdefault(identifier[6:], set()).add(node)
+        return {i: next(iter(found)) for i, found in nodes.items() if len(found) == 1}
+    except sqlite3.OperationalError:
+        return {}
+
+
+def mention_view(body, names, nodes):
+    """An alternate display body with numbered slots for native mentions. Source text can't supply those slots."""
+    if not nodes or '<@' not in body:
+        return {}
+    people = []
+
+    def mention(user, label):
+        if user not in nodes:
+            return label
+        people.append({'node': nodes[user], 'label': label})
+        return f'\ue000{len(people) - 1}\ue001'
+
+    clipped = body[:20000].replace('\ue000', '').replace('\ue001', '')
+    # Code examples keep the existing display text without gaining an interactive control.
+    chunks = re.split(r'(```[\s\S]*?(?:```|$)|`[^`\n]+`)', clipped)
+    shown = ''.join(graph.slack_text_named(chunk, names, mention=mention if i % 2 == 0 else None)
+                    for i, chunk in enumerate(chunks))
+    return {'mention_body': mrkdwn(shown)[:20000], 'mentions': people} if people else {}
+
+
+def intercom_people(db, items, rows, own, intercom_ids):
+    """Identify Intercom turns where their address is available from the source."""
+    for o, row in zip(items, rows):
+        if row['kind'] not in INTERCOM_KINDS or not o.get('turns'):
+            continue
+        m = json.loads(row['metadata'])
+        contact = str(m.get('contact_email') or '').lower()
+        admins = m.get('admin_emails') or {}
+        addresses = m.get('author_addresses') or {}
+        owner = own | {email for admin, email in admins.items() if admin in intercom_ids}
+        people = address_people(db, {contact, *addresses.values()} - {''})
+        for turn in o['turns']:
+            name = turn['from']
+            addr = addresses.get(name, contact if turn['role'] == 'customer' and name in {m.get('contact_name'), contact} else '')
+            if addr in owner:
+                turn['from'] = 'You'
+            elif addr:
+                turn['person'] = {'addr': addr, 'key': addr, **people.get(addr, {})}
+
+
 def address_people(db, addresses):
     """{address: _person} for the email addresses one Graph person has (graph.people_by_email): the reply window's
     people, each opening their Graph page. An address two people share opens neither; one the Graph doesn't know is left
@@ -548,20 +631,21 @@ def with_members(db, info, views, listed=()):
     {'name', 'identifier', 'node'}) and the people conversation_info found. A listed member is a writer only by their
     identifier at the source or their Graph person, never by name: two people may share one. Never the owner."""
     ids = [v['event_id'] for v in views if isinstance(v.get('event_id'), int)]
-    people, senders = event_people(db, ids), sender_ids(db, ids)
+    senders = sender_ids(db, ids)
     known = {p['id']: p for p in info.get('people') or () if p.get('id')}
     members, seen, writers = [], set(), {}
     for v in reversed(views):
-        name, found = str(v.get('from') or '').strip(), people.get(v.get('event_id'))
+        name, found = str(v.get('from') or '').strip(), v.get('person') or {}
         source = senders.get(v.get('event_id'))
         if not name or name == 'You':
             continue
-        key = found['node'] if found else source or 'name:' + name.casefold()  # by name only where the source gives no id
+        node = found.get('node')
+        key = node or source or 'name:' + name.casefold()  # by name only where the source gives no id
         if key in seen:
             continue
         seen |= {key, *([source] if source else ())}
-        person = found and (known.get(found['node']) or graph_person(db, found['node'], found.get('pic')))
-        members.append(person or {'name': name})
+        person = node and (known.get(node) or graph_person(db, node, v.get('pic')))
+        members.append({**(person or {'name': name}), **{k: found[k] for k in ('addr', 'key') if found.get(k)}})
         if source:
             writers[source] = len(members) - 1
     rest = []
@@ -571,7 +655,7 @@ def with_members(db, info, views, listed=()):
         if identifier in writers:
             at = writers[identifier]
             if person and not members[at].get('id') and person['id'] not in seen:
-                members[at] = person  # a writer the Graph had no link for: the source's list names their node
+                members[at].update(person)  # a writer the Graph had no link for: the source's list names their node
                 seen.add(person['id'])
             continue
         if (person and person['id'] in seen) or (identifier and identifier in seen):
@@ -579,6 +663,14 @@ def with_members(db, info, views, listed=()):
         person = person or ({'name': m['name']} if m.get('name') else None)
         if person:
             seen |= {x for x in (person.get('id'), identifier) if x}
+            service, _, key = identifier.partition(':')
+            handle = str(m.get('handle') or '')
+            if service == 'wa' and handle == '+' + key and key.isdigit():
+                person = {**person, 'key': key + '@s.whatsapp.net', 'addr': handle}
+            elif service in ('tg', 'slack'):
+                person = {**person, 'key': key}
+                if service == 'tg' and handle.startswith('@'):
+                    person['addr'] = handle
             rest.append(person)
     rest += [p for p in info.get('people') or () if p.get('id') not in seen]
     rest.sort(key=lambda p: str(p.get('name') or '').casefold())

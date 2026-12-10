@@ -24,7 +24,7 @@ function ibPut(d){if(d.parentNode!==$('#ib-pane')){d.ibHome??=[d.parentNode,d.ne
 function ibPark(d){if(!d.ibHome)return;d.classList.remove('ib-in');d.close();const [p,n]=d.ibHome;p.insertBefore(d,n?.parentNode===p?n:null);d.ibHome=null}
 for(const s of IB_DIALOGS){const d=$(s);
  // the keys stay with the list, not the box it focuses
- d.showModal=function(){if(ibWant?.[0]===this&&Date.now()-ibWant[1]<15e3){ibWant=null;ibPut(this);this.show();const f=ibFocus;ibFocus=null;
+ d.showModal=function(){if((ibWant?.[0]??this)===this&&Date.now()-ibWant?.[1]<15e3){ibWant=null;ibPut(this);this.show();const f=ibFocus;ibFocus=null;
   if(f)requestAnimationFrame(()=>{if(f.isConnected&&document.activeElement?.closest('#ib-pane'))f.focus({preventScroll:true})});return}
   const was=ibOn&&this.ibHome;ibPark(this);HTMLDialogElement.prototype.showModal.call(this);
   // the pane's comes back after
@@ -43,7 +43,7 @@ function ibOpen(id,step,target,reply){const row=target||ibRowAt(id),item=ibOf(ro
  // still on its way (ibWant names it): Back and the Inbox shown again both open it, and the later window came in over
  // the info opened in between, and closed it. Back to another one opens that one: the address already names it.
  const h='#conversations/'+id;if(location.hash==h){if(!step&&(ibShown()[0]&&ibId==id||ibWant?.[2]==id&&Date.now()-ibWant[1]<15e3))return}else history[step?'pushState':'replaceState'](null,'',backURL(h));
- reply??=!row||'ibReply' in row.dataset;ibWant=[$(IB_DIALOGS[+!reply]),Date.now(),id];ibW(id,item);
+ reply??=row?.hasAttribute('data-ib-reply');ibWant=[row&&$(IB_DIALOGS[+!reply]),Date.now(),id];ibW(id,item);
  // shown, or there already (inbox-wait.js). The viewer too shows a moment later (msgRoute loads first): ibWant stays
  // till it does, or it opened as a window over the page
  const go=()=>lazyRun('ibwait',()=>ibGo(id,row,reply)),open=ibShown();let n=open.length;
@@ -68,7 +68,7 @@ addEventListener('click',e=>{if(!ibOn)return;const b=e.target.closest(IB_IN.row)
  e.stopPropagation();ibFocus=b;ibOpen(+b.dataset.ibEvent,1)},true);
 addEventListener('keydown',e=>{if(!ibOn||$('#conversations').hidden||modalOpen()||e.ctrlKey||e.metaKey||e.altKey)return;
  const typing=e.target.closest?.('input,textarea,select,[contenteditable]'),items=ibItems(),at=items.findIndex(x=>x.classList.contains('ib-sel'));
- if(e.key==='Escape'){const row=(items[at]||items[0])?.querySelector(IB_IN.row);if(row&&e.target.closest?.('[role=menu],#ib-pane')?.id){e.preventDefault();e.stopPropagation();row.focus()}return}
+ if(e.key==='Escape'){const row=(items[at]||items[0])?.querySelector(IB_IN.row);if(row&&e.target.closest?.('[role=menu],[popover],#ib-pane')?.id){e.preventDefault();e.stopPropagation();row.focus()}return}
  if(typing)return;
  const step={ArrowDown:1,j:1,ArrowUp:-1,k:-1}[e.key];
  if(step){const f=items.indexOf(ibOf(e.target)),from=f<0?at:f,next=items[from<0?0:Math.min(items.length-1,Math.max(0,from+step))];if(!next)return;e.preventDefault();e.stopPropagation();

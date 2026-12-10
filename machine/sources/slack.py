@@ -797,7 +797,7 @@ def slack_named_out(db, value):
     return walk(value)
 
 
-def slack_named(db, rows):
+def slack_named(db, rows, mention=None):
     """Slack messages with their sender's name (sender_display), a DM's other person and everyone they mention by name
     (title, body), as a WhatsApp message carries its sender: for the review, its earlier-in-conversation lines,
     preparations and the dashboard. Never a member id: one no name is known for is "someone on Slack". A DM keeps its
@@ -830,5 +830,7 @@ def slack_named(db, rows):
                  'metadata': m if isinstance(r['metadata'], dict) else json.dumps(m)}
         if 'body' in r:
             named['body'] = graph.slack_text_named(r['body'], names)  # mentions by name, for the review and preparations
+            if mention:
+                named.update(mention(r, names))
         out.append(named)
     return out
