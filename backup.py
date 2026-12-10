@@ -50,9 +50,9 @@ import subprocess
 import tempfile
 import threading
 
+import chat_mirrors
 import message_seal
 import portable
-import telegram_store
 import timeutil
 
 LOG = logging.getLogger('personal-assistant')
@@ -950,7 +950,7 @@ def stage(config_path, place, now, workspace=None, openclaw_home=None, home=None
     entries = []
     for kind, path, entry in moving.plan(config_path, workspace, openclaw_home, home=home):
         if kind in ('db', 'store-db') or (kind == 'secret' and moving.is_db(path)):  # a key's database too (signal-keys/)
-            telegram_store.scrubbed_copy(path, place / 'copies' / 'db.tmp')  # group asks: a passing cache, never kept
+            chat_mirrors.scrubbed_copy(path, place / 'copies' / 'db.tmp')  # group asks: a passing cache, never kept
             (place / 'copies' / entry).parent.mkdir(mode=0o700, parents=True, exist_ok=True)
             os.replace(place / 'copies' / 'db.tmp', place / 'copies' / entry)
         elif kind == 'openclaw-db':
@@ -985,18 +985,18 @@ def before_change_copies(database, live=()):
 def snapshot_before_change(restic, database, now, live=()):
     """Each copy made before a change becomes a snapshot of its own (tagged with its kind); on the disk only the
     newest of each kind stays, the others go once their snapshot is made. A Telegram mirror's copy goes through the
-    same SQLite copy and scrub as the nightly one (telegram_store.scrubbed_copy), under its own name. Returns how many
+    same SQLite copy and scrub as the nightly one (chat_mirrors.scrubbed_copy), under its own name. Returns how many
     were taken."""
     import retention  # noqa: PLC0415
     taken, kept = 0, set()
     for path in before_change_copies(database, live):
         kind = retention._kind(path)
-        if telegram_store.is_mirror_db(path):
+        if chat_mirrors.is_mirror_db(path):
             scrubbed = folder(database) / 'before-change'
             portable.shred_tree(scrubbed)
             scrubbed.mkdir(mode=0o700, parents=True)
             try:
-                telegram_store.scrubbed_copy(path, scrubbed / path.name)
+                chat_mirrors.scrubbed_copy(path, scrubbed / path.name)
                 restic.backup([scrubbed / path.name], [BEFORE, 'of:' + kind])
             finally:
                 portable.shred_tree(scrubbed)
@@ -1302,19 +1302,10 @@ def _open_tree(tree, key):
 
 
 def _take_back(data, before, placed, place=None):
-    """A restore that failed after it began putting things in place: everything it put there goes again, so nothing
-    half applied is left. The data folder is as it was before (a clean install's), files it added elsewhere go,
-    OpenClaw databases it replaced get their copy from before back, and the backup's own folder goes when it made it."""
-    portable.shred_tree(data)
-    if before.is_dir():
-        shutil.copytree(before, data, symlinks=True)
-    for path in placed.get('created') or ():
-        portable.shred_tree(path)
-    for target, kept in placed.get('replaced') or ():
-        with contextlib.suppress(FileNotFoundError):
-            os.replace(kept, target)
-    if place:
-        portable.shred_tree(place)
+    """A restore that failed after it began putting things in place: everything it put there goes again
+    (moving.take_back, which an import that fails half way uses too)."""
+    import moving  # noqa: PLC0415
+    moving.take_back(data, before, placed, place)
 
 
 def restore(recovery_key, repository, config_path, snapshot=None, workspace=None, openclaw_home=None, binary='restic',
@@ -1395,6 +1386,7 @@ def restore(recovery_key, repository, config_path, snapshot=None, workspace=None
         export = tree / 'export'
         export.mkdir(mode=0o700, exist_ok=True)
         _open_tree(export, key)
+        mirror_keys = chat_mirrors.sealed_with(export, key)  # in memory only: the import seals them with this install's key
         from machine.export import inventory  # noqa: PLC0415
         files = {str(p.relative_to(export)): {'bytes': p.stat().st_size, 'sha256': inventory.file_digest(p)}
                  for p in sorted(export.rglob('*')) if p.is_file()}
@@ -1415,7 +1407,8 @@ def restore(recovery_key, repository, config_path, snapshot=None, workspace=None
                                                             'staged_at': now.isoformat(timespec='seconds')}))
             if data.is_dir():  # a clean install's few files (checked above), put back if it fails half way
                 shutil.copytree(data, before / 'data', symlinks=True)
-            done = moving.apply_staged(config_path, workspace=workspace, openclaw_home=openclaw_home, now=now, home=home, placed=placed)
+            done = moving.apply_staged(config_path, workspace=workspace, openclaw_home=openclaw_home, now=now, home=home, placed=placed,
+                                       mirror_keys=mirror_keys)
             stage = 'journal'
             config = json.loads(config_path.read_text())
             database = Path(config['database']).expanduser()

@@ -819,7 +819,9 @@ class Protected(unittest.TestCase):
         archive, manifest = moving.export(config, Path(self.temp.name) / 'out', workspace=Path(self.temp.name) / 'ws',
                                           openclaw_home=Path(self.temp.name) / 'oc')
         plain = Path(self.temp.name) / 'opened.tar.gz'
-        moving._openssl(['-in', str(archive), '-out', str(plain)], manifest['code'], decrypt=True)
+        proc, stream, _ = moving._decrypted(archive, manifest['code'])  # the archive as openssl decrypts it
+        plain.write_bytes(stream.read())
+        moving._done(proc, stream)
         with tarfile.open(plain, 'r:gz') as opened:
             return {m.name: opened.extractfile(m).read() for m in opened.getmembers() if m.isfile()}
 

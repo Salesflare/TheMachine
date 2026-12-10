@@ -70,7 +70,7 @@ class ExportBoundaries(unittest.TestCase):
             config=data/'config.json';config.write_text(json.dumps({'credentials':{'slack':str(key)},'accounts':[]}))
             file,manifest=moving.export(config,root/'out',workspace=space,openclaw_home=root/'claw')
             import tarfile
-            plain=root/'opened.tar.gz';moving._openssl(['-in',str(file),'-out',str(plain)],manifest['code'],decrypt=True)
+            plain=root/'opened.tar.gz';proc,stream,_=moving._decrypted(file,manifest['code']);plain.write_bytes(stream.read());moving._done(proc,stream)
             with tarfile.open(plain,'r:gz') as archive:
                 self.assertNotIn('private-value',''.join(archive.extractfile(m).read().decode(errors='replace') for m in archive.getmembers() if m.isfile()))
             secrets=[i for i in moving.plan(config,space,root/'claw') if i[0]=='secret']
