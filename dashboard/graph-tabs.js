@@ -27,6 +27,11 @@ document.addEventListener('submit',async e=>{const f=e.target.closest('.promise-
 function graphOpen(id){const listed=!graphNode&&!$('#people').hidden;if(listed)graphScroll=scrollY;if(location.hash!==graphHash(id))history.pushState(listed?{graphFrom:graphShown,graphAt:1}:null,'',graphHash(id));people(id)}
 function graphBack(pane){if(pane){graphPane=pane;localStorage.setItem('graph-pane',pane)}if(/^#graph\//.test(location.hash))history.pushState(null,'',location.pathname+location.search+'#graph='+(graphPane||'people'));people('')}
 document.addEventListener('click',e=>{if(e.target.closest('[data-graph-retry]'))people(graphNode)});
+// A page opened from another tab (graphRoute's tabFrom): the head's ‹ Inbox (To-dos, Calendar) goes back there as Back
+// does, to the place left (the Inbox's list where it was, the conversation open). A phone keeps its ‹ People.
+function graphBackLink(){const b=graphDrawn&&!matchMedia('(max-width:560px)').matches&&history.state?.tabFrom;
+ return b?html`<a class="page-back" href="#${b}" data-tab-back>${t(b==='inbox'?'To-dos':PAGE_TITLES[b])}</a>`:''}
+document.addEventListener('click',e=>{if(e.target.closest('[data-tab-back]')&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey){e.preventDefault();history.back()}});
 document.addEventListener('click',e=>{const item=e.target.closest('.person-menu [role=menuitem]');if(item)item.closest('details').open=false});
 function showGraphPane(id,redraw){if(id!==graphShown)pairsSettle();  /* another list: answered pairs go */graphPane=id;localStorage.setItem('graph-pane',id);graphShown=id;graphHashSync(!redraw);graphSubSync();const view=$('#people-view');if(!view.querySelector(`[data-graph-panel="${CSS.escape(id)}"]`)){if(!graphNode&&!$('#people-query').value.trim())return;$('#people-query').value='';people('');return}
  for(const b of view.querySelectorAll('[data-graph-pane]'))b.setAttribute('aria-selected',b.dataset.graphPane===id);for(const p of view.querySelectorAll('[data-graph-panel]'))p.hidden=p.dataset.graphPanel!==id;tabsShow(view.querySelector('.sub-tabs'));tabsShow(view.querySelector(`[data-graph-panel="${CSS.escape(id)}"] .sub-tabs`))}

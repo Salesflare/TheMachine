@@ -73,9 +73,11 @@ function recordFactShow(node,edit){if(chatId){history.pushState(null,'',location
 // A link out of a record's page (a to-do in its Open between you: #card=, #chat=) opens To-dos itself: the Graph stays on
 // that page, so Back finds it there, and nothing redrawn in the Graph meanwhile moves the view the link opened.
 // A link from another tab is remembered (graphTabFrom), so Back to an address without a tab of its own goes to that tab.
+// Its history step says which (tabFrom): the page's head then leads back there (graphHead). A page the address opened
+// as the app loaded (load) came from nowhere.
 let graphTabFrom='';
-function graphRoute(){const pm=/^#promise\/(\d+)$/.exec(location.hash),m=/^#graph\/(.+)$/.exec(location.hash);let id=pm?'promise:'+pm[1]:'';try{id=id||(m?decodeURIComponent(m[1]):'')}catch{}
- if(id){if($('#people').hidden){const from=$('main>section:not([hidden])')?.id;graphNode=id;graphLoading(id);document.querySelector('nav [data-tab="people"]')?.click();graphTabFrom=from}else if(graphNode!==id)lazyRun('graph',()=>people(id));return}
+function graphRoute(load){const pm=/^#promise\/(\d+)$/.exec(location.hash),m=/^#graph\/(.+)$/.exec(location.hash);let id=pm?'promise:'+pm[1]:'';try{id=id||(m?decodeURIComponent(m[1]):'')}catch{}
+ if(id){if($('#people').hidden){const from=$('main>section:not([hidden])')?.id;if(load!==1)history.replaceState({...history.state,tabFrom:from},'');graphNode=id;graphLoading(id);document.querySelector('nav [data-tab="people"]')?.click();graphTabFrom=from}else if(graphNode!==id)lazyRun('graph',()=>people(id));return}
  if(!$('#people').hidden&&graphNode&&!location.hash&&graphTabFrom){showTab(graphTabFrom);lazyRun('graph',()=>people(''));return}
  if(!$('#people').hidden&&graphNode&&!/^#(card|chat)=/.test(location.hash))lazyRun('graph',()=>people(''))}
 // A record's page from the first frame: its trail, and Loading… past a moment, never the list or page shown before it
@@ -88,7 +90,7 @@ function graphLoading(id){const v=$('#people-view'),pane=/^promise:/.test(id)?''
 // like #graph=people is opened here too, not only at the next refresh.
 // A hash link fires popstate and then hashchange, which opens it; so wait a tick and open it only when none came.
 let hashSeen=0;addEventListener('hashchange',()=>{hashSeen++},true);
-addEventListener('popstate',()=>{if(drawerStep)return;graphRoute();const seen=hashSeen;setTimeout(()=>{if(hashSeen===seen)openTabLink()})});addEventListener('hashchange',graphRoute);setTimeout(graphRoute);
+addEventListener('popstate',()=>{if(drawerStep)return;graphRoute();const seen=hashSeen;setTimeout(()=>{if(hashSeen===seen)openTabLink()})});addEventListener('hashchange',graphRoute);setTimeout(graphRoute,0,1);
 document.addEventListener('click',e=>{for(const m of document.querySelectorAll('.fact-menu[open]'))if(!m.contains(e.target))m.open=false});
 $('nav').addEventListener('click',e=>{const t=e.target.closest('button');graphTabFrom='';if(t?.dataset.tab&&t.dataset.tab!=='people'&&/^#graph[/=]/.test(location.hash))history.replaceState(null,'',location.pathname+location.search);graphSubSync()});
 // The status poll (refresh(true)) redraws the Graph tab at most once a minute (GRAPH_POLL_MS): each redraw reads the whole
