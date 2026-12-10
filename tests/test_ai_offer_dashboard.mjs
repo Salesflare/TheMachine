@@ -66,7 +66,7 @@ try{
   // Not offered, used up, on Included AI already, or self-hosted: Needs you as before
   const before=['Pick your AI to get your first to-dos.Pick your AI'];
   r=await show({ai:null});assert.deepEqual(r.lines,before);assert.ok(!r.button);
-  r=await show({ai:view({used:10,lapsed:'Claude'})});assert.deepEqual(r.lines,before);
+  r=await show({ai:view({used:9.96,used_up:true,lapsed:'Claude'})});assert.deepEqual(r.lines,before);
   r=await show({ai:view({source:'included',want:'included'})});assert.deepEqual(r.lines,before);
   r=await show({ai:view({lapsed:'ChatGPT'}),hosted:false,signedOut:true});assert.ok(!r.button&&!r.link);
   await context.close()}

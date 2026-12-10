@@ -189,7 +189,8 @@ class Stored(unittest.TestCase):
         key.write_text('app-token\n')
         app.config.update({'google_broker': {'url': 'https://app.example.test/api/google/token'}, 'credentials': {'google-broker': str(key)}})
         asked, answers = [], [b'{"used": 1, "drafts_used": 0, "cap": 10, "resets_at": 0}', OSError('down'),
-                              b'{"used": 2, "drafts_used": 0, "cap": 10, "resets_at": "soon"}']
+                              b'{"used": 2, "drafts_used": 0, "cap": 10, "resets_at": "soon"}',
+                              b'{"used": 9.96, "drafts_used": 0, "cap": 10, "resets_at": 9999999999, "used_up": true}']
 
         class Opener:
             def open(self, request, timeout):
@@ -205,7 +206,12 @@ class Stored(unittest.TestCase):
             self.assertEqual(app.included_budget()['used'], 1)  # unreachable: the last answer
             app.included_budget_seen = (time.monotonic() - app_hold.BUDGET_SECONDS, app.included_budget_seen[1])
             self.assertEqual(app.included_budget()['used'], 1)  # an answer that isn't numbers: the last answer
-        self.assertEqual(asked, [('https://app.example.test/api/included-ai/budget', 'Bearer app-token')] * 3)
+            # a refusal for the cap asks again right away; the account's word that the month is used up is kept, and
+            # no drafts ahead go on it, whatever the cents left
+            kept = app.included_budget(fresh=True)
+            self.assertEqual((kept['used'], kept['used_up']), (9.96, True))
+            self.assertEqual(ahead_budget.included_room(kept, 0, 0, 9.0, time.time()), 0)
+        self.assertEqual(asked, [('https://app.example.test/api/included-ai/budget', 'Bearer app-token')] * 4)
 
     def test_own_keys_are_unaffected(self):
         app = self.app(False, {'used': 10.0, 'drafts_used': 0, 'cap': 10.0, 'resets_at': time.time() + 86400})

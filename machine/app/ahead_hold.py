@@ -54,12 +54,14 @@ class AheadHoldApp:
                                                   ahead_budget.idle_days(db, current), current.timestamp())
         return room
 
-    def included_budget(self):
+    def included_budget(self, fresh=False):
         """This Machine's Included AI month from its control plane (GET /api/included-ai/budget, with its broker
-        credential, as Todoist's refresh), asked at most every BUDGET_SECONDS from ahead_hold_step: its amounts and
-        reset as numbers, and when it was asked ('at'). The last answer while it can't be reached; None before any."""
+        credential, as Todoist's refresh), asked at most every BUDGET_SECONDS from ahead_hold_step, or now when `fresh`
+        (a refusal for its cap: model_pacing.note_usage_limit): its amounts and reset as numbers, whether the account
+        counts the month as used up ('used_up', once it says), and when it was asked ('at'). The last answer while it
+        can't be reached; None before any."""
         at, kept = getattr(self, 'included_budget_seen', (None, None))
-        if at is not None and time.monotonic() - at < BUDGET_SECONDS:
+        if at is not None and time.monotonic() - at < BUDGET_SECONDS and not fresh:
             return kept
         try:
             parts = urllib.parse.urlsplit(str((self.config.get('google_broker') or {}).get('url') or ''))
@@ -69,7 +71,8 @@ class AheadHoldApp:
                                              headers={'Authorization': 'Bearer ' + sources.credential(self.config, 'google-broker')})
             with urllib.request.build_opener(NoRedirect()).open(request, timeout=10) as answer:
                 found = json.loads(answer.read(10_000))
-            kept = {k: float(found[k]) for k in ('used', 'drafts_used', 'cap', 'resets_at')} | {'at': now()}
+            kept = {k: float(found[k]) for k in ('used', 'drafts_used', 'cap', 'resets_at')} | {'at': now()} \
+                | ({'used_up': found['used_up']} if isinstance(found.get('used_up'), bool) else {})
         except (OSError, ValueError, KeyError, TypeError) as error:
             LOG.info('included budget unavailable error=%s', type(error).__name__)
         self.included_budget_seen = (time.monotonic(), kept)

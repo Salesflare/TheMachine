@@ -24,6 +24,15 @@ LOG = logging.getLogger('personal-assistant')
 USAGE_FRESH = 30  # seconds: a usage reading this young still counts before the first look's next batch (fresh_usage)
 
 
+def month_used_up(budget, now_s):
+    """Included AI's month (included_budget's answer) is used up until its reset, as its account says (`used_up`: what
+    is left can't cover one main-model call, so its proxy refuses reviews a few cents short of the cap; a large drafts
+    call refused on its own leaves it open). An account that doesn't say: the cost at the cap."""
+    if not budget or budget['resets_at'] <= now_s:
+        return False
+    return budget['used_up'] if isinstance(budget.get('used_up'), bool) else budget['used'] >= budget['cap'] > 0
+
+
 class ModelPacingApp:
     ACTIONS = {}  # its actions are still App.action's own branches
 
@@ -45,9 +54,10 @@ class ModelPacingApp:
         model = openclaw_model(self.config)
         until = model_budget.limit_until(receipt.get('retry_at'), model_budget.for_model(getattr(self, 'model_usage', None), model))
         # Included AI's month used up: it waits for the month's reset its account names (included_budget). Its proxy's
-        # message names a reset weeks out, past what limit_until believes, so the wait rolled on 30 minutes at a time
-        budget = models_included(self.config) and hasattr(self, 'included_budget') and self.included_budget()
-        month = bool(budget and budget['used'] >= budget['cap'] > 0 and budget['resets_at'] > time.time())
+        # message names a reset weeks out, past what limit_until believes, so the wait rolled on 30 minutes at a time.
+        # The account's word on it (month_used_up), read again now: the cost behind this refusal is in it
+        budget = models_included(self.config) and hasattr(self, 'included_budget') and self.included_budget(fresh=True)
+        month = month_used_up(budget, time.time())
         if month:
             until = int(budget['resets_at'])
         known = getattr(self, 'usage_limit', None)
@@ -169,7 +179,7 @@ class ModelPacingApp:
         now_s, usage = time.time(), None if covered else model_budget.for_model(getattr(self, 'model_usage', None), model)
         limit = None if covered else getattr(self, 'usage_limit', None)
         kept = getattr(self, 'included_budget_seen', (None, None))[1]  # as ahead_hold_step last read it, no request here
-        if limit and limit.get('month') and kept and kept['used'] < kept['cap']:  # the account gave room again (a raised cap)
+        if limit and limit.get('month') and kept and not month_used_up(kept, now_s):  # the account gave room again (a raised cap)
             self.usage_limit = limit = None
         if limit and limit['until'] > now_s and limit.get('provider') in (None, model_budget.provider_of(model)):
             return {'window': 'limit', 'until': limit['until'], 'limited': True}

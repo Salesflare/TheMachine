@@ -7,7 +7,7 @@
 var aiOffered={v:null,at:0};
 async function aiOffer(){const o=aiOffered;if(Date.now()-o.at>6e4){o.at=Date.now();o.p=(async()=>{try{const r=await fetch('/_machine/ai',{credentials:'same-origin',redirect:'manual'});o.v=r.ok?await r.json():null}catch{o.v=null}})()}
  await o.p;const a=o.v,[l,...more]=document.querySelectorAll('#needs-you a[href$="#model"]');
- if(!l||l.nextSibling||!a?.offered||a.source==='included'||a.cap&&a.used>=a.cap)return;more.forEach(x=>x.parentNode.remove());
+ if(!l||l.nextSibling||!a?.offered||a.source==='included'||a.used_up)return;more.forEach(x=>x.parentNode.remove());
  if(a.want==='included'){l.previousSibling.textContent=t('Setting up Included AI…');return l.remove()}
  if(a.lapsed){l.previousSibling.textContent=t('Your {} sign-in didn’t finish.',a.lapsed);l.textContent=t('Sign in again')}
  l.after(make('button',{type:'button',class:'head-link','data-ai-offer':''},t('Use Included AI')))}

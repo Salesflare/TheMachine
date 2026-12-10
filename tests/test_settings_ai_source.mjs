@@ -79,14 +79,16 @@ try{
   // And back to Included, any time
   calls.length=0;await box.locator('label',{hasText:'Included'}).click();await box.locator('input[value="included"]:checked').waitFor();
   assert.deepEqual(calls,['included']);
-  // The month used up: the bar full and the way to one's own model
-  ai=view({used:10.003});await open('hosted');await box.locator('.usage.full').waitFor();
+  // The month used up, as the account says (a refusal for its cap a few cents short of it): the bar full and the way
+  // to one's own model
+  ai=view({used:9.96,used_up:true});await open('hosted');await box.locator('.usage.full').waitFor();
+  assert.ok((await box.innerText()).includes('This month: 100% used'));
   assert.ok((await box.innerText()).includes('Included AI is used up for this month. Connect your own model to keep going.'));
   assert.equal(await box.locator('form button.primary').innerText(),'Connect your own model');
   assert.ok(await fits(page),tag);await shot(page,`model-included-used-up-${tag}`);
   // Your own picked, but the switch didn't finish, so Included AI still runs: its month and a used-up month still show
   // with why it didn't finish (the account's `why`) and Try again, which asks for their own once more
-  ai=view({want:'own',own:true,used:10.003,error:'did not answer',why:'rate_limit'});await open('hosted');await box.locator('.usage.full').waitFor();
+  ai=view({want:'own',own:true,used:10.003,used_up:true,error:'did not answer',why:'rate_limit'});await open('hosted');await box.locator('.usage.full').waitFor();
   assert.equal(await box.locator('.limit-note').innerText(),'Included AI is used up for this month.');  // Try again is the one way on
   assert.equal(await box.locator('form button.primary').count(),0);
   assert.equal(await box.locator('.upkeep-error').innerText(),'The switch didn’t finish. Your AI is at its usage limit. Try again');
@@ -94,7 +96,7 @@ try{
   if(width<600)assert.ok(await box.evaluate(b=>b.querySelector('.seg').getBoundingClientRect().top>=b.querySelector('.grow').getBoundingClientRect().bottom-1),tag);
   assert.ok(await fits(page),tag);await shot(page,`model-own-unfinished-used-up-${tag}`);
   for(const [why,said] of [['timeout','Your AI didn’t answer in time.'],['auth','Your sign-in didn’t work. Change sign-in, then try again.'],['not_listed',''],[undefined,'']]){
-   ai=view({want:'own',own:true,used:10.003,error:'x',why});await open('hosted');await box.locator('[data-ai-retry]').waitFor();
+   ai=view({want:'own',own:true,used:10.003,used_up:true,error:'x',why});await open('hosted');await box.locator('[data-ai-retry]').waitFor();
    assert.equal(await box.locator('.upkeep-error').innerText(),['The switch didn’t finish.',said,'Try again'].filter(Boolean).join(' '),String(why));
    assert.ok(await fits(page),tag)}
   calls.length=0;await box.locator('[data-ai-retry]').click();await box.getByText('Switching to your own AI…').waitFor();
