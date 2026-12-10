@@ -10,9 +10,8 @@ function crKind(s){if(!s||!state.suggestions.includes(s)||closed(s)||s.status===
  const a=s.status==='prepared'&&crDraft(s);if(!a)return 'look';
  return SENDS.includes(a.kind)&&!self.keptMark?.(s,a)&&!a.to_options?.length&&(a.from_options||[]).length<2&&!movedLine(a)&&!(a.to||[]).some(x=>a.bounced?.[String(x).toLowerCase()])?'send':'dialog'}
 const crList=(v,key)=>(v[key]||[]).filter(s=>plainTodo(s)&&crKind(s));
-const crPace=()=>+state?.clear_pace||30;
 let crFuv=null;
-function clearHead(key,v){if(key!=='foryou')return '';crFuv=v;const n=crList(v,key).length,min=Math.max(1,Math.ceil(n*crPace()/60));if(!n)return '';
+function clearHead(key,v){if(key!=='foryou')return '';crFuv=v;const n=crList(v,key).length,min=Math.max(1,Math.ceil(n*(+state?.clear_pace||30)/60));if(!n)return '';
  return html`<span class="clear-time">${t('about {} min',min)}</span>${n>1?html`<button type="button" class="clear-go" data-clear-run="${key}">${t('Go through')}</button>`:''}`}
 // Go through's dialog loads when first needed (todos-clear-run.js, dashboard_parts.LAZY 'clearrun').
 document.addEventListener('click',e=>{const b=e.target.closest?.('[data-clear-run]');if(b){e.stopPropagation();const key=b.dataset.clearRun;lazyRun('clearrun',()=>openClearRun(key))}},true);
