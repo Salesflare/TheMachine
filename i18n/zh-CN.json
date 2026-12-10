@@ -7818,6 +7818,8 @@
  "WhatsApp can’t be read right now, so I can’t find the chat. Put the message in the body and say in one line that they can send it on WhatsApp themselves.": "现在无法读取WhatsApp，所以我找不到聊天。请把消息放在正文中，并用一句话说明对方可以自行通过WhatsApp发送。",
  "WhatsApp changes the code every few seconds. This follows it.": "WhatsApp每隔几秒就会更换二维码，这里会自动跟上。",
  "WhatsApp from {} ·": "来自{}的WhatsApp ·",
+ "WhatsApp group pictures in the Inbox": "收件箱中的WhatsApp群组头像",
+ "WhatsApp groups show their own picture in the Inbox and in the conversation when it is available.": "如果有头像，WhatsApp群组会在收件箱和对话中显示自己的头像。",
  "WhatsApp is not installed on this Machine": "这台Machine上未安装WhatsApp",
  "WhatsApp is not linked": "WhatsApp尚未关联",
  "WhatsApp is not linked yet": "WhatsApp尚未关联",

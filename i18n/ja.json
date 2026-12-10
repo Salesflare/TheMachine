@@ -7818,6 +7818,8 @@
  "WhatsApp can’t be read right now, so I can’t find the chat. Put the message in the body and say in one line that they can send it on WhatsApp themselves.": "現在WhatsAppを読み取れないため、チャットが見つかりません。本文にメッセージを入れ、WhatsAppで自分で送信できることを一文で伝えてください。",
  "WhatsApp changes the code every few seconds. This follows it.": "WhatsAppでは数秒ごとにコードが変わります。このコードは自動で追従します。",
  "WhatsApp from {} ·": "{}からのWhatsApp ·",
+ "WhatsApp group pictures in the Inbox": "受信トレイのWhatsAppグループ画像",
+ "WhatsApp groups show their own picture in the Inbox and in the conversation when it is available.": "画像が利用可能な場合、受信トレイと会話にWhatsAppグループごとの画像が表示されます。",
  "WhatsApp is not installed on this Machine": "このMachineにはWhatsAppがインストールされていません",
  "WhatsApp is not linked": "WhatsAppはリンクされていません",
  "WhatsApp is not linked yet": "WhatsAppはまだリンクされていません",

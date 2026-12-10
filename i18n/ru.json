@@ -8094,6 +8094,8 @@
  "WhatsApp can’t be read right now, so I can’t find the chat. Put the message in the body and say in one line that they can send it on WhatsApp themselves.": "Сейчас не удаётся прочитать WhatsApp, поэтому я не могу найти чат. Вставьте сообщение в текст и одной строкой укажите, что его можно отправить в WhatsApp самостоятельно.",
  "WhatsApp changes the code every few seconds. This follows it.": "WhatsApp меняет код каждые несколько секунд. Здесь код обновляется вслед за изменениями.",
  "WhatsApp from {} ·": "WhatsApp от {} ·",
+ "WhatsApp group pictures in the Inbox": "Фото групп WhatsApp во «Входящих»",
+ "WhatsApp groups show their own picture in the Inbox and in the conversation when it is available.": "Если доступно, у групп WhatsApp отображается собственное изображение во «Входящих» и в переписке.",
  "WhatsApp is not installed on this Machine": "WhatsApp не установлен на этой Machine",
  "WhatsApp is not linked": "WhatsApp не подключён",
  "WhatsApp is not linked yet": "WhatsApp ещё не подключён",
