@@ -13,7 +13,7 @@
 const IB_WIDE=matchMedia('(min-width:900px)'),IB_DIALOGS=['#send-dialog','#email-dialog'];
 let ibSel='',ibWant=null,ibOn=false,ibFocus=null;
 const ibItems=()=>[...document.querySelectorAll(`${IB_IN.list} ${IB_IN.item}`)],ibOf=el=>el?.closest(IB_IN.item),ibKeyOf=el=>el?.dataset.ibThread||el?.querySelector('[data-ib-event]')?.dataset.ibEvent||'';
-const ibHash=()=>+(/^#conversations\/(\d+)$/.exec(location.hash)?.[1]||0);
+const ibShown=()=>[...document.querySelectorAll('.ib-in[open]')],ibHash=()=>+(/^#conversations\/(\d+)$/.exec(location.hash)?.[1]||0);
 // opened before its row was drawn
 function ibMark(){if(ibSel.startsWith('e:')){const it=ibOf(document.querySelector(`${IB_IN.list} [data-ib-event="${ibSel.slice(2)}"]`));if(it)ibSel=ibKeyOf(it)}
  for(const el of ibItems()){const on=!!ibSel&&ibKeyOf(el)===ibSel;el.classList.toggle('ib-sel',on);el.querySelector(IB_IN.row)?.toggleAttribute('aria-current',on)}}
@@ -27,17 +27,19 @@ for(const s of IB_DIALOGS){const d=$(s);
   const was=ibOn&&this.ibHome;ibPark(this);HTMLDialogElement.prototype.showModal.call(this);
   // the pane's comes back after
   if(was)this.addEventListener('close',()=>{if(ibOn&&ibHash())ibOpen(ibHash(),0)},{once:true})};
- d.addEventListener('close',()=>{if(ibWant||d.open||!d.classList.contains('ib-in')||IB_DIALOGS.some(x=>$(x)!==d&&$(x).open&&$(x).classList.contains('ib-in')))return;
+ d.addEventListener('close',()=>{if(ibWant||d.open||!d.classList.contains('ib-in')||ibShown().some(x=>x!==d))return;
   ibSel='';ibMark();if(ibHash())history.replaceState(history.state,'',location.pathname+location.search+'#conversations')})}
 // id: the newest message of the row; step: 1 a tap (a step in history), 0 a key or Back (none)
 function ibOpen(id,step){const row=document.querySelector(`${IB_IN.list} [data-ib-event="${id}"]`),item=ibOf(row);
- if(!id){ibSel='';ibMark();for(const s of IB_DIALOGS)if($(s).classList.contains('ib-in')&&$(s).open)$(s).close();return}
+ if(!id){ibSel='';ibMark();for(const d of ibShown())d.close();return}
  ibSel=item?ibKeyOf(item):'e:'+id;ibMark();item?.scrollIntoView({block:'nearest'});
- const h='#conversations/'+id;if(location.hash!==h)history[step?'pushState':'replaceState'](null,'',location.pathname+location.search+h);
+ // Opened again without a tap (a late Back, the split drawn again) while the address names it and it's open: left as
+ // it is, so what's open over it (Conversation info) stays. Closing and opening it again closed that too.
+ const h='#conversations/'+id;if(location.hash==h){if(!step&&ibShown()[0])return}else history[step?'pushState':'replaceState'](null,'',location.pathname+location.search+h);
  const reply=!item||item.querySelector('[data-ib-reply]');ibWant=[$(reply?'#send-dialog':'#email-dialog'),Date.now()];
  // shown, or there already
  const go=()=>{if(ibHash()!==+id)return;if(reply)lazyRun('replywin',()=>openReply(+id));else{openEvent(String(id),row.querySelector(IB_IN.what)?.textContent.trim()||'');ibWant=null}},
-  open=IB_DIALOGS.map($).filter(d=>d.open&&d.classList.contains('ib-in'));
+  open=ibShown();
  // the one on the right closes first: its close event comes a moment later, and would tidy away the next one's box
  if(!open.length)return go();let n=open.length;for(const d of open){d.addEventListener('close',()=>--n||go(),{once:true});d.close()}}
 // on when the Inbox is on screen and wide enough; off, the windows go back to being windows. On, the list has its own
