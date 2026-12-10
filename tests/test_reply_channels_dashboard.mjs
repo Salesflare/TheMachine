@@ -84,6 +84,9 @@ try{
   const win=page.locator('#send-dialog'),ctx=win.locator('#send-ctx'),viewer=page.locator('#email-dialog');
   const shot=async name=>{if(shots){await page.waitForFunction(()=>!document.getAnimations().some(a=>a instanceof CSSTransition&&a.playState==='running'));await page.screenshot({path:`${shots}/${name}-${width}x${height}-${scheme}.png`})}};
   const shut=sel=>page.evaluate(s=>{const d=document.querySelector(s);if(d?.open)d.close()},sel);
+  // a send, held by the test server: its own answer, not the words still shown from the one before
+  const held=async go=>{const r=page.waitForResponse(q=>q.request().postData()?.includes('"message_reply_send"'));await go();await r;
+   await page.waitForFunction(()=>/Held in this test/.test(document.querySelector('#send-error').textContent));};
   await page.goto(`http://127.0.0.1:${server.address().port}/`);
   await page.waitForFunction(()=>typeof state!=='undefined'&&state&&!document.querySelector('#tab-inbox').hidden);
   await page.evaluate(()=>document.querySelector('#tab-inbox').click());
@@ -271,7 +274,7 @@ try{
     assert.deepEqual(await visible(),['Conversation info','Open in Gmail ↗','Send later','Discard draft']);await shot('email-send-menu');
     await page.keyboard.press('Escape');assert.ok(await win.locator('.reply-menu[role=menu]').isHidden()&&await win.evaluate(d=>d.open),'Escape closes the menu only')}
    await shot('email-quoted');
-   sends=[];await win.locator('.mg-tools .mg-send').click();await page.waitForFunction(()=>/Held in this test/.test(document.querySelector('#send-error').textContent));
+   sends=[];await held(()=>win.locator('.mg-tools .mg-send').click());
    assert.deepEqual([sends[0].to,sends[0].cc,sends[0].bcc,/Thanks/.test(sends[0].body)],[['Mila Under <mila@north.example>'],['Theo Park <theo@north.example>'],['ops@acme.example'],true],'it sends to the chips shown');
    // closed unsent, it is kept: Reply there again brings it back
    await shut('#send-dialog');await page.waitForFunction(()=>!document.querySelector('#send-dialog').classList.contains('reply-mail'));
@@ -286,7 +289,7 @@ try{
    assert.ok(await page.evaluate(()=>{const a=document.querySelector('#send-draft').getBoundingClientRect(),f=document.querySelector('#send-body').getBoundingClientRect();return a.right<=f.left+1&&a.bottom>=f.top}),'Draft it for me beside the box');
    assert.ok(await win.locator('.reply-go').isEnabled(),'Send once typed in');assert.ok(await page.evaluate(()=>{const f=document.querySelector('#send-body').getBoundingClientRect(),g=document.querySelector('.reply-go').getBoundingClientRect(),e=document.querySelector('#send-editor').getBoundingClientRect(),a=document.querySelector('#send-draft').getBoundingClientRect(),m=document.querySelector('.reply-later')?.getBoundingClientRect().width||0,c=document.querySelector('.reply-clip')?.getBoundingClientRect().width||0;return f.width>e.width-g.width-a.width-m-c-40}),'the field takes the width between the sparkle and the paperclip');await shot('chat-typed');
    await page.keyboard.press('Shift+Enter');await page.keyboard.type('at 8');assert.equal(await box.inputValue(),'See you\nat 8');
-   sends=[];await page.keyboard.press('Enter');await page.waitForFunction(()=>/Held in this test/.test(document.querySelector('#send-error').textContent));
+   sends=[];await held(()=>page.keyboard.press('Enter'));
    assert.equal(sends[0].body,'See you\nat 8');
    await shut('#send-dialog');await list.nth(rows.indexOf(r)).locator('[data-ib-reply]').click();
    await page.waitForFunction(()=>document.querySelector('#send-body').value==='See you\nat 8');
@@ -305,7 +308,7 @@ try{
    await win.locator('#send-body').fill('The layout');await page.mouse.move(0,0);await shot('attach-whatsapp');
    const back=()=>page.waitForResponse(q=>q.request().postData()?.includes('chat_file_remove'));let gone=back();await attach({name:'plan.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.4\n')});await gone;await win.locator('.reply-tray .chat-att:not(.img):not(.up)').waitFor();
    assert.equal(await win.locator('.reply-tray .chat-att').count(),1,'one file a WhatsApp message');assert.equal(removed.length,1,'the one it replaced taken back');
-   sends=[];await win.locator('.reply-go').click();await page.waitForFunction(()=>/Held in this test/.test(document.querySelector('#send-error').textContent));
+   sends=[];await held(()=>win.locator('.reply-go').click());
    assert.deepEqual([sends[0].body,sends[0].files,/^[0-9a-f]{16}$/.test(sends[0].draft),sends[0].forward],['The layout',['cf_'+'2'.padStart(20,'0')],true,undefined],'Send takes the file, the words its caption');
    gone=back();await win.locator('.reply-tray .chat-att-x').click();assert.equal(await win.locator('.reply-tray').isHidden(),true);await gone;assert.equal(removed.length,2,'× takes it back');
    await win.locator('#send-body').fill('');await win.locator('#send-body').dispatchEvent('input');assert.ok(await win.locator('.reply-go').isDisabled(),'nothing to send again');
@@ -330,10 +333,9 @@ try{
    assert.ok(await win.locator('[data-f="cc"]').isHidden(),'Cc and Bcc folded');await win.locator('.mail-more').click();
    assert.equal(await ctx.locator('.reply-fwd').innerText(),'---------- Forwarded message ---------\nFrom: Sam Lee <sam@client.example>\nDate: Tue, Dec 8, 2026 at 14:00\nSubject: Booth quote\n\nSent it this morning.','under ••• the email as it goes (the server\'s quote)');
    assert.ok(await page.locator('#send-fine').isHidden(),'all of it goes');await shot('forward-email');
-   sends=[];await win.locator('.mg-tools .mg-send').click();await page.waitForFunction(()=>/Held in this test/.test(document.querySelector('#send-error').textContent));
+   sends=[];await held(()=>win.locator('.mg-tools .mg-send').click());
    assert.deepEqual([sends[0].forward,sends[0].to,sends[0].cc,sends[0].keep,sends[0].drop,sends[0].subject.startsWith('Fwd: ')],[true,['kim@north.example'],[],['p1'],undefined,true],'a forward to who the window names, with the files shown');
-   await win.locator('.reply-tray .chat-att-x').click();sends=[];await win.locator('.mg-tools .mg-send').click();
-   await page.waitForFunction(()=>/Held in this test/.test(document.querySelector('#send-error').textContent));
+   await win.locator('.reply-tray .chat-att-x').click();sends=[];await held(()=>win.locator('.mg-tools .mg-send').click());
    assert.deepEqual(sends[0].keep,[],'a file taken out stays behind');
    await shut('#send-dialog');assert.ok(!await page.evaluate(()=>document.querySelector('#send-later').disabled));
    // its words are kept apart from a reply's: the window opens on the thread again (no reply kept), Forward brings them back

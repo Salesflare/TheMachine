@@ -139,12 +139,12 @@ try{
   await page.keyboard.press('Escape');await page.waitForFunction(()=>!document.querySelector('#conv-info').open);
   const alias=rows.findIndex(r=>r.what==='Support ticket update'),aliasRow=list.nth(alias).locator('.ib-row');
   assert.ok(alias>=0);
-  await aliasRow.click();await shown(alias);await win.locator('#send-thread .reply-last .reply-who b').waitFor();
+  await aliasRow.click();await shown(alias);await win.locator('#send-thread .reply-last .mg-line b').waitFor();
   await shot('split-alias');
   assert.equal(await aliasRow.locator('.ib-who').innerText(),'Support Desk');
   assert.equal(await aliasRow.locator('.ib-what').innerText(),'Support ticket update');
-  assert.equal(await win.locator('#send-title .reply-sub').innerText(),'Email · Support Desk');
-  assert.equal(await win.locator('#send-thread .reply-last .reply-who b').innerText(),'Support Desk');
+  assert.deepEqual(await win.locator('#send-title').evaluate(h=>[h.querySelector('.reply-name').textContent,h.querySelector('.reply-sub').textContent]),['Support Desk','Email · support@acme.example'],'named by the alias, its address under it');
+  assert.equal(await win.locator('#send-thread .reply-last .mg-line b').innerText(),'Support Desk');
   // narrower: the list alone, a tap opens the window as before
   await page.setViewportSize({width:860,height:800});await page.waitForFunction(()=>!document.querySelector('#conversations.ib-split'));
   assert.ok(await win.evaluate(d=>!d.open&&!d.closest('#ib-pane')),'the window back in its place');

@@ -587,7 +587,7 @@ class MessageReply(unittest.TestCase):
                'cc': 'Me <ME@acme.example>, Theo Park <theo@north.example>, Owner <owner@acme.example>', 'message-id': '<m4@client.example>'}),
             event('w', 'm5', 'gmail.message', '2026-10-22T11:00:00+00:00', 'Re: Booth', 'I can.',
             **{'from': 'Sales <sales@acme.example>', 'to': 'Sam Lee <sam@client.example>, ann@home.example',
-               'cc': 'me@acme.example, Theo Park <theo@north.example>', 'from_me': True, 'message-id': '<m5@acme.example>'})])
+               'cc': 'me@acme.example, Theo Park <theo@north.example>', 'labels': ['SENT'], 'message-id': '<m5@acme.example>'})])
         with self.store.connect() as db:
             self.ids.update({r['source_id']: r['id'] for r in db.execute('SELECT id,source_id FROM events')})
         self.assertEqual(self.window('m4')['people'], {'to': ['Sam Lee <sam@client.example>'], 'cc': ['Theo Park <theo@north.example>'], 'all': True})
