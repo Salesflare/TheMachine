@@ -7,10 +7,14 @@
 // Activity and settles like any sent draft. When that confirm doesn't go through, the reply waits in a to-do of its
 // own; no to-do is made otherwise. A lazy part (dashboard_parts.LAZY 'replywin', with events-reply.js): the viewer's Reply
 // and the Inbox's open it.
-// All of it is here first: it shows as it stays (events-reply-chat.js). A window closed just before waits for its close
-// event first (closing, todos-send.js), so what that opening tidies away on it never takes this one's.
-async function openReply(id){let r;try{[r]=await Promise.all([sharePost('message_reply',{event:id}),lazyPart('replychat').then(()=>replyReady(id))])}catch(e){errCaught(e);lazyRun('replyctx',()=>replyFail(e.message));return}
- const mail=r.kind==='email',d=$('#send-dialog'),c=$('#send-confirm');if(d.open)d.close();await d.closing;
+// All of it is here first: it shows as it stays (events-reply-chat.js). Only the latest open shows (tapped again while
+// the Machine was slow, each would open over the last); fail: where why goes instead (the Inbox's right, inbox-wait.js).
+// A window closed just before waits for its close event first (closing, todos-send.js), so what that opening tidies
+// away on it never takes this one's.
+let replyAt=0;
+async function openReply(id,fail){const n=++replyAt;let r;try{[r]=await Promise.all([sharePost('message_reply',{event:id}),lazyPart('replychat').then(()=>replyReady(id))])}
+ catch(e){errCaught(e);if(n==replyAt)fail?fail(e.message):lazyRun('replyctx',()=>replyFail(e.message));return}
+ const mail=r.kind==='email',d=$('#send-dialog'),c=$('#send-confirm');if(n!=replyAt)return;if(d.open)d.close();await d.closing;if(n!=replyAt)return;
  sendBatch=sendTask=sendRevision=null;sendDraft={kind:r.kind,compose:true,go:replySend,event:id,from:r.from,subject:r.subject||'',body:'',people:r.people,who:r.to,pic:r.pic,node:r.node,nodes:r.nodes,group:r.group,senders:r.senders,signatures:r.signatures};
  for(const x of ['send-step','send-recipients','send-bounce','send-files','send-ask','send-ask-open','send-edit','send-mailapp'])$('#'+x).hidden=true;
  $('#send-subject-label').hidden=!mail;$('#send-title').textContent=mail&&String(r.subject||'').replace(/^(?:re|fwd?):\s*/i,'')||sender(r.to)||t('Reply');$('#send-act').hidden=false;

@@ -75,6 +75,7 @@
     "restored": 1600,
     "inbox": 2700,
     "ibsplit": 2900,
+    "ibwait": 870,
     "ibfresh": 1550,
     "routines": 11500,
     "routinetodos": 5700,
