@@ -1014,6 +1014,9 @@ def make_handler(app):
                 if (card or event) and args.get('before', [''])[0]:  # Show earlier: older messages of that same conversation
                     self.output(200, {'around': app.message_context(card, int(args['before'][0]), None if card else int(event))})
                     return
+                if event and args.get('after', [''])[0]:
+                    self.output(200, {'after': app.messages_after(int(event), int(args['after'][0]))})
+                    return
                 found = {'originals': app.originals(card, event, events)}
                 if card or near:  # what was said around it (machine/app/conversation.py)
                     found['around'] = app.message_context_quiet(card, None if card else int(near), events)

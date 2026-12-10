@@ -55,6 +55,10 @@ ENTRIES = [
      'text': 'In Go through, press C to ask for changes. The to-do shows it is being rewritten, and you can go on; '
              'the new draft comes back, marked.',
      'action': {'label': 'Open To-dos', 'run': 'go-todos'}, 'art': 'brief'},
+    {'id': 'conversation-newest', 'date': '2026-12-10', 'weight': 1, 'title': 'Conversations stay at the newest message',
+     'text': 'Chats stay at the bottom as photos load. If you scroll up in a chat or an email thread, select New messages to jump '
+             'back when a message arrives.',
+     'art': 'chats'},
     {'id': 'browse-in-your-chrome', 'date': '2026-12-09', 'weight': 3, 'title': 'Your Machine browses in your Chrome',
      'text': 'With The Machine for Chrome, your Machine can do a task on a site where you are signed in, in its own tabs. '
              'Stop ends it at once.',

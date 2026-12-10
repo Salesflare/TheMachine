@@ -477,15 +477,21 @@ def describe(config, path, model=None, run=openclaw_cli.try_run, seen=None):
 # --- the dashboard -----------------------------------------------------------------------------------------------------
 
 def shown(db, config, meta):
-    """The photo of one message for the dashboard: {'id', 'alt', 'src'?} (src: small ones inline), or None."""
+    """The dashboard's photo, with dimensions when known and the bytes inline when small."""
     photo = meta.get('photo') if isinstance(meta, dict) else None
     if not isinstance(photo, dict) or not ID.fullmatch(str(photo.get('id') or '')):
         return None
     out = {'id': photo['id']}
+    if all(type(photo.get(k)) is int and photo[k] > 0 for k in ('width', 'height')):
+        out.update(width=photo['width'], height=photo['height'])
     if photo.get('size') and photo['size'] <= INLINE_BYTES and photo.get('mime') in TYPES:
         try:
             data, mime = data_of(db, config, photo['id'])
             out['src'] = f'data:{mime};base64,' + base64.b64encode(data).decode()
+            if 'width' not in out and mime == 'image/png' and len(data) >= 24 and data[12:16] == b'IHDR':
+                w, h = int.from_bytes(data[16:20], 'big'), int.from_bytes(data[20:24], 'big')
+                if 0 < w < 2**31 and 0 < h < 2**31:
+                    out.update(width=w, height=h)
         except (ValueError, OSError, message_seal.SealError):
             return None
     return out

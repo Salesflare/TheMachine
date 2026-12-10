@@ -57,6 +57,7 @@ LAZY = {
     # 'emailframe', which is at its budget
     'replywin': ('events-reply.js', 'events-reply-window.js'),
     'replyctx': ('events-reply-context.css', 'events-reply-context.js'),  # the conversation over the reply window's box
+    'threadend': ('events-thread-end.js',),  # chat and mail readers follow new messages
     'replybox': ('events-reply-box.css', 'events-reply-box.js'),  # the reply window's box as a chat app's, "Message" in it
     # the reply window past its box: its title's mark, a small Draft it for me, Send later on Send, an email's thread
     'replymore': ('events-reply-more.js',),
@@ -170,6 +171,7 @@ LAZY_WITH = {
     # gmBox and gmThread run in openReply's open window, which loaded them all (replyReady); it reopens there itself
     'replygm': ('msgview', 'emailframe', 'replyin'),
     'replyin': ('compose', 'msgview', 'replygm', 'replybox'),  # gmBox runs in openReply's open window too (replyReady)
+    'threadend': ('msgview',),  # emailOpen and replyContext load it with the message renderer
     'pushed': ('compose', 'replyinfo'),  # only on a click in the open reply window, which loaded them (replyReady)
     'replyinfo': ('pushed',),  # a tap in openReply's open window, which loaded them all (replyReady)
     'ciview': ('msgview', 'replyinfo'),  # only convInfo (replyinfo) loads it, in a window that loaded msgview (replyReady, the viewer)

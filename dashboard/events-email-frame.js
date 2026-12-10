@@ -60,7 +60,7 @@ const eventsFor=(id,ev)=>{const last=ev.ids.at(-1),r=request('api/originals?'+(e
  around.set(id,c||null);return first?[first,...own.values()]:[]});originals.set(id,r);return r};
 const relatedHTML=(list,id,at)=>list.length?html`<h3 class="email-earlier">${t(['{} related message','{} related messages'],list.length)}</h3>${list.map(o=>html`<details class="email" data-msg="${at(o)}"><summary>${sender(o.from)||kindLabel(o.kind)} · ${localeDate(new Date(o.occurred_at),DL,{day:'numeric',month:'short'})}</summary>${messageHTML(o,id,at(o))}</details>`)}`:'';
 async function emailOpen(id,{keep,ev}){const box=$('#email-content'),todo=ev.todo;
-let list;try{[list]=await Promise.all([originals.get(id)||eventsFor(id,ev),lazyPart('msgview'),lazyPart('mailtext'),lazyPart('rx'),lazyPart('msgcall'),lazyPart('replywin')])}catch(e){errCaught(e);setHTML(box,html`<p class="muted">${e.message}</p>`);return}
+let list;try{[list]=await Promise.all([originals.get(id)||eventsFor(id,ev),lazyPart('msgview'),lazyPart('mailtext'),lazyPart('rx'),lazyPart('msgcall'),lazyPart('threadend'),lazyPart('replywin')])}catch(e){errCaught(e);setHTML(box,html`<p class="muted">${e.message}</p>`);return}
 if(!list.length){setHTML(box,html`<p class="muted">The original is no longer available.</p>`);return}
 const [first,...rest]=list,near=nearOf(id,list),all=[...list,...near.before,...near.after],at=o=>all.indexOf(o),src=todo?id:'',bar=replyBar(first);
 if(first.kind==='calendar'&&!(todo&&rest.length)&&!first.raw){openMeeting(first.event_id,ev.title);return}  // the meeting itself
@@ -69,7 +69,7 @@ const shown=ev.run&&ev.title||viewTitle(first)||ev.title||t('Original');$('#emai
 const mark=todo?'':t(ev.ids.length>1?'New messages':'This message');  // '': "This to-do" (chatThreadHTML)
 const wire=()=>{box.querySelectorAll('details.email').forEach(d=>{const fill=()=>{if(d.open)fillMessage(d,all[+d.dataset.msg],src)};fill();d.addEventListener('toggle',fill)});
  box.querySelector('[data-convo-earlier]')?.addEventListener('click',e=>showEarlier(id,e.currentTarget,ev))};
-const inView=()=>{const main=box.querySelector('.convo-main,.convo-from,.email-main');if(!keep)main?.scrollIntoView({block:main.matches('.email-main')?'start':'center'})};
+const inView=()=>openThreadEnd(box,id,ev,keep,first,near);
 // A chat: its conversation as one thread, with what was said around it (its other conversations after it); anything else still as related messages
 if(isChat(first)){const others=list.filter(o=>!isChat(o)),main=near.main??first.event_id,marks=todo&&!near.before.length&&!near.after.length?[main]:ev.ids;  // a to-do that is the whole chat: its main one
  setHTML(box,html`${chatThreads([...list,...near.before,...near.after]).map((c,i)=>chatThreadHTML(c,{main:marks,mark,earlier:near.earlier&&c.some(o=>o.event_id===main),titled:!ev.run&&!i,...ev.run}))}${near.rest.map(x=>chatThreadHTML(x.items.map(o=>({...o,thread:x.thread})),{main:marks,mark,plain:x.thread,head:false,titled:!x.thread}))}${relatedHTML(others,src,at)}${bar}`);
