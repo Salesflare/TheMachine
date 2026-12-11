@@ -7,7 +7,7 @@
 .card h3{color:var(--text);font-size:1.1rem;font-weight:700;line-height:1.3;letter-spacing:-.005em;margin:0 0 6px}
 .card .body{margin:0;font-size:1rem;line-height:1.5;color:var(--muted)}.card .body strong{color:var(--amber)}
 .card .body .lead-line{color:var(--faint)}
-.card .note{font-size:.92rem;line-height:1.45}
+.card .note,.chat-sendstate.send-warning{font-size:.92rem;line-height:1.45}
 /* What we don't know (gap_note.py): quieter than the body, one short line under it */.card .note.gap-line{font-size:var(--fs-sm);color:var(--faint);margin:6px 0 0}
 /* A lookalike sender (lookalike.py): plain and easy to see, right under the body */.card .note.lookalike{color:var(--orange);font-weight:600;margin:6px 0 0;overflow-wrap:anywhere}
 /* Its Connect: a quiet text link at the end of the line, like the others under a to-do */.card .note.gap-line button.gap-connect{display:inline;min-height:0;margin:0;padding:0;border:0;background:none;box-shadow:none;color:var(--text);font:inherit;font-weight:500;text-decoration:underline;text-decoration-color:var(--border-strong);text-underline-offset:3px;cursor:pointer;white-space:nowrap}
@@ -32,7 +32,6 @@
 @media (hover:hover){.card :is(.card-foot,.card-source) .read-original:hover{color:var(--text)}}
 .card .foot-links{display:inline-flex;gap:14px;margin-left:auto}.card .foot-links button{margin:0;padding:0;border:0;background:none;min-height:0;font-size:inherit;font-weight:600;color:var(--muted)}.card .foot-links button:hover{color:var(--text)}
 /* A first-use tip (firstTip): a light mint box under the buttons, a lightbulb, its button names in ink, × top-right. */
-.card .first-tip{display:flex;align-items:flex-start;gap:10px;margin:14px 0 0;padding:10px 12px;border:1px solid color-mix(in srgb,var(--c-accent) 22%,transparent);border-radius:var(--r-md);background:color-mix(in srgb,var(--c-accent-tint) 60%,transparent);font-size:var(--fs-sm);line-height:1.45;color:var(--muted)}
 .card .first-tip .tip-icon{flex:none;width:16px;height:16px;margin-top:calc(.725em - 8px);fill:none;stroke:var(--c-accent);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .card .first-tip .tip-text{flex:1 1 auto;min-width:0}
 .card .first-tip .tip-act{display:inline;min-height:0;min-width:0;margin:0;padding:0;border:0;background:none;box-shadow:none;font:inherit;font-weight:var(--fw-medium);color:var(--text);text-decoration:underline;text-decoration-color:color-mix(in srgb,currentColor 30%,transparent);text-underline-offset:3px;cursor:pointer}
@@ -84,6 +83,7 @@
 }
 @media(max-width:560px){
   .card,.card.card{padding:16px 16px 14px}
+  .chip.sending::before{translate:0 -1px}
   .card .actions:not(.result-actions)>:is(button,a.open){flex:1 1 28%;min-width:max-content;min-height:44px;padding:8px 10px;font-size:.9rem;white-space:nowrap}  /* a label never wraps: whole buttons take the next row */
   .card .actions>button.quiet{margin-left:0}
   .card .actions:not(.result-actions)>.more-actions{min-width:0}.card .more-actions>summary{min-height:44px;font-size:.9rem}
@@ -109,7 +109,7 @@
 .repeat-offer .actions{display:flex;gap:8px;margin:0}.repeat-offer .actions button{margin:0;min-height:36px;padding:6px 12px}
 /* While sending, the site's sliding bar; once sent, the note in mint. */
 .card .note.sent-ok{color:var(--mint);font-weight:600}
-.card .note.send-warning,:is(.card,.chat-agent) .agent-job .note.failed{color:var(--orange);font-weight:600}
+.card .note.send-warning,.chat-sendstate.send-warning,:is(.card,.chat-agent) .agent-job .note.failed{color:var(--orange);font-weight:600}
 :is(.card,.chat-agent) .agent-job .note{margin-top:10px}:is(.card,.chat-agent) .agent-progress{margin:2px 0 0;font-size:.86rem;overflow-wrap:anywhere}
 :is(.card,.chat-agent) .agent-result .agent-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 12px}:is(.card,.chat-agent) .agent-result .agent-line{margin:6px 0 0;overflow-wrap:anywhere}
 :is(.card,.chat-agent) .agent-result .agent-text p{margin:6px 0 0;overflow-wrap:anywhere}:is(.card,.chat-agent) .agent-more{margin:8px 0 0;font-size:.9rem}:is(.card,.chat-agent) .agent-more>summary{cursor:pointer;color:var(--muted);font-weight:600}

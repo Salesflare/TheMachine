@@ -73,7 +73,11 @@ const ROBOT=process.env.ROBOT_UI?pathToFileURL(process.env.ROBOT_UI+'/'):new URL
 const robot=existsSync(new URL('list.js',ROBOT))&&vm.createContext({window:{}});
 if(robot){const copy=await readFile(new URL('for-you.js',ROBOT),'utf8');
  assert.equal(copy,rules,'desktop/ui/for-you.js is dashboard/todos-for-you.js as it is: copy it again');
- vm.runInContext(await readFile(new URL('list.js',ROBOT),'utf8'),robot);vm.runInContext(copy,robot)}
+ vm.runInContext(await readFile(new URL('list.js',ROBOT),'utf8'),robot);vm.runInContext(copy,robot);
+ const sending=todo('Reply about the workshop',{status:'prepared',next_action:draft({state:{status:'sent',snooze_status:'confirming'}})});
+ const result=JSON.parse(vm.runInContext(`JSON.stringify(more(${JSON.stringify(sending)}))`,robot));
+ assert.equal(result.state,'Sending…');
+ assert.equal(result.working,true)}
 const robots=(status,fleet)=>JSON.parse(vm.runInContext(`(()=>{const box=new window.ForYou();box.take({status:${JSON.stringify(status)},fleet:${JSON.stringify(fleet)}});return JSON.stringify(box.list().map(x=>x.title))})()`,robot));
 const robotKnows=()=>JSON.parse(vm.runInContext('JSON.stringify({TODO,SENDS})',robot));
 

@@ -18,6 +18,7 @@ $('#send-body').addEventListener('input',sendCaptionFit);
 function sendOpen(id,revision,step){if(!step)sendBatch=null;sendFileFirst(false);$('#send-mailapp').hidden=true;$('#send-ask').hidden=true;$('#send-bounce').hidden=true;$('#send-act').hidden=false;$('#send-ask-open').hidden=$('#send-later').hidden=true;
 const task=state.suggestions.find(s=>s.id===id),smart=taskActions(task),draft=revision?smart.find(a=>a.revision===revision):smart.find(a=>a.kind==='email');
 if(!task||task.status!=='prepared'||!SEND_KINDS.includes(draft?.kind)||(revision&&draft.revision!==revision)){toast('That draft changed. Review the current result.',true);return}
+if(snoozeConfirming(draft.state||task.action_status)){toast(t('Checking it went out…'));return}
 sendTask=id;sendRevision=draft.revision;sendDraft=draft;for(const x of ['send-editor','send-recipients','send-files'])$('#'+x).hidden=true;$('#send-confirm').hidden=$('#send-confirm').disabled=false;$('#send-cancel').textContent='Cancel';$('#send-error').textContent='';
 // A new doc or a doc edit: all of it, before and after (todos-docwrite.js)
 if(draft.kind==='doc_write'){lazyRun('docwrite',()=>openDocWrite(draft));return}
