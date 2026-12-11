@@ -26,9 +26,12 @@ const state={suggestions:[],promises:[],suggestion_counts:{},decisions:[],analys
 let dashboard=await dashboardPage(),sent=0,phase=0,seen=[];
 const baseline=process.env.LINKEDIN_ECHO_BASELINE==='1',shots=process.env.LINKEDIN_ECHO_SHOTS;
 if(shots)await mkdir(shots,{recursive:true});
-if(baseline)for(const part of ['events-reply-context.js','events-reply-sent.js','events-message-ticks.js','events-message.js','events-thread-end.js','inbox-fresh.js']){
- const file='dashboard/'+part,changed=readFileSync(new URL(file,origin),'utf8');
- assert.ok(dashboard.includes(changed),part);
+if(baseline)for(const file of [
+ 'dashboard/events-reply-context.js','dashboard/events-reply-sent.js','dashboard/events-message-ticks.js',
+ 'dashboard/events-message.js','dashboard/events-thread-end.js','dashboard/inbox-fresh.js',
+]){
+ const changed=readFileSync(new URL(file,origin),'utf8');
+ assert.ok(dashboard.includes(changed),file);
  dashboard=dashboard.replace(changed,()=>execFileSync('git',['show','HEAD:'+file],{cwd,encoding:'utf8'}));
 }
 const server=createServer(async(req,res)=>{
