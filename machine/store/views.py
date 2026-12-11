@@ -539,11 +539,11 @@ class ViewsStore(ConversationStore):
                                                        for match in graph.SLACK_MENTION.finditer(r['body'][:20000])}
                                                   - set(self.owner_user_ids or ()))
             rows = slack_named(db, rows, lambda r, names: message_view.mention_view(r['body'], names, mentions))
+            delivery = whatsapp_delivery.for_messages(db, self.accounts, rows)
         primary = own_addresses.mail_primaries(self.accounts)
         own |= primary
         intercom_ids = intercom_admin_ids(self.accounts)
         rows.sort(key=lambda r: ids.index(r['id']))
-        delivery = whatsapp_delivery.for_messages(self.accounts, rows)
         result = []
         for r in rows:
             m = json.loads(r['metadata'])
@@ -588,8 +588,9 @@ class ViewsStore(ConversationStore):
                            **({'photo': photo} if photo else {}), **media,
                            **({'pic': known['pic']} if known.get('pic') else {}), **({'person': person} if person else {}),
                            **({'mention_body': r['mention_body'], 'mentions': r['mentions']} if r.get('mentions') else {}),
-                           **({'delivery': delivery[r['id']], 'send_ref': sent_echo.whatsapp_ref(
-                               next(iter(sent_echo.synced_keys(r['kind'], m)), ''))} if r['id'] in delivery else {}),
+                           **({'delivery': delivery[r['id']]} if r['id'] in delivery else {}),
+                           **({'send_ref': sent_echo.whatsapp_ref(next(iter(sent_echo.synced_keys(r['kind'], m)), ''))}
+                              if r['kind'] == 'whatsapp.message' and m.get('from_me') is True else {}),
                            **({'reply': 'follow_up' if mine else 'reply'} if reply_target.target(r['kind'], r['account_id'], m, r['title'], mine, self.accounts) else {}),
                            **chat_view(r['kind'], m, body, r['occurred_at']), **call_view(r['kind'], m)}, m))
         mail = [o for o in result if o.get('view') == 'email']

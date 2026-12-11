@@ -43,7 +43,7 @@ const server=createServer(async(req,res)=>{const url=new URL(req.url,'http://fix
   // Send: kept, confirmed, and the job's state as message_reply_status says it; what the Machine has once it went
   if(b.action==='message_reply_send'){sends.push(a);res.end(JSON.stringify({suggestion_id:'r'+sends.length,revision:1,from_options:[]}));return}
   if(b.action==='confirm_action'){confirms.push(a.suggestion_id);res.end('{"status":"queued"}');return}
-  if(b.action==='message_reply_status'){if(job==='sent')data=after;res.end(JSON.stringify({state:job,send_ref:a.suggestion_id==='r1'?kept.send_ref:undefined}));return}
+  if(b.action==='message_reply_status'){if(job==='sent')data=after;res.end(JSON.stringify({state:job,delivery:kept.delivery,send_ref:a.suggestion_id==='r1'?kept.send_ref:undefined}));return}
   const r=b.action==='message_reply'&&!a.draft&&data.reply[a.event];
   if(!r){res.statusCode=400;res.end('{"error":"Not in this test"}');return}res.end(JSON.stringify(r));return}
  const brand={'/brand/avatar.png':'app-icon-192.png','/brand/sans.woff2':'fonts/inter-latin.woff2','/brand/serif.woff2':'fonts/source-serif-4-latin.woff2'}[url.pathname];

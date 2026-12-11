@@ -233,13 +233,14 @@ def keep(store, config, action, job, result):
 
 def status(db, suggestion_id):
     """Where a reply sent from the reply window is (message_reply_status): sending, sent (with when), or not_sent."""
-    job = db.execute('SELECT status,error,updated_at,message_id FROM action_jobs WHERE suggestion_id=? ORDER BY created_at DESC LIMIT 1',
+    job = db.execute('SELECT status,error,updated_at,message_id,whatsapp_ack FROM action_jobs WHERE suggestion_id=? ORDER BY created_at DESC LIMIT 1',
                      (suggestion_id,)).fetchone()
     if not job:
         return {'state': 'sending'}
     if job['status'] == 'sent':
         ref = whatsapp_ref(job['message_id'])
-        return {'state': 'sent', 'at': job['updated_at'], **({'send_ref': ref} if ref else {})}
+        return {'state': 'sent', 'at': job['updated_at'], **({'send_ref': ref} if ref else {}),
+                **({'delivery': 'sent'} if job['whatsapp_ack'] else {})}
     if job['status'] in ('failed', 'blocked', 'cancelled'):
         return {'state': 'not_sent', 'error': job['error'] or ''}
     return {'state': 'sending'}

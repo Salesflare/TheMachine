@@ -24,7 +24,7 @@ For email, choose **Reply** or **Reply all**. In a chat you can answer, type in 
 
 In email and WhatsApp replies, tap the paperclip to pick a file. In the phone app, tap the camera to take a photo. It appears with your attachments so you can check it before sending.
 
-On your WhatsApp messages, one gray check mark means sent, two gray check marks mean delivered, and two highlighted check marks mean read. Opening the chat here doesn't send a read receipt. See [WhatsApp](whatsapp.md#what-it-reads).
+On your WhatsApp messages, one gray check mark means sent, two gray check marks mean delivered, and two highlighted check marks mean read. If the status is unknown, only the time is shown. Opening the chat here doesn't send a read receipt. See [WhatsApp](whatsapp.md#what-it-reads).
 
 ## Conversation info and people
 

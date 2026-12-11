@@ -562,7 +562,8 @@ class AutoMerge(unittest.TestCase):
         self.assertIn('recorded errors', self.save(self.fix())['auto_merge'])
         with self.store.connect() as db:
             db.execute("UPDATE events SET kind='machine.fault' WHERE id=1")
-            db.execute("INSERT INTO action_jobs VALUES('old','other','r','{\"kind\":\"merge\"}','sent',?,?,'owner','dashboard','','merge:abc',NULL,NULL,NULL)", (timeutil.now(), timeutil.now()))
+            db.execute("INSERT INTO action_jobs(id,suggestion_id,revision,payload,status,created_at,updated_at,approval_id,source,rfc_message_id,message_id) "
+                       "VALUES('old','other','r','{\"kind\":\"merge\"}','sent',?,?,'owner','dashboard','','merge:abc')", (timeutil.now(), timeutil.now()))
         self.assertEqual(self.store.auto_merge(self.sid, self.config), 'another merge happened in the last day')
 
 
