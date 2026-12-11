@@ -95,7 +95,7 @@ AGENT_PARTS = ('sorting', 'fitting', 'backfill', 'boards', 'orgs', 'roles', 'unn
 # Keys of a to-do the answer may give, passed to suggest as they are (the agent's own suggest args)
 TODO_KEYS = ('event_ids', 'card_id', 'title', 'body', 'personal', 'due', 'when', 'urgent', 'prepare_ahead', 'owner_step', 'waiting_on',
              'project', 'org', 'done_when', 'done_check', 'bill', 'asks', 'expires_at', 'expires_what', 'mail_asks', 'reopen', 'separate',
-             'based_on', 'family_with', 'handoff_to', 'newer_checked', 'company', 'skill_hint', 'meet', 'awaiting_event_id')
+             'based_on', 'family_with', 'handoff_to', 'newer_checked', 'company', 'skill_hint', 'meet', 'awaiting_event_id', 'gateway_message_id')
 SLOW_PARTS = ('preferences', 'facts', 'promises', 'batch_facts', 'sources', 'notes', 'handoffs')  # batch_prompt's from the run's parts
 HANDLED_KEYS = ('suggestion_id', 'reason', 'event_ids', 'paid', 'plan_changed')
 # A move's (stages) fields that are text: one of another type is an answer the finish can't be trusted with (Answers.add)

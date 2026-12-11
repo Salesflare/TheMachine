@@ -24,6 +24,7 @@ import meeting_mail
 import next_actions
 from machine.store.graph_history import live
 from machine.sources.calendar import all_day_span, calendar_owned, calendar_owner_name
+from machine.sources.gateway import add_review_evidence
 from machine.sources.gmail import MAIL_KINDS
 from machine.sources.slack import slack_named, slack_named_out
 from machine.store import evidence_moments, first_pass, graph_identifiers, message_view, review_catch_up, review_last_look, review_saves, review_split, review_wait, review_whys, todo_likely
@@ -1432,12 +1433,14 @@ class ReviewStore:
         # A chat's earlier message that a newer one here shows in full: one line next to it (in_conversation)
         within = in_conversation([r for r in rows if r['id'] not in replies and r['id'] not in waits and not hints.get(r['id'])], shown)
         rows = [x for r in rows if r['id'] not in within for x in [r, *(e for e in rows if within.get(e['id']) == r['id'])]]
-        pages = review_pages([conversation_view(r, within[r['id']]) if r['id'] in within else
+        views = [conversation_view(r, within[r['id']]) if r['id'] in within else
                               {**review_view(r, earlier=context.get(r['id']), brief=True, owner_in_thread=r['id'] in owned, team_inbox=teams.get(r['id']),
                                              assigned=assigned.get(r['id']), owner_ids=self.owner_user_ids),
                                **({'answers_your_card': replies[r['id']]} if r['id'] in replies else {}),
                                **({'waiting_card': waits[r['id']]} if r['id'] in waits else {}),
-                               **hints.get(r['id'], {})} for r in rows])
+                               **hints.get(r['id'], {})} for r in rows]
+        add_review_evidence(self.config, views)
+        pages = review_pages(views)
         page_of = {view['id']: n for n, page in enumerate(pages) for view in page}
         brief = {view['id'] for page in pages for view in page if view.get('title_only')}
         return [{'id': r['id'], 'version': r['version'], 'page': page_of[r['id']], **({'brief': 1} if r['id'] in brief else {}),
@@ -1472,6 +1475,7 @@ class ReviewStore:
                   **({'answers_your_card': replies[i]} if i in replies else {}),
                   **({'waiting_card': waits[i]} if i in waits else {}), **hints.get(i, {})}
                  for i in ids if i in rows]
+        add_review_evidence(self.config, views)
         row_offset = int(row_offset)
         if row_offset < 0 or row_offset > len(views):
             raise ValueError('Use a valid row_offset')

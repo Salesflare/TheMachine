@@ -1,8 +1,9 @@
 from pathlib import Path
-import datetime as dt,tempfile,unittest
+import datetime as dt,json,sqlite3,tempfile,unittest
 from unittest.mock import patch
 from seams import patch_everywhere  # noqa: E402
 import machine.main as machine_main
+from machine.prompts import batch_review, review
 import machine.sources.gateway as machine_sources_gateway
 import machine.text as machine_text
 import sources
@@ -80,5 +81,106 @@ class GatewayTests(unittest.TestCase):
   j=FakeJournal()
   machine_sources_gateway.sync_gateway(self.store,{},{**account,'bootstrap_hours':6},j)
   self.assertEqual(j.calls[0],(None,'-6h'))
+
+
+class GatewayReviewTests(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.native = Path(tmp.name) / 'openclaw.sqlite'
+        with sqlite3.connect(self.native) as db:
+            db.execute('''CREATE TABLE plugin_state_entries(plugin_id TEXT NOT NULL, namespace TEXT NOT NULL,
+                       entry_key TEXT NOT NULL, value_json TEXT NOT NULL, created_at INTEGER NOT NULL, expires_at INTEGER,
+                       PRIMARY KEY(plugin_id, namespace, entry_key)) STRICT''')
+        self.app = object.__new__(machine_main.App)
+        self.app.store = self.store = machine_main.Store(Path(tmp.name) / 'signals.sqlite')
+        self.app.config = self.store.config = {'accounts': [account], 'openclaw_state': str(self.native),
+                                              'telegram_owner': '123', 'telegram_account': 'personal-bot'}
+        self.journal = FakeJournal()
+
+    def cached(self, mid, minute, sender=123, chat=123, bot=False, reply=None, bot_account='personal-bot',
+               words='Could you summarize the workshop notes?'):
+        stamp = int((T + dt.timedelta(minutes=minute)).timestamp())
+        key = f'0123456789abcdef01234567:{bot_account}:{chat}:{mid}'
+        message = {'message_id': mid, 'chat': {'id': chat, 'type': 'private'}, 'date': stamp,
+                   'from': {'id': sender, 'is_bot': bot}, 'text': words}
+        if reply is not None:
+            message['reply_to_message'] = {'message_id': reply}
+        with sqlite3.connect(self.native) as db:
+            db.execute('INSERT INTO plugin_state_entries VALUES(?,?,?,?,?,NULL)',
+                       ('telegram', 'telegram.message-cache', key, json.dumps({'version': 1, 'sourceMessage': message,
+                                                                             'historyEligible': True}), stamp * 1000))
+
+    def collect(self, *entries):
+        self.journal.entries.extend((T + dt.timedelta(minutes=minute), line) for minute, line in entries)
+        with patch_everywhere(timeutil, 'now', return_value=(T + dt.timedelta(minutes=15)).isoformat()):
+            machine_sources_gateway.sync_gateway(self.store, self.app.config, account, self.journal)
+
+    def proposal(self, event_id, message_id):
+        return {'title': 'Summarize the workshop notes',
+                'body': 'Your Telegram request for a workshop summary went unanswered. I can summarize the notes.',
+                'event_ids': [event_id], 'gateway_message_id': message_id}
+
+    def suggest(self, event_id, message_id):
+        return self.app.action('suggest', self.proposal(event_id, message_id))
+
+    def cards(self):
+        with self.store.connect() as db:
+            return [r['title'] for r in db.execute('SELECT title FROM suggestions')]
+
+    def test_scheduled_failures_and_failed_posts_without_an_owner_request_stay_quiet(self):
+        self.cached(30, -20)  # a real owner message, but outside the failure window
+        self.cached(40, 1, sender=456, bot=True, words='An automated post before the outage.')
+        self.cached(41, 2, sender=555, chat=555)  # a different private chat
+        self.cached(42, 3, bot_account='other-bot')
+        self.collect(*[(n, RUN.replace('runId=', 'runId=cron:')) for n in range(8)], (8, SEND), (9, SEND))
+        claim = self.store.begin_analysis([account['id']])
+        self.assertEqual(len(claim['events']), 2)  # the evidence is still kept
+        for alert in claim['events']:
+            self.assertNotIn('unanswered_telegram_message', alert)
+            self.assertIn('skipped', self.suggest(alert['id'], 42))
+        self.store.finish_analysis(claim['analysis_id'], 'No owner request in this window.')
+        self.assertEqual(self.cards(), [])
+
+    def test_failed_reply_names_the_unanswered_owner_message(self):
+        self.cached(50, -2)
+        self.collect((0, SEND), (1, SEND))
+        alert, = self.store.begin_analysis([account['id']])['events']
+        message = alert['unanswered_telegram_message']
+        self.assertEqual((message['message_id'], message['text']), (50, 'Could you summarize the workshop notes?'))
+        self.assertIn('skipped', self.suggest(alert['id'], 51))
+        batch = {alert['id']}
+        answer = {'todos': [self.proposal(alert['id'], 50)]}
+        self.assertEqual(self.app.batch_apply(answer, batch, 'fixture', 'agent:main:assistant-review-signals-fixture'), ([], [], set(), batch))
+        self.assertTrue(self.suggest(alert['id'], 50)['duplicate'])
+        self.assertEqual(self.cards(), ['Summarize the workshop notes'])
+
+    def assert_recovery(self, reply, words):
+        self.cached(60, 1)
+        self.collect((2, SEND))
+        claim = self.store.begin_analysis([account['id']])
+        alert, = claim['events']
+        self.assertEqual(alert['unanswered_telegram_message']['message_id'], 60)
+        self.cached(61, 3, sender=456, bot=True, reply=reply, words=words)
+        page = self.store.analysis_page(claim['analysis_id'], 0)
+        self.assertNotIn('unanswered_telegram_message', page['events'][0])
+        self.assertIn('skipped', self.suggest(alert['id'], 60))  # even a review already in flight
+        self.assertEqual(self.cards(), [])
+
+    def test_a_later_delivered_reply_suppresses_the_alert(self):
+        self.assert_recovery(reply=60, words='Here is the summary.')
+
+    def test_successful_send_after_a_short_burst_suppresses_the_alert(self):
+        self.assert_recovery(reply=None, words='The scheduled report is ready.')
+
+    def test_both_review_modes_get_the_same_gateway_rule(self):
+        notes = review.source_notes(['gateway'])
+        single = review.review_prompt('fixture', [account['id']], sources=notes)
+        batched = batch_review.batch_prompt([account['id']], [], {}, {}, sources=notes)
+        for prompt in (single, batched):
+            self.assertIn('are never the owner\'s request', prompt)
+            self.assertIn('Name what the owner asked for and offer to finish it', prompt)
+            self.assertIn('set `gateway_message_id` to that message\'s `message_id`', prompt)
+
 
 if __name__=='__main__':unittest.main()

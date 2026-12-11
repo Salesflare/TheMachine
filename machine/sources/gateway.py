@@ -2,17 +2,22 @@
 classified, one heartbeat event per half hour (gateway_event) and its sync (sync_gateway), which also brings the
 service's own errors, the fixes an update set aside and the problems in the computer's own logs (machine/system_logs.py).
 Moved out of assistant.py as is."""
+import contextlib
 import datetime as dt
 import json
 import re
+import sqlite3
 import subprocess
 from pathlib import Path
 
+import journal_scrub
 from machine import system_logs
 from machine.config import LOG
 from machine.faults import code_version, fault_event
+from machine.model_usage import telegram_account
 import next_actions
 import parked_fixes
+from routine_imports import state_path
 from sources import NO_PROGRAM, SourceError
 from timeutil import local_tz, now
 
@@ -31,6 +36,74 @@ GATEWAY_SIGNALS = (
 
 
 GATEWAY_BUCKET = dt.timedelta(minutes=30)  # one review heartbeat
+REQUEST_LEAD = dt.timedelta(minutes=5)  # a request can be running before the first logged failure
+CACHE_LIMIT = 3000  # OpenClaw's bounded private Telegram message cache
+
+
+def telegram_messages(config):
+    """The owner and their bot's delivered messages, from OpenClaw's existing private chat cache. None if unreadable.
+    Use native IDs and direction, never names or the words of a log. Telegram Chats is a separate source.
+    """
+    owner = str(config.get('telegram_owner') or '')
+    if not owner.isdecimal():
+        return None
+    account = telegram_account(config)
+    path = state_path(config).absolute()
+    try:
+        with contextlib.closing(sqlite3.connect(path.as_uri() + '?mode=ro', uri=True, timeout=.1)) as db:
+            # The native key is [cache scope:]bot account:chat:message. Read fields only from this DM, not other chats.
+            rows = db.execute("""SELECT entry_key, json_extract(value_json,'$.sourceMessage.message_id'),
+                json_extract(value_json,'$.sourceMessage.date'), json_extract(value_json,'$.sourceMessage.from.id'),
+                json_extract(value_json,'$.sourceMessage.from.is_bot'), json_extract(value_json,'$.sourceMessage.reply_to_message.message_id'),
+                substr(coalesce(json_extract(value_json,'$.sourceMessage.text'),json_extract(value_json,'$.sourceMessage.caption')),1,240)
+                FROM plugin_state_entries WHERE plugin_id='telegram' AND namespace='telegram.message-cache'
+                AND (entry_key GLOB ? OR entry_key GLOB ?)
+                AND CAST(json_extract(value_json,'$.sourceMessage.chat.id') AS TEXT)=?
+                AND json_extract(value_json,'$.sourceMessage.chat.type')='private'
+                AND json_extract(value_json,'$.sourceMessage.message_thread_id') IS NULL
+                LIMIT ?""", (f'{account}:{owner}:*', f'*:{account}:{owner}:*', owner, CACHE_LIMIT + 1)).fetchall()
+    except (sqlite3.Error, OSError):
+        return None
+    if len(rows) > CACHE_LIMIT:
+        return None  # incomplete history cannot prove an absence
+    return {mid: (stamp, bot == 1, reply, words) for key, mid, stamp, sender, bot, reply, words in rows
+            if type(mid) is int and type(stamp) is int and key.rsplit(':', 3)[-3:] == [account, owner, str(mid)]
+            and (bot == 1 or str(sender) == owner)}
+
+
+def telegram_request(messages, occurred_at, metadata):
+    """The newest owner message in this alert's window for which we have no evidence of a delivered reply.
+    A later bot send after a short burst shows recovery. Telegram's default replies may have no reply-to ID, so
+    an unthreaded send after the owner message also makes 'unanswered' unsafe to claim.
+    """
+    if not messages or not metadata.get('gateway_kind'):
+        return None
+    first = dt.datetime.fromisoformat(occurred_at)
+    last = metadata.get('last_failure_at') or (occurred_at if metadata.get('count') == 1 else None)
+    if not last:  # older multi-error buckets do not tell us when the last failure occurred
+        return None
+    last = dt.datetime.fromisoformat(last).timestamp()
+    start = (first - REQUEST_LEAD).timestamp()
+    short = last - first.timestamp() < GATEWAY_BUCKET.total_seconds()
+    sends = [(mid, stamp, reply) for mid, (stamp, bot, reply, _) in messages.items() if bot]
+    if short and any(stamp > last for _, stamp, _ in sends):
+        return None
+    unthreaded = max((mid for mid, _, reply in sends if reply is None), default=0)
+    answered = {reply for mid, _, reply in sends if type(reply) is int and mid > reply}
+    mid = max((mid for mid, (stamp, bot, _, words) in messages.items() if not bot and start <= stamp <= last
+               and mid > unthreaded and mid not in answered and isinstance(words, str) and words.strip()), default=0)
+    if not mid:
+        return None
+    stamp, _, _, words = messages[mid]
+    return {'message_id': mid, 'at': dt.datetime.fromtimestamp(stamp, dt.timezone.utc).isoformat(), 'text': journal_scrub.text(words)}
+
+
+def add_review_evidence(config, views):
+    alerts = [v for v in views if v['kind'] == 'gateway.alert' and not v.get('deleted')]
+    if alerts and (messages := telegram_messages(config)):
+        for view in alerts:
+            if request := telegram_request(messages, view['occurred_at'], view.get('metadata') or {}):
+                view['unanswered_telegram_message'] = request
 
 
 def gateway_classify(message):
@@ -88,6 +161,7 @@ def gateway_event(account, source_id, bucket):
     return {'account_id': account['id'], 'source_id': source_id, 'kind': 'gateway.alert',
             'occurred_at': bucket['lines'][0]['at'], 'title': title, 'body': '\n'.join(lines),
             'metadata': {'gateway_kind': bucket['kind'], 'count': bucket['count'], 'bucket_start': bucket['start'],
+                         'last_failure_at': bucket['last_failure_at'],
                          'bucket_minutes': int(GATEWAY_BUCKET.total_seconds() // 60), 'unit': account.get('unit', 'openclaw-gateway.service'),
                          'lines_shown': len(bucket['lines']), 'truncated': more > 0, 'transport': 'journald',
                          'coverage': 'Selected OpenClaw Gateway log lines grouped per kind and half hour; journal retention limits history.'},
@@ -127,6 +201,7 @@ def sync_gateway(store, config, account, source=None, scan_logs=None, read_faile
         source_id = f'{kind}:{start}'
         bucket = buckets.setdefault(source_id, {'kind': kind, 'title': title, 'start': start, 'count': 0, 'lines': []})
         bucket['count'] += 1
+        bucket['last_failure_at'] = at.isoformat()
         if len(bucket['lines']) < 20:
             bucket['lines'].append({'at': at.isoformat(), 'text': gateway_line(message)})
         if source_id not in changed:

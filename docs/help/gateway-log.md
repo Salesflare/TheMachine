@@ -8,7 +8,11 @@ site: More sources, Remove
 ---
 ## What it reads
 
-Your Machine's own log: failed runs, refused handoffs, Telegram messages that didn't go out, and The Machine's own errors. A to-do tells you when something needs fixing. On your own computer that includes **Finish installing the last update**: one part of an update needs a short restart at night, and a few nights could not do it. Ask in its chat and The Machine finishes it. It closes by itself once that part is in.
+Your Machine's own log: failed runs, refused handoffs, Telegram messages that didn't go out, and The Machine's own errors. A to-do tells you when something needs fixing.
+
+Before making a to-do about a missed reply, your Machine checks its private Telegram bot chat for a request you sent and whether a reply went out. The to-do says what you asked for. Failed scheduled runs and brief outages that recover don't turn into missed requests.
+
+On your own computer, Machine health can also bring you **Finish installing the last update**: one part of an update needs a short restart at night, and a few nights could not do it. Ask in its chat and The Machine finishes it. It closes by itself once that part is in.
 
 ## Fixes an update set aside
 

@@ -264,6 +264,8 @@ The readers never write to a vault: writes are the owner-approved ones in [Doc w
 
 Failed agent runs on Telegram, refused hand-offs and failed Telegram sends, grouped per half hour with secrets redacted. The first Gateway source also carries **The Machine's own errors** (`machine.fault`): see [The Machine fixes itself](usage.md#the-machine-fixes-itself).
 
+A Gateway alert on its own does not establish a missed request. Signal reviews check OpenClaw's stored messages for the configured owner's private Telegram bot chat, including delivery after the failure. Only a specific unanswered owner message can lead to a missed-reply to-do. A short burst followed by recovery stays in Machine health. The computer's own logs still bring to-dos for concrete system problems, such as a service that stays down.
+
 ### GitHub
 
 Notifications on threads you take part in (review requests, mentions, assignments, comments, threads you opened), each with the issue or PR and its latest comment. GET requests only; nothing is marked read. Each run checks that `gh` is logged in as `login`. Optional failed workflow runs per repository.

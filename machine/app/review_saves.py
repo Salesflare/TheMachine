@@ -1,6 +1,7 @@
 """The suggest action around its save (App.action 'suggest_save'): a dedupe_key the review left out is made from the
 source message, arguments it got wrong are told back in words, and a save that fails keeps its messages for the next
 review (machine/store/review_saves.py). A mixin of assistant.App (APP_MIXINS)."""
+import hashlib
 import json
 import logging
 import sqlite3
@@ -8,6 +9,8 @@ import sqlite3
 from calendar_clashes import with_others
 from machine.app.preparation import activity_lines
 from machine.cards import undated_card
+from machine.model_usage import telegram_account
+from machine.sources.gateway import telegram_messages, telegram_request
 from machine.store.cards import check_bill
 from machine.store import review_saves
 from machine.store import proposals
@@ -111,8 +114,19 @@ class ReviewSavesApp:
     def suggest_save_action(self, name, args, owner_dashboard=False):
         # suggest, with its args checked first (machine/app/review_saves.py)
         # The agent's suggestions wait for the morning digest unless it says otherwise.
+        ids = args['event_ids']
         with self.store.connect() as db:
-            source_accounts={r[0] for r in db.execute('SELECT account_id FROM events WHERE id IN ('+','.join('?' for _ in args['event_ids'])+')',args['event_ids'])} if args['event_ids'] else set()
+            rows = db.execute('SELECT id,account_id,kind,occurred_at,metadata,deleted FROM events WHERE id IN ('
+                              + ','.join('?' for _ in ids) + ')', ids).fetchall() if ids else []
+        source_accounts = {r['account_id'] for r in rows}
+        lead = next((r for r in rows if r['id'] == ids[0]), None)
+        if lead and lead['kind'] == 'gateway.alert':
+            # Both review modes save here. Recheck the native chat in case delivery recovered while the review ran.
+            request = not lead['deleted'] and telegram_request(telegram_messages(self.config), lead['occurred_at'], json.loads(lead['metadata']))
+            if not request or args.get('gateway_message_id') != request['message_id']:
+                return {'skipped': 'The Gateway alert does not show that the named owner message is still unanswered.'}
+            key = f"{telegram_account(self.config)}:{self.config['telegram_owner']}:{request['message_id']}"
+            args = {**args, 'dedupe_key': 'gateway:telegram:' + hashlib.sha256(key.encode()).hexdigest()[:24]}
         company=args.get('company') or None  # mail for another of the owner's companies: the to-do goes there (owner_companies)
         if company is not None:
             source_accounts=set(todo_areas.company_accounts(company,self.config['accounts']))
