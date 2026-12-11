@@ -61,7 +61,12 @@ def last_word(kind, meta, title=''):
     return not _automated(kind, meta, title)
 
 
-THREAD_SQL = {key: f"json_extract(metadata,'$.{key}')" for key in ('thread_id', 'conversation_id', 'chat_id', 'channel_id')}
+THREAD_SQL = {
+    'thread_id': "json_extract(metadata,'$.thread_id')",
+    'conversation_id': "json_extract(metadata,'$.conversation_id')",
+    'chat_id': "json_extract(metadata,'$.chat_id')",
+    'channel_id': "json_extract(metadata,'$.channel_id')",
+}
 # A thread's messages from a point on, oldest or newest first: one whole query per key and order, made once here.
 # +account_id: the thread key's index finds the thread's few messages; by account_id alone SQLite walked the whole
 # account's messages in time order for each row (about a quarter second per thread on tens of thousands)
