@@ -32,6 +32,7 @@ import re
 import sqlite3
 
 import graph
+import own_addresses
 from machine import reactions
 from machine.cards import group_sender
 from machine.sources.android import android_app_shown, android_text_shown
@@ -533,6 +534,43 @@ def address_people(db, addresses):
     return {a: _person(n, info.get(n)) for a, n in one.items()}
 
 
+def salesflare_mail(db, rows, accounts, own):
+    """Read the CRM's team mail headers already kept in the body. Return the other person's name, address and Graph
+    link, separate from the sender and the body text. Match by address, never by a display name or a Graph event link
+    (the event can link several participants). The Inbox and the conversation viewer use the same person."""
+    rows = [r for r in rows if r['kind'] == 'salesflare.email']
+    if not rows:
+        return {}
+    config = {'accounts': accounts, 'owner_emails': own}
+    domains = own_addresses.detected_domains(None, config) | own_addresses.domains(db)
+    team = own_addresses.team(db, config)
+    parsed = {}
+    for r in rows:
+        m = r['metadata'] if isinstance(r['metadata'], dict) else json.loads(r['metadata'] or '{}')
+        headers, body = header_lines(r['body'])
+        fields = {k: headers.get(k) or m.get(k) for k in ('from', 'to', 'cc', 'bcc')}
+        sender = next(iter(addresses(fields['from'])), ('', ''))
+        recipients = [p for k in ('to', 'cc', 'bcc') for p in addresses(fields[k])]
+        contacts = {str(c.get('email') or '').strip().lower(): c.get('name')
+                    for c in m.get('contacts') or () if isinstance(c, dict)}
+        outside = [p for p in (sender, *recipients) if p[1] and p[1] not in own and p[1] not in team
+                   and own_addresses.email_domain(p[1]) not in domains]
+        fallback = next((p for p in recipients if p[1] not in own), sender) if r['mine'] else sender
+        other = next((p for p in outside if p[1] in contacts), outside[0] if outside else fallback)
+        parsed[r['id']] = (sender, other, contacts, fields, body, m)
+    names = address_names(db, {a for sender, other, *_ in parsed.values() for _, a in (sender, other) if a})
+    nodes = address_people(db, {other[1] for _, other, *_ in parsed.values() if other[1]})
+    return {
+        event_id: {
+            'sender': address_label(*sender, names) or sender_name('salesflare.email', m),
+            'head': {'name': address_label(contacts.get(other[1]) or other[0], other[1], names),
+                     'line': other[1], **nodes.get(other[1], {})},
+            'fields': fields, 'body': body,
+        }
+        for event_id, (sender, other, contacts, fields, body, m) in parsed.items()
+    }
+
+
 def conversation_info(db, event_ids, limit=20):
     """The reply window's Conversation info, from the links the Graph already has for these messages (a conversation's),
     never a guess (probable): 'people' as a to-do's chip names them (graph.card_people: role, organization, photo), the
@@ -698,6 +736,13 @@ def with_orgs(db, info):
             orgs.append({'id': i, 'name': rows[i]['name'], **({'domain': domain} if domain else {}), **({'logo': logo} if logo else {})})
     rest = {k: v for k, v in info.items() if k != 'orgs'}
     return {**rest, 'orgs': orgs} if orgs else rest
+
+
+def with_mail_head(db, info, head):
+    """Show the CRM contact at the top and keep other participants in People."""
+    info = with_orgs(db, info)
+    return {**info, 'head': head, 'people': [p for p in info.get('people', ())
+            if not (head.get('node') and p.get('id') == head['node'] or p.get('addr') == head['line'])]}
 
 
 LINK = re.compile(r'https://[^\s<>"\'`]+')

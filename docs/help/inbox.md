@@ -11,6 +11,8 @@ keywords: inbox, conversations, waiting on me, waiting on them, threads, deliver
 
 Open **Inbox** in the sidebar. On a phone, open the menu first. The Inbox is on by default and only you can see it. It brings together conversations from your connected email and chat accounts, newest first. If a conversation led to a to-do, its row links to it.
 
+Salesflare email shows under the customer's name. The preview starts with the subject, if there is one, then the sender's first name and the start of their message. An internal conversation shows the other person's name.
+
 - **Waiting on me** shows conversations with an open to-do or promise for you to follow through on.
 - **Waiting on them** shows conversations where an open to-do or promise is waiting on someone else.
 
@@ -33,5 +35,7 @@ On your WhatsApp messages, one gray check mark means sent, two gray check marks 
 ## Conversation info and people
 
 Open **Conversation info** from the header or the **⋮** menu. It shows who is in the conversation and any related to-dos, photos, files, and links. On a screen wide enough, it stays open to the right of the conversation.
+
+For Salesflare email, the conversation header and **Conversation info** show the same customer as the Inbox. Check the recipients in the reply box to see who will get your reply.
 
 Select a person's name or photo in a message or in **Conversation info** to see their [profile](people.md) or contact details. Go back to pick up where you were reading.

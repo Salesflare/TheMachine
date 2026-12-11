@@ -10,7 +10,7 @@
 //   Show done (N) for the rest), the photos, files and links its messages carry (Media, links and files: the first 6
 //   photos and 3 rows, See all for the rest), the people in a group or an email to several (one person is the top), and
 //   every organization the Graph has for them, each with its domain, then open projects.
-// - From the message viewer (v: no reply window, so no head to show) it is the parts alone, its people included.
+// - From the message viewer it includes its people, with a named conversation's head when it has one.
 // Its look, a style sheet of its own as it loads: who it is with large at the top, its buttons, then its parts on one
 // grid, pictures, circles and icons in a 45px column at the left and text after it.
 document.head.append(Object.assign(document.createElement('style'),{id:'ci-view',textContent:`
@@ -33,7 +33,7 @@ document.head.append(Object.assign(document.createElement('style'),{id:'ci-view'
 .ci-media .wa-photo{width:auto;height:auto;aspect-ratio:1;border-radius:8px}
 .ci-ico{flex:none;display:grid;place-items:center;width:45px;height:45px;border-radius:10px;background:var(--sunken);color:var(--muted)}.ci-ico svg,.ci-ico .via-ico{width:20px;height:20px}`}));
 const CI_ICO=d=>html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
-function ciFill(b,s,x,v){const h=!v&&$('#send-title').firstElementChild,who=h&&h.querySelector('[translate]').textContent,line=phoneShown(x.head?.line),g=s.group,one=Object.values(s.nodes||{}),n=!g&&(s.node||one.length===1&&one[0].node),
+function ciFill(b,s,x,v){const h=!v&&$('#send-title').firstElementChild,p=x.head?.name,who=p||h&&h.querySelector('[translate]').textContent,line=phoneShown(x.head?.line),g=!p&&s.group,one=Object.values(s.nodes||{}),n=p?x.head.node:!g&&(s.node||one.length===1&&one[0].node),
   row=(href,pic,name,sub,cls='')=>html`<a class="ci-row${cls}"${href?html` href="${href}"`:''}${/^https:/.test(href)?html` target="_blank" rel="noreferrer"`:''}>${pic}<span><b>${name}</b>${sub?html`<small>${sub}</small>`:''}</span></a>`,
   more=label=>html`<button type="button" class="ci-more" data-ci-more>${label}</button>`,rest=r=>r.length?html`<div class="ci-rest" hidden>${r}</div>`:'',
   part=(k,rows,has=rows.length)=>has?html`<section class="ci-part"><h3>${t(k)}</h3>${rows}</section>`:'',
@@ -43,12 +43,13 @@ function ciFill(b,s,x,v){const h=!v&&$('#send-title').firstElementChild,who=h&&h
    ...(x.links||[]).map(u=>row(u,html`<i class="ci-ico"><i class="via-ico via-link"></i></i>`,linkName(u)||linkWhere(u),linkSite(u)))],
   people=(x.people||[]).map(p=>convInfoPerson(p,s.event)),
   org=o=>row(graphHash(o.id),orgPic({name:o.name,profile:{logo:o.logo}},true),o.name,o.domain);
- setHTML(b,html`${h?html`<a class="ci-top"${n?html` href="${graphHash(n)}"`:''}><b translate="no">${who}</b><small>${
+ setHTML(b,html`${who?html`<a class="ci-top"${n?html` href="${graphHash(n)}"`:''}>${h?'':personPic({name:p,profile:{photo:x.head.pic}},true)}<b translate="no">${who}</b><small>${
   (g===true?[ciKind(s),x.people?.length&&t(['{} member','{} members'],x.people.length)]
    :[g?.length?t(['{} person','{} people'],g.length):line.toLowerCase()!==who.toLowerCase()&&line,SOURCE_KINDS.sends[s.kind]?.name||t('Email')]).filter(Boolean).join(' · ')}</small></a><div class="ci-acts">${
   n?html`<a class="head-link" href="${graphHash(n)}">${CI_ICO('M8 8a4 4 0 1 0 8 0a4 4 0 1 0-8 0M4.5 20.5a7.5 7.5 0 0 1 15 0')}${t('Profile')}</a>`:''}<button type="button" class="head-link" data-ci-new>${CI_ICO('M12 5v14M5 12h14')}${t('New to-do')}</button></div>`:''}${
   part('To-dos',[todos.filter(c=>!c.done).map(todo),done.length?[more(t('Show done ({})',done.length)),rest(done)]:''],todos.length)}${
   part('Media, links and files',[thumbs.length?html`<div class="ci-media">${thumbs.slice(0,6)}${rest(thumbs.slice(6))}</div>`:'',files.slice(0,3),rest(files.slice(3)),
    thumbs.length>6||files.length>3?more(t('See all')):''],thumbs.length+files.length)}${
-  part('People',v||g?people:[])}${part('Organizations',(x.orgs||[]).map(org))}${part('Projects',(x.projects||[]).map(org))}`);
- if(h){b.firstChild.prepend(h.firstChild.cloneNode(true));b.querySelector('[data-ci-new]').onclick=()=>newTodo(n?{about:[{id:n,name:b.querySelector('.ci-top>b').textContent}]}:undefined)}}
+  part('People',v||g||p?people:[])}${part('Organizations',(x.orgs||[]).map(org))}${part('Projects',(x.projects||[]).map(org))}`);
+ if(h&&who)b.firstChild.prepend(h.firstChild.cloneNode(true));
+ if(who)b.querySelector('[data-ci-new]').onclick=()=>newTodo(n?{about:[{id:n,name:who}]}:undefined)}

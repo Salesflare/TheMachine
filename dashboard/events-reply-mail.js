@@ -7,6 +7,6 @@
 //   Conversation info (events-reply-info.js).
 // - Its thread and compose as Gmail's: gmThread (events-reply-gmail.js), each body as the viewer
 //   draws it (mailBodies, events-email-frame.js).
-function replyMail(d,s,box,undo,on){const h=$('#send-title'),title=h.textContent,g=s.group,[q]=mailPeople(s.who),x=g?g.join(', '):q?mailName(q)||q.addr:String(s.who||'');
- replyHead(h,s,x,x,html`${t('Email')}${g||q?.addr&&q.addr!==x?html` · ${g?t(['{} person','{} people'],g.length):q.addr}`:''}`);undo.push(()=>h.textContent=title);
+function replyMail(d,s,box,undo,on){const h=$('#send-title'),title=h.textContent,p=s.person,g=!p&&s.group,[q]=mailPeople(s.who),x=p?.name||(g?g.join(', '):q?mailName(q)||q.addr:s.who),a=p?.line||q?.addr;
+ replyHead(h,p||s,x,x,[t('Email'),g?t(['{} person','{} people'],g.length):a!==x&&a].filter(Boolean).join(' · '));undo.push(()=>h.textContent=title);
  gmThread(d,s,box,undo,on)}

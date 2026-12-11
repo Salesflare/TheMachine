@@ -1,0 +1,138 @@
+import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
+import {mkdirSync,readFileSync,writeFileSync} from 'node:fs';
+import {createServer} from 'node:http';
+import {fileURLToPath} from 'node:url';
+import {dashboardPage} from './dashboard-page.mjs';
+import {readCatalog} from './i18n-catalog.mjs';
+
+// Read the app's real Inbox, message viewer and Conversation info responses for made-up mail. Only these reads
+// are served. Optional screenshots and a preview server use the same fixture.
+const root=new URL('../',import.meta.url);
+const archive=process.env.SALESFLARE_BASELINE,save=process.env.SALESFLARE_SAVE_BASELINE;
+const fixture=()=>JSON.parse(execFileSync(process.env.PYTHON||(process.platform==='win32'?'python':'python3'),['-c',`
+import sys,tempfile
+sys.path.insert(0,'tests')
+from test_salesflare_inbox import dump
+with tempfile.TemporaryDirectory() as folder:
+    print(dump(folder))
+`],{cwd:fileURLToPath(root),encoding:'utf8'}));
+const {dashboard,data,en}=archive?JSON.parse(readFileSync(archive,'utf8')):{
+ dashboard:await dashboardPage(),en:await readCatalog('en'),data:fixture()};
+if(save){data.reply??=fixture().reply;writeFileSync(save,JSON.stringify({dashboard,data,en}));process.exit(0)}
+
+const locale={locale:'en-US',region:'US',language:'en',language_set:true,clock:'24',hour12:false,auto_hour12:false,date_locale:'en-US',languages:{en:'English'},saveable:true};
+const state={suggestions:[],promises:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],inbox:true,
+ review_health:{},review_runs:[],review_live:{runs:[]},connectors:[],check:{},fleet:{on:false,fleets:[]},locale};
+const brand={'/brand/avatar.png':'app-icon-192.png','/brand/sans.woff2':'fonts/inter-latin.woff2','/brand/serif.woff2':'fonts/source-serif-4-latin.woff2'};
+const server=createServer((req,res)=>{
+ const url=new URL(req.url,'http://fixture.invalid'),event=url.searchParams.get('event');
+ const json=obj=>{res.setHeader('Content-Type','application/json');res.end(JSON.stringify(obj))};
+ const asset=(file,type)=>{try{res.setHeader('Content-Type',type);res.end(readFileSync(new URL(file,root)))}catch{res.statusCode=404;res.end()}};
+ const mark=/^\/brand\/logos\/mono\/([a-z0-9_-]+)\.svg$/.exec(url.pathname);
+ if(mark)return asset('dashboard/logos/mono/'+mark[1]+'.svg','image/svg+xml');
+ if(brand[url.pathname])return asset('brand/'+brand[url.pathname],url.pathname.endsWith('.png')?'image/png':'font/woff2');
+ if(url.pathname==='/api/person-photo')return asset('brand/avatar-blink.png','image/png');
+ if(url.pathname==='/'){res.setHeader('Content-Type','text/html');return res.end(dashboard)}
+ if(url.pathname==='/api/status')return json(state);
+ if(url.pathname==='/api/inbox'){
+  if(event)return json({row:data.inbox.items.find(r=>String(r.id)===event)||null});
+  return json(data[url.searchParams.get('show')]||data.inbox)}
+ if(url.pathname==='/api/originals')return json(data.originals[event]||{originals:[]});
+ if(url.pathname==='/api/email')return json({html:''});
+ if(url.pathname==='/api/events')return json([]);
+ if(url.pathname==='/api/graph'){
+  const id=url.searchParams.get('node');
+  return json(id?{id,kind:'person',name:data.people[id],ids:[],emails:[],phones:[],profile:{},links:[],around:[],recent:[],open:{}}
+   :{projects:[],people:[],quiet:[],new:[],orgs:[]})}
+ if(req.method==='POST'&&url.pathname==='/api/action'){let body='';req.on('data',c=>body+=c);
+  req.on('end',()=>{const {action,args}=JSON.parse(body);
+   if(action==='message_info')return json(data.info[args.event]||{});
+   if(action==='message_reply'&&data.reply[args.event])return json(data.reply[args.event]);
+   res.statusCode=400;json({error:'This preview only reads fixture data.'})});return}
+ if(url.pathname.includes('i18n'))return json(en);
+ json({})});
+const host=process.env.SALESFLARE_PREVIEW_HOST||'127.0.0.1',port=+(process.env.SALESFLARE_PREVIEW_PORT||0);
+await new Promise((resolve,reject)=>server.once('error',reject).listen(port,host,resolve));
+if(port){console.log('Preview: http://'+host+':'+port+'/#conversations/'+data.event)}else{
+ const {chromium}=await import('./browser.mjs');
+ const shots=process.env.SALESFLARE_SHOTS;
+ if(shots)mkdirSync(shots,{recursive:true});
+ const sizes=shots?[[1440,900,'light'],[1440,900,'dark'],[1440,700,'light'],[390,844,'light'],[390,844,'dark']]:[[1440,900,'light'],[390,844,'dark']];
+ let browser;
+ try{
+  browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
+  for(const [width,height,colorScheme] of sizes){
+   const context=await browser.newContext({viewport:{width,height},colorScheme,locale:'en-US',timezoneId:'UTC',deviceScaleFactor:shots?3:1});
+   await context.clock.setFixedTime(new Date('2026-12-11T10:00:00Z'));
+   const page=await context.newPage(),issues=[];
+   page.on('pageerror',e=>issues.push(e.message));
+   const stem=width+'x'+height+'-'+colorScheme;
+   const shot=async(name,loc)=>{if(!shots)return;
+    await page.evaluate(async()=>{await document.fonts.ready;await Promise.all([...document.images].filter(i=>i.offsetWidth).map(i=>i.decode()))});
+    await (loc||page).screenshot({path:shots+'/'+stem+'-'+name+'.png',animations:'disabled',...(loc?{}:{scale:'css'})})};
+   await page.goto('http://'+host+':'+server.address().port+'/#conversations');
+   const row=page.locator('[data-ib-event="'+data.event+'"]'),viewer=page.locator('#send-dialog');
+   await row.waitFor();
+   assert.equal(await row.locator('.ib-who').textContent(),archive?'Asa Hollow':'Nim Finch');
+   assert.equal(await row.locator('.ib-what').textContent(),archive?'Studio tour':'Studio tour – Asa: I moved the tour to the afternoon. The side entrance will be open if you arrive early.');
+   assert.equal(await row.locator('..').locator('.ib-out').textContent(),en.Done+' Confirm the entrance');
+   if(!archive)assert.equal(await page.locator('[data-ib-event="'+data.readOnly+'"] .ib-what').textContent(),en['You: {}'].replace('{}','Friday works.'));
+   await shot('list');await shot('row-3x',row.locator('..'));
+   await row.click();
+   const heading=viewer.locator('#send-title .reply-name');
+   await heading.waitFor();
+   assert.equal(await heading.textContent(),archive?'Asa Hollow':'Nim Finch');
+   if(!archive){
+    assert.equal(await viewer.locator('#send-title img').getAttribute('src'),'api/person-photo?p='+'b'.repeat(32));
+    assert.equal(await viewer.locator('.mg-subject').textContent(),'Studio tour');
+   }
+   await shot('conversation');await shot('header-3x',viewer.locator('.snooze-heading'));
+   await viewer.locator('.reply-kebab').click();
+   await viewer.getByRole('menuitem',{name:en['Conversation info']}).click();
+   const info=page.locator('#conv-info');
+   await info.locator('.ci-body[aria-busy="false"]').waitFor();
+   if(!archive){
+    assert.equal(await info.locator('.ci-top>b').textContent(),'Nim Finch');
+    assert.equal(await info.locator('.ci-top').getAttribute('href'),'#graph/email%3Anim%40customer.example');
+    assert.equal(await info.locator('.ci-top img').getAttribute('src'),'api/person-photo?p='+'b'.repeat(32));
+    assert.equal(await info.locator('.ci-top>small').textContent(),'nim@customer.example · '+en.Email);
+    assert.match(await info.locator('.ci-body').textContent(),/Asa Hollow/);
+   }
+   await shot('info');
+   if(!archive){
+    await info.locator('[data-ci-close]').click();
+    await viewer.locator('[data-reply]').first().click();
+    const recipients=viewer.locator('.reply-to[data-f="to"] dd');
+    await recipients.waitFor();
+    assert.match(await recipients.textContent(),/Asa|asa@team\.example/);
+    await page.evaluate(()=>document.querySelector('#send-dialog').close());
+    const readOnly=page.locator('#email-dialog');
+    await page.locator('[data-ib-event="'+data.readOnly+'"]').click();
+    await readOnly.locator('.email-body').waitFor();
+    assert.equal(await readOnly.locator('#email-title').textContent(),'Nim Finch');
+    await readOnly.locator('.reply-kebab').click();
+    await readOnly.getByRole('menuitem',{name:en['Conversation info']}).click();
+    await info.locator('.ci-top').waitFor();
+    assert.equal(await info.locator('.ci-top>b').textContent(),'Nim Finch');
+    await shot('read-only-info');
+    await page.evaluate(()=>{for(const d of document.querySelectorAll('dialog[open]'))d.close()});
+    await page.locator('[data-ib-event="'+data.readOnlyIncoming+'"]').click();
+    await readOnly.locator('.email-addr').waitFor();
+    assert.equal(await readOnly.locator('#email-title').textContent(),'Ivy Moss');
+    assert.equal((await readOnly.locator('.email-who').textContent()).trim(),'ivy@studio.example');
+    assert.equal(await readOnly.locator('.email-subject').textContent(),'Samples');
+    await shot('read-only-incoming');
+    if(shots){
+     await page.evaluate(async entry=>{for(const d of document.querySelectorAll('dialog[open]'))d.close();
+      await lazyPart('whatsnew');whatsNewOpen({entries:[entry]})},data.news);
+     await page.locator('#whats-new .wn-art.on svg').waitFor();
+     await shot('whats-new');
+    }
+   }
+   assert.deepEqual(issues,[]);
+   await context.close();
+  }
+  console.log('Salesflare Inbox dashboard ok');
+ }finally{await browser?.close();server.close()}
+}

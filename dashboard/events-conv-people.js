@@ -59,12 +59,13 @@ addEventListener('click',e=>{const a=e.target.closest('[href^="#graph/"],[href^=
 // dialog's title isn't it already. A name that already says the address ("Sam via sales@…") has none after it.
 // Details only with rows the header lacks: To/Cc when a name hides an address, Bcc, Reply-To, Sent via (details_only).
 function mailHead(o,shown){const [f]=mailPeople(o.from),name=f?.name||sender(o.from),addr=f&&f.name&&!sameText(f.name,f.addr)&&!f.name.toLowerCase().includes(f.addr.toLowerCase())?f.addr:'';
+ const titled=f&&o.conversation_person?.line===f.addr&&sameText(name,shown);
  const to=mailPeople(o.to),cc=mailPeople(o.cc),line=(k,p)=>p.length?htmlT(k,html`${convMailList(o,p)}`):'';
  const adds=ps=>ps.some(p=>mailFull(p)!==mailFirst(p)),full=ps=>ps.length?convMailList(o,ps,mailFull):'';
  const rows=[[t('To'),adds(to)&&full(to)],[t('Cc'),adds(cc)&&full(cc)],[t('Bcc'),full(mailPeople(o.bcc))],[t('Reply to'),full(mailPeople(o.reply_to))],[t('Sent via'),o.sent_via||'']]
   .filter(([,v])=>v).map(([k,v])=>html`<div><span>${k}</span><div>${v}</div></div>`);
  const meta=[...rows,o.details?html`<pre class="email-tech">${o.details}</pre>`:''].filter(Boolean);
- return html`<div class="email-meta"><div class="email-from"><span class="email-who"><strong translate="no">${f?convMail(o,f,name):name||kindLabel(o.kind)}</strong>${addr?html` <span class="email-addr" translate="no">${addr}</span>`:''}</span>${msgWhen(o)}</div>${to.length||cc.length?html`<div class="email-to" translate="no">${line('to {}',to)}${to.length&&cc.length?' · ':''}${line('cc {}',cc)}</div>`:''}${o.title&&!sameText(o.title,shown)?html`<div class="email-subject" translate="no">${o.title}</div>`:''}${meta.length?html`<details class="email-headers"><summary>${t('Details')}</summary>${meta}</details>`:''}</div>`}
+ return html`<div class="email-meta"><div class="email-from"><span class="email-who">${titled?'':html`<strong translate="no">${f?convMail(o,f,name):name||kindLabel(o.kind)}</strong>`}${addr?html` <span class="email-addr" translate="no">${addr}</span>`:''}</span>${msgWhen(o)}</div>${to.length||cc.length?html`<div class="email-to" translate="no">${line('to {}',to)}${to.length&&cc.length?' · ':''}${line('cc {}',cc)}</div>`:''}${o.title&&!sameText(o.title,shown)?html`<div class="email-subject" translate="no">${o.title}</div>`:''}${meta.length?html`<details class="email-headers"><summary>${t('Details')}</summary>${meta}</details>`:''}</div>`}
 
 // Keep the bubbles already on screen (including images still loading) in the DOM when a batch arrives.
 function appendChat(thread,items){

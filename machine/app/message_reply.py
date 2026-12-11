@@ -257,6 +257,8 @@ class MessageReplyApp:
         event_id, view, found = self.message_reply_target(args)
         out = {'kind': found['kind'], 'to': found['name'], 'follow_up': view['reply'] == 'follow_up',
                **({'subject': found['subject'], 'from': found['from'], 'people': found['people']} if found['kind'] == 'email' else {})}
+        if person := view.get('conversation_person'):
+            out['person'] = {**person, 'kind': view['kind_of']}
         names = {}
         if found['kind'] == 'email':
             with self.store.connect() as db:
@@ -296,7 +298,7 @@ class MessageReplyApp:
         """Conversation info, from the reply window's head or ⋮ (or the message viewer's ⋮): its people, organizations,
         projects and to-dos, as the Graph links the conversation around this message (message_view.conversation_info).
         A group's also lists the members its source does, and 'head': {'pic'} with its own picture when one is kept.
-        A message that can't be answered here (the viewer's) gets the Graph's links alone."""
+        A message that can't be answered here (the viewer's) gets the Graph's links, plus the CRM contact for team mail."""
         if not owner_dashboard:
             raise OwnerError(i18n.t('Only the owner replies, from the dashboard'))
         try:
@@ -307,7 +309,9 @@ class MessageReplyApp:
                 if not db.execute('SELECT 1 FROM events WHERE id=? AND deleted=0', (event_id,)).fetchone():
                     raise
         around = self.store.message_context(None, event=event_id) or {}
-        views = [*(around.get('before') or ()), *self.store.event_views([event_id]), *(around.get('after') or ())]
+        anchor = self.store.event_views([event_id])
+        head = anchor[0].get('conversation_person') if anchor else None
+        views = [*(around.get('before') or ()), *anchor, *(around.get('after') or ())]
         ids = [event_id, *(m['event_id'] for m in views if isinstance(m.get('event_id'), int))]
         group = found['kind'] != 'email' and self.message_group(event_id, {'kind': None})
         with self.store.connect() as db:
@@ -319,6 +323,8 @@ class MessageReplyApp:
                 pic = at and chat_groups.pic(db, *at)
                 return {**info, 'head': {**(info.get('head') or {}), 'pic': pic}} if pic else info
             if found['kind'] != 'email':
+                if head:
+                    return message_view.with_mail_head(db, info, head)
                 return message_view.with_orgs(db, self.message_info_head(db, event_id, message_view.with_head_person(db, info, event_id)))
             # an email's people are the ones on it (its To and Cc, as the window has them), each with their address: the
             # Graph's person for an address one person has, else just the name, no page
@@ -340,7 +346,7 @@ class MessageReplyApp:
         if len(mail) == 1:  # with one person: their address under their name at the top
             info['head'] = {'line': next(iter(mail))}
         with self.store.connect() as db:
-            return message_view.with_orgs(db, info)
+            return message_view.with_mail_head(db, info, head) if head else message_view.with_orgs(db, info)
 
     def message_info_head(self, db, event_id, info):
         """Conversation info with the line under the name at its top ('head': {'line'}), for a chat with one person: their

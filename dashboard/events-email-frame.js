@@ -70,7 +70,7 @@ let list;try{[list]=await Promise.all([originals.get(id)||eventsFor(id,ev),...['
 if(!list.length)return error(t('The original is no longer available.'));
 const [first,...rest]=list,near=nearOf(id,list),all=[...list,...near.before,...near.after],at=o=>all.indexOf(o),src=todo?id:'',bar=replyBar(first);
 if(first.kind==='calendar'&&!(todo&&rest.length)&&!first.raw){openMeeting(first.event_id,ev.title);return}  // the meeting itself
-// titled by the message (an email's subject, a chat's conversation), not by the row or to-do it was opened from
+// titled by the conversation or message, not by the row or to-do it was opened from
 const shown=ev.run&&ev.title||viewTitle(first)||ev.title||t('Original');$('#email-title').textContent=shown;
 const mark=todo?'':t(ev.ids.length>1?'New messages':'This message');  // '': "This to-do" (chatThreadHTML)
 const wire=()=>{box.querySelectorAll('details.email').forEach(d=>{const fill=()=>{if(d.open)fillMessage(d,all[+d.dataset.msg],src)};fill();d.addEventListener('toggle',fill)});
