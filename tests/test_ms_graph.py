@@ -33,6 +33,7 @@ import timeutil
 BROKER = 'https://cloud.example/api/microsoft/token'
 G = 'https://graph.microsoft.com/v1.0'
 INBOX, SENT, SNOOZED = 'f-inbox', 'f-sent', 'f-snoozed'
+OUTBOX = 'f-outbox'
 
 
 class Response(io.BytesIO):
@@ -56,7 +57,7 @@ class FakeGraph:
         self.granted = {'User.Read', 'Mail.Read', 'Calendars.Read'}
         self.calls, self.issued, self.fail = [], 0, {}
         self.broker_fail = None  # (status, headers) for every token ask
-        self.folders = {'inbox': INBOX, 'sentitems': SENT, 'drafts': 'f-drafts', 'deleteditems': 'f-trash', 'junkemail': 'f-junk'}
+        self.folders = {'inbox': INBOX, 'sentitems': SENT, 'drafts': 'f-drafts', 'outbox': OUTBOX, 'deleteditems': 'f-trash', 'junkemail': 'f-junk'}
         self.snoozed = False
         self.messages = {}
         self.delta = []
@@ -70,6 +71,8 @@ class FakeGraph:
                               'isRead': read, 'isDraft': False, 'receivedDateTime': received, 'lastModifiedDateTime': modified,
                               'bodyPreview': 'preview', 'webLink': 'https://outlook.office365.com/owa/?ItemID=' + mid,
                               'inferenceClassification': 'focused', '_mime': body}
+        if folder == SENT:
+            self.messages[mid]['sentDateTime'] = received
 
     def __call__(self, request, timeout=None):
         url, verb = request.full_url, request.get_method()
@@ -120,8 +123,11 @@ class FakeGraph:
             wanted = query['$filter'][0].split("'")[1]
             return {'value': [{k: v for k, v in m.items() if k != '_mime'} for m in self.messages.values()
                               if m['parentFolderId'] == SENT and m['internetMessageId'] == wanted]}
-        if path == '/me/messages' and verb == 'GET':
+        if verb == 'GET' and (path == '/me/messages' or path.startswith('/me/mailFolders/') and path.endswith('/messages')):
             rows = [m for m in self.messages.values()]
+            if path != '/me/messages':
+                folder = urllib.parse.unquote(path.split('/')[3])
+                rows = [m for m in rows if m['parentFolderId'] == self.folders.get(folder, folder)]
             text = query.get('$filter', [''])[0]
             if text.startswith('conversationId'):
                 rows = [m for m in rows if m['conversationId'] == text.split("'")[1]]
@@ -169,7 +175,7 @@ class FakeGraph:
             return b''
         if path.endswith('/send') and verb == 'POST':
             message = self.messages[urllib.parse.unquote(path.split('/')[3])]
-            message.update(parentFolderId=SENT, isDraft=False)
+            message.update(parentFolderId=SENT, isDraft=False, sentDateTime=message['receivedDateTime'])
             return b''
         if path.endswith('/move'):
             target = json.loads(data)['destinationId']
@@ -746,6 +752,12 @@ class Sending(Base):
         self.assertIn('Alex Smith', sent)  # the signature found in the sent mail, below the body
         self.assertEqual(signatures.get(self.config, 'acme-outlook')['source'], 'detected')
         self.assertEqual(email.reconcile(action, job), {'message_id': result['message_id']})
+        original_time = '2026-10-21T08:00:00Z'
+        self.fake.add('original', INBOX, original_time, original_time, conversation=action['thread_id'])
+        self.assertNotEqual(draft['conversationId'], action['thread_id'])  # a MIME reply may land in another conversation
+        snooze = n.ThreadSnooze(self.config, sources.credential, sources.gog_read)
+        self.assertEqual(snooze.snooze('acme-outlook', action['thread_id'], draft['id']), 'snoozed')
+        self.assertEqual(self.fake.messages['original']['parentFolderId'], SNOOZED)
         self.fake.fail['POST /me/messages'] = 400
         self.assertEqual(email.send(action, job), {'rejected': 400})
         self.fake.fail = {'POST /me/messages/draft-0/send': 500}  # the next draft after clearing
@@ -799,6 +811,19 @@ class ReplyInItsConversation(Base):
         self.assertIn('Alex Smith', sent['_reply']['body']['content'])  # the signature found in the sent mail
         self.assertEqual(self.posted('/me/messages'), [])  # never a new message
 
+    def test_snooze_confirms_the_reply_after_it_is_moved_out_of_sent_items(self):
+        action = self.reply([self.email()])
+        # The original arrived before the reply draft's send time in FakeGraph.
+        self.fake.messages['in1']['receivedDateTime'] = '2026-10-21T08:00:00Z'
+        email = n.EmailTransport(self.config, sources.credential, sources.gog_read)
+        result = email.send(action, {'rfc_message_id': '<job-1@acme.test>'})
+        sent = self.fake.messages[result['message_id']]
+        self.assertEqual(sent['parentFolderId'], SENT)
+        sent['parentFolderId'] = 'f-archive'
+        snooze = n.ThreadSnooze(self.config, sources.credential, sources.gog_read)
+        self.assertEqual(snooze.snooze('acme-outlook', action['thread_id'], sent['id']), 'snoozed')
+        self.assertEqual((self.fake.messages['in1']['parentFolderId'], sent['parentFolderId']), (SNOOZED, 'f-archive'))
+
     def test_files_go_on_the_reply_draft_and_a_failed_one_leaves_no_draft(self):
         root = Path(self.temp.name)
         (root / 'files').mkdir()
@@ -844,16 +869,46 @@ class Snooze(Base):
         self.assertEqual(snooze.snooze('acme-outlook', 'conv-1', 'out1'), 'no_permission')
         self.fake.granted |= {'Mail.ReadWrite', 'Mail.Send'}
         self.assertEqual(snooze.snooze('acme-outlook', 'conv-1', 'unknown'), 'sending')  # not listed yet: asked again
-        self.fake.messages['out1']['parentFolderId'] = 'f-drafts'  # seconds after messages.send: still in Drafts
-        self.assertEqual(snooze.snooze('acme-outlook', 'conv-1', 'out1'), 'sending')
+        sent = self.fake.messages['out1']
+        for folder, draft in [('f-drafts', True), ('f-archive', True), (OUTBOX, False)]:
+            sent.update(parentFolderId=folder, isDraft=draft)
+            self.assertEqual(snooze.snooze('acme-outlook', 'conv-1', 'out1'), 'sending')
         self.assertEqual(self.fake.messages['in1']['parentFolderId'], INBOX)
-        self.fake.messages['out1']['parentFolderId'] = SENT
+        self.assertFalse(self.fake.snoozed)
+        sent.update(parentFolderId=SENT, isDraft=False)
         self.assertEqual(snooze.snooze('acme-outlook', 'conv-1', 'out1'), 'snoozed')
         self.assertEqual(self.fake.messages['in1']['parentFolderId'], SNOOZED)
         self.assertEqual(self.fake.messages['out1']['parentFolderId'], SENT)
         self.assertEqual(snooze.wake('acme-outlook', 'conv-1'), 'returned')
         self.assertEqual((self.fake.messages['in1']['parentFolderId'], self.fake.messages['in1']['isRead']), (INBOX, False))
         self.assertEqual(snooze.wake('acme-outlook', 'conv-1'), 'returned')  # already back: left alone
+
+    def test_large_conversation_checks_the_later_page_before_moving_anything(self):
+        self.fake.granted |= {'Mail.ReadWrite', 'Mail.Send'}
+        for i in range(51):
+            self.fake.add(f'in{i}', INBOX, '2099-01-01T08:00:00Z', '2099-01-01T08:00:00Z')
+        self.fake.add('out1', SENT, '2099-01-01T09:00:00Z', '2099-01-01T09:00:00Z')
+        self.fake.add('reply', INBOX, '2099-01-01T10:00:00Z', '2099-01-01T10:00:00Z')
+        snooze = n.ThreadSnooze(self.config, sources.credential, sources.gog_read)
+        self.assertEqual(snooze.snooze('acme-outlook', 'conv-1', 'out1'), 'returned')
+        self.assertFalse(self.fake.snoozed)
+        del self.fake.messages['reply']
+        self.assertEqual(snooze.snooze('acme-outlook', 'conv-1', 'out1'), 'snoozed')
+        self.assertEqual(self.fake.messages['in50']['parentFolderId'], SNOOZED)
+        self.assertEqual(snooze.wake('acme-outlook', 'conv-1'), 'returned')
+        self.assertEqual(self.fake.messages['in50']['parentFolderId'], INBOX)
+
+    def test_an_incomplete_conversation_scan_never_moves_messages(self):
+        self.fake.granted |= {'Mail.ReadWrite', 'Mail.Send'}
+        self.fake.add('out1', SENT, '2099-01-01T09:00:00Z', '2099-01-01T09:00:00Z')
+        for i in range(500):
+            self.fake.add(f'in{i}', INBOX, '2099-01-01T08:00:00Z', '2099-01-01T08:00:00Z')
+        snooze = n.ThreadSnooze(self.config, sources.credential, sources.gog_read)
+        with self.assertRaisesRegex(RuntimeError, 'outlook_conversation_read_failed'):
+            snooze.snooze('acme-outlook', 'conv-1', 'out1')
+        self.assertFalse(self.fake.snoozed)
+        queries = [c for c in self.fake.calls if c[0] == 'GET' and c[1].startswith(G + '/me/messages?')]
+        self.assertEqual(len(queries), 10)
 
     def test_a_reply_already_in_never_gets_hidden_and_keeps_its_read_state(self):
         snooze = n.ThreadSnooze(self.config, sources.credential, sources.gog_read)

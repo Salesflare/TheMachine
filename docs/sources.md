@@ -94,7 +94,8 @@ Microsoft 365 and Outlook.com. `ms_graph.py` reads them through Microsoft Graph 
 
 - New mail gets its own check by received time before the next page of older changes. Each page saves its last modified time, rather than keeping an offset across the whole change list. An offset is used only to finish a group with one exact timestamp.
 - A reply goes out as the exact message (threading headers kept).
-- Snoozing moves the thread's Inbox messages to a `Snoozed` folder and back, unread, unless someone already replied.
+- Snoozing confirms the approved reply by its immutable message ID in the connected mailbox, even if the copy moved out of Sent Items. It moves only the original thread's Inbox messages, and only if no newer reply has arrived. If Outlook doesn't confirm the reply within 15 minutes, the thread stays put and the to-do explains why.
+- A snoozed thread's messages return from the `Snoozed` folder unread, unless someone already replied.
 - Messages deleted for good, rather than moved to Deleted Items, are found by an hourly check (see [Deleted at the source](#deleted-at-the-source)).
 - Shared calendars sync by delta like the main one.
 

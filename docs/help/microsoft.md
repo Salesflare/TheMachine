@@ -20,7 +20,8 @@ Mail in Other and newsletters get a quick look first: sender, subject and a few 
 
 - An email from a to-do, only after you approve it. It goes out from the mailbox's own address, not an alias.
 - A reply goes into the Outlook conversation of the email it answers.
-- After a reply goes out, the thread's messages move to a Snoozed folder in Outlook for a few days (3 unless the to-do says otherwise) and come back to the Inbox then, or sooner when someone answers. They never stay away past the to-do's deadline. The review says so before you send.
+- After Outlook confirms the reply, the thread's Inbox messages move to a Snoozed folder for a few days (3 unless the to-do says otherwise). They come back then or when someone answers, and never stay away past the deadline.
+- If Outlook can't confirm the reply, the thread stays put. The to-do tells you to check Outlook before sending again.
 
 The calendar is never changed.
 

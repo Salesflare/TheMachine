@@ -25,6 +25,11 @@ from machine import todo_kinds, todo_states
 import timeutil
 
 
+def refresh_card(db, suggestion_id):
+    """Edit the copy already delivered to Telegram; don't queue a new notification."""
+    db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=? AND message_id IS NOT NULL', (suggestion_id,))
+
+
 def fleet_push(store, config, rows, sender=None):
     """Phone notification for Fleet questions waiting for the owner: who asks and what, nothing of the owner's."""
     subscriptions, phones = push_reach(store, config)

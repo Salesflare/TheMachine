@@ -28,4 +28,4 @@ To have the message itself go out at a time, use [Send later](send-later.md).
 
 The to-do sits under **Coming back later**, and on its day in the [Calendar](calendar.md). **Unsnooze** brings it back now, **Change time** picks another time.
 
-On Outlook, the email thread moves to a Snoozed folder until the to-do comes back. See [Microsoft](microsoft.md).
+In Outlook, Inbox messages move to a Snoozed folder only after Outlook confirms the reply. If it can't confirm the reply, the messages stay where they are. See [Microsoft](microsoft.md).

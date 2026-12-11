@@ -25,6 +25,7 @@ import linkedin_welcome
 from machine.app import reconnect_asks
 from machine.cards import deadline_end, deadline_of
 from machine.config import LOG
+from machine.delivery.deliver import refresh_card
 from machine.faults import fault_origin, restart_self
 from machine.sources.calendar import calendar_owned
 from machine.sources import phone_app
@@ -71,7 +72,7 @@ BACKGROUND_GAP_SECONDS = 600
 # The embedding server restarting or busy (embedding_worker): first retry after its own restart delay (30 s), then
 # twice as long each time up to 30 minutes; an error is logged once only when it lasts an hour.
 EMBED_RETRY_FIRST, EMBED_RETRY_MOST, EMBED_DOWN_ERROR_AFTER = 30, 1800, 3600
-# How long a sent Outlook reply may take to reach Sent Items before a thread snooze counts it as an error and backs off.
+# How long to wait for Outlook to confirm the reply before leaving the thread alone.
 SNOOZE_SENDING_GRACE = dt.timedelta(minutes=15)
 
 
@@ -727,7 +728,7 @@ class WorkersApp:
     def thread_snooze_step(self,gmail=None):
         """Archive a replied thread under a label, then return it to the inbox when due."""
         with self.store.connect() as db:
-            row=db.execute("SELECT t.*,j.message_id sent_message_id,j.payload,s.due,s.due_at FROM thread_snoozes t LEFT JOIN action_jobs j ON j.id=t.job_id LEFT JOIN suggestions s ON s.id=j.suggestion_id WHERE (t.status='queued' OR (t.status='snoozed' AND t.until<=?)) AND (t.retry_at IS NULL OR t.retry_at<=?) ORDER BY t.created_at LIMIT 1",(now(),now())).fetchone()
+            row=db.execute("SELECT t.*,j.message_id sent_message_id,j.payload,j.suggestion_id,s.due,s.due_at FROM thread_snoozes t LEFT JOIN action_jobs j ON j.id=t.job_id LEFT JOIN suggestions s ON s.id=j.suggestion_id WHERE (t.status='queued' OR (t.status='snoozed' AND t.until<=?)) AND (t.retry_at IS NULL OR t.retry_at<=?) ORDER BY t.created_at LIMIT 1",(now(),now())).fetchone()
             if row and row['status']=='snoozed':
                 later=db.execute("SELECT max(until) FROM thread_snoozes WHERE account_id=? AND thread_id=? AND status IN ('queued','snoozed') AND until>?",(row['account_id'],row['thread_id'],now())).fetchone()[0]
                 # A later reply's own snooze keeps the thread away longer, never past this one's deadline (hide_until)
@@ -743,18 +744,20 @@ class WorkersApp:
                 if row['until']<=now():status='returned'  # Too late to snooze; leave the thread alone.
                 else:status=gmail.snooze(row['account_id'],row['thread_id'],row['sent_message_id'])
             else:status=gmail.wake(row['account_id'],row['thread_id'])
-            if status=='sending':  # Outlook hasn't put the sent reply in Sent Items yet: ask again in a minute
-                if dt.datetime.fromisoformat(now())-dt.datetime.fromisoformat(row['created_at'])>=SNOOZE_SENDING_GRACE:
-                    raise RuntimeError('sent_message_not_confirmed')
-                with self.store.connect() as db:
-                    db.execute('UPDATE thread_snoozes SET retry_at=?,updated_at=? WHERE job_id=?',
-                               ((dt.datetime.fromisoformat(now())+dt.timedelta(minutes=1)).isoformat(),now(),row['job_id']))
-                return
+            if status=='sending':  # Outlook accepted the request, but the sent copy isn't visible yet.
+                if dt.datetime.fromisoformat(now())-dt.datetime.fromisoformat(row['created_at'])<SNOOZE_SENDING_GRACE:
+                    with self.store.connect() as db:
+                        db.execute('UPDATE thread_snoozes SET retry_at=?,updated_at=? WHERE job_id=?',
+                                   ((dt.datetime.fromisoformat(now())+dt.timedelta(minutes=1)).isoformat(),now(),row['job_id']))
+                    return
+                status='send_unconfirmed'
             outlook=next((a for a in self.config.get('accounts',[]) if a['id']==row['account_id'] and a.get('service')=='outlook'),None)
             error={'no_permission':'Outlook can’t move this thread yet: connect the account again with sending on.' if outlook else 'Gmail can’t move this thread yet: the account needs the modify permission.'}.get(status)
             with self.store.connect() as db:
                 db.execute('UPDATE thread_snoozes SET status=?,error=?,retry_at=NULL,updated_at=? WHERE job_id=?',
                            ('failed' if error else status,error,now(),row['job_id']))
+                if status=='send_unconfirmed':
+                    refresh_card(db,row['suggestion_id'])
                 if status=='returned':
                     db.execute("UPDATE thread_snoozes SET status='returned',error=NULL,retry_at=NULL,updated_at=? WHERE account_id=? AND thread_id=? AND status IN ('queued','snoozed')",(now(),row['account_id'],row['thread_id']))
         except Exception as error:

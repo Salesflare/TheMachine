@@ -411,6 +411,7 @@ class ThreadSnoozes(unittest.TestCase):
     draft=NextActions.draft
     ready=NextActions.ready
     confirm=NextActions.confirm
+    action_job=NextActions.action_job
     transport=NextActions.transport
     reply={'thread_id':'abc123','in_reply_to':'<orig@example.com>'}
 
@@ -509,10 +510,26 @@ class ThreadSnoozes(unittest.TestCase):
         self.assertLessEqual(row['retry_at'],(dt.datetime.fromisoformat(timeutil.now())+dt.timedelta(minutes=2)).isoformat())
         with self.store.connect() as db:db.execute('UPDATE thread_snoozes SET retry_at=NULL')
         self.app().thread_snooze_step(Outlook());self.assertEqual(self.snoozes()[0]['status'],'snoozed')
-        # Still not in Sent Items long after the send: an error, with the usual backoff.
-        with self.store.connect() as db:db.execute("UPDATE thread_snoozes SET status='queued',created_at='2000-01-01T00:00:00+00:00'")
-        answers.append('sending');self.app().thread_snooze_step(Outlook())
-        row=self.snoozes()[0];self.assertEqual((row['status'],row['attempts'],row['error']),('queued',1,'RuntimeError'))
+
+    def test_an_unconfirmed_outlook_reply_leaves_the_thread_alone_and_explains_why(self):
+        self.after_send(None)
+        app=self.app()
+        with self.store.connect() as db:
+            db.execute("UPDATE deliveries SET message_id='123',needs_edit=0 WHERE suggestion_id=?",(self.sid,))
+        calls=[]
+        class Outlook:
+            def snooze(self,*args):calls.append(args);return 'sending'
+        with patch_everywhere(timeutil,'now',return_value='2026-10-12T08:15:00+00:00'),self.assertNoLogs(machine_config.LOG,'ERROR'):
+            app.thread_snooze_step(Outlook());app.thread_snooze_step(Outlook())
+        self.assertEqual(calls,[('work','abc123','accepted')])
+        row=self.snoozes()[0]
+        self.assertEqual((row['status'],row['attempts'],row['retry_at']),('send_unconfirmed',0,None))
+        self.assertEqual(self.action_job()['status'],'sent')  # keep the approval and receipt, never reopen sending
+        note=machine_cards.card(self.row())
+        self.assertIn('Outlook couldn’t confirm the reply. The thread wasn’t snoozed. Check Outlook before sending again.',note)
+        self.assertNotIn('Email sent',note)
+        with self.store.connect() as db:
+            self.assertEqual(db.execute('SELECT needs_edit FROM deliveries WHERE suggestion_id=?',(self.sid,)).fetchone()[0],1)
 
     def test_missing_permission_and_errors_are_reported_not_hidden(self):
         self.ready(**self.reply);self.confirm();self.app().action_step(self.transport())

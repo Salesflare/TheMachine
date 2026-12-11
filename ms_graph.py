@@ -593,7 +593,7 @@ def folders(config, credential, account):
         if key in _folders:
             return _folders[key]
     found = {}
-    for name in ('inbox', 'sentitems', 'drafts', 'deleteditems', 'junkemail'):
+    for name in ('inbox', 'sentitems', 'drafts', 'deleteditems', 'junkemail', 'outbox'):
         try:
             found[name] = call(config, credential, account, 'folders.get', {'id': name, '$select': 'id'}).get('id')
         except GraphError as error:
@@ -917,6 +917,52 @@ def gone(config, credential, account, messages, after):
     return found
 
 
+def conversation_filter(thread_id):
+    quoted = str(thread_id).replace("'", "''")
+    return f"conversationId eq '{quoted}'"
+
+
+def conversation_messages(config, credential, account, thread_id, folder=None):
+    """Read all pages before acting on a conversation, or fail closed if the scan can't finish."""
+    method, route = ('folders.messages', {'id': folder}) if folder else ('messages.list', {})
+    params = {**route, '$filter': conversation_filter(thread_id), '$top': 50,
+              '$select': 'id,parentFolderId,receivedDateTime'}
+    messages, seen = {}, set()
+    for _ in range(10):  # At most 500 messages.
+        page = call(config, credential, account, method, params)
+        messages.update((m['id'], m) for m in page.get('value') or [])
+        link = page.get('@odata.nextLink')
+        if not link:
+            return list(messages.values())
+        if link in seen:
+            raise GraphError('repeated_graph_page')
+        seen.add(link)
+        params = {**route, '$link': link}
+    raise GraphError('outlook_conversation_scan_incomplete')
+
+
+def sent_reply_time(config, credential, account, message_id, known):
+    """Use the exact immutable draft ID to read the approved reply, independent of its folder and conversation."""
+    if not message_id:
+        return None
+    try:
+        message = call(config, credential, account, 'messages.get',
+                       {'id': message_id, '$select': 'id,isDraft,parentFolderId,sentDateTime,receivedDateTime'})
+    except GraphError as error:
+        if error.status == 404:  # The sent copy isn't visible yet.
+            return None
+        raise
+    folder = message.get('parentFolderId')
+    if message.get('id') != message_id or message.get('isDraft') is not False or not folder or \
+            folder in (known.get('drafts'), known.get('outbox')):
+        return None
+    sent, received = message.get('sentDateTime'), message.get('receivedDateTime')
+    if not sent and folder != known.get('sentitems'):
+        return None
+    # Preserve the earlier received-time cutoff if Graph gives the copy a later send time.
+    return min((_stamp(value) for value in (sent, received) if value), default=None)
+
+
 def gmail_call(config, credential, account, method, params):
     """The Gmail reads the app makes, answered from Graph. The history cursor is a time: messages changed since."""
     import timeutil
@@ -944,7 +990,7 @@ def gmail_call(config, credential, account, method, params):
     if method == 'gmail.users.threads.get':  # a conversation's messages: who sent each and when (follow_ups.thread_sends)
         cid = str(params['id'])
         page = call(config, credential, account, 'messages.list', {
-            '$filter': f"conversationId eq '{cid.replace(chr(39), chr(39) * 2)}'",
+            '$filter': conversation_filter(cid),
             '$select': 'id,from,receivedDateTime,parentFolderId,isDraft,isRead', '$top': 50})
         known = folders(config, credential, account)
         return {'id': cid, 'messages': [{'id': m['id'], 'threadId': cid, 'labelIds': labels(m, known),
