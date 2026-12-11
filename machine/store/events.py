@@ -712,13 +712,14 @@ class EventsStore:
                 if slack:  # its title names people as they become known: the same message, not an edit (slack_raw_title)
                     digest_event = {**event, 'title': slack_raw_title(event)}
                 digest = hashlib.sha256(encoded(digest_event).encode()).hexdigest()
-                job = None if history else claim_sent(db, account, event, self.owner_user_ids)
+                claimed_job = None if history else claim_sent(db, account, event, self.owner_user_ids)
                 facts =event['kind'] == 'intercom.conversation' and isinstance(event.get('metadata'), dict)
                 old = db.execute('SELECT id,content_hash,metadata' + (',title' if slack else '')
                                  + (',title,occurred_at,deleted,body' if event['kind'] in MAIL_KINDS else '')
                                  + ' FROM events WHERE account_id=? AND source_id=?', (account, event['source_id'])).fetchone()
                 if facts and not history:
                     event = {**event, 'metadata': intercom_seen(old['metadata'] if old else None, event['metadata'], now())}
+                job = claimed_job
                 if not job and old and (event_kinds.KINDS.get(event['kind']) or {}).get('send') in sent_echo.SENT_IDS:
                     job = json.loads(old['metadata']).get('sent_job')
                 if job and not event['deleted']:
@@ -763,6 +764,9 @@ class EventsStore:
                                                                                                 values[-1], *row_sides.event(db, account))).lastrowid
                     if how == 'revoked':  # revoked before it was ever read here: that it existed is kept, it never had text here
                         event_versions.tombstone(db, new_id, event, values[-1], how)
+                if not history and (not old or facts or claimed_job is not None):
+                    from machine.store import inbox_state
+                    inbox_state.ingest(self, db, event, old['id'] if old else new_id)
                 # on the Calendar, edited after a move, The Machine's own mail to the owner, or a version its connector
                 # marks as already reviewed (a watched page's baseline), or a reaction (machine/reactions.py): never a
                 # review or a to-do

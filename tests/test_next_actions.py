@@ -562,6 +562,25 @@ class ThreadSnoozes(unittest.TestCase):
         gmail.allowed=lambda account:False;writes.clear()
         self.assertEqual(gmail.snooze('work','t1','sent1'),'no_permission');self.assertEqual(writes,[])
 
+    def test_gmail_inbox_choices_use_existing_permission_and_preserve_new_replies(self):
+        gmail = n.ThreadSnooze({'accounts': [{'id': 'work'}]}, None, None)
+        writes = []
+        gmail.write = lambda account, method, params, body: writes.append(body)
+        gmail.label = lambda account: 'Label_9'
+        gmail.allowed = lambda account: False
+        self.assertEqual(gmail.inbox_move('work', 't1', 'seen', 'done'), 'no_permission')
+        self.assertEqual(writes, [])
+        gmail.allowed = lambda account: True
+        messages = [{'id': 'seen', 'internalDate': '100', 'labelIds': ['INBOX']}]
+        gmail.thread = lambda *_: {'messages': messages}
+        self.assertEqual(gmail.inbox_move('work', 't1', 'seen', 'snoozed'), 'snoozed')
+        self.assertEqual(writes.pop(), {'addLabelIds': ['Label_9'], 'removeLabelIds': ['INBOX']})
+        self.assertEqual(gmail.inbox_move('work', 't1', 'seen', 'done'), 'archived')
+        self.assertEqual(writes.pop(), {'addLabelIds': [], 'removeLabelIds': ['INBOX']})
+        messages.append({'id': 'new', 'internalDate': '110', 'labelIds': ['INBOX']})
+        self.assertEqual(gmail.inbox_move('work', 't1', 'seen', 'done'), 'returned')
+        self.assertEqual(writes, [])
+
 
 class EmailFormat(unittest.TestCase):
     config={'accounts':[{'id':'work','email':'owner@example.com','service':'gmail','transport':'gog','client':'existing'}]}

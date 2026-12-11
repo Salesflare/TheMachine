@@ -73,7 +73,7 @@ _BY_PART = {
         ref_suggestion_events ref_suggestion_accounts ref_analysis_events ref_card_use_events'''),
     'drafts': _names('''draft_edits draft_saves draft_seen proposal_revisions proposal_evidence deliveries action_jobs action_states outcomes outcome_links outcome_reply_scan done_elsewhere_judged done_elsewhere_turns action_effects scheduled_sends scheduled_send_log calendar_writes meeting_writes handoff_mails
         follow_up_sends merge_effects edits_offered linkedin_welcome linkedin_welcome_people linkedin_welcome_steps'''),
-    'decisions': _names('decisions decision_annotations tool_approval_proposals'),
+    'decisions': _names('decisions decision_annotations inbox_state tool_approval_proposals'),
     'promises': _names('promises promise_log'),
     'memories': _names('''facts fact_about fact_overturns bring_in_items bring_in_lines bring_in_state person_summaries person_summary_runs gbrain_meta gbrain_notes gbrain_pages
         note_kinds memory_use note_versions'''),
@@ -365,6 +365,7 @@ LINKS = {line.split()[0]: tuple(line.split()[1:]) for line in '''
     team_sources fleet:fleet
     team_wants fleet:fleet
     telegram_photo_asks person:identifier
+    inbox_state message:event_id message:latest_id message:ended_event account:account_id
     thread_snoozes job:job_id account:account_id
     todo_moves todo:suggestion_id
     topic_routes message:event_id

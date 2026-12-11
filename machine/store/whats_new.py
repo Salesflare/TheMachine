@@ -33,6 +33,9 @@ import i18n
 from timeutil import local_day, local_tz, now
 
 ENTRIES = [
+    {'id': 'inbox-done-snooze', 'date': '2026-12-11', 'weight': 3, 'title': 'Mark conversations done or snooze them',
+     'text': 'Clear a conversation or pick when it should come back. Its linked to-dos update too.',
+     'art': 'later'},
     {'id': 'chat-read-receipts', 'date': '2026-12-11', 'weight': 2, 'title': 'See when your chat messages are read',
      'text': 'The Inbox shows check marks for Signal and Telegram and a Seen marker for LinkedIn when those apps report a read.',
      'art': 'ticks'},

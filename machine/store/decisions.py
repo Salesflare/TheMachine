@@ -52,7 +52,7 @@ import task_sync
 from timeutil import local_tz, now
 import todo_areas
 from machine import todo_states
-from machine.store import send_later, todo_moves
+from machine.store import inbox_state, send_later, todo_moves
 from machine.store import proposals
 from machine.owner_error import OwnerError
 from machine.kinds import SEND
@@ -754,6 +754,7 @@ class DecisionsStore:
             rows = chat_files.check(db, suggestion_id, files, decision_id) if files and choice == 'other' else []
             result = self._decide(db, suggestion_id, choice, feedback, decision_id, source,
                                   snooze_hours, snoozed_until, snooze_option, verified_terminal_job, work)
+            inbox_state.decision(self, db, suggestion_id, choice, source, result, decision_id)
             if rows and not result.get('duplicate'):
                 chat_files.bind(db, decision_id, rows)
             if choice in ('other', 'undo', 'reopen', 'retry', 'accept') and source in ('dashboard', 'telegram') and not result.get('duplicate') and \
@@ -876,7 +877,7 @@ class DecisionsStore:
             todo_moves.transition(db, suggestion_id, todo_states.PREPARED if action else todo_states.PENDING, 'handoff_mine')
             return True
 
-    def _decide(self, db, suggestion_id, choice, feedback, decision_id, source, snooze_hours=24, snoozed_until=None, snooze_option=None, verified_terminal_job=None, work=False):
+    def _decide(self, db, suggestion_id, choice, feedback, decision_id, source, snooze_hours=24, snoozed_until=None, snooze_option=None, verified_terminal_job=None, work=False, completed_from=None):
         # The caller owns one IMMEDIATE transaction, including any prompt validation.
         if choice not in ['accept', 'reject', 'snooze', 'other', 'complete', 'reopen', 'undo', 'retry', 'not_done'] or not decision_id:
             raise ValueError('Invalid decision')
@@ -976,7 +977,9 @@ class DecisionsStore:
                 if row['completed_from'] and row['status'] == row['completed_from']:
                     return {'status': row['status'], 'duplicate': True}
                 raise OwnerError('Only a completed item can be reopened')
-            restored = row['completed_from'] or 'accepted'
+            restored = (row['closed_from'] if row['completed_from'] == 'inbox' else row['completed_from']) or 'accepted'
+            if restored == todo_states.SNOOZED and row['completed_from'] == 'inbox':
+                restored = json.loads(row['closed_state'] or '{}').get('resume_status') or todo_states.PENDING
             if restored not in todo_states.OPEN_NOT_SNOOZED:
                 restored = 'accepted'
             decision_rows.write(db, decision_id,suggestion_id,choice,feedback[:5000],source,now(), who=decision_rows.AS_NAMED)
@@ -1003,7 +1006,8 @@ class DecisionsStore:
         resume = row['resume_status'] if row['status'] == 'snoozed' else row['status']
         if resume not in todo_states.OPEN_NOT_SNOOZED:
             resume = 'pending'
-        if choice == 'accept' and row['status'] == 'snoozed':
+        unsnoozed = choice == 'accept' and row['status'] == 'snoozed'
+        if unsnoozed:
             status = resume
         # A note while the to-do waits on a question answers it: the question is kept beside the answer (decision_asks),
         # so the chat shows it as its own line and the run reads it as its question, never glued into the owner's words.
@@ -1013,7 +1017,7 @@ class DecisionsStore:
             db.execute('INSERT OR IGNORE INTO decision_asks(decision_id,suggestion_id,questions,created_at) VALUES(?,?,?,?)',
                        (decision_id, suggestion_id, encoded(asked), now()))
         if choice == 'complete':
-            db.execute('UPDATE suggestions SET completed_from=? WHERE id=?', (resume if row['status']=='snoozed' else row['status'],suggestion_id))
+            db.execute('UPDATE suggestions SET completed_from=? WHERE id=?', (completed_from or resume,suggestion_id))
         if choice in ('complete','reject'):
             prior_job=db.execute('SELECT job_id,status FROM preparations WHERE suggestion_id=?',(suggestion_id,)).fetchone()
             db.execute('UPDATE suggestions SET closed_from=?,closed_decision_id=?,undo_until=?,closed_state=? WHERE id=?',
@@ -1042,7 +1046,8 @@ class DecisionsStore:
             pause_idle_steps(db,suggestion_id)
         if choice in ['reject','complete']:
             db.execute("UPDATE deliveries SET status='cancelled',reminder=0 WHERE suggestion_id=? AND status='queued'",(suggestion_id,))
-        return {'status': status, 'snoozed_until': until, 'note': 'Preference saved. Acceptance does not execute or authorize an unspecified external action.'}
+        return {'status': status, 'snoozed_until': until, **({'unsnoozed': True} if unsnoozed else {}),
+                'note': 'Preference saved. Acceptance does not execute or authorize an unspecified external action.'}
 
     @staticmethod
     def move_moment(db, suggestion_id, at):
@@ -1488,6 +1493,23 @@ class DecisionsStore:
             db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=? AND message_id IS NOT NULL', (suggestion_id,))
         return True
 
+    def wake_snoozed_todo(self, db, suggestion_id, stamp, incoming=False):
+        row = db.execute("SELECT id,resume_status FROM suggestions WHERE id=? AND status='snoozed' AND NOT EXISTS("
+                         "SELECT 1 FROM scheduled_sends w WHERE w.suggestion_id=suggestions.id AND w.state='waiting')",
+                         (suggestion_id,)).fetchone()
+        if not row:
+            return
+        status = row['resume_status'] if row['resume_status'] in todo_states.OPEN_NOT_SNOOZED else 'pending'
+        db.execute('UPDATE suggestions SET snoozed_until=NULL,resume_status=NULL WHERE id=?', (suggestion_id,))
+        todo_moves.transition(db, suggestion_id, status, 'snooze_over')
+        if status in todo_states.PREPARING and not keeps_preparation(db, suggestion_id):
+            self.queue_preparation(db,suggestion_id,action_basis.SNOOZE_RESUMED+stamp,resume_action=True)
+        # Exactly one new outbox intent per elapsed snooze. An unknown previous send must be reconciled.
+        if incoming:
+            db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=? AND message_id IS NOT NULL', (suggestion_id,))
+        else:
+            db.execute("UPDATE deliveries SET status='queued',reminder=1,needs_edit=1,error=NULL WHERE suggestion_id=? AND status IN ('sent','uncertain')",(suggestion_id,))
+
     def wake_snoozed(self):
         with self.connect() as db:
             db.execute('BEGIN IMMEDIATE')
@@ -1497,14 +1519,7 @@ class DecisionsStore:
             rows = db.execute("SELECT id,resume_status FROM suggestions WHERE status='snoozed' AND snoozed_until<=? AND NOT EXISTS("
                               "SELECT 1 FROM scheduled_sends w WHERE w.suggestion_id=suggestions.id AND w.state='waiting')",(now(),)).fetchall()
             for row in rows:
-                status = row['resume_status'] if row['resume_status'] in todo_states.OPEN_NOT_SNOOZED else 'pending'
-                db.execute('UPDATE suggestions SET snoozed_until=NULL,resume_status=NULL WHERE id=?',(row['id'],))
-                todo_moves.transition(db, row['id'], status, 'snooze_over')
-                if status in todo_states.PREPARING and not keeps_preparation(db, row['id']):
-                    self.queue_preparation(db,row['id'],action_basis.SNOOZE_RESUMED+now(),resume_action=True)
-                # Exactly one new outbox intent per elapsed snooze. An unknown
-                # previous send must be reconciled, not blindly retried.
-                db.execute("UPDATE deliveries SET status='queued',reminder=1,needs_edit=1,error=NULL WHERE suggestion_id=? AND status IN ('sent','uncertain')",(row['id'],))
+                self.wake_snoozed_todo(db, row['id'], now())
             return_waiting(db)  # those the review left waiting on someone else, when it is time to chase
             self.rewait_handoffs(db)
             return len(rows)

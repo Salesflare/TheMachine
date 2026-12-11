@@ -5,7 +5,7 @@ summary: Read and reply to email and chats, and see who is waiting on whom.
 covers: tab:conversations
 code: machine/app/inbox.py, dashboard/inbox-view.js, dashboard/events-reply-chat.js, dashboard/events-reply-transfer.js
 order: 5
-keywords: inbox, conversations, waiting on me, waiting on them, threads, delivery status, read receipts
+keywords: inbox, conversations, to do, waiting, snoozed, done, threads, delivery status, read receipts
 ---
 ## What the Inbox shows
 
@@ -13,10 +13,22 @@ Open **Inbox** in the sidebar. On a phone, open the menu first. The Inbox is on 
 
 Salesflare email is listed under the customer's name, with the subject shown as it is for Gmail. An internal conversation shows the other person's name.
 
-- **Waiting on me** shows conversations with an open to-do or promise for you to follow through on.
-- **Waiting on them** shows conversations where an open to-do or promise is waiting on someone else.
+- **Inbox** shows all open conversations, newest first.
+- **To do** shows open conversations with a to-do or promise for you to follow through on.
+- **Waiting** shows open conversations where someone else owes you a reply or a next step.
+- Open **…** for **Snoozed**, **Done**, and **All**. Snoozed conversations come back in order of when they're due to return.
 
-These filters go by what's still owed, regardless of who wrote last. **All** brings back the full list.
+**To do** and **Waiting** go by what's still owed, regardless of who wrote last. The channel picker narrows any view. **All** includes open, snoozed, and done conversations.
+
+## Mark done or snooze
+
+Hover over or focus a row on a computer. On a phone, swipe left or press and hold. Choose **Mark done** or **Snooze**. Both actions are also in the open conversation's header. Use **Undo** after either action, or **Reopen** on a done conversation.
+
+Marking a conversation done or snoozing it does the same to its linked open [to-dos](cards.md). A to-do's **Snooze** also snoozes its conversation. **Mark done** closes the conversation once no linked to-do is left open. Reopening or unsnoozing the to-do brings the conversation back.
+
+When a snooze ends, the conversation and its snoozed to-do return near the top of their lists. A new incoming message brings a conversation and any snoozed to-do back early. A completed to-do stays done unless the new message needs you to act on it again.
+
+If your Gmail connection already has permission to move messages, **Mark done** archives the thread there, and **Snooze** takes it out of Gmail's inbox until it returns. Without that permission, the change applies only in The Machine.
 
 ## Open and reply
 

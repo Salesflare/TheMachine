@@ -405,6 +405,12 @@ class OwnerBoundary(unittest.TestCase):
         self.assertNotEqual(status, 403, body)  # through the real allowlist (no config file here: it says so instead)
         self.assertIn(b'be changed on this Machine', body)  # set_locale's own refusal, in plain words
         self.assertNotIn(b'not available here', body)
+        change = {'action': 'inbox_change', 'args': {'choice': 'done', 'event': 9999}}
+        status, _ = self.post(port, change, {**owner, 'X-CSRF-Token': 'invalid'})
+        self.assertEqual(status, 403)
+        status, body = self.post(port, change, owner)
+        self.assertEqual(status, 400)
+        self.assertIn(b'Conversation not found', body)
 
     def test_an_action_the_server_cant_read_says_what_to_do(self):
         # A Fleet card's Share once also sent a to-do decision without a to-do (decide, no suggestion_id): a KeyError the

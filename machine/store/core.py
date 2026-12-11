@@ -41,7 +41,7 @@ from machine.sources import browser_history, obsidian
 from machine.sources.exclusions import calendar_title_excluded, email_subject_excluded, excluded_by_rules, routine_rules
 from machine.store import coverage_spans, event_versions, history as history_store
 from machine.store.profile import QUALITY_TABLES
-from machine.store import ahead_hold, decision_rows, review_whys, send_later, todo_moves
+from machine.store import ahead_hold, decision_rows, inbox_state, review_whys, send_later, thread_snoozes, todo_moves
 from machine.store import action_outcomes, browsing_refs, list_refs, mail_spacing, proposals, row_sides, schema_version
 from machine.store.views import CARD_TABLES
 from machine import stamps
@@ -252,10 +252,6 @@ class StoreCore:
                 status TEXT NOT NULL,created_at TEXT NOT NULL,updated_at TEXT NOT NULL,
                 approval_id TEXT NOT NULL,source TEXT NOT NULL,rfc_message_id TEXT NOT NULL,
                 message_id TEXT,error TEXT,retry_at TEXT,whatsapp_ack TEXT,UNIQUE(suggestion_id,revision));
-              CREATE TABLE IF NOT EXISTS thread_snoozes(
-                job_id TEXT PRIMARY KEY,account_id TEXT NOT NULL,thread_id TEXT NOT NULL,until TEXT NOT NULL,
-                status TEXT NOT NULL,error TEXT,attempts INTEGER NOT NULL DEFAULT 0,retry_at TEXT,
-                created_at TEXT NOT NULL,updated_at TEXT NOT NULL);
               CREATE TABLE IF NOT EXISTS draft_edits(
                 id TEXT PRIMARY KEY,suggestion_id TEXT NOT NULL,old_revision TEXT NOT NULL,new_revision TEXT NOT NULL,
                 kind TEXT NOT NULL,before_subject TEXT,before_body TEXT NOT NULL,after_subject TEXT,after_body TEXT NOT NULL,
@@ -540,6 +536,8 @@ class StoreCore:
             ahead_hold.ensure(db)  # drafts ahead that wait while reviews are far behind (machine/store/ahead_hold.py)
             task_sync.ensure(db)  # which task in a task app is which to-do (task_sync.py)
             todo_moves.ensure(db)  # each to-do's moves between statuses (machine/store/todo_moves.py)
+            inbox_state.ensure(db)
+            thread_snoozes.ensure(db)
             # Promises the owner made and promises made to them, from reviewed messages. Each is
             # checked when due: still open, it becomes a card (status carded, suggestion_id).
             db.execute('CREATE TABLE IF NOT EXISTS promises(id INTEGER PRIMARY KEY,direction TEXT NOT NULL,who TEXT NOT NULL,what TEXT NOT NULL,due TEXT,'

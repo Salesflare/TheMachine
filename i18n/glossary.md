@@ -182,6 +182,8 @@ For the WhatsApp check marks, **Sent**, **Delivered**, and **Read** are past par
 
 The sidebar pages (renamed 2026-11-01): Suggestions is now *To-dos* (the plural of to-do, as above), Feedback is now *Learning* (the page; in nl and de "Leren" and "Lernen", while one learning stays inzicht and Erkenntnis), and the Events search is *Messages*. Learning: Leren, Apprentissage, Lernen, Aprendizaje, Apprendimento, Aprendizado. Messages: Berichten, Messages, Nachrichten, Mensajes, Messaggi, Mensagens. In zh-CN, ja, ko, ru: To-dos is 待办, ToDo, 할 일, Задачи; Learning is 心得, 学び, 배운 점, Обучение; Messages is 消息, メッセージ, 메시지, Сообщения.
 
+The Inbox chip *To do* means the conversation still needs an action from the owner: Te doen, À faire, Zu tun, Por hacer, Da fare, A fazer, 待办, 要対応, 할 일, К выполнению. *Waiting* means the next step is with someone else: In afwachting, En attente, Wartet, En espera, In attesa, Aguardando, 等待对方, 返答待ち, 응답 대기, Ожидание.
+
 **Open in Inbox** opens the conversation in The Machine's own **Inbox**. Use the same name as the sidebar's **Inbox** in each language, never a source app’s inbox.
 
 | English | nl | fr | de | es | it | pt-BR | zh-CN | ja | ko | ru |

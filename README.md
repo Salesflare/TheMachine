@@ -3,7 +3,7 @@
 Your proactive AI assistant. It reads your email, chats, calendar and phone, turns what matters into to-dos, prepares the work, and only sends what you approve. Open source, on your own computer or hosted for you.
 
 - **To-dos from everything that comes in:** Gmail, Outlook, Slack, WhatsApp, Telegram, LinkedIn, X, your calendar and Android notifications become one list of to-dos.
-- **[Inbox](docs/help/inbox.md):** read and reply to email and chats from your connected accounts, and see what's waiting on you or someone else.
+- **[Inbox](docs/help/inbox.md):** read, reply to, snooze, and finish email and chat conversations. Linked to-dos stay in sync.
 - **The work, prepared:** reply drafts, new or edited docs and the lookups behind them are ready when you open a to-do.
 - **Nothing goes out unseen:** a draft is sent only after you've seen and approved it. Paying, booking or submitting waits for your yes.
 - **Promises:** what you promised and what others promised you, tracked until it's kept.
