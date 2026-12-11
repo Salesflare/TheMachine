@@ -9,7 +9,7 @@ translated: e4aaf9f64fe014d0
 ---
 Instala The Machine como app en tu móvil o en tu ordenador para recibir una notificación por cada tarea, resultado y recordatorio, dentro de tu [horario laboral](work-hours.md). Elige qué te envía en [Notificaciones](notifications.md).
 
-La tarea **Saca más partido a The Machine**, en la parte superior de Tareas, tiene una fila para cada opción: **Descarga la app para el móvil** (consulta [La app móvil](mobile-app.md)), **Descarga la app de escritorio** (consulta [La app de escritorio](desktop-app.md)), **Activar notificaciones** e **Instalar en este ordenador**. Solo se muestran las opciones que aún no tienes en ese dispositivo. La × de una fila la cierra. Los mismos controles están en **Ajustes**, **General**, **Este dispositivo**.
+La tarea **Saca más partido a The Machine**, en la parte superior de Tareas, tiene una fila para cada opción: **Descarga la app para el móvil** (consulta [La app para móvil](mobile-app.md)), **Descarga la app de escritorio** (consulta [La app de escritorio](desktop-app.md)), **Activar notificaciones** e **Instalar en este ordenador**. Solo se muestran las opciones que aún no tienes en ese dispositivo. La × de una fila la cierra. Los mismos controles están en **Ajustes**, **General**, **Este dispositivo**.
 
 **Instalar en este ordenador** solo aparece en ordenadores sin la app de escritorio, como un Chromebook.
 
