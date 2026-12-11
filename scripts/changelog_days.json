@@ -1,4 +1,248 @@
 {
+ "2026-12-10": {
+  "added": [
+   {
+    "text": "WhatsApp group pictures appear in the Inbox and conversations",
+    "refs": [
+     "o2793"
+    ]
+   },
+   {
+    "text": "The Machine is available as an agent in Microsoft 365 Copilot",
+    "refs": [
+     "o2782"
+    ]
+   },
+   {
+    "text": "Email replies appear inline on computers, with a Gmail-style thread layout",
+    "refs": [
+     "o2772",
+     "o2713",
+     "o2766",
+     "o2739"
+    ]
+   },
+   {
+    "text": "Pages opened from the Inbox, to-dos, or Calendar link back to their original tab",
+    "refs": [
+     "o2779"
+    ]
+   },
+   {
+    "text": "Intercom can be shared with a separate read-only sign-in",
+    "refs": [
+     "o2778"
+    ]
+   },
+   {
+    "text": "Connected AIs can read active skills and show them as slash commands",
+    "refs": [
+     "o2744"
+    ]
+   },
+   {
+    "text": "The Machine can browse in its own Chrome tabs, and browser history is optional",
+    "refs": [
+     "o2667"
+    ]
+   },
+   {
+    "text": "Chat groups show their own pictures and member lists from WhatsApp, Telegram, and Slack",
+    "refs": [
+     "o2709"
+    ]
+   }
+  ],
+  "improved": [
+   {
+    "text": "Reorder to-dos can open checkout for the same item and quantity at the store",
+    "refs": [
+     "o2763"
+    ]
+   },
+   {
+    "text": "Review drafts, send, and snooze from The Machine’s status pill in task apps",
+    "refs": [
+     "o2754"
+    ]
+   },
+   {
+    "text": "To-do messages open in the same window as Inbox conversations, with replies and to-do markers",
+    "refs": [
+     "o2760"
+    ]
+   },
+   {
+    "text": "People and organization pictures can be cropped, and saved pictures appear everywhere at once",
+    "refs": [
+     "o2756"
+    ]
+   },
+   {
+    "text": "New Network messages and one-click pairing use post-quantum key exchange when supported",
+    "refs": [
+     "o2748"
+    ]
+   },
+   {
+    "text": "Desktop connections can use quantum-resistant key exchange when supported",
+    "refs": [
+     "o2755"
+    ]
+   },
+   {
+    "text": "ChatGPT and Claude can find messages and learnings using different words",
+    "refs": [
+     "o2745"
+    ]
+   },
+   {
+    "text": "Conversation info shows contact details, media, links, files, and working Profile and New to-do buttons",
+    "refs": [
+     "o2712"
+    ]
+   },
+   {
+    "text": "The Inbox’s Waiting tabs load about as fast as All and show the same rows",
+    "refs": [
+     "o2730"
+    ]
+   },
+   {
+    "text": "Go through makes it easier to ask for changes while a review continues",
+    "refs": [
+     "o2758"
+    ]
+   }
+  ],
+  "fixed": [
+   {
+    "text": "Inbox chats stay at the newest message as photos load, with a button for new messages",
+    "refs": [
+     "o2749"
+    ]
+   },
+   {
+    "text": "The Inbox and conversation header show the full email address when no sender name is known",
+    "refs": [
+     "o2790"
+    ]
+   },
+   {
+    "text": "Reconnect opens the source’s sign-in step instead of the Connections list",
+    "refs": [
+     "o2787"
+    ]
+   },
+   {
+    "text": "Tapping a conversation header on phones no longer flashes the whole top bar",
+    "refs": [
+     "o2791"
+    ]
+   },
+   {
+    "text": "Watch Talk no longer marks drafts as seen just because the phone loaded them in the background",
+    "refs": [
+     "o2795"
+    ]
+   },
+   {
+    "text": "Inbox conversations open in the side pane, with a loading message while they load",
+    "refs": [
+     "o2773",
+     "o2743"
+    ]
+   },
+   {
+    "text": "Closing and quickly reopening a reply window keeps its conversation and Conversation info",
+    "refs": [
+     "o2769"
+    ]
+   },
+   {
+    "text": "Received mail from a send-as alias shows its sender instead of appearing as your own",
+    "refs": [
+     "o2747"
+    ]
+   },
+   {
+    "text": "Email messages no longer show raw HTML, and quoted replies can be folded away",
+    "refs": [
+     "o2739"
+    ]
+   },
+   {
+    "text": "Inbox and reply window show the same person for a conversation, including older conversations",
+    "refs": [
+     "o2746"
+    ]
+   },
+   {
+    "text": "New messages keep the person already linked to their conversation",
+    "refs": [
+     "o2735",
+     "o2736"
+    ]
+   },
+   {
+    "text": "Conversation heads show a group or channel’s name instead of the latest sender",
+    "refs": [
+     "o2732"
+    ]
+   },
+   {
+    "text": "Conversation info stays open when the Inbox shows the conversation again",
+    "refs": [
+     "o2717"
+    ]
+   },
+   {
+    "text": "Conversation info on phones no longer scrolls sideways, and Back returns to the right place",
+    "refs": [
+     "o2726"
+    ]
+   },
+   {
+    "text": "A linked to-do keeps its row in Done when the list loads",
+    "refs": [
+     "o2720"
+    ]
+   },
+   {
+    "text": "Telegram and Signal chat history and sign-ins transfer with backups",
+    "refs": [
+     "o2718"
+    ]
+   },
+   {
+    "text": "Deleting old messages no longer stalls other Machine updates",
+    "refs": [
+     "o2738"
+    ]
+   },
+   {
+    "text": "Inbox chats opened from to-dos show the correct group or channel name",
+    "refs": [
+     "o2760"
+    ]
+   },
+   {
+    "text": "Included AI reviews wait appropriately when the monthly limit is reached",
+    "refs": [
+     "o2722"
+    ]
+   },
+   {
+    "text": "Mail setup can find email providers when its first address lookup service fails",
+    "refs": [
+     "o2757"
+    ]
+   }
+  ],
+  "cloud": true,
+  "last": "2e75bbb98595a1854e1b4f85abca387777ec5806",
+  "release": "release-20261211-0232"
+ },
  "2026-12-09": {
   "added": [
    {

@@ -4,6 +4,57 @@ What changed in The Machine, day by day: new features, improvements and fixes, i
 
 ## December 2026
 
+### December 10, 2026
+
+Released in [release-20261211-0232](https://github.com/Salesflare/TheMachine/releases/tag/release-20261211-0232).
+
+**Added**
+
+- WhatsApp group pictures appear in the Inbox and conversations ([#2793](https://github.com/Salesflare/TheMachine/pull/2793))
+- The Machine is available as an agent in Microsoft 365 Copilot ([#2782](https://github.com/Salesflare/TheMachine/pull/2782))
+- Email replies appear inline on computers, with a Gmail-style thread layout ([#2772](https://github.com/Salesflare/TheMachine/pull/2772), [#2713](https://github.com/Salesflare/TheMachine/pull/2713), [#2766](https://github.com/Salesflare/TheMachine/pull/2766), [#2739](https://github.com/Salesflare/TheMachine/pull/2739))
+- Pages opened from the Inbox, to-dos, or Calendar link back to their original tab ([#2779](https://github.com/Salesflare/TheMachine/pull/2779))
+- Intercom can be shared with a separate read-only sign-in ([#2778](https://github.com/Salesflare/TheMachine/pull/2778))
+- Connected AIs can read active skills and show them as slash commands ([#2744](https://github.com/Salesflare/TheMachine/pull/2744))
+- The Machine can browse in its own Chrome tabs, and browser history is optional ([#2667](https://github.com/Salesflare/TheMachine/pull/2667))
+- Chat groups show their own pictures and member lists from WhatsApp, Telegram, and Slack ([#2709](https://github.com/Salesflare/TheMachine/pull/2709))
+
+**Improved**
+
+- Reorder to-dos can open checkout for the same item and quantity at the store ([#2763](https://github.com/Salesflare/TheMachine/pull/2763))
+- Review drafts, send, and snooze from The Machine’s status pill in task apps ([#2754](https://github.com/Salesflare/TheMachine/pull/2754))
+- To-do messages open in the same window as Inbox conversations, with replies and to-do markers ([#2760](https://github.com/Salesflare/TheMachine/pull/2760))
+- People and organization pictures can be cropped, and saved pictures appear everywhere at once ([#2756](https://github.com/Salesflare/TheMachine/pull/2756))
+- New Network messages and one-click pairing use post-quantum key exchange when supported ([#2748](https://github.com/Salesflare/TheMachine/pull/2748))
+- Desktop connections can use quantum-resistant key exchange when supported ([#2755](https://github.com/Salesflare/TheMachine/pull/2755))
+- ChatGPT and Claude can find messages and learnings using different words ([#2745](https://github.com/Salesflare/TheMachine/pull/2745))
+- Conversation info shows contact details, media, links, files, and working Profile and New to-do buttons ([#2712](https://github.com/Salesflare/TheMachine/pull/2712))
+- The Inbox’s Waiting tabs load about as fast as All and show the same rows ([#2730](https://github.com/Salesflare/TheMachine/pull/2730))
+- Go through makes it easier to ask for changes while a review continues ([#2758](https://github.com/Salesflare/TheMachine/pull/2758))
+
+**Fixed**
+
+- Inbox chats stay at the newest message as photos load, with a button for new messages ([#2749](https://github.com/Salesflare/TheMachine/pull/2749))
+- The Inbox and conversation header show the full email address when no sender name is known ([#2790](https://github.com/Salesflare/TheMachine/pull/2790))
+- Reconnect opens the source’s sign-in step instead of the Connections list ([#2787](https://github.com/Salesflare/TheMachine/pull/2787))
+- Tapping a conversation header on phones no longer flashes the whole top bar ([#2791](https://github.com/Salesflare/TheMachine/pull/2791))
+- Watch Talk no longer marks drafts as seen just because the phone loaded them in the background ([#2795](https://github.com/Salesflare/TheMachine/pull/2795))
+- Inbox conversations open in the side pane, with a loading message while they load ([#2773](https://github.com/Salesflare/TheMachine/pull/2773), [#2743](https://github.com/Salesflare/TheMachine/pull/2743))
+- Closing and quickly reopening a reply window keeps its conversation and Conversation info ([#2769](https://github.com/Salesflare/TheMachine/pull/2769))
+- Received mail from a send-as alias shows its sender instead of appearing as your own ([#2747](https://github.com/Salesflare/TheMachine/pull/2747))
+- Email messages no longer show raw HTML, and quoted replies can be folded away ([#2739](https://github.com/Salesflare/TheMachine/pull/2739))
+- Inbox and reply window show the same person for a conversation, including older conversations ([#2746](https://github.com/Salesflare/TheMachine/pull/2746))
+- New messages keep the person already linked to their conversation ([#2735](https://github.com/Salesflare/TheMachine/pull/2735), [#2736](https://github.com/Salesflare/TheMachine/pull/2736))
+- Conversation heads show a group or channel’s name instead of the latest sender ([#2732](https://github.com/Salesflare/TheMachine/pull/2732))
+- Conversation info stays open when the Inbox shows the conversation again ([#2717](https://github.com/Salesflare/TheMachine/pull/2717))
+- Conversation info on phones no longer scrolls sideways, and Back returns to the right place ([#2726](https://github.com/Salesflare/TheMachine/pull/2726))
+- A linked to-do keeps its row in Done when the list loads ([#2720](https://github.com/Salesflare/TheMachine/pull/2720))
+- Telegram and Signal chat history and sign-ins transfer with backups ([#2718](https://github.com/Salesflare/TheMachine/pull/2718))
+- Deleting old messages no longer stalls other Machine updates ([#2738](https://github.com/Salesflare/TheMachine/pull/2738))
+- Inbox chats opened from to-dos show the correct group or channel name ([#2760](https://github.com/Salesflare/TheMachine/pull/2760))
+- Included AI reviews wait appropriately when the monthly limit is reached ([#2722](https://github.com/Salesflare/TheMachine/pull/2722))
+- Mail setup can find email providers when its first address lookup service fails ([#2757](https://github.com/Salesflare/TheMachine/pull/2757))
+
 ### December 9, 2026
 
 Released in [release-20261210-0403](https://github.com/Salesflare/TheMachine/releases/tag/release-20261210-0403).
