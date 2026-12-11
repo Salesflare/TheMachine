@@ -23,6 +23,7 @@ addEventListener('popstate',e=>{const s=e.state;if(s?.ci){ciWant=[...s.ci,Date.n
  if(s?.reopen){history.replaceState(null,'');showTab(s.tab);lazyRun('replywin',()=>openReply(s.reopen))}});
 new MutationObserver(()=>{const [id,top,more,at]=ciWant||[];if(lazyIn('compose')&&$('#send-dialog').open&&sendDraft?.event===id&&Date.now()-at<15000){ciWant=null;convInfo(sendDraft,0,[top,more])}}).observe($('#send-dialog'),{attributeFilter:['open']});
 async function convInfo(s,v,was){let d=$('#conv-info');
+ if(!d){await lazyPart('pushed');d=$('#conv-info')}
  if(!d){d=make('dialog',{id:'conv-info','aria-label':t('Conversation info')});document.body.append(d);pushed(d);
   // See all and Show done: the rest of their part; a link to a page: the info kept in this step for Back
   d.addEventListener('click',e=>{if(e.target===d||e.target.closest('[data-ci-close]'))d.close();const b=e.target.closest('[data-ci-more]');if(b){for(const r of b.parentNode.querySelectorAll('[hidden]'))r.hidden=false;b.hidden=true}

@@ -154,13 +154,15 @@ When the draft follows someone's input elsewhere, like a teammate's suggestion i
 
 A chat (Slack, WhatsApp, Telegram, Intercom…) reads as one conversation, oldest first: the messages before the one the to-do is about and the replies after it. In WhatsApp, Telegram or Signal your messages sit on the right, as in the app.
 
-The to-do's messages are marked "This to-do" and open in view, in a chat and in an email thread. **Show earlier**, or scrolling up, adds older messages. An email shows the rest of its thread folded above and below it. **Back to the to-do** in the **⋮** menu closes it with the to-do in view.
+The to-do's messages are marked "This to-do" and open in view, in a chat and in an email thread. **Show earlier**, or scrolling up, adds older messages. An email shows the rest of its thread folded above and below it. **Back to the to-do**, marked with a back chevron in the **⋮** menu, closes it with the to-do in view.
+
+If the conversation is in your Inbox, **Open in Inbox** in the **⋮** menu opens it there at the same message. Use your browser's Back button to return to the to-do.
 
 In a plain-text email, the older messages it quotes fold behind **•••**, as in Gmail. Press it to see them. Links and addresses read as links, never as raw `<mailto:…>` text.
 
 A message opens the same way from search, the Graph, Ask's answers or the last check, marked "This message" (or "New messages").
 
-**Open in Gmail**, in the **⋮** menu at the top right right, opens the email in the Gmail account it came to. On Android it opens in the Gmail app when you have it.
+**Open in Gmail**, in the **⋮** menu at the top right, opens the email in the Gmail account it came to. On Android it opens in the Gmail app when you have it.
 
 An email's **Details** show only what its header doesn't, like full Cc addresses, Bcc or a different reply address; with nothing to add there are none.
 

@@ -1,7 +1,8 @@
 // Phone back closes the top dialog or sheet: each adds a history step; closed otherwise, back skips that step
 let backLayers=[],backSeq=0,backSkip=0;
+const backURL=h=>new URL(h,location);
 const backLive=l=>l.el.isConnected&&l.el.open,backIn=id=>backLayers.some(l=>l.id===id);
-function backOpen(el,close){if(DESK.matches||backLayers.some(l=>l.el===el))return;backSeq=Math.max(backSeq+1,Date.now());
+function backOpen(el,close){if(DESK.matches||el.ibJump||backLayers.some(l=>l.el===el))return;backSeq=Math.max(backSeq+1,Date.now());
  history.replaceState({...history.state,under:backSeq},'');backLayers.push({el,close,id:backSeq,url:location.href});const s=history.state;
  history.pushState({layer:backSeq,...s?.graphFrom&&{graphFrom:s.graphFrom,graphAt:s.graphAt+1}},'')}
 const backShut=el=>{backLayers=backLayers.filter(l=>l.el!==el)};

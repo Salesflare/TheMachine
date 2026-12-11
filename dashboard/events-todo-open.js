@@ -19,5 +19,5 @@ const todoLine=()=>make('p',{class:'convo-this','data-todo':'','aria-hidden':'tr
 // ⋮'s Back to the to-do (kebab, events-reply-chat.js) in a window opened from a to-do: the window closes and the to-do is
 // in view, focus back on what opened it; a to-do not on the page opens on its own page (#chat=).
 function todoBack(d){const id=d.todo?.id;if(!id)return [];
- const a=make('a',{role:'menuitem',href:'#chat='+id},t('Back to the to-do'));
+ const a=make('a',{role:'menuitem',href:'#chat='+id});setHTML(a,html`${BACK}${t('Back to the to-do')}`);
  a.onclick=e=>{const c=$('#task-'+id);d.close();if(c?.offsetParent){e.preventDefault();c.scrollIntoView({block:'center'})}};return [a]}

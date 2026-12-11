@@ -81,6 +81,7 @@
     "ibsplit": 2900,
     "ibwait": 870,
     "ibfresh": 1550,
+    "iblink": 1350,
     "routines": 11500,
     "routinetodos": 5700,
     "secondhand": 1800,

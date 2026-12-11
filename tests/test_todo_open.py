@@ -10,6 +10,7 @@ from pathlib import Path
 
 import graph
 import machine.main as machine_main
+from machine.store.whats_new import ENTRIES
 from test_message_context import asked
 from test_message_reply import event
 
@@ -84,7 +85,7 @@ def dump_todo_open(folder):
     """What the dashboard asks when a to-do's messages open, as the real handlers answer: the to-do's originals, the
     main message's (the reply window's and a Graph or Search row's), older pages, and its reply window."""
     app, todos, marked = fixture(folder)
-    found, reply, main = {}, {}, {}
+    found, reply, main, inbox = {}, {}, {}, {}
     for k, sid in todos.items():
         found[f'id={sid}'] = asked(app, f'id={sid}')[1]
         main[k] = found[f'id={sid}']['around']['event_id']
@@ -96,7 +97,9 @@ def dump_todo_open(folder):
             found[query] = asked(app, query)[1]
             around = found[query]['around']
         reply[main[k]] = app.action('message_reply', {'event': main[k]}, owner_dashboard=True)
-    return json.dumps({'todos': todos, 'titles': TODOS, 'marked': marked, 'main': main, 'originals': found, 'reply': reply})
+        inbox[main[k]] = app.inbox_page({'event': str(main[k])})['row']
+    return json.dumps({'todos': todos, 'titles': TODOS, 'marked': marked, 'main': main, 'originals': found,
+                       'reply': reply, 'inbox': inbox, 'whats_new': next(e for e in ENTRIES if e['id'] == 'open-conversation-in-inbox')})
 
 
 class TodoOpen(unittest.TestCase):
