@@ -7,6 +7,8 @@ import unittest
 from unittest.mock import patch
 from seams import patch_everywhere  # noqa: E402
 
+import embeddings
+
 spec = importlib.util.spec_from_file_location('salesflare_assistant', Path(__file__).parent.parent.joinpath('assistant.py'))
 a = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(a)
@@ -176,11 +178,17 @@ class SalesflareConnector(unittest.TestCase):
         old = {**event, 'body': header + '\n\nThanks,\nExample teamEarlier message.'}
         store = self.store
         store.commit_page(ACCOUNT['id'], None, [old], record_sync=False)
-        store.read_through(store.events([ACCOUNT['id']])[0]['id'])
+        event_id = store.events([ACCOUNT['id']])[0]['id']
+        store.read_through(event_id)
+        with store.connect() as db:
+            db.execute('INSERT INTO event_vectors(event_id,version,model,dims,vector) VALUES(?,?,?,?,?)',
+                       (event_id, 1, 'example', 1, embeddings.pack([1.0])))
         self.assertEqual(store.commit_page(ACCOUNT['id'], None, [event], record_sync=False), 0)
         [row] = store.events([ACCOUNT['id']])
         self.assertEqual(row['body'], header + '\n\nThanks,\nExample team\n\nEarlier message.')
         self.assertEqual((row['version'], row['analyzed_version']), (1, 1))
+        with store.connect() as db:
+            self.assertIsNone(db.execute('SELECT 1 FROM event_vectors WHERE event_id=?', (event_id,)).fetchone())
 
     def test_imports_recent_accounts_only_other_peoples_email_and_noted_meetings(self):
         crm = FakeCRM()

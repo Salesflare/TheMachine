@@ -1,7 +1,5 @@
 /*@lazy*/
-/* The message viewer's chats (events-message.js chatThreadHTML), loaded with it. The conversation's line stays on top
-   while a to-do's thread scrolls, under the title's (--head-line, shell-sheets.js), a day reads as a
-   pill, the to-do's own message under "This to-do". */
+/* Chat styling for chatThreadHTML; keep the conversation header below the sticky title. */
 #email-dialog .convo-chat{position:sticky;top:calc(var(--head-line) - 1px);z-index:2;margin:-6px 0 var(--sp-2);padding:8px 0;background:var(--surface-2);box-shadow:0 1px 0 var(--border)}
 #email-dialog[data-line]:has(#email-content>.convo:only-child>.convo-chat){--head-rule:transparent}
 .convo-chat~:is(a,button),.convo-chat~* :is(a,button){scroll-margin-top:36px}
@@ -47,12 +45,11 @@
 :is(#email-content,#send-ctx) .convo-im .convo-turn .convo-say>.convo-t{flex:none;margin:0 0 0 auto;font-size:11px;line-height:1.7;color:var(--faint);font-variant-numeric:tabular-nums}
 :is(#email-content,#send-ctx) .convo-im .convo-turn.me .convo-say>.convo-t{color:color-mix(in srgb,var(--text) 55%,transparent)}
 :is(#email-content,#send-ctx) .convo-im .convo-turn .convo-say.convo-main{margin-left:0;padding-left:12px;border-left:0;box-shadow:0 0 0 2px var(--mint)}
-:is(#email-content,#send-ctx) .convo-im .convo-turn .convo-say.convo-say-media{flex-wrap:nowrap}
+:is(#email-content,#send-ctx) .convo-im .convo-turn .convo-say-media{flex-wrap:nowrap;align-items:center;padding:5px 12px 5px 5px}
 /* a link bubble is the link: its name and site fill the bubble, the time in its corner like any text */
 :is(#email-content,#send-ctx) .convo-im .convo-turn .convo-say-link>.convo-said{flex:1 1 auto}
-:is(#email-content,#send-ctx) .convo-im .convo-turn .convo-say-link .convo-link:is(*,:hover){padding:0;border-radius:0;background:none}
+:is(#email-content,#send-ctx) .convo-im .convo-turn .convo-say-link .convo-link{padding:0;border-radius:0;background:none}
 :is(#email-content,#send-ctx) .convo-im .convo-say-link .convo-link:hover .convo-link-name{text-decoration:underline}
-:is(#email-content,#send-ctx) .convo-im .convo-turn .convo-say-media{align-items:center;padding:5px 12px 5px 5px}
 :is(#email-content,#send-ctx) .convo-im .convo-turn+.convo-turn{margin-top:var(--sp-3)}
 :is(#email-content,#send-ctx) .convo-im .convo-say .wa-photos{margin:2px 0}
 .convo-say .wa-photo{width:180px;height:auto;max-height:240px}.convo-say .wa-photo img{height:auto;max-height:240px}
