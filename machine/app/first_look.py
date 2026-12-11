@@ -300,6 +300,8 @@ class FirstLookApp:
                     # also when `claude auth status` still says signed in (claude_signin.refused).
                     claude_signin.refused()
                     LOG.info('model check signed out')
+                elif model_check.oauth_signed_out(self.config, found, model):
+                    LOG.info('model check signed out')  # the delivery worker tells the owner once per lapse
                 elif not found['ok'] and model_check.limit(found.get('error')) == 'limit':
                     # the owner's plan resting, not a bug: it lifts by itself. Only for a limit in the provider's own words:
                     # one read from a full plan alone (model_check.plan_full) still reaches the error reports

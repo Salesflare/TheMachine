@@ -33,7 +33,8 @@ So the ChatGPT risks are OpenClaw's own refresh rules (2026.11.10, its docs and 
 2. **A crash mid-refresh leaves its refresh marker**, never released: sign in again.
 3. **Refresh only on use**, within 5 minutes of the access token's end or after a `token_expired` answer. A Machine
    that is idle or paused for long does not refresh at all.
-4. **No alert.** Nothing tells the owner or the fleet's ops line before a review fails.
+4. **No advance alert from OpenClaw.** The Machine tells the owner once when its model check confirms a lapse. It can
+   also alert from a confirmed broker revocation, without waiting for a failed model check.
 
 ## What the service does about each
 
@@ -69,7 +70,7 @@ So the ChatGPT risks are OpenClaw's own refresh rules (2026.11.10, its docs and 
 - **Refreshed ahead of time**: half way through the access token's life, at the latest two days before its end, and an
   idle sign-in at least every 7 days, so its refresh token never lapses unused.
 - **The server's clock**, from the Date header of each answer, corrects a wrong local clock.
-- **Real revocation only from OpenAI's own words** (`invalid_grant`, `refresh_token_reused`, `refresh_token_expired`,
+- **Real revocation only from OpenAI's own words** (`invalid_grant`, `invalid_refresh_token`, `refresh_token_reused`, `refresh_token_expired`,
   `refresh_token_invalidated`, `token_revoked`, `access_denied`, a 401): the service stops trying, keeps the old token
   as evidence (never sent again), shows "ChatGPT is signed out. Sign in again in Settings, AI." in its status, and
   raises an alert. Five and twenty failures in a row raise an alert too.

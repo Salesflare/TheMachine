@@ -80,7 +80,7 @@ const REASONS=[
   // could not be refreshed", an expired OAuth token: SIGNED_OUT in machine/claude_signin.py, held to the same texts by
   // tests/test_claude_signin.py) and OpenClaw's own words for a sign-in it can't use ("Re-authenticate with: …",
   // "could not materialize selected auth profile")
-  [/unauthori[sz]ed|\b40[13]\b|forbidden|invalid api key|authentication|failed to authenticate|sign in again|not signed in|not logged in|run \/login|re-?authenticate|selected auth profile|(?:oauth|access) (?:token|session) (?:has )?(?:expired|been revoked)|expired and could not be refreshed/i,'auth_failed'],
+  [/unauthori[sz]ed|\b40[13]\b|forbidden|invalid api key|authentication|failed to authenticate|sign in again|not signed in|not logged in|run \/login|re-?authenticate|selected auth profile|(?:oauth|access) (?:token|session) (?:has )?(?:expired|been revoked)|expired and could not be refreshed|sign in to chatgpt again|\btoken_expired\b/i,'auth_failed'],
   [/credit balance|billing|payment required|\b402\b/i,'billing'],
   [/no (?:api key|credentials|auth profile)|missing (?:api key|credentials)/i,'auth_missing'],
   [/server_is_overloaded|overloaded_error|servers are (?:currently )?overloaded|AI service is (?:temporarily )?overloaded/i,'provider_overloaded'],

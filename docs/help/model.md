@@ -24,7 +24,9 @@ A hosted Machine with no working AI, like after a ChatGPT or Claude sign-in that
 
 On a hosted Machine with a ChatGPT sign-in, the main model is GPT-6.2 Sol: faster answers than GPT-6.1 Sol at the same price.
 
-Where The Machine keeps your ChatGPT sign-in renewed itself, the line says **Kept signed in by The Machine**. It renews early, at a quiet moment, never while something runs. If the line says it isn't running or keeps failing, your sign-in still works and the team hears of it. If ChatGPT signs you out, **Needs you** says so.
+If your ChatGPT sign-in ends, **Needs you** says so. During work hours, your Machine also tells you once by phone notification, Telegram, and email, according to your settings. **Sign in again** gets background work going again. The same notice applies to other model sign-ins.
+
+Where The Machine keeps your ChatGPT sign-in renewed itself, the line says **Kept signed in by The Machine**. It renews early, at a quiet moment, never while something runs. If the line says it isn't running or keeps failing, your sign-in still works and the team hears of it.
 
 On a hosted Machine, a Claude sign-in lasts about a year. With `claude auth login`, it ends about four weeks after you signed in. Three days ahead, **Needs you** says so and one email tells you. Once it ended, you get one notification, and that email if it didn't go yet. Until you sign in again, background work waits. **Sign in again** fixes it in one step, and it starts again right away.
 

@@ -33,6 +33,8 @@ import model_budget
 import model_fallback
 from machine import ai_training, claude_signin
 from machine import openclaw_cli
+from machine.credentials.refresh import REVOKED
+from models import oauth_configured, signin_provider
 
 NAME = 'model_check'
 PROMPT = model_fallback.PROMPT  # fixed: nothing of the owner's goes out
@@ -64,7 +66,10 @@ TOO_LONG = re.compile(r'max(?:imum)?[ _](?:output[ _])?tokens|context[ _](?:leng
 # (tests/test_model_check.py holds them to it). A plan read full never makes one of these a limit.
 AUTH = re.compile(r'unauthori[sz]ed|\b40[13]\b|forbidden|invalid api key|authentication|failed to authenticate|sign in again|not signed in|'
                   r'not logged in|run \/login|re-?authenticate|selected auth profile|(?:oauth|access) (?:token|session) (?:has )?'
-                  r'(?:expired|been revoked)|expired and could not be refreshed', re.I)
+                  r'(?:expired|been revoked)|expired and could not be refreshed|sign in to chatgpt again|\btoken_expired\b', re.I)
+DEAD_GRANT = re.compile(r'\b(?:' + '|'.join(sorted(REVOKED)) + r'|token_invalidated)\b|'
+                        r'\b(?:invalid refresh token|refresh token (?:has )?(?:expired|been revoked|already been used))\b', re.I)
+OAUTH_REFRESH_FAILED = re.compile(r'oauth token refresh failed for ([a-z0-9._-]+):', re.I)
 
 # What never shows from a provider's error: anything like a key or token, an address
 SECRET = re.compile(r'(?i)\b(?:sk|rk|pk|key)-[A-Za-z0-9_-]{6,}|\bBearer\s+\S+|\b[A-Za-z0-9_\-]{32,}\b|[\w.+-]+@[\w-]+\.[\w.-]+')
@@ -266,6 +271,39 @@ def signed_out(found, model):
                 and claude_signin.said_signed_out(found.get('error')))
 
 
+def oauth_signed_out(config, found, model):
+    """Provider of a confirmed OpenClaw OAuth lapse on the current model, else None.
+
+    A general auth failure, or a refresh that only asks to retry, does not establish a dead grant.
+    """
+    if not found or found.get('model') != model or found.get('ok'):
+        return None
+    provider = signin_provider(model)
+    error = str(found.get('error') or '').lower()
+    if not provider or limit(error):
+        return None
+    if provider == 'chatgpt' and 'sign in to chatgpt again' in error:
+        return provider
+    refresh_failed = OAUTH_REFRESH_FAILED.search(error)
+    if refresh_failed:
+        return provider if signin_provider(refresh_failed[1]) == provider and DEAD_GRANT.search(error) else None
+    if (DEAD_GRANT.search(error) or re.search(r'\btoken_expired\b', error)) and (
+            str(model).startswith('openai-codex/') or oauth_configured(config, model)):
+        return provider
+    return None
+
+
+def oauth_epoch(found, provider):
+    """A stable key through retries, including the first failure after a working check.
+
+    Use the same key before the first check so broker revocation and the ensuing failed check are one lapse.
+    Older rows use their saved check time until the next check can persist the key.
+    """
+    if not found or signin_provider(found.get('model')) != provider:
+        return 'unchecked'
+    return found.get('oauth_epoch') or found.get('at') or 'unchecked'
+
+
 def due(found, model, stamp, current, claude=False):
     """Whether to check `model` now: not checked yet (a new install, a new sign-in, another main model), or its last check
     failed and either a sign-in changed since (a reconnect: at once) or RETRY_SECONDS passed (SIGNED_OUT_SECONDS while
@@ -314,7 +352,11 @@ def check(found, config, model, now_text, run=None, status=None):
     if error:
         out['error'] = error
     if not ok:
-        out.update(limit_note(out, status))  # for the setup page too (health first_cards.model_check)
+        provider = signin_provider(model)
+        if provider:
+            out['oauth_epoch'] = oauth_epoch(found, provider)
+        if not oauth_signed_out(config, out, model):
+            out.update(limit_note(out, status))  # for the setup page too (health first_cards.model_check)
     if ok and found and found.get('model') == model and not found.get('ok'):
         out['recovered_at'] = now_text  # it failed, now it answers: reviews that failed meanwhile go again at once
     elif ok and found and found.get('model') == model and found.get('recovered_at'):
