@@ -37,7 +37,7 @@ const ibW=(...a)=>lazyRun('ibwait',()=>ibWait(...a));
 function ibOpen(id,step,target,reply){const row=target||ibRowAt(id),item=ibOf(row);
  if(!id){ibSel='';ibMark();ibW();for(const d of ibShown())d.close();return}
  if(!target&&history.state?.ibJump&&id===ibHash())return lazyRun('iblink',()=>ibLinkOpen());
- ibSel=item?ibKeyOf(item):'e:'+id;ibMark();item?.scrollIntoView({block:'nearest'});
+ ibSel=ibKeyOf(item)||'e:'+id;ibMark();item?.scrollIntoView({block:'nearest'});
  // Opened again without a tap (a late Back, the split drawn again) while the address names it and it's open: left as
  // it is, so what's open over it (Conversation info) stays. Closing and opening it again closed that too. So is one
  // still on its way (ibWant names it): Back and the Inbox shown again both open it, and the later window came in over
@@ -52,7 +52,7 @@ function ibOpen(id,step,target,reply){const row=target||ibRowAt(id),item=ibOf(ro
  if(!n)return go();for(const d of open){d.addEventListener('close',()=>--n||go(),{once:true});d.close()}}
 // on when the Inbox is on screen and wide enough; off, the windows go back to being windows. On, the list has its own
 // head, the title, where the page's head was; the page as tall as the window, from under what's above
-function ibSplit(){const v=$('#conversations'),on=IB_WIDE.matches&&!v.hidden;
+function ibSplit(){const v=$('#conversations'),on=IB_WIDE.matches&&!v.hidden&&!!$(IB_IN.list);
  if(on&&!$('#ib-pane')){v.prepend(make('h1',{id:'ib-head'},t('Inbox')));v.append(make('div',{id:'ib-pane'},make('div',{class:'ib-empty'})));ibW()}
  if(on!==ibOn){ibOn=on;v.classList.toggle('ib-split',on);document.documentElement.classList.toggle('ib-wide',on);
   if(!on){ibWant=null;for(const s of IB_DIALOGS)ibPark($(s))}else if(ibHash())ibOpen(ibHash(),0)}

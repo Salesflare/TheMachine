@@ -33,13 +33,14 @@ function ibLinkDraw(){
  ibSel=r.thread;ibMark();return native||$('#ib-link-row [data-ib-event]')
 }
 async function ibLinkOpen(){
- await lazyPart('inbox');await Promise.all(['ibsplit','pushed'].map(lazyPart));
+ await lazyPart('inbox');await Promise.all(['ibactions','ibsplit','pushed'].map(lazyPart));
  const id=ibHash(),kind=history.state?.ibJump,d=kind&&$('#'+kind);
  if(!id||!d||$('#conversations').hidden||ibOpening===id||d.open&&d.ibJump)return;
  ibOpening=id;
  try{
   const row=ibLink?.id===id?ibLink.row:await ibFind(id);
   if(!row||id!==ibHash()||!history.state?.ibJump||$('#conversations').hidden)return;
+  if(!$(IB_IN.list))inboxView();
   ibLink={id,row};const b=ibLinkDraw(),reply=kind==='send-dialog';d.ibJump=true;
   d.addEventListener('close',()=>{d.ibJump=false;if(!ibOn&&id===ibHash())history.replaceState(null,'',backURL('#conversations'))},{once:true});
   if(ibOn)ibOpen(id,0,b,reply);else ibOpenRow(b,id,reply)

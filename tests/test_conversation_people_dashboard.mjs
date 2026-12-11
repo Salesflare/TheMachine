@@ -123,9 +123,10 @@ if(!preview){
    assert.equal(popoverFiles.length,1,'reopening uses the loaded popover');
    await pointer(unknown);await pop.waitFor({state:'hidden'});
    await chat.evaluate(el=>{el.scrollTop=el.scrollHeight-el.clientHeight-96});
-   await known.scrollIntoViewIfNeeded();const top=await chat.evaluate(el=>el.scrollTop);
+   const picture=known.locator('.person-pic');
+   await picture.scrollIntoViewIfNeeded();await quiet(page);const top=await chat.evaluate(el=>el.scrollTop);
    assert.ok(await chat.evaluate(el=>el.scrollHeight-el.clientHeight-el.scrollTop>48),'Back must restore a place above the newest message');
-   await known.locator('.person-pic').click();await page.locator('#people-view .person-page').waitFor();
+   await picture.click();await page.locator('#people-view .person-page').waitFor();
    assert.equal(await page.locator('#people-view .person-page h3').textContent(),'Mira Stone');
    await page.goBack();await known.waitFor();
    await page.waitForFunction(y=>Math.abs(document.querySelector('#send-dialog[open] #send-ctx')?.scrollTop-y)<=1,top);
@@ -160,12 +161,21 @@ if(!preview){
    assert.equal(await chat.locator('.convo-say a').count(),1);
    // Back from a person reached through Open in Inbox keeps that jump's row and reading position.
    if(!shots){
+    // The split can be cached while the Inbox controls are still loading on the first visit.
+    let releaseControls;
+    const controls=new Promise(resolve=>{releaseControls=resolve});
+    await page.route('**/lazy-ibactions-*.js',async route=>{await controls;await route.continue()});
     await page.goto(`http://127.0.0.1:${server.address().port}/`);
     await page.waitForFunction(()=>!document.querySelector('#tab-inbox').hidden);
+    await page.evaluate(()=>lazyPart('inbox').then(()=>lazyPart('ibsplit')));
     await page.evaluate(id=>openEvent(String(id)),group.id);
     const win=page.locator('#send-dialog[open]');
     await win.locator('.reply-kebab').click();
     await win.getByRole('menuitem',{name:t('Open in Inbox')}).click();
+    await page.locator('#conversations:not([hidden])').waitFor({state:'attached'});
+    releaseControls();
+    await chat.waitFor();
+    await win.getByRole('button',{name:t('Mark done'),exact:true}).waitFor();
     const selected=page.locator(`#ib-list [data-ib-event="${group.id}"][aria-current]`);
     await selected.waitFor({state:'attached'});await known.waitFor();await quiet(page);
     await chat.evaluate(el=>{el.scrollTop=el.scrollHeight-el.clientHeight-96});await known.scrollIntoViewIfNeeded();

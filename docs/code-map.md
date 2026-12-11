@@ -203,10 +203,12 @@ moving Inbox messages. `next_actions.ThreadSnooze` still dispatches between Outl
     `ThreadSnooze` transport for Gmail moves and Undo, with the same permission and a check against newer replies.
     On a wide screen it is a chat app's window (`dashboard/inbox-split.js`): the list in its column, the open
     conversation beside it, the page exactly the window; each row named by its thread (`thread`) so it stays marked as
-    new messages come in. Email threads and inline replies are centered in the conversation pane. With room for all three
-    columns, the Inbox shows Conversation info beside it (`dashboard/inbox-dock.js`). A page mark hides the floating
-    info pane while the dock is visible. While a conversation opens, its side shows the row's photo and name over
-    Loading…, or why it didn't open with Try again (`dashboard/inbox-wait.js`), never the reply window's bare box.
+    new messages come in. The split waits for the list, and `dashboard/inbox-link.js` waits for the Inbox controls before
+    opening a conversation from **Open in Inbox**. Email threads and inline replies are centered in the conversation
+    pane. With room for all three columns, the Inbox shows Conversation info beside it (`dashboard/inbox-dock.js`). A
+    page mark hides the floating info pane while the dock is visible. While a conversation opens, its side shows the
+    row's photo and name over Loading…, or why it didn't open with Try again (`dashboard/inbox-wait.js`), never the
+    reply window's bare box.
     It stays live (`dashboard/inbox-fresh.js`): new messages merge in on their own, and at once when a check ends.
     In the reply window, `message_reply_status` follows each send even if its synced copy arrives behind the open
     thread's cursor. `machine/store/sent_echo.py` recognizes stored copies by receipt or by an owned message's
