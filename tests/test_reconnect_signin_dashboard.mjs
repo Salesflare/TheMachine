@@ -23,7 +23,7 @@ const server=createServer(async(req,res)=>{
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify(state()));return}
  if(url.pathname==='/api/action'){let b='';for await(const c of req)b+=c;const call=JSON.parse(b);calls.push(call);
-  if(call.action==='connect_sources'){await new Promise(r=>setTimeout(r,150));res.end(JSON.stringify({sources,manage_url:null,paired:true}));return}
+  if(call.action==='connect_sources'){res.end(JSON.stringify({sources,manage_url:null,paired:true}));return}
   if(call.action==='connect_signin'){res.end(JSON.stringify({state:'unavailable'}));return}  // no tab opens in the test
   if(call.action==='connect_signin_state'){res.end(JSON.stringify({state:'none'}));return}
   res.end(JSON.stringify({status:'queued'}));return}
@@ -40,9 +40,12 @@ try{
   await page.waitForFunction(g=>!!document.querySelector('#connect-add .connect-signin')?.offsetParent&&connShown===g,c.group,{timeout:5000})
    .catch(()=>assert.fail(where+': its Sign in step shows, in its own category'));
   assert.equal(await page.evaluate(()=>document.querySelector('#signin-dialog')?.open||false),false,where+': no browser sign-in dialog');
-  const call=await callAfter(page,'connect_signin',()=>page.locator('#connect-add [data-signin-go]').click());
+  const step=page.locator('#connect-add .connect-signin');
+  const call=await callAfter(page,'connect_signin',()=>step.locator('[data-signin-go]').click());
   assert.equal(call.args.name,c.signin,where+' starts its own sign-in');
-  await page.evaluate(()=>document.querySelector('#connect-add [data-connect-back]')?.click());
+  // Response headers can arrive before the page applies the result. Back follows the updated step.
+  await step.locator('.signin-off').waitFor();
+  await step.locator('[data-connect-back]').click();
   await page.waitForFunction(()=>!connectSignin&&!document.querySelector('#connect-add .connect-signin'))};
  for(const width of [1440,390]){
   const context=await browser.newContext({viewport:{width,height:width>700?900:844}}),page=await context.newPage();
