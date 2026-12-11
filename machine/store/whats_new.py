@@ -33,6 +33,9 @@ import i18n
 from timeutil import local_day, local_tz, now
 
 ENTRIES = [
+    {'id': 'people-in-conversations', 'date': '2026-12-10', 'weight': 2, 'title': 'Open people from conversations',
+     'text': 'Tap a name in a conversation to open their profile or see their details. Go back to keep reading where you left off.',
+     'art': 'profile'},
     {'id': 'inbox-wide-layout', 'date': '2026-12-10', 'weight': 1, 'title': 'More room in the Inbox',
      'text': 'Email threads are centered in the Inbox. On wider screens, Conversation info stays visible beside the open conversation.',
      'art': 'inboxwide'},

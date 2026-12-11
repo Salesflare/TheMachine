@@ -77,6 +77,8 @@ LAZY = {
     'pushed': ('events-pushed.css', 'events-pushed.js'),  # a phone's viewers and reply window as screens pushed over the list
     'viewer': ('events-viewer.js',),  # a viewer's ⋮ with its Open in links, a message viewer opening on its newest
     'msgview': ('events-message.css', 'events-message.js'),
+    'convpeople': ('events-conv-people.js',),
+    'cpop': ('events-person-pop.js',),
     'rx': ('events-reactions.css', 'events-reactions.js'),  # reactions on messages; not in 'msgview', which is at its budget
     'msgcall': ('events-message-call.css', 'events-message-call.js'),  # a WhatsApp call in its chat's thread; the same
     'msgticks': ('events-message-ticks.js',),  # delivery marks and their updates in an open chat
@@ -157,7 +159,9 @@ LAZY_WITH = {
     '': ('talk', 'voice', 'followups', 'settings', 'help'),
     # drawn or opened only by that part
     'aiedit': ('settings',), 'digest': ('routines',), 'docwrite': ('compose',), 'fbpeople': ('routinetodos',), 'fleetask': ('fleet',),
-    'logins': ('signin',), 'signinchrome': ('signin',), 'msgview': ('emailframe', 'rx', 'mailtext', 'msgticks'),'msshare': ('milestone',), 'split': ('graph',), 'crop': ('graph',),
+    'logins': ('signin',), 'signinchrome': ('signin',), 'msshare': ('milestone',), 'split': ('graph',), 'crop': ('graph',),
+    'msgview': ('emailframe', 'rx', 'mailtext', 'msgticks', 'convpeople'),
+    'convpeople': ('msgview', 'compose'),
     'emailframe': ('msgview', 'mailtext', 'replychat', 'threadend', 'replywin'),  # emailOpen waits for its renderers; the menu comes from replychat
     'fleet': ('settings', 'connections'),  # fleetView waits for Settings', connectAdd for Connections'
     'phone': ('connections',),  # asked for only by connections-cards.js
@@ -180,13 +184,13 @@ LAZY_WITH = {
     'replymore': ('compose', 'msgview', 'replychat', 'replyinfo', 'emailframe'),  # openReply loaded these first (replyReady)
     'replymail': ('msgview', 'replychat', 'replygm'),  # replyMore runs it, in openReply's open window (as 'replymore')
     # gmBox and gmThread run in openReply's open window, which loaded them all (replyReady); it reopens there itself
-    'replygm': ('msgview', 'emailframe', 'replyin'),
+    'replygm': ('msgview', 'emailframe', 'replyin', 'convpeople'),
     'replyin': ('compose', 'msgview', 'replygm', 'replybox', 'replychat'),  # gmBox runs in openReply's open window too (replyReady)
-    'threadend': ('msgview', 'msgticks'),  # emailOpen and replyContext load it with the message renderer
-    'msgticks': ('threadend',),  # appendReplyChat reuses the thread's append when a stored reply arrives
+    'threadend': ('msgview', 'msgticks', 'convpeople'),  # emailOpen and replyContext load it with the message renderer
+    'msgticks': ('convpeople',),  # appendReplyChat reuses the thread's append when a stored reply arrives
     'pushed': ('compose', 'replyinfo'),  # only on a click in the open reply window, which loaded them (replyReady)
     'replyinfo': ('pushed',),  # replyReady and the viewer load it before opening the manual panel
-    'ciview': ('msgview', 'emailframe'),  # the windows load these before rendering their info
+    'ciview': ('msgview', 'emailframe', 'convpeople'),  # the windows load these before rendering their info
     'replychat': ('compose', 'emailframe'),  # replyAsk and replyChat only in openReply's window (replyReady)
     'viewer': ('replychat', 'emailframe', 'replyinfo'),  # viewMore runs here, with the menu's helpers
     # todoOpen loads the viewer's parts before anything here runs (emailOpen, viewMore, the marker's style)

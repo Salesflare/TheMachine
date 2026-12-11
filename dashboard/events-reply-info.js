@@ -24,7 +24,7 @@ function convInfo(s,v,was){let d=$('#conv-info');
   d.addEventListener('close',()=>d.open||$('#conversations')?.classList.remove('ci-side'));$('#send-dialog').addEventListener('close',()=>d.close());
   // Escape closes the side pane (ci-pane: shown, not modal) before the window under it; not asked with the modal
   // pseudo-class, an older browser rejects that (tests/test_dashboard_compat.py)
-  addEventListener('keydown',e=>{if(e.key==='Escape'&&d.classList.contains('ci-pane')&&d.offsetWidth){e.stopImmediatePropagation();d.close()}},true)}
+  self.ciEscape=()=>d.matches('.ci-pane[open]')&&d.offsetWidth&&(d.close(),true)}
  const c=(v||$('#send-dialog')).closest('#conversations'),side=c&&!PHONE.matches;
  if(d.open)d.close();ciLoad(d,s,v,was);d.classList.toggle('ci-pane',side);c?.classList.toggle('ci-side',side);side?d.show():d.showModal()}
 async function ciLoad(d,s,v,was){

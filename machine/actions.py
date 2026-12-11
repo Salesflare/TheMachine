@@ -470,6 +470,7 @@ OWNER_ACTIONS |= COMPOSE_ACTIONS
 # which keeps the reply as a draft that only confirm_action sends. The owner's own, from the dashboard only.
 REPLY_ACTIONS = {
     'message_info',
+    'message_person',
     'message_reply',
     'message_reply_send',
     'message_reply_status',

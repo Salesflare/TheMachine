@@ -88,8 +88,9 @@ try{
   await p.waitForFunction(()=>typeof talkStart==='function');  // in by itself, in its turn
   await p.evaluate(()=>{document.querySelector('#help-panel').close();showTab('inbox')});
   // In: Help opens, and the fourth poke's game plays
-  for(const until=Date.now()+20000;asked.length<Object.keys(files).length;){assert.ok(Date.now()<until,'the rest are asked for, one after another');await new Promise(r=>setTimeout(r,50))}
-  assert.deepEqual(asked.sort(),Object.keys(files).sort(),'each part is asked for once');
+  const idleFiles=Object.keys(files).filter(name=>name!==lazyNames.cpop).sort();
+  for(const until=Date.now()+20000;asked.length<idleFiles.length;){assert.ok(Date.now()<until,'the rest are asked for, one after another');await new Promise(r=>setTimeout(r,50))}
+  assert.deepEqual(asked.sort(),idleFiles,'each background part is asked for once; the popover waits for a click');
   await p.evaluate(()=>document.querySelector('#open-help').click());await p.locator('#help-panel[open]').waitFor();
   await p.evaluate(()=>document.querySelector('#help-panel').close());
   for(let i=0;i<3;i++)await p.locator('#suggestions .all-clear .poke').click();

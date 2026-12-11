@@ -41,7 +41,7 @@ function ciFill(b,s,x,v){const h=!v&&$('#send-title').firstElementChild,who=h&&h
   thumbs=(x.media||[]).map(photoThumb).filter(String),
   files=[...(x.files||[]).map(f=>row('',html`<i class="ci-ico">${CI_ICO('M6 2.8h8l4.2 4.2V21.2H6zM14 2.8V7h4.2')}</i>`,f.name,(/\.(\w{1,5})$/.exec(f.name)?.[1]||'').toUpperCase())),
    ...(x.links||[]).map(u=>row(u,html`<i class="ci-ico"><i class="via-ico via-link"></i></i>`,linkName(u)||linkWhere(u),linkSite(u)))],
-  people=(x.people||[]).map(p=>row(p.id&&graphHash(p.id),personPic({name:p.name,profile:{photo:p.photo||p.pic}},true),p.name,[p.role,p.org?.name].filter(w=>w&&w!==p.name).join(' · ')||p.addr!==p.name&&p.addr)),
+  people=(x.people||[]).map(p=>convInfoPerson(p,s.event)),
   org=o=>row(graphHash(o.id),orgPic({name:o.name,profile:{logo:o.logo}},true),o.name,o.domain);
  setHTML(b,html`${h?html`<a class="ci-top"${n?html` href="${graphHash(n)}"`:''}><b translate="no">${who}</b><small>${
   (g===true?[ciKind(s),x.people?.length&&t(['{} member','{} members'],x.people.length)]

@@ -527,14 +527,18 @@ class ViewsStore(ConversationStore):
         ids = [int(i) for i in ids]
         with self.connect() as db:
             # never what Delete shared history took, while its purge is still to reach it (browser_history.SHOWN)
-            rows = slack_named(db, [dict(r) for r in db.execute('SELECT id,account_id,source_id,kind,occurred_at,title,body,metadata FROM events WHERE id IN ('
-                                                                + ','.join('?' for _ in ids) + ') AND ' + browser_history.SHOWN.format(e='events'), ids)]) if ids else []
+            rows = [dict(r) for r in db.execute('SELECT id,account_id,source_id,kind,occurred_at,title,body,metadata FROM events WHERE id IN ('
+                                                + ','.join('?' for _ in ids) + ') AND ' + browser_history.SHOWN.format(e='events'), ids)] if ids else []
             own = own_addresses.yours(db, self.config) if rows else set()
             photos = {r['id']: whatsapp_images.shown(db, {'database': str(self.path)}, json.loads(r['metadata']))
                       for r in rows if r['kind'] == 'whatsapp.message'}  # a WhatsApp photo the Machine kept (whatsapp_images.py)
             # a chat sender's own photo beside their name, as the Inbox and their page show it (a group message links its
             # sender alone: message_view.event_people)
-            senders = message_view.event_photos(db, [r['id'] for r in rows if r['kind'] in CHAT_KINDS])
+            senders = message_view.event_people(db, [r['id'] for r in rows if r['kind'] in CHAT_KINDS])
+            mentions = message_view.slack_mentions(db, {match[1] for r in rows if r['kind'] == 'slack.message'
+                                                       for match in graph.SLACK_MENTION.finditer(r['body'][:20000])}
+                                                  - set(self.owner_user_ids or ()))
+            rows = slack_named(db, rows, lambda r, names: message_view.mention_view(r['body'], names, mentions))
         primary = own_addresses.mail_primaries(self.accounts)
         own |= primary
         intercom_ids = intercom_admin_ids(self.accounts)
@@ -569,6 +573,10 @@ class ViewsStore(ConversationStore):
             if heard is not None:  # a voice note written down (whatsapp_voice.py): its chip, then what was said
                 body = (text + '\n\n' if text else '') + heard
             media = {} if photo else {'media': 'voice'} if heard is not None else message_view.media_shown(r['kind'], m, body)  # a photo not kept, a video: its chip
+            person = message_view.chat_person(r['kind'], m) if chat and not mine else {}
+            known = senders.get(r['id'], {}) if chat and not mine else {}
+            if known:
+                person['node'] = known['node']
             result.append(message_view.shape(r['kind'], {'kind': source_kind(r['kind']), 'from': str(who)[:300], 'to': mail_senders.to_text(m)[:500],
                            'cc': ', '.join(mail_senders.recipients(m.get('cc')))[:500], 'title': r['title'][:500], 'occurred_at': r['occurred_at'],
                            **{key: ', '.join(mail_senders.recipients(m[head]))[:500] for key, head in (('reply_to', 'reply-to'), ('bcc', 'bcc'), ('sender', 'sender'))
@@ -578,7 +586,8 @@ class ViewsStore(ConversationStore):
                            'url': url if isinstance(url, str) and urllib.parse.urlsplit(url).scheme == 'https' else None,
                            'event_id': r['id'], 'gmail': {'account_id': r['account_id'], 'message_id': r['source_id']} if r['kind'] == 'gmail.message' else None,
                            **({'photo': photo} if photo else {}), **media,
-                           **({'pic': senders[r['id']]} if r['id'] in senders and not mine else {}),
+                           **({'pic': known['pic']} if known.get('pic') else {}), **({'person': person} if person else {}),
+                           **({'mention_body': r['mention_body'], 'mentions': r['mentions']} if r.get('mentions') else {}),
                            **({'delivery': delivery[r['id']], 'send_ref': sent_echo.whatsapp_ref(
                                next(iter(sent_echo.synced_keys(r['kind'], m)), ''))} if r['id'] in delivery else {}),
                            **({'reply': 'follow_up' if mine else 'reply'} if reply_target.target(r['kind'], r['account_id'], m, r['title'], mine, self.accounts) else {}),
@@ -588,9 +597,12 @@ class ViewsStore(ConversationStore):
         # outside email a sender is only a name: a chat's, its turns' and a payment's by the graph's name for the address
         said = [o.get(k) for o in rest for k in ('from', 'to', 'chat')] + [t.get('from') for o in rest for t in o.get('turns') or ()]
         bare = message_view.bare_addresses(*(o.get(k) for o in mail for k in ('from', 'to', 'cc', 'bcc', 'reply_to')), *said)
-        if bare:  # people by the name the graph knows for them, the address only when none is known
+        if bare or mail or any(r['kind'] in message_view.INTERCOM_KINDS for r in rows):
             with self.connect() as db:
                 names = address_names(db, bare)
+                message_view.mail_people(db, mail, own)
+                message_view.intercom_people(db, result, rows, own, intercom_ids)
+        if bare:
             for o in mail:
                 for key in ('from', 'to', 'cc', 'bcc', 'reply_to'):
                     o[key] = message_view.named(o.get(key), names)

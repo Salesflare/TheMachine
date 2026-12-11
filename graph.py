@@ -691,7 +691,7 @@ def _mention(names, match):
     return '@' + (names.get(match[1]) or (match[2] or '').strip() or SOMEONE_ON_SLACK)
 
 
-def slack_text_named(text, names, unknown=None):
+def slack_text_named(text, names, unknown=None, mention=None):
     """Text a model or a person reads with Slack members by name, never by id: a mention ("<@U02AB3CD4>") as "@Sam Lee",
     "DM U02AB3CD4" as "DM Sam Lee", "Slack teammate U02AB3CD4" as "Sam Lee", and any other member id with a known name. A member no
     name is known for: SOMEONE_ON_SLACK in a mention or after "DM"; a bare one is replaced only when `unknown` is
@@ -699,7 +699,7 @@ def slack_text_named(text, names, unknown=None):
     text = str(text or '')
     if not text or not ('<@' in text or SLACK_MEMBER.search(text)):
         return text
-    text = SLACK_MENTION.sub(lambda m: _mention(names, m), text)
+    text = SLACK_MENTION.sub(lambda m: mention(m[1], _mention(names, m)) if mention else _mention(names, m), text)
     text = re.sub(r'\b(DM|Slack (?:teammate|user|member|colleague|contact)) ([UW][A-Z0-9]{8,11})\b',
                   lambda m: ('DM ' if m[1] == 'DM' else '') + (names.get(m[2]) or SOMEONE_ON_SLACK), text)
     return SLACK_MEMBER.sub(lambda m: names.get(m[0]) or (unknown if unknown is not None else m[0]), text)

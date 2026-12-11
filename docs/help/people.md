@@ -54,7 +54,7 @@ In the Inbox on a wide screen, Conversation info opens beside the conversation. 
 
 Conversation info shows who the conversation is with, their number or address and the channel, **Profile** and **New to-do**. Below are its to-dos (**Show done** for finished ones), photos, files, links, people, and organizations with their domains.
 
-Each one opens its own page, and Back returns to the conversation and any info you opened. A sender's name in an email thread opens them too. People the Graph doesn't know yet show without a link.
+Entries with a Graph profile open their own page. Back returns to the conversation and any info you opened.
 
 A group, channel or email to several people shows its own name at the top (a Slack channel as #name). WhatsApp and Telegram groups show their own photo when available. Conversation info lists people seen writing, newest first, then the other members the service lists, by name. Each message shows its sender's photo or initials.
 
@@ -67,6 +67,10 @@ Your sent WhatsApp messages show [check marks for delivery and reading](whatsapp
 In the side-by-side Inbox, the email thread and reply are centered in the conversation pane. When there's enough room for three columns, **Conversation info** stays visible on the right, so you won't see it in the **⋮** menu. A conversation opened in its own window still has **Conversation info** in its menu.
 
 If the only name comes from the part of an email address before the @, the Inbox, the conversation header and **Conversation info** show the whole address. A display name from the source or a known name in the Graph still shows as a name.
+
+Click a sender’s name or picture above a chat message, a name in an email header or **Conversation info**, or an @mention The Machine recognizes. If there’s a profile, it opens in the Graph. Go back to keep reading where you left off.
+
+If there’s no profile, the name opens a menu with their address or number when available. **Message** opens an existing one-to-one conversation from the same account, even if it isn’t on the current Inbox list. **New to-do** starts a to-do with their name. Pressing Enter or Space on the name focuses the first action. Press Escape to close the menu.
 
 If your Machine is slow or restarting, the conversation's name shows at once with Loading…, and **Try again** if it can't be reached.
 

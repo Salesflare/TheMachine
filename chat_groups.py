@@ -152,7 +152,7 @@ def pic(db, account_id, chat_id):
 
 
 def members(db, account_id, chat_id, owner=None):
-    """The group's members as its source listed them ([{'name', 'identifier', 'node'}]), each with their Graph person
+    """The group's members as its source listed them (name, identifier, optional handle and Graph node), each with their Graph person
     ('node') when one has their identifier; never the owner (`owner`: identifier -> bool), nobody deleted permanently,
     nobody without a name. [] when none are kept."""
     row = _row(db, account_id, chat_id)
@@ -185,7 +185,8 @@ def members(db, account_id, chat_id, owner=None):
         name = str(m.get('name') or named.get(identifier) or '').strip() or (m.get('handle') if str(m.get('handle') or '').startswith('+') else '')
         if not name and len(found) != 1:
             continue
-        out.append({'name': name, 'identifier': identifier, **({'node': next(iter(found))} if len(found) == 1 else {})})
+        out.append({'name': name, 'identifier': identifier, **({'node': next(iter(found))} if len(found) == 1 else {}),
+                    **({'handle': m['handle']} if m.get('handle') else {})})
     return out
 
 

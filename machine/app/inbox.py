@@ -139,6 +139,34 @@ def last_word(kind, meta, title=''):
     return not _automated(kind, meta, title)
 
 
+def direct_person(db, source, key, own):
+    """Newest Inbox message with just this identity, in the same account. Match identities on opened rows:
+    a sealed database's SQL can't see all the recipients or a Slack DM's partner."""
+    kind, account = source['kind'], source['account_id']
+    channel = channel_of(kind)
+    if channel == EMAIL and key.lower() not in own and '@' in key:
+        def matches(m):
+            return {a for f in ('from', 'to', 'cc', 'bcc') for _, a in mail_senders.addresses(m.get(f))} - own == {key.lower()}
+        kinds = tuple(k for k in KINDS if channel_of(k) == EMAIL)
+        rows = _walk(db, account, kinds, None)
+    elif kind == 'slack.message':
+        def matches(m):
+            return not message_view.in_group(kind, m) and graph.slack_dm_user(m) == key
+        rows = _walk(db, account, (kind,), None)
+    elif channel in ('whatsapp', 'telegram'):
+        def matches(m):
+            return not message_view.in_group(kind, m)
+        rows = db.execute(f"SELECT {COLUMNS} FROM events WHERE {THREAD_SQL['chat_id']}=? AND +account_id=? "
+                          "AND kind=? AND deleted=0 ORDER BY occurred_at DESC,id DESC", (key, account, kind))
+    else:
+        return {}
+    for row in rows:
+        meta = _meta(row)
+        if matches(meta) and last_word(row['kind'], meta, row['title']):
+            return {'event': row['id']}
+    return {}
+
+
 # A thread's key as SQL, one fixed expression per key of check_now.THREAD_FIELDS: written out, so the indexes on these
 # expressions (events_thread and the like) serve the lookup, and no other text ever reaches the query
 THREAD_SQL = {key: f"json_extract(metadata,'$.{key}')" for key in ('thread_id', 'conversation_id', 'chat_id', 'channel_id')}

@@ -41,7 +41,7 @@ const openEvent=(ev,title,local)=>openOriginal(ev,title,false,local);  // local:
 // in events-email-frame.js). A meeting opens as it does in the Calendar instead (openMeeting), unless its raw
 // invite is asked for (raw: Original invite in the meeting's details).
 // A chat that can be answered opens as its chat instead (msgRoute in events-reply-chat.js).
-async function openOriginal(ev,title,raw,local,run){try{await lazyPart('replychat')}catch(e){errCaught(e);toast(e.message,true);return}return msgRoute(ev,title,raw,local,run)}
+async function openOriginal(ev,title,raw,local,run){try{await lazyPart('replychat')}catch(e){errCaught(e);toast(e.message,true);return}return msgRoute({ev,title,raw,local,run})}
 // A meeting, wherever it is opened (a timeline, Events, a to-do's source, a search): the Calendar's own details, with its
 // Notes, Transcript and Generate notes, and its invite one tap away. When the meeting can't be read that way, its invite.
 async function openMeeting(ev,title){let m=null;try{m=(await request('api/meeting?event='+encodeURIComponent(ev))).meeting}catch(e){errCaught(e)}

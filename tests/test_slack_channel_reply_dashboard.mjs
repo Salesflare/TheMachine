@@ -24,7 +24,7 @@ const server=createServer(async(req,res)=>{
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dash);return}
  if(url.pathname==='/i18n/en.json')return json(catalog);
  if(url.pathname==='/api/status')return json(state);
- if(url.pathname==='/api/inbox')return json(data.inbox);
+ if(url.pathname==='/api/inbox')return json(url.searchParams.has('event')?{row:data.inbox.items.find(r=>r.id===+url.searchParams.get('event'))||null}:data.inbox);
  if(url.pathname==='/api/originals'){const found=data.originals[url.searchParams.get('event')];return found&&!url.searchParams.has('before')?json(found):json({around:{before:[],earlier:false}})}
  if(req.method==='POST'&&url.pathname==='/api/action'){
   let raw='';for await(const chunk of req)raw+=chunk;
@@ -122,6 +122,15 @@ if(process.env.SLACK_REPLY_PREVIEW){
    assert.equal(await go.isHidden(),true);
    assert.equal(drafts.length,2);
    await shot('read-only');
+   if(!phone&&!shots){
+    await page.route(u=>u.pathname==='/api/inbox'&&u.searchParams.has('cursor'),r=>r.fulfill({json:{...data.inbox,items:[former]}}));
+    await page.goto(`http://127.0.0.1:${server.address().port}/?off-page=1#conversations/${project.id}`);
+    await page.locator(`#ib-list [data-ib-event="${former.id}"]`).waitFor();
+    await win.locator('.reply-name').waitFor();
+    assert.equal(await text.getAttribute('placeholder'),label('Message {}',project.who));
+    assert.equal(await win.evaluate(d=>d.closest('#ib-pane')!==null),true);
+    assert.equal(await page.locator(`#ib-list [data-ib-event="${project.id}"]`).count(),0);
+   }
    if(shots){
     await page.evaluate(async()=>{
      document.querySelector('dialog[open]')?.close();

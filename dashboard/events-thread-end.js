@@ -35,7 +35,8 @@ function followThread(d,sc,content,anchor,last,draw){
 
 // The reply window's chat (replyContext): newest at the bottom, new ones added as they come; from a to-do or an Inbox
 // jump, the source message in the middle instead, also once the keyboard shrinks the window
-function followReply(d,box,content,id,draw){const f=followThread(d,box,content,id,box.mails.at(-1).event_id,draw);if(!d.todo&&!d.ibJump)return;
+function followReply(d,box,content,id,draw){const f=followThread(d,box,content,id,box.mails.at(-1).event_id,draw);
+ if(convRestore(d,id,f.pause)||!d.todo&&!d.ibJump)return;
  const mid=()=>{const r=box.querySelector('.convo-main,.convo-from')?.getBoundingClientRect();if(r)box.scrollTop+=r.top-box.getBoundingClientRect().top-(box.clientHeight-r.height)/2},seen=new ResizeObserver(mid);
  f.pause();mid();seen.observe(box);d.addEventListener('close',()=>seen.disconnect(),{once:true})}
 
@@ -43,7 +44,7 @@ function followReply(d,box,content,id,draw){const f=followThread(d,box,content,i
 function openThreadEnd(box,id,ev,keep,first,near){
  if(keep)return;
  const d=box.closest('dialog'),main=box.querySelector('.convo-main,.convo-from,.email-main');threadReaders.get(d)?.stop();
- if(!ev||ev.raw||ev.local||!ev.run&&near.after.length){main?.scrollIntoView({block:main.matches('.email-main')?'start':'center'});return}
+ if(!ev||ev.raw||ev.local||!ev.run&&near.after.length){main?.scrollIntoView({block:main.matches('.email-main')?'start':'center'});convRestore(d,first.event_id);return}
  const chat=isChat(first),f=followThread(d,d,box,near.main,(near.after.at(-1)||first).event_id,rows=>{
   around.get(id)?.after.push(...rows);
   const thread=chat&&box.querySelector('.convo');if(thread)return appendChat(thread,rows);
@@ -52,15 +53,5 @@ function openThreadEnd(box,id,ev,keep,first,near){
  });
  // an email at its top; a to-do's chat with its own message in view (new ones then show the pill)
  if(!chat||ev.todo&&main){f.pause();main?main.scrollIntoView({block:chat?'center':'start'}):d.scrollTop=0}
-}
-
-// Keep the bubbles already on screen (including images still loading) in the DOM when a batch arrives.
-function appendChat(thread,items){
- const next=htmlNodes(chatThreadHTML(items,{head:false})).firstElementChild,source=thread.querySelector('.convo-source');
- next.querySelector('.convo-source')?.remove();
- // its first line is its day's: gone when the last day line shown (its class alone: not "In thread"; not a reaction's,
- // whose words are in a span of their own) says the same
- const f=next.firstElementChild;
- if(f&&f.textContent===[...thread.children].findLast(e=>e.className===f.className&&!e.querySelector('[translate]'))?.textContent)f.remove();
- for(const node of [...next.children])thread.insertBefore(node,source);
+ convRestore(d,first.event_id,f.pause);
 }
