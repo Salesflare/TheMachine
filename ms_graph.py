@@ -669,6 +669,7 @@ def attachment(config, credential, account, message_id, attachment_id):
 # ------------------------------------------------------------------------------------------- Gmail shapes
 
 MESSAGE_FIELDS = 'id,conversationId,internetMessageId,parentFolderId,isRead,isDraft,receivedDateTime,lastModifiedDateTime,bodyPreview,webLink,inferenceClassification'
+MAIL_LIST_FIELDS = MESSAGE_FIELDS.replace('bodyPreview,', '')
 # a message too large to read whole (_large_payload)
 LARGE_FIELDS = 'subject,from,sender,toRecipients,ccRecipients,bccRecipients,replyTo,sentDateTime,internetMessageId,internetMessageHeaders,body'
 
@@ -692,6 +693,31 @@ def _stamp(value, zone=None):
 
 def _iso(stamp):
     return stamp.astimezone(dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
+
+
+def _mail_stamp(value):
+    """A sortable UTC cursor, retaining Graph's full timestamp precision for the inclusive boundary and equality filter."""
+    fraction = re.search(r'\.([0-9]{1,7})', str(value))
+    tail = fraction[1].rstrip('0') if fraction else ''
+    return _iso(_stamp(value))[:-1] + ('.' + tail if tail else '') + 'Z'
+
+
+def _mail_time_page(config, credential, account, field, start, limit, tie):
+    """Seek by time. If a page can't advance the cursor, page only within that timestamp before stepping past it."""
+    if tie and tie not in ('same', 'after'):
+        page = call(config, credential, account, 'messages.list', {'$link': tie})
+    else:
+        op = 'eq' if tie == 'same' else 'gt' if tie == 'after' else 'ge'
+        page = call(config, credential, account, 'messages.list', {
+            '$filter': f'{field} {op} {start}', '$orderby': f'{field} asc', '$select': MAIL_LIST_FIELDS, '$top': limit})
+    rows = [{'id': m['id'], 'stamp': _mail_stamp(m[field]) if m.get(field) else None, 'outlook': m}
+            for m in page.get('value', [])[:limit]]
+    latest = max((start, *(r['stamp'] for r in rows if r['stamp'])), key=lambda s: s.removesuffix('Z'))
+    link = page.get('@odata.nextLink')
+    if tie and tie != 'after':
+        return rows, {'cursor': latest, 'tie': link or 'after', 'more': True}
+    next_tie = ('same' if link else tie) if latest == start else None
+    return rows, {'cursor': latest, 'tie': next_tie, 'more': bool(link)}
 
 
 def _parsed(name, raw):
@@ -770,10 +796,11 @@ def labels(message, known):
     return found
 
 
-def gmail_message(config, credential, account, message_id, form='full'):
+def gmail_message(config, credential, account, message_id, form='full', listed=None):
     """One message in Gmail's shape: id, threadId (the conversation), labelIds, internalDate, snippet, payload, and
     webLink (Outlook on the web) for the card's Open link."""
-    meta = call(config, credential, account, 'messages.get', {'id': message_id, '$select': MESSAGE_FIELDS})
+    meta = listed if listed is not None and form == 'minimal' else call(
+        config, credential, account, 'messages.get', {'id': message_id, '$select': MESSAGE_FIELDS})
     out = {'id': meta['id'], 'threadId': meta.get('conversationId'), 'labelIds': labels(meta, folders(config, credential, account)),
            'internalDate': str(int(_stamp(meta.get('receivedDateTime') or meta.get('lastModifiedDateTime')).timestamp() * 1000)),
            'snippet': meta.get('bodyPreview') or '',
@@ -913,7 +940,7 @@ def gmail_call(config, credential, account, method, params):
     if method == 'gmail.users.settings.sendAs.list':  # the mailbox's own addresses: its proxy addresses (User.Read)
         return send_as(call(config, credential, account, 'me', {'$select': 'mail,userPrincipalName,proxyAddresses'}))
     if method == 'gmail.users.messages.get':
-        return gmail_message(config, credential, account, params['id'], params.get('format', 'full'))
+        return gmail_message(config, credential, account, params['id'], params.get('format', 'full'), params.get('outlookListing'))
     if method == 'gmail.users.threads.get':  # a conversation's messages: who sent each and when (follow_ups.thread_sends)
         cid = str(params['id'])
         page = call(config, credential, account, 'messages.list', {
@@ -936,6 +963,10 @@ def gmail_call(config, credential, account, method, params):
         elif params.get('pageToken'):
             page = call(config, credential, account, 'messages.list', {'$link': params['pageToken']})
         elif query.startswith('after:'):
+            if params.get('outlookRecent'):
+                rows, progress = _mail_time_page(config, credential, account, 'receivedDateTime', _mail_stamp(query[6:]),
+                                                int(params['maxResults']), params.get('outlookTie'))
+                return {'messages': rows, **progress}
             since = dt.datetime.fromtimestamp(int(query[6:].split()[0]), dt.timezone.utc)
             until = re.search(r'\bbefore:(\d+)\b', query)  # the history backfill's window (machine/app/history.py)
             until = f' and receivedDateTime lt {_iso(dt.datetime.fromtimestamp(int(until[1]), dt.timezone.utc))}' if until else ''
@@ -955,30 +986,13 @@ def gmail_call(config, credential, account, method, params):
             out['nextPageToken'] = page['@odata.nextLink']
         return out
     if method == 'gmail.users.history.list':
-        start = str(params['startHistoryId'])
         try:
-            _stamp(start)
+            start = _mail_stamp(params['startHistoryId'])
         except ValueError:
             raise GraphError('outlook', 404) from None  # not a cursor of ours: start again from the window
-        if params.get('pageToken'):
-            link, latest = params['pageToken'].split(' ', 1) if ' ' in params['pageToken'] else (params['pageToken'], start)
-            page = call(config, credential, account, 'messages.list', {'$link': link})
-        else:
-            latest = start
-            page = call(config, credential, account, 'messages.list', {
-                '$filter': f'lastModifiedDateTime ge {start}', '$orderby': 'lastModifiedDateTime asc',
-                '$select': 'id,lastModifiedDateTime', '$top': int(params.get('maxResults') or 100)})
-        history = []
-        for m in page.get('value', []):
-            # `modified`, the change's time as the cursor writes it: a round that read it doesn't read it again (sync_gmail)
-            modified = _iso(_stamp(m['lastModifiedDateTime'])) if m.get('lastModifiedDateTime') else None
-            history.append({'labelsAdded': [{'message': {'id': m['id'], **({'modified': modified} if modified else {})}}]})
-            if modified and _stamp(modified) > _stamp(latest):
-                latest = modified
-        out = {'history': history, 'historyId': latest}
-        if page.get('@odata.nextLink'):
-            out['nextPageToken'] = page['@odata.nextLink'] + ' ' + latest
-        return out
+        rows, progress = _mail_time_page(config, credential, account, 'lastModifiedDateTime', start,
+                                        int(params.get('maxResults') or 100), params.get('outlookTie'))
+        return {'messages': rows, **progress}
     raise GraphError('unsupported_gmail_method')
 
 

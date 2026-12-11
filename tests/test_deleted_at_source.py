@@ -334,7 +334,7 @@ class Outlook(tg.Base):
         def answer(verb, path, query, data):  # Recoverable Items is not among the mailbox's messages, as in Graph
             found = listed(verb, path, query, data)
             if verb == 'GET' and path == '/me/messages':
-                found = {**found, 'value': [m for m in found['value'] if m['parentFolderId'] != 'f-purged']}
+                found = {**found, 'value': [m for m in found['value'] if self.fake.messages[m['id']]['parentFolderId'] != 'f-purged']}
             return found
         self.fake.answer = answer
         recent = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=1)).strftime('%Y-%m-%dT%H:%M:%SZ')

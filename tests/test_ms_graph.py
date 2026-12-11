@@ -2,6 +2,7 @@
 known calls, Gmail-shaped reads for the same sync and cards, sends from an exact-MIME draft, and snooze by folder.
 No network: urlopen is replaced by a fake broker, a fake sign-in and a fake Graph. Nothing is ever sent."""
 import base64
+import collections
 import datetime as dt
 import io
 import json
@@ -124,11 +125,26 @@ class FakeGraph:
             text = query.get('$filter', [''])[0]
             if text.startswith('conversationId'):
                 rows = [m for m in rows if m['conversationId'] == text.split("'")[1]]
-            elif text.startswith('lastModifiedDateTime'):
-                rows = sorted((m for m in rows if m['lastModifiedDateTime'] >= text.split()[-1]), key=lambda m: m['lastModifiedDateTime'])
-            elif text.startswith('receivedDateTime'):
-                rows = [m for m in rows if m['receivedDateTime'] >= text.split()[-1]]
-            return {'value': [{k: v for k, v in m.items() if k != '_mime'} for m in rows]}
+            elif text.startswith(('lastModifiedDateTime', 'receivedDateTime')):
+                def clock(stamp):
+                    seconds, _, fraction = stamp.removesuffix('Z').partition('.')
+                    return seconds, fraction.ljust(7, '0')
+                for clause in text.split(' and '):
+                    field, op, stamp = clause.split()
+                    ts = clock(stamp)
+                    match = {'ge': lambda v: v >= ts, 'gt': lambda v: v > ts, 'eq': lambda v: v == ts, 'lt': lambda v: v < ts}[op]
+                    rows = [m for m in rows if match(clock(m[field]))]
+                field, direction = query['$orderby'][0].split()
+                rows.sort(key=lambda m: clock(m[field]), reverse=direction == 'desc')
+            skip = int(query.get('$skip', [0])[0])
+            top = int(query.get('$top', [len(rows)])[0])
+            fields = set(query.get('$select', [''])[0].split(','))
+            values = [{k: v for k, v in m.items() if k != '_mime' and (not fields - {''} or k in fields)}
+                      for m in rows[skip:skip + top]]
+            page = {'value': values}
+            if skip + top < len(rows):
+                page['@odata.nextLink'] = G + path + '?' + urllib.parse.urlencode({**query, '$skip': skip + top}, doseq=True)
+            return page
         if path == '/me/messages' and verb == 'POST':
             raw = base64.b64decode(data)
             mid = f'draft-{len(self.messages)}'
@@ -447,6 +463,165 @@ class MailSync(Base):
         self.assertIn('Hello there', rows['m5']['body'])
         self.assertIn('Welcome to your mailbox', rows['m5']['title'] or rows['m5']['body'])
         self.assertFalse(error and error[0])
+
+
+class MailChangePages(Base):
+    first = '2099-01-01T00:00:00Z'
+    old = '2000-01-01T00:00:00Z'
+
+    def setUp(self):
+        super().setUp()
+        self.sync()  # bootstrap an empty mailbox
+
+    def sync(self):
+        return machine_sources_gmail.sync_gmail(self.store, self.config, self.mail)
+
+    def cursor(self):
+        return self.store.checkpoint(self.mail['id'])['history_id']
+
+    def add(self, mid, changed, received=None):
+        self.fake.add(mid, INBOX, received or self.old, changed,
+                      mime('Example', 'Bo <bo@client.test>', 'alex@acme.test', 'A full message.', f'<{mid}@client.test>'))
+
+    def at(self, seconds):
+        return (dt.datetime.fromisoformat(self.first) + dt.timedelta(seconds=seconds)).isoformat().replace('+00:00', 'Z')
+
+    def rows(self):
+        with self.store.connect() as db:
+            return {r['source_id']: r for r in db.execute('SELECT * FROM events WHERE account_id=?', (self.mail['id'],))}
+
+    def test_moving_changes_are_taken_once_each_and_the_cursor_advances_every_round(self):
+        wanted = {(f'm{i}', self.at(i)) for i in range(1000)}
+        for mid, stamp in sorted(wanted):
+            self.add(mid, stamp)
+        original = self.fake.answer
+        changed, processed = {}, collections.Counter()
+
+        def moving(verb, path, query, data):
+            page = original(verb, path, query, data)
+            if path == '/me/messages' and query.get('$filter', [''])[0].startswith('lastModifiedDateTime'):
+                self.assertNotIn('$skip', query)
+                if '@odata.nextLink' not in page:
+                    return page  # the bulk job stopped as the listing caught up
+                # The listed item moves to the end after Graph has built this page. Offsets would skip an unread row.
+                for row in page['value']:
+                    mid = row['id']
+                    if mid not in changed and (mid, row['lastModifiedDateTime']) not in processed:
+                        stamp = changed[mid] = self.at(2000 + len(changed))
+                        self.fake.messages[mid].update(lastModifiedDateTime=stamp, isRead=False)
+                        break
+            return page
+
+        copy = machine_sources_gmail.outlook_copy
+
+        def count(source, ref, row):
+            processed[ref['id'], ref['stamp']] += 1
+            return copy(source, ref, row)
+
+        with mock.patch.object(self.fake, 'answer', side_effect=moving), \
+                mock.patch.object(machine_sources_gmail, 'outlook_copy', side_effect=count):
+            for _ in range(15):
+                before = self.cursor()
+                result = self.sync()
+                self.assertGreater(self.cursor(), before)
+                self.assertLessEqual(result['events'], 100)
+                if not result.get('more'):
+                    break
+            else:
+                self.fail('Change listing did not finish')
+            self.assertEqual(self.sync()['events'], 0)
+        self.assertGreater(len(changed), 1)
+        self.assertEqual(processed, collections.Counter(wanted | set(changed.items())))
+        rows = self.rows()
+        self.assertEqual(len(rows), 1000)
+        for mid in changed:
+            self.assertIn('UNREAD', json.loads(rows[mid]['metadata'])['labels'])
+
+    def test_more_than_a_boundary_page_at_one_timestamp_is_drained(self):
+        stamp = '2099-01-01T00:00:00.0000001Z'
+        for i in range(521):
+            self.add(f'm{i}', stamp)
+        self.add('later', '2099-01-01T00:00:00.0000002Z')
+        for _ in range(12):
+            if not self.sync().get('more'):
+                break
+        else:
+            self.fail('The equal timestamp listing did not finish')
+        self.assertEqual(set(self.rows()), {'later', *(f'm{i}' for i in range(521))})
+        self.assertEqual(self.cursor(), '2099-01-01T00:00:00.0000002Z')
+        self.assertEqual(len([url for verb, url, *_ in self.fake.calls if url.endswith('/$value')]), 522)
+        queries = [urllib.parse.parse_qs(urllib.parse.urlsplit(url).query) for _, url, *_ in self.fake.calls]
+        offsets = [q for q in queries if '$skip' in q]
+        self.assertTrue(offsets)
+        self.assertEqual({q['$filter'][0] for q in offsets}, {f'lastModifiedDateTime eq {stamp}'})
+        self.assertEqual(self.sync()['events'], 0)
+
+    def test_new_mail_arrives_on_the_next_round_with_a_large_change_backlog(self):
+        for i in range(5000):
+            self.add(f'm{i}', self.at(i))
+        self.assertTrue(self.sync()['more'])
+        self.add('new', self.at(6000), self.at(6000))
+        self.fake.calls.clear()
+        self.assertTrue(self.sync()['more'])
+        first_mime = next(url for _, url, *_ in self.fake.calls if url.endswith('/$value'))
+        self.assertTrue(first_mime.endswith('/new/$value'))
+        self.assertIn('new', self.rows())
+        self.assertLess(self.cursor(), self.at(6000))
+        self.assertEqual(len(self.rows()), 200)
+
+    def test_known_folder_and_read_changes_reuse_text_but_unknown_and_drafts_get_mime(self):
+        for mid in ('folder', 'read', 'draft'):
+            self.add(mid, self.first)
+        self.fake.messages['draft'].update(isDraft=True, parentFolderId='f-drafts')
+        self.sync()
+        before = self.rows()
+        self.fake.messages['folder'].update(parentFolderId='f-trash', lastModifiedDateTime=self.at(1))
+        self.fake.messages['read'].update(isRead=False, lastModifiedDateTime=self.at(1))
+        self.fake.messages['draft'].update(isDraft=False, parentFolderId=SENT, lastModifiedDateTime=self.at(1),
+                                           _mime=mime('Sent version', 'alex@acme.test', 'bo@client.test', 'Changed.', '<draft@client.test>'))
+        self.add('unknown', self.at(1))
+        self.fake.calls.clear()
+        self.sync()
+        self.assertEqual([urllib.parse.urlsplit(url).path for _, url, *_ in self.fake.calls if url.endswith('/$value')],
+                         ['/v1.0/me/messages/draft/$value', '/v1.0/me/messages/unknown/$value'])
+        after = self.rows()
+        for mid, labels in (('folder', ['TRASH']), ('read', ['INBOX', 'UNREAD'])):
+            self.assertEqual(after[mid]['body'], before[mid]['body'])
+            self.assertEqual(after[mid]['title'], before[mid]['title'])
+            self.assertEqual(json.loads(after[mid]['metadata']), {**json.loads(before[mid]['metadata']), 'labels': labels})
+        self.assertEqual(after['draft']['title'], 'Sent version')
+
+    def test_a_message_changed_between_the_two_listings_keeps_the_new_change(self):
+        self.add('new', self.first, self.first)
+        source = machine_sources_gmail.Gmail(self.config, self.mail)
+        event = machine_sources_gmail.message_event(self.mail, source.get('messages/new'), self.config)
+        self.store.keep_found(self.mail['id'], [event])  # a mailbox lookup found it before sync
+        original = self.fake.answer
+
+        def changed(verb, path, query, data):
+            page = original(verb, path, query, data)
+            if path == '/me/messages' and query.get('$filter', [''])[0].startswith('receivedDateTime'):
+                self.fake.messages['new'].update(isRead=False, lastModifiedDateTime=self.at(1))
+            return page
+
+        self.fake.calls.clear()
+        with mock.patch.object(self.fake, 'answer', side_effect=changed):
+            self.sync()
+        self.assertIn('UNREAD', json.loads(self.rows()['new']['metadata'])['labels'])
+        self.assertEqual(self.cursor(), self.at(1))
+        self.assertFalse(any(url.endswith('/$value') for _, url, *_ in self.fake.calls))
+
+    def test_an_old_offset_resumes_from_the_saved_time(self):
+        self.add('older', self.first)
+        self.add('wanted', self.at(2))
+        state = self.store.checkpoint(self.mail['id'])
+        state.update(history_id=self.at(1), page_token=G + '/me/messages?$skip=500 ' + self.at(3))
+        self.store.commit_page(self.mail['id'], state, [], record_sync=False)
+        self.sync()
+        self.assertEqual(set(self.rows()), {'wanted'})
+        self.assertEqual(self.cursor(), self.at(2))
+        self.assertNotIn('page_token', self.store.checkpoint(self.mail['id']))
+        self.assertFalse(any('%24skip' in url or '$skip' in url for _, url, *_ in self.fake.calls))
 
 
 class CalendarSync(Base):
