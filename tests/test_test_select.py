@@ -111,6 +111,12 @@ class Selection(unittest.TestCase):
         self.assertIsNotNone(got)
         self.assertNotIn('test_export_dashboard.mjs', got)
 
+    def test_a_package_change_runs_browser_tests_that_import_its_submodule(self):
+        got = picked('machine/web/__init__.py')
+        self.assertIsNotNone(got)
+        self.assertLessEqual({'test_conversation_people_dashboard.mjs', 'test_message_ticks_dashboard.mjs'}, set(got))
+        self.assertNotIn('test_export_dashboard.mjs', got)
+
     def test_every_test_that_looks_over_the_repository_runs_always(self):
         # a test that walks every file, or a whole folder of the repository, can fail on a new file nothing names
         walks = re.compile(r'''\bROOT\.(?:r?glob|iterdir)\(|git', 'ls-files'|\(ROOT / '[\w-]+'\)\.(?:r?glob|iterdir)\('''

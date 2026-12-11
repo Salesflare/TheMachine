@@ -825,14 +825,14 @@ OWN_CHANNEL = 'roadmap'
 OWN_CHANNEL_SAID = [('U09RAEFENN', 'Did anyone find the partner pricing?'), (None, 'Not yet, but I found the email with it.')]
 
 
-def send_reply(app, account, words, when):
+def send_reply(app, account, words, when, message_id=None):
     """Reply to `account`'s newest message as the reply window does (message_reply_send, confirm_action), and the outbox
     sends it at `when` through a stand-in transport that answers as the channel's does: nothing goes out."""
     import timeutil
 
     class Sent:
         def preflight(self, action): return None
-        def send(self, action, job): return {'message_id': f'{action["kind"]}:{account}-sent'}
+        def send(self, action, job): return {'message_id': message_id or f'{action["kind"]}:{account}-sent'}
         def reconcile(self, action, job): return {}
     with app.store.connect() as db:
         newest = db.execute('SELECT id FROM events WHERE account_id=? ORDER BY occurred_at DESC LIMIT 1', (account,)).fetchone()[0]

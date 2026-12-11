@@ -519,6 +519,19 @@ class ReaderScope(unittest.TestCase):
         self.assertNotIn('error', got['r'], got['r'])
         return got['r'], [u for u in got['asked'] if 'category:' in u]  # the conversation lists it asked for
 
+    def test_seen_receipts_use_the_existing_conversation_page_even_without_new_messages(self):
+        conv = self.conv('2-FIXTURE==', self.SINCE - self.DAY, ['INBOX'])
+        urn = 'urn:li:msg_message:fixture-1'
+        receipt_urn = 'urn:li:msg_seenReceipt:fixture-1'
+        conv['*seenReceipts'] = [receipt_urn, {'*participant': self.ME, '*message': 'urn:li:msg_message:own', 'seenAt': self.SINCE},
+                                 {'*participant': self.OTHER, '*message': urn, 'seenAt': None}]
+        page = self.page([conv])
+        page['included'].append({'entityUrn': receipt_urn, '*participant': self.OTHER, '*message': urn, 'seenAt': self.SINCE})
+        res, calls = self.sync({'INBOX': page}, {}, side=[])
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(res['messages'], [])
+        self.assertEqual(res['receipts'], [{'urn': urn, 'conversation': conv['entityUrn'], 'at': self.SINCE}])
+
     def test_a_reply_in_an_archived_conversation_is_read_once(self):
         quiet = self.conv('2-QUIET==', self.SINCE - self.DAY, ['INBOX', 'PRIMARY_INBOX'])
         replied = self.conv('2-OLDTHREAD==', self.SINCE + 8 * 3600000, ['ARCHIVE'])

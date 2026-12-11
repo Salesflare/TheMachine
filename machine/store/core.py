@@ -571,6 +571,7 @@ class StoreCore:
             if 'whatsapp_ack' not in job_columns:
                 db.execute('ALTER TABLE action_jobs ADD COLUMN whatsapp_ack TEXT')
             db.execute('CREATE INDEX IF NOT EXISTS action_jobs_whatsapp_ack ON action_jobs(whatsapp_ack) WHERE whatsapp_ack IS NOT NULL')
+            db.execute("CREATE INDEX IF NOT EXISTS action_jobs_sent_message ON action_jobs(message_id) WHERE status='sent'")
             if 'basis' not in job_columns:
                 # What allowed each step (machine/action_basis.py); the ones before it say so
                 db.execute('ALTER TABLE action_jobs ADD COLUMN basis TEXT')
@@ -627,6 +628,10 @@ class StoreCore:
             # Scope.automated_only), and bounces and replies look up a thread's messages, without a pass over all mail
             db.execute("CREATE INDEX IF NOT EXISTS events_thread_id ON events(json_extract(metadata,'$.thread_id'))")
             db.execute("CREATE INDEX IF NOT EXISTS events_conversation ON events(json_extract(metadata,'$.conversation_id'))")
+            if 'linkedin_seen_ms' not in {r['name'] for r in db.execute('PRAGMA table_info(events)')}:
+                db.execute('ALTER TABLE events ADD COLUMN linkedin_seen_ms INTEGER')
+            db.execute("CREATE INDEX IF NOT EXISTS events_linkedin_seen ON events(account_id,json_extract(metadata,'$.conversation_id'),occurred_at DESC,id DESC) "
+                       "WHERE linkedin_seen_ms IS NOT NULL AND deleted=0")
             # A channel's or a chat's messages by its id (plain with message protection on): sharing asks, for the threads on
             # a page, whether someone kept private is in the conversation (shared_graph_private.Kept._unit_rows), without a
             # pass over every message. Only the rows that have the id: a second or so to make on half a million signals

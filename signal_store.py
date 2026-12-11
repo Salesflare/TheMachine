@@ -50,6 +50,9 @@ CREATE TABLE IF NOT EXISTS signal_messages(chat_id TEXT NOT NULL, author TEXT NO
   deleted INTEGER NOT NULL DEFAULT 0, expires_at TEXT, quote_author TEXT, quote_sent_at INTEGER,
   PRIMARY KEY(chat_id, author, sent_at));
 CREATE INDEX IF NOT EXISTS signal_messages_at ON signal_messages(occurred_at);
+CREATE INDEX IF NOT EXISTS signal_own_sent ON signal_messages(sent_at) WHERE from_me=1;
+CREATE TABLE IF NOT EXISTS signal_receipts(sent_at INTEGER NOT NULL, sender_id TEXT NOT NULL,
+  delivered_at INTEGER, read_at INTEGER, PRIMARY KEY(sent_at, sender_id));
 CREATE TABLE IF NOT EXISTS signal_outbox(id TEXT PRIMARY KEY, op TEXT NOT NULL, chat_id TEXT, text BLOB, approval TEXT, created_at TEXT NOT NULL,
   quote_author TEXT, quote_sent_at INTEGER, status TEXT NOT NULL DEFAULT 'queued', sent_at INTEGER, error TEXT, done_at TEXT);
 '''
@@ -205,9 +208,21 @@ def keep_message(db, seal, m):
     db.commit()
 
 
+def keep_receipt(db, sender, at, timestamps, read):
+    """A provider receipt names the original send's timestamp, even if its sync copy arrives later."""
+    if forgotten(db)(sender) or type(at) is not int or not 0 < at < 10**15:
+        return
+    db.executemany('INSERT INTO signal_receipts VALUES(?,?,?,?) ON CONFLICT(sent_at,sender_id) DO UPDATE SET '
+                   'delivered_at=coalesce(delivered_at,excluded.delivered_at),read_at=coalesce(read_at,excluded.read_at)',
+                   ((stamp, sender, None if read else at, at if read else None)
+                    for stamp in timestamps if type(stamp) is int and 0 < stamp < 10**15))
+    db.commit()
+
+
 def people(db):
-    """Every person's account ID the store holds: one-to-one chats (their ID is the other person's) and authors."""
-    found = {r[0] for r in db.execute('SELECT id FROM signal_chats')} | {r[0] for r in db.execute('SELECT DISTINCT author FROM signal_messages')}
+    """Every person's account ID the store holds, including a reader who has never written in a group."""
+    found = {r[0] for r in db.execute('SELECT id FROM signal_chats UNION SELECT author FROM signal_messages '
+                                     'UNION SELECT sender_id FROM signal_receipts')}
     return {str(i) for i in found if re_person(i)}
 
 
@@ -224,6 +239,7 @@ def forget_people(db, ids):
         return 0
     marks = ','.join('?' * len(ids))
     gone = db.execute(f'DELETE FROM signal_messages WHERE chat_id IN ({marks}) OR author IN ({marks})', ids + ids).rowcount
+    db.execute(f'DELETE FROM signal_receipts WHERE sender_id IN ({marks})', ids)
     db.execute(f'DELETE FROM signal_chats WHERE id IN ({marks})', ids)
     db.execute(f'DELETE FROM signal_outbox WHERE chat_id IN ({marks})', ids)
     set_state(db, **chat_forgotten.remember(get_state(db), ids))  # commits
@@ -242,6 +258,15 @@ def purge_expired(db, at=None):
                        (at or now(),)).rowcount
     db.commit()
     return count
+
+
+def purge_receipts(db):
+    """Give a receipt without its send seven days to match. Keep matched evidence while the message exists."""
+    floor = int((timeutil.clock() - dt.timedelta(days=7)).timestamp() * 1000)
+    db.execute('DELETE FROM signal_receipts AS r WHERE r.sent_at<? AND NOT EXISTS ('
+               "SELECT 1 FROM signal_messages m WHERE m.sent_at=r.sent_at AND m.from_me=1 AND m.deleted=0 "
+               "AND (m.chat_id=r.sender_id OR m.chat_id GLOB 'g:*'))", (floor,))
+    db.commit()
 
 
 def queue_send(db, seal, job, chat_id, text, quote=None):

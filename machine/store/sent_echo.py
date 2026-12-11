@@ -23,7 +23,7 @@ import re
 
 import graph
 from timeutil import now
-from machine.kinds import KINDS, SENDS, SENT_IDS
+from machine.kinds import KINDS, RECEIPT_SENDS, SENDS, SENT_IDS
 from machine.sources import browser_history
 
 LAYER = 2
@@ -356,9 +356,12 @@ def status(db, suggestion_id, accounts=(), owner_slack_ids=(), event=None):
         return {'state': 'sending'}
     if job['status'] == 'sent':
         action = json.loads(job['payload'])
-        key = sent_key(action, dict(job), dict(job)) if action.get('kind') not in TURN else ''
+        send = action.get('kind')
+        key = sent_key(action, dict(job), dict(job)) if send not in TURN else ''
         result = {'state': 'sent', 'at': job['updated_at'], 'job_ref': job_ref(job['id']),
-                  **({'send_ref': _digest(key)} if key else {}), **({'delivery': 'sent'} if job['whatsapp_ack'] else {})}
+                  **({'send_ref': _digest(key)} if key else {})}
+        if job['whatsapp_ack'] or (send in RECEIPT_SENDS and send != 'whatsapp'):
+            result['delivery'] = 'sent'
         if event is not None:
             account = next((a for a in accounts if a['id'] == action.get('account_id')), None)
             anchor = db.execute('SELECT events.* FROM events JOIN suggestions s ON s.id=? WHERE events.id=? AND events.deleted=0 '

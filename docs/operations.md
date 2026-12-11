@@ -225,7 +225,8 @@ has used since October 2026, when it is empty. Version 6 adds six side tables wi
 JSON list ([Ids in a list, as rows](intelligence.md#ids-in-a-list-as-rows)) and fills them from the lists at the first
 start, in chunks: about 2 seconds for a year of use and 25 for ten on two cores, once. Version 16 points the links of
 Salesflare emails and meetings stored before at the account's feed instead of its info page, which is broken on
-desktop; the messages themselves don't change and are not reviewed again.
+desktop; the messages themselves don't change and are not reviewed again. Version 24 adds the `signal_receipts`
+table to the Signal mirror. The mirror creates it empty; existing messages don't change.
 
 ### Moving to another computer
 

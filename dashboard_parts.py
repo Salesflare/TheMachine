@@ -83,6 +83,7 @@ LAZY = {
     'rx': ('events-reactions.css', 'events-reactions.js'),  # reactions on messages; not in 'msgview', which is at its budget
     'msgcall': ('events-message-call.css', 'events-message-call.js'),  # a WhatsApp call in its chat's thread; the same
     'msgticks': ('events-message-ticks.js',),  # delivery marks and their updates in an open chat
+    'receiptart': ('events-receipt-art.css', 'events-receipt-art.js'),
     'mailtext': ('events-message-text.css', 'events-message-text.js'),  # a plain-text email's body, its quote behind •••; the same
     'mailhtml': ('events-mail-html.js',),  # a text body that is HTML, an HTML mail's quote behind •••; not in 'emailframe' (its budget)
     'voice': ('todos-chat-voice-rec.js',),
@@ -188,6 +189,8 @@ LAZY_WITH = {
     'replygm': ('msgview', 'emailframe', 'replyin', 'convpeople'),
     'replyin': ('compose', 'msgview', 'replygm', 'replybox', 'replychat'),  # gmBox runs in openReply's open window too (replyReady)
     'threadend': ('msgview', 'msgticks', 'convpeople'),  # emailOpen and replyContext load it with the message renderer
+    'msgticks': ('receiptart',),
+    'inbox': ('receiptart',),
     'pushed': ('compose', 'replyinfo'),  # only on a click in the open reply window, which loaded them (replyReady)
     'replyinfo': ('pushed',),  # replyReady and the viewer load it before opening the manual panel
     'ciview': ('msgview', 'emailframe', 'convpeople'),  # the windows load these before rendering their info

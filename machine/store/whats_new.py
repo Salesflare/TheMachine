@@ -33,6 +33,9 @@ import i18n
 from timeutil import local_day, local_tz, now
 
 ENTRIES = [
+    {'id': 'chat-read-receipts', 'date': '2026-12-11', 'weight': 2, 'title': 'See when your chat messages are read',
+     'text': 'The Inbox shows check marks for Signal and Telegram and a Seen marker for LinkedIn when those apps report a read.',
+     'art': 'ticks'},
     {'id': 'paste-reply-files', 'date': '2026-12-11', 'weight': 2, 'title': 'Paste a screenshot into a reply',
      'text': 'Paste a screenshot or drop a file into an email or WhatsApp conversation. Check the attachment before sending.',
      'art': 'chats'},
