@@ -196,7 +196,7 @@ LAZY_WITH = {
     'msgtodo': ('emailframe', 'msgview'),
     'mailtodo': ('msgtodo',),  # only todoOpen loads it
     'replyattach': ('compose', 'mailtext'),  # replyMore runs it, in openReply's open window (which has both)
-    'replysent': ('compose',),  # replySend runs it, in openReply's open window (which asked for it)
+    'replysent': ('compose', 'threadend'),  # replySend runs it, in openReply's open window (which asked for it)
     'keptbox': ('kept', 'newtodo'),  # waits for Kept; New to-do's chips only for its own box
     'backup': ('settings',),  # an EXPORT_OPTIONS entry: Settings, Export asks for it
     'restored': ('backup', 'settings'),  # asked for by Settings, Export once the backup part is in; wraps its EXPORT_OPTIONS entry
