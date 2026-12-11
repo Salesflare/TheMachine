@@ -92,6 +92,7 @@ Microsoft 365 and Outlook.com. `ms_graph.py` reads them through Microsoft Graph 
 
 **Mail** follows changed messages after a seven-day import, and is stored like Gmail, so to-dos, replies, sending and snoozing work the same:
 
+- New mail gets its own check by received time before the next page of older changes. Each page saves its last modified time, rather than keeping an offset across the whole change list. An offset is used only to finish a group with one exact timestamp.
 - A reply goes out as the exact message (threading headers kept).
 - Snoozing moves the thread's Inbox messages to a `Snoozed` folder and back, unread, unless someone already replied.
 - Messages deleted for good, rather than moved to Deleted Items, are found by an hourly check (see [Deleted at the source](#deleted-at-the-source)).
