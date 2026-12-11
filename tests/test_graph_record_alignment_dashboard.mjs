@@ -86,8 +86,11 @@ try{
   near(m.actions.at(-1).right,m.line.right,'header actions right');
   near(m.avatar.y,m.name.y,'avatar and name center');
   for(const s of m.sections)near(s.left,m.avatar.left,'section left');
+  const network=m.rows.find(row=>row.key==='Network'),email=m.rows.find(row=>row.key==='Email');
+  near(network.line.left,email.value.left,'Network status starts in the value column');
   for(const row of m.rows){near(row.action.right,m.line.right,`${row.key} action right`);
-   near(row.action.y,row.value.y,`${row.key} action center`)}
+   if(mobile&&row===network)assert.ok(row.action.top>=row.value.bottom,`${tag}: the invite sits below the status`);
+   else near(row.action.y,row.value.y,`${row.key} action center`)}
   near(m.owner.height,m.tag.height,'compact Owner and Tags heights');
   for(const s of [m.privacy,m.known,m.timeline,m.icon])near(s.left,m.card.left,'outer left');
   for(const s of [m.add,m.factMenu,...m.times])near(s.right,m.card.right,'outer right');

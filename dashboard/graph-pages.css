@@ -58,18 +58,19 @@
 .kv>.acts{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:var(--sp-1)}.kv>.acts button{margin:0;padding:3px var(--sp-2);min-height:0;font-size:var(--fs-sm);font-weight:var(--fw-medium);white-space:nowrap}
 .kv>.acts button:last-child,.graph-known-head .known-add{padding-inline-end:0;border-inline-end:0}
 @media (max-width:480px){
- .kv:has(.acts>:nth-child(2)){grid-template-columns:5.2rem minmax(0,1fr)}.kv:has(.acts>:nth-child(2))>.acts{grid-column:2}
- .kv-under:has(.acts){grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.kv-under>.k{grid-column:1/-1}
- .kv-under>.acts button{white-space:normal;text-align:right}
-}  /* Give the long action and its value one shared line under their label. */
+ /* Keep the value in its column and give long or multiple actions their own line. */
+ .kv:has(.acts>:nth-child(2)),.kv-under:has(.acts){grid-template-columns:5.2rem minmax(0,1fr)}
+ .kv:has(.acts>:nth-child(2))>.acts,.kv-under>.acts{grid-column:2}
+ .kv-under>.acts button{white-space:normal;text-align:end}
+}
 .person-page .joined{margin:18px 0 0;padding:12px 0 0;border-top:1px solid var(--border)}.person-page .joined summary{cursor:pointer;color:var(--faint)}
 .person-page .same-ask{margin-top:18px}.person-page .person-bio{margin:10px 0 0;color:var(--muted)}.person-page .person-career{margin:6px 0 0;color:var(--muted)}.org-specialties{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0}.org-specialties .chip{white-space:normal}
 .org-editing .person-view,.org-editing .person-menu{display:none}@media (max-width:600px){.org-editing .person-head :is(.person-job,.person-place){display:none}}
-/* The person form: three groups; each field as wide as what goes in it */
-.pf-form{gap:18px;max-width:34rem;margin-top:14px}.pf-form fieldset{display:grid;gap:12px;margin:0;padding:0;border:0;min-width:0}
+/* Person fields use the full content width. Keep the organization form compact. */
+.pf-form{gap:18px;margin-top:14px}.org-page .pf-form{max-width:34rem}.pf-form fieldset{display:grid;gap:12px;margin:0;padding:0;border:0;min-width:0}
 .pf-form legend{padding:0;font-size:var(--fs-sm);font-weight:var(--fw-strong);color:var(--faint)}
 .pf-field{display:grid;gap:4px;font-size:var(--fs-sm);color:var(--muted);min-width:0}.pf-field>input{height:40px;padding:6px 12px}
-.pf-field.w-mid>input{max-width:22rem}.w-phone .pf-item{max-width:16rem}.w-email .pf-item{max-width:24rem}
+.pf-field.w-mid>input{max-width:22rem}
 .pf-list{display:grid;gap:6px}.pf-item{display:flex;gap:4px;align-items:center}.pf-item input{flex:1;min-width:0;height:40px;padding:6px 12px}.pf-item button{flex:none;width:36px;height:36px;padding:0;min-height:0}
 .pf-add{justify-self:start;padding:4px 0!important;margin:0;min-height:0;font-size:var(--fs-sm);color:var(--muted)}.pf-form fieldset+fieldset{padding-top:14px;border-top:1px solid var(--border)}.pf-form legend{float:left;width:100%}
 .pf-seg{display:inline-flex;justify-self:start;border:1px solid var(--border-strong);border-radius:999px;padding:2px;gap:2px}.pf-seg label{position:relative;cursor:pointer}.pf-seg input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}

@@ -17,6 +17,7 @@ It starts with their photo, name, title, organization and place, and one line on
 
 - **Contact**: their phones and emails. Tap one to call or write, or **Copy** it. Their **Birthday** shows here too, with where it came from (Google contacts, Google Calendar, Facebook, your notes, or you): see [The Graph](graph.md#birthday).
 - **With you**: what they are to you, Work or Personal contact, and your Family or Fleet, with **See in Fleet**.
+- **Network** (under **With you**): if no Machine is found, **Invite to The Machine** lets you draft an invite. On a phone, the invite button is below the status.
 - **Also on**: the other places you talk with them. **Slack** opens them in Slack, or your newest Slack thread with them.
 - **People** and **Projects** they're part of, **Open between you** (promises both ways, with **Mark done** and **Drop**), and their **Timeline**.
 
@@ -121,6 +122,8 @@ Someone you add stays, also with no messages yet. Their first message joins them
 **Edit**, at the top of their page, changes their name, title, organization, location, LinkedIn, phones and emails, what they are to you, and Work or Personal. Its **Notes** field is for anything you want to remember; notes stay through merges. **Save** keeps it, **Cancel** leaves it as it was.
 
 On a computer, a long name in the edit header ends with an ellipsis if it doesn't fit. Hover over it or look in the **Name** field to see it in full.
+
+The edit fields use the full width of the page content. Phone and email rows leave room for a remove button.
 
 In **Contact**, the LinkedIn link shows their public handle when available. Otherwise it reads **LinkedIn profile**. Both open the saved profile.
 

@@ -76,8 +76,8 @@ try{
   assert.ok(await page.locator('.graph-detail [data-person-delete]').isHidden());  // in the ⋯ menu, not on the page
   assert.deepEqual(await page.locator('.graph-detail .name-row .org-actions>button:visible').allTextContents(),['Edit']);  // Edit in the header, as on an organization
   assert.ok(await page.locator('.person-delete-confirm').isHidden());
-  if(width>=700){const [head,sub]=await page.evaluate(()=>[document.querySelector('.graph-detail .person-head').getBoundingClientRect().left,document.querySelector('.graph-detail .person-rel').getBoundingClientRect().left]);
-   assert.ok(Math.abs(head-sub)<=2,`details line up with the name: ${head} ${sub}`)}
+  const [avatar,sub]=await page.evaluate(()=>['.person-pic.big','.person-rel'].map(s=>document.querySelector('.graph-detail '+s).getBoundingClientRect().left));
+  assert.ok(Math.abs(avatar-sub)<=1,`details line up with the avatar: ${avatar} ${sub}`);
   assert.equal(await page.locator('.graph-detail .person-rel').textContent(),'Talk weekly · last contact yesterday');
   assert.ok(!text.includes('At Globex'),text);
   assert.equal(await page.locator('.graph-detail .person-job button.node[data-node="org:globex.example"]').count(),1);

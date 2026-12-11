@@ -8,8 +8,8 @@ const {chromium}=await import('./browser.mjs');
 // A person's page reads at a glance: photo, name, title · organization, place and one plain line on how you're in touch;
 // then Contact (labeled rows in the normal font, tap to call or mail, Copy), With you (what they are to you, Work or
 // Personal, Family or Fleet) and Related (People, Projects) as their own sections, and "Joined from" as a quiet
-// disclosure. Edit in the header opens one form (Cancel and Save where Edit was) with fields as long as what goes in
-// them; Save sends only what changed. At 390 and 1440, light and dark. SHOT_DIR=… saves screenshots.
+// disclosure. Edit in the header opens one form (Cancel and Save where Edit was) with fields that use the content
+// width; Save sends only what changed. At 390 and 1440, light and dark. SHOT_DIR=… saves screenshots.
 const dashboard=await dashboardPage();
 const day=n=>new Date(Date.now()+n*864e5).toISOString();
 const FACE=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#c9b8a6"/><circle cx="32" cy="25" r="12" fill="#7a5c48"/><path d="M10 64c2-14 11-21 22-21s20 7 22 21z" fill="#3d5a80"/></svg>`;
@@ -84,6 +84,7 @@ try{
   assert.equal(await card.locator('.person-menu [data-person-delete]').count(),1);  // Delete stays in the ⋯ menu
   if(process.env.SHOT_DIR)await page.screenshot({path:`${process.env.SHOT_DIR}/person-${width}-${scheme}.png`,fullPage:true});
   // Edit: one form, Cancel and Save in the header where Edit was.
+  const content=await card.locator('.person-view').boundingBox();
   await card.locator('[data-org-edit]').click();
   const form=card.locator('.person-form');await form.waitFor();
   assert.ok(await card.locator('[data-org-save]').isVisible()&&await card.locator('[data-org-cancel]').isVisible()&&!(await card.locator('[data-org-edit]').isVisible()));
@@ -91,8 +92,10 @@ try{
   assert.deepEqual(await form.locator('legend').allTextContents(),['Profile','Contact','With you']);
   assert.equal(await form.locator('[name=org]+small').textContent(),'From their work email');
   for(const i of await form.locator('input:not([type=radio])').all()){const h=await i.evaluate(e=>e.getBoundingClientRect().height);assert.ok(h>=36&&h<=46,'compact fields at '+tag+': '+h)}
-  const w=async sel=>form.locator(sel).first().evaluate(e=>e.getBoundingClientRect().width);
-  if(width>=1000){assert.ok(await w('.w-phone .pf-item input')<=260,'a phone field fits a phone number');assert.ok(await w('[name=title]')<=560,'no page-wide fields')}
+  for(const field of await form.locator('.pf-field > input,.pf-field > textarea,.pf-item').all()){
+   const {x,width}=await field.boundingBox();
+   assert.ok(Math.abs(x-content.x)<=1&&Math.abs(x+width-content.x-content.width)<=1,`field spans the content at ${tag}: ${x}–${x+width}`);
+  }
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'no sideways scroll while editing at '+tag);
   if(process.env.SHOT_DIR)await page.screenshot({path:`${process.env.SHOT_DIR}/person-edit-${width}-${scheme}.png`,fullPage:true});
   // Cancel changes nothing.
@@ -101,16 +104,17 @@ try{
   assert.ok((await card.locator('.person-job').textContent()).startsWith('Head of the Northwind'));
   // A bad address says why under its field, and nothing is sent.
   await card.locator('[data-org-edit]').click();
-  await form.locator('[data-pf-add="emails"]').click();await form.locator('.w-email .pf-item input').last().fill('not an address');
+  const emails=form.locator('.pf-list[data-kind="emails"]'),phones=form.locator('.pf-list[data-kind="phones"]');
+  await form.locator('[data-pf-add="emails"]').click();await emails.locator('input').last().fill('not an address');
   await card.locator('[data-org-save]').click();
   assert.equal(await form.locator('#pe-err-emails').textContent(),'not an address is not an email address');assert.equal(calls.length,0);
-  await form.locator('.w-email .pf-item').last().locator('[data-pf-remove]').click();
+  await emails.locator('[data-pf-remove]').last().click();
   // Taking the wrong one off takes its error away, from the whole list
-  assert.equal(await form.locator('#pe-err-emails').textContent(),'');assert.equal(await form.locator('.w-email [aria-invalid]').count(),0);
+  assert.equal(await form.locator('#pe-err-emails').textContent(),'');assert.equal(await emails.locator('[aria-invalid]').count(),0);
   // Save: only what changed.
   await form.locator('[name=title]').fill('Academy lead');
-  await form.locator('[data-pf-add="phones"]').click();await form.locator('.w-phone .pf-item input').last().fill('+32 9 000 00 72');
-  await form.locator('.w-email .pf-item').nth(1).locator('[data-pf-remove]').click();
+  await form.locator('[data-pf-add="phones"]').click();await phones.locator('input').last().fill('+32 9 000 00 72');
+  await emails.locator('[data-pf-remove]').nth(1).click();
   await form.locator('.pf-seg label',{hasText:'Work'}).click();
   await form.locator('[name=role]').fill('wife');
   await card.locator('[data-org-save]').click();
