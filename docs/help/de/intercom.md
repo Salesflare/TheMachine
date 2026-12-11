@@ -1,61 +1,63 @@
 ---
 title: Intercom
 area: connections
-summary: Unterhaltungen mit Kunden in deinem Intercom-Workspace. The Machine antwortet erst, wenn du sendest, und zwar in deinem Namen.
+summary: Kundengespräche in deinem Intercom-Arbeitsbereich. Sie antwortet erst, wenn du sendest, und zwar in deinem Namen.
 covers: connector:intercom
 code: connectors/intercom.py, onboarding.py
 site: Sign in with Intercom, More sources, Remove
-translated: 820cee3d0cd1a5e6
+translated: 5d948a157a78c1b0
 ---
-## Was gelesen wird
+## Was sie liest
 
-Unterhaltungen mit Kunden in deinem Intercom-Workspace: beim Verbinden die der letzten 7 Tage, danach neue Unterhaltungen, sobald sie eingehen. Außerdem wird gelesen, zu welchem Workspace und Teammitglied die Anmeldung gehört. Bei einer Unterhaltung, die dein Team begonnen hat, wird auch erfasst, an welchen Kunden sie ging, damit dessen Name angezeigt werden kann.
+Kundengespräche in deinem Intercom-Arbeitsbereich: die letzten 7 Tage ab dem Zeitpunkt, an dem du die Verbindung herstellst, danach neue Gespräche, sobald sie eingehen. Außerdem liest sie, zu welchem Arbeitsbereich und Teammitglied die Anmeldung gehört. Bei einem Gespräch, das dein Team begonnen hat, liest sie auch, an welchen Kunden es gerichtet war, damit der Name angezeigt werden kann.
 
-## Was möglich ist
+Der Posteingang und die Nachrichtenansicht lassen in jeder Sprechblase Abstand zwischen Absätzen, auch bei einer mit dir geteilten Verbindung mit Lesezugriff. Einzelne Zeilenumbrüche bleiben erhalten. Bei älteren Gesprächen wird der Abstand wiederhergestellt, sobald sie über einen regulären Abgleich eingehen.
 
-Mit deinem eigenen **Mit Intercom anmelden** kann The Machine in einer Unterhaltung in deinem Namen antworten, aber erst, nachdem du bei genau diesem Text auf **Senden** gedrückt hast. The Machine weist keine Unterhaltungen zu, schließt sie nicht, versieht sie nicht mit Tags und schreibt keine Notizen. Wenn du dein eigenes Intercom mit deiner Fleet teilst, kannst du weiterhin antworten. Ein Intercom, das über deine Fleet mit dir geteilt wird, kann nur lesen.
+## Was sie kann
+
+Mit deiner eigenen Verbindung über **Mit Intercom anmelden** kann sie in deinem Namen auf ein Gespräch antworten, aber erst, nachdem du für genau diesen Text auf **Senden** gedrückt hast. Sie weist nie Gespräche zu, schließt sie nie, versieht sie nie mit Tags und schreibt keine Notizen. Wenn du deine eigene Intercom-Verbindung mit deiner Fleet teilst, bleiben deine Antworten möglich. Eine Intercom-Verbindung, die über deine Fleet mit dir geteilt wurde, bietet nur Lesezugriff.
 
 ## Aufgaben aus Intercom
 
-Bei einer Aufgabe aus Intercom wird der Kunde angezeigt. Mit **Nachricht lesen** öffnest du die Unterhaltung. Im Menü **⋮** findest du **In Intercom öffnen**. Die Nachrichten sind nach Absender gruppiert: Der Kunde steht auf der einen Seite, dein Team und sein Bot auf der anderen. Das gilt auch, wenn ein Teammitglied oder eine Kampagne die Unterhaltung begonnen hat. Die Antwort wird in dieser Unterhaltung gesendet, außer du bittest um eine E-Mail.
+Eine Aufgabe aus Intercom zeigt den Kunden an. Über **Nachricht lesen** öffnest du das Gespräch. Im Menü **⋮** findest du **In Intercom öffnen**. Jede Nachricht steht unter dem Namen der Person, die sie geschrieben hat: auf der einen Seite der Kunde, auf der anderen dein Team und dessen Bot. Das gilt auch, wenn ein Teammitglied oder eine Kampagne das Gespräch begonnen hat. Deine Antwort wird in diesem Gespräch gesendet, sofern du nicht um eine E-Mail bittest.
 
-Nur Unterhaltungen, die dir oder noch niemandem zugewiesen sind, werden zu Aufgaben. Wenn ein Teammitglied eine Unterhaltung in Intercom übernimmt, wird die zugehörige Aufgabe automatisch geschlossen. Mit **Rückgängig** kannst du das rückgängig machen. Bei einem Intercom, das mit dir geteilt wurde, gehören dir die Unterhaltungen, die dem Teammitglied zugewiesen sind, in dessen Namen du schreibst.
+Nur Gespräche, die dir oder noch niemandem zugewiesen sind, werden zu Aufgaben. Wenn ein Teammitglied ein Gespräch in Intercom übernimmt, wird die zugehörige Aufgabe automatisch geschlossen. Du kannst das mit **Rückgängig** rückgängig machen. Bei einer Intercom-Verbindung, die mit dir geteilt wurde, sind deine Gespräche diejenigen, die dem Teammitglied zugewiesen sind, in dessen Namen du schreibst.
 
-Eine Intercom-Aufgabe wird auch automatisch geschlossen, wenn jemand aus deinem Team die Unterhaltung in Intercom schließt oder darauf antwortet und der Kunde danach nicht mehr schreibt, sofern die Aufgabe nur eine Antwort verlangt hat. Das gilt auch, wenn du kurz vor dem Eingang der Aufgabe geantwortet hast, bevor The Machine deine Antwort gelesen hat. Eine Notiz, eine Zurückstellung oder die Antwort eines Bots zählt nicht.
+Eine Intercom-Aufgabe wird auch automatisch geschlossen, sobald jemand aus dem Team das Gespräch in Intercom schließt oder darauf antwortet und der Kunde seitdem nichts mehr geschrieben hat, sofern die Aufgabe nur eine Antwort verlangte. Das gilt auch, wenn du kurz vor dem Eingang der Aufgabe geantwortet hast, bevor The Machine deine Antwort gelesen hat. Eine Notiz, eine Zurückstellung oder die Antwort eines Bots zählt nie.
 
-Wenn deine Machine in Intercom nicht antworten kann, weil das Intercom nur zum Lesen mit dir geteilt wurde, Antworten nicht aktiviert sind oder keine Verbindung besteht, wird der Entwurf stattdessen per E-Mail gesendet. In der Aufgabe steht der Grund und du wirst gefragt: **Stattdessen per E-Mail senden?** Um in Intercom zu antworten, tippe in der Aufgabe auf **Eigenes Intercom verbinden** und melde dich an. Danach wird die Aufgabe erneut als Antwort in Intercom erstellt. Es wird nichts gesendet, bevor du es abschickst.
+Wenn deine Machine in Intercom nicht antworten kann, weil die Verbindung nur Lesezugriff bietet, Antworten nicht aktiviert sind oder keine Verbindung besteht, wird der Entwurf stattdessen per E-Mail gesendet. In der Aufgabe steht der Grund und du wirst gefragt: **Stattdessen per E-Mail senden?** Um in Intercom zu antworten, tippe in der Aufgabe auf **Eigenes Intercom verbinden** und melde dich an. Anschließend wird die Aufgabe erneut als Antwort in Intercom erstellt. Nichts wird gesendet, bevor du es abschickst.
 
-Dein eigenes Intercom und ein mit dir geteiltes Intercom für denselben Workspace lesen nicht beide dieselben Unterhaltungen: Das geteilte Intercom wird pausiert und die Unterhaltungen werden jeweils einmal in dein eigenes übernommen.
+Deine eigene Intercom-Verbindung und eine mit dir geteilte Verbindung für denselben Arbeitsbereich lesen nicht beide dieselben Gespräche: Die geteilte Verbindung pausiert und ihre Gespräche werden jeweils einmal in deine Verbindung übernommen.
 
-## Verbinden
+## Verbindung herstellen
 
-1. Öffne im Dashboard **Verbindungen**, **Kunden** und Intercom. Oder öffne auf der Einrichtungsseite einer gehosteten Machine unter app.themachine.computer/setup **Weitere Quellen** und Intercom. Auf deinem eigenen Computer musst du zuerst dein Konto damit verbinden.
+1. Öffne im Dashboard **Verbindungen**, **Kunden** und dann Intercom. Oder öffne auf der Einrichtungsseite einer gehosteten Machine unter app.themachine.computer/setup **Weitere Quellen** und dann Intercom. Wenn du deinen eigenen Computer verwendest, musst du ihn zuerst mit deinem Konto koppeln.
 2. Drücke auf **Mit Intercom anmelden**.
-3. Erlaube The Machine (von Salesflare) in Intercom. Danach kehrst du dorthin zurück, wo du angefangen hast.
+3. Genehmige The Machine (von Salesflare) in Intercom. Du kehrst dorthin zurück, wo du angefangen hast.
 
-Wenn du dich bei einem weiteren Workspace anmeldest, wird ein zweites Intercom-Konto hinzugefügt.
+Wenn du dich bei einem anderen Arbeitsbereich anmeldest, wird ein zweites Intercom-Konto hinzugefügt.
 
-Hast du dich vor Dezember 2026 verbunden? Vielleicht kann Intercom The Machine noch nicht erlauben, Kontakte zu lesen. Dann wird bei einer Unterhaltung, die dein Team begonnen hat, „Unbekannter Absender“ angezeigt. In diesem Fall wirst du in einer Aufgabe einmalig aufgefordert, **Neu verbinden**. Danach wird bei den bereits importierten Unterhaltungen nach und nach auch der Name des Kunden angezeigt.
+Hast du die Verbindung vor Dezember 2026 hergestellt? Intercom erlaubt The Machine möglicherweise noch nicht, Kontakte zu lesen. Deshalb wird bei einem Gespräch, das dein Team begonnen hat, „Unbekannter Absender“ angezeigt. In diesem Fall wirst du in einer Aufgabe einmalig aufgefordert, die Verbindung **Neu verbinden**. Danach wird bei bereits übernommenen Gesprächen nach und nach auch der Kundenname angezeigt.
 
-Wird der unbekannte Absender nach dem erneuten Verbinden weiterhin angezeigt? Dann kannst du in diesem Workspace keine Apps genehmigen. Bitte einen Intercom-Admin, der Apps installieren kann, sich stattdessen anzumelden.
+Wird der unbekannte Absender nach dem erneuten Verbinden immer noch angezeigt? Dann kannst du in diesem Arbeitsbereich keine Apps genehmigen. Bitte stattdessen einen Intercom-Admin, der Apps installieren kann, sich anzumelden.
 
-Intercom wird immer als Arbeit eingestuft, und zwar für das Unternehmen, das in seinem Workspace genannt wird.
+Intercom wird immer als Arbeit eingestuft, und zwar für das Unternehmen, das im Namen des Arbeitsbereichs steht.
 
 ## Mit deiner Work Fleet teilen
 
-Öffne unter **Fleet** deine Work Fleet, gehe zu **Geteilte Verbindungen** und wähle **Intercom teilen**. Prüfe die Namen und E-Mail-Adressen und wähle aus, wer Zugriff erhält. Drücke auf **Anmelden, um zu teilen**, melde dich im selben Workspace an und genehmige **The Machine (Read Only)**. Teammitglieder erhalten eine separate Anmeldung, mit der sie nur lesen können. Mit deiner eigenen Verbindung kannst du weiterhin antworten. Wenn die Anmeldung mit Lesezugriff noch nicht verfügbar ist, wird das Teilen zurückgestellt.
+Öffne unter **Fleet** deine Work Fleet, gehe zu **Geteilte Verbindungen** und wähle **Intercom teilen**. Prüfe die Namen und E-Mail-Adressen und wähle aus, wer Zugriff erhält. Drücke auf **Anmelden, um zu teilen**, melde dich beim selben Arbeitsbereich an und genehmige **The Machine (Read Only)**. Teammitglieder erhalten eine separate Anmeldung, die nur Lesezugriff bietet. Über deine eigene Verbindung kannst du weiterhin antworten. Wenn die Anmeldung mit Lesezugriff noch nicht verfügbar ist, wird die Freigabe aufgeschoben.
 
-Teilst du bereits deine eigene Anmeldung? Öffne unter **Verbindungen** Intercom und wähle **Zu Lesezugriff wechseln**. Während du dich anmeldest, können Teammitglieder weiterhin lesen. Beim nächsten Synchronisieren ersetzen ihre Machines die alte Kopie. Um eine alte Kopie außerhalb von The Machine zu widerrufen, deinstalliere **The Machine** in Intercom und verbinde dein eigenes Konto erneut, damit du wieder antworten kannst.
+Teilst du bereits deine eigene Anmeldung? Öffne unter **Verbindungen** Intercom und wähle **Zu Lesezugriff wechseln**. Deine Teammitglieder können weiter lesen, während du dich anmeldest. Beim nächsten Abgleich ersetzen ihre Machines die alte Kopie. Um alte Kopien außerhalb von The Machine zu widerrufen, deinstalliere **The Machine** in Intercom und verbinde dein eigenes Konto erneut, damit Antworten wieder möglich sind.
 
-Wenn jemand das Team verlässt oder du das Teilen beendest, löscht die Machine dieser Person die geteilte Kopie. Um eine Anmeldung mit Lesezugriff in Intercom zu widerrufen, gehe zu **Einstellungen**, **Apps**, **Installierte Apps** und deinstalliere **The Machine (Read Only)**. Deine eigenen Antworten funktionieren weiterhin. Wenn du weiterhin teilst, melde dich erneut an, damit Teammitglieder weiter lesen können.
+Wenn jemand das Team verlässt oder du die Freigabe beendest, löscht die Machine dieser Person die geteilte Kopie. Um eine Anmeldung mit Lesezugriff in Intercom zu widerrufen, öffne **Einstellungen**, **Apps**, **Installierte Apps** und deinstalliere **The Machine (Read Only)**. Deine eigenen Antworten funktionieren weiterhin. Wenn du die Verbindung noch teilst, melde dich erneut an, damit deine Teammitglieder weiter lesen können.
 
-Wenn du ein Token geteilt hast, das du in die CLI eingefügt hast, ersetze es durch ein Token aus einer eigens eingerichteten Nur-Lese-App, wenn jemand das Team verlässt. Widerrufe das alte Token in Intercom.
+Wenn du ein Token geteilt hast, das du in die CLI eingefügt hast, ersetze es durch ein Token aus einer eigenen App mit Lesezugriff, sobald jemand das Team verlässt. Widerrufe das alte Token in Intercom.
 
 ## Verbindung entfernen
 
-- Öffne im Dashboard **Verbindungen**, dann Intercom und **Details**, und wähle **Trennen**. Danach werden keine Daten mehr gelesen. Bereits importierte Daten bleiben erhalten.
-- Auf einer gehosteten Machine kannst du auch auf der Einrichtungsseite daneben auf **Entfernen** drücken.
+- Öffne im Dashboard **Verbindungen**, dann Intercom und **Details**, und wähle anschließend **Trennen**. Die Verbindung liest dann nichts mehr. Bereits übernommene Inhalte bleiben erhalten.
+- Auf einer gehosteten Machine kannst du auf der Einrichtungsseite auch daneben auf **Entfernen** drücken.
 
 ## In Intercom deinstallieren
 
-Öffne in Intercom **Einstellungen**, **Apps**, **Installierte Apps** und entferne The Machine.
+Öffne in Intercom Settings, Apps und Installed apps und entferne The Machine.
