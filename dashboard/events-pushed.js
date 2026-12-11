@@ -10,6 +10,8 @@
 // A tap anywhere on a reply window's head (a button by its role, replyHead), its empty space too, as in WhatsApp:
 // Conversation info (events-reply-info.js). Back, ⋮ and Send keep their own.
 for(const k of['click','keydown'])$('#send-dialog').addEventListener(k,e=>{if(e.target.closest('.snooze-heading')?.querySelector('#send-title>[role=button]')&&!e.target.closest('a,button')&&(k<'d'||/^( |Enter)$/.test(e.key))){e.preventDefault();convInfo(sendDraft)}});
+// The channel label shared by the conversation header and Conversation info.
+const ciKind=({kind,group})=>{const k=SOURCE_KINDS.sends[kind]?.name||'';return group===true?t(kind==='slack'?'{} channel':'{} group',k):k};
 const PHONE=matchMedia('(max-width:560px)');
 function pushed(d,once){
  if(!d.classList.contains('push-screen')){const b=()=>d.querySelector('.snooze-heading>button:last-child')||{},

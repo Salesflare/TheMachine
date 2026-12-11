@@ -4,7 +4,7 @@
 .reply-draft svg{width:29px;height:29px;stroke-width:1.5}
 .reply-draft[aria-busy=true] svg{animation:reply-draft 1s ease-in-out infinite alternate}@keyframes reply-draft{to{opacity:.3}}
 #send-rich .mail-tools .reply-draft{width:28px;height:28px;margin-right:auto}#send-rich .mail-tools .reply-draft svg{width:20px;height:20px}
-.reply-head{display:flex;align-items:center;gap:14.5px;min-width:0}.snooze-heading:has(.reply-head[role]){cursor:pointer}
+.reply-head{display:flex;align-items:center;gap:14.5px}.snooze-heading:has(.reply-head[role]){cursor:pointer}
 .reply-av{position:relative;flex:none;display:inline-flex}
 .reply-av .person-pic.big{width:38px;height:38px;font-size:14px}
 .reply-badge{position:absolute;right:-3px;bottom:-3px;display:grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--surface);color:var(--muted)}

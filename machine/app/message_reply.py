@@ -270,8 +270,10 @@ class MessageReplyApp:
             out['person'] = {**person, 'kind': view['kind_of']}
         names = {}
         if found['kind'] == 'email':
+            addresses = mail_addresses(found)
             with self.store.connect() as db:
-                names = message_view.address_names(db, mail_addresses(found))
+                nodes = message_view.address_people(db, addresses)
+                names = message_view.address_names(db, addresses, people=nodes)
             out['to'] = message_view.named(out['to'], names)
         # the head shows who it's with as a chat app does: their photo ('pic') and Graph person ('node'); a group, a
         # channel or an email to several people shows the group ('group': true, an email's its people's first names), never
@@ -291,8 +293,6 @@ class MessageReplyApp:
         if found['kind'] != 'email' and out['to']:  # the draft is to the one the window names
             found = {**found, 'name': out['to']}
         if found['kind'] == 'email':
-            with self.store.connect() as db:
-                nodes = message_view.address_people(db, mail_addresses(found))
             if nodes:
                 out['nodes'] = nodes
             out['senders'], out['signatures'] = self.message_reply_from(found)
@@ -341,7 +341,7 @@ class MessageReplyApp:
                     for name, address in mail_senders.addresses(p):
                         mail.setdefault(address, name)
             nodes = message_view.address_people(db, list(mail))
-            names = message_view.address_names(db, mail)
+            names = message_view.address_names(db, mail, people=nodes)
         known = {p['id']: p for p in info.get('people', ())}
         people = []
         for address, name in mail.items():

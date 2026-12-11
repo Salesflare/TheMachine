@@ -177,22 +177,29 @@ def bare_addresses(*values):
     return {a.lower() for v in values for part in str(v or '').split(',') if (a := _unnamed_address(part))}
 
 
-def address_names(db, addresses):
+def address_names(db, addresses, *, people=None):
     """The Graph's name for each of these addresses (lowercased), for the people one is known for: never an address,
     nor a source's own name ("Slack", "Stripe": graph.SOURCE_NAMES), as the name. Empty without a Graph. Used wherever
-    a sender shows: the viewer, a to-do's source line, the rows of "Checked N messages"."""
+    a sender shows: the viewer, a to-do's source line, the rows of "Checked N messages". When the caller already
+    found unique Graph people for these addresses (address_people), their owner-added contact addresses work too."""
     addresses = sorted({str(a).lower() for a in addresses if a})
     if not addresses:
         return {}
     wanted = sorted({'email:' + a for a in addresses})
     marks = ','.join('?' * len(wanted))
+    contacts = {}
+    for address, person in (people or {}).items():
+        contacts.setdefault(person['node'], []).append(address)
     try:
         rows = [*db.execute(f"SELECT * FROM graph_nodes WHERE kind='person' AND id IN ({marks})", wanted),
                 *graph_identifiers.rows(db, 'n.*', wanted, f"SELECT n.* FROM graph_nodes n, json_each(n.info,'$.identifiers') j "
                                         f"WHERE n.kind='person' AND j.value IN ({marks})", wanted)]
+        if extra := contacts.keys() - {r['id'] for r in rows}:
+            rows.extend(db.execute("SELECT * FROM graph_nodes WHERE kind='person' AND id IN (SELECT value FROM json_each(?))",
+                                   (json.dumps(sorted(extra)),)))
     except sqlite3.OperationalError:
         return {}  # no graph yet
-    names = {}
+    names, contact_names = {}, {}
     for row in rows:
         name = str(row['name'] or '').strip()
         if not display_name(name) or name in graph.SOURCE_NAMES:
@@ -208,7 +215,10 @@ def address_names(db, addresses):
             continue
         for i in ids & set(wanted):
             names.setdefault(i[6:], name)
-    return names
+        for address in contacts.get(row['id'], ()):
+            if display_name(name, address):
+                contact_names[address] = name
+    return {**contact_names, **names}
 
 
 # Where a source puts a sender's name when its `from` is an address (or empty), in the order they are read

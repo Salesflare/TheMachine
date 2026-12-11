@@ -37,6 +37,35 @@ MAIL = [(600, False, 'Quote for the booth', 'Hi,\n\nCould you send the final quo
         (300, False, 'Re: Quote for the booth', 'Great, thanks!\n\nAvery')]
 TODOS = {'slack': 'Send Rae the booth pricing sheet', 'whatsapp': 'Book parking for Saturday', 'email': 'Send Avery the quote with lighting'}
 
+LONG_MAIL = ('venue-operations-and-exhibition-logistics@events.example',
+             'lighting-installation-and-technical-coordination@staging.example')
+LONG_URL = 'https://files.example/' + 'floorplan' * 130
+
+
+def dump_long_conversation(folder):
+    app, _, _ = fixture(folder)
+    a, b = LONG_MAIL
+    app.store.commit_page('w', {}, [
+        event('w', 'long-text', 'gmail.message', '2026-12-08T14:00:00+00:00', 'Exhibition floor plan',
+              f'Here is the plan for the hall.\n\n{LONG_URL}\n\nThe east doors open at eight.',
+              thread_id='long-mail', **{'from': a, 'to': OWNER, 'cc': b, 'labels': ['INBOX'],
+                                        'message-id': '<plan@example.com>'}),
+        event('w', 'long-html', 'gmail.message', '2026-12-08T14:30:00+00:00', 'Re: Exhibition floor plan',
+              'The setup schedule is below.', thread_id='long-mail',
+              **{'from': a, 'to': OWNER, 'cc': b, 'labels': ['INBOX'], 'message-id': '<schedule@example.com>'}),
+    ])
+    with app.store.connect() as db:
+        events = dict(db.execute("SELECT source_id,id FROM events WHERE source_id IN ('long-text','long-html')"))
+    event_id = events['long-html']
+    title = 'Confirm the exhibition setup schedule'
+    todo = app.store.suggest('schedule', title, 'Check the proposed times for the hall.', list(events.values()))['id']
+    args = {'event': event_id}
+    return app, {'id': todo, 'title': title, 'event': event_id, 'plain': events['long-text'], 'url': LONG_URL,
+                 'addresses': LONG_MAIL, 'row': app.inbox_page({'event': str(event_id)})['row'],
+                 'originals': {query: asked(app, query)[1] for query in (f'id={todo}', f'event={event_id}')},
+                 'reply': app.action('message_reply', args, owner_dashboard=True),
+                 'info': app.action('message_info', args, owner_dashboard=True)}
+
 
 def fixture(folder):
     """The store and app with a Slack DM, a WhatsApp group and an email thread, each with a to-do on messages in the
@@ -125,6 +154,21 @@ class TodoOpen(unittest.TestCase):
                 body = asked(self.app, f'event={main}')[1]
                 shown = {o['event_id'] for o in body['originals'] + body['around']['before'] + body['around']['after']}
                 self.assertLessEqual(set(self.marked[k]), shown)
+
+    def test_group_email_uses_graph_names_and_owner_added_contact_addresses(self):
+        with tempfile.TemporaryDirectory() as folder:
+            app, data = dump_long_conversation(folder)
+            self.assertEqual(data['reply']['group'], list(LONG_MAIL), 'unknown addresses are still shown whole')
+            a, b = LONG_MAIL
+            with app.store.connect() as db:
+                db.executemany("INSERT INTO graph_nodes(id,kind,name,strength,signals,info) VALUES(?,'person',?,1,1,?)", [
+                    ('p:venue', 'Robin Vale', json.dumps({'identifiers': [f'email:{a}']})),
+                    ('p:lighting', 'Morgan Hall', json.dumps({'emails': [{'value': b.upper(), 'by': 'owner'}]})),
+                ])
+            args = {'event': data['event']}
+            self.assertEqual(app.action('message_reply', args, owner_dashboard=True)['group'], ['Robin', 'Morgan'])
+            info = app.action('message_info', args, owner_dashboard=True)
+            self.assertEqual([(p['name'], p['addr']) for p in info['people']], [('Robin Vale', a), ('Morgan Hall', b)])
 
 
 if __name__ == '__main__':

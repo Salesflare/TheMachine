@@ -17,7 +17,7 @@ document.head.append(Object.assign(document.createElement('style'),{id:'ci-view'
 .ci-top{display:flex;flex-direction:column;align-items:center;gap:4px;padding:16px 18px 14px;color:inherit;text-align:center;text-decoration:none}
 .ci-top .person-pic.big{width:88px;height:88px;font-size:24px}.ci-top>:first-child{margin-bottom:10px}
 .ci-top>:first-child>:last-child{right:0;bottom:0;width:28px;height:28px}.ci-top .via-ico{width:17px;height:17px}
-.ci-top>b{max-width:100%;overflow:hidden;font:600 1.3rem/1.3 var(--sans);text-overflow:ellipsis;white-space:nowrap}.ci-top>small{color:var(--muted)}
+.ci-top>b{max-width:100%;overflow:hidden;font:600 1.3rem/1.3 var(--sans);text-overflow:ellipsis;white-space:nowrap}.ci-top>small{max-width:100%;overflow-wrap:anywhere;color:var(--muted)}
 .ci-acts{display:flex;justify-content:center;gap:8px;padding:0 18px 24px}
 .ci-acts .head-link{display:inline-flex;align-items:center;gap:6px;color:var(--text);text-decoration:none}
 .ci-acts svg,.ci-ico svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -43,7 +43,7 @@ function ciFill(b,s,x,v){const h=!v&&$('#send-title').firstElementChild,p=x.head
    ...(x.links||[]).map(u=>row(u,html`<i class="ci-ico"><i class="via-ico via-link"></i></i>`,linkName(u)||linkWhere(u),linkSite(u)))],
   people=(x.people||[]).map(p=>convInfoPerson(p,s.event)),
   org=o=>row(graphHash(o.id),orgPic({name:o.name,profile:{logo:o.logo}},true),o.name,o.domain);
- setHTML(b,html`${who?html`<a class="ci-top"${n?html` href="${graphHash(n)}"`:''}>${h?'':personPic({name:p,profile:{photo:x.head.pic}},true)}<b translate="no">${who}</b><small>${
+ setHTML(b,html`${who?html`<a class="ci-top"${n?html` href="${graphHash(n)}"`:''}>${h?'':personPic({name:p,profile:{photo:x.head.pic}},true)}<b title="${who}" translate="no">${who}</b><small>${
   (g===true?[ciKind(s),x.people?.length&&t(['{} member','{} members'],x.people.length)]
    :[g?.length?t(['{} person','{} people'],g.length):line.toLowerCase()!==who.toLowerCase()&&line,SOURCE_KINDS.sends[s.kind]?.name||t('Email')]).filter(Boolean).join(' · ')}</small></a><div class="ci-acts">${
   n?html`<a class="head-link" href="${graphHash(n)}">${CI_ICO('M8 8a4 4 0 1 0 8 0a4 4 0 1 0-8 0M4.5 20.5a7.5 7.5 0 0 1 15 0')}${t('Profile')}</a>`:''}<button type="button" class="head-link" data-ci-new>${CI_ICO('M12 5v14M5 12h14')}${t('New to-do')}</button></div>`:''}${

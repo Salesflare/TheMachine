@@ -41,7 +41,12 @@ function ready(){if(!frame.isConnected)return;const doc=frame.contentDocument;
  // frame of its width, so its edge is the text's, not a step in from it; one centered well inside stays centered
  if(!dark()){const W=root.clientWidth;let l=W,r=W;for(const e of doc.body.querySelectorAll('*')){const b=e.getBoundingClientRect();if(b.width&&b.width<W-1){l=Math.min(l,b.left);r=Math.min(r,W-b.right)}}
   if(l>.5&&l<=24&&Math.abs(l-r)<=1)frame.style.width=`calc(100% - ${2*l}px)`}
- const fit=()=>{box.style.minHeight=frame.offsetHeight+'px';frame.style.height='0';
+ // Preserve each table's layout, and scroll only its own box if it can't fit (including a wide table nested in it).
+ const tables=new Set(doc.querySelectorAll('table:not(table table)'));
+ const fit=()=>{for(const t of tables)if(t.scrollWidth>t.parentElement.clientWidth){
+  const scroll=doc.createElement('div');scroll.style.overflow='auto';
+  t.before(scroll);scroll.append(t);tables.delete(t)}
+  box.style.minHeight=frame.offsetHeight+'px';frame.style.height='0';
   frame.style.height=Math.min(Math.max(root.scrollHeight,doc.body.scrollHeight,80),20000)+'px';box.style.minHeight=''};
  fit();frame.style.visibility='';new ResizeObserver(fit).observe(doc.body);doc.fonts?.ready.then(fit)}
  frame.srcdoc=emailDoc(view.html,view.images||{},id,o.event_id,o.local,under(box));box.replaceChildren(frame);requestAnimationFrame(ready)}
@@ -83,7 +88,5 @@ if(isChat(first)){const others=list.filter(o=>!isChat(o)),main=near.main??first.
 const threaded=near.earlier||near.before.length||near.after.length;
 setHTML(box,html`${near.earlier?earlierButton():''}${near.before.map(o=>emailRow(o,at(o)))}<div class="email${threaded?' email-main':''}" data-msg="0"${threaded?html` aria-label="${mark||t('The message this to-do is about')}"`:''}>${messageHTML(first,src,0,shown)}</div>${near.after.map(o=>emailRow(o,at(o)))}${relatedHTML(rest.filter(o=>!isChat(o)),src,at)}${chatThreads(rest).map(c=>chatThreadHTML(c))}${bar}`);
 fillMessage(box.querySelector('[data-msg="0"]'),first,src);wire()}
-// The channel label shared by the conversation header and Conversation info.
-const ciKind=({kind,group})=>{const k=SOURCE_KINDS.sends[kind]?.name||'';return group===true?t(kind==='slack'?'{} channel':'{} group',k):k};
 const replyInfoItem=d=>Object.assign(replyMenuButton(t('Conversation info'),replyDial('M12 11v5m0-8h.01')),{showIf:()=>!self.ibDocked?.(d)});
 const viewMore=event=>lazyRun('viewer',()=>ciViewer(event));
