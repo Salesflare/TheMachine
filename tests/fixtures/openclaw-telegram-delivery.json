@@ -1,0 +1,337 @@
+{
+  "audit": [
+    {
+      "sequence": 2,
+      "action": "agent.run.finished",
+      "kind": "agent_run",
+      "direction": null,
+      "channel": null,
+      "conversation_kind": null,
+      "actor_type": "agent",
+      "actor_id": "main",
+      "conversation_ref": null,
+      "message_ref": null,
+      "account_ref": null,
+      "target_ref": null,
+      "occurred_at": 1797017806082,
+      "run_id": "deaa6698-f856-4102-be16-5e7b70a41947",
+      "status": "succeeded",
+      "message_outcome": null,
+      "error_code": null,
+      "result_count": null,
+      "agent_id": "main",
+      "session_id": "a8f68506-26b5-4858-bc0c-e61bf9dbd8ea"
+    },
+    {
+      "sequence": 3,
+      "action": "message.inbound.processed",
+      "kind": "message",
+      "direction": "inbound",
+      "channel": "telegram",
+      "conversation_kind": "direct",
+      "actor_type": "channel_sender",
+      "actor_id": "hmac-sha256:v1:11111111111111111111111111111111:6d12e532f1d8fac974f7574fd543d0210d7d21fa39cb3bab8d5a2d25ee09ddcb",
+      "conversation_ref": "hmac-sha256:v1:11111111111111111111111111111111:3f4451ccbbe88170e1b4fbe2beadb7dd45c0edf61e5ad641c3a85d096cd8ec1c",
+      "message_ref": "hmac-sha256:v1:11111111111111111111111111111111:e80cfaa655408fc1091e18d3989128233162a0eaa898f08566847bd40b5b0395",
+      "account_ref": "hmac-sha256:v1:11111111111111111111111111111111:e51a3f5ccbb40a2536d2c5d8844a63b88e7f8bfe895729418e305b1af738a391",
+      "target_ref": null,
+      "occurred_at": 1797017807250,
+      "run_id": "deaa6698-f856-4102-be16-5e7b70a41947",
+      "status": "succeeded",
+      "message_outcome": "completed",
+      "error_code": null,
+      "result_count": 1,
+      "agent_id": "main",
+      "session_id": null
+    }
+  ],
+  "queue": {
+    "queue_name": "outbound-prepared-v1",
+    "id": "54bb2e0b-4a87-4610-af5e-c4f5824c142a",
+    "status": "pending",
+    "channel": "telegram",
+    "target": "telegram:123",
+    "account_id": "default",
+    "retry_count": 1,
+    "last_attempt_at": 1797017807152,
+    "last_error": "Telegram send failed: chat not found (chat_id=123). Likely: bot not started in DM, bot removed from group/channel, group migrated (new -100\u2026 id), or wrong bot token. Input was: \"telegram:123\". | Call to 'sendMessage' failed! (400: Bad Request: chat not found) | OPENCLAW_PLATFORM_MESSAGE_NOT_DISPATCHED | OPENCLAW_PLATFORM_MESSAGE_NOT_DISPATCHED",
+    "recovery_state": null,
+    "platform_send_started_at": null,
+    "entry_json": {
+      "id": "54bb2e0b-4a87-4610-af5e-c4f5824c142a",
+      "enqueuedAt": 1797017806771,
+      "channel": "telegram",
+      "to": "telegram:123",
+      "accountId": "default",
+      "renderedBatchPlan": {
+        "payloadCount": 1,
+        "textCount": 1,
+        "mediaCount": 0,
+        "voiceCount": 0,
+        "presentationCount": 0,
+        "interactiveCount": 0,
+        "channelDataCount": 1,
+        "items": [
+          {
+            "index": 0,
+            "kinds": [
+              "text",
+              "channelData"
+            ],
+            "text": "Second answer",
+            "mediaUrls": [],
+            "hasChannelData": true
+          }
+        ]
+      },
+      "formatting": {
+        "textLimit": 4000,
+        "tableMode": "code",
+        "chunkMode": "length"
+      },
+      "silent": false,
+      "session": {
+        "key": "agent:main:main",
+        "conversationType": "direct",
+        "conversationKind": "direct",
+        "agentId": "main",
+        "requesterAccountId": "default",
+        "requesterSenderId": "123"
+      },
+      "gatewayClientScopes": [],
+      "queuePolicy": "required",
+      "retryAmbiguousFinalText": true,
+      "requiresProducerClaim": true,
+      "preparedBatch": {
+        "schemaVersion": 1,
+        "sourcePayloadCount": 1,
+        "channelNormalized": true,
+        "entries": [
+          {
+            "sourceIndex": 0,
+            "status": "accepted",
+            "payload": {
+              "channelData": {
+                "telegram": {
+                  "promptContextSource": {
+                    "transcriptMessageId": "89b65495-48d5-46dc-913f-b6a0623dee61",
+                    "deliverySignature": "[\"Second answer\",[],false,\"\"]"
+                  }
+                }
+              },
+              "text": "Second answer"
+            },
+            "replyHookChanged": false,
+            "messageHookChanged": false,
+            "preparedMediaCount": 0
+          }
+        ]
+      },
+      "deliveryCompletion": {
+        "kind": "pending-final",
+        "agentId": "main",
+        "deliveryId": "54bb2e0b-4a87-4610-af5e-c4f5824c142a",
+        "intentId": "c570d37a-db2a-491c-a8d1-5e0e2ce176e9",
+        "sessionId": "a8f68506-26b5-4858-bc0c-e61bf9dbd8ea",
+        "sessionKey": "agent:main:main"
+      },
+      "retainOnFailure": true,
+      "retryCount": 1,
+      "attemptCount": 1,
+      "effectiveReplyToId": null,
+      "lastAttemptAt": 1797017807152,
+      "lastError": "Telegram send failed: chat not found (chat_id=123). Likely: bot not started in DM, bot removed from group/channel, group migrated (new -100\u2026 id), or wrong bot token. Input was: \"telegram:123\". | Call to 'sendMessage' failed! (400: Bad Request: chat not found) | OPENCLAW_PLATFORM_MESSAGE_NOT_DISPATCHED | OPENCLAW_PLATFORM_MESSAGE_NOT_DISPATCHED"
+    }
+  },
+  "cached": [
+    {
+      "entry_key": "e5e33fae68da278814c45bf5:default:123:50",
+      "plugin_id": "telegram",
+      "namespace": "telegram.message-cache",
+      "value_json": {
+        "version": 1,
+        "sourceMessage": {
+          "message_id": 50,
+          "from": {
+            "id": 123,
+            "is_bot": false,
+            "first_name": "Owner"
+          },
+          "chat": {
+            "id": 123,
+            "type": "private",
+            "is_forum": false
+          },
+          "date": 1797017800,
+          "text": "First fixture request"
+        },
+        "botUserId": 456,
+        "historyEligible": true
+      },
+      "created_at": 1797017801063,
+      "expires_at": null
+    }
+  ],
+  "bot": {
+    "entry_key": "e5e33fae68da278814c45bf5:default:123:84",
+    "plugin_id": "telegram",
+    "namespace": "telegram.message-cache",
+    "value_json": {
+      "version": 1,
+      "sourceMessage": {
+        "message_id": 84,
+        "from": {
+          "id": 456,
+          "is_bot": true,
+          "first_name": "Fixture (you)",
+          "username": "fixture_bot"
+        },
+        "chat": {
+          "id": 123,
+          "type": "private"
+        },
+        "date": 1797017811,
+        "text": "Second answer"
+      },
+      "botUserId": 456,
+      "promptContextProjection": {
+        "transcriptMessageId": "d4faefca-efb4-4086-9e62-14459f3549ea",
+        "partIndex": 0,
+        "finalPart": true
+      },
+      "historyEligible": true
+    },
+    "created_at": 1797017811199,
+    "expires_at": null
+  },
+  "sent": {
+    "sequence": 6,
+    "action": "message.outbound.finished",
+    "kind": "message",
+    "direction": "outbound",
+    "channel": "telegram",
+    "conversation_kind": "direct",
+    "actor_type": "agent",
+    "actor_id": "main",
+    "conversation_ref": "hmac-sha256:v1:11111111111111111111111111111111:6eb557898150b7f9e4844c9ed525acc74833887c72c438d1c3b4ce4a773738b7",
+    "message_ref": "hmac-sha256:v1:11111111111111111111111111111111:b7401c4fb67e9b54fde0546793006e00d911e64db67d2a3441c370eaf6100043",
+    "account_ref": "hmac-sha256:v1:11111111111111111111111111111111:e51a3f5ccbb40a2536d2c5d8844a63b88e7f8bfe895729418e305b1af738a391",
+    "target_ref": "hmac-sha256:v1:11111111111111111111111111111111:b8417720deeeb8956243b44d99b797ee52535a8d332c8feb59f2f76da2d1d1ce",
+    "occurred_at": 1797017811251,
+    "run_id": null,
+    "status": "succeeded",
+    "message_outcome": "sent",
+    "error_code": null,
+    "result_count": 1,
+    "agent_id": "main",
+    "session_id": null
+  },
+  "transcript": [
+    {
+      "session_id": "a8f68506-26b5-4858-bc0c-e61bf9dbd8ea",
+      "event_id": "89b65495-48d5-46dc-913f-b6a0623dee61",
+      "seq": 7,
+      "message_role": "assistant",
+      "event_json": {
+        "type": "message",
+        "id": "89b65495-48d5-46dc-913f-b6a0623dee61",
+        "parentId": "32e9283a-597f-47cd-972c-b54dc8c914bd",
+        "timestamp": "2026-12-11T19:36:45.870Z",
+        "message": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "Second answer"
+            }
+          ],
+          "api": "openai-completions",
+          "provider": "openai",
+          "model": "fixture",
+          "usage": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "totalTokens": 0,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            },
+            "usageReport": {
+              "state": "unavailable"
+            },
+            "contextUsage": {
+              "state": "unavailable"
+            }
+          },
+          "stopReason": "stop",
+          "timestamp": 1797017805582,
+          "responseId": "fixture",
+          "openclawDelivery": {
+            "sourceMessageId": "50"
+          },
+          "__openclaw": {
+            "runId": "deaa6698-f856-4102-be16-5e7b70a41947"
+          }
+        }
+      }
+    },
+    {
+      "session_id": "a8f68506-26b5-4858-bc0c-e61bf9dbd8ea",
+      "event_id": "d4faefca-efb4-4086-9e62-14459f3549ea",
+      "seq": 13,
+      "message_role": "assistant",
+      "event_json": {
+        "type": "message",
+        "id": "d4faefca-efb4-4086-9e62-14459f3549ea",
+        "parentId": "7b1567b8-b47c-4d0f-9808-9f3c78314037",
+        "timestamp": "2026-12-11T19:36:50.591Z",
+        "message": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "Second answer"
+            }
+          ],
+          "api": "openai-completions",
+          "provider": "openai",
+          "model": "fixture",
+          "usage": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "totalTokens": 0,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            },
+            "usageReport": {
+              "state": "unavailable"
+            },
+            "contextUsage": {
+              "state": "unavailable"
+            }
+          },
+          "stopReason": "stop",
+          "timestamp": 1797017810515,
+          "responseId": "fixture",
+          "openclawDelivery": {
+            "sourceMessageId": "51"
+          },
+          "__openclaw": {
+            "runId": "0b01d07f-e0db-402d-a733-fd5ba589c234"
+          }
+        }
+      }
+    }
+  ]
+}

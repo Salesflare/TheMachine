@@ -1685,6 +1685,8 @@ OPENCLAW_UPKEEP = {
 TELEGRAM_NO_PREVIEWS = {
     'channels.telegram.linkPreview': False,
 }
+MESSAGE_AUDIT = 'logging.audit.messages'
+MESSAGE_AUDIT_SUPPORTED = (2026, 11, 10)
 # OpenClaw's own AGENTS.md in the workspace asks for daily notes but names no single file per day, and the
 # session-memory hook leaves a dated file of its own on every reset, so notes for one day end up spread over many.
 # These rules go at the end of it once (memory_rules); the path is the one OpenClaw loads at the start of a session.
@@ -1731,8 +1733,7 @@ def heartbeat_job_off(openclaw):
 
 
 def quiet_openclaw(facts, stamp):
-    """QUIET_OPENCLAW, OPENCLAW_UPKEEP and TELEGRAM_NO_PREVIEWS into openclaw.json where nothing is set yet (OpenClaw reloads these without a restart). The keys
-    set once are kept in `stamp`. Returns the keys set now."""
+    """Set OpenClaw defaults where nothing is set yet. Keep the keys set once in `stamp` and return those set now."""
     openclaw = facts.get('openclaw')
     if not openclaw:
         return []
@@ -1742,8 +1743,12 @@ def quiet_openclaw(facts, stamp):
     except (OSError, ValueError, TypeError):
         done = set()
     changed = []
-    telegram = TELEGRAM_NO_PREVIEWS if has_telegram(settings) else {}  # set up later: the next install or update sets it
     version = version_tuple(facts.get('openclaw_version')) or ()
+    telegram = dict(TELEGRAM_NO_PREVIEWS) if has_telegram(settings) else {}  # setup later: next install or update
+    logging = settings.get('logging') or {}
+    audit = (logging.get('audit') or {}) if isinstance(logging, dict) else {}
+    if telegram and version >= MESSAGE_AUDIT_SUPPORTED and isinstance(audit, dict) and audit.get('enabled') is not False:
+        telegram[MESSAGE_AUDIT] = 'direct'  # local metadata only, with no message bodies
     for key, value in {**QUIET_OPENCLAW, **OPENCLAW_UPKEEP, **telegram}.items():
         node, path = settings, WORKSHOP_PLUGIN if key == WORKSHOP and version >= WORKSHOP_IS_A_PLUGIN else key
         for part in path.split('.'):
@@ -1774,6 +1779,8 @@ def quiet_openclaw(facts, stamp):
         say('Idle OpenClaw sessions release their tool connections after 30 minutes')
     if any(key in TELEGRAM_NO_PREVIEWS for key in changed):
         say('Telegram link previews are off, so no link in a message is opened before you tap it')
+    if MESSAGE_AUDIT in changed:
+        say('OpenClaw records local delivery metadata for direct messages to verify missed Telegram replies')
     return changed
 
 

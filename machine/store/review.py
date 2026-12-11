@@ -346,7 +346,7 @@ def review_view(row, preview=REVIEW_PREVIEW_CHARS, offset=0, earlier=None, brief
     metadata = row['metadata'] if isinstance(row['metadata'], dict) else json.loads(row['metadata'])
     if row['kind'] == 'gateway.alert':
         # Journal lines can contain tool arguments or private chat text. Keep them in the local health record.
-        metadata = {k: v for k, v in metadata.items() if k != 'failed_runs'}
+        metadata = {k: v for k, v in metadata.items() if k not in ('failed_runs', 'failed_delivery')}
         row = {**row, 'body': ''}
     if brief and not row.get('deleted') and bulk_kind(row['kind'], metadata, row['title'], owner_in_thread):
         return title_view(row, metadata)

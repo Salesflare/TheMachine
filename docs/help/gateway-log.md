@@ -10,7 +10,7 @@ site: More sources, Remove
 
 Your Machine's own log: failed runs, refused handoffs, Telegram messages that didn't go out, and The Machine's own errors. A to-do tells you when something needs fixing.
 
-A missed-reply to-do can appear when OpenClaw's local message audit links a failed run to a message in your private Telegram bot chat. A delivered reply to that message rules it out. The to-do says when you wrote. The request text stays out of the review. Without that audit record, the alert stays in Machine health.
+A missed-reply to-do can appear when local records show that a reply to a specific message in your private Telegram bot chat did not go out. The to-do says when you wrote and offers to check what already ran before you ask again. The request text stays out of the review. If the reply arrived or delivery is uncertain, the alert stays in Machine health.
 
 On your own computer, Machine health can also bring you **Finish installing the last update**: one part of an update needs a short restart at night, and a few nights could not do it. Ask in its chat and The Machine finishes it. It closes by itself once that part is in.
 

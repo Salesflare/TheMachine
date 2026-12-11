@@ -3,6 +3,7 @@ classified, one heartbeat event per half hour (gateway_event) and its sync (sync
 service's own errors, the fixes an update set aside and the problems in the computer's own logs (machine/system_logs.py).
 Moved out of assistant.py as is."""
 import datetime as dt
+import hashlib
 import hmac
 import json
 import re
@@ -14,7 +15,7 @@ from machine import system_logs
 from machine.config import LOG
 from machine.faults import code_version, fault_event
 from machine.model_usage import telegram_account
-from machine.telegram_cache import owner_dm, read_cache
+from machine.telegram_cache import owner_dm, read_cache, transcript_refs
 import next_actions
 import parked_fixes
 from sources import NO_PROGRAM, SourceError
@@ -30,12 +31,14 @@ GATEWAY_SIGNALS = (
     ('handoff_failed', 'Request hand-off failed before dispatch',
      re.compile(r'\[tools\] \S+ failed: .*(?:authority closed|authority is no longer active|before dispatch)', re.I)),
     ('telegram_send_failed', 'Telegram send failed',
-     re.compile(r'\[telegram\] (?:\w+ failed[:!]|callback handler failed|spooled update \S+ failed)')),
+     re.compile(r'\[telegram\] (?:\w+ failed[:!]|telegram final reply failed:|callback handler failed|spooled update \S+ failed)')),
 )
 
 
 GATEWAY_BUCKET = dt.timedelta(minutes=30)  # one review heartbeat
 BUCKET_LINES = 20
+REPLY_LOOKBACK = dt.timedelta(hours=24)
+REPLY_LIMIT = 120
 FAILED_RUN = re.compile(r'^(?:\d{4}-\d\d-\d\dT\S+\s+)?\[telegram\] embedded run agent end: '
                         r'runId=([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}) isError=true(?:\s|$)')
 
@@ -47,22 +50,74 @@ def audit_ref(key_id, key, kind, account, chat, value):
     return f"hmac-sha256:v1:{key_id}:{hmac.digest(key, payload.encode(), 'sha256').hex()}"
 
 
-def verified_requests(config, rows):
-    """Alert id -> cached owner messages linked by a trusted inbound audit record to a failed run.
+def failed_deliveries(db, config, since):
+    """Pinned Telegram queue: explicit first-attempt refusal, with no send currently in flight."""
+    return db.execute("""
+        SELECT id, last_attempt_at, json_extract(entry_json,'$.deliveryCompletion.agentId'),
+               json_extract(entry_json,'$.deliveryCompletion.sessionId'),
+               json_extract(entry_json,'$.preparedBatch.entries[0].payload.channelData.telegram.promptContextSource.transcriptMessageId')
+        FROM delivery_queue_entries
+        WHERE queue_name='outbound-prepared-v1' AND status IN ('pending','failed') AND channel='telegram'
+        AND target=? AND account_id=? AND last_attempt_at>=? AND retry_count=1
+        AND platform_send_started_at IS NULL AND recovery_state IS NULL
+        AND last_error LIKE '% | OPENCLAW_PLATFORM_MESSAGE_NOT_DISPATCHED'
+        AND json_extract(entry_json,'$.deliveryCompletion.kind')='pending-final'
+        AND json_extract(entry_json,'$.session.conversationKind')='direct'
+        AND json_extract(entry_json,'$.preparedBatch.sourcePayloadCount')=1
+        ORDER BY last_attempt_at DESC LIMIT ?
+        """, (f"telegram:{config.get('telegram_owner')}", telegram_account(config), since, REPLY_LIMIT)).fetchall()
 
-    One read-only snapshot for both evidence and save. No audit or cache proof means health only. A bot message
-    suppresses only its own native reply target. An unrelated send (including an unthreaded post) proves nothing.
-    """
-    runs = {}
+
+def delivery_alerts(config, account):
+    """The final-reply queue has a stable key; the corresponding journal line does not name the run."""
+    if not config.get('telegram_owner'):
+        return []
+    try:
+        with read_cache(config) as db:
+            since = dt.datetime.fromisoformat(now()) - REPLY_LOOKBACK
+            failures = failed_deliveries(db, config, int(since.timestamp() * 1000))
+    except (sqlite3.Error, OSError, ValueError):
+        return []
+    return [{'account_id': account['id'], 'source_id': 'telegram-reply:' + hashlib.sha256(queue_id.encode()).hexdigest()[:24],
+             'kind': 'gateway.alert',
+             'occurred_at': dt.datetime.fromtimestamp(at / 1000, dt.timezone.utc).isoformat(),
+             'title': 'Telegram reply failed to send', 'body': '',
+             'metadata': {'gateway_kind': 'telegram_send_failed', 'failed_delivery': queue_id},
+             'deleted': False} for queue_id, at, _, _, _ in failures]
+
+
+def linked_inbound(db, run, actor_ref, conversation_ref, account_ref):
+    rows = db.execute("""
+        SELECT DISTINCT message_ref FROM audit_events WHERE run_id=? AND action='message.inbound.processed'
+        AND kind='message' AND direction='inbound' AND channel='telegram' AND conversation_kind='direct'
+        AND actor_type='channel_sender' AND actor_id=? AND conversation_ref=? AND account_ref=?
+        LIMIT 2
+        """, (run, actor_ref, conversation_ref, account_ref)).fetchall()
+    return rows[0][0] if len(rows) == 1 else None
+
+
+def run_delivery_failed(db, run, account_ref, target_ref, *, required):
+    rows = db.execute("""
+        SELECT message_outcome,status,result_count,error_code
+        FROM audit_events WHERE run_id=? AND action='message.outbound.finished'
+        AND kind='message' AND direction='outbound' AND channel='telegram' AND conversation_kind='direct'
+        AND account_ref=? AND target_ref=? LIMIT ?
+        """, (run, account_ref, target_ref, BUCKET_LINES + 1)).fetchall()
+    return (bool(rows) or not required) and len(rows) <= BUCKET_LINES and all(
+        row == ('failed', 'failed', 0, 'message_delivery_failed') for row in rows)
+
+
+def verified_requests(config, rows):
+    """Alert ID -> exact owner messages with a proven failed delivery, rechecked when the proposal saves."""
+    alerts = {}
     for row in rows:
         if row['kind'] != 'gateway.alert' or row['deleted']:
             continue
         meta = row['metadata']
         meta = meta if isinstance(meta, dict) else json.loads(meta)
-        if meta.get('gateway_kind') == 'agent_run_failed' and meta.get('failed_runs'):
-            runs[row['id']] = meta['failed_runs'][:BUCKET_LINES]
-    run_ids = sorted({run for group in runs.values() for run in group})
-    if not run_ids:
+        if meta.get('failed_runs') or meta.get('failed_delivery'):
+            alerts[row['id']] = meta
+    if not alerts:
         return {}
     owner, account = str(config.get('telegram_owner') or ''), telegram_account(config)
     chat = f'telegram:{owner}'
@@ -72,30 +127,58 @@ def verified_requests(config, rows):
             identity = db.execute('SELECT key_id,key FROM audit_identity_keys WHERE id=1').fetchone()
             if not identity:
                 return {}
-            ref = lambda kind, value, target=None: audit_ref(*identity, kind, account, target, value)
-            audited = db.execute("SELECT run_id, MAX(message_ref) FROM audit_events "
-                                 "WHERE action='message.inbound.processed' AND kind='message' AND direction='inbound' "
-                                 "AND channel='telegram' AND conversation_kind='direct' AND actor_type='channel_sender' "
-                                 "AND actor_id=? AND conversation_ref=? "
-                                 f"AND run_id IN ({','.join('?' for _ in run_ids)}) "
-                                 "GROUP BY run_id HAVING COUNT(DISTINCT message_ref)=1",
-                                 (ref('actor', owner), ref('conversation', chat), *run_ids)).fetchall()
-            if not audited:
-                return {}
+            account_ref = audit_ref(*identity, 'account', None, None, account)
+            actor_ref = audit_ref(*identity, 'actor', account, None, owner)
+            conversation_ref = audit_ref(*identity, 'conversation', account, None, chat)
+            target_ref = audit_ref(*identity, 'target', account, None, chat)
             messages = owner_dm(db, config)
+            inbound = {audit_ref(*identity, 'message', account, chat, str(mid)): (mid, stamp)
+                       for mid, stamp, bot, _, _ in messages if not bot}
+            deliveries = {}
+            if any(m.get('failed_delivery') for m in alerts.values()):
+                since = dt.datetime.fromisoformat(now()) - REPLY_LOOKBACK
+                deliveries = {key: (agent, session, entry)
+                              for key, _, agent, session, entry in failed_deliveries(db, config, int(since.timestamp() * 1000))}
+            result = {}
+            for eid, meta in alerts.items():
+                candidates = []
+                if delivery := deliveries.get(meta.get('failed_delivery')):
+                    agent, session, entry = delivery
+                    projected = transcript_refs(db, config, agent, session, [entry])
+                    if (linked := projected.get(entry)) and all(linked) and run_delivery_failed(
+                            db, linked[0], account_ref, target_ref, required=False):
+                        candidates.append((linked[0], linked[1], agent, session))
+                for run in meta.get('failed_runs', ())[:BUCKET_LINES]:
+                    if not run_delivery_failed(db, run, account_ref, target_ref, required=True):
+                        continue
+                    finished = db.execute("SELECT agent_id,session_id FROM audit_events WHERE run_id=? "
+                                          "AND action='agent.run.finished' LIMIT 2", (run,)).fetchall()
+                    if len(finished) == 1:
+                        candidates.append((run, None, *finished[0]))
+                missed = set()
+                for run, source, agent, session in candidates:
+                    message = inbound.get(linked_inbound(db, run, actor_ref, conversation_ref, account_ref))
+                    if not message or (source is not None and source != str(message[0])):
+                        continue
+                    if not possibly_answered(db, config, agent, session, run, message[0], messages):
+                        missed.add(message)
+                if missed:
+                    result[eid] = [{'message_id': mid, 'at': dt.datetime.fromtimestamp(stamp, dt.timezone.utc).isoformat()}
+                                   for mid, stamp in sorted(missed)]
+            return result
     except (sqlite3.Error, OSError, ValueError):
         return {}
-    answered = {reply for mid, _, bot, reply in messages if bot and type(reply) is int and mid > reply}
-    inbound = {ref('message', str(mid), chat): (mid, stamp) for mid, stamp, bot, _ in messages if not bot}
-    linked = {}
-    for run, message in audited:
-        if message in inbound:
-            mid, stamp = inbound[message]
-            if mid not in answered:
-                linked[run] = (mid, stamp)
-    return {eid: [{'message_id': mid, 'at': dt.datetime.fromtimestamp(stamp, dt.timezone.utc).isoformat()}
-                  for mid, stamp in sorted({linked[run] for run in group if run in linked})]
-            for eid, group in runs.items()}
+
+
+def possibly_answered(db, config, agent, session, run, mid, messages):
+    """A quote or a transcript-backed receipt proves a reply. An unlinked flat post is ambiguous."""
+    later = [(reply, entry) for other, _, bot, reply, entry in messages if bot and other > mid]
+    if any(reply == mid for reply, _ in later):
+        return True
+    flat = [entry for reply, entry in later if reply is None]
+    refs = transcript_refs(db, config, agent, session, sorted({entry for entry in flat if entry}))
+    return any(not refs.get(entry) or not all(refs[entry]) or refs[entry][0] == run or refs[entry][1] == str(mid)
+               for entry in flat)
 
 
 def add_review_evidence(config, rows, views):
@@ -213,6 +296,17 @@ def sync_gateway(store, config, account, source=None, scan_logs=None, read_faile
     faults = []
     carries_faults = next((a['id'] for a in config.get('accounts', []) if a.get('service') == 'gateway'), None) == account['id']
     if carries_faults:
+        deliveries = delivery_alerts(config, account)
+        if deliveries:
+            with store.connect() as db:
+                existing = {r[0] for r in db.execute(
+                    f"SELECT source_id FROM events WHERE account_id=? AND source_id IN ({','.join('?' for _ in deliveries)})",
+                    (account['id'], *(d['source_id'] for d in deliveries)))}
+            new = [d for d in deliveries if d['source_id'] not in existing]
+            # The inbound audit can land after the send failed. Keep the journal alert in health until the
+            # proof is complete, so an early review cannot consume the only chance to surface the missed reply.
+            verified = verified_requests(config, ({**d, 'id': d['source_id']} for d in new))
+            events += [d for d in new if d['source_id'] in verified]
         faults = store.unreported_faults()
         events += [fault_event(account, row, config) for row in faults]
     # The computer's own logs (machine/system_logs.py): read at most every half hour, quietly, through the first Gateway

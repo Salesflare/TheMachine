@@ -162,6 +162,7 @@ class InstallerTest(unittest.TestCase):
                 # No Telegram yet: nothing written under channels (a half-made channel), and not marked done
                 self.assertNotIn('channels.telegram.linkPreview', installer.quiet_openclaw({'openclaw': 'openclaw'}, stamp))
                 self.assertNotIn(off, calls)
+
                 # Telegram set up later: the next install or update turns previews off
                 config.write_text('{channels: {telegram: {botToken: "x"}}}')
                 calls.clear()
@@ -180,6 +181,22 @@ class InstallerTest(unittest.TestCase):
             with mock.patch.dict(os.environ, {'OPENCLAW_CONFIG_PATH': str(config)}):
                 self.assertNotIn('channels.telegram.linkPreview', installer.quiet_openclaw({'openclaw': 'openclaw'}, stamp))
             self.assertNotIn(off, calls)
+
+    def test_telegram_message_audit_defaults_to_direct_once_and_respects_owner_choice(self):
+        facts = {'openclaw': 'openclaw', 'openclaw_version': '2026.11.10'}
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(installer, 'say'), \
+                mock.patch.object(installer, 'run', return_value=subprocess.CompletedProcess([], 0, '{"jobs": []}', '')) as run:
+            config = Path(tmp) / 'openclaw.json'
+            with mock.patch.dict(os.environ, {'OPENCLAW_CONFIG_PATH': str(config)}):
+                for i, (audit, expected) in enumerate([({'enabled': False}, False), ({'messages': 'off'}, False), ({}, True)]):
+                    config.write_text(json.dumps({'channels': {'telegram': {'botToken': 'fixture'}}, 'logging': {'audit': audit}}))
+                    stamp = Path(tmp) / f'defaults-{i}.json'
+                    self.assertEqual(installer.MESSAGE_AUDIT in installer.quiet_openclaw(facts, stamp), expected)
+                    cmd = mock.call(['openclaw', 'config', 'set', installer.MESSAGE_AUDIT, '"direct"', '--strict-json'], timeout=120)
+                    self.assertEqual(cmd in run.call_args_list, expected)
+                    run.reset_mock()
+                    self.assertNotIn(installer.MESSAGE_AUDIT, installer.quiet_openclaw(facts, stamp))
+                    self.assertNotIn(cmd, run.call_args_list)
 
     def test_daily_memory_rules_go_into_the_workspace_agents_md_once_and_the_owners_edits_stay(self):
         # OpenClaw's own AGENTS.md names no single daily file and nothing about the session-memory hook's files

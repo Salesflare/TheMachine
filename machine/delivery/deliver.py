@@ -16,7 +16,7 @@ from machine.delivery.push import first_result, hold_mail, push_notify, push_rea
 from machine.delivery.telegram import DeliveryNotSent, telegram
 from machine.text import encoded
 from machine.store import ahead_hold
-from machine.telegram_cache import owner_dm, read_cache
+from machine.telegram_cache import read_cache
 import notify
 import still_needed
 from timeutil import in_hours, is_work_day, local_tz, now
@@ -42,8 +42,17 @@ def fleet_notice_push(store, config, view, sender=None):
 
 def cached_card_ids(config, suggestion_id, since):
     """Bot cards for this suggestion in the owner chat, from OpenClaw's own Telegram cache."""
+    callback = f'assistant:{suggestion_id}:'
+    found = []
     with read_cache(config, timeout=2) as native:
-        return [mid for mid, _, _, _ in owner_dm(native, config, receipt=suggestion_id, since=since)]
+        for value, in native.execute("SELECT value_json FROM plugin_state_entries WHERE plugin_id='telegram' "
+                                     "AND namespace='telegram.message-cache' AND (instr(value_json,?)>0 OR instr(value_json,?)>0 OR instr(value_json,?)>0 OR instr(value_json,?)>0)",
+                                     (callback,'#card='+suggestion_id,'#chat='+suggestion_id,'#result='+suggestion_id)):  # #chat=, #result= in notices sent before
+            message = json.loads(value).get('sourceMessage', {})
+            if (str(message.get('chat', {}).get('id')) == config.get('telegram_owner') and message.get('from', {}).get('is_bot')
+                    and message.get('message_id') and (message.get('date') or 0) >= since):
+                found.append(int(message['message_id']))
+    return found
 
 
 def reconcile_uncertain(store, config, grace_minutes=30):
