@@ -269,7 +269,7 @@ These are collection/retrieval fixes, not additional approval requirements. Norm
 
 ### Browser reply timings
 
-The service log's `browser send job=` records match the ID in `action_jobs` and `action_states`. `queue_ms` is the time from queuing to pickup; the next record separates preflight, admission, transport, and saving the outcome. For the bundled LinkedIn reply path, `tab_ms` includes finding or opening the owned tab, and `reused_tab=1` identifies warm samples. `evaluate_ms` includes the browser transport; `identity_ms` and `post_ms` measure the two provider calls inside it. Compare warm `transport_ms` samples to check reply speed. No message text, recipient, credentials, or provider response is in these records.
+The service log's `browser send job=` records match the ID in `action_jobs` and `action_states`. `queue_ms` is the time from queuing to pickup; the next record separates preflight, admission, transport, and saving the outcome. For the bundled LinkedIn reply path, `tab_ms` includes finding or opening the owned tab, and `reused_tab=1` identifies warm samples on either browser route. `evaluate_ms` includes the browser transport; `identity_ms` and `post_ms` measure the two provider calls inside it. Compare warm `transport_ms` samples to check reply speed. No message text, recipient, credentials, or provider response is in these records.
 
 ## Known limitations
 
