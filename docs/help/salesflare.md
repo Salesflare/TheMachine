@@ -10,6 +10,8 @@ site: More sources, Connect, Remove
 
 Your accounts, contacts and deals in Salesflare, and each account's feed: colleagues' emails you weren't on, and meetings with notes.
 
+In the [Inbox](inbox.md), a Salesflare email conversation is listed under the customer's name and shows the subject, as Gmail does. Open the conversation to read what was sent.
+
 ## What it can change
 
 Nothing. (On your own computer, the `join_pipelines` setting can make it add you to accounts in chosen pipelines. It's off by default.)

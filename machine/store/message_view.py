@@ -32,6 +32,7 @@ import re
 import sqlite3
 
 import graph
+import own_addresses
 from machine import reactions
 from machine.cards import group_sender
 from machine.sources.android import android_app_shown, android_text_shown
@@ -531,6 +532,58 @@ def address_people(db, addresses):
     one = {a: next(iter(n)) for a, n in nodes.items() if len(n) == 1}
     info = dict(db.execute('SELECT id,info FROM graph_nodes WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(sorted(set(one.values()))),)).fetchall())
     return {a: _person(n, info.get(n)) for a, n in one.items()}
+
+
+def _salesflare_fields(text, metadata):
+    """A stored CRM email's envelope."""
+    headers, _ = header_lines(text)
+    return {k: headers.get(k) or metadata.get(k) for k in ('from', 'to', 'cc', 'bcc')}
+
+
+def salesflare_people(db, rows, accounts, own):
+    """Read the CRM's team mail headers already kept in the body. Return the other person's name, address and Graph
+    link. Match by address, never by a display name or a Graph event link (an event can link several participants).
+    The Inbox and the conversation viewer use the same person."""
+    rows = [r for r in rows if r['kind'] == 'salesflare.email']
+    if not rows:
+        return {}
+    config = {'accounts': accounts, 'owner_emails': own}
+    domains = own_addresses.detected_domains(None, config) | own_addresses.domains(db)
+    team = own_addresses.team(db, config)
+    parsed = {}
+    for r in rows:
+        m = r['metadata'] if isinstance(r['metadata'], dict) else json.loads(r['metadata'] or '{}')
+        fields = _salesflare_fields(r['body'], m)
+        sender = next(iter(addresses(fields['from'])), ('', ''))
+        recipients = [p for k in ('to', 'cc', 'bcc') for p in addresses(fields[k])]
+        contacts = {str(c.get('email') or '').strip().lower(): c.get('name')
+                    for c in m.get('contacts') or () if isinstance(c, dict)}
+        outside = [p for p in (sender, *recipients) if p[1] and p[1] not in own and p[1] not in team
+                   and own_addresses.email_domain(p[1]) not in domains]
+        fallback = next((p for p in recipients if p[1] not in own), sender) if r['mine'] else sender
+        other = next((p for p in outside if p[1] in contacts), outside[0] if outside else fallback)
+        parsed[r['id']] = (contacts.get(other[1]) or other[0], other[1])
+    found = {address for _, address in parsed.values() if address}
+    names = address_names(db, found)
+    nodes = address_people(db, found)
+    return {
+        event_id: {'name': address_label(name, address, names), 'line': address, **nodes.get(address, {})}
+        for event_id, (name, address) in parsed.items()
+    }
+
+
+def salesflare_participants(db, event_id, own):
+    """The collected CRM email's sender and recipients by address, excluding the owner's addresses."""
+    row = db.execute("SELECT body,metadata FROM events WHERE id=? AND kind='salesflare.email' AND deleted=0", (event_id,)).fetchone()
+    if not row:
+        return {}
+    fields = _salesflare_fields(row['body'], json.loads(row['metadata'] or '{}'))
+    people = {}
+    for value in fields.values():
+        for name, address in addresses(value):
+            if address not in own:
+                people.setdefault(address, name)
+    return people
 
 
 def conversation_info(db, event_ids, limit=20):

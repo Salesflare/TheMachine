@@ -387,7 +387,7 @@ def row_for_event(db, event, accounts, own, slack_ids=(), owner_names=()):
         if _key(row, meta) == key and last_word(row['kind'], meta, row['title']):
             item = _item(db, row, meta, key, timeutil.clock(), own, slack_ids,
                          intercom_admin_ids(accounts), own_addresses.mail_primaries(accounts))
-            return _rows(db, [item], accounts, slack_ids, owner_names)[0]
+            return _rows(db, [item], accounts, own, slack_ids, owner_names)[0]
     return None
 
 
@@ -436,7 +436,7 @@ def page(db, accounts, own, slack_ids=(), cursor='', show='all', channel='', are
                 break
     more = len(items) > PAGE
     items = items[:PAGE]
-    return {'items': _rows(db, items, accounts, slack_ids, owner_names), 'next': f"{items[-1][0]['occurred_at']}|{items[-1][0]['id']}" if more else None,
+    return {'items': _rows(db, items, accounts, own, slack_ids, owner_names), 'next': f"{items[-1][0]['occurred_at']}|{items[-1][0]['id']}" if more else None,
             **({} if before else {'channels': channels(accounts)})}
 
 
@@ -509,7 +509,7 @@ def _slack_group(db, row, meta, place, slack_ids, owner_names=()):
     return ', '.join(firsts[:MEMBERS] + ([f'+{len(firsts) - MEMBERS}'] if len(firsts) > MEMBERS else []))
 
 
-def _rows(db, items, accounts, slack_ids=(), owner_names=()):
+def _rows(db, items, accounts, own, slack_ids=(), owner_names=()):
     """The page's rows as the dashboard draws them: the newest message's kind, account and time, who, the subject or
     first words in plain text, the person or WhatsApp group picture (pic), what came of it, and whether Reply fits
     (machine/reply_target.py, as the message viewer's), else why not.
@@ -522,7 +522,10 @@ def _rows(db, items, accounts, slack_ids=(), owner_names=()):
                                                      (json.dumps([i[0]['id'] for i in items]),))}
     named = slack_named(db, [{**dict(row), 'body': bodies.get(row['id'], ''), 'metadata': meta} for row, meta, _, _ in items])
     names = _address_names(db, (m for _, m, _, _ in items))
-    photos = message_view.event_photos(db, [row['id'] for row, _, _, _ in items])
+    crm_people = message_view.salesflare_people(db, (
+        {**shown, 'mine': mine} for (_, _, mine, _), shown in zip(items, named)
+    ), accounts, own)
+    photos = message_view.event_photos(db, [row['id'] for row, _, _, _ in items if row['id'] not in crm_people])
     admin_names = intercom_admin_names(accounts, owner_names)
     out = []
     for (row, meta, mine, found), shown in zip(items, named):
@@ -542,7 +545,8 @@ def _rows(db, items, accounts, slack_ids=(), owner_names=()):
                 by = '' if said_mine else last['from']
         else:
             what = check_now._who_and_what({**shown, 'title': shown.get('title') or ''}, meta)[1]
-        who = who_with(db, row, meta, mine, names)
+        person = crm_people.get(row['id'])
+        who = (person and person['name']) or who_with(db, row, meta, mine, names)
         place = conversation_title(db, row, meta, slack_ids, owner_names)
         if place:  # a group or channel is titled by its own name; who wrote the newest message leads its words
             what, by, who = unnamed(what, who), ('' if mine else who), place
@@ -552,8 +556,10 @@ def _rows(db, items, accounts, slack_ids=(), owner_names=()):
         # why: what keeps a reply here from it, the line under it opened read-only (in the owner's language)
         target, why = reply_target.answer(row['kind'], row['account_id'], meta, row['title'], mine, accounts)
         channel = reply_target.slack_channel(row['kind'], row['account_id'], meta, accounts)
-        pic = (chat_groups.pic(db, row['account_id'], meta.get('chat_id')) if row['kind'] == 'whatsapp.message'
-               and message_view.in_group(row['kind'], meta) else photos.get(row['id']) if not place else None)
+        pic = (person.get('pic') if person
+               else chat_groups.pic(db, row['account_id'], meta.get('chat_id'))
+               if row['kind'] == 'whatsapp.message' and message_view.in_group(row['kind'], meta)
+               else photos.get(row['id']) if not place else None)
         out.append({'id': row['id'], 'kind': row['kind'], 'account': row['account_id'], 'at': row['occurred_at'],
                     'who': who or '', 'what': what[:160], 'mine': bool(said_mine), 'channel': channel_of(row['kind']),
                     **({'pic': pic} if pic else {}),

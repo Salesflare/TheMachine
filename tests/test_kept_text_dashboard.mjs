@@ -50,7 +50,8 @@ const text=p=>p.locator('#send-rich-body').innerText();
 const kept=(p,ok,what)=>(async()=>{const end=Date.now()+10000;for(let v;;await new Promise(r=>setTimeout(r,100))){v=await p.evaluate(async()=>(await localCache.read('kept'))?.value||[]);
  if(ok(v))return;assert.ok(Date.now()<end,what+': '+JSON.stringify(v))}})();
 const stored=(p,n)=>kept(p,v=>v.length===n,n+' kept');
-const shut=async p=>{await p.locator('#send-dialog[open]').waitFor({state:'hidden'});await p.evaluate(()=>ktRun)};  // closed, and what was typed is written
+// The dialog hides before its close event. Wait for that handler to queue the final write before reading ktRun.
+const shut=async p=>{await p.waitForFunction(()=>!$('#send-dialog').open&&!ktNow);await p.evaluate(()=>ktRun)};
 const sends=()=>posts.filter(x=>/^(confirm_action|compose_email|revise_draft)$/.test(x.action));
 const newEmail=async p=>{await p.goto(base+'#card='+T);await p.locator('a[href="mailto:robin@venue.example"]').first().click();await p.locator('#send-dialog[open]').waitFor()};
 try{

@@ -16,8 +16,8 @@ const mailName=p=>p.name&&!sameText(p.name,p.addr)&&!/^\S+@\S+$/.test(p.name)?p.
 const mailFirst=p=>{const n=mailName(p);return n&&!n.includes('@')?n.split(/\s+/)[0]:p.addr};
 const mailFull=p=>{const n=mailName(p);return n?`${n} <${p.addr}>`:p.addr};
 const msgWhen=o=>html`<time datetime="${o.occurred_at}">${fmtDHM(o.occurred_at,{weekday:'short',day:'numeric',month:'short'})}</time>`;
-// The title a message opens under: an email's subject, a chat's conversation, a notification's own title or its app
-const viewTitle=o=>isChat(o)||o.view==='chat'?o.subject||chatTitle(o)||o.app||'':o.view==='notification'?o.title||o.app_name||'':o.title||'';
+// The Inbox opens CRM email as a conversation; the standalone original still opens under its subject.
+const viewTitle=o=>location.hash.startsWith('#conversations')&&o.conversation_person?.name||(isChat(o)||o.view==='chat'?o.subject||chatTitle(o)||o.app||'':o.view==='notification'?o.title||o.app_name||'':o.title||'');
 // Where it opens outside, named as the to-do cards name it: "Open in Salesflare ↗"
 // with the source's own mono icon, as on the to-do cards (via-* in todos-chat.css)
 const OPEN_VIA={gmail:'gmail',slack:'slack',whatsapp:'whatsapp',telegram:'telegram',linkedin:'linkedin',x:'x',intercom:'intercom',github:'github',docs:'gdocs',calendar:'gcal'};

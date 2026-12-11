@@ -547,10 +547,13 @@ class ViewsStore(ConversationStore):
         intercom_ids = intercom_admin_ids(self.accounts)
         rows.sort(key=lambda r: ids.index(r['id']))
         result = []
+        team_rows = []
         for r in rows:
             m = json.loads(r['metadata'])
             url = m.get('source_url')
             mine = owner_wrote(r['kind'], m, self.owner_user_ids, own, intercom_ids, primary=primary)
+            if r['kind'] == 'salesflare.email':
+                team_rows.append({**r, 'metadata': m, 'mine': mine})
             if r['kind'] == 'android.notification':
                 m['app_name'] = android_app_shown(m.get('package_name'), m.get('app_name'))  # its app by name, never the package
             # A chat message is said by a person, never by its channel or chat (an unnamed Slack sender stays blank)
@@ -606,6 +609,10 @@ class ViewsStore(ConversationStore):
                 names = address_names(db, bare)
                 message_view.mail_people(db, mail, own)
                 message_view.intercom_people(db, result, rows, own, intercom_ids)
+                crm_people = message_view.salesflare_people(db, team_rows, self.accounts, own)
+                for o in mail:
+                    if (person := crm_people.get(o['event_id'])) and person['name']:
+                        o['conversation_person'] = person
         if bare:
             for o in mail:
                 for key in ('from', 'to', 'cc', 'bcc', 'reply_to'):
