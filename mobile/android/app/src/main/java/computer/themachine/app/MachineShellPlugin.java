@@ -101,6 +101,7 @@ public class MachineShellPlugin extends Plugin {
     private boolean pendingCard;
     private String pendingPlace; // a link's #card= or #chat= (AppLink), for when the saved Machine's page is in
     private String injectSource;
+    private boolean signingOut;
 
     @Override
     public void load() {
@@ -119,6 +120,10 @@ public class MachineShellPlugin extends Plugin {
             new WebViewListener() {
                 @Override
                 public void onPageLoaded(WebView webView) {
+                    if (signingOut && machine() == null && onStartPage()) {
+                        webView.clearHistory();
+                        signingOut = false;
+                    }
                     onMachinePage(webView.getUrl());
                 }
             }
@@ -304,6 +309,7 @@ public class MachineShellPlugin extends Plugin {
             case "signedOut": // Sign out in the app (www/inject.js): this phone's pairing, its slug and the owner's yes go
                 PhoneUpload.unlink(getContext());
                 WearSync.onSignedOut(getContext());
+                signingOut = true;
                 answer(reply, id, "ok", null);
                 break;
             case "notesToken": // the token the signed-in dashboard got for this phone (phone_notifications_register)
@@ -896,6 +902,18 @@ public class MachineShellPlugin extends Plugin {
         String scheme = url.getScheme();
         String host = url.getHost() == null ? "" : url.getHost().toLowerCase();
         if ("https".equals(scheme) && host.equals(bridge.getHost())) return false; // the app's own pages
+        if (signingOut && "https".equals(scheme) && portOf(url) == 443) {
+            String path = url.getPath();
+            // The dashboard's POST ends its session. Let the account's one-time link end its WebView session too.
+            if (host.equals(HOSTED) && "/signout".equals(path)) return false;
+            // The account sends this browser home (or the dashboard sends an already signed-out browser to setup).
+            if ((host.equals("themachine.computer") && (path == null || path.isEmpty() || "/".equals(path)))
+                || (host.equals(HOSTED) && "/setup".equals(path))) {
+                prefs().edit().remove("machine").apply();
+                bridge.executeOnMainThread(() -> bridge.getWebView().loadUrl(bridge.getLocalUrl() + "/index.html"));
+                return true;
+            }
+        }
         String saved = machine();
         if ("https".equals(scheme) && saved != null) {
             Uri m = Uri.parse(saved);

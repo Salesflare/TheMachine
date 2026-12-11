@@ -1,5 +1,6 @@
 package computer.themachine.app
 
+import android.content.res.Configuration
 import android.graphics.Rect
 import android.os.SystemClock
 import android.system.Os
@@ -8,12 +9,13 @@ import android.view.ViewGroup
 import android.widget.Button
 import android.widget.TextView
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.filters.SdkSuppress
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -32,7 +34,6 @@ class RecordActivityTest {
         check(MachinePushService.machine(context) == null) { "Run on a fresh, signed-out test device" }
     }
 
-    @SdkSuppress(minSdkVersion = 35)
     @Test
     fun toolbarAndTimerStayInsideSystemBars() {
         instrumentation.runOnMainSync {
@@ -56,9 +57,15 @@ class RecordActivityTest {
                         assertTrue("$bounds should fit inside $safe", safe.contains(bounds))
                     }
                     val toolbarBounds = Rect().also { toolbar.getGlobalVisibleRect(it) }
+                    val contentBounds = Rect().also { content.getGlobalVisibleRect(it) }
                     val timerBounds = Rect().also { timer.getGlobalVisibleRect(it) }
+                    assertEquals("Toolbar should start just below the top inset", safe.top, toolbarBounds.top)
+                    assertEquals("Content should start directly under the toolbar", toolbarBounds.bottom, contentBounds.top)
                     assertTrue("The entire timer should be visible", timerBounds.height() == timer.height)
                     assertTrue("Timer should start below the toolbar", timerBounds.top >= toolbarBounds.bottom)
+                    val isDark = activity.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK ==
+                        Configuration.UI_MODE_NIGHT_YES
+                    assertEquals(!isDark, WindowCompat.getInsetsController(activity.window, decor).isAppearanceLightStatusBars)
                 }
             }
         } finally {

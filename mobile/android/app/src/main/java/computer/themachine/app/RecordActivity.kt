@@ -82,6 +82,7 @@ class RecordActivity : AppCompatActivity() {
         waiting = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val offers = SwitchCompat(this).apply {
             setText(R.string.record_offer_switch)
+            setPaddingRelative(dp(BUTTON_INSET), paddingTop, paddingEnd, paddingBottom)
             isChecked = RecordOffer.enabled(this@RecordActivity)
             setOnCheckedChangeListener { _: CompoundButton, on: Boolean -> RecordOffer.setEnabled(this@RecordActivity, on) }
         }
@@ -97,6 +98,14 @@ class RecordActivity : AppCompatActivity() {
             elevation = dp(4).toFloat()
         }
         // Keep the toolbar above the scrolling content even when the window draws edge to edge.
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        ViewCompat.setOnApplyWindowInsetsListener(window.decorView) { view, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+            view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+            WindowInsetsCompat.CONSUMED
+        }
+        val dark = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+        WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = !dark
         setContentView(LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             addView(toolbar, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
@@ -105,16 +114,6 @@ class RecordActivity : AppCompatActivity() {
         })
         setSupportActionBar(toolbar)
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
-            // Like the phone shell's Capacitor SystemBars, inset the decor so the toolbar and content move together.
-            ViewCompat.setOnApplyWindowInsetsListener(window.decorView) { view, insets ->
-                val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
-                view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
-                WindowInsetsCompat.CONSUMED
-            }
-            val dark = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
-            WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = !dark
-        }
         offered(intent)
     }
 
@@ -220,9 +219,13 @@ class RecordActivity : AppCompatActivity() {
         waiting.removeAllViews()
         for ((sid, startedAt) in now) {
             val at = PhoneRecording.parseIso(startedAt)?.let { DateFormat.getTimeFormat(this).format(Date(it)) }.orEmpty()
-            waiting.addView(text(16f).apply { text = if (at.isEmpty()) getString(R.string.record_pending_one) else getString(R.string.record_pending_at, at) })
+            waiting.addView(text(16f).apply {
+                text = if (at.isEmpty()) getString(R.string.record_pending_one) else getString(R.string.record_pending_at, at)
+                setPaddingRelative(dp(BUTTON_INSET), 0, 0, 0)
+            })
             val error = text(14f).apply {
                 setText(R.string.record_discard_failed)
+                setPaddingRelative(dp(BUTTON_INSET), 0, 0, 0)
                 visibility = View.GONE
                 accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
             }
@@ -265,5 +268,6 @@ class RecordActivity : AppCompatActivity() {
 
     companion object {
         private const val ASK_MIC = 7405
+        private const val BUTTON_INSET = 3 // Align the visible text with the inset button backgrounds.
     }
 }
