@@ -58,7 +58,9 @@ Each one opens its own page, and Back returns to Conversation info where you lef
 
 A group, channel or email to several people shows its own name at the top (a Slack channel as #name). WhatsApp and Telegram groups show their own photo when available. Conversation info lists people seen writing, newest first, then the other members the service lists, by name. Each message shows its sender's photo or initials.
 
-In the Inbox, click or tap a row, or press Enter on it, to open it the same way. On a wide screen the list stays on the left and the conversation opens beside it, and Up and Down move between conversations. A conversation you can't answer from here opens there too, to read, with a line at the bottom saying why: for example your own post in a Slack channel, since replies from here go to one person.
+In the Inbox, click or tap a row, or press Enter on it, to open it the same way. On a wide screen the list stays on the left and the conversation opens beside it. Up and Down move between conversations. If you can't reply, a line at the bottom says why.
+
+In a [Slack channel or group DM](slack.md#what-it-can-send), type in the box to post to the conversation, or choose **Reply in thread** on a message. Close the thread reply with **×** to return to the channel. Your message appears at the bottom after you press **Send**.
 
 If the only name comes from the part of an email address before the @, the Inbox, the conversation header and **Conversation info** show the whole address. A display name from the source or a known name in the Graph still shows as a name.
 

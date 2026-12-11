@@ -850,7 +850,8 @@ def dump_channels(folder, now='2026-12-08T15:00:00+00:00', alias_mail=False, own
     """A conversation on every channel The Machine sends on, as the dashboard reads it for Reply and Follow up: the
     Inbox page (api/inbox), each row's message opened (api/originals?event=) and its reply window (message_reply), all
     from the real handlers. test_reply_channels_dashboard.mjs reads it. All names and messages are made up.
-    own_channel: also a Slack channel the owner wrote last in, a row nothing here can answer (no reply window).
+    own_channel: also a Slack channel the owner wrote last in, kept without a usable channel id (as older rows can
+    be), a row nothing here can answer (no reply window); test_slack_channel_reply.py has the channel composer.
     sent=(account, words): that reply sent first from the reply window, as the outbox sends it (a stand-in transport,
     nothing goes out), a minute after `now` (test_reply_sent_dashboard.mjs)."""
     import datetime as dt
@@ -895,7 +896,7 @@ def dump_channels(folder, now='2026-12-08T15:00:00+00:00', alias_mail=False, own
                                        user_id=who or 'U0OWNER001', message_ts=f'{100 + i}.0')
                                  for i, (who, text) in enumerate(CHANNEL_SAID)])
     if own_channel:
-        store.commit_page('sl', {}, [event('sl', f'own{i}', 'slack.message', at(240 - i), OWN_CHANNEL, text, channel_id='C0ROADMAP',
+        store.commit_page('sl', {}, [event('sl', f'own{i}', 'slack.message', at(240 - i), OWN_CHANNEL, text, channel_id='C1',
                                            channel_name=OWN_CHANNEL, user_id=who or 'U0OWNER001', message_ts=f'{200 + i}.0')
                                      for i, (who, text) in enumerate(OWN_CHANNEL_SAID)])
     with store.connect() as db:

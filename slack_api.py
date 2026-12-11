@@ -3,7 +3,7 @@
 The control plane holds the app's client secret; the sign-in itself (a refresh token, Slack's token rotation) lives on
 this Machine only, sealed in mail_grants.py under "slack:<team id>:<user id>". For each access token (12 hours) the
 Machine sends it to the broker, which asks Slack and passes back the access token and, when Slack rolled it, the new
-refresh token, keeping neither. Reads and the owner-approved direct messages then go straight to Slack's Web API.
+refresh token, keeping neither. Reads and owner-approved messages then go straight to Slack's Web API.
 
     {"id": "work-slack", "service": "slack", "transport": "broker", "team_id": "T...", "user_id": "U...", ...}
     "slack_broker": {"url": "https://app.example.com/api/slack/token"},
@@ -16,8 +16,8 @@ account over, history and all. Until the Slack app is in the Slack Marketplace, 
 the reader paces itself (sources/slack.py SLACK_LIMITS, the one place to change once it is approved).
 
 The user token's scopes (the control plane's cloud/slack_app.py USER_SCOPES) are what the reader and the Slack
-transport use, nothing more: read the conversations the owner is in, the people in them, and send one direct message
-the owner approved."""
+transport use, nothing more: read the conversations the owner is in, the people in them, and send messages the owner
+approved."""
 from __future__ import annotations
 
 import http.client
@@ -54,7 +54,7 @@ def _credential(config, name):
     return path.read_text().strip()
 
 
-def broker_token(config, account, fresh=False):
+def broker_token(config, account, fresh=False, scope=None):
     """A short-lived access token for a Slack account signed in with Slack: (token, seconds left). Sends the sign-in
     kept here to the broker and keeps the one Slack rolled."""
     import mail_grants
@@ -64,6 +64,8 @@ def broker_token(config, account, fresh=False):
     with _lock:
         hit = _tokens.get(name)
         if hit and not fresh and hit[1] > time.monotonic():
+            if scope and scope not in hit[2]:
+                raise TokenError('slack_missing_scope')
             return hit[0], int(hit[1] - time.monotonic())
         url = (config.get('slack_broker') or {}).get('url')
         if not url or not str(url).startswith('https://'):
@@ -107,7 +109,10 @@ def broker_token(config, account, fresh=False):
         if isinstance(rotated, str) and rotated and rotated != kept:
             mail_grants.rotate(config, 'slack', name, kept, rotated)  # the one sent may be spent now: keep the new one
         left = max(0, int(answer.get('expires_in') or 0) - 300)
-        _tokens[name] = (access, time.monotonic() + left)
+        scopes = frozenset(answer.get('scopes') or ())
+        _tokens[name] = (access, time.monotonic() + left, scopes)
+        if scope and scope not in scopes:
+            raise TokenError('slack_missing_scope')
         return access, left
 
 

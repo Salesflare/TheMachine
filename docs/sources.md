@@ -152,6 +152,8 @@ Conversations you already belong to; it never joins channels or opens DMs. Per-c
 
 **Channel members.** Once a day per channel or group DM with a message in the last week, inside the sync, one `conversations.members` call (the `channels:read`, `groups:read` and `mpim:read` scopes the sign-in already has; no new scope). Conversation info then lists the channel's members, not only those seen writing. A channel bigger than one page keeps no list. A refused call (a missing scope, a channel left) keeps today's list quietly and asks again the next day. Slack channels have no picture. Direct messages are never asked (`chat_groups.py`).
 
+**Posting from the Inbox.** An owner-approved post uses the user token's existing `chat:write` scope. The destination and any thread come from collected messages on the same account. Opening the composer and sending both check membership and posting permissions. An unconfirmed send is checked in Slack without a second post; a confirmed receipt matches the collected copy by conversation and Slack timestamp.
+
 **Several Machines on one workspace** (a team's hosted Machines, or a laptop and a server) share that one read a minute, so each reads in its own minute of a round, on the clock. The round starts at `slack_read_seconds`. When Slack refuses a read for the rate limit, the Machine takes another minute and the round grows by one (up to 10 minutes), so Machines that picked the same minute drift apart and a team of five gets a minute each. After 30 reads without a refusal it shrinks by a minute again.
 
 ### Salesflare CRM

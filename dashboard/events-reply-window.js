@@ -11,9 +11,9 @@
 // All of it is here first: it shows as it stays (events-reply-chat.js). Only the latest open shows (tapped again while
 // the Machine was slow, each would open over the last); fail: where why goes instead (the Inbox's right, inbox-wait.js).
 // A window closed just before waits for its close event first (closing, todos-send.js), so what that opening tidies
-// away on it never takes this one's.
+// away on it never takes this one's. inbox: opened from the Inbox, where a Slack channel can be written to.
 let replyAt=0;
-async function openReply(id,fail){const n=++replyAt;let r;try{[r]=await Promise.all([sharePost('message_reply',{event:id}),lazyPart('replychat').then(()=>replyReady(id))])}
+async function openReply(id,fail,inbox=fail){const n=++replyAt;let r;try{[r]=await Promise.all([sharePost('message_reply',{event:id,inbox:!!inbox}),lazyPart('replychat').then(()=>replyReady(id))]);if(r.slack_channel)await lazyPart('replyslack')}
  catch(e){errCaught(e);if(n==replyAt)fail?fail(e.message):lazyRun('replyctx',()=>replyFail(e.message));return}
  const mail=r.kind==='email',d=$('#send-dialog'),c=$('#send-confirm');if(n!=replyAt)return;if(d.open)d.close();await d.closing;if(n!=replyAt)return;
  sendBatch=sendTask=sendRevision=null;sendDraft={kind:r.kind,compose:true,go:replySend,event:id,from:r.from,subject:r.subject||'',body:'',people:r.people,who:r.to,pic:r.pic,node:r.node,nodes:r.nodes,group:r.group,senders:r.senders,signatures:r.signatures};
@@ -24,7 +24,7 @@ async function openReply(id,fail){const n=++replyAt;let r;try{[r]=await Promise.
  sendHeader=()=>sendRows(mail?[['From',r.from],['To',r.to||t('Unknown sender')]]:[]);  // a chat's is in its title
  // Draft it for me, only while this window is open; then the conversation over the box, the box focused only where
  // there's a keyboard: a phone's opens when they tap it, as a chat app's
- replyAsk(d,id,mail);
+ r.slack_channel?sendDraft.slack=r:replyAsk(d,id,mail);
  d.showModal();editSend(matchMedia('(pointer:fine)').matches);lazyRun('replyctx',()=>replyContext(id));lazyPart('replysent').catch(()=>{})}  // here by Send (which asks again)
 // Send: what the window shows, kept as the reply's draft, then that exact revision confirmed
 async function replySend(b,later){const d=sendDraft,mail=d.kind==='email',subject=mail?$('#send-subject').value.trim():'',body=mail?mailOut(d.body):$('#send-body').value.trim();

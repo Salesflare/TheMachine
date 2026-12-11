@@ -45,7 +45,7 @@ document.addEventListener('change',e=>{if(e.target.matches('#conversations .ib-c
 // (events-reply-window.js), a chat as its chat, an email as its thread with Reply under it, nothing out until Send;
 // any other in the message viewer, a line where the box would be saying why (the row's why, machine/reply_target.py
 // answer), gone as it closes
-function ibOpenRow(row,id=+row.dataset.ibEvent,reply='ibReply' in row.dataset){if(reply)return lazyRun('replywin',()=>openReply(id));
+function ibOpenRow(row,id=+row.dataset.ibEvent,reply='ibReply' in row.dataset){if(reply)return lazyRun('replywin',()=>openReply(id,0,1));
  const d=$('#email-dialog'),w=row.dataset.ibWhy;$('.ib-why')?.remove();openEvent(''+id,row.querySelector('.ib-what').textContent);
  if(w){d.append(make('p',{class:'ib-why'},w));d.addEventListener('close',()=>$('.ib-why')?.remove(),{once:true})}}
 document.addEventListener('click',e=>{const row=e.target.closest('#conversations [data-ib-event]');if(row)ibOpenRow(row)});

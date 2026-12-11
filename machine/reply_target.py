@@ -6,6 +6,7 @@ import re
 
 import mail_senders
 import next_actions
+from shared_connectors import received
 from graph import SOMEONE_ON_SLACK
 from machine.kinds import KINDS
 
@@ -16,6 +17,18 @@ WHY = {'send': 'This account can’t send from here', 'channel': 'Replies from h
        'nobody': 'No one here to reply to'}
 PLACES = ('chat_id', 'conversation_id', 'comment_id')  # the metadata key a chat, conversation or doc comment is kept by
 SLACK_USER = re.compile(r'[UW][A-Z0-9]{6,20}')
+SLACK_CHANNEL = re.compile(r'[CG][A-Z0-9]{6,20}')
+SLACK_TS = re.compile(r'\d+\.\d+')
+
+
+def slack_channel(kind, account_id, m, accounts):
+    """An Inbox channel or group DM, pinned to the stored conversation, never to a client-supplied Slack ID."""
+    if kind != 'slack.message' or not SLACK_CHANNEL.fullmatch(str(m.get('channel_id') or '')):
+        return None
+    account = next((a for a in accounts if a.get('id') == account_id and a.get('service') == 'slack'), None)
+    if not account or received(account):
+        return None
+    return {'kind': 'slack', 'account_id': account_id, 'channel_id': m['channel_id']}
 
 
 def reply_subject(title):
@@ -98,6 +111,8 @@ def answer(kind, account_id, m, title, mine, accounts, own=()):
                                                                     'all': bool(cc) and any(a not in own for _, a in mail_senders.addresses(m.get('cc')))},
                 'from': box['email']}, ''
     if send == 'slack':
+        if received(account):
+            return None, 'send'
         # a reply to who wrote it; a follow-up on the owner's own in a DM to its other person, named as the DM is
         # (both as slack_named shows the message); the owner's own in a channel names no one
         dm = str(m.get('channel_name') or '')
