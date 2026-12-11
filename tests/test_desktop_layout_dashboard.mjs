@@ -32,7 +32,7 @@ const now=new Date().toISOString();
 const card=(n,status,scope,extra={})=>({id:(n+'').padStart(2,'0').repeat(8),title:'Card number '+n+' with a long title that does not fit the sidebar',body:'Some text for card '+n+'.',status,scope,created_at:now,event_ids:[n+1],...extra});
 const cards=[...Array.from({length:12},(_,n)=>card(n,n%3?'pending':'prepared',n%2?'work':'personal')),...Array.from({length:12},(_,n)=>card(20+n,'completed','work'))];
 let emptyOn=false;const promises=Array.from({length:3},(_,i)=>({id:i+1,direction:'mine',who:'Sam Lee',what:'send the notes '+i,due:null,state:'open',made_at:now,check_at:now}));
-const state=()=>({graph_counts:{person:214,org:38,project:9},agents_settings:{claude_session:'session_01Example',device:'Desk',codex_env:'env_1',codex_branch:'',connector:'https://machine.example/mcp',saveable:true,on_network:true},suggestions:emptyOn?cards.filter(c=>c.status==='completed'):cards,promises:emptyOn?promises:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],review_live:{runs:[]},connectors:[],fleet:fleetOn?{on:true,waiting:0}:{on:false,fleets:[]}});let fleetOn=false;
+const state=()=>({inbox:true,graph_counts:{person:214,org:38,project:9},agents_settings:{claude_session:'session_01Example',device:'Desk',codex_env:'env_1',codex_branch:'',connector:'https://machine.example/mcp',saveable:true,on_network:true},suggestions:emptyOn?cards.filter(c=>c.status==='completed'):cards,promises:emptyOn?promises:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],review_live:{runs:[]},connectors:[],fleet:fleetOn?{on:true,waiting:0}:{on:false,fleets:[]}});let fleetOn=false;
 const history={session:true,status:'ok',active:false,cursor:'k1',items:Array.from({length:30},(_,n)=>({kind:'reply',text:'Reply '+n,at:Date.now()-100000+n*1000}))};
 const server=createServer(async(req,res)=>{let body='';for await(const c of req)body+=c;const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
@@ -108,7 +108,7 @@ try{
  // Storage refused for the sidebar's keys: the page still works and the sidebar still folds (just not remembered)
  // In a Fleet the Fleet tab is a sidebar row like the others, and its page scrolls
  fleetOn=true;{const {context,page}=await open(1440,900);await page.locator('nav [data-tab="fleet"]').waitFor();
-  assert.deepEqual(await page.evaluate(()=>[...document.querySelectorAll('.app-side nav [data-tab]')].filter(b=>!b.hidden&&b.offsetHeight).map(b=>b.dataset.tab)),['inbox','calendar','routines','people','fleet','feedback','health']);  // Messages: from search, not a row
+  assert.deepEqual(await page.evaluate(()=>[...document.querySelectorAll('.app-side nav [data-tab]')].filter(b=>!b.hidden&&b.offsetHeight).map(b=>b.dataset.tab)),['inbox','conversations','calendar','routines','people','fleet','feedback','health']);  // Messages: from search, not a row
   await tab(page,'fleet');await scrolls(page,'fleet tab at 1440');assert.equal(await page.locator('#page-head').innerText(),'Fleet');await context.close()}
  fleetOn=false;
  // Wide: the column sits in the middle of the space next to the sidebar, with cards and all clear; the sidebar keeps its padding
@@ -123,7 +123,7 @@ try{
  {const {context,page}=await open(1440,900);await page.keyboard.press('Control+b');await page.waitForFunction(()=>document.documentElement.dataset.side==='collapsed');
   assert.equal(await page.locator('#side-toggle').getAttribute('aria-label'),'Expand sidebar');
   const names=await page.evaluate(()=>[...document.querySelectorAll('.app-side nav [data-tab]')].filter(b=>b.offsetParent).map(b=>b.getAttribute('aria-label')));
-  assert.equal(names[0],'To-dos · 12 for you');assert.deepEqual(names.slice(1),['Calendar','Routines','Graph','Learning','Connections']);
+  assert.equal(names[0],'To-dos · 12 for you');assert.deepEqual(names.slice(1),['Inbox','Calendar','Routines','Graph','Learning','Connections']);
   for(const q of ['#open-settings','#side-toggle','#live'])assert.ok(await page.locator(q).getAttribute('aria-label'),q+' has a name');
   // The delay is timed in the page, from the pointer arriving to the tip showing: a busy computer can only make it longer
   await page.evaluate(()=>{window.tipTimes={};document.querySelector('#app-side').addEventListener('pointerover',()=>{tipTimes.over??=performance.now()},true);

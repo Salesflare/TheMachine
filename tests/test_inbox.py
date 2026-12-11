@@ -1,7 +1,7 @@
-"""The Inbox (machine/app/inbox.py, behind the `inbox` flag): every mail and chat thread, newest first, with what came of
+"""The Inbox (machine/app/inbox.py): every mail and chat thread, newest first, with what came of
 it (its to-do, Answered, Waiting on them for N days, No action and the check's reason), paged by the newest message's
-time, with Waiting on me / Waiting on them, a channel and Work or Personal. Off by default: no tab, and api/inbox
-answers nothing. Mail no person wrote, spam and a teammate's shared messages never show. A fake review drives the real
+time, with Waiting on me / Waiting on them, a channel and Work or Personal. Config can hide the tab and disable
+api/inbox. Mail no person wrote, spam and a teammate's shared messages never show. A fake review drives the real
 begin_analysis, suggest and finish_analysis; no model and nothing is sent. Every name and address is made up."""
 import datetime as dt
 import importlib.util
@@ -460,16 +460,18 @@ class Inbox(unittest.TestCase):
         self.assertNotIn('follow_up', (got[own]['reply'], got[theirs]['reply']))  # a note answers no one: never a Follow up
         self.assertEqual(review.intercom_admin_names([{'service': 'intercom', 'reply_admin_name': ' Owner  Person '}], ['Owner Person', None]), {'owner person'})
 
-    def test_off_by_default_and_the_owners_only(self):
-        self.assertFalse(inbox.on({}))
-        self.assertFalse(inbox.on({'inbox': 'yes'}))  # only true turns it on
-        self.assertTrue(inbox.on({'inbox': True}))
+    def test_on_by_default_with_an_explicit_off_switch(self):
+        for config in ({}, {'inbox': True}, {'inbox': None}, {'inbox': 0}):
+            self.assertTrue(inbox.on(config), config)
+        self.assertFalse(inbox.on({'inbox': False}))
         app = type('App', (inbox.InboxApp,), {'config': {'accounts': ACCOUNTS}, 'store': self.store, 'owner_emails': lambda self: [OWNER]})()
+        event, = self.add(mail('Reader <reader@example.org>', 'Hi', 'hi'))
+        row, = app.inbox_page({})['items']
+        self.assertEqual((row['id'], row['what']), (event, 'Hi'))
+        self.assertEqual(app.inbox_page({'event': str(event)}), {'row': row})
+        app.config['inbox'] = False
         self.assertIsNone(app.inbox_page({}))
-        self.assertIsNone(app.inbox_page({'event': '1'}))
-        app.config['inbox'] = True
-        self.add(mail('Mila Under <mila@north.example>', 'Hi', 'hi'))
-        self.assertEqual([r['what'] for r in app.inbox_page({})['items']], ['Hi'])
+        self.assertIsNone(app.inbox_page({'event': str(event)}))
         source = Path(__file__).parent.parent.joinpath('machine/web/handler.py').read_text()
         self.assertIn("'/api/inbox': 'get_api_inbox'", source)  # a dashboard GET route: the owner's sign-in only
 

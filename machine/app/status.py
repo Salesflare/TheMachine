@@ -474,7 +474,7 @@ class StatusApp:
         except Exception as error:  # noqa: BLE001 - the dashboard shows without it
             LOG.error('reset nudge error=%s', type(error).__name__); result['reset_nudge'] = None
         result['check']= self.check_view()
-        result['inbox'] = inbox.on(self.config)  # the Inbox tab, behind its flag (machine/app/inbox.py)
+        result['inbox'] = inbox.on(self.config)  # the Inbox tab, on by default
         result['mail_check'] = self.mail_check_view()  # "Checked 13 messages at 16:11 · no new to-dos" on To-dos
         result['skills'] = self.skills.view() if getattr(self, 'skills', None) else None
         result['review_live'] = self.review_live()
