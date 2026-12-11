@@ -9,9 +9,11 @@ keywords: inbox, conversations, waiting on me, waiting on them, threads, deliver
 ---
 ## What the Inbox shows
 
-Open **Inbox** in the sidebar. On a phone, open the menu first. The Inbox is on by default and only you can see it. It brings together conversations from your connected email and chat accounts, newest first. If a conversation led to a to-do, its row links to it.
+Open **Inbox** in the sidebar. On a phone, open the menu first. The Inbox is on by default and only you can see it. It brings together conversations from your connected email and chat accounts, newest first.
 
-Salesflare email is listed under the customer's name, with the subject shown as it is for Gmail. An internal conversation shows the other person's name.
+A row links to its to-do in **For you**, even if its notification is scheduled for later. A to-do in **Waiting on others** has its own label, as does an open promise. **Looks done** to-dos don't appear under the conversation, even after they close.
+
+Salesflare email is listed under the customer's name, with the subject shown as it is for Gmail. An internal conversation shows the other person's name. If the latest email led to a to-do that was marked done or not needed, its row still links to it with that label. Other sources leave closed to-dos out.
 
 - **Waiting on me** shows conversations with an open to-do or promise for you to follow through on.
 - **Waiting on them** shows conversations where an open to-do or promise is waiting on someone else.

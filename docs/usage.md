@@ -99,6 +99,8 @@ It is served on `127.0.0.1:<port>` and reached through Tailscale Serve or Caddy;
 - It shows a few lines of its text, with the rest behind **Show more** (or a tap on the text) and **Read result**, which offers **Copy draft** only when there is a draft or text file to copy. Another open to-do it names is linked by its title.
 - It shows its main action and two more. The rest, such as **Hand off** to a teammate in a Fleet, sit under **More**. **Not needed** is one compact choice.
 
+When a message shows that a to-do scheduled for its first notification is already finished, the notification is canceled and the to-do moves to **Done / dismissed** as **Looks done**, with **Undo**.
+
 **Questions for you**
 
 - When the status line is a question for you, or a run stopped to ask you something (not a sign-in), **Answer** leads, also on a to-do a teammate handed back.

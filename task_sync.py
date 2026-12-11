@@ -35,9 +35,9 @@ owner changed it there since it was last followed: then theirs comes here. A to-
 them again); one taken back by an Undo of its add closes them too, and their ties end. One closed from a task app (done or deleted there) closes the tasks in the other apps the same way,
 never again in the app it came from, so it never comes back as a second decision. A repeating task waits for the
 Undo: closing it moves it on. Only decisions made since writing there was on count. Every open to-do the owner sees
-as open gets a copy (listed: Later and waiting ones too). One whose to-do is snoozed or waits on others stays open,
-its date moved to when the to-do is back (to_push 'park', 'back'); one whose to-do looks done (listed under Done) is
-ticked off there until it doesn't, which closes nothing here. Each app's connector turns these into its commands.
+as open gets a copy (listed: Later and waiting ones too). A snoozed or waiting copy, or one held for notification,
+stays open and moves to that date (to_push 'park', 'back'). Otherwise, a to-do that looks done is ticked off there
+until it doesn't, which closes nothing here. Each app's connector turns these into its commands.
 
 on_page: what the Tasks browser extension (extension/tasks/) shows on a task app's page for its task ids: the to-do a
 task is tied to, or Hand to The Machine for an open task of the owner's own with none yet."""
@@ -496,15 +496,17 @@ def landing(until):
     return local.date().isoformat(), local.strftime('%Y-%m-%dT%H:%M:%S')
 
 
-def away_of(row, digest_at='08:30'):
-    """Why an open to-do is out of For you, as its copy shows it: {'waiting', 'until', 'key'}, or None (it looks done:
-    the copy stays as it is). Snoozed: until its snooze ends. Waiting on others: until it is time to chase them
+def away_of(row, at, digest_at='08:30'):
+    """When to date an open copy: {'waiting', 'until', 'key'}, or None.
+    Snoozed: until its snooze ends. Waiting on others: until it is time to chase them
     (outcome until), else when a waiting to-do comes back by default (wait_until), else 3 days out at the "Snoozes
-    land at" time. key: what the copy was last moved for (to_push's mark), the same while nothing changed."""
+    land at" time. Otherwise, use a future notification time. key: what the copy was last moved for (to_push's mark)."""
     from machine.cards import snooze_time, waits_on_others  # noqa: PLC0415 - machine.cards' imports reach this module
     if row['status'] == todo_states.SNOOZED:
         return {'waiting': False, 'until': row['snoozed_until'], 'key': 's:' + str(row['snoozed_until'])} if row['snoozed_until'] else None
     if not waits_on_others(dict(row)):
+        if (held := row['deliver_after']) and held > at:
+            return {'waiting': False, 'until': held, 'key': 'h:' + held}
         return None
     until = str((json.loads(row['outcome'] or '{}') or {}).get('until') or '')
     if until:
@@ -523,17 +525,17 @@ def to_push(db, service, account_id, at, since, digest_at='08:30'):
     which moved on). Nothing for what came from this app (done or deleted in it): a close from another app goes on to
     this one's tasks. The owner's own task is closed only by their own Done or Not needed (theirs, a connected AI's for
     them, or a task of it ticked off in another app), never by a to-do that closed by itself.
-    A copy The Machine made whose open to-do left For you stays open there: 'park' moves its date to when the to-do is
-    back (link['away']: away_of), with the to-do's own due date kept, and marks it waiting when it waits on others;
-    'back' puts its date and marks back once it is in For you again. Each connector adds the day it wrote to the mark
+    A snoozed, waiting or held copy stays open: 'park' moves its date (link['away']: away_of), keeping its deadline
+    and marking it waiting when it waits on others. 'back' restores its date and marks.
+    Each connector adds the day it wrote to the mark
     ('<mark>|<date>|<added>': wrote), so reading that date back is never taken as the owner's move (Store.follow_tasks). A copy closed
     for this before ('away:', by an older version) opens again with it (link['reopen']), once. A copy whose open to-do
     looks done (listed under Done here) is ticked off there ('close', marked LOOKS_DONE, so reading it back closes
     nothing here), and opens again the same way once it doesn't. The owner's own tasks never move for this."""
     from machine.cards import looks_done  # noqa: PLC0415 - machine.cards' imports reach this module
     out = []
-    for r in db.execute(f'SELECT l.*,s.status,s.id IN {for_you()} AS for_you,s.closed_decision_id,s.undo_until,e.metadata AS task_meta,d.actor,'
-                        's.due,s.due_at,s.snoozed_until,s.outcome,s.handled_hint,e.body AS task_body,'
+    for r in db.execute('SELECT l.*,s.status,s.closed_decision_id,s.undo_until,e.metadata AS task_meta,d.actor,'
+                        's.due,s.due_at,s.snoozed_until,s.outcome,s.handled_hint,s.deliver_after,e.body AS task_body,'
                         'd.source AS decided_by,d.created_at AS decided_at,'
                         '(SELECT max(created_at) FROM decisions WHERE suggestion_id=s.id) AS last_at FROM task_links l '
                         'JOIN suggestions s ON s.id=l.suggestion_id LEFT JOIN decisions d ON d.id=s.closed_decision_id JOIN events e ON e.account_id=l.account_id '
@@ -551,11 +553,11 @@ def to_push(db, service, account_id, at, since, digest_at='08:30'):
             if meta.get('recurring') and (r['undo_until'] or '') > at:
                 continue  # its Undo first: a repeating task moved on can't be taken back
             out.append((dict(r), 'close', mark))
-        elif r['origin'] == 'machine' and not r['for_you'] and (away := away_of(r, digest_at)):
-            if pushed != 'park:' + away['key']:  # out of For you: its date moves to when it is back
+        elif r['origin'] == 'machine' and (away := away_of(r, at, digest_at)):
+            if pushed != 'park:' + away['key']:
                 reopen = bool(meta.get('done')) and pushed.startswith(('away:', 'close:'))
                 out.append(({**dict(r), 'away': away, 'reopen': reopen}, 'park', 'park:' + away['key']))
-        elif r['origin'] == 'machine' and not r['for_you'] and looks_done(dict(r)):
+        elif r['origin'] == 'machine' and looks_done(dict(r)):
             if not pushed.startswith(LOOKS_DONE) and not meta.get('done'):  # listed under Done here: ticked off there too
                 out.append((dict(r), 'close', f'{LOOKS_DONE}:{at}'))
         elif r['origin'] == 'machine' and pushed.startswith(('away:', 'park:')):
@@ -662,22 +664,23 @@ def layout(db, service, account_id, places, digest_at='08:30'):
     none: it stays where it is. places: {project or list id: side} of The Machine's own there. Ids and metadata only."""
     import notify  # noqa: PLC0415 - notify's imports reach this module
     out = {}
-    rows = db.execute(f'SELECT l.external_id,s.id,s.status,s.due,s.due_at,s.created_at,s.snoozed_until,s.outcome,s.handled_hint,'
+    rows = db.execute(f'SELECT l.external_id,s.id,s.status,s.due,s.due_at,s.created_at,s.snoozed_until,s.outcome,s.handled_hint,s.deliver_after,'
                       f's.id IN {for_you()} AS for_you,e.metadata AS task_meta FROM task_links l JOIN suggestions s ON s.id=l.suggestion_id '
                       'JOIN events e ON e.account_id=l.account_id AND e.source_id=?||l.external_id AND e.kind=? AND e.deleted=0 '
                       "WHERE l.service=? AND l.account_id=? AND l.origin='machine' AND l.unlinked_at IS NULL AND l.external_id NOT LIKE ? "
                       f'AND s.status IN {todo_states.sql(todo_states.OPEN)}', (SOURCE, kind_of(service), service, str(account_id), NEW + '%'))
+    stamp = now()
     for r in rows:
         meta = json.loads(r['task_meta'] or '{}')
         place = str(meta.get('project_id') or '')
         if meta.get('done') or place not in places:
             continue
-        away = None if r['for_you'] else away_of(r, digest_at)
+        away = away_of(r, stamp, digest_at)
         if not r['for_you'] and not away:
             continue
-        group = 'needs' if r['for_you'] else 'waiting' if away['waiting'] else 'later'
+        group = ('waiting' if away['waiting'] else 'later') if away else 'needs'
         out.setdefault(place, {}).setdefault(group, []).append({**dict(r), 'meta': meta, 'until': away and away['until']})
-    current = dt.datetime.fromisoformat(now()).astimezone(local_tz())
+    current = dt.datetime.fromisoformat(stamp).astimezone(local_tz())
     for groups in out.values():
         for group, items in groups.items():
             groups[group] = [{'external_id': r['external_id'], 'meta': r['meta']} for r in (

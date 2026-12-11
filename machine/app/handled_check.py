@@ -523,13 +523,14 @@ class HandledCheckApp:
             return self.held_end(row, 'refused')
         return 'held' if saved.get('status') == 'held' else self.held_end(row, 'saved')
 
-    # a to-do already shown: a newer message may show it done
+    # an open to-do, even before its notification: a newer message may show it done
 
     def handled_step(self):
         """About every five minutes: open to-dos with a message or handoff waiting for the owner whose people wrote
         since (handled_since, plain lookups) get one short background turn for all of them; the ones it shows done
         close by themselves (Store.close_handled). Messages are judged once; only those newer than the owner's own
-        last word on the to-do count. A to-do with no message to send (an answer or decision the owner owes) is read
+        last word on the to-do count. The notification schedule does not delay this check. A to-do with no message to
+        send (an answer or decision the owner owes) is read
         the same way when its own conversation went on, or the owner wrote to its people since (2026-11-12: owners
         answered in Slack or Gmail and the to-do stayed on their list). Ones that look done or wait on someone else
         are left to close_looks_done and the review. After a reply that couldn't be read there is no turn for a while, and

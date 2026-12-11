@@ -14,6 +14,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import test_ux as ux
+from pinned import pinned
 from seams import patch_everywhere  # noqa: E402
 from machine.sources import slack as slack_source  # noqa: E402
 from machine import model_reply  # noqa: E402
@@ -729,6 +730,83 @@ class HandledElsewhere(unittest.TestCase):
         app.handled_check_model = lambda config, text: (calls.append(text), '[]')[1]
         app.handled_step()
         self.assertEqual(calls, [])
+
+
+class HeldCrossChannel(unittest.TestCase):
+    def test_sent_mail_can_close_a_chat_to_do_before_the_first_notification(self):
+        with tempfile.TemporaryDirectory() as tmp, pinned('2026-11-13T11:00:00+00:00') as clock:
+            chat = {'id': 'chat', 'service': 'linkedin', 'boundary': 'work:Example'}
+            mail = {'id': 'mail', 'service': 'gmail', 'boundary': 'work:Example', 'email': 'owner@example.test'}
+            app = object.__new__(machine_main.App)
+            store = app.store = machine_main.Store(Path(tmp) / 'events.sqlite', protect=True)
+            app.config = {'accounts': [chat, mail]}
+            store.accounts = app.config['accounts']
+
+            def add(account, kind, key, body, **meta):
+                store.commit_page(account, {}, [{'account_id': account, 'kind': kind, 'source_id': key,
+                                                 'occurred_at': timeutil.now(), 'body': body, 'title': 'Workshop',
+                                                 'metadata': meta, 'deleted': False}])
+                with store.connect() as db:
+                    return db.execute('SELECT id FROM events WHERE source_id=?', (key,)).fetchone()[0]
+
+            person = {'conversation_id': 'workshop', 'chat_name': 'Workshop guest'}
+            address = 'guest@example.test'
+            def send(key, words, to=address):
+                return add('mail', 'gmail.message', key, words, **{'labels': ['SENT'], 'from': mail['email'],
+                                                                   'to': to, 'thread_id': key})
+
+            old = send('old', 'Those were the directions for last year.')
+            clock.move(minutes=1)
+            first = add('chat', 'linkedin.message', 'chat-1', 'I cannot find the details for this year.', **person)
+            second = add('chat', 'linkedin.message', 'chat-2', 'Could you email the directions again?', **person)
+            alert = add('phone', 'android.notification', 'alert', 'New chat message')
+            clock.move(minutes=1)
+            held = '2026-11-16T08:05:00+00:00'
+            evidence = [first, second, alert]
+            sid = store.suggest('workshop:directions', 'Email the workshop directions', 'The guest needs another copy.',
+                                evidence, when=held)['id']
+            clock.move(minutes=6)
+            unrelated = send('unrelated', 'Take the side entrance by the red gate.', 'someone-else@example.test')
+            promise = send('promise', 'I will send them when I get back.')
+            with store.connect() as db:
+                graph.build(db, app.config, timeutil.now())
+                self.assertEqual(app.handled_since(db, evidence, app.handled_people(db, evidence)), [])
+                graph.merge(db, 'li:workshop', 'email:' + address, True, timeutil.now(), source='owner')
+            seen = []
+            app.handled_check_model = lambda config, prompt: (seen.append(prompt), json.dumps([{'todo': sid, 'state': 'open'}]))[1]
+            self.assertEqual(app.handled_step(), 0)
+            self.assertEqual(len(seen), 1)
+            self.assertIn('I will send them when I get back.', seen[0])
+            self.assertIn('from the owner, on another channel', seen[0])
+            for eid in (old, unrelated):
+                self.assertNotIn(f'- event {eid}:', seen[0])
+
+            clock.move(minutes=2)
+            sent = send('sent', 'Enter from Pine Street and take the stairs to room four.')
+            send('other-matter', 'The invoice for the coffee is due next week.')
+            with store.connect() as db:
+                graph.build(db, app.config, timeutil.now())
+            def judge(config, prompt):
+                self.assertNotIn(f'- event {promise}:', prompt)  # read before and left open
+                self.assertIn(f'- event {sent}: gmail', prompt)
+                self.assertIn('Enter from Pine Street', prompt)
+                return json.dumps([{'todo': sid, 'state': 'done', 'event_id': sent, 'reason': 'Sent the directions by email'}])
+            app.handled_check_model = judge
+            self.assertEqual(app.handled_step(), 1)
+            with store.connect() as db:
+                row = db.execute('SELECT status,deliver_after,handled_hint,undo_until FROM suggestions WHERE id=?', (sid,)).fetchone()
+                self.assertEqual((row['status'], row['deliver_after']), ('completed', held))
+                self.assertGreater(row['undo_until'], timeutil.now())
+                self.assertEqual(json.loads(row['handled_hint'])['event_ids'], [sent])
+                self.assertEqual(db.execute('SELECT status FROM deliveries WHERE suggestion_id=?', (sid,)).fetchone()[0], 'cancelled')
+            clock.move(minutes=1)
+            self.assertTrue(store.decide(sid, 'undo', '', 'fixture-undo', 'dashboard')['undone'])
+            self.assertIn('skipped', store.looks_handled(sid, 'Sent the directions by email', [sent]))
+            self.assertEqual(app.handled_step(), 0)
+            with store.connect() as db:
+                self.assertEqual(tuple(db.execute(
+                    'SELECT s.status,s.deliver_after,d.status FROM suggestions s JOIN deliveries d ON d.suggestion_id=s.id WHERE s.id=?',
+                    (sid,)).fetchone()), ('pending', held, 'queued'))
 
 
 if __name__ == '__main__':
