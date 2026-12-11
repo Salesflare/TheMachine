@@ -51,8 +51,12 @@ repository root, so they import the app's modules directly and open files like `
 dashboard's page is read assembled, through `dashboardPage()` (`tests/dashboard-page.mjs`) or
 `dashboard_parts.assemble()` ([Code map](docs/code-map.md)). Tests get Chromium from `tests/browser.mjs`, never from
 `playwright-core` directly: it runs the browser cut off from the desktop, so a clicked `mailto:` or other external
-link never opens an app on your computer (`tests/test_browser_guard.mjs` checks both). A browser test waits for what
-it expects, never a fixed time: the call the page makes (`waitForAction`, `callAfter` in `tests/page-calls.mjs`) or
+link never opens an app on your computer (`tests/test_browser_guard.mjs` checks both). The LinkedIn reply test uses
+the same browser fence but drives tabs only through DevTools. It needs OpenSSL to make a temporary certificate for
+its loopback HTTPS fixture, which keeps the real origin and cookie checks without contacting LinkedIn.
+
+A browser test waits for what it expects, never a fixed time: the call the page makes
+(`waitForAction`, `callAfter` in `tests/page-calls.mjs`) or
 what the page shows (a locator's `waitFor`, `page.waitForFunction`), or, before measuring where things are, for the
 page to settle (`quiet`). `tests/test_fixed_waits.py` counts the
 `page.waitForTimeout` calls left per file, and the counts only come down. It also fails on code in a trailing

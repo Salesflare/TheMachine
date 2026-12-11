@@ -1,23 +1,22 @@
 // Bundled LinkedIn reader against a fenced, already running Chromium. Every LinkedIn response is a fixture.
 import assert from 'node:assert/strict';
-import {execFile} from 'node:child_process';
+import {execFile, spawn} from 'node:child_process';
+import {createHash, X509Certificate} from 'node:crypto';
+import {once} from 'node:events';
 import {mkdir, mkdtemp, readFile, rm, writeFile} from 'node:fs/promises';
+import {createServer} from 'node:https';
 import {tmpdir} from 'node:os';
 import {delimiter, join} from 'node:path';
+import {createInterface} from 'node:readline';
 import {setTimeout as delay} from 'node:timers/promises';
 import {promisify} from 'node:util';
-import {chromium} from './browser.mjs';
+import {chromium, fencedEnv} from './browser.mjs';
 
 const run = promisify(execFile);
 const tmp = await mkdtemp(join(tmpdir(), 'linkedin-reply-test-'));
-const profile = join(tmp, 'chromium');
-const context = await chromium.launchPersistentContext(profile, {
-  executablePath: process.env.CHROMIUM_PATH, headless: true,
-  args: ['--remote-debugging-port=0', '--disable-background-networking'],
-});
-const initialPages = new Set(context.pages());
-const [port] = (await readFile(join(profile, 'DevToolsActivePort'), 'utf8')).split('\n');
-const cdp = 'http://127.0.0.1:' + port;
+let site, chrome, chromeClosed, cdp, port, initialPages;
+const pageIds = async () => (await (await fetch(cdp + '/json/list')).json())
+  .filter(page => page.type === 'page').map(page => page.id);
 await writeFile(join(tmp, 'sitecustomize.py'), `import os, sys
 
 def trace_inventory(event, args):
@@ -55,21 +54,19 @@ target = browser_cdp.open_background_tab(cdp, 'about:blank')
 browser_cdp.navigate(cdp, target, args[-1], timeout=15, wait_for_commit=True)
 print(json.dumps({'targetId': target, 'tabId': 't1', 'url': args[-1]}))
 `, {mode: 0o700});
-const origin = 'https://www.linkedin.com';
 const mailbox = 'urn:li:fsd_profile:SELF';
 const thread = 'urn:li:msg_conversation:(' + mailbox + ',2-THREAD==)';
-await context.addCookies([{name: 'JSESSIONID', value: 'fixture-csrf', url: origin}]);
 let mode, requests, tabs, posts, releaseRead;
 const reading = join(tmp, 'reading');
-await context.route('**/*', async route => {
-  const req = route.request();
-  const url = new URL(req.url());
-  if (url.origin !== origin) return route.abort();
-  if (url.pathname === '/robots.txt') {
+async function provider(req, res) {
+  const path = req.url.split('?', 1)[0];
+  const json = data => res.writeHead(200, {'Content-Type': 'application/json'}).end(JSON.stringify(data));
+  if (path === '/robots.txt') {
     tabs++;
-    return route.fulfill({status: 200, contentType: 'text/plain', body: ''});
+    return res.writeHead(200, {'Content-Type': 'text/plain', 'Cache-Control': 'no-store',
+      'Set-Cookie': 'JSESSIONID=fixture-csrf; Secure; Path=/'}).end();
   }
-  if (url.pathname === '/voyager/api/me') {
+  if (path === '/voyager/api/me') {
     requests.push('identity');
     if (mode === 'reader' && releaseRead === undefined) {
       const pending = new Promise(resolve => { releaseRead = resolve; });
@@ -77,28 +74,76 @@ await context.route('**/*', async route => {
       await pending;
     }
     await delay(80); // provider round-trip in this fixture; applied to both paths
-    return route.fulfill({json: {data: {'*miniProfile': mode === 'wrong-mailbox' || (mode === 'warm-account-switch' && posts.length) ?
-      'urn:li:fs_miniProfile:OTHER' : 'urn:li:fs_miniProfile:SELF'}}});
+    return json({data: {'*miniProfile': mode === 'wrong-mailbox' || (mode === 'warm-account-switch' && posts.length) ?
+      'urn:li:fs_miniProfile:OTHER' : 'urn:li:fs_miniProfile:SELF'}});
   }
-  if (url.pathname.endsWith('/graphql')) {
+  if (path.endsWith('/graphql')) {
     requests.push('lookup');
     await delay(80);
-    return route.fulfill({json: {data: {data: {messengerConversationsByCategory: {metadata: {}}}}, included: [
+    return json({data: {data: {messengerConversationsByCategory: {metadata: {}}}}, included: [
       {$type: 'com.linkedin.messenger.Conversation', entityUrn: thread, title: 'Fixture conversation'},
-    ]}});
+    ]});
   }
-  if (url.pathname.endsWith('voyagerMessagingDashMessengerMessages') && req.method() === 'POST') {
+  if (path.endsWith('voyagerMessagingDashMessengerMessages') && req.method === 'POST') {
     requests.push('post');
-    const data = JSON.parse(req.postData());
+    req.setEncoding('utf8');
+    let body = '';
+    for await (const chunk of req) body += chunk;
+    const data = JSON.parse(body);
     assert.equal(data.mailboxUrn, mailbox);
     assert.equal(data.message.conversationUrn, thread);
     posts.push(data.message);
     await delay(80);
-    return route.fulfill(mode === 'uncertain' ? {status: 503, body: ''} : mode === 'missing-receipt' ? {json: {}} :
-      {json: {entityUrn: 'urn:li:msg_message:fixture-' + posts.length}});
+    return mode === 'uncertain' ? res.writeHead(503).end() :
+      json(mode === 'missing-receipt' ? {} : {entityUrn: 'urn:li:msg_message:fixture-' + posts.length});
   }
-  return route.abort();
-});
+  return res.writeHead(404).end();
+}
+
+async function startBrowser() {
+  // The routed fixture sometimes crashed a fresh renderer while Playwright and the reader both
+  // drove the same tab. Keep the exact origin and serve it over HTTPS without a second CDP client.
+  const key = join(tmp, 'key.pem'), cert = join(tmp, 'cert.pem');
+  await run('openssl', ['req', '-x509', '-newkey', 'ec', '-pkeyopt', 'ec_paramgen_curve:prime256v1', '-nodes',
+    '-subj', '/CN=www.linkedin.com', '-days', '1', '-keyout', key, '-out', cert]);
+  const certificate = await readFile(cert);
+  const spki = new X509Certificate(certificate).publicKey.export({type: 'spki', format: 'der'});
+  const pin = createHash('sha256').update(spki).digest('base64');
+  site = createServer({key: await readFile(key), cert: certificate}, (req, res) => {
+    provider(req, res).catch(error => {
+      res.destroy();
+      process.nextTick(() => { throw error; });
+    });
+  }).listen(0, '127.0.0.1');
+  await once(site, 'listening');
+  chrome = spawn(process.env.CHROMIUM_PATH || chromium.executablePath(), [
+    '--headless', '--no-sandbox', '--disable-dev-shm-usage', '--disable-background-networking',
+    '--remote-debugging-port=0', '--no-proxy-server', '--ignore-certificate-errors-spki-list=' + pin,
+    `--host-resolver-rules=MAP www.linkedin.com 127.0.0.1:${site.address().port}, MAP * ~NOTFOUND`,
+    '--user-data-dir=' + join(tmp, 'chromium'), 'about:blank',
+  ], {env: fencedEnv(), stdio: ['ignore', 'ignore', 'pipe']});
+  chromeClosed = new Promise(resolve => chrome.once('close', resolve));
+  let launchError;
+  chrome.once('error', error => { launchError = error; });
+  const lines = createInterface({input: chrome.stderr});
+  const deadline = setTimeout(() => lines.close(), 30000);
+  try {
+    for await (const line of lines) {
+      const ready = line.match(/^DevTools listening on ws:\/\/127\.0\.0\.1:(\d+)\//);
+      if (ready) {
+        port = ready[1];
+        cdp = 'http://127.0.0.1:' + port;
+        initialPages = new Set(await pageIds());
+        return;
+      }
+    }
+    throw launchError || new Error('Chromium did not start its local DevTools endpoint');
+  } finally {
+    clearTimeout(deadline);
+    lines.close();
+    chrome.stderr.resume();
+  }
+}
 
 const sample = async (name, expected = ['Fixture reply 1', 'Fixture reply 2']) => {
   mode = name;
@@ -128,7 +173,8 @@ const sample = async (name, expected = ['Fixture reply 1', 'Fixture reply 2']) =
   let result;
   try {
     result = await run('python3', ['tests/test_linkedin_reply_speed.py', '--browser'], {env, timeout: 25000});
-    assert.deepEqual(posts.map(p => p.body.text), expected, name + ': ' + result.stderr);
+    const trace = name + ': ' + result.stderr + 'tabs=' + tabs + ' requests=' + requests.join(',');
+    assert.deepEqual(posts.map(p => p.body.text), expected, trace);
     assert.equal(new Set(posts.map(p => p.originToken)).size, posts.length);
     if (name === 'reader') assert.equal(typeof releaseRead, 'function');
   } finally {
@@ -137,7 +183,11 @@ const sample = async (name, expected = ['Fixture reply 1', 'Fixture reply 2']) =
       if (read) await read;
     } finally {
       // Each sample owns its tabs. Retire them before starting another fixture.
-      await Promise.all(context.pages().filter(page => !initialPages.has(page)).map(page => page.close()));
+      await Promise.all((await pageIds()).filter(id => !initialPages.has(id)).map(async id => {
+        const closed = await fetch(cdp + '/json/close/' + id);
+        assert.ok(closed.ok, 'close the fixture tab');
+        await closed.text();
+      }));
     }
   }
   const trace = useGateway ? (await readFile(cliTrace, 'utf8')).trim().split('\n') : [];
@@ -153,9 +203,11 @@ const timingLine = (report, prefix, index = -1) => {
 };
 
 try {
+  await startBrowser();
   const before = await sample('before');
   assert.equal(before.tabs, 4);
   assert.equal(before.requests.filter(r => r === 'lookup').length, 12);
+  assert.deepEqual(JSON.parse(before.stdout).map(r => r.outcome), ['sent', 'sent']);
   const after = await sample('after');
   assert.equal(after.tabs, 1);
   assert.deepEqual(after.requests, ['identity', 'post', 'identity', 'post']);
@@ -199,6 +251,8 @@ try {
     console.log(name, report.stdout.trim(), report.stderr.trim());
   }
 } finally {
-  await context.close();
+  chrome?.kill();
+  await chromeClosed;
+  site?.close();
   await rm(tmp, {recursive: true, force: true});
 }
