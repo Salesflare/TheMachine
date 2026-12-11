@@ -1,11 +1,11 @@
 {
   "repository": "Salesflare/wacli",
-  "tag": "v0.25.0-picture.4",
+  "tag": "v0.25.0-picture.5",
   "sha256": {
-    "darwin_amd64": "f756fb98ca0ecdabfcec1afb43cb52cd9d830d3a02658e3cf1ba0569a0ce55a6",
-    "darwin_arm64": "e37b5b2adf468ff0ac0a281d460f105bdd44d1d4c858b0d35f2f6810974c8653",
-    "linux_amd64": "308a8333bbbca6add2c51d15c536b41ed6726f18e793b8761b14586ac86c89c5",
-    "linux_arm64": "f3334bf7abd5d2ec806d82b3e57f0e0c0fb8e532b06282920d574ac1df2f6e53",
-    "windows_amd64": "196e0be21c199cf8b27c03ca416131023be75504b9d6ac8a68563f31d29429bf"
+    "darwin_amd64": "38c872ea69542bba68516e2012622d0a32a83de5bbefcc7d8fb96395c7065edd",
+    "darwin_arm64": "b0d61de7b7ad66c84d957d51710e9a1625d8c60b4a2d9d1e1b158ff6743d776b",
+    "linux_amd64": "a84c957d42a61e4e69f90958df1e071dd0f22c2cc943f99d66088125ebd2b05c",
+    "linux_arm64": "c7731a6745c353fe2382133db1b8542ede5ec556741848364976d6c22e965e93",
+    "windows_amd64": "5d87de6e2d6f2b2f8c8b067687a85776ea454074b132fa2d11fe8376047e7c5d"
   }
 }
