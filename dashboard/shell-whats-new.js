@@ -117,10 +117,6 @@ const WN_ART={
  shop:()=>wnChoice()+`<path class="l" d="M320 68h10l7 31h39l6-24h-50m10 35h2m24 0h2"/>`,
  new:()=>wnStar(220,90,24)};
 let wn={list:[],i:0};
-// A tap on the backdrop (the dialog itself is the target there, and on its own padding too)
-const wnBeside=(d,{clientX:x,clientY:y})=>{const r=d.getBoundingClientRect();return x<r.left||x>r.right||y<r.top||y>r.bottom};
-// An entry's button: a command of the palette by its id (shell-keys.js ACTIONS), or Search itself
-function whatsNewRun(run){if(run==='search')return palOpen();const ctx=kbCtx(),a=actsFor(ctx).find(x=>x.id===run);if(a)actRun(a,ctx)}
 // One view: its picture, dot and text; Back (not on the first) left, Next right, Done in Next's place on the last.
 // All changes opens the full changelog on the site (docs/changelog.md, themachine.computer/changelog).
 function whatsNewGo(i){const d=$('#whats-new'),n=wn.list.length;if(!(i>=0&&i<n))return;const was=wn.i;wn.i=i;const last=i===n-1,acts=d.querySelector('.wn-acts'),a=document.activeElement,held=acts.contains(a)&&(a.classList.contains('primary')?'.primary':'.ghost');
@@ -128,7 +124,7 @@ function whatsNewGo(i){const d=$('#whats-new'),n=wn.list.length;if(!(i>=0&&i<n))
  d.classList.toggle('wn-back',i<was);void d.offsetWidth;
  for(const sel of ['.wn-art','.wn-view','.wn-dots button'])d.querySelectorAll(sel).forEach((x,j)=>x.classList.toggle('on',j===i));
  d.querySelectorAll('.wn-dots button').forEach((b,j)=>b.toggleAttribute('aria-current',j===i));
- d.querySelector('#wn-title')?.removeAttribute('id');d.querySelector('.wn-view.on h2').id='wn-title';
+ d.querySelectorAll('.wn-view h2').forEach((h,j)=>h.id=j===i?'wn-title':'');
  setHTML(acts,html`${i?html`<button type="button" class="ghost" data-wn-go="${i-1}">Back</button>`:''}<a href="https://themachine.computer/changelog" target="_blank" rel="noopener">All changes</a><button type="button" class="primary" ${last?'data-wn-close':html`data-wn-go="${i+1}"`}>${last?t('Done'):t('Next')}</button>`);
  // Enter keeps going
  if(held)(acts.querySelector(held)||acts.querySelector('.primary')).focus()}
@@ -141,7 +137,11 @@ function whatsNewOpen(n){const list=(n?.entries||[]).slice(0,5);if(!list.length|
   d.addEventListener('touchstart',e=>{sw=e.touches.length===1?e.touches[0]:null},{passive:true});
   d.addEventListener('touchend',e=>{const t=e.changedTouches[0],dx=t.clientX-sw?.clientX;if(sw&&Math.abs(dx)>48&&Math.abs(dx)>1.5*Math.abs(t.clientY-sw.clientY))whatsNewGo(wn.i+(dx<0?1:-1));sw=null},{passive:true});
   d.onclick=e=>{const a=e.target.closest('button')?.dataset||{};
-   if(a.wnRun){d.close();whatsNewRun(a.wnRun)}else if(a.wnGo)whatsNewGo(+a.wnGo);else if('wnClose'in a||e.target===d&&wnBeside(d,e))d.close()}}
+   // An entry runs a palette command by its id, or opens Search.
+   if(a.wnRun){d.close();if(a.wnRun==='search')return palOpen();const ctx=kbCtx(),act=actsFor(ctx).find(x=>x.id===a.wnRun);if(act)actRun(act,ctx)}
+   else if(a.wnGo)whatsNewGo(+a.wnGo);else if('wnClose'in a)d.close();
+   // The dialog is the click target on the backdrop and on its own padding. Close only on the backdrop.
+   else if(e.target===d){const r=d.getBoundingClientRect(),{clientX:x,clientY:y}=e;if(x<r.left||x>r.right||y<r.top||y>r.bottom)d.close()}}}
  const many=list.length>1,drawn=list.some(e=>WN_ART[e.art]);wn={list,i:0};
  setHTML(d,html`<button type="button" class="wn-x${drawn?' on-art':''}" data-wn-close aria-label="Close">×</button>${drawn?html`<div class="wn-arts" aria-hidden="true">${list.map(e=>html`<div class="wn-art"><svg viewBox="0 0 440 180">${raw((WN_ART[e.art]||WN_ART.new)())}</svg></div>`)}</div>`:''}${many?html`<div class="wn-dots">${list.map((e,i)=>html`<button type="button" data-wn-go="${i}" aria-label="${e.title}" translate="no"></button>`)}</div>`:''}<div class="wn-views">${list.map(e=>html`<div class="wn-view"><h2 translate="no">${e.title}</h2><p translate="no">${e.text}</p>${e.action?html`<button type="button" class="wn-run" data-wn-run="${e.action.run}" translate="no">${e.action.label}</button>`:''}</div>`)}</div><div class="wn-acts"></div>`);
  // no button lit up: Tab reaches them, Esc closes

@@ -72,7 +72,7 @@ const wire=()=>{box.querySelectorAll('details.email').forEach(d=>{const fill=()=
  box.querySelector('[data-convo-earlier]')?.addEventListener('click',e=>showEarlier(id,e.currentTarget,ev));openThreadEnd(box,id,ev,keep,first,near)};
 // A chat: its conversation as one thread, with what was said around it (its other conversations after it); anything else still as related messages
 if(isChat(first)){const others=list.filter(o=>!isChat(o)),main=near.main??first.event_id,marks=todo&&!near.before.length&&!near.after.length?[main]:ev.ids;  // a to-do that is the whole chat: its main one
- setHTML(box,html`${chatThreads([...list,...near.before,...near.after]).map((c,i)=>chatThreadHTML(c,{main:marks,mark,earlier:near.earlier&&c.some(o=>o.event_id===main),titled:!ev.run&&!i,...ev.run}))}${near.rest.map(x=>chatThreadHTML(x.items.map(o=>({...o,thread:x.thread})),{main:marks,mark,plain:x.thread,head:false,titled:!x.thread}))}${relatedHTML(others,src,at)}${bar}`);
+ setHTML(box,html`${chatThreads(all).map((c,i)=>chatThreadHTML(c,{main:marks,mark,earlier:near.earlier&&c.some(o=>o.event_id===main),titled:!ev.run&&!i,...ev.run}))}${near.rest.map(x=>chatThreadHTML(x.items.map(o=>({...o,thread:x.thread})),{main:marks,mark,plain:x.thread,head:false,titled:!x.thread}))}${relatedHTML(others,src,at)}${bar}`);
  return wire()}
 // An email: the thread's earlier mail folded above it and the replies below, the opened one open and marked
 const threaded=near.before.length||near.after.length||near.earlier;
