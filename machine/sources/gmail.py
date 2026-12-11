@@ -225,6 +225,9 @@ def message_event(account, raw, config=None):
         if headers.get(key):
             metadata[key] = headers[key]
     metadata.update(list_headers(headers))
+    if unreadable(raw.get('payload')) in ('encrypted', 'signed') or any(
+            k in headers for k in ('x-gm-cse', 'x-gm-confidential-mode', 'x-confidential-mode')):
+        metadata['reaction_protected'] = True
     if verified_sender.verified(account, raw.get('payload', {}).get('headers')):
         metadata[verified_sender.KEY] = True
     report = bounces.read_report(raw.get('payload'))  # a delivery report (bounce): its recipients, read from its structure

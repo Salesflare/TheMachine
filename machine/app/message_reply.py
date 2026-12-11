@@ -135,7 +135,12 @@ def readable(config, files):
 class MessageReplyApp:
     ACTIONS = {'cancel_send': 'cancel_send_action',
                'message_reply': 'message_reply_action', 'message_reply_send': 'message_reply_send_action', 'message_info': 'message_info_action',
-               'message_person': 'message_person_action', 'message_reply_status': 'message_reply_status_action'}
+               'message_person': 'message_person_action', 'message_reply_status': 'message_reply_status_action',
+               'message_react': 'message_react_action'}
+
+    def message_react_action(self, name, args, owner_dashboard=False):
+        from machine import reaction_send
+        return reaction_send.send(self, args, owner_dashboard)
 
     def cancel_send_action(self, name, args, owner_dashboard=False):
         if not owner_dashboard:

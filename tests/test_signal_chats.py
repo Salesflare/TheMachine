@@ -255,6 +255,18 @@ class Arriving(unittest.TestCase):
         self.store = Path(self.tmp.name) / 'signal'
         self.m, _ = mirror(self.store)
 
+    def test_reaction_and_removal_are_distinct_structured_rows(self):
+        from machine.sources.signal_chats import signal_event, Signal
+        m, t = self.m, NOW_MS
+        for offset, remove in ((1, False), (2, True)):
+            self.assertTrue(m.on_envelope(incoming(PAT, t + offset, reaction={
+                'emoji': '👍', 'targetAuthorUuid': OWN, 'targetSentTimestamp': t, 'isRemove': remove})))
+        account = {'id': 'signal', 'store': str(self.store)}
+        events = [signal_event(account, row) for row in Signal({}, account).messages('')]
+        self.assertEqual([e['metadata']['reaction'] for e in events], [
+            {'to': f'me:{t}', 'emoji': '👍'}, {'to': f'me:{t}', 'emoji': ''}])
+        self.assertFalse(any(e['deleted'] for e in events))
+
     def test_messages_groups_attachments_edits_and_deletes(self):
         m, t = self.m, NOW_MS
         self.assertTrue(m.on_envelope(incoming(PAT, t, 'Lunch on Friday?')))

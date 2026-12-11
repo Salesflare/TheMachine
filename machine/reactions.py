@@ -22,12 +22,20 @@ KEY = 'reaction'
 # ReactionEmoji, machine/sources/whatsapp.py) and mail (Gmail's emoji reaction part, also in Outlook and IMAP mail read
 # as Gmail's: machine/sources/gmail.py, ms_graph.payload). 'on_message': Slack's reactions field, Teams' reactions
 # (only messageType "message" is read), Telegram's (a reaction only edits the message), LinkedIn's reactionSummaries,
-# X's reaction_create (no message entry). 'skipped': Signal (signal_mirror.py drops reaction envelopes), Intercom, the
-# CRM's copy of an email. 'copy': a Fleet copy.
+# X's reaction_create (no message entry). Signal's mirror stores reaction envelopes as marked rows too.
+# 'skipped': Intercom and the CRM's copy of an email. 'copy': a Fleet copy.
 WAYS = ('stored', 'on_message', 'skipped', 'copy')
+# Explicit for every mail/chat kind. Multiple means each emoji is independently removable.
+MODES = ('none', 'replace', 'multiple', 'mail')
+CHOICES = ('👍', '❤️', '😂', '😮', '😢', '🙏', '🙌', '🎉', '🔥', '😍', '👏', '👎', '✅', '🤔')
+SLACK_NAMES = dict(zip(CHOICES, ('+1', 'heart', 'joy', 'open_mouth', 'cry', 'pray', 'raised_hands', 'tada', 'fire',
+                                 'heart_eyes', 'clap', '-1', 'white_check_mark', 'thinking_face')))
+SLACK_EMOJI = {v: k for k, v in SLACK_NAMES.items()}
 # The keys a message keeps its own id under, as a reaction names it: a chat's message id, an email's Message-ID
 TARGET_KEYS = ('message_id', 'message-id')
 EMOJI = 32  # characters at most: one emoji with its modifiers
+# Native reactions may use a Unicode sequence or a Slack emoji name, including Slack's skin-tone suffix.
+REMOVABLE = re.compile(r'(?::[a-z0-9_+-]{1,64}(?:::skin-tone-[2-6])?:|[\u200d\u20e3\u2100-\u27ff\ufe0f\U0001f000-\U0001faff#*0-9]{1,32})')
 SAID = 60  # characters of the reacted-to text a reaction shows when its message isn't shown
 # Before reactions were marked, wacli's own fixed text was all a stored WhatsApp reaction had: "Reacted 👍 to …"
 # (its buildDisplayText, the same in every language). Read only for whatsapp.message rows without the mark.
@@ -59,7 +67,7 @@ def of(kind, meta, body=None):
 def key_of(meta):
     """The id a reaction names this message by, '' when it has none."""
     meta = meta if isinstance(meta, dict) else {}
-    return next((ref(meta[k]) for k in TARGET_KEYS if meta.get(k)), '')
+    return next((ref(meta[k]) for k in (*TARGET_KEYS, 'message_ts') if meta.get(k)), '')
 
 
 def said(kind, meta, body):

@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
+import {writeFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {fileURLToPath} from 'node:url';
 import {dashboardPage} from './dashboard-page.mjs';
+import {quiet} from './page-calls.mjs';
 const {chromium}=await import('./browser.mjs');
 
 // Reactions in the message viewer (dashboard/events-reactions.js, machine/reactions.py): never a bubble or a mail of
@@ -20,20 +22,30 @@ with tempfile.TemporaryDirectory() as folder:
 const run=spawnSync(process.env.PYTHON||(process.platform==='win32'?'python':'python3'),['-c',py],{cwd:fileURLToPath(root),encoding:'utf8'});
 assert.equal(run.status,0,run.stderr);
 const data=JSON.parse(run.stdout),dashboard=await dashboardPage(),shots=process.env.REACTIONS_SHOTS;
+const preview=process.env.REACTIONS_PREVIEW_HOST;
 const byEvent=Object.fromEntries(Object.values(data).map(v=>[String(v.event_id),v]));
+let calls=[],failNext=false;
 const server=createServer(async(req,res)=>{const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
- if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
+ if(url.pathname==='/'){res.setHeader('Content-Type','text/html');const sample=url.searchParams.get('fixture');
+  res.end(!preview?dashboard:Object.hasOwn(data,sample)?dashboard.replace('</body>',
+   '<script>addEventListener("load",()=>openEvent("'+data[sample].event_id+'","Preview"))</script></body>'):
+   '<meta name="viewport" content="width=device-width"><title>Reaction preview</title><h1>Reaction preview</h1>'+
+   '<p>Made-up messages. Nothing is sent.</p><ul><li><a href="?fixture=group">WhatsApp</a><li><a href="?fixture=slack">Slack</a>'+
+   '<li><a href="?fixture=mail_send">Gmail</a></ul>');return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify({suggestions:[],promises:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],review_live:{runs:[]},connectors:[],fleet:{on:false,fleets:[]}}));return}
  if(url.pathname==='/api/originals'){const v=byEvent[url.searchParams.get('event')];res.end(JSON.stringify(v?{originals:v.originals,around:v.around}:{originals:[]}));return}
- if(url.pathname==='/api/email'){res.end(JSON.stringify({html:''}));return}
+ if(url.pathname==='/api/email'){res.end(JSON.stringify({html:url.searchParams.get('event')==='9002'?'<p>Here is the quote for the fair.</p>':''}));return}
+ if(url.pathname==='/api/action'){let body='';for await(const chunk of req)body+=chunk;
+  const request=JSON.parse(body);if(request.action==='message_react'){calls.push(request.args);if(failNext){failNext=false;res.writeHead(400);res.end(JSON.stringify({error:'Reaction refused'}));return}}}
  res.end('{}')});
-await new Promise(r=>server.listen(0,'127.0.0.1',r));
-const errors=[];let browser;
+await new Promise(r=>server.listen(preview?Number(process.env.REACTIONS_PREVIEW_PORT):0,preview||'127.0.0.1',r));
+if(preview)await new Promise(resolve=>server.once('close',resolve));
+const errors=[],alignment=[];let browser;
 try{
  browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
- const sizes=shots?[[390,844,'light'],[390,844,'dark'],[1440,900,'light'],[1440,900,'dark']]:[[390,844,'dark'],[1440,900,'light']];
+ const sizes=shots?[[390,844,'light'],[390,844,'dark'],[1440,900,'light'],[1440,900,'dark'],[1440,700,'light'],[1440,700,'dark']]:[[390,844,'dark'],[1440,900,'light']];
  for(const [width,height,scheme] of sizes){
-  const context=await browser.newContext({viewport:{width,height},colorScheme:scheme,locale:'en-US',timezoneId:'Europe/Brussels'});
+  const context=await browser.newContext({viewport:{width,height},hasTouch:width<500,colorScheme:scheme,locale:'en-US',timezoneId:'Europe/Brussels'});
   await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
   const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
   await page.goto(`http://127.0.0.1:${server.address().port}/`);await page.waitForFunction(()=>typeof openEvent==='function');
@@ -77,8 +89,74 @@ try{
   assert.doesNotMatch(await box.innerText(),/reacted via Gmail/);
   assert.equal(await box.locator('.email-main .msg-rx summary, [data-msg="0"] .msg-rx summary').first().innerText(),'👍');
   await shot('email');
+  const picker=page.locator('.rx-menu'),tests=[['group','Me! 10:00','WhatsApp'],['slack','draft designs','Slack'],['mail_send','quote for the fair','Gmail']];
+  for(const [key,label,channel] of tests){
+   await open(key);calls=[];
+   const parent=key==='mail_send'?box.locator('.email[data-msg="0"]'):box.locator('.convo-say',{hasText:label}).first();
+   const trigger=parent.locator('.rx-open');
+   await trigger.waitFor({state:'attached'});
+   if(key==='mail_send')await parent.locator('iframe').waitFor();
+   await quiet(page);
+   const openPicker=async()=>{
+    if(width>=1440)await parent.hover();
+    else {
+     await parent.scrollIntoViewIfNeeded();await quiet(page);
+     const cdp=await context.newCDPSession(page);
+     const {x,y}=await parent.evaluate(e=>{const frame=e.querySelector('iframe');if(frame){const r=frame.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+22}}
+      const r=e.getBoundingClientRect(),x=r.x+r.width/2;
+      for(let y=r.y+15;y<Math.min(r.bottom,innerHeight-30);y+=8)
+       if(e.contains(document.elementFromPoint(x,y))&&!document.elementFromPoint(x,y).closest('button,a,summary'))return {x,y};
+      return {x,y:r.y+r.height/2}});
+     const touchEvents=await page.evaluateHandle(()=>{
+      const seen=[],types=['pointerdown','pointerup','pointercancel','scroll','contextmenu'],controller=new AbortController();
+      for(const type of types)document.addEventListener(type,e=>seen.push([type,e.pointerType,e.target?.className]),{capture:true,signal:controller.signal});
+      return {seen,controller}});
+     await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
+     try{await picker.waitFor({timeout:4500})}
+     catch(error){throw Error(`${channel} long press at ${x},${y}: ${JSON.stringify(await touchEvents.evaluate(a=>a.seen))}`,{cause:error})}
+     finally{await touchEvents.evaluate(a=>a.controller.abort());await touchEvents.dispose()}
+     await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+     await cdp.detach()
+    }
+    await picker.waitFor();
+   };
+   const before=await parent.locator('.msg-rx').count()?await rects(parent):null;
+   if(channel==='Gmail')assert.equal(before,null);
+   await shot(channel+'-before');
+   await openPicker();
+   const [m,p]=await Promise.all([parent.boundingBox(),picker.boundingBox()]);
+   assert.ok(p.x>=m.x-1&&p.x+p.width<=m.x+m.width+1,'the picker fits the message width');
+   const after=before?await rects(parent):null;
+   if(before)for(const axis of ['x','y'])assert.ok(Math.abs(before[0][axis]-before[1][axis]-after[0][axis]+after[1][axis])<0.6,'the picker does not move the badge');
+   if(shots)alignment.push({channel,width,height,scheme,picker:p,message:m,before,after});
+   await shot(channel+'-picker');
+   if(channel==='Slack'&&width===1440){
+    await picker.getByRole('button',{name:'Thumbs up',exact:true}).evaluate(b=>b.click());
+    assert.equal(calls.length,0,'only a trusted tap or key can send');
+    await picker.getByRole('button',{name:'More reactions'}).press('Enter');
+    assert.ok(await picker.getByRole('button',{name:'Thinking',exact:true}).isVisible());
+   }
+   await picker.getByRole('button',{name:'Thumbs up',exact:true}).click();
+   await parent.locator('.msg-rx summary').filter({hasText:'👍'}).waitFor();
+   await page.waitForFunction(()=>!document.querySelector('.rx-menu')||!document.querySelector('.rx-menu').matches(':popover-open'));
+   await shot(channel+'-sent');
+   if(channel==='Gmail'){
+    await trigger.waitFor({state:'hidden'});assert.equal(calls.length,1);
+    await shot('Gmail-delivered-no-recall');
+    continue
+   }
+   await trigger.focus();await trigger.press('Enter');
+   await picker.getByRole('button',{name:'Thumbs up',exact:true}).click();
+   await parent.locator('.msg-rx summary').filter({hasText:'👍'}).waitFor({state:'detached'});
+   await shot(channel+'-removed');
+   failNext=true;await trigger.focus();await trigger.press('Enter');
+   await picker.getByRole('button',{name:'Heart',exact:true}).click();
+   await parent.locator('.rx-error').filter({hasText:'Reaction refused'}).waitFor();
+   assert.deepEqual(calls.map(({emoji,previous})=>[emoji,previous]),[['👍',''],['','👍'],['❤️','']]);
+  }
   await context.close();
  }
  assert.deepEqual(errors,[]);
+ if(shots)await writeFile(`${shots}/alignment.json`,JSON.stringify(alignment,null,2));
  console.log('reactions dashboard ok');
 }finally{await browser?.close();server.close()}

@@ -30,6 +30,8 @@ The LinkedIn welcome below follows its own schedule after you approve its texts.
 
 LinkedIn doesn't offer an official way to do this. Reading and an occasional message you approved is very unlikely to cause trouble; mass or automated sending can get an account blocked.
 
+Use LinkedIn itself to react to a message. This connection can’t send reactions.
+
 ## LinkedIn welcome
 
 Not on every Machine yet. It welcomes the people a connection of yours adds, like a sign-up step in Zapier: a connection request with a note, then a message 2 hours after they accept and another 3 days later.

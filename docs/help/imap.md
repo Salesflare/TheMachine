@@ -16,6 +16,8 @@ Nothing is changed in your mailbox, apart from a copy of what The Machine sends,
 
 It sends email only after you press Send, through your provider's mail server (SMTP) with the same password. A copy goes in your Sent folder. Replies keep their thread, and your signature is the one from Settings, else the one your sent mail ends with.
 
+A Gmail emoji reaction can show on its email. IMAP can’t send email reactions.
+
 ## Connect it
 
 1. In the dashboard, open **Connections**, then **Email**, and pick **Other email**.

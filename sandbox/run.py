@@ -8,7 +8,7 @@ from sandbox/fixture.json; sandbox/stub_network.py as the Network when the state
 --port that signs every request in as the owner, so a browser (or Playwright) on this machine can click everything.
 
 What doesn't: no collector, review, preparation, delivery, model or enrichment worker runs. An approved send (email,
-Slack, WhatsApp, LinkedIn, X) goes to <dir>/sent.jsonl instead, and the phone and Telegram notifications too. guard.py
+Slack, WhatsApp, LinkedIn, X), a reaction, or a phone or Telegram notification goes to <dir>/sent.jsonl instead. guard.py
 refuses any connection beyond 127.0.0.1 and any program start, whatever the code path."""
 import argparse
 import datetime as dt
@@ -84,6 +84,16 @@ def quiet_workers(app, sent):
     transport = FakeTransport(sent)
     original = app.action_step
     app.action_step = lambda transport_=None: original(transport)
+    import slack_api
+    from machine import reaction_send
+    # Give the demo Slack connection a made-up user grant. Provider writes never leave this process.
+    slack_api.cached_scopes = lambda account: {reaction_send.SLACK_SCOPE} if account['id'] == 'work-slack' else set()
+
+    def react(config, row, account, action, job, emoji, previous):
+        n = sent.record('reaction', {'account': account['id'], 'event': row['id'], 'emoji': emoji, 'previous': previous})
+        return {'message_id': f'sandbox-{n}'}
+
+    reaction_send.dispatch = react
     app.send_later_read, app.send_later_slack = lambda *a, **k: None, lambda *a, **k: []  # no mailbox to read before a scheduled send
     # The address for AIs (ai_reach.py) as once its certificate is in: no dial-back and no CA from the sandbox
     app.ai_reach_start = lambda stop: setattr(app, 'ai_reach_loop', type('Ready', (), {'state': 'ready'})())

@@ -84,6 +84,7 @@ LAZY = {
     'convpeople': ('events-conv-people.js',),
     'cpop': ('events-person-pop.js',),
     'rx': ('events-reactions.css', 'events-reactions.js'),  # reactions on messages; not in 'msgview', which is at its budget
+    'reactpick': ('events-react-picker.css', 'events-react-picker.js'),
     'msgcall': ('events-message-call.css', 'events-message-call.js'),  # a WhatsApp call in its chat's thread; the same
     'msgticks': ('events-message-ticks.js',),  # delivery marks and their updates in an open chat
     'receiptart': ('events-receipt-art.css', 'events-receipt-art.js'),

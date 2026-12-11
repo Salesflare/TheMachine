@@ -44,6 +44,21 @@ class FixtureTest(unittest.TestCase):
 
 
 class SealTest(unittest.TestCase):
+    def test_the_demo_reaction_uses_only_the_sandbox_send_log(self):
+        with tempfile.TemporaryDirectory() as folder:
+            code = ('import sys;from pathlib import Path;sys.path.insert(0,"sandbox");import run\n'
+                    f'config,path=run.load.load({folder!r}, run.load.parse_states("busy"))\n'
+                    'import assistant;app=assistant.App(config,path);run.guard.install()\n'
+                    f'run.quiet_workers(app,run.Sent(Path({folder!r}) / "sent.jsonl"))\n'
+                    'with app.store.connect() as db:\n'
+                    ' event=db.execute("SELECT id FROM events WHERE source_id=?",("sandbox:story:support:0",)).fetchone()[0]\n'
+                    'assert app.store.event_views([event])[0]["reactMode"]=="multiple"\n'
+                    'app.action("message_react",{"event":event,"emoji":"🎉"},owner_dashboard=True)\n')
+            result = subprocess.run([sys.executable, '-c', code], cwd=ROOT, capture_output=True, text=True, timeout=120)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            reaction = json.loads((Path(folder) / 'sent.jsonl').read_text())
+            self.assertEqual((reaction['channel'], reaction['value']['emoji']), ('reaction', '🎉'))
+
     def test_guard_refuses_the_world_and_programs(self):
         code = ('import sys,socket,subprocess;sys.path.insert(0,"sandbox");import guard;guard.install()\n'
                 'for f in (lambda: socket.create_connection(("192.0.2.1",443),timeout=1), lambda: socket.getaddrinfo("example.com",443),'

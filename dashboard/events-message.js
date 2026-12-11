@@ -42,7 +42,7 @@ function cardHead(o,shown){const c=o.card||{},state=GH_STATE[c.state];
  return html`<div class="email-meta"><div class="email-from"><span class="msg-app">${srcIcon(o)}<strong translate="no">${c.ref||o.app||kindLabel(o.kind)}</strong>${state?html`<span class="msg-state msg-${c.state}">${t(state)}</span>`:''}</span>${msgWhen(o)}</div>${who?html`<div class="email-to" translate="no">${who}</div>`:''}${c.reason&&GH_REASON[c.reason]?html`<div class="msg-why">${t(GH_REASON[c.reason])}</div>`:''}${o.title&&!sameText(o.title,shown)?html`<div class="email-subject" translate="no">${o.title}</div>`:''}${o.details?html`<details class="email-headers"><summary>${t('Details')}</summary><pre class="email-tech">${o.details}</pre></details>`:''}</div>`}
 function messageHTML(o,id,i,shown){
 const head=o.view==='notification'?noteHead(o,shown):o.view==='card'?cardHead(o,shown):mailHead(o,shown);
-return html`${head}${attachmentsHTML(o,id)}<div class="email-body" data-email-body="${i}"><p class="muted">Loading…</p></div>${o.rx?rxBadge(o):''}${o.context?html`<details class="msg-context"><summary>${t('Description')}</summary><div class="msg-md">${chatMarkdown(o.context)}</div></details>`:''}${o.kind==='calendar'&&!o.raw?html`<p class="email-open"><button type="button" class="link" data-open-meeting="${o.event_id}">${t('Notes and transcript')}</button></p>`:''}${openLink(o)}`}
+return html`${head}${attachmentsHTML(o,id)}<div class="email-body" data-email-body="${i}"><p class="muted">Loading…</p></div>${rxBadge(o)}${o.context?html`<details class="msg-context"><summary>${t('Description')}</summary><div class="msg-md">${chatMarkdown(o.context)}</div></details>`:''}${o.kind==='calendar'&&!o.raw?html`<p class="email-open"><button type="button" class="link" data-open-meeting="${o.event_id}">${t('Notes and transcript')}</button></p>`:''}${openLink(o)}`}
 // A plain-text email's body (mailText, its quote behind •••) is the lazy part 'mailtext' (events-message-text.js)
 // A watched page's change (message_view.shape_page_change): the lines it had struck through and quiet, the lines it has
 // highlighted, the lines around them as they are, a little space between changes far apart. No diff marks.
@@ -104,7 +104,7 @@ const convoDay=at=>{const d=new Date(at),n=Math.round((new Date().setHours(0,0,0
  return!n?t('Today'):n===1?t('Yesterday'):localeDate(d,DL,{weekday:'long',day:'numeric',month:'long',...(d.getFullYear()!==new Date().getFullYear()?{year:'numeric'}:{})})};
 function chatThreadHTML(items,{main=[],mark='',quiet,plain,names=true,head=true,src,earlier,titled}={}){
 const isMain=o=>main.includes(o.event_id);
-const msgs=reactsIn(items.flatMap(o=>o.turns?.length?o.turns.map(x=>({...x,kind:o.kind,person:x.role?{...x.person,event:o.event_id}:x.person})):[o]).filter(o=>String(o.body||'').trim()||o.photo||o.media).sort((a,b)=>Date.parse(a.occurred_at)-Date.parse(b.occurred_at)));
+const msgs=reactsIn(items.flatMap(o=>o.turns?.length?o.turns.map(x=>({...x,kind:o.kind,person:x.role?{...x.person,event:o.event_id}:x.person})):[o]).filter(o=>o.react||String(o.body||'').trim()||o.photo||o.media).sort((a,b)=>Date.parse(a.occurred_at)-Date.parse(b.occurred_at)));
 const first=items.findLast(isMain)||items[0]||{},im=THREAD_IM.has(first.kind);
 // a messenger's 1:1 (one other person, who the chat is named after) names nobody over the bubbles: the line on top does
 const others=new Set(msgs.filter(o=>o.from!=='You'&&!o.role).map(o=>sender(o.from)).filter(Boolean)),firstWord=s=>String(s||'').trim().split(/\s+/)[0].toLowerCase();
@@ -123,7 +123,7 @@ for(const o of msgs){const at=Date.parse(o.occurred_at),day=convoDay(at),you=o.f
  else if(!im&&!o.untimed&&at-Date.parse(prev.occurred_at)>=THREAD_PAUSE)turns.at(-1).says.push(html`<p class="convo-at">${time}</p>`);
  if(marked&&!quiet&&!named++)turns.at(-1).says.push(html`<p class="convo-this" aria-hidden="true">${mark||t('This to-do')}</p>`);
  const kind=only&&(o.media||o.call)&&!said.links.length?' convo-say-media':only&&said.links.length?' convo-say-link':'';
- turns.at(-1).says.push(html`<div class="convo-say${kind}${marked?quiet?' convo-from':' convo-main':''}${o.note?' convo-note':''}"${marked&&!quiet?html` aria-label="${mark||t('The message this to-do is about')}"`:''}${o.pend?html` data-pending-at="${o.occurred_at}"`:''}>${im?html`<div class="convo-said">${say}</div><span class="convo-t">${time}${self.msgTick?.(o)}</span>`:say}${rxBadge(o)}</div>`);prev=o}
+ turns.at(-1).says.push(html`<div data-rx-wrap class="convo-say${kind}${marked?quiet?' convo-from':' convo-main':''}${o.note?' convo-note':''}"${marked&&!quiet?html` aria-label="${mark||t('The message this to-do is about')}"`:''}${o.pend?html` data-pending-at="${o.occurred_at}"`:''}>${im?html`<div class="convo-said">${say}</div><span class="convo-t">${time}${self.msgTick?.(o)}</span>`:say}${rxBadge(o)}</div>`);prev=o}
 // titled: the dialog's title names the conversation already, so the line above it names only the app (and its channel)
 const app=THREAD_APP(first.kind)||first.app||src,title=titled?app:head?chatTitle(first):'';
 const url=[first,...[...items].reverse()].find(o=>o?.url&&safeURL(o.url))?.url;

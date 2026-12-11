@@ -37,7 +37,7 @@ PROJECTS = ['Northwind rollout', 'Pricing page refresh', 'Q4 partner program', '
 ACCOUNTS = [  # the owner's sources, as in a config; ids say what they are, never whose
     {'id': 'work-gmail', 'service': 'gmail', 'transport': 'gog', 'email': OWNER['email'], 'client': 'default', 'boundary': 'work:Lumen Labs'},
     {'id': 'work-calendar', 'service': 'calendar', 'transport': 'gog', 'email': OWNER['email'], 'client': 'default', 'calendar_id': 'primary', 'boundary': 'work:Lumen Labs'},
-    {'id': 'work-slack', 'service': 'slack', 'transport': 'maton', 'email': OWNER['email'], 'display_name': 'Lumen Labs Slack', 'boundary': 'work:Lumen Labs'},
+    {'id': 'work-slack', 'service': 'slack', 'transport': 'broker', 'email': OWNER['email'], 'display_name': 'Lumen Labs Slack', 'boundary': 'work:Lumen Labs'},
     {'id': 'work-intercom', 'service': 'intercom', 'transport': 'api', 'email': OWNER['email'], 'display_name': 'Intercom', 'boundary': 'work:Lumen Labs', 'poll_seconds': 600,
      'workspace_id': 'lumen1', 'admin_id': '7001'},
     {'id': 'work-crm', 'service': 'salesflare', 'transport': 'api', 'email': OWNER['email'], 'display_name': 'CRM', 'boundary': 'work:Lumen Labs', 'poll_seconds': 900},
@@ -555,7 +555,8 @@ def build(profile):
                 key = f"story:{story['key']}:{n}"
                 add('work-slack', 'slack.message', m, f'#support: {who}', text, {'channel_name': 'support', 'channel_id': 'C0SUPPORT', 'conversation_type': 'channel', 'sender_display': who,
                     'user_id': f'U{2000 + n}', 'message_ts': f'1761{m:06d}.000100', 'thread_ts': f'1761{first:06d}.000100', 'reply_count': 2 if n == 0 else 0,
-                    'source_url': f'https://lumenlabs.slack.example/archives/C0SUPPORT/p{first}'}, key)
+                    'source_url': f'https://lumenlabs.slack.example/archives/C0SUPPORT/p{first}',
+                    **({'reaction_counts': [['👍', 2, True], ['🎉', 1, False]]} if n == 0 else {})}, key)
                 out.append(key)
             account, source, to = 'work-slack', 'Slack #support', None
         else:

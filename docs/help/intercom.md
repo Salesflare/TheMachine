@@ -16,6 +16,8 @@ The Inbox and message viewer leave space between paragraphs in each bubble, incl
 
 With your own **Sign in with Intercom**, it can reply in a conversation as you, only after you press **Send** on that exact text. It never assigns, closes, tags or writes notes. Sharing your own Intercom with your Fleet keeps your replies. An Intercom shared with you through your Fleet only reads.
 
+This connection doesn’t support message reactions.
+
 ## To-dos from Intercom
 
 A to-do from Intercom shows the customer, and **Read message** opens the conversation, with **Open in Intercom** in its **⋮** menu. Each message is under who wrote it: the customer on one side, your team and its bot on the other, also when a teammate or a campaign started the conversation. Its reply goes out in that conversation, unless you ask for an email.

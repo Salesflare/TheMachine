@@ -269,10 +269,10 @@ def purge_receipts(db):
     db.commit()
 
 
-def queue_send(db, seal, job, chat_id, text, quote=None):
+def queue_send(db, seal, job, chat_id, text, quote=None, op='send'):
     """The app's side of a send the owner approved: one outbox row, keyed by its action job, so it is queued once."""
     db.execute("INSERT OR IGNORE INTO signal_outbox(id, op, chat_id, text, approval, created_at, quote_author, quote_sent_at) "
-               "VALUES (?, 'send', ?, ?, ?, ?, ?, ?)", (job, chat_id, seal.seal(text), job, now(), (quote or {}).get('author'), (quote or {}).get('sent_at')))
+               'VALUES (?, ?, ?, ?, ?, ?, ?, ?)', (job, op, chat_id, seal.seal(text), job, now(), (quote or {}).get('author'), (quote or {}).get('sent_at')))
     db.commit()
 
 

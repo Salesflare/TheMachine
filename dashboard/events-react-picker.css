@@ -1,0 +1,10 @@
+/*@lazy*/
+:is(.email,[data-rx-wrap]):has(>.rx-open){position:relative}
+.rx-open{position:absolute;right:3px;bottom:100%;display:grid;place-items:center;width:29px;height:29px;padding:0;opacity:0;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--surface-2);color:var(--text);font-size:21px;line-height:1;z-index:1}
+.rx-open[hidden]{display:none}
+:is(.email,[data-rx-wrap]):hover>.rx-open,.rx-open:focus-visible{opacity:1}
+.rx-menu{position:fixed;margin:0;padding:3px;display:flex;flex-wrap:wrap;justify-content:center;gap:1px;box-sizing:border-box;overflow:auto;max-height:60vh;background:var(--surface-2);color:var(--text);border:1px solid var(--border);border-radius:16px;box-shadow:0 4px 14px rgb(0 0 0/.2)}
+.rx-menu button{background:none;border:0;border-radius:var(--r-pill);width:34px;height:34px;padding:1px 0 0;font-size:19px;line-height:1;overflow:hidden}
+.rx-menu button:is(:hover,:focus-visible,[aria-pressed=true]){background:var(--surface)}
+.rx-error:not(:empty){display:block;margin-top:4px;font-size:var(--fs-sm)}
+@media(pointer:coarse){.rx-open:not(:focus-visible):not([aria-expanded=true]){opacity:0;pointer-events:none}}

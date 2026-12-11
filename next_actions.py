@@ -1510,9 +1510,12 @@ class EmailTransport:
         account = self.account(action)
         if account.get('service') in ('outlook', 'imap'):
             return self.outlook_send(action, job, account) if outlook(account) else smtp_mail.send(self, action, job, account)
-        request = {'raw': base64.urlsafe_b64encode(mime_bytes(action, job, self.signature(action, account), self.config)).decode().rstrip('=')}
-        if action.get('thread_id'):
-            request['threadId'] = action['thread_id']
+        return self.gmail_raw(account, mime_bytes(action, job, self.signature(action, account), self.config), action.get('thread_id'))
+
+    def gmail_raw(self, account, mime, thread_id):
+        request = {'raw': base64.urlsafe_b64encode(mime).decode().rstrip('=')}
+        if thread_id:
+            request['threadId'] = thread_id
         if account.get('transport') == 'broker':
             try:
                 result = google_api.call(self.config, self.credential, account, 'gmail.users.messages.send', {'userId': 'me'},
@@ -1523,8 +1526,7 @@ class EmailTransport:
                     return {'rejected': error.status}
                 return {}
             return {'message_id': result['id']} if result.get('id') else {}
-        # Private temporary file avoids exposing the email in process arguments.
-        # The worker must have committed exact owner approval/admission first.
+        # Keep the approved MIME out of process arguments.
         with tempfile.NamedTemporaryFile(mode='w',suffix='.json') as body:
             body.write(canonical(request));body.flush()
             command = [self.config['gog'], 'api', 'call', 'gmail', 'v1', 'gmail.users.messages.send',
@@ -1532,8 +1534,6 @@ class EmailTransport:
                        '--account', account['email'], '--client', account['client'], '--allow-write', '--force', '--no-input', '--json']
             result = subprocess.run(command, env=self.env(), capture_output=True, text=True, timeout=60)
         if result.returncode:
-            # Gmail answered with a client error (bad address, too large, no permission):
-            # the request was refused, so nothing went out. Anything else stays unknown.
             code = google_error_code(result.stdout)
             if code and 400 <= code < 500 and code not in (408, 429):
                 return {'rejected': code}
@@ -1736,19 +1736,13 @@ class XTransport:
 
 
 class TelegramTransport:
-    """Sends one owner-approved Telegram text into an existing chat. The app never holds the Telegram session: it puts
-    the message in the mirror's outbox (telegram_store.py), keyed by the approved action job, and the mirror
-    (telegram_mirror.py), which holds the session, sends it, paced, and writes back what happened. A job is queued at
-    most once (its ID is the row's), and a row the mirror started is never sent again: an unclear outcome is read from
-    the outbox afterwards."""
+    """Queues owner-approved sends for the mirror that holds the Telegram session. A started row is never resent."""
     WAIT = 120  # seconds a send waits for the mirror; it keeps at least 20 seconds between two sends
-
     def __init__(self, config, sleep=time.sleep, clock=time.monotonic):
         self.config, self.sleep, self.clock = config, sleep, clock
 
     def account(self, action):
         return next(a for a in self.config['accounts'] if a['id'] == action['account_id'] and a.get('service') == 'telegram')
-
     def open(self, action, readonly=True):
         import telegram_store
         store = self.account(action)['store']
@@ -1772,13 +1766,19 @@ class TelegramTransport:
             raise OwnerError('I couldn’t find that Telegram chat. Nothing was sent.')
 
     def send(self, action, job, *, mirror_wait=None):
+        return self._queue(action, job, 'send', action['body'], mirror_wait=mirror_wait)
+
+    def react(self, action, job, emoji, previous):
+        return self._queue(action, job, 'react', canonical({'message': int(action['message_id']), 'emoji': emoji}))
+
+    def _queue(self, action, job, op, text, *, mirror_wait=None):
         ts, db = self.open(action, readonly=False)
         seal = ts.sealer(self.account(action)['store'], self.config.get('database'), create=False)
         if seal is None:
             return {'rejected': 'no_key'}
         with contextlib.closing(db), db:
-            db.execute("INSERT OR IGNORE INTO outbox(id, op, chat_id, text, approval, created_at) VALUES (?, 'send', ?, ?, ?, ?)",
-                       (job['id'], action['chat_id'], seal.seal(action['body']), job['id'], ts.now()))
+            db.execute('INSERT OR IGNORE INTO outbox(id, op, chat_id, text, approval, created_at) VALUES (?, ?, ?, ?, ?, ?)',
+                       (job['id'], op, action['chat_id'], seal.seal(text), job['id'], ts.now()))
         with mirror_wait or contextlib.nullcontext():
             return self.outcome(action, job, wait=self.WAIT)
 

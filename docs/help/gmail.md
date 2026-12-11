@@ -27,6 +27,8 @@ A reply goes into the thread of the email it answers. When it goes from another 
 
 After a reply goes out, its thread leaves your inbox under a Snoozed label for a few days (3 unless the to-do says otherwise) and comes back then, or sooner when someone answers. It never stays away past the to-do's deadline: it is back the work day before, and due today it stays in your inbox. The review says so before you send. That is your mailbox: a reply that only promises the work keeps its to-do open.
 
+React once from here to a direct email from one personal Gmail address to yours when your connection can send. Gmail delivers it as a reply and can’t take it back after delivery. Group mail, blind copies, and protected mail don’t have a picker.
+
 ## Connect it
 
 On a hosted Machine:

@@ -472,6 +472,7 @@ REPLY_ACTIONS = {
     'cancel_send',
     'message_info',
     'message_person',
+    'message_react',
     'message_reply',
     'message_reply_send',
     'message_reply_status',

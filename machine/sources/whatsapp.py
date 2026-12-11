@@ -301,7 +301,7 @@ def whatsapp_event(account, raw):
         metadata[reactions.KEY] = reactions.mark(raw.get('ReactionToID'), raw.get('ReactionEmoji'))
     return {'account_id':account['id'], 'source_id':identity, 'kind':'whatsapp.message',
             'occurred_at':stamp.astimezone(dt.timezone.utc).isoformat(),
-            'title':metadata['chat_name'][:1000], 'body':body[:40000], 'metadata':metadata, 'deleted':revoked or empty}
+            'title':metadata['chat_name'][:1000], 'body':body[:40000], 'metadata':metadata, 'deleted':revoked or empty and reactions.KEY not in metadata}
 
 
 # The text wacli gives a call's own message row (its callDisplayText): "WhatsApp", the media, "call", the outcome or

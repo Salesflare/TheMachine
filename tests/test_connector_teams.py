@@ -183,7 +183,9 @@ class TeamsTests(unittest.TestCase):
                 self.assertNotIn(method, ms_graph.WRITE)
         # its one write: a reply in a chat with ChatMessage.Send; no channel post (ChannelMessage.Send), no Chat.ReadWrite
         self.assertEqual({m: w for m, w in ms_graph.WRITE.items() if m.startswith('teams.')},
-                         {'teams.chat.send': ('POST', '/chats/{chat}/messages', 'ChatMessage.Send')})
+                         {'teams.chat.send': ('POST', '/chats/{chat}/messages', 'ChatMessage.Send'),
+                          'teams.chat.react': ('POST', '/chats/{chat}/messages/{id}/setReaction', 'ChatMessage.Send'),
+                          'teams.chat.unreact': ('POST', '/chats/{chat}/messages/{id}/unsetReaction', 'ChatMessage.Send')})
         self.assertFalse({'ChannelMessage.Send', 'Chat.ReadWrite'} & {w[2] for w in ms_graph.WRITE.values()})
         # Graph writes a chat id unquoted in its next links; this module quotes it: both are the same path
         link = f'https://graph.microsoft.com/v1.0/chats/{CHAT_1}/messages?$skiptoken=abc'

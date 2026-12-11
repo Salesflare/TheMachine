@@ -526,10 +526,11 @@ class ViewsStore(ConversationStore):
         """Collected messages, in the given order, for reading on the dashboard. reply: 'reply', or 'follow_up' on the
         owner's own message, when the reply window can answer it (machine/reply_target.py: its kind's send, from an
         account still here, to someone it names)."""
+        from machine import reaction_send
         ids = [int(i) for i in ids]
         with self.connect() as db:
             # never what Delete shared history took, while its purge is still to reach it (browser_history.SHOWN)
-            rows = [dict(r) for r in db.execute('SELECT id,account_id,source_id,kind,occurred_at,title,body,metadata FROM events WHERE id IN ('
+            rows = [dict(r) for r in db.execute('SELECT id,account_id,source_id,kind,occurred_at,title,body,metadata,deleted FROM events WHERE id IN ('
                                                 + ','.join('?' for _ in ids) + ') AND ' + browser_history.SHOWN.format(e='events'), ids)] if ids else []
             rows, aliases = sent_echo.present(db, rows, self.owner_user_ids)
             ids = [aliases[i]['id'] if i in aliases else i for i in ids]
@@ -544,6 +545,11 @@ class ViewsStore(ConversationStore):
                                                   - set(self.owner_user_ids or ()))
             rows = slack_named(db, rows, lambda r, names: message_view.mention_view(r['body'], names, mentions))
             delivery = message_delivery.for_messages(db, self.accounts, rows)
+            accounts = {a['id']: a for a in self.accounts}
+            rx_targets = {}
+            for r in rows:
+                if not r.get('deleted') and (target := reaction_send.target(r, json.loads(r['metadata']), accounts.get(r['account_id']))):
+                    rx_targets[r['id']] = target['mode'], reaction_send.history(db, r['account_id'], r['id'])
         primary = own_addresses.mail_primaries(self.accounts)
         own |= primary
         intercom_ids = intercom_admin_ids(self.accounts)
@@ -603,6 +609,23 @@ class ViewsStore(ConversationStore):
                            **({'send_local': True} if m.get('sent_echo') else {}),
                            **({'reply': 'follow_up' if mine else 'reply'} if reply_target.target(r['kind'], r['account_id'], m, r['title'], mine, self.accounts) else {}),
                            **chat_view(r['kind'], m, body, r['occurred_at']), **call_view(r['kind'], m)}, m))
+            if result[-1].get('key') or result[-1].get('react'):
+                # Provider IDs can repeat in another account or Telegram chat. Never cross-attach reactions.
+                group = m.get('chat_id') or m.get('channel_id') or ''
+                result[-1]['rxScope'] = hashlib.sha256(json.dumps([r['account_id'], r['kind'], group]).encode()).hexdigest()[:24]
+            if result[-1].get('react'):
+                result[-1]['rxActor'] = 'owner' if mine else str(m.get('sender_id') or m.get('user_id') or sent_by or '')
+            if m.get('reaction_counts'):
+                result[-1]['rxCounts'] = m['reaction_counts']
+            if m.get('reaction_observed_at'):
+                result[-1]['rxObservedAt'] = m['reaction_observed_at']
+            if r['id'] in rx_targets:
+                mode, kept = rx_targets[r['id']]
+                if reaction_send.allowed(self.config, accounts[r['account_id']]):
+                    result[-1]['reactMode'] = mode
+                if kept:
+                    result[-1]['rxSent'] = [{k: v for k, v in x.items() if k in ('outcome', 'at', 'emoji', 'previous')} for x in kept]
+                    result[-1]['rxSentMode'] = mode
         mail = [o for o in result if o.get('view') == 'email']
         rest = [o for o in result if o.get('view') != 'email']
         # outside email a sender is only a name: a chat's, its turns' and a payment's by the graph's name for the address

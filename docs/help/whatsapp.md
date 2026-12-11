@@ -48,6 +48,8 @@ If a to-do came in by email but you talk to that person on WhatsApp, say so in t
 
 WhatsApp doesn't offer an official way to do this. Reading and an occasional reply you approved is very unlikely to cause trouble; mass or automated sending can get an account blocked.
 
+Hover over a message or press and hold it to react from your linked WhatsApp. Choose your emoji again to remove it, or choose another to replace it.
+
 ## Connect it
 
 On a hosted Machine:

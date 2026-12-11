@@ -346,6 +346,17 @@ def message_event(account, chat, raw, members, me):
                 'importance': raw.get('importance') if raw.get('importance') in ('high', 'urgent') else None,
                 'edited_at': raw.get('lastEditedDateTime'), 'source_url': link, 'truncated': len(body) > BODY_CHARS,
                 **({'join_url': chat['join_url']} if chat.get('join_url') else {})}
+    if isinstance(raw.get('reactions'), list):
+        known = {'like': '👍', 'heart': '❤️', 'laugh': '😂', 'surprised': '😮', 'sad': '😢', 'angry': '😠'}
+        counts = {}
+        for r in raw['reactions'][:200]:
+            emoji = str(r.get('reactionType') or '')[:32]
+            emoji = known.get(emoji, emoji)
+            if emoji:
+                uid = ((r.get('user') or {}).get('user') or {}).get('id')
+                n, own = counts.get(emoji, (0, False))
+                counts[emoji] = (n + 1, own or uid == me)
+        metadata['reaction_counts'] = [[e, *info] for e, info in counts.items()]
     return {'account_id': account['id'], 'source_id': 'teams:' + hashlib.sha256((chat['id'] + ':' + str(raw['id'])).encode()).hexdigest()[:40],
             'kind': 'teams.message', 'occurred_at': at.isoformat(), 'title': f'{chat["name"]}: {first}'[:1000],
             'body': body[:BODY_CHARS], 'metadata': metadata, 'deleted': gone, **({'gone': 'deleted'} if gone else {})}
@@ -761,6 +772,16 @@ class Sender:
             raise self.source.mapped(error) from None
         return self.api.call(self.config, self.helpers.credential, self.source.signin, 'teams.chat.send', {'chat': chat_id},
                              body={'body': {'contentType': 'html', 'content': reply_html(text)}}, write=True)
+
+    def react(self, chat_id, mid, emoji, previous):
+        self.ready(chat_id)
+        try:
+            self.api.call(self.config, self.helpers.credential, self.source.signin,
+                          'teams.chat.react' if emoji else 'teams.chat.unreact', {'chat': chat_id, 'id': mid},
+                          body={'reactionType': emoji or previous}, write=True)
+        except self.api.GraphError as error:
+            return {'rejected': True} if error.status in (400, 401, 403, 404, 429) else {}
+        return {'message_id': mid}
 
     def find(self, chat_id, text, since):
         """The owner's own messages in this chat since `since` that read as this reply: their ids."""

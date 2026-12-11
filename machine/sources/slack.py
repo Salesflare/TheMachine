@@ -329,6 +329,12 @@ def slack_event(account, channel, raw, names=None):
                 'truncated': len(body) > 40000}
     if channel.get('external'):
         metadata['slack_connect'] = True  # shared with another company (Slack Connect): may be a client conversation
+    from machine.reactions import SLACK_EMOJI
+    counts = stamp.get('reactions')
+    metadata['reaction_counts'] = [[SLACK_EMOJI.get(r['name'], ':' + r['name'] + ':'), r['count'],
+                                    account.get('user_id') in (r.get('users') or [])]
+                                   for r in counts[:100] if isinstance(r, dict) and isinstance(r.get('name'), str)
+                                   and type(r.get('count')) is int] if isinstance(counts, list) else []
     title = graph.slack_title(channel['name'], body, names or {})
     return {'account_id': account['id'], 'source_id': channel['id'] + ':' + ts,
             'kind': 'slack.message', 'occurred_at': dt.datetime.fromtimestamp(float(ts), dt.timezone.utc).isoformat(),

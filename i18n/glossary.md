@@ -78,6 +78,7 @@ Siri, Gemini, Wear OS, Mac App Store, Microsoft To Do, Todoist, Google Tasks, Th
 | Send later | Later versturen, later verstuurd | Envoyer plus tard | Später senden | Enviar más tarde | Invia più tardi | Enviar mais tarde | 稍后发送 | 後で送信 | 나중에 보내기 | Отправить позже |
 | Not needed | Niet nodig | Pas nécessaire | Nicht nötig | No hace falta | Non serve | Não precisa | 不需要 | 不要 | 필요 없음 | Не нужно |
 | signal | signaal, signalen | signal, signaux | Signal, Signale | señal, señales | segnale, segnali | sinal, sinais | 信号 | シグナル | 신호 | сигнал, сигналы, сигнала, сигналов, сигналу, сигналам, сигналами, сигналах, сигнале, сигналом |
+| reaction | reactie, reacties | réaction, réactions | Reaktion, Reaktionen | reacción, reacciones | reazione, reazioni | reação, reações | 回应, 表情回应 | リアクション | 반응 | реакция, реакции, реакцию, реакций, реакцией |
 | draft | concept, concepten | brouillon, brouillons | Entwurf, Entwürfe | borrador, borradores | bozza, bozze | rascunho, rascunhos | 草稿 | 下書き | 초안 | черновик, черновики, черновика, черновиков, черновику, черновике, черновиком, черновикам, черновиками, черновиках |
 | skill | skill, skills | compétence, compétences | Skill, Skills | habilidad, habilidades | skill | habilidade, habilidades | 技能 | スキル | 스킬 | навык, навыки, навыка, навыков, навыку, навыке, навыком, навыкам, навыками, навыках |
 | Connections | Koppelingen | Connexions | Verbindungen | Conexiones | Connessioni | Conexões | 连接 | 接続 | 연결 | Подключения |
