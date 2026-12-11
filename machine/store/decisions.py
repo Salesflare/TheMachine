@@ -590,9 +590,8 @@ class DecisionsStore:
             return kept_steps(db, suggestion_id, job_id, action, do_now)
 
     def looks_handled(self, suggestion_id, reason, event_ids):
-        """A later signal suggests an open card is already done. It looks done for a day, with Reopen, then closes by
-        itself (close_looks_done). A to-do whose
-        owner did their part and that waits for this result (outcomes.py) closes by itself, with Undo for a day."""
+        """A later signal suggests an open to-do is already done. It looks done for a day unless the first notification
+        was still held (close_looks_done). A to-do waiting for this result goes through its result check (outcomes.py)."""
         reason = no_you(' '.join(str(reason or '').split()))  # an event line: never "You ..."
         if not 5 <= len(reason) <= 200 or not event_ids:
             raise ValueError('Give a short plain reason (5-200 characters) and the event_ids that show it')
@@ -607,8 +606,9 @@ class DecisionsStore:
             if found != len(set(event_ids)):
                 raise OwnerError('Every event must exist and be live')
             browsing_refs.refuse(db, event_ids)  # a result never rests on the owner's browsing
-            # The owner said Not done: only a signal that came in after that can say it is handled after all
-            said = db.execute("SELECT max(created_at) FROM decisions WHERE suggestion_id=? AND choice='not_done'", (suggestion_id,)).fetchone()[0]
+            # The owner put it back: only a signal that came in after that can say it is handled after all
+            said = db.execute("SELECT max(created_at) FROM decisions WHERE suggestion_id=? AND choice IN ('not_done','undo','reopen')",
+                              (suggestion_id,)).fetchone()[0]
             newest = db.execute('SELECT max(ingested_at) FROM events WHERE id IN (' + ','.join('?' for _ in event_ids) + ')', event_ids).fetchone()[0]
             if said and (newest or '') <= said:
                 return {'skipped': 'the owner said it is not done; only a newer signal can show otherwise'}
@@ -1412,8 +1412,9 @@ class DecisionsStore:
         "Closed by itself: <what showed it>", with Undo for a day. So the list only holds what is really open, also on a
         Machine whose owner never goes through Looks done. A run that only judged it done already (outcome
         already_done, no message behind it) never closes it: it keeps looking done until the owner's Mark done or Not
-        done. Once per sign: after an Undo, Reopen or Not done that same sign never closes it again. Not while a send
-        of it is under way. The first run after an update closes the ones that stood long enough already.
+        done. If its first notification was held when the evidence came in and has never gone out, close without the
+        grace period. Once per sign: after an Undo, Reopen or Not done that same sign never closes it again. Not while
+        a send is under way. The first run after an update also closes ones that stood long enough already.
         Returns the closed ids."""
         stamp, closed = now(), []
         cutoff = (dt.datetime.fromisoformat(stamp) - dt.timedelta(hours=hours)).isoformat()
@@ -1428,8 +1429,21 @@ class DecisionsStore:
                 if not looks_done(row) or not row.get('handled_hint'):
                     continue  # a run's own "already done" is not a record: the owner closes it
                 since = looks_done_at(db, row) or ''
-                if not since or since > cutoff:
-                    continue  # still fresh: the owner gets a day to say Not done
+                if not since:
+                    continue
+                try:
+                    said = json.loads(row['handled_hint'])
+                except ValueError:
+                    said = None
+                proof = said.get('event_ids') if isinstance(said, dict) else ()
+                if since > cutoff and not (
+                    proof and (row['deliver_after'] or '') > since
+                    and not db.execute("SELECT 1 FROM deliveries WHERE suggestion_id=? AND "
+                                       "(message_id IS NOT NULL OR notification_message_id IS NOT NULL "
+                                       "OR last_notified_at IS NOT NULL OR pushed_at IS NOT NULL "
+                                       "OR status IN ('sending','uncertain','sent'))", (row['id'],)).fetchone()
+                ):
+                    continue  # already shown or not held: leave time to say Not done
                 decision_id = 'looks-done:' + hashlib.sha256(f"{row['id']}:{since}".encode()).hexdigest()[:32]
                 if db.execute('SELECT 1 FROM decisions WHERE id=?', (decision_id,)).fetchone():
                     continue
@@ -1439,15 +1453,9 @@ class DecisionsStore:
                     continue
                 if db.execute("SELECT 1 FROM action_jobs WHERE suggestion_id=? AND status IN ('sending','uncertain')", (row['id'],)).fetchone():
                     continue  # a send on its way settles first
-                try:
-                    said = json.loads(row.get('handled_hint') or 'null') or {}
-                except ValueError:
-                    said = {}
                 why = ' '.join(str((said.get('reason') if isinstance(said, dict) else '') or first_sentence(row['body']) or '').split())[:200]
-                close_by_itself(db, row, decision_id, why or i18n.t('Looks done'), 'handled', stamp, undo_hours)
-                action_outcomes.closed(db, row['id'], decision_id, 'done', 'model:looks_done', 'likely',
-                                       said.get('event_ids') if isinstance(said, dict) else (), note=why, at=stamp)
-                db.execute('UPDATE suggestions SET early=0 WHERE id=?', (row['id'],))
+                outcomes.close_handled(db, row, decision_id, why or i18n.t('Looks done'), stamp, undo_hours,
+                                       proof=('done', 'model:looks_done', 'likely', proof))
                 closed.append(row['id'])
         if closed:
             LOG.info('looks done closed=%s', len(closed))
@@ -1471,21 +1479,11 @@ class DecisionsStore:
                 return False  # decided on since the check read it
             if db.execute("SELECT 1 FROM action_jobs WHERE suggestion_id=? AND status IN ('sending','uncertain')", (suggestion_id,)).fetchone():
                 return False  # a send on its way settles first
-            prior_job = db.execute('SELECT job_id,status FROM preparations WHERE suggestion_id=?', (suggestion_id,)).fetchone()
-            resume = row['resume_status'] if row['status'] == 'snoozed' else row['status']
-            decision_rows.write(db, decision_id, suggestion_id, 'complete', ' '.join(str(reason or '').split())[:200], 'handled', stamp, who=decision_rows.AS_NAMED)
-            action_outcomes.closed(db, suggestion_id, decision_id, 'done', 'model:handled_check', 'likely', event_ids, note=reason, at=stamp)
-            db.execute("UPDATE suggestions SET completed_from=?,closed_from=?,closed_decision_id=?,undo_until=?,closed_state=?,"
-                       'snoozed_until=NULL,resume_status=NULL,feedback_until=NULL,early=0 WHERE id=?',
-                       (resume if resume in todo_states.OPEN_NOT_SNOOZED else 'pending', row['status'], decision_id,
-                        (dt.datetime.fromisoformat(stamp) + dt.timedelta(hours=undo_hours)).isoformat(),
-                        encoded({**{k: row[k] for k in ('snoozed_until', 'resume_status')}, 'preparation': dict(prior_job) if prior_job else None}), suggestion_id))
-            todo_moves.transition(db, suggestion_id, todo_states.COMPLETED, 'by_itself_handled', at=stamp)
-            db.execute("UPDATE preparations SET status='cancelled',updated_at=? WHERE suggestion_id=? AND status NOT IN ('done','cancelled')", (stamp, suggestion_id))
-            pause_idle_steps(db, suggestion_id)
-            db.execute("UPDATE action_jobs SET status='cancelled',updated_at=? WHERE suggestion_id=? AND status IN ('queued','blocked')", (stamp, suggestion_id))
-            db.execute("UPDATE deliveries SET status='cancelled',reminder=0 WHERE suggestion_id=? AND status='queued'", (suggestion_id,))
-            db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=? AND message_id IS NOT NULL', (suggestion_id,))
+            reason = no_you(' '.join(str(reason or '').split()))[:200]
+            db.execute('UPDATE suggestions SET handled_hint=? WHERE id=?',
+                       (encoded({'reason': reason, 'event_ids': list(event_ids), 'at': stamp}), suggestion_id))
+            outcomes.close_handled(db, row, decision_id, reason, stamp, undo_hours,
+                                   proof=('done', 'model:handled_check', 'likely', event_ids))
         return True
 
     def wake_snoozed(self):

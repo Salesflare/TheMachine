@@ -31,10 +31,10 @@ const data=JSON.parse(run.stdout),rows=data.inbox.items,NOW=Date.parse('2026-12-
 const mail=rows.findIndex(r=>r.channel==='email'),wa=rows.findIndex(r=>r.channel==='whatsapp'&&!data.reply[r.id].group),li=rows.findIndex(r=>r.channel==='linkedin'),
  grp=rows.findIndex(r=>r.channel==='whatsapp'&&data.reply[r.id].group);
 assert.ok(mail>=0&&wa>=0&&li>=0&&grp>=0);
-// most became a to-do, as in a real Inbox (the only kind of row with a line under it); two stay two lines
+// Current to-dos, a waiting to-do and a promise get a line; older closed responses must not draw a to-do line.
 Object.assign(rows[li],{state:'todo',todo:'e'.repeat(16),title:'Send Sam the pilot dates'});
-const TODOS={intercom:['todo','Answer Dana about switching plans'],slack:['done','Send Rae the launch notes'],teams:['todo','Go through Kai\'s notes in the doc'],
- telegram:['todo','Bring the projector to the booth'],email:['done','Confirm the booth quote']};
+const TODOS={intercom:['waiting','Answer Dana about switching plans'],slack:['done','Send Rae the launch notes'],teams:['todo','Go through Kai\'s notes in the doc'],
+ telegram:['promise','Bring the projector to the booth'],email:['dismissed','Confirm the booth quote']};
 rows.forEach((r,i)=>{const t=TODOS[r.channel];if(t)Object.assign(r,{state:t[0],todo:(i+1).toString(16).repeat(16),title:t[1]})});
 // the Slack channel (dump_channels CHANNEL, a place titled by its name): its circle has the channel's #, never "?"
 const slackRow=rows.find(r=>r.channel==='slack'&&data.reply[r.id].group);assert.equal(slackRow.who,'#launch');
@@ -339,6 +339,14 @@ try{
   await page.waitForFunction(()=>typeof state!=='undefined'&&state&&!document.querySelector('#tab-inbox').hidden);
   await page.evaluate(()=>document.querySelector('#tab-inbox').click());
   await page.waitForFunction(n=>document.querySelectorAll('#ib-list .ib-item').length===n,rows.length,{timeout:8000});
+  for(const [state,label] of [['todo','To-do'],['waiting','Waiting on others'],['promise','Promise'],['done',null],['dismissed',null]]){
+   for(const r of rows.filter(r=>r.state===state)){
+    const line=page.locator(`.ib-item:has([data-ib-event="${r.id}"]) .ib-out`);
+    assert.equal(await line.count(),label?1:0,state);
+    if(label){assert.equal(await line.locator('b').textContent(),en[label]);assert.equal(await line.locator('a[href^="#card="]').count(),state==='promise'?0:1,state)}
+   }
+  }
+  await shot('page-current-todos');
   // no "Checked …" status or Check now beside the channels: messages come in by themselves
   assert.ok(!/Checked|Check now/.test(await page.locator('#conversations').innerText())&&!await page.locator('#conversations [data-check-now]').count(),'no check row');
   assert.equal(await page.locator(`[data-ib-event="${slackRow.id}"] .person-pic`).getAttribute('data-i'),'#','a channel shows #');
@@ -352,7 +360,7 @@ try{
    assert.deepEqual(await page.evaluate(()=>{const end=[...document.querySelectorAll('#ib-list .ib-item')].pop().getBoundingClientRect().bottom-1;
     return [...document.querySelectorAll('body *')].filter(e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);
      return r.width&&r.bottom>end&&s.visibility!=='hidden'&&(e.tagName==='HR'||/gradient/.test(s.backgroundImage)||['Top','Bottom'].some(k=>parseFloat(s['border'+k+'Width'])&&s['border'+k+'Style']!=='none'&&(k==='Bottom'||r.top>=end)))}).map(e=>e.tagName+'.'+e.className)}),[],'no line after the last row');
-   assert.ok(await page.evaluate(()=>[...document.querySelectorAll('#ib-list .ib-out')].every(p=>p.querySelector('a[href^="#card="]'))&&!/Not checked|Answered|No action/.test(document.querySelector('#ib-list').innerText)),'only a to-do under a row');
+   assert.ok(!/Not checked|Answered|No action/.test(await page.locator('#ib-list').innerText()),'no review notes under a row');
    // a Slack channel: its head on one middle line, no paperclip or camera; Back: the list
    await list.nth(rows.indexOf(slackRow)).locator('[data-ib-reply]').click();
    await page.waitForFunction(()=>{const d=document.querySelector('#send-dialog');return d.open&&document.querySelector('#send-ctx')&&document.querySelector('.reply-pill')});

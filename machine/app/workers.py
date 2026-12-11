@@ -709,7 +709,7 @@ class WorkersApp:
     def expire_step(self, every=30):
         """To-dos whose moment passed close by themselves (Store.expire_passed), about every half minute; Intercom to-dos a
         teammate took (Store.close_taken_intercom) or the team closed or answered there (Store.close_handled_intercom), and
-        ones that have looked done for a day (Store.close_looks_done),
+        ones that have looked done for a day or still have their first notification held (Store.close_looks_done),
         about every five minutes, the first time right after a start."""
         if time.monotonic() - self.__dict__.get('expired_swept', -every) < every:
             return

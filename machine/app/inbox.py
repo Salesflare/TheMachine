@@ -1,5 +1,5 @@
 """The Inbox (docs/help/inbox.md): every conversation the owner has, across email and chat, one row per thread, newest
-first, each with what came of it: its to-do, Answered, Waiting on them, or no action and the check's reason.
+first, each with its current to-do or promise when there is one.
 The ledger behind To-dos: To-dos hold what became work, the Inbox shows the rest too. A mixin of assistant.App.
 
 Plain code, no model call: it reads what is stored. A thread is check_now's (the Last check's rows: an email thread, a
@@ -28,7 +28,6 @@ teammate's shared messages (fleet.*) are not the owner's conversations and stay 
 no-reply address, a mail system, an unsubscribe the owner's mail app sent): those are not conversations."""
 from __future__ import annotations
 
-import datetime as dt
 import hashlib
 import heapq
 import json
@@ -42,6 +41,7 @@ import i18n
 import mail_senders
 import own_addresses
 import shared_graph_private
+import still_needed
 import timeutil
 from machine import cards as machine_cards, kinds as kinds_registry, todo_states
 from machine.sources.gmail import machine_notice
@@ -230,9 +230,8 @@ def _thread_ids(db, row, meta):
     return [r['id'] for r in found] or [row['id']]
 
 
-def _todos(db, ids):
-    """The to-dos with one of these messages as evidence: [(id, title, status, its event ids, who it waits on (_side))],
-    newest first."""
+def _todos(db, ids, current):
+    """Open to-dos with one of these messages as evidence, newest first, with who they wait on."""
     keys = list_refs.keys(db, 'suggestions', 'event_ids', ids)
     if keys is None:  # a database without the side tables: the lists themselves
         found = db.execute('SELECT DISTINCT s.id FROM suggestions s, json_each(s.event_ids) j WHERE j.value IN (SELECT value FROM json_each(?))',
@@ -240,30 +239,22 @@ def _todos(db, ids):
         keys = [r[0] for r in found]
     if not keys:
         return []
-    out = []
-    for r in db.execute(f'SELECT {TODO_COLUMNS} FROM suggestions WHERE id IN (SELECT value FROM json_each(?)) ORDER BY created_at DESC',
-                        (json.dumps(sorted(keys)),)):
-        try:
-            events = {int(i) for i in json.loads(r['event_ids'] or '[]') if str(i).isdigit()}
-        except (TypeError, ValueError):
-            events = set()
-        out.append((r['id'], r['title'], r['status'], events, _side(r)))
-    return out
-
-
-TODO_COLUMNS = 'id,title,status,event_ids,outcome,handled_hint,resume_status'
+    rows = [dict(r) for r in db.execute(
+        'SELECT id,title,status,event_ids,outcome,handled_hint,resume_status,created_at FROM suggestions '
+        f'WHERE status IN {todo_states.sql(todo_states.OPEN)} AND id IN (SELECT value FROM json_each(?)) ORDER BY created_at DESC',
+        (json.dumps(sorted(keys)),))]
+    sides = [(r, _side(r)) for r in rows]
+    still_needed.annotate(db, [r for r, side in sides if side == 'me'], current.isoformat(), timeutil.local_tz())
+    return [(r, side) for r, side in sides if side and not (r.get('still_needed') or {}).get('folded')]
 
 
 def _side(todo):
     """Who an open to-do waits on, as To-dos places it: 'them' in Waiting on others (machine.cards.waits_on_others),
     'me' when it is the owner's to do (For you, Later), None when it looks done or is closed. Under Later it counts
     as what it comes back as."""
-    row = dict(todo)
-    if row['status'] not in todo_states.OPEN:
-        return None
-    if row['status'] == todo_states.SNOOZED:
-        row['status'] = row.get('resume_status') or todo_states.PENDING
-    return None if machine_cards.looks_done(row) else 'them' if machine_cards.waits_on_others(row) else 'me'
+    if todo['status'] == todo_states.SNOOZED:
+        todo = {**todo, 'status': todo['resume_status'] or todo_states.PENDING}
+    return None if machine_cards.looks_done(todo) else 'them' if machine_cards.waits_on_others(todo) else 'me'
 
 
 def _promised(db, ids):
@@ -286,46 +277,35 @@ def _why(db, event_id):
     return None
 
 
-def _days(row, current):
-    """Whole days since the message."""
-    try:
-        return max(0, (current - dt.datetime.fromisoformat(row['occurred_at'])).days)
-    except (TypeError, ValueError):
-        return 0
-
-
 def _unread(row):
     """No check has read the message: older history, or it waits for the next check."""
     return bool(row['history'] or row['analyzed_version'] < row['version'])
 
 
-def outcome(db, row, meta, mine, ids, current):
+def outcome(db, row, mine, ids, current):
     """What came of a thread, by its newest message (row): {'state': ...} with
-    - todo: an open to-do on the thread (its id and title, to open it);
-    - done / dismissed: the newest message's to-do was done, or set aside as not needed;
-    - them: someone there promised the owner something, still open (days since the newest message);
+    - todo / waiting: a to-do in For you or Waiting on others (its id and title, to open it);
+    - promise: an open promise;
     - answered: the owner wrote last;
     - unchecked: not read by a check (older history, or still waiting for one);
     - none: a check read it and made no to-do, with its reason when it gave one worth showing.
     waits: who the thread waits on, 'me' and/or 'them' (the module's rule: an open to-do on that side, or an open
     promise), left out when nobody. Only Waiting on me / on them go by it: their rows are All's rows, the same words."""
-    todos = _todos(db, ids)
-    waits = {t[4] for t in todos if t[4]} | _promised(db, ids)
-    found = _state(db, row, mine, todos, waits, current)
+    todos = _todos(db, ids, current)
+    promises = _promised(db, ids)
+    waits = {side for _, side in todos} | promises
+    found = _state(db, row, mine, todos, promises)
     return {**found, 'waits': sorted(waits)} if waits else found
 
 
-def _state(db, row, mine, todos, waits, current):
-    live = next((t for t in todos if t[2] in todo_states.OPEN), None)
-    if live:
-        return {'state': 'todo', 'todo': live[0], 'title': live[1]}
-    if 'them' in waits:
-        return {'state': 'them', 'days': _days(row, current)}
+def _state(db, row, mine, todos, promises):
+    for todo, side in todos:
+        if todo['status'] != todo_states.SNOOZED:
+            return {'state': 'waiting' if side == 'them' else 'todo', 'todo': todo['id'], 'title': todo['title']}
+    if promises:
+        return {'state': 'promise'}
     if mine:
         return {'state': 'answered'}
-    closed = next((t for t in todos if row['id'] in t[3]), None)
-    if closed:
-        return {'state': 'done' if closed[2] == todo_states.COMPLETED else 'dismissed', 'todo': closed[0], 'title': closed[1]}
     if _unread(row):
         return {'state': 'unchecked'}
     why = _why(db, row['id'])
@@ -367,7 +347,7 @@ def _key(row, meta):
 
 def _item(db, row, meta, key, current, own, slack_ids, intercom_ids, primary):
     mine = owner_wrote(row['kind'], meta, slack_ids, own, intercom_ids, primary=primary)
-    found = {**outcome(db, row, meta, mine, _thread_ids(db, row, meta), current),
+    found = {**outcome(db, row, mine, _thread_ids(db, row, meta), current),
              'thread': hashlib.sha256(repr(key).encode()).hexdigest()[:12]}
     return row, meta, mine, found
 

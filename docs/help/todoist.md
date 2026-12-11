@@ -39,7 +39,7 @@ When you snooze a to-do, its copy stays open and moves to the day it comes back.
 
 In each project your Machine adds three sections, in the same order as your to-dos in The Machine: **Needs you** on top, then **Waiting**, then **Later** (snoozed), each with the date it comes back. They're made once and never deleted, and your own sections stay as they are. Drag a copy elsewhere and it stays there until its to-do moves to another section.
 
-A to-do that looks done is ticked off in Todoist, and opens again if it comes back. A new title here goes to its copy too, unless you changed the title in Todoist since: then yours wins.
+A copy held for a scheduled notification stays open and takes that date until its to-do closes or the hold ends. Otherwise, a to-do that looks done is ticked off in Todoist and opens again if it comes back. A new title here goes to its copy too, unless you changed the title in Todoist since: then yours wins.
 
 What the to-do's messages say stays here. A project called **The Machine** from before becomes **Work - The Machine**, with its tasks.
 

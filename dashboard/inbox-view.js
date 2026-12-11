@@ -18,9 +18,10 @@ const ibKey=()=>`inbox:${ib.show}:${ib.channel}:${ibArea()}`;
 // today's as a time, older as a day ("3 Dec")
 const ibAt=v=>{const d=new Date(v);return isNaN(d)?'':localDay(d)===localDay(new Date())?fmtHM(d):localeDate(d,DL,{day:'numeric',month:'short'})};
 const ibTodo=(word,r)=>html`<b>${t(word)}</b> <a href="#card=${r.todo}" translate="no">${r.title}</a>`;
-// Under the row only a to-do that came of it (To-do, Done, Not needed: a link to it); nothing for the rest
+// Under the row only a current to-do or promise; the waiting tabs only filter
 // The same in every tab: Waiting on me / on them only filter, their rows read as All's
-const ibOut=r=>{const w={todo:'To-do',done:'Done',dismissed:'Not needed'}[r.state];return w&&r.todo?html`<p class="ib-out ib-${r.state}"><span>${ibTodo(w,r)}</span></p>`:''};
+const ibOut=r=>{const w={todo:'To-do',waiting:'Waiting on others'}[r.state];
+ return w&&r.todo?html`<p class="ib-out"><span>${ibTodo(w,r)}</span></p>`:r.state==='promise'?html`<p class="ib-out"><b>${t('Promise')}</b></p>`:''};
 // The owner's own last word reads as theirs, as a chat app's list has it ("You: ..."). No Reply on the row: the row opens
 // the conversation, its box there (as WhatsApp's and Gmail's lists)
 function ibRow(r){const mail=r.channel==='email',who=(r.who&&sender(r.who))||t('Unknown sender'),said=chatEmoji(r.what)||(mail?t('(no subject)'):''),what=r.mine?t('You: {}',said):said;

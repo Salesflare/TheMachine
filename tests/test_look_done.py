@@ -116,7 +116,21 @@ class LookDone(unittest.TestCase):
         with patch_everywhere(timeutil, 'now', return_value=at):
             return self.store.close_looks_done()
 
+    def test_a_review_hint_closes_without_waiting_for_the_held_notification(self):
+        with self.store.connect() as db:
+            db.execute("UPDATE suggestions SET deliver_after='2026-11-10T08:05:00+00:00' WHERE id=?", (self.sid,))
+            db.execute("UPDATE deliveries SET status='queued',message_id=NULL,last_notified_at=NULL WHERE suggestion_id=?", (self.sid,))
+        self.hinted()
+        self.assertEqual(self.close_at('2026-11-09T10:02:00+00:00'), [self.sid])
+        self.assertEqual(self.row()['status'], 'completed')
+        self.assertEqual(self.row()['undo_until'], '2026-11-10T10:02:00+00:00')
+        with self.store.connect() as db:
+            self.assertEqual(db.execute('SELECT status FROM deliveries WHERE suggestion_id=?', (self.sid,)).fetchone()[0], 'cancelled')
+
     def test_a_hint_that_stood_a_day_closes_by_itself_once(self):
+        with self.store.connect() as db:  # already delivered, even if it still has a scheduled date
+            db.execute("UPDATE suggestions SET deliver_after='2026-11-10T08:05:00+00:00' WHERE id=?", (self.sid,))
+            db.execute("UPDATE deliveries SET status='sent',message_id='42' WHERE suggestion_id=?", (self.sid,))
         self.hinted()
         self.assertEqual(self.close_at('2026-11-09T20:00:00+00:00'), [])  # still fresh: theirs to say Not done
         self.assertEqual(self.close_at('2026-11-10T10:30:00+00:00'), [self.sid])

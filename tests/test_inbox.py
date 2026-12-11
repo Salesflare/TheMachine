@@ -1,5 +1,4 @@
-"""The Inbox (machine/app/inbox.py): every mail and chat thread, newest first, with what came of
-it (its to-do, Answered, Waiting on them for N days, No action and the check's reason), paged by the newest message's
+"""The Inbox (machine/app/inbox.py): every mail and chat thread with its current to-do or promise, paged by the newest message's
 time, with Waiting on me / Waiting on them, a channel and Work or Personal. Config can hide the tab and disable
 api/inbox. Mail no person wrote, spam and a teammate's shared messages never show. A fake review drives the real
 begin_analysis, suggest and finish_analysis; no model and nothing is sent. Every name and address is made up."""
@@ -100,14 +99,29 @@ class Inbox(unittest.TestCase):
         self.assertEqual([r['id'] for r in self.page(area='personal')['items']], [wa])
         self.assertNotIn('channels', self.page(cursor=f'{NOW.isoformat()}|999999'))  # only the first page lists them
 
-    def test_a_done_to_do_shows_as_done_until_a_newer_message(self):
+    def test_only_a_current_to_do_labels_the_row(self):
         first, = self.add(mail('Yara Oak <yara@salt.example>', 'Invoice', 'inv', minutes_ago=50))
         claim = self.store.begin_analysis(['work'], 120)
-        made = self.store.suggest('work:inv', 'Pay the invoice', 'Due Friday.', [first])
+        made = self.store.suggest('work:inv', 'Pay the invoice', 'The invoice is ready.', [first], when='2026-11-10')
         self.store.finish_analysis(claim['analysis_id'], 'One to-do.', no_todo=[])
-        with self.store.connect() as db:
-            db.execute("UPDATE suggestions SET status='completed' WHERE id=?", (made['id'],))
-        self.assertEqual({k: self.rows()['Invoice'][k] for k in ('state', 'todo')}, {'state': 'done', 'todo': made['id']})
+        sid = made['id']
+        self.assertEqual(self.rows()['Invoice']['todo'], sid)  # future notification, still in For you
+        self.store.looks_handled(sid, 'The payment cleared', [first])
+        self.assertNotIn('todo', self.rows()['Invoice'])
+        self.assertNotIn('Invoice', self.rows(show='me'))
+        self.assertEqual(self.store.close_looks_done(), [sid])
+        closed = self.rows()['Invoice']
+        self.assertNotIn('todo', closed)
+        self.assertNotIn('title', closed)
+        self.store.decide(sid, 'undo', '', 'undo-invoice', 'dashboard')
+        self.assertEqual(self.rows()['Invoice']['todo'], sid)
+        self.store.decide(sid, 'complete', '', 'done-invoice', 'dashboard')
+        self.assertNotIn('todo', self.rows()['Invoice'])
+        self.store.decide(sid, 'undo', '', 'undo-owner-done', 'dashboard')
+        self.store.decide(sid, 'snooze', '', 'snooze-invoice', 'dashboard')
+        self.assertNotIn('todo', self.rows()['Invoice'])
+        self.store.decide(sid, 'reject', '', 'dismiss-invoice', 'dashboard')
+        self.assertNotIn('todo', self.rows()['Invoice'])
         self.add(mail('Yara Oak <yara@salt.example>', 'Re: Invoice', 'inv', minutes_ago=5))
         self.assertEqual(self.rows()['Re: Invoice']['state'], 'unchecked')  # what came after has not been read yet
 
@@ -241,7 +255,7 @@ class Inbox(unittest.TestCase):
 
     def test_waiting_rows_read_as_all_rows(self):
         # Waiting on me / on them only filter: a row there is All's row, the newest message and, when a to-do came of
-        # the thread, the To-do line under it (state todo, its title), in both tabs; never a summary of what is owed
+        # the thread, its current to-do or promise, in both tabs
         asked, owes, mine = self.add(
             mail(f'Owner <{OWNER}>', 'Signed form?', 'f1', minutes_ago=90, to='Sam Ridge <sam@ridge.example>', labels=('SENT',)),
             mail('Robin Moor <robin@moor.example>', 'Wednesday', 'k1', minutes_ago=60),
@@ -260,9 +274,9 @@ class Inbox(unittest.TestCase):
             self.assertNotIn('owed', row)
         self.assertEqual({k: every[owes][k] for k in ('what', 'mine', 'state', 'todo', 'title')},
                          {'what': 'Wednesday', 'mine': False, 'state': 'todo', 'todo': todo['id'], 'title': 'Who picks up the kids on Wednesday?'})
-        self.assertEqual({k: every[asked][k] for k in ('what', 'mine', 'state', 'todo')}, {'what': 'Signed form?', 'mine': True, 'state': 'todo', 'todo': ask['id']})
-        self.assertEqual({k: every[mine][k] for k in ('what', 'mine', 'state')}, {'what': 'sure, I will add it this week', 'mine': True, 'state': 'answered'})
-        self.assertNotIn('todo', every[mine])  # a promise with no to-do: no To-do line, the message says it
+        self.assertEqual({k: every[asked][k] for k in ('what', 'mine', 'state', 'todo')}, {'what': 'Signed form?', 'mine': True, 'state': 'waiting', 'todo': ask['id']})
+        self.assertEqual({k: every[mine][k] for k in ('what', 'mine', 'state')}, {'what': 'sure, I will add it this week', 'mine': True, 'state': 'promise'})
+        self.assertNotIn('todo', every[mine])  # a promise with no to-do has no to-do link
 
     def test_waiting_goes_by_what_is_owed_never_by_who_wrote_last(self):
         # rows shaped like an owner's real "Waiting on them" list before: their own last word everywhere, none owed

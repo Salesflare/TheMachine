@@ -29,7 +29,7 @@ Copies stand in the same order as your to-dos in The Machine: the ones that need
 
 When you snooze a to-do, its copy stays open and moves to the day it comes back. When it waits on others, its copy moves to when it's time to check in. The original deadline stays on the to-do in The Machine. A copy's notes have one **Open in The Machine** line alongside anything you added.
 
-A to-do that looks done is ticked off in Google Tasks, and opens again if it comes back. A new title here goes to its copy too, unless you changed the title in Google Tasks since: then yours wins.
+A copy held for a scheduled notification stays open and takes that date until its to-do closes or the hold ends. Otherwise, a to-do that looks done is ticked off in Google Tasks and opens again if it comes back. A new title here goes to its copy too, unless you changed the title in Google Tasks since: then yours wins.
 
 What the to-do's messages say stays here. Moving a copy to another list keeps the link, as long as its notes keep that link.
 

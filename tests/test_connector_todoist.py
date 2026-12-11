@@ -985,6 +985,40 @@ class TodoistTests(unittest.TestCase):
         self.sync()
         self.assertEqual(len(self.sent('item_close')), 2)  # a real Done closes it as ever
 
+    def test_a_held_copy_stays_open_and_dated_until_the_to_do_closes(self):
+        sid = self.new_todo('Send the workshop directions')
+        hold = asked_snooze_time('2026-12-07')
+        with self.store.connect() as db:
+            db.execute('UPDATE suggestions SET deliver_after=? WHERE id=?', (hold, sid))
+        self.sync()
+        tid = self.copy_of(sid)
+        self.sync()
+        self.assertEqual(self.api.items[tid]['due']['date'], '2026-12-07')
+        self.assertFalse(self.api.items[tid]['checked'])
+        event = json.loads(self.card(sid)['event_ids'])[0]
+        self.store.looks_handled(sid, 'Sent the directions by email', [event])
+        self.sync()  # the hint alone does not complete this held copy
+        self.assertEqual(self.sent('item_close'), [])
+        self.assertFalse(self.api.items[tid]['checked'])
+
+        self.api.change(tid, checked=True, completed_at=NOW)  # an existing copy the old release ticked off
+        with self.store.connect() as db:
+            task_sync.mark(db, 'todoist', self.account['id'], tid, task_sync.LOOKS_DONE + ':' + NOW, at=NOW)
+        self.sync()
+        self.assertFalse(self.api.items[tid]['checked'])
+        self.assertEqual(self.api.items[tid]['due']['date'], '2026-12-07')
+        self.sync()
+        self.assertEqual(self.store.follow_tasks()['edited'], 0)
+        self.assertEqual(self.card(sid)['status'], 'pending')
+        self.assertEqual(self.store.close_looks_done(), [sid])
+        self.sync()
+        self.assertTrue(self.api.items[tid]['checked'])
+        self.store.decide(sid, 'undo', '', 'restore-workshop', 'dashboard')
+        self.helpers.now = lambda: '2026-12-04T09:01:00+00:00'
+        self.sync()
+        self.assertFalse(self.api.items[tid]['checked'])
+        self.assertEqual(self.api.items[tid]['due']['date'], '2026-12-07')
+
     def test_a_new_title_here_goes_to_the_copy_unless_the_owner_changed_it_there_since(self):
         sid = self.new_todo('Call the plumber')
         self.sync()

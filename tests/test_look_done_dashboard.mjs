@@ -25,7 +25,9 @@ const cards=[
   outcome:JSON.stringify({state:'waiting',waiting_on:'Sam to answer the scope question',until:new Date(Date.now()+2*864e5).toISOString()})},
  {id:'w3',title:'Chase the quote',body:'The quote was due last week.',status:'pending',scope:'work',created_at:now,event_ids:[10],outcome:JSON.stringify({state:'still_waiting',waiting_on:'Sam to send the quote'})},
  {id:'w1',title:'Hotfix waiting on review',body:'The hotfix PR is open and waits on review.',status:'prepared',scope:'work',created_at:now,event_ids:[7],outcome:JSON.stringify({state:'waiting',waiting_on:'the hotfix review'})},
- {id:'c9',title:'Send the quote',body:'Sent.',status:'completed',scope:'work',created_at:ago(50),closed_at:ago(2),event_ids:[6]}];
+ {id:'c9',title:'Send the quote',body:'Sent.',status:'completed',scope:'work',created_at:ago(50),closed_at:ago(2),event_ids:[6]},
+ {id:'c10',title:'Send the workshop directions',body:'The guest needs another copy.',status:'completed',scope:'work',created_at:ago(2),closed_at:ago(.25),
+  closed_decision_id:'looks-done:fixture',undo_until:new Date(Date.now()+864e5).toISOString(),handled_hint:hint('Sent the directions by email'),event_ids:[1]}];
 const posts=[];
 const state=()=>({suggestions:cards,promises:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],review_live:{runs:[]},connectors:[],fleet:{on:false,fleets:[]}});
 const server=createServer(async(req,res)=>{let body='';for await(const c of req)body+=c;const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
@@ -75,17 +77,20 @@ try{
   assert.deepEqual(order.slice(-2),['waiting-list','finished-list']);
   assert.equal(await page.locator('#lookdone-list').count(),0);
   assert.equal(await page.locator('#finished-list').evaluate(d=>d.open),false);
-  assert.equal(await page.locator('#finished-head .count').textContent(),'5');  // 4 that look done and the done one
+  assert.equal(await page.locator('#finished-head .count').textContent(),'6');
   await page.locator('#finished-head').click();
   // Each like a done one there: Looks done where that says Done, what shows it as its line, Details, Chat and Reopen
   const ld=page.locator('#finished-list article.looks-done');assert.equal(await ld.count(),4);
   // newest first: c9 was made two days ago but closed two hours ago, so it sits between h1 and h2
-  assert.deepEqual(await page.locator('#finished-list article').evaluateAll(n=>n.slice(0,5).map(x=>x.id)),['task-d1','task-d2','task-h1','task-c9','task-h2']);
+  assert.deepEqual(await page.locator('#finished-list article').evaluateAll(n=>n.map(x=>x.id)),['task-d1','task-d2','task-c10','task-h1','task-c9','task-h2']);
   const card=id=>page.locator('#finished-list #task-'+id);
   assert.match(await card('d1').locator('.card-badges .chip').first().textContent(),/^Looks done (just now|1 minute ago)$/);  // 36 s old at the start, and the list keeps it current
   assert.equal(await card('h1').locator('.card-badges .chip').first().textContent(),'Looks done 1 hour ago');
   assert.equal(await card('c9').locator('.card-badges .chip').first().textContent(),'Done 2 hours ago');  // when it closed, not when it came in
   assert.equal(await card('c9').locator('.meta-side time').count(),0);
+  assert.match(await card('c10').locator('.card-badges .chip').first().textContent(),/^Looks done /);
+  assert.equal(await card('c10').locator('.done-line').textContent(),'Done: Sent the directions by email');
+  assert.deepEqual(await card('c10').locator('.actions button').evaluateAll(b=>b.map(x=>[x.textContent,x.dataset.choice])),[['Undo','undo']]);
   assert.equal(await card('d1').locator('.body').innerText(),'PR #3451 merged, deployed Oct 27');
   assert.equal(await card('d2').locator('.body').innerText(),'Alex already sent it on Monday');
   assert.equal(await card('h1').locator('.body').innerText(),'Elif confirmed it herself on Tuesday');
@@ -99,10 +104,10 @@ try{
   // The sidebar: no group of their own, at the top of Done with the tag
   if(width>=1024){const heads=await page.locator('#side-cards .side-head').evaluateAll(b=>b.map(x=>x.dataset.sideFold));
    assert.deepEqual(heads.slice(-2),['waiting','done']);
-   assert.equal(await page.locator('#side-cards [data-side-fold="done"] .count').textContent(),'5');
+   assert.equal(await page.locator('#side-cards [data-side-fold="done"] .count').textContent(),'6');
    await page.locator('#side-cards [data-side-fold="done"]').click();
    assert.deepEqual(await page.locator('#side-cards a.side-ld').evaluateAll(a=>a.map(x=>x.getAttribute('href'))),['#chat=d1','#chat=d2','#chat=h1','#chat=h2']);
-   assert.deepEqual(await page.locator('#side-cards [data-side-fold="done"]~a').evaluateAll(a=>a.map(x=>x.getAttribute('href'))),['#chat=d1','#chat=d2','#chat=h1','#chat=c9','#chat=h2']);
+   assert.deepEqual(await page.locator('#side-cards [data-side-fold="done"]~a').evaluateAll(a=>a.map(x=>x.getAttribute('href'))),['#chat=d1','#chat=d2','#chat=c10','#chat=h1','#chat=c9','#chat=h2']);
    assert.equal(await page.locator('#side-cards a.side-ld small').first().textContent(),'Looks done');
    await page.locator('#side-cards [data-side-fold="done"]').click()}
   // Not done: it is a normal to-do again (and the review learns from the decision)
