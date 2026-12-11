@@ -289,7 +289,7 @@ const isOpen=i=>!closed(s)&&(i.kind==='card'||!(i.drafts||[]).length||s.status==
     const title=[df.name||f.label,where].filter(Boolean).join(' · ');
     const body=text==null?html`<div data-preview="${key}"><p class="chat-note">Loading the draft…</p></div>`:df.body?html`<div class="chat-draft-text chat-clamp${chatOpenSet.has(fk)?html` open`:''}"${chatLong(df.body,4)?html` data-unclamp-by="${fk}"`:''}>${chatMarkdown(df.body)}</div>${chatLong(df.body,4)?html`<button type="button" class="link chat-more" data-unclamp="${fk}">${chatOpenSet.has(fk)?'Less':'Show all'}</button>`:''}`:'';
     push(i,result(n,i,html`<div class="chat-result-head"><span class="chat-result-title">${title}</span><button type="button" class="link" data-id="${s.id}" data-result="read" data-file="${f.path}" data-file-name="${f.label}">Open</button></div>${body}<p class="chat-why">${COPY_WHY}</p>${options(n,false)}`));return}
-   const parts=html`${ds.map((d,m)=>{const dk=k+':d'+m,ls=liveOf(d),went=wentOut(d),liveSent=ls?.st.status==='sent'&&(snoozeConfirming(ls.st)||snoozeUnconfirmed(ls.st)||ds[1]||!rows[n+1]?.sent),last=d===newest&&!went&&s?.status==='prepared',not=!last&&outcome.get(d)==='not';
+   const parts=html`${ds.map((d,m)=>{const dk=k+':d'+m,ls=liveOf(d),went=wentOut(d),liveSent=ls?.st.status==='sent'&&(snoozeUnverified(ls.st)||ds[1]||!rows[n+1]?.sent),last=d===newest&&!went&&s?.status==='prepared',not=!last&&outcome.get(d)==='not';
     if(ls?.st.owner_cancelled&&latest.get(ls)===d)return chatSendEdit(s,ls);
     const before=prev&&!ds.includes(prev)&&prev.kind===d.kind&&!wentOut(prev)&&prev.body!==d.body?chatDiff(prev.body,d.body):null;prev=d;
     // A final step (Book, Submit): what goes out, whole while it is the one to check, as the owner sees it before the tap
@@ -303,7 +303,7 @@ const isOpen=i=>!closed(s)&&(i.kind==='card'||!(i.drafts||[]).length||s.status==
  // A result with files: its links under the last reply
  if(p.links&&!drafts.length&&s?.status==='prepared'&&!p.copy)out.push(html`<div class="chat-links">${p.links}</div>`);
  for(const x of p.sends||[])if(!latest.has(x)){
-  if((x.st.cancel_send||snoozeConfirming(x.st)||snoozeUnconfirmed(x.st))&&chatSendOn())out.push(todoPendingSend(x));
+  if((x.st.cancel_send||snoozeUnverified(x.st))&&chatSendOn())out.push(todoPendingSend(x));
   if(x.st.owner_cancelled)out.push(chatSendEdit(s,x))
  }
  if(s)out.push(outboxChat(s));

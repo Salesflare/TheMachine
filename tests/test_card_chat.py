@@ -183,6 +183,23 @@ class CardChat(unittest.TestCase):
         self.assertEqual(result['text'], 'Drafted it. See notes.')
         self.assertEqual([(d['to'], d['body'], d['reply']) for d in result['drafts']], [(['Alex'], 'Hi Alex, done.', True)])
 
+    def test_outlook_snooze_does_not_record_an_unconfirmed_reply_as_sent(self):
+        self.app.config['accounts'] = [{'id': 'outlook', 'service': 'outlook'}, {'id': 'gmail', 'service': 'gmail'}]
+        stamp = timeutil.now()
+        draft = {'kind': 'email', 'to': ['recipient@example.com'], 'body': 'The workshop time works.'}
+        with self.store.connect() as db:
+            db.execute("INSERT INTO action_jobs(id,suggestion_id,revision,payload,status,source,created_at,updated_at,approval_id,rfc_message_id) "
+                       "VALUES('j1',?,'r1',?,'sent','dashboard',?,?,'ap','')", (self.sid, json.dumps(draft), stamp, stamp))
+            db.execute("INSERT INTO thread_snoozes(job_id,account_id,thread_id,until,status,created_at,updated_at) "
+                       "VALUES('j1','outlook','thread',?,'queued',?,?)", (stamp, stamp, stamp))
+            for account, snooze, sent in [('outlook', 'queued', []), ('outlook', 'send_unconfirmed', []),
+                                          ('outlook', 'snoozed', [draft['body']]), ('gmail', 'queued', [draft['body']])]:
+                with self.subTest(account=account, snooze=snooze):
+                    db.execute('UPDATE thread_snoozes SET account_id=?,status=? WHERE job_id=?', (account, snooze, 'j1'))
+                    owner, _ = self.app.card_chat_service(db, self.sid)
+                    self.assertEqual([item['sent'] for item in owner if item.get('sent')], sent)
+                    self.assertEqual([item['text'].startswith('Sent to ') for item in owner if item['kind'] == 'event'], [True] if sent else [])
+
     def test_a_final_step_shows_what_goes_out_before_the_tap(self):
         """A run that left a final step (Book …) for a calendar invitation: the chat's result carries its preview, the
         title, time, guests and Meet link the owner checks, never only the button (2026-11-15 agent users)."""

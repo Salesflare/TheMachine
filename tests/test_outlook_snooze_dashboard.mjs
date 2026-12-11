@@ -1,20 +1,24 @@
 // A fixture carries the Outlook reply from confirmation to either Done or a warning in For you.
 // SHOTS=<folder> saves both results on desktop and mobile, in both themes.
 import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
 import {mkdir,readFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {chromium} from './browser.mjs';
-import {dashboardPage} from './dashboard-page.mjs';
 import {catalogText,readCatalog} from './i18n-catalog.mjs';
 import {callAfter,quiet} from './page-calls.mjs';
 
-const pageSource=await dashboardPage(),en=await readCatalog('en'),shots=process.env.SHOTS;
+const [first,parts]=JSON.parse(execFileSync('python3',['-c','import json,dashboard_parts;print(json.dumps(dashboard_parts.assemble_split()))'],{encoding:'utf8',maxBuffer:1<<26}));
+const lazyFiles=Object.fromEntries(Object.keys(parts).map(group=>[group,`/lazy/${group}.js`]));
+const cut=first.lastIndexOf('<script>\n');
+const pageSource=first.slice(0,cut)+`<script>self.LAZY_FILES=${JSON.stringify(lazyFiles)}</script>`+first.slice(cut);
+const en=await readCatalog('en'),shots=process.env.SHOTS;
 const warning=catalogText(en,'Outlook couldn’t confirm the reply. The thread wasn’t snoozed. Check Outlook before sending again.');
 const checking=catalogText(en,'Checking it went out…');
 const emailSent=catalogText(en,'Email sent at {}.','09:00');
 const until=catalogText(en,'Thread out of your inbox until {}.','Mon, Dec 14, 09:00');
 const id='1234567890abcdef',created_at='2026-12-01T09:00:00Z',today='2026-12-11T09:00:00Z';
-let phase,acknowledged;
+let phase,acknowledged,standalone;
 function card(){
  const status=phase==='snoozed'||acknowledged?'completed':'prepared';
  const state={status:'sent',message_id:'reply-id',sent_at:today,snooze_status:phase,snooze_until:'2026-12-14T09:00:00Z',
@@ -29,6 +33,8 @@ function card(){
 const server=createServer(async(req,res)=>{
  const url=new URL(req.url,'http://fixture.invalid');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(pageSource);return;}
+ const group=/^\/lazy\/(\w+)\.js$/.exec(url.pathname)?.[1];
+ if(group&&parts[group]){res.setHeader('Content-Type','application/javascript');res.end(parts[group]);return;}
  if(url.pathname==='/brand/logos/mono/outlook.svg'){
   res.setHeader('Content-Type','image/svg+xml');
   res.end(await readFile(new URL('../dashboard/logos/mono/outlook.svg',import.meta.url)));return;
@@ -43,6 +49,11 @@ const server=createServer(async(req,res)=>{
  if(url.pathname==='/api/action'){
   let body='';for await(const chunk of req)body+=chunk;
   const {action,args}=JSON.parse(body);
+  if(action==='card_chat'&&args.suggestion_id===id){
+   const {kind,to,subject,body}=card().next_action;
+   const items=standalone?[]:[{kind:'reply',text:'Drafted a reply.',drafts:[{kind,to,subject,body,reply:true}],at:Date.parse(created_at)}];
+   res.end(JSON.stringify({session:!standalone,active:false,items}));return;
+  }
   if(action==='decide'&&args.suggestion_id===id&&args.choice==='complete'){
    acknowledged=true;res.end(JSON.stringify({status:'completed'}));return;
   }
@@ -58,13 +69,14 @@ let browser;
 try{
  browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
  for(const [width,height] of [[1440,900],[1440,700],[390,844]])for(const theme of ['light','dark']){
-  phase='confirming';acknowledged=false;
+  phase='confirming';acknowledged=false;standalone=height===700;
   const phone=width<500;
   const context=await browser.newContext({viewport:{width,height},isMobile:phone,hasTouch:phone,colorScheme:theme,locale:'en-US',timezoneId:'UTC'});
   await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
   const page=await context.newPage();
   await page.clock.setFixedTime(new Date(today));
-  await page.goto('http://127.0.0.1:'+server.address().port+'/#todos');
+  const base='http://127.0.0.1:'+server.address().port+'/';
+  await page.goto(base+'#todos');
   const open=page.locator('#suggestions>article#task-'+id),done=page.locator('#finished-list');
   const shot=async name=>{
    if(!shots)return;
@@ -76,10 +88,21 @@ try{
    });
    await page.screenshot({path:`${shots}/${name}-${width}x${height}-${theme}.png`,animations:'disabled'});
   };
+  const checkChat=async (text,role,name)=>{
+   await page.goto(base+'#chat='+id);
+   const log=page.locator('#chat-log'),line=log.locator('.chat-sendstate').getByRole(role).or(log.locator(`.chat-sendstate[role="${role}"]`));
+   await line.waitFor();
+   assert.equal(await line.textContent(),text);
+   assert.equal(await log.locator('.chat-sendstate.ok,.went-tag,[data-todo-send],[data-smart]').count(),0);
+   assert.equal(await log.locator('.send-progress').count(),Number(role==='status'));
+   await shot(name);
+   await page.goto(base+'#todos');
+  };
   await open.getByText(checking,{exact:true}).waitFor();
   assert.equal(await open.locator('.sent-ok,.draft.sent,[data-smart]').count(),0);
   assert.equal(await page.locator('html').getAttribute('data-theme'),theme);
   await shot('confirming');
+  await checkChat(checking,'status','chat-confirming');
 
   phase='snoozed';
   await page.evaluate(()=>refresh());
@@ -106,6 +129,7 @@ try{
    const matches=style.color===getComputedStyle(probe).color;probe.remove();return matches;
   }),true,'warning uses the theme’s orange');
   await shot('unconfirmed');
+  await checkChat(warning,'alert','chat-unconfirmed');
 
   const saved=await callAfter(page,'decide',()=>open.locator('[data-choice="complete"]:visible').click());
   assert.equal(saved.args.choice,'complete');

@@ -109,8 +109,8 @@
 .repeat-offer .actions{display:flex;gap:8px;margin:0}.repeat-offer .actions button{margin:0;min-height:36px;padding:6px 12px}
 /* While sending, the site's sliding bar; once sent, the note in mint. */
 .card .note.sent-ok{color:var(--mint);font-weight:600}
-.card .note.send-warning{color:var(--orange);font-weight:600}
-:is(.card,.chat-agent) .agent-job .note{margin-top:10px}:is(.card,.chat-agent) .agent-job .note.failed{color:var(--orange);font-weight:600}:is(.card,.chat-agent) .agent-progress{margin:2px 0 0;font-size:.86rem;overflow-wrap:anywhere}
+.card .note.send-warning,:is(.card,.chat-agent) .agent-job .note.failed{color:var(--orange);font-weight:600}
+:is(.card,.chat-agent) .agent-job .note{margin-top:10px}:is(.card,.chat-agent) .agent-progress{margin:2px 0 0;font-size:.86rem;overflow-wrap:anywhere}
 :is(.card,.chat-agent) .agent-result .agent-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 12px}:is(.card,.chat-agent) .agent-result .agent-line{margin:6px 0 0;overflow-wrap:anywhere}
 :is(.card,.chat-agent) .agent-result .agent-text p{margin:6px 0 0;overflow-wrap:anywhere}:is(.card,.chat-agent) .agent-more{margin:8px 0 0;font-size:.9rem}:is(.card,.chat-agent) .agent-more>summary{cursor:pointer;color:var(--muted);font-weight:600}
 :is(.card,.chat-agent) .agent-files{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0}:is(.card,.chat-agent) .agent-files a,:is(.card,.chat-agent) a.agent-file{display:inline-block;padding:1px 10px;border:1px solid var(--border);border-radius:999px;font-size:.84rem;text-decoration:none;color:var(--text);overflow-wrap:anywhere}
