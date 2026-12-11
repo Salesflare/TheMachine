@@ -20,6 +20,7 @@ import doc_writes
 import follow_ups
 import gap_note
 import graph
+import i18n
 import lookalike
 import learning_loop
 import locale_prefs
@@ -703,6 +704,8 @@ class ViewsStore(ConversationStore):
         action=suggestion.get('next_action');action=json.loads(action) if isinstance(action,str) else action
         if action:
             states={r['revision']:{**{k:r[k] for k in ('status','error','message_id','snooze_status','snooze_until','snooze_error') if r[k] is not None or k in ('status','error','message_id')},
+                                   **({'snooze_error':i18n.t('Outlook couldn’t confirm the reply. The thread wasn’t snoozed. Check Outlook before sending again.')}
+                                      if r['snooze_status']=='send_unconfirmed' else {}),
                                    # A follow-up stopped before it went (Stop sending, or by hand): a draft to review again, not a failed send
                                    **({'status':'cancelled','error':None} if r['status'] in ('blocked','cancelled') and r['error']==follow_ups.STOPPED else {}),
                                    **({'auto':True} if r['approval_id'].startswith('auto-merge:') else {}),
