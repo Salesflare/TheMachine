@@ -375,9 +375,9 @@ Broker-token rotations replace only the exact login that made the request, never
   under the selected provider's name, all reported windows still pace (waiting on the wrong quota is safer than none).
   These changes add no permissions or approval tiers. Error messages use a finite technical vocabulary (the words
   Python, browsers, SQLite and HTTP write errors in, the services a source names, and codes made only of those, like
-  `salesflare_invalid_json`) and the other fixed codes in the source, each only as a whole (`imap_no_inbox`), with
-  unfamiliar words removed. An HTTP status goes as words (`salesflare: HTTP
-  unauthorized`, `HTTP rate limited`), since the control plane takes no 3-digit numbers. They live in
+  `salesflare_invalid_json`) and the other fixed codes in the source, each only as a whole (`imap_no_inbox`,
+  `telegram_cache_incomplete`, `telegram_owner_missing`), with unfamiliar words removed. An HTTP status goes as words
+  (`salesflare: HTTP unauthorized`, `HTTP rate limited`), since the control plane takes no 3-digit numbers. They live in
   `error_words.py`. The control plane syncs its copy when a release ships and blanks messages outside those lists.
 
 Rollback uses a reviewed source revert, preserving SQLite and receipts. Old notification/catch-up code does not
