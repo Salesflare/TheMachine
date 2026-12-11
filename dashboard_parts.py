@@ -158,7 +158,7 @@ LAZY_WITH = {
     # drawn or opened only by that part
     'aiedit': ('settings',), 'digest': ('routines',), 'docwrite': ('compose',), 'fbpeople': ('routinetodos',), 'fleetask': ('fleet',),
     'logins': ('signin',), 'signinchrome': ('signin',), 'msgview': ('emailframe', 'rx', 'mailtext', 'msgticks'),'msshare': ('milestone',), 'split': ('graph',), 'crop': ('graph',),
-    'emailframe': ('msgview', 'mailtext', 'replychat'),  # viewMore runs only after replychat opened the viewer
+    'emailframe': ('msgview', 'mailtext', 'replychat', 'threadend', 'replywin'),  # emailOpen waits for its renderers; the menu comes from replychat
     'fleet': ('settings', 'connections'),  # fleetView waits for Settings', connectAdd for Connections'
     'phone': ('connections',),  # asked for only by connections-cards.js
     'phoneapp': ('connections',),  # the same
@@ -185,8 +185,10 @@ LAZY_WITH = {
     'threadend': ('msgview', 'msgticks'),  # emailOpen and replyContext load it with the message renderer
     'msgticks': ('threadend',),  # appendReplyChat reuses the thread's append when a stored reply arrives
     'pushed': ('compose', 'replyinfo'),  # only on a click in the open reply window, which loaded them (replyReady)
-    'ciview': ('msgview', 'replyinfo'),  # only convInfo (replyinfo) loads it, in a window that loaded msgview (replyReady, the viewer)
-    'replychat': ('compose', 'replyinfo'),  # replyAsk and replyChat only in openReply's window; the viewer's ⋮ loads replyinfo first
+    'replyinfo': ('pushed',),  # replyReady and the viewer load it before opening the manual panel
+    'ciview': ('msgview', 'emailframe'),  # the windows load these before rendering their info
+    'replychat': ('compose', 'emailframe'),  # replyAsk and replyChat only in openReply's window (replyReady)
+    'viewer': ('replychat', 'emailframe', 'replyinfo'),  # viewMore runs here, with the menu's helpers
     # todoOpen loads the viewer's parts before anything here runs (emailOpen, viewMore, the marker's style)
     'msgtodo': ('emailframe', 'msgview'),
     'mailtodo': ('msgtodo',),  # only todoOpen loads it

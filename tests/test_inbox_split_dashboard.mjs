@@ -157,6 +157,12 @@ try{
   assert.ok(await win.evaluate(d=>!d.open),'no reply window');assert.equal(await view.locator('.ib-why').innerText(),why);
   assert.ok(await page.evaluate(()=>{const r=document.querySelector('#email-dialog .ib-why').getBoundingClientRect();return r.bottom<=innerHeight&&r.bottom>innerHeight-80}),'the line at the bottom, as the box');
   await shot('split-read-only');
+  await page.setViewportSize({width:1920,height});
+  const dock=page.locator('#ib-pane>.ci-dock .ci-body[aria-busy=false]');
+  await dock.locator('.ci-row').first().waitFor();
+  assert.ok(await view.locator('.ib-why').isVisible(),'the read-only message remains open beside its info');
+  await shot('split-read-only-info');
+  await page.setViewportSize({width,height});await dock.waitFor({state:'hidden'});
   await list.nth(wa).locator('.ib-row').click();await shown(wa);assert.ok(await view.evaluate(d=>!d.open&&!d.querySelector('.ib-why')),'the line goes with it');
   await page.goBack();await readOnly();
   // narrower: the list alone, a tap opens the window as before

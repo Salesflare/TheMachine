@@ -136,12 +136,12 @@ function whatsNewOpen(n){const list=(n?.entries||[]).slice(0,5);if(!list.length|
  let d=$('#whats-new');
  if(!d){d=document.body.appendChild(make('dialog',{id:'whats-new',tabindex:-1,'aria-labelledby':'wn-title'}));
   d.onclose=()=>{if(state?.whats_new){state.whats_new=null;sharePost('whats_new_seen',{}).catch(()=>{})}};
-  d.addEventListener('keydown',e=>{const by={ArrowRight:1,ArrowLeft:-1}[e.key];if(by&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey){e.preventDefault();whatsNewGo(wn.i+by)}});
+  d.onkeydown=e=>{const by={ArrowRight:1,ArrowLeft:-1}[e.key];if(by&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey){e.preventDefault();whatsNewGo(wn.i+by)}};
   let sw=null;
   d.addEventListener('touchstart',e=>{sw=e.touches.length===1?e.touches[0]:null},{passive:true});
   d.addEventListener('touchend',e=>{const t=e.changedTouches[0],dx=t.clientX-sw?.clientX;if(sw&&Math.abs(dx)>48&&Math.abs(dx)>1.5*Math.abs(t.clientY-sw.clientY))whatsNewGo(wn.i+(dx<0?1:-1));sw=null},{passive:true});
-  d.addEventListener('click',e=>{const a=e.target.closest('button')?.dataset||{};
-   if(a.wnRun){d.close();whatsNewRun(a.wnRun)}else if(a.wnGo)whatsNewGo(+a.wnGo);else if('wnClose'in a||e.target===d&&wnBeside(d,e))d.close()})}
+  d.onclick=e=>{const a=e.target.closest('button')?.dataset||{};
+   if(a.wnRun){d.close();whatsNewRun(a.wnRun)}else if(a.wnGo)whatsNewGo(+a.wnGo);else if('wnClose'in a||e.target===d&&wnBeside(d,e))d.close()}}
  const many=list.length>1,drawn=list.some(e=>WN_ART[e.art]);wn={list,i:0};
  setHTML(d,html`<button type="button" class="wn-x${drawn?' on-art':''}" data-wn-close aria-label="Close">×</button>${drawn?html`<div class="wn-arts" aria-hidden="true">${list.map(e=>html`<div class="wn-art"><svg viewBox="0 0 440 180">${raw((WN_ART[e.art]||WN_ART.new)())}</svg></div>`)}</div>`:''}${many?html`<div class="wn-dots">${list.map((e,i)=>html`<button type="button" data-wn-go="${i}" aria-label="${e.title}" translate="no"></button>`)}</div>`:''}<div class="wn-views">${list.map(e=>html`<div class="wn-view"><h2 translate="no">${e.title}</h2><p translate="no">${e.text}</p>${e.action?html`<button type="button" class="wn-run" data-wn-run="${e.action.run}" translate="no">${e.action.label}</button>`:''}</div>`)}</div><div class="wn-acts"></div>`);
  // no button lit up: Tab reaches them, Esc closes

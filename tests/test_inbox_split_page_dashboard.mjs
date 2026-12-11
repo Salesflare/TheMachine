@@ -123,7 +123,7 @@ await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const errors=[],logged=[];let browser;
 try{
  browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
- const sizes=shots||crops?[[1280,650,'light'],[1440,900,'light'],[1440,900,'dark'],[1920,1080,'light'],[1920,1080,'dark'],[390,844,'light'],[390,844,'dark']]:[[1280,650,'dark'],[1440,900,'light'],[1920,1080,'dark'],[390,844,'light']];
+ const sizes=shots||crops?[[1280,650,'light'],[1440,700,'light'],[1440,900,'light'],[1440,900,'dark'],[1920,1080,'light'],[1920,1080,'dark'],[390,844,'light'],[390,844,'dark']]:[[1280,650,'dark'],[1440,900,'light'],[1920,1080,'dark'],[390,844,'light']];
  // INBOX_SIZES=1440,390 runs those widths only (a quick look while tuning)
  for(const [width,height,scheme] of sizes.filter(([w])=>!process.env.INBOX_SIZES||process.env.INBOX_SIZES.split(',').includes(String(w)))){
   const context=await browser.newContext({viewport:{width,height},colorScheme:scheme,locale:'en-US',timezoneId:'UTC',deviceScaleFactor:+process.env.INBOX_ALIGN_DPR||3,
@@ -228,7 +228,7 @@ try{
    if(crops)for(const [name,sel] of [['composer','#send-dialog[open] .reply-pill'],['toolbar','#send-dialog[open] #send-rich .mail-tools'],['head','#send-dialog[open] .snooze-heading'],['rows','#ib-list'],['pills','.ib-bar .scope-filter'],['info',':is(#conv-info[open],.ci-dock:not([hidden])) .ci-body']]){
     const b=await page.locator(sel).first().boundingBox().catch(()=>null);if(!b||!await page.locator(sel).first().isVisible())continue;
     const pad=name==='composer'?12:4,h=name==='rows'?Math.min(b.height,4*90):b.height;
-    await page.screenshot({path:`${crops}/${what.replace(/\W+/g,'-')}-${name}-${width}-${scheme}.png`,clip:{x:Math.max(0,b.x-pad),y:Math.max(0,b.y-pad),width:Math.min(b.width+2*pad,width),height:h+2*pad}})}
+    await page.screenshot({path:`${crops}/${what.replace(/\W+/g,'-')}-${name}-${width}x${height}-${scheme}.png`,clip:{x:Math.max(0,b.x-pad),y:Math.max(0,b.y-pad),width:Math.min(b.width+2*pad,width),height:h+2*pad}})}
    if(!process.env.INBOX_ALIGN_REPORT)checkAlign(r,`${what} at ${width} ${scheme}`)};
   // An email's window as Gmail's (events-reply-gmail.js), from its thread: the subject large, whole and wrapping over
   // the cards; an older card folded to its photo, name, day and a line, an unread one open; the newest open with its
@@ -466,7 +466,9 @@ try{
     assert.equal(await dock.locator('[data-ci-close]').count(),0)};
    const NAMES={[mail]:'Mila, Theo, Ann',[wa]:'Cleo Ortiz'};
    const menuItems=async want=>{await win.locator('.reply-kebab').click();
-    assert.deepEqual(await win.getByRole('menuitem').allTextContents(),want);await page.keyboard.press('Escape')};
+    const items=win.getByRole('menuitem');assert.deepEqual(await items.allTextContents(),want);
+    assert.ok(await items.first().evaluate(e=>e===document.activeElement));
+    await page.keyboard.press('Escape');await win.getByRole('menu').waitFor({state:'hidden'})};
    assert.equal(await dock.count(),0,'no info without an open conversation');
    await tap(mail,'wide email');await ready(mail);await newestTop('wide email');
    assert.equal(await centered('#send-thread'),760);
