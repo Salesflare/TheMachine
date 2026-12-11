@@ -30,9 +30,10 @@ import embeddings
 import graph
 import trip_notes
 from machine.store import graph_history
-from machine.store import history
+from machine.store import history, mail_spacing
 from machine.owner_error import OwnerError
 from machine.store.facts import FACT_VECTOR_BATCH
+from machine.sources.salesflare import Salesflare, salesflare_confirm, salesflare_reread_email
 from machine.sources.whatsapp import page_rows
 from sources import SourceError, rate_limited, upstream_busy
 from timeutil import local_tz, now
@@ -44,6 +45,8 @@ STEP_GAP_SECONDS = 20  # between two steps; a step is one small page from one so
 WAIT_SECONDS = 300  # after a step found a reason to wait
 SHORT_WAITS = {'review', 'first_import', 'sync'}  # over soon: tried again after STEP_GAP_SECONDS, so steps slot in between them
 MAIL_PAGE = 20  # messages per mail step: one list call and at most this many reads, far inside Gmail's and Graph's limits
+MAIL_SPACING_PAGE = 8  # one profile and up to eight full reads; IMAP and the CRM have one message per step
+MAIL_SPACING_DAYS = 30  # do these before the ordinary history walk; older mail takes the gaps after it
 CALENDAR_PAGE = 100
 WHATSAPP_DAYS = 7  # one local read of the WhatsApp store per step covers this many days
 WHATSAPP_LIMIT = 1000  # wacli's most rows per read: a fuller window is split
@@ -283,9 +286,21 @@ class HistoryApp:
         """One small step for the first connection whose history isn't in yet. True when it did one (the next follows
         soon), False when there is nothing to do or a reason to wait."""
         why = self.history_wait(current)
-        if why:
+        if why and why != 'off':
             return self.history_waits(why)
         stamp = now()
+        repair = stamp >= mail_spacing.BEFORE
+        if why == 'off' and (not repair or self.history_hold(current)):
+            return self.history_waits(why)
+        if repair and self.history_mail_spacing(history.before(stamp, MAIL_SPACING_DAYS)):
+            self.history_waits(None)
+            return True
+        if why == 'off':
+            # Depth zero prevents importing more history, not fixing the mail already held.
+            if self.history_mail_spacing(None):
+                self.history_waits(None)
+                return True
+            return self.history_waits(why)
         resting, reading = self.__dict__.get('collector_resting'), False
         depths = self.history_depths()
         with self.store.connect() as db:
@@ -360,10 +375,72 @@ class HistoryApp:
             if kept or done:
                 LOG.info('history account=%s kept=%d done=%s', account['id'], kept, done)
             return True
-        if self.history_bookings(stamp):
+        if (repair and self.history_mail_spacing(None)) or self.history_bookings(stamp):
             self.history_waits(None)
             return True
         return self.history_waits(reading or 'done')
+
+    def mail_spacing_resting(self, account_id):
+        resting = self.__dict__.get('collector_resting')
+        until = (self.__dict__.get('collector_rest_until') or {}).get(account_id)
+        return ((resting is None or account_id in resting)
+                and (until is None or until - time.monotonic() > 5)
+                and account_id not in (self.__dict__.get('collector_pending') or ()))
+
+    def history_mail_spacing(self, recent):
+        """One repair step on an idle connection, using only the source's existing read access."""
+        retry = self.__dict__.setdefault('mail_spacing_retry', {})
+        for account in self.config.get('accounts') or ():
+            service, account_id = account.get('service', 'gmail'), account['id']
+            if (service not in (*MAIL, 'salesflare') or account.get('shared') or not abilities.signals_on(account)
+                    or not self.mail_spacing_resting(account_id) or time.monotonic() < retry.get(account_id, 0)):
+                continue
+            with self.store.connect() as db:
+                rows = mail_spacing.pending(db, account_id, recent, 1 if service in ('imap', 'salesflare') else MAIL_SPACING_PAGE)
+                if not rows or not history.first_import_done(db, account_id):
+                    continue
+                checkpoint = db.execute('SELECT state,error FROM checkpoints WHERE account_id=?', (account_id,)).fetchone()
+            state = json.loads(checkpoint[0]) if checkpoint else {}
+            if not checkpoint or checkpoint[1] or state.get('stopped') or state.get('feed_off') or state.get('window'):
+                continue
+            checked = changed = 0
+            try:
+                if service == 'salesflare':
+                    source = Salesflare(self.config, account)
+                    salesflare_confirm(source, account)
+                else:
+                    reader, event = self.HISTORY_SOURCES['mail']
+                    source = reader(self.config, account)
+                    source.profile()
+                for row in rows:
+                    if not self.mail_spacing_resting(account_id) or not self.account_live(account):
+                        break  # a live read woke up, or the account went away since the profile check
+                    found = None
+                    try:
+                        if not row['body']:
+                            pass  # the stored reading has no paragraphs to space
+                        elif service == 'salesflare' and row['kind'] == 'salesflare.email':
+                            found = salesflare_reread_email(source, account, row, self.config)
+                        elif service in MAIL and row['kind'] in mail_spacing.MAILBOX_KINDS:
+                            found = event(account, source.get('messages/' + row['source_id'], {'format': 'full'}), self.config)
+                    except SourceError as error:
+                        if (error.status != 404 and error.category != 'invalid_message_encoding'
+                                and not (service == 'salesflare' and error.status == 403)):
+                            raise
+                    with self.account_fence(account) as live:
+                        if live:
+                            result = self.store.refresh_mail_spacing(account_id, row, found)
+                            if result is not None:
+                                checked += 1
+                                changed += result
+            except SourceError as error:
+                self.history_rest(error)
+                retry[account_id] = time.monotonic() + max(ERROR_WAIT_DAYS * 86400, error.retry_after or 0)
+                LOG.info('history mail spacing waits error=%s', error)
+            if checked:
+                LOG.info('history mail spacing checked=%d refreshed=%d', checked, changed)
+            return True
+        return False
 
     def history_bookings(self, stamp):
         """After a mailbox's own history walk: the mail it holds read once more for bookings (trip_notes.WALK_VERSION),

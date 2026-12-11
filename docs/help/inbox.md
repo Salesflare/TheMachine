@@ -22,7 +22,7 @@ These filters go by what's still owed, regardless of who wrote last. **All** bri
 
 Select a conversation to open it. On a wide screen the list stays on the left. On a phone, use the back arrow to return to the list. If you opened a conversation from somewhere else, choose **Open in Inbox** from its **⋮** menu when available.
 
-Email keeps the spacing between paragraphs. Select the three dots below a reply to read its quoted history when it is folded.
+Email keeps the spacing between paragraphs. Older saved emails may take time to show that spacing: The Machine refreshes them in the background, starting with recent mail. Select the three dots below a reply to read its quoted history when it is folded.
 
 For email, choose **Reply** or **Reply all**. In a chat you can answer, type in the box at the bottom. The reply goes to the same conversation when you press **Send**. If replies aren't available, the conversation tells you why.
 

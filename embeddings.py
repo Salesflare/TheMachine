@@ -229,6 +229,18 @@ def passages(title, body, settings=None):
             for group in groups[:PASSAGES_MOST]]
 
 
+def body_reformatted(db, event_id, title, old, new, settings):
+    """Keep vectors whose embedding inputs did not change when an event was reformatted in place."""
+    if document(title, old) != document(title, new):
+        db.execute('DELETE FROM event_vectors WHERE event_id=?', (event_id,))
+        db.execute('DELETE FROM event_vector_skips WHERE event_id=?', (event_id,))
+    elif max(len(old), len(new)) <= BODY_CHARS or passages(title, old, settings) == passages(title, new, settings):
+        return
+    else:
+        db.execute('UPDATE event_vectors SET passages=NULL WHERE event_id=?', (event_id,))
+    db.execute('DELETE FROM event_passages WHERE event_id=?', (event_id,))
+
+
 def passage_text(body, start, chars=None):
     """The body as read from `start` (a hit's passage), `chars` long or to its end."""
     return ' '.join((body or '').split())[start:None if chars is None else start + chars]
