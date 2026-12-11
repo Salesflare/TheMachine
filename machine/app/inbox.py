@@ -1,5 +1,5 @@
 """The Inbox (docs/help/inbox.md): every conversation the owner has, across email and chat, one row per thread, newest
-first, each with its current to-do or promise when there is one.
+first, each with its current to-do or promise, or the outcome of the newest Salesflare email's to-do.
 The ledger behind To-dos: To-dos hold what became work, the Inbox shows the rest too. A mixin of assistant.App.
 
 Plain code, no model call: it reads what is stored. A thread is check_now's (the Last check's rows: an email thread, a
@@ -230,13 +230,17 @@ def _thread_ids(db, row, meta):
     return [r['id'] for r in found] or [row['id']]
 
 
-def _todos(db, ids, current):
-    """Open to-dos with one of these messages as evidence, newest first, with who they wait on."""
+def _todo_keys(db, ids):
     keys = list_refs.keys(db, 'suggestions', 'event_ids', ids)
     if keys is None:  # a database without the side tables: the lists themselves
-        found = db.execute('SELECT DISTINCT s.id FROM suggestions s, json_each(s.event_ids) j WHERE j.value IN (SELECT value FROM json_each(?))',
-                           (json.dumps(ids),)).fetchall()
-        keys = [r[0] for r in found]
+        keys = [r[0] for r in db.execute('SELECT DISTINCT s.id FROM suggestions s, json_each(s.event_ids) j '
+                                        'WHERE j.value IN (SELECT value FROM json_each(?))', (json.dumps(ids),))]
+    return keys
+
+
+def _todos(db, ids, current):
+    """Open to-dos with one of these messages as evidence, newest first, with who they wait on."""
+    keys = _todo_keys(db, ids)
     if not keys:
         return []
     rows = [dict(r) for r in db.execute(
@@ -282,11 +286,24 @@ def _unread(row):
     return bool(row['history'] or row['analyzed_version'] < row['version'])
 
 
+def _closed_salesflare_todo(db, event_id):
+    """Keep the newest email's own closed to-do, except when it closed itself on completion evidence."""
+    keys = _todo_keys(db, [event_id, str(event_id)])
+    if not keys:
+        return None
+    return db.execute(
+        'SELECT id,title,status FROM suggestions s WHERE id IN (SELECT value FROM json_each(?)) '
+        f'AND status IN {todo_states.sql(todo_states.CLOSED)} '
+        "AND NOT EXISTS (SELECT 1 FROM decisions WHERE id=s.closed_decision_id AND source='handled') "
+        'ORDER BY created_at DESC LIMIT 1', (json.dumps(sorted(keys)),)).fetchone()
+
+
 def outcome(db, row, mine, ids, current):
     """What came of a thread, by its newest message (row): {'state': ...} with
     - todo / waiting: a to-do in For you or Waiting on others (its id and title, to open it);
     - promise: an open promise;
     - answered: the owner wrote last;
+    - done / dismissed: the newest Salesflare email's to-do was completed or marked not needed;
     - unchecked: not read by a check (older history, or still waiting for one);
     - none: a check read it and made no to-do, with its reason when it gave one worth showing.
     waits: who the thread waits on, 'me' and/or 'them' (the module's rule: an open to-do on that side, or an open
@@ -306,6 +323,9 @@ def _state(db, row, mine, todos, promises):
         return {'state': 'promise'}
     if mine:
         return {'state': 'answered'}
+    if row['kind'] == 'salesflare.email' and (closed := _closed_salesflare_todo(db, row['id'])):
+        return {'state': 'done' if closed['status'] == todo_states.COMPLETED else 'dismissed',
+                'todo': closed['id'], 'title': closed['title']}
     if _unread(row):
         return {'state': 'unchecked'}
     why = _why(db, row['id'])

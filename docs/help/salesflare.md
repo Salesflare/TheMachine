@@ -10,7 +10,7 @@ site: More sources, Connect, Remove
 
 Your accounts, contacts and deals in Salesflare, and each account's feed: colleagues' emails you weren't on, and meetings with notes.
 
-In the [Inbox](inbox.md), a Salesflare email conversation is listed under the customer's name and shows the subject, as Gmail does. Open the conversation to read what was sent.
+In the [Inbox](inbox.md), a Salesflare email conversation is listed under the customer's name and shows the subject, as Gmail does. Open the conversation to read what was sent. If the latest email led to a to-do that was marked done or not needed, its row keeps that link. To-dos that close as **Looks done** stay out of the Inbox row.
 
 ## What it can change
 

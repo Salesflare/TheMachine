@@ -8,6 +8,7 @@ import graph
 import machine.main
 from machine.sources.salesflare import salesflare_email_event
 from machine.store.whats_new import ENTRIES
+from pinned import pinned
 from test_message_context import asked
 from test_message_reply import event
 
@@ -77,6 +78,7 @@ def fixture(folder):
                        "VALUES(?,?,?,'','[\"crm\"]',?,?,?)", [
                            ('a' * 16, 'tour', 'Confirm the entrance', json.dumps([ids['email:2']]), 'completed', at(58)),
                            ('b' * 16, 'samples', 'Send sample dimensions', json.dumps([ids['email:3']]), 'pending', at(55)),
+                           ('d' * 16, 'room', 'Reserve the meeting room', json.dumps([ids['email:4']]), 'rejected', at(51)),
                        ])
         db.execute("INSERT INTO suggestions(id,dedupe_key,title,body,account_ids,event_ids,status,created_at,outcome) "
                    "VALUES(?,'visitors','Confirm the visitor count','','[\"crm\"]',?,'prepared',?,?)",
@@ -87,7 +89,7 @@ def fixture(folder):
 def dump(folder):
     app, ids = fixture(folder)
     inbox = app.inbox_page({})
-    data = {'inbox': inbox, 'event': ids['email:2'], 'gmail': ids['gmail'],
+    data = {'inbox': inbox, 'event': ids['email:2'], 'gmail': ids['gmail'], 'dismissed': ids['email:4'],
                        'me': app.inbox_page({'show': 'me'}), 'them': app.inbox_page({'show': 'them'}),
                        'readOnly': ids['owner'], 'news': next(e for e in ENTRIES if e['id'] == 'salesflare-email-previews'),
                        'people': {i: p[0] for i, p in [('email:' + NIM[1], NIM), ('email:' + ASA[1], ASA)]},
@@ -164,8 +166,34 @@ class SalesflareInbox(unittest.TestCase):
         for show, key in (('me', 'email:3'), ('them', 'email:5')):
             self.assertEqual(self.app.inbox_page({'show': show})['items'], [self.rows[self.ids[key]]])
         self.assertEqual(self.rows[self.ids['email:2']]['state'], 'done')
+        self.assertEqual(self.rows[self.ids['email:4']]['state'], 'dismissed')
         unread, = self.app.store.event_views([self.ids['email:3']])
         self.assertTrue(unread['unread'])
+
+    def test_closed_to_do_does_not_label_a_newer_email(self):
+        self.app.store.commit_page('crm', {}, [event(
+            'crm', 'email:6', 'salesflare.email', '2026-12-11T09:59:00+00:00', 'Re: Studio tour',
+            'Is there room for one more visitor?', **{'from': NIM[1], 'thread_id': 'tour'})])
+        row = self.app.inbox_page({'event': self.ids['email:2']})['row']
+        self.assertEqual((row['what'], row['state']), ('Re: Studio tour', 'unchecked'))
+        self.assertNotIn('todo', row)
+
+    def test_looks_done_closes_held_to_do_without_a_done_line(self):
+        store = self.app.store
+        event_id = self.ids['email:3']
+        row = lambda: self.app.inbox_page({'event': event_id})['row']
+        sid = row()['todo']
+        with pinned('2026-12-11T10:00:00+00:00'):
+            with store.connect() as db:
+                db.execute('UPDATE suggestions SET deliver_after=? WHERE id=?', ('2026-12-14T08:30:00+00:00', sid))
+            store.looks_handled(sid, 'The dimensions were sent', [event_id])
+            self.assertNotIn('todo', row())
+            self.assertEqual(store.close_looks_done(), [sid])
+            self.assertNotIn('todo', row())
+            store.decide(sid, 'undo', '', 'undo-samples', 'dashboard')
+            self.assertEqual((row()['state'], row()['todo']), ('todo', sid))
+            store.decide(sid, 'complete', '', 'done-samples', 'dashboard')
+            self.assertEqual((row()['state'], row()['todo']), ('done', sid))
 
 
 if __name__ == '__main__':

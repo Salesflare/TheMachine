@@ -84,8 +84,15 @@ if(port){console.log('Preview: http://'+host+':'+port+'/#conversations/'+data.ev
    await row.waitFor();
    assert.equal(await row.locator('.ib-who').textContent(),archive?'Asa Hollow':'Nim Finch');
    assert.equal(await row.locator('.ib-what').textContent(),'Studio tour');
-   assert.equal(await row.locator('..').locator('.ib-out').textContent(),en.Done+' Confirm the entrance');
+   const done=row.locator('..').locator('.ib-out');
+   assert.equal(await done.count(),1);
+   assert.equal(await done.textContent(),en.Done+' Confirm the entrance');
+   assert.equal(await done.locator('a').getAttribute('href'),'#card='+'a'.repeat(16));
    if(!archive){
+    const dismissed=page.locator(`[data-ib-event="${data.dismissed}"]`).locator('..').locator('.ib-out');
+    assert.equal(await dismissed.count(),1);
+    assert.equal(await dismissed.textContent(),en['Not needed']+' Reserve the meeting room');
+    assert.equal(await dismissed.locator('a').getAttribute('href'),'#card='+'d'.repeat(16));
     assert.equal(await page.locator('[data-ib-event="'+data.gmail+'"] .ib-what').textContent(),'Delivery window');
     assert.equal(await page.locator('[data-ib-event="'+data.readOnly+'"] .ib-what').textContent(),en['You: {}'].replace('{}',en['(no subject)']));
     const incoming=page.locator('[data-ib-event="'+data.readOnlyIncoming+'"]');
