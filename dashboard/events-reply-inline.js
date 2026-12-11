@@ -46,6 +46,7 @@ function gmCompose(d,s,list,redraw,stopFit,read,undo,on){const rich=$('#send-ric
   bare=e=>{if(open&&!inl()&&e.target.closest('.snooze-heading')&&!e.target.closest('a,button'))e.stopPropagation()};
  on(x,'click',stay);on(d,'cancel',stay);d.addEventListener('click',bare,true);undo.push(()=>d.removeEventListener('click',bare,true));
  on(wide,'change',()=>open&&place());
+ s.openCompose=()=>open||go();
  // Esc in the Inbox's pane too (a window shown there is no modal: no cancel); Ctrl+Enter (⌘+Enter) sends
  on(d,'keydown',e=>{if(!open||e.isComposing)return;if(e.key==='Escape'&&!e.defaultPrevented)stay(e);
   else if(send&&e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();send.click()}});

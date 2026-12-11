@@ -71,6 +71,7 @@ LAZY = {
     'msgtodo': ('events-todo-open.js',),
     'mailtodo': ('events-todo-mail.js',),  # its email thread in the reply window: the to-do's mail marked and in view
     'replyattach': ('events-reply-attach.css', 'events-reply-attach.js'),
+    'replytransfer': ('events-reply-transfer.css', 'events-reply-transfer.js'),
     'replysent': ('events-reply-sent.js',),  # Send keeps the window open, what went at its bottom
     'replyinfo': ('events-reply-info.css', 'events-reply-info.js'),  # Conversation info, from the reply window's head
     'ciview': ('events-reply-info-view.js',),  # what Conversation info shows, loaded as it opens

@@ -33,6 +33,9 @@ import i18n
 from timeutil import local_day, local_tz, now
 
 ENTRIES = [
+    {'id': 'paste-reply-files', 'date': '2026-12-11', 'weight': 2, 'title': 'Paste a screenshot into a reply',
+     'text': 'Paste a screenshot or drop a file into an email or WhatsApp conversation. Check the attachment before sending.',
+     'art': 'chats'},
     {'id': 'salesflare-email-previews', 'date': '2026-12-11', 'weight': 1, 'title': 'Salesflare email by customer',
      'text': 'Find Salesflare email in the Inbox by customer and subject. Open Conversation info to see who else is on the email.',
      'art': 'inbox'},

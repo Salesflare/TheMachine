@@ -81,11 +81,10 @@ const WN_ART={
   return `${wnR('c',50,y,340,44,10)}${wnC(i===1?'f':'m',74,y+22,11)}`+wnBar(96,y+12,[150,120,138][i],'s')+wnBar(96,y+26,[110,140,96][i])
    +(([x,w])=>wnR('t',x,y+10,w,24,12)+wnBar(x+12,y+19,w-24,'m'))([[270,60],[282,48],[262,68]][i])
    +[0,1].map(j=>wnC(j?'t':'f',356+j*14,y+22,8)).join('')}).join(''),
- // A chat as its messenger shows it: the app's mark and the chat's name, a day line, their bubble left, the owner's right
+ // A chat: the app's mark and name, a message on the left and a picture on the right.
  chats:()=>`${wnR('c',90,10,260,160,12)}${wnC('m',112,30,9)}`+wnBar(128,27,90,'s')+`<path class="e" d="M90 50h260"/>`
-  +wnR('t',190,60,60,16,8)+wnBar(204,65,32,'b')
   +`${wnC('f',112,100,9)}${wnR('c',128,84,140,32,14)}`+wnBar(142,97,104)
-  +wnR('m',186,126,148,32,14)+wnBar(200,139,96,'t'),
+  +wnR('m',248,104,86,54,10)+wnC('t',307,119,4)+'<path class="k" d="m262 146 17-21 17 21z"/>',
  // A person's page with their address lit up, and the small composer it opens: To, subject, the message and Send
  compose:()=>`${wnR('c',30,38,160,104,12)}${wnC('m',58,66,14)}`+wnBar(80,58,84,'s')+wnBar(80,72,56)
   +`${wnR('t',44,96,132,28,8)}<g class="l" transform="translate(52 101) scale(.75)"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></g>`+wnBar(76,107,88,'m')
@@ -144,6 +143,6 @@ function whatsNewOpen(n){const list=(n?.entries||[]).slice(0,5);if(!list.length|
    // The dialog is the click target on the backdrop and on its own padding. Close only on the backdrop.
    else if(e.target===d){const r=d.getBoundingClientRect(),{clientX:x,clientY:y}=e;if(x<r.left||x>r.right||y<r.top||y>r.bottom)d.close()}}}
  const many=list.length>1,drawn=list.some(e=>WN_ART[e.art]);wn={list,i:0};
- setHTML(d,html`<button type="button" class="wn-x${drawn?' on-art':''}" data-wn-close aria-label="Close">×</button>${drawn?html`<div class="wn-arts" aria-hidden="true">${list.map(e=>html`<div class="wn-art"><svg viewBox="0 0 440 180">${raw((WN_ART[e.art]||WN_ART.new)())}</svg></div>`)}</div>`:''}${many?html`<div class="wn-dots">${list.map((e,i)=>html`<button type="button" data-wn-go="${i}" aria-label="${e.title}" translate="no"></button>`)}</div>`:''}<div class="wn-views">${list.map(e=>html`<div class="wn-view"><h2 translate="no">${e.title}</h2><p translate="no">${e.text}</p>${e.action?html`<button type="button" class="wn-run" data-wn-run="${e.action.run}" translate="no">${e.action.label}</button>`:''}</div>`)}</div><div class="wn-acts"></div>`);
+ setHTML(d,html`<button type="button" class="wn-x${drawn?' on-art':''}" data-wn-close aria-label="Close">×</button>${drawn?html`<div class="wn-arts" aria-hidden="true">${list.map(e=>html`<div class="wn-art"><svg viewBox="0 0 440 180">${raw((WN_ART[e.art]||WN_ART.new)())}</svg></div>`)}</div>`:''}${many?html`<div class="wn-dots" translate="no">${list.map((e,i)=>html`<button type="button" data-wn-go="${i}" aria-label="${e.title}"></button>`)}</div>`:''}<div class="wn-views" translate="no">${list.map(e=>html`<div class="wn-view"><h2>${e.title}</h2><p>${e.text}</p>${e.action?html`<button type="button" class="wn-run" data-wn-run="${e.action.run}">${e.action.label}</button>`:''}</div>`)}</div><div class="wn-acts"></div>`);
  // no button lit up: Tab reaches them, Esc closes
  whatsNewGo(0);d.showModal();d.focus()}
