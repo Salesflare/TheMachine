@@ -10,7 +10,7 @@ from calendar_clashes import with_others
 from machine.app.preparation import activity_lines
 from machine.cards import undated_card
 from machine.model_usage import telegram_account
-from machine.sources.gateway import telegram_messages, telegram_request
+from machine.sources.gateway import verified_requests
 from machine.store.cards import check_bill
 from machine.store import review_saves
 from machine.store import proposals
@@ -116,17 +116,28 @@ class ReviewSavesApp:
         # The agent's suggestions wait for the morning digest unless it says otherwise.
         ids = args['event_ids']
         with self.store.connect() as db:
-            rows = db.execute('SELECT id,account_id,kind,occurred_at,metadata,deleted FROM events WHERE id IN ('
+            rows = db.execute('SELECT id,account_id,kind,metadata,deleted FROM events WHERE id IN ('
                               + ','.join('?' for _ in ids) + ')', ids).fetchall() if ids else []
-        source_accounts = {r['account_id'] for r in rows}
-        lead = next((r for r in rows if r['id'] == ids[0]), None)
-        if lead and lead['kind'] == 'gateway.alert':
-            # Both review modes save here. Recheck the native chat in case delivery recovered while the review ran.
-            request = not lead['deleted'] and telegram_request(telegram_messages(self.config), lead['occurred_at'], json.loads(lead['metadata']))
-            if not request or args.get('gateway_message_id') != request['message_id']:
+        alerts = {r['id'] for r in rows if r['kind'] == 'gateway.alert'}
+        if alerts:
+            # Both review modes save here. Verify every cited alert again, regardless of evidence order.
+            mid = args.get('gateway_message_id')
+            verified = {eid for eid, requests in verified_requests(self.config, rows).items()
+                        if type(mid) is int and any(request['message_id'] == mid for request in requests)}
+            keep = {r['id'] for r in rows if not r['deleted'] and (r['id'] not in alerts or r['id'] in verified)}
+            if not keep:
                 return {'skipped': 'The Gateway alert does not show that the named owner message is still unanswered.'}
-            key = f"{telegram_account(self.config)}:{self.config['telegram_owner']}:{request['message_id']}"
-            args = {**args, 'dedupe_key': 'gateway:telegram:' + hashlib.sha256(key.encode()).hexdigest()[:24]}
+            if alerts - verified:
+                ids = [i for i in ids if i in keep]
+                rows = [r for r in rows if r['id'] in keep]
+                with self.store.connect() as db:
+                    args = {**args, 'event_ids': ids, 'dedupe_key': review_saves.derived_key(db, ids, args['title'])}
+            if verified:
+                key = f"{telegram_account(self.config)}:{self.config['telegram_owner']}:{mid}"
+                args = {**args, 'dedupe_key': 'gateway:telegram:' + hashlib.sha256(key.encode()).hexdigest()[:24]}
+                if keep <= verified:  # Only a possible missed reply, with no request text to prepare from.
+                    args['prepare_ahead'] = False
+        source_accounts = {r['account_id'] for r in rows}
         company=args.get('company') or None  # mail for another of the owner's companies: the to-do goes there (owner_companies)
         if company is not None:
             source_accounts=set(todo_areas.company_accounts(company,self.config['accounts']))
