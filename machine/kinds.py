@@ -18,6 +18,7 @@ An event kind's row:
 - markdown: its body renders as markdown (message_view.MARKDOWN_KINDS)
 - media: a photo or file it sent without a caption shows as a chip (message_view.MEDIA_KINDS)
 - messenger: a conversation that reads like its messenger app, bubbles with their times (events-message.js THREAD_IM)
+- body_spacing_reread: a regular sync can refresh the stored body's spacing without a new version (machine/store/events.py)
 - receipts: its outgoing delivery state is shown in the viewer (machine/store/message_delivery.py)
 - reactions: how its source keeps an emoji reaction (machine/reactions.py), for every mail and chat kind: 'stored',
   a row of its own the connector marks; 'on_message' or 'skipped', kept on the message or left out by the source, so
@@ -33,7 +34,7 @@ FAMILIES = (MAIL, CHAT, MEETING, NOTIFICATION, CARD)
 VIEWS = ('email', 'chat', 'notification', 'card')
 TIMELINE_GROUPS = ('email', 'meetings', 'intercom', 'chats', 'other')
 
-_NO = {'reactions': None, 'via': None, 'send': None, 'timeline': 'other', 'markdown': False, 'media': False, 'messenger': False, 'notes': False, 'receipts': False}
+_NO = {'reactions': None, 'via': None, 'send': None, 'timeline': 'other', 'markdown': False, 'media': False, 'messenger': False, 'notes': False, 'receipts': False, 'body_spacing_reread': False}
 
 KINDS = {
     # mail
@@ -41,7 +42,7 @@ KINDS = {
     'outlook.message': {**_NO, 'reactions': 'stored', 'service': 'outlook', 'name': None, 'view': 'email', 'family': MAIL, 'send': 'email', 'mark': 'outlook'},
     'ms_graph.message': {**_NO, 'reactions': 'stored', 'service': 'outlook', 'name': None, 'view': 'email', 'family': MAIL, 'send': 'email', 'mark': 'source'},
     'imap.message': {**_NO, 'reactions': 'stored', 'service': 'imap', 'name': None, 'view': 'email', 'family': MAIL, 'mark': 'imap'},
-    'salesflare.email': {**_NO, 'reactions': 'skipped', 'via': 'email', 'service': 'salesflare', 'name': 'CRM email', 'view': 'email', 'family': MAIL, 'timeline': 'email', 'send': 'email', 'mark': 'salesflare'},
+    'salesflare.email': {**_NO, 'reactions': 'skipped', 'via': 'email', 'service': 'salesflare', 'name': 'CRM email', 'view': 'email', 'family': MAIL, 'timeline': 'email', 'send': 'email', 'mark': 'salesflare', 'body_spacing_reread': True},
     'fleet.email': {**_NO, 'reactions': 'copy', 'service': None, 'name': 'email', 'view': 'email', 'family': MAIL, 'mark': 'mail'},
     # chat
     'slack.message': {**_NO, 'reactions': 'on_message', 'via': 'Slack', 'service': 'slack', 'name': 'Slack', 'view': 'chat', 'family': CHAT, 'timeline': 'chats', 'send': 'slack', 'mark': 'slack', 'markdown': True},
@@ -52,7 +53,7 @@ KINDS = {
     'linkedin.message': {**_NO, 'reactions': 'on_message', 'via': 'LinkedIn', 'service': 'linkedin', 'name': 'LinkedIn', 'view': 'chat', 'family': CHAT, 'timeline': 'chats', 'send': 'linkedin', 'mark': 'linkedin', 'messenger': True, 'receipts': True},
     'x.dm': {**_NO, 'reactions': 'on_message', 'via': 'X', 'service': 'x', 'name': 'X message', 'view': 'chat', 'family': CHAT, 'timeline': 'chats', 'send': 'x', 'mark': 'x', 'messenger': True},
     'x.mention': {**_NO, 'via': 'X', 'service': 'x', 'name': 'X', 'view': 'card', 'family': CARD, 'timeline': 'chats', 'send': 'x', 'mark': 'x'},
-    'intercom.conversation': {**_NO, 'reactions': 'skipped', 'via': 'Intercom', 'service': 'intercom', 'name': 'Intercom', 'view': 'chat', 'family': CHAT, 'timeline': 'intercom', 'send': 'intercom', 'mark': 'intercom'},
+    'intercom.conversation': {**_NO, 'reactions': 'skipped', 'via': 'Intercom', 'service': 'intercom', 'name': 'Intercom', 'view': 'chat', 'family': CHAT, 'timeline': 'intercom', 'send': 'intercom', 'mark': 'intercom', 'body_spacing_reread': True},
     'fleet.message': {**_NO, 'reactions': 'copy', 'service': None, 'name': 'message', 'view': 'chat', 'family': CHAT, 'mark': 'chat', 'markdown': True},
     'fleet.intercom': {**_NO, 'reactions': 'copy', 'service': None, 'name': 'Intercom', 'view': 'chat', 'family': CHAT, 'mark': 'intercom'},
     # meetings

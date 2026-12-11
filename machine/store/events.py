@@ -206,7 +206,7 @@ def intercom_seen(old, metadata, stamp):
 
 
 MAIL_KINDS = event_kinds.of(timeline='email')
-HTML_BODY_REREADS = {'intercom.conversation', 'salesflare.email'}
+HTML_BODY_REREADS = event_kinds.of(flag='body_spacing_reread')
 ANDROID_KINDS = event_kinds.of(service='android')  # the phone's notifications and calls (connected_app_repeats)
 # What collecting a mail says about how its text was read, not what the mail is
 READ_AS = ('truncated', 'quoted_history_chars', 'quoted_history_shortened', 'unreadable', verified_sender.KEY)
