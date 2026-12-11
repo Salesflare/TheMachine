@@ -3,6 +3,7 @@ effects and its Undo, and stopping runs that live on after they were canceled, r
 assistant.App as is. A mixin of assistant.App (APP_MIXINS)."""
 from contextlib import contextmanager
 import datetime as dt
+from functools import cached_property
 import json
 import sqlite3
 import threading
@@ -435,6 +436,11 @@ class ActionRunsApp:
         if row:
             job=dict(row);self.merge_effect(job,json.loads(job['payload']),json.loads(job['receipt']),job['operation'],next_actions.MergeTransport(self.config,restart_with_mirrors))
 
+    @cached_property
+    def reply_wakes(self):
+        """One event per lane, also for Apps constructed without __init__."""
+        return {lane: threading.Event() for lane in (True, *SEND_LANES)}
+
     def wake_approved_reply(self, suggestion_id, revision, approval_id):
         """After commit, use the same lane as the worker for this exact approval."""
         with self.store.connect() as db:
@@ -443,20 +449,17 @@ class ActionRunsApp:
                        FROM action_jobs j WHERE j.suggestion_id=? AND j.revision=? AND j.approval_id=? AND j.status='queued'""",
                              (suggestion_id, revision, approval_id)).fetchone()
         lane = immediate_reply(job) if job else None
-        wake = getattr(self, 'reply_wake', None) if lane is True else getattr(self, 'send_wakes', {}).get(lane)
-        if wake is not None:
-            wake.set()
+        if lane is not None:
+            self.reply_wakes[lane].set()
 
     def wake_replies(self):
         """Wake every lane for shutdown."""
-        if getattr(self, 'reply_wake', None):
-            self.reply_wake.set()
-        for wake in getattr(self, 'send_wakes', {}).values():
+        for wake in self.reply_wakes.values():
             wake.set()
 
     def reply_worker(self, lane=True):
         """Wake after approval commits, then drain the lane. A slow provider cannot hold up other channels."""
-        wake = self.reply_wake if lane is True else self.send_wakes[lane]
+        wake = self.reply_wakes[lane]
         while not self.stop.is_set():
             wake.clear()
             state = None

@@ -275,6 +275,10 @@ These are collection/retrieval fixes, not additional approval requirements. Norm
 
 ### Browser reply timings
 
+Approved sends use separate workers by channel, with LinkedIn and X sharing one browser lane. On shutdown, the
+loopback server closes and idle send workers wake and stop. A send already in progress can finish if it returns
+before the service manager's stop deadline. Workers leave the rest of the queue for the next start.
+
 Each chat or email send attempt logs one `chat send job=` line. The job ID matches `action_jobs` and `action_states`. In milliseconds, `queue_ms` measures the wait after queuing, `preflight_ms` the transport's checks, and `lock_wait_ms` SQLite write admission and settlement. For Signal and Telegram, `send_ms` measures putting the message in the mirror's outbox and `mirror_wait_ms` measures waiting for the mirror's result, including pacing and the provider call. For direct sends, `send_ms` includes the provider response; wacli reports its CLI and delegation time together. `total_ms` covers queuing through settlement. The line contains no message text, recipients, credentials, or provider IDs.
 
 The browser helper also logs its own timing. For the bundled LinkedIn reply path, `write_lock_ms` measures the browser lock, `tab_ms` includes finding or opening the reply tab, and `reused_tab=1` identifies warm samples. `evaluate_ms` includes the browser transport; `identity_ms` and `post_ms` measure the two provider calls inside it. Match the records by job ID.

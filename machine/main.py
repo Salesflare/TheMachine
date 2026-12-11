@@ -19,7 +19,7 @@ from gbrain_app import GBrainApp
 import locale_prefs
 from machine.app import prep_reads, same_item
 from machine.actions import FAMILY_ACTIONS
-from machine.app.action_runs import ActionRunsApp, SEND_LANES
+from machine.app.action_runs import ActionRunsApp
 from machine.app.send_later import SendLaterApp
 from machine.app.browser import BrowserApp
 from machine.app.calendar_clashes import CalendarClashesApp
@@ -251,8 +251,6 @@ class App(*APP_MIXINS):
         self.token = credential(config, 'api-token')
         self.owner_token = owner_credential(config)
         self.stop = threading.Event()
-        self.reply_wake = threading.Event()
-        self.send_wakes = {kind: threading.Event() for kind in SEND_LANES}
         self.graph_dirty = threading.Event()
         # Check now (check_now.py): the one check, and each collector's early wake and its last finished read
         self.check, self.collector_wakes, self.collector_reads, self.collector_resting = check_now.Check(), {}, {}, set()

@@ -18,6 +18,7 @@ from machine.app import action_runs
 from machine.app.action_runs import LOG
 from machine.main import App, Store
 from machine.sources import whatsapp
+import served
 from timeutil import now
 from whatsapp_send import AUTH_MAX_AGE, WhatsAppTransport
 
@@ -64,18 +65,38 @@ class ChatSendSpeed(unittest.TestCase):
                 t.preflight(action)
             self.assertEqual(read.call_count, 3)
 
-    def app(self):
+    def make_app(self):
         app = object.__new__(App)
         app.config, app.store = self.config, self.store
         app.stop = threading.Event()
-        app.reply_wake = threading.Event()
-        app.send_wakes = {lane: threading.Event() for lane in ('whatsapp', 'signal', 'telegram', 'email')}
         return app
 
     def approve(self, app, key, body=TEXT):
         reply = app.action('message_reply_send', {'event': self.event, 'body': body}, owner_dashboard=True)
         app.action('confirm_action', {**reply, 'approval_id': key}, owner_dashboard=True)
         return reply
+
+    def test_serve_stops_every_idle_reply_worker(self):
+        self.app = self.make_app()
+        self.config.update(database=str(self.folder / 'events.sqlite'), port=0)
+        resting = {lane: threading.Event() for lane in (True, *action_runs.SEND_LANES)}
+
+        class Wake(threading.Event):
+            def __init__(self, idle):
+                super().__init__()
+                self.idle = idle
+
+            def wait(self, timeout=None):
+                self.idle.set()
+                return super().wait(timeout)
+
+        for lane, idle in resting.items():
+            self.app.reply_wakes[lane] = Wake(idle)
+        self.app.action_step = lambda **_: None  # no provider calls, but let serve start its real reply workers
+        served.serve(self, patches=(patch.object(App, 'reply_worker', App.reply_worker),))
+        for lane, idle in resting.items():
+            self.assertTrue(idle.wait(5), f'{lane} reached its idle wait')
+        # The server fixture sets stop directly and checks that both the socket and all threads close.
 
     @unittest.skipUnless(os.name == 'posix', 'the fake delegate models the POSIX wacli lock and socket')
     def test_inbox_wakes_and_delegates_without_waiting_for_held_store(self):
@@ -110,7 +131,7 @@ print(json.dumps({'success': True, 'data': data}))
 ''', encoding='utf-8')
         fake.chmod(0o700)
         self.config['wacli'] = str(fake)
-        app = self.app()
+        app = self.make_app()
         resting = threading.Event()
 
         class Wake(threading.Event):
@@ -118,7 +139,7 @@ print(json.dumps({'success': True, 'data': data}))
                 resting.set()
                 return super().wait(timeout)
 
-        app.send_wakes['whatsapp'] = Wake()
+        app.reply_wakes['whatsapp'] = Wake()
         done = threading.Event()
         action_step = app.action_step
 
@@ -143,8 +164,8 @@ print(json.dumps({'success': True, 'data': data}))
                     pressed = time.monotonic()
                     reply = self.approve(app, f'fixture-{i}', TEXT + str(i))
                     self.assertTrue(done.wait(3), 'approval wakes the worker even while the mirror holds the lock')
-                    self.assertFalse(app.reply_wake.is_set())
-                    self.assertFalse(any(wake.is_set() for lane, wake in app.send_wakes.items() if lane != 'whatsapp'))
+                    self.assertFalse(app.reply_wakes[True].is_set())
+                    self.assertFalse(any(wake.is_set() for lane, wake in app.reply_wakes.items() if lane not in (True, 'whatsapp')))
                     status = app.action('message_reply_status', {'suggestion_id': reply['suggestion_id'], 'event': self.event}, owner_dashboard=True)
                     self.assertEqual(status['state'], 'sent')
                     times.append(time.monotonic() - pressed)
@@ -165,7 +186,7 @@ print(json.dumps({'success': True, 'data': data}))
             self.assertNotIn('RECEIPT', line)
 
     def test_a_locked_store_without_a_delegate_is_retried_after_five_seconds(self):
-        app = self.app()
+        app = self.make_app()
         self.approve(app, 'fixture-lock')
         stamp = dt.datetime.fromisoformat(now())
         refusal = subprocess.CompletedProcess([], 1, '', 'store is locked by another wacli process')
