@@ -456,6 +456,8 @@ project (scope `project`, which wins). Off by default. What the owner sets ([hel
 its state still allows cancellation. A retry can reuse the job ID, so the write also matches the approval ID. The
 outbox claims the job in a write transaction and records `sending` before calling the connector. Once that claim
 wins, cancellation is refused. Cancellation keeps the draft and adds an owner decision in the same transaction.
+The reply window loads the shared cancel controls (`sendcancel`) before showing a conversation. To-do chat can
+load those controls on its own. The reply's retry and redraw handlers stay in `replysent`.
 
 ### Send later
 

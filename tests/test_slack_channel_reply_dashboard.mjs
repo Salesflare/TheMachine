@@ -4,14 +4,17 @@ import {readFileSync} from 'node:fs';
 import {createServer} from 'node:http';
 import {fileURLToPath} from 'node:url';
 import {chromium} from './browser.mjs';
-import {dashboardPage} from './dashboard-page.mjs';
 import {catalogText,readCatalog} from './i18n-catalog.mjs';
 
 const py=spawnSync(process.env.PYTHON||'python3',['-c',
- "import sys,json;sys.path.insert(0,'tests');from test_slack_channel_reply import browser_data;print(json.dumps(browser_data()))"],
- {cwd:fileURLToPath(new URL('../',import.meta.url)),encoding:'utf8'});
+ `import sys,json
+from machine.web.serving import dashboard_files
+sys.path.insert(0,'tests')
+from test_slack_channel_reply import browser_data
+print(json.dumps([browser_data(), *dashboard_files('fixture', 'owner', '/')]))`],
+ {cwd:fileURLToPath(new URL('../',import.meta.url)),encoding:'utf8',maxBuffer:1<<24});
 assert.equal(py.status,0,py.stderr);
-const data=JSON.parse(py.stdout),dash=await dashboardPage(),shots=process.env.SLACK_REPLY_SHOTS;
+const [data,dash,scripts]=JSON.parse(py.stdout),shots=process.env.SLACK_REPLY_SHOTS;
 const catalog=await readCatalog('en'),label=(key,...args)=>catalogText(catalog,key,...args);
 const project=data.inbox.items.find(r=>r.who==='#project-room'),former=data.inbox.items.find(r=>r.who==='#former-room');
 const now=Date.parse(project.at)+60_000;
@@ -22,6 +25,9 @@ let drafts=[],confirms=[],synced=false,threadJob='queued';
 const server=createServer(async(req,res)=>{
  const url=new URL(req.url,'http://fixture.invalid'),json=(obj,status=200)=>{res.statusCode=status;res.setHeader('Content-Type','application/json');res.end(JSON.stringify(obj))};
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dash);return}
+ const script=url.pathname.slice(1);
+ if(Object.hasOwn(scripts,script)){res.setHeader('Content-Type','text/javascript');res.end(scripts[script]);return}
+ if(url.pathname==='/api/session')return json({csrf:'fixture'});
  if(url.pathname==='/i18n/en.json')return json(catalog);
  if(url.pathname==='/api/status')return json(state);
  if(url.pathname==='/api/inbox')return json(url.searchParams.has('event')?{row:data.inbox.items.find(r=>r.id===+url.searchParams.get('event'))||null}:data.inbox);

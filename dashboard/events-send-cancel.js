@@ -47,14 +47,14 @@ function slackCancel(box,posts,thread,poll){
  }};box.cancelPosts()
 }
 // The ephemeral reply's status replaces its timestamp or, in email, sits below the quote.
-function replySentMark(box){const s=sendDraft,quotes=[...box.querySelectorAll('[data-quote]')];
+function replySendMarks(box,retry,fail){const quotes=[...box.querySelectorAll('[data-quote]')];
  box.pend?.forEach((p,i)=>{if(!p.pend)return;const chat=box.querySelector(`[data-pending-at="${p.occurred_at}"]`),time=chat?.querySelector('.convo-t'),
   el=chat||quotes[box.pend.length-1-i],bad=p.pend==='failed',st=make('small',{},t(bad?'Not sent':'Sending…'));if(!el)return;
   st.style.cssText=bad?'font-size:11px;color:var(--c-orange);margin:3px 2px 0;text-align:right':`font-size:11px;${p.cancel_send?'':'color:var(--muted);'}margin-left:auto;white-space:nowrap`;
-  if(bad){const go=make('button',{type:'button',class:'link'},t('Retry'));go.onclick=()=>replyGo(p,s,box);st.append(' · ',go)}
+  if(bad){const go=make('button',{type:'button',class:'link'},t('Retry'));go.onclick=()=>retry(p);st.append(' · ',go)}
   if(p.cancel_send)sendCancelUI(st,el,p.cancel_send,ok=>{
-   p.cancel_send=null;if(ok)p.cancelled();else if(box.isConnected&&sendDraft===s){$('#send-error').textContent=t('Can’t cancel now');replyDraw(box,s)}
-  },why=>{if(box.isConnected&&sendDraft===s)$('#send-error').textContent=why});
+   p.cancel_send=null;if(ok)p.cancelled();else fail(t('Can’t cancel now'),true)
+  },fail);
   if(bad||!time){time?.remove();el.after(st)}else time.replaceWith(st)
  })
 }

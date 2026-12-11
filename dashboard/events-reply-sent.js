@@ -45,3 +45,7 @@ async function replyGo(p,s,box){p.pend='sending';p.cancel_send=null;replyDraw(bo
   }}
  if(p.pend==='failed')replyDraw(box,s)}
 function replyDraw(box,s){if(box?.isConnected&&sendDraft===s){box.rd();box.scrollTop=box.scrollHeight}}  // the newest in view
+function replySentMark(box){const s=sendDraft;
+ replySendMarks(box,p=>replyGo(p,s,box),(why,redraw)=>{
+  if(box.isConnected&&sendDraft===s){$('#send-error').textContent=why;if(redraw)replyDraw(box,s)}
+ })}

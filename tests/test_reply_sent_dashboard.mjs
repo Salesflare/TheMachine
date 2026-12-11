@@ -3,7 +3,6 @@ import {spawnSync} from 'node:child_process';
 import {readFileSync} from 'node:fs';
 import {createServer} from 'node:http';
 import {fileURLToPath} from 'node:url';
-import {dashboardPage} from './dashboard-page.mjs';
 import {catalogText,readCatalog} from './i18n-catalog.mjs';
 const {chromium}=await import('./browser.mjs');
 const en=await readCatalog('en'),english=key=>catalogText(en,key);
@@ -13,27 +12,34 @@ const en=await readCatalog('en'),english=key=>catalogText(en,key);
 // "You: …" at once. A reload has it there still (machine/store/sent_echo.py kept it as the conversation's message).
 // A send that didn't go says Not sent · Retry and Retry sends it again. The Machine's answers come from the real
 // handlers (tests/test_message_reply.py dump_channels, made-up messages), before and after the outbox sent it through
-// a stand-in transport; a stand-in server here, so nothing is ever sent. REPLY_SENT_SHOTS=dir saves screenshots.
+// a stand-in transport. The fixture serves the dashboard's lazy scripts as the Machine does; no live sends.
+// REPLY_SENT_SHOTS=dir saves screenshots.
 const root=new URL('../',import.meta.url),SAID='See you Monday.';
-const dump=sent=>{const py=`import sys,tempfile
+const dump=sent=>{const py=`import json,sys,tempfile
 sys.path[:0]=['.','tests']
 import test_message_reply as r
+from machine.web.serving import dashboard_files
 with tempfile.TemporaryDirectory() as folder:
-    print(r.dump_channels(folder${sent?`, sent=('wa', ${JSON.stringify(sent)})`:''}))`;
- const run=spawnSync(process.env.PYTHON||(process.platform==='win32'?'python':'python3'),['-c',py],{cwd:fileURLToPath(root),encoding:'utf8'});
+    data=json.loads(r.dump_channels(folder${sent?`, sent=('wa', ${JSON.stringify(sent)})`:''}))
+    print(json.dumps([data${sent?'':", *dashboard_files('fixture', 'owner', '/')"}]))`;
+ const run=spawnSync(process.env.PYTHON||(process.platform==='win32'?'python':'python3'),['-c',py],
+  {cwd:fileURLToPath(root),encoding:'utf8',maxBuffer:1<<24});
  assert.equal(run.status,0,run.stderr);return JSON.parse(run.stdout)};
-const before=dump(''),after=dump(SAID),NOW=Date.parse('2026-12-08T15:02:00Z');  // the outbox sent it at 15:01
+const [before,dashboard,scripts]=dump(''),[after]=dump(SAID),NOW=Date.parse('2026-12-08T15:02:00Z');  // the outbox sent it at 15:01
 const wa=before.inbox.items.find(r=>r.channel==='whatsapp'&&!before.reply[r.id].group);
 const kept=after.originals['event='+wa.id].around.after.find(o=>o.body===SAID);
 assert.equal(after.inbox.items.find(r=>r.thread===wa.thread).what,SAID,'the Machine has it as the conversation\'s newest');
 const state={suggestions:[],promises:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],inbox:true,
  review_health:{},review_runs:[],review_live:{runs:[]},connectors:[],check:{},fleet:{on:false,fleets:[]},
  locale:{locale:'en-US',region:'US',language:'en',language_set:true,clock:'24',hour12:false,auto_hour12:false,date_locale:'en-US',languages:{en:'English'},saveable:true}};
-const dashboard=await dashboardPage(),shots=process.env.REPLY_SENT_SHOTS;
+const shots=process.env.REPLY_SENT_SHOTS;
 let data=before,job='sending',sends=[],confirms=[],cancels=[],synced=false;
 const body=req=>new Promise(ok=>{let s='';req.on('data',c=>s+=c);req.on('end',()=>{try{ok(JSON.parse(s))}catch{ok({})}})});
 const server=createServer(async(req,res)=>{const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
+ const script=url.pathname.slice(1);
+ if(Object.hasOwn(scripts,script)){res.setHeader('Content-Type','text/javascript');res.end(scripts[script]);return}
+ if(url.pathname==='/api/session'){res.end('{"csrf":"fixture"}');return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify(state));return}
  if(url.pathname==='/api/inbox'){res.end(JSON.stringify(['','0'].includes(url.searchParams.get('cursor')||'')?data.inbox:{items:[],next:null}));return}
  if(url.pathname==='/api/originals'&&url.searchParams.has('after')){res.end(JSON.stringify({after:synced&&url.searchParams.get('after')===String(wa.id)?[kept]:[]}));return}
