@@ -26,7 +26,7 @@ const QUALITY={cards:12,worth_it:9,dismissed:3,open:2,hit_rate:75,do_it:5,settle
 let data,queries;
 const base0=()=>({suggestions:[{id:'aa'.repeat(8),title:'Send Sam the contract',body:'',status:'pending',scope:'work',created_at:now,event_ids:[1]}],promises:[],
  connectors:[{id:'mail',service:'gmail',display_name:'mail',email:'owner@example.org',boundary:'work',state:'{}'}],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],
- review_health:{},review_runs:[],review_live:{runs:[]},fleet:{on:false,fleets:[]},quality:QUALITY,
+ review_health:{},review_runs:[],review_live:{runs:[]},inbox:true,fleet:{on:false,fleets:[]},quality:QUALITY,
  facts:[{id:9,kind:'fact',text:'Vendor newsletters never need a to-do.',created_at:now,merged:0}],learning_changes:[]});
 const server=createServer(async(req,res)=>{let body='';for await(const c of req)body+=c;const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
@@ -49,7 +49,7 @@ try{
  browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
  // The rows: To-dos first, no Messages row, Learning with its book icon; the sidebar's own list has no second "To-dos" heading
  {const {context,page}=await open(1440,900);
-  assert.deepEqual(await page.evaluate(()=>[...document.querySelectorAll('.app-side nav [data-tab]')].filter(b=>b.offsetHeight).map(b=>b.querySelector('.nl').textContent)),['To-dos','Calendar','Routines','Graph','Learning','Connections']);
+  assert.deepEqual(await page.evaluate(()=>[...document.querySelectorAll('.app-side nav [data-tab]')].filter(b=>b.offsetHeight).map(b=>b.querySelector('.nl').textContent)),['To-dos','Inbox','Calendar','Routines','Graph','Learning','Connections']);
   assert.equal(await page.title(),'The Machine · To-dos');
   assert.equal(await page.locator('#side-cards .side-label').innerText(),'All\nWork\nPersonal');
   assert.equal(await page.locator('#side-cards .side-label').getAttribute('aria-label'),'To-dos');

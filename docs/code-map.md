@@ -187,9 +187,9 @@ The full list, computed from the code: `python3 tests/test_architecture.py --own
     (`SERVICE_ROWS` in `dashboard/shell-core.js`; `tests/test_services.py`).
   - `machine/omarchy.py`: the current Omarchy theme's colors (`GET /api/omarchy-theme`), for Settings, General, This
     device, Omarchy theme (`dashboard/settings-omarchy.js`, painted by `paintOmarchy` in dashboard.html).
-  - `machine/app/inbox.py` (`InboxApp`): the Inbox tab (`GET /api/inbox`, `dashboard/inbox-view.js`), behind the
-    `inbox` flag: every mail and chat thread, newest first, with what came of it (its to-do, Answered, Waiting on them,
-    No action and the check's reason), paged by the newest message's time; plain code, no model call. Waiting on me
+  - `machine/app/inbox.py` (`InboxApp`): the Inbox tab (`GET /api/inbox`, `dashboard/inbox-view.js`), on by default.
+    Only `"inbox": false` turns it off. It shows mail and chat threads with their linked to-dos, paged by the newest
+    message's time; plain code, no model call. Waiting on me
     and Waiting on them go by what the review judged is owed (an open to-do on the thread and where To-dos places it,
     or an open promise), never by who wrote last; they only filter (their rows are All's) and read only the threads an
     open to-do or promise is on. On a wide screen it is a chat app's window (`dashboard/inbox-split.js`): the list in its column, the open

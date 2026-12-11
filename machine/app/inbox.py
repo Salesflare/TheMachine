@@ -61,11 +61,12 @@ EMAIL = 'email'
 # The conversations: every mail and chat kind, but a teammate's shared messages (fleet.*)
 KINDS = tuple(k for k in (*kinds_registry.of(family=kinds_registry.MAIL), *kinds_registry.of(family=kinds_registry.CHAT))
               if not k.startswith('fleet.'))
-FLAG = 'inbox'  # behind a flag for now: config.json "inbox": true shows the tab and answers api/inbox
+FLAG = 'inbox'  # on by default; config.json "inbox": false hides the tab and disables api/inbox
 
 
 def on(config):
-    return (config or {}).get(FLAG) is True
+    """The Inbox is on unless config.json explicitly turns it off."""
+    return (config or {}).get(FLAG) is not False
 
 
 def channel_of(kind):
@@ -573,7 +574,7 @@ class InboxApp:
     ACTIONS = {}
 
     def inbox_page(self, args):
-        """GET api/inbox: a page of the owner's Inbox (page above), None while its flag is off."""
+        """GET api/inbox: a page of the owner's Inbox (page above), None if explicitly disabled."""
         if not on(self.config):
             return None
         from machine.sources import browser_history

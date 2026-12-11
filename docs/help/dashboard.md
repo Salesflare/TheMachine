@@ -9,6 +9,7 @@ order: 4
 ## The tabs
 
 - **To-dos**: your to-dos and promises. See [To-dos](cards.md).
+- **Inbox**: email and chat conversations, including what's waiting on you or someone else. See [Inbox](inbox.md).
 - **Calendar**: the week ahead with your meetings, due to-dos and promises. See [Calendar](calendar.md).
 - **Routines**: work your Machine does on a rhythm, like a Monday summary. See [Routines](routines.md).
 - **Graph**: the people, organizations and projects in your messages, each with its own page under it in the sidebar. See [Graph](graph.md).

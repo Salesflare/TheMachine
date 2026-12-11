@@ -131,7 +131,7 @@
 | `learning_scope` | `true` | Each rule or fact the learning loop writes says where it holds (everywhere, an area, a channel, or one person or organization), and goes only there ([Keeps learning](intelligence.md#keeps-learning)). Off: every one holds everywhere, as before |
 | `learning_outdated` | `true` | The learning loop also marks a rule or fact outdated when a newer one says otherwise or your signals keep going against it: it counts less, or is set aside, with Undo ([Keeps learning](intelligence.md#keeps-learning)). Off: as before |
 | `opportunities` | `false` | Once a week, up to four to-dos for work that only shows across separate threads, never across Work and Personal ([Work across threads](intelligence.md#work-across-threads)) |
-| `inbox` | `false` | `true` shows the Inbox tab (behind a flag): every mail and chat conversation, newest first, with what came of it (its to-do, Answered, Waiting on them, or No action and why), and Reply. Waiting on me and Waiting on them keep the threads where an open to-do or promise says something is owed, never just who wrote last; their rows read the same as in All. It updates on its own, and on a wide screen the list and the open conversation sit side by side like a chat app. Only the owner sees it |
+| `inbox` | `true` | The owner's [Inbox](help/inbox.md) shows conversations from connected email and chat accounts. Set `"inbox": false` to hide the tab and turn off `/api/inbox` |
 | `gbrain` | off | The [GBrain](gbrain.md) add-on, as **Connect GBrain** saves it |
 | `gh` | `gh` | The GitHub CLI the GitHub connection uses |
 | `clawhub_registry` | `https://clawhub.ai` | Where Skills searches and reads ClawHub skills |

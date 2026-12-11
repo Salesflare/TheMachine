@@ -1,0 +1,31 @@
+---
+title: Inbox
+area: getting-started
+summary: Read and reply to email and chats, and see who is waiting on whom.
+covers: tab:conversations
+code: machine/app/inbox.py, dashboard/inbox-view.js, dashboard/events-reply-chat.js
+order: 5
+keywords: inbox, conversations, waiting on me, waiting on them, threads, delivery status, read receipts
+---
+## What the Inbox shows
+
+Open **Inbox** in the sidebar. On a phone, open the menu first. The Inbox is on by default and only you can see it. It brings together conversations from your connected email and chat accounts, newest first. If a conversation led to a to-do, its row links to it.
+
+- **Waiting on me** shows conversations with an open to-do or promise for you to follow through on.
+- **Waiting on them** shows conversations where an open to-do or promise is waiting on someone else.
+
+These filters go by what's still owed, regardless of who wrote last. **All** brings back the full list.
+
+## Open and reply
+
+Select a conversation to open it. On a wide screen the list stays on the left. On a phone, use the back arrow to return to the list. If you opened a conversation from somewhere else, choose **Open in Inbox** from its **⋮** menu when available.
+
+For email, choose **Reply** or **Reply all**. In a chat you can answer, type in the box at the bottom. The reply goes to the same conversation when you press **Send**. If replies aren't available, the conversation tells you why.
+
+On your WhatsApp messages, one gray check mark means sent, two gray check marks mean delivered, and two highlighted check marks mean read. Opening the chat here doesn't send a read receipt. See [WhatsApp](whatsapp.md#what-it-reads).
+
+## Conversation info and people
+
+Open **Conversation info** from the header or the **⋮** menu. It shows who is in the conversation and any related to-dos, photos, files, and links. On a screen wide enough, it stays open to the right of the conversation.
+
+Select a person's name or photo in a message or in **Conversation info** to see their [profile](people.md) or contact details. Go back to pick up where you were reading.

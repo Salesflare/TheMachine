@@ -19,7 +19,8 @@ const wnKept=move=>[30,250].map(x=>wnR('c',x,34,140,112,12)+wnBar(x+16,50,60,'s'
  +wnBar(x+16,108,52,'m')+`<path class="l" d="M${x+74} 104v14"/>`).join('')
  +(move?wnGo(178,90,56):`${wnC('f',210,90,24)}<g class="l" transform="translate(198 78)"><path d="M3 12a9 9 0 0 1 15.4-6.4L21 8M21 3v5h-5M21 12a9 9 0 0 1-15.4 6.4L3 16M3 21v-5h5"/></g>`);
 const WN_ART={
- inboxwide:()=>WN_ART.chats()+wnR('c',14,10,70,160,12)+wnR('f',356,10,70,160,12),
+ inbox:()=>WN_ART.chats()+wnR('c',14,10,70,160,12),
+ inboxwide:()=>WN_ART.inbox()+wnR('f',356,10,70,160,12),
  inboxjump:()=>WN_ART.chats()+wnGo(46,90,25),
  slackreply:()=>WN_ART.chats()+wnGo(364,144,16),
  ticks:()=>WN_ART.chats()+'<path class="k" d="m304 142 4 4 8-8m-3 6 2 2 8-8"/>',
