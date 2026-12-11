@@ -50,7 +50,7 @@ function kebab(d,items,pick,event){const more=make('button',{type:'button',class
  const upd=()=>{for(const i of items)if(i.showIf)i.hidden=!i.showIf();more.hidden=items.every(i=>i.hidden)};
  // under ⋮, right edges in line: measured from where it lands at 0 0, so whatever box it's placed in
  const show=v=>{upd();more.ariaExpanded=!(menu.hidden=!v||more.hidden);if(menu.hidden)return;
-  const r=more.getBoundingClientRect(),m=menu.style;m.right=m.top=0;const z=menu.getBoundingClientRect();m.right=z.right-r.right+'px';m.top=Math.round(r.bottom+6)-z.top+'px';menu.querySelector(':not([hidden])').focus()};
+  const r=more.getBoundingClientRect(),m=menu.style;m.right=m.top=0;const z=menu.getBoundingClientRect();m.right=z.right-r.right+'px';m.top=Math.round(r.bottom+6)-z.top+'px';menu.querySelector(':scope>:not([hidden])').focus()};
  // one ⋮ a window: a ⋮ still there (its close event not come yet) goes first
  d.kebabOff?.();const off=d.kebabOff=()=>{ac.abort();more.remove();menu.remove()};
  d.addEventListener('input',upd,o);menu.append(...items,...self.todoBack?.(d)||[]);d.querySelector('.snooze-heading>button:last-child').before(more);d.append(menu);more.onclick=()=>show(menu.hidden);
@@ -58,7 +58,7 @@ function kebab(d,items,pick,event){const more=make('button',{type:'button',class
  document.addEventListener('pointerdown',e=>{if(!menu.hidden&&!menu.contains(e.target)&&!more.contains(e.target))show(0)},o);
  menu.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();show(0);more.focus()}},o);
  // a close whose event lands after it opened again keeps it
- d.addEventListener('close',()=>{if(!d.open)off()},o);show(0);
+ d.addEventListener('close',()=>{if(!d.open)off()},o);(d.kebabShow=show)(0);
  if(event)lazyRun('iblink',()=>ibLinkItem(d,menu,event,o));
  return show}
 // Open in: the link's words with its app's mark (its via- class), as the link itself shows it

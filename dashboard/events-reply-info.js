@@ -16,27 +16,27 @@
 // window, as it was, once the window is open (ciWant, for 15 s). Back from the info itself is the window. sendDraft is
 // compose's: read only once that part is in (the viewer's info may come without it).
 let ciWant=null;
-// a chat's channel under its name in the window's head (replyChat), a group's what it is, as the info's top has it:
-// "Slack channel", "WhatsApp group"
-const ciKind=s=>{const k=SOURCE_KINDS.sends[s.kind]?.name||'';return s.group===true?t(s.kind==='slack'?'{} channel':'{} group',k):k};
 addEventListener('popstate',e=>{const s=e.state;if(s?.ci){ciWant=[...s.ci,Date.now()];history.replaceState({...s,ci:null},'')}
  if(s?.reopen){history.replaceState(null,'');showTab(s.tab);lazyRun('replywin',()=>openReply(s.reopen))}});
 new MutationObserver(()=>{const [id,top,more,at]=ciWant||[];if(lazyIn('compose')&&$('#send-dialog').open&&sendDraft?.event===id&&Date.now()-at<15000){ciWant=null;convInfo(sendDraft,0,[top,more])}}).observe($('#send-dialog'),{attributeFilter:['open']});
-async function convInfo(s,v,was){let d=$('#conv-info');
- if(!d){await lazyPart('pushed');d=$('#conv-info')}
+function convInfo(s,v,was){let d=$('#conv-info');
  if(!d){d=make('dialog',{id:'conv-info','aria-label':t('Conversation info')});document.body.append(d);pushed(d);
-  // See all and Show done: the rest of their part; a link to a page: the info kept in this step for Back
-  d.addEventListener('click',e=>{if(e.target===d||e.target.closest('[data-ci-close]'))d.close();const b=e.target.closest('[data-ci-more]');if(b){for(const r of b.parentNode.querySelectorAll('[hidden]'))r.hidden=false;b.hidden=true}
-   if(e.target.closest('[href^="#graph/"],[href^="#card="]')&&lazyIn('compose')&&$('#send-dialog').open)history.replaceState({...history.state,ci:[sendDraft.event,d.scrollTop,[...d.querySelectorAll('[data-ci-more]')].map(m=>m.hidden)]},'')});
   d.addEventListener('close',()=>d.open||$('#conversations')?.classList.remove('ci-side'));$('#send-dialog').addEventListener('close',()=>d.close());
   // Escape closes the side pane (ci-pane: shown, not modal) before the window under it; not asked with the modal
   // pseudo-class, an older browser rejects that (tests/test_dashboard_compat.py)
-  addEventListener('keydown',e=>{if(e.key==='Escape'&&d.open&&d.matches('.ci-pane')){e.stopImmediatePropagation();d.close()}},true)}
+  addEventListener('keydown',e=>{if(e.key==='Escape'&&d.classList.contains('ci-pane')&&d.offsetWidth){e.stopImmediatePropagation();d.close()}},true)}
  const c=(v||$('#send-dialog')).closest('#conversations'),side=c&&!PHONE.matches;
- setHTML(d,html`<div class="snooze-heading"><h2>${t('Conversation info')}</h2><button type="button" data-ci-close aria-label="${t('Close')}">×</button></div><div class="ci-body" aria-busy="true"></div>`);
- if(d.open)d.close();d.classList.toggle('ci-pane',side);c?.classList.toggle('ci-side',side);side?d.show():d.showModal();
+ if(d.open)d.close();ciLoad(d,s,v,was);d.classList.toggle('ci-pane',side);c?.classList.toggle('ci-side',side);side?d.show():d.showModal()}
+async function ciLoad(d,s,v,was){
+ const manual=!!d.id,more='[data-ci-more]';
+ setHTML(d,html`<div class="snooze-heading"><h2>${t('Conversation info')}</h2>${manual?html`<button type="button" data-ci-close aria-label="${t('Close')}">×</button>`:''}</div><div class="ci-body" aria-busy="true"></div>`);
  // The body never stays busy: a load or draw that throws says so in the pane, not a blank that waits forever.
- const body=d.querySelector('.ci-body');
- try{const [x]=await Promise.all([sharePost('message_info',{event:s.event}),lazyPart('ciview')]);ciFill(body,s,x,v);
-  if(was){d.querySelectorAll('[data-ci-more]').forEach((m,i)=>was[1]?.[i]&&m.click());d.scrollTop=was[0]}}
+ const body=d.lastElementChild;
+ // Show the rest of a section. Only the manual panel needs Close and a history entry for Back.
+ d.onclick=({target:x})=>{const b=x.closest(more);if(b){b.parentNode.querySelectorAll('[hidden]').forEach(r=>r.hidden=false);b.hidden=true}
+  if(!manual)return;
+  if(x===d||x.closest('[data-ci-close]'))d.close();
+  if(lazyIn('compose')&&$('#send-dialog').open&&x.closest('[href^="#graph/"],[href^="#card="]'))history.replaceState({...history.state,ci:[sendDraft.event,d.scrollTop,[...body.querySelectorAll(more)].map(m=>m.hidden)]},'')};
+ try{const [x]=await Promise.all([sharePost('message_info',{event:s.event}),lazyPart('ciview')]);if(!body.isConnected)return;ciFill(body,s,x,v);
+  if(was){body.querySelectorAll(more).forEach((m,i)=>was[1]?.[i]&&m.click());d.scrollTop=was[0]}}
  catch(e){errCaught(e);setHTML(body,html`<p class="ci-row muted">${t('Couldn’t load this page.')}</p>`)}finally{body.ariaBusy=false}}

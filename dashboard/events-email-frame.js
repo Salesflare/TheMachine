@@ -60,26 +60,25 @@ const eventsFor=(id,ev)=>{const last=ev.ids.at(-1),r=request('api/originals?'+(e
  // one that failed (the Machine away) isn't kept: opened again, it's asked again (as originalsFor)
  around.set(id,c||null);return first?[first,...own.values()]:[]}).catch(e=>{originals.delete(id);throw e});originals.set(id,r);return r};
 const relatedHTML=(list,id,at)=>list.length?html`<h3 class="email-earlier">${t(['{} related message','{} related messages'],list.length)}</h3>${list.map(o=>html`<details class="email" data-msg="${at(o)}"><summary>${sender(o.from)||kindLabel(o.kind)} · ${localeDate(new Date(o.occurred_at),DL,{day:'numeric',month:'short'})}</summary>${messageHTML(o,id,at(o))}</details>`)}`:'';
-async function emailOpen(id,{keep,ev}){const box=$('#email-content'),todo=ev.todo;
-let list;try{[list]=await Promise.all([originals.get(id)||eventsFor(id,ev),lazyPart('msgview'),lazyPart('mailtext'),lazyPart('rx'),lazyPart('msgcall'),lazyPart('msgticks'),lazyPart('threadend'),lazyPart('replywin')])}catch(e){errCaught(e);setHTML(box,html`<p class="muted">${e.message}</p>`);return}
-if(!list.length){setHTML(box,html`<p class="muted">The original is no longer available.</p>`);return}
+async function emailOpen(id,{keep,ev}){const box=$('#email-content'),todo=ev.todo,error=msg=>setHTML(box,html`<p class="muted">${msg}</p>`);
+let list;try{[list]=await Promise.all([originals.get(id)||eventsFor(id,ev),...['msgview','mailtext','rx','msgcall','msgticks','threadend','replywin'].map(lazyPart)])}catch(e){errCaught(e);return error(e.message)}
+if(!list.length)return error(t('The original is no longer available.'));
 const [first,...rest]=list,near=nearOf(id,list),all=[...list,...near.before,...near.after],at=o=>all.indexOf(o),src=todo?id:'',bar=replyBar(first);
 if(first.kind==='calendar'&&!(todo&&rest.length)&&!first.raw){openMeeting(first.event_id,ev.title);return}  // the meeting itself
 // titled by the message (an email's subject, a chat's conversation), not by the row or to-do it was opened from
 const shown=ev.run&&ev.title||viewTitle(first)||ev.title||t('Original');$('#email-title').textContent=shown;
 const mark=todo?'':t(ev.ids.length>1?'New messages':'This message');  // '': "This to-do" (chatThreadHTML)
 const wire=()=>{box.querySelectorAll('details.email').forEach(d=>{const fill=()=>{if(d.open)fillMessage(d,all[+d.dataset.msg],src)};fill();d.addEventListener('toggle',fill)});
- box.querySelector('[data-convo-earlier]')?.addEventListener('click',e=>showEarlier(id,e.currentTarget,ev))};
-const inView=()=>openThreadEnd(box,id,ev,keep,first,near);
+ box.querySelector('[data-convo-earlier]')?.addEventListener('click',e=>showEarlier(id,e.currentTarget,ev));openThreadEnd(box,id,ev,keep,first,near)};
 // A chat: its conversation as one thread, with what was said around it (its other conversations after it); anything else still as related messages
 if(isChat(first)){const others=list.filter(o=>!isChat(o)),main=near.main??first.event_id,marks=todo&&!near.before.length&&!near.after.length?[main]:ev.ids;  // a to-do that is the whole chat: its main one
- setHTML(box,html`${chatThreads([...list,...near.before,...near.after]).map((c,i)=>chatThreadHTML(c,{main:marks,mark,earlier:near.earlier&&c.some(o=>o.event_id===main),titled:!ev.run&&!i,...ev.run}))}${near.rest.map(x=>chatThreadHTML(x.items.map(o=>({...o,thread:x.thread})),{main:marks,mark,plain:x.thread,head:false,titled:!x.thread}))}${relatedHTML(others,src,at)}${bar}`);
- wire();inView();return}
+ setHTML(box,html`${chatThreads(all).map((c,i)=>chatThreadHTML(c,{main:marks,mark,earlier:near.earlier&&c.some(o=>o.event_id===main),titled:!ev.run&&!i,...ev.run}))}${near.rest.map(x=>chatThreadHTML(x.items.map(o=>({...o,thread:x.thread})),{main:marks,mark,plain:x.thread,head:false,titled:!x.thread}))}${relatedHTML(others,src,at)}${bar}`);
+ return wire()}
 // An email: the thread's earlier mail folded above it and the replies below, the opened one open and marked
 const threaded=near.before.length||near.after.length||near.earlier;
 setHTML(box,html`${near.earlier?earlierButton():''}${near.before.map(o=>emailRow(o,at(o)))}<div class="email${threaded?' email-main':''}" data-msg="0"${threaded?html` aria-label="${mark||t('The message this to-do is about')}"`:''}>${messageHTML(first,src,0,shown)}</div>${near.after.map(o=>emailRow(o,at(o)))}${relatedHTML(rest.filter(o=>!isChat(o)),src,at)}${chatThreads(rest).map(c=>chatThreadHTML(c))}${bar}`);
-fillMessage(box.querySelector('[data-msg="0"]'),first,src);wire();inView()}
-const replyInfoItem=()=>replyMenuButton(t('Conversation info'),replyDial('M12 11v5m0-8h.01'));
-// The viewer's ⋮: Conversation info and Open in, the newest link in the thread.
-function viewMore(ev){const d=$('#email-dialog'),a=openItem([...$('#email-content').querySelectorAll('.email-open a,a.convo-source')].at(-1)),i=replyInfoItem();
- if(d.open)kebab(d,a?[i,a]:[i],b=>b===i&&lazyRun('replyinfo',()=>convInfo({event:ev},d)),ev)}
+fillMessage(box.querySelector('[data-msg="0"]'),first,src);wire()}
+// The channel label shared by the conversation header and Conversation info.
+const ciKind=({kind,group})=>{const k=SOURCE_KINDS.sends[kind]?.name||'';return group===true?t(kind==='slack'?'{} channel':'{} group',k):k};
+const replyInfoItem=d=>Object.assign(replyMenuButton(t('Conversation info'),replyDial('M12 11v5m0-8h.01')),{showIf:()=>!self.ibDocked?.(d)});
+const viewMore=event=>lazyRun('viewer',()=>ciViewer(event));

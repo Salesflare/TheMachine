@@ -8,5 +8,6 @@ function ibWait(id,item,why){$('#ib-pane>.ib-empty').replaceChildren(...id?[make
 // Opened on the right (ibOpen, while its address still names it; row: its row's button): one that can be answered in
 // the reply window (events-reply-window.js), else the message viewer with why (ibOpenRow). One that didn't open (the
 // latest asked only: openReply), why.
-function ibGo(id,row,reply){if(ibHash()!=id)return;ibId=id;if(!reply)return ibOpenRow(row,+id,0);
- const no=why=>{if(ibHash()==id){ibWant=null;ibW(id,ibOf(row),why)}};lazyPart('replywin').then(()=>openReply(+id,no),e=>no(e.message))}
+async function ibGo(id,row,reply){await lazyPart('ibdock').catch(errCaught);
+ if(ibHash()!=id)return;ibId=id;if(!reply)return ibOpenRow(row,id,0);
+ const no=why=>{if(ibHash()==id){ibWant=null;ibWait(id,ibOf(row),why)}};lazyPart('replywin').then(()=>openReply(id,no),e=>no(e.message))}

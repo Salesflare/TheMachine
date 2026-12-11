@@ -33,7 +33,7 @@ document.head.append(Object.assign(document.createElement('style'),{id:'ci-view'
 .ci-media .wa-photo{width:auto;height:auto;aspect-ratio:1;border-radius:8px}
 .ci-ico{flex:none;display:grid;place-items:center;width:45px;height:45px;border-radius:10px;background:var(--sunken);color:var(--muted)}.ci-ico svg,.ci-ico .via-ico{width:20px;height:20px}`}));
 const CI_ICO=d=>html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
-function ciFill(b,s,x,v){const h=!v&&$('#send-title>[role=button]'),who=h&&h.querySelector('[translate]').textContent,line=phoneShown(x.head?.line),g=s.group,one=Object.values(s.nodes||{}),n=!g&&(s.node||one.length===1&&one[0].node),
+function ciFill(b,s,x,v){const h=!v&&$('#send-title').firstElementChild,who=h&&h.querySelector('[translate]').textContent,line=phoneShown(x.head?.line),g=s.group,one=Object.values(s.nodes||{}),n=!g&&(s.node||one.length===1&&one[0].node),
   row=(href,pic,name,sub,cls='')=>html`<a class="ci-row${cls}"${href?html` href="${href}"`:''}${/^https:/.test(href)?html` target="_blank" rel="noreferrer"`:''}>${pic}<span><b>${name}</b>${sub?html`<small>${sub}</small>`:''}</span></a>`,
   more=label=>html`<button type="button" class="ci-more" data-ci-more>${label}</button>`,rest=r=>r.length?html`<div class="ci-rest" hidden>${r}</div>`:'',
   part=(k,rows,has=rows.length)=>has?html`<section class="ci-part"><h3>${t(k)}</h3>${rows}</section>`:'',

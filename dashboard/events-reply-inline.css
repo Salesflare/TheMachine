@@ -39,6 +39,7 @@
 /* a computer's card under the thread: the owner's photo left of it, its rows, the words, its bottom row */
 .mg-card{position:relative;display:none;flex:none;box-sizing:border-box;width:100%;max-width:760px;margin:14px 0 24px;container-type:inline-size}
 #send-dialog.mg-in .mg-card{display:block}
+#send-dialog.ib-in :is(#send-thread,.mg-card){margin-inline:auto}
 #send-dialog.mg-in #send-thread{flex:none}
 #send-dialog.mg-in #send-thread :is(.reply-acts,.mg-draft){display:none}
 .mg-me{position:absolute;top:4px;left:0}

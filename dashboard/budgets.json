@@ -81,6 +81,7 @@
     "inbox": 2700,
     "ibsplit": 2900,
     "ibwait": 870,
+    "ibdock": 850,
     "ibfresh": 1550,
     "iblink": 1350,
     "routines": 11500,

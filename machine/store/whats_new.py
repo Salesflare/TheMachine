@@ -33,6 +33,9 @@ import i18n
 from timeutil import local_day, local_tz, now
 
 ENTRIES = [
+    {'id': 'inbox-wide-layout', 'date': '2026-12-10', 'weight': 1, 'title': 'More room in the Inbox',
+     'text': 'Email threads are centered in the Inbox. On wider screens, Conversation info stays visible beside the open conversation.',
+     'art': 'inboxwide'},
     {'id': 'whatsapp-message-ticks', 'date': '2026-12-10', 'weight': 1, 'title': 'See when WhatsApp messages are read',
      'text': 'Check marks beside the time show when your WhatsApp messages are sent, delivered, or read.',
      'art': 'ticks'},

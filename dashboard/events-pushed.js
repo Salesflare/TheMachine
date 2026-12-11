@@ -14,7 +14,7 @@
 //   again when the link was there (ci, events-reply-info.js).
 // From the message viewer's Conversation info (no reply window open; its body is the part with aria-busy) the page
 // opens the same; Back is the page under it.
-addEventListener('click',e=>{const a=e.target.closest('dialog[open] [href^="#graph/"],dialog[open] [href^="#card="]'),w=$('#send-dialog').open;if(!a||!w&&!a.closest('[aria-busy]')||e.ctrlKey||e.metaKey)return;e.preventDefault();
+addEventListener('click',e=>{const a=e.target.closest('[href^="#graph/"],[href^="#card="]'),w=$('#send-dialog').open;if(!a||!a.closest('.ci-body')&&!(w&&a.closest('dialog[open]'))||e.ctrlKey||e.metaKey)return;e.preventDefault();
  w&&!/^#conversations\//.test(location.hash)&&history.replaceState({reopen:sendDraft.event,tab:$('main>section:not([hidden])').id,ci:history.state?.ci},'');
  for(const d of document.querySelectorAll('dialog[open]'))d.close();location.hash=a.hash});
 // A tap anywhere on a reply window's head (a button by its role, replyHead), its empty space too, as in WhatsApp:

@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs';
 import {createServer} from 'node:http';
 import {fileURLToPath} from 'node:url';
 import {dashboardPage} from './dashboard-page.mjs';
+import {catalogText,readCatalog} from './i18n-catalog.mjs';
 import {alignAudit,checkAlign} from './align_audit.mjs';
 import {inkAudit} from './ink_audit.mjs';
 const {chromium}=await import('./browser.mjs');
@@ -96,7 +97,7 @@ const state={suggestions:[],promises:[],suggestion_counts:{},decisions:[],analys
 // INBOX_ALIGN_CROPS=dir saves 3x crops of each composer, head and the rows, and the audit's numbers (align.json);
 // INBOX_ALIGN_REPORT=file measures without failing (for a before) and saves the numbers there; INBOX_ALIGN_DPR=1.5
 // runs at that pixel ratio (a laptop's, or a scaled desktop's)
-const dashboard=await dashboardPage(),shots=process.env.INBOX_SPLIT_SHOTS,crops=process.env.INBOX_ALIGN_CROPS,posted=[],audits=[];
+const dashboard=await dashboardPage(),en=await readCatalog('en'),shots=process.env.INBOX_SPLIT_SHOTS,crops=process.env.INBOX_ALIGN_CROPS,posted=[],audits=[];
 const server=createServer((req,res)=>{const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify(state));return}
@@ -122,7 +123,7 @@ await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const errors=[],logged=[];let browser;
 try{
  browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
- const sizes=shots||crops?[[1024,768,'light'],[1024,768,'dark'],[1440,900,'light'],[1440,900,'dark'],[2000,1080,'light'],[2000,1080,'dark'],[390,844,'light'],[390,844,'dark']]:[[1024,768,'dark'],[1440,900,'light'],[2000,1080,'dark'],[390,844,'light']];
+ const sizes=shots||crops?[[1280,650,'light'],[1440,700,'light'],[1440,900,'light'],[1440,900,'dark'],[1920,1080,'light'],[1920,1080,'dark'],[390,844,'light'],[390,844,'dark']]:[[1280,650,'dark'],[1440,900,'light'],[1920,1080,'dark'],[390,844,'light']];
  // INBOX_SIZES=1440,390 runs those widths only (a quick look while tuning)
  for(const [width,height,scheme] of sizes.filter(([w])=>!process.env.INBOX_SIZES||process.env.INBOX_SIZES.split(',').includes(String(w)))){
   const context=await browser.newContext({viewport:{width,height},colorScheme:scheme,locale:'en-US',timezoneId:'UTC',deviceScaleFactor:+process.env.INBOX_ALIGN_DPR||3,
@@ -224,10 +225,10 @@ try{
    assert.ok([...m.left,...m.right,...m.height,...m.text].every(x=>Math.abs(x)<=.5)&&m.mid.every(x=>Math.abs(x)<=1),`${why}: the menu's items in line at ${width} ${JSON.stringify(m)}`);return m};
   // the alignment audit (align_audit.mjs) where it stands, and its 3x crops
   const audit=async what=>{await page.evaluate(()=>document.fonts.ready);const r=[...await alignAudit(page,`${what} ${width} ${scheme}`),...await inkAudit(page,`${what} ${width} ${scheme}`)];audits.push(...r);
-   if(crops)for(const [name,sel] of [['composer','#send-dialog[open] .reply-pill'],['toolbar','#send-dialog[open] #send-rich .mail-tools'],['head','#send-dialog[open] .snooze-heading'],['rows','#ib-list'],['pills','.ib-bar .scope-filter'],['info','#conv-info[open] .ci-body']]){
+   if(crops)for(const [name,sel] of [['composer','#send-dialog[open] .reply-pill'],['toolbar','#send-dialog[open] #send-rich .mail-tools'],['head','#send-dialog[open] .snooze-heading'],['rows','#ib-list'],['pills','.ib-bar .scope-filter'],['info',':is(#conv-info[open],.ci-dock:not([hidden])) .ci-body']]){
     const b=await page.locator(sel).first().boundingBox().catch(()=>null);if(!b||!await page.locator(sel).first().isVisible())continue;
     const pad=name==='composer'?12:4,h=name==='rows'?Math.min(b.height,4*90):b.height;
-    await page.screenshot({path:`${crops}/${what.replace(/\W+/g,'-')}-${name}-${width}-${scheme}.png`,clip:{x:Math.max(0,b.x-pad),y:Math.max(0,b.y-pad),width:Math.min(b.width+2*pad,width),height:h+2*pad}})}
+    await page.screenshot({path:`${crops}/${what.replace(/\W+/g,'-')}-${name}-${width}x${height}-${scheme}.png`,clip:{x:Math.max(0,b.x-pad),y:Math.max(0,b.y-pad),width:Math.min(b.width+2*pad,width),height:h+2*pad}})}
    if(!process.env.INBOX_ALIGN_REPORT)checkAlign(r,`${what} at ${width} ${scheme}`)};
   // An email's window as Gmail's (events-reply-gmail.js), from its thread: the subject large, whole and wrapping over
   // the cards; an older card folded to its photo, name, day and a line, an unread one open; the newest open with its
@@ -456,6 +457,72 @@ try{
   await still('empty');await shot('page-empty');
   const shown=i=>page.waitForFunction(id=>{const d=document.querySelector('#ib-pane>#send-dialog');return d?.open&&document.querySelector('#send-ctx')&&location.hash==='#conversations/'+id},rows[i].id);
   const tap=async(i,why)=>{await list.nth(i).locator('.ib-row').click();await shown(i);await still(why)};
+  const mailWidth=async sel=>win.locator(sel).evaluate(e=>{const d=e.closest('dialog'),r=d.getBoundingClientRect(),m=e.getBoundingClientRect();
+   return {width:m.width,left:m.left-r.left-d.clientLeft,right:r.left+d.clientLeft+d.clientWidth-m.right}});
+  const centered=async sel=>{const m=await mailWidth(sel);assert.ok(m.width<=760&&Math.abs(m.left-m.right)<=1,JSON.stringify(m));return m.width};
+  if(width===1920){
+   const dock=page.getByRole('complementary',{name:'Conversation info'}),manual=page.locator('#conv-info');
+   const ready=async i=>{await dock.locator('.ci-top b').filter({hasText:NAMES[i]}).waitFor();
+    assert.equal(await dock.locator('[data-ci-close]').count(),0)};
+   const NAMES={[mail]:'Mila, Theo, Ann',[wa]:'Cleo Ortiz'};
+   const menuItems=async want=>{await win.locator('.reply-kebab').click();
+    const items=win.getByRole('menuitem');assert.deepEqual(await items.allTextContents(),want);
+    assert.ok(await items.first().evaluate(e=>e===document.activeElement));
+    await page.keyboard.press('Escape');await win.getByRole('menu').waitFor({state:'hidden'})};
+   assert.equal(await dock.count(),0,'no info without an open conversation');
+   await tap(mail,'wide email');await ready(mail);await newestTop('wide email');
+   assert.equal(await centered('#send-thread'),760);
+   const frame=await dock.evaluate(a=>{const d=a.previousElementSibling,l=document.querySelector('#ib-list'),s=getComputedStyle(a);
+    return {background:s.backgroundColor===getComputedStyle(d).backgroundColor,line:s.borderInlineStartWidth,
+     color:s.borderInlineStartColor===getComputedStyle(d.parentElement).borderLeftColor,edge:d.getBoundingClientRect().right-a.getBoundingClientRect().left,list:l.checkVisibility()}});
+   assert.deepEqual(frame,{background:true,line:'1px',color:true,edge:0,list:true});
+   await menuItems(['Open in Gmail ↗']);await shot('page-email');await audit('wide email');
+   await win.locator('#send-thread [data-reply]').last().click();await win.locator('.mg-card').waitFor();
+   assert.equal(await centered('.mg-card'),760);await shot('page-email-inline');await audit('wide email inline');
+   await tap(wa,'wide chat');await ready(wa);await dock.getByRole('link',{name:'Profile'}).waitFor();
+   await dock.getByRole('button',{name:'New to-do'}).waitFor();
+   assert.ok(await win.locator('.reply-pill').evaluate(e=>e.clientWidth>e.closest('dialog').clientWidth-80),'chat composer fills its pane');
+   assert.equal(await win.locator('.reply-kebab').isVisible(),false,'no empty menu for a chat with no Open in link or sendable draft');
+   await shot('page-chat');await audit('wide chat');
+   await dock.getByRole('button',{name:'See all'}).click();
+   await page.setViewportSize({width:1880,height});await ready(wa);
+   await page.setViewportSize({width:1879,height});await dock.waitFor({state:'hidden'});
+   assert.ok(!await manual.isVisible(),'automatic info does not open manual info on shrink');
+   await win.locator('.reply-kebab').click();
+   await win.getByRole('menuitem',{name:'Conversation info'}).click();await manual.locator('.ci-body[aria-busy=false]').waitFor();
+   await page.setViewportSize({width,height});await ready(wa);
+   assert.ok(!await manual.isVisible(),'only one panel on widen');
+   assert.equal(await dock.getByRole('button',{name:'See all'}).count(),0,'the same docked content survives resizing');
+   await page.keyboard.press('Escape');await ready(wa);
+   await page.setViewportSize({width:1280,height:650});await manual.waitFor();
+   assert.equal(await manual.locator('[data-ci-close]').isVisible(),true,'the manual panel returns at the smaller size');
+   await manual.locator('[data-ci-close]').click();await manual.waitFor({state:'hidden'});
+   await page.setViewportSize({width,height});await ready(wa);
+   await visit(dock.getByRole('link',{name:'Profile'}),'p:cleo',async()=>{await shown(wa);await ready(wa)});
+   // Keep the only sender's address as the name when the docked header is no longer a button. It doesn't need
+   // a second line or a People row. In a group, the address is the name in the People row, with no second line.
+   const id=rows[mail].id,address='info@north.example',reply=data.reply[id],details=data.info[id];
+   try{
+    data.reply[id]={...reply,to:address,people:{to:[address],cc:[],all:false},group:null,nodes:{}};
+    data.info[id]={head:{line:address.toUpperCase()},people:[{name:address,addr:address}]};
+    await tap(mail,'wide email from an unnamed sender');
+    const top=dock.locator('.ci-top');await top.getByText(address,{exact:true}).waitFor();
+    assert.equal(await top.locator('small').textContent(),catalogText(en,'Email'));
+    assert.equal(await dock.locator('.ci-row').count(),0);
+    await tap(wa,'back to chat');await ready(wa);
+    data.reply[id]=reply;
+    data.info[id]={...details,people:[...details.people,{name:address,addr:address}]};
+    await tap(mail,'wide email with an unnamed participant');await ready(mail);
+    const person=dock.locator('.ci-row').filter({hasText:address});
+    assert.equal(await person.locator('b').textContent(),address);assert.equal(await person.locator('small').count(),0);
+   }finally{data.reply[id]=reply;data.info[id]=details}
+   await page.evaluate(()=>document.querySelector('[data-tab="inbox"]').click());
+   await page.evaluate(id=>lazyRun('replywin',()=>openReply(id)),rows[wa].id);
+   await page.waitForFunction(()=>document.querySelector('#send-dialog:modal .reply-pill'));
+   await win.locator('.reply-kebab').click();await win.getByRole('menuitem',{name:'Conversation info'}).click();
+   await manual.locator('.ci-body[aria-busy=false]').waitFor();assert.ok(await manual.locator('[data-ci-close]').isVisible());
+   await context.close();continue
+  }
   // a Slack channel: the head as a chat's, no paperclip (its send path carries text only: SOURCE_KINDS.sends files)
   await tap(rows.indexOf(slackRow),'a Slack channel');await headLine('an Inbox Slack channel');
   // titled by the channel as its row is, never by who wrote its newest message
@@ -535,6 +602,7 @@ try{
    assert.ok(Math.abs(c.me[1]-c.them[1])>25,`the two bubbles apart ${JSON.stringify(c)}`);
    assert.ok(c.ratio>=4.5,`AA on the owner's bubble ${JSON.stringify(c)}`)}
   await tap(mail,'a long email thread');await win.locator('#send-thread .reply-last').waitFor();await still('the thread drawn');
+  await centered('#send-thread');
   // the head as a chat's: their photo with the mail mark, who it's with, "Email · their address" or "Email · N people";
   // this one went to three people, so no one's photo
   assert.equal(await win.locator('#send-title .reply-av img').count(),0);
