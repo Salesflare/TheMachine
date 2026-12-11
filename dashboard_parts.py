@@ -41,6 +41,7 @@ KINDS = ('js', 'css', 'html')
 LAZY = {
     'newtodo': ('new-todo-dialog.js', 'shell-speed.js'),  # shell-speed.js: first in line, so it runs soon after the page is quiet
     'palette': ('shell-palette.js',),
+    'snooze': ('todos-snooze.js',),
     'compose': ('todos-send.js', 'todos-compose.js'),
     'kept': ('todos-kept.css', 'todos-kept.js'),
     'docwrite': ('todos-send-doc.js',),
@@ -78,6 +79,7 @@ LAZY = {
     'ciview': ('events-reply-info-view.js',),  # what Conversation info shows, loaded as it opens
     'pushed': ('events-pushed.css', 'events-pushed.js'),  # a phone's viewers and reply window as screens pushed over the list
     'viewer': ('events-viewer.js',),  # a viewer's ⋮ with its Open in links, a message viewer opening on its newest
+    'msgmedia': ('events-message-media.css', 'events-message-media.js'),  # fetched with msgview (shell-core.js), and first in idle order
     'msgview': ('events-message.css', 'events-message.js'),
     'convpeople': ('events-conv-people.js',),
     'cpop': ('events-person-pop.js',),
@@ -88,6 +90,7 @@ LAZY = {
     'mailtext': ('events-message-text.css', 'events-message-text.js'),  # a plain-text email's body, its quote behind •••; the same
     'mailhtml': ('events-mail-html.js',),  # a text body that is HTML
     'mailfit': ('events-mail-fit.js',),  # fold quotes and fit wide tables without holding up the email frame
+    'photozoom': ('events-photo-zoom.js',),
     'voice': ('todos-chat-voice-rec.js',),
     'ask': ('todos-ask.js',),
     'calendar': ('calendar-view.css', 'calendar-view.js'),
@@ -126,6 +129,7 @@ LAZY = {
     'recipe': ('todos-recipe.css', 'todos-recipe.js'),
     'routines': ('routines-page.css', 'routines-page.js'),
     'inbox': ('inbox-view.css', 'inbox-view.js'),
+    'messages': ('events-list.js',),  # the separate Messages results page
     'ibsplit': ('inbox-split.css', 'inbox-split.js'),
     'ibwait': ('inbox-wait.css', 'inbox-wait.js'),  # the Inbox's right while one loads or didn't open; not in 'ibsplit', which is at its budget
     'ibdock': ('inbox-dock.css', 'inbox-dock.js'),  # the always visible info panel on the widest Inbox layout
@@ -165,7 +169,7 @@ LAZY_WITH = {
     # drawn or opened only by that part
     'aiedit': ('settings',), 'digest': ('routines',), 'docwrite': ('compose',), 'fbpeople': ('routinetodos',), 'fleetask': ('fleet',),
     'logins': ('signin',), 'signinchrome': ('signin',), 'msshare': ('milestone',), 'split': ('graph',), 'crop': ('graph',),
-    'msgview': ('emailframe', 'rx', 'mailtext', 'convpeople'),
+    'msgview': ('emailframe', 'rx', 'mailtext', 'convpeople', 'msgmedia'),
     'convpeople': ('msgview', 'compose'),
     'emailframe': ('msgview', 'mailtext', 'replychat', 'threadend', 'replywin'),  # emailOpen waits for its renderers; the menu comes from replychat
     'fleet': ('settings', 'connections'),  # fleetView waits for Settings', connectAdd for Connections'
@@ -197,7 +201,7 @@ LAZY_WITH = {
     'inbox': ('receiptart',),
     'pushed': ('compose', 'replyinfo'),  # only on a click in the open reply window, which loaded them (replyReady)
     'replyinfo': ('pushed',),  # replyReady and the viewer load it before opening the manual panel
-    'ciview': ('msgview', 'emailframe', 'convpeople'),  # the windows load these before rendering their info
+    'ciview': ('msgmedia', 'emailframe', 'convpeople'),  # the windows load these before rendering their info
     'replychat': ('compose', 'emailframe'),  # replyAsk and replyChat only in openReply's window (replyReady)
     'viewer': ('replychat', 'emailframe', 'replyinfo'),  # viewMore runs here, with the menu's helpers
     # todoOpen loads the viewer's parts before anything here runs (emailOpen, viewMore, the marker's style)

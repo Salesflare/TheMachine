@@ -79,6 +79,13 @@ $('#toast').addEventListener('click',e=>{const b=e.target.closest('[data-toast-o
 // notification can't ask for an unlock first, so it opens here and this does it, with Undo. The button comes from the
 // worker only, once: a #quick= link from anywhere else does nothing. A to-do handled meanwhile opens as it is now.
 const QUICK_RUN={snooze2h:['snooze','2h'],snooze:['snooze','tomorrow'],done:['complete']};let quickBusy=false;
+// When a snooze comes back (in this device's time zone; the owner's day starts at 03:00, as Tomorrow means it) and how, said honestly: the server's channels (state.reminders: Telegram, devices with notifications)
+// plus this browser's own subscription. With neither it waits here, and this device is offered notifications when it
+// can have them (iPhone outside the app: Add to Home Screen first, as the device nudge says).
+function remindBack(until){const r=state.reminders||{},tg=!!r.telegram,push=(r.push||0)>0||pushOn(),at=new Date(until||NaN),day=v=>new Date(v-108e5).setHours(0,0,0,0),days=Math.round((day(at)-day(Date.now()))/864e5);
+ const hm=isNaN(at)?'':fmtHM(at),when=!hm?t('Snoozed.'):days===1?t('Snoozed until tomorrow {}.',hm):t('Snoozed until {}.',(days?localeDate(at,DL,days<7?{weekday:'long'}:{day:'numeric',month:'short'})+' ':'')+hm);
+ return {line:when+' '+t(tg?push?'I’ll remind you on Telegram and as a notification.':'I’ll remind you on Telegram.':push?'I’ll send you a notification.':'It’ll be back here then.'),
+  act:tg||push?null:pushOK&&devicePush.perm!=='denied'?{label:'Turn on notifications',id:'push-on'}:DEV.ios&&!inApp()?{label:'Add to Home Screen',id:'install-app'}:null}}
 function openQuickLink(){const m=/^#quick=(k_[a-f0-9]{16})$/.exec(location.hash);if(!m||!state?.suggestions||quickBusy)return;history.replaceState(null,'',location.pathname+location.search);if(!navigator.serviceWorker)return;quickBusy=true;
  navigator.serviceWorker.ready.then(r=>new Promise((ok,no)=>{const ch=new MessageChannel();ch.port1.onmessage=e=>ok(e.data);setTimeout(()=>no(Error('timeout')),15000);
   (navigator.serviceWorker.controller||r.active).postMessage({quick:m[1]},[ch.port2])})).then(d=>d&&quickRun(String(d.tag||''),String(d.action||''))).catch(e=>{errCaught(e);toast(e.message,true)}).finally(()=>{quickBusy=false})}
@@ -90,4 +97,5 @@ async function quickRun(id,action){const run=QUICK_RUN[action],s=cardOf(id);if(!
 // Undo of that snooze: back where it was (Unsnooze). Its own attribute: the Snooze dialog's toast has its own Undo
 $('#toast').addEventListener('click',async e=>{const b=e.target.closest('[data-quick-undo]');if(!b)return;b.disabled=true;
  try{await decidePost(b.dataset.quickUndo,{choice:'accept',feedback:'',decision_id:crypto.randomUUID()});await refresh();toast(t('Unsnoozed it'))}catch(err){errCaught(err);toast(err.message,true)}});
+function openSnooze(id,custom=false,after){lazyRun('snooze',()=>{if(snoozeOpen(id,custom))after?.()})}
 function openSnoozeLink(){const link=/^#snooze(-custom)?=([a-f0-9]{16})$/.exec(location.hash);if(link&&state.suggestions){if(state.suggestions.some(s=>s.id===link[2]&&!closed(s))){if($('#snooze-dialog').open)$('#snooze-dialog').close();openSnooze(link[2],!!link[1])}history.replaceState(null,'',location.pathname)}}

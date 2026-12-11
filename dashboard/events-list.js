@@ -1,3 +1,4 @@
+// The Messages results page, loaded when opened (dashboard_parts.LAZY).
 // Keyword matches at once (words=1), then the full search: rows shown stay, its others come in under
 let evSearched=0;
 async function search(){let account=$('#account').value||'all';const q=$('#query').value.trim();evAnswer(q);const n=++evSearched,url='api/events?account='+encodeURIComponent(account)+'&q='+encodeURIComponent($('#query').value);let early=null,last=false;
@@ -17,7 +18,6 @@ async function search(){let account=$('#account').value||'all';const q=$('#query
   const box=$('#results'),want=rows.map(e=>''+e.id),kept=early?[...box.querySelectorAll('article')].filter(a=>want.includes(a.dataset.event)||a.remove()).map(a=>a.dataset.event):[];
   if(kept.length){const more=document.createElement('template');setHTML(more,html`${rows.filter(e=>!kept.includes(''+e.id)).map(e=>row(e))}`);box.append(more.content)}else draw(rows);
   notice('')}catch(e){last=true;errCaught(e);notice(e.message,true);if($('#results').textContent==='Loading…')$('#results').innerHTML=''}}
-$('#search').onclick=search;$('#account').onchange=search;
 // A question searched with every account in view gets a short answer above the results, from Ask (search_ask.py, the
 // palette's own turns), with the messages it read to open. Three words or more, once per search; nothing when it isn't
 // a question or the messages don't answer it.
@@ -31,30 +31,6 @@ async function evAnswer(q){const n=++evAsked,box=$('#ev-answer');box.hidden=true
  setHTML(box,html`<h3 class="ge-day">${t('Answer (a heading)')}</h3><p dir="auto" translate="no">${text}</p>${src.map((m,i)=>html`<button type="button" class="ev-src" data-src="${i}" translate="no">${[m.title||m.from,m.at?humanTime(m.at):''].filter(Boolean).join(' · ')}</button>`)}`);
  box.onclick=e=>{const b=e.target.closest('[data-src]');if(b)msgOpen(src[+b.dataset.src])}}
 $('#results').onclick=e=>{const m=e.target.closest('[data-ev-soon]');if(m){for(const a of m.parentElement.querySelectorAll('article[hidden]'))a.hidden=false;m.remove();return}openEventFrom(e)};
-// Any collected message opens in the same window as a to-do's messages: the full email, the WhatsApp text, the Slack thread.
-function openEventFrom(e){const a=e.target.closest('article[data-event]');if(!a||e.target.closest('a,button,input'))return false;const title=a.querySelector('h3,h4')?.textContent;
- if(a.dataset.events)openConversation(a);else('meeting' in a.dataset?openMeeting:openEvent)(a.dataset.meeting||a.dataset.pair||a.dataset.event,title);return true}
-document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches?.('article[data-event]'))openEventFrom(e)});
-// ev: a message, or several opened together ("20,21": the new ones of one row), the newest last
-const openEvent=(ev,title,local)=>openOriginal(ev,title,false,local);  // local: nothing from outside loads (events-email-frame.js)
-// One collected signal as it came in, in the same viewer as a to-do's messages, with what was said around it (emailOpen
-// in events-email-frame.js). A meeting opens as it does in the Calendar instead (openMeeting), unless its raw
-// invite is asked for (raw: Original invite in the meeting's details).
-// A chat that can be answered opens as its chat instead (msgRoute in events-reply-chat.js).
-async function openOriginal(ev,title,raw,local,run){try{await lazyPart('replychat')}catch(e){errCaught(e);toast(e.message,true);return}return msgRoute({ev,title,raw,local,run})}
-// A meeting, wherever it is opened (a timeline, Events, a to-do's source, a search): the Calendar's own details, with its
-// Notes, Transcript and Generate notes, and its invite one tap away. When the meeting can't be read that way, its invite.
-async function openMeeting(ev,title){let m=null;try{m=(await request('api/meeting?event='+encodeURIComponent(ev))).meeting}catch(e){errCaught(e)}
- if(!m){openOriginal(ev,title,true);return}if($('#email-dialog').open)$('#email-dialog').close();lazyRun('calendar',()=>calView(m))}
-$('#email-content').addEventListener('click',e=>{const b=e.target.closest('[data-open-meeting]');if(b)openMeeting(b.dataset.openMeeting,'')});
-// A conversation from the Graph: its messages in order, each who said it, when and the whole text, and what was said around them.
-const openConversation=row=>openOriginal(row.dataset.events,row.dataset.title,false,false,{quiet:true,names:'group' in row.dataset,head:false,src:row.dataset.src});
-$('#query').onkeydown=e=>{if(e.key==='Enter')search()};
-// Messages, the results page: everything the Machine read, by meaning and by words, every account or one. It isn't in
-// the sidebar: the palette's See all results (and a message there), G then E and #messages (#events) open it; an empty
-// search shows the newest.
-function msgSearch(q){$('#query').value=q||'';$('#results').innerHTML='<p class="muted">Loading…</p>';showTab('events');search();scrollTo(0,0)}
-function msgOpen(m,r=m.record||{}){r.meeting||m.kind==='calendar.event'?openMeeting(r.meeting||m.id,m.title):openEvent(r.open||m.id,m.title)}
 // The account a row came from, as its Connections card names it (names.account_card): its own name ("Lumen Labs
 // Slack"), else Work or Personal when the card's title is only its address or its app's name (the row's icon says the
 // app). The address only when another account of that app would read the same. Never an id.
@@ -62,5 +38,3 @@ const evAccountLabel=c=>{const title=String(c.card_title||c.display_name||''),sc
  return title&&!title.includes('@')&&!(c.service&&plain(title).startsWith(plain(c.service)))?title:scope||title};
 const evAccountName=id=>{const all=state.connectors||[],c=all.find(c=>c.id===id);if(!c)return '';const label=evAccountLabel(c);
  return all.some(o=>o.id!==id&&o.service===c.service&&evAccountLabel(o)===label)&&c.card_title?c.card_title:label};
-// who it's from by name only ("Ana Ruiz <ana@x.example>" reads Ana Ruiz; a bare address stays), then when
-const msgSub=m=>[String(m.metadata?.from||m.metadata?.sender_display||m.metadata?.channel_name||m.metadata?.chat_name||'').replace(/^\s*"?([^"<]*?)"?\s*<[^>]*>\s*$/,(all,n)=>n.trim()||all),when(m)].filter(Boolean).join(' · ');

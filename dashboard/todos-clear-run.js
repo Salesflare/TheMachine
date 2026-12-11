@@ -52,7 +52,7 @@ function crAfter(dialog,id,sent){$(dialog).addEventListener('close',async()=>{if
 async function crAct(what){if(!cr||cr.busy)return;const s=crNow();if(!s)return;const id=s.id,kind=crKind(s),redo=crRedo(id);
  if(what==='go'&&(redo||kind==='look'))what=redo?'skip':'ask';
  if(what==='skip'){cr.at++;crDraw();return}
- if(what==='snooze'){openSnooze(id);crAfter('#snooze-dialog',id,false);return}
+ if(what==='snooze')return openSnooze(id,false,()=>crAfter('#snooze-dialog',id,false));
  if(/^ask(-b|$)/.test(what)){if(!redo)cr.asking=what==='ask',crDraw();return}
  if(what==='ask-save')return crAskSave(s);
  // Mark done: the card's own path (saveDecision), its toast with Undo shows over this dialog
