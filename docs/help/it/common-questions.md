@@ -17,7 +17,7 @@ Non è possibile una volta inviato. Non viene inviato nulla senza il tuo consens
 
 ## Dove trovare una bozza
 
-La bozza resta associata alla relativa attività. Se non la trovi più in **Per te**, controlla **In attesa di altri**, **Torna più tardi**, **Più vecchie** o **Fatte / scartate**, oppure cerca l’attività con **Cerca**. Le versioni precedenti si trovano nella chat dell’attività, con l’etichetta **Bozza precedente**. Una nuova email che non hai inviato resta sopra le attività (vedi [Scrivere una nuova email](email-composer.md)).
+La bozza resta associata alla relativa attività. Se non la trovi più in **Per te**, controlla **In attesa di altri**, **Torna più tardi**, **Più vecchie** o **Fatte / scartate**, oppure cerca l’attività con **Cerca**. Le versioni precedenti si trovano nella chat dell’attività, con l’etichetta **Bozza precedente**. Una nuova email che non hai inviato resta sopra le attività (vedi [Scrivi una nuova email](email-composer.md)).
 
 ## Modalità chiara o scura
 
