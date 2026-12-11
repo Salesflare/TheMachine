@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {dashboardPage} from './dashboard-page.mjs';
+import {catalogText,readCatalog} from './i18n-catalog.mjs';
 const {chromium}=await import('./browser.mjs');
+const en=await readCatalog('en'),english=key=>catalogText(en,key);
 
 // Card chat: the card's title, its Chat › link or its "Asked" note opens #chat=<id>: a header with back, the title
 // and a ⋯ menu, the conversation from the service's card_chat strictly by time (the source first, the card itself as
@@ -46,7 +48,9 @@ const history={session:true,status:'ok',active:false,cursor:'k1',items:[
  {kind:'event',text:'Didn’t go out to Sam',mine:false,at:t0+5000},
  {kind:'you',text:'Check the venue site',to:'Codex',via:'agent',at:t0+6000},
  {kind:'agent',id:'aj_1',name:'Codex',text:'Both dates are free.',full:'Both dates are free. I wrote summary.md.',files:['build.log','summary.md','build.pid','.cache/a.json'],nothing_sent:true,at:t0+7000}]};
-const actions=[];let live=null;
+const actions=[];let live=null,newTodo=false;
+const robinCard=cards.at(-1),robinDraft=robinCard.next_actions[0],cancelKey={job_id:'job-9',approval_id:'approval-9'},
+ secondKey={job_id:'job-10',approval_id:'approval-10'},secondDraft={...robinDraft,revision:'r10',to:['lee@example.com'],to_name:'Lee',state:{status:'queued',cancel_send:secondKey}};
 const server=createServer(async(req,res)=>{let body='';for await(const c of req)body+=c;const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify(state()));return}
@@ -58,7 +62,7 @@ const server=createServer(async(req,res)=>{let body='';for await(const c of req)
    if(r.args.suggestion_id==='c8c8c8c8c8c8c8c8'){const m={kind:'slack',to:['Andrea'],subject:'',body:'how did it go?',reply:false};res.end(JSON.stringify({session:true,status:'ok',active:false,cursor:'k8',items:[
     {kind:'reply',text:'Drafted a nudge.',drafts:[m],at:t0},{kind:'event',text:'Send canceled',mine:true,at:t0+1000},{kind:'reply',text:'Fixed her name.',drafts:[m],at:t0+2000},
     {kind:'event',text:'Sent to Andrea on Slack',sent:'how did it go?',mine:true,at:t0+3000}]}));return}
-   if(r.args.suggestion_id==='c9c9c9c9c9c9c9c9'){res.end(JSON.stringify({session:true,status:'ok',active:false,cursor:'k9',items:[{kind:'reply',text:'Drafted a reply to Robin.',drafts:[{kind:'email',to:['Robin'],subject:'Re: Pilot',body:'Hi Robin, Thursday works.',reply:true}],at:t0}]}));return}
+   if(r.args.suggestion_id===robinCard.id){res.end(JSON.stringify({session:true,status:'ok',active:false,cursor:'k9',items:newTodo?[{kind:'event',text:robinDraft.state?.owner_cancelled?english('Canceled'):'Sending…',mine:true,at:t0}]:[{kind:'reply',text:'Drafted a reply to Robin.',drafts:robinCard.next_actions.map(a=>({kind:a.kind,to:[a.to_name.split(' ')[0]],subject:a.subject,body:a.body,reply:true})),at:t0}]}));return}
    if(r.args.suggestion_id==='c7c7c7c7c7c7c7c7'){res.end(JSON.stringify({session:true,status:'ok',active:false,cursor:'k7',items:[{kind:'reply',text:'Drafted a short nudge to Andrea.',drafts:[{kind:'slack',to:['andrea'],subject:'',body:'did you get a chance to try it?',reply:false}],at:t0}]}));return}
    if(['c2c2c2c2c2c2c2c2','c5c5c5c5c5c5c5c5'].includes(r.args.suggestion_id)){res.end(JSON.stringify({session:false,active:false,status:null,items:[],cursor:null}));return}
    if(live){const step=live.shift();res.end(JSON.stringify(r.args.cursor?{session:true,active:true,status:'running',cursor:'k2',unchanged:true,live:{text:step}}:{...history,active:true,status:'running',live:{text:step}}));if(!live.length)live=null;return}
@@ -67,6 +71,8 @@ const server=createServer(async(req,res)=>{let body='';for await(const c of req)
    line:'Picks up “Reply to the venue” and reports back here. Sends nothing itself.',gets:[{kind:'mail',label:'5 emails'},{kind:'file',label:'messages.md'}]}));return}
   if(r.action==='agent_send'){res.end(JSON.stringify({id:'aj_x',name:'Codex',status:'sent'}));return}
   if(r.action==='confirm_action'){const a=cards.find(c=>c.id===r.args.suggestion_id).next_actions[0];a.state={status:'queued',revision:a.revision};res.end(JSON.stringify({status:'queued'}));return}
+  if(r.action==='cancel_send'){const draft=r.args.job_id===secondKey.job_id?secondDraft:robinDraft;
+   assert.deepEqual(r.args,draft.state.cancel_send);draft.state={status:'cancelled',owner_cancelled:true};res.end('{"status":"cancelled"}');return}
   if(r.action==='decide'){live=['Sure, a shorter one','Sure, a shorter one: Hi, Tuesday works.'];res.end(JSON.stringify({status:'instructions'}));return}
   res.end('{}');return}
  res.statusCode=url.pathname.startsWith('/brand/')?404:200;res.end('{}')});
@@ -291,6 +297,27 @@ try{
  assert.equal(await page.locator('#chat-log .chat-sendstate.failed').textContent(),'Didn’t go out. Gmail refused the message.');
  assert.equal(await page.locator('#chat-log .chat-draft-foot [data-smart]').textContent(),'Try again');
  await shot('send-failed');
+ newTodo=true;robin.state={status:'queued',cancel_send:cancelKey};
+ await page.evaluate(async()=>{chat.cursor=null;await chatPoll();await refresh()});
+ const stop=page.locator('#chat-log [data-todo-send]').getByRole('button',{name:english('Cancel'),exact:true});
+ await stop.waitFor();
+ assert.equal(await stop.locator('../..').getByRole('status').textContent(),english('Waiting to send'));
+ assert.equal(await stop.locator('..').getByRole('button').count(),1);
+ await shot('todo-queued');await stop.click();
+ const edit=page.locator('#chat-log .chat-sendstate').getByRole('button',{name:english('Edit'),exact:true});
+ await edit.waitFor();await page.locator('#chat-log .chat-event',{hasText:english('Canceled')}).waitFor();
+ assert.equal(await stop.count(),0);
+ await shot('todo-canceled');await edit.click();
+ await page.locator('#send-dialog[open]').waitFor();
+ assert.equal(await page.locator('#send-rich-body').innerText(),'Hi Robin, Thursday works.');
+ await page.locator('#send-dialog').evaluate(d=>d.close());newTodo=false;
+ robinDraft.state={status:'queued',cancel_send:cancelKey};robinCard.next_actions.push(secondDraft);
+ await page.evaluate(async()=>{chat.cursor=null;await chatPoll();await refresh()});
+ const pending=address=>page.locator('#chat-log .chat-draft').filter({hasText:address}).getByRole('button',{name:english('Cancel'),exact:true});
+ await pending('robin@example.com').waitFor();await pending('lee@example.com').click();
+ await pending('lee@example.com').waitFor({state:'detached'});
+ assert.deepEqual(actions.findLast(a=>a.action==='cancel_send').args,secondKey);
+ await pending('robin@example.com').waitFor();robinCard.next_actions.pop();
  delete robin.state;await page.evaluate(()=>refresh());
  // The cards agree: Copy draft leads a copy-only draft (Mark done steps back, one line why); Send leads one with a send path
  const lead=await page.evaluate(()=>Object.fromEntries(['c6c6c6c6c6c6c6c6','c7c7c7c7c7c7c7c7'].map(id=>{const t=document.createElement('template');t.innerHTML=suggestionCard(state.suggestions.find(x=>x.id===id),'Ready');

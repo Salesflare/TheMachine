@@ -3,35 +3,45 @@ import {spawnSync} from 'node:child_process';
 import {readFileSync} from 'node:fs';
 import {createServer} from 'node:http';
 import {fileURLToPath} from 'node:url';
-import {dashboardPage} from './dashboard-page.mjs';
+import {catalogText,readCatalog} from './i18n-catalog.mjs';
+import {quiet} from './page-calls.mjs';
 const {chromium}=await import('./browser.mjs');
+const en=await readCatalog('en'),english=key=>catalogText(en,key);
 
 // Send in the reply window (events-reply-sent.js): the window stays open, the box empty and focused, and what was
 // sent is at the bottom at once as the owner's own, "Sending…" where its time goes, then the time; its Inbox row reads
 // "You: …" at once. A reload has it there still (machine/store/sent_echo.py kept it as the conversation's message).
 // A send that didn't go says Not sent · Retry and Retry sends it again. The Machine's answers come from the real
 // handlers (tests/test_message_reply.py dump_channels, made-up messages), before and after the outbox sent it through
-// a stand-in transport; a stand-in server here, so nothing is ever sent. REPLY_SENT_SHOTS=dir saves screenshots.
+// a stand-in transport. The fixture serves the dashboard's lazy scripts as the Machine does; no live sends.
+// REPLY_SENT_SHOTS=dir saves screenshots.
 const root=new URL('../',import.meta.url),SAID='See you Monday.';
-const dump=sent=>{const py=`import sys,tempfile
+const dump=sent=>{const py=`import json,sys,tempfile
 sys.path[:0]=['.','tests']
 import test_message_reply as r
+from machine.web.serving import dashboard_files
 with tempfile.TemporaryDirectory() as folder:
-    print(r.dump_channels(folder${sent?`, sent=('wa', ${JSON.stringify(sent)})`:''}))`;
- const run=spawnSync(process.env.PYTHON||(process.platform==='win32'?'python':'python3'),['-c',py],{cwd:fileURLToPath(root),encoding:'utf8'});
+    data=json.loads(r.dump_channels(folder${sent?`, sent=('wa', ${JSON.stringify(sent)})`:''}))
+    print(json.dumps([data${sent?'':", *dashboard_files('fixture', 'owner', '/')"}]))`;
+ const run=spawnSync(process.env.PYTHON||(process.platform==='win32'?'python':'python3'),['-c',py],
+  {cwd:fileURLToPath(root),encoding:'utf8',maxBuffer:1<<24});
  assert.equal(run.status,0,run.stderr);return JSON.parse(run.stdout)};
-const before=dump(''),after=dump(SAID),NOW=Date.parse('2026-12-08T15:02:00Z');  // the outbox sent it at 15:01
+const [before,dashboard,scripts]=dump(''),[after]=dump(SAID),NOW=Date.parse('2026-12-08T15:02:00Z');  // the outbox sent it at 15:01
 const wa=before.inbox.items.find(r=>r.channel==='whatsapp'&&!before.reply[r.id].group);
 const kept=after.originals['event='+wa.id].around.after.find(o=>o.body===SAID);
 assert.equal(after.inbox.items.find(r=>r.thread===wa.thread).what,SAID,'the Machine has it as the conversation\'s newest');
 const state={suggestions:[],promises:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],inbox:true,
  review_health:{},review_runs:[],review_live:{runs:[]},connectors:[],check:{},fleet:{on:false,fleets:[]},
  locale:{locale:'en-US',region:'US',language:'en',language_set:true,clock:'24',hour12:false,auto_hour12:false,date_locale:'en-US',languages:{en:'English'},saveable:true}};
-const dashboard=await dashboardPage(),shots=process.env.REPLY_SENT_SHOTS;
-let data=before,job='sending',sends=[],confirms=[],synced=false;
+const shots=process.env.REPLY_SENT_SHOTS;
+const jobs=new Map();
+let data=before,nextJob='sending',sends=[],confirms=[],cancels=[],synced=false,claimOnCancel=false;
 const body=req=>new Promise(ok=>{let s='';req.on('data',c=>s+=c);req.on('end',()=>{try{ok(JSON.parse(s))}catch{ok({})}})});
 const server=createServer(async(req,res)=>{const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
+ const script=url.pathname.slice(1);
+ if(Object.hasOwn(scripts,script)){res.setHeader('Content-Type','text/javascript');res.end(scripts[script]);return}
+ if(url.pathname==='/api/session'){res.end('{"csrf":"fixture"}');return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify(state));return}
  if(url.pathname==='/api/inbox'){res.end(JSON.stringify(['','0'].includes(url.searchParams.get('cursor')||'')?data.inbox:{items:[],next:null}));return}
  if(url.pathname==='/api/originals'&&url.searchParams.has('after')){res.end(JSON.stringify({after:synced&&url.searchParams.get('after')===String(wa.id)?[kept]:[]}));return}
@@ -41,9 +51,18 @@ const server=createServer(async(req,res)=>{const url=new URL(req.url,'http://fix
  if(req.method==='POST'&&url.pathname==='/api/action'){const b=await body(req),a=b.args||{};
   if(b.action==='message_info'){res.end(JSON.stringify(data.info[a.event]||{}));return}
   // Send: kept, confirmed, and the job's state as message_reply_status says it; what the Machine has once it went
-  if(b.action==='message_reply_send'){sends.push(a);res.end(JSON.stringify({suggestion_id:'r'+sends.length,revision:1,from_options:[]}));return}
+  if(b.action==='message_reply_send'){
+   sends.push(a);const id='r'+sends.length;jobs.set(id,nextJob);
+   res.end(JSON.stringify({suggestion_id:id,revision:1,from_options:[]}));return}
   if(b.action==='confirm_action'){confirms.push(a.suggestion_id);res.end('{"status":"queued"}');return}
-  if(b.action==='message_reply_status'){if(job==='sent')data=after;res.end(JSON.stringify({state:job,delivery:kept.delivery,send_ref:a.suggestion_id==='r1'?kept.send_ref:undefined}));return}
+  if(b.action==='message_reply_status'){
+   const job=jobs.get(a.suggestion_id);
+   if(job==='sent')data=after;
+   res.end(JSON.stringify({state:job==='queued'?'sending':job,delivery:kept.delivery,send_ref:a.suggestion_id==='r1'?kept.send_ref:undefined,
+    ...(job==='queued'?{cancel_send:{job_id:a.suggestion_id,approval_id:'approval'}}:{})}));return}
+  if(b.action==='cancel_send'){cancels.push(a);const job=jobs.get(a.job_id);
+   if(job!=='queued'||claimOnCancel){if(job==='queued')jobs.set(a.job_id,'sending');res.end('{"status":"too_late"}')}
+   else{jobs.set(a.job_id,'cancelled');res.end('{"status":"cancelled"}')}return}
   const r=b.action==='message_reply'&&!a.draft&&data.reply[a.event];
   if(!r){res.statusCode=400;res.end('{"error":"Not in this test"}');return}res.end(JSON.stringify(r));return}
  const brand={'/brand/avatar.png':'app-icon-192.png','/brand/sans.woff2':'fonts/inter-latin.woff2','/brand/serif.woff2':'fonts/source-serif-4-latin.woff2'}[url.pathname];
@@ -56,15 +75,17 @@ await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const errors=[];let browser;
 try{
  browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
- const sizes=shots?[[1440,900,'light'],[1440,900,'dark'],[390,844,'light'],[390,844,'dark']]:[[1440,900,'light'],[390,844,'dark']];
+ const sizes=shots?[[1440,900,'light'],[1440,900,'dark'],[1440,700,'dark'],[390,844,'light'],[390,844,'dark']]:[[1440,900,'light'],[390,844,'dark']];
  for(const [width,height,scheme] of sizes){
-  data=before;job='sending';sends=[];confirms=[];synced=false;
-  const context=await browser.newContext({viewport:{width,height},colorScheme:scheme,locale:'en-US',timezoneId:'UTC'});
+  jobs.clear();data=before;nextJob='sending';sends=[];confirms=[];cancels=[];synced=claimOnCancel=false;
+  const context=await browser.newContext({viewport:{width,height},colorScheme:scheme,locale:'en-US',timezoneId:'UTC',hasTouch:width===390});
   await context.clock.install({time:NOW});
   await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
   const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
   const win=page.locator('#send-dialog'),split=width>1100;
-  const shot=async name=>{if(shots){await page.waitForFunction(()=>!document.getAnimations().some(a=>a instanceof CSSTransition&&a.playState==='running'));await page.screenshot({path:`${shots}/${name}-${width}x${height}-${scheme}.png`})}};
+  const shot=async name=>{if(shots){await page.evaluate(async()=>{
+   await document.fonts.ready;await Promise.all([...document.images].filter(i=>i.getBoundingClientRect().width).map(i=>i.decode()))
+  });await page.screenshot({path:`${shots}/${name}-${width}x${height}-${scheme}.png`,animations:'disabled'})}};
   const mine=()=>page.evaluate(()=>[...document.querySelectorAll('#send-ctx .convo-turn.me .convo-say')].map(s=>[s,s.nextElementSibling?.matches('small')&&s.nextElementSibling].map(x=>x?x.innerText.trim():'').join(' ').trim()).at(-1)||'');  // with what's under it
   const row=()=>page.locator(`#ib-list .ib-item[data-ib-thread="${wa.thread}"]`);
   const open=async()=>{await row().locator(split?'.ib-row':'[data-ib-reply], .ib-row').first().click();
@@ -85,9 +106,11 @@ try{
   assert.equal(await row().locator('.ib-what').innerText(),`You: ${SAID}`,'its Inbox row at once');
   assert.equal(await row().locator('.ib-at').innerText(),'15:02');
   await page.clock.runFor(1200);assert.deepEqual([sends.map(s=>s.body),confirms],[[SAID],['r1']]);
+  const cancel=win.locator('#send-ctx').getByRole('button',{name:english('Cancel'),exact:true});
+  assert.equal(await cancel.count(),0,'the worker has already started sending');
   await shot('sending');
   // it went: its time where Sending… was
-  job='sent';await page.clock.runFor(1200);
+  jobs.set('r1','sent');await page.clock.runFor(1200);
   await page.waitForFunction(()=>!/Sending…/.test(document.querySelector('#send-ctx').innerText));
   assert.match(await mine(),/^See you Monday\.\s*15:02$/);
   await win.locator('.convo-say').filter({hasText:SAID}).locator('[data-delivery=sent]').waitFor();
@@ -100,13 +123,49 @@ try{
    assert.match(await mine(),/^See you Monday\.\s*15:01$/,'after a reload');
    assert.equal(await row().locator('.ib-what').innerText(),`You: ${SAID}`)}
   // one that didn't go: Not sent · Retry, Retry sends it again
-  job='not_sent';await win.locator('#send-body').fill('And Tuesday?');await win.locator('.reply-go').click();
+  nextJob='not_sent';await win.locator('#send-body').fill('And Tuesday?');await win.locator('.reply-go').click();
   await page.clock.runFor(1200);await page.waitForFunction(()=>/Not sent · Retry/.test(document.querySelector('#send-ctx').innerText));
   assert.match(await mine(),/^And Tuesday\?\s*Not sent · Retry$/);assert.ok(await win.evaluate(d=>d.open));await shot('not-sent');
   assert.equal(await win.locator('.convo-say').filter({hasText:'And Tuesday?'}).locator('.msg-tick').count(),0);
-  job='sent';await win.locator('#send-ctx small button',{hasText:'Retry'}).click();await page.clock.runFor(1200);
+  jobs.set('r2','sent');await win.locator('#send-ctx small button',{hasText:'Retry'}).click();await page.clock.runFor(1200);
   await page.waitForFunction(()=>!/Not sent/.test(document.querySelector('#send-ctx').innerText));
   assert.equal(confirms.at(-1),confirms.at(-2),'Retry confirms the same reply');assert.equal(sends.length,2,'kept once');
+
+  // Keep the restored draft to one line on a phone, so the check isolates the notice from normal textarea growth.
+  const words='I have the samples.';
+  const draft=win.locator('#send-body'),ctx=win.locator('#send-ctx'),bubble=ctx.locator('.convo-say',{hasText:words}),note=win.locator('#send-error');
+  const composerTop=async()=>{await quiet(page);return (await win.locator('#send-editor').boundingBox()).y};
+  const queue=async()=>{nextJob='queued';await draft.fill(words);await win.locator('.reply-go').click();await cancel.waitFor();
+   assert.equal(await bubble.locator('.send-pending').textContent(),english('Waiting to send')+english('Cancel'));
+   assert.equal(await bubble.getByRole('button').count(),1,'only one cancel control');
+   assert.equal(await bubble.locator('summary').count(),0,'no cancel menu');return composerTop()};
+  const waitingTop=await queue();await shot('cancel-waiting');
+  await cancel.click();
+  await bubble.waitFor({state:'detached'});
+  assert.equal(await draft.inputValue(),words,'the canceled text returns to the empty composer');
+  assert.equal(await note.textContent(),english('Canceled'));
+  assert.equal(await composerTop(),waitingTop,'restoring the draft does not move the composer');
+  assert.deepEqual(cancels,[{job_id:'r3',approval_id:'approval'}]);
+  await shot('cancel-restored-draft');
+
+  const queuedTop=await queue();claimOnCancel=true;await cancel.click();  // the worker wins admission before the click reaches the server
+  await cancel.waitFor({state:'detached'});await bubble.waitFor();
+  assert.equal(await draft.inputValue(),'');
+  assert.equal(await note.textContent(),english('Can’t cancel now'));
+  assert.equal(await bubble.locator('.reply-send-state').textContent(),english('Sending…'));
+  assert.equal(await composerTop(),queuedTop,'the too-late notice does not move the composer');
+  await shot('cancel-too-late');
+  jobs.set('r4','sent');claimOnCancel=false;await page.clock.runFor(1200);
+  await page.waitForFunction(()=>!/Sending…/.test(document.querySelector('#send-ctx').innerText));
+
+  const older='One more sample board.';
+  await draft.fill(older);await win.locator('.reply-go').click();await cancel.waitFor();
+  await draft.fill('A different draft.');const editingTop=await composerTop();await cancel.click();
+  await ctx.locator('.convo-say',{hasText:older}).waitFor({state:'detached'});
+  assert.equal(await draft.inputValue(),'A different draft.');
+  await note.getByRole('button',{name:english('Edit'),exact:true}).waitFor();
+  assert.equal(await composerTop(),editingTop,'the notice and Edit link do not move the composer');
+  await shot('cancel-canceled');
   await context.close();
  }
  assert.deepEqual(errors,[]);

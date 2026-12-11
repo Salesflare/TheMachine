@@ -95,12 +95,8 @@ function chatDiff(a,b){const x=String(a).split(/(\s+)/),y=String(b).split(/(\s+)
 const chatSends=s=>taskActions(s).filter(a=>SENDS.includes(a.kind)).map(a=>({a,st:a.state||s.action_status})).filter(x=>x.st?.status);
 const chatGoing=st=>['queued','sending'].includes(st?.status)||st?.status==='uncertain'&&!st.retry_ok;
 const chatFailed=st=>['failed','blocked'].includes(st?.status)||!!st?.retry_ok;
-const CHAT_BY={email:'Sent to {} by email',email_demo:'Sent to {} by email',slack:'Sent to {} on Slack',linkedin:'Sent to {} on LinkedIn',whatsapp:'Sent to {} on WhatsApp',telegram:'Sent to {} on Telegram',signal:'Sent to {} on Signal',x:'Sent to {} on X',intercom:'Sent to {} in Intercom',teams:'Sent to {} in Teams',doc_reply:'Sent to {} in the doc'};
-function chatSendLine(d,x){const st=x.st,who=d.to.length&&!d.to.some(v=>v.includes('@'))?d.to.join(', '):x.a.to_name?.split(/\s+/)[0]||d.to.join(', ')||t('them');
- if(chatGoing(st))return html`<p class="chat-sendstate" role="status">${t(st.status==='uncertain'?'Checking it went out…':'Sending…')}</p><div class="send-progress" aria-hidden="true"><i></i></div>`;
- if(st.status==='sent')return html`<p class="chat-sendstate ok" role="status">${d.kind==='intercom'?t('Sent as {}',x.a.as_name||t('your Intercom admin')):t(CHAT_BY[d.kind]||'Sent to {}',who)}${st.sent_at?' · '+chatHM(Date.parse(st.sent_at)):''}</p>`;
- if(chatFailed(st))return html`<p class="chat-sendstate failed" role="alert">${st.retry_ok?st.error:t('Didn’t go out.')+(st.error?' '+st.error:'')}</p>`;
- return ''}
+const chatSendOn=()=>lazyIn('sendcancel')||(lazyRun('sendcancel',paintChat),false);
+const chatSendEdit=(s,x)=>s.status==='prepared'&&chatSendOn()?todoSendEdit(s,x):'';
 // A running to-do's live browser in the chat, as on its card: a slot while it runs (empty, so not shown, without a
 // picture), so the picture stays between browser steps and goes only when the run is done with the browser. A click
 // opens the Browser pane; while the run waits on the browser the slot holds Open the browser even before a picture.
@@ -215,7 +211,9 @@ function chatLog(s=chatOpen()){if(!chat)return html`<p class="chat-note">Loading
   const sent=i.sent?.trim(),d=sent?open.findLast(x=>!outcome.has(x)&&x.body.trim()===sent):/^(Send canceled|Didn’t go out)/.test(i.text||'')?open.findLast(x=>!outcome.has(x)):null;if(d)outcome.set(d,sent?'sent':'not')}}
  const drafts=items.flatMap(i=>i.kind==='reply'?(i.drafts||[]):[]),newest=drafts.at(-1);let prev=null;
  // The card's live send of a draft: the one with its text, else the newest when it is the only one
- const liveOf=d=>d.kind==='finish'?null:p.sends?.find(x=>typeof x.a.body==='string'&&x.a.body.trim()===d.body.trim())||(d===newest&&p.single&&p.sends?.length===1?p.sends[0]:null);
+ const liveOf=d=>{if(d.kind==='finish')return null;const hits=p.sends?.filter(({a})=>a.kind===d.kind&&a.body?.trim?.()===d.body.trim());
+  return hits?.length===1?hits[0]:d===newest&&p.single&&p.sends?.length===1?p.sends[0]:null};
+ const latest=new Map(drafts.map(d=>[liveOf(d),d]));
  const wentOut=d=>outcome.get(d)==='sent'||liveOf(d)?.st.status==='sent';
  // The decision buttons go on the Machine's latest message when the card is waiting on one (a Send goes on its draft)
  const open=s&&!closed(s)&&s.status!=='snoozed'&&!chat.active&&!['queued','starting','running'].includes(s.preparation_status);
@@ -292,17 +290,22 @@ const isOpen=i=>!closed(s)&&(i.kind==='card'||!(i.drafts||[]).length||s.status==
     const body=text==null?html`<div data-preview="${key}"><p class="chat-note">Loading the draft…</p></div>`:df.body?html`<div class="chat-draft-text chat-clamp${chatOpenSet.has(fk)?html` open`:''}"${chatLong(df.body,4)?html` data-unclamp-by="${fk}"`:''}>${chatMarkdown(df.body)}</div>${chatLong(df.body,4)?html`<button type="button" class="link chat-more" data-unclamp="${fk}">${chatOpenSet.has(fk)?'Less':'Show all'}</button>`:''}`:'';
     push(i,result(n,i,html`<div class="chat-result-head"><span class="chat-result-title">${title}</span><button type="button" class="link" data-id="${s.id}" data-result="read" data-file="${f.path}" data-file-name="${f.label}">Open</button></div>${body}<p class="chat-why">${COPY_WHY}</p>${options(n,false)}`));return}
    const parts=html`${ds.map((d,m)=>{const dk=k+':d'+m,ls=liveOf(d),went=wentOut(d),liveSent=ls?.st.status==='sent'&&(ds[1]||!rows[n+1]?.sent),last=d===newest&&!went&&s?.status==='prepared',not=!last&&outcome.get(d)==='not';
+    if(ls?.st.owner_cancelled&&latest.get(ls)===d)return chatSendEdit(s,ls);
     const before=prev&&!ds.includes(prev)&&prev.kind===d.kind&&!wentOut(prev)&&prev.body!==d.body?chatDiff(prev.body,d.body):null;prev=d;
     // A final step (Book, Submit): what goes out, whole while it is the one to check, as the owner sees it before the tap
     const to=d.to.length?' to '+d.to.join(', '):'',what=d.kind==='finish'?t('What goes out'):d.reply?'Reply':d.kind==='email'||d.kind==='email_demo'?'Email':d.kind==='whatsapp'?'WhatsApp':d.kind==='telegram'?'Telegram':d.kind==='signal'?'Signal':'Message';
     const long=!(d.kind==='finish'&&!quiet)&&chatLong(d.body,quiet?2:4);
     const links=orEmpty(html`${[long?html`<button type="button" class="link" data-unclamp="${dk}">${chatOpenSet.has(dk)?'Less':'Show all'}</button>`:'',before?html`<button type="button" class="link" data-unclamp="${dk}:diff">${chatOpenSet.has(dk+':diff')?'Hide changes':'Show what changed'}</button>`:''].filter(Boolean)}`);
     return html`<div class="chat-draft${went||not?html` went`:''}${last?html` current`:''}"><div class="chat-draft-head"><span>${what}${to}</span>${went?(liveSent?'':html`<span class="went-tag">Sent</span>`):not?html`<span class="went-tag not">Not sent</span>`:last||!quiet?'':html`<span>Earlier draft</span>`}</div>${d.subject&&!d.reply?html`<div class="chat-draft-subject">${d.subject}</div>`:''}<div class="chat-clamp${chatOpenSet.has(dk)||d.kind==='finish'&&!quiet?html` open`:''}${d.kind==='email'||d.kind==='email_demo'?html` mail-text`:''}"${long?html` data-unclamp-by="${dk}"`:''}>${d.kind==='email'||d.kind==='email_demo'?mailHtml(d.body):chatMarkdown(d.body)}</div>
-     ${before&&chatOpenSet.has(dk+':diff')?html`<div class="chat-diff">${before}</div>`:''}${ls&&(last||liveSent)?chatSendLine(d,ls):''}${last&&p.send?self.keptMark?.(s)||'':''}${links||last&&p.send?html`<div class="chat-draft-foot"><span>${links}</span>${last&&p.send?p.lead:''}</div>`:''}</div>`})}`;
+     ${before&&chatOpenSet.has(dk+':diff')?html`<div class="chat-diff">${before}</div>`:''}${ls&&(last||liveSent||ls.st.cancel_send&&latest.get(ls)===d)&&chatSendOn()?chatSendLine(d,ls):''}${last&&p.send?self.keptMark?.(s)||'':''}${links||last&&p.send?html`<div class="chat-draft-foot"><span>${links}</span>${last&&p.send?p.lead:''}</div>`:''}</div>`})}`;
    const head=h?html`<div class="chat-result-head"><span class="chat-result-title" translate="no">${format(h.title)}</span></div>${h.rest?html`<div class="bubble" translate="no">${clamp(k,chatMarkdown(h.rest),quiet&&chatLong(h.rest,2))}</div>`:''}${noted}${chips}`:'';
    push(i,result(n,i,html`${head}${parts}${own?'':ds.length?options(n,true):h?options(n,false):''}`,!h&&ds.length===1))}});
  // A result with files: its links under the last reply
  if(p.links&&!drafts.length&&s?.status==='prepared'&&!p.copy)out.push(html`<div class="chat-links">${p.links}</div>`);
+ for(const x of p.sends||[])if(!latest.has(x)){
+  if(x.st.cancel_send&&chatSendOn())out.push(todoPendingSend(x));
+  if(x.st.owner_cancelled)out.push(chatSendEdit(s,x))
+ }
  if(s)out.push(outboxChat(s));
  // While the run goes: the dots, or the reply as it streams. Its own steps come in its "Checked N things" above. A run
  // that shows none (Claude Code) has its latest step here, as on its card (chat.step, machine/app/card_chat.py), and

@@ -43,6 +43,23 @@ LATE = dt.timedelta(hours=1)   # how long after its time it may still go; after 
 RETRY = dt.timedelta(minutes=2)  # the conversation couldn't be read: tried again this often
 OLDER = dt.timedelta(days=1)   # mail from them dated this long before the approval, collected after it, still counts
 RESEND = ('blocked', 'cancelled', 'failed')  # outbox jobs a new approval may queue again (confirm_action)
+# A backoff is a queued job with retry_at, not an unknown send outcome.
+CANCELLABLE = ('queued', 'local_preparation', 'paused', 'blocked')
+MESSAGE_KINDS = (*kinds.SENDS, 'email_demo')
+CANCEL_PREFIX = 'cancel-send:'
+
+
+def cancel_option(job, kind):
+    """The same pre-dispatch gate as cancel_job, for the dashboard. A retry may reuse the job, not the approval."""
+    if job['status'] in CANCELLABLE and kind in MESSAGE_KINDS:
+        return {'cancel_send': {'job_id': job['id'], 'approval_id': job['approval_id']}}
+    return {}
+
+
+def owner_cancelled(db, job):
+    return job['status'] == 'cancelled' and db.execute(
+        'SELECT 1 FROM decisions WHERE id=? AND choice=? AND source=?',
+        (CANCEL_PREFIX + job['id'] + ':' + job['approval_id'], 'cancel_send', 'dashboard')).fetchone() is not None
 
 REPLIED = 'Not sent: {} wrote first.'
 LATE_LINE = 'Not sent: it was more than an hour late.'
@@ -82,6 +99,30 @@ def of_job(db, job_id):
     """The scheduled send an outbox job is (its time came), or None for any other send: also one approved again since."""
     return db.execute("SELECT w.* FROM scheduled_sends w JOIN action_jobs j ON j.id=w.job_id AND j.approval_id=w.approval_id "
                       "WHERE w.job_id=? AND w.state='queued'", (job_id,)).fetchone()
+
+
+def cancel_job(db, job_id, approval_id, at):
+    """Stop just this approved message. The outbox takes the same write lock to admit it before dispatch."""
+    row = db.execute("UPDATE action_jobs SET status='cancelled',error=NULL,retry_at=NULL,updated_at=? "
+                     'WHERE id=? AND approval_id=? '
+                     'AND status IN (SELECT value FROM json_each(?)) '
+                     "AND json_extract(payload,'$.kind') IN (SELECT value FROM json_each(?)) "
+                     'RETURNING suggestion_id',
+                     (at, job_id, approval_id, json.dumps(CANCELLABLE), json.dumps(MESSAGE_KINDS))).fetchone()
+    if not row:
+        existing = db.execute('SELECT id,approval_id,status FROM action_jobs WHERE id=? AND approval_id=?',
+                              (job_id, approval_id)).fetchone()
+        if existing and owner_cancelled(db, existing):
+            return {'status': 'cancelled'}
+        return {'status': 'too_late'}
+    sid = row['suggestion_id']
+    scheduled = of_job(db, job_id)
+    if scheduled:
+        db.execute("UPDATE scheduled_sends SET state='canceled',updated_at=? WHERE id=?", (at, scheduled['id']))
+        _wake(db, sid, 'send_later_canceled', at)
+    decision_rows.write(db, CANCEL_PREFIX + job_id + ':' + approval_id, sid, 'cancel_send', '', 'dashboard', at, who=decision_rows.AS_NAMED)
+    db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=?', (sid,))
+    return {'status': 'cancelled'}
 
 
 # ------------------------------------------------------------------ the outbox's rows

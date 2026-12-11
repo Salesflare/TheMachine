@@ -63,7 +63,7 @@ from machine.store.events import MAIL_KINDS
 from machine.store.machine_cards import parked_redo
 from machine.text import _address, clamp, encoded, mail_people, quoted_history, shown_body
 from models import background_model, claude_plan_route, job_model
-from machine.store import browsing_refs, done_checks, message_view, outcomes, promises, result_checks
+from machine.store import browsing_refs, done_checks, message_view, outcomes, promises, result_checks, send_later
 import recurring
 import run_record
 import talk_live
@@ -523,6 +523,8 @@ class CardChatApp:
                     line = todo_areas.moved_line(moved['area'], sum(a['id'] != todo_areas.PERSONAL for a in areas), self.config.get('accounts', []))
                     owner.append({'kind': 'event', 'text': (i18n.t(*line) if isinstance(line, tuple) else i18n.t(line)) + via,
                                   'choice': 'move', 'mine': r['source'] != 'placed', 'at': at})  # placed: it moved itself
+            elif r['choice'] == 'cancel_send':
+                owner.append({'kind': 'event', 'text': i18n.t('Canceled'), 'mine': True, 'at': at})
             elif r['choice'] in CHAT_OWNER_WORDS:  # a send shows as what went out, below
                 why = ': ' + clamp(r['feedback'], 300) if r['choice'] == 'reject' and r['feedback'] else ''
                 taps = [i for i in owner if i.get('choice')]
@@ -542,7 +544,9 @@ class CardChatApp:
         if recipe:
             owner.append({**recipe, 'at': chat_ms(recipe['at'])})
         owner.extend({**x, 'at': chat_ms(x['at'])} for x in corrections.chat_items(db, suggestion_id))  # fixed where it came from
-        for r in db.execute('SELECT payload,status,source,created_at,updated_at,approval_id,retry_at,basis FROM action_jobs WHERE suggestion_id=? ORDER BY created_at', (suggestion_id,)):
+        for r in db.execute('SELECT id,payload,status,source,created_at,updated_at,approval_id,retry_at,basis FROM action_jobs WHERE suggestion_id=? ORDER BY created_at', (suggestion_id,)):
+            if send_later.owner_cancelled(db, r):
+                continue  # the explicit owner decision above survives even when the same draft is approved again
             try:
                 payload = json.loads(r['payload'])
             except ValueError:
