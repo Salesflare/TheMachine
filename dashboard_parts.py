@@ -180,7 +180,7 @@ LAZY_WITH = {
     'replyctx': ('compose',),  # replyContext draws only into openReply's open window (replyFail uses none of compose's)
     'clearrun': ('clearlive',),  # every use is in Go through's open dialog, which openClearRun opens once clearlive is in
     'clearlive': ('clearrun',),  # only openClearRun loads it
-    'inbox': ('ibactions',),  # inboxView waits for the controls before drawing the Inbox
+    'inbox': ('ibactions', 'receiptart'),  # inboxView waits for the controls; lazyPart loads the receipt marks first
     'ibsplit': ('inbox',),  # loaded by inboxView, after the rows and controls
     'ibfresh': ('inbox',),  # the same
     'ibactions': ('inbox',),
@@ -196,7 +196,6 @@ LAZY_WITH = {
     'replyin': ('compose', 'msgview', 'replygm', 'replybox', 'replychat'),  # gmBox runs in openReply's open window too (replyReady)
     'threadend': ('msgview', 'msgticks', 'convpeople'),  # emailOpen and replyContext load it with the message renderer
     'msgticks': ('receiptart',),
-    'inbox': ('receiptart',),
     'pushed': ('compose', 'replyinfo'),  # only on a click in the open reply window, which loaded them (replyReady)
     'replyinfo': ('pushed',),  # replyReady and the viewer load it before opening the manual panel
     'ciview': ('msgview', 'emailframe', 'convpeople'),  # the windows load these before rendering their info

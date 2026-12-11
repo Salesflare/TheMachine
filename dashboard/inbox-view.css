@@ -11,7 +11,8 @@
 .ib-who{align-self:baseline;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-weight:var(--fw-medium);line-height:23px}
 .ib-what{grid-column:2/4;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--muted);font-size:var(--fs-sm);line-height:22px}
 .ib-at{grid-area:1/3;align-self:baseline;font-size:var(--fs-xs);line-height:23px;color:var(--faint);font-variant-numeric:tabular-nums}
-.ib-out{display:flex;margin:-11px 12px 0 70px;padding-bottom:11px;font-size:var(--fs-sm);line-height:22px}
+.ib-out,#ib-list .ib-event{margin:-11px 12px 0 70px;padding-bottom:11px;font-size:var(--fs-sm);line-height:22px}
+.ib-out{display:flex}
 .ib-out>span{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .ib-out b{font-weight:var(--fw-medium)}
 .ib-out a{color:inherit}

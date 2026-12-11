@@ -3,18 +3,19 @@ import {readFileSync} from 'node:fs';
 import {createServer} from 'node:http';
 import {dashboardPage} from './dashboard-page.mjs';
 import {catalogText,readCatalog} from './i18n-catalog.mjs';
-const cat=await readCatalog('en'),english=key=>catalogText(cat,key);
+const cat=await readCatalog('en'),english=(key,...args)=>catalogText(cat,key,...args);
 
 const now='2026-12-11T10:00:00Z',until='2026-12-11T12:00:00Z',dashboard=await dashboardPage();
-const state={suggestions:[],promises:[],decisions:[],analyses:[],deliveries:[],inbox:true,check:{},reminders:{},fleet:{on:false},
+const state={suggestions:[],promises:[],decisions:[],analyses:[],deliveries:[],connectors:[],inbox:true,check:{},reminders:{},fleet:{on:false},
  locale:{locale:'en-US',language:'en',language_set:true,clock:'24'}};
 const messages=[
- ['Dana Vale','Can you confirm Thursday?','whatsapp','me'],['Marin Lake','I’ll send the updated floor plan.','email','them'],
+ ['Dana Vale','Can you confirm Thursday?','whatsapp','me'],['Marin Lake','Workshop floor plan','email','them'],
  ['Oak Studio','The workshop agenda is ready','email','me'],['Ellis Reed','Thanks for checking in','whatsapp'],
  ['Robin Cole','Updated delivery estimate','email'],['Avery Moss','The studio opens at nine.','whatsapp']
 ].map(([who,what,channel,side],i)=>({id:i+1,thread:'thread'+(i+1),kind:channel==='email'?'gmail.message':'whatsapp.message',
  account:channel==='email'?'mail':'chat',channel,who,what,at:new Date(Date.parse(now)-3600e3*i).toISOString(),
- state:'unchecked',conversation_state:'open',waits:side?[side]:[]}));
+ state:'unchecked',conversation_state:'open',waits:side?[side]:[],reply:i===1?'reply':null}));
+// INBOX_ACTION_SHOTS=dir saves the Inbox, picker, toasts and open email in both themes.
 const channels=[['email','Email'],['whatsapp','WhatsApp']],shots=process.env.INBOX_ACTION_SHOTS;
 let rows,prior,posted=[];
 const server=createServer(async(req,res)=>{const url=new URL(req.url,'http://fixture.invalid'),q=url.searchParams;
@@ -28,6 +29,7 @@ const server=createServer(async(req,res)=>{const url=new URL(req.url,'http://fix
    counts:{me:sides.me.length,them:sides.them.length,snoozed:snoozed.length}})}
  if(url.pathname==='/api/action'&&req.method==='POST'){
   let body='';for await(const part of req)body+=part;const {action,args}=JSON.parse(body);
+  if(action==='message_reply'&&args.event===2)return json({kind:'email',from:'owner@example.com',to:`${rows[1].who} <plan@studio.example>`,subject:rows[1].what});
   if(action!=='inbox_change')return json({});
   posted.push([args.choice,args.event]);assert.ok(req.headers['x-csrf-token']!==undefined);
   const row=rows.find(r=>r.id===args.event);
@@ -36,13 +38,17 @@ const server=createServer(async(req,res)=>{const url=new URL(req.url,'http://fix
   if(args.choice==='reopen'){row.conversation_state='open';return json({status:'open'})}
   prior={...row};row.conversation_state=args.choice==='done'?'done':'snoozed';row.snoozed_until=args.choice==='snooze'?until:null;
   return json({status:row.conversation_state,until:row.snoozed_until,undo:'fixture-undo',linked:0})}
- const asset={'/brand/avatar.png':'../brand/app-icon-192.png','/brand/sans.woff2':'../brand/fonts/inter-latin.woff2',
+ const asset={'/brand/avatar.png':'../brand/app-icon-192.png','/brand/avatar-blink.png':'../brand/avatar-blink.png','/brand/sans.woff2':'../brand/fonts/inter-latin.woff2',
   '/brand/serif.woff2':'../brand/fonts/source-serif-4-latin.woff2'}[url.pathname];
  const mark=url.pathname.match(/^\/brand\/logos\/mono\/([a-z0-9_-]+)\.svg$/);
  if(mark||asset){try{res.setHeader('Content-Type',mark?'image/svg+xml':asset.endsWith('.png')?'image/png':'font/woff2');res.end(readFileSync(new URL(asset||`../dashboard/logos/mono/${mark[1]}.svg`,import.meta.url)));return}catch{}}
  if(url.pathname.startsWith('/brand/')){res.statusCode=404;res.end();return}
  if(url.pathname==='/api/events')return json([]);
- if(url.pathname==='/api/originals')return json({originals:[{event_id:+q.get('event'),view:'chat',kind:'whatsapp.message',at:now,title:'Workshop',body:'The schedule is ready.'}]});
+ if(url.pathname==='/api/originals'){
+  const row=rows.find(r=>r.id===+q.get('event')),mail=row.channel==='email';
+  return json({originals:[{event_id:row.id,view:mail?'email':'chat',kind:mail?'email':row.kind,source:row.kind,
+   occurred_at:row.at,from:mail?`${row.who} <plan@studio.example>`:row.who,to:'owner@example.com',title:row.what,
+   body:mail?'The floor plan is ready for review. Can you check the workshop layout before Thursday?':row.what,format:'text',attachments:[],reply:row.reply}]})}
  json({});
 });
 const preview=process.env.INBOX_PREVIEW_HOST;
@@ -54,7 +60,7 @@ if(preview){
  let browser;
  try{
  browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--disable-dev-shm-usage']});
- for(const [width,height,theme] of shots?[[1440,900,'dark'],[1440,900,'light'],[1440,700,'dark'],[390,844,'light']]:[[1440,900,'dark'],[390,844,'light']]){
+ for(const [width,height,theme] of shots?[[1440,900,'dark'],[1440,900,'light'],[1440,700,'dark'],[1440,700,'light'],[390,844,'light'],[390,844,'dark']]:[[1440,900,'dark'],[390,844,'light']]){
   rows=structuredClone(messages);posted=[];rows[4].conversation_state='snoozed';rows[4].snoozed_until=until;
   const mobile=width<900,context=await browser.newContext({viewport:{width,height},colorScheme:theme,hasTouch:mobile,isMobile:mobile,locale:'en-US',timezoneId:'UTC'});
   await context.clock.setFixedTime(new Date(now));
@@ -63,7 +69,11 @@ if(preview){
   const item=id=>page.locator(`.ib-item:has([data-ib-event="${id}"])`);
   const chip=id=>page.locator(`[data-ib-show="${id}"]`);
   const menu=page.locator('.ib-more summary');
-  const shot=async name=>{if(shots){await page.evaluate(()=>document.fonts.ready);await page.screenshot({path:`${shots}/${name}-${width}x${height}-${theme}.png`})}};
+  const shot=async name=>{if(shots){await page.evaluate(()=>document.fonts.ready);
+   await page.waitForFunction(()=>[...document.images].every(i=>!i.getClientRects().length||i.naturalWidth>0));
+   assert.equal(await page.locator('#notice').innerText(),'');
+   await page.screenshot({path:`${shots}/${name}-${width}x${height}-${theme}.png`,animations:'disabled'})}};
+  const toast=text=>page.locator('#toast.show').filter({hasText:english(text)});
   const fit=()=>page.evaluate(()=>{const b=document.querySelector('#ib-bar'),c=b.querySelector('.scope-filter'),s=b.querySelector('select');const a=c.getBoundingClientRect(),z=s.getBoundingClientRect(),m=b.querySelector('summary');return a.right<=z.left&&z.right<=innerWidth&&Math.abs(a.top-z.top)<6&&getComputedStyle(m,'::before').content==='none'});
   await page.goto(`http://127.0.0.1:${server.address().port}/`);
   await page.locator('#tab-inbox:not([hidden])').waitFor({state:'attached'});
@@ -77,6 +87,7 @@ if(preview){
   await chip('them').click();await item(2).waitFor();assert.equal(await page.locator('#ib-list .ib-item').count(),1);
   await menu.click();assert.equal(await chip('snoozed').locator('small').textContent(),'1');await shot('menu');
   await chip('snoozed').click();await item(5).waitFor();assert.match(await menu.innerText(),/Snoozed/);
+  assert.equal(await item(5).locator('.ib-event').innerText(),english('Snoozed until {}','today 12:00'));
   if(mobile)assert.ok(await fit(),'active Snoozed chip and channel fit in one line');
   await page.mouse.move(10,100);await shot('snoozed');
   await chip('inbox').click();await item(1).waitFor();
@@ -89,15 +100,25 @@ if(preview){
   await page.waitForFunction(()=>getComputedStyle(document.querySelector('.ib-item .ib-actions')).opacity==='1');
   await shot('row-actions');
   await item(1).getByRole('button',{name:english('Snooze'),exact:true}).click();
-  await page.locator('#snooze-dialog[open]').getByRole('button',{name:english('2 hours')}).click();
+  const preset=page.locator('#snooze-dialog[open]').getByRole('button',{name:english('2 hours')});
+  await preset.waitFor();await shot('snooze-dialog');await preset.click();
   await item(1).waitFor({state:'detached'});
-  await page.locator('#toast').getByRole('button',{name:english('Undo')}).click();await item(1).waitFor();
+  const undo=toast('Snoozed it').getByRole('button',{name:english('Undo')});
+  await undo.waitFor();await shot('snooze-toast');await undo.click();await item(1).waitFor();
   if(!mobile)await item(1).hover();else await item(1).locator('.ib-row').focus();
   await item(1).getByRole('button',{name:english('Mark done'),exact:true}).click();await item(1).waitFor({state:'detached'});
+  const done=toast('Marked done').getByRole('button',{name:english('Undo')});
+  await done.waitFor();await shot('mark-done-toast');
   await item(2).locator('.ib-row').click();
+  const email=page.locator('#send-dialog[open]');await email.locator('.mg-subject').waitFor();
+  await shot('open-email');
+  await email.locator('.snooze-heading').getByRole('button',{name:english('Mark done'),exact:true}).click();
+  await email.waitFor({state:'hidden'});await item(2).waitFor({state:'detached'});
+  await done.waitFor();await shot('open-email-mark-done-toast');
+  await item(3).locator('.ib-row').click();
   await page.locator('#email-dialog[open] .snooze-heading').getByRole('button',{name:english('Mark done'),exact:true}).click();
-  await item(2).waitFor({state:'detached'});
-  assert.deepEqual(posted,[['times',1],['snooze',1],['undo',1],['done',1],['done',2]]);
+  await item(3).waitFor({state:'detached'});
+  assert.deepEqual(posted,[['times',1],['snooze',1],['undo',1],['done',1],['done',2],['done',3]]);
   assert.deepEqual(errors,[]);
   await context.close();
  }
