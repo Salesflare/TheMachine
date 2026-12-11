@@ -37,6 +37,7 @@ SEALED_SQL = (
     ("SELECT rowid,name FROM chats WHERE typeof(name)='blob'", 'UPDATE chats SET name=? WHERE rowid=?'),
     ("SELECT rowid,sender_name FROM messages WHERE typeof(sender_name)='blob'", 'UPDATE messages SET sender_name=? WHERE rowid=?'),
     ("SELECT rowid,text FROM messages WHERE typeof(text)='blob'", 'UPDATE messages SET text=? WHERE rowid=?'),
+    ("SELECT rowid,reactions FROM messages WHERE typeof(reactions)='blob'", 'UPDATE messages SET reactions=? WHERE rowid=?'),
     ("SELECT rowid,text FROM outbox WHERE typeof(text)='blob'", 'UPDATE outbox SET text=? WHERE rowid=?'),
     ("SELECT rowid,data FROM photo_asks WHERE typeof(data)='blob'", 'UPDATE photo_asks SET data=? WHERE rowid=?'),
     ("SELECT rowid,photo FROM group_asks WHERE typeof(photo)='blob'", 'UPDATE group_asks SET photo=? WHERE rowid=?'),

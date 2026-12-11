@@ -4,8 +4,10 @@ import {writeFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {fileURLToPath} from 'node:url';
 import {dashboardPage} from './dashboard-page.mjs';
+import {catalogText,readCatalog} from './i18n-catalog.mjs';
 import {quiet} from './page-calls.mjs';
 const {chromium}=await import('./browser.mjs');
+const en=await readCatalog('en');
 
 // Reactions in the message viewer (dashboard/events-reactions.js, machine/reactions.py): never a bubble or a mail of
 // their own. In a WhatsApp group each sits as a badge on the lower corner of the message it reacts to (left on the
@@ -85,7 +87,8 @@ try{
   assert.ok(await badge.locator('p').isVisible());
   await shot('group-open');await badge.locator('summary').click();
   // a reaction to a message not shown: one short line, never the whole text again
-  assert.deepEqual(await box.locator('.convo-day span[translate]').allInnerTexts(),['Kit Navarro reacted 🎉 to: Booked the wall for the whole group on Saturday morning, se…']);
+  assert.deepEqual(await box.locator('.convo-day span[translate]').allInnerTexts(),[
+   catalogText(en,'{} reacted {} to “{}”','Kit Navarro','🎉','Booked the wall for the whole group on Saturday morning, se…')]);
   assert.ok(await box.evaluate(n=>n.closest('dialog').scrollWidth<=n.closest('dialog').clientWidth+1),'no sideways scroll');
   await shot('group');
   // An email: the reaction is a badge under the mail, not a mail of its own

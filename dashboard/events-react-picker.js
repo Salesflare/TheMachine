@@ -18,7 +18,7 @@ function rxRender(o){const people=[...o.rx||[]].filter(([k])=>k!=='owner').map((
  const selected=local&&local.at>=observed?local.own:[...own],data={people,own:selected,counts,mode};
  return html`${rxDetails(people,selected,counts)}${mode&&!(mode==='mail'&&selected.length)?html`<button class="rx-open" type="button" data-rx-event="${o.event_id}" data-rx="${JSON.stringify(data)}" aria-label="${t('React to message')}" aria-haspopup="dialog" aria-expanded="false">☺︎</button><span class="rx-error" role="status"></span>`:''}`
 }
-const rxButton=n=>n?.closest?.('.email,[data-rx-wrap],:has(>.rx-open)')?.querySelector(':scope>.rx-open:not([hidden])');
+const rxButton=n=>n?.closest?.('.email,[data-rx-wrap]')?.querySelector(':scope>.rx-open:not([hidden])');
 let rxMenu,rxAnchor,rxPress;
 function rxClose(focus=false){if(!rxAnchor)return;rxAnchor.setAttribute('aria-expanded','false');if(focus)rxAnchor.focus();
  rxMenu.remove();rxAnchor=rxMenu=null}
@@ -32,7 +32,7 @@ function rxShow(b,focus=false,more=false){
  rxMenu=make('div',{class:'rx-menu',role:'dialog','aria-label':t('Message reactions'),popover:'manual'});
  setHTML(rxMenu,html`${choices.map(([e,label])=>html`<button type="button" data-emoji="${e}" aria-label="${t(label)}" aria-pressed="${data.own.includes(e)}">${e}</button>`)}
   <button type="button" data-more aria-label="${t(more?'Fewer reactions':'More reactions')}">${more?'‹':'⋯'}</button>`);
- (b.closest('dialog')||document.body).append(rxMenu);rxMenu.showPopover();
+ (b.closest('dialog')||document.body).append(rxMenu);rxMenu.showPopover?.();
  const p=b.parentElement.getBoundingClientRect(),width=Math.min(p.width,224,innerWidth-12);
  const left=Math.max(6,Math.min(p.right-width,innerWidth-width-6));
  Object.assign(rxMenu.style,{width:width+'px',left:left+'px',top:Math.min(innerHeight-rxMenu.offsetHeight-6,Math.max(6,p.top-rxMenu.offsetHeight-4))+'px'});

@@ -203,7 +203,7 @@ Reads your existing `wacli` store in read-only mode. After the first read, polls
 - **First start:** the last `bootstrap_days` (7 by default, at most 30) of up to 100 chats, the window the other sources use, slowly. Then only what arrives.
 - It never marks anything read and tells Telegram it is offline. Flood waits are kept.
 - The mirror keeps Telegram's outgoing read position from its ordinary dialog refresh and read updates. Two checks mean read by at least one person; there is no separate delivery state.
-- Message text and the session are sealed with a key derived from the message key (or the store's own `store.key`). An export carries them across with a key made for the move, a backup's restore with the backup's own. The new Machine seals them with its own before it puts them in place (`chat_mirrors.py`).
+- Message text, reaction counts, and the session are sealed with a key derived from the message key (or the store's own `store.key`). An export carries them across with a key made for the move, a backup's restore with the backup's own. The new Machine seals them with its own before it puts them in place (`chat_mirrors.py`).
 - **Sends** go through the store's outbox, keyed by the approved action, at least 20 seconds apart. This also carries reactions the owner picks in the dashboard. A send that may have gone out is never repeated.
 - When Telegram ends the login (`telegram_logged_out`) or stops accepting the app ID (`telegram_app_blocked`), the mirror stops for good and Connections says so. It never logs in again by itself.
 - Disconnect (and `./install.sh --uninstall`) logs the device out at Telegram and deletes the store.

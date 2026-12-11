@@ -54,6 +54,8 @@ Hover over a message, press and hold it on a phone, or tab to **React to message
 
 Pick one of your own reactions again to take it back where the app allows it. Gmail sends the reaction as an email and can’t take it back after delivery. If there’s no picker, the message or connection doesn’t support sending reactions here.
 
+If the original message isn’t shown, a short line tells you who reacted and quotes part of the message when available.
+
 ## Conversation info and people
 
 Open **Conversation info** from the header or the **⋮** menu. It shows who is in the conversation and any related to-dos, photos, files, and links. On a screen wide enough, it stays open to the right of the conversation.
