@@ -415,7 +415,9 @@ def sync_whatsapp(store, config, account, source=None):
     stamp = dt.datetime.fromisoformat(now())
     after = (stamp - dt.timedelta(days=config.get('bootstrap_days', 7))).isoformat()
     before = stamp.isoformat()
-    start, full = live_arrival.window(store, config, account, stamp)  # woken by a new message: only what is new
+    # Normal polls and live wakes advance the same cursor. A minute of overlap covers whole-second
+    # bounds and ordinary arrival lag; older backfills and edits come in on the daily replay.
+    start, full = live_arrival.window(store, config, account, stamp, full_seconds=86400, overlap_seconds=60)
     def read_window(start, end):
         rows = page_rows(source.read(['messages','list','--after',start.isoformat(),'--before',end.isoformat(),'--limit','1000']))
         if len(rows) < 1000:
@@ -443,7 +445,7 @@ def sync_whatsapp(store, config, account, source=None):
         store.checkpoint(account['id']) or {}, full, after, before, max((e['occurred_at'] for e in events), default=None),
         retained_days=config.get('bootstrap_days', 7), available_messages=len(rows), skipped_messages=dict(sorted(skipped.items())),
         upstream_live_sync='Not established by a successful local read',
-        coverage='Seven-day reread of existing synced store. No network sync, backfill or media download by this collector.')
+        coverage='Incremental reads with a daily replay of the retained window. No network sync, backfill or media download by this collector.')
     try:  # the calls of the same window, each as one event (call_events); a wacli without calls still brings messages
         calls = call_events(account, call_rows(source.read(['calls','list','--after',start.isoformat(),'--before',stamp.isoformat(),'--limit','1000','--asc'])), stamp)
     except SourceError:

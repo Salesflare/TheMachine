@@ -1800,7 +1800,7 @@ class TelegramTransport:
                     return {'rejected': str(row['error'] or 'refused')[:80]}
                 if self.clock() >= until:
                     return {}
-                self.sleep(2)
+                self.sleep(0.25)
 
     def reconcile(self, action, job):
         try:

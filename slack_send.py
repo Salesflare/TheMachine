@@ -179,7 +179,7 @@ class SlackTransport:
         if action.get('channel_id'):
             self.channel_access(action)
         else:
-            self.person(action)
+            action.setdefault('proof', {})['slack_send_user'] = self.person(action)
 
     def channel_access(self, action):
         """Read Slack's current membership and posting policy. Never join, open or retarget a conversation."""
@@ -229,7 +229,8 @@ class SlackTransport:
     def send(self, action, job):
         thread = action.get('thread') or {}
         try:
-            user_id = None if action.get('channel_id') else self.person(action)
+            user_id = None if action.get('channel_id') else (
+                (action.get('proof') or {}).get('slack_send_user') or self.person(action))
             channel = action.get('channel_id') or self.place(action, user_id)
         except WrongConversation:
             return {'rejected': 'wrong_conversation'}  # nothing was posted, and it never goes to that conversation

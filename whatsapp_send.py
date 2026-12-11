@@ -7,9 +7,15 @@ import os
 import shutil
 import subprocess
 import tempfile
+import time
 from pathlib import Path
 
 from machine.owner_error import OwnerError
+from machine.sources.live_arrival import files_seen
+
+
+AUTH_MAX_AGE = 600
+SEND_TIMEOUT = 105
 
 
 class WhatsAppTransport:
@@ -18,8 +24,9 @@ class WhatsAppTransport:
     the store open, wacli hands the send to that running process. wacli has no idempotency token,
     so an unclear outcome is checked in the chat afterwards and never resent."""
 
-    def __init__(self, config):
-        self.config = config
+    def __init__(self, config, store=None, clock=time.monotonic):
+        self.config, self.store, self.clock = config, store, clock
+        self.verified = {}
 
     def account(self, action):
         return next(a for a in self.config['accounts'] if a['id'] == action['account_id'] and a.get('service') == 'whatsapp')
@@ -45,15 +52,38 @@ class WhatsAppTransport:
     def preflight(self, action):
         if action['kind'] != 'whatsapp':
             raise OwnerError('Only an owner-approved WhatsApp message can use the WhatsApp transport')
-        status = self.read(action, ['auth', 'status'])
-        linked = status.get('linked_jid')
-        if (status.get('authenticated') is not True or not isinstance(linked, str)
-                or hashlib.sha256(linked.encode()).hexdigest() != self.account(action).get('identity_sha256')):
-            raise OwnerError('WhatsApp is signed out, or linked to another number. Nothing was sent.')
-        rows = self.read(action, ['messages', 'list', '--chat', action['chat_id'], '--limit', '50']).get('messages')
-        if not rows:
-            raise OwnerError('I couldn’t find that WhatsApp chat. Nothing was sent.')
-        action['proof'] = {'whatsapp_before_ids': [r['MsgID'] for r in rows if r.get('MsgID')]}
+        account = self.account(action)
+        folder = Path(account['store']).expanduser()
+        # A changed session or a revocation invalidates even a very recent result. Keep no JID or credentials here.
+        session = (account.get('identity_sha256'), folder, files_seen(folder / 'session.db'),
+                   (folder / 'SESSION_REVOKED').exists(), (folder / 'session.db-journal').exists())
+        checked = self.verified.get(account['id'])
+        if not checked or checked[0] != session or session[3] or session[4] or self.clock() - checked[1] >= AUTH_MAX_AGE:
+            self.verified.pop(account['id'], None)
+            status = self.read(action, ['auth', 'status'])
+            linked = status.get('linked_jid')
+            if (status.get('authenticated') is not True or not isinstance(linked, str)
+                    or hashlib.sha256(linked.encode()).hexdigest() != account.get('identity_sha256')):
+                raise OwnerError('WhatsApp is signed out, or linked to another number. Nothing was sent.')
+            self.verified[account['id']] = (session, self.clock())
+        ids = self.synced_ids(action)
+        if not ids:
+            rows = self.read(action, ['messages', 'list', '--chat', action['chat_id'], '--limit', '50']).get('messages') or []
+            if not rows:
+                raise OwnerError('I couldn’t find that WhatsApp chat. Nothing was sent.')
+            ids = [r['MsgID'] for r in rows if r.get('MsgID')]
+        action['proof'] = {'whatsapp_before_ids': ids}
+
+    def synced_ids(self, action):
+        if self.store is None:
+            return []
+        with self.store.connect() as db:
+            return [mid for r in db.execute(
+                """SELECT metadata FROM events
+                   WHERE account_id=? AND kind='whatsapp.message' AND deleted=0
+                     AND json_extract(metadata,'$.chat_id')=?
+                   ORDER BY occurred_at DESC LIMIT 50""", (action['account_id'], action['chat_id']))
+                    if (mid := json.loads(r['metadata']).get('message_id'))]
 
     def send(self, action, job):
         quote = action.get('quote') or {}  # a reply to the to-do's own message in this chat quotes it
@@ -74,7 +104,9 @@ class WhatsAppTransport:
                         '--mime', record['type'], *(['--caption', action['body']] if action['body'] else []), *reply]
             else:
                 args = ['send', 'text', '--to', action['chat_id'], '--message', action['body'], *reply]
-            result = self.run(action, ['--timeout', '90s', '--lock-wait', '30s', *args], write=True, timeout=150)
+            # wacli attempts delegation only AFTER trying the lock. A zero wait hands off to sync --follow
+            # immediately; without a delegate, the explicit lock refusal proves that nothing was sent.
+            result = self.run(action, ['--timeout', '90s', '--lock-wait', '0s', *args], write=True, timeout=SEND_TIMEOUT)
         except subprocess.TimeoutExpired:
             return {}
         finally:
@@ -91,9 +123,12 @@ class WhatsAppTransport:
         err = err.lower()
         if 'may still have gone through' in err or 'after dispatch' in err:
             return {}  # Unknown outcome: never resend; reconcile reads the chat.
-        if 'lock' in err and 'store' in err:
+        if 'store is locked' in err:
             return {'not_sent': True}
-        if 'not authenticated' in err or 'not logged in' in err or 'read-only' in err or 'invalid' in err:
+        if 'not authenticated' in err or 'not logged in' in err or 'session was revoked' in err:
+            self.verified.pop(action['account_id'], None)
+            return {'rejected': 'refused'}
+        if 'read-only' in err or 'invalid' in err:
             return {'rejected': 'refused'}
         return {}
 

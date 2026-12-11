@@ -406,6 +406,14 @@ class Outbox(unittest.TestCase):
         self.assertIsNone(m.outbox())
         self.assertEqual([p['groupId'] for method, p in cli.calls if method == 'send'], [GROUP])
 
+    def test_an_unanswered_dispatch_can_only_be_checked_not_retried(self):
+        m, cli = mirror(self.store, send=[sm.RpcError({'message': 'timeout', 'code': 'timeout'})])
+        ss.queue_send(m.db, ss.sealer(self.store), 'job-1', 'g:' + GROUP, 'Running late', None)
+        self.assertIsNone(m.outbox())
+        self.assertIsNone(m.outbox())
+        self.assertEqual(m.db.execute('SELECT status FROM signal_outbox').fetchone()['status'], 'sending')
+        self.assertEqual([p['groupId'] for method, p in cli.calls if method == 'send'], [GROUP])
+
 
 class Sending(unittest.TestCase):
     """The approve-before-send path, as for WhatsApp: a draft is checked, waits on the to-do, and only the owner's Send

@@ -117,6 +117,8 @@ class ServeApp:
         threading.Thread(target=self.voice_warm_worker, name='voice-warm', daemon=True).start()
         threading.Thread(target=self.action_worker, daemon=True).start()
         threading.Thread(target=self.reply_worker, daemon=True, name='approved-replies').start()
+        for kind in self.send_wakes:
+            threading.Thread(target=self.reply_worker, args=(kind,), daemon=True, name='approved-' + kind).start()
         # each routine template's part of the start, never stopping it (an older Import birthdays from Facebook to-do: the
         # friends nobody in the Graph has, read once in the background)
         self.routine_templates_start()

@@ -30,7 +30,6 @@ import argparse
 import datetime as dt
 import json
 import queue
-import random
 import re
 import subprocess
 import sys
@@ -46,6 +45,7 @@ import signal_store as ss  # noqa: E402
 import timeutil
 
 SEND_GAP = 20            # seconds between two sends, at least
+OUTBOX_TICK = 0.25      # local, read-only check when idle
 LINK_WAIT = 600          # seconds a link waits for the code to be scanned
 CODE_LIFE = 90           # about how long Signal keeps one link code; a new one follows
 REFRESH = 6 * 3600       # how often the names of people and groups are read again
@@ -217,6 +217,7 @@ class Mirror:
             uuid = str(contact.get('uuid') or '')
             if ss.re_person(uuid) and not contact.get('isBlocked'):
                 self.save_chat(uuid, 'dm', display_name(contact))
+        self.db.commit()  # don't hold the mirror store's write lock across RPCs
         for group in self.call('listGroups') or ():
             gid = 'g:' + str(group.get('id') or '')
             if ss.re_chat(gid) and not group.get('isBlocked'):
@@ -333,8 +334,8 @@ class Mirror:
         wait = SEND_GAP - (self.clock() - self.last_send)
         if wait > 0:
             self.sleep(wait)
-        self.sleep(random.uniform(1.0, 3.0))
-        done('sending')
+        if not done('sending'):
+            return None
         text = self.seal.open(row['text'])
         params = {'message': text}
         if row['chat_id'].startswith('g:'):
@@ -347,7 +348,9 @@ class Mirror:
         try:
             result = self.call('send', params) or {}
         except RpcError as error:
-            done('failed', error=('rpc:' + str(error.code)) if error.code else 'refused')
+            if not error.code or error.code == 'timeout':
+                return None  # no refusal or receipt; leave the claimed row untouched
+            done('failed', error='rpc:' + str(error.code))
             return 'failed'
         results = [r for r in result.get('results') or () if isinstance(r, dict)]
         if not isinstance(result.get('timestamp'), int) or (results and not any(r.get('type') == 'SUCCESS' for r in results)):
@@ -420,21 +423,24 @@ def follow(rpc, mirror, refresh=REFRESH, clock=time.monotonic):
         except RpcError:
             pass
     ss.set_state(db, error=None, last_ok=ss.now())
-    refreshed = beat = tick = clock()
+    refreshed = beat = housekeep = clock()
+    tick = -OUTBOX_TICK
     reason = None
     while rpc.alive():
-        note = rpc.notification(1)
+        note = rpc.notification(OUTBOX_TICK)
         if note is None:
             break
         if note:
             reason = mirror.on_notification(note)
             if reason:
                 break
-        if clock() - tick < 2:
+        if clock() - tick < OUTBOX_TICK:
             continue
         tick = clock()
         mirror.outbox()
-        ss.purge_expired(db)
+        if tick - housekeep >= 2:
+            ss.purge_expired(db)
+            housekeep = tick
         if clock() - refreshed > refresh:
             try:
                 mirror.refresh_names()

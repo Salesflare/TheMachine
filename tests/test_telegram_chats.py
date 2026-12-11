@@ -498,6 +498,16 @@ class Mirroring(unittest.TestCase):
         self.assertEqual(self.status('two')['status'], 'sending')  # an unclear outcome stays as it is: never sent again
         self.assertIsNone(asyncio.run(self.mirror.outbox()))
 
+    def test_timeout_keeps_the_claimed_send_unclear(self):
+        asyncio.run(self.mirror.refresh_chats())
+        self.client.fail = TimeoutError()
+        self.queue('one')
+        self.assertIsNone(asyncio.run(self.mirror.outbox()))
+        self.assertEqual(self.status('one')['status'], 'sending')
+        self.client.fail = None
+        self.assertIsNone(asyncio.run(self.mirror.outbox()))
+        self.assertEqual(self.client.sent, [])
+
     def test_a_logout_row_logs_out_at_telegram_and_forgets_the_session(self):
         ts.save_session(self.store, self.seal, 'SESSION')
         self.queue('bye', op='logout', chat=None, approval=None)
