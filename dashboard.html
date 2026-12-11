@@ -17,7 +17,7 @@ vvVars();
 // (shell-network.js statusFirst takes the answer). A failed one is asked again there. X-Status-Kept: the Machine may answer
 // with the status it built a moment ago, and the page asks for the current one right after (shell-tabs.js refresh).
 var statusEarly=fetch('api/status',{redirect:'manual',headers:{'X-Status-Kept':'1'}}).catch(()=>null);
-// Fill in missing built-ins for older Android WebViews. tests/test_dashboard_compat.py guards browser compatibility.
+// Older browsers: fill in missing built-ins. tests/test_dashboard_compat.py reads this block up to Theme.
 (()=>{const def=(o,k,f)=>{if(o&&!(k in o))Object.defineProperty(o,k,{value:f,writable:true,configurable:true})};
 const at=function(i){i=Math.trunc(i)||0;if(i<0)i+=this.length;return i<0||i>=this.length?undefined:this[i]};
 for(const c of [Array,String,Object.getPrototypeOf(Int8Array)])def(c.prototype,'at',at);
