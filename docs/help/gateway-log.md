@@ -10,7 +10,7 @@ site: More sources, Remove
 
 Your Machine's own log: failed runs, refused handoffs, Telegram messages that didn't go out, and The Machine's own errors. A to-do tells you when something needs fixing.
 
-A to-do can appear when local records confirm that a reply to your message in the private Telegram bot chat failed for good. It gives the date and time you wrote. Open that chat and reply to your original message. The request text stays out of the review.
+A to-do can appear when local records confirm that your message in the private Telegram bot chat went unanswered. The Machine may have stopped before sending a reply, or Telegram may have failed to deliver it. The to-do gives the date and time you wrote. Open that chat and reply to your original message. The request text stays out of the review.
 
 While a reply can still be retried or its delivery is uncertain, the alert stays in Machine health. If a reply is later confirmed, the to-do closes by itself.
 
@@ -28,7 +28,7 @@ When a new version brings a file with the same name as one you added yourself, t
 
 ## What it can do
 
-Nothing. It only reads the log on your own Machine.
+It checks local records. It does not resend messages.
 
 ## Connect it
 

@@ -83,14 +83,25 @@ def terminal_queue_failure(db, queue_id, account_ref, target_ref):
 
 
 def delivery_candidates(config, account, state):
-    """One bounded checkpoint of reply references, which by itself can never support a to-do."""
+    """Use the bridge's durable links, or the prior checkpoint for already queued and older-bridge replies."""
     if not config.get('telegram_owner'):
         return []
-    since = int((dt.datetime.fromisoformat(now()) - REPLY_LOOKBACK).timestamp() * 1000)
+    at_ms = int(dt.datetime.fromisoformat(now()).timestamp() * 1000)
+    since = at_ms - int(REPLY_LOOKBACK.total_seconds() * 1000)
     refs = {key: ref for key, ref in state.get('telegram_reply_refs', {}).items() if ref[0] >= since}
-    candidates = []
+    candidates = {}
     try:
         with read_cache(config) as db:
+            rows = db.execute("""
+                SELECT q.id,q.failed_at,p.value_json FROM plugin_state_entries p JOIN delivery_queue_entries q ON q.id=p.entry_key
+                WHERE p.plugin_id='personal-assistant-bridge' AND p.namespace='gateway.telegram-reply'
+                AND p.expires_at>? AND q.queue_name='outbound-prepared-v1' AND q.status='failed' AND q.failed_at>=?
+                ORDER BY q.failed_at DESC LIMIT ?
+                """, (at_ms, since, REPLY_LIMIT)).fetchall()
+            for key, at, raw in rows:
+                ref = json.loads(raw)
+                if isinstance(ref, list) and len(ref) == 3 and all(isinstance(v, str) and v for v in ref):
+                    candidates[key] = (at, ref)
             refs.update({key: ref for key, *ref in pending_reply_refs(db, config, since) if all(ref)})
             refs = dict(sorted(refs.items(), key=lambda pair: pair[1][0], reverse=True)[:REPLY_LIMIT])
             if refs:
@@ -98,26 +109,38 @@ def delivery_candidates(config, account, state):
                     "SELECT id,status,failed_at FROM delivery_queue_entries WHERE queue_name='outbound-prepared-v1' "
                     f"AND status IN ('pending','failed') AND id IN ({','.join('?' for _ in refs)})", tuple(refs)).fetchall()
                 refs = {key: refs[key] for key, _, _ in rows}
-                candidates = [(key, at, refs[key][1:]) for key, status, at in rows if status == 'failed' and at is not None]
+                for key, status, at in rows:
+                    if status == 'failed' and at is not None:
+                        candidates.setdefault(key, (at, refs[key][1:]))
     except (sqlite3.Error, OSError, ValueError):
         pass  # Keep the last references if the native database could not be read.
     state['telegram_reply_refs'] = refs
+    recent = sorted(candidates.items(), key=lambda pair: pair[1][0], reverse=True)[:REPLY_LIMIT]
     return [{'account_id': account['id'], 'source_id': 'telegram-reply:' + hashlib.sha256(queue_id.encode()).hexdigest()[:24],
              'kind': 'gateway.alert',
              'occurred_at': dt.datetime.fromtimestamp(at / 1000, dt.timezone.utc).isoformat(),
              'title': 'Telegram reply failed to send', 'body': '',
              'metadata': {'gateway_kind': 'telegram_send_failed', 'failed_delivery': [queue_id, *ref]},
-             'deleted': False} for queue_id, at, ref in candidates]
+             'deleted': False} for queue_id, (at, ref) in recent]
 
 
 def linked_inbound(db, run, actor_ref, conversation_ref, account_ref):
     rows = db.execute("""
-        SELECT DISTINCT message_ref FROM audit_events WHERE run_id=? AND action='message.inbound.processed'
+        SELECT message_ref, MIN(result_count)=0 AND MAX(result_count)=0 AND COUNT(result_count)=COUNT(*)
+        FROM audit_events WHERE run_id=? AND action='message.inbound.processed'
         AND kind='message' AND direction='inbound' AND channel='telegram' AND conversation_kind='direct'
         AND actor_type='channel_sender' AND actor_id=? AND conversation_ref=? AND account_ref=?
-        LIMIT 2
+        GROUP BY message_ref LIMIT 2
         """, (run, actor_ref, conversation_ref, account_ref)).fetchall()
-    return rows[0][0] if len(rows) == 1 else None
+    return rows[0] if len(rows) == 1 else (None, False)
+
+
+def pending_owner_delivery(db, account, chat):
+    # Direct Telegram final replies in this OpenClaw version may have no run ID on the queue row.
+    return db.execute("""
+        SELECT 1 FROM delivery_queue_entries WHERE status='pending' AND channel='telegram'
+        AND account_id=? AND target IN (?, ?) LIMIT 1
+        """, (account, chat, chat.removeprefix('telegram:'))).fetchone() is not None
 
 
 def run_deliveries(db, run, account_ref, target_ref):
@@ -172,18 +195,23 @@ def reply_evidence(config, rows, *, delivered=False):
                     projected = transcript_refs(db, config, agent, session, [entry])
                     if (linked := projected.get(entry)) and all(linked) and (
                             delivered or terminal_queue_failure(db, queue_id, account_ref, target_ref)):
-                        candidates.append((linked[0], linked[1], agent, session))
+                        candidates.append((linked[0], linked[1], agent, session, None))
                 for run in meta.get('failed_runs', ())[:BUCKET_LINES]:
-                    finished = db.execute("SELECT agent_id,session_id FROM audit_events WHERE run_id=? "
+                    finished = db.execute("SELECT agent_id,session_id,status FROM audit_events WHERE run_id=? "
                                           "AND action='agent.run.finished' LIMIT 2", (run,)).fetchall()
                     if len(finished) == 1:
                         candidates.append((run, None, *finished[0]))
                 matched = set()
-                for run, source, agent, session in candidates:
+                for run, source, agent, session, status in candidates:
                     receipts = run_deliveries(db, run, account_ref, target_ref)
-                    if not delivered and (not all_failed(receipts) or not receipts and source is None):
+                    if not delivered and not all_failed(receipts):
                         continue
-                    message = inbound.get(linked_inbound(db, run, actor_ref, conversation_ref, account_ref))
+                    message_ref, no_dispatch = linked_inbound(db, run, actor_ref, conversation_ref, account_ref)
+                    if (not delivered and not receipts and source is None and not (
+                            status in ('failed', 'timed_out') and no_dispatch
+                            and not pending_owner_delivery(db, account, chat))):
+                        continue
+                    message = inbound.get(message_ref)
                     if not message or (source is not None and source != str(message[0])):
                         continue
                     if (agent, session) not in projections:

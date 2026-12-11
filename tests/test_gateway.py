@@ -133,7 +133,7 @@ class GatewayReviewTests(unittest.TestCase):
                        ('telegram', 'telegram.message-cache', key, json.dumps({'version': 1, 'sourceMessage': message,
                                                                              'historyEligible': True}), stamp * 1000))
 
-    def audited(self, mid, run=RUN_ID, sender='123', target='telegram:123', bot_account='personal-bot'):
+    def audited(self, mid, run=RUN_ID, sender='123', target='telegram:123', bot_account='personal-bot', *, outbound=True):
         def ref(kind, value, conversation=None, account_id=bot_account):
             wire = json.dumps(['openclaw.audit.identity.v1', kind, 'telegram', account_id, conversation, value], separators=(',', ':'))
             return 'hmac-sha256:v1:' + '1'*32 + ':' + hmac.new(bytes(32), wire.encode(), hashlib.sha256).hexdigest()
@@ -141,11 +141,14 @@ class GatewayReviewTests(unittest.TestCase):
                      account_ref=ref('account', bot_account, account_id=None))
         self.insert('audit_events', {**route, 'action': 'message.inbound.processed', 'direction': 'inbound',
                     'actor_type': 'channel_sender', 'actor_id': ref('actor', sender), 'conversation_ref': ref('conversation', target),
-                    'message_ref': ref('message', str(mid), target)})
-        self.insert('audit_events', dict(run_id=run, action='agent.run.finished', agent_id='main', session_id='fixture'))
-        self.insert('audit_events', {**route, 'action': 'message.outbound.finished', 'direction': 'outbound',
-                    'target_ref': ref('target', target), 'message_outcome': 'failed', 'status': 'failed',
-                    'result_count': 0, 'error_code': 'message_delivery_failed'})
+                    'message_ref': ref('message', str(mid), target), 'result_count': int(outbound),
+                    'status': 'succeeded', 'message_outcome': 'completed'})
+        self.insert('audit_events', dict(run_id=run, action='agent.run.finished', kind='agent_run', status='failed',
+                                         agent_id='main', session_id='fixture'))
+        if outbound:
+            self.insert('audit_events', {**route, 'action': 'message.outbound.finished', 'direction': 'outbound',
+                        'target_ref': ref('target', target), 'message_outcome': 'failed', 'status': 'failed',
+                        'result_count': 0, 'error_code': 'message_delivery_failed'})
 
     def insert(self, table, row):
         with sqlite3.connect(self.native) as db:
@@ -232,6 +235,25 @@ class GatewayReviewTests(unittest.TestCase):
         self.assertNotIn('unanswered_telegram_messages', page['events'][0])
         self.refused(alert, 60)  # even a review already in flight
         self.assertEqual(self.cards(), [])
+
+    def test_terminal_run_without_a_send_can_make_a_to_do(self):
+        self.cached(60, 0, words=PRIVATE_TEXT)
+        self.audited(60, outbound=False)
+        self.collect((1, RUN))
+        alert, = self.store.begin_analysis([account['id']])['events']
+        self.assertEqual(alert.get('unanswered_telegram_messages'), [{'message_id': 60, 'at': T.isoformat()}])
+        request = self.proposal(alert['id'], 60)
+        self.app.action('suggest', request)
+        self.assertEqual(self.cards(), [request['title']])
+
+    def test_terminal_run_without_a_receipt_stays_quiet_while_a_reply_is_queued(self):
+        self.cached(60, 0)
+        self.audited(60, outbound=False)
+        self.insert('delivery_queue_entries', {**PINNED['queue'], 'account_id': 'personal-bot'})
+        self.collect((1, RUN))
+        alert, = self.store.begin_analysis([account['id']])['events']
+        self.assertNotIn('unanswered_telegram_messages', alert)
+        self.refused(alert, 60)
 
     def test_sync_closes_only_the_confirmed_to_do_and_cancels_its_delivery(self):
         self.cached(60, 0)
@@ -368,7 +390,17 @@ class GatewayReviewTests(unittest.TestCase):
                        (state, stamp, stamp if state == 'failed' else None, retries, json.dumps(tombstone), queue_id))
         self.insert('audit_events', {**PINNED['sent'], 'source_id': f'message:outbound:queue:{queue_id}:payload:0',
                     'status': status, 'message_outcome': outcome, 'error_code': error, 'result_count': count,
-                    'occurred_at': stamp})
+                    'message_ref': PINNED['sent']['message_ref'] if outcome == 'sent' else None, 'occurred_at': stamp})
+
+    def remember_pinned_link(self, at):
+        # Shape written by the pinned reply hook, before the collector ever polls.
+        turn = PINNED['queue']['entry_json']['deliveryCompletion']
+        stamp = int(at.timestamp() * 1000)
+        link = [turn['agentId'], turn['sessionId'], PINNED['transcript'][0]['event_id']]
+        with sqlite3.connect(self.native) as db:
+            db.execute('INSERT INTO plugin_state_entries VALUES(?,?,?,?,?,?)',
+                       ('personal-assistant-bridge', 'gateway.telegram-reply', PINNED['queue']['id'],
+                        json.dumps(link), stamp, stamp + 86_400_000))
 
     def sync_at(self, at):
         with patch_everywhere(timeutil, 'now', return_value=at.isoformat()):
@@ -394,6 +426,22 @@ class GatewayReviewTests(unittest.TestCase):
         self.assertEqual(self.sync_at(at), 0)
         self.finish_pinned_delivery(at + dt.timedelta(seconds=2), 1, 'failed')
         self.assertEqual(self.sync_at(at + dt.timedelta(seconds=3)), 1)
+
+    def test_first_poll_after_pinned_terminal_failure_can_make_a_to_do(self):
+        at = self.load_pinned_delivery()
+        self.remember_pinned_link(at)
+        self.finish_pinned_delivery(at + dt.timedelta(seconds=2), 1, 'failed')
+        self.journal.entries.append((at, FINAL_SEND))
+        self.sync_at(at + dt.timedelta(seconds=3))  # no poll while the queue row contained the reply reference
+        claim = self.store.begin_analysis([account['id']])
+        matches = [(alert['id'], message) for alert in claim['events']
+                   for message in alert.get('unanswered_telegram_messages', ())]
+        self.assertEqual([message['message_id'] for _, message in matches], [50])
+        event_id, message = matches[0]
+        request = self.proposal(event_id, message['message_id'], message['at'])
+        self.app.action('suggest', request)
+        self.assertEqual(self.cards(), [request['title']])
+        self.assertEqual(self.sync_at(at + dt.timedelta(seconds=4)), 0)
 
     def test_pinned_telegram_failure_after_retries_can_make_a_to_do_from_model_evidence(self):
         at = self.load_pinned_delivery()
