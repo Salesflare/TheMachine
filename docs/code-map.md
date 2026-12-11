@@ -456,6 +456,8 @@ The full list, computed from the code: `python3 tests/test_architecture.py --own
   its area's part. The stylesheet
   is in parts already, in the page's order (`base-tokens.css` with the shared design tokens first); some runs still mix
   areas, as the sheet grew: a new rule goes in its area's part, after any rule it overrides.
+  The reply composer loads its attachment tray and drop cue on demand (`replyattach` and `replytransfer`). The reply
+  tray's remove button spacing lives with the tray in `events-reply-attach.css`; the shared chips live in `todos-talk.css`.
 - **One to-do on its own**: `?compact=1#card=<id>` shows only that to-do, for a small window another app frames (300 px
   and up; `GET api/session` answers `"compact": 1` where it's there). It is the dashboard's own card, chat and dialogs
   with the page around them left out: `dashboard/todos-compact.js` and `.css`, a lazy part no other page fetches. Never

@@ -6,5 +6,7 @@
 .reply-tray{display:flex;flex-wrap:wrap;gap:8px;padding:0 0 8px}
 #send-rich .reply-tray{padding:8px 0 10px}
 .reply-tray[hidden]{display:none}
+.reply-tray .chat-att.img{width:76px;padding-right:24px}
+.reply-tray .chat-att-x{padding-bottom:1px}
 .reply-fwd>p{margin:12px 0 6px}
 @media (hover:none){.reply-clip:hover{background:none}}

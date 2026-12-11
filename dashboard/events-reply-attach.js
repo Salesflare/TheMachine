@@ -13,13 +13,13 @@
 //   the email under the words as Gmail forwards it (under •••), its files as chips. Send waits for those (off if they
 //   can't be read) and takes exactly the ones shown; its words are kept apart from a reply's.
 function replyAttach(d,chat,box,go,most){const s=sendDraft,one=most<2,key=[...crypto.getRandomValues(new Uint8Array(8))].map(b=>b.toString(16).padStart(2,'0')).join(''),
-  text=$('#send-body'),rich=$('#send-rich-body'),tray=make('div',{class:'reply-tray',hidden:''}),ac=new AbortController(),o={signal:ac.signal},err=$('#send-error');
+  text=$('#send-body'),rich=$('#send-rich-body'),editor=chat?text:rich,tray=make('div',{class:'reply-tray',hidden:''}),ac=new AbortController(),o={signal:ac.signal},err=$('#send-error');
  let files=[],got=0;
  const busy=()=>files.some(f=>f.state==='up'),
   ready=()=>{if(chat&&files.length)go.disabled=busy()},
-  draw=()=>{const at=[...tray.children].indexOf(document.activeElement.closest('.chat-att'));
+  draw=()=>{const at=[...tray.children].indexOf(document.activeElement.parentElement);
    setHTML(tray,chatTrayHTML(files,'ra-x'));tray.hidden=!files.length;ready();
-   if(at>=0)(tray.children[Math.min(at,files.length-1)]?.lastElementChild||(chat?text:rich)).focus()},
+   if(at>=0)(tray.children[Math.min(at,files.length-1)]?.lastElementChild||editor).focus()},
   forget=list=>{for(const f of list)if(f.id&&!f.orig)sharePost('chat_file_remove',{draft:key,id:f.id}).catch(()=>{})},
   add=s.addFiles=list=>{err.textContent='';
    for(const f of one?list.slice(0,1):list){const name=chatFileName(f),img=CHAT_IMAGE.test(name),why=chatFileProblem(f,name);if(why){err.textContent=why;continue}
@@ -29,16 +29,16 @@ function replyAttach(d,chat,box,go,most){const s=sendDraft,one=most<2,key=[...cr
       const r=await chatUpload({draft:key},name,url);
       item.id=r.id;if(!files.includes(item))return forget([item]);Object.assign(item,{name:r.name,type:r.type,state:'ok'})}
      catch(e){errCaught(e);files=files.filter(x=>x!==item);err.textContent=`${name}: ${e.message}`}draw()})()}
-   draw();(chat?text:rich).focus()},
-  btn=(label,ico,cam)=>{const b=make('button',{type:'button',class:'reply-clip','aria-label':label,title:cam?label:t('Attach, paste, or drop files')});setHTML(b,ico);
+   draw();editor.focus()},
+  btn=(label,ico,cam)=>{const b=make('button',{type:'button',class:cam?'reply-clip reply-cam':'reply-clip','aria-label':label,title:cam?label:t('Attach, paste, or drop files')});setHTML(b,ico);
    b.onclick=()=>{const i=make('input',{type:'file',hidden:'',accept:cam?'image/*':CHAT_ACCEPT});if(cam)i.setAttribute('capture','environment');i.multiple=!one;
     i.onchange=()=>{add([...i.files]);i.remove()};d.append(i);i.click()};return b},
   put=s.fileButtons=[btn(t('Attach a file'),CLIP)];
- if(matchMedia('(pointer:coarse)').matches)put.push(btn(t('Take a photo'),CAMERA,1));put[1]?.classList.add('reply-cam');
+ if(matchMedia('(pointer:coarse)').matches)put.push(btn(t('Take a photo'),CAMERA,1));
  if(chat){$('#send-body-label').parentNode.append(...put);$('#send-editor').before(tray)}  // in the pill
  else{$('#send-rich .mail-tools').append(...put);$('#send-rich').append(tray)}
- tray.addEventListener('click',e=>{const x=e.target.closest('[data-ra-x]'),f=x&&files.find(v=>v.key===x.dataset.raX);if(!f)return;files=files.filter(v=>v!==f);
-  if(!f.orig)forget([f]);draw();text.dispatchEvent(new Event('input'))},o);
+ tray.addEventListener('click',e=>{const picked=e.target.closest('[data-ra-x]')?.dataset.raX,i=files.findIndex(f=>f.key===picked);if(i<0)return;
+  forget(files.splice(i,1));draw();text.dispatchEvent(new Event('input'))},o);
  text.addEventListener('input',ready,o);
  d.addEventListener('keydown',e=>{if(e.target===text&&e.key==='Enter'&&busy()){e.preventDefault();e.stopPropagation()}},{capture:true,signal:ac.signal});
  // what Send takes (replySend)
@@ -53,7 +53,7 @@ function replyAttach(d,chat,box,go,most){const s=sendDraft,one=most<2,key=[...cr
   for(const f of ['to','cc','bcc'])p[f].length=0;s.people={to:[],cc:[],all:false};$('#send-subject').value=t('Fwd: {}',subj);
   if(head.querySelector('[data-f=cc]'))head.querySelector('[data-more]')?.click();sendHeader('to');setHTML(box,'');
   try{const r=await sharePost('message_reply',{event:s.event,forward:true}),q=r.quote;if(sendDraft!==s||!s.forward)return;
-   setHTML(box,html`<div class="reply-fwd"><p>${[q.wrote,...q.forward].map((x,i)=>html`${i?html`<br>`:''}${x}`)}</p>${mailText(q.text.trim())}</div>`);  // under •••, as it goes (message_reply_send)
+   setHTML(box,html`<div class="reply-fwd"><p>${q.wrote}${q.forward.map(line=>html`<br>${line}`)}</p>${mailText(q.text.trim())}</div>`);  // under •••, as it goes (message_reply_send)
    files=[...r.files.map(f=>({...f,key:'o'+f.id,orig:f.id,type:'file',state:'ok'})),...files];got=1;draw();hold(false);r.clipped&&sendFine(t('Only the first part of the email goes with it.'))}
   catch(e){errCaught(e);err.textContent=e.message}};
  s.unforward=()=>{s.forward=false;s.key=s.key.slice(0,-4);files=files.filter(f=>!f.orig);hold(false);draw()};  // back to a reply (gmBox's reply mode)
