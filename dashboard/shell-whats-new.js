@@ -29,6 +29,11 @@ const WN_ART={
   +[0,1,2].map(i=>wnC('q',52,48+i*37,7)+wnBar(69,45+i*37,112,'s')+wnR('t',320,38+i*37,70,20,10)).join('')
   +wnR('f',186,67,204,99,12)+wnBar(201,83,103,'s')+wnBar(201,103,166)+wnBar(201,116,125)
   +wnR('m',201,135,66,17,8)+wnBar(218,141,32,'t'),
+ // The phone's + menu, with the meeting recorder highlighted.
+ recordplus:()=>wnR('c',113,12,214,156,16)+wnBar(131,32,64,'s')+wnC('m',305,35,12)
+  +'<path class="k" d="M305 30v10m-5-5h10"/>'+wnR('c',155,53,162,100,10)+wnBar(168,67,71)
+  +wnR('f',162,83,148,34,6)+wnBar(195,97,91,'m')+wnBar(168,132,59)
+  +'<g class="l" transform="translate(169 90)"><rect x="6" y="1" width="7" height="12" rx="3.5"/><path d="M3 10a6.5 6.5 0 0 0 13 0m-6.5 6.5V20"/></g>',
  // The desktop app: the dashboard in a window of its own, and the robot beside it with its small box open
  desktop:()=>wnR('c',24,20,254,140,12)
   +[0,1,2].map(i=>wnR(i?'c':'f',40,34+i*38,222,32,8)+wnBar(54,43+i*38,[150,120,170][i],'s')+wnBar(54,53+i*38,100)).join('')
@@ -71,11 +76,6 @@ const WN_ART={
   +[2,1,0].map(i=>wnR(i?'c':'f',226+i*12,58-i*12,140,100,12)).join('')
   +wnBar(244,78,80,'s')+wnBar(244,94,100)
   +`<g class="l" transform="translate(336 126) scale(.8)"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></g>`+wnBar(244,136,72),
- // The day's digest under its moon: what got done (ticked) over what is still open (empty rings), a copy button per part
- digest:()=>`${wnR('c',44,14,250,152,12)}<g class="l" transform="translate(262 22) scale(.9)"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></g>`
-  +wnBar(62,30,64,'s')+wnTick(72,54,7)+wnBar(88,51,130)+wnTick(72,76,7)+wnBar(88,73,96)+`<path class="e" d="M44 94h250"/>`
-  +wnBar(62,108,78,'s')+[130,150].map((y,i)=>wnC('q',72,y,6.5)+wnBar(88,y-3,i?92:140)).join('')
-  +[46,108].map(y=>`${wnR('t',306,y,86,30,15)}<g class="l" transform="translate(317 ${y+7}) scale(.67)"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2"/></g>`+wnBar(341,y+12,38,'s')).join(''),
  // The team brief's lines as to-dos: who waits, a line on what they asked, what's at stake, the teammates in touch
  brief:()=>[0,1,2].map(i=>{const y=14+i*52;
   return `${wnR('c',50,y,340,44,10)}${wnC(i===1?'f':'m',74,y+22,11)}`+wnBar(96,y+12,[150,120,138][i],'s')+wnBar(96,y+26,[110,140,96][i])

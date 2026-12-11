@@ -300,6 +300,17 @@ public class MachineShellPlugin extends Plugin {
             case "pushOn":
                 pushOn(reply, id);
                 break;
+            case "recordMeeting":
+                // MachinePhone already checks the origin and frame. Open only from the owner's dashboard,
+                // not another page on the same Machine. Recording still requires Start recording in RecordActivity.
+                String page = bridge.getWebView().getUrl();
+                if (page == null || !page.split("[?#]", 2)[0].equals(machine())) {
+                    answer(reply, id, "off", null);
+                    break;
+                }
+                getActivity().startActivity(new Intent(getActivity(), RecordActivity.class));
+                answer(reply, id, "ok", null);
+                break;
             case "notes": // notification access (NotificationReader): with show, the app's own screen, then Android's settings
                 notes(reply, id, m.optBoolean("show", false));
                 break;

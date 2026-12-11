@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {dashboardPage} from './dashboard-page.mjs';
+import {catalogText,readCatalog} from './i18n-catalog.mjs';
 import {callAfter} from './page-calls.mjs';
 const {chromium}=await import('./browser.mjs');
 
@@ -18,6 +19,9 @@ const PLAIN={id:'plain',title:'Faster first load',text:'The dashboard opens soon
 const IMPORT={id:'ms-todo-import',title:'Move your Microsoft To Do tasks',text:'Connect Microsoft To Do to bring in your open tasks.',action:{label:'Open Connections',run:'go-connections'},art:'taskimport'};
 const TASKS={id:'task-app-actions',title:'Review drafts in your task app',text:'See your to-do’s status in Todoist, Microsoft To Do and Google Tasks. Open it to read a result, review a draft or snooze without leaving your list.',art:'taskactions'};
 const INBOX={id:'inbox-wide-layout',title:'More room in the Inbox',text:'Email threads are centered in the Inbox. On wider screens, Conversation info stays visible beside the open conversation.',art:'inboxwide'};
+const en=await readCatalog('en');
+const RECORDER={id:'android-record-from-plus',title:catalogText(en,'Record a meeting from the Android app'),
+ text:catalogText(en,'Tap + and choose Record meeting. Recording starts when you tap Start recording.'),art:'recordplus'};
 const ID='00000000000000a1';let news=null,greeting=null,seen=0;
 const cards=[{id:ID,title:'Reply to Sam about pricing',body:'Sam asked for pricing.',status:'pending',scope:'work',created_at:now,event_ids:[1]}];
 const state=()=>({suggestions:cards,whats_new:news,greeting,first_tips:[],promises:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],review_live:{runs:[]},connectors:[],fleet:{on:false,fleets:[]},
@@ -69,6 +73,11 @@ try{
   assert.equal(await inboxPage.locator('#whats-new .wn-art.on svg rect[height="160"]').count(),3,'the three-column illustration is drawn');
   if(process.env.WHATS_NEW_SHOTS)await inboxPage.screenshot({path:`${process.env.WHATS_NEW_SHOTS}/whats-new-inbox-${width}-${colorScheme}.png`});
   await inboxContext.close();
+  news={entries:[RECORDER]};const {context:recordContext,page:recordPage}=await open(width,'',colorScheme);
+  await dialog(recordPage).waitFor();assert.equal(await shown(recordPage),RECORDER.title);
+  assert.equal(await recordPage.locator('#whats-new .wn-art.on svg rect[width="7"]').count(),1,'the microphone is drawn');
+  if(process.env.WHATS_NEW_SHOTS)await recordPage.screenshot({path:`${process.env.WHATS_NEW_SHOTS}/whats-new-record-${width}-${colorScheme}.png`});
+  await recordContext.close();
  }
  for(const width of [1440,390]){
   // One entry: its picture edge to edge on top, title, text with its button, × and Done, small and inside the screen
