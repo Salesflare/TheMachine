@@ -17,14 +17,16 @@ function replyAttach(d,chat,box,go,most){const s=sendDraft,one=most<2,key=[...cr
  let files=[],got=0;
  const busy=()=>files.some(f=>f.state==='up'),
   ready=()=>{if(chat&&files.length)go.disabled=busy()},
-  draw=()=>{setHTML(tray,chatTrayHTML(files,'ra-x'));tray.hidden=!files.length;ready()},
+  draw=()=>{const at=[...tray.children].indexOf(document.activeElement.closest('.chat-att'));
+   setHTML(tray,chatTrayHTML(files,'ra-x'));tray.hidden=!files.length;ready();
+   if(at>=0)(tray.children[Math.min(at,files.length-1)]?.lastElementChild||(chat?text:rich)).focus()},
   forget=list=>{for(const f of list)if(f.id&&!f.orig)sharePost('chat_file_remove',{draft:key,id:f.id}).catch(()=>{})},
   add=s.addFiles=list=>{err.textContent='';
    for(const f of one?list.slice(0,1):list){const name=chatFileName(f),img=CHAT_IMAGE.test(name),why=chatFileProblem(f,name);if(why){err.textContent=why;continue}
     if(one){forget(files);files=[]}else if(files.filter(x=>!x.orig).length>=most){err.textContent=t('A message can carry up to {} files.',most);break}
     const item={key:crypto.randomUUID(),name,size:f.size,type:img?f.type||'image/png':'file',url:'',state:'up'};files.push(item);
     (async()=>{try{const url=await chatDataUrl(f);if(img)item.url=url;draw();
-      const r=await request('api/action',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf,'X-Upload':'chat-file'},body:JSON.stringify({action:'chat_upload',args:{draft:key,name,data:url.split(',')[1]||''}})});
+      const r=await chatUpload({draft:key},name,url);
       item.id=r.id;if(!files.includes(item))return forget([item]);Object.assign(item,{name:r.name,type:r.type,state:'ok'})}
      catch(e){errCaught(e);files=files.filter(x=>x!==item);err.textContent=`${name}: ${e.message}`}draw()})()}
    draw();(chat?text:rich).focus()},
@@ -32,7 +34,7 @@ function replyAttach(d,chat,box,go,most){const s=sendDraft,one=most<2,key=[...cr
    b.onclick=()=>{const i=make('input',{type:'file',hidden:'',accept:cam?'image/*':CHAT_ACCEPT});if(cam)i.setAttribute('capture','environment');i.multiple=!one;
     i.onchange=()=>{add([...i.files]);i.remove()};d.append(i);i.click()};return b},
   put=s.fileButtons=[btn(t('Attach a file'),CLIP)];
- if(matchMedia('(pointer:coarse)').matches)put.push(btn(t('Take a photo'),RA_CAM,1));put[1]?.classList.add('reply-cam');
+ if(matchMedia('(pointer:coarse)').matches)put.push(btn(t('Take a photo'),CAMERA,1));put[1]?.classList.add('reply-cam');
  if(chat){$('#send-body-label').parentNode.append(...put);$('#send-editor').before(tray)}  // in the pill
  else{$('#send-rich .mail-tools').append(...put);$('#send-rich').append(tray)}
  tray.addEventListener('click',e=>{const x=e.target.closest('[data-ra-x]'),f=x&&files.find(v=>v.key===x.dataset.raX);if(!f)return;files=files.filter(v=>v!==f);
@@ -56,4 +58,9 @@ function replyAttach(d,chat,box,go,most){const s=sendDraft,one=most<2,key=[...cr
   catch(e){errCaught(e);err.textContent=e.message}};
  s.unforward=()=>{s.forward=false;s.key=s.key.slice(0,-4);files=files.filter(f=>!f.orig);hold(false);draw()};  // back to a reply (gmBox's reply mode)
  d.addEventListener('close',()=>{ac.abort();forget(files);files=[];hold(false);for(const x of [...put,tray,...d.querySelectorAll('input[type=file][hidden]')])x.remove()},{once:true})}
-const RA_CAM=html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 8.5a2 2 0 0 1 2-2h2.2l1.5-2.2h5.6l1.5 2.2h2.2a2 2 0 0 1 2 2v9.2a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/><circle cx="12" cy="12.8" r="3.6"/></svg>`;  // New to-do's camera (new-todo-dialog.js)
+
+// Clipboard screenshots are commonly unnamed or called image.png. Keep a real filename when the clipboard has one.
+function replyPastedFile(f){if(!f.type.startsWith('image/')||f.name&&!/^image(?:\.[^.]+)?$/i.test(f.name))return f;
+ const d=new Date(),p=n=>String(n).padStart(2,'0'),stamp=`${localDay(d)} ${p(d.getHours())}.${p(d.getMinutes())}`,
+  ext=f.type.slice(6).split('+')[0].replace(/^jpeg$/,'jpg');
+ return new File([f],t('Pasted image {}',stamp)+'.'+ext,{type:f.type})}

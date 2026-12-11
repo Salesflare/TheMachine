@@ -191,6 +191,7 @@ The sidebar pages (renamed 2026-11-01): Suggestions is now *To-dos* (the plural 
 | Do it | Doe het | Faire | Ausführen | Hazlo | Fallo | Fazer | 执行 | 実行 | 실행 | Выполнить |
 | Ask for changes (one name for redoing a to-do, with or without a draft; never "Change how" or "Change") | Wijzigingen vragen | Demander des modifications | Änderungen anfragen | Pedir cambios | Chiedi modifiche | Pedir mudanças | 要求修改 | 修正を依頼 | 수정 요청 | Попросить изменить |
 | Not happening (a promise the owner lets go of; was Drop, which read like Mark done) | Gaat niet door | N’aura pas lieu | Findet nicht statt | No va a pasar | Non succederà | Não vai acontecer | 不会发生 | 実現しない | 진행 안 함 | Не состоится |
+| Drop to attach (release the files you are dragging to attach them to the reply) | Laat los om toe te voegen | Déposez pour joindre | Zum Anhängen ablegen | Suelta para adjuntar | Rilascia per allegare | Solte para anexar | 松开以添加附件 | ドロップして添付 | 놓아서 첨부 | Отпустите, чтобы прикрепить |
 | Nudge (a short follow-up on someone else's promise) | Herinneren | Relancer | Erinnern | Recordar | Sollecita | Lembrar | 提醒 | リマインド | 알림 보내기 | Напомнить |
 | Dismiss (a tip or suggestion The Machine raised, never a to-do: that is Not needed) | Afwijzen | Écarter | Verwerfen | Descartar | Scarta | Descartar | 忽略 | 却下 | 무시 | Отклонить |
 | task, Tasks (when it means a to-do: "All tasks", "View task") | to-do, To-do's | tâche, Tâches | Aufgabe, Aufgaben | tarea, Tareas | attività, Attività | tarefa, Tarefas | 待办, 待办 | ToDo, ToDo | 할 일, 할 일 | задача, Задачи |

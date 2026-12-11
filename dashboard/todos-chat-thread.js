@@ -358,14 +358,17 @@ const CHAT_IMAGE=/\.(png|jpe?g|gif|webp)$/i,CHAT_EXT=/\.(png|jpe?g|gif|webp|pdf|
 const CHAT_ACCEPT='image/png,image/jpeg,image/gif,image/webp,.pdf,.txt,.md,.csv,.tsv,.json,.log,.rtf,.eml,.ics,.docx,.xlsx,.pptx,.odt,.ods';
 const CHAT_LIMIT={image:5*1048576,file:10*1048576,count:5};
 const CLIP=html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 11.5l-8.1 8.1a5 5 0 0 1-7.1-7.1l8.4-8.4a3.3 3.3 0 0 1 4.7 4.7l-8.4 8.4a1.7 1.7 0 0 1-2.4-2.4l7.8-7.8"/></svg>`;
+const CAMERA=html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 8.5a2 2 0 0 1 2-2h2.2l1.5-2.2h5.6l1.5 2.2h2.2a2 2 0 0 1 2 2v9.2a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/><circle cx="12" cy="12.8" r="3.6"/></svg>`;
 const STOP=html`<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2.5" fill="currentColor"/></svg>`;
 const FILE_ICO=html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2.8h8l4.2 4.2V21.2H6z M14 2.8V7h4.2"/></svg>`;
 let chatPending=[];
 const chatSize=n=>n>=1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB';
-const chatTrayHTML=(list=chatPending,attr='att-remove')=>html`${list.map(f=>{const img=f.type.startsWith('image/')&&f.url,label=fileLabel(f);return html`<div class="chat-att${img?html` img`:''}${f.state==='up'?html` up`:''}" title="${label}">${img?html`<img src="${/^data:image\/(png|jpe?g|gif|webp);/.test(f.url)?f.url:safeHref(f.url)}" alt="${label}">`:html`<span class="chat-att-ico">${FILE_ICO}</span>`}<span class="chat-att-name">${label}<small>${f.state==='up'?'Uploading…':chatSize(f.size)}</small></span><button type="button" class="chat-att-x" data-${attr}="${f.key}" aria-label="Remove ${label}" title="Remove">×</button></div>`})}`;
+const chatTrayHTML=(list=chatPending,attr='att-remove')=>html`${list.map(f=>{const img=f.type.startsWith('image/')&&f.url,label=fileLabel(f);return html`<div class="chat-att${img?html` img`:''}${f.state==='up'?html` up`:''}" title="${label}">${img?html`<img src="${/^data:image\/(png|jpe?g|gif|webp);/.test(f.url)?f.url:safeHref(f.url)}" alt="${label}">`:html`<span class="chat-att-ico">${FILE_ICO}</span>`}<span class="chat-att-name">${label}<small>${f.state==='up'?'Uploading…':chatSize(f.size)}</small></span><button type="button" class="chat-att-x" data-${attr}="${f.key}" aria-label="${t('Remove {}',label)}" title="Remove">×</button></div>`})}`;
 function chatTray(){const t=$('#chat-tray');if(t){setHTML(t,chatTrayHTML());t.hidden=!chatPending.length}chatSendState()}
 function chatFileError(msg){const e=$('#chat-file-error');if(!e){if(msg)toast(msg,true);return}e.textContent=msg||'';e.hidden=!msg}
 const chatDataUrl=f=>new Promise((ok,fail)=>{const r=new FileReader();r.onload=()=>ok(String(r.result));r.onerror=()=>fail(Error('That file couldn’t be read'));r.readAsDataURL(f)});
+const chatUpload=(target,name,url)=>request('api/action',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf,'X-Upload':'chat-file'},
+ body:JSON.stringify({action:'chat_upload',args:{...target,name,data:url.split(',')[1]||''}})});
 // A file's name (a pasted screenshot gets one) and why it can't go, before anything uploads (also New to-do's, ncAddFiles)
 const chatFileName=f=>(f.name&&f.name!=='image.png'?f.name:'Pasted image.'+((f.type||'image/png').split('/')[1]||'png').replace('jpeg','jpg')).slice(0,120);
 function chatFileProblem(f,name){const img=CHAT_IMAGE.test(name),limit=img?CHAT_LIMIT.image:CHAT_LIMIT.file;
@@ -377,7 +380,7 @@ function chatAddFiles(list){const s=chatOpen();if(!s)return;chatFileError('');co
   if(chatPending.length>=CHAT_LIMIT.count){problems.push(t('A message can carry up to {} files.',CHAT_LIMIT.count));break}
   const why=chatFileProblem(f,name);if(why){problems.push(why);continue}
   const item={key:crypto.randomUUID(),name,size:f.size,type:img?(f.type||'image/png'):(f.type||'file'),url:'',state:'up',sid:s.id};chatPending.push(item);
-  (async()=>{try{const url=await chatDataUrl(f),data=url.split(',')[1]||'';if(img){item.url=url;chatTray()}const r=await request('api/action',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf,'X-Upload':'chat-file'},body:JSON.stringify({action:'chat_upload',args:{suggestion_id:s.id,name,data}})});
+  (async()=>{try{const url=await chatDataUrl(f);if(img){item.url=url;chatTray()}const r=await chatUpload({suggestion_id:s.id},name,url);
     if(!chatPending.includes(item)){request('api/action',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify({action:'chat_file_remove',args:{suggestion_id:s.id,id:r.id}})}).catch(()=>{});return}
     Object.assign(item,{id:r.id,name:r.name,type:r.type,state:'ok'})}
    catch(err){errCaught(err);chatPending=chatPending.filter(x=>x!==item);chatFileError(`${name}: ${err.message}`)}chatTray()})()}
