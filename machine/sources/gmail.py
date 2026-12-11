@@ -261,26 +261,24 @@ ROUND_SECONDS = ms_graph.ROUND_SECONDS  # an Outlook mail round's time for Graph
 FAILED_IN_A_ROW = 3  # messages whose reads failed one after another: Graph is down, the rest waits for the next round
 WAITING_MAX = 100  # this many messages waiting: they are read before any new change is listed
 READ_AT_MAX = 500
+RECENT_MAX = 20  # new Outlook mail gets its own page, ahead of the changes
 LATER = object()  # what Round.take gives for a message that waits for the next round
 
 
 class Round:
     """One Outlook mail round against a Graph that fails part of its reads: for hours a mailbox can get a 5xx or no answer
     on about half of its requests, each served on another try. ms_graph retries every read a few times (budget); a message
-    whose read still fails waits in the checkpoint ('waiting': since when, how often tried, its change's time) and is read
+    whose read still fails waits in the checkpoint ('waiting': since when, how often tried) and is read
     again next round, while the cursor moves on and what was read is kept. After FAILED_IN_A_ROW failed messages, or once
     the round's time is up, the rest waits too. A waiting message is never dropped: it waits until it reads or is gone
     (404), and its 'since' shows one that keeps failing. A round that got nothing from Graph fails as before (transient,
     so only reported when that keeps happening); one that listed or read anything is a success, partial or not.
-    'read_at' keeps the messages read at the cursor's own time, which the next listing (changed at or after it) gives
-    again: they aren't read twice. Gmail fails the round on any failed read, as before."""
+    Gmail fails the round on any failed read, as before."""
 
     def __init__(self, state, microsoft):
         self.microsoft = microsoft
         waiting = state.get('waiting') if microsoft else None
         self.waiting = {k: v for k, v in waiting.items() if isinstance(v, dict)} if isinstance(waiting, dict) else {}
-        read_at = state.get('read_at') if microsoft else None
-        self.read_at = read_at if isinstance(read_at, dict) and isinstance(read_at.get('ids'), list) else {}
         self.answered, self.failed, self.error, self.done = 0, 0, None, set()
 
     def full(self):
@@ -290,15 +288,12 @@ class Round:
         left = ms_graph.left()
         return self.failed >= FAILED_IN_A_ROW or (left is not None and left <= 0)
 
-    def seen(self, source_id, modified):
-        return bool(modified) and modified == self.read_at.get('stamp') and source_id in self.read_at['ids']
-
-    def take(self, source_id, read, modified=None):
+    def take(self, source_id, read):
         """read() for this message, or LATER when it waits for the next round (Outlook only)."""
         if not self.microsoft:
             return read()
         if self.stopped():
-            self.wait(source_id, modified, tried=False)
+            self.wait(source_id, tried=False)
             return LATER
         try:
             result = read()
@@ -306,18 +301,12 @@ class Round:
             if not transient(error):
                 raise
             self.failed, self.error = self.failed + 1, error
-            self.wait(source_id, modified, tried=True)
+            self.wait(source_id, tried=True)
             return LATER
         self.failed = 0
         self.answered += 1
         self.done.add(source_id)
-        modified = modified or (self.waiting.pop(source_id, None) or {}).get('modified')
         self.waiting.pop(source_id, None)
-        stamp = self.read_at.get('stamp')
-        if modified and (not stamp or modified > stamp):
-            self.read_at = {'stamp': modified, 'ids': [source_id]}
-        elif modified and modified == stamp and source_id not in self.read_at['ids'] and len(self.read_at['ids']) < READ_AT_MAX:
-            self.read_at['ids'].append(source_id)
         return result
 
     def gone(self, source_id):
@@ -326,10 +315,30 @@ class Round:
         self.done.add(source_id)
         self.waiting.pop(source_id, None)
 
-    def wait(self, source_id, modified, tried):
+    def wait(self, source_id, tried):
         entry = self.waiting.get(source_id) or {'since': now(), 'tries': 0}
-        self.waiting[source_id] = {**entry, 'tries': int(entry.get('tries') or 0) + int(tried), **({'modified': modified} if modified else {})}
+        self.waiting[source_id] = {**entry, 'tries': int(entry.get('tries') or 0) + int(tried)}
         self.done.add(source_id)
+
+
+def outlook_copy(source, ref, row):
+    """A kept, complete, non-draft message can take its new labels from the listing. None asks for a full read."""
+    if not row or source.account.get('excluded_terms'):
+        return None  # literal exclusions need the original MIME alternatives and headers
+    meta, listed = json.loads(row['metadata']), ref['outlook']
+    old_labels = meta.get('labels')
+    if (not isinstance(meta.get('attachments'), list) or not isinstance(old_labels, list)
+            or 'DRAFT' in old_labels or listed.get('isDraft') is not False
+            or listed.get('conversationId') != meta.get('thread_id') or not isinstance(listed.get('isRead'), bool)
+            or not listed.get('parentFolderId')
+            or (not row['body'] and not meta.get('unreadable'))):
+        return None  # drafts can change content or turn into sent mail; incomplete copies need their contents
+    if email_subject_excluded(source.config, row['title']):
+        return None
+    fresh = source.get('messages/' + ref['id'], {'format': 'minimal', 'outlookListing': listed})
+    return {'account_id': source.account['id'], 'source_id': ref['id'], 'kind': row['kind'],
+            'occurred_at': row['occurred_at'], 'title': row['title'], 'body': row['body'],
+            'metadata': {**meta, 'labels': sorted(fresh['labelIds']), 'source_url': fresh['webLink']}, 'deleted': False}
 
 
 GONE_EVERY = 3600  # seconds between checks for mail deleted for good, in Outlook and IMAP (their changes don't say)
@@ -396,7 +405,8 @@ def _sync_mail(store, config, account, microsoft):
         state = {'mode': 'bootstrap', 'base_history': str(profile['historyId']),
                  'after': int(time.time()) - config.get('bootstrap_days', 7) * 86400}
         store.commit_page(account['id'], state, [], record_sync=False)
-    turn, events, listed = Round(state, microsoft), [], False
+    turn, events, listed, more = Round(state, microsoft), [], False, False
+    recent_modified = {}
 
     def read(source_id):
         return lambda: skipped.take(message_event, account, source.get('messages/' + source_id, {'format': 'full'}), config)
@@ -412,6 +422,63 @@ def _sync_mail(store, config, account, microsoft):
                 raise
             turn.error = error
             return None
+
+    def take(source_id, load):
+        try:
+            event = turn.take(source_id, load)
+        except SourceError as error:
+            if error.status != 404:
+                raise
+            turn.gone(source_id)
+            event = store.tombstone(account['id'], source_id)
+        if event is None:
+            excluded.add(source_id)
+        elif event is not SKIPPED and event is not LATER:
+            events.append(event)
+
+    def outlook_page(resource, params, read_at):
+        nonlocal listed, more
+        page = listing(resource, params)
+        if page is None:
+            return None, read_at
+        listed, more = True, more or page['more']
+        # An inclusive time cursor repeats its boundary. Only IDs at that time count. An ID in the retry
+        # queue is also accounted for: the queue and both checkpoints commit with the rows they took.
+        seen = set(read_at.get('ids') or [])
+        refs = []
+        for ref in page['messages']:
+            source_id, modified = ref['id'], ref['outlook'].get('lastModifiedDateTime')
+            if ref['stamp'] == read_at.get('stamp') and source_id in seen:
+                continue
+            if source_id in turn.done and (source_id in turn.waiting or recent_modified.get(source_id) == modified):
+                continue  # the received pass took this change, or the retry will read it
+            refs.append(ref)
+            if resource == 'messages':
+                recent_modified[source_id] = modified
+        if refs:
+            with store.connect() as db:
+                marks = ','.join('?' for _ in refs)
+                kept = {r['source_id']: r for r in db.execute(
+                    'SELECT source_id,kind,occurred_at,title,body,metadata FROM events WHERE account_id=? '
+                    f"AND kind='gmail.message' AND deleted=0 AND source_id IN ({marks})",
+                    (account['id'], *(r['id'] for r in refs)))}
+            for ref in refs:
+                source_id = ref['id']
+                take(source_id, lambda: outlook_copy(source, ref, kept.get(source_id)) or read(source_id)())
+        cursor = page['cursor']
+        ids = (read_at.get('ids') or []) if cursor == read_at.get('stamp') else []
+        boundary = dict.fromkeys([*ids, *(r['id'] for r in page['messages'] if r['stamp'] == cursor)])
+        return page, {'stamp': cursor, 'ids': list(boundary)[:READ_AT_MAX]}
+
+    def resync():
+        # An expired Gmail cursor or a cursor from another mail provider: replay the retained window,
+        # never infer deletions from a partial mailbox scan.
+        after = max(int(state['after']), int(time.time()) - config.get('bootstrap_days', 7) * 86400)
+        store.commit_page(account['id'], {'mode': 'resync', 'base_history': str(profile['historyId']),
+                                          'after': after, 'resync_reason': 'expired_history',
+                                          **({'waiting': turn.waiting} if turn.waiting else {})}, events,
+                          record_sync=False, excluded_source_ids=excluded)
+        return {'mode': 'resync', 'events': len(events)}
 
     if state['mode'] in ['bootstrap', 'resync']:
         params = {'q': 'after:' + str(state['after']), 'maxResults': 40}
@@ -441,6 +508,25 @@ def _sync_mail(store, config, account, microsoft):
                 'resync_reason': state.get('resync_reason')}
             if state['mode'] == 'bootstrap' and not page.get('nextPageToken'):
                 next_state['backfilled_at'] = now()  # the mailbox's first import is in: its first review starts now (App.mail_backfill)
+    elif microsoft:
+        next_state = dict(state)
+        next_state.pop('page_token', None)  # an old Outlook change listing's moving offset is not a cursor
+        recent = state.get('outlook_recent') or {'stamp': profile['historyId']}
+        page, boundary = outlook_page('messages', {'q': 'after:' + recent['stamp'], 'maxResults': RECENT_MAX,
+                                                   'outlookRecent': True, 'outlookTie': recent.get('tie')}, recent)
+        if page is not None:
+            next_state['outlook_recent'] = {**boundary, 'tie': page['tie']}
+            if not turn.stopped():
+                try:
+                    page, boundary = outlook_page('history', {'startHistoryId': state['history_id'], 'maxResults': 100,
+                                                               'outlookTie': state.get('outlook_history_tie')},
+                                                  state.get('read_at') or {})
+                except SourceError as error:
+                    if error.status == 404:
+                        return resync()
+                    raise
+                if page is not None:
+                    next_state.update(history_id=page['cursor'], outlook_history_tie=page['tie'], read_at=boundary)
     else:
         params = {'startHistoryId': state['history_id'], 'maxResults': 100}
         if state.get('page_token'):
@@ -449,68 +535,39 @@ def _sync_mail(store, config, account, microsoft):
             page = listing('history', params)
         except SourceError as error:
             if error.status == 404:
-                # Gmail can expire history cursors. Replay the retained time window (rolling,
-                # not since first install); do not infer deletions from a partial mailbox scan.
-                after = max(int(state['after']), int(time.time()) - config.get('bootstrap_days', 7) * 86400)
-                store.commit_page(account['id'], {'mode': 'resync', 'base_history': str(profile['historyId']),
-                                                  'after': after, 'resync_reason': 'expired_history',
-                                                  **({'waiting': turn.waiting} if turn.waiting else {})}, [], record_sync=False)
-                return {'mode': 'resync', 'events': 0}
+                return resync()
             raise
         next_state = dict(state)
         if page is not None:
             listed = True
-            changes, stamps = {}, {}
+            changes = {}
             for record in page.get('history', []):
                 for kind in ['messagesAdded', 'labelsAdded', 'labelsRemoved', 'messagesDeleted']:
                     for item in record.get(kind, []):
                         changes[item['message']['id']] = kind
-                        stamps[item['message']['id']] = item['message'].get('modified')  # Outlook's change time
             for source_id, kind in changes.items():
-                if kind != 'messagesDeleted' and (source_id in turn.done or turn.seen(source_id, stamps[source_id])):
-                    continue
-                try:
-                    event = store.tombstone(account['id'], source_id) if kind == 'messagesDeleted' else \
-                        turn.take(source_id, read(source_id), stamps[source_id])
-                except SourceError as error:
-                    if error.status != 404:
-                        raise
-                    turn.gone(source_id)
+                if kind == 'messagesDeleted':
                     event = store.tombstone(account['id'], source_id)
-                if event is SKIPPED or event is LATER: continue
-                if event:
-                    events.append(event)
-                elif kind != 'messagesDeleted':
-                    excluded.add(source_id)
+                    if event:
+                        events.append(event)
+                else:
+                    take(source_id, read(source_id))
             next_state = {**state, 'page_token': page['nextPageToken']} if page.get('nextPageToken') else {
                 **state, 'history_id': str(page.get('historyId', profile['historyId']))}
             if not page.get('nextPageToken'):
                 next_state.pop('page_token', None)
-    for source_id in sorted(turn.waiting, key=lambda k: int(turn.waiting[k].get('tries') or 0)):  # the least tried first
-        if source_id in turn.done:
-            continue
-        try:
-            event = turn.take(source_id, read(source_id))
-        except SourceError as error:
-            if error.status != 404:
-                raise
-            turn.gone(source_id)
-            event = store.tombstone(account['id'], source_id)
-        if event is SKIPPED or event is LATER: continue
-        if event:
-            events.append(event)
-        else:
-            excluded.add(source_id)
+    waiting = sorted((k for k in turn.waiting if k not in turn.done), key=lambda k: int(turn.waiting[k].get('tries') or 0))
+    for source_id in waiting[:WAITING_MAX]:  # the least tried first
+        take(source_id, read(source_id))
     skipped.check().note(next_state)
     next_state.pop('identity', None)
     if checked:
         next_state['identity'] = checked
     if microsoft:
-        for key, value in (('waiting', turn.waiting), ('read_at', turn.read_at)):
-            if value:
-                next_state[key] = value
-            else:
-                next_state.pop(key, None)
+        if turn.waiting:
+            next_state['waiting'] = turn.waiting
+        else:
+            next_state.pop('waiting', None)
         if turn.error and not (listed or turn.answered):  # nothing from Graph this round: a failure, keeping what waits
             store.commit_page(account['id'], next_state, events, record_sync=False, excluded_source_ids=excluded)
             raise turn.error
@@ -523,6 +580,6 @@ def _sync_mail(store, config, account, microsoft):
     if turn.waiting:
         result['waiting'] = len(turn.waiting)
         result['waiting_since'] = min(str(v.get('since') or '') for v in turn.waiting.values())
-    if turn.error and turn.answered:
-        result['more'] = True  # it stopped early or left some for later, and Graph answers again: the next round soon
+    if more or (turn.error and turn.answered):
+        result['more'] = True  # there is another page, or Graph answered despite leaving some messages for later
     return result
