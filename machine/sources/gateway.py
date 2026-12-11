@@ -99,9 +99,12 @@ def hosted(config):
     return str(config.get('manage_url') or '').startswith('https://')
 
 
-def sync_gateway(store, config, account, source=None, scan_logs=None):
-    if source is None:  # the real journal: the computer's own logs too (a test passes its own source and scan)
-        source, scan_logs = GatewayJournal(account), scan_logs or system_logs.scan
+def sync_gateway(store, config, account, source=None, scan_logs=None, read_failed=None):
+    if source is None:
+        source = GatewayJournal(account)
+        if scan_logs is None:  # the real journal: the computer's own logs too
+            scan_logs = lambda: system_logs.scan(watching=store.system_log_recovery_units())
+            read_failed = system_logs.failed_units
     state = store.checkpoint(account['id']) or {}
     last = state.get('last_at')
     since = f'@{int(dt.datetime.fromisoformat(last).timestamp())}' if last else f"-{int(account.get('bootstrap_hours', 24))}h"
@@ -139,15 +142,19 @@ def sync_gateway(store, config, account, source=None, scan_logs=None):
     # source as with the service's own errors; off with "computer_logs": false. Not on a hosted Machine: its server and
     # every service on it are The Machine team's to keep running, and its own agent reports their trouble to the team
     # (2026-11-10: a Gateway out of memory brought its owner two to-dos about a service they cannot reach).
-    found, failed, running = [], None, None
+    found, failed, running, succeeded = [], None, None, None
     last_scan = state.get('computer_logs_at')
-    if scan_logs and carries_faults and config.get('computer_logs', True) is not False and not hosted(config) and (
-            not last_scan or dt.datetime.fromisoformat(now()) - dt.datetime.fromisoformat(last_scan) >= system_logs.EVERY):
-        state['computer_logs_at'] = now()
+    if scan_logs and carries_faults and config.get('computer_logs', True) is not False and not hosted(config):
         try:
-            scanned = scan_logs()
-            found, failed = system_logs.named(scanned['findings'], config), scanned.get('failed') if scanned.get('supported') else None
-            running = scanned.get('running') if scanned.get('supported') else None
+            if not last_scan or dt.datetime.fromisoformat(now()) - dt.datetime.fromisoformat(last_scan) >= system_logs.EVERY:
+                state['computer_logs_at'] = now()
+                scanned = scan_logs()
+                failed = scanned.get('failed')
+                running, succeeded = scanned.get('running'), scanned.get('succeeded')
+                found = system_logs.named(scanned['findings'], config)
+            elif read_failed and system_logs.supported()[0]:
+                # Reconcile down to-dos on intervening syncs too, without reading the journal again.
+                failed = read_failed(unknown=None)
         except Exception as error:  # a bug here never stops the Gateway's own log; it becomes a fault to fix
             LOG.error('computer logs error=%s', type(error).__name__, exc_info=True)
     # Only the last two windows can still grow; older ones are final.
@@ -159,12 +166,12 @@ def sync_gateway(store, config, account, source=None, scan_logs=None):
     store.commit_page(account['id'], state, events)
     store.faults_reported(faults)
     if carries_faults:
+        if found:
+            store.system_log_cards(account['id'], found)
+        store.settle_system_log_cards(failed, running, succeeded)
         store.settle_faults(code_version(next_actions.app_dir(config)))
         # the Machine's own changes an update set aside come back as to-dos (parked_fixes.py)
         store.parked_fix_cards(account['id'], parked_fixes.pending(next_actions.app_dir(config)))
-        if found:
-            store.system_log_cards(account['id'], found)
-        store.settle_system_log_cards(failed, running)  # a unit that runs again (or was reset) closes its to-do
         # a changed bridge the nightly update could not put into OpenClaw (machine/bridge_wait.py): one to-do after
         # a few quiet nights, closed once it is in. Self-hosted only: a hosted Machine's agent installs its releases.
         if config.get('database') and not hosted(config):
