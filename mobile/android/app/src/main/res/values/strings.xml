@@ -54,4 +54,5 @@
     <string name="record_offer_switch">Offer to record in-person meetings</string>
     <string name="record_waiting">Waiting for a connection. It sends by itself.</string>
     <string name="record_sign_in">Sign in to your Machine in the app first.</string>
+    <string name="record_discard_failed">Couldn\'t discard this recording. Try again.</string>
 </resources>

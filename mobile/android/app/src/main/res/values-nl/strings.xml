@@ -50,4 +50,5 @@
     <string name="record_offer_switch">Aanbieden om fysieke vergaderingen op te nemen</string>
     <string name="record_waiting">Wacht op verbinding. Gaat vanzelf.</string>
     <string name="record_sign_in">Log eerst in op je Machine in de app.</string>
+    <string name="record_discard_failed">De opname kon niet worden weggegooid. Probeer het opnieuw.</string>
 </resources>

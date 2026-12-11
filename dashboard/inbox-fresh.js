@@ -4,6 +4,9 @@
 // where they are; at the top, the new ones show. No "Checked …" line or Check now of its own: messages arrive within
 // seconds, and the To-dos page head keeps Check now.
 let ibFreshAt=0,ibFreshBusy=false,ibWasBusy=false;
+// The still open reply window puts the owner's words in the row until the next refresh.
+function ibSent(id,body){const c=document.querySelector(`#conversations [data-ib-event="${id}"]`)?.children;
+ if(c?.[3]){c[2].textContent=t('You: {}',chatEmoji(body));c[3].textContent=fmtHM(new Date())}}
 // The scroller the list moves in: the list itself side by side (inbox-split.js), the page otherwise
 const ibScroller=el=>{for(let e=el;e&&e!==document.body;e=e.parentElement){const o=getComputedStyle(e).overflowY;if(/auto|scroll/.test(o)&&e.scrollHeight>e.clientHeight)return e}return document.scrollingElement};
 async function ibFresh(){const v=$('#conversations');if(ibFreshBusy||!v||v.hidden||document.hidden)return;

@@ -76,6 +76,20 @@ def machine_fix_finding(db, suggestion_id):
     return finding if finding.get('fix') else None
 
 
+_OPEN_SYSTEM_LOGS = (
+    " FROM suggestions s JOIN events e ON e.id=json_extract(s.event_ids,'$[0]') "
+    f"WHERE s.origin='machine' AND e.kind='machine.system_log' AND s.status IN {todo_states.sql(todo_states.NOT_STARTED)}"
+)
+
+
+def _unit_log_metadata(row):
+    try:
+        meta = json.loads(row['metadata'] or '{}')
+    except ValueError:
+        return {}
+    return meta if isinstance(meta, dict) and meta.get('unit') else {}
+
+
 def parked_redo(db, suggestion_id):
     """The set-aside fix ({commit, subject}) a to-do of an update's is about, which Redo it makes again, else None."""
     row = db.execute("SELECT e.metadata FROM suggestions s JOIN events e ON e.id=json_extract(s.event_ids,'$[0]') "
@@ -144,36 +158,48 @@ class MachineCardsStore:
                                       at=finding.get('last_at'))
         return made
 
-    def settle_system_log_cards(self, failed, running=None):
+    def system_log_recovery_units(self):
+        """Units with an open repeated-failure to-do, even after their failures age out of the journal window."""
+        with self.connect() as db:
+            return {meta['unit'] for row in db.execute('SELECT e.metadata' + _OPEN_SYSTEM_LOGS)
+                    if (meta := _unit_log_metadata(row)).get('kind') == 'repeated_failures'}
+
+    def settle_system_log_cards(self, failed, running=None, succeeded=None):
         """An open to-do about a unit that is down (system_logs.FAILED_NOW) closes itself once systemd no longer lists
         that unit as failed: it ran well again or was reset. `failed`: the units failed now (system_logs.scan); None
         when systemd could not be asked, and then nothing closes. One about a unit's past failures (system_logs.RECOVERS)
-        closes once that unit has run its steady time since its last failure (`running`: {unit: up since}), but not
-        while the owner is in its chat (a run of it going, or one that moved within system_logs.HEALTHY). Returns the
-        closed ids."""
+        closes once that unit has run its steady time since its last failure (`running`: {unit: up since}), or a
+        scheduled job's later run finished successfully (`succeeded`: {unit: when}). Neither closes while the owner
+        is in its chat (a run of it going, or one that moved within system_logs.HEALTHY). Returns the closed ids."""
         if failed is None:
             return []
         running = running or {}
+        succeeded = succeeded or {}
         stamp, closed = now(), []
         recent = (dt.datetime.fromisoformat(stamp) - system_logs.HEALTHY).isoformat()
         with self.connect() as db:
             for row in db.execute("SELECT s.id,e.metadata,e.occurred_at,EXISTS(SELECT 1 FROM preparations p WHERE p.suggestion_id=s.id AND "
-                                  "(p.status IN ('queued','starting','running','blocked') OR p.updated_at>=?)) AS chatting "
-                                  "FROM suggestions s JOIN events e ON e.id=json_extract(s.event_ids,'$[0]') "
-                                  f"WHERE s.origin='machine' AND e.kind='machine.system_log' AND s.status IN {todo_states.sql(todo_states.NOT_STARTED)}",
+                                  "(p.status IN ('queued','starting','running','blocked') OR p.updated_at>=?)) AS chatting"
+                                  + _OPEN_SYSTEM_LOGS,
                                   (recent,)).fetchall():
-                try:
-                    meta = json.loads(row['metadata'] or '{}')
-                except ValueError:
+                meta = _unit_log_metadata(row)
+                if not meta:
                     continue
-                if not isinstance(meta, dict) or not meta.get('unit'):
+                kind, unit = meta.get('kind'), meta['unit']
+                if kind in system_logs.FAILED_NOW and unit not in failed:
+                    reason = 'It is no longer down: systemd no longer lists it as failed.'
+                elif kind in system_logs.RECOVERS and not row['chatting']:
+                    if (kind == 'repeated_failures' and unit not in failed and unit in succeeded
+                            and succeeded[unit] > dt.datetime.fromisoformat(row['occurred_at'])):
+                        reason = 'Its latest scheduled run finished successfully.'
+                    elif self._ran_steady(meta, row['occurred_at'], running, stamp):
+                        reason = 'Running fine again.'
+                    else:
+                        continue
+                else:
                     continue
-                if meta.get('kind') in system_logs.FAILED_NOW and meta['unit'] not in failed:
-                    close_by_itself(db, row['id'], 'It is no longer down: systemd no longer lists it as failed.', stamp)
-                    closed.append(row['id'])
-                elif meta.get('kind') in system_logs.RECOVERS and not row['chatting'] and self._ran_steady(meta, row['occurred_at'], running, stamp):
-                    close_by_itself(db, row['id'], 'Running fine again.', stamp)
-                    closed.append(row['id'])
+                close_by_itself(db, row['id'], reason, stamp)
+                closed.append(row['id'])
         return closed
 
     @staticmethod

@@ -24,11 +24,14 @@ import re
 import graph
 from timeutil import now
 from machine.kinds import KINDS, SENDS, SENT_IDS
+from machine.sources import browser_history
 
 LAYER = 2
 
 ECHO = 'sent:'                        # a kept send's source_id until its synced copy takes its place
-FALLBACK = dt.timedelta(minutes=10)   # a send without a provider id matches a synced copy this close in time
+FALLBACK = dt.timedelta(minutes=10)   # maximum time after dispatch for a copy without a provider id
+SKEW = dt.timedelta(seconds=1)       # some providers report whole seconds
+SCAN = 50                            # recent candidates per account and kind
 OWN = {'from_me': True, 'from': 'You', 'sender_display': 'You', 'sender_id': None,
        'sender_identity': 'authenticated_account_owner', 'sender_display_source': 'authenticated_account_owner'}
 PLACE = ('chat_id', 'chat_name', 'chat_kind', 'conversation_id', 'group', 'source_url', 'account_handle', 'transport',
@@ -73,12 +76,19 @@ def _digest(text, n=40):
     return hashlib.sha256(str(text).encode()).hexdigest()[:n]
 
 
-def whatsapp_ref(key):
-    """The same opaque reference on the confirmed send and its stored message."""
-    return _digest(key) if key and key.startswith('whatsapp:') else ''
+def job_ref(job):
+    return _digest('job:' + job) if job else ''
+
+
+def refs(kind, meta, source):
+    """Opaque references for the dashboard's temporary bubble; no provider ids need to leave the store."""
+    job = meta.get('sent_job') or (meta.get('sent_echo') or {}).get('job')
+    return list(filter(None, [job_ref(job), *(_digest(k) for k in sorted(synced_keys(kind, meta, source)))]))
 
 
 def _thread(kind, m):
+    if kind == 'slack.message' and m.get('channel_id') and m.get('thread_ts') in (None, '', m.get('message_ts')):
+        return 'sl:' + m['channel_id']  # a top-level message belongs to the channel
     return graph.thread_key(kind, m)[0] or next((f'{k}:{m[k]}' for k in ('chat_id', 'conversation_id', 'comment_id') if m.get(k)), '')
 
 
@@ -155,43 +165,105 @@ def echo(action, job, result, answered, account, at):
             'title': title, 'body': body[:40000], 'metadata': meta, 'deleted': False}
 
 
-def kept_copy(db, account, event):
-    """The row of a kept send this synced message is the copy of (events.claim_sent makes them one message, the
-    source's), or None. Bounded: one lookup per provider id it carries, and for a send without one the few kept
-    sends of its conversation (FALLBACK)."""
-    meta = event.get('metadata')
-    keys = synced_keys(event['kind'], meta, event['source_id'])
-    if not keys or (KINDS.get(event['kind']) or {}).get('send') in TURN or str(event['source_id']).startswith(ECHO):
+def _time(value):
+    return dt.datetime.fromisoformat(value.replace('Z', '+00:00'))
+
+
+def _body(text):
+    return ' '.join(str(text or '').split())
+
+
+def _dispatch(db, job, default):
+    row = db.execute("SELECT at FROM action_states WHERE job_id=? AND state='sending' ORDER BY rowid DESC LIMIT 1", (job,)).fetchone()
+    return min(_time(row['at']), _time(default)) if row else _time(default)
+
+
+def _row(row):
+    return dict(row, metadata=json.loads(row['metadata'] or '{}'))
+
+
+def _matches(local, synced, owner_slack_ids, start):
+    """Exact receipt first. Without one, only owned messages with the same thread and text after dispatch qualify."""
+    from machine.store.review import own_message
+    m, kind = synced['metadata'], synced['kind']
+    if local['kind'] != kind or local['account_id'] != synced['account_id']:
+        return False
+    job = local['metadata']['sent_echo']
+    if m.get('sent_job'):
+        return m['sent_job'] == job['job']
+    if job['key']:
+        return job['key'] in synced_keys(kind, m, synced['source_id'])
+    thread, said = _thread(kind, local['metadata']), _body(local['body'])
+    if not thread or not said or not own_message(synced, owner_slack_ids) or thread != _thread(kind, m) or said != _body(synced['body']):
+        return False
+    at = _time(synced['occurred_at'])
+    return start - SKEW <= at <= start + FALLBACK
+
+
+def _local_rows(db, account, kind, prefix):
+    return db.execute('SELECT * FROM events WHERE account_id=? AND kind=? AND source_id>=? AND source_id<? AND deleted=0 '
+                      'ORDER BY occurred_at DESC,id DESC LIMIT ?', (account, kind, prefix, prefix[:-1] + ';', SCAN))
+
+
+def kept_copy(db, account, event, owner_slack_ids):
+    """Claim each new synced source once; re-reading it must not consume the next identical send."""
+    kind, m, source = event['kind'], event['metadata'], event['source_id']
+    send = (KINDS.get(kind) or {}).get('send')
+    if event['deleted'] or str(source).startswith(ECHO) or send not in SENT_IDS or send in TURN:
         return None
-    marks = ','.join('?' * len(keys))
-    row = db.execute(f'SELECT id FROM events WHERE account_id=? AND source_id IN ({marks}) LIMIT 1',
-                     (account, *[ECHO + _digest(k) for k in sorted(keys)])).fetchone()
-    if not row and meta.get('from_me') is not False:
-        start = ECHO + '~' + _digest(_thread(event['kind'], meta), 24) + ':'
-        at = dt.datetime.fromisoformat(str(event['occurred_at']).replace('Z', '+00:00'))
-        said = ' '.join(str(event.get('body') or '').split())
-        for r in db.execute('SELECT id,body,occurred_at FROM events WHERE account_id=? AND source_id>=? AND source_id<? AND kind=? '
-                            'ORDER BY occurred_at LIMIT 20', (account, start, start[:-1] + ';', event['kind'])):
-            when = dt.datetime.fromisoformat(str(r['occurred_at']).replace('Z', '+00:00'))
-            if abs(when - at) <= FALLBACK and said and ' '.join(str(r['body'] or '').split()).removeprefix('You: ') == said.removeprefix('You: '):
-                row = r
-                break
-    return row['id'] if row else None
+    if db.execute('SELECT 1 FROM events WHERE account_id=? AND source_id=?', (account, source)).fetchone():
+        return None
+    for key in sorted(synced_keys(kind, m, source)):
+        if row := db.execute('SELECT id,metadata FROM events WHERE account_id=? AND kind=? AND source_id=? AND deleted=0',
+                             (account, kind, ECHO + _digest(key))).fetchone():
+            return row
+    if thread := _thread(kind, m):
+        prefix = ECHO + '~' + _digest(thread, 24) + ':'
+        for row in _local_rows(db, account, kind, prefix):
+            local = _row(row)
+            start = _dispatch(db, local['metadata']['sent_echo']['job'], local['occurred_at'])
+            if _matches(local, event, owner_slack_ids, start):
+                return row
+    return None
 
 
-def synced_first(db, event):
-    """Whether a sync brought this send's copy in before it was kept: a message of its kind in the last FALLBACK that
-    carries its provider id, or (none named) says the same in the same conversation. Bounded: the last few minutes."""
-    since = (dt.datetime.fromisoformat(event['occurred_at']) - FALLBACK).isoformat()
-    said, key, thread = ' '.join(str(event['body']).split()), event['metadata']['sent_echo']['key'], _thread(event['kind'], event['metadata'])
-    for r in db.execute('SELECT source_id,body,metadata FROM events WHERE account_id=? AND kind=? AND occurred_at>=? AND source_id NOT LIKE ? '
-                        'ORDER BY occurred_at DESC LIMIT 50', (event['account_id'], event['kind'], since, ECHO + '%')):
-        m = json.loads(r['metadata'] or '{}')
-        if key and key in synced_keys(event['kind'], m, r['source_id']):
-            return True
-        if not key and ' '.join(str(r['body'] or '').split()) == said and _thread(event['kind'], m) == thread:
-            return True
-    return False
+def synced_copy(db, local, owner_slack_ids, taken=(), linked_only=False):
+    """The source's copy of a kept send, including one already present before the send was kept."""
+    job = local['metadata']['sent_echo']
+    at = _time(local['occurred_at'])
+    start = _dispatch(db, job['job'], local['occurred_at'])
+    # An exact id can also recover a delayed confirmation of a send.
+    since = min(at, start) - (FALLBACK if job['key'] else SKEW)
+    until = max(at, start) + FALLBACK
+    rows = db.execute('SELECT * FROM events WHERE account_id=? AND kind=? AND occurred_at BETWEEN ? AND ? AND deleted=0 '
+                      'AND source_id NOT LIKE ? AND ' + browser_history.SHOWN.format(e='events') + ' ORDER BY occurred_at,id LIMIT ?',
+                      (local['account_id'], local['kind'], since.isoformat(), until.isoformat(), ECHO + '%', SCAN))
+    for r in rows:
+        candidate = _row(r)
+        if r['id'] not in taken and (not linked_only or job['key'] or candidate['metadata'].get('sent_job')) \
+                and _matches(local, candidate, owner_slack_ids, start):
+            return r
+    return None
+
+
+def present(db, rows, owner_slack_ids):
+    """Show legacy duplicate copies as one without changing any stored evidence."""
+    locals_, prefixes, found, taken = {}, set(), {}, set()
+    for r in rows:
+        source = r['source_id']
+        if not source.startswith(ECHO):
+            continue
+        locals_[r['id']] = r
+        if source.startswith(ECHO + '~'):
+            prefix = (r['account_id'], r['kind'], source.rsplit(':', 1)[0] + ':')
+            if prefix not in prefixes:  # include the other sends even when they are on another page
+                prefixes.add(prefix)
+                locals_.update((peer['id'], peer) for peer in _local_rows(db, *prefix))
+    for r in sorted(locals_.values(), key=lambda r: (r['source_id'].startswith(ECHO + '~'), r['occurred_at'], r['id'])):
+        if copy := synced_copy(db, _row(r), owner_slack_ids, taken):
+            found[r['id']] = dict(copy)
+            taken.add(copy['id'])
+    return list({r['id']: r for r in (found.get(r['id'], r) for r in rows)}.values()), found
 
 
 def keep(store, config, action, job, result):
@@ -216,11 +288,18 @@ def keep(store, config, action, job, result):
     event = echo(action, job, result, answered, account, at)
     if event is None:
         return None
-    if send not in TURN:
+    if send in TURN:
+        with store.connect() as db:
+            if intercom_synced(db, action, job['id'], answered, account, at):
+                return None
+    else:
         with store.connect() as db:
             if db.execute('SELECT 1 FROM events WHERE account_id=? AND source_id=?', (event['account_id'], event['source_id'])).fetchone():
                 return None  # kept already (a send confirmed again)
-            if synced_first(db, event):
+            if copy := synced_copy(db, event, store.owner_user_ids):
+                meta = json.loads(copy['metadata'])
+                if not meta.get('sent_job'):
+                    store.update_event_details(db, copy['id'], {**meta, 'sent_job': job['id']})
                 return None  # a quick sync brought it in already
         event['reviewed'] = True
     store.commit_page(event['account_id'], None, [event], record_sync=False)
@@ -231,16 +310,63 @@ def keep(store, config, action, job, result):
     return kept['id'] if kept else None
 
 
-def status(db, suggestion_id):
+def intercom_synced(db, action, job_id, row, account, at):
+    """Intercom sync replaces one conversation row. Check the latest reply by the sending admin, not any team turn."""
+    from machine.store.message_view import intercom_turns
+    m = row['metadata']
+    last = m.get('team_reply') or {}
+    admin = str(action.get('admin_id') or (account or {}).get('reply_admin_id') or (account or {}).get('admin_id') or '')
+    if not admin or str(last.get('admin_id')) != admin or not (stamp := last.get('at')):
+        return False
+    start = _dispatch(db, job_id, at).timestamp()
+    return start - 1 <= stamp <= start + FALLBACK.total_seconds() and any(
+        t['role'] == 'team' and not t.get('note') and t['from'] == last.get('name')
+        and _time(t['occurred_at']).timestamp() == stamp and _body(t['body']) == _body(action.get('body'))
+        for t in intercom_turns(m, row['body'], row['occurred_at'])
+    )
+
+
+def _reply_copy(db, job, account, anchor, owner_slack_ids):
+    """Find a sent reply even if it synced behind the viewer's paging cursor."""
+    action = json.loads(job['payload'])
+    if not anchor or not account or (KINDS.get(anchor['kind']) or {}).get('send') != action.get('kind'):
+        return None
+    answered = _row(anchor)
+    if action['kind'] in TURN:
+        m = answered['metadata']
+        if str(m.get('conversation_id')) != str(action.get('conversation_id')):
+            return None
+        if (m.get('sent_echo') or {}).get('job') == job['id'] or intercom_synced(db, action, job['id'], answered, account, job['updated_at']):
+            return anchor['id']
+        return None
+    local = echo(action, job, job, answered, account, job['updated_at'])
+    row = db.execute('SELECT id FROM events WHERE account_id=? AND source_id=? AND deleted=0',
+                     (local['account_id'], local['source_id'])).fetchone()
+    if row:
+        return row['id']  # event_views checks for duplicates already in the store
+    copy = synced_copy(db, local, owner_slack_ids, linked_only=True)
+    return copy['id'] if copy else None
+
+
+def status(db, suggestion_id, accounts=(), owner_slack_ids=(), event=None):
     """Where a reply sent from the reply window is (message_reply_status): sending, sent (with when), or not_sent."""
-    job = db.execute('SELECT status,error,updated_at,message_id,whatsapp_ack FROM action_jobs WHERE suggestion_id=? ORDER BY created_at DESC LIMIT 1',
+    job = db.execute('SELECT * FROM action_jobs WHERE suggestion_id=? ORDER BY created_at DESC LIMIT 1',
                      (suggestion_id,)).fetchone()
     if not job:
         return {'state': 'sending'}
     if job['status'] == 'sent':
-        ref = whatsapp_ref(job['message_id'])
-        return {'state': 'sent', 'at': job['updated_at'], **({'send_ref': ref} if ref else {}),
-                **({'delivery': 'sent'} if job['whatsapp_ack'] else {})}
+        action = json.loads(job['payload'])
+        key = sent_key(action, dict(job), dict(job)) if action.get('kind') not in TURN else ''
+        result = {'state': 'sent', 'at': job['updated_at'], 'job_ref': job_ref(job['id']),
+                  **({'send_ref': _digest(key)} if key else {}), **({'delivery': 'sent'} if job['whatsapp_ack'] else {})}
+        if event is not None:
+            account = next((a for a in accounts if a['id'] == action.get('account_id')), None)
+            anchor = db.execute('SELECT events.* FROM events JOIN suggestions s ON s.id=? WHERE events.id=? AND events.deleted=0 '
+                                'AND events.id IN (SELECT value FROM json_each(s.event_ids)) AND ' + browser_history.SHOWN.format(e='events'),
+                                (suggestion_id, int(event))).fetchone()
+            if eid := _reply_copy(db, dict(job), account, anchor, owner_slack_ids):
+                result['event_id'] = eid
+        return result
     if job['status'] in ('failed', 'blocked', 'cancelled'):
         return {'state': 'not_sent', 'error': job['error'] or ''}
     return {'state': 'sending'}

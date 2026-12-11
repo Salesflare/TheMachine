@@ -50,4 +50,5 @@
     <string name="record_offer_switch">Proponi di registrare le riunioni in presenza</string>
     <string name="record_waiting">In attesa di connessione. Verrà inviata da sola.</string>
     <string name="record_sign_in">Prima accedi alla tua Machine nell\'app.</string>
+    <string name="record_discard_failed">Impossibile scartare questa registrazione. Riprova.</string>
 </resources>

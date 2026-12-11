@@ -38,6 +38,7 @@ import unicodedata
 from urllib.parse import urlsplit
 from machine.owner_error import OwnerError
 from machine import draft_marks, mail_quotes, new_post, step_labels
+from machine.config import LOG
 from machine.kinds import SEND, TEXT_ONLY, TO_PERSON
 from shared_connectors import received
 
@@ -1584,9 +1585,9 @@ class LinkedInTransport:
     def target(self, action):
         return ['--conversation', action['conversation_id']] if action.get('conversation_id') else ['--profile', action['profile']]
 
-    def run(self, action, args, timeout=240):
+    def run(self, action, args, timeout=240, **kwargs):
         result = subprocess.run([self.cli(action), *args], capture_output=True, text=True, timeout=timeout,
-                                env=browser_env(self.config, action, 'LINKEDIN_INBOX'))
+                                env=browser_env(self.config, action, 'LINKEDIN_INBOX'), **kwargs)
         if result.returncode == 2 and 'busy' in result.stderr.lower():
             raise LinkedInBusy()
         return result
@@ -1616,11 +1617,35 @@ class LinkedInTransport:
             out = json.loads(result.stdout or '{}')
         except ValueError:
             return {}
+        return self.outcome(out, job)
+
+    @staticmethod
+    def outcome(out, job):
         if out.get('sent') == 'sent':
             return {'message_id': out.get('messageUrn') or 'linkedin:' + job['id']}
-        if out.get('sent') == 'failed' and isinstance(out.get('status'), int):
+        if out.get('sent') == 'failed' and type(out.get('status')) is int:
             return {'rejected': out['status']}
         return {}  # Unknown outcome: never resend; reconcile checks the conversation.
+
+    def send_reply(self, action, job):
+        """The bundled reader can check and write an exact thread without opening a preview tab."""
+        try:
+            result = self.run(action, ['reply', '--conversation', action['conversation_id'], '--send-id', 'assistant-' + job['id'],
+                                       '--yes'], timeout=55, input=action['body'])
+            out = json.loads(result.stdout or '{}')
+        except (ValueError, OSError, subprocess.SubprocessError):
+            return {}  # the process may have lost the response to its one write
+        timings = out.get('timings') or {}
+        phases = ('write_lock_ms', 'lease_ms', 'tab_ms', 'reused_tab', 'intent_ms', 'evaluate_ms', 'identity_ms', 'post_ms',
+                  'receipt_ms', 'release_ms')
+        if (trace := ' '.join(f'{key}={timings[key]}' for key in phases if type(timings.get(key)) is int)):
+            LOG.info('browser send job=%s linkedin %s', job['id'], trace)
+        if out.get('sent') == 'busy':
+            return {'not_sent': True}
+        if out.get('sent') == 'not-sent':
+            return {'rejected': {'signed-out': 'signed out', 'wrong-mailbox': 'wrong browser account',
+                                 'wrong-page': 'browser tab moved'}.get(out.get('code'), 'browser unavailable')}
+        return self.outcome(out, job)
 
     def reconcile(self, action, job):
         result = self.run(action, ['verify', '--send-id', 'assistant-' + job['id']])
@@ -1640,6 +1665,8 @@ class XTransport:
     id is the token: the reader logs the intent before writing and never sends a token twice; an
     unclear outcome is checked on X, never resent."""
 
+    TIMEOUT = 300
+
     def __init__(self, config):
         self.config = config
 
@@ -1655,7 +1682,7 @@ class XTransport:
         return ['send', '--handle', account['handle'], '--primary', account.get('primary', account['handle']), *target, '--text', action['body'],
                 *(['--long'] if action.get('reply_to') and account.get('long_posts') else [])]
 
-    def run(self, action, args, timeout=300):
+    def run(self, action, args, timeout=TIMEOUT):
         result = subprocess.run([self.cli(action), *args], capture_output=True, text=True, timeout=timeout,
                                 env=browser_env(self.config, action, 'X_INBOX'))
         if result.returncode == 2 and 'busy' in result.stderr.lower():
@@ -1684,9 +1711,10 @@ class XTransport:
         if not ok:
             raise OwnerError('I couldn’t check the X ' + ('post' if action.get('reply_to') else 'conversation') + '. Nothing was sent.')
 
-    def send(self, action, job):
+    def send(self, action, job, immediate=False):
         try:
-            result = self.run(action, [*self.args(action), '--send-id', 'assistant-' + job['id'], '--yes', '--json'])
+            result = self.run(action, [*self.args(action), '--send-id', 'assistant-' + job['id'], '--yes', '--json',
+                                       *(['--immediate'] if immediate else [])])
         except XBusy:
             return {'not_sent': True}
         try:
@@ -1698,6 +1726,9 @@ class XTransport:
         if out.get('sent') in ('failed', 'not-sent'):
             return {'rejected': out.get('status') or out.get('error') or 'refused'}
         return {}  # Unknown outcome: never resend; reconcile checks X.
+
+    def send_reply(self, action, job):
+        return self.send(action, job, immediate=True)
 
     def reconcile(self, action, job):
         result = self.run(action, ['verify', '--send-id', 'assistant-' + job['id']])
@@ -2264,6 +2295,14 @@ class ActionTransport:
 
     def preflight(self, action):
         return self.pick(action).preflight(action)
+
+    def reply_sender(self, action):
+        """Only bundled readers implement the one-visit reply; configured overrides still get preview then send."""
+        reader = self.pick(action)
+        if (isinstance(reader, LinkedInTransport) and reader.cli(action) == str(LINKEDIN_INBOX)
+                and str(action.get('conversation_id') or '').startswith('urn:li:msg_conversation:(urn:li:fsd_profile:')):
+            return reader.send_reply
+        return reader.send_reply if isinstance(reader, XTransport) and reader.cli(action) == str(X_INBOX) else None
 
     def send(self, action, job):
         return self.pick(action).send(action, job)

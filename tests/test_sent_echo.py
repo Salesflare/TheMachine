@@ -178,6 +178,47 @@ class SentEcho(unittest.TestCase):
         self.assertIsNone(sent_echo.keep(self.store, self.config, {'kind': 'email', 'account_id': 'mail', 'body': 'Hi', 'to': ['a@b.example']},
                                          {'id': 'j', 'suggestion_id': card['id'], 'rfc_message_id': '<n@acme.example>'}, {'message_id': 'g9'}))
 
+    def test_an_intercom_reply_already_in_the_conversation_is_not_appended_again(self):
+        ev, action, result, _, synced = CASES['intercom']
+        _, sid = self.answered(ev)
+        stamp = int(dt.datetime.fromisoformat(synced['occurred_at']).timestamp())
+        synced = {**synced, 'body': f'I cannot log in\n{stamp} · Owner · comment: Monday works.',
+                  'metadata': {**synced['metadata'], 'team_reply': {'at': stamp, 'admin_id': '77', 'name': 'Owner'}}}
+        self.store.commit_page('ic', {}, [synced])
+        timeutil.pin(dt.datetime.fromisoformat(synced['occurred_at']))
+        try:
+            kept = sent_echo.keep(self.store, self.config, {**action, 'body': 'Monday works.'},
+                                  {'id': 'intercom-first', 'suggestion_id': sid}, result)
+        finally:
+            timeutil.pin(None)
+        self.assertIsNone(kept)
+        [row] = self.rows('ic')
+        self.assertEqual(row['body'].count('Monday works.'), 1)
+
+    def test_old_duplicates_are_collapsed_even_when_the_kept_sends_are_read_on_different_pages(self):
+        ev, action, _, _, synced = CASES['linkedin']
+        _, sid = self.answered(ev)
+        jobs = []
+        start = dt.datetime.fromisoformat(AT)
+        try:
+            for i in (1, 2):
+                job = f'old-{i}'
+                timeutil.pin(start + dt.timedelta(minutes=i))
+                jobs.append(sent_echo.keep(self.store, self.config, {**action, 'body': 'Monday works.'},
+                                           {'id': job, 'suggestion_id': sid}, {'message_id': 'linkedin:' + job}))
+        finally:
+            timeutil.pin(None)
+        copied_at = (start + dt.timedelta(minutes=3)).isoformat()
+        self.store.commit_page('li', {}, [{**synced, 'occurred_at': copied_at}], history=True)
+        with self.store.connect() as db:
+            actual = db.execute("SELECT id FROM events WHERE source_id='l2'").fetchone()[0]
+        self.assertEqual([v['event_id'] for v in self.store.event_views([jobs[0]])], [actual])
+        self.assertEqual([v['event_id'] for v in self.store.event_views([jobs[1]])], [jobs[1]])
+        views = self.store.event_views([*jobs, actual])
+        self.assertEqual([(v['event_id'], v['occurred_at']) for v in views],
+                         [(actual, copied_at), (jobs[1], (start + dt.timedelta(minutes=2)).isoformat())])
+        self.assertEqual(len([r for r in self.rows('li') if r['body'] == 'Monday works.']), 3, 'reading changes no rows')
+
 
 class ReplyWindowPath(unittest.TestCase):
     """The reply window's own path: Send, confirm, the outbox sends, and the message is there at once."""
@@ -186,7 +227,8 @@ class ReplyWindowPath(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory(); self.addCleanup(self.temp.cleanup)
         self.store = machine_main.Store(Path(self.temp.name) / 'e.sqlite')
         self.app = object.__new__(machine_main.App); self.app.store = self.store
-        self.app.config = {'accounts': [{'id': 'wa', 'service': 'whatsapp', 'boundary': 'personal:me'}], 'prepare_ahead': False}
+        self.app.config = {'accounts': [{'id': 'wa', 'service': 'whatsapp', 'boundary': 'personal:me'},
+                                        {'id': 'li', 'service': 'linkedin', 'boundary': 'work:example'}], 'prepare_ahead': False}
         self.store.accounts = self.app.config['accounts']
         self.store.commit_page('wa', {}, [CASES['whatsapp'][0]])
         with self.store.connect() as db:
@@ -199,8 +241,8 @@ class ReplyWindowPath(unittest.TestCase):
             def reconcile(self, action, job): return {}
         return Transport()
 
-    def status(self, sid):
-        return self.app.action('message_reply_status', {'suggestion_id': sid}, owner_dashboard=True)
+    def status(self, sid, event=None):
+        return self.app.action('message_reply_status', {'suggestion_id': sid, 'event': event}, owner_dashboard=True)
 
     def test_the_sent_reply_is_stored_at_once_and_its_synced_copy_never_doubles_it(self):
         sent = self.app.action('message_reply_send', {'event': self.eid, 'body': 'Monday works.'}, owner_dashboard=True)
@@ -224,6 +266,48 @@ class ReplyWindowPath(unittest.TestCase):
         self.assertEqual(self.status(sent['suggestion_id'])['state'], 'not_sent')
         with self.store.connect() as db:
             self.assertEqual(db.execute("SELECT count(*) FROM events WHERE body='Monday works.'").fetchone()[0], 0)
+        self.store.commit_page('wa', {}, [CASES['whatsapp'][4]])
+        self.assertEqual(self.status(sent['suggestion_id'], self.eid)['state'], 'not_sent')
+        self.assertNotIn('message', self.status(sent['suggestion_id'], self.eid))
+
+    def test_identical_replies_sync_in_reverse_and_a_replayed_page_cannot_claim_the_other_send(self):
+        self.store.commit_page('li', {}, [CASES['linkedin'][0]])
+        with self.store.connect() as db:
+            anchor = db.execute("SELECT id FROM events WHERE source_id='l1'").fetchone()[0]
+        start = dt.datetime.fromisoformat(AT)
+        sent = []
+        try:
+            for minute in (1, 2):
+                timeutil.pin(start + dt.timedelta(minutes=minute))
+                planned = self.app.action('message_reply_send', {'event': anchor, 'body': 'Monday works.'}, owner_dashboard=True)
+                sid = planned['suggestion_id']
+                self.store.confirm_action(sid, planned['revision'], f'tap-li-{minute}', 'dashboard')
+                with self.store.connect() as db:
+                    job = db.execute('SELECT id FROM action_jobs WHERE suggestion_id=?', (sid,)).fetchone()[0]
+                self.app.action_step(self.transport({'message_id': 'linkedin:' + job}))
+                result = self.status(sid, anchor)
+                self.assertFalse(result['synced'])
+                sent.append((sid, result['message']['event_id']))
+        finally:
+            timeutil.pin(None)
+
+        def copy(minute, source):
+            synced = CASES['linkedin'][4]
+            return {**synced, 'source_id': source, 'occurred_at': (start + dt.timedelta(minutes=minute)).isoformat(),
+                    'body': 'Monday  works.', 'metadata': {**synced['metadata'], 'message_id': f'urn:li:msg_message:(2,{minute})'}}
+
+        late = copy(5, 'late')
+        self.store.commit_page('li', {}, [late, late])
+        self.store.commit_page('li', {}, [copy(0, 'already-said')])
+        self.assertFalse(self.status(sent[0][0], anchor)['synced'])
+        self.assertTrue(self.status(sent[1][0], anchor)['synced'])
+        early = copy(3, 'early')
+        self.store.commit_page('li', {}, [early])
+        for (sid, eid), echo in zip(sent, [early, late]):
+            result = self.status(sid, anchor)
+            self.assertTrue(result['synced'])
+            self.assertEqual((result['message']['event_id'], result['message']['occurred_at']), (eid, echo['occurred_at']))
+            self.assertIn(result['job_ref'], result['message']['send_refs'])
 
 
 if __name__ == '__main__':

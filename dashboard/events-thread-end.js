@@ -40,6 +40,13 @@ function followReply(d,box,content,id,draw){const f=followThread(d,box,content,i
  const mid=()=>{const r=box.querySelector('.convo-main,.convo-from')?.getBoundingClientRect();if(r)box.scrollTop+=r.top-box.getBoundingClientRect().top-(box.clientHeight-r.height)/2},seen=new ResizeObserver(mid);
  f.pause();mid();seen.observe(box);d.addEventListener('close',()=>seen.disconnect(),{once:true})}
 
+// A sent reply's copy can land behind the live cursor, or replace an event already in view.
+function replyCopy(box,p,r){const id=r.message?.event_id;
+ if(!id||!r.synced&&p.copy===id)return false;
+ if(p.copy&&p.copy!==id){(box.replaced||=new Set()).add(p.copy);box.echoes.delete(p.copy)}
+ (box.echoes||=new Map()).set(p.copy=id,r.message);return true
+}
+
 // Leave the explicitly opened older message in view. Inbox rows and whole chats open at the end; an email at its top.
 function openThreadEnd(box,id,ev,keep,first,near){
  if(keep)return;

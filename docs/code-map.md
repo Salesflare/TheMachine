@@ -199,6 +199,9 @@ The full list, computed from the code: `python3 tests/test_architecture.py --own
     info pane while the dock is visible. While a conversation opens, its side shows the row's photo and name over
     Loading…, or why it didn't open with Try again (`dashboard/inbox-wait.js`), never the reply window's bare box.
     It stays live (`dashboard/inbox-fresh.js`): new messages merge in on their own, and at once when a check ends.
+    In the reply window, `message_reply_status` follows each send even if its synced copy arrives behind the open
+    thread's cursor. `machine/store/sent_echo.py` recognizes stored copies by receipt or by an owned message's
+    thread, text and send time. It also collapses old copies for display without removing rows.
   - `machine/app/message_reply.py` (`MessageReplyApp`): Reply on a message opened anywhere (the message
     viewer, an Inbox row, a to-do): the reply window (`dashboard/events-reply-window.js`, in the send dialog, the conversation
     with its box, older ones as it's scrolled, from `dashboard/events-reply-context.js`; the box as a chat app's or a

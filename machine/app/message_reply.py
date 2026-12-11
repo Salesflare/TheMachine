@@ -37,6 +37,7 @@ import slack_send
 import timeutil
 from machine import model_reply, owner_name, reply_target
 from machine.app import inbox
+from machine.app.conversation import readable as conversation_readable
 from machine.kinds import SENDS
 from machine.config import LOG
 from machine.owner_error import OwnerError
@@ -157,7 +158,12 @@ class MessageReplyApp:
         if not owner_dashboard:
             raise OwnerError(i18n.t('Only the owner replies, from the dashboard'))
         with self.store.connect() as db:
-            return sent_echo.status(db, str(args.get('suggestion_id') or '')[:64])
+            result = sent_echo.status(db, str(args.get('suggestion_id') or '')[:64], self.config.get('accounts', []),
+                                      self.store.owner_user_ids, args.get('event'))
+        if (eid := result.pop('event_id', None)) and (items := conversation_readable(self.store.event_views([eid]))):
+            result['message'] = items[0]
+            result['synced'] = not items[0].get('send_local')
+        return result
 
     def inbox_slack_target(self, args):
         """Only the owner dashboard calls this. Resolve both the conversation and the optional thread from evidence."""
@@ -198,8 +204,11 @@ class MessageReplyApp:
                 if row['status'] == 'sent' and str(row['message_id']).startswith('slack:' + found['channel_id'] + ':'):
                     event = db.execute("SELECT id,deleted FROM events WHERE account_id=? AND kind='slack.message' AND source_id=?",
                                        (found['account_id'], row['message_id'][6:])).fetchone()
+                    post['synced'] = bool(event)
+                    if not event:
+                        event = db.execute("SELECT id,deleted FROM events WHERE account_id=? AND source_id=?",
+                                           (found['account_id'], sent_echo.source_id('slack.message', {}, row['message_id'], ''))).fetchone()
                     if event:
-                        post['synced'] = True
                         if not event['deleted']:
                             post['message'] = next(iter(self.store.event_views([event['id']])), None)
         return {'echo': posts}
@@ -496,6 +505,9 @@ class MessageReplyApp:
         return self.keep_reply(event_id, view['account_id'], title, action)
 
     def keep_reply(self, event_id, account, title, action):
+        if action['kind'] in ('linkedin', 'x') and action.get('conversation_id'):
+            # Eligibility for the quick outbox lane comes from the owner-only reply window, never a draft or CLI argument.
+            action = {**action, 'proof': {'browser_reply': True}}
         card = self.store.owner_card(title, account, work=self.is_work([account]), attach=[event_id], accepted=True)
         self.store.prepare(card['id'], i18n.t('A reply you wrote.'), next_action=action, outcome={'state': 'needs_you', 'needs': 'send the reply'})
         return {'suggestion_id': card['id'], 'revision': action['revision'], 'from_options': action.get('from_options') or []}

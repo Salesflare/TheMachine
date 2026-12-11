@@ -160,6 +160,8 @@ If the conversation is in your Inbox, **Open in Inbox** in the **⋮** menu open
 
 In a plain-text email, the older messages it quotes fold behind **•••**, as in Gmail. Press it to see them. Links and addresses read as links, never as raw `<mailto:…>` text.
 
+Read and scroll through an email while its pictures are still loading.
+
 A message opens the same way from search, the Graph, Ask's answers or the last check, marked "This message" (or "New messages").
 
 **Open in Gmail**, in the **⋮** menu at the top right, opens the email in the Gmail account it came to. On Android it opens in the Gmail app when you have it.

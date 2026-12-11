@@ -71,7 +71,7 @@ class ReportOnly(unittest.TestCase):
         self.app.store, self.app.token, self.app.stop = a.Store(Path(self.temp.name) / 'events.sqlite'), 'test-token', threading.Event()
         self.app.graph_dirty = threading.Event()
         self.app.owner_token = 'owner-key'
-        self.app.config = {'accounts': [], 'tailscale_owner': 'owner@example.com',
+        self.app.config = {'database': str(self.app.store.path), 'accounts': [], 'tailscale_owner': 'owner@example.com',
                            'dashboard_host': 'machine.example:8443', 'port': 0, 'http_timeout': 1}
         self.owner = {'Host': 'machine.example:8443', 'Tailscale-User-Login': 'owner@example.com',
                       'Origin': 'https://machine.example:8443', 'X-CSRF-Token': dashboard_csrf('test-token', 'owner@example.com')}

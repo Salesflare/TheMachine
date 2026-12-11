@@ -50,4 +50,5 @@
     <string name="record_offer_switch">Sugerir gravar reuniões presenciais</string>
     <string name="record_waiting">Aguardando conexão. Será enviada sozinha.</string>
     <string name="record_sign_in">Primeiro entre na sua Machine pelo app.</string>
+    <string name="record_discard_failed">Não foi possível descartar esta gravação. Tente novamente.</string>
 </resources>

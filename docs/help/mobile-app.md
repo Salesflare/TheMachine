@@ -17,6 +17,8 @@ On any phone, [themachine.computer/app](https://themachine.computer/app) opens t
 
 On a hosted Machine the app signs in with your account. On a self-hosted one, open **Settings**, **Apps** on a computer: under the stores, **Not on the Network?** shows a code. Install the app, then scan it with the phone's camera, or type the address shown under it into the app. The app asks before it connects, and your Machine's own sign-in still applies.
 
+On Android, **Sign out** in **Settings**, **Account** returns you to the app's sign-in screen.
+
 **Sign in with** a service under **Connections** (Shortcut, Notion, Slack, Zoom and the others) opens your phone's sign-in sheet. When you're done there, you're back in the app, and the new connection shows in **Connections** by itself.
 
 When the app can't reach your Machine, it says so and tries again by itself. On a Mac, the app also opens the page again by itself when its window comes back blank after sleep, and a chat message you were typing comes back with it. On a Mac or an iPad with a keyboard, Cmd+R loads the page again.
@@ -69,7 +71,9 @@ Your Machine turns it into meeting notes and follow-up to-dos, the same as a rec
 
 At the start of an in-person meeting on your calendar, with someone else in it and no video link, the phone asks **Record <meeting>?**. Tap it to open **Record meeting** with that meeting named, then **Start recording**. Its notes go to that meeting. Turn **Offer to record in-person meetings** off on the same screen.
 
-Without a connection, the recording waits on the phone and goes when you're back online. **Record meeting** lists it with **Send now** and **Discard**. If the app is closed while recording, what it recorded so far is kept and sent.
+Without a connection, the recording waits on the phone and goes when you're back online. **Record meeting** lists it with **Send now** and **Discard**. **Discard** removes the waiting recording from the phone and the list. If it couldn't be removed, it stays in the list so you can try again.
+
+If the app is closed while recording, what it recorded so far is kept and sent.
 
 ## Wear OS watch
 
