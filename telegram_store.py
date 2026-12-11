@@ -54,7 +54,7 @@ BACKFILL_DAYS = 7
 SCHEMA = '''
 CREATE TABLE IF NOT EXISTS state(key TEXT PRIMARY KEY, value TEXT);
 CREATE TABLE IF NOT EXISTS chats(id TEXT PRIMARY KEY, kind TEXT NOT NULL, name BLOB, members INTEGER, muted INTEGER NOT NULL DEFAULT 0,
-  archived INTEGER NOT NULL DEFAULT 0, skipped TEXT NOT NULL DEFAULT '', updated_at TEXT NOT NULL);
+  archived INTEGER NOT NULL DEFAULT 0, skipped TEXT NOT NULL DEFAULT '', updated_at TEXT NOT NULL, read_outbox_max_id INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE IF NOT EXISTS messages(chat_id TEXT NOT NULL, msg_id INTEGER NOT NULL, from_me INTEGER NOT NULL, sender_id TEXT,
   sender_name BLOB, text BLOB, media_type TEXT NOT NULL DEFAULT '', occurred_at TEXT NOT NULL, edited INTEGER NOT NULL DEFAULT 0,
   deleted INTEGER NOT NULL DEFAULT 0, reply_to INTEGER, PRIMARY KEY(chat_id, msg_id));
@@ -135,12 +135,21 @@ def connect(store, readonly=False):
         db = sqlite3.connect(path, timeout=30)
         db.execute('PRAGMA journal_mode=WAL')
         db.executescript(SCHEMA)
+        if 'read_outbox_max_id' not in {r[1] for r in db.execute('PRAGMA table_info(chats)')}:
+            db.execute('ALTER TABLE chats ADD COLUMN read_outbox_max_id INTEGER NOT NULL DEFAULT 0')
         try:
             path.chmod(0o600)
         except OSError:
             pass
     db.row_factory = sqlite3.Row
     return db
+
+
+def read_outbox(db, chat_id, max_id):
+    """Telegram's outgoing read position, independent of when its messages arrive."""
+    if type(max_id) is int and max_id > 0:
+        db.execute("UPDATE chats SET read_outbox_max_id=? WHERE id=? AND skipped='' AND read_outbox_max_id<?",
+                   (max_id, str(chat_id), max_id))
 
 
 def get_state(db):

@@ -65,6 +65,8 @@ Siri, Gemini, Wear OS, Mac App Store, Microsoft To Do, Todoist, Google Tasks, Th
 
 ## Terms
 
+**Seen** in a LinkedIn conversation is the short label for a confirmed read by another participant. Use LinkedIn's local wording for that marker.
+
 | English | nl | fr | de | es | it | pt-BR | zh-CN | ja | ko | ru |
 |---|---|---|---|---| --- | --- | --- | --- | --- | --- |
 | to-do | to-do, to-do's | tâche, tâches | Aufgabe, Aufgaben | tarea, tareas | attività | tarefa, tarefas | 待办 | ToDo | 할 일 | задача, задачи, задачу, задач, задаче, задачей, задачам, задачами, задачах |

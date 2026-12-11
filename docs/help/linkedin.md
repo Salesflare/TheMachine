@@ -10,6 +10,8 @@ site: Connect, More sources, Remove
 
 Your LinkedIn messages. It reads them in your Machine's own browser, signed in as you, now and then during waking hours. It marks nothing as read. Replies in conversations you archived and message requests come in too; spam stays out.
 
+In the [Inbox](inbox.md), **Seen** marks the last message LinkedIn reports as read. The Machine uses only receipts LinkedIn gives it during its usual sync. If LinkedIn doesn't share a receipt, there is no **Seen** marker.
+
 ## Titles and companies
 
 It also keeps the titles and companies of your LinkedIn connections up to date on the people already in your Graph, from your Connections list. It doesn't open their profiles or add new people. When someone's title or company changes, their timeline says so, like "Now Head of Sales at Acme, was Sales Lead at Acme".

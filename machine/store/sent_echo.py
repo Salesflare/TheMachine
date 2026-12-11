@@ -23,7 +23,7 @@ import re
 
 import graph
 from timeutil import now
-from machine.kinds import KINDS, SENDS, SENT_IDS
+from machine.kinds import KINDS, RECEIPT_SENDS, SENDS, SENT_IDS
 from machine.sources import browser_history
 
 LAYER = 2
@@ -350,15 +350,19 @@ def _reply_copy(db, job, account, anchor, owner_slack_ids):
 
 def status(db, suggestion_id, accounts=(), owner_slack_ids=(), event=None):
     """Where a reply sent from the reply window is (message_reply_status): sending, sent (with when), or not_sent."""
+    from machine.store import send_later
     job = db.execute('SELECT * FROM action_jobs WHERE suggestion_id=? ORDER BY created_at DESC LIMIT 1',
                      (suggestion_id,)).fetchone()
     if not job:
         return {'state': 'sending'}
     if job['status'] == 'sent':
         action = json.loads(job['payload'])
-        key = sent_key(action, dict(job), dict(job)) if action.get('kind') not in TURN else ''
+        send = action.get('kind')
+        key = sent_key(action, dict(job), dict(job)) if send not in TURN else ''
         result = {'state': 'sent', 'at': job['updated_at'], 'job_ref': job_ref(job['id']),
-                  **({'send_ref': _digest(key)} if key else {}), **({'delivery': 'sent'} if job['whatsapp_ack'] else {})}
+                  **({'send_ref': _digest(key)} if key else {})}
+        if job['whatsapp_ack'] or (send in RECEIPT_SENDS and send != 'whatsapp'):
+            result['delivery'] = 'sent'
         if event is not None:
             account = next((a for a in accounts if a['id'] == action.get('account_id')), None)
             anchor = db.execute('SELECT events.* FROM events JOIN suggestions s ON s.id=? WHERE events.id=? AND events.deleted=0 '
@@ -367,6 +371,9 @@ def status(db, suggestion_id, accounts=(), owner_slack_ids=(), event=None):
             if eid := _reply_copy(db, dict(job), account, anchor, owner_slack_ids):
                 result['event_id'] = eid
         return result
+    if send_later.owner_cancelled(db, job):
+        return {'state': 'cancelled'}
+    option = send_later.cancel_option(job, json.loads(job['payload']).get('kind'))
     if job['status'] in ('failed', 'blocked', 'cancelled'):
-        return {'state': 'not_sent', 'error': job['error'] or ''}
-    return {'state': 'sending'}
+        return {'state': 'not_sent', 'error': job['error'] or '', **option}
+    return {'state': 'sending', **option}

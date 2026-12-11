@@ -52,7 +52,8 @@ from machine.chat import chat_result_files
 from machine.config import WORKSPACE
 from machine.faults import FAULT_WHERE
 from machine.sources.connectors import crm_sync_health, docs_health, read_window, silent_failure, UNNAMED, whatsapp_history
-from machine.sources import browser_history, groups, whatsapp_delivery
+from machine.sources import browser_history, groups
+from machine.store import message_delivery
 from machine.sources.android import android_app_shown
 from machine.sources.salesflare import salesflare_progress
 from machine.sources.slack import slack_first_import_progress, SLACK_ID, slack_name_table, slack_named
@@ -541,7 +542,7 @@ class ViewsStore(ConversationStore):
                                                        for match in graph.SLACK_MENTION.finditer(r['body'][:20000])}
                                                   - set(self.owner_user_ids or ()))
             rows = slack_named(db, rows, lambda r, names: message_view.mention_view(r['body'], names, mentions))
-            delivery = whatsapp_delivery.for_messages(db, self.accounts, rows)
+            delivery = message_delivery.for_messages(db, self.accounts, rows)
         primary = own_addresses.mail_primaries(self.accounts)
         own |= primary
         intercom_ids = intercom_admin_ids(self.accounts)
@@ -594,6 +595,8 @@ class ViewsStore(ConversationStore):
                            **({'pic': known['pic']} if known.get('pic') else {}), **({'person': person} if person else {}),
                            **({'mention_body': r['mention_body'], 'mentions': r['mentions']} if r.get('mentions') else {}),
                            **({'delivery': delivery[r['id']]} if r['id'] in delivery else {}),
+                           **({'delivery_pic': senders[r['id']]['pic']} if r['kind'] == 'linkedin.message' and mine
+                              and not m.get('group') and senders.get(r['id'], {}).get('pic') else {}),
                            **({'send_refs': refs, 'send_ref': refs[-1]}
                               if mine and (refs := sent_echo.refs(r['kind'], m, r['source_id'])) else {}),
                            **({'send_local': True} if m.get('sent_echo') else {}),
@@ -679,6 +682,8 @@ class ViewsStore(ConversationStore):
                                    # A follow-up stopped before it went (Stop sending, or by hand): a draft to review again, not a failed send
                                    **({'status':'cancelled','error':None} if r['status'] in ('blocked','cancelled') and r['error']==follow_ups.STOPPED else {}),
                                    **({'auto':True} if r['approval_id'].startswith('auto-merge:') else {}),
+                                   **send_later.cancel_option(r,json.loads(r['payload']).get('kind')),
+                                   **({'owner_cancelled':True} if send_later.owner_cancelled(db,r) else {}),
                                    **({'sent_at':r['updated_at']} if r['status']=='sent' else {}),
                                    # Held for a new message in the thread: which one, so the to-do shows it and offers a redo
                                    **({'held_by':held} if r['status']=='blocked' and (r['error']==follow_ups.HELD or send_later.is_replied_line(r['error'])) and (held:=follow_ups.held_message(db,r['id'])) else {}),

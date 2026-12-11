@@ -33,6 +33,9 @@ import i18n
 from timeutil import local_day, local_tz, now
 
 ENTRIES = [
+    {'id': 'chat-read-receipts', 'date': '2026-12-11', 'weight': 2, 'title': 'See when your chat messages are read',
+     'text': 'The Inbox shows check marks for Signal and Telegram and a Seen marker for LinkedIn when those apps report a read.',
+     'art': 'ticks'},
     {'id': 'paste-reply-files', 'date': '2026-12-11', 'weight': 2, 'title': 'Paste a screenshot into a reply',
      'text': 'Paste a screenshot or drop a file into an email or WhatsApp conversation. Check the attachment before sending.',
      'art': 'chats'},
@@ -42,6 +45,9 @@ ENTRIES = [
     {'id': 'android-record-from-plus', 'date': '2026-12-11', 'weight': 1, 'title': 'Record a meeting from the Android app',
      'text': 'Tap + and choose Record meeting. Recording starts when you tap Start recording.',
      'art': 'recordplus'},
+    {'id': 'cancel-pending-sends', 'date': '2026-12-11', 'weight': 2, 'title': 'Cancel a message before it goes out',
+     'text': 'Choose Cancel beside Waiting to send. Once the message shows Sending…, it’s too late to cancel here.',
+     'art': 'stop'},
     {'id': 'inbox-for-everyone', 'date': '2026-12-11', 'weight': 3, 'title': 'One Inbox for email and chat',
      'text': 'Your email and chats in one place. See what’s waiting on you, or on someone else.',
      'art': 'inbox'},

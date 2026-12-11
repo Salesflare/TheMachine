@@ -468,7 +468,7 @@ class Mirroring(unittest.TestCase):
     def test_outbox_sends_before_the_initial_dialog_refresh_returns(self):
         asyncio.run(self.mirror.refresh_chats())  # the stored chat is already eligible
         modules = fake_telethon()
-        modules['telethon'].events = types.SimpleNamespace(NewMessage=object, MessageEdited=object, MessageDeleted=object)
+        modules['telethon'].events = types.SimpleNamespace(NewMessage=object, MessageEdited=object, MessageDeleted=object, MessageRead=object)
 
         async def start():
             refreshing = asyncio.Event()

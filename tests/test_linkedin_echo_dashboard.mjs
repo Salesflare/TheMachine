@@ -5,7 +5,9 @@ import {mkdir} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {fileURLToPath} from 'node:url';
 import {dashboardPage} from './dashboard-page.mjs';
+import {catalogText,readCatalog} from './i18n-catalog.mjs';
 const {chromium}=await import('./browser.mjs');
+const en=await readCatalog('en'),english=key=>catalogText(en,key);
 
 // Same Send path and dashboard as the Inbox. The fixture deliberately delivers the second
 // provider copy first, then the first behind the live cursor. No calls leave localhost.
@@ -23,7 +25,8 @@ const early=copy(901,2),late=copy(902,6),other=copy(903,7,failed);
 const state={suggestions:[],promises:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],inbox:true,
  review_health:{},review_runs:[],review_live:{runs:[]},connectors:[],check:{},fleet:{on:false,fleets:[]},
  locale:{locale:'en-US',region:'US',language:'en',language_set:true,clock:'24',hour12:false,auto_hour12:false,date_locale:'en-US',languages:{en:'English'},saveable:true}};
-let dashboard=await dashboardPage(),sent=0,phase=0,seen=[];
+const jobs=new Map();
+let dashboard=await dashboardPage(),phase=0,seen=[];
 const baseline=process.env.LINKEDIN_ECHO_BASELINE==='1',shots=process.env.LINKEDIN_ECHO_SHOTS;
 if(shots)await mkdir(shots,{recursive:true});
 if(baseline)for(const file of [
@@ -53,10 +56,15 @@ const server=createServer(async(req,res)=>{
   const {action,args}=JSON.parse(body);
   if(action==='message_reply')return json(data.reply[args.event]||{});
   if(action==='message_info')return json(data.info[args.event]||{});
-  if(action==='message_reply_send')return json({suggestion_id:String(++sent),revision:1,from_options:[]});
+  if(action==='message_reply_send'){
+   const id=String(jobs.size+1);jobs.set(id,'waiting');
+   return json({suggestion_id:id,revision:1,from_options:[]});
+  }
   if(action==='confirm_action')return json({status:'queued'});
   if(action==='message_reply_status'){
-   if(args.suggestion_id==='3')return json({state:'not_sent'});
+   const id=args.suggestion_id,job=jobs.get(id);
+   if(job==='waiting')return json({state:'sending',cancel_send:{job_id:'job-'+id,approval_id:'approval-'+id}});
+   if(job!=='sent')return json({state:job});
    const first=args.suggestion_id==='1',message=first?(phase>=2?early:null):(phase>=1?late:null);
    return json({state:'sent',job_ref:'job-'+args.suggestion_id,at:first?'2026-12-08T15:00:00Z':'2026-12-08T15:01:00Z',
     ...(message?{message,synced:true}:{})})
@@ -74,7 +82,7 @@ const errors=[];let browser;
 try{
  browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
  for(const [width,height] of shots?[[1440,900],[1440,700],[390,844]]:[[1440,900]]){
-  sent=phase=0;seen=[];
+  jobs.clear();phase=0;seen=[];
   const context=await browser.newContext({viewport:{width,height},colorScheme:'dark',locale:'en-US',timezoneId:'UTC'});
   await context.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
   await context.clock.install({time:Date.parse(now)});
@@ -87,13 +95,24 @@ try{
   const box=page.locator('#send-ctx'),win=page.locator('#send-dialog');
   await box.locator('.convo-say').first().waitFor();
   const bubbles=box.locator('.convo-say').filter({hasText:words});
-  const send=async text=>{await win.locator('#send-body').fill(text);await win.locator('.reply-go').click();
-   await page.waitForFunction(()=>document.querySelector('#send-ctx')?.textContent.includes('Sending…'));
-   await page.clock.runFor(1250)};
+  const send=async (text,outcome='sent')=>{
+   const id=String(jobs.size+1);
+   const pending=box.locator('.convo-say').filter({hasText:text}).last().locator('.reply-send-state');
+   const cancel=pending.getByRole('button',{name:english('Cancel'),exact:true});
+   await win.locator('#send-body').fill(text);await win.locator('.reply-go').click();
+   await cancel.waitFor();
+   assert.equal(await pending.textContent(),english('Waiting to send')+english('Cancel'));
+   jobs.set(id,'sending');
+   await page.clock.runFor(1250);
+   await pending.getByText(english('Sending…'),{exact:true}).waitFor();
+   assert.equal(await cancel.count(),0,'a claimed reply cannot be canceled');
+   jobs.set(id,outcome);
+   await page.clock.runFor(1250);
+   if(outcome==='sent')await pending.waitFor({state:'detached'});
+  };
   await send(words);
   await page.clock.setSystemTime(Date.parse('2026-12-08T15:01:00Z'));
   await send(words);
-  await page.waitForFunction(()=>!document.querySelector('#send-ctx').textContent.includes('Sending…'));
   assert.equal(await bubbles.count(),2);
   phase=1;await page.evaluate(()=>window.threadRefresh());
   if(!baseline){
@@ -114,7 +133,7 @@ try{
    await page.screenshot({path:`${shots}/${baseline?'before':'after'}-${width}x${height}-dark.png`});
   }
   if(!baseline){
-   phase=3;await send(failed);
+   phase=3;await send(failed,'not_sent');
    await box.getByRole('button',{name:'Retry'}).waitFor();
    await page.evaluate(()=>window.threadRefresh());
    await box.locator('time[datetime="'+other.occurred_at+'"]').waitFor();

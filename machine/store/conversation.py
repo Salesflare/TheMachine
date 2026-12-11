@@ -15,7 +15,7 @@ import json
 
 from timeutil import local_tz
 from machine.owner_error import OwnerError
-from machine.sources import whatsapp_delivery
+from machine.store import message_delivery
 
 # kind -> the plain (unsealed, message_seal.PLAIN_METADATA) metadata key its conversation is matched on in SQL
 CONTEXT_KEYS = {'slack.message': 'channel_id', 'whatsapp.message': 'chat_id', 'telegram.message': 'chat_id',
@@ -165,18 +165,20 @@ class ConversationStore:
             rows = self.conversation_ids(db, anchor, 'after', cursor)[:AFTER_MAX]
         return self.event_views([r['id'] for r in rows]) if rows else []
 
-    def whatsapp_delivery(self, event, ids):
-        """Receipt updates only for messages of this WhatsApp account and conversation."""
+    def message_delivery(self, event, ids):
+        """Receipt updates only for messages in the same account and conversation."""
         with self.connect() as db:
             anchor = event_anchor(db, [event])
-            if not anchor or anchor['kind'] != 'whatsapp.message':
+            if not anchor or anchor['kind'] not in message_delivery.KINDS_WITH_RECEIPTS:
                 return {}
+            key = CONTEXT_KEYS[anchor['kind']]
+            conversation = _meta(anchor)[key]
             rows = db.execute(
-                "SELECT id,kind,account_id,metadata FROM events WHERE account_id=? AND kind='whatsapp.message' "
-                "AND deleted=0 AND json_extract(metadata,'$.chat_id')=? AND id IN (SELECT value FROM json_each(?))",
-                (anchor['account_id'], _meta(anchor)['chat_id'], json.dumps(ids[:whatsapp_delivery.REFRESH_LIMIT])),
-            ).fetchall()
-            return whatsapp_delivery.for_messages(db, self.accounts, rows)
+                'SELECT id,kind,account_id,metadata FROM events WHERE account_id=? AND kind=? '
+                'AND deleted=0 AND id IN (SELECT value FROM json_each(?))',
+                (anchor['account_id'], anchor['kind'], json.dumps(ids[:message_delivery.REFRESH_LIMIT])),
+            )
+            return message_delivery.for_messages(db, self.accounts, (r for r in rows if _meta(r).get(key) == conversation))
 
     def message_context(self, suggestion_id, before=None, event=None, also=()):
         """{'event_id', 'before', 'after', 'earlier'} for a to-do's source message, or for `event`, a message opened by

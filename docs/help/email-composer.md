@@ -16,7 +16,7 @@ Click an email address, on a person's page in Graph or as a link in a to-do or a
 
 Write the subject and the message, with bold, lists and links if you like. Nothing goes out until you press **Send now**. Or press **Send later** and pick when it goes: see [Send later](send-later.md).
 
-The email then goes out like any draft you approve: it shows as sent on its own to-do, on the person's page and in your mailbox. If it can't go out, the to-do keeps it, ready to send from there.
+The email then goes out like any draft you approve: it shows as sent on its own to-do, on the person's page and in your mailbox. While it shows **Waiting to send**, [cancel it from its to-do](card-chat.md). If it can't go out, the to-do keeps it, ready to send from there.
 
 ## If you don't send it
 

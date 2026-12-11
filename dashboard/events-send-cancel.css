@@ -1,0 +1,15 @@
+/*@lazy*/
+.sl-send-state{display:block;color:var(--muted);font-size:var(--fs-xs)}
+.reply-send-state{margin-inline-start:auto;color:var(--muted);font-size:11px;white-space:nowrap}
+.reply-send-state.failed{margin:3px 2px 0;text-align:end;color:var(--c-orange)}
+.send-pending{display:inline-flex;align-items:baseline;justify-content:flex-end;gap:6px;font-size:11px;line-height:18px;color:var(--text);white-space:nowrap}
+:is(#send-dialog,#chat-log) :is(.send-pending,.reply-send-state,#send-error)>button.link{min-height:0;padding:0 2px;border:0;background:none;font:inherit;color:inherit;text-decoration:underline;text-underline-offset:2px}
+@media(pointer:coarse){:is(#send-dialog,#chat-log) .send-pending>button.link{min-height:30px;padding-inline:4px}}
+/*@eager*/
+/* Keep the composer in place when the cancel result fills this line. */
+.send-feedback{display:contents}
+#send-dialog:is(.reply-chat,.reply-mail):has(#send-editor:not([hidden])) .send-feedback{display:block;min-height:20px}
+#send-dialog:is(.reply-chat,.reply-mail) #send-error{margin:0;font-size:var(--fs-sm);line-height:20px;color:var(--muted);overflow-wrap:anywhere}
+#send-dialog:is(.reply-chat,.reply-mail) #send-error:empty{display:none}
+#send-dialog.reply-chat:has(.reply-pill) #send-error{padding-inline:var(--sp-2)}
+#send-dialog.reply-chat:has(.reply-pill .reply-draft) #send-error{padding-inline-start:48px}

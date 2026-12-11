@@ -6,7 +6,10 @@
 let ibFreshAt=0,ibFreshBusy=false,ibWasBusy=false;
 // The still open reply window puts the owner's words in the row until the next refresh.
 function ibSent(id,body){const c=document.querySelector(`#conversations [data-ib-event="${id}"]`)?.children;
- if(c?.[3]){c[2].textContent=t('You: {}',chatEmoji(body));c[3].textContent=fmtHM(new Date())}}
+ if(!c?.[3])return;
+ const before=c[2].textContent,at=c[3].textContent,line=t('You: {}',chatEmoji(body)),time=fmtHM(new Date());
+ c[2].textContent=line;c[3].textContent=time;
+ return ()=>{if(c[2].textContent===line&&c[3].textContent===time){c[2].textContent=before;c[3].textContent=at}}}
 // The scroller the list moves in: the list itself side by side (inbox-split.js), the page otherwise
 const ibScroller=el=>{for(let e=el;e&&e!==document.body;e=e.parentElement){const o=getComputedStyle(e).overflowY;if(/auto|scroll/.test(o)&&e.scrollHeight>e.clientHeight)return e}return document.scrollingElement};
 async function ibFresh(){const v=$('#conversations');if(ibFreshBusy||!v||v.hidden||document.hidden)return;

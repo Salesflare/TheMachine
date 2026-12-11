@@ -9,7 +9,9 @@ import email
 import json
 import re
 import tempfile
+import threading
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -610,6 +612,113 @@ class MessageReply(unittest.TestCase):
         [draft] = [json.loads(t['next_action']) for t in self.todos() if t['id'] == chat['suggestion_id']]
         self.assertEqual((draft['kind'], draft['chat_id'], draft['body']), ('whatsapp', '3161@s.whatsapp.net', 'Friday works.'))
 
+    def queued_reply(self, hold=None, approval='tap-1'):
+        reply = self.send('wa1', body='Friday works.')
+        self.store.confirm_action(reply['suggestion_id'], reply['revision'], approval, 'dashboard', hold=hold)
+        return reply
+
+    def reply_state(self, reply):
+        return self.app.action('message_reply_status', reply, owner_dashboard=True)
+
+    def cancel_reply(self, key):
+        return self.app.action('cancel_send', key, owner_dashboard=True)['status']
+
+    def test_cancel_queued_reply_before_worker_wakes(self):
+        reply = self.queued_reply(hold=90)
+        key = self.reply_state(reply)['cancel_send']
+        self.assertEqual(self.cancel_reply(key), 'cancelled')
+        self.assertEqual(self.cancel_reply(key), 'cancelled')  # a response lost after the write
+        self.assertIsNone(self.app.action_step(object()))  # no transport call, even preflight
+        self.assertEqual(self.reply_state(reply), {'state': 'cancelled'})
+        with self.store.connect() as db:
+            job = db.execute('SELECT * FROM action_jobs WHERE id=?', (key['job_id'],)).fetchone()
+            self.assertEqual((job['status'], job['retry_at'], job['message_id']), ('cancelled', None, None))
+            self.assertEqual(json.loads(job['payload'])['body'], 'Friday works.')
+            decisions = db.execute("SELECT actor,source FROM decisions WHERE choice='cancel_send'").fetchall()
+            self.assertEqual([tuple(r) for r in decisions], [('owner', 'dashboard')])
+        events = [i['text'] for i in self.app.card_chat(reply['suggestion_id'])['items'] if i['kind'] == 'event']
+        self.assertEqual(events.count('Canceled'), 1)
+        self.assertNotIn('Send canceled', events)
+        self.store.confirm_action(reply['suggestion_id'], reply['revision'], 'tap-2', 'dashboard')
+        self.assertEqual(self.cancel_reply(key), 'too_late')
+        self.assertEqual(self.reply_state(reply)['cancel_send']['approval_id'], 'tap-2')
+
+    def test_cancel_and_worker_admission_are_mutually_exclusive(self):
+        for worker_first in (False, True):
+            with self.subTest(worker_first=worker_first):
+                reply = self.queued_reply(approval=f'tap-{worker_first}')
+                key = self.reply_state(reply)['cancel_send']
+                entered, unpause = threading.Event(), threading.Event()
+                sent = []
+
+                def barrier():
+                    entered.set()
+                    if not unpause.wait(10):
+                        raise AssertionError('test did not release the worker')
+
+                def preflight(action):
+                    if not worker_first:
+                        barrier()  # worker already read queued and is about to try to admit it
+
+                def send(action, job):
+                    sent.append(job['id'])
+                    barrier()  # the worker committed sending before it called the transport
+                    return {'message_id': 'whatsapp:fixture-receipt'}
+
+                transport = SimpleNamespace(preflight=preflight, send=send)
+                with ThreadPoolExecutor(1) as worker:
+                    outcome = worker.submit(self.app.action_step, transport, replies='whatsapp')
+                    try:
+                        self.assertTrue(entered.wait(10))
+                        state = self.reply_state(reply)
+                        self.assertEqual('cancel_send' in state, not worker_first)
+                        self.assertEqual(self.cancel_reply(key), 'too_late' if worker_first else 'cancelled')
+                    finally:
+                        unpause.set()
+                    self.assertEqual(outcome.result(timeout=10), 'sent' if worker_first else 'skipped')
+                self.assertEqual(sent, [key['job_id']] if worker_first else [])
+
+    def test_fast_send_retry_can_be_cancelled_before_its_next_attempt(self):
+        reply = self.queued_reply()
+        key = self.reply_state(reply)['cancel_send']
+        attempts = []
+
+        def send(action, job):
+            attempts.append(job['id'])
+            return {'not_sent': True}  # the WhatsApp store was busy; the transport made no write
+
+        transport = SimpleNamespace(preflight=lambda action: None, send=send)
+        self.assertEqual(self.app.action_step(transport, replies='whatsapp'), 'waiting')
+        self.assertEqual(self.reply_state(reply)['cancel_send'], key)
+        self.assertEqual(self.cancel_reply(key), 'cancelled')
+        self.assertIsNone(self.app.action_step(transport, replies='whatsapp'))
+        self.assertEqual(attempts, [key['job_id']])
+
+    def test_worker_cannot_admit_a_new_approval_with_its_old_preflight(self):
+        reply = self.queued_reply()
+        key = self.reply_state(reply)['cancel_send']
+
+        def preflight(action):
+            self.assertEqual(self.cancel_reply(key), 'cancelled')
+            self.store.confirm_action(reply['suggestion_id'], reply['revision'], 'tap-2', 'dashboard')
+
+        sent = []
+        transport = SimpleNamespace(preflight=preflight, send=lambda *args: sent.append(args))
+        self.assertEqual(self.app.action_step(transport), 'skipped')
+        self.assertEqual(sent, [])
+        self.assertEqual(self.reply_state(reply)['cancel_send'], {**key, 'approval_id': 'tap-2'})
+
+    def test_only_pre_dispatch_message_jobs_offer_cancel(self):
+        for status in ('local_preparation', 'paused', 'blocked', 'sending', 'uncertain', 'failed', 'sent'):
+            with self.subTest(status=status):
+                reply = self.queued_reply(approval='tap-' + status)
+                key = self.reply_state(reply)['cancel_send']
+                with self.store.connect() as db:
+                    db.execute('UPDATE action_jobs SET status=? WHERE id=?', (status, key['job_id']))
+                safe = status in ('local_preparation', 'paused', 'blocked')
+                self.assertEqual('cancel_send' in self.reply_state(reply), safe)
+                self.assertEqual(self.cancel_reply(key), 'cancelled' if safe else 'too_late')
+
     def test_reply_all_and_the_recipients_the_window_shows_are_the_ones_it_sends_to(self):
         # Reply all, as a mail app's: everyone else it went to in Cc, never the owner; the window starts on it when the
         # message had a Cc of someone else
@@ -825,14 +934,14 @@ OWN_CHANNEL = 'roadmap'
 OWN_CHANNEL_SAID = [('U09RAEFENN', 'Did anyone find the partner pricing?'), (None, 'Not yet, but I found the email with it.')]
 
 
-def send_reply(app, account, words, when):
+def send_reply(app, account, words, when, message_id=None):
     """Reply to `account`'s newest message as the reply window does (message_reply_send, confirm_action), and the outbox
     sends it at `when` through a stand-in transport that answers as the channel's does: nothing goes out."""
     import timeutil
 
     class Sent:
         def preflight(self, action): return None
-        def send(self, action, job): return {'message_id': f'{action["kind"]}:{account}-sent'}
+        def send(self, action, job): return {'message_id': message_id or f'{action["kind"]}:{account}-sent'}
         def reconcile(self, action, job): return {}
     with app.store.connect() as db:
         newest = db.execute('SELECT id FROM events WHERE account_id=? ORDER BY occurred_at DESC LIMIT 1', (account,)).fetchone()[0]

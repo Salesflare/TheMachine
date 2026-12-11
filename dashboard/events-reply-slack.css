@@ -6,7 +6,6 @@
 .sl-warning{color:var(--c-orange)}
 /* read-only: the Inbox's own why line (.ib-why) */
 .sl-why{margin:auto 0 0;padding:14px;border-top:1px solid var(--border);color:var(--muted);font-size:var(--fs-sm);text-align:center}
-.sl-send-state{display:block;color:var(--muted);font-size:var(--fs-xs)}
 /* Reply in thread: beside the message on hover, as Slack's, never over its words; a phone taps the message instead */
 #send-ctx .convo-say:has(>.sl-reply){position:relative}
 #send-ctx .sl-reply{position:absolute;top:0;bottom:0;left:100%;display:grid;place-items:center;width:32px;height:32px;min-height:0;margin:auto 0 auto 4px;padding:0;border:0;background:none;color:var(--muted)}

@@ -44,7 +44,8 @@ from machine.faults import fault_frames, fault_message, fault_where, source_url
 from machine import omarchy
 from machine.sources.calendar import calendar_account_owner, company_domains, invite_people, team_people
 from machine.sources.connectors import writable_calendars
-from machine.sources import browser_history, gmail, phone_app, whatsapp_delivery
+from machine.sources import browser_history, gmail, phone_app
+from machine.store import message_delivery
 from machine.store import decision_rows, message_view
 from machine.store.review import own_message
 from machine.store.views import DONE_FIRST
@@ -1017,8 +1018,8 @@ def make_handler(app):
                 if event and args.get('after', [''])[0]:
                     found = {'after': app.messages_after(int(event), int(args['after'][0]))}
                     if receipts := args.get('receipts', [''])[0]:
-                        ids = [int(i) for i in receipts.split(',', whatsapp_delivery.REFRESH_LIMIT)[:whatsapp_delivery.REFRESH_LIMIT]]
-                        found['receipts'] = app.store.whatsapp_delivery(int(event), ids)
+                        ids = [int(i) for i in receipts.split(',', message_delivery.REFRESH_LIMIT)[:message_delivery.REFRESH_LIMIT]]
+                        found['receipts'] = app.store.message_delivery(int(event), ids)
                     self.output(200, found)
                     return
                 found = {'originals': app.originals(card, event, events)}

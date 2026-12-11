@@ -263,7 +263,7 @@ class ActionRunsApp:
             timing['preflight_ms'] = elapsed_ms(preflight)
             # The shared browser is in use: wait, nothing was sent and the approval stands.
             with self.store.connect() as db:
-                db.execute("UPDATE action_jobs SET retry_at=?,updated_at=? WHERE id=? AND status='queued'",((dt.datetime.fromisoformat(now())+dt.timedelta(seconds=REPLY_RETRY_SECONDS if replies is True else ACTION_RETRY_SECONDS)).isoformat(),now(),job['id']))
+                db.execute("UPDATE action_jobs SET retry_at=?,updated_at=? WHERE id=? AND approval_id=? AND status='queued'",((dt.datetime.fromisoformat(now())+dt.timedelta(seconds=REPLY_RETRY_SECONDS if replies is True else ACTION_RETRY_SECONDS)).isoformat(),now(),job['id'],job['approval_id']))
             return 'waiting'
         except Exception as error:
             timing['preflight_ms'] = elapsed_ms(preflight)
@@ -273,10 +273,10 @@ class ActionRunsApp:
             reason=str(error) if isinstance(error,ValueError) else 'The fix could not be checked. Nothing was merged.' if action['kind']=='merge' else 'The doc could not be checked. Nothing was changed.' if action['kind']=='doc_write' else 'Linear could not be checked. Nothing was changed.' if action['kind']=='linear' else 'The calendar could not be checked. Nothing was changed.' if action['kind']=='calendar' else ({'linkedin':'LinkedIn','slack':'Slack','x':'X','whatsapp':'WhatsApp','telegram':'Telegram','signal':'Signal','intercom':'Intercom','teams':'Teams','doc_reply':'The doc'}.get(action['kind'],mailbox_name(self.config,action))+' could not be checked. Nothing was sent.')
             with self.store.connect() as db:
                 stamp=now()
-                if db.execute("UPDATE action_jobs SET status='blocked',error=?,updated_at=? WHERE id=? AND status='queued'",(reason,stamp,job['id'])).rowcount:
+                if db.execute("UPDATE action_jobs SET status='blocked',error=?,updated_at=? WHERE id=? AND approval_id=? AND status='queued'",(reason,stamp,job['id'],job['approval_id'])).rowcount:
                     activity_log.note_block(db,job['id'],reason,stamp)  # Activity keeps the block as history (activity_log.py)
-                send_later.held(db,job['id'],stamp)
-                db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=?',(job['suggestion_id'],))
+                    send_later.held(db,job['id'],stamp)
+                    db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=?',(job['suggestion_id'],))
             return 'blocked'
         else:
             timing['preflight_ms'] = elapsed_ms(preflight)
@@ -288,7 +288,7 @@ class ActionRunsApp:
             lock_wait = time.monotonic()
             db.execute('BEGIN IMMEDIATE')
             timing['lock_wait_ms'] = elapsed_ms(lock_wait)
-            current=db.execute("SELECT j.status,s.status suggestion_status,s.next_action FROM action_jobs j JOIN suggestions s ON s.id=j.suggestion_id WHERE j.id=?",(job['id'],)).fetchone()
+            current=db.execute("SELECT j.status,s.status suggestion_status,s.next_action FROM action_jobs j JOIN suggestions s ON s.id=j.suggestion_id WHERE j.id=? AND j.approval_id=?",(job['id'],job['approval_id'])).fetchone()
             if not current or current['status']!='queued':return 'skipped'
             if current['suggestion_status']!='prepared' or not next_actions.selected(current['next_action'],job['revision']):
                 db.execute("UPDATE action_jobs SET status='cancelled' WHERE id=?",(job['id'],));return 'skipped'
@@ -307,7 +307,7 @@ class ActionRunsApp:
                 return 'held'
             if recheck:follow_ups.unhold(db,job['id'])
             # Commit admission before the one write. Later cancellation cannot recall
-            # an admitted email, and restart/repeated clicks only reconcile it.
+            # an admitted message, and restart/repeated clicks only reconcile it.
             if action['kind'] in ('whatsapp', 'intercom'):
                 action.setdefault('proof', {})[action['kind'] + '_dispatched_at'] = now()
             held=follow_ups.held_until(db,job['id'],now())

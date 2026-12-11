@@ -13,9 +13,8 @@ if(location.search=='?compact=1'&&top==self)document.documentElement.classList.a
 function vvVars(){const v=window.visualViewport;if(!v)return;const z=Math.abs((v.scale||1)-1)>.01,r=document.documentElement.style,
  set=(k,x)=>{if(r.getPropertyValue(k)!==x)r.setProperty(k,x)};set('--vv-h',(z?innerHeight:v.height)+'px');set('--vv-top',(z?0:Math.max(0,v.offsetTop))+'px')}
 vvVars();
-// The to-dos are what the page waits on: their request starts here, beside the page's own script, not after it has run
-// (shell-network.js statusFirst takes the answer). A failed one is asked again there. X-Status-Kept: the Machine may answer
-// with the status it built a moment ago, and the page asks for the current one right after (shell-tabs.js refresh).
+// Fetch to-dos alongside the page script. statusFirst (shell-network.js) reuses the answer or retries.
+// X-Status-Kept allows a recent snapshot. refresh (shell-tabs.js) asks for the current one right after.
 var statusEarly=fetch('api/status',{redirect:'manual',headers:{'X-Status-Kept':'1'}}).catch(()=>null);
 // Older browsers: fill in missing built-ins. tests/test_dashboard_compat.py reads this block up to Theme.
 (()=>{const def=(o,k,f)=>{if(o&&!(k in o))Object.defineProperty(o,k,{value:f,writable:true,configurable:true})};
@@ -81,12 +80,14 @@ try{if(localStorage.getItem('side')==='collapsed')root.dataset.side='collapsed'}
 /*@include dashboard/settings-ai-edit.css*/
 /*@include dashboard/todos-chat.css*/
 /*@include dashboard/events-message.css*/
+/*@include dashboard/events-receipt-art.css*/
 /*@include dashboard/events-reactions.css*/
 /*@include dashboard/events-message-call.css*/
 /*@include dashboard/events-message-text.css*/
 /*@include dashboard/events-reply-context.css*/
 /*@include dashboard/events-reply-box.css*/
 /*@include dashboard/events-reply-slack.css*/
+/*@include dashboard/events-send-cancel.css*/
 /*@include dashboard/events-reply-gmail.css*/
 /*@include dashboard/events-reply-inline.css*/
 /*@include dashboard/events-reply-chat.css*/
@@ -163,9 +164,8 @@ try{if(localStorage.getItem('side')==='collapsed')root.dataset.side='collapsed'}
 <!--@include dashboard/shell-dialogs.html-->
 <!--@include dashboard/connections-dialogs.html-->
 <div id="load-failed" class="load-failed" role="alert" hidden><img src="brand/sleepy.webp" alt="" width="112" height="112" onerror="this.hidden=true"><p>The page didn’t load</p><button type="button" class="primary">Try again</button></div>
-<script>// Never a blank or half-drawn page when the page's own script (app-<hash>.js, a file of its own) doesn't come: a computer
-// that just woke up, a link that dropped while the page loaded. What happened and Try again, which also happens by itself
-// once the device is online or the page is in front again. The script says it started (self.appStarted, shell-core.js).
+<script>// If app-<hash>.js fails to load, show Try again and retry when back online or visible.
+// shell-core.js sets self.appStarted after startup.
 (()=>{const box=document.getElementById('load-failed');let at=0;
 const again=()=>{if(self.appStarted||Date.now()-at<5e3||navigator.onLine===false)return;at=Date.now();location.reload()};
 const fail=()=>{if(self.appStarted||!box.hidden)return;box.hidden=false;addEventListener('online',again);document.addEventListener('visibilitychange',()=>{if(!document.hidden)again()})};
@@ -217,6 +217,7 @@ addEventListener('load',()=>{if(!self.appStarted)fail()});setTimeout(()=>{if(!se
 /*@include dashboard/events-person-pop.js*/
 /*@include dashboard/events-reactions.js*/
 /*@include dashboard/events-message-call.js*/
+/*@include dashboard/events-receipt-art.js*/
 /*@include dashboard/events-message-ticks.js*/
 /*@include dashboard/events-message-text.js*/
 /*@include dashboard/events-email-frame.js*/
@@ -237,6 +238,7 @@ addEventListener('load',()=>{if(!self.appStarted)fail()});setTimeout(()=>{if(!se
 /*@include dashboard/events-reply-attach.js*/
 /*@include dashboard/events-reply-transfer.js*/
 /*@include dashboard/events-reply-sent.js*/
+/*@include dashboard/events-send-cancel.js*/
 /*@include dashboard/events-reply-info.js*/
 /*@include dashboard/events-reply-info-view.js*/
 /*@include dashboard/events-pushed.js*/

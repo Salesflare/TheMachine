@@ -145,6 +145,9 @@ def event(account, raw, helpers):
                 'source_url': thread_url(conversation), 'truncated': len(body) > 40000,
                 'transport': 'linkedin_inbox_browser',
                 'coverage': 'Paged LinkedIn inbox conversations and messages; read without marking them read.'}
+    token = raw.get('originToken')
+    if raw['fromMe'] and isinstance(token, str) and re.fullmatch(r'assistant-[a-zA-Z0-9_-]{1,128}', token):
+        metadata['linkedin_sent_job'] = token.removeprefix('assistant-')
     return {'account_id': account['id'], 'source_id': hashlib.sha256(urn.encode()).hexdigest(), 'kind': 'linkedin.message',
             'occurred_at': helpers.iso(at / 1000), 'title': name[:1000], 'body': body[:40000], 'metadata': metadata, 'deleted': False}
 
@@ -159,6 +162,22 @@ def events(account, data, helpers, skipped=None):
 
 
 PHOTO = re.compile(r'https://media\.licdn\.com/dms/image/[^\s"\'<>\\]{10,600}')
+
+
+def seen_receipts(raw):
+    """A bounded page of exact read evidence, using hashes in the checkpoint, never a person's name or profile."""
+    out = {}
+    for receipt in raw[:300] if isinstance(raw, list) else ():
+        if not isinstance(receipt, dict):
+            continue
+        urn, conversation, at = (receipt.get(k) for k in ('urn', 'conversation', 'at'))
+        if (isinstance(urn, str) and urn.startswith('urn:li:msg_message:') and isinstance(conversation, str)
+                and conversation.startswith('urn:li:msg_conversation:') and type(at) is int and 0 < at < 10**15):
+            key = hashlib.sha256(urn.encode()).hexdigest()
+            stamp = hashlib.sha256(conversation.encode()).hexdigest()
+            if key not in out or at > out[key][1]:
+                out[key] = [stamp, at]
+    return out
 
 
 def profiles(data):
@@ -203,7 +222,21 @@ def sync(store, config, account, helpers, source=None):
                  read_scope=READ_SCOPE if rescan or state.get('read_scope') == READ_SCOPE else None,
                  coverage='Paged inbox catch-up in progress.' if more else 'Inbox conversations and message pages caught up; spam excluded.')
     skipped.note(state)
-    store.commit_page(account['id'], state, found)
+    observed = seen_receipts(page.get('receipts'))
+    # The existing conversation page can point to a message on a later page. Keep unmatched receipts through the scan.
+    pending = {k: v for k, v in (state.pop('pending_seen', None) or {}).items() if v[1] >= first}
+    for key, value in observed.items():
+        if value[1] >= first and (key not in pending or value[1] > pending[key][1]):
+            pending[key] = value
+    if pending:
+        def keep_seen(db, rules, left):
+            remaining = store.keep_linkedin_seen(db, account['id'], pending, left)
+            store.update_linkedin_seen_cursor(db, account['id'], state, remaining)
+
+        # Do not add a new option to old reader/store fixture contracts when a page has no receipt evidence.
+        store.commit_page(account['id'], state, found, after=keep_seen)
+    else:
+        store.commit_page(account['id'], state, found)
     if getattr(helpers, 'remember_profiles', None):
         helpers.remember_profiles(store, 'linkedin', profiles(page))
     return {'mode': 'incremental', 'events': len(found), 'more': more, 'skipped': sum(skipped.values())}
