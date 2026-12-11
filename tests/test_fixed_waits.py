@@ -136,7 +136,6 @@ WAITS = {
     'tests/test_meeting_open_dashboard.mjs': 2,
     'tests/test_meeting_prep_dashboard.mjs': 1,
     'tests/test_message_context_dashboard.mjs': 3,
-    'tests/test_message_view_dashboard.mjs': 1,
     'tests/test_milestone_dashboard.mjs': 2,
     'tests/test_needs_you_place_dashboard.mjs': 5,
     'tests/test_new_card_dashboard.mjs': 2,

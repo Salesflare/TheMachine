@@ -12,6 +12,8 @@ Your accounts, contacts and deals in Salesflare, and each account's feed: collea
 
 In the [Inbox](inbox.md), a Salesflare email conversation is listed under the customer's name and shows the subject, as Gmail does. Open the conversation to read what was sent. If the latest email led to a to-do that was marked done or not needed, its row keeps that link. To-dos that close as **Looks done** stay out of the Inbox row.
 
+Emails keep their paragraph spacing and single line breaks, with a blank line between the signature and the quoted message below it. Older emails regain their spacing when they come through a regular sync.
+
 ## What it can change
 
 Nothing. (On your own computer, the `join_pipelines` setting can make it add you to accounts in chosen pipelines. It's off by default.)

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
 import {createServer} from 'node:http';
 import {dashboardPage} from './dashboard-page.mjs';
 const {chromium}=await import('./browser.mjs');
@@ -64,12 +65,52 @@ const mails={chain:[CHAIN,'Review on Friday'],outlook:[OUTLOOK,'Re: Review'],dut
 const originals=Object.fromEntries(Object.entries(mails).map(([k,[body,title]],i)=>[String(i+1),{kind:'email',from:'Ann Example <ann@example.com>',to:'Cas Sample <cas@example.com>',
  title,occurred_at:at(30+i),body,event_id:i+1,view:'email',source:'gmail.message',app:'Gmail',format:'text',attachments:[]}]));
 const ids=Object.fromEntries(Object.keys(mails).map((k,i)=>[k,i+1]));
-const threads=Object.values(originals).map(o=>({from:o.from,subject:o.title,source:'email',kind:'gmail.message',event:o.event_id,at:o.occurred_at}));
+// Use actual Salesflare feed items, the real converter and store, then the viewer's plain text fallback.
+const CRM=JSON.parse(execFileSync(process.env.PYTHON||(process.platform==='win32'?'python':'python3'),['-c',`
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from machine.main import Store
+from machine.sources.salesflare import salesflare_email_event
+
+account = {'id': 'crm', 'service': 'salesflare', 'user_id': 1, 'email': 'owner@example.com', 'app_base': 'https://app.example'}
+project = {'id': 13, 'name': 'Example Studio'}
+forms = {
+    'div-lines': '<div dir="ltr"><div>Hi team,</div><div>The booth layout is ready for review.</div>'
+                 '<div>Could you check the entrance and the signs?</div><div>Thanks,</div><div>Robin</div></div>',
+    'p-paragraphs': '<p>Hi team,</p><p>The booth layout is ready for review. Could you check the entrance and the signs?</p>'
+                    '<p>Thanks,<br>Robin</p>',
+    'signature-quote': '<p>The booth layout is ready for review.</p>Thanks,<br><span>Robin</span>'
+                       '<blockquote>Earlier message: Could you check the entrance and the signs?</blockquote>',
+}
+with TemporaryDirectory() as folder:
+    store = Store(Path(folder) / 'events.sqlite')
+    store.accounts = [account]
+    events = []
+    for key, content in forms.items():
+        item = {'id': key, 'time': '2026-12-08T09:23:00Z',
+                'email': {'user_id': 2, 'subject': 'Booth layout for review',
+                          'addresses': {'from': {'name': 'Robin Example', 'email': 'robin@example.com'},
+                                        'to': [{'name': 'Event Desk', 'email': 'events@example.com'}]},
+                          'body': [{'type': 'text/html', 'content': content}]}}
+        events.append(salesflare_email_event(account, project, {}, item))
+    legacy = {**events[1], 'source_id': 'email:legacy'}
+    header, text = legacy['body'].split('\\n\\n', 1)
+    legacy['body'] = header + '\\n\\n' + text.replace('\\n\\n', '\\n')
+    store.commit_page(account['id'], None, [*events, legacy], record_sync=False)
+    print(json.dumps(dict(zip([*forms, 'legacy-paragraphs'], store.event_views(range(1, len(events) + 2))))))
+`],{cwd:new URL('../',import.meta.url),encoding:'utf8'}));
+const shots=process.env.MAIL_TEXT_SHOTS;
+for(const [key,item] of Object.entries(CRM)){
+ if(key==='legacy-paragraphs'&&!shots)continue;
+ const id=Object.keys(ids).length+1;ids[key]=id;originals[id]={...item,event_id:id}
+}
+const threads=Object.values(originals).map(o=>({from:o.from,subject:o.title,source:'email',kind:o.source,event:o.event_id,at:o.occurred_at}));
 const state={suggestions:[{id:'a1'.repeat(8),title:'Send the deck',body:'',status:'pending',scope:'work',created_at:at(10),event_ids:[]}],promises:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],
  review_health:{last_completed:at(9)},review_runs:[],review_live:{runs:[]},connectors:[],check:{reviewed:at(9),waiting:0},fleet:{on:false,fleets:[]},
  mail_check:{at:at(9),read:threads.length,counts:{email:threads.length},todos:0,held:0,held_until:null,more:0,threads},
  locale:{locale:'en-US',region:'US',language:'en',language_set:true,clock:'24',hour12:false,auto_hour12:false,date_locale:'en-US',languages:{en:'English'},saveable:true}};
-const dashboard=await dashboardPage(),shots=process.env.MAIL_TEXT_SHOTS;
+const dashboard=await dashboardPage();
 const server=createServer((req,res)=>{const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify(state));return}
@@ -82,7 +123,7 @@ const RAW=/<mailto:|<tel:|<https?:|\.png>|^\s*>/m;
 const errors=[];let browser;
 try{
  browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
- const sizes=shots?[[390,844,'light'],[390,844,'dark'],[1440,900,'light'],[1440,900,'dark']]:[[390,844,'dark'],[1440,900,'light']];
+ const sizes=shots?[[390,844,'light'],[390,844,'dark'],[1440,700,'light'],[1440,900,'light'],[1440,900,'dark']]:[[390,844,'dark'],[1440,900,'light']];
  for(const [width,height,scheme] of sizes){
   const context=await browser.newContext({viewport:{width,height},colorScheme:scheme,locale:'en-US',timezoneId:'UTC'});
   await context.clock.setFixedTime(NOW);
@@ -90,7 +131,7 @@ try{
   const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
   await page.goto(`http://127.0.0.1:${server.address().port}/`);
   const dialog=page.locator('#email-dialog'),box=page.locator('#email-content'),text=box.locator('.email-text');
-  const shot=async name=>{if(shots)await page.screenshot({path:`${shots}/${name}-${width}x${height}-${scheme}.png`})};
+  const shot=async name=>{if(shots)await page.screenshot({animations:'disabled',path:`${shots}/${name}-${width}x${height}-${scheme}.png`})};
   const line=page.locator('#suggestions .mail-check .mc-line');await line.waitFor();await line.click();await page.locator('#suggestions [data-mc-event]').first().waitFor();
   if(await page.locator('#suggestions [data-mc-all]').count())await page.locator('#suggestions [data-mc-all]').click();
   const open=async k=>{if(await dialog.evaluate(d=>d.open))await dialog.evaluate(d=>d.close());
@@ -143,6 +184,19 @@ try{
   // A forward with nothing written above it shows whole
   await open('forward');said=await shown();
   assert.equal(await box.locator('.email-trim').count(),0,'a forward has no fold');assert.match(said,/Please find the invoice attached\./);
+
+  const line1='The booth layout is ready for review.',line2='Could you check the entrance and the signs?';
+  const layouts={
+   'div-lines':[['Hi team,',line1,line2,'Thanks,','Robin'].join('\n')],
+   'p-paragraphs':['Hi team,',line1+' '+line2,'Thanks,\nRobin'],
+   'signature-quote':[line1,'Thanks,\nRobin','Earlier message: '+line2],
+   'legacy-paragraphs':['Hi team,\n'+line1+' '+line2+'\nThanks,\nRobin']};
+  for(const [key,lines] of Object.entries(layouts)){
+   if(!ids[key])continue;
+   await open(key);
+   assert.deepEqual(await text.first().locator(':scope > p').evaluateAll(ps=>ps.map(p=>p.textContent)),lines,key);
+   assert.equal(await box.locator('iframe').count(),0,key);
+   await shot('salesflare-'+key)}
   await context.close()}
  assert.deepEqual(errors,[]);
 }finally{await browser?.close();server.close()}

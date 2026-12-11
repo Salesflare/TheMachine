@@ -30,7 +30,7 @@ only after it (handled_facts, Store.close_handled_intercom). The first sync afte
 those facts are there for them too (REREAD).
 """
 import datetime as dt
-import html.parser
+import html
 import http.client
 import json
 import re
@@ -40,6 +40,7 @@ import urllib.parse
 import urllib.request
 
 import google_links
+from machine.mail_quotes import message_html
 from shared_connectors import received  # an account from a Fleet grant: someone else's token, read-only (plugin.received)
 
 KINDS = {'intercom.conversation': 'Intercom'}
@@ -195,31 +196,9 @@ class Source:
         return profile
 
 
-class PlainHTML(html.parser.HTMLParser):
-    def __init__(self):
-        super().__init__(convert_charrefs=True)
-        self.parts, self.hidden = [], 0
-
-    def handle_starttag(self, tag, attrs):
-        if tag in ('script', 'style'):
-            self.hidden += 1
-        elif tag in ('br', 'p', 'div', 'li', 'tr'):
-            self.parts.append('\n')
-
-    def handle_endtag(self, tag):
-        if tag in ('script', 'style'):
-            self.hidden = max(0, self.hidden - 1)
-
-    def handle_data(self, data):
-        if not self.hidden:
-            self.parts.append(data)
-
-
 def plain(value):
-    parser = PlainHTML()
-    parser.feed(str(value or ''))
-    parser.close()
-    return '\n'.join(' '.join(line.split()) for line in ''.join(parser.parts).splitlines() if line.strip())
+    """Text for comparing sent replies, regardless of how Intercom wraps their paragraphs."""
+    return '\n'.join(line for line in message_html(value).split('\n') if line)
 
 
 def assigned(value):
@@ -268,12 +247,12 @@ def event(account, raw, helpers):
     if not isinstance(parts, list) or not all(isinstance(p, dict) for p in parts):
         raise SourceError('intercom_missing_parts')
     source = raw.get('source') if isinstance(raw.get('source'), dict) else {}
-    root = plain(google_links.keep_links(source.get('body')))
+    root = message_html(google_links.keep_links(source.get('body')))
     lines = []
     for part in sorted(parts, key=lambda p: (p.get('created_at') or 0, str(p.get('id', '')))):
         author = part.get('author') if isinstance(part.get('author'), dict) else {}
         lines.append(f"{part.get('created_at', '')} · {author.get('name') or author.get('email') or author.get('type', '')} · "
-                     f"{part.get('part_type', '')}: {plain(google_links.keep_links(part.get('body')))}")
+                     f"{part.get('part_type', '')}: {message_html(google_links.keep_links(part.get('body')))}")
     history = '\n'.join(lines)
     # The opening message gets up to 20,000 characters; the latest history fills the rest.
     opening = root[:OPENING]

@@ -206,6 +206,7 @@ def intercom_seen(old, metadata, stamp):
 
 
 MAIL_KINDS = event_kinds.of(timeline='email')
+HTML_BODY_REREADS = event_kinds.of(flag='body_spacing_reread')
 ANDROID_KINDS = event_kinds.of(service='android')  # the phone's notifications and calls (connected_app_repeats)
 # What collecting a mail says about how its text was read, not what the mail is
 READ_AS = ('truncated', 'quoted_history_chars', 'quoted_history_shortened', 'unreadable', verified_sender.KEY)
@@ -231,6 +232,17 @@ def reread(old, event):
         return False
     plain = lambda meta: encoded({k: v for k, v in meta.items() if k not in READ_AS and not (k == 'attachments' and not v)})
     return old['title'] == event['title'] and old['occurred_at'] == event['occurred_at'] and plain(before) == plain(event['metadata']) and same_text(old['body'], event.get('body'))
+
+
+def body_spacing_changed(old, event):
+    """A connector fetched the same event and only its text spacing changed. Check what went into the old hash too."""
+    before, after = old['body'], event['body']
+    if before == after:
+        return False
+    a, b = before.split(), after.split()
+    # Salesflare's HTML text copy could glue a quote to the last word of the signature.
+    same = a == b or event['kind'] == 'salesflare.email' and ''.join(a) == ''.join(b)
+    return same and old['content_hash'] == hashlib.sha256(encoded({**event, 'body': before}).encode()).hexdigest()
 
 
 def found_news_line(last_success):
@@ -591,6 +603,12 @@ class EventsStore:
         # not a version: details kept beside the reading, outside its content hash
         db.execute('UPDATE events SET metadata=? WHERE id=?', (seal(encoded(metadata)), event_id))
 
+    def _restore_body_spacing(self, db, row, body, digest):
+        seal = self.sealer.seal if self.protected else str
+        # not a version: only restore paragraph spacing lost when the reading came in
+        db.execute('UPDATE events SET body=?,content_hash=? WHERE id=?', (seal(body), digest, row['id']))
+        embeddings.body_reformatted(db, row['id'], row['title'], row['body'], body, embeddings.settings(self.config))
+
     def refresh_mail_spacing(self, account, before, event):
         """Check off one candidate; update only its body and digest, without making a new reading."""
         with self.connect() as db:
@@ -610,10 +628,7 @@ class EventsStore:
             # The sent-job link is attached after hashing in commit_page.
             logical.update(body=event['body'], deleted=False, metadata={k: v for k, v in meta.items() if k != 'sent_job'})
             digest = hashlib.sha256(encoded(mail_digest_event(logical)).encode()).hexdigest()
-            seal = self.sealer.seal if self.protected else str
-            # not a version: only restore paragraph spacing lost when the reading came in
-            db.execute('UPDATE events SET body=?,content_hash=? WHERE id=?', (seal(event['body']), digest, row['id']))
-            embeddings.body_reformatted(db, row['id'], row['title'], row['body'], event['body'], embeddings.settings(self.config))
+            self._restore_body_spacing(db, row, event['body'], digest)
             return True
 
     def keep_linkedin_seen(self, db, account, receipts, left):
@@ -713,9 +728,12 @@ class EventsStore:
                     digest_event = {**event, 'title': slack_raw_title(event)}
                 digest = hashlib.sha256(encoded(digest_event).encode()).hexdigest()
                 job = None if history else claim_sent(db, account, event, self.owner_user_ids)
-                facts =event['kind'] == 'intercom.conversation' and isinstance(event.get('metadata'), dict)
-                old = db.execute('SELECT id,content_hash,metadata' + (',title' if slack else '')
-                                 + (',title,occurred_at,deleted,body' if event['kind'] in MAIL_KINDS else '')
+                facts = event['kind'] == 'intercom.conversation' and isinstance(event.get('metadata'), dict)
+                mail_kind = event['kind'] in MAIL_KINDS
+                spacing_reread = event['kind'] in HTML_BODY_REREADS
+                old = db.execute('SELECT id,content_hash,metadata' + (',title' if slack or mail_kind or spacing_reread else '')
+                                 + (',occurred_at,deleted' if mail_kind else '')
+                                 + (',body' if mail_kind or spacing_reread else '')
                                  + ' FROM events WHERE account_id=? AND source_id=?', (account, event['source_id'])).fetchone()
                 if facts and not history:
                     event = {**event, 'metadata': intercom_seen(old['metadata'] if old else None, event['metadata'], now())}
@@ -723,9 +741,13 @@ class EventsStore:
                     job = json.loads(old['metadata']).get('sent_job')
                 if job and not event['deleted']:
                     event = {**event, 'metadata': {**event['metadata'], 'sent_job': job}}
-                if old and (history or old['content_hash'] == digest or event['kind'] in MAIL_KINDS and reread(old, event)):
+                reformat = (old and not history and not event['deleted'] and spacing_reread
+                            and old['content_hash'] != digest and body_spacing_changed(old, digest_event))
+                if old and (history or old['content_hash'] == digest or reformat or mail_kind and reread(old, event)):
                     if history:
                         continue
+                    if reformat:
+                        self._restore_body_spacing(db, old, event['body'], digest)
                     if slack:
                         if old['title'] != event['title']:
                             # not a version: the same message, its Slack ids now shown as names

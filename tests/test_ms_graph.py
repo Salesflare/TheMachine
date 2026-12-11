@@ -421,7 +421,7 @@ class MailSync(Base):
             subject='Site photos', sentDateTime='2099-01-01T07:59:00Z', internetMessageHeaders=[{'name': 'In-Reply-To', 'value': '<m0@acme.test>'}],
             **{'from': {'emailAddress': {'name': 'Bo Café', 'address': 'bo@client.test'}}},
             toRecipients=[{'emailAddress': {'name': 'alex@acme.test', 'address': 'alex@acme.test'}}],
-            body={'contentType': 'html', 'content': '<p>All photos from today attached.</p>'})
+            body={'contentType': 'html', 'content': '<p>All photos from today attached.</p><p>Start with the front entrance.</p>'})
         self.fake.files = {'a1': {'id': 'a1', 'name': 'photos.zip', 'contentType': 'application/zip', 'size': 4900, 'isInline': False}}
         self.fake.add('next', INBOX, '2099-01-01T09:00:00Z', '2099-01-01T09:00:00Z', mime('Quote', 'Bo <bo@client.test>', 'alex@acme.test', 'Hi', '<n@client.test>'))
         with mock.patch.object(ms_graph, 'MAX_RESPONSE', 4000), self.assertLogs('personal-assistant', 'INFO'):
@@ -432,7 +432,7 @@ class MailSync(Base):
         meta = json.loads(rows['big']['metadata'])
         self.assertEqual((rows['big']['title'], meta['from'], meta['to'], meta['in-reply-to']),
                          ('Site photos', 'Bo Café <bo@client.test>', 'alex@acme.test', '<m0@acme.test>'))
-        self.assertIn('All photos from today attached.', rows['big']['body'])
+        self.assertEqual(rows['big']['body'], 'All photos from today attached.\n\nStart with the front entrance.')
         self.assertEqual(meta['attachments'], [{'name': 'photos.zip', 'type': 'application/zip'}])
         self.assertNotIn('waiting', self.store.checkpoint('acme-outlook'))
 

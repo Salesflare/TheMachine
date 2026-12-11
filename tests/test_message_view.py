@@ -80,7 +80,8 @@ SAMPLES = {
                         ' and <https://tracker.example/b/13>. *Ship it* _soon_ ~maybe~ in <#C0GENERAL1|general> <!here>',
                         **{'channel_name': 'development-planning', 'conversation_type': 'channel', 'channel_id': 'C1',
                            'user_id': 'U0ROBIN001', 'sender_display': 'Rowan Vale', 'source_url': 'https://acme.slack.example/archives/C1/p11'}),
-    'whatsapp.message': ev('wa', 'w1', 'whatsapp.message', 'Climbing crew', 'Who is in for *Saturday*?',
+    'whatsapp.message': ev('wa', 'w1', 'whatsapp.message', 'Climbing crew',
+                           'Who is in for Saturday?\nMeet at the main entrance.\n\nBring your own *gear*.',
                            **{'chat_name': 'Climbing crew', 'chat_id': '1203@g.us', 'sender_display': 'Sasha Brook', 'from': 'Sasha Brook'}),
     'telegram.message': ev('tg', 't1', 'telegram.message', 'Milo Grant', 'Landed, see you at 6',
                            **{'chat_name': 'Milo Grant', 'chat_id': '42', 'sender_display': 'Milo Grant'}),
@@ -92,6 +93,8 @@ SAMPLES = {
     'x.mention': ev('x', 'xm1', 'x.mention', 'Pat Lowe mentioned @owner', 'Loving the new release, @owner', **{'from': 'Pat Lowe'}),
     'intercom.conversation': ev('ic', '9101', 'intercom.conversation', 'Hi, how do I export my contacts?',
                                 'Jordan Lake\nFacebook\nHi, how do I export my contacts?\n'
+                                'We are moving to a new workspace and want to take along the notes and tags our team added.\n\n'
+                                'I need the full list.\n'
                                 '1794488402 · Fin · conversation_attribute_updated_by_admin: \n'
                                 '1794488430 · Fin · comment: I can help with that. Which plan are you on?\n'
                                 '1794488463 · Andrea Cole · assignment: Hi Jordan, what is the email of your account?\n'
@@ -408,7 +411,8 @@ class Rules(unittest.TestCase):
         o = self.items['intercom.conversation']
         self.assertEqual((o['chat'], o['via']), ('Jordan Lake', 'Facebook'))
         self.assertEqual([(t['from'], t['role'], t['body']) for t in o['turns']], [
-            ('Jordan Lake', 'customer', 'Hi, how do I export my contacts?'),
+            ('Jordan Lake', 'customer', 'Hi, how do I export my contacts?\n'
+             'We are moving to a new workspace and want to take along the notes and tags our team added.\n\nI need the full list.'),
             ('Fin', 'bot', 'I can help with that. Which plan are you on?'),
             ('Andrea Cole', 'team', 'Hi Jordan, what is the email of your account?'),
             ('Jordan Lake', 'customer', 'jordan@lake.example')])
