@@ -150,6 +150,35 @@ class Quotes(unittest.TestCase):
 
 
 class Html(unittest.TestCase):
+    def test_editor_spacing_survives_the_text_copy(self):
+        for markup in ('<div>A</div><div><br></div><div>B</div>',
+                       '<div>A</div><div></div><div>B</div>',
+                       '<div>A</div><p>&nbsp;</p><div>B</div>',
+                       '<div>A</div><p></p><div>B</div>',
+                       '<div>A</div><p><br></p><div>B</div>',
+                       'A<br><br>B', '<p>A</p><p>B</p>',
+                       '<p style="margin:0 0 16px">A</p><p style="margin:0">B</p>',
+                       '<p><br></p><div>A</div><div><br></div><p>&nbsp;</p><div><br></div><div>B</div><p></p>',
+                       'A<br><br><br><br>B'):
+            with self.subTest(markup=markup):
+                self.assertEqual(mail_html(markup), 'A\n\nB')
+
+    def test_adjacent_lines_and_source_indentation_do_not_add_spacing(self):
+        for markup in ('<div>A</div><div>B</div>', 'A<br>B', '<div>A<br></div><div>B</div>',
+                       '<div>A</div>\n\n  <div>B</div>',
+                       '<div><div>A</div></div><div><div>B</div></div>',
+                       '<p style="margin:0">A</p><p style="margin:0in">B</p>'):
+            with self.subTest(markup=markup):
+                self.assertEqual(mail_html(markup), 'A\nB')
+
+    def test_spacing_inside_quotes_keeps_the_quote_mark(self):
+        markup = ('<div>Thanks.</div><div>On Monday, Example &lt;sample@example.com&gt; wrote:</div>'
+                  '<blockquote type="cite"><p>First.</p><p>Second.</p></blockquote>')
+        text = mail_html(markup, 'Re: Sample')
+        self.assertIn('> First.\n>\n> Second.', text)
+        self.assertEqual(split_quoted_history(text, 'Re: Sample')[0], 'Thanks.')
+        self.assertNotIn('Second.', new_html(markup))
+
     def test_quote_containers(self):
         header = '<b>Van:</b> Ann Poe &lt;ann@example.com&gt;<br><b>Verzonden:</b> maandag 3 mei 2027 10:00<br><b>Aan:</b> Bob<br><b>Onderwerp:</b> Contract'
         for name, quote in {
@@ -171,7 +200,7 @@ class Html(unittest.TestCase):
         self.assertEqual(own_part(text, 'Re: Keys', PEOPLE), 'See below.\n\nOn Thursday.')
 
     def test_an_indented_paragraph_is_no_quote(self):
-        self.assertEqual(mail_html('<p>Our motto is</p><blockquote><p>Less is more</p></blockquote>'), 'Our motto is\nLess is more')
+        self.assertEqual(mail_html('<p>Our motto is</p><blockquote><p>Less is more</p></blockquote>'), 'Our motto is\n\nLess is more')
 
     def test_signature_under_a_mail_with_a_quote(self):
         body = '<div>Note.</div><div><b>Ann Poe</b></div>'

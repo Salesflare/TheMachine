@@ -107,7 +107,8 @@ try{
     assert.equal(await box.locator('.email-who').innerText(),'Sam Rivera sam@client.example');
     assert.equal(await box.locator('.email-to').innerText(),'to Dana, Mira');
     assert.doesNotMatch(await box.locator('.email-text').innerText(),/^(From|To):/m);
-    assert.equal(await box.locator('.email-text p').count(),3,'paragraphs');
+    assert.deepEqual(await box.locator('.email-text p').allInnerTexts(),
+      ['Hi Dana,','How is the setup going?\nAnything we can help with?','Thanks,','Sam'],'CRM HTML spacing, including the sign-off');
     assert.equal(await box.locator('.email-headers').count(),1);await box.locator('.email-headers summary').click();
     assert.match(await box.locator('.email-headers').innerText(),/Dana Reyes <dana@team\.example>/);
     assert.doesNotMatch(await box.locator('.email-headers').innerText(),/From/);

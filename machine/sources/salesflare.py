@@ -17,7 +17,7 @@ import google_links
 from machine.config import LOG
 from machine.sources.exclusions import email_subject_excluded
 from machine.mail_quotes import mail_html
-from machine.text import QUOTED_HISTORY_KEPT, encoded, plain_html, trim_quoted_history
+from machine.text import QUOTED_HISTORY_KEPT, email_body, encoded, plain_html, trim_quoted_history
 from sources import SourceError, credential
 from timeutil import now
 import timeutil
@@ -195,8 +195,13 @@ def salesflare_email_event(account, info, contacts, item, config=None):
     if email.get('user_id') == account['user_id'] or any(address in owner for _, _, address in people):
         return None
     subject, on_it = email.get('subject') or '', ' '.join(f'{name} {address}' for _, name, address in people).casefold()
-    whole = '\n'.join(str(part.get('content') or '') for part in email.get('body') or [] if isinstance(part, dict))
-    text, quoted = trim_quoted_history(mail_html(whole, subject, on_it), subject, on_it)
+    parts = [part for part in email.get('body') or [] if isinstance(part, dict)]
+    whole = '\n'.join(str(part.get('content') or '') for part in parts)
+    if all(p.get('type') == 'text/plain' for p in parts):
+        text = email_body(whole, [], subject, on_it)
+    else:
+        text = mail_html(whole, subject, on_it)
+    text, quoted = trim_quoted_history(text, subject, on_it)
     header = '\n'.join(f"{field.title()}: {name} <{address}>" if name else f"{field.title()}: {address}" for field, name, address in people)
     involved = [c for c in contacts.values() if c['email'] and c['email'] in {a for _, _, a in people}]
     return {'account_id': account['id'], 'source_id': 'email:' + str(item['id']), 'kind': 'salesflare.email',

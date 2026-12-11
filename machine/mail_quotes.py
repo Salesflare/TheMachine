@@ -302,7 +302,7 @@ def sends_on(text, subject='', people=''):
 # -------------------------------------------------------------------------------------------------------------- HTML
 
 VOID = {'br', 'img', 'hr', 'meta', 'link', 'input', 'area', 'base', 'col', 'embed', 'source', 'track', 'wbr', 'param'}
-BREAKS = {'p', 'div', 'br', 'li'}
+BLOCKS = {'p', 'div', 'li'}
 REST_IDS = {'divrplyfwdmsg', 'appendonsend', 'mail-editor-reference-message-container'}  # all that follows is the quoted mail
 QUOTE_CLASSES = {'gmail_quote', 'yahoo_quoted', 'protonmail_quote', 'tutanota_quote', 'moz-cite', 'mail-quote'}
 
@@ -311,14 +311,36 @@ NESTED, CONTAINERS = 40, 2000  # quote containers followed in each other, and in
 LINE = re.compile('\r\n|[\n\r\x0b\x0c\x1c-\x1e\x85\u2028\u2029]')  # as str.splitlines
 
 
+def _paragraph_margins(attrs):
+    """Paragraphs have a margin by default. Honor ordinary inline overrides when making a text copy."""
+    top = bottom = True
+    style = next((v or '' for k, v in attrs if k == 'style'), '')
+    positive = lambda v: not re.fullmatch(r'(?:-.*|0+(?:\.0+)?[a-z%]*|\.0+[a-z%]*|auto)', v)
+    for rule in style.lower().split(';'):
+        name, _, value = rule.partition(':')
+        lengths = value.partition('!')[0].split()
+        if not lengths:
+            continue
+        name = name.strip()
+        if name == 'margin':
+            top, bottom = positive(lengths[0]), positive(lengths[2 if len(lengths) >= 3 else 0])
+        elif name == 'margin-top':
+            top = positive(lengths[0])
+        elif name == 'margin-bottom':
+            bottom = positive(lengths[0])
+    return top, bottom
+
+
 class _Lines(HTMLParser):
-    """An HTML mail's lines as plain_html gives them, each with the quote containers it is in and where it starts."""
+    """An HTML mail's lines, each with its spacing, quote containers and position in the source."""
 
     def __init__(self):
         super().__init__()
-        self.lines = [{'text': '', 'in': (), 'at': None, 'soft': False}]
         self.open, self.inside, self.tags, self.hidden, self.ids, self.at = [], (), {}, 0, 0, None
         self.kinds, self.starts, self.offsets = {}, {}, [0]
+        self.written, self.space, self.after_block = 0, 0, False
+        self.lines = []
+        self._break()
 
     def read(self, value):
         self.offsets = [0] + [m.end() for m in re.finditer('\n', value)]
@@ -332,7 +354,7 @@ class _Lines(HTMLParser):
 
     def _break(self, soft=False):
         """A new line; soft: only where a container starts or ends, a line of its own when that container is a quote."""
-        self.lines.append({'text': '', 'in': self.inside, 'at': None, 'soft': soft})
+        self.lines.append({'text': '', 'in': self.inside, 'at': None, 'soft': soft, 'space': False})
 
     def _container(self, tag, attrs):
         attrs = {k: str(v or '') for k, v in attrs}
@@ -360,14 +382,23 @@ class _Lines(HTMLParser):
             self.hidden += 1
             return
         found = self._container(tag, attrs)
+        block = tag in BLOCKS
+        top, bottom = _paragraph_margins(attrs) if tag == 'p' else (False, False)
         if tag not in VOID:
-            self.open.append((tag, found))
+            self.open.append((tag, found, (self.written, bottom) if block else None))
             self.tags[tag] = self.tags.get(tag, 0) + 1
             self.inside += (found,) if found else ()
         if tag == 'img':
             self.at = None
-        if not self.hidden and (tag in BREAKS or found):
-            self._break(soft=tag not in BREAKS)
+        if not self.hidden:
+            if top:
+                self.space = 2
+            if tag == 'br':
+                self.space = min(2, max(self.space, self.after_block) + 1)
+            if tag in ('img', 'hr', 'table'):
+                self.written += 1  # a block with a picture or a layout is not an empty editor line
+            if block or tag == 'br' or found:
+                self._break(soft=not block and tag != 'br')
 
     def handle_endtag(self, tag):
         if tag in ('script', 'style'):
@@ -375,16 +406,20 @@ class _Lines(HTMLParser):
             return
         for i in range(len(self.open) - 1, -1, -1) if self.tags.get(tag) else ():
             if self.open[i][0] == tag:
-                for name, _ in self.open[i:]:
+                for name, _, block in self.open[i:]:
                     self.tags[name] -= 1
-                closed = [q for _, q in self.open[i:] if q]
+                    if block is not None and not self.hidden:
+                        self.after_block = True
+                        if block[0] == self.written or block[1]:
+                            self.space = 2
+                closed = [q for _, q, _ in self.open[i:] if q]
                 rest = [q for q in closed if self.kinds[q] == 'rest']
                 del self.open[i:]
                 for q in rest:  # no end tag closes it
-                    self.open.append(('#rest', q))
+                    self.open.append(('#rest', q, None))
                     self.tags['#rest'] = self.tags.get('#rest', 0) + 1
                 if closed:
-                    self.inside = tuple(q for _, q in self.open if q)
+                    self.inside = tuple(q for _, q, _ in self.open if q)
                 if closed and not self.hidden:
                     self._break(soft=True)
                 break
@@ -397,18 +432,23 @@ class _Lines(HTMLParser):
         for n, part in enumerate(LINE.split(data)):
             if n:
                 self._break()
+            written = bool(part.strip())
+            if written and self.after_block and self.lines[-1]['at'] is not None:
+                self._break()
             line = self.lines[-1]
-            if part.strip() and line['at'] is None:
+            if written and line['at'] is None:
                 line['at'] = at if self.at is None else self.at
-            if part.strip():
+                line['space'] = self.space == 2
+            if written:
+                self.written += 1
+                self.space, self.after_block = 0, False
                 self.at = None
             line['text'] += part
             at += len(part) + 1
 
 
 def _read_html(value, subject='', people=''):
-    """(lines as text, which are quoted, where each starts in the HTML, how many quote containers each is in) of an
-    HTML mail."""
+    """An HTML mail's nonempty lines with quote marks, offsets, quote depth and whether a blank line precedes each."""
     reader = _Lines()
     every = reader.read(str(value or ''))
     rows = [x for x in every if x['text'].strip()]
@@ -445,7 +485,7 @@ def _read_html(value, subject='', people=''):
     merged = []
     for x in every:
         x['depth'] = sum(q in counts for q in x['in'])
-        if x['soft'] and merged and x['depth'] == merged[-1]['depth']:
+        if x['soft'] and not x['space'] and merged and x['depth'] == merged[-1]['depth']:
             merged[-1]['text'] += x['text']
             merged[-1]['at'] = x['at'] if merged[-1]['at'] is None else merged[-1]['at']
         else:
@@ -453,17 +493,16 @@ def _read_html(value, subject='', people=''):
     rows = [x for x in merged if x['text'].strip()]
     text, depth = [x['text'].strip() for x in rows], [x['depth'] for x in rows]
     marks = quoted([('> ' if d else '') + t for t, d in zip(text, depth)], subject, people)
-    return text, [bool(m or d) for m, d in zip(marks, depth)], [x['at'] for x in rows], depth
+    return text, [bool(m or d) for m, d in zip(marks, depth)], [x['at'] for x in rows], depth, [x['space'] for x in rows]
 
 
 def mail_html(value, subject='', people=''):
-    """An HTML mail as text, as plain_html gives it, with what it has in a quote container marked ">", as a plain mail
-    marks it. A forward is whole."""
-    text, _, _, depth = _read_html(google_links.keep_links(value), subject, people)
+    """An HTML mail as text, with one blank line per visible gap and ">" on lines inside quote containers."""
+    text, _, _, depth, space = _read_html(google_links.keep_links(value), subject, people)
     out = []
     for n, line in enumerate(text):
-        if n and bool(depth[n]) != bool(depth[n - 1]) and depth[n - 1]:
-            out.append('')  # what is written under a quote starts a paragraph
+        if n and (space[n] or (depth[n - 1] and not depth[n])):
+            out.append('>' * min(depth[n], depth[n - 1]))
         out.append('>' * depth[n] + (' ' if depth[n] else '') + line)
     return '\n'.join(out)
 
@@ -471,7 +510,7 @@ def mail_html(value, subject='', people=''):
 def new_html(value):
     """An HTML mail up to the conversation it quotes."""
     value = str(value or '')
-    _, marks, starts, _ = _read_html(value)
+    _, marks, starts, _, _ = _read_html(value)
     first = next((s for s, m in zip(starts, marks) if m and s is not None), None)
     return value if first is None else re.sub(r'(?i)<hr\b[^>]*>(?:\s|<div\b[^>]*>)*$', '', value[:first])
 

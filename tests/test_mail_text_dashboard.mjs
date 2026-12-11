@@ -13,6 +13,8 @@ const {chromium}=await import('./browser.mjs');
 const NOW=Date.parse('2026-12-08T10:00:00Z'),at=m=>new Date(NOW-m*6e4).toISOString();
 const CHAIN=`Thanks Ann, Friday works. I'll send the deck before then.
 
+\t
+
 Cas
 +32 470 12 34 56 <tel:+32470123456>
 cas@example.com <mailto:cas@example.com>
@@ -102,6 +104,9 @@ try{
   assert.equal((await more.innerText()).trim(),'•••');assert.equal(await more.getAttribute('aria-label'),'Show quoted text');
   let said=await shown();
   assert.match(said,/Friday works/);assert.doesNotMatch(said,/Could we move|wrote:|Here is the plan|oldest note/,'the quote waits behind •••');
+  const paragraphs=await text.first().locator(':scope > p').allInnerTexts();
+  assert.equal(paragraphs.length,2,'extra blank lines produce one paragraph break');
+  assert.match(paragraphs[1],/^Cas\n\+32/,'adjacent lines within the signature stay together');
   assert.doesNotMatch(said,RAW,`raw markup shows: ${said}`);
   const href=async name=>box.locator('.email-text a',{hasText:name}).first().getAttribute('href');
   assert.equal(await href('+32 470 12 34 56'),'tel:+32470123456');
