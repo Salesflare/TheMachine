@@ -406,6 +406,8 @@ try{
   assert.ok(await page.locator('.reply-pill .reply-clip:not(.reply-cam)').isVisible(),'the paperclip stays');
   await page.locator('#send-body').fill('');assert.equal(await camShown(),true,'the camera back in an empty box');
   if(shots)await page.screenshot({path:`${shots}/camera-phone-390x844-${scheme}.png`});
+  const [clip]=await Promise.all([page.waitForEvent('filechooser'),page.locator('.reply-pill .reply-clip:not(.reply-cam)').tap()]);
+  assert.equal(await clip.element().getAttribute('capture'),null,'the chat paperclip opens the picker');
   const [fc]=await Promise.all([page.waitForEvent('filechooser'),page.locator('.reply-cam').tap()]);
   assert.ok(await fc.element().evaluate(i=>i.accept==='image/*'&&i.getAttribute('capture')==='environment'),'it takes a photo');await fc.setFiles({name:'garden.png',mimeType:'image/png',buffer:PHOTO});await page.locator('.reply-tray .chat-att.img:not(.up)').waitFor();
   await page.locator('#send-body').fill('The layout');await page.locator('#send-body').tap();if(shots)await page.screenshot({path:`${shots}/attach-phone-390x844-${scheme}.png`});
@@ -414,6 +416,8 @@ try{
   await page.locator('#conversations .ib-row').nth(rows.findIndex(x=>x.channel==='email')).tap();await page.locator('#send-thread [data-reply]').last().tap();
   const cam=page.locator('.snooze-heading .reply-cam');await cam.waitFor();
   assert.ok(await page.evaluate(()=>document.querySelector('.snooze-heading .reply-cam').previousElementSibling?.matches('.reply-clip')),'an email: the camera beside the paperclip');
+  const [emailClip]=await Promise.all([page.waitForEvent('filechooser'),page.locator('.snooze-heading .reply-clip:not(.reply-cam)').tap()]);
+  assert.equal(await emailClip.element().getAttribute('capture'),null,'the email paperclip opens the picker');
   const [fm]=await Promise.all([page.waitForEvent('filechooser'),cam.tap()]);
   assert.ok(await fm.element().evaluate(i=>i.accept==='image/*'&&i.getAttribute('capture')==='environment'),'it takes a photo');await fm.setFiles({name:'garden.png',mimeType:'image/png',buffer:PHOTO});
   await page.locator('#send-rich .reply-tray .chat-att.img:not(.up)').waitFor();if(shots)await page.screenshot({path:`${shots}/camera-email-phone-390x844-${scheme}.png`});

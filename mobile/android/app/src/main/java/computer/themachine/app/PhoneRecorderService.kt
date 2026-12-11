@@ -104,6 +104,7 @@ class PhoneRecorderService : Service() {
     }
 
     private fun openMic(): AudioRecord? {
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) return null
         val min = AudioRecord.getMinBufferSize(PhoneRecording.SAMPLE_RATE_HZ, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
         return try {
             AudioRecord(MediaRecorder.AudioSource.MIC, PhoneRecording.SAMPLE_RATE_HZ, AudioFormat.CHANNEL_IN_MONO,

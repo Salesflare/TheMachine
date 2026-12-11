@@ -5,9 +5,8 @@
 //   phone; one file, what's typed under it its caption, as WhatsApp sends it. An email: a paperclip in the toolbar, the
 //   camera beside it on a phone, up to five files.
 // - The camera goes while there are words in the box, as in WhatsApp, so the pill keeps room to type (the box's
-//   placeholder gone: events-reply-attach.css, which also drops a tap's leftover hover). It opens the back camera; in
-//   the phone apps that needs nothing on Android (no CAMERA permission declared, so the camera app takes it) and the
-//   camera line in iOS's Info.plist.
+//   placeholder gone: events-reply-attach.css, which also drops a tap's leftover hover). The capture input opens the
+//   camera through Android's MachineChrome or iOS's WKWebView. The paperclip's input has no capture attribute.
 // - Each file uploads at once (chat_files.py, under this window's own key) and shows over the box as a chip with ×,
 //   as the to-do chat's do; Send takes them with the words, approved and sent as any reply is. Closed unsent, they go.
 // - Forward, beside Reply under an email's thread: a new email, not in the thread, To empty, "Fwd:" before the subject,

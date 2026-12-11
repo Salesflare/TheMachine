@@ -50,6 +50,10 @@ dashboard release reaches the app at once, with no store update. The app itself 
   dashboard says "The page didn't load" with Try again when its script doesn't come.
 - **Back** (Android): closes the dashboard's open dialog or sheet first (`machineBack`, `dashboard/shell-back.js`),
   then goes back in the Machine's pages; from the first page it leaves the app.
+- **Camera attachments**: the camera buttons in a reply and New to-do use the file input's `capture` attribute.
+  On Android, `MachineChrome` launches the phone's camera app directly and gives it one file in the app's private
+  cache through the existing FileProvider. The app doesn't need camera or storage permission. The paperclip uses
+  the regular file picker. On iOS, WKWebView handles capture itself.
 - **Links that open the app**: a hosted Machine's dashboard address, `https://<name>.app.themachine.computer/` (a
   to-do's "Open in The Machine" and "Chat" in Todoist, Microsoft To Do and Google Tasks copies, with `#card=<id>` or
   `#chat=<id>`), opens in the app: Android App Links (`autoVerify`, an intent filter for `*.app.themachine.computer`

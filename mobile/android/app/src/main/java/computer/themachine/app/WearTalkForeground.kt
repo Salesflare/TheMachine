@@ -22,7 +22,7 @@ class WearTalkForeground : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val manager = getSystemService(NotificationManager::class.java)
-        if (manager != null && manager.getNotificationChannel(CHANNEL) == null) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && manager != null && manager.getNotificationChannel(CHANNEL) == null) {
             manager.createNotificationChannel(NotificationChannel(CHANNEL, getString(R.string.wear_talk_channel), NotificationManager.IMPORTANCE_LOW))
         }
         val notification = NotificationCompat.Builder(this, CHANNEL)
