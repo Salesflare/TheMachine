@@ -3,7 +3,7 @@ title: Inbox
 area: getting-started
 summary: Read and reply to email and chats, and see who is waiting on whom.
 covers: tab:conversations
-code: machine/app/inbox.py, dashboard/inbox-view.js, dashboard/events-reply-chat.js
+code: machine/app/inbox.py, dashboard/inbox-view.js, dashboard/events-reply-chat.js, dashboard/events-reply-transfer.js
 order: 5
 keywords: inbox, conversations, waiting on me, waiting on them, threads, delivery status, read receipts
 ---
@@ -28,7 +28,9 @@ For email, choose **Reply** or **Reply all**. In a chat you can answer, type in 
 
 [LinkedIn](linkedin.md) and [X](x.md) replies start when you press **Send**, without waiting for the next Inbox sync. The reply shows its time once the service confirms it.
 
-In email and WhatsApp replies, tap the paperclip to pick a file. In the phone app, tap the camera to take a photo. It appears with your attachments so you can check it before sending.
+In email and WhatsApp replies, tap the paperclip to pick a file, paste a screenshot into the reply with Ctrl+V (Cmd+V on a Mac), or drop files onto the conversation. In the phone app, tap the camera to take a photo. Check the attachment preview before you send.
+
+When you paste text with a picture, the text goes into the reply. A picture is attached only if it's on the clipboard as a file. An image link by itself doesn't attach a file.
 
 On your WhatsApp messages, one gray check mark means sent, two gray check marks mean delivered, and two highlighted check marks mean read. If the status is unknown, only the time is shown. Opening the chat here doesn't send a read receipt. See [WhatsApp](whatsapp.md#what-it-reads).
 

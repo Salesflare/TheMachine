@@ -71,6 +71,7 @@ LAZY = {
     'msgtodo': ('events-todo-open.js',),
     'mailtodo': ('events-todo-mail.js',),  # its email thread in the reply window: the to-do's mail marked and in view
     'replyattach': ('events-reply-attach.css', 'events-reply-attach.js'),
+    'replytransfer': ('events-reply-transfer.css', 'events-reply-transfer.js'),
     'replysent': ('events-reply-sent.js',),  # Send keeps the window open, what went at its bottom
     'replyinfo': ('events-reply-info.css', 'events-reply-info.js'),  # Conversation info, from the reply window's head
     'ciview': ('events-reply-info-view.js',),  # what Conversation info shows, loaded as it opens
@@ -181,7 +182,7 @@ LAZY_WITH = {
     'ibdock': ('ibsplit',),  # ibGo loads it; the dock loads replyinfo when it first draws
     'replybox': ('compose', 'msgview', 'mailtext', 'replyin', 'replyslack'),  # replyContext loads msgview (and mailtext) with it, into openReply's open window (which loaded replyin first: replyReady; and replyslack for a Slack channel)
     'replyslack': ('compose',),  # only an Inbox row opens this window
-    'replymore': ('compose', 'msgview', 'replychat', 'replyinfo', 'emailframe'),  # openReply loaded these first (replyReady)
+    'replymore': ('compose', 'msgview', 'replychat', 'replyinfo', 'emailframe', 'replyattach', 'replytransfer'),  # openReply loaded these first
     'replymail': ('msgview', 'replychat', 'replygm'),  # replyMore runs it, in openReply's open window (as 'replymore')
     # gmBox and gmThread run in openReply's open window, which loaded them all (replyReady); it reopens there itself
     'replygm': ('msgview', 'emailframe', 'replyin', 'convpeople'),
@@ -196,6 +197,7 @@ LAZY_WITH = {
     'msgtodo': ('emailframe', 'msgview'),
     'mailtodo': ('msgtodo',),  # only todoOpen loads it
     'replyattach': ('compose', 'mailtext'),  # replyMore runs it, in openReply's open window (which has both)
+    'replytransfer': ('compose',),  # replyMore runs it too; checks that the draft is still open after reading the clipboard
     'replysent': ('compose', 'threadend'),  # replySend runs it, in openReply's open window (which asked for it)
     'keptbox': ('kept', 'newtodo'),  # waits for Kept; New to-do's chips only for its own box
     'backup': ('settings',),  # an EXPORT_OPTIONS entry: Settings, Export asks for it

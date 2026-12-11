@@ -14,7 +14,7 @@
 // away on it never takes this one's. inbox: opened from the Inbox, where a Slack channel can be written to.
 let replyAt=0;
 async function openReply(id,fail,inbox=fail){const n=++replyAt,h='#conversations/'+id,jump=history.state?.ibJump==='send-dialog'&&location.hash===h,
- active=()=>n===replyAt&&(!jump||location.hash===h);let r;try{[r]=await Promise.all([sharePost('message_reply',{event:id,inbox:!!inbox}),lazyPart('replychat').then(()=>replyReady(id)),lazyPart('convpeople')]);if(r.slack_channel)await lazyPart('replyslack')}
+ active=()=>n===replyAt&&(!jump||location.hash===h);let r;try{[r]=await Promise.all([sharePost('message_reply',{event:id,inbox:!!inbox}),lazyPart('replychat').then(()=>replyReady(id)),lazyPart('convpeople'),lazyPart('replytransfer')]);if(r.slack_channel)await lazyPart('replyslack')}
  catch(e){errCaught(e);if(active())fail?fail(e.message):lazyRun('replyctx',()=>replyFail(e.message));return}
  const mail=r.kind==='email',d=$('#send-dialog'),c=$('#send-confirm');if(!active())return;if(d.open)d.close();await d.closing;if(!active())return;
  sendBatch=sendTask=sendRevision=null;sendDraft={kind:r.kind,compose:true,go:replySend,event:id,from:r.from,subject:r.subject||'',body:'',people:r.people,who:r.to,pic:r.pic,node:r.node,nodes:r.nodes,group:r.group,senders:r.senders,signatures:r.signatures,person:r.person};

@@ -156,6 +156,8 @@ A chat (Slack, WhatsApp, Telegram, Intercom…) reads as one conversation, oldes
 
 The to-do's messages are marked "This to-do" and open in view, in a chat and in an email thread. **Show earlier**, or scrolling up, adds older messages. An email shows the rest of its thread folded above and below it. **Back to the to-do**, marked with a back chevron in the **⋮** menu, closes it with the to-do in view.
 
+In an email or WhatsApp conversation, use the paperclip, paste a screenshot into the reply, or drop files onto the conversation. See [Inbox](inbox.md#open-and-reply).
+
 If the conversation is in your Inbox, **Open in Inbox** in the **⋮** menu opens it there at the same message. Use your browser's Back button to return to the to-do.
 
 In a plain-text email, the older messages it quotes fold behind **•••**, as in Gmail. Press it to see them. Links and addresses read as links, never as raw `<mailto:…>` text.

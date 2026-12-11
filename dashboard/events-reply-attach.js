@@ -12,14 +12,14 @@
 // - Forward, beside Reply under an email's thread: a new email, not in the thread, To empty, "Fwd:" before the subject,
 //   the email under the words as Gmail forwards it (under •••), its files as chips. Send waits for those (off if they
 //   can't be read) and takes exactly the ones shown; its words are kept apart from a reply's.
-function replyAttach(d,chat,box,go){const s=sendDraft,most=SOURCE_KINDS.sends[s.kind].files,one=most<2,key=[...crypto.getRandomValues(new Uint8Array(8))].map(b=>b.toString(16).padStart(2,'0')).join(''),
+function replyAttach(d,chat,box,go,most){const s=sendDraft,one=most<2,key=[...crypto.getRandomValues(new Uint8Array(8))].map(b=>b.toString(16).padStart(2,'0')).join(''),
   text=$('#send-body'),rich=$('#send-rich-body'),tray=make('div',{class:'reply-tray',hidden:''}),ac=new AbortController(),o={signal:ac.signal},err=$('#send-error');
  let files=[],got=0;
  const busy=()=>files.some(f=>f.state==='up'),
   ready=()=>{if(chat&&files.length)go.disabled=busy()},
   draw=()=>{setHTML(tray,chatTrayHTML(files,'ra-x'));tray.hidden=!files.length;ready()},
   forget=list=>{for(const f of list)if(f.id&&!f.orig)sharePost('chat_file_remove',{draft:key,id:f.id}).catch(()=>{})},
-  add=list=>{err.textContent='';
+  add=s.addFiles=list=>{err.textContent='';
    for(const f of one?list.slice(0,1):list){const name=chatFileName(f),img=CHAT_IMAGE.test(name),why=chatFileProblem(f,name);if(why){err.textContent=why;continue}
     if(one){forget(files);files=[]}else if(files.filter(x=>!x.orig).length>=most){err.textContent=t('A message can carry up to {} files.',most);break}
     const item={key:crypto.randomUUID(),name,size:f.size,type:img?f.type||'image/png':'file',url:'',state:'up'};files.push(item);
@@ -28,10 +28,10 @@ function replyAttach(d,chat,box,go){const s=sendDraft,most=SOURCE_KINDS.sends[s.
       item.id=r.id;if(!files.includes(item))return forget([item]);Object.assign(item,{name:r.name,type:r.type,state:'ok'})}
      catch(e){errCaught(e);files=files.filter(x=>x!==item);err.textContent=`${name}: ${e.message}`}draw()})()}
    draw();(chat?text:rich).focus()},
-  btn=(label,ico,cam)=>{const b=make('button',{type:'button',class:'reply-clip','aria-label':label,title:label});setHTML(b,ico);
+  btn=(label,ico,cam)=>{const b=make('button',{type:'button',class:'reply-clip','aria-label':label,title:cam?label:t('Attach, paste, or drop files')});setHTML(b,ico);
    b.onclick=()=>{const i=make('input',{type:'file',hidden:'',accept:cam?'image/*':CHAT_ACCEPT});if(cam)i.setAttribute('capture','environment');i.multiple=!one;
     i.onchange=()=>{add([...i.files]);i.remove()};d.append(i);i.click()};return b},
-  put=[btn(t('Attach a file'),CLIP)];
+  put=s.fileButtons=[btn(t('Attach a file'),CLIP)];
  if(matchMedia('(pointer:coarse)').matches)put.push(btn(t('Take a photo'),RA_CAM,1));put[1]?.classList.add('reply-cam');
  if(chat){$('#send-body-label').parentNode.append(...put);$('#send-editor').before(tray)}  // in the pill
  else{$('#send-rich .mail-tools').append(...put);$('#send-rich').append(tray)}

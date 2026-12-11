@@ -9,7 +9,7 @@
 // - An email's head and thread over the compose: replyMail (events-reply-mail.js).
 function replyMore(d,chat,box,go){const s=sendDraft,undo=[],on=(el,ev,fn)=>{el.addEventListener(ev,fn);undo.push(()=>el.removeEventListener(ev,fn))};
  if(chat)replyChat(d,s);  // its head and pill (events-reply-chat.js)
- if(SOURCE_KINDS.sends[s.kind].files)lazyRun('replyattach',()=>replyAttach(d,chat,box,go));
+ const files=replyTransfer(d,chat,s);if(files)replyAttach(d,chat,box,go,files);
  // ⋮ at the top right: Conversation info, Open in its app (what the thread's own link opens), Send later
  const later=$('#send-later'),tmp=make('div'),info=replyInfoItem(d),items=[info],sl=go&&!later.hidden,
   src=box.querySelector('.convo-source')||(setHTML(tmp,openLink([...box.mails||[]].reverse().find(o=>o.url)||{})),tmp.querySelector('a'));
