@@ -23,7 +23,7 @@ function gmCompose(d,s,list,redraw,stopFit,read,undo,on){const rich=$('#send-ric
   trash=mgIcoBtn('x',t('Discard draft')),
   card=make('div',{class:'mg-card',role:'region','aria-label':t('Reply')}),me=make('span',{class:'mg-me'}),inner=make('div',{class:'mg-cbox'}),wide=matchMedia('(min-width:561px)');
  // Send, named, at the start of the bottom bar (Gmail's); the paperclip (a phone's camera beside it) in the top bar before ⋮
- const send=kb?.previousElementSibling;if(send?.ariaLabel===t('Send')){send.classList.add('mg-send');send.append(make('span',{},t('Send')));bar.append(send)}
+ const send=d.querySelector('.snooze-heading .reply-go');if(send){send.classList.add('mg-send');send.append(make('span',{},t('Send')));bar.append(send)}
  trash.classList.add('mg-trash');bar.append(tools,trash);d.append(bar);drop.hidden=true;menu?.append(drop);card.append(me,inner);list.after(card);
  const parts=[$('#send-dialog .send-top'),$('#send-editor'),$('#send-files'),bar],marks=parts.map(n=>{const c=new Comment();n.before(c);return c});
  undo.push(()=>{for(const [i,c] of marks.entries())i<3?c.replaceWith(parts[i]):c.remove();$('#send-rich-link').before(tools);bar.remove();card.remove();drop.remove();

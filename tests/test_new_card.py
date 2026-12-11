@@ -8,6 +8,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
+from pinned import pinned
 from seams import patch_everywhere  # noqa: E402
 import datetime as dt
 import graph
@@ -278,14 +279,31 @@ class NewCard(unittest.TestCase):
         with self.store.connect() as db:
             self.assertEqual(db.execute('SELECT status FROM preparations WHERE suggestion_id=?', (made['id'],)).fetchone()[0], 'queued')
 
+    def later_message_on_owner_card(self, *, inbox):
+        self.app.config['inbox'] = inbox
+        self.store.config = self.app.config
+        with pinned('2026-10-21T10:00:00+00:00') as clock:
+            self.store.commit_page('w', {}, [mail('m1')])
+            sid = self.new(attach=[self.mail_id('m1')])['id']
+            self.store.decide(sid, 'snooze', '', 'd1', 'dashboard', snooze_option='1w')
+            self.assertEqual(self.row(sid)['status'], 'snoozed')
+            clock.move(hours=1)
+            self.store.commit_page('w', {}, [mail('m2', when=clock.at.isoformat(), title='Re: Contract')])
+            self.assertEqual(self.row(sid)['status'], 'pending' if inbox else 'snoozed')
+            back = self.review(event_ids=[self.mail_id('m2')], dedupe_key='w:reply')
+            self.assertEqual(back['id'], sid)
+            card = self.row(sid)
+            self.assertEqual((card['status'], card['owner_words']), ('pending', 'Send Pat the signed contract'))
+            self.assertIn(self.mail_id('m2'), json.loads(card['event_ids']))
+            return back
+
     def test_a_later_message_is_news_for_the_owner_card(self):
-        self.store.commit_page('w', {}, [mail('m1')])
-        made = self.new(attach=[1])
-        self.store.decide(made['id'], 'snooze', '', 'd1', 'dashboard', snooze_option='1w')
-        self.store.commit_page('w', {}, [mail('m2', when='2099-01-01T09:00:00+00:00', title='Re: Contract')])
-        back = self.review(event_ids=[self.mail_id('m2')], dedupe_key='w:reply')
-        self.assertEqual(back['id'], made['id']); self.assertTrue(back.get('brought_back'))
-        self.assertEqual(self.row(made['id'])['owner_words'], 'Send Pat the signed contract')
+        self.assertTrue(self.later_message_on_owner_card(inbox=False)['brought_back'])
+
+    def test_an_incoming_message_wakes_the_owner_card_before_the_review(self):
+        back = self.later_message_on_owner_card(inbox=True)
+        self.assertTrue(back['updated'])
+        self.assertNotIn('brought_back', back)
 
     def test_the_chat_opens_with_their_words_and_the_card_shows_whom_it_is_about(self):
         with self.store.connect() as db:

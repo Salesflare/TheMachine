@@ -26,7 +26,7 @@ Hover over or focus a row on a computer. On a phone, swipe left or press and hol
 
 Marking a conversation done or snoozing it does the same to its linked open [to-dos](cards.md). A to-do's **Snooze** also snoozes its conversation. **Mark done** closes the conversation once no linked to-do is left open. Reopening or unsnoozing the to-do brings the conversation back.
 
-When a snooze ends, the conversation and its snoozed to-do return near the top of their lists. A new incoming message brings a conversation and any snoozed to-do back early. A completed to-do stays done unless the new message needs you to act on it again.
+When a snooze ends, the conversation and its snoozed to-do return near the top of their lists. A new incoming message brings the conversation and any linked snoozed to-dos back without waiting for a review. A completed to-do stays done unless the new message needs you to act on it again.
 
 If your Gmail connection already has permission to move messages, **Mark done** archives the thread there, and **Snooze** takes it out of Gmail's inbox until it returns. Without that permission, the change applies only in The Machine.
 
