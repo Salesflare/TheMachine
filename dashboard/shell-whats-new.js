@@ -21,6 +21,7 @@ const wnKept=move=>[30,250].map(x=>wnR('c',x,34,140,112,12)+wnBar(x+16,50,60,'s'
 const WN_ART={
  inboxjump:()=>WN_ART.chats()+wnGo(46,90,25),
  slackreply:()=>WN_ART.chats()+wnGo(364,144,16),
+ ticks:()=>WN_ART.chats()+'<path class="k" d="m304 142 4 4 8-8m-3 6 2 2 8-8"/>',
  taskimport:()=>wnKept(true),
  taskactions:()=>wnR('c',30,18,380,144,14)
   +[0,1,2].map(i=>wnC('q',52,48+i*37,7)+wnBar(69,45+i*37,112,'s')+wnR('t',320,38+i*37,70,20,10)).join('')
@@ -128,21 +129,21 @@ function whatsNewGo(i){const d=$('#whats-new'),n=wn.list.length;if(!(i>=0&&i<n))
  d.classList.toggle('wn-back',i<was);void d.offsetWidth;
  for(const sel of ['.wn-art','.wn-view','.wn-dots button'])d.querySelectorAll(sel).forEach((x,j)=>x.classList.toggle('on',j===i));
  d.querySelectorAll('.wn-dots button').forEach((b,j)=>b.toggleAttribute('aria-current',j===i));
- d.querySelectorAll('.wn-view h2').forEach((h,j)=>{if(j===i)h.id='wn-title';else h.removeAttribute('id')});
+ d.querySelector('#wn-title')?.removeAttribute('id');d.querySelector('.wn-view.on h2').id='wn-title';
  setHTML(acts,html`${i?html`<button type="button" class="ghost" data-wn-go="${i-1}">Back</button>`:''}<a href="https://themachine.computer/changelog" target="_blank" rel="noopener">All changes</a>${last?html`<button type="button" class="primary" data-wn-close>Done</button>`:html`<button type="button" class="primary" data-wn-go="${i+1}">Next</button>`}`);
  // Enter keeps going
  if(held)(acts.querySelector(held)||acts.querySelector('.primary')).focus()}
 function whatsNewOpen(n){const list=(n?.entries||[]).slice(0,5);if(!list.length||document.querySelector('dialog[open]'))return;
  let d=$('#whats-new');
- if(!d){d=document.createElement('dialog');d.id='whats-new';d.tabIndex=-1;d.setAttribute('aria-labelledby','wn-title');document.body.append(d);
+ if(!d){d=document.body.appendChild(make('dialog',{id:'whats-new',tabindex:-1,'aria-labelledby':'wn-title'}));
   d.addEventListener('close',whatsNewSeen);
   d.addEventListener('keydown',e=>{const by={ArrowRight:1,ArrowLeft:-1}[e.key];if(by&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey){e.preventDefault();whatsNewGo(wn.i+by)}});
   let sw=null;
   d.addEventListener('touchstart',e=>{sw=e.touches.length===1?e.touches[0]:null},{passive:true});
   d.addEventListener('touchend',e=>{const t=e.changedTouches[0],dx=t.clientX-sw?.clientX;if(sw&&Math.abs(dx)>48&&Math.abs(dx)>1.5*Math.abs(t.clientY-sw.clientY))whatsNewGo(wn.i+(dx<0?1:-1));sw=null},{passive:true});
-  d.addEventListener('click',e=>{const b=e.target.closest('[data-wn-run]'),go=e.target.closest('[data-wn-go]');
-   if(b){d.close();whatsNewRun(b.dataset.wnRun)}else if(go)whatsNewGo(+go.dataset.wnGo);else if(e.target.closest('[data-wn-close]')||e.target===d&&wnBeside(d,e))d.close()})}
- const many=list.length>1,drawn=list.some(e=>WN_ART[e.art]),art=e=>(WN_ART[e.art]||WN_ART.new)();wn={list,i:0};
- setHTML(d,html`<button type="button" class="wn-x${drawn?' on-art':''}" data-wn-close aria-label="Close">×</button>${drawn?html`<div class="wn-arts" aria-hidden="true">${list.map(e=>html`<div class="wn-art"><svg viewBox="0 0 440 180">${raw(art(e))}</svg></div>`)}</div>`:''}${many?html`<div class="wn-dots">${list.map((e,i)=>html`<button type="button" data-wn-go="${i}" aria-label="${e.title}" translate="no"></button>`)}</div>`:''}<div class="wn-views">${list.map(e=>html`<div class="wn-view"><h2 translate="no">${e.title}</h2><p translate="no">${e.text}</p>${e.action?html`<button type="button" class="wn-run" data-wn-run="${e.action.run}" translate="no">${e.action.label}</button>`:''}</div>`)}</div><div class="wn-acts"></div>`);
+  d.addEventListener('click',e=>{const a=e.target.closest('button')?.dataset||{};
+   if(a.wnRun){d.close();whatsNewRun(a.wnRun)}else if(a.wnGo)whatsNewGo(+a.wnGo);else if('wnClose'in a||e.target===d&&wnBeside(d,e))d.close()})}
+ const many=list.length>1,drawn=list.some(e=>WN_ART[e.art]);wn={list,i:0};
+ setHTML(d,html`<button type="button" class="wn-x${drawn?' on-art':''}" data-wn-close aria-label="Close">×</button>${drawn?html`<div class="wn-arts" aria-hidden="true">${list.map(e=>html`<div class="wn-art"><svg viewBox="0 0 440 180">${raw((WN_ART[e.art]||WN_ART.new)())}</svg></div>`)}</div>`:''}${many?html`<div class="wn-dots">${list.map((e,i)=>html`<button type="button" data-wn-go="${i}" aria-label="${e.title}" translate="no"></button>`)}</div>`:''}<div class="wn-views">${list.map(e=>html`<div class="wn-view"><h2 translate="no">${e.title}</h2><p translate="no">${e.text}</p>${e.action?html`<button type="button" class="wn-run" data-wn-run="${e.action.run}" translate="no">${e.action.label}</button>`:''}</div>`)}</div><div class="wn-acts"></div>`);
  // no button lit up: Tab reaches them, Esc closes
  whatsNewGo(0);d.showModal();d.focus()}

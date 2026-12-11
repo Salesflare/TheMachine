@@ -1,0 +1,122 @@
+import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
+import {readFileSync,writeFileSync} from 'node:fs';
+import {createServer} from 'node:http';
+import {fileURLToPath} from 'node:url';
+import {catalogText,readCatalog} from './i18n-catalog.mjs';
+
+const root=new URL('../',import.meta.url);
+const [fixture,dashboard,scripts]=JSON.parse(execFileSync(process.env.PYTHON||'python3',['-c',`import json,sys,tempfile
+from machine.web.serving import dashboard_files
+sys.path.insert(0,'tests')
+from test_whatsapp_delivery import dump
+with tempfile.TemporaryDirectory() as folder:
+    print(json.dumps([json.loads(dump(folder)), *dashboard_files('fixture', 'owner', '/')]))`],
+ {cwd:fileURLToPath(root),encoding:'utf8',maxBuffer:1<<26}));
+const wa=fixture.newest,mail=fixture.inbox.items.find(r=>r.channel==='email').id;
+const cat=await readCatalog('en'),label=key=>catalogText(cat,key);
+const shots=process.env.TICK_SHOTS,preview=process.env.TICK_PREVIEW_HOST;
+let receipt=false,receiptReads=0;
+const state={suggestions:[],promises:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],inbox:true,
+ review_health:{},review_runs:[],review_live:{runs:[]},connectors:[],check:{},fleet:{on:false,fleets:[]},
+ locale:{locale:'en-US',region:'US',language:'en',language_set:true,clock:'24',hour12:false,auto_hour12:false,date_locale:'en-US',languages:{en:'English'}}};
+const server=createServer(async(req,res)=>{
+ const u=new URL(req.url,'http://example.invalid'),a=u.searchParams,send=(data,type='application/json')=>{res.setHeader('Content-Type',type);res.end(type==='application/json'?JSON.stringify(data):data)};
+ if(u.pathname==='/')return send(dashboard,'text/html');
+ const script=u.pathname.slice(1);if(Object.hasOwn(scripts,script))return send(scripts[script],'text/javascript');
+ if(u.pathname==='/api/session')return send({csrf:'c'.repeat(64)});
+ if(u.pathname==='/api/status')return send(state);
+ if(u.pathname==='/api/inbox')return send(a.get('cursor')&&!['0',''].includes(a.get('cursor'))?{items:[],next:null}:fixture.inbox);
+ if(u.pathname==='/api/originals'){
+  if(a.has('before'))return send({around:{before:[],earlier:false}});
+  if(a.has('after')){if(a.has('receipts'))receiptReads++;return send(receipt&&a.has('receipts')?fixture.changed:{after:[]})}
+  return send(fixture.originals[a.get('event')]);
+ }
+ if(u.pathname==='/api/action'&&req.method==='POST'){
+  let body='';for await(const chunk of req)body+=chunk;
+  const b=JSON.parse(body);return send(b.action==='message_reply'?fixture.reply[b.args.event]:{});
+ }
+ if(u.pathname==='/api/email')return send({html:''});
+ if(u.pathname==='/api/events')return send([]);
+ const brand={'/brand/avatar.png':'app-icon-192.png','/brand/sans.woff2':'fonts/inter-latin.woff2','/brand/serif.woff2':'fonts/source-serif-4-latin.woff2'}[u.pathname];
+ if(brand)return send(readFileSync(new URL('brand/'+brand,root)),brand.endsWith('.png')?'image/png':'font/woff2');
+ if(/^\/brand\/logos\/mono\/[a-z0-9_-]+\.svg$/.test(u.pathname)){
+  try{return send(readFileSync(new URL('dashboard/logos/mono/'+u.pathname.split('/').at(-1),root)),'image/svg+xml')}catch{}
+ }
+ return send({});
+});
+await new Promise((resolve,reject)=>server.once('error',reject).listen(preview?+process.env.TICK_PREVIEW_PORT:0,preview||'127.0.0.1',resolve));
+if(preview){console.log('Fixture preview open: #conversations/'+wa+' or #conversations/'+mail);await new Promise(resolve=>server.on('close',resolve))}
+const {chromium}=await import('./browser.mjs');
+const errors=[],results=[];let browser;
+try{
+ browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
+ const sizes=shots?[[1440,900],[1440,700],[390,844]]:[[1440,900],[390,844]];
+ for(const [width,height] of sizes)for(const theme of ['light','dark']){
+  receipt=false;
+  const c=await browser.newContext({viewport:{width,height},deviceScaleFactor:3,colorScheme:theme,locale:'en-US',timezoneId:'UTC'});
+  await c.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
+  const p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));
+  const base=`http://127.0.0.1:${server.address().port}/`,key=`${width}x${height}-${theme}`;
+  const open=async id=>{
+   await p.goto(base+(width>900?'#conversations/'+id:'#conversations'));
+   if(width<900){const row=p.locator('#ib-list .ib-item',{has:p.locator(`[data-ib-event="${id}"]`)});await row.locator('[data-ib-reply],.ib-row').first().click()}
+  };
+  const ctx=p.locator('#send-ctx'),ticks=ctx.locator('.msg-tick');
+  await open(wa);
+  await ticks.last().waitFor();
+  assert.deepEqual(await ticks.evaluateAll(nodes=>nodes.map(n=>[n.getAttribute('aria-label'),n.querySelector('title').textContent,n.querySelector('path').getAttribute('d').split(/M/i).length])),
+   ['Read','Delivered','Sent'].map((k,i)=>[label(k),label(k),i===2?2:3]));
+  assert.equal(await ctx.locator('.convo-turn:not(.me) .msg-tick').count(),0);
+  await p.evaluate(()=>document.fonts.ready);
+  if(shots)await p.screenshot({path:`${shots}/whatsapp-${key}.png`,scale:'css',animations:'disabled'});
+  for(const mark of await ticks.all()){
+   const name=await mark.getAttribute('data-delivery'),time=await mark.locator('xpath=preceding-sibling::time').boundingBox(),box=await mark.boundingBox();
+   const x=Math.floor(time.x)-2,y=Math.floor(time.y)-2,w=Math.ceil(box.x+box.width)-x+2,h=Math.ceil(time.y+time.height)-y+2;
+   const save=shots?`${shots}/ink-${name}-${key}.png`:undefined;
+   const png=await p.screenshot({path:save,clip:{x,y,width:w,height:h},animations:'disabled'});
+   const ink=await p.evaluate(async({data,split})=>{
+    const b=await createImageBitmap(new Blob([Uint8Array.from(atob(data),c=>c.charCodeAt(0))],{type:'image/png'}));
+    const c=new OffscreenCanvas(b.width,b.height).getContext('2d',{willReadFrequently:true});
+    c.drawImage(b,0,0);const D=c.getImageData(0,0,b.width,b.height).data,at=(x,y)=>(y*b.width+x)*4;
+    const rgb=(x,y)=>[...D.slice(at(x,y),at(x,y)+3)],bg=rgb(0,0);
+    const luma=p=>p.map(v=>v/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4).reduce((n,v,i)=>n+v*[.2126,.7152,.0722][i],0);
+    const bounds=(start,end)=>{
+     const diff=(x,y)=>Math.max(...rgb(x,y).map((v,i)=>Math.abs(v-bg[i])));
+     let max=0,color=bg,bot=-1,left=b.width,right=-1,top=b.height;
+     for(let x=start;x<end;x++)for(let y=0;y<b.height;y++){const d=diff(x,y);if(d>max){max=d;color=rgb(x,y)}}
+     for(let x=start;x<end;x++)for(let y=0;y<b.height;y++)if(diff(x,y)>max/2){left=Math.min(left,x);right=Math.max(right,x);top=Math.min(top,y);bot=Math.max(bot,y)}
+     const [dark,light]=[luma(bg),luma(color)].sort((a,b)=>a-b);
+     return {left,right,top,bot,contrast:(light+.05)/(dark+.05)};
+    };
+    const t=bounds(2,split),s=bounds(split,b.width-1);
+    return {bottomDelta:(s.bot-t.bot)/3,gap:(s.left-t.right-1)/3,contrast:s.contrast,inkWidth:(s.right-s.left+1)/3};
+   },{data:png.toString('base64'),split:Math.round(((time.x+time.width+box.x)/2-x)*3)});
+   results.push({key,name,...ink});
+   assert.ok(Math.abs(ink.bottomDelta)<=.5,`${key}/${name} bottom ink offset: ${ink.bottomDelta}px`);
+   assert.ok(ink.contrast>=3,`${key}/${name} contrast: ${ink.contrast}`);
+  }
+  const stable=await ticks.first().evaluate(n=>(window.tickBubble=n.closest('.convo-say'),window.tickBubble.textContent));
+  const reads=receiptReads;
+  receipt=true;
+  await p.evaluate(()=>threadRefresh());
+  await ctx.locator('.msg-tick[data-delivery="read"]').nth(1).waitFor();
+  assert.ok(receiptReads>reads,'existing thread refresh asked for receipt-only changes');
+  assert.equal(await p.evaluate(()=>window.tickBubble.isConnected&&window.tickBubble.textContent),stable);
+  const pill=ctx.locator('button.thread-new');assert.equal(await pill.isVisible(),false);
+  await open(mail);
+  await p.waitForFunction(()=>document.querySelector('#send-dialog[open] .email,#send-dialog[open] #send-ctx,#email-dialog[open] .email'));
+  assert.equal(await p.locator('dialog[open] .msg-tick').count(),0);
+  if(shots)await p.screenshot({path:`${shots}/email-${key}.png`,scale:'css',animations:'disabled'});
+  await p.goto(base+'#conversations');
+  await p.waitForFunction(()=>typeof state!=='undefined'&&state);
+  await p.evaluate(([title,text])=>lazyRun('whatsnew',()=>whatsNewOpen({entries:[{title,text,art:'ticks'}]})),
+   [label('See when WhatsApp messages are read'),label('Check marks beside the time show when your WhatsApp messages are sent, delivered, or read.')]);
+  await p.locator('#whats-new .wn-art svg path.k').waitFor();
+  if(shots)await p.screenshot({path:`${shots}/whats-new-${key}.png`,scale:'css',animations:'disabled'});
+  await c.close();
+ }
+ assert.deepEqual(errors,[]);
+ if(shots)writeFileSync(shots+'/ink-results.json',JSON.stringify(results,null,2)+'\n');
+ console.log('WhatsApp receipt states, in-place refresh, ink alignment, and email without ticks: OK');
+}finally{await browser?.close();server.close()}

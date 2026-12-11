@@ -77,7 +77,7 @@ def whatsapp_sync(wacli, account, ui):
                f'  WhatsApp: synced by {own[0]}' if not started.returncode else f'  WhatsApp: start it with systemctl --user start {own[0]}')
         return
     if not service.available():
-        ui.say(f'  WhatsApp: keep it synced yourself: {wacli} --store {account["store"]} sync --follow')
+        ui.say(f'  WhatsApp: keep it synced yourself: {wacli} --store {account["store"]} sync --follow --presence-mode quiet')
         return
     if not unit.exists() and not ui.yes('Keep WhatsApp synced in the background?', True):
         return

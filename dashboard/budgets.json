@@ -47,6 +47,7 @@
     "msgview": 8750,
     "rx": 853,
     "msgcall": 750,
+    "msgticks": 1250,
     "mailtext": 1750,
     "msshare": 2700,
     "newtodo": 9000,

@@ -62,6 +62,8 @@ In the Inbox, click or tap a row, or press Enter on it, to open it the same way.
 
 In a [Slack channel or group DM](slack.md#what-it-can-send), type in the box to post to the conversation, or choose **Reply in thread** on a message. Close the thread reply with **×** to return to the channel. Your message appears at the bottom after you press **Send**.
 
+Your sent WhatsApp messages show [check marks for delivery and reading](whatsapp.md#what-it-reads) beside the time. Other apps don't show these marks.
+
 If the only name comes from the part of an email address before the @, the Inbox, the conversation header and **Conversation info** show the whole address. A display name from the source or a known name in the Graph still shows as a name.
 
 If your Machine is slow or restarting, the conversation's name shows at once with Loading…, and **Try again** if it can't be reached.

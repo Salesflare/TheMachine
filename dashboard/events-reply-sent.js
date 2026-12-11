@@ -29,7 +29,7 @@ async function replyGo(p,s,box){p.pend='sending';replyDraw(box,s);
  try{await sendConfirmed(p.sid,p.rev,s.kind,p.as?{sender:p.as}:{})}catch(e){errCaught(e);p.pend='failed'}
  for(let n=0;n<180&&p.pend==='sending';n++){await new Promise(r=>setTimeout(r,n<60?1000:5000));
   const r=await sharePost('message_reply_status',{suggestion_id:p.sid}).catch(()=>({}));
-  if(r.state==='sent'){p.pend='';self.ibFresh?.()}else if(r.state==='not_sent')p.pend='failed'}
+  if(r.state==='sent'){p.pend='';self.tickSent?.(p,r,s,box);self.ibFresh?.()}else if(r.state==='not_sent')p.pend='failed'}
  replyDraw(box,s)}
 function replyDraw(box,s){if(box?.isConnected&&sendDraft===s){box.rd();box.scrollTop=box.scrollHeight}}  // the newest in view
 // What's on its way marked, each time replyContext draws (a chat's bubble by its own time, an email's quote by its

@@ -24,8 +24,9 @@ function followThread(d,sc,content,anchor,last,draw){
  threadReaders.get(d)?.stop();
  const stick=stickToBottom(sc,content);let busy=false;
  const read=async()=>{if(!anchor||busy||!d.open||!content.isConnected)return;busy=true;
-  try{const {after}=await request(`api/originals?event=${anchor}&after=${last}`);
-   if(after?.length&&d.open&&threadReaders.get(d)===read){stick.changed(()=>draw(after));last=after.at(-1).event_id}}
+  try{const current=()=>d.open&&threadReaders.get(d)===read,
+    after=await readTicks(anchor,last,content,current);
+   if(after?.length&&current()){stick.changed(()=>draw(after));last=after.at(-1).event_id}}
   catch{}finally{busy=false}};
  read.pause=stick.pause;
  read.stop=()=>{d.removeEventListener('close',read.stop);threadReaders.delete(d);stick.stop()};
@@ -43,15 +44,14 @@ function openThreadEnd(box,id,ev,keep,first,near){
  if(keep)return;
  const d=box.closest('dialog'),main=box.querySelector('.convo-main,.convo-from,.email-main');threadReaders.get(d)?.stop();
  if(!ev||ev.raw||ev.local||!ev.run&&near.after.length){main?.scrollIntoView({block:main.matches('.email-main')?'start':'center'});return}
- const thread=box.querySelector('.convo'),last=near.after.at(-1)||first;
- const f=followThread(d,d,box,near.main,last.event_id,rows=>{
+ const chat=isChat(first),f=followThread(d,d,box,near.main,(near.after.at(-1)||first).event_id,rows=>{
   around.get(id)?.after.push(...rows);
-  if(isChat(first)&&thread){appendChat(box.querySelector('.convo'),rows);return}
+  const thread=chat&&box.querySelector('.convo');if(thread)return appendChat(thread,rows);
   const bar=box.querySelector('.ed-actions'),htmlRows=htmlNodes(html`${rows.map(o=>emailRow(o,0))}`);
   [...htmlRows.children].forEach((el,i)=>el.addEventListener('toggle',()=>{if(el.open)fillMessage(el,rows[i],'')}));box.insertBefore(htmlRows,bar);
  });
  // an email at its top; a to-do's chat with its own message in view (new ones then show the pill)
- if(!isChat(first)||ev.todo&&main){f.pause();main?main.scrollIntoView({block:isChat(first)?'center':'start'}):d.scrollTop=0}
+ if(!chat||ev.todo&&main){f.pause();main?main.scrollIntoView({block:chat?'center':'start'}):d.scrollTop=0}
 }
 
 // Keep the bubbles already on screen (including images still loading) in the DOM when a batch arrives.

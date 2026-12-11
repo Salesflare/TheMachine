@@ -5,7 +5,7 @@
 // gives way as a phone's keyboard opens (events-reply-context.css). An email's thread sits under the box as its quoted
 // history, one page with it, and scrolling down reads older ones (replyBox's mailQuote, events-reply-box.js).
 async function replyContext(id){const key='event='+id,d=$('#send-dialog');let list;
- try{[list]=await Promise.all([lazyPart('emailframe').then(()=>originals.get(key)||eventsFor(key,{ids:[id]})),lazyPart('msgview'),lazyPart('mailtext'),lazyPart('replybox'),lazyPart('rx'),lazyPart('msgcall'),lazyPart('threadend')])}catch(e){errCaught(e);return}
+ try{[list]=await Promise.all([lazyPart('emailframe').then(()=>originals.get(key)||eventsFor(key,{ids:[id]})),lazyPart('msgview'),lazyPart('mailtext'),lazyPart('replybox'),lazyPart('rx'),lazyPart('msgcall'),lazyPart('msgticks'),lazyPart('threadend')])}catch(e){errCaught(e);return}
  if(!d.open||sendDraft?.event!==id||!list[0]||$('#send-ctx'))return;
  const [first]=list,chat=isChat(first),td=d.todo,box=make('div',{id:'send-ctx',class:'send-ctx'}),sc=chat?box:$('#send-editor'),content=chat?box.appendChild(make('div')):box,added=[];let more,busy;
  const draw=()=>{const near=nearOf(key,list),all=[...near.before,first,...near.after,...added].sort((a,b)=>Date.parse(a.occurred_at)-Date.parse(b.occurred_at)).concat(box.pend||[]);more=near.earlier;
@@ -19,8 +19,7 @@ async function replyContext(id){const key='event='+id,d=$('#send-dialog');let li
  // a chat's box: a line, growing as it's typed in (an email's page grows by itself)
  const text=$('#send-body'),grow=()=>{text.style.height='auto';text.style.height=Math.min(text.scrollHeight+2,Math.round(innerHeight*.4))+'px'};
  draw();sc.addEventListener('scroll',older);if(chat)$('#send-editor').before(box);else $('#send-rich').after(box);sendDraft.key=chat?`reply|${first.kind}|${first.chat}`:key;replyBox(d,chat,box);
- // new ones as they come; a Slack channel's redrawn whole, so each keeps its Reply in thread and a sent one its synced copy
- text.rows=1;text.addEventListener('input',grow);grow();if(chat)followReply(d,box,content,id,rows=>{added.push(...rows);if(box.mix)return draw();box.mails.push(...rows);appendChat(content.firstElementChild,rows)});older();
+ text.rows=1;text.addEventListener('input',grow);grow();if(chat)followReply(d,box,content,id,rows=>appendReplyChat(box,content,added,rows));older();
  d.addEventListener('close',()=>{sc.removeEventListener('scroll',older);box.remove();text.removeEventListener('input',grow);text.style.height='';text.removeAttribute('rows')},{once:true})}
 // The window couldn't open (the message can't be answered, the Machine didn't answer): it opens with only why, over
 // whatever is open (the message viewer), where a toast would sit behind it unseen
