@@ -566,7 +566,7 @@ def _rows(db, items, accounts, own, slack_ids=(), owner_names=()):
                     **({'pic': pic} if pic else {}),
                     **({'delivery': delivery[row['id']]} if row['id'] in delivery else {}),
                     **({'delivery_pic': pic} if pic and row['kind'] == 'linkedin.message' and delivery.get(row['id']) == 'read'
-                       and not m.get('group') else {}),
+                       and not meta.get('group') else {}),
                     'reply': ('channel' if channel else 'follow_up' if mine else 'reply') if channel or target else '',
                     **({'why': i18n.t(reply_target.WHY[why])} if why and not channel else {}),
                     **found})
