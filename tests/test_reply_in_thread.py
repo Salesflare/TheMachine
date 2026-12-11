@@ -1,5 +1,5 @@
-"""A Slack reply to a to-do from a Slack message goes in that message's thread (DM or channel), a WhatsApp reply quotes
-its message, and the draft says so. A message carried in through a Fleet that this Machine has itself is found too.
+"""A Slack reply to a to-do from a Slack message goes in that message's thread (DM or channel), and a WhatsApp reply
+quotes its message if someone else has written since. A message carried through a Fleet is found if stored here too.
 Made-up data, no live sends: the transports' calls are patched."""
 import datetime
 import io
@@ -124,14 +124,29 @@ class ReplyPlace(unittest.TestCase):
                                       'next_action': self.slack_action(body='About the release you asked about: tested, no issues'), 'checked': True})
         self.assertNotIn('thread', self.row()['next_action'])
 
-    def test_a_whatsapp_reply_quotes_its_message_when_more_came_since(self):
+    def test_a_whatsapp_todo_reply_quotes_if_the_other_person_wrote_since(self):
         first = whatsapp('w1', '2026-11-01T09:00:00+00:00', '3EB0AAAA0001')
-        then = whatsapp('w2', '2026-11-03T09:00:00+00:00', '3EB0AAAA0002', text='Other news', from_me=True)
-        self.card('wa', [first, then], evidence=[first])
+        theirs = whatsapp('w2', '2026-11-02T09:00:00+00:00', '3EB0AAAA0002', text='Other news')
+        mine = whatsapp('w3', '2026-11-03T09:00:00+00:00', '3EB0AAAA0003', text='Thanks!', from_me=True)
+        self.card('wa', [first, theirs, mine], evidence=[first])
         action = self.ready({'kind': 'whatsapp', 'label': 'Send reply', 'account_id': 'wa', 'chat_id': '32470000001@s.whatsapp.net',
                              'body': 'Yes, Friday works'})
         self.assertEqual(action['quote'], {'message_id': '3EB0AAAA0001', 'sender_id': '32470000001@s.whatsapp.net'})
         self.assertIn('WhatsApp message to Sam, as a reply', n.preview(action))
+
+    def assert_plain_whatsapp_todo_reply(self, chat):
+        first = whatsapp('w1', '2026-11-01T09:00:00+00:00', '3EB0AAAA0001', chat=chat)
+        mine = whatsapp('w2', '2026-11-02T09:00:00+00:00', '3EB0AAAA0002', chat=chat, text='Thanks!', from_me=True)
+        self.card('wa', [first, mine], evidence=[first])
+        action = self.ready({'kind': 'whatsapp', 'account_id': 'wa', 'chat_id': chat, 'body': 'Yes, Friday works'})
+        self.assertNotIn('quote', action)
+        self.assertNotIn('as a reply', n.preview(action))
+
+    def test_a_whatsapp_todo_reply_stays_plain_if_only_the_owner_wrote_since(self):
+        self.assert_plain_whatsapp_todo_reply('32470000001@s.whatsapp.net')
+
+    def test_a_whatsapp_group_todo_reply_stays_plain_if_only_the_owner_wrote_since(self):
+        self.assert_plain_whatsapp_todo_reply('120363000000000001@g.us')
 
 
 class Transports(unittest.TestCase):

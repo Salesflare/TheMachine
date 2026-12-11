@@ -38,7 +38,9 @@ Up to 10 minutes and 3 MB, 200 a day, only voice notes that arrive after you tur
 
 ## What it can send
 
-A text, or one file with an optional caption, into a chat that already exists, only after you approve it on the to-do. Before you send, the to-do shows the file, and you can open it. A file goes up to 18 MB. A reply to the WhatsApp message a to-do came from quotes that message when more was said after it, or in a group; the draft says **As a reply**.
+Send a text or one file up to 18 MB with an optional caption into an existing chat. Before you send from a to-do, you can open the file from the draft.
+
+When you type in the conversation, your message goes without a quote. A to-do draft quotes its original message only if someone else has written in the same chat since. The draft then says **As a reply**.
 
 In the Inbox, press **Send** to start the reply. WhatsApp can send while your Machine is reading new messages, and the reply shows its time once WhatsApp confirms it.
 

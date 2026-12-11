@@ -599,9 +599,10 @@ These go through the same signed-in x.com session the X source reads with.
 
 ### WhatsApp messages
 
-Only from a to-do: the owner's Send now, never `send_now`.
+The owner presses Send in the conversation or on a to-do draft, never `send_now`.
 
 - The `whatsapp` action replies in a chat from the task's own `whatsapp.message` signals (`chat_id`, from the account the message came in on). Text of at most 4,000 characters, or one file (`attachments`, stored and checksummed like an email's, up to 18 MB) with an optional caption of at most 1,024. The send dialog and the Telegram preview list the file.
+- WhatsApp and Signal to-do drafts quote their source message only when someone else has written in the same chat since. Messages typed in the conversation don't quote earlier messages.
 - When the owner has WhatsApp, Telegram or Signal linked, the Do it prompt says so (`chats_prompt`): messages there go out as this action, never through the app's web version in the browser, and the run never asks the owner to link or scan a QR code for them. Telegram and Signal carry text only; for a file there the run says so and offers WhatsApp or email.
 - When the owner says they talk to that person on WhatsApp, a to-do from another channel switches to their existing chat. The action names the owner's WhatsApp account and the `chat_id` (checked against that account's messages, else `wacli chats show`) or `to_name` (looked up with `wacli chats list --query`, which must match exactly one chat).
 - Excluded chats and new numbers are refused.

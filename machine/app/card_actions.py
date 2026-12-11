@@ -478,12 +478,11 @@ class CardActionsApp:
             saved.update(what_applied(saved, args))
         return saved
 
-    def draft_checked(self, row, args):
+    def draft_checked(self, row, args, *, use_reply_spots=True):
         """A draft checked as every draft is before it is kept (next_actions.validate), with what the to-do's own
         messages give it: an email reply's thread and recipients, the chats, conversations and doc comments it may go to,
-        a Slack thread or WhatsApp quote. row: the to-do's account_ids and event_ids. (args with its draft as completed
-        here, the checked action, the reply spots). A run's save (save_prepared) and the reply window
-        (message_reply.py) both take it."""
+        a Slack thread or chat quote. The reply window takes reply spots only for Slack. row: the to-do's account_ids
+        and event_ids. Returns (args with its draft as completed here, the checked action, the reply spots)."""
         with self.store.connect() as db:
             emails=db.execute("SELECT e.metadata,e.account_id,e.source_id,e.title FROM events e JOIN json_each(?) ids ON ids.value=e.id WHERE e.kind='gmail.message' ORDER BY e.occurred_at DESC",(row['event_ids'],)).fetchall()
         options=thread_recipients(emails,[a.get('email','') for a in self.config['accounts']])
@@ -538,7 +537,7 @@ class CardActionsApp:
             telegram_chats.update(owner_telegram_chats(self.config,db,args.get('next_actions',args.get('next_action')),telegram_chats))
             signal_chats.update(owner_signal_chats(self.config,db,args.get('next_actions',args.get('next_action')),signal_chats))
             calendar_events=calendar_write_events(db,calendar_write_ids(args.get('next_actions',args.get('next_action'))),self.owner_emails())
-            spots=reply_spots(self.config,db,row['event_ids'])  # a Slack reply in its message's thread, a WhatsApp one quoting it
+            spots=reply_spots(self.config,db,row['event_ids']) if use_reply_spots else []
             linear_issues=linear_writes.issues_of(db,row['event_ids'])
             doc_files=doc_write_files(db,row['event_ids'],self.config,doc_writes.area(self.config,json.loads(row['account_ids'] or '[]')),args['suggestion_id'])
         # A doc write: the owner's Docs connections, and each doc an edit names read now, its version pinned (doc_writes.py)

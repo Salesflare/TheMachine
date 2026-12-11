@@ -512,8 +512,9 @@ class MessageReplyApp:
         with readable(self.config, [*originals, *((n, d) for _, n, d in uploads)]) as paths:
             if paths:
                 draft['attachments'] = paths
+            # The conversation's event locates the chat; it isn't a message the owner picked to quote.
             _, action, _ = self.draft_checked({'event_ids': json.dumps([event_id]), 'account_ids': json.dumps(accounts)},
-                                              {'suggestion_id': '', 'next_action': draft})
+                                              {'suggestion_id': '', 'next_action': draft}, use_reply_spots=draft['kind'] == 'slack')
         if uploads:  # the draft keeps its own copy now
             with self.store.connect() as db:
                 for file_id, _, _ in uploads:
