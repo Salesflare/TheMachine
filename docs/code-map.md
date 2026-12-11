@@ -193,6 +193,8 @@ The full list, computed from the code: `python3 tests/test_architecture.py --own
     message's time; plain code, no model call. To do and Waiting filter the open Inbox by open to-dos and promises,
     never by who wrote last. Snoozed, Done and All live under the overflow chip. `machine/store/inbox_state.py`
     keeps choices and their message anchors, mirrors owner decisions and wakes snoozed to-dos on incoming messages.
+    Done and Snoozed use fixed queries with their own sort indexes. `machine/store/inbox_threads.py` binds the
+    metadata path and thread ID to find linked to-dos in the same account. With no thread, it matches the message ID.
     On a wide screen it is a chat app's window (`dashboard/inbox-split.js`): the list in its column, the open
     conversation beside it, the page exactly the window; each row named by its thread (`thread`) so it stays marked as
     new messages come in. Email threads and inline replies are centered in the conversation pane. With room for all three

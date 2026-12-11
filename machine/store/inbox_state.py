@@ -54,20 +54,26 @@ def put(db, thread, row, state, until, stamp, source, decisions, previous=None):
     return choice
 
 
+LATEST = ('SELECT ' + ','.join('e.' + c for c in inbox_threads.COLUMNS.split(',')) +
+          ',s.until FROM inbox_state s JOIN events e ON e.id=s.latest_id '
+          'WHERE s.ended_at IS NULL AND s.state=:state AND e.deleted=0 '
+          'AND s.account_id IN (SELECT value FROM json_each(:accounts)) '
+          'AND e.kind IN (SELECT value FROM json_each(:kinds)) ')
+# Keep each sort and cursor on its own index. Construct statements once from fixed fragments.
+LATEST_QUERIES = {
+    ('snoozed', False): LATEST + 'AND s.until>:after ORDER BY s.until,s.latest_id LIMIT :limit',
+    ('snoozed', True): LATEST + 'AND s.until>:after AND (s.until,s.latest_id)>(:at,:id) ORDER BY s.until,s.latest_id LIMIT :limit',
+    ('done', False): LATEST + 'ORDER BY s.latest_at DESC,s.latest_id DESC LIMIT :limit',
+    ('done', True): LATEST + 'AND (s.latest_at,s.latest_id)<(:at,:id) ORDER BY s.latest_at DESC,s.latest_id DESC LIMIT :limit',
+}
+
+
 def latest(db, state, accounts, kinds, before=None, after=None, limit=-1):
     """Indexed state rows joined to the newest message, never the messages of every closed thread."""
-    order = 's.until ASC,s.latest_id ASC' if state == 'snoozed' else 's.latest_at DESC,s.latest_id DESC'
-    where, args = '', [state]
-    if state == 'snoozed':
-        where, args = ' AND s.until>?', [state, after]
-    if before:
-        where += ' AND (s.until,s.latest_id)>(?,?)' if state == 'snoozed' else ' AND (s.latest_at,s.latest_id)<(?,?)'
-        args += before
-    fields = ','.join('e.' + c for c in inbox_threads.COLUMNS.split(','))
-    return db.execute(f'SELECT {fields},s.until FROM inbox_state s JOIN events e ON e.id=s.latest_id '
-                      f'WHERE s.ended_at IS NULL AND s.state=? AND e.deleted=0{where} '
-                      'AND s.account_id IN (SELECT value FROM json_each(?)) AND e.kind IN (SELECT value FROM json_each(?)) '
-                      f'ORDER BY {order} LIMIT ?', (*args, json.dumps(accounts), json.dumps(kinds), limit))
+    at, event_id = before or (None, None)
+    return db.execute(LATEST_QUERIES[state, before is not None],
+                      {'state': state, 'accounts': json.dumps(accounts), 'kinds': json.dumps(kinds),
+                       'after': after, 'at': at, 'id': event_id, 'limit': limit})
 
 
 def woke(db, before, stamp):

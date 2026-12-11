@@ -7,7 +7,7 @@ import check_now
 import follow_ups
 import mail_senders
 import shared_graph_private
-from machine import kinds as kinds_registry, todo_states
+from machine import kinds as kinds_registry
 from machine.sources.gmail import machine_notice
 from machine.store.review_wait import NO_REPLY
 
@@ -69,6 +69,8 @@ THREAD_QUERIES = {(key, order): f"SELECT {COLUMNS} FROM events WHERE +account_id
                   "AND kind IN (SELECT value FROM json_each(?)) AND (occurred_at,id)>=(?,?) "
                   "ORDER BY occurred_at " + order + ",id " + order + " LIMIT ?"
                   for key, sql in THREAD_SQL.items() for order in ('ASC', 'DESC')}
+
+
 def _thread_query(db, row, field, since=('', 0), order='DESC', limit=THREAD_IDS):
     """Up to limit messages of row's thread (field: check_now.thread_field) at or after since, in this order."""
     group = check_now.source_group(row['kind'])
@@ -109,12 +111,17 @@ def todo_threads(db, suggestion_id):
 def linked(db, row, statuses):
     """To-dos on the Inbox thread, including older evidence than the row's preview window."""
     field = check_now.thread_field(row['kind'], _meta(row))
-    args = (row['account_id'], field[1]) if field else (row['id'],)
-    where = f"e.account_id=? AND {THREAD_SQL[field[0]].replace('metadata', 'e.metadata')}=?" if field else 'e.id=?'
     group = check_now.source_group(row['kind'])
     kinds = [k for k in KINDS if check_now.source_group(k) == group]
-    return db.execute(f'SELECT s.id,s.status,s.snoozed_until,s.due,s.due_at FROM suggestions s WHERE s.status IN {todo_states.sql(statuses)} '
-                      'AND EXISTS(SELECT 1 FROM ref_suggestion_events r JOIN events e ON e.id=r.ref '
-                      f'WHERE r.suggestion_id=s.id AND e.deleted=0 AND {where} AND e.kind IN (SELECT value FROM json_each(?))) '
-                      'ORDER BY s.created_at DESC,s.id', (*args, json.dumps(kinds))).fetchall()
-
+    return db.execute(
+        '''SELECT s.id,s.status,s.snoozed_until,s.due,s.due_at FROM suggestions s
+           WHERE s.status IN (SELECT value FROM json_each(:statuses))
+           AND EXISTS(SELECT 1 FROM ref_suggestion_events r JOIN events e ON e.id=r.ref
+                      WHERE r.suggestion_id=s.id AND e.deleted=0
+                      AND e.kind IN (SELECT value FROM json_each(:kinds))
+                      AND CASE WHEN :path IS NULL THEN e.id=:event
+                               ELSE e.account_id=:account AND json_extract(e.metadata,:path)=:thread END)
+           ORDER BY s.created_at DESC,s.id''',
+        {'statuses': json.dumps(statuses), 'kinds': json.dumps(kinds), 'event': row['id'],
+         'account': row['account_id'], 'path': '$.' + field[0] if field else None,
+         'thread': field[1] if field else None}).fetchall()
