@@ -1,12 +1,14 @@
 """One-time repair of mail stored before the paragraph spacing release."""
 import re
 
+from machine import kinds
+from machine.store import history
 from machine.text import QUOTED_MARK
 
 
 BEFORE = '2026-12-11T14:37:14+00:00'  # release-20261211-1437, the first release with the new conversion
-MAILBOX_KINDS = ('gmail.message', 'outlook.message', 'ms_graph.message', 'imap.message')
-KINDS = (*MAILBOX_KINDS, 'salesflare.email')
+MAILBOX_KINDS = tuple(kind for service in history.MAIL for kind in kinds.of(family=kinds.MAIL, service=service))
+KINDS = (*MAILBOX_KINDS, *kinds.of(family=kinds.MAIL, service='salesflare'))
 PENDING = (f"mail_spacing_checked=0 AND deleted=0 AND ingested_at<'{BEFORE}' "
            "AND kind IN (" + ','.join(repr(k) for k in KINDS) + ')')
 
