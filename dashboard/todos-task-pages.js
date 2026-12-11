@@ -18,7 +18,7 @@ function taskPageBlock(s){const p=s.task_page,id=s.id;if(!p)return'';
   :html`<span>${p.state==='stopped'?'Task page stopped. The link no longer works.':'Task page ended.'}</span>`;
  return html`<div class="tp-shared">${line}</div>${answers}`}
 // Once the email went out, it folds into one quiet line that opens to the email itself.
-function taskPageSent(s,smart){const p=s.task_page;if(!p||p.state==='offered')return null;return smart.find(a=>{const st=a.state||s.action_status;return a.kind==='email'&&st?.status==='sent'&&!snoozeConfirming(st)&&!snoozeUnconfirmed(st)})||null}
+function taskPageSent(s,smart){const p=s.task_page;if(!p||p.state==='offered')return null;return smart.find(a=>{const st=a.state||s.action_status;return a.kind==='email'&&st?.status==='sent'&&!snoozeUnverified(st)})||null}
 function taskPageSentLine(s,a){const at=tpDay((a.state||s.action_status)?.sent_at);return html`<details class="tp-sent"><summary>${t('Sent to {}',(a.to||[]).join(', '))}${at?html` · <span class="tp-nw">${at}</span>`:''}<span class="tp-chev" aria-hidden="true">›</span></summary>${draftBox(s,a,'')}</details>`}
 $('#suggestions').addEventListener('click',async e=>{const b=e.target.closest('[data-tp-add],[data-tp-skip],[data-tp-leave],[data-tp-days],[data-tp-cancel],[data-tp-share],[data-tp-stop]');if(!b)return;
  const d=b.dataset,s=(state.suggestions||[]).find(x=>x.id===d.tpAdd);
