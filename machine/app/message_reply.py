@@ -347,7 +347,12 @@ class MessageReplyApp:
         elif len(mail) == 1:  # with one person: their address under their name at the top
             info['head'] = {'line': next(iter(mail))}
         with self.store.connect() as db:
-            return message_view.with_orgs(db, info)
+            info = message_view.with_orgs(db, info)
+        if head and 'people' in info:
+            # The header already links to this person, but their organization still belongs in the pane.
+            node = head.get('node')
+            info['people'] = [p for p in info['people'] if p['addr'] != head['line'] and not (node and p.get('id') == node)]
+        return info
 
     def message_info_head(self, db, event_id, info):
         """Conversation info with the line under the name at its top ('head': {'line'}), for a chat with one person: their

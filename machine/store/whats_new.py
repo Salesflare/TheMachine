@@ -34,7 +34,7 @@ from timeutil import local_day, local_tz, now
 
 ENTRIES = [
     {'id': 'salesflare-email-previews', 'date': '2026-12-11', 'weight': 1, 'title': 'Salesflare email by customer',
-     'text': 'Find Salesflare email in the Inbox by customer. The preview shows the subject, who wrote last, and what they said.',
+     'text': 'Find Salesflare email in the Inbox by customer and subject. Open Conversation info to see who else is on the email.',
      'art': 'inbox'},
     {'id': 'android-record-from-plus', 'date': '2026-12-11', 'weight': 1, 'title': 'Record a meeting from the Android app',
      'text': 'Tap + and choose Record meeting. Recording starts when you tap Start recording.',

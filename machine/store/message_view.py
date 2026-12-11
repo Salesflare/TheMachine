@@ -534,16 +534,16 @@ def address_people(db, addresses):
     return {a: _person(n, info.get(n)) for a, n in one.items()}
 
 
-def _salesflare_headers(text, metadata):
-    """A stored CRM email's envelope, and what was written below it."""
-    headers, body = header_lines(text)
-    return {k: headers.get(k) or metadata.get(k) for k in ('from', 'to', 'cc', 'bcc')}, body
+def _salesflare_fields(text, metadata):
+    """A stored CRM email's envelope."""
+    headers, _ = header_lines(text)
+    return {k: headers.get(k) or metadata.get(k) for k in ('from', 'to', 'cc', 'bcc')}
 
 
-def salesflare_mail(db, rows, accounts, own):
+def salesflare_people(db, rows, accounts, own):
     """Read the CRM's team mail headers already kept in the body. Return the other person's name, address and Graph
-    link, plus the body text and a byline when the sender differs. Match by address, never by a display name or a Graph
-    event link (the event can link several participants). The Inbox and the conversation viewer use the same person."""
+    link. Match by address, never by a display name or a Graph event link (an event can link several participants).
+    The Inbox and the conversation viewer use the same person."""
     rows = [r for r in rows if r['kind'] == 'salesflare.email']
     if not rows:
         return {}
@@ -553,7 +553,7 @@ def salesflare_mail(db, rows, accounts, own):
     parsed = {}
     for r in rows:
         m = r['metadata'] if isinstance(r['metadata'], dict) else json.loads(r['metadata'] or '{}')
-        fields, body = _salesflare_headers(r['body'], m)
+        fields = _salesflare_fields(r['body'], m)
         sender = next(iter(addresses(fields['from'])), ('', ''))
         recipients = [p for k in ('to', 'cc', 'bcc') for p in addresses(fields[k])]
         contacts = {str(c.get('email') or '').strip().lower(): c.get('name')
@@ -562,18 +562,13 @@ def salesflare_mail(db, rows, accounts, own):
                    and own_addresses.email_domain(p[1]) not in domains]
         fallback = next((p for p in recipients if p[1] not in own), sender) if r['mine'] else sender
         other = next((p for p in outside if p[1] in contacts), outside[0] if outside else fallback)
-        parsed[r['id']] = (sender, other, contacts, fields, body, m)
-    names = address_names(db, {a for sender, other, *_ in parsed.values() for _, a in (sender, other) if a})
-    nodes = address_people(db, {other[1] for _, other, *_ in parsed.values() if other[1]})
+        parsed[r['id']] = (contacts.get(other[1]) or other[0], other[1])
+    found = {address for _, address in parsed.values() if address}
+    names = address_names(db, found)
+    nodes = address_people(db, found)
     return {
-        event_id: {
-            'by': '' if sender[1] and sender[1] == other[1] else (
-                address_label(*sender, names) or sender_name('salesflare.email', m)),
-            'head': {'name': address_label(contacts.get(other[1]) or other[0], other[1], names),
-                     'line': other[1], **nodes.get(other[1], {})},
-            'fields': fields, 'body': body,
-        }
-        for event_id, (sender, other, contacts, fields, body, m) in parsed.items()
+        event_id: {'name': address_label(name, address, names), 'line': address, **nodes.get(address, {})}
+        for event_id, (name, address) in parsed.items()
     }
 
 
@@ -582,7 +577,7 @@ def salesflare_participants(db, event_id, own):
     row = db.execute("SELECT body,metadata FROM events WHERE id=? AND kind='salesflare.email' AND deleted=0", (event_id,)).fetchone()
     if not row:
         return {}
-    fields, _ = _salesflare_headers(row['body'], json.loads(row['metadata'] or '{}'))
+    fields = _salesflare_fields(row['body'], json.loads(row['metadata'] or '{}'))
     people = {}
     for value in fields.values():
         for name, address in addresses(value):

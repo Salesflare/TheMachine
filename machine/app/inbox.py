@@ -52,7 +52,6 @@ from machine.store import list_refs, message_view, review_whys
 from machine.store.facts import suggestion_scope
 from machine.store.review import intercom_admin_ids, intercom_admin_names, owner_wrote
 from machine.store.review_wait import NO_REPLY
-from machine.text import mail_people, own_part
 
 PAGE = 30          # threads per page
 CHUNK = 100        # messages per account per read while walking
@@ -523,10 +522,10 @@ def _rows(db, items, accounts, own, slack_ids=(), owner_names=()):
                                                      (json.dumps([i[0]['id'] for i in items]),))}
     named = slack_named(db, [{**dict(row), 'body': bodies.get(row['id'], ''), 'metadata': meta} for row, meta, _, _ in items])
     names = _address_names(db, (m for _, m, _, _ in items))
-    team_mail = message_view.salesflare_mail(db, (
-        {**dict(row), 'metadata': meta, 'body': bodies.get(row['id'], ''), 'mine': mine} for row, meta, mine, _ in items
+    crm_people = message_view.salesflare_people(db, (
+        {**shown, 'mine': mine} for (_, _, mine, _), shown in zip(items, named)
     ), accounts, own)
-    photos = message_view.event_photos(db, [row['id'] for row, _, _, _ in items if row['id'] not in team_mail])
+    photos = message_view.event_photos(db, [row['id'] for row, _, _, _ in items if row['id'] not in crm_people])
     admin_names = intercom_admin_names(accounts, owner_names)
     out = []
     for (row, meta, mine, found), shown in zip(items, named):
@@ -534,15 +533,7 @@ def _rows(db, items, accounts, own, slack_ids=(), owner_names=()):
         group = check_now.source_group(row['kind'])
         by = ''  # who said the preview's words, when the row's title is not them: a group's member, an Intercom teammate
         said_mine = mine  # the preview's words are the owner's: "You:"
-        team = team_mail.get(row['id'])
-        subject = ''
-        if team:
-            subject = check_now._snippet(row['title'])
-            if subject == '(no subject)':  # the connector stores this when a subject is absent
-                subject = ''
-            what = check_now._snippet(own_part(team['body'], subject, mail_people(team['fields'])))
-            by = '' if mine else team['by']
-        elif group == EMAIL:
+        if group == EMAIL:
             what = check_now._snippet(row['title'], 160) or check_now._snippet(shown.get('body'))
         elif row['kind'] in message_view.INTERCOM_KINDS:  # one row holds the whole conversation: its newest turn, not its first
             turns = message_view.intercom_turns(meta, shown.get('body'), row['occurred_at'])
@@ -554,23 +545,23 @@ def _rows(db, items, accounts, own, slack_ids=(), owner_names=()):
                 by = '' if said_mine else last['from']
         else:
             what = check_now._who_and_what({**shown, 'title': shown.get('title') or ''}, meta)[1]
-        who = (team and team['head']['name']) or who_with(db, row, meta, mine, names)
+        person = crm_people.get(row['id'])
+        who = (person and person['name']) or who_with(db, row, meta, mine, names)
         place = conversation_title(db, row, meta, slack_ids, owner_names)
         if place:  # a group or channel is titled by its own name; who wrote the newest message leads its words
             what, by, who = unnamed(what, who), ('' if mine else who), place
         what = unnamed(what, who)
-        if by and by != UNKNOWN_SENDER and (what or not team):
+        if by and by != UNKNOWN_SENDER:
             what = f'{by.split()[0]}: {unnamed(what, by)}'
         # why: what keeps a reply here from it, the line under it opened read-only (in the owner's language)
         target, why = reply_target.answer(row['kind'], row['account_id'], meta, row['title'], mine, accounts)
         channel = reply_target.slack_channel(row['kind'], row['account_id'], meta, accounts)
-        pic = (team['head'].get('pic') if team
+        pic = (person.get('pic') if person
                else chat_groups.pic(db, row['account_id'], meta.get('chat_id'))
                if row['kind'] == 'whatsapp.message' and message_view.in_group(row['kind'], meta)
                else photos.get(row['id']) if not place else None)
         out.append({'id': row['id'], 'kind': row['kind'], 'account': row['account_id'], 'at': row['occurred_at'],
-                    'who': who or '', 'what': (what or subject)[:160], 'mine': bool(said_mine), 'channel': channel_of(row['kind']),
-                    **({'prefix': subject + ' – '} if subject and what else {}),
+                    'who': who or '', 'what': what[:160], 'mine': bool(said_mine), 'channel': channel_of(row['kind']),
                     **({'pic': pic} if pic else {}),
                     'reply': ('channel' if channel else 'follow_up' if mine else 'reply') if channel or target else '',
                     **({'why': i18n.t(reply_target.WHY[why])} if why and not channel else {}),

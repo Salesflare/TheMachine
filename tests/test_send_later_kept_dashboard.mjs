@@ -47,7 +47,8 @@ const base='http://127.0.0.1:'+server.address().port+'/',errors=[];
 const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
 const kept=(p,n)=>p.waitForFunction(async n=>(await localCache.read('kept'))?.value?.length===n||!n&&!(await localCache.read('kept'))?.value?.length,n,{polling:100});
 const ready=p=>p.locator('#suggestions article[id]').first().waitFor();
-const shut=async p=>{await p.locator('#send-dialog[open]').waitFor({state:'hidden'});await p.evaluate(()=>ktRun)};
+// Hiding the dialog does not mean its close event has queued the final write yet.
+const shut=async p=>{await p.waitForFunction(()=>!$('#send-dialog').open&&!ktNow);await p.evaluate(()=>ktRun)};
 const said=(p,text)=>p.waitForFunction(x=>document.querySelector('#toast').textContent.replace(/\s+/g,' ').includes(x),text);
 const sends=()=>posts.filter(x=>/^(confirm_action|compose_email|revise_draft)$/.test(x[0]));
 const smart=async p=>{await p.evaluate(x=>openSend(x,taskActions(state.suggestions.find(s=>s.id===x))[0].revision),E);await p.locator('#send-dialog[open]').waitFor()};

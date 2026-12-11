@@ -10,7 +10,7 @@ site: More sources, Connect, Remove
 
 Your accounts, contacts and deals in Salesflare, and each account's feed: colleagues' emails you weren't on, and meetings with notes.
 
-In the [Inbox](inbox.md), a Salesflare email conversation is listed under the customer's name. Its preview shows the subject and the start of the latest message. It names the sender only when that adds information.
+In the [Inbox](inbox.md), a Salesflare email conversation is listed under the customer's name and shows the subject, as Gmail does. Open the conversation to read what was sent.
 
 ## What it can change
 

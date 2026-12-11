@@ -83,16 +83,18 @@ if(port){console.log('Preview: http://'+host+':'+port+'/#conversations/'+data.ev
    const row=page.locator('[data-ib-event="'+data.event+'"]'),viewer=page.locator('#send-dialog');
    await row.waitFor();
    assert.equal(await row.locator('.ib-who').textContent(),archive?'Asa Hollow':'Nim Finch');
-   assert.equal(await row.locator('.ib-what').textContent(),archive?'Studio tour':'Studio tour – Asa: I moved the tour to the afternoon. The side entrance will be open if you arrive early.');
+   assert.equal(await row.locator('.ib-what').textContent(),'Studio tour');
    assert.equal(await row.locator('..').locator('.ib-out').textContent(),en.Done+' Confirm the entrance');
    if(!archive){
-    assert.equal(await page.locator('[data-ib-event="'+data.readOnly+'"] .ib-what').textContent(),en['You: {}'].replace('{}','Friday works.'));
+    assert.equal(await page.locator('[data-ib-event="'+data.gmail+'"] .ib-what').textContent(),'Delivery window');
+    assert.equal(await page.locator('[data-ib-event="'+data.readOnly+'"] .ib-what').textContent(),en['You: {}'].replace('{}',en['(no subject)']));
     const incoming=page.locator('[data-ib-event="'+data.readOnlyIncoming+'"]');
     assert.equal(await incoming.locator('.ib-who').textContent(),'Ivy Moss');
-    assert.equal(await incoming.locator('.ib-what').textContent(),'Samples – The blue sample looks good. Could you send the dimensions?');
+    assert.equal(await incoming.locator('.ib-what').textContent(),'Samples');
    }
    await shot('list');await shot('row-3x',row.locator('..'));
    if(shots&&!archive)await shot('incoming-row-3x',page.locator('[data-ib-event="'+data.readOnlyIncoming+'"]').locator('..'));
+   if(shots&&!archive)await shot('gmail-row-3x',page.locator('[data-ib-event="'+data.gmail+'"]').locator('..'));
    await row.click();
    const heading=viewer.locator('#send-title .reply-name');
    await heading.waitFor();
@@ -118,9 +120,9 @@ if(port){console.log('Preview: http://'+host+':'+port+'/#conversations/'+data.ev
     assert.equal(await info.locator('.ci-top').getAttribute('href'),'#graph/email%3Anim%40customer.example');
     assert.equal(await info.locator('.ci-top img').getAttribute('src'),'api/person-photo?p='+'b'.repeat(32));
     assert.equal(await info.locator('.ci-top>small').textContent(),'nim@customer.example · '+en.Email);
-    assert.deepEqual(await people.locator('.ci-row b').allTextContents(),['Asa Hollow','Tess Quartz','Nim Finch']);
+    assert.deepEqual(await people.locator('.ci-row b').allTextContents(),['Asa Hollow','Tess Quartz']);
     assert.equal(await people.getByRole('button',{name:'Tess Quartz'}).locator('.person-pic').getAttribute('data-i'),'TQ');
-    assert.equal(await people.getByRole('link',{name:'Nim Finch'}).getAttribute('href'),'#graph/email%3Anim%40customer.example');
+    assert.equal(await people.getByRole('link',{name:'Asa Hollow'}).getAttribute('href'),'#graph/email%3Aasa%40team.example');
    }
    await shot('info');
    if(shots&&!archive)await shot('people-3x',people);
@@ -140,7 +142,7 @@ if(port){console.log('Preview: http://'+host+':'+port+'/#conversations/'+data.ev
     await readOnly.getByRole('menuitem',{name:en['Conversation info']}).click();
     await info.locator('.ci-top>b').filter({hasText:'Nim Finch'}).waitFor();
     assert.equal(await info.locator('.ci-top>b').textContent(),'Nim Finch');
-    assert.deepEqual(await info.locator('.ci-row.cp-person b').allTextContents(),['Nim Finch','Ivy Moss']);
+    assert.deepEqual(await info.locator('.ci-row.cp-person b').allTextContents(),['Ivy Moss']);
     await shot('read-only-info');
     await page.evaluate(()=>{for(const d of document.querySelectorAll('dialog[open]'))d.close()});
     await page.locator('[data-ib-event="'+data.readOnlyIncoming+'"]').click();

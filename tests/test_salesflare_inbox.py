@@ -15,6 +15,7 @@ ASA = ('Asa Hollow', 'asa@team.example')
 TESS = ('Tess Quartz', 'tess@team.example')
 NIM = ('Nim Finch', 'nim@customer.example')
 IVY = ('Ivy Moss', 'ivy@studio.example')
+JULES = ('Jules Reed', 'jules@team.example')
 OWNER = ('Owner', 'owner@team.example')
 PIC = 'api/person-photo?p=' + 'b' * 32
 OTHER_PIC = 'api/person-photo?p=' + 'a' * 32
@@ -57,7 +58,7 @@ def fixture(folder):
     store.commit_page('crm', {}, [
         copy(1, 'tour', 47, 'Studio tour', '<p>Does Thursday work?</p>', NIM, (ASA,), contacts=(NIM,)),
         latest, reply, copy(4, 'internal', 51, 'Room booking', '<p>I booked the meeting room.</p>', TESS, (ASA,)),
-        copy(5, 'new-contact', 44, 'Visitor list', '<p>Can we add two more places?</p>', ASA, (TESS,), cc=(IVY,)),
+        copy(5, 'new-contact', 44, 'Visitor list', '<p>Can we add two more places?</p>', ASA, (TESS,), cc=(IVY, JULES)),
         owner,
     ])
     store.commit_page('mail', {}, [event('mail', 'gmail', 'gmail.message', at(54), 'Delivery window',
@@ -86,7 +87,7 @@ def fixture(folder):
 def dump(folder):
     app, ids = fixture(folder)
     inbox = app.inbox_page({})
-    data = {'inbox': inbox, 'event': ids['email:2'],
+    data = {'inbox': inbox, 'event': ids['email:2'], 'gmail': ids['gmail'],
                        'me': app.inbox_page({'show': 'me'}), 'them': app.inbox_page({'show': 'them'}),
                        'readOnly': ids['owner'], 'news': next(e for e in ENTRIES if e['id'] == 'salesflare-email-previews'),
                        'people': {i: p[0] for i, p in [('email:' + NIM[1], NIM), ('email:' + ASA[1], ASA)]},
@@ -111,21 +112,21 @@ class SalesflareInbox(unittest.TestCase):
         self.app, self.ids = fixture(folder.name)
         self.rows = {r['id']: r for r in self.app.inbox_page({})['items']}
 
-    def test_customer_and_author_are_separate_on_existing_mail(self):
+    def test_salesflare_and_gmail_rows_show_the_subject(self):
         expected = {
-            'email:2': ('Nim Finch', 'Studio tour', 'Asa: I moved the tour to the afternoon. The side entrance will be open if you arrive early.'),
-            'email:3': ('Ivy Moss', 'Samples', 'The blue sample looks good. Could you send the dimensions?'),
-            'email:4': ('Tess Quartz', 'Room booking', 'I booked the meeting room.'),
-            'owner': ('Nim Finch', None, 'Friday works.'),
-            'email:5': ('Ivy Moss', 'Visitor list', 'Asa: Can we add two more places?'),
-            'gmail': ('River Pine', None, 'Delivery window'),
+            'email:2': ('Nim Finch', 'Studio tour'),
+            'email:3': ('Ivy Moss', 'Samples'),
+            'email:4': ('Tess Quartz', 'Room booking'),
+            'owner': ('Nim Finch', '(no subject)'),
+            'email:5': ('Ivy Moss', 'Visitor list'),
+            'gmail': ('River Pine', 'Delivery window'),
         }
         self.assertEqual(list(self.rows), [self.ids[key] for key in ('email:2', 'email:3', 'gmail', 'email:4', 'owner', 'email:5')])
-        for key, (name, subject, words) in expected.items():
+        for key, (name, subject) in expected.items():
             with self.subTest(key=key):
                 row = self.rows[self.ids[key]]
-                self.assertEqual((row['who'], row.get('prefix'), row['what'], row['mine']),
-                                 (name, subject + ' – ' if subject else None, words, key == 'owner'))
+                self.assertEqual((row['who'], row['what'], row['mine']), (name, subject, key == 'owner'))
+                self.assertNotIn('prefix', row)
         self.assertEqual(self.rows[self.ids['email:2']]['pic'], PIC)
         self.assertNotIn('pic', self.rows[self.ids['email:3']])
         self.assertEqual(self.app.inbox_page({'event': self.ids['email:1']})['row'], self.rows[self.ids['email:2']])
@@ -138,7 +139,7 @@ class SalesflareInbox(unittest.TestCase):
         self.assertIn(ASA[1], view['from'])
         info = self.app.message_info_action('message_info', {'event': event_id}, owner_dashboard=True)
         self.assertEqual(info['head'], head)
-        self.assertEqual([p['addr'] for p in info['people']], [ASA[1], TESS[1], NIM[1]])
+        self.assertEqual([p['addr'] for p in info['people']], [ASA[1], TESS[1]])
         reply = self.app.message_reply_action('message_reply', {'event': event_id}, owner_dashboard=True)
         self.assertEqual(reply['person'], {**head, 'kind': 'salesflare.email'})
         self.assertEqual(reply['people']['to'], [ASA[1]])
@@ -155,8 +156,9 @@ class SalesflareInbox(unittest.TestCase):
             return [p['addr'] for p in self.app.message_info_action(
                 'message_info', {'event': self.ids[key]}, owner_dashboard=True)['people']]
 
-        self.assertEqual(people('email:5'), [ASA[1], TESS[1], IVY[1]])
-        self.assertEqual(people('owner'), [NIM[1], IVY[1]])
+        self.assertEqual(people('email:5'), [ASA[1], TESS[1], JULES[1]])
+        self.assertEqual(people('owner'), [IVY[1]])
+        self.assertEqual(people('email:4'), [ASA[1]])  # The header is a teammate without a Graph link.
 
     def test_the_same_rows_appear_in_waiting_filters_and_keep_mail_state(self):
         for show, key in (('me', 'email:3'), ('them', 'email:5')):

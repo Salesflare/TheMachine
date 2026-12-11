@@ -609,10 +609,10 @@ class ViewsStore(ConversationStore):
                 names = address_names(db, bare)
                 message_view.mail_people(db, mail, own)
                 message_view.intercom_people(db, result, rows, own, intercom_ids)
-                team = message_view.salesflare_mail(db, team_rows, self.accounts, own)
+                crm_people = message_view.salesflare_people(db, team_rows, self.accounts, own)
                 for o in mail:
-                    if (found := team.get(o['event_id'])) and found['head']['name']:
-                        o['conversation_person'] = found['head']
+                    if (person := crm_people.get(o['event_id'])) and person['name']:
+                        o['conversation_person'] = person
         if bare:
             for o in mail:
                 for key in ('from', 'to', 'cc', 'bcc', 'reply_to'):
