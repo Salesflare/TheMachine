@@ -679,6 +679,8 @@ class ViewsStore(ConversationStore):
                                    # A follow-up stopped before it went (Stop sending, or by hand): a draft to review again, not a failed send
                                    **({'status':'cancelled','error':None} if r['status'] in ('blocked','cancelled') and r['error']==follow_ups.STOPPED else {}),
                                    **({'auto':True} if r['approval_id'].startswith('auto-merge:') else {}),
+                                   **send_later.cancel_option(r,json.loads(r['payload']).get('kind')),
+                                   **({'owner_cancelled':True} if send_later.owner_cancelled(db,r) else {}),
                                    **({'sent_at':r['updated_at']} if r['status']=='sent' else {}),
                                    # Held for a new message in the thread: which one, so the to-do shows it and offers a redo
                                    **({'held_by':held} if r['status']=='blocked' and (r['error']==follow_ups.HELD or send_later.is_replied_line(r['error'])) and (held:=follow_ups.held_message(db,r['id'])) else {}),

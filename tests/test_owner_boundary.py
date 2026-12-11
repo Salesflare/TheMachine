@@ -332,6 +332,23 @@ class OwnerBoundary(unittest.TestCase):
             self.assertNotEqual(status, 403, (action, body))
             self.assertEqual(self.post(port, {'action': action, 'args': {}}, {'Authorization': 'Bearer ' + TOKEN})[0], 403)
 
+    def test_cancel_send_needs_owner_csrf_and_a_local_job(self):
+        from machine.store import send_later
+        with self.store.connect() as db:
+            send_later.insert_job(db, 'local-job', self.sid, 'r1', {'kind': 'whatsapp', 'body': 'See you soon.'},
+                                  'queued', a.now(), 'tap-1', 'dashboard', '{}')
+        port = self.serve()
+        request = {'action': 'cancel_send', 'args': {'job_id': 'local-job', 'approval_id': 'tap-1'}}
+        owner = {'Host': 'machine.example:8443', 'Tailscale-User-Login': 'owner@example.com',
+                 'Origin': 'https://machine.example:8443'}
+        self.assertEqual(self.post(port, request, owner)[0], 403)
+        self.assertEqual(self.post(port, request, {'Authorization': 'Bearer ' + TOKEN})[0], 403)
+        owner['X-CSRF-Token'] = a.dashboard_csrf(self.app.token, 'owner@example.com')
+        self.assertEqual(self.post(port, request, {**owner, 'Tailscale-User-Login': 'other@example.com'})[0], 403)
+        missing = {**request, 'args': {**request['args'], 'job_id': 'job-on-another-machine'}}
+        self.assertEqual(json.loads(self.post(port, missing, owner)[1]), {'status': 'too_late'})
+        self.assertEqual(json.loads(self.post(port, request, owner)[1]), {'status': 'cancelled'})
+
     def test_the_action_lists_are_sorted_one_per_line(self):
         # One action per line, sorted: pull requests that add different actions merge without conflicts.
         problems, checked = [], 0

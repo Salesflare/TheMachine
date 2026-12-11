@@ -18,7 +18,7 @@ const now=Date.parse(project.at)+60_000;
 const state={suggestions:[],promises:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],inbox:true,review_health:{},
  review_runs:[],review_live:{runs:[]},connectors:[],check:{},fleet:{on:false,fleets:[]},
  locale:{locale:'en-US',region:'US',language:'en',language_set:true,clock:'24',hour12:false,date_locale:'en-US',languages:{en:'English'},saveable:true}};
-let drafts=[],confirms=[],synced=false;
+let drafts=[],confirms=[],synced=false,threadJob='queued';
 const server=createServer(async(req,res)=>{
  const url=new URL(req.url,'http://fixture.invalid'),json=(obj,status=200)=>{res.statusCode=status;res.setHeader('Content-Type','application/json');res.end(JSON.stringify(obj))};
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dash);return}
@@ -32,10 +32,12 @@ const server=createServer(async(req,res)=>{
   if(action==='message_reply'&&args.inbox&&!args.echo)return json(data.reply[args.event]||{});
   if(action==='message_reply'&&args.echo)return json({echo:Object.fromEntries(args.echo.filter(id=>confirms.some(c=>c.suggestion_id===id)).map(id=>{
    const i=confirms.findIndex(c=>c.suggestion_id===id),draft=drafts[i],stamp=new Date(now+i*1000).toISOString();
+   if(draft.thread_event)return [id,{status:threadJob,...(threadJob==='queued'?{cancel_send:{job_id:id,approval_id:confirms[i].approval_id}}:{})}];
    return [id,{status:'sent',...(synced?{synced:true,message:{kind:'slack',event_id:9001+i,from:'You',body:draft.body,chat:'#project-room',occurred_at:stamp}}:{})}]
   }))});
   if(action==='message_reply_send'){drafts.push(args);return json({suggestion_id:String(drafts.length).padStart(16,'a'),revision:'r'+drafts.length})}
   if(action==='confirm_action'){confirms.push(args);return json({})}
+  if(action==='cancel_send'){assert.equal(args.approval_id,confirms[1].approval_id);threadJob='cancelled';return json({status:'cancelled'})}
   return json({error:'Not in this fixture'},400)
  }
  const logo=/^\/brand\/logos\/mono\/([a-z0-9_-]+)\.svg$/.exec(url.pathname);
@@ -115,6 +117,11 @@ if(process.env.SLACK_REPLY_PREVIEW){
    assert.equal(drafts[1].thread_event,data.thread_event);
    assert.equal(confirms[1].revision,'r2');
    assert.match(await win.locator('.convo-say').last().innerText(),/^Thread reply\./);
+   const cancel=win.locator('#send-ctx').getByRole('button',{name:label('Cancel'),exact:true});
+   await cancel.waitFor();await cancel.click();
+   await win.getByText('Thread reply.',{exact:true}).waitFor({state:'detached'});
+   assert.equal(await text.inputValue(),'Thread reply.');
+   threadJob='queued';
    if(phone){await page.keyboard.press('Escape');await win.waitFor({state:'hidden'})}
    await page.locator('[data-ib-event="'+former.id+'"]').click();
    await win.getByText(label('You’re not a member of this Slack conversation.'),{exact:true}).waitFor();

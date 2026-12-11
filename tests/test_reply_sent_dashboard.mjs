@@ -4,7 +4,9 @@ import {readFileSync} from 'node:fs';
 import {createServer} from 'node:http';
 import {fileURLToPath} from 'node:url';
 import {dashboardPage} from './dashboard-page.mjs';
+import {catalogText,readCatalog} from './i18n-catalog.mjs';
 const {chromium}=await import('./browser.mjs');
+const en=await readCatalog('en'),english=key=>catalogText(en,key);
 
 // Send in the reply window (events-reply-sent.js): the window stays open, the box empty and focused, and what was
 // sent is at the bottom at once as the owner's own, "Sending…" where its time goes, then the time; its Inbox row reads
@@ -28,7 +30,7 @@ const state={suggestions:[],promises:[],suggestion_counts:{},decisions:[],analys
  review_health:{},review_runs:[],review_live:{runs:[]},connectors:[],check:{},fleet:{on:false,fleets:[]},
  locale:{locale:'en-US',region:'US',language:'en',language_set:true,clock:'24',hour12:false,auto_hour12:false,date_locale:'en-US',languages:{en:'English'},saveable:true}};
 const dashboard=await dashboardPage(),shots=process.env.REPLY_SENT_SHOTS;
-let data=before,job='sending',sends=[],confirms=[],synced=false;
+let data=before,job='sending',sends=[],confirms=[],cancels=[],synced=false;
 const body=req=>new Promise(ok=>{let s='';req.on('data',c=>s+=c);req.on('end',()=>{try{ok(JSON.parse(s))}catch{ok({})}})});
 const server=createServer(async(req,res)=>{const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
@@ -43,7 +45,11 @@ const server=createServer(async(req,res)=>{const url=new URL(req.url,'http://fix
   // Send: kept, confirmed, and the job's state as message_reply_status says it; what the Machine has once it went
   if(b.action==='message_reply_send'){sends.push(a);res.end(JSON.stringify({suggestion_id:'r'+sends.length,revision:1,from_options:[]}));return}
   if(b.action==='confirm_action'){confirms.push(a.suggestion_id);res.end('{"status":"queued"}');return}
-  if(b.action==='message_reply_status'){if(job==='sent')data=after;res.end(JSON.stringify({state:job,delivery:kept.delivery,send_ref:a.suggestion_id==='r1'?kept.send_ref:undefined}));return}
+  if(b.action==='message_reply_status'){
+   if(job==='sent')data=after;
+   res.end(JSON.stringify({state:job==='queued'?'sending':job,delivery:kept.delivery,send_ref:a.suggestion_id==='r1'?kept.send_ref:undefined,
+    ...(job==='queued'?{cancel_send:{job_id:a.suggestion_id,approval_id:'approval'}}:{})}));return}
+  if(b.action==='cancel_send'){cancels.push(a);if(job==='queued'){job='cancelled';res.end('{"status":"cancelled"}')}else res.end('{"status":"too_late"}');return}
   const r=b.action==='message_reply'&&!a.draft&&data.reply[a.event];
   if(!r){res.statusCode=400;res.end('{"error":"Not in this test"}');return}res.end(JSON.stringify(r));return}
  const brand={'/brand/avatar.png':'app-icon-192.png','/brand/sans.woff2':'fonts/inter-latin.woff2','/brand/serif.woff2':'fonts/source-serif-4-latin.woff2'}[url.pathname];
@@ -56,10 +62,10 @@ await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const errors=[];let browser;
 try{
  browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
- const sizes=shots?[[1440,900,'light'],[1440,900,'dark'],[390,844,'light'],[390,844,'dark']]:[[1440,900,'light'],[390,844,'dark']];
+ const sizes=shots?[[1440,900,'light'],[1440,900,'dark'],[1440,700,'dark'],[390,844,'light'],[390,844,'dark']]:[[1440,900,'light'],[390,844,'dark']];
  for(const [width,height,scheme] of sizes){
-  data=before;job='sending';sends=[];confirms=[];synced=false;
-  const context=await browser.newContext({viewport:{width,height},colorScheme:scheme,locale:'en-US',timezoneId:'UTC'});
+  data=before;job='sending';sends=[];confirms=[];cancels=[];synced=false;
+  const context=await browser.newContext({viewport:{width,height},colorScheme:scheme,locale:'en-US',timezoneId:'UTC',hasTouch:width===390});
   await context.clock.install({time:NOW});
   await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
   const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
@@ -85,6 +91,8 @@ try{
   assert.equal(await row().locator('.ib-what').innerText(),`You: ${SAID}`,'its Inbox row at once');
   assert.equal(await row().locator('.ib-at').innerText(),'15:02');
   await page.clock.runFor(1200);assert.deepEqual([sends.map(s=>s.body),confirms],[[SAID],['r1']]);
+  const cancel=win.locator('#send-ctx').getByRole('button',{name:english('Cancel'),exact:true});
+  assert.equal(await cancel.count(),0,'the worker has already started sending');
   await shot('sending');
   // it went: its time where Sending… was
   job='sent';await page.clock.runFor(1200);
@@ -107,6 +115,42 @@ try{
   job='sent';await win.locator('#send-ctx small button',{hasText:'Retry'}).click();await page.clock.runFor(1200);
   await page.waitForFunction(()=>!/Not sent/.test(document.querySelector('#send-ctx').innerText));
   assert.equal(confirms.at(-1),confirms.at(-2),'Retry confirms the same reply');assert.equal(sends.length,2,'kept once');
+
+  const words='I can bring the sample boards.';
+  const draft=win.locator('#send-body'),ctx=win.locator('#send-ctx'),bubble=ctx.locator('.convo-say',{hasText:words});
+  const queue=async()=>{job='queued';await draft.fill(words);await win.locator('.reply-go').click();await cancel.waitFor()};
+  await queue();await shot('cancel-queued');
+  const choice=ctx.getByRole('button',{name:english('Cancel send'),exact:true});
+  if(width===390){
+   const {x,y,width:w,height:h}=await bubble.locator('.convo-said').boundingBox();
+   const cdp=await context.newCDPSession(page),touchPoints=[{x:x+w/2,y:y+h/2}];
+   await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints});
+   await page.clock.runFor(510);
+   await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  }else await ctx.getByLabel(english('More options'),{exact:true}).click();
+  await choice.waitFor();await shot('cancel-menu');
+  await choice.click();
+  await bubble.waitFor({state:'detached'});
+  assert.equal(await draft.inputValue(),words,'the canceled text returns to the empty composer');
+  assert.match(await win.locator('#send-error').textContent(),new RegExp(english('Canceled')));
+  assert.deepEqual(cancels,[{job_id:'r3',approval_id:'approval'}]);
+  await shot('cancel-restored');
+
+  await queue();job='sending';await cancel.click();  // a stale button after the worker won admission
+  await cancel.waitFor({state:'detached'});await bubble.waitFor();
+  assert.equal(await draft.inputValue(),'');
+  assert.equal(await win.locator('#send-error').textContent(),english('Can’t cancel now'));
+  await shot('cancel-too-late');
+  job='sent';await page.clock.runFor(1200);
+  await page.waitForFunction(()=>!/Sending…/.test(document.querySelector('#send-ctx').innerText));
+
+  const older='One more sample board.';
+  job='queued';await draft.fill(older);await win.locator('.reply-go').click();await cancel.waitFor();
+  await draft.fill('A different draft.');await cancel.click();
+  await ctx.locator('.convo-say',{hasText:older}).waitFor({state:'detached'});
+  assert.equal(await draft.inputValue(),'A different draft.');
+  await win.locator('#send-error').getByRole('button',{name:english('Edit'),exact:true}).waitFor();
+  await shot('cancel-edit');
   await context.close();
  }
  assert.deepEqual(errors,[]);

@@ -41,7 +41,7 @@ function slackReplyBox(dialog,s,box,go){
   closeMenu();switchTo(o.event_id,o.from==='You'?t('yourself'):sender(o.from)||t('Unknown sender'))};
  box.addEventListener('click',choose);
  box.addEventListener('keydown',e=>{if(e.key==='Escape'&&menu?.contains(e.target)){e.preventDefault();e.stopPropagation();menu.previousSibling.focus();closeMenu()}});
- const extra=o=>o.echo?html`<small class="sl-send-state">${o.thread?t('In thread')+' · ':''}${o.echo}</small>`:o.event_id!=null?
+ const extra=o=>o.echo?slackSendState(o):o.event_id!=null?
    html`<button type="button" class="sl-reply${o.event_id===s.threadEvent?' sl-on':''}" data-sl-thread="${o.event_id}" title="${t('Reply in thread')}"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4h12v9H9l-4 3v-3H4zM7 7h6M7 10h4"/></svg></button>`:'';
  // each under its bubble (rxBadge, events-reactions.js), on copies: the viewer's cached messages never get it
  box.mix=all=>{const ids=new Set(all.map(o=>o.event_id));return [...all,...[...posts.values()].map(p=>p.message).filter(o=>o&&!ids.has(o.event_id))].map(o=>({...o,extra:extra(o)}))};
@@ -55,6 +55,7 @@ function slackReplyBox(dialog,s,box,go){
    let changed=false;
    for(const [id,v] of Object.entries(r.echo||{})){
     const p=posts.get(id);if(!p)continue;
+    const cancel=box.cancelState?.(p,v);if(cancel==='gone')continue;if(cancel)changed=true;
     const label={sent:t('Sent'),uncertain:t('Send not confirmed'),failed:t('Not sent'),blocked:t('Not sent'),cancelled:t('Not sent')}[v.status];
     if(v.synced||v.message&&v.message.event_id!==p.message.event_id){p.done=v.synced;p.message=v.message&&{...v.message,...(p.message.thread?{thread:true}:{})};changed=true}
     else if(label&&p.message.echo!==label){p.message.echo=label;changed=true}
@@ -63,13 +64,14 @@ function slackReplyBox(dialog,s,box,go){
    if(changed)draw()
   }catch(e){errCaught(e)}finally{busy=false;if(!closed)timer=setTimeout(poll,3000)}
  };
- s.slackSent=(id,body)=>{
+ s.slackSent=(id,rev,body)=>{
   drafts.delete(key());
   const now=Date.now(),at=Math.max(now,...box.mails.map(o=>Date.parse(o.occurred_at)+1).filter(Number.isFinite));
-  posts.set(id,{until:now+3600_000,message:{kind:'slack',body,from:'You',chat:s.who,occurred_at:new Date(at).toISOString(),echo:t('Sending…'),thread:!!s.threadEvent}});
+  posts.set(id,{sid:id,rev,thread:key(),until:now+3600_000,message:{sid:id,kind:'slack',body,from:'You',chat:s.who,occurred_at:new Date(at).toISOString(),echo:t('Sending…'),thread:!!s.threadEvent}});
   if(posts.size>20)posts.delete(posts.keys().next().value);
   text.value='';text.dispatchEvent(new Event('input'));draw();box.scrollTop=box.scrollHeight;poll();
  };
+ slackCancel(box,posts,key,poll);
  dialog.addEventListener('close',()=>{closed=true;clearTimeout(timer);text.removeEventListener('input',warn);line.remove();warning.remove()},{once:true});draw()
 }
 async function slackReplySend(s,b){
@@ -80,7 +82,7 @@ async function slackReplySend(s,b){
   const r=await sharePost('message_reply_send',{event:s.event,inbox:true,thread_event:s.threadEvent,body});
   try{await sendConfirmed(r.suggestion_id,r.revision,'slack')}
   catch(e){if(sendDraft===s)$('#send-error').textContent=t('Not sent. The reply waits in a to-do.');errCaught(e);return}
-  if(sendDraft===s)s.slackSent(r.suggestion_id,body);
+  if(sendDraft===s)s.slackSent(r.suggestion_id,r.revision,body);
  }catch(e){errCaught(e);if(sendDraft===s)$('#send-error').textContent=e.message}
  finally{if(sendDraft===s){text.readOnly=false;go.disabled=!text.value.trim();b.disabled=false}}
 }

@@ -1,0 +1,12 @@
+/*@lazy*/
+.sl-send-state{display:block;color:var(--muted);font-size:var(--fs-xs)}
+.send-pending{display:inline-flex;align-items:center;justify-content:flex-end;gap:6px;font-size:11px;line-height:18px;color:var(--text);white-space:nowrap}
+:is(#send-dialog,#chat-log) .send-pending>button{padding:0 2px;border:0;background:none;font:inherit;color:inherit;text-decoration:underline;text-underline-offset:2px}
+.send-cancel-menu{position:relative;margin:0}
+.send-cancel-menu summary{display:grid;place-items:center;list-style:none;width:24px;min-height:24px;cursor:pointer;color:inherit}
+.send-cancel-menu summary::before{content:none}
+.send-cancel-menu summary::-webkit-details-marker{display:none}
+.send-cancel-menu svg{width:14px;height:14px;fill:currentColor}
+:is(#send-dialog,#chat-log) .send-cancel-menu button{position:absolute;right:0;bottom:calc(100% + 2px);z-index:2;white-space:nowrap;background:var(--c-surface);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:7px 10px;font-size:12px}
+@media(pointer:coarse){:is(#send-dialog,#chat-log) .send-pending>button,.send-cancel-menu summary{min-height:30px;padding-inline:4px}}
+/*@eager*/

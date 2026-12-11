@@ -43,7 +43,7 @@ from machine.config import LOG
 from machine.owner_error import OwnerError
 from machine.prompts import bias, message_reply as reply_prompt
 from machine.sources.slack import slack_named
-from machine.store import message_view, sent_echo
+from machine.store import message_view, send_later, sent_echo
 from machine.store.voices import EVENT_CHANNELS, voice_lines
 from machine.text import shown_body
 from models import has_model
@@ -133,8 +133,15 @@ def readable(config, files):
 
 
 class MessageReplyApp:
-    ACTIONS = {'message_reply': 'message_reply_action', 'message_reply_send': 'message_reply_send_action', 'message_info': 'message_info_action',
+    ACTIONS = {'cancel_send': 'cancel_send_action',
+               'message_reply': 'message_reply_action', 'message_reply_send': 'message_reply_send_action', 'message_info': 'message_info_action',
                'message_person': 'message_person_action', 'message_reply_status': 'message_reply_status_action'}
+
+    def cancel_send_action(self, name, args, owner_dashboard=False):
+        if not owner_dashboard:
+            raise OwnerError(i18n.t('Only the owner replies, from the dashboard'))
+        with self.store.connect() as db:
+            return send_later.cancel_job(db, str(args.get('job_id') or '')[:64], str(args.get('approval_id') or '')[:200], timeutil.now())
 
     def message_person_action(self, name, args, owner_dashboard=False):
         """Find an existing one-to-one Inbox conversation for a person in a message."""
@@ -191,14 +198,16 @@ class MessageReplyApp:
         posts = {}
         with self.store.connect() as db:
             for sid in ids[:20]:
-                row = db.execute('SELECT status,payload,message_id,error FROM action_jobs WHERE suggestion_id=? ORDER BY created_at DESC LIMIT 1',
+                row = db.execute('SELECT id,approval_id,status,payload,message_id,error FROM action_jobs WHERE suggestion_id=? ORDER BY created_at DESC LIMIT 1',
                                  (str(sid),)).fetchone()
                 if not row:
                     continue
                 action = json.loads(row['payload'])
                 if any(action.get(k) != found[k] for k in ('kind', 'account_id', 'channel_id')):
                     continue
-                post = posts[sid] = {'status': row['status']}
+                post = posts[sid] = {'status': row['status'], **send_later.cancel_option(row, action['kind'])}
+                if send_later.owner_cancelled(db, row):
+                    post['owner_cancelled'] = True
                 if row['error']:
                     post['error'] = row['error']
                 if row['status'] == 'sent' and str(row['message_id']).startswith('slack:' + found['channel_id'] + ':'):

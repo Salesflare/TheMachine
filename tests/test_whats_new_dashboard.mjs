@@ -22,6 +22,7 @@ const INBOX={id:'inbox-wide-layout',title:'More room in the Inbox',text:'Email t
 const en=await readCatalog('en');
 const RECORDER={id:'android-record-from-plus',title:catalogText(en,'Record a meeting from the Android app'),
  text:catalogText(en,'Tap + and choose Record meeting. Recording starts when you tap Start recording.'),art:'recordplus'};
+const CANCEL={id:'cancel-pending-sends',title:'Cancel a message before it goes out',text:'Cancel a message while it’s waiting to send.',art:'stop'};
 const ID='00000000000000a1';let news=null,greeting=null,seen=0;
 const cards=[{id:ID,title:'Reply to Sam about pricing',body:'Sam asked for pricing.',status:'pending',scope:'work',created_at:now,event_ids:[1]}];
 const state=()=>({suggestions:cards,whats_new:news,greeting,first_tips:[],promises:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],review_live:{runs:[]},connectors:[],fleet:{on:false,fleets:[]},
@@ -78,6 +79,11 @@ try{
   assert.equal(await recordPage.locator('#whats-new .wn-art.on svg rect[width="7"]').count(),1,'the microphone is drawn');
   if(process.env.WHATS_NEW_SHOTS)await recordPage.screenshot({path:`${process.env.WHATS_NEW_SHOTS}/whats-new-record-${width}-${colorScheme}.png`});
   await recordContext.close();
+  news={entries:[CANCEL]};const {context:cancelContext,page:cancelPage}=await open(width,'',colorScheme);
+  await dialog(cancelPage).waitFor();assert.equal(await shown(cancelPage),CANCEL.title);
+  await cancelPage.locator('.wn-art.on svg rect[width="20"][height="20"]').waitFor({state:'attached'});
+  if(process.env.WHATS_NEW_SHOTS)await cancelPage.screenshot({path:`${process.env.WHATS_NEW_SHOTS}/whats-new-cancel-${width}-${colorScheme}.png`});
+  await cancelContext.close();
  }
  for(const width of [1440,390]){
   // One entry: its picture edge to edge on top, title, text with its button, × and Done, small and inside the screen

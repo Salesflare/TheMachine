@@ -35,6 +35,8 @@ Before you write, the chat may offer up to three taps made from this to-do, like
 
 A question gets an answer and leaves the draft alone. Sending stays on the to-do's buttons: the chat never sends a draft in the same reply that wrote it. A change you ask for that reaches nobody else, like a cleanup in a doc, happens right away, with no extra Confirm. Anything beyond what you asked waits for your OK. A to-do with more than one step stays open until every step is done.
 
+If an approved message is still waiting to go out, press **Cancel** beside it. It stays on the to-do as a draft. Choose **Edit** to open it again. Once sending starts, the message can no longer be canceled here.
+
 On a computer, Enter or Ctrl+Enter (Cmd+Enter on a Mac) sends and Shift+Enter starts a new line. On a phone, use the send button.
 
 ## When something is wrong

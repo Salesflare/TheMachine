@@ -450,6 +450,13 @@ project (scope `project`, which wins). Off by default. What the owner sets ([hel
   email when there is none. A follow-up whose To bounced after its draft is held right before it goes and moved to the
   working address under a new revision (`follow_ups.hold_bounced`). The review gets it as a hint.
 
+### Cancel a message before dispatch
+
+`cancel_send` is an owner dashboard action. It updates only the approved message job named by the button, as long as
+its state still allows cancellation. A retry can reuse the job ID, so the write also matches the approval ID. The
+outbox claims the job in a write transaction and records `sending` before calling the connector. Once that claim
+wins, cancellation is refused. Cancellation keeps the draft and adds an owner decision in the same transaction.
+
 ### Send later
 
 An approved message waits for the time the owner picked (`machine/store/send_later.py` the rows, `machine/app/send_later.py`

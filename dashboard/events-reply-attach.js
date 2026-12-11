@@ -40,7 +40,8 @@ function replyAttach(d,chat,box,go,most){const s=sendDraft,one=most<2,key=[...cr
  text.addEventListener('input',ready,o);
  d.addEventListener('keydown',e=>{if(e.target===text&&e.key==='Enter'&&busy()){e.preventDefault();e.stopPropagation()}},{capture:true,signal:ac.signal});  // not before they're up
  // what Send takes (replySend)
- s.carries=()=>one&&files.length>0||!!s.forward;
+ s.hasFiles=()=>files.length;
+ s.carries=()=>one&&s.hasFiles()||s.forward;
  s.attach=()=>{if(busy()||s.forward&&!got)throw Error(t('Wait for the files to upload.'));const up=files.filter(f=>!f.orig).map(f=>f.id);
   return {...up.length?{draft:key,files:up}:{},...s.forward?{forward:true,keep:files.filter(f=>f.orig).map(f=>f.orig)}:{}}};
  s.sent=()=>{files=[];draw()};
