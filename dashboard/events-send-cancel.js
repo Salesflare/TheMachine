@@ -52,7 +52,8 @@ const todoSendControl=key=>html`<span class="send-pending" data-todo-send="${JSO
 const CHAT_BY={email:'Sent to {} by email',email_demo:'Sent to {} by email',slack:'Sent to {} on Slack',linkedin:'Sent to {} on LinkedIn',whatsapp:'Sent to {} on WhatsApp',telegram:'Sent to {} on Telegram',signal:'Sent to {} on Signal',x:'Sent to {} on X',intercom:'Sent to {} in Intercom',teams:'Sent to {} in Teams',doc_reply:'Sent to {} in the doc'};
 function chatSendLine(d,x){const st=x.st,who=d.to.length&&!d.to.some(v=>v.includes('@'))?d.to.join(', '):x.a.to_name?.split(/\s+/)[0]||d.to.join(', ')||t('them'),cancel=st.cancel_send;
  const control=cancel?todoSendControl(cancel):'';
- if(chatGoing(st)||cancel&&!chatFailed(st))return html`<div class="chat-sendstate"><span role="status">${st.status==='uncertain'?t('Checking it went out…'):sendPendingLabel(cancel)}</span>${control}</div><div class="send-progress" aria-hidden="true"><i></i></div>`;
+ if(chatGoing(st)||cancel&&!chatFailed(st))return html`<div class="chat-sendstate"><span role="status">${snoozeConfirming(st)||st.status==='uncertain'?t('Checking it went out…'):sendPendingLabel(cancel)}</span>${control}</div><div class="send-progress" aria-hidden="true"><i></i></div>`;
+ if(snoozeUnconfirmed(st))return html`<p class="chat-sendstate failed" role="alert">${st.snooze_error}</p>`;
  if(st.status==='sent')return html`<p class="chat-sendstate ok" role="status">${d.kind==='intercom'?t('Sent as {}',x.a.as_name||t('your Intercom admin')):t(CHAT_BY[d.kind]||'Sent to {}',who)}${st.sent_at?' · '+chatHM(Date.parse(st.sent_at)):''}</p>`;
  if(chatFailed(st))return html`<div class="chat-sendstate failed"><span role="alert">${st.retry_ok?st.error:t('Didn’t go out.')+(st.error?' '+st.error:'')}</span>${control}</div>`;
  return ''}

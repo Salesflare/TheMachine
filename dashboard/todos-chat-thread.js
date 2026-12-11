@@ -93,7 +93,7 @@ function chatDiff(a,b){const x=String(a).split(/(\s+)/),y=String(b).split(/(\s+)
 // The card's own pieces for the chat, taken from the card as the dashboard draws it, so they stay the same.
 // The card's own sends (their state refreshes every 2 s while one goes out): what the chat's draft says under it
 const chatSends=s=>taskActions(s).filter(a=>SENDS.includes(a.kind)).map(a=>({a,st:a.state||s.action_status})).filter(x=>x.st?.status);
-const chatGoing=st=>['queued','sending'].includes(st?.status)||st?.status==='uncertain'&&!st.retry_ok;
+const chatGoing=st=>['queued','sending'].includes(st?.status)||snoozeConfirming(st)||st?.status==='uncertain'&&!st.retry_ok;
 const chatFailed=st=>['failed','blocked'].includes(st?.status)||!!st?.retry_ok;
 const chatSendOn=()=>lazyIn('sendcancel')||(lazyRun('sendcancel',paintChat),false);
 const chatSendEdit=(s,x)=>s.status==='prepared'&&chatSendOn()?todoSendEdit(s,x):'';
@@ -289,7 +289,7 @@ const isOpen=i=>!closed(s)&&(i.kind==='card'||!(i.drafts||[]).length||s.status==
     const title=[df.name||f.label,where].filter(Boolean).join(' · ');
     const body=text==null?html`<div data-preview="${key}"><p class="chat-note">Loading the draft…</p></div>`:df.body?html`<div class="chat-draft-text chat-clamp${chatOpenSet.has(fk)?html` open`:''}"${chatLong(df.body,4)?html` data-unclamp-by="${fk}"`:''}>${chatMarkdown(df.body)}</div>${chatLong(df.body,4)?html`<button type="button" class="link chat-more" data-unclamp="${fk}">${chatOpenSet.has(fk)?'Less':'Show all'}</button>`:''}`:'';
     push(i,result(n,i,html`<div class="chat-result-head"><span class="chat-result-title">${title}</span><button type="button" class="link" data-id="${s.id}" data-result="read" data-file="${f.path}" data-file-name="${f.label}">Open</button></div>${body}<p class="chat-why">${COPY_WHY}</p>${options(n,false)}`));return}
-   const parts=html`${ds.map((d,m)=>{const dk=k+':d'+m,ls=liveOf(d),went=wentOut(d),liveSent=ls?.st.status==='sent'&&(ds[1]||!rows[n+1]?.sent),last=d===newest&&!went&&s?.status==='prepared',not=!last&&outcome.get(d)==='not';
+   const parts=html`${ds.map((d,m)=>{const dk=k+':d'+m,ls=liveOf(d),went=wentOut(d),liveSent=ls?.st.status==='sent'&&(snoozeConfirming(ls.st)||snoozeUnconfirmed(ls.st)||ds[1]||!rows[n+1]?.sent),last=d===newest&&!went&&s?.status==='prepared',not=!last&&outcome.get(d)==='not';
     if(ls?.st.owner_cancelled&&latest.get(ls)===d)return chatSendEdit(s,ls);
     const before=prev&&!ds.includes(prev)&&prev.kind===d.kind&&!wentOut(prev)&&prev.body!==d.body?chatDiff(prev.body,d.body):null;prev=d;
     // A final step (Book, Submit): what goes out, whole while it is the one to check, as the owner sees it before the tap
@@ -303,7 +303,7 @@ const isOpen=i=>!closed(s)&&(i.kind==='card'||!(i.drafts||[]).length||s.status==
  // A result with files: its links under the last reply
  if(p.links&&!drafts.length&&s?.status==='prepared'&&!p.copy)out.push(html`<div class="chat-links">${p.links}</div>`);
  for(const x of p.sends||[])if(!latest.has(x)){
-  if(x.st.cancel_send&&chatSendOn())out.push(todoPendingSend(x));
+  if((x.st.cancel_send||snoozeConfirming(x.st)||snoozeUnconfirmed(x.st))&&chatSendOn())out.push(todoPendingSend(x));
   if(x.st.owner_cancelled)out.push(chatSendEdit(s,x))
  }
  if(s)out.push(outboxChat(s));

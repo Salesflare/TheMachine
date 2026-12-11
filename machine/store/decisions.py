@@ -79,7 +79,12 @@ def settle_sent(store, db, suggestion_id, job_id, label='', note=None):
     row = db.execute('SELECT * FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
     if not row or row['status'] != 'prepared':
         return False
-    finished = {r['revision']: r for r in db.execute("SELECT id,revision,payload FROM action_jobs WHERE suggestion_id=? AND status IN ('sent','done') ORDER BY rowid", (suggestion_id,))}
+    # Record acceptance above, but an Outlook reply awaiting confirmation or review is still an open step.
+    finished = {r['revision']: r for r in db.execute(
+        "SELECT j.id,j.revision,j.payload,t.status snooze_status,t.account_id FROM action_jobs j "
+        "LEFT JOIN thread_snoozes t ON t.job_id=j.id WHERE j.suggestion_id=? AND j.status IN ('sent','done') ORDER BY j.rowid",
+        (suggestion_id,))
+        if next_actions.snooze_send_status(r['snooze_status'], r['account_id'], store.accounts) not in ('confirming', 'send_unconfirmed')}
     steps = next_actions.visible_actions(row['next_action'])
     waiting = [a for a in steps if a['kind'] in next_actions.APPROVE_KINDS + next_actions.FINISH_KINDS and a['revision'] not in finished]
     if waiting:
