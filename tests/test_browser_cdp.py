@@ -11,7 +11,7 @@ class FakeBrowser:
 
     def __init__(self, value, exception=None):
         self.value, self.exception, self.tabs, self.calls = value, exception, {'A1': 'page'}, []
-        self.frozen = self.silent = False
+        self.frozen = self.silent = self.crashed = False
         self.server = socket.socket()
         self.server.bind(('127.0.0.1', 0))
         self.server.listen(8)
@@ -59,11 +59,19 @@ class FakeBrowser:
                 self.calls.append(('ws', request['method'], request['params']))
                 if self.silent:  # a tab that doesn't answer at all
                     continue
+                if self.crashed:
+                    conn.sendall(self.frame(b'{"method":"Inspector.targetCrashed","params":{}}'))
+                    continue
                 if request['method'] == 'Page.setWebLifecycleState':
                     self.frozen = request['params']['state'] == 'frozen'
                 if request['method'] == 'Page.startScreencast':  # its first frame may come before its answer
                     for name in ('Page.frameNavigated', 'Page.screencastFrame'):
                         conn.sendall(self.frame(json.dumps({'method': name, 'params': {'data': 'AAAA', 'sessionId': 1}}).encode()))
+                if request['method'] == 'Page.navigate':
+                    for reply in ({'method': 'Page.frameNavigated', 'params': {'frame': {'loaderId': 'LOADER'}}},
+                                  {'id': request['id'], 'result': {'loaderId': 'LOADER'}}):
+                        conn.sendall(self.frame(json.dumps(reply).encode()))
+                    continue
                 if request['method'] != 'Runtime.evaluate':
                     conn.sendall(self.frame(json.dumps({'id': request['id'], 'result': {}}).encode()))
                     continue
@@ -144,6 +152,20 @@ class BrowserCdpTest(unittest.TestCase):
                 browser_cdp.evaluate(browser.base, 'A1', 'async () => 1', 60000)
         self.assertLess(time.monotonic() - started, 10)  # not the evaluate's 90 seconds
         self.assertEqual([c[1] for c in browser.calls if c[0] == 'ws'], ['Page.enable'])
+
+    def test_crashed_target_reports_failure_without_running_the_script(self):
+        browser = FakeBrowser({})
+        self.addCleanup(browser.stop)
+        browser.crashed = True
+        with self.assertRaises(browser_cdp.TargetCrashed):
+            browser_cdp.evaluate(browser.base, 'A1', 'async () => 1', 2000)
+        self.assertEqual([c[1] for c in browser.calls if c[0] == 'ws'], ['Page.enable'])
+
+    def test_cold_navigation_waits_for_the_committed_loader(self):
+        browser = FakeBrowser({})
+        self.addCleanup(browser.stop)
+        browser_cdp.navigate(browser.base, 'A1', 'https://example.test', timeout=2, wait_for_commit=True)
+        self.assertEqual([c[1] for c in browser.calls if c[0] == 'ws'], ['Page.enable', 'Page.navigate'])
 
     def test_an_event_that_comes_before_the_answer_is_kept(self):
         browser = FakeBrowser({'ok': 1})

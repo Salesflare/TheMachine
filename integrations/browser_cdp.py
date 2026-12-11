@@ -11,6 +11,10 @@ class CdpError(Exception):
     pass
 
 
+class TargetCrashed(CdpError):
+    pass
+
+
 # How long a tab gets to answer before a script runs in it (evaluate wakes it first); a tab that is up answers at once.
 WAKE_SECONDS = 20
 
@@ -169,6 +173,8 @@ def evaluate(base, target, fn, timeout_ms=90000):
         try:
             session.call('Page.enable')
             session.call('Page.setWebLifecycleState', {'state': 'active'})
+        except TargetCrashed:
+            raise
         except CdpError as e:
             if 'in time' in str(e):  # the tab doesn't answer at all: no use waiting the whole evaluate for it
                 raise
@@ -182,8 +188,18 @@ def evaluate(base, target, fn, timeout_ms=90000):
     return (result.get('result') or {}).get('value')
 
 
-def navigate(base, target, url, timeout=60):
-    _call(base, target, 'Page.navigate', {'url': url}, timeout)
+def navigate(base, target, url, timeout=60, *, wait_for_commit=False):
+    if not wait_for_commit:
+        _call(base, target, 'Page.navigate', {'url': url}, timeout)
+        return
+    with Session(base, target, timeout) as session:
+        session.call('Page.enable')
+        nav = session.call('Page.navigate', {'url': url}, keep='Page.frameNavigated')
+        if nav.get('errorText') or not nav.get('loaderId'):
+            raise CdpError('the new tab did not navigate')
+        frame = session.event('Page.frameNavigated').get('frame') or {}
+        if frame.get('loaderId') != nav['loaderId']:
+            raise CdpError('the new tab navigated elsewhere')
 
 
 class Session:
@@ -216,6 +232,8 @@ class Session:
             self.ws.send(json.dumps({'id': self.next, 'method': method, 'params': params or {}}))
             while True:
                 reply = json.loads(self.ws.receive())
+                if reply.get('method') == 'Inspector.targetCrashed':
+                    raise TargetCrashed('the browser tab crashed')
                 if keep and reply.get('method') == keep and not getattr(self, 'kept', None):
                     self.kept = reply
                 if reply.get('id') == self.next:

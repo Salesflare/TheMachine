@@ -245,9 +245,25 @@ async () => {
   const P = __PARAMS__;
   const timings = {};
   const timed = (key, at) => { if (P.reply) timings[key] = Math.round(performance.now() - at); };
-  if (location.host !== 'www.linkedin.com' || document.readyState === 'loading') return {error: 'not-ready'};
-  if (P.reply && location.pathname !== '/robots.txt') return {error: 'wrong-page'};
-  const csrf = (document.cookie.match(/JSESSIONID="?([^";]+)/) || [])[1];
+  if (P.reply) {
+    if (location.origin !== 'https://www.linkedin.com' || location.pathname !== '/robots.txt')
+      return {error: 'wrong-page'};
+    // A new document may have committed without finishing its DOM. Wake on readiness, never poll the browser.
+    if (document.readyState === 'loading') {
+      const ready = await new Promise(resolve => {
+        const finish = (ready) => {
+          clearTimeout(deadline);
+          document.removeEventListener('DOMContentLoaded', loaded);
+          resolve(ready);
+        };
+        const loaded = () => finish(true);
+        const deadline = setTimeout(() => finish(false), 3000);
+        document.addEventListener('DOMContentLoaded', loaded, {once: true});
+      });
+      if (!ready) return {error: 'not-ready'};
+    }
+  } else if (location.host !== 'www.linkedin.com' || document.readyState === 'loading') return {error: 'not-ready'};
+  const csrf = (document.cookie.match(/(?:^|;\s*)JSESSIONID="?([^";]+)/) || [])[1];
   if (!csrf) return {error: 'signed-out'};
   const h = {'csrf-token': csrf, 'accept': 'application/vnd.linkedin.normalized+json+2.1',
              'x-restli-protocol-version': '2.0.0'};
@@ -267,7 +283,7 @@ async () => {
     if (!mailboxUrn.startsWith('urn:li:fsd_profile:')) return {error: 'signed-out', timings};
     if (P.reply) {
       // The owner already approved this exact conversation from collected evidence. The composite URN binds it to
-      // the signed-in mailbox. Check that binding on every send, even on a tab reused after an account change.
+      // the signed-in mailbox. The URN from the saved thread needs no lookup, but only a fresh /me proves identity.
       if (!P.conversation.startsWith('urn:li:msg_conversation:(' + mailboxUrn + ','))
         return {error: 'wrong-mailbox', timings};
       target = {conversationUrn: P.conversation};
@@ -328,6 +344,7 @@ async () => {
     if (!r.ok) return {sent: r.status >= 500 ? 'uncertain' : 'failed', status: r.status, target, detail: t.slice(0, 300), ...measured};
     if (P.reply && /text\/html/i.test(r.headers.get('content-type') || '')) return {sent: 'uncertain', timings};
     const urn = (t.match(/urn:li:msg_message:[^"]+/) || [])[0] || null;
+    if (P.reply && !urn) return {sent: 'uncertain', timings};  // verify by origin token; never post again
     const conv = (t.match(/urn:li:msg_conversation:[^"]+/) || [])[0] || target.conversationUrn || null;
     return {sent: 'sent', status: r.status, target, messageUrn: urn, conversationUrn: conv, ...measured};
   } catch (e) { return {sent: 'uncertain', target, detail: String(e).slice(0, 200), ...(P.reply ? {timings} : {})}; }
@@ -421,12 +438,15 @@ def oc(*args, timeout=120):
     return r.stdout
 
 
-def evaluate(label, js, timeout_ms=90000):
-    if CDP:
+def evaluate(label, js, timeout_ms=90000, *, cdp=None):
+    browser = CDP if cdp is None else cdp
+    if browser:
         try:
-            res = browser_cdp.evaluate(CDP, label, js, timeout_ms)
+            res = browser_cdp.evaluate(browser, label, js, timeout_ms)
+        except browser_cdp.TargetCrashed:
+            raise
         except browser_cdp.CdpError as e:
-            if 'context' in str(e):  # the tab was still navigating: same as a page that is not ready yet
+            if cdp is None and 'context' in str(e):  # only read/preview paths can safely try again
                 return {'error': 'not-ready'}
             raise Fail('browser command failed: ' + str(e)) from None
         if not isinstance(res, dict):
@@ -467,9 +487,10 @@ def remember_tab(target, opened, ledger=None):
     ledger.write_text('\n'.join(sorted(ids)))
 
 
-def close_tab(target, ledger=None):
+def close_tab(target, ledger=None, *, cdp=None):
+    cdp = CDP if cdp is None else cdp
     try:
-        browser_cdp.close_tab(CDP, target) if CDP else oc('close', target, timeout=90)
+        browser_cdp.close_tab(cdp, target) if cdp else oc('close', target, timeout=90)
     except Exception as e:  # never leave our tab behind silently
         print('warning: could not close tab ' + target + ': ' + str(e), file=sys.stderr)
         return False
@@ -484,17 +505,17 @@ def tab_inventory():
     return result.get('tabs', []) if isinstance(result, dict) else result
 
 
-def recover_tab(marker):
+def recover_tab(marker, rows=None):
     # Inventory differences also include tabs opened by unrelated concurrent jobs.
     # Only our persisted unique marker establishes ownership after a lost receipt.
     tag = marker[marker.index('#'):]
-    for row in tab_inventory():
+    for row in tab_inventory() if rows is None else rows:
         if (row.get('url') or '').endswith(tag):
             return row.get('targetId') or row.get('id')
     return None
 
 
-def open_tab(label, url, ledger=None):
+def open_tab(label, url, ledger=None, receipt_out=None):
     # The unique fragment marks the tab as ours if its receipt is lost. OpenClaw's gateway only
     # opens http(s) pages (about:blank#... is refused), so it rides on the real page's address there.
     tag = '#the-machine-' + uuid.uuid4().hex
@@ -505,15 +526,19 @@ def open_tab(label, url, ledger=None):
         if CDP:  # behind the tab in front: someone signing in there keeps their page (and their typing)
             target = browser_cdp.open_background_tab(CDP, marker)
         else:
-            receipt = oc('open', '--label', label, marker)
-            match = re.search(r'^(?:id|tab):\s*(\S+)', receipt, re.M)
-            target = match[1] if match else recover_tab(marker)
+            receipt = json.loads(oc('--json', 'open', '--label', label, marker))
+            target = receipt.get('targetId') or recover_tab(marker)
+            if receipt_out is not None and target == receipt.get('targetId'):
+                receipt_out.update(receipt)
         if not target:
             raise Fail('The new browser tab has no verified receipt')
         remember_tab(target, True, ledger)
         remember_tab('pending:' + marker, False, ledger)
         if CDP:
-            browser_cdp.navigate(CDP, target, url)
+            if ledger:
+                browser_cdp.navigate(CDP, target, url, timeout=15, wait_for_commit=True)
+            else:
+                browser_cdp.navigate(CDP, target, url)
         return target
     except Exception:
         if target:
@@ -583,6 +608,44 @@ def reply_ledger():
     return OPEN_TABS.with_name(OPEN_TABS.name + '-replies' + browser)
 
 
+def reply_profile_stamp():
+    # A changed OpenClaw config must resolve the profile again. Nothing from the config is read or cached.
+    state = Path(os.environ.get('OPENCLAW_STATE_DIR') or Path.home() / '.openclaw').expanduser()
+    path = Path(os.environ.get('OPENCLAW_CONFIG_PATH') or state / 'openclaw.json').expanduser()
+    try:
+        st = path.stat()
+        return [st.st_dev, st.st_ino, st.st_mtime_ns]
+    except FileNotFoundError:
+        return []
+    except OSError:
+        return None
+
+
+def remember_reply_cdp(ledger, target, receipt, stamp):
+    # Only the loopback CDP locator for this exact native target, never an alias or a remote debugger URL.
+    ws = receipt.get('wsUrl')
+    if stamp is None or not isinstance(ws, str):
+        return
+    match = re.fullmatch(r'ws://(?:127\.0\.0\.1|localhost):(\d{1,5})/devtools/page/' + re.escape(target), ws)
+    try:
+        if match and 0 < int(match[1]) < 65536:
+            ledger.with_name(ledger.name + '.cdp').write_text(json.dumps([target, int(match[1]), stamp]))
+    except OSError:
+        pass  # the hint is optional
+
+
+def warm_reply_cdp(ledger, saved):
+    try:
+        target, port, stamp = json.loads(ledger.with_name(ledger.name + '.cdp').read_text())
+        if target in saved and type(port) is int and 0 < port < 65536 and stamp is not None and stamp == reply_profile_stamp():
+            cdp = f'http://127.0.0.1:{port}'
+            if any(i == target and url.split('#')[0] == NEUTRAL_URL for i, url in browser_cdp.pages(cdp, timeout=2)):
+                return target, cdp
+    except (OSError, ValueError, TypeError, AttributeError, browser_cdp.CdpError):
+        pass  # unproven locator: ask the configured browser
+    return None, ''
+
+
 @contextmanager
 def reply_tab(timing):
     """One owned neutral tab per profile, separate from readers and safe to leave warm in the managed browser.
@@ -598,24 +661,28 @@ def reply_tab(timing):
             raise Fail('could not claim the browser lease')
         try:
             start = time.monotonic()
-            target = None
+            target, cdp, receipt = None, CDP, {}
             if ledger.exists() and (saved := ledger.read_text().split()):
-                rows = tab_inventory()
-                for entry in saved:
-                    if entry.startswith('pending:'):
-                        # If opening died, a tab found by its unique marker may not have reached the neutral page.
-                        found = recover_tab(entry.removeprefix('pending:'))
-                        if not found or close_tab(found, ledger):
+                if not cdp:
+                    target, cdp = warm_reply_cdp(ledger, saved)
+                if not target:
+                    rows = tab_inventory()
+                    for entry in saved:
+                        if entry.startswith('pending:'):
+                            # If opening died, this tab may not have reached the neutral page.
+                            found = recover_tab(entry.removeprefix('pending:'), rows)
+                            if not found or close_tab(found, ledger):
+                                remember_tab(entry, False, ledger)
+                        elif row := next((row for row in rows if (row.get('targetId') or row.get('id')) == entry
+                                          and (row.get('url') or '').split('#')[0] == NEUTRAL_URL), None):
+                            target = entry
+                            receipt = row
+                        else:
                             remember_tab(entry, False, ledger)
-                    elif any((row.get('targetId') or row.get('id')) == entry
-                             and (row.get('url') or '').split('#')[0] == NEUTRAL_URL for row in rows):
-                        target = entry
-                    else:
-                        remember_tab(entry, False, ledger)
             timing['reused_tab'] = int(target is not None)
-            target = target or open_tab('linkedin-replies', NEUTRAL_URL, ledger)
+            target = target or open_tab('linkedin-replies', NEUTRAL_URL, ledger, receipt)
             timing['tab_ms'] = ms(start)
-            yield target
+            yield target, cdp, receipt
         finally:
             start = time.monotonic()
             # A late release cannot change an already recorded provider outcome.
@@ -892,25 +959,38 @@ def reply_locked(token, conversation, text, timings):
     # Errors in lease or opening the tab occur before any intent. Once in the tab, any lost response is uncertain.
     admitted = False
     try:
-        with reply_tab(timings) as label:
+        with reply_tab(timings) as (label, cdp, receipt):
             start = time.monotonic()
             log_send({'token': token, 'result': 'intent', 'to': target, 'text': text})
             admitted = True
             timings['intent_ms'] = ms(start)
             start = time.monotonic()
             params = {'conversation': conversation, 'text': text, 'token': token, 'reply': True, 'send': True}
-            out = evaluate_when_ready(label, SEND_JS.replace('__PARAMS__', json.dumps(params)), 16000, pause=.1)
-            timings['evaluate_ms'] = ms(start)
+            stamp = reply_profile_stamp() if not cdp and receipt else None
+            try:
+                out = evaluate(label, SEND_JS.replace('__PARAMS__', json.dumps(params)), 18000, cdp=cdp)
+            except browser_cdp.TargetCrashed:
+                close_tab(label, reply_ledger(), cdp=cdp)
+                raise  # the next approval gets a new tab; this write may have landed
+            finally:
+                timings['evaluate_ms'] = ms(start)
             timings.update(out.get('timings', {}))
+            if stamp is not None and out.get('sent') == 'sent':
+                # Only fast-path a profile once OpenClaw itself allowed evaluation for this config.
+                remember_reply_cdp(reply_ledger(), label, receipt, stamp)
             if code := out.get('error'):
                 log_send({'token': token, 'result': 'reply-not-written', 'to': target})
                 if code == 'wrong-page':
                     remember_tab(label, False, reply_ledger())
+                elif code == 'signed-out':
+                    close_tab(label, reply_ledger(), cdp=cdp)
                 return {'sent': 'not-sent', 'code': code}
             start = time.monotonic()
             log_send({'token': token, 'result': out.get('sent') or 'uncertain', 'to': target,
                       'status': out.get('status'), 'message': out.get('messageUrn'), 'conversation': conversation})
             timings['receipt_ms'] = ms(start)
+            if out.get('status') == 401:
+                close_tab(label, reply_ledger(), cdp=cdp)
             return {k: out[k] for k in ('sent', 'status', 'messageUrn') if k in out}
     except Busy:
         raise
