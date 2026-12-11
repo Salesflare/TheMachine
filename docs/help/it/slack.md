@@ -1,42 +1,46 @@
 ---
 title: Slack
 area: connections
-summary: I canali e i messaggi diretti a cui partecipi. Invia un messaggio diretto solo dopo la tua approvazione.
+summary: Leggi le conversazioni Slack di cui fai parte e invia messaggi a tuo nome dalla Posta in arrivo.
 covers: connector:slack
 code: assistant.py, next_actions.py, onboarding.py, slack_api.py
 site: Connect, Remove
-translated: fb272d630b59b5f2
+translated: c318882d06fc9c40
 ---
 ## Cosa legge
 
-Le conversazioni di cui fai parte: canali, canali privati, messaggi diretti e messaggi di gruppo. Quando colleghi Slack, legge gli ultimi 7 giorni; da quel momento, legge tutti i nuovi messaggi. Non entra mai in un canale né apre una conversazione da sola. Legge un canale poco attivo circa una volta al giorno; se un’attività ha bisogno dei messaggi più recenti, la Machine li legge subito.
+Le conversazioni di cui fai parte: canali, canali privati, messaggi diretti e messaggi di gruppo. Al momento della connessione legge gli ultimi 7 giorni, poi tutti i nuovi messaggi. Non entra mai in un canale né apre una conversazione di propria iniziativa. Un canale poco attivo viene letto circa una volta al giorno; quando un’attività ha bisogno dei messaggi più recenti, la Machine lo legge subito.
 
-In seguito, importa circa un anno di messaggi meno recenti come [cronologia](history.md), poco alla volta.
+I messaggi più vecchi, fino a circa un anno, arrivano in seguito come [cronologia](history.md), poco per volta.
 
-Le persone vengono indicate con il loro nome e le app con il proprio, mai con un ID Slack. Se l’account Slack di una persona non esiste più, viene indicata come ex utente Slack.
+Le persone vengono mostrate con il loro nome e le app con il proprio, mai con un ID Slack. Chi non ha più un account Slack appare come ex utente Slack.
 
 ## Cosa può inviare
 
-Può inviare un messaggio diretto a una persona, a tuo nome, solo dopo che lo approvi nell’attività. Se un’attività nasce da un messaggio Slack, la risposta viene inserita nel thread di quel messaggio, nella conversazione diretta o nel canale. La bozza indica **Nel thread**. Non crea mai un nuovo post in un canale.
+Dalla [Posta in arrivo](people.md#reply-from-the-timeline), apri un canale Slack o una chat di gruppo e scrivi nella casella in basso. Per rispondere a un messaggio specifico, passaci sopra con il cursore e scegli **Rispondi nella conversazione**, oppure tocca il messaggio sul telefono. Il messaggio a cui rispondi viene evidenziato con un bordo. Se rispondi a un messaggio già in un thread, la risposta resta in quel thread. Seleziona **×** per tornare al canale.
+
+Il messaggio non viene inviato finché non premi **Invia**; con Invio vai a capo. Se digiti `@name`, la persona non riceve una notifica. Se digiti `@channel`, `@here` o `@everyone`, prima dell’invio compare un avviso. Se la connessione non può inviare messaggi o non fai più parte della conversazione, puoi solo leggerla.
+
+Un’attività può comunque preparare una bozza di messaggio diretto a una persona. La risposta al messaggio Slack da cui nasce un’attività viene inserita nel thread di quel messaggio. La bozza mostra **Nel thread** e resta in attesa della tua approvazione.
 
 ## Cosa conserva
 
-Quello che legge resta sulla tua Machine finché non lo elimini tu o non elimini la Machine. Il servizio di hosting non conserva copie dei tuoi messaggi né i dati di accesso a Slack, e nessun modello di IA viene addestrato sui tuoi messaggi Slack. La Machine usa l’IA, che può commettere errori, quindi puoi vedere ogni messaggio prima che venga inviato.
+I dati che legge restano sulla tua Machine finché non li elimini o non elimini la Machine. Il servizio di hosting non conserva copie dei tuoi messaggi né i dati di accesso a Slack, e nessun modello di IA viene addestrato sui tuoi contenuti Slack. La Machine usa l’IA, che può sbagliare, quindi puoi controllare ogni messaggio prima che venga inviato.
 
-Quando arriva un messaggio, Slack comunica al servizio di hosting in quale conversazione ci sono novità. Il servizio invia solo questa informazione alla tua Machine e non conserva nulla.
+Quando arriva un messaggio, Slack comunica al servizio di hosting quale conversazione ha nuovi messaggi. Il servizio trasmette solo questa informazione alla tua Machine e non conserva nulla.
 
-## Collegalo
+## Connetti Slack
 
-1. Vai su **Connessioni**, **Chat**, **Slack**, poi scegli **Accedi con Slack** e autorizza l’accesso in Slack. Se usi un computer tuo, prima associalo al tuo account su themachine.computer.
-2. Per prima cosa arrivano i nuovi messaggi e i messaggi diretti: le conversazioni con nuovi messaggi vengono lette subito dopo, di solito entro pochi minuti. Slack consente alle app di leggere circa una conversazione al minuto, quindi gli altri messaggi vengono importati nell’arco di qualche ora.
+1. Apri **Connessioni**, **Chat**, **Slack**, poi Accedi con Slack e autorizza l’accesso in Slack. Sul tuo computer, prima associa la tua Machine al tuo account su themachine.computer.
+2. I nuovi messaggi e i messaggi diretti arrivano per primi: le conversazioni con nuovi messaggi vengono lette per prime, di solito entro pochi minuti. Slack consente alle app di leggere circa una conversazione al minuto, quindi i messaggi più vecchi arrivano nel giro di qualche ora.
 
-Oppure usa una chiave API di Maton: accedi su maton.ai, collega Slack e copia la tua chiave API di Maton dalla Home. Poi apri **Oppure usa una chiave API di Maton** sotto Slack e incollala, oppure esegui `assistant connect slack` sul tuo computer. Una connessione Slack tramite Maton continua a funzionare come prima.
+Oppure usa una chiave API di Maton: accedi su maton.ai, collega Slack e copia la chiave API Maton dalla pagina principale. Poi apri **Oppure usa una chiave API di Maton** sotto Slack e incollala, oppure esegui `assistant connect slack` sul tuo computer. Una connessione Slack tramite Maton continua a funzionare come prima.
 
-## Rimuovilo
+## Rimuovi la connessione
 
-- Nella dashboard: vai su **Connessioni**, apri Slack, scegli **Dettagli** e poi **Disconnetti**. I dati già importati restano.
-- Su una Machine ospitata puoi anche premere **Rimuovi** accanto a Slack nella pagina di configurazione.
+- Nella dashboard: apri **Connessioni**, seleziona Slack, poi **Dettagli** e **Disconnetti**. I dati già importati restano.
+- Su una Machine in hosting, puoi anche premere **Rimuovi** accanto a Slack nella pagina di configurazione.
 
 ## Disinstalla Slack
 
-Se hai effettuato l’accesso con Slack, apri la pagina Gestisci app del tuo workspace in Slack e rimuovi The Machine. La Machine smette subito di leggere i messaggi e ti chiede di accedere di nuovo; i dati già importati restano. Se usi Maton, rimuovi la connessione Slack in Maton ed elimina la chiave API di Maton che hai fornito. Anche un amministratore Slack può rimuovere una delle due app dal workspace, da Gestisci app.
+Se hai effettuato l’accesso con Slack, apri la pagina Gestisci app del tuo spazio di lavoro in Slack e rimuovi The Machine. La Machine smette subito di leggere e ti chiede di accedere di nuovo; i dati già importati restano. Se usi Maton, elimina la connessione Slack in Maton e la chiave API Maton che hai fornito. Anche un amministratore di Slack può rimuovere una delle due app dallo spazio di lavoro, dalla pagina Gestisci app.
