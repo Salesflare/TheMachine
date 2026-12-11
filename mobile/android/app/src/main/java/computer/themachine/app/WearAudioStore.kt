@@ -26,6 +26,8 @@ internal class WearAudioStore(context: Context) : WearBridgeLogic.AudioStore {
 
     private fun finishFile(sessionId: String): File = File(sessionDir(sessionId), "finish.json")
 
+    private fun progressFile(sessionId: String): File = File(sessionDir(sessionId), "phone.json")
+
     @Synchronized
     override fun saveChunk(sessionId: String, seq: Int, bytes: ByteArray) {
         val dir = sessionDir(sessionId)
@@ -127,7 +129,7 @@ internal class WearAudioStore(context: Context) : WearBridgeLogic.AudioStore {
         val obj = JSONObject().put("started_at", progress.startedAt).put("ended_at", progress.endedAt).put("chunks", progress.chunks)
         val tmp = File(dir, "phone.json.tmp")
         tmp.writeText(obj.toString(), StandardCharsets.UTF_8)
-        tmp.renameTo(File(dir, "phone.json"))
+        tmp.renameTo(progressFile(sessionId))
     }
 
     /** The meeting a phone recording was offered for (RecordOffer), sent with its finish. */
@@ -144,7 +146,7 @@ internal class WearAudioStore(context: Context) : WearBridgeLogic.AudioStore {
 
     @Synchronized
     fun readProgress(sessionId: String): PhoneRecording.Progress? {
-        val f = File(sessionDir(sessionId), "phone.json")
+        val f = progressFile(sessionId)
         if (!f.isFile) return null
         return runCatching {
             val o = JSONObject(f.readText(StandardCharsets.UTF_8))
@@ -165,6 +167,19 @@ internal class WearAudioStore(context: Context) : WearBridgeLogic.AudioStore {
     @Synchronized
     override fun clearSession(sessionId: String) {
         sessionDir(sessionId).deleteRecursively()
+    }
+
+    /** Keep the waiting row's metadata until its files are gone so a failed discard can be retried. */
+    @Synchronized
+    fun discardPhoneSession(sessionId: String): Boolean {
+        val dir = sessionDir(sessionId)
+        val files = dir.listFiles() ?: return !dir.exists()
+        val finish = finishFile(sessionId)
+        val progress = progressFile(sessionId)
+        for (file in files) {
+            if (file != finish && file != progress && !file.deleteRecursively()) return false
+        }
+        return dir.deleteRecursively()
     }
 
     @Synchronized

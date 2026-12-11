@@ -1,6 +1,7 @@
 package computer.themachine.app
 
 import android.content.Context
+import androidx.core.content.ContextCompat
 import java.util.concurrent.Executors
 
 /**
@@ -79,8 +80,12 @@ object PhoneRecorder {
             .mapNotNull { sid -> (audio.readPendingFinish(sid)?.startedAt ?: audio.readProgress(sid)?.startedAt)?.let { sid to it } }
     }
 
-    fun discard(context: Context, sessionId: String) {
+    fun discard(context: Context, sessionId: String, done: (Boolean) -> Unit) {
         val app = context.applicationContext
-        worker.execute { store(app).clearSession(sessionId) }
+        worker.execute {
+            val discarded = runCatching { store(app).discardPhoneSession(sessionId) }.getOrDefault(false)
+            if (discarded && result?.let { it.sessionId == sessionId && !it.saved } == true) result = null
+            ContextCompat.getMainExecutor(app).execute { done(discarded) }
+        }
     }
 }

@@ -50,4 +50,5 @@
     <string name="record_offer_switch">Proposer d\'enregistrer les réunions en personne</string>
     <string name="record_waiting">En attente de connexion. L\'envoi se fera tout seul.</string>
     <string name="record_sign_in">Connectez-vous d\'abord à votre Machine dans l\'app.</string>
+    <string name="record_discard_failed">Impossible de supprimer cet enregistrement. Réessayez.</string>
 </resources>
