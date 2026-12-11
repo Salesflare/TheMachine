@@ -501,10 +501,10 @@ def remember_tab(target, opened, ledger=None):
     ledger.write_text('\n'.join(sorted(ids)))
 
 
-def close_tab(target, ledger=None, *, cdp=None):
+def close_tab(target, ledger=None, *, cdp=None, timeout=30):
     cdp = CDP if cdp is None else cdp
     try:
-        browser_cdp.close_tab(cdp, target) if cdp else oc('close', target, timeout=90)
+        browser_cdp.close_tab(cdp, target, timeout=timeout) if cdp else oc('close', target, timeout=90)
     except Exception as e:  # never leave our tab behind silently
         print('warning: could not close tab ' + target + ': ' + str(e), file=sys.stderr)
         return False
@@ -533,7 +533,7 @@ def recover_tab(marker, rows=None, *, cdp=None):
     return None
 
 
-def open_tab(label, url, ledger=None, *, cdp=None):
+def open_tab(label, url, ledger=None, *, cdp=None, rows=None, timeout=None):
     cdp = CDP if cdp is None else cdp
     # The unique fragment marks the tab as ours if its receipt is lost. OpenClaw's gateway only
     # opens http(s) pages (about:blank#... is refused), so it rides on the real page's address there.
@@ -543,7 +543,7 @@ def open_tab(label, url, ledger=None, *, cdp=None):
     target = None
     try:
         if cdp:  # behind the tab in front: someone signing in there keeps their page (and their typing)
-            target = browser_cdp.open_background_tab(cdp, marker)
+            target = browser_cdp.open_background_tab(cdp, marker, rows=rows, timeout=timeout)
         else:
             receipt = json.loads(oc('--json', 'open', '--label', label, marker))
             target = receipt.get('targetId') or recover_tab(marker, cdp=cdp)
@@ -559,12 +559,11 @@ def open_tab(label, url, ledger=None, *, cdp=None):
         return target
     except Exception:
         if target:
-            close_tab(target, ledger, cdp=cdp)
+            close_tab(target, ledger, cdp=cdp, timeout=timeout or 30)
         else:
             try:
-                target = recover_tab(marker, cdp=cdp)
-                if target:
-                    close_tab(target, ledger, cdp=cdp)
+                target = recover_tab(marker, tab_inventory(cdp=cdp, timeout=timeout or 60))
+                if target and close_tab(target, ledger, cdp=cdp, timeout=timeout or 30):
                     remember_tab('pending:' + marker, False, ledger)
             except Exception:
                 pass  # retain the exact marker for the next run; never guess ownership
@@ -626,30 +625,45 @@ def reply_ledger():
 
 
 def managed_reply_cdp():
-    # Use the Machine's explicit local endpoint only for the matching managed profile. Defer to the
-    # gateway when its oc_config is not plain JSON or sets a browser policy we cannot enforce here.
+    # Resolve only the local managed profile. Leave policies and ambiguous config to the gateway.
     address = os.environ.get('LINKEDIN_INBOX_REPLY_CDP', '')
-    match = re.fullmatch(r'http://(?:127\.0\.0\.1|localhost):(\d{1,5})/?', address)
-    if PROFILE != 'openclaw' or not match or not 0 < int(match[1]) < 65536:
+    if PROFILE != 'openclaw' or os.environ.get('OPENCLAW_PROFILE'):
         return ''
     state = Path(os.environ.get('OPENCLAW_STATE_DIR') or Path.home() / '.openclaw').expanduser()
     path = Path(os.environ.get('OPENCLAW_CONFIG_PATH') or state / 'openclaw.json').expanduser()
     try:
         oc_config = json.loads(path.read_text())
-        browser = oc_config['browser']
-        profiles = browser['profiles']
-        profile = profiles[PROFILE]
-        gateway = oc_config.get('gateway') or {}
-        if (any('$include' in part for part in (oc_config, browser, profiles, profile, gateway))
+        browser = oc_config.get('browser', {})
+        profiles = browser.get('profiles', {})
+        profile = profiles.get(PROFILE, {})
+        gateway = oc_config.get('gateway', {})
+        env = oc_config.get('env', {})
+        if (any('$include' in part for part in (oc_config, browser, profiles, profile, gateway, env, env.get('vars', {})))
                 or gateway.get('mode') == 'remote'
                 or not all(browser.get(k, True) is True for k in ('enabled', 'evaluateEnabled'))
-                or browser.get('ssrfPolicy') or browser.get('cdpUrl') or profile.get('cdpUrl')
-                or browser.get('attachOnly') or profile.get('attachOnly') or profile.get('driver', 'openclaw') != 'openclaw'
-                or profile.get('cdpPort') != int(match[1])):
+                or 'ssrfPolicy' in browser or browser.get('cdpUrl') or profile.get('cdpUrl')
+                or browser.get('attachOnly') or profile.get('attachOnly')
+                or profile.get('driver', 'openclaw') != 'openclaw' or profile.get('engine', 'chromium') != 'chromium'):
+            return ''
+        port = profile.get('cdpPort')
+        if PROFILE not in profiles:
+            # OpenClaw's implicit profile uses the first CDP port: gateway port + 2 (control) + 9.
+            # Custom config-supplied environment can change the effective port; leave that to OpenClaw.
+            if 'OPENCLAW_GATEWAY_PORT' in env or 'OPENCLAW_GATEWAY_PORT' in env.get('vars', {}):
+                return ''
+            override = os.environ.get('OPENCLAW_GATEWAY_PORT')
+            gateway_port = int(override) if override else gateway.get('port', 18789)
+            if type(gateway_port) is not int or not 0 < gateway_port <= 65535 - 110:
+                return ''
+            port = gateway_port + 11
+        if type(port) is not int or not 0 < port < 65536:
             return ''
     except (OSError, ValueError, TypeError, KeyError, AttributeError):
         return ''
-    return address
+    if not address:
+        return f'http://127.0.0.1:{port}'
+    match = re.fullmatch(r'http://(?:127\.0\.0\.1|localhost):(\d{1,5})/?', address)
+    return address if match and int(match[1]) == port else ''
 
 
 def is_neutral_tab(row, target):
@@ -694,7 +708,7 @@ def reply_tab(timing):
                 try:
                     rows = tab_inventory(cdp=direct, timeout=2)
                     cdp = direct
-                except browser_cdp.CdpError:
+                except (OSError, ValueError, browser_cdp.CdpError):
                     pass
             if saved and not target:
                 if rows is None:
@@ -710,7 +724,18 @@ def reply_tab(timing):
                     if not found or found == target or close_tab(found, ledger, cdp=cdp):
                         remember_tab(entry, False, ledger)
             timing['reused_tab'] = int(target is not None)
-            target = target or open_tab('linkedin-replies', NEUTRAL_URL, ledger, cdp=cdp)
+            if not target:
+                managed = cdp and not CDP
+                try:
+                    target = open_tab('linkedin-replies', NEUTRAL_URL, ledger, cdp=cdp, rows=rows,
+                                      timeout=2 if managed else None)
+                except (OSError, ValueError, browser_cdp.CdpError, Fail):
+                    if not managed:
+                        raise
+                    # Inventory can succeed even if opening or navigating fails. The managed profile
+                    # can still use the gateway; an account's own endpoint must never switch browsers.
+                    cdp = ''
+                    target = open_tab('linkedin-replies', NEUTRAL_URL, ledger, cdp=cdp)
             timing['tab_ms'] = ms(start)
             yield target, cdp
         finally:

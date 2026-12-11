@@ -22,7 +22,7 @@ It reads very slowly: one page at a time, minutes apart, a few dozen pages a day
 
 ## What it can send
 
-A reply in [Inbox](inbox.md) when you press **Send**, or a message you approve on a to-do. Inbox replies go in order using your Machine's signed-in browser. If LinkedIn doesn't confirm a reply, your Machine checks for it without sending it again.
+A reply in [Inbox](inbox.md) when you press **Send**, or a message you approve on a to-do. Inbox replies go in order using your Machine's signed-in browser. Replies can reuse a tab in the background while your Machine reads older messages. If LinkedIn doesn't confirm a reply, your Machine checks for it without sending it again.
 
 The LinkedIn welcome below follows its own schedule after you approve its texts.
 

@@ -50,34 +50,37 @@ def frames(base, timeout=10):
             if t.get('type') == 'iframe' and t.get('id')]
 
 
-def open_tab(base, url):
-    tab = _http(base, '/json/new?' + urllib.parse.quote(url, safe=':/?&=%'), method='PUT')
+def open_tab(base, url, *, timeout=60):
+    tab = _http(base, '/json/new?' + urllib.parse.quote(url, safe=':/?&=%'), method='PUT', timeout=timeout)
     if not isinstance(tab, dict) or not tab.get('id'):
         raise CdpError('the browser did not open a tab: ' + str(tab)[:200])
     return tab['id']
 
 
-def open_background_tab(base, url):
+def open_background_tab(base, url, *, rows=None, timeout=None):
     """A new tab behind the one in front, so someone looking at the browser (signing in there, in the viewer) keeps
     their page and their typing in it. /json/new always opens in front; Target.createTarget asked through an open
-    tab can open behind it. With no tab open, or a browser that refuses it: in front, as open_tab."""
+    tab can open behind it. Reuse the caller's inventory when it already checked the browser. With no tab open, or
+    a browser that refuses it: in front, as open_tab."""
     try:
-        pages = [t for t in _http(base, '/json/list', timeout=30) if t.get('type') == 'page' and t.get('id')]
+        if rows is None:
+            rows = _http(base, '/json/list', timeout=timeout or 30)
+        pages = [t for t in rows if t.get('type') == 'page' and t.get('id')]
     except CdpError:
         pages = []
     for page in pages[:1]:
         try:
-            made = _call(base, page['id'], 'Target.createTarget', {'url': url, 'background': True}, 30)
+            made = _call(base, page['id'], 'Target.createTarget', {'url': url, 'background': True}, timeout or 30)
         except (CdpError, OSError, ValueError):
             break
         if isinstance(made, dict) and made.get('targetId'):
             return made['targetId']
-    return open_tab(base, url)
+    return open_tab(base, url, timeout=timeout or 60)
 
 
-def close_tab(base, target):
+def close_tab(base, target, *, timeout=30):
     try:
-        _http(base, '/json/close/' + urllib.parse.quote(target, safe=''), timeout=30)
+        _http(base, '/json/close/' + urllib.parse.quote(target, safe=''), timeout=timeout)
     except CdpError as e:
         if 'HTTP Error 404' not in str(e):  # 404: no such tab (any more), which is what closing wants
             raise

@@ -174,7 +174,7 @@ const sample = async (name, expected = ['Fixture reply 1', 'Fixture reply 2']) =
   if (useGateway) {
     const config = join(home, 'openclaw.json');
     await writeFile(config, JSON.stringify({browser: {defaultProfile: 'openclaw',
-      profiles: {openclaw: {cdpPort: Number(port)}}}}));
+      profiles: {openclaw: {cdpPort: Number(port), attachOnly: name.startsWith('gateway')}}}}));
     Object.assign(env, {PATH: tmp + delimiter + env.PATH, PYTHONPATH: tmp + delimiter + env.PYTHONPATH,
       OPENCLAW_CONFIG_PATH: config, LINKEDIN_REPLY_TEST_CDP: cdp, LINKEDIN_REPLY_TEST_CLI_TRACE: cliTrace});
   }
@@ -244,7 +244,9 @@ try {
   const managed = await sample('managed');
   assert.equal(managed.tabs, 1);
   assert.deepEqual(managed.requests, ['identity', 'post', 'identity', 'post']);
-  assert.deepEqual(managed.trace, ['CDP list', 'CDP list'], 'only the cold send needs inventory; neither invokes the gateway');
+  const coldEnd = managed.trace.indexOf('reply finished');
+  assert.ok(coldEnd > 0 && managed.trace.slice(0, coldEnd).every(call => call === 'CDP list'), 'cold send uses DevTools');
+  assert.deepEqual(managed.trace.slice(coldEnd + 1), ['reply finished'], 'warm send makes no inventory or gateway calls');
   assert.match(timingLine(managed, 'browser'), /reused_tab=1\b/);
   assert.match(timingLine(managed, 'chat'), /send_ms=\d+ mirror_wait_ms=0 .*outcome=sent$/);
   const loading = await sample('loading', ['Fixture reply 1']);

@@ -15,6 +15,7 @@ from machine.app import action_runs
 from machine.main import App, Store
 import next_actions
 from integrations import linkedin_inbox as reader
+from test_browser_cdp import FakeBrowser
 from timeutil import now
 
 ACCOUNT = {'id': 'li', 'service': 'linkedin', 'boundary': 'work', 'transport': 'linkedin-inbox'}
@@ -134,7 +135,8 @@ class WarmTab(unittest.TestCase):
         self.browser = {'profiles': {'openclaw': {'cdpPort': 19001}}}
         self.config.write_text(json.dumps({'browser': self.browser}))
         self.enterContext(patch.dict(os.environ, {'OPENCLAW_CONFIG_PATH': str(self.config),
-                                                  'LINKEDIN_INBOX_REPLY_CDP': self.cdp}))
+                                                  'LINKEDIN_INBOX_REPLY_CDP': self.cdp,
+                                                  'OPENCLAW_PROFILE': '', 'OPENCLAW_GATEWAY_PORT': ''}))
         self.lease = self.enterContext(patch.object(reader, 'lease', return_value=subprocess.CompletedProcess([], 0)))
         self.calls, self.cdp_calls, self.tabs = [], [], {'OWNER': reader.NEUTRAL_URL}
         self.opened = 0
@@ -143,6 +145,7 @@ class WarmTab(unittest.TestCase):
         self.gateway_error = ''
         self.result = {'sent': 'sent', 'messageUrn': 'urn:li:msg_message:FIXTURE'}
         self.direct = self.enterContext(patch.object(reader.browser_cdp, 'evaluate', return_value=self.result))
+        self.real_cdp = {name: getattr(reader.browser_cdp, name) for name in ('_http', 'open_background_tab', 'Session', 'navigate', 'close_tab')}
         self.probe = self.enterContext(patch.object(reader.browser_cdp, 'Session', side_effect=self.session))
         for name, fn in (('_http', self.inventory), ('open_background_tab', self.open),
                          ('navigate', self.navigate), ('close_tab', self.close)):
@@ -176,7 +179,7 @@ class WarmTab(unittest.TestCase):
             raise reader.browser_cdp.CdpError('not reachable')
         return [{'id': target, 'type': 'page', 'url': url} for target, url in self.tabs.items()]
 
-    def open(self, base, url):
+    def open(self, base, url, *, rows, timeout):
         self.assertEqual(base, self.cdp)
         self.assertTrue(url.startswith('about:blank#the-machine-'))
         self.cdp_calls.append('open')
@@ -187,7 +190,7 @@ class WarmTab(unittest.TestCase):
         self.cdp_calls.append('navigate')
         self.tabs[target] = url
 
-    def close(self, base, target):
+    def close(self, base, target, *, timeout):
         self.assertEqual(base, self.cdp)
         self.cdp_calls.append('close')
         if self.close_fails:
@@ -226,10 +229,12 @@ class WarmTab(unittest.TestCase):
         return result
 
     def test_direct_cold_open_warm_reuse_and_reopen_when_gone(self):
+        os.environ.pop('LINKEDIN_INBOX_REPLY_CDP')  # use the configured OpenClaw profile without a Machine override
         self.assertEqual(self.reply('first', 0), self.result)
-        self.assertEqual(self.reply('second', 1), self.result)
-        self.assertEqual(self.cdp_calls, ['list', 'open', 'navigate'])
         self.assertEqual(self.calls, [])
+        self.cdp_calls.clear()
+        self.assertEqual(self.reply('second', 1), self.result)
+        self.assertEqual((self.cdp_calls, self.calls), ([], []), 'the warm reply needs neither inventory nor gateway')
         self.assertEqual(self.direct.call_count, 2)
         target = self.direct.call_args.args[1]
         self.assertEqual(target, self.native + '1')
@@ -238,6 +243,60 @@ class WarmTab(unittest.TestCase):
         self.assertEqual(self.reply('third', 0), self.result)
         self.assertEqual(self.opened, 2)
         self.assertIn('OWNER', self.tabs, 'do not adopt another tab even at the same URL')
+
+    def test_implicit_default_profile_uses_the_managed_port(self):
+        self.config.write_text('{}')
+        os.environ.pop('LINKEDIN_INBOX_REPLY_CDP')
+        self.assertEqual(reader.managed_reply_cdp(), 'http://127.0.0.1:18800')
+        self.config.write_text(json.dumps({'gateway': {'port': 18989}}))
+        self.assertEqual(reader.managed_reply_cdp(), 'http://127.0.0.1:19000')
+        os.environ['OPENCLAW_GATEWAY_PORT'] = '18990'
+        self.assertEqual(reader.managed_reply_cdp(), self.cdp)
+
+    def test_policy_or_another_browser_profile_leaves_control_to_the_gateway(self):
+        os.environ.pop('LINKEDIN_INBOX_REPLY_CDP')
+        for config in (
+            {'browser': {'ssrfPolicy': {}}},
+            {'browser': {'cdpUrl': self.cdp}},
+            {'browser': {'profiles': {'openclaw': {'cdpPort': 19001, 'attachOnly': True}}}},
+            {'gateway': {'mode': 'remote'}},
+        ):
+            with self.subTest(config=config):
+                self.config.write_text(json.dumps(config))
+                self.assertEqual(reader.managed_reply_cdp(), '')
+        self.config.write_text('{}')
+        with patch.object(reader, 'PROFILE', 'another-account'):
+            self.assertEqual(reader.managed_reply_cdp(), '')
+
+    def test_gateway_opens_and_sends_once_if_devtools_cannot_open_or_navigate(self):
+        class ColdBrowser(FakeBrowser):
+            def answer(self, conn, status, body):
+                if isinstance(body, dict) and body.get('id') == 'B2':
+                    if fail_at == 'open':
+                        del self.tabs['B2']
+                        return super().answer(conn, status, {'error': 'could not create tab'})
+                    self.crashed = True  # the new tab crashes before navigation can commit
+                return super().answer(conn, status, body)
+
+        for fail_at in ('open', 'navigate'):
+            with self.subTest(fail_at=fail_at):
+                browser = ColdBrowser(None)
+                self.addCleanup(browser.stop)
+                self.config.write_text(json.dumps({'browser': {'profiles': {
+                    'openclaw': {'cdpPort': browser.server.getsockname()[1]},
+                }}}))
+                self.calls.clear()
+                with (patch.object(reader, 'OPEN_TABS', reader.OPEN_TABS.with_name('tabs-' + fail_at)),
+                      patch.multiple(reader.browser_cdp, **self.real_cdp),
+                      patch.dict(os.environ, {'LINKEDIN_INBOX_REPLY_CDP': browser.base})):
+                    self.assertEqual(self.reply(fail_at, 0), self.result)
+                self.assertEqual(self.calls, ['open', 'evaluate'])
+                self.direct.assert_not_called()
+                attempted = [path.split('?')[0] for _, path, *_ in browser.calls if path.startswith('/json/')]
+                self.assertEqual(attempted[:2], ['/json/list', '/json/new'])
+                self.assertEqual(browser.tabs, {'A1': 'page'}, 'leave other tabs alone and close the failed one')
+                writes = [json.loads(line) for line in reader.SENDS_LOG.read_text().splitlines()]
+                self.assertEqual([row['result'] for row in writes if row['token'] == fail_at], ['intent', 'sent'])
 
     def test_gateway_starts_the_browser_when_direct_endpoint_is_down(self):
         self.available = False
@@ -313,6 +372,7 @@ class WarmTab(unittest.TestCase):
         self.direct.side_effect = reader.browser_cdp.CdpError('context destroyed')
         self.assertEqual(self.reply('test-token', 1), {'sent': 'uncertain'})
         self.direct.assert_called_once()
+        self.assertEqual(self.calls, [])
         self.assertEqual(reader.prior_send('test-token')['result'], 'intent')
 
     def test_signed_out_tab_and_crashed_tab_are_not_reused(self):
@@ -341,7 +401,7 @@ def browser_case():
     with tempfile.TemporaryDirectory() as folder:
         app, event = setup(folder)
         test_case = os.environ['LINKEDIN_REPLY_TEST_CASE']
-        if test_case in ('managed', 'loading'):
+        if test_case == 'loading':
             app.config['browser_cdp_url'] = os.environ['LINKEDIN_REPLY_TEST_CDP']
         transport = next_actions.ActionTransport(None, next_actions.LinkedInTransport(app.config))
         baseline = test_case == 'before'
@@ -363,6 +423,9 @@ def browser_case():
             start = time.monotonic()
             result = do_step(transport, **kwargs)
             if result in ('sent', 'uncertain', 'blocked', 'failed'):
+                if test_case == 'managed':
+                    with open(os.environ['LINKEDIN_REPLY_TEST_CLI_TRACE'], 'a') as trace:
+                        print('reply finished', file=trace)
                 row = jobs(app)[len(took)]
                 took.append({'job_id': row['id'], 'outcome': result, 'from_press_ms': round((time.monotonic() - stamps[row['suggestion_id']]) * 1000),
                              'step_ms': round((time.monotonic() - start) * 1000)})
