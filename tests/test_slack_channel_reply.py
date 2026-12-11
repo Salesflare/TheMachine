@@ -102,16 +102,20 @@ class SlackChannelReply(unittest.TestCase):
         self.assertEqual(post['channel'], CHANNEL['id'])
         self.assertNotIn('thread_ts', post)
         sid = draft['suggestion_id']
-        self.assertEqual(self.window(key(), inbox=True, echo=[sid]), {'echo': {sid: {'status': 'sent'}}})
+        local = self.window(key(), inbox=True, echo=[sid])['echo'][sid]
+        self.assertEqual(local['status'], 'sent')
+        self.assertFalse(local['synced'])
+        self.assertEqual(local['message']['body'], post['text'])
         self.assertEqual(self.window(key(LEFT, ROOT), inbox=True, echo=[sid]), {'echo': {}})
         raw = {'ts': SENT, 'user': ACCOUNT['user_id'], 'text': post['text']}
         self.store.commit_page(ACCOUNT['id'], {}, [
             slack_event(ACCOUNT, CHANNEL, {**raw, 'ts': str(float(SENT) + 1)}),
             slack_event(ACCOUNT, LEFT, raw)])
-        self.assertEqual(self.window(key(), inbox=True, echo=[sid]), {'echo': {sid: {'status': 'sent'}}})
+        self.assertEqual(self.window(key(), inbox=True, echo=[sid])['echo'][sid], local)
         self.store.commit_page(ACCOUNT['id'], {}, [slack_event(ACCOUNT, CHANNEL, raw)])
         echo = self.window(key(), inbox=True, echo=[sid])['echo'][sid]
         self.assertTrue(echo['synced'])
+        self.assertEqual(echo['message']['event_id'], local['message']['event_id'])
         self.assertEqual((echo['message']['from'], echo['message']['body']), ('You', post['text']))
 
     def test_thread_uses_root_and_reconciles_without_another_post(self):

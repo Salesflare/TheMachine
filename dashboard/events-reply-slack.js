@@ -56,7 +56,7 @@ function slackReplyBox(dialog,s,box,go){
    for(const [id,v] of Object.entries(r.echo||{})){
     const p=posts.get(id);if(!p)continue;
     const label={sent:t('Sent'),uncertain:t('Send not confirmed'),failed:t('Not sent'),blocked:t('Not sent'),cancelled:t('Not sent')}[v.status];
-    if(v.synced){p.done=true;p.message=v.message&&{...v.message,...(p.message.thread?{thread:true}:{})};changed=true}
+    if(v.synced||v.message&&v.message.event_id!==p.message.event_id){p.done=v.synced;p.message=v.message&&{...v.message,...(p.message.thread?{thread:true}:{})};changed=true}
     else if(label&&p.message.echo!==label){p.message.echo=label;changed=true}
     if(['failed','blocked','cancelled'].includes(v.status)){p.done=true;$('#send-error').textContent=v.error||t('Not sent')}
    }

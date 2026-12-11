@@ -529,6 +529,8 @@ class ViewsStore(ConversationStore):
             # never what Delete shared history took, while its purge is still to reach it (browser_history.SHOWN)
             rows = [dict(r) for r in db.execute('SELECT id,account_id,source_id,kind,occurred_at,title,body,metadata FROM events WHERE id IN ('
                                                 + ','.join('?' for _ in ids) + ') AND ' + browser_history.SHOWN.format(e='events'), ids)] if ids else []
+            rows, aliases = sent_echo.present(db, rows, self.owner_user_ids)
+            ids = [aliases[i]['id'] if i in aliases else i for i in ids]
             own = own_addresses.yours(db, self.config) if rows else set()
             photos = {r['id']: whatsapp_images.shown(db, {'database': str(self.path)}, json.loads(r['metadata']))
                       for r in rows if r['kind'] == 'whatsapp.message'}  # a WhatsApp photo the Machine kept (whatsapp_images.py)
@@ -589,8 +591,9 @@ class ViewsStore(ConversationStore):
                            **({'pic': known['pic']} if known.get('pic') else {}), **({'person': person} if person else {}),
                            **({'mention_body': r['mention_body'], 'mentions': r['mentions']} if r.get('mentions') else {}),
                            **({'delivery': delivery[r['id']]} if r['id'] in delivery else {}),
-                           **({'send_ref': sent_echo.whatsapp_ref(next(iter(sent_echo.synced_keys(r['kind'], m)), ''))}
-                              if r['kind'] == 'whatsapp.message' and m.get('from_me') is True else {}),
+                           **({'send_refs': refs, 'send_ref': refs[-1]}
+                              if mine and (refs := sent_echo.refs(r['kind'], m, r['source_id'])) else {}),
+                           **({'send_local': True} if m.get('sent_echo') else {}),
                            **({'reply': 'follow_up' if mine else 'reply'} if reply_target.target(r['kind'], r['account_id'], m, r['title'], mine, self.accounts) else {}),
                            **chat_view(r['kind'], m, body, r['occurred_at']), **call_view(r['kind'], m)}, m))
         mail = [o for o in result if o.get('view') == 'email']
