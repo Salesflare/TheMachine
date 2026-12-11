@@ -719,6 +719,19 @@ class MessageReply(unittest.TestCase):
                 self.assertEqual('cancel_send' in self.reply_state(reply), safe)
                 self.assertEqual(self.cancel_reply(key), 'cancelled' if safe else 'too_late')
 
+    def test_whatsapp_composer_does_not_quote_an_earlier_message(self):
+        for i, from_me in enumerate((True, False), start=2):
+            with self.subTest(from_me=from_me):
+                self.store.commit_page('wa', {}, [
+                    event('wa', f'wa{i}', 'whatsapp.message', f'2026-10-18T09:0{i}:00+00:00', 'Robin', 'Another message.',
+                          chat_id='3161@s.whatsapp.net', message_id=f'M{i}', from_me=from_me)])
+                # Inbox and a to-do's conversation both send from this window. Its event locates the chat.
+                chat = self.send('wa1', body='Friday works.')
+                self.store.confirm_action(chat['suggestion_id'], chat['revision'], f'tap-{i}', 'dashboard')
+                with self.store.connect() as db:
+                    payload = db.execute('SELECT payload FROM action_jobs WHERE suggestion_id=?', (chat['suggestion_id'],)).fetchone()[0]
+                self.assertNotIn('quote', json.loads(payload))
+
     def test_reply_all_and_the_recipients_the_window_shows_are_the_ones_it_sends_to(self):
         # Reply all, as a mail app's: everyone else it went to in Cc, never the owner; the window starts on it when the
         # message had a Cc of someone else

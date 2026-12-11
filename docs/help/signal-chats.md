@@ -18,7 +18,7 @@ Stories, reactions, calls and Note to Self are skipped. Nothing is marked read.
 
 ## What it can send
 
-A text into a chat that already exists, only after you approve it on the to-do. A reply quotes the message it answers when that helps. Sends go out one at a time, with a pause in between.
+Send a text into an existing chat. When you type in the conversation, your message goes without a quote. A to-do draft quotes its original message only if someone else has written in the same chat since. Sends go out one at a time, with a pause in between.
 
 If a to-do came in by email but you talk to that person on Signal, say so in the to-do's chat. The Machine finds your existing chat with them and switches the draft to Signal, for you to review and send. It never starts a new chat.
 

@@ -147,7 +147,10 @@ def reply_spots(config, db, event_ids):
                 continue
             row = own[0]
         account, m = accounts.get(row['account_id']) or {}, json.loads(row['metadata'] or '{}')
-        if row['kind'] == 'slack.message' and account.get('service') == 'slack':
+        service = row['kind'].removesuffix('.message')
+        if service != account.get('service'):
+            continue
+        if service == 'slack':
             channel, ts = str(m.get('channel_id') or ''), str(m.get('message_ts') or '')
             if not re.fullmatch(r'[CDG][A-Z0-9]{6,20}', channel) or not re.fullmatch(r'[0-9]{6,12}\.[0-9]{1,8}', ts):
                 continue
@@ -163,17 +166,14 @@ def reply_spots(config, db, event_ids):
                           'channel_name': str(m.get('channel_name') or ''), 'sender_id': m.get('user_id'),
                           'sender_name': str(m.get('sender_display') or ''), 'own': bool(account.get('user_id')) and m.get('user_id') == account.get('user_id'),
                           'members': members, 'later': later, 'when': row['occurred_at']})
-        elif row['kind'] == 'whatsapp.message' and account.get('service') == 'whatsapp' and m.get('chat_id') and m.get('message_id'):
-            later = db.execute("SELECT 1 FROM events WHERE account_id=? AND kind='whatsapp.message' AND deleted=0 AND json_extract(metadata,'$.chat_id')=? "
-                               "AND occurred_at>? LIMIT 1", (row['account_id'], m['chat_id'], row['occurred_at'])).fetchone() is not None
-            sender = m.get('sender_id') if isinstance(m.get('sender_id'), str) and re.fullmatch(WHATSAPP_JID, m['sender_id']) else None
-            spots.append({'service': 'whatsapp', 'account_id': row['account_id'], 'chat_id': m['chat_id'], 'message_id': str(m['message_id']),
-                          'sender_id': sender, 'group': str(m['chat_id']).endswith('@g.us'), 'later': later, 'when': row['occurred_at']})
-        elif row['kind'] == 'signal.message' and account.get('service') == 'signal' and m.get('chat_id') and m.get('message_id'):
-            later = db.execute("SELECT 1 FROM events WHERE account_id=? AND kind='signal.message' AND deleted=0 AND json_extract(metadata,'$.chat_id')=? "
-                               "AND occurred_at>? LIMIT 1", (row['account_id'], m['chat_id'], row['occurred_at'])).fetchone() is not None
-            spots.append({'service': 'signal', 'account_id': row['account_id'], 'chat_id': m['chat_id'], 'message_id': str(m['message_id']),
-                          'group': m.get('chat_kind') == 'group', 'later': later, 'when': row['occurred_at']})
+        elif service in ('whatsapp', 'signal') and m.get('chat_id') and m.get('message_id'):
+            later = db.execute("SELECT 1 FROM events WHERE account_id=? AND kind=? AND deleted=0 AND json_extract(metadata,'$.chat_id')=? "
+                               "AND occurred_at>? AND json_extract(metadata,'$.from_me')=0 LIMIT 1",
+                               (row['account_id'], row['kind'], m['chat_id'], row['occurred_at'])).fetchone() is not None
+            sender = m.get('sender_id')
+            spots.append({'service': service, 'account_id': row['account_id'], 'chat_id': m['chat_id'], 'message_id': str(m['message_id']),
+                          'sender_id': sender if service == 'whatsapp' and isinstance(sender, str) and re.fullmatch(WHATSAPP_JID, sender) else None,
+                          'later': later, 'when': row['occurred_at']})
     return spots
 
 

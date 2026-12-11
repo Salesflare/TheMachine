@@ -613,8 +613,7 @@ def build(profile):
                                    'label': 'Send to ' + chat.split()[0], 'revision': f'rev{i:04d}', 'max_length': 4000}
         elif kind == 'whatsapp':
             card['next_action'] = {'kind': 'whatsapp', 'account_id': 'home-whatsapp', 'to_name': 'Morgan family', 'chat_id': 'morganfamily', 'body': body,
-                                   'label': 'Send to Morgan family', 'revision': f'rev{i:04d}',
-                                   'quote': {'message_id': f"wa-{story['key']}-{len(lines) - 1}"}}  # a group reply quotes the ask (next_actions.whatsapp_quote)
+                                   'label': 'Send to Morgan family', 'revision': f'rev{i:04d}'}
         cards.append(card)
     hanne = person_of['Hanne Ashgrove']
     add('work-calendar', 'calendar.event', -2900, 'Demo with Brightpath Logistics', 'Video call. Hanne and Elif from operations: reminders on shared inboxes.',

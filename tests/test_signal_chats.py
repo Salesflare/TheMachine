@@ -541,11 +541,12 @@ class Sending(unittest.TestCase):
         with ss.connect(self.account['store']) as db:
             db.execute("UPDATE signal_outbox SET status='sent', sent_at=? WHERE status='queued'", (NOW_MS + 100,))
 
-    def test_a_reply_in_a_group_quotes_the_message_it_answers(self):
-        spots = [{'service': 'signal', 'account_id': self.account['id'], 'chat_id': 'g:' + GROUP, 'message_id': f'{LEE}:{NOW_MS}', 'group': True}]
-        action = signal_send.check({'kind': 'signal', 'account_id': self.account['id'], 'chat_id': 'g:' + GROUP, 'body': 'Yes'}, self.config,
-                                   {'g:' + GROUP: {'account_id': self.account['id'], 'name': 'Book club'}}, spots)
-        self.assertEqual(action['quote'], {'author': LEE, 'sent_at': NOW_MS})
+    def test_a_todo_reply_quotes_an_earlier_message_if_the_other_person_wrote_since(self):
+        m, _ = mirror(Path(self.account['store']))
+        m.on_envelope(incoming(PAT, NOW_MS + 60000, 'Please bring the book too.'))
+        a.sync_signal(self.store, {}, self.account)
+        action = self.ready()
+        self.assertEqual(action['quote'], {'author': PAT, 'sent_at': NOW_MS})
         self.assertIn('as a reply', n.preview(action))
 
 

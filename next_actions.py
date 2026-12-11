@@ -323,15 +323,14 @@ def preview(value):
 
 
 def reply_spot(action, spots):
-    """The message of the to-do's own source this Slack or WhatsApp draft answers, in the conversation it goes to
-    (spots: assistant.reply_spots, newest first), and whether it gets its thread or quote. (None, False): none known."""
+    """The to-do's source message this draft answers (reply_spots, newest first), and whether it gets its thread or
+    quote. (None, False): none known."""
     for spot in spots or ():
         if spot.get('service') != action['kind'] or spot.get('account_id') != action['account_id']:
             continue
         if action['kind'] in ('whatsapp', 'signal'):
             if spot.get('chat_id') == action['chat_id']:
-                # In a group a quote says which message this answers; in a one-to-one chat only when more came since
-                return spot, bool(spot.get('group') or spot.get('later'))
+                return spot, bool(spot.get('later'))  # only newer incoming messages count
             continue
         name = str(spot.get('channel_name') or '')
         if spot.get('dm'):
@@ -375,7 +374,7 @@ def slack_home(value, spots):
 
 
 def whatsapp_quote(action, spots):
-    """A WhatsApp reply quotes the message of the to-do it answers (wacli send text --reply-to), in its own chat."""
+    """A WhatsApp or Signal to-do reply quotes its source message if someone else has written in that chat since."""
     spot, placed = reply_spot(action, spots)
     if not placed or not spot.get('message_id'):
         return None
