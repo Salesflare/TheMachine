@@ -20,6 +20,7 @@ from machine.config import LOG
 from machine.delivery.deliver import deliver
 from machine.delivery.push import app_clear_step
 from machine.faults import loop_failed, restart_with_mirrors
+from machine.sources import whatsapp_delivery
 from machine.sources.connectors import docs_transport, docs_write_transport, intercom_transport, linear_transport, teams_transport
 from machine.store.decisions import note_first, NOTHING_SENT, settle_sent
 from machine.store.first_look import VERIFIED_KINDS
@@ -259,9 +260,11 @@ class ActionRunsApp:
                                                            '' if result.get('restarted') else 'Restart The Machine to use it.') if note) or None,
                        'failed':'The fix no longer applies to the running code. Nothing was merged; tap Change to redo it.',
                        'uncertain':'I couldn’t confirm whether the fix was merged. I won’t merge it again.'}[status]
-            db.execute('UPDATE action_jobs SET status=?,message_id=?,error=?,updated_at=?,retry_at=?,rfc_message_id=COALESCE(?,rfc_message_id) WHERE id=?',
+            # Only a successful send, not a reconciliation against chat history, supplies the server acknowledgment.
+            ack = whatsapp_delivery.ack_key(action['account_id'], result.get('message_id')) if action['kind']=='whatsapp' else None
+            db.execute('UPDATE action_jobs SET status=?,message_id=?,error=?,updated_at=?,retry_at=?,rfc_message_id=COALESCE(?,rfc_message_id),whatsapp_ack=? WHERE id=?',
                 (status,result.get('message_id'),error,now(),None if status=='failed' else (dt.datetime.fromisoformat(now())+dt.timedelta(minutes=5)).isoformat(),
-                 result.get('rfc_message_id') if status=='sent' else None,job['id']))
+                 result.get('rfc_message_id') if status=='sent' else None,ack,job['id']))
             if status=='sent':
                 if action['kind'] in VERIFIED_KINDS:note_first(db,'first_verified_action',action['kind'])  # the provider accepted it (first_cards_report)
                 action_effects.executed(db,job['id'],result)  # its receipt and effect key, as the provider gave them

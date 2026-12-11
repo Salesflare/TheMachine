@@ -176,7 +176,7 @@ class ConversationStore:
                 "AND deleted=0 AND json_extract(metadata,'$.chat_id')=? AND id IN (SELECT value FROM json_each(?))",
                 (anchor['account_id'], _meta(anchor)['chat_id'], json.dumps(ids[:whatsapp_delivery.REFRESH_LIMIT])),
             ).fetchall()
-        return whatsapp_delivery.for_messages(self.accounts, rows)
+            return whatsapp_delivery.for_messages(db, self.accounts, rows)
 
     def message_context(self, suggestion_id, before=None, event=None, also=()):
         """{'event_id', 'before', 'after', 'earlier'} for a to-do's source message, or for `event`, a message opened by

@@ -251,7 +251,7 @@ class StoreCore:
                 id TEXT PRIMARY KEY,suggestion_id TEXT NOT NULL,revision TEXT NOT NULL,payload TEXT NOT NULL,
                 status TEXT NOT NULL,created_at TEXT NOT NULL,updated_at TEXT NOT NULL,
                 approval_id TEXT NOT NULL,source TEXT NOT NULL,rfc_message_id TEXT NOT NULL,
-                message_id TEXT,error TEXT,retry_at TEXT,UNIQUE(suggestion_id,revision));
+                message_id TEXT,error TEXT,retry_at TEXT,whatsapp_ack TEXT,UNIQUE(suggestion_id,revision));
               CREATE TABLE IF NOT EXISTS thread_snoozes(
                 job_id TEXT PRIMARY KEY,account_id TEXT NOT NULL,thread_id TEXT NOT NULL,until TEXT NOT NULL,
                 status TEXT NOT NULL,error TEXT,attempts INTEGER NOT NULL DEFAULT 0,retry_at TEXT,
@@ -567,7 +567,11 @@ class StoreCore:
                 db.execute('ALTER TABLE promises ADD COLUMN refund TEXT')  # money back owed to the owner (refunds.py), sealed
             if 'area' not in {r['name'] for r in db.execute('PRAGMA table_info(promises)')}:
                 db.execute('ALTER TABLE promises ADD COLUMN area TEXT')  # the review's company or personal, for its to-do (todo_areas.said)
-            if 'basis' not in {r['name'] for r in db.execute('PRAGMA table_info(action_jobs)')}:
+            job_columns = {r['name'] for r in db.execute('PRAGMA table_info(action_jobs)')}
+            if 'whatsapp_ack' not in job_columns:
+                db.execute('ALTER TABLE action_jobs ADD COLUMN whatsapp_ack TEXT')
+            db.execute('CREATE INDEX IF NOT EXISTS action_jobs_whatsapp_ack ON action_jobs(whatsapp_ack) WHERE whatsapp_ack IS NOT NULL')
+            if 'basis' not in job_columns:
                 # What allowed each step (machine/action_basis.py); the ones before it say so
                 db.execute('ALTER TABLE action_jobs ADD COLUMN basis TEXT')
                 db.execute('UPDATE action_jobs SET basis=?', (action_basis.BEFORE,))

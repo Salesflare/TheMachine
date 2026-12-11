@@ -121,6 +121,8 @@ function convSaid(o,text){
   n.replaceWith(htmlNodes(html`${parts.map((x,i)=>{const p=i%2&&o.mentions[x];return p?plain?p.label:convPerson(p.label,p):x})}`))}
  return nodeHTML(...el.content.childNodes)
 }
+const convoDay=at=>{const d=new Date(at),n=Math.round((new Date().setHours(0,0,0,0)-d.setHours(0,0,0,0))/864e5);
+ return!n?t('Today'):n===1?t('Yesterday'):localeDate(d,DL,{weekday:'long',day:'numeric',month:'long',...(d.getFullYear()!==new Date().getFullYear()?{year:'numeric'}:{})})};
 function chatThreadHTML(items,{main=[],mark='',quiet,plain,names=true,head=true,src,earlier,titled}={}){
 const isMain=o=>main.includes(o.event_id);
 const msgs=reactsIn(items.flatMap(o=>o.turns?.length?o.turns.map(x=>({...x,kind:o.kind,person:x.role?{...x.person,event:o.event_id}:x.person})):[o]).filter(o=>String(o.body||'').trim()||o.photo||o.media).sort((a,b)=>Date.parse(a.occurred_at)-Date.parse(b.occurred_at)));

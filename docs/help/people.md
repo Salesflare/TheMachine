@@ -62,7 +62,7 @@ In the Inbox, click or tap a row, or press Enter on it, to open it the same way.
 
 In a [Slack channel or group DM](slack.md#what-it-can-send), type in the box to post to the conversation, or choose **Reply in thread** on a message. Close the thread reply with **×** to return to the channel. Your message appears at the bottom after you press **Send**.
 
-Your sent WhatsApp messages show [check marks for delivery and reading](whatsapp.md#what-it-reads) beside the time. Other apps don't show these marks.
+Your WhatsApp messages show [check marks beside the time](whatsapp.md#what-it-reads) when their status is known. Other apps don't show these marks.
 
 In the side-by-side Inbox, the email thread and reply are centered in the conversation pane. When there's enough room for three columns, **Conversation info** stays visible on the right, so you won't see it in the **⋮** menu. A conversation opened in its own window still has **Conversation info** in its menu.
 

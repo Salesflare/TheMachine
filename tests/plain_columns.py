@@ -13,7 +13,9 @@ CODE_NAME = re.compile(
     r'direction|stage|phase|tag|key|tool|place|by|model|role|run|session|account|thread|node|fleet|member|source)$')
 
 # Other names, the same: what the code writes there is a code, an id, a time, a number, or JSON of those.
+# action_jobs.whatsapp_ack is a SHA-256 digest of the account and provider message IDs, with no message text or phone number.
 CODES = '''
+action_jobs.whatsapp_ack
 activity_accounts.service activity_seen.ref outcomes.certainty agent_jobs.outcome ai_activity.outcome ai_activity.args ai_ledger.outcome
 agent_key_pins.slot agent_key_pins.fingerprint ai_clients.auth_method ai_codes.challenge ai_connections.level ai_connections.area
 ai_connections.events ai_event_seen.item ai_event_subs.args ai_event_subs.name

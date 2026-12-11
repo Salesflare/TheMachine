@@ -14,9 +14,10 @@ with tempfile.TemporaryDirectory() as folder:
     print(json.dumps([json.loads(dump(folder)), *dashboard_files('fixture', 'owner', '/')]))`],
  {cwd:fileURLToPath(root),encoding:'utf8',maxBuffer:1<<26}));
 const wa=fixture.newest,mail=fixture.inbox.items.find(r=>r.channel==='email').id;
+const unknown='The tools are in the shed.';
 const cat=await readCatalog('en'),label=key=>catalogText(cat,key);
 const shots=process.env.TICK_SHOTS,preview=process.env.TICK_PREVIEW_HOST;
-let receipt=false,receiptReads=0;
+let receipt=false,receiptReads=0,legacy=false;
 const state={suggestions:[],promises:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],inbox:true,
  review_health:{},review_runs:[],review_live:{runs:[]},connectors:[],check:{},fleet:{on:false,fleets:[]},
  locale:{locale:'en-US',region:'US',language:'en',language_set:true,clock:'24',hour12:false,auto_hour12:false,date_locale:'en-US',languages:{en:'English'}}};
@@ -30,7 +31,7 @@ const server=createServer(async(req,res)=>{
  if(u.pathname==='/api/originals'){
   if(a.has('before'))return send({around:{before:[],earlier:false}});
   if(a.has('after')){if(a.has('receipts'))receiptReads++;return send(receipt&&a.has('receipts')?fixture.changed:{after:[]})}
-  return send(fixture.originals[a.get('event')]);
+  return send(legacy&&a.get('event')===String(wa)?fixture.legacy:fixture.originals[a.get('event')]);
  }
  if(u.pathname==='/api/action'&&req.method==='POST'){
   let body='';for await(const chunk of req)body+=chunk;
@@ -55,23 +56,30 @@ try{
  for(const [width,height] of sizes)for(const theme of ['light','dark']){
   receipt=false;
   const c=await browser.newContext({viewport:{width,height},deviceScaleFactor:3,colorScheme:theme,locale:'en-US',timezoneId:'UTC'});
+  await c.clock.setFixedTime(Date.parse('2026-12-11T15:00:00Z'));
   await c.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
   const p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));
   const base=`http://127.0.0.1:${server.address().port}/`,key=`${width}x${height}-${theme}`;
   const open=async id=>{
-   await p.goto(base+(width>900?'#conversations/'+id:'#conversations'));
+   await p.goto(base+(legacy?'?bridge=legacy':'')+(width>900?'#conversations/'+id:'#conversations'));
    if(width<900){const row=p.locator('#ib-list .ib-item',{has:p.locator(`[data-ib-event="${id}"]`)});await row.locator('[data-ib-reply],.ib-row').first().click()}
   };
   const ctx=p.locator('#send-ctx'),ticks=ctx.locator('.msg-tick');
+  const unknownBubble=ctx.locator('.convo-say',{hasText:unknown}),unknownTime=unknownBubble.locator('time');
   await open(wa);
   await ticks.last().waitFor();
   assert.deepEqual(await ticks.evaluateAll(nodes=>nodes.map(n=>[n.getAttribute('aria-label'),n.querySelector('title').textContent,n.querySelector('path').getAttribute('d').split(/M/i).length])),
    ['Read','Delivered','Sent'].map((k,i)=>[label(k),label(k),i===2?2:3]));
   assert.equal(await ctx.locator('.convo-turn:not(.me) .msg-tick').count(),0);
+  assert.equal(await unknownBubble.locator('[role=img]').count(),0,'no tick with no delivery evidence');
+  assert.ok(await unknownTime.isVisible());
   await p.evaluate(()=>document.fonts.ready);
-  if(shots)await p.screenshot({path:`${shots}/whatsapp-${key}.png`,scale:'css',animations:'disabled'});
-  for(const mark of await ticks.all()){
-   const name=await mark.getAttribute('data-delivery'),time=await mark.locator('xpath=preceding-sibling::time').boundingBox(),box=await mark.boundingBox();
+  if(shots){
+   await p.screenshot({path:`${shots}/whatsapp-${key}.png`,scale:'css',animations:'disabled'});
+   await ctx.locator('.convo-turn.me').last().screenshot({path:`${shots}/outgoing-3x-${key}.png`,animations:'disabled'});
+  }
+  for(const mark of await ctx.locator('[data-delivery-id]').all()){
+   const name=await mark.getAttribute('data-delivery')||'unknown',time=await mark.locator('xpath=preceding-sibling::time').boundingBox(),box=await mark.boundingBox();
    const x=Math.floor(time.x)-2,y=Math.floor(time.y)-2,w=Math.ceil(box.x+box.width)-x+2,h=Math.ceil(time.y+time.height)-y+2;
    const save=shots?`${shots}/ink-${name}-${key}.png`:undefined;
    const png=await p.screenshot({path:save,clip:{x,y,width:w,height:h},animations:'disabled'});
@@ -90,20 +98,30 @@ try{
      return {left,right,top,bot,contrast:(light+.05)/(dark+.05)};
     };
     const t=bounds(2,split),s=bounds(split,b.width-1);
-    return {bottomDelta:(s.bot-t.bot)/3,gap:(s.left-t.right-1)/3,contrast:s.contrast,inkWidth:(s.right-s.left+1)/3};
+    return s.bot<0?{inkWidth:0}:{bottomDelta:(s.bot-t.bot)/3,gap:(s.left-t.right-1)/3,contrast:s.contrast,inkWidth:(s.right-s.left+1)/3};
    },{data:png.toString('base64'),split:Math.round(((time.x+time.width+box.x)/2-x)*3)});
    results.push({key,name,...ink});
+   if(name==='unknown'){assert.equal(ink.inkWidth,0,`${key}: no painted check mark`);continue}
    assert.ok(Math.abs(ink.bottomDelta)<=.5,`${key}/${name} bottom ink offset: ${ink.bottomDelta}px`);
    assert.ok(ink.contrast>=3,`${key}/${name} contrast: ${ink.contrast}`);
   }
   const stable=await ticks.first().evaluate(n=>(window.tickBubble=n.closest('.convo-say'),window.tickBubble.textContent));
+  const before=[await unknownBubble.boundingBox(),await unknownTime.boundingBox()];
   const reads=receiptReads;
   receipt=true;
   await p.evaluate(()=>threadRefresh());
-  await ctx.locator('.msg-tick[data-delivery="read"]').nth(1).waitFor();
+  await unknownBubble.locator('.msg-tick[data-delivery="read"]').waitFor();
+  assert.equal(await ctx.locator('.msg-tick[data-delivery="read"]').count(),3,'delivered and previously unknown receipts advanced');
+  assert.deepEqual([await unknownBubble.boundingBox(),await unknownTime.boundingBox()],before,'the bubble and time did not move');
   assert.ok(receiptReads>reads,'existing thread refresh asked for receipt-only changes');
   assert.equal(await p.evaluate(()=>window.tickBubble.isConnected&&window.tickBubble.textContent),stable);
   const pill=ctx.locator('button.thread-new');assert.equal(await pill.isVisible(),false);
+  legacy=true;
+  await open(wa);
+  await unknownTime.waitFor();
+  assert.equal(await ticks.count(),0,'an old bridge shows only times');
+  assert.equal(await ctx.locator('.convo-turn.me time').count(),4);
+  legacy=false;
   await open(mail);
   await p.waitForFunction(()=>document.querySelector('#send-dialog[open] .email,#send-dialog[open] #send-ctx,#email-dialog[open] .email'));
   assert.equal(await p.locator('dialog[open] .msg-tick').count(),0);
@@ -118,5 +136,5 @@ try{
  }
  assert.deepEqual(errors,[]);
  if(shots)writeFileSync(shots+'/ink-results.json',JSON.stringify(results,null,2)+'\n');
- console.log('WhatsApp receipt states, in-place refresh, ink alignment, and email without ticks: OK');
+ console.log('WhatsApp receipt states, old bridge, in-place refresh, ink alignment, and email without ticks: OK');
 }finally{await browser?.close();server.close()}
