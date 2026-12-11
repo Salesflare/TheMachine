@@ -138,8 +138,8 @@ function whatsNewOpen(n){const list=(n?.entries||[]).slice(0,5);if(!list.length|
   d.addEventListener('close',whatsNewSeen);
   d.addEventListener('keydown',e=>{const by={ArrowRight:1,ArrowLeft:-1}[e.key];if(by&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey){e.preventDefault();whatsNewGo(wn.i+by)}});
   let sw=null;
-  d.addEventListener('touchstart',e=>{const t=e.touches[0];sw=e.touches.length===1?{x:t.clientX,y:t.clientY}:null},{passive:true});
-  d.addEventListener('touchend',e=>{const t=e.changedTouches[0],dx=t.clientX-sw?.x;if(sw&&Math.abs(dx)>48&&Math.abs(dx)>1.5*Math.abs(t.clientY-sw.y))whatsNewGo(wn.i+(dx<0?1:-1));sw=null},{passive:true});
+  d.addEventListener('touchstart',e=>{sw=e.touches.length===1?e.touches[0]:null},{passive:true});
+  d.addEventListener('touchend',e=>{const t=e.changedTouches[0],dx=t.clientX-sw?.clientX;if(sw&&Math.abs(dx)>48&&Math.abs(dx)>1.5*Math.abs(t.clientY-sw.clientY))whatsNewGo(wn.i+(dx<0?1:-1));sw=null},{passive:true});
   d.addEventListener('click',e=>{const b=e.target.closest('[data-wn-run]'),go=e.target.closest('[data-wn-go]');
    if(b){d.close();whatsNewRun(b.dataset.wnRun)}else if(go)whatsNewGo(+go.dataset.wnGo);else if(e.target.closest('[data-wn-close]')||e.target===d&&wnBeside(d,e))d.close()})}
  const many=list.length>1,drawn=list.some(e=>WN_ART[e.art]),art=e=>(WN_ART[e.art]||WN_ART.new)();wn={list,i:0};

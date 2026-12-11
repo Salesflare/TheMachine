@@ -20,7 +20,7 @@ async function replyContext(id){const key='event='+id,d=$('#send-dialog');let li
  const text=$('#send-body'),grow=()=>{text.style.height='auto';text.style.height=Math.min(text.scrollHeight+2,Math.round(innerHeight*.4))+'px'};
  draw();sc.addEventListener('scroll',older);if(chat)$('#send-editor').before(box);else $('#send-rich').after(box);sendDraft.key=chat?`reply|${first.kind}|${first.chat}`:key;replyBox(d,chat,box);
  // new ones as they come; a Slack channel's redrawn whole, so each keeps its Reply in thread and a sent one its synced copy
- text.rows=1;text.addEventListener('input',grow);grow();if(chat)followReply(d,box,content,id,rows=>{added.push(...rows);if(box.mix)return draw();box.mails.push(...rows);appendChat(content.firstElementChild,rows)},td||d.ibJump);older();
+ text.rows=1;text.addEventListener('input',grow);grow();if(chat)followReply(d,box,content,id,rows=>{added.push(...rows);if(box.mix)return draw();box.mails.push(...rows);appendChat(content.firstElementChild,rows)});older();
  d.addEventListener('close',()=>{sc.removeEventListener('scroll',older);box.remove();text.removeEventListener('input',grow);text.style.height='';text.removeAttribute('rows')},{once:true})}
 // The window couldn't open (the message can't be answered, the Machine didn't answer): it opens with only why, over
 // whatever is open (the message viewer), where a toast would sit behind it unseen
