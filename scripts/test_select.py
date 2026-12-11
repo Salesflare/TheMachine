@@ -193,6 +193,12 @@ def module_name(path):
     return name[:-len('.__init__')] if name.endswith('.__init__') else name
 
 
+def module_prefixes(name):
+    """A dotted import loads its parent packages as well as the named module."""
+    parts = name.split('.')
+    return ['.'.join(parts[:n]) for n in range(1, len(parts) + 1)]
+
+
 class Repo:
     def __init__(self, paths, extra_modules=()):
         self.paths = paths
@@ -221,22 +227,22 @@ class Repo:
         for path, text in self.text.items():
             for name in set(QUOTED_PY.findall(text)):
                 self.quoted.setdefault(name, set()).add(path)
-            for found in set(IMPORTED.findall(text)):
-                for name in re.split(r'\s*,\s*', found):
-                    self.imported.setdefault(name, set()).add(path)
+            imports = {name for found in set(IMPORTED.findall(text)) for name in re.split(r'\s*,\s*', found)}
             for package, names in set(FROM_IMPORTED.findall(text)):
-                for name in re.split(r'\s*,\s*', names):
-                    self.imported.setdefault(f'{package}.{name}', set()).add(path)
+                imports.update(f'{package}.{name}' for name in re.split(r'\s*,\s*', names))
+            for name in imports:
+                for module in module_prefixes(name):
+                    self.imported.setdefault(module, set()).add(path)
 
     def _resolve(self, name, here):
         """The repository files a dotted import name loads: the module and the packages above it."""
         found = set()
         own = str(Path(here).parent) + '/' if '/' in here else ''
+        modules = module_prefixes(name)
         for base in dict.fromkeys([*IMPORT_ROOTS, own]):
             prefix = base.replace('/', '.')
-            parts = name.split('.')
-            for n in range(1, len(parts) + 1):
-                path = self.modules.get(prefix + '.'.join(parts[:n]))
+            for module in modules:
+                path = self.modules.get(prefix + module)
                 if path:
                     found.add(path)
         return found

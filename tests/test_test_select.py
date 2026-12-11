@@ -52,7 +52,9 @@ class Selection(unittest.TestCase):
         # every test that imports the module by name (also inside python -c in a Node test) or names its file in quotes
         # every 8th module (each one is a full selection, a few seconds on a busy runner), plus ones loaded in odd ways
         modules = [path for path in REPO.paths if path.endswith('.py') and not path.startswith(('tests/', 'scripts/'))][::8]
-        modules += ['qr.py', 'i18n.py', 'connectors/trello.py', 'integrations/browser_cdp.py', 'machine/store/conversation.py', 'onboarding.py']
+        # Browser tests run `from machine.web.serving import ...`, which also loads machine.web.
+        modules += ['qr.py', 'i18n.py', 'connectors/trello.py', 'integrations/browser_cdp.py',
+                    'machine/store/conversation.py', 'machine/web/__init__.py', 'onboarding.py']
         for path in dict.fromkeys(modules):
             mod = select.module_name(path)
             last = mod.rsplit('.', 1)
