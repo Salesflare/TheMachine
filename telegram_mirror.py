@@ -48,6 +48,7 @@ import timeutil
 DEVICE = 'The Machine'
 APP_VERSION = '1.0'
 SEND_GAP = 20          # seconds between two sends, at least
+OUTBOX_TICK = 0.25    # local, read-only check when idle
 CHAT_PAUSE = (1.0, 2.5)  # seconds between two chats while reading the last week
 BACKFILL_CHATS = 100   # chats read back at the first start, the most recent first
 REFRESH_CHATS = 6 * 3600  # how often the chat list (muted, archived, names) is read again
@@ -195,9 +196,9 @@ class Mirror:
         async for dialog in self.client.iter_dialogs(limit=None, ignore_migrated=True):
             chat = classify(dialog.entity, dialog)
             skipped = save_chat(self.db, self.seal, chat, self.include)
+            self.db.commit()  # the dialog iterator can wait for Telegram between rows
             self.names[chat['id']] = chat['name']
             seen.append((chat['id'], skipped, getattr(dialog, 'date', None)))
-        self.db.commit()
         ts.set_state(self.db, chats_at=ts.now())
         return seen
 
@@ -212,7 +213,7 @@ class Mirror:
                 if date < since:
                     break
                 save_message(self.db, self.seal, cid, message, self.names.get(cid, 'Telegram chat'))
-            self.db.commit()
+                self.db.commit()  # outbox writes must not wait for remote history pages
             await self.sleep(random.uniform(*CHAT_PAUSE))
         ts.set_state(self.db, backfilled_at=ts.now(), backfill_days=days)
 
@@ -268,9 +269,14 @@ class Mirror:
         wait = SEND_GAP - (self.clock() - self.last_send)
         if wait > 0:
             await self.sleep(wait)
-        await self.sleep(random.uniform(1.0, 3.0))
-        self.db.execute("UPDATE outbox SET status='sending' WHERE id=? AND status='queued'", (row['id'],))
+            chat = self.chat_row(row['chat_id'])
+            if chat is None or chat['skipped']:
+                done('failed', error='chat_not_read')
+                return 'failed'
+        claimed = self.db.execute("UPDATE outbox SET status='sending' WHERE id=? AND status='queued'", (row['id'],)).rowcount
         self.db.commit()
+        if not claimed:
+            return None
         text = self.seal.open(row['text'])
         self.last_send = self.clock()
         try:
@@ -279,8 +285,10 @@ class Mirror:
             if stop_reason(error):
                 raise
             seconds = flood_seconds(error)
-            done('failed', error='flood_wait:%d' % seconds if seconds else error_name(error)[:80])
-            return 'failed'
+            if seconds or getattr(error, 'code', None) in (400, 403, 404):
+                done('failed', error='flood_wait:%d' % seconds if seconds else error_name(error)[:80])
+                return 'failed'
+            return None  # a transport timeout or disconnect may have happened after dispatch
         save_message(self.db, self.seal, row['chat_id'], sent, self.names.get(row['chat_id'], 'Telegram chat'))
         done('sent', msg_id=int(sent.id))
         return 'sent'
@@ -555,14 +563,35 @@ async def follow(client, mirror, refresh=REFRESH_CHATS, days=ts.BACKFILL_DAYS):
     client.add_event_handler(arrived, events.NewMessage())
     client.add_event_handler(arrived, events.MessageEdited())
     client.add_event_handler(deleted, events.MessageDeleted())
+    ts.set_state(db, error=None, flood_until=None, last_ok=ts.now())
+
+    async def outbox():
+        while client.is_connected():
+            if await mirror.outbox() == 'logout':
+                return 0
+            await asyncio.sleep(OUTBOX_TICK)
+        return TEMPORARY
+
+    tasks = (asyncio.create_task(outbox()), asyncio.create_task(follow_chats(client, mirror, days, refresh)))
+    try:
+        done, _ = await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
+        for task in tasks:
+            if task in done and task.exception():
+                raise task.exception()
+        return 0 if tasks[0] in done and tasks[0].result() == 0 else TEMPORARY
+    finally:
+        for task in tasks:
+            task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
+
+
+async def follow_chats(client, mirror, days, refresh):
+    db = mirror.db
     seen = await mirror.refresh_chats()
     if not ts.get_state(db).get('backfilled_at'):
         await mirror.backfill(seen, days)
-    ts.set_state(db, error=None, flood_until=None, last_ok=ts.now())
     refreshed, beat = time.monotonic(), time.monotonic()
     while client.is_connected():
-        if await mirror.outbox() == 'logout':
-            return 0
         await mirror.photo()
         await mirror.group()
         if time.monotonic() - refreshed > refresh:
@@ -573,7 +602,6 @@ async def follow(client, mirror, refresh=REFRESH_CHATS, days=ts.BACKFILL_DAYS):
             ts.set_state(db, last_ok=ts.now())
             beat = time.monotonic()
         await asyncio.sleep(2)
-    return TEMPORARY
 
 
 def raise_signed_out():

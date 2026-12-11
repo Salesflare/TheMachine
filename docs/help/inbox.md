@@ -26,7 +26,7 @@ Email keeps the spacing between paragraphs. Older saved emails may take time to 
 
 For email, choose **Reply** or **Reply all**. In a chat you can answer, type in the box at the bottom. The reply goes to the same conversation when you press **Send**. If replies aren't available, the conversation tells you why.
 
-[LinkedIn](linkedin.md) and [X](x.md) replies start when you press **Send**, without waiting for the next Inbox sync. The reply shows its time once the service confirms it.
+Replies start when you press **Send**, without waiting for the next Inbox sync. The reply shows its time once the service confirms it. Some services space out successive messages or ask you to wait.
 
 In email and WhatsApp replies, tap the paperclip to pick a file, paste a screenshot into the reply with Ctrl+V (Cmd+V on a Mac), or drop files onto the conversation. In the phone app, tap the camera to take a photo. Check the attachment preview before you send.
 

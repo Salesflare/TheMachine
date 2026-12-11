@@ -251,7 +251,6 @@ class App(*APP_MIXINS):
         self.token = credential(config, 'api-token')
         self.owner_token = owner_credential(config)
         self.stop = threading.Event()
-        self.reply_wake = threading.Event()
         self.graph_dirty = threading.Event()
         # Check now (check_now.py): the one check, and each collector's early wake and its last finished read
         self.check, self.collector_wakes, self.collector_reads, self.collector_resting = check_now.Check(), {}, {}, set()

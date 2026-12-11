@@ -458,7 +458,9 @@ class CardActionsApp:
             # (same sender, signature and attachments), without a second confirmation.
             ready=[a for a in next_actions.actions(action) if a['kind'] in SEND_NOW and not a.get('to_options')]
             if not ready:raise ValueError('send_now needs an email, LinkedIn, Slack or X draft with its recipients filled in')
-            saved['send']=self.store.confirm_action(args['suggestion_id'],ready[0]['revision'],'assistant:'+uuid.uuid4().hex,'assistant',basis=self.asked_basis(turn))
+            approval='assistant:'+uuid.uuid4().hex
+            saved['send']=self.store.confirm_action(args['suggestion_id'],ready[0]['revision'],approval,'assistant',basis=self.asked_basis(turn))
+            self.wake_approved_reply(args['suggestion_id'],ready[0]['revision'],approval)
         if args.get('do_now') is True and not saved.get('replayed'):
             # The owner asked for this step in their message: it runs now as their Confirm would (2026-11-06: "why am I
             # confirming something I asked"). Sends still wait for their Send on a draft they saw.
@@ -570,8 +572,8 @@ class CardActionsApp:
             if source!='dashboard':raise OwnerError('A message is scheduled in the dashboard')
             later=send_later.pick_time(later)
         result=self.store.confirm_action(args['suggestion_id'],args['revision'],args['approval_id'],source,args.get('recipients'),args.get('sender'),later=later)
-        if source=='dashboard' and not later and hasattr(self,'reply_wake'):
-            self.reply_wake.set()
+        if not later:
+            self.wake_approved_reply(args['suggestion_id'],args['revision'],args['approval_id'])
         return result
 
     def refresh_card_action(self, name, args, owner_dashboard=False):

@@ -258,10 +258,12 @@ def next_outbox(db):
 def mark_outbox(db, row_id, status, sent_at=None, error=None):
     """'sending' only from 'queued' (a send that may have gone out is never sent again); 'sent', 'failed' or 'done' after."""
     if status == 'sending':
-        db.execute("UPDATE signal_outbox SET status='sending' WHERE id=? AND status='queued'", (row_id,))
+        changed = db.execute("UPDATE signal_outbox SET status='sending' WHERE id=? AND status='queued'", (row_id,)).rowcount
     else:
-        db.execute('UPDATE signal_outbox SET status=?, sent_at=?, error=?, done_at=? WHERE id=?', (status, sent_at, error, now(), row_id))
+        changed = db.execute('UPDATE signal_outbox SET status=?, sent_at=?, error=?, done_at=? WHERE id=?',
+                             (status, sent_at, error, now(), row_id)).rowcount
     db.commit()
+    return changed
 
 
 def hold_outbox(db, reason, at):
