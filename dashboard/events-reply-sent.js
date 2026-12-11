@@ -1,6 +1,6 @@
 // A lazy part (dashboard_parts.LAZY 'replysent', asked for as the reply window opens: openReply): Send in the reply window
 // as a chat app or a mail app has it (WhatsApp, Slack, Gmail). The window stays open, the box empty and focused for the
-// next one, and what was sent shows at once at the bottom of the conversation as the owner's own, "Sending…" under it,
+// next one, and the reply shows at once at the bottom of the conversation with its current send status,
 // then its time once it went (machine/store/sent_echo.py keeps it as the conversation's own message right then, so it
 // is there on reopen, after a reload and on other devices). One that didn't go says Not sent · Retry and keeps the
 // words. The Inbox row reads "You: …" and the time at once.
@@ -15,18 +15,18 @@ async function replySent(args,b,later){const s=sendDraft;
   catch(e){errCaught(e);$('#send-dialog').close();toastOpen(t('Not sent. The reply waits in a to-do.'),r.suggestion_id);await refresh();return}
   return sendDone(later,t('Sending your reply…'))}
  const c=$('#send-dialog').ctx,box=c?.isConnected?c:null,mail=s.kind==='email',text=$('#send-body'),rich=$('#send-rich-body'),was=[...rich.childNodes],f=box?.mails?.[0]||{},
-  p={event_id:null,kind:f.kind,chat:f.chat,from:'You',body:args.body,media:args.files?.length?'file':'',occurred_at:new Date().toISOString(),pend:'sending'},
+  p={event_id:null,kind:f.kind,chat:f.chat,from:'You',body:args.body,media:args.files?.length?'file':'',occurred_at:new Date().toISOString(),pend:'waiting'},
   put=v=>{if(mail){rich.replaceChildren(...v||[]);rich.dispatchEvent(new Event('input'))}else{text.value=v??'';text.dispatchEvent(new Event('input'))}};
  p.cancelled=()=>{if(p.pend==='cancelled')return;p.pend='cancelled';if(box){box.pend=box.pend.filter(x=>x!==p);replyDraw(box,s);
   replyCancelled(p,box,()=>{if(s.forward||args.files?.length||s.hasFiles?.()||(mail?rich.textContent:text.value).trim())return false;
    put(mail?was:args.body);return true})}p.unpreview?.()};
- if(box)(box.pend||=[]).push(p);put();replyDraw(box,s);
+ $('#send-error').textContent='';if(box)(box.pend||=[]).push(p);put();replyDraw(box,s);
  let r;try{r=await sharePost('message_reply_send',args)}
  catch(e){if(box){box.pend=box.pend.filter(x=>x!==p);replyDraw(box,s)}put(mail?was:args.body);throw e}
  self.keptGone?.();self.ktWrite?.(s.key,()=>null);s.sent?.();b.disabled=false;(mail?rich:text).focus({preventScroll:true});
  p.unpreview=self.ibSent?.(s.event,args.body);
  Object.assign(p,{sid:r.suggestion_id,rev:r.revision,as:r.from_options?.length>1?s.from:''});replyGo(p,s,box)}
-async function replyGo(p,s,box){p.pend='sending';p.cancel_send=null;replyDraw(box,s);
+async function replyGo(p,s,box){p.pend='waiting';p.cancel_send=null;replyDraw(box,s);
  try{await sendConfirmed(p.sid,p.rev,s.kind,p.as?{sender:p.as}:{})}catch(e){errCaught(e);p.pend='failed'}
  for(let n=0;n<180&&p.pend!=='failed';n++){
   if(n)await new Promise(r=>setTimeout(r,p.pend&&n<60?750:5000));
@@ -39,9 +39,9 @@ async function replyGo(p,s,box){p.pend='sending';p.cancel_send=null;replyDraw(bo
    if(replyCopy(box,p,r)||first)box.rd();if(first)self.ibFresh?.();
    if(r.synced)return
   }else if(r.state){
-   const before=p.cancel_send;p.cancel_send=r.cancel_send;
-   if(r.state==='not_sent')p.pend='failed';
-   else if(before?.approval_id!==p.cancel_send?.approval_id)replyDraw(box,s)
+   const before=p.cancel_send,was=p.pend;p.cancel_send=r.cancel_send;
+   p.pend=r.state==='not_sent'?'failed':p.cancel_send?'waiting':'sending';
+   if(p.pend!=='failed'&&(was!==p.pend||before?.approval_id!==p.cancel_send?.approval_id))replyDraw(box,s)
   }}
  if(p.pend==='failed')replyDraw(box,s)}
 function replyDraw(box,s){if(box?.isConnected&&sendDraft===s){box.rd();box.scrollTop=box.scrollHeight}}  // the newest in view

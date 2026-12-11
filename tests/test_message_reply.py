@@ -675,7 +675,7 @@ class MessageReply(unittest.TestCase):
                         self.assertEqual(self.cancel_reply(key), 'too_late' if worker_first else 'cancelled')
                     finally:
                         unpause.set()
-                    self.assertEqual(outcome.result(timeout=10), 'sent' if worker_first else None)
+                    self.assertEqual(outcome.result(timeout=10), 'sent' if worker_first else 'skipped')
                 self.assertEqual(sent, [key['job_id']] if worker_first else [])
 
     def test_worker_cannot_admit_a_new_approval_with_its_old_preflight(self):
@@ -688,7 +688,7 @@ class MessageReply(unittest.TestCase):
 
         sent = []
         transport = SimpleNamespace(preflight=preflight, send=lambda *args: sent.append(args))
-        self.assertIsNone(self.app.action_step(transport))
+        self.assertEqual(self.app.action_step(transport), 'skipped')
         self.assertEqual(sent, [])
         self.assertEqual(self.reply_state(reply)['cancel_send'], {**key, 'approval_id': 'tap-2'})
 

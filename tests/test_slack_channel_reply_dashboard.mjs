@@ -124,7 +124,10 @@ if(process.env.SLACK_REPLY_PREVIEW){
    assert.equal(confirms[1].revision,'r2');
    assert.match(await win.locator('.convo-say').last().innerText(),/^Thread reply\./);
    const cancel=win.locator('#send-ctx').getByRole('button',{name:label('Cancel'),exact:true});
-   await cancel.waitFor();await cancel.click();
+   await cancel.waitFor();
+   assert.ok((await cancel.locator('..').textContent()).includes(label('Waiting to send')));
+   assert.equal(await cancel.locator('..').getByRole('button').count(),1);
+   await cancel.click();
    await win.getByText('Thread reply.',{exact:true}).waitFor({state:'detached'});
    assert.equal(await text.inputValue(),'Thread reply.');
    threadJob='queued';

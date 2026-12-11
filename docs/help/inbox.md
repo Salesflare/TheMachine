@@ -28,7 +28,7 @@ For email, choose **Reply** or **Reply all**. In a chat you can answer, type in 
 
 Replies start when you press **Send**, without waiting for the next Inbox sync. The reply shows its time once the service confirms it. Some services space out successive messages or ask you to wait.
 
-While a reply is waiting to go out, choose **Cancel** beside **Sending…** or in the message’s menu. On a phone, press and hold the message to open the menu. The reply leaves the thread and its text returns to the empty message box. If you’ve already started another draft or the reply has files, choose **Edit** to reopen the canceled draft. Once sending starts, it’s too late to cancel here.
+Choose **Cancel** beside **Waiting to send** to stop a reply. The reply leaves the thread, and its text returns to the empty message box. If you’ve already started another draft or the reply has files, choose **Edit** to reopen the canceled draft. Once the reply shows **Sending…**, it’s too late to cancel here.
 
 In email and WhatsApp replies, tap the paperclip to pick a file, paste a screenshot into the reply with Ctrl+V (Cmd+V on a Mac), or drop files onto the conversation. In the phone app, tap the camera to take a photo. Check the attachment preview before you send.
 

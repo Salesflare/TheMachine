@@ -98,7 +98,7 @@ Press the sparkle (**Draft it for me**) for a draft you can change. Nothing goes
 
 In the Inbox and in a conversation window, **Conversation info** is marked with a circled i. Outside the Inbox, the **⋮** menu also offers **Open in Inbox** if the conversation is in your Inbox. It opens the same message there. Your browser's Back button returns to the page the conversation came from.
 
-After you press send, the conversation stays open and your message shows at the bottom right away. While it’s waiting to go out, you can [cancel it](inbox.md#open-and-reply). A failed send says **Not sent**: press **Retry** to try again. A sent reply stays in the conversation when you open it later, even before the app itself syncs it.
+After you press send, the conversation stays open and your message shows at the bottom right away. Choose **Cancel** beside **Waiting to send** to [stop it](inbox.md#open-and-reply). A failed send says **Not sent**: press **Retry** to try again. A sent reply stays in the conversation when you open it later, even before the app itself syncs it.
 
 If you close the window without sending, your text is kept for next time. It shows in Activity like any message you send. If **Send later** or a forward can't be set up, it waits in a to-do so you can send it from there.
 

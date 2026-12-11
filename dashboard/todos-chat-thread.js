@@ -95,15 +95,8 @@ function chatDiff(a,b){const x=String(a).split(/(\s+)/),y=String(b).split(/(\s+)
 const chatSends=s=>taskActions(s).filter(a=>SENDS.includes(a.kind)).map(a=>({a,st:a.state||s.action_status})).filter(x=>x.st?.status);
 const chatGoing=st=>['queued','sending'].includes(st?.status)||st?.status==='uncertain'&&!st.retry_ok;
 const chatFailed=st=>['failed','blocked'].includes(st?.status)||!!st?.retry_ok;
-const CHAT_BY={email:'Sent to {} by email',email_demo:'Sent to {} by email',slack:'Sent to {} on Slack',linkedin:'Sent to {} on LinkedIn',whatsapp:'Sent to {} on WhatsApp',telegram:'Sent to {} on Telegram',signal:'Sent to {} on Signal',x:'Sent to {} on X',intercom:'Sent to {} in Intercom',teams:'Sent to {} in Teams',doc_reply:'Sent to {} in the doc'};
 const chatSendOn=()=>lazyIn('sendcancel')||(lazyRun('sendcancel',paintChat),false);
 const chatSendEdit=(s,x)=>s.status==='prepared'&&chatSendOn()?todoSendEdit(s,x):'';
-function chatSendLine(d,x){const st=x.st,who=d.to.length&&!d.to.some(v=>v.includes('@'))?d.to.join(', '):x.a.to_name?.split(/\s+/)[0]||d.to.join(', ')||t('them'),cancel=st.cancel_send;
- const control=cancel&&chatSendOn()?todoSendControl(cancel):'';
- if(chatGoing(st)||cancel&&!chatFailed(st))return html`<div class="chat-sendstate"><span role="status">${t(st.status==='uncertain'?'Checking it went out…':'Sending…')}</span>${control}</div><div class="send-progress" aria-hidden="true"><i></i></div>`;
- if(st.status==='sent')return html`<p class="chat-sendstate ok" role="status">${d.kind==='intercom'?t('Sent as {}',x.a.as_name||t('your Intercom admin')):t(CHAT_BY[d.kind]||'Sent to {}',who)}${st.sent_at?' · '+chatHM(Date.parse(st.sent_at)):''}</p>`;
- if(chatFailed(st))return html`<div class="chat-sendstate failed"><span role="alert">${st.retry_ok?st.error:t('Didn’t go out.')+(st.error?' '+st.error:'')}</span>${control}</div>`;
- return ''}
 // A running to-do's live browser in the chat, as on its card: a slot while it runs (empty, so not shown, without a
 // picture), so the picture stays between browser steps and goes only when the run is done with the browser. A click
 // opens the Browser pane; while the run waits on the browser the slot holds Open the browser even before a picture.
@@ -304,7 +297,7 @@ const isOpen=i=>!closed(s)&&(i.kind==='card'||!(i.drafts||[]).length||s.status==
     const long=!(d.kind==='finish'&&!quiet)&&chatLong(d.body,quiet?2:4);
     const links=orEmpty(html`${[long?html`<button type="button" class="link" data-unclamp="${dk}">${chatOpenSet.has(dk)?'Less':'Show all'}</button>`:'',before?html`<button type="button" class="link" data-unclamp="${dk}:diff">${chatOpenSet.has(dk+':diff')?'Hide changes':'Show what changed'}</button>`:''].filter(Boolean)}`);
     return html`<div class="chat-draft${went||not?html` went`:''}${last?html` current`:''}"><div class="chat-draft-head"><span>${what}${to}</span>${went?(liveSent?'':html`<span class="went-tag">Sent</span>`):not?html`<span class="went-tag not">Not sent</span>`:last||!quiet?'':html`<span>Earlier draft</span>`}</div>${d.subject&&!d.reply?html`<div class="chat-draft-subject">${d.subject}</div>`:''}<div class="chat-clamp${chatOpenSet.has(dk)||d.kind==='finish'&&!quiet?html` open`:''}${d.kind==='email'||d.kind==='email_demo'?html` mail-text`:''}"${long?html` data-unclamp-by="${dk}"`:''}>${d.kind==='email'||d.kind==='email_demo'?mailHtml(d.body):chatMarkdown(d.body)}</div>
-     ${before&&chatOpenSet.has(dk+':diff')?html`<div class="chat-diff">${before}</div>`:''}${ls&&(last||liveSent||ls.st.cancel_send&&latest.get(ls)===d)?chatSendLine(d,ls):''}${last&&p.send?self.keptMark?.(s)||'':''}${links||last&&p.send?html`<div class="chat-draft-foot"><span>${links}</span>${last&&p.send?p.lead:''}</div>`:''}</div>`})}`;
+     ${before&&chatOpenSet.has(dk+':diff')?html`<div class="chat-diff">${before}</div>`:''}${ls&&(last||liveSent||ls.st.cancel_send&&latest.get(ls)===d)&&chatSendOn()?chatSendLine(d,ls):''}${last&&p.send?self.keptMark?.(s)||'':''}${links||last&&p.send?html`<div class="chat-draft-foot"><span>${links}</span>${last&&p.send?p.lead:''}</div>`:''}</div>`})}`;
    const head=h?html`<div class="chat-result-head"><span class="chat-result-title" translate="no">${format(h.title)}</span></div>${h.rest?html`<div class="bubble" translate="no">${clamp(k,chatMarkdown(h.rest),quiet&&chatLong(h.rest,2))}</div>`:''}${noted}${chips}`:'';
    push(i,result(n,i,html`${head}${parts}${own?'':ds.length?options(n,true):h?options(n,false):''}`,!h&&ds.length===1))}});
  // A result with files: its links under the last reply

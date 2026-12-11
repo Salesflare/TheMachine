@@ -300,7 +300,10 @@ try{
  newTodo=true;robin.state={status:'queued',cancel_send:cancelKey};
  await page.evaluate(async()=>{chat.cursor=null;await chatPoll();await refresh()});
  const stop=page.locator('#chat-log [data-todo-send]').getByRole('button',{name:english('Cancel'),exact:true});
- await stop.waitFor();await shot('todo-queued');await stop.click();
+ await stop.waitFor();
+ assert.equal(await stop.locator('../..').getByRole('status').textContent(),english('Waiting to send'));
+ assert.equal(await stop.locator('..').getByRole('button').count(),1);
+ await shot('todo-queued');await stop.click();
  const edit=page.locator('#chat-log .chat-sendstate').getByRole('button',{name:english('Edit'),exact:true});
  await edit.waitFor();await page.locator('#chat-log .chat-event',{hasText:english('Canceled')}).waitFor();
  assert.equal(await stop.count(),0);

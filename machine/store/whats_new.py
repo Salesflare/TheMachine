@@ -43,7 +43,7 @@ ENTRIES = [
      'text': 'Tap + and choose Record meeting. Recording starts when you tap Start recording.',
      'art': 'recordplus'},
     {'id': 'cancel-pending-sends', 'date': '2026-12-11', 'weight': 2, 'title': 'Cancel a message before it goes out',
-     'text': 'If a message is still waiting to send, press Cancel beside it. Once sending starts, it’s too late to cancel here.',
+     'text': 'Choose Cancel beside Waiting to send. Once the message shows Sending…, it’s too late to cancel here.',
      'art': 'stop'},
     {'id': 'inbox-for-everyone', 'date': '2026-12-11', 'weight': 3, 'title': 'One Inbox for email and chat',
      'text': 'Your email and chats in one place. See what’s waiting on you, or on someone else.',

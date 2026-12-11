@@ -56,7 +56,7 @@ function slackReplyBox(dialog,s,box,go){
    for(const [id,v] of Object.entries(r.echo||{})){
     const p=posts.get(id);if(!p)continue;
     const cancel=box.cancelState?.(p,v);if(cancel==='gone')continue;if(cancel)changed=true;
-    const label={sent:t('Sent'),uncertain:t('Send not confirmed'),failed:t('Not sent'),blocked:t('Not sent'),cancelled:t('Not sent')}[v.status];
+    const label={sent:t('Sent'),uncertain:t('Send not confirmed'),failed:t('Not sent'),blocked:t('Not sent'),cancelled:t('Not sent')}[v.status]||sendPendingLabel(p.cancel_send);
     if(v.synced||v.message&&v.message.event_id!==p.message.event_id){p.done=v.synced;p.message=v.message&&{...v.message,...(p.message.thread?{thread:true}:{})};changed=true}
     else if(label&&p.message.echo!==label){p.message.echo=label;changed=true}
     if(['failed','blocked','cancelled'].includes(v.status)){p.done=true;$('#send-error').textContent=v.error||t('Not sent')}
@@ -67,7 +67,7 @@ function slackReplyBox(dialog,s,box,go){
  s.slackSent=(id,rev,body)=>{
   drafts.delete(key());
   const now=Date.now(),at=Math.max(now,...box.mails.map(o=>Date.parse(o.occurred_at)+1).filter(Number.isFinite));
-  posts.set(id,{sid:id,rev,thread:key(),until:now+3600_000,message:{sid:id,kind:'slack',body,from:'You',chat:s.who,occurred_at:new Date(at).toISOString(),echo:t('Sending…'),thread:!!s.threadEvent}});
+  posts.set(id,{sid:id,rev,thread:key(),until:now+3600_000,message:{sid:id,kind:'slack',body,from:'You',chat:s.who,occurred_at:new Date(at).toISOString(),echo:sendPendingLabel(true),thread:!!s.threadEvent}});
   if(posts.size>20)posts.delete(posts.keys().next().value);
   text.value='';text.dispatchEvent(new Event('input'));draw();box.scrollTop=box.scrollHeight;poll();
  };

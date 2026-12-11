@@ -22,7 +22,8 @@ const INBOX={id:'inbox-wide-layout',title:'More room in the Inbox',text:'Email t
 const en=await readCatalog('en');
 const RECORDER={id:'android-record-from-plus',title:catalogText(en,'Record a meeting from the Android app'),
  text:catalogText(en,'Tap + and choose Record meeting. Recording starts when you tap Start recording.'),art:'recordplus'};
-const CANCEL={id:'cancel-pending-sends',title:'Cancel a message before it goes out',text:'Cancel a message while it’s waiting to send.',art:'stop'};
+const CANCEL={id:'cancel-pending-sends',title:catalogText(en,'Cancel a message before it goes out'),
+ text:catalogText(en,'Choose Cancel beside Waiting to send. Once the message shows Sending…, it’s too late to cancel here.'),art:'stop'};
 const ID='00000000000000a1';let news=null,greeting=null,seen=0;
 const cards=[{id:ID,title:'Reply to Sam about pricing',body:'Sam asked for pricing.',status:'pending',scope:'work',created_at:now,event_ids:[1]}];
 const state=()=>({suggestions:cards,whats_new:news,greeting,first_tips:[],promises:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],review_live:{runs:[]},connectors:[],fleet:{on:false,fleets:[]},
