@@ -113,7 +113,7 @@ class SlackTransport:
     """Sends one owner-approved Slack message as the owner, with their own Slack sign-in (slack_api.py) or
     through the Maton Slack connection they had before.
     Separate from the read-only Slack source: only these methods (look up, open the DM, post, read it
-    back). A channel post comes only from the Inbox; a to-do can still reply in its source thread."""
+    back, or change a reaction). A channel post comes only from the Inbox; a to-do can still reply in its source thread."""
     METHODS = {'users.info': 'GET', 'users.lookupByEmail': 'GET', 'conversations.open': 'POST', 'chat.postMessage': 'POST', 'conversations.history': 'GET',
                'conversations.replies': 'GET', 'auth.test': 'GET', 'conversations.info': 'GET', 'conversations.members': 'GET',
                'reactions.add': 'POST', 'reactions.remove': 'POST'}

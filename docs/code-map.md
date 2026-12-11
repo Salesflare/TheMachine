@@ -217,6 +217,10 @@ The full list, computed from the code: `python3 tests/test_architecture.py --own
     me turn (`machine/prompts/message_reply.py`), and Send, which keeps what the window shows as a draft that only
     `confirm_action` sends (an email with the message it answers quoted under it, `machine/mail_quotes.py` `quote_tail`); where a reply goes is `machine/reply_target.py` (also the Reply gate in `Store.event_views`
     and the Inbox); no table.
+    Reactions are grouped onto their messages in `dashboard/events-reactions.js` (`rx`). Loading `rx` also loads the picker
+    (`reactpick`, `dashboard/events-react-picker.js` and `.css`) with the conversation, using the existing chat bubble
+    and email wrappers. The owner-only `message_react` action resolves the target from the stored message and uses
+    its connected account's send path in `machine/reaction_send.py`.
   - `machine/app/history.py` (`HistoryApp`): the history backfill's worker, when it may run and one step per source;
     after a mailbox's walk, `history_bookings` reads its held mail once more per `trip_notes.WALK_VERSION` for bookings,
     Personal mailboxes first, and queues booking-like mail without structured data for the model (`trip_notes.queue`);

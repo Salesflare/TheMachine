@@ -14,18 +14,22 @@ const {chromium}=await import('./browser.mjs');
 // reaction (Gmail's) is a badge under the mail it reacts to. Originals come from the real service (fixture() in
 // tests/test_reactions.py, made-up names). REACTIONS_SHOTS=dir saves screenshots at 390 and 1440, light and dark.
 const root=new URL('../',import.meta.url);
-const py=`import sys,tempfile
+const py=`import json,sys,tempfile
 sys.path[:0]=['.','tests']
 import test_reactions as r
+from machine.web.serving import dashboard_files
 with tempfile.TemporaryDirectory() as folder:
-    print(r.dump(folder))`;
-const run=spawnSync(process.env.PYTHON||(process.platform==='win32'?'python':'python3'),['-c',py],{cwd:fileURLToPath(root),encoding:'utf8'});
+    page, scripts = dashboard_files('fixture', 'owner', '/')
+    print(json.dumps([json.loads(r.dump(folder)), page, scripts]))`;
+const run=spawnSync(process.env.PYTHON||(process.platform==='win32'?'python':'python3'),['-c',py],{cwd:fileURLToPath(root),encoding:'utf8',maxBuffer:1<<24});
 assert.equal(run.status,0,run.stderr);
-const data=JSON.parse(run.stdout),dashboard=await dashboardPage(),shots=process.env.REACTIONS_SHOTS;
-const preview=process.env.REACTIONS_PREVIEW_HOST;
+const [data,served,scripts]=JSON.parse(run.stdout),preview=process.env.REACTIONS_PREVIEW_HOST,
+ dashboard=preview?await dashboardPage():served,shots=process.env.REACTIONS_SHOTS;
 const byEvent=Object.fromEntries(Object.values(data).map(v=>[String(v.event_id),v]));
 let calls=[],failNext=false;
-const server=createServer(async(req,res)=>{const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
+const server=createServer(async(req,res)=>{const url=new URL(req.url,'http://fixture.invalid'),script=url.pathname.slice(1);
+ if(Object.hasOwn(scripts,script)){res.setHeader('Content-Type','text/javascript');res.end(scripts[script]);return}
+ res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');const sample=url.searchParams.get('fixture');
   res.end(!preview?dashboard:Object.hasOwn(data,sample)?dashboard.replace('</body>',
    '<script>addEventListener("load",()=>openEvent("'+data[sample].event_id+'","Preview"))</script></body>'):
@@ -33,6 +37,7 @@ const server=createServer(async(req,res)=>{const url=new URL(req.url,'http://fix
    '<p>Made-up messages. Nothing is sent.</p><ul><li><a href="?fixture=group">WhatsApp</a><li><a href="?fixture=slack">Slack</a>'+
    '<li><a href="?fixture=mail_send">Gmail</a></ul>');return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify({suggestions:[],promises:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],review_live:{runs:[]},connectors:[],fleet:{on:false,fleets:[]}}));return}
+ if(url.pathname==='/api/session'){res.end('{"csrf":"fixture"}');return}
  if(url.pathname==='/api/originals'){const v=byEvent[url.searchParams.get('event')];res.end(JSON.stringify(v?{originals:v.originals,around:v.around}:{originals:[]}));return}
  if(url.pathname==='/api/email'){res.end(JSON.stringify({html:url.searchParams.get('event')==='9002'?'<p>Here is the quote for the fair.</p>':''}));return}
  if(url.pathname==='/api/action'){let body='';for await(const chunk of req)body+=chunk;
@@ -95,6 +100,7 @@ try{
    const parent=key==='mail_send'?box.locator('.email[data-msg="0"]'):box.locator('.convo-say',{hasText:label}).first();
    const trigger=parent.locator('.rx-open');
    await trigger.waitFor({state:'attached'});
+   const event=await trigger.getAttribute('data-rx-event'),settled=()=>page.waitForFunction(id=>!rxBusy.has(id),event);
    if(key==='mail_send')await parent.locator('iframe').waitFor();
    await quiet(page);
    const openPicker=async()=>{
@@ -139,6 +145,7 @@ try{
    await picker.getByRole('button',{name:'Thumbs up',exact:true}).click();
    await parent.locator('.msg-rx summary').filter({hasText:'👍'}).waitFor();
    await page.waitForFunction(()=>!document.querySelector('.rx-menu')||!document.querySelector('.rx-menu').matches(':popover-open'));
+   await settled(); // the badge changes before the send finishes; the next choice must wait for the request
    await shot(channel+'-sent');
    if(channel==='Gmail'){
     await trigger.waitFor({state:'hidden'});assert.equal(calls.length,1);
@@ -148,6 +155,7 @@ try{
    await trigger.focus();await trigger.press('Enter');
    await picker.getByRole('button',{name:'Thumbs up',exact:true}).click();
    await parent.locator('.msg-rx summary').filter({hasText:'👍'}).waitFor({state:'detached'});
+   await settled();
    await shot(channel+'-removed');
    failNext=true;await trigger.focus();await trigger.press('Enter');
    await picker.getByRole('button',{name:'Heart',exact:true}).click();

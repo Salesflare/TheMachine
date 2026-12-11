@@ -6,7 +6,7 @@ function rxDetails(people,own,counts){
  const shown=[...people.filter(([,e])=>e),...own.map(e=>[t('You'),e])],n=new Map(counts.map(([e,c,m])=>[e,c-(m?1:0)]));
  for(const [,e] of shown)n.set(e,(n.get(e)||0)+1);
  const all=[...n].filter(([,c])=>c>0),total=all.reduce((s,[,c])=>s+c,0);
- return total?self.rxBadgeHTML(shown.map(([f,e])=>sender(f)+' '+e).join(', '),all.map(([e,c])=>total>1?e+' '+c:e).join(' '),
+ return total?rxBadgeHTML(shown.map(([f,e])=>sender(f)+' '+e).join(', '),all.map(([e,c])=>total>1?e+' '+c:e).join(' '),
   shown.length?shown.map(([f,e])=>html`<span translate="no">${e} ${sender(f)}</span>`):all.map(([e,c])=>html`<span>${e} ${c}</span>`)):''
 }
 function rxRender(o){const people=[...o.rx||[]].filter(([k])=>k!=='owner').map(([,v])=>v),counts=o.rxCounts||[],synced=o.rx?.get('owner'),
@@ -18,7 +18,7 @@ function rxRender(o){const people=[...o.rx||[]].filter(([k])=>k!=='owner').map((
  const selected=local&&local.at>=observed?local.own:[...own],data={people,own:selected,counts,mode};
  return html`${rxDetails(people,selected,counts)}${mode&&!(mode==='mail'&&selected.length)?html`<button class="rx-open" type="button" data-rx-event="${o.event_id}" data-rx="${JSON.stringify(data)}" aria-label="${t('React to message')}" aria-haspopup="dialog" aria-expanded="false">☺︎</button><span class="rx-error" role="status"></span>`:''}`
 }
-const rxButton=n=>n?.closest?.('.email,[data-rx-wrap]')?.querySelector(':scope > .rx-open:not([hidden])');
+const rxButton=n=>n?.closest?.('.email,[data-rx-wrap],:has(>.rx-open)')?.querySelector(':scope>.rx-open:not([hidden])');
 let rxMenu,rxAnchor,rxPress;
 function rxClose(focus=false){if(!rxAnchor)return;rxAnchor.setAttribute('aria-expanded','false');if(focus)rxAnchor.focus();
  rxMenu.remove();rxAnchor=rxMenu=null}

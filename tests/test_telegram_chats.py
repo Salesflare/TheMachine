@@ -192,10 +192,14 @@ def fake_telethon():
     account.UpdateStatusRequest = lambda offline: ('status', offline)
     auth = types.ModuleType('telethon.tl.functions.auth')
     auth.ResendCodeRequest = lambda phone, code_hash: ('resend', phone, code_hash)
+    utils = types.ModuleType('telethon.utils')
+    utils.get_peer_id = lambda peer: peer
+    tl_types = types.ModuleType('telethon.tl.types')
+    tl_types.UpdateMessageReactions = type('UpdateMessageReactions', (), {})
     telethon = types.ModuleType('telethon')
     telethon.errors = errors
     return {'telethon': telethon, 'telethon.tl': types.ModuleType('telethon.tl'), 'telethon.tl.functions': types.ModuleType('telethon.tl.functions'),
-            'telethon.tl.functions.account': account, 'telethon.tl.functions.auth': auth}
+            'telethon.tl.functions.account': account, 'telethon.tl.functions.auth': auth, 'telethon.utils': utils, 'telethon.tl.types': tl_types}
 
 
 class QR:
@@ -468,7 +472,8 @@ class Mirroring(unittest.TestCase):
     def test_outbox_sends_before_the_initial_dialog_refresh_returns(self):
         asyncio.run(self.mirror.refresh_chats())  # the stored chat is already eligible
         modules = fake_telethon()
-        modules['telethon'].events = types.SimpleNamespace(NewMessage=object, MessageEdited=object, MessageDeleted=object, MessageRead=object)
+        modules['telethon'].events = types.SimpleNamespace(NewMessage=object, MessageEdited=object, MessageDeleted=object,
+                                                          MessageRead=object, Raw=lambda types: types)
 
         async def start():
             refreshing = asyncio.Event()

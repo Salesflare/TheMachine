@@ -171,6 +171,7 @@ LAZY_WITH = {
     'aiedit': ('settings',), 'digest': ('routines',), 'docwrite': ('compose',), 'fbpeople': ('routinetodos',), 'fleetask': ('fleet',),
     'logins': ('signin',), 'signinchrome': ('signin',), 'msshare': ('milestone',), 'split': ('graph',), 'crop': ('graph',),
     'msgview': ('emailframe', 'rx', 'mailtext', 'convpeople', 'msgmedia'),
+    'reactpick': ('rx',),  # lazyPart('rx') waits for both before drawing a message
     'convpeople': ('msgview', 'compose'),
     'emailframe': ('msgview', 'mailtext', 'replychat', 'threadend', 'replywin'),  # emailOpen waits for its renderers; the menu comes from replychat
     'fleet': ('settings', 'connections'),  # fleetView waits for Settings', connectAdd for Connections'
