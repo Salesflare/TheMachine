@@ -14,8 +14,8 @@ import timeutil
 from seams import patch_everywhere
 
 from machine.app import inbox
-from machine.store import review
-from machine.store import inbox_threads
+from machine import todo_states
+from machine.store import inbox_threads, review
 from pinned import pinned
 
 spec = importlib.util.spec_from_file_location('inbox_assistant', Path(__file__).parent.parent.joinpath('assistant.py'))
@@ -106,6 +106,28 @@ class Inbox(unittest.TestCase):
             self.assertEqual(done['linked'], 2)
             with self.store.connect() as db:
                 self.assertEqual([r[0] for r in db.execute('SELECT status FROM suggestions')], ['completed'] * 2)
+
+    def test_linked_todos_match_only_the_account_and_thread_or_the_single_message(self):
+        self.store.config['accounts'] = [ACCOUNTS[0], {**ACCOUNTS[0], 'id': 'home', 'email': 'second@example.com'}]
+        with pinned(NOW):
+            sender = 'sender@example.com'
+            key = "team's order"
+            older, latest, other_account, singleton, other_singleton = self.add(
+                mail(sender, 'First message', key, 10),
+                mail(sender, 'Second message', key, 5),
+                {**mail(sender, 'Separate mailbox', key), 'account_id': 'home'},
+                mail(sender, 'No thread', None),
+                mail(sender, 'Another message without a thread', None),
+            )
+            evidence = [older, other_account, singleton, other_singleton]
+            claim = self.store.begin_analysis(['work', 'home'], 120)
+            todos = {event: self.store.suggest(f'mail:{event}', 'Check the message', 'A response is needed.',
+                                              [event], separate=True)['id'] for event in evidence}
+            self.store.finish_analysis(claim['analysis_id'], 'Saved to-dos.', reviewed_ids=evidence)
+            with self.store.connect() as db:
+                for event, expected in ((latest, todos[older]), (singleton, todos[singleton])):
+                    row = db.execute('SELECT * FROM events WHERE id=?', (event,)).fetchone()
+                    self.assertEqual([todo['id'] for todo in inbox_threads.linked(db, row, todo_states.OPEN)], [expected])
 
     def test_undo_done_restores_later_and_a_stale_row_cannot_close_a_reply(self):
         with pinned(NOW) as clock:
