@@ -667,7 +667,7 @@ class MessageReply(unittest.TestCase):
 
                 transport = SimpleNamespace(preflight=preflight, send=send)
                 with ThreadPoolExecutor(1) as worker:
-                    outcome = worker.submit(self.app.action_step, transport)
+                    outcome = worker.submit(self.app.action_step, transport, replies='whatsapp')
                     try:
                         self.assertTrue(entered.wait(10))
                         state = self.reply_state(reply)
@@ -677,6 +677,22 @@ class MessageReply(unittest.TestCase):
                         unpause.set()
                     self.assertEqual(outcome.result(timeout=10), 'sent' if worker_first else 'skipped')
                 self.assertEqual(sent, [key['job_id']] if worker_first else [])
+
+    def test_fast_send_retry_can_be_cancelled_before_its_next_attempt(self):
+        reply = self.queued_reply()
+        key = self.reply_state(reply)['cancel_send']
+        attempts = []
+
+        def send(action, job):
+            attempts.append(job['id'])
+            return {'not_sent': True}  # the WhatsApp store was busy; the transport made no write
+
+        transport = SimpleNamespace(preflight=lambda action: None, send=send)
+        self.assertEqual(self.app.action_step(transport, replies='whatsapp'), 'waiting')
+        self.assertEqual(self.reply_state(reply)['cancel_send'], key)
+        self.assertEqual(self.cancel_reply(key), 'cancelled')
+        self.assertIsNone(self.app.action_step(transport, replies='whatsapp'))
+        self.assertEqual(attempts, [key['job_id']])
 
     def test_worker_cannot_admit_a_new_approval_with_its_old_preflight(self):
         reply = self.queued_reply()
