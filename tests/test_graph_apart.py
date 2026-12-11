@@ -3,6 +3,7 @@ server's process makes, on a plain and on a protected (sealed) store; an edit me
 where no child can run, or it fails, the caller builds in-process."""
 import subprocess
 import tempfile
+import threading
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -10,6 +11,7 @@ from unittest import mock
 import test_graph as tg
 import graph
 import graph_apart as apart
+from machine import openclaw_cli
 from machine.app import graph_actions
 import timeutil
 import machine.main as machine_main
@@ -114,7 +116,6 @@ class Apart(unittest.TestCase):
     def test_a_child_the_service_stop_took_is_no_error_and_an_out_of_memory_kill_is(self):
         """systemd stops the whole cgroup at once, the build child too (SIGTERM), often before the server's own handler
         set its stop flag: no error report. A SIGKILL while the service runs (out of memory) still is one, by its name."""
-        import threading
         import signal as signals
         from machine.faults import FaultLog
         store = mock.Mock(spec=['record_fault', 'record_error'])
@@ -144,6 +145,24 @@ class Apart(unittest.TestCase):
         self.assertEqual(worker(-signals.SIGKILL), ['Killed.graph_worker'])
         self.assertEqual(worker(-signals.SIGSEGV), ['Stopped.graph_worker'])
         self.assertIsInstance(apart.stopped(-signals.SIGKILL), apart.Stopped)  # every caller that skips a Stopped round skips this too
+
+    def test_a_busy_worker_waits_then_retries_without_building_here_or_logging_an_error(self):
+        stop = mock.Mock()
+        stop.is_set.side_effect = [False, False, True]  # one round
+        app = mock.Mock(store=self.stores[0], config=CONFIG, fleet_addresses=set, fleet_circles=dict, stop=stop,
+                        graph_freshness=lambda: None, gbrain_after_build=True)
+        app.graph_dirty.wait.return_value = True
+        app.graph_build = lambda **kwargs: machine_main.App.graph_build(app, **kwargs)
+        with (mock.patch.object(openclaw_cli, '_free', threading.BoundedSemaphore(1)), openclaw_cli.slot(),
+              mock.patch.object(subprocess, 'Popen') as child, mock.patch.object(graph, 'build') as here,
+              self.assertNoLogs('personal-assistant', 'WARNING')):
+            machine_main.App.graph_worker(app)
+        child.assert_not_called()
+        here.assert_not_called()
+        app.graph_dirty.set.assert_called_once()
+        stop.wait.assert_called_once_with(graph_actions.GRAPH_RETRY_SECONDS)
+        self.assertTrue(app.gbrain_after_build)
+        app.gbrain_start.assert_not_called()
 
     def test_the_worker_builds_apart_and_here_when_no_child_can(self):
         app = mock.Mock(store=self.stores[0], config=CONFIG, fleet_addresses=set, fleet_circles=dict)

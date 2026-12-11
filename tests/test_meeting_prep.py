@@ -606,12 +606,11 @@ class MeetingPrep(unittest.TestCase):
         self.assertEqual([q for _, q in ran].count('"Sam Rivera" "Globex Labs"'), 1)
 
     def test_a_set_up_search_provider_or_the_switch_off_never_searches_on_the_sign_in(self):
-        import subprocess
         for n, (on, set_up) in enumerate(((True, True), (True, None), (False, False))):
             with self.subTest(on=on, set_up=set_up):
                 ran = self.signin({}, set_up) if n == 0 else ran
                 self.app.config['meeting_prep_signin_search'] = on
-                with patch.object(signin_search, 'provider_set_up', lambda config: set_up), patch.object(subprocess, 'run') as cli:
+                with patch.object(signin_search, 'provider_set_up', lambda config: set_up), patch.object(openclaw_cli, '_run') as cli:
                     cli.return_value.returncode, cli.return_value.stdout = 0, json.dumps({'outputs': []})
                     self.app.meeting_prep_search({'about': 'person', 'name': 'Sam', 'organization': 'Globex Labs', 'domain': 'globex.example', 'query': '"Sam" "Globex Labs"'})
                 self.assertEqual(cli.call_args.args[0][1:4], ['infer', 'web', 'search'])  # as before

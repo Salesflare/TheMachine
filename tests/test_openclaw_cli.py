@@ -1,17 +1,19 @@
-"""machine/openclaw_cli.py: at most a few `openclaw` commands at once (each loads all of OpenClaw); work the owner waits
-for waits its turn within its own timeout and goes first, background work skips while one runs; the app places that
-take a run argument default to the gate. That every app place starting an `openclaw` command goes through it, and that
-no caller hands plain subprocess.run on to one that would, is checked over the whole repository in
-tests/test_architecture.py (OpenclawCommands, run on every change). No OpenClaw: fake commands."""
+"""OpenClaw commands and graph children share a few slots. The owner waits within the command's timeout and goes
+first; background work skips while the slots are busy. The app places that take a run argument default to the gate.
+tests/test_architecture.py (OpenclawCommands) checks that every app launch uses the gate. No OpenClaw: fake commands."""
 import inspect
 import subprocess
 import sys
 import threading
 import time
 import unittest
-from unittest.mock import patch
+from pathlib import Path
+from unittest.mock import Mock, patch
 
-from machine import openclaw_cli
+import graph_apart
+import shared_graph_apart
+from machine import child_oom, openclaw_cli
+from machine.store import graph_history
 
 
 class Slots(unittest.TestCase):
@@ -81,7 +83,7 @@ class Slots(unittest.TestCase):
         gate, order = threading.BoundedSemaphore(1), []
 
         def fake(args, **kw):
-            order.append(args[1])
+            order.append(args[-1])
             return subprocess.CompletedProcess(args, 0, '', '')
         with patch.object(openclaw_cli, '_free', gate), patch.object(openclaw_cli.subprocess, 'run', fake):
             for _ in range(20):
@@ -165,6 +167,122 @@ class Defaults(unittest.TestCase):
             for function in functions:
                 with self.subTest(function.__qualname__):
                     self.assertIs(inspect.signature(function).parameters['run'].default, gate)
+
+
+class GraphSlots(unittest.TestCase):
+    builders = (
+        (graph_apart, ({}, '', set(), {}, False, False), {'built': {'people': 1}}, {'people': 1}),
+        (shared_graph_apart, (([], [], [], []), [], 'secret', [], []), {'found': [], 'read': [], 'nodes': {}}, []),
+    )
+
+    def setUp(self):
+        self.gate = threading.BoundedSemaphore(1)
+        self.enterContext(patch.object(openclaw_cli, '_free', self.gate))
+        self.store = Mock(path='events.sqlite', _seal_key=None, sealer=None, protected=False)
+
+    def assert_builders_busy(self):
+        with patch.object(subprocess, 'Popen') as popen, self.assertNoLogs('personal-assistant', 'INFO'):
+            for builder, args, _, _ in self.builders:
+                with (self.subTest(builder=builder.__name__), self.assertRaises(builder.Busy),
+                      patch.object(builder, '_dumps', side_effect=RuntimeError('config changed'))):
+                    builder.run(self.store, *args)
+            popen.assert_not_called()
+
+    def test_no_graph_child_starts_during_an_openclaw_command(self):
+        with patch.object(subprocess, 'run', side_effect=lambda *_a, **_kw: self.assert_builders_busy()):
+            openclaw_cli.try_run(['openclaw', 'models', 'status'], timeout=5)
+        self.assertTrue(openclaw_cli.free())
+
+    def test_graph_children_leave_a_free_slot_for_a_waiting_owner(self):
+        self.gate.acquire()
+        acquire = self.gate.acquire
+
+        def next_slot(blocking=True, timeout=None):
+            if blocking:  # the owner is queued; the previous command finishes before the owner claims the slot
+                self.assertEqual(openclaw_cli.waiting(), 1)
+                self.gate.release()
+                self.assert_builders_busy()
+            return acquire(blocking, timeout)
+
+        with patch.object(self.gate, 'acquire', side_effect=next_slot), patch.object(subprocess, 'run') as cli:
+            openclaw_cli.run(['openclaw', 'models', 'status'], timeout=5)
+        cli.assert_called_once()
+        self.assertTrue(openclaw_cli.free())
+
+    def test_graph_children_hold_the_slot_through_exit_and_give_it_back(self):
+        for builder, args, reply, expected in self.builders:
+            for outcome in ('success', 'timeout', 'error', 'killed', 'sandbox'):
+                with self.subTest(builder=builder.__name__, outcome=outcome):
+                    child = Mock(returncode={'error': 1, 'killed': -9}.get(outcome, 0))
+
+                    def communicate(*args, **kwargs):
+                        self.assertFalse(openclaw_cli.free())
+                        if outcome == 'timeout' and kwargs:
+                            raise subprocess.TimeoutExpired(builder.__name__, builder.TIMEOUT)
+                        return builder._dumps(reply), b''
+                    child.communicate.side_effect = communicate
+                    child.kill.side_effect = lambda: self.assertFalse(openclaw_cli.free())
+
+                    def start(*args, **kwargs):
+                        self.assertFalse(openclaw_cli.free())
+                        if outcome == 'sandbox':
+                            raise PermissionError('no programs')
+                        return child
+
+                    with patch.object(subprocess, 'Popen', side_effect=start) as popen:
+                        if outcome == 'killed':
+                            with self.assertRaises(builder.Killed):
+                                builder.run(self.store, *args)
+                        else:
+                            self.assertEqual(builder.run(self.store, *args), expected if outcome == 'success' else None)
+                    popen.assert_called_once()
+                    self.assertEqual(child.communicate.call_count, {'sandbox': 0, 'timeout': 2}.get(outcome, 1))
+                    self.assertEqual(child.kill.call_count, int(outcome == 'timeout'))
+                    self.assertTrue(openclaw_cli.free())
+
+
+class ChildOOM(unittest.TestCase):
+    def assert_oom_write(self, write):
+        write.assert_called_once_with(Path('/proc/self/oom_score_adj'), '800', encoding='ascii')
+
+    def test_openclaw_commands_raise_the_child_score_before_exec_on_linux(self):
+        args = ['openclaw', 'models', 'status']
+        for gate in (openclaw_cli.run, openclaw_cli.try_run):
+            for failure in (None, OSError()):
+                with (self.subTest(gate=gate.__name__, failure=failure), patch.object(sys, 'platform', 'linux'),
+                      patch.object(Path, 'write_text', autospec=True, side_effect=failure) as write,
+                      patch.object(subprocess, 'run') as start, patch.object(child_oom.os, 'execvp') as execvp):
+                    gate(args, timeout=5)
+                    start.assert_called_once_with([sys.executable, '-IS', child_oom.__file__, *args], timeout=5)
+                    write.assert_not_called()  # the server's own score is untouched
+                    execvp.side_effect = lambda *_: self.assert_oom_write(write)
+                    child_oom.main(start.call_args.args[0][3:])
+                    execvp.assert_called_once_with(args[0], args)
+
+    def test_openclaw_does_not_use_a_launcher_off_linux(self):
+        args = ['openclaw', 'models', 'status']
+        with patch.object(sys, 'platform', 'darwin'), patch.object(subprocess, 'run') as start:
+            openclaw_cli.run(args, timeout=5)
+        start.assert_called_once_with(args, timeout=5)
+
+    def test_graph_entry_points_raise_the_score_before_reading_the_request(self):
+        for child in (graph_apart, shared_graph_apart):
+            for platform, failure in (('linux', None), ('linux', OSError()), ('darwin', None)):
+                stdin = Mock()
+
+                def read():
+                    if platform == 'linux':
+                        self.assert_oom_write(write)
+                    else:
+                        write.assert_not_called()
+                    raise EOFError
+                stdin.buffer.read.side_effect = read
+                with (self.subTest(child=child.__name__, platform=platform, failure=failure),
+                      patch.object(sys, 'platform', platform), patch.object(sys, 'stdin', stdin),
+                      patch.object(graph_history, 'KEEP', True),
+                      patch.object(Path, 'write_text', autospec=True, side_effect=failure) as write,
+                      self.assertRaises(EOFError)):
+                    child.main()
 
 
 if __name__ == '__main__':

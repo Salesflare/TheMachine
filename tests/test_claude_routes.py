@@ -22,7 +22,7 @@ import timeutil
 import whatsapp_images
 import machine.main as machine_main
 import machine.sources.whatsapp as machine_sources_whatsapp
-from machine import claude_signin
+from machine import claude_signin, openclaw_cli
 from machine.store.first_look import note_model_check
 from secondhand_app import SecondhandTemplate
 from seams import patch_everywhere
@@ -342,7 +342,7 @@ class Secondhand(unittest.TestCase):
 
     def ask(self, model, run):
         self.app.config = self.config(model)
-        with mock.patch('subprocess.run', run):
+        with mock.patch('subprocess.run', run), mock.patch.object(openclaw_cli, '_run', run):
             return SecondhandTemplate.secondhand_photo_ask(self.app, 'Judge this listing.', b'\xff\xd8\xff' + b'made-up' * 20, 'jpg')
 
     def test_a_listing_photo_goes_to_claude_code_after_openclaws_own_routing(self):

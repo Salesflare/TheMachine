@@ -4,6 +4,7 @@ more every round, each page request waited its turn for Python and took two to t
 reads the same database (its own read-only connection, the same message key), runs the same collect, and hands the
 result back; the server only waits on the pipe, which leaves Python to the requests.
 
+The child shares the OpenClaw command slots, and a busy slot skips this round (Busy).
 Nothing changes in what is published: the same code reads the same rows. Where a child can't run (the sandbox refuses
 programs, an install without its interpreter, a child that fails), collect runs in this process as before. A child
 stopped by a signal (the kernel at the service's memory ceiling, or the service stopping) is not: the same reads here
@@ -22,6 +23,8 @@ import sqlite3
 import subprocess
 import sys
 import timeutil
+from machine import child_oom, openclaw_cli
+from machine.openclaw_cli import SlotBusy as Busy  # noqa: F401 (for callers)
 
 LOG = logging.getLogger('personal-assistant')
 TIMEOUT = 900  # seconds: a child that takes longer is stopped, and this round collects in-process as before
@@ -82,30 +85,31 @@ def _set_state(state):
 
 def run(store, scope_args, keys, secret, kept, grants, reads=False):
     """[(records, threads, stats, files, held)] for the Fleet's scope and then each grant's (scope.granted(*grant)),
-    collected in a child process; None when that can't be done (the caller collects in-process instead).
+    collected in a child process; raises Busy if there is no slot; None when the caller should collect in-process.
     store: the Store whose database it reads; scope_args: Scope's after db (accounts, internal, mine, personal).
     reads: (that list, the tables it read, the people it looked at), so the next round can tell nothing it reads
     changed, or only the records' scores (shared_graph_since.py)."""
     path, key = getattr(store, 'path', None), getattr(store, '_seal_key', None)
     if path is None or (getattr(store, 'sealer', None) and not key):
         return None
-    request = _dumps({'path': str(path), 'key': key, 'protected': bool(getattr(store, 'protected', False)),
-                      'scope': [sorted(a) if isinstance(a, (set, frozenset)) else a for a in scope_args], 'keys': list(keys),
-                      'secret': secret, 'kept': set(kept), 'grants': [list(map(sorted, g)) for g in grants], 'state': _state()})
-    here = os.path.dirname(os.path.abspath(__file__))
-    try:
-        child = subprocess.Popen([sys.executable, os.path.join(here, 'shared_graph_apart.py')], stdin=subprocess.PIPE,
-                                 stdout=subprocess.PIPE, stderr=subprocess.PIPE, cwd=here)
-    except (OSError, ValueError, RuntimeError, PermissionError) as error:  # the sandbox's guard, or no interpreter
-        LOG.info('shared graph collect in-process reason=%s', type(error).__name__)
-        return None
-    try:
-        out, err = child.communicate(request, timeout=TIMEOUT)
-    except subprocess.TimeoutExpired:
-        child.kill()
-        child.communicate()
-        LOG.warning('shared graph collect in-process reason=timeout')
-        return None
+    with openclaw_cli.slot(wait=False):
+        request = _dumps({'path': str(path), 'key': key, 'protected': bool(getattr(store, 'protected', False)),
+                          'scope': [sorted(a) if isinstance(a, (set, frozenset)) else a for a in scope_args], 'keys': list(keys),
+                          'secret': secret, 'kept': set(kept), 'grants': [list(map(sorted, g)) for g in grants], 'state': _state()})
+        here = os.path.dirname(os.path.abspath(__file__))
+        try:
+            child = subprocess.Popen([sys.executable, os.path.join(here, 'shared_graph_apart.py')], stdin=subprocess.PIPE,
+                                     stdout=subprocess.PIPE, stderr=subprocess.PIPE, cwd=here)
+        except (OSError, ValueError, RuntimeError, PermissionError) as error:  # the sandbox's guard, or no interpreter
+            LOG.info('shared graph collect in-process reason=%s', type(error).__name__)
+            return None
+        try:
+            out, err = child.communicate(request, timeout=TIMEOUT)
+        except subprocess.TimeoutExpired:
+            child.kill()
+            child.communicate()
+            LOG.warning('shared graph collect in-process reason=timeout')
+            return None
     if child.returncode < 0:
         LOG.warning('shared graph collect skipped reason=child_stopped code=%s', child.returncode)
         raise stopped(child.returncode)
@@ -170,6 +174,7 @@ def reading(db, request):
 
 
 def main():
+    child_oom.raise_score()
     request = _loads(sys.stdin.buffer.read())
     _set_state(request['state'])
     db = _connect(request['path'], request['key'], request['protected'])

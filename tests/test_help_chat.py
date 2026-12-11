@@ -152,7 +152,7 @@ class Retrieval(unittest.TestCase):
     def test_the_model_runs_as_a_one_shot_turn_through_the_gateway(self):
         class Done:
             returncode, stdout = 0, json.dumps({'ok': True, 'outputs': [{'text': 'Hi [1]'}]})
-        with patch.object(help_chat.subprocess, 'run', return_value=Done()) as run:
+        with patch.object(openclaw_cli, '_run', return_value=Done()) as run:
             self.assertEqual(help_chat.openclaw_model_run({'openclaw': 'oc'}, 'prompt', 'p/m'), 'Hi [1]')
         args = run.call_args[0][0]
         self.assertEqual(args[:6], ['oc', 'infer', 'model', 'run', '--gateway', '--json'])

@@ -11,6 +11,7 @@ from unittest import mock
 import claude_print
 import help_chat
 import model_service
+from machine import openclaw_cli
 
 
 class Answer:
@@ -129,7 +130,7 @@ class ClaudePrint(unittest.TestCase):
         def infer(args, **kw):
             seen.append(args)
             return Answer(0, json.dumps({'ok': True, 'outputs': [{'text': 'Hi'}]}))
-        with mock.patch.object(subprocess, 'run', side_effect=infer):
+        with mock.patch.object(openclaw_cli, '_run', side_effect=infer):
             self.assertEqual(help_chat.openclaw_model_run(self.config('openai/gpt-6.1-sol'), 'question'), 'Hi')
         self.assertEqual(seen[0][1:4], ['infer', 'model', 'run'])
 

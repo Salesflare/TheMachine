@@ -33,11 +33,12 @@ About the test runner:
   change inside a page function no test ran, by the quickest page tests (it still has to parse).
   A function more than 30 tests run past their start (a render every page does) runs, on a pull request, the 12
   quickest of them and those that name it; a push to main (`--wide`) runs them all.
-  Whatever the map can't place runs as without it: every test that imports or names a changed file. `scripts/test_select.py --why test_x.py changed.txt`
-  says why a test was picked. A push to main runs the tests every change since the newest commit whose full run
-  passed needs (`scripts/ci_runs.py`); every test runs nightly, and a red nightly run opens an issue. On CI the files
-  are split into shards of about equal time (`scripts/test_shards.py`, by each file's time in main's last full run)
-  that run side by side.
+  Whatever the map can't place runs as without it: every test that imports or names a changed file. A Python import
+  counts for its package initializers too, including when a Node test runs the import in a subprocess.
+  `scripts/test_select.py --why test_x.py changed.txt` says why a test was picked. A push to main runs the tests needed
+  by every change since the newest commit whose full run passed (`scripts/ci_runs.py`). Every test runs nightly, and a
+  red nightly run opens an issue. On CI the files are split into shards of about equal time (`scripts/test_shards.py`,
+  by each file's time in main's last full run) that run side by side.
 - `THE_MACHINE_TEST_MAX_FAILURES=5` stops starting files after 5 failed ones. Each file's line shows its CPU time,
   and the summary how many cores the run kept busy and the computer's load.
 - `THE_MACHINE_TEST_LOAD=2` starts a file only while the computer's load is under 2 per core, with at least one

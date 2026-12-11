@@ -13,6 +13,7 @@ import unittest
 import uuid
 from pathlib import Path
 from unittest.mock import MagicMock, patch
+from machine import openclaw_cli
 import machine.app.sync as machine_app_sync
 import machine.main as machine_main
 import next_actions as n
@@ -614,7 +615,7 @@ class BrowserDown(unittest.TestCase):
             if cmd[4:] == ['--json', 'status']:
                 return subprocess.CompletedProcess(cmd, 0 if status else 1, json.dumps(status or {}), '')
             return subprocess.CompletedProcess(cmd, 0, '', '')
-        with patch.object(a.subprocess, 'run', side_effect=fake):
+        with patch.object(a.subprocess, 'run', side_effect=fake), patch.object(openclaw_cli, '_run', side_effect=fake):
             done = a.recover_browser('openclaw', own_cdp=own_cdp)
         return done, calls
 

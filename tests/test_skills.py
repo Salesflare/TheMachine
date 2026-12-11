@@ -414,7 +414,7 @@ class OpenClawSkills(unittest.TestCase):
         from machine import openclaw_cli
         self.catalog().load()  # a list kept on disk
         gate = skills.threading.BoundedSemaphore(1)
-        with patch.object(openclaw_cli, '_free', gate), patch.object(openclaw_cli.subprocess, 'run', self.oc.run):
+        with patch.object(openclaw_cli, '_free', gate), patch.object(openclaw_cli, '_run', self.oc.run):
             catalog = skills.Catalog({'openclaw': '/bin/openclaw', 'database': str(Path(self.temp.name) / 'events.sqlite')}, fetch=self.oc.fetch)
             self.assertIs(catalog.run, openclaw_cli.run)
             calls = len(self.oc.calls)

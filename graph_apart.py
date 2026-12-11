@@ -4,6 +4,7 @@ waited its turn for Python, and an api/status that takes a tenth of a second too
 the same database (its own connection, the same message key), runs the same build, and hands its summary back; the
 server only waits on the pipe, which leaves Python to the requests.
 
+The child shares the OpenClaw command slots, and a busy slot skips this round (Busy).
 Nothing changes in what is built: the same code reads and writes the same rows, in the same transactions, and a build
 that meets an edit is Outdated here as there. Where a child can't run (the sandbox refuses programs, an install
 without its interpreter, a child that fails), the caller builds in-process as before. A child stopped by a signal
@@ -21,40 +22,42 @@ import sqlite3
 import subprocess
 import sys
 
-from shared_graph_apart import Killed, Stopped, _dumps, _loads, _set_state, _state, stopped  # noqa: F401 (Killed, Stopped: for callers)
+from machine import child_oom, openclaw_cli
+from shared_graph_apart import Busy, Killed, Stopped, _dumps, _loads, _set_state, _state, stopped  # noqa: F401 (Busy, Killed, Stopped: for callers)
 
 LOG = logging.getLogger('personal-assistant')
 TIMEOUT = 1800  # seconds: a child that takes longer is stopped (its transaction ends with it), and this build runs in-process
 
 
 def run(store, config, now, team, kin, history, lock_last, tries=None, saved=None):
-    """graph.build's summary from a child process; raises graph.Outdated where the build would; None when no child
-    could build (the caller builds in-process instead)."""
+    """graph.build's summary from a child process; raises graph.Outdated where the build would or Busy if there is
+    no slot; None when the caller should build in-process."""
     import graph
     path, key = getattr(store, 'path', None), getattr(store, '_seal_key', None)
     if path is None or (getattr(store, 'sealer', None) and not key):
         return None
-    try:
-        request = _dumps({'path': str(path), 'key': key, 'protected': bool(getattr(store, 'protected', False)), 'config': config,
-                          'now': now, 'team': set(team or ()), 'kin': kin, 'history': history, 'lock_last': lock_last, 'state': _state(),
-                          'tries': tries, 'saved': None if saved is None else str(saved)})
-    except (pickle.PicklingError, TypeError, RuntimeError, AttributeError) as error:  # a setting changing meanwhile
-        LOG.info('graph build in-process reason=%s', type(error).__name__)
-        return None
-    here = os.path.dirname(os.path.abspath(__file__))
-    try:
-        child = subprocess.Popen([sys.executable, os.path.join(here, 'graph_apart.py')], stdin=subprocess.PIPE,
-                                 stdout=subprocess.PIPE, stderr=subprocess.PIPE, cwd=here)
-    except (OSError, ValueError, RuntimeError, PermissionError) as error:  # the sandbox's guard, or no interpreter
-        LOG.info('graph build in-process reason=%s', type(error).__name__)
-        return None
-    try:
-        out, err = child.communicate(request, timeout=TIMEOUT)
-    except subprocess.TimeoutExpired:
-        child.kill()
-        child.communicate()
-        LOG.warning('graph build in-process reason=timeout')
-        return None
+    with openclaw_cli.slot(wait=False):
+        try:
+            request = _dumps({'path': str(path), 'key': key, 'protected': bool(getattr(store, 'protected', False)), 'config': config,
+                              'now': now, 'team': set(team or ()), 'kin': kin, 'history': history, 'lock_last': lock_last, 'state': _state(),
+                              'tries': tries, 'saved': None if saved is None else str(saved)})
+        except (pickle.PicklingError, TypeError, RuntimeError, AttributeError) as error:  # a setting changing meanwhile
+            LOG.info('graph build in-process reason=%s', type(error).__name__)
+            return None
+        here = os.path.dirname(os.path.abspath(__file__))
+        try:
+            child = subprocess.Popen([sys.executable, os.path.join(here, 'graph_apart.py')], stdin=subprocess.PIPE,
+                                     stdout=subprocess.PIPE, stderr=subprocess.PIPE, cwd=here)
+        except (OSError, ValueError, RuntimeError, PermissionError) as error:  # the sandbox's guard, or no interpreter
+            LOG.info('graph build in-process reason=%s', type(error).__name__)
+            return None
+        try:
+            out, err = child.communicate(request, timeout=TIMEOUT)
+        except subprocess.TimeoutExpired:
+            child.kill()
+            child.communicate()
+            LOG.warning('graph build in-process reason=timeout')
+            return None
     if child.returncode < 0:
         LOG.warning('graph build skipped reason=child_stopped code=%s', child.returncode)
         raise stopped(child.returncode)
@@ -98,6 +101,7 @@ def build(db, request):
 
 
 def main():
+    child_oom.raise_score()
     from machine.store import graph_history
     graph_history.KEEP = False  # this process builds once and ends: history streams, nothing kept for a next build
     request = _loads(sys.stdin.buffer.read())

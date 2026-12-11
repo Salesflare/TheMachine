@@ -17,7 +17,7 @@ class RecoveryLease(unittest.TestCase):
                 return subprocess.CompletedProcess(cmd,3 if busy and 'claim' in cmd else 0,'','')
             if fail:raise OSError('temporary browser transport outage')
             return subprocess.CompletedProcess(cmd,0,json.dumps(status or {'running':False}),'')
-        with patch.object(subprocess,'run',side_effect=fake):
+        with patch.object(subprocess,'run',side_effect=fake), patch.object(machine_browser.openclaw_cli,'_run',side_effect=fake):
             result=machine_browser.recover_browser('openclaw') if config is None else machine_browser.recover_browser('openclaw',config=config)
         return result,calls
     def test_busy_holder_is_not_interrupted_and_does_not_consume_cooldown(self):

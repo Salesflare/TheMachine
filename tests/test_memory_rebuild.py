@@ -205,7 +205,7 @@ class MemoryRebuildTest(unittest.TestCase):
         """machine/openclaw_cli.py: opening a window is background work (skipped while another `openclaw` command runs,
         tried again on the next step); turning the owner's jobs on again is not, so it waits for the slot."""
         gate = threading.BoundedSemaphore(1)
-        with mock.patch.object(openclaw_cli, '_free', gate), mock.patch.object(openclaw_cli.subprocess, 'run', self.cron):
+        with mock.patch.object(openclaw_cli, '_free', gate), mock.patch.object(openclaw_cli, '_run', self.cron):
             def step(local_now, hours=memory_rebuild.WINDOW):  # the gates of the running app, not a stand-in
                 return memory_rebuild.step(self.data, 'openclaw', self.settings, self.state, local_now.timestamp(), local_now, hours)
             gate.acquire()  # another command holds the only slot
