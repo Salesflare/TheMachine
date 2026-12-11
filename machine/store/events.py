@@ -206,6 +206,7 @@ def intercom_seen(old, metadata, stamp):
 
 
 MAIL_KINDS = event_kinds.of(timeline='email')
+HTML_BODY_REREADS = {'intercom.conversation', 'salesflare.email'}
 ANDROID_KINDS = event_kinds.of(service='android')  # the phone's notifications and calls (connected_app_repeats)
 # What collecting a mail says about how its text was read, not what the mail is
 READ_AS = ('truncated', 'quoted_history_chars', 'quoted_history_shortened', 'unreadable', verified_sender.KEY)
@@ -231,6 +232,13 @@ def reread(old, event):
         return False
     plain = lambda meta: encoded({k: v for k, v in meta.items() if k not in READ_AS and not (k == 'attachments' and not v)})
     return old['title'] == event['title'] and old['occurred_at'] == event['occurred_at'] and plain(before) == plain(event['metadata']) and same_text(old['body'], event.get('body'))
+
+
+def body_spacing_changed(old, event):
+    """A connector fetched the same event and only its text spacing changed. Check what went into the old hash too."""
+    before, after = old['body'], event['body']
+    return (before != after and before.split() == after.split()
+            and old['content_hash'] == hashlib.sha256(encoded({**event, 'body': before}).encode()).hexdigest())
 
 
 def found_news_line(last_success):
@@ -713,17 +721,27 @@ class EventsStore:
                     digest_event = {**event, 'title': slack_raw_title(event)}
                 digest = hashlib.sha256(encoded(digest_event).encode()).hexdigest()
                 job = None if history else claim_sent(db, account, event, self.owner_user_ids)
-                facts =event['kind'] == 'intercom.conversation' and isinstance(event.get('metadata'), dict)
+                facts = event['kind'] == 'intercom.conversation' and isinstance(event.get('metadata'), dict)
+                mail_kind = event['kind'] in MAIL_KINDS
+                spacing_reread = event['kind'] in HTML_BODY_REREADS
                 old = db.execute('SELECT id,content_hash,metadata' + (',title' if slack else '')
-                                 + (',title,occurred_at,deleted,body' if event['kind'] in MAIL_KINDS else '')
+                                 + (',title,occurred_at,deleted' if mail_kind else '')
+                                 + (',body' if mail_kind or spacing_reread else '')
                                  + ' FROM events WHERE account_id=? AND source_id=?', (account, event['source_id'])).fetchone()
+                if (old and not history and not event['deleted'] and spacing_reread
+                        and old['content_hash'] != digest and body_spacing_changed(old, digest_event)):
+                    seal = self.sealer.seal if self.protected else str
+                    # not a version: spacing alone changed, so the message is not news for review or delivery
+                    db.execute('UPDATE events SET body=?,content_hash=? WHERE id=?', (seal(event['body']), digest, old['id']))
+                    # Continue through the usual unchanged path below, including Intercom's separately kept facts.
+                    old = dict(old, content_hash=digest)
                 if facts and not history:
                     event = {**event, 'metadata': intercom_seen(old['metadata'] if old else None, event['metadata'], now())}
                 if not job and old and (event_kinds.KINDS.get(event['kind']) or {}).get('send') in sent_echo.SENT_IDS:
                     job = json.loads(old['metadata']).get('sent_job')
                 if job and not event['deleted']:
                     event = {**event, 'metadata': {**event['metadata'], 'sent_job': job}}
-                if old and (history or old['content_hash'] == digest or event['kind'] in MAIL_KINDS and reread(old, event)):
+                if old and (history or old['content_hash'] == digest or mail_kind and reread(old, event)):
                     if history:
                         continue
                     if slack:

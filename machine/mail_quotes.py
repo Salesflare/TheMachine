@@ -303,6 +303,7 @@ def sends_on(text, subject='', people=''):
 
 VOID = {'br', 'img', 'hr', 'meta', 'link', 'input', 'area', 'base', 'col', 'embed', 'source', 'track', 'wbr', 'param'}
 BLOCKS = {'p', 'div', 'li'}
+MESSAGE_BLOCKS = BLOCKS | {'tr'}
 REST_IDS = {'divrplyfwdmsg', 'appendonsend', 'mail-editor-reference-message-container'}  # all that follows is the quoted mail
 QUOTE_CLASSES = {'gmail_quote', 'yahoo_quoted', 'protonmail_quote', 'tutanota_quote', 'moz-cite', 'mail-quote'}
 
@@ -334,8 +335,10 @@ def _paragraph_margins(attrs):
 class _Lines(HTMLParser):
     """An HTML mail's lines, each with its spacing, quote containers and position in the source."""
 
-    def __init__(self):
+    def __init__(self, *, mail=True):
         super().__init__()
+        self.mail = mail
+        self.blocks = BLOCKS if mail else MESSAGE_BLOCKS
         self.open, self.inside, self.tags, self.hidden, self.ids, self.at = [], (), {}, 0, 0, None
         self.kinds, self.starts, self.offsets = {}, {}, [0]
         self.written, self.space, self.after_block = 0, 0, False
@@ -381,8 +384,8 @@ class _Lines(HTMLParser):
         if tag in ('script', 'style'):
             self.hidden += 1
             return
-        found = self._container(tag, attrs)
-        block = tag in BLOCKS
+        found = self._container(tag, attrs) if self.mail else None
+        block = tag in self.blocks
         top, bottom = _paragraph_margins(attrs) if tag == 'p' else (False, False)
         if tag not in VOID:
             self.open.append((tag, found, (self.written, bottom) if block else None))
@@ -504,6 +507,17 @@ def mail_html(value, subject='', people=''):
         if n and (space[n] or (depth[n - 1] and not depth[n])):
             out.append('>' * min(depth[n], depth[n - 1]))
         out.append('>' * depth[n] + (' ' if depth[n] else '') + line)
+    return '\n'.join(out)
+
+
+def message_html(value):
+    """HTML chat text with the same spacing as mail, without interpreting blockquotes as email history."""
+    out = []
+    for row in _Lines(mail=False).read(str(value or '')):
+        if text := ' '.join(row['text'].split()):
+            if out and row['space']:
+                out.append('')
+            out.append(text)
     return '\n'.join(out)
 
 

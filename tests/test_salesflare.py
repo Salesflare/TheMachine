@@ -136,6 +136,23 @@ class SalesflareConnector(unittest.TestCase):
         mail = next(r for r in self.store.events(['work-crm']) if r['source_id'] == 'email:e1')
         self.assertEqual(mail['body'].split('\n\n', 1)[1], 'Hi,\n\nHere is the update.\nThanks,\nExample team')
 
+    def test_a_reread_restores_spacing_in_place(self):
+        from machine.sources.salesflare import salesflare_email_event
+        store = a.Store(Path(self.temp.name) / 'sealed.sqlite', protect=True)
+        crm = FakeCRM()
+        [item, *_] = crm.feeds[10, 'email']
+        item['email']['body'] = [{'type': 'text/html', 'content': '<p>Can you send a quote?</p><p>We need five seats.</p>'}]
+        event = salesflare_email_event(ACCOUNT, crm.accounts[10], {}, item)
+        old = {**event, 'body': event['body'].replace('quote?\n\n', 'quote?\n')}
+        store.commit_page(ACCOUNT['id'], None, [old], record_sync=False)
+        store.read_through(store.events([ACCOUNT['id']])[0]['id'])
+        self.assertEqual(store.commit_page(ACCOUNT['id'], None, [event], record_sync=False), 0)
+        [row] = store.events([ACCOUNT['id']])
+        self.assertEqual(row['body'], event['body'])
+        self.assertEqual((row['version'], row['analyzed_version']), (1, 1))
+        with closing(sqlite3.connect(store.path)) as db:
+            self.assertIsInstance(db.execute('SELECT body FROM events').fetchone()[0], bytes)
+
     def test_imports_recent_accounts_only_other_peoples_email_and_noted_meetings(self):
         crm = FakeCRM()
         self.run_to_completion(crm)

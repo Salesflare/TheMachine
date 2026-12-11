@@ -134,6 +134,8 @@ try{
     assert.equal(await page.locator('#email-title').innerText(),'Jordan Lake');
     assert.match(await box.locator('.convo-chat').innerText(),/Intercom\s*via Facebook/);
     assert.equal(await box.locator('.convo-say').count(),4);
+    assert.deepEqual(await box.locator('.convo-say').first().locator('p').allInnerTexts(),
+     ['Hi, how do I export my contacts?','I need the full list.']);
     assert.deepEqual(await box.locator('.convo-turn').evaluateAll(ts=>ts.map(t=>t.classList.contains('me'))),[false,true,true,false]);
     assert.match(await box.locator('.convo-turn.me').first().innerText(),/Fin Bot/);
     assert.doesNotMatch(await box.innerText(),/^Facebook$|assignment|Jordan Lake\nFacebook/m)}

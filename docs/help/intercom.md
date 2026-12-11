@@ -10,6 +10,8 @@ site: Sign in with Intercom, More sources, Remove
 
 Customer conversations in your Intercom workspace: the last 7 days when you connect, then new ones as they come in. It also reads which workspace and teammate the sign-in belongs to, and, for a conversation your team started, the one customer it went to, so it shows their name.
 
+The Inbox and message viewer keep the space between paragraphs, including on a read-only connection shared with you. Older conversations regain their spacing when they come through a regular sync.
+
 ## What it can do
 
 With your own **Sign in with Intercom**, it can reply in a conversation as you, only after you press **Send** on that exact text. It never assigns, closes, tags or writes notes. Sharing your own Intercom with your Fleet keeps your replies. An Intercom shared with you through your Fleet only reads.

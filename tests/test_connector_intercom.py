@@ -170,6 +170,41 @@ class IntercomTests(unittest.TestCase):
         with self.store.connect() as db:
             self.assertEqual(tuple(db.execute('SELECT count(*),max(version) FROM events').fetchone()), (1, 1))
 
+    def test_a_read_only_shared_conversation_keeps_its_paragraphs_without_reviewing_again(self):
+        account = {**ACCOUNT, 'shared': {'fleet': 'f1', 'read_only': True}}
+        self.store.accounts = [account]
+        stamp = 1796983200
+        raw = conversation(body='<p>The export stalls.</p>\n<p>It was working yesterday.</p>', updated=stamp)
+        raw['created_at'] = stamp - 60
+        raw['conversation_parts']['conversation_parts'][0].update(
+            created_at=stamp, body='<p>Try the new link.<br>Keep the same filters.</p><p>&nbsp;</p><p>Thanks!</p>')
+        self.details['1'] = raw
+        event = intercom.event(account, raw, self.helpers)
+        old_body = ('The export stalls.\nIt was working yesterday.\n'
+                    '1796983200 · Sam · comment: Try the new link.\nKeep the same filters.\nThanks!')
+        self.store.commit_page(account['id'], None, [{**event, 'body': old_body}], record_sync=False)
+        self.store.read_through(self.rows()[0]['id'])
+        with self.store.connect() as db:
+            before = dict(db.execute('SELECT * FROM events').fetchone())
+        self.sync(account)
+        with self.store.connect() as db:
+            after = dict(db.execute('SELECT * FROM events').fetchone())
+        self.assertEqual(after.pop('body'), old_body.replace('stalls.\n', 'stalls.\n\n').replace('filters.\n', 'filters.\n\n'))
+        before.pop('body')
+        self.assertNotEqual(after.pop('content_hash'), before.pop('content_hash'))
+        self.assertEqual(after, before)
+        [view] = self.store.event_views([before['id']])
+        self.assertEqual([turn['body'] for turn in view['turns']],
+                         ['The export stalls.\n\nIt was working yesterday.', 'Try the new link.\nKeep the same filters.\n\nThanks!'])
+        with self.assertRaisesRegex(sources.SourceError, 'intercom_replies_shared'):
+            intercom.Replier({}, account, self.helpers)
+        self.assertEqual([(m, p) for m, _, p, _ in self.requests],
+                         [('GET', '/me'), ('POST', '/conversations/search'), ('GET', '/conversations/1')])
+        self.pages = [{'conversations': [{'id': '1'}], 'total_count': 1, 'pages': {'page': 1, 'total_pages': 1}}]
+        raw['conversation_parts']['conversation_parts'][0]['body'] = '<p>The new link works now.</p>'
+        self.sync(account)
+        self.assertEqual(self.rows()[0]['version'], before['version'] + 1)
+
     def test_a_conversation_the_team_opened_says_so(self):
         # Intercom's source: {author, delivered_as} (API reference, The conversation model)
         raw = conversation(body='<p>The fair’s program is out</p>')

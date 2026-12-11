@@ -91,7 +91,7 @@ SAMPLES = {
     'x.dm': ev('x', 'xd1', 'x.dm', 'Pat Lowe', 'Is the beta still open?', **{'chat_name': 'Pat Lowe', 'conversation_id': 'x1', 'sender_display': 'Pat Lowe'}),
     'x.mention': ev('x', 'xm1', 'x.mention', 'Pat Lowe mentioned @owner', 'Loving the new release, @owner', **{'from': 'Pat Lowe'}),
     'intercom.conversation': ev('ic', '9101', 'intercom.conversation', 'Hi, how do I export my contacts?',
-                                'Jordan Lake\nFacebook\nHi, how do I export my contacts?\n'
+                                'Jordan Lake\nFacebook\nHi, how do I export my contacts?\n\nI need the full list.\n'
                                 '1794488402 · Fin · conversation_attribute_updated_by_admin: \n'
                                 '1794488430 · Fin · comment: I can help with that. Which plan are you on?\n'
                                 '1794488463 · Andrea Cole · assignment: Hi Jordan, what is the email of your account?\n'
@@ -408,7 +408,7 @@ class Rules(unittest.TestCase):
         o = self.items['intercom.conversation']
         self.assertEqual((o['chat'], o['via']), ('Jordan Lake', 'Facebook'))
         self.assertEqual([(t['from'], t['role'], t['body']) for t in o['turns']], [
-            ('Jordan Lake', 'customer', 'Hi, how do I export my contacts?'),
+            ('Jordan Lake', 'customer', 'Hi, how do I export my contacts?\n\nI need the full list.'),
             ('Fin', 'bot', 'I can help with that. Which plan are you on?'),
             ('Andrea Cole', 'team', 'Hi Jordan, what is the email of your account?'),
             ('Jordan Lake', 'customer', 'jordan@lake.example')])
