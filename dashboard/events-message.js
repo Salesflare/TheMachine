@@ -154,9 +154,9 @@ function chatThreads(list){const by=new Map();for(const o of list)if(isChat(o)){
 // A to-do's source opens with what was said around it (api/originals' around, machine/store/conversation.py): the
 // messages before it and the replies after it, the source tinted and in view, and a quiet Show earlier for older ones.
 const earlierButton=()=>html`<button type="button" class="link convo-earlier" data-convo-earlier>${t('Show earlier')}</button>`;
-const nearOf=(id,list)=>{const c=around.get(id);if(!c)return {before:[],after:[],rest:[]};const have=new Set(list.map(o=>o.event_id)),mark=o=>o.own?o:{...o,near:true},keep=o=>o.event_id==null||!have.has(o.event_id);
+const nearOf=(id,list)=>{const c=around.get(id);if(!c)return {before:[],after:[],rest:[]};const have=new Set(list.map(o=>o.event_id)),mark=o=>o.own?o:{...o,near:true},keep=o=>{const id=o.event_id;if(id==null)return true;if(have.has(id))return false;have.add(id);return true};
  // an email's reactions on their mail
- const b=c.before.filter(keep).map(mark),a=c.after.filter(keep).map(mark),k=new Set(isChat(list[0])?[...b,...a]:reactsIn([...b,...list,...a]));
+ const a=c.after.filter(keep).map(mark),b=c.before.filter(keep).map(mark),k=new Set(isChat(list[0])?[...b,...a]:reactsIn([...b,...list,...a]));
  return {before:b.filter(o=>k.has(o)),after:a.filter(o=>k.has(o)),main:c.event_id,earlier:c.earlier,rest:(c.rest||[]).filter(x=>x.items)}};
 async function showEarlier(id,button,ev){const c=around.get(id),from=c?.before.find(o=>o.event_id!=null)?.event_id??c?.event_id;if(!c||from==null)return;
  button.disabled=true;let r;try{r=(await request(`api/originals?${ev.todo?'id='+encodeURIComponent(id):'event='+c.event_id}&before=${encodeURIComponent(from)}`)).around}catch(e){button.disabled=false;errCaught(e);toast(e.message,true);return}

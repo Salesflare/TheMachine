@@ -50,4 +50,5 @@
     <string name="record_offer_switch">対面の会議で録音を提案する</string>
     <string name="record_waiting">接続を待っています。自動で送信されます。</string>
     <string name="record_sign_in">まずアプリでMachineにサインインしてください。</string>
+    <string name="record_discard_failed">この録音を破棄できませんでした。もう一度お試しください。</string>
 </resources>

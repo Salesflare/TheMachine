@@ -129,7 +129,7 @@ class FlakyGraphRounds(FlakyBase):
         machine_sources_gmail.sync_gmail(self.store, self.config, self.mail)
         self.assertEqual(set(self.stored()), wanted)
         self.assertEqual(set(self.fake.served.values()), {1})
-        self.assertEqual(self.fake.graph, 1 + 2)  # the listing, then m2: the rest isn't read again
+        self.assertEqual(self.fake.graph, 2 + 2)  # both listings, then m2: the rest isn't read again
         self.assertNotIn('waiting', self.store.checkpoint('acme-outlook'))
         self.assertTrue(since)
 
@@ -177,19 +177,19 @@ class FlakyGraphRounds(FlakyBase):
         self.assertEqual(set(self.stored()), wanted)
         self.assertEqual(set(self.fake.served.values()), {1})
 
-    def test_a_healthy_graph_costs_no_extra_requests(self):
+    def test_a_healthy_graph_only_needs_the_two_listings_once_mail_is_kept(self):
         self.add(3)
         machine_sources_gmail.sync_gmail(self.store, self.config, self.mail)
         folders = len(self.fake.folders)  # the well-known folders, looked up once per run
-        self.assertEqual(self.fake.graph, 1 + folders + 3 * 2)
+        self.assertEqual(self.fake.graph, 2 + folders + 3 * 2)
         self.fake.graph = 0
         result = machine_sources_gmail.sync_gmail(self.store, self.config, self.mail)
-        self.assertEqual(self.fake.graph, 1)  # the listing only: the last change isn't read again
+        self.assertEqual(self.fake.graph, 2)  # listings only: the boundary isn't read again
         self.assertEqual((result['events'], self.fake.failed), (0, 0))
         self.pause.assert_not_called()
-        self.fake.messages['m2']['lastModifiedDateTime'] = '2099-01-01T09:00:00Z'  # changed: read again
+        self.fake.messages['m2'].update(lastModifiedDateTime='2099-01-01T09:00:00Z', isRead=False)
         machine_sources_gmail.sync_gmail(self.store, self.config, self.mail)
-        self.assertEqual(self.fake.served['m2'], 2)
+        self.assertEqual(self.fake.served['m2'], 1)
 
 
 class ReadRetries(FlakyBase):

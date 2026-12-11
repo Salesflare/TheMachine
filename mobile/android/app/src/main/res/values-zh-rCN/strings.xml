@@ -50,4 +50,5 @@
     <string name="record_offer_switch">提示录制线下会议</string>
     <string name="record_waiting">正在等待网络连接，会自动发送。</string>
     <string name="record_sign_in">请先在应用中登录你的Machine。</string>
+    <string name="record_discard_failed">无法舍弃此录音。请重试。</string>
 </resources>

@@ -50,4 +50,5 @@
     <string name="record_offer_switch">Предлагать записать очные встречи</string>
     <string name="record_waiting">Ждём подключения. Отправится само.</string>
     <string name="record_sign_in">Сначала войдите в свою Machine в приложении.</string>
+    <string name="record_discard_failed">Не удалось удалить запись. Попробуйте еще раз.</string>
 </resources>

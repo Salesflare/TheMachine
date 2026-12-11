@@ -312,18 +312,13 @@ def forget_copied(db, kinds, accounts):
     return True
 
 
-def claim_sent(db, account, event):
-    """A synced message that is a kept send's copy (sent_echo.kept_copy): the kept row takes its source_id, or goes when
-    the copy has a row already, so it is one message, the source's. The kept row's id, or None."""
-    kept = sent_echo.kept_copy(db, account, event)
-    if kept is None:
-        return None
-    if db.execute('SELECT 1 FROM events WHERE account_id=? AND source_id=?', (account, event['source_id'])).fetchone():
-        db.execute('DELETE FROM events WHERE id=?', (kept,))
-    else:
-        # not a version: the same message, filed under the source's id; commit_page writes the copy over it next
-        db.execute('UPDATE events SET source_id=? WHERE id=?', (event['source_id'], kept))
-    return kept
+def claim_sent(db, account, event, owner_slack_ids):
+    """Give a newly synced copy the kept row's id and retain the link to its send."""
+    if kept := sent_echo.kept_copy(db, account, event, owner_slack_ids):
+        # not a version: the same message, filed under the source's id
+        db.execute('UPDATE events SET source_id=? WHERE id=?', (event['source_id'], kept['id']))
+        return json.loads(kept['metadata'])['sent_echo']['job']
+    return None
 
 
 def move_meeting_transcripts(db):
@@ -582,6 +577,11 @@ class EventsStore:
         return bool(isinstance(event.get('metadata'), dict) and graph.anyone_forgotten(db)
                     and graph.from_forgotten(event['kind'], event['metadata'], graph.Owner({}), graph.forgotten(db)))
 
+    def update_event_details(self, db, event_id, metadata):
+        seal = self.sealer.seal_json if self.protected else str
+        # not a version: details kept beside the reading, outside its content hash
+        db.execute('UPDATE events SET metadata=? WHERE id=?', (seal(encoded(metadata)), event_id))
+
     def commit_page(self, account, state, events, record_sync=True, excluded_source_ids=(), android_inbox_ids=(), history=False,
                     empty_receipt=True, guard=None, after=None, consumed=None):
         # The page AND its next cursor commit together. A killed fetch replays the page. history: new rows only (machine/store/history.py).
@@ -662,14 +662,17 @@ class EventsStore:
                 if slack:  # its title names people as they become known: the same message, not an edit (slack_raw_title)
                     digest_event = {**event, 'title': slack_raw_title(event)}
                 digest = hashlib.sha256(encoded(digest_event).encode()).hexdigest()
-                if not history:  # a send kept at once (sent_echo.keep): this is its copy, the same message from now on
-                    claim_sent(db, account, event)
+                job = None if history else claim_sent(db, account, event, self.owner_user_ids)
                 facts =event['kind'] == 'intercom.conversation' and isinstance(event.get('metadata'), dict)
-                old = db.execute('SELECT id,content_hash' + (',title' if slack else '') + (',metadata' if facts else '')
-                                 + (',title,occurred_at,metadata,deleted,body' if event['kind'] in MAIL_KINDS else '')
+                old = db.execute('SELECT id,content_hash,metadata' + (',title' if slack else '')
+                                 + (',title,occurred_at,deleted,body' if event['kind'] in MAIL_KINDS else '')
                                  + ' FROM events WHERE account_id=? AND source_id=?', (account, event['source_id'])).fetchone()
                 if facts and not history:
                     event = {**event, 'metadata': intercom_seen(old['metadata'] if old else None, event['metadata'], now())}
+                if not job and old and (event_kinds.KINDS.get(event['kind']) or {}).get('send') in sent_echo.SENT_IDS:
+                    job = json.loads(old['metadata']).get('sent_job')
+                if job and not event['deleted']:
+                    event = {**event, 'metadata': {**event['metadata'], 'sent_job': job}}
                 if old and (history or old['content_hash'] == digest or event['kind'] in MAIL_KINDS and reread(old, event)):
                     if history:
                         continue
@@ -678,8 +681,7 @@ class EventsStore:
                             # not a version: the same message, its Slack ids now shown as names
                             db.execute('UPDATE events SET title=? WHERE id=?', ((self.sealer.seal if self.protected else str)(event['title']), old['id']))
                     elif digest_event is not event and not mail:
-                        # not a version: details kept beside the reading (counters, who closed it, a video link), outside its content hash
-                        db.execute('UPDATE events SET metadata=? WHERE id=?', ((self.sealer.seal_json if self.protected else str)(encoded(event['metadata'])), old['id']))
+                        self.update_event_details(db, old['id'], event['metadata'])
                     continue
                 changed.add(event['source_id'])
                 seal = self.sealer.seal if self.protected else (lambda value: value)

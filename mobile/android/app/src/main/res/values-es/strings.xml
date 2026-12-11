@@ -50,4 +50,5 @@
     <string name="record_offer_switch">Ofrecer grabar reuniones en persona</string>
     <string name="record_waiting">Esperando conexión. Se enviará sola.</string>
     <string name="record_sign_in">Primero inicia sesión en tu Machine en la app.</string>
+    <string name="record_discard_failed">No se pudo descartar esta grabación. Inténtalo de nuevo.</string>
 </resources>

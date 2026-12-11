@@ -228,8 +228,9 @@ Machine: `machine/sources/phone_app.py` and `docs/help/android.md`.
    uploads pause and the app says "Pair this phone again"; the same slug then picks up the queue. Each request checks the pairing, the sign-in and the address are still the ones its run
    started with, else the run ends; while a sign-in is under way nothing is sent. Sign out in the app is one path: the
    app ends the pairing first (or, if it doesn't answer in 5 s, the page removes the phone on the Machine), then the
-   dashboard wipes its cache and signs out. Sign out in a computer's browser leaves phones alone. A Machine of the
-   owner's own uploads to its address.
+   dashboard wipes its cache and signs out. Android follows the account sign-out in its WebView, then returns to the
+   app's own sign-in screen. Sign out in a computer's browser leaves phones alone. A Machine of the owner's own
+   uploads to its address.
 
 Each notification's app, account line, title and text reach the Machine as they are. There, one-time codes are
 replaced before anything is kept, and the text is sealed like every message. Nothing a notification says is logged on
@@ -293,6 +294,9 @@ the Machine confirms it. `phone.json` keeps its start, last clip and clip count,
 during is finished with what it kept (`PhoneRecorder.finishLeft`, on opening the app or the screen and in
 `WearSyncJob`). It uses the phone's own microphone (or a wired or USB one); a Bluetooth headset's would hear only its
 wearer.
+
+For a recording still waiting on the phone, **Discard** removes its local files and refreshes the list once the
+removal succeeds. If it fails, the recording stays listed with an error and can be retried.
 
 **Record <meeting>?** (`RecordOffer.kt`, on unless the owner turns it off on the record screen): the phone asks the
 Machine for the day's in-person meetings (`wear_meetings`: someone else in it, no video link, so never one whose notes
@@ -370,6 +374,10 @@ The Java and Kotlin unit tests (`android/app/src/test`, `android/wear/src/test`)
 the pure classes' tests (`PairingTest`, `UploadHostTest`, `PhoneNotesTest`, `PhoneCallsTest`, `PushTextTest`) with the
 JDK alone, in `tests/test_mobile_shell.py`; run the rest after changing the app's code. FCM needs
 `android/app/google-services.json` from the Firebase project (not in git); without it the app works without push.
+
+Run the Record meeting screen tests on a fresh, signed-out Android emulator. Check Android 14 and 15 or later for
+system bar placement, with the system in both light and dark mode:
+`./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=computer.themachine.app.RecordActivityTest`.
 
 **iOS**: Xcode on a Mac: open `ios/App/App.xcodeproj`, team Salesflare, and run. The Share extension
 (`ios/App/ShareExtension`) hands over through the app group `group.computer.themachine.app`.

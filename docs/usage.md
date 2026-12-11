@@ -576,8 +576,8 @@ For a teammate in your Work Fleet, the result is a Fleet handoff instead (`kind:
 ### LinkedIn messages
 
 - The `linkedin` action either replies in a conversation from the task's own LinkedIn signals (`conversation_id`, from the account the message came in on, whatever the to-do's area; filled in when there is only one), or writes to a profile slug you gave (`profile` plus `to_name`, from an account in the to-do's area).
-- Preflight resolves the recipient without sending. A profile whose name doesn't match `to_name` blocks the send.
-- `LinkedInTransport` runs `linkedin_inbox.py send --yes` with the job ID as token. The reader logs its intent before the one write (fsynced, token admission locked) and never reuses a token.
+- When you press Send in the reply window, the bundled reader checks the signed-in mailbox and sends the approved message in one visit. It reuses its neutral tab for the next reply. To-do and scheduled sends still resolve the recipient in a separate preview. A profile whose name doesn't match `to_name` blocks the send.
+- The reader uses the job ID as token and records its intent before the one write (fsynced, token admission locked). It never repeats a write with that token.
 - An unclear outcome stays uncertain and is checked through `linkedin_inbox.py verify` by exact message identity, not by matching text or time. Missing or damaged send evidence stays uncertain and is never resent.
 - A busy browser just waits.
 
@@ -587,7 +587,7 @@ These go through the same signed-in x.com session the X source reads with.
 
 - The `x` action either replies to a post from the task's own `x.mention` signals (`reply_to`, its tweet ID), or answers in a DM conversation from its `x.dm` signals (`conversation_id`), from the account the signal came in on.
 - Plain text, no media. At most 280 characters for a reply (links count 23, as on X; 25,000 with `long_posts`) and 10,000 for a DM.
-- Send shows the account, the post replied to or the conversation, and the text. Preflight resolves the post or conversation without writing.
+- Send shows the account, the post replied to or the conversation, and the text. The bundled reader checks an immediate dashboard DM during the same visit it sends it. Public replies and other sends still resolve the target in a separate preview without writing.
 - `XTransport` then runs `x_inbox.py send --yes` with the job ID as token.
 - **A reply** goes through X's own composer (`x.com/intent/post`). The tab first checks that the composer holds exactly the approved text for the approved post, then clicks Reply once, and blocks every other post request.
 - **X's new web app:** an account X shows its new web app can't reply through The Machine yet: the send stops before anything is written and says so. DMs send as before.

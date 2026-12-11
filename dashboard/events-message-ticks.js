@@ -19,19 +19,16 @@ function readTicks(anchor,last,content,current){
    if(tickRanks.indexOf(state)>tickRanks.indexOf(n.dataset.delivery))n.replaceWith(htmlNodes(msgTick({delivery:state,event_id:+id})))}
   return after});
 }
-// A send shown before its stored copy comes into the thread. Match the service's
-// reference, never the text or time, so repeated messages stay distinct.
-function mergeTickSends(box,rows){
- if(!box?.pend?.length)return false;
- const keep=box.pend.filter(p=>!p.send_ref||!rows.some(o=>o.event_id&&o.send_ref===p.send_ref));
- return keep.length!==box.pend.length&&(box.pend=keep,true);
-}
-function tickSent(p,r,s,box){
- if(s.kind!=='whatsapp')return;
- p.delivery=r.delivery;p.send_ref=r.send_ref;mergeTickSends(box,box?.mails);
-}
-function appendReplyChat(box,content,added,rows){
- // Slack channels redraw to keep Reply in thread and match synced posts.
- added.push(...rows);if(box.mix||mergeTickSends(box,rows))return box.rd();
- box.mails.push(...rows);appendChat(content.firstElementChild,rows);
+function replyRows(box,items){const rows=new Map(),live=[],used=new Set();
+ for(const o of [...items,...box.echoes?.values()||[]]){
+  const id=o.event_id;
+  if(id==null)live.push(o);else if(!box.replaced?.has(id)&&(!o.send_local||!rows.has(id)))rows.set(id,o)
+ }
+ // Only a confirmed send can match, and a stored message can cover only one optimistic bubble.
+ box.shown=(box.pend||[]).filter(p=>{
+  if(p.pend)return true;if(rows.has(p.copy)){used.add(p.copy);return false}
+  const o=[...rows.values()].find(o=>!used.has(o.event_id)&&(o.send_refs||[o.send_ref]).some(r=>p.refs?.includes(r)));
+  if(!o)return true;used.add(o.event_id);return false
+ });
+ return [...live,...rows.values()].sort((a,b)=>Date.parse(a.occurred_at)-Date.parse(b.occurred_at)).concat(box.shown)
 }
