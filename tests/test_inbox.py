@@ -322,7 +322,8 @@ class Inbox(unittest.TestCase):
         self.assertEqual(self.rows()['Invoice']['todo'], sid)  # future notification, still in For you
         self.store.looks_handled(sid, 'The payment cleared', [first])
         self.assertNotIn('todo', self.rows()['Invoice'])
-        self.assertNotIn('Invoice', self.rows(show='me'))
+        me = self.page(show='me')
+        self.assertEqual((me['items'], me['counts']['me']), ([], 0))
         self.assertEqual(self.store.close_looks_done(), [sid])
         closed = self.rows()['Invoice']
         self.assertNotIn('todo', closed)
@@ -330,12 +331,14 @@ class Inbox(unittest.TestCase):
         self.store.decide(sid, 'undo', '', 'undo-invoice', 'dashboard')
         self.assertEqual(self.rows()['Invoice']['todo'], sid)
         self.store.decide(sid, 'complete', '', 'done-invoice', 'dashboard')
-        self.assertNotIn('todo', self.rows()['Invoice'])
+        self.assertNotIn('Invoice', self.rows())
+        self.assertNotIn('todo', self.rows(show='done')['Invoice'])
         self.store.decide(sid, 'undo', '', 'undo-owner-done', 'dashboard')
         self.store.decide(sid, 'snooze', '', 'snooze-invoice', 'dashboard')
-        self.assertNotIn('todo', self.rows()['Invoice'])
+        self.assertNotIn('Invoice', self.rows())
+        self.assertNotIn('todo', self.rows(show='snoozed')['Invoice'])
         self.store.decide(sid, 'reject', '', 'dismiss-invoice', 'dashboard')
-        self.assertNotIn('todo', self.rows()['Invoice'])
+        self.assertNotIn('todo', self.rows(show='all')['Invoice'])
         self.add(mail('Yara Oak <yara@salt.example>', 'Re: Invoice', 'inv', minutes_ago=5))
         self.assertEqual(self.rows()['Re: Invoice']['state'], 'unchecked')  # what came after has not been read yet
 
