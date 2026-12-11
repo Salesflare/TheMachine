@@ -52,7 +52,7 @@ from machine.chat import chat_result_files
 from machine.config import WORKSPACE
 from machine.faults import FAULT_WHERE
 from machine.sources.connectors import crm_sync_health, docs_health, read_window, silent_failure, UNNAMED, whatsapp_history
-from machine.sources import browser_history, groups
+from machine.sources import browser_history, groups, whatsapp_delivery
 from machine.sources.android import android_app_shown
 from machine.sources.salesflare import salesflare_progress
 from machine.sources.slack import slack_first_import_progress, SLACK_ID, slack_name_table, slack_named
@@ -66,7 +66,7 @@ from machine.store.conversation import ConversationStore
 from machine.store.decisions import checking_in, handoff_wait, handoffs_of, owner_area_open, send_retry_ok, skill_update_view, UNDO_MERGE
 from machine.store.events import SET_ASIDE_AFTER
 from machine.store.facts import suggestion_scope
-from machine.store import message_view
+from machine.store import message_view, sent_echo
 from machine.store import browsing_refs, proposals, review_last_look, send_later
 from machine.store.review import intercom_admin_ids, own_message, owner_wrote, REVIEW_SESSION_PREFIX
 from machine.text import _address
@@ -539,6 +539,7 @@ class ViewsStore(ConversationStore):
         own |= primary
         intercom_ids = intercom_admin_ids(self.accounts)
         rows.sort(key=lambda r: ids.index(r['id']))
+        delivery = whatsapp_delivery.for_messages(self.accounts, rows)
         result = []
         for r in rows:
             m = json.loads(r['metadata'])
@@ -578,6 +579,8 @@ class ViewsStore(ConversationStore):
                            'event_id': r['id'], 'gmail': {'account_id': r['account_id'], 'message_id': r['source_id']} if r['kind'] == 'gmail.message' else None,
                            **({'photo': photo} if photo else {}), **media,
                            **({'pic': senders[r['id']]} if r['id'] in senders and not mine else {}),
+                           **({'delivery': delivery[r['id']], 'send_ref': sent_echo.whatsapp_ref(
+                               next(iter(sent_echo.synced_keys(r['kind'], m)), ''))} if r['id'] in delivery else {}),
                            **({'reply': 'follow_up' if mine else 'reply'} if reply_target.target(r['kind'], r['account_id'], m, r['title'], mine, self.accounts) else {}),
                            **chat_view(r['kind'], m, body, r['occurred_at']), **call_view(r['kind'], m)}, m))
         mail = [o for o in result if o.get('view') == 'email']

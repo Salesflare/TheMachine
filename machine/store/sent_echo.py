@@ -73,6 +73,11 @@ def _digest(text, n=40):
     return hashlib.sha256(str(text).encode()).hexdigest()[:n]
 
 
+def whatsapp_ref(key):
+    """The same opaque reference on the confirmed send and its stored message."""
+    return _digest(key) if key and key.startswith('whatsapp:') else ''
+
+
 def _thread(kind, m):
     return graph.thread_key(kind, m)[0] or next((f'{k}:{m[k]}' for k in ('chat_id', 'conversation_id', 'comment_id') if m.get(k)), '')
 
@@ -228,12 +233,13 @@ def keep(store, config, action, job, result):
 
 def status(db, suggestion_id):
     """Where a reply sent from the reply window is (message_reply_status): sending, sent (with when), or not_sent."""
-    job = db.execute('SELECT status,error,updated_at FROM action_jobs WHERE suggestion_id=? ORDER BY created_at DESC LIMIT 1',
+    job = db.execute('SELECT status,error,updated_at,message_id FROM action_jobs WHERE suggestion_id=? ORDER BY created_at DESC LIMIT 1',
                      (suggestion_id,)).fetchone()
     if not job:
         return {'state': 'sending'}
     if job['status'] == 'sent':
-        return {'state': 'sent', 'at': job['updated_at']}
+        ref = whatsapp_ref(job['message_id'])
+        return {'state': 'sent', 'at': job['updated_at'], **({'send_ref': ref} if ref else {})}
     if job['status'] in ('failed', 'blocked', 'cancelled'):
         return {'state': 'not_sent', 'error': job['error'] or ''}
     return {'state': 'sending'}

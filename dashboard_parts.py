@@ -79,6 +79,7 @@ LAZY = {
     'msgview': ('events-message.css', 'events-message.js'),
     'rx': ('events-reactions.css', 'events-reactions.js'),  # reactions on messages; not in 'msgview', which is at its budget
     'msgcall': ('events-message-call.css', 'events-message-call.js'),  # a WhatsApp call in its chat's thread; the same
+    'msgticks': ('events-message-ticks.js',),  # delivery marks and their updates in an open chat
     'mailtext': ('events-message-text.css', 'events-message-text.js'),  # a plain-text email's body, its quote behind •••; the same
     'mailhtml': ('events-mail-html.js',),  # a text body that is HTML, an HTML mail's quote behind •••; not in 'emailframe' (its budget)
     'voice': ('todos-chat-voice-rec.js',),
@@ -155,7 +156,7 @@ LAZY_WITH = {
     '': ('talk', 'voice', 'followups', 'settings', 'help'),
     # drawn or opened only by that part
     'aiedit': ('settings',), 'digest': ('routines',), 'docwrite': ('compose',), 'fbpeople': ('routinetodos',), 'fleetask': ('fleet',),
-    'logins': ('signin',), 'signinchrome': ('signin',), 'msgview': ('emailframe', 'rx', 'mailtext'),'msshare': ('milestone',), 'split': ('graph',), 'crop': ('graph',),
+    'logins': ('signin',), 'signinchrome': ('signin',), 'msgview': ('emailframe', 'rx', 'mailtext', 'msgticks'),'msshare': ('milestone',), 'split': ('graph',), 'crop': ('graph',),
     'emailframe': ('msgview', 'mailtext', 'replychat'),  # viewMore runs only after replychat opened the viewer
     'fleet': ('settings', 'connections'),  # fleetView waits for Settings', connectAdd for Connections'
     'phone': ('connections',),  # asked for only by connections-cards.js
@@ -179,7 +180,8 @@ LAZY_WITH = {
     # gmBox and gmThread run in openReply's open window, which loaded them all (replyReady); it reopens there itself
     'replygm': ('msgview', 'emailframe', 'replyin'),
     'replyin': ('compose', 'msgview', 'replygm', 'replybox', 'replychat'),  # gmBox runs in openReply's open window too (replyReady)
-    'threadend': ('msgview',),  # emailOpen and replyContext load it with the message renderer
+    'threadend': ('msgview', 'msgticks'),  # emailOpen and replyContext load it with the message renderer
+    'msgticks': ('threadend',),  # appendReplyChat reuses the thread's append when a stored reply arrives
     'pushed': ('compose', 'replyinfo'),  # only on a click in the open reply window, which loaded them (replyReady)
     'ciview': ('msgview', 'replyinfo'),  # only convInfo (replyinfo) loads it, in a window that loaded msgview (replyReady, the viewer)
     'replychat': ('compose', 'replyinfo'),  # replyAsk and replyChat only in openReply's window; the viewer's ⋮ loads replyinfo first

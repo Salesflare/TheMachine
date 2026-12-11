@@ -22,17 +22,19 @@ with tempfile.TemporaryDirectory() as folder:
  assert.equal(run.status,0,run.stderr);return JSON.parse(run.stdout)};
 const before=dump(''),after=dump(SAID),NOW=Date.parse('2026-12-08T15:02:00Z');  // the outbox sent it at 15:01
 const wa=before.inbox.items.find(r=>r.channel==='whatsapp'&&!before.reply[r.id].group);
+const kept=after.originals['event='+wa.id].around.after.find(o=>o.body===SAID);
 assert.equal(after.inbox.items.find(r=>r.thread===wa.thread).what,SAID,'the Machine has it as the conversation\'s newest');
 const state={suggestions:[],promises:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],inbox:true,
  review_health:{},review_runs:[],review_live:{runs:[]},connectors:[],check:{},fleet:{on:false,fleets:[]},
  locale:{locale:'en-US',region:'US',language:'en',language_set:true,clock:'24',hour12:false,auto_hour12:false,date_locale:'en-US',languages:{en:'English'},saveable:true}};
 const dashboard=await dashboardPage(),shots=process.env.REPLY_SENT_SHOTS;
-let data=before,job='sending',sends=[],confirms=[];
+let data=before,job='sending',sends=[],confirms=[],synced=false;
 const body=req=>new Promise(ok=>{let s='';req.on('data',c=>s+=c);req.on('end',()=>{try{ok(JSON.parse(s))}catch{ok({})}})});
 const server=createServer(async(req,res)=>{const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify(state));return}
  if(url.pathname==='/api/inbox'){res.end(JSON.stringify(['','0'].includes(url.searchParams.get('cursor')||'')?data.inbox:{items:[],next:null}));return}
+ if(url.pathname==='/api/originals'&&url.searchParams.has('after')){res.end(JSON.stringify({after:synced&&url.searchParams.get('after')===String(wa.id)?[kept]:[]}));return}
  if(url.pathname==='/api/originals'){const a=data.originals[decodeURIComponent(url.search.slice(1))];
   if(!a){res.statusCode=404;res.end('{"error":"Original not available"}');return}res.end(JSON.stringify(a));return}
  if(url.pathname==='/api/email'){res.end('{"html":""}');return}
@@ -41,7 +43,7 @@ const server=createServer(async(req,res)=>{const url=new URL(req.url,'http://fix
   // Send: kept, confirmed, and the job's state as message_reply_status says it; what the Machine has once it went
   if(b.action==='message_reply_send'){sends.push(a);res.end(JSON.stringify({suggestion_id:'r'+sends.length,revision:1,from_options:[]}));return}
   if(b.action==='confirm_action'){confirms.push(a.suggestion_id);res.end('{"status":"queued"}');return}
-  if(b.action==='message_reply_status'){if(job==='sent')data=after;res.end(JSON.stringify({state:job}));return}
+  if(b.action==='message_reply_status'){if(job==='sent')data=after;res.end(JSON.stringify({state:job,send_ref:a.suggestion_id==='r1'?kept.send_ref:undefined}));return}
   const r=b.action==='message_reply'&&!a.draft&&data.reply[a.event];
   if(!r){res.statusCode=400;res.end('{"error":"Not in this test"}');return}res.end(JSON.stringify(r));return}
  const brand={'/brand/avatar.png':'app-icon-192.png','/brand/sans.woff2':'fonts/inter-latin.woff2','/brand/serif.woff2':'fonts/source-serif-4-latin.woff2'}[url.pathname];
@@ -56,7 +58,7 @@ try{
  browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
  const sizes=shots?[[1440,900,'light'],[1440,900,'dark'],[390,844,'light'],[390,844,'dark']]:[[1440,900,'light'],[390,844,'dark']];
  for(const [width,height,scheme] of sizes){
-  data=before;job='sending';sends=[];confirms=[];
+  data=before;job='sending';sends=[];confirms=[];synced=false;
   const context=await browser.newContext({viewport:{width,height},colorScheme:scheme,locale:'en-US',timezoneId:'UTC'});
   await context.clock.install({time:NOW});
   await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
@@ -77,6 +79,7 @@ try{
    throw new Error(`${e.message}\n${errors.join('\n')}\n${await page.evaluate(()=>[document.querySelector('#send-error')?.textContent,document.querySelector('#send-dialog').open,document.querySelector('#send-ctx')?.innerHTML.slice(-800)].join('\n'))}`)});
   assert.ok(await win.evaluate(d=>d.open),'the window stays open');
   assert.match(await mine(),/^See you Monday\.\s*Sending…$/);
+  assert.equal(await win.locator('.convo-say').filter({hasText:SAID}).locator('.msg-tick').count(),0);
   assert.equal(await win.locator('#send-body').inputValue(),'');
   assert.ok(await page.evaluate(()=>document.activeElement?.id==='send-body'),'the box has the focus');
   assert.equal(await row().locator('.ib-what').innerText(),`You: ${SAID}`,'its Inbox row at once');
@@ -87,6 +90,10 @@ try{
   job='sent';await page.clock.runFor(1200);
   await page.waitForFunction(()=>!/Sending…/.test(document.querySelector('#send-ctx').innerText));
   assert.match(await mine(),/^See you Monday\.\s*15:02$/);
+  await win.locator('.convo-say').filter({hasText:SAID}).locator('[data-delivery=sent]').waitFor();
+  synced=true;await page.evaluate(()=>threadRefresh());
+  await win.locator('[data-delivery-id="'+kept.event_id+'"]').waitFor();
+  assert.equal(await win.locator('.convo-say').filter({hasText:SAID}).count(),1,'the stored send replaces its temporary bubble');
   assert.ok(await win.evaluate(d=>d.open),'still open');await shot('sent');
   if(split){  // a reload: it's there, the Machine's own (sent_echo)
    await page.reload();await page.waitForFunction(()=>document.querySelector('#send-dialog')?.open&&document.querySelector('#send-ctx .convo-say'));
@@ -96,6 +103,7 @@ try{
   job='not_sent';await win.locator('#send-body').fill('And Tuesday?');await win.locator('.reply-go').click();
   await page.clock.runFor(1200);await page.waitForFunction(()=>/Not sent · Retry/.test(document.querySelector('#send-ctx').innerText));
   assert.match(await mine(),/^And Tuesday\?\s*Not sent · Retry$/);assert.ok(await win.evaluate(d=>d.open));await shot('not-sent');
+  assert.equal(await win.locator('.convo-say').filter({hasText:'And Tuesday?'}).locator('.msg-tick').count(),0);
   job='sent';await win.locator('#send-ctx small button',{hasText:'Retry'}).click();await page.clock.runFor(1200);
   await page.waitForFunction(()=>!/Not sent/.test(document.querySelector('#send-ctx').innerText));
   assert.equal(confirms.at(-1),confirms.at(-2),'Retry confirms the same reply');assert.equal(sends.length,2,'kept once');

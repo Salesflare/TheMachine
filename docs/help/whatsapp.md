@@ -14,6 +14,10 @@ A photo, voice message or file without a caption shows as what it is, like "Phot
 
 A reaction shows as a small emoji on the corner of the message it reacts to, like in WhatsApp. Tap it to see who reacted with what. A changed reaction replaces the old one, and one taken back is gone. A reaction never needs a reply and never becomes a to-do.
 
+In the Inbox and reply window, look beside the time on your messages. One gray check mark means sent, two gray check marks mean delivered, and two highlighted check marks mean read.
+
+In a group, the marks highlight once everyone with a known receipt has read the message. Without a read receipt, the marks stay gray. Opening the conversation here doesn't send a read receipt.
+
 Calls show in the chat where they happened, like in WhatsApp: "Voice call · 19 sec", "Missed voice call" in orange, or "Voice call · No answer" for one you made. A call never becomes a to-do, and there is no call button.
 
 ## Read photos and voice notes
