@@ -165,8 +165,7 @@ async function showEarlier(id,button,ev){const c=around.get(id),from=c?.before.f
  const seen=new Set(c.before.map(o=>o.event_id)),live=new Set(c.before.filter(o=>o.event_id==null).map(o=>o.occurred_at+o.from));
  c.before=[...(r?.before||[]).filter(o=>o.event_id==null?!live.has(o.occurred_at+o.from):!seen.has(o.event_id)),...c.before];c.earlier=!!r?.earlier;
  await emailOpen(id,{keep:true,ev});dialog.scrollTop=dialog.scrollHeight-fromEnd}
-const emailSummary=o=>html`${sender(o.from)||kindLabel(o.kind)} · ${localeDate(new Date(o.occurred_at),DL,{day:'numeric',month:'short'})}`;
 // a folded nearby email's first words, on one line
 function emailRow(o,i){if(o.react)return rxLine(o);
  const peek=String(o.body||'').replace(/\s+/g,' ').trim().slice(0,160);
- return html`<details class="email email-near${o.own?' email-main':''}" data-msg="${i}"${o.own?' open':''}><summary>${emailSummary(o)}${peek?html`<span class="email-peek">${peek}</span>`:''}</summary>${messageHTML(o,'',i)}</details>`}
+ return html`<details class="email email-near${o.own?' email-main':''}" data-msg="${i}"${o.own?' open':''}><summary>${sender(o.from)||kindLabel(o.kind)} · ${mailDay(o.occurred_at)}${peek?html`<span class="email-peek">${peek}</span>`:''}</summary>${messageHTML(o,'',i)}</details>`}

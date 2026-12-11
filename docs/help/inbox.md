@@ -34,7 +34,9 @@ Choose **Cancel** beside **Waiting to send** to stop a reply. The reply leaves t
 
 Typing in a WhatsApp or Signal conversation sends a plain message without quoting an earlier one, whether you open the chat from Inbox or a to-do.
 
-Long conversation titles and sender names shorten to leave room for the controls. Hover over either on a computer to see it in full. A faded edge on an email table means more columns are out of view. Scroll sideways within the table to see them.
+Long conversation titles and sender names shorten to leave room for the controls. Hover over either on a computer to see it in full.
+
+A faded edge on an email table means more columns are out of view. Scroll sideways within the table to see them.
 
 In email and WhatsApp replies, tap the paperclip to pick a file, paste a screenshot into the reply with Ctrl+V (Cmd+V on a Mac), or drop files onto the conversation. In the phone app, tap the camera to take a photo. Check the attachment preview before you send.
 

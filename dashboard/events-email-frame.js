@@ -66,7 +66,7 @@ const eventsFor=(id,ev)=>{const last=ev.ids.at(-1),r=request('api/originals?'+(e
  if(c){c.before=place(c.before);c.after=place(c.after);for(const x of ev.run?[]:c.rest||[]){x.items=[...place(x.before),...x.ids.filter(i=>own.has(i)).map(i=>own.get(i)),...place(x.after)];x.ids.forEach(i=>own.delete(i))}}
  // one that failed (the Machine away) isn't kept: opened again, it's asked again (as originalsFor)
  around.set(id,c||null);return first?[first,...own.values()]:[]}).catch(e=>{originals.delete(id);throw e});originals.set(id,r);return r};
-const relatedHTML=(list,id,at)=>list.length?html`<h3 class="email-earlier">${t(['{} related message','{} related messages'],list.length)}</h3>${list.map(o=>{const i=at(o);return html`<details class="email" data-msg="${i}"><summary>${emailSummary(o)}</summary>${messageHTML(o,id,i)}</details>`})}`:'';
+const relatedHTML=(list,id,at)=>list.length?html`<h3 class="email-earlier">${t(['{} related message','{} related messages'],list.length)}</h3>${list.map(o=>html`<details class="email" data-msg="${at(o)}"><summary>${sender(o.from)||kindLabel(o.kind)} · ${mailDay(o.occurred_at)}</summary>${messageHTML(o,id,at(o))}</details>`)}`:'';
 async function emailOpen(id,{keep,ev}){const box=$('#email-content'),todo=ev.todo,error=msg=>setHTML(box,html`<p class="muted">${msg}</p>`);
 let list;try{[list]=await Promise.all([originals.get(id)||eventsFor(id,ev),...['msgview','mailtext','rx','msgcall','msgticks','threadend','replywin','convpeople'].map(lazyPart)])}catch(e){errCaught(e);return error(e.message)}
 if(!list.length)return error(t('The original is no longer available.'));
