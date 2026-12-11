@@ -5,6 +5,8 @@ import json
 import os
 from pathlib import Path
 import re
+import socket
+import subprocess
 import sys
 import tempfile
 import threading
@@ -12,6 +14,7 @@ import time
 import unittest
 from unittest.mock import patch
 
+from machine.app import action_runs
 from machine.app.action_runs import LOG
 from machine.main import App, Store
 from machine.sources import whatsapp
@@ -61,7 +64,20 @@ class ChatSendSpeed(unittest.TestCase):
                 t.preflight(action)
             self.assertEqual(read.call_count, 3)
 
-    @unittest.skipUnless(os.name == 'posix', 'the fake delegate models the POSIX wacli lock')
+    def app(self):
+        app = object.__new__(App)
+        app.config, app.store = self.config, self.store
+        app.stop = threading.Event()
+        app.reply_wake = threading.Event()
+        app.send_wakes = {lane: threading.Event() for lane in ('whatsapp', 'signal', 'telegram', 'email')}
+        return app
+
+    def approve(self, app, key, body=TEXT):
+        reply = app.action('message_reply_send', {'event': self.event, 'body': body}, owner_dashboard=True)
+        app.action('confirm_action', {**reply, 'approval_id': key}, owner_dashboard=True)
+        return reply
+
+    @unittest.skipUnless(os.name == 'posix', 'the fake delegate models the POSIX wacli lock and socket')
     def test_inbox_wakes_and_delegates_without_waiting_for_held_store(self):
         import fcntl
         fake = self.folder / 'wacli'
@@ -77,6 +93,7 @@ if 'auth' in args:
     data = {'authenticated': True, 'linked_jid': '12345@s.whatsapp.net'}
 elif 'send' in args:
     assert '--read-only' not in args
+    assert args[args.index('--post-send-wait') + 1] == '0s'
     with (store / 'LOCK').open('a') as lock:
         # The pinned CLI tries this lock before it can hand off to the mirror.
         if '--lock-wait' in args and args[args.index('--lock-wait') + 1] != '0s':
@@ -93,9 +110,7 @@ print(json.dumps({'success': True, 'data': data}))
 ''', encoding='utf-8')
         fake.chmod(0o700)
         self.config['wacli'] = str(fake)
-        app = object.__new__(App)
-        app.config, app.store = self.config, self.store
-        app.stop = threading.Event()
+        app = self.app()
         resting = threading.Event()
 
         class Wake(threading.Event):
@@ -103,7 +118,7 @@ print(json.dumps({'success': True, 'data': data}))
                 resting.set()
                 return super().wait(timeout)
 
-        app.send_wakes = {'whatsapp': Wake()}
+        app.send_wakes['whatsapp'] = Wake()
         done = threading.Event()
         action_step = app.action_step
 
@@ -115,7 +130,9 @@ print(json.dumps({'success': True, 'data': data}))
 
         app.action_step = step
         worker = threading.Thread(target=app.reply_worker, args=('whatsapp',), daemon=True)
-        with (self.mirror / 'LOCK').open('a') as lock, self.assertLogs(LOG, level='INFO') as log:
+        with socket.socket(socket.AF_UNIX) as delegate, (self.mirror / 'LOCK').open('a') as lock, self.assertLogs(LOG, level='INFO') as log:
+            delegate.bind(str(self.mirror / '.send.sock'))
+            delegate.listen(4)
             fcntl.flock(lock, fcntl.LOCK_EX)
             worker.start()
             try:
@@ -124,9 +141,10 @@ print(json.dumps({'success': True, 'data': data}))
                 for i in range(2):
                     done.clear()
                     pressed = time.monotonic()
-                    reply = app.action('message_reply_send', {'event': self.event, 'body': TEXT + str(i)}, owner_dashboard=True)
-                    app.action('confirm_action', {**reply, 'approval_id': f'fixture-{i}'}, owner_dashboard=True)
+                    reply = self.approve(app, f'fixture-{i}', TEXT + str(i))
                     self.assertTrue(done.wait(3), 'approval wakes the worker even while the mirror holds the lock')
+                    self.assertFalse(app.reply_wake.is_set())
+                    self.assertFalse(any(wake.is_set() for lane, wake in app.send_wakes.items() if lane != 'whatsapp'))
                     status = app.action('message_reply_status', {'suggestion_id': reply['suggestion_id'], 'event': self.event}, owner_dashboard=True)
                     self.assertEqual(status['state'], 'sent')
                     times.append(time.monotonic() - pressed)
@@ -141,10 +159,36 @@ print(json.dumps({'success': True, 'data': data}))
         self.assertEqual(len(lines), 2)
         for line in lines:
             self.assertRegex(line, re.compile(r'chat send job=[0-9a-f]+ kind=whatsapp queue_ms=\d+ preflight_ms=\d+ '
-                                              r'lock_wait_ms=\d+ send_ms=\d+ total_ms=\d+ outcome=sent$'))
+                                              r'lock_wait_ms=\d+ send_ms=\d+ mirror_wait_ms=0 total_ms=\d+ outcome=sent$'))
             self.assertNotIn(TEXT, line)
             self.assertNotIn(JID, line)
             self.assertNotIn('RECEIPT', line)
+
+    def test_a_locked_store_without_a_delegate_is_retried_after_five_seconds(self):
+        app = self.app()
+        self.approve(app, 'fixture-lock')
+        stamp = dt.datetime.fromisoformat(now())
+        refusal = subprocess.CompletedProcess([], 1, '', 'store is locked by another wacli process')
+        accepted = subprocess.CompletedProcess([], 0, json.dumps({'success': True, 'data': {'sent': True, 'id': 'RECEIPT'}}), '')
+        transport = app.whatsapp_transport()
+        if os.name == 'posix':
+            with socket.socket(socket.AF_UNIX) as stale:
+                stale.bind(str(self.mirror / '.send.sock'))
+        with patch.object(transport, 'read', return_value={'authenticated': True, 'linked_jid': OWNER}), \
+                patch.object(transport, 'run', side_effect=[refusal, accepted]) as run, \
+                patch.object(action_runs, 'now', return_value=stamp.isoformat()) as clock:
+            self.assertEqual(app.action_step(replies='whatsapp'), 'waiting')
+            with self.store.connect() as db:
+                status, retry = db.execute('SELECT status,retry_at FROM action_jobs').fetchone()
+            self.assertEqual(status, 'queued')
+            self.assertEqual(dt.datetime.fromisoformat(retry) - stamp, dt.timedelta(seconds=5))
+            self.assertEqual(app.action_step(replies='whatsapp'), 'waiting')
+            self.assertEqual(run.call_count, 1)
+            clock.return_value = retry
+            self.assertEqual(app.action_step(replies='whatsapp'), 'sent')
+            self.assertEqual(run.call_count, 2)
+            for call in run.call_args_list:
+                self.assertNotIn('--post-send-wait', call.args[1], 'standalone send still waits for retry receipts')
 
     def test_regular_polls_advance_and_daily_replay_picks_up_an_older_edit(self):
         t = dt.datetime(2026, 11, 9, 12, tzinfo=dt.timezone.utc)

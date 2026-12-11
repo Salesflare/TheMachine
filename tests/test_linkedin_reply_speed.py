@@ -313,7 +313,7 @@ def browser_case():
             result = do_step(transport, **kwargs)
             if result in ('sent', 'uncertain', 'blocked', 'failed'):
                 row = jobs(app)[len(took)]
-                took.append({'outcome': result, 'from_press_ms': round((time.monotonic() - stamps[row['suggestion_id']]) * 1000),
+                took.append({'job_id': row['id'], 'outcome': result, 'from_press_ms': round((time.monotonic() - stamps[row['suggestion_id']]) * 1000),
                              'step_ms': round((time.monotonic() - start) * 1000)})
                 if len(took) == count:
                     app.stop.set()

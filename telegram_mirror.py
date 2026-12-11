@@ -563,7 +563,6 @@ async def follow(client, mirror, refresh=REFRESH_CHATS, days=ts.BACKFILL_DAYS):
     client.add_event_handler(arrived, events.NewMessage())
     client.add_event_handler(arrived, events.MessageEdited())
     client.add_event_handler(deleted, events.MessageDeleted())
-    seen = await mirror.refresh_chats()
     ts.set_state(db, error=None, flood_until=None, last_ok=ts.now())
 
     async def outbox():
@@ -573,7 +572,7 @@ async def follow(client, mirror, refresh=REFRESH_CHATS, days=ts.BACKFILL_DAYS):
             await asyncio.sleep(OUTBOX_TICK)
         return TEMPORARY
 
-    tasks = (asyncio.create_task(outbox()), asyncio.create_task(follow_chats(client, mirror, seen, days, refresh)))
+    tasks = (asyncio.create_task(outbox()), asyncio.create_task(follow_chats(client, mirror, days, refresh)))
     try:
         done, _ = await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
         for task in tasks:
@@ -586,8 +585,9 @@ async def follow(client, mirror, refresh=REFRESH_CHATS, days=ts.BACKFILL_DAYS):
         await asyncio.gather(*tasks, return_exceptions=True)
 
 
-async def follow_chats(client, mirror, seen, days, refresh):
+async def follow_chats(client, mirror, days, refresh):
     db = mirror.db
+    seen = await mirror.refresh_chats()
     if not ts.get_state(db).get('backfilled_at'):
         await mirror.backfill(seen, days)
     refreshed, beat = time.monotonic(), time.monotonic()

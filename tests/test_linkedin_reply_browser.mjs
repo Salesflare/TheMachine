@@ -144,6 +144,14 @@ const sample = async (name, expected = ['Fixture reply 1', 'Fixture reply 2']) =
   return {...result, tabs, requests, trace};
 };
 
+const timingLine = (report, prefix, index = -1) => {
+  const {job_id} = JSON.parse(report.stdout).at(index);
+  assert.match(job_id, /^[0-9a-f]+$/);
+  const lines = report.stderr.split('\n').filter(line => line.startsWith(prefix + ' send job=' + job_id + ' '));
+  assert.equal(lines.length, 1, report.stderr);
+  return lines[0];
+};
+
 try {
   const before = await sample('before');
   assert.equal(before.tabs, 4);
@@ -151,8 +159,8 @@ try {
   const after = await sample('after');
   assert.equal(after.tabs, 1);
   assert.deepEqual(after.requests, ['identity', 'post', 'identity', 'post']);
-  const warm = after.stderr.split('\n').find(line => line.includes('reused_tab=1'));
-  assert.ok(warm);
+  const warm = timingLine(after, 'browser');
+  assert.match(warm, /reused_tab=1\b/);
   for (const field of ['write_lock_ms', 'lease_ms', 'tab_ms', 'intent_ms', 'evaluate_ms',
     'identity_ms', 'post_ms', 'receipt_ms', 'release_ms']) {
     assert.match(warm, new RegExp(field + '=\\d+'));
@@ -162,12 +170,14 @@ try {
   assert.equal(managed.tabs, 1);
   assert.deepEqual(managed.requests, ['identity', 'post', 'identity', 'post']);
   assert.deepEqual(managed.trace, ['--json open', 'CDP list', 'evaluate']);
-  assert.match(managed.stderr, /reused_tab=1[^\n]*\n[^\n]*transport_ms=\d+[^\n]*outcome=sent/);
+  assert.match(timingLine(managed, 'browser'), /reused_tab=1\b/);
+  assert.match(timingLine(managed, 'chat'), /send_ms=\d+ mirror_wait_ms=0 .*outcome=sent$/);
   const gateway = await sample('gateway');
   assert.equal(gateway.tabs, 1);
   assert.deepEqual(gateway.requests, ['identity', 'post', 'identity', 'post']);
   assert.deepEqual(gateway.trace, ['--json open', 'CDP list', 'evaluate', '--json tabs', 'CDP list', 'evaluate']);
-  assert.match(gateway.stderr, /reused_tab=1[^\n]*\n[^\n]*transport_ms=\d+[^\n]*outcome=sent/);
+  assert.match(timingLine(gateway, 'browser'), /reused_tab=1\b/);
+  assert.match(timingLine(gateway, 'chat'), /send_ms=\d+ mirror_wait_ms=0 .*outcome=sent$/);
   const crash = await sample('gateway-crash');
   assert.equal(crash.tabs, 3, 'two reply tabs and one read-only receipt check');
   assert.deepEqual(crash.trace.slice(0, 7), ['--json open', 'CDP list', 'evaluate', 'close', '--json open', 'CDP list', 'evaluate']);
@@ -175,15 +185,15 @@ try {
   const reader = await sample('reader');
   assert.equal(reader.tabs, 2, 'one read tab and one shared reply tab');
   const uncertain = await sample('uncertain', ['Fixture reply 1']);
-  assert.match(uncertain.stderr, /outcome=uncertain/);
+  assert.match(timingLine(uncertain, 'chat'), /outcome=uncertain$/);
   const missing = await sample('missing-receipt', ['Fixture reply 1']);
-  assert.match(missing.stderr, /outcome=uncertain/);
+  assert.match(timingLine(missing, 'chat'), /outcome=uncertain$/);
   const wrong = await sample('wrong-mailbox', []);
-  assert.match(wrong.stderr, /outcome=failed/);
+  assert.match(timingLine(wrong, 'chat'), /outcome=failed$/);
   assert.deepEqual(wrong.requests, ['identity']);
   const switched = await sample('warm-account-switch', ['Fixture reply 1']);
-  assert.match(switched.stderr, /reused_tab=1/);
-  assert.match(switched.stderr, /outcome=failed/);
+  assert.match(timingLine(switched, 'browser'), /reused_tab=1\b/);
+  assert.match(timingLine(switched, 'chat'), /outcome=failed$/);
   assert.deepEqual(switched.requests, ['identity', 'post', 'identity']);
   for (const [name, report] of Object.entries({before, after, managed, gateway, crash, reader, uncertain})) {
     console.log(name, report.stdout.trim(), report.stderr.trim());

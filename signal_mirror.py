@@ -27,6 +27,7 @@ How it treats the account:
 - When signal-cli exits, the journal gets its exit code and a fixed reason if the account is no longer registered.
   The child's stderr text stays out of the journal."""
 import argparse
+from contextlib import closing
 import datetime as dt
 import json
 import queue
@@ -94,8 +95,9 @@ class Rpc:
                 data = json.loads(line)
             except ValueError:
                 continue
-            if isinstance(data, dict) and 'id' in data and data['id'] in self.answers:
-                self.answers[data['id']].put(data)
+            if isinstance(data, dict) and 'id' in data:
+                if box := self.answers.get(data['id']):
+                    box.put(data)
             elif isinstance(data, dict) and data.get('method'):
                 self.events.put(data)
         self.events.put(None)
@@ -191,17 +193,15 @@ class Mirror:
         self.db = ss.connect(store)
         self.sleep, self.clock = sleep, clock
         self.last_send = -SEND_GAP
-        self.names = {}
 
     def save_chat(self, chat_id, kind, name):
-        if name:
-            self.names[chat_id] = name
         ss.save_chat(self.db, self.seal, chat_id, kind, name)
 
-    def refresh_names(self):
+    def refresh_names(self, db=None):
         """The names of people and groups, from signal-cli's contact and group lists (the phone syncs them). The
         account's own entry gives the name its Connections card goes by ("Sam’s Signal"), never its number."""
-        own = ss.get_state(self.db)
+        db = self.db if db is None else db
+        own = ss.get_state(db)
         contacts = list(self.call('listContacts') or ())
         try:  # the account itself is no contact, so the plain list leaves it out: asked for by its number
             mine = list(self.call('listContacts', {'recipient': [self.account], 'allRecipients': True}) or ())
@@ -212,18 +212,17 @@ class Mirror:
                  if c.get('number') == self.account or (own.get('uuid') and c.get('uuid') == own.get('uuid')))
         name = next((n for n in named if n and n != self.account), '')
         if name and name[:100] != own.get('name'):
-            ss.set_state(self.db, name=name[:100])
+            ss.set_state(db, name=name[:100])
         for contact in contacts:
             uuid = str(contact.get('uuid') or '')
             if ss.re_person(uuid) and not contact.get('isBlocked'):
-                self.save_chat(uuid, 'dm', display_name(contact))
-        self.db.commit()  # don't hold the mirror store's write lock across RPCs
+                ss.save_chat(db, self.seal, uuid, 'dm', display_name(contact))
+        db.commit()  # don't hold the mirror store's write lock across RPCs
         for group in self.call('listGroups') or ():
             gid = 'g:' + str(group.get('id') or '')
             if ss.re_chat(gid) and not group.get('isBlocked'):
-                self.save_chat(gid, 'group', str(group.get('name') or '').strip()[:200] or 'Signal group')
-        self.db.commit()
-        ss.set_state(self.db, names_at=ss.now())
+                ss.save_chat(db, self.seal, gid, 'group', str(group.get('name') or '').strip()[:200] or 'Signal group')
+        ss.set_state(db, names_at=ss.now())
 
     def keep(self, chat_id, author, sent_at, from_me, sender, message, edited=False):
         text = message.get('message') if isinstance(message.get('message'), str) else ''
@@ -253,7 +252,7 @@ class Mirror:
             gid = 'g:' + str(group['groupId'])
             if not ss.re_chat(gid):
                 return None, None
-            if gid not in self.names and not ss.known_chat(self.db, gid):
+            if not ss.known_chat(self.db, gid):
                 self.save_chat(gid, 'group', str(group.get('groupName') or '') or 'Signal group')
             return gid, 'group'
         return (peer, 'dm') if ss.re_person(peer) else (None, None)
@@ -417,13 +416,19 @@ def follow(rpc, mirror, refresh=REFRESH, clock=time.monotonic):
                 ss.set_state(db, uuid=own[0]['uuid'])
         except RpcError:
             pass
-    if rpc.alive():
+    def refresh_names():
+        # The RPC client can wait on several requests at once. Give the directory refresh
+        # its own SQLite connection so a slow lookup never holds the outbox loop.
         try:
-            mirror.refresh_names()
+            with closing(ss.connect(mirror.store)) as names_db:
+                mirror.refresh_names(names_db)
         except RpcError:
             pass
+
     ss.set_state(db, error=None, last_ok=ss.now())
-    refreshed = beat = housekeep = clock()
+    names = None
+    refreshed = float('-inf')
+    beat = housekeep = clock()
     tick = -OUTBOX_TICK
     reason = None
     while rpc.alive():
@@ -441,12 +446,10 @@ def follow(rpc, mirror, refresh=REFRESH, clock=time.monotonic):
         if tick - housekeep >= 2:
             ss.purge_expired(db)
             housekeep = tick
-        if clock() - refreshed > refresh:
-            try:
-                mirror.refresh_names()
-            except RpcError:
-                pass
-            refreshed = clock()
+        if tick - refreshed > refresh and (names is None or not names.is_alive()):
+            names = threading.Thread(target=refresh_names, daemon=True, name='signal-directory')
+            names.start()
+            refreshed = tick
         if clock() - beat > 60:
             ss.set_state(db, last_ok=ss.now())
             beat = clock()

@@ -413,7 +413,7 @@ def sync_whatsapp(store, config, account, source=None):
         with store.connect() as db:  # the owner's own number: theirs in the graph, findable on the Network (hashed)
             graph.keep_linked_number(db, linked['linked_jid'], now())
     stamp = dt.datetime.fromisoformat(now())
-    after = (stamp - dt.timedelta(days=config.get('bootstrap_days', 7))).isoformat()
+    retained_start = stamp - dt.timedelta(days=config.get('bootstrap_days', 7))
     before = stamp.isoformat()
     # Normal polls and live wakes advance the same cursor. A minute of overlap covers whole-second
     # bounds and ordinary arrival lag; older backfills and edits come in on the daily replay.
@@ -442,12 +442,15 @@ def sync_whatsapp(store, config, account, source=None):
     events = list({e['source_id']: e for e, _ in pairs}.values())
     raws = {e['source_id']: raw for e, raw in pairs}
     state = live_arrival.keep_read(
-        store.checkpoint(account['id']) or {}, full, after, before, max((e['occurred_at'] for e in events), default=None),
+        store.checkpoint(account['id']) or {}, full, retained_start.isoformat(), before, max((e['occurred_at'] for e in events), default=None),
         retained_days=config.get('bootstrap_days', 7), available_messages=len(rows), skipped_messages=dict(sorted(skipped.items())),
         upstream_live_sync='Not established by a successful local read',
         coverage='Incremental reads with a daily replay of the retained window. No network sync, backfill or media download by this collector.')
-    try:  # the calls of the same window, each as one event (call_events); a wacli without calls still brings messages
-        calls = call_events(account, call_rows(source.read(['calls','list','--after',start.isoformat(),'--before',stamp.isoformat(),'--limit','1000','--asc'])), stamp)
+    # A live-only call is first skipped while it settles. Revisit it with enough overlap to retain its
+    # opening events and match its log row, without widening the more frequent message reads.
+    call_start = max(retained_start, start - CALL_SETTLED - CALL_SAME)
+    try:  # a wacli without calls still brings messages
+        calls = call_events(account, call_rows(source.read(['calls','list','--after',call_start.isoformat(),'--before',before,'--limit','1000','--asc'])), stamp)
     except SourceError:
         calls = []
     events = store_page(store, config, account, state, events + calls, raws)

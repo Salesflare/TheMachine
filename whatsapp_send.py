@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 import shutil
+import socket
 import subprocess
 import tempfile
 import time
@@ -85,6 +86,20 @@ class WhatsAppTransport:
                    ORDER BY occurred_at DESC LIMIT 50""", (action['account_id'], action['chat_id']))
                     if (mid := json.loads(r['metadata']).get('message_id'))]
 
+    def mirror_listening(self, action):
+        # wacli sync --follow opens this socket after connecting, and keeps handling retry receipts.
+        # Connecting distinguishes a live listener from a socket file left behind by a crash.
+        if os.name == 'nt':  # wacli uses a named pipe there; keep its receipt wait by default
+            return False
+        path = Path(self.account(action)['store']).expanduser() / '.send.sock'
+        try:
+            with socket.socket(socket.AF_UNIX) as probe:
+                probe.settimeout(0.05)
+                probe.connect(str(path))
+            return True
+        except OSError:
+            return False
+
     def send(self, action, job):
         quote = action.get('quote') or {}  # a reply to the to-do's own message in this chat quotes it
         reply = [*(['--reply-to', quote['message_id']] if quote else []),
@@ -106,6 +121,8 @@ class WhatsAppTransport:
                 args = ['send', 'text', '--to', action['chat_id'], '--message', action['body'], *reply]
             # wacli attempts delegation only AFTER trying the lock. A zero wait hands off to sync --follow
             # immediately; without a delegate, the explicit lock refusal proves that nothing was sent.
+            if self.mirror_listening(action):
+                args += ['--post-send-wait', '0s']
             result = self.run(action, ['--timeout', '90s', '--lock-wait', '0s', *args], write=True, timeout=SEND_TIMEOUT)
         except subprocess.TimeoutExpired:
             return {}
@@ -123,7 +140,7 @@ class WhatsAppTransport:
         err = err.lower()
         if 'may still have gone through' in err or 'after dispatch' in err:
             return {}  # Unknown outcome: never resend; reconcile reads the chat.
-        if 'store is locked' in err:
+        if 'store is locked' in err or 'before dispatch; it was not sent' in err:
             return {'not_sent': True}
         if 'not authenticated' in err or 'not logged in' in err or 'session was revoked' in err:
             self.verified.pop(action['account_id'], None)
