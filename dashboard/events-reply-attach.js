@@ -28,10 +28,10 @@ function replyAttach(d,chat,box,go,most){const s=sendDraft,one=most<2,key=[...cr
       item.id=r.id;if(!files.includes(item))return forget([item]);Object.assign(item,{name:r.name,type:r.type,state:'ok'})}
      catch(e){errCaught(e);files=files.filter(x=>x!==item);err.textContent=`${name}: ${e.message}`}draw()})()}
    draw();(chat?text:rich).focus()},
-  btn=(label,ico,cam)=>{const b=make('button',{type:'button',class:'reply-clip','aria-label':label,title:cam?label:replyFileTip()});setHTML(b,ico);
+  btn=(label,ico,cam)=>{const b=make('button',{type:'button',class:'reply-clip','aria-label':label,title:cam?label:t('Attach, paste, or drop files')});setHTML(b,ico);
    b.onclick=()=>{const i=make('input',{type:'file',hidden:'',accept:cam?'image/*':CHAT_ACCEPT});if(cam)i.setAttribute('capture','environment');i.multiple=!one;
     i.onchange=()=>{add([...i.files]);i.remove()};d.append(i);i.click()};return b},
-  put=[btn(t('Attach a file'),CLIP)];
+  put=s.fileButtons=[btn(t('Attach a file'),CLIP)];
  if(matchMedia('(pointer:coarse)').matches)put.push(btn(t('Take a photo'),RA_CAM,1));put[1]?.classList.add('reply-cam');
  if(chat){$('#send-body-label').parentNode.append(...put);$('#send-editor').before(tray)}  // in the pill
  else{$('#send-rich .mail-tools').append(...put);$('#send-rich').append(tray)}

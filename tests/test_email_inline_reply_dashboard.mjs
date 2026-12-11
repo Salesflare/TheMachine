@@ -128,7 +128,7 @@ try{
    return {thread:q('#send-thread').checkVisibility(),acts:q('#send-thread .reply-acts').checkVisibility(),below:Math.round(r(q('.mg-card')).top-r(last).bottom),focus:document.activeElement?.id,
     x:q('.snooze-heading>button:last-child').ariaLabel,region:[q('.mg-card').getAttribute('role'),q('.mg-card').ariaLabel],ring:[cs.borderTopWidth,cs.boxShadow!=='none'],
     me:[Math.round(r(q('.mg-me .person-pic')).left),...new Set(pics.map(p=>Math.round(r(p).left)))],left:[Math.round(r(q('.mg-cbox')).left),Math.round(r(last.querySelector('.mg-id')).left)],
-    bar:[...q('.mg-cbox .mg-tools').children].filter(e=>e.checkVisibility()).map(e=>e.classList.contains('mg-send')?'send':e.classList.contains('mail-tools')?'tools':e.classList.contains('mg-trash')?'trash':e.title),
+    bar:[...q('.mg-cbox .mg-tools').children].filter(e=>e.checkVisibility()).map(e=>e.classList.contains('mg-send')?'send':e.classList.contains('mail-tools')?'tools':e.classList.contains('mg-trash')?'trash':e.ariaLabel),
     trash:Math.round(r(q('.mg-cbox')).right-r(q('.mg-trash')).right),send:getComputedStyle(q('.mg-send')).backgroundColor,accent:getComputedStyle(document.documentElement).getPropertyValue('--c-accent').trim(),
     from:!!q('[data-from]')?.checkVisibility(),line:q('.mg-who')?.textContent,label:q('.mg-who')?.ariaLabel,chips:d.querySelectorAll('.mg-cbox .to-chip').length,subject:q('#send-subject-label').checkVisibility(),
     sig:q('.reply-sig').checkVisibility(),quote:q('.mail-more').checkVisibility(),mode:q('.mg-mode').ariaLabel}});

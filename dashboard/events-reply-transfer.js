@@ -1,7 +1,5 @@
 // Only File objects count as attachments. On a mixed paste, leave the text to the editor and take only image files.
 // The email editor's own plain-text paste handler runs first, so an attachment error replaces any stale error.
-function replyFileTip(){return t('Attach, paste, or drop files')}
-
 function replyTransfer(d,chat,s){const allowed=SOURCE_KINDS.sends[s.kind].files,editor=$(chat?'#send-body':'#send-rich-body'),
  ac=new AbortController(),o={signal:ac.signal},isFile=e=>e.dataTransfer?.types.includes('Files');
  let depth=0;

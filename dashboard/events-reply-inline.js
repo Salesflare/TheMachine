@@ -18,14 +18,14 @@
 // gmCompose(d, s, list, redraw, stopFit, read, undo, on): read(b) shows the thread alone (b true) or not; returns
 // {go(m): open in mode m, reading(): nothing being written}.
 function gmCompose(d,s,list,redraw,stopFit,read,undo,on){const rich=$('#send-rich-body'),tools=$('#send-rich .mail-tools'),bar=make('div',{class:'mg-tools'}),
-  [clip,cam]=['Attach a file','Take a photo'].map(k=>[...tools.children].find(b=>b.title===t(k))),x=d.querySelector('.snooze-heading>button:last-child'),was=x.ariaLabel,
+  pin=s.fileButtons||[],x=d.querySelector('.snooze-heading>button:last-child'),was=x.ariaLabel,
   kb=d.querySelector('.snooze-heading [aria-haspopup=menu]'),menu=d.querySelector('[role=menu]'),drop=replyMenuButton(t('Discard draft'),mgIco('x')),
   trash=mgIcoBtn('x',t('Discard draft')),
   card=make('div',{class:'mg-card',role:'region','aria-label':t('Reply')}),me=make('span',{class:'mg-me'}),inner=make('div',{class:'mg-cbox'}),wide=matchMedia('(min-width:561px)');
  // Send, named, at the start of the bottom bar (Gmail's); the paperclip (a phone's camera beside it) in the top bar before ⋮
  const send=kb?.previousElementSibling;if(send?.ariaLabel===t('Send')){send.classList.add('mg-send');send.append(make('span',{},t('Send')));bar.append(send)}
  trash.classList.add('mg-trash');bar.append(tools,trash);d.append(bar);drop.hidden=true;menu?.append(drop);card.append(me,inner);list.after(card);
- const parts=[$('#send-dialog .send-top'),$('#send-editor'),$('#send-files'),bar],marks=parts.map(n=>{const c=new Comment();n.before(c);return c}),pin=[clip,cam].filter(Boolean);
+ const parts=[$('#send-dialog .send-top'),$('#send-editor'),$('#send-files'),bar],marks=parts.map(n=>{const c=new Comment();n.before(c);return c});
  undo.push(()=>{for(const [i,c] of marks.entries())i<3?c.replaceWith(parts[i]):c.remove();$('#send-rich-link').before(tools);bar.remove();card.remove();drop.remove();
   mgMenuOff();x.ariaLabel=was;d.classList.remove('mg-in')});
  let open=0,popped=0,opener;

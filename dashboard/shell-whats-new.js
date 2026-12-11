@@ -84,7 +84,7 @@ const WN_ART={
  // A chat: the app's mark and name, a message on the left and a picture on the right.
  chats:()=>`${wnR('c',90,10,260,160,12)}${wnC('m',112,30,9)}`+wnBar(128,27,90,'s')+`<path class="e" d="M90 50h260"/>`
   +`${wnC('f',112,100,9)}${wnR('c',128,84,140,32,14)}`+wnBar(142,97,104)
-  +wnR('m',248,104,86,54,10)+wnC('t',307,119,4)+'<path class="k" d="m262 146 17-21 17 21z"/>',
+  +wnR('m',248,104,86,54,10)+wnC('t',307,119,4)+'<polygon class="k" points="262,146 279,125 296,146"/>',
  // A person's page with their address lit up, and the small composer it opens: To, subject, the message and Send
  compose:()=>`${wnR('c',30,38,160,104,12)}${wnC('m',58,66,14)}`+wnBar(80,58,84,'s')+wnBar(80,72,56)
   +`${wnR('t',44,96,132,28,8)}<g class="l" transform="translate(52 101) scale(.75)"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></g>`+wnBar(76,107,88,'m')
@@ -116,7 +116,7 @@ const WN_ART={
    return wnR(c,232,y-10,20,20,6)+wnBar(262,y-8,i<2?66:54,'s')+wnBar(262,y+3,w)+(p?`${wnC('t',350,y,12)}<g class="l" transform="translate(342.2 ${y-7.8}) scale(.65)">${p}</g>`:'')}).join(''),
  shop:()=>wnChoice()+`<path class="l" d="M320 68h10l7 31h39l6-24h-50m10 35h2m24 0h2"/>`,
  new:()=>wnStar(220,90,24)};
-let wn={list:[],i:0};
+let wn;
 // One view: its picture, dot and text; Back (not on the first) left, Next right, Done in Next's place on the last.
 // All changes opens the full changelog on the site (docs/changelog.md, themachine.computer/changelog).
 function whatsNewGo(i){const d=$('#whats-new'),n=wn.list.length;if(!(i>=0&&i<n))return;const was=wn.i;wn.i=i;const last=i===n-1,acts=d.querySelector('.wn-acts'),a=document.activeElement,held=acts.contains(a)&&(a.classList.contains('primary')?'.primary':'.ghost');
@@ -142,7 +142,7 @@ function whatsNewOpen(n){const list=(n?.entries||[]).slice(0,5);if(!list.length|
    else if(a.wnGo)whatsNewGo(+a.wnGo);else if('wnClose'in a)d.close();
    // The dialog is the click target on the backdrop and on its own padding. Close only on the backdrop.
    else if(e.target===d){const r=d.getBoundingClientRect(),{clientX:x,clientY:y}=e;if(x<r.left||x>r.right||y<r.top||y>r.bottom)d.close()}}}
- const many=list.length>1,drawn=list.some(e=>WN_ART[e.art]);wn={list,i:0};
- setHTML(d,html`<button type="button" class="wn-x${drawn?' on-art':''}" data-wn-close aria-label="Close">×</button>${drawn?html`<div class="wn-arts" aria-hidden="true">${list.map(e=>html`<div class="wn-art"><svg viewBox="0 0 440 180">${raw((WN_ART[e.art]||WN_ART.new)())}</svg></div>`)}</div>`:''}${many?html`<div class="wn-dots" translate="no">${list.map((e,i)=>html`<button type="button" data-wn-go="${i}" aria-label="${e.title}"></button>`)}</div>`:''}<div class="wn-views" translate="no">${list.map(e=>html`<div class="wn-view"><h2>${e.title}</h2><p>${e.text}</p>${e.action?html`<button type="button" class="wn-run" data-wn-run="${e.action.run}">${e.action.label}</button>`:''}</div>`)}</div><div class="wn-acts"></div>`);
+ const drawn=list.some(e=>WN_ART[e.art]);wn={list,i:0};
+ setHTML(d,html`<button type="button" class="wn-x${drawn?' on-art':''}" data-wn-close aria-label="Close">×</button>${drawn?html`<div class="wn-arts" aria-hidden="true">${list.map(e=>html`<div class="wn-art"><svg viewBox="0 0 440 180">${raw((WN_ART[e.art]||WN_ART.new)())}</svg></div>`)}</div>`:''}${list.length>1?html`<div class="wn-dots" translate="no">${list.map((e,i)=>html`<button type="button" data-wn-go="${i}" aria-label="${e.title}"></button>`)}</div>`:''}<div class="wn-views" translate="no">${list.map(e=>html`<div class="wn-view"><h2>${e.title}</h2><p>${e.text}</p>${e.action?html`<button type="button" class="wn-run" data-wn-run="${e.action.run}">${e.action.label}</button>`:''}</div>`)}</div><div class="wn-acts"></div>`);
  // no button lit up: Tab reaches them, Esc closes
  whatsNewGo(0);d.showModal();d.focus()}
