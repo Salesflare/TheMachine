@@ -48,7 +48,7 @@ from machine.sources.gmail import machine_notice
 from machine import reply_target
 from machine.app import handled_check
 from machine.sources.slack import slack_name_table, slack_named
-from machine.store import list_refs, message_view, review_whys
+from machine.store import list_refs, message_delivery, message_view, review_whys
 from machine.store.facts import suggestion_scope
 from machine.store.review import intercom_admin_ids, intercom_admin_names, owner_wrote
 from machine.store.review_wait import NO_REPLY
@@ -521,6 +521,7 @@ def _rows(db, items, accounts, own, slack_ids=(), owner_names=()):
     bodies = {r['id']: r['body'] for r in db.execute('SELECT id,body FROM events WHERE id IN (SELECT value FROM json_each(?))',
                                                      (json.dumps([i[0]['id'] for i in items]),))}
     named = slack_named(db, [{**dict(row), 'body': bodies.get(row['id'], ''), 'metadata': meta} for row, meta, _, _ in items])
+    delivery = message_delivery.for_messages(db, accounts, named)
     names = _address_names(db, (m for _, m, _, _ in items))
     crm_people = message_view.salesflare_people(db, (
         {**shown, 'mine': mine} for (_, _, mine, _), shown in zip(items, named)
@@ -563,6 +564,9 @@ def _rows(db, items, accounts, own, slack_ids=(), owner_names=()):
         out.append({'id': row['id'], 'kind': row['kind'], 'account': row['account_id'], 'at': row['occurred_at'],
                     'who': who or '', 'what': what[:160], 'mine': bool(said_mine), 'channel': channel_of(row['kind']),
                     **({'pic': pic} if pic else {}),
+                    **({'delivery': delivery[row['id']]} if row['id'] in delivery else {}),
+                    **({'delivery_pic': pic} if pic and row['kind'] == 'linkedin.message' and delivery.get(row['id']) == 'read'
+                       and not m.get('group') else {}),
                     'reply': ('channel' if channel else 'follow_up' if mine else 'reply') if channel or target else '',
                     **({'why': i18n.t(reply_target.WHY[why])} if why and not channel else {}),
                     **found})

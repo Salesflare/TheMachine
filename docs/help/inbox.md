@@ -34,6 +34,8 @@ When you paste text with a picture, the text goes into the reply. A picture is a
 
 On your WhatsApp messages, one gray check mark means sent, two gray check marks mean delivered, and two highlighted check marks mean read. If the status is unknown, only the time is shown. Opening the chat here doesn't send a read receipt. See [WhatsApp](whatsapp.md#what-it-reads).
 
+[Signal](signal-chats.md) uses circled checks, filled when read. [Telegram](telegram-chats.md) uses one check for sent and two for read. [LinkedIn](linkedin.md) shows **Seen** under the last message it reports as read. The Inbox preview shows the same mark when its latest message has one.
+
 ## Conversation info and people
 
 Open **Conversation info** from the header or the **⋮** menu. It shows who is in the conversation and any related to-dos, photos, files, and links. On a screen wide enough, it stays open to the right of the conversation.

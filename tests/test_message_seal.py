@@ -1186,6 +1186,21 @@ class NothingOutsideTheSealedFields(unittest.TestCase):
         self.assertEqual(sorted((codes | words) - every), [], 'no such column any more')
         self.assertEqual(sorted((codes & words) | (sealed & (codes | words)) | (codes & named)), [], 'listed twice')
 
+    def test_delivery_receipts_store_only_ids_and_numbers(self):
+        import signal_store
+        import telegram_store
+
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp)
+            with contextlib.closing(signal_store.connect(path / 'sig')) as sig:
+                fields = {r[1]: r[2] for r in sig.execute('PRAGMA table_info(signal_receipts)')}
+                self.assertEqual(fields, {'sent_at': 'INTEGER', 'sender_id': 'TEXT', 'delivered_at': 'INTEGER', 'read_at': 'INTEGER'})
+                self.assertIn('sender_id', plain_columns.code_columns(sig, plain_columns.sealed_names())['signal_receipts'])
+            with contextlib.closing(telegram_store.connect(path / 'tg')) as tg:
+                self.assertEqual(dict((r[1], r[2]) for r in tg.execute('PRAGMA table_info(chats)'))['read_outbox_max_id'], 'INTEGER')
+            with machine_main.Store(path / 'events.sqlite').connect() as db:
+                self.assertEqual(dict((r[1], r[2]) for r in db.execute('PRAGMA table_info(events)'))['linkedin_seen_ms'], 'INTEGER')
+
     def test_words_written_to_a_code_column_are_caught(self):
         with tempfile.TemporaryDirectory() as temp:
             with machine_main.Store(Path(temp) / 'events.sqlite').connect() as db:

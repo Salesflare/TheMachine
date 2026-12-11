@@ -196,6 +196,7 @@ class Mirror:
         async for dialog in self.client.iter_dialogs(limit=None, ignore_migrated=True):
             chat = classify(dialog.entity, dialog)
             skipped = save_chat(self.db, self.seal, chat, self.include)
+            ts.read_outbox(self.db, chat['id'], getattr(getattr(dialog, 'dialog', None), 'read_outbox_max_id', None))
             self.db.commit()  # the dialog iterator can wait for Telegram between rows
             self.names[chat['id']] = chat['name']
             seen.append((chat['id'], skipped, getattr(dialog, 'date', None)))
@@ -242,6 +243,11 @@ class Mirror:
             else:
                 self.db.execute('UPDATE messages SET deleted=1, text=NULL WHERE chat_id=? AND msg_id=?', (str(chat_id), int(mid)))
         self.db.commit()
+
+    def on_read(self, event):
+        if not event.inbox and not event.contents:
+            ts.read_outbox(self.db, event.chat_id, event.max_id)
+            self.db.commit()
 
     async def outbox(self):
         """The next queued row: a send the owner approved, or a logout. Returns 'logout' after logging out."""
@@ -560,9 +566,13 @@ async def follow(client, mirror, refresh=REFRESH_CHATS, days=ts.BACKFILL_DAYS):
 
     async def deleted(event):
         mirror.on_deleted(event.chat_id, event.deleted_ids)
+
+    async def read(event):
+        mirror.on_read(event)
     client.add_event_handler(arrived, events.NewMessage())
     client.add_event_handler(arrived, events.MessageEdited())
     client.add_event_handler(deleted, events.MessageDeleted())
+    client.add_event_handler(read, events.MessageRead())
     ts.set_state(db, error=None, flood_until=None, last_ok=ts.now())
 
     async def outbox():

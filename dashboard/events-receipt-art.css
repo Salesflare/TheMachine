@@ -1,0 +1,22 @@
+/*@lazy*/
+[data-delivery-id]:not([data-tick-style=linkedin]),.ib-what .msg-tick{display:inline-block;width:15px;height:10px;margin-inline-start:4px;vertical-align:-1.75px}
+.ib-what .msg-tick{margin-inline:0 4px}
+.msg-tick.whatsapp[data-delivery=read]{color:#12689e}
+[data-theme=dark] .msg-tick.whatsapp[data-delivery=read]{color:#53bdeb}
+.msg-tick.signal{--tick-back:var(--surface-2);color:var(--text)}
+[data-delivery-id][data-tick-style=signal],.ib-what .msg-tick.signal{vertical-align:-.75px}
+@media(max-width:720px){
+ .convo-t:has([data-tick-style=signal]){display:inline-flex;align-items:center}
+ .convo-t .msg-tick.signal{transform:translateY(-.5px)}
+ .convo-t .msg-tick.telegram[data-delivery=read]{transform:translateY(.35px)}
+}
+.msg-tick.telegram{color:#275d43}
+[data-theme=dark] .msg-tick.telegram{color:#9bdfc0}
+.msg-sent{margin-inline-start:4px}
+.ib-what .msg-sent,.ib-what .msg-seen{margin-inline:0 4px}
+.msg-seen,.msg-seen .person-pic{display:inline-flex;width:13px;height:13px;vertical-align:-2px;border-radius:50%}
+.msg-seen .person-pic{background:var(--muted);color:var(--surface);align-items:center;justify-content:center}
+.msg-seen .person-pic:empty::before{content:'';width:7px;height:8px;background:radial-gradient(circle at 50% 24%,currentColor 2px,transparent 2.2px),radial-gradient(ellipse at 50% 100%,currentColor 3.6px,transparent 3.8px)}
+.msg-seen .person-pic img{width:100%;height:100%;object-fit:cover}
+.convo-say:has(.msg-seen){position:relative;margin-bottom:16px}
+.convo-t>.msg-seen{position:absolute;inset-inline-end:1px;bottom:-16px}

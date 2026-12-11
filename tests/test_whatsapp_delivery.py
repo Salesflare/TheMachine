@@ -76,16 +76,23 @@ def upgrade(path):
 
 
 def dump(folder):
+    from test_chat_delivery import add_conversations
     app, ids, path = fixture(folder)
     newest = ids['wa', CHAT, 5]
     old_mirror(path)
     legacy = asked(app, f'event={newest}')[1]
     setup_mirror(path)
+    channels = add_conversations(app, folder)
+    before, after, receipts = channels.pop('linkedin_refresh')
     inbox = json.loads(json.dumps(app.inbox_page({})))
     saved = {i: asked(app, f'event={i}')[1] for i in [r['id'] for r in inbox['items']]}
+    with app.store.connect() as db:
+        app.store.keep_linkedin_seen(db, 'linkedin', receipts, ())
+    li_changed = asked(app, f'event={after}&after={after}&receipts={before},{after}')[1]
     upgrade(path)
     changed = asked(app, f'event={newest}&after={newest}&receipts={ids["wa", CHAT, 3]},{newest}')[1]
     return json.dumps({'inbox': inbox, 'originals': saved, 'newest': newest, 'changed': changed, 'legacy': legacy,
+                       'channels': channels, 'li_changed': li_changed,
                        'reply': {r['id']: app.message_reply_action('message_reply', {'event': r['id']}, owner_dashboard=True)
                                  for r in inbox['items'] if r['reply']}})
 

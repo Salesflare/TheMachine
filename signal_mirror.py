@@ -258,8 +258,15 @@ class Mirror:
         return (peer, 'dm') if ss.re_person(peer) else (None, None)
 
     def on_envelope(self, envelope):
-        """One envelope from signal-cli: a message, an edit or a delete, from someone or from the owner's own phone."""
+        """One envelope from signal-cli: a message, an edit, a delete or a receipt."""
         source = str(envelope.get('sourceUuid') or '')
+        receipt = envelope.get('receiptMessage')
+        if isinstance(receipt, dict):
+            read, stamps = receipt.get('isRead') is True, receipt.get('timestamps')
+            if (ss.re_person(source) and source != self.own_uuid() and isinstance(stamps, list)
+                    and (read or receipt.get('isDelivery') is True)):
+                ss.keep_receipt(self.db, source, receipt.get('when') or envelope.get('timestamp'), stamps, read)
+            return False
         name = str(envelope.get('sourceName') or '').strip()[:200]
         data, edit = envelope.get('dataMessage'), envelope.get('editMessage')
         sent = ((envelope.get('syncMessage') or {}).get('sentMessage'))
@@ -447,6 +454,7 @@ def follow(rpc, mirror, refresh=REFRESH, clock=time.monotonic):
             ss.purge_expired(db)
             housekeep = tick
         if tick - refreshed > refresh and (names is None or not names.is_alive()):
+            ss.purge_receipts(db)
             names = threading.Thread(target=refresh_names, daemon=True, name='signal-directory')
             names.start()
             refreshed = tick

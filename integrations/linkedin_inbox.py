@@ -83,8 +83,20 @@ async () => {
     const me = await get('/voyager/api/me');
     const meUrn = String(me.data && me.data['*miniProfile'] || '').replace('fs_miniProfile', 'fsd_profile');
     if (!meUrn.startsWith('urn:li:fsd_profile:')) return {error: 'signed-out'};
-    const byUrn = {};
-    const absorb = (j) => (j.included || []).forEach(x => { byUrn[x.entityUrn] = x; });
+    const byUrn = {}, receipts = new Map();
+    const absorb = j => {
+      const included = j.included || [];
+      included.forEach(x => { byUrn[x.entityUrn] = x; });
+      if (P.mode !== 'sync') return;
+      for (const c of included) {
+        if (!/messenger\.Conversation$/.test(c.$type) || (c.categories || []).includes('SPAM')) continue;
+        for (const r of seen(c)) {
+          const key = r.urn;
+          if (receipts.has(key) ? r.at > receipts.get(key).at : receipts.size < 300)
+            receipts.set(key, {...r, conversation:c.entityUrn});
+        }
+      }
+    };
     const person = (pUrn) => { const p = byUrn[pUrn]; const m = p && p.participantType && (p.participantType.member || p.participantType.organization || p.participantType.custom);
       if (!m) return {name: 'Unknown', me: false};
       const name = [txt(m.firstName), txt(m.lastName)].filter(Boolean).join(' ') || txt(m.name) || 'Unknown';
@@ -98,6 +110,18 @@ async () => {
       if (!body && m.renderContentFallbackText) body = m.renderContentFallbackText;
       if (!body && (m.renderContent || []).length) body = '[attachment]';
       return {urn: m.entityUrn, originToken: m.originToken || null, from: s.name, fromMe: s.me, at: m.deliveredAt, subject: txt(m.subject) || null, text: body}; };
+    const seen = c => {
+      const members = c['*conversationParticipants'] || [];
+      const list = c['*seenReceipts'] || c.seenReceipts?.['*elements'] || c.seenReceipts?.elements || c.seenReceipts;
+      return (Array.isArray(list) ? list.slice(0,300) : []).map(r => typeof r === 'string' ? byUrn[r] : r).flatMap(r => {
+        if (!r) return [];
+        const reader = r['*participant'] || r.participantUrn || r.participant;
+        const urn = r['*message'] || r.messageUrn || r.message;
+        return typeof reader === 'string' && members.includes(reader) && !reader.endsWith(meUrn) &&
+          typeof urn === 'string' && urn.startsWith('urn:li:msg_message:') && Number.isSafeInteger(r.seenAt)
+          ? [{urn, at: r.seenAt}] : [];
+      });
+    };
     const root = j => j.data?.data || j.data || {};
     const odd = (what) => Object.assign(Error(what), {code: 'odd-answer'});
     // One request's worth of a conversation's messages back to `floor`. LinkedIn's message pages start at the
@@ -219,7 +243,7 @@ async () => {
       const more=pending || (!!cursor && !reachedFloor);
       if (!pending && cursor===P.state?.cursor && more) throw Error('conversation cursor did not advance');
       const profiles=Object.fromEntries(convs.filter(c=>c.profile&&out.some(m=>m.conversation===c.urn)).map(c=>[c.urn,c.profile]));
-      return {messages:out.sort((a,b)=>(a.at||0)-(b.at||0)),more,profiles,
+      return {messages:out.sort((a,b)=>(a.at||0)-(b.at||0)),more,profiles,receipts:[...receipts.values()],
         state:{cursor:pending?(P.state?.cursor||null):(more?cursor:null),progress:pending?progress:{},coverage_complete:!more}};
     }
     if (P.mode === 'verify') {
