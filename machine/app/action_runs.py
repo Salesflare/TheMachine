@@ -41,12 +41,11 @@ from machine import todo_states
 PREPARATION_SETTLE_SECONDS = 120
 PREPARATION_SETTLE_REPLACED_SECONDS = 30  # something new already waits for its session
 REPLY_RETRY_SECONDS = 1
-# Profile sends, X posts, Send later, auto follow-ups and welcome stay on their existing paths.
-REPLY_CANDIDATES = "j.status='queued' AND j.source='dashboard' AND json_extract(j.payload,'$.kind') IN ('linkedin','x')"
 
 
 def immediate_reply(job):
-    """Both workers split queued work on the same rule. The proof is read after opening the sealed payload."""
+    """Both workers split queued work on the same rule. Profile sends, X posts, Send later, auto follow-ups and
+    welcome stay on their existing paths. The proof is read after opening the sealed payload."""
     if job['source']!='dashboard' or job['scheduled']:
         return False
     action=json.loads(job['payload'])
@@ -160,9 +159,12 @@ class ActionRunsApp:
                 if candidate['status']!='prepared' or not next_actions.selected(candidate['next_action'],candidate['revision']):
                     db.execute("UPDATE action_jobs SET status='cancelled',updated_at=? WHERE id=?",(now(),candidate['id']))
             job=None
-            where=REPLY_CANDIDATES if replies else "j.status IN ('queued','sending','uncertain') AND (j.retry_at IS NULL OR j.retry_at<=?)"
+            # The kind is kept in the clear for action_jobs.payload. Read the reply proof in Python below.
             candidates=db.execute("SELECT j.*, EXISTS(SELECT 1 FROM scheduled_sends s WHERE s.job_id=j.id AND s.approval_id=j.approval_id) scheduled "
-                                  "FROM action_jobs j WHERE "+where+" ORDER BY j.created_at,j.rowid",() if replies else (now(),)).fetchall()
+                                  "FROM action_jobs j WHERE "
+                                  + ("j.status='queued' AND j.source='dashboard' AND json_extract(j.payload,'$.kind') IN ('linkedin','x')" if replies
+                                     else "j.status IN ('queued','sending','uncertain') AND (j.retry_at IS NULL OR j.retry_at<=?)")
+                                  + " ORDER BY j.created_at,j.rowid", () if replies else (now(),)).fetchall()
             for found in candidates:
                 if replies is not None and found['status']=='queued' and immediate_reply(found)!=replies:
                     continue
