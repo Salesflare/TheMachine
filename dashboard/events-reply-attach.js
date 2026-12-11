@@ -38,7 +38,7 @@ function replyAttach(d,chat,box,go,most){const s=sendDraft,one=most<2,key=[...cr
  tray.addEventListener('click',e=>{const x=e.target.closest('[data-ra-x]'),f=x&&files.find(v=>v.key===x.dataset.raX);if(!f)return;files=files.filter(v=>v!==f);
   if(!f.orig)forget([f]);draw();text.dispatchEvent(new Event('input'))},o);
  text.addEventListener('input',ready,o);
- d.addEventListener('keydown',e=>{if(e.target===text&&e.key==='Enter'&&busy()){e.preventDefault();e.stopPropagation()}},{capture:true,signal:ac.signal});  // not before they're up
+ d.addEventListener('keydown',e=>{if(e.target===text&&e.key==='Enter'&&busy()){e.preventDefault();e.stopPropagation()}},{capture:true,signal:ac.signal});
  // what Send takes (replySend)
  s.hasFiles=()=>files.length;
  s.carries=()=>one&&s.hasFiles()||s.forward;
