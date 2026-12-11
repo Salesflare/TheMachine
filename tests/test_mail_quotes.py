@@ -202,6 +202,16 @@ class Html(unittest.TestCase):
     def test_an_indented_paragraph_is_no_quote(self):
         self.assertEqual(mail_html('<p>Our motto is</p><blockquote><p>Less is more</p></blockquote>'), 'Our motto is\n\nLess is more')
 
+    def test_inline_signature_stays_outside_the_following_quote(self):
+        prefix = 'Thanks,<br><b>Example team</b>'
+        for markup, quote in (
+            ('<blockquote>Earlier message.</blockquote>', 'Earlier message.'),
+            ('<blockquote type="cite">Earlier message.</blockquote>', '> Earlier message.'),
+            ('<div class="gmail_quote"><blockquote>Earlier message.</blockquote></div>', 'Earlier message.'),
+        ):
+            with self.subTest(markup=markup):
+                self.assertEqual(mail_html(prefix + markup), 'Thanks,\nExample team\n\n' + quote)
+
     def test_signature_under_a_mail_with_a_quote(self):
         body = '<div>Note.</div><div><b>Ann Poe</b></div>'
         self.assertEqual(signatures.new_part(body + f'<hr><div id="divRplyFwdMsg"><b>Od:</b> Bob</div><div>{ASKED}</div>'), body)

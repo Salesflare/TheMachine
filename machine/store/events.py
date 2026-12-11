@@ -237,8 +237,12 @@ def reread(old, event):
 def body_spacing_changed(old, event):
     """A connector fetched the same event and only its text spacing changed. Check what went into the old hash too."""
     before, after = old['body'], event['body']
-    return (before != after and before.split() == after.split()
-            and old['content_hash'] == hashlib.sha256(encoded({**event, 'body': before}).encode()).hexdigest())
+    if before == after:
+        return False
+    a, b = before.split(), after.split()
+    # Salesflare's HTML text copy could glue a quote to the last word of the signature.
+    same = a == b or event['kind'] == 'salesflare.email' and ''.join(a) == ''.join(b)
+    return same and old['content_hash'] == hashlib.sha256(encoded({**event, 'body': before}).encode()).hexdigest()
 
 
 def found_news_line(last_success):

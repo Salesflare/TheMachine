@@ -169,7 +169,7 @@ A round lists accounts by their last email date and stops at the newest account 
 
 Each sync first checks that the key still belongs to you. When Salesflare doesn't answer that check in time (a 5xx or a timeout) and the same key passed it within the last hour, the sync goes on. A refused key, another user or a new key still stops it. Feed reads and that check wait `feed_timeout_seconds` (60 by default).
 
-Email bodies keep their paragraph spacing. On a regular reread, a spacing change alone updates the stored text without another review. No extra feed reads are scheduled for older emails.
+Email bodies keep their paragraph spacing, including the gap before a block of quoted text. On a regular reread, a spacing change alone updates the stored text without another review. No extra feed reads are scheduled for older emails.
 
 ### Android
 

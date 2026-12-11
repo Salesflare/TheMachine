@@ -153,6 +153,35 @@ class SalesflareConnector(unittest.TestCase):
         with closing(sqlite3.connect(store.path)) as db:
             self.assertIsInstance(db.execute('SELECT body FROM events').fetchone()[0], bytes)
 
+    def test_compact_html_does_not_join_the_signature_and_quote(self):
+        crm = FakeCRM()
+        crm.feeds[10, 'email'][0]['email']['body'] = [{
+            'type': 'text/html',
+            'content': '<div>Here is the update.</div><span>Example team</span><blockquote>Earlier message.</blockquote>',
+        }]
+        self.run_to_completion(crm)
+        mail = next(r for r in self.store.events(['work-crm']) if r['source_id'] == 'email:e1')
+        self.assertEqual(mail['body'].split('\n\n', 1)[1], 'Here is the update.\nExample team\n\nEarlier message.')
+
+    def test_a_reread_separates_a_glued_quote_without_reviewing_again(self):
+        from machine.sources.salesflare import salesflare_email_event
+        crm = FakeCRM()
+        [item, *_] = crm.feeds[10, 'email']
+        item['email']['body'] = [{
+            'type': 'text/html',
+            'content': 'Thanks,<br><b>Example team</b><blockquote>Earlier message.</blockquote>',
+        }]
+        event = salesflare_email_event(ACCOUNT, crm.accounts[10], {}, item)
+        header, _ = event['body'].split('\n\n', 1)
+        old = {**event, 'body': header + '\n\nThanks,\nExample teamEarlier message.'}
+        store = self.store
+        store.commit_page(ACCOUNT['id'], None, [old], record_sync=False)
+        store.read_through(store.events([ACCOUNT['id']])[0]['id'])
+        self.assertEqual(store.commit_page(ACCOUNT['id'], None, [event], record_sync=False), 0)
+        [row] = store.events([ACCOUNT['id']])
+        self.assertEqual(row['body'], header + '\n\nThanks,\nExample team\n\nEarlier message.')
+        self.assertEqual((row['version'], row['analyzed_version']), (1, 1))
+
     def test_imports_recent_accounts_only_other_peoples_email_and_noted_meetings(self):
         crm = FakeCRM()
         self.run_to_completion(crm)

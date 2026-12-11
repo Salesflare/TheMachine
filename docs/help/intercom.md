@@ -10,7 +10,7 @@ site: Sign in with Intercom, More sources, Remove
 
 Customer conversations in your Intercom workspace: the last 7 days when you connect, then new ones as they come in. It also reads which workspace and teammate the sign-in belongs to, and, for a conversation your team started, the one customer it went to, so it shows their name.
 
-The Inbox and message viewer keep the space between paragraphs, including on a read-only connection shared with you. Older conversations regain their spacing when they come through a regular sync.
+The Inbox and message viewer leave space between paragraphs in each bubble, including on a read-only connection shared with you. Single line breaks stay single. Older conversations regain their spacing when they come through a regular sync.
 
 ## What it can do
 

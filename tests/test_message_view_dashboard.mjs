@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs';
 import {createServer} from 'node:http';
 import {fileURLToPath} from 'node:url';
 import {dashboardPage} from './dashboard-page.mjs';
+import {quiet,trackRequests} from './page-calls.mjs';
 const {chromium}=await import('./browser.mjs');
 
 // The message viewer, opened from a row of "Checked N messages" the way the owner opens it, for one made-up message of
@@ -35,26 +36,31 @@ const state={suggestions:[{id:'a1'.repeat(8),title:'Send the export fix notes',b
  mail_check:{at:new Date(NOW-9*6e4).toISOString(),read:threads.length,counts:{email:threads.length},todos:0,held:0,held_until:null,more:0,threads},
  locale:{locale:'en-US',region:'US',language:'en',language_set:true,clock:'24',hour12:false,auto_hour12:false,date_locale:'en-US',languages:{en:'English'},saveable:true}};
 const byEvent=Object.fromEntries(Object.values(data).map(o=>[String(o.event_id),o]));
+const brand={'avatar.png':'app-icon-192.png','avatar-blink.png':'avatar-blink.png','sleepy.webp':'sleepy.webp',
+ 'sans.woff2':'fonts/inter-latin.woff2','serif.woff2':'fonts/source-serif-4-latin.woff2'};
+const types={png:'image/png',svg:'image/svg+xml',webp:'image/webp',woff2:'font/woff2'};
 const server=createServer((req,res)=>{const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify(state));return}
  if(url.pathname==='/api/originals'){const o=byEvent[url.searchParams.get('event')];res.end(JSON.stringify({originals:o?[o]:[]}));return}
  if(url.pathname==='/api/email'){res.statusCode=404;res.end('{}');return}
  const mark=url.pathname.match(/^\/brand\/logos\/mono\/([a-z0-9_-]+)\.svg$/);  // the sources' one-color marks, as the Machine serves them
- if(mark){try{res.setHeader('Content-Type','image/svg+xml');res.end(readFileSync(new URL(`../dashboard/logos/mono/${mark[1]}.svg`,import.meta.url)))}catch{res.statusCode=404;res.end()}return}
- if(url.pathname.startsWith('/brand/')){res.statusCode=404;res.end();return}
+ if(url.pathname.startsWith('/brand/')){
+  const file=url.pathname.slice('/brand/'.length),asset=mark?'dashboard/logos/mono/'+mark[1]+'.svg':Object.hasOwn(brand,file)?'brand/'+brand[file]:null;
+  if(asset)try{res.setHeader('Content-Type',types[asset.split('.').at(-1)]);res.end(readFileSync(new URL(asset,root)));return}catch{}
+  res.statusCode=404;res.end();return}
  res.end(url.pathname==='/api/events'?'[]':'{}')});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const norm=s=>String(s).toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 const errors=[];let browser;
 try{
  browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
- const sizes=shots?[[390,844,'light'],[390,844,'dark'],[1440,900,'light'],[1440,900,'dark']]:[[390,844,'dark'],[1440,900,'light']];
+ const sizes=shots?[[390,844,'light'],[390,844,'dark'],[1440,700,'light'],[1440,700,'dark'],[1440,900,'light'],[1440,900,'dark']]:[[390,844,'dark'],[1440,900,'light']];
  for(const [width,height,scheme] of sizes){
   const context=await browser.newContext({viewport:{width,height},colorScheme:scheme,locale:'en-US',timezoneId:'Europe/Brussels'});
   await context.clock.setFixedTime(NOW);
   await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
-  const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
+  const page=await context.newPage();trackRequests(page);page.on('pageerror',e=>errors.push(e.message));
   await page.goto(`http://127.0.0.1:${server.address().port}/`);
   const isOpen=()=>page.waitForFunction(()=>document.querySelector('#email-dialog').open);  // opened once what it is is known (msgRoute), the last one maybe still sliding out
   const line=page.locator('#suggestions .mail-check .mc-line');await line.waitFor();await line.click();await page.locator('#suggestions [data-mc-event]').first().waitFor();
@@ -67,8 +73,26 @@ try{
   for(const k of kinds){const o=data[k];
    if(await dialog.evaluate(d=>d.open))await dialog.evaluate(d=>d.close());
    await page.locator(`#suggestions [data-mc-event="${o.event_id}"]`).click();await isOpen();
-   await box.locator('.convo-say,.email-text,.msg-md,.email-meta').first().waitFor();await page.waitForTimeout(120);
-   if(shots){await page.screenshot({path:`${shots}/${other?'before':'after'}-${k}-${width}x${height}-${scheme}.png`});
+   await box.locator('.convo-say,.email-text,.msg-md,.email-meta').first().waitFor();await quiet(page);
+   if(k==='intercom.conversation'||k==='whatsapp.message'){
+    const paragraphs=box.locator('.convo-say').first().locator('p');
+    assert.equal(await paragraphs.count(),2,k);
+    assert.equal(await paragraphs.first().locator('br').count(),1,k);
+    const {steps,paragraphStep,lineHeight}=await paragraphs.evaluateAll(([first,second])=>{
+     const tops=p=>{const r=document.createRange();r.selectNodeContents(p);
+      return [...new Set([...r.getClientRects()].filter(x=>x.width>0).map(x=>x.top))].sort((a,b)=>a-b)};
+     const lines=tops(first);
+     return {steps:lines.slice(1).map((y,i)=>y-lines[i]),paragraphStep:tops(second)[0]-lines.at(-1),lineHeight:parseFloat(getComputedStyle(first).lineHeight)};
+    });
+    const measured=`${k} at ${width}x${height} ${scheme}: lines ${steps.join(', ')}px, paragraphs ${paragraphStep}px`;
+    if(shots)console.log(measured);
+    assert.ok(steps.length>=(k==='intercom.conversation'&&width===390?2:1),measured);
+    assert.ok(steps.every(step=>Math.abs(step-lineHeight)<1),`single breaks and wraps keep a line height: ${measured}`);
+    if(!other)assert.ok(Math.abs(paragraphStep-steps[0]-8)<=1,`a paragraph adds about 8px: ${measured}`);
+   }
+   if(shots){
+    assert.deepEqual(await page.locator('img:visible').evaluateAll(imgs=>imgs.filter(i=>!i.naturalWidth).map(i=>i.src)),[],'all visible images are loaded');
+    await page.screenshot({path:`${shots}/${other?'before':'after'}-${k}-${width}x${height}-${scheme}.png`});
     if(await box.locator('.email-headers').count()){await box.locator('.email-headers summary').click();
      await page.screenshot({path:`${shots}/${other?'before':'after'}-${k}-details-${width}x${height}-${scheme}.png`});await box.locator('.email-headers summary').click()}}
    if(other)continue;
@@ -135,7 +159,8 @@ try{
     assert.match(await box.locator('.convo-chat').innerText(),/Intercom\s*via Facebook/);
     assert.equal(await box.locator('.convo-say').count(),4);
     assert.deepEqual(await box.locator('.convo-say').first().locator('p').allInnerTexts(),
-     ['Hi, how do I export my contacts?','I need the full list.']);
+     ['Hi, how do I export my contacts?\nWe are moving to a new workspace and want to take along the notes and tags our team added.',
+      'I need the full list.']);
     assert.deepEqual(await box.locator('.convo-turn').evaluateAll(ts=>ts.map(t=>t.classList.contains('me'))),[false,true,true,false]);
     assert.match(await box.locator('.convo-turn.me').first().innerText(),/Fin Bot/);
     assert.doesNotMatch(await box.innerText(),/^Facebook$|assignment|Jordan Lake\nFacebook/m)}

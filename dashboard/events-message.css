@@ -13,6 +13,7 @@
 .convo-this::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--mint)}
 .convo-turn.me>.convo-this{flex-direction:row-reverse}
 .convo-this[data-todo]{margin:6px 0 -8px}
+:is(#email-content,#send-ctx) .convo-say p+p{margin-top:var(--sp-2)}
 /* A link as a card: the page's name over the site, or the site and path */
 .convo-link{display:flex;flex-direction:column;gap:2px;min-width:0;max-width:100%;padding:8px 10px;border-radius:10px;background:color-mix(in srgb,var(--text) 6%,var(--surface-2));color:var(--text);text-decoration:none;line-height:1.35}
 .convo-link:hover{background:color-mix(in srgb,var(--text) 10%,var(--surface-2))}

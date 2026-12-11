@@ -385,7 +385,9 @@ class _Lines(HTMLParser):
             self.hidden += 1
             return
         found = self._container(tag, attrs) if self.mail else None
-        block = tag in self.blocks
+        quote_block = self.mail and tag == 'blockquote'
+        before_quote = not self.inside and (found or quote_block)
+        block = tag in self.blocks or quote_block
         top, bottom = _paragraph_margins(attrs) if tag == 'p' else (False, False)
         if tag not in VOID:
             self.open.append((tag, found, (self.written, bottom) if block else None))
@@ -394,7 +396,7 @@ class _Lines(HTMLParser):
         if tag == 'img':
             self.at = None
         if not self.hidden:
-            if top:
+            if top or before_quote:
                 self.space = 2
             if tag == 'br':
                 self.space = min(2, max(self.space, self.after_block) + 1)

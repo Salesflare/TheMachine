@@ -80,6 +80,8 @@ forms = {
                  '<div>Could you check the entrance and the signs?</div><div>Thanks,</div><div>Robin</div></div>',
     'p-paragraphs': '<p>Hi team,</p><p>The booth layout is ready for review. Could you check the entrance and the signs?</p>'
                     '<p>Thanks,<br>Robin</p>',
+    'signature-quote': '<p>The booth layout is ready for review.</p>Thanks,<br><span>Robin</span>'
+                       '<blockquote>Earlier message: Could you check the entrance and the signs?</blockquote>',
 }
 with TemporaryDirectory() as folder:
     store = Store(Path(folder) / 'events.sqlite')
@@ -96,7 +98,7 @@ with TemporaryDirectory() as folder:
     header, text = legacy['body'].split('\\n\\n', 1)
     legacy['body'] = header + '\\n\\n' + text.replace('\\n\\n', '\\n')
     store.commit_page(account['id'], None, [*events, legacy], record_sync=False)
-    print(json.dumps(dict(zip([*forms, 'legacy-paragraphs'], store.event_views([1, 2, 3])))))
+    print(json.dumps(dict(zip([*forms, 'legacy-paragraphs'], store.event_views(range(1, len(events) + 2))))))
 `],{cwd:new URL('../',import.meta.url),encoding:'utf8'}));
 const shots=process.env.MAIL_TEXT_SHOTS;
 for(const [key,item] of Object.entries(CRM)){
@@ -187,6 +189,7 @@ try{
   const layouts={
    'div-lines':[['Hi team,',line1,line2,'Thanks,','Robin'].join('\n')],
    'p-paragraphs':['Hi team,',line1+' '+line2,'Thanks,\nRobin'],
+   'signature-quote':[line1,'Thanks,\nRobin','Earlier message: '+line2],
    'legacy-paragraphs':['Hi team,\n'+line1+' '+line2+'\nThanks,\nRobin']};
   for(const [key,lines] of Object.entries(layouts)){
    if(!ids[key])continue;
