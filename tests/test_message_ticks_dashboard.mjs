@@ -158,6 +158,12 @@ try{
     await ctx.locator(`.convo-turn.me:has([data-tick-style="${channel}"][data-delivery="read"])`).screenshot({path:`${shots}/${channel}-outgoing-3x-${key}.png`,animations:'disabled'});
    }
    if(channel!=='linkedin')await checkInk(channel,style);
+   if(channel==='signal'){
+    // Allow for the different last digits in the timestamps and raster rounding.
+    const gaps=results.filter(r=>r.key===key&&r.channel===channel&&r.gap!=null).map(r=>r.gap);
+    const spread=Math.max(...gaps)-Math.min(...gaps);
+    if(spread>1)alignment.push(`${key}/signal timestamp gap spread: ${spread.toFixed(2)}px (expected at most 1px)`);
+   }
    if(channel==='linkedin'){
     receipt=true;
     await p.evaluate(()=>threadRefresh());

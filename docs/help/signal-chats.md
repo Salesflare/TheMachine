@@ -10,7 +10,7 @@ keywords: Signal, linked device, QR code
 
 Your chats and groups, as a linked device of your phone, like Signal Desktop. Signal gives a new linked device no older messages, so it reads from the moment you link it. A new message reaches your Machine within about 15 seconds.
 
-In the [Inbox](inbox.md), one circled check means sent, two mean delivered, and two filled checks mean read. In a group, these receipts can come from just one member. Signal only shares read receipts when both people have them on.
+In the [Inbox](inbox.md), circled checks sit next to the time on messages you send. One means sent, two mean delivered, and two filled checks mean read. In a group, these receipts can come from just one member. Signal only shares read receipts when both people have them on.
 
 Photos, voice messages and files show as what they are ("Sent a photo"), never their content. View-once media keeps no content at all. Edits and deletes follow what happened on your phone, and disappearing messages go from your Machine when their timer is up.
 
