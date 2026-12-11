@@ -52,6 +52,8 @@
     "channel": "telegram",
     "target": "telegram:123",
     "account_id": "default",
+    "enqueued_at": 1797017806771,
+    "failed_at": null,
     "retry_count": 1,
     "last_attempt_at": 1797017807152,
     "last_error": "Telegram send failed: chat not found (chat_id=123). Likely: bot not started in DM, bot removed from group/channel, group migrated (new -100\u2026 id), or wrong bot token. Input was: \"telegram:123\". | Call to 'sendMessage' failed! (400: Bad Request: chat not found) | OPENCLAW_PLATFORM_MESSAGE_NOT_DISPATCHED | OPENCLAW_PLATFORM_MESSAGE_NOT_DISPATCHED",

@@ -1,7 +1,6 @@
 """The suggest action around its save (App.action 'suggest_save'): a dedupe_key the review left out is made from the
 source message, arguments it got wrong are told back in words, and a save that fails keeps its messages for the next
 review (machine/store/review_saves.py). A mixin of assistant.App (APP_MIXINS)."""
-import hashlib
 import json
 import logging
 import sqlite3
@@ -9,8 +8,7 @@ import sqlite3
 from calendar_clashes import with_others
 from machine.app.preparation import activity_lines
 from machine.cards import undated_card
-from machine.model_usage import telegram_account
-from machine.sources.gateway import verified_requests
+from machine.sources.gateway import telegram_request_key, verified_requests
 from machine.store.cards import check_bill
 from machine.store import review_saves
 from machine.store import proposals
@@ -126,8 +124,7 @@ class ReviewSavesApp:
                         if type(mid) is int and any(request['message_id'] == mid for request in requests)}
             if alerts - verified:
                 raise ValueError(review_saves.GATEWAY_GUIDANCE)
-            key = f"{telegram_account(self.config)}:{self.config['telegram_owner']}:{mid}"
-            args = {**args, 'dedupe_key': 'gateway:telegram:' + hashlib.sha256(key.encode()).hexdigest()[:24]}
+            args = {**args, 'dedupe_key': telegram_request_key(self.config, mid)}
             if all(r['deleted'] or r['id'] in alerts for r in rows):
                 args['prepare_ahead'] = False
         source_accounts = {r['account_id'] for r in rows}

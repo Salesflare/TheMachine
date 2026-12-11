@@ -21,7 +21,7 @@ RUN_ID='0b1e2c3d-1111-2222-3333-444455556666'
 SECOND_RUN_ID='0b1e2c3d-1111-2222-3333-444455556667'
 PRIVATE_TEXT='Fixture: confidential lunch plans'
 PINNED = json.loads((Path(__file__).parent / 'fixtures/openclaw-telegram-delivery.json').read_text())
-AUDIT_COLUMNS = tuple(PINNED['audit'][0])
+AUDIT_COLUMNS = (*PINNED['audit'][0], 'source_id')
 
 class FakeJournal:
  def __init__(self):self.entries=[];self.calls=[]
@@ -160,9 +160,10 @@ class GatewayReviewTests(unittest.TestCase):
     def proposal(self, event_id, message_id, at=T.isoformat()):
         at = dt.datetime.fromisoformat(at)
         time = at.strftime('%I:%M %p UTC').lstrip('0')
-        return {'title': f'Follow up on your Telegram message from {time}',
-                'body': f'Your Telegram message on {at:%B %d} at {time} did not get a reply. '
-                        'I can help check what already ran before you ask again.',
+        date = f'{at:%B} {at.day}'
+        return {'title': f'Follow up on your Telegram message from {date} at {time}',
+                'body': f'Your Telegram message on {date} at {time} did not get a reply. '
+                        'Open your chat with The Machine in Telegram and reply to that message.',
                 'event_ids': [event_id], 'gateway_message_id': message_id}
 
     def suggest(self, event_id, message_id):
@@ -214,7 +215,7 @@ class GatewayReviewTests(unittest.TestCase):
         self.assertNotIn(PRIVATE_TEXT, self.model_prompt(claim))
         self.refused(alert, 51)
         batch = {alert['id']}
-        answer = {'todos': [self.proposal(alert['id'], 50)]}
+        answer = {'todos': [self.proposal(alert['id'], 50, message['at'])]}
         self.assertEqual(self.app.batch_apply(answer, batch, 'fixture', 'agent:main:assistant-review-signals-fixture'), ([], [], set(), batch))
         self.assertTrue(self.suggest(alert['id'], 50)['duplicate'])
         self.assertEqual(self.cards(), [answer['todos'][0]['title']])
@@ -231,6 +232,30 @@ class GatewayReviewTests(unittest.TestCase):
         self.assertNotIn('unanswered_telegram_messages', page['events'][0])
         self.refused(alert, 60)  # even a review already in flight
         self.assertEqual(self.cards(), [])
+
+    def test_sync_closes_only_the_confirmed_to_do_and_cancels_its_delivery(self):
+        self.cached(60, 0)
+        self.cached(61, 1)
+        self.audited(60)
+        self.audited(61, SECOND_RUN_ID)
+        self.collect((2, RUN), (3, RUN.replace(RUN_ID, SECOND_RUN_ID)))
+        alert, = self.store.begin_analysis([account['id']])['events']
+        delivered = self.suggest(alert['id'], 60)['id']
+        other = self.suggest(alert['id'], 61)['id']
+        self.cached(62, 4, sender=456, bot=True, words='A newer post with no reply reference.')
+        self.cached(63, 5, sender=456, bot=True, bot_account='other-bot', reply=60)
+        self.collect()
+        with self.store.connect() as db:
+            self.assertEqual(db.execute('SELECT status FROM suggestions WHERE id=?', (delivered,)).fetchone()[0], 'pending')
+            self.assertEqual(db.execute('SELECT status FROM deliveries WHERE suggestion_id=?', (delivered,)).fetchone()[0], 'queued')
+        self.cached(64, 6, sender=456, bot=True, reply=60)
+        self.collect()  # no new journal line
+        self.collect()
+        with self.store.connect() as db:
+            self.assertEqual(dict(db.execute('SELECT id,status FROM suggestions')), {delivered: 'completed', other: 'pending'})
+            self.assertEqual(dict(db.execute('SELECT suggestion_id,status FROM deliveries')), {delivered: 'cancelled', other: 'queued'})
+            self.assertEqual(db.execute("SELECT count(*) FROM decisions WHERE suggestion_id=? AND choice='complete'",
+                                        (delivered,)).fetchone()[0], 1)
 
     def test_run_receipt_rules_out_a_delivered_or_uncertain_send_with_no_cached_reply(self):
         self.cached(60, 1)
@@ -303,9 +328,11 @@ class GatewayReviewTests(unittest.TestCase):
         batched = batch_review.batch_prompt([account['id']], [], {}, {}, sources=notes)
         for prompt in (single, batched):
             self.assertIn('request text stays private', prompt)
+            self.assertIn('date and time of the unanswered Telegram message', prompt)
+            self.assertIn('Open your chat with The Machine in Telegram and reply to that message', prompt)
             self.assertIn('set `gateway_message_id` to its `message_id`', prompt)
 
-    def test_pinned_telegram_send_failure_can_make_a_to_do_from_model_evidence(self):
+    def load_pinned_delivery(self):
         # These records came from OpenClaw 2026.11.10 against local fake Telegram and model endpoints.
         # Telegram rejected the first final send; the second turn delivered an ordinary, unquoted reply.
         self.app.config['telegram_account'] = 'default'
@@ -323,7 +350,56 @@ class GatewayReviewTests(unittest.TestCase):
                            (rec['session_id'], rec['seq'], rec['event_id']))
                 db.execute('INSERT INTO transcript_events VALUES(?,?,?,?)',
                            (rec['session_id'], rec['seq'], rec['message_role'], json.dumps(rec['event_json'])))
-        at = dt.datetime.fromtimestamp(PINNED['queue']['last_attempt_at'] / 1000, dt.timezone.utc)
+        return dt.datetime.fromtimestamp(PINNED['queue']['last_attempt_at'] / 1000, dt.timezone.utc)
+
+    def finish_pinned_delivery(self, at, retries, outcome):
+        queue_id = PINNED['queue']['id']
+        stamp = int(at.timestamp() * 1000)
+        status, error, count = {'sent': ('succeeded', None, 1), 'failed': ('failed', 'message_delivery_failed', 0),
+                                'unknown': ('unknown', None, 0)}[outcome]
+        state = 'completed' if outcome == 'sent' else 'failed'
+        time_key = 'acknowledgedAt' if outcome == 'sent' else 'failedAt'
+        tombstone = dict(id=queue_id, enqueuedAt=stamp, retryCount=retries, completionRetention='permanent',
+                         recoveryState='completed_permanent', **{time_key: stamp})
+        with sqlite3.connect(self.native) as db:
+            db.execute("""UPDATE delivery_queue_entries SET status=?, channel=NULL, target=NULL, account_id=NULL,
+                          last_attempt_at=NULL, last_error=NULL, recovery_state='completed_permanent', enqueued_at=?,
+                          failed_at=?, retry_count=?, entry_json=? WHERE id=?""",
+                       (state, stamp, stamp if state == 'failed' else None, retries, json.dumps(tombstone), queue_id))
+        self.insert('audit_events', {**PINNED['sent'], 'source_id': f'message:outbound:queue:{queue_id}:payload:0',
+                    'status': status, 'message_outcome': outcome, 'error_code': error, 'result_count': count,
+                    'occurred_at': stamp})
+
+    def sync_at(self, at):
+        with patch_everywhere(timeutil, 'now', return_value=at.isoformat()):
+            return machine_sources_gateway.sync_gateway(self.store, self.app.config, account, self.journal)['events']
+
+    def test_pinned_telegram_retry_recovers_without_a_to_do(self):
+        at = self.load_pinned_delivery()
+        self.assertEqual(self.sync_at(at), 0)
+        self.finish_pinned_delivery(at + dt.timedelta(seconds=2), 1, 'sent')
+        self.assertEqual(self.sync_at(at + dt.timedelta(seconds=3)), 0)
+        self.assertFalse(self.store.checkpoint(account['id'])['telegram_reply_refs'])
+        self.assertEqual(self.cards(), [])
+
+    def test_pinned_terminal_tombstone_with_uncertain_delivery_stays_quiet(self):
+        at = self.load_pinned_delivery()
+        self.assertEqual(self.sync_at(at), 0)
+        self.finish_pinned_delivery(at + dt.timedelta(seconds=2), 5, 'unknown')
+        self.assertEqual(self.sync_at(at + dt.timedelta(seconds=3)), 0)
+        self.assertEqual(self.cards(), [])
+
+    def test_pinned_permanent_rejection_does_not_need_multiple_attempts(self):
+        at = self.load_pinned_delivery()
+        self.assertEqual(self.sync_at(at), 0)
+        self.finish_pinned_delivery(at + dt.timedelta(seconds=2), 1, 'failed')
+        self.assertEqual(self.sync_at(at + dt.timedelta(seconds=3)), 1)
+
+    def test_pinned_telegram_failure_after_retries_can_make_a_to_do_from_model_evidence(self):
+        at = self.load_pinned_delivery()
+        self.assertEqual(self.sync_at(at), 0)
+        at += dt.timedelta(seconds=2)
+        self.finish_pinned_delivery(at, 5, 'failed')
         with patch_everywhere(timeutil, 'now', return_value=at.isoformat()):
             self.assertEqual(machine_sources_gateway.sync_gateway(self.store, self.app.config, account, self.journal)['events'], 1)
             self.assertEqual(machine_sources_gateway.sync_gateway(self.store, self.app.config, account, self.journal)['events'], 0)
@@ -341,6 +417,8 @@ class GatewayReviewTests(unittest.TestCase):
             self.assertEqual(self.app.batch_apply({'todos': [todo]}, batch, 'fixture', 'agent:main:assistant-review-signals-fixture'),
                              ([], [], set(), batch))
             self.assertEqual(self.cards(), [todo['title']])
+            with self.store.connect() as db:
+                db.execute("UPDATE deliveries SET status='sent',message_id='701',needs_edit=0")
             # A real cache projection has no Telegram reply_to_message. Point it at the first transcript
             # to represent that turn's recovered send while the original failed queue proof is still present.
             recovered = PINNED['bot']['value_json']['promptContextProjection']['transcriptMessageId']
@@ -350,6 +428,10 @@ class GatewayReviewTests(unittest.TestCase):
                            "WHERE json_extract(value_json,'$.promptContextProjection.transcriptMessageId')=?", (first, recovered))
             self.assertNotIn('unanswered_telegram_messages', self.store.analysis_page(claim['analysis_id'], 0)['events'][0])
             self.refused(alert, message['message_id'])
+            self.sync_at(at)  # the transcript-backed late reply closes a to-do already made
+            with self.store.connect() as db:
+                self.assertEqual(db.execute('SELECT status FROM suggestions').fetchone()[0], 'completed')
+                self.assertEqual(tuple(db.execute('SELECT status,needs_edit FROM deliveries').fetchone()), ('sent', 1))
 
 
 if __name__=='__main__':unittest.main()

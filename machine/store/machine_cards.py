@@ -11,6 +11,7 @@ import ms_graph
 import parked_fixes
 from machine import bridge_wait
 from machine import system_logs
+from machine.sources.gateway import reply_evidence, telegram_request_key
 from timeutil import now
 from machine import todo_states
 from machine.store import decision_rows, row_sides, todo_moves
@@ -163,6 +164,31 @@ class MachineCardsStore:
         with self.connect() as db:
             return {meta['unit'] for row in db.execute('SELECT e.metadata' + _OPEN_SYSTEM_LOGS)
                     if (meta := _unit_log_metadata(row)).get('kind') == 'repeated_failures'}
+
+    def settle_gateway_reply_cards(self, config, account_id):
+        """A later confirmed reply closes only the to-do for that message, not one with independent evidence."""
+        if not config.get('telegram_owner'):
+            return
+        with self.connect() as db:
+            rows = db.execute(f"""
+                SELECT s.id AS card_id,s.dedupe_key,e.id,e.kind,e.metadata,e.deleted FROM suggestions s
+                JOIN ref_suggestion_events r ON r.suggestion_id=s.id JOIN events e ON e.id=r.ref
+                WHERE s.dedupe_key GLOB 'gateway:telegram:*' AND s.origin IS NOT 'owner'
+                AND s.status IN {todo_states.sql(todo_states.NOT_STARTED)}
+                AND NOT EXISTS (SELECT 1 FROM ref_suggestion_events other JOIN events extra ON extra.id=other.ref
+                    WHERE other.suggestion_id=s.id AND (extra.kind<>'gateway.alert' OR extra.account_id<>?))
+                """, (account_id,)).fetchall()
+            answered = {eid: {telegram_request_key(config, r['message_id']) for r in requests}
+                        for eid, requests in reply_evidence(config, rows, delivered=True).items()}
+            closed = {row['card_id'] for row in rows if row['dedupe_key'] in answered.get(row['id'], ())}
+            if not closed:
+                return
+            db.execute('BEGIN IMMEDIATE')
+            stamp = now()
+            for sid in sorted(closed):
+                current = db.execute('SELECT status FROM suggestions WHERE id=?', (sid,)).fetchone()
+                if current and current['status'] in todo_states.NOT_STARTED:
+                    close_by_itself(db, sid, 'The Telegram reply was delivered.', stamp)
 
     def settle_system_log_cards(self, failed, running=None, succeeded=None):
         """An open to-do about a unit that is down (system_logs.FAILED_NOW) closes itself once systemd no longer lists
