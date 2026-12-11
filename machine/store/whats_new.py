@@ -33,6 +33,9 @@ import i18n
 from timeutil import local_day, local_tz, now
 
 ENTRIES = [
+    {'id': 'android-record-from-plus', 'date': '2026-12-11', 'weight': 1, 'title': 'Record a meeting from the Android app',
+     'text': 'Tap + and choose Record meeting. Recording starts when you tap Start recording.',
+     'art': 'recordplus'},
     {'id': 'inbox-for-everyone', 'date': '2026-12-11', 'weight': 3, 'title': 'One Inbox for email and chat',
      'text': 'Your email and chats in one place. See what’s waiting on you, or on someone else.',
      'art': 'inbox'},
@@ -317,10 +320,6 @@ ENTRIES = [
      'text': 'Ask the chat to watch a page, or add one under Connections. A to-do comes only when something that '
              'matters on it changes.',
      'action': {'label': 'Add a connection', 'run': 'add-connection'}, 'art': 'watch'},
-    {'id': 'day-digests', 'date': '2026-11-13', 'weight': 2, 'title': 'Your day in a digest',
-     'text': 'Each evening a digest says what got done and what’s open for tomorrow. Open it from its notification or '
-             'To-dos and copy it for Work or Personal.',
-     'action': {'label': 'Open To-dos', 'run': 'go-todos'}, 'art': 'digest'},
     {'id': 'team-brief-todos', 'date': '2026-11-13', 'weight': 2, 'who': 'team', 'title': 'Team brief to-dos',
      'text': 'Team brief to-dos now say who is waiting, what they asked and what’s at stake. Ask the team right from '
              'one.',

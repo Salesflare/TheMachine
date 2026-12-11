@@ -162,6 +162,10 @@ never The Machine. The table gives each language's verbs for starting and trying
 
 The user-facing name is *to-do* (decided 2026-10-26): Dutch keeps "to-do", the others use their own word, the same one every time.
 
+For **Record meeting** on Android, match the native screen's label: Meeting opnemen (nl), Enregistrer la réunion (fr),
+Meeting aufnehmen (de), Grabar reunión (es), Registra riunione (it), Gravar reunião (pt-BR), 录制会议 (zh-CN),
+会議を録音 (ja), 회의 녹음 (ko), Записать встречу (ru).
+
 Keep the Shop and Shop Pay brand names in English in every language.
 **For you** is the one list of open to-dos that wait on the owner (it replaced Ready for you and To decide). Each one's chip says **Prepared**, **Needs you** or **Preparing…** (there is no Preparing list any more, so a to-do never moves while it prepares), and the help pages use the same words: For you is Voor jou, Pour vous, Für dich, Para ti, Per te, Para você; Prepared is Klaargezet, Préparée, Vorbereitet, Preparada, Preparata, Preparada; Needs you is Wacht op jou, Vous attend, Braucht dich, Te necesita, Serve il tuo intervento, Precisa de você. In zh-CN, ja, ko, ru: For you is 待你处理, 確認待ち, 내 확인, Для вас; Prepared is 已备好, 準備済み, 준비됨, Подготовлено; Needs you is 需要你, 対応が必要, 확인 필요, Ждёт вас; Preparing… is 准备中…, 準備中…, 준비 중…, Готовится….
 

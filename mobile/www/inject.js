@@ -134,6 +134,7 @@
     // phone itself and asking nothing. A phone set up for its calls alone registers with notes false, so the Machine
     // shows its notifications as off from the start.
     if (android) {
+      window.machinePhone.recordMeeting = () => ask('recordMeeting'); // opens the consent screen only
       // One register at a time: the load's own ask and the page's (noteState, a tap) arriving together share it, so no
       // second phone row is left behind
       let registering = null, device = null;  // this phone's id on the Machine, for Sign out

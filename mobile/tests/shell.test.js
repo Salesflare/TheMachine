@@ -370,7 +370,8 @@ function phone(p, answers) {
 
 test('inject: the phone asks about the microphone and notifications; Open settings only once it won\'t ask again', async () => {
   const base = 'https://sam.app.themachine.computer/', device = {platform: 'fcm', label: 'Pixel'};
-  const p = page(base), asked = phone(p, {mic: {state: 'blocked'}, push: {state: 'blocked'}, pushOn: {state: 'blocked'}, settings: {state: 'ok'}, tailscale: {state: 'off'}});
+  const p = page(base), asked = phone(p, {mic: {state: 'blocked'}, push: {state: 'blocked'}, pushOn: {state: 'blocked'},
+    settings: {state: 'ok'}, tailscale: {state: 'off'}, recordMeeting: {state: 'ok'}});
   await p.run({base, device});
   assert.equal(await p.win.machinePhone.state('mic'), 'blocked');
   assert.equal(await p.win.machinePhone.state('push'), 'blocked');
@@ -379,6 +380,8 @@ test('inject: the phone asks about the microphone and notifications; Open settin
   // The offline bar's Open Tailscale: the app opens Tailscale itself, or says it isn't on the phone
   assert.equal((await p.win.machinePhone.tailscale()).state, 'off');
   assert.deepEqual(asked, ['notes', 'mic', 'push', 'pushOn', 'settings', 'tailscale']);  // notes: on load, quietly
+  assert.equal((await p.win.machinePhone.recordMeeting()).state, 'ok');
+  assert.equal(asked.at(-1), 'recordMeeting');
   assert.equal(p.calls.length, 0);
 
   const q = page(base);
@@ -392,6 +395,12 @@ test('inject: the phone asks about the microphone and notifications; Open settin
   const old = page(base);
   await old.run({base, device});
   assert.equal(old.win.machinePhone, undefined);  // no app bridge on this address: nothing to ask with
+
+  const ios = page(base);
+  ios.win.webkit = {messageHandlers: {machinePhone: {postMessage: async () => ({state: 'ok'})}}};
+  await ios.run({base, device: {platform: 'apns', label: 'iPhone'}});
+  assert.equal(typeof ios.win.machinePhone.settings, 'function');
+  assert.equal(ios.win.machinePhone.recordMeeting, undefined);
 });
 
 test('inject: notification access asks the Machine for the phone\'s token with the page\'s sign-in and hands it to the app', async () => {
