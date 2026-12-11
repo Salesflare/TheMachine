@@ -130,7 +130,7 @@ class Kept(unittest.TestCase):
     SEEN = f'See the plan ({LINK}) and this.'
 
     def test_a_link_behind_other_words_stays_in_the_text(self):
-        self.assertEqual(machine_text.email_body('', [self.PAGE]), 'Hi\n' + self.SEEN)
+        self.assertEqual(machine_text.email_body('', [self.PAGE]), 'Hi\n\n' + self.SEEN)
         self.assertIn(self.SEEN, teams.html_text({'content': google_links.keep_links(self.PAGE)}))
         self.assertEqual(intercom.plain(google_links.keep_links(self.PAGE)), 'Hi\n' + self.SEEN)
         event = calendar.calendar_event({'id': 'a', 'email': 'a@example.com'}, {'id': 'x', 'summary': 'Plan', 'start': {'dateTime': '2026-01-01T10:00:00Z'},
@@ -150,7 +150,7 @@ class Kept(unittest.TestCase):
 
     def test_a_text_part_without_the_link_gives_way_to_the_html(self):
         words = 'Hi,\nSee the plan and this.'
-        self.assertEqual(machine_text.email_body(words, [self.PAGE]), 'Hi\n' + self.SEEN)
+        self.assertEqual(machine_text.email_body(words, [self.PAGE]), 'Hi\n\n' + self.SEEN)
         said = f'Hi,\nSee the plan <{LINK}> and this.'
         self.assertEqual(machine_text.email_body(said, [self.PAGE]), said)
         both = {'mimeType': 'multipart/mixed', 'parts': [{'mimeType': kind, 'body': {'data': base64.urlsafe_b64encode(body.encode()).decode()}}

@@ -15,6 +15,7 @@ ROOT = Path(__file__).parent.parent
 sys.path.insert(0, str(ROOT))
 from machine.store import message_view, views  # noqa: E402
 from machine.sources.connectors import connector_services, load_connector  # noqa: E402
+from machine.sources.salesflare import salesflare_email_event  # noqa: E402
 import machine.main as machine_main
 
 AT = '2026-11-10T14:01:00+00:00'
@@ -65,10 +66,15 @@ SAMPLES = {
                                 'Hi,\n\nThe meeting room is booked for Thursday.\n\nJo',
                                 **{'from': 'Jo Marsh <jo@office.example>', 'to': 'desk@owner.example',
                                    'source_url': 'https://outlook.office.com/mail/inbox/id/g7'}),
-    'salesflare.email': ev('crm', 'email:1', 'salesflare.email', 'Checking in on your setup',
-                           'From: Sam Rivera <sam@client.example>\nTo: Dana Reyes <dana@team.example>\nTo: Mira Holt <mira@team.example>\n\n'
-                           'Hi Dana,\n\nHow is the setup going?\nAnything we can help with?\n\nThanks,\nSam',
-                           **{'from': 'sam@client.example', 'source_url': 'https://app.salesflare.example/accounts/1'}),
+    'salesflare.email': salesflare_email_event(
+        {'id': 'crm', 'user_id': 1, 'email': 'owner@example.com', 'app_base': 'https://app.salesflare.example'},
+        {'id': 1}, {}, {'id': 1, 'time': AT, 'email': {'user_id': 2, 'subject': 'Checking in on your setup',
+         'addresses': {'from': {'name': 'Sam Rivera', 'email': 'sam@client.example'},
+                       'to': [{'name': 'Dana Reyes', 'email': 'dana@team.example'},
+                              {'name': 'Mira Holt', 'email': 'mira@team.example'}]},
+         'body': [{'type': 'text/html', 'content': '<div>Hi Dana,</div><div><br></div>'
+                   '<div>How is the setup going?</div><div>Anything we can help with?</div>'
+                   '<p>&nbsp;</p><div>Thanks,<br><br>Sam</div><p></p>'}]}}),
     'slack.message': ev('slack', 'C1:1.1', 'slack.message', '#development-planning: Planning for :spiral_calendar_pad: next week',
                         'Planning for :spiral_calendar_pad: next week\nFeatures: <@U0KITNAVA1> and <@U0NOBODY01>, see <https://tracker.example/b/12|the board>'
                         ' and <https://tracker.example/b/13>. *Ship it* _soon_ ~maybe~ in <#C0GENERAL1|general> <!here>',
@@ -316,7 +322,7 @@ class Rules(unittest.TestCase):
         self.assertEqual(o['view'], 'email')
         self.assertEqual(o['from'], 'Sam Rivera <sam@client.example>')
         self.assertEqual(o['to'], 'Dana Reyes <dana@team.example>, Mira Holt <mira@team.example>')
-        self.assertTrue(o['body'].startswith('Hi Dana,'), o['body'])
+        self.assertEqual(o['body'], 'Hi Dana,\n\nHow is the setup going?\nAnything we can help with?\n\nThanks,\n\nSam')
         self.assertEqual(o['app'], 'Salesflare')
 
     def test_email_details_carry_only_what_the_header_doesnt_say(self):

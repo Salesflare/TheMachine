@@ -251,8 +251,9 @@ INVISIBLE = re.compile('[\u200b-\u200f\u2060\u034f\u00ad\ufeff\u2007\u180e]')
 
 
 def visible_text(text):
-    text = INVISIBLE.sub('', text)
-    return re.sub(r'[ \t]+\n', '\n', re.sub(r'[ \t]{2,}', ' ', re.sub(r'\n{3,}', '\n\n', text)))
+    text = INVISIBLE.sub('', text).replace('\r\n', '\n').replace('\r', '\n')
+    text = re.sub(r'[ \t]+\n', '\n', text)
+    return re.sub(r'\n{3,}', '\n\n', re.sub(r'[ \t]{2,}', ' ', text)).strip()
 
 
 # A quote from a message, compared the way a person reads it (quoted_in): Unicode compatibility forms folded (NFKC:

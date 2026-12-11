@@ -127,6 +127,15 @@ class SalesflareConnector(unittest.TestCase):
                 return
         self.fail('sync did not finish')
 
+    def test_plain_email_keeps_paragraphs(self):
+        crm = FakeCRM()
+        crm.feeds[10, 'email'][0]['email']['body'] = [{
+            'type': 'text/plain', 'content': '\r\nHi,\r\n\r\n \r\n\r\nHere is the update.\r\nThanks,\r\nExample team\r\n\r\n',
+        }]
+        self.run_to_completion(crm)
+        mail = next(r for r in self.store.events(['work-crm']) if r['source_id'] == 'email:e1')
+        self.assertEqual(mail['body'].split('\n\n', 1)[1], 'Hi,\n\nHere is the update.\nThanks,\nExample team')
+
     def test_imports_recent_accounts_only_other_peoples_email_and_noted_meetings(self):
         crm = FakeCRM()
         self.run_to_completion(crm)

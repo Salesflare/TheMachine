@@ -97,6 +97,11 @@ class HtmlFallback(unittest.TestCase):
         event=machine_sources_gmail.message_event(ACCOUNT,raw(plain='Real plain message',markup='<p>Different html</p>'))
         self.assertEqual(event['body'],'Real plain message')
 
+    def test_plain_text_keeps_one_blank_line(self):
+        plain='\r\nHi,\r\n \r\n\t\r\n\r\nHere is the update.\r\nBest,\r\n\r\nTeam Example\r\n\r\n'
+        event=machine_sources_gmail.message_event(ACCOUNT,raw(plain=plain))
+        self.assertEqual(event['body'],'Hi,\n\nHere is the update.\nBest,\n\nTeam Example')
+
     # A sender that puts its HTML in the text part, with no HTML part: the stored text and the viewer's HTML are the
     # mail as it reads, never its literal tags. Made-up mail.
     BRIEF='<p>Good morning Ann!</p>\n<h3>Today:</h3>\n<p><strong>Call Bo</strong> at 10:00</p>\n<p><a href="https://app.example/tasks">Show more</a><br>Team Example</p>'
