@@ -5,6 +5,7 @@ import {createServer} from 'node:http';
 import {chromium} from './browser.mjs';
 import {dashboardPage} from './dashboard-page.mjs';
 import {catalogText,readCatalog} from './i18n-catalog.mjs';
+import {quiet,trackRequests} from './page-calls.mjs';
 
 // Both entry points open the same composer. Stub the upload endpoint; nothing is sent.
 const baseline=process.env.REPLY_TRANSFER_BASELINE,shots=process.env.REPLY_TRANSFER_SHOTS;
@@ -72,7 +73,7 @@ try{
    timezoneId:'UTC',isMobile:mobile,hasTouch:mobile,deviceScaleFactor:shots?3:1});
   await context.clock.setFixedTime(now);await context.grantPermissions(['clipboard-read','clipboard-write']);
   await context.route('**/*',route=>new URL(route.request().url()).origin===new URL(url).origin?route.continue():route.abort());
-  const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
+  const page=await context.newPage(),errors=[];trackRequests(page);page.on('pageerror',e=>errors.push(e.message));
   await page.goto(url);await page.locator('#task-layout [data-original="read"]').waitFor();
   const win=page.locator('#send-dialog'),text=win.locator('#send-body'),rich=win.locator('#send-rich-body'),
    hint=win.getByText(en('Drop to attach'),{exact:true}),
@@ -138,14 +139,27 @@ try{
   // Dropping on the email thread opens Reply. Leaving the target clears the highlight.
   const thread=win.locator('#send-thread .reply-last');
   await open(2,thread);assert.equal(await rich.isHidden(),true);
+  const htmlMessage=thread.frameLocator('iframe').locator('p');
+  await htmlMessage.waitFor();await page.evaluate(()=>document.fonts.ready);await quiet(page);
   await dropEvent(thread,'dragenter',false);assert.equal(await dropEvent(thread,'dragover',false),true);
   assert.equal(await hint.isHidden(),true,'dragged text does not show the attachment target');
   await dropEvent(thread,'dragleave',false);
+  // Reproduce a drag that starts while the phone's conversation is sliding into place.
+  if(mobile)await win.evaluate(d=>{d.style.transition='none';d.style.translate='64px 0'});
   await dropEvent(thread,'dragenter');assert.equal(await dropEvent(thread,'dragover'),false);
   await hint.waitFor({state:'visible'});
-  const [pane,label]=await Promise.all([win.boundingBox(),hint.boundingBox()]);
-  for(const [axis,size] of [['x','width'],['y','height']])
-   assert.ok(Math.abs(pane[axis]+pane[size]/2-label[axis]-label[size]/2)<=1,'the hint is centered in the conversation');
+  const centered=async()=>{await quiet(page);
+   const offsets=await hint.evaluate(el=>{const a=el.closest('dialog').getBoundingClientRect(),b=el.getBoundingClientRect();
+    return [b.x+b.width/2-a.x-a.width/2,b.y+b.height/2-a.y-a.height/2]});
+   assert.ok(offsets.every(delta=>Math.abs(delta)<=1),`the hint is centered in the conversation (${width}x${height} ${theme}: ${offsets.join(', ')} px)`)};
+  await centered();
+  // With no new drag event, the hint still follows the pane as it finishes sliding or the window resizes.
+  if(mobile)await win.evaluate(d=>d.style.removeProperty('translate'));
+  else await page.setViewportSize({width,height:height-100});
+  await centered();await screenshot('drop-after-layout-shift');
+  if(mobile)await win.evaluate(d=>d.style.removeProperty('transition'));
+  else await page.setViewportSize({width,height});
+  await centered();
   const contrast=await hint.evaluate(el=>{const css=getComputedStyle(el),light=color=>{
    const rgb=color.match(/[\d.]+/g).slice(0,3).map(x=>Number(x)/255);
    return rgb.reduce((out,v,i)=>out+[.2126,.7152,.0722][i]*(v<=.04045?v/12.92:((v+.055)/1.055)**2.4),0)};
@@ -156,8 +170,6 @@ try{
   await dropEvent(message,'dragenter');await dropEvent(thread,'dragleave');
   assert.equal(await hint.isVisible(),true);
   await dropEvent(message,'dragleave');assert.equal(await hint.isHidden(),true);
-  const htmlMessage=thread.frameLocator('iframe').locator('p');
-  await htmlMessage.waitFor();
   await dropEvent(htmlMessage,'dragenter');assert.equal(await dropEvent(htmlMessage,'dragover'),false);
   await hint.waitFor({state:'visible'});
   assert.equal(await dropEvent(htmlMessage,'drop'),false);await rich.waitFor();await tray.locator('[title="Floor plan.pdf"]:not(.up)').waitFor();

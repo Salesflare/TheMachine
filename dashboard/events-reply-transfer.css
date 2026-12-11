@@ -1,3 +1,4 @@
 /*@lazy*/
-.reply-drop{position:fixed;z-index:10;display:grid;place-items:center;pointer-events:none;border-radius:inherit;background:color-mix(in srgb,var(--c-accent) 23%,transparent)}
-.reply-drop span{padding:10px 18px;border-radius:var(--r-pill);background:var(--c-accent);color:var(--c-accent-ink);font-weight:600}
+.reply-drop{position:sticky;top:50%;z-index:10;height:0;display:grid;justify-items:center;pointer-events:none}
+.ib-in .reply-drop{top:calc(50dvh - var(--ib-top)/2)}
+.reply-drop span{transform:translateY(-50%);padding:10px 18px;border-radius:var(--r-pill);background:var(--c-accent);color:var(--c-accent-ink);font-weight:600;box-shadow:0 0 0 100vmax color-mix(in srgb,var(--c-accent) 23%,transparent)}

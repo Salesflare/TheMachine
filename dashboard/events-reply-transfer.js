@@ -3,12 +3,10 @@
 function replyTransfer(d,chat,s){const allowed=SOURCE_KINDS.sends[s.kind].files,editor=$(chat?'#send-body':'#send-rich-body'),
  ac=new AbortController(),o={signal:ac.signal,capture:true},
  hint=allowed?make('div',{class:'reply-drop',hidden:''},make('span',{},t('Drop to attach'))):null;
- if(hint)d.append(hint);
+ // A zero-height first row stays at the scrollport's center without moving the conversation's contents.
+ if(hint)d.prepend(hint);
  let depth=0;
- // Pin the overlay to the visible pane, even when the email thread itself scrolls.
- const mark=()=>{if(!hint?.hidden)return;const r=d.getBoundingClientRect();
-   for(const p of ['top','left','width','height'])hint.style[p]=r[p]+'px';hint.hidden=false},
-  clear=()=>{depth=0;if(hint)hint.hidden=true},
+ const clear=()=>{depth=0;if(hint)hint.hidden=true},
   take=files=>{if(allowed)s.addFiles(files);else $('#send-error').textContent=t('Files go by WhatsApp or email only')};
  // Linux WebKitGTK omits images from the paste event. Read image items within the real paste gesture.
  const read=async()=>{try{
@@ -27,7 +25,7 @@ function replyTransfer(d,chat,s){const allowed=SOURCE_KINDS.sends[s.kind].files,
   if(type==='dragleave')return --depth<=0&&clear();
   if(type==='dragenter')return depth++;
   e.preventDefault();
-  if(type==='dragover'){data.dropEffect='copy';return mark()}
+  if(type==='dragover'){data.dropEffect='copy';return hint?.removeAttribute('hidden')}
   clear();e.stopPropagation();if(data.files.length){s.openCompose?.();take([...data.files])}},o)};
  bind(d);
  // HTML mail has its own document; its drag events don't bubble through the conversation.
