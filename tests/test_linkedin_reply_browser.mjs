@@ -15,8 +15,8 @@ import {chromium, fencedEnv} from './browser.mjs';
 const run = promisify(execFile);
 const tmp = await mkdtemp(join(tmpdir(), 'linkedin-reply-test-'));
 let site, chrome, chromeClosed, cdp, port, initialPages;
-const pageIds = async () => (await (await fetch(cdp + '/json/list')).json())
-  .filter(page => page.type === 'page').map(page => page.id);
+const pages = async () => (await (await fetch(cdp + '/json/list')).json()).filter(page => page.type === 'page');
+const pageIds = async () => (await pages()).map(page => page.id);
 await writeFile(join(tmp, 'sitecustomize.py'), `import os, sys
 
 def trace_inventory(event, args):
@@ -56,15 +56,27 @@ print(json.dumps({'targetId': target, 'tabId': 't1', 'url': args[-1]}))
 `, {mode: 0o700});
 const mailbox = 'urn:li:fsd_profile:SELF';
 const thread = 'urn:li:msg_conversation:(' + mailbox + ',2-THREAD==)';
-let mode, requests, tabs, posts, releaseRead;
+let mode, requests, tabs, posts, releaseRead, releaseLoad;
 const reading = join(tmp, 'reading');
+const setCsrf = (res, value) => res.setHeader('Set-Cookie', `JSESSIONID=${value}; Secure; Path=/`);
 async function provider(req, res) {
   const path = req.url.split('?', 1)[0];
   const json = data => res.writeHead(200, {'Content-Type': 'application/json'}).end(JSON.stringify(data));
   if (path === '/robots.txt') {
     tabs++;
-    return res.writeHead(200, {'Content-Type': 'text/plain', 'Cache-Control': 'no-store',
-      'Set-Cookie': 'JSESSIONID=fixture-csrf; Secure; Path=/'}).end();
+    setCsrf(res, 'fixture-csrf');
+    res.setHeader('Cache-Control', 'no-store');
+    if (mode === 'loading') {
+      return res.writeHead(200, {'Content-Type': 'text/html'}).end('<script src="/hold-document.js"></script>');
+    }
+    return res.writeHead(200, {'Content-Type': 'text/plain'}).end();
+  }
+  if (mode === 'loading' && path === '/hold-document.js') {
+    await new Promise(resolve => { releaseLoad = resolve; });
+    return res.writeHead(200, {'Content-Type': 'text/javascript'}).end();
+  }
+  if (mode === 'cookie-rotation' && path.startsWith('/voyager/api/')) {
+    assert.equal(req.headers['csrf-token'], posts.length ? 'rotated-csrf' : 'fixture-csrf');
   }
   if (path === '/voyager/api/me') {
     requests.push('identity');
@@ -93,6 +105,7 @@ async function provider(req, res) {
     assert.equal(data.mailboxUrn, mailbox);
     assert.equal(data.message.conversationUrn, thread);
     posts.push(data.message);
+    if (mode === 'cookie-rotation' && posts.length === 1) setCsrf(res, 'rotated-csrf');
     await delay(80);
     return mode === 'uncertain' ? res.writeHead(503).end() :
       json(mode === 'missing-receipt' ? {} : {entityUrn: 'urn:li:msg_message:fixture-' + posts.length});
@@ -153,7 +166,7 @@ const sample = async (name, expected = ['Fixture reply 1', 'Fixture reply 2']) =
   const home = join(tmp, name, 'home');
   await mkdir(home, {recursive: true});
   const cliTrace = join(tmp, name, 'cli');
-  const useGateway = ['managed', 'gateway', 'gateway-crash'].includes(name);
+  const useGateway = ['managed', 'gateway', 'gateway-crash', 'loading'].includes(name);
   const env = {...process.env, HOME: home, USERPROFILE: home, PYTHONPATH: process.cwd(),
     LINKEDIN_INBOX_BROWSER_PROFILE: 'openclaw', LINKEDIN_INBOX_BROWSER_CDP: useGateway ? '' : cdp,
     OPENCLAW_WORKSPACE: join(tmp, name), XDG_CACHE_HOME: join(tmp, name, 'cache'),
@@ -161,7 +174,7 @@ const sample = async (name, expected = ['Fixture reply 1', 'Fixture reply 2']) =
   if (useGateway) {
     const config = join(home, 'openclaw.json');
     await writeFile(config, JSON.stringify({browser: {defaultProfile: 'openclaw',
-      profiles: {openclaw: {cdpPort: Number(port)}}}}));
+      profiles: {openclaw: {cdpPort: Number(port), attachOnly: name.startsWith('gateway')}}}}));
     Object.assign(env, {PATH: tmp + delimiter + env.PATH, PYTHONPATH: tmp + delimiter + env.PYTHONPATH,
       OPENCLAW_CONFIG_PATH: config, LINKEDIN_REPLY_TEST_CDP: cdp, LINKEDIN_REPLY_TEST_CLI_TRACE: cliTrace});
   }
@@ -177,8 +190,18 @@ const sample = async (name, expected = ['Fixture reply 1', 'Fixture reply 2']) =
     assert.deepEqual(posts.map(p => p.body.text), expected, trace);
     assert.equal(new Set(posts.map(p => p.originToken)).size, posts.length);
     if (name === 'reader') assert.equal(typeof releaseRead, 'function');
+    if (name === 'loading') {
+      assert.equal(typeof releaseLoad, 'function');
+      const page = (await pages()).find(p => p.url === 'https://www.linkedin.com/robots.txt');
+      assert.ok(page, 'the fixture tab is still open');
+      const {stdout} = await run('python3', ['-c',
+        'import sys; from integrations import browser_cdp; print(browser_cdp.evaluate(*sys.argv[1:]))',
+        cdp, page.id, '() => document.readyState'], {env, timeout: 5000});
+      assert.equal(stdout.trim(), 'loading');
+    }
   } finally {
     releaseRead?.();
+    releaseLoad?.();
     try {
       if (read) await read;
     } finally {
@@ -221,9 +244,13 @@ try {
   const managed = await sample('managed');
   assert.equal(managed.tabs, 1);
   assert.deepEqual(managed.requests, ['identity', 'post', 'identity', 'post']);
-  assert.deepEqual(managed.trace, ['--json open', 'CDP list', 'evaluate']);
+  const coldEnd = managed.trace.indexOf('reply finished');
+  assert.ok(coldEnd > 0 && managed.trace.slice(0, coldEnd).every(call => call === 'CDP list'), 'cold send uses DevTools');
+  assert.deepEqual(managed.trace.slice(coldEnd + 1), ['reply finished'], 'warm send makes no inventory or gateway calls');
   assert.match(timingLine(managed, 'browser'), /reused_tab=1\b/);
   assert.match(timingLine(managed, 'chat'), /send_ms=\d+ mirror_wait_ms=0 .*outcome=sent$/);
+  const loading = await sample('loading', ['Fixture reply 1']);
+  assert.deepEqual(loading.requests, ['identity', 'post']);
   const gateway = await sample('gateway');
   assert.equal(gateway.tabs, 1);
   assert.deepEqual(gateway.requests, ['identity', 'post', 'identity', 'post']);
@@ -247,6 +274,8 @@ try {
   assert.match(timingLine(switched, 'browser'), /reused_tab=1\b/);
   assert.match(timingLine(switched, 'chat'), /outcome=failed$/);
   assert.deepEqual(switched.requests, ['identity', 'post', 'identity']);
+  const rotated = await sample('cookie-rotation');
+  assert.deepEqual(rotated.requests, ['identity', 'post', 'identity', 'post']);
   for (const [name, report] of Object.entries({before, after, managed, gateway, crash, reader, uncertain})) {
     console.log(name, report.stdout.trim(), report.stderr.trim());
   }
