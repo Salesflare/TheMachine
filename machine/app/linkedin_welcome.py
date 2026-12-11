@@ -2,6 +2,7 @@
 the daily cap and the key connection that adds people, approves exactly that once, and pauses, resumes or stops it. A
 mixin of assistant.App (APP_MIXINS). Each action is the owner's own, on the dashboard, never an agent's or a connected
 AI's call. Only while the config flag "linkedin_welcome" is on."""
+import ai_access
 import linkedin_welcome
 
 from machine.owner_error import OwnerError
@@ -13,13 +14,16 @@ class LinkedInWelcomeApp:
                             'linkedin_welcome_action')
 
     def linkedin_welcome_sources(self, db):
-        """[(id, name)] of the connections that may add people: connected AIs and keys with Read & edit."""
+        """Connected AIs and keys with Read & edit, with key details for the setup hint."""
         if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='ai_connections'").fetchone():
             return []
-        return [tuple(r) for r in db.execute("SELECT id,name FROM ai_connections WHERE level='draft' AND off_at IS NULL ORDER BY name,id")]
+        return db.execute("SELECT id,name,kind,expires_at FROM ai_connections WHERE level='draft' AND off_at IS NULL ORDER BY name,id").fetchall()
 
     def linkedin_welcome_view(self, db):
-        return linkedin_welcome.view(db, self.linkedin_welcome_sources(db))
+        rows = self.linkedin_welcome_sources(db)
+        now = ai_access.stamp()
+        return {**linkedin_welcome.view(db, ((r['id'], r['name']) for r in rows)),
+                'has_key': any(r['kind'] == 'key' and r['expires_at'] > now for r in rows)}
 
     def linkedin_welcome_action(self, name, args, owner_dashboard=False):
         if not owner_dashboard:
@@ -32,7 +36,7 @@ class LinkedInWelcomeApp:
                 texts, cap, source = args.get('texts'), args.get('cap'), args.get('adds') or None  # not `source`: the dashboard sets that
                 if not isinstance(texts, dict) or not isinstance(cap, int) or isinstance(cap, bool) or not 1 <= cap <= 50:
                     raise OwnerError('The daily cap is 1 to 50 invites.')
-                if source and source not in dict(self.linkedin_welcome_sources(db)):
+                if source and not any(r['id'] == source for r in self.linkedin_welcome_sources(db)):
                     raise OwnerError('Pick a connection with Read & edit.')
                 if any(len(str(texts.get(k) or '')) > 2000 for k in ('invite', 'dm1', 'dm2')):
                     raise OwnerError('Keep each message under 2000 characters.')
