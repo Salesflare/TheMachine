@@ -31,7 +31,7 @@ LinkedIn doesn't offer an official way to do this. Reading and an occasional mes
 Not on every Machine yet. It welcomes the people a connection of yours adds, like a sign-up step in Zapier: a connection request with a note, then a message 2 hours after they accept and another 3 days later.
 
 1. On the LinkedIn card in **Connections**, press **Set up**.
-2. Write the note and the two messages. Write first_name in curly braces where their first name goes. The note counter estimates its length with a long first name.
+2. Write the note and the two messages. Put `first_name` in curly braces in any of the three boxes to insert the person's first name. The note counter estimates its length with a long first name.
 3. Set the daily invite limit. Under **Adds people**, pick the key that adds people. If you don't have a Read & edit key, follow **Add a key** to **Settings**, **Apps**.
 4. Press **Approve and turn on**.
 

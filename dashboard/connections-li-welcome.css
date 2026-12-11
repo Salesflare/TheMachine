@@ -7,4 +7,6 @@
 #liw-form :is(input,select,textarea){width:100%;min-width:0}
 #liw-form textarea{height:auto;max-height:36dvh;line-height:1.45;resize:none}
 #liw-form small{font-size:var(--fs-xs)}
+#liw-form button{min-height:40px;padding:6px 14px;font-size:inherit;white-space:normal}
+@media(max-width:560px){#liw-form button{flex-basis:100%}}
 /*@eager*/
