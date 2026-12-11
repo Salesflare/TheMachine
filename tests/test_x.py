@@ -501,6 +501,21 @@ class XInboxSend(unittest.TestCase):
         self.assertEqual(dm[1]['request_id'], str(uuid.uuid5(uuid.NAMESPACE_URL, 'x-inbox:assistant-J2')))
         self.assertEqual((dm[1]['conversation'], dm[1]['text']), (CONV, 'Hi Ada'))
 
+    def test_immediate_dm_defers_while_x_is_busy_and_restores_the_account_when_it_sends(self):
+        args = ('--conversation', CONV, '--text', 'Hi', '--send-id', 'assistant-fast-dm', '--immediate', '--yes', '--json')
+        with patch.object(x_inbox, 'one_at_a_time', side_effect=x_inbox.Fail('the OpenClaw browser is busy')) as gate:
+            code, _, err = self.send(*args)
+            gate.assert_called_once_with(wait=0)
+        self.assertEqual(code, 2)
+        self.assertIn('busy', err)
+        self.assertFalse(self.log.exists())
+        self.assertFalse(self.calls)
+        with patch.object(x_inbox, 'one_at_a_time') as gate:
+            code, out, _ = self.send(*args)
+            gate.assert_called_once_with(wait=0)
+        self.assertEqual((code, json.loads(out)['sent']), (0, 'sent'))
+        self.assertEqual(self.steps(), ['tab', 'resolve', 'dm', 'back'])
+
     def test_a_logged_token_is_never_sent_again(self):
         for result in ('intent', 'uncertain', 'sent'):
             self.log.write_text(json.dumps({'at': '2026-10-16T10:00:00+00:00', 'token': 'assistant-J3', 'result': result}) + '\n')

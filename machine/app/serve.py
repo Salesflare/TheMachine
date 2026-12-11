@@ -116,6 +116,7 @@ class ServeApp:
         threading.Thread(target=self.whatsapp_photo_worker, name='whatsapp-photos', daemon=True).start()
         threading.Thread(target=self.voice_warm_worker, name='voice-warm', daemon=True).start()
         threading.Thread(target=self.action_worker, daemon=True).start()
+        threading.Thread(target=self.reply_worker, daemon=True, name='approved-replies').start()
         # each routine template's part of the start, never stopping it (an older Import birthdays from Facebook to-do: the
         # friends nobody in the Graph has, read once in the background)
         self.routine_templates_start()

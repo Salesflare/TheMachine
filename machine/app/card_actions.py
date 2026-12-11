@@ -569,7 +569,10 @@ class CardActionsApp:
         if later:
             if source!='dashboard':raise OwnerError('A message is scheduled in the dashboard')
             later=send_later.pick_time(later)
-        return self.store.confirm_action(args['suggestion_id'],args['revision'],args['approval_id'],source,args.get('recipients'),args.get('sender'),later=later)
+        result=self.store.confirm_action(args['suggestion_id'],args['revision'],args['approval_id'],source,args.get('recipients'),args.get('sender'),later=later)
+        if source=='dashboard' and not later and hasattr(self,'reply_wake'):
+            self.reply_wake.set()
+        return result
 
     def refresh_card_action(self, name, args, owner_dashboard=False):
         with self.store.connect() as db:
