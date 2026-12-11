@@ -7,7 +7,7 @@ import {quiet,trackRequests} from './page-calls.mjs';
 const {chromium}=await import('./browser.mjs');
 
 // A to-do and the Inbox open the same email with two long, unnamed addresses. Use the real handlers' answers
-// (test_todo_open.py), and no accounts that can send. CONVERSATION_WIDTH_SHOTS saves the page and 3x headers;
+// (test_todo_open.py), and no accounts that can send. CONVERSATION_WIDTH_SHOTS saves the page and 3x headers/rows;
 // CONVERSATION_WIDTH_PAGE points to a baseline checkout's dashboard.html when recording before the fix.
 const run=spawnSync(process.env.PYTHON||(process.platform==='win32'?'python':'python3'),['-c',[
  'import json,sys,tempfile',
@@ -93,17 +93,37 @@ try{
    await frame.locator('#schedule').waitFor();
    await quiet(page);
    await shot(where,win);
+   if(shots)await win.locator('.reply-last .mg-top').screenshot({path:shots+'/'+where+'-'+tag+'-sender.png'});
    const head=await win.evaluate(header);
    if(shots)console.log(label,JSON.stringify(head));
    const buttons=head.buttons.length===(inbox&&!phone?1:2)&&head.buttons.every(b=>b.inBounds&&b.hit&&b.w>=32&&b.h>=32);
    check(buttons,label+' header controls',head);
    check(fits(head),label+' dialog width',head);
    check(head.text===data.addresses.join(', ')&&head.tooltip===head.text&&(!phone&&!inbox?head.clipped:true),label+' full title',head);
-   const table=await frame.locator('#schedule').evaluate(t=>{const p=t.parentElement,d=t.ownerDocument.documentElement;
-    p.scrollLeft=120;const x=p.scrollLeft;p.scrollLeft=0;
-    return {x,scrollWidth:d.scrollWidth,clientWidth:d.clientWidth};
+   const senders=await win.locator('.mg-line b').evaluateAll(names=>names.map(b=>{
+    const name=b.querySelector('.cp-person')||b,style=getComputedStyle(name);
+    return {text:name.textContent,tooltip:b.title,clipped:b.scrollWidth>b.clientWidth||name.scrollWidth>name.clientWidth,
+     ellipsis:style.display!=='inline'&&style.overflowX==='hidden'&&style.whiteSpace==='nowrap'&&style.textOverflow==='ellipsis'};
+   }));
+   check(senders.some(s=>s.clipped)&&senders.every(s=>s.text===data.addresses[0]&&s.tooltip===s.text&&(!s.clipped||s.ellipsis)),
+    label+' truncated senders keep an ellipsis and the full name on hover',senders);
+   const table=await win.locator('iframe.email-frame').evaluate(async f=>{
+    const d=f.contentDocument.documentElement,t=f.contentDocument.querySelector('#schedule'),p=t.parentElement;
+    const mask=()=>getComputedStyle(p).maskImage,atStart=mask();
+    const last=t.querySelector('th:last-child'),right=p.getBoundingClientRect().right,hidden=last.getBoundingClientRect().left>=right;
+    const scroll=left=>new Promise(resolve=>{
+     const prev=p.scrollLeft;p.scrollLeft=left;
+     if(p.scrollLeft===prev)resolve();else p.addEventListener('scroll',resolve,{once:true});
+    });
+    await scroll(p.scrollWidth);
+    const x=p.scrollLeft;
+    const atEnd=mask(),revealed=last.getBoundingClientRect().right<=right+1;
+    await scroll(0);
+    return {x,scrollWidth:d.scrollWidth,clientWidth:d.clientWidth,hidden,revealed,atStart,atEnd,backAtStart:mask()};
    });
    check(table.x>0&&fits(table),label+' only the table scrolls',table);
+   check(table.hidden&&table.revealed&&table.atStart.startsWith('linear-gradient')&&table.atEnd==='none'&&table.backAtStart===table.atStart,
+    label+' fade cues hidden columns until the last column comes into view',table);
    const plain=win.locator('[data-ev="'+data.plain+'"]');
    // It's folded in a thread that opens on the latest message.
    const older=win.locator('details.reply-near:has([data-ev="'+data.plain+'"])');

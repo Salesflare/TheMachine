@@ -165,6 +165,7 @@ async function showEarlier(id,button,ev){const c=around.get(id),from=c?.before.f
  const seen=new Set(c.before.map(o=>o.event_id)),live=new Set(c.before.filter(o=>o.event_id==null).map(o=>o.occurred_at+o.from));
  c.before=[...(r?.before||[]).filter(o=>o.event_id==null?!live.has(o.occurred_at+o.from):!seen.has(o.event_id)),...c.before];c.earlier=!!r?.earlier;
  await emailOpen(id,{keep:true,ev});dialog.scrollTop=dialog.scrollHeight-fromEnd}
-// a folded email's first words, on one line
-const peek=o=>String(o.body||'').replace(/\s+/g,' ').trim().slice(0,160);
-const emailRow=(o,i)=>o.react?rxLine(o):html`<details class="email email-near${o.own?' email-main':''}" data-msg="${i}"${o.own?' open':''}><summary>${sender(o.from)||kindLabel(o.kind)} · ${localeDate(new Date(o.occurred_at),DL,{day:'numeric',month:'short'})}${peek(o)?html`<span class="email-peek">${peek(o)}</span>`:''}</summary>${messageHTML(o,'',i)}</details>`;
+// Nearby emails show a short preview; related ones get a separate heading and keep their to-do's id.
+function emailRow(o,i,related=false,id=''){if(o.react&&!related)return rxLine(o);
+ const own=o.own&&!related,peek=!related&&String(o.body||'').replace(/\s+/g,' ').trim().slice(0,160);
+ return html`<details class="email${related?'':' email-near'}${own?' email-main':''}" data-msg="${i}"${own?' open':''}><summary>${sender(o.from)||kindLabel(o.kind)} · ${localeDate(new Date(o.occurred_at),DL,{day:'numeric',month:'short'})}${peek?html`<span class="email-peek">${peek}</span>`:''}</summary>${messageHTML(o,id,i)}</details>`}

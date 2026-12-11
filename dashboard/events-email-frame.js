@@ -41,11 +41,15 @@ function ready(){if(!frame.isConnected)return;const doc=frame.contentDocument;
  // frame of its width, so its edge is the text's, not a step in from it; one centered well inside stays centered
  if(!dark()){const W=root.clientWidth;let l=W,r=W;for(const e of doc.body.querySelectorAll('*')){const b=e.getBoundingClientRect();if(b.width&&b.width<W-1){l=Math.min(l,b.left);r=Math.min(r,W-b.right)}}
   if(l>.5&&l<=24&&Math.abs(l-r)<=1)frame.style.width=`calc(100% - ${2*l}px)`}
- // Preserve each table's layout, and scroll only its own box if it can't fit (including a wide table nested in it).
- const tables=new Set(doc.querySelectorAll('table:not(table table)'));
+ // Scroll only the table's box, and fade its end while there are columns out of view.
+ const tables=new Set(doc.querySelectorAll('table:not(table table)')),fades=[];
  const fit=()=>{for(const t of tables)if(t.scrollWidth>t.parentElement.clientWidth){
   const scroll=doc.createElement('div');scroll.style.overflow='auto';
-  t.before(scroll);scroll.append(t);tables.delete(t)}
+  t.before(scroll);scroll.append(t);tables.delete(t);
+  const fade=()=>{scroll.style.maskImage=scroll.scrollWidth-scroll.clientWidth-Math.abs(scroll.scrollLeft)>1
+   ?`linear-gradient(to ${getComputedStyle(scroll).direction==='rtl'?'left':'right'},#000 calc(100% - 24px),transparent)`:''};
+  scroll.addEventListener('scroll',fade);fades.push(fade)}
+  fades.forEach(f=>f());
   box.style.minHeight=frame.offsetHeight+'px';frame.style.height='0';
   frame.style.height=Math.min(Math.max(root.scrollHeight,doc.body.scrollHeight,80),20000)+'px';box.style.minHeight=''};
  fit();frame.style.visibility='';new ResizeObserver(fit).observe(doc.body);doc.fonts?.ready.then(fit)}
@@ -69,7 +73,6 @@ const eventsFor=(id,ev)=>{const last=ev.ids.at(-1),r=request('api/originals?'+(e
  if(c){c.before=place(c.before);c.after=place(c.after);for(const x of ev.run?[]:c.rest||[]){x.items=[...place(x.before),...x.ids.filter(i=>own.has(i)).map(i=>own.get(i)),...place(x.after)];x.ids.forEach(i=>own.delete(i))}}
  // one that failed (the Machine away) isn't kept: opened again, it's asked again (as originalsFor)
  around.set(id,c||null);return first?[first,...own.values()]:[]}).catch(e=>{originals.delete(id);throw e});originals.set(id,r);return r};
-const relatedHTML=(list,id,at)=>list.length?html`<h3 class="email-earlier">${t(['{} related message','{} related messages'],list.length)}</h3>${list.map(o=>html`<details class="email" data-msg="${at(o)}"><summary>${sender(o.from)||kindLabel(o.kind)} · ${localeDate(new Date(o.occurred_at),DL,{day:'numeric',month:'short'})}</summary>${messageHTML(o,id,at(o))}</details>`)}`:'';
 async function emailOpen(id,{keep,ev}){const box=$('#email-content'),todo=ev.todo,error=msg=>setHTML(box,html`<p class="muted">${msg}</p>`);
 let list;try{[list]=await Promise.all([originals.get(id)||eventsFor(id,ev),...['msgview','mailtext','rx','msgcall','msgticks','threadend','replywin','convpeople'].map(lazyPart)])}catch(e){errCaught(e);return error(e.message)}
 if(!list.length)return error(t('The original is no longer available.'));

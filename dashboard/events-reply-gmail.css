@@ -19,6 +19,7 @@
 .mg-id{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;padding:1px 0}
 .mg-line{display:flex;align-items:baseline;gap:8px;min-width:0}
 .mg-line b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.mg-line b>.cp-person:not(#_){display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 .mg-line time{flex:none;color:var(--faint);font-size:.8rem}
 /* a wide thread's: the address muted by the name, the date at the right, a folded one on one line */
 .mg-mail{min-width:0;overflow:hidden;color:var(--faint);font-size:.8rem;text-overflow:ellipsis;white-space:nowrap}

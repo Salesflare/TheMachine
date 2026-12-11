@@ -62,3 +62,4 @@ function openThreadEnd(box,id,ev,keep,first,near){
  if(!chat||ev.todo&&main){f.pause();main?main.scrollIntoView({block:chat?'center':'start'}):d.scrollTop=0}
  convRestore(d,first.event_id,f.pause);
 }
+const relatedHTML=(list,id,at)=>list.length?html`<h3 class="email-earlier">${t(['{} related message','{} related messages'],list.length)}</h3>${list.map(o=>emailRow(o,at(o),true,id))}`:'';
