@@ -10,6 +10,6 @@ function receiptArt(style,delivery,{id='',pic='',preview=false}={}){
   html`<span class="msg-sent"${attrs} data-delivery="sent">${name}</span>`;
  const signal=style==='signal',count=rank?2:1;
  return html`<svg class="msg-tick ${style}" data-delivery="${delivery}"${attrs} viewBox="0 0 15 10" role="img" aria-label="${name}"><title>${name}</title>${signal?
-  Array.from({length:count},(_,i)=>{const x=count===1?7.5:4.4+6.2*i;return html`<circle cx="${x}" cy="5" r="3.9" fill="${rank===2?'currentColor':'var(--tick-back)'}" stroke="currentColor" stroke-width=".8"/><path d="M${x-1.65} 5l1 1.1 2.25-2.4" stroke="${rank===2?'var(--tick-back)':'currentColor'}" stroke-width=".8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`}):
+  Array.from({length:count},(_,i)=>{const x=4.4+6.2*i;return html`<circle cx="${x}" cy="5" r="3.9" fill="${rank===2?'currentColor':'var(--tick-back)'}" stroke="currentColor" stroke-width=".8"/><path d="M${x-1.65} 5l1 1.1 2.25-2.4" stroke="${rank===2?'var(--tick-back)':'currentColor'}" stroke-width=".8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`}):
   html`<path fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" d="m${rank?1.1:2.5} 5.1 2.5 2.5 5.7-6${rank?(style==='telegram'?'M6.7 6.55l.96 1.05 5.7-6':'M6.3 6.8l.8.8 5.7-6'):''}"/>`}</svg>`;
 }
