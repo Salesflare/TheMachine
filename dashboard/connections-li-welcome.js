@@ -20,7 +20,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-liw]
  if(act==='stop'&&!confirm(t('Stop the LinkedIn welcome? Nobody in it gets anything more.')))return;
  if(act==='approve'&&!confirm(t('Send these texts by themselves to each person this connection adds?')))return;
  b.disabled=true;try{
-  if(act==='save'||act==='approve'){const form=liwForm();form.cap=+form.cap;if(!await liwPost('linkedin_welcome_save',form))return;
+  if(act==='save'||act==='approve'){await lazyPart('liwform');const form=liwForm();form.cap=+form.cap;if(!await liwPost('linkedin_welcome_save',form))return;
    if(act==='approve'&&!await liwPost('linkedin_welcome_approve',{revision:liw.revision}))return;
    liwDialog().close();toast(act==='approve'?t('On. It starts with the next person added.'):t('Saved.'));return}
   await liwPost('linkedin_welcome_state',{do:act})}finally{b.disabled=false}});
