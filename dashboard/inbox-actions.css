@@ -20,6 +20,7 @@
 .ib-item:has(.ib-actions:hover,:focus-visible,.ib-actions:focus-within) .ib-at,.ib-reveal .ib-at{visibility:hidden}
 @media(hover:hover){.ib-item:hover>.ib-actions{opacity:1;pointer-events:auto}.ib-action-list .ib-item:hover .ib-at{visibility:hidden}}
 .snooze-heading>.ib-actions{margin-inline-start:auto;flex:none}
+.snooze-heading:has(>.ib-actions+.reply-kebab){column-gap:4px}.ib-actions+.reply-kebab{margin:0}
 @media(max-width:560px){
  .ib-action-list .scope-filter button,.ib-more summary{padding-inline:4px}
  .ib-bar .ib-more button{padding-inline:10px}

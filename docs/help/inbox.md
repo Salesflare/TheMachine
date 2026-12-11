@@ -24,7 +24,7 @@ Salesflare email is listed under the customer's name, with the subject shown as 
 
 ## Mark done or snooze
 
-Hover over or focus a row on a computer. On a phone, swipe left or press and hold. Choose **Mark done** or **Snooze**. Both actions are also in the open conversation's header. Use **Undo** after either action, or **Reopen** on a done conversation.
+Hover over or focus a row on a computer. On a phone, swipe left or press and hold. Choose **Mark done** or **Snooze**. In an open conversation, both actions are in the header, beside the **⋮** menu when it's shown. Use **Undo** after either action, or **Reopen** on a done conversation.
 
 Marking a conversation done or snoozing it does the same to its linked open [to-dos](cards.md). A to-do's **Snooze** also snoozes its conversation. **Mark done** closes the conversation once no linked to-do is left open. Reopening or unsnoozing the to-do brings the conversation back.
 

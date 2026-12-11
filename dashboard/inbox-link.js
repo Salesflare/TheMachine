@@ -6,7 +6,8 @@ async function ibReplyAt(id,row,no){const reply=row||(await ibFind(id).catch(()=
  if(reply)return lazyPart('replywin').then(()=>openReply(id,no),e=>no(e.message));
  lazyRun('replychat',()=>msgRoute({ev:id,docked:ibHash}))}
 let ibLink,ibOpening;
-async function ibLinkItem(d,menu,id,o){
+async function ibLinkItem(d,menu,id,o,more){
+ if(more.isConnected)self.ibMenu?.(more);
  const tab=$('#tab-inbox'),v=$('#conversations');let row;
  if(tab.hidden||!v.hidden)return;
  try{row=await ibFind(id)}catch{return}

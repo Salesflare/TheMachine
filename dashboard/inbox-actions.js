@@ -6,9 +6,11 @@ const ibPost=(event,choice,more)=>sharePost('inbox_change',{event,choice,...more
 function ibButtons(id,status){const back=()=>ibButton(id,'reopen',status==='done'?'Reopen':'Unsnooze','M8 6H3v-5m0 5a9 9 0 1 1 0 12');return html`<span class="ib-actions">${status==='done'?back():html`${status==='snoozed'?back():ibButton(id,'snooze','Snooze','M12 6v6l4 2M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0')}${ibButton(id,'done','Mark done','m4 12 5 5L20 6')}`}</span>`}
 function ibButton(id,choice,label,path){return html`<button type="button" aria-label="${t(label)}" title="${t(label)}" data-ib-act="${choice}" data-ib-id="${id}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg></button>`}
 function ibRowActions(r){return html`${r.conversation_state==='snoozed'?html`<small class="ib-event">${t('Snoozed until {}',chatUntil(r.snoozed_until))}</small>`:r.conversation_state==='done'&&r.state!=='done'?html`<small class="ib-event">${t('Marked done')}</small>`:''}${ibButtons(r.id,r.conversation_state)}`}
-function ibHeader(d,id){const head=d.querySelector('.snooze-heading'),draw=r=>{if(!r)return;head.querySelector('.ib-actions')?.remove();head.lastElementChild.before(htmlNodes(ibButtons(r.id,r.conversation_state)))};
+function ibHeader(d,id){const head=d.querySelector('.snooze-heading'),draw=r=>{if(!r)return;head.querySelector('.ib-actions')?.remove();(head.ibKebab?.parentElement===head?head.ibKebab:head.lastElementChild).before(htmlNodes(ibButtons(r.id,r.conversation_state)))};
  const row=pagers.get(ibKey())?.items.find(r=>r.id===id);if(row)draw(row);else request('api/inbox?event='+id).then(r=>{if(d.open)draw(r.row)}).catch(errCaught);
  d.addEventListener('close',()=>head.querySelector('.ib-actions')?.remove(),{once:true})}
+// The Inbox actions may have drawn before the menu was ready.
+function ibMenu(more){const head=more.parentElement;head.ibKebab=more;const actions=head.querySelector('.ib-actions');if(actions)more.before(actions)}
 let ibActBusy=false;
 async function ibSave(id,choice,more,d){if(ibActBusy)return;ibActBusy=true;
  try{const r=await ibPost(id,choice,more);d?.close();const opened=['#send-dialog','#email-dialog'].find(x=>$(x).open&&$(x).querySelector(`[data-ib-id="${id}"]`));if(opened)$(opened).close();

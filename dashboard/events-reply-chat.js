@@ -50,7 +50,7 @@ function replyMenuButton(label,art){const b=make('button',{type:'button',role:'m
 function kebab(d,items,pick,event){const more=make('button',{type:'button',class:'reply-kebab','aria-haspopup':'menu','aria-label':t('More options'),title:t('More options')}),
   menu=make('div',{class:'reply-menu',role:'menu',hidden:''}),ac=new AbortController(),o={signal:ac.signal};
  // an item with a showIf() shows while that holds, ⋮ while one shows
- const upd=()=>{for(const i of items)if(i.showIf)i.hidden=!i.showIf();more.hidden=items.every(i=>i.hidden)};
+ const upd=()=>more.hidden=items.map(i=>i.showIf?i.hidden=!i.showIf():i.hidden).every(Boolean);
  // under ⋮, right edges in line: measured from where it lands at 0 0, so whatever box it's placed in
  const show=v=>{upd();more.ariaExpanded=!(menu.hidden=!v||more.hidden);if(menu.hidden)return;
   const r=more.getBoundingClientRect(),m=menu.style;m.right=m.top=0;const z=menu.getBoundingClientRect();m.right=z.right-r.right+'px';m.top=Math.round(r.bottom+6)-z.top+'px';menu.querySelector(':scope>:not([hidden])').focus()};
@@ -61,8 +61,8 @@ function kebab(d,items,pick,event){const more=make('button',{type:'button',class
  document.addEventListener('pointerdown',e=>{if(!menu.hidden&&!menu.contains(e.target)&&!more.contains(e.target))show(0)},o);
  menu.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();show(0);more.focus()}},o);
  // a close whose event lands after it opened again keeps it
- d.addEventListener('close',()=>{if(!d.open)off()},o);(d.kebabShow=show)(0);
- if(event)lazyRun('iblink',()=>ibLinkItem(d,menu,event,o));
+ d.addEventListener('close',()=>d.open||off(),o);(d.kebabShow=show)();
+ if(event)lazyRun('iblink',()=>ibLinkItem(d,menu,event,o,more));
  return show}
 // Open in: the link's words with its app's mark (its via- class), as the link itself shows it
 const openItem=a=>a&&make('a',{role:'menuitem',href:a.href,target:'_blank',rel:'noreferrer'},
