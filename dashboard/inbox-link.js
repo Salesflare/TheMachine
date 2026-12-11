@@ -1,9 +1,9 @@
 // Jump from a dialog by its message id. The Inbox can list a newer message of the same thread, or the row may not be
 // loaded yet, so resolve the native Inbox row separately from the message the reader opens.
 const ibFind=id=>request('api/inbox?event='+id).then(r=>r.row);
-// An Inbox-only reply (such as posting to a Slack channel) uses the real row's send gate.
-async function ibMissing(id,no){const row=await ibFind(id).catch(()=>null);if(ibHash()!==id)return;
- if(row?.reply)return lazyPart('replywin').then(()=>openReply(id,no),e=>no(e.message));
+// Confirm the send gate for a message whose Inbox row has not been loaded yet.
+async function ibReplyAt(id,row,no){const reply=row||(await ibFind(id).catch(()=>null))?.reply;if(ibHash()!==id)return;
+ if(reply)return lazyPart('replywin').then(()=>openReply(id,no),e=>no(e.message));
  lazyRun('replychat',()=>msgRoute({ev:id,docked:ibHash}))}
 let ibLink,ibOpening;
 async function ibLinkItem(d,menu,id,o){

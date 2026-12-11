@@ -44,11 +44,14 @@ document.addEventListener('keydown',e=>{if(e.key===' '&&e.target.matches?.('a.cp
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!self.cpOpen?.()&&self.ciEscape?.())e.stopImmediatePropagation()},true);
 
 document.addEventListener('click',e=>{const b=e.target.closest('[data-cp]');if(!b||e.defaultPrevented)return;
- lazyRun('replychat',()=>lazyRun('cpop',()=>{if(b.isConnected&&b.closest('dialog')?.open)personPopover(b,e.detail===0)}))});
+ // The wide Inbox places the info aside immediately after its conversation.
+ const dock=b.closest('.ci-body')?.closest('aside'),d=dock?.previousElementSibling||b.closest('dialog');
+ lazyRun('replychat',()=>lazyRun('cpop',()=>{if(b.isConnected&&d?.open)personPopover(b,d,e.detail===0,dock)}))});
 
-addEventListener('click',e=>{const a=e.target.closest('dialog[open] [href^="#graph/"],dialog[open] [href^="#card="]'),w=$('#send-dialog').open;if(!a||e.defaultPrevented||!w&&!a.closest('[aria-busy],.cp-person')||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;e.preventDefault();
+addEventListener('click',e=>{const a=e.target.closest('[href^="#graph/"],[href^="#card="]'),w=$('#send-dialog').open,info=a?.closest('.ci-body');
+ if(!a||!info&&!(a.closest('dialog[open]')&&(w||a.matches('.cp-person')))||e.defaultPrevented||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;e.preventDefault();
  const d=$(w?'#send-dialog':'#email-dialog'),tab=$('main>section:not([hidden])').id;
- if(a.matches('.cp-person')&&!a.closest('[aria-busy]'))convRemember(d,tab);
+ if(a.matches('.cp-person')&&!info)convRemember(d,tab);
  else if(w&&!/^#conversations\//.test(location.hash))history.replaceState({reopen:sendDraft.event,tab,ci:history.state?.ci},'');
  for(const d of document.querySelectorAll('dialog[open]'))d.close();location.hash=a.hash});
 

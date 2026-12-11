@@ -18,7 +18,7 @@ async function msgRoute({ev,title,raw,local,run,docked}){const d=$('#email-dialo
   lazyPart('emailframe').then(()=>emailOpen(key,{ev:o})).then(()=>viewMore(o.ids[0]),e=>{errCaught(e);setHTML($('#email-content'),html`<p class="muted">${e.message}</p>`)})};
  if(raw||d.ibJump)return view();
  // The Inbox pane already shows Loading. Let the actual viewer or reply take the pane, not a placeholder.
- const slow=docked?0:setTimeout(view,400);let first;
+ const slow=!docked&&setTimeout(view,400);let first;
  try{await lazyPart('msgview');await lazyPart('emailframe');[first]=await eventsFor(key,o)}catch{}clearTimeout(slow);
  if(docked&&docked()!=ev)return;
  // not one to answer here: the viewer (an email that can be answered: its thread, Reply under it)

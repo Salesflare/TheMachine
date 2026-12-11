@@ -2,18 +2,18 @@
 let personPop;
 self.cpOpen=()=>!!personPop;
 const cpIcon=path=>htmlNodes(html`<svg viewBox="0 0 16 16" aria-hidden="true"><path d="${path}"/></svg>`);
-function personPopover(b,keys){
+function personPopover(b,d,keys,dock){
  if(personPop?.anchor===b)return personPop.close();
  personPop?.close();
- const d=b.closest('dialog'),c=b.dataset,ac=new AbortController(),on={signal:ac.signal},
+ const c=b.dataset,ac=new AbortController(),on={signal:ac.signal},
   p=make('div',{class:'cp-pop',popover:'manual',role:'dialog','aria-label':c.cp}),
   addr=c.cpAddr!==c.cp&&c.cpAddr,
   todo=make('button',{type:'button'},cpIcon('M8 3v10M3 8h10'),t('New to-do')),
   close=(focus=true)=>{ac.abort();p.remove();b.ariaExpanded='false';personPop=null;if(focus&&b.isConnected)b.focus({preventScroll:true})};
  personPop={anchor:b,close};
  p.append(make('div',{translate:'no'},make('b',{},c.cp),addr&&make('small',{},phoneShown(addr))),make('hr'),todo);
- d.append(p);p.showPopover?.({source:b});b.ariaExpanded='true';
- const v=visualViewport,editor=d.querySelector('#send-editor'),fields=d.querySelector('.send-top');
+ (dock||d).append(p);p.showPopover?.({source:b});b.ariaExpanded='true';
+ const v=visualViewport,editor=dock?null:d.querySelector('#send-editor'),fields=dock?null:d.querySelector('.send-top');
  // The composer is the lower edge of the reading area. If neither side fits the entire menu, let it scroll.
  const place=()=>{if(!b.getClientRects().length)return close(false);
   const r=b.getBoundingClientRect(),left=v.offsetLeft+8,top=v.offsetTop+8,

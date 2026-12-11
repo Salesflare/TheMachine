@@ -175,6 +175,16 @@ if(!preview){
     await page.waitForFunction(y=>Math.abs(document.querySelector('#send-dialog[open] #send-ctx')?.scrollTop-y)<=1,jumpTop);
     assert.equal(await page.evaluate(()=>history.state?.ibJump),'send-dialog');
    }
+   if(!shots&&width===1440&&scheme==='light'){
+    await page.setViewportSize({width:2000,height:900});
+    await page.goto(`http://127.0.0.1:${server.address().port}/#conversations`);
+    await open(group);
+    const dock=page.locator('.ci-dock:not([hidden])'),person=dock.getByRole('button',{name:'Owen Hart'});
+    await person.click();await message.waitFor();
+    await page.keyboard.press('Escape');await pop.waitFor({state:'hidden'});assert.ok(await dock.isVisible());
+    await dock.getByRole('link',{name:'Mira Stone'}).click();await page.locator('#people-view .person-page').waitFor();
+    await page.goBack();await person.waitFor();
+   }
    assert.deepEqual(errors,[]);
    await context.close();
   }
