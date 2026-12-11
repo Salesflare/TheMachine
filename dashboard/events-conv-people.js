@@ -27,6 +27,13 @@ function convRestore(d,id,pause){
  if(v.mail)d.convMailState?.(v.mail);
  d.scrollTop=v.top;if(v.chat!=null&&d.ctx)d.ctx.scrollTop=v.chat;return true;
 }
+// Remember which messages and address details the reader unfolded.
+function convMailState(d,list,message,toggle){
+ d.convMailState=was=>[...list.querySelectorAll(message)].map((e,i)=>{
+  const b=e.querySelector(toggle);if(!was)return [e.open,b?.ariaExpanded==='true'];
+  if(e.tagName==='DETAILS')e.open=!!was[i]?.[0];if(was[i]?.[1])b?.click()
+ });return ()=>delete d.convMailState;
+}
 // A phone window pushes its own layer as it opens. The return position is on the popstate that opened it.
 addEventListener('popstate',e=>{const v=conversationBack=e.state?.conv;if(!v||v.dock||e.state.ibJump)return;
  if($('#'+v.tab).hidden)showTab(v.tab);

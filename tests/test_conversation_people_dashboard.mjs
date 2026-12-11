@@ -45,7 +45,8 @@ const server=createServer((req,res)=>{const u=new URL(req.url,'http://fixture.in
   try{const file=readFileSync(shots+p.slice(6));res.setHeader('content-type','image/png');res.end(file)}catch{res.statusCode=404;res.end()}return}
  if(p==='/api/status')return json(state);
  if(p==='/api/session')return json({csrf:'fixture'});
- if(p==='/api/inbox')return json({...data.inbox,items:data.inbox.items.filter(r=>r.id!==direct.id)});
+ if(p==='/api/inbox')return json(u.searchParams.has('event')?{row:data.inbox.items.find(r=>r.id===+u.searchParams.get('event'))||null}:
+  {...data.inbox,items:data.inbox.items.filter(r=>r.id!==direct.id)});
  if(p==='/api/originals')return json(u.searchParams.has('after')?{after:[]}:data.originals[u.search.slice(1)]||{originals:[]});
  if(p==='/api/email')return json({html:''});
  if(p==='/api/graph'){const id=u.searchParams.get('node');return json(id?profile(id):{people:[],orgs:[],projects:[]})}
@@ -157,6 +158,23 @@ if(!preview){
    assert.match(await mention.getAttribute('href'),/slack/);
    assert.equal(await chat.locator('.convo-say code a').count(),0);
    assert.equal(await chat.locator('.convo-say a').count(),1);
+   // Back from a person reached through Open in Inbox keeps that jump's row and reading position.
+   if(!shots){
+    await page.goto(`http://127.0.0.1:${server.address().port}/`);
+    await page.waitForFunction(()=>!document.querySelector('#tab-inbox').hidden);
+    await page.evaluate(id=>openEvent(String(id)),group.id);
+    const win=page.locator('#send-dialog[open]');
+    await win.locator('.reply-kebab').click();
+    await win.getByRole('menuitem',{name:t('Open in Inbox')}).click();
+    const selected=page.locator(`#ib-list [data-ib-event="${group.id}"][aria-current]`);
+    await selected.waitFor({state:'attached'});await known.waitFor();await quiet(page);
+    await chat.evaluate(el=>{el.scrollTop=el.scrollHeight-el.clientHeight-96});await known.scrollIntoViewIfNeeded();
+    const jumpTop=await chat.evaluate(el=>el.scrollTop);
+    await known.click();await page.locator('#people-view .person-page').waitFor();
+    await page.goBack();await selected.waitFor({state:'attached'});await known.waitFor();
+    await page.waitForFunction(y=>Math.abs(document.querySelector('#send-dialog[open] #send-ctx')?.scrollTop-y)<=1,jumpTop);
+    assert.equal(await page.evaluate(()=>history.state?.ibJump),'send-dialog');
+   }
    assert.deepEqual(errors,[]);
    await context.close();
   }

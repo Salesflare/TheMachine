@@ -24,12 +24,12 @@ function ibPut(d){if(d.parentNode!==$('#ib-pane')){d.ibHome??=[d.parentNode,d.ne
 function ibPark(d){if(!d.ibHome)return;d.classList.remove('ib-in');d.close();const [p,n]=d.ibHome;p.insertBefore(d,n?.parentNode===p?n:null);d.ibHome=null}
 for(const s of IB_DIALOGS){const d=$(s);
  // the keys stay with the list, not the box it focuses
- d.showModal=function(){if((ibWant?.[0]??this)===this&&Date.now()-ibWant?.[1]<15e3){ibWant=null;ibPut(this);this.show();const f=ibFocus;ibFocus=null;
+ d.showModal=function(){if(Date.now()-ibWant?.[1]<15e3&&(ibWant[0]||this)===this){ibWant=null;ibPut(this);this.show();const f=ibFocus;ibFocus=null;
   if(f)requestAnimationFrame(()=>{if(f.isConnected&&document.activeElement?.closest('#ib-pane'))f.focus({preventScroll:true})});return}
   const was=ibOn&&this.ibHome;ibPark(this);HTMLDialogElement.prototype.showModal.call(this);
   // the pane's comes back after
   if(was)this.addEventListener('close',()=>{if(ibOn&&ibHash())ibOpen(ibHash(),0)},{once:true})};
- d.addEventListener('close',()=>{if(ibWant||!d.classList.contains('ib-in')||ibShown()[0])return;
+ d.addEventListener('close',()=>{if(ibWant||!d.ibHome||ibShown()[0])return;
   ibSel='';ibMark();ibW();if(ibHash())history.replaceState(null,'',backURL('#conversations'))})}
 // the right while nothing shows there: Pick a conversation, Loading… or why it didn't open (inbox-wait.js)
 const ibW=(...a)=>lazyRun('ibwait',()=>ibWait(...a));
@@ -42,8 +42,9 @@ function ibOpen(id,step,target,reply){const row=target||ibRowAt(id),item=ibOf(ro
  // it is, so what's open over it (Conversation info) stays. Closing and opening it again closed that too. So is one
  // still on its way (ibWant names it): Back and the Inbox shown again both open it, and the later window came in over
  // the info opened in between, and closed it. Back to another one opens that one: the address already names it.
- const h='#conversations/'+id;if(location.hash==h){if(!step&&(ibShown()[0]&&ibId==id||ibWant?.[2]==id&&Date.now()-ibWant[1]<15e3))return}else history[step?'pushState':'replaceState'](null,'',backURL(h));
- reply??=row?.hasAttribute('data-ib-reply');ibWant=[row&&$(IB_DIALOGS[+!reply]),Date.now(),id];ibW(id,item);
+ const h='#conversations/'+id;if(location.hash!==h)history[step?'pushState':'replaceState'](null,'',backURL(h));
+ else if(!step&&(ibId===id&&ibShown()[0]||ibWant?.[2]===id&&Date.now()-ibWant[1]<15e3))return;
+ reply??=row&&'ibReply' in row.dataset;ibWant=[row&&$(IB_DIALOGS[+!reply]),Date.now(),id];ibW(id,item);
  // shown, or there already (inbox-wait.js). The viewer too shows a moment later (msgRoute loads first): ibWant stays
  // till it does, or it opened as a window over the page
  const go=()=>lazyRun('ibwait',()=>ibGo(id,row,reply)),open=ibShown();let n=open.length;
@@ -54,7 +55,7 @@ function ibOpen(id,step,target,reply){const row=target||ibRowAt(id),item=ibOf(ro
 function ibSplit(){const v=$('#conversations'),on=IB_WIDE.matches&&!v.hidden&&!!$(IB_IN.list);
  if(on&&!$('#ib-pane')){v.prepend(make('h1',{id:'ib-head'},t('Inbox')));v.append(make('div',{id:'ib-pane'},make('div',{class:'ib-empty'})));ibW()}
  if(on!==ibOn){ibOn=on;v.classList.toggle('ib-split',on);document.documentElement.classList.toggle('ib-wide',on);
-  if(on){const id=ibHash();if(id)ibOpen(id,0)}else{ibWant=null;for(const s of IB_DIALOGS)ibPark($(s))}}
+  if(!on){ibWant=null;for(const s of IB_DIALOGS)ibPark($(s))}else if(ibHash())ibOpen(ibHash(),0)}
  if(on)v.style.setProperty('--ib-top',Math.max(0,v.getBoundingClientRect().top+scrollY)+'px')}
 IB_WIDE.addEventListener('change',ibSplit);
 // a banner or head above it grew: the split moves down, as short
@@ -62,9 +63,9 @@ new ResizeObserver(()=>ibOn&&ibSplit()).observe($('main'));
 new MutationObserver(ibSplit).observe($('#conversations'),{attributes:true,attributeFilter:['hidden']});
 // rows drawn: marked, the height kept
 new MutationObserver(()=>{if(ibOn){ibSplit();ibMark()}}).observe($('#conversations'),{childList:true,subtree:true});
-addEventListener('popstate',()=>{if(ibOn&&!$('#conversations').hidden)ibOpen(ibHash(),0)});
+addEventListener('popstate',()=>ibOn&&!$('#conversations').hidden&&ibOpen(ibHash(),0));
 // a tap on a row opens it on the right
-addEventListener('click',e=>{if(!ibOn)return;const b=e.target.closest(IB_IN.row);if(!b)return;
+addEventListener('click',e=>{const b=ibOn&&e.target.closest(IB_IN.row);if(!b)return;
  e.stopPropagation();ibFocus=b;ibOpen(+b.dataset.ibEvent,1)},true);
 addEventListener('keydown',e=>{if(!ibOn||$('#conversations').hidden||modalOpen()||e.ctrlKey||e.metaKey||e.altKey)return;
  const typing=e.target.closest?.('input,textarea,select,[contenteditable]'),items=ibItems(),at=items.findIndex(x=>x.classList.contains('ib-sel'));
