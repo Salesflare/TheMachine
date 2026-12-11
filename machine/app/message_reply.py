@@ -298,7 +298,7 @@ class MessageReplyApp:
         """Conversation info, from the reply window's head or ⋮ (or the message viewer's ⋮): its people, organizations,
         projects and to-dos, as the Graph links the conversation around this message (message_view.conversation_info).
         A group's also lists the members its source does, and 'head': {'pic'} with its own picture when one is kept.
-        A message that can't be answered here (the viewer's) gets the Graph's links, plus the CRM contact for team mail."""
+        CRM mail shows its contact and everyone else on the message, even when it can't be answered here."""
         if not owner_dashboard:
             raise OwnerError(i18n.t('Only the owner replies, from the dashboard'))
         try:
@@ -322,16 +322,15 @@ class MessageReplyApp:
                 info = message_view.with_orgs(db, message_view.with_members(db, info, views, listed))
                 pic = at and chat_groups.pic(db, *at)
                 return {**info, 'head': {**(info.get('head') or {}), 'pic': pic}} if pic else info
-            if found['kind'] != 'email':
-                if head:
-                    return message_view.with_mail_head(db, info, head)
+            if head:  # reply targets omit original recipients on Salesflare mail
+                mail = message_view.salesflare_participants(db, event_id, self.owner_emails())
+            elif found['kind'] != 'email':
                 return message_view.with_orgs(db, self.message_info_head(db, event_id, message_view.with_head_person(db, info, event_id)))
-            # an email's people are the ones on it (its To and Cc, as the window has them), each with their address: the
-            # Graph's person for an address one person has, else just the name, no page
-            mail = {}
-            for p in (*found['people']['to'], *found['people']['cc']):
-                for name, address in mail_senders.addresses(p):
-                    mail.setdefault(address, name)
+            else:  # other email keeps the To and Cc that the reply window has
+                mail = {}
+                for p in (*found['people']['to'], *found['people']['cc']):
+                    for name, address in mail_senders.addresses(p):
+                        mail.setdefault(address, name)
             nodes = message_view.address_people(db, list(mail))
             names = message_view.address_names(db, mail)
         known = {p['id']: p for p in info.get('people', ())}
@@ -343,10 +342,12 @@ class MessageReplyApp:
             link = {'id': node['node'], **({'pic': node['pic']} if 'pic' in node else {})} if node else {}
             people.append({**(person or link), 'name': shown, 'addr': address})
         info = {**info, 'people': people} if people else {k: v for k, v in info.items() if k != 'people'}
-        if len(mail) == 1:  # with one person: their address under their name at the top
+        if head:
+            info['head'] = head
+        elif len(mail) == 1:  # with one person: their address under their name at the top
             info['head'] = {'line': next(iter(mail))}
         with self.store.connect() as db:
-            return message_view.with_mail_head(db, info, head) if head else message_view.with_orgs(db, info)
+            return message_view.with_orgs(db, info)
 
     def message_info_head(self, db, event_id, info):
         """Conversation info with the line under the name at its top ('head': {'line'}), for a chat with one person: their

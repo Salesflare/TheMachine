@@ -51,7 +51,8 @@ def fixture(folder):
     reply['metadata']['labels'] = ['UNREAD']
     # Older imports or a message also present on a different mailbox can identify the owner.
     owner = event('crm', 'owner', 'salesflare.email', at(49), '(no subject)',
-                  'From: Owner <owner@team.example>\nTo: Nim Finch <nim@customer.example>\n\nFriday works.',
+                  'From: Owner <owner@team.example>\nTo: Nim Finch <nim@customer.example>\n'
+                  'Cc: owner@team.example\nBcc: Ivy Moss <ivy@studio.example>\nBcc: nim@customer.example\n\nFriday works.',
                   **{'from': OWNER[1], 'thread_id': 'owner', 'labels': ['SENT']})
     store.commit_page('crm', {}, [
         copy(1, 'tour', 47, 'Studio tour', '<p>Does Thursday work?</p>', NIM, (ASA,), contacts=(NIM,)),
@@ -113,8 +114,8 @@ class SalesflareInbox(unittest.TestCase):
     def test_customer_and_author_are_separate_on_existing_mail(self):
         expected = {
             'email:2': ('Nim Finch', 'Studio tour', 'Asa: I moved the tour to the afternoon. The side entrance will be open if you arrive early.'),
-            'email:3': ('Ivy Moss', 'Samples', 'Ivy: The blue sample looks good. Could you send the dimensions?'),
-            'email:4': ('Tess Quartz', 'Room booking', 'Tess: I booked the meeting room.'),
+            'email:3': ('Ivy Moss', 'Samples', 'The blue sample looks good. Could you send the dimensions?'),
+            'email:4': ('Tess Quartz', 'Room booking', 'I booked the meeting room.'),
             'owner': ('Nim Finch', None, 'Friday works.'),
             'email:5': ('Ivy Moss', 'Visitor list', 'Asa: Can we add two more places?'),
             'gmail': ('River Pine', None, 'Delivery window'),
@@ -137,7 +138,7 @@ class SalesflareInbox(unittest.TestCase):
         self.assertIn(ASA[1], view['from'])
         info = self.app.message_info_action('message_info', {'event': event_id}, owner_dashboard=True)
         self.assertEqual(info['head'], head)
-        self.assertEqual([p['addr'] for p in info['people']], [ASA[1]])
+        self.assertEqual([p['addr'] for p in info['people']], [ASA[1], TESS[1], NIM[1]])
         reply = self.app.message_reply_action('message_reply', {'event': event_id}, owner_dashboard=True)
         self.assertEqual(reply['person'], {**head, 'kind': 'salesflare.email'})
         self.assertEqual(reply['people']['to'], [ASA[1]])
@@ -145,7 +146,17 @@ class SalesflareInbox(unittest.TestCase):
         # The same head shows when a CRM copy can't be answered from here.
         self.app.config['accounts'] = self.app.store.accounts = [self.app.config['accounts'][1]]
         self.assertNotIn('reply', self.app.store.event_views([event_id])[0])
-        self.assertEqual(self.app.message_info_action('message_info', {'event': event_id}, owner_dashboard=True)['head'], head)
+        read_only = self.app.message_info_action('message_info', {'event': event_id}, owner_dashboard=True)
+        self.assertEqual(read_only['head'], head)
+        self.assertEqual(read_only['people'], info['people'])
+
+    def test_info_uses_cc_and_bcc_without_the_owner_or_repeated_addresses(self):
+        def people(key):
+            return [p['addr'] for p in self.app.message_info_action(
+                'message_info', {'event': self.ids[key]}, owner_dashboard=True)['people']]
+
+        self.assertEqual(people('email:5'), [ASA[1], TESS[1], IVY[1]])
+        self.assertEqual(people('owner'), [NIM[1], IVY[1]])
 
     def test_the_same_rows_appear_in_waiting_filters_and_keep_mail_state(self):
         for show, key in (('me', 'email:3'), ('them', 'email:5')):

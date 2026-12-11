@@ -541,7 +541,7 @@ def _rows(db, items, accounts, own, slack_ids=(), owner_names=()):
             if subject == '(no subject)':  # the connector stores this when a subject is absent
                 subject = ''
             what = check_now._snippet(own_part(team['body'], subject, mail_people(team['fields'])))
-            by = '' if mine else team['sender']
+            by = '' if mine else team['by']
         elif group == EMAIL:
             what = check_now._snippet(row['title'], 160) or check_now._snippet(shown.get('body'))
         elif row['kind'] in message_view.INTERCOM_KINDS:  # one row holds the whole conversation: its newest turn, not its first

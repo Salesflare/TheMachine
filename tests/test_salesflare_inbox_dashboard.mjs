@@ -25,6 +25,7 @@ const locale={locale:'en-US',region:'US',language:'en',language_set:true,clock:'
 const state={suggestions:[],promises:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],inbox:true,
  review_health:{},review_runs:[],review_live:{runs:[]},connectors:[],check:{},fleet:{on:false,fleets:[]},locale};
 const brand={'/brand/avatar.png':'app-icon-192.png','/brand/sans.woff2':'fonts/inter-latin.woff2','/brand/serif.woff2':'fonts/source-serif-4-latin.woff2'};
+const avatars=new Map([['a'.repeat(32),['AH','#305b55']],['b'.repeat(32),['NF','#584879']]]);
 const server=createServer((req,res)=>{
  const url=new URL(req.url,'http://fixture.invalid'),event=url.searchParams.get('event');
  const json=obj=>{res.setHeader('Content-Type','application/json');res.end(JSON.stringify(obj))};
@@ -32,7 +33,14 @@ const server=createServer((req,res)=>{
  const mark=/^\/brand\/logos\/mono\/([a-z0-9_-]+)\.svg$/.exec(url.pathname);
  if(mark)return asset('dashboard/logos/mono/'+mark[1]+'.svg','image/svg+xml');
  if(brand[url.pathname])return asset('brand/'+brand[url.pathname],url.pathname.endsWith('.png')?'image/png':'font/woff2');
- if(url.pathname==='/api/person-photo')return asset('brand/avatar-blink.png','image/png');
+ if(url.pathname==='/api/person-photo'){
+  const pic=avatars.get(url.searchParams.get('p'));
+  if(!pic){res.statusCode=404;return res.end()}
+  const [initials,color]=pic;
+  res.setHeader('Content-Type','image/svg+xml');
+  return res.end(`<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96">
+   <rect width="96" height="96" fill="${color}"/>
+   <text x="48" y="47.5" fill="#fff" font-family="sans-serif" font-size="30" font-weight="600" text-anchor="middle" dominant-baseline="central">${initials}</text></svg>`)}
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');return res.end(dashboard)}
  if(url.pathname==='/api/status')return json(state);
  if(url.pathname==='/api/inbox'){
@@ -77,8 +85,14 @@ if(port){console.log('Preview: http://'+host+':'+port+'/#conversations/'+data.ev
    assert.equal(await row.locator('.ib-who').textContent(),archive?'Asa Hollow':'Nim Finch');
    assert.equal(await row.locator('.ib-what').textContent(),archive?'Studio tour':'Studio tour – Asa: I moved the tour to the afternoon. The side entrance will be open if you arrive early.');
    assert.equal(await row.locator('..').locator('.ib-out').textContent(),en.Done+' Confirm the entrance');
-   if(!archive)assert.equal(await page.locator('[data-ib-event="'+data.readOnly+'"] .ib-what').textContent(),en['You: {}'].replace('{}','Friday works.'));
+   if(!archive){
+    assert.equal(await page.locator('[data-ib-event="'+data.readOnly+'"] .ib-what').textContent(),en['You: {}'].replace('{}','Friday works.'));
+    const incoming=page.locator('[data-ib-event="'+data.readOnlyIncoming+'"]');
+    assert.equal(await incoming.locator('.ib-who').textContent(),'Ivy Moss');
+    assert.equal(await incoming.locator('.ib-what').textContent(),'Samples – The blue sample looks good. Could you send the dimensions?');
+   }
    await shot('list');await shot('row-3x',row.locator('..'));
+   if(shots&&!archive)await shot('incoming-row-3x',page.locator('[data-ib-event="'+data.readOnlyIncoming+'"]').locator('..'));
    await row.click();
    const heading=viewer.locator('#send-title .reply-name');
    await heading.waitFor();
@@ -86,20 +100,30 @@ if(port){console.log('Preview: http://'+host+':'+port+'/#conversations/'+data.ev
    if(!archive){
     assert.equal(await viewer.locator('#send-title img').getAttribute('src'),'api/person-photo?p='+'b'.repeat(32));
     assert.equal(await viewer.locator('.mg-subject').textContent(),'Studio tour');
+    assert.equal(await viewer.locator('.mg-to').last().textContent(),en['to {}'].replace('{}','Tess, Nim'));
+    const portraits=await Promise.all([viewer.locator('#send-title img'),viewer.locator('.mg-top img').last()].map(pic=>
+     pic.evaluate(async img=>{await img.decode();
+      const canvas=document.createElement('canvas');canvas.width=canvas.height=48;
+      canvas.getContext('2d').drawImage(img,0,0,48,48);return canvas.toDataURL()})));
+    assert.notEqual(...portraits);
    }
    await shot('conversation');await shot('header-3x',viewer.locator('.snooze-heading'));
    await viewer.locator('.reply-kebab').click();
    await viewer.getByRole('menuitem',{name:en['Conversation info']}).click();
    const info=page.locator('#conv-info');
    await info.locator('.ci-body[aria-busy="false"]').waitFor();
+   const people=info.locator('.ci-part').filter({has:page.getByRole('heading',{name:en.People,exact:true})});
    if(!archive){
     assert.equal(await info.locator('.ci-top>b').textContent(),'Nim Finch');
     assert.equal(await info.locator('.ci-top').getAttribute('href'),'#graph/email%3Anim%40customer.example');
     assert.equal(await info.locator('.ci-top img').getAttribute('src'),'api/person-photo?p='+'b'.repeat(32));
     assert.equal(await info.locator('.ci-top>small').textContent(),'nim@customer.example · '+en.Email);
-    assert.match(await info.locator('.ci-body').textContent(),/Asa Hollow/);
+    assert.deepEqual(await people.locator('.ci-row b').allTextContents(),['Asa Hollow','Tess Quartz','Nim Finch']);
+    assert.equal(await people.getByRole('button',{name:'Tess Quartz'}).locator('.person-pic').getAttribute('data-i'),'TQ');
+    assert.equal(await people.getByRole('link',{name:'Nim Finch'}).getAttribute('href'),'#graph/email%3Anim%40customer.example');
    }
    await shot('info');
+   if(shots&&!archive)await shot('people-3x',people);
    if(!archive){
     await info.locator('[data-ci-close]').click();
     await viewer.locator('[data-reply]').first().click();
@@ -109,16 +133,18 @@ if(port){console.log('Preview: http://'+host+':'+port+'/#conversations/'+data.ev
     await page.evaluate(()=>document.querySelector('#send-dialog').close());
     const readOnly=page.locator('#email-dialog');
     await page.locator('[data-ib-event="'+data.readOnly+'"]').click();
-    await readOnly.locator('.email-body').waitFor();
+    await readOnly.locator('#email-title').filter({hasText:'Nim Finch'}).waitFor();
     assert.equal(await readOnly.locator('#email-title').textContent(),'Nim Finch');
+    await readOnly.locator('.email-body').waitFor();
     await readOnly.locator('.reply-kebab').click();
     await readOnly.getByRole('menuitem',{name:en['Conversation info']}).click();
-    await info.locator('.ci-top').waitFor();
+    await info.locator('.ci-top>b').filter({hasText:'Nim Finch'}).waitFor();
     assert.equal(await info.locator('.ci-top>b').textContent(),'Nim Finch');
+    assert.deepEqual(await info.locator('.ci-row.cp-person b').allTextContents(),['Nim Finch','Ivy Moss']);
     await shot('read-only-info');
     await page.evaluate(()=>{for(const d of document.querySelectorAll('dialog[open]'))d.close()});
     await page.locator('[data-ib-event="'+data.readOnlyIncoming+'"]').click();
-    await readOnly.locator('.email-addr').waitFor();
+    await readOnly.locator('#email-title').filter({hasText:'Ivy Moss'}).waitFor();
     assert.equal(await readOnly.locator('#email-title').textContent(),'Ivy Moss');
     assert.equal((await readOnly.locator('.email-who').textContent()).trim(),'ivy@studio.example');
     assert.equal(await readOnly.locator('.email-subject').textContent(),'Samples');
