@@ -9,15 +9,17 @@ const {chromium}=await import('./browser.mjs');
 // A to-do and the Inbox open the same email with two long, unnamed addresses. Use the real handlers' answers
 // (test_todo_open.py), and no accounts that can send. CONVERSATION_WIDTH_SHOTS saves the page and 3x headers/rows;
 // CONVERSATION_WIDTH_PAGE points to a baseline checkout's dashboard.html when recording before the fix.
+const baseline=process.env.CONVERSATION_WIDTH_PAGE;
 const run=spawnSync(process.env.PYTHON||(process.platform==='win32'?'python':'python3'),['-c',[
  'import json,sys,tempfile',
  'sys.path.insert(0, "tests")',
  'from test_todo_open import dump_long_conversation',
+ 'from machine.web.serving import dashboard_files',
  'with tempfile.TemporaryDirectory() as folder:',
- '    print(json.dumps(dump_long_conversation(folder)[1]))',
-].join('\n')],{encoding:'utf8'});
+ '    print(json.dumps([dump_long_conversation(folder)[1], dashboard_files("fixture", "owner", "/") if not sys.argv[1] else [None, {}]]))',
+].join('\n'),baseline||''],{encoding:'utf8',maxBuffer:1<<26});
 assert.equal(run.status,0,run.stderr);
-const data=JSON.parse(run.stdout),dashboard=await dashboardPage(process.env.CONVERSATION_WIDTH_PAGE),now='2026-12-08T15:00:00Z';
+const [data,[served,scripts]]=JSON.parse(run.stdout),dashboard=served||await dashboardPage(baseline),now='2026-12-08T15:00:00Z';
 const state={inbox:true,suggestions:[{id:data.id,title:data.title,body:'Check the proposed times for the hall.',
  status:'pending',scope:'work',created_at:now,event_ids:[data.plain,data.event],source_line:'Email from the venue'}],
  promises:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],
@@ -31,6 +33,9 @@ const server=createServer(async(req,res)=>{const url=new URL(req.url,'http://fix
  const asset=(type,path)=>{try{const file=readFileSync(new URL('../'+path,import.meta.url));res.setHeader('Content-Type',type);res.end(file)}
   catch{res.statusCode=404;res.end()}};
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
+ const script=scripts[url.pathname.slice(1)];
+ if(typeof script==='string'){res.setHeader('Content-Type','text/javascript');res.end(script);return}
+ if(url.pathname==='/api/session')return json({csrf:'fixture'});
  if(url.pathname==='/api/status')return json(state);
  if(url.pathname==='/api/originals')return json(data.originals[url.search.slice(1)]);
  if(url.pathname==='/api/inbox')return json(url.searchParams.has('event')?{row:data.row}:{items:[data.row],next:null});
@@ -85,12 +90,20 @@ try{
    await d.locator('.snooze-heading').screenshot({path:file+'-header.png'});
   };
   for(const inbox of [false,true]){
-   const where=inbox?'inbox':'todo',label=where+' '+tag;
+   const where=inbox?'inbox':'todo',label=where+' '+tag,holdFit=!baseline&&!inbox;
+   let releaseFit;
+   const fitHeld=new Promise(resolve=>releaseFit=resolve);
+   if(holdFit)await page.route('**/lazy-mailfit-*.js',async r=>{await fitHeld;await r.continue()},{times:1});
    await page.goto(url+(inbox?'#conversations':''));
    if(inbox)await page.locator('#ib-list [data-ib-event="'+data.event+'"]').click();
    else await page.locator('#task-'+data.id+' [data-original="read"]').click();
    const frame=win.frameLocator('iframe.email-frame');
    await frame.locator('#schedule').waitFor();
+   if(holdFit){
+    assert.equal(await page.evaluate(()=>lazyIn('mailfit')),false,'the email shows while mailfit is still loading');
+    releaseFit();
+    await page.waitForFunction(()=>lazyIn('mailfit'));
+   }
    await quiet(page);
    await shot(where,win);
    if(shots)await win.locator('.reply-last .mg-top').screenshot({path:shots+'/'+where+'-'+tag+'-sender.png'});

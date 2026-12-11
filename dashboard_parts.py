@@ -86,7 +86,8 @@ LAZY = {
     'msgticks': ('events-message-ticks.js',),  # delivery marks and their updates in an open chat
     'receiptart': ('events-receipt-art.css', 'events-receipt-art.js'),
     'mailtext': ('events-message-text.css', 'events-message-text.js'),  # a plain-text email's body, its quote behind •••; the same
-    'mailhtml': ('events-mail-html.js',),  # a text body that is HTML, an HTML mail's quote behind •••; not in 'emailframe' (its budget)
+    'mailhtml': ('events-mail-html.js',),  # a text body that is HTML
+    'mailfit': ('events-mail-fit.js',),  # fold quotes and fit wide tables without holding up the email frame
     'voice': ('todos-chat-voice-rec.js',),
     'ask': ('todos-ask.js',),
     'calendar': ('calendar-view.css', 'calendar-view.js'),

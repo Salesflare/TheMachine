@@ -438,9 +438,9 @@ def browser_case():
             args, stamp = approve(app, event, f'fixture-{i}', f'Fixture reply {i+1}')
             stamps[args['suggestion_id']] = stamp
         if baseline:
-            # Old worker cadence; maintenance is idle here, to measure the minimum path without unrelated work.
-            while not app.stop.wait(3):
-                step()
+            # Compare the old transport's requests; test worker pickup separately (Wake).
+            for _ in range(count):
+                assert step() == 'sent'
         else:
             app.reply_worker()
         if test_case in ('uncertain', 'missing-receipt', 'gateway-crash'):

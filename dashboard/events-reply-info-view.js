@@ -42,10 +42,10 @@ function ciFill(b,s,x,v){const h=!v&&$('#send-title').firstElementChild,p=x.head
   files=[...(x.files||[]).map(f=>row('',html`<i class="ci-ico">${CI_ICO('M6 2.8h8l4.2 4.2V21.2H6zM14 2.8V7h4.2')}</i>`,f.name,(/\.(\w{1,5})$/.exec(f.name)?.[1]||'').toUpperCase())),
    ...(x.links||[]).map(u=>row(u,html`<i class="ci-ico"><i class="via-ico via-link"></i></i>`,linkName(u)||linkWhere(u),linkSite(u)))],
   people=(x.people||[]).map(p=>convInfoPerson(p,s.event)),
-  org=o=>row(graphHash(o.id),orgPic({name:o.name,profile:{logo:o.logo}},true),o.name,o.domain);
+  org=o=>row(graphHash(o.id),orgPic({name:o.name,profile:{logo:o.logo}},true),o.name,o.domain),channel=ciKind(s);
  setHTML(b,html`${who?html`<a class="ci-top"${n?html` href="${graphHash(n)}"`:''}>${h?'':personPic({name:p,profile:{photo:x.head.pic}},true)}<b title="${who}" translate="no">${who}</b><small>${
-  (g===true?[ciKind(s),x.people?.length&&t(['{} member','{} members'],x.people.length)]
-   :[g?.length?t(['{} person','{} people'],g.length):line.toLowerCase()!==who.toLowerCase()&&line,SOURCE_KINDS.sends[s.kind]?.name||t('Email')]).filter(Boolean).join(' · ')}</small></a><div class="ci-acts">${
+  (g===true?[channel,x.people?.length&&t(['{} member','{} members'],x.people.length)]
+   :[g?.length?t(['{} person','{} people'],g.length):line.toLowerCase()!==who.toLowerCase()&&line,channel||t('Email')]).filter(Boolean).join(' · ')}</small></a><div class="ci-acts">${
   n?html`<a class="head-link" href="${graphHash(n)}">${CI_ICO('M8 8a4 4 0 1 0 8 0a4 4 0 1 0-8 0M4.5 20.5a7.5 7.5 0 0 1 15 0')}${t('Profile')}</a>`:''}<button type="button" class="head-link" data-ci-new>${CI_ICO('M12 5v14M5 12h14')}${t('New to-do')}</button></div>`:''}${
   part('To-dos',[todos.filter(c=>!c.done).map(todo),done.length?[more(t('Show done ({})',done.length)),rest(done)]:''],todos.length)}${
   part('Media, links and files',[thumbs.length?html`<div class="ci-media">${thumbs.slice(0,6)}${rest(thumbs.slice(6))}</div>`:'',files.slice(0,3),rest(files.slice(3)),

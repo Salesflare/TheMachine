@@ -27,6 +27,7 @@ function openMailLink(e){const a=e.target.closest?.('a[href]');if(!a||e.button||
 function emailFrame(box,view,o,id){
 const frame=document.createElement('iframe');frame.className='email-frame';frame.title='Email';frame.setAttribute('sandbox','allow-same-origin allow-popups allow-popups-to-escape-sandbox');frame.referrerPolicy='no-referrer';
 frame.style.visibility='hidden';frame.style.colorScheme=dark()&&DARK_OK.test(view.html)?'dark':'light';
+const adjust=lazyPart('mailfit').then(()=>mailFit,()=>null);
 // The frame takes the email's own height. Templates tie theirs to the frame's (html,body{height:100%!important},
 // min-height:100vh): measured as drawn, the frame stayed as small as it started, or grew with every fit. So html and
 // body get their natural height (inline !important outranks the email's own), and the email is measured in a frame of
@@ -35,23 +36,15 @@ frame.style.visibility='hidden';frame.style.colorScheme=dark()&&DARK_OK.test(vie
 // and stop checking as soon as the email markup is parsed (or the frame is removed).
 function ready(){if(!frame.isConnected)return;const doc=frame.contentDocument;
  if(doc?.URL!=='about:srcdoc'||doc.readyState==='loading')return requestAnimationFrame(ready);
- const root=doc.documentElement;doc.addEventListener('click',openMailLink);lazyPart('mailhtml').then(()=>foldQuotes(doc),()=>{});
+ const root=doc.documentElement;doc.addEventListener('click',openMailLink);
  for(const el of [root,doc.body])el.style.cssText+=';height:auto!important;min-height:0!important;max-height:none!important;overflow:'+(el===root?'hidden':'visible')+'!important';
  // On the light page from the text's edge: a card centered a few pixels narrower than the frame (its own width) gets a
  // frame of its width, so its edge is the text's, not a step in from it; one centered well inside stays centered
  if(!dark()){const W=root.clientWidth;let l=W,r=W;for(const e of doc.body.querySelectorAll('*')){const b=e.getBoundingClientRect();if(b.width&&b.width<W-1){l=Math.min(l,b.left);r=Math.min(r,W-b.right)}}
   if(l>.5&&l<=24&&Math.abs(l-r)<=1)frame.style.width=`calc(100% - ${2*l}px)`}
- // Scroll only the table's box, and fade its end while there are columns out of view.
- const tables=new Set(doc.querySelectorAll('table:not(table table)')),fades=[];
- const fit=()=>{for(const t of tables)if(t.scrollWidth>t.parentElement.clientWidth){
-  const scroll=doc.createElement('div');scroll.style.overflow='auto';
-  t.before(scroll);scroll.append(t);tables.delete(t);
-  const fade=()=>{scroll.style.maskImage=scroll.scrollWidth-scroll.clientWidth-Math.abs(scroll.scrollLeft)>1
-   ?`linear-gradient(to ${getComputedStyle(scroll).direction==='rtl'?'left':'right'},#000 calc(100% - 24px),transparent)`:''};
-  scroll.addEventListener('scroll',fade);fades.push(fade)}
-  fades.forEach(f=>f());
-  box.style.minHeight=frame.offsetHeight+'px';frame.style.height='0';
+ let tables;const fit=()=>{tables?.();box.style.minHeight=frame.offsetHeight+'px';frame.style.height='0';
   frame.style.height=Math.min(Math.max(root.scrollHeight,doc.body.scrollHeight,80),20000)+'px';box.style.minHeight=''};
+ adjust.then(f=>{if(f&&frame.isConnected){tables=f(doc);fit()}});
  fit();frame.style.visibility='';new ResizeObserver(fit).observe(doc.body);doc.fonts?.ready.then(fit)}
  frame.srcdoc=emailDoc(view.html,view.images||{},id,o.event_id,o.local,under(box));box.replaceChildren(frame);requestAnimationFrame(ready)}
 // The reply window's thread (gmThread, events-reply-gmail.js): each email's body as the viewer draws it, its HTML in
@@ -73,6 +66,7 @@ const eventsFor=(id,ev)=>{const last=ev.ids.at(-1),r=request('api/originals?'+(e
  if(c){c.before=place(c.before);c.after=place(c.after);for(const x of ev.run?[]:c.rest||[]){x.items=[...place(x.before),...x.ids.filter(i=>own.has(i)).map(i=>own.get(i)),...place(x.after)];x.ids.forEach(i=>own.delete(i))}}
  // one that failed (the Machine away) isn't kept: opened again, it's asked again (as originalsFor)
  around.set(id,c||null);return first?[first,...own.values()]:[]}).catch(e=>{originals.delete(id);throw e});originals.set(id,r);return r};
+const relatedHTML=(list,id,at)=>list.length?html`<h3 class="email-earlier">${t(['{} related message','{} related messages'],list.length)}</h3>${list.map(o=>{const i=at(o);return html`<details class="email" data-msg="${i}"><summary>${emailSummary(o)}</summary>${messageHTML(o,id,i)}</details>`})}`:'';
 async function emailOpen(id,{keep,ev}){const box=$('#email-content'),todo=ev.todo,error=msg=>setHTML(box,html`<p class="muted">${msg}</p>`);
 let list;try{[list]=await Promise.all([originals.get(id)||eventsFor(id,ev),...['msgview','mailtext','rx','msgcall','msgticks','threadend','replywin','convpeople'].map(lazyPart)])}catch(e){errCaught(e);return error(e.message)}
 if(!list.length)return error(t('The original is no longer available.'));
@@ -91,5 +85,7 @@ if(isChat(first)){const others=list.filter(o=>!isChat(o)),main=near.main??first.
 const threaded=near.earlier||near.before.length||near.after.length;
 setHTML(box,html`${near.earlier?earlierButton():''}${near.before.map(o=>emailRow(o,at(o)))}<div class="email${threaded?' email-main':''}" data-msg="0"${threaded?html` aria-label="${mark||t('The message this to-do is about')}"`:''}>${messageHTML(first,src,0,shown)}</div>${near.after.map(o=>emailRow(o,at(o)))}${relatedHTML(rest.filter(o=>!isChat(o)),src,at)}${chatThreads(rest).map(c=>chatThreadHTML(c))}${bar}`);
 fillMessage(box.querySelector('[data-msg="0"]'),first,src);wire()}
+// The channel label shared by the conversation header and Conversation info.
+const ciKind=({kind,group})=>{const k=SOURCE_KINDS.sends[kind]?.name||'';return group===true?t(kind==='slack'?'{} channel':'{} group',k):k};
 const replyInfoItem=d=>Object.assign(replyMenuButton(t('Conversation info'),replyDial('M12 11v5m0-8h.01')),{showIf:()=>!self.ibDocked?.(d)});
 const viewMore=event=>lazyRun('viewer',()=>ciViewer(event));
