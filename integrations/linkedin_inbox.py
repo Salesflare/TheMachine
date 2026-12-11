@@ -270,22 +270,9 @@ async () => {
   const timings = {};
   const timed = (key, at) => { if (P.reply) timings[key] = Math.round(performance.now() - at); };
   if (P.reply) {
+    // Navigation has committed. The reply only needs this origin's cookie and fetch, not the DOM.
     if (location.origin !== 'https://www.linkedin.com' || location.pathname !== '/robots.txt')
       return {error: 'wrong-page'};
-    // A new document may have committed without finishing its DOM. Wake on readiness, never poll the browser.
-    if (document.readyState === 'loading') {
-      const ready = await new Promise(resolve => {
-        const finish = (ready) => {
-          clearTimeout(deadline);
-          document.removeEventListener('DOMContentLoaded', loaded);
-          resolve(ready);
-        };
-        const loaded = () => finish(true);
-        const deadline = setTimeout(() => finish(false), 3000);
-        document.addEventListener('DOMContentLoaded', loaded, {once: true});
-      });
-      if (!ready) return {error: 'not-ready'};
-    }
   } else if (location.host !== 'www.linkedin.com' || document.readyState === 'loading') return {error: 'not-ready'};
   const csrf = (document.cookie.match(/(?:^|;\s*)JSESSIONID="?([^";]+)/) || [])[1];
   if (!csrf) return {error: 'signed-out'};
@@ -525,54 +512,59 @@ def close_tab(target, ledger=None, *, cdp=None):
     return True
 
 
-def tab_inventory():
-    if CDP:
-        return browser_cdp._http(CDP, '/json/list')
+def tab_inventory(*, cdp=None, timeout=60):
+    cdp = CDP if cdp is None else cdp
+    if cdp:
+        rows = browser_cdp._http(cdp, '/json/list', timeout=timeout)
+        if not isinstance(rows, list):
+            raise browser_cdp.CdpError('unexpected tab inventory')
+        return rows
     result = json.loads(oc('--json', 'tabs', timeout=90))
     return result.get('tabs', []) if isinstance(result, dict) else result
 
 
-def recover_tab(marker, rows=None):
+def recover_tab(marker, rows=None, *, cdp=None):
     # Inventory differences also include tabs opened by unrelated concurrent jobs.
     # Only our persisted unique marker establishes ownership after a lost receipt.
     tag = marker[marker.index('#'):]
-    for row in tab_inventory() if rows is None else rows:
+    for row in tab_inventory(cdp=cdp) if rows is None else rows:
         if (row.get('url') or '').endswith(tag):
             return row.get('targetId') or row.get('id')
     return None
 
 
-def open_tab(label, url, ledger=None):
+def open_tab(label, url, ledger=None, *, cdp=None):
+    cdp = CDP if cdp is None else cdp
     # The unique fragment marks the tab as ours if its receipt is lost. OpenClaw's gateway only
     # opens http(s) pages (about:blank#... is refused), so it rides on the real page's address there.
     tag = '#the-machine-' + uuid.uuid4().hex
-    marker = 'about:blank' + tag if CDP else url.split('#')[0] + tag
+    marker = 'about:blank' + tag if cdp else url.split('#')[0] + tag
     remember_tab('pending:' + marker, True, ledger)
     target = None
     try:
-        if CDP:  # behind the tab in front: someone signing in there keeps their page (and their typing)
-            target = browser_cdp.open_background_tab(CDP, marker)
+        if cdp:  # behind the tab in front: someone signing in there keeps their page (and their typing)
+            target = browser_cdp.open_background_tab(cdp, marker)
         else:
             receipt = json.loads(oc('--json', 'open', '--label', label, marker))
-            target = receipt.get('targetId') or recover_tab(marker)
+            target = receipt.get('targetId') or recover_tab(marker, cdp=cdp)
         if not target:
             raise Fail('The new browser tab has no verified receipt')
         remember_tab(target, True, ledger)
         remember_tab('pending:' + marker, False, ledger)
-        if CDP:
+        if cdp:
             if ledger:
-                browser_cdp.navigate(CDP, target, url, timeout=15, wait_for_commit=True)
+                browser_cdp.navigate(cdp, target, url, timeout=15, wait_for_commit=True)
             else:
-                browser_cdp.navigate(CDP, target, url)
+                browser_cdp.navigate(cdp, target, url)
         return target
     except Exception:
         if target:
-            close_tab(target, ledger)
+            close_tab(target, ledger, cdp=cdp)
         else:
             try:
-                target = recover_tab(marker)
+                target = recover_tab(marker, cdp=cdp)
                 if target:
-                    close_tab(target, ledger)
+                    close_tab(target, ledger, cdp=cdp)
                     remember_tab('pending:' + marker, False, ledger)
             except Exception:
                 pass  # retain the exact marker for the next run; never guess ownership
@@ -690,26 +682,35 @@ def reply_tab(timing):
             raise Fail('could not claim the browser lease')
         try:
             start = time.monotonic()
-            target, cdp = None, CDP
-            if ledger.exists() and (saved := ledger.read_text().split()):
-                if len(saved) == 1 and not saved[0].startswith('pending:'):
-                    direct = cdp or managed_reply_cdp()
-                    if direct and probe_reply_tab(direct, saved[0]):
-                        target, cdp = saved[0], direct
-                if not target:
-                    rows = tab_inventory()
-                    for entry in (i for i in saved if not i.startswith('pending:')):
-                        if any(is_neutral_tab(row, entry) for row in rows):
-                            target = entry
-                        else:
-                            remember_tab(entry, False, ledger)
-                    for entry in (i for i in saved if i.startswith('pending:')):
-                        # An interrupted open may have persisted both its target ID and its marker.
-                        found = recover_tab(entry.removeprefix('pending:'), rows)
-                        if not found or found == target or close_tab(found, ledger):
-                            remember_tab(entry, False, ledger)
+            target, cdp, rows = None, CDP, None
+            saved = ledger.read_text().split() if ledger.exists() else []
+            direct = cdp or managed_reply_cdp()
+            if (direct and len(saved) == 1 and not saved[0].startswith('pending:')
+                    and probe_reply_tab(direct, saved[0])):
+                target, cdp = saved[0], direct
+            elif direct and not CDP:
+                # A running managed browser can also open its cold reply tab directly. If it isn't up,
+                # leave startup to the gateway. Decide before recording intent or attempting a write.
+                try:
+                    rows = tab_inventory(cdp=direct, timeout=2)
+                    cdp = direct
+                except browser_cdp.CdpError:
+                    pass
+            if saved and not target:
+                if rows is None:
+                    rows = tab_inventory(cdp=cdp)
+                for entry in (i for i in saved if not i.startswith('pending:')):
+                    if any(is_neutral_tab(row, entry) for row in rows):
+                        target = entry
+                    else:
+                        remember_tab(entry, False, ledger)
+                for entry in (i for i in saved if i.startswith('pending:')):
+                    # An interrupted open may have persisted both its target ID and its marker.
+                    found = recover_tab(entry.removeprefix('pending:'), rows)
+                    if not found or found == target or close_tab(found, ledger, cdp=cdp):
+                        remember_tab(entry, False, ledger)
             timing['reused_tab'] = int(target is not None)
-            target = target or open_tab('linkedin-replies', NEUTRAL_URL, ledger)
+            target = target or open_tab('linkedin-replies', NEUTRAL_URL, ledger, cdp=cdp)
             timing['tab_ms'] = ms(start)
             yield target, cdp
         finally:
@@ -998,9 +999,7 @@ def reply_locked(token, conversation, text, timings):
             try:
                 out = evaluate(label, SEND_JS.replace('__PARAMS__', json.dumps(params)), 18000, cdp=cdp)
             except browser_cdp.TargetCrashed:
-                ledger = reply_ledger()
-                remember_tab(label, False, ledger)  # invalidate before the best-effort close
-                close_tab(label, ledger, cdp=cdp)
+                retire_reply_tab(label, cdp)
                 raise  # the next approval gets a new tab; this write may have landed
             finally:
                 timings['evaluate_ms'] = ms(start)
@@ -1010,19 +1009,25 @@ def reply_locked(token, conversation, text, timings):
                 if code == 'wrong-page':
                     remember_tab(label, False, reply_ledger())
                 elif code == 'signed-out':
-                    close_tab(label, reply_ledger(), cdp=cdp)
+                    retire_reply_tab(label, cdp)
                 return {'sent': 'not-sent', 'code': code}
             start = time.monotonic()
             log_send({'token': token, 'result': out.get('sent') or 'uncertain', 'to': target,
                       'status': out.get('status'), 'message': out.get('messageUrn'), 'conversation': conversation})
             timings['receipt_ms'] = ms(start)
             if out.get('status') == 401:
-                close_tab(label, reply_ledger(), cdp=cdp)
+                retire_reply_tab(label, cdp)
             return {k: out[k] for k in ('sent', 'status', 'messageUrn') if k in out}
     except Busy:
         raise
     except Exception:
         return {'sent': 'uncertain'} if admitted else {'sent': 'not-sent', 'code': 'browser'}
+
+
+def retire_reply_tab(label, cdp):
+    ledger = reply_ledger()
+    remember_tab(label, False, ledger)  # invalidate even if the browser cannot close the tab
+    close_tab(label, ledger, cdp=cdp)
 
 
 def send_locked(a):

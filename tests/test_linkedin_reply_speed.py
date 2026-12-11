@@ -127,6 +127,7 @@ class WarmTab(unittest.TestCase):
     def setUp(self):
         folder = self.enterContext(tempfile.TemporaryDirectory())
         self.enterContext(patch.object(reader, 'CDP', ''))
+        self.enterContext(patch.object(reader, 'PROFILE', 'openclaw'))
         self.enterContext(patch.object(reader, 'OPEN_TABS', Path(folder) / 'tabs'))
         self.enterContext(patch.object(reader, 'SENDS_LOG', Path(folder) / 'sends.jsonl'))
         self.config = Path(folder) / 'config.json'
@@ -135,20 +136,24 @@ class WarmTab(unittest.TestCase):
         self.enterContext(patch.dict(os.environ, {'OPENCLAW_CONFIG_PATH': str(self.config),
                                                   'LINKEDIN_INBOX_REPLY_CDP': self.cdp}))
         self.lease = self.enterContext(patch.object(reader, 'lease', return_value=subprocess.CompletedProcess([], 0)))
-        self.calls, self.tabs, self.opened = [], {'OWNER': reader.NEUTRAL_URL}, 0
+        self.calls, self.cdp_calls, self.tabs = [], [], {'OWNER': reader.NEUTRAL_URL}
+        self.opened = 0
+        self.available = True
         self.close_fails = False
         self.gateway_error = ''
         self.result = {'sent': 'sent', 'messageUrn': 'urn:li:msg_message:FIXTURE'}
         self.direct = self.enterContext(patch.object(reader.browser_cdp, 'evaluate', return_value=self.result))
         self.probe = self.enterContext(patch.object(reader.browser_cdp, 'Session', side_effect=self.session))
-        self.enterContext(patch.object(reader.browser_cdp, '_http', side_effect=AssertionError('unexpected CDP inventory')))
+        for name, fn in (('_http', self.inventory), ('open_background_tab', self.open),
+                         ('navigate', self.navigate), ('close_tab', self.close)):
+            self.enterContext(patch.object(reader.browser_cdp, name, side_effect=fn))
         self.enterContext(patch.object(reader.subprocess, 'run', side_effect=self.gateway))
         self.enterContext(patch.object(reader.time, 'sleep', side_effect=AssertionError('fixed wait in reply')))
 
     @contextmanager
     def session(self, address, target, *, timeout):
         self.assertEqual(address, self.cdp)
-        if target not in self.tabs:
+        if not self.available or target not in self.tabs:
             raise reader.browser_cdp.CdpError('not found')
 
         class Page:
@@ -157,6 +162,37 @@ class WarmTab(unittest.TestCase):
                 return {'targetInfo': {'targetId': target, 'type': 'page', 'url': self.tabs[target]}}
 
         yield Page()
+
+    def new_tab(self, url):
+        self.opened += 1
+        target = self.native + str(self.opened)
+        self.tabs[target] = url
+        return target
+
+    def inventory(self, base, path, *, timeout):
+        self.assertEqual((base, path, timeout), (self.cdp, '/json/list', 2))
+        self.cdp_calls.append('list')
+        if not self.available:
+            raise reader.browser_cdp.CdpError('not reachable')
+        return [{'id': target, 'type': 'page', 'url': url} for target, url in self.tabs.items()]
+
+    def open(self, base, url):
+        self.assertEqual(base, self.cdp)
+        self.assertTrue(url.startswith('about:blank#the-machine-'))
+        self.cdp_calls.append('open')
+        return self.new_tab(url)
+
+    def navigate(self, base, target, url, *, timeout, wait_for_commit):
+        self.assertEqual((base, url, timeout, wait_for_commit), (self.cdp, reader.NEUTRAL_URL, 15, True))
+        self.cdp_calls.append('navigate')
+        self.tabs[target] = url
+
+    def close(self, base, target):
+        self.assertEqual(base, self.cdp)
+        self.cdp_calls.append('close')
+        if self.close_fails:
+            raise reader.browser_cdp.CdpError('could not close')
+        del self.tabs[target]
 
     def gateway(self, command, **kwargs):
         self.assertEqual(command[:4], ['openclaw', 'browser', '--browser-profile', reader.PROFILE])
@@ -169,10 +205,7 @@ class WarmTab(unittest.TestCase):
         def receipt(target, url):
             return {'targetId': target, 'tabId': 't1', 'url': url}  # no wsUrl in a headless receipt
         if args[:2] == ('--json', 'open'):
-            self.opened += 1
-            target = self.native + str(self.opened)
-            self.tabs[target] = args[-1]
-            return reply(receipt(target, args[-1]))
+            return reply(receipt(self.new_tab(args[-1]), args[-1]))
         if args[:2] == ('--json', 'tabs'):
             return reply({'tabs': [receipt(target, url) for target, url in self.tabs.items()]})
         if args[0] == 'evaluate':
@@ -192,10 +225,12 @@ class WarmTab(unittest.TestCase):
         self.assertTrue({'tab_ms', 'lease_ms', 'release_ms'} <= timing.keys())
         return result
 
-    def test_warm_uses_exact_target_without_openclaw_and_reopens_when_gone(self):
+    def test_direct_cold_open_warm_reuse_and_reopen_when_gone(self):
         self.assertEqual(self.reply('first', 0), self.result)
         self.assertEqual(self.reply('second', 1), self.result)
-        self.assertEqual(self.calls, ['open', 'evaluate'])
+        self.assertEqual(self.cdp_calls, ['list', 'open', 'navigate'])
+        self.assertEqual(self.calls, [])
+        self.assertEqual(self.direct.call_count, 2)
         target = self.direct.call_args.args[1]
         self.assertEqual(target, self.native + '1')
         self.assertEqual(self.lease.call_count, 4, 'both use the normal lease')
@@ -204,37 +239,54 @@ class WarmTab(unittest.TestCase):
         self.assertEqual(self.opened, 2)
         self.assertIn('OWNER', self.tabs, 'do not adopt another tab even at the same URL')
 
+    def test_gateway_starts_the_browser_when_direct_endpoint_is_down(self):
+        self.available = False
+        self.assertEqual(self.reply('first', 0), self.result)
+        self.assertEqual(self.cdp_calls, ['list'])
+        self.assertEqual(self.calls, ['open', 'evaluate'])
+        self.direct.assert_not_called()
+        self.available = True
+        self.assertEqual(self.reply('second', 1), self.result)
+        self.assertEqual(self.cdp_calls, ['list'])
+        self.assertEqual(self.calls, ['open', 'evaluate'])
+        self.direct.assert_called_once()
+
     def test_changed_endpoint_keeps_the_gateway_path(self):
         self.assertEqual(self.reply('first', 0), self.result)
+        self.direct.reset_mock()
         self.browser['profiles']['openclaw']['cdpPort'] += 1
         self.config.write_text(json.dumps({'browser': self.browser}))
         self.assertEqual(self.reply('second', 1), self.result)
-        self.assertEqual(self.calls, ['open', 'evaluate', 'tabs', 'evaluate'])
+        self.assertEqual(self.calls, ['tabs', 'evaluate'])
         self.direct.assert_not_called()
         self.probe.assert_not_called()
 
     def test_disabled_evaluation_after_a_config_change_does_not_use_cached_devtools(self):
         self.assertEqual(self.reply('first', 0), self.result)
+        self.direct.reset_mock()
         self.config.write_text(json.dumps({'browser': {**self.browser, 'evaluateEnabled': False}}))
         self.gateway_error = 'Error: act:evaluate is disabled by config (browser.evaluateEnabled=false).'
         self.assertEqual(self.reply('second', 1), {'sent': 'uncertain'})
         self.direct.assert_not_called()
-        self.assertEqual(self.calls, ['open', 'evaluate', 'tabs', 'evaluate'])
+        self.assertEqual(self.calls, ['tabs', 'evaluate'])
 
     def test_pending_open_for_selected_target_only_removes_the_marker(self):
         self.assertEqual(self.reply('first', 0), self.result)
         target = self.native + '1'
+        self.tabs[target] += '#the-machine-selected'  # a tab originally opened through the gateway
         self.tabs['ORPHAN'] = reader.NEUTRAL_URL + '#the-machine-orphan'
         reader.remember_tab('pending:' + self.tabs[target], True, reader.reply_ledger())
         reader.remember_tab('pending:' + self.tabs['ORPHAN'], True, reader.reply_ledger())
         self.assertEqual(self.reply('second', 1), self.result)
         self.assertEqual(reader.reply_ledger().read_text(), target)
-        self.assertEqual(self.calls, ['open', 'evaluate', 'tabs', 'close', 'evaluate'])
+        self.assertEqual(self.cdp_calls, ['list', 'open', 'navigate', 'list', 'close'])
+        self.assertEqual(self.calls, [])
         self.assertEqual(set(self.tabs), {target, 'OWNER'})
         self.assertEqual(self.reply('third', 1), self.result)
-        self.direct.assert_called_once()
+        self.assertEqual(self.direct.call_count, 3)
 
     def test_crashed_gateway_tab_is_invalidated_even_if_close_fails(self):
+        self.available = False
         self.close_fails = True
         self.gateway_error = 'Error: page.evaluate: Page crashed'
         with patch.object(reader.sys, 'stderr'):
@@ -257,26 +309,25 @@ class WarmTab(unittest.TestCase):
 
     def test_no_evaluation_retry_when_context_is_lost(self):
         self.assertEqual(self.reply('first', 0), self.result)
+        self.direct.reset_mock()
         self.direct.side_effect = reader.browser_cdp.CdpError('context destroyed')
         self.assertEqual(self.reply('test-token', 1), {'sent': 'uncertain'})
         self.direct.assert_called_once()
         self.assertEqual(reader.prior_send('test-token')['result'], 'intent')
 
     def test_signed_out_tab_and_crashed_tab_are_not_reused(self):
-        def close(base, target):
-            self.assertEqual(base, self.cdp)
-            del self.tabs[target]
-
-        with patch.object(reader.browser_cdp, 'close_tab', side_effect=close):
-            self.assertEqual(self.reply('first', 0), self.result)
-            self.direct.side_effect = [{'error': 'signed-out'}]
+        self.assertEqual(self.reply('first', 0), self.result)
+        self.close_fails = True
+        self.direct.side_effect = [{'error': 'signed-out'}, self.result, reader.browser_cdp.TargetCrashed('tab crashed')]
+        with patch.object(reader.sys, 'stderr'):
             self.assertEqual(self.reply('signed-out', 1),
                              {'sent': 'not-sent', 'code': 'signed-out'})
-            self.assertEqual(self.reply('next', 0), self.result)
-            self.direct.side_effect = reader.browser_cdp.TargetCrashed('tab crashed')
-            self.assertEqual(self.reply('crashed', 1), {'sent': 'uncertain'})
+        self.assertEqual(reader.reply_ledger().read_text(), '')
+        self.close_fails = False
+        self.assertEqual(self.reply('next', 0), self.result)
+        self.assertEqual(self.reply('crashed', 1), {'sent': 'uncertain'})
         self.assertEqual(self.opened, 2)
-        self.assertEqual(set(self.tabs), {'OWNER'})
+        self.assertEqual(set(self.tabs), {'OWNER', self.native + '1'})
 
 
 def browser_case():
@@ -290,11 +341,12 @@ def browser_case():
     with tempfile.TemporaryDirectory() as folder:
         app, event = setup(folder)
         test_case = os.environ['LINKEDIN_REPLY_TEST_CASE']
-        if test_case == 'managed':
+        if test_case in ('managed', 'loading'):
             app.config['browser_cdp_url'] = os.environ['LINKEDIN_REPLY_TEST_CDP']
         transport = next_actions.ActionTransport(None, next_actions.LinkedInTransport(app.config))
         baseline = test_case == 'before'
-        count = 2 if test_case in ('before', 'after', 'managed', 'gateway', 'gateway-crash', 'reader', 'warm-account-switch') else 1
+        count = 2 if test_case in ('before', 'after', 'managed', 'gateway', 'gateway-crash', 'reader',
+                                   'warm-account-switch', 'cookie-rotation') else 1
         stamps = {}
         took = []
         if test_case == 'reader':
