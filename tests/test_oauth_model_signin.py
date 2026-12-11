@@ -15,6 +15,7 @@ from pinned import pinned
 MODEL = 'openai/gpt-6.2-sol'
 EXPIRED = 'token_expired: Sign in to ChatGPT again in OpenClaw.'
 TEXT = 'ChatGPT is signed out, so nothing new gets checked or prepared.'
+BODY = 'Nothing new gets checked or prepared until you sign in again.'
 AT = '2026-11-09T12:00:00+00:00'
 MANAGE = 'https://example.invalid/setup'
 
@@ -65,13 +66,15 @@ class ModelSignIn(unittest.TestCase):
                            'action': 'Sign in again', 'stay': True}, items)
             self.assertEqual(self.step(pin.at.replace(hour=3)), [])
             self.assertEqual(self.step(), ['push', 'telegram', 'email'])
-            self.assertEqual(self.push.call_args.args[3]['body'], TEXT)
-            self.assertEqual(self.push.call_args.args[3]['url'], MANAGE + '#model')
+            payload = self.push.call_args.args[3]
+            self.assertEqual((payload['title'], payload['body'], payload['_body'], payload['url']),
+                             ('ChatGPT is signed out', BODY, BODY, MANAGE + '#model'))
             self.assertEqual(self.push.call_args.kwargs['kind'], 'result')
             self.assertEqual(self.telegram.call_args.args[1]['text'], TEXT)
             self.assertEqual(self.telegram.call_args.args[1]['buttons'], [[{'text': 'Sign in again', 'url': MANAGE + '#model'}]])
             self.assertEqual(self.mail.call_args.args[2], 'ChatGPT is signed out')
-            self.assertIn('Sign in again: ' + MANAGE + '#model', self.mail.call_args.args[3])
+            self.assertEqual(self.mail.call_args.args[3].split('\n\n'),
+                             ['ChatGPT is signed out', BODY, 'Sign in again: ' + MANAGE + '#model'])
             first_delivery = self.mail.call_args.kwargs['delivery']
 
             pin.move(minutes=5)
@@ -112,10 +115,22 @@ class ModelSignIn(unittest.TestCase):
             pin.move(minutes=5)
             self.check('OAuth token refresh failed for anthropic: invalid_grant. Please try again or re-authenticate.')
             self.assertEqual(self.step(), ['push'])
-            self.assertEqual(self.push.call_args.args[3]['title'], 'Claude is signed out')
+            payload = self.push.call_args.args[3]
+            self.assertEqual((payload['title'], payload['body'], payload['_body']), ('Claude is signed out', BODY, BODY))
             faults.assert_not_called()
             self.telegram.assert_not_called()
             self.mail.assert_not_called()
+
+    def test_provider_without_a_named_title_uses_the_same_push_and_email_body(self):
+        self.configure('google-gemini-cli/gemini-fixture')
+        with pinned(AT):
+            self.check('OAuth token refresh failed for google-gemini-cli: invalid_grant.')
+            self.assertEqual(self.step(), ['push', 'telegram', 'email'])
+        payload = self.push.call_args.args[3]
+        self.assertEqual((payload['title'], payload['body'], payload['_body']), ('Your AI is signed out', BODY, BODY))
+        self.assertEqual(self.mail.call_args.args[2], 'Your AI is signed out')
+        self.assertEqual(self.mail.call_args.args[3].split('\n\n'),
+                         ['Your AI is signed out', BODY, 'Sign in again: ' + MANAGE + '#model'])
 
     def test_an_api_key_error_and_an_old_models_lapse_do_not_notify(self):
         with pinned(AT), patch.object(self.app.store, 'record_error') as faults:

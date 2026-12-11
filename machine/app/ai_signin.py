@@ -25,6 +25,7 @@ from timeutil import in_hours, local_tz
 TEXT = 'Claude is signed out, so nothing new gets checked or prepared.'
 CHATGPT_TEXT = 'ChatGPT is signed out, so nothing new gets checked or prepared.'
 OTHER_TEXT = 'Your AI is signed out, so nothing new gets checked or prepared.'
+LAPSE_BODY = 'Nothing new gets checked or prepared until you sign in again.'
 SOON = ('Your Claude sign-in ends today.', 'Your Claude sign-in ends tomorrow.', 'Your Claude sign-in ends in 2 days.')
 
 
@@ -52,14 +53,11 @@ def signout_text(provider):
     return 'Your AI is signed out', OTHER_TEXT
 
 
-def mail_text(subject, text, manage, url):
-    """The email's headline, optional effect on work, and how to sign in again."""
-    lines = [subject]
-    if text:
-        lines.append(text)
-    lines.append(i18n.t('Sign in again to keep things running.'))
+def mail_text(subject, body, url):
+    """The email's headline, effect on work, and how to sign in again."""
+    lines = [subject, body]
     if url:  # its own line: the email's button (the control plane's notify_mail.layout)
-        lines.append(i18n.t('Sign in again: {}', url) if manage else i18n.t('Open The Machine: {}', url))
+        lines.append(i18n.t('Sign in again: {}', url))
     return '\n\n'.join(lines)
 
 
@@ -114,11 +112,11 @@ def step(app, current=None, push=push_send, telegram=fleet_telegram, mail=None):
     url = manage + '#model' if manage.startswith('https://') else dashboard_link(config)
     title, text = signout_text(provider)
     title, text = i18n.t(title), i18n.t(text)
+    body = i18n.t(LAPSE_BODY) if key else i18n.t('Background work will pause when your sign-in ends.')
     tag = 'ai-signin' if provider == 'claude' else f'ai-signin-{provider}'
     went = []
     subscriptions, phones = push_reach(app.store, config) if tell else ([], 0)
     if subscriptions or phones:
-        body = i18n.t('Sign in again to keep things running.') if provider == 'claude' else text
         if push(app.store, config, subscriptions, {'title': title, 'body': body, 'url': url, 'tag': tag,
                                                    '_line': title, '_body': body, '_state': 'needs',
                                                    'actions': quick_web('view')}, tag, kind='result', wake='result'):
@@ -131,7 +129,7 @@ def step(app, current=None, push=push_send, telegram=fleet_telegram, mail=None):
             LOG.warning('ai signin telegram error=%s', type(error).__name__)
     if email:
         subject = title if key else i18n.t(SOON[min(2, left)])
-        message = mail_text(subject, text if provider != 'claude' else None, manage.startswith('https://'), url)
+        message = mail_text(subject, body, url)
         # the control plane sends one delivery once, whatever happens to this answer (notify_mail_receipts)
         delivery = hashlib.sha256(f'{provider}-signin\n{mailed}'.encode()).hexdigest()[:32]
         if (mail or notify.mail)(*target, subject, message, delivery=delivery):

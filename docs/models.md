@@ -70,9 +70,11 @@ this model through the ChatGPT sign-in and leaves every other `openai/` model as
 Then `openclaw models set openai/gpt-6.2-sol`. Background work on this sign-in uses GPT-6.1 Sol with OpenClaw older than 2026.11.10 (see below).
 
 A confirmed lapse goes to **Needs you** even when OpenClaw manages the sign-in. During work hours The Machine also
-tells the owner once by push, Telegram, and email, according to their **Results and questions** settings. It doesn't
-warn ahead of ordinary access token expiry: OpenClaw or [the sign-in service](credential-broker.md) normally renews
-it. An API key failure is not a ChatGPT sign-out.
+tells the owner once by push, Telegram, and email, according to their **Results and questions** settings. For any
+provider, the push and lapse email say that checks and preparations wait until sign-in. The email has one
+**Sign in again** button when it can link to setup or to the dashboard. The Machine doesn't warn ahead of ordinary
+access token expiry: OpenClaw or [the sign-in service](credential-broker.md) normally renews it. An API key failure
+is not a ChatGPT sign-out.
 
 The first pass before a review (automated signals that clearly need nothing are set aside,
 [architecture](architecture.md#how-a-review-runs)) runs on GPT-6 Luna with a ChatGPT sign-in, and on Claude Code's
