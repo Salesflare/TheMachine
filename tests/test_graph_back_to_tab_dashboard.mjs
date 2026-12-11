@@ -10,7 +10,7 @@ const {chromium}=await import('./browser.mjs');
 // (‹ To-dos) at the top left of its head, in the Graph crumb's place (graphBackLink). It goes back as Back does, to the
 // place left: the same filter, the same conversation open on the right, the list scrolled where it was, not loaded anew.
 // The browser's Back and Forward do the same; Escape doesn't navigate. A page opened in the Graph itself, or by its
-// address as the app loads, has the Graph crumb and no ‹. A phone keeps its own ‹ People. Answers come from the real
+// address as the app loads, has the Graph crumb and no ‹. A phone also keeps its own ‹ People. Answers come from the real
 // handlers (tests/test_message_reply.py dump_channels, made-up messages); a stand-in server, so nothing is ever sent.
 // PROFILE_BACK_SHOTS=dir saves screenshots (3x) and the head's crops with their box numbers (head.json).
 const root=new URL('../',import.meta.url);
@@ -65,7 +65,7 @@ try{
   const box=x=>{const b=x.getBoundingClientRect();return {left:b.left,top:b.top,right:b.right,bottom:b.bottom}};
   return {link:box(a),word:box(r),title:box(document.querySelector('#page-head .page-title')),head:box(document.querySelector('#page-head'))}});
  const onPerson=page=>page.waitForFunction(h=>location.hash===h&&!document.querySelector('#people').hidden&&document.querySelector('#people-view .person-page')&&document.querySelector('#page-head').offsetParent,MILA);
- for(const [width,height,scheme] of [[1440,900,'light'],[1440,900,'dark'],[1024,768,'light'],[1024,768,'dark']]){
+ for(const [width,height,scheme] of [[1440,900,'light'],[1440,900,'dark'],[1440,700,'light'],[1440,700,'dark'],[1024,768,'light'],[1024,768,'dark']]){
   const {context,page}=await open(width,height,scheme,'#conversations'),at=`${width} ${scheme}`;
   await page.locator('#ib-list .ib-item').nth(32).waitFor();
   // Waiting on me, scrolled down to the email, opened on the right
@@ -82,7 +82,7 @@ try{
   assert.deepEqual(head,{back:'Inbox',href:'#conversations',crumb:false,title:'People',trail:'Graph › People › Mila Under'},at);
   const b=await headBoxes(page);heads[`${width}x${height}-${scheme}`]=b;
   assert.ok(Math.abs(b.link.left-b.title.left)<=1,`${at}: ‹ Inbox starts where the title does (${b.link.left} ${b.title.left})`);
-  assert.ok(b.link.bottom<=b.title.top+1&&b.word.top>=b.head.top,`${at}: ‹ Inbox is over the title, in the head ${JSON.stringify(b)}`);
+  assert.ok(b.title.top-b.link.bottom>=8&&b.word.top>=b.head.top,`${at}: ‹ Inbox is over the title, in the head ${JSON.stringify(b)}`);
   assert.ok(b.link.bottom-b.link.top>=20,`${at}: a target tall enough to hit (${b.link.bottom-b.link.top})`);
   await shot(page,'person-from-inbox',width,height,scheme);
   if(shots){await settled(page);await page.screenshot({path:`${shots}/head-crop-${width}x${height}-${scheme}.png`,clip:{x:b.head.left,y:b.head.top,width:Math.min(420,b.head.right-b.head.left),height:b.head.bottom-b.head.top}})}
@@ -112,19 +112,24 @@ try{
  // Opened by its address as the app loads, or from the Graph's own list: the Graph crumb, no ‹
  {const {context,page}=await open(1440,900,'light',MILA);await onPerson(page);await page.waitForFunction(()=>document.querySelector('#page-head .page-crumb')?.textContent==='Graph');
   assert.equal(await page.locator('#page-head .page-back').count(),0,'opened by its address');
-  // the head is as tall with the Graph crumb as with ‹ Inbox: the page under it doesn't move
+  // A page without a back link keeps its compact Graph crumb.
   const title=await page.evaluate(()=>document.querySelector('#page-head .page-title').getBoundingClientRect().top);
-  assert.ok(Math.abs(title-heads['1440x900-light'].title.top)<=1,`the title at ${title}, with ‹ Inbox at ${heads['1440x900-light'].title.top}`);await shot(page,'person-direct',1440,900,'light');
+  assert.ok(title<heads['1440x900-light'].title.top,`the direct page title is below its compact Graph crumb`);await shot(page,'person-direct',1440,900,'light');
   await page.click('#people-view .graph-crumbs a[data-crumb="people"]');await page.locator('#people-view .graph-list').first().waitFor();
   await page.evaluate(()=>graphOpen('p:theo'));await page.waitForFunction(()=>document.querySelector('#people-view .person-page h3')?.textContent==='Theo Park');
   assert.equal(await page.locator('#page-head .page-back').count(),0,'opened from the Graph');await context.close()}
- // A phone: the pushed conversation's name opens the page as before, with its own ‹ People and no ‹ Inbox
+ // A phone: ‹ Inbox goes back to the pushed conversation, and ‹ People still opens the Graph list.
  for(const scheme of ['light','dark']){const {context,page}=await open(390,844,scheme,'#conversations');
   await page.locator(`#ib-list [data-ib-event="${mail.id}"]`).click();const who=page.locator('#send-dialog .reply-person').first();await who.waitFor();await who.click();
   await page.waitForFunction(h=>location.hash===h&&document.querySelector('#people-view .person-page'),MILA);
-  assert.equal(await page.locator('.page-back').count(),0,'a phone has no ‹ Inbox');
+  const link=page.locator('#page-head .page-back');await link.waitFor();
+  assert.equal(await link.textContent(),'Inbox');
+  const b=await headBoxes(page);assert.ok(b.link.bottom-b.link.top>=44&&b.link.right-b.link.left>=44,'a full mobile tap target');
+  assert.ok(b.title.top-b.link.bottom>=8&&Math.abs(b.link.left+6-b.title.left)<=1,'the link has the same gap and left edge as the title');
   assert.equal(await page.locator('#people-view .graph-crumbs>a[data-crumb="people"]').isVisible(),true,'a phone keeps its ‹ People');
-  await shot(page,'person-phone',390,844,scheme);await context.close()}
+  await shot(page,'person-phone',390,844,scheme);
+  await link.tap();await page.locator('#send-dialog[open] .reply-person').first().waitFor();
+  assert.ok(new URL(page.url()).hash.startsWith('#conversations'),'back to the same conversation on mobile');await context.close()}
  assert.deepEqual(errors,[]);
 }finally{await browser?.close();server.close()}
 if(shots){const {writeFileSync}=await import('node:fs');writeFileSync(`${shots}/head.json`,JSON.stringify(heads,null,1))}

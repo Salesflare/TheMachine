@@ -36,7 +36,7 @@ import timeutil
 import unicodedata
 from urllib.parse import urlsplit
 from machine.owner_error import OwnerError
-from machine import draft_marks, mail_quotes, new_post, step_labels
+from machine import draft_marks, linkedin_profile, mail_quotes, new_post, step_labels
 from machine.config import LOG
 from machine.kinds import SEND, TEXT_ONLY, TO_PERSON
 from shared_connectors import received
@@ -282,7 +282,7 @@ def label(value):
 
 def preview(value):
     if value['kind'] == 'linkedin':
-        return linkedin_preview(value)
+        return linkedin_profile.preview(value)
     if value['kind'] == 'x':
         return x_preview(value)
     if value['kind'] == 'merge':
@@ -404,11 +404,6 @@ def reply_context(actions_list, spots, now=None):
                             "in the chat's language")
             break
     return problems
-
-
-def linkedin_preview(action):
-    to = action['to_name'] + (' (linkedin.com/in/' + action['profile'] + ')' if action.get('profile') else '')
-    return 'LinkedIn message to ' + to + '\n\n' + action['body']
 
 
 def x_preview(action):
@@ -798,7 +793,7 @@ def validate(value, config, allowed_accounts, recipient_options=None, linkedin_t
         if conversation:
             result.update(conversation_id=str(value['conversation_id']), to_name=conversation['name'])
         else:
-            if not isinstance(value['profile'], str) or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_%-]{1,99}', value['profile']):
+            if not isinstance(value['profile'], str) or not linkedin_profile.SLUG.fullmatch(value['profile']):
                 raise ValueError('profile is the slug from linkedin.com/in/<slug>/')
             name = value.get('to_name')
             if not isinstance(name, str) or not 2 <= len(name.strip()) <= 100 or '\n' in name:

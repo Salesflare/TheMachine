@@ -24,6 +24,17 @@ def tearDownModule():
     timeutil.set_work_hours(None)
 
 
+class LinkedInPreview(unittest.TestCase):
+    def test_profile_links_keep_the_target_without_printing_member_ids(self):
+        from machine.linkedin_profile import draft_link
+
+        for slug, handle in [('ACoAAExample_ID-for-test', ''), ('riley-example', 'riley-example'), ('riley-d%C3%ADaz', 'riley-díaz')]:
+            with self.subTest(slug=slug):
+                draft = {'kind': 'linkedin', 'profile': slug, 'to_name': 'Riley Example', 'body': 'About the workshop.'}
+                self.assertEqual(draft_link(draft), {'href': 'https://www.linkedin.com/in/' + slug, 'handle': handle})
+                self.assertEqual(n.preview(draft), f"LinkedIn message to Riley Example ({handle or 'LinkedIn profile'})\n\nAbout the workshop.")
+
+
 class NextActions(unittest.TestCase):
     setUp=ux.UX.setUp
     row=ux.UX.row

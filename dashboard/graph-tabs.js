@@ -28,8 +28,8 @@ function graphOpen(id){const listed=!graphNode&&!$('#people').hidden;if(listed)g
 function graphBack(pane){if(pane){graphPane=pane;localStorage.setItem('graph-pane',pane)}if(/^#graph\//.test(location.hash))history.pushState(null,'',location.pathname+location.search+'#graph='+(graphPane||'people'));people('')}
 document.addEventListener('click',e=>{if(e.target.closest('[data-graph-retry]'))people(graphNode)});
 // A page opened from another tab (graphRoute's tabFrom): the head's ‹ Inbox (To-dos, Calendar) goes back there as Back
-// does, to the place left (the Inbox's list where it was, the conversation open). A phone keeps its ‹ People.
-function graphBackLink(){const b=graphDrawn&&!matchMedia('(max-width:560px)').matches&&history.state?.tabFrom;
+// does, to the place left (the Inbox's list where it was, the conversation open).
+function graphBackLink(){const b=graphDrawn&&history.state?.tabFrom;
  return b?html`<a class="page-back" href="#${b}" data-tab-back>${t(b==='inbox'?'To-dos':PAGE_TITLES[b])}</a>`:''}
 document.addEventListener('click',e=>{if(e.target.closest('[data-tab-back]')&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey){e.preventDefault();history.back()}});
 document.addEventListener('click',e=>{const item=e.target.closest('.person-menu [role=menuitem]');if(item)item.closest('details').open=false});

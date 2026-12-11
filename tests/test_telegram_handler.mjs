@@ -105,6 +105,15 @@ await handler(ctx('back'));assert.equal(edits.pop().buttons.flat()[0].text,'Send
 {const before=choices.length;await handler(ctx('send_abcdef123456'));const r=edits.pop();assert.match(r.text,/Send this LinkedIn message\?\nTo: Ada Lovelace\n\nFriday works\./);
  assert.deepEqual(r.buttons.flat().map(b=>b.text),['Send now','Edit','Cancel']);assert.equal(choices.length,before);
  await handler(ctx('confirm_abcdef123456'));assert.equal(choices.pop().revision,'abcdef123456');edits.pop();}
+// A profile-addressed draft names its destination on a link button without printing the stored profile ID.
+for(const [slug,handle] of [['ACoAAExample_ID-for-test',null],['riley-example','riley-example']]){
+ const href='https://www.linkedin.com/in/'+slug,action={kind:'linkedin',label:'Send',revision:'abcdef123456',profile:slug,to_name:'Riley Example',body:'About the workshop.'};
+ item.next_action=action;if(handle)item.next_actions=[{...action,profile_link:{href,handle}}];
+ const before=choices.length;await handler(ctx('send_abcdef123456'));const r=edits.pop();
+ assert.equal(r.text,'Send this LinkedIn message?\nTo: Riley Example\n\nAbout the workshop.');
+ assert.deepEqual(r.buttons.at(-1),[{text:handle||'LinkedIn profile',url:href}]);
+ assert.equal(choices.length,before);delete item.next_actions;
+}
 // Handing it to a colleague on Slack: the Send shares a row with Mark done, and the preview says the card waits.
 item.status='prepared';item.next_action={kind:'slack',label:'Send to Sam',revision:'abcdef123456',account_id:'slack',to_email:'sam@example.com',to_name:'Sam',body:'Could you check the invoice?',delegate:true,wait_days:3};
 await handler(ctx('back'));assert.deepEqual(edits.pop().buttons.map(row=>row.map(b=>b.text)),[['Send to Sam','Mark done','Snooze'],['Ask for changes','Not needed']]);

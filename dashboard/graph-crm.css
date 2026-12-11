@@ -29,7 +29,7 @@
 .crm-fixtype ul{margin:4px 0 2px;padding:0 0 0 22px;list-style:none;display:grid;gap:4px}.crm-fixtype li label{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 8px;align-items:baseline}.crm-fixtype li input{margin:0}.crm-fixtype .ba{overflow-wrap:anywhere}.crm-fixtype .ba s{color:var(--c-text-3)}.crm-fixtype li small{grid-column:2;color:var(--c-text-3)}
 .crm-fixtype input[type=checkbox]{width:16px;height:16px;flex:none}
 @media(max-width:560px){.crm-fixtype{padding:8px 12px}.crm-fixtype>summary{gap:12px;min-height:40px}.crm-fixtype input[type=checkbox]{width:20px;height:20px}.crm-fixtype ul{gap:10px;margin-top:8px;padding-left:26px}.crm-fixtype li label{gap:4px 12px}}
-.owner-pick select{max-width:100%;margin:0}
+.owner-pick select{max-width:100%;height:28px;min-height:28px;margin:0;padding-block:0;font-size:var(--fs-sm)}
 .org-sites li{display:flex;align-items:center;gap:8px;min-height:34px}.org-sites ul{margin:4px 0 0;padding:0;list-style:none}.org-sites li span{flex:1;min-width:0;overflow-wrap:anywhere}
 .ge-change .ge-dot{flex:none;width:28px;display:grid;place-items:center;color:var(--c-text-3)}
 .ge-change .ge-head h4{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}  /* a change says it whole ("Now …, was …") */
@@ -161,18 +161,18 @@
 .ev-soon{margin-bottom:var(--sp-5)}#results>.ge-day,.ev-soon>.ge-day{margin:0 0 var(--sp-2)}
 /*@lazy*/
 .ge-soon>.ge-day{margin-top:0}
-#people-view .graph-event{display:flex;gap:var(--sp-3);align-items:flex-start;margin:0;padding:var(--sp-3) var(--sp-2);border:0;border-top:1px solid var(--border);border-radius:0;background:none;box-shadow:none;cursor:pointer;overflow:visible}
+#people-view .graph-event{display:flex;gap:var(--sp-3);align-items:flex-start;margin:0;padding:var(--sp-3) 0;border:0;border-top:1px solid var(--border);border-radius:0;background:none;box-shadow:none;cursor:pointer;overflow:visible}
 #people-view .ge-group>.graph-event:first-child{border-top:0}
 #people-view .graph-event:hover{background:var(--tile)}#people-view .graph-event:focus-visible{outline:2px solid var(--mint);outline-offset:-2px}
-#people-view .graph-event .icon{width:24px;height:24px;margin-top:1px;background:none;border:0;color:var(--faint)}#people-view .graph-event .icon svg{width:17px;height:17px}
-.ge-main{flex:1;min-width:0}.ge-head{display:flex;align-items:baseline;gap:var(--sp-2);min-width:0}
+#people-view .graph-event .icon,#people-view .ge-dot{width:24px;height:24px}#people-view .graph-event .icon{background:none;border:0;color:var(--faint)}#people-view .graph-event .icon svg{width:17px;height:17px}
+.ge-main{flex:1;min-width:0}.ge-head{display:flex;align-items:center;gap:var(--sp-2);min-width:0;min-height:24px}
 .ge-head h4{margin:0;flex:1;min-width:0;font:var(--fw-strong) var(--fs-sm)/1.4 var(--sans);color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ge-head time{flex:none;font-size:var(--fs-xs);color:var(--faint);font-variant-numeric:tabular-nums}
 .ge-preview{margin:2px 0 0;font-size:var(--fs-sm);line-height:1.45;color:var(--muted);max-height:2.9em;overflow:hidden;overflow-wrap:anywhere}
 .ge-preview b{font-weight:var(--fw-medium)}
 .ge-preview.fade{-webkit-mask:linear-gradient(#000,#000) 0 0/100% 1.45em no-repeat,linear-gradient(90deg,#000 50%,transparent) 0 1.45em/100% 1.45em no-repeat;mask:linear-gradient(#000,#000) 0 0/100% 1.45em no-repeat,linear-gradient(90deg,#000 50%,transparent) 0 1.45em/100% 1.45em no-repeat}
 .ge-note{margin:2px 0 0;font-size:var(--fs-xs);color:var(--faint)}
-.ge-head .ge-meta{flex:none;font-size:var(--fs-xs);color:var(--faint);font-variant-numeric:tabular-nums}.ge-head .ge-meta:only-child{flex:1;line-height:1.4}
+.ge-head .ge-meta{flex:none;font-size:var(--fs-xs);color:var(--faint);font-variant-numeric:tabular-nums}.ge-head>.ge-meta:last-child{margin-left:auto}
 /* a team line from several teammates: the line keeps its width, the time and who it came from go under it when narrow */
 .ge-team .ge-head{flex-wrap:wrap;row-gap:0}.ge-team .ge-head h4{flex:1 1 14em}.ge-team .ge-head .ge-meta{flex:0 1 auto;min-width:0;line-height:1.4}
 .ge-lines{margin:2px 0 0;padding:0;list-style:none;font-size:var(--fs-sm);line-height:1.45;color:var(--muted)}
@@ -297,10 +297,13 @@ button.stat[aria-expanded="true"]::after{content:"";position:absolute;bottom:0;b
 /*@lazy*/
 .name-row{display:flex;align-items:center;justify-content:space-between;gap:8px}.name-row h3{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
 /* A name in a Graph header (person, organization, project, board) stays on one line, never broken mid-word: a long one ends in an ellipsis, the full name on hover. When the name would get less than 9rem (a phone), the actions take their own row. While editing, only Cancel and Save. */
-.graph-detail>.name-row{flex-wrap:wrap}.graph-detail>.name-row>:is(.person-head,h3){flex:1 1 9rem;min-width:0}.graph-detail>.name-row>.org-actions{margin-left:auto}
+.graph-detail>.name-row{flex-wrap:wrap}.graph-detail>.name-row>:is(.person-head,h3){flex:1 1 9rem;min-width:0}.graph-detail>.name-row>.org-actions{align-items:center;margin-left:auto}.org-actions>button{margin:0}
 .graph-detail>.name-row h3,.board-title{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal}.promise-page>.name-row h3{white-space:normal;overflow-wrap:anywhere}
 .org-editing .org-actions [data-proj-new-here]{display:none}
-@media(max-width:600px){.graph-detail>.name-row>:is(.person-head,h3){flex-basis:auto}}  /* a short name keeps its actions beside it; a long one gets the row and they go under it */
+@media(max-width:600px){
+ .graph-detail>.name-row>:is(.person-head,h3){flex-basis:auto}
+ .person-head>:is(.person-job,.person-place){contain:inline-size}
+}  /* A long name gets its own room; the subtitle can wrap beside the actions. */
 :is(.name-row,.relation,.graph-row,.row,.section-head)>button{flex:0 0 auto;white-space:nowrap}
 /*@eager*/
 :is(#promises-list,.graph-open) .promise{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:10px 0;border-top:1px solid var(--border)}

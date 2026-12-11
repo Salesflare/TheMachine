@@ -169,6 +169,10 @@ const htmlT=(key,...a)=>{const tok=i=>`\u0000${i}\u0000`;let s=esc(t(key,...a.ma
 // A link from data: web, mail and phone links and this page's own (relative or same origin) stay; anything else
 // (javascript:, data:, a broken address) becomes '#'. safeURL in todos-cards.js is stricter: http(s) only, '' otherwise.
 const safeHref=(u,base=location.href)=>{const v=String(u??'').trim();if(!v)return '#';try{const x=new URL(v,base);return ['http:','https:','mailto:','tel:'].includes(x.protocol)?v:'#'}catch{return '#'}};
+const linkedinPath=u=>/^https:\/\/(?:[a-z]{2,3}\.)?linkedin\.com\/([^?#]*)/i.exec(u||'')?.[1];
+const linkedinHandle=u=>{try{const slug=decodeURIComponent(/^in\/([^/]+)\/?$/i.exec(linkedinPath(u)||'')?.[1]||'');return /^[\p{L}\p{N}_-]+$/u.test(slug)&&!/^ac[ow]aa/i.test(slug)?slug:''}catch{return''}};
+const linkedinLabel=u=>linkedinHandle(u)||t('LinkedIn profile');
+const linkedinLink=(u,label=linkedinLabel(u),suffix='')=>html`<a href="${safeHref(u)}" target="_blank" rel="noreferrer">${label}${suffix}</a>`;
 const date=v=>v?fmtDHM(v,{month:'short',day:'numeric',year:'numeric'}):t('Not yet');
 // Parts that load when first needed (dashboard_parts.py LAZY), named in LAZY_FILES. The page is drawn without them;
 // once drawn whole and idle after the load event, lazySoon() fetches them one at a time, each once the browser is idle

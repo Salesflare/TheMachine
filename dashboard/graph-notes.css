@@ -22,11 +22,11 @@ body.m-note-trail #page-head{display:none}  /* the trail is the path: no Graph h
 #people-view .note-crumbs>a,.page-back{display:inline-flex;align-items:center;gap:6px;min-height:36px;color:var(--muted);font-size:var(--fs-sm);font-weight:var(--fw-medium)}
 #people-view .note-crumbs>a::before,.page-back::before{content:'‹';content:'‹'/'';font-size:1.5em;line-height:1;margin-top:-2px}
 /* The same back link in the head of a page opened from another tab (graphBackLink): ‹ Inbox, ‹ To-dos */
-.page-back{display:flex;width:max-content;min-height:0;margin:-2px 0 -1px;text-decoration:none}  /* the head as tall as with the Graph crumb */.page-back:hover{color:var(--text)}
+.page-back{display:flex;width:max-content;min-height:0;margin:0 0 var(--sp-2);text-decoration:none}.page-back:hover{color:var(--text)}
 .note-page>.name-row h3{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:break-word}
 /* A trip or event is Calendar's, opened from its band: the sidebar shows Calendar, not Graph */
 body.m-note-trail .app-side nav button[data-tab="people"].active{background:none;color:var(--side-ink);font-weight:var(--fw-medium)}
 body.m-note-trail .app-side nav button[data-tab="calendar"]{background:color-mix(in srgb,var(--text) 11%,transparent);color:var(--text);font-weight:600}
 /* A phone: one line, a full-height tap target */
 @media(max-width:560px){#people-view .note-crumbs{flex-wrap:nowrap;gap:0 6px;min-height:44px;margin:-6px 0 var(--sp-2)}
-#people-view .note-crumbs>a{flex:none;min-height:44px;margin:0 0 0 -6px;padding:0 14px 0 6px;font-size:var(--fs-md)}}
+#people-view .note-crumbs>a,.page-back{min-height:44px;margin-left:-6px;padding:0 14px 0 6px;font-size:var(--fs-md)}}

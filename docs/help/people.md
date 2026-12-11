@@ -118,6 +118,8 @@ Someone you add stays, also with no messages yet. Their first message joins them
 
 **Edit**, at the top of their page, changes their name, title, organization, location, LinkedIn, phones and emails, what they are to you, and Work or Personal. Its **Notes** field is for anything you want to remember; notes stay through merges. **Save** keeps it, **Cancel** leaves it as it was.
 
+In **Contact**, the LinkedIn link shows their public handle when available. Otherwise it reads **LinkedIn profile**. Both open the saved profile.
+
 Your edits stay, also when their details are looked up again, and through **Merge** and **Undo**. Empty a field to use the looked-up value again. An empty name brings back the one from their messages.
 
 To change their picture, click it: **Upload a picture**, pick one found for them, or **Remove picture**. Before it's saved, crop it: drag to move it in the circle, and zoom with the slider, your mouse wheel or a pinch, out until the whole picture fits. Big phone photos are made small for you and come out the right way up. **Save** shows the new picture everywhere at once. It stays on your Machine.
