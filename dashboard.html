@@ -164,8 +164,7 @@ try{if(localStorage.getItem('side')==='collapsed')root.dataset.side='collapsed'}
 <!--@include dashboard/shell-dialogs.html-->
 <!--@include dashboard/connections-dialogs.html-->
 <div id="load-failed" class="load-failed" role="alert" hidden><img src="brand/sleepy.webp" alt="" width="112" height="112" onerror="this.hidden=true"><p>The page didn’t load</p><button type="button" class="primary">Try again</button></div>
-<script>// If app-<hash>.js fails to load, show Try again and retry when back online or visible.
-// shell-core.js sets self.appStarted after startup.
+<script>// Stay inline so recovery still runs when the main script fails to load.
 (()=>{const box=document.getElementById('load-failed');let at=0;
 const again=()=>{if(self.appStarted||Date.now()-at<5e3||navigator.onLine===false)return;at=Date.now();location.reload()};
 const fail=()=>{if(self.appStarted||!box.hidden)return;box.hidden=false;addEventListener('online',again);document.addEventListener('visibilitychange',()=>{if(!document.hidden)again()})};
