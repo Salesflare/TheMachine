@@ -187,7 +187,6 @@ LAZY_WITH = {
     'replygm': ('msgview', 'emailframe', 'replyin', 'convpeople'),
     'replyin': ('compose', 'msgview', 'replygm', 'replybox', 'replychat'),  # gmBox runs in openReply's open window too (replyReady)
     'threadend': ('msgview', 'msgticks', 'convpeople'),  # emailOpen and replyContext load it with the message renderer
-    'msgticks': ('convpeople',),  # appendReplyChat reuses the thread's append when a stored reply arrives
     'pushed': ('compose', 'replyinfo'),  # only on a click in the open reply window, which loaded them (replyReady)
     'replyinfo': ('pushed',),  # replyReady and the viewer load it before opening the manual panel
     'ciview': ('msgview', 'emailframe', 'convpeople'),  # the windows load these before rendering their info
