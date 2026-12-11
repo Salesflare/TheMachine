@@ -384,12 +384,13 @@ class Tabs(unittest.TestCase):
             opened, urls = [], {}
 
             def oc(*args, timeout=60):
-                if args[0] in ('open', 'navigate') and not args[-1].startswith(('http://', 'https://')):
+                command = args[1] if args[0] == '--json' else args[0]
+                if command in ('open', 'navigate') and not args[-1].startswith(('http://', 'https://')):
                     raise reader.Fail('browser command failed: Navigation blocked: unsupported protocol "about:"')
-                if args[0] == 'open':
+                if command == 'open':
                     opened.append(args[-1])
                     urls['T1'] = args[-1] + ''
-                    return 'id: T1\n'
+                    return json.dumps({'tabId': 't1', 'targetId': 'T1'}) if args[0] == '--json' else 'tab: t1\nid: T1\n'
                 if args[:2] == ('--json', 'tabs'):
                     return json.dumps({'tabs': [{'targetId': t, 'url': u} for t, u in urls.items()]})
                 if args[0] == 'close':
@@ -422,10 +423,13 @@ class Tabs(unittest.TestCase):
                     return ''
                 if args[0] == 'tabs':
                     return ''.join(f'id: {t}\n' for t in sorted(tabs))
-                if args[0] == 'open':
-                    urls['NEW%d' % len(tabs)] = args[-1]
-                    tabs.add('NEW%d' % len(tabs))
-                    return 'id: NEW%d\n' % (len(tabs) - 1)
+                if args[0] == 'open' or args[:2] == ('--json', 'open'):
+                    target = 'NEW%d' % len(tabs)
+                    urls[target] = args[-1]
+                    tabs.add(target)
+                    if args[0] == '--json':
+                        return json.dumps({'tabId': 't1', 'targetId': target})
+                    return 'tab: t1\nid: ' + target + '\n'
                 if args[0] == 'close':
                     tabs.discard(args[1])
                     closed.append(args[1])
@@ -438,7 +442,7 @@ class Tabs(unittest.TestCase):
                 self.assertEqual(tabs, {'OWNER'}, name)
 
                 def slow(*args, timeout=60):  # the tab appears, then the open times out
-                    if args[0] == 'open':
+                    if args[0] == 'open' or args[:2] == ('--json', 'open'):
                         tabs.add('LATE')
                         urls['LATE'] = args[-1]
                         tabs.add('UNRELATED')

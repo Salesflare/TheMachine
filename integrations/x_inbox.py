@@ -569,7 +569,7 @@ def open_tab(label, url):
             target = browser_cdp.open_background_tab(CDP, marker)  # behind: a sign-in in front keeps its page
         else:
             receipt = oc('open', '--label', label, marker)
-            match = re.search(r'^(?:id|tab):\s*(\S+)', receipt, re.M)
+            match = re.search(r'^id:\s*(\S+)', receipt, re.M)
             target = match[1] if match else recover_tab(marker)
         if not target:
             raise Fail('The new browser tab has no verified receipt')

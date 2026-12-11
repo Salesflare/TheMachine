@@ -1,16 +1,20 @@
 """Inbox approval, immediate pickup and the public outbox states; no real provider calls."""
 import json
 import os
+import subprocess
 import sys
 import tempfile
 import threading
 import time
 import unittest
+from contextlib import contextmanager
 from pathlib import Path
+from unittest.mock import patch
 
 from machine.app import action_runs
 from machine.main import App, Store
 import next_actions
+from integrations import linkedin_inbox as reader
 from timeutil import now
 
 ACCOUNT = {'id': 'li', 'service': 'linkedin', 'boundary': 'work', 'transport': 'linkedin-inbox'}
@@ -117,6 +121,165 @@ class Wake(unittest.TestCase):
             self.assertEqual(sent, ['First', 'First', 'Second', 'Automated fixture'])
 
 
+class WarmTab(unittest.TestCase):
+    cdp = 'http://127.0.0.1:19001'
+    native = 'NATIVE123'
+
+    def setUp(self):
+        folder = self.enterContext(tempfile.TemporaryDirectory())
+        self.enterContext(patch.object(reader, 'CDP', ''))
+        self.enterContext(patch.object(reader, 'OPEN_TABS', Path(folder) / 'tabs'))
+        self.enterContext(patch.object(reader, 'SENDS_LOG', Path(folder) / 'sends.jsonl'))
+        self.config = Path(folder) / 'config.json'
+        self.browser = {'profiles': {'openclaw': {'cdpPort': 19001}}}
+        self.config.write_text(json.dumps({'browser': self.browser}))
+        self.enterContext(patch.dict(os.environ, {'OPENCLAW_CONFIG_PATH': str(self.config),
+                                                  'LINKEDIN_INBOX_REPLY_CDP': self.cdp}))
+        self.lease = self.enterContext(patch.object(reader, 'lease', return_value=subprocess.CompletedProcess([], 0)))
+        self.calls, self.tabs, self.opened = [], {'OWNER': reader.NEUTRAL_URL}, 0
+        self.close_fails = False
+        self.gateway_error = ''
+        self.result = {'sent': 'sent', 'messageUrn': 'urn:li:msg_message:FIXTURE'}
+        self.direct = self.enterContext(patch.object(reader.browser_cdp, 'evaluate', return_value=self.result))
+        self.probe = self.enterContext(patch.object(reader.browser_cdp, 'Session', side_effect=self.session))
+        self.enterContext(patch.object(reader.browser_cdp, '_http', side_effect=AssertionError('unexpected CDP inventory')))
+        self.enterContext(patch.object(reader.subprocess, 'run', side_effect=self.gateway))
+        self.enterContext(patch.object(reader.time, 'sleep', side_effect=AssertionError('fixed wait in reply')))
+
+    @contextmanager
+    def session(self, address, target, *, timeout):
+        self.assertEqual(address, self.cdp)
+        if target not in self.tabs:
+            raise reader.browser_cdp.CdpError('not found')
+
+        class Page:
+            def call(_, method):
+                self.assertEqual(method, 'Target.getTargetInfo')
+                return {'targetInfo': {'targetId': target, 'type': 'page', 'url': self.tabs[target]}}
+
+        yield Page()
+
+    def gateway(self, command, **kwargs):
+        self.assertEqual(command[:4], ['openclaw', 'browser', '--browser-profile', reader.PROFILE])
+        args = tuple(command[4:])
+        self.calls.append(args[1] if args[0] == '--json' else args[0])
+
+        def reply(data):
+            return subprocess.CompletedProcess(command, 0, json.dumps(data), '')
+
+        def receipt(target, url):
+            return {'targetId': target, 'tabId': 't1', 'url': url}  # no wsUrl in a headless receipt
+        if args[:2] == ('--json', 'open'):
+            self.opened += 1
+            target = self.native + str(self.opened)
+            self.tabs[target] = args[-1]
+            return reply(receipt(target, args[-1]))
+        if args[:2] == ('--json', 'tabs'):
+            return reply({'tabs': [receipt(target, url) for target, url in self.tabs.items()]})
+        if args[0] == 'evaluate':
+            self.assertIn(args[2], self.tabs)
+            return subprocess.CompletedProcess(command, 1, '', self.gateway_error) if self.gateway_error else reply(self.result)
+        if args[0] == 'close':
+            if self.close_fails:
+                return subprocess.CompletedProcess(command, 1, '', 'could not close')
+            del self.tabs[args[1]]
+            return reply({})
+        self.fail(f'unexpected browser command: {args[:2]}')
+
+    def reply(self, token, reused):
+        timing = {}
+        result = reader.reply_locked(token, CONVERSATION, 'Fixture', timing)
+        self.assertEqual(timing['reused_tab'], reused)
+        self.assertTrue({'tab_ms', 'lease_ms', 'release_ms'} <= timing.keys())
+        return result
+
+    def test_warm_uses_exact_target_without_openclaw_and_reopens_when_gone(self):
+        self.assertEqual(self.reply('first', 0), self.result)
+        self.assertEqual(self.reply('second', 1), self.result)
+        self.assertEqual(self.calls, ['open', 'evaluate'])
+        target = self.direct.call_args.args[1]
+        self.assertEqual(target, self.native + '1')
+        self.assertEqual(self.lease.call_count, 4, 'both use the normal lease')
+        del self.tabs[target]
+        self.assertEqual(self.reply('third', 0), self.result)
+        self.assertEqual(self.opened, 2)
+        self.assertIn('OWNER', self.tabs, 'do not adopt another tab even at the same URL')
+
+    def test_changed_endpoint_keeps_the_gateway_path(self):
+        self.assertEqual(self.reply('first', 0), self.result)
+        self.browser['profiles']['openclaw']['cdpPort'] += 1
+        self.config.write_text(json.dumps({'browser': self.browser}))
+        self.assertEqual(self.reply('second', 1), self.result)
+        self.assertEqual(self.calls, ['open', 'evaluate', 'tabs', 'evaluate'])
+        self.direct.assert_not_called()
+        self.probe.assert_not_called()
+
+    def test_disabled_evaluation_after_a_config_change_does_not_use_cached_devtools(self):
+        self.assertEqual(self.reply('first', 0), self.result)
+        self.config.write_text(json.dumps({'browser': {**self.browser, 'evaluateEnabled': False}}))
+        self.gateway_error = 'Error: act:evaluate is disabled by config (browser.evaluateEnabled=false).'
+        self.assertEqual(self.reply('second', 1), {'sent': 'uncertain'})
+        self.direct.assert_not_called()
+        self.assertEqual(self.calls, ['open', 'evaluate', 'tabs', 'evaluate'])
+
+    def test_pending_open_for_selected_target_only_removes_the_marker(self):
+        self.assertEqual(self.reply('first', 0), self.result)
+        target = self.native + '1'
+        self.tabs['ORPHAN'] = reader.NEUTRAL_URL + '#the-machine-orphan'
+        reader.remember_tab('pending:' + self.tabs[target], True, reader.reply_ledger())
+        reader.remember_tab('pending:' + self.tabs['ORPHAN'], True, reader.reply_ledger())
+        self.assertEqual(self.reply('second', 1), self.result)
+        self.assertEqual(reader.reply_ledger().read_text(), target)
+        self.assertEqual(self.calls, ['open', 'evaluate', 'tabs', 'close', 'evaluate'])
+        self.assertEqual(set(self.tabs), {target, 'OWNER'})
+        self.assertEqual(self.reply('third', 1), self.result)
+        self.direct.assert_called_once()
+
+    def test_crashed_gateway_tab_is_invalidated_even_if_close_fails(self):
+        self.close_fails = True
+        self.gateway_error = 'Error: page.evaluate: Page crashed'
+        with patch.object(reader.sys, 'stderr'):
+            self.assertEqual(self.reply('crashed', 0), {'sent': 'uncertain'})
+        self.assertEqual(self.calls, ['open', 'evaluate', 'close'])
+        self.assertEqual(reader.prior_send('crashed')['result'], 'intent')
+        self.assertEqual(reader.reply_ledger().read_text(), '')
+        self.gateway_error = ''
+        self.assertEqual(self.reply('next', 0), self.result)
+        self.assertEqual(self.calls, ['open', 'evaluate', 'close', 'open', 'evaluate'])
+        self.assertIn('OWNER', self.tabs)
+
+    def test_reply_candidate_honors_its_lock_and_browser_lease(self):
+        with reader.tab_guard(reader.reply_ledger()), self.assertRaises(reader.Busy):
+            self.reply('first', 0)
+        self.lease.return_value = subprocess.CompletedProcess([], 3)
+        with self.assertRaises(reader.Busy):
+            self.reply('first', 0)
+        self.assertEqual(self.calls, [])
+
+    def test_no_evaluation_retry_when_context_is_lost(self):
+        self.assertEqual(self.reply('first', 0), self.result)
+        self.direct.side_effect = reader.browser_cdp.CdpError('context destroyed')
+        self.assertEqual(self.reply('test-token', 1), {'sent': 'uncertain'})
+        self.direct.assert_called_once()
+        self.assertEqual(reader.prior_send('test-token')['result'], 'intent')
+
+    def test_signed_out_tab_and_crashed_tab_are_not_reused(self):
+        def close(base, target):
+            self.assertEqual(base, self.cdp)
+            del self.tabs[target]
+
+        with patch.object(reader.browser_cdp, 'close_tab', side_effect=close):
+            self.assertEqual(self.reply('first', 0), self.result)
+            self.direct.side_effect = [{'error': 'signed-out'}]
+            self.assertEqual(self.reply('signed-out', 1),
+                             {'sent': 'not-sent', 'code': 'signed-out'})
+            self.assertEqual(self.reply('next', 0), self.result)
+            self.direct.side_effect = reader.browser_cdp.TargetCrashed('tab crashed')
+            self.assertEqual(self.reply('crashed', 1), {'sent': 'uncertain'})
+        self.assertEqual(self.opened, 2)
+        self.assertEqual(set(self.tabs), {'OWNER'})
+
+
 def browser_case():
     """Runner for test_linkedin_reply_browser.mjs; the provider and browser profile are throwaway."""
     class Log:
@@ -127,9 +290,12 @@ def browser_case():
     action_runs.LOG = next_actions.LOG = Log()
     with tempfile.TemporaryDirectory() as folder:
         app, event = setup(folder)
-        transport = next_actions.ActionTransport(None, next_actions.LinkedInTransport(app.config))
         test_case = os.environ['LINKEDIN_REPLY_TEST_CASE']
+        if test_case == 'managed':
+            app.config['browser_cdp_url'] = os.environ['LINKEDIN_REPLY_TEST_CDP']
+        transport = next_actions.ActionTransport(None, next_actions.LinkedInTransport(app.config))
         baseline = test_case == 'before'
+        count = 2 if test_case in ('before', 'after', 'managed', 'gateway', 'gateway-crash', 'reader', 'warm-account-switch') else 1
         stamps = {}
         took = []
         if test_case == 'reader':
@@ -149,12 +315,11 @@ def browser_case():
                 row = jobs(app)[len(took)]
                 took.append({'outcome': result, 'from_press_ms': round((time.monotonic() - stamps[row['suggestion_id']]) * 1000),
                              'step_ms': round((time.monotonic() - start) * 1000)})
-                if len(took) == (2 if test_case in ('before', 'after', 'reader') else 1):
+                if len(took) == count:
                     app.stop.set()
             return result
 
         app.action_step = step
-        count = 2 if test_case in ('before', 'after', 'reader') else 1
         for i in range(count):
             args, stamp = approve(app, event, f'fixture-{i}', f'Fixture reply {i+1}')
             stamps[args['suggestion_id']] = stamp
@@ -164,7 +329,7 @@ def browser_case():
                 step()
         else:
             app.reply_worker()
-        if test_case == 'uncertain':
+        if test_case in ('uncertain', 'missing-receipt', 'gateway-crash'):
             row = jobs(app)[0]
             action = json.loads(row['payload'])
             assert row['status'] == 'uncertain'

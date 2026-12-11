@@ -1564,11 +1564,11 @@ class LinkedInBusy(Exception):
     """The shared browser is busy: try again shortly; nothing was sent."""
 
 
-def browser_env(config, action, prefix):
+def browser_env(config, action, prefix, *, extra=None):
     """A LinkedIn or X send goes out from the browser its account reads with, when it has its own."""
     account = next((a for a in config.get('accounts', []) if a.get('id') == action.get('account_id')), {})
     own = {f'{prefix}_{key.upper()}': account[key] for key in ('browser_profile', 'browser_cdp') if account.get(key)}
-    return {**os.environ, **own} if own else None
+    return {**os.environ, **(extra or {}), **own} if own or extra else None
 
 
 class LinkedInTransport:
@@ -1586,8 +1586,9 @@ class LinkedInTransport:
         return ['--conversation', action['conversation_id']] if action.get('conversation_id') else ['--profile', action['profile']]
 
     def run(self, action, args, timeout=240, **kwargs):
+        cdp = self.config.get('browser_cdp_url') if args[0] == 'reply' and self.cli(action) == str(LINKEDIN_INBOX) else None
         result = subprocess.run([self.cli(action), *args], capture_output=True, text=True, timeout=timeout,
-                                env=browser_env(self.config, action, 'LINKEDIN_INBOX'), **kwargs)
+                                env=browser_env(self.config, action, 'LINKEDIN_INBOX', extra={'LINKEDIN_INBOX_REPLY_CDP': cdp} if cdp else None), **kwargs)
         if result.returncode == 2 and 'busy' in result.stderr.lower():
             raise LinkedInBusy()
         return result
