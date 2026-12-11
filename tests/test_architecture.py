@@ -1052,7 +1052,7 @@ class EarlierReadings(unittest.TestCase):
                 else:
                     bare.append(f'{rel}:{number}')
         self.assertEqual(bare, [], 'keep the reading first (event_versions.keep) or say why it is not a version')
-        self.assertEqual((kept, exempt), (2, 12))  # the sync and the owner's meeting notes keep; a new exemption is counted here on purpose
+        self.assertEqual((kept, exempt), (2, 13))  # the sync and the owner's meeting notes keep; paragraph spacing is not a reading
 
     def test_only_the_store_and_the_full_export_name_the_table(self):
         # search, the similarity index, prompts and sharing read `events` only; the portable copy for another AI reads

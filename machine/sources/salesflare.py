@@ -449,12 +449,17 @@ def salesflare_prune_seen(seen, oldest):
     return kept
 
 
+def salesflare_feed_page(source, crm_id, kind, since, until, page):
+    rows = source.get(f'/accounts/{crm_id}/feed', {'types': kind, 'after': since.isoformat(), 'before': until.isoformat(), 'limit': page})
+    if not isinstance(rows, list):
+        raise SourceError('salesflare_invalid_feed')
+    return rows
+
+
 def salesflare_feed(source, crm_id, kind, since, until, page=100, max_pages=10):
     items, before = [], until
     for _ in range(max_pages):
-        rows = source.get(f'/accounts/{crm_id}/feed', {'types': kind, 'after': since.isoformat(), 'before': before.isoformat(), 'limit': page})
-        if not isinstance(rows, list):
-            raise SourceError('salesflare_invalid_feed')
+        rows = salesflare_feed_page(source, crm_id, kind, since, before, page)
         items.extend(rows)
         if len(rows) < page:
             return items
@@ -466,6 +471,22 @@ def salesflare_feed(source, crm_id, kind, since, until, page=100, max_pages=10):
             raise SourceError('salesflare_feed_not_advancing')
         before = oldest
     raise SourceError('salesflare_feed_limit')
+
+
+def salesflare_reread_email(source, account, row, config):
+    """Find the exact email in its original account's feed near the stored message date."""
+    metadata = json.loads(row['metadata'])
+    info = metadata.get('crm_account') or {}
+    crm_id = info.get('id')
+    if type(crm_id) is not int:
+        return None
+    at = salesflare_time(row['occurred_at'])
+    # The feed uses its item time; leave room either side of the email's recorded date.
+    margin = dt.timedelta(minutes=5)
+    for item in salesflare_feed_page(source, crm_id, 'email', at - margin, at + margin, 100):
+        if isinstance(item, dict) and 'email:' + str(item.get('id')) == row['source_id']:
+            return salesflare_email_event(account, info, {}, item, config)
+    return None
 
 
 def salesflare_in_pipelines(source, crm_id, pipelines):

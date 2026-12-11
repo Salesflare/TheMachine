@@ -14,6 +14,7 @@ import urllib.request
 import uuid
 
 import error_feed
+import embeddings
 import graph
 from machine.config import LOG
 from machine.sources import browser_history
@@ -35,7 +36,7 @@ from machine.sources.exclusions import (CONNECTED_APPS, CONNECTED_APPS_VERSION, 
 from machine.sources.gmail import machine_notice
 from machine.sources.phone_calls import KIND as CALL_KIND
 from machine.sources.slack import slack_named, slack_raw_title
-from machine.store import coverage_spans, event_versions, history as history_store, list_refs, row_sides, sent_echo
+from machine.store import coverage_spans, event_versions, history as history_store, list_refs, mail_spacing, row_sides, sent_echo
 from machine import kinds as event_kinds, reactions
 from machine.text import encoded, in_order, same_text
 import meeting_notes
@@ -208,6 +209,14 @@ MAIL_KINDS = event_kinds.of(timeline='email')
 ANDROID_KINDS = event_kinds.of(service='android')  # the phone's notifications and calls (connected_app_repeats)
 # What collecting a mail says about how its text was read, not what the mail is
 READ_AS = ('truncated', 'quoted_history_chars', 'quoted_history_shortened', 'unreadable', verified_sender.KEY)
+
+
+def mail_digest_event(event):
+    if event['kind'] != 'gmail.message':
+        return event
+    # These are kept alongside a message, never a new version of one already read.
+    return {**event, 'metadata': {k: v for k, v in event['metadata'].items()
+                                  if k not in (verified_sender.KEY, 'unreadable') and not (k == 'attachments' and not v)}}
 
 
 def reread(old, event):
@@ -582,6 +591,31 @@ class EventsStore:
         # not a version: details kept beside the reading, outside its content hash
         db.execute('UPDATE events SET metadata=? WHERE id=?', (seal(encoded(metadata)), event_id))
 
+    def refresh_mail_spacing(self, account, before, event):
+        """Check off one candidate; update only its body and digest, without making a new reading."""
+        with self.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            row = db.execute(f'SELECT * FROM events WHERE id=? AND account_id=? AND content_hash=? AND {mail_spacing.PENDING}',
+                             (before['id'], account, before['content_hash'])).fetchone()
+            if not row:
+                return None
+            db.execute('UPDATE events SET mail_spacing_checked=1 WHERE id=?', (row['id'],))
+            meta = _meta(row['metadata'])
+            if (not event or event['account_id'] != account or event['source_id'] != row['source_id']
+                    or event['deleted'] or event['title'] != row['title']
+                    or 'DRAFT' in (meta.get('labels') or ()) or 'DRAFT' in (event['metadata'].get('labels') or ())
+                    or not mail_spacing.spacing_only(row['body'], event['body']) or self.left_out(db, account, event)):
+                return False
+            logical = {k: row[k] for k in ('account_id', 'source_id', 'kind', 'occurred_at', 'title')}
+            # The sent-job link is attached after hashing in commit_page.
+            logical.update(body=event['body'], deleted=False, metadata={k: v for k, v in meta.items() if k != 'sent_job'})
+            digest = hashlib.sha256(encoded(mail_digest_event(logical)).encode()).hexdigest()
+            seal = self.sealer.seal if self.protected else str
+            # not a version: only restore paragraph spacing lost when the reading came in
+            db.execute('UPDATE events SET body=?,content_hash=? WHERE id=?', (seal(event['body']), digest, row['id']))
+            embeddings.body_reformatted(db, row['id'], row['title'], row['body'], event['body'], embeddings.settings(self.config))
+            return True
+
     def commit_page(self, account, state, events, record_sync=True, excluded_source_ids=(), android_inbox_ids=(), history=False,
                     empty_receipt=True, guard=None, after=None, consumed=None):
         # The page AND its next cursor commit together. A killed fetch replays the page. history: new rows only (machine/store/history.py).
@@ -655,9 +689,8 @@ class EventsStore:
                                                           if k not in ('video', 'created') and (k, v) != ('transparency', 'opaque')
                                                           and (k != 'event_type' or v == 'birthday')}}
                 mail = event['kind'] == 'gmail.message'
-                if mail:  # a verified sender, "no files" and a text that can't be read are kept with a message, never a new version of one read before
-                    digest_event = {**event, 'metadata': {k: v for k, v in event['metadata'].items()
-                                                          if k not in (verified_sender.KEY, 'unreadable') and not (k == 'attachments' and not v)}}
+                if mail:
+                    digest_event = mail_digest_event(event)
                 slack = event['kind'] == 'slack.message' and isinstance(event.get('metadata'), dict)
                 if slack:  # its title names people as they become known: the same message, not an edit (slack_raw_title)
                     digest_event = {**event, 'title': slack_raw_title(event)}

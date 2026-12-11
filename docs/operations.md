@@ -261,6 +261,7 @@ The hosted version has the same export on its Account page.
 
 ### Catch-up and search guarantees
 
+- **Email paragraph spacing:** the history worker checks saved Gmail, Outlook, IMAP and Salesflare email from before the paragraph spacing release. Shared Fleet copies are excluded. It checks the last 30 days first, then older mail in the background. It only rereads messages already saved, on connected accounts between live syncs. If the source no longer returns the message or the words differ, the saved body stays as it is. A spacing correction keeps the original review version and logs only counts.
 - **GitHub:** at most five 50-item pages per run, with a frozen `since`/`before` window and a persisted next page. The completed checkpoint advances only after that window drains; events and paging state commit together. New arrivals go into the next window. Previous-page fingerprints are checked before and after a continuation; shifted pages replay that window instead of skipping older items. The five-page work budget remains, with extra read-only anchor checks.
 - **Stripe:** at most ten 100-item pages per run. The fixed time window and `starting_after` cursor survive restarts and failed reads. The next window overlaps the completed second (`created[gte]`); event IDs deduplicate replays.
 - **X mentions:** at most four pages per read. An unfinished `mention_catchup` retains the bottom cursor and original floor, without advancing the completed post ID. Catch-up resumes at the configured X polling interval, not an increased rate.
