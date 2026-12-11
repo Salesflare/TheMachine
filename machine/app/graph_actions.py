@@ -66,7 +66,7 @@ from machine.owner_error import OwnerError
 
 GRAPH_CHECK_SECONDS = 60  # how often the graph worker looks for a change to the owner's Fleets or a first import's signals
 GRAPH_EVERY_SECONDS = 1800  # the timed rebuild; new profiles and messages wait for it, edits never do (graph_dirty)
-GRAPH_RETRY_SECONDS = 5   # a build that met edits on the way: the next try
+GRAPH_RETRY_SECONDS = 5   # a build that met edits on the way or couldn't get a slot: the next try
 GRAPH_LOCK_AFTER = 1800   # this long without a published build: the last try holds the write lock (graph.build lock_last)
 GRAPH_SLOW_MS = 10_000    # a build that takes this long logs its passes' times (slow_build_line)
 GRAPH_KEEP_SECONDS = 3600  # the graph worker skips a build with nothing changed (graph_setup.unchanged) for this long at most
@@ -966,7 +966,7 @@ class GraphActionsApp:
                 published, seen, wait = time.monotonic(), self.graph_freshness(), GRAPH_EVERY_SECONDS
                 if self.history_graph_step():  # a slice of history taken in: the next build counts it, in a minute
                     wait = 60
-            except graph.Outdated:
+            except (graph.Outdated, graph_apart.Busy):
                 if gbrain:
                     self.gbrain_after_build = True
                 self.graph_dirty.set()

@@ -120,7 +120,7 @@ def collect(box, fleet, request, round_, state, due):
         try:
             found = apart.run(getattr(box.connect, '__self__', None), request['scope'], request['keys'], request['secret'],
                               request['kept'], request['grants'], reads=True)
-        except apart.Stopped:  # never again here on top of the server's own memory: the next round reads again
+        except (apart.Busy, apart.Stopped):  # no in-process collect on top of the server's own memory
             return None, None
         if found is None:  # where a child can't run: here, as before, and then read every round (apart.reading)
             with box.connect() as db:

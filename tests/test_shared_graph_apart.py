@@ -5,15 +5,19 @@ import datetime as dt
 import pickle
 import subprocess
 import tempfile
+import threading
 import unittest
 from pathlib import Path
 from unittest import mock
 
 import test_graph as tg
 import assistant as a
+import network_crypto as nc
 import shared_graph as sg
 import shared_graph_apart as apart
+import shared_graph_since as since
 import timeutil
+from machine import openclaw_cli
 
 KEYS, SECRET = [b'k' * 32, b'o' * 32], b's' * 32
 
@@ -71,6 +75,21 @@ class Apart(unittest.TestCase):
     def test_where_no_program_may_start_it_says_so_and_the_caller_collects_here(self):
         with mock.patch.object(subprocess, 'Popen', side_effect=PermissionError('sandbox: no programs')):
             self.assertIsNone(apart.run(self.store, self.scope, KEYS, SECRET, self.kept, self.grants))
+            self.assertEqual(self.collect_round(), (self.here(), None))
+
+    def collect_round(self):
+        box = mock.Mock(connect=self.store.connect, meta=mock.Mock(return_value=None))
+        request = {'scope': self.scope, 'keys': list(map(nc.b64, KEYS)), 'secret': nc.b64(SECRET),
+                   'kept': self.kept, 'grants': self.grants}
+        return since.collect(box, 'f1', request, {'order': [], 'to': [], 'kv': 'k', 'learned': {}}, {}, True)
+
+    def test_a_busy_slot_skips_the_round_without_collecting_here(self):
+        with (mock.patch.object(openclaw_cli, '_free', threading.BoundedSemaphore(1)), openclaw_cli.slot(),
+              mock.patch.object(subprocess, 'Popen') as child, mock.patch.object(apart, 'collect') as here,
+              self.assertNoLogs('personal-assistant', 'WARNING')):
+            self.assertEqual(self.collect_round(), (None, None))
+        child.assert_not_called()
+        here.assert_not_called()
 
     def test_a_child_that_fails_gives_none_and_logs_only_the_kind_of_error(self):
         broken = mock.Mock(path=Path(self.store.path).parent / 'missing' / 'events.sqlite', _seal_key=self.store._seal_key,
@@ -87,11 +106,8 @@ class Apart(unittest.TestCase):
             with self.assertRaises(apart.Stopped):
                 apart.run(self.store, self.scope, KEYS, SECRET, self.kept, self.grants, reads=True)
         self.assertIn('reason=child_stopped code=-9', logs.output[0])
-        import shared_graph_since as since
-        box = mock.Mock(connect=self.store.connect, meta=mock.Mock(return_value=None))
-        request = {'scope': self.scope, 'keys': ['k'], 'secret': 's', 'kept': self.kept, 'grants': self.grants}
         with mock.patch.object(apart, 'run', side_effect=apart.Stopped()), mock.patch.object(apart, 'collect') as here:
-            self.assertEqual(since.collect(box, 'f1', request, {'order': [], 'to': [], 'kv': 'k', 'learned': {}}, {}, True), (None, None))
+            self.assertEqual(self.collect_round(), (None, None))
         here.assert_not_called()
 
 

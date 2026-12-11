@@ -1,38 +1,39 @@
-"""How many `openclaw` commands The Machine runs at once, and which go first.
+"""How many heavy children The Machine runs at once, and which go first.
 
-Each `openclaw` command loads all of OpenClaw: a launcher of about 65 MB and a process that grows to 300 to 500 MB
-before it answers (a model status, a usage reading, a probe turn, a search). A hosted 4 GB Machine gives The Machine a
-ceiling of 900 MB for everything it runs (the hosting agent's memory guard). Right after a start every cache is empty,
-so its workers asked OpenClaw several things at once: three such commands next to the app went over the ceiling, the
-kernel stopped one and systemd restarted The Machine (2026-11-30, about a minute after each update's restart).
+Each `openclaw` command loads all of OpenClaw: about 520 MB including the launcher, main process, and the directory
+watch and read-only SQLite workers. A hosted 4 GB Machine gives this service a 900 MB memory ceiling. Even one command
+alongside a graph rebuild or Shared Graph collect can put the service over that ceiling. On Linux these children raise
+their own OOM score so the kernel prefers killing them to killing the server.
 
-At most SLOTS commands run at once in this process, one per 4 GB of memory, at most MAX_SLOTS (a 4 GB Machine has room
-for one). Two kinds of caller:
+OpenClaw commands, graph rebuilds, and Shared Graph collects share SLOTS slots in this process, one per 4 GB of memory
+and at most MAX_SLOTS. Two kinds of caller:
 - run(): work the owner waits for (Help, dictation, the model picker, a skill install, browser recovery, the AI's
   check, turning the owner's jobs back on) waits its turn, the wait counted against the command's own timeout.
-- try_run(): background work (readings, warm-ups, WhatsApp photos and voice notes, searches) never waits: with no slot
-  free, or while a run() call waits for one (the owner goes first), it starts nothing, and its worker tries again on
-  its next round. That also spreads a restart's burst.
-Both raise SlotBusy, a subprocess.TimeoutExpired, when they got no slot: the command never ran, so nothing failed.
+- try_run() and slot(wait=False): background commands and graph children never wait. With no slot free, or while a
+  run() call waits for one (the owner goes first), they start nothing, and the worker tries again on its next round.
+All raise SlotBusy, a subprocess.TimeoutExpired, when they get no slot: the child never ran, so nothing failed.
 Callers treat it as "not checked yet, try again soon", never as a failure, a provider down or a sign-in that ended.
 
 Claude Code's own print mode (claude_print.py) is not an `openclaw` command and never takes a slot: ungated() hands it
-plain subprocess.run. tests/test_openclaw_cli.py fails when app code starts an `openclaw` command another way."""
+plain subprocess.run. tests/test_architecture.py checks that app code uses the gate."""
 import contextlib
 import os
 import subprocess
+import sys
 import threading
 import time
 from pathlib import Path
 
-LAYER = 0  # a leaf: only the standard library
+from machine import child_oom
+
+LAYER = 0
 
 GB4 = 3_900_000_000  # a "4 GB" server reports a little less
 MAX_SLOTS = 4
 
 
 class SlotBusy(subprocess.TimeoutExpired):
-    """No slot came free in time (none at once, for try_run): the command never started. Not a failure: try again."""
+    """No slot came free in time (none at once for background work): the child never started. Try again."""
 
 
 def memory_bytes():
@@ -44,7 +45,7 @@ def memory_bytes():
 
 
 def slots(total=None):
-    """How many `openclaw` commands may run at once: one per 4 GB, at least 1, at most MAX_SLOTS."""
+    """How many gated children may run at once: one per 4 GB, at least 1, at most MAX_SLOTS."""
     total = memory_bytes() if total is None else total
     if not total:
         return MAX_SLOTS
@@ -54,7 +55,7 @@ def slots(total=None):
 SLOTS = slots()
 _free = threading.BoundedSemaphore(SLOTS)
 _count = threading.Lock()
-_waiting = 0  # run() calls waiting for a slot: try_run leaves the next free one to them
+_waiting = 0  # run() calls waiting for a slot: background work leaves the next free one to them
 
 
 def waiting():
@@ -101,13 +102,20 @@ def run(args, *, timeout=None, **kwargs):
     """subprocess.run(args, timeout=..., **kwargs) once a slot is free; the wait counts against `timeout`. For work the
     owner waits for."""
     with slot(timeout) as left:
-        return subprocess.run(args, timeout=left, **kwargs)
+        return _run(args, timeout=left, **kwargs)
 
 
 def try_run(args, *, timeout=None, **kwargs):
     """subprocess.run(args, timeout=..., **kwargs) when a slot is free now, else SlotBusy at once. For background work."""
     with slot(timeout, wait=False) as left:
-        return subprocess.run(args, timeout=left, **kwargs)
+        return _run(args, timeout=left, **kwargs)
+
+
+def _run(args, **kwargs):
+    if sys.platform == 'linux':
+        # Exec in the same child so its workers inherit the score. Python preexec_fn can deadlock a threaded server.
+        args = [sys.executable, '-IS', child_oom.__file__, *args]
+    return subprocess.run(args, **kwargs)
 
 
 def ungated(call):

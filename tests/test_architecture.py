@@ -14,7 +14,7 @@ split up. Static checks of the source only; nothing is imported or run.
 - i18n_extract's dashboard AREAS all resolve;
 - every one-shot model turn goes through model_service.run, none starts `openclaw infer model` itself.
 - every `openclaw` command the app starts goes through machine/openclaw_cli.py (one at a time per 4 GB), and no
-  function hands plain subprocess.run on to one that takes the gate.
+  function hands plain subprocess.run on to one that takes the gate. The graph children share the same gate.
 
 `python3 tests/test_architecture.py --owners` prints each module with the tables it owns."""
 import ast
@@ -1516,6 +1516,19 @@ class OpenclawCommands(unittest.TestCase):
                 found += direct_starts(path.read_text(encoding='utf-8'), rel.as_posix())
         self.assertEqual(sorted(set(found) - set(OPENCLAW_DIRECT)), [], 'start `openclaw` commands with machine.openclaw_cli.run')
         self.assertEqual(sorted(set(OPENCLAW_DIRECT) - set(found)), [])  # the list stays true
+
+    def test_graph_children_start_inside_the_background_slot(self):
+        def launches(tree):
+            return {n for n in tree if isinstance(n, ast.Call) and ast.unparse(n.func) == 'subprocess.Popen'}
+
+        for name in ('graph_apart.py', 'shared_graph_apart.py'):
+            with self.subTest(name):
+                starts = launches(nodes(name))
+                gated = {call for n in nodes(name) if isinstance(n, ast.With)
+                         if any(ast.unparse(item.context_expr) == 'openclaw_cli.slot(wait=False)' for item in n.items)
+                         for stmt in n.body for call in launches(ast.walk(stmt))}
+                self.assertTrue(starts, 'expected a graph child')
+                self.assertEqual(starts - gated, set(), 'graph children must share the OpenClaw slot')
 
     def test_the_check_catches_every_form(self):
         for body in ("    return subprocess.run([str(config.get('openclaw') or 'openclaw'), 'models', 'status'], timeout=9)\n",
