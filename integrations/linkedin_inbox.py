@@ -611,7 +611,7 @@ def reply_ledger():
 
 def managed_reply_cdp():
     # Use the Machine's explicit local endpoint only for the matching managed profile. Defer to the
-    # gateway when its config is not plain JSON or sets a browser policy we cannot enforce here.
+    # gateway when its oc_config is not plain JSON or sets a browser policy we cannot enforce here.
     address = os.environ.get('LINKEDIN_INBOX_REPLY_CDP', '')
     match = re.fullmatch(r'http://(?:127\.0\.0\.1|localhost):(\d{1,5})/?', address)
     if PROFILE != 'openclaw' or not match or not 0 < int(match[1]) < 65536:
@@ -619,12 +619,12 @@ def managed_reply_cdp():
     state = Path(os.environ.get('OPENCLAW_STATE_DIR') or Path.home() / '.openclaw').expanduser()
     path = Path(os.environ.get('OPENCLAW_CONFIG_PATH') or state / 'openclaw.json').expanduser()
     try:
-        config = json.loads(path.read_text())
-        browser = config['browser']
+        oc_config = json.loads(path.read_text())
+        browser = oc_config['browser']
         profiles = browser['profiles']
         profile = profiles[PROFILE]
-        gateway = config.get('gateway') or {}
-        if (any('$include' in part for part in (config, browser, profiles, profile, gateway))
+        gateway = oc_config.get('gateway') or {}
+        if (any('$include' in part for part in (oc_config, browser, profiles, profile, gateway))
                 or gateway.get('mode') == 'remote'
                 or not all(browser.get(k, True) is True for k in ('enabled', 'evaluateEnabled'))
                 or browser.get('ssrfPolicy') or browser.get('cdpUrl') or profile.get('cdpUrl')
