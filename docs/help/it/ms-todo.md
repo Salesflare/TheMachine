@@ -1,53 +1,53 @@
 ---
 title: Microsoft To Do
 area: connections
-summary: Importa in The Machine le attività aperte di Microsoft To Do e visualizza lì anche le tue attività. Se ne completi una in una delle due app, risulta completata in entrambe.
+summary: Importa in The Machine le attività aperte di Microsoft To Do e visualizza anche lì le tue attività. Se ne completi una da una delle due parti, risulta completata in entrambe.
 covers: connector:ms_todo
 code: connectors/ms_todo.py, task_sync.py, machine/app/task_sync.py
 site: Sign in with Microsoft, More sources, Remove
-translated: 9b0bfc5f6eb183b2
+translated: 1ad6df7af223a3bb
 ---
 ## Sposta le tue attività
 
-Collega Microsoft To Do per importare le attività aperte dai tuoi elenchi personali. Non serve esportarle prima. Verranno importati anche i titoli e le scadenze. Gli elenchi condivisi non vengono importati. Ogni attività viene assegnata a Lavoro o Personale in base all’argomento, come quelle che aggiungi tu. Se sposti un’attività in **Lavoro - The Machine** o **Personale - The Machine**, verrà assegnata a quell’area. Le attività completate di recente vengono conservate come contesto e non diventano attività da fare.
+Collega Microsoft To Do per importare le attività aperte dalle tue liste. Non devi prima esportarle. Verranno importati anche i titoli e le scadenze. Le liste condivise non vengono importate. Ogni attività viene assegnata a Lavoro o Personale in base al suo contenuto, come le attività che aggiungi tu. Se la sposti in **Lavoro - The Machine** o **Personale - The Machine**, verrà assegnata alla stessa area. Le attività completate di recente vengono conservate come riferimento, ma non diventano attività qui.
 
-Se sposti un’attività tra questi due elenchi, si sposta anche la relativa attività da fare. Microsoft To Do non viene mai condiviso con una Fleet di lavoro.
+Se sposti un'attività da una di queste due liste all'altra, si sposta anche la relativa attività qui. Microsoft To Do non viene mai condiviso con una Fleet di lavoro.
 
-Gli elenchi più grandi potrebbero richiedere più passaggi. Al termine dell’importazione, **Movimenti** mostra quante attività da fare sono state importate. In seguito, vengono importate le nuove attività e quelle in scadenza oggi o scadute da poco, quando diventano rilevanti. Un’email contrassegnata rimanda a Outlook. Se nella tua casella Outlook collegata c’è già un’attività da fare aperta per la stessa conversazione, l’attività viene aggiunta a quella esistente.
+Le liste molto lunghe potrebbero richiedere più passaggi. Quando l'importazione è completata, **Movimenti** mostra quante attività sono state importate. In seguito, vengono importate le nuove attività e quelle con scadenza oggi o scadute di recente, quando diventano rilevanti. Le email contrassegnate rimandano a Outlook. Se nella casella di posta Outlook collegata c'è già un'attività aperta per la stessa conversazione, l'attività viene aggiunta a quella esistente.
 
 ## Cosa resta sincronizzato
 
-- Se completi un’attività in Microsoft To Do, qui viene chiusa l’attività da fare. **Annulla** la ripristina.
-- Se riapri un’attività in Microsoft To Do, qui potrebbe riaprirsi anche l’attività da fare. Le modifiche al titolo o alla scadenza di un’attività aperta vengono riportate anche qui.
-- Se sposti un’attività a un giorno successivo, la relativa attività da fare viene posticipata fino a quel giorno. Se la sposti a oggi o a un giorno precedente, l’attività da fare posticipata viene riaperta. Un’attività da fare con un orario di invio impostato con Invia più tardi mantiene quell’orario.
-- Se elimini una delle tue attività in Microsoft To Do, il collegamento viene interrotto e l’attività da fare resta qui.
+- Se completi un'attività in Microsoft To Do, qui viene chiusa. **Annulla** la riapre.
+- Se riapri un'attività in Microsoft To Do, potrebbe riaprirsi anche qui. Le modifiche al titolo o alla scadenza di un'attività aperta vengono riportate anche qui.
+- Se sposti un'attività a un giorno successivo, la relativa attività viene posticipata fino a quel giorno. Se la sposti a oggi o a un giorno precedente, l'attività posticipata viene riaperta. Un'attività con un invio programmato conserva l'orario.
+- Se elimini una tua attività in Microsoft To Do, il collegamento viene interrotto e l'attività resta qui.
 
-## Le tue attività da fare in Microsoft To Do
+## Le tue attività in Microsoft To Do
 
-Le attività da fare aperte compaiono anche in Microsoft To Do, incluse quelle posticipate e in attesa, con la relativa scadenza e un link all’attività da fare: quelle personali nell’elenco **Personale - The Machine**, quelle di lavoro in **Lavoro - The Machine**. Puoi rinominare questi elenchi. Se non è ancora chiaro a quale area appartiene un’attività da fare, viene assegnata a Lavoro e spostata quando l’area è nota.
+Anche le tue attività aperte vengono visualizzate in Microsoft To Do, comprese quelle posticipate e in attesa, con la relativa scadenza e un link all'attività: quelle personali nella lista **Personale - The Machine** e quelle di lavoro in **Lavoro - The Machine**. Puoi rinominare queste liste. Se l'area di un'attività non è ancora certa, viene assegnata a Lavoro e spostata quando l'area è nota.
 
-I messaggi dell’attività da fare restano qui. Un elenco chiamato **The Machine** creato in precedenza diventa **Lavoro - The Machine** e mantiene le sue attività.
+I messaggi dell'attività restano qui. Una lista che prima si chiamava **The Machine** diventa **Lavoro - The Machine**, insieme alle sue attività.
 
-Microsoft To Do non può ricevere indicazioni di priorità da altre app, quindi le copie per cui serve il tuo intervento vengono contrassegnate come importanti, mentre quelle in attesa o posticipate no. Ordina un elenco per importanza per visualizzarle in cima. Se modifichi l’importanza manualmente, resta invariata finché l’attività da fare non viene spostata.
+Microsoft To Do non può recepire le priorità impostate nelle altre app, quindi le copie su cui devi intervenire vengono contrassegnate come importanti, mentre quelle in attesa o posticipate no. Ordina una lista per importanza per visualizzarle in cima. Se modifichi questa impostazione manualmente, resta così finché l'attività non viene spostata.
 
-Quando posticipi un’attività da fare, la sua copia resta aperta e viene spostata al giorno in cui ricompare. Quando è in attesa di altre persone, alla copia viene assegnata la categoria **In attesa** e viene spostata al momento in cui è previsto il controllo. La scadenza originale resta sull’attività da fare in The Machine. Le tue note restano come le hai scritte.
+Quando posticipi un'attività, la relativa copia resta aperta e viene spostata al giorno in cui tornerà. Se è in attesa di altre persone, la copia riceve la categoria **In attesa** e viene spostata al momento in cui è previsto un controllo. La scadenza originale resta sull'attività in The Machine. Le tue note personali restano come le hai scritte.
 
-Un’attività da fare che risulta completata viene contrassegnata come completata in Microsoft To Do e si riapre se ricompare. Se qui modifichi il titolo, la modifica viene riportata anche nella copia, a meno che nel frattempo tu non abbia modificato il titolo in Microsoft To Do: in quel caso, prevale la tua modifica.
+Una copia sospesa in attesa di una notifica programmata resta aperta e assume quella data finché l'attività non viene chiusa o la sospensione non termina. Altrimenti, un'attività che risulta completata viene contrassegnata come tale in Microsoft To Do e riaperta se ricompare. Se modifichi qui il titolo, la modifica viene riportata anche sulla copia, a meno che tu non abbia modificato il titolo in Microsoft To Do nel frattempo: in quel caso, prevale la tua modifica.
 
-Se uno di questi elenchi è condiviso, le copie non vengono aggiunte. Se sposti una copia in un altro tuo elenco non condiviso, il collegamento resta attivo. Se sposti un’attività in un elenco condiviso o condividi il suo elenco, la tua Machine smette di modificarla.
+Se una di queste liste è condivisa, le copie non vengono aggiunte. Se sposti una copia in un'altra delle tue liste non condivise, il collegamento resta attivo. Se sposti un'attività in una lista condivisa o condividi la sua lista, la tua Machine non potrà più modificarla.
 
-- Se qui contrassegni un’attività come Fatto o Non serve, l’attività viene completata in Microsoft To Do, anche se l’hai aggiunta tu e la chiudi personalmente. **Annulla** la riapre. Le attività che hai aggiunto tu non vengono mai eliminate da Microsoft To Do. Microsoft To Do non può spostare un’attività tra elenchi, quindi se cambia area la copia viene ricreata nell’altro elenco e quella precedente viene rimossa. Una copia a cui hai aggiunto note, un promemoria o un file resta dov’è.
-- Se elimini una copia in Microsoft To Do, la relativa attività da fare viene chiusa qui con Non serve. Puoi usare **Annulla** per ripristinarla.
-- Se completi un’attività in Microsoft To Do, la relativa attività da fare viene chiusa qui, come succede con quelle che hai aggiunto tu.
+- Se qui contrassegni un'attività come Fatto o Non serve, l'attività viene completata in Microsoft To Do. Questo vale anche per le tue attività, quando le chiudi tu. **Annulla** la riapre lì. Le tue attività non vengono mai eliminate da Microsoft To Do. Microsoft To Do non può spostare un'attività da una lista all'altra, quindi una copia che cambia area viene ricreata nell'altra lista e quella vecchia viene rimossa. Una copia a cui hai aggiunto note, un promemoria o un file resta dov'è.
+- Se elimini una copia in Microsoft To Do, la relativa attività qui viene chiusa come Non serve. Puoi usare **Annulla** per riaprirla.
+- Se completi un'attività in Microsoft To Do, la relativa attività qui viene chiusa, come succede con le tue attività.
 
-Se hai collegato più app per le attività, ad esempio Microsoft To Do e Todoist o due account Microsoft To Do, ognuna riceve tutte le attività da fare. Se ne completi una in un’app, l’attività da fare viene chiusa qui e anche le sue copie nelle altre app.
+Se colleghi più app per le attività, per esempio Microsoft To Do e Todoist o due account Microsoft To Do, ognuna riceve tutte le attività. Se ne completi una in un'app, l'attività qui viene chiusa, insieme alle sue copie nelle altre app.
 
-Per interrompere la sincronizzazione, disattiva **Aggiungere e chiudere compiti** in **Dettagli**. Le tue attività continueranno a essere importate. Se la riattivi, da quel momento in poi verranno inviate a Microsoft To Do solo quelle che decidi tu.
+Per interrompere questa sincronizzazione, disattiva **Aggiungere e chiudere compiti** in **Dettagli**. Le tue attività continueranno a essere importate. Quando riattivi l'opzione, solo le attività che deciderai di inviare da quel momento in poi verranno trasferite a Microsoft To Do.
 
-## Collega Microsoft To Do
+## Collegalo
 
-In **Connessioni**, premi **+ Aggiungi**, scegli Microsoft To Do, poi seleziona **Accedi con Microsoft** e autorizza l’accesso. Puoi usare un account personale, aziendale o scolastico. Non ti viene chiesto se usare Lavoro o Personale: sulla relativa scheda compare **Lavoro e personale**. Se usi una Machine ospitata, puoi trovarlo anche in **Altre fonti** nella pagina di configurazione. Se gestisci The Machine per conto tuo, prima associala al tuo account.
+In **Connessioni**, premi **+ Aggiungi**, scegli Microsoft To Do, poi **Accedi con Microsoft** e consenti l'accesso. Puoi usare un account personale, aziendale o scolastico. Non ti chiede di scegliere tra Lavoro e Personale: sulla scheda compare **Lavoro e personale**. Se usi una Machine ospitata, puoi trovarlo anche in **Altre fonti** nella pagina di configurazione. Se gestisci The Machine in autonomia, prima collegala al tuo account.
 
-## Rimuovi Microsoft To Do
+## Rimuovilo
 
-In **Connessioni**, apri Microsoft To Do, poi **Dettagli** e **Disconnetti**. Se usi una Machine ospitata, seleziona **Rimuovi** nella pagina di configurazione. Le attività da fare già importate restano qui e i tuoi elenchi Microsoft To Do non cambiano.
+In **Connessioni**, apri Microsoft To Do, poi **Dettagli** e **Disconnetti**. Se usi una Machine ospitata, seleziona **Rimuovi** nella pagina di configurazione. Le attività già importate restano qui e le tue liste di Microsoft To Do non cambiano.
