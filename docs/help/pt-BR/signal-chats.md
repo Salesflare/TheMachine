@@ -1,42 +1,44 @@
 ---
-title: Chats do Signal
+title: Conversas do Signal
 area: connections
-summary: Seus chats e grupos do Signal, lidos como em um dispositivo vinculado ao seu celular. As respostas só são enviadas depois da sua aprovação.
+summary: Suas conversas e grupos do Signal, lidos como um dispositivo vinculado ao seu celular. As respostas só são enviadas depois da sua aprovação.
 covers: connector:signal
 code: onboarding.py, signal_setup.py, signal_mirror.py, signal_store.py, signal_send.py
 keywords: Signal, linked device, QR code
-translated: 394f040be6187ec4
+translated: 608a541188a59407
 ---
 ## O que ela lê
 
-Seus chats e grupos, como em um dispositivo vinculado ao seu celular, como no Signal Desktop. O Signal não envia mensagens antigas para um novo dispositivo vinculado, então ela começa a ler a partir do momento em que você faz a vinculação. Uma nova mensagem chega à sua Machine em cerca de 15 segundos.
+Suas conversas e grupos, como um dispositivo vinculado ao seu celular, assim como no Signal Desktop. O Signal não envia mensagens antigas para um novo dispositivo vinculado, então sua Machine começa a ler a partir do momento em que você a vincula. Uma nova mensagem chega à sua Machine em cerca de 15 segundos.
 
-Fotos, mensagens de voz e arquivos aparecem identificados pelo tipo ("Enviou uma foto"), sem mostrar o conteúdo. A mídia de visualização única não mantém nenhum conteúdo. Edições e exclusões acompanham o que aconteceu no seu celular, e as mensagens temporárias somem da sua Machine quando o prazo acaba.
+Na [Caixa de entrada](inbox.md), um tique circulado significa que a mensagem foi enviada, dois significam que foi entregue e dois tiques preenchidos significam que foi lida. Em um grupo, esses avisos podem vir de apenas uma pessoa. O Signal só compartilha confirmações de leitura quando as duas pessoas ativaram esse recurso.
 
-Stories, reações, chamadas e Nota para mim são ignorados. Nada é marcado como lido.
+Fotos, mensagens de voz e arquivos aparecem como são ("Enviou uma foto"), sem mostrar o conteúdo. Mídias de visualização única não têm conteúdo algum. Edições e exclusões refletem o que aconteceu no seu celular, e as mensagens temporárias desaparecem da sua Machine quando o prazo termina.
+
+Stories, reações, chamadas e Note to Self são ignorados. Nada é marcado como lido.
 
 ## O que ela pode enviar
 
-Uma mensagem de texto em um chat existente, somente depois que você aprovar a tarefa. Quando é útil, a resposta cita a mensagem à qual responde. As mensagens são enviadas uma por vez, com uma pausa entre elas.
+Uma mensagem de texto em uma conversa existente, somente depois que você aprovar a tarefa. Quando ajuda, a resposta cita a mensagem à qual responde. As mensagens são enviadas uma de cada vez, com uma pausa entre elas.
 
-Se uma tarefa chegou por e-mail, mas você conversa com essa pessoa pelo Signal, diga isso no chat da tarefa. A The Machine encontra o chat que você já tem com essa pessoa e muda o rascunho para o Signal, para você revisar e enviar. Ela nunca inicia um novo chat.
+Se uma tarefa chegou por e-mail, mas você conversa com essa pessoa pelo Signal, diga isso no chat da tarefa. A Machine encontra a conversa existente com essa pessoa e muda o rascunho para Signal, para você revisar e enviar. Ela nunca inicia uma conversa nova.
 
 ## Conectar
 
-1. No painel, abra **Conexões**, depois **Chat**, e escolha Chats do Signal.
-2. No celular, abra o Signal, vá para Configurações, **Dispositivos vinculados**, **Vincular novo dispositivo** e leia o código.
+1. No painel, abra **Conexões**, depois **Chat**, e escolha Conversas do Signal.
+2. No celular, abra Configurações no Signal, toque em **Dispositivos vinculados**, depois em **Vincular novo dispositivo** e leia o código.
 
-Para ler o código, você precisa de uma segunda tela: o Signal só permite vincular um dispositivo por QR code. Outra opção é executar `assistant connect signal` em um terminal e ler o código exibido.
+Para ler o código, você precisa de uma segunda tela: o Signal só vincula um dispositivo por QR code. Outra opção é executar `assistant connect signal` em um terminal e ler o código exibido.
 
-Sua Machine mantém as chaves do dispositivo vinculado nela mesma. Elas nunca saem dela.
+Sua Machine mantém as chaves do dispositivo vinculado nela mesma. Elas nunca saem da sua Machine.
 
 ## Quando a conexão é interrompida
 
-A conexão usa o signal-cli, um cliente não oficial do Signal. Sua Machine baixa uma versão específica e verifica a soma de verificação antes de executá-la. O Signal pode deixar de aceitá-la a qualquer momento.
+A integração usa o signal-cli, um cliente não oficial do Signal. Sua Machine baixa uma versão específica e confere a soma de verificação antes de executá-la. O Signal pode deixar de aceitá-la a qualquer momento.
 
-- **O Signal desvinculou esta Machine**: você removeu a conexão pelo celular ou o Signal encerrou a vinculação. Pressione **Reconectar** em **Conexões** e leia um novo código.
-- **Atualize The Machine para o Signal**: o Signal não aceita mais o cliente do Signal usado pela sua Machine. Atualize a The Machine.
+- **O Signal desvinculou esta Machine**: você a removeu no celular ou o Signal encerrou o vínculo. Toque em **Reconectar** em **Conexões** e leia um novo código.
+- **Atualize The Machine para o Signal**: o Signal não aceita mais o cliente do Signal usado por esta Machine. Atualize The Machine.
 
 ## Remover
 
-Abra **Conexões**, escolha Chats do Signal, toque em **Detalhes** e depois em **Desconectar**. Sua Machine apaga as chaves e tudo o que guardou para o Signal. Remova também a conexão pelo celular: abra o Signal, vá para Configurações, toque em **Dispositivos vinculados**, toque em The Machine e desvincule-a.
+Em **Conexões**, abra Conversas do Signal, toque em **Detalhes** e depois em **Desconectar**. Sua Machine apaga as chaves e tudo o que guardou para o Signal. Remova também o dispositivo no celular: abra Signal, Configurações, **Dispositivos vinculados**, toque em The Machine e desvincule-a.
