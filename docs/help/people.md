@@ -120,6 +120,8 @@ Someone you add stays, also with no messages yet. Their first message joins them
 
 **Edit**, at the top of their page, changes their name, title, organization, location, LinkedIn, phones and emails, what they are to you, and Work or Personal. Its **Notes** field is for anything you want to remember; notes stay through merges. **Save** keeps it, **Cancel** leaves it as it was.
 
+On a computer, a long name in the edit header ends with an ellipsis if it doesn't fit. Hover over it or look in the **Name** field to see it in full.
+
 In **Contact**, the LinkedIn link shows their public handle when available. Otherwise it reads **LinkedIn profile**. Both open the saved profile.
 
 Your edits stay, also when their details are looked up again, and through **Merge** and **Undo**. Empty a field to use the looked-up value again. An empty name brings back the one from their messages.

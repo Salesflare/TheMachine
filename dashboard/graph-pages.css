@@ -147,11 +147,11 @@ button.node:hover{text-decoration:underline;background:none}
 .graph-crumbs>a[data-crumb]:not([data-crumb=""])::before{content:'‹';content:'‹'/'';font-size:1.5em;line-height:1;margin-top:-2px}}
 /*@lazy*/
 /* A person page reached outside the Inbox uses its own back link in place of the section head. */
-body:has(#people:not([hidden]) .person-crumbs>a) #page-head,.person-crumbs:not(:has(>a)){display:none}
+body.m-person-trail #page-head,.person-crumbs:not(:has(>a)){display:none}
 @media(min-width:561px){.person-crumbs>a{display:inline-flex;align-items:center;gap:6px;min-height:24px;font-weight:var(--fw-medium)}
 .person-crumbs>a::before{content:'‹';content:'‹'/'';font-size:1.5em;line-height:1;margin-top:-2px}}
-@media(max-width:560px){#people-view .graph-crumbs:has(>a[data-crumb]:not([data-crumb=""]))~.graph-detail>.name-row h3{white-space:normal;overflow:visible;overflow-wrap:break-word}}  /* no crumb to show a long name whole: it wraps */
-#people-view .person-crumbs+.graph-detail>.name-row h3{white-space:normal;overflow:visible;overflow-wrap:break-word}
+@media(max-width:560px){#people-view .graph-crumbs:is(.person-crumbs,:has(>a[data-crumb]:not([data-crumb=""])))~.graph-detail>.name-row h3{white-space:normal;overflow:visible;overflow-wrap:break-word}}  /* no crumb to show a long name whole: it wraps */
+#people-view .person-crumbs+.graph-detail:not(.org-editing)>.name-row h3{white-space:normal;overflow:visible;overflow-wrap:break-word}
 /* Known about them: plain lines, each with a small menu (Edit, Not about them, Remove), and Add in the head. */
 .graph-known{list-style:none;margin:0;padding:0}
 .graph-known li{display:flex;align-items:flex-start;gap:var(--sp-2);padding:var(--sp-2) 0;border-top:1px solid var(--border);font-size:var(--fs-sm);line-height:1.45}
