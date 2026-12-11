@@ -15,7 +15,7 @@ from seams import patch_everywhere
 
 from machine.app import inbox
 from machine import todo_states
-from machine.store import inbox_threads, review
+from machine.store import inbox_threads, review, sent_echo
 from pinned import pinned
 
 spec = importlib.util.spec_from_file_location('inbox_assistant', Path(__file__).parent.parent.joinpath('assistant.py'))
@@ -209,6 +209,37 @@ class Inbox(unittest.TestCase):
             self.assertNotIn(reply, self.kinds('me', current=clock.at))
             with self.store.connect() as db:
                 self.assertEqual(db.execute('SELECT status FROM suggestions WHERE id=?', (todo,)).fetchone()[0], 'completed')
+
+    def test_synced_sent_reply_updates_a_snoozed_conversation_without_waking_it(self):
+        with pinned(NOW) as clock:
+            first, = self.add(chat('Please check the form', 'one', from_me=False))
+            todo = self.todo(first)
+            self.move(first, 'snooze', snooze_option='2h')
+            action = {'kind': 'whatsapp', 'account_id': 'home', 'chat_id': 'one', 'body': 'I will check it.'}
+            sent = sent_echo.keep(self.store, self.store.config, action,
+                                  {'id': 'reply-job', 'suggestion_id': todo}, {'message_id': 'whatsapp:reply-id'})
+            self.assertIsNotNone(sent)
+            self.assertEqual(self.kinds('snoozed'), [sent])
+
+            clock.move(seconds=2)
+            synced = {**chat(action['body'], 'one', from_me=True, message_id='reply-id'), 'occurred_at': clock.at.isoformat()}
+            self.assertEqual(self.add(synced), [sent])
+            self.assertEqual(self.kinds('snoozed', current=clock.at), [sent])
+            with self.store.connect() as db:
+                indexed = db.execute('SELECT latest_id,latest_at FROM inbox_state WHERE ended_at IS NULL').fetchone()
+                self.assertEqual(tuple(indexed), (sent, synced['occurred_at']))
+
+            # A normal edit keeps the send link and leaves the next move to a new incoming message.
+            self.assertEqual(self.add({**synced, 'body': 'I will check it this afternoon.'}), [sent])
+            with self.store.connect() as db:
+                self.assertEqual(db.execute('SELECT COUNT(*) FROM events WHERE account_id=?', ('home',)).fetchone()[0], 2)
+                meta = db.execute('SELECT metadata FROM events WHERE id=?', (sent,)).fetchone()[0]
+                self.assertEqual(json.loads(meta)['sent_job'], 'reply-job')
+            self.assertEqual(self.kinds('snoozed', current=clock.at), [sent])
+            clock.move(minutes=2)
+            incoming, = self.add({**chat('Here is the new form', 'one', from_me=False), 'occurred_at': clock.at.isoformat()})
+            self.assertEqual(self.kinds('snoozed', current=clock.at), [])
+            self.assertEqual(self.kinds('me', current=clock.at), [incoming])
 
     def test_new_filters_page_by_distinct_thread_and_snooze_time(self):
         with pinned(NOW):
