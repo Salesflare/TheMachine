@@ -114,6 +114,8 @@ language, a new one too, and refuses a word before the kind when the kind comes 
 
 | Key | Meaning |
 |---|---|
+| `Pick a key` | The empty choice in LinkedIn welcome’s Adds people picker. A key is the credential made in Settings, Apps, under Add a key. |
+| `{} with Read & edit.` | The placeholder is the linked action Add a key. Read & edit is the name of the access level in Settings, Apps. |
 | `{} to {} (a message)` | Where a to-do came from: a message the owner sent. The first placeholder is the kind of message (WhatsApp, Email, Slack, Linear issue), never a person or a place. The second is who it went to: a person, a company, a channel or a group chat, its name as written, so nothing around it may need inflecting it or may fit a person only. "WhatsApp to Anna", "Email to Acme", "Slack to #general": a WhatsApp message addressed to Anna. Never "from {} to {}" and never as if the kind sends something. It must read clearly different from "{} from {}". |
 | `{} from {} (a source)` | Where a to-do came from: a message the owner got. The first placeholder is the kind of message (WhatsApp, Email, Android notification, notes), never a person or a place. The second is who sent it, or where it was said: a person, a company, an app, a channel or a meeting, its name as written, so nothing around it may need inflecting it or may fit a person only. "WhatsApp from Anna", "Android notification from WhatsApp", "Slack from #general". |
 | `Android notification` | One notification an app on the owner's Android phone showed, which The Machine reads, as the first placeholder of "{} from {}" ("Android notification from WhatsApp"). The singular of "Android notifications". |

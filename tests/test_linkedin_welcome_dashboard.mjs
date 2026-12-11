@@ -1,0 +1,88 @@
+// The Connections > LinkedIn > Set up dialog, using made-up data only.
+import assert from 'node:assert/strict';
+import {createServer} from 'node:http';
+import {dashboardPage} from './dashboard-page.mjs';
+import {catalogText,readCatalog} from './i18n-catalog.mjs';
+import {callAfter,quiet} from './page-calls.mjs';
+import {chromium} from './browser.mjs';
+
+const dashboard=await dashboardPage(),en=await readCatalog('en'),text=(key,...args)=>catalogText(en,key,...args);
+const connector={id:'linkedin',service:'linkedin',group:'chat',card_title:'LinkedIn',li_welcome:true};
+const key={id:'signup',name:'Signup workflow'},view={texts:{},cap:20,source:null,state:'off',people:[],note_max:200};
+let hasKey=false;
+const server=createServer(async(req,res)=>{
+ const path=new URL(req.url,'http://fixture.invalid').pathname;
+ res.setHeader('Content-Type',path==='/'?'text/html':'application/json');
+ if(path==='/'){res.end(dashboard);return}
+ if(path==='/i18n/en.json'){res.end(JSON.stringify(en));return}
+ if(path==='/api/status'){res.end(JSON.stringify({suggestions:[],promises:[],decisions:[],connectors:[connector],suggestion_counts:{}}));return}
+ if(path==='/api/action'){
+  let body='';for await(const chunk of req)body+=chunk;
+  const {action}=JSON.parse(body);
+  if(action==='linkedin_welcome_view'){res.end(JSON.stringify({...view,has_key:hasKey,connections:hasKey?[key]:[]}));return}
+  if(action==='ai_connections'){
+   const connections=Array.from({length:5},(_,i)=>({id:`key-${i}`,name:`Lookup ${i+1}`,kind:'key',level:'read',expires_at:'2030-01-01'}));
+   res.end(JSON.stringify({connections}));return
+  }
+ }
+ res.end('{}');
+});
+await new Promise(r=>server.listen(0,'127.0.0.1',r));
+const origin=`http://127.0.0.1:${server.address().port}`,errors=[];
+let browser;
+try{
+ browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',args:['--no-sandbox','--disable-dev-shm-usage']});
+ for(const width of [390,1440])for(const colorScheme of ['light','dark']){
+  hasKey=false;
+  const mobile=width===390,context=await browser.newContext({viewport:{width,height:mobile?844:900},colorScheme,
+   isMobile:mobile,hasTouch:mobile,locale:'en-US',reducedMotion:'reduce'}),page=await context.newPage();
+  await context.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());
+  page.on('pageerror',err=>errors.push(err.message));
+  await page.goto(origin+'/#connections=chat');
+  const row=page.locator('[data-conn-open="linkedin"]'),edit=page.getByRole('button',{name:text('Set up'),exact:true});
+  const openCard=async()=>{await row.waitFor();await quiet(page);if(await row.getAttribute('aria-expanded')!=='true')await row.click()};
+  await openCard();await edit.click();
+  const dialog=page.getByRole('dialog',{name:text('LinkedIn welcome')}),fields=dialog.locator('textarea');
+  const counter=dialog.locator('#liw-count'),select=dialog.getByLabel(text('Adds people'));
+  await dialog.waitFor();await quiet(page);
+  assert.equal(await counter.textContent(),text('{} / {}',0,200));
+  const nextLabel=dialog.getByText(text('First message, 2 hours after they accept'),{exact:true});
+  const noOverlap=async()=>{
+   const c=await counter.boundingBox(),l=await nextLabel.boundingBox();
+   assert.ok(l.y>=c.y+c.height+8,`${width} ${colorScheme}: counter ends above the next label`);
+  };
+  await noOverlap();
+  assert.equal(await select.locator('option').first().textContent(),text('Pick a key'));
+  const picker=await select.boundingBox();
+  const message='Hi {first_name}!\n\nThanks for taking a look.\nWould a quick example help?\nHappy to share one.';
+  for(const field of await fields.all()){
+   const before=await field.evaluate(e=>({height:e.clientHeight,scroll:e.scrollHeight,
+    threeLines:3*parseFloat(getComputedStyle(e).lineHeight)+2*parseFloat(getComputedStyle(e).paddingTop)}));
+   assert.ok(before.height>=Math.floor(before.threeLines)&&before.scroll<=before.height+1,`${width}: three clear lines`);
+   const r=await field.boundingBox();
+   assert.ok(Math.abs(r.x-picker.x)<=1&&Math.abs(r.width-picker.width)<=1,`${width}: select lines up with messages`);
+   await field.fill(message);
+   const grown=await field.evaluate(e=>({height:e.clientHeight,scroll:e.scrollHeight}));
+   assert.ok(grown.height>before.height&&grown.scroll<=grown.height+1,`${width}: room for the full message`);
+  }
+  await noOverlap();
+  assert.equal(await counter.textContent(),text('{} / {}',message.replace('{first_name}','Maximiliana').replace(/\s+/g,' ').length,200));
+  await dialog.getByRole('link',{name:text('Add a key')}).click();
+  await dialog.waitFor({state:'hidden'});
+  await page.getByRole('heading',{name:text('Add a key')}).waitFor();
+  await page.waitForFunction(()=>{
+   const a=document.activeElement,r=a?.getBoundingClientRect();
+   return location.hash==='#settings/apps'&&a?.closest('#ai-key-form')&&r.top>=0&&r.bottom<=innerHeight;
+  });
+  hasKey=true; // a key is now available, without making or sending anything in the browser
+  await page.evaluate(()=>{location.hash='#connections=chat'});
+  await openCard();
+  await callAfter(page,'linkedin_welcome_view',()=>edit.click());
+  await dialog.waitFor();
+  assert.equal(await fields.first().inputValue(),message,'visiting Apps keeps the unsaved text');
+  assert.equal(await dialog.getByRole('link',{name:text('Add a key')}).count(),0);
+  await select.selectOption(key.id);
+  await context.close();
+ }
+ assert.deepEqual(errors,[]);
+}finally{await browser?.close();server.close()}

@@ -159,6 +159,21 @@ class Card(Base):
         view = self.act('linkedin_welcome_save', texts=TEXTS, cap=20, adds=self.cid, source='dashboard')
         self.assertEqual(view['source'], self.cid)
 
+    def test_the_key_hint_needs_an_active_read_and_edit_key(self):
+        with self.db() as db:
+            ai_access.new_key(db, 'Lookup', 'read', 'both', '30d')
+        view = self.act('linkedin_welcome_view')
+        self.assertFalse(view['has_key'])
+        self.assertEqual(view['connections'], [{'id': self.cid, 'name': 'Claude'}])
+        with self.db() as db:
+            key_id = ai_access.new_key(db, 'Signup workflow', 'draft', 'both', '30d')['id']
+        view = self.act('linkedin_welcome_view')
+        self.assertTrue(view['has_key'])
+        self.assertIn({'id': key_id, 'name': 'Signup workflow'}, view['connections'])
+        with self.db() as db:
+            db.execute('UPDATE ai_connections SET expires_at=created_at WHERE id=?', (key_id,))
+        self.assertFalse(self.act('linkedin_welcome_view')['has_key'])
+
     def test_approve_pins_the_linkedin_account_and_needs_one(self):
         self.turn_on()
         with self.db() as db:

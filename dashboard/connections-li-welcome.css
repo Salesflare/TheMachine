@@ -1,0 +1,10 @@
+/*@lazy*/
+#liw-dialog .snooze-heading button{display:grid;place-items:center;width:34px;height:34px;padding:0}
+#liw-dialog .snooze-heading svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.8}
+#liw-form{display:grid;gap:var(--sp-3)}
+#liw-form :is(.liw-field,label){display:grid;gap:6px;min-width:0}
+#liw-form :is(p,.actions,input,select,textarea){margin:0}
+#liw-form :is(input,select,textarea){width:100%;min-width:0}
+#liw-form textarea{height:auto;max-height:36dvh;line-height:1.45;resize:none}
+#liw-form small{font-size:var(--fs-xs)}
+/*@eager*/

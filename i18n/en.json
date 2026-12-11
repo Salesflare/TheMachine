@@ -4829,6 +4829,7 @@
  "Pick a date to resume, or none": "Pick a date to resume, or none",
  "Pick a day and 1 to {} days": "Pick a day and 1 to {} days",
  "Pick a folder for the vault, not your home folder": "Pick a folder for the vault, not your home folder",
+ "Pick a key": "Pick a key",
  "Pick a language, or Detect": "Pick a language, or Detect",
  "Pick a mailbox to send it from.": "Pick a mailbox to send it from.",
  "Pick a month and a day": "Pick a month and a day",
@@ -8991,6 +8992,7 @@
   "one": "{} ({} line)",
   "other": "{} ({} lines)"
  },
+ "{} / {}": "{} / {}",
  "{} 5-hour limit reached.": "{} 5-hour limit reached.",
  "{} 5-hour limit {}% used. Preparing is slowed.": "{} 5-hour limit {}% used. Preparing is slowed.",
  "{} Check recovered and saved.": "{} Check recovered and saved.",
@@ -9904,6 +9906,7 @@
  },
  "{} went back to the start, so it stopped this sign-in. Wait a minute, then try again.": "{} went back to the start, so it stopped this sign-in. Wait a minute, then try again.",
  "{} went quiet": "{} went quiet",
+ "{} with Read & edit.": "{} with Read & edit.",
  "{} with no reply in 10+ days": "{} with no reply in 10+ days",
  "{} with {} (a chat)": "{} with {}",
  "{} without a secure web address left out.": "{} without a secure web address left out.",

@@ -96,7 +96,8 @@ LAZY = {
     'browser': ('connections-browser.js',),  # Browser history: its browsers on the card, and Delete shared history
     'browserpair': ('connections-browser-pair.css', 'connections-browser-pair.js'),  # its pairing page under + Add; not in 'browser', which is at its budget
     'obsidian': ('connections-obsidian.css', 'connections-obsidian.js'),
-    'liwelcome': ('connections-li-welcome.js',),  # the LinkedIn welcome on the LinkedIn card; not in 'connections', which is at its budget  # Obsidian's page under + Add; not in 'browser', which is at its budget
+    'liwelcome': ('connections-li-welcome.js',),  # the LinkedIn welcome on the LinkedIn card
+    'liwform': ('connections-li-welcome.css', 'connections-li-welcome-form.js'),  # its editor opens on Set up
     'pushask': ('settings-push-ask.css', 'settings-push-ask.js'),  # the phone app's question before the phone's (pushAskMaybe)
     'fleet': ('fleet-manage.css', 'fleet-rules.js', 'fleet-sharing.js', 'fleet-tabs.js', 'fleet-manage.js'),
     'fleetshare': ('fleet-intercom.js',),
@@ -170,6 +171,7 @@ LAZY_WITH = {
     'browserpair': ('connections',),  # the same
     'obsidian': ('connections',),  # the same
     'liwelcome': ('connections',),  # the same
+    'liwform': ('liwelcome',),
     'kept': ('compose', 'followups'),  # only while their dialogs are open
     'replywin': ('compose', 'msgview'),  # openReply waits for it; replyBar runs in the viewer, which has msgview
     'replyctx': ('compose',),  # replyContext draws only into openReply's open window (replyFail uses none of compose's)
