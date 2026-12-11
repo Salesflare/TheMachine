@@ -1,192 +1,194 @@
 ---
 title: Personen
 area: graph
-summary: Alle, mit denen du in Kontakt bist: ihre Seite, Zusammenfassung und ihr Verlauf sowie alles zum Hinzufügen, Bearbeiten, Zusammenführen oder Löschen von Personen.
+summary: Alle, mit denen du Kontakt hast: ihre Seite, Zusammenfassung und ihr Verlauf sowie Infos dazu, wie du Personen hinzufügst, bearbeitest, zusammenführst oder löschst.
 code: graph.py, crm.py, bounces.py, enrichment.py, record_log.py, dashboard.html
 order: 2
-translated: 1ee1b98bceea2f0b
+translated: 1f1cc930c8d88e4f
 ---
-Alle, mit denen du in Kontakt bist, nach Nähe sortiert, aus deinen Nachrichten und Meetings. Newsletter, Belege und andere Rundmails fügen erst dann jemanden hinzu, wenn du antwortest. Sie stehen unter „Ausgeblendete Absender“ unterhalb der Liste. Mit „Als Person anzeigen“ wird jemand zur Liste hinzugefügt. Felder, Tags und Import funktionieren in allen drei Listen gleich, jede Liste hat aber eigene Filter: siehe [Graph](graph.md).
+Alle, mit denen du Kontakt hast, zuerst die engsten, aus deinen Nachrichten und Meetings. Newsletter, Quittungen und andere Mailings fügen erst dann jemanden hinzu, wenn du antwortest. Sie stehen unter „Ausgeblendete Absender“ unterhalb der Liste. Mit „Als Person anzeigen“ wird jemand hinzugefügt. Felder, Tags und Import funktionieren in allen drei Listen gleich, jede Liste hat eigene Filter: siehe [Graph](graph.md).
 
-Ein gemeinsames Postfach (info@, Kundenservice, der Name eines Shops) zählt für die zugehörige Organisation, nicht als Person, auch wenn du dorthin schreibst.
+Ein gemeinsames Postfach (info@, Kundenservice, der Eigenname eines Geschäfts) zählt für die zugehörige Organisation, nicht als Person, auch nachdem du dorthin geschrieben hast.
 
 ## Die Seite einer Person
 
-Oben stehen Foto, Name, Titel, Organisation und Ort sowie eine Zeile dazu, wie ihr in Kontakt seid ("Täglicher Austausch · letzter Kontakt gestern · nächstes Meeting Di., 27. Okt."). Der letzte Kontakt wird etwa als „gerade eben“, „vor 3 Stunden“, „gestern“ oder „vor 3 Tagen“ angezeigt, ältere Kontakte als Datum. Bewege den Mauszeiger darüber, um das genaue Datum zu sehen. Darunter findest du:
+Oben stehen Foto, Name, Titel, Organisation und Ort sowie eine Zeile dazu, wie ihr in Kontakt seid („Täglich im Gespräch · letzter Kontakt gestern · nächstes Meeting Di., 27. Okt.“). Der letzte Kontakt wird als „gerade eben“, „vor 3 Stunden“, „gestern“ oder „vor 3 Tagen“ angezeigt. Bei länger zurückliegendem Kontakt steht dort ein Datum. Bewege den Mauszeiger darüber, um das genaue Datum zu sehen. Darunter findest du:
 
-- **Kontakt**: Telefonnummern und E-Mail-Adressen. Tippe auf eine, um anzurufen oder zu schreiben, oder auf **Kopieren**. Auch der **Geburtstag** steht hier, zusammen mit der Quelle (Google-Kontakte, Google Kalender, Facebook, deine Notizen oder du): siehe [Graph](graph.md#birthday).
-- **Mit dir**: welche Rolle die Person für dich hat, ob sie ein geschäftlicher oder privater Kontakt ist und zu deiner Family oder Fleet gehört, mit **In Fleet ansehen**.
-- **Auch auf**: andere Orte, an denen ihr miteinander sprecht. **Slack** öffnet die Person in Slack oder euren neuesten Slack-Chat.
-- **Personen** und **Projekte**, zu denen sie gehört, **Offen zwischen euch** (Versprechen in beide Richtungen, mit **Als erledigt markieren** und **Entfernen**) und ihr **Verlauf**.
+- **Kontakt**: Telefonnummern und E-Mail-Adressen. Tippe auf eine Nummer oder Adresse, um anzurufen oder zu schreiben, oder **Kopieren**. Auch der **Geburtstag** wird hier mit seiner Quelle angezeigt (Google Kontakte, Google Kalender, Facebook, deine Notizen oder du): siehe [Graph](graph.md#birthday).
+- **Mit dir**: welche Rolle die Person für dich hat, ob sie ein Arbeits- oder Privatkontakt ist und zu deiner Family oder Fleet gehört, mit **In Fleet ansehen**.
+- **Auch auf**: andere Orte, an denen ihr miteinander sprecht. **Slack** öffnet die Person in Slack oder euren neuesten Slack-Thread.
+- Ihre **Personen** und **Projekte**, **Offen zwischen euch** (gegenseitige Versprechen, mit **Als erledigt markieren** und **Entfernen**) sowie ihren **Verlauf**.
 
-Adressen und Chats einer Person werden automatisch zusammengeführt, wenn klar ist, dass sie zu derselben Person gehören, etwa eine geschäftliche E-Mail-Adresse mit der eigenen Adresse in CC. Das passiert auch, wenn jemand, mit dem du chattest, über den Link, den du der Person geschickt hast, einen Anruf bucht und die Firma oder der Nachname übereinstimmt.
+Adressen und Chats einer Person werden automatisch zusammengeführt, wenn klar ist, dass es sich um dieselbe Person handelt, etwa bei einer geschäftlichen E-Mail-Adresse mit der eigenen Adresse in CC. Das gilt auch, wenn jemand, mit dem du chattest, über den Link, den du geschickt hast, einen Anruf bucht und die Firma oder der Nachname übereinstimmt.
 
 Wenn auf einer Seite **Diese Seite konnte nicht geladen werden.** steht, tippe auf **Erneut versuchen**. Wenn die Meldung weiterhin erscheint, tippe unten auf der Seite auf **Stimmt etwas nicht?**.
 
 ## Zusammenfassung
 
-Oben auf der Seite einer Person stehen ein paar kurze Zeilen dazu, was entschieden, gefragt, geplant oder versprochen wurde, mit allen Namen. The Machine formuliert sie neu, wenn es etwas Neues gibt, aber nur für Personen, mit denen du wirklich in Kontakt bist, und prüft jede Zeile vorher. Meistens geschieht das einmal am Tag, bei Änderungen an einer Angelegenheit mit der Person, etwa einer neuen Frist oder einer zurückgezogenen Bitte, innerhalb weniger Stunden.
+Oben auf der Seite einer Person stehen ein paar kurze Zeilen: was entschieden, gefragt, geplant oder versprochen wurde, jeweils mit allen Namen. The Machine schreibt die Zusammenfassung neu, wenn es etwas Neues gibt, und zwar nur für Personen, mit denen du wirklich Kontakt hast. Außerdem prüft The Machine jede Zeile zuerst. Meist passiert das einmal am Tag, bei Änderungen an einer Sache mit der Person innerhalb weniger Stunden, etwa bei einer neuen Frist oder einer zurückgenommenen Anfrage.
 
-Eine vage Zeile wird ausgelassen. Wenn es nichts Konkretes zu sagen gibt, erscheint keine Zusammenfassung. Jede Zeile verweist auf ihre Quelle. Nachrichten von einem Tag werden mit einem gemeinsamen Datum und ihrer Anzahl zusammengefasst und gemeinsam geöffnet.
+Vage Aussagen werden ausgelassen. Wenn es nichts Konkretes zu sagen gibt, wird keine Zusammenfassung angezeigt. Jede Zeile verweist auf ihre Quelle: Nachrichten vom selben Tag werden unter einem gemeinsamen Datum mit ihrer Anzahl zusammengefasst und lassen sich gemeinsam öffnen.
 
-Mit **Bearbeiten** formulierst du die Zusammenfassung nach deinen Vorstellungen. Wenn es Neuigkeiten gibt, zeigt The Machine eine **Vorgeschlagene Aktualisierung** mit **Übernehmen** und **Meine behalten**. Mit **The Machine schreiben lassen** gibst du die Zusammenfassung wieder an The Machine zurück.
+Mit **Bearbeiten** formulierst du die Zusammenfassung nach deinen Wünschen. Wenn es Neuigkeiten gibt, zeigt The Machine eine **Vorgeschlagene Aktualisierung** mit **Übernehmen** und **Meine behalten**. Mit **The Machine schreiben lassen** überlässt du die Zusammenfassung wieder The Machine.
 
-Bei Meeting-Vorbereitungen werden daraus nur die Zeilen für die jeweilige Aufgabe verwendet, also entweder aus Arbeit oder Privat. Die Zusammenfassung bleibt auf deiner Machine. Dein Team sieht sie nie.
+Meeting-Vorbereitungen verwenden die Zusammenfassung, aber nur die Zeilen aus dem Bereich der jeweiligen Aufgabe (Arbeit oder Privat). Sie bleibt auf deiner Machine. Dein Team sieht sie nicht.
 
 ## Verlauf
 
-Jede Seite einer Person und Organisation hat einen Verlauf, der mit dem Neuesten beginnt: E-Mails, Meetings und deren Zoom-Zusammenfassungen, Intercom-Unterhaltungen (mit **In Intercom öffnen**), WhatsApp-, Telegram-, Slack-, LinkedIn- und X-Chats, Aufgaben, Versprechen und Projektänderungen. Mit den Chips oben wird jeweils eine Quelle angezeigt. **Mehr anzeigen** lädt ältere Einträge.
+Jede Personen- und Organisationsseite hat einen Verlauf, neueste Einträge zuerst: E-Mails, Meetings und deren Zoom-Zusammenfassungen, Intercom-Unterhaltungen (mit **In Intercom öffnen**), WhatsApp-, Telegram-, Slack-, LinkedIn- und X-Chats, Aufgaben, Versprechen und Projektänderungen. Mit den Chips oben kannst du jeweils eine Quelle anzeigen. **Mehr anzeigen** lädt ältere Einträge.
 
-Anstehende Meetings stehen oben unter **Demnächst**, das nächste zuerst. Mit **Alle anstehenden zeigen** werden die übrigen angezeigt. Bei einem Meeting siehst du, wer dabei war, jede Person einmal. Gibt es Notizen oder ein Transkript, steht dort **Notizen** oder **Transkript**. Klicke darauf, um sie zu lesen.
+Anstehende Meetings stehen ganz oben unter **Demnächst**, das nächste zuerst. **Alle anstehenden zeigen** zeigt die übrigen. Bei einem Meeting siehst du, wer dabei war, jede Person einmal. Bei Meetings mit Notizen oder Transkript steht **Notizen** oder **Transkript**. Klicke darauf, um sie zu lesen.
 
-Deine Verläufe gehören dir: Im Graph deines Teams wird nur angezeigt, was deine Freigabeeinstellungen erlauben. Wenn du auf einer Seite über dem Verlauf auf **Team** tippst, werden auch von Teammitgliedern geteilte Einträge angezeigt, jeweils mit Angabe der Quelle. **Meine** zeigt nur deine Einträge.
+Deine Verläufe gehören dir: Im Graph des Teams siehst du nur, was deine Freigabeeinstellungen erlauben. Auf einer Seite kannst du über **Team** oberhalb des Verlaufs geteilte Inhalte von Teammitgliedern anzeigen. Bei jedem Eintrag steht, von wem er stammt. **Meine** zeigt nur deine Inhalte.
 
-### Über den Verlauf antworten
+### Aus dem Verlauf antworten
 
-Klicke auf eine Nachricht, um sie zu lesen. Ein Chat, auf den du antworten kannst, wird direkt als Chat geöffnet, egal ob du ihn über den Verlauf, die Suche, den Posteingang oder eine Aufgabe öffnest. Unten befindet sich das Eingabefeld. Eine Chat-Antwort geht an denselben Chat auf LinkedIn, WhatsApp, Slack und ähnlichen Diensten.
+Klicke auf eine Nachricht, um sie zu lesen. Ein Chat, auf den du antworten kannst, öffnet sich als Chat selbst, egal ob du ihn im Verlauf, in der Suche, im Posteingang oder über eine Aufgabe öffnest. Unten findest du das Eingabefeld. Eine Chat-Antwort geht in denselben Chat bei LinkedIn, WhatsApp, Slack und ähnlichen Diensten.
 
-Eine E-Mail, auf die du antworten kannst, wird als Thread geöffnet, wobei die neueste Nachricht aufgeklappt ist. Darunter findest du **Antworten**, **Allen antworten** und **Weiterleiten**. Deine Antwort wird im selben Thread gesendet, und die Felder **An** und **Betreff** sind bereits ausgefüllt.
+Eine E-Mail, auf die du antworten kannst, öffnet sich in ihrem Thread, die neueste Nachricht ist geöffnet. Darunter findest du **Antworten**, **Allen antworten** und **Weiterleiten**. Deine Antwort geht in diesen Thread, die Felder **An** und **Betreff** sind bereits ausgefüllt.
 
-Bei einem E-Mail-Thread steht der Betreff oben groß, jede Nachricht wird als Karte angezeigt, die neueste oben auf dem Bildschirm. Ältere Nachrichten sind auf eine Zeile eingeklappt. Tippe auf eine Nachricht, um sie zu öffnen. Ungelesene Nachrichten bleiben geöffnet. Bei langen Threads werden die erste und die letzte Nachricht angezeigt. Klicke auf **weitere Nachrichten**, um den Rest zu sehen. Tippe unter einem Absender auf **an …**, um Absender, An, Cc und Datum zu sehen. Anhänge werden als Karten angezeigt, die du öffnen oder herunterladen kannst.
+In einem E-Mail-Thread steht der Betreff groß oben. Jede Nachricht wird als Karte angezeigt, die neueste oben auf dem Bildschirm. Ältere Nachrichten sind auf eine Zeile eingeklappt. Tippe auf eine, um sie zu öffnen. Ungelesene Nachrichten bleiben geöffnet. Bei langen Threads siehst du die erste und die letzte Nachricht. Klicke auf **weitere Nachrichten**, um die übrigen anzuzeigen. Tippe unter einem Absender auf **an …**, um Absender, An, Cc und Datum anzuzeigen. Anhänge werden als Karten angezeigt, die du öffnen oder herunterladen kannst.
 
-Tippe auf den Namen, das Foto oder den freien Bereich im Kopf einer Chat- oder E-Mail-Unterhaltung, um **Infos zur Unterhaltung** zu öffnen. Du findest die Infos auch unter **Weitere Optionen** (⋮). Auf Touchscreens wird nur das Steuerelement, das du antippst, kurz hervorgehoben.
+Tippe im Chat- oder E-Mail-Kopfbereich auf den Namen, das Foto oder eine freie Stelle, um **Infos zur Unterhaltung** zu öffnen. Du findest sie auch unter **Weitere Optionen** (⋮). Auf Touchscreens wird nur das Steuerelement, das du antippst, kurz hervorgehoben.
 
-Im Posteingang auf einem breiten Bildschirm werden die Infos zur Unterhaltung neben der Unterhaltung geöffnet. Auf einem Handy werden sie auf einem eigenen Bildschirm angezeigt. Scrolle nach unten, um die späteren Abschnitte zu sehen.
+Im Posteingang auf einem großen Bildschirm werden die Infos zur Unterhaltung neben der Unterhaltung geöffnet. Auf einem Handy öffnet sich dafür ein eigener Bildschirm. Scrolle nach unten, um die späteren Abschnitte zu sehen.
 
-Unter „Infos zur Unterhaltung“ siehst du, mit wem die Unterhaltung stattfindet, die Telefonnummer oder Adresse und den Kanal, **Profil** und **Neue Aufgabe**. Darunter findest du die zugehörigen Aufgaben (mit **Erledigte anzeigen** für abgeschlossene Aufgaben), Fotos, Dateien, Links, Personen und Organisationen mit ihren Domains.
+In den Infos zur Unterhaltung siehst du, mit wem du schreibst, die Nummer oder Adresse und den Kanal sowie **Profil** und **Neue Aufgabe**. Darunter findest du Aufgaben (**Erledigte anzeigen** für abgeschlossene Aufgaben), Fotos, Dateien, Links, Personen und Organisationen mit ihren Domains.
 
-Jeder Eintrag öffnet seine eigene Seite. Mit „Zurück“ kehrst du zu den Infos zur Unterhaltung zurück, an der Stelle, an der du warst, und danach zur Unterhaltung. Wenn du in einem E-Mail-Thread auf den Namen eines Absenders klickst, wird ebenfalls die Seite der Person geöffnet. Personen, die Graph noch nicht kennt, werden ohne Link angezeigt.
+Jeder Eintrag öffnet die zugehörige Seite. Mit „Zurück“ kehrst du zu den Infos zur Unterhaltung zurück, genau dorthin, wo du warst, und von dort zur Unterhaltung. Wenn du in einem E-Mail-Thread auf den Namen eines Absenders tippst, wird die Person ebenfalls geöffnet. Personen, die der Graph noch nicht kennt, werden ohne Link angezeigt.
 
-Bei einer Gruppe, einem Kanal oder einer E-Mail an mehrere Personen steht oben der jeweilige Name, bei einem Slack-Kanal zum Beispiel #name. WhatsApp- und Telegram-Gruppen zeigen, sofern verfügbar, ihr eigenes Foto. Unter „Infos zur Unterhaltung“ stehen zuerst die Personen, von denen Nachrichten vorliegen, die neueste zuerst. Danach folgen die weiteren Mitglieder, die der Dienst aufführt, alphabetisch nach Namen. Bei jeder Nachricht wird das Foto oder die Initialen des Absenders angezeigt.
+Bei einer Gruppe, einem Kanal oder einer E-Mail an mehrere Personen steht oben der jeweilige Name, zum Beispiel ein Slack-Kanal als #name. WhatsApp- und Telegram-Gruppen zeigen, sofern vorhanden, ihr eigenes Foto. In den Infos zur Unterhaltung stehen zuerst die Personen, von denen Nachrichten vorliegen, die neueste zuerst. Danach folgen die übrigen Mitglieder, die der Dienst aufführt, alphabetisch nach Namen. Jede Nachricht zeigt das Foto oder die Initialen des Absenders.
 
-Klicke oder tippe im Posteingang auf eine Zeile oder drücke bei ausgewählter Zeile die Eingabetaste, um sie auf dieselbe Weise zu öffnen. Auf einem breiten Bildschirm bleibt die Liste links und die Unterhaltung wird daneben geöffnet. Mit den Pfeiltasten nach oben und unten wechselst du zwischen Unterhaltungen. Auch eine Unterhaltung, auf die du von hier aus nicht antworten kannst, wird zum Lesen geöffnet. Unten steht der Grund, zum Beispiel dein eigener Beitrag in einem Slack-Kanal, da Antworten von hier aus an eine einzelne Person gehen.
+Klicke oder tippe im Posteingang auf eine Zeile oder drücke Enter, während sie ausgewählt ist, um sie auf dieselbe Weise zu öffnen. Auf einem großen Bildschirm bleibt die Liste links und die Unterhaltung öffnet sich daneben. Mit den Pfeiltasten nach oben und unten wechselst du zwischen Unterhaltungen. Wenn du nicht antworten kannst, steht unten der Grund.
 
-Wenn sich der Name nur aus dem Teil einer E-Mail-Adresse vor dem @ ergibt, zeigt der Posteingang, der Kopf der Unterhaltung und **Infos zur Unterhaltung** die vollständige Adresse an. Ein Anzeigename aus der Quelle oder ein bekannter Name im Graph wird weiterhin als Name angezeigt.
+In einem [Slack-Kanal oder einer Gruppen-DM](slack.md#what-it-can-send) kannst du in das Feld schreiben, um in der Unterhaltung zu posten, oder bei einer Nachricht **Im Thread antworten** auswählen. Schließe die Thread-Antwort mit **×**, um zum Kanal zurückzukehren. Deine Nachricht erscheint unten, nachdem du auf **Senden** gedrückt hast.
 
-Wenn deine Machine langsam ist oder neu startet, wird der Name der Unterhaltung sofort mit „Wird geladen …“ angezeigt. Wenn sie nicht erreicht werden kann, erscheint **Erneut versuchen**.
+Wenn der einzige Name aus dem Teil einer E-Mail-Adresse vor dem @ stammt, zeigen der Posteingang, der Kopfbereich der Unterhaltung und **Infos zur Unterhaltung** die vollständige Adresse. Ein Anzeigename aus der Quelle oder ein im Graph bekannter Name wird weiterhin als Name angezeigt.
 
-Ein Chat sieht aus wie in einer Chat-App. Oben stehen das Foto oder die Initialen der Person mit dem App-Symbol, der Name der Person und darunter die App. Die Unterhaltung füllt den Bildschirm aus, die neueste Nachricht steht unten. Scrolle nach oben, um ältere Nachrichten zu sehen. Tippe unten in das Feld, um eine Nachricht einzugeben. Drücke zum Senden die Eingabetaste oder die runde Senden-Schaltfläche, mit Umschalt+Eingabetaste fügst du eine neue Zeile ein. Auf einem Handy fügt die Eingabetaste eine neue Zeile ein und die Tastatur wird erst geöffnet, wenn du auf das Feld tippst.
+Wenn deine Machine langsam ist oder neu startet, wird der Name der Unterhaltung sofort zusammen mit „Wird geladen …“ angezeigt. Wenn sie nicht erreichbar ist, erscheint **Erneut versuchen**.
 
-Chats bleiben bei der neuesten Nachricht, während Fotos geladen werden. Wenn du ältere Nachrichten liest und eine neue eintrifft, tippe auf **Neue Nachrichten**, um nach unten zu springen.
+Ein Chat sieht aus wie in einer Chat-App. Oben stehen das Foto oder die Initialen der Person mit dem App-Symbol, ihr Name und darunter die App. Die Unterhaltung füllt den Bildschirm. Die neueste Nachricht steht unten. Scrolle nach oben, um ältere Nachrichten zu sehen. Schreibe in das Feld unten. Drücke Enter oder die runde Senden-Schaltfläche, um zu senden, oder Umschalt+Enter für eine neue Zeile. Auf einem Handy fügt Enter eine neue Zeile ein. Die Tastatur öffnet sich erst, wenn du auf das Feld tippst.
 
-Auf einem Handy wird eine Nachricht auf einem eigenen Bildschirm geöffnet. Tippe oben links auf den Zurück-Pfeil oder nutze die Zurück-Funktion deines Handys, um zur Liste und zur vorherigen Position zurückzukehren.
+Chats bleiben bei der neuesten Nachricht, während Fotos geladen werden. Wenn du ältere Nachrichten liest und eine neue eintrifft, wähle **Neue Nachrichten**, um nach unten zu springen.
 
-Eine E-Mail-Antwort sieht aus wie in Gmail. Tippe auf **Antworten**, **Allen antworten** oder **Weiterleiten**, um eine Nachricht zu schreiben. Der Cursor steht dabei schon im Textfeld. Mit dem Symbol vor den Namen wechselst du zwischen den drei Optionen. Wähle **Absender**, wenn du mehr als eine Adresse hast. Über den Pfeil neben **An** werden Bcc und Betreff angezeigt. Tippe auf einen Namen, um die Adresse zu sehen, oder auf das × daneben, um den Namen zu entfernen. Deine Signatur und die zitierte E-Mail, die du über **•••** einblendest, stehen unter deinem Text.
+Auf einem Handy öffnet sich eine Nachricht auf einem eigenen Bildschirm. Tippe oben links auf den Zurück-Pfeil oder verwende die Zurück-Funktion deines Handys, um zur Liste zurückzukehren, genau dorthin, wo du sie verlassen hast.
 
-Auf einem Computer wird die Antwort als Karte unter der letzten Nachricht geöffnet. Der Thread bleibt darüber sichtbar, dein Foto daneben. Die Namen stehen in einer Zeile. Klicke darauf, um An, Cc und Bcc zu ändern.
+Eine E-Mail-Antwort sieht aus wie in Gmail. Drücke **Antworten**, **Allen antworten** oder **Weiterleiten**, um zu schreiben. Der Cursor steht dann in deinem Text. Über das Symbol vor den Namen wechselst du zwischen den drei Optionen. Wähle **Von**, wenn du mehrere Adressen hast. Über den Pfeil neben **An** kannst du Bcc und den Betreff anzeigen. Tippe auf einen Namen, um die Adresse zu sehen, oder auf das × daneben, um den Namen zu entfernen. Deine Signatur und die zitierte E-Mail findest du hinter **•••** unter deinem Text.
 
-Über das Menü am Anfang wechselst du zwischen Antworten, Allen antworten und Weiterleiten. Dort findest du auch **Betreff bearbeiten** und **In eigenem Fenster öffnen**, womit die Antwort im ganzen Fenster geöffnet wird.
+Am Computer öffnet sich die Antwort als Karte unter der letzten Nachricht. Der Thread bleibt darüber sichtbar, dein Foto daneben. Die Namen stehen in einer Zeile. Klicke darauf, um An, Cc und Bcc zu ändern.
 
-Drücke Strg+Eingabetaste oder ⌘Eingabetaste, um die Nachricht zu senden. Mit Esc schließt du die Karte. Dein Text bleibt als Entwurf gespeichert. Über das Papierkorb-Symbol verwirfst du ihn. **Rückgängig** ist einige Sekunden lang verfügbar.
+Über das Menü am Anfang wechselst du zwischen Antworten, Allen antworten und Weiterleiten. Außerdem findest du dort **Betreff bearbeiten** und **In eigenem Fenster öffnen**, wodurch die Antwort das ganze Fenster einnimmt.
 
-Auf einem Handy oder nachdem du **In eigenem Fenster öffnen** ausgewählt hast, führt der Zurück-Pfeil zurück zum Thread. Dein Text bleibt am Ende als Entwurf erhalten. Um ihn zu verwerfen, wähle unter ⋮ **Entwurf verwerfen**.
+Drücke Strg+Enter oder ⌘Enter, um zu senden. Mit Esc schließt du die Karte und speicherst deinen Text als Entwurf. Über das Papierkorb-Symbol verwirfst du ihn. **Rückgängig** steht einige Sekunden lang zur Verfügung.
 
-Um eine Datei zu senden, tippe auf die Büroklammer: im WhatsApp-Eingabefeld oder oben in einer E-Mail-Antwort. Auf einem Handy nimmt die Kamera daneben ein Foto auf. In einem Chat wird sie beim Schreiben ausgeblendet. Dateien werden über WhatsApp und E-Mail gesendet, andere Chats unterstützen nur Text. Jede Datei wird über dem Eingabefeld mit einem × zum Entfernen angezeigt. Über WhatsApp kannst du eine Datei pro Nachricht senden. Dein Text wird darunter eingefügt. An eine E-Mail kannst du bis zu fünf Dateien anhängen.
+Auf einem Handy oder nachdem du **In eigenem Fenster öffnen** ausgewählt hast, bringt dich der Zurück-Pfeil zurück zum Thread. Dein Text bleibt am Ende als Entwurf gespeichert. Um ihn zu verwerfen, wähle unter ⋮ **Entwurf verwerfen**.
 
-Tippe unter einem E-Mail-Thread auf **Weiterleiten**, um die E-Mail an jemand anderen zu senden. Sie wird als neue E-Mail gesendet, nicht im Thread, und die E-Mail samt Anhängen steht unter deinem Text. Tippe auf das × neben einem Anhang, um ihn zu entfernen.
+Um eine Datei zu senden, drücke auf die Büroklammer: im WhatsApp-Eingabefeld oder oben in einer E-Mail-Antwort. Auf einem Handy kannst du über die Kamera daneben ein Foto aufnehmen. In einem Chat wird sie beim Tippen ausgeblendet. Dateien lassen sich über WhatsApp und E-Mail senden. Andere Chats senden nur Text. Jede Datei wird oberhalb des Felds mit einem × zum Entfernen angezeigt. Über WhatsApp kannst du eine Datei pro Nachricht senden. Dein Text wird darunter eingefügt. Eine E-Mail kann bis zu fünf Dateien enthalten.
 
-Tippe auf den Funkel-Button (**Entwurf für mich erstellen**), um einen Entwurf zu erstellen, den du bearbeiten kannst. Nichts wird gesendet, bis du auf „Senden“ tippst. Über das Menü **⋮** oben rechts findest du **Infos zur Unterhaltung**, **In** der jeweiligen App **öffnen** (WhatsApp, Gmail und ähnliche Apps) sowie **Später senden**. Bei einer Nachricht, auf die du nicht antworten kannst, stehen dort ebenfalls **Infos zur Unterhaltung** und **Öffnen in**.
+Drücke unter einem E-Mail-Thread auf **Weiterleiten**, um die Nachricht an jemand anderen zu senden. Sie wird als neue E-Mail und nicht im Thread gesendet, mit der E-Mail und ihren Anhängen unter deinem Text. Entferne einen Anhang mit dem zugehörigen ×.
 
-Nachdem du auf „Senden“ getippt hast, bleibt die Unterhaltung geöffnet. Deine Nachricht wird sofort unten angezeigt und bleibt mit „Wird gesendet …“ markiert, bis sie gesendet wurde. Wenn das nicht klappt, steht dort **Nicht gesendet**. Tippe auf **Erneut versuchen**, um die Nachricht noch einmal zu senden. Wenn du die Unterhaltung später öffnest, ist die Nachricht weiterhin zu sehen, bevor die App selbst synchronisiert wurde.
+Drücke auf das Funkeln-Symbol (**Entwurf für mich erstellen**), um einen Entwurf zu erstellen, den du bearbeiten kannst. Nichts wird gesendet, bevor du auf „Senden“ drückst. Im Menü **⋮** oben rechts findest du **Infos zur Unterhaltung**, **Öffnen in** der jeweiligen App (WhatsApp, Gmail und ähnliche) und **Später senden**. Bei einer Nachricht, auf die du nicht antworten kannst, findest du dort ebenfalls **Infos zur Unterhaltung** und **Öffnen in**.
 
-Wenn du das Fenster schließt, ohne die Nachricht zu senden, bleibt dein Text für das nächste Mal erhalten. Wie jede gesendete Nachricht wird er unter „Aktivität“ angezeigt. Wenn **Später senden** oder eine Weiterleitung nicht eingerichtet werden kann, bleibt die Nachricht in einer Aufgabe, damit du sie von dort aus senden kannst.
+Nach dem Senden bleibt die Unterhaltung geöffnet. Deine Nachricht erscheint sofort unten rechts, zunächst mit „Wird gesendet …“. Wenn sie nicht gesendet werden kann, steht dort **Nicht gesendet**. Drücke auf **Erneut versuchen**, um sie noch einmal zu senden. Wenn du die Unterhaltung später öffnest, bleibt sie dort, bevor die App selbst synchronisiert wurde.
 
-**Antworten** wird nur angezeigt, wenn The Machine die Antwort senden kann. Für Meetings, Benachrichtigungen und von Teammitgliedern geteilte Nachrichten gibt es diese Option nicht.
+Wenn du das Fenster schließt, ohne zu senden, bleibt dein Text für das nächste Mal gespeichert. Er erscheint in der Aktivität wie jede andere Nachricht, die du sendest. Wenn sich **Später senden** oder eine Weiterleitung nicht einrichten lässt, wartet sie in einer Aufgabe, von der aus du sie senden kannst.
+
+**Antworten** wird nur angezeigt, wenn The Machine die Antwort senden kann. Bei Meetings, Benachrichtigungen und geteilten Nachrichten von Teammitgliedern ist diese Option nicht verfügbar.
 
 ## Arbeit und Privat
 
-Auf den Tabs **Arbeit** und **Privat** werden Personen nach dem Typ auf ihrer Seite sortiert. Deine eigene Auswahl über **Bearbeiten** hat Vorrang. Andernfalls werden deine Family und Friends sowie Personen, die für dich Familie oder Freunde sind (etwa eine Ehefrau oder ein Vater), als privat eingestuft, unabhängig davon, von welcher Adresse sie schreiben. Dein Team sieht keine privaten Kontakte.
+Die Tabs **Arbeit** und **Privat** listen Personen nach ihrem Typ auf, der auf ihrer Seite angezeigt wird. Deine eigene Auswahl (**Bearbeiten**) hat Vorrang. Ansonsten sind deine Familie und Freunde sowie Personen, die mit dir verwandt oder befreundet sind (etwa deine Frau oder dein Vater), privat, egal von welcher Adresse sie schreiben. Dein Team sieht private Kontakte nie.
 
 ## Person hinzufügen
 
-Tippe oben in „Personen“ auf **Neue Person** oder auf einem Handy in der oberen Leiste auf **+**. Gib einen Namen sowie, falls vorhanden, eine E-Mail-Adresse und eine Organisation ein. Wenn sich bereits eine ähnliche Person in deinem Graph befindet, wird sie im Formular zuerst angezeigt, damit du stattdessen ihre Seite öffnen kannst. Mit **Hinzufügen** wird die neue Seite geöffnet.
+Über **Neue Person** oben in „Personen“ oder **+** in der oberen Leiste auf einem Handy kannst du eine Person hinzufügen. Gib einen Namen ein und, falls vorhanden, eine E-Mail-Adresse und Organisation. Wenn es in deinem Graph bereits eine ähnliche Person gibt, wird sie im Formular zuerst angezeigt, damit du stattdessen ihre Seite öffnen kannst. Mit **Hinzufügen** wird die neue Seite geöffnet.
 
-Eine Person, die du hinzufügst, bleibt gespeichert, auch wenn es noch keine Nachrichten mit ihr gibt. Ihre erste Nachricht wird ihr zugeordnet.
+Eine hinzugefügte Person bleibt auch dann erhalten, wenn es noch keine Nachrichten gibt. Ihre erste Nachricht wird ihr zugeordnet.
 
 ## Person bearbeiten
 
-Mit **Bearbeiten** oben auf der Seite kannst du Name, Titel, Organisation, Ort, LinkedIn-Profil, Telefonnummern und E-Mail-Adressen, die Beziehung zu dir sowie die Einstufung als geschäftlich oder privat ändern. Das Feld **Notizen** ist für alles gedacht, woran du dich erinnern möchtest. Notizen bleiben auch nach dem Zusammenführen erhalten. Mit **Speichern** übernimmst du die Änderungen. **Abbrechen** lässt alles unverändert.
+Mit **Bearbeiten** oben auf der Seite änderst du Name, Titel, Organisation, Ort, LinkedIn, Telefonnummern und E-Mail-Adressen, die Rolle der Person für dich sowie die Auswahl Arbeit oder Privat. Das Feld **Notizen** ist für alles, woran du dich erinnern möchtest. Notizen bleiben auch nach dem Zusammenführen erhalten. Mit **Speichern** übernimmst du die Änderungen, mit **Abbrechen** verwirfst du sie.
 
-Deine Änderungen bleiben erhalten, auch wenn die Angaben erneut nachgeschlagen oder Personen über **Zusammenführen** und **Rückgängig** zusammengeführt werden. Leere ein Feld, um wieder den nachgeschlagenen Wert zu verwenden. Wenn du den Namen leerst, wird wieder der Name aus den Nachrichten verwendet.
+Deine Änderungen bleiben erhalten, auch wenn die Details der Person erneut nachgeschlagen werden, und auch nach **Zusammenführen** und **Rückgängig**. Leere ein Feld, um wieder den nachgeschlagenen Wert zu verwenden. Wenn du den Namen leerst, wird wieder der Name aus den Nachrichten eingetragen.
 
-Um das Foto zu ändern, klicke darauf. Wähle **Bild hochladen**, eines der gefundenen Fotos oder **Bild entfernen**. Bevor das Foto gespeichert wird, kannst du es zuschneiden: Ziehe es im Kreis, um es zu verschieben, und zoome mit dem Regler, dem Mausrad oder einer Fingerbewegung heraus, bis das ganze Bild hineinpasst. Große Handyfotos werden automatisch verkleinert und richtig ausgerichtet. Mit **Speichern** wird das neue Foto sofort überall angezeigt. Es bleibt auf deiner Machine.
+Um das Foto zu ändern, klicke darauf und wähle **Bild hochladen**, ein gefundenes Foto oder **Bild entfernen**. Bevor du speicherst, kannst du das Foto zuschneiden: Ziehe es im Kreis, um es zu verschieben, und passe den Zoom mit dem Regler, dem Mausrad oder einer Pinch-Geste an, bis das ganze Foto hineinpasst. Große Handyfotos werden für dich verkleinert und richtig herum angezeigt. Mit **Speichern** wird das neue Foto überall sofort angezeigt. Es bleibt auf deiner Machine.
 
 ## Zwei Personen zusammenführen
 
-Wenn zwei Personen möglicherweise dieselbe Person sind, wirst du auf ihrer Seite gefragt, ob es sich um dieselbe Person handelt. Oben in „Personen“ steht, wie viele mögliche Duplikate es gibt. Mit **Prüfen** werden sie unter **Gleiche Person?** angezeigt. Mit **Zusammenführen** werden sie samt Nachrichten, Notizen, Rollen und Projekten zusammengeführt. **Nicht dieselbe** hält sie dauerhaft getrennt. Deine Antwort wird kurz bei dem Paar angezeigt, danach verschwindet es aus der Liste. Die Liste wird ausgeblendet, wenn es keine offenen Fragen mehr gibt.
+Wenn zwei Personen möglicherweise dieselbe sind, fragt ihre Seite, ob es sich um dieselbe Person handelt. Oben in „Personen“ wird angezeigt, wie viele mögliche Duplikate es gibt. Mit **Prüfen** werden sie unter **Gleiche Person?** geöffnet. Mit **Zusammenführen** werden sie samt Nachrichten, Notizen, Rollen und Projekten zusammengeführt. **Nicht dieselbe** hält sie dauerhaft getrennt. Deine Antwort wird kurz beim Paar angezeigt. Danach verschwindet das Paar aus der Liste. Die Liste wird ausgeblendet, wenn es keine offenen Fragen mehr gibt.
 
-Eine Person mit einer Adresse, die nur einer bekannten Adresse ähnelt, etwa acme-corp.example und acmecorp.example, wird nie als dieselbe Person vorgeschlagen. Nur du kannst ihr eine Rolle zuweisen.
+Jemand mit einer Adresse, die nur einer bekannten Adresse ähnelt, etwa acme-corp.example und acmecorp.example, wird niemals als dieselbe Person vorgeschlagen. Nur du kannst der Person eine Rolle zuweisen.
 
-Ein gleicher Name allein reicht bei unterschiedlichen Domains nie aus, da jede Person einen beliebigen Namen eingeben kann. Zwei Adressen mit unterschiedlichen Domains werden nur dann als mögliche Übereinstimmung angezeigt, wenn etwas anderes sie verbindet, etwa dieselben Personen oder ein kleines Projekt. Bei einem Vornamen allein („Sam“ und „Sam Lee“) muss noch etwas dazukommen: dieselbe Firma, Telefonnummer oder dasselbe LinkedIn-Profil.
+Ein Name allein reicht bei verschiedenen Domains nie aus, denn jeder kann denselben Namen angeben. Zwei Adressen mit unterschiedlichen Domains werden nur dann als mögliche Übereinstimmung vorgeschlagen, wenn etwas anderes sie verbindet, etwa dieselben Personen oder ein kleines Projekt. Bei einem Vornamen allein („Sam“ und „Sam Lee“) braucht es mehr: dieselbe Firma, Telefonnummer oder dasselbe LinkedIn-Profil.
 
-Jemand, der deinen Namen an einer Adresse verwendet, die nicht dir gehört, wird nie vorgeschlagen. Füge stattdessen deine weiteren Adressen unter „Einstellungen“ unter [Deine Adressen](settings.md#your-addresses) hinzu.
+Jemand mit deinem Namen und einer Adresse, die nicht dir gehört, wird niemals vorgeschlagen. Füge deine anderen Adressen stattdessen unter „Einstellungen“ unter [Deine Adressen](settings.md#your-addresses) hinzu.
 
-Wenn bei unterschiedlichen Domains nur der Vorname übereinstimmt, etwa „Sam“ und „Sam Lee“, werden die Personen nur dann vorgeschlagen, wenn sie dieselbe Telefonnummer oder dasselbe LinkedIn-Profil haben.
+Wenn nur ein Vorname bei verschiedenen Domains übereinstimmt, etwa „Sam“ und „Sam Lee“, werden sie nur mit derselben Telefonnummer oder demselben LinkedIn-Profil vorgeschlagen.
 
-Wenn nur ein Vorname zu einem Meeting passt, das über einen Chat erstellt wurde, oder wenn die Adresse einer Person gehört, die du bereits kanntest, aber nur die Person im Chat sagt, dass die Adresse ihr gehört, wirst du gefragt. The Machine öffnet nie einen Link, um das herauszufinden.
+Wenn nur ein Vorname mit einem Meeting aus einem Chat übereinstimmt oder die Adresse zu jemandem gehört, den du bereits kanntest, und nur die Person im Chat sagt, dass die Adresse ihr gehört, wirst du gefragt. The Machine öffnet niemals einen Link, um das herauszufinden.
 
-Eine gemeinsame Adresse wie info@ oder eine Mailingliste wird nie mit den Personen zusammengeführt, die darüber schreiben. Ein geschäftlicher Kontakt von außerhalb deines Unternehmens und ein privater Chat mit nur einem gemeinsamen Namen werden nicht automatisch zusammengeführt. Sie werden als offene Frage angezeigt.
+Eine gemeinsame Adresse wie info@ oder eine Mailingliste wird niemals mit den Personen zusammengeführt, die darüber schreiben. Ein Arbeitskontakt außerhalb deiner Firma und ein privater Chat, bei denen nur der Name übereinstimmt, werden nicht automatisch zusammengeführt. Sie werden als Frage aufgeführt.
 
-Mit **Alle zusammenführen** werden alle Paare in der Liste auf einmal zusammengeführt, außer denen, die du mit **Nicht dieselbe** markiert hast. Mit **Rückgängig** kannst du sie direkt danach alle wieder trennen.
+Mit **Alle zusammenführen** werden alle Paare in der Liste auf einmal zusammengeführt, außer denen, die du als **Nicht dieselbe** markiert hast. Mit **Rückgängig** direkt danach werden sie alle wieder getrennt.
 
-Um zwei Personen selbst zusammenzuführen, öffne eine der beiden Seiten und wähle dann **⋯**, **Gleiche Person wie…** und die andere Person. Auf der Seite der zusammengeführten Person steht unter **Zusammengeführt aus**, warum sie zusammengeführt wurde. Mit **Rückgängig** kannst du sie wieder trennen.
+Um zwei Personen selbst zusammenzuführen, öffne eine der beiden Seiten und wähle dann **⋯**, **Gleiche Person wie…** und die andere Person. Auf der Seite einer zusammengeführten Person steht unter **Zusammengeführt aus**, warum sie zusammengeführt wurde. Mit **Rückgängig** kannst du sie wieder trennen.
 
-## Person dauerhaft löschen
+## Person endgültig löschen
 
-Öffne auf der Seite der Person das Menü ⋯ und wähle **Endgültig löschen…**, danach **Löschen**. Die Person und alles, was deine Machine über sie weiß, werden entfernt: der Eintrag, Adressen, nachgeschlagene Angaben, Nachrichten, die nur zwischen euch beiden ausgetauscht wurden, und Notizen über die Person.
+Öffne auf der Seite der Person das Menü ⋯ und wähle **Endgültig löschen…** und dann **Löschen**. Dadurch werden die Person und alles entfernt, was deine Machine über sie weiß: ihr Eintrag, ihre Adressen, nachgeschlagene Details, Nachrichten, die nur zwischen euch beiden ausgetauscht wurden, und Notizen über sie.
 
-Aufgaben mit dieser Person bleiben erhalten, aber ihr Name wird daraus entfernt. Die Person wird nicht erneut hinzugefügt, auch nicht über einen Import oder eine Aufgabe zu Facebook-Geburtstagen, in der ihr Name oder ihre Adresse steht. Dieser Schritt kann nicht rückgängig gemacht werden.
+Aufgaben, an denen die Person beteiligt ist, bleiben bestehen, aber ihr Name wird entfernt. Die Person wird nicht erneut hinzugefügt, auch nicht durch einen Import oder eine Facebook-Geburtstagsaufgabe mit ihrem Namen oder ihrer Adresse. Das lässt sich nicht rückgängig machen.
 
 ## Unzustellbar
 
-Wenn eine E-Mail an eine Person unzustellbar ist, wird ihre Adresse mit **Unzustellbar** und dem Datum angezeigt. Eine andere Adresse der Person wird zuerst aufgeführt. Neue Entwürfe werden nicht an diese Adresse gesendet, wenn eine andere bekannt ist. Ist es die einzige Adresse, warnt dich der Sende-Dialog, du kannst die E-Mail aber trotzdem senden.
+Wenn eine E-Mail an jemanden unzustellbar ist, wird die Adresse mit **Unzustellbar** und dem Datum angezeigt. Eine andere Adresse der Person steht dann an erster Stelle. Neue Entwürfe werden nie an diese Adresse gesendet, wenn eine andere bekannt ist. Ist es die einzige Adresse, weist dich das Versandfenster darauf hin. Du kannst trotzdem senden.
 
-Eine E-Mail gilt als unzustellbar, wenn der Mailserver meldet, dass die Adresse nicht existiert, oder wenn es innerhalb einer Woche dreimal vorübergehend fehlschlägt. Der Hinweis wird entfernt, wenn die Person wieder von dieser Adresse schreibt oder eine E-Mail an die Adresse zugestellt wird.
+Eine Nachricht gilt als unzustellbar, wenn der Mailserver meldet, dass die Adresse nicht existiert, oder nach drei vorübergehenden Fehlern innerhalb einer Woche. Der Hinweis wird entfernt, wenn die Person wieder von dieser Adresse schreibt oder eine E-Mail an die Adresse zugestellt wird.
 
-## Jobtitel und Foto
+## Berufsbezeichnung und Foto
 
-Bei Personen mit einer Firmenadresse werden Jobtitel, Foto, LinkedIn-Profil und Ort nachgeschlagen, wie unter [Organisationsangaben](organization-data.md). Bei einer gehosteten Machine werden dafür nur der Name und die Firmendomain abgefragt. Für ein Foto erhält Gravatar einen Hash der geschäftlichen E-Mail-Adresse, niemals die Adresse selbst. Du kannst die Funktion in **Einstellungen** unter „Sicherheit“ mit **Arbeitskontakte nachschlagen** ausschalten.
+Personen mit einer Firmenadresse erhalten eine Berufsbezeichnung, ein Foto, LinkedIn und eine Stadt. Die Informationen werden wie [Organisationsdetails](organization-data.md) nachgeschlagen. Bei einer gehosteten Machine werden dafür nur ihr Name und die Domain der Firma verwendet. Für Fotos erhält Gravatar einen Hash ihrer geschäftlichen Adresse, niemals die Adresse selbst. Du kannst die Suche unter „Einstellungen“ im Bereich „Sicherheit“ deaktivieren: **Arbeitskontakte nachschlagen**.
 
-Damit wird auch die [Websuche vor einem ersten Meeting](calendar.md#ready-for-your-meetings) deaktiviert.
+Dadurch wird auch die [Websuche vor einem ersten Meeting](calendar.md#ready-for-your-meetings) deaktiviert.
 
-Mit diesem Schalter wird außerdem das Einlesen von Websites vor einem ersten Meeting und die Websuche deaktiviert (siehe [Bereit für deine Meetings](calendar.md#ready-for-your-meetings)).
+Dieser Schalter deaktiviert außerdem das Auslesen von Websites vor einem ersten Meeting und die Websuche (siehe [Bereit für deine Meetings](calendar.md#ready-for-your-meetings)).
 
-Wenn die Suche Informationen zu einer Person findet, werden auf ihrer Seite auch der Über mich-Text, die Dauer in ihrer aktuellen Position und ihre beiden vorherigen Positionen angezeigt. Die Informationen fließen auch in Vorbereitungen ein. Der Über mich-Text wird nur verwendet, wenn die Person keine eigene Biografie hat.
+Wenn die Suche Informationen findet, zeigt die Seite der Person auch ihren Infotext, seit wann sie ihre aktuelle Position innehat und ihre zwei vorherigen Positionen. Vorbereitungen verwenden diese Informationen ebenfalls. Den Infotext verwenden sie nur, wenn keine eigene Kurzbiografie vorhanden ist.
 
-Deine Verbindungen werden mit Angaben ergänzt, die die jeweiligen Dienste schon kennen: Titel, Telefonnummer und Zeitzone aus Slack, Biografie und Ort aus X, Überschrift und Foto aus LinkedIn, Jobtitel aus Google-Kontakten und Salesflare sowie ein Kontaktfoto aus Salesflare, sofern der Dienst eines gespeichert hat. Bewege den Mauszeiger über die Zeile unter dem Namen, um die Quelle zu sehen.
+Deine Verbindungen werden durch Informationen ergänzt, die bereits gelesen wurden: Titel, Telefonnummer und Zeitzone aus Slack, Kurzbiografie und Ort aus X, Überschrift und Foto aus LinkedIn, Berufsbezeichnungen aus Google Kontakte und Salesflare sowie das Bild eines Kontakts aus Salesflare, wenn der Dienst selbst eines hinterlegt hat. Bewege den Mauszeiger über die Zeile unter dem Namen, um die Quelle zu sehen.
 
-Outlook fügt Fotos von Kolleginnen und Kollegen in deiner Organisation sowie von deinen Outlook-Kontakten hinzu. Außerdem werden die Jobtitel und Firmen deiner Kontakte ergänzt ([Microsoft](microsoft.md#photos-of-colleagues-and-contacts)).
+Outlook fügt Fotos von Kolleginnen und Kollegen in deiner Organisation und deinen Outlook-Kontakten sowie Berufsbezeichnungen und Firmen deiner Kontakte hinzu ([Microsoft](microsoft.md#photos-of-colleagues-and-contacts)).
 
-WhatsApp- und Telegram-Fotos von Personen werden über deine WhatsApp-Synchronisierung und die Verbindung mit deinen Telegram-Chats abgerufen: bis zu 50 Abfragen pro Tag und Dienst, nur für Personen, die bereits in deinem Graph sind. WhatsApp-Gruppen nutzen dasselbe Tageslimit. Beim Import von Facebook-Geburtstagen wird das Profilbild einer Person ohne Foto hinzugefügt, wenn du es speicherst ([Routinen](routines.md)). Die Bilder bleiben auf deiner Machine.
+Fotos von Personen in WhatsApp und Telegram werden über deine WhatsApp-Synchronisierung und deine Telegram-Chats-Verbindung abgerufen: jeweils bis zu 50 Abfragen pro Tag und nur für Personen, die bereits in deinem Graph sind. WhatsApp-Gruppen teilen sich dieses Tageslimit. Ein Import von Facebook-Geburtstagen fügt das Profilbild einer Person ohne Foto hinzu, wenn du es speicherst ([Routinen](routines.md)). Die Fotos bleiben auf deiner Machine.
 
-Im [Team Graph](team-graph.md) einer Work Fleet wird eine kleine Kopie eines geschäftlichen Fotos mit einem geteilten Personeneintrag gespeichert. Fotos aus Google-Kontakten, WhatsApp, Telegram oder Facebook sowie von dir geänderte oder entfernte Fotos werden nie geteilt.
+In einem [Team Graph](team-graph.md) einer Work Fleet wird eine kleine Kopie eines geschäftlichen Fotos zusammen mit dem geteilten Eintrag der Person übermittelt. Fotos aus Google Kontakte, WhatsApp, Telegram oder Facebook sowie Fotos, die du geändert oder entfernt hast, werden nie geteilt.
 
 ## Über dich
 
-Deine eigenen Adressen und Telefonnummern, einschließlich Alias-Adressen, gehören immer zu dir und nie zu jemandem in deinem Graph. Wenn du nach dir selbst suchst oder eine Person mit einer deiner Adressen hinzufügst, wird **Über dich** geöffnet. Bei einem Import wird dein eigener Eintrag übersprungen.
+Deine eigenen Adressen und Telefonnummern, auch Aliase, gehören immer zu dir und sind niemals Personen in deinem Graph. Wenn du nach dir selbst suchst oder eine Person mit einer deiner Adressen hinzufügst, öffnet sich **Über dich**. Beim Import wird dein eigener Eintrag übersprungen.
 
-Unter „Über dich“ findest du deine Adressen und die jeweilige Quelle. Ändern kannst du sie in **Einstellungen** unter „Konto“. Um deine Kontaktdaten an ein Teammitglied oder einen Freund zu senden, wähle **Meinen Kontakt teilen**. Siehe [Einen Kontakt teilen](share-contact.md).
+Unter „Über dich“ stehen deine Adressen mit ihrer jeweiligen Quelle. Ändere sie unter „Einstellungen“ im Bereich „Konto“. Um deinen eigenen Kontakt mit einem Teammitglied oder Freund zu teilen, wähle **Meinen Kontakt teilen**. Siehe [Einen Kontakt teilen](share-contact.md).
 
 ## Welche Rolle die Person für dich hat
 
-Rollen, die deine Machine in deinen Nachrichten erkennt, stehen auf der Seite der Person unter **Für dich**, zusammen mit den Wörtern, aus denen die Rolle hervorgeht, etwa einem Titel. Wenn jemand sagt, dass die Person deine Buchhalterin oder Kundin ist, reicht das nicht aus. Auch Nachrichten oder Meetings von dir mit dieser Person müssen darauf hindeuten. Du musst die Angaben nicht bestätigen. Falsch? Mit **Bearbeiten** auf der Seite der Person oder über **⋯** in der entsprechenden Zeile unter **Letzte Änderungen** kannst du das korrigieren. Die Machine lernt aus deinen Änderungen.
+Rollen, die deine Machine in deinen Nachrichten erkennt, stehen auf der Seite der Person unter **Für dich**, zusammen mit den Worten, die die Rolle erkennen lassen, etwa einem Titel. Wenn jemand sagt, dass er dein Steuerberater oder Kunde ist, reicht das nicht aus. Dafür braucht es auch etwas von deiner Seite, zum Beispiel eigene Nachrichten oder Meetings mit der Person. Du musst nichts bestätigen. Stimmt etwas nicht, kannst du es mit **Bearbeiten** auf der Seite der Person oder mit **⋯** in der betreffenden Zeile unter **Letzte Änderungen** korrigieren. Die Machine lernt aus deinen Änderungen.
 
-## Was die Machine über eine Person weiß
+## Was deine Machine über eine Person weiß
 
-Fakten über eine Person stehen auf ihrer Seite unter **Bekannt über**. Unter „Lernen“ werden allgemeine Fakten gespeichert. Mit **Hinzufügen** kannst du einen weiteren Fakt in deinen eigenen Worten hinzufügen. Für jeden Fakt gibt es ein Menü:
+Fakten über die Person findest du auf ihrer Seite unter **Bekannt über**. Unter „Lernen“ stehen allgemeine Fakten. Mit **Hinzufügen** kannst du einen weiteren in deinen eigenen Worten hinzufügen. Für jeden Fakt gibt es ein Menü:
 
-- Mit **Bearbeiten** änderst du den Fakt direkt.
-- Mit **Nicht über diese Person** wird der Fakt wieder zu einem allgemeinen Fakt unter **Lernen**, **Fakten**.
-- Mit **Entfernen** wird der Fakt überall gelöscht.
+- **Bearbeiten** ändert den Fakt direkt.
+- Mit **Nicht über** die Person wird er wieder zu einem allgemeinen Fakt unter **Lernen**, **Fakten**.
+- **Entfernen** löscht ihn überall.
 
 ## Letzte Änderungen
 
-Unter **Letzte Änderungen**, direkt über dem Verlauf einer Person, Organisation oder eines Projekts, findest du, was deine Machine über sie geändert oder gelernt hat: eine Rolle, den Arbeitsplatz, die Beziehung zwischen zwei Personen, einen Fakt oder eine Projektänderung. Jede Zeile zeigt das Datum und die Quelle. Tippe auf die Quelle, um die Nachricht zu lesen.
+Unter **Letzte Änderungen**, eingeklappt direkt über dem Verlauf einer Person, Organisation oder eines Projekts, stehen die Informationen, die deine Machine über sie geändert oder gelernt hat: eine Rolle, der Arbeitsplatz, die Beziehung zwischen zwei Personen, ein Fakt oder eine Projektänderung. Jede Zeile enthält das Datum und die Quelle. Tippe auf die Quelle, um die Nachricht zu lesen.
 
-Wenn ein Eintrag falsch ist, kannst du ihn direkt über **⋯** korrigieren: mit **Bearbeiten**, **Entfernen**, **Nicht über diese Person** oder **Rückgängig**, um ein Projekt an seinen vorherigen Ort zurückzusetzen. Es werden drei Zeilen angezeigt. Mit **Mehr anzeigen** siehst du die übrigen.
+Wenn etwas nicht stimmt, kannst du es über **⋯** in der jeweiligen Zeile direkt korrigieren: **Bearbeiten**, **Entfernen**, **Nicht über** die Person oder **Rückgängig**, um ein Projekt an seinen vorherigen Ort zurückzusetzen. Drei Zeilen werden angezeigt. **Mehr anzeigen** zeigt die übrigen.
 
-Bei Personen, die deine Machine heute aktualisiert hat, erscheint ein kleiner Punkt in der Personenliste. Oben in der Liste werden sie unter **Heute 4 Personen aktualisiert** aufgeführt. Siehe [Graph](graph.md).
+Bei Personen, deren Informationen deine Machine heute aktualisiert hat, erscheint in der Personenliste ein kleiner Punkt. Oben in der Liste werden sie unter „Heute 4 Personen aktualisiert“ aufgeführt. Siehe [Graph](graph.md).
 
-## Aufgabe zu einer Person
+## Eine Aufgabe zu einer Person
 
-Mit **Neue Aufgabe** im Menü **⋯** einer Person, Organisation oder eines Projekts erstellst du eine Aufgabe dazu.
+Mit **Neue Aufgabe** im Menü **⋯** einer Person, Organisation oder eines Projekts kannst du eine Aufgabe zu dieser Person, Organisation oder diesem Projekt erstellen.
