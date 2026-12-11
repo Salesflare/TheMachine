@@ -66,8 +66,10 @@ async function sendConfirmed(id,revision,kind,extra={}){await request('api/actio
 // Once its step is sent or done, a toast says where the to-do went, with Open; never over another to-do or a dialog.
 const SENT_WATCH=[...SENDS,'finish'],sentWatch=new Map();
 const sentDay=v=>{const d=new Date(v),days=(d-Date.now())/864e5;return days<6?localeDate(d,DL,{weekday:'short'}):localeDate(d,DL,{weekday:'short',day:'numeric',month:'short'})};
-function sentWhere(){for(const [id,w] of sentWatch){const s=state&&cardOf(id),st=s&&(taskActions(s).find(a=>a.revision===w.revision)?.state||s.action_status)?.status;
+function sentWhere(){for(const [id,w] of sentWatch){const s=state&&cardOf(id),a=s&&(taskActions(s).find(a=>a.revision===w.revision)?.state||s.action_status),st=a?.status;
  if(!s||Date.now()-w.at>6e5){sentWatch.delete(id);continue}
+ if(snoozeConfirming(a))continue;
+ if(snoozeUnconfirmed(a)){sentWatch.delete(id);continue}
  if(!['sent','done'].includes(st)&&(st||s.status==='prepared')){if(['failed','blocked','uncertain','undone'].includes(st))sentWatch.delete(id);continue}
  if(chatId&&chatId!==id||$('dialog[open]'))continue;
  sentWatch.delete(id);const sent=w.kind!=='finish';

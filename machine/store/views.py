@@ -679,7 +679,9 @@ class ViewsStore(ConversationStore):
             if change:extra['routine_change']=change
         action=suggestion.get('next_action');action=json.loads(action) if isinstance(action,str) else action
         if action:
-            states={r['revision']:{**{k:r[k] for k in ('status','error','message_id','snooze_status','snooze_until','snooze_error') if r[k] is not None or k in ('status','error','message_id')},
+            states={r['revision']:{**{k:r[k] for k in ('status','error','message_id','snooze_until','snooze_error') if r[k] is not None or k in ('status','error','message_id')},
+                                   **({'snooze_status':next_actions.snooze_send_status(r['snooze_status'],r['snooze_account'],self.accounts)}
+                                      if r['snooze_status'] else {}),
                                    **({'snooze_error':i18n.t('Outlook couldn’t confirm the reply. The thread wasn’t snoozed. Check Outlook before sending again.')}
                                       if r['snooze_status']=='send_unconfirmed' else {}),
                                    # A follow-up stopped before it went (Stop sending, or by hand): a draft to review again, not a failed send
@@ -696,7 +698,7 @@ class ViewsStore(ConversationStore):
                                       if send_retry_ok(r,json.loads(r['payload']).get('kind')) else {}),
                                    # A merged fix can be undone for a day.
                                    **({'undo_until':(dt.datetime.fromisoformat(r['updated_at'])+UNDO_MERGE).isoformat()} if r['status']=='sent' and str(r['message_id']).startswith('merge:') else {})}
-                    for r in (db.execute('SELECT j.id,j.revision,j.status,j.error,j.message_id,j.approval_id,j.updated_at,j.payload,t.status snooze_status,t.until snooze_until,t.error snooze_error FROM action_jobs j LEFT JOIN thread_snoozes t ON t.job_id=j.id WHERE j.suggestion_id=?',(suggestion['id'],))
+                    for r in (db.execute('SELECT j.id,j.revision,j.status,j.error,j.message_id,j.approval_id,j.updated_at,j.payload,t.status snooze_status,t.account_id snooze_account,t.until snooze_until,t.error snooze_error FROM action_jobs j LEFT JOIN thread_snoozes t ON t.job_id=j.id WHERE j.suggestion_id=?',(suggestion['id'],))
                               if not pre or suggestion['id'] in pre['jobs'] else ())}
             extra['next_actions']=[{**hiding_shown({'due':None,'due_at':None,**suggestion},bounces.mark_draft(db,item)),**({'state':states[item['revision']]} if item['revision'] in states else {})} for item in next_actions.visible_actions(action)]
             if action['kind']!='menu' and action['revision'] in states:extra['action_status']=states[action['revision']]

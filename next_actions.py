@@ -91,6 +91,13 @@ def outlook(account):
     return account.get('service') == 'outlook'
 
 
+def snooze_send_status(status, account_id, accounts):
+    """A queued Outlook snooze still has to confirm the accepted reply."""
+    if status == 'queued' and any(a['id'] == account_id and outlook(a) for a in accounts):
+        return 'confirming'
+    return status
+
+
 def granted_scopes(config, credential, account):
     """The scopes the owner granted this account: from gog's own list, or from the broker (Graph's short names for
     an Outlook account)."""
