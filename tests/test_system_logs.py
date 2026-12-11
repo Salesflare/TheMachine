@@ -11,6 +11,7 @@ from pathlib import Path
 from unittest import mock
 
 from machine import system_logs as s
+from pinned import pinned
 
 ROOT = Path(__file__).resolve().parent.parent
 spec = importlib.util.spec_from_file_location('syslog_assistant', ROOT / 'assistant.py')
@@ -93,10 +94,10 @@ class Detection(unittest.TestCase):
         calls = []
         run = lambda args, **kw: calls.append(args) or (0, shown)
         units = {'old-sync.service', 'nightly.service', 'helper.service', 'backup.service', 'gone.service'}
-        self.assertEqual(s.idle_units(units, run), {'old-sync.service'})
+        self.assertEqual(s.unit_activation(units, run), ({'old-sync.service'}, set()))
         self.assertEqual(calls[0][:3], ['systemctl', '--user', 'show'])
-        self.assertEqual(s.idle_units(units, lambda *a, **k: (1, '')), set())  # systemd can't be asked: each counts as wanted
-        self.assertEqual(s.idle_units(set(), lambda *a, **k: 1 / 0), set())
+        self.assertEqual(s.unit_activation(units, lambda *a, **k: (1, '')), (set(), set()))  # no systemd: each counts as wanted
+        self.assertEqual(s.unit_activation(set(), lambda *a, **k: 1 / 0), (set(), set()))
         idle = {'old-sync.service'}
         self.assertEqual(detect([], failed={'old-sync.service'}, idle=idle), [])
         self.assertEqual(detect([result('old-sync.service', 300, 'start-limit-hit')], failed={'old-sync.service'}, idle=idle), [])
@@ -117,6 +118,16 @@ class Detection(unittest.TestCase):
         self.assertEqual(detect(rows, failed={'run-u42.service'}), [])
         [found] = detect([result('app-Hyprland-editor-1a2b3c4d.scope', 30, 'oom-kill')])
         self.assertEqual((found['kind'], found['name']), ('out_of_memory', 'editor'))
+
+    def test_timer_failures_with_a_success_between_them_still_need_three_in_a_day(self):
+        unit = 'backup.service'
+        scheduled = {unit}
+        rows = failed_run(unit, 140) + [started(unit, 110)] + failed_run(unit, 80)
+        self.assertEqual(detect(rows, failed={unit}, scheduled=scheduled), [])
+        [found] = detect(failed_run(unit, 200) + rows, failed={unit}, scheduled=scheduled)
+        self.assertEqual((found['kind'], found['count']), ('repeated_failures', 3))
+        self.assertEqual(detect([], failed={unit}, scheduled=scheduled), [])  # its failure may be older than the window
+        self.assertEqual(detect([result(unit, 90, 'start-limit-hit')], failed={unit}, scheduled=scheduled), [])
 
     def test_a_crash_dump_counts_but_a_browsers_helpers_and_headless_test_browsers_do_not(self):
         rows = [crash('/usr/bin/examplebrowser', 30, '/usr/bin/examplebrowser --type=renderer'),
@@ -354,6 +365,7 @@ class Reading(unittest.TestCase):
             calls.append(args)
             return 0, '\n'.join(json.dumps(line) for line in (fails[3:] + good if f'MESSAGE_ID={s.STARTED}' in args else fails[:3] + once))
         rows = s.read_journal(run=run)
+        rows += s.read_starts(s.failure_times(rows), set(), run=run)
         self.assertEqual(len(calls), 2)
         second = calls[1]
         self.assertEqual(second[:2], ['journalctl', '--user'])
@@ -366,10 +378,34 @@ class Reading(unittest.TestCase):
         self.assertEqual(s.detect(rows, (), NOW, uid=UID), [])  # three failed runs, then a good one
         # no unit failed often enough: nothing more is read; a second read that fails leaves the finding as it was
         calls.clear()
-        s.read_journal(run=lambda args, **kw: calls.append(args) or (0, json.dumps(once[0])))
-        self.assertEqual(len(calls), 1)
-        rows = s.read_journal(run=lambda args, **kw: (1, '') if f'MESSAGE_ID={s.STARTED}' in args else (0, '\n'.join(json.dumps(line) for line in fails)))
+        s.read_starts({'backup.service': [ago(50)]}, set(), run=lambda args, **kw: calls.append(args))
+        self.assertEqual(calls, [])
+        rows = s._rows('\n'.join(json.dumps(line) for line in fails[:3]))
+        rows += s.read_starts(s.failure_times(rows), set(), run=lambda *a, **kw: (1, ''))
         self.assertEqual([f['kind'] for f in s.detect(rows, (), NOW, uid=UID)], ['repeated_failures'])
+
+    def test_only_a_timer_waiting_for_its_next_run_keeps_a_service_from_being_down(self):
+        service = 'backup.service'
+        self.assertEqual(s.detect([], {service}, NOW)[0]['kind'], 'stays_failed')
+        for file_state, dependency, trigger, active, substate, realtime, monotonic, scheduled in (
+            ('static', '', 'backup.timer', 'active', 'waiting', '@1794052800', '0', True),
+            ('disabled', '', 'backup.timer', 'active', 'waiting', '', '3h 24min', True),
+            ('enabled', '', 'backup.timer', 'active', 'waiting', '@1794052800', '0', False),
+            ('static', 'default.target', 'backup.timer', 'active', 'waiting', '@1794052800', '0', False),
+            ('static', '', 'backup.timer backup.socket', 'active', 'waiting', '@1794052800', '0', False),
+            ('static', '', 'backup.timer', 'inactive', 'dead', '', '0', False),
+            ('static', '', 'backup.timer', 'active', 'elapsed', '', 'infinity', False),
+            ('static', '', 'backup.timer', 'active', 'waiting', '', '0', False),
+        ):
+            with self.subTest(file_state=file_state, dependency=dependency, trigger=trigger, active=active, substate=substate,
+                              realtime=realtime, monotonic=monotonic):
+                def run(args, **kw):
+                    if args[-1] == service:
+                        return 0, f'Id={service}\nUnitFileState={file_state}\nWantedBy={dependency}\nTriggeredBy={trigger}\n'
+                    self.assertEqual(args[-1], 'backup.timer')
+                    return 0, (f'Id=backup.timer\nActiveState={active}\nSubState={substate}\n'
+                               f'NextElapseUSecRealtime={realtime}\nNextElapseUSecMonotonic={monotonic}\n')
+                self.assertEqual(s.unit_activation({service}, run), (set(), {service} if scheduled else set()))
 
     def test_which_troubled_services_are_up_and_since_when(self):
         calls = []
@@ -561,6 +597,71 @@ class ToDos(unittest.TestCase):
         self.assertEqual({t['title']: t['status'] for t in self.todos()}['backup stopped after failing to start'], 'completed')
         self.assertIsNone(s.failed_units(run=lambda *a, **k: (1, ''), unknown=None))
         self.assertEqual(s.failed_units(run=lambda *a, **k: (0, 'backup.service loaded failed failed Backup\n')), {'backup.service'})
+
+    def test_a_down_todo_closes_on_a_sync_before_the_next_journal_scan(self):
+        unit = 'backup.service'
+        [down] = detect(failed_run(unit, 90), failed={unit})
+        self.assertEqual(down['kind'], 'stays_failed')
+        stop = self.finding('gave_up', 'sync')
+        failed = {unit, stop['unit']}
+        scan = mock.Mock(return_value={'supported': True, 'findings': [down, stop], 'failed': failed})
+        read_failed = mock.Mock(side_effect=[None, set()])
+        journal = mock.Mock()
+        journal.read.return_value = []
+        with pinned(NOW) as pin, mock.patch.object(s, 'supported', return_value=(True, '')):
+            a.sync_gateway(self.store, self.config, GATEWAY, journal, scan, read_failed)
+            pin.move(minutes=5)
+            a.sync_gateway(self.store, self.config, GATEWAY, journal, scan, read_failed)
+            self.assertEqual([t['status'] for t in self.todos()], ['pending', 'pending'])
+            pin.move(minutes=5)
+            a.sync_gateway(self.store, self.config, GATEWAY, journal, scan, read_failed)
+        scan.assert_called_once_with()
+        self.assertEqual([t['status'] for t in self.todos()], ['completed', 'completed'])
+
+    def test_timer_job_stays_quiet_after_one_failure_and_closes_after_a_success(self):
+        self.store = a.Store(Path(self.store.path).with_name('sealed.sqlite'), protect=True)
+        unit = 'backup.service'
+        failed = {unit}
+        rows = failed_run(unit, 90)
+
+        def run(args, **kw):
+            if args[0] == 'journalctl':
+                return 0, '\n'.join(json.dumps({**{k: v for k, v in row.items() if k != 'at'},
+                                                '__REALTIME_TIMESTAMP': str(int(row['at'].timestamp() * 1e6))})
+                                    for row in rows if f"MESSAGE_ID={row['MESSAGE_ID']}" in args and pin.at - s.WINDOW <= row['at'] <= pin.at)
+            if args[2] == 'list-units':
+                return 0, '\n'.join(f'{name} loaded failed failed' for name in failed)
+            if args[-1] == 'backup.timer':
+                return 0, 'Id=backup.timer\nActiveState=active\nSubState=waiting\nNextElapseUSecRealtime=@1794052800\n'
+            if '--timestamp=unix' in args:  # a oneshot is not running after it finishes
+                return 0, f'Id={unit}\nActiveState={"failed" if failed else "inactive"}\n'
+            return 0, f'Id={unit}\nUnitFileState=static\nTriggeredBy=backup.timer\n'
+
+        journal = mock.Mock()
+        journal.read.return_value = []
+        scan = s.scan
+        with (pinned(NOW) as pin, mock.patch.object(s, 'supported', return_value=(True, '')),
+              mock.patch.object(s, 'omarchy', return_value=False),
+              mock.patch('machine.sources.gateway.GatewayJournal', return_value=journal),
+              mock.patch.object(s, 'scan', side_effect=lambda **kw: scan(run=run, which=lambda name: None, **kw))):
+            a.sync_gateway(self.store, self.config, GATEWAY)
+            self.assertEqual(self.todos(), [])
+            pin.move(minutes=30)
+            rows += failed_run(unit, -30)
+            a.sync_gateway(self.store, self.config, GATEWAY)
+            [todo] = self.todos()
+            self.assertEqual((todo['title'], todo['status']), ('backup failed 2 times in a day', 'pending'))
+            pin.move(days=1, minutes=5)  # both failures have aged out while the job waited to run again
+            failed.clear()
+            a.sync_gateway(self.store, self.config, GATEWAY)
+            self.assertEqual(self.todos()[0]['status'], 'pending')  # clearing failed isn't proof of a good run
+            pin.move(minutes=30)
+            rows += [dict(started(unit, 0), at=pin.at)]
+            a.sync_gateway(self.store, self.config, GATEWAY)
+            self.assertEqual(self.todos()[0]['status'], 'completed')
+            pin.move(minutes=30)
+            a.sync_gateway(self.store, self.config, GATEWAY)
+            self.assertEqual(len(self.todos()), 1)
 
     def test_a_todo_about_past_failures_closes_once_the_unit_has_run_fine_since(self):
         real = dt.datetime.now(dt.timezone.utc)

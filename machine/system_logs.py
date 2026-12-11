@@ -5,14 +5,15 @@ Read-only and local. It reads `journalctl --user` for the owner's own user sessi
 the system one, never with sudo), and `coredumpctl` only when that journal has no crash records. Only structured
 fields are read: which unit, how it ended, how often it restarted, and for a crash the program's name, its signal and
 whether it was a browser's helper process. Never message text, so no log line is kept, shown or sent. Volume and time
-are capped (MAX_ENTRIES over WINDOW, short timeouts) and the service reads at most every EVERY.
+are capped (MAX_ENTRIES over WINDOW, short timeouts) and the service scans the journal at most every EVERY.
 
 Owner decision (October 10, 2026), kept here as for the Gateway source: routine restarts and noise stay silent. Only
 real problems surface (detect): a unit that keeps restarting (LOOP_RESTARTS within an hour), one systemd gave up on
 (start-limit-hit), one that ran out of memory, one that failed REPEAT_FAILURES times in a day and has not run well since
 (a unit whose failed runs were followed by a run that finished well is fine again: recovered; so is a service that is
 up again and has run HEALTHY since, or since one short burst of failures: fixed_itself), one that stays failed
-(only when something asks it to run: idle_units), and a program that crashed: all its crash dumps over WINDOW make one finding with their count and time span. A
+(only when something asks it to run and it is not waiting for a timer: unit_activation), and a program that crashed:
+all its crash dumps over WINDOW make one finding with their count and time span. A
 browser's helper processes and browsers a program drives (headless, Playwright, Puppeteer, CI, remote debugging with a
 throwaway profile) are not the owner's programs and stay quiet (automated), and so do developer, test and coding-agent
 runs: what an agent's service ran, a test runner, a program run from a temporary or cache folder (dev_run). So does
@@ -51,6 +52,7 @@ TIMEOUT = 20
 LOOP_RESTARTS = 5  # restarts within LOOP_WINDOW that make a crash loop; fewer are routine and stay silent
 LOOP_WINDOW = dt.timedelta(hours=1)
 REPEAT_FAILURES = 3  # failed runs within WINDOW
+TIMER_FAILURES = 2  # consecutive failed runs within WINDOW for a timer job
 FAILED_FOR = dt.timedelta(hours=1)  # a unit still failed this long after it last failed "stays failed"
 # A service that is up again and has run this long since its last failure fixed itself (a network drop, a reboot of
 # the router): no to-do about its past failures, and an open one closes. Longer when its failures came further apart.
@@ -107,10 +109,10 @@ RESTARTABLE = ('gave_up', 'repeated_failures', 'stays_failed')
 FAILED_NOW = ('gave_up', 'stays_failed')
 # Findings about a unit's past failures: none while it runs well again (steady), and their to-do closes itself then
 RECOVERS = ('crash_loop', 'repeated_failures')
-# A failed unit is down only when something asks it to run (idle_units): it is enabled, or another unit wants, needs or
-# triggers it (a static or disabled one a timer, socket or target starts). Other states mean nobody does.
+# A failed unit is down only when it is enabled or another unit wants, needs or triggers it. A unit started only by
+# a timer with another run scheduled isn't down between runs.
 IDLE_STATES = ('disabled', 'static', 'indirect', 'masked', 'masked-runtime')
-WANTING = ('WantedBy', 'RequiredBy', 'UpheldBy', 'BoundBy', 'TriggeredBy')
+WANTING = ('WantedBy', 'RequiredBy', 'UpheldBy', 'BoundBy')
 PROTECTED = re.compile(r'(openclaw|personal-assistant|the-machine)', re.I)
 SAFE_UNIT = re.compile(r'[A-Za-z0-9][A-Za-z0-9_.@:-]{0,200}\.service')
 FIX_TIMEOUT = 60
@@ -183,22 +185,29 @@ def read_journal(hours=WINDOW, run=run_quiet, limit=MAX_ENTRIES):
                      '-n', str(limit), '--output-fields=' + ','.join(FIELDS),
                      f'MESSAGE_ID={RESTARTED}', f'MESSAGE_ID={RESULT}', f'MESSAGE_ID={COREDUMP}', f'MESSAGE_ID={STOPPING}',
                      f'MESSAGE_ID={STOPPED}'])
-    if code != 0:
-        return None
-    rows = _rows(out)
-    # how the starts of the units that failed ended, so one that ran well since is told apart (recovered): only theirs
-    count = {}
+    return _rows(out) if code == 0 else None
+
+
+def failure_times(rows):
+    """Which services failed in the journal window, and when."""
+    failures = {}
     for row in rows:
-        if row.get('MESSAGE_ID') == RESULT and row.get('UNIT_RESULT') in FAILURES and row.get('USER_UNIT', '').endswith('.service'):
-            count[row['USER_UNIT']] = count.get(row['USER_UNIT'], 0) + 1
-    units = sorted(unit for unit, n in count.items() if n >= REPEAT_FAILURES and not TRANSIENT.match(unit))[:MAX_UNITS]
-    if units:
-        code, out = run(['journalctl', '--user', '--no-pager', '-q', '-o', 'json', f'--since=-{int(hours.total_seconds() // 60)}min',
-                         '-n', str(limit), '--output-fields=' + ','.join(FIELDS), f'MESSAGE_ID={STARTED}', f'MESSAGE_ID={START_FAILED}',
-                         *(f'USER_UNIT={unit}' for unit in units)])
-        if code == 0:
-            rows += [row for row in _rows(out) if row.get('MESSAGE_ID') in (STARTED, START_FAILED)]
-    return rows
+        unit = row.get('USER_UNIT', '')
+        if row.get('MESSAGE_ID') == RESULT and row.get('UNIT_RESULT') in FAILURES and unit.endswith('.service') and not TRANSIENT.match(unit):
+            failures.setdefault(unit, []).append(row['at'])
+    return failures
+
+
+def read_starts(failures, scheduled, hours=WINDOW, run=run_quiet, limit=MAX_ENTRIES):
+    """Read how starts ended for units with enough failures to matter and scheduled jobs that may have recovered."""
+    repeated = {unit for unit, times in failures.items() if len(times) >= REPEAT_FAILURES}
+    units = sorted(repeated) + sorted(scheduled - repeated)
+    if not units:
+        return []
+    code, out = run(['journalctl', '--user', '--no-pager', '-q', '-o', 'json', f'--since=-{int(hours.total_seconds() // 60)}min',
+                     '-n', str(limit), '--output-fields=' + ','.join(FIELDS), f'MESSAGE_ID={STARTED}', f'MESSAGE_ID={START_FAILED}',
+                     *(f'USER_UNIT={unit}' for unit in units[:MAX_UNITS])])
+    return [row for row in _rows(out) if row.get('MESSAGE_ID') in (STARTED, START_FAILED)] if code == 0 else []
 
 
 def _rows(out):
@@ -256,12 +265,25 @@ def _show_units(units, properties, run, *options):
             yield props
 
 
-def idle_units(units, run=run_quiet):
-    """Of these failed units, the ones nobody asks to run: not enabled (IDLE_STATES) and no other unit wants, needs or
-    triggers them. One the owner disabled when another took over its job fails on its own and is not down. A unit
-    systemd can't be asked about counts as asked to run."""
-    return {props['Id'] for props in _show_units(sorted(units or ()), ('UnitFileState', *WANTING), run)
-            if props.get('UnitFileState') in IDLE_STATES and not any(props.get(p, '').strip() for p in WANTING)}
+def unit_activation(units, run=run_quiet):
+    """(idle, scheduled) units: ones nothing asks to run, and ones started only by timers with a run scheduled.
+    A unit systemd can't be asked about stays on the ordinary failure path."""
+    idle, timers = set(), {}
+    for props in _show_units(sorted(units), ('UnitFileState', *WANTING, 'TriggeredBy'), run):
+        if props.get('UnitFileState') not in IDLE_STATES or any(props.get(p, '').strip() for p in WANTING):
+            continue
+        triggers = props.get('TriggeredBy', '').split()
+        if not triggers:
+            idle.add(props['Id'])
+        elif all(t.endswith('.timer') for t in triggers):
+            timers[props['Id']] = triggers
+    waiting = {p['Id'] for p in _show_units(sorted({t for ts in timers.values() for t in ts}),
+                                            ('ActiveState', 'SubState', 'NextElapseUSecRealtime', 'NextElapseUSecMonotonic'),
+                                            run, '--timestamp=unix')
+               if p.get('ActiveState') == 'active' and p.get('SubState') == 'waiting'
+               and (re.fullmatch(r'@[1-9][0-9]*', p.get('NextElapseUSecRealtime', ''))
+                    or re.match(r'[1-9]', p.get('NextElapseUSecMonotonic', '')))}
+    return idle, {unit for unit, triggers in timers.items() if waiting.intersection(triggers)}
 
 
 def running_since(units, run=run_quiet):
@@ -436,9 +458,20 @@ def program_name(comm, exe):
     return whole if not comm or (len(comm.encode()) == 15 and whole.startswith(comm)) else comm
 
 
-def detect(rows, failed=(), now=None, on_omarchy=False, config_errors=0, uid=None, idle=(), running=None):
+def start_outcomes(rows):
+    """Start jobs per service: {unit: ([finished successfully], [failed])}."""
+    starts = {}
+    for row in rows:
+        unit, mid = row.get('USER_UNIT'), row.get('MESSAGE_ID')
+        if unit and (mid == START_FAILED or (mid == STARTED and row.get('JOB_RESULT') == 'done')):
+            starts.setdefault(unit, ([], []))[mid == START_FAILED].append(row['at'])
+    return starts
+
+
+def detect(rows, failed=(), now=None, on_omarchy=False, config_errors=0, uid=None, idle=(), running=None,
+           scheduled=(), starts=None):
     """The real problems in these records, as findings: [{key, kind, name, unit, count, last_at, ...}], clearest first.
-    `idle`: failed units nobody asks to run (idle_units), never reported as down (FAILED_NOW). `running`: the units up
+    `idle` and `scheduled`: units never reported as down (unit_activation). `running`: the units up
     now and since when (running_since); one that fixed itself brings no finding about its past failures (RECOVERS).
     Pure: everything it reads is passed in."""
     running = running or {}
@@ -447,7 +480,7 @@ def detect(rows, failed=(), now=None, on_omarchy=False, config_errors=0, uid=Non
     uid = str(os.getuid() if uid is None else uid)
     units = {}
     crashes = {}
-    starts = {}  # {unit: ([started well], [start failed])}
+    starts = start_outcomes(rows) if starts is None else starts
     windows = stop_windows(rows)
     for row in rows:
         mid = row.get('MESSAGE_ID')
@@ -469,11 +502,7 @@ def detect(rows, failed=(), now=None, on_omarchy=False, config_errors=0, uid=Non
             item['known'] = item['known'] and cmdline is not None
             continue
         unit = row.get('USER_UNIT') or ''
-        if not unit or TRANSIENT.match(unit):
-            continue
-        if mid in (STARTED, START_FAILED):
-            if mid == START_FAILED or row.get('JOB_RESULT') == 'done':
-                starts.setdefault(unit, ([], []))[mid == START_FAILED].append(row['at'])
+        if not unit or TRANSIENT.match(unit) or mid in (STARTED, START_FAILED):
             continue
         entry = units.setdefault(unit, {'restarts': [], 'failures': [], 'results': set()})
         if mid == RESTARTED:
@@ -490,16 +519,23 @@ def detect(rows, failed=(), now=None, on_omarchy=False, config_errors=0, uid=Non
         if 'oom-kill' in entry['results']:
             kinds['out_of_memory'] = len(entry['failures'])
         if not scope:
-            if 'start-limit-hit' in entry['results']:
+            if 'start-limit-hit' in entry['results'] and unit not in scheduled:
                 kinds['gave_up'] = len(entry['failures'])
             times = sorted(entry['restarts'])
             burst = max((sum(1 for t in times[i:] if t - start <= LOOP_WINDOW) for i, start in enumerate(times)), default=0)
             if burst >= LOOP_RESTARTS:
                 kinds['crash_loop'] = burst
-            if len(entry['failures']) >= REPEAT_FAILURES and not recovered(entry['failures'], *starts.get(unit, ((), ()))):
-                kinds['repeated_failures'] = len(entry['failures'])
             last = max(entry['failures'], default=None)
-            if unit in failed and last and now - last >= FAILED_FOR:
+            good, bad = starts.get(unit, ((), ()))
+            if unit in scheduled:
+                last_good = max(good, default=None)
+                streak = sum(last_good is None or at > last_good for at in entry['failures'])
+                failed_starts = sum(last_good is None or at > last_good for at in bad)
+                if streak and (len(entry['failures']) >= REPEAT_FAILURES or min(streak, failed_starts) >= TIMER_FAILURES):
+                    kinds['repeated_failures'] = len(entry['failures'])
+            elif len(entry['failures']) >= REPEAT_FAILURES and not recovered(entry['failures'], good, bad):
+                kinds['repeated_failures'] = len(entry['failures'])
+            if unit in failed and unit not in scheduled and last and now - last >= FAILED_FOR:
                 kinds['stays_failed'] = 1
         if unit in idle:
             kinds = {k: v for k, v in kinds.items() if k not in FAILED_NOW}
@@ -515,7 +551,7 @@ def detect(rows, failed=(), now=None, on_omarchy=False, config_errors=0, uid=Non
             if kind in RESTARTABLE and unit in failed and restartable(unit):
                 found[unit]['fix'] = 'restart_unit'
     for unit in failed:  # failed before the window: it has stayed failed at least that long
-        if unit not in units and not TRANSIENT.match(unit):
+        if unit not in units and unit not in scheduled and not TRANSIENT.match(unit):
             found[unit] = {'kind': 'stays_failed', 'unit': unit, 'name': unit_name(unit), 'count': 1, 'last_at': None,
                            **({'fix': 'restart_unit'} if restartable(unit) else {})}
     findings = [dict(f, key=f"{f['kind']}:{f['name']}") for f in found.values()]
@@ -534,30 +570,41 @@ def detect(rows, failed=(), now=None, on_omarchy=False, config_errors=0, uid=Non
     return sorted(findings, key=lambda f: (order.index(f['kind']), f['name']))
 
 
-def scan(window=WINDOW, run=run_quiet, now=None, which=shutil.which):
-    """{'supported', 'reason', 'omarchy', 'findings', 'failed'} for this computer, read as described above. 'failed':
-    the units systemd lists as failed now that something asks to run (a to-do about one that is no longer there
-    closes itself, Store.settle_system_log_cards), None when that could not be read. 'running': the services that
-    failed or restarted lately and are up now, since when (a to-do about one that has run steady since closes too)."""
+def scan(window=WINDOW, run=run_quiet, now=None, which=shutil.which, watching=()):
+    """Read findings and recovery evidence. 'failed': units systemd lists as failed that something asks to run,
+    or None when systemd can't be asked. 'running': when services that had trouble came back up. 'succeeded':
+    when scheduled jobs that had trouble last finished successfully. `watching`: units with a to-do about past
+    failures; read their scheduled runs even if their failures have already aged out of the journal window."""
     ok, why = supported(which=which)
     if not ok:
         return {'supported': False, 'reason': why, 'omarchy': False, 'findings': []}
     rows = read_journal(window, run)
+    failed = failed_units(run, unknown=None)
     if rows is None:
-        return {'supported': False, 'reason': 'the journal of this user session could not be read', 'omarchy': False, 'findings': []}
+        return {'supported': False, 'reason': 'the journal of this user session could not be read', 'omarchy': False,
+                'findings': [], 'failed': failed}
     if not any(r.get('MESSAGE_ID') == COREDUMP for r in rows) and which('coredumpctl'):
         rows += read_coredumps(window, run)
     on_omarchy = omarchy(which)
     errors = hyprland_config_errors(run) if on_omarchy and which('hyprctl') else 0
-    failed = failed_units(run, unknown=None)
-    idle = idle_units(failed, run)
+    failures = failure_times(rows)
+    recent_or_watched = failures.keys() | set(watching)
+    idle, scheduled = unit_activation(set(failed or ()) | recent_or_watched, run)
+    starts = start_outcomes(read_starts(failures, scheduled & recent_or_watched, window, run))
+    succeeded = {}
+    for unit in scheduled & starts.keys():
+        good, bad = starts[unit]
+        last_good = max(good, default=None)
+        if last_good and all(at < last_good for at in (*failures.get(unit, ()), *bad)):
+            succeeded[unit] = last_good
     # the services that failed or restarted in the window: which of them are up now, and since when
     troubled = {r['USER_UNIT'] for r in rows if r.get('USER_UNIT', '').endswith('.service') and not TRANSIENT.match(r['USER_UNIT'])
-                and (r.get('MESSAGE_ID') == RESTARTED or (r.get('MESSAGE_ID') == RESULT and r.get('UNIT_RESULT') in FAILURES))}
+                and r.get('MESSAGE_ID') == RESTARTED} | failures.keys()
     running = running_since(troubled, run)
     return {'supported': True, 'reason': '', 'omarchy': on_omarchy,
-            'findings': detect(rows, failed or set(), now, on_omarchy, errors, idle=idle, running=running),
-            'failed': None if failed is None else failed - idle, 'running': running}
+            'findings': detect(rows, failed or set(), now, on_omarchy, errors, idle=idle, running=running,
+                               scheduled=scheduled, starts=starts),
+            'failed': None if failed is None else failed - idle, 'running': running, 'succeeded': succeeded}
 
 
 def _bar_command(which=shutil.which):
