@@ -1,7 +1,9 @@
 """Approved actions carried out in the background: the delivery and action workers, an action's step, a merged fix's
 effects and its Undo, and stopping runs that live on after they were canceled, replaced or finished. Moved out of
 assistant.App as is. A mixin of assistant.App (APP_MIXINS)."""
+from contextlib import contextmanager
 import datetime as dt
+from functools import cached_property
 import json
 import sqlite3
 import threading
@@ -20,6 +22,7 @@ from machine.config import LOG
 from machine.delivery.deliver import deliver
 from machine.delivery.push import app_clear_step
 from machine.faults import loop_failed, restart_with_mirrors
+from machine.kinds import SEND
 from machine.sources import whatsapp_delivery
 from machine.sources.connectors import docs_transport, docs_write_transport, intercom_transport, linear_transport, teams_transport
 from machine.store.decisions import note_first, NOTHING_SENT, settle_sent
@@ -34,6 +37,7 @@ import signal_send
 from sources import credential, gog_read, mailbox_name
 from timeutil import now
 from machine import todo_states
+from whatsapp_send import SEND_TIMEOUT as WHATSAPP_SEND_TIMEOUT
 
 
 # A run that saved its result or blocker usually still writes its last reply: it gets this long to end by itself
@@ -41,15 +45,22 @@ from machine import todo_states
 PREPARATION_SETTLE_SECONDS = 120
 PREPARATION_SETTLE_REPLACED_SECONDS = 30  # something new already waits for its session
 REPLY_RETRY_SECONDS = 1
+ACTION_RETRY_SECONDS = 120
+WHATSAPP_RETRY_SECONDS = 5  # a held store can become available quickly; don't spawn wacli on every idle tick
+BROWSER_SENDS = ('linkedin', 'x')
+SEND_LANES = tuple(kind for kind in SEND if kind not in BROWSER_SENDS)
 
 
 def immediate_reply(job):
-    """Both workers split queued work on the same rule. Profile sends, X posts, Send later, auto follow-ups and
-    welcome stay on their existing paths. The proof is read after opening the sealed payload."""
-    if job['source']!='dashboard' or job['scheduled']:
-        return False
+    """The queue lane for a send the owner just approved. Sends through the same browser stay in order.
+    Scheduled and automated sends and voice's Undo window stay with the regular worker."""
+    if job['scheduled'] or job['source'] not in ('dashboard', 'telegram', 'assistant'):
+        return None
     action=json.loads(job['payload'])
-    return action['kind'] in ('linkedin','x') and (action.get('proof') or {}).get('browser_reply') is True
+    kind = action['kind']
+    if kind in BROWSER_SENDS:
+        return True
+    return kind if kind in SEND_LANES else None
 
 
 def elapsed_ms(start):
@@ -152,40 +163,47 @@ class ActionRunsApp:
                 loop_failed(LOG, 'delivery', error)
 
     def action_step(self,transport=None,*,replies=None):
-        transport=transport or next_actions.ActionTransport(next_actions.EmailTransport(self.config,credential,gog_read),next_actions.LinkedInTransport(self.config),next_actions.SlackTransport(self.config,credential),next_actions.XTransport(self.config),next_actions.MergeTransport(self.config,restart_with_mirrors),next_actions.WhatsAppTransport(self.config),intercom_transport(self.config),calendar_writes.CalendarTransport(self.config,credential,gog_read),docs_transport(self.config),next_actions.TelegramTransport(self.config),docs_write_transport(self.config),signal_send.SignalTransport(self.config),linear_transport(self.config),teams_transport(self.config))
+        started = time.monotonic()
         with self.store.connect() as db:
-            db.execute('BEGIN IMMEDIATE')
-            for candidate in db.execute("SELECT j.id,j.revision,s.status,s.next_action FROM action_jobs j JOIN suggestions s ON s.id=j.suggestion_id WHERE j.status IN ('queued','blocked')").fetchall():
-                if candidate['status']!='prepared' or not next_actions.selected(candidate['next_action'],candidate['revision']):
-                    db.execute("UPDATE action_jobs SET status='cancelled',updated_at=? WHERE id=?",(now(),candidate['id']))
+            if not replies:
+                db.execute('BEGIN IMMEDIATE')
+                for candidate in db.execute("SELECT j.id,j.revision,s.status,s.next_action FROM action_jobs j JOIN suggestions s ON s.id=j.suggestion_id WHERE j.status IN ('queued','blocked')").fetchall():
+                    if candidate['status']!='prepared' or not next_actions.selected(candidate['next_action'],candidate['revision']):
+                        db.execute("UPDATE action_jobs SET status='cancelled',updated_at=? WHERE id=?",(now(),candidate['id']))
             job=None
-            # The kind is kept in the clear for action_jobs.payload. Read the reply proof in Python below.
+            stamp = now()
+            if replies:
+                where = "j.status='queued' AND j.source IN ('dashboard','telegram','assistant')"
+                args = ()
+            else:
+                where = "j.status IN ('queued','sending','uncertain') AND (j.retry_at IS NULL OR j.retry_at<=?)"
+                args = (stamp,)
             candidates=db.execute("SELECT j.*, EXISTS(SELECT 1 FROM scheduled_sends s WHERE s.job_id=j.id AND s.approval_id=j.approval_id) scheduled "
-                                  "FROM action_jobs j WHERE "
-                                  + ("j.status='queued' AND j.source='dashboard' AND json_extract(j.payload,'$.kind') IN ('linkedin','x')" if replies
-                                     else "j.status IN ('queued','sending','uncertain') AND (j.retry_at IS NULL OR j.retry_at<=?)")
-                                  + " ORDER BY j.created_at,j.rowid", () if replies else (now(),)).fetchall()
+                                  "FROM action_jobs j WHERE " + where + " ORDER BY j.created_at,j.rowid", args).fetchall()
+            waiting = False
             for found in candidates:
-                if replies is not None and found['status']=='queued' and immediate_reply(found)!=replies:
+                if replies is not None and found['status']=='queued':
+                    lane = immediate_reply(found)
+                    if lane != (replies or None):
+                        continue
+                if replies and found['retry_at'] and found['retry_at']>stamp:
+                    if replies is True:  # a busy browser must not let the second reply pass the first
+                        return 'waiting'
+                    waiting = True
                     continue
-                # Take the oldest reply before looking at retry_at: a busy browser must not let the second pass the first.
-                if replies and found['retry_at'] and found['retry_at']>now():return 'waiting'
                 # Automated follow-ups in a row: the next from the same account waits its gap (follow_ups.SEND_GAP); another account's goes
                 # A paused board or project: Send without asking and sends queued before the pause wait (follow_ups.paused_send)
                 # Only on work days: Send without asking queued for a day off waits for the next work day (follow_ups.off_day_send)
-                held=(follow_ups.held_until(db,found['id'],now()) or follow_ups.paused_send(db,found['id'],now()) or follow_ups.off_day_send(db,found['id'],now(),self.follow_up_work())) if found['status']=='queued' else None
+                held=(follow_ups.held_until(db,found['id'],stamp) or follow_ups.paused_send(db,found['id'],stamp) or follow_ups.off_day_send(db,found['id'],stamp,self.follow_up_work())) if found['status']=='queued' else None
                 if held:
-                    db.execute('UPDATE action_jobs SET retry_at=? WHERE id=?',(held,found['id']))
-                    if replies:return 'waiting'
+                    db.execute("UPDATE action_jobs SET retry_at=? WHERE id=? AND status='queued'",(held,found['id']))
+                    if replies is True:return 'waiting'
+                    waiting = True
                     continue
                 job=found;break
-            if not job:return
+            if not job:return 'waiting' if replies and waiting else None
             job=dict(job);action=json.loads(job['payload'])
-        start=time.monotonic()
-        timed=action['kind'] in ('linkedin','x') and job['status']=='queued'
-        if timed:
-            age=dt.datetime.fromisoformat(now())-dt.datetime.fromisoformat(job['created_at'])
-            LOG.info('browser send job=%s kind=%s queue_ms=%d',job['id'],action['kind'],round(age.total_seconds()*1000))
+        transport=transport or next_actions.ActionTransport(next_actions.EmailTransport(self.config,credential,gog_read),next_actions.LinkedInTransport(self.config),next_actions.SlackTransport(self.config,credential),next_actions.XTransport(self.config),next_actions.MergeTransport(self.config,restart_with_mirrors),self.whatsapp_transport(),intercom_transport(self.config),calendar_writes.CalendarTransport(self.config,credential,gog_read),docs_transport(self.config),next_actions.TelegramTransport(self.config),docs_write_transport(self.config),signal_send.SignalTransport(self.config),linear_transport(self.config),teams_transport(self.config))
         if job['status'] in ('sending','uncertain'):
             # Read outside a transaction. Positive Sent-mail identity recovers an
             # interrupted send; no-match/ambiguity never permits resending.
@@ -212,20 +230,43 @@ class ActionRunsApp:
                 self.merge_effect(job,action,result,'merge',transport.pick(action) if hasattr(transport,'pick') else transport)
             if result.get('message_id'):self.sent_echo(action,job,result)
             return
+        timing = dict(preflight_ms=0, lock_wait_ms=0, send_ms=0, mirror_wait_ms=0)
+        status = 'error'
+        queue_ms = max(0, round((dt.datetime.fromisoformat(now()) - dt.datetime.fromisoformat(job['created_at'])).total_seconds()*1000)
+                       - elapsed_ms(started))
+        try:
+            status = self.dispatch_action(transport, action, job, replies, timing)
+            return status
+        finally:
+            if action['kind'] in SEND:
+                LOG.info('chat send job=%s kind=%s queue_ms=%d preflight_ms=%d lock_wait_ms=%d send_ms=%d mirror_wait_ms=%d total_ms=%d outcome=%s',
+                         job['id'], action['kind'], queue_ms, timing['preflight_ms'], timing['lock_wait_ms'], timing['send_ms'],
+                         timing['mirror_wait_ms'], queue_ms + elapsed_ms(started), status)
+
+    def whatsapp_transport(self):
+        # Both lanes verify the same linked store. Keep successful auth checks across jobs, for this App only.
+        if not hasattr(self, '_whatsapp_transport'):
+            self._whatsapp_transport = next_actions.WhatsAppTransport(self.config, self.store)
+        return self._whatsapp_transport
+
+    def dispatch_action(self, transport, action, job, replies, timing):
         scheduled=self.send_later_due(job)  # Send later: not over an hour after its time, and not before its conversation was read now
         if scheduled=='asked':return 'held'
         # The bundled LinkedIn reply command checks the exact approved thread and signed-in mailbox before its one write.
         # X checks its account switch and recipient in the same visit. Custom readers keep the original CLI contract.
-        fast=transport.reply_sender(action) if replies and hasattr(transport,'reply_sender') else None
+        fast=transport.reply_sender(action) if (replies is True and job['source']=='dashboard' and hasattr(transport,'reply_sender')
+                                                and (action.get('proof') or {}).get('browser_reply') is True) else None
+        preflight = time.monotonic()
         try:
             if not fast:transport.preflight(action)
         except next_actions.LinkedInBusy:
+            timing['preflight_ms'] = elapsed_ms(preflight)
             # The shared browser is in use: wait, nothing was sent and the approval stands.
             with self.store.connect() as db:
-                db.execute("UPDATE action_jobs SET retry_at=?,updated_at=? WHERE id=? AND status='queued'",((dt.datetime.fromisoformat(now())+dt.timedelta(seconds=REPLY_RETRY_SECONDS if replies else 120)).isoformat(),now(),job['id']))
-            if timed:LOG.info('browser send job=%s preflight_ms=%d outcome=busy',job['id'],elapsed_ms(start))
+                db.execute("UPDATE action_jobs SET retry_at=?,updated_at=? WHERE id=? AND status='queued'",((dt.datetime.fromisoformat(now())+dt.timedelta(seconds=REPLY_RETRY_SECONDS if replies is True else ACTION_RETRY_SECONDS)).isoformat(),now(),job['id']))
             return 'waiting'
         except Exception as error:
+            timing['preflight_ms'] = elapsed_ms(preflight)
             if scheduled and not isinstance(error,ValueError):
                 with self.store.connect() as db:send_later.wait_unread(db,scheduled,now())
                 return 'waiting'
@@ -236,15 +277,17 @@ class ActionRunsApp:
                     activity_log.note_block(db,job['id'],reason,stamp)  # Activity keeps the block as history (activity_log.py)
                 send_later.held(db,job['id'],stamp)
                 db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=?',(job['suggestion_id'],))
-            if timed:LOG.info('browser send job=%s preflight_ms=%d outcome=blocked',job['id'],elapsed_ms(start))
             return 'blocked'
-        preflight_ms=elapsed_ms(start)
+        else:
+            timing['preflight_ms'] = elapsed_ms(preflight)
         if scheduled and not self.send_later_recheck(scheduled):return 'held'
         # The thread read again right before it goes: anything new since the draft holds it (follow_ups.py). A follow-up
         # reads it fresh too; any other reply the owner approved checks what was collected (reply_since)
         recheck=self.follow_up_recheck(job,action)
         with self.store.connect() as db:
+            lock_wait = time.monotonic()
             db.execute('BEGIN IMMEDIATE')
+            timing['lock_wait_ms'] = elapsed_ms(lock_wait)
             current=db.execute("SELECT j.status,s.status suggestion_status,s.next_action FROM action_jobs j JOIN suggestions s ON s.id=j.suggestion_id WHERE j.id=?",(job['id'],)).fetchone()
             if not current or current['status']!='queued':return 'skipped'
             if current['suggestion_status']!='prepared' or not next_actions.selected(current['next_action'],job['revision']):
@@ -271,20 +314,50 @@ class ActionRunsApp:
             if held:
                 db.execute('UPDATE action_jobs SET retry_at=? WHERE id=?',(held,job['id']));return 'waiting'
             # X may still be restoring the account when the other worker checks for interrupted sends.
-            recovery_delay=next_actions.XTransport.TIMEOUT+30 if replies and action['kind']=='x' else 90
+            recovery_delay=90
+            if action['kind']=='x':
+                recovery_delay=next_actions.XTransport.TIMEOUT+30
+            elif action['kind']=='whatsapp':
+                recovery_delay=WHATSAPP_SEND_TIMEOUT+30
+            elif action['kind']=='signal':
+                recovery_delay=signal_send.SignalTransport.WAIT+30
+            elif action['kind']=='telegram':
+                recovery_delay=next_actions.TelegramTransport.WAIT+30
             db.execute("UPDATE action_jobs SET status='sending',updated_at=?,retry_at=? WHERE id=?",(now(),(dt.datetime.fromisoformat(now())+dt.timedelta(seconds=recovery_delay)).isoformat(),job['id']))
             follow_ups.going_out(db,job['id'],now())  # claimed with the send: the next follow-up from this account waits, also after a restart
             if action.get('proof'):db.execute('UPDATE action_jobs SET payload=? WHERE id=?',(encoded(action),job['id']))
+        @contextmanager
+        def mirror_wait():
+            began = time.monotonic()
+            try:
+                yield
+            finally:
+                timing['mirror_wait_ms'] = elapsed_ms(began)
+
         dispatched=time.monotonic()
-        try:result=(fast or transport.send)(action,job)
+        try:
+            if fast:
+                result = fast(action, job)
+            elif isinstance(transport, next_actions.ActionTransport):
+                result = transport.send(action, job, mirror_wait=mirror_wait())
+            else:
+                result = transport.send(action, job)
         except Exception:result={}
-        transport_ms=elapsed_ms(dispatched)
+        finally:timing['send_ms'] = elapsed_ms(dispatched) - timing['mirror_wait_ms']
         if result.get('not_sent'):
+            delay = WHATSAPP_RETRY_SECONDS if action['kind'] == 'whatsapp' else REPLY_RETRY_SECONDS if replies is True else ACTION_RETRY_SECONDS
             with self.store.connect() as db:
-                db.execute("UPDATE action_jobs SET status='queued',retry_at=?,updated_at=? WHERE id=? AND status='sending'",((dt.datetime.fromisoformat(now())+dt.timedelta(seconds=REPLY_RETRY_SECONDS if replies else 120)).isoformat(),now(),job['id']))
-            if timed:LOG.info('browser send job=%s preflight_ms=%d transport_ms=%d outcome=busy',job['id'],preflight_ms,transport_ms)
+                lock_wait = time.monotonic()
+                db.execute('BEGIN IMMEDIATE')
+                timing['lock_wait_ms'] += elapsed_ms(lock_wait)
+                stamp = now()
+                retry_at = (dt.datetime.fromisoformat(stamp) + dt.timedelta(seconds=delay)).isoformat()
+                db.execute("UPDATE action_jobs SET status='queued',retry_at=?,updated_at=? WHERE id=? AND status='sending'", (retry_at, stamp, job['id']))
             return 'waiting'
         with self.store.connect() as db:
+            lock_wait = time.monotonic()
+            db.execute('BEGIN IMMEDIATE')
+            timing['lock_wait_ms'] += elapsed_ms(lock_wait)
             status='sent' if result.get('message_id') else 'failed' if result.get('rejected') else 'uncertain'
             what,where={'linkedin':('this LinkedIn message','LinkedIn'),'slack':('this Slack message','Slack'),'x':('this X '+('reply' if action.get('reply_to') else 'message'),'X'),'whatsapp':('this WhatsApp message','WhatsApp'),'telegram':('this Telegram message','Telegram'),'signal':('this Signal message','Signal'),'intercom':('this Intercom reply','Intercom'),'teams':('this Teams message','Teams'),'doc_reply':('this doc reply','The doc')}.get(action['kind'],('this email',mailbox_name(self.config,action)))
             error={'sent':None,'failed':f"Last attempt failed: {where} refused {what} (error {result.get('rejected')}). Nothing was sent; change it or try again.",
@@ -318,9 +391,6 @@ class ActionRunsApp:
             if scheduled and status!='sent':send_later.failed(db,job['id'],now())
             if status=='sent' and action['kind']=='merge' and result.get('commit'):db.execute('INSERT OR IGNORE INTO merge_effects VALUES(?,?,?,?,?)',(job['id'],'merge',encoded(result),'pending',now()))
             db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=?',(job['suggestion_id'],))
-        if timed:
-            LOG.info('browser send job=%s preflight_ms=%d admission_ms=%d transport_ms=%d settle_ms=%d outcome=%s',job['id'],
-                     preflight_ms,round((dispatched-start)*1000)-preflight_ms,transport_ms,elapsed_ms(dispatched)-transport_ms,status)
         if status=='sent' and action['kind']=='merge':
             self.merge_effect(job,action,result,'merge',transport.pick(action) if hasattr(transport,'pick') else transport)
         if status=='sent':self.sent_echo(action,job,result)
@@ -366,19 +436,41 @@ class ActionRunsApp:
         if row:
             job=dict(row);self.merge_effect(job,json.loads(job['payload']),json.loads(job['receipt']),job['operation'],next_actions.MergeTransport(self.config,restart_with_mirrors))
 
-    def reply_worker(self):
-        """Wake after the approval commits, then drain in queue order. The timeout covers restart and a busy browser."""
+    @cached_property
+    def reply_wakes(self):
+        """One event per lane, also for Apps constructed without __init__."""
+        return {lane: threading.Event() for lane in (True, *SEND_LANES)}
+
+    def wake_approved_reply(self, suggestion_id, revision, approval_id):
+        """After commit, use the same lane as the worker for this exact approval."""
+        with self.store.connect() as db:
+            job = db.execute("""SELECT j.payload, j.source,
+                       EXISTS(SELECT 1 FROM scheduled_sends s WHERE s.job_id=j.id AND s.approval_id=j.approval_id) scheduled
+                       FROM action_jobs j WHERE j.suggestion_id=? AND j.revision=? AND j.approval_id=? AND j.status='queued'""",
+                             (suggestion_id, revision, approval_id)).fetchone()
+        lane = immediate_reply(job) if job else None
+        if lane is not None:
+            self.reply_wakes[lane].set()
+
+    def wake_replies(self):
+        """Wake every lane for shutdown."""
+        for wake in self.reply_wakes.values():
+            wake.set()
+
+    def reply_worker(self, lane=True):
+        """Wake after approval commits, then drain the lane. A slow provider cannot hold up other channels."""
+        wake = self.reply_wakes[lane]
         while not self.stop.is_set():
-            self.reply_wake.clear()
+            wake.clear()
             state = None
             try:
-                while not self.stop.is_set() and (state := self.action_step(replies=True)) in ('sent','failed','blocked','uncertain','held','skipped'):
+                while not self.stop.is_set() and (state := self.action_step(replies=lane)) in ('sent','failed','blocked','uncertain','held','skipped'):
                     pass
             except Exception as error:
                 loop_failed(LOG,'approved reply',error)
                 state = 'waiting'
             if not self.stop.is_set():
-                self.reply_wake.wait(REPLY_RETRY_SECONDS if state=='waiting' else None)
+                wake.wait(REPLY_RETRY_SECONDS if state=='waiting' else None)
 
     def action_worker(self):
         promised = styled = followed = handled = held = 0

@@ -6,7 +6,6 @@ import calendar_writes
 import github_route
 import doc_writes
 import linear_writes
-from contextlib import contextmanager
 import email.policy
 import portable
 import datetime
@@ -1778,7 +1777,7 @@ class TelegramTransport:
         if not chat or chat['skipped']:
             raise OwnerError('I couldn’t find that Telegram chat. Nothing was sent.')
 
-    def send(self, action, job):
+    def send(self, action, job, *, mirror_wait=None):
         ts, db = self.open(action, readonly=False)
         seal = ts.sealer(self.account(action)['store'], self.config.get('database'), create=False)
         if seal is None:
@@ -1786,7 +1785,8 @@ class TelegramTransport:
         with contextlib.closing(db), db:
             db.execute("INSERT OR IGNORE INTO outbox(id, op, chat_id, text, approval, created_at) VALUES (?, 'send', ?, ?, ?, ?)",
                        (job['id'], action['chat_id'], seal.seal(action['body']), job['id'], ts.now()))
-        return self.outcome(action, job, wait=self.WAIT)
+        with mirror_wait or contextlib.nullcontext():
+            return self.outcome(action, job, wait=self.WAIT)
 
     def outcome(self, action, job, wait=0):
         ts, db = self.open(action)
@@ -1800,7 +1800,7 @@ class TelegramTransport:
                     return {'rejected': str(row['error'] or 'refused')[:80]}
                 if self.clock() >= until:
                     return {}
-                self.sleep(2)
+                self.sleep(0.25)
 
     def reconcile(self, action, job):
         try:
@@ -1879,11 +1879,8 @@ class IntercomTransport:
             return {}
 
 
-
-
 # Fixes to The Machine itself. A Do it run never edits the running code: it clones it into its own
-# folder under fix_dir, fixes and tests it there and commits. The owner reviews the diff; Merge now
-# runs the tests again, fast-forwards the running checkout to exactly that commit and restarts.
+# folder under fix_dir and commits the tested fix. Merge now reruns tests, fast-forwards to that commit and restarts.
 FIX_DIR = str(Path.home() / '.cache/the-machine/fixes')
 MAX_DIFF = 60000
 
@@ -2031,7 +2028,7 @@ class MergeTransport:
         except (OSError, subprocess.TimeoutExpired):
             raise OwnerError('I could not check the fix. Nothing was merged.') from None
 
-    @contextmanager
+    @contextlib.contextmanager
     def custody(self):
         app=app_dir(self.config)
         lock=Path(git(app,'rev-parse','--absolute-git-dir').strip())/'machine-deploy.lock'
@@ -2305,8 +2302,11 @@ class ActionTransport:
             return reader.send_reply
         return reader.send_reply if isinstance(reader, XTransport) and reader.cli(action) == str(X_INBOX) else None
 
-    def send(self, action, job):
-        return self.pick(action).send(action, job)
+    def send(self, action, job, *, mirror_wait=None):
+        transport = self.pick(action)
+        if isinstance(transport, (TelegramTransport, signal_send.SignalTransport)):
+            return transport.send(action, job, mirror_wait=mirror_wait)
+        return transport.send(action, job)
 
     def reconcile(self, action, job):
         return self.pick(action).reconcile(action, job)

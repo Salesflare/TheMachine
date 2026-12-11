@@ -26,13 +26,15 @@ Email keeps the spacing between paragraphs. Older saved emails may take time to 
 
 For email, choose **Reply** or **Reply all**. In a chat you can answer, type in the box at the bottom. The reply goes to the same conversation when you press **Send**. If replies aren't available, the conversation tells you why.
 
-[LinkedIn](linkedin.md) and [X](x.md) replies start when you press **Send**, without waiting for the next Inbox sync. The reply shows its time once the service confirms it.
+Replies start when you press **Send**, without waiting for the next Inbox sync. The reply shows its time once the service confirms it. Some services space out successive messages or ask you to wait.
 
 In email and WhatsApp replies, tap the paperclip to pick a file, paste a screenshot into the reply with Ctrl+V (Cmd+V on a Mac), or drop files onto the conversation. In the phone app, tap the camera to take a photo. Check the attachment preview before you send.
 
 When you paste text with a picture, the text goes into the reply. A picture is attached only if it's on the clipboard as a file. An image link by itself doesn't attach a file.
 
 On your WhatsApp messages, one gray check mark means sent, two gray check marks mean delivered, and two highlighted check marks mean read. If the status is unknown, only the time is shown. Opening the chat here doesn't send a read receipt. See [WhatsApp](whatsapp.md#what-it-reads).
+
+[Signal](signal-chats.md) uses circled checks, filled when read. [Telegram](telegram-chats.md) uses one check for sent and two for read. [LinkedIn](linkedin.md) shows **Seen** under the last message it reports as read. The Inbox preview shows the same mark when its latest message has one.
 
 ## Conversation info and people
 

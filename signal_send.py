@@ -72,7 +72,7 @@ class SignalTransport:
             if not ss.known_chat(db, action['chat_id']):
                 raise OwnerError('I couldn’t find that Signal chat. Nothing was sent.')
 
-    def send(self, action, job):
+    def send(self, action, job, *, mirror_wait=None):
         ss, db = self.open(action, readonly=False)
         seal = ss.sealer(self.account(action)['store'], self.config.get('database'), create=False)
         if seal is None:
@@ -80,7 +80,8 @@ class SignalTransport:
             return {'rejected': 'no_key'}
         with contextlib.closing(db):
             ss.queue_send(db, seal, job['id'], action['chat_id'], action['body'], action.get('quote'))
-        return self.outcome(action, job, wait=self.WAIT)
+        with mirror_wait or contextlib.nullcontext():
+            return self.outcome(action, job, wait=self.WAIT)
 
     def outcome(self, action, job, wait=0):
         ss, db = self.open(action)
@@ -94,7 +95,7 @@ class SignalTransport:
                     return {'rejected': str(row['error'] or 'refused')[:80]}
                 if self.clock() >= until:
                     return {}
-                self.sleep(2)
+                self.sleep(0.25)
 
     def reconcile(self, action, job):
         try:

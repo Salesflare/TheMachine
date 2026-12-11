@@ -30,7 +30,8 @@ const server=createServer(async(req,res)=>{
  if(u.pathname==='/api/inbox')return send(a.get('cursor')&&!['0',''].includes(a.get('cursor'))?{items:[],next:null}:fixture.inbox);
  if(u.pathname==='/api/originals'){
   if(a.has('before'))return send({around:{before:[],earlier:false}});
-  if(a.has('after')){if(a.has('receipts'))receiptReads++;return send(receipt&&a.has('receipts')?fixture.changed:{after:[]})}
+  if(a.has('after')){if(a.has('receipts'))receiptReads++;return send(receipt&&a.has('receipts')?
+   (a.get('event')===String(fixture.channels.linkedin)?fixture.li_changed:fixture.changed):{after:[]})}
   return send(legacy&&a.get('event')===String(wa)?fixture.legacy:fixture.originals[a.get('event')]);
  }
  if(u.pathname==='/api/action'&&req.method==='POST'){
@@ -39,6 +40,7 @@ const server=createServer(async(req,res)=>{
  }
  if(u.pathname==='/api/email')return send({html:''});
  if(u.pathname==='/api/events')return send([]);
+ if(u.pathname==='/api/person-photo')return send('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><path fill="#83a6a8" d="M0 0h32v32H0z"/><circle fill="#634735" cx="16" cy="14" r="7"/><path fill="#293c5b" d="M5 32a11 11 0 0 1 22 0"/></svg>','image/svg+xml');
  const brand={'/brand/avatar.png':'app-icon-192.png','/brand/sans.woff2':'fonts/inter-latin.woff2','/brand/serif.woff2':'fonts/source-serif-4-latin.woff2'}[u.pathname];
  if(brand)return send(readFileSync(new URL('brand/'+brand,root)),brand.endsWith('.png')?'image/png':'font/woff2');
  if(/^\/brand\/logos\/mono\/[a-z0-9_-]+\.svg$/.test(u.pathname)){
@@ -47,9 +49,9 @@ const server=createServer(async(req,res)=>{
  return send({});
 });
 await new Promise((resolve,reject)=>server.once('error',reject).listen(preview?+process.env.TICK_PREVIEW_PORT:0,preview||'127.0.0.1',resolve));
-if(preview){console.log('Fixture preview open: #conversations/'+wa+' or #conversations/'+mail);await new Promise(resolve=>server.on('close',resolve))}
+if(preview){console.log('Fixture preview:',Object.fromEntries(Object.entries(fixture.channels).map(([k,i])=>[k,'#conversations/'+i])));await new Promise(resolve=>server.on('close',resolve))}
 const {chromium}=await import('./browser.mjs');
-const errors=[],results=[];let browser;
+const errors=[],results=[],alignment=[];let browser;
 try{
  browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
  const sizes=shots?[[1440,900],[1440,700],[390,844]]:[[1440,900],[390,844]];
@@ -61,7 +63,7 @@ try{
   const p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));
   const base=`http://127.0.0.1:${server.address().port}/`,key=`${width}x${height}-${theme}`;
   const open=async id=>{
-   await p.goto(base+(legacy?'?bridge=legacy':'')+(width>900?'#conversations/'+id:'#conversations'));
+   await p.goto(`${base}?thread=${id}${legacy?'&bridge=legacy':''}#conversations${width>900?'/'+id:''}`);
    if(width<900){const row=p.locator('#ib-list .ib-item',{has:p.locator(`[data-ib-event="${id}"]`)});await row.locator('[data-ib-reply],.ib-row').first().click()}
   };
   const ctx=p.locator('#send-ctx'),ticks=ctx.locator('.msg-tick');
@@ -78,10 +80,10 @@ try{
    await p.screenshot({path:`${shots}/whatsapp-${key}.png`,scale:'css',animations:'disabled'});
    await ctx.locator('.convo-turn.me').last().screenshot({path:`${shots}/outgoing-3x-${key}.png`,animations:'disabled'});
   }
-  for(const mark of await ctx.locator('[data-delivery-id]').all()){
+  const checkInk=async(channel,marks)=>{for(const mark of await marks.all()){
    const name=await mark.getAttribute('data-delivery')||'unknown',time=await mark.locator('xpath=preceding-sibling::time').boundingBox(),box=await mark.boundingBox();
    const x=Math.floor(time.x)-2,y=Math.floor(time.y)-2,w=Math.ceil(box.x+box.width)-x+2,h=Math.ceil(time.y+time.height)-y+2;
-   const save=shots?`${shots}/ink-${name}-${key}.png`:undefined;
+   const save=shots?`${shots}/ink-${channel}-${name}-${key}.png`:undefined;
    const png=await p.screenshot({path:save,clip:{x,y,width:w,height:h},animations:'disabled'});
    const ink=await p.evaluate(async({data,split})=>{
     const b=await createImageBitmap(new Blob([Uint8Array.from(atob(data),c=>c.charCodeAt(0))],{type:'image/png'}));
@@ -98,13 +100,15 @@ try{
      return {left,right,top,bot,contrast:(light+.05)/(dark+.05)};
     };
     const t=bounds(2,split),s=bounds(split,b.width-1);
-    return s.bot<0?{inkWidth:0}:{bottomDelta:(s.bot-t.bot)/3,gap:(s.left-t.right-1)/3,contrast:s.contrast,inkWidth:(s.right-s.left+1)/3};
+    return s.bot<0?{inkWidth:0}:{bottomDelta:(s.bot-t.bot)/3,centerDelta:(s.bot+s.top-t.bot-t.top)/6,gap:(s.left-t.right-1)/3,contrast:s.contrast,inkWidth:(s.right-s.left+1)/3};
    },{data:png.toString('base64'),split:Math.round(((time.x+time.width+box.x)/2-x)*3)});
-   results.push({key,name,...ink});
+   results.push({key,channel,name,...ink});
    if(name==='unknown'){assert.equal(ink.inkWidth,0,`${key}: no painted check mark`);continue}
-   assert.ok(Math.abs(ink.bottomDelta)<=.5,`${key}/${name} bottom ink offset: ${ink.bottomDelta}px`);
-   assert.ok(ink.contrast>=3,`${key}/${name} contrast: ${ink.contrast}`);
-  }
+   const offset=channel==='signal'?ink.centerDelta:ink.bottomDelta;
+   if(!(Math.abs(offset)<=.5))alignment.push(`${key}/${channel}/${name}: ${offset}px`);
+   assert.ok(ink.contrast>=3,`${key}/${channel}/${name} contrast: ${ink.contrast}`);
+  }};
+  await checkInk('whatsapp',ctx.locator('[data-delivery-id]'));
   const stable=await ticks.first().evaluate(n=>(window.tickBubble=n.closest('.convo-say'),window.tickBubble.textContent));
   const before=[await unknownBubble.boundingBox(),await unknownTime.boundingBox()];
   const reads=receiptReads;
@@ -126,15 +130,59 @@ try{
   await p.waitForFunction(()=>document.querySelector('#send-dialog[open] .email,#send-dialog[open] #send-ctx,#email-dialog[open] .email'));
   assert.equal(await p.locator('dialog[open] .msg-tick').count(),0);
   if(shots)await p.screenshot({path:`${shots}/email-${key}.png`,scale:'css',animations:'disabled'});
-  await p.goto(base+'#conversations');
+  for(const [channel,id] of Object.entries(fixture.channels)){
+   receipt=false;
+   await open(id);
+   const style=ctx.locator(`[data-tick-style="${channel}"]`);
+   await style.last().waitFor({state:'attached'});
+   assert.equal(await ctx.locator('.convo-turn:not(.me) [data-delivery-id]').count(),0);
+   const states=await style.evaluateAll(nodes=>nodes.map(n=>n.dataset.delivery||null));
+   if(channel==='signal'){
+    assert.deepEqual(states,['read','delivered','sent',null,'sent']);
+    assert.deepEqual(await style.evaluateAll(nodes=>nodes.map(n=>[n.querySelectorAll('circle').length,n.querySelector('circle')?.getAttribute('fill')||null])),
+     [[2,'currentColor'],[2,'var(--tick-back)'],[1,'var(--tick-back)'],[0,null],[1,'var(--tick-back)']]);
+   }else if(channel==='telegram'){
+    assert.deepEqual(states,['read','sent','sent',null,'sent']);
+   }else{
+    assert.deepEqual(states,['read','sent',null,null]);
+    assert.equal(await ctx.locator('.msg-sent').textContent(),label('Sent'));
+    const seen=ctx.locator('.msg-seen');
+    assert.equal(await seen.getAttribute('aria-label'),label('Seen'));
+    await p.waitForFunction(()=>document.querySelector('#send-ctx .msg-seen img')?.naturalWidth>0);
+    const [avatar,bubble]=[await seen.boundingBox(),await seen.locator('xpath=ancestor::div[contains(@class,"convo-say")]').first().boundingBox()];
+    assert.ok(avatar.y>=bubble.y+bubble.height,'the seen avatar is below the bubble');
+   }
+   if(shots){
+    await p.evaluate(()=>document.fonts.ready);
+    await p.screenshot({path:`${shots}/${channel}-${key}.png`,scale:'css',animations:'disabled'});
+    await ctx.locator(`.convo-turn.me:has([data-tick-style="${channel}"][data-delivery="read"])`).screenshot({path:`${shots}/${channel}-outgoing-3x-${key}.png`,animations:'disabled'});
+   }
+   if(channel!=='linkedin')await checkInk(channel,style);
+   if(channel==='linkedin'){
+    receipt=true;
+    await p.evaluate(()=>threadRefresh());
+    await style.last().locator('xpath=self::*[@data-delivery="read"]').waitFor();
+    assert.equal(await ctx.locator('.msg-seen').count(),1,'the old Seen marker was removed');
+    assert.equal(await ctx.locator('.msg-tick').count(),0);
+   }
+  }
+  await p.goto(base+'?inbox=1#conversations');
+  for(const [channel,id] of Object.entries(fixture.channels)){
+   const row=p.locator(`[data-ib-event="${id}"]`);
+   await row.waitFor();
+   const preview=row.locator('.ib-what');
+   assert.equal(await preview.evaluate(el=>el.firstElementChild?.getAttribute('data-delivery')||null),channel==='linkedin'?null:'sent');
+   if(shots)await row.screenshot({path:`${shots}/${channel}-inbox-3x-${key}.png`,animations:'disabled'});
+  }
   await p.waitForFunction(()=>typeof state!=='undefined'&&state);
   await p.evaluate(([title,text])=>lazyRun('whatsnew',()=>whatsNewOpen({entries:[{title,text,art:'ticks'}]})),
-   [label('See when WhatsApp messages are read'),label('Check marks beside the time show when your WhatsApp messages are sent, delivered, or read.')]);
+   [label('See when your chat messages are read'),label('The Inbox shows check marks for Signal and Telegram and a Seen marker for LinkedIn when those apps report a read.')]);
   await p.locator('#whats-new .wn-art svg path.k').waitFor();
   if(shots)await p.screenshot({path:`${shots}/whats-new-${key}.png`,scale:'css',animations:'disabled'});
   await c.close();
  }
  assert.deepEqual(errors,[]);
  if(shots)writeFileSync(shots+'/ink-results.json',JSON.stringify(results,null,2)+'\n');
- console.log('WhatsApp receipt states, old bridge, in-place refresh, ink alignment, and email without ticks: OK');
+ assert.deepEqual(alignment,[],'painted check alignment to timestamps');
+ console.log('Four chat styles, unknown and old bridge states, in-place refresh, and email without ticks: OK');
 }finally{await browser?.close();server.close()}

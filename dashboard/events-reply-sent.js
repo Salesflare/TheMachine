@@ -25,7 +25,7 @@ async function replySent(args,b,later){const s=sendDraft;
  Object.assign(p,{sid:r.suggestion_id,rev:r.revision,as:r.from_options?.length>1?s.from:''});replyGo(p,s,box)}
 async function replyGo(p,s,box){p.pend='sending';replyDraw(box,s);
  try{await sendConfirmed(p.sid,p.rev,s.kind,p.as?{sender:p.as}:{})}catch(e){errCaught(e);p.pend='failed'}
- for(let n=0;n<180&&p.pend!=='failed';n++){await new Promise(r=>setTimeout(r,p.pend&&n<60?1000:5000));
+ for(let n=0;n<180&&p.pend!=='failed';n++){await new Promise(r=>setTimeout(r,p.pend&&n<60?750:5000));
   if(!box?.isConnected||sendDraft!==s)return;
   const r=await sharePost('message_reply_status',{suggestion_id:p.sid,event:s.event}).catch(()=>({}));
   if(r.state==='sent'){

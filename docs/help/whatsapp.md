@@ -40,6 +40,8 @@ Up to 10 minutes and 3 MB, 200 a day, only voice notes that arrive after you tur
 
 A text, or one file with an optional caption, into a chat that already exists, only after you approve it on the to-do. Before you send, the to-do shows the file, and you can open it. A file goes up to 18 MB. A reply to the WhatsApp message a to-do came from quotes that message when more was said after it, or in a group; the draft says **As a reply**.
 
+In the Inbox, press **Send** to start the reply. WhatsApp can send while your Machine is reading new messages, and the reply shows its time once WhatsApp confirms it.
+
 If a to-do came in by email but you talk to that person on WhatsApp, say so in the to-do's chat. The Machine finds your existing chat with them and switches the draft to WhatsApp, for you to review and send. It never starts a new chat.
 
 WhatsApp doesn't offer an official way to do this. Reading and an occasional reply you approved is very unlikely to cause trouble; mass or automated sending can get an account blocked.

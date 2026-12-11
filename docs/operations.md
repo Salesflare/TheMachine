@@ -225,7 +225,8 @@ has used since October 2026, when it is empty. Version 6 adds six side tables wi
 JSON list ([Ids in a list, as rows](intelligence.md#ids-in-a-list-as-rows)) and fills them from the lists at the first
 start, in chunks: about 2 seconds for a year of use and 25 for ten on two cores, once. Version 16 points the links of
 Salesflare emails and meetings stored before at the account's feed instead of its info page, which is broken on
-desktop; the messages themselves don't change and are not reviewed again.
+desktop; the messages themselves don't change and are not reviewed again. Version 24 adds the `signal_receipts`
+table to the Signal mirror. The mirror creates it empty; existing messages don't change.
 
 ### Moving to another computer
 
@@ -275,7 +276,13 @@ These are collection/retrieval fixes, not additional approval requirements. Norm
 
 ### Browser reply timings
 
-The service log's `browser send job=` records match the ID in `action_jobs` and `action_states`. `queue_ms` is the time from queuing to pickup; the next record separates preflight, admission, transport, and saving the outcome. For the bundled LinkedIn reply path, `tab_ms` includes finding or opening the owned tab, and `reused_tab=1` identifies warm samples on either browser route. `evaluate_ms` includes the browser transport; `identity_ms` and `post_ms` measure the two provider calls inside it. Compare warm `transport_ms` samples to check reply speed. No message text, recipient, credentials, or provider response is in these records.
+Approved sends use separate workers by channel, with LinkedIn and X sharing one browser lane. On shutdown, the
+loopback server closes and idle send workers wake and stop. A send already in progress can finish if it returns
+before the service manager's stop deadline. Workers leave the rest of the queue for the next start.
+
+Each chat or email send attempt logs one `chat send job=` line. The job ID matches `action_jobs` and `action_states`. In milliseconds, `queue_ms` measures the wait after queuing, `preflight_ms` the transport's checks, and `lock_wait_ms` SQLite write admission and settlement. For Signal and Telegram, `send_ms` measures putting the message in the mirror's outbox and `mirror_wait_ms` measures waiting for the mirror's result, including pacing and the provider call. For direct sends, `send_ms` includes the provider response; wacli reports its CLI and delegation time together. `total_ms` covers queuing through settlement. The line contains no message text, recipients, credentials, or provider IDs.
+
+The browser helper also logs its own timing. For the bundled LinkedIn reply path, `write_lock_ms` measures the browser lock, `tab_ms` includes finding or opening the reply tab, and `reused_tab=1` identifies warm samples. `evaluate_ms` includes the browser transport; `identity_ms` and `post_ms` measure the two provider calls inside it. Match the records by job ID.
 
 ## Known limitations
 

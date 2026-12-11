@@ -18,6 +18,7 @@ An event kind's row:
 - markdown: its body renders as markdown (message_view.MARKDOWN_KINDS)
 - media: a photo or file it sent without a caption shows as a chip (message_view.MEDIA_KINDS)
 - messenger: a conversation that reads like its messenger app, bubbles with their times (events-message.js THREAD_IM)
+- receipts: its outgoing delivery state is shown in the viewer (machine/store/message_delivery.py)
 - reactions: how its source keeps an emoji reaction (machine/reactions.py), for every mail and chat kind: 'stored',
   a row of its own the connector marks; 'on_message' or 'skipped', kept on the message or left out by the source, so
   never a message here; 'copy', a teammate's shared copy, as its own source had it
@@ -32,7 +33,7 @@ FAMILIES = (MAIL, CHAT, MEETING, NOTIFICATION, CARD)
 VIEWS = ('email', 'chat', 'notification', 'card')
 TIMELINE_GROUPS = ('email', 'meetings', 'intercom', 'chats', 'other')
 
-_NO = {'reactions': None, 'via': None, 'send': None, 'timeline': 'other', 'markdown': False, 'media': False, 'messenger': False, 'notes': False}
+_NO = {'reactions': None, 'via': None, 'send': None, 'timeline': 'other', 'markdown': False, 'media': False, 'messenger': False, 'notes': False, 'receipts': False}
 
 KINDS = {
     # mail
@@ -45,10 +46,10 @@ KINDS = {
     # chat
     'slack.message': {**_NO, 'reactions': 'on_message', 'via': 'Slack', 'service': 'slack', 'name': 'Slack', 'view': 'chat', 'family': CHAT, 'timeline': 'chats', 'send': 'slack', 'mark': 'slack', 'markdown': True},
     'teams.message': {**_NO, 'reactions': 'on_message', 'via': 'Teams', 'service': 'teams', 'name': 'Teams', 'view': 'chat', 'family': CHAT, 'timeline': 'chats', 'send': 'teams', 'mark': 'teams', 'markdown': True, 'messenger': True},
-    'whatsapp.message': {**_NO, 'reactions': 'stored', 'via': 'WhatsApp', 'service': 'whatsapp', 'name': 'WhatsApp', 'view': 'chat', 'family': CHAT, 'timeline': 'chats', 'send': 'whatsapp', 'mark': 'whatsapp', 'markdown': True, 'media': True, 'messenger': True},
-    'telegram.message': {**_NO, 'reactions': 'on_message', 'via': 'Telegram', 'service': 'telegram', 'name': 'Telegram', 'view': 'chat', 'family': CHAT, 'timeline': 'chats', 'send': 'telegram', 'mark': 'telegram', 'markdown': True, 'media': True, 'messenger': True},
-    'signal.message': {**_NO, 'reactions': 'skipped', 'via': 'Signal', 'service': 'signal', 'name': 'Signal', 'view': 'chat', 'family': CHAT, 'timeline': 'chats', 'send': 'signal', 'mark': 'signal', 'media': True, 'messenger': True},
-    'linkedin.message': {**_NO, 'reactions': 'on_message', 'via': 'LinkedIn', 'service': 'linkedin', 'name': 'LinkedIn', 'view': 'chat', 'family': CHAT, 'timeline': 'chats', 'send': 'linkedin', 'mark': 'linkedin', 'messenger': True},
+    'whatsapp.message': {**_NO, 'reactions': 'stored', 'via': 'WhatsApp', 'service': 'whatsapp', 'name': 'WhatsApp', 'view': 'chat', 'family': CHAT, 'timeline': 'chats', 'send': 'whatsapp', 'mark': 'whatsapp', 'markdown': True, 'media': True, 'messenger': True, 'receipts': True},
+    'telegram.message': {**_NO, 'reactions': 'on_message', 'via': 'Telegram', 'service': 'telegram', 'name': 'Telegram', 'view': 'chat', 'family': CHAT, 'timeline': 'chats', 'send': 'telegram', 'mark': 'telegram', 'markdown': True, 'media': True, 'messenger': True, 'receipts': True},
+    'signal.message': {**_NO, 'reactions': 'skipped', 'via': 'Signal', 'service': 'signal', 'name': 'Signal', 'view': 'chat', 'family': CHAT, 'timeline': 'chats', 'send': 'signal', 'mark': 'signal', 'media': True, 'messenger': True, 'receipts': True},
+    'linkedin.message': {**_NO, 'reactions': 'on_message', 'via': 'LinkedIn', 'service': 'linkedin', 'name': 'LinkedIn', 'view': 'chat', 'family': CHAT, 'timeline': 'chats', 'send': 'linkedin', 'mark': 'linkedin', 'messenger': True, 'receipts': True},
     'x.dm': {**_NO, 'reactions': 'on_message', 'via': 'X', 'service': 'x', 'name': 'X message', 'view': 'chat', 'family': CHAT, 'timeline': 'chats', 'send': 'x', 'mark': 'x', 'messenger': True},
     'x.mention': {**_NO, 'via': 'X', 'service': 'x', 'name': 'X', 'view': 'card', 'family': CARD, 'timeline': 'chats', 'send': 'x', 'mark': 'x'},
     'intercom.conversation': {**_NO, 'reactions': 'skipped', 'via': 'Intercom', 'service': 'intercom', 'name': 'Intercom', 'view': 'chat', 'family': CHAT, 'timeline': 'intercom', 'send': 'intercom', 'mark': 'intercom'},
@@ -167,12 +168,12 @@ SEND_LATER = tuple(k for k, s in SENDS.items() if s['send_later'])  # the owner 
 
 
 # What the page gets of each event kind's row (dashboard_parts.kinds_json): only what its scripts read
-PAGE_FIELDS = ('name', 'messenger')
+PAGE_FIELDS = ('name', 'messenger', 'receipts')
 
 
 def page():
     """The event kinds as the page carries them: {kind: {field: value}} with PAGE_FIELDS only."""
-    return {kind: {name: row[name] for name in PAGE_FIELDS if name in row} for kind, row in KINDS.items()}
+    return {kind: {name: row[name] for name in PAGE_FIELDS if name != 'receipts' or row[name]} for kind, row in KINDS.items()}
 
 
 def of(*, family=None, view=None, timeline=None, service=None, send=None, flag=None):
@@ -180,8 +181,10 @@ def of(*, family=None, view=None, timeline=None, service=None, send=None, flag=N
     of(flag='markdown'). A tuple, so callers can use it where a hand-written one was."""
     want = {'family': family, 'view': view, 'timeline': timeline, 'service': service, 'send': send}
     return tuple(kind for kind, row in KINDS.items()
-                 if all(value is None or row[key] == value for key, value in want.items()) and (flag is None or row[flag]))
+                 if all(value is None or row[key] == value for key, value in want.items()) and (flag is None or row.get(flag)))
 
+
+RECEIPT_SENDS = frozenset(KINDS[kind]['send'] for kind in of(flag='receipts'))
 
 # The owner's own browsing (machine/sources/browser_history.py): read only in their own Search, Ask and Talk. Never a
 # to-do's evidence or a project's message, so never in what an agent, a Fleet or a connected AI reads through those.

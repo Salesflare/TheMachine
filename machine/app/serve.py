@@ -64,7 +64,17 @@ class ServeApp:
 
         Handler = make_handler(app)
 
-        server = loopback.Server(('127.0.0.1', self.config.get('port', 8787)), Handler)
+        reply_workers = []
+        try:
+            with loopback.Server(('127.0.0.1', self.config.get('port', 8787)), Handler) as server:
+                self._serve(server, reply_workers)
+        finally:
+            # A caller can set stop directly, and startup or request handling can raise. Wake idle lanes on every exit.
+            self.stop_all()
+            for worker in reply_workers:
+                worker.join()
+
+    def _serve(self, server, reply_workers):
         # the browser's way out through the owner's computer, while browser_exit is on (machine/browser_exit.py)
         if self.config.get('browser_exit'):
             browser_exit.start(self.config, Path(self.config['database']).expanduser().parent)
@@ -116,7 +126,11 @@ class ServeApp:
         threading.Thread(target=self.whatsapp_photo_worker, name='whatsapp-photos', daemon=True).start()
         threading.Thread(target=self.voice_warm_worker, name='voice-warm', daemon=True).start()
         threading.Thread(target=self.action_worker, daemon=True).start()
-        threading.Thread(target=self.reply_worker, daemon=True, name='approved-replies').start()
+        for lane in self.reply_wakes:
+            name = 'approved-replies' if lane is True else 'approved-' + lane
+            worker = threading.Thread(target=self.reply_worker, args=(lane,), daemon=True, name=name)
+            worker.start()
+            reply_workers.append(worker)
         # each routine template's part of the start, never stopping it (an older Import birthdays from Facebook to-do: the
         # friends nobody in the Graph has, read once in the background)
         self.routine_templates_start()
@@ -161,7 +175,6 @@ class ServeApp:
         LOG.info('service started; loopback only; accounts=%d', len(self.config['accounts']))
         while not self.stop.is_set():
             server.handle_request()
-        server.server_close()
 
     def client_error_action(self, name, args, owner_dashboard=False):
         # the dashboard's own errors, as signatures for the error reports (error_feed.py)

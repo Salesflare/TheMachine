@@ -9,6 +9,8 @@ code: onboarding.py, telegram_mirror.py, telegram_store.py, next_actions.py
 
 Your private chats and groups of up to 50 people, as a logged-in device of your own Telegram account, like Telegram Desktop. When you connect it reads the last 7 days, then what comes in. A new message reaches your Machine within about 15 seconds.
 
+In the [Inbox](inbox.md), one check means Telegram has the message. Two mean someone read it. In a group, that can be any other member. Telegram doesn't show a separate delivery check.
+
 It never reads channels, bots, Saved Messages or Telegram's own service messages. Muted and archived chats are skipped too.
 
 It leaves your read and online status alone: nothing is marked read, and your phone still shows new messages as new.

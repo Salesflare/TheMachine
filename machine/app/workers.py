@@ -806,8 +806,7 @@ class WorkersApp:
 
     def stop_all(self):
         self.stop.set()
-        if getattr(self, 'reply_wake', None):
-            self.reply_wake.set()
+        self.wake_replies()
         for wake in list(getattr(self, 'collector_wakes', {}).values()):
             wake.set()  # a collector resting till its next read stops now too
         if self.__dict__.get('fleet_stop') is not None:

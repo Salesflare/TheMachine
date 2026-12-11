@@ -465,6 +465,65 @@ class Mirroring(unittest.TestCase):
     def status(self, key):
         return self.rows('SELECT status, msg_id, error FROM outbox WHERE id=?', key)[0]
 
+    def test_outbox_sends_before_the_initial_dialog_refresh_returns(self):
+        asyncio.run(self.mirror.refresh_chats())  # the stored chat is already eligible
+        modules = fake_telethon()
+        modules['telethon'].events = types.SimpleNamespace(NewMessage=object, MessageEdited=object, MessageDeleted=object, MessageRead=object)
+
+        async def start():
+            refreshing = asyncio.Event()
+            sent = asyncio.Event()
+
+            class Client(MirrorClient):
+                connected = True
+
+                async def connect(self):
+                    pass
+
+                async def is_user_authorized(self):
+                    return True
+
+                async def get_me(self):
+                    return types.SimpleNamespace(id=4242)
+
+                async def __call__(self, request):
+                    pass
+
+                def add_event_handler(self, handler, event):
+                    pass
+
+                def is_connected(self):
+                    return self.connected
+
+                async def iter_dialogs(self, **_):
+                    refreshing.set()
+                    await sent.wait()
+                    self.connected = False
+                    for dialog in self.dialogs:
+                        yield dialog
+
+                async def send_message(self, *args, **kwargs):
+                    if not refreshing.is_set():
+                        raise AssertionError('the initial refresh must still be in progress')
+                    response = await super().send_message(*args, **kwargs)
+                    sent.set()
+                    return response
+
+            client = self.mirror.client = Client(self.client.dialogs)
+            with patch.dict(sys.modules, modules):
+                follow = asyncio.create_task(tm.follow(client, self.mirror))
+                try:
+                    await asyncio.wait_for(refreshing.wait(), timeout=3)
+                    self.queue('during-refresh')
+                    self.assertEqual(await asyncio.wait_for(follow, timeout=3), tm.TEMPORARY)
+                finally:
+                    if not follow.done():
+                        follow.cancel()
+                        await asyncio.gather(follow, return_exceptions=True)
+
+        asyncio.run(start())
+        self.assertEqual(self.status('during-refresh')['status'], 'sent')
+
     def test_sends_only_approved_rows_into_chats_it_reads_paced(self):
         asyncio.run(self.mirror.refresh_chats())
         waits = []
@@ -497,6 +556,16 @@ class Mirroring(unittest.TestCase):
             asyncio.run(self.mirror.outbox())
         self.assertEqual(self.status('two')['status'], 'sending')  # an unclear outcome stays as it is: never sent again
         self.assertIsNone(asyncio.run(self.mirror.outbox()))
+
+    def test_timeout_keeps_the_claimed_send_unclear(self):
+        asyncio.run(self.mirror.refresh_chats())
+        self.client.fail = TimeoutError()
+        self.queue('one')
+        self.assertIsNone(asyncio.run(self.mirror.outbox()))
+        self.assertEqual(self.status('one')['status'], 'sending')
+        self.client.fail = None
+        self.assertIsNone(asyncio.run(self.mirror.outbox()))
+        self.assertEqual(self.client.sent, [])
 
     def test_a_logout_row_logs_out_at_telegram_and_forgets_the_session(self):
         ts.save_session(self.store, self.seal, 'SESSION')

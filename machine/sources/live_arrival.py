@@ -6,10 +6,9 @@ index lookup), so a mirror's own heartbeat or a profile picture wakes nothing. A
 collector (collector_wake, the same read the phone app and Check now start), at most once per WAKE_GAP: a burst of
 messages is read together, and a wake while it reads is read right after it (collector_pending).
 
-A woken read reads only what is new (window): from QUICK_MARGIN before the last read on, not the seven days. The full
-seven-day read still comes once its round is due (poll_seconds), so edits, deletes and a message that reached the
-helper late, with an older time, come in as before. To-dos are decided in batches as always (review_wait): more
-messages never mean more model runs."""
+Between full reads, the collector reads from its committed cursor with a small overlap (window). Full reads still
+pick up edits, deletes and messages that reached the helper with an older time. To-dos are decided in batches as
+always (review_wait): more messages never mean more model runs."""
 import contextlib
 import datetime as dt
 from pathlib import Path
@@ -89,20 +88,19 @@ class Watch:
             self.woke.pop(key, None)
 
 
-def window(store, config, account, stamp):
-    """(after, full) for a read at `stamp`: the seven-day window (bootstrap_days) and True when the last full read is a
-    round old or there is none, else from QUICK_MARGIN before the last read on (a read woken by new messages)."""
+def window(store, config, account, stamp, *, full_seconds=None, overlap_seconds=QUICK_MARGIN):
+    """Start of the retained window when a full read is due, else the last committed read minus the overlap."""
     full_after = stamp - dt.timedelta(days=config.get('bootstrap_days', 7))
     state = store.checkpoint(account['id']) or {}
-    poll = account.get('poll_seconds', config.get('poll_seconds', 300))
+    interval = full_seconds if full_seconds is not None else account.get('poll_seconds', config.get('poll_seconds', 300)) - FULL_SLACK
     try:
         full_at, last = dt.datetime.fromisoformat(state['full_at']), dt.datetime.fromisoformat(state['before'])
         since = (stamp - full_at).total_seconds()
+        if not 0 <= since < interval or not full_at <= last <= stamp:
+            return full_after, True
+        return max(full_after, last - dt.timedelta(seconds=overlap_seconds)), False
     except (KeyError, TypeError, ValueError):
         return full_after, True
-    if not 0 <= since < poll - FULL_SLACK:
-        return full_after, True
-    return max(full_after, last - dt.timedelta(seconds=QUICK_MARGIN)), False
 
 
 def keep_read(state, full, after, before, found, **full_only):

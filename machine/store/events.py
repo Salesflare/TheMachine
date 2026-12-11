@@ -616,6 +616,23 @@ class EventsStore:
             embeddings.body_reformatted(db, row['id'], row['title'], row['body'], event['body'], embeddings.settings(self.config))
             return True
 
+    def keep_linkedin_seen(self, db, account, receipts, left):
+        """Attach exact receipts to existing outgoing messages, without creating a message or a review version."""
+        pending = {key: value for key, value in receipts.items() if key not in left}
+        for row in db.execute("SELECT id,source_id,deleted,json_extract(metadata,'$.conversation_id') AS conversation,"
+                              "json_extract(metadata,'$.from_me') AS mine FROM events WHERE account_id=? "
+                              "AND kind='linkedin.message' AND source_id IN (SELECT value FROM json_each(?))",
+                              (account, encoded(list(pending)))):
+            conversation, stamp = pending.pop(row['source_id'])
+            if not row['deleted'] and row['mine'] == 1 and hashlib.sha256(str(row['conversation']).encode()).hexdigest() == conversation:
+                db.execute('UPDATE events SET linkedin_seen_ms=max(coalesce(linkedin_seen_ms,0),?) WHERE id=?',
+                           (stamp, row['id']))
+        return pending
+
+    def update_linkedin_seen_cursor(self, db, account, state, pending):
+        state['pending_seen'] = dict(sorted(pending.items(), key=lambda pair: pair[1][1])[-600:])
+        db.execute('UPDATE checkpoints SET state=? WHERE account_id=?', (in_order(state), account))
+
     def commit_page(self, account, state, events, record_sync=True, excluded_source_ids=(), android_inbox_ids=(), history=False,
                     empty_receipt=True, guard=None, after=None, consumed=None):
         # The page AND its next cursor commit together. A killed fetch replays the page. history: new rows only (machine/store/history.py).

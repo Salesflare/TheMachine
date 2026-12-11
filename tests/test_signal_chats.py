@@ -14,6 +14,8 @@ import re
 import sys
 import tarfile
 import tempfile
+import threading
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -28,6 +30,7 @@ import signal_release as sr  # noqa: E402
 import signal_send  # noqa: E402
 import signal_store as ss  # noqa: E402
 from machine.sources import groups  # noqa: E402
+from machine.app import action_runs  # noqa: E402
 
 spec = importlib.util.spec_from_file_location('assistant_signal', ROOT / 'assistant.py')
 a = importlib.util.module_from_spec(spec)
@@ -309,6 +312,45 @@ class Arriving(unittest.TestCase):
         row = rows(self.m)[(PAT, PAT, NOW_MS)]
         self.assertEqual((row['deleted'], row['text']), (1, None))
 
+    def test_outbox_sends_while_the_group_refresh_is_waiting(self):
+        m = self.m
+        refreshing, sent, unlinked = threading.Event(), threading.Event(), threading.Event()
+
+        def groups():
+            refreshing.set()
+            if not sent.wait(3):
+                raise sm.RpcError({'message': 'fixture timed out'})
+            return [{'id': GROUP, 'name': 'Renamed fixture group'}]
+
+        def send():
+            self.assertTrue(refreshing.is_set(), 'the directory refresh is already blocked')
+            sent.set()
+            return {'timestamp': NOW_MS, 'results': [{'type': 'SUCCESS'}]}
+
+        class Rpc(Cli):
+            def alive(self):
+                return not unlinked.is_set()
+
+            def notification(self, wait):
+                if refreshing.wait(min(wait, 0.01)) and not queued:
+                    ss.queue_send(m.db, m.seal, 'during-refresh', PAT, 'Fixture reply')
+                    queued.append(True)
+                group = m.db.execute('SELECT name FROM signal_chats WHERE id=?', ('g:' + GROUP,)).fetchone()
+                if m.seal.open(group['name']) == 'Renamed fixture group' or time.monotonic() >= deadline:
+                    unlinked.set()
+                    return {'method': 'receive', 'params': {'exception': {'type': 'NotRegisteredException'}}}
+                return False
+
+        queued = []
+        deadline = time.monotonic() + 5
+        rpc = Rpc(listGroups=groups, send=send)
+        m.call = rpc.call
+        self.assertEqual(sm.follow(rpc, m), 0)
+        self.assertTrue(sent.is_set())
+        self.assertEqual(m.db.execute("SELECT status FROM signal_outbox WHERE id='during-refresh'").fetchone()[0], 'sent')
+        self.assertEqual(m.seal.open(m.db.execute('SELECT name FROM signal_chats WHERE id=?', ('g:' + GROUP,)).fetchone()[0]),
+                         'Renamed fixture group')
+
     def test_the_collector_reads_the_store_as_events_like_whatsapp(self):
         m, t = self.m, NOW_MS
         m.on_envelope(incoming(PAT, t, 'Lunch on Friday?'))
@@ -406,6 +448,14 @@ class Outbox(unittest.TestCase):
         self.assertIsNone(m.outbox())
         self.assertEqual([p['groupId'] for method, p in cli.calls if method == 'send'], [GROUP])
 
+    def test_an_unanswered_dispatch_can_only_be_checked_not_retried(self):
+        m, cli = mirror(self.store, send=[sm.RpcError({'message': 'timeout', 'code': 'timeout'})])
+        ss.queue_send(m.db, ss.sealer(self.store), 'job-1', 'g:' + GROUP, 'Running late', None)
+        self.assertIsNone(m.outbox())
+        self.assertIsNone(m.outbox())
+        self.assertEqual(m.db.execute('SELECT status FROM signal_outbox').fetchone()['status'], 'sending')
+        self.assertEqual([p['groupId'] for method, p in cli.calls if method == 'send'], [GROUP])
+
 
 class Sending(unittest.TestCase):
     """The approve-before-send path, as for WhatsApp: a draft is checked, waits on the to-do, and only the owner's Send
@@ -470,9 +520,17 @@ class Sending(unittest.TestCase):
         action = self.row()['next_action']
         self.app().action('confirm_action', {'suggestion_id': self.sid, 'revision': action['revision'], 'approval_id': 'owner-approval'},
                           owner_dashboard=True)
-        clock = iter(range(0, 1000, 5))
-        transport = signal_send.SignalTransport(self.config, sleep=lambda _: self.mirror_sends(), clock=lambda: next(clock))
-        self.assertEqual(self.app().action_step(transport), 'sent')
+        clock = [0]
+
+        def receipt(_):
+            clock[0] += 0.25
+            self.mirror_sends()
+
+        transport = n.ActionTransport(None, None, signal=signal_send.SignalTransport(self.config, sleep=receipt, clock=lambda: clock[0]))
+        with mock.patch.object(action_runs, 'time', mock.Mock(monotonic=lambda: clock[0])), \
+                self.assertLogs(action_runs.LOG, level='INFO') as log:
+            self.assertEqual(self.app().action_step(transport), 'sent')
+        self.assertRegex(log.output[-1], r'kind=signal .* send_ms=0 mirror_wait_ms=250 .* outcome=sent$')
         self.assertIsNone(self.app().action_step(transport))
         rows_ = self.outbox()
         self.assertEqual(len(rows_), 1)

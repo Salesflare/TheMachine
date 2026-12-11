@@ -149,6 +149,32 @@ class Sync(unittest.TestCase):
         self.sync([message()], SourceError('whatsapp_source_unavailable'))
         self.assertEqual([r['kind'] for r in self.rows()], ['whatsapp.message'])
 
+    def test_five_minute_polls_revisit_calls_after_they_settle(self):
+        began = NOW + dt.timedelta(seconds=10)
+        rows = [call(event_type=kind, outcome=None, duration_secs=None, timestamp=(began + dt.timedelta(seconds=sec)).isoformat())
+                for kind, sec in [('offer', 0), ('accept', 5), ('terminate', 24)]]
+        src = wa.WhatsApp({}, account)
+        windows = {}
+
+        def read(command):
+            start, stop = (dt.datetime.fromisoformat(command[command.index(flag) + 1]) for flag in ('--after', '--before'))
+            windows[command[0]] = start
+            if command[0] == 'calls':
+                return {'calls': [r for r in rows if start <= dt.datetime.fromisoformat(r['timestamp']) < stop]}
+            return {'messages': []}
+
+        with patch.object(src, 'profile', return_value={}), patch.object(src, 'read', side_effect=read):
+            for minutes in (0, 5, 10, 15, 20):
+                at = NOW + dt.timedelta(minutes=minutes)
+                with patch.object(wa, 'now', return_value=at.isoformat()):
+                    wa.sync_whatsapp(self.store, {'poll_seconds': 300}, account, src)
+                if minutes:
+                    self.assertEqual(windows['messages'], at - dt.timedelta(minutes=6))
+                if minutes == 15:
+                    self.assertLessEqual(windows['calls'], began)
+                saved = [(r['kind'], r['body']) for r in self.rows()]
+                self.assertEqual(saved, [] if minutes < 15 else [('whatsapp.call', 'Voice call, 19 s')])
+
     def test_a_call_shows_in_its_chats_thread_and_never_opens_alone(self):
         self.sync([message(), message(MsgID='MSG-3', Text='Thanks for calling', Timestamp='2026-12-09T11:00:00Z')], [call()])
         with self.store.connect() as db:

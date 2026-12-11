@@ -28,7 +28,6 @@ def setup(folder, protect=False):
     app.store.config = app.config
     app.store.accounts = app.config['accounts']
     app.stop = threading.Event()
-    app.reply_wake = threading.Event()
     app.store.commit_page('li', {}, [{
         'account_id': 'li', 'source_id': 'inbox-fixture', 'kind': 'linkedin.message', 'occurred_at': now(),
         'title': 'Fixture conversation', 'body': 'Are you free?',
@@ -72,7 +71,7 @@ class Wake(unittest.TestCase):
                     sent.set()
                     return {'message_id': 'urn:li:msg_message:RECEIPT'}
 
-            app.reply_wake = Watch()
+            app.reply_wakes[True] = Watch()
             action_step = app.action_step
             app.action_step = lambda **kwargs: action_step(Transport(), **kwargs)
             thread = threading.Thread(target=app.reply_worker, daemon=True)
@@ -84,7 +83,7 @@ class Wake(unittest.TestCase):
                 self.assertIsNone(action_step(Transport(), replies=False))
             finally:
                 app.stop.set()
-                app.reply_wake.set()
+                app.reply_wakes[True].set()
                 thread.join(5)
             self.assertEqual([row['status'] for row in jobs(app)], ['sent'])
             reply = app.action('message_reply_status', args, owner_dashboard=True)
@@ -313,7 +312,7 @@ def browser_case():
             result = do_step(transport, **kwargs)
             if result in ('sent', 'uncertain', 'blocked', 'failed'):
                 row = jobs(app)[len(took)]
-                took.append({'outcome': result, 'from_press_ms': round((time.monotonic() - stamps[row['suggestion_id']]) * 1000),
+                took.append({'job_id': row['id'], 'outcome': result, 'from_press_ms': round((time.monotonic() - stamps[row['suggestion_id']]) * 1000),
                              'step_ms': round((time.monotonic() - start) * 1000)})
                 if len(took) == count:
                     app.stop.set()
