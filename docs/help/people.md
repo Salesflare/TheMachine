@@ -11,6 +11,8 @@ A shared inbox (info@, customer service, a shop's own name) counts for its organ
 
 ## Someone's page
 
+Use **‹ Inbox** to return to the conversation you opened the page from. Otherwise, **‹ People** goes to the People list. The same link appears on a computer and a phone.
+
 It starts with their photo, name, title, organization and place, and one line on how you're in touch ("Talk daily · last contact yesterday · next meeting Tue, Oct 27"). Recent contact reads like "just now", "3 hours ago", "yesterday" or "3 days ago", and older contact as a date; hover it for the exact date. Below that:
 
 - **Contact**: their phones and emails. Tap one to call or write, or **Copy** it. Their **Birthday** shows here too, with where it came from (Google contacts, Google Calendar, Facebook, your notes, or you): see [The Graph](graph.md#birthday).

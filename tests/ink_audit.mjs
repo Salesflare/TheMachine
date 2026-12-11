@@ -18,7 +18,7 @@ const CAPS=/[ABD-FH-IK-NPRTV-Z]/;  // a capital that sits on the baseline and st
 // overshoot both), no J or Q
 
 // One screenshot of clip, at the page's pixel ratio; each region's ink, in the page's CSS px
-async function inkIn(page,clip,regions){
+export async function inkIn(page,clip,regions){
  if(!regions.length)return [];
  const vp=page.viewportSize(),x=Math.max(0,Math.floor(clip.x)),y=Math.max(0,Math.floor(clip.y));
  const c={x,y,width:Math.min(vp.width,Math.ceil(clip.x+clip.width))-x,height:Math.min(vp.height,Math.ceil(clip.y+clip.height))-y};

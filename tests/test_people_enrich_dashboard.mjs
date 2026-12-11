@@ -12,12 +12,14 @@ const {chromium}=await import('./browser.mjs');
 const dashboard=await dashboardPage();
 const day=new Date(Date.now()-864e5).toISOString();
 const FACE=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#c9b8a6"/><circle cx="32" cy="25" r="12" fill="#7a5c48"/><path d="M10 64c2-14 11-21 22-21s20 7 22 21z" fill="#3d5a80"/></svg>`;
+const rawMember='ACoAAFixture_ID-for-test';
+const rawUrl='https://www.linkedin.com/in/'+rawMember;
 const person=(id,name,profile,extra={})=>({id:'email:'+id,kind:'person',name,strength:2.1,closeness:'regular',last_at:day,signals:6,ids:[id],usual_gap_days:7,
  quiet:false,role:null,org:'org:'+id.split('@')[1],org_name:extra.org_name||null,org_by:'email',profile,links:[],recent:[],around:[],open:{},...extra});
 let people=[
  person('lee@globex.example','Lee Parker',{title:'Head of Sales',company:'Globex',company_domain:'globex.example',photo:'api/person-photo?p=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
   linkedin_url:'https://www.linkedin.com/in/lee-parker-example',city:'Springfield',country:'US'},{org_name:'Globex',role:'customer',role_by:'owner'}),
- person('rae@initech.example','Rae Quinn',{title:'Chief Technology Officer and Co-founder',company:'Initech',photo:'api/person-photo?p=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',city:'Austin',country:'US'},{org_name:'Initech'}),
+ person('rae@initech.example','Rae Quinn',{title:'Chief Technology Officer and Co-founder',company:'Initech',photo:'api/person-photo?p=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',city:'Austin',country:'US',linkedin_url:rawUrl},{org_name:'Initech'}),
  person('mia@hooli.example','Mia Torres',{title:'Partnerships',photo:'https://photos.test/plain.jpg'},{org_name:'Hooli'}),
  person('kai@umbrella.example','Kai Novak',null,{org_name:'Umbrella'}),
 ];
@@ -80,11 +82,16 @@ try{
   assert.ok(!text.includes('At Globex'),text);
   assert.equal(await page.locator('.graph-detail .person-job button.node[data-node="org:globex.example"]').count(),1);
   assert.equal(await page.locator('.graph-detail .person-place').textContent(),'Springfield, United States');
-  assert.ok(text.includes('linkedin.com/in/lee-parker-example ↗'),text);
-  assert.equal(await page.locator('.graph-detail a[href="https://www.linkedin.com/in/lee-parker-example"][rel="noreferrer"]').count(),1);
+  const profile=page.locator('.graph-detail a[href="https://www.linkedin.com/in/lee-parker-example"][rel="noreferrer"]');
+  assert.equal(await profile.textContent(),'lee-parker-example ↗');
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
   assert.ok(await page.locator('.graph-detail .detail-sub').evaluate(e=>e.scrollWidth<=e.clientWidth),'the contact line wraps, never cut off');
   if(process.env.SHOT_DIR)await page.screenshot({path:`${process.env.SHOT_DIR}/person-${width}-${scheme}.png`,fullPage:true});
+  await page.locator('.person-crumbs [data-crumb="people"]').click();
+  await page.locator('#people-view article[data-node="email:rae@initech.example"] button.node').click();
+  const rawProfile=page.locator(`.graph-detail a[href="${rawUrl}"][rel="noreferrer"]`);
+  assert.equal(await rawProfile.textContent(),'LinkedIn profile ↗');
+  assert.ok(!(await page.locator('.graph-detail').innerText()).includes(rawMember),'the raw member ID is never visible');
   assert.deepEqual(errors,[]);
   await context.close();
  }

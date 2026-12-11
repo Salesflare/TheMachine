@@ -84,7 +84,7 @@ function graphRoute(load){const pm=/^#promise\/(\d+)$/.exec(location.hash),m=/^#
 // (the Graph's last list waited behind the hidden tab and showed on the way). A page already drawn, or one with a form
 // open (the owner's typing), stays until the new page is there.
 function graphLoading(id){const v=$('#people-view'),pane=/^promise:/.test(id)?'':graphNodePane(id);if(graphDrawn===id&&/node|loading/.test(v.dataset.mode)||[...v.querySelectorAll('form:not([hidden])')].some(f=>f.checkVisibility()))return;graphDrawn=id;v.dataset.mode='loading';$('#people').classList.add('graph-on-node');
- setHTML(v,html`<div class="graph-crumbs" role="navigation" aria-label="Breadcrumb"><a href="#graph" data-crumb="">Graph</a>${pane?html`<span aria-hidden="true">›</span><a href="#graph=${pane}" data-crumb="${pane}">${GRAPH_SUBS[pane]}</a>`:''}</div>`);if(!$('#people').hidden)pageHead();
+ setHTML(v,lazyIn('graph')&&pane==='people'&&id!=='me'&&!id.startsWith('team:')?personTrail():html`<div class="graph-crumbs" role="navigation" aria-label="Breadcrumb"><a href="#graph" data-crumb="">Graph</a>${pane?html`<span aria-hidden="true">›</span><a href="#graph=${pane}" data-crumb="${pane}">${GRAPH_SUBS[pane]}</a>`:''}</div>`);if(!$('#people').hidden)pageHead();
  const c=v.lastChild;lateShow(()=>{if(v.lastChild===c&&c.isConnected)v.insertAdjacentHTML('beforeend','<p class="pager-loading" role="status">Loading…</p>')})}
 // Back or Forward onto an entry the app pushed (Settings, a card's chat) fires popstate but no hashchange, so a tab link
 // like #graph=people is opened here too, not only at the next refresh.

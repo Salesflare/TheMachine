@@ -6,7 +6,7 @@ const {chromium}=await import('./browser.mjs');
 // A person's, organization's or project's page on a phone: one ‹ People (Organizations, Projects) back link in place of
 // the section's head and the breadcrumb, the name once (on the page), a 44 px tap target, nothing past the screen even
 // with a long name. The link goes back to the list as the back gesture does: the list's place kept, no extra step, so
-// the gesture after it leaves the list. A desktop keeps the head and the whole breadcrumb. BACKLINK_SHOT=<dir> writes
+// the gesture after it leaves the list. A desktop person page has the same ‹ People behavior. BACKLINK_SHOT=<dir> writes
 // screenshots at 360, 390 and 1440, light and dark, before the checks run.
 const dashboard=await dashboardPage();
 const day=n=>new Date(Date.now()-n*864e5).toISOString();
@@ -78,13 +78,14 @@ try{
    m=await look(page,n.name);assert.equal(m.head,false,`${tag} ${label}: no head`);assert.deepEqual(m.crumbs,[label],`${tag} ${label}: only ‹ ${label}`);
    assert.ok(m.link.h>=44,`${tag} ${label}: 44 px`);assert.ok(!m.wide&&!m.out.length,`${tag} ${label}: nothing past the screen ${JSON.stringify(m)}`)}
   await context.close()}
- // A desktop: the head and the whole breadcrumb, as before
- {const {context,page}=await open(1440);await openPerson(page,list[30].id);const m=await look(page,LONG);
-  assert.equal(m.head,true,'1440: the section head stays');assert.equal(await page.locator('#page-head .page-title').textContent(),'People');
-  assert.deepEqual(m.crumbs,['Graph','›','People','›',LONG],'1440: the whole breadcrumb');assert.equal(m.link.before,'none','1440: no back arrow');
+ // A desktop person page also has one ‹ People link in place of the section head and breadcrumb.
+ {const {context,page}=await open(1440);await openPerson(page,list[30].id);const m=await look(page,LONG),steps=await page.evaluate(()=>history.length);
+  assert.equal(m.head,false,'1440: no duplicate section head');assert.deepEqual(m.crumbs,['People']);
+  assert.match(m.link.before,/‹/);assert.equal(m.names,1);
   await page.locator('.graph-crumbs [data-crumb="people"]').click();await page.locator('[data-graph-panel="people"]:not([hidden])').waitFor();
-  await page.goBack();await page.locator('#people-view .person-page>.name-row h3').waitFor();  // the breadcrumb is a step of its own there, as before
+  assert.equal(await page.evaluate(()=>history.length),steps,'1440: no extra history step');
+  await page.goForward();await page.locator('#people-view .person-page>.name-row h3').waitFor();
   await context.close()}
  assert.deepEqual(errors,[]);
- console.log('graph back link: ‹ People on a phone (360, 390), the head and breadcrumb on a desktop');
+ console.log('graph back link: ‹ People on phone and desktop');
 }finally{await browser?.close();server.close()}

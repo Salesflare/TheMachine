@@ -3,6 +3,7 @@ import {readFileSync, writeFileSync} from 'node:fs';
 import {createServer} from 'node:http';
 import {dashboardPage} from './dashboard-page.mjs';
 import {quiet} from './page-calls.mjs';
+import {inkIn} from './ink_audit.mjs';
 const {chromium}=await import('./browser.mjs');
 
 const dashboard=await dashboardPage(),shots=process.env.GRAPH_RECORD_SHOTS;
@@ -36,13 +37,22 @@ const server=createServer((req,res)=>{const url=new URL(req.url,'http://fixture.
 });
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 const base=`http://127.0.0.1:${server.address().port}/`,errors=[];
+async function menuInk(menu,path){
+ await menu.scrollIntoViewIfNeeded();
+ const {x,y,width,height}=await menu.boundingBox(),r={x:x-2,y:y+4,w:width+4,h:height-8};
+ const clip={x:r.x,y:r.y,width:r.w,height:r.h};
+ const [ink]=await inkIn(menu.page(),clip,[r]);
+ assert.ok(ink&&ink.w>10&&ink.h>1,'the three dots were drawn');
+ if(path)await menu.page().screenshot({path,clip});
+ return ink;
+}
 let browser;
 try{
  browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
  for(const [width,height] of [[1440,900],[1440,700],[1414,900],[390,844]])for(const scheme of ['light','dark']){
   const mobile=width===390,tag=`${width}x${height}-${scheme}`;
   const context=await browser.newContext({viewport:{width,height},colorScheme:scheme,locale:'en-US',timezoneId:'UTC',
-   isMobile:mobile,hasTouch:mobile,deviceScaleFactor:shots?3:1});
+   isMobile:mobile,hasTouch:mobile,deviceScaleFactor:3});
   await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
   const page=await context.newPage();page.on('pageerror',error=>errors.push(error.message));
   await page.clock.setFixedTime(new Date('2026-12-08T13:00:00Z'));
@@ -66,6 +76,11 @@ try{
   if(shots){await page.screenshot({path:`${shots}/viewport-${tag}.png`});
    await page.screenshot({path:`${shots}/full-${tag}.png`,fullPage:true});writeFileSync(`${shots}/boxes-${tag}.json`,JSON.stringify(m,null,2))}
   const near=(a,b,label)=>assert.ok(Math.abs(a-b)<=1,`${tag} ${label}: ${a} vs ${b}`);
+  const dots=async(menu,label,edge)=>{
+   const ink=await menuInk(menu,shots&&`${shots}/dots-${label}-${tag}.png`);
+   near(ink.right,edge,`${label} dots ink at the right edge`);
+   if(shots)console.log(tag,label,'menu ink right:',ink.right,'edge:',edge);
+  };
   assert.equal(m.actions.length,2);
   for(const a of m.actions)near(a.y,m.name.y,'header action center');
   near(m.actions.at(-1).right,m.line.right,'header actions right');
@@ -80,6 +95,9 @@ try{
   near(m.share.y,m.times[0].y,'Only you pill and time center');
   assert.ok(m.share.right<m.times[0].left,`${tag}: sharing pill leaves the time on the right`);
   assert.ok(!m.wide,`${tag}: no horizontal page overflow`);
+  await dots(page.locator('.org-actions summary'),'person',m.rows[0].action.right);
+  await dots(page.locator('.graph-known summary'),'fact',m.add.right);
+  await page.evaluate(()=>scrollTo(0,0));
   const linkedIn=page.locator('.person-contact a[href*="linkedin.com"]');
   assert.equal(await linkedIn.textContent(),'LinkedIn profile ↗');
   assert.equal(await linkedIn.getAttribute('href'),raw);
@@ -102,6 +120,8 @@ try{
    near(edit.y+edit.height/2,menu.y+menu.height/2,`${kind} Edit and menu center`);
    const card=await page.locator('.graph-detail').boundingBox(),add=await page.locator('.known-add').boundingBox();
    near(add.x+add.width,card.x+card.width,`${kind} outer right`);
+   await dots(header.locator('summary'),kind,menu.x+menu.width);
+   await dots(page.locator('.graph-known summary'),kind+'-fact',add.x+add.width);
   }
   await context.close();
  }
