@@ -644,6 +644,9 @@ class CardActionsApp:
                                  args['decision_id'], source, args.get('snooze_hours', 24),
                                  owner_snooze_until(args.get('snoozed_until')), args.get('snooze_option'),terminal_job,self.is_work_suggestion(args['suggestion_id']),
                                  reviewed=str(args.get('reviewed') or '')[:64] or None, files=files, check=check, then=then)
+        return self.after_decision(args, result)
+
+    def after_decision(self, args, result):
         if args['choice'] == 'complete' and getattr(self, 'agents', None):
             self.agents.card_closed(args['suggestion_id'])  # its Claude Code or Codex result did the job
         if args['choice'] == 'complete':

@@ -10,10 +10,13 @@ import unittest
 from pathlib import Path
 
 import graph
+import timeutil
 from seams import patch_everywhere
 
 from machine.app import inbox
 from machine.store import review
+from machine.store import inbox_threads
+from pinned import pinned
 
 spec = importlib.util.spec_from_file_location('inbox_assistant', Path(__file__).parent.parent.joinpath('assistant.py'))
 a = importlib.util.module_from_spec(spec); spec.loader.exec_module(a)
@@ -40,8 +43,166 @@ class Inbox(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory(); self.addCleanup(self.temp.cleanup)
         self.store = a.Store(Path(self.temp.name) / 'events.sqlite')
-        clock = patch_everywhere(a, 'now', lambda: NOW.isoformat())
+        clock = patch_everywhere(a, 'now', lambda: (timeutil.PINNED or NOW).isoformat())
         clock.start(); self.addCleanup(clock.stop)
+        self.store.config = {'accounts': ACCOUNTS}
+
+    def move(self, event, choice, **kwargs):
+        app = inbox.InboxApp()
+        app.config = self.store.config
+        app.store = self.store
+        app.after_decision = lambda *_: None
+        return app.inbox_change('inbox_change', dict(event=event, choice=choice, **kwargs), True)
+
+    def kinds(self, show='inbox', **kwargs):
+        return [r['id'] for r in self.page(show=show, **kwargs)['items']]
+
+    def todo(self, event, n=1):
+        claim = self.store.begin_analysis(['work', 'home'], 120)
+        made = self.store.suggest(f'todo:{event}:{n}', f'Review the item {n}', 'A response is needed.', [event], separate=True)
+        self.store.finish_analysis(claim['analysis_id'], 'One to-do.', reviewed_ids=[event], no_todo=[])
+        return made['id']
+
+    def test_inbox_done_undo_and_todo_decisions_share_one_thread(self):
+        with pinned(NOW):
+            first, second = self.add(chat('Please check it', 'one'), chat('See you at the site', 'two'))
+            todo = self.todo(first)
+            self.assertEqual(self.page()['counts'], {'me': 1, 'them': 0, 'snoozed': 0})
+            choice = self.move(first, 'done')
+            self.move(second, 'done')
+            self.assertEqual(self.kinds(), [])
+            self.assertEqual(self.kinds('me'), [])
+            self.assertCountEqual(self.kinds('done'), [first, second])
+            self.assertCountEqual(self.kinds('all'), [first, second])
+            with self.store.connect() as db:
+                got = db.execute('SELECT status,completed_from FROM suggestions WHERE id=?', (todo,)).fetchone()
+                self.assertEqual(tuple(got), ('completed', 'inbox'))
+            self.move(first, 'undo', undo=choice['undo'])
+            self.assertEqual(self.kinds('me'), [first])
+            self.store.decide(todo, 'complete', '', 'todo-done', 'dashboard')
+            self.assertCountEqual(self.kinds('done'), [first, second])
+            self.store.decide(todo, 'reopen', '', 'todo-reopen', 'dashboard')
+            self.assertEqual(self.kinds('me'), [first])
+            self.move(second, 'reopen')
+            self.assertCountEqual(self.kinds(), [first, second])
+
+    def test_inbox_moves_every_linked_todo_but_one_todo_done_leaves_other_work(self):
+        with pinned(NOW):
+            first, last = self.add(chat('Please check the order', 'one', 50), chat('And confirm the date', 'one', 25))
+            one, two = self.todo(first), self.todo(last, n=2)
+            self.assertNotEqual(one, two)
+            self.store.decide(one, 'complete', '', 'one-done', 'dashboard')
+            self.assertEqual(self.kinds('me'), [last])
+            self.assertEqual(self.kinds('done'), [])
+            self.store.decide(one, 'reopen', '', 'one-back', 'dashboard')
+            snooze = self.move(last, 'snooze', snooze_option='2h')
+            self.assertEqual(snooze['linked'], 2)
+            with self.store.connect() as db:
+                self.assertEqual([tuple(r) for r in db.execute('SELECT status,snoozed_until FROM suggestions')],
+                                 [('snoozed', snooze['until'])] * 2)
+            self.move(last, 'undo', undo=snooze['undo'])
+            self.assertEqual(self.kinds('me'), [last])
+            done = self.move(last, 'done')
+            self.assertEqual(done['linked'], 2)
+            with self.store.connect() as db:
+                self.assertEqual([r[0] for r in db.execute('SELECT status FROM suggestions')], ['completed'] * 2)
+
+    def test_undo_done_restores_later_and_a_stale_row_cannot_close_a_reply(self):
+        with pinned(NOW) as clock:
+            first, = self.add(chat('Please check the order', 'one', 50))
+            todo = self.todo(first)
+            self.store.decide(todo, 'snooze', '', 'later', 'dashboard', snooze_option='2h')
+            done = self.move(first, 'done')
+            self.assertEqual(self.move(first, 'undo', undo=done['undo'])['status'], 'snoozed')
+            self.assertEqual(self.kinds('snoozed'), [first])
+            self.store.decide(todo, 'complete', '', 'todo-done', 'dashboard')
+            self.store.decide(todo, 'undo', '', 'todo-undo', 'dashboard')
+            self.assertEqual(self.kinds('snoozed'), [first])
+            self.move(first, 'reopen')
+            self.assertEqual(self.kinds('me'), [first])
+            clock.move(minutes=3)
+            reply, = self.add(chat('Here is a newer detail', 'one', -2))
+            with self.assertRaisesRegex(ValueError, 'conversation has changed'):
+                self.move(first, 'done')
+            self.assertEqual(self.kinds('me', current=clock.at), [reply])
+
+    def test_gmail_archive_finishing_after_undo_is_restored(self):
+        with pinned(NOW):
+            event, = self.add(mail('Quinn <quinn@example.com>', 'Updated estimate', 'estimate'))
+            saved = self.move(event, 'done')
+            move = self.move
+            restored = []
+
+            class Gmail:
+                def inbox_move(self, account, thread, anchor, operation):
+                    move(event, 'undo', undo=saved['undo'])
+                    return 'archived'
+
+                def inbox_restore(self, account, thread):
+                    restored.append((account, thread))
+                    return 'restored'
+
+            from machine.app.workers import WorkersApp
+            app = WorkersApp()
+            app.config, app.store = self.store.config, self.store
+            app.thread_snooze_step(Gmail())
+            app.thread_snooze_step(Gmail())
+            self.assertEqual(restored, [('work', 'estimate')])
+            self.assertEqual(self.kinds(), [event])
+
+    def test_inbox_snooze_incoming_and_clock_wake(self):
+        with pinned(NOW) as clock:
+            first, second, newest = self.add(chat('Inspect the form', 'one', 800), chat('Here is the order', 'two', 80),
+                                             chat('Recent message', 'three', 1))
+            todo = self.todo(first)
+            self.promised(second, direction='theirs', who='Jo Lake', what='send the receipt')
+            choice = self.move(first, 'snooze', snooze_option='2h')
+            self.move(second, 'snooze', snooze_option='tomorrow')
+            self.assertEqual(self.kinds('snoozed'), [first, second])
+            self.assertEqual(self.kinds(), [newest])
+            self.assertEqual(self.kinds('me'), [])
+            self.assertEqual(self.kinds('them'), [])
+            self.assertEqual(self.page()['counts']['snoozed'], 2)
+            self.move(first, 'undo', undo=choice['undo'])
+            self.assertEqual(self.kinds('me'), [first])
+            self.store.decide(todo, 'snooze', '', 'later', 'dashboard', snooze_option='2h')
+            self.assertEqual(self.kinds('snoozed'), [first, second])
+            self.store.decide(todo, 'accept', '', 'earlier', 'dashboard')
+            self.assertEqual(self.kinds('me'), [first])
+            self.store.decide(todo, 'snooze', '', 'later-again', 'dashboard', snooze_option='2h')
+            outgoing, = self.add(chat('A note from me', 'one', -1, from_me=True))
+            self.assertEqual(self.kinds('snoozed'), [outgoing, second])
+            clock.move(hours=2, minutes=1)
+            self.assertEqual(self.store.wake_snoozed(), 1)
+            self.assertEqual(self.store.wake_snoozed(), 0)
+            self.assertEqual(self.kinds(current=clock.at), [outgoing, newest])
+            self.assertEqual(self.kinds('me', current=clock.at), [outgoing])
+            self.move(outgoing, 'snooze', snooze_option='2h')
+            incoming, = self.add(chat('One more detail', 'one', -130))
+            self.assertIn(incoming, self.kinds('me', current=clock.at))
+            clock.move(minutes=30)
+            self.move(incoming, 'done')
+            reply, = self.add(chat('This also changed', 'one', -160))
+            self.assertIn(reply, self.kinds(current=clock.at))
+            self.assertNotIn(reply, self.kinds('me', current=clock.at))
+            with self.store.connect() as db:
+                self.assertEqual(db.execute('SELECT status FROM suggestions WHERE id=?', (todo,)).fetchone()[0], 'completed')
+
+    def test_new_filters_page_by_distinct_thread_and_snooze_time(self):
+        with pinned(NOW):
+            events = self.add(*(chat(f'Plan {i}', f't{i}', i + 5) for i in range(20)))
+            for i, event in enumerate(events):
+                self.move(event, 'done' if i % 2 == 0 else 'snooze',
+                          snoozed_until=(NOW + dt.timedelta(hours=40 - i)).isoformat())
+            with unittest.mock.patch.object(inbox, 'PAGE', 3):
+                for show, want in [('done', events[::2]), ('snoozed', list(reversed(events[1::2]))), ('all', events)]:
+                    ids, cursor = [], ''
+                    while cursor is not None:
+                        got = self.page(show=show, cursor=cursor)
+                        self.assertTrue(got['items'])
+                        ids.extend(r['id'] for r in got['items'])
+                        cursor = got['next']
+                    self.assertEqual(ids, want)
 
     def add(self, *events):
         for e in events:
@@ -51,7 +212,7 @@ class Inbox(unittest.TestCase):
 
     def page(self, **args):
         with self.store.connect() as db:
-            return inbox.page(db, ACCOUNTS, [OWNER], current=NOW, **args)
+            return inbox.page(db, ACCOUNTS, [OWNER], **{'current': NOW, **args})
 
     def rows(self, **args):
         return {r['what']: r for r in self.page(**args)['items']}
@@ -318,7 +479,8 @@ class Inbox(unittest.TestCase):
             mail(f'Owner <{OWNER}>', 'Re: Hey team!', 'i1', to='dana@client-5f50aee2.intercom-mail.com', labels=('SENT',)))
         self.assertLessEqual({shared, relayed}, {r['id'] for r in self.page()['items']})
         self.assertLessEqual({group, dm, channel, notice}, set(every))  # the owner's last word: in the Inbox, owed by nobody
-        self.assertEqual(sorted(them), sorted([asked, they_said, slept]))  # a Waiting on others to-do (also under Later), their promise
+        self.assertEqual(sorted(them), sorted([asked, they_said]))  # a Waiting on others to-do that's awake, and their promise
+        self.assertNotIn(slept, them)
         self.assertEqual(sorted(me), sorted([owes, mine]))  # a For you to-do, the owner's own promise
         self.store.promise({'id': theirs['id'], 'status': 'kept', 'reason': 'They sent it', 'event_ids': [they_said]})
         self.assertNotIn(they_said, [r['id'] for r in self.page(show='them')['items']])  # kept: nothing owed any more
@@ -330,7 +492,7 @@ class Inbox(unittest.TestCase):
         sent, = self.add(mail('Mila Under <mila@north.example>', 'Hi', 'hi'))
         with self.store.connect() as db:
             row = db.execute('SELECT * FROM events WHERE id=?', (sent,)).fetchone()
-            for (field, order), sql in inbox.THREAD_QUERIES.items():
+            for (field, order), sql in inbox_threads.THREAD_QUERIES.items():
                 inbox._thread_query(db, row, (field, 'x'), order=order).fetchall()
                 plan = ' '.join(str(tuple(r)) for r in db.execute('EXPLAIN QUERY PLAN ' + sql, ('work', 'x', '["gmail.message"]', '', 0, 5)))
                 self.assertNotIn('events_account_time', plan)

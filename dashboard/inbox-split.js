@@ -15,7 +15,7 @@ const IB_WIDE=matchMedia('(min-width:900px)'),IB_DIALOGS=['#send-dialog','#email
 let ibSel='',ibWant=null,ibOn=false,ibFocus=null,ibId;
 const ibItems=()=>[...document.querySelectorAll(`${IB_IN.list} ${IB_IN.item}`)],ibOf=el=>el?.closest(IB_IN.item),ibKeyOf=el=>el?.dataset.ibThread||'';
 const ibRowAt=id=>$(`[data-ib-event="${id}"]`);
-const ibShown=()=>document.querySelectorAll('.ib-in[open]'),ibHash=()=>+(/^#conversations\/(\d+)$/.exec(location.hash)?.[1]||0);
+const ibShown=()=>document.querySelectorAll('.ib-in[open]'),ibHash=()=>+location.hash.match(/^#conversations\/(\d+)$/)?.[1]||0;
 // opened before its row was drawn
 function ibMark(){if(ibSel.startsWith('e:'))ibSel=ibKeyOf(ibOf(ibRowAt(ibSel.slice(2))))||ibSel;
  for(const el of ibItems()){const on=!!ibSel&&ibKeyOf(el)===ibSel;el.classList.toggle('ib-sel',on);el.querySelector(IB_IN.row)?.toggleAttribute('aria-current',on)}}
@@ -52,7 +52,7 @@ function ibOpen(id,step,target,reply){const row=target||ibRowAt(id),item=ibOf(ro
  if(!n)return go();for(const d of open){d.addEventListener('close',()=>--n||go(),{once:true});d.close()}}
 // on when the Inbox is on screen and wide enough; off, the windows go back to being windows. On, the list has its own
 // head, the title, where the page's head was; the page as tall as the window, from under what's above
-function ibSplit(){const v=$('#conversations'),on=IB_WIDE.matches&&!v.hidden&&!!$(IB_IN.list);
+function ibSplit(){const v=$('#conversations'),on=IB_WIDE.matches&&!v.hidden;
  if(on&&!$('#ib-pane')){v.prepend(make('h1',{id:'ib-head'},t('Inbox')));v.append(make('div',{id:'ib-pane'},make('div',{class:'ib-empty'})));ibW()}
  if(on!==ibOn){ibOn=on;v.classList.toggle('ib-split',on);document.documentElement.classList.toggle('ib-wide',on);
   if(!on){ibWant=null;for(const s of IB_DIALOGS)ibPark($(s))}else if(ibHash())ibOpen(ibHash(),0)}
@@ -68,11 +68,10 @@ addEventListener('popstate',()=>ibOn&&!$('#conversations').hidden&&ibOpen(ibHash
 addEventListener('click',e=>{const b=ibOn&&e.target.closest(IB_IN.row);if(!b)return;
  e.stopPropagation();ibFocus=b;ibOpen(+b.dataset.ibEvent,1)},true);
 addEventListener('keydown',e=>{if(!ibOn||$('#conversations').hidden||modalOpen()||e.ctrlKey||e.metaKey||e.altKey)return;
- const typing=e.target.closest?.('input,textarea,select,[contenteditable]'),items=ibItems(),at=items.findIndex(x=>x.classList.contains('ib-sel'));
- if(e.key==='Escape'){const row=(items[at]||items[0])?.querySelector(IB_IN.row);if(row&&e.target.closest?.('[role=menu],[popover],#ib-pane')?.id){e.preventDefault();e.stopPropagation();row.focus()}return}
- if(typing)return;
- const step={ArrowDown:1,j:1,ArrowUp:-1,k:-1}[e.key];
- if(step){const f=items.indexOf(ibOf(e.target)),from=f<0?at:f,next=items[from<0?0:Math.min(items.length-1,Math.max(0,from+step))];if(!next)return;e.preventDefault();e.stopPropagation();
+ const typing=e.target.closest('input,textarea,select,[contenteditable],[data-ib-act]'),items=ibItems(),at=items.findIndex(x=>x.classList.contains('ib-sel'));
+ if(e.key==='Escape'){const row=(items[at]||items[0])?.querySelector(IB_IN.row);if(row&&e.target.closest('[role=menu],[popover],#ib-pane')?.id){e.preventDefault();e.stopPropagation();row.focus()}return}
+ if(typing)return;const step={ArrowDown:1,j:1,ArrowUp:-1,k:-1}[e.key];
+ if(step){const f=items.indexOf(ibOf(e.target)),from=f<0?at:f,next=items[Math.min(items.length-1,Math.max(0,from<0?0:from+step))];if(!next)return;e.preventDefault();e.stopPropagation();
   (ibFocus=next.querySelector(IB_IN.row)).focus();ibOpen(+ibFocus.dataset.ibEvent,0);return}
  // another row's Enter opens it (its click)
  if(e.key==='Enter'&&at>=0&&(ibOf(e.target)===items[at]||e.target===document.body)){

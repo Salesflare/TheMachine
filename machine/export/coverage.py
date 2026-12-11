@@ -62,6 +62,7 @@ FOLDED = {
 
 # Left out, by why
 LEFT_OUT = {
+    'private Inbox choices, kept in the full export with the conversations they apply to': {'inbox_state'},
     'OpenClaw\'s own scheduled jobs (only the sandbox makes a stand-in; an install\'s are in OpenClaw)': {'cron_jobs'},
     'OpenClaw\'s own jobs as found there, a record kept by the full export; one becomes knowledge once it is a routine': {
         'openclaw_jobs', 'openclaw_import_state'},

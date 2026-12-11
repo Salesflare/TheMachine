@@ -108,6 +108,8 @@ It counts only mail to you. Your own replies are read for context and promises, 
 
 A to-do shows its next step, like **Do it**, **Write reply** or **Review and send**, with **Snooze** beside it. See [Do it](do-it.md) and [Snooze](snooze.md).
 
+When a to-do is linked to an [Inbox](inbox.md) conversation, snoozing it also snoozes the conversation. Marking the last open to-do done marks the conversation done. Reopening or unsnoozing the to-do brings the conversation back.
+
 **Ask for changes** says what to change: how to do it, or, once a draft is ready, what to change in it. Leave it half-typed and it's there when you come back; **Cancel** drops it.
 
 **Mark done** means it's handled. On a computer it sits with the other buttons when they fit on one line. On a phone it's in sight on a ready one without a draft or one that asks you something, otherwise at the top of **…**. It leaves the list at once, with **Undo** in the message. Swipe the message away, or drag it off with the mouse, to close it sooner. The change stays.
