@@ -4,193 +4,195 @@ area: graph
 summary: Iedereen met wie je contact hebt: hun pagina, samenvatting en tijdlijn, en hoe je iemand toevoegt, bewerkt, samenvoegt of verwijdert.
 code: graph.py, crm.py, bounces.py, enrichment.py, record_log.py, dashboard.html
 order: 2
-translated: 1e0a27f5153e6248
+translated: 11427303b56ad46a
 ---
-Iedereen met wie je contact hebt, op volgorde van meest naar minst recent, uit je berichten en meetings. Nieuwsbrieven, ontvangstbewijzen en andere mailings voegen niemand toe totdat je terugschrijft. Ze staan onder Verborgen afzenders, onder de lijst. Met **Als persoon weergeven** voeg je iemand toe. Velden, tags en import werken voor alle drie de lijsten hetzelfde. Elke lijst heeft eigen filters: zie [The Graph](graph.md).
+Iedereen met wie je contact hebt, op volgorde van hoe vaak je contact hebt, op basis van je berichten en meetings. Nieuwsbrieven, ontvangstbewijzen en andere mailings voegen niemand toe totdat je antwoordt. Ze staan onder Verborgen afzenders, onder de lijst: met Weergeven als persoon voeg je iemand toe. Velden, tags en importeren werken voor alle drie de lijsten hetzelfde. Elke lijst heeft eigen filters: zie [The Graph](graph.md).
 
-Een gedeelde inbox (info@, klantenservice, de naam van een winkel) hoort bij de organisatie, niet bij een persoon, ook niet nadat je ernaar hebt gemaild.
+Een gedeelde inbox (info@, klantenservice, de eigen naam van een winkel) telt als onderdeel van de organisatie, niet als persoon, ook nadat je ernaar hebt geschreven.
 
 ## Pagina van iemand
 
-Bovenaan staan de foto, naam, functie, organisatie en plaats, plus één regel over jullie contact ("Dagelijks contact · laatste contact gisteren · volgende meeting di. 27 okt."). Recent contact wordt weergegeven als "zojuist", "3 uur geleden", "gisteren" of "3 dagen geleden". Bij ouder contact staat een datum. Beweeg de aanwijzer erover voor de exacte datum. Daaronder vind je:
+Bovenaan staan hun foto, naam, titel, organisatie en locatie, met één regel over jullie contact ("Dagelijks contact · laatst contact gisteren · volgende meeting di 27 okt"). Recent contact wordt weergegeven als "zojuist", "3 uur geleden", "gisteren" of "3 dagen geleden". Ouder contact wordt als datum weergegeven. Beweeg de muisaanwijzer erover voor de exacte datum. Daaronder vind je:
 
-- **Contact**: telefoonnummers en e-mailadressen. Tik op een nummer of adres om te bellen of schrijven, of **Kopiëren**. Hier staat ook hun **Verjaardag**, inclusief de bron (Google Contacten, Google Agenda, Facebook, je notities of jij): zie [The Graph](graph.md#birthday).
-- **Met jou**: wat iemand voor je is, of diegene een werk- of privécontact is en bij welke Family of Fleet diegene hoort, met **Bekijk in Fleet**.
-- **Ook op**: de andere plekken waar je met diegene praat. **Slack** opent diegene in Slack, of je nieuwste Slack-thread met diegene.
-- De **People** en **Projects** waar diegene bij hoort, **Open tussen jullie** (beloftes over en weer, met **Als gedaan markeren** en **Laten vallen**) en hun **Tijdlijn**.
+- **Contact**: hun telefoonnummers en e-mailadressen. Tik op een nummer of adres om te bellen of schrijven, of op **Kopiëren** om het te kopiëren. Hun **Verjaardag** staat hier ook, samen met de bron (Google Contacts, Google Calendar, Facebook, je notities of jij): zie [The Graph](graph.md#birthday).
+- **Met jou**: wat ze voor je zijn, of ze een werk- of privécontact zijn, en je Family of Fleet, met **Bekijk in Fleet**.
+- **Ook op**: de andere plekken waar je met ze praat. **Slack** opent hun profiel in Slack of je nieuwste Slack-thread met ze.
+- De **Personen** en **Projecten** waar ze bij horen, **Open tussen jullie** (beloftes over en weer, met **Als gedaan markeren** en **Laten vallen**) en hun **Tijdlijn**.
 
-Adressen en chats van iemand worden automatisch samengevoegd als duidelijk is dat ze bij dezelfde persoon horen, bijvoorbeeld een werkadres met diens eigen adres in cc. Dat gebeurt ook als iemand met wie je chat een gesprek boekt via de link die je diegene stuurde, en de bedrijfsnaam of achternaam overeenkomt.
+Adressen en chats van iemand worden automatisch samengevoegd als duidelijk is dat het om één persoon gaat, bijvoorbeeld een werkadres met hun eigen adres in de cc. Dat gebeurt ook wanneer iemand met wie je chat een afspraak boekt via de link die je hebt gestuurd, en hun bedrijf of achternaam overeenkomt.
 
-Als de melding **Deze pagina kan niet worden geladen.** verschijnt, tik je op **Opnieuw proberen**. Blijft de melding staan, gebruik dan **Klopt er iets niet?** onderaan de pagina.
+Als er **Deze pagina kan niet worden geladen.** staat, tik je op **Opnieuw proberen**. Blijft die melding staan, tik dan onderaan de pagina op **Klopt er iets niet?**.
 
 ## Samenvatting
 
-Bovenaan iemands pagina staan een paar korte regels over wat er is besloten, gevraagd, gepland of beloofd, met de namen van iedereen die erbij betrokken is. The Machine herschrijft de samenvatting als er iets nieuws is, alleen voor mensen met wie je echt contact hebt. Hij controleert elke regel eerst. Meestal gebeurt dat één keer per dag. Als er iets verandert, zoals een nieuwe deadline of een ingetrokken verzoek, gebeurt dat binnen een paar uur.
+Een paar korte regels bovenaan iemands pagina met wat er is besloten, gevraagd, gepland of beloofd, en wie erbij betrokken was. The Machine herschrijft de samenvatting als er iets nieuws is, alleen voor mensen met wie je echt contact hebt, en controleert eerst elke regel. Meestal gebeurt dat eenmaal per dag. Als er iets verandert, zoals een nieuwe deadline of een ingetrokken verzoek, gebeurt dat binnen een paar uur.
 
-Een vage regel wordt weggelaten. Als er niets concreets te zeggen is, is er geen samenvatting. Elke regel verwijst naar de bron: berichten van één dag delen een datum en tonen het aantal berichten. Ze openen samen.
+Een vage regel wordt weggelaten. Is er niets concreets te melden, dan is er geen samenvatting. Elke regel linkt naar de bron: berichten van één dag delen een datum en worden met het aantal berichten weergegeven. Je kunt ze samen openen.
 
-**Bewerken** om het op jouw manier te verwoorden. Als er nieuws is, toont The Machine een **Voorgestelde update** met **Gebruiken** en **Mijn versie houden**. Met **Laat The Machine het schrijven** geef je de samenvatting terug aan The Machine.
+**Bewerken** om de tekst aan te passen. Als er nieuws is, toont The Machine een **Voorgestelde update** met **Gebruiken** en **Mijn versie houden**. Met **Laat The Machine het schrijven** geef je de samenvatting weer uit handen.
 
-Voorbereidingen voor meetings gebruiken de samenvatting, maar alleen de regels aan de kant van die to-do (Werk of Privé). De samenvatting blijft op je Machine. Je team kan hem niet zien.
+Voorbereidingen voor meetings gebruiken de samenvatting, maar alleen de regels van de kant van die to-do (Werk of Privé). De samenvatting blijft op je Machine. Je team ziet hem nooit.
 
 ## Tijdlijn
 
-Elke pagina van een persoon of organisatie heeft een tijdlijn, met het nieuwste bovenaan: e-mail, meetings en hun Zoom-samenvattingen, Intercom-gesprekken (met **Openen in Intercom**), WhatsApp-, Telegram-, Slack-, LinkedIn- en X-chats, to-do's, beloftes en projectupdates. Met de chips bovenaan kies je één bron tegelijk. Met **Meer tonen** laad je oudere items.
+Elke pagina van een persoon of organisatie heeft een tijdlijn, met het nieuwste bovenaan: e-mails, meetings met hun Zoom-samenvattingen, Intercom-gesprekken (met **Openen in Intercom**), WhatsApp-, Telegram-, Slack-, LinkedIn- en X-chats, to-do's, beloftes en projectwijzigingen. Met de chips bovenaan kies je één bron tegelijk. Met **Meer tonen** laad je oudere items.
 
-Aankomende meetings staan bovenaan onder **Binnenkort**, met de eerstvolgende eerst. Met **Alles wat eraan komt tonen** zie je de rest. Bij een meeting staat wie erbij was, waarbij elke persoon maar één keer wordt getoond. Een meeting met notities of een transcript heeft het label **Notities** of **Transcript**. Klik erop om ze te lezen.
+Meetings die nog moeten plaatsvinden staan bovenaan onder **Binnenkort**, met de eerstvolgende bovenaan. Met **Alles wat eraan komt tonen** zie je de rest. Bij een meeting staat wie erbij was, met elke persoon één keer. Bij een meeting met notities of een transcript staat **Notities** of **Transcript**. Klik erop om ze te lezen.
 
-Je tijdlijnen zijn alleen van jou. De Graph van je team toont alleen wat volgens je deelregels is toegestaan. Op een pagina voegt **Team** boven de tijdlijn gedeelde informatie van teamgenoten toe. Bij elk item staat van wie het komt. **Van mij** toont alleen jouw items.
+Je tijdlijnen zijn privé: de Graph van je team toont alleen wat je deelregels toestaan. Op een pagina toont **Team** boven de tijdlijn wat je teamgenoten hebben gedeeld. Bij elk item staat van wie het komt. Met **Van mij** zie je alleen je eigen items.
 
-### Reageren vanuit de tijdlijn
+### Antwoorden vanuit de tijdlijn
 
-Klik op een bericht om het te lezen. Een chat waarop je kunt antwoorden opent als chat zelf, vanuit de tijdlijn, Zoeken, de Inbox of een to-do. Onderaan staat het invoerveld. Een chatantwoord wordt verstuurd in dezelfde chat op LinkedIn, WhatsApp, Slack en dergelijke.
+Klik op een bericht om het te lezen. Een chat waarop je kunt antwoorden opent als chat zelf, vanuit de tijdlijn, Zoeken, de Inbox of een to-do, met onderaan een invoerveld. Een chatantwoord gaat naar dezelfde chat op LinkedIn, WhatsApp, Slack en dergelijke.
 
-Een e-mail waarop je kunt antwoorden opent als thread, met de nieuwste e-mail geopend. Daaronder staan **Antwoorden**, **Allen beantwoorden** en **Doorsturen**. Je antwoord komt in die thread, met **Aan** en **Onderwerp** ingevuld.
+Een e-mail waarop je kunt antwoorden opent als thread, met de nieuwste e-mail open. Daaronder staan **Antwoorden**, **Allen beantwoorden** en **Doorsturen**. Je antwoord komt in die thread. **Aan** en **Onderwerp** zijn al ingevuld.
 
-In een e-mailthread staat het onderwerp groot bovenaan. Elk bericht staat op een kaart, met het nieuwste bovenaan het scherm. Oudere berichten zijn samengevouwen tot één regel. Tik op een bericht om het te openen. Ongelezen berichten blijven open. Bij een lange thread zie je het eerste en laatste bericht. Klik op **meer berichten** voor de rest. Tik onder een afzender op **aan …** om Van, Aan, Cc en de datum te zien. Bijlagen staan op kaarten die je kunt openen of downloaden.
+In een e-mailthread staat het onderwerp bovenaan in grote letters en wordt elk bericht als kaart weergegeven, met het nieuwste bovenaan het scherm. Oudere berichten worden ingeklapt tot één regel. Tik op een bericht om het te openen. Ongelezen berichten blijven open. Bij een lange thread zie je het eerste en laatste bericht. Klik op **meer berichten** voor de rest. Tik onder een afzender op **aan …** om Van, Aan, Cc en de datum te zien. Bijlagen staan als kaarten die je kunt openen of downloaden.
 
-Tik op de naam, foto of lege ruimte in de kop van een chat of e-mail om **Gespreksinformatie** te openen. Je vindt die ook onder **Meer opties** (⋮). Op een touchscreen wordt alleen de bediening die je indrukt kort gemarkeerd.
+Tik op de naam, foto of lege ruimte in de kop van een chat of e-mail om **Gespreksinformatie** te openen. Je vindt dit ook onder **Meer opties** (⋮). Op touchscreens wordt alleen het bedieningselement dat je indrukt kort gemarkeerd.
 
-In de Inbox op een breed scherm opent Gespreksinformatie naast het gesprek. Op een telefoon opent die op een eigen scherm. Scrol omlaag voor de latere onderdelen.
+In de Inbox op een breed scherm wordt Gespreksinformatie naast het gesprek geopend. Op een telefoon opent het op een eigen scherm. Scrol omlaag om de volgende onderdelen te zien.
 
-Gespreksinformatie toont met wie het gesprek is, diens nummer of adres en het kanaal, **Profiel** en **Nieuwe to-do**. Daaronder staan de to-do's (**Afgerond tonen** voor voltooide to-do's), foto's, bestanden, links, personen en organisaties met hun domeinen.
+In Gespreksinformatie zie je met wie het gesprek is, hun nummer of adres en het kanaal, **Profiel** en **Nieuwe to-do**. Daaronder staan de to-do's (met **Gedaan tonen** voor afgeronde to-do's), foto's, bestanden, links, personen en organisaties met hun domeinen.
 
-Elk item opent een eigen pagina. Met Terug ga je terug naar Gespreksinformatie op de plek waar je was, en daarna naar het gesprek. Klik op de naam van een afzender in een e-mailthread om die persoon ook te openen. Personen die Graph nog niet kent, worden zonder link weergegeven.
+Elk item opent een eigen pagina. Met Terug ga je terug naar Gespreksinformatie op de plek waar je was, en daarna naar het gesprek. Klik op de naam van een afzender in een e-mailthread om die persoon ook te openen. Personen die de Graph nog niet kent, worden zonder link weergegeven.
 
-Een groep, kanaal of e-mail aan meerdere personen toont bovenaan de eigen naam, zoals een Slack-kanaal als #naam. WhatsApp- en Telegram-groepen tonen hun eigen foto als die beschikbaar is. In Gespreksinformatie staan eerst de personen die iets hebben geschreven, van nieuwste naar oudste. Daarna volgen de andere leden die de dienst vermeldt, op naam. Bij elk bericht staat de foto of de initialen van de afzender.
+Een groep, kanaal of e-mail aan meerdere mensen toont bovenaan de eigen naam (een Slack-kanaal als #naam). WhatsApp- en Telegram-groepen tonen indien beschikbaar hun eigen foto. Gespreksinformatie toont eerst de mensen van wie berichten zijn gezien, met de nieuwste bovenaan. Daarna volgen de andere leden die de service vermeldt, op naam. Bij elk bericht staat de foto of het initiaal van de afzender.
 
-Klik of tik in de Inbox op een rij, of druk op Enter, om die op dezelfde manier te openen. Op een breed scherm blijft de lijst links staan en opent het gesprek ernaast. Met Omhoog en Omlaag ga je naar andere gesprekken. Als je niet kunt antwoorden, staat onderaan waarom.
+Klik of tik in de Inbox op een rij, of druk erop op Enter, om het gesprek op dezelfde manier te openen. Op een breed scherm blijft de lijst links staan en opent het gesprek ernaast. Met de pijltjestoetsen omhoog en omlaag wissel je tussen gesprekken. Kun je niet antwoorden, dan staat onderaan waarom.
 
-Typ in een [Slack-kanaal of groeps-DM](slack.md#what-it-can-send) in het invoerveld om een bericht in het gesprek te plaatsen, of kies **Reageren in thread** bij een bericht. Sluit het threadantwoord met **×** om terug te gaan naar het kanaal. Nadat je op **Versturen** drukt, verschijnt je bericht onderaan.
+Typ in een [Slack-kanaal of groeps-DM](slack.md#what-it-can-send) in het invoerveld om een bericht in het gesprek te plaatsen, of kies **Reageren in thread** bij een bericht. Sluit je antwoord in de thread met **×** om terug te gaan naar het kanaal. Je bericht verschijnt onderaan nadat je op **Versturen** hebt gedrukt.
 
-Als de enige naam afkomstig is van het deel van een e-mailadres vóór @, tonen de Inbox, de kop van het gesprek en **Gespreksinformatie** het volledige adres. Een weergavenaam uit de bron of een bekende naam in Graph wordt wel als naam getoond.
+Bij verzonden WhatsApp-berichten staan naast de tijd [vinkjes voor bezorging en lezen](whatsapp.md#what-it-reads). Andere apps tonen deze vinkjes niet.
 
-Als je Machine traag is of opnieuw opstart, verschijnt de naam van het gesprek meteen met Bezig met laden… en **Opnieuw proberen** als het gesprek niet bereikbaar is.
+Komt de enige naam uit het deel van een e-mailadres vóór de @, dan tonen de Inbox, de kop van het gesprek en **Gespreksinformatie** het volledige adres. Een weergavenaam uit de bron of een bekende naam in de Graph blijft als naam staan.
 
-Een chat ziet eruit als een chatapp. Bovenaan staan de foto of initialen van de persoon met het pictogram van de app, de naam en daaronder de app. Het gesprek vult het scherm, met het nieuwste bericht onderaan. Scrol omhoog voor oudere berichten. Typ onderaan in het veld. Druk op Enter of de ronde verzendknop om te versturen, of op Shift+Enter voor een nieuwe regel. Op een telefoon maakt Enter een nieuwe regel. Het toetsenbord verschijnt pas als je op het veld tikt.
+Als je Machine traag is of opnieuw opstart, verschijnt de naam van het gesprek meteen, met Laden… en **Opnieuw proberen** als het gesprek niet bereikbaar is.
 
-Chats blijven bij het nieuwste bericht terwijl foto's laden. Als je oudere berichten leest wanneer er iets binnenkomt, kies je **Nieuwe berichten** om naar onderaan te gaan.
+Een chat ziet eruit als een chatapp. Bovenaan staan de foto of initialen van de persoon met het pictogram van de app, hun naam en daaronder de app. Het gesprek vult het scherm, met het nieuwste bericht onderaan. Scrol omhoog voor oudere berichten. Typ in het veld onderaan. Druk op Enter of de ronde verzendknop om te versturen, of op Shift+Enter voor een nieuwe regel. Op een telefoon voegt Enter een nieuwe regel toe en verschijnt het toetsenbord pas als je op het veld tikt.
 
-Op een telefoon opent een bericht op een eigen scherm. Tik linksboven op de pijl Terug of gebruik de Terug-knop van je telefoon om terug te gaan naar de lijst, op dezelfde plek als daarvoor.
+Chats blijven op het nieuwste bericht staan terwijl foto's worden geladen. Als je oudere berichten leest wanneer er iets binnenkomt, kies je **Nieuwe berichten** om naar onderaan te gaan.
 
-Een e-mailantwoord ziet eruit als in Gmail. Druk op **Antwoorden**, **Allen beantwoorden** of **Doorsturen** om te schrijven. De cursor staat dan in je tekst. Met het pictogram vóór de namen wissel je tussen de drie opties. Kies **Van** als je meer dan één adres hebt. Met de pijl naast **Aan** toon je Bcc en het onderwerp. Tik op een naam om het adres te zien, of op de × ernaast om de naam te verwijderen. Je handtekening en de geciteerde e-mail staan onder je tekst, achter **•••**.
+Op een telefoon opent een bericht op een eigen scherm. Tik op de pijl linksboven of gebruik de Terug-knop van je telefoon om terug te gaan naar de lijst, op de plek waar je was.
 
-Op een computer opent het antwoord als kaart onder het laatste bericht, met de thread erboven en je foto ernaast. De namen staan op één regel. Klik erop om Aan, Cc en Bcc te wijzigen.
+Een e-mailantwoord ziet eruit als in Gmail. Druk op **Antwoorden**, **Allen beantwoorden** of **Doorsturen** om te schrijven. De cursor staat in je tekst. Met het pictogram vóór de namen wissel je tussen de drie opties. Kies **Van** als je meer dan één adres hebt. Met de pijl naast **Aan** toon je Bcc en het onderwerp. Tik op een naam om het adres te zien, of op de × om die te verwijderen. Je handtekening en de geciteerde e-mail staan onder je tekst, achter **•••**.
 
-Met het menu aan het begin wissel je tussen Antwoorden, Allen beantwoorden en Doorsturen. Het bevat ook **Onderwerp bewerken** en **Openen in apart venster**, waarmee je het antwoord in een apart venster opent.
+Op een computer opent het antwoord als kaart onder het laatste bericht. De thread blijft erboven staan en je foto verschijnt ernaast. De namen staan op één regel. Klik erop om Aan, Cc en Bcc te wijzigen.
 
-Druk op Ctrl+Enter of ⌘Enter om te versturen. Met Esc sluit je de kaart en bewaar je je tekst als concept. Met het prullenbakpictogram verwijder je het concept. Je kunt dat een paar seconden ongedaan maken met **Ongedaan maken**.
+Met het menu aan het begin wissel je tussen Antwoorden, Allen beantwoorden en Doorsturen. Het menu bevat ook **Onderwerp bewerken** en **Openen in apart venster**. Daarmee opent het antwoord in een venster dat het hele scherm vult.
 
-Op een telefoon, of nadat je **Openen in apart venster** hebt gekozen, brengt de pijl Terug je terug naar de thread. Je tekst blijft als concept onderaan staan. Kies **Concept verwijderen** onder ⋮ om het te verwijderen.
+Druk op Ctrl+Enter of ⌘Enter om te versturen. Met Esc sluit je de kaart en bewaar je wat je hebt geschreven als concept. Met het prullenbakpictogram verwijder je het concept. Je kunt dit nog een paar seconden ongedaan maken met **Ongedaan maken**.
 
-Druk op de paperclip om een bestand te versturen: in het WhatsApp-veld of bovenaan een e-mailantwoord. Op een telefoon maakt de camera ernaast een foto. In een chat verdwijnt die tijdelijk als je typt. Bestanden kunnen via WhatsApp en e-mail worden verstuurd. In andere chats kun je alleen tekst versturen. Elk bestand verschijnt boven het invoerveld met een × om het te verwijderen. Via WhatsApp kun je één bestand per bericht versturen. Je tekst komt eronder te staan. In een e-mail kun je maximaal vijf bestanden toevoegen.
+Op een telefoon, of nadat je **Openen in apart venster** hebt gekozen, brengt de pijl Terug je terug naar de thread. Wat je hebt geschreven blijft als concept onderaan staan. Kies **Concept verwijderen** onder ⋮ om het te verwijderen.
 
-Druk onder een e-mailthread op **Doorsturen** om de e-mail naar iemand anders te sturen. Die wordt als nieuwe e-mail verstuurd, niet in de thread. De e-mail en bijlagen staan onder je tekst. Verwijder een bijlage met de × ernaast.
+Druk op de paperclip om een bestand te versturen: in het WhatsApp-invoerveld of bovenaan een e-mailantwoord. Op een telefoon kun je met de camera ernaast een foto maken. In een chat verdwijnt de camera tijdelijk als je typt. Je kunt bestanden versturen via WhatsApp en e-mail. Andere chats versturen alleen tekst. Elk bestand verschijnt boven het veld, met een × om het te verwijderen. WhatsApp verstuurt één bestand per bericht. Je tekst komt eronder. Bij een e-mail kun je maximaal vijf bestanden toevoegen.
 
-Druk op het sterretje (**Maak een concept voor me**) voor een concept dat je kunt aanpassen. Er wordt niets verstuurd totdat je op Versturen drukt. Het menu **⋮** rechtsboven bevat **Gespreksinformatie**, **Openen in** de app (WhatsApp, Gmail en dergelijke) en **Later versturen**. Bij een bericht waarop je niet kunt antwoorden, vind je daar ook **Gespreksinformatie** en **Openen in**.
+Druk onder een e-mailthread op **Doorsturen** om de e-mail naar iemand anders te sturen. De e-mail wordt als nieuwe e-mail verstuurd, niet in de thread, met de e-mail en bijlagen onder je tekst. Verwijder een bijlage met de bijbehorende ×.
 
-In de Inbox en in een gespreksvenster herken je **Gespreksinformatie** aan een omcirkelde i. Buiten de Inbox bevat het menu **⋮** ook **Openen in Inbox** als het gesprek in je Inbox staat. Hetzelfde bericht wordt daar geopend. Met de Terug-knop van je browser ga je terug naar de pagina waar je het gesprek vandaan hebt geopend.
+Druk op het sterretje (**Maak een concept voor me**) om een concept te laten maken dat je kunt aanpassen. Er wordt niets verstuurd totdat je op Versturen drukt. Het menu **⋮** rechtsboven bevat **Gespreksinformatie**, **Openen in** de app (WhatsApp, Gmail en dergelijke) en **Later versturen**. Bij een bericht waarop je niet kunt antwoorden staan daar ook **Gespreksinformatie** en **Openen in**.
 
-Nadat je op Versturen drukt, blijft het gesprek open en verschijnt je bericht meteen rechtsonder met de melding "Wordt verstuurd…" totdat het is verzonden. Als het niet lukt, verschijnt **Niet verstuurd**. Druk op **Opnieuw proberen** om het nog eens te versturen. Als je het gesprek later opent, staat het bericht er nog steeds, voordat de app zelf is gesynchroniseerd.
+In de Inbox en in een gespreksvenster wordt **Gespreksinformatie** aangegeven met een omcirkelde i. Buiten de Inbox biedt het menu **⋮** ook **Openen in Inbox** als het gesprek in je Inbox staat. Hetzelfde bericht wordt daar geopend. Met de knop Terug van je browser ga je terug naar de pagina waar je het gesprek vandaan hebt geopend.
 
-Als je het venster sluit zonder te versturen, wordt je tekst bewaard voor de volgende keer. Die verschijnt in Activiteit, net als elk bericht dat je verstuurt. Als **Later versturen** of doorsturen niet kan worden ingesteld, blijft het als to-do staan zodat je het daarvandaan kunt versturen.
+Nadat je op Versturen drukt, blijft het gesprek open en verschijnt je bericht meteen rechtsonder, met "Wordt verstuurd…" totdat het is verzonden. Lukt dat niet, dan staat er **Niet verstuurd**. Druk op **Opnieuw proberen** om het opnieuw te versturen. Het bericht blijft in het gesprek staan wanneer je het later opent, voordat de app zelf ermee is gesynchroniseerd.
 
-**Antwoorden** wordt alleen getoond op plekken waar The Machine het antwoord kan versturen. Bij meetings, meldingen en gedeelde berichten van teamgenoten is die optie er niet.
+Als je het venster sluit zonder te versturen, wordt je tekst bewaard voor de volgende keer. Het verschijnt in Activiteit, net als elk bericht dat je verstuurt. Als **Later versturen** of doorsturen niet kan worden ingesteld, blijft het in een to-do staan, zodat je het van daaruit kunt versturen.
 
-## Werk en Privé
+**Antwoorden** wordt alleen weergegeven op plekken waar The Machine het antwoord kan versturen. Meetings, meldingen en gedeelde berichten van teamgenoten hebben deze optie niet.
 
-Op de tabbladen **Werk** en **Privé** staan personen op basis van hun Type, dat op hun pagina staat. Je eigen keuze (**Bewerken**) heeft voorrang. Anders zijn je Family en Friends, en familie of vrienden voor jou (zoals een vrouw of vader), privécontacten, ongeacht vanaf welk adres ze schrijven. Je team krijgt nooit privécontacten te zien.
+## Werk en privé
+
+De tabbladen **Werk** en **Privé** tonen personen op basis van hun Type, zoals vermeld op hun pagina. Je eigen keuze (**Bewerken**) is leidend. Anders zijn je Family en Friends, en mensen die voor jou familie of vrienden zijn (een vrouw, een vader), privécontacten, ongeacht vanaf welk adres ze schrijven. Je team krijgt je privécontacten nooit te zien.
 
 ## Iemand toevoegen
 
-Kies **Nieuwe persoon** bovenaan People, of **+** in de bovenbalk op een telefoon. Vul een naam in en, als je die hebt, een e-mailadres en organisatie. Als iemand met vergelijkbare gegevens al in je Graph staat, verschijnt die eerst in het formulier, zodat je die pagina kunt openen. Met **Toevoegen** open je de nieuwe pagina.
+Kies **Nieuwe persoon** bovenaan Personen, of **+** in de bovenbalk op een telefoon. Vul een naam in en, als je die hebt, een e-mailadres en organisatie. Als er al iemand zoals deze persoon in je Graph staat, toont het formulier die persoon eerst, zodat je die pagina kunt openen. Met **Toevoegen** open je de nieuwe pagina.
 
-Iemand die je toevoegt, blijft staan, ook als er nog geen berichten zijn. Het eerste bericht wordt aan die persoon gekoppeld.
+Iemand die je toevoegt blijft staan, ook als er nog geen berichten zijn. Het eerste bericht wordt aan die persoon gekoppeld.
 
 ## Iemand bewerken
 
-Met **Bewerken** bovenaan de pagina wijzig je iemands naam, functie, organisatie, locatie, LinkedIn, telefoonnummers en e-mailadressen, wat die persoon voor je is en of het een werk- of privécontact is. Het veld **Notities** is bedoeld voor dingen die je wilt onthouden. Notities blijven behouden bij samenvoegen. Met **Opslaan** bewaar je de wijzigingen. Met **Annuleren** laat je alles zoals het was.
+Met **Bewerken** bovenaan hun pagina kun je hun naam, titel, organisatie, locatie, LinkedIn, telefoonnummers en e-mailadressen aanpassen, net als wat ze voor je zijn en of het een werk- of privécontact is. In het veld **Notities** kun je alles zetten wat je wilt onthouden. Notities blijven behouden na het samenvoegen. Met **Opslaan** bewaar je de wijzigingen. Met **Annuleren** laat je alles zoals het was.
 
-Je wijzigingen blijven staan, ook als iemands gegevens opnieuw worden opgezocht en bij **Samenvoegen** en **Ongedaan maken**. Maak een veld leeg om de opgezochte waarde weer te gebruiken. Als je de naam leegmaakt, wordt de naam uit diens berichten weer gebruikt.
+Je wijzigingen blijven behouden, ook als de gegevens opnieuw worden opgezocht en na **Samenvoegen** en **Ongedaan maken**. Maak een veld leeg om de opgezochte waarde weer te gebruiken. Maak je de naam leeg, dan wordt de naam uit hun berichten weer ingevuld.
 
-Klik op de foto om die te wijzigen: **Afbeelding uploaden**, kies een gevonden foto of **Foto verwijderen**. Snijd de foto bij voordat je hem opslaat: sleep om hem in de cirkel te verplaatsen en zoom met de schuifregelaar, het muiswiel of een knijpbeweging. Zoom uit totdat de hele foto past. Grote telefoonfoto's worden kleiner gemaakt en automatisch rechtgezet. Met **Opslaan** wordt de nieuwe foto meteen overal getoond. De foto blijft op je Machine.
+Klik op hun foto om die te wijzigen: kies **Afbeelding uploaden**, selecteer een foto die voor hen is gevonden of kies **Foto verwijderen**. Snijd de foto bij voordat je hem opslaat: sleep hem in de cirkel om hem te verplaatsen en zoom in of uit met de schuifregelaar, het muiswiel of een knijpbeweging, totdat de hele foto past. Grote telefoonfoto's worden automatisch verkleind en rechtop gezet. Met **Opslaan** wordt de nieuwe foto overal meteen bijgewerkt. De foto blijft op je Machine.
 
 ## Twee personen samenvoegen
 
-Als twee personen mogelijk dezelfde zijn, vraagt hun pagina of het om dezelfde persoon gaat. Bovenaan People staat hoeveel mogelijke dubbelen er zijn. Met **Nakijken** open je ze onder **Zelfde persoon?**. Met **Samenvoegen** voeg je ze samen, inclusief alle berichten, notities, rollen en projecten. Met **Niet dezelfde** houd je ze definitief apart. Je keuze wordt even bij het paar getoond. Daarna verdwijnt het paar uit de lijst. De lijst verdwijnt zodra er niets meer te controleren is.
+Als twee personen misschien dezelfde persoon zijn, vraagt hun pagina of het om dezelfde persoon gaat. Bovenaan Personen staat hoeveel mogelijke dubbelen er zijn. Met **Nakijken** open je ze onder **Zelfde persoon?**. Met **Samenvoegen** voeg je ze samen, inclusief al hun berichten, notities, rollen en projecten. Met **Niet dezelfde** houd je ze voorgoed gescheiden. Je keuze wordt even bij het paar getoond, waarna het paar uit de lijst verdwijnt. De lijst verdwijnt zodra er niets meer te vragen is.
 
-Iemand met een adres dat alleen lijkt op een adres dat je kent, zoals acme-corp.example in plaats van acmecorp.example, wordt nooit als dezelfde persoon voorgesteld. Alleen jij kunt die persoon een rol geven.
+Iemand met een adres dat alleen lijkt op een adres dat je kent, zoals acme-corp.example en acmecorp.example, wordt nooit als dezelfde persoon voorgesteld. Alleen jij kunt die persoon een rol geven.
 
-Een naam alleen is nooit genoeg om twee personen van verschillende domeinen samen te voegen, want iedereen kan dezelfde naam gebruiken. Twee adressen op verschillende domeinen worden alleen voorgesteld als er nog iets anders overeenkomt, zoals dezelfde personen of een klein project. Bij alleen een voornaam ("Sam" en "Sam Lee") is meer nodig: hetzelfde bedrijf, telefoonnummer of LinkedIn-profiel.
+Een naam alleen is nooit genoeg om mensen op twee verschillende domeinen samen te voegen, want iedereen kan dezelfde naam invullen. Twee adressen op verschillende domeinen worden alleen voorgesteld als er nog iets anders overeenkomt, zoals dezelfde mensen of een klein project. Bij alleen dezelfde voornaam ("Sam" en "Sam Lee") is meer nodig: hetzelfde bedrijf, telefoonnummer of LinkedIn-profiel.
 
-Iemand met jouw naam maar met een adres dat niet van jou is, wordt nooit voorgesteld. Voeg in plaats daarvan je andere adressen toe via Instellingen, [Je adressen](settings.md#your-addresses).
+Iemand met jouw naam maar een adres dat niet van jou is, wordt nooit voorgesteld. Voeg in plaats daarvan je andere adressen toe onder Instellingen, [Je adressen](settings.md#your-addresses).
 
-Als alleen een voornaam overeenkomt bij verschillende domeinen, zoals "Sam" en "Sam Lee", worden de personen alleen voorgesteld als ze hetzelfde telefoonnummer of LinkedIn-profiel hebben.
+Als alleen de voornaam overeenkomt op verschillende domeinen, zoals "Sam" en "Sam Lee", worden ze alleen voorgesteld als ook het telefoonnummer of LinkedIn-profiel overeenkomt.
 
-Als alleen een voornaam overeenkomt bij een meeting die vanuit een chat is aangemaakt, of als het adres van iemand is die je al kende en alleen de persoon in de chat zegt dat het van diegene is, vraagt The Machine het aan je. The Machine opent nooit een link om dat te controleren.
+Als alleen de voornaam overeenkomt bij een meeting die vanuit een chat is gemaakt, of als het adres van iemand is die je al kende en alleen de persoon in de chat zegt dat het adres van hen is, wordt het je gevraagd. The Machine opent nooit een link om dit te controleren.
 
-Een gedeeld adres, zoals info@ of een mailinglijst, wordt nooit samengevoegd met de personen die het gebruiken. Een werkcontact van buiten je bedrijf en een privéchat met alleen een naam als overeenkomst worden niet automatisch samengevoegd. Ze verschijnen als voorstel.
+Een gedeeld adres, zoals info@ of een mailinglijst, wordt nooit gekoppeld aan de mensen die er via schrijven. Een werkcontact buiten je bedrijf en een privéchat met alleen een naam als overeenkomst worden niet automatisch gekoppeld. Ze worden als mogelijke match getoond.
 
-Met **Alles samenvoegen** voeg je alle paren in de lijst tegelijk samen, behalve de paren die je met **Niet dezelfde** hebt gemarkeerd. Met **Ongedaan maken** maak je alle samenvoegingen meteen weer ongedaan.
+Met **Alles samenvoegen** voeg je alle paren in de lijst tegelijk samen, behalve de paren die je met **Niet dezelfde** hebt gemarkeerd. Met **Ongedaan maken** worden ze meteen weer gesplitst.
 
-Je kunt twee personen zelf samenvoegen: open een van hen, kies **⋯**, **Zelfde persoon als…** en selecteer de ander. Op de pagina van de samengevoegde persoon staat onder **Samengevoegd uit** waarom ze zijn samengevoegd, met **Ongedaan maken** om ze weer te splitsen.
+Je kunt twee personen ook zelf samenvoegen. Open een van hun pagina's, kies daarna **⋯**, **Zelfde persoon als…** en selecteer de andere persoon. Op de pagina van een samengevoegde persoon staat onder **Samengevoegd uit** waarom de personen zijn samengevoegd. Met **Ongedaan maken** splits je ze weer.
 
 ## Iemand definitief verwijderen
 
-Open op de pagina het menu ⋯ en kies **Definitief verwijderen…**. Kies daarna **Verwijderen**. De persoon en alles wat je Machine over diegene weet, worden verwijderd: de vermelding, adressen, opgezochte gegevens, berichten die alleen tussen jullie zijn uitgewisseld en notities over die persoon.
+Open het menu ⋯ op hun pagina en kies **Definitief verwijderen…**. Kies daarna **Verwijderen**. De persoon en alles wat je Machine over hen weet, wordt verwijderd: hun vermelding, adressen, opgezochte gegevens, berichten die alleen tussen jullie zijn uitgewisseld en notities over hen.
 
-To-do's waarbij die persoon betrokken is, blijven staan, maar diens naam wordt verwijderd. De persoon wordt niet opnieuw toegevoegd, ook niet via een import of een to-do voor Facebook-verjaardagen met diens naam of adres. Dit kan niet ongedaan worden gemaakt.
+To-do's waar ze bij betrokken zijn blijven staan, maar hun naam wordt verwijderd. Ze worden niet opnieuw toegevoegd, ook niet via een import of een Facebook-verjaardagsto-do met hun naam of adres. Dit kan niet ongedaan worden gemaakt.
 
-## Teruggestuurd
+## Niet bezorgd
 
-Als een e-mail aan iemand wordt teruggestuurd, staat **Teruggestuurd** bij diens adres, met de datum. Een ander adres van die persoon wordt dan bovenaan gezet. Nieuwe concepten worden niet naar dit adres verstuurd als er een ander adres bekend is. Als dit het enige adres is, waarschuwt het verzendvenster je, maar je kunt de e-mail nog steeds versturen.
+Als een e-mail aan iemand niet wordt bezorgd, staat bij hun adres **Niet bezorgd**, met de datum. Een ander adres van hen komt eerst te staan. Nieuwe concepten worden nooit naar dit adres gestuurd als er een ander adres bekend is. Als dit hun enige adres is, waarschuwt het verzendscherm je, maar je kunt de e-mail nog steeds versturen.
 
-Een e-mail geldt als teruggestuurd als de mailserver meldt dat het adres niet bestaat, of na 3 tijdelijke fouten verspreid over een week. De melding verdwijnt zodra die persoon weer vanaf dat adres schrijft of als een e-mail naar dat adres aankomt.
+Een e-mail geldt als niet bezorgd wanneer de mailserver zegt dat het adres niet bestaat, of na 3 tijdelijke fouten in een week. De melding verdwijnt als ze weer vanaf dat adres schrijven of als een e-mail naar dat adres wordt bezorgd.
 
-## Functie en foto
+## Functietitel en foto
 
-Van personen met een bedrijfsadres worden een functie, foto, LinkedIn-profiel en stad opgezocht, net als [organisatiegegevens](organization-data.md). Bij een gehoste Machine worden alleen hun naam en bedrijfsdomein opgezocht. Voor een foto krijgt Gravatar een hash van hun werkadres, nooit het adres zelf. Je kunt dit uitschakelen via **Instellingen**, onder Beveiliging: **Werkcontacten opzoeken**.
+Personen met een bedrijfsadres krijgen een functietitel, foto, LinkedIn en plaats. Die gegevens worden opgezocht zoals [organisatiegegevens](organization-data.md). Op een gehoste Machine worden alleen hun naam en bedrijfsdomein opgehaald. Voor een foto ontvangt Gravatar een hash van hun werkadres, nooit het adres zelf. Je kunt dit uitschakelen in **Instellingen**, onder Beveiliging: **Werkcontacten opzoeken**.
 
-Hiermee wordt ook het [zoeken op internet vóór een eerste meeting](calendar.md#ready-for-your-meetings) uitgeschakeld.
+Hiermee schakel je ook het [web zoeken vóór een eerste meeting](calendar.md#ready-for-your-meetings) uit.
 
-Deze instelling schakelt ook het uitlezen van websites vóór een eerste meeting en zoeken op internet uit (zie [Klaargezet voor je meetings](calendar.md#ready-for-your-meetings)).
+Met deze instelling schakel je ook het websitebezoek vóór een eerste meeting en het web zoeken uit (zie [Klaargezet voor je meetings](calendar.md#ready-for-your-meetings)).
 
-Als er gegevens zijn gevonden, toont de pagina ook iemands beschrijving, hoe lang diegene de huidige functie al heeft en de twee functies daarvoor. Voorbereidingen gebruiken die gegevens ook. De beschrijving wordt alleen gebruikt als iemand geen eigen biografie heeft.
+Als de zoekfunctie gegevens over iemand vindt, toont hun pagina ook hun over-mij-tekst, hoe lang ze hun huidige functie al hebben en hun twee vorige functies. Voorbereidingen gebruiken die gegevens ook, maar de over-mij-tekst alleen als ze zelf geen bio hebben.
 
-Je connecties worden aangevuld met informatie die al is opgezocht: een functie, telefoonnummer en tijdzone uit Slack, een biografie en locatie van X, een kopregel en foto van LinkedIn, functies uit Google Contacten en Salesflare, en een contactfoto uit Salesflare als die daar zelf is opgeslagen. Beweeg de aanwijzer over de regel onder de naam om te zien waar de informatie vandaan komt.
+Je contacten worden verder aangevuld met gegevens die ze al hebben opgegeven: een titel, telefoonnummer en tijdzone uit Slack, een bio en plaats uit X, een kopregel en foto uit LinkedIn, functietitels uit Google Contacts en Salesflare, en een contactfoto uit Salesflare als die daar zelf wordt bewaard. Beweeg de muisaanwijzer over de regel onder hun naam om te zien waar die vandaan komt.
 
-Outlook voegt foto's toe van collega's bij je organisatie en van je Outlook-contacten, plus de functies en bedrijven van je contacten ([Microsoft](microsoft.md#photos-of-colleagues-and-contacts)).
+Outlook voegt foto's toe van collega's bij je organisatie en van je Outlook-contacten, plus de functietitels en bedrijven van je contacten ([Microsoft](microsoft.md#photos-of-colleagues-and-contacts)).
 
-De foto's van mensen op WhatsApp en Telegram komen via je WhatsApp-synchronisatie en de koppeling met je Telegram-chats. Je kunt per dienst maximaal 50 personen per dag opzoeken, alleen als ze al in je Graph staan. WhatsApp-groepen gebruiken dezelfde dagelijkse limiet. Een import van Facebook-verjaardagen voegt de profielfoto toe van iemand zonder foto als je die opslaat ([Routines](routines.md)). De foto's blijven op je Machine.
+WhatsApp- en Telegram-foto's worden opgehaald via je WhatsApp-synchronisatie en je Telegram-chats-koppeling: maximaal 50 opvragingen per dag per dienst, alleen voor mensen die al in je Graph staan. WhatsApp-groepen delen die dagelijkse limiet. Bij een Facebook-verjaardagsimport wordt de profielfoto toegevoegd van iemand zonder foto, zodra je die opslaat ([Routines](routines.md)). De foto's blijven op je Machine.
 
-In de [Team-Graph](team-graph.md) van een Werk-Fleet wordt een kleine kopie van een werkfoto gedeeld met iemands gedeelde gegevens. Foto's uit Google Contacten, WhatsApp, Telegram of Facebook, en foto's die je hebt gewijzigd of verwijderd, worden nooit gedeeld.
+In de [Team-Graph](team-graph.md) van een Werk-Fleet wordt een kleine kopie van een werkfoto gedeeld met iemands gedeelde profiel. Foto's uit Google Contacts, WhatsApp, Telegram of Facebook, en foto's die je hebt gewijzigd of verwijderd, worden nooit gedeeld.
 
 ## Over jou
 
-Je eigen adressen en telefoonnummers, ook aliassen, zijn altijd van jou en nooit van iemand in je Graph. Als je naar jezelf zoekt of iemand toevoegt met een van je adressen, opent **Over jou**. Bij een import wordt je eigen rij overgeslagen.
+Je eigen adressen en telefoonnummers, ook aliassen, zijn altijd van jou en nooit van iemand in je Graph. Als je naar jezelf zoekt of iemand toevoegt met een van je adressen, wordt **Over jou** geopend. Bij een import wordt je eigen rij overgeslagen.
 
-Bij Over jou staan je adressen en de bron van elk adres. Je kunt ze wijzigen in **Instellingen**, onder Account. Kies **Mijn contactgegevens delen** om je eigen contactgegevens met een teamgenoot of vriend te delen. Zie [Een contact delen](share-contact.md).
+Onder Over jou staan je adressen en waar ze vandaan komen. Je kunt ze wijzigen in **Instellingen**, onder Account. Kies **Mijn contactgegevens delen** om je eigen contactgegevens met een teamgenoot of vriend te delen. Zie [Een contact delen](share-contact.md).
 
 ## Wat iemand voor je is
 
-Rollen die je Machine in je berichten vindt, staan op iemands pagina onder **Voor jou**, met alleen de woorden die de rol aangeven, zoals een functietitel. Als iemand zegt je boekhouder of klant te zijn, is dat niet genoeg. Dat moet ook blijken uit jouw kant, bijvoorbeeld uit je eigen berichten of meetings met die persoon. Je hoeft niets te bevestigen. Klopt er iets niet? Pas het aan met **Bewerken** op de pagina of met **⋯** op de regel onder **Recente wijzigingen**. The Machine leert van je aanpassingen.
+Rollen die je Machine in je berichten herkent, staan op hun pagina onder **Voor jou**, met alleen de woorden die de rol aangeven, zoals een titel. Iemand die zegt je accountant of klant te zijn, is niet genoeg. Dat moet ook blijken uit jouw kant, bijvoorbeeld uit je eigen berichten of meetings met die persoon. Er wacht niets op je goedkeuring. Klopt er iets niet? Pas het aan met **Bewerken** op hun pagina of met **⋯** bij de regel onder **Recente wijzigingen**. The Machine leert van je aanpassingen.
 
-## Wat je Machine over iemand weet
+## Wat het over iemand weet
 
-Feiten over iemand staan op diens pagina onder **Bekend over**. Onder Leren staan de algemene feiten. Met **Toevoegen** voeg je een feit in je eigen woorden toe. Elk feit heeft een menu:
+Feiten over iemand staan op hun pagina, onder **Bekend over**. De algemene feiten staan onder Leren. Met **Toevoegen** voeg je een feit toe, in je eigen woorden. Elk feit heeft een menu:
 
 - Met **Bewerken** pas je het meteen aan.
-- Met **Niet over deze persoon** maak je er weer een algemeen feit van, onder **Leren**, **Feiten**.
+- Met **Niet over** maak je er weer een algemeen feit van, onder **Leren**, **Feiten**.
 - Met **Verwijderen** verwijder je het overal.
 
 ## Recente wijzigingen
 
-Onder **Recente wijzigingen**, direct boven de tijdlijn van een persoon, organisatie of project, staat wat je Machine over die persoon, organisatie of dat project heeft veranderd of geleerd: een rol, waar iemand werkt, de relatie tussen twee personen, een feit of een projectupdate. Elke regel heeft een datum en bron. Tik op de bron om het bericht te lezen.
+Onder **Recente wijzigingen**, ingeklapt vlak boven de tijdlijn van een persoon, organisatie of project, staan de wijzigingen en nieuwe inzichten van je Machine: een rol, waar iemand werkt, hoe twee personen met elkaar verbonden zijn, een feit of een projectwijziging. Bij elke regel staat de datum en de bron. Tik op de bron om het bericht te lezen.
 
-Als een regel niet klopt, kun je die meteen aanpassen via **⋯**: **Bewerken**, **Verwijderen**, **Niet over deze persoon** of **Ongedaan maken** om een project terug te zetten. Er zijn drie regels zichtbaar. Met **Meer tonen** zie je de rest.
+Klopt een regel niet? Met **⋯** kun je die meteen aanpassen: **Bewerken**, **Verwijderen**, **Niet over** of **Ongedaan maken** om een project terug te zetten naar de vorige plek. Er worden drie regels getoond. Met **Meer tonen** zie je de rest.
 
-Bij iemand die je Machine vandaag heeft bijgewerkt, staat een stip in de lijst People. Bovenaan de lijst staat ook **Vandaag 4 personen bijgewerkt** met hun namen. Zie [The Graph](graph.md).
+Bij iemand die je Machine vandaag heeft bijgewerkt, staat een stip in de lijst Personen. Bovenaan de lijst staat **Vandaag 4 personen bijgewerkt**, met hun namen. Zie [The Graph](graph.md).
 
 ## Een to-do over iemand
 
-Met **Nieuwe to-do** in het menu **⋯** van een persoon, organisatie of project maak je een to-do over diegene.
+Met **Nieuwe to-do** in het menu **⋯** van een persoon, organisatie of project maak je een to-do over die persoon, organisatie of dat project.
