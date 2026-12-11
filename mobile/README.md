@@ -292,6 +292,9 @@ during is finished with what it kept (`PhoneRecorder.finishLeft`, on opening the
 `WearSyncJob`). It uses the phone's own microphone (or a wired or USB one); a Bluetooth headset's would hear only its
 wearer.
 
+For a recording still waiting on the phone, **Discard** removes its local files and refreshes the list once the
+removal succeeds. If it fails, the recording stays listed with an error and can be retried.
+
 **Record <meeting>?** (`RecordOffer.kt`, on unless the owner turns it off on the record screen): the phone asks the
 Machine for the day's in-person meetings (`wear_meetings`: someone else in it, no video link, so never one whose notes
 come from Zoom, Meet or Teams) when the app opens, on the Machine's pushes (at most every 5 minutes) and hourly
@@ -368,6 +371,9 @@ The Java and Kotlin unit tests (`android/app/src/test`, `android/wear/src/test`)
 the pure classes' tests (`PairingTest`, `UploadHostTest`, `PhoneNotesTest`, `PhoneCallsTest`, `PushTextTest`) with the
 JDK alone, in `tests/test_mobile_shell.py`; run the rest after changing the app's code. FCM needs
 `android/app/google-services.json` from the Firebase project (not in git); without it the app works without push.
+
+Run the Record meeting screen tests on a fresh, signed-out Android 15 emulator:
+`./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=computer.themachine.app.RecordActivityTest`.
 
 **iOS**: Xcode on a Mac: open `ios/App/App.xcodeproj`, team Salesflare, and run. The Share extension
 (`ios/App/ShareExtension`) hands over through the app group `group.computer.themachine.app`.

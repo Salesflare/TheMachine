@@ -3,6 +3,7 @@ package computer.themachine.app
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -20,8 +21,13 @@ import android.widget.ScrollView
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.SwitchCompat
+import androidx.appcompat.widget.Toolbar
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.lifecycle.Lifecycle
 import java.util.Date
 
 /**
@@ -50,7 +56,6 @@ class RecordActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         title = getString(R.string.record_meeting)
-        supportActionBar?.setDisplayHomeAsUpEnabled(true)
         val pad = dp(24)
         val column = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -83,7 +88,33 @@ class RecordActivity : AppCompatActivity() {
         for (view in listOf(meeting, timer, status, consent, note, primary, pause, settings, waiting, offers)) {
             column.addView(view, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(12) })
         }
-        setContentView(ScrollView(this).apply { addView(column) })
+        val toolbar = Toolbar(this).apply {
+            val size = TypedValue()
+            if (theme.resolveAttribute(androidx.appcompat.R.attr.actionBarSize, size, true)) {
+                minimumHeight = TypedValue.complexToDimensionPixelSize(size.data, resources.displayMetrics)
+            }
+            setBackgroundResource(R.color.machine_bg)
+            elevation = dp(4).toFloat()
+        }
+        // Keep the toolbar above the scrolling content even when the window draws edge to edge.
+        setContentView(LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(toolbar, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+            addView(ScrollView(this@RecordActivity).apply { addView(column) },
+                LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+        })
+        setSupportActionBar(toolbar)
+        supportActionBar?.setDisplayHomeAsUpEnabled(true)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+            // Like the phone shell's Capacitor SystemBars, inset the decor so the toolbar and content move together.
+            ViewCompat.setOnApplyWindowInsetsListener(window.decorView) { view, insets ->
+                val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+                view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+                WindowInsetsCompat.CONSUMED
+            }
+            val dark = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+            WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = !dark
+        }
         offered(intent)
     }
 
@@ -190,16 +221,36 @@ class RecordActivity : AppCompatActivity() {
         for ((sid, startedAt) in now) {
             val at = PhoneRecording.parseIso(startedAt)?.let { DateFormat.getTimeFormat(this).format(Date(it)) }.orEmpty()
             waiting.addView(text(16f).apply { text = if (at.isEmpty()) getString(R.string.record_pending_one) else getString(R.string.record_pending_at, at) })
+            val error = text(14f).apply {
+                setText(R.string.record_discard_failed)
+                visibility = View.GONE
+                accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+            }
             val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-            row.addView(Button(this).apply {
+            val sendNow = Button(this).apply {
                 setText(R.string.record_send_now)
                 setOnClickListener { PhoneRecorder.finishLeft(this@RecordActivity) }
-            })
+            }
+            row.addView(sendNow)
             row.addView(Button(this).apply {
                 setText(R.string.record_discard)
-                setOnClickListener { PhoneRecorder.discard(this@RecordActivity, sid); waitingShown = emptyList() }
+                setOnClickListener {
+                    isEnabled = false
+                    sendNow.isEnabled = false
+                    error.visibility = View.GONE
+                    PhoneRecorder.discard(this@RecordActivity, sid) { discarded ->
+                        if (discarded) {
+                            if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) render()
+                        } else {
+                            isEnabled = true
+                            sendNow.isEnabled = true
+                            error.visibility = View.VISIBLE
+                        }
+                    }
+                }
             })
             waiting.addView(row)
+            waiting.addView(error)
         }
     }
 

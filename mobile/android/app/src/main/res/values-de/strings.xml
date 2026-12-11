@@ -50,4 +50,5 @@
     <string name="record_offer_switch">Aufnahme von Meetings vor Ort anbieten</string>
     <string name="record_waiting">Wartet auf eine Verbindung. Wird von selbst gesendet.</string>
     <string name="record_sign_in">Melde dich zuerst in der App bei deiner Machine an.</string>
+    <string name="record_discard_failed">Die Aufnahme konnte nicht verworfen werden. Versuche es erneut.</string>
 </resources>
