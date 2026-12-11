@@ -505,9 +505,9 @@ def make_handler(app):
             if not name:
                 self.output(404, {'error': 'Not found'})
                 return
-            data = script.encode()
-            coding = len(data) >= COMPRESS_MIN and next(iter(content_codings(self.headers.get('Accept-Encoding'))), None)
-            self.output(200, data, 'text/javascript', packed=coding and app.packed_page('"' + name + '"', coding, script),
+            # Bundle sizes change as code moves between parts. Negotiate and cache compression for all of them.
+            coding = next(iter(content_codings(self.headers.get('Accept-Encoding'))), None)
+            self.output(200, script, 'text/javascript', packed=coding and app.packed_page('"' + name + '"', coding, script),
                         cache=SCRIPT_CACHE if path.path == '/' + name else 'no-store')
 
         def get_manifest_webmanifest(self, path):

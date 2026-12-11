@@ -443,6 +443,9 @@ The full list, computed from the code: `python3 tests/test_architecture.py --own
   elements that wrap the parts, and the include lines in order: what the page is made of, at a glance. A new top-level
   statement goes in a part only whole (each part parses on its own). Parts run in the page's order, as they were in
   the one file, so a part may use what an earlier one declares. New UI strings go in `i18n/en.json`; the daily translator writes the other catalogs.
+  HTML email displays in a sandboxed frame (`events-email-frame.js`). The `mailhtml` part detects HTML saved as text.
+  The separate `mailfit` part folds quoted history and makes wide tables scroll without blocking the first display.
+  `threadend` follows new messages in an open thread.
 - **Dashboard styles and markup:** the same way, in parts: a stylesheet part `dashboard/<area>-<what>.css` fills a
   line `/*@include dashboard/<name>.css*/` inside the page's `<style>`, a markup part `dashboard/<area>-<what>.html` a
   line `<!--@include dashboard/<name>.html-->` in the markup (`base` is the area of the shared design layer). A
@@ -460,14 +463,14 @@ The full list, computed from the code: `python3 tests/test_architecture.py --own
   nothing is open, and the page's title is `<state>: <title>`, never translated: open, done, snoozed, gone, offline or
   signed-out.
 - **Reading the dashboard's source** (a test, a script): through `dashboard_parts.assemble()` in Python or
-  `dashboardPage()` from `tests/dashboard-page.mjs` in Node, never `dashboard.html` itself. The page is served as one
-  document, but its source can be split into parts (`dashboard/<name>.js`, `.css` and `.html`, each filling its include
-  line in `dashboard.html`), and only the assembled page has them all.
-  `scripts/split_dashboard.py readers` rewrites a test that still reads the file. The service serves the assembled
-  page (`dashboard_page()`), so the browser, the service worker's offline copy, the ETag and the CSP see one page as
-  before; `dashboard/` itself is never served. The script's parts are edited by hand;
-  `scripts/split_dashboard.py split-css` and `split-html` cut the stylesheet and the markup into parts at named anchors,
-  and `verify origin/main` proves the assembled page is byte for byte main's.
+  `dashboardPage()` from `tests/dashboard-page.mjs` in Node, never `dashboard.html` itself. Only the assembled source
+  has all the parts inline. `scripts/split_dashboard.py readers` rewrites a test that still reads the file directly.
+  The script's parts are edited by hand; `scripts/split_dashboard.py split-css` and `split-html` cut the stylesheet
+  and markup into parts at named anchors, and `verify origin/main` proves the assembled page is byte for byte main's.
+- **Serving the dashboard:** `dashboard_files()` in `machine/web/serving.py` calls `dashboard_parts.assemble_split()`.
+  The main script and each lazy bundle are named by their contents and negotiate compression regardless of size.
+  The raw `dashboard/` parts are never served. Recovery stays inline so it can offer Try again if the main script
+  fails to load, and retry when the device comes back online or the page is visible again.
 - **A big page or script** is split before it nears 450 KiB: Aikido skips big files (some just over 500 KiB already
   go unscanned), so a bigger one ships unchecked (see the size rule below).
 - **Markup in the dashboard:** build elements with `make()`, or write markup with ``html`...` `` and put it in the page

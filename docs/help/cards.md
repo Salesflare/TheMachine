@@ -166,6 +166,8 @@ In a plain-text email, the older messages it quotes fold behind **•••**, a
 
 Read and scroll through an email while its pictures are still loading.
 
+See [Inbox](inbox.md#open-and-reply) for long conversation titles, sender names, and wide tables.
+
 A message opens the same way from search, the Graph, Ask's answers or the last check, marked "This message" (or "New messages").
 
 **Open in Gmail**, in the **⋮** menu at the top right, opens the email in the Gmail account it came to. On Android it opens in the Gmail app when you have it.

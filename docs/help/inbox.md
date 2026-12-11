@@ -34,6 +34,10 @@ Choose **Cancel** beside **Waiting to send** to stop a reply. The reply leaves t
 
 Typing in a WhatsApp or Signal conversation sends a plain message without quoting an earlier one, whether you open the chat from Inbox or a to-do.
 
+Long conversation titles and sender names shorten to leave room for the controls. Hover over either on a computer to see it in full.
+
+A faded edge on an email table means more columns are out of view. Scroll sideways within the table to see them.
+
 In email and WhatsApp replies, tap the paperclip to pick a file, paste a screenshot into the reply with Ctrl+V (Cmd+V on a Mac), or drop files onto the conversation. In the phone app, tap the camera to take a photo. Check the attachment preview before you send.
 
 When you paste text with a picture, the text goes into the reply. A picture is attached only if it's on the clipboard as a file. An image link by itself doesn't attach a file.
@@ -47,5 +51,7 @@ On your WhatsApp messages, one gray check mark means sent, two gray check marks 
 Open **Conversation info** from the header or the **⋮** menu. It shows who is in the conversation and any related to-dos, photos, files, and links. On a screen wide enough, it stays open to the right of the conversation.
 
 For Salesflare email, the conversation header and **Conversation info** show the same customer as the Inbox. **People** lists the other participants, including teammates, and leaves out you and the person already at the top. Check the recipients in the reply box to see who will get your reply.
+
+For other emails with several participants, the conversation header shows their names when known and uses addresses otherwise. **Conversation info** shows each participant's address.
 
 Select a person's name or photo in a message or in **Conversation info** to see their [profile](people.md) or contact details. Go back to pick up where you were reading.

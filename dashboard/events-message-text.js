@@ -2,6 +2,8 @@
 // Every place that loads 'msgview' to draw messages loads it too (emailOpen, the reply window, Graph's), as with 'rx'.
 // Its styles (events-message-text.css, no comments there: a lazy part's styles ship with theirs): the ••• is Gmail's
 // small pill at the text's left edge, each ">" level inside it a quiet rule on the left.
+// The date beside the sender in a folded message row.
+const mailDay=v=>localeDate(v,DL,{day:'numeric',month:'short'});
 // Plain text as Gmail shows it, in paragraphs (a blank line starts one). What it quotes folds behind a ••• (Gmail's
 // trimmed content), told by structure as machine/mail_quotes.py quoted tells it, in any language: a run of ">" lines
 // with the line above that says whose they are (it ends in a colon and names an address or a date with its time, over

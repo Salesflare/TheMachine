@@ -509,7 +509,7 @@ class OwnerBoundary(unittest.TestCase):
                      *json.loads(re.search(r'<script>self\.LAZY_FILES=(\{[^<]*\})</script>', page)[1]).values()]
             for name in names:
                 r, body = get('/' + name)
-                self.assertEqual((r.status, r.getheader('Content-Encoding'), r.getheader('Vary')), (200, 'gzip', 'Accept-Encoding'))
+                self.assertEqual((r.status, r.getheader('Content-Encoding'), r.getheader('Vary')), (200, 'gzip', 'Accept-Encoding'), name)
             return names
         serving._DASHBOARD_FILES.clear()
         with patch.object(dashboard_parts, 'assemble_split', wraps=dashboard_parts.assemble_split) as assembled, \
