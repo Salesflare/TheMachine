@@ -1,6 +1,7 @@
 package computer.themachine.app;
 
 import android.Manifest;
+import android.app.Activity;
 import android.content.ContentResolver;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
@@ -15,7 +16,10 @@ import android.provider.MediaStore;
 import android.webkit.MimeTypeMap;
 import android.webkit.PermissionRequest;
 import android.webkit.URLUtil;
+import android.webkit.ValueCallback;
 import android.widget.Toast;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.core.content.FileProvider;
 import androidx.core.app.NotificationManagerCompat;
 import androidx.webkit.JavaScriptReplyProxy;
@@ -24,6 +28,7 @@ import com.google.firebase.messaging.FirebaseMessaging;
 import androidx.webkit.WebViewFeature;
 import com.getcapacitor.Bridge;
 import com.getcapacitor.BridgeWebChromeClient;
+import com.getcapacitor.util.PermissionHelper;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.OutputStream;
@@ -59,6 +64,7 @@ import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.regex.Pattern;
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -144,10 +150,81 @@ public class MachineShellPlugin extends Plugin {
      */
     static class MachineChrome extends BridgeWebChromeClient {
         private final MachineShellPlugin shell;
+        private final ActivityResultLauncher<String> cameraPermission;
+        private final ActivityResultLauncher<Intent> camera;
+        private ValueCallback<Uri[]> captureCallback;
+        private File captureFile;
+        private Uri captureUri;
+        private boolean captureVideo;
 
         MachineChrome(Bridge bridge, MachineShellPlugin shell) {
             super(bridge);
             this.shell = shell;
+            cameraPermission = bridge.registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {
+                if (granted) launchCapture();
+                else finishCapture(false);
+            });
+            camera = bridge.registerForActivityResult(new ActivityResultContracts.StartActivityForResult(),
+                result -> finishCapture(result.getResultCode() == Activity.RESULT_OK));
+        }
+
+        @Override
+        public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
+            if (!params.isCaptureEnabled()) return super.onShowFileChooser(view, callback, params);
+            if (captureCallback != null) {
+                callback.onReceiveValue(null);
+                return true;
+            }
+
+            captureCallback = callback;
+            captureVideo = false;
+            for (String accept : params.getAcceptTypes()) {
+                String type = accept.trim().toLowerCase(Locale.ROOT);
+                if (type.startsWith(".")) type = MimeTypeMap.getSingleton().getMimeTypeFromExtension(type.substring(1));
+                if (type != null && type.startsWith("video/")) {
+                    captureVideo = true;
+                    break;
+                }
+            }
+            Context context = shell.getContext();
+            // An external camera needs no permission from us unless the merged manifest declares it.
+            if (PermissionHelper.hasDefinedPermission(context, Manifest.permission.CAMERA) &&
+                ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+                cameraPermission.launch(Manifest.permission.CAMERA);
+            } else {
+                launchCapture();
+            }
+            return true;
+        }
+
+        private void launchCapture() {
+            if (captureCallback == null) return;
+            Context context = shell.getContext();
+            try {
+                captureFile = File.createTempFile("capture-", captureVideo ? ".mp4" : ".jpg", context.getCacheDir());
+                captureUri = FileProvider.getUriForFile(context, context.getPackageName() + ".fileprovider", captureFile);
+                Intent intent = new Intent(captureVideo ? MediaStore.ACTION_VIDEO_CAPTURE : MediaStore.ACTION_IMAGE_CAPTURE);
+                intent.putExtra(MediaStore.EXTRA_OUTPUT, captureUri);
+                intent.setClipData(ClipData.newRawUri(null, captureUri));
+                intent.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                // A camera can handle the intent even when Android's package visibility hides it from resolveActivity().
+                camera.launch(intent);
+            } catch (IOException | IllegalArgumentException | ActivityNotFoundException | SecurityException e) {
+                finishCapture(false);
+            }
+        }
+
+        private void finishCapture(boolean ok) {
+            Uri[] result = null;
+            if (captureFile != null) {
+                if (ok && captureFile.length() > 0) result = new Uri[] { captureUri };
+                else captureFile.delete();
+            }
+            ValueCallback<Uri[]> callback = captureCallback;
+            captureCallback = null;
+            captureFile = null;
+            captureUri = null;
+            if (callback != null) callback.onReceiveValue(result);
         }
 
         @Override

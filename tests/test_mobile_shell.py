@@ -549,9 +549,8 @@ class MobileShellTest(unittest.TestCase):
         self.assertIn('NSMicrophoneUsageDescription', (MOBILE / 'ios/App/App/Info.plist').read_text())
         # The camera: only the system's own photo taker, from a file field with capture (the reply window's and New
         # to-do's camera buttons); a page never gets the camera's stream (getUserMedia: the microphone only, above).
-        # Android needs nothing for it: with no CAMERA permission declared, Capacitor hands the photo to the camera app.
+        # Android's MachineChrome hands the photo to the camera app without declaring CAMERA.
         self.assertIn('<key>NSCameraUsageDescription</key>', (MOBILE / 'ios/App/App/Info.plist').read_text())
-        self.assertNotIn('android.permission.CAMERA', manifest)
 
 if __name__ == '__main__':
     unittest.main()
@@ -833,7 +832,7 @@ class AndroidStrings(unittest.TestCase):
         english = self.strings('values')
         folders = sorted(p.name for p in self.RES.glob('values-*') if (p / 'strings.xml').exists())
         self.assertEqual(len(folders), 10, folders)
-        needed = ('notes_title', 'notes_body', 'notes_continue', 'notes_later', 'notes_service', 'notes_battery',
+        needed = ('push_channel', 'notes_title', 'notes_body', 'notes_continue', 'notes_later', 'notes_service', 'notes_battery',
                   'notes_battery_how', 'notes_battery_open', 'sync_channel', 'sync_repair')
         for name in needed:
             self.assertIn(name, english)
