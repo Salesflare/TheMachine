@@ -310,7 +310,7 @@ const STARTING={github:'Getting a sign-in code from GitHub…',whatsapp:'Getting
 const qrImg=s=>html`<img class="connect-qr" src="${safeHref('/_machine/connect-qr?s='+encodeURIComponent(s.provider)+'&c='+encodeURIComponent(s.command)+'&v='+encodeURIComponent(String(s.until||'')))}" alt="QR code">`;
 // The phone's steps and its rows on the Android card: a part of their own (connections-phone.js), drawn once it is in;
 // The Machine app's own pages (notifications, calls) the same in theirs (connections-phone-app.js, 'phoneapp')
-const phoneWait=(part='phone')=>(lazyRun(part,()=>{$('#connect-add').dataset.sig='';if(connectSignin)renderConnectSignin();renderHealthTabs()}),'');
+const phoneWait=(part='phone')=>(lazyRun(part,()=>{$('#connect-add').dataset.sig='';if(connectSignin)renderConnectSignin();renderHealthTabs();connCardsDraw()}),'');
 function hostedSigninBody(s,copy,back){const scope=s.both||NO_SCOPE_SIGNIN.includes(s.provider)?'':html`<fieldset class="connect-scope"><legend>Work or personal?</legend><label><input type="radio" name="signin-scope" value="work" checked> Work</label><label><input type="radio" name="signin-scope" value="personal"> Personal</label></fieldset>`;
  if(s.state==='checking')return html`<p class="muted">Working…</p>`;
  if(s.state==='starting')return html`<p class="muted">${STARTING[s.provider]||'Working…'}</p>`;

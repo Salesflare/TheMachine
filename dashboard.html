@@ -48,10 +48,8 @@ let painted=[];window.paintOmarchy=o=>{const s=root.style;for(const n of painted
 const pick=()=>{const m=saved(),o=omarchy(),t=o?o.mode:m==='auto'?(sys.matches?'light':'dark'):m;root.dataset.theme=t;root.dataset.themeMode=o?'omarchy':m;window.paintOmarchy(o);document.querySelector('meta[name=theme-color]')?.setAttribute('content',o?o.colors.background:t==='light'?'#f8f7f3':'#1b1c1f');
 // On an iPhone home-screen app the page is drawn under the status bar in dark (white text), and iOS's light bar is used in light.
 let sb=document.querySelector('meta[name=apple-mobile-web-app-status-bar-style]');if(!sb){sb=document.createElement('meta');sb.name='apple-mobile-web-app-status-bar-style';document.head.appendChild(sb)}sb.content=t==='light'?'default':'black-translucent'};
-// On a hosted dashboard (<name>.app.example) the cookie goes on the app's domain, so the app's pages follow; else on this host only.
-// Every other copy this page can see goes first: this host's own, and one on a domain above it (a dashboard at
-// my.example leaves one on example, which <name>.app.example sees too). With two that disagree the first one read
-// wins, so the switch looked stuck.
+// Hosted dashboards share the theme cookie with the app. Elsewhere it stays on this host.
+// Clear copies on this host and parent domains first, so an older theme cannot win.
 window.chooseTheme=t=>{try{localStorage.setItem('theme',t)}catch{}const h=location.hostname,labels=h.split('.'),parent=labels.slice(1).join('.'),ip=/^[\d.]+$/.test(h)||h.includes(':'),
 sec=location.protocol==='https:'?'; Secure':'',base=`theme=${t}; Path=/; Max-Age=31536000; SameSite=Lax${sec}`,gone='theme=; Path=/; Max-Age=0; SameSite=Lax'+sec;
 document.cookie=gone;if(!ip)for(let i=0;i<labels.length-1;i++)document.cookie=gone+'; Domain='+labels.slice(i).join('.');
@@ -131,6 +129,7 @@ try{if(localStorage.getItem('side')==='collapsed')root.dataset.side='collapsed'}
 /*@include dashboard/connections-browser-pair.css*/
 /*@include dashboard/connections-obsidian.css*/
 /*@include dashboard/connections-login-import.css*/
+/*@include dashboard/connections-li-welcome.css*/
 /*@include dashboard/shell-palette-help.css*/
 /*@include dashboard/settings-export.css*/
 /*@include dashboard/settings-backup.css*/
@@ -210,6 +209,7 @@ addEventListener('load',()=>{if(!self.appStarted)fail()});setTimeout(()=>{if(!se
 /*@include dashboard/connections-browser-pair.js*/
 /*@include dashboard/connections-obsidian.js*/
 /*@include dashboard/connections-li-welcome.js*/
+/*@include dashboard/connections-li-welcome-form.js*/
 /*@include dashboard/connections-shared.js*/
 /*@include dashboard/events-email.js*/
 /*@include dashboard/events-message.js*/
