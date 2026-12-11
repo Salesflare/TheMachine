@@ -823,7 +823,8 @@ def cmd_send(a):
                 except Exception as e:
                     print('warning: could not switch the browser back to @' + primary + ': ' + str(e), file=sys.stderr)
 
-    lock = one_at_a_time()
+    # For a dashboard DM the outbox will try again shortly if a read is in progress. Never interrupt an account switch.
+    lock = one_at_a_time(wait=0) if getattr(a, 'immediate', False) and a.yes and a.conversation else one_at_a_time()
     try:
         if a.yes and (prev := prior_send(token)):
             raise Fail('this send (token ' + token + ') was already attempted at ' + prev['at'] + ' with result "' + prev['result'] + '"; not sending again')
@@ -915,6 +916,7 @@ def main():
     s.add_argument('--send-id', '--token', dest='token', help='idempotency key; an id already used is never sent again')
     s.add_argument('--check', action='store_true', help='also open the reply composer and check it, without posting')
     s.add_argument('--yes', action='store_true', help='really send (only after explicit approval)'); s.add_argument('--json', action='store_true')
+    s.add_argument('--immediate', action='store_true', help='return busy without waiting for another X run (approved DMs)')
     s = sub.add_parser('verify', help='JSON: did the send with this token land?'); s.add_argument('--send-id', '--token', dest='token', required=True)
     a = p.parse_args()
     try:

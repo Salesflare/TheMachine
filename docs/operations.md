@@ -267,6 +267,10 @@ These are collection/retrieval fixes, not additional approval requirements. Norm
 
 **Downgrading:** do not run older collectors while `catchup` or `page.mention_catchup` is nonempty: old readers ignore that continuation. Keep the service stopped or hold the affected source until cursor-aware code is restored. Preserve the live database, receipts and owner choices; never reset a checkpoint or restore a backup over newer decisions.
 
+### Browser reply timings
+
+The service log's `browser send job=` records match the ID in `action_jobs` and `action_states`. `queue_ms` is the time from queuing to pickup; the next record separates preflight, admission, transport, and saving the outcome. For the bundled LinkedIn reply path, the transport also reports lease, tab (and whether it was reused), identity and send response timings. No message text, recipient, or provider response is in these records.
+
 ## Known limitations
 
 - **Change prompt and OpenClaw versions.** The native Telegram reply prompt (`openclaw-plugin/change-prompt.ts`) uses the Telegram extension API and a bridge for three client helpers. It resolves them from the installed build's export table, without a version pin or hardcoded content hashes, so it avoids a hardcoded build hash; compatibility still needs checking after updates. CI loads the real transport modules of 2026.11.10 and of the latest release. If a release removes or renames a helper, Change falls back to a plain prompt before sending (replies still work); an uncertain send never triggers that fallback. The Gateway SDK entry points used elsewhere (`plugin-sdk/gateway-runtime`, `system-event-runtime`, `plugin-entry`) are public but experimental; check them when upgrading OpenClaw.

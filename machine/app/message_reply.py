@@ -496,6 +496,9 @@ class MessageReplyApp:
         return self.keep_reply(event_id, view['account_id'], title, action)
 
     def keep_reply(self, event_id, account, title, action):
+        if action['kind'] in ('linkedin', 'x') and action.get('conversation_id'):
+            # Eligibility for the quick outbox lane comes from the owner-only reply window, never a draft or CLI argument.
+            action = {**action, 'proof': {'browser_reply': True}}
         card = self.store.owner_card(title, account, work=self.is_work([account]), attach=[event_id], accepted=True)
         self.store.prepare(card['id'], i18n.t('A reply you wrote.'), next_action=action, outcome={'state': 'needs_you', 'needs': 'send the reply'})
         return {'suggestion_id': card['id'], 'revision': action['revision'], 'from_options': action.get('from_options') or []}

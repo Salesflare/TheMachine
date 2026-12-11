@@ -12,7 +12,7 @@ Your mentions, replies and direct messages on X, in your Machine's own browser, 
 
 ## What it can send
 
-A reply or a direct message, and only after you approve it on the to-do.
+A direct message when you press **Send** in [Inbox](inbox.md), or a reply or direct message you approve on a to-do. Your Machine uses the account connected to the conversation and waits if it is still switching accounts for another X request.
 
 X is moving accounts to a new web app. If yours has it, replies can't go out through your Machine yet, so a reply you approve stops before anything is posted and says so. Direct messages still send.
 

@@ -9,6 +9,7 @@ conversation is marked as read. Reading never writes anything to LinkedIn.
   linkedin-inbox list [--unread] [--limit N] [--json]
   linkedin-inbox show N|NAME [--limit N] [--json]   (N = number from `list`)
   linkedin-inbox send (--to N|NAME | --profile SLUG) --text TEXT [--send-id ID] [--yes] [--json]
+  linkedin-inbox reply --conversation URN --send-id ID --yes < approved-text
   linkedin-inbox sync --since MS                    (JSON for the personal assistant)
   linkedin-inbox history --since MS --until MS      (JSON: one small page of older messages, for history)
   linkedin-inbox connections [--start N]             (JSON: one page of connections, for the Graph)
@@ -26,10 +27,12 @@ and after in SENDS_LOG; a --send-id that already has a sent or uncertain entry i
 again. An invite to someone already connected or already invited is skipped, not sent.
 LINKEDIN_INBOX_DRY_RUN=1 makes --yes log what it would write and write nothing.
 
-Holds the shared browser lease (integrations/browser-lease.py) while it runs and always
-closes its own tab. Used by connectors/linkedin.py and next_actions.py.
+Holds the shared browser lease (integrations/browser-lease.py) while it runs. Reads and the
+original send command close their own tabs. Dashboard replies reuse one separate neutral tab.
+Used by connectors/linkedin.py and next_actions.py.
 """
 import argparse, json, os, subprocess, sys, time, uuid, re
+from contextlib import contextmanager
 from datetime import datetime
 from pathlib import Path
 
@@ -240,12 +243,16 @@ async () => {
 SEND_JS = r"""
 async () => {
   const P = __PARAMS__;
+  const timings = {};
+  const timed = (key, at) => { if (P.reply) timings[key] = Math.round(performance.now() - at); };
   if (location.host !== 'www.linkedin.com' || document.readyState === 'loading') return {error: 'not-ready'};
+  if (P.reply && location.pathname !== '/robots.txt') return {error: 'wrong-page'};
   const csrf = (document.cookie.match(/JSESSIONID="?([^";]+)/) || [])[1];
   if (!csrf) return {error: 'signed-out'};
   const h = {'csrf-token': csrf, 'accept': 'application/vnd.linkedin.normalized+json+2.1',
              'x-restli-protocol-version': '2.0.0'};
-  const get = async (u) => { const r = await fetch(u, {headers: h, credentials: 'include'});
+  const get = async (u) => { const r = await fetch(u, {headers: h, credentials: 'include',
+      ...(P.reply ? {signal: AbortSignal.timeout(6000), cache: 'no-store'} : {})});
     // Only 401 means signed out; a 403 can be a checkpoint or a refused query on a signed-in browser.
     if (r.status === 401) throw Object.assign(Error('signed-out'), {code: 'signed-out'});
     if (!r.ok) throw Object.assign(Error('http ' + r.status), {code: 'query-failed', status: r.status});
@@ -253,11 +260,18 @@ async () => {
   const enc = (v) => encodeURIComponent(v).replace(/\(/g, '%28').replace(/\)/g, '%29');
   const txt = (t) => (t && typeof t === 'object') ? (t.text || '') : (t || '');
   let mailboxUrn, target;
+  const lookup = performance.now();
   try {
     const me = await get('/voyager/api/me');
     mailboxUrn = String(me.data && me.data['*miniProfile'] || '').replace('fs_miniProfile', 'fsd_profile');
-    if (!mailboxUrn.startsWith('urn:li:fsd_profile:')) return {error: 'signed-out'};
-    if (P.conversation) {
+    if (!mailboxUrn.startsWith('urn:li:fsd_profile:')) return {error: 'signed-out', timings};
+    if (P.reply) {
+      // The owner already approved this exact conversation from collected evidence. The composite URN binds it to
+      // the signed-in mailbox. Check that binding on every send, even on a tab reused after an account change.
+      if (!P.conversation.startsWith('urn:li:msg_conversation:(' + mailboxUrn + ','))
+        return {error: 'wrong-mailbox', timings};
+      target = {conversationUrn: P.conversation};
+    } else if (P.conversation) {
       const j = await get('/voyager/api/voyagerMessagingGraphQL/graphql?queryId=' + P.ids.messages +
         '&variables=(conversationUrn:' + enc(P.conversation) + ')');
       // Name the recipients from the conversation itself (recent list), else from who wrote in it.
@@ -294,7 +308,8 @@ async () => {
       if (hits.length > 1) return {error: 'ambiguous', options: hits.map(c => c.with)};
       target = {conversationUrn: hits[0].urn, name: hits[0].with};
     }
-  } catch (e) { return {error: e.code || 'failed', status: e.status || null, detail: String(e).slice(0, 200)}; }
+  } catch (e) { return {error: e.code || 'failed', status: e.status || null, detail: String(e).slice(0, 200), timings}; }
+  finally { timed('identity_ms', lookup); }
   if (!P.send) return {preview: target};
   const tracking = String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16)));
   const message = {body: {attributes: [], text: P.text}, renderContentUnions: [], originToken: P.token};
@@ -302,16 +317,21 @@ async () => {
   const body = {message, mailboxUrn, trackingId: tracking, dedupeByClientGeneratedToken: false};
   if (target.recipientUrn) body.hostRecipientUrns = [target.recipientUrn];
   let r;
+  const posted = performance.now();
   try {
     r = await fetch('/voyager/api/voyagerMessagingDashMessengerMessages?action=createMessage',
       {method: 'POST', headers: {...h, 'content-type': 'text/plain;charset=UTF-8'}, credentials: 'include',
+       ...(P.reply ? {signal: AbortSignal.timeout(8000), redirect: 'error'} : {}),
        body: JSON.stringify(body)});
-  } catch (e) { return {sent: 'uncertain', target, detail: String(e).slice(0, 200)}; }
-  const t = await r.text();
-  if (!r.ok) return {sent: r.status >= 500 ? 'uncertain' : 'failed', status: r.status, target, detail: t.slice(0, 300)};
-  const urn = (t.match(/urn:li:msg_message:[^"]+/) || [])[0] || null;
-  const conv = (t.match(/urn:li:msg_conversation:[^"]+/) || [])[0] || target.conversationUrn || null;
-  return {sent: 'sent', status: r.status, target, messageUrn: urn, conversationUrn: conv};
+    const t = await r.text();
+    const measured = P.reply ? {timings} : {};
+    if (!r.ok) return {sent: r.status >= 500 ? 'uncertain' : 'failed', status: r.status, target, detail: t.slice(0, 300), ...measured};
+    if (P.reply && /text\/html/i.test(r.headers.get('content-type') || '')) return {sent: 'uncertain', timings};
+    const urn = (t.match(/urn:li:msg_message:[^"]+/) || [])[0] || null;
+    const conv = (t.match(/urn:li:msg_conversation:[^"]+/) || [])[0] || target.conversationUrn || null;
+    return {sent: 'sent', status: r.status, target, messageUrn: urn, conversationUrn: conv, ...measured};
+  } catch (e) { return {sent: 'uncertain', target, detail: String(e).slice(0, 200), ...(P.reply ? {timings} : {})}; }
+  finally { timed('post_ms', posted); }
 }
 """
 
@@ -389,6 +409,10 @@ class Fail(Exception):
     pass
 
 
+class Busy(Fail):
+    pass
+
+
 def oc(*args, timeout=120):
     r = subprocess.run(['openclaw', 'browser', '--browser-profile', PROFILE, *args],
                        capture_output=True, text=True, timeout=timeout)
@@ -435,20 +459,21 @@ def tab_ids():
         return None
 
 
-def remember_tab(target, opened):
-    ids = set(OPEN_TABS.read_text().split()) if OPEN_TABS.exists() else set()
+def remember_tab(target, opened, ledger=None):
+    ledger = ledger or OPEN_TABS
+    ids = set(ledger.read_text().split()) if ledger.exists() else set()
     ids = ids | {target} if opened else ids - {target}
-    OPEN_TABS.parent.mkdir(parents=True, exist_ok=True)
-    OPEN_TABS.write_text('\n'.join(sorted(ids)))
+    ledger.parent.mkdir(parents=True, exist_ok=True)
+    ledger.write_text('\n'.join(sorted(ids)))
 
 
-def close_tab(target):
+def close_tab(target, ledger=None):
     try:
         browser_cdp.close_tab(CDP, target) if CDP else oc('close', target, timeout=90)
     except Exception as e:  # never leave our tab behind silently
         print('warning: could not close tab ' + target + ': ' + str(e), file=sys.stderr)
         return False
-    remember_tab(target, False)
+    remember_tab(target, False, ledger)
     return True
 
 
@@ -469,12 +494,12 @@ def recover_tab(marker):
     return None
 
 
-def open_tab(label, url):
+def open_tab(label, url, ledger=None):
     # The unique fragment marks the tab as ours if its receipt is lost. OpenClaw's gateway only
     # opens http(s) pages (about:blank#... is refused), so it rides on the real page's address there.
     tag = '#the-machine-' + uuid.uuid4().hex
     marker = 'about:blank' + tag if CDP else url.split('#')[0] + tag
-    remember_tab('pending:' + marker, True)
+    remember_tab('pending:' + marker, True, ledger)
     target = None
     try:
         if CDP:  # behind the tab in front: someone signing in there keeps their page (and their typing)
@@ -485,33 +510,34 @@ def open_tab(label, url):
             target = match[1] if match else recover_tab(marker)
         if not target:
             raise Fail('The new browser tab has no verified receipt')
-        remember_tab(target, True)
-        remember_tab('pending:' + marker, False)
+        remember_tab(target, True, ledger)
+        remember_tab('pending:' + marker, False, ledger)
         if CDP:
             browser_cdp.navigate(CDP, target, url)
         return target
     except Exception:
         if target:
-            close_tab(target)
+            close_tab(target, ledger)
         else:
             try:
                 target = recover_tab(marker)
                 if target:
-                    close_tab(target)
-                    remember_tab('pending:' + marker, False)
+                    close_tab(target, ledger)
+                    remember_tab('pending:' + marker, False, ledger)
             except Exception:
                 pass  # retain the exact marker for the next run; never guess ownership
         raise
 
 
-def tab_guard():
-    OPEN_TABS.parent.mkdir(parents=True, exist_ok=True)
-    handle = OPEN_TABS.with_suffix('.lock').open('a')
+def tab_guard(ledger=None):
+    ledger = ledger or OPEN_TABS
+    ledger.parent.mkdir(parents=True, exist_ok=True)
+    handle = ledger.with_suffix('.lock').open('a')
     try:
         portable.lock(handle, blocking=False)
     except BlockingIOError:
         handle.close()
-        raise Fail('This inbox reader already has a browser run in progress') from None
+        raise Busy('The LinkedIn browser is busy with another run') from None
     return handle
 
 
@@ -548,6 +574,58 @@ def with_tab(url, fn):
             guard.close()
 
 
+def ms(since):
+    return round((time.monotonic() - since) * 1000)
+
+
+def reply_ledger():
+    browser = '-' + uuid.uuid5(uuid.NAMESPACE_URL, CDP).hex[:12] if CDP else ''
+    return OPEN_TABS.with_name(OPEN_TABS.name + '-replies' + browser)
+
+
+@contextmanager
+def reply_tab(timing):
+    """One owned neutral tab per profile, separate from readers and safe to leave warm in the managed browser.
+    Both lanes take the usual shared lease. A reader never holds the reply tab's lock or controls its lifetime."""
+    ledger = reply_ledger()
+    start = time.monotonic()
+    with tab_guard(ledger):
+        claim = lease('claim')
+        timing['lease_ms'] = ms(start)
+        if claim.returncode == 3:
+            raise Busy('the OpenClaw browser is busy; try again soon')
+        if claim.returncode:
+            raise Fail('could not claim the browser lease')
+        try:
+            start = time.monotonic()
+            target = None
+            if ledger.exists() and (saved := ledger.read_text().split()):
+                rows = tab_inventory()
+                for entry in saved:
+                    if entry.startswith('pending:'):
+                        # If opening died, a tab found by its unique marker may not have reached the neutral page.
+                        found = recover_tab(entry.removeprefix('pending:'))
+                        if not found or close_tab(found, ledger):
+                            remember_tab(entry, False, ledger)
+                    elif any((row.get('targetId') or row.get('id')) == entry
+                             and (row.get('url') or '').split('#')[0] == NEUTRAL_URL for row in rows):
+                        target = entry
+                    else:
+                        remember_tab(entry, False, ledger)
+            timing['reused_tab'] = int(target is not None)
+            target = target or open_tab('linkedin-replies', NEUTRAL_URL, ledger)
+            timing['tab_ms'] = ms(start)
+            yield target
+        finally:
+            start = time.monotonic()
+            # A late release cannot change an already recorded provider outcome.
+            try:
+                lease('release')
+            except (OSError, subprocess.SubprocessError):
+                pass  # the shared lease expires
+            timing['release_ms'] = ms(start)
+
+
 def load_ids():
     ids = dict(DEFAULT_IDS)
     try:
@@ -578,13 +656,13 @@ def run(mode, which='', since=0, text='', **extra):
     return res
 
 
-def evaluate_when_ready(label, js):
+def evaluate_when_ready(label, js, timeout_ms=90000, pause=1):
     # `open` can return before the tab has committed to linkedin.com; the script reports that.
     for _ in range(10):
-        res = evaluate(label, js)
+        res = evaluate(label, js) if timeout_ms==90000 else evaluate(label, js, timeout_ms)
         if res.get('error') != 'not-ready':
             return res
-        time.sleep(1)
+        time.sleep(pause)
     raise Fail('the LinkedIn tab did not load in time; try again')
 
 
@@ -690,7 +768,13 @@ def entries_of(entries, token):
 
 def prior_send(token):
     entries, damaged=send_entries()
+    resolved = False
     for e in reversed(entries_of(entries, token)):
+        if e.get('result') == 'reply-not-written':
+            resolved = True  # pre-POST check returned definitively; a later owner click can try again
+        elif e.get('result') == 'intent' and resolved:
+            resolved = False
+            continue
         if e.get('result') in ('sent', 'uncertain', 'intent'):
             return e
     if damaged and SENDS_LOG.exists():
@@ -773,6 +857,65 @@ def write_locked(a, fn):
 def dry_run():
     """LINKEDIN_INBOX_DRY_RUN=1: --yes resolves the recipient and logs what it would write, and writes nothing."""
     return os.environ.get('LINKEDIN_INBOX_DRY_RUN') == '1'
+
+
+def cmd_reply(a):
+    """An exact dashboard reply. Persist intent before evaluating the single check-and-send call."""
+    text = sys.stdin.read(8001).strip()
+    if not a.yes or not text or len(text)>8000 or '\x00' in text or not re.fullmatch(
+            r'urn:li:msg_conversation:\(urn:li:fsd_profile:[\w-]+,[\w=+/-]+\)', a.conversation):
+        raise Fail('an approved reply needs an exact conversation and text up to 8000 characters')
+    timings = {}
+    try:
+        start = time.monotonic()
+        SENDS_LOG.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+        with (SENDS_LOG.parent / 'send.lock').open('a') as lock:
+            try:
+                portable.lock(lock, blocking=False)
+            except BlockingIOError:
+                raise Busy('the LinkedIn send log is busy') from None
+            timings['write_lock_ms'] = ms(start)
+            if prev := prior_send(a.token):
+                out = ({'sent': 'sent', 'messageUrn': prev.get('message')} if prev['result']=='sent' else {'sent': 'uncertain'})
+            elif dry_run():
+                out = {'sent': 'dry-run'}
+            else:
+                out = reply_locked(a.token, a.conversation, text, timings)
+    except Busy:
+        print(json.dumps({'sent': 'busy', 'timings': timings}))
+        return
+    print(json.dumps({**out, 'timings': timings}))
+
+
+def reply_locked(token, conversation, text, timings):
+    target = {'conversationUrn': conversation}
+    # Errors in lease or opening the tab occur before any intent. Once in the tab, any lost response is uncertain.
+    admitted = False
+    try:
+        with reply_tab(timings) as label:
+            start = time.monotonic()
+            log_send({'token': token, 'result': 'intent', 'to': target, 'text': text})
+            admitted = True
+            timings['intent_ms'] = ms(start)
+            start = time.monotonic()
+            params = {'conversation': conversation, 'text': text, 'token': token, 'reply': True, 'send': True}
+            out = evaluate_when_ready(label, SEND_JS.replace('__PARAMS__', json.dumps(params)), 16000, pause=.1)
+            timings['evaluate_ms'] = ms(start)
+            timings.update(out.get('timings', {}))
+            if code := out.get('error'):
+                log_send({'token': token, 'result': 'reply-not-written', 'to': target})
+                if code == 'wrong-page':
+                    remember_tab(label, False, reply_ledger())
+                return {'sent': 'not-sent', 'code': code}
+            start = time.monotonic()
+            log_send({'token': token, 'result': out.get('sent') or 'uncertain', 'to': target,
+                      'status': out.get('status'), 'message': out.get('messageUrn'), 'conversation': conversation})
+            timings['receipt_ms'] = ms(start)
+            return {k: out[k] for k in ('sent', 'status', 'messageUrn') if k in out}
+    except Busy:
+        raise
+    except Exception:
+        return {'sent': 'uncertain'} if admitted else {'sent': 'not-sent', 'code': 'browser'}
 
 
 def send_locked(a):
@@ -1023,6 +1166,11 @@ def main():
     p.add_argument('--yes', action='store_true', help='really send (only after explicit approval)')
     p.add_argument('--json', action='store_true')
     p.set_defaults(fn=cmd_send)
+    p = sub.add_parser('reply', help='send an approved reply in an exact conversation (text on stdin)')
+    p.add_argument('--conversation', required=True)
+    p.add_argument('--send-id', dest='token', required=True)
+    p.add_argument('--yes', action='store_true')
+    p.set_defaults(fn=cmd_reply)
     p = sub.add_parser('sync', help='JSON: messages newer than --since (ms) in recently active conversations')
     p.add_argument('--since', type=int, required=True)
     p.add_argument('--state', help='committed page cursors from the assistant database')
