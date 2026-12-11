@@ -1,50 +1,52 @@
 ---
 title: Chats Telegram
 area: connections
-summary: Vos chats Telegram et petits groupes, lus depuis un appareil connecté à votre compte. Les réponses ne sont envoyées qu’après votre approbation.
+summary: Vos chats et petits groupes Telegram, lus depuis un appareil connecté à votre propre compte. Les réponses ne sont envoyées qu’après votre approbation.
 covers: connector:telegram
 code: onboarding.py, telegram_mirror.py, telegram_store.py, next_actions.py
-translated: 2ef46f47031fad61
+translated: 474076162fdfb5b2
 ---
 ## Ce qui est lu
 
-Vos chats privés et les groupes de 50 personnes maximum, comme sur Telegram Desktop, depuis un appareil connecté à votre compte Telegram. À la connexion, les 7 derniers jours sont lus, puis les nouveaux messages. Un nouveau message arrive sur votre Machine en environ 15 secondes.
+Vos chats privés et vos groupes de 50 personnes maximum, comme sur Telegram Desktop, depuis un appareil connecté à votre propre compte Telegram. À la connexion, les 7 derniers jours sont lus, puis les nouveaux messages. Un nouveau message arrive sur votre Machine en 15 secondes environ.
 
-Les chaînes, les bots, les Messages enregistrés et les messages de service de Telegram ne sont jamais lus. Les chats masqués et archivés sont également ignorés.
+Dans la [Boîte de réception](inbox.md), une coche signifie que Telegram a reçu le message. Deux coches signifient qu’une personne l’a lu. Dans un groupe, il peut s’agir de n’importe quel autre membre. Telegram n’affiche pas de coche distincte pour la livraison.
 
-Votre statut de lecture et de présence en ligne n’est pas modifié : aucun message n’est marqué comme lu, et votre téléphone affiche toujours les nouveaux messages comme tels.
+Les chaînes, les bots, les Messages enregistrés et les messages de service de Telegram ne sont jamais lus. Les chats mis en sourdine ou archivés sont également ignorés.
 
-Cette connexion est distincte de [Telegram](telegram.md), où votre propre bot vous envoie vos tâches.
+Votre statut de lecture et de connexion reste inchangé : aucun message n’est marqué comme lu et votre téléphone affiche toujours les nouveaux messages comme tels.
+
+Cette fonctionnalité est distincte de [Telegram](telegram.md), où votre propre bot vous envoie vos tâches.
 
 ## Ce qui peut être envoyé
 
-Un message texte dans un chat existant, uniquement après votre approbation dans la tâche. Les messages sont envoyés un par un, avec une pause entre chacun.
+Un texte dans un chat existant, uniquement après que vous l’avez approuvé dans la tâche. Les messages sont envoyés un par un, avec une pause entre chaque envoi.
 
-Si une tâche arrive par e-mail, mais que vous communiquez avec la personne sur Telegram, dites-le dans le chat de la tâche. The Machine retrouve le chat existant avec cette personne et bascule le brouillon sur Telegram, pour que vous puissiez le vérifier et l’envoyer. Elle ne démarre jamais de nouveau chat.
+Si une tâche arrive par e-mail, mais que vous échangez avec cette personne sur Telegram, dites-le dans le chat de la tâche. The Machine retrouve votre chat existant avec cette personne et prépare un brouillon pour Telegram, que vous pouvez vérifier et envoyer. Aucun nouveau chat n’est créé.
 
 ## Connecter Telegram
 
 1. Dans le tableau de bord, ouvrez **Connexions**, puis **Chat**, et choisissez les chats Telegram.
 2. Choisissez **Scanner un QR code avec Telegram sur un autre appareil**.
-3. Sur votre téléphone, dans Telegram, ouvrez Paramètres, Appareils, **Lier un appareil de bureau**, puis scannez le code.
-4. Si votre compte est protégé par un mot de passe cloud, saisissez-le quand vous y êtes invité. Il est transmis à Telegram et n’est jamais enregistré.
+3. Sur votre téléphone, dans Telegram, ouvrez Paramètres, Appareils, **Associer un appareil de bureau**, puis scannez le code.
+4. Si votre compte utilise un mot de passe cloud, saisissez-le lorsque vous y êtes invité. Il est envoyé à Telegram et n’est jamais enregistré.
 
-Sur un téléphone, le formulaire propose d’abord **Recevoir un code sur votre numéro de téléphone**, car vous ne pouvez pas scanner un QR code depuis le même écran. Il indique où Telegram a envoyé le code : dans votre application Telegram sur un autre appareil, par SMS ou à votre adresse e-mail de connexion. Vous n’avez pas reçu de code ? Appuyez sur **Renvoyer le code**.
+Sur un téléphone, le formulaire propose d’abord **Recevoir un code sur votre numéro de téléphone**, car vous ne pouvez pas scanner un QR code affiché sur le même écran. Il indique où Telegram a envoyé le code : dans votre application Telegram sur un autre appareil, par SMS ou à votre adresse e-mail de connexion. Vous n’avez pas reçu de code ? Appuyez sur **Renvoyer le code**.
 
-Sur votre propre ordinateur, vous avez aussi besoin de votre propre ID d’application Telegram. Créez-en un sur [my.telegram.org](https://my.telegram.org), dans les outils de développement d’API, puis renseignez son api_id et son api_hash dans le formulaire.
+Sur votre propre ordinateur, vous avez également besoin de votre propre identifiant d’application Telegram. Créez-en un sur [my.telegram.org](https://my.telegram.org), dans la section API development tools, puis renseignez son api_id et son api_hash dans le formulaire.
 
-Vous pouvez aussi lancer `assistant connect telegram` dans un terminal et scanner le code qui s’y affiche.
+Vous pouvez aussi exécuter `assistant connect telegram` dans un terminal et scanner le code qui s’affiche.
 
 ## En cas de déconnexion
 
 - **Déconnectée de Telegram** : Telegram a mis fin à la connexion de cet appareil, ou vous l’avez déconnecté depuis votre téléphone. Appuyez sur **Reconnecter** dans **Connexions**.
-- **Telegram n’accepte plus l’ID d’app** : Telegram n’accepte plus l’ID d’application utilisé par cette Machine. Rien n’est lu ni envoyé tant que vous n’appuyez pas sur **Reconnecter** et n’ajoutez pas votre propre ID d’application.
+- **Telegram n’accepte plus l’ID d’app** : Telegram n’accepte plus l’ID d’application utilisé par cette Machine. Rien n’est lu ni envoyé tant que vous n’avez pas appuyé sur **Reconnecter** et ajouté votre propre ID d’application.
 
 Telegram peut limiter ou interrompre les connexions d’applications comme The Machine.
 
 ## Photos
 
-The Machine demande à Telegram les photos de profil des personnes de votre Graph qui n’en ont pas, jusqu’à 50 par jour, en utilisant la même connexion que pour lire vos chats, et uniquement pour les personnes dans les chats lus. Aucun message ne leur est envoyé. Les personnes qui vous cachent leur photo n’en auront pas.
+The Machine demande à Telegram les photos de profil des personnes de votre Graph qui n’en ont pas, dans la limite de 50 par jour. La demande passe par la même connexion que celle utilisée pour lire vos chats, et concerne uniquement les personnes dans les chats lus. Aucun message ne leur est envoyé. Les personnes qui vous cachent leur photo n’en auront toujours pas.
 
 ## Supprimer la connexion
 
