@@ -13,7 +13,7 @@ const under=e=>{for(;e;e=e.parentElement){const c=getComputedStyle(e).background
 // local: nothing from outside loads (a mail opened from Spam cleanup: a tracking pixel would tell the sender the address is live)
 function emailDoc(html,images,id,ev,local,page){
 const doc=html.replace(/cid:([^"'\s)>]+)/gi,(m,c)=>{const p=images[c]??images[decodeURIComponent(c)];return p===undefined?m:apiURL(`api/attachment?id=${id}&event=${encodeURIComponent(ev)}&part=${encodeURIComponent(p)}`)});
-return `<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src ${location.origin}${local?'':' https:'} data:; style-src 'unsafe-inline'; font-src${local?'':' https:'} data:"><meta name="referrer" content="no-referrer"><base target="_blank"><style>${dark()&&DARK_OK.test(html)?'html{background:#16191d;color-scheme:dark}body{color:#e6e3dc}a{color:#BCCBA8}':`html{background:${page};color-scheme:light}body{color:#202124;${dark()?'background:#fff;border-radius:8px;padding:18px!important':'padding:0!important'}}`}body{margin:0;padding:18px;box-sizing:border-box;font:15px/1.5 system-ui,-apple-system,sans-serif;overflow-wrap:anywhere}html,body{height:auto!important;min-height:0!important}img{max-width:100%;height:auto}table{max-width:100%}
+return `<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src ${location.origin}${local?'':' https:'} data:; style-src 'unsafe-inline'; font-src${local?'':' https:'} data:"><meta name="referrer" content="no-referrer"><base target="_blank"><style>${dark()&&DARK_OK.test(html)?'html{background:#16191d;color-scheme:dark}body{color:#e6e3dc}a{color:#BCCBA8}':`html{background:${page};color-scheme:light}body{color:#202124;${dark()?'background:#fff;border-radius:8px;padding:18px!important':'padding:0!important'}}`}body{margin:0;padding:18px;box-sizing:border-box;font:15px/1.5 system-ui,-apple-system,sans-serif;overflow-wrap:anywhere}img{max-width:100%;height:auto}table{max-width:100%}
 </style>`+doc}
 // A link in an email opens outside: a new tab, or the phone's browser in the app. The app's WebView has no windows, so
 // a new-tab link goes to the top page, which the frame's sandbox (no top navigation) blocks: the dashboard opens it.
@@ -25,22 +25,26 @@ function openMailLink(e){const a=e.target.closest?.('a[href]');if(!a||e.button||
  e.preventDefault();const url=mailLink(a.href);
  if(url)Object.assign(document.createElement('a'),{href:url,target:'_blank',rel:'noopener noreferrer'}).click()}
 function emailFrame(box,view,o,id){
-const frame=document.createElement('iframe');frame.className='email-frame';frame.title='Email';frame.setAttribute('sandbox','allow-same-origin allow-popups allow-popups-to-escape-sandbox');frame.setAttribute('referrerpolicy','no-referrer');
-frame.style.visibility='hidden';frame.style.colorScheme=dark()&&DARK_OK.test(view.html)?'dark':'light';const reveal=()=>{frame.style.visibility=''};setTimeout(reveal,1500);
+const frame=document.createElement('iframe');frame.className='email-frame';frame.title='Email';frame.setAttribute('sandbox','allow-same-origin allow-popups allow-popups-to-escape-sandbox');frame.referrerPolicy='no-referrer';
+frame.style.visibility='hidden';frame.style.colorScheme=dark()&&DARK_OK.test(view.html)?'dark':'light';
 // The frame takes the email's own height. Templates tie theirs to the frame's (html,body{height:100%!important},
 // min-height:100vh): measured as drawn, the frame stayed as small as it started, or grew with every fit. So html and
 // body get their natural height (inline !important outranks the email's own), and the email is measured in a frame of
 // no height (no vh to fill), its box holding its place meanwhile so nothing above it scrolls.
-frame.addEventListener('load',()=>{reveal();const doc=frame.contentDocument,root=doc?.documentElement;if(!doc?.body)return;doc.addEventListener('click',openMailLink);lazyPart('mailhtml').then(()=>foldQuotes(doc),()=>{})
- for(const el of [root,doc.body])for(const [k,v] of [['height','auto'],['min-height','0'],['max-height','none'],['overflow','visible']])el.style.setProperty(k,v,'important');
+// The sandbox runs no script, so check from the parent while drawing. Skip the initial about:blank document
+// and stop checking as soon as the email markup is parsed (or the frame is removed).
+function ready(){if(!frame.isConnected)return;const doc=frame.contentDocument;
+ if(doc?.URL!=='about:srcdoc'||doc.readyState==='loading')return requestAnimationFrame(ready);
+ const root=doc.documentElement;doc.addEventListener('click',openMailLink);lazyPart('mailhtml').then(()=>foldQuotes(doc),()=>{});
+ for(const el of [root,doc.body])el.style.cssText+=';height:auto!important;min-height:0!important;max-height:none!important;overflow:'+(el===root?'hidden':'visible')+'!important';
  // On the light page from the text's edge: a card centered a few pixels narrower than the frame (its own width) gets a
  // frame of its width, so its edge is the text's, not a step in from it; one centered well inside stays centered
  if(!dark()){const W=root.clientWidth;let l=W,r=W;for(const e of doc.body.querySelectorAll('*')){const b=e.getBoundingClientRect();if(b.width&&b.width<W-1){l=Math.min(l,b.left);r=Math.min(r,W-b.right)}}
   if(l>.5&&l<=24&&Math.abs(l-r)<=1)frame.style.width=`calc(100% - ${2*l}px)`}
  const fit=()=>{box.style.minHeight=frame.offsetHeight+'px';frame.style.height='0';
   frame.style.height=Math.min(Math.max(root.scrollHeight,doc.body.scrollHeight,80),20000)+'px';box.style.minHeight=''};
- fit();new ResizeObserver(fit).observe(doc.body);doc.addEventListener('load',fit,true);doc.fonts?.ready.then(fit)});
-frame.srcdoc=emailDoc(view.html,view.images||{},id,o.event_id,o.local,under(box));box.replaceChildren(frame)}
+ fit();frame.style.visibility='';new ResizeObserver(fit).observe(doc.body);doc.fonts?.ready.then(fit)}
+ frame.srcdoc=emailDoc(view.html,view.images||{},id,o.event_id,o.local,under(box));box.replaceChildren(frame);requestAnimationFrame(ready)}
 // The reply window's thread (gmThread, events-reply-gmail.js): each email's body as the viewer draws it, its HTML in
 // this frame, else its text (mailText), and a text body that is HTML in the frame too (mailMarkup, the lazy part
 // 'mailhtml'). A folded one's is read as it opens, and its line under the sender ([data-gist]) is its words, never tags.
