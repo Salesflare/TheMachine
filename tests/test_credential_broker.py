@@ -132,6 +132,8 @@ class FakeOAuth:
             rt = body.get('refresh_token')
             if self.revoked or fail == 'revoked':
                 return 400, {'error': 'invalid_grant'}
+            if fail == 'invalid_refresh_token':
+                return 400, {'error': {'code': 'invalid_refresh_token', 'type': 'invalid_request_error'}}
             if rt in self.spent:
                 self.reused += 1
                 return 401, {'error': {'code': 'refresh_token_reused'}}
@@ -425,6 +427,18 @@ class RefreshTest(Base):
         token = self.broker.add_caller('runner', [CHATGPT])
         with self.assertRaisesRegex(Refused, 'signed_out'):
             self.broker.get(token, CHATGPT)
+
+    def test_invalid_refresh_token_is_a_signout_even_on_http_400(self):
+        self.take_over()
+        self.oauth.fail_next.append('invalid_refresh_token')
+        self.clock[0] += 6 * DAY
+        self.assertEqual(self.broker.refresh(CHATGPT), 'revoked')
+        status = self.broker.status()['credentials'][CHATGPT]
+        self.assertFalse(status['signed_in'])
+        self.assertEqual(status['last_error']['code'], 'invalid_refresh_token')
+        calls = self.oauth.calls
+        self.assertEqual(self.broker.refresh(CHATGPT, force=True), 'not_due')
+        self.assertEqual(self.oauth.calls, calls)
 
     def test_no_network_keeps_the_token_and_backs_off(self):
         self.take_over()

@@ -434,7 +434,7 @@ SERVER_TEXT = {
     'abilities.py': ['OWN_READS'],  # the switch's words for a connector the owner added
     'machine/app/status.py': ['claude_signin_item'],  # Needs you's line for a Claude sign-in that ended or ends soon
     'machine/app/profile.py': ['PROFILE_LINES', 'PROFILE_ITEMS'],  # Your profile's labels, under What I've learned
-    'machine/app/ai_signin.py': ['TEXT', 'SOON'],  # and the same, told on Telegram and by email
+    'machine/app/ai_signin.py': ['TEXT', 'CHATGPT_TEXT', 'OTHER_TEXT', 'LAPSE_BODY', 'SOON', 'signout_text'],  # sign-in notices
     # + Add's calendars beyond Google and Outlook: their names, lines, form notes and fields, and what setup says
     'machine/sources/calendar_setup.py': ['LABELS', 'WHAT', 'NOTES', 'SECRETS', 'ASKS', 'FIELDS', 'REFUSED', 'MISSING'],
     'shared_graph.py': ['why'],          # why a thread is shared or not, under Sharing

@@ -28,7 +28,7 @@ MIN_LEFT = 2 * 86400  # and at the latest this long before it ends (or half its 
 IDLE = 7 * 86400  # an unused sign-in is refreshed at least this often (Codex itself does every 8 days)
 TIMEOUT = 30
 BACKOFF = (30, 1800)  # seconds: the first retry, and the longest wait between retries
-REVOKED = {'invalid_grant', 'refresh_token_reused', 'refresh_token_expired', 'refresh_token_invalidated',
+REVOKED = {'invalid_grant', 'invalid_refresh_token', 'refresh_token_reused', 'refresh_token_expired', 'refresh_token_invalidated',
            'token_revoked', 'access_denied'}  # OpenAI's words for a grant that will never work again
 SKEW_TRUST = 30  # seconds of clock difference ignored (network time)
 UNKNOWN_LIFE = 2 * 86400  # an access token whose end is unknown counts as ending this soon: refreshed within a day

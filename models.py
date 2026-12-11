@@ -5,6 +5,7 @@
 are; both default to the usual places)."""
 import json
 from pathlib import Path
+import re
 import subprocess
 import threading
 import time
@@ -26,6 +27,28 @@ BACKGROUND_SWAP = {'gpt-6-astra': ('gpt-6.2-sol', 'gpt-6.1-sol')}
 GPT_62_UNCACHED = True
 GPT_62_CACHED_FROM = (2026, 11, 10)
 CHATGPT_PROVIDERS = ('openai', 'openai-codex')
+
+
+def signin_provider(model):
+    """The OpenClaw sign-in provider for a model. Included AI and Claude Code have their own paths."""
+    provider = str(model or '').partition('/')[0]
+    if provider in CHATGPT_PROVIDERS:
+        return 'chatgpt'
+    return provider if provider not in (INCLUDED, 'claude-cli') and re.fullmatch(r'[a-z0-9][a-z0-9._-]*', provider) else None
+
+
+def oauth_configured(config, model):
+    """Whether OpenClaw names OAuth, and no key or token, for this model's provider."""
+    provider, _, profile = str(model or '').partition('@')
+    provider = signin_provider(provider)
+    auth = _openclaw_json(config).get('auth')
+    profiles = auth.get('profiles') if isinstance(auth, dict) else None
+    if not provider or not isinstance(profiles, dict):
+        return False
+    modes = {str(entry.get('mode')) for name, entry in profiles.items()
+             if isinstance(entry, dict) and signin_provider(entry.get('provider')) == provider
+             and (not profile or name == profile)}
+    return modes == {'oauth'}
 
 
 def openclaw_version(config):

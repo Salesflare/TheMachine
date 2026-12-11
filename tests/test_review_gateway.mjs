@@ -84,6 +84,8 @@ for(const [response,reason] of [
   // a refresh that failed before the sign-in's end (2026-11-27: reported as "unclassified")
   [{status:'error',error:'Failed to authenticate: OAuth session expired and could not be refreshed private'},'auth_failed'],
   [{status:'error',error:'CLI backend "claude-cli" could not materialize selected auth profile "x". Re-authenticate with: openclaw models auth login. private'},'auth_failed'],
+  [{status:'error',error:'Sign in to ChatGPT again in OpenClaw. private'},'auth_failed'],
+  [{status:'error',error:'token_expired private'},'auth_failed'],
   [{status:'error',error:'no auth profile for anthropic private'},'auth_missing'],
   [{status:'error',error:'Your credit balance is too low to access the Anthropic API. private'},'billing'],
   [{status:'error',error:'LLM request failed.',errorObservation:{failoverReason:'auth'}},'auth_failed'],

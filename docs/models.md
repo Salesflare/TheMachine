@@ -33,8 +33,9 @@ Don't copy a model name from an old screenshot, or assume a model on one compute
 
 **The short test.** Before the first look starts, and again when the main model changes, The Machine sends one fixed
 prompt ("Reply with OK.") to check that the AI answers (`model_check.py`). A test that passed is repeated only once after a check of new
-messages failed with a generic error (a sign-in that lapsed since shows as a failed test, with the provider's words in
-the error reports); a failed one is retried after 1, 2, then every 5 minutes, and at once after a new sign-in. A test
+messages failed with a generic error; a failed one is retried after 1, 2, then every 5 minutes, and at once after a new
+sign-in. A confirmed lapse on the main model's OAuth route goes to the owner once, rather than to the error reports on
+each failed check. A test
 stopped by a usage or rate limit says so on the dashboard and the setup page, with no sign-in to redo: in the provider's
 words it stays out of the error reports; read from the plan's windows alone (full until a reset still to come) it is
 still reported, and never for a refused sign-in or a test that never reached the AI. One stopped because the account is
@@ -67,6 +68,13 @@ this model through the ChatGPT sign-in and leaves every other `openai/` model as
 ```
 
 Then `openclaw models set openai/gpt-6.2-sol`. Background work on this sign-in uses GPT-6.1 Sol with OpenClaw older than 2026.11.10 (see below).
+
+A confirmed lapse goes to **Needs you** even when OpenClaw manages the sign-in. During work hours The Machine also
+tells the owner once by push, Telegram, and email, according to their **Results and questions** settings. For any
+provider, the push and lapse email say that checks and preparations wait until sign-in. The email has one
+**Sign in again** button when it can link to setup or to the dashboard. The Machine doesn't warn ahead of ordinary
+access token expiry: OpenClaw or [the sign-in service](credential-broker.md) normally renews it. An API key failure
+is not a ChatGPT sign-out.
 
 The first pass before a review (automated signals that clearly need nothing are set aside,
 [architecture](architecture.md#how-a-review-runs)) runs on GPT-6 Luna with a ChatGPT sign-in, and on Claude Code's

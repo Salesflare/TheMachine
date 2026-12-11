@@ -224,12 +224,13 @@ class ToldOnce(unittest.TestCase):
         self.assertEqual(self.step(), ['push', 'telegram', 'email'])
         payload = self.pushes[0][0][3]
         self.assertEqual((payload['title'], payload['url']), ('Claude is signed out', 'https://app.example.com/setup#model'))
+        body = 'Nothing new gets checked or prepared until you sign in again.'
+        self.assertEqual((payload['body'], payload['_body']), (body, body))
         self.assertEqual(self.pushes[0][1]['kind'], 'result')
         self.assertEqual(self.telegrams[0]['buttons'], [[{'text': 'Sign in again', 'url': 'https://app.example.com/setup#model'}]])
         (url, token, subject, text), kw = self.mails[0]
         self.assertEqual((url, token, subject), ('https://cp.example/api/fleet', 'token', 'Claude is signed out'))
-        self.assertEqual(text, 'Claude is signed out\n\nSign in again to keep things running.\n\n'
-                               'Sign in again: https://app.example.com/setup#model')
+        self.assertEqual(text.split('\n\n'), ['Claude is signed out', body, 'Sign in again: https://app.example.com/setup#model'])
         self.assertRegex(kw['delivery'], r'^[0-9a-f]{32}$')  # the control plane sends it once, whatever happens to its answer
         self.assertEqual(self.step(), [])
         self.assertEqual((len(self.pushes), len(self.telegrams), len(self.mails)), (1, 1, 1))
@@ -240,8 +241,9 @@ class ToldOnce(unittest.TestCase):
         self.assertEqual(self.step(), ['email'])  # ahead: only the email (and Needs you), no phone or Telegram yet
         (_, _, subject, text), kw = self.mails[0]
         self.assertEqual(subject, 'Your Claude sign-in ends tomorrow.')
-        self.assertEqual(text, 'Your Claude sign-in ends tomorrow.\n\nSign in again to keep things running.\n\n'
-                               'Sign in again: https://app.example.com/setup#model')
+        self.assertEqual(text.split('\n\n'), ['Your Claude sign-in ends tomorrow.',
+                                             'Background work will pause when your sign-in ends.',
+                                             'Sign in again: https://app.example.com/setup#model'])
         self.assertEqual(self.step(), [])
         claude_signin.reset()
         with mock.patch.object(claude_signin.time, 'time', return_value=NOW + noon + 30 * 3600 + 60):  # the same sign-in, past its end
@@ -268,7 +270,7 @@ class ToldOnce(unittest.TestCase):
         self.app.config.update(manage_url='', dashboard_host='machine.example.com')
         claude_signin.read(self.app.config, status_run(ends=-60))
         self.step()
-        self.assertTrue(self.mails[0][0][3].endswith('\n\nOpen The Machine: https://machine.example.com/'))
+        self.assertTrue(self.mails[0][0][3].endswith('\n\nSign in again: https://machine.example.com/'))
 
     def test_nothing_while_signed_in_and_a_lapse_waits_for_work_hours(self):
         claude_signin.read(self.app.config, status_run())

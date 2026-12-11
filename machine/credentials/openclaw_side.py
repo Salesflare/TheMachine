@@ -41,7 +41,7 @@ from pathlib import Path
 import models
 from machine import openclaw_gateway
 
-PROVIDERS = ('openai', 'openai-codex')
+PROVIDERS = models.CHATGPT_PROVIDERS
 TABLE, ROW = 'auth_profile_store', 'primary'
 # (table, key column, value column, time column, key): OpenClaw's SHARED_AUTH_CELL_KEYS (2026.11.10 on), then its
 # AGENT_AUTH_CELLS (an agent's own store, and the shared one before 2026.11.10)

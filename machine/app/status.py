@@ -15,7 +15,7 @@ import abilities
 import agent_jobs
 import fleet
 import graph
-from machine.app import inbox
+from machine.app import ai_signin, inbox
 from machine.app.first_look import FIRST_LOOK_FEW
 from machine.app.setup_card import phone_app_nudge, setup_card
 from machine.browser import browser_link
@@ -33,6 +33,7 @@ from machine.sources.connectors import (connector_says, docs_files_offered, docs
                                         reconnect_help, SIGNIN_ONLY)
 from machine.text import clamp
 import message_seal
+import model_check
 import notify
 from models import claude_plan_route, main_model, model_ready
 from sources import gog_signin_command, NOT_INSTALLED, NOT_SET_UP
@@ -206,12 +207,16 @@ def chatgpt_signin_item(config, manage):
     view = sign_in_service(config)
     if not view or view['state'] != 'signed_out':
         return None
-    return {'id': 'chatgpt-signed-out', 'text': 'ChatGPT is signed out, so nothing new gets checked or prepared.',
+    return oauth_signin_item('chatgpt', manage)
+
+
+def oauth_signin_item(provider, manage):
+    return {'id': f'{provider}-signed-out', 'text': ai_signin.signout_text(provider)[1],
             'url': manage + '#model' if manage else None, 'action': 'Sign in again' if manage else 'Run: openclaw models auth login',
             'stay': True}
 
 
-def needs_you(config):
+def needs_you(config, checked=None):
     """What only the owner can fix, for the top of the dashboard: sources that are not fully set up, and notes that a
     hosting layer leaves in `needs_you_file` (a JSON list of {id, text, url}). Connections whose sign-in fails are added
     by the dashboard itself, from their sync errors."""
@@ -230,11 +235,13 @@ def needs_you(config):
                           'url': '#connections=add' if manage else None, 'action': 'Finish it' if manage else 'Run: assistant connect'})
     # The main model can't run (no sign-in or key for its provider): nothing gets reviewed, the first look neither
     model = main_model()
-    if model and model_ready(config, wait=False) is False:  # the poll never waits on `openclaw models status`
+    provider = model_check.oauth_signed_out(config, checked, model)
+    signed_out = oauth_signin_item(provider, manage) if provider else chatgpt_signin_item(config, manage)
+    if not signed_out and model and model_ready(config, wait=False) is False:  # never waits on `openclaw models status`
         items.append({'id': 'model-signed-out', 'text': f'Your main model, {model}, can\u2019t run: nothing is signed in for it. '
                       'Nothing gets checked until it can.', 'url': manage + '#model' if manage else None,
                       'action': 'Fix it' if manage else 'Run: openclaw models auth login', 'stay': True})
-    for item in (claude_signin_item(config, manage), chatgpt_signin_item(config, manage)):
+    for item in (claude_signin_item(config, manage), signed_out):
         if item:
             items.append(item)
     # The message key (message_seal.py): without it, the messages can't be read after a restart
@@ -458,7 +465,8 @@ class StatusApp:
         result = dict(built)
         result['browser_link'] = browser_link(self.config)  # the sign-in dialog's way out to the browser itself
         from machine.sources import phone_app
-        result['needs_you'] = needs_you(self.config) + phone_app.access_off_items(result.get('connectors') or [])
+        checked = (result.get('review_health') or {}).get('model_check')
+        result['needs_you'] = needs_you(self.config, checked) + phone_app.access_off_items(result.get('connectors') or [])
         result['model_usage'] = getattr(self, 'model_usage', None)
         result['model_status'] = getattr(self, 'model_status', None)
         result['sign_in_service'] = sign_in_service(self.config, self.store)  # Settings, AI: one line (never a value)
