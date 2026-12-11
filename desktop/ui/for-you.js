@@ -29,6 +29,7 @@ const taskActions=s=>{const choices=s?.next_actions||(s?.next_action?.kind==='me
 // Under way or done, so no Send. An unconfirmed send checked long enough (retry_ok) may be sent again by the owner.
 const sendBusy=a=>['queued','sending','sent','uncertain','local_preparation','paused','undoing','undone'].includes(a?.status)&&!a?.retry_ok;
 const snoozeConfirming=a=>a?.snooze_status==='confirming',snoozeUnconfirmed=a=>a?.snooze_status==='send_unconfirmed';
+const snoozeChecks=s=>taskActions(s).some(a=>snoozeConfirming(a.state||s.action_status));
 const snoozeNeedsAttention=s=>taskActions(s).some(a=>snoozeUnconfirmed(a.state||s.action_status));
 // A Daily digest (todos-digest.js) and a meeting briefing (meeting_prep.py) are only for reading: To read, calm, yet in
 // every For you count (header, section, To-dos badge), as the section shows them; Done first but plain (nothing to do,
@@ -41,7 +42,7 @@ const cleanupSettled=s=>!!s.cleanup?.items?.length&&!closed(s)&&s.status==='pend
 // Prepared with nothing ready to approve, only a need of the owner's (needs_owner, machine/cards.py): Needs you too
 const needsDecision=s=>s.status==='pending'&&!s.digest&&!s.briefing&&!cleanupSettled(s)||s.needs_owner||snoozeNeedsAttention(s)||(!closed(s)&&s.status!=='snoozed'&&s.preparation_status==='blocked');
 // An open to-do's chip in For you: needs (Needs you), ready (Prepared), read (To read) or preparing (Preparing…). All sit in For you.
-const placeOf=s=>needsDecision(s)?'needs':toRead(s)?'read':s.status==='prepared'||cleanupSettled(s)?'ready':'preparing';
+const placeOf=s=>needsDecision(s)?'needs':toRead(s)?'read':s.status==='prepared'&&!snoozeChecks(s)||cleanupSettled(s)?'ready':'preparing';
 const DRAFT_KINDS=[...SENDS,'email_demo','handoff','finish','calendar','doc_write','linear'];
 // Still needed? (still_needed.py): a to-do untouched for a week asks once, with the weekly recap's Not needed and Keep. Not needed is
 // the to-do's own Not needed (with its Undo); Keep never asks again. Unanswered a week more, it folds into Coming back later (setAside).

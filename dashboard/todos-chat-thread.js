@@ -320,7 +320,7 @@ const isOpen=i=>!closed(s)&&(i.kind==='card'||!(i.drafts||[]).length||s.status==
 // both dates"), and the review's asks for it (chat_asks, written with the to-do: no model call of their own). None
 // when there is nothing that specific. In the to-do's own words, so never translated again.
 const CHAT_OFFER_LEAD=/^(?:I can|I could|I'll|I will|Happy to)\s+/i;
-function chatSuggestions(s){if(!chat||chat.active||closed(s))return [];let asks=[];try{asks=JSON.parse(s.chat_asks||'[]')}catch{}
+function chatSuggestions(s){if(!chat||chat.active||closed(s)||snoozeChecks(s))return [];let asks=[];try{asks=JSON.parse(s.chat_asks||'[]')}catch{}
  const q=(chat.items||[]).some(i=>i.kind==='reply')?{}:chatQuestion(s),offer=String(q.offer||'').replace(CHAT_OFFER_LEAD,'').replace(/[.!?]+$/,'').trim();
  const out=[offer&&offer[0].toUpperCase()+offer.slice(1),...(Array.isArray(asks)?asks:[])].map(x=>String(x||'').trim()).filter(x=>x&&x.length<=60);
  return [...new Set(out)].slice(0,3)}

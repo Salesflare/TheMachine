@@ -15,19 +15,22 @@ const pageSource=first.slice(0,cut)+`<script>self.LAZY_FILES=${JSON.stringify(la
 const en=await readCatalog('en'),shots=process.env.SHOTS;
 const warning=catalogText(en,'Outlook couldn’t confirm the reply. The thread wasn’t snoozed. Check Outlook before sending again.');
 const checking=catalogText(en,'Checking it went out…');
+const sending=catalogText(en,'Sending…'),sendingReply=catalogText(en,'Sending your reply…');
+const approve=catalogText(en,'Nothing goes out until you approve it.');
 const emailSent=catalogText(en,'Email sent at {}.','09:00');
 const until=catalogText(en,'Thread out of your inbox until {}.','Mon, Dec 14, 09:00');
 const id='1234567890abcdef',created_at='2026-12-01T09:00:00Z',today='2026-12-11T09:00:00Z';
 let phase,acknowledged,standalone;
 function card(){
  const status=phase==='snoozed'||acknowledged?'completed':'prepared';
- const state={status:'sent',message_id:'reply-id',sent_at:today,snooze_status:phase,snooze_until:'2026-12-14T09:00:00Z',
+ const state=phase==='draft'?undefined:{status:'sent',message_id:'reply-id',sent_at:today,snooze_status:phase,snooze_until:'2026-12-14T09:00:00Z',
   ...(phase==='send_unconfirmed'?{snooze_error:warning}:{})};
  const reply={kind:'email',label:'Send reply',account_id:'outlook',revision:'1234567890ab',to:['recipient@example.com'],
   subject:'Re: Workshop',body:'Thanks for the invitation. The workshop time works for me.',thread_id:'conversation-id',state};
  return {id,title:'Reply about the workshop',body:'Confirm the workshop time with the organizer.',status,scope:'work',created_at,event_ids:[1],
   ...(status==='completed'?{closed_at:today}:{}),
   ...(phase==='send_unconfirmed'?{older:true,still_needed:{folded:true}}:{}),
+  ...(phase==='confirming'?{chat_asks:JSON.stringify(['Make the reply warmer'])}:{}),
   next_action:reply,next_actions:[reply],action_status:state};
 }
 const server=createServer(async(req,res)=>{
@@ -59,7 +62,7 @@ const server=createServer(async(req,res)=>{
   }
  }
  const s=card();
- res.end(url.pathname==='/api/status'?JSON.stringify({suggestions:[s],suggestion_counts:{[s.status]:1},
+ res.end(url.pathname==='/api/status'?JSON.stringify({suggestions:[s],suggestion_counts:{[s.status]:1},first_tips:phase==='draft'?['change']:[],
   connectors:[{id:'outlook',service:'outlook',display_name:'Work Outlook',status:'ok',last_success:today}],
   decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[]}):'{}');
 });
@@ -88,21 +91,38 @@ try{
    });
    await page.screenshot({path:`${shots}/${name}-${width}x${height}-${theme}.png`,animations:'disabled'});
   };
-  const checkChat=async (text,role,name)=>{
+  const warningStyle=n=>{const {fontSize,fontWeight,lineHeight,color}=getComputedStyle(n);return {fontSize,fontWeight,lineHeight,color}};
+  const checkChat=async (text,role,name,expectedStyle)=>{
    await page.goto(base+'#chat='+id);
    const log=page.locator('#chat-log'),line=log.locator('.chat-sendstate').getByRole(role).or(log.locator(`.chat-sendstate[role="${role}"]`));
    await line.waitFor();
    assert.equal(await line.textContent(),text);
    assert.equal(await log.locator('.chat-sendstate.ok,.went-tag,[data-todo-send],[data-smart]').count(),0);
    assert.equal(await log.locator('.send-progress').count(),Number(role==='status'));
+   if(role==='status')assert.equal(await page.locator('#chat-picks [data-chat-say]').count(),0);
+   if(expectedStyle)assert.deepEqual(await line.evaluate(warningStyle),expectedStyle);
    await shot(name);
    await page.goto(base+'#todos');
   };
   await open.getByText(checking,{exact:true}).waitFor();
-  assert.equal(await open.locator('.sent-ok,.draft.sent,[data-smart]').count(),0);
+  assert.equal(await open.locator('.card-badges .chip').first().textContent(),sending);
+  const head=page.locator('#section-foryou');
+  assert.equal(await head.locator('.section-note').textContent(),sendingReply);
+  assert.equal(await head.locator('.clear-time').count(),0);
+  assert.equal(await open.locator('.sent-ok,.draft.sent,[data-smart],[data-choice="change"],.change-editor').count(),0);
   assert.equal(await page.locator('html').getAttribute('data-theme'),theme);
   await shot('confirming');
   await checkChat(checking,'status','chat-confirming');
+  if(height===700&&theme==='light'){
+   await page.goto(base+'?stale=1#send='+id+'&revision=1234567890ab&edit=1');
+   await page.locator('#toast').getByText(checking,{exact:true}).waitFor();
+   assert.equal(await page.locator('#send-dialog[open]').count(),0);
+   phase='draft';
+   await page.evaluate(()=>refresh());
+   assert.equal(await head.locator('.section-note').textContent(),approve);
+   assert.equal(await open.locator(':scope > .actions > [data-choice="change"]:visible').count(),1);
+   await open.locator('.first-tip').waitFor();
+  }
 
   phase='snoozed';
   await page.evaluate(()=>refresh());
@@ -129,7 +149,7 @@ try{
    const matches=style.color===getComputedStyle(probe).color;probe.remove();return matches;
   }),true,'warning uses the theme’s orange');
   await shot('unconfirmed');
-  await checkChat(warning,'alert','chat-unconfirmed');
+  await checkChat(warning,'alert','chat-unconfirmed',await alert.evaluate(warningStyle));
 
   const saved=await callAfter(page,'decide',()=>open.locator('[data-choice="complete"]:visible').click());
   assert.equal(saved.args.choice,'complete');

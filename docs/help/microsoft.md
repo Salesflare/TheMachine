@@ -21,7 +21,7 @@ Mail in Other and newsletters get a quick look first: sender, subject and a few 
 - An email from a to-do, only after you approve it. It goes out from the mailbox's own address, not an alias.
 - A reply goes into the Outlook conversation of the email it answers.
 - After Outlook confirms the reply, the thread's Inbox messages move to a Snoozed folder for a few days (3 unless the to-do says otherwise). They come back then or when someone answers, and never stay away past the deadline.
-- The to-do stays in **For you** while Outlook checks. If Outlook can't confirm, the thread stays put and the warning stays in **For you**. Check Outlook before sending again. When the reply is handled, press **Mark done**.
+- The to-do stays in **For you** and shows **Sending…** while Outlook checks. The reply can’t be edited then. If Outlook can’t confirm, the thread stays put and the warning stays in **For you**. Check Outlook before sending again. When the reply is handled, press **Mark done**.
 
 The calendar is never changed.
 

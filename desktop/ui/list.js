@@ -16,6 +16,7 @@ let state = {};
 const PREPARING = ['accepted', 'instructions']; // machine/todo_states.py
 function stateOf(s) {
   const open = !closed(s) && s.status !== 'snoozed', run = s.preparation_status;
+  if (open && snoozeChecks(s)) return ['Sending…', true];
   if (toRead(s)) return ['To read'];
   if (cleanupSettled(s)) return ['Prepared'];
   if (run === 'working' && open) return ['Working…', true];

@@ -37,7 +37,7 @@ A question gets an answer and leaves the draft alone. Sending stays on the to-do
 
 Choose **Cancel** beside **Waiting to send** to stop an approved message. It stays on the to-do as a draft. Choose **Edit** to open it again. Once the message shows **Sending…**, it’s too late to cancel here.
 
-When you reply and snooze an Outlook thread, **Checking it went out…** shows while Outlook confirms the reply. If Outlook can’t confirm it, the thread isn’t snoozed. Check Outlook before sending again.
+When you reply and snooze an Outlook thread, the to-do shows **Sending…** and **Checking it went out…** while Outlook confirms the reply. The reply can’t be edited during the check. If Outlook can’t confirm it, the thread isn’t snoozed. Check Outlook before sending again.
 
 On a computer, Enter or Ctrl+Enter (Cmd+Enter on a Mac) sends and Shift+Enter starts a new line. On a phone, use the send button.
 

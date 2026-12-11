@@ -90,3 +90,5 @@ $('#suggestions').addEventListener('click',async e=>{
 // The square image is drawn ahead, once the card is in, so Share opens the sheet at once (a share must follow the tap);
 // a computer's dialog draws its own
 (self.requestIdleCallback||setTimeout)(()=>{const n=+state?.done_milestone?.count,dark=msDark();if(n&&!msDesk())msReady={n,dark,blob:msImage(n,false,dark).then(msBlob).catch(()=>null)}},{timeout:3000});
+// The to-do's first-use tip (todos-cards.js firstTip) comes in with the other onboarding UI.
+const milestoneTip=(tip,text)=>html`<p class="first-tip" data-tip="${tip}"><svg class="tip-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6m-5 3h4M12 3a6 6 0 0 0-3.7 10.7c.7.6 1.2 1.4 1.2 2.3h5c0-.9.5-1.7 1.2-2.3A6 6 0 0 0 12 3z"/></svg><span class="tip-text">${text}</span><button type="button" class="tip-x" data-tip-done="${tip}" aria-label="Hide this tip" title="Hide this tip">×</button></p>`;
