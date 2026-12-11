@@ -13,9 +13,8 @@ if(location.search=='?compact=1'&&top==self)document.documentElement.classList.a
 function vvVars(){const v=window.visualViewport;if(!v)return;const z=Math.abs((v.scale||1)-1)>.01,r=document.documentElement.style,
  set=(k,x)=>{if(r.getPropertyValue(k)!==x)r.setProperty(k,x)};set('--vv-h',(z?innerHeight:v.height)+'px');set('--vv-top',(z?0:Math.max(0,v.offsetTop))+'px')}
 vvVars();
-// The to-dos are what the page waits on: their request starts here, beside the page's own script, not after it has run
-// (shell-network.js statusFirst takes the answer). A failed one is asked again there. X-Status-Kept: the Machine may answer
-// with the status it built a moment ago, and the page asks for the current one right after (shell-tabs.js refresh).
+// Fetch to-dos alongside the page script. statusFirst (shell-network.js) reuses the answer or retries.
+// X-Status-Kept allows a recent snapshot. refresh (shell-tabs.js) asks for the current one right after.
 var statusEarly=fetch('api/status',{redirect:'manual',headers:{'X-Status-Kept':'1'}}).catch(()=>null);
 // Older browsers: fill in missing built-ins. tests/test_dashboard_compat.py reads this block up to Theme.
 (()=>{const def=(o,k,f)=>{if(o&&!(k in o))Object.defineProperty(o,k,{value:f,writable:true,configurable:true})};
