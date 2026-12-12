@@ -16,6 +16,7 @@ from unittest import mock
 import machine.main as machine_main
 import machine.sources.gmail as machine_sources_gmail
 import sources
+from machine.store import inbox_state, inbox_threads
 from machine.store.conversation import CONTEXT_KEYS
 from machine.web.handler import make_handler
 
@@ -334,6 +335,21 @@ class MessageOpened(unittest.TestCase):
         self.assertEqual(bodies(found['around']['before']), ['Who has the long ladder?', 'Mine is in the shed, happy to lend it',
                                                             'Can someone bring it Saturday at 9?', 'I can pick it up Friday evening'])
         self.assertEqual(found['around']['after'], [])
+
+    def test_an_opened_conversation_brings_what_the_owner_did_with_it(self):
+        """api/originals' around.marks (machine/app/inbox_timeline.py): a snooze from the Inbox, for the dashboard's lines."""
+        wa = self.ids['home-wa-wa3']
+        self.assertEqual(self.opened(wa)['around']['marks'], [])
+        until = '2099-01-01T09:00:00+00:00'
+        with self.app.store.connect() as db:  # the Inbox's own record of a snooze (inbox_state.put, as inbox_change keeps it)
+            row = db.execute(f'SELECT {inbox_threads.COLUMNS} FROM events WHERE id=?', (wa,)).fetchone()
+            thread = inbox_threads.thread_id(inbox_threads._key(row, inbox_threads._meta(row)))
+            inbox_state.put(db, thread, row, 'snoozed', until, f'{DAY}12:00:00+00:00', 'inbox', [])
+        marks = self.opened(wa)['around']['marks']
+        self.assertEqual([(m['kind'], m['until']) for m in marks], [('snoozed', until)])
+        self.assertEqual([(m['kind'], m.get('until')) for m in self.opened(self.ids['home-wa-wa5'])['around']['marks']],
+                         [('snoozed', until)])  # any message of the conversation
+        self.assertEqual(self.opened(self.ids['work-wa-wa9'])['around']['marks'], [])  # another account's chat: its own
 
     def test_new_messages_further_apart_than_the_window_are_all_there_in_order(self):
         rows = [(f'n{i:02d}', 600 + i, f'Message {i}') for i in range(40)]
