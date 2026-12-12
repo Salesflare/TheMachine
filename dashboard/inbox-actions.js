@@ -4,12 +4,13 @@ function ibBar(){const chip=([id,label])=>html`<button type="button" data-ib-sho
  $('#conversations').classList.add('ib-action-list');setHTML($('#ib-bar'),html`<div class="scope-filter" role="group" aria-label="${t('Show')}">${IB_SHOW.map(chip)}</div>${ib.channels.length>1?html`<select class="ib-channel" aria-label="${t('Channel')}"><option value="">${t('All channels')}</option>${ib.channels.map(([v,name])=>html`<option value="${v}"${ib.channel===v?html` selected`:''}>${name}</option>`)}</select>`:''}`);
  const row=$('#ib-bar .scope-filter');row.onscroll=()=>ibViews();
  row.addEventListener('wheel',e=>{const was=row.scrollLeft;if(!e.deltaX&&!e.ctrlKey)row.scrollLeft+=e.deltaY;if(row.scrollLeft!==was)e.preventDefault()},{passive:false});
- ibViews(1)}
+ // the row or a chip changing size (the wide layout, a font, a count) redraws the fades; observing draws them first
+ ibSized.disconnect();for(const e of [row,...row.children])ibSized.observe(e)}
+const ibSized=new ResizeObserver(()=>ibViews(1));
 // The picked view in sight, and a fade on the edge that hides more.
 function ibViews(reveal){const row=$('#ib-bar .scope-filter'),on=row?.querySelector('[aria-pressed=true]');if(!on)return;
  if(reveal){const r=row.getBoundingClientRect(),c=on.getBoundingClientRect();row.scrollLeft+=Math.min(0,c.left-r.left-24)||Math.max(0,c.right-r.right+24)}
  const x=row.scrollLeft,k=row.classList;k.toggle('ib-fade-s',x>1);k.toggle('ib-fade-e',x<row.scrollWidth-row.clientWidth-1)}
-addEventListener('resize',()=>ibViews(1));
 // Inbox choices use the same Later picker and toast as To-dos.
 const ibPost=(event,choice,more)=>sharePost('inbox_change',{event,choice,...more});
 function ibButtons(id,status){const back=()=>ibButton(id,'reopen',status==='done'?'Reopen':'Unsnooze','M8 6H3v-5m0 5a9 9 0 1 1 0 12');return html`<span class="ib-actions">${status==='done'?back():html`${status==='snoozed'?back():ibButton(id,'snooze','Snooze','M12 6v6l4 2M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0')}${ibButton(id,'done','Mark done','m4 12 5 5L20 6')}`}</span>`}
