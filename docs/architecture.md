@@ -209,12 +209,17 @@ oldest signal from a person has waited `max_wait_minutes` (15), it starts a revi
 
   A run makes at most 6 calls of messages. No call, re-asks and follow-ups included, starts after its deadline
   (`timeout_seconds` less a minute), and each call's timeout is capped by the time left. The messages past either
-  limit go back unreviewed with no deferral counted, in their place for the next run.
+  limit go back unreviewed with no deferral counted, in their place for the next run. A call of messages that runs
+  out of time (the Gateway waits about two minutes) is asked again as two halves, each its own call, instead of
+  failing the run: a reasoning model now and then writes many times its usual output for one batch. One message
+  that runs out of time still fails the run.
 
   A run with boards to sort, a board's look through the history, organizations or people with no role to check,
   unnamed work, possibly slipped mail, or drafts and notes on how to write goes to the agent turn as before. So does
   the run after a batched one failed, whatever the error (its claim goes back unreviewed and the error type goes to
-  the error reports), or after a batched run was lost because the service stopped mid-run. Once that agent turn
+  the error reports), or after a batched run was lost because the service stopped mid-run. A first look's run that
+  failed is the exception: its next run stays batched, with half the messages per call for each failure in a row,
+  so a new owner never waits on a long agent turn. Once that agent turn
   ends, runs are batched again (`machine/app/batch_review.py`; the eval is `evals/review-batch`). That fallback is
   per run, so a model that can't give the JSON answer (a weaker self-hosted one) still reviews everything: every
   other run is an agent turn that takes the claim back. There is no setting: `review_worker.batch` in an older
