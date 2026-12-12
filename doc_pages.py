@@ -36,7 +36,7 @@ DOC_KINDS = of(service='docs')  # this connection's events on a file: its text, 
 TEXT_DOCS = 8
 TEXT_KEEP = 20_000  # characters of a document's text kept, as a Notion page's
 SETTLE_MINUTES = 15
-QUEUE_KEEP = 500
+QUEUE_KEEP = 2000
 CHANGES_PAGES = 5  # pages of Drive's changes feed a run (100 changes each); the rest the next run
 HISTORY_DOCS = 3  # documents a history step reads: one list call and three reads, far inside Drive's limits
 GONE = (404, 410)
@@ -131,9 +131,7 @@ def google(docs, store, source, account, state, now):
         return [], {'changes': start.get('startPageToken'), 'page_queue': []}
     queue = {q['id']: {k: q[k] for k in QUEUE_FIELDS if q.get(k) is not None} for q in state.get('page_queue') or [] if isinstance(q, dict) and q.get('id')}
     at = now.isoformat()
-    for _ in range(CHANGES_PAGES):
-        if len(queue) >= QUEUE_KEEP:
-            break  # full: the token stays where the waiting ones end, so nothing past them is skipped
+    for _ in range(CHANGES_PAGES):  # always polled, whatever waits: removals never stall behind unread docs
         found = source.call('drive.changes.list', {
             'pageToken': token, 'pageSize': 100, 'includeRemoved': True, 'includeItemsFromAllDrives': True,
             'supportsAllDrives': True, 'spaces': 'drive', 'fields': f'nextPageToken,newStartPageToken,changes(fileId,removed,file({FIELDS}))'})
@@ -154,6 +152,12 @@ def google(docs, store, source, account, state, now):
                 queue[file_id] = {'id': file_id, 'at': f.get('modifiedTime'), 'owned': owned(f)}
         purge(store, account, removed, at)  # confirmed on this page: kept whatever a later page or read does
         purge(store, account, shared, at, (KIND,))  # moved into a shared drive: its kept text goes, its comments stay
+        # more changed docs than the queue holds: the longest waiting leave it, and their kept text goes with them (never
+        # stale text kept); their comments stay, and a doc's next change queues it again. Queued before the token moves.
+        over = list(queue)[:max(0, len(queue) - QUEUE_KEEP)]
+        for file_id in over:
+            queue.pop(file_id)
+        purge(store, account, over, at, (KIND,))
         token = found.get('nextPageToken') or found.get('newStartPageToken') or token
         if not found.get('nextPageToken'):
             break

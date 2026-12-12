@@ -13,6 +13,7 @@ from unittest.mock import patch
 
 from connectors import docs
 import doc_pages
+import doc_writes
 from machine.owner_error import OwnerError
 import machine.main as machine_main
 import machine.sources.connectors as machine_sources_connectors
@@ -199,6 +200,18 @@ class Google(Base):
         (q,) = self.store.checkpoint(ACCOUNT['id'])['page_queue']
         self.assertEqual((q['tries'], q['after']), (2, '2026-10-27T12:30:00+00:00'))
 
+    def test_a_full_queue_still_polls_drive_so_removals_go_through(self):
+        self.sync()
+        self.fake.changes = [change(SHARED)]
+        self.sync(LATER)
+        with patch.object(doc_pages, 'QUEUE_KEEP', 2):
+            self.fake.changes = [change(OWNED, id=f'w{i}', modifiedTime='2026-10-27T10:44:00.000Z') | {'fileId': f'w{i}'} for i in range(3)]
+            self.sync(LATEST)  # still settling: all wait, the longest waiting one leaves a full queue
+            self.assertEqual([q['id'] for q in self.store.checkpoint(ACCOUNT['id'])['page_queue']], ['w1', 'w2'])
+            self.fake.changes = [removed('doc2')]
+            self.sync('2026-10-27T10:46:00+00:00')  # full, and polled anyway
+        self.assertEqual([(r['source_id'], r['deleted']) for r in self.rows()], [('page:doc2', 1)])
+
     def test_a_shared_drives_doc_is_never_kept_and_one_moved_there_goes(self):
         self.sync()
         self.fake.changes = [change(SHARED, driveId='drive-1'), change(OWNED)]
@@ -250,22 +263,21 @@ class Google(Base):
         self.assertEqual([(r['deleted'], r['title']) for r in self.rows('docs.shared', 'other-docs')], [(0, 'Partner brief')])
         self.assertEqual(self.store.events([ACCOUNT['id']], event_ids=None, query='March'), [])
 
-    def test_a_full_queue_stops_paging_and_keeps_every_change_of_the_pages_taken(self):
+    def test_an_overflowing_queue_lets_the_longest_waiting_go_with_their_kept_text(self):
         self.sync()
-        recent = '2026-10-27T10:12:00.000Z'  # all still being written: they wait
-        mk = lambda i: change(OWNED, id=f'q{i}', modifiedTime=recent) | {'fileId': f'q{i}'}
-        self.fake.texts.update({f'q{i}': b'Notes' for i in range(4)})
-        self.fake.changes = [[mk(0), mk(1), mk(2)], [mk(3)]]
+        self.fake.changes = [change(OWNED, id='q0') | {'fileId': 'q0'}]
+        self.fake.texts['q0'] = b'Old notes'
+        self.sync(LATER)
+        self.assertEqual([r['metadata']['file_id'] for r in self.rows()], ['q0'])
+        recent = '2026-10-27T10:28:00.000Z'  # all still being written: they wait
+        mk = lambda i: change(OWNED, id=f'q{i}', modifiedTime=recent) | {'fileId': f'q{i}'}  # noqa: E731
+        self.fake.changes = [[mk(0), mk(1)], [mk(2)]]
         with patch.object(doc_pages, 'QUEUE_KEEP', 2):
-            self.sync(LATER)
-            state = self.store.checkpoint(ACCOUNT['id'])
-            self.assertEqual([q['id'] for q in state['page_queue']], ['q0', 'q1', 'q2'])  # the whole first page, none dropped
-            self.assertEqual(self.fake.changes, [[mk(3)]])  # the second page not asked: the token stays before it
-            self.sync(LATEST)  # full still: the waiting ones are read first, nothing more asked
-            self.assertEqual(len(self.rows()), 3)
-            self.sync('2026-10-27T10:45:00+00:00')  # room again: the next page, read once it has settled
+            self.sync(LATEST)  # both pages taken; q0 waited longest and leaves the full queue
         self.assertEqual(self.fake.changes, [])
-        self.assertEqual(sorted(r['metadata']['file_id'] for r in self.rows()), ['q0', 'q1', 'q2', 'q3'])
+        self.assertEqual([q['id'] for q in self.store.checkpoint(ACCOUNT['id'])['page_queue']], ['q1', 'q2'])
+        (row,) = self.rows()
+        self.assertEqual((row['metadata'].get('file_id'), row['deleted'], row['body']), (None, 1, ''))  # no stale text kept
 
     def test_a_removal_of_someone_elses_copy_never_touches_this_connection(self):
         """Two connections hold the same file id (another address of the owner's, or a second Machine's data in a test):
@@ -551,7 +563,8 @@ class Preparation(Base):
     def test_every_doc_read_path_keeps_to_the_runs_one_area_for_both_pins(self):
         """The one area gate (DocsApp.doc_area), walked through every way a run reads a doc: events and related,
         note-find, doc-find, doc_text by its own event, by a doc-find result kept from before, by a Google Doc link and by
-        a Drive link in its messages, and doc-draft. A Work pin on a Personal mailbox reads no Personal doc (and no
+        a Drive link in its messages, and doc-draft (by its event, the paragraph view by file id, and an edit's
+        next_action preview, whose snapshot is the doc read now). A Work pin on a Personal mailbox reads no Personal doc (and no
         company's: Work there is no company), a Personal pin on a Work mailbox no Work doc."""
         home = {**ACCOUNT, 'id': 'home-docs', 'boundary': 'personal:home', 'actions': True}
         self.docs['actions'] = True
@@ -579,7 +592,8 @@ class Preparation(Base):
                            (todo, 1, 'job-' + todo, 'running', '2026-12-04T10:00:00+00:00', '2026-12-04T10:00:00+00:00'))
             job, used[:] = 'job-' + todo, []
             self.app._docs_found = {job: {'cached-doc-0001': wrong}}
-            with patch.multiple(live, **reads), patch('embeddings.settings', return_value=None):
+            snap = lambda config, connector, helpers, account_id, file_id, known, changes: used.append(('snapshot', account_id)) or helpers.SourceError('docs_gone')  # noqa: E731
+            with patch.multiple(live, **reads), patch('embeddings.settings', return_value=None), patch.object(doc_writes, 'snapshot_of', snap):
                 for name in ('events', 'related'):
                     rows = self.app.events_action(name, {'account_ids': ['all'], '_prep_run': job, 'query': 'greenhouse heater'})['events']
                     self.assertEqual([r for r in rows if r['kind'] == doc_pages.KIND], [], (todo, name))
@@ -600,8 +614,37 @@ class Preparation(Base):
                         self.app.doc_text({'job_id': job, **args})
                 with self.assertRaises((ValueError, OwnerError)):
                     self.app.doc_write_draft({'job_id': job, 'event_id': ids[0]})
+                with self.assertRaises((ValueError, OwnerError)):  # the paragraph view of an edit
+                    self.app.doc_write_draft({'job_id': job, 'file_id': 'own' + todo + '00001'})
+                edit = {'kind': doc_writes.KIND, 'op': 'edit', 'file_id': 'own' + todo + '00001', 'account_id': wrong,
+                        'changes': [{'before': 'Heater plan', 'after': 'Heater plan, ordered'}]}
+                with self.assertRaises((ValueError, OwnerError)):  # an edit's next_action preview
+                    self.app.doc_write_draft({'job_id': job, 'next_action': edit})
             self.assertNotIn(wrong, {a for _, a in used}, todo)
             self.assertLessEqual({a for _, a in used}, allowed, todo)
+
+    def test_an_edit_snapshot_refused_on_one_connection_purges_its_copy_before_the_next_is_tried(self):
+        second = {**ACCOUNT, 'id': 'docs-two'}
+        self.config['accounts'].append(second)
+        self.store.commit_page('docs-two', {}, [doc_pages.page(second, 'google', 'doc1', 'Greenhouse rollout', '2026-12-03T10:00:00+00:00', 'Its copy', '', True)])
+        tried = []
+
+        def snap(config, connector, helpers, account_id, file_id, known, changes):
+            tried.append((account_id, self.page_deleted(account_id)))
+            return sources.SourceError('docs_no_access', 403) if account_id == ACCOUNT['id'] else {'version': 'r1', 'paragraphs': []}
+        files = {'doc1': {'account_id': ACCOUNT['id'], 'accounts': [ACCOUNT['id'], 'docs-two'], 'provider': 'google', 'doc_title': 'Greenhouse rollout'}}
+        edit = {'kind': doc_writes.KIND, 'op': 'edit', 'file_id': 'doc1', 'changes': []}
+        targets = {a: {'provider': 'google', 'writes': ['edit']} for a in (ACCOUNT['id'], 'docs-two')}
+        with patch.object(doc_writes, 'targets', return_value=targets), patch.object(doc_writes, 'can_edit', return_value=True), \
+                patch.object(doc_writes, 'snapshot_of', snap), patch.object(doc_writes, 'google_offered', return_value=False):
+            context = doc_writes.context(self.config, object(), machine_sources_connectors.CONNECTOR_HELPERS, files, edit, refused=self.app.doc_refused)
+        self.assertEqual(tried, [(ACCOUNT['id'], 0), ('docs-two', 0)])  # the refused one purged before the next was tried
+        self.assertEqual((self.page_deleted(ACCOUNT['id']), self.page_deleted('docs-two')), (1, 0))  # that connection's copy only
+        self.assertEqual(context['files']['doc1']['account_id'], 'docs-two')
+
+    def page_deleted(self, account_id):
+        with self.store.connect() as db:
+            return db.execute("SELECT deleted FROM events WHERE account_id=? AND source_id='page:doc1'", (account_id,)).fetchone()[0]
 
     def test_possibly_related_never_lists_a_document(self):
         with self.store.connect() as db:

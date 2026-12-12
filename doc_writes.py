@@ -1395,9 +1395,10 @@ def area(config, account_ids):
             'emails': sorted({str(a['email']).lower() for a in mine if '@' in str(a.get('email') or '')})}
 
 
-def context(config, connector, helpers, files, value, area=None):
+def context(config, connector, helpers, files, value, area=None, refused=None):
     """What validate needs, read only when the next actions hold a doc write: where docs may be written (targets), the
-    to-do's area, and each doc an edit names, read now (its version is the one the owner approves)."""
+    to-do's area, and each doc an edit names, read now (its version is the one the owner approves). refused(account_id,
+    file_id, error): told of each connection's failed read before the next is tried (a refusal purges its kept copy)."""
     items = value if isinstance(value, list) else [value] if isinstance(value, dict) else []
     wanted = [a for a in items if isinstance(a, dict) and a.get('kind') == KIND]
     if not wanted or not connector:
@@ -1415,6 +1416,8 @@ def context(config, connector, helpers, files, value, area=None):
         editors.sort(key=lambda a: a != w.get('account_id'))
         for n, account_id in enumerate(editors[:MAX_SIGNINS]):
             found = snapshot_of(config, connector, helpers, account_id, file_id, known, w.get('changes'))
+            if refused and isinstance(found, helpers.SourceError):
+                refused(account_id, file_id, found)
             if n == 0 or isinstance(found, dict):
                 snapshots[file_id], files[file_id] = found, {**known, 'account_id': account_id}
             if not isinstance(found, helpers.SourceError) or found.category not in CANT_OPEN:

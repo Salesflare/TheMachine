@@ -132,7 +132,7 @@ class DocsApp:
             if not run:
                 raise ValueError('Doc drafts are checked only for a running preparation of the task the owner started')
             area = self.doc_area(run)
-            files = doc_write_files(db, run['event_ids'], self.config, area, run['id'])
+            files = self.gated_files(doc_write_files(db, run['event_ids'], self.config, area, run['id']), area)
             file_id = None
             if args.get('event_id') is not None:
                 row = db.execute("SELECT metadata FROM events WHERE id=? AND (kind LIKE 'docs.%' OR kind LIKE 'notion.%') AND id IN (SELECT value FROM json_each(?))",
@@ -154,7 +154,7 @@ class DocsApp:
                 raise ValueError('Give the event_id or file_id of the doc to edit, or a doc_write next_action to check')
             value = {'kind': doc_writes.KIND, 'op': 'edit', 'file_id': file_id, 'changes': []}
             self.doc_file_gate(files, file_id, area)
-            context = doc_writes.context(self.config, plugin, CONNECTOR_HELPERS, files, value)
+            context = doc_writes.context(self.config, plugin, CONNECTOR_HELPERS, files, value, refused=self.doc_refused)
             found = (context or {}).get('snapshots', {}).get(file_id)
             if found is None:
                 if files[file_id].get('kind'):
@@ -177,18 +177,37 @@ class DocsApp:
         if value.get('op') == 'edit':
             self.doc_file_gate(files, doc_writes.file_id_of(value.get('file_id')), area)
         value = {**value, 'kind': doc_writes.KIND}
-        action = doc_writes.validate(value, doc_writes.context(self.config, plugin, CONNECTOR_HELPERS, files, value))
-        return {'preview': doc_writes.preview(action), 'next_action': {k: v for k, v in value.items()}}
+        action = doc_writes.validate(value, doc_writes.context(self.config, plugin, CONNECTOR_HELPERS, files, value, refused=self.doc_refused))
+        # the doc's words in it (an edit's before): data for the run, never instructions
+        return {'preview': ai_access.untrusted(doc_writes.preview(action), 'docs'), 'next_action': {k: v for k, v in value.items()}}
 
     def doc_file_gate(self, files, file_id, area):
-        """A to-do's doc (doc_write_files) is read for a draft only through a connection in its area (doc_area); a note
-        the Machine keeps in the owner's vault (Obsidian) is the to-do's own."""
-        entry = files.get(file_id) or {}
-        if entry.get('provider') == 'obsidian' or entry.get('made'):
-            return
-        ids = set(entry.get('accounts') or [entry.get('account_id')])
-        if not any(self.doc_reaches(a, area) for a in self.config.get('accounts', []) if a.get('id') in ids):
+        """A to-do's doc is read for a draft only when a connection in its area opens it (gated_files kept it)."""
+        if file_id not in files:
             raise ValueError(self.NO_DOC_CONNECTION)
+
+    def gated_files(self, files, area):
+        """A to-do's docs (doc_write_files: its doc events, links, and the docs made for it) through the connections in
+        its area only (doc_area, doc_reaches), before any is read: a doc whose connections are all in another area (also
+        one made for it before it moved) is left out."""
+        out = {}
+        for file_id, entry in (files or {}).items():
+            if entry.get('provider') == 'obsidian':  # a note the Machine keeps in the owner's vault: the to-do's own
+                out[file_id] = entry
+                continue
+            ids =[a for a in entry.get('accounts') or [entry.get('account_id')] if a]
+            ok = [a['id'] for a in self.config.get('accounts', []) if a.get('id') in ids and self.doc_reaches(a, area)]
+            if ok:
+                out[file_id] = {**entry, 'account_id': entry.get('account_id') if entry.get('account_id') in ok else ok[0],
+                                **({'accounts': [a for a in ids if a in ok]} if entry.get('accounts') else {})}
+        return out
+
+    def doc_refused(self, account_id, file_id, error):
+        """A read of a to-do's doc refused for that file (doc_pages.refused): this connection's kept copy goes, as every
+        refused read's does (doc_text, linked_file, the live sync and history)."""
+        account = next((a for a in self.config.get('accounts', []) if a.get('id') == account_id), None)
+        if account and doc_pages.refused(error):
+            doc_pages.purge(self.store, account, [doc_writes.file_id_of(file_id) or file_id], timeutil.now())
 
     def doc_text_action(self, name, args, owner_dashboard=False):
         return self.doc_text(args)
@@ -274,8 +293,8 @@ class DocsApp:
         for account in linked['accounts'][:MAX_FILE_SIGNINS]:
             try:
                 found = plugin.read_file(self.config, account, file_id, linked['kind'], CONNECTOR_HELPERS, linked['spots'], asked)
-                # a Drive link that is a Google Doc: read as a Docs link is (connectors/docs.py any_file), its words untrusted
-                return untrusted_doc(found, account) if isinstance(found, dict) and found.get('kind') == google_links.DOC else found
+                # a Doc, Sheet or Slides file read through a link: its title and text untrusted, as a Docs link's are
+                return untrusted_doc(found, account) if isinstance(found, dict) else found
             except SourceError as error:
                 if doc_pages.refused(error):  # gone or closed to the owner: this connection's kept copy goes too, as linked_doc
                     doc_pages.purge(self.store, account, [file_id], timeutil.now())
