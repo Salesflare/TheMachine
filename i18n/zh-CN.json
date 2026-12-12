@@ -4635,6 +4635,7 @@
  "Outlook alias": "Outlook别名",
  "Outlook could not be read now ({})": "Outlook目前无法读取（{}）",
  "Outlook could not give the attachment ({})": "Outlook无法提供附件（{}）",
+ "Outlook couldn’t confirm the reply. The thread wasn’t snoozed. Check Outlook before sending again.": "Outlook无法确认回复。对话未设为稍后处理。再次发送前请检查Outlook。",
  "Outlook is connected read-only. Connect it again with sending on; nothing was sent.": "Outlook当前为只读连接。请重新连接并启用发送功能；未发送任何内容。",
  "Outlook mail and calendar. Sends only emails you approved.": "Outlook邮件和日历。只发送你批准的邮件。",
  "Outlook sender identity could not be verified. Nothing was sent.": "无法验证Outlook发件人身份。未发送任何内容。",

@@ -4700,6 +4700,7 @@
  "Outlook alias": "Alias do Outlook",
  "Outlook could not be read now ({})": "Não foi possível ler o Outlook agora ({})",
  "Outlook could not give the attachment ({})": "O Outlook não conseguiu entregar o anexo ({})",
+ "Outlook couldn’t confirm the reply. The thread wasn’t snoozed. Check Outlook before sending again.": "O Outlook não conseguiu confirmar a resposta. A conversa não foi adiada. Confira o Outlook antes de enviar novamente.",
  "Outlook is connected read-only. Connect it again with sending on; nothing was sent.": "O Outlook está conectado só para leitura. Conecte de novo com o envio ativado; nada foi enviado.",
  "Outlook mail and calendar. Sends only emails you approved.": "E-mail e agenda do Outlook. Só envia e-mails que você aprovou.",
  "Outlook sender identity could not be verified. Nothing was sent.": "Não foi possível verificar a identidade do remetente no Outlook. Nada foi enviado.",

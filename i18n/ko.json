@@ -4635,6 +4635,7 @@
  "Outlook alias": "Outlook 별칭",
  "Outlook could not be read now ({})": "지금 Outlook을 읽을 수 없어요 ({})",
  "Outlook could not give the attachment ({})": "Outlook에서 첨부 파일을 가져올 수 없어요 ({})",
+ "Outlook couldn’t confirm the reply. The thread wasn’t snoozed. Check Outlook before sending again.": "Outlook에서 회신을 확인하지 못했어요. 대화가 미뤄지지 않았어요. 다시 보내기 전에 Outlook을 확인해 주세요.",
  "Outlook is connected read-only. Connect it again with sending on; nothing was sent.": "Outlook이 읽기 전용으로 연결되어 있어요. 보내기 기능을 켜서 다시 연결해 주세요. 아무것도 보내지 않았어요.",
  "Outlook mail and calendar. Sends only emails you approved.": "Outlook 메일과 캘린더예요. 승인한 이메일만 보내요.",
  "Outlook sender identity could not be verified. Nothing was sent.": "Outlook 발신자 정보를 확인할 수 없어요. 아무것도 보내지 않았어요.",

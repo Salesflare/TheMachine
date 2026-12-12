@@ -1,32 +1,32 @@
 ---
 title: Zurückstellen
 area: cards
-summary: Eine Aufgabe später wieder anzeigen lassen. An einem Arbeitstag und zur gewünschten Uhrzeit.
+summary: Lass eine Aufgabe später wiederkommen. An einem Arbeitstag und zur Uhrzeit deiner Wahl.
 covers: snooze
 code: dashboard.html, assistant.py
 order: 3
-translated: df46514238b50289
+translated: 84ae7d4c00607601
 ---
 ## Aufgabe zurückstellen
 
-Tippe bei einer Aufgabe auf **Zurückstellen**. Im Menü stehen einige Zeiten zur Auswahl, zum Beispiel in 2 Stunden, morgen oder in einer Woche. Für einen anderen Zeitpunkt wählst du **Datum wählen** und **Uhrzeit** und dann **Uhrzeit speichern**. Im Menü siehst du die Aufgabe und wann sie fällig ist. Liegt der Fälligkeitstermin noch ein paar Tage entfernt, wird auch ein Zeitpunkt davor angeboten, zum Beispiel „Vor Fälligkeit · Mi., 9:00“. Du kannst weiterhin jede beliebige Uhrzeit wählen, auch nach dem Fälligkeitstermin.
+Tippe bei einer Aufgabe auf **Zurückstellen**. Im Menü findest du einige Zeitoptionen, zum Beispiel in 2 Stunden, morgen oder in einer Woche. Für einen anderen Zeitpunkt wählst du **Datum wählen** und **Uhrzeit** und tippst dann auf **Uhrzeit speichern**. Im Menü stehen die Aufgabe und ihre Fälligkeit. Liegt der Abgabetermin noch ein paar Tage in der Zukunft, wird auch ein Zeitpunkt davor vorgeschlagen, zum Beispiel „Vor dem Fälligkeitstermin · Mi., 9:00“. Du kannst aber weiterhin jeden beliebigen Zeitpunkt wählen, auch nach dem Abgabetermin.
 
-In der anschließenden Nachricht steht, bis wann die Aufgabe zurückgestellt ist, zum Beispiel „Zurückgestellt bis morgen, 08:00“. Aus Versehen zurückgestellt? Mit **Rückgängig** in der Nachricht ist die Aufgabe sofort wieder da.
+Die anschließende Meldung nennt den Zeitpunkt, bis zu dem die Aufgabe zurückgestellt ist, zum Beispiel „Zurückgestellt bis morgen, 08:00“. Versehentlich zurückgestellt? Mit **Rückgängig** in der Meldung kommt die Aufgabe sofort zurück.
 
-Aufgaben, die mindestens einen Tag zurückgestellt sind, werden zur Uhrzeit angezeigt, die du unter „Uhrzeit für zurückgestellte Aufgaben“ festgelegt hast. Aufgaben für die Arbeit warten bis zu einem Arbeitstag. Beides legst du unter [Arbeitszeiten](work-hours.md) fest.
+Aufgaben, die du mindestens einen Tag zurückstellst, kommen zur eingestellten Uhrzeit zurück. Aufgaben für die Arbeit warten bis zu einem Arbeitstag. Lege beides unter [Arbeitszeiten](work-hours.md) fest.
 
-Du kannst es auch unter **Änderungen anfragen** schreiben, zum Beispiel „Erinnere mich nächsten Dienstag daran“.
+Du kannst es auch unter **Änderungen anfragen** angeben, zum Beispiel: „Erinnere mich nächsten Dienstag daran“.
 
-## Wenn die Aufgabe wiederkommt
+## Wenn sie zurückkommt
 
-Sie kommt als Benachrichtigung auf jedem Gerät zurück, auf dem Benachrichtigungen aktiviert sind, und, wenn du es verwendest, auf Telegram. Ob sie als **Erinnerungen** unter [Benachrichtigungen](notifications.md) angezeigt wird, legst du dort fest. Wenn keine dieser Möglichkeiten verfügbar ist, erscheint die Aufgabe wieder auf dem Dashboard. Dort findest du auch **Benachrichtigungen einschalten**. Auf iPhone und iPad brauchst du für Benachrichtigungen die [Handy-App](mobile-app.md).
+Die Aufgabe kommt als Benachrichtigung auf jedem Gerät zurück, auf dem Benachrichtigungen aktiviert sind, und, wenn du Telegram nutzt, auch dort. Das hängt davon ab, was **Erinnerungen** unter [Benachrichtigungen](notifications.md) erlauben. Die Meldung zeigt dir, wo sie angekommen ist. Wenn beides nicht verfügbar ist, erscheint die Aufgabe wieder auf dem Dashboard. Dort kannst du **Benachrichtigungen einschalten**. Auf iPhone und iPad brauchst du für Benachrichtigungen die [Handy-App](mobile-app.md).
 
-Eine Aufgabe, die The Machine bereits erledigt hat, kommt unverändert zurück. Sie bearbeitet sie nur erneut, wenn während der Zurückstellung etwas Neues dazugekommen ist.
+Eine Aufgabe, die The Machine bereits erledigt hat, kommt unverändert zurück. The Machine bearbeitet sie erst wieder, wenn während des Zurückstellens etwas Neues dazugekommen ist.
 
-Damit die Nachricht selbst zu einem bestimmten Zeitpunkt gesendet wird, nutze [Später senden](send-later.md).
+Damit die Nachricht selbst zu einem bestimmten Zeitpunkt versendet wird, verwende [Später senden](send-later.md).
 
-## Während die Aufgabe zurückgestellt ist
+## Solange sie zurückgestellt ist
 
-Die Aufgabe steht unter **Kommt später zurück** und wird an ihrem Tag im [Kalender](calendar.md) angezeigt. Mit **Nicht mehr zurückstellen** holst du sie sofort zurück. Mit **Uhrzeit ändern** wählst du einen anderen Zeitpunkt.
+Die Aufgabe befindet sich unter **Kommt später zurück** und wird an ihrem Tag im [Kalender](calendar.md) angezeigt. Mit **Nicht mehr zurückstellen** kommt sie sofort zurück. Über **Uhrzeit ändern** kannst du einen anderen Zeitpunkt auswählen.
 
-In Outlook wird der E-Mail-Verlauf bis zur Rückkehr der Aufgabe in den Ordner „Zurückgestellt“ verschoben. Weitere Informationen findest du unter [Microsoft](microsoft.md).
+In Outlook werden Nachrichten aus dem Posteingang erst dann in den Ordner „Zurückgestellt“ verschoben, wenn Outlook die Antwort bestätigt. Kann Outlook die Antwort nicht bestätigen, bleiben die Nachrichten im Posteingang. Achte auf den Warnhinweis unter **Für dich** und prüfe Outlook, bevor du die Nachricht erneut sendest. Weitere Infos findest du unter [Microsoft](microsoft.md).
