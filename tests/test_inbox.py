@@ -543,6 +543,56 @@ class Inbox(unittest.TestCase):
         self.store.decide(deck['id'], 'complete', '', 'done-1', 'dashboard')
         self.assertNotIn(owes, [r['id'] for r in self.page(show='me')['items']])  # done: nothing waits on the owner
 
+    def later_scenario(self):
+        """Four conversations: one whose to-do is under Later, one waiting on someone under Later, one with a For you
+        to-do, one with the owner's promise and a to-do under Later. The Later ones were snoozed in a task app, so the
+        Inbox never saw the choice. test_inbox_todo_view_dashboard.mjs draws it (dump_views)."""
+        slept, waits, owes, both = self.add(
+            mail('Niko Hale <niko@hale.example>', 'Try someone else?', 's1', minutes_ago=50),
+            mail(f'Owner <{OWNER}>', 'Signed form?', 's2', minutes_ago=40, to='Sam Ridge <sam@ridge.example>', labels=('SENT',)),
+            mail('Mila Under <mila@north.example>', 'Can you send the deck?', 's3', minutes_ago=30),
+            chat('sure, I will add it this week', '3161@s.whatsapp.net', minutes_ago=20, from_me=True))
+        claim = self.store.begin_analysis(['work', 'home'], 120)
+        later = self.store.suggest('work:s1', 'Follow up with the new contact', 'They stepped back.', [slept])
+        ask = self.store.suggest('work:s2', 'Get the signed form from Sam', 'Sam has it.', [waits])
+        self.store.suggest('work:s2:asked', 'Get the signed form from Sam', 'Asked Sam.', [waits], card_id=ask['id'], match=True, waiting_on='Sam to sign')
+        deck = self.store.suggest('work:s3', 'Send Mila the deck', 'They asked for it.', [owes])
+        chore = self.store.suggest('home:s4', 'Add the Done button', 'Promised it.', [both])
+        self.store.finish_analysis(claim['analysis_id'], 'Four to-dos.', no_todo=[])
+        until = (NOW + dt.timedelta(days=2)).isoformat()
+        for sid in (later['id'], ask['id'], chore['id']):  # snoozed in a task app: the Inbox never saw the choice
+            self.store.decide(sid, 'snooze', '', f'app-{sid}', 'todoist', snoozed_until=until)
+        self.promised(both, direction='mine', who='Kris Ulb', what='add a Done button')
+        return slept, waits, owes, both, deck, until
+
+    def test_a_conversation_whose_only_work_is_under_later_is_snoozed_wherever_it_was_snoozed(self):
+        # the owner's To do once listed rows with no To-do line: their to-do was under Later (snoozed from a task app,
+        # or before the Inbox mirrored snoozes), so it counted toward To do while its row showed nothing
+        slept, waits, owes, both, deck, until = self.later_scenario()
+        got = self.page()
+        self.assertEqual([r['id'] for r in got['items']], [both, owes])  # out of Inbox
+        self.assertEqual(got['counts'], {'me': 2, 'them': 0, 'snoozed': 2})
+        me = self.page(show='me')['items']
+        self.assertEqual([r['id'] for r in me], [both, owes])  # the count is the rows
+        self.assertEqual({r['id']: r['state'] for r in me}, {both: 'promise', owes: 'todo'})  # each with its line
+        self.assertEqual(self.page(show='them')['items'], [])
+        snoozed = {r['id']: r for r in self.page(show='snoozed')['items']}
+        self.assertEqual(sorted(snoozed), sorted([slept, waits]))
+        self.assertEqual({(r['conversation_state'], r['snoozed_until']) for r in snoozed.values()}, {('snoozed', until)})
+        self.assertNotIn('later', snoozed[slept])
+        self.assertIn(slept, [r['id'] for r in self.page(show='all')['items']])
+        self.assertEqual(self.move(slept, 'reopen'), {'status': 'open'})  # Unsnooze brings its to-do back
+        self.assertEqual([r['id'] for r in self.page(show='me')['items']], [both, owes, slept])
+        self.assertEqual(self.page(show='them', current=NOW + dt.timedelta(days=3))['counts']['them'], 1)  # its wake time passed
+        self.store.decide(deck['id'], 'complete', '', 'done-deck', 'dashboard')
+        self.assertEqual(self.page()['counts']['me'], 2)
+
+    def test_counts_are_the_rows_in_every_view(self):
+        self.later_scenario()
+        counts = self.page()['counts']
+        for show in ('me', 'them', 'snoozed'):
+            self.assertEqual(len(self.page(show=show)['items']), counts[show], show)
+
     def test_a_threads_lookup_goes_by_its_own_index(self):
         # by account_id alone SQLite walked the account's every message for each row (a quarter second a thread at scale)
         sent, = self.add(mail('Mila Under <mila@north.example>', 'Hi', 'hi'))
@@ -726,6 +776,18 @@ class Inbox(unittest.TestCase):
                 self.assertEqual(inbox.row_for_event(db, event, ACCOUNTS, [OWNER]), expected)
             for event in (excluded, foreign, deleted, 99999):
                 self.assertIsNone(inbox.row_for_event(db, event, ACCOUNTS, [OWNER]))
+
+
+def dump_views():
+    """later_scenario's Inbox views as api/inbox answers them, from the real page(): {show: page}, for
+    test_inbox_todo_view_dashboard.mjs. All names and messages are made up."""
+    case = Inbox('test_counts_are_the_rows_in_every_view')
+    case.setUp()
+    try:
+        case.later_scenario()
+        return {show: case.page(show=show) for show in ('inbox', 'me', 'them', 'snoozed', 'all')}
+    finally:
+        case.doCleanups()
 
 
 if __name__ == '__main__':

@@ -28,7 +28,9 @@ On a phone, swipe a row to the right to mark it done, or to the left to snooze i
 
 On a computer, hover over or focus a row and choose **Mark done** or **Snooze**. In an open conversation, both actions are in the header, beside the **⋮** menu when it's shown. Use **Undo** after either action, or **Reopen** on a done conversation.
 
-Marking a conversation done or snoozing it does the same to its linked open [to-dos](cards.md). A to-do's **Snooze** also snoozes its conversation. **Mark done** closes the conversation once no linked to-do is left open. Reopening or unsnoozing the to-do brings the conversation back.
+Marking a conversation done or snoozing it does the same to its linked open [to-dos](cards.md). **Mark done** closes the conversation once no linked to-do is left open.
+
+A to-do's **Snooze** also snoozes its conversation. When every open to-do of a conversation is in **Later**, wherever it was snoozed, the conversation is under **Snoozed**, not **To do** or **Waiting**. Reopening or unsnoozing the to-do brings the conversation back.
 
 When a snooze ends, the conversation and its snoozed to-do return near the top of their lists. A new incoming message brings the conversation and any linked snoozed to-dos back without waiting for a review. A completed to-do stays done unless the new message needs you to act on it again.
 
