@@ -17,6 +17,7 @@ import opportunities
 import person_summary
 import project_about
 import project_stall
+import routine_templates
 import run_stamp
 import timeutil
 from timeutil import now
@@ -273,7 +274,8 @@ class SummariesApp:
     def opportunity_step(self):
         """Once a week, on a work day in the owner's hours, with config opportunities on: work nobody asked for that only
         shows across separate threads (opportunities.py). In a thread of its own, within the usage budget like every
-        background turn. None when not started."""
+        background turn. None when not started, and always once the Connect the dots routine exists (in any state): then
+        the routine is its one runner (connect_dots_app.py)."""
         if not opportunities.on(self.config) or not (self.config.get('review_worker') or {}).get('enabled'):
             return None
         thread = getattr(self, '_opportunity_thread', None)
@@ -283,13 +285,13 @@ class SummariesApp:
         if not (timeutil.is_work_day(local) and timeutil.in_hours(local)):
             return None
         with self.store.connect() as db:
-            if not opportunities.due(db):
+            if routine_templates.ever(db, 'dots') or not opportunities.due(db):
                 return None
         if not self.background_spaced() or self.background_pause(job='opportunities'):
             return None
         with self.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
-            if not opportunities.due(db):
+            if routine_templates.ever(db, 'dots') or not opportunities.due(db):
                 return None
             run_id = opportunities.begin(db)
         self.background_started()
@@ -298,14 +300,19 @@ class SummariesApp:
         return run_id
 
     def opportunity_run(self, run_id, current=None):
+        """One run (opportunity_pass). Returns how many to-dos were made."""
+        return len(self.opportunity_pass(run_id, current)[0])
+
+    def opportunity_pass(self, run_id, current=None, dry=False):
         """One run (opportunities.run_pass: the ledger turns, then two judging turns per area with candidates), then at
-        most opportunities.CAP to-dos, value first (Store.suggest). Returns how many were made."""
+        most opportunities.CAP to-dos, value first (Store.suggest). (titles of the to-dos made, error or None). dry (a
+        routine's test run): no to-do, and the titles it would make."""
         import help_chat
         import model_service
         stand_in = getattr(self, 'opportunity_model', None)  # a stand-in in the sandbox, tests and evals: (config, prompt)
         current = current or timeutil.clock()
         accounts = self.config.get('accounts', [])
-        made, error, read = 0, None, 0
+        made, error, read, titles = 0, None, 0, []
         dropped = getattr(self, 'opportunity_dropped', None)  # evals keep the reasons over a whole run
         dropped = {} if dropped is None else dropped
 
@@ -316,7 +323,9 @@ class SummariesApp:
             return model_service.run(self.config, text, '/'.join(swap) if swap else None, timeout=opportunities.TIMEOUT)
         try:
             kept, read = opportunities.run_pass(self.store.connect, accounts, current, ask,
-                                                person_summary._language(locale_prefs.language_of(self.config)), dropped)
+                                                person_summary._language(locale_prefs.language_of(self.config)), dropped, dry)
+            if dry:
+                titles, kept = [p['title'] for p in kept], []
             with self.store.connect() as db:
                 db.execute('BEGIN IMMEDIATE')
                 for p in kept:
@@ -326,6 +335,7 @@ class SummariesApp:
                         if not card.get('duplicate'):
                             opportunities.made(db, run_id, p, card['id'])
                             made += 1
+                            titles.append(p['title'])
                         db.execute('RELEASE opportunity')
                     except (sqlite3.Error, ValueError, TypeError, KeyError) as failure:
                         db.execute('ROLLBACK TO opportunity')
@@ -339,7 +349,7 @@ class SummariesApp:
             opportunities.finish(db, run_id, read, made, error)
         LOG.info('opportunities threads=%s made=%s dropped=%s status=%s', read, made, ','.join(f'{k}:{v}' for k, v in sorted(dropped.items())) or '-',
                  error or 'ok')
-        return made
+        return titles, error
 
     def about_change(self, args):
         """The owner on a project's description: op edit (their text, which then stays) or auto (Keep it updated)."""

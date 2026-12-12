@@ -25,6 +25,10 @@ seller, under a daily cap. A rename alone keeps this cheap path.
 Reorders (reorder.py, reorder_app.py): every morning plain code lists the Shopify stores' order mail not read yet, and
 only when there is any does one small model call read just those; plain code then makes a quiet to-do per item bought
 at a steady pace that is nearly due again, with a link to the store.
+Connect the dots runs every week (WEEKLY; connect_dots_app.py): the weekly pass across threads (opportunities.py)
+unchanged, with its checks, its dedup and Work and Personal apart, at most four to-dos. An owner who had config
+`opportunities` on gets it once, as a routine of this template (ConnectDots.start), and the old weekly worker never
+runs while one exists (ever).
 
 Once the owner edits its words (or adds script steps), it runs as a normal routine on them: a read-only turn each run.
 Its origin still names the template, so Templates shows it as added. An edited Newsletter or Spam cleanup still sees
@@ -43,6 +47,7 @@ AT = '07:30'  # before the morning summary, so the to-do waits there; an hourly 
 DAILY = 'daily'  # recurring.PRESETS
 HOURLY = 'hourly'  # routines.HOURLY: often enough to be there before the owner marks spam by hand
 MONTHLY = 'monthly'  # recurring.PRESETS: on the day it was added; the 7-day warning in between is daily plain code
+WEEKLY = 'weekly'  # recurring.PRESETS: Connect the dots, on the weekday it was added
 EVERY_3_HOURS = {'unit': 'hour', 'n': 3}  # routines.hours: Second-hand finds, often enough for a good listing
 
 # key -> its name, what it does (the Templates list) and its words (its routine's words, what Edit shows), in the
@@ -78,6 +83,11 @@ TEMPLATES = {
     'reorder': {'name': 'Reorders', 'what': 'A to-do when something you buy again and again from an online store is likely due again.',
                 'words': 'Find things I buy again and again in my order confirmations from online stores. When one is likely '
                          'due again, make a to-do with the item, the store, the last price and when I last bought it. Never buy anything.'},
+    'dots': {'name': 'Connect the dots', 'rule': WEEKLY,
+             'what': 'Every week, up to four to-dos for work that only shows across separate threads.',
+             'words': 'Read my recent threads side by side and find work that only shows when separate threads are put together, like '
+                      'the same problem from several people, a need in one and an offer in another, or dates that clash. Quote '
+                      'each thread, never mix Work and Personal, and make a to-do only with clear evidence, at most four a week.'},
 }
 CLEANUP = ('newsletters', 'spam')  # an edited one may still end in the cleanup to-do (mail_cleanup_app.routine_cleanup_lines)
 
@@ -196,6 +206,13 @@ def view(db, spam_needs=None):
     return [{'key': key, 'name': i18n.t(t['name']), 'what': i18n.t(t['what']), 'added': not t.get('many') and 'template:' + key in live,
              **({'needs': spam_needs} if key == 'spam' and spam_needs else {}), **({'setup': True} if t.get('many') else {})}
             for key, t in TEMPLATES.items()]
+
+
+def ever(db, key):
+    """Has this template had a routine, in any state (a stopped one too)?"""
+    if not db.execute("SELECT 1 FROM sqlite_master WHERE name='routines'").fetchone():
+        return False
+    return db.execute('SELECT 1 FROM routines WHERE origin=? LIMIT 1', ('template:' + key,)).fetchone() is not None
 
 
 def live(db, key):
