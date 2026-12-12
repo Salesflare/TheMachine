@@ -7,17 +7,18 @@
 .ib-swiping>.ib-actions{visibility:hidden}.ib-swiping>.ib-row{outline:0;box-shadow:none}
 :is(.ib-swipe-out,.ib-swipe-back)>:not(.ib-swipe-bg){transition:transform .2s var(--ease)}
 .ib-swipe-bg{--ib-sw:var(--c-accent);position:absolute;inset:0;z-index:0;display:flex;align-items:center;padding:0 24px;pointer-events:none;
- color:var(--ib-sw);background:color-mix(in srgb,var(--ib-sw) 16%,var(--bg));transition:background-color .15s}
+ color:var(--ib-sw);background:color-mix(in srgb,var(--ib-sw) var(--ib-mix,16%),var(--bg));transition:background-color .15s}
 .ib-swipe-bg[data-side=right]{justify-content:flex-start;clip-path:inset(0 calc(100% - var(--ib-dx,0px)) 0 0)}
 .ib-swipe-bg[data-side=left]{justify-content:flex-end;clip-path:inset(0 0 0 calc(100% + var(--ib-dx,0px)))}
 :is(.ib-swipe-out,.ib-swipe-back)>.ib-swipe-bg{transition:clip-path .2s var(--ease),background-color .15s}
-.ib-swipe-bg[data-kind=done]{--ib-sw:#6fae4f}
+/* done: the app's own green (its accent tint's), stronger on a dark page so the check reads */
+.ib-swipe-bg[data-kind=done]{--ib-sw:#8fc46a;--ib-mix:26%;--ib-go:44%}
 .ib-swipe-bg[data-kind=snooze]{--ib-sw:#e0a21f}
 .ib-swipe-bg[data-kind=back]{--ib-sw:var(--c-lavender)}
 .ib-swipe-bg svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s var(--ease)}
-.ib-swipe-go>.ib-swipe-bg{background:color-mix(in srgb,var(--ib-sw) 34%,var(--bg))}
+.ib-swipe-go>.ib-swipe-bg{background:color-mix(in srgb,var(--ib-sw) var(--ib-go,34%),var(--bg))}
 .ib-swipe-go>.ib-swipe-bg svg{transform:scale(1.3);stroke-width:2.4}
-[data-theme=light] .ib-swipe-bg[data-kind=done]{--ib-sw:#3f7a2a}
+[data-theme=light] .ib-swipe-bg[data-kind=done]{--ib-sw:#3f7a2a;--ib-mix:16%;--ib-go:34%}
 [data-theme=light] .ib-swipe-bg[data-kind=snooze]{--ib-sw:#9a6400}
-@media(prefers-color-scheme:light){:root:not([data-theme]) .ib-swipe-bg[data-kind=done]{--ib-sw:#3f7a2a}:root:not([data-theme]) .ib-swipe-bg[data-kind=snooze]{--ib-sw:#9a6400}}
+@media(prefers-color-scheme:light){:root:not([data-theme]) .ib-swipe-bg[data-kind=done]{--ib-sw:#3f7a2a;--ib-mix:16%;--ib-go:34%}:root:not([data-theme]) .ib-swipe-bg[data-kind=snooze]{--ib-sw:#9a6400}}
 @media(prefers-reduced-motion:reduce){.ib-swiping>*,.ib-swipe-bg svg{transition:none!important}}

@@ -150,13 +150,14 @@ if(preview){
    await item(1).waitFor({state:'detached'});
    const undo=toast('Snoozed it').getByRole('button',{name:english('Undo')});
    await undo.waitFor();await undo.click();await item(1).waitFor();
+   // (Undo's own "Back on the list." gone first, so the shot shows the swipe alone)
+   await page.locator('#toast.show').waitFor({state:'detached'});
    // right past the commit point: the check on green, Mark done with its Undo
    {const [x,y,w]=await mid(1);await drag(x-80,y,w*.5,0,{hold:1});
     assert.equal(await item(1).locator('.ib-swipe-bg').getAttribute('data-kind'),'done');
     await iconAt('right');
     await shot('swipe-done',item(1));await touch('touchEnd')}
-   await item(1).waitFor({state:'detached'});
-  }else{
+   await item(1).waitFor({state:'detached'});  }else{
    await item(1).hover();
    await page.waitForFunction(()=>getComputedStyle(document.querySelector('.ib-item .ib-actions')).opacity==='1');
    // the buttons sit where the time was: the name and the preview end before them
