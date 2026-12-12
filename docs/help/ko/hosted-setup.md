@@ -3,15 +3,15 @@ title: 호스팅형 Machine 설정하기
 area: getting-started
 summary: 로그인하고 무료 체험을 시작한 다음, 메일을 연결하고 AI를 선택하세요. 몇 분이면 끝나요.
 code: onboarding.py, dashboard.html
-site: Mail and Calendar, Your AI, Continue with Google, Continue with Microsoft, Turn on, Add more any time, More sources, Open your dashboard, Sources, Ask for a source, Build it, Add a passkey, Use an authenticator app instead, Add to Claude, Back, Start free trial
+site: Mail and Calendar, Your AI, Continue with Google, Continue with Microsoft, Turn on, Add more any time, More sources, Open your dashboard, Sources, Ask for a source, Build it, Add a passkey, Use an authenticator app instead, Back, Start free trial, Skip for now
 order: 1
-translated: aa4d36f788fcae5e
+translated: 4f0eac90f216ffea
 ---
 호스팅형 Machine은 EU의 클라우드에서 전용으로 실행돼요. 저희가 계속 실행하고 최신 상태로 관리해요.
 
 ## 가입하기
 
-1. app.themachine.computer에서 **Google로 계속하기** 또는 **Microsoft로 계속하기**를 누르세요. 계정이 만들어져요. Google로 가입하면 같은 화면에서 Gmail과 Calendar 접근 권한도 요청해요. 권한을 허용하면 Google 화면을 다시 거치지 않아도 메일이 연결돼요.
+1. app.themachine.computer에서 **Google로 계속하기** 또는 **Microsoft로 계속하기**를 누르세요. 계정이 만들어져요. Google로 가입하면 같은 화면에서 Gmail과 Calendar 접근 권한도 요청해요. 권한을 허용하면 Google 화면을 다시 거치지 않아도 메일이 연결돼요. Gmail을 체크하지 않았나요? 다음 화면에서 한 번 더 요청해요. **지금은 건너뛰기**를 누르면 나중에 할 수 있어요.
 2. Machine의 크기와 주소를 선택하세요. 처음 {trial_days}일은 무료이며, 기간이 끝나기 전에는 요금이 청구되지 않아요. 설정 중 결제 카드를 요청하지 않았다면 그 전에 계정 페이지에서 카드를 추가하세요.
 3. **패스키 추가**를 누르고 지문, 얼굴 인식 또는 기기 PIN으로 인증하세요. 인증 앱을 사용하려면 **대신 인증 앱 사용**을 열고 코드를 스캔한 다음 6자리 숫자를 입력하고 **켜기**를 누르세요.
 
@@ -29,7 +29,7 @@ ChatGPT 또는 Claude에서 The Machine을 사용하다 오셨나요? 패스키�
 
 설정 중에는 선택 항목이 없어요. 이후에는 설정 페이지의 **언제든지 더 추가**에서 **더 많은 소스**를 추가할 수 있어요. Slack, WhatsApp, GitHub, [Telegram](telegram.md), [Codex](hand-to-agent.md) 등이 있어요. 대시보드에서도 유용한 소스를 제안해요. 예를 들어 GitHub 관련 메일이 계속 들어오면 GitHub를 제안해요.
 
-내 Machine이 준비되면 상단에 **대시보드 열기**가 표시돼요. **Claude에 추가**를 사용하면 Claude에 메일과 할 일을 물어볼 수 있어요. 알림을 받으려면 휴대폰 홈 화면에 The Machine을 추가하세요. [앱을 설치하고 알림 켜기](phone-app.md)를 참고하세요.
+내 Machine이 준비되면 상단에 **대시보드 열기**가 표시돼요. 알림을 받으려면 휴대폰 홈 화면에 The Machine을 추가하세요. [앱을 설치하고 알림 켜기](phone-app.md)를 참고하세요.
 
 ## 소스 요청하기
 

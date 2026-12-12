@@ -209,7 +209,8 @@ moving Inbox messages. `next_actions.ThreadSnooze` still dispatches between Outl
     pane. With room for all three columns, the Inbox shows Conversation info beside it (`dashboard/inbox-dock.js`). A
     page mark hides the floating info pane while the dock is visible. While a conversation opens, its side shows the
     row's photo and name over Loading…, or why it didn't open with Try again (`dashboard/inbox-wait.js`), never the
-    reply window's bare box.
+    reply window's bare box. On a touch screen a row swipes (`dashboard/inbox-swipe.js`): right for Mark done, left
+    for Snooze (or Unsnooze, Reopen), the row's own buttons; a mouse and a keyboard keep the buttons.
     It stays live (`dashboard/inbox-fresh.js`): new messages merge in on their own, and at once when a check ends.
     In the reply window, `message_reply_status` follows each send even if its synced copy arrives behind the open
     thread's cursor. `machine/store/sent_echo.py` recognizes stored copies by receipt or by an owned message's
@@ -468,7 +469,7 @@ moving Inbox messages. `next_actions.ThreadSnooze` still dispatches between Outl
   stylesheet part is whole rules and the parts follow each other in the page's order, so the cascade is the one of the
   whole sheet: a rule that overrides another comes after it, in the same part or a later one. A markup part is whole
   elements. `tests/test_dashboard_parts.py` checks both, and that each include line is in its place. The markup is in
-  parts by area (`shell-sidebar.html`, `shell-main.html`, `shell-browser.html`, `shell-footer.html`, `settings-panels.html`, the dialogs); a new element goes in
+  parts by area (`shell-head.html` the icons and manifest links, `shell-sidebar.html`, `shell-main.html`, `shell-browser.html`, `shell-footer.html`, `settings-panels.html`, the dialogs); a new element goes in
   its area's part. The stylesheet
   is in parts already, in the page's order (`base-tokens.css` with the shared design tokens first); some runs still mix
   areas, as the sheet grew: a new rule goes in its area's part, after any rule it overrides.

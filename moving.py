@@ -533,7 +533,8 @@ def export(config_path, out_dir, passphrase=None, workspace=None, openclaw_home=
     kept_back = [] if secrets_too else [entry for kind, _, entry in planned if kind == 'secret']
     now = now or timeutil.clock()
     manifest = {'format': FORMAT, 'created_at': now.isoformat(timespec='seconds'), 'source': source,
-                'data_dir': str(config_path.parent), 'workspace_dir': str(_workspace(workspace)), 'includes_keys': secrets_too,
+                **_folders('data_dir', config_path.parent), **_folders('workspace_dir', _workspace(workspace)),
+                'includes_keys': secrets_too,
                 'telegram': telegram(openclaw_home), 'reconnect': reconnect(config, secrets_too), 'left_out': left_out,
                 'network_identity': ('kept' if secrets_too else 'new') if network_identity(config) else None}
     out_dir = Path(out_dir)
@@ -795,6 +796,30 @@ def _safe_extract(archive, target):
     return manifest
 
 
+def _folders(key, path):
+    """A folder as the manifest names it: as given, and as the disk resolves it when that differs (a symlink on the way,
+    as macOS's /var is to /private/var), since the config may name it either way."""
+    found = {key: str(path)}
+    with suppress(OSError, RuntimeError):
+        real = str(Path(path).expanduser().resolve())
+        if real != found[key]:
+            found[key + '_real'] = real
+    return found
+
+
+def _roots(manifest, key):
+    """Every name the export's folder had (_folders)."""
+    return [root for root in (manifest.get(key), manifest.get(key + '_real')) if isinstance(root, str) and root]
+
+
+def _rebased(config, manifest, data, space):
+    """The exported config with the old data and workspace folders, by any of their names, made the new ones."""
+    for key, new in (('data_dir', data), ('workspace_dir', space)):
+        for root in _roots(manifest, key):
+            config = _rebase(config, root, str(new))
+    return config
+
+
 def _rebase(value, old, new):
     if isinstance(value, dict):
         return {k: _rebase(v, old, new) for k, v in value.items()}
@@ -907,8 +932,7 @@ def stage(archive_path, config_path, passphrase=None, now=None):
         unpacked, manifest, original_config = _unpack(Path(archive_path).expanduser(), folder, passphrase, config_path)
         if manifest.get('mirror_keys'):  # the move's keys never wait on the disk: sealed with this Machine's own now
             data = Path(config_path).expanduser().parent
-            config = _rebase(original_config, manifest.get('data_dir'), str(data))
-            config = _rebase(config, manifest.get('workspace_dir'), str(_workspace(None)))
+            config = _rebased(original_config, manifest, data, _workspace(None))
             key, fresh = _destination_key(config)
             _, settled = _settle_mirrors(unpacked, manifest.pop('mirror_keys'), key)
             fd = os.open(folder / 'mirrors.json', os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)  # the key, checked as it goes live
@@ -1101,8 +1125,9 @@ def _mirror_places(config, original_config, manifest, unpacked, data, space):
         if not module or not old.get('store') or not isinstance(new, dict):
             continue
         database = Path(old['store']).expanduser() / module.DB_NAME
-        for root, folder, base in ((manifest.get('workspace_dir'), 'workspace', space), (manifest.get('data_dir'), 'data', data)):
-            if root and database.is_relative_to(Path(root).expanduser()):
+        for root, folder, base in [(root, folder, base) for key, folder, base in (('workspace_dir', 'workspace', space), ('data_dir', 'data', data))
+                                   for root in _roots(manifest, key)]:
+            if database.is_relative_to(Path(root).expanduser()):
                 relative = database.relative_to(Path(root).expanduser())
                 if (unpacked / folder / relative).is_file():
                     new['store'] = str((base / relative).parent)
@@ -1259,8 +1284,7 @@ def _import(archive_path, config_path, passphrase=None, workspace=None, openclaw
                 hosted_here = json.loads(config_path.read_text())
             except ValueError:
                 hosted_here = {}
-        config = _rebase(original_config, manifest.get('data_dir'), str(data))
-        config = _rebase(config, manifest.get('workspace_dir'), str(_workspace(workspace)))
+        config = _rebased(original_config, manifest, data, _workspace(workspace))
         _mirror_places(config, original_config, manifest, unpacked, data, _workspace(workspace))
         _mirror_conflicts(unpacked, workspace)
         # Sealed with this Machine's key and their sends held while still unpacked: no mirror is ever in place half done.

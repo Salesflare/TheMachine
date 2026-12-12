@@ -3,15 +3,15 @@ title: Configurer une Machine hébergée
 area: getting-started
 summary: Connectez-vous, lancez votre période d’essai gratuite, connectez votre messagerie et choisissez votre IA. Cela prend quelques minutes.
 code: onboarding.py, dashboard.html
-site: Mail and Calendar, Your AI, Continue with Google, Continue with Microsoft, Turn on, Add more any time, More sources, Open your dashboard, Sources, Ask for a source, Build it, Add a passkey, Use an authenticator app instead, Add to Claude, Back, Start free trial
+site: Mail and Calendar, Your AI, Continue with Google, Continue with Microsoft, Turn on, Add more any time, More sources, Open your dashboard, Sources, Ask for a source, Build it, Add a passkey, Use an authenticator app instead, Back, Start free trial, Skip for now
 order: 1
-translated: aa4d36f788fcae5e
+translated: 4f0eac90f216ffea
 ---
 Une Machine hébergée fonctionne dans le cloud, dans l’UE, rien que pour vous. Nous la maintenons en fonctionnement et à jour.
 
 ## Inscription
 
-1. Sur app.themachine.computer, appuyez sur **Continuer avec Google** ou **Continuer avec Microsoft**. Votre compte est alors créé. Avec Google, le même écran vous demande l’accès à Gmail et à Google Agenda. Autorisez-les pour connecter votre messagerie, sans passer par un deuxième écran Google.
+1. Sur app.themachine.computer, appuyez sur **Continuer avec Google** ou **Continuer avec Microsoft**. Votre compte est alors créé. Avec Google, le même écran vous demande l’accès à Gmail et à Google Agenda. Autorisez-les pour connecter votre messagerie, sans passer par un deuxième écran Google. Gmail n’est pas coché ? L’écran suivant vous le redemande une fois. **Passer pour l’instant** le garde pour plus tard.
 2. Choisissez la taille et l’adresse de votre Machine. Les {trial_days} premiers jours sont gratuits et rien ne vous sera facturé avant la fin de cette période. Si la configuration ne vous demande pas de carte bancaire, ajoutez-en une sur la page de votre compte avant la fin de la période.
 3. Appuyez sur **Ajouter une clé d’accès**, puis utilisez votre empreinte digitale, votre visage ou le code PIN de votre appareil. Vous préférez une application d’authentification ? Ouvrez **Utiliser plutôt une application d’authentification**, scannez le code, saisissez les six chiffres et appuyez sur **Activer**.
 
@@ -29,7 +29,7 @@ Vos premières tâches y apparaissent : votre Machine consulte d’abord vos e-m
 
 La configuration ne vous demande rien de facultatif. Ensuite, **Ajouter d’autres éléments à tout moment**, sur la page de configuration, vous donne accès à **Plus de sources**, comme Slack, WhatsApp, GitHub, [Telegram](telegram.md) et [Codex](hand-to-agent.md). Votre tableau de bord vous suggère aussi une source si cela peut vous aider, comme GitHub lorsque vous recevez régulièrement des e-mails à ce sujet.
 
-Quand votre Machine est prête, **Ouvrir votre tableau de bord** apparaît en haut de l’écran. **Ajouter à Claude** vous permet de poser à Claude des questions sur vos e-mails et vos tâches. Pour recevoir des notifications, ajoutez The Machine à l’écran d’accueil de votre téléphone : consultez [Installer l’app et activer les notifications](phone-app.md).
+Quand votre Machine est prête, **Ouvrir votre tableau de bord** apparaît en haut de l’écran. Pour recevoir des notifications, ajoutez The Machine à l’écran d’accueil de votre téléphone : consultez [Installer l’app et activer les notifications](phone-app.md).
 
 ## Demander une source
 

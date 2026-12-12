@@ -3,15 +3,15 @@ title: Configura una Machine nel cloud
 area: getting-started
 summary: Accedi, avvia i giorni di prova gratuita, collega la posta e scegli la tua IA. Bastano pochi minuti.
 code: onboarding.py, dashboard.html
-site: Mail and Calendar, Your AI, Continue with Google, Continue with Microsoft, Turn on, Add more any time, More sources, Open your dashboard, Sources, Ask for a source, Build it, Add a passkey, Use an authenticator app instead, Add to Claude, Back, Start free trial
+site: Mail and Calendar, Your AI, Continue with Google, Continue with Microsoft, Turn on, Add more any time, More sources, Open your dashboard, Sources, Ask for a source, Build it, Add a passkey, Use an authenticator app instead, Back, Start free trial, Skip for now
 order: 1
-translated: aa4d36f788fcae5e
+translated: 4f0eac90f216ffea
 ---
 Una Machine nel cloud funziona online, nell’UE, solo per te. La teniamo attiva e aggiornata.
 
 ## Registrati
 
-1. Vai su app.themachine.computer e premi **Continua con Google** o **Continua con Microsoft**. In questo modo crei il tuo account. Se scegli Google, nella stessa schermata ti verrà chiesto di collegare Gmail e Calendar. Autorizzali e la posta sarà collegata, senza un secondo passaggio su Google.
+1. Vai su app.themachine.computer e premi **Continua con Google** o **Continua con Microsoft**. In questo modo crei il tuo account. Se scegli Google, nella stessa schermata ti verrà chiesto di collegare Gmail e Calendar. Autorizzali e la posta sarà collegata, senza un secondo passaggio su Google. Non hai selezionato Gmail? La schermata successiva te lo chiede ancora una volta. **Salta per ora** lo rimanda a dopo.
 2. Scegli le dimensioni e l’indirizzo della tua Machine. I primi {trial_days} giorni sono gratis e non ti verrà addebitato nulla prima della fine del periodo. Se durante la configurazione non ti viene chiesto un metodo di pagamento, aggiungilo alla pagina del tuo account prima della fine del periodo.
 3. Premi **Aggiungi una passkey** e usa l’impronta digitale, il volto o il PIN del dispositivo. Preferisci un’app di autenticazione? Apri **Usa invece un’app di autenticazione**, scansiona il codice, inserisci le sei cifre e premi **Attiva**.
 
@@ -29,7 +29,7 @@ Qui trovi le prime attività: la tua Machine controlla prima le email più recen
 
 La configurazione non chiede nulla di facoltativo. In seguito, **Aggiungi altro quando vuoi** nella pagina di configurazione include **Altre fonti**, come Slack, WhatsApp, GitHub, [Telegram](telegram.md) e [Codex](hand-to-agent.md). Anche la dashboard ti suggerisce di aggiungere una fonte quando può essere utile, per esempio GitHub se continui a ricevere email al riguardo.
 
-Quando la tua Machine è pronta, in alto compare **Apri la tua dashboard**. **Aggiungi a Claude** ti permette di chiedere a Claude informazioni sulle email e sulle attività. Per ricevere notifiche, aggiungi The Machine alla schermata Home del telefono: vedi [Installa l’app e attiva le notifiche](phone-app.md).
+Quando la tua Machine è pronta, in alto compare **Apri la tua dashboard**. Per ricevere notifiche, aggiungi The Machine alla schermata Home del telefono: vedi [Installa l’app e attiva le notifiche](phone-app.md).
 
 ## Richiedi una fonte
 

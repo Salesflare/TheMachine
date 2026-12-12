@@ -3,15 +3,15 @@ title: Configura una Machine alojada
 area: getting-started
 summary: Inicia sesión, empieza tus días gratis, conecta tu correo y elige tu IA. Solo tardarás unos minutos.
 code: onboarding.py, dashboard.html
-site: Mail and Calendar, Your AI, Continue with Google, Continue with Microsoft, Turn on, Add more any time, More sources, Open your dashboard, Sources, Ask for a source, Build it, Add a passkey, Use an authenticator app instead, Add to Claude, Back, Start free trial
+site: Mail and Calendar, Your AI, Continue with Google, Continue with Microsoft, Turn on, Add more any time, More sources, Open your dashboard, Sources, Ask for a source, Build it, Add a passkey, Use an authenticator app instead, Back, Start free trial, Skip for now
 order: 1
-translated: aa4d36f788fcae5e
+translated: 4f0eac90f216ffea
 ---
 Una Machine alojada funciona en la nube, en la UE y solo para ti. Nos encargamos de mantenerla en marcha y al día.
 
 ## Regístrate
 
-1. En app.themachine.computer, pulsa **Continuar con Google** o **Continuar con Microsoft**. Así crearás tu cuenta. Si eliges Google, en la misma pantalla te pediremos acceso a Gmail y Calendar. Concédelo y tu correo quedará conectado, sin tener que volver a iniciar sesión en Google.
+1. En app.themachine.computer, pulsa **Continuar con Google** o **Continuar con Microsoft**. Así crearás tu cuenta. Si eliges Google, en la misma pantalla te pediremos acceso a Gmail y Calendar. Concédelo y tu correo quedará conectado, sin tener que volver a iniciar sesión en Google. ¿No marcaste Gmail? La siguiente pantalla te lo pide una vez más. **Omitir por ahora** lo deja para más tarde.
 2. Elige el tamaño y la dirección de tu Machine. Los primeros {trial_days} días son gratis y no se te cobrará nada hasta que terminen. Si durante la configuración no te pedimos una tarjeta, añádela en la página de tu cuenta antes de que acaben.
 3. Pulsa **Añadir una clave de acceso** y usa tu huella, tu cara o el PIN de tu dispositivo. ¿Prefieres una app de autenticación? Abre **Usar una app de autenticación**, escanea el código, escribe los seis dígitos y pulsa **Activar**.
 
@@ -29,7 +29,7 @@ Allí encontrarás tus primeras tareas: tu Machine revisa primero los correos m�
 
 La configuración no te pide nada opcional. Después, en la página de configuración, **Añadir más cuando quieras** te permite acceder a **Más fuentes**, como Slack, WhatsApp, GitHub, [Telegram](telegram.md) y [Codex](hand-to-agent.md). Tu panel también te recomienda fuentes cuando resulta útil, como GitHub si sigues recibiendo correos suyos.
 
-Cuando tu Machine esté lista, verás **Abrir tu panel** en la parte superior. **Añadir a Claude** te permite preguntarle a Claude sobre tu correo y tus tareas. Para recibir notificaciones, añade The Machine a la pantalla de inicio de tu móvil. Consulta [Instala la app y activa las notificaciones](phone-app.md).
+Cuando tu Machine esté lista, verás **Abrir tu panel** en la parte superior. Para recibir notificaciones, añade The Machine a la pantalla de inicio de tu móvil. Consulta [Instala la app y activa las notificaciones](phone-app.md).
 
 ## Pide una fuente
 

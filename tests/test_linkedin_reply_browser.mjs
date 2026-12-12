@@ -185,7 +185,10 @@ const sample = async (name, expected = ['Fixture reply 1', 'Fixture reply 2']) =
   }
   let result;
   try {
-    result = await run('python3', ['tests/test_linkedin_reply_speed.py', '--browser'], {env, timeout: 25000});
+    result = await run('python3', ['tests/test_linkedin_reply_speed.py', '--browser'], {env, timeout: 25000}).catch(error => {
+      error.message = name + ': ' + error.message + ' tabs=' + tabs + ' requests=' + requests.join(',');
+      throw error;
+    });
     const trace = name + ': ' + result.stderr + 'tabs=' + tabs + ' requests=' + requests.join(',');
     assert.deepEqual(posts.map(p => p.body.text), expected, trace);
     assert.equal(new Set(posts.map(p => p.originToken)).size, posts.length);

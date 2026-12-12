@@ -725,3 +725,31 @@ test('Gemini\'s app metadata has instructions (also under their old name) and a 
     assert.match(xml, /<string name="assistant_functions_description">[^<]{20,}<\/string>/, d);
   }
 });
+
+test('Android decides the microphone itself, never through Capacitor\'s allowNavigation check', () => {
+  // Capacitor 8.7.1 also checks server.allowNavigation, whose "*.ts.net" matches one label and which lists no custom
+  // domain: handing the request on refused Talk and dictation on Tailscale and custom-domain Machines
+  const java = fs.readFileSync(path.join(__dirname, '..', 'android', 'app', 'src', 'main', 'java', 'computer', 'themachine', 'app', 'MachineShellPlugin.java'), 'utf8');
+  const ask = java.slice(java.indexOf('public void onPermissionRequest('), java.indexOf('private void micAnswered('));
+  assert.ok(ask.length > 100, 'MachineChrome.onPermissionRequest');
+  assert.match(ask, /shell\.micGate\.request\(request, request\.getResources\(\),\s+shell\.machineOrigin\(\)/);
+  assert.match(ask, /micPermission\.launch\(Manifest\.permission\.RECORD_AUDIO\)/);
+  assert.doesNotMatch(ask, /super\.onPermissionRequest\(/);
+});
+
+test('inject: on Android the main frame tells the app before each microphone request, and only for audio', async () => {
+  const base = 'https://desk.tail1234.ts.net/';
+  const p = page(base), asked = phone(p, {micIntent: {state: 'ok'}}), opened = [];
+  p.win.navigator = {mediaDevices: {getUserMedia: async c => { opened.push([asked.filter(a => a === 'micIntent').length, c]); return 'stream'; }}};
+  await p.run({base, device: {platform: 'fcm'}});
+  assert.equal(await p.win.navigator.mediaDevices.getUserMedia({audio: true}), 'stream');
+  assert.equal(await p.win.navigator.mediaDevices.getUserMedia({audio: {echoCancellation: true}}), 'stream');
+  await p.win.navigator.mediaDevices.getUserMedia({audio: true, video: true}); // the app denies these anyway: no word for them
+  assert.deepEqual(opened.map(([n]) => n), [1, 2, 2], 'one word each, before the request');
+  // iOS judges the frame itself (MediaGate): nothing wrapped there
+  const q = page(base), mine = async () => 'stream';
+  q.win.webkit = {messageHandlers: {machinePhone: {postMessage: async () => ({state: 'ok'})}}};
+  q.win.navigator = {mediaDevices: {getUserMedia: mine}};
+  await q.run({base, device: {platform: 'apns'}});
+  assert.equal(q.win.navigator.mediaDevices.getUserMedia, mine);
+});

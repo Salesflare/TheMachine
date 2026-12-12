@@ -55,11 +55,7 @@ sec=location.protocol==='https:'?'; Secure':'',base=`theme=${t}; Path=/; Max-Age
 document.cookie=gone;if(!ip)for(let i=0;i<labels.length-1;i++)document.cookie=gone+'; Domain='+labels.slice(i).join('.');
 if(parent.includes('.')&&!ip)document.cookie=base+'; Domain='+parent;if(!document.cookie.includes('theme='+t))document.cookie=base;pick()};
 try{if(localStorage.getItem('side')==='collapsed')root.dataset.side='collapsed'}catch{}window.applyTheme=pick;pick();sys.addEventListener('change',pick);document.addEventListener('visibilitychange',()=>{if(!document.hidden){pick();window.showTheme?.()}})})();</script>
-<link rel="icon" type="image/png" sizes="32x32" href="brand/favicon-32.png">
-<link rel="icon" type="image/png" sizes="512x512" href="brand/favicon-512.png">
-<link rel="apple-touch-icon" href="brand/favicon-512.png">
-<link rel="manifest" href="manifest.webmanifest" crossorigin="use-credentials">
-<meta name="apple-mobile-web-app-title" content="The Machine">
+<!--@include dashboard/shell-head.html-->
 <style>
 /*@include dashboard/base-tokens.css*/
 /*@include dashboard/base-omarchy.css*/
@@ -103,6 +99,7 @@ try{if(localStorage.getItem('side')==='collapsed')root.dataset.side='collapsed'}
 /*@include dashboard/routines-page.css*/
 /*@include dashboard/inbox-view.css*/
 /*@include dashboard/inbox-actions.css*/
+/*@include dashboard/inbox-swipe.css*/
 /*@include dashboard/inbox-split.css*/
 /*@include dashboard/inbox-wait.css*/
 /*@include dashboard/inbox-dock.css*/
@@ -309,6 +306,7 @@ addEventListener('load',()=>{if(!self.appStarted)fail()});setTimeout(()=>{if(!se
 /*@include dashboard/routines-page.js*/
 /*@include dashboard/inbox-view.js*/
 /*@include dashboard/inbox-actions.js*/
+/*@include dashboard/inbox-swipe.js*/
 /*@include dashboard/inbox-split.js*/
 /*@include dashboard/inbox-wait.js*/
 /*@include dashboard/inbox-dock.js*/

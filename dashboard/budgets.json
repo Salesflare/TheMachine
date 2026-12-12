@@ -94,6 +94,7 @@
     "ibsplit": 2900,
     "ibwait": 870,
     "ibactions": 2500,
+    "ibswipe": 2780,
     "ibdock": 850,
     "ibfresh": 1550,
     "iblink": 1350,
@@ -109,6 +110,6 @@
     "subs": 3000,
     "talk": 16100,
     "voice": 5700,
-    "whatsnew": 6200
+    "whatsnew": 6480
   }
 }

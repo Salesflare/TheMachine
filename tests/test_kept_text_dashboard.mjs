@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {dashboardPage} from './dashboard-page.mjs';
+import {TEXT_END} from './keys.mjs';
 const {chromium}=await import('./browser.mjs');
 
 // What someone typed to send and didn't send yet (dashboard/todos-kept.js): it survives Esc, the ×, the phone's Back, another
@@ -43,7 +44,7 @@ const settled=p=>p.evaluate(async()=>{await ktReady;ktBack();await navigator.loc
 const ready=p=>p.locator('#suggestions article[id]').first().waitFor();
 const shot=async(p,name)=>{if(shots)await p.screenshot({path:`${shots}/${name}-${p.viewportSize().width}.png`,animations:'disabled'})};
 const smart=async(p,id)=>{await p.evaluate(x=>openSend(x,taskActions(state.suggestions.find(s=>s.id===x))[0].revision),id);await p.locator('#send-dialog[open]').waitFor()};
-const typeIn=async(p,sel,text)=>{await p.locator(sel).click();await p.keyboard.press('Control+End');await p.keyboard.type(text)};
+const typeIn=async(p,sel,text)=>{await p.locator(sel).click();await p.keyboard.press(TEXT_END);await p.keyboard.type(text)};
 const from=async(p,v)=>{await p.locator('#send-from').click();const m=p.locator('#cm-menu');await m.waitFor({state:'visible'});await m.getByText(v,{exact:true}).click();await m.waitFor({state:'hidden'});await p.locator('#send-from',{hasText:v}).waitFor()};
 const text=p=>p.locator('#send-rich-body').innerText();
 // Asked again from here: waitForFunction takes an async function's promise itself for a yes

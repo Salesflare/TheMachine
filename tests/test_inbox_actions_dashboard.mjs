@@ -76,7 +76,6 @@ if(preview){
   const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
   const item=id=>page.locator(`.ib-item:has([data-ib-event="${id}"])`);
   const chip=id=>page.locator(`[data-ib-show="${id}"]`);
-  const menu=page.locator('.ib-more summary');
   const shot=async (name,crop)=>{if(shots){await quiet(page);await page.evaluate(()=>document.fonts.ready);
    await page.waitForFunction(()=>[...document.images].every(i=>!i.getClientRects().length||i.naturalWidth>0));
    assert.equal(await page.locator('#notice').innerText(),'');
@@ -84,45 +83,110 @@ if(preview){
    await page.screenshot({path:path+'.png',animations:'disabled',scale:'css'});
    if(crop)await crop.screenshot({path:path+'-3x.png',animations:'disabled',scale:'device'})}};
   const toast=text=>page.locator('#toast.show').filter({hasText:english(text)});
-  const fit=()=>page.evaluate(()=>{const b=document.querySelector('#ib-bar'),c=b.querySelector('.scope-filter'),s=b.querySelector('select');const a=c.getBoundingClientRect(),z=s.getBoundingClientRect(),m=b.querySelector('summary');return a.right<=z.left&&z.right<=innerWidth&&Math.abs(a.top-z.top)<6&&getComputedStyle(m,'::before').content==='none'});
+  // Every view is a chip (no "…" menu), the same height as the channel, the picked one in sight inside the row (which
+  // scrolls sideways), and a fade only on a side that has more. On a phone the row and the channel share one center line.
+  const fit=()=>page.evaluate(mobile=>{const b=document.querySelector('#ib-bar'),row=b.querySelector('.scope-filter'),s=b.querySelector('select');
+   const a=row.getBoundingClientRect(),z=s.getBoundingClientRect(),chips=[...row.querySelectorAll('button')].map(c=>c.getBoundingClientRect()),on=row.querySelector('[aria-pressed=true]').getBoundingClientRect();
+   const mid=r=>r.top+r.height/2,max=row.scrollWidth-row.clientWidth;
+   return {ok:(!mobile||a.right<=z.left&&chips.every(c=>Math.abs(mid(c)-mid(z))<0.5))&&z.right<=innerWidth&&chips.every(c=>Math.abs(c.height-z.height)<0.5)&&on.left>=a.left-0.5&&on.right<=a.right+0.5,
+    chips:chips.length,text:row.innerText,start:row.classList.contains('ib-fade-s')===row.scrollLeft>1,end:row.classList.contains('ib-fade-e')===row.scrollLeft<max-1}},mobile);
+  const fits=async()=>{await page.waitForFunction(()=>{const row=document.querySelector('#ib-bar .scope-filter'),on=row?.querySelector('[aria-pressed=true]');if(!on)return false;
+   const a=row.getBoundingClientRect(),c=on.getBoundingClientRect();return c.left>=a.left-0.5&&c.right<=a.right+0.5});const f=await fit();assert.ok(f.ok&&f.start&&f.end,JSON.stringify(f));assert.equal(f.chips,6);assert.doesNotMatch(f.text,/…|\.\.\./)};
   await page.goto(`http://127.0.0.1:${server.address().port}/`);
   await page.locator('#tab-inbox:not([hidden])').waitFor({state:'attached'});
   await page.locator('#tab-inbox').evaluate(el=>el.click());
   await item(1).waitFor();await page.locator('.ib-channel').waitFor();
   await item(4).locator('.msg-tick[data-delivery="read"]').waitFor();
-  if(mobile)assert.ok(await fit(),'filters and channel fit in one line');
+  await fits();
   assert.equal(await chip('me').locator('small').textContent(),'2');
   assert.equal(await chip('them').locator('small').textContent(),'1');
+  if(!mobile){const row=page.locator('#ib-bar .scope-filter'),box=await row.boundingBox();await page.mouse.move(box.x+box.width/2,box.y+box.height/2);
+   await page.mouse.wheel(0,200);await page.waitForFunction(()=>document.querySelector('#ib-bar .scope-filter').scrollLeft>0);
+   assert.match(await row.getAttribute('class'),/ib-fade-s/,'a mouse wheel scrolls the views sideways');await row.evaluate(r=>{r.scrollLeft=0})}
   await shot('inbox');
   await chip('me').click();await item(3).waitFor();assert.equal(await page.locator('#ib-list .ib-item').count(),2);await shot('to-do');
   await chip('them').click();await item(2).waitFor();assert.equal(await page.locator('#ib-list .ib-item').count(),1);
-  await menu.click();assert.equal(await chip('snoozed').locator('small').textContent(),'1');await shot('menu');
-  await chip('snoozed').click();await item(5).waitFor();assert.match(await menu.innerText(),/Snoozed/);
+  assert.equal(await chip('snoozed').locator('small').textContent(),'1');
+  await chip('snoozed').click();await item(5).waitFor();assert.equal(await chip('snoozed').getAttribute('aria-pressed'),'true');
   assert.equal(await item(5).locator('.ib-event').innerText(),english('Snoozed until {}','today 12:00'));
-  if(mobile)assert.ok(await fit(),'active Snoozed chip and channel fit in one line');
+  await fits();
   await page.mouse.move(10,100);await shot('snoozed',page.locator('#ib-bar .scope-filter'));
   await chip('inbox').click();await item(1).waitFor();
   if(mobile){
-   await item(1).locator('.ib-row').dispatchEvent('pointerdown',{pointerType:'touch',clientX:210,clientY:220});
-   await item(1).locator('.ib-row').dispatchEvent('pointermove',{pointerType:'touch',clientX:150,clientY:223});
-   await item(1).locator('.ib-row').dispatchEvent('pointerup',{pointerType:'touch'});
-   assert.ok((await item(1).getAttribute('class')).includes('ib-reveal'));
-  }else await item(1).hover();
-  await page.waitForFunction(()=>getComputedStyle(document.querySelector('.ib-item .ib-actions')).opacity==='1');
-  if(mobile)assert.ok(await item(1).locator('.ib-actions').evaluate((el)=>el.getBoundingClientRect().right<=innerWidth-8),
-   'actions stay clear of the phone edge');
-  await shot('row-actions',item(1));
-  await item(1).getByRole('button',{name:english('Snooze'),exact:true}).click();
-  const preset=page.locator('#snooze-dialog[open]').getByRole('button',{name:english('2 hours')});
-  await preset.waitFor();await shot('snooze-dialog');await preset.click();
-  await item(1).waitFor({state:'detached'});
-  const undo=toast('Snoozed it').getByRole('button',{name:english('Undo')});
-  await undo.waitFor();await shot('snooze-toast');await undo.click();await item(1).waitFor();
-  if(!mobile)await item(1).hover();else await item(1).locator('.ib-row').focus();
-  await item(1).getByRole('button',{name:english('Mark done'),exact:true}).click();await item(1).waitFor({state:'detached'});
+   // A finger swipes a row (inbox-swipe.js), through the phone's real touch path (CDP touches, timed): a scroll,
+   // the touch-action and the click a release makes are the browser's own
+   const cdp=await context.newCDPSession(page),t0=Date.now()/1e3;let at=0;
+   const touch=(type,x,y)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x,y}],timestamp:t0+(at+=.016)});
+   // from (x,y) by dx,dy in steps 16 ms apart (a slow drag); ms: the whole move's time instead (a fling); hold: not let go
+   const drag=async(x,y,dx,dy,{steps=12,ms,hold}={})=>{if(ms)at-=.016-ms/1e3/steps;await touch('touchStart',x,y);
+    for(let i=1;i<=steps;i++){if(ms)at+=ms/1e3/steps-.016;await touch('touchMove',x+dx*i/steps,y+dy*i/steps)}if(!hold)await touch('touchEnd')};
+   const mid=async id=>{const b=await item(id).boundingBox();return [b.x+b.width/2,b.y+30,b.width]};
+   const swiping=()=>page.locator('.ib-swiping').count(),opened=()=>page.locator('#email-dialog[open],#send-dialog[open]').count();
+   // the icon in the middle of the uncovered color's height, 24 px in from the row's edge (the grown icon measured unscaled)
+   const iconAt=async side=>{const m=await item(1).evaluate(el=>{const r=el.getBoundingClientRect(),i=el.querySelector('.ib-swipe-bg svg'),b=i.getBoundingClientRect(),
+     s=new DOMMatrix(getComputedStyle(i).transform).a,cx=(b.left+b.right)/2,half=b.width/s/2;
+    return {dy:Math.abs((b.top+b.bottom)/2-(r.top+r.bottom)/2),right:cx-half-r.left,left:r.right-(cx+half)}},side);
+    assert.ok(m.dy<.5,`the ${side} icon sits in the middle of the row (${m.dy})`);
+    assert.ok(Math.abs(m[side]-24)<.5,`the ${side} icon is 24 px in from the edge (${m[side]})`)};
+   await page.evaluate(()=>{self.buzz=0;navigator.vibrate=()=>++self.buzz>0});
+   // a press shows no buttons over the words any more
+   {const [x,y]=await mid(1);await touch('touchStart',x,y);await touch('touchEnd');await page.locator('#email-dialog[open]').waitFor();
+    assert.equal(await item(1).locator('.ib-actions').evaluate(el=>getComputedStyle(el).opacity),'0','a tap shows no row buttons');
+    await page.keyboard.press('Escape');await page.locator('#email-dialog[open]').waitFor({state:'detached'})}
+   // short of the commit point: back where it was, nothing done, nothing opened
+   {const [x,y,w]=await mid(1);await drag(x-60,y,w*.25,0,{hold:1});
+    assert.equal(await page.locator('.ib-swiping:not(.ib-swipe-go)').count(),1,'the row follows the finger, short of the commit point');
+    await touch('touchEnd');await page.waitForFunction(()=>!document.querySelector('.ib-swiping'));
+    assert.equal(await opened(),0,'a swipe opens no conversation');assert.deepEqual(posted,[])}
+   // a scroll stays a scroll, and a swipe from the screen's edge is the phone's Back
+   {const [x,y,w]=await mid(2);await drag(x,y,14,-120,{hold:1});assert.equal(await swiping(),0,'a vertical move is a scroll');await touch('touchEnd');
+    await drag(8,y,w*.7,0,{hold:1});assert.equal(await swiping(),0,'a swipe from the edge is left to the phone');await touch('touchEnd');
+    // (it opened the side menu, the app's own edge swipe)
+    assert.deepEqual(posted,[]);await page.evaluate(()=>drawerClose());await page.waitForFunction(()=>!drawerIs())}
+   // left past the commit point: the clock on amber, then the Later picker; closed without a pick, the row comes back
+   {const [x,y,w]=await mid(1);await drag(x+80,y,-w*.5,0,{hold:1});
+    assert.equal(await item(1).locator('.ib-swipe-bg').getAttribute('data-kind'),'snooze');
+    assert.ok(await item(1).evaluate(el=>el.classList.contains('ib-swipe-go')),'past the commit point');
+    assert.equal(await page.evaluate(()=>self.buzz),1,'one tick at the commit point');
+    assert.equal(await item(1).locator('.ib-actions').evaluate(el=>getComputedStyle(el).visibility),'hidden','no buttons on a moving row');
+    await iconAt('left');
+    await shot('swipe-snooze',item(1));await touch('touchEnd');
+    await page.locator('#snooze-dialog[open]').waitFor();await page.locator('#snooze-dialog [aria-label="Close picker"]').click();
+    await page.waitForFunction(()=>!document.querySelector('.ib-swiping'));assert.equal(await opened(),0)}
+   // a fast fling commits short of the commit point too
+   {const [x,y,w]=await mid(1);await drag(x+80,y,-w*.2,0,{steps:4,ms:40})}
+   const preset=page.locator('#snooze-dialog[open]').getByRole('button',{name:english('2 hours')});
+   await preset.waitFor();await preset.click();
+   await item(1).waitFor({state:'detached'});
+   const undo=toast('Snoozed it').getByRole('button',{name:english('Undo')});
+   await undo.waitFor();await undo.click();await item(1).waitFor();
+   // (Undo's own "Back on the list." gone first, so the shot shows the swipe alone)
+   await page.locator('#toast.show').waitFor({state:'detached'});
+   // right past the commit point: the check on green, Mark done with its Undo
+   {const [x,y,w]=await mid(1);await drag(x-80,y,w*.5,0,{hold:1});
+    assert.equal(await item(1).locator('.ib-swipe-bg').getAttribute('data-kind'),'done');
+    await iconAt('right');
+    await shot('swipe-done',item(1));await touch('touchEnd')}
+   await item(1).waitFor({state:'detached'});  }else{
+   await item(1).hover();
+   await page.waitForFunction(()=>getComputedStyle(document.querySelector('.ib-item .ib-actions')).opacity==='1');
+   // the buttons sit where the time was: the name and the preview end before them
+   const clear=await item(1).evaluate(el=>{const a=el.querySelector('.ib-actions').getBoundingClientRect().left;
+    return ['.ib-who','.ib-what'].map(s=>el.querySelector(s).getBoundingClientRect().right<=a)});
+   assert.deepEqual(clear,[true,true],'no words under the hover buttons');
+   await shot('row-actions',item(1));
+   await item(1).getByRole('button',{name:english('Snooze'),exact:true}).click();
+   const preset=page.locator('#snooze-dialog[open]').getByRole('button',{name:english('2 hours')});
+   await preset.waitFor();await shot('snooze-dialog');await preset.click();
+   await item(1).waitFor({state:'detached'});
+   const undo=toast('Snoozed it').getByRole('button',{name:english('Undo')});
+   await undo.waitFor();await shot('snooze-toast');await undo.click();await item(1).waitFor();
+   await item(1).hover();
+   await item(1).getByRole('button',{name:english('Mark done'),exact:true}).click();await item(1).waitFor({state:'detached'});
+  }
   const done=toast('Marked done').getByRole('button',{name:english('Undo')});
   await done.waitFor();await shot('mark-done-toast');
-  await menu.click();await chip('done').click();await item(1).waitFor();await shot('done');
+  await chip('done').click();await item(1).waitFor();await fits();await shot('done');
   await chip('inbox').click();await item(2).waitFor();
   await item(2).locator('.ib-row').click();
   const email=page.locator('#send-dialog[open]');await email.locator('.mg-subject').waitFor();
@@ -133,7 +197,7 @@ if(preview){
   await item(3).locator('.ib-row').click();
   await page.locator('#email-dialog[open] .snooze-heading').getByRole('button',{name:english('Mark done'),exact:true}).click();
   await item(3).waitFor({state:'detached'});
-  assert.deepEqual(posted,[['times',1],['snooze',1],['undo',1],['done',1],['done',2],['done',3]]);
+  assert.deepEqual(posted,[...mobile?[['times',1]]:[],['times',1],['snooze',1],['undo',1],['done',1],['done',2],['done',3]]);
   assert.deepEqual(errors,[]);
   await context.close();
  }

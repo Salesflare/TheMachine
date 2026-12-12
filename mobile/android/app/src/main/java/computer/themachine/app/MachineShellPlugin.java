@@ -102,6 +102,7 @@ public class MachineShellPlugin extends Plugin {
     private String pendingPlace; // a link's #card= or #chat= (AppLink), for when the saved Machine's page is in
     private String injectSource;
     private boolean signingOut;
+    final MicGate micGate = new MicGate();
 
     @Override
     public void load() {
@@ -144,19 +145,20 @@ public class MachineShellPlugin extends Plugin {
 
     /** Whether a page's origin is the saved Machine's (scheme, host and port). */
     boolean isMachine(Uri origin) {
-        String want = machineOrigin();
-        if (want == null || origin == null || !"https".equals(origin.getScheme()) || origin.getHost() == null) return false;
-        return want.equals("https://" + origin.getHost().toLowerCase() + (origin.getPort() == -1 || origin.getPort() == 443 ? "" : ":" + origin.getPort()));
+        return origin != null && MicOrigin.same(machineOrigin(), origin.getScheme(), origin.getHost(), origin.getPort());
     }
 
     /**
-     * The WebView's microphone: only for the Machine's own page, and only audio; Capacitor's client asks the phone.
-     * A No the phone won't ask again for (a second No, or no question shown at all) is kept, for micState.
+     * The WebView's microphone: only for the Machine's own main frame, and only audio (MicGate, MicOrigin); this client
+     * asks the phone for RECORD_AUDIO itself and never hands the request to Capacitor's. A No the phone won't ask again
+     * for (a second No, or no question shown at all) is kept, for micState.
      */
     static class MachineChrome extends BridgeWebChromeClient {
         private final MachineShellPlugin shell;
         private final ActivityResultLauncher<String> cameraPermission;
         private final ActivityResultLauncher<Intent> camera;
+        private final ActivityResultLauncher<String> micPermission;
+        private long micAsked;
         private ValueCallback<Uri[]> captureCallback;
         private File captureFile;
         private Uri captureUri;
@@ -171,6 +173,7 @@ public class MachineShellPlugin extends Plugin {
             });
             camera = bridge.registerForActivityResult(new ActivityResultContracts.StartActivityForResult(),
                 result -> finishCapture(result.getResultCode() == Activity.RESULT_OK));
+            micPermission = bridge.registerForActivityResult(new ActivityResultContracts.RequestPermission(), this::micAnswered);
         }
 
         @Override
@@ -234,39 +237,41 @@ public class MachineShellPlugin extends Plugin {
 
         @Override
         public void onPermissionRequest(PermissionRequest request) {
-            boolean audioOnly = request.getResources().length > 0;
-            for (String r : request.getResources()) audioOnly &= PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(r);
-            if (!audioOnly || !shell.isMachine(request.getOrigin())) {
+            Uri origin = request.getOrigin();
+            boolean permitted = ContextCompat.checkSelfPermission(shell.getContext(), Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
+            MicGate.Step step = origin == null ? MicGate.Step.DENY : shell.micGate.request(request, request.getResources(),
+                shell.machineOrigin(), origin.getScheme(), origin.getHost(), origin.getPort(), System.currentTimeMillis(), permitted);
+            if (step == MicGate.Step.DENY) {
                 request.deny();
-                return;
+            } else if (step == MicGate.Step.GRANT) {
+                shell.prefs().edit().remove("micDenied").remove("micBlocked").apply();
+                request.grant(new String[] { MicOrigin.AUDIO });
+            } else {
+                micAsked = System.currentTimeMillis();
+                micPermission.launch(Manifest.permission.RECORD_AUDIO);
             }
-            long asked = System.currentTimeMillis();
-            super.onPermissionRequest(new PermissionRequest() {
-                @Override
-                public Uri getOrigin() {
-                    return request.getOrigin();
-                }
+        }
 
-                @Override
-                public String[] getResources() {
-                    return request.getResources();
-                }
+        @Override
+        public void onPermissionRequestCanceled(PermissionRequest request) {
+            shell.micGate.canceled(request);
+            super.onPermissionRequestCanceled(request);
+        }
 
-                @Override
-                public void grant(String[] resources) {
-                    shell.prefs().edit().remove("micDenied").remove("micBlocked").apply();
-                    request.grant(resources);
-                }
-
-                @Override
-                public void deny() {
-                    boolean again = ActivityCompat.shouldShowRequestPermissionRationale(shell.getActivity(), Manifest.permission.RECORD_AUDIO);
-                    boolean fast = System.currentTimeMillis() - asked < 400; // no question was shown
-                    boolean before = shell.prefs().getBoolean("micDenied", false);
-                    shell.prefs().edit().putBoolean("micDenied", true).putBoolean("micBlocked", !again && (fast || before)).apply();
-                    request.deny();
-                }
-            });
+        private void micAnswered(boolean granted) {
+            MicGate.Answer answer = shell.micGate.answered(granted, shell.machineOrigin());
+            PermissionRequest request = (PermissionRequest) answer.request;
+            if (granted) {
+                shell.prefs().edit().remove("micDenied").remove("micBlocked").apply();
+            } else {
+                boolean again = ActivityCompat.shouldShowRequestPermissionRationale(shell.getActivity(), Manifest.permission.RECORD_AUDIO);
+                boolean fast = System.currentTimeMillis() - micAsked < 400; // no question was shown
+                boolean before = shell.prefs().getBoolean("micDenied", false);
+                shell.prefs().edit().putBoolean("micDenied", true).putBoolean("micBlocked", !again && (fast || before)).apply();
+            }
+            if (request == null) return;
+            if (answer.grant) request.grant(new String[] { MicOrigin.AUDIO });
+            else request.deny();
         }
     }
 
@@ -283,6 +288,10 @@ public class MachineShellPlugin extends Plugin {
         switch (m.optString("ask", "")) {
             case "mic":
                 answer(reply, id, micState(), null);
+                break;
+            case "micIntent": // the main frame's getUserMedia is next (www/inject.js): MicGate lets that one request through
+                micGate.intent(System.currentTimeMillis());
+                answer(reply, id, "ok", null);
                 break;
             case "push":
                 answer(reply, id, pushState(), null);

@@ -3,7 +3,8 @@
 // computer: the photo with the source's one-color mark on its corner, who and the time, the subject or first words
 // under them; a tap opens the conversation (openEvent). Paged as it scrolls (pager), so only the
 // rows on screen are ever loaded. To do and Waiting filter open conversations by who owes a step. The channel picker
-// and the Work or Personal sidebar narrow the list. Reply opens in the message viewer; Done and Snooze are in inbox-actions.
+// and the Work or Personal sidebar narrow the list. Reply opens in the message viewer; Done and Snooze are in inbox-actions
+// (and a finger's swipe, inbox-swipe.js).
 // A lazy part (dashboard_parts.LAZY 'inbox'), loaded when the tab opens (shell-page-head.js).
 const ib={show:'inbox',channel:'',channels:[]};
 // what inbox-split.js and inbox-fresh.js find
@@ -24,7 +25,7 @@ const ibOut=r=>{const promise=r.state==='promise',w=promise?'Promise':r.todo&&({
 function ibRow(r){const mail=r.channel==='email',who=(r.who&&sender(r.who))||t('Unknown sender'),said=chatEmoji(r.what)||(mail?t('(no subject)'):''),what=r.mine?t('You: {}',said):said;
  return html`<div class="ib-item" data-ib-thread="${r.thread||r.id}"><button type="button" class="ib-row" data-ib-event="${r.id}"${r.reply?html` data-ib-reply`:html` data-ib-why="${r.why}"`}><span class="ib-src">${personPic({name:who,profile:{photo:r.pic}})}<span class="icon">${markIco(sourceMark(r.kind,r.account))}</span></span><b class="ib-who" translate="no">${who}</b><span class="ib-what" translate="no">${ibReceipt(r)}${what}</span><time class="ib-at">${ibAt(r.at)}</time></button>${ibOut(r)}${lazyIn('ibactions')?ibRowActions(r):''}</div>`}
 function ibLoad(cursor){const key=ibKey(),q=new URLSearchParams({cursor,show:ib.show,channel:ib.channel,area:ibArea()});
- return request('api/inbox?'+q).then(r=>{if(ibKey()===key&&r.channels){const changed=String(ib.channels)!==String(r.channels);ib.channels=r.channels;ib.counts=r.counts;if(changed)ibBar();else for(const e of document.querySelectorAll('[data-ib-count]'))e.textContent=ib.counts?.[e.dataset.ibCount]??''}return r})}
+ return request('api/inbox?'+q).then(r=>{if(ibKey()===key&&r.channels){const changed=String(ib.channels)!==String(r.channels);ib.channels=r.channels;ib.counts=r.counts;if(changed)ibBar();else{for(const e of document.querySelectorAll('[data-ib-count]'))e.textContent=ib.counts?.[e.dataset.ibCount]??'';ibViews()}}return r})}
 // fresh: the tab opened again, so its rows load anew
 function inboxView(fresh){const v=$('#conversations');if(!v)return;if(!lazyIn('ibactions'))return lazyRun('ibactions',()=>inboxView(fresh));if(fresh){pagerDrop('inbox');if($('#ib-list'))$('#ib-list').dataset.key=''}const key=ibKey();
  if(!v.firstChild)setHTML(v,html`<div class="ib-bar" id="ib-bar"></div><div id="ib-list"></div>`);ibBar();
@@ -32,7 +33,7 @@ function inboxView(fresh){const v=$('#conversations');if(!v)return;if(!lazyIn('i
  if(list.dataset.key!==key){list.dataset.key=key;setHTML(list,pagerSlot(key,t(IB_EMPTY[ib.show])))}
  // wide: the list and the open one side by side; new messages come in on their own (inbox-fresh.js)
  pagerMount(list);if(!p.items.length&&p.next!=null&&!p.busy)pagerMore(key);
- lazyRun('ibsplit',()=>ibSplit());lazyRun('ibfresh',()=>ibFreshStart())}
+ lazyRun('ibsplit',()=>ibSplit());lazyRun('ibfresh',()=>ibFreshStart());lazyPart('ibswipe').catch(errCaught)}
 // A filter changed: the list starts over from the newest
 function ibPick(k,v){if(ib[k]===v)return;ib[k]=v;pagerDrop('inbox');inboxView()}
 document.addEventListener('click',e=>{if(e.target.closest('[data-scope]'))setTimeout(()=>{if(!$('#conversations').hidden)inboxView()})});

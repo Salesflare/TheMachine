@@ -59,7 +59,9 @@ export async function inkAudit(page,where){
   const vis=e=>{if(!e||!e.checkVisibility())return false;const b=e.getBoundingClientRect();if(!b.width)return false;
    // whole in the screenshot and in every box that scrolls or clips it
    if(b.top<0||b.bottom>innerHeight||b.left<0||b.right>innerWidth)return false;
-   for(let a=e.parentElement;a&&a!==document.body;a=a.parentElement)if(/auto|scroll|hidden|clip/.test(getComputedStyle(a).overflowY)){const c=a.getBoundingClientRect();if(b.top<c.top-.5||b.bottom>c.bottom+.5)return false}
+   for(let a=e.parentElement;a&&a!==document.body;a=a.parentElement){const s=getComputedStyle(a),c=a.getBoundingClientRect();
+    if(/auto|scroll|hidden|clip/.test(s.overflowY)&&(b.top<c.top-.5||b.bottom>c.bottom+.5))return false;
+    if(/auto|scroll|hidden|clip/.test(s.overflowX)&&(b.left<c.left-.5||b.right>c.right+.5))return false}
    const h=document.elementFromPoint(b.left+b.width/2,b.top+b.height/2);return !!h&&(h===e||e.contains(h)||h.contains(e))},R=e=>{const b=e.getBoundingClientRect();return {x:b.left,y:b.top,w:b.width,h:b.height}};
   // the first capital of an element's text: its own box (where to look)
   const cap=(el,re=CAPS)=>{const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);for(let n;(n=w.nextNode());){const i=n.textContent.search(re);

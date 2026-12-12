@@ -632,7 +632,9 @@ class DirectTest(Base):
                 self.fail('CI installs OpenClaw: this drift guard must run there')
             self.skipTest('OpenClaw is not installed here')
         transport = '\n'.join(path.read_text(errors='replace') for path in found)
-        prompts = '\n'.join(path.read_text(errors='replace') for path in (package / 'dist').glob('system-prompt-*.mjs'))
+        # The system prompt's chunks: 2026.12 moved the model identity line from system-prompt-*.mjs to prompt-surface-*.mjs
+        prompts = '\n'.join(path.read_text(errors='replace') for pattern in ('system-prompt-*.mjs', 'prompt-surface-*.mjs')
+                             for path in (package / 'dist').glob(pattern))
         body, headers = model_direct.request(self.config, 'x')
         for field in ('store: false', 'stream: true', 'verbosity: options?.textVerbosity || "low"',
                       'include: ["reasoning.encrypted_content"]', 'prompt_cache_key', 'transport || "auto"',

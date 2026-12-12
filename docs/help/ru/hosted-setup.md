@@ -3,15 +3,15 @@ title: Настроить облачную Machine
 area: getting-started
 summary: Войдите, начните бесплатный период, подключите почту и выберите ИИ. Это займёт несколько минут.
 code: onboarding.py, dashboard.html
-site: Mail and Calendar, Your AI, Continue with Google, Continue with Microsoft, Turn on, Add more any time, More sources, Open your dashboard, Sources, Ask for a source, Build it, Add a passkey, Use an authenticator app instead, Add to Claude, Back, Start free trial
+site: Mail and Calendar, Your AI, Continue with Google, Continue with Microsoft, Turn on, Add more any time, More sources, Open your dashboard, Sources, Ask for a source, Build it, Add a passkey, Use an authenticator app instead, Back, Start free trial, Skip for now
 order: 1
-translated: aa4d36f788fcae5e
+translated: 4f0eac90f216ffea
 ---
 Облачная Machine работает в облаке в ЕС и доступна только вам. Мы поддерживаем её работу и обновляем.
 
 ## Регистрация
 
-1. На app.themachine.computer нажмите **Продолжить с Google** или **Продолжить с Microsoft**. Так вы создадите аккаунт. При входе через Google на том же экране появится запрос доступа к Gmail и календарю. Разрешите доступ, и почта подключится без второго экрана Google.
+1. На app.themachine.computer нажмите **Продолжить с Google** или **Продолжить с Microsoft**. Так вы создадите аккаунт. При входе через Google на том же экране появится запрос доступа к Gmail и календарю. Разрешите доступ, и почта подключится без второго экрана Google. Не отметили Gmail? Следующий экран спросит ещё раз. **Пропустить пока** оставит это на потом.
 2. Выберите размер и адрес Machine. Первые {trial_days} дней бесплатны, списаний до окончания этого срока не будет. Если при настройке не попросят указать банковскую карту, добавьте её на странице аккаунта до окончания бесплатного периода.
 3. Нажмите **Добавить ключ доступа** и используйте отпечаток пальца, распознавание лица или PIN-код устройства. Предпочитаете приложение-аутентификатор? Откройте **Использовать приложение-аутентификатор**, отсканируйте код, введите шесть цифр и нажмите **Включить**.
 
@@ -29,7 +29,7 @@ translated: aa4d36f788fcae5e
 
 При настройке нет необязательных шагов. Позже на странице настройки в разделе **Добавить ещё в любое время** доступны **Другие источники**, например Slack, WhatsApp, GitHub, [Telegram](telegram.md) и [Codex](hand-to-agent.md). Панель управления тоже предложит подключить источник, если это будет полезно, например GitHub, когда от него начнут регулярно приходить письма.
 
-Когда ваша Machine будет готова, сверху появится кнопка **Открыть панель управления**. С помощью **Добавить в Claude** можно попросить Claude рассказать о почте и задачах. Чтобы получать уведомления, добавьте The Machine на главный экран телефона. Подробнее: [Установите приложение и включите уведомления](phone-app.md).
+Когда ваша Machine будет готова, сверху появится кнопка **Открыть панель управления**. Чтобы получать уведомления, добавьте The Machine на главный экран телефона. Подробнее: [Установите приложение и включите уведомления](phone-app.md).
 
 ## Запросить источник
 

@@ -42,6 +42,9 @@ const WN_ART={
   +wnR('c',292,14,100,74,12)+wnBar(304,30,52,'s')+wnBar(304,46,76)+wnBar(304,62,60)
   +`<path class="l" d="M342 100v12"/>${wnR('m',318,112,48,38,12)}${wnC('t',332,131,5)}${wnC('t',352,131,5)}`,
  // Send later: an approved message (its tick), its wait on the clock, then on its way
+ // Swipe in the Inbox: a row slid to the right, its done mark on the tint it uncovered, rows above and below
+ swipe:()=>[12,126].map(y=>wnR('c',40,y,360,42,12)+wnC('t',66,y+21,12)+wnBar(88,y+13,90,'s')+wnBar(88,y+25,170)).join('')
+  +wnR('f',40,62,360,56,12)+wnTick(74,90,12)+wnR('c',116,62,284,56,12)+wnC('t',142,90,14)+wnBar(166,79,96,'s')+wnBar(166,95,170),
  later:()=>wnChoice()
   +wnGo(236,90,16)+wnC('f',300,90,30)+`<path class="l" d="M300 72v18l12 8"/>`+wnGo(338,90,16)
   +`${wnC('m',392,90,20)}<g class="k" transform="translate(383 81) scale(.75)"><path d="m22 2-7 20-4-9-9-4zM22 2 11 13"/></g>`,
