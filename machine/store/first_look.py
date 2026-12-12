@@ -280,15 +280,17 @@ class FirstLookStore:
     def first_look_names(self, db, runs, owner_name=''):
         """Who the first look is reading about, for its live line on the owner's own dashboard ("Bumped into Mila, Acme
         and Jonah so far"): up to FIRST_LOOK_NAMES first names of people and their organizations, from the signals its
-        batches claimed (the batch that reads now first, in the order it reads them). Each named as the Graph knows them,
-        else, for one its reviewer sorted as from a person, as the message names its sender (greeting_name's rules).
+        batches claimed, first seen first (the first batch's signals in the order it read them, then the next batch's),
+        so a name keeps its place from one poll to the next (2026-12-12: the newest batch first swapped names between
+        polls). Each named as the Graph knows them, else, for one its reviewer sorted as from a person, as the message
+        names its sender (greeting_name's rules).
         Never the owner, an address or a mailbox name, never a word of a message. Read from what the review already wrote
         (no model call). Names only, for the owner alone: nothing of it goes into a report or leaves the Machine."""
         if not runs:
             return []
         items = {}
         for row in db.execute(f"SELECT items FROM analyses WHERE owner_run IN ({','.join('?' * len(runs))}) "
-                              "AND status IN ('running','complete') ORDER BY started_at DESC", runs):
+                              "AND status IN ('running','complete') ORDER BY started_at, rowid", runs):
             for item in json.loads(row['items'] or '[]'):
                 try:
                     items.setdefault(int(item['id']), item)
@@ -305,7 +307,7 @@ class FirstLookStore:
         try:
             for r in db.execute("SELECT g.event_id,n.name,o.name org FROM graph_events g JOIN graph_nodes n ON n.id=g.node_id LEFT JOIN graph_nodes o "
                                 "ON o.id=json_extract(n.info,'$.org') AND o.kind='org' WHERE g.direct=1 AND n.kind='person' AND g.event_id IN ("
-                                + marks + ') ORDER BY n.strength DESC', ids):
+                                + marks + ') ORDER BY n.strength DESC, n.id', ids):
                 known.setdefault(r['event_id'], []).append(r)
         except sqlite3.OperationalError:
             pass  # no Graph yet on a new Machine: senders' own names only
