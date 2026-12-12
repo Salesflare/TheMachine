@@ -79,8 +79,11 @@ const firstLookBar=i=>{const done=flInt(i.done),total=flInt(i.total);return tota
  make('i',{style:{width:Math.round(100*done/total)+'%'}})),make('span',{class:'fl-count'},flCount(i))]:[]};
 // Who it reads about (first_dig.names: the owner's own people and organizations, never a word of a message), one more
 // every few seconds up to three, so they show up as it finds them
-let flNamesAt=0;
-function flNames(i){const names=(i.names||[]).slice(0,3);if(!names.length){flNamesAt=0;return ''}flNamesAt||=Date.now();
+// In the order this page first saw them: a name it still gets keeps its place, whatever order a later poll gives, and a
+// new one goes after (2026-12-12: two names swapped places between polls)
+let flNamesAt=0,flNameOrder=[];
+function flNames(i){const fresh=i.names||[];flNameOrder=[...flNameOrder.filter(n=>fresh.includes(n)),...fresh.filter(n=>!flNameOrder.includes(n))];
+ const names=flNameOrder.slice(0,3);if(!names.length){flNamesAt=0;return ''}flNamesAt||=Date.now();
  return t('Bumped into {} so far.',andList(names.slice(0,Math.min(names.length,1+Math.floor((Date.now()-flNamesAt)/4000)))))}
 // "a, b and c" in the owner's language ("a, b or c" with type disjunction, todos-cards.js)
 const andList=(l,type='conjunction')=>{try{return new Intl.ListFormat(I18N.lang||'en',{type}).format(l)}catch{return l.join(', ')}};
@@ -91,7 +94,17 @@ const firstLookInner=i=>[make('img',{class:'sticker',src:'brand/wave.webp','data
 const flImport=()=>DEV.framed||state?.setup_card?.demo||state?.setup_card?.memory?'':make('div',{class:'fl-import'},make('span',{},t('While you wait')),make('button',{type:'button','data-memory-import':''},t('Import what another AI knows')));
 // The list's empty state while the first look runs: a place the list fills with firstLookFill once it is on the page
 const firstLookEmpty=i=>i?html`<div class="empty all-clear first-look-empty"></div>`:'';
-function firstLookFill(){const box=$('#suggestions .first-look-empty'),i=box&&firstLookInfo(state.review_live||{});if(i)box.replaceChildren(...firstLookInner(i))}
+function firstLookFill(){const box=$('#suggestions .first-look-empty'),i=box&&firstLookInfo(state.review_live||{});if(i)flPut(box,firstLookInner(i))}
+// Each poll draws the first look again: only what changed is replaced, so a line whose text is the same (the names,
+// the status line, "Nothing for you yet. Reading on.") stays the same node and doesn't fade in again (2026-12-12: the
+// names line faded out and in every 5 s). The sticker is left alone (its blinks change it), and an opened Details stays open.
+function flMorph(old,fresh){if(old.isEqualNode(fresh)||old.tagName==='IMG'&&old.getAttribute('data-blink')===fresh.getAttribute('data-blink'))return;
+ for(const a of fresh.attributes)if(old.getAttribute(a.name)!==a.value)old.setAttribute(a.name,a.value);
+ for(const a of [...old.attributes])if(a.name!=='open'&&!fresh.hasAttribute(a.name))old.removeAttribute(a.name);
+ const a=[...old.childNodes],b=[...fresh.childNodes];
+ if(a.length!==b.length||a.some((n,k)=>n.nodeName!==b[k].nodeName)){old.replaceChildren(...b);return}
+ a.forEach((n,k)=>n.nodeType===1?flMorph(n,b[k]):n.nodeValue!==b[k].nodeValue&&(n.nodeValue=b[k].nodeValue))}
+function flPut(box,nodes){const fresh=box.cloneNode(false);fresh.append(...nodes.filter(n=>n!==''&&n!=null));flMorph(box,fresh)}
 // The first look's ending (state.first_look_done): what it read, in counts, so an empty list says what the Machine did,
 // with one or two next steps that fit this setup: after none or one to-do (FIRST_LOOK_FEW), once the list is empty.
 // With to-dos, one line above them. Counts only, never a message.
@@ -117,8 +130,8 @@ function firstLookNote(shown){const d=state.first_look_done;if(!d||!d.todos||d.a
 $('#suggestions').addEventListener('click',e=>{const b=e.target.closest('[data-fl-next]');if(!b)return;const k=b.dataset.flNext;
  if(k==='talk'){talkMain();return}if(k==='todo'){newTodo();return}if(k==='ask'){lazyRun('palette',()=>{palShow();pal.hint={q:t('what changed this week?')};palTry()});return}showTab('health','add');connectAdd(true)});
 function renderFirstLook(live){const i=firstLookInfo(live),el=$('#first-look'),empty=$('#suggestions .all-clear');
-if(empty){el.hidden=true;if(i){empty.classList.add('first-look-empty');empty.replaceChildren(...firstLookInner(i))}else if(empty.classList.contains('first-look-empty'))refresh();return}
-if(i){el.replaceChildren(make('strong',{},i.title),...firstLookBar(i),flNamesNode(i),i.wait?make('small',i.first?{class:'fl-first'}:{},i.wait):'',flDetail(i));el.hidden=false}else el.hidden=true}
+if(empty){el.hidden=true;if(i){empty.classList.add('first-look-empty');flPut(empty,firstLookInner(i))}else if(empty.classList.contains('first-look-empty'))refresh();return}
+if(i){flPut(el,[make('strong',{},i.title),...firstLookBar(i),flNamesNode(i),i.wait?make('small',i.first?{class:'fl-first'}:{},i.wait):'',flDetail(i)]);el.hidden=false}else el.hidden=true}
 // The bar moves between polls: only the bar, its line and the names found change, a second at a time
 function firstLookTick(){if(document.hidden||!state)return;const i=firstLookInfo(state.review_live||{});if(!i?.total)return;
  for(const box of document.querySelectorAll('#first-look,#suggestions .first-look-empty')){const bar=box.querySelector('.fl-bar'),count=box.querySelector('.fl-count');if(!bar||!count)continue;
