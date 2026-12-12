@@ -50,6 +50,7 @@ from machine.owner_error import OwnerError
 from machine.sources.slack import slack_name_table, slack_named
 from machine.store import inbox_state, list_refs, message_delivery, message_view, review_whys
 from machine.store.facts import suggestion_scope
+from machine.store.promises import who_named
 from machine.store.inbox_threads import (COLUMNS, EMAIL, KINDS, THREAD_IDS, THREAD_SQL,
     _key, _latest, _meta, _thread_query, last_word, linked, thread_id)
 from machine.store.review import intercom_admin_ids, intercom_admin_names, owner_wrote
@@ -307,16 +308,28 @@ def outcome(db, row, mine, ids, current):
     promise), left out when nobody. Only Waiting on me / on them go by it: their rows are All's rows, the same words.
     later: when to-dos under Later are all it has, the earliest wake time (_item puts the row under Snoozed)."""
     todos, promises, waits, later = _owed(db, ids, current)
-    found = _state(db, row, mine, todos, promises)
+    found = _state(db, row, mine, ids, todos, promises)
     return {**found, 'waits': sorted(waits)} if waits else {**found, 'later': later} if later else found
 
 
-def _state(db, row, mine, todos, promises):
+def _promise(db, ids):
+    """The open promise a row shows: the owner's own first (what waits on them), then the soonest due, then the newest.
+    Who made it ('me', or 'them' with the promiser's name), what and by when, and its id to open its page."""
+    p = db.execute("SELECT id,direction,who,what,due FROM promises WHERE status='open' AND event_id IN (SELECT value FROM json_each(?)) "
+                   "ORDER BY direction='mine' DESC, due IS NULL, due, id DESC LIMIT 1", (json.dumps(ids),)).fetchone()
+    if not p:
+        return {}
+    mine = p['direction'] == 'mine'
+    return {'promise': p['id'], 'by': 'me' if mine else 'them', **({} if mine else {'promiser': who_named(db, p['who'])}),
+            'title': p['what'], **({'due': p['due']} if p['due'] else {})}
+
+
+def _state(db, row, mine, ids, todos, promises):
     for todo, side in todos:
         if todo['status'] != todo_states.SNOOZED:
             return {'state': 'waiting' if side == 'them' else 'todo', 'todo': todo['id'], 'title': todo['title']}
     if promises:
-        return {'state': 'promise'}
+        return {'state': 'promise', **_promise(db, ids)}
     if mine:
         return {'state': 'answered'}
     if row['kind'] == 'salesflare.email' and (closed := _closed_salesflare_todo(db, row['id'])):
