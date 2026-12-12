@@ -458,6 +458,9 @@ def browser_case():
 
 if __name__ == '__main__':
     if sys.argv[1:] == ['--browser']:
+        # test_linkedin_reply_browser.mjs stops this after 25 s: where every thread waits by then goes to its log first
+        import faulthandler
+        faulthandler.dump_traceback_later(22, exit=False)
         browser_case()
     else:
         unittest.main()

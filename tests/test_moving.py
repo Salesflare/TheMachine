@@ -444,6 +444,23 @@ class Moving(unittest.TestCase):
         self.assertTrue(result['reconnect'])
         self.assertEqual(oct((config_path.parent / 'events.sqlite').stat().st_mode & 0o777), '0o600')
 
+    @unittest.skipUnless(hasattr(os, 'symlink') and os.name == 'posix', 'needs symlinks')
+    def test_paths_named_through_a_symlink_move_too(self):
+        # macOS's temporary folders are /var/..., a symlink to /private/var/...: the config may name the data folder
+        # and workspace resolved while the export is given them through the link, so both names move to the new place
+        # (once only the given one did, and the new config kept the old Machine's database).
+        link = self.tmp / 'link'
+        link.symlink_to(self.tmp / 'hosted')
+        path, manifest = moving.export(link / 'data/config.json', self.out, passphrase='a long example passphrase',
+                                       workspace=link / 'workspace', openclaw_home=self.claw, source='hosted')
+        self.assertEqual((manifest['data_dir'], manifest['data_dir_real']), (str(link / 'data'), str(self.data.resolve())))
+        self.assertEqual(manifest['workspace_dir_real'], str(self.space.resolve()))
+        config_path, space, claw = self.target()
+        moving.import_(path, config_path, passphrase='a long example passphrase', workspace=space, openclaw_home=claw)
+        config = json.loads(config_path.read_text())
+        self.assertEqual(config['database'], str(config_path.parent / 'events.sqlite'))
+        self.assertEqual(config['credentials'], {'slack': str(config_path.parent / 'slack.env')})
+
     def test_an_existing_setup_is_not_overwritten_without_force(self):
         path, _ = self.export()
         code = self.code
