@@ -725,3 +725,21 @@ test('Gemini\'s app metadata has instructions (also under their old name) and a 
     assert.match(xml, /<string name="assistant_functions_description">[^<]{20,}<\/string>/, d);
   }
 });
+
+test('the microphone is the app\'s own call for the saved Machine, never Capacitor\'s allowNavigation check', () => {
+  // Capacitor 8.7.1 also checks server.allowNavigation, whose "*.ts.net" matches one label and which lists no custom
+  // domain: handing the request on refused Talk and dictation on Tailscale and custom-domain Machines
+  const java = fs.readFileSync(path.join(__dirname, '..', 'android', 'app', 'src', 'main', 'java', 'computer', 'themachine', 'app', 'MachineShellPlugin.java'), 'utf8');
+  const ask = java.slice(java.indexOf('public void onPermissionRequest('), java.indexOf('public void onPermissionRequestCanceled('));
+  assert.ok(ask.length > 100, 'MachineChrome.onPermissionRequest');
+  assert.match(ask, /MicOrigin\.allowed\(request\.getResources\(\), shell\.machineOrigin\(\)/);
+  assert.match(ask, /micPermission\.launch\(Manifest\.permission\.RECORD_AUDIO\)/);
+  assert.doesNotMatch(ask, /super\.onPermissionRequest/);
+  const swift = fs.readFileSync(path.join(__dirname, '..', 'ios', 'App', 'App', 'MachineShellPlugin.swift'), 'utf8');
+  const gate = swift.slice(swift.indexOf('private final class MediaGate'), swift.indexOf('private final class PageWatch'));
+  assert.match(gate, /requestMediaCapturePermissionFor[\s\S]*type == \.microphone && frame\.isMainFrame && plugin\?\.isMachine\(origin\) == true \? \.grant : \.deny/);
+  assert.doesNotMatch(gate, /inner\?\.webView\?\(webView, requestMediaCapturePermissionFor/);
+  // and allowNavigation stays as narrow as it was
+  const config = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'capacitor.config.json'), 'utf8'));
+  assert.deepEqual(config.server.allowNavigation, ['*.app.themachine.computer', '*.ts.net']);
+});
