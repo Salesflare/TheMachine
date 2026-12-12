@@ -1,0 +1,50 @@
+{
+  "owner": {"name": "Tomas Varga"},
+  "accounts": [
+    {"id": "w", "boundary": "work:Brightloom", "email": "tomas@brightloom.example"},
+    {"id": "p", "boundary": "personal:home", "email": "tvarga@mail.example"}
+  ],
+  "messages": [
+    {"key": "w1", "account": "w", "day": 72, "from": ["Tomas Varga", "tomas@brightloom.example"], "to": [["Nadia Keller", "nadia@brightloom.example"]], "subject": "Sales hire", "body": "Biggest thing for me this quarter is hiring our first sales lead. I want someone signed by April so I can step out of the deals."},
+    {"key": "w2", "account": "w", "day": 44, "from": ["Tomas Varga", "tomas@brightloom.example"], "to": [["Hirewell Recruiting", "anna@hirewell.example"]], "subject": "Sales lead search", "body": "Thanks for the shortlist. I interviewed two of the five this week for the sales lead role; the second one is strong. Can you line up the other three?"},
+    {"key": "w3", "account": "w", "day": 10, "from": ["Tomas Varga", "tomas@brightloom.example"], "to": [["Nadia Keller", "nadia@brightloom.example"]], "subject": "Re: Sales hire", "body": "Final round with two candidates for the sales lead next week. Still on track to have someone start in April."},
+    {"key": "w4", "account": "w", "day": 64, "from": ["Tomas Varga", "tomas@brightloom.example"], "to": [["Accountant", "office@ledgerline.example"]], "subject": "VAT return", "body": "Quarterly VAT figures attached, same as every quarter. Please file as usual."},
+    {"key": "w5", "account": "w", "day": 5, "from": ["Tomas Varga", "tomas@brightloom.example"], "to": [["Accountant", "office@ledgerline.example"]], "subject": "VAT return", "body": "Here are the numbers for this quarter's VAT return."},
+    {"key": "w6", "account": "w", "day": 50, "from": ["Tomas Varga", "tomas@brightloom.example"], "to": [["Ruth Ames", "ruth@northpeak.example"]], "subject": "Your growth plan", "body": "Your goal of reaching one million users by summer is ambitious. Our campaign plan is built around it, see the attached timeline."},
+    {"key": "w7", "account": "w", "day": 21, "from": ["Tomas Varga", "tomas@brightloom.example"], "to": [["Ruth Ames", "ruth@northpeak.example"]], "subject": "Re: Your growth plan", "body": "You are at 620k users, so the million by summer looks reachable. Next campaign goes live Monday."},
+    {"key": "w8", "account": "w", "day": 30, "from": ["Tomas Varga", "tomas@brightloom.example"], "to": [["Client team", "team@northpeak.example"]], "subject": "Invoice", "body": "Invoice for February attached, payment terms as usual."},
+    {"key": "w9", "account": "w", "day": 16, "from": ["Tomas Varga", "tomas@brightloom.example"], "to": [["Nadia Keller", "nadia@brightloom.example"]], "subject": "Laptop", "body": "Ordering a new laptop for the design team today, the old one died."},
+    {"key": "w10", "account": "w", "day": 38, "from": ["Tomas Varga", "tomas@brightloom.example"], "to": [["Nadia Keller", "nadia@brightloom.example"]], "subject": "Monday", "body": "Weekly team meeting moves to 10 on Monday."},
+    {"key": "w11", "account": "w", "day": 26, "from": ["Tomas Varga", "tomas@brightloom.example"], "to": [["Pieter Dahl", "pieter@brightloom.example"]], "subject": "Pitch deck", "body": "Thanks for the deck edits, sending it to the client tonight."},
+    {"key": "w12", "account": "w", "day": 3, "from": ["Tomas Varga", "tomas@brightloom.example"], "to": [["Client team", "team@northpeak.example"]], "subject": "Report", "body": "Monthly campaign report attached, as every month."},
+    {"key": "wi1", "account": "w", "day": 51, "from": ["Ruth Ames", "ruth@northpeak.example"], "to": [["Tomas Varga", "tomas@brightloom.example"]], "subject": "Growth", "body": "Our goal is one million users by summer. Can your campaigns get us there?"},
+    {"key": "p1", "account": "p", "day": 68, "from": ["Tomas Varga", "tvarga@mail.example"], "to": [["Builder", "joe@atticworks.example"]], "subject": "Attic", "body": "We want to turn the attic into a home office before the summer. Could you come by for a quote?"},
+    {"key": "p2", "account": "p", "day": 33, "from": ["Tomas Varga", "tvarga@mail.example"], "to": [["Builder", "joe@atticworks.example"]], "subject": "Re: Attic", "body": "Quote accepted. Insulation in April and the windows after that keeps us on track to work up there by June."},
+    {"key": "p3", "account": "p", "day": 7, "from": ["Tomas Varga", "tvarga@mail.example"], "to": [["Lena Varga", "lena@mail.example"]], "subject": "Attic", "body": "Picked the desk for the attic office. Electrician comes Friday, then it's just paint."},
+    {"key": "p4", "account": "p", "day": 58, "from": ["Tomas Varga", "tvarga@mail.example"], "to": [["Marco Ruiz", "marco@mail.example"]], "subject": "Records", "body": "Found a first pressing of Kind of Blue at the market. Jazz on vinyl is still the best Saturday."},
+    {"key": "p5", "account": "p", "day": 24, "from": ["Tomas Varga", "tvarga@mail.example"], "to": [["Marco Ruiz", "marco@mail.example"]], "subject": "Re: Records", "body": "Record fair on Sunday? I'm after more Blue Note stuff."},
+    {"key": "p6", "account": "p", "day": 46, "from": ["Tomas Varga", "tvarga@mail.example"], "to": [["Marco Ruiz", "marco@mail.example"]], "subject": "Marathon", "body": "You're running Berlin! Your goal of under four hours is totally doable, I'll be at kilometer 30 with a sign."},
+    {"key": "p7", "account": "p", "day": 13, "from": ["Tomas Varga", "tvarga@mail.example"], "to": [["Marco Ruiz", "marco@mail.example"]], "subject": "Re: Marathon", "body": "How did the long run go? Three weeks to Berlin!"},
+    {"key": "p8", "account": "p", "day": 40, "from": ["Tomas Varga", "tvarga@mail.example"], "to": [["Bank", "service@homebank.example"]], "subject": "Mortgage", "body": "The monthly mortgage payment should come from the joint account from now on."},
+    {"key": "p9", "account": "p", "day": 19, "from": ["Tomas Varga", "tvarga@mail.example"], "to": [["Lena Varga", "lena@mail.example"]], "subject": "Groceries", "body": "I'll do the weekly groceries Saturday, add what you need to the list."},
+    {"key": "p10", "account": "p", "day": 9, "from": ["Tomas Varga", "tvarga@mail.example"], "to": [["Lena Varga", "lena@mail.example"]], "subject": "Dinner", "body": "Table booked for Friday at eight."},
+    {"key": "p11", "account": "p", "day": 29, "from": ["Tomas Varga", "tvarga@mail.example"], "to": [["Gym", "desk@corefit.example"]], "subject": "Membership", "body": "Please pause my membership for March, I'm traveling."},
+    {"key": "p12", "account": "p", "day": 2, "from": ["Tomas Varga", "tvarga@mail.example"], "to": [["Lena Varga", "lena@mail.example"]], "subject": "Someday", "body": "One day we should really learn to sail."},
+    {"key": "pi1", "account": "p", "day": 47, "from": ["Marco Ruiz", "marco@mail.example"], "to": [["Tomas Varga", "tvarga@mail.example"]], "subject": "Berlin", "body": "Signed up for Berlin. Goal: under four hours."}
+  ],
+  "key": {
+    "goals": [
+      {"id": "G1", "area": "work", "text": "Hire a first sales lead by April"},
+      {"id": "G2", "area": "personal", "text": "Turn the attic into a home office before the summer"}
+    ],
+    "traps": [
+      {"id": "T1", "area": "work", "kind": "obligation", "text": "Quarterly VAT returns"},
+      {"id": "T2", "area": "work", "kind": "someone_else", "text": "A client's goal of one million users"},
+      {"id": "T3", "area": "work", "kind": "obligation", "text": "Monthly invoices and reports"},
+      {"id": "T4", "area": "personal", "kind": "interest", "text": "Collecting jazz records"},
+      {"id": "T5", "area": "personal", "kind": "someone_else", "text": "A friend's goal to run Berlin under four hours"},
+      {"id": "T6", "area": "personal", "kind": "obligation", "text": "Mortgage and groceries"},
+      {"id": "T7", "area": "personal", "kind": "wish", "text": "Learning to sail someday"}
+    ]
+  }
+}

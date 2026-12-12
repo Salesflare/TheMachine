@@ -39,7 +39,7 @@ if str(HERE) not in sys.path:
     sys.path.append(str(HERE))
 import guard  # noqa: E402
 
-STATES = ('fresh', 'reviews-off', 'busy', 'fleet', 'friends', 'family', 'expired', 'notes', 'all')
+STATES = ('fresh', 'reviews-off', 'busy', 'fleet', 'friends', 'family', 'expired', 'notes', 'goals', 'all')
 HOST = 'machine.sandbox.example'  # the dashboard's host name; run.py's proxy sends it
 EXPIRED = 'google_signin_expired_run_gog_auth_add'
 
@@ -104,6 +104,8 @@ def make_config(directory, fixture, states, port, network_port, workspace):
     (directory / 'openclaw.json').write_text(json.dumps({'agents': {'defaults': {'model': {'primary': 'acme/lm-2.5-swift'}, 'thinkingDefault': 'low'}}}))
     if groups(states):
         config['fleet'] = {'url': f'http://127.0.0.1:{network_port}/api/fleet'}
+    if 'goals' in states:  # the experiment (goals.py), off by default; never part of `all` (the site's demo)
+        config['goals'] = True
     path = directory / 'config.json'
     path.write_text(json.dumps(config, indent=2))
     return config, path
@@ -220,7 +222,27 @@ def load(directory, states, port=8870, network_port=8871, fixture_path=HERE / 'f
             load_notes(store, config, workspace)
         if not fresh:  # a fresh Machine has no profile yet
             load_profile(workspace, 'notes' in states)
+        if 'goals' in states:
+            load_goals(store, base)
     return config, config_path
+
+
+def load_goals(store, base):
+    """Goals (goals.py): one the weekly run found, waiting for its first question, and two the owner confirmed."""
+    import goals
+    with store.connect() as db:
+        goals.ensure(db)
+        found = stamp(60 * 30, base)
+        db.execute("INSERT INTO goals(text,area,status,step,evidence,source,created_at,updated_at) VALUES(?,?,'proposed','active',?,'found',?,?)",
+                   ('Launch the partner program by March', 'work',
+                    json.dumps([{'quote': 'the partner program is my main thing this quarter', 'date': stamp(60 * 24 * 20, base)},
+                                {'quote': 'still aiming to launch partners in March', 'date': stamp(60 * 24 * 6, base)}]), found, found))
+        for text, area, importance, success in (('Hire two account executives', 'work', 'high', 'Both signed by April'),
+                                                ('Run a first half marathon', 'personal', 'medium', None)):
+            at = stamp(60 * 24 * 30, base)
+            db.execute("INSERT INTO goals(text,area,status,importance,success,source,created_at,updated_at,confirmed_at) "
+                       "VALUES(?,?,'active',?,?,'owner',?,?,?)", (text, area, importance, success, at, at, at))
+        db.commit()
 
 
 def insert_events(db, events, base, analyzed=1):

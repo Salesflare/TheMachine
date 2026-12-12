@@ -113,7 +113,7 @@ class AppMixins(unittest.TestCase):
         repeat = {n for n, m in a.RecurringApp.ACTIONS.items()} | set(ShopTodosApp.ACTIONS)
         self.assertEqual({n for n, m in a.CardActionsApp.ACTIONS.items() if m == 'card_owner_action'}, a.CARD_ACTIONS - repeat)
         self.assertEqual({n for n, m in a.SettingsActionsApp.ACTIONS.items() if m == 'learnings_action'},
-                         a.LEARNING_ACTIONS - set(a.MissedWorkApp.ACTIONS) - set(a.BringInApp.ACTIONS)
+                         a.LEARNING_ACTIONS - set(a.MissedWorkApp.ACTIONS) - set(a.BringInApp.ACTIONS) - set(a.GoalsApp.ACTIONS)
                          - set(MemoryImportApp.ACTIONS) - set(a.ProfileApp.ACTIONS))
 
     def test_every_reviewed_action_resolves(self):

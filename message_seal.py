@@ -118,6 +118,7 @@ DERIVED = {'suggestions': ('title', 'body', 'handled_hint', 'owner_words', 'titl
            'action_effects': ('url',),  # a link a provider gave back for what it made, which can carry its title (machine/store/action_effects.py)
            'proposal_revisions': ('title', 'body', 'reason'),  # a to-do as it read in an earlier version, and why one was not made (machine/store/proposals.py)
            'opportunity_facts': ('facts',),  # what the weekly pass across threads read in a thread, with quotes (opportunities.py)
+           'goals': ('evidence',),  # the owner's own words a goal was found in (goals.py); the goal itself is learned, in the clear
            'routines': ('name', 'instructions', 'steps', 'recipe'),  # a routine's words, and what its run read (routines.py)
            'routine_runs': ('result', 'why', 'trial', 'steps', 'recipe', 'data'),
            'routine_changes': ('instructions',),  # a routine's new words, offered on one of its to-dos (routine_changes.py)

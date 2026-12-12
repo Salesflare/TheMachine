@@ -123,12 +123,12 @@ function learnedList(){
   ['rules','How to do things','Rules for a kind of task.',[...(state.rules_waiting||[]).map(w=>html`<div class="fact-row"><span class="grow">${w.text}<small>${t('From {}',w.by)} · ${t('Waiting for your OK')}</small></span><span class="learn-acts"><button type="button" class="quiet" data-ai-decide="ai_dismiss" data-id="${w.id}">${t('Dismiss')}</button><button type="button" class="primary" data-ai-decide="ai_apply" data-id="${w.id}">${t('Approve')}</button></span></div>`),...facts.filter(f=>f.kind==='draft').sort(newest).map(fact)]],
   ['ended','Ended','Past their end date. Bring one back if it still holds.',(state.facts_ended||[]).map(f=>html`<div class="fact-row"><span class="grow">${f.text}${factMeta(f)}</span><span class="learn-acts"><button type="button" class="quiet" data-fact-back="${f.id}" aria-label="${t('Bring back: {}',f.text)}">${t('Bring back')}</button></span></div>`)],
   ['skills','Moved into skills','Notes that now live in a skill.',(state.moved||[]).map(m=>html`<div><span class="grow"><strong>${m.name}</strong> ${notesN(m.notes)}</span><span class="learn-acts"><button type="button" class="quiet" data-unmerge-skill="${m.skill_id}" aria-label="Put back the notes in ${m.name}">Put back</button></span></div>`)]].filter(g=>g[3].length||g[4]);
- const bring=bringSection();  // lines of their OpenClaw notes to tick (learning-bring.js); nothing when there are none
+ // bringSection: lines of their OpenClaw notes to tick (learning-bring.js); nothing when there are none
  // Import from another AI (learning-import.js): one quiet row on top, always there
  const imp=html`<div class="learn-import"><span class="grow"><strong>${t('Import from another AI')}</strong><small>${t('ChatGPT, Claude or Gemini. You pick what stays.')}</small></span><button type="button" data-memory-import>${t('Import')}</button></div>`;
  if(!learnedAny())return html`${imp}<div class="muted">Nothing yet. When a note on a to-do holds beyond it, I keep it here.</div>`;
  const c=state.condensed;
- return html`${imp}${bring}${c&&c.notes?html`<div class="muted learn-note">Condensed ${notesN(c.notes)} on ${learnDay(new Date(c.at))}.</div>`:''}${
+ return html`${imp}${goalsBox()}${bringSection()}${c&&c.notes?html`<div class="muted learn-note">Condensed ${notesN(c.notes)} on ${learnDay(new Date(c.at))}.</div>`:''}${
   groups.map(([k,title,blurb,rows,foot])=>{const all=learnAll.has(k)||rows.length<=6;
    return html`<section class="learn-group" data-group="${k}" aria-labelledby="learn-${k}"><div class="learn-head"><h3 id="learn-${k}">${title} <span class="count">${rows.length}</span></h3><p>${blurb}</p></div>${rows.length?html`<div class="list">${all?rows:rows.slice(0,5)}${rows.length>6?html`<button type="button" class="quiet learn-all" data-learn-all="${k}" aria-expanded="${all}">${all?'Show fewer':'Show all '+rows.length}</button>`:''}</div>`:''}${foot||''}</section>`})}`;
 }

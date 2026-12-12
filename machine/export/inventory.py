@@ -75,7 +75,7 @@ _BY_PART = {
         follow_up_sends merge_effects edits_offered linkedin_welcome linkedin_welcome_people linkedin_welcome_steps'''),
     'decisions': _names('decisions decision_annotations inbox_state tool_approval_proposals'),
     'promises': _names('promises promise_log'),
-    'memories': _names('''facts fact_about fact_overturns bring_in_items bring_in_lines bring_in_state person_summaries person_summary_runs gbrain_meta gbrain_notes gbrain_pages
+    'memories': _names('''facts fact_about fact_overturns goals goal_runs bring_in_items bring_in_lines bring_in_state person_summaries person_summary_runs gbrain_meta gbrain_notes gbrain_pages
         note_kinds memory_use note_versions'''),
     'preferences': _names('''learned_fixes learning_changes learning_signals learning_claims learning_change_signals learning_outdated learning_state rule_changes voices voice_merges voice_prefs
         pacing_prefs pacing_starts security_prefs enrich_prefs notify_prefs error_feed_prefs handoff_mail_prefs
@@ -383,7 +383,7 @@ LINKS = {line.split()[0]: tuple(line.split()[1:]) for line in '''
 # change_log, proposals); the rest are listed in docs/intelligence.md, "Deletion reach".
 TEXT = _names('''agent_relayed ai_folded android_inbox browser_inbox board_fits board_suggestions boards bring_in_items changes
     family_invite_log fleet_briefs fleet_in fleet_log fleet_out fleet_questions fleet_requests fleet_reviews
-    folder_overviews follow_up_pauses follow_up_rules graph_imports learned_fixes learning_changes linkedin_welcome_people
+    folder_overviews follow_up_pauses follow_up_rules goals graph_imports learned_fixes learning_changes linkedin_welcome_people
     linkedin_welcome_steps meet_log
     meeting_prep_web memory_seed_pages merge_effects network_outbox note_versions network_replies note_page_lines note_pages
     note_writeups notify_app_lines notify_queue openclaw_jobs opportunity_facts profile_runs project_splits promise_log recap_items
@@ -450,6 +450,7 @@ NO_PERSONAL = {line.split(':')[0].strip(): line.split(':', 1)[1].strip() for lin
     forgotten_salt: the key of those hashes
     gateway_starts: a job id and a request id
     gbrain_meta: bookkeeping
+    goal_runs: a run's counts and a hash of what it read
     grant_lists_key: the key of grant history's list fingerprints
     graph_edits: a counter
     graph_history: when the Graph was built

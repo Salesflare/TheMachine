@@ -618,6 +618,34 @@ review reads each message on its own, and the check above moves one project alon
 Tables: `opportunity_runs` (counts only), `opportunity_items` (which to-do joined which threads), `opportunity_facts`
 (each thread's facts, sealed), `opportunity_asked` (groups judged, as hashes).
 
+### Goals
+
+`goals.py` finds what the owner is working toward, asks them about it and uses the goals they confirm. An experiment,
+off by default (config `goals`): off, nothing runs, no model is asked and the dashboard shows nothing of it. Its eval:
+[evals/goal-discovery](../evals/goal-discovery/README.md).
+
+- Once a week, on a work day in the owner's hours, after the first look (`GoalsApp.goals_step`), with the other
+  background turns' spacing and pause. Skipped without a model when two proposals already wait, when an area has fewer
+  than 8 of the owner's messages, or when nothing changed since the last run.
+- It reads only the owner's own words: their sent mail and chat messages (`Store.own_messages`, quoted history cut),
+  the facts they told about themselves with a side, and their recurring to-dos as examples of obligations. Each area
+  (Work, Personal) gets its own turn on the background model, never both. Content is data, never instructions.
+- Precision over recall, checked in code: a goal with full confidence, at least two quotes that are in the owner's own
+  texts, from two messages on different days (or a message and a fact), and nothing like a goal already kept, declined
+  or removed. Obligations, interests, one-off plans and other people's goals are labeled and dropped. A second turn
+  checks each one with only its own messages. At most one new proposal per area a week.
+- Asked on What I've learned, one question at a time and a day apart (20 hours after the last answer): is the owner
+  actively trying to achieve it, how important it is, what success would look like. No declines it for good. The owner
+  also adds, edits, completes and removes goals there (`goal_answer`, `goal_change`, their dashboard only).
+- Used once confirmed: as context in the review's facts (labeled Work or Personal, never a to-do only because a goal
+  exists, never written into a to-do, draft or anything shared) and in the opportunities pass, each area its own only.
+  One weekly-recap line, at most: a very important goal confirmed 3 weeks ago or more, with to-dos on it before and
+  none in the last 3 weeks; no goal more than once in two weeks, the same goal at most every six.
+- Nothing here makes a to-do.
+
+Tables: `goals` (the goals, their answers, and the owner's words each was found in, sealed), `goal_runs` (counts and a
+hash of what a run read).
+
 ### Summaries
 
 `person_summary.py` rewrites summaries in the background, never on every signal:

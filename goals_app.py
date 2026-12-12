@@ -1,0 +1,116 @@
+"""The owner's goals, the App's part: a domain mixin of App (only assistant.py composes it; docs/code-map.md).
+
+Off by default (config `goals`, goals.py). With it on, once a week from the service's ten-minute step, after the first
+look and within the usage budget like every background turn (background_pause, background_spaced), a run reads the
+owner's own messages and finds at most one goal per area to ask about (goals.find). The owner answers on What I've
+learned, adds, edits, completes or removes goals there (the dashboard only). Nothing here makes a to-do."""
+import logging
+import sqlite3
+import threading
+
+import goals
+import locale_prefs
+import person_summary
+import timeutil
+from machine.owner_error import OwnerError
+from models import background_model
+
+LOG = logging.getLogger('personal-assistant')
+
+
+class GoalsApp:
+    # action name -> the method that handles it, called as method(name, args, owner_dashboard) (App.action). The owner's
+    # own answers and changes, from the dashboard only.
+    ACTIONS = {'goal_answer': 'goal_action', 'goal_change': 'goal_action'}
+
+    def goal_action(self, name, args, owner_dashboard):
+        if not owner_dashboard:
+            raise OwnerError('Only the owner changes goals, on the dashboard')
+        if not goals.on(self.config):
+            raise OwnerError('Goals are off on this Machine')
+        with self.store.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            if name == 'goal_answer':
+                goals.answer(db, args.get('id'), args.get('step'), args.get('value'))
+            else:
+                goals.change(db, args.get('op'), args)
+            return {'goals': goals.view(db)}
+
+    def goals_view(self):
+        """state.goals: None with goals off, so the dashboard shows nothing of them."""
+        if not goals.on(self.config):
+            return None
+        with self.store.connect() as db:
+            return goals.view(db)
+
+    def goals_text(self):
+        """The confirmed goals for the review's context; '' with goals off or none confirmed."""
+        if not goals.on(self.config):
+            return ''
+        with self.store.connect() as db:
+            return goals.review_text(db)
+
+    def goals_step(self):
+        """Start the week's run when it is due; it runs in its own thread. None when not started."""
+        if not goals.on(self.config) or not (self.config.get('review_worker') or {}).get('enabled'):
+            return None
+        running = getattr(self, '_goals_thread', None)
+        if running and running.is_alive():
+            return None
+        local = timeutil.clock().astimezone(timeutil.local_tz())
+        if not (timeutil.is_work_day(local) and timeutil.in_hours(local)):
+            return None
+        with self.store.connect() as db:
+            if not (goals.due(db) and self.store.first_magic_done(db)):
+                return None
+        if self.background_pause(job='goals') or not self.background_spaced():
+            return None
+        with self.store.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            if not goals.due(db):
+                return None
+            run_id = goals.begin(db)
+        self.background_started()
+        self._goals_thread = threading.Thread(target=self.goals_run, args=(run_id,), name='goals', daemon=True)
+        self._goals_thread.start()
+        return run_id
+
+    def goals_run(self, run_id, current=None):
+        """One run: the owner's own messages per area, the labeling and checking turns, then the proposals kept.
+        Returns how many were proposed."""
+        import help_chat
+        import model_service
+        stand_in = getattr(self, 'goals_model', None)  # a stand-in in the sandbox, tests and evals: (config, prompt)
+        dropped = getattr(self, 'goals_dropped', None)  # evals keep the reasons over a whole run
+        dropped = {} if dropped is None else dropped
+        accounts = self.config.get('accounts', [])
+        made, read, error, status, hashed = 0, 0, None, None, None
+
+        def ask(text):
+            if stand_in:
+                return stand_in(self.config, text)
+            swap = background_model(self.config)
+            return model_service.run(self.config, text, '/'.join(swap) if swap else None, timeout=goals.TIMEOUT)
+        try:
+            messages = self.store.own_messages(goals.MESSAGES)
+            with self.store.connect() as db:
+                found = goals.inputs(db, messages, accounts)
+                hashed, kept, before = goals.fingerprint(found), goals.known(db), goals.last_inputs(db)
+            read = sum(len(x['messages']) for x in found.values())
+            if hashed == before:
+                status = 'same'  # nothing new to read: no model
+            else:
+                language = person_summary._language(locale_prefs.language_of(self.config))
+                proposals = goals.find(found, kept, ask, language, dropped)
+                with self.store.connect() as db:
+                    db.execute('BEGIN IMMEDIATE')
+                    made = goals.propose(db, proposals, current)
+        except help_chat.Unavailable:
+            error = 'model'
+        except (sqlite3.Error, ValueError, KeyError, TypeError, OSError) as failure:
+            error = type(failure).__name__
+        with self.store.connect() as db:
+            goals.finish(db, run_id, read, made, hashed, error, status)
+        LOG.info('goals read=%s proposed=%s dropped=%s status=%s', read, made,
+                 ','.join(f'{k}:{v}' for k, v in sorted(dropped.items())) or '-', error or status or 'ok')
+        return made
