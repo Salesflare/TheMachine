@@ -592,6 +592,141 @@ class NotionTests(unittest.TestCase):
             with self.assertRaises(sources.SourceError):
                 self.sync()
 
+    def kept_with_a_version_and_a_vector(self):
+        """A first sync, then an edit of the owner's page (an earlier version kept), and a vector on its event."""
+        self.sync()
+        self.api.blocks[MINE].append({'object': 'block', 'id': notion.dashed('d2' * 16), 'type': 'paragraph',
+                                      'paragraph': {'rich_text': [text('Budget signed off')]}})
+        self.api.pages[MINE]['last_edited_time'] = '2026-11-16T11:00:00.000Z'
+        self.sync()
+        mine = next(e for e in self.events() if e['kind'] == 'notion.page')
+        with self.store.connect() as db:
+            db.execute("INSERT INTO event_vectors(event_id,version,model,dims,vector) VALUES(?,?,'m',1,x'00')", (mine['id'], mine['version']))
+            self.assertEqual(db.execute("SELECT count(*) FROM event_versions WHERE event_id=? AND state='kept'", (mine['id'],)).fetchone()[0], 1)
+        return mine['id']
+
+    def assert_forgotten(self, page_id, event_id=None):
+        """Every event this connection kept about the page is a tombstone: no title, text, earlier version or vector."""
+        rows = [e for e in self.events() if e['account_id'] == self.account['id'] and e['source_id'] in self.about[page_id]]
+        self.assertTrue(rows)
+        for e in rows:
+            self.assertEqual((e['deleted'], e['title'], e['body'], e['metadata']), (1, '', '', {}), e['kind'])
+        with self.store.connect() as db:
+            for e in rows:
+                self.assertFalse(db.execute("SELECT 1 FROM event_versions WHERE event_id=? AND (title<>'' OR body<>'')", (e['id'],)).fetchall())
+                self.assertEqual(db.execute('SELECT deletion_kind FROM source_deletions WHERE event_id=?', (e['id'],)).fetchone()[0], 'deleted')
+            if event_id:
+                self.assertFalse(db.execute('SELECT 1 FROM event_vectors WHERE event_id=?', (event_id,)).fetchall())
+
+    def remember(self):
+        """The source ids this connection keeps, by page (metadata.file_id)."""
+        self.about = {}
+        for e in self.events():
+            if e['account_id'] == self.account['id'] and not e['deleted']:
+                self.about.setdefault(e['metadata'].get('file_id'), set()).add(e['source_id'])
+
+    def kept_pages(self):
+        return {e['metadata'].get('file_id') for e in self.events() if e['account_id'] == self.account['id'] and not e['deleted']}
+
+    def test_a_page_unshared_from_the_integration_is_forgotten_with_its_versions_vectors_and_comments(self):
+        # Unsharing changes no edit time: the search never lists it again, a later run asks for it (404) and forgets it
+        vector = self.kept_with_a_version_and_a_vector()
+        self.remember()
+        self.assertIn('page:' + MINE, self.about[MINE])
+        self.assertTrue(any(s.startswith('comment:') for s in self.about[MINE]))
+        unshared = self.api.pages.pop(MINE)
+        self.api.fail[('GET', f'pages/{MINE}', None)] = 404
+        self.sync()
+        self.assert_forgotten(MINE, vector)
+        self.assertEqual(self.kept_pages(), {THEIRS, TASK})  # the rest stays
+        self.api.pages[MINE] = unshared  # shared again and edited: it comes back
+        del self.api.fail[('GET', f'pages/{MINE}', None)]
+        self.api.pages[MINE]['last_edited_time'] = '2026-11-16T11:30:00.000Z'
+        self.sync()
+        self.assertIn(MINE, self.kept_pages())
+
+    def test_the_recheck_asks_a_few_kept_pages_a_run_in_turn(self):
+        self.sync()
+        self.sync()
+        with patch.object(notion, 'RECHECK_PAGES', 2):
+            asked = len(self.api.requests)
+            self.sync()
+            first = [p for m, p in self.api.requests[asked:] if m == 'GET' and p.startswith('pages/')]
+            asked = len(self.api.requests)
+            self.sync()
+            second = [p for m, p in self.api.requests[asked:] if m == 'GET' and p.startswith('pages/')]
+        self.assertEqual((first, second), ([f'pages/{MINE}', f'pages/{THEIRS}'], [f'pages/{TASK}', f'pages/{MINE}']))
+
+    def test_a_page_in_the_trash_is_forgotten(self):
+        vector = self.kept_with_a_version_and_a_vector()
+        self.remember()
+        self.api.pages[MINE].update(in_trash=True, last_edited_time='2026-11-16T11:30:00.000Z')
+        read = self.text_reads()
+        with patch.object(notion, 'recheck'):  # the search lists it, in the trash
+            self.sync()
+        self.assert_forgotten(MINE, vector)
+        self.assertNotIn(MINE, read)
+        # and one trashed without the search listing it: the recheck sees in_trash
+        self.remember()
+        self.api.pages[THEIRS]['archived'] = True
+        self.sync()
+        self.assert_forgotten(THEIRS)
+        self.assertEqual(self.kept_pages(), {TASK})
+
+    def test_a_page_deleted_while_its_text_is_read_is_forgotten(self):
+        vector = self.kept_with_a_version_and_a_vector()
+        self.remember()
+        self.api.pages[MINE]['last_edited_time'] = '2026-11-16T11:30:00.000Z'
+        self.api.fail[('GET', f'blocks/{MINE}/children', None)] = 404
+        with patch.object(notion, 'recheck'):  # the read itself finds it
+            self.api.fail[('GET', f'pages/{MINE}', None)] = 404
+            self.sync()
+        self.assert_forgotten(MINE, vector)
+
+    def test_a_capability_or_sign_in_failure_never_forgets_a_page(self):
+        self.kept_with_a_version_and_a_vector()
+        before = self.events()
+        self.api.fail[('GET', f'pages/{MINE}', None)] = 403  # the integration lost a capability: the whole connection's
+        self.api.fail[('GET', f'blocks/{MINE}/children', None)] = 403
+        self.api.pages[MINE]['last_edited_time'] = '2026-11-16T11:30:00.000Z'
+        self.sync()
+        self.assertEqual([(e['deleted'], e['body']) for e in self.events()][:len(before)], [(e['deleted'], e['body']) for e in before])
+        self.api.fail[('GET', f'pages/{MINE}', None)] = 401  # signed out: retried later, nothing forgotten
+        with self.assertRaises(sources.SourceError) as caught:
+            self.sync()
+        self.assertEqual(caught.exception.category, 'notion_signin_expired')
+        self.assertEqual([(e['deleted'], e['body']) for e in self.events()][:len(before)], [(e['deleted'], e['body']) for e in before])
+
+    def test_a_rate_limit_forgets_nothing_more_and_keeps_what_was_confirmed(self):
+        self.kept_with_a_version_and_a_vector()
+        self.remember()
+        self.api.fail[('GET', f'pages/{MINE}', None)] = 404  # gone: asked first (kept pages in id order)
+        self.api.fail[('GET', f'pages/{THEIRS}', None)] = 429  # then Notion asks to slow down
+        with self.assertRaises(sources.SourceError) as caught:
+            self.sync()
+        self.assertEqual((caught.exception.status, caught.exception.retry_after), (429, 60))
+        self.assert_forgotten(MINE)  # confirmed before the 429: kept forgotten
+        self.assertEqual(self.kept_pages(), {THEIRS, TASK})
+        self.assertEqual(self.store.checkpoint(self.account['id'])['recheck'], TASK)  # the round's place didn't move
+        for status in (500, 502):
+            self.api.fail[('GET', f'pages/{THEIRS}', None)] = status
+            with self.assertRaises(sources.SourceError):
+                self.sync()
+            self.assertEqual(self.kept_pages(), {THEIRS, TASK})
+
+    def test_another_accounts_copy_of_the_same_page_stays(self):
+        self.sync()
+        other = {'id': 'notion-2', 'service': 'notion'}
+        self.store.commit_page(other['id'], {}, [notion.event(other, 'notion.page', MINE, NOW, 'Launch plan', 'The other copy',
+                                                              {'provider': 'notion', 'file_id': MINE})])
+        self.remember()
+        self.api.pages.pop(MINE)
+        self.api.fail[('GET', f'pages/{MINE}', None)] = 404
+        self.sync()
+        self.assert_forgotten(MINE)
+        theirs = [e for e in self.events() if e['account_id'] == other['id']]
+        self.assertEqual([(e['deleted'], e['body']) for e in theirs], [(0, 'The other copy')])
+
     def test_a_task_in_a_database_with_several_data_sources_reads_its_own_data_sources_schema(self):
         # Notion refused such a database to API version 2022-06-28 (400 validation_error), so its status groups were
         # never known. From 2025-09-03 on, the item's parent names its data source, whose schema is read directly.

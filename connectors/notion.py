@@ -26,6 +26,11 @@ The first sync goes back 7 days (bootstrap_days). A 403 or 404 on one page, bloc
 (GONE: deleted, or no longer shared with the integration) leaves that one out and the rest are read; a search cursor
 kept from an earlier run that Notion no longer takes starts the search over, once. A page gone, unshared or in the
 trash when a to-do reads, edits, replies on or marks it done is docs_gone (Source.gone), said plainly, never retried.
+A page Notion says is gone for the integration (404 on the page itself: deleted or unshared; or in the trash) takes
+everything this connection kept about it (forget_pages): its text, meeting records, task, comments and heads-ups become
+tombstones, their earlier versions and vectors go. Unsharing changes no edit time, so each run also asks for
+RECHECK_PAGES kept pages again, in turn (recheck). A 403 is a capability the integration lacks, the whole connection's:
+it never forgets a page, nor does a 401, a 429 or a 5xx (the sync's own retry).
 
 API version VERSION (2026-03-11, after 2025-09-03): a database holds one or more data sources, and a database item's
 parent is its data source ({type: data_source_id, data_source_id, database_id}). A task's schema (its status groups and
@@ -126,6 +131,7 @@ TEXT_PAGES = 8
 TEXT_CALLS = 10
 TEXT_KEEP = 20_000
 TRANSCRIPT_KEEP = 40_000  # of a Notion AI meeting's transcript (an event's body holds 40,000)
+RECHECK_PAGES = 10  # kept pages asked for again each run (recheck), in turn: one GET each, about 60 an hour
 # History (history_page, machine/app/history.py): every page the integration may see, back to the connection's history
 # depth, as context to search and read, never news. HISTORY_PAGES a step (one search call and at most TEXT_CALLS block
 # reads each, so a step is at most about 30 calls, and steps come at least 20 s apart: about 1.5 a second at most,
@@ -839,6 +845,74 @@ def page_records(source, account, page, read, meta, why, added, owner, since, no
     return [r for r in out if r[3].strip()]
 
 
+def page_gone(source, page_id):
+    """True when Notion says this page is gone for the integration: deleted or no longer shared with it (404), or in the
+    trash. False when it is there. None on a 403: a capability the integration lacks is the whole connection's, never
+    one page's. Anything else (401, 429, 5xx, the network) is raised to the sync's own handling."""
+    try:
+        found = source.page(page_id)
+    except source.helpers.SourceError as error:
+        if error.category == 'notion_http' and error.status == 404:
+            return True
+        if error.category == 'notion_http' and error.status == 403:
+            return None
+        raise
+    return bool(found.get('in_trash') or found.get('archived'))
+
+
+def held(store, account_id):
+    """{page id: [(kind, source id)]} of this connection's events still kept, by the page each is about (file_id)."""
+    with store.connect() as db:
+        rows = db.execute(f"SELECT kind,source_id,metadata FROM events WHERE account_id=? AND deleted=0 AND kind IN ({','.join('?' * len(KINDS))})",
+                          (account_id, *KINDS)).fetchall()
+    out = {}
+    for r in rows:
+        try:
+            fid = plain_id((json.loads(r['metadata'] or '{}') or {}).get('file_id'))
+        except (TypeError, ValueError, AttributeError):
+            continue
+        if fid:
+            out.setdefault(fid, []).append((r['kind'], r['source_id']))
+    return out
+
+
+def forget_pages(store, account, page_ids, at, kept_state):
+    """Everything this connection kept about pages Notion says are gone (page_gone): its text, meeting records, task,
+    comments and heads-ups become tombstones, committed now whatever the rest of the run does, so their text, earlier
+    versions and vectors go (Store.commit_page). This account's only. kept_state: the sync's maps by page id."""
+    gone = {plain_id(p) for p in page_ids} - {''}
+    if not gone:
+        return
+    for mapping in kept_state:
+        for page_id in gone:
+            mapping.pop(page_id, None)
+    rows = [row for page_id, found in held(store, account['id']).items() if page_id in gone for row in found]
+    if rows:
+        store.commit_page(account['id'], None, [{
+            'account_id': account['id'], 'source_id': source_id, 'kind': kind, 'occurred_at': at, 'title': '', 'body': '',
+            'metadata': {}, 'deleted': True, 'gone': 'deleted', 'reviewed': True} for kind, source_id in rows], record_sync=False)
+
+
+def recheck(store, source, account, state, at, kept_state):
+    """RECHECK_PAGES kept pages asked for again (page_gone), in turn from where the last run stopped: unsharing a page
+    changes no edit time, so the search never brings it back to say so. Those gone are forgotten (forget_pages), even
+    when a later ask fails. A 403 stops the round where it is, for a later run."""
+    pages = sorted(held(store, account['id']))
+    after = str(state.get('recheck') or '')
+    turn = ([p for p in pages if p > after] + [p for p in pages if p <= after])[:RECHECK_PAGES]
+    gone = []
+    try:
+        for page_id in turn:
+            found = page_gone(source, page_id)
+            if found is None:
+                return
+            if found:
+                gone.append(page_id)
+            state['recheck'] = page_id
+    finally:
+        forget_pages(store, account, gone, at, kept_state)
+
+
 def sync(store, config, account, helpers):
     source = Source(config, account, helpers)
     me = source.verify()
@@ -853,18 +927,23 @@ def sync(store, config, account, helpers):
     seen, people = dict(state.get('seen') or {}), dict(state.get('people') or {})
     source.bots = set(state.get('bots') or ())
     asked, tasks, edits = dict(state.get('asked') or {}), dict(state.get('tasks') or {}), dict(state.get('edits') or {})
+    texts = dict(state.get('texts') or {})
+    recheck(store, source, account, state, now.isoformat(), (texts, tasks, asked, edits))
     # A cycle whose search reached its end only works through what it left pending: searching again would bring back
     # the pages already read and keep the queue full for ever
     found, cursor = ([], None) if cycle.get('searched') else source.pages(start, cycle.get('cursor'))
     pending = list(cycle.get('pending') or []) + [p for p in found if plain_id(p['id']) not in {plain_id(q['id']) for q in cycle.get('pending') or []}]
     work, rest = pending[:MAX_PAGES], pending[MAX_PAGES:]
-    schemas, events, texts, reads = {}, [], dict(state.get('texts') or {}), 0
+    schemas, events, reads = {}, [], 0
     with store.connect() as db:  # pages history brought in (history_page): kept current, and the owner's fresh edit is news
         older = {r[0].split(':', 1)[1] for r in db.execute(
             'SELECT source_id FROM events WHERE account_id=? AND history=1 AND source_id IN (SELECT value FROM json_each(?))',
             (account['id'], json.dumps(['page:' + plain_id(p['id']) for p in work])))}
     for n, page in enumerate(work):
         page_id = plain_id(page['id'])
+        if page.get('in_trash') or page.get('archived'):  # in the trash: what it said goes, now
+            forget_pages(store, account, [page_id], now.isoformat(), (texts, tasks, asked, edits))
+            continue
         title = page_title(page) or 'Untitled'
         link = str(page.get('url') or '')
         meta = {'provider': 'notion', 'file_id': page_id, 'doc_title': title, **({'source_url': link} if link.startswith('https://') else {})}
@@ -908,6 +987,9 @@ def sync(store, config, account, helpers):
                 if error.status not in GONE:
                     raise
                 read, made = None, None  # deleted, or no longer shared with the integration, since it was listed
+                if page_gone(source, page_id):  # the page itself, asked once more: never a block or a capability's 403
+                    forget_pages(store, account, [page_id], now.isoformat(), (texts, tasks, asked, edits))
+                    continue
             if made is not None:
                 if why == 'added':
                     seen[key] = 'page'
