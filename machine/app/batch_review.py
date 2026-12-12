@@ -30,7 +30,16 @@ most 120 messages), at most MAX_CHUNKS calls of messages, each with at most FOLL
 unreadable (model_reply.ask); no call, re-asks and follow-ups included, starts after the run's deadline
 (review_worker timeout_seconds less FINISH_RESERVE), and each call's timeout is what is left of it. Messages past
 either bound are released (finish_analysis _released_ids): unreviewed, with no deferral counted, so the next run
-takes them in their place.
+takes them in their place. A call of messages that ran out of its time (TooSlow: the Gateway's wait, about two
+minutes, or the run's deadline) goes again as two halves, each its own call (batch_part), not the whole run failed and
+handed to a slower agent turn: a model's answer time follows its output, and on a reasoning model that output now and
+then runs to many times its usual size (2026-12-12: a first look's 40 messages took 16k output tokens where 20 took
+1.9k; one call in about 900 that size on Included AI went past 8k), so a smaller call is the likely way through. A
+single message that ran out of time ends the run as before; a follow-up that did ends its round, as one past the deadline.
+A first look's batched run that failed is never handed to an agent turn (an agent turn on a first look's claim ran
+past 12 minutes on 2026-12-12, its context growing to 105k tokens a call): its next run is batched again, with half the
+messages per call for each first-look failure in a row (FIRST_LOOK_SHRINK, down to one), until a run ends ok. The first
+look's own tries (FIRST_LOOK_TRIES) bound how often that is.
 
 What the calls used goes on the run's record as an agent turn's does (run_record.report: provider, model, tokens in
 and out on run_attempts), from what the model service says each answered call used (model_service.counted): an agent
@@ -43,6 +52,7 @@ import time
 
 import error_feed
 import graph
+import help_chat
 import memory_use
 import model_service
 import note_history
@@ -88,6 +98,11 @@ class TimeUp(ValueError):
 
 class TooLong(ValueError):
     """A call's prompt would pass PROMPT_CHARS: the run ends with an error and the next one is an agent turn."""
+
+
+class TooSlow(ValueError):
+    """A call ran out of its time with no answer (the model was still writing it): batch_part asks its messages again in
+    two halves; a single message, or the finish's retry, ends the run with an error as any other failed call."""
 
 
 # What only an agent turn can do (it looks things up with graph and events): a run with any of these goes there
@@ -308,17 +323,23 @@ class BatchReviewApp:
     def batch_ask(self, prompt, model, deadline=None, used=None):
         """One call's JSON answer (a dict); asked once more when it can't be read (model_reply.ask). No call, the
         second one included, starts after the deadline (TimeUp), and none may run past it. What each call used, the
-        unreadable one too, goes into `used`."""
+        unreadable one too, goes into `used`. A call that failed for want of time (help_chat.too_long, or one that took
+        all the time it had: the helper's "can't reach" after the Gateway's wait says the same) raises TooSlow."""
         given = self.__dict__.get('batch_turn')
 
         def turn(text):
             left = CALL_TIMEOUT if deadline is None else deadline - clock()
             if left < 1:
                 raise TimeUp  # never shown: batch_round releases the batch or stops its follow-ups
-            if given:
-                return given(text)
-            return model_service.run(self.config, text, model[0], model[1], timeout=min(CALL_TIMEOUT, int(left)), usage=used,
-                                     purpose='batch_review')
+            timeout, start = min(CALL_TIMEOUT, int(left)), clock()
+            try:
+                if given:
+                    return given(text)
+                return model_service.run(self.config, text, model[0], model[1], timeout=timeout, usage=used, purpose='batch_review')
+            except help_chat.Unavailable as error:
+                if error.reason == 'late' or clock() - start >= model_service.gateway_wait(timeout):
+                    raise TooSlow('call') from error
+                raise
         return model_reply.ask(turn, prompt, model_reply.read)
 
     def batch_review(self, run, request, memory_rows, parts, extras=''):
@@ -332,6 +353,7 @@ class BatchReviewApp:
         run_id, session = run['run_id'], REVIEW_SESSION_PREFIX + run['run_id']
         sent, used = None, []  # what the calls used, also those of a run that failed after them
         self.__dict__.pop('_batch_claim', None)
+        self.__dict__.pop('_batch_first_look', None)
         try:
             model = self.batch_review_model(request)
             try:
@@ -360,15 +382,21 @@ class BatchReviewApp:
             receipt = self.batch_failed(error)
         if receipt.get('status') == 'ok':  # its claim finished batched: no failures in a row left on it
             self.__dict__.get('_batch_fails', {}).pop(self.__dict__.pop('_batch_claim', None), None)
+            self.__dict__.pop('_batch_shrink', None)
         return receipt
 
     def batch_failed(self, error):
         """A batched run that failed: its error's type and where it was raised (failed_at) to the log and the error
         reports, the next run an agent turn (which resumes the claim), and the error receipt review_step ends the run
-        with. Never the error's message or arguments: they can carry a message's text or the model's answer."""
-        self._batch_agent_next = True  # first: nothing below may keep the next run from being an agent turn
+        with. Never the error's message or arguments: they can carry a message's text or the model's answer. A first
+        look's run stays batched: its next run asks half as many messages per call (batch_size)."""
+        first_look = self.__dict__.pop('_batch_first_look', False)
+        if first_look:
+            self._batch_shrink = self.__dict__.get('_batch_shrink', 0) + 1
+        else:
+            self._batch_agent_next = True  # first: nothing below may keep the next run from being an agent turn
         claim = self.__dict__.pop('_batch_claim', None)
-        if claim:  # its claim's batched failures in a row (batch_review_on)
+        if claim and not first_look:  # its claim's batched failures in a row (batch_review_on)
             fails = self.__dict__.setdefault('_batch_fails', {})
             fails[claim] = fails.get(claim, 0) + 1
         try:
@@ -415,7 +443,7 @@ class BatchReviewApp:
         if never:
             raise HandOver('body_unread')  # a body too long to read whole here: only an agent turn reads it
         status = self.action('status', {'_review_session': session})
-        first_look = bool(self.store.first_look_run(run_id))
+        first_look = self._batch_first_look = bool(self.store.first_look_run(run_id))
         context = dict(preferences=parts.get('preferences') or '', facts=parts.get('facts') or '', promises=parts.get('promises') or '',
                        batch_facts=parts.get('batch_facts') or '', sources=parts.get('sources') or '', notes=parts.get('notes') or '',
                        handoffs=parts.get('handoffs') or '', teammates=extras, first_look=first_look, owner=self.batch_owner_md())
@@ -435,13 +463,11 @@ class BatchReviewApp:
         answers.released |= unread  # not read whole for want of room: never judged on part of it, the next run takes it
         ids = [v['id'] for v in views if isinstance(v.get('id'), int)]
         views = [v for v in views if v.get('id') not in unread]
-        for n, part in enumerate(chunks(views, chars=min(BATCH_CHARS, room))):
-            batch = {v['id'] for v in part if isinstance(v.get('id'), int)}
+        for n, part in enumerate(chunks(views, size=self.batch_size(), chars=min(BATCH_CHARS, room))):
             if n >= MAX_CHUNKS or clock() >= deadline:  # past a bound: released for the next run, in their place
-                answers.released |= batch
+                answers.released |= {v['id'] for v in part if isinstance(v.get('id'), int)}
                 continue
-            prompt = batch_prompt(accounts, part, status, claim, **context)
-            self.batch_round(prompt, model, batch, answers, run_id, session, accounts, deadline=deadline)
+            self.batch_part(part, model, answers, run_id, session, accounts, (status, claim, context), deadline)
         args = answers.finish(claim['analysis_id'], ids, host)
         try:
             done = self.action('finish_analysis', args)
@@ -463,6 +489,27 @@ class BatchReviewApp:
             return self.user_md().read_text(errors='replace')
         except OSError:
             return ''
+
+    def batch_size(self):
+        """Messages per call: BATCH_SIGNALS, halved for each first-look batched run in a row that failed (down to one)."""
+        return max(1, BATCH_SIGNALS >> min(self.__dict__.get('_batch_shrink', 0), 6))
+
+    def batch_part(self, part, model, answers, run_id, session, accounts, shown, deadline):
+        """One call of messages (batch_round); when it ran out of time (TooSlow) its messages go again as two halves,
+        each its own call and split again the same way, while the run's deadline allows (a half that can't start then
+        is released, as any call past it). shown: (status, claim, context) for batch_prompt."""
+        status, claim, context = shown
+        batch = {v['id'] for v in part if isinstance(v.get('id'), int)}
+        try:
+            self.batch_round(batch_prompt(accounts, part, status, claim, **context), model, batch, answers, run_id, session,
+                             accounts, deadline=deadline)
+        except TooSlow:
+            if len(part) < 2:
+                raise
+            LOG.info('batch review call ran out of time, asked again in halves signals=%s', len(part))
+            half = (len(part) + 1) // 2
+            for piece in (part[:half], part[half:]):
+                self.batch_part(piece, model, answers, run_id, session, accounts, shown, deadline)
 
     def batch_round(self, prompt, model, batch, answers, run_id, session, accounts, told=None, deadline=None):
         """One call and its answer applied, then at most FOLLOW_UPS calls more for what the service told back, while
@@ -492,7 +539,7 @@ class BatchReviewApp:
                 break
             try:
                 answer = self.batch_ask(again, model, deadline, answers.used)
-            except TimeUp:  # what was applied stays; what was told back is left as the service left it
+            except (TimeUp, TooSlow):  # what was applied stays; what was told back is left as the service left it
                 break
         # a to-do still refused when the follow-ups end: its messages wait for a later review (deferred), never reviewed
         # without the to-do the answer meant for them; the batch's other messages are not held up by it
