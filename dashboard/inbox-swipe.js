@@ -30,11 +30,13 @@ function ibSwipeActs(item){const b=[...item.querySelectorAll(':scope>.ib-actions
 const ibStill=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
 let ibSw=null,ibSwipeSkip=-1e9;
 const ibSwRow=el=>el.closest(`${IB_IN.list} ${IB_IN.item}`);
+// the button's icon; the check's ink sits half a unit high in its box (y 6 to 17), so it moves down to the middle
+function ibSwipeIcon(b){const i=b.querySelector('svg').cloneNode(true);if(b.dataset.ibAct==='done')i.setAttribute('viewBox','0 -.5 24 24');return i}
 function ibSwipeDraw(s,dx){const {item,acts,width}=s,dir=dx>0?'right':'left',act=acts[dir];
  // no action that way: a little give, nothing more
  if(!act)dx=Math.sign(dx)*Math.min(Math.abs(dx)/4,24);
  s.dx=dx;item.style.setProperty('--ib-dx',dx+'px');
- if(s.dir!==dir){s.dir=dir;const bg=s.bg;bg.dataset.side=dir;bg.dataset.kind=act?IB_SWIPE_KIND[act.dataset.ibAct]:'';bg.replaceChildren(...act?[act.querySelector('svg').cloneNode(true)]:[])}
+ if(s.dir!==dir){s.dir=dir;const bg=s.bg;bg.dataset.side=dir;bg.dataset.kind=act?IB_SWIPE_KIND[act.dataset.ibAct]:'';bg.replaceChildren(...act?[ibSwipeIcon(act)]:[])}
  const armed=!!act&&ibSwipeArmed(dx,width);
  if(armed!==s.armed){s.armed=armed;item.classList.toggle('ib-swipe-go',armed);if(armed)navigator.vibrate?.(10)}}
 function ibSwipeStart(s){s.on=true;const {item}=s;item.dataset.ibSwipe='';item.classList.add('ib-swiping');
