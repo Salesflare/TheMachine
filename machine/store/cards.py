@@ -485,10 +485,26 @@ BILL_SHAPE = 'bill is {"payee", "invoice", "amount"}: who the bill is from, its 
 
 
 def check_bill(value):
-    """A review's bill on suggest as the JSON to keep (family_done.bill_fields), checked before anything is saved."""
-    if not family_done.bill_shape(value):
-        raise ValueError(BILL_SHAPE)
-    return family_done.bill_fields(value)
+    """A review's bill on suggest as (the JSON to keep (family_done.bill_fields) or None, a note for the review or None).
+    Read in the shapes a model sends it: as JSON text, with fields besides the three (left out), or as the three values
+    in order (the prompt writes it {"payee", "invoice", "amount"}). One it can't read is no reason to refuse the to-do:
+    that cost a whole new turn, and a review that gave up left the to-do unsaved. It is saved without the bill, and the
+    note says so (BILL_SHAPE), so the review can add it with card_id."""
+    if isinstance(value, str) and value.strip()[:1] in ('{', '['):
+        try:
+            value = json.loads(value)
+        except ValueError:
+            pass
+    if isinstance(value, list) and len(value) == len(family_done.BILL_FIELDS) and all(isinstance(v, (str, int, float)) for v in value):
+        value = dict(zip(family_done.BILL_FIELDS, value))
+    if not value:
+        return None, None
+    if not isinstance(value, dict):
+        return None, BILL_SHAPE
+    found = {k: v for k, v in value.items() if k in family_done.BILL_FIELDS and isinstance(v, (str, int, float)) and str(v).strip()}
+    if not found:  # nothing of the three: a note, unless all it gave was blank
+        return None, None if all(k in family_done.BILL_FIELDS and not str(v or '').strip() for k, v in value.items()) else BILL_SHAPE
+    return family_done.bill_fields(found), None
 
 
 def set_bill(db, suggestion_id, bill):

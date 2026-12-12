@@ -146,7 +146,7 @@ class ReviewSavesApp:
                                  'Otherwise suggest again with newer_checked: [these event ids], saying in the body what is still open.')
         done_when = outcomes.clean(args.get('done_when'))  # checked before anything is saved
         done_check = done_checks.clean(args.get('done_check')) if done_when else None  # the page that will show it
-        bill = check_bill(args.get('bill'))  # a bill to pay by hand: matches it on a Family member's Machine
+        bill, bill_note = check_bill(args.get('bill'))  # a bill to pay by hand: matches it on a Family member's Machine
         # A title or summary that says "today" or "tomorrow" is wrong the day after: saved with the day itself
         (title, body), stale = undated_card(str(args['title'] or ''), str(args['body'] or ''))
         if args.get('based_on') is not None:
@@ -199,6 +199,8 @@ class ReviewSavesApp:
         if isinstance(saved, dict) and saved.get('id') and bill:
             with self.store.connect() as db:  # sealed like the to-do's own text (message_seal.DERIVED)
                 self.store.set_bill(db, saved['id'], bill)
+        if isinstance(saved, dict) and saved.get('id') and bill_note:  # the to-do is saved; only its bill wasn't readable
+            saved['bill'] = f"Not kept: {bill_note}. Suggest again with card_id {saved['id']} and bill to add it."
         unknown = self.store.no_role_yet(args['event_ids'])
         if isinstance(saved, dict) and unknown:  # name them now, while the evidence is open
             saved['no_role_yet'] = unknown
