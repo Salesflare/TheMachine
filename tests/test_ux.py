@@ -275,10 +275,10 @@ class UX(unittest.TestCase):
         with self.store.connect() as db:db.execute("UPDATE deliveries SET status='uncertain',reminder=1,send_kind='notice',message_id='40',updated_at=?",(when,))
         native=self.root/'native.sqlite'
         with sqlite3.connect(native) as db:
-            db.execute('CREATE TABLE plugin_state_entries(plugin_id,namespace,value_json)')
-            db.execute('INSERT INTO plugin_state_entries VALUES(?,?,?)',('telegram','telegram.message-cache',json.dumps({'sourceMessage':{
-                'message_id':43,'date':dt.datetime.fromisoformat(when).timestamp()+10,'from':{'is_bot':True},
-                'chat':{'id':1000001},'text':'Ready [View result](https://machine.example/#result='+self.sid+')'}})))
+            db.execute('CREATE TABLE plugin_state_entries(plugin_id,namespace,entry_key,value_json)')
+            db.execute('INSERT INTO plugin_state_entries VALUES(?,?,?,?)',('telegram','telegram.message-cache','default:1000001:43',json.dumps({'sourceMessage':{
+                'message_id':43,'date':int(dt.datetime.fromisoformat(when).timestamp())+10,'from':{'is_bot':True},
+                'chat':{'id':1000001,'type':'private'},'text':'Ready [View result](https://machine.example/#result='+self.sid+')'}})))
         machine_delivery_deliver.reconcile_uncertain(self.store,{'telegram_owner':'1000001','dashboard_host':'machine.example','openclaw_state':str(native)})
         with self.store.connect() as db:
             row=dict(db.execute('SELECT * FROM deliveries').fetchone())

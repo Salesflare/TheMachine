@@ -389,9 +389,8 @@ def floats(blob):
     return array.array('f', blob) if sys.byteorder == 'little' and len(blob) % 4 == 0 else unpack(blob)
 
 
-# Browser history (machine/sources/browser_history.py) never goes to an embedding model: it is read by its words, and
-# only in Search, Ask and Talk
-NEVER_EMBEDDED = "e.kind NOT LIKE 'browser.%'"
+# Browser history and raw Gateway logs stay in the local word index; neither goes to an embedding model.
+NEVER_EMBEDDED = "e.kind NOT LIKE 'browser.%' AND e.kind<>'gateway.alert'"
 
 
 def pending(db, settings, limit, newest=True, history=False):

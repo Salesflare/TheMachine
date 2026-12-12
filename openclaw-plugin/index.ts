@@ -1,6 +1,7 @@
 import { registerAndroidFeed } from './android-feed.ts';
 import { registerReviewRecovery, currentReviewRun } from './review-recovery.ts';
 import { registerHeartbeatFailureGate } from './heartbeat-failure-gate.ts';
+import { registerGatewayReplyLink } from './gateway-reply-link.ts';
 import { registerSecretRedaction } from './secret-redaction.ts';
 import { registerWebSearch } from './web-search.ts';
 import { readFile } from 'node:fs/promises';
@@ -214,6 +215,7 @@ export default definePluginEntry({
     registerAndroidFeed(api);
     registerReviewRecovery(api, call);
     registerHeartbeatFailureGate(api);
+    registerGatewayReplyLink(api, settings);
     registerSecretRedaction(api);
     registerWebSearch(api, call);
     api.registerTool((context: any) => {

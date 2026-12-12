@@ -275,8 +275,8 @@ class Reliability(unittest.TestCase):
         with sqlite3.connect(path) as db:
             db.execute('CREATE TABLE IF NOT EXISTS plugin_state_entries(plugin_id,namespace,entry_key,value_json)')
             for message_id, sid, date in cards:
-                db.execute('INSERT INTO plugin_state_entries VALUES(?,?,?,?)', ('telegram', 'telegram.message-cache', f'x:{message_id}',
-                    a.json.dumps({'sourceMessage': {'message_id': message_id, 'date': date, 'chat': {'id': 808},
+                db.execute('INSERT INTO plugin_state_entries VALUES(?,?,?,?)', ('telegram', 'telegram.message-cache', f'0123456789abcdef01234567:default:808:{message_id}',
+                    a.json.dumps({'sourceMessage': {'message_id': message_id, 'date': int(date), 'chat': {'id': 808, 'type': 'private'},
                                                     'from': {'is_bot': True}, 'rich_message': {'cb': f'assistant:{sid}:accept'}}})))
         return {'telegram_owner': '808', 'openclaw_state': str(path)}
 

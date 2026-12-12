@@ -8,6 +8,7 @@ import sqlite3
 from calendar_clashes import with_others
 from machine.app.preparation import activity_lines
 from machine.cards import undated_card
+from machine.sources.gateway import telegram_request_key, verified_requests
 from machine.store.cards import check_bill
 from machine.store import review_saves
 from machine.store import proposals
@@ -111,8 +112,22 @@ class ReviewSavesApp:
     def suggest_save_action(self, name, args, owner_dashboard=False):
         # suggest, with its args checked first (machine/app/review_saves.py)
         # The agent's suggestions wait for the morning digest unless it says otherwise.
+        ids = args['event_ids']
         with self.store.connect() as db:
-            source_accounts={r[0] for r in db.execute('SELECT account_id FROM events WHERE id IN ('+','.join('?' for _ in args['event_ids'])+')',args['event_ids'])} if args['event_ids'] else set()
+            rows = db.execute('SELECT id,account_id,kind,metadata,deleted FROM events WHERE id IN ('
+                              + ','.join('?' for _ in ids) + ')', ids).fetchall() if ids else []
+        alerts = {r['id'] for r in rows if r['kind'] == 'gateway.alert'}
+        if alerts:
+            # Both review modes save here. Verify every cited alert again, regardless of evidence order.
+            mid = args.get('gateway_message_id')
+            verified = {eid for eid, requests in verified_requests(self.config, rows).items()
+                        if type(mid) is int and any(request['message_id'] == mid for request in requests)}
+            if alerts - verified:
+                raise ValueError(review_saves.GATEWAY_GUIDANCE)
+            args = {**args, 'dedupe_key': telegram_request_key(self.config, mid)}
+            if all(r['deleted'] or r['id'] in alerts for r in rows):
+                args['prepare_ahead'] = False
+        source_accounts = {r['account_id'] for r in rows}
         company=args.get('company') or None  # mail for another of the owner's companies: the to-do goes there (owner_companies)
         if company is not None:
             source_accounts=set(todo_areas.company_accounts(company,self.config['accounts']))

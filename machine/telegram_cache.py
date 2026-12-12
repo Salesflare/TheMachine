@@ -1,0 +1,67 @@
+"""Read OpenClaw's private Telegram cache without bringing message bodies into a review."""
+import contextlib
+import re
+import sqlite3
+from pathlib import Path
+
+from machine.model_usage import telegram_account
+from routine_imports import state_path
+
+LAYER = 1
+CACHE_LIMIT = 3000  # OpenClaw's persistent Telegram cache limit
+SCOPE = re.compile(r'[0-9a-f]{24}')
+
+
+@contextlib.contextmanager
+def read_sqlite(path, timeout=.1):
+    with contextlib.closing(sqlite3.connect(path.absolute().as_uri() + '?mode=ro', uri=True, timeout=timeout)) as db:
+        yield db
+
+
+def read_cache(config, timeout=.1):
+    return read_sqlite(state_path(config), timeout)
+
+
+def owner_dm(db, config):
+    """Message IDs, dates and reply references in the configured bot's private owner chat."""
+    owner = str(config.get('telegram_owner') or '')
+    account = telegram_account(config)
+    if not re.fullmatch(r'[0-9]+', owner):
+        raise ValueError('telegram_owner_missing')
+    prefix = f'{account}:{owner}:'
+    rows = db.execute("""SELECT entry_key, json_extract(value_json,'$.sourceMessage.message_id'),
+        json_extract(value_json,'$.sourceMessage.date'), json_extract(value_json,'$.sourceMessage.from.id'),
+        json_extract(value_json,'$.sourceMessage.from.is_bot'), json_extract(value_json,'$.sourceMessage.reply_to_message.message_id'),
+        json_extract(value_json,'$.promptContextProjection.transcriptMessageId')
+        FROM plugin_state_entries WHERE plugin_id='telegram' AND namespace='telegram.message-cache'
+        AND substr(entry_key,26,?)=?
+        AND CAST(json_extract(value_json,'$.sourceMessage.chat.id') AS TEXT)=?
+        AND json_extract(value_json,'$.sourceMessage.chat.type')='private'
+        AND json_extract(value_json,'$.sourceMessage.message_thread_id') IS NULL
+        LIMIT ?""", (len(prefix), prefix, owner, CACHE_LIMIT + 1)).fetchall()
+    if len(rows) > CACHE_LIMIT:
+        raise ValueError('telegram_cache_incomplete')
+    return [(mid, stamp, bot == 1, reply, transcript) for key, mid, stamp, sender, bot, reply, transcript in rows
+            if type(mid) is int and mid > 0 and type(stamp) is int and (bot == 1 or str(sender) == owner)
+            and key[24:] == ':' + prefix + str(mid) and SCOPE.fullmatch(key[:24])]
+
+
+def transcript_refs(db, config, agent, session, ids):
+    """Only exact transcript entries, and only their run and source message IDs. Never read their text into Python."""
+    if not (agent and session and ids):
+        return {}
+    paths = db.execute('SELECT path FROM agent_databases WHERE agent_id=? LIMIT 2', (agent,)).fetchall()
+    if len(paths) != 1:
+        return {}
+    root = state_path(config).resolve().parent.parent
+    path = (root / Path(paths[0][0])).resolve()
+    if not path.is_relative_to(root):
+        return {}
+    with read_sqlite(path) as transcript:
+        return {entry: (run, source) for entry, run, source in transcript.execute(f"""
+            SELECT i.event_id, json_extract(t.event_json,'$.message.__openclaw.runId'),
+                   json_extract(t.event_json,'$.message.openclawDelivery.sourceMessageId')
+            FROM transcript_event_identities i JOIN transcript_events t USING(session_id,seq)
+            WHERE i.session_id=? AND i.event_id IN ({','.join('?' for _ in ids)})
+            AND t.message_role='assistant' AND t.event_json IS NOT NULL
+            """, (session, *ids))}

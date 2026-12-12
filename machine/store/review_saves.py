@@ -21,8 +21,14 @@ GUIDANCE = 'Something happened after this to-do'
 # How suggest's "this to-do rests on automated mail alone" starts (machine/app/review_saves.py): a step too.
 AUTOMATED_GUIDANCE = 'This to-do rests only on automated mail'
 
+# An alert can be useful for health without being evidence for a to-do.
+GATEWAY_GUIDANCE = (
+    'The Gateway alert does not verify that the named Telegram message is unanswered. Leave out the alert and '
+    'revise the to-do only if the other messages support it, or make no to-do.'
+)
+
 # Every answer of suggest that is a step of the review, never a failed save.
-STEPS = (GUIDANCE, AUTOMATED_GUIDANCE)
+STEPS = (GUIDANCE, AUTOMATED_GUIDANCE, GATEWAY_GUIDANCE)
 
 
 def ensure(db):

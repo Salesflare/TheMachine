@@ -24,6 +24,7 @@ import meeting_mail
 import next_actions
 from machine.store.graph_history import live
 from machine.sources.calendar import all_day_span, calendar_owned, calendar_owner_name
+from machine.sources.gateway import add_review_evidence
 from machine.sources.gmail import MAIL_KINDS
 from machine.sources.slack import slack_named, slack_named_out
 from machine.store import evidence_moments, first_pass, graph_identifiers, message_view, review_catch_up, review_last_look, review_saves, review_split, review_wait, review_whys, todo_likely
@@ -343,6 +344,10 @@ def review_view(row, preview=REVIEW_PREVIEW_CHARS, offset=0, earlier=None, brief
     (intercom_assignment). passage: where a search by meaning matched in a long body (embeddings.Hit.start): a body
     that doesn't fit is shown from there instead of from its start (body_matched, with body_offset as for any part)."""
     metadata = row['metadata'] if isinstance(row['metadata'], dict) else json.loads(row['metadata'])
+    if row['kind'] == 'gateway.alert':
+        # Journal lines can contain tool arguments or private chat text. Keep them in the local health record.
+        metadata = {k: v for k, v in metadata.items() if k not in ('failed_runs', 'failed_delivery')}
+        row = {**row, 'body': ''}
     if brief and not row.get('deleted') and bulk_kind(row['kind'], metadata, row['title'], owner_in_thread):
         return title_view(row, metadata)
     compact, metadata_clipped = compact_metadata({k: v for k, v in metadata.items() if not (k == 'files' and row['kind'] == 'owner.card')})
@@ -1432,12 +1437,14 @@ class ReviewStore:
         # A chat's earlier message that a newer one here shows in full: one line next to it (in_conversation)
         within = in_conversation([r for r in rows if r['id'] not in replies and r['id'] not in waits and not hints.get(r['id'])], shown)
         rows = [x for r in rows if r['id'] not in within for x in [r, *(e for e in rows if within.get(e['id']) == r['id'])]]
-        pages = review_pages([conversation_view(r, within[r['id']]) if r['id'] in within else
+        views = [conversation_view(r, within[r['id']]) if r['id'] in within else
                               {**review_view(r, earlier=context.get(r['id']), brief=True, owner_in_thread=r['id'] in owned, team_inbox=teams.get(r['id']),
                                              assigned=assigned.get(r['id']), owner_ids=self.owner_user_ids),
                                **({'answers_your_card': replies[r['id']]} if r['id'] in replies else {}),
                                **({'waiting_card': waits[r['id']]} if r['id'] in waits else {}),
-                               **hints.get(r['id'], {})} for r in rows])
+                               **hints.get(r['id'], {})} for r in rows]
+        add_review_evidence(self.config, rows, views)
+        pages = review_pages(views)
         page_of = {view['id']: n for n, page in enumerate(pages) for view in page}
         brief = {view['id'] for page in pages for view in page if view.get('title_only')}
         return [{'id': r['id'], 'version': r['version'], 'page': page_of[r['id']], **({'brief': 1} if r['id'] in brief else {}),
@@ -1472,6 +1479,7 @@ class ReviewStore:
                   **({'answers_your_card': replies[i]} if i in replies else {}),
                   **({'waiting_card': waits[i]} if i in waits else {}), **hints.get(i, {})}
                  for i in ids if i in rows]
+        add_review_evidence(self.config, rows.values(), views)
         row_offset = int(row_offset)
         if row_offset < 0 or row_offset > len(views):
             raise ValueError('Use a valid row_offset')
