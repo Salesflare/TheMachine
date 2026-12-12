@@ -301,6 +301,40 @@ class Google(Base):
         self.assertEqual((row['source_id'], row['deleted'], row['body']), ('page:doc2', 1, ''))
         self.assertTrue(docs.HISTORY_STORE)  # machine/app/history.py hands it the store
 
+    def test_a_removal_on_one_changes_page_is_purged_when_a_later_page_fails(self):
+        self.sync()
+        self.fake.changes = [change(SHARED)]
+        self.sync(LATER)
+        token = self.store.checkpoint(ACCOUNT['id'])['changes']
+        self.fake.changes = [[removed('doc2')], [change(OWNED)]]
+        original, asked = self.fake.respond, []
+
+        def limited(request, data=None, timeout=None):
+            if urllib.parse.urlsplit(request.full_url).path == '/drive/v3/changes':
+                asked.append(1)
+                if len(asked) == 2:  # page two: Drive's rate limit
+                    raise urllib.error.HTTPError(request.full_url, 429, 'slow down', {}, io.BytesIO(b'{}'))
+            return original(request, data, timeout)
+        with patch('urllib.request.OpenerDirector.open', side_effect=limited):
+            with self.assertRaises(sources.SourceError):
+                self.sync(LATEST)
+        (row,) = self.rows()
+        self.assertEqual((row['deleted'], row['body']), (1, ''))  # page one's removal holds
+        self.assertEqual(self.store.checkpoint(ACCOUNT['id'])['changes'], token)  # the unread page is asked again
+
+    def test_a_rejected_history_page_token_starts_the_same_window_over(self):
+        upper, target = LATER, '2025-10-27T10:00:00+00:00'
+        state = {'cursor': 'stale-token'}
+        with patch.object(docs.Google, 'files_page', side_effect=sources.SourceError('docs_drive', 400)) as listed:
+            self.assertEqual(docs.history_page(self.config, ACCOUNT, helpers_for(), state, upper, target), ([], False))
+            self.assertIsNone(state['cursor'])
+            with self.assertRaises(sources.SourceError):  # without a token a 400 is a real failure
+                docs.history_page(self.config, ACCOUNT, helpers_for(), state, upper, target)
+        self.assertEqual([c.args[-1] for c in listed.call_args_list], ['stale-token', None])
+        with patch.object(docs.Google, 'files_page', return_value=([SHARED], None)):
+            events, done = docs.history_page(self.config, ACCOUNT, helpers_for(), state, upper, target)
+        self.assertEqual(([e['source_id'] for e in events], done), (['page:doc2'], True))
+
     def test_history_keeps_new_rows_only_and_a_later_edit_updates_its_row(self):
         old = doc_pages.page(ACCOUNT, 'google', 'doc1', 'Q4 plan', '2026-09-01T09:00:00+00:00', 'Launch in week 2.', '', True)
         self.store.commit_page(ACCOUNT['id'], None, [old], record_sync=False, history=True)
@@ -448,18 +482,38 @@ class Preparation(Base):
 
     def test_a_run_reading_a_doc_now_refused_purges_the_kept_copy(self):
         self.docs['actions'] = True
-        self.store.commit_page(ACCOUNT['id'], {}, [doc_pages.page(self.docs, 'google', 'live-doc-0001', 'Heater quote', '2026-12-03T10:00:00+00:00',
-                                                                   'Pay 900.', '', False)])
         live = machine_sources_connectors.load_connector('docs')
         found = [{'file_id': 'live-doc-0001', 'title': 'Heater quote', 'url': 'https://docs.google.com/document/d/live-doc/edit', 'at': '2026-12-01T10:00:00Z'}]
-        with patch.object(live, 'find', return_value=found), \
-                patch.object(live, 'read_text', side_effect=sources.SourceError('docs_gone', 404)):
-            self.app.doc_find({'job_id': 'job-work1', 'words': 'heater'})
-            with self.assertRaises(ValueError):
-                self.app.doc_text({'job_id': 'job-work1', 'file_id': 'live-doc-0001'})
-        row = [r for r in self.rows() if r['source_id'] == 'page:live-doc-0001'][0]
-        self.assertEqual((row['deleted'], row['body']), (1, ''))
+        for refusal in (sources.SourceError('docs_gone', 404), sources.SourceError('docs_drive', 404)):  # the docs route, and Drive's
+            self.store.commit_page(ACCOUNT['id'], {}, [doc_pages.page(self.docs, 'google', 'live-doc-0001', 'Heater quote', '2026-12-03T10:00:00+00:00',
+                                                                       'Pay 900.', '', False)])
+            with patch.object(live, 'find', return_value=found), patch.object(live, 'read_text', side_effect=refusal):
+                self.app.doc_find({'job_id': 'job-work1', 'words': 'heater'})
+                with self.assertRaises(ValueError):
+                    self.app.doc_text({'job_id': 'job-work1', 'file_id': 'live-doc-0001'})
+            row = [r for r in self.rows() if r['source_id'] == 'page:live-doc-0001'][0]
+            self.assertEqual((row['deleted'], row['body']), (1, ''), refusal.category)
         self.assertEqual([r['deleted'] for r in self.rows() if r['source_id'] == 'page:doc1'], [0])  # another doc stays
+
+    def test_a_personal_runs_own_event_or_found_doc_on_a_work_connection_is_never_read(self):
+        """A Personal to-do whose own events hold a Work connection's doc event, or a doc-find result kept from before:
+        neither is read, the same area check as a linked doc."""
+        self.docs['actions'] = True
+        self.store.commit_page(ACCOUNT['id'], {}, [docs.event(self.docs, 'docs.shared', 'live-doc-0001', '2026-12-03T10:00:00+00:00', 'Heater quote',
+                                                              '', {'provider': 'google', 'file_id': 'live-doc-0001'})])
+        with self.store.connect() as db:
+            event = db.execute("SELECT id FROM events WHERE source_id='shared:live-doc-0001'").fetchone()[0]
+            db.execute("UPDATE suggestions SET event_ids=? WHERE id='home1'", (json.dumps([event]),))
+        self.app._docs_found = {'job-home1': {'live-doc-0002': ACCOUNT['id']}}
+        live = machine_sources_connectors.load_connector('docs')
+        with patch.object(live, 'read_text', return_value={'title': 'Heater quote', 'text': 'Pay 900.', 'url': None}) as read:
+            for args in ({'event_id': event}, {'file_id': 'live-doc-0002'}):
+                with self.assertRaises(ValueError):
+                    self.app.doc_text({'job_id': 'job-home1', **args})
+            self.assertEqual(read.call_count, 0)
+            with self.store.connect() as db:
+                db.execute("UPDATE suggestions SET event_ids=? WHERE id='work1'", (json.dumps([event]),))
+            self.assertIn('Pay 900.', self.app.doc_text({'job_id': 'job-work1', 'event_id': event})['text'])  # its own area reads it
 
     def test_possibly_related_never_lists_a_document(self):
         with self.store.connect() as db:

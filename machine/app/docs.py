@@ -70,6 +70,8 @@ class DocsApp:
             raise ValueError('Give the event_id of the doc event, or the file_id of the doc')
         if not account or not file_id or not plugin:
             raise OwnerError('That Docs connection is no longer here')
+        if not doc_writes.fits(todo_areas.area_of_account(account), area):  # an event's or doc-find's connection: in the to-do's area too
+            raise ValueError(self.NO_DOC_CONNECTION)
         return self.linked_doc(str(file_id), [account])
 
     def linked_doc(self, file_id, accounts):
@@ -82,7 +84,7 @@ class DocsApp:
             try:
                 return untrusted_doc(plugin.read_text(self.config, account, file_id, CONNECTOR_HELPERS), account)
             except SourceError as error:
-                if error.category in ('docs_gone', 'docs_no_access'):  # confirmed: this connection's kept copy goes too
+                if doc_pages.refused(error):  # gone or closed to the owner (doc_pages.refused, as sync and history): its kept copy goes too
                     doc_pages.purge(self.store, account, [file_id], timeutil.now())
                 first = first or error
                 if error.category not in ('docs_no_access', 'docs_gone', 'docs_signin_expired', 'docs_no_signin', 'docs_not_connected'):

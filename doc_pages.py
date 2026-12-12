@@ -125,13 +125,14 @@ def google(docs, store, source, account, state, now):
         start = source.call('drive.changes.getStartPageToken', {'supportsAllDrives': True})
         return [], {'changes': start.get('startPageToken'), 'page_queue': []}
     queue = {q['id']: {k: q.get(k) for k in ('id', 'at', 'owned')} for q in state.get('page_queue') or [] if isinstance(q, dict) and q.get('id')}
-    removed = set()
+    at = now.isoformat()
     for _ in range(CHANGES_PAGES):
         if len(queue) >= QUEUE_KEEP:
             break  # full: the token stays where the waiting ones end, so nothing past them is skipped
         found = source.call('drive.changes.list', {
             'pageToken': token, 'pageSize': 100, 'includeRemoved': True, 'includeItemsFromAllDrives': True,
             'supportsAllDrives': True, 'spaces': 'drive', 'fields': f'nextPageToken,newStartPageToken,changes(fileId,removed,file({FIELDS}))'})
+        removed = set()
         for change in found.get('changes') or []:
             f = change.get('file') if isinstance(change.get('file'), dict) else {}
             file_id = str(change.get('fileId') or f.get('id') or '')
@@ -143,11 +144,10 @@ def google(docs, store, source, account, state, now):
             elif f.get('mimeType') == docs.DOC_MIME and wanted(f):
                 queue.pop(file_id, None)  # changed again: the newest end
                 queue[file_id] = {'id': file_id, 'at': f.get('modifiedTime'), 'owned': owned(f)}
+        purge(store, account, removed, at)  # confirmed on this page: kept whatever a later page or read does
         token = found.get('nextPageToken') or found.get('newStartPageToken') or token
         if not found.get('nextPageToken'):
             break
-    at = now.isoformat()
-    purge(store, account, removed, at)  # confirmed now: kept whatever a read below does
     events, reads, waiting = [], 0, []
     for q in list(queue.values()):
         changed = stamp(q.get('at'))
@@ -181,7 +181,13 @@ def history_page(docs, config, account, helpers, state, upper, target, store=Non
     source = docs.Google(config, account, helpers)
     query = (f"mimeType = '{docs.DOC_MIME}' and trashed = false and modifiedTime < '{docs.zulu(stamp(upper))}' "
              f"and modifiedTime >= '{docs.zulu(stamp(target))}' and ('me' in owners or sharedWithMe = true)")
-    files, cursor = source.files_page(query, 'modifiedTime desc', HISTORY_DOCS, FIELDS, state.get('cursor'))
+    try:
+        files, cursor = source.files_page(query, 'modifiedTime desc', HISTORY_DOCS, FIELDS, state.get('cursor'))
+    except helpers.SourceError as error:
+        if error.status != 400 or not state.get('cursor'):
+            raise
+        state['cursor'] = None  # Drive no longer takes the page token: the same window again, stored rows skipped (history=True)
+        return [], False
     events = []
     for f in files:
         try:
