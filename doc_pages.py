@@ -25,7 +25,10 @@ its own docs.* event, as before. Word files stay readable on demand only; keepin
   sync what changes after.
 - Scopes: the ones the connection already has (drive.readonly, or drive.file and documents.readonly). With drive.file
   only, Google shows the documents this app made.
-- A Fleet-shared connection brings in no documents: its owner's own Machine does."""
+- A Fleet-shared connection brings in no documents: its owner's own Machine does.
+- Behind the `doc_pages` config flag (enabled, off by default): off, no document's text is read, kept, backfilled or
+  embedded, and Docs syncs as it did before (comments, shares, suggested edits, reads on demand). Turned off after it
+  was on, the kept text goes, RETIRE_DOCS a sync (retire)."""
 import datetime as dt
 import json
 
@@ -45,6 +48,25 @@ ACCESS_REASONS = ('insufficientFilePermissions', 'appNotAuthorizedToFile', 'forb
 FIELDS = 'id,name,mimeType,trashed,driveId,modifiedTime,webViewLink,sharedWithMeTime,owners(me),lastModifyingUser(me)'
 QUEUE_FIELDS = ('id', 'at', 'owned', 'tries', 'after')  # a waiting doc: its id and timing, never its title or link
 BACKOFF_MAX_MINUTES = 24 * 60
+
+
+RETIRE_DOCS = 200  # documents' kept text purged a sync once the flag is off
+STATE_KEYS = ('changes', 'page_queue', 'page_rescan')  # this module's checkpoint keys
+
+
+def enabled(config):
+    """Whether this Machine keeps its Google Docs' text: the `doc_pages` flag, off by default."""
+    return isinstance(config, dict) and config.get('doc_pages') is True
+
+
+def retire(store, account, now):
+    """With the flag off: up to RETIRE_DOCS documents' kept text of this connection purged (its comments and shares
+    stay), and this module's checkpoint keys cleared (None: connectors/docs.py sync drops them)."""
+    with store.connect() as db:
+        ids = [json.loads(r[0] or '{}').get('file_id') for r in db.execute(
+            'SELECT metadata FROM events WHERE account_id=? AND kind=? AND deleted=0 LIMIT ?', (account['id'], KIND, RETIRE_DOCS))]
+    purge(store, account, [i for i in ids if i], now.isoformat(), (KIND,))
+    return dict.fromkeys(STATE_KEYS)
 
 
 def on(account):
@@ -224,7 +246,7 @@ def read_google(store, source, account, q, at):
 def history_page(docs, config, account, helpers, state, upper, target, store=None):
     """One step of older Google Docs (machine/app/history.py history_connector), last changed before `upper` and back to
     `target`, newest first. One refused is purged (store). Returns (events, done)."""
-    if not on(account) or docs.provider(config, account) != 'google':
+    if not enabled(config) or not on(account) or docs.provider(config, account) != 'google':
         return [], True
     source = docs.Google(config, account, helpers)
     query = (f"mimeType = '{docs.DOC_MIME}' and trashed = false and modifiedTime < '{docs.zulu(stamp(upper))}' "

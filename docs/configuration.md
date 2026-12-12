@@ -132,6 +132,7 @@
 | `learning_outdated` | `true` | The learning loop also marks a rule or fact outdated when a newer one says otherwise or your signals keep going against it: it counts less, or is set aside, with Undo ([Keeps learning](intelligence.md#keeps-learning)). Off: as before |
 | `opportunities` | `false` | Legacy switch for the weekly pass across threads ([Work across threads](intelligence.md#work-across-threads)). Now the Connect the dots routine template: `true` adds that routine once at start, and the old weekly worker stops once it exists |
 | `inbox` | `true` | The owner's [Inbox](help/inbox.md) shows email and chat conversations and shares Done and Snooze with their linked to-dos. Set `"inbox": false` to hide the tab and turn off its API and actions. |
+| `doc_pages` | `false` | `true` keeps the text of the owner's Google Docs as knowledge, live and as history ([Documents as knowledge](sources.md#docs)). Turned off again, the kept text is purged, 200 docs a sync. Off, Docs works as before: comments, shares, suggested edits and reads on demand |
 | `gbrain` | off | The [GBrain](gbrain.md) add-on, as **Connect GBrain** saves it |
 | `gh` | `gh` | The GitHub CLI the GitHub connection uses |
 | `clawhub_registry` | `https://clawhub.ai` | Where Skills searches and reads ClawHub skills |

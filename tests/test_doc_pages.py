@@ -63,7 +63,7 @@ class Google(Base):
         self.addCleanup(tmp.cleanup)
         self.store_for(tmp.name)
         self.config = {'database': str(Path(tmp.name) / 'events.sqlite'), 'google_broker': {'url': 'https://cp.example/api/google/token'},
-                       'accounts': [GMAIL, ACCOUNT]}
+                       'accounts': [GMAIL, ACCOUNT], 'doc_pages': True}
         mail_grants.put(self.config, 'google', OWNER, 'refresh-1')
         import google_api
         google_api._tokens.clear()
@@ -247,6 +247,35 @@ class Google(Base):
             with patch.object(docs, 'read_text', side_effect=error), self.assertRaises(sources.SourceError) as caught:
                 docs.any_file(source, self.config, ACCOUNT, 'doc1', helpers_for(), None)
             self.assertEqual(caught.exception.category, kept)
+
+    def test_with_the_flag_off_docs_sync_as_before_and_keep_no_text(self):
+        from machine.store import history
+        self.config.pop('doc_pages')
+        self.fake.changes = [change(OWNED), change(SHARED)]
+        self.sync()
+        self.sync(LATER)
+        self.assertEqual(self.rows(), [])
+        self.assertTrue(self.kept())  # comments and shares as before
+        self.assertFalse({'changes', 'page_queue', 'page_rescan'} & set(self.store.checkpoint(ACCOUNT['id'])))
+        self.assertFalse([p for m, p, q in self.fake.requests if p and (p == '/drive/v3/changes' or p.endswith('/export'))])  # no text read
+        self.assertEqual(docs.history_page(self.config, ACCOUNT, helpers_for(), {}, LATER, '2025-10-27T10:00:00+00:00'), ([], True))
+        self.assertIsNone(history.kind(ACCOUNT, self.config))  # no History for Docs: no card choice, no backfill
+        self.assertIsNone(history.card(self.config, ACCOUNT, None))
+        self.assertEqual(history.kind(ACCOUNT, {**self.config, 'doc_pages': True}), 'connector')
+
+    def test_turning_the_flag_off_purges_the_kept_text_a_bounded_step_at_a_time(self):
+        self.sync()
+        self.fake.changes = [change(OWNED), change(SHARED)]
+        self.sync(LATER)
+        self.assertEqual(len(self.rows()), 2)
+        self.config['doc_pages'] = False
+        with patch.object(doc_pages, 'RETIRE_DOCS', 1):
+            self.sync(LATEST)
+            self.assertEqual(sorted(r['deleted'] for r in self.rows()), [0, 1])  # one a sync
+            self.sync('2026-10-27T10:45:00+00:00')
+        self.assertEqual([(r['deleted'], r['body']) for r in self.rows()], [(1, ''), (1, '')])
+        self.assertTrue(self.kept())  # comments and shares stay
+        self.assertFalse({'changes', 'page_queue', 'page_rescan'} & set(self.store.checkpoint(ACCOUNT['id'])))
 
     def test_a_shared_drives_doc_is_never_kept_and_one_moved_there_goes(self):
         self.sync()

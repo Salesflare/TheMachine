@@ -203,8 +203,8 @@ class HistoryApp:
 
     def history_accounts(self):
         # Own connections only: a shared one is read by its owner's Machine, and WhatsApp needs its local store
-        return [a for a in self.config.get('accounts') or [] if kind(a) and abilities.signals_on(a) and not a.get('shared')
-                and (kind(a) != 'whatsapp' or a.get('store'))]
+        return [a for a in self.config.get('accounts') or [] if kind(a, self.config) and abilities.signals_on(a) and not a.get('shared')
+                and (kind(a, self.config) != 'whatsapp' or a.get('store'))]
 
     history_why = None  # why the last step waited (a code from history_wait, or 'sync'), None when it went
     history_rested = 0.0  # time.monotonic() until which history rests after a source or the embedding server said slow down
@@ -347,7 +347,7 @@ class HistoryApp:
             state['target'] = state.get('target') or history.target(stamp, days)  # fixed for the walk: a page token holds its query
             state.pop('error_at', None)
             try:
-                stepped = getattr(self, 'history_' + kind(account))(account, state)
+                stepped = getattr(self, 'history_' + kind(account, self.config))(account, state)
                 if stepped is None:  # not its turn yet (Slack's slow lane): the others go
                     reading = reading or 'sync'
                     continue
@@ -454,7 +454,7 @@ class HistoryApp:
         depths = self.history_depths()
         personal_first = sorted(self.history_accounts(), key=lambda a: todo_areas.area_of_account(a) != todo_areas.PERSONAL)
         for account in personal_first:
-            if kind(account) != 'mail' or (resting is not None and account['id'] not in resting):
+            if kind(account, self.config) != 'mail' or (resting is not None and account['id'] not in resting):
                 continue  # its own sync reads now: another time
             with self.store.connect() as db:
                 found = history.get(db, account['id'])
@@ -596,11 +596,11 @@ class HistoryApp:
         """Where a connection's history ends: where its own import starts (a mailbox's first import, the week a
         calendar or WhatsApp rereads), a day earlier for WhatsApp and the Calendar so the two never meet."""
         state = self.store.checkpoint(account['id']) or {}
-        if kind(account) == 'mail' and str(state.get('after') or '').isdigit():
+        if kind(account, self.config) == 'mail' and str(state.get('after') or '').isdigit():
             return dt.datetime.fromtimestamp(int(state['after']), dt.timezone.utc).isoformat()
-        if kind(account) == 'slack' and re.fullmatch(r'\d+(\.\d+)?', str(state.get('after') or '')):
+        if kind(account, self.config) == 'slack' and re.fullmatch(r'\d+(\.\d+)?', str(state.get('after') or '')):
             return dt.datetime.fromtimestamp(float(state['after']), dt.timezone.utc).isoformat()  # its first import's window
-        if kind(account) == 'connector':  # a connector whose sync reads a window of its own (Notion: its owner's fresh pages)
+        if kind(account, self.config) == 'connector':  # a connector whose sync reads a window of its own (Notion: its owner's fresh pages)
             from machine.sources.connectors import load_connector
             days = getattr(load_connector(account.get('service')), 'HISTORY_UPPER_DAYS', None)
             if isinstance(days, int):

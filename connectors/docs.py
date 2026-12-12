@@ -692,7 +692,10 @@ def sync_google(store, config, account, helpers, state, now):
                 events.append(suggestion_event(account, owner, 'google', f['id'], f.get('name'), changed.isoformat(), new,
                                                person(editor), f.get('webViewLink')))
     more = not (cycle['shared_done'] and cycle['recent_done'])
-    pages, kept = doc_pages.google(_parts(), store, source, account, state, now) if doc_pages.on(account) else ([], {})
+    if doc_pages.on(account) and doc_pages.enabled(config):
+        pages, kept = doc_pages.google(_parts(), store, source, account, state, now)
+    else:  # the flag off: no document's text; one kept from before it was turned off goes
+        pages, kept = [], doc_pages.retire(store, account, now)
     gone = set(kept.pop('removed', ()))  # purged in this sync: a share, comment or suggestion read before it is not kept
     events = [e for e in events if str((e.get('metadata') or {}).get('file_id') or '') not in gone]
     return events + pages, {'seen': trim(seen), 'suggested': dict(list(marks.items())[-200:]),
@@ -800,6 +803,9 @@ def sync(store, config, account, helpers):
                  coverage=('Word and OneDrive' if kind == 'microsoft' else 'Google Docs') + (' catching up.' if more else ' caught up.'))
     if not more:
         state['since'] = caught_up_at
+    for key in doc_pages.STATE_KEYS:  # doc_pages' keys only while it keeps documents (retire)
+        if state.get(key) is None:
+            state.pop(key, None)
     store.commit_page(account['id'], state, events)
     return {'mode': 'incremental', 'events': len(events)}
 

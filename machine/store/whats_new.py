@@ -33,9 +33,6 @@ import i18n
 from timeutil import local_day, local_tz, now
 
 ENTRIES = [
-    {'id': 'docs-as-knowledge', 'date': '2026-12-12', 'weight': 2, 'title': 'Your Google Docs',
-     'text': 'Your Machine now keeps the text of your docs, older ones too, so to-dos and Search find what you wrote there.',
-     'art': 'files'},
     {'id': 'inbox-swipe', 'date': '2026-12-12', 'weight': 2, 'title': 'Swipe Inbox conversations on your phone',
      'text': 'Swipe right to mark a conversation done, or left to snooze it.',
      'art': 'swipe'},
