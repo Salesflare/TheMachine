@@ -24,8 +24,9 @@ dashboard release reaches the app at once, with no store update. The app itself 
 - **The phone's own questions**: the microphone (Talk, dictation) and notifications are asked by the phone itself when
   the owner taps the mic or Turn on. Only once the phone won't ask again does the dashboard show one line with
   Open settings, the app's page in the phone's settings (`machinePhone` in `www/inject.js`).
-  The microphone goes only to exactly the saved Machine's own origin, hosted, on a tailnet or on its own domain, and
-  the app decides that itself (`MicOrigin` on Android, `MediaGate` on iOS), not Capacitor's `allowNavigation`.
+  The microphone goes only to the main frame of exactly the saved Machine's own origin, hosted, on a tailnet or on its
+  own domain, and the app decides that itself (`MediaGate` on iOS; `MicGate` on Android, where the page says first
+  through `MachinePhone`), not Capacitor's `allowNavigation`.
   While notifications are off, the home screen has one line with Turn on and an X (7 days). The phone's question never
   comes by itself (neither the start page nor the dashboard asks on a first load): once setup is done and a to-do is
   there, the dashboard's own short dialog says what notifications are for, with Turn on (then the phone asks) and Not

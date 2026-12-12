@@ -124,6 +124,16 @@
     // Android: the Tailscale app itself, for the dashboard's offline bar (Open Tailscale). {state: 'ok'|'off'}; iOS
     // can't open another app by name, so the dashboard links to its App Store page there.
     if (android) window.machinePhone.tailscale = () => ask('tailscale');
+    // Android: the WebView's microphone request names no frame, so this main frame says first (MachinePhone reaches
+    // the app from the main frame only) and the app lets just the next request through (MicGate).
+    const media = window.navigator && window.navigator.mediaDevices;
+    if (android && media && typeof media.getUserMedia === 'function') {
+      const open = media.getUserMedia.bind(media);
+      media.getUserMedia = async constraints => {
+        if (constraints && constraints.audio && !constraints.video) await ask('micIntent');
+        return open(constraints);
+      };
+    }
     // Android: the phone's notifications for the Machine (the app's NotificationReader; machine/sources/phone_app.py).
     // The app shows its own screen, then Android's notification access. Once allowed, this page asks the Machine for
     // the phone's token with its own sign-in and hands it to the app. {state: 'on'|'off'}. Each load does the same

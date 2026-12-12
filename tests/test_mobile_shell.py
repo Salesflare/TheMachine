@@ -248,15 +248,16 @@ class MobileShellTest(unittest.TestCase):
     @unittest.skipUnless(shutil.which('javac') or os.environ.get('CI'), 'needs a JDK (CI has one: setup-java in ci.yml)')
     def test_the_apps_pure_java_unit_tests_pass(self):
         """The Android unit tests of the app's pure classes (where uploads go, the pairing, notification and call lines,
-        which pages get the microphone), with the JDK alone: no Android SDK, Gradle or emulator. JUnit's few calls they
-        use come from a stand-in here, so nothing is downloaded; Gradle's testDebugUnitTest runs the same files with
-        JUnit itself."""
+        which pages get the microphone, and when), with the JDK alone: no Android SDK, Gradle or emulator. JUnit's few
+        calls they use come from a stand-in here, so nothing is downloaded; Gradle's testDebugUnitTest runs the same
+        files with JUnit itself."""
         javac, java = shutil.which('javac'), shutil.which('java')
         self.assertTrue(javac and java, 'no JDK: CI sets one up for this file (setup-java in .github/workflows/ci.yml)')
         src = MOBILE / 'android/app/src'
         app, tests = src / 'main/java/computer/themachine/app', src / 'test/java/computer/themachine/app'
-        pure = ['PushText', 'PhoneNotes', 'PhoneCalls', 'UploadHost', 'Pairing', 'AppLink', 'MicOrigin']
-        suites = ['PushTextTest', 'PhoneNotesTest', 'PhoneCallsTest', 'UploadHostTest', 'PairingTest', 'AppLinkTest', 'MicOriginTest']
+        pure = ['PushText', 'PhoneNotes', 'PhoneCalls', 'UploadHost', 'Pairing', 'AppLink', 'MicOrigin', 'MicGate']
+        suites = ['PushTextTest', 'PhoneNotesTest', 'PhoneCallsTest', 'UploadHostTest', 'PairingTest', 'AppLinkTest',
+                  'MicOriginTest', 'MicGateTest']
         for name in pure:  # pure: nothing of Android, so these run anywhere
             self.assertNotRegex((app / f'{name}.java').read_text(), r'(?m)^import (android|androidx|org\.json)\.', name)
         with tempfile.TemporaryDirectory() as tmp:
@@ -535,8 +536,9 @@ class MobileShellTest(unittest.TestCase):
         self.assertNotIn('android.permission.CAMERA', manifest)
         self.assertIn('<uses-feature android:name="android.hardware.microphone" android:required="false" />', manifest)
         # The microphone only, only for the Machine; nothing else a page asks for
-        self.assertIn('!MicOrigin.allowed(request.getResources(), shell.machineOrigin(), origin.getScheme(), origin.getHost(), '
-                      'origin.getPort())) {\n                request.deny();\n                return;', java)
+        # (MicGate: audio only, the saved origin exactly, right after the main frame's word through MachinePhone)
+        self.assertIn('if (step == MicGate.Step.DENY) {\n                request.deny();', java)
+        self.assertIn('case "micIntent":', java)
         # The phone's questions and its settings page: asked by the Machine's own page only
         self.assertIn('"MachinePhone", Collections.singleton(origin)', java)
         self.assertEqual(java.count('if (!mainFrame || !isMachine(source) || message.getData() == null) return;'), 2)
