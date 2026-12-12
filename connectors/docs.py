@@ -693,6 +693,8 @@ def sync_google(store, config, account, helpers, state, now):
                                                person(editor), f.get('webViewLink')))
     more = not (cycle['shared_done'] and cycle['recent_done'])
     pages, kept = doc_pages.google(_parts(), store, source, account, state, now) if doc_pages.on(account) else ([], {})
+    gone = set(kept.pop('removed', ()))  # purged in this sync: a share, comment or suggestion read before it is not kept
+    events = [e for e in events if str((e.get('metadata') or {}).get('file_id') or '') not in gone]
     return events + pages, {'seen': trim(seen), 'suggested': dict(list(marks.items())[-200:]),
                             'google_cycle': cycle if more else None, 'more': more, 'caught_up_at': cycle['at'], **kept}
 
@@ -879,6 +881,7 @@ def any_file(source, config, account, file_id, helpers, asked):
     """A linked Drive file that may be a Doc, a Sheet or Slides: read as the first of these it is, of the kinds this
     sign-in may read."""
     import google_files  # noqa: PLC0415
+    refusal = None
     for kind in (google_links.DOC, google_links.SHEETS, google_links.SLIDES):
         scope = kind != google_links.DOC and google_files.scope_for(kind, source.granted())
         try:
@@ -889,7 +892,9 @@ def any_file(source, config, account, file_id, helpers, asked):
         except helpers.SourceError as error:
             if error.category not in ('docs_text_unsupported', 'docs_file_kind', 'docs_gone'):
                 raise
-    raise helpers.SourceError('docs_drive_kind')
+            if kind == google_links.DOC and doc_pages.refused(error):
+                refusal = error  # no other kind opens it either: the Doc's refusal, so its kept copy goes (linked_file)
+    raise refusal or helpers.SourceError('docs_drive_kind')
 
 
 def find(config, account, words, helpers):

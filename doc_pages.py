@@ -131,6 +131,7 @@ def google(docs, store, source, account, state, now):
         return [], {'changes': start.get('startPageToken'), 'page_queue': []}
     queue = {q['id']: {k: q[k] for k in QUEUE_FIELDS if q.get(k) is not None} for q in state.get('page_queue') or [] if isinstance(q, dict) and q.get('id')}
     at = now.isoformat()
+    rescan, all_removed = dict(state.get('page_rescan') or {}), set()
     for _ in range(CHANGES_PAGES):  # always polled, whatever waits: removals never stall behind unread docs
         found = source.call('drive.changes.list', {
             'pageToken': token, 'pageSize': 100, 'includeRemoved': True, 'includeItemsFromAllDrives': True,
@@ -152,17 +153,21 @@ def google(docs, store, source, account, state, now):
                 queue[file_id] = {'id': file_id, 'at': f.get('modifiedTime'), 'owned': owned(f)}
         purge(store, account, removed, at)  # confirmed on this page: kept whatever a later page or read does
         purge(store, account, shared, at, (KIND,))  # moved into a shared drive: its kept text goes, its comments stay
-        # more changed docs than the queue holds: the longest waiting leave it, and their kept text goes with them (never
-        # stale text kept); their comments stay, and a doc's next change queues it again. Queued before the token moves.
+        # more changed docs than the queue holds: the longest waiting leave it, nothing purged, and a reconciliation
+        # (rescan) lists every doc changed since the oldest of them again once there is room. Queued before the token moves.
         over = list(queue)[:max(0, len(queue) - QUEUE_KEEP)]
         for file_id in over:
-            queue.pop(file_id)
-        purge(store, account, over, at, (KIND,))
+            oldest, since = stamp(queue.pop(file_id).get('at')) or now, stamp(rescan.get('since'))
+            rescan = {'since': min(oldest, since or oldest).isoformat()}  # from its start again: none it passed is missed
+        all_removed |= removed
         token = found.get('nextPageToken') or found.get('newStartPageToken') or token
         if not found.get('nextPageToken'):
             break
+    if rescan and QUEUE_KEEP - len(queue) >= RESCAN_PAGE:
+        rescan = reconcile(docs, source, queue, rescan) or {}
     events, reads, waiting, resting = [], 0, [], False
-    for q in list(queue.values()):
+    rest = list(queue.values())
+    for n, q in enumerate(rest):
         changed, after = stamp(q.get('at')), stamp(q.get('after'))
         if resting or reads >= TEXT_DOCS or changed and changed > now - dt.timedelta(minutes=SETTLE_MINUTES) or after and after > now:
             waiting.append(q)
@@ -171,11 +176,35 @@ def google(docs, store, source, account, state, now):
         try:
             events += read_google(store, source, account, q, at)
         except source.helpers.SourceError as error:  # stays queued, backing off; the token and the other docs go on
+            if error.status == 429:  # Google's quota: what was read and every unread doc kept, then the collector's rest
+                store.commit_page(account['id'], {**(store.checkpoint(account['id']) or {}), 'changes': token,
+                                                  'page_queue': waiting + rest[n:], 'page_rescan': rescan or None}, events, record_sync=False)
+                raise
             tries = int(q.get('tries') or 0) + 1
             wait = min(SETTLE_MINUTES * 2 ** tries, BACKOFF_MAX_MINUTES)
             waiting.append({**q, 'tries': tries, 'after': (now + dt.timedelta(minutes=wait)).isoformat()})
             resting = error.status == 429 or (error.status or 0) >= 500 or error.category == 'docs_network'  # Google's: no more reads now
-    return events, {'changes': token, 'page_queue': waiting}
+    return events, {'changes': token, 'page_queue': waiting, 'page_rescan': rescan or None, 'removed': sorted(all_removed)}
+
+
+RESCAN_PAGE = 100  # docs a reconciliation lists a step, when the queue has room for them all
+
+
+def reconcile(docs, source, queue, rescan):
+    """One step of a reconciliation after the queue overflowed: the owner's Google Docs changed since `since`, oldest
+    first, queued again (a doc already waiting keeps its place). Returns the rescan to go on with, or None when done."""
+    query = (f"mimeType = '{docs.DOC_MIME}' and trashed = false and modifiedTime >= '{docs.zulu(stamp(rescan['since']))}' "
+             "and ('me' in owners or sharedWithMe = true)")
+    try:
+        files, cursor = source.files_page(query, 'modifiedTime', RESCAN_PAGE, FIELDS, rescan.get('cursor'))
+    except source.helpers.SourceError as error:
+        if error.status != 400 or not rescan.get('cursor'):
+            raise
+        return {'since': rescan['since']}  # Drive no longer takes the page token: from the start again
+    for f in files:
+        if f.get('id') and not f.get('driveId') and wanted(f) and f['id'] not in queue:
+            queue[f['id']] = {'id': f['id'], 'at': f.get('modifiedTime'), 'owned': owned(f)}
+    return {'since': rescan['since'], 'cursor': cursor} if cursor else None
 
 
 def read_google(store, source, account, q, at):

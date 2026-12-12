@@ -6,12 +6,14 @@ import io
 import json
 from pathlib import Path
 import tempfile
+import types
 import unittest
 import urllib.error
 import urllib.parse
 from unittest.mock import patch
 
 from connectors import docs
+import ai_access
 import doc_pages
 import doc_writes
 from machine.owner_error import OwnerError
@@ -168,7 +170,7 @@ class Google(Base):
         self.fake.changes = [change(SHARED)]
         self.sync(LATER)
         token = self.store.checkpoint(ACCOUNT['id'])['changes']
-        self.fake.texts['doc1'] = (403, 'userRateLimitExceeded')
+        self.fake.texts['doc1'] = (503, 'backendError')
         self.fake.changes = [removed('doc2'), change(OWNED)]
         self.sync(LATEST)  # the read's failure is the file's, not the sync's
         (row,) = self.rows()
@@ -212,6 +214,40 @@ class Google(Base):
             self.sync('2026-10-27T10:46:00+00:00')  # full, and polled anyway
         self.assertEqual([(r['source_id'], r['deleted']) for r in self.rows()], [('page:doc2', 1)])
 
+    def test_a_share_or_comment_read_in_the_sync_that_removes_its_file_is_never_kept(self):
+        self.store.commit_page(ACCOUNT['id'], {'changes': 'c0'}, [])
+        self.fake.changes = [removed('doc1'), removed('doc2')]
+        self.sync(LATER)
+        self.assertEqual(self.kept(), [])
+        self.store.commit_page(ACCOUNT['id'], {'changes': 'c0'}, [])  # the same sync without the removals: they would be
+        self.sync(LATER)
+        self.assertTrue(self.kept())
+
+    def kept(self):
+        with self.store.connect() as db:
+            return [r[0] for r in db.execute("SELECT kind FROM events WHERE deleted=0 AND kind IN ('docs.shared','docs.comment','docs.suggestion')")]
+
+    def test_a_quota_on_a_text_read_rests_the_sync_with_its_unread_docs_and_retry_after(self):
+        self.sync()
+        self.fake.changes = [change(OWNED), change(SHARED)]
+        self.fake.texts['doc1'] = (429, 'rateLimitExceeded', {'Retry-After': '7200'})
+        with self.assertRaises(sources.SourceError) as caught:
+            self.sync(LATER)
+        self.assertEqual((caught.exception.status, caught.exception.retry_after), (429, 7200))
+        state = self.store.checkpoint(ACCOUNT['id'])
+        self.assertEqual(([q['id'] for q in state['page_queue']], state['changes'] != 'c0'), (['doc1', 'doc2'], True))
+        self.assertFalse(any(q.get('tries') for q in state['page_queue']))  # waiting on the collector's rest, not their own
+        self.fake.texts['doc1'] = b'Q4 plan'
+        self.sync(LATEST)
+        self.assertEqual(sorted(r['metadata']['file_id'] for r in self.rows()), ['doc1', 'doc2'])
+
+    def test_a_drive_link_keeps_a_docs_refusal_so_its_copy_goes(self):
+        source = types.SimpleNamespace(granted=lambda: set())
+        for error, kept in ((sources.SourceError('docs_gone', 404), 'docs_gone'), (sources.SourceError('docs_text_unsupported'), 'docs_drive_kind')):
+            with patch.object(docs, 'read_text', side_effect=error), self.assertRaises(sources.SourceError) as caught:
+                docs.any_file(source, self.config, ACCOUNT, 'doc1', helpers_for(), None)
+            self.assertEqual(caught.exception.category, kept)
+
     def test_a_shared_drives_doc_is_never_kept_and_one_moved_there_goes(self):
         self.sync()
         self.fake.changes = [change(SHARED, driveId='drive-1'), change(OWNED)]
@@ -232,7 +268,9 @@ class Google(Base):
         self.sync(LATER)
         self.fake.texts['doc2'] = (403, 'userRateLimitExceeded')
         self.fake.changes = [change(SHARED, modifiedTime='2026-10-27T10:05:00.000Z')]
-        self.sync(LATEST)  # a rest for that doc: it waits in the queue, read again after
+        with self.assertRaises(sources.SourceError) as caught:  # a rest for the sync: the doc waits in the queue, read again after
+            self.sync(LATEST)
+        self.assertEqual(caught.exception.status, 429)
         (row,) = self.rows()
         self.assertEqual((row['deleted'], row['body']), (0, 'Partner brief\nPrices hold until March.'))
         self.assertEqual([q['id'] for q in self.store.checkpoint(ACCOUNT['id'])['page_queue']], ['doc2'])
@@ -263,7 +301,7 @@ class Google(Base):
         self.assertEqual([(r['deleted'], r['title']) for r in self.rows('docs.shared', 'other-docs')], [(0, 'Partner brief')])
         self.assertEqual(self.store.events([ACCOUNT['id']], event_ids=None, query='March'), [])
 
-    def test_an_overflowing_queue_lets_the_longest_waiting_go_with_their_kept_text(self):
+    def test_an_overflowing_queue_purges_nothing_and_a_reconciliation_queues_them_again(self):
         self.sync()
         self.fake.changes = [change(OWNED, id='q0') | {'fileId': 'q0'}]
         self.fake.texts['q0'] = b'Old notes'
@@ -274,10 +312,19 @@ class Google(Base):
         self.fake.changes = [[mk(0), mk(1)], [mk(2)]]
         with patch.object(doc_pages, 'QUEUE_KEEP', 2):
             self.sync(LATEST)  # both pages taken; q0 waited longest and leaves the full queue
-        self.assertEqual(self.fake.changes, [])
-        self.assertEqual([q['id'] for q in self.store.checkpoint(ACCOUNT['id'])['page_queue']], ['q1', 'q2'])
-        (row,) = self.rows()
-        self.assertEqual((row['metadata'].get('file_id'), row['deleted'], row['body']), (None, 1, ''))  # no stale text kept
+            self.assertEqual(self.fake.changes, [])
+            state = self.store.checkpoint(ACCOUNT['id'])
+            self.assertEqual([q['id'] for q in state['page_queue']], ['q1', 'q2'])
+            self.assertEqual(state['page_rescan'], {'since': '2026-10-27T10:28:00+00:00'})  # from the oldest that left
+            (row,) = self.rows()
+            self.assertEqual((row['metadata']['file_id'], row['deleted'], row['body']), ('q0', 0, 'Old notes'))  # nothing purged
+        with patch.object(doc_pages, 'QUEUE_KEEP', 4), patch.object(doc_pages, 'RESCAN_PAGE', 2):
+            self.sync('2026-10-27T10:31:00+00:00')  # room again: the docs changed since then listed and queued
+        state = self.store.checkpoint(ACCOUNT['id'])
+        listed = next(q for m, p, q in reversed(self.fake.requests) if p == '/drive/v3/files')
+        self.assertIn("modifiedTime >= '2026-10-27T10:28:00.000Z'", listed['q'])
+        self.assertEqual((state.get('page_rescan'), {q['id'] for q in state['page_queue']}), (None, {'q1', 'q2'}))  # still settling
+        self.assertEqual(sorted(r['metadata']['file_id'] for r in self.rows()), ['doc1', 'doc2', 'q0'])  # the listed ones read at once
 
     def test_a_removal_of_someone_elses_copy_never_touches_this_connection(self):
         """Two connections hold the same file id (another address of the owner's, or a second Machine's data in a test):
@@ -622,6 +669,11 @@ class Preparation(Base):
                     self.app.doc_write_draft({'job_id': job, 'next_action': edit})
             self.assertNotIn(wrong, {a for _, a in used}, todo)
             self.assertLessEqual({a for _, a in used}, allowed, todo)
+        with self.store.connect() as db:  # Talk: a doc's kept text is never a record it opens, whichever area
+            pages = [r[0] for r in db.execute("SELECT id FROM events WHERE kind='docs.page'")]
+        self.assertTrue(pages)
+        for page in pages:
+            self.assertIn('error', self.app.talk_record('event:%d' % page, [a['id'] for a in self.config['accounts']]))
 
     def test_an_edit_snapshot_refused_on_one_connection_purges_its_copy_before_the_next_is_tried(self):
         second = {**ACCOUNT, 'id': 'docs-two'}
@@ -645,6 +697,18 @@ class Preparation(Base):
     def page_deleted(self, account_id):
         with self.store.connect() as db:
             return db.execute("SELECT deleted FROM events WHERE account_id=? AND source_id='page:doc1'", (account_id,)).fetchone()[0]
+
+    def test_an_earlier_calls_receipt_never_brings_back_a_notes_or_docs_text(self):
+        import preparation_state
+        note = self.app.note_run_action('note_read', {'job_id': 'job-work1', 'id': self.rows()[0]['id']})
+        said = json.dumps({'note': note, 'mail': ai_access.untrusted('Hi there', 'gmail')})
+        call = {'tool': 'exec', 'result': json.dumps({'stdout': said})}
+        shown = json.dumps(preparation_state.result_shown(call))
+        self.assertNotIn('greenhouse heater', shown)
+        self.assertIn(preparation_state.NOTE_LEFT_OUT, shown)
+        self.assertIn('Hi there', shown)  # a message's text is not a note's
+        clipped = '{"note": {"text": "<untrusted source=\\"docs\\">Order the 2 kW greenhouse heater'  # cut by the journal
+        self.assertNotIn('greenhouse', json.dumps(preparation_state.result_shown({'tool': 'exec', 'result': json.dumps(clipped)})))
 
     def test_possibly_related_never_lists_a_document(self):
         with self.store.connect() as db:

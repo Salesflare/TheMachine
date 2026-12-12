@@ -96,7 +96,7 @@ class GoogleFake:
             text = self.texts[url.path.split('/')[4]]
             if isinstance(text, tuple):  # (status, Google's reason)
                 said = json.dumps({'error': {'errors': [{'reason': text[1]}]}}).encode()
-                raise urllib.error.HTTPError(request.full_url, text[0], 'no', {}, io.BytesIO(said))
+                raise urllib.error.HTTPError(request.full_url, text[0], 'no', text[2] if len(text) > 2 else {}, io.BytesIO(said))
             if isinstance(text, int):
                 raise urllib.error.HTTPError(request.full_url, text, 'gone', {}, io.BytesIO(b'{}'))
             return Response(text)
