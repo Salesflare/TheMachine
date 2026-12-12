@@ -298,9 +298,11 @@ class Served(unittest.TestCase):
         self.app.store, self.app.token, self.app.stop = self.store, 'test-token', threading.Event()
         self.app.graph_dirty = threading.Event()
         self.app.config = {'accounts': [], 'tailscale_owner': 'owner@example.com', 'dashboard_host': HOST, 'port': 0,
-                           'http_timeout': 1, 'database': str(Path(self.temp.name) / 'events.sqlite')}
-        self.port = served.serve(self)  # browser_exit off at the start: no listener of its own
-        self.app.config.update(browser_exit=True, browser_exit_port=0, browser_exit_sites=['exit.test'])
+                           'http_timeout': 1, 'database': str(Path(self.temp.name) / 'events.sqlite'),
+                           'browser_exit': True, 'browser_exit_port': 0, 'browser_exit_sites': ['exit.test']}
+        # The dashboard can bind before App.serve reads the config. Stub its SOCKS startup so only listener()
+        # opens a SOCKS server, with its own cleanup. The real /api/exit handler still sees browser exit enabled.
+        self.port = served.serve(self, patches=(patch('machine.app.serve.browser_exit'),))
 
     def get(self, headers):
         conn = http.client.HTTPConnection('127.0.0.1', self.port, timeout=10)
