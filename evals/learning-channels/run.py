@@ -26,6 +26,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
 sys.path.insert(0, str(ROOT))
 
+import chat_groups  # noqa: E402
 import history_notes  # noqa: E402
 from machine.main import Store  # noqa: E402
 
@@ -69,7 +70,7 @@ def load(store, case):
             # as users.info says it: a member of the owner's own company, or a guest or another company's
             inside = str(p.get('email') or '').rsplit('@', 1)[-1] == owner.rsplit('@', 1)[-1]
             db.execute('INSERT OR IGNORE INTO slack_members(user_id,outside,checked_at) VALUES(?,?,?)', (slack_id(p['name']), 0 if inside else 1, NOW.isoformat()))
-    ids = {}
+    ids, channels = {}, {}
     own_slack = {x['id']: x['user_id'] for x in case['accounts'] if x.get('user_id')}
     for n, m in enumerate(case['messages']):
         mine, to, kind = bool(m.get('mine')), str(m.get('to') or ''), m['kind']
@@ -78,11 +79,14 @@ def load(store, case):
             meta = {'from': owner if mine else sender, 'to': to if mine else owner, 'labels': ['SENT'] if mine else ['INBOX']}
         elif kind == 'slack.message':
             dm = to.startswith('DM:')
-            meta = {'channel_id': 'C' + str(n), 'channel_name': 'DM ' + slack_id(to[3:].strip()) if dm else to.lstrip('#'),
+            channel = 'C' + ''.join(c for c in to.upper() if c.isalnum())[:12] if not dm else 'D' + str(n)
+            if not dm:
+                channels.setdefault((m['account'], channel), (to, []))[1].append(m['body'])
+            meta = {'channel_id': channel, 'channel_name': 'DM ' + slack_id(to[3:].strip()) if dm else to.lstrip('#'),
                     'conversation_type': 'im' if dm else 'channel', 'user_id': own_slack.get(m['account'], OWNER_SLACK) if mine else 'U0SOMEONE9',
                     'message_ts': f'{n}.1', **({'slack_connect': True} if m.get('slack_connect') else {})}
-        elif kind == 'teams.message':
-            meta = {'chat_name': 'Team chat', 'chat_kind': 'group', 'from_me': mine, 'to': [t.strip() for t in to.split(',') if t.strip()],
+        elif kind == 'teams.message':  # a chat with one person is a one-to-one chat, with more a group
+            meta = {'chat_name': 'Team chat', 'chat_kind': 'group' if ',' in to else 'oneOnOne', 'from_me': mine, 'to': [t.strip() for t in to.split(',') if t.strip()],
                     'to_complete': True, 'quoted': False}  # every member's address known, no quoted message (connectors/teams.py)
         else:
             group = to.startswith('group:')
@@ -92,6 +96,14 @@ def load(store, case):
                                               'title': (m.get('subject') or m['body'][:60]), 'body': m['body'], 'metadata': meta, 'deleted': False}],
                           history=bool(m.get('history')))
     with store.connect() as db:
+        # a channel's members as Slack lists them (chat_groups): the owner's colleagues, and anyone from outside its name
+        # or its messages name (a client's shared channel)
+        domain = owner.rsplit('@', 1)[-1]
+        for (account, channel), (name, bodies) in channels.items():
+            said = (name + ' ' + ' '.join(bodies)).casefold()
+            members = [p for p in case.get('people', ()) if str(p.get('email') or '').rsplit('@', 1)[-1] == domain
+                       or any(len(w) > 3 and w in said for w in p['name'].casefold().split())]
+            chat_groups.save(db, account, channel, NOW.isoformat(), members=[{'identifier': 'slack:' + slack_id(p['name'])} for p in members])
         for r in db.execute('SELECT id,source_id FROM events'):
             ids[r['id']] = r['source_id']
     return ids

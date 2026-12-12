@@ -1611,18 +1611,19 @@ at most 8 turns (`MAX_TURNS`, which counts every model call of the pass; some 12
 pass). It reads only what is stored: no source is asked anything. `history_notes: false` in config.json turns it off.
 
 - Every channel the owner writes on (`READS`: every mail and chat kind in `machine/kinds.py`, so a new connector of
-  either joins): email, Slack, Teams, WhatsApp, Telegram, Signal, LinkedIn, X and Intercom. Never a teammate's shared
+  either joins): email, Slack, Teams, WhatsApp, Telegram, Signal, LinkedIn and X; not yet Intercom (a reply's own words are not yet
+  told apart from what it quotes). Never a teammate's shared
   copy (a Fleet's), a CRM's copy of mail, a connection a teammate shared or one whose signals are off. Calls and phone
   notifications have no words of the owner's and are not read.
 - One connection a pass: each gets the whole budget of messages and turns, and only the one that was read is
   marked. The next one gets the next pass.
 - Later passes (`own_since`): the rows that came in after the connection's cursor (`learning_state`
-  `history_notes_since:<account>`, by `events.ingested_at` and id, so an edited message or a grown Intercom
-  conversation is read again for what is new in it), at most 2,000 a pass, oldest arrival first. A pass waits until
+  `history_notes_since:<account>`, by `events.ingested_at` and id, so an edited message is read again), at most 2,000 a pass, oldest arrival first. A pass waits until
   20 of the owner's own messages wait, or the oldest has waited 7 days (no model turn until then), and goes at most
   once a day (hourly while a backlog waits). The cursor moves in the transaction that saves the notes, and only past
   what the pass actually read: up to the first message it never sent or whose turn gave no valid answer, so the rest
-  waits for the next pass (an unreadable review answer saves nothing and moves nothing, `no_answer`). A first pass that failed is
+  waits for the next pass (a review answer without all its fields, `rules`, `ended` and `removed` with notes that are there and `by` a
+  mapping, is a failed turn: it saves nothing and moves nothing, `no_answer`). A first pass that failed is
   not marked read: it runs again after a day (`history_notes_retry:<account>`). A connection whose first pass ran
   before the cursor counts as read up to that pass's day.
 - Plain code first (`owner_words`, by structure, never by words): of mail, only what the mailbox itself has as sent
@@ -1630,10 +1631,7 @@ pass). It reads only what is stored: no source is asked anything. `history_notes
   of a chat, only a message its source marks as the owner's (`from_me`, their own Slack member id), never forwarded
   (Telegram by the mirror's forward mark; a message stored without it is not read), revoked, a one-time code or only
   a photo; of a Teams reply, only its own words, never the message it quotes (`own_text`; one stored before is not
-  read); of Intercom, only the parts the connector keeps as the owner's by their admin id (`own_parts`, through
-  `by_person`, never a name; a conversation stored before is read after it syncs again), each with that part's own
-  day. Which Intercom parts were read is kept by their stable ids (`history_notes_parts:<event>`), with the notes, so
-  a reply that syncs late with an older time is still read, and none twice. A Slack member is named, never by id (`graph.slack_text_named`). At most 300 messages and 60,000
+  read). A Slack member is named, never by id (`graph.slack_text_named`). At most 300 messages and 60,000
   characters a pass: all of it when it fits, else the most telling across all of it, not only the newest. What is telling is read from structure, the same in every language, with no word
   list: a number, some length, words few of their messages use, and such words said to more than one recipient. A
   script written without spaces is read by its characters.
@@ -1647,9 +1645,13 @@ pass). It reads only what is stored: no source is asked anything. `history_notes
   name when its message names one person only (the owner and days aside), else it is dropped (`no_referent`).
 - Who heard it decides, in code alone: a note holds for everyone only when the owner told it to their own colleagues
   only, all of them known by the addresses the source gives: mail whose to, cc and bcc are all their own domain, a
-  Teams chat whose every member has such an address, or a Slack DM with a member Slack vouches for
-  (`shared_graph_kept.slack_places`: not a guest, not Slack Connect). The model's reading or a quote never widens
-  it. A channel, a group, a guest's DM, a Teams chat with someone unknown and a mixed audience never widen it.
+  Teams one-to-one chat with such an address, a Slack DM with a member Slack vouches for
+  (`shared_graph_kept.slack_places`: not a guest, not Slack Connect), or a Slack channel of the company's own
+  (`internal_channel`: its member list as Slack listed it, `chat_groups`, every member one Slack vouches for with an
+  address on the owner's own domain, the channel not Slack Connect). The model's reading or a quote never widens it.
+  Any other group or channel never makes a rule for everyone, however well its members are known (its terms may be
+  that group's own): only a note for one person in it is kept. A guest's DM, a Teams chat with someone unknown and a
+  mixed audience never widen it.
   Several recipients alone show nothing: they may all be one customer. The owner's own standing way told to one colleague holds for everyone when the note doesn't name
   them ("I read client mail on Mondays"); their duties stay theirs. The model says who does it, by meaning in any language: when the owner's "you" means
   who heard it ("Ravi, the invoices are yours"), the note names them and holds with them, else it is dropped. A deal for one person or company stays theirs, also when told to a colleague. One the
@@ -1667,14 +1669,16 @@ pass). It reads only what is stored: no source is asked anything. `history_notes
   one thing, other numbers) always for the same people (`scope_of`: everyone, or one client by their Graph node on
   every connection) in one area: of two new notes the older goes (`superseded`). A note no newer than a fact on
   Learning it disagrees with goes (`older_than_learned`; the same day is not newer), so an old rate from one
-  connection's history never stands next to a client's newer one from another; a strictly newer one ends that fact through `learning_loop.mark_outdated` (`contradicted`: set aside with Undo under Changes, never deleted;
+  connection's history never stands next to a client's newer one from another; a strictly newer one ends that fact through `learning_loop.mark_outdated`, only once that note itself is saved (what it
+  ends goes with the note, `replaces`, also through the review's `by`, never with another note of its message) (`contradicted`: set aside with Undo under Changes, never deleted;
   one the owner kept or edited is only lowered).
 - A one-off is no note: the extract turn skips "send it tomorrow" and keeps "I never take calls before 10", judged by
   meaning in any language, never by a word list.
 - A note the owner removed never comes back, also when they say it again in the same or like words (`like_quote`),
   in other words (the review turn sees up to 40 removed notes in the new notes' areas and for the same people or
   everyone, the closest in meaning to each new note first, by the stored vectors of its message and of the removed
-  note and by their words, however long ago it was removed; it lists the new ones that say the same), or from the
+  note and by their words, however long ago it was removed; Forget keeps a removed fact's vector apart in
+  `forgotten_vectors`, which no search or prompt reads, for this check only; it lists the new ones that say the same), or from the
   message it came from (its message ids kept, `history_notes_evidence:<fact>`).
 - One rule said twice in other words or from two sides, or said in parts (a goal and its target, one person's duties
   in two pieces), is kept once. Code takes a rule over several notes only when they share an area and who

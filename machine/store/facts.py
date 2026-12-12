@@ -1080,9 +1080,11 @@ class FactsStore:
             if undo:
                 db.execute('UPDATE facts SET removed_at=NULL,merged_into=NULL WHERE merged_into=?', ('fact:' + str(int(fact_id)),))
             # its vector, and those of what it replaced (forgotten with it), go: nothing reads them, and nothing close in
-            # meaning to it is found again; one brought back later is embedded again by the next background pass (embed_new_facts)
-            db.execute("WITH RECURSIVE gone(id) AS (SELECT ? UNION SELECT f.id FROM facts f JOIN gone g ON f.merged_into='fact:'||g.id) "
-                       'DELETE FROM fact_vectors WHERE fact_id IN (SELECT id FROM gone)', (int(fact_id),))
+            # meaning to it is found again; one brought back later is embedded again by the next background pass (embed_new_facts).
+            # Its own is kept apart (forgotten_vectors), read only to keep it from being learned again (history_notes.removed_near)
+            gone = "WITH RECURSIVE gone(id) AS (SELECT ? UNION SELECT f.id FROM facts f JOIN gone g ON f.merged_into='fact:'||g.id) "
+            db.execute('INSERT OR REPLACE INTO forgotten_vectors(fact_id,model,vector) SELECT fact_id,model,vector FROM fact_vectors WHERE fact_id=?', (int(fact_id),))
+            db.execute(gone + 'DELETE FROM fact_vectors WHERE fact_id IN (SELECT id FROM gone)', (int(fact_id),))
             if row['kind'] == 'draft':
                 db.execute("INSERT INTO rule_changes(at,kind,text,ref) VALUES(?,'draft_rule',?,?)", (now(), 'Removed draft rule: ' + row['text'], str(fact_id)))
             if said:

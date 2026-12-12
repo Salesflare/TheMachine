@@ -9,11 +9,10 @@ in since (cursor), so it keeps learning from new messages and from older history
 promise or a reply: what is over stays over. Only what is stored is read: no source is asked anything.
 
 Plain code first, no model (owner_words, by structure, never by words):
-- every mail and chat kind (READS: email, Slack, Teams, WhatsApp, Telegram, Signal, LinkedIn, X, Intercom), never a
+- every mail and chat kind (READS: email, Slack, Teams, WhatsApp, Telegram, Signal, LinkedIn, X; not yet Intercom), never a
   teammate's shared copy; only what the owner wrote: mail they sent without bulk mail, with the quoted mail and a
   forward cut (machine.text.unquoted); a chat message the source marks as theirs (from_me, their own Slack member id),
-  never forwarded, revoked or a one-time code; their own parts of an Intercom conversation. A Slack member is their
-  name, never their id (graph.slack_text_named);
+  never forwarded, revoked or a one-time code. A Slack member is their name, never their id (graph.slack_text_named);
 - a first pass: at most MAX_MESSAGES messages and MAX_CHARS characters, each cut to CHARS, in batches of BATCH_CHARS
   and BATCH_MESSAGES; when there is more, the most telling across all of it, not the newest only (richness, by
   structure, the same in every language: a number, some length, words few of their messages use, and such words said
@@ -87,7 +86,8 @@ RUN = 'history_notes'  # learning_state: RUN + ':' + account id, once its pass r
 SINCE = 'history_notes_since'  # learning_state: SINCE + ':' + account id, where the later passes got: {'at', 'id', 'checked', 'more'}
 # Every channel whose messages the owner writes: mail and chats (machine/kinds.py), never a teammate's shared copy
 # (fleet.*, no service) nor a CRM's copy of mail (Salesflare). A connector added later with a mail or chat kind joins.
-READS = tuple(k for k, row in EVENT_KINDS.items() if row['family'] in (MAIL, CHAT) and row['service'] not in (None, 'salesflare'))
+# Intercom waits: a reply's own words are not yet told apart from what it quotes
+READS = tuple(k for k, row in EVENT_KINDS.items() if row['family'] in (MAIL, CHAT) and row['service'] not in (None, 'salesflare', 'intercom'))
 WINDOW = 2000  # a later pass: at most this many new rows after the cursor, oldest arrival first
 MIN_NEW = 20  # a later pass waits for this many new messages of the owner's, or for the oldest to wait WAIT_DAYS
 WAIT_DAYS = 7
@@ -322,8 +322,10 @@ def removed_near(db, removed, items, settings=None):
         try:
             key, dims = f"{settings.get('model', '')}:{int(settings.get('dims', 256))}", int(settings.get('dims', 256))
             marks = ','.join('?' for _ in fits)
-            stored = {r[0]: embeddings.unpack(r[1]) for r in db.execute(f'SELECT fact_id,vector FROM fact_vectors WHERE model=? AND fact_id IN ({marks})',
-                                                                         [key, *[r['id'] for r in fits]])}
+            ids = [r['id'] for r in fits]  # Forget keeps a fact's vector apart (forgotten_vectors), for this check only
+            stored = {r[0]: embeddings.unpack(r[1]) for r in db.execute(
+                f'SELECT fact_id,vector FROM fact_vectors WHERE model=? AND fact_id IN ({marks}) '
+                f'UNION ALL SELECT fact_id,vector FROM forgotten_vectors WHERE model=? AND fact_id IN ({marks})', [key, *ids, key, *ids])}
             events = sorted({it['event_id'] for it in items})
             for event_id, blob in db.execute('SELECT v.event_id,v.vector FROM events e JOIN event_vectors v ON v.event_id=e.id AND v.version=e.version '
                                              f"WHERE e.id IN ({','.join('?' for _ in events)}) AND v.model=? AND v.dims=?", [*events, settings.get('model', ''), dims]):
@@ -424,14 +426,14 @@ def fact_day(fact):
     return found.group(1) if found else learning_loop.said_at(fact)[:10]
 
 
-def against_learned(items, current, replaces):
+def against_learned(items, current):
     """(items, n dropped): a note set against the facts on Learning for the same people (scope_of: everyone, or one
     client across all their connections) in one area that say the same thing with other numbers (changed): when the one
     on Learning was said the same day or later, the note is older history and goes; when the note is newer, it ends
-    that one once saved (replaces: (event id, day) -> fact ids)."""
+    that one once this note itself is saved (its 'replaces': fact ids)."""
     kept, gone = [], 0
     for it in items:
-        older = False
+        older, ends = False, set()
         for f in current:
             if scope_of(f) != scope_of(it) or (f.get('side') or 'work') != it['area'] or f.get('kind') != ('draft' if it['kind'] == 'rule' else 'fact'):
                 continue
@@ -439,18 +441,18 @@ def against_learned(items, current, replaces):
                 if fact_day(f) >= it['at'][:10]:
                     older = True  # said the same day or later: never ended by this one
                     break
-                replaces.setdefault((it['event_id'], it['at'][:10]), set()).add(f['id'])
+                ends.add(f['id'])
         if older:
             gone += 1
-            replaces.pop((it['event_id'], it['at'][:10]), None)
         else:
-            kept.append(it)
+            kept.append(dict(it, replaces=set(it.get('replaces') or ()) | ends) if ends else it)
     return kept, gone
 
 
-def ended_by(notes, new, listed, by, replaces):
+def ended_by(notes, new, listed, by):
     """The notes on Learning the review turn says a new note changes or ends (`ended`, with `by`: the new note): only
-    when that new note's message is newer than the day the one on Learning was said. Into replaces."""
+    when that new note's message is newer than the day the one on Learning was said. Into that new note's 'replaces',
+    so it ends them only once it is saved itself."""
     by = by if isinstance(by, dict) else {}
     for n in sorted(listed):
         old = notes[n - 1]
@@ -458,7 +460,7 @@ def ended_by(notes, new, listed, by, replaces):
             continue
         m = str(by.get('N' + str(n)) or by.get(str(n)) or '').upper().lstrip('N')
         if m.isdigit() and 0 < int(m) <= new and notes[int(m) - 1]['at'][:10] > fact_day(old):
-            replaces.setdefault((notes[int(m) - 1]['event_id'], notes[int(m) - 1]['at'][:10]), set()).add(old['id'])
+            notes[int(m) - 1].setdefault('replaces', set()).add(old['id'])
 
 
 NO_SPACES = re.compile(r"[\u0e00-\u0eff\u1000-\u109f\u1780-\u17ff\u3040-\u30ff\u3400-\u9fff]")  # scripts written without spaces
@@ -500,37 +502,25 @@ def richness(text, uncommon=frozenset(), shared=frozenset()):
 
 def channel(kind):
     """What the pass calls a channel, and the end of a note's source ('history:<channel>'): email for every mailbox,
-    else the service (slack, whatsapp, intercom...)."""
+    else the service (slack, whatsapp, teams...)."""
     row = EVENT_KINDS.get(kind) or {}
     return 'email' if row.get('family') == MAIL else str(row.get('service') or kind.split('.')[0])
 
 
-def _intercom_own(meta, done=frozenset()):
-    """What the owner wrote in an Intercom conversation and no pass read yet: [(part id, epoch seconds, text)]. Whose a
-    part is the connector worked out from Intercom's ids (own_parts: connectors/intercom.py, by_person), never from a
-    name anyone can share; which were read is kept by each part's stable id (PARTS), so a reply that syncs late, with a
-    time before the cursor, is read all the same. A conversation kept before own_parts was (2026-12) is read once it
-    changes."""
-    out = []
-    for part in meta.get('own_parts') or ():
-        if isinstance(part, dict) and str(part.get('id') or '') and str(part['id']) not in done and type(part.get('at')) is int and str(part.get('text') or '').strip():
-            out.append((str(part['id']), part['at'], str(part['text']).strip()))
-    return out
-
-
-def owner_words(row, meta, owner, done=frozenset()):
+def owner_words(row, meta, owner):
     """What the owner wrote themselves in one stored message, by what its source says and never by its words: a list
-    of {'said', 'to', 'heard', 'group', 'at'} (one per part for Intercom, with its 'part' id, else one), or [] when none is theirs.
-    owner: {'emails': their addresses, lower case; 'slack': their Slack member ids; 'names': Slack names;
-    'outside', 'inside', 'connect', 'slack_email': shared_graph.slack_places}.
+    of {'said', 'to', 'heard', 'group', 'internal', 'at'}, or [] when none is theirs.
+    owner: {'emails': their addresses, lower case; 'domains': their own domains; 'slack': their Slack member ids;
+    'names': Slack names; 'outside', 'inside', 'connect', 'slack_email': shared_graph.slack_places; 'channels': each
+    Slack channel's members, as chat_groups lists them}.
     Mail: what the mailbox has as sent (its Sent label or folder), no bulk mail, the quoted mail and a forward cut; who
     heard it is to, cc and bcc. Chats: the source marks it as theirs (from_me; on Slack their own member id), never a
     forward (a Telegram message without the mirror's forward mark is not read), revoked, a one-time code or only a
     photo; a Slack member's id is their name (slack_text_named); a Teams reply without the message it quotes.
-    Intercom: only their own parts, by Intercom's ids, that no pass read yet (done: their part ids).
-    to: who heard it, as the prompt names them; heard: their addresses when the source gives them (mail, Teams, an
-    Intercom contact, a Slack colleague the company's own Slack vouches for), which decide whether they are the
-    owner's colleagues (told_widely); group: said in a group or a channel, never to one person; at: when it was said."""
+    to: who heard it, as the prompt names them; heard: their addresses when the source gives them (mail, Teams, a
+    Slack colleague the company's own Slack vouches for), which decide whether they are the owner's colleagues
+    (told_widely); group: said in a group or a channel, never to one person, however well its members are known;
+    internal: a Slack channel of the owner's own company only (internal_channel); at: when it was said."""
     kind, body, title = row['kind'], row['body'] or '', row['title'] or ''
     at = row['occurred_at']
     if EVENT_KINDS.get(kind, {}).get('family') == MAIL:
@@ -539,11 +529,6 @@ def owner_words(row, meta, owner, done=frozenset()):
         to = ', '.join(recipients(meta.get('to')))
         heard = ', '.join(recipients(meta.get('to')) + recipients(meta.get('cc')) + recipients(meta.get('bcc')))  # everyone who heard it
         return [{'said': without_forward(unquoted(body, title)), 'to': to, 'heard': heard, 'group': False, 'at': at}]
-    if kind == 'intercom.conversation':
-        who = str(meta.get('contact_name') or meta.get('contact_email') or '')
-        heard = str(meta.get('contact_email') or '')
-        return [{'said': text, 'to': who, 'heard': heard, 'group': False, 'part': part,
-                 'at': dt.datetime.fromtimestamp(when, dt.timezone.utc).isoformat()} for part, when, text in _intercom_own(meta, done)]
     if kind == 'slack.message':
         if not (meta.get('from_me') is True or meta.get('user_id') and meta.get('user_id') in owner['slack']) or meta.get('bot_id') \
                 or meta.get('subtype') not in (None, '', 'thread_broadcast', 'message_changed'):
@@ -554,8 +539,11 @@ def owner_words(row, meta, owner, done=frozenset()):
         heard = ''
         if partner and not shared and partner in owner['inside'] and partner not in owner['outside']:
             heard = owner['slack_email'].get(partner, '')  # a colleague the company's own Slack vouches for, by their address
+        elif not partner and not shared:
+            heard = internal_channel(owner, row['account_id'], meta.get('channel_id'))
         to = (names.get(partner) or SOMEONE_ON_SLACK) if partner else '#' + str(meta.get('channel_name') or 'channel')
-        return [{'said': slack_text_named(body, names, unknown=SOMEONE_ON_SLACK), 'to': to, 'heard': heard, 'group': not partner, 'at': at}]
+        return [{'said': slack_text_named(body, names, unknown=SOMEONE_ON_SLACK), 'to': to, 'heard': heard, 'group': not partner,
+                 'internal': bool(heard) and not partner, 'at': at}]
     if meta.get('from_me') is not True or meta.get('forwarded') or meta.get('revoked') or meta.get('no_content') \
             or meta.get('security_code_omitted') or meta.get('request'):
         return []
@@ -567,39 +555,51 @@ def owner_words(row, meta, owner, done=frozenset()):
         body = meta['own_text'] if meta['quoted'] else body  # a reply without the message it quotes
     to = meta.get('to')
     heard = ', '.join(recipients(to)) if isinstance(to, list) and to and meta.get('to_complete') is True else ''  # only when the source knows all who heard it
-    group = meta.get('chat_kind') in ('group', 'channel', 'meeting') or meta.get('is_group') is True
-    return [{'said': body, 'to': heard or str(meta.get('chat_name') or ''), 'heard': heard, 'group': bool(group and not heard), 'at': at}]
+    group = meta.get('chat_kind') in ('group', 'channel', 'meeting') or meta.get('is_group') is True  # whoever is known in it
+    return [{'said': body, 'to': heard or str(meta.get('chat_name') or ''), 'heard': heard, 'group': bool(group), 'internal': False, 'at': at}]
 
 
-PARTS = 'history_notes_parts'  # learning_state: PARTS + ':' + event id, the ids of the conversation's parts a pass read
-
-
-def parts_read(db, event_ids):
-    """{event id: the ids of its parts a pass read} (PARTS, written with the notes they gave: mark_read)."""
-    out = {}
-    for n in range(0, len(event_ids), 500):
-        chunk = event_ids[n:n + 500]
-        for key, value in db.execute(f"SELECT key,value FROM learning_state WHERE key IN ({','.join('?' for _ in chunk)})", [PARTS + ':' + str(e) for e in chunk]):
-            try:
-                out[int(key.rsplit(':', 1)[1])] = {str(p) for p in json.loads(value)}
-            except (ValueError, TypeError):
-                continue
-    return out
+def internal_channel(owner, account_id, channel_id):
+    """The addresses of a Slack channel's members when it is the owner's own company's only, else '': its member list
+    as Slack listed it (chat_groups: one page, the owner left out), every member one the company's own Slack vouches
+    for (users.info: no guest, no other company's member), each with an address on the owner's own domain, and the
+    channel not shared with another company (Slack Connect: checked by the caller)."""
+    members = owner['channels'].get((account_id, str(channel_id or '')))
+    if not members or not owner['domains']:
+        return ''
+    heard = []
+    for user in members:
+        email = owner['slack_email'].get(user, '')
+        if user not in owner['inside'] or user in owner['outside'] or email.rsplit('@', 1)[-1] not in owner['domains']:
+            return ''
+        heard.append(email)
+    return ', '.join(heard)
 
 
 def _owner(db, accounts, owner_emails, names=None):
     """What owner_words needs to know about the owner, from the connections and what their sources said."""
     outside, connect, email, inside = slack_places(db, [a['id'] for a in accounts or () if a.get('id')])
-    return {'emails': {str(e).strip().lower() for e in owner_emails if e},
+    emails = {str(e).strip().lower() for e in owner_emails if e}
+    channels = {}
+    slack = [a['id'] for a in accounts or () if a.get('service') == 'slack' and a.get('id')]
+    try:
+        for account_id, chat_id, kept in db.execute('SELECT account_id,chat_id,members FROM chat_groups WHERE members IS NOT NULL '
+                                                    'AND account_id IN (SELECT value FROM json_each(?))', (json.dumps(slack),)):
+            listed = json.loads(kept or '[]')
+            ids = [str(m.get('identifier') or '')[6:] for m in listed if isinstance(m, dict) and str(m.get('identifier') or '').startswith('slack:')]
+            if ids and len(ids) == len(listed):
+                channels[(account_id, chat_id)] = ids
+    except (sqlite3.Error, ValueError, TypeError, AttributeError):
+        channels = {}  # no member list kept yet: no channel is known to be the company's own
+    return {'emails': emails, 'domains': {e.rsplit('@', 1)[-1] for e in emails if '@' in e} - FREEMAIL,
             'slack': {str(a.get('user_id')) for a in accounts or () if a.get('service') == 'slack' and a.get('user_id')},
-            'names': names or {}, 'outside': outside, 'inside': inside, 'connect': connect, 'slack_email': email}
+            'names': names or {}, 'outside': outside, 'inside': inside, 'connect': connect, 'slack_email': email, 'channels': channels}
 
 
 def _rows_of(db, account_ids, owner_emails, accounts, sql, args):
     """The owner's own messages among these event rows, each {'key', 'id', 'account_id', 'occurred_at', 'ingested_at',
-    'kind', 'channel', 'title', 'said', 'to', 'heard', 'group', 'text', 'part'} (key: the id, with the part for an
-    Intercom conversation; part: that part's id, else None); and every row looked at, in order, as (ingested_at, id).
-    An Intercom conversation gives only its parts no pass read yet (parts_read)."""
+    'kind', 'channel', 'title', 'said', 'to', 'heard', 'group', 'internal', 'text'} (key: the id); and every row looked at, in
+    order, as (ingested_at, id)."""
     raw = []
     for row in db.execute(sql, args):
         try:
@@ -608,8 +608,7 @@ def _rows_of(db, account_ids, owner_emails, accounts, sql, args):
             meta = None
         raw.append((row, meta if isinstance(meta, dict) else None))
     owner = _owner(db, accounts, owner_emails)
-    done = parts_read(db, [row['id'] for row, meta in raw if meta is not None and row['kind'] == 'intercom.conversation'])
-    mine = [(row, meta, owner_words(row, meta, owner, done.get(row['id'], set()))) for row, meta in raw if meta is not None]
+    mine = [(row, meta, owner_words(row, meta, owner)) for row, meta in raw if meta is not None]
     ids = set()
     for row, meta, pieces in mine:
         if pieces and row['kind'] == 'slack.message':  # only the owner's own: nobody is looked up for a message that isn't read
@@ -625,9 +624,10 @@ def _rows_of(db, account_ids, owner_emails, accounts, sql, args):
             body = ' '.join(piece['said'].split())[:CHARS]
             if len(body.split()) < 3 and len(NO_SPACES.findall(body)) < 6:  # too short to say anything; a script without spaces by its characters
                 continue
-            out.append({'key': str(row['id']) + (f"p{piece['part']}" if piece.get('part') else ''), 'id': row['id'], 'account_id': row['account_id'], 'part': piece.get('part'),
+            out.append({'key': str(row['id']), 'id': row['id'], 'account_id': row['account_id'],
                         'occurred_at': piece['at'], 'ingested_at': row['ingested_at'], 'kind': row['kind'], 'channel': channel(row['kind']),
-                        'title': title, 'said': piece['said'], 'to': piece['to'], 'heard': piece['heard'], 'group': piece['group'], 'text': body})
+                        'title': title, 'said': piece['said'], 'to': piece['to'], 'heard': piece['heard'], 'group': piece['group'],
+                        'internal': piece.get('internal', False), 'text': body})
     return out, [(row['ingested_at'], row['id']) for row, _ in raw]
 
 
@@ -792,10 +792,6 @@ def mark_read(db, account_ids, found):
     kept = [{'fact': it.get('fact_id'), 'kind': it.get('kind'), 'events': [e for e, _ in sources_of(it)], 'days': [d for _, d in sources_of(it)],
              'about': it.get('about') or '', 'node': it.get('node'), 'channel': it.get('channel') or 'email'} for it in found.get('items') or ()]
     later = found.get('later')
-    if found.get('parts'):
-        done = parts_read(db, list(found['parts']))
-        for event_id, parts in found['parts'].items():
-            learning_loop.state_set(db, PARTS + ':' + str(event_id), json.dumps(sorted(done.get(event_id, set()) | set(parts))))
     for it in found.get('items') or ():  # every message a saved note's words are from, kept for good: a removed one never comes back from them
         if it.get('fact_id') and len(sources_of(it)) > 1:
             learning_loop.state_set(db, EVIDENCE + ':' + str(it['fact_id']), json.dumps(sorted({e for e, _ in sources_of(it)})))
@@ -837,13 +833,15 @@ def sources_of(note):
 
 
 def with_sources(keep, group):
-    """keep, with the messages of every note of its group."""
+    """keep, with the messages of every note of its group, and what each of them ends (replaces): the rule that says
+    them all is the one saved."""
     seen = []
     for g in [keep, *group]:
         for s in sources_of(g):
             if s not in seen:
                 seen.append(s)
-    return dict(keep, sources=seen)
+    ends = set().union(*(set(g.get('replaces') or ()) for g in [keep, *group]))
+    return dict(keep, sources=seen, **({'replaces': ends} if ends else {}))
 
 
 def _json(answer):
@@ -996,16 +994,16 @@ def run(store, accounts, account_ids, owner_emails, today, ask, after=None, done
             # who heard it decides in code alone, by what the source says (never the model's reading or a quote): their own
             # colleagues only, every one of them known, makes it how the owner works; anyone else keeps it with them
             widely = told_widely(source['heard'], own_domains)
-            colleague = widely and len(re.findall(r'@', source['heard'])) == 1
+            colleague = widely and not source['group'] and len(re.findall(r'@', source['heard'])) == 1
             if holds and not everyone and colleague and holds != does and item['kind'] != 'responsibility' and _names(holds) & _names(source['to']) and not _names(holds) & _names(item['text']):
                 about = ''  # the owner's own standing way, told to the one colleague who heard it: it says nothing about them
             elif holds and not everyone:
                 about = holds  # an arrangement with one person or organization, by the model's reading of the owner's words
+            elif source['group'] and not source['internal']:
+                drop('no_one_to_keep_it_to', 1, item, source['id'])  # said in a group, for no one person: never a rule for everyone
+                continue  # (its terms may be that group's own, however well its members are known)
             elif widely:
-                about = ''  # told to their own people only: how the owner works, for everyone
-            elif source['group']:
-                drop('no_one_to_keep_it_to', 1, item, source['id'])  # said in a group or a channel, for no one person: not kept
-                continue
+                about = ''  # told to their own people only (a colleague, or a Slack channel of the company's own): for everyone
             else:
                 about = _one_to(source['heard'] or source['to'])  # no evidence it is for everyone: it stays with who it was said to
             items.append({'kind': item['kind'], 'text': ' '.join(str(item['text']).split()), 'quote': quote, 'event_id': source['id'],
@@ -1024,8 +1022,7 @@ def run(store, accounts, account_ids, owner_emails, today, ask, after=None, done
     # a duty that names who does it ("Pat runs payroll") reads right in its area, also when the Graph has no page for them
     items, gone = superseded(items)  # newer evidence, in code: of two notes for the same people on one thing with other numbers, the newer holds
     drop('superseded', gone) if gone else None
-    replaces = {}  # (event id, day) -> the facts on Learning a newer note of it ends
-    items, gone = against_learned(items, current, replaces)  # and against what a pass learned before: older history never wins
+    items, gone = against_learned(items, current)  # and against what a pass learned before: older history never wins
     drop('older_than_learned', gone) if gone else None
     notes = twin_notes(items, current)
     if items:  # one turn: what a newer message ended, what the owner removed already, and each rule once
@@ -1035,7 +1032,7 @@ def run(store, accounts, account_ids, owner_emails, today, ask, after=None, done
                               f"<<<{str(r['text']).replace('>>>', '›››')}>>>" for n, r in enumerate(near, 1))
         reply = turn(REVIEW.format(today=today, notes=_listed(notes, newer_of(items, rows, live)), removed=gone_before and '\n\nRemoved:' + gone_before), REVIEW_THINKING)
         answer = _json(reply)
-        if not answer and not re.search(r'\{\s*\}', str(reply or '')):
+        if not review_valid(answer, len(notes)):
             drop('no_answer', len(items))  # removed notes were never checked: nothing is saved and nothing counts as read
             items, answer, failed = [], {}, 0
 
@@ -1047,7 +1044,7 @@ def run(store, accounts, account_ids, owner_emails, today, ask, after=None, done
             drop('forgotten', 1, items[n - 1])
         listed = numbered('ended')
         ended = {n for n in listed if n <= len(items)} - said_before
-        ended_by(notes, len(items), listed - ended, answer.get('by'), replaces)  # a note on Learning a newer one changes
+        ended_by(notes, len(items), listed - ended, answer.get('by'))  # a note on Learning a newer one changes
         for n in sorted(ended):
             drop('newer_evidence', 1, items[n - 1])
         ended |= said_before
@@ -1089,7 +1086,7 @@ def run(store, accounts, account_ids, owner_emails, today, ask, after=None, done
             if fact_id:
                 saved.append(dict(it, fact_id=fact_id, node=node))
                 scope = scope_of(it)
-                for old in sorted({f for s in sources_of(it) for f in replaces.get(s, ())}):  # what it ends, with Undo (learning_loop)
+                for old in sorted(it.get('replaces') or ()):  # what this note itself ends, with Undo (learning_loop)
                     was = facts_by.get(old)
                     if not was or fact_day(was) >= it['at'][:10] or (was.get('scope') or 'area') != scope or (was.get('side') or 'work') != it['area']:
                         drop('kept_older', 1)  # only strictly newer words, for the same people in the same area, end a note
@@ -1097,11 +1094,7 @@ def run(store, accounts, account_ids, owner_emails, today, ask, after=None, done
                     learning_loop.mark_outdated(db, run_id, {'target': old, 'by': fact_id, 'why': 'A newer message of yours says otherwise.'}, {})
             else:
                 drop('not_saved', 1, it)
-        parts = {}  # the Intercom parts this pass read, by their stable ids: saved with the notes they gave (mark_read)
-        for r in (r for b in sent[:failed] for r in b):
-            if r.get('part'):
-                parts.setdefault(r['id'], []).append(r['part'])
-        found = {'items': saved, 'dropped': dropped, 'turns': turns, 'read': sum(len(b) for b in sent[:failed]), 'parts': parts, 'seconds': round(time.monotonic() - started), 'set_aside': aside,
+        found = {'items': saved, 'dropped': dropped, 'turns': turns, 'read': sum(len(b) for b in sent[:failed]), 'seconds': round(time.monotonic() - started), 'set_aside': aside,
                  'cursor': cursor, 'more': more, 'later': after is not None, 'incomplete': incomplete}
         if done:
             done(db, found)
@@ -1165,6 +1158,24 @@ def newer_of(items, rows, live):
 
 
 CLAUSE = re.compile(r";\s*|,\s*(?:and|but|while)\s+|\.\s+|,?\s+and\s+(?=(?:you|your|they|their)\b)", re.I)
+
+
+def review_valid(answer, count):
+    """REVIEW's answer has all it must: "rules" (each with its "from"), "ended" and "removed", lists of notes that
+    are there (N1..N<count>), and "by", when given, a mapping. Anything else is a failed turn: no note is saved and
+    the cursor stays."""
+    def note(x):
+        n = str(x).upper().lstrip('N') if isinstance(x, (str, int)) and not isinstance(x, bool) else ''
+        return n.isdigit() and 0 < int(n) <= count
+    if not isinstance(answer, dict) or not all(isinstance(answer.get(k), list) for k in ('rules', 'ended', 'removed')):
+        return False
+    if not all(note(x) for k in ('ended', 'removed') for x in answer[k]):
+        return False
+    if not all(isinstance(r, dict) and isinstance(r.get('text'), str) and isinstance(r.get('from'), list) and r['from'] and all(note(x) for x in r['from'])
+               for r in answer['rules']):
+        return False
+    by = answer.get('by', {})
+    return isinstance(by, dict) and all(note(k) and note(v) for k, v in by.items())
 
 
 def consolidated(items, notes, answer):

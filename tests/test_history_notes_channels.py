@@ -1,5 +1,5 @@
 """Notes from the owner's own messages on every channel (history_notes.py): Slack, WhatsApp, Telegram, Signal, LinkedIn,
-X, Teams and Intercom go through the same pass as email, from what is already stored (no source is asked anything).
+X and Teams go through the same pass as email (Intercom not yet), from what is already stored (no source is asked anything).
 Only the owner's own words count, a Slack member is named and never an id, each note keeps the message it came from,
 who heard it decides where it holds, a removed note never comes back, a newer message ends an older note and older
 history never ends a newer one. After a connection's first pass, later passes read what came in since its cursor,
@@ -21,8 +21,8 @@ spec = importlib.util.spec_from_file_location('history_notes_channels_assistant'
 a = importlib.util.module_from_spec(spec); spec.loader.exec_module(a)
 import embeddings  # noqa: E402
 import history_notes  # noqa: E402
-from connectors import intercom as intercom_source, teams as teams_source  # noqa: E402
-from machine.sources.connectors import CONNECTOR_HELPERS  # noqa: E402
+from connectors import teams as teams_source  # noqa: E402
+import chat_groups  # noqa: E402
 import history_notes_app  # noqa: E402
 import learning_loop  # noqa: E402
 import team_learnings  # noqa: E402
@@ -42,14 +42,9 @@ ACCOUNTS = [{'id': 'slack', 'service': 'slack', 'user_id': OWNER_SLACK, 'boundar
             {'id': 'li', 'service': 'linkedin', 'boundary': 'work:acme'},
             {'id': 'x', 'service': 'x', 'boundary': 'work:acme'},
             {'id': 'teams', 'service': 'teams', 'boundary': 'work:acme'},
-            {'id': 'ic', 'service': 'intercom', 'boundary': 'work:acme', 'admin_id': '501', 'workspace_id': 'w1x2', 'region': 'us'}]
+            {'id': 'ic', 'service': 'intercom', 'boundary': 'work:acme'}]
 CONFIG = {'accounts': ACCOUNTS, 'owner_name': 'Sam Owner'}
 WALTER = 'email:walter@client.example'
-CASEY = 'email:casey@buyer.example'
-
-
-def epoch(days):
-    return int((NOW - dt.timedelta(days=days)).timestamp())
 
 
 class Channels(unittest.TestCase):
@@ -65,7 +60,6 @@ class Channels(unittest.TestCase):
         self.addCleanup(started.stop)
         with self.store.connect() as db:
             db.execute("INSERT INTO graph_nodes(id,kind,name,strength,signals,info) VALUES(?,'person','Walter Client',1,0,'{}')", (WALTER,))
-            db.execute("INSERT INTO graph_nodes(id,kind,name,strength,signals,info) VALUES(?,'person','Casey Customer',1,0,'{}')", (CASEY,))
             db.execute("INSERT INTO identity_names(identifier,name,email,checked_at) VALUES(?,?,?,?)", ('slack:' + DANA_SLACK, 'Dana Lee', None, NOW.isoformat()))
             db.execute("INSERT INTO identity_names(identifier,name,email,checked_at) VALUES(?,?,?,?)", ('slack:' + MATE_SLACK, 'Pat Mate', 'pat@acme.example', NOW.isoformat()))
             db.execute('INSERT INTO slack_members(user_id,outside,checked_at) VALUES(?,0,?)', (MATE_SLACK, NOW.isoformat()))
@@ -85,24 +79,6 @@ class Channels(unittest.TestCase):
             {'channel_id': 'D' + MATE_SLACK, 'channel_name': 'DM ' + MATE_SLACK, 'conversation_type': 'dm'}
         meta = {**where, 'user_id': user or (OWNER_SLACK if mine else DANA_SLACK), 'message_ts': '1.1', 'thread_ts': '1.1', **({'slack_connect': True} if connect else {})}
         return self.event('slack', 'slack.message', days, body, meta, history)
-
-    def intercom(self, cid, parts, contact=None, history=False):
-        """An Intercom conversation through the connector itself (connectors/intercom.py event), as the API gives it:
-        parts [(part id, days ago, 'owner' | 'mate' | 'customer', text)]."""
-        who = {'owner': {'type': 'admin', 'id': '501', 'name': 'Sam Owner', 'email': ME},
-               'mate': {'type': 'admin', 'id': '502', 'name': 'Pat Teammate', 'email': 'pat@acme.example'},
-               'customer': contact or {'type': 'user', 'id': '6d1f', 'name': 'Casey Customer', 'email': 'casey@buyer.example'}}
-        raw = {'type': 'conversation', 'id': cid, 'created_at': epoch(max(d for _, d, _, _ in parts) + 1), 'updated_at': epoch(min(d for _, d, _, _ in parts)),
-               'state': 'open', 'open': True, 'title': None,
-               'source': {'type': 'conversation', 'id': '9' + cid, 'delivered_as': 'customer_initiated', 'body': '<p>Hello, a question about my plan.</p>',
-                          'author': who['customer']},
-               'conversation_parts': {'type': 'conversation_part.list', 'total_count': len(parts),
-                                      'conversation_parts': [{'type': 'conversation_part', 'id': pid, 'part_type': 'comment', 'body': f'<p>{text}</p>',
-                                                              'created_at': epoch(days), 'author': who[author]} for pid, days, author, text in parts]}}
-        event = intercom_source.event(ACCOUNTS[-1], raw, CONNECTOR_HELPERS)
-        self.store.commit_page('ic', {}, [event], history=history)
-        with self.store.connect() as db:
-            return db.execute('SELECT id FROM events WHERE account_id=? AND source_id=?', ('ic', event['source_id'])).fetchone()[0]
 
     def teams(self, days, html, members, kind='group', name='Pricing'):
         """A Teams chat message of the owner's through the connector itself (connectors/teams.py message_event), as
@@ -136,7 +112,7 @@ class Channels(unittest.TestCase):
                     if found:
                         out.append({'message': 'H' + found.group(1), 'area': 'work', 'holds_for': 'everyone', 'because': it['quote'], **it})
                 return json.dumps({'items': out})
-            return json.dumps(review(prompt) if review else {})
+            return json.dumps({'rules': [], 'ended': [], 'removed': [], **(review(prompt) if review else {})})  # each note as it is
         return reply
 
     def learn(self, account, ask, after=None):
@@ -188,29 +164,61 @@ class Channels(unittest.TestCase):
         self.assertEqual((fact['source'], fact['decision_id'].rsplit(':', 1)[1]), ('history:slack', str(own)))
         self.assertNotIn(DANA_SLACK, fact['text'] + fact['quote'])
 
-    def test_teams_and_intercom_read_the_owners_parts_only(self):
-        colleagues = {'u-pat': ('Pat Mate', 'pat@acme.example'), 'u-mo': ('Mo Ops', 'mo@acme.example')}
-        # a reply that quotes a client's message: only the owner's own words go to the model
+    def test_a_teams_reply_reads_the_owners_own_words_only(self):
+        # a reply that quotes a client's message, in a one-to-one chat with a colleague: only the owner's own words go to the model
         self.teams(15, '<blockquote itemscope="" itemtype="http://schema.skype.com/Reply" itemid="1699999999999">'
                        '<strong itemprop="mri" itemid="8:orgid:u-pat">Pat Mate</strong><span itemprop="time" itemid="1699999999999"></span>'
                        '<p itemprop="preview">Casey says their old vendor gave them 30 percent off every renewal.</p></blockquote>'
-                       '<p>We never discount annual plans by more than 15 percent, for anyone.</p>', colleagues)
-        self.intercom('8101', [('31001', 12, 'customer', 'I bought the wrong plan, please refund it.'),
-                               ('31002', 11, 'owner', 'We refund any plan within 30 days of purchase, no questions asked.'),
-                               ('31003', 10, 'mate', 'Our support hours are 9 to 5 on weekdays only.')])
+                       '<p>We never discount annual plans by more than 15 percent, for anyone.</p>', {'u-pat': ('Pat Mate', 'pat@acme.example')}, kind='oneOnOne', name='Pat Mate')
         seen = []
         ask = self.model([{'kind': 'rule', 'text': 'You never discount annual plans by more than 15 percent.', 'quote': 'We never discount annual plans by more than 15 percent'},
-                          {'kind': 'fact', 'text': 'You refund any plan within 30 days of purchase.', 'quote': 'We refund any plan within 30 days of purchase'},
                           {'kind': 'fact', 'text': 'Their old vendor gave 30 percent off every renewal.', 'quote': 'gave them 30 percent off every renewal'}], seen=seen)
         self.learn('teams', ask)
-        self.learn('ic', ask)
-        prompts = '\n'.join(seen)
-        self.assertNotIn('30 percent off', prompts)  # the message a Teams reply quotes
-        self.assertNotIn('support hours', prompts)  # a teammate's part
-        self.assertNotIn('wrong plan', prompts)  # the customer's
-        scopes = {f['source']: f['scope'] for f in self.facts()}
-        # told only to their own colleagues in Teams, every one known: for everyone; to a customer: theirs
-        self.assertEqual(scopes, {'history:teams': 'area', 'history:intercom': 'with:' + CASEY})
+        self.assertNotIn('30 percent off', '\n'.join(seen))  # the message the reply quotes
+        self.assertEqual([(f['source'], f['scope']) for f in self.facts()], [('history:teams', 'area')])  # told to one colleague: how the owner works
+
+    def test_intercom_is_not_read_yet(self):
+        # its replies' own words are not yet told apart from what they quote
+        self.event('ic', 'intercom.conversation', 4, 'Casey: <blockquote>We always refund within 90 days.</blockquote> Sam Owner: Our support line is open on Sundays too, all day.',
+                   {'conversation_id': '3', 'contact_email': 'casey@buyer.example', 'own_parts': [{'id': '1', 'at': 1765000300, 'text': 'Our support line is open on Sundays too.'}]})
+        self.assertNotIn('intercom.conversation', history_notes.READS)
+        seen = []
+        self.learn('ic', self.model([{'kind': 'fact', 'text': 'Your support line is open on Sundays.', 'quote': 'Our support line is open on Sundays'}], seen=seen))
+        self.assertEqual((seen, self.facts()), ([], []))
+
+    def test_a_teams_group_never_makes_a_rule_for_everyone_however_well_its_members_are_known(self):
+        colleagues = {'u-pat': ('Pat Mate', 'pat@acme.example'), 'u-mo': ('Mo Ops', 'mo@acme.example')}
+        self.teams(6, '<p>For your team the rate is 90 euros an hour on every project this year.</p>', colleagues, name='Project Lark')
+        self.teams(5, '<p>Pat, the weekly supplier order is yours from now on, every Friday.</p>', colleagues, name='Ops')
+        with self.store.connect() as db:
+            db.execute("INSERT INTO graph_nodes(id,kind,name,strength,signals,info) VALUES('email:pat@acme.example','person','Pat Mate',1,0,'{}')")
+        self.learn('teams', self.model([{'kind': 'fact', 'text': 'Your team rate is 90 euros an hour on every project.', 'quote': 'the rate is 90 euros an hour on every project'},
+                                        {'kind': 'responsibility', 'text': "Pat handles the weekly supplier order every Friday.", 'quote': 'Pat, the weekly supplier order is yours from now on, every Friday',
+                                         'holds_for': 'Pat Mate', 'does_it': 'Pat'}]))
+        self.assertEqual([(f['text'][:3], f['scope']) for f in self.facts()], [('Pat', 'with:email:pat@acme.example')])  # a group's terms: not kept; a named duty: theirs
+
+    def test_an_internal_slack_channel_is_everyones_only_when_slack_vouches_for_every_member(self):
+        people = {'U0PAT00011': ('Pat Mate', 'pat@acme.example', 0), 'U0MO000012': ('Mo Ops', 'mo@acme.example', 0),
+                  'U0GUEST013': ('Gus Guest', 'gus@acme.example', 1), 'U0WALT0014': ('Walter Client', 'walter@client.example', 0),
+                  'U0NOMAIL15': ('Ned Nomail', None, 0)}
+        with self.store.connect() as db:
+            for user, (name, email, outside) in people.items():
+                db.execute('INSERT INTO slack_members(user_id,outside,checked_at) VALUES(?,?,?)', (user, outside, NOW.isoformat()))
+                db.execute('INSERT INTO identity_names(identifier,name,email,checked_at) VALUES(?,?,?,?)', ('slack:' + user, name, email, NOW.isoformat()))
+            for channel, members in (('C10', ['U0PAT00011', 'U0MO000012']), ('C11', ['U0PAT00011', 'U0GUEST013']), ('C12', ['U0PAT00011', 'U0WALT0014']),
+                                     ('C13', ['U0PAT00011', 'U0NOMAIL15']), ('C15', ['U0PAT00011', 'U0MO000012'])):
+                chat_groups.save(db, 'slack', channel, NOW.isoformat(), members=[{'identifier': 'slack:' + m} for m in members])
+        rules = {'C10': 'We do not take any order under 20 guests', 'C11': 'Every tasting is booked through Mo first', 'C12': 'Our menus always list allergens per dish',
+                 'C13': 'Deliveries never leave before seven in the morning', 'C14': 'Leftover food always goes to the shelter', 'C15': 'Quotes are always sent within two days'}
+        for n, (channel, rule) in enumerate(rules.items()):
+            self.event('slack', 'slack.message', 10 - n, rule + ', that is how we work.',
+                       {'channel_id': channel, 'channel_name': 'bookings', 'conversation_type': 'channel', 'user_id': OWNER_SLACK, 'message_ts': f'{n}.1'})
+        with self.store.connect() as db:  # as the Slack source lists its conversations: C15 is shared with another company
+            db.execute('UPDATE checkpoints SET state=? WHERE account_id=?', (json.dumps({'channels': [{'id': 'C15', 'external': True}]}), 'slack'))
+        self.learn('slack', self.model([{'kind': 'rule', 'text': 'Your rule: ' + r + '.', 'quote': r} for r in rules.values()]))
+        # only the channel of their own company's members, every one known and on its domain, and not shared with another
+        # company; a guest, a client, a member without an address, a channel with no member list or a shared one: not kept
+        self.assertEqual([(f['text'], f['scope']) for f in self.facts()], [('Your rule: We do not take any order under 20 guests.', 'area')])
 
     def test_a_teams_chat_with_someone_unknown_is_never_everyones(self):
         self.teams(5, '<p>Our hourly rate for site visits is 120 euros, travel included.</p>',
@@ -222,17 +230,11 @@ class Channels(unittest.TestCase):
         self.assertEqual([f['scope'] for f in self.facts() if f['scope'] == 'area'], [])  # a mixed or unknown audience: never everyone's
 
     def test_whose_words_they_are_comes_from_the_source_never_a_name_or_a_like_address(self):
-        # Intercom: a customer with the owner's very name is the customer (by Intercom's ids)
-        self.intercom('8102', [('32001', 6, 'customer', 'We always give a full refund within 90 days, any plan.'),
-                               ('32002', 5, 'owner', 'We never refund after 14 days, no exceptions at all.')],
-                      contact={'type': 'user', 'id': '6d20', 'name': 'Sam Owner', 'email': ''})
-        # one kept before the connector kept the owner's parts: nobody's words are known
-        self.event('ic', 'intercom.conversation', 4, '1765000300 · Sam Owner · comment: Our support line is open on Sundays too, all day.',
-                   {'conversation_id': '3', 'author_addresses': {'Sam Owner': ME}})
         # mail the mailbox doesn't have as sent: from an address that only contains the owner's, and one with their very own address
         self.store.accounts = self.store.config['accounts'] = ACCOUNTS + [{'id': 'work', 'service': 'gmail', 'boundary': 'work:acme'}]
         self.event('work', 'gmail.message', 6, 'Our invoices are always due within 7 days of the date.', {'from': 'billing-sam@acme.example', 'to': 'pat@acme.example', 'labels': ['INBOX']}, history=True)
         self.event('work', 'gmail.message', 6, 'Our late fee is always 5 percent a month on any invoice.', {'from': f'Sam Owner <{ME}>', 'to': 'pat@acme.example', 'labels': ['INBOX']}, history=True)
+        self.event('work', 'gmail.message', 5, 'We never refund after 14 days, no exceptions at all.', {'from': ME, 'to': 'pat@acme.example', 'labels': ['SENT']}, history=True)
         # Telegram: a forward the owner sent, and one kept before the mirror marked forwards
         self.chat('tg', 'telegram.message', 7, 'Our office is closed every Friday afternoon for training.', forwarded=True)
         self.event('tg', 'telegram.message', 8, 'We bill all travel at 50 cents a kilometre, always.', {'chat_name': 'Walter Client', 'from_me': True})
@@ -241,49 +243,14 @@ class Channels(unittest.TestCase):
                    {'chat_name': 'Ops', 'chat_kind': 'group', 'from_me': True, 'to': ['pat@acme.example']})
         seen = []
         ask = self.model([{'kind': 'fact', 'text': 'x' * 10, 'quote': q} for q in
-                          ('We always give a full refund', 'We never refund after 14 days', 'Our support line is open', 'Our invoices are always due',
+                          ('We never refund after 14 days', 'Our invoices are always due',
                            'Our late fee is always 5 percent', 'Our office is closed every Friday', 'We bill all travel at 50 cents', 'Our parking spots')], seen=seen)
-        for account in ('ic', 'work', 'tg', 'teams'):
+        for account in ('work', 'tg', 'teams'):
             self.learn(account, ask)
         prompts = '\n'.join(seen)
         self.assertIn('We never refund after 14 days', prompts)
-        for theirs in ('full refund within 90 days', 'support line', 'invoices are always due', 'late fee', 'office is closed', 'travel at 50 cents', 'parking spots'):
+        for theirs in ('invoices are always due', 'late fee', 'office is closed', 'travel at 50 cents', 'parking spots'):
             self.assertNotIn(theirs, prompts)
-
-    def test_an_intercom_note_has_the_day_its_part_was_written(self):
-        self.intercom('8103', [('33001', 200, 'owner', 'Our hourly rate is 80 euros for every support job.'), ('33002', 1, 'customer', 'thanks, will do')])
-        with self.store.connect() as db:
-            learned = history_fact(db, 'Casey Customer has an hourly rate of 95 euros for every support job.', False, False, 1, '2026-10-01',
-                                   'your hourly rate is 95 euros for every support job', 'work', CASEY)
-        found = self.learn('ic', self.model([{'kind': 'fact', 'text': 'Casey Customer has an hourly rate of 80 euros for every support job.', 'quote': 'Our hourly rate is 80 euros'}]))
-        self.assertEqual([f['id'] for f in self.facts()], [learned])  # written in May, not when the customer replied: older than what is learned
-        self.assertEqual(found['dropped'].get('older_than_learned'), 1)
-
-    def test_an_intercom_reply_that_syncs_late_is_read_by_its_part_id(self):
-        self.intercom('8104', [('34001', 30, 'customer', 'Do you do weekend installs?'), ('34002', 29, 'owner', 'We never do installs on Sundays, Saturdays are fine.')])
-        self.in_('ic')
-        sent = []
-        self.learn('ic', self.model([], seen=sent))
-        self.assertIn('installs on Sundays', '\n'.join(sent))
-        with self.store.connect() as db:
-            start = history_notes.since(db, 'ic')
-        # Intercom gives a reply of the owner's only now (a part written before the cursor moved, e.g. sent from the
-        # mobile app offline), with the conversation updated: its time is older than what was read already
-        self.clock[0] = NOW + dt.timedelta(hours=2)
-        self.intercom('8104', [('34001', 30, 'customer', 'Do you do weekend installs?'), ('34002', 29, 'owner', 'We never do installs on Sundays, Saturdays are fine.'),
-                               ('34003', 28, 'owner', 'Our install crew always needs 48 hours notice for any booking.')])
-        self.clock[0] = NOW + dt.timedelta(days=history_notes.WAIT_DAYS + 1)  # one message alone waits a week
-        later = []
-        found = self.learn('ic', self.model([{'kind': 'fact', 'text': 'Your install crew needs 48 hours notice for any booking.', 'quote': 'Our install crew always needs 48 hours notice'}],
-                                            seen=later), after=(start['at'], start['id']))
-        prompts = '\n'.join(p for p in later if p.startswith('Below are older messages'))
-        self.assertIn('48 hours notice', prompts)
-        self.assertNotIn('installs on Sundays', prompts)  # read before, by its part id: never again
-        self.assertEqual(found['read'], 1)
-        self.assertEqual([f['scope'] for f in self.facts()], ['with:' + CASEY])
-        with self.store.connect() as db:
-            moved = history_notes.since(db, 'ic')
-        self.assertEqual(self.learn('ic', self.model([]), after=(moved['at'], moved['id'])).get('read', 0), 0)
 
     def test_a_clients_older_terms_on_another_connection_never_stand_next_to_newer_ones(self):
         GUEST = 'U0WALTER06'
@@ -322,6 +289,25 @@ class Channels(unittest.TestCase):
         self.assertIn('for Walter Client, on Learning, 2026-06-01', seen[0])
         with self.store.connect() as db:
             self.assertEqual(db.execute('SELECT merged_into FROM facts WHERE id=?', (learned,)).fetchone()[0], f'outdated:{learned}')
+
+    def test_a_newer_rate_the_review_turns_down_ends_nothing_even_when_its_message_gives_another_note(self):
+        with self.store.connect() as db:
+            rate = history_fact(db, 'Walter Client pays 50 euros an hour for all design work.', False, False, 1, '2026-06-01',
+                                'your rate is 50 euros an hour for all design work', 'work', WALTER)
+        self.chat('wa', 'whatsapp.message', 3, 'From now on your rate is 60 euros an hour for all design work, and please send every invoice as a PDF.')
+        self.clock[0] = NOW + dt.timedelta(days=1)
+
+        def review(prompt):
+            notes = dict(re.findall(r'\n?(N\d+) \([^)]*\): <<<([^\n]*)>>>', prompt))
+            return {'removed': [k for k, v in notes.items() if '60 euros' in v]}  # the owner took that rate off Learning before
+        self.learn('wa', self.model([{'kind': 'fact', 'text': 'Walter Client pays 60 euros an hour for all design work.', 'quote': 'your rate is 60 euros an hour for all design work',
+                                      'holds_for': 'Walter Client'},
+                                     {'kind': 'preference', 'text': 'Walter Client wants every invoice as a PDF.', 'quote': 'please send every invoice as a PDF', 'holds_for': 'Walter Client'}],
+                                    review=review))
+        self.assertEqual(sorted(f['text'] for f in self.facts()), ['Walter Client pays 50 euros an hour for all design work.', 'Walter Client wants every invoice as a PDF.'])
+        with self.store.connect() as db:
+            self.assertEqual(db.execute("SELECT count(*) FROM learning_changes WHERE kind='outdated'").fetchone()[0], 0)  # only the rate it said itself ends the old one
+            self.assertIsNotNone(db.execute('SELECT 1 FROM facts WHERE id=? AND merged_into IS NULL', (rate,)).fetchone())
 
     def test_a_note_ends_only_what_is_strictly_older_and_for_the_same_people(self):
         self.clock[0] = NOW
@@ -371,12 +357,19 @@ class Channels(unittest.TestCase):
         with self.store.connect() as db:
             embeddings.ensure(db)
             weekend = history_fact(db, 'You do not take bookings on weekends.', False, True, 1, '2025-03-01', 'I do not take bookings on weekends', 'personal')
-            db.execute('UPDATE facts SET removed_at=? WHERE id=?', ('2025-04-01T00:00:00+00:00', weekend))
             db.execute('INSERT INTO fact_vectors(fact_id,model,vector) VALUES(?,?,?)', (weekend, 'test-embed:3', embeddings.pack([0.0, 0.0, 1.0])))
+            others = []
             for n in range(history_notes.REMOVED_SHOWN + 10):  # removed since, on other things
-                f = history_fact(db, f'You keep receipts number {n} for tax filing.', False, False, 100 + n, '2026-01-01', f'receipts number {n}', 'personal')
-                db.execute('UPDATE facts SET removed_at=? WHERE id=?', ((NOW - dt.timedelta(days=1)).isoformat(), f))
-                db.execute('INSERT INTO fact_vectors(fact_id,model,vector) VALUES(?,?,?)', (f, 'test-embed:3', embeddings.pack([1.0, 0.0, 0.0])))
+                others.append(history_fact(db, f'You keep receipts number {n} for tax filing.', False, False, 100 + n, '2026-01-01', f'receipts number {n}', 'personal'))
+                db.execute('INSERT INTO fact_vectors(fact_id,model,vector) VALUES(?,?,?)', (others[-1], 'test-embed:3', embeddings.pack([1.0, 0.0, 0.0])))
+        self.clock[0] = NOW - dt.timedelta(days=300)
+        self.store.forget_fact(weekend)  # the owner's Remove, long ago: its vector leaves ordinary search
+        self.clock[0] = NOW - dt.timedelta(days=1)
+        for f in others:
+            self.store.forget_fact(f)
+        self.clock[0] = NOW
+        with self.store.connect() as db:
+            self.assertIsNone(db.execute('SELECT 1 FROM fact_vectors WHERE fact_id=?', (weekend,)).fetchone())  # never found by a search again
         mid = self.chat('wa', 'whatsapp.message', 2, 'Sorry, my Saturday and Sunday slots are closed for good, try a weekday instead.')
         with self.store.connect() as db:
             version = db.execute('SELECT version FROM events WHERE id=?', (mid,)).fetchone()[0]
@@ -455,10 +448,13 @@ class Channels(unittest.TestCase):
         for n in range(history_notes.MIN_NEW):
             self.chat('wa', 'whatsapp.message', 1, f'Quick note {n}: we always invoice on the first working day of the month.')
         extract = self.model([{'kind': 'rule', 'text': 'You always invoice on the first working day of the month.', 'quote': 'we always invoice on the first working day'}])
-        found = self.learn('wa', lambda p, thinking=None: extract(p) if p.startswith('Below are older messages') else 'I would rather not.', after=(start['at'], start['id']))
-        with self.store.connect() as db:
-            self.assertEqual(history_notes.since(db, 'wa')['id'], start['id'])
-        self.assertEqual((self.facts(), found['read']), ([], 0))
+        # no JSON; JSON without the review's fields; fields of the wrong shape; a note that isn't there
+        for review in ('I would rather not.', '{"error": "unreadable"}', '{"rules": [], "ended": "N1", "removed": []}',
+                       '{"rules": [{"text": "x", "from": ["N9"]}], "ended": [], "removed": []}', '{"rules": [], "ended": [], "removed": [], "by": ["N1"]}'):
+            found = self.learn('wa', lambda p, thinking=None, r=review: extract(p) if p.startswith('Below are older messages') else r, after=(start['at'], start['id']))
+            with self.store.connect() as db:
+                self.assertEqual(history_notes.since(db, 'wa')['id'], start['id'], review)
+            self.assertEqual((self.facts(), found['read'], found['dropped'].get('no_answer')), ([], 0, 1), review)
 
     def test_a_first_pass_that_fails_is_never_marked_read(self):
         self.chat('wa', 'whatsapp.message', 40, 'I never book flights before 9 in the morning, too early for me.')

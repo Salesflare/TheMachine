@@ -75,7 +75,7 @@ class HistoryNotes(unittest.TestCase):
                     if found:
                         out.append({'message': 'H' + found.group(1), 'area': 'work', 'holds_for': it.get('about') or 'everyone', 'because': it['quote'], **it})
                 return json.dumps({'items': out})
-            return json.dumps(review(prompt) if review else {})
+            return json.dumps({'rules': [], 'ended': [], 'removed': [], **(review(prompt) if review else {})})  # each note as it is
         return reply
 
     @staticmethod
