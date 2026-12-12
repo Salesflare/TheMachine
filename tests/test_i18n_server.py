@@ -151,8 +151,11 @@ class OwnersLanguageTest(unittest.TestCase):
             db.row_factory = sqlite3.Row
             db.executescript("CREATE TABLE suggestions(id,status,next_action,body,outcome);"
                              "CREATE TABLE action_jobs(id,suggestion_id,revision,status,payload);"  # payload: a reply that only promised the work stays open
-                             "CREATE TABLE decisions(id,suggestion_id,choice,feedback,source,created_at);"  # a check-in's send re-waits (checking_in)
-                             "INSERT INTO suggestions VALUES('c1','prepared',NULL,'Draft ready.',NULL);")
+                             "CREATE TABLE decisions(id,suggestion_id,choice,feedback,source,created_at);")  # a check-in's send re-waits (checking_in)
+            # A database without thread snoozes can still settle a sent reply and write its event line.
+            db.execute("INSERT INTO suggestions VALUES('c1','prepared',?,'Draft ready.',NULL)",
+                       (json.dumps({'kind': 'email', 'revision': 'r1'}),))
+            db.execute("INSERT INTO action_jobs VALUES('job1','c1','r1','sent','{}')")
             store = mock.Mock()
             self.assertTrue(machine_store_decisions.settle_sent(store, db, 'c1', 'job1', label='Reply to Pat'))
             line = store._decide.call_args.args[3]

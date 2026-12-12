@@ -20,14 +20,17 @@ function forYouList(ready,needs){const rank=(x,fleet)=>!plainTodo(x)?(fleet?1:2)
 // you. Only you close it.
 // Its run's saved outcome ({} when none or unreadable), and the state it says (already_done, waiting, answered…)
 const outOf=s=>{try{return JSON.parse(s.outcome||'{}')||{}}catch{return {}}},outState=s=>outOf(s).state;
-const looksDone=s=>!closed(s)&&s.status!=='snoozed'&&(!!s.handled_hint||s.status==='prepared'&&outState(s)==='already_done');
+const looksDone=s=>!closed(s)&&s.status!=='snoozed'&&!snoozeNeedsAttention(s)&&(!!s.handled_hint||s.status==='prepared'&&outState(s)==='already_done');
 // Waiting on others: its run found a step still open on someone else's side (outcome waiting: a review, merge, deploy, a
 // reply). Nothing is ready for you there, so it sits in its own folded group above Coming back later and never counts.
 // A new message on it (assistant.py update_card) makes it an open to-do again. Same rule as waits_on_others().
-const waitsOnOthers=s=>!closed(s)&&s.status==='prepared'&&!looksDone(s)&&outState(s)==='waiting';
+const waitsOnOthers=s=>!closed(s)&&s.status==='prepared'&&!looksDone(s)&&!snoozeNeedsAttention(s)&&outState(s)==='waiting';
 const taskActions=s=>{const choices=s?.next_actions||(s?.next_action?.kind==='menu'?s.next_action.actions:s?.next_action?[s.next_action]:[]);const ready=choices.some(a=>[...SENDS,'email_demo','merge','finish','handoff','calendar','doc_write','linear'].includes(a.kind));return choices.filter(a=>a.kind!=='prepare'||(!ready&&!/^Draft (shorter|longer|another|alternative|follow-up)\b/i.test(a.label||'')))};
 // Under way or done, so no Send. An unconfirmed send checked long enough (retry_ok) may be sent again by the owner.
 const sendBusy=a=>['queued','sending','sent','uncertain','local_preparation','paused','undoing','undone'].includes(a?.status)&&!a?.retry_ok;
+const snoozeConfirming=a=>a?.snooze_status==='confirming',snoozeUnconfirmed=a=>a?.snooze_status==='send_unconfirmed';
+const snoozeChecks=s=>taskActions(s).some(a=>snoozeConfirming(a.state||s.action_status));
+const snoozeNeedsAttention=s=>taskActions(s).some(a=>snoozeUnconfirmed(a.state||s.action_status));
 // A Daily digest (todos-digest.js) and a meeting briefing (meeting_prep.py) are only for reading: To read, calm, yet in
 // every For you count (header, section, To-dos badge), as the section shows them; Done first but plain (nothing to do,
 // so nothing leads), then Snooze and Not needed. A briefing's promises and questions have their own to-dos.
@@ -37,14 +40,14 @@ const readHint=s=>!toRead(s)?'':s.briefing?t('Background for the meeting. Nothin
 // A cleanup to-do with every row decided: finished, like a ready result
 const cleanupSettled=s=>!!s.cleanup?.items?.length&&!closed(s)&&s.status==='pending'&&s.cleanup.items.every(i=>!/^(open|working)$/.test(i.state));
 // Prepared with nothing ready to approve, only a need of the owner's (needs_owner, machine/cards.py): Needs you too
-const needsDecision=s=>s.status==='pending'&&!s.digest&&!s.briefing&&!cleanupSettled(s)||s.needs_owner||(!closed(s)&&s.status!=='snoozed'&&s.preparation_status==='blocked');
+const needsDecision=s=>s.status==='pending'&&!s.digest&&!s.briefing&&!cleanupSettled(s)||s.needs_owner||snoozeNeedsAttention(s)||(!closed(s)&&s.status!=='snoozed'&&s.preparation_status==='blocked');
 // An open to-do's chip in For you: needs (Needs you), ready (Prepared), read (To read) or preparing (Preparing…). All sit in For you.
-const placeOf=s=>needsDecision(s)?'needs':toRead(s)?'read':s.status==='prepared'||cleanupSettled(s)?'ready':'preparing';
+const placeOf=s=>needsDecision(s)?'needs':toRead(s)?'read':s.status==='prepared'&&!snoozeChecks(s)||cleanupSettled(s)?'ready':'preparing';
 const DRAFT_KINDS=[...SENDS,'email_demo','handoff','finish','calendar','doc_write','linear'];
 // Still needed? (still_needed.py): a to-do untouched for a week asks once, with the weekly recap's Not needed and Keep. Not needed is
 // the to-do's own Not needed (with its Undo); Keep never asks again. Unanswered a week more, it folds into Coming back later (setAside).
 // Its line on the to-do is drawn by the lazy part 'older' (todos-older.js stillNeeded), the old to-dos' part.
-const stillAsks=s=>!!s.still_needed&&!closed(s)&&s.status!=='snoozed'&&!looksDone(s)&&!waitsOnOthers(s);
+const stillAsks=s=>!!s.still_needed&&!closed(s)&&s.status!=='snoozed'&&!snoozeNeedsAttention(s)&&!looksDone(s)&&!waitsOnOthers(s);
 const setAside=s=>stillAsks(s)&&!!s.still_needed.folded;
 // Older (still_needed.older): nothing new on it for a week, not urgent, not due soon and no send on its way. It waits in
 // Older under For you, where Dismiss all closes them all (todos-older.js); a new message or a tap of the owner's brings it back.

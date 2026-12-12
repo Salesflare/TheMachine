@@ -16,6 +16,7 @@ import hashlib
 import google_api
 import mail_attachments
 import ms_graph, signal_send, smtp_mail, teams_send
+from outlook_snooze import OutlookSnooze, SNOOZE_LABEL, outlook, snooze_send_status as snooze_send_status
 from whatsapp_send import WhatsAppTransport  # noqa: F401  (next_actions.WhatsAppTransport, as callers use it)
 from slack_send import SLACK_BROADCAST, SlackTransport, names_agree, slack_text
 import signatures
@@ -85,10 +86,6 @@ def reply_home(account, value, replied):
     if not original:
         return False
     return account['id'] == original.get('account_id') or account['id'] in (original.get('homes') or {})
-
-
-def outlook(account):
-    return account.get('service') == 'outlook'
 
 
 def granted_scopes(config, credential, account):
@@ -2306,12 +2303,11 @@ class ActionTransport:
         return self.pick(action).reconcile(action, job)
 
 
-SNOOZE_LABEL = 'Snoozed'
 MODIFY_SCOPE = 'https://www.googleapis.com/auth/gmail.modify'
 
 
 class ThreadSnooze:
-    """Gmail has no snooze API: archive the thread under a label, then return it to the inbox."""
+    """Move a replied thread out of Gmail or Outlook's inbox, then return it when due."""
 
     def __init__(self, config, credential, read):
         self.config, self.credential, self.read = config, credential, read
@@ -2386,83 +2382,6 @@ class ThreadSnooze:
         add = [] if 'INBOX' in labels else ['INBOX', 'UNREAD']
         self.write(account, 'gmail.users.threads.modify', {'userId': 'me', 'id': thread_id},
                    {'addLabelIds': add, 'removeLabelIds': [label]})
-        return 'returned'
-
-
-class OutlookSnooze:
-    """Outlook's own snooze has no API either: the thread's Inbox messages move to a "Snoozed" folder, and back to the
-    Inbox when it's time (unread, unless a reply already came in). Message IDs are immutable, so they survive the moves."""
-
-    def __init__(self, config, credential):
-        self.config, self.credential = config, credential
-
-    def call(self, account, method, params=None, body=None, write=False):
-        try:
-            return ms_graph.call(self.config, self.credential, account, method, params, body=body, write=write)
-        except ms_graph.GraphError:
-            raise RuntimeError(f'{method} failed') from None
-
-    def allowed(self, account):
-        try:
-            return 'Mail.ReadWrite' in ms_graph.scopes(self.config, self.credential, account)
-        except ms_graph.GraphError:
-            raise RuntimeError('scopes failed') from None
-
-    def folder(self, account, create=False):
-        quoted = SNOOZE_LABEL.replace("'", "''")
-        found = self.call(account, 'folders.list', {'$filter': f"displayName eq '{quoted}'", '$select': 'id'}).get('value') or []
-        if found:
-            return found[0]['id']
-        if not create:
-            return None
-        return self.call(account, 'folders.create', {}, {'displayName': SNOOZE_LABEL, 'isHidden': False}, write=True)['id']
-
-    def messages(self, account, thread_id):
-        quoted = str(thread_id).replace("'", "''")
-        return self.call(account, 'messages.list', {'$filter': f"conversationId eq '{quoted}'", '$top': 50,
-                                                     '$select': 'id,parentFolderId,receivedDateTime,isRead'}).get('value') or []
-
-    def snooze(self, account, thread_id, sent_message_id):
-        if not self.allowed(account):
-            return 'no_permission'
-        try:
-            known = ms_graph.folders(self.config, self.credential, account)
-        except ms_graph.GraphError:
-            raise RuntimeError('folders failed') from None
-        messages = self.messages(account, thread_id)
-        sent = next((m for m in messages if m.get('id') == sent_message_id and m.get('parentFolderId') == known.get('sentitems')), None)
-        if not sent:
-            # Graph sends in the background: seconds after messages.send the message can still be in Drafts or the
-            # Outbox, or not listed in its conversation yet. The worker asks again shortly (thread_snooze_step).
-            return 'sending'
-        # Delayed/retried snooze must not hide a reply that already arrived.
-        if any(m.get('parentFolderId') != known.get('sentitems') and m.get('receivedDateTime', '') >= sent.get('receivedDateTime', '')
-               for m in messages if m.get('id') != sent_message_id):
-            return 'returned'
-        folder = self.folder(account, create=True)
-        for message in messages:
-            if message.get('parentFolderId') == known.get('inbox'):
-                self.call(account, 'messages.move', {'id': message['id']}, {'destinationId': folder}, write=True)
-        return 'snoozed'
-
-    def wake(self, account, thread_id):
-        folder = self.folder(account)
-        if not folder:
-            return 'returned'
-        try:
-            known = ms_graph.folders(self.config, self.credential, account)
-        except ms_graph.GraphError:
-            raise RuntimeError('folders failed') from None
-        messages = self.messages(account, thread_id)
-        snoozed = [m for m in messages if m.get('parentFolderId') == folder]
-        if not snoozed:
-            return 'returned'  # The owner already moved it; leave it where it is.
-        replied = any(m.get('parentFolderId') == known.get('inbox') for m in messages)
-        for message in snoozed:
-            self.call(account, 'messages.move', {'id': message['id']}, {'destinationId': 'inbox'}, write=True)
-        if not replied:  # A reply already brought it back: only move it. Otherwise return it unread.
-            newest = max(snoozed, key=lambda m: m.get('receivedDateTime') or '')
-            self.call(account, 'messages.update', {'id': newest['id']}, {'isRead': False}, write=True)
         return 'returned'
 
 

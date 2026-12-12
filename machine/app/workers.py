@@ -25,6 +25,7 @@ import linkedin_welcome
 from machine.app import reconnect_asks
 from machine.cards import deadline_end, deadline_of
 from machine.config import LOG
+from machine.delivery.deliver import refresh_card
 from machine.faults import fault_origin, restart_self
 from machine.sources.calendar import calendar_owned
 from machine.sources import phone_app
@@ -32,6 +33,7 @@ from machine.sources.exclusions import default_exclusions
 from machine.sources.telegram import telegram_photo_asker
 from machine.sources.whatsapp import whatsapp_photo_asker
 from machine.store import plain_keys
+from machine.store.decisions import settle_sent
 from machine.store.first_look import own_turns_waiting
 from machine.store.review import bulk_kind
 from machine.upkeep import memory_rebuild
@@ -71,7 +73,7 @@ BACKGROUND_GAP_SECONDS = 600
 # The embedding server restarting or busy (embedding_worker): first retry after its own restart delay (30 s), then
 # twice as long each time up to 30 minutes; an error is logged once only when it lasts an hour.
 EMBED_RETRY_FIRST, EMBED_RETRY_MOST, EMBED_DOWN_ERROR_AFTER = 30, 1800, 3600
-# How long a sent Outlook reply may take to reach Sent Items before a thread snooze counts it as an error and backs off.
+# How long to wait for Outlook to confirm the reply before leaving the thread alone.
 SNOOZE_SENDING_GRACE = dt.timedelta(minutes=15)
 
 
@@ -727,7 +729,7 @@ class WorkersApp:
     def thread_snooze_step(self,gmail=None):
         """Archive a replied thread under a label, then return it to the inbox when due."""
         with self.store.connect() as db:
-            row=db.execute("SELECT t.*,j.message_id sent_message_id,j.payload,s.due,s.due_at FROM thread_snoozes t LEFT JOIN action_jobs j ON j.id=t.job_id LEFT JOIN suggestions s ON s.id=j.suggestion_id WHERE (t.status='queued' OR (t.status='snoozed' AND t.until<=?)) AND (t.retry_at IS NULL OR t.retry_at<=?) ORDER BY t.created_at LIMIT 1",(now(),now())).fetchone()
+            row=db.execute("SELECT t.*,j.message_id sent_message_id,j.payload,j.revision,j.suggestion_id,s.due,s.due_at FROM thread_snoozes t LEFT JOIN action_jobs j ON j.id=t.job_id LEFT JOIN suggestions s ON s.id=j.suggestion_id WHERE (t.status='queued' OR (t.status='snoozed' AND t.until<=?)) AND (t.retry_at IS NULL OR t.retry_at<=?) ORDER BY t.created_at LIMIT 1",(now(),now())).fetchone()
             if row and row['status']=='snoozed':
                 later=db.execute("SELECT max(until) FROM thread_snoozes WHERE account_id=? AND thread_id=? AND status IN ('queued','snoozed') AND until>?",(row['account_id'],row['thread_id'],now())).fetchone()[0]
                 # A later reply's own snooze keeps the thread away longer, never past this one's deadline (hide_until)
@@ -737,26 +739,30 @@ class WorkersApp:
                     db.execute('UPDATE thread_snoozes SET until=? WHERE job_id=?',(later,row['job_id']))
                     return
         if not row:return
+        checking=next_actions.snooze_send_status(row['status'],row['account_id'],self.config.get('accounts',[]))=='confirming'
         gmail=gmail or next_actions.ThreadSnooze(self.config,credential,gog_read)
         try:
             if row['status']=='queued':
                 if row['until']<=now():status='returned'  # Too late to snooze; leave the thread alone.
                 else:status=gmail.snooze(row['account_id'],row['thread_id'],row['sent_message_id'])
             else:status=gmail.wake(row['account_id'],row['thread_id'])
-            if status=='sending':  # Outlook hasn't put the sent reply in Sent Items yet: ask again in a minute
-                if dt.datetime.fromisoformat(now())-dt.datetime.fromisoformat(row['created_at'])>=SNOOZE_SENDING_GRACE:
-                    raise RuntimeError('sent_message_not_confirmed')
-                with self.store.connect() as db:
-                    db.execute('UPDATE thread_snoozes SET retry_at=?,updated_at=? WHERE job_id=?',
-                               ((dt.datetime.fromisoformat(now())+dt.timedelta(minutes=1)).isoformat(),now(),row['job_id']))
-                return
+            if status=='sending':  # Outlook accepted the request, but the sent copy isn't visible yet.
+                if dt.datetime.fromisoformat(now())-dt.datetime.fromisoformat(row['created_at'])<SNOOZE_SENDING_GRACE:
+                    with self.store.connect() as db:
+                        db.execute('UPDATE thread_snoozes SET retry_at=?,updated_at=? WHERE job_id=?',
+                                   ((dt.datetime.fromisoformat(now())+dt.timedelta(minutes=1)).isoformat(),now(),row['job_id']))
+                    return
+                status='send_unconfirmed'
             outlook=next((a for a in self.config.get('accounts',[]) if a['id']==row['account_id'] and a.get('service')=='outlook'),None)
             error={'no_permission':'Outlook can’t move this thread yet: connect the account again with sending on.' if outlook else 'Gmail can’t move this thread yet: the account needs the modify permission.'}.get(status)
             with self.store.connect() as db:
                 db.execute('UPDATE thread_snoozes SET status=?,error=?,retry_at=NULL,updated_at=? WHERE job_id=?',
                            ('failed' if error else status,error,now(),row['job_id']))
                 if status=='returned':
-                    db.execute("UPDATE thread_snoozes SET status='returned',error=NULL,retry_at=NULL,updated_at=? WHERE account_id=? AND thread_id=? AND status IN ('queued','snoozed')",(now(),row['account_id'],row['thread_id']))
+                    # Other Outlook replies still need their own confirmation before their to-dos can close.
+                    db.execute("UPDATE thread_snoozes SET status='returned',error=NULL,retry_at=NULL,updated_at=? WHERE account_id=? AND thread_id=? AND (status='snoozed' OR (status='queued' AND ?))",(now(),row['account_id'],row['thread_id'],not outlook))
+                if checking:
+                    self.finish_snoozed_reply(db,row,status)
         except Exception as error:
             # Retry with backoff; a thread that can't come back stays labeled in Gmail.
             attempts=row['attempts']+1
@@ -765,10 +771,20 @@ class WorkersApp:
                 db.execute('UPDATE thread_snoozes SET attempts=?,error=?,retry_at=?,status=?,updated_at=? WHERE job_id=?',
                            (attempts,type(error).__name__,(dt.datetime.fromisoformat(now())+dt.timedelta(minutes=min(5*2**attempts,360))).isoformat(),
                             status,now(),row['job_id']))
+                if checking and status=='failed':
+                    self.finish_snoozed_reply(db,row,status)
             # Outlook or Gmail failing for a moment (a 5xx, a timeout) is retried here, not a bug in this code: a warning,
             # like a sync's, so it doesn't reach the error reports. Our own errors, and a snooze that gave up, stay errors.
             outside=fault_origin(error) and status!='failed'
             (LOG.warning if outside else LOG.error)('thread snooze status=%s error=%s',row['status'],type(error).__name__)
+
+    def finish_snoozed_reply(self, db, row, status):
+        current=db.execute('SELECT next_action FROM suggestions WHERE id=?',(row['suggestion_id'],)).fetchone()
+        if not current or not next_actions.selected(current['next_action'],row['revision']):
+            return
+        if status!='send_unconfirmed':
+            settle_sent(self.store,db,row['suggestion_id'],row['job_id'],next_actions.label(json.loads(row['payload'])))
+        refresh_card(db,row['suggestion_id'])
 
     def follow_config(self):
         """Settings in LIVE_CONFIG that changed in config.json since the last look (the hosting agent's reviews on, while

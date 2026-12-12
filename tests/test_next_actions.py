@@ -418,10 +418,16 @@ class ThreadSnoozes(unittest.TestCase):
     setUp=ux.UX.setUp
     row=ux.UX.row
     decide=ux.UX.decide
-    app=NextActions.app
+    def app(self):
+        app=NextActions.app(self)
+        if getattr(self,'outlook',False):
+            app.config['accounts'][0].update(service='outlook',transport='graph')
+            self.store.accounts=app.config['accounts']
+        return app
     draft=NextActions.draft
     ready=NextActions.ready
     confirm=NextActions.confirm
+    action_job=NextActions.action_job
     transport=NextActions.transport
     reply={'thread_id':'abc123','in_reply_to':'<orig@example.com>'}
 
@@ -498,6 +504,7 @@ class ThreadSnoozes(unittest.TestCase):
     def test_sent_reply_is_archived_then_returned_and_shown_on_the_card(self):
         self.ready(**self.reply);self.confirm();self.app().action_step(self.transport())
         [row]=self.snoozes();self.assertEqual((row['thread_id'],row['status']),('abc123','queued'))
+        self.assertEqual(self.row()['status'],'completed')
         self.assertIn('Thread out of your inbox until',machine_cards.card(self.row()))
         calls=[]
         class Gmail:
@@ -510,7 +517,11 @@ class ThreadSnoozes(unittest.TestCase):
         self.assertEqual(self.snoozes()[0]['status'],'returned');self.assertNotIn('Thread out',machine_cards.card(self.row()))
 
     def test_a_reply_outlook_is_still_sending_is_asked_again_soon_without_an_error(self):
+        self.outlook=True
         self.ready(**self.reply);self.confirm();self.app().action_step(self.transport())
+        self.assertEqual(self.row()['status'],'prepared')
+        self.assertEqual(self.row()['action_status']['snooze_status'],'confirming')
+        self.assertIn('Checking it went out',machine_cards.card(self.row()))
         answers=['sending','snoozed']
         class Outlook:
             def snooze(self,*_):return answers.pop(0)
@@ -520,10 +531,33 @@ class ThreadSnoozes(unittest.TestCase):
         self.assertLessEqual(row['retry_at'],(dt.datetime.fromisoformat(timeutil.now())+dt.timedelta(minutes=2)).isoformat())
         with self.store.connect() as db:db.execute('UPDATE thread_snoozes SET retry_at=NULL')
         self.app().thread_snooze_step(Outlook());self.assertEqual(self.snoozes()[0]['status'],'snoozed')
-        # Still not in Sent Items long after the send: an error, with the usual backoff.
-        with self.store.connect() as db:db.execute("UPDATE thread_snoozes SET status='queued',created_at='2000-01-01T00:00:00+00:00'")
-        answers.append('sending');self.app().thread_snooze_step(Outlook())
-        row=self.snoozes()[0];self.assertEqual((row['status'],row['attempts'],row['error']),('queued',1,'RuntimeError'))
+        self.assertEqual(self.row()['status'],'completed')
+        self.assertIn('Thread out of your inbox until',machine_cards.card(self.row()))
+
+    def test_an_unconfirmed_outlook_reply_leaves_the_thread_alone_and_explains_why(self):
+        self.outlook=True
+        self.after_send(None)
+        app=self.app()
+        with self.store.connect() as db:
+            db.execute("UPDATE deliveries SET message_id='123',needs_edit=0 WHERE suggestion_id=?",(self.sid,))
+        calls=[]
+        class Outlook:
+            def snooze(self,*args):calls.append(args);return 'sending'
+        with patch_everywhere(timeutil,'now',return_value='2026-10-12T08:15:00+00:00'),self.assertNoLogs(machine_config.LOG,'ERROR'):
+            app.thread_snooze_step(Outlook());app.thread_snooze_step(Outlook())
+        self.assertEqual(calls,[('work','abc123','accepted')])
+        row=self.snoozes()[0]
+        self.assertEqual((row['status'],row['attempts'],row['retry_at']),('send_unconfirmed',0,None))
+        self.assertEqual(self.action_job()['status'],'sent')  # keep the approval and receipt, never reopen sending
+        self.assertEqual(self.row()['status'],'prepared')
+        note=machine_cards.card(self.row())
+        self.assertIn('Outlook couldn’t confirm the reply. The thread wasn’t snoozed. Check Outlook before sending again.',note)
+        self.assertNotIn('Email sent',note)
+        with self.store.connect() as db:
+            self.assertEqual(db.execute('SELECT needs_edit FROM deliveries WHERE suggestion_id=?',(self.sid,)).fetchone()[0],1)
+        self.decide('complete')
+        self.assertEqual(self.row()['status'],'completed')
+        self.assertEqual(self.row()['action_status']['snooze_status'],'send_unconfirmed')
 
     def test_missing_permission_and_errors_are_reported_not_hidden(self):
         self.ready(**self.reply);self.confirm();self.app().action_step(self.transport())

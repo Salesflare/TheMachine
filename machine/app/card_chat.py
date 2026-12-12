@@ -64,6 +64,7 @@ from machine.store.machine_cards import parked_redo
 from machine.text import _address, clamp, encoded, mail_people, quoted_history, shown_body
 from models import background_model, claude_plan_route, job_model
 from machine.store import browsing_refs, done_checks, message_view, outcomes, promises, result_checks, send_later
+from outlook_snooze import snooze_send_status
 import recurring
 import run_record
 import talk_live
@@ -544,7 +545,9 @@ class CardChatApp:
         if recipe:
             owner.append({**recipe, 'at': chat_ms(recipe['at'])})
         owner.extend({**x, 'at': chat_ms(x['at'])} for x in corrections.chat_items(db, suggestion_id))  # fixed where it came from
-        for r in db.execute('SELECT id,payload,status,source,created_at,updated_at,approval_id,retry_at,basis FROM action_jobs WHERE suggestion_id=? ORDER BY created_at', (suggestion_id,)):
+        for r in db.execute('SELECT j.id,payload,j.status,source,j.created_at,j.updated_at,approval_id,j.retry_at,basis,'
+                            't.status snooze_status,t.account_id snooze_account FROM action_jobs j '
+                            'LEFT JOIN thread_snoozes t ON t.job_id=j.id WHERE suggestion_id=? ORDER BY j.created_at', (suggestion_id,)):
             if send_later.owner_cancelled(db, r):
                 continue  # the explicit owner decision above survives even when the same draft is approved again
             try:
@@ -557,6 +560,10 @@ class CardChatApp:
                 said = {action_basis.SIRI: 'Approved with Siri', action_basis.ANDROID: 'Approved with the Android assistant'}.get(via, 'Approved by voice')
                 owner.append({'kind': 'event', 'text': said, 'mine': True, 'at': chat_ms(r['created_at']) - 1,
                               **({'undo_voice': r['approval_id'], 'undo_until': chat_ms(r['retry_at'])} if wait else {})})
+            # The live draft shows the Outlook check or warning. Don't also record it as a sent message.
+            if r['status'] == 'sent' and snooze_send_status(r['snooze_status'], r['snooze_account'],
+                                                          self.config.get('accounts', [])) in ('confirming', 'send_unconfirmed'):
+                continue
             draft = chat_draft(payload)
             if draft:
                 if len(draft['to']) == 1 and _address(draft['to'][0]) and str(payload.get('to_name') or '').strip():
