@@ -9,6 +9,7 @@ import doc_pages
 import doc_writes
 import file_writes
 import google_files
+import google_links
 import timeutil
 import todo_areas
 from machine.sources.connectors import CONNECTOR_HELPERS, doc_texts, doc_write_files, docs_files_offered, load_connector
@@ -70,7 +71,7 @@ class DocsApp:
             raise ValueError('Give the event_id of the doc event, or the file_id of the doc')
         if not account or not file_id or not plugin:
             raise OwnerError('That Docs connection is no longer here')
-        if not doc_writes.fits(todo_areas.area_of_account(account), area):  # an event's or doc-find's connection: in the to-do's area too
+        if not self.doc_reaches(account, area):  # an event's or doc-find's connection: in the to-do's area too
             raise ValueError(self.NO_DOC_CONNECTION)
         return self.linked_doc(str(file_id), [account])
 
@@ -126,12 +127,12 @@ class DocsApp:
         if not re.fullmatch(r'[A-Za-z0-9_-]{1,80}', job):
             raise ValueError('Give the job_id of this preparation')
         with self.store.connect() as db:
-            run = db.execute("SELECT s.id,s.event_ids,s.account_ids FROM preparations p JOIN suggestions s ON s.id=p.suggestion_id "
+            run = db.execute("SELECT s.id,s.event_ids,s.account_ids,s.area FROM preparations p JOIN suggestions s ON s.id=p.suggestion_id "
                              "WHERE p.job_id=? AND p.status IN ('queued','starting','running','blocked')", (job,)).fetchone()
             if not run:
                 raise ValueError('Doc drafts are checked only for a running preparation of the task the owner started')
-            files = doc_write_files(db, run['event_ids'], self.config, doc_writes.area(self.config, json.loads(run['account_ids'] or '[]')),
-                                    run['id'])
+            area = self.doc_area(run)
+            files = doc_write_files(db, run['event_ids'], self.config, area, run['id'])
             file_id = None
             if args.get('event_id') is not None:
                 row = db.execute("SELECT metadata FROM events WHERE id=? AND (kind LIKE 'docs.%' OR kind LIKE 'notion.%') AND id IN (SELECT value FROM json_each(?))",
@@ -152,6 +153,7 @@ class DocsApp:
             if not file_id:
                 raise ValueError('Give the event_id or file_id of the doc to edit, or a doc_write next_action to check')
             value = {'kind': doc_writes.KIND, 'op': 'edit', 'file_id': file_id, 'changes': []}
+            self.doc_file_gate(files, file_id, area)
             context = doc_writes.context(self.config, plugin, CONNECTOR_HELPERS, files, value)
             found = (context or {}).get('snapshots', {}).get(file_id)
             if found is None:
@@ -172,9 +174,21 @@ class DocsApp:
                                    for i, p in enumerate(found['paragraphs'])]}
         if file_id and value.get('op') == 'edit':
             value = {**value, 'file_id': value.get('file_id') or file_id}
+        if value.get('op') == 'edit':
+            self.doc_file_gate(files, doc_writes.file_id_of(value.get('file_id')), area)
         value = {**value, 'kind': doc_writes.KIND}
         action = doc_writes.validate(value, doc_writes.context(self.config, plugin, CONNECTOR_HELPERS, files, value))
         return {'preview': doc_writes.preview(action), 'next_action': {k: v for k, v in value.items()}}
+
+    def doc_file_gate(self, files, file_id, area):
+        """A to-do's doc (doc_write_files) is read for a draft only through a connection in its area (doc_area); a note
+        the Machine keeps in the owner's vault (Obsidian) is the to-do's own."""
+        entry = files.get(file_id) or {}
+        if entry.get('provider') == 'obsidian' or entry.get('made'):
+            return
+        ids = set(entry.get('accounts') or [entry.get('account_id')])
+        if not any(self.doc_reaches(a, area) for a in self.config.get('accounts', []) if a.get('id') in ids):
+            raise ValueError(self.NO_DOC_CONNECTION)
 
     def doc_text_action(self, name, args, owner_dashboard=False):
         return self.doc_text(args)
@@ -196,7 +210,7 @@ class DocsApp:
                              "WHERE p.job_id=? AND p.status IN ('queued','starting','running','blocked')", (job,)).fetchone()
             if not run:
                 raise OwnerError('Docs are read only for a running preparation of the task the owner started')
-            area = self.run_area(run)
+            area = self.doc_area(run)
             # a doc linked in the task's messages, or in what the owner wrote in its chat -> their connection that opens it
             # here (Google Docs, or Notion); a Google Sheet or Slides file -> what it is and the sign-ins that may read it
             # (its connections by id, each tried in turn: doc_text)
@@ -230,18 +244,23 @@ class DocsApp:
         plugin = load_connector('docs')
         return self.doc_connections(area, 'google') + [
             a for a in self.config.get('accounts', []) if plugin.gog_google(a) and a.get('actions') is not False
-            and doc_writes.fits(todo_areas.area_of_account(a), area)]
+            and self.doc_reaches(a, area)]
 
-    def run_area(self, run):
-        """A run's area for its doc reads, by the areas the owner gives its accounts (todo_areas.area_of_account: a mailbox
-        they call Personal is Personal, whatever its boundary), and Personal only when the to-do is pinned Personal (a
-        family matter on a work mailbox)."""
-        ids = set(json.loads(run['account_ids'] or '[]'))
-        area = doc_writes.area(self.config, ids)
-        if run['area'] == todo_areas.PERSONAL:
-            return {'boundaries': ['personal'], 'emails': []}
-        mine = {todo_areas.area_of_account(a) for a in self.config.get('accounts', []) if a.get('id') in ids} - {None}
-        return {**area, 'boundaries': sorted(mine)}
+    def doc_area(self, run):
+        """The area gate every doc read of a run goes through (doc_text by event, link, Drive link or doc-find result,
+        doc_find, doc_write_draft, note-find's live search): the to-do's one area as note-find reads it
+        (todo_areas.current: its Work or Personal pin first, else its accounts by the area the owner gives each). No
+        single area known: no doc is read. Each connection then has to be in it (doc_reaches)."""
+        ids = json.loads(run['account_ids'] or '[]') if isinstance(run['account_ids'], str) else list(run['account_ids'] or ())
+        area = todo_areas.current(ids, self.config.get('accounts', []), pinned=run['area'])
+        if not area:
+            raise OwnerError('This to-do is in more than one area: move it to Work or Personal before its docs are read')
+        return {'boundaries': [area], 'emails': doc_writes.area(self.config, ids)['emails']}
+
+    @staticmethod
+    def doc_reaches(account, area):
+        """Whether a connection is in a run's area (doc_area): the area the owner gives it is that one, exactly."""
+        return area is None or todo_areas.area_of_account(account) in area['boundaries']
 
     def linked_file(self, file_id, linked, asked=None):
         """A linked Google Sheet's cells or Slides file's text: through the first of these sign-ins that can open it. The
@@ -254,8 +273,12 @@ class DocsApp:
         errors = []
         for account in linked['accounts'][:MAX_FILE_SIGNINS]:
             try:
-                return plugin.read_file(self.config, account, file_id, linked['kind'], CONNECTOR_HELPERS, linked['spots'], asked)
+                found = plugin.read_file(self.config, account, file_id, linked['kind'], CONNECTOR_HELPERS, linked['spots'], asked)
+                # a Drive link that is a Google Doc: read as a Docs link is (connectors/docs.py any_file), its words untrusted
+                return untrusted_doc(found, account) if isinstance(found, dict) and found.get('kind') == google_links.DOC else found
             except SourceError as error:
+                if doc_pages.refused(error):  # gone or closed to the owner: this connection's kept copy goes too, as linked_doc
+                    doc_pages.purge(self.store, account, [file_id], timeutil.now())
                 if error.category not in ('docs_files_not_granted', 'docs_no_access', 'docs_gone', 'docs_signin_expired', 'docs_no_signin'):
                     raise self.doc_read_error(error) from None  # this sign-in opened it, or Google is the one failing
                 errors.append((error, account))
@@ -273,7 +296,7 @@ class DocsApp:
         plugin = load_connector('docs')
         # by the area the owner gives it (todo_areas.area_of_account): one they call Personal is Personal, whatever its boundary
         return [a for a in self.config.get('accounts', []) if a.get('service') in abilities.DOC_SERVICES and plugin and abilities.actions_on(a)
-                and doc_writes.fits(todo_areas.area_of_account(a), area) and (provider is None or plugin.provider(self.config, a) == provider)]
+                and self.doc_reaches(a, area) and (provider is None or plugin.provider(self.config, a) == provider)]
 
     def doc_read_error(self, error):
         return ValueError({'docs_not_connected': 'Reading docs is not allowed for this account yet (Connect Google Docs or Microsoft documents)',

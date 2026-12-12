@@ -13,6 +13,7 @@ from unittest.mock import patch
 
 from connectors import docs
 import doc_pages
+from machine.owner_error import OwnerError
 import machine.main as machine_main
 import machine.sources.connectors as machine_sources_connectors
 import mail_grants
@@ -168,15 +169,49 @@ class Google(Base):
         token = self.store.checkpoint(ACCOUNT['id'])['changes']
         self.fake.texts['doc1'] = (403, 'userRateLimitExceeded')
         self.fake.changes = [removed('doc2'), change(OWNED)]
-        with self.assertRaises(sources.SourceError):
-            self.sync(LATEST)
+        self.sync(LATEST)  # the read's failure is the file's, not the sync's
         (row,) = self.rows()
         self.assertEqual((row['deleted'], row['body']), (1, ''))  # gone at once, whatever the other read did
-        self.assertEqual(self.store.checkpoint(ACCOUNT['id'])['changes'], token)  # the unread change is asked again
+        state = self.store.checkpoint(ACCOUNT['id'])
+        self.assertNotEqual(state['changes'], token)  # the token moves on: no page asked twice
+        self.assertEqual([(q['id'], q['tries']) for q in state['page_queue']], [('doc1', 1)])  # the unread doc waits, backing off
         self.fake.texts['doc1'] = b'Q4 plan\nLaunch in week 2.'
-        self.fake.changes = [removed('doc2'), change(OWNED)]
-        self.sync('2026-10-27T10:45:00+00:00')
+        self.sync('2026-10-27T11:30:00+00:00')  # past its wait: read from the queue, no change asked again
         self.assertEqual(sorted((r['source_id'], r['deleted']) for r in self.rows()), [('page:doc1', 0), ('page:doc2', 1)])
+
+    def test_a_doc_that_keeps_failing_backs_off_and_never_holds_up_later_removals(self):
+        self.sync()
+        self.fake.changes = [change(SHARED)]
+        self.sync(LATER)
+        self.fake.texts['doc1'] = (500, 'backendError')
+        self.fake.changes = [change(OWNED)]
+        self.sync(LATEST)
+        asked = lambda: [q for q in self.fake.requests if '/drive/v3/files/doc1/export' in str(q)]  # noqa: E731
+        reads = len(asked())
+        self.sync('2026-10-27T10:45:00+00:00')  # still waiting out its back-off: not read again
+        self.assertEqual(len(asked()), reads)
+        self.fake.changes = [removed('doc2')]  # a later removal goes through at once
+        self.sync('2026-10-27T10:50:00+00:00')
+        self.assertEqual([(r['source_id'], r['deleted']) for r in self.rows()], [('page:doc2', 1)])
+        (q,) = self.store.checkpoint(ACCOUNT['id'])['page_queue']
+        self.assertEqual((q['id'], q['tries'], set(q)), ('doc1', 1, {'id', 'at', 'owned', 'tries', 'after'}))
+        self.sync('2026-10-27T11:30:00+00:00')  # tried again, failing again: a longer wait
+        (q,) = self.store.checkpoint(ACCOUNT['id'])['page_queue']
+        self.assertEqual((q['tries'], q['after']), (2, '2026-10-27T12:30:00+00:00'))
+
+    def test_a_shared_drives_doc_is_never_kept_and_one_moved_there_goes(self):
+        self.sync()
+        self.fake.changes = [change(SHARED, driveId='drive-1'), change(OWNED)]
+        self.sync(LATER)
+        self.assertEqual([r['source_id'] for r in self.rows()], ['page:doc1'])
+        self.store.commit_page(ACCOUNT['id'], {**self.store.checkpoint(ACCOUNT['id'])}, [
+            docs.event(ACCOUNT, 'docs.comment', 'doc1:c9', '2026-10-27T09:00:00+00:00', 'Q4 plan', 'A note', {'provider': 'google', 'file_id': 'doc1'})])
+        self.fake.changes = [change(OWNED, driveId='drive-1')]  # moved into a shared drive
+        self.sync(LATEST)
+        self.assertEqual([(r['source_id'], r['deleted']) for r in self.rows()], [('page:doc1', 1)])
+        self.assertEqual([r['deleted'] for r in self.rows('docs.comment') if r['source_id'] == 'comment:doc1:c9'], [0])  # its comments stay
+        with patch.object(docs.Google, 'files_page', return_value=([dict(SHARED, driveId='drive-1')], None)):
+            self.assertEqual(docs.history_page(self.config, ACCOUNT, helpers_for(), {}, LATER, '2025-10-27T10:00:00+00:00'), ([], True))
 
     def test_a_quotas_403_is_a_rest_and_never_a_removal_a_files_own_403_is(self):
         self.sync()
@@ -184,14 +219,12 @@ class Google(Base):
         self.sync(LATER)
         self.fake.texts['doc2'] = (403, 'userRateLimitExceeded')
         self.fake.changes = [change(SHARED, modifiedTime='2026-10-27T10:05:00.000Z')]
-        with self.assertRaises(sources.SourceError) as caught:
-            self.sync(LATEST)
-        self.assertEqual(caught.exception.status, 429)  # the sync's rest (retry_after), the change read again after it
+        self.sync(LATEST)  # a rest for that doc: it waits in the queue, read again after
         (row,) = self.rows()
         self.assertEqual((row['deleted'], row['body']), (0, 'Partner brief\nPrices hold until March.'))
+        self.assertEqual([q['id'] for q in self.store.checkpoint(ACCOUNT['id'])['page_queue']], ['doc2'])
         self.fake.texts['doc2'] = (403, 'insufficientFilePermissions')
-        self.fake.changes = [change(SHARED, modifiedTime='2026-10-27T10:05:00.000Z')]
-        self.sync('2026-10-27T10:45:00+00:00')
+        self.sync('2026-10-27T11:30:00+00:00')
         self.assertEqual(self.rows()[0]['deleted'], 1)
 
     def test_a_doc_gone_takes_its_shares_comments_and_suggestions_along(self):
@@ -469,7 +502,7 @@ class Preparation(Base):
         self.assertEqual(self.app.doc_connections({'boundaries': ['work:Acme'], 'emails': []}), [])
         with self.store.connect() as db:
             run = db.execute("SELECT account_ids, area FROM suggestions WHERE id='work1'").fetchone()
-        self.assertEqual(self.app.doc_connections(self.app.run_area(run)), [])
+        self.assertEqual(self.app.doc_connections(self.app.doc_area(run)), [])
         live = machine_sources_connectors.load_connector('docs')
         with patch.object(live, 'find', return_value=[]) as find:
             with self.assertRaises(ValueError):
@@ -478,7 +511,7 @@ class Preparation(Base):
         self.config['accounts'][1]['scope'] = 'personal'  # the to-do's mailbox labeled Personal too: its run is Personal
         with self.store.connect() as db:
             run = db.execute("SELECT account_ids, area FROM suggestions WHERE id='work1'").fetchone()
-        self.assertEqual([a['id'] for a in self.app.doc_connections(self.app.run_area(run))], [ACCOUNT['id']])
+        self.assertEqual([a['id'] for a in self.app.doc_connections(self.app.doc_area(run))], [ACCOUNT['id']])
 
     def test_a_run_reading_a_doc_now_refused_purges_the_kept_copy(self):
         self.docs['actions'] = True
@@ -514,6 +547,61 @@ class Preparation(Base):
             with self.store.connect() as db:
                 db.execute("UPDATE suggestions SET event_ids=? WHERE id='work1'", (json.dumps([event]),))
             self.assertIn('Pay 900.', self.app.doc_text({'job_id': 'job-work1', 'event_id': event})['text'])  # its own area reads it
+
+    def test_every_doc_read_path_keeps_to_the_runs_one_area_for_both_pins(self):
+        """The one area gate (DocsApp.doc_area), walked through every way a run reads a doc: events and related,
+        note-find, doc-find, doc_text by its own event, by a doc-find result kept from before, by a Google Doc link and by
+        a Drive link in its messages, and doc-draft. A Work pin on a Personal mailbox reads no Personal doc (and no
+        company's: Work there is no company), a Personal pin on a Work mailbox no Work doc."""
+        home = {**ACCOUNT, 'id': 'home-docs', 'boundary': 'personal:home', 'actions': True}
+        self.docs['actions'] = True
+        self.config['accounts'].append(home)
+        self.store.commit_page('home-docs', {}, [doc_pages.page(home, 'google', 'homedoc0001', 'Greenhouse at home', '2026-12-03T10:00:00+00:00',
+                                                                 'Order the greenhouse heater for home.', '', True)])
+        links = 'https://docs.google.com/document/d/linkdoc000001/edit and https://drive.google.com/file/d/drivefile00001/view'
+        cases = {'wpin': ('home', 'work', 'home-docs', set()), 'ppin': ('mail', 'personal', ACCOUNT['id'], {'home-docs'})}
+        live = machine_sources_connectors.load_connector('docs')
+        used = []
+        reads = {'read_text': lambda config, account, file_id, helpers: used.append(('read_text', account['id'])) or {'title': 'T', 'text': 'x', 'url': None},
+                 'find': lambda config, account, words, helpers: used.append(('find', account['id'])) or [],
+                 'read_file': lambda config, account, file_id, kind, helpers, spots=(), asked=None: used.append(('read_file', account['id'])) or {'title': 'T', 'text': 'x'}}
+        for todo, (mailbox, pin, wrong, allowed) in cases.items():
+            other = next(a for a in self.config['accounts'] if a['id'] == wrong)
+            self.store.commit_page(wrong, {}, [docs.event(other, 'docs.shared', 'own' + todo + '00001', '2026-12-03T10:00:00+00:00', 'Heater plan',
+                                                          '', {'provider': 'google', 'file_id': 'own' + todo + '00001'})])
+            self.store.commit_page(mailbox, {}, [{'account_id': mailbox, 'source_id': 'msg-' + todo, 'kind': 'gmail.message',
+                                                  'occurred_at': '2026-12-03T11:00:00+00:00', 'title': 'Heater', 'body': links, 'metadata': {}, 'deleted': False}])
+            with self.store.connect() as db:
+                ids = [db.execute('SELECT id FROM events WHERE source_id=?', (sid,)).fetchone()[0] for sid in ('shared:own' + todo + '00001', 'msg-' + todo)]
+                db.execute("INSERT INTO suggestions(id,dedupe_key,title,body,event_ids,account_ids,created_at,area) VALUES(?,?,?,?,?,?,?,?)",
+                           (todo, todo, 'Order the greenhouse heater', '', json.dumps(ids), json.dumps([mailbox]), '2026-12-04T10:00:00+00:00', pin))
+                db.execute('INSERT INTO preparations(suggestion_id,decision_id,job_id,status,created_at,updated_at) VALUES(?,?,?,?,?,?)',
+                           (todo, 1, 'job-' + todo, 'running', '2026-12-04T10:00:00+00:00', '2026-12-04T10:00:00+00:00'))
+            job, used[:] = 'job-' + todo, []
+            self.app._docs_found = {job: {'cached-doc-0001': wrong}}
+            with patch.multiple(live, **reads), patch('embeddings.settings', return_value=None):
+                for name in ('events', 'related'):
+                    rows = self.app.events_action(name, {'account_ids': ['all'], '_prep_run': job, 'query': 'greenhouse heater'})['events']
+                    self.assertEqual([r for r in rows if r['kind'] == doc_pages.KIND], [], (todo, name))
+                try:
+                    found = self.app.note_run_action('note_find', {'job_id': job, 'words': 'greenhouse heater'})
+                    self.assertNotIn(wrong, json.dumps(found), todo)
+                except ValueError:
+                    pass
+                for call in (lambda: self.app.doc_find({'job_id': job, 'words': 'heater'}),
+                             lambda: self.app.doc_text({'job_id': job, 'file_id': 'linkdoc000001'}),
+                             lambda: self.app.doc_text({'job_id': job, 'file_id': 'drivefile00001'})):
+                    try:
+                        call()
+                    except (ValueError, OwnerError):
+                        pass
+                for args in ({'event_id': ids[0]}, {'file_id': 'cached-doc-0001'}):
+                    with self.assertRaises((ValueError, OwnerError)):
+                        self.app.doc_text({'job_id': job, **args})
+                with self.assertRaises((ValueError, OwnerError)):
+                    self.app.doc_write_draft({'job_id': job, 'event_id': ids[0]})
+            self.assertNotIn(wrong, {a for _, a in used}, todo)
+            self.assertLessEqual({a for _, a in used}, allowed, todo)
 
     def test_possibly_related_never_lists_a_document(self):
         with self.store.connect() as db:

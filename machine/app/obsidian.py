@@ -258,16 +258,13 @@ class ObsidianApp:
         Google Docs, Word): those that can do things in the to-do's one area as note_scope reads it (its Personal or Work
         pin first), by the connection's own area, for a page found live has no review's verdict yet. None when the area
         isn't known."""
-        import todo_areas
         if not row:
             return []
-        accounts = self.config.get('accounts', [])
-        area = todo_areas.current(row['account_ids'], accounts, pinned=row['area'])
-        if not area:
+        try:
+            area = self.doc_area(row)  # the one area gate of every doc read (machine/app/docs.py)
+        except OwnerError:
             return []
-
-        return [a for a in self.doc_connections(None) if a.get('service') in NOTE_SERVICES and not a.get('shared')
-                and todo_areas.area_of_account(a) == area]
+        return [a for a in self.doc_connections(area) if a.get('service') in NOTE_SERVICES and not a.get('shared')]
 
     def note_pages(self, job, row, words, shown):
         """Pages a live search of the to-do's notes connections finds (note_live) that note-find doesn't show already:

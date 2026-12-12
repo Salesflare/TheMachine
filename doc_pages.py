@@ -6,16 +6,19 @@ its own docs.* event, as before. Word files stay readable on demand only; keepin
 
 - Live: only once the first sync is in, so setup never waits on it, through Drive's changes feed (a page token kept on
   the checkpoint). A read takes TEXT_DOCS documents a run, the rest wait in the queue (file id and timing only, never a
-  title); one edited in the last SETTLE_MINUTES is still being written and waits for a later run.
-- Which documents: Google Docs the owner owns, that were shared with them, or that they edited last (a shared drive's).
-  Sheets, Slides and PDFs stay readable on demand only (read_text).
+  title); one edited in the last SETTLE_MINUTES is still being written and waits for a later run. A read that fails for
+  a while (a 429, a 5xx, the network) or keeps failing leaves its file in the queue, backing off (tries, after), and the
+  token moves on: no page of changes is asked twice, and no later removal waits on one file.
+- Which documents: Google Docs the owner owns, that were shared with them, or that they edited last. Never one in a
+  shared drive (driveId): losing a drive's membership names none of its files, so such a doc stays an on-demand read
+  (keeping it is a follow-up). Sheets, Slides and PDFs stay readable on demand only (read_text).
 - Gone: a document deleted, trashed or no longer shared with the owner (Drive's changes say removed: deletion or lost
   access), or refused when read (404, 410, or Google's 403 for that file, never a quota's; in the live sync, history or
   a run's own read, machine/app/docs.py) is purged (purge): a tombstone for its text and for every other event of that
   connection on that file (a share, a comment, a suggested edit), committed at once, whatever another read does after.
   Their text, earlier versions and vectors go (machine/store/events.py commit_page).
-- Errors that pass (a 429, a quota's 403, a 5xx, a network failure) are raised to the sync's or history's own rest,
-  with nothing skipped: the token, the queue and a history step's cursor stay as they were.
+- History's errors that pass (a 429, a quota's 403, a 5xx, a network failure) are raised to its own rest, with
+  nothing skipped: its cursor stays as it was. A page token Drive rejects (400) starts the same window over.
 - History (history_page, machine/app/history.py history_connector): every older document of the same kinds, newest
   first, HISTORY_DOCS a step, after the first look and between live reads, resting on a 429 like every other source.
   HISTORY_UPPER_DAYS (connectors/docs.py) is 0: history takes what was last changed before its walk began, the live
@@ -39,7 +42,9 @@ HISTORY_DOCS = 3  # documents a history step reads: one list call and three read
 GONE = (404, 410)
 # Google's reasons for a 403 that say this file is closed to the owner (a quota's 403 is a 429: connectors/docs.py call)
 ACCESS_REASONS = ('insufficientFilePermissions', 'appNotAuthorizedToFile', 'forbidden', 'notFound')
-FIELDS = 'id,name,mimeType,trashed,modifiedTime,webViewLink,sharedWithMeTime,owners(me),lastModifyingUser(me)'
+FIELDS = 'id,name,mimeType,trashed,driveId,modifiedTime,webViewLink,sharedWithMeTime,owners(me),lastModifyingUser(me)'
+QUEUE_FIELDS = ('id', 'at', 'owned', 'tries', 'after')  # a waiting doc: its id and timing, never its title or link
+BACKOFF_MAX_MINUTES = 24 * 60
 
 
 def on(account):
@@ -78,15 +83,15 @@ def refused(error):
         or error.status == 403 and getattr(error, 'reason', None) in ACCESS_REASONS
 
 
-def gone(store, account, at, file_ids):
+def gone(store, account, at, file_ids, kinds=DOC_KINDS):
     """Tombstones for every event this connection still holds on these files: its text (docs.page) and its shares,
     comments and suggested edits, whose titles and quotes say what the file did. By file id, exactly, never a pattern."""
     files = {str(f) for f in file_ids}
     if not files:
         return []
     with store.connect() as db:  # file_id is sealed in metadata: read back opened, matched here
-        rows = db.execute(f"SELECT kind,source_id,metadata FROM events WHERE account_id=? AND deleted=0 AND kind IN ({','.join('?' * len(DOC_KINDS))})",
-                          (account['id'], *DOC_KINDS)).fetchall()
+        rows = db.execute(f"SELECT kind,source_id,metadata FROM events WHERE account_id=? AND deleted=0 AND kind IN ({','.join('?' * len(kinds))})",
+                          (account['id'], *kinds)).fetchall()
     out = []
     for r in rows:
         try:
@@ -98,10 +103,10 @@ def gone(store, account, at, file_ids):
     return out
 
 
-def purge(store, account, file_ids, at):
+def purge(store, account, file_ids, at, kinds=DOC_KINDS):
     """Confirmed removals (gone, unshared, refused) of this connection's files, committed at once on their own: no later
     failure of another read, a sync or a history step takes them back. Returns how many events went."""
-    events = gone(store, account, at, file_ids)
+    events = gone(store, account, at, file_ids, kinds)
     if events:
         store.commit_page(account['id'], None, events, record_sync=False)
     return len(events)
@@ -124,7 +129,7 @@ def google(docs, store, source, account, state, now):
     if not token:
         start = source.call('drive.changes.getStartPageToken', {'supportsAllDrives': True})
         return [], {'changes': start.get('startPageToken'), 'page_queue': []}
-    queue = {q['id']: {k: q.get(k) for k in ('id', 'at', 'owned')} for q in state.get('page_queue') or [] if isinstance(q, dict) and q.get('id')}
+    queue = {q['id']: {k: q[k] for k in QUEUE_FIELDS if q.get(k) is not None} for q in state.get('page_queue') or [] if isinstance(q, dict) and q.get('id')}
     at = now.isoformat()
     for _ in range(CHANGES_PAGES):
         if len(queue) >= QUEUE_KEEP:
@@ -132,7 +137,7 @@ def google(docs, store, source, account, state, now):
         found = source.call('drive.changes.list', {
             'pageToken': token, 'pageSize': 100, 'includeRemoved': True, 'includeItemsFromAllDrives': True,
             'supportsAllDrives': True, 'spaces': 'drive', 'fields': f'nextPageToken,newStartPageToken,changes(fileId,removed,file({FIELDS}))'})
-        removed = set()
+        removed, shared = set(), set()
         for change in found.get('changes') or []:
             f = change.get('file') if isinstance(change.get('file'), dict) else {}
             file_id = str(change.get('fileId') or f.get('id') or '')
@@ -141,21 +146,31 @@ def google(docs, store, source, account, state, now):
             if change.get('removed') or f.get('trashed'):
                 removed.add(file_id)
                 queue.pop(file_id, None)
+            elif f.get('mimeType') == docs.DOC_MIME and f.get('driveId'):  # a shared drive's: on demand only, never kept
+                shared.add(file_id)
+                queue.pop(file_id, None)
             elif f.get('mimeType') == docs.DOC_MIME and wanted(f):
                 queue.pop(file_id, None)  # changed again: the newest end
                 queue[file_id] = {'id': file_id, 'at': f.get('modifiedTime'), 'owned': owned(f)}
         purge(store, account, removed, at)  # confirmed on this page: kept whatever a later page or read does
+        purge(store, account, shared, at, (KIND,))  # moved into a shared drive: its kept text goes, its comments stay
         token = found.get('nextPageToken') or found.get('newStartPageToken') or token
         if not found.get('nextPageToken'):
             break
-    events, reads, waiting = [], 0, []
+    events, reads, waiting, resting = [], 0, [], False
     for q in list(queue.values()):
-        changed = stamp(q.get('at'))
-        if reads >= TEXT_DOCS or changed and changed > now - dt.timedelta(minutes=SETTLE_MINUTES):
+        changed, after = stamp(q.get('at')), stamp(q.get('after'))
+        if resting or reads >= TEXT_DOCS or changed and changed > now - dt.timedelta(minutes=SETTLE_MINUTES) or after and after > now:
             waiting.append(q)
             continue
         reads += 1
-        events += read_google(store, source, account, q, at)
+        try:
+            events += read_google(store, source, account, q, at)
+        except source.helpers.SourceError as error:  # stays queued, backing off; the token and the other docs go on
+            tries = int(q.get('tries') or 0) + 1
+            wait = min(SETTLE_MINUTES * 2 ** tries, BACKOFF_MAX_MINUTES)
+            waiting.append({**q, 'tries': tries, 'after': (now + dt.timedelta(minutes=wait)).isoformat()})
+            resting = error.status == 429 or (error.status or 0) >= 500 or error.category == 'docs_network'  # Google's: no more reads now
     return events, {'changes': token, 'page_queue': waiting}
 
 
@@ -190,6 +205,8 @@ def history_page(docs, config, account, helpers, state, upper, target, store=Non
         return [], False
     events = []
     for f in files:
+        if f.get('driveId'):  # a shared drive's: on demand only (google)
+            continue
         try:
             info, text = source.text(f['id'])
         except helpers.SourceError as error:

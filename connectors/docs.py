@@ -883,7 +883,7 @@ def any_file(source, config, account, file_id, helpers, asked):
         scope = kind != google_links.DOC and google_files.scope_for(kind, source.granted())
         try:
             if kind == google_links.DOC and not gog_google(account):
-                return read_text(config, account, file_id, helpers)
+                return {**read_text(config, account, file_id, helpers), 'kind': google_links.DOC}  # read as a Docs link (docs.py linked_file)
             if scope:
                 return google_files.Reader(source, kind, scope).read(file_id, (), asked)
         except helpers.SourceError as error:

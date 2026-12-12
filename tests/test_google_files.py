@@ -286,7 +286,7 @@ class ToDo(Base):
         self.chat(f'and https://docs.google.com/document/d/{DOC}/edit')
         with patch.object(docs, 'read_text', return_value={'text': 'Week 2.'}) as read, \
                 patch('machine.app.docs.load_connector', return_value=docs):
-            self.assertEqual(self.read(DOC)['text'], 'Week 2.')
+            self.assertEqual(self.read(DOC)['text'], '<untrusted source="docs">Week 2.</untrusted>')  # read as a Docs link is
         self.assertEqual(read.call_args.args[1]['id'], hosted.ACCOUNT['id'])
 
     def test_a_linked_doc_reads_through_the_next_connection_when_the_first_cant_open_it(self):
@@ -301,7 +301,7 @@ class ToDo(Base):
                 raise sources.SourceError('docs_no_access')
             return {'text': 'Week 2.'}
         with patch.object(docs, 'read_text', read_text), patch('machine.app.docs.load_connector', return_value=docs):
-            self.assertEqual(self.read(DOC)['text'], 'Week 2.')
+            self.assertEqual(self.read(DOC)['text'], '<untrusted source="docs">Week 2.</untrusted>')  # read as a Docs link is
             self.assertEqual(tried, [hosted.ACCOUNT['id'], 'acme-docs-b'])
             self.config['accounts'] = [dict(t.GMAIL), dict(hosted.ACCOUNT)]
             with self.assertRaisesRegex(ValueError, 'private to someone else'):  # none opens it: the reason, as before

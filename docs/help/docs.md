@@ -23,7 +23,7 @@ Your Machine also keeps the text of your Google Docs, like your [Notion](notion.
 - Older docs come in slowly in the background, as [History](history.md). Pick how far back under **Details**.
 - A doc you delete, or that is no longer shared with you, goes from your Machine too, with its comments and shares.
 
-Only Google Docs come in this way. Word files, Sheets, Slides, PDFs and other files are read only when a to-do needs them.
+Only Google Docs outside shared drives come in this way. Docs in shared drives, Word files, Sheets, Slides, PDFs and other files are read only when a to-do needs them.
 
 ## Files others share with you
 
