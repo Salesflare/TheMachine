@@ -1598,21 +1598,36 @@ changing is not read that round, and nothing is marked gone. It may read only `c
 never read, and no OpenClaw file is written, moved or deleted. Delete permanently scrubs a person's name from job
 records.
 
-## Notes from your older email
+## Notes from your own messages
 
-History brings in a year of older mail after the first look, and on its own no model reads it. Once a mailbox's history
-and its live sync are in (`history_backfill.done_at`, `history.first_import_done`), one bounded pass
-(`history_notes.py`, `history_notes_app.py`) reads what the owner wrote themselves in it and keeps their standing ways
-of working as notes: how they like things done, what they handle, rates and terms, who their accountant is, how a kind
-of task goes. Once per mailbox, on the background model, after `background_pause` like all background work, in at
-most 8 turns (`MAX_TURNS`, which counts every model call of the pass; some 12,000 tokens in and 7,000 out per
-mailbox). `history_notes: false` in config.json turns it off.
+History brings in older messages after the first look, and on its own no model reads them. Once a connection's history
+(when it has any) and its live sync are in (`history_backfill.done_at`, `history.first_import_done`), one bounded pass
+(`history_notes.py`, `history_notes_app.py`) reads what the owner wrote themselves on it, by email or in a chat, and
+keeps their standing ways of working as notes: how they like things done, what they handle, rates and terms, who their
+accountant is, how a kind of task goes. Later passes read what came in since, from a cursor per connection, so it keeps
+learning from new messages and from older history that arrives later (a deeper History choice). Each pass on the
+background model, after `background_pause` like all background work, never while a review or a preparation runs, in
+at most 8 turns (`MAX_TURNS`, which counts every model call of the pass; some 12,000 tokens in and 7,000 out per
+pass). It reads only what is stored: no source is asked anything. `history_notes: false` in config.json turns it off.
 
-- One mailbox a pass: each mailbox gets the whole budget of messages and turns, and only the mailbox that was read is
-  marked read. The next one gets the next pass.
-- Plain code first: only history rows of mail the owner sent, no bulk mail, only their own lines (quoted mail and a
-  forward cut), at most 300 messages and 60,000 characters: all of it when it fits, else the most telling across all
-  of history, not only the newest. What is telling is read from structure, the same in every language, with no word
+- Every channel the owner writes on (`READS`: every mail and chat kind in `machine/kinds.py`, so a new connector of
+  either joins): email, Slack, Teams, WhatsApp, Telegram, Signal, LinkedIn, X and Intercom. Never a teammate's shared
+  copy (a Fleet's), a CRM's copy of mail, a connection a teammate shared or one whose signals are off. Calls and phone
+  notifications have no words of the owner's and are not read.
+- One connection a pass: each gets the whole budget of messages and turns, and only the one that was read is
+  marked. The next one gets the next pass.
+- Later passes (`own_since`): the rows that came in after the connection's cursor (`learning_state`
+  `history_notes_since:<account>`, by `events.ingested_at` and id, so an edited message or a grown Intercom
+  conversation is read again for what is new in it), at most 2,000 a pass, oldest arrival first. A pass waits until
+  20 of the owner's own messages wait, or the oldest has waited 7 days (no model turn until then), and goes at most
+  once a day (hourly while a backlog waits). The cursor moves in the transaction that saves the notes, so a pass cut
+  short reads the same messages again. A connection whose first pass ran before the cursor counts as read up to that
+  pass's day.
+- Plain code first (`owner_words`, by structure, never by words): of mail, only what the owner sent, no bulk mail,
+  only their own lines (quoted mail and a forward cut); of a chat, only a message its source marks as the owner's
+  (`from_me`, their own Slack member id), never forwarded, revoked, a one-time code or only a photo; of Intercom, only
+  their own parts. A Slack member is named, never by id (`graph.slack_text_named`). At most 300 messages and 60,000
+  characters a pass: all of it when it fits, else the most telling across all of it, not only the newest. What is telling is read from structure, the same in every language, with no word
   list: a number, some length, words few of their messages use, and such words said to more than one recipient. A
   script written without spaces is read by its characters.
 - Extract, one turn per batch (a mailbox of short messages spread over as many turns as allowed, some 10 messages
@@ -1635,10 +1650,16 @@ mailbox). `history_notes: false` in config.json turns it off.
   sign-in; the extract turns at the model's own), reads all the notes at once, each with the owner's later messages
   that share its words, history and live mail, and with the closest notes already on Learning (`word_scores`). It
   says which notes a later message or note ended (another number, who handles it, a preference, a one-off), and
-  rewrites the rest as a set of unique rules, each with the notes it covers. Live mail is checked against, never
-  learned from.
-- The newer wins in code too: a general note whose number a newer message changes goes, and so does one that a newer
-  general note on the same thing with other numbers replaces.
+  rewrites the rest as a set of unique rules, each with the notes it covers. A note on Learning it says a new note
+  ends (`ended` with `by`) is set aside when the new note's message is newer than that note's day.
+- The newer wins in code too, by the message's day, never by when it was read: a general note whose number a newer
+  message changes goes, and so does one that a newer general note on the same thing with other numbers replaces. A
+  general note older than a general fact on Learning it disagrees with goes (`older_than_learned`); a newer one ends
+  that fact through `learning_loop.mark_outdated` (`contradicted`: set aside with Undo under Changes, never deleted;
+  one the owner kept or edited is only lowered).
+- A one-off is no note: the extract turn skips "send it tomorrow" and keeps "I never take calls before 10", judged by
+  meaning in any language, never by a word list.
+- A note the owner removed never comes back, also when they say it again in the same or like words (`like_quote`).
 - One rule said twice in other words or from two sides, or said in parts (a goal and its target, one person's duties
   in two pieces), is kept once. Code takes a rule over several notes only when they share an area and who
   they hold for (the owner's own name or firm counts as the owner; a general Work rule joins a Personal one, as
@@ -1650,12 +1671,14 @@ mailbox). `history_notes: false` in config.json turns it off.
   one stretch of one message, for the same people, are one note before the review.
 - A note's words and day are one message's, checked again when it is saved, or, for a rule said in parts, each clause's
   words are one of its messages'.
-- Saved through `machine/store/facts.py` `history_fact`: source `history:email`, the message's day in `decision_id`
-  (Learning shows "Your email," that day, and the owner's words), their area as `side` and scope `area`. A
+- Saved through `machine/store/facts.py` `history_fact`: source `history:<channel>` (`history:email`,
+  `history:slack`, `history:whatsapp`...), the message's day and id in `decision_id` (Learning shows "Your email," or
+  "Your message on Slack," that day, and the owner's words), their area as `side` and scope `area`. A
   Personal note stays out of Work prompts and out of the learnings sent to the team. Never a to-do, a promise or a
   reply.
 
-- The pass leaves its record with the mailbox (`learning_state` `history_notes:<account>`): when it ran, how much it
+- The pass leaves its record with the connection (`learning_state` `history_notes:<account>`, a later pass under
+  `history_notes:<account>:<when>`, the newest 30): when it ran, how much it
   read, in how many turns, each note it kept with the messages its words are from, and what it set aside with the
   reason (at most 120; a note the owner removed, without its words). The messages stay in the store, so what was
   proposed and what code decided can be read again later.
@@ -1671,6 +1694,13 @@ earlier pipeline with separate check, merge and second-reading turns scored no b
 15 flagged, 98 found) at half again as many model calls, so it was dropped. The weak spots are a full mailbox, where
 the bounds leave rules unread (7 and 12 of 20 found in the two large ones), and real mailboxes that state few
 standing rules outright.
+
+Every channel (`evals/learning-channels`), on four made-up Machines written apart (Slack, Teams, WhatsApp,
+Telegram, Signal, LinkedIn, X and email, one in Dutch, one email-only), three runs each: 84% of the key's lasting
+rules found against 26% when only email was read, at 0.88 precision against 0.93; no one-off, no other person's
+rule and no outdated value kept (main kept 2 outdated); of 12 said twice, 7 a general rule plus one client's same
+terms, 2 the same rule twice. The email-only Machine keeps the same as before. Some 4,400 tokens a connection's pass
+there; a full pass stays within its 8 turns.
 
 ## Import from another AI
 

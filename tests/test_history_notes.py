@@ -121,7 +121,7 @@ class HistoryNotes(unittest.TestCase):
         with self.store.connect() as db:
             self.assertEqual(db.execute('SELECT count(*) FROM suggestions').fetchone()[0], 0)  # never a to-do
 
-    def test_newer_live_mail_ends_a_note_but_never_writes_one(self):
+    def test_newer_live_mail_is_read_too_and_ends_an_older_note(self):
         self.mail(200, 'Hi Pat, our deposit is 30 percent on every kitchen renovation. Thanks')
         self.mail(5, 'Our deposit is 40 percent on every kitchen renovation now.', history=False)  # live: only checked against
         self.mail(150, 'Patricia handles every supplier payment and bank transfer for us, always has.')
@@ -133,8 +133,7 @@ class HistoryNotes(unittest.TestCase):
             {'kind': 'fact', 'text': 'Your deposit is 30 percent on every kitchen renovation.', 'quote': 'our deposit is 30 percent on every kitchen renovation'},
             {'kind': 'responsibility', 'text': 'Patricia handles every supplier payment.', 'quote': 'Patricia handles every supplier payment and bank transfer for us'}],
             review=lambda prompt: {'rules': [], 'ended': [k for k, v in self.listed(prompt).items() if 'Patricia' in v]}, seen=seen))
-        self.assertNotIn('40 percent', seen[0])  # never extracted from
-        self.assertNotIn('Morgan', seen[0])
+        self.assertIn('40 percent', seen[0])  # the owner's newer synced mail is read too (it was once only checked against)
         self.assertEqual(found['dropped'].get('newer_number'), 1)  # another number later: code alone ends it
         self.assertIn('newer, ', seen[1])  # the review turn reads the later message under the note
         self.assertIn('Morgan handles every supplier payment and bank transfer for us from this month on', seen[1])
@@ -542,6 +541,9 @@ class HistoryNotes(unittest.TestCase):
         app.config = {**CONFIG, 'chat_model': {'model': 'openai/gpt-6.2-sol'}}
         for listed, level in ((app.chat_models, 'off'), (lambda read=True, owner=False: None, None)):
             app.chat_models, sent[:] = listed, []
+            with self.store.connect() as db:  # a first pass again, not a later one with nothing new
+                db.execute("DELETE FROM learning_state WHERE key LIKE 'history_notes%'")
+                db.execute("DELETE FROM facts")
             with patch.object(history_notes_app.model_service, 'run', run), \
                     patch.object(history_notes_app, 'openclaw_model', return_value='included/gpt-6-luna'):
                 app.history_notes_run(['work'], {'model': lambda config: None})

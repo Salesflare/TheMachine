@@ -33,6 +33,9 @@ import i18n
 from timeutil import local_day, local_tz, now
 
 ENTRIES = [
+    {'id': 'learn-from-all-channels', 'date': '2026-12-12', 'weight': 2, 'title': 'Learns from your chats too',
+     'text': 'What you write in Slack, Teams, WhatsApp and your other chats now teaches your Machine how you work. Edit or remove any of it in Learning.',
+     'art': 'learn'},
     {'id': 'send-message-reactions', 'date': '2026-12-11', 'weight': 2, 'title': 'React to messages',
      'text': 'Hover over a message or press and hold it to pick an emoji. The picker appears where your connection can send a reaction.',
      'art': 'rxpick'},

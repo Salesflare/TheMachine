@@ -713,6 +713,15 @@ def state_set(db, key, value):
     db.execute('INSERT INTO learning_state(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value', (key, value))
 
 
+def state_keep_newest(db, prefix, keep):
+    """Keep only the newest `keep` values whose key starts with prefix and sorts by time (history_notes' later passes)."""
+    ensure(db)
+    old = [r[0] for r in db.execute("SELECT key FROM learning_state WHERE key LIKE ? ESCAPE '\\' ORDER BY key DESC",
+                                    (prefix.replace('\\', '\\\\').replace('%', '\\%').replace('_', '\\_') + '%',))][keep:]
+    for key in old:
+        db.execute('DELETE FROM learning_state WHERE key=?', (key,))
+
+
 def named_done(db):
     return bool(db.execute('SELECT 1 FROM learning_state WHERE key=?', (NAMED,)).fetchone())
 
