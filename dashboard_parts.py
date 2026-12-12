@@ -131,6 +131,7 @@ LAZY = {
     'routines': ('routines-page.css', 'routines-page.js'),
     'inbox': ('inbox-view.css', 'inbox-view.js'),
     'ibactions': ('inbox-actions.js',),  # the Inbox's Done and Snooze, loaded with it (LAZY_WITH)
+    'ibswipe': ('inbox-swipe.css', 'inbox-swipe.js'),  # a finger's swipe on an Inbox row, loaded by inboxView
     'messages': ('events-list.js',),  # the separate Messages results page
     'ibsplit': ('inbox-split.css', 'inbox-split.js'),
     'ibwait': ('inbox-wait.css', 'inbox-wait.js'),  # the Inbox's right while one loads or didn't open; not in 'ibsplit', which is at its budget
@@ -191,6 +192,7 @@ LAZY_WITH = {
     'ibsplit': ('inbox',),  # loaded by inboxView, after the rows and controls
     'ibfresh': ('inbox',),  # the same
     'ibactions': ('inbox',),
+    'ibswipe': ('inbox', 'ibactions'),  # loaded by inboxView, once the rows and their buttons (ibSave, ibSnooze) are in
     'iblink': ('inbox', 'ibsplit'),  # ibLinkOpen runs once the Inbox and its split are drawn
     'ibwait': ('inbox', 'ibsplit'),  # loaded only by inbox-split.js, as the Inbox goes side by side
     'ibdock': ('ibsplit',),  # ibGo loads it; the dock loads replyinfo when it first draws

@@ -103,23 +103,76 @@ if(preview){
   await page.mouse.move(10,100);await shot('snoozed',page.locator('#ib-bar .scope-filter'));
   await chip('inbox').click();await item(1).waitFor();
   if(mobile){
-   await item(1).locator('.ib-row').dispatchEvent('pointerdown',{pointerType:'touch',clientX:210,clientY:220});
-   await item(1).locator('.ib-row').dispatchEvent('pointermove',{pointerType:'touch',clientX:150,clientY:223});
-   await item(1).locator('.ib-row').dispatchEvent('pointerup',{pointerType:'touch'});
-   assert.ok((await item(1).getAttribute('class')).includes('ib-reveal'));
-  }else await item(1).hover();
-  await page.waitForFunction(()=>getComputedStyle(document.querySelector('.ib-item .ib-actions')).opacity==='1');
-  if(mobile)assert.ok(await item(1).locator('.ib-actions').evaluate((el)=>el.getBoundingClientRect().right<=innerWidth-8),
-   'actions stay clear of the phone edge');
-  await shot('row-actions',item(1));
-  await item(1).getByRole('button',{name:english('Snooze'),exact:true}).click();
-  const preset=page.locator('#snooze-dialog[open]').getByRole('button',{name:english('2 hours')});
-  await preset.waitFor();await shot('snooze-dialog');await preset.click();
-  await item(1).waitFor({state:'detached'});
-  const undo=toast('Snoozed it').getByRole('button',{name:english('Undo')});
-  await undo.waitFor();await shot('snooze-toast');await undo.click();await item(1).waitFor();
-  if(!mobile)await item(1).hover();else await item(1).locator('.ib-row').focus();
-  await item(1).getByRole('button',{name:english('Mark done'),exact:true}).click();await item(1).waitFor({state:'detached'});
+   // A finger swipes a row (inbox-swipe.js), through the phone's real touch path (CDP touches, timed): a scroll,
+   // the touch-action and the click a release makes are the browser's own
+   const cdp=await context.newCDPSession(page),t0=Date.now()/1e3;let at=0;
+   const touch=(type,x,y)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x,y}],timestamp:t0+(at+=.016)});
+   // from (x,y) by dx,dy in steps 16 ms apart (a slow drag); ms: the whole move's time instead (a fling); hold: not let go
+   const drag=async(x,y,dx,dy,{steps=12,ms,hold}={})=>{if(ms)at-=.016-ms/1e3/steps;await touch('touchStart',x,y);
+    for(let i=1;i<=steps;i++){if(ms)at+=ms/1e3/steps-.016;await touch('touchMove',x+dx*i/steps,y+dy*i/steps)}if(!hold)await touch('touchEnd')};
+   const mid=async id=>{const b=await item(id).boundingBox();return [b.x+b.width/2,b.y+30,b.width]};
+   const swiping=()=>page.locator('.ib-swiping').count(),opened=()=>page.locator('#email-dialog[open],#send-dialog[open]').count();
+   // the icon in the middle of the uncovered color's height, 24 px in from the row's edge (the grown icon measured unscaled)
+   const iconAt=async side=>{const m=await item(1).evaluate(el=>{const r=el.getBoundingClientRect(),i=el.querySelector('.ib-swipe-bg svg'),b=i.getBoundingClientRect(),
+     s=new DOMMatrix(getComputedStyle(i).transform).a,cx=(b.left+b.right)/2,half=b.width/s/2;
+    return {dy:Math.abs((b.top+b.bottom)/2-(r.top+r.bottom)/2),right:cx-half-r.left,left:r.right-(cx+half)}},side);
+    assert.ok(m.dy<.5,`the ${side} icon sits in the middle of the row (${m.dy})`);
+    assert.ok(Math.abs(m[side]-24)<.5,`the ${side} icon is 24 px in from the edge (${m[side]})`)};
+   await page.evaluate(()=>{self.buzz=0;navigator.vibrate=()=>++self.buzz>0});
+   // a press shows no buttons over the words any more
+   {const [x,y]=await mid(1);await touch('touchStart',x,y);await touch('touchEnd');await page.locator('#email-dialog[open]').waitFor();
+    assert.equal(await item(1).locator('.ib-actions').evaluate(el=>getComputedStyle(el).opacity),'0','a tap shows no row buttons');
+    await page.keyboard.press('Escape');await page.locator('#email-dialog[open]').waitFor({state:'detached'})}
+   // short of the commit point: back where it was, nothing done, nothing opened
+   {const [x,y,w]=await mid(1);await drag(x-60,y,w*.25,0,{hold:1});
+    assert.equal(await page.locator('.ib-swiping:not(.ib-swipe-go)').count(),1,'the row follows the finger, short of the commit point');
+    await touch('touchEnd');await page.waitForFunction(()=>!document.querySelector('.ib-swiping'));
+    assert.equal(await opened(),0,'a swipe opens no conversation');assert.deepEqual(posted,[])}
+   // a scroll stays a scroll, and a swipe from the screen's edge is the phone's Back
+   {const [x,y,w]=await mid(2);await drag(x,y,14,-120,{hold:1});assert.equal(await swiping(),0,'a vertical move is a scroll');await touch('touchEnd');
+    await drag(8,y,w*.7,0,{hold:1});assert.equal(await swiping(),0,'a swipe from the edge is left to the phone');await touch('touchEnd');
+    // (it opened the side menu, the app's own edge swipe)
+    assert.deepEqual(posted,[]);await page.evaluate(()=>drawerClose());await page.waitForFunction(()=>!drawerIs())}
+   // left past the commit point: the clock on amber, then the Later picker; closed without a pick, the row comes back
+   {const [x,y,w]=await mid(1);await drag(x+80,y,-w*.5,0,{hold:1});
+    assert.equal(await item(1).locator('.ib-swipe-bg').getAttribute('data-kind'),'snooze');
+    assert.ok(await item(1).evaluate(el=>el.classList.contains('ib-swipe-go')),'past the commit point');
+    assert.equal(await page.evaluate(()=>self.buzz),1,'one tick at the commit point');
+    assert.equal(await item(1).locator('.ib-actions').evaluate(el=>getComputedStyle(el).visibility),'hidden','no buttons on a moving row');
+    await iconAt('left');
+    await shot('swipe-snooze',item(1));await touch('touchEnd');
+    await page.locator('#snooze-dialog[open]').waitFor();await page.locator('#snooze-dialog [aria-label="Close picker"]').click();
+    await page.waitForFunction(()=>!document.querySelector('.ib-swiping'));assert.equal(await opened(),0)}
+   // a fast fling commits short of the commit point too
+   {const [x,y,w]=await mid(1);await drag(x+80,y,-w*.2,0,{steps:4,ms:40})}
+   const preset=page.locator('#snooze-dialog[open]').getByRole('button',{name:english('2 hours')});
+   await preset.waitFor();await preset.click();
+   await item(1).waitFor({state:'detached'});
+   const undo=toast('Snoozed it').getByRole('button',{name:english('Undo')});
+   await undo.waitFor();await undo.click();await item(1).waitFor();
+   // right past the commit point: the check on green, Mark done with its Undo
+   {const [x,y,w]=await mid(1);await drag(x-80,y,w*.5,0,{hold:1});
+    assert.equal(await item(1).locator('.ib-swipe-bg').getAttribute('data-kind'),'done');
+    await iconAt('right');
+    await shot('swipe-done',item(1));await touch('touchEnd')}
+   await item(1).waitFor({state:'detached'});
+  }else{
+   await item(1).hover();
+   await page.waitForFunction(()=>getComputedStyle(document.querySelector('.ib-item .ib-actions')).opacity==='1');
+   // the buttons sit where the time was: the name and the preview end before them
+   const clear=await item(1).evaluate(el=>{const a=el.querySelector('.ib-actions').getBoundingClientRect().left;
+    return ['.ib-who','.ib-what'].map(s=>el.querySelector(s).getBoundingClientRect().right<=a)});
+   assert.deepEqual(clear,[true,true],'no words under the hover buttons');
+   await shot('row-actions',item(1));
+   await item(1).getByRole('button',{name:english('Snooze'),exact:true}).click();
+   const preset=page.locator('#snooze-dialog[open]').getByRole('button',{name:english('2 hours')});
+   await preset.waitFor();await shot('snooze-dialog');await preset.click();
+   await item(1).waitFor({state:'detached'});
+   const undo=toast('Snoozed it').getByRole('button',{name:english('Undo')});
+   await undo.waitFor();await shot('snooze-toast');await undo.click();await item(1).waitFor();
+   await item(1).hover();
+   await item(1).getByRole('button',{name:english('Mark done'),exact:true}).click();await item(1).waitFor({state:'detached'});
+  }
   const done=toast('Marked done').getByRole('button',{name:english('Undo')});
   await done.waitFor();await shot('mark-done-toast');
   await menu.click();await chip('done').click();await item(1).waitFor();await shot('done');
@@ -133,7 +186,7 @@ if(preview){
   await item(3).locator('.ib-row').click();
   await page.locator('#email-dialog[open] .snooze-heading').getByRole('button',{name:english('Mark done'),exact:true}).click();
   await item(3).waitFor({state:'detached'});
-  assert.deepEqual(posted,[['times',1],['snooze',1],['undo',1],['done',1],['done',2],['done',3]]);
+  assert.deepEqual(posted,[...mobile?[['times',1]]:[],['times',1],['snooze',1],['undo',1],['done',1],['done',2],['done',3]]);
   assert.deepEqual(errors,[]);
   await context.close();
  }

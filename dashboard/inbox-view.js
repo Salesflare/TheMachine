@@ -3,7 +3,8 @@
 // computer: the photo with the source's one-color mark on its corner, who and the time, the subject or first words
 // under them; a tap opens the conversation (openEvent). Paged as it scrolls (pager), so only the
 // rows on screen are ever loaded. To do and Waiting filter open conversations by who owes a step. The channel picker
-// and the Work or Personal sidebar narrow the list. Reply opens in the message viewer; Done and Snooze are in inbox-actions.
+// and the Work or Personal sidebar narrow the list. Reply opens in the message viewer; Done and Snooze are in inbox-actions
+// (and a finger's swipe, inbox-swipe.js).
 // A lazy part (dashboard_parts.LAZY 'inbox'), loaded when the tab opens (shell-page-head.js).
 const ib={show:'inbox',channel:'',channels:[]};
 // what inbox-split.js and inbox-fresh.js find
@@ -32,7 +33,7 @@ function inboxView(fresh){const v=$('#conversations');if(!v)return;if(!lazyIn('i
  if(list.dataset.key!==key){list.dataset.key=key;setHTML(list,pagerSlot(key,t(IB_EMPTY[ib.show])))}
  // wide: the list and the open one side by side; new messages come in on their own (inbox-fresh.js)
  pagerMount(list);if(!p.items.length&&p.next!=null&&!p.busy)pagerMore(key);
- lazyRun('ibsplit',()=>ibSplit());lazyRun('ibfresh',()=>ibFreshStart())}
+ lazyRun('ibsplit',()=>ibSplit());lazyRun('ibfresh',()=>ibFreshStart());lazyPart('ibswipe').catch(errCaught)}
 // A filter changed: the list starts over from the newest
 function ibPick(k,v){if(ib[k]===v)return;ib[k]=v;pagerDrop('inbox');inboxView()}
 document.addEventListener('click',e=>{if(e.target.closest('[data-scope]'))setTimeout(()=>{if(!$('#conversations').hidden)inboxView()})});
