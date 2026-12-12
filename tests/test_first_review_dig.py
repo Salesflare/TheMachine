@@ -143,6 +143,23 @@ class FirstReviewDig(unittest.TestCase):
         self.assertEqual(a.first_look_batch(a.FIRST_LOOK_NEXT_SIGNALS + a.FIRST_LOOK_TAIL_SIGNALS + 1), a.FIRST_LOOK_NEXT_SIGNALS)
         self.assertEqual(a.first_look_batch(5), a.FIRST_LOOK_NEXT_SIGNALS)
 
+    def test_the_live_first_looks_names_keep_their_order_as_batches_come(self):
+        # 2026-12-12: the newest batch's names came first, so two names swapped places between polls and the line flashed
+        self.store.commit_page('work', {}, [mail('b1', 'Ada Stone <ada@example.org>', 1), mail('b2', 'Ben Cole <ben@example.org>', 2),
+                                            mail('b3', 'Cy Park <cy@example.org>', 3)])
+        with self.store.connect() as db:
+            ids = {r['source_id']: r['id'] for r in db.execute('SELECT id,source_id FROM events')}
+
+            def claim(name, at, *sources):
+                db.execute("INSERT INTO analyses(id,started_at,items,status,owner_run) VALUES(?,?,?,'running','run-1')",
+                           (name, at, json.dumps([{'id': ids[s], 'read': 'people'} for s in sources])))
+            claim('first', '2026-12-12T12:43:27+00:00', 'b2', 'b1')
+            self.assertEqual(self.store.first_look_names(db, ['run-1']), ['Ben', 'Ada'])
+            claim('next', '2026-12-12T12:43:54+00:00', 'b3', 'b1')  # the next batch: its names go after, never first
+            self.assertEqual(self.store.first_look_names(db, ['run-1']), ['Ben', 'Ada', 'Cy'])
+            claim('same-time', '2026-12-12T12:43:54+00:00', 'b3')  # a tie on the start: claim order decides, every poll
+            self.assertEqual(self.store.first_look_names(db, ['run-1']), ['Ben', 'Ada', 'Cy'])
+
     def test_the_live_first_look_names_who_it_reads_about_and_its_first_to_do(self):
         # The live first look: a few names from the batch it reads now (as the Graph knows them, never the owner or an
         # address), whether it reads only mail, and the first to-do's title once saved. Never a word of a message.
