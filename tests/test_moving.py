@@ -449,12 +449,14 @@ class Moving(unittest.TestCase):
         # macOS's temporary folders are /var/..., a symlink to /private/var/...: the config may name the data folder
         # and workspace resolved while the export is given them through the link, so both names move to the new place
         # (once only the given one did, and the new config kept the old Machine's database).
+        real = (self.tmp / 'hosted').resolve()  # the config names the folders resolved, as the installer writes them
+        self.config.write_text(self.config.read_text().replace(str(self.tmp / 'hosted'), str(real)))
         link = self.tmp / 'link'
-        link.symlink_to(self.tmp / 'hosted')
+        link.symlink_to(real)
         path, manifest = moving.export(link / 'data/config.json', self.out, passphrase='a long example passphrase',
                                        workspace=link / 'workspace', openclaw_home=self.claw, source='hosted')
-        self.assertEqual((manifest['data_dir'], manifest['data_dir_real']), (str(link / 'data'), str(self.data.resolve())))
-        self.assertEqual(manifest['workspace_dir_real'], str(self.space.resolve()))
+        self.assertEqual((manifest['data_dir'], manifest['data_dir_real']), (str(link / 'data'), str(real / 'data')))
+        self.assertEqual(manifest['workspace_dir_real'], str(real / 'workspace'))
         config_path, space, claw = self.target()
         moving.import_(path, config_path, passphrase='a long example passphrase', workspace=space, openclaw_home=claw)
         config = json.loads(config_path.read_text())
