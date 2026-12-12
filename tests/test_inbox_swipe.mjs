@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
-import {dashboardPage} from './dashboard-page.mjs';
+import {readFileSync} from 'node:fs';
 // An Inbox row's swipe (dashboard/inbox-swipe.js): when a move turns sideways, when letting go commits, and the screen
-// edges left to the phone. The browser side is in test_inbox_actions_dashboard.mjs.
-const html=await dashboardPage(),from=html.indexOf('// @swipe-rules'),to=html.indexOf('// @end-swipe-rules');
+// edges left to the phone. The browser side is in test_inbox_actions_dashboard.mjs. Reads only its own part, not the
+// whole page, so other dashboard changes don't run it.
+const html=readFileSync(new URL('../dashboard/inbox-swipe.js',import.meta.url),'utf8'),from=html.indexOf('// @swipe-rules'),to=html.indexOf('// @end-swipe-rules');
 assert.ok(from>0&&to>from,'the swipe rules are marked in inbox-swipe.js');
 const {IB_SWIPE,ibSwipeLock,ibSwipeArmed,ibSwipeEnd,ibSwipeEdge}=new Function(html.slice(from,to)+
  '\n;return {IB_SWIPE,ibSwipeLock,ibSwipeArmed,ibSwipeEnd,ibSwipeEdge}')();
