@@ -49,6 +49,7 @@ from machine.text import QUOTED_HISTORY_KEPT, encoded, open_copy, seal_copy, tri
 from machine.timing import _REQUEST_TIMING, aside
 import mail_cleanup
 import reading_digest
+import discoveries
 import meet_link
 import memory_use
 import run_record
@@ -671,6 +672,7 @@ class StoreCore:
             routines.ensure(db)  # routines (routines.py): new tables only
             mail_cleanup.ensure(db)  # a routine template's cleanup to-dos (mail_cleanup.py): new tables only
             reading_digest.ensure(db)  # the Daily digest template's to-dos and interests (reading_digest.py): new tables only
+            discoveries.ensure(db)  # the Discoveries template's topics, finds and pages read (discoveries.py): new tables only
             memory_use.ensure(db)  # what prompts read of what was learned (memory_use.py): a new table, empty
             run_record.ensure(db)  # The Machine's own record of runs and their conversation (run_record.py): new tables, empty
             run_stamp.ensure(db)  # the fixed prompt text runs were given, once each (run_stamp.py): a new table, empty

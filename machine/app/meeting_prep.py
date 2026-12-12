@@ -116,7 +116,8 @@ class MeetingPrepApp:
         """One web search through OpenClaw (`openclaw infer web search`, the provider the owner set up), else, where none is
         and the owner has it on, on their own ChatGPT or Claude sign-in (machine/signin_search.py): its results
         [{'title', 'url', 'description', 'published'}], or None when there is no search or it failed. The query is
-        only a public name, organization and domain (meeting_prep.research_queries). Background work: raises
+        only a public name, organization and domain (meeting_prep.research_queries), or a Discoveries topic's query that
+        discoveries.clean_query passed (about 'topic', discoveries_app.discover_search). Background work: raises
         openclaw_cli.SlotBusy while another `openclaw` command runs (meeting_prep_run leaves the meeting for a later pass)."""
         stand_in, query = getattr(self, 'meeting_prep_web_search', None), ask['query']  # tests and the sandbox: (query)
         if stand_in:

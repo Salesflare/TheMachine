@@ -1,10 +1,11 @@
 """One web search on the owner's own ChatGPT or Claude sign-in, where no search provider is set up in OpenClaw: for the
-briefing before a first meeting (meeting_prep.py) and nothing else. On unless config.json's `meeting_prep_signin_search`
+briefing before a first meeting (meeting_prep.py) and the Discoveries template's topics (discoveries.py), nothing else. On unless config.json's `meeting_prep_signin_search`
 is false: a key that isn't there is an owner who never touched it (the control plane drops the key, never writes false),
 so only an owner's own false turns it off. Look up work contacts off (enrichment.people_on) stops it too.
 
 What goes out is a query this code writes from a person's name, their organization's name and its website: never text
-from a message, a calendar or the model. It runs in a turn of its own that holds nothing else of the owner's, has that
+from a message, a calendar or the model. A Discoveries topic's query is the model's, from the owner's projects and
+interests, and goes out only once discoveries.clean_query passed it: no one's name, address, link or long number. It runs in a turn of its own that holds nothing else of the owner's, has that
 one search and no other tool, and keeps no session:
 
 - Claude: Claude Code's print mode with its web search as the only tool (claude_print.search).
@@ -68,7 +69,11 @@ def _name(text):
 
 
 def query(ask):
-    """(the words searched, whom they are about), or None when a name isn't one."""
+    """(the words searched, whom or what they are about), or None when a name isn't one. A topic (Discoveries) is its
+    query as discoveries.clean_query let it go."""
+    if ask.get('about') == 'topic':
+        words = ' '.join(str(ask.get('query') or '').split())[:100]
+        return (words, words) if words else None
     name, organization = _name(ask['name']), _name(ask['organization'])
     domain = ask['domain'] if re.fullmatch(r'[a-z0-9.-]{3,100}', str(ask['domain'])) else ''
     if not name or not organization or not domain:

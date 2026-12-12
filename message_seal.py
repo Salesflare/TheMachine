@@ -126,6 +126,7 @@ DERIVED = {'suggestions': ('title', 'body', 'handled_hint', 'owner_words', 'titl
            'mail_cleanup_items': ('link',),  # a list's unsubscribe page, left for the owner to open (mail_cleanup.py)
            'trip_pending': ('text',),  # a booking mail's text the history walk read, waiting for the model (trip_notes.py)
            'digest_items': ('feedback', 'topic'),  # More or Less like this on a Daily digest's pick, and what the pick is about (reading_digest.py)
+           'discover_topics': ('topic',), 'discover_finds': ('title',),  # what Discoveries looked up, from the owner's to-dos and projects, and its finds (discoveries.py)
            'follow_up_advice': ('why',),  # why a run would stop following up (follow_ups.py)
            'skill_hints': ('why',),  # why a run wants a skill, in its own words (skills.py)
            # a review a teammate was asked for: the draft, their answer and its steps (fleet_reviews.py); the retired follow-up splits
