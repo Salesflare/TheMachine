@@ -51,6 +51,8 @@ function replyCopy(box,p,r){const id=r.message?.event_id;
 function openThreadEnd(box,id,ev,keep,first,near){
  if(keep)return;
  const d=box.closest('dialog'),main=box.querySelector('.convo-main,.convo-from,.email-main');threadReaders.get(d)?.stop();
+ // read only (a cleanup to-do's mail): at its top, its title in view, as it slid in
+ if(ev?.read){d.scrollTop=0;convRestore(d,first.event_id);return}
  if(!ev||ev.raw||ev.local||!ev.run&&near.after.length){main?.scrollIntoView({block:main.matches('.email-main')?'start':'center'});convRestore(d,first.event_id);return}
  const chat=isChat(first),f=followThread(d,d,box,near.main,(near.after.at(-1)||first).event_id,rows=>{
   around.get(id)?.after.push(...rows);
