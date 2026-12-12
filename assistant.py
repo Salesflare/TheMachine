@@ -136,7 +136,6 @@ from calendar_app import CALENDAR_BACK_DAYS, CalendarApp
 from corrections_app import CorrectionsApp
 from bring_in_app import BringInApp
 from missed_work_app import MissedWorkApp
-from goals_app import GoalsApp
 from gbrain_app import GBrainApp
 from meet_app import MeetApp
 from recurring_app import RecurringApp

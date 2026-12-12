@@ -185,6 +185,7 @@ LAZY_WITH = {
     'obsidian': ('connections',),  # the same
     'liwelcome': ('connections',),  # the same
     'liwform': ('liwelcome',),
+    'goals': ('learning',),  # asked for only by learnedList (goalsBox), in the learning part
     'kept': ('compose', 'followups'),  # only while their dialogs are open
     'replywin': ('compose', 'msgview'),  # openReply waits for it; replyBar runs in the viewer, which has msgview
     'replyctx': ('compose',),  # replyContext draws only into openReply's open window (replyFail uses none of compose's)

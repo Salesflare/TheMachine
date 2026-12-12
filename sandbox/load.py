@@ -228,20 +228,19 @@ def load(directory, states, port=8870, network_port=8871, fixture_path=HERE / 'f
 
 
 def load_goals(store, base):
-    """Goals (goals.py): one the weekly run found, waiting for its first question, and two the owner confirmed."""
+    """Goals (goals.py): one the weekly run found, waiting for its first question, and two the owner added and answered,
+    each written the way goals.py writes it."""
     import goals
     with store.connect() as db:
-        goals.ensure(db)
-        found = stamp(60 * 30, base)
-        db.execute("INSERT INTO goals(text,area,status,step,evidence,source,created_at,updated_at) VALUES(?,?,'proposed','active',?,'found',?,?)",
-                   ('Launch the partner program by March', 'work',
-                    json.dumps([{'quote': 'the partner program is my main thing this quarter', 'date': stamp(60 * 24 * 20, base)},
-                                {'quote': 'still aiming to launch partners in March', 'date': stamp(60 * 24 * 6, base)}]), found, found))
+        evidence = [{'quote': 'the partner program is my main thing this quarter', 'date': stamp(60 * 24 * 20, base)},
+                    {'quote': 'still aiming to launch partners in March', 'date': stamp(60 * 24 * 6, base)}]
+        goals.propose(db, [{'area': 'work', 'text': 'Launch the partner program by March', 'evidence': evidence}], stamp(60 * 30, base))
+        at = stamp(60 * 24 * 30, base)
         for text, area, importance, success in (('Hire two account executives', 'work', 'high', 'Both signed by April'),
-                                                ('Run a first half marathon', 'personal', 'medium', None)):
-            at = stamp(60 * 24 * 30, base)
-            db.execute("INSERT INTO goals(text,area,status,importance,success,source,created_at,updated_at,confirmed_at) "
-                       "VALUES(?,?,'active',?,?,'owner',?,?,?)", (text, area, importance, success, at, at, at))
+                                                ('Run a first half marathon', 'personal', 'medium', '')):
+            goal_id = goals.change(db, 'add', {'text': text, 'area': area}, at)
+            goals.answer(db, goal_id, 'importance', importance, at)
+            goals.answer(db, goal_id, 'success', success, at)
         db.commit()
 
 
