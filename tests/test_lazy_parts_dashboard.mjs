@@ -28,7 +28,7 @@ const state={suggestions:[],promises:[],suggestion_counts:{},decisions:[],analys
 const photo='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
 const todo={id:'2'.repeat(16),title:'Check the attachment',body:'Photo received.',status:'pending',scope:'work',event_ids:[1],
  created_at:new Date().toISOString(),photos:[{src:photo,alt:'Sample photo'}]};
-const original={event_id:1,kind:'WhatsApp',chat:'Sample chat',body:'https://shop.example/items/small-desk-lamp',occurred_at:todo.created_at};
+const original={event_id:1,kind:'WhatsApp',chat:'Sample chat',body:'https://shop.example/items/small-desk-lamp',occurred_at:todo.created_at,reactMode:'replace'};
 // holdOnly: only the part a block is about waits (a browser asks for at most 6 at a time from one host, so with the
 // others held too, that part might never be asked for)
 let hold=null,holdOnly=null,refuse=false;const asked=[];
@@ -156,9 +156,9 @@ try{
   assert.equal(await p.locator(shown).count(),0);
   release();hold=null;holdOnly=null;await p.locator(shown).waitFor();
   await context.close()}
- // A cold Messages link, Snooze, a thumbnail tap and a message viewer each wait for their own part.
+ // A cold Messages link, Snooze, a thumbnail tap and a message viewer each wait for their own parts.
  {const was=state.suggestions;state.suggestions=[todo];
-  for(const group of ['messages','snooze','photozoom','msgmedia']){
+  for(const group of ['messages','snooze','photozoom','msgmedia','reactpick']){
    let release;hold=new Promise(r=>release=r);holdOnly='lazy-'+group+'-';
    const context=await browser.newContext({viewport:{width:390,height:844}});
    await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
@@ -178,10 +178,15 @@ try{
      // The main renderer can arrive while its helper is held, but it must wait before drawing the thread.
      await p.waitForFunction(()=>typeof chatThreadHTML==='function');
      drawn=p.locator('#email-content .convo-link-name',{hasText:'Small desk lamp'});break;
+    case 'reactpick':
+     await p.evaluate(()=>{openOriginal(1,'Sample chat')});
+     await p.waitForFunction(()=>typeof rxBadge==='function');
+     drawn=p.locator('#email-content .convo-say');break;
    }
    await request;assert.equal(await drawn.count(),0);
    release();hold=null;holdOnly=null;await drawn.waitFor();
    if(group==='photozoom')assert.equal(await drawn.getAttribute('src'),photo);
+   if(group==='reactpick')assert.equal(await drawn.locator('.rx-open').count(),1);
    await context.close();
   }
   state.suggestions=was}
