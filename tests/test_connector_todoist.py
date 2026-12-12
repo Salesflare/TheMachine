@@ -1072,6 +1072,31 @@ class TodoistTests(unittest.TestCase):
         self.assertEqual(len(self.updates()), 2)
         self.assertEqual(self.card(sid)['due'], '2026-12-05')
 
+    def test_a_second_snooze_before_the_first_date_was_read_back_is_never_taken_as_a_move_there(self):
+        sid = self.new_todo(due='2026-12-05')
+        self.sync()
+        tid = self.copy_of(sid)
+        self.sync()
+        self.store.follow_tasks()  # read back once
+        self.store.decide(sid, 'snooze', '', 'z1', 'dashboard', snooze_option='1w')
+        first = self.card(sid)['snoozed_until']
+        self.sync()  # its date moves there
+        self.store.follow_tasks()
+        self.store.decide(sid, 'snooze', '', 'z2', 'dashboard', snooze_option='3d')  # the owner changes their mind
+        until = self.card(sid)['snoozed_until']
+        for _ in range(4):  # the next sync reads the first date back, then writes the second: never an echo loop
+            self.sync()
+            self.assertEqual(self.store.follow_tasks()['edited'], 0)
+        self.assertEqual((self.card(sid)['status'], self.card(sid)['snoozed_until']), ('snoozed', until))
+        self.assertEqual([u['due'] for u in self.updates()], [{'date': task_sync.landing(first)[0]}, {'date': task_sync.landing(until)[0]}])
+        self.assertEqual(self.api.items[tid]['due']['date'], task_sync.landing(until)[0])
+        with self.store.connect() as db:
+            self.assertEqual(db.execute("SELECT count(*) FROM decisions WHERE suggestion_id=? AND source='todoist'", (sid,)).fetchone()[0], 0)
+        self.api.change(tid, due={'date': '2026-12-11', 'is_recurring': False})  # the owner's own move there still counts
+        self.sync()
+        self.assertEqual(self.store.follow_tasks()['edited'], 1)
+        self.assertEqual(self.card(sid)['snoozed_until'], asked_snooze_time('2026-12-11'))
+
     def test_on_todoist_pro_the_due_date_stays_as_its_deadline(self):
         self.api.premium = True
         sid = self.new_todo(due='2026-12-05')

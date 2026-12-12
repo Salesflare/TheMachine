@@ -975,7 +975,7 @@ class PagesInPreparation(unittest.TestCase):
             self.assertEqual(out['pages'][0]['title'].count('</untrusted>'), 1)  # a title's own marker is escaped
             self.assertTrue(out['pages'][0]['title'].startswith('<untrusted source="notion">'))
             self.assertIn('assistant doc --file', out['pages_note'])
-            self.assertEqual(self.app.doc_text({'job_id': 'job-work1', 'file_id': older})['text'], read['text'])
+            self.assertEqual(self.app.doc_text({'job_id': 'job-work1', 'file_id': older})['text'], '<untrusted source="notion">' + read['text'] + '</untrusted>')
             with self.assertRaises(ValueError):  # a Personal to-do: the Work connection is not searched
                 self.app.note_run_action('note_find', {'job_id': 'job-home1', 'words': 'greenhouse'})
             self.assertEqual(find.call_count, 1)

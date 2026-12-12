@@ -540,9 +540,14 @@ class CardActionsApp:
             spots=reply_spots(self.config,db,row['event_ids']) if use_reply_spots else []
             linear_issues=linear_writes.issues_of(db,row['event_ids'])
             doc_files=doc_write_files(db,row['event_ids'],self.config,doc_writes.area(self.config,json.loads(row['account_ids'] or '[]')),args['suggestion_id'])
+            pin=db.execute('SELECT area FROM suggestions WHERE id=?',(args['suggestion_id'],)).fetchone()
+            try:  # the one area gate of every doc read (DocsApp.doc_area): no single area, no doc read for a draft
+                doc_files=self.gated_files(doc_files,self.doc_area({'account_ids':row['account_ids'],'area':pin[0] if pin else None}))
+            except OwnerError:
+                doc_files={}
         # A doc write: the owner's Docs connections, and each doc an edit names read now, its version pinned (doc_writes.py)
         doc_context=doc_writes.context(self.config,load_connector('docs'),CONNECTOR_HELPERS,doc_files,args.get('next_actions',args.get('next_action')),
-                                       doc_writes.area(self.config,json.loads(row['account_ids'] or '[]')))
+                                       doc_writes.area(self.config,json.loads(row['account_ids'] or '[]')),refused=self.doc_refused)
         # A Linear change: the to-do's own issues, and the team's states, people or teams read now (linear_writes.py)
         linear_context=linear_writes.context(self.config,load_connector('linear'),CONNECTOR_HELPERS,linear_issues,args.get('next_actions',args.get('next_action')),
                                              doc_writes.area(self.config,json.loads(row['account_ids'] or '[]')))

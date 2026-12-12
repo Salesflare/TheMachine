@@ -3,7 +3,10 @@
 // is back in view) the first page loads again and is merged in front. Scrolled down the list, the rows in view stay
 // where they are; at the top, the new ones show. No "Checked …" line or Check now of its own: messages arrive within
 // seconds, and the To-dos page head keeps Check now.
-let ibFreshAt=0,ibFreshBusy=false,ibWasBusy=false;
+let ibFreshAt=0,ibFreshBusy=false,ibWasBusy=false,ibFreshGen=0;
+// A row changed here (Done, Snooze, Undo, inbox-actions.js ibSave): the list loads again in place. A load already on its
+// way began before the change, so its rows are dropped and it loads once more.
+function ibFreshNow(){ibFreshGen++;ibFresh()}
 // The still open reply window puts the owner's words in the row until the next refresh.
 function ibSent(id,body){const c=document.querySelector(`#conversations [data-ib-event="${id}"]`)?.children;
  if(!c?.[3])return;
@@ -14,9 +17,10 @@ function ibSent(id,body){const c=document.querySelector(`#conversations [data-ib
 const ibScroller=el=>{for(let e=el;e&&e!==document.body;e=e.parentElement){const o=getComputedStyle(e).overflowY;if(/auto|scroll/.test(o)&&e.scrollHeight>e.clientHeight)return e}return document.scrollingElement};
 async function ibFresh(){const v=$('#conversations');if(ibFreshBusy||!v||v.hidden||document.hidden)return;
  const key=ibKey(),p=pagers.get(key),rows=v.querySelector(`${IB_IN.list} .pager-rows`);if(!p||p.busy||!rows)return;
- ibFreshBusy=true;ibFreshAt=Date.now();let r,items;try{r=await ibLoad('0');items=[...r.items];
+ ibFreshBusy=true;ibFreshAt=Date.now();const gen=ibFreshGen;let r,items;try{r=await ibLoad('0');items=[...r.items];
   while(r.next&&items.length<p.items.length&&ibKey()===key&&rows.isConnected){r=await ibLoad(r.next);items.push(...r.items)}
  }catch{return}finally{ibFreshBusy=false}
+ if(gen!==ibFreshGen)return ibFresh();
  if(ibKey()!==key||v.hidden||!rows.isConnected||p.busy||JSON.stringify(items)===JSON.stringify(p.items)&&p.next===r.next)return;
  const sc=ibScroller(rows),list=[...rows.querySelectorAll(IB_IN.item)],top=Math.max(0,sc===document.scrollingElement?0:sc.getBoundingClientRect().top),
   anchor=sc.scrollTop>0&&list.find(x=>x.getBoundingClientRect().bottom>top),was=anchor&&[anchor.dataset.ibThread,anchor.getBoundingClientRect().top];

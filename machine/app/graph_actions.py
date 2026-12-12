@@ -17,6 +17,7 @@ import crm_fields
 import crm_fixes
 import crm_import
 import embeddings
+from machine.kinds import KINDS
 import enrichment
 import fleet
 import forgotten_people
@@ -1030,7 +1031,7 @@ class GraphActionsApp:
         if not accounts or not ids:return ''
         found,semantic=self.related(accounts,ids,'',limit,signals_only=True)  # a preparation: never history
         if not semantic:found=self.related_by_words(accounts,ids,row['title'],limit)  # meaning off, down or slow
-        rows={r['id']:r for r in self.store.events(accounts,event_ids=[i for i,_ in found])} if found else {}
+        rows={r['id']:r for r in self.store.events(accounts,event_ids=[i for i,_ in found]) if not (KINDS.get(r['kind']) or {}).get('notes')} if found else {}  # notes: note-find's, in the to-do's area
         # source_line skips the owner's own to-dos (owner.card: the card says "Added by you"); here each one names what it is
         where=lambda r:(source_line([r]) or 'Source: '+source_text(r))[8:]
         part=embeddings.starts(found)  # a long one that matched further on: where to read it

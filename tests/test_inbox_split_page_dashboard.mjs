@@ -35,7 +35,7 @@ assert.ok(mail>=0&&wa>=0&&li>=0&&grp>=0);
 Object.assign(rows[li],{state:'todo',todo:'e'.repeat(16),title:'Send Sam the pilot dates'});
 const TODOS={intercom:['waiting','Answer Dana about switching plans'],slack:['done','Send Rae the launch notes'],teams:['todo','Go through Kai\'s notes in the doc'],
  telegram:['promise','Bring the projector to the booth'],email:['dismissed','Confirm the booth quote']};
-rows.forEach((r,i)=>{const t=TODOS[r.channel];if(t)Object.assign(r,{state:t[0],todo:(i+1).toString(16).repeat(16),title:t[1]})});
+rows.forEach((r,i)=>{const t=TODOS[r.channel];if(t)Object.assign(r,t[0]==='promise'?{state:t[0],promise:40+i,by:'them',promiser:'Kai Mora',title:`${t[1]} <b>early</b>`,due:'2026-12-16'}:{state:t[0],todo:(i+1).toString(16).repeat(16),title:t[1]})});
 // the Slack channel (dump_channels CHANNEL, a place titled by its name): its circle has the channel's #, never "?"
 const slackRow=rows.find(r=>r.channel==='slack'&&data.reply[r.id].group);assert.equal(slackRow.who,'#launch');
 // the email's window's head is who it's with by first name ("Mila, Theo, Ann": it went to three), never "Name
@@ -339,12 +339,20 @@ try{
   await page.waitForFunction(()=>typeof state!=='undefined'&&state&&!document.querySelector('#tab-inbox').hidden);
   await page.evaluate(()=>document.querySelector('#tab-inbox').click());
   await page.waitForFunction(n=>document.querySelectorAll('#ib-list .ib-item').length===n,rows.length,{timeout:8000});
-  for(const [state,label] of [['todo','To-do'],['waiting','Waiting on others'],['promise','Promise'],['done',null],['dismissed',null]]){
+  for(const [state,label] of [['todo','To-do'],['waiting','Waiting on others'],['done',null],['dismissed',null]]){
    for(const r of rows.filter(r=>r.state===state)){
     const line=page.locator(`.ib-item:has([data-ib-event="${r.id}"]) .ib-out`);
     assert.equal(await line.count(),label?1:0,state);
-    if(label){assert.equal(await line.locator('b').textContent(),en[label]);assert.equal(await line.locator('a[href^="#card="]').count(),state==='promise'?0:1,state)}
+    if(label){assert.equal(await line.locator('b').textContent(),en[label]);assert.equal(await line.locator('a[href^="#card="]').count(),1,state)}
    }
+  }
+  // a promise says who promised what and by when, never the bare word "Promise": the what links to the promise's page,
+  // kept as text (another person's or an AI's words), untranslated, on one line cut like the to-do rows
+  for(const r of rows.filter(r=>r.state==='promise')){
+   const p=await page.locator(`.ib-item:has([data-ib-event="${r.id}"]) .ib-out`).evaluate(p=>{const a=p.querySelector('a'),s=getComputedStyle(p);
+    return {label:p.querySelector('b').textContent,text:p.textContent,href:a.getAttribute('href'),no:a.getAttribute('translate'),tags:a.children.length,line:s.whiteSpace+' '+s.textOverflow}});
+   assert.deepEqual(p,{label:en['{} promised'].replace('{}','Kai'),text:`${en['{} promised'].replace('{}','Kai')} ${r.title} · ${en['due {}'].replace('{}','Dec 16')}`,
+    href:`#promise/${r.promise}`,no:'no',tags:0,line:'nowrap ellipsis'});
   }
   await shot('page-current-todos');
   // no "Checked …" status or Check now beside the channels: messages come in by themselves

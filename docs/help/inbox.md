@@ -11,7 +11,7 @@ keywords: inbox, conversations, to do, waiting, snoozed, done, swipe, threads, d
 
 Open **Inbox** in the sidebar. On a phone, open the menu first. The Inbox is on by default and only you can see it. It brings together conversations from your connected email and chat accounts, newest first.
 
-A row links to its to-do in **For you**, even if its notification is scheduled for later. A to-do in **Waiting on others** has its own label, as does an open promise. **Looks done** to-dos don't appear under the conversation, even after they close.
+A row links to its to-do in **For you**, even if its notification is scheduled for later. A to-do in **Waiting on others** has its own label. An open promise says who promised what, and its date if it has one, with a link to the promise. **Looks done** to-dos don't appear under the conversation, even after they close.
 
 Salesflare email is listed under the customer's name, with the subject shown as it is for Gmail. An internal conversation shows the other person's name. If the latest email led to a to-do that was marked done or not needed, its row still links to it with that label. Other sources leave closed to-dos out.
 
@@ -28,9 +28,15 @@ On a phone, swipe a row to the right to mark it done, or to the left to snooze i
 
 On a computer, hover over or focus a row and choose **Mark done** or **Snooze**. In an open conversation, both actions are in the header, beside the **⋮** menu when it's shown. Use **Undo** after either action, or **Reopen** on a done conversation.
 
-Marking a conversation done or snoozing it does the same to its linked open [to-dos](cards.md). A to-do's **Snooze** also snoozes its conversation. **Mark done** closes the conversation once no linked to-do is left open. Reopening or unsnoozing the to-do brings the conversation back.
+Marking a conversation done or snoozing it does the same to its linked open [to-dos](cards.md). **Mark done** closes the conversation once no linked to-do is left open.
 
-When a snooze ends, the conversation and its snoozed to-do return near the top of their lists. A new incoming message brings the conversation and any linked snoozed to-dos back without waiting for a review. A completed to-do stays done unless the new message needs you to act on it again.
+A to-do's **Snooze** also snoozes its conversation. When every open to-do of a conversation is in **Later**, wherever it was snoozed, the conversation is under **Snoozed**, not **To do** or **Waiting**. Reopening or unsnoozing the to-do brings the conversation back.
+
+When a snooze ends, the conversation and its snoozed to-do return near the top of their lists. In the Inbox, the conversation is placed by the time it came back and shows that time. Until you open it, it stands out as new with a line saying when you snoozed it, such as "Snoozed 3 days ago".
+
+An opened conversation shows what you did with it between its messages, at the time it happened: "Snoozed until Wed 15:11", "Back from snooze", "Unsnoozed it", "Marked done", "Reopened it" and "Not needed". This covers its to-dos too, wherever you made the choice: the dashboard, Telegram, a connected AI or your task app ("Done in Todoist"). A change your task app repeats shows once.
+
+A new incoming message brings the conversation and any linked snoozed to-dos back without waiting for a review. A completed to-do stays done unless the new message needs you to act on it again.
 
 If your Gmail connection already has permission to move messages, **Mark done** archives the thread there, and **Snooze** takes it out of Gmail's inbox until it returns. Without that permission, the change applies only in The Machine.
 

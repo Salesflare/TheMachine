@@ -13,7 +13,7 @@ import graph
 import timeutil
 from seams import patch_everywhere
 
-from machine.app import inbox
+from machine.app import inbox, inbox_timeline
 from machine import todo_states
 from machine.store import inbox_threads, review, sent_echo
 from pinned import pinned
@@ -209,6 +209,105 @@ class Inbox(unittest.TestCase):
             self.assertNotIn(reply, self.kinds('me', current=clock.at))
             with self.store.connect() as db:
                 self.assertEqual(db.execute('SELECT status FROM suggestions WHERE id=?', (todo,)).fetchone()[0], 'completed')
+
+    def test_back_from_snooze_shows_the_time_it_came_back_and_reads_new_until_opened(self):
+        with pinned(NOW) as clock:
+            first, = self.add(chat('Inspect the form', 'one', 300))
+            snoozed = self.move(first, 'snooze', snooze_option='2h')
+            self.assertEqual(self.page()['counts']['snoozed'], 1)
+            clock.move(hours=1)
+            later, = self.add(chat('A newer message', 'two', -60))  # arrived while it was snoozed, before it came back
+            clock.move(hours=1, minutes=5)
+            got = self.page(current=clock.at)
+            self.assertEqual([r['id'] for r in got['items']], [first, later])  # back at the top, by the time it came back
+            back = got['items'][0]
+            self.assertEqual((back['at'], back['snoozed_at']), (snoozed['until'], NOW.isoformat()))
+            self.assertGreater(back['at'], got['items'][1]['at'])  # order and times agree
+            self.assertEqual(got['counts']['snoozed'], 0)
+            self.assertNotIn('snoozed_at', self.rows(show='all', current=clock.at)['Inspect the form'])  # All: by its message
+            # the same row when it is looked up alone (a link, the open conversation's header)
+            with self.store.connect() as db:
+                alone = inbox.row_for_event(db, first, ACCOUNTS, [OWNER])
+            self.assertEqual((alone['at'], alone['snoozed_at']), (back['at'], back['snoozed_at']))
+            clock.move(days=2)  # no cut-off: it keeps where it came back until something newer happens in it
+            self.assertEqual(self.kinds(current=clock.at), [first, later])
+            self.move(first, 'seen')
+            back = self.page(current=clock.at)['items'][0]
+            self.assertEqual((back['id'], back['at']), (first, snoozed['until']))  # opened: read, its place kept
+            self.assertNotIn('snoozed_at', back)
+            clock.move(minutes=1)
+            reply, = self.add({**chat('Here is the form', 'two'), 'occurred_at': clock.at.isoformat()})
+            news, = self.add({**chat('One more detail', 'one'), 'occurred_at': (clock.at + dt.timedelta(seconds=1)).isoformat()})
+            got = self.page(current=clock.at + dt.timedelta(seconds=1))['items']
+            self.assertEqual([r['id'] for r in got], [news, reply])  # a new message: normal order by newest activity
+            self.assertNotIn('snoozed_at', got[0])
+
+    def test_a_todo_back_from_snooze_brings_its_conversation_back_the_same_way(self):
+        with pinned(NOW) as clock:
+            first, other = self.add(chat('Please check the order', 'one', 300), chat('Sounds good', 'two', 10))
+            todo = self.todo(first)
+            self.store.decide(todo, 'snooze', '', 'later', 'dashboard', snooze_option='2h')
+            self.assertEqual(self.kinds('me'), [])
+            clock.move(hours=2, minutes=1)
+            self.store.wake_snoozed()
+            for show in ('inbox', 'me'):
+                back = self.page(show=show, current=clock.at)['items'][0]
+                self.assertEqual((back['id'], back['snoozed_at']), (first, NOW.isoformat()))
+            self.assertEqual(self.kinds(current=clock.at), [first, other])
+
+    def marks(self, event, clock):
+        with self.store.connect() as db:
+            return [(m['kind'], m['at'], m.get('until'), m.get('via')) for m in inbox_timeline.marks(db, event, clock.at.isoformat())]
+
+    def test_an_opened_conversation_lists_what_the_owner_did_with_it_when_it_happened(self):
+        with pinned(NOW) as clock:
+            first, = self.add(chat('Inspect the form', 'one', 300))
+            taken = self.move(first, 'snooze', snooze_option='2h')
+            self.move(first, 'undo', undo=taken['undo'])  # taken back at once: neither line
+            self.assertEqual(self.marks(first, clock), [])
+            snoozed = self.move(first, 'snooze', snooze_option='2h')
+            self.assertEqual(self.marks(first, clock), [('snoozed', NOW.isoformat(), snoozed['until'], None)])
+            clock.move(hours=2, minutes=5)
+            back = [('snoozed', NOW.isoformat(), snoozed['until'], None), ('back', snoozed['until'], None, None)]
+            self.assertEqual(self.marks(first, clock), back)
+            self.move(first, 'done')
+            done_at = clock.at.isoformat()
+            clock.move(minutes=5)
+            self.move(first, 'reopen')
+            self.assertEqual(self.marks(first, clock), [*back, ('done', done_at, None, None), ('reopened', clock.at.isoformat(), None, None)])
+            clock.move(minutes=5)
+            self.move(first, 'snooze', snooze_option='2h')
+            clock.move(minutes=5)
+            self.move(first, 'reopen')  # brought back before it ran out: Unsnoozed, never Back from snooze
+            self.assertEqual([m[0] for m in self.marks(first, clock)][-2:], ['snoozed', 'unsnoozed'])
+            other, = self.add(chat('Unrelated', 'two', 5))
+            self.assertEqual(self.marks(other, clock), [])
+
+    def test_conversation_lines_take_its_todos_decisions_from_every_surface_once(self):
+        with pinned(NOW) as clock:
+            first, = self.add(chat('Please check the order', 'one', 300))
+            todo = self.todo(first)
+            self.store.decide(todo, 'snooze', '', 'later', 'dashboard', snooze_option='2h')  # mirrored in the Inbox: one line
+            lines = self.marks(first, clock)
+            self.assertEqual([(m[0], m[3]) for m in lines], [('snoozed', None)])
+            self.assertTrue(lines[0][2])
+            clock.move(minutes=10)
+            self.store.decide(todo, 'accept', '', 'wake', 'dashboard')
+            clock.move(minutes=10)
+            for n in range(3):  # a task app echoing one change: one line, in its own words
+                self.store.decide(todo, 'complete', '', f'task-done:{n}', 'todoist')
+                clock.move(seconds=5)
+            clock.move(minutes=10)
+            self.store.decide(todo, 'reopen', '', 'task-reopen:1', 'todoist')
+            clock.move(minutes=10)
+            self.store.decide(todo, 'complete', '', 'done-check:x', 'assistant')  # The Machine by itself: no line
+            clock.move(minutes=10)
+            self.store.decide(todo, 'reopen', '', 'back', 'dashboard')
+            clock.move(minutes=10)
+            self.store.decide(todo, 'reject', 'Handled elsewhere', 'gone', 'telegram')
+            kinds = [(m[0], m[3]) for m in self.marks(first, clock)]
+            self.assertEqual(kinds, [('snoozed', None), ('unsnoozed', None), ('done', 'Todoist'), ('reopened', 'Todoist'),
+                                     ('not_needed', None)])  # reopened again after The Machine's own close: one line
 
     def test_synced_sent_reply_updates_a_snoozed_conversation_without_waking_it(self):
         with pinned(NOW) as clock:
@@ -492,8 +591,25 @@ class Inbox(unittest.TestCase):
         self.assertEqual({k: every[owes][k] for k in ('what', 'mine', 'state', 'todo', 'title')},
                          {'what': 'Wednesday', 'mine': False, 'state': 'todo', 'todo': todo['id'], 'title': 'Who picks up the kids on Wednesday?'})
         self.assertEqual({k: every[asked][k] for k in ('what', 'mine', 'state', 'todo')}, {'what': 'Signed form?', 'mine': True, 'state': 'waiting', 'todo': ask['id']})
-        self.assertEqual({k: every[mine][k] for k in ('what', 'mine', 'state')}, {'what': 'sure, I will add it this week', 'mine': True, 'state': 'promise'})
+        # what was promised and by whom, to open the promise itself (never the bare word "Promise")
+        self.assertEqual({k: every[mine][k] for k in ('what', 'mine', 'state', 'by', 'title')},
+                         {'what': 'sure, I will add it this week', 'mine': True, 'state': 'promise', 'by': 'me', 'title': 'add a Done button'})
+        self.assertIsInstance(every[mine]['promise'], int)
+        self.assertNotIn('promiser', every[mine])
         self.assertNotIn('todo', every[mine])  # a promise with no to-do has no to-do link
+
+    def test_their_promise_row_says_who_promised_what_and_when(self):
+        theirs, asked, both = self.add(mail('Jo Lake <jo@lake.example>', 'Receipt', 'r1', minutes_ago=60),
+                                       mail('Kim Low <kim@low.example>', 'Order form', 'o1', minutes_ago=30),
+                                       mail(f'Owner <{OWNER}>', 'Re: Order form', 'o1', minutes_ago=20, to='Kim Low <kim@low.example>', labels=('SENT',)))
+        later = self.store.promise({'direction': 'theirs', 'event_id': theirs, 'who': 'Jo Lake', 'what': 'send the receipt', 'due': '2026-12-20'})
+        self.promised(asked, who='Kim Low', what='send the signed order form')
+        self.promised(both, direction='mine', who='Kim Low', what='review the order form')
+        every = {r['id']: r for r in self.page()['items']}
+        self.assertEqual({k: every[theirs].get(k) for k in ('state', 'promise', 'by', 'promiser', 'title', 'due')},
+                         {'state': 'promise', 'promise': later['id'], 'by': 'them', 'promiser': 'Jo Lake', 'title': 'send the receipt', 'due': '2026-12-20'})
+        # the owner's own comes first: it is what waits on them
+        self.assertEqual({k: every[both].get(k) for k in ('by', 'title', 'due')}, {'by': 'me', 'title': 'review the order form', 'due': None})
 
     def test_waiting_goes_by_what_is_owed_never_by_who_wrote_last(self):
         # rows shaped like an owner's real "Waiting on them" list before: their own last word everywhere, none owed
@@ -542,6 +658,56 @@ class Inbox(unittest.TestCase):
         self.assertNotIn(they_said, [r['id'] for r in self.page(show='them')['items']])  # kept: nothing owed any more
         self.store.decide(deck['id'], 'complete', '', 'done-1', 'dashboard')
         self.assertNotIn(owes, [r['id'] for r in self.page(show='me')['items']])  # done: nothing waits on the owner
+
+    def later_scenario(self):
+        """Four conversations: one whose to-do is under Later, one waiting on someone under Later, one with a For you
+        to-do, one with the owner's promise and a to-do under Later. The Later ones were snoozed in a task app, so the
+        Inbox never saw the choice. test_inbox_todo_view_dashboard.mjs draws it (dump_views)."""
+        slept, waits, owes, both = self.add(
+            mail('Niko Hale <niko@hale.example>', 'Try someone else?', 's1', minutes_ago=50),
+            mail(f'Owner <{OWNER}>', 'Signed form?', 's2', minutes_ago=40, to='Sam Ridge <sam@ridge.example>', labels=('SENT',)),
+            mail('Mila Under <mila@north.example>', 'Can you send the deck?', 's3', minutes_ago=30),
+            chat('sure, I will add it this week', '3161@s.whatsapp.net', minutes_ago=20, from_me=True))
+        claim = self.store.begin_analysis(['work', 'home'], 120)
+        later = self.store.suggest('work:s1', 'Follow up with the new contact', 'They stepped back.', [slept])
+        ask = self.store.suggest('work:s2', 'Get the signed form from Sam', 'Sam has it.', [waits])
+        self.store.suggest('work:s2:asked', 'Get the signed form from Sam', 'Asked Sam.', [waits], card_id=ask['id'], match=True, waiting_on='Sam to sign')
+        deck = self.store.suggest('work:s3', 'Send Mila the deck', 'They asked for it.', [owes])
+        chore = self.store.suggest('home:s4', 'Add the Done button', 'Promised it.', [both])
+        self.store.finish_analysis(claim['analysis_id'], 'Four to-dos.', no_todo=[])
+        until = (NOW + dt.timedelta(days=2)).isoformat()
+        for sid in (later['id'], ask['id'], chore['id']):  # snoozed in a task app: the Inbox never saw the choice
+            self.store.decide(sid, 'snooze', '', f'app-{sid}', 'todoist', snoozed_until=until)
+        self.promised(both, direction='mine', who='Kris Ulb', what='add a Done button')
+        return slept, waits, owes, both, deck, until
+
+    def test_a_conversation_whose_only_work_is_under_later_is_snoozed_wherever_it_was_snoozed(self):
+        # the owner's To do once listed rows with no To-do line: their to-do was under Later (snoozed from a task app,
+        # or before the Inbox mirrored snoozes), so it counted toward To do while its row showed nothing
+        slept, waits, owes, both, deck, until = self.later_scenario()
+        got = self.page()
+        self.assertEqual([r['id'] for r in got['items']], [both, owes])  # out of Inbox
+        self.assertEqual(got['counts'], {'me': 2, 'them': 0, 'snoozed': 2})
+        me = self.page(show='me')['items']
+        self.assertEqual([r['id'] for r in me], [both, owes])  # the count is the rows
+        self.assertEqual({r['id']: r['state'] for r in me}, {both: 'promise', owes: 'todo'})  # each with its line
+        self.assertEqual(self.page(show='them')['items'], [])
+        snoozed = {r['id']: r for r in self.page(show='snoozed')['items']}
+        self.assertEqual(sorted(snoozed), sorted([slept, waits]))
+        self.assertEqual({(r['conversation_state'], r['snoozed_until']) for r in snoozed.values()}, {('snoozed', until)})
+        self.assertNotIn('later', snoozed[slept])
+        self.assertIn(slept, [r['id'] for r in self.page(show='all')['items']])
+        self.assertEqual(self.move(slept, 'reopen'), {'status': 'open'})  # Unsnooze brings its to-do back
+        self.assertEqual([r['id'] for r in self.page(show='me')['items']], [both, owes, slept])
+        self.assertEqual(self.page(show='them', current=NOW + dt.timedelta(days=3))['counts']['them'], 1)  # its wake time passed
+        self.store.decide(deck['id'], 'complete', '', 'done-deck', 'dashboard')
+        self.assertEqual(self.page()['counts']['me'], 2)
+
+    def test_counts_are_the_rows_in_every_view(self):
+        self.later_scenario()
+        counts = self.page()['counts']
+        for show in ('me', 'them', 'snoozed'):
+            self.assertEqual(len(self.page(show=show)['items']), counts[show], show)
 
     def test_a_threads_lookup_goes_by_its_own_index(self):
         # by account_id alone SQLite walked the account's every message for each row (a quarter second a thread at scale)
@@ -726,6 +892,18 @@ class Inbox(unittest.TestCase):
                 self.assertEqual(inbox.row_for_event(db, event, ACCOUNTS, [OWNER]), expected)
             for event in (excluded, foreign, deleted, 99999):
                 self.assertIsNone(inbox.row_for_event(db, event, ACCOUNTS, [OWNER]))
+
+
+def dump_views():
+    """later_scenario's Inbox views as api/inbox answers them, from the real page(): {show: page}, for
+    test_inbox_todo_view_dashboard.mjs. All names and messages are made up."""
+    case = Inbox('test_counts_are_the_rows_in_every_view')
+    case.setUp()
+    try:
+        case.later_scenario()
+        return {show: case.page(show=show) for show in ('inbox', 'me', 'them', 'snoozed', 'all')}
+    finally:
+        case.doCleanups()
 
 
 if __name__ == '__main__':

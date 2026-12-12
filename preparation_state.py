@@ -521,7 +521,26 @@ def result_shown(call):
     result = decoded(call['result'])
     if call['tool'] in MERCHANT_TOOLS and isinstance(result, dict):
         return {'products_found': len(result.get('offers') or []), 'products_on_todo': len(result.get('picks') or [])}
-    return result
+    return without_notes(result)
+
+
+NOTE_LEFT_OUT = '[note text left out: read it again with assistant note or assistant doc]'
+
+
+def without_notes(value):
+    """An earlier call's result with every note's and doc's text (Obsidian, Notion, a Google Doc or Word file, as
+    note-find, note and doc wrap them in <untrusted>) left out: a continuation reads it again through the to-do's area
+    check, and a doc deleted, unshared or edited since is never brought back from a receipt. Plain or as JSON text."""
+    from machine import kinds  # noqa: PLC0415
+    sources = '|'.join(sorted({re.escape(row['service']) for row in kinds.KINDS.values() if row['notes']}))
+    marked = re.compile(r'<untrusted source=\\*"(?:' + sources + r')\\*">.*?(?:</untrusted>|\Z)', re.S)  # one the journal clipped: to its end
+    if isinstance(value, str):
+        return marked.sub(NOTE_LEFT_OUT, value)
+    if isinstance(value, list):
+        return [without_notes(v) for v in value]
+    if isinstance(value, dict):
+        return {k: without_notes(v) for k, v in value.items()}
+    return value
 
 
 def summary(call):

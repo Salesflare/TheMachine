@@ -40,11 +40,14 @@ MAIL, CALENDAR, WHATSAPP = ('gmail', 'outlook', 'imap'), ('calendar', 'outlook_c
 CONNECTOR_HISTORY = services.of(flag='history')  # a connector with its own history_page (connectors/teams.py, ...)
 
 
-def kind(account):
-    """How a connection's history is read ('mail', 'calendar', 'whatsapp', 'slack', 'connector'), None: it has none."""
+def kind(account, config=None):
+    """How a connection's history is read ('mail', 'calendar', 'whatsapp', 'slack', 'connector'), None: it has none.
+    Docs has history only while its documents are kept (config's doc_pages flag, doc_pages.enabled)."""
+    import doc_pages  # noqa: PLC0415
     service = account.get('service', 'gmail')
     return ('mail' if service in MAIL else 'calendar' if service in CALENDAR else 'whatsapp' if service in WHATSAPP
-            else 'slack' if service == 'slack' else 'connector' if service in CONNECTOR_HISTORY else None)
+            else 'slack' if service == 'slack' else 'connector' if service in CONNECTOR_HISTORY
+            or service == 'docs' and doc_pages.enabled(config) else None)
 
 
 def ensure(db):
@@ -202,7 +205,7 @@ def progress(db, account_ids):
 def card(config, account, choice):
     """A card's History choice: {'choice': what the owner picked (None: the setting's), 'days': the depth in force,
     'choices': CHOICES}. None for a connection without history, or LinkedIn and X (their own slow setting)."""
-    if not kind(account) or account.get('service') in SOCIAL or account.get('shared'):
+    if not kind(account, config) or account.get('service') in SOCIAL or account.get('shared'):
         return None
     return {'choice': choice, 'days': depth(config, account, choice), 'all': ALL_DAYS, 'choices': list(CHOICES)}
 

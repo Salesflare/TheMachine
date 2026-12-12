@@ -90,14 +90,24 @@ if(preview){
    const mid=r=>r.top+r.height/2,max=row.scrollWidth-row.clientWidth;
    return {ok:(!mobile||a.right<=z.left&&chips.every(c=>Math.abs(mid(c)-mid(z))<0.5))&&z.right<=innerWidth&&chips.every(c=>Math.abs(c.height-z.height)<0.5)&&on.left>=a.left-0.5&&on.right<=a.right+0.5,
     chips:chips.length,text:row.innerText,start:row.classList.contains('ib-fade-s')===row.scrollLeft>1,end:row.classList.contains('ib-fade-e')===row.scrollLeft<max-1}},mobile);
-  const fits=async()=>{await page.waitForFunction(()=>{const row=document.querySelector('#ib-bar .scope-filter'),on=row?.querySelector('[aria-pressed=true]');if(!on)return false;
-   const a=row.getBoundingClientRect(),c=on.getBoundingClientRect();return c.left>=a.left-0.5&&c.right<=a.right+0.5});const f=await fit();assert.ok(f.ok&&f.start&&f.end,JSON.stringify(f));assert.equal(f.chips,6);assert.doesNotMatch(f.text,/…|\.\.\./)};
+  // the row redraws its fades a frame after a size change (a ResizeObserver), so wait for that frame; a fade that
+  // never follows still fails below
+  const settled=()=>page.waitForFunction(()=>{const row=document.querySelector('#ib-bar .scope-filter'),on=row?.querySelector('[aria-pressed=true]');if(!on)return false;
+   const a=row.getBoundingClientRect(),c=on.getBoundingClientRect(),x=row.scrollLeft,k=row.classList;
+   return c.left>=a.left-0.5&&c.right<=a.right+0.5&&k.contains('ib-fade-s')===x>1&&k.contains('ib-fade-e')===x<row.scrollWidth-row.clientWidth-1},null,{timeout:5000}).catch(()=>{});
+  const fits=async()=>{await settled();const f=await fit();assert.ok(f.ok&&f.start&&f.end,JSON.stringify(f));assert.equal(f.chips,6);assert.doesNotMatch(f.text,/…|\.\.\./)};
   await page.goto(`http://127.0.0.1:${server.address().port}/`);
   await page.locator('#tab-inbox:not([hidden])').waitFor({state:'attached'});
   await page.locator('#tab-inbox').evaluate(el=>el.click());
   await item(1).waitFor();await page.locator('.ib-channel').waitFor();
   await item(4).locator('.msg-tick[data-delivery="read"]').waitFor();
   await fits();
+  // six chips never fit this row (400 px wide on the wide layout, less on a phone): the end fades from the start
+  const views=page.locator('#ib-bar .scope-filter'),fades=()=>views.getAttribute('class');
+  assert.ok(await views.evaluate(r=>r.scrollWidth>r.clientWidth+1),'the views overflow their row');assert.match(await fades(),/ib-fade-e/);
+  // the chips changing size, with no scroll or window resize (as when the wide layout or a font arrives late), redraws the fade
+  await views.evaluate(r=>{for(const c of r.querySelectorAll('[aria-pressed=false]'))c.style.display='none'});await settled();assert.doesNotMatch(await fades(),/ib-fade-e/);
+  await views.evaluate(r=>{for(const c of r.querySelectorAll('[aria-pressed=false]'))c.style.display=''});await fits();assert.match(await fades(),/ib-fade-e/);
   assert.equal(await chip('me').locator('small').textContent(),'2');
   assert.equal(await chip('them').locator('small').textContent(),'1');
   if(!mobile){const row=page.locator('#ib-bar .scope-filter'),box=await row.boundingBox();await page.mouse.move(box.x+box.width/2,box.y+box.height/2);

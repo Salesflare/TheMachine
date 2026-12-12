@@ -749,7 +749,8 @@ class TalkApp:
                 return {'id': rid, 'kind': 'meeting', 'title': clamp(meeting['title'], 200), 'when': when,
                         **({'where': clamp(meeting['location'], 160)} if meeting.get('location') else {}), 'with': meeting['people'][:12],
                         'card': {'kind': 'meeting', 'title': clamp(meeting['title'], 200), 'line': when, 'event': int(rid[6:])}}
-            rows = self.store.events(accounts, event_ids=[int(rid[6:])])
+            # a doc's kept text (docs.page) is read by a model through note-find only, in its to-do's area (obsidian.marked)
+            rows = [r for r in self.store.events(accounts, event_ids=[int(rid[6:])]) if r['kind'] != 'docs.page']
             if rows:
                 r = rows[0]
                 return {'id': rid, 'kind': 'message', 'title': clamp(' '.join(str(r['title'] or '').split()), 200), 'what': source_text(r),

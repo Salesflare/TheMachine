@@ -9,6 +9,8 @@ import time
 import graph
 import mail_senders
 import own_addresses
+import timeutil
+from machine.app import inbox_timeline
 from machine.config import LOG
 from machine.sources.exclusions import excluded_by_rules, routine_rules
 from machine.sources.gmail import Gmail, message_event
@@ -58,10 +60,17 @@ class ConversationApp:
     def message_context_quiet(self, suggestion_id, event=None, also=()):
         """message_context for the originals: None when it can't be read, so the message itself still shows."""
         try:
-            return self.message_context(suggestion_id, event=event, also=also)
+            found = self.message_context(suggestion_id, event=event, also=also)
         except (ValueError, sqlite3.Error) as error:
             LOG.info('message context suggestion=%s event=%s error=%s', suggestion_id, event, type(error).__name__)
             return None
+        if found and event and not suggestion_id:  # a conversation opened by itself: what the owner did with it
+            try:
+                with self.store.connect() as db:
+                    found['marks'] = inbox_timeline.marks(db, int(event), timeutil.now())
+            except (ValueError, sqlite3.Error) as error:  # the lines are extra: the conversation still shows
+                LOG.info('conversation marks event=%s error=%s', event, type(error).__name__)
+        return found
 
     def mail_account_of(self, found):
         """The Gmail account of an email's thread, when its thread can be read live; else None."""

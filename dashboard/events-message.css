@@ -7,6 +7,15 @@
 .convo-chat .convo-app{flex:none;color:var(--faint);font-weight:400}.convo-chat .convo-app::before{content:"·";margin-right:8px}
 .convo .convo-day>span{display:inline-block;padding:3px 10px;border-radius:var(--r-pill);background:color-mix(in srgb,var(--text) 6%,transparent);color:var(--muted)}
 .convo .convo-day+.convo-thread{margin-top:8px}
+/* What the owner did with the conversation (markLine): a quiet centered line between messages, as a chat app's */
+.convo-mark{display:flex;justify-content:center;margin:var(--sp-2) 0;font-size:var(--fs-xs);color:var(--muted);text-align:center}
+.convo-mark>span{padding:3px 10px;border-radius:var(--r-pill);background:color-mix(in srgb,var(--text) 6%,transparent)}
+.convo-mark time{color:var(--faint)}
+/* in a chat, as far from the bubble above as the next sender's turn, and closer to each other */
+.convo>.convo-mark{margin:var(--sp-3) 0 0}.convo>.convo-mark+.convo-mark{margin-top:var(--sp-2)}
+/* in an email's thread (markThread), the lines are a band of their own between two cards */
+.convo-band{flex:none;margin:0}.convo-band+.convo-band{margin-top:var(--sp-2)}
+.convo-band:not(.convo-band+.convo-band){padding-top:var(--sp-3);border-top:1px solid var(--border)}
 .convo-this{display:flex;align-items:center;gap:6px;margin:8px 4px 2px;font-size:var(--fs-xs);font-weight:var(--fw-medium);color:var(--muted)}
 .convo-this::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--mint)}
 .convo-turn.me>.convo-this{flex-direction:row-reverse}
