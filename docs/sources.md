@@ -431,6 +431,13 @@ Comments, replies and @mentions on the owner's docs (`docs.comment`, `docs.menti
 
 **Reading:** the first run looks back 30 days and only learns existing suggestions; polls overlap two hours. Events link people by the commenter's email, and follow the account's Work/Personal label and the [Shared Graph](shared-graph.md) rules like mail.
 
+**Documents as knowledge (`docs.page`, `doc_pages.py`):** each Google Doc's and Word file's own text, one event per document (source id `page:<file id>`), kept like a Notion page or an Obsidian note (`notes` in `machine/kinds.py`): indexed, embedded, and found by a to-do's run with `note-find`, in its area only. Never news: it comes in reviewed and makes no to-do. Not for a Fleet-shared connection.
+
+- Live: Google through Drive's changes feed (`drive.changes.getStartPageToken`, then `drive.changes.list` with `includeRemoved`; the same `drive.readonly`, or `drive.file` for the docs the app made). The first sync only takes a starting token, so setup never waits on documents. A changed doc is read once it has been still for 15 minutes, at most 8 a run; the rest wait in the checkpoint (`page_queue`). Microsoft through the drive delta the sync already reads: each changed Word file it downloads also gives its text.
+- Gone: a doc deleted, trashed, no longer shared with the owner (Google's `removed`), deleted in OneDrive (`deleted` in the delta), or answering 403, 404 or 410 when read becomes a tombstone. Its title, text, earlier versions, vectors and passages are cleared (`embeddings.forget`, for every source's deletion).
+- History: older documents come in through `history_page` like Notion pages ([History](#history)), 3 a step: Google newest first by `modifiedTime` with a page cursor; Microsoft by listing the whole drive once through a fresh delta, then reading the Word files changed in the window. History owns everything changed before its walk began (`HISTORY_UPPER_DAYS = 0`).
+- Limits: only Google Docs and Word files; Sheets, Slides, PDFs and other files stay on-demand reads. Microsoft lists no files shared with the owner after November 2026, so those don't come in.
+
 **Acting on docs:**
 
 - A to-do's preparation can read one doc's text with `assistant doc --event <id> --job <job>`, only while that job runs and only for the task's own doc events.

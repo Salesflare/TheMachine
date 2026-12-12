@@ -8,7 +8,7 @@ keywords: older messages, backfill, archive, past emails, all history, how far b
 ---
 ## What it keeps
 
-Your Machine brings in about a year of older email, meetings, [Notion](notion.md) pages and WhatsApp, Slack and Teams messages, or more if you pick it (see How far back, below). Search finds them, also by meaning, threads show them, and the [Calendar](calendar.md) shows past meetings.
+Your Machine brings in about a year of older email, meetings, [Notion](notion.md) pages, [docs](docs.md) and WhatsApp, Slack and Teams messages, or more if you pick it (see How far back, below). Search finds them, also by meaning, threads show them, and the [Calendar](calendar.md) shows past meetings.
 
 Each connection in **Connections** says how far back it reaches, like **History: back to** November 2025.
 

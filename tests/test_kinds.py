@@ -185,7 +185,7 @@ class Registry(unittest.TestCase):
         self.assertEqual(set(kinds.of(flag='body_spacing_reread')), {'salesflare.email', 'intercom.conversation'})
         # the owner's notes: what a to-do's run reads and searches as notes (machine/app/obsidian.py), from here only
         from machine.app import obsidian
-        self.assertEqual(set(kinds.of(flag='notes')), {'notion.page', 'obsidian.note'})
+        self.assertEqual(set(kinds.of(flag='notes')), {'notion.page', 'obsidian.note', 'docs.page'})
         self.assertEqual(obsidian.NOTE_KINDS, {k: kinds.KINDS[k]['service'] for k in kinds.of(flag='notes')})
 
     def test_it_says_what_the_code_says_today(self):
@@ -246,7 +246,7 @@ class Registry(unittest.TestCase):
         chats = {'whatsapp.message', 'slack.message', 'teams.message', 'linkedin.message', 'x.dm', 'x.mention', 'telegram.message', 'signal.message'}
         self.assertEqual({group: set(found) for group, found in graph.TIMELINE_SOURCES}, {
             'email': {'gmail.message', 'salesflare.email'}, 'meetings': meetings, 'intercom': {'intercom.conversation'}, 'chats': chats})
-        self.assertEqual(graph.DOC_KINDS, ('docs.comment', 'docs.mention', 'docs.suggestion', 'docs.shared'))
+        self.assertEqual(graph.DOC_KINDS, ('docs.comment', 'docs.mention', 'docs.suggestion', 'docs.shared'))  # not a doc's own text
         import record_log
         import shared_graph
         import shared_graph_private

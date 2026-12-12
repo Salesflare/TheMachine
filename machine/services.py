@@ -34,7 +34,7 @@ A service's row:
   a call through one of them stays out (machine/sources/phone_calls.py); a call the phone made itself always comes in.
   Empty for every service today: no connection here brings in calls yet.
 - history: its connector brings in older messages or pages itself, as history (its history_page: Teams, LinkedIn, X,
-  Notion; machine/store/history.py CONNECTOR_HISTORY). False for the rest: mail, calendars, WhatsApp and Slack are
+  Notion, Docs; machine/store/history.py CONNECTOR_HISTORY). False for the rest: mail, calendars, WhatsApp and Slack are
   read by machine/app/history.py, and most have none.
 - reads, does: the words of its connection card's two switches (SWITCHES below).
 
@@ -116,7 +116,7 @@ SERVICES = {
     'todoist': {**_NO, 'name': 'Todoist', 'short': 'Todoist', 'unit': 'items', 'group': WORK, 'signin': 'todoist', 'no_scope': True, 'both': True},
     'ms_todo': {**_NO, 'name': 'Microsoft To Do', 'short': 'Microsoft To Do', 'unit': 'items', 'group': WORK, 'signin': 'microsoft_todo', 'no_scope': True, 'both': True},
     'google_tasks': {**_NO, 'name': 'Google Tasks', 'short': 'Google Tasks', 'unit': 'items', 'group': WORK, 'signin': 'google_tasks', 'no_scope': True, 'both': True},
-    'docs': {**_NO, 'name': 'Docs', 'short': 'Microsoft OneDrive', 'unit': 'items', 'group': DOCS, 'signin': 'microsoft_docs', 'no_scope': True},
+    'docs': {**_NO, 'name': 'Docs', 'short': 'Microsoft OneDrive', 'unit': 'items', 'group': DOCS, 'signin': 'microsoft_docs', 'no_scope': True, 'history': True},
     'notion': {**_NO, 'name': 'Notion', 'short': 'Notion', 'unit': 'items', 'group': DOCS, 'signin': 'notion', 'history': True},
     'google_meet': {**_NO, 'name': 'Google Meet', 'short': 'Google Meet', 'unit': 'meetings', 'group': MEETINGS, 'signin': 'google_meet',
                     'video': 'meet', 'video_links': ('meet.google.com/',)},
@@ -164,8 +164,8 @@ SWITCHES = {
     'linear': ('Read issues', 'Add and update issues you approve'),
     'todoist': ('Bring in tasks', 'Add and close tasks'), 'ms_todo': ('Bring in tasks', 'Add and close tasks'),
     'google_tasks': ('Bring in tasks', 'Add and close tasks'),
-    'docs': ('Read comments and shares', 'Open docs, make edits you approve'),
-    'google_docs': ('Read comments and shares', 'Open docs, make edits you approve'),
+    'docs': ('Read docs, comments and shares', 'Open docs, make edits you approve'),
+    'google_docs': ('Read docs, comments and shares', 'Open docs, make edits you approve'),
     'notion': ('Read pages and comments','Open pages, make edits you approve'),
     'obsidian': ('Read notes', 'Edit notes you approve'), 'rss': ('Read the feed', None), 'web_page': ('Watch the page', None),
     'browser': ('Read visits', None), 'gateway': ('Watch Machine health', None), 'shop': ('Read Shop orders', None),

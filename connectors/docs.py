@@ -2,7 +2,9 @@
 
 What comes in (each an event, linked to people like mail): a doc someone shared with the owner (docs.shared), a comment
 or reply on a doc the owner owns or a thread they are in (docs.comment), a comment anywhere that @mentions them
-(docs.mention), and new suggested edits on a doc they own (docs.suggestion; tracked changes in Word).
+(docs.mention), and new suggested edits on a doc they own (docs.suggestion; tracked changes in Word). And, as the
+owner's knowledge, never news, each Google Doc and Word file's own text (docs.page, doc_pages.py): kept current as it
+changes, gone when the doc is deleted or no longer shared with the owner, older ones brought in as history.
 
 The sign-in is the one the Machine already has for that address: Google through its token broker (google_api.py), and
 Microsoft through its broker or the owner's own app (ms_graph.py). Gmail's and gog's scopes stay as they are. Reading
@@ -42,6 +44,7 @@ import http.client
 import io
 import json
 import re
+import sys
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -49,13 +52,14 @@ import zipfile
 from xml.etree import ElementTree
 from xml.parsers import expat
 
+import doc_pages
 import google_links
 
 KINDS = {'docs.comment': 'Doc comment', 'docs.mention': 'Doc mention', 'docs.suggestion': 'Suggested edit',
-         'docs.shared': 'Shared doc'}
+         'docs.shared': 'Shared doc', doc_pages.KIND: 'Document'}
 # How each kind reads in the message viewer (email, chat, notification or card) and the app its link opens in
 # (machine/store/message_view.py; docs/adding-a-source.md, "How a message reads")
-VIEWS = {'docs.comment': 'card', 'docs.mention': 'card', 'docs.suggestion': 'card', 'docs.shared': 'card'}
+VIEWS = {'docs.comment': 'card', 'docs.mention': 'card', 'docs.suggestion': 'card', 'docs.shared': 'card', doc_pages.KIND: 'card'}
 APP = {'docs.google.com': 'Google Docs', 'sharepoint.com': 'OneDrive', 'onedrive.live.com': 'OneDrive'}
 SETUP = {
     # Microsoft only for now, so the tile says so; a Google Docs one gets its own name once the broker offers it
@@ -684,8 +688,9 @@ def sync_google(store, config, account, helpers, state, now):
                 events.append(suggestion_event(account, owner, 'google', f['id'], f.get('name'), changed.isoformat(), new,
                                                person(editor), f.get('webViewLink')))
     more = not (cycle['shared_done'] and cycle['recent_done'])
-    return events, {'seen': trim(seen), 'suggested': dict(list(marks.items())[-200:]),
-                    'google_cycle': cycle if more else None, 'more': more, 'caught_up_at': cycle['at']}
+    pages, kept = doc_pages.google(sys.modules[__name__], store, source, account, state, now) if doc_pages.on(account) else ([], {})
+    return events + pages, {'seen': trim(seen), 'suggested': dict(list(marks.items())[-200:]),
+                            'google_cycle': cycle if more else None, 'more': more, 'caught_up_at': cycle['at'], **kept}
 
 
 def sync_microsoft(store, config, account, helpers, state, now):
@@ -723,16 +728,23 @@ def sync_microsoft(store, config, account, helpers, state, now):
     own = [(str((i.get('parentReference') or {}).get('driveId') or ''), str(i['id']), True) for i in changes
            if i.get('id') and 'deleted' not in i and str(i.get('name') or '').lower().endswith(WORD)]
     pending = list(state.get('word_pending') or own + shared_docs)
+    pages = doc_pages.on(account)
+    if pages:  # deleted, or moved out of the owner's drive: what it said goes too
+        events += doc_pages.microsoft_gone(store, account, changes, now.isoformat())
     for drive, item_id, owned in pending[:MAX_FILES]:
         try:
             item = source.item(drive, item_id)
             data = source.download(item)
         except helpers.SourceError as error:
+            if pages and error.status in (403, 404):  # gone, or no longer shared with the owner, since it was listed
+                events += [doc_pages.tombstone(account, s, now.isoformat()) for s in doc_pages.held(store, account['id'], [drive + '!' + item_id])]
             if error.status in (403, 404, 423) or error.category in ('docs_file_too_large', 'docs_unexpected_host', 'docs_download'):
                 continue
             raise
         file_id = drive + '!' + item_id
         title, link = item.get('name'), item.get('webUrl')
+        if pages:
+            events.append(doc_pages.microsoft_page(sys.modules[__name__], account, file_id, item, data, owned, now.isoformat()))
         for c in word_comments(data):
             at = stamp(c['date']) or stamp(item.get('lastModifiedDateTime'))
             mention = owner in c['mailto']
@@ -785,6 +797,14 @@ def sync(store, config, account, helpers):
         state['since'] = caught_up_at
     store.commit_page(account['id'], state, events)
     return {'mode': 'incremental', 'events': len(events)}
+
+
+HISTORY_UPPER_DAYS = 0  # history takes every document changed before its walk began; the live sync what changes after
+
+
+def history_page(config, account, helpers, state, upper, target):
+    """One step of older documents' text, as history (doc_pages.history_page)."""
+    return doc_pages.history_page(sys.modules[__name__], config, account, helpers, state, upper, target)
 
 
 def check(config, account, helpers):
