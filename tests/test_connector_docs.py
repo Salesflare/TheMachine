@@ -86,10 +86,17 @@ class GoogleFake:
         if url.path == '/drive/v3/changes/startPageToken':
             return Response(json.dumps({'startPageToken': 'c0'}).encode())
         if url.path == '/drive/v3/changes':  # Drive's changes since the token (doc_pages.py)
+            if self.changes and isinstance(self.changes[0], list):  # pages: one a call, the next page's token while more wait
+                found, self.changes = self.changes[0], self.changes[1:]
+                return Response(json.dumps({'changes': found, **({'nextPageToken': 'p' + str(len(self.requests))} if self.changes
+                                                                   else {'newStartPageToken': 'c' + str(len(self.requests))})}).encode())
             found, self.changes = self.changes, []
             return Response(json.dumps({'changes': found, 'newStartPageToken': 'c' + str(len(self.requests))}).encode())
         if url.path.endswith('/export') and url.path.split('/')[4] in self.texts:
             text = self.texts[url.path.split('/')[4]]
+            if isinstance(text, tuple):  # (status, Google's reason)
+                said = json.dumps({'error': {'errors': [{'reason': text[1]}]}}).encode()
+                raise urllib.error.HTTPError(request.full_url, text[0], 'no', {}, io.BytesIO(said))
             if isinstance(text, int):
                 raise urllib.error.HTTPError(request.full_url, text, 'gone', {}, io.BytesIO(b'{}'))
             return Response(text)

@@ -9,10 +9,16 @@ edit) comes in as its own docs.* event, as before.
   downloads for comments. A Google read takes TEXT_DOCS documents a run, the rest wait in the queue; one edited in the
   last SETTLE_MINUTES is still being written and waits for a later run.
 - Which documents: Google Docs the owner owns, that were shared with them, or that they edited last (a shared drive's);
-  Word files in the owner's own OneDrive. Sheets, Slides and PDFs stay readable on demand only (read_text).
+  Word files in the owner's own OneDrive only, the ones whose removal its delta reports (a file shared with them never:
+  nothing would tell when it is unshared). Sheets, Slides and PDFs stay readable on demand only (read_text).
 - Gone: a document deleted, trashed or no longer shared with the owner (Drive's changes say removed: deletion or lost
-  access; Microsoft's delta says deleted; a read answers 403 or 404) becomes a tombstone: its text, its earlier
-  versions and its vectors go (machine/store/events.py commit_page).
+  access; Microsoft's delta says deleted; a read is refused: 404, 410, or Google's 403 for that file, never a quota's)
+  becomes a tombstone, and so does every other event of that connection on that file (a share, a comment, a suggested
+  edit): their text, earlier versions and vectors go (machine/store/events.py commit_page). When Microsoft no longer
+  serves the delta's token (410), the documents kept are checked one by one (microsoft_check) before the new token
+  counts, so no deletion in between is missed.
+- Errors that pass (a 429, a quota's 403, a 5xx, a network failure) are raised to the sync's or history's own rest,
+  with nothing skipped: a history step keeps its cursor and its unread files.
 - History (history_page, machine/app/history.py history_connector): every older document of the same kinds, newest
   first, HISTORY_DOCS a step, after the first look and between live reads, resting on a 429 like every other source.
   HISTORY_UPPER_DAYS (connectors/docs.py) is 0: history takes what was last changed before its walk began, the live
@@ -23,14 +29,20 @@ edit) comes in as its own docs.* event, as before.
 import datetime as dt
 import json
 
+from machine.kinds import of
+
 KIND = 'docs.page'
+DOC_KINDS = of(service='docs')  # this connection's events on a file: its text, shares, comments, suggested edits
 TEXT_DOCS = 8
 TEXT_KEEP = 20_000  # characters of a document's text kept, as a Notion page's
 SETTLE_MINUTES = 15
 QUEUE_KEEP = 500
 CHANGES_PAGES = 5  # pages of Drive's changes feed a run (100 changes each); the rest the next run
 HISTORY_DOCS = 3  # documents a history step reads: one list call and three reads, far inside Drive's and Graph's limits
-GONE = (403, 404, 410)
+GONE = (404, 410)
+# Google's reasons for a 403 that say this file is closed to the owner (a quota's 403 is a 429: connectors/docs.py call)
+ACCESS_REASONS = ('insufficientFilePermissions', 'appNotAuthorizedToFile', 'forbidden', 'notFound')
+CHECK_DOCS = 20  # documents kept checked a run after Microsoft's delta started over
 FIELDS = 'id,name,mimeType,trashed,modifiedTime,webViewLink,sharedWithMeTime,owners(me),lastModifyingUser(me)'
 
 
@@ -58,27 +70,44 @@ def page(account, provider, file_id, title, at, text, link, owned):
             'metadata': meta, 'deleted': False, 'reviewed': True}
 
 
-def tombstone(account, source_id, at):
+def tombstone(account, source_id, at, kind=KIND):
     """A document gone or no longer shared: that it was here and when, never its name or text."""
-    return {'account_id': account['id'], 'source_id': source_id, 'kind': KIND, 'occurred_at': at, 'title': '', 'body': '',
+    return {'account_id': account['id'], 'source_id': source_id, 'kind': kind, 'occurred_at': at, 'title': '', 'body': '',
             'metadata': {}, 'deleted': True, 'gone': 'deleted', 'reviewed': True}
 
 
-def held(store, account_id, file_ids=(), item_ids=()):
-    """The source ids of this connection's documents still held, among these Google file ids or Microsoft item ids (a
-    Word file's id is <drive>!<item>, and a deleted item may come without its drive)."""
+def refused(error):
+    """Whether a read's error says the file is gone or closed to the owner now, not that the read failed for a while."""
+    return error.status in GONE or error.category in ('docs_gone', 'docs_no_access') \
+        or error.status == 403 and getattr(error, 'reason', None) in ACCESS_REASONS
+
+
+def gone(store, account, at, file_ids=(), item_ids=()):
+    """Tombstones for every event this connection still holds on these files: its text (docs.page) and its shares,
+    comments and suggested edits, whose titles and quotes say what the file did. By Google file id, or Microsoft item id
+    (a Word file's id is <drive>!<item>; a deleted item may come without its drive), exactly, never a pattern."""
+    files, items = {str(f) for f in file_ids}, {str(i) for i in item_ids}
+    if not files and not items:
+        return []
+    with store.connect() as db:  # file_id is sealed in metadata: read back opened, matched here
+        rows = db.execute(f"SELECT kind,source_id,metadata FROM events WHERE account_id=? AND deleted=0 AND kind IN ({','.join('?' * len(DOC_KINDS))})",
+                          (account['id'], *DOC_KINDS)).fetchall()
+    out = []
+    for r in rows:
+        try:
+            fid = str((json.loads(r['metadata'] or '{}') or {}).get('file_id') or '')
+        except (TypeError, ValueError):
+            continue
+        if fid and (fid in files or '!' in fid and fid.split('!', 1)[1] in items):
+            out.append(tombstone(account, r['source_id'], at, r['kind']))
+    return out
+
+
+def held_pages(store, account_id):
+    """The Microsoft file ids (<drive>!<item>) of this connection's documents still held."""
     with store.connect() as db:
-        found = {r[0] for r in db.execute("SELECT source_id FROM events WHERE account_id=? AND kind=? AND deleted=0 AND "
-                                          "source_id IN (SELECT 'page:' || value FROM json_each(?))",
-                                          (account_id, KIND, _json(file_ids)))} if file_ids else set()
-        for item in item_ids:
-            found |= {r[0] for r in db.execute("SELECT source_id FROM events WHERE account_id=? AND kind=? AND deleted=0 AND "
-                                               "source_id LIKE ?", (account_id, KIND, '%!' + str(item)))}
-    return found
-
-
-def _json(values):
-    return json.dumps(sorted({str(v) for v in values}))
+        return sorted(r[0][len('page:'):] for r in db.execute('SELECT source_id FROM events WHERE account_id=? AND kind=? AND deleted=0',
+                                                               (account_id, KIND)) if '!' in r[0])
 
 
 def wanted(f):
@@ -95,8 +124,10 @@ def google(docs, store, source, account, state, now):
         start = source.call('drive.changes.getStartPageToken', {'supportsAllDrives': True})
         return [], {'changes': start.get('startPageToken'), 'page_queue': []}
     queue = {q['id']: q for q in state.get('page_queue') or [] if isinstance(q, dict) and q.get('id')}
-    gone = set()
+    removed = set()
     for _ in range(CHANGES_PAGES):
+        if len(queue) >= QUEUE_KEEP:
+            break  # full: the token stays where the waiting ones end, so nothing past them is skipped
         found = source.call('drive.changes.list', {
             'pageToken': token, 'pageSize': 100, 'includeRemoved': True, 'includeItemsFromAllDrives': True,
             'supportsAllDrives': True, 'spaces': 'drive', 'fields': f'nextPageToken,newStartPageToken,changes(fileId,removed,file({FIELDS}))'})
@@ -106,7 +137,7 @@ def google(docs, store, source, account, state, now):
             if not file_id:
                 continue
             if change.get('removed') or f.get('trashed'):
-                gone.add(file_id)
+                removed.add(file_id)
                 queue.pop(file_id, None)
             elif f.get('mimeType') == docs.DOC_MIME and wanted(f):
                 queue.pop(file_id, None)  # changed again: the newest end
@@ -116,7 +147,7 @@ def google(docs, store, source, account, state, now):
         if not found.get('nextPageToken'):
             break
     at = now.isoformat()
-    events = [tombstone(account, s, at) for s in held(store, account['id'], gone)]
+    events = gone(store, account, at, removed)
     reads, waiting = 0, []
     for q in list(queue.values()):
         changed = stamp(q.get('at'))
@@ -125,7 +156,7 @@ def google(docs, store, source, account, state, now):
             continue
         reads += 1
         events += read_google(store, source, account, q, at)
-    return events, {'changes': token, 'page_queue': waiting[-QUEUE_KEEP:]}
+    return events, {'changes': token, 'page_queue': waiting}
 
 
 def read_google(store, source, account, q, at):
@@ -133,8 +164,8 @@ def read_google(store, source, account, q, at):
     try:
         info, text = source.text(q['id'])
     except source.helpers.SourceError as error:
-        if error.status in GONE or error.category in ('docs_gone', 'docs_no_access'):
-            return [tombstone(account, s, at) for s in held(store, account['id'], [q['id']])]
+        if refused(error):
+            return gone(store, account, at, [q['id']])
         if error.category == 'docs_text_unsupported':
             return []
         raise
@@ -145,7 +176,22 @@ def read_google(store, source, account, q, at):
 def microsoft_gone(store, account, changes, at):
     """Tombstones for the Word files the owner's drive delta says are deleted (or moved out of the drive)."""
     items = [str(i['id']) for i in changes if isinstance(i, dict) and i.get('id') and 'deleted' in i]
-    return [tombstone(account, s, at) for s in held(store, account['id'], item_ids=items)] if items else []
+    return gone(store, account, at, item_ids=items)
+
+
+def microsoft_check(store, source, account, waiting, at):
+    """(tombstones, still to check) after Microsoft's delta started over (410): CHECK_DOCS of the kept documents asked
+    for one by one, a 404 or 410 is gone. Another error is raised, the list kept for the next run."""
+    events = []
+    for file_id in waiting[:CHECK_DOCS]:
+        drive, _, item = file_id.partition('!')
+        try:
+            source.item(drive, item)
+        except source.helpers.SourceError as error:
+            if error.status not in GONE:
+                raise
+            events += gone(store, account, at, [file_id])
+    return events, waiting[CHECK_DOCS:]
 
 
 def microsoft_page(docs, account, file_id, item, data, owned, at):
@@ -172,7 +218,7 @@ def history_page(docs, config, account, helpers, state, upper, target):
         try:
             info, text = source.text(f['id'])
         except helpers.SourceError as error:
-            if error.status in GONE or error.category in ('docs_gone', 'docs_no_access', 'docs_text_unsupported'):
+            if refused(error) or error.category == 'docs_text_unsupported':
                 continue
             raise
         events.append(page(account, 'google', f['id'], q['name'] or info.get('name'), q['at'], text, q['link'], q['owned']))
@@ -183,7 +229,7 @@ def history_page(docs, config, account, helpers, state, upper, target):
 def history_microsoft(docs, source, account, helpers, state, upper, target):
     """The owner's whole OneDrive, listed once through a delta from the start (a page a step), and its Word files last
     changed in the walk's window read HISTORY_DOCS a step from the queue that listing fills."""
-    queue, walk = list(state.get('queue') or []), target.isoformat()  # a deeper walk lists the drive again
+    queue, walk, step = list(state.get('queue') or []), target.isoformat(), {}  # a deeper walk lists the drive again
     if not queue and state.get('listed') != walk:
         try:
             found = source.call('drive.delta', {'token': state['link']} if state.get('link') else {})
@@ -199,16 +245,16 @@ def history_microsoft(docs, source, account, helpers, state, upper, target):
                     and str(item.get('name') or '').lower().endswith(docs.WORD):
                 queue.append([drive, str(item['id'])])
         link = found.get('@odata.nextLink')
-        state.update(link=docs.link_token(link) if link else None, listed=None if link else walk)
+        step = {'link': docs.link_token(link) if link else None, 'listed': None if link else walk}
     events = []
     for drive, item_id in queue[:HISTORY_DOCS]:
         try:
             item = source.item(drive, item_id)
             data = source.download(item)
-        except helpers.SourceError as error:
+        except helpers.SourceError as error:  # gone, or never readable; anything else waits with the step undone
             if error.status in GONE or error.category in ('docs_file_too_large', 'docs_unexpected_host', 'docs_download'):
                 continue
             raise
         events.append(microsoft_page(docs, account, drive + '!' + item_id, item, data, True, item.get('lastModifiedDateTime')))
-    state['queue'] = queue[HISTORY_DOCS:]
+    state.update(step, queue=queue[HISTORY_DOCS:])
     return events, state.get('listed') == walk and not state['queue']

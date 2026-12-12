@@ -101,6 +101,7 @@ OVERLAP_HOURS = 2    # each run rereads comments this far back, so one made duri
 MAX_FILES = 40       # docs checked per run, most recently changed first
 MAX_SHARED = 25
 MAX_DOWNLOAD = 15_000_000
+RATE_REASONS = ('userRateLimitExceeded', 'rateLimitExceeded', 'dailyLimitExceeded', 'quotaExceeded')  # Drive's 403s that are quota
 MAX_TEXT = 200_000   # characters of a doc's text handed to a run
 SEEN_KEEP = 2000
 DOWNLOAD_HOSTS = ('.sharepoint.com', '.1drv.com', '.livefilestore.com', '.onedrive.com', '.sharepoint.us', '.sharepoint.de')
@@ -196,8 +197,10 @@ class Google:
                 raise self.helpers.SourceError('docs_not_connected', error.status) from None
             if error.status == 401:
                 raise self.helpers.SourceError('docs_signin_expired', 401) from None
-            failure = self.helpers.SourceError('docs_' + str(error.category), error.status,
-                                               retry_after=getattr(error, 'retry_after', None) or (60 if error.status == 429 else None))
+            # Drive's quota answers 403 with a rate-limit reason: a 429, never a file closed to the owner (doc_pages.refused)
+            status = 429 if error.status == 403 and getattr(error, 'reason', None) in RATE_REASONS else error.status
+            failure = self.helpers.SourceError('docs_' + str(error.category), status,
+                                               retry_after=getattr(error, 'retry_after', None) or (60 if status == 429 else None))
             failure.reason = getattr(error, 'reason', None)
             raise failure from None
 
@@ -279,7 +282,7 @@ class Google:
             doc = self.call('docs.documents.get', {'documentId': file_id}, scope=self.docs_scope())
         except self.helpers.SourceError as error:
             category = {400: 'docs_text_unsupported', 404: 'docs_gone', 410: 'docs_gone'}.get(error.status)
-            if error.status == 403 and error.category != 'docs_not_connected':
+            if error.status == 403 and error.category != 'docs_not_connected':  # a quota's 403 is a 429 already (call)
                 reason = str(getattr(error, 'reason', None) or '')
                 category = None if reason in ('SERVICE_DISABLED', 'accessNotConfigured') or 'SCOPE' in reason else 'docs_no_access'
             if category:
@@ -330,7 +333,8 @@ class Microsoft:
 
     def delta(self, token):
         """Changed items in the owner's own drive since `token` (None: just a starting point), and the next token. A
-        token Microsoft no longer serves (410: resync required) starts over from a new starting point; what was read
+        token Microsoft no longer serves (410: resync required) starts over from a new starting point (`restarted`: what
+        was deleted meanwhile it never says, so doc_pages.microsoft_check asks for each document kept); what was read
         before stays."""
         items, params = [], ({'token': token} if token else {'token': 'latest'})
         for _ in range(20):
@@ -339,6 +343,7 @@ class Microsoft:
             except self.helpers.SourceError as error:
                 if not token or error.status != 410:
                     raise
+                self.restarted = True
                 return self.delta(None)
             items += [i for i in page.get('value') or [] if isinstance(i, dict)]
             link = page.get('@odata.nextLink')
@@ -378,6 +383,8 @@ class Microsoft:
                 data = response.read(MAX_DOWNLOAD + 1)
         except urllib.error.HTTPError as error:
             error.close()
+            if error.code == 429 or error.code >= 500:  # for a while: the sync's or history's rest, nothing skipped
+                raise self.helpers.SourceError('docs_microsoft', error.code, retry_after=60 if error.code == 429 else None) from None
             raise self.helpers.SourceError('docs_download', error.code) from None
         except (urllib.error.URLError, TimeoutError, OSError, http.client.HTTPException):
             raise self.helpers.SourceError('docs_network') from None
@@ -728,22 +735,26 @@ def sync_microsoft(store, config, account, helpers, state, now):
     own = [(str((i.get('parentReference') or {}).get('driveId') or ''), str(i['id']), True) for i in changes
            if i.get('id') and 'deleted' not in i and str(i.get('name') or '').lower().endswith(WORD)]
     pending = list(state.get('word_pending') or own + shared_docs)
-    pages = doc_pages.on(account)
+    pages, check = doc_pages.on(account), list(state.get('page_check') or [])
+    if pages and getattr(source, 'restarted', False):
+        check = doc_pages.held_pages(store, account['id'])  # deletions while the old token was stale: each kept one asked
     if pages:  # deleted, or moved out of the owner's drive: what it said goes too
         events += doc_pages.microsoft_gone(store, account, changes, now.isoformat())
+        found, check = doc_pages.microsoft_check(store, source, account, check, now.isoformat())
+        events += found
     for drive, item_id, owned in pending[:MAX_FILES]:
         try:
             item = source.item(drive, item_id)
             data = source.download(item)
         except helpers.SourceError as error:
-            if pages and error.status in (403, 404):  # gone, or no longer shared with the owner, since it was listed
-                events += [doc_pages.tombstone(account, s, now.isoformat()) for s in doc_pages.held(store, account['id'], [drive + '!' + item_id])]
-            if error.status in (403, 404, 423) or error.category in ('docs_file_too_large', 'docs_unexpected_host', 'docs_download'):
+            if pages and owned and error.status in doc_pages.GONE:  # deleted since the delta listed it
+                events += doc_pages.gone(store, account, now.isoformat(), [drive + '!' + item_id])
+            if error.status in (403, 404, 410, 423) or error.category in ('docs_file_too_large', 'docs_unexpected_host', 'docs_download'):
                 continue
             raise
         file_id = drive + '!' + item_id
         title, link = item.get('name'), item.get('webUrl')
-        if pages:
+        if pages and owned:  # the owner's own drive only: its delta tells when a file goes, a shared list never does
             events.append(doc_pages.microsoft_page(sys.modules[__name__], account, file_id, item, data, owned, now.isoformat()))
         for c in word_comments(data):
             at = stamp(c['date']) or stamp(item.get('lastModifiedDateTime'))
@@ -779,7 +790,7 @@ def sync_microsoft(store, config, account, helpers, state, now):
     return events, {'seen': trim(seen), 'suggested': dict(list(marks.items())[-200:]),
                     'delta': state.get('delta') if remaining else token, 'word_pending': remaining,
                     'word_next': token if remaining else None, 'word_cycle_at': cycle_at if remaining else None,
-                    'shared_again': again.isoformat() if again and now < again else None,
+                    'shared_again': again.isoformat() if again and now < again else None, 'page_check': check,
                     'more': bool(remaining), 'caught_up_at': cycle_at}
 
 

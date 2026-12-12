@@ -349,11 +349,13 @@ def note_view(r, size, flat=False):
             'text': mark(body[:size] + ('…' if len(body) > size else ''))}
 
 
-def marked(rows):
-    """Rows for an agent (events, related): a note's name and text inside <untrusted>, as note_view marks them."""
+def marked(rows, run=None):
+    """Rows for an agent (events, related): a note's (every NOTE_KINDS kind: an Obsidian note, a Notion page, a doc's
+    text) name and text inside <untrusted>, as note_view marks them. In a to-do's run (`run`, its _prep_run) no note at
+    all: its notes come through note-find and note only, in the to-do's own area (note_scope), never another's."""
     import ai_access
-    return [{**r, 'title': ai_access.untrusted(r.get('title'), 'obsidian'), 'body': ai_access.untrusted(r.get('body'), 'obsidian')}
-            if r['kind'] == obsidian.KIND else r for r in rows]
+    return [{**r, 'title': ai_access.untrusted(r.get('title'), NOTE_KINDS[r['kind']]), 'body': ai_access.untrusted(r.get('body'), NOTE_KINDS[r['kind']])}
+            if r['kind'] in NOTE_KINDS else r for r in rows if not (run and r['kind'] in NOTE_KINDS)]
 
 
 # The notes a to-do's preparation reads (note_lines, note-find, note): every kind machine/kinds.py calls the owner's

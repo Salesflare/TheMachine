@@ -17,11 +17,11 @@ The first sync goes back 7 days. Each item links to the people and projects in y
 
 ## Your docs as knowledge
 
-Your Machine also keeps the text of your Word files and Google Docs, like your [Notion](notion.md) pages. To-dos look up what you wrote there, and Search finds it, also by meaning. A doc never becomes a to-do by itself.
+Your Machine also keeps the text of your Google Docs and the Word files in your own OneDrive, like your [Notion](notion.md) pages. To-dos look up what you wrote there, and Search finds it, also by meaning. A doc never becomes a to-do by itself.
 
 - After the first sync, docs you change come in about 15 minutes after your last edit.
 - Older docs come in slowly in the background, as [History](history.md). Pick how far back under **Details**.
-- A doc you delete, or that is no longer shared with you, goes from your Machine too.
+- A doc you delete, or that is no longer shared with you, goes from your Machine too, with its comments and shares.
 
 Only Word files and Google Docs come in this way. Sheets, Slides, PDFs and other files are read only when a to-do needs them.
 

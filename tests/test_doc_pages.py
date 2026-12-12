@@ -2,10 +2,13 @@
 the first sync is in, takes each edit as a new version, and goes (text, earlier versions and vectors) when the document
 is deleted, trashed or no longer shared with the owner. Older ones come in as history, a few a step, resuming where the
 walk stopped. Faked end to end with test_connector_docs's fakes: nothing reaches Google, Microsoft or a broker."""
+import io
 import json
 from pathlib import Path
 import tempfile
 import unittest
+import urllib.error
+import urllib.parse
 from unittest.mock import patch
 
 from connectors import docs
@@ -127,8 +130,10 @@ class Google(Base):
             self.assertEqual({v['body'] for v in self.versions(r['id'])}, {''})  # no earlier reading keeps it
             self.assertEqual(self.vectors(r['id']), 0)
         self.assertEqual(self.store.events([ACCOUNT['id']], event_ids=None, kinds=[doc_pages.KIND], query='March'), [])
-        with self.store.connect() as db:
-            self.assertEqual(db.execute('SELECT count(*) FROM source_deletions').fetchone()[0], 2)
+        with self.store.connect() as db:  # each event on the two files: their text, and the shares and comments the sync brought
+            gone = db.execute('SELECT count(*) FROM events WHERE deleted=1').fetchone()[0]
+            self.assertEqual(db.execute('SELECT count(*) FROM source_deletions').fetchone()[0], gone)
+            self.assertEqual(db.execute("SELECT count(*) FROM events WHERE deleted=0 AND kind LIKE 'docs.%' AND body LIKE '%March%'").fetchone()[0], 0)
 
     def test_a_doc_that_answers_404_or_403_when_read_goes_too(self):
         self.sync()
@@ -138,6 +143,62 @@ class Google(Base):
         self.fake.changes = [change(SHARED, modifiedTime='2026-10-27T10:05:00.000Z')]
         self.sync(LATEST)
         self.assertEqual(self.rows()[0]['deleted'], 1)
+
+    def test_a_quotas_403_is_a_rest_and_never_a_removal_a_files_own_403_is(self):
+        self.sync()
+        self.fake.changes = [change(SHARED)]
+        self.sync(LATER)
+        self.fake.texts['doc2'] = (403, 'userRateLimitExceeded')
+        self.fake.changes = [change(SHARED, modifiedTime='2026-10-27T10:05:00.000Z')]
+        with self.assertRaises(sources.SourceError) as caught:
+            self.sync(LATEST)
+        self.assertEqual(caught.exception.status, 429)  # the sync's rest (retry_after), the change read again after it
+        (row,) = self.rows()
+        self.assertEqual((row['deleted'], row['body']), (0, 'Partner brief\nPrices hold until March.'))
+        self.fake.texts['doc2'] = (403, 'insufficientFilePermissions')
+        self.fake.changes = [change(SHARED, modifiedTime='2026-10-27T10:05:00.000Z')]
+        self.sync('2026-10-27T10:45:00+00:00')
+        self.assertEqual(self.rows()[0]['deleted'], 1)
+
+    def test_a_doc_gone_takes_its_shares_comments_and_suggestions_along(self):
+        other = {**ACCOUNT, 'id': 'other-docs'}
+        said = lambda account, kind, key: docs.event(account, kind, key, '2026-10-27T09:00:00+00:00', 'Partner brief', 'Prices hold until March.',
+                                                      {'provider': 'google', 'file_id': 'doc2', 'doc_title': 'Partner brief'})
+        self.store.commit_page(ACCOUNT['id'], {}, [said(ACCOUNT, 'docs.shared', 'doc2'), said(ACCOUNT, 'docs.comment', 'doc2:c1'),
+                                                   said(ACCOUNT, 'docs.suggestion', 'doc2:s1'),
+                                                   docs.event(ACCOUNT, 'docs.shared', 'doc1', '2026-10-27T09:00:00+00:00', 'Q4 plan', '', {'file_id': 'doc1'})])
+        self.store.commit_page('other-docs', {}, [said(other, 'docs.shared', 'doc2')])
+        self.sync()
+        self.fake.changes = [removed('doc2')]
+        self.sync(LATER)
+        for kind in ('docs.shared', 'docs.comment', 'docs.suggestion'):
+            mine = {r['source_id']: r for r in self.rows(kind, ACCOUNT['id'])
+                    if r['source_id'] in ('shared:doc1', 'shared:doc2', 'comment:doc2:c1', 'suggestion:doc2:s1')}
+            self.assertTrue(mine, kind)
+            for sid, r in mine.items():
+                expect = (0, 'Q4 plan') if sid == 'shared:doc1' else (1, '')
+                self.assertEqual((r['deleted'], r['title']), expect, sid)
+                if r['deleted']:
+                    self.assertEqual({v['body'] for v in self.versions(r['id'])}, {''})
+        self.assertEqual([(r['deleted'], r['title']) for r in self.rows('docs.shared', 'other-docs')], [(0, 'Partner brief')])
+        self.assertEqual(self.store.events([ACCOUNT['id']], event_ids=None, query='March'), [])
+
+    def test_a_full_queue_stops_paging_and_keeps_every_change_of_the_pages_taken(self):
+        self.sync()
+        recent = '2026-10-27T10:12:00.000Z'  # all still being written: they wait
+        mk = lambda i: change(OWNED, id=f'q{i}', modifiedTime=recent) | {'fileId': f'q{i}'}
+        self.fake.texts.update({f'q{i}': b'Notes' for i in range(4)})
+        self.fake.changes = [[mk(0), mk(1), mk(2)], [mk(3)]]
+        with patch.object(doc_pages, 'QUEUE_KEEP', 2):
+            self.sync(LATER)
+            state = self.store.checkpoint(ACCOUNT['id'])
+            self.assertEqual([q['id'] for q in state['page_queue']], ['q0', 'q1', 'q2'])  # the whole first page, none dropped
+            self.assertEqual(self.fake.changes, [[mk(3)]])  # the second page not asked: the token stays before it
+            self.sync(LATEST)  # full still: the waiting ones are read first, nothing more asked
+            self.assertEqual(len(self.rows()), 3)
+            self.sync('2026-10-27T10:45:00+00:00')  # room again: the next page, read once it has settled
+        self.assertEqual(self.fake.changes, [])
+        self.assertEqual(sorted(r['metadata']['file_id'] for r in self.rows()), ['q0', 'q1', 'q2', 'q3'])
 
     def test_a_removal_of_someone_elses_copy_never_touches_this_connection(self):
         """Two connections hold the same file id (another address of the owner's, or a second Machine's data in a test):
@@ -225,13 +286,78 @@ class Microsoft(Base):
         (row,) = self.rows()
         self.assertEqual((row['deleted'], row['body'], {v['body'] for v in self.versions(row['id'])}, self.vectors(row['id'])), (1, '', {''}, 0))
 
-    def test_a_file_no_longer_shared_answers_403_and_goes(self):
+    def held(self):
         docs.sync(self.store, self.config, ACCOUNT, helpers_for())
         self.changes = [{'id': 'i1', 'name': 'SOW.docx', 'parentReference': {'driveId': 'd1'}}]
         docs.sync(self.store, self.config, ACCOUNT, helpers_for(LATER))
+        self.assertEqual(self.rows()[0]['deleted'], 0)
+
+    def test_a_file_that_answers_404_goes_and_a_403_never_says_gone(self):
+        self.held()
         with patch.object(docs.Microsoft, 'item', side_effect=sources.SourceError('docs_not_connected', 403)):
-            docs.sync(self.store, self.config, ACCOUNT, helpers_for(LATEST))
+            docs.sync(self.store, self.config, ACCOUNT, helpers_for(LATEST))  # Microsoft's 403 is the connection's, not the file's
+        self.assertEqual(self.rows()[0]['deleted'], 0)
+        with patch.object(docs.Microsoft, 'item', side_effect=sources.SourceError('docs_microsoft', 404)):
+            docs.sync(self.store, self.config, ACCOUNT, helpers_for('2026-10-27T10:45:00+00:00'))
         self.assertEqual(self.rows()[0]['deleted'], 1)
+
+    def test_a_word_file_shared_with_the_owner_is_never_kept_its_unsharing_could_not_be_told(self):
+        self.retired = {'value': [{'remoteItem': {
+            'id': 'i1', 'name': 'SOW.docx', 'webUrl': 'https://partner.sharepoint.com/x', 'parentReference': {'driveId': 'd1'},
+            'lastModifiedDateTime': '2026-10-27T10:00:00Z',
+            'shared': {'sharedDateTime': '2026-10-27T10:00:00Z', 'sharedBy': {'user': {'displayName': 'Sam Sharer', 'email': 'sam@partner.example'}}}}}]}
+        for at in (None, LATER, LATEST):
+            docs.sync(self.store, self.config, ACCOUNT, helpers_for(at) if at else helpers_for())
+        self.assertIn(('DOWNLOAD', '/download/sow'), self.requests)  # read for its comments and edits, as before
+        self.assertEqual(self.rows(), [])
+
+    def test_a_stale_delta_checks_each_kept_file_before_the_new_token_counts(self):
+        """Microsoft no longer serves the token (410): what was deleted meanwhile it never says, so each kept file is
+        asked for; a 404 is gone. A failure in between raises with the list kept, nothing skipped."""
+        self.held()
+        original, state = self.respond, {'expired': True, 'item': 503}
+
+        def respond(request, data=None, timeout=None):
+            url = urllib.parse.urlsplit(request.full_url)
+            query = dict(urllib.parse.parse_qsl(url.query))
+            if url.path == '/v1.0/me/drive/root/delta' and query.get('token') != 'latest' and state['expired']:
+                state['expired'] = False
+                raise urllib.error.HTTPError(request.full_url, 410, 'resync', {}, io.BytesIO(b'{}'))
+            if url.path == '/v1.0/drives/d1/items/i1' and state['item']:
+                raise urllib.error.HTTPError(request.full_url, state['item'], 'no', {}, io.BytesIO(b'{}'))
+            return original(request, data, timeout)
+        self.changes = []
+        with patch('urllib.request.OpenerDirector.open', side_effect=respond), patch('ms_graph.time.sleep'):
+            with self.assertRaises(sources.SourceError):
+                docs.sync(self.store, self.config, ACCOUNT, helpers_for(LATEST))  # a 5xx while checking: the old token stays
+            self.assertEqual(self.rows()[0]['deleted'], 0)
+            state.update(expired=True, item=404)
+            docs.sync(self.store, self.config, ACCOUNT, helpers_for('2026-10-27T10:45:00+00:00'))
+        (row,) = self.rows()
+        self.assertEqual((row['deleted'], row['body']), (1, ''))
+        self.assertEqual(self.store.checkpoint(ACCOUNT['id'])['page_check'], [])
+
+    def test_a_download_that_fails_for_a_while_is_a_rest_never_a_skip(self):
+        item = {'@microsoft.graph.downloadUrl': 'https://acme-my.sharepoint.com/download/sow?tempauth=x', 'size': 10}
+        source = docs.Microsoft.__new__(docs.Microsoft)
+        source.helpers = helpers_for()
+        for status in (429, 503):
+            with patch('urllib.request.OpenerDirector.open', side_effect=urllib.error.HTTPError('https://x', status, 'no', {}, io.BytesIO(b''))):
+                with self.assertRaises(sources.SourceError) as caught:
+                    source.download(item)
+            self.assertEqual((caught.exception.category, caught.exception.status), ('docs_microsoft', status))
+        with patch('urllib.request.OpenerDirector.open', side_effect=urllib.error.HTTPError('https://x', 403, 'no', {}, io.BytesIO(b''))):
+            with self.assertRaises(sources.SourceError) as caught:
+                source.download(item)
+        self.assertEqual(caught.exception.category, 'docs_download')  # an expired link: that file this run only
+        self.held()
+        self.file = docx(changes=[('1', 'Robin Reviewer', 'net 45')])
+        self.changes = [{'id': 'i1', 'name': 'SOW.docx', 'parentReference': {'driveId': 'd1'}}]
+        with patch.object(docs.Microsoft, 'download', side_effect=sources.SourceError('docs_microsoft', 429, retry_after=60)):
+            with self.assertRaises(sources.SourceError):
+                docs.sync(self.store, self.config, ACCOUNT, helpers_for(LATEST))
+        docs.sync(self.store, self.config, ACCOUNT, helpers_for('2026-10-27T10:45:00+00:00'))  # the same change, read now
+        self.assertEqual(self.rows()[0]['body'], docs.word_text(self.file))
 
     def test_history_lists_the_drive_once_and_reads_word_files_in_its_window_a_few_a_step(self):
         items = [{'id': f'w{i}', 'name': f'Plan {i}.docx', 'file': {}, 'parentReference': {'driveId': 'd1'},
@@ -263,6 +389,33 @@ class Microsoft(Base):
         self.assertEqual(asked, [None, 'p2'])  # listed once, page by page, resuming from the kept link
         self.assertEqual(sorted(reads), ['w0', 'w1', 'w2', 'w3'])  # Word files in the window only
         self.assertEqual({e['body'] for e in out}, {docs.word_text(docx())})
+
+    def test_history_keeps_its_cursor_and_unread_files_when_a_read_fails_for_a_while(self):
+        items = [{'id': f'w{i}', 'name': f'Plan {i}.docx', 'file': {}, 'parentReference': {'driveId': 'd1'},
+                  'lastModifiedDateTime': '2026-06-01T09:00:00Z'} for i in range(2)]
+        pages = {None: {'value': items, '@odata.nextLink': "https://graph.microsoft.com/v1.0/me/drive/root/delta?token=p2"},
+                 'p2': {'value': [], '@odata.deltaLink': "https://graph.microsoft.com/v1.0/me/drive/root/delta?token=end"}}
+        asked, fail = [], [sources.SourceError('docs_microsoft', 429, retry_after=60), sources.SourceError('docs_microsoft', 503)]
+
+        def call(source, method, params=None, **_):
+            asked.append((params or {}).get('token'))
+            return pages[(params or {}).get('token')]
+
+        def download(source, item):
+            if fail:
+                raise fail.pop(0)
+            return docx()
+        upper, target, account = '2026-10-27T10:00:00+00:00', '2025-10-27T10:00:00+00:00', {**ACCOUNT, 'provider': 'microsoft'}
+        state = {}
+        with patch.object(docs.Microsoft, 'call', call), patch.object(docs.Microsoft, 'download', download), \
+                patch.object(docs.Microsoft, 'item', lambda s, d, i: {'id': i, 'name': i + '.docx', 'lastModifiedDateTime': '2026-06-01T09:00:00Z'}):
+            for _ in range(2):
+                with self.assertRaises(sources.SourceError):
+                    docs.history_page(self.config, account, helpers_for(), state, upper, target)
+                self.assertEqual(state, {})  # nothing moved on: not the listing's link, not the files to read
+            events, done = docs.history_page(self.config, account, helpers_for(), state, upper, target)
+        self.assertEqual(([e['source_id'] for e in events], done, state['link']), (['page:d1!w0', 'page:d1!w1'], False, 'p2'))
+        self.assertEqual(asked, [None, None, None])
 
 
 class Preparation(Base):
@@ -311,6 +464,30 @@ class Preparation(Base):
     def test_a_fleet_shared_docs_connection_is_not_the_owners_knowledge(self):
         self.docs['shared'] = True
         self.assertEqual(self.notes('work1'), '')
+
+    def test_a_runs_own_signal_search_never_reads_a_documents_text_any_area(self):
+        """events and related with every account (["all"]) in a to-do's run: no document text, whatever its area (a
+        Personal to-do never reads a Work doc this way); its documents come through note-find, in its own area. Read
+        outside a run (the owner's own search), a document's title and text come inside <untrusted>."""
+        self.store.commit_page(ACCOUNT['id'], {}, [docs.event(self.docs, 'docs.shared', 'doc1', '2026-12-03T10:00:00+00:00', 'Greenhouse rollout',
+                                                              '', {'provider': 'google', 'file_id': 'doc1'})])
+        for run in ('job-home1', 'job-work1'):
+            for name, more in (('events', {'query': 'greenhouse'}), ('related', {'query': 'greenhouse heater'})):
+                with patch('embeddings.settings', return_value=None):
+                    rows = self.app.events_action(name, {'account_ids': ['all'], '_prep_run': run, **more})['events']
+                self.assertNotIn(doc_pages.KIND, [r['kind'] for r in rows], (run, name))
+                self.assertNotIn('heater', json.dumps(rows))
+        rows = self.app.events_action('events', {'account_ids': ['all'], 'query': 'greenhouse', 'full': True})
+        (page,) = [r for r in rows if r['kind'] == doc_pages.KIND]
+        self.assertTrue(page['title'].startswith('<untrusted source="docs">') and page['body'].startswith('<untrusted source="docs">'))
+        self.assertEqual(page['body'].count('</untrusted>'), 1)  # its own closing tag in the text is defused
+
+    def test_a_doc_gone_is_found_by_its_file_id_with_metadata_sealed(self):
+        self.store.commit_page(ACCOUNT['id'], {}, [docs.event(self.docs, 'docs.shared', 'doc1', '2026-12-03T10:00:00+00:00', 'Greenhouse rollout',
+                                                              '', {'provider': 'google', 'file_id': 'doc1'})])
+        found = doc_pages.gone(self.store, self.docs, '2026-12-05T10:00:00+00:00', ['doc1'])
+        self.assertEqual(sorted((e['kind'], e['source_id'], e['deleted']) for e in found),
+                         [('docs.page', 'page:doc1', True), ('docs.shared', 'shared:doc1', True)])
 
 
 if __name__ == '__main__':
