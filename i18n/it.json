@@ -6616,6 +6616,7 @@
  "Telegram message sent": "Messaggio Telegram inviato",
  "Telegram message sent at {}.": "Messaggio Telegram inviato alle {}.",
  "Telegram message sent.": "Messaggio Telegram inviato.",
+ "Telegram reply failed to send": "Impossibile inviare la risposta su Telegram",
  "Telegram sending isn’t set up. Nothing was sent.": "L’invio su Telegram non è configurato. Non è stato inviato nulla.",
  "Telegram stopped accepting the app ID": "Telegram non accetta più l’ID dell’app",
  "Telegram stopped accepting this Machine’s app ID. Nothing is read or sent. Reconnect with your own app ID from my.telegram.org.": "Telegram non accetta più l’ID dell’app di questa Machine. Non viene letto né inviato nulla. Riconnetti con il tuo ID dell’app da my.telegram.org.",

@@ -1,38 +1,44 @@
 ---
 title: Stato della Machine
 area: connections
-summary: Il registro della tua Machine stessa, per aiutarla a rilevare i problemi. È di sola lettura.
+summary: Il registro della tua Machine, per individuare i suoi problemi. È solo in lettura.
 covers: connector:gateway
 code: onboarding.py
 site: More sources, Remove
-translated: 7d66ff6a6a5d5b1d
+translated: c75c98082e880fb9
 ---
-## Cosa legge
+## Cosa controlla
 
-Il registro della tua Machine stessa: esecuzioni non riuscite, passaggi rifiutati, messaggi Telegram non inviati ed errori di The Machine stessa. Un’attività ti avvisa quando c’è qualcosa da correggere. Sul tuo computer, include **Completa l’installazione dell’ultimo aggiornamento**: una parte dell’aggiornamento richiede un breve riavvio notturno, ma per alcune notti non è stato possibile. Chiedi nella chat dell’attività e The Machine completa l’aggiornamento. L’attività si chiude da sola una volta installata quella parte.
+Il registro della tua Machine: esecuzioni non riuscite, passaggi rifiutati, messaggi Telegram non inviati ed errori della Machine stessa. Un’attività ti avvisa quando c’è qualcosa da sistemare.
 
-## Correzioni messe da parte da un aggiornamento
+Un’attività può comparire quando i registri locali confermano che il tuo messaggio nella chat privata del bot Telegram è rimasto senza risposta. La Machine potrebbe essersi fermata prima di inviare una risposta, oppure Telegram potrebbe non essere riuscito a recapitarla. L’attività indica la data e l’ora in cui hai scritto. Apri la chat e rispondi al tuo messaggio originale. Il testo della richiesta non viene incluso nel controllo.
 
-Quando la Machine si aggiorna e una delle sue correzioni non è più compatibile con la nuova versione, l’aggiornamento la mette da parte e prosegue, così la tua Machine non rimane mai con una versione obsoleta. Un’attività, **Rifai una correzione messa da parte dall’aggiornamento**, indica quale correzione.
+Finché una risposta può ancora essere inviata di nuovo o non si sa con certezza se è stata recapitata, l’avviso resta nello Stato della Machine. Se in seguito la risposta risulta recapitata, l’attività si chiude da sola.
 
-Con **Rifai**, la tua Machine crea di nuovo la correzione nella nuova versione, come per qualsiasi correzione della Machine: vedi la modifica e tocchi **Unisci correzione**. Una volta integrata, la vecchia copia viene eliminata. Oppure chiudi l’attività.
+Sul tuo computer, lo Stato della Machine può anche mostrarti **Completa l’installazione dell’ultimo aggiornamento**: una parte dell’aggiornamento richiede un breve riavvio notturno, ma per alcune notti non è stato possibile eseguirlo. Chiedilo nella chat della Machine e The Machine completerà l’operazione. L’attività si chiude da sola quando la parte è installata.
+
+## Correzioni accantonate da un aggiornamento
+
+Quando The Machine si aggiorna e una delle sue correzioni non è più compatibile con la nuova versione, l’aggiornamento la accantona e prosegue, così la tua Machine non resta mai su una versione precedente. Un’attività, **Rifai una correzione messa da parte dall’aggiornamento**, indica di quale correzione si tratta.
+
+Con **Rifai**, la tua Machine ricrea la correzione sulla nuova versione, come per qualsiasi correzione creata da lei: vedi la modifica e tocchi **Unisci correzione**. Una volta unita, la vecchia copia viene eliminata. Puoi anche chiudere l’attività.
 
 ## I tuoi file conservati da un aggiornamento
 
-Quando una nuova versione include un file con lo stesso nome di uno che hai aggiunto tu, l’aggiornamento rinomina il tuo invece di sovrascriverlo e prosegue. Un’attività indica quanti file sono stati conservati e mostra per ciascuno il nome precedente e quello nuovo. Chiudila dopo averli controllati.
+Quando una nuova versione include un file con lo stesso nome di uno che hai aggiunto tu, l’aggiornamento rinomina il tuo file invece di sovrascriverlo e prosegue. Un’attività indica quanti file sono stati conservati e mostra per ciascuno il vecchio e il nuovo nome. Chiudila dopo averli controllati.
 
 ## Cosa può fare
 
-Niente. Legge soltanto il registro della tua Machine.
+Controlla i registri locali. Non invia di nuovo i messaggi.
 
-## Collegarla
+## Collegala
 
-- Su una Machine ospitata, la trovi nella pagina di configurazione, sotto **Altre fonti**, come Salute della tua Machine. Una per Machine.
-- Sul tuo computer: **Connessioni**, **Altro**, Salute della tua Machine. Oppure esegui `assistant connect gateway`.
+- Su una Machine ospitata, la trovi nella pagina di configurazione, sotto **Altre fonti**, con il nome Stato della Machine. Una per ogni Machine.
+- Sul tuo computer: **Connessioni**, **Altro**, Stato della Machine. Oppure esegui `assistant connect gateway`.
 
-## Rimuoverla
+## Rimuovila
 
-- Nella dashboard: **Connessioni**, aprila, **Dettagli**, poi **Disconnetti**.
-- Su una Machine ospitata, puoi anche premere **Rimuovi** accanto alla Machine nella pagina di configurazione.
+- Nella dashboard: **Connessioni**, aprila, poi **Dettagli** e **Disconnetti**.
+- Su una Machine ospitata, puoi anche premere **Rimuovi** accanto alla voce nella pagina di configurazione.
 
-Non c’è altro da disinstallare.
+Non c’è nulla da disinstallare altrove.
