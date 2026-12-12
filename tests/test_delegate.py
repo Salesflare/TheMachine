@@ -127,7 +127,10 @@ class Delegate(unittest.TestCase):
         # Their answer is reviewed as a reply to this card.
         with self.store.connect() as db:
             rows = [dict(r) for r in db.execute('SELECT * FROM events WHERE id=?', (reply_id,))]
-        self.assertEqual(self.store.card_replies(rows)[reply_id]['suggestion_id'], self.sid)
+        # card_replies looks back 60 days from now: read it on the day of the reply, not on today's date
+        with patch_everywhere(timeutil, 'now', return_value='2026-10-16T12:00:00+00:00'):
+            replies = self.store.card_replies(rows)
+        self.assertEqual(replies[reply_id]['suggestion_id'], self.sid)
 
     def test_no_reply_brings_the_card_back(self):
         self.ready(self.slack_action(wait_days=1))
