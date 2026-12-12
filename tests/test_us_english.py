@@ -35,6 +35,7 @@ ALLOWED = [
     ('hy-1.json', 'handed to a neighbour at number 14'),
     ('hy-2.json', 'is my favourite. Dad'),
     ('hy-3.json', 'Fiona Grey'),  # a made-up surname
+    ('cases.json', 'otherwise it is cancelled or moved'),  # evals/learning-channels, frozen before its first run
 ]
 
 
