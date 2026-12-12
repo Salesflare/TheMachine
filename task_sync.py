@@ -14,6 +14,8 @@ One row of task_links ties a task in a task app to a to-do, for one connected ac
                    acted on once and an Undo here holds until the task changes again
     pushed         what The Machine last did there for this tie, and when ('close:<decision id>@<at>', 'open:...@<at>'):
                    each is done once (to_push), and a change there older than it is not taken as the owner's answer
+    pushed_on      the version of the task's event read just before that write, when it showed The Machine's own
+                   earlier date write there (stale): that reading is never the owner's move
     unlinked_at    set when the tie ended: the task was deleted there, or the to-do went and the owner's task stays
 
 A task never gets a second to-do: of_task finds the link, also an ended one, and a task The Machine made is never the
@@ -90,8 +92,11 @@ def ensure(db):
         remote_version TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL, unlinked_at TEXT,
         PRIMARY KEY(service, account_id, external_id))''')
     db.execute('CREATE INDEX IF NOT EXISTS task_links_card ON task_links(suggestion_id)')
-    if 'pushed' not in {r[1] for r in db.execute('PRAGMA table_info(task_links)')}:
+    columns = {r[1] for r in db.execute('PRAGMA table_info(task_links)')}
+    if 'pushed' not in columns:
         db.execute('ALTER TABLE task_links ADD COLUMN pushed TEXT')
+    if 'pushed_on' not in columns:
+        db.execute('ALTER TABLE task_links ADD COLUMN pushed_on INTEGER')
 
 
 def kind_of(service):
@@ -128,6 +133,14 @@ def due_moment(meta):
     if when and when.tzinfo is None:
         when = when.replace(tzinfo=local_tz())
     return day, when and when.astimezone(dt.timezone.utc).isoformat(timespec='minutes')
+
+
+def same_moment(a, b):
+    """Whether two ISO times are the same moment, whatever offset each is written in."""
+    try:
+        return dt.datetime.fromisoformat(str(a)) == dt.datetime.fromisoformat(str(b))
+    except ValueError:
+        return False
 
 
 def changed(before, after):
@@ -603,10 +616,16 @@ def imported(store, service, account_id):
 
 
 def mark(db, service, account_id, external_id, pushed, at=None):
-    """What was done there for this tie (to_push's mark), and when."""
+    """What was done there for this tie (to_push's mark), and when. pushed_on: the version of the task's event when
+    the task as read just before this write showed The Machine's own earlier date there (stale), else none."""
     at = at or now()
-    db.execute('UPDATE task_links SET pushed=?,updated_at=? WHERE service=? AND account_id=? AND external_id=?',
-               (f'{pushed}@{at}', at, service, str(account_id), str(external_id)))
+    tie = (service, str(account_id), str(external_id))
+    before = db.execute('SELECT pushed FROM task_links WHERE service=? AND account_id=? AND external_id=?', tie).fetchone()
+    event = db.execute('SELECT version,metadata FROM events WHERE account_id=? AND kind=? AND source_id=?',
+                       (str(account_id), kind_of(service), SOURCE + str(external_id))).fetchone()
+    echo = before and event and wrote_due({'pushed': before['pushed']}, json.loads(event['metadata'] or '{}'))
+    db.execute('UPDATE task_links SET pushed=?,updated_at=?,pushed_on=? WHERE service=? AND account_id=? AND external_id=?',
+               (f'{pushed}@{at}', at, event['version'] if echo else None, *tie))
     if pushed.startswith(TAKEN_BACK):  # its to-do is gone: the tie ends with the close
         unlink(db, service, account_id, external_id, at=at)
 
@@ -641,6 +660,14 @@ def wrote_due(link, meta):
     gives one: its own move read back, never the owner's. Another time on the same day is the owner's."""
     mark, due, _ = written(link)
     return mark.startswith(('park:', 'back:')) and '|' in pushed_of(link)[0] and due == str(meta.get('due_at') or meta.get('due') or '')
+
+
+def stale(link, version):
+    """Whether a task's event (its version) is the task as read just before The Machine last wrote its date there
+    ('park', 'back'), showing the date of its write before that one: its own earlier move read back, never the owner's.
+    Each sync reads, then writes: a second write before the first was read back would otherwise read the first one's
+    date as the owner's, and the apps would echo the two dates back and forth. An owner's date read then is no echo."""
+    return written(link)[0].startswith(('park:', 'back:')) and link['pushed_on'] is not None and link['pushed_on'] == version
 
 
 def pushed_of(link):
