@@ -43,11 +43,11 @@ Once a connection's history and its new messages are in, your Machine reads what
 
 They show under **Learning**, **What I've learned**, each with where and when you wrote it and your own words. **Edit** or **Remove** any of them; a removed one never comes back, also when you say it again.
 
-- Only your own words count. What someone else asked is not how you work.
+- Only your own words count. What someone else asked is not how you work, and neither is a reaction, a quote or a forward.
 - Only what lasts: "I never take calls before 10" is kept, "send it tomorrow" isn't.
 - What you told one client stays with that client. Only what you told your own colleagues, and no one else, holds for everyone.
 - It reads what your Machine already has. Nothing is asked from Slack, WhatsApp or any other service for it.
-- Something you told one client stays theirs, on their Graph page. It holds for everyone only when you told only your own colleagues: by email, in a direct message, or in a Slack channel where everyone is from your own company (no guests, not shared with another company). Several people at one client are still one client. A deal for one client stays theirs also when you told a colleague. From other group chats, only what is about one person is kept, like who does a task.
+- Something you told one client stays theirs, on their Graph page. It holds for everyone only when you told only your own colleagues: by email, in a direct message, or in a Slack channel (not a group DM) where everyone is from your own company (no guests, not shared with another company). Several people at one client are still one client. A deal for one client stays theirs also when you told a colleague. From other group chats, only what is about one person is kept, like who does a task.
 - When a newer message of yours changes something, the newer one wins, and what it replaces moves out of what I've learned, with **Undo** under **Changes**. An older message that comes in later never replaces something newer.
 - Each connection gets its own pass, in any language you write in.
 - One rule you wrote twice, in other words or from two sides, or in parts (a goal and its target), is kept once.

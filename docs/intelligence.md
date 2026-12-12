@@ -1605,7 +1605,9 @@ History brings in older messages after the first look, and on its own no model r
 (`history_notes.py`, `history_notes_app.py`) reads what the owner wrote themselves on it, by email or in a chat, and
 keeps their standing ways of working as notes: how they like things done, what they handle, rates and terms, who their
 accountant is, how a kind of task goes. Later passes read what came in since, from a cursor per connection, so it keeps
-learning from new messages and from older history that arrives later (a deeper History choice). Each pass on the
+learning from new messages and from older history that arrives later (a deeper History choice). A pass reads one
+connection, or the first passes of small ones together (`first_together`, up to 40 of the owner's messages in all), so
+one review sees a rule told on two of them. Each pass on the
 background model, after `background_pause` like all background work, never while a review or a preparation runs, in
 at most 8 turns (`MAX_TURNS`, which counts every model call of the pass; some 12,000 tokens in and 7,000 out per
 pass). It reads only what is stored: no source is asked anything. `history_notes: false` in config.json turns it off.
@@ -1622,21 +1624,26 @@ pass). It reads only what is stored: no source is asked anything. `history_notes
   20 of the owner's own messages wait, or the oldest has waited 7 days (no model turn until then), and goes at most
   once a day (hourly while a backlog waits). The cursor moves in the transaction that saves the notes, and only past
   what the pass actually read: up to the first message it never sent or whose turn gave no valid answer, so the rest
-  waits for the next pass (a review answer without all its fields, `rules`, `ended` and `removed` with notes that are there and `by` a
+  waits for the next pass (an extract answer with a note that lacks its message of that turn, a kind, its text or its
+  quote is a failed turn; a turn that gave as many notes as it may, 10, reads only the messages its notes came from, and
+  the rest of its batch waits; a review answer without all its fields, `rules`, `ended` and `removed` with notes that are there and `by` a
   mapping, is a failed turn: it saves nothing and moves nothing, `no_answer`). A first pass that failed is
   not marked read: it runs again after a day (`history_notes_retry:<account>`). A connection whose first pass ran
   before the cursor counts as read up to that pass's day.
 - Plain code first (`owner_words`, by structure, never by words): of mail, only what the mailbox itself has as sent
   (its Sent label or folder, never a From line), no bulk mail, only their own lines (quoted mail and a forward cut);
   of a chat, only a message its source marks as the owner's (`from_me`, their own Slack member id), never forwarded
-  (Telegram by the mirror's forward mark; a message stored without it is not read), revoked, a one-time code or only
-  a photo; of a Teams reply, only its own words, never the message it quotes (`own_text`; one stored before is not
-  read). A Slack member is named, never by id (`graph.slack_text_named`). At most 300 messages and 60,000
+  (Telegram by the mirror's forward mark; a message stored without it is not read), revoked, a one-time code, a
+  reaction (`machine/reactions.py`: its text may be the message it reacts to) or only a photo; only the fields that
+  hold the sender's own typed text: of WhatsApp never its DisplayText (`display_text`: a reaction with the message it
+  reacts to, a quoted reply, a notice; a message stored before the mark is not read), of a Teams reply only its own
+  words, never the message it quotes (`own_text`; one stored before is not read), of Slack no line quoted from someone
+  else ("> their words"). A Slack member is named, never by id (`graph.slack_text_named`). At most 300 messages and 60,000
   characters a pass: all of it when it fits, else the most telling across all of it, not only the newest. What is telling is read from structure, the same in every language, with no word
   list: a number, some length, words few of their messages use, and such words said to more than one recipient. A
   script written without spaces is read by its characters.
-- Extract, one turn per batch (a mailbox of short messages spread over as many turns as allowed, some 10 messages
-  each): at most 8 notes, each with the owner's exact words from one message, its kind, its area
+- Extract, one turn per batch (at most 20 messages and some 9,000 characters each, so a turn has room for a note
+  from each; what the turns don't take waits for the next pass): at most 20 notes, each with the owner's exact words from one message, its kind, its area
   by the meaning of why it is so (family, health and hobbies are personal also when told to a client, time kept free
   for them too) and who it holds for, everyone or one person or company, with the owner's words that show it.
 - Code decides over the model's words: the quote must be in the message and the note says no more than it does
@@ -1646,8 +1653,8 @@ pass). It reads only what is stored: no source is asked anything. `history_notes
 - Who heard it decides, in code alone: a note holds for everyone only when the owner told it to their own colleagues
   only, all of them known by the addresses the source gives: mail whose to, cc and bcc are all their own domain, a
   Teams one-to-one chat with such an address, a Slack DM with a member Slack vouches for
-  (`shared_graph_kept.slack_places`: not a guest, not Slack Connect), or a Slack channel of the company's own
-  (`internal_channel`: its member list as Slack listed it, `chat_groups`, every member one Slack vouches for with an
+  (`shared_graph_kept.slack_places`: not a guest, not Slack Connect), or a Slack channel (never a group DM) of the
+  company's own (`internal_channel`: its member list as Slack listed it, `chat_groups`, every member one Slack vouches for with an
   address on the owner's own domain, the channel not Slack Connect). The model's reading or a quote never widens it.
   Any other group or channel never makes a rule for everyone, however well its members are known (its terms may be
   that group's own): only a note for one person in it is kept. A guest's DM, a Teams chat with someone unknown and a
@@ -1657,18 +1664,21 @@ pass). It reads only what is stored: no source is asked anything. `history_notes
   who heard it ("Ravi, the invoices are yours"), the note names them and holds with them, else it is dropped. A deal for one person or company stays theirs, also when told to a colleague. One the
   message never names is not who it holds for: who heard it decides. Else it holds only with
   the one it holds for or was said to (scope `with:<node>`, on their Graph page); one the Graph can't place is not kept,
-  except a named colleague's duty ("Pat runs payroll"), which is kept in its area.
-- One review turn, at medium effort (`REVIEW_THINKING`; the Gateway's thinking level, Claude Code's effort on a Claude
+  except a named colleague's duty ("Pat runs payroll") told to the owner's own colleagues only, which is kept in its
+  area. A client's terms whose person the Graph can't place are dropped, never everyone's.
+- One review turn, at low effort (`REVIEW_THINKING`; the Gateway's thinking level, Claude Code's effort on a Claude
   sign-in; the extract turns at the model's own), reads all the notes at once, each with the owner's later messages
   that share its words, history and live mail, and with the closest notes already on Learning for the same people
   (`word_scores`; for a client, what holds with them from any connection, with its day). It
   says which notes a later message or note ended (another number, who handles it, a preference, a one-off), and
   rewrites the rest as a set of unique rules, each with the notes it covers. A note on Learning it says a new note
-  ends (`ended` with `by`) is set aside when the new note's message is newer than that note's day.
-- The newer wins in code too, by the message's day, never by when it was read, through one comparison (`changed`:
+  ends (`ended` with `by`) is set aside when the new note's message is newer than that note's (`newer_than`).
+- The newer wins in code too, by when the messages were sent, never by when they were read (`newer_than`: the two
+  messages' times when both are known, so a correction an hour later wins; by the day, where the same day is not
+  newer, for a fact on Learning whose message is not stored), through one comparison (`changed`:
   one thing, other numbers) always for the same people (`scope_of`: everyone, or one client by their Graph node on
   every connection) in one area: of two new notes the older goes (`superseded`). A note no newer than a fact on
-  Learning it disagrees with goes (`older_than_learned`; the same day is not newer), so an old rate from one
+  Learning it disagrees with goes (`older_than_learned`), so an old rate from one
   connection's history never stands next to a client's newer one from another; a strictly newer one ends that fact through `learning_loop.mark_outdated`, only once that note itself is saved (what it
   ends goes with the note, `replaces`, also through the review's `by`, never with another note of its message) (`contradicted`: set aside with Undo under Changes, never deleted;
   one the owner kept or edited is only lowered).
@@ -1677,7 +1687,9 @@ pass). It reads only what is stored: no source is asked anything. `history_notes
 - A note the owner removed never comes back, also when they say it again in the same or like words (`like_quote`),
   in other words (the review turn sees up to 40 removed notes in the new notes' areas and for the same people or
   everyone, the closest in meaning to each new note first, by the stored vectors of its message and of the removed
-  note and by their words, however long ago it was removed; Forget keeps a removed fact's vector apart in
+  note and by their words, however long ago it was removed; when a vector is missing, embeddings off or not made
+  yet, it is all of them: the first 40 in the review turn and the rest in `REMOVED_CHECK` turns of 40 or more, the
+  pass keeping turns for them when more than 40 were removed, so words never decide which are checked; Forget keeps a removed fact's vector apart in
   `forgotten_vectors`, which no search or prompt reads, for this check only; it lists the new ones that say the same), or from the
   message it came from (its message ids kept, `history_notes_evidence:<fact>`).
 - One rule said twice in other words or from two sides, or said in parts (a goal and its target, one person's duties
@@ -1687,7 +1699,10 @@ pass). It reads only what is stored: no source is asked anything. `history_notes
   details as the richest of them, and one note's quote says all of it; its words and day are then that note's. Or each
   of its clauses is what one of their quotes says: it then keeps the newest message's day and every quote it took,
   each with its day, all checked again at save. Else the richest note stays as it is. One already on Learning keeps
-  its wording. An answer that puts a note in two rules is not taken: the notes then stay as they are. Two notes from
+  its wording. An answer that puts a note in two rules is not taken: the notes then stay as they are. A note for
+  one person that says, with the same numbers, what a rule for everyone says goes: that rule covers them (`covered`).
+  One way of the owner's said the same to two people or more, with nothing of theirs in it and the same numbers, is
+  one rule for everyone; terms with their own numbers stay apart. Two notes from
   one stretch of one message, for the same people, are one note before the review.
 - A note's words and day are one message's, checked again when it is saved, or, for a rule said in parts, each clause's
   words are one of its messages'.
@@ -1716,11 +1731,12 @@ the bounds leave rules unread (7 and 12 of 20 found in the two large ones), and 
 standing rules outright.
 
 Every channel (`evals/learning-channels`), on four made-up Machines written apart (Slack, Teams, WhatsApp,
-Telegram, Signal, LinkedIn, X and email, one in Dutch, one email-only), three runs each: 80% of the key's lasting
-rules found against 26% when only email was read, at 0.80 precision against 0.93; no one-off and no other person's
-rule; 2 outdated values kept over the three runs (main 2), both on the email-only Machine; 18 said twice, mostly a
-rule told to several people kept once for each of them. A group's terms are never everyone's, so a rule told only to
-a group chat is not kept. Some 4,000 tokens a connection's pass there; a full pass stays within its 8 turns.
+Telegram, Signal, LinkedIn, X and email, one in Dutch, one email-only), three runs each: 74% of the key's lasting
+rules found against 26% when only email was read, at 0.90 precision against 0.93 (73% and 0.93 on the two Machines
+not used for tuning); no one-off and no other person's rule; over the three runs 3 outdated values (one handover a
+model sometimes misses) and 5 rules kept both for everyone and for one person. A group's terms are never everyone's,
+so a rule told only to a group chat is not kept. Some 4,500 tokens in and 3,200 out a Machine there (small
+connections' first passes read together); a full pass stays within its 8 turns.
 
 ## Import from another AI
 

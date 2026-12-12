@@ -22,6 +22,7 @@ a = importlib.util.module_from_spec(spec); spec.loader.exec_module(a)
 import embeddings  # noqa: E402
 import history_notes  # noqa: E402
 from connectors import teams as teams_source  # noqa: E402
+from machine.sources import signal_chats as signal_source, telegram as telegram_source, whatsapp as whatsapp_source  # noqa: E402
 import chat_groups  # noqa: E402
 import history_notes_app  # noqa: E402
 import learning_loop  # noqa: E402
@@ -92,7 +93,7 @@ class Channels(unittest.TestCase):
         self.store.commit_page('teams', {}, [event])
 
     def chat(self, account, kind, days, body, mine=True, name='Walter Client', **more):
-        marks = {'forwarded': False} if kind == 'telegram.message' else {}  # the mirror's forward mark
+        marks = {'forwarded': False} if kind == 'telegram.message' else {'display_text': False} if kind == 'whatsapp.message' else {}  # the mirror's forward mark; typed text
         return self.event(account, kind, days, body, {'chat_name': name, 'from_me': mine, **marks, **more})
 
     def in_(self, *accounts):
@@ -272,7 +273,7 @@ class Channels(unittest.TestCase):
 
     def test_a_reviewer_sees_what_holds_with_that_client_from_any_connection(self):
         with self.store.connect() as db:
-            learned = history_fact(db, 'Walter Client always gets invoices on the 1st of the month.', False, False, 1, '2026-06-01',
+            learned = history_fact(db, 'Walter Client always gets invoices on the 1st of the month.', False, False, 9001,'2026-06-01',
                                    'we always send your invoice on the 1st of the month', 'work', WALTER)
         self.chat('wa', 'whatsapp.message', 3, 'From now on we send your invoices at the end of each month instead.')
         self.clock[0] = NOW + dt.timedelta(days=1)  # a later day than the note on Learning was made
@@ -292,7 +293,7 @@ class Channels(unittest.TestCase):
 
     def test_a_newer_rate_the_review_turns_down_ends_nothing_even_when_its_message_gives_another_note(self):
         with self.store.connect() as db:
-            rate = history_fact(db, 'Walter Client pays 50 euros an hour for all design work.', False, False, 1, '2026-06-01',
+            rate = history_fact(db, 'Walter Client pays 50 euros an hour for all design work.', False, False, 9001,'2026-06-01',
                                 'your rate is 50 euros an hour for all design work', 'work', WALTER)
         self.chat('wa', 'whatsapp.message', 3, 'From now on your rate is 60 euros an hour for all design work, and please send every invoice as a PDF.')
         self.clock[0] = NOW + dt.timedelta(days=1)
@@ -312,9 +313,9 @@ class Channels(unittest.TestCase):
     def test_a_note_ends_only_what_is_strictly_older_and_for_the_same_people(self):
         self.clock[0] = NOW
         with self.store.connect() as db:
-            same_day = history_fact(db, 'Your deposit is 30 percent on every kitchen job.', False, False, 1, str((NOW - dt.timedelta(days=3)).date()),
+            same_day = history_fact(db, 'Your deposit is 30 percent on every kitchen job.', False, False, 9001,str((NOW - dt.timedelta(days=3)).date()),
                                     'our deposit is 30 percent on every kitchen job', 'work')
-            theirs = history_fact(db, 'Walter Client pays a deposit of 10 percent on every kitchen job.', False, False, 2, '2026-01-01',
+            theirs = history_fact(db, 'Walter Client pays a deposit of 10 percent on every kitchen job.', False, False, 9002,'2026-01-01',
                                   'your deposit is 10 percent on every kitchen job', 'work', WALTER)
         self.slack(3, 'Team: our deposit is 40 percent on every kitchen job from now on.')  # the same day as the one on Learning
         self.clock[0] = NOW + dt.timedelta(days=1)
@@ -383,6 +384,141 @@ class Channels(unittest.TestCase):
                                               'area': 'personal'}], review=review))
         self.assertEqual(self.facts(), [])
         self.assertEqual(found['dropped'].get('forgotten'), 1)
+
+    def test_a_rule_removed_long_ago_is_checked_without_embeddings_too(self):
+        self.assertNotIn('embeddings', self.store.config)  # embeddings off: no vector anywhere
+        with self.store.connect() as db:
+            weekend = history_fact(db, 'You do not take bookings on weekends.', False, True, 9001, '2025-03-01', 'I do not take bookings on weekends', 'personal')
+            others = [history_fact(db, f'You keep receipts number {n} for tax filing.', False, False, 9100 + n, '2026-01-01', f'receipts number {n}', 'personal')
+                      for n in range(2 * history_notes.REMOVED_SHOWN + 5)]  # removed since, on other things: three checks' worth
+        self.clock[0] = NOW - dt.timedelta(days=300)
+        self.store.forget_fact(weekend)  # the owner's Remove, long ago: the oldest of all, and no word in common
+        self.clock[0] = NOW - dt.timedelta(days=1)
+        for f in others:
+            self.store.forget_fact(f)
+        self.clock[0] = NOW
+        self.chat('wa', 'whatsapp.message', 2, 'Sorry, my Saturday and Sunday slots are closed for good, try a weekday instead.')
+        shown = []
+
+        def review(prompt):
+            shown.append(prompt)
+            notes = dict(re.findall(r'\n?(N\d+) \([^)]*\): <<<([^\n]*)>>>', prompt))
+            return {'removed': [k for k, v in notes.items() if 'Saturday' in v]} if 'You do not take bookings on weekends.' in prompt else {}
+        found = self.learn('wa', self.model([{'kind': 'preference', 'text': 'Your Saturday and Sunday slots are closed.', 'quote': 'my Saturday and Sunday slots are closed',
+                                              'area': 'personal'}], review=review))
+        self.assertEqual((self.facts(), found['dropped'].get('forgotten')), ([], 1))
+        self.assertEqual(sum(p.count('You keep receipts number') for p in shown) + sum(p.count('bookings on weekends') for p in shown), len(others) + 1)  # each one once
+        self.assertLessEqual(found['turns'], history_notes.MAX_TURNS)
+
+    def test_whatsapp_reactions_and_display_text_are_never_the_owners_words(self):
+        """Rows as wacli gives them (whatsapp_event): a reaction's DisplayText holds the message it reacts to."""
+        def row(n, **raw):
+            return whatsapp_source.whatsapp_event({'id': 'wa'}, {'ChatJID': '32470000001@s.whatsapp.net', 'MsgID': f'M{n}', 'FromMe': True, 'ChatName': 'Walter Client',
+                                                                 'Timestamp': (NOW - dt.timedelta(days=3, minutes=n)).isoformat(), **raw})
+        events = [row(1, Text='', DisplayText='Reacted 👍 to "Our rate for you is 90 an hour, no exceptions"', ReactionToID='M0', ReactionEmoji='👍'),
+                  row(2, Text='', DisplayText='Reacted ❤️ to "We never work on weekends"'),  # a reaction without its marks
+                  row(3, Text='', DisplayText='> Walter: our invoices are due in 60 days\nok'),  # a quoted reply wacli could not parse
+                  row(4, Text='', MediaType='image'),  # a photo without a caption
+                  row(5, Text='Our deposit is 30 percent on every kitchen job, paid upfront.')]
+        self.assertTrue(all(e['metadata']['display_text'] for e in events[:3]))
+        self.store.commit_page('wa', {}, events)
+        seen = []
+        self.learn('wa', self.model([{'kind': 'fact', 'text': 'Your deposit is 30 percent on every kitchen job.', 'quote': 'Our deposit is 30 percent on every kitchen job'}], seen=seen))
+        extract = next(p for p in seen if p.startswith('Below are older messages'))
+        for theirs in ('90 an hour', 'weekends', '60 days', 'Sent image', 'Reacted'):
+            self.assertNotIn(theirs, extract)
+        self.assertEqual([f['text'] for f in self.facts()], ['Your deposit is 30 percent on every kitchen job.'])
+
+    def test_signal_and_telegram_reactions_and_media_are_never_the_owners_words(self):
+        """Rows as the Signal and Telegram mirrors give them (signal_event, telegram_event)."""
+        chat = '0f0e0d0c-1b1a-2928-3736-454443424140'
+        signal = [signal_source.signal_event({'id': 'sig'}, {'chat_id': chat, 'author': 'me', 'sent_at': 1000 + n, 'from_me': True, 'chat_name': 'Walter Client',
+                                                             'occurred_at': (NOW - dt.timedelta(days=3, minutes=n)).isoformat(), **raw})
+                  for n, raw in enumerate(({'text': '👍', 'media_type': 'reaction', 'quote_author': 'walter', 'quote_sent_at': 5},
+                                           {'text': '', 'media_type': 'image'},
+                                           {'text': 'I never book client calls on Fridays, that day is for admin.'}))]
+        self.store.commit_page('sig', {}, signal)
+        telegram = [telegram_source.telegram_event({'id': 'tg'}, {'chat_id': '4242', 'msg_id': n, 'from_me': True, 'forwarded': False, 'chat_name': 'Walter Client',
+                                                                 'occurred_at': (NOW - dt.timedelta(days=3, minutes=n)).isoformat(), **raw})
+                    for n, raw in enumerate(({'text': '', 'media_type': 'photo'}, {'text': 'Fridays are for admin, never client calls.'}))]
+        self.store.commit_page('tg', {}, telegram)
+        for account in ('sig', 'tg'):
+            seen = []
+            self.learn(account, self.model([], seen=seen))
+            extract = next(p for p in seen if p.startswith('Below are older messages'))
+            self.assertIn('Fridays', extract)
+            for theirs in ('👍', 'Sent a', 'Sent image'):
+                self.assertNotIn(theirs, extract)
+
+    def test_a_slack_group_dm_is_never_everyones_however_well_its_members_are_known(self):
+        with self.store.connect() as db:
+            chat_groups.save(db, 'slack', 'G0GROUPDM1', NOW.isoformat(), members=[{'identifier': 'slack:' + MATE_SLACK}])  # a verified colleague only
+        self.event('slack', 'slack.message', 3, 'Our day rate is 900 euros for every new project from January.',
+                   {'channel_id': 'G0GROUPDM1', 'channel_name': 'mpdm-sam--pat-1', 'conversation_type': 'group', 'user_id': OWNER_SLACK,
+                    'message_ts': '1.1', 'thread_ts': '1.1'})
+        found = self.learn('slack', self.model([{'kind': 'fact', 'text': 'Your day rate is 900 euros for every new project.', 'quote': 'Our day rate is 900 euros for every new project'}]))
+        self.assertEqual((self.facts(), found['dropped'].get('no_one_to_keep_it_to')), ([], 1))
+
+    def test_a_clients_terms_whose_audience_is_unknown_are_dropped_never_general(self):
+        self.teams(3, "<p>Ravi, you get 10 percent off every order from now on.</p>", {'u-ravi': ('Ravi Buyer', 'ravi@buyer.example')}, kind='oneOnOne', name='Ravi Buyer')
+        found = self.learn('teams', self.model([{'kind': 'fact', 'text': 'Ravi Buyer gets 10 percent off every order.', 'quote': 'you get 10 percent off every order',
+                                                 'does_it': 'Ravi Buyer', 'holds_for': 'Ravi Buyer'}]))
+        self.assertEqual((self.facts(), found['dropped'].get('no_one_to_keep_it_to')), ([], 1))  # no Graph page for Ravi: not kept, never everyone's
+
+    def test_an_extract_answer_with_an_unusable_note_is_a_failed_turn(self):
+        self.chat('wa', 'whatsapp.message', 40, 'I never book flights before 9 in the morning, too early for me.')
+        self.in_('wa')
+        self.learn('wa', self.model([]))
+        with self.store.connect() as db:
+            start = history_notes.since(db, 'wa')
+        for n in range(history_notes.MIN_NEW):
+            self.chat('wa', 'whatsapp.message', 1, f'Quick note {n}: we always invoice on the first working day of the month.')
+        # no message, quote, kind or a message of another turn; each with a whole note from this turn beside it
+        whole = '{"message": "H<key>", "kind": "rule", "text": "You invoice on the first working day.", "quote": "we always invoice on the first working day"}'
+        for answer in ('{"error": "unreadable"}', '{"message": "H<key>", "kind": "rule", "text": "You invoice early."}',
+                       '{"message": "H99999", "kind": "rule", "text": "You invoice early.", "quote": "we always invoice"}',
+                       '{"message": "H<key>", "kind": "wish", "text": "You invoice early.", "quote": "we always invoice"}'):
+            def reply(prompt, thinking=None, bad=answer):
+                key = re.search(r'H(\d+) \|', prompt)
+                return ('{"items": [' + whole + ', ' + bad + ']}').replace('<key>', key.group(1)) if key else '{"rules": [], "ended": [], "removed": []}'
+            found = self.learn('wa', reply, after=(start['at'], start['id']))
+            with self.store.connect() as db:
+                self.assertEqual(history_notes.since(db, 'wa')['id'], start['id'], answer)  # nothing passed unread
+            self.assertEqual((found['read'], self.facts()), (0, []), answer)
+
+    def test_a_turn_that_gives_all_the_notes_it_may_leaves_the_messages_it_did_not_cover_pending(self):
+        self.chat('wa', 'whatsapp.message', 40, 'I never book flights before 9 in the morning, too early for me.')
+        self.in_('wa')
+        self.learn('wa', self.model([]))
+        with self.store.connect() as db:
+            start = history_notes.since(db, 'wa')
+        ids = [self.chat('wa', 'whatsapp.message', 1, f'Rule {n}: we always invoice on the first working day, rule {n} of the month.') for n in range(history_notes.MIN_NEW)]
+
+        def full(prompt, thinking=None):  # as many notes as a turn may give, all from its first message
+            if not prompt.startswith('Below are older messages'):
+                return '{"rules": [], "ended": [], "removed": []}'
+            first = re.search(r'H(\d+) \|', prompt).group(1)
+            return json.dumps({'items': [{'message': 'H' + first, 'kind': 'rule', 'text': f'You always invoice on the first working day, version {k}.',
+                                          'quote': 'we always invoice on the first working day'} for k in range(history_notes.PER_BATCH)]})
+        found = self.learn('wa', full, after=(start['at'], start['id']))
+        with self.store.connect() as db:
+            moved = history_notes.since(db, 'wa')
+        self.assertEqual(moved['id'], ids[0])  # only the first message is read; the rest wait for the next pass
+        self.assertTrue(found['more'])
+
+    def test_a_correction_later_the_same_day_ends_the_earlier_rate(self):
+        early = self.slack(3, 'Team: our hourly rate is 40 euros for every new client.')
+        with self.store.connect() as db:
+            day = db.execute('SELECT occurred_at FROM events WHERE id=?', (early,)).fetchone()[0][:10]
+            old = history_fact(db, 'Your hourly rate is 40 euros for every new client.', False, False, early, day, 'our hourly rate is 40 euros for every new client', 'work')
+        self.event('slack', 'slack.message', 3 - 1 / 24, 'Correction team: our hourly rate is 50 euros for every new client.',
+                   {'channel_id': 'D' + MATE_SLACK, 'channel_name': 'DM ' + MATE_SLACK, 'conversation_type': 'dm', 'user_id': OWNER_SLACK, 'message_ts': '1.2', 'thread_ts': '1.2'})
+        self.clock[0] = NOW + dt.timedelta(hours=1)  # a later pass than the one that learned the 40
+        found = self.learn('slack', self.model([{'kind': 'fact', 'text': 'Your hourly rate is 50 euros for every new client.', 'quote': 'our hourly rate is 50 euros for every new client'}]))
+        self.assertEqual([f['text'] for f in self.facts()], ['Your hourly rate is 50 euros for every new client.'])  # an hour later, the same day: it wins
+        self.assertIsNone(found['dropped'].get('older_than_learned'))
+        with self.store.connect() as db:
+            self.assertEqual(db.execute('SELECT merged_into FROM facts WHERE id=?', (old,)).fetchone()[0], f'outdated:{old}')
 
     def test_a_slack_audience_comes_from_slack_never_assumed(self):
         GUEST, MATE = 'U0GUEST0003', 'U0MATE00004'
@@ -534,9 +670,9 @@ class Channels(unittest.TestCase):
 
     def test_a_newer_chat_message_ends_an_older_learned_note_and_older_history_never_ends_a_newer_one(self):
         with self.store.connect() as db:
-            old = history_fact(db, 'Your deposit is 30 percent on every kitchen renovation.', False, False, 1, '2026-03-01',
+            old = history_fact(db, 'Your deposit is 30 percent on every kitchen renovation.', False, False, 9001,'2026-03-01',
                                'our deposit is 30 percent on every kitchen renovation', 'work')
-            newer = history_fact(db, 'Your minimum order is 50 units for every wholesale customer.', False, False, 2, '2026-11-01',
+            newer = history_fact(db, 'Your minimum order is 50 units for every wholesale customer.', False, False, 9002,'2026-11-01',
                                  'our minimum order is 50 units for every wholesale customer', 'work')
         self.slack(10, 'Heads up team: our deposit is 40 percent on every kitchen renovation from now on.')
         self.slack(300, 'Our minimum order is 20 units for every wholesale customer, as always.', history=True)  # older history, arriving now
@@ -557,7 +693,7 @@ class Channels(unittest.TestCase):
 
     def test_the_review_turn_may_end_a_note_on_learning_by_meaning_with_the_newer_note(self):
         with self.store.connect() as db:
-            old = history_fact(db, 'Pat handles every supplier payment.', False, False, 1, '2026-02-01', 'Pat handles every supplier payment', 'work')
+            old = history_fact(db, 'Pat handles every supplier payment.', False, False, 9001,'2026-02-01', 'Pat handles every supplier payment', 'work')
         self.slack(4, 'From this month on Morgan handles all the vendor bills and bank transfers for us.')
         self.clock[0] = NOW + dt.timedelta(days=1)
 

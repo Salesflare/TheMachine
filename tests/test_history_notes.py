@@ -324,8 +324,9 @@ class HistoryNotes(unittest.TestCase):
         self.assertEqual([(f['text'], f['scope']) for f in self.facts()], [('Walter sends the weekly delivery count.', 'with:' + WALTER)])
 
     def test_a_mailbox_of_short_messages_gets_its_turns(self):
-        self.assertEqual([len(b) for b in history_notes.batches([{'text': 'x' * 150}] * 39)], [10, 10, 10, 9])
-        self.assertEqual(len(history_notes.batches([{'text': 'x' * 500}] * 300)), 22)  # a full one: by size, as before
+        self.assertEqual([len(b) for b in history_notes.batches([{'text': 'x' * 150}] * 39)], [20, 19])
+        self.assertEqual([len(b) for b in history_notes.batches([{'text': 'x' * 150}] * 84)][:4], [history_notes.PER_BATCH] * 4)  # never more than a turn's notes
+        self.assertEqual(len(history_notes.batches([{'text': 'x' * 2000}] * 30)), 8)  # long ones: by size
 
     def test_a_removed_note_that_said_more_still_never_comes_back(self):
         with self.store.connect() as db:
@@ -380,7 +381,31 @@ class HistoryNotes(unittest.TestCase):
         self.assertIsNone(history_notes.consolidated(notes, notes, {'nope': []}))
         kept, gone = history_notes.consolidated(notes, notes, {'rules': [{'text': 'You keep Mondays free.', 'from': ['N1', 'N2']},
                                                                           {'text': 'Everyone pays net 30.', 'from': ['N3', 'N4']}]})
+        self.assertEqual(gone, 1)  # Mondays stay apart (two areas); Walter's net 30 is the rule for everyone, which covers him
+        self.assertEqual([n['text'] for n in kept], ['You keep Mondays free.', 'You take no meetings on Mondays.', 'Customers pay net 30.'])
+        notes[2] = dict(notes[2], text='Walter pays net 45.', quote='you pay net 45')
+        kept, gone = history_notes.consolidated(notes, notes, {'rules': [{'text': 'Everyone pays net 30.', 'from': ['N3', 'N4']}]})
+        self.assertEqual(gone, 0)  # terms of his own: never folded into the rule for everyone
+        kept, gone = history_notes.consolidated(notes, notes, {'rules': [{'text': 'x', 'from': ['N3', 'N4']}, {'text': 'y', 'from': ['N1', 'N2']}]})
         self.assertEqual(gone, 0)
+
+    def test_one_way_of_working_told_to_two_people_is_one_rule_for_everyone(self):
+        notes = [{'kind': 'rule', 'text': 'You do no free pilot projects.', 'quote': "I don't do free pilots", 'about': 'Jules', 'node': 'n1', 'scope': 'with:n1', 'area': 'work', 'at': '1'},
+                 {'kind': 'rule', 'text': 'You do no unpaid pilot work for anyone.', 'quote': 'no unpaid pilot work', 'about': 'Ben', 'node': 'n2', 'scope': 'with:n2', 'area': 'work', 'at': '2'},
+                 {'kind': 'fact', 'text': 'Carla gets two calls a month.', 'quote': 'two calls a month', 'about': 'Carla', 'node': 'n3', 'scope': 'with:n3', 'area': 'work', 'at': '3'},
+                 {'kind': 'fact', 'text': 'Tom gets three calls a month.', 'quote': 'three calls a month', 'about': 'Tom', 'node': 'n4', 'scope': 'with:n4', 'area': 'work', 'at': '4'}]
+        kept, gone = history_notes.consolidated(notes, notes, {'rules': [{'text': 'No free pilots.', 'from': ['N1', 'N2']}, {'text': 'Calls.', 'from': ['N3', 'N4']}]})
+        self.assertEqual(gone, 1)  # their own terms (each with their own numbers) stay apart
+        self.assertEqual([(n['text'], history_notes.scope_of(n), n['about']) for n in kept],
+                         [('You do no unpaid pilot work for anyone.', 'area', ''), ('Carla gets two calls a month.', 'with:n3', 'Carla'),
+                          ('Tom gets three calls a month.', 'with:n4', 'Tom')])
+
+    def test_one_persons_copy_of_a_rule_for_everyone_goes_and_their_own_terms_stay(self):
+        current = [{'id': 1, 'text': 'Every booking needs a 30% deposit to confirm.', 'scope': 'area'}]
+        items = [{'text': "Priya's booking needs a 30% deposit to confirm.", 'scope': 'with:n1'},
+                 {'text': "Lena's booking needs a 20% deposit to confirm.", 'scope': 'with:n2'}]
+        kept, gone = history_notes.covered(items, current)
+        self.assertEqual((gone, [k['text'] for k in kept]), (1, ["Lena's booking needs a 20% deposit to confirm."]))
 
     def test_over_the_bound_the_richest_messages_are_read_across_all_of_history(self):
         self.mail(600, 'Our minimum fee is 300 for every project, always, unless the board says otherwise.')
@@ -432,7 +457,7 @@ class HistoryNotes(unittest.TestCase):
             {'kind': 'rule', 'text': 'You meet a new account at your taproom, not at their place.', 'quote': 'I always meet a new account at our taproom, not at their place'}],
             review=review))
         self.assertEqual(len(asked), 1)
-        self.assertEqual({t for _, t in self.thinking}, {'medium'})  # only the review turn asks for more effort
+        self.assertEqual({t for _, t in self.thinking}, {history_notes.REVIEW_THINKING})  # only the review turn sets its effort
         self.assertTrue(all(p.startswith('Below are notes an assistant keeps') for p, _ in self.thinking))
         self.assertIn('on Learning', asked[0])
         texts = [f['text'] for f in self.facts()]
@@ -496,6 +521,22 @@ class HistoryNotes(unittest.TestCase):
         self.assertEqual((record['notes'][0]['events'], record['notes'][0]['fact']), ([event], self.facts()[0]['id']))
         self.assertEqual([(x['why'], x['text']) for x in record['set_aside']], [('more_than_quote', 'You buy peonies for the shop window every Friday.')])
 
+    def test_small_first_passes_go_together_and_a_big_one_waits_for_its_own(self):
+        accounts = CONFIG['accounts'] + [{'id': 'home', 'service': 'gmail', 'email': 'sam@home.example', 'boundary': 'personal'},
+                                         {'id': 'big', 'service': 'gmail', 'email': 'sam@big.example', 'boundary': 'work'}]
+        self.mail(5, 'I only send contracts as PDF, never as Word files.')
+        self.store.commit_page('big', {}, [{'account_id': 'big', 'source_id': f'big{n}', 'kind': 'gmail.message',
+                                            'occurred_at': (NOW - dt.timedelta(days=n + 1)).isoformat(), 'title': 'Re: order',
+                                            'body': f'Our invoices always go out on the first working day, number {n}.',
+                                            'metadata': {'from': f'Sam Owner <{ME}>', 'to': 'kim@client.example', 'thread_id': f'b{n}', 'labels': ['SENT']},
+                                            'deleted': False} for n in range(history_notes.FIRST_TOGETHER + 5)], history=True)
+        ids = [a['id'] for a in accounts]
+        with self.store.connect() as db:
+            self.assertEqual(history_notes.first_together(db, ids, {ME}, accounts), ids[:2])  # the big one: a pass of its own
+            self.assertEqual(history_notes.first_together(db, ids[2:], {ME}, accounts), ids[2:])
+            history_notes.mark_read(db, ids[:1], {'cursor': None, 'items': [], 'dropped': {}, 'turns': 1, 'read': 1})
+            self.assertEqual(history_notes.first_together(db, ids, {ME}, accounts), ids[:1])  # a later pass: always alone
+
     def test_one_mailbox_a_pass_and_only_that_one_is_marked_read(self):
         config = {**CONFIG, 'accounts': CONFIG['accounts'] + [{'id': 'home', 'service': 'gmail', 'email': 'sam@home.example', 'boundary': 'personal'}]}
         app = object.__new__(a.App)
@@ -512,7 +553,8 @@ class HistoryNotes(unittest.TestCase):
             db.execute("INSERT OR IGNORE INTO milestones(name,at) VALUES('first_import:home',?)", (NOW.isoformat(),))
             db.execute("INSERT INTO milestones(name,at) VALUES('first_card_shown',?)", (NOW.isoformat(),))
             self.assertEqual(len(history_notes.due(db, config['accounts'], config)), 2)
-        self.assertTrue(app.history_notes_step({}))
+        with patch.object(history_notes, 'FIRST_TOGETHER', 0):  # too many to read together (first_together)
+            self.assertTrue(app.history_notes_step({}))
         app.history_notes_thread.join(10)
         with self.store.connect() as db:
             self.assertEqual(len(history_notes.due(db, config['accounts'], config)), 1)  # the other one still has its own pass to come

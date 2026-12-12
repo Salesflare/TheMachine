@@ -292,6 +292,9 @@ def whatsapp_event(account, raw):
                 'sender_display': 'You' if raw['FromMe'] else (raw.get('SenderName') or ('Unknown sender' if jid.endswith('@g.us') else raw.get('ChatName') or 'Unknown sender')),
                 'sender_display_source': 'authenticated_account_owner' if raw['FromMe'] else 'source_label_unverified',
                 'edited': raw.get('Edited') is True, 'revoked': revoked, 'no_content': empty,
+                # the body is WhatsApp's DisplayText, not what the sender typed (a reaction's "Reacted 👍 to" with the
+                # message it reacts to, a quoted reply, a notice): learning from the owner's own words skips it (history_notes)
+                'display_text': not raw.get('Text') and bool(display),
                 'forwarded': raw.get('IsForwarded') is True,
                 'media_type': raw.get('MediaType') or '', 'media_collected': False,
                 'security_code_omitted': sensitive, 'truncated': len(body) > 40000,

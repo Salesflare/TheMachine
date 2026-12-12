@@ -38,12 +38,13 @@ class HistoryNotesApp:
         with self.store.connect() as db:
             due = history_notes.due(db, accounts, self.config) if self.store.first_magic_done(db) else []
             busy = bool(due) and history_notes_busy(db)
+            # one connection a pass, with the whole budget of messages and turns, or first passes of small ones together
+            # (first_together); only what was read is marked, the next one waits for a later step
+            group = history_notes.first_together(db, due, self.owner_emails(), accounts) if due and not busy else []
         if not due or busy or self.background_pause(job='history-notes') or not self.background_spaced():
             return False
         self.background_started()
-        # one mailbox a pass: each gets the whole budget of messages and turns, and only the one that was read is marked;
-        # the next one waits for a later step
-        self.history_notes_thread = threading.Thread(target=self.history_notes_run, args=(due[:1], helpers), daemon=True, name='history-notes')
+        self.history_notes_thread = threading.Thread(target=self.history_notes_run, args=(group, helpers), daemon=True, name='history-notes')
         self.history_notes_thread.start()
         return True
 
