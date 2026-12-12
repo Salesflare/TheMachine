@@ -3,6 +3,7 @@
 import contextlib
 import datetime as dt
 import hashlib
+import json
 from pathlib import Path
 import re
 import sqlite3
@@ -73,6 +74,7 @@ class Telegram:
             rows = db.execute("SELECT m.*, c.name chat_name, c.kind chat_kind FROM messages m JOIN chats c ON c.id=m.chat_id "
                               "WHERE m.occurred_at>=? AND c.skipped='' ORDER BY m.occurred_at LIMIT 20000", (after,)).fetchall()
         return [{**dict(r), 'text': seal.open(r['text']) if r['text'] is not None else None,
+                 'reactions': json.loads(seal.open(r['reactions'])) if 'reactions' in r.keys() and r['reactions'] else None,
                  'sender_name': seal.open(r['sender_name']), 'chat_name': seal.open(r['chat_name'])} for r in rows]
 
     def picture(self, user_id):
@@ -170,6 +172,8 @@ def telegram_event(account, raw):
                 'security_code_omitted': sensitive, 'truncated': len(body) > 40000,
                 'transport': 'telegram_mirror_store',
                 'coverage': 'Private chats and small groups the mirror reads; channels, bots, muted and archived chats are skipped.'}
+    if raw.get('reactions') is not None:
+        metadata['reaction_counts'] = raw['reactions']
     identity = hashlib.sha256(encoded([chat, mid, from_me]).encode()).hexdigest()
     return {'account_id': account['id'], 'source_id': identity, 'kind': 'telegram.message',
             'occurred_at': stamp.astimezone(dt.timezone.utc).isoformat(),

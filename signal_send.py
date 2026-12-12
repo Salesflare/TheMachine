@@ -73,13 +73,19 @@ class SignalTransport:
                 raise OwnerError('I couldn’t find that Signal chat. Nothing was sent.')
 
     def send(self, action, job, *, mirror_wait=None):
+        return self._queue(action, job, 'send', action['body'], mirror_wait=mirror_wait)
+
+    def react(self, action, job, emoji, previous):
+        return self._queue(action, job, 'react' if emoji else 'unreact', emoji or previous)
+
+    def _queue(self, action, job, op, text, *, mirror_wait=None):
         ss, db = self.open(action, readonly=False)
         seal = ss.sealer(self.account(action)['store'], self.config.get('database'), create=False)
         if seal is None:
             db.close()
             return {'rejected': 'no_key'}
         with contextlib.closing(db):
-            ss.queue_send(db, seal, job['id'], action['chat_id'], action['body'], action.get('quote'))
+            ss.queue_send(db, seal, job['id'], action['chat_id'], text, action.get('quote'), op=op)
         with mirror_wait or contextlib.nullcontext():
             return self.outcome(action, job, wait=self.WAIT)
 

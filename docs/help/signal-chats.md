@@ -14,13 +14,15 @@ In the [Inbox](inbox.md), circled checks sit next to the time on messages you se
 
 Photos, voice messages and files show as what they are ("Sent a photo"), never their content. View-once media keeps no content at all. Edits and deletes follow what happened on your phone, and disappearing messages go from your Machine when their timer is up.
 
-Stories, reactions, calls and Note to Self are skipped. Nothing is marked read.
+Stories, calls and Note to Self are skipped. Nothing is marked read.
 
 ## What it can send
 
 Send a text into an existing chat. When you type in the conversation, your message goes without a quote. A to-do draft quotes its original message only if someone else has written in the same chat since. Sends go out one at a time, with a pause in between.
 
 If a to-do came in by email but you talk to that person on Signal, say so in the to-do's chat. The Machine finds your existing chat with them and switches the draft to Signal, for you to review and send. It never starts a new chat.
+
+Reactions show on the message. Hover over it or press and hold it to react from your linked Signal account. Choose your emoji again to remove it, or choose another to replace it.
 
 ## Connect it
 

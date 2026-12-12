@@ -5,10 +5,11 @@ Telegram chats in how (a mirror that alone runs the client, and an outbox for se
 import contextlib
 import datetime as dt
 import hashlib
-from pathlib import Path
 import re
 import sqlite3
+from pathlib import Path
 
+from machine import reactions
 from machine.sources import live_arrival
 from machine.sources.rows import Skips
 from machine.text import encoded
@@ -93,7 +94,8 @@ def signal_event(account, raw):
         raise SourceError('signal_missing_timezone')
     from_me = bool(raw.get('from_me'))
     body = raw.get('text') or ''
-    if not body.strip() and raw.get('media_type'):  # a photo or file without a caption: say what it is
+    rx = raw.get('media_type') == 'reaction'
+    if not body.strip() and raw.get('media_type') and not rx:  # a photo or file without a caption: say what it is
         media = str(raw['media_type'])
         body = 'Sent ' + ('' if media in ('view-once media', 'audio') else 'a ') + media
     sensitive = bool(SECURITY_CODE.search(body))
@@ -102,7 +104,7 @@ def signal_event(account, raw):
     group = chat.startswith('g:')
     chat_name = raw.get('chat_name') or ('Signal group' if group else (raw.get('sender_name') if not from_me else '') or 'Signal chat')
     sender = 'You' if from_me else (raw.get('sender_name') or ('Unknown sender' if group else chat_name))
-    deleted = bool(raw.get('deleted')) or not body.strip()
+    deleted = bool(raw.get('deleted')) or not (body.strip() or rx)
     metadata = {'chat_name': chat_name, 'chat_id': chat, 'chat_kind': 'group' if group else 'dm', 'message_id': f'{author}:{sent}',
                 'sent_at': sent, 'from_me': from_me, 'sender_id': None if from_me else author,
                 'sender_identity': 'authenticated_account_owner' if from_me else 'source_label_unverified',
@@ -114,6 +116,9 @@ def signal_event(account, raw):
                 'security_code_omitted': sensitive, 'truncated': len(body) > 40000,
                 'transport': 'signal_mirror_store',
                 'coverage': 'Messages since this Machine was linked. Signal gives a new linked device no older messages.'}
+    if rx:
+        metadata[reactions.KEY] = reactions.mark(f"{raw.get('quote_author')}:{raw.get('quote_sent_at')}", body)
+        metadata['media_type'] = ''
     identity = hashlib.sha256(encoded([chat, author, sent]).encode()).hexdigest()
     return {'account_id': account['id'], 'source_id': identity, 'kind': 'signal.message',
             'occurred_at': stamp.astimezone(dt.timezone.utc).isoformat(),

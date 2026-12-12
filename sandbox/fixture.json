@@ -30,7 +30,7 @@
   {
    "id": "work-slack",
    "service": "slack",
-   "transport": "maton",
+   "transport": "broker",
    "email": "alex@lumenlabs.example",
    "display_name": "Lumen Labs Slack",
    "boundary": "work:Lumen Labs"
@@ -5375,7 +5375,19 @@
     "message_ts": "1761000460.000100",
     "thread_ts": "1761000460.000100",
     "reply_count": 2,
-    "source_url": "https://lumenlabs.slack.example/archives/C0SUPPORT/p460"
+    "source_url": "https://lumenlabs.slack.example/archives/C0SUPPORT/p460",
+    "reaction_counts": [
+     [
+      "👍",
+      2,
+      true
+     ],
+     [
+      "🎉",
+      1,
+      false
+     ]
+    ]
    }
   },
   {

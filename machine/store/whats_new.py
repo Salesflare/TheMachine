@@ -33,6 +33,9 @@ import i18n
 from timeutil import local_day, local_tz, now
 
 ENTRIES = [
+    {'id': 'send-message-reactions', 'date': '2026-12-11', 'weight': 2, 'title': 'React to messages',
+     'text': 'Hover over a message or press and hold it to pick an emoji. The picker appears where your connection can send a reaction.',
+     'art': 'rxpick'},
     {'id': 'chat-read-receipts', 'date': '2026-12-11', 'weight': 2, 'title': 'See when your chat messages are read',
      'text': 'The Inbox shows check marks for Signal and Telegram and a Seen marker for LinkedIn when those apps report a read.',
      'art': 'ticks'},

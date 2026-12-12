@@ -37,6 +37,7 @@ SEALED_SQL = (
     ("SELECT rowid,name FROM chats WHERE typeof(name)='blob'", 'UPDATE chats SET name=? WHERE rowid=?'),
     ("SELECT rowid,sender_name FROM messages WHERE typeof(sender_name)='blob'", 'UPDATE messages SET sender_name=? WHERE rowid=?'),
     ("SELECT rowid,text FROM messages WHERE typeof(text)='blob'", 'UPDATE messages SET text=? WHERE rowid=?'),
+    ("SELECT rowid,reactions FROM messages WHERE typeof(reactions)='blob'", 'UPDATE messages SET reactions=? WHERE rowid=?'),
     ("SELECT rowid,text FROM outbox WHERE typeof(text)='blob'", 'UPDATE outbox SET text=? WHERE rowid=?'),
     ("SELECT rowid,data FROM photo_asks WHERE typeof(data)='blob'", 'UPDATE photo_asks SET data=? WHERE rowid=?'),
     ("SELECT rowid,photo FROM group_asks WHERE typeof(photo)='blob'", 'UPDATE group_asks SET photo=? WHERE rowid=?'),
@@ -57,7 +58,7 @@ CREATE TABLE IF NOT EXISTS chats(id TEXT PRIMARY KEY, kind TEXT NOT NULL, name B
   archived INTEGER NOT NULL DEFAULT 0, skipped TEXT NOT NULL DEFAULT '', updated_at TEXT NOT NULL, read_outbox_max_id INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE IF NOT EXISTS messages(chat_id TEXT NOT NULL, msg_id INTEGER NOT NULL, from_me INTEGER NOT NULL, sender_id TEXT,
   sender_name BLOB, text BLOB, media_type TEXT NOT NULL DEFAULT '', occurred_at TEXT NOT NULL, edited INTEGER NOT NULL DEFAULT 0,
-  deleted INTEGER NOT NULL DEFAULT 0, reply_to INTEGER, PRIMARY KEY(chat_id, msg_id));
+  deleted INTEGER NOT NULL DEFAULT 0, reply_to INTEGER, reactions BLOB, PRIMARY KEY(chat_id, msg_id));
 CREATE INDEX IF NOT EXISTS messages_at ON messages(occurred_at);
 CREATE TABLE IF NOT EXISTS outbox(id TEXT PRIMARY KEY, op TEXT NOT NULL, chat_id TEXT, text BLOB, approval TEXT, created_at TEXT NOT NULL,
   status TEXT NOT NULL DEFAULT 'queued', msg_id INTEGER, error TEXT, done_at TEXT);
@@ -137,6 +138,8 @@ def connect(store, readonly=False):
         db.executescript(SCHEMA)
         if 'read_outbox_max_id' not in {r[1] for r in db.execute('PRAGMA table_info(chats)')}:
             db.execute('ALTER TABLE chats ADD COLUMN read_outbox_max_id INTEGER NOT NULL DEFAULT 0')
+        if 'reactions' not in {r[1] for r in db.execute('PRAGMA table_info(messages)')}:
+            db.execute('ALTER TABLE messages ADD COLUMN reactions BLOB')
         try:
             path.chmod(0o600)
         except OSError:

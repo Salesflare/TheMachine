@@ -154,6 +154,12 @@ def sender_name(message, chat_name):
     return getattr(sender, 'title', None) or chat_name
 
 
+def reaction_counts(value):
+    """Telegram's counts and which were chosen by the linked account; custom and paid reactions aren't emoji."""
+    return [[r.reaction.emoticon, r.count, r.chosen_order is not None] for r in (getattr(value, 'results', None) or [])[:100]
+            if getattr(r.reaction, 'emoticon', '')]
+
+
 def save_message(db, seal, chat_id, message, chat_name):
     """One message into the store (again after an edit). Service messages (joined, changed the title) are not kept, nor
     a message in a chat with, or from, someone deleted permanently."""
@@ -165,13 +171,13 @@ def save_message(db, seal, chat_id, message, chat_name):
     if gone(str(chat_id)) or (not out and gone(str(getattr(message, 'sender_id', '') or ''))):
         return False
     name = 'You' if out else sender_name(message, chat_name)
-    db.execute('INSERT INTO messages(chat_id, msg_id, from_me, sender_id, sender_name, text, media_type, occurred_at, edited, deleted, reply_to) '
-               'VALUES (?,?,?,?,?,?,?,?,?,0,?) ON CONFLICT(chat_id, msg_id) DO UPDATE SET text=excluded.text, media_type=excluded.media_type, '
-               'edited=excluded.edited, sender_name=excluded.sender_name',
+    db.execute('INSERT INTO messages(chat_id, msg_id, from_me, sender_id, sender_name, text, media_type, occurred_at, edited, deleted, reply_to, reactions) '
+               'VALUES (?,?,?,?,?,?,?,?,?,0,?,?) ON CONFLICT(chat_id, msg_id) DO UPDATE SET text=excluded.text, media_type=excluded.media_type, '
+               'edited=excluded.edited, sender_name=excluded.sender_name, reactions=excluded.reactions',
                (str(chat_id), int(message.id), int(out), None if out else str(getattr(message, 'sender_id', '') or ''),
                 seal.seal(name[:200]), seal.seal((getattr(message, 'message', None) or '')[:40000]), media_kind(message),
                 date.astimezone(dt.timezone.utc).isoformat(), int(getattr(message, 'edit_date', None) is not None),
-                getattr(message, 'reply_to_msg_id', None)))
+                getattr(message, 'reply_to_msg_id', None), seal.seal(json.dumps(reaction_counts(getattr(message, 'reactions', None))))))
     return True
 
 
@@ -265,7 +271,7 @@ class Mirror:
                 done('done')
                 ts.set_state(self.db, error='logged_out')
             return 'logout'
-        if row['op'] != 'send' or not row['approval'] or not row['chat_id']:
+        if row['op'] not in ('send', 'react') or not row['approval'] or not row['chat_id']:
             done('failed', error='not_approved')
             return 'failed'
         chat = self.chat_row(row['chat_id'])
@@ -286,6 +292,14 @@ class Mirror:
         text = self.seal.open(row['text'])
         self.last_send = self.clock()
         try:
+            if row['op'] == 'react':
+                from telethon.tl.functions.messages import SendReactionRequest
+                from telethon.tl.types import ReactionEmoji
+                input_ = json.loads(text)
+                await self.client(SendReactionRequest(peer=await self.client.get_input_entity(int(row['chat_id'])),
+                                                      msg_id=input_['message'], reaction=[ReactionEmoji(input_['emoji'])] if input_['emoji'] else []))
+                done('sent', msg_id=input_['message'])
+                return 'sent'
             sent = await self.client.send_message(int(row['chat_id']), text, link_preview=False)
         except Exception as error:  # noqa: BLE001 - every refusal is said on the to-do, and nothing is retried
             if stop_reason(error):
@@ -551,7 +565,9 @@ async def login(client, store, seal, phone=None, ask=read_answer, wait=QR_WAIT):
 async def follow(client, mirror, refresh=REFRESH_CHATS, days=ts.BACKFILL_DAYS):
     """Keeps the store in step until Telegram ends the session or a long flood wait stops it."""
     from telethon import events
+    from telethon.utils import get_peer_id
     from telethon.tl.functions.account import UpdateStatusRequest
+    from telethon.tl.types import UpdateMessageReactions
     db = mirror.db
     await client.connect()
     if not await client.is_user_authorized():
@@ -569,10 +585,17 @@ async def follow(client, mirror, refresh=REFRESH_CHATS, days=ts.BACKFILL_DAYS):
 
     async def read(event):
         mirror.on_read(event)
+
+    async def reacted(update):
+        db.execute('UPDATE messages SET reactions=? WHERE chat_id=? AND msg_id=? AND deleted=0',
+                   (mirror.seal.seal(json.dumps(reaction_counts(update.reactions))), str(get_peer_id(update.peer)), update.msg_id))
+        db.commit()
+
     client.add_event_handler(arrived, events.NewMessage())
     client.add_event_handler(arrived, events.MessageEdited())
     client.add_event_handler(deleted, events.MessageDeleted())
     client.add_event_handler(read, events.MessageRead())
+    client.add_event_handler(reacted, events.Raw(types=UpdateMessageReactions))
     ts.set_state(db, error=None, flood_until=None, last_ok=ts.now())
 
     async def outbox():

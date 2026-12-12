@@ -23,6 +23,8 @@ A text into a chat that already exists, only after you approve it on the to-do. 
 
 If a to-do came in by email but you talk to that person on Telegram, say so in the to-do's chat. The Machine finds your existing chat with them and switches the draft to Telegram, for you to review and send. It never starts a new chat.
 
+Hover over a message or press and hold it to react from your linked Telegram account. Choose your emoji again to remove it, or choose another to replace it. The chat can limit which emoji it accepts.
+
 ## Connect it
 
 1. In the dashboard, open **Connections**, then **Chat**, and pick Telegram chats.

@@ -120,3 +120,9 @@ def forget_token(account):
     """Drop a cached access token (Slack refused it, or the account was disconnected)."""
     with _lock:
         _tokens.pop(key(account), None)
+
+
+def cached_scopes(account):
+    """Scopes from the last successful sign-in; the transport rechecks before writing."""
+    hit = _tokens.get(key(account))
+    return hit[2] if hit else ()

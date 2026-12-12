@@ -21,6 +21,7 @@ from test_backup import HAS_OPENSSL, NOW, Machine
 
 AT = NOW.isoformat()
 PASSPHRASE = 'a synthetic passphrase for tests'
+REACTIONS = [['🎉', 2, True]]
 
 
 @unittest.skipUnless(HAS_OPENSSL, 'openssl not installed')
@@ -35,6 +36,8 @@ class Mirrors(Machine):
         with contextlib.closing(ts.connect(self.tg)) as tg, tg:
             tg.execute("INSERT INTO chats(id,kind,name,updated_at) VALUES('71','user',?,?)", (seal.seal('Ivy North'), AT))
             tg.execute("INSERT INTO outbox(id,op,chat_id,text,created_at) VALUES('a1','send','71',?,?)", (seal.seal('See you at ten'), AT))
+            tg.execute("INSERT INTO messages(chat_id,msg_id,from_me,occurred_at,reactions) VALUES('71',1,0,?,?)",
+                       (AT, seal.seal(json.dumps(REACTIONS))))
         ts.save_session(self.tg, seal, 'a synthetic session string')
         sealed = ss.sealer(self.sig, self.db)
         with contextlib.closing(ss.connect(self.sig)) as db, db:
@@ -61,6 +64,8 @@ class Mirrors(Machine):
         seal = ts.sealer(stores['tg'], database, create=False)
         with contextlib.closing(ts.connect(stores['tg'])) as tg:
             names = [seal.open(bytes(r[0])) for r in tg.execute('SELECT name FROM chats ORDER BY id')]
+            reactions, = tg.execute('SELECT reactions FROM messages').fetchone()
+            self.assertEqual(json.loads(seal.open(reactions)), REACTIONS)
         session = ts.load_session(stores['tg'], seal)
         sealed = ss.sealer(stores['sig'], database, create=False)
         with contextlib.closing(ss.connect(stores['sig'])) as db:

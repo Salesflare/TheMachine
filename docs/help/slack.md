@@ -22,6 +22,8 @@ Nothing goes out until you press **Send**; Enter adds a new line. Typing `@name`
 
 A to-do can still draft a direct message to one person. A reply to the Slack message a to-do came from goes in that message's thread. Its draft says **In thread** and waits for your approval.
 
+Slack reactions show on the message. You can send or take back reactions only with an existing Slack user sign-in that already has permission to write reactions. The standard connection doesn’t ask for that permission.
+
 ## What it keeps
 
 What it reads stays on your Machine, until you delete it or the Machine. The hosting service keeps no copy of your messages and no Slack sign-in, and no AI model is trained on your Slack. The Machine uses AI, which can get things wrong, so you see every message before it goes out.

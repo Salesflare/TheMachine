@@ -139,6 +139,8 @@ WRITE = {
     # An owner-approved Teams reply (teams_send.TeamsTransport) in the 1:1, group or meeting chat its to-do came from,
     # with ChatMessage.Send from Teams' own consent. Never a channel post: that would need ChannelMessage.Send.
     'teams.chat.send': ('POST', '/chats/{chat}/messages', 'ChatMessage.Send'),
+    'teams.chat.react': ('POST', '/chats/{chat}/messages/{id}/setReaction', 'ChatMessage.Send'),
+    'teams.chat.unreact': ('POST', '/chats/{chat}/messages/{id}/unsetReaction', 'ChatMessage.Send'),
     # Microsoft To Do outbound (connectors/ms_todo.py), with Tasks.ReadWrite from To Do's own consent
     'todo.lists.create': ('POST', '/me/todo/lists', 'Tasks.ReadWrite'),
     'todo.tasks.create': ('POST', '/me/todo/lists/{id}/tasks', 'Tasks.ReadWrite'),

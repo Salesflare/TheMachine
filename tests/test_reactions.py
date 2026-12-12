@@ -9,10 +9,13 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import Mock, patch
 
 import follow_ups
 import ms_graph
-from machine import kinds, reactions
+import next_actions
+import signal_send
+from machine import kinds, reaction_send, reactions
 import machine.main as machine_main
 from machine.app import inbox
 from machine.sources import gmail, whatsapp
@@ -93,7 +96,18 @@ def fixture(folder):
 def dump(folder):
     """What api/originals answers for each opened message, as JSON, for the dashboard test."""
     app, opened = fixture(folder)
-    return json.dumps({k: {'event_id': ev, 'originals': app.originals('', ev), 'around': app.message_context_quiet('', ev)} for k, ev in opened.items()})
+    rendered = {k: {'event_id': ev, 'originals': app.originals('', ev), 'around': app.message_context_quiet('', ev)} for k, ev in opened.items()}
+    # Browser tests use production rendering with fake provider capability and sends.
+    group = rendered['group']
+    for m in [*group['originals'], *group['around']['before'], *group['around']['after']]:
+        if not m.get('react') and m['from'] == 'Milo Grant':
+            m['reactMode'] = 'replace'
+    rendered['slack'] = {'event_id': 9001, 'originals': [{'event_id': 9001, 'kind': 'slack', 'view': 'chat', 'chat': '#studio',
+        'body': 'The draft designs are ready for review.', 'from': 'Avery Stone', 'occurred_at': NOW.isoformat(), 'reactMode': 'multiple',
+        'rxCounts': [['🎉', 2, False]]}], 'around': {'before': [], 'after': []}}
+    mail = {**rendered['email']['originals'][0], 'event_id': 9002, 'reactMode': 'mail'}
+    rendered['mail_send'] = {'event_id': 9002, 'originals': [mail], 'around': {'before': [], 'after': []}}
+    return json.dumps(rendered)
 
 
 class Registry(unittest.TestCase):
@@ -103,7 +117,112 @@ class Registry(unittest.TestCase):
         self.assertEqual(sorted(k for k in conversation if kinds.KINDS[k]['reactions'] not in reactions.WAYS), [],
                          "give the kind its 'reactions' in machine/kinds.py")
         self.assertEqual({k for k, row in kinds.KINDS.items() if row['reactions'] == 'stored'},
-                         {'whatsapp.message', 'gmail.message', 'outlook.message', 'ms_graph.message', 'imap.message'})
+                         {'whatsapp.message', 'gmail.message', 'outlook.message', 'ms_graph.message', 'imap.message', 'signal.message'})
+        self.assertEqual({k for k in conversation if kinds.KINDS[k].get('react') not in reactions.MODES}, set())
+        self.assertEqual({k for k in conversation if kinds.KINDS[k]['react'] != 'none'},
+                         {'gmail.message', 'slack.message', 'signal.message', 'telegram.message', 'teams.message', 'whatsapp.message'})
+
+
+class Send(unittest.TestCase):
+    def test_dashboard_sender_rechecks_target_and_keeps_result(self):
+        with tempfile.TemporaryDirectory() as folder:
+            app, opened = fixture(folder)
+            wa = app.config['accounts'][1]
+            wa.update(store=folder, identity_sha256='fake')
+            args = {'event': opened['group'], 'emoji': '👍', 'account_id': 'other', 'chat_id': 'another@chat.example'}
+            with patch.object(reaction_send, 'dispatch', return_value={'message_id': 'mock-r1'}) as send:
+                with self.assertRaisesRegex(ValueError, 'Only the owner'):
+                    app.action('message_react', args)
+                with self.assertRaisesRegex(ValueError, 'available'):
+                    app.action('message_react', {**args, 'event': opened['email']}, owner_dashboard=True)
+                send.assert_not_called()
+                app.action('message_react', args, owner_dashboard=True)
+                action = send.call_args.args[3]
+                self.assertEqual((action['account_id'], action['chat_id'], action['message_id']), ('home-wa', '1203@g.us', 'W4'))
+            with app.store.connect() as db:
+                fact, = reaction_send.history(db, 'home-wa', opened['group'])
+            self.assertEqual((fact['emoji'], fact['outcome'], fact['receipt']), ('👍', 'sent', 'mock-r1'))
+
+    def test_slack_reactions_use_only_the_granted_owner_token_and_exact_message(self):
+        account = {'id': 'slack', 'service': 'slack', 'transport': 'broker', 'user_id': 'U0123456', 'team_id': 'T0123456'}
+        self.assertEqual(reaction_send.mode(account, 'slack.message'), 'none')
+        with patch('slack_api.cached_scopes', return_value={'reactions:write'}):
+            self.assertEqual(reaction_send.mode(account, 'slack.message'), 'multiple')
+        sender = next_actions.SlackTransport({'accounts': [account]}, Mock())
+        action = {'account_id': 'slack', 'channel_id': 'D0123456', 'message_id': '12345678.123456'}
+        with patch.object(sender, 'call', side_effect=[{'ok': True, **account}, {'ok': True}]) as call:
+            self.assertEqual(sender.react(action, '', '👍'), {'message_id': action['message_id']})
+            self.assertEqual(call.call_args.args, ({**action, 'scope': 'reactions:write'}, 'reactions.remove',
+                 {'channel': 'D0123456', 'timestamp': '12345678.123456', 'name': '+1'}))
+        with patch.object(sender, 'call', return_value={'ok': True, **account, 'bot_id': 'B0123456'}) as call:
+            self.assertIn('rejected', sender.react(action, '👍', ''))
+            call.assert_called_once()
+        with patch.object(sender, 'call', side_effect=[{'ok': True, **account}, {'ok': True}]) as call:
+            sender.react(action, '', ':fixture_wave:')
+            self.assertEqual(call.call_args.args[2]['name'], 'fixture_wave')
+
+    def test_teams_reacts_only_to_a_chat_message_with_the_existing_grant(self):
+        account = {'id': 'demo-teams', 'service': 'teams'}
+        row = {'kind': 'teams.message', 'body': 'The agenda is ready.'}
+        meta = {'chat_id': '19:mock@thread.v2', 'message_id': '1234', 'chat_kind': 'group'}
+        action = reaction_send.target(row, meta, account)
+        self.assertIsNone(reaction_send.target(row, {**meta, 'chat_kind': 'channel'}, account))
+        with patch.object(reaction_send, 'teams_transport') as transport:
+            sender = transport.return_value.sender.return_value
+            sender.source.granted.return_value = {'Chat.Read', 'ChatMessage.Send'}
+            self.assertTrue(reaction_send.allowed({'database': ':teams-reactions:'}, account))
+            reaction_send.dispatch({}, row, account, action, {}, '❤️', '')
+            sender.react.assert_called_once_with(meta['chat_id'], meta['message_id'], '❤️', '')
+
+    def test_mirrors_get_existing_outbox_operations_and_whatsapp_uses_pinned_cli(self):
+        import subprocess
+        from whatsapp_send import WhatsAppTransport
+        wa = WhatsAppTransport({})
+        with patch.object(wa, 'run', return_value=subprocess.CompletedProcess([], 0, '{"success":true,"data":{"sent":true,"id":"R1"}}', '')) as run:
+            wa.react({'chat_id': '1203@g.us', 'message_id': 'W2', 'sender_id': '202@s.whatsapp.net', 'own': False}, {}, '', '👍')
+            args = run.call_args.args[1]
+            self.assertEqual(args[4:], ['send', 'react', '--to', '1203@g.us', '--id', 'W2', '--reaction', '', '--sender', '202@s.whatsapp.net'])
+            self.assertTrue(run.call_args.kwargs['write'])
+        signal = signal_send.SignalTransport({})
+        telegram = next_actions.TelegramTransport({})
+        with patch.object(signal, '_queue') as queue:
+            signal.react({'quote': {'author': 'me', 'sent_at': 123}}, {}, '', '👍')
+            self.assertEqual(queue.call_args.args[2:], ('unreact', '👍'))
+        with patch.object(telegram, '_queue') as queue:
+            telegram.react({'message_id': '123'}, {}, '', '👍')
+            self.assertEqual(queue.call_args.args[2], 'react')
+            self.assertEqual(json.loads(queue.call_args.args[3]), {'message': 123, 'emoji': ''})
+
+    def test_gmail_reply_mime_and_private_recipient_gate(self):
+        from email import policy
+        from email.parser import BytesParser
+        account = {'id': 'mail', 'service': 'gmail', 'email': 'owner@gmail.com', 'transport': 'broker'}
+        raw = gmail_reaction()
+        raw['payload']['headers'][:2] = [{'name': 'From', 'value': 'demo.sender@gmail.com'},
+                                       {'name': 'To', 'value': account['email']}]
+        raw['payload']['parts'] = raw['payload']['parts'][:1]
+        event = gmail.message_event(account, raw)
+        action = reaction_send.target(event, event['metadata'], account)
+        self.assertIsNotNone(action)
+        mime = BytesParser(policy=policy.default).parsebytes(
+            reaction_send.mail_bytes(action, {'rfc_message_id': '<reaction@machine.example>'}, '🎉'))
+        self.assertEqual(mime['In-Reply-To'], event['metadata']['message-id'])
+        self.assertEqual(mime['To'], 'demo.sender@gmail.com')
+        self.assertEqual([p.get_content_type() for p in mime.iter_parts()], ['text/plain', gmail.REACTION_PART, 'text/html'])
+        part, = (p for p in mime.walk() if p.get_content_type() == gmail.REACTION_PART)
+        self.assertEqual(json.loads(part.get_content()), {'version': 1, 'emoji': '🎉'})
+        for blocked in ({'cc': 'another@gmail.com'}, {'bcc': 'hidden@gmail.com'}, {'list_id': 'list'},
+                        {'reaction_protected': True}, {'to': 'somebodyelse@gmail.com'}):
+            self.assertIsNone(reaction_send.target(event, {**event['metadata'], **blocked}, account))
+        job = {'rfc_message_id': '<reaction@machine.example>'}
+        with patch.object(next_actions, 'EmailTransport') as transport, patch.object(reaction_send, 'gog_read') as read:
+            read.side_effect = [raw, {'messages': [{**gmail_reaction(target=event['metadata']['message-id']), 'labelIds': ['SENT']}]}]
+            with self.assertRaisesRegex(ValueError, 'available'):
+                reaction_send.gmail_send({}, event, account, action, job, '🎉')
+            transport.return_value.gmail_raw.assert_not_called()
+            read.side_effect = [raw, {'messages': [raw]}]
+            reaction_send.gmail_send({}, event, account, action, job, '🎉')
+            transport.return_value.gmail_raw.assert_called_once_with(account, unittest.mock.ANY, raw['threadId'])
 
 
 class Ingest(unittest.TestCase):

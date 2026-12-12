@@ -24,6 +24,8 @@ Mail in Other and newsletters get a quick look first: sender, subject and a few 
 
 The calendar is never changed.
 
+A Gmail emoji reaction can show on its email. The Outlook connection can’t send email reactions.
+
 ## Photos of colleagues and contacts
 
 Microsoft is also asked to read basic profiles in your organization (name, email and photo) and your Outlook contacts. Your Machine uses them only for photos, job titles and companies of people already in your Graph, up to 200 photos a day. Someone without a photo is checked again after 30 days.

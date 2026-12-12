@@ -26,6 +26,8 @@ Reply in a 1:1, group or meeting chat a to-do came from. The Machine drafts the 
 
 It doesn't post in channels. To reply in a channel thread, open it with **Open in Teams**.
 
+Send and take back reactions in chats where your Teams connection can send replies. Channel messages don’t have a picker because the connection doesn’t have permission to send there.
+
 ## What it asks for
 
 Microsoft asks to let The Machine read your chats and your profile, and send chat messages as you. That needs no admin.

@@ -17,7 +17,7 @@ How it treats the account:
   That holds whether signal-cli says so while it runs (a receive error) or at its start (it marked the account no
   longer registered and refuses to run, NOT_REGISTERED), so an ended link never restarts the service in a loop.
 - Signal gives a newly linked device no older messages: it reads from the moment of linking, nothing before.
-- People's chats and groups, as the phone shows them. Never stories, Note to Self, reactions, calls or typing.
+- People's chats and groups, as the phone shows them. Never stories, Note to Self, calls or typing.
 - Attachments are never downloaded: a message says what was sent ("Sent a photo"), and view-once media says only that.
 - Edits replace the text, a deleted-for-everyone message loses its text, and a disappearing message loses its text
   when its timer is up, as on the phone.
@@ -227,6 +227,16 @@ class Mirror:
     def keep(self, chat_id, author, sent_at, from_me, sender, message, edited=False):
         text = message.get('message') if isinstance(message.get('message'), str) else ''
         media = media_kind(message)
+        if isinstance(reaction := message.get('reaction'), dict):
+            target = reaction.get('targetAuthorUuid') or reaction.get('targetAuthor')
+            target = 'me' if target in (self.own_uuid(), self.account) else target
+            at, emoji = reaction.get('targetSentTimestamp'), reaction.get('emoji')
+            if not target or not (target == 'me' or ss.re_person(target)) or type(at) is not int or at <= 0:
+                return False
+            if not isinstance(emoji, str) or not 0 < len(emoji) <= 32 or ss.forgotten(self.db)(target):
+                return False
+            text, media = ('' if reaction.get('isRemove') else emoji), 'reaction'
+            message = {**message, 'quote': {'authorUuid': target, 'id': at}}
         if message.get('viewOnce'):
             text = ''
         if not text and not media:
@@ -282,7 +292,7 @@ class Mirror:
             if message.get('remoteDelete'):
                 self.removed('me', message['remoteDelete'].get('timestamp') or 0)
                 return True
-            if message.get('reaction') or message.get('isExpirationUpdate'):
+            if message.get('isExpirationUpdate') or message.get('isStory') or message.get('storyContext'):
                 return False
             if kind == 'dm':
                 self.save_chat(peer, 'dm', '')  # known as a chat, its name from the contact list
@@ -299,7 +309,7 @@ class Mirror:
         if data.get('remoteDelete'):
             self.removed(source, data['remoteDelete'].get('timestamp') or 0)
             return True
-        if data.get('reaction') or data.get('isExpirationUpdate') or ((data.get('groupInfo') or {}).get('type') == 'UPDATE' and not data.get('message')):
+        if data.get('isExpirationUpdate') or data.get('isStory') or data.get('storyContext') or ((data.get('groupInfo') or {}).get('type') == 'UPDATE' and not data.get('message')):
             return False
         chat, kind = self.chat_of(data, source)
         if not chat:
@@ -331,7 +341,7 @@ class Mirror:
         if not row:
             return None
         done = lambda status, **values: ss.mark_outbox(self.db, row['id'], status, **values)
-        if row['op'] != 'send' or not row['approval'] or not row['chat_id'] or not ss.re_chat(row['chat_id']):
+        if row['op'] not in ('send', 'react', 'unreact') or not row['approval'] or not row['chat_id'] or not ss.re_chat(row['chat_id']):
             done('failed', error='not_approved')
             return 'failed'
         if not ss.known_chat(self.db, row['chat_id']):
@@ -343,16 +353,24 @@ class Mirror:
         if not done('sending'):
             return None
         text = self.seal.open(row['text'])
-        params = {'message': text}
+        reacting = row['op'] != 'send'
+        params = {'emoji': text, 'remove': row['op'] == 'unreact'} if reacting else {'message': text}
+        if reacting and not (row['quote_sent_at'] and row['quote_author']):
+            done('failed', error='missing_target')
+            return 'failed'
         if row['chat_id'].startswith('g:'):
             params['groupId'] = row['chat_id'][2:]
         else:
             params['recipient'] = [row['chat_id']]
         if row['quote_sent_at'] and row['quote_author']:
-            params.update(quoteTimestamp=int(row['quote_sent_at']), quoteAuthor=self.account if row['quote_author'] == 'me' else row['quote_author'])
+            target = self.account if row['quote_author'] == 'me' else row['quote_author']
+            if reacting:
+                params.update(targetTimestamp=int(row['quote_sent_at']), targetAuthor=target)
+            else:
+                params.update(quoteTimestamp=int(row['quote_sent_at']), quoteAuthor=target)
         self.last_send = self.clock()
         try:
-            result = self.call('send', params) or {}
+            result = self.call('sendReaction' if reacting else 'send', params) or {}
         except RpcError as error:
             if not error.code or error.code == 'timeout':
                 return None  # no refusal or receipt; leave the claimed row untouched
@@ -362,7 +380,9 @@ class Mirror:
         if not isinstance(result.get('timestamp'), int) or (results and not any(r.get('type') == 'SUCCESS' for r in results)):
             done('failed', error=next((str(r.get('type'))[:60] for r in results if r.get('type') != 'SUCCESS'), 'refused'))
             return 'failed'
-        self.keep(row['chat_id'], 'me', result['timestamp'], True, 'You', {'message': text})
+        message = {'reaction': {'targetAuthor': target, 'targetSentTimestamp': row['quote_sent_at'], 'emoji': text,
+                               'isRemove': row['op'] == 'unreact'}} if reacting else {'message': text}
+        self.keep(row['chat_id'], 'me', result['timestamp'], True, 'You', message)
         done('sent', sent_at=result['timestamp'])
         return 'sent'
 

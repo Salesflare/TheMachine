@@ -18,6 +18,8 @@ X is moving accounts to a new web app. If yours has it, replies can't go out thr
 
 This doesn't go through X's official API. Reading and an occasional reply you approved is very unlikely to cause trouble; mass or automated sending can get an account blocked.
 
+Use X itself to react to a direct message. This connection can’t send reactions.
+
 ## Connect it
 
 On a hosted Machine:

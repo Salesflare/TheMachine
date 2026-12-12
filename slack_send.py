@@ -113,9 +113,10 @@ class SlackTransport:
     """Sends one owner-approved Slack message as the owner, with their own Slack sign-in (slack_api.py) or
     through the Maton Slack connection they had before.
     Separate from the read-only Slack source: only these methods (look up, open the DM, post, read it
-    back). A channel post comes only from the Inbox; a to-do can still reply in its source thread."""
+    back, or change a reaction). A channel post comes only from the Inbox; a to-do can still reply in its source thread."""
     METHODS = {'users.info': 'GET', 'users.lookupByEmail': 'GET', 'conversations.open': 'POST', 'chat.postMessage': 'POST', 'conversations.history': 'GET',
-               'conversations.replies': 'GET', 'auth.test': 'GET', 'conversations.info': 'GET', 'conversations.members': 'GET'}
+               'conversations.replies': 'GET', 'auth.test': 'GET', 'conversations.info': 'GET', 'conversations.members': 'GET',
+               'reactions.add': 'POST', 'reactions.remove': 'POST'}
 
     def __init__(self, config, credential):
         self.config, self.credential = config, credential
@@ -128,7 +129,7 @@ class SlackTransport:
         broker = account.get('transport') == 'broker'  # signed in with Slack (slack_api.py): straight to Slack's Web API
         if broker:
             try:
-                token = (slack_api.broker_token(self.config, account, scope='chat:write') if action.get('channel_id')
+                token = (slack_api.broker_token(self.config, account, scope=action.get('scope', 'chat:write')) if action.get('channel_id')
                          else slack_api.broker_token(self.config, account))[0]
             except slack_api.TokenError as error:
                 if error.label == 'slack_missing_scope':
@@ -157,6 +158,23 @@ class SlackTransport:
         if broker and isinstance(data, dict) and data.get('error') in ('invalid_auth', 'token_expired'):
             slack_api.forget_token(account)  # Slack refused it before doing anything: the next try gets a fresh one
         return data
+
+    def react(self, action, emoji, previous):
+        from machine.reactions import SLACK_NAMES
+        account = self.account(action)
+        if account.get('transport') != 'broker' or received(account):
+            return {'rejected': 'not_own'}
+        action = {**action, 'scope': 'reactions:write'}
+        identity = self.call(action, 'auth.test', {})
+        if (not identity.get('ok') or identity.get('bot_id') or identity.get('user_id') != account['user_id']
+                or identity.get('team_id') != account['team_id']):
+            return {'rejected': 'not_own'}
+        name = emoji or previous
+        reply = self.call(action, 'reactions.add' if emoji else 'reactions.remove',
+                          {'channel': action['channel_id'], 'timestamp': action['message_id'], 'name': SLACK_NAMES.get(name, name.strip(':'))})
+        if reply.get('ok') or reply.get('error') == ('already_reacted' if emoji else 'no_reaction'):
+            return {'message_id': action['message_id']}
+        return {'rejected': True}
 
     def person(self, action):
         reply = (self.call(action, 'users.info', {'user': action['user_id']}) if action.get('user_id')

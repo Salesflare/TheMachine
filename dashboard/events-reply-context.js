@@ -8,7 +8,7 @@ async function replyContext(id){const key='event='+id,d=$('#send-dialog');let li
  try{[list]=await Promise.all([lazyPart('emailframe').then(()=>originals.get(key)||eventsFor(key,{ids:[id]})),lazyPart('msgview'),lazyPart('mailtext'),lazyPart('replybox'),lazyPart('rx'),lazyPart('msgcall'),lazyPart('msgticks'),lazyPart('threadend')])}catch(e){errCaught(e);return}
  if(!d.open||sendDraft?.event!==id||!list[0]||$('#send-ctx'))return;
  const [first]=list,chat=isChat(first),td=d.todo,box=make('div',{id:'send-ctx',class:'send-ctx'}),sc=chat?box:$('#send-editor'),content=chat?box.appendChild(make('div')):box,added=[];let more,busy;
- const draw=()=>{const near=nearOf(key,list),all=replyRows(box,[...near.before,first,...near.after,...added]);more=near.earlier;
+ const draw=()=>{const near=nearOf(key,list),rows=replyRows(box,[...near.before,first,...near.after,...added]),all=chat?rows:reactsIn(rows);more=near.earlier;
   box.mails=box.mix?.(all)||all;setHTML(content,chat?chatThreadHTML(box.mails.filter(isChat),{main:td?.ids||[first.event_id],quiet:!td,head:false}):mailQuote([...all].reverse()));self.replySentMark?.(box);box.cancelPosts?.()};box.rd=draw;d.ctx=box;
  // older ones, near the far end or while there is nothing to scroll yet; what was in view stays in view
  const older=async()=>{const c=around.get(key),from=c?.before.find(o=>o.event_id!=null)?.event_id??c?.event_id;

@@ -726,6 +726,9 @@ class EventsStore:
                 slack = event['kind'] == 'slack.message' and isinstance(event.get('metadata'), dict)
                 if slack:  # its title names people as they become known: the same message, not an edit (slack_raw_title)
                     digest_event = {**event, 'title': slack_raw_title(event)}
+                counts = event['metadata'].get('reaction_counts')
+                if counts is not None:
+                    digest_event = {**digest_event, 'metadata': {k: v for k, v in digest_event['metadata'].items() if k != 'reaction_counts'}}
                 digest = hashlib.sha256(encoded(digest_event).encode()).hexdigest()
                 job = None if history else claim_sent(db, account, event, self.owner_user_ids)
                 facts = event['kind'] == 'intercom.conversation' and isinstance(event.get('metadata'), dict)
@@ -735,6 +738,10 @@ class EventsStore:
                                  + (',occurred_at,deleted' if mail_kind else '')
                                  + (',body' if mail_kind or spacing_reread else '')
                                  + ' FROM events WHERE account_id=? AND source_id=?', (account, event['source_id'])).fetchone()
+                if counts is not None:
+                    before = json.loads(old['metadata']) if old else {}
+                    stamp = before.get('reaction_observed_at') if before.get('reaction_counts') == counts else None
+                    event = {**event, 'metadata': {**event['metadata'], 'reaction_observed_at': stamp or now()}}
                 if facts and not history:
                     event = {**event, 'metadata': intercom_seen(old['metadata'] if old else None, event['metadata'], now())}
                 if not job and old and (event_kinds.KINDS.get(event['kind']) or {}).get('send') in sent_echo.SENT_IDS:
@@ -754,6 +761,10 @@ class EventsStore:
                             db.execute('UPDATE events SET title=? WHERE id=?', ((self.sealer.seal if self.protected else str)(event['title']), old['id']))
                     elif digest_event is not event and not mail:
                         self.update_event_details(db, old['id'], event['metadata'])
+                    if slack and counts is not None:
+                        if not stamp:
+                            self.update_event_details(db, old['id'], {**before, 'reaction_counts': counts,
+                                                                      'reaction_observed_at': event['metadata']['reaction_observed_at']})
                     continue
                 changed.add(event['source_id'])
                 seal = self.sealer.seal if self.protected else (lambda value: value)

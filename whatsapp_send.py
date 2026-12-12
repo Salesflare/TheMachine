@@ -61,11 +61,7 @@ class WhatsAppTransport:
         checked = self.verified.get(account['id'])
         if not checked or checked[0] != session or session[3] or session[4] or self.clock() - checked[1] >= AUTH_MAX_AGE:
             self.verified.pop(account['id'], None)
-            status = self.read(action, ['auth', 'status'])
-            linked = status.get('linked_jid')
-            if (status.get('authenticated') is not True or not isinstance(linked, str)
-                    or hashlib.sha256(linked.encode()).hexdigest() != account.get('identity_sha256')):
-                raise OwnerError('WhatsApp is signed out, or linked to another number. Nothing was sent.')
+            self.linked(action)
             self.verified[account['id']] = (session, self.clock())
         ids = self.synced_ids(action)
         if not ids:
@@ -99,6 +95,27 @@ class WhatsAppTransport:
             return True
         except OSError:
             return False
+
+    def linked(self, action):
+        status = self.read(action, ['auth', 'status'])
+        linked = status.get('linked_jid')
+        if (status.get('authenticated') is not True or not isinstance(linked, str)
+                or hashlib.sha256(linked.encode()).hexdigest() != self.account(action).get('identity_sha256')):
+            raise OwnerError('WhatsApp is signed out, or linked to another number. Nothing was sent.')
+        return linked
+
+    def react(self, action, job, emoji, previous):
+        args = ['--timeout', '35s', '--lock-wait', '15s', 'send', 'react', '--to', action['chat_id'],
+                '--id', action['message_id'], '--reaction', emoji]
+        if not action['own'] or action['chat_id'].endswith('@g.us'):
+            sender = self.linked(action) if action['own'] else action['sender_id'] or action['chat_id']
+            args += ['--sender', sender]
+        result = self.run(action, args, write=True, timeout=55)
+        out = json.loads(result.stdout or '{}')
+        data = out.get('data') or {}
+        if not result.returncode and out.get('success') is True and data.get('sent') is True and data.get('id'):
+            return {'message_id': 'whatsapp:' + str(data['id'])}
+        return {}
 
     def send(self, action, job):
         quote = action.get('quote') or {}  # a reply to the to-do's own message in this chat quotes it
