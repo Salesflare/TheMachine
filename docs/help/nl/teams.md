@@ -5,54 +5,56 @@ summary: Teams-chats, meetingchats en meetingnotities voor een werk- of schoolac
 covers: connector:teams
 code: connectors/teams.py, teams_send.py, ms_graph.py, onboarding.py
 site: Connect Microsoft Teams
-translated: 9ca0bb08466b4d58
+translated: 3fddcd89a70e6d15
 ---
-## Wat wordt gelezen
+## Wat The Machine leest
 
-Je 1-op-1-chats, groepschats en meetingchats in Teams: de laatste 7 dagen op het moment dat je koppelt, en daarna om de paar minuten nieuwe berichten. Ongeveer een jaar aan oudere chats en, met toestemming van je beheerder, kanaalgesprekken wordt later beetje bij beetje ingelezen als [geschiedenis](history.md), zonder dat dit iets ophoudt.
+Je 1-op-1-, groeps- en meetingchats in Teams: de laatste 7 dagen op het moment dat je koppelt, en daarna elke paar minuten nieuwe berichten. Ongeveer een jaar aan oudere chats en, met toestemming van je beheerder, kanaalthreads wordt later beetje bij beetje ingeladen als [geschiedenis](history.md), zonder iets te vertragen.
 
 Met toestemming van je beheerder leest The Machine ook:
 
-- Kanaalgesprekken in je teams.
+- Kanaalthreads in je teams.
 - Transcripties van meetings die je hebt georganiseerd.
 - Meetingnotities en actiepunten van Copilot, als je een Microsoft 365 Copilot-licentie hebt.
 
-Elke transcriptie of set notities komt bij de betreffende meeting in je Agenda, met de markering **Van Teams**. Zonder die transcripties of notities blijft de meetingchat wel beschikbaar.
+Elke transcriptie of set notities wordt bij de bijbehorende meeting in je agenda gezet, met de markering **Van Teams**. Zonder transcriptie of notities blijft de meetingchat wel beschikbaar.
 
-Berichten van bots, apps en het systeem worden overgeslagen.
+Bots, apps en systeemberichten worden niet meegenomen.
 
-## Wat ermee kan
+## Wat The Machine kan doen
 
-Antwoorden in een 1-op-1-chat, groepschat of meetingchat waar een to-do vandaan komt. The Machine stelt het antwoord op. Het wordt pas verstuurd nadat je het hebt gecontroleerd en op **Nu versturen** hebt gedrukt. Het wordt namens jou in die chat verstuurd. The Machine begint nooit zelf een nieuwe chat.
+Antwoorden in een 1-op-1-, groeps- of meetingchat waar een to-do vandaan komt. The Machine maakt een conceptantwoord. Het wordt pas verstuurd nadat je het hebt gecontroleerd en op **Nu versturen** hebt gedrukt. Het wordt dan namens jou in die chat verstuurd. The Machine begint nooit zelf een nieuwe chat.
 
-The Machine plaatst geen berichten in kanalen. Wil je reageren in een kanaalgesprek, open het dan met **Openen in Teams**.
+The Machine plaatst geen berichten in kanalen. Wil je antwoorden in een kanaalthread, open die dan met **Openen in Teams**.
 
-## Welke machtigingen nodig zijn
+Reacties toevoegen en verwijderen in chats waarin je Teams-koppeling antwoorden kan versturen. Bij kanaalberichten is er geen keuzemenu voor reacties, omdat de koppeling daar geen toestemming heeft om berichten te versturen.
 
-Microsoft vraagt toestemming om The Machine je chats en profiel te laten lezen en namens jou chatberichten te laten versturen. Daar is geen toestemming van een beheerder voor nodig.
+## Waar The Machine toestemming voor vraagt
 
-Als je Teams hebt gekoppeld voordat The Machine berichten kon versturen, staat er op de Teams-kaart **Koppel opnieuw om antwoorden te versturen.** Druk op **Opnieuw koppelen** en geef opnieuw toestemming. Tot die tijd kun je het concept zelf in Teams versturen.
+Microsoft vraagt toestemming om The Machine je chats en profiel te laten lezen en chatberichten namens jou te laten versturen. Daarvoor is geen beheerder nodig.
+
+Als je Teams hebt gekoppeld voordat The Machine antwoorden kon versturen, staat er op de kaart **Opnieuw koppelen om antwoorden te versturen.** Druk op **Opnieuw koppelen** en geef opnieuw toestemming. Tot die tijd blijft het concept staan, zodat je het zelf in Teams kunt versturen.
 
 Voor kanalen, transcripties en Copilot-notities moet de beheerder van je organisatie één keer toestemming geven. Tot die tijd staat op de Teams-kaart wat The Machine nog niet kan lezen en waarom.
 
-Dit werkt alleen met een Microsoft-account voor werk of school. Met persoonlijke accounts zijn er geen Teams-chats die The Machine op deze manier kan lezen.
+Dit werkt alleen met een werk- of schoolaccount van Microsoft. Met persoonlijke accounts zijn Teams-chats niet op deze manier beschikbaar.
 
-## Koppelen
+## Teams koppelen
 
 Op een gehoste Machine:
 
-1. Open in het dashboard **Koppelingen** en vervolgens **Chat** voor **Microsoft Teams** of **Meetings** voor **Teams-meetings**. Voor beide gebruik je dezelfde login.
-2. Druk op **Inloggen met Microsoft** en geef toestemming. Daarna keer je terug naar het dashboard.
-3. Stuur je beheerder de link die op de inlogpagina wordt getoond als je kanalen en meetingnotities wilt gebruiken. Koppel Teams opnieuw nadat de beheerder toestemming heeft gegeven.
+1. Open in het dashboard **Koppelingen** en daarna **Chat** voor **Microsoft Teams** of **Meetings** voor **Teams-meetings**. Voor beide gebruik je dezelfde login.
+2. Druk op **Inloggen met Microsoft** en geef toestemming. Je komt daarna terug in het dashboard.
+3. Stuur voor kanalen en meetingnotities de link van de inlogpagina naar je beheerder. Koppel Teams opnieuw zodra die toestemming heeft gegeven.
 
-Tijdens het instellen staat ook **Microsoft Teams koppelen** op de installatiepagina.
+Tijdens de installatie staat ook **Microsoft Teams koppelen** op je installatiepagina.
 
-Op je eigen computer, zodra je Machine [aan je account is gekoppeld](friends.md#a-machine-on-your-own-computer): open **Koppelingen** en vervolgens **Chat** of **Meetings**, kies **Microsoft Teams** of **Teams-meetings** en druk op **Inloggen met Microsoft**. The Machine leest daar je chats en meetingchats. Kanalen en meetingnotities zijn daar nog niet beschikbaar.
+Op je eigen computer, nadat je die [aan je account hebt gekoppeld](friends.md#a-machine-on-your-own-computer): open **Koppelingen** en daarna **Chat** of **Meetings**. Kies **Microsoft Teams** of **Teams-meetings** en druk op **Inloggen met Microsoft**. The Machine leest daar je chats en meetingchats. Kanalen en meetingnotities zijn daar nog niet beschikbaar.
 
-## Verwijderen
+## Teams verwijderen
 
-Open in het dashboard **Koppelingen**, open Microsoft Teams en kies **Details** en daarna **Ontkoppelen**. Wat al is ingelezen, blijft bewaard.
+Open in het dashboard **Koppelingen**, open Microsoft Teams, kies **Details** en daarna **Ontkoppelen**. Wat The Machine al heeft binnengehaald, blijft staan.
 
 ## Toegang intrekken in Microsoft
 
-Open myapps.microsoft.com en verwijder The Machine. Als Outlook met hetzelfde adres is gekoppeld, wordt dat ook ontkoppeld.
+Open myapps.microsoft.com en verwijder The Machine. Als Outlook met hetzelfde adres is gekoppeld, wordt Outlook ook ontkoppeld.

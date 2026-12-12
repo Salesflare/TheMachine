@@ -1,59 +1,61 @@
 ---
 title: Gmail
 area: connections
-summary: Legge le tue email e prepara risposte con il tuo stile. Invia un’email solo dopo la tua approvazione.
+summary: Legge le tue email e prepara risposte nella tua voce. Invia un’email solo dopo la tua approvazione.
 covers: connector:gmail
 code: onboarding.py, google_api.py, next_actions.py
 site: Connect Google, Mail and Calendar, Disconnect, Sign in with Google, Use your own app
 order: 10
-translated: 4ed5381c46e23c62
+translated: 267a128db9a7acef
 ---
 ## Cosa legge
 
-Tutte le tue email: quelle degli ultimi 7 giorni al momento della connessione, poi tutte le nuove, in entrata e in uscita. Le nuove email arrivano alla tua Machine entro circa un minuto. Sono incluse anche quelle che invii, così impara come scrivi e quali promesse fai.
+Tutte le tue email: quelle degli ultimi 7 giorni quando colleghi Gmail, poi tutte quelle nuove, in entrata e in uscita. Le nuove email arrivano alla tua Machine in circa un minuto. Vengono conteggiate anche quelle che invii, così impara come scrivi e quali promesse fai.
 
-Le email che ricevi tramite un alias di invio mostrano l’alias come mittente. Quando Gmail segna come inviata un’email proveniente da quell’alias, la mostra come tua.
+Le email che ricevi da un alias di invio mostrano l’alias come mittente. Quando Gmail segna come inviate quelle provenienti dall’alias, le mostra come tue.
 
-Le email di promozioni, newsletter, aggiornamenti e forum vengono prima controllate velocemente: mittente, oggetto e poche parole, molte alla volta. Se una è importante, viene letta per intero e può diventare un’attività. Non viene ignorato nulla senza averlo visto.
+Le email di promozioni, newsletter, aggiornamenti e forum vengono prima esaminate rapidamente: mittente, oggetto e qualche parola, spesso più email alla volta. Se una è importante, viene letta per intero e può diventare un’attività. Nessuna viene ignorata senza essere prima esaminata.
 
-Una reazione con emoji di Gmail appare come una piccola emoji sotto l’email a cui reagisce, non come un’email a sé. Non richiede mai una risposta e non diventa mai un’attività.
+Una reazione con emoji da Gmail appare come una piccola emoji sotto l’email a cui reagisce, non come un’email a sé. Non richiede mai una risposta e non diventa mai un’attività.
 
 ## Cosa può inviare
 
-Un’email da un’attività, e solo dopo la tua approvazione. **Fallo** prepara una bozza; **Rivedi e invia** la apre, pronta per essere modificata, e non viene inviata finché non premi **Invia ora**. **Accedi con Google** chiede a Google anche l’autorizzazione per inviare. Se usi la tua app sul tuo computer, l’accesso è di sola lettura finché non aggiungi tu l’invio.
+Un’email da un’attività, e solo dopo la tua approvazione. **Fallo** prepara una bozza; **Rivedi e invia** la apre, pronta per essere modificata, e non parte nulla finché non premi **Invia ora**. **Accedi con Google** chiede a Google anche l’autorizzazione per inviare. Se usi la tua app sul tuo computer, l’accesso è di sola lettura finché non abiliti tu l’invio.
 
-Nel controllo, **Da** è un piccolo menu che compare quando Gmail permette a questa casella di inviare come un tuo alias, contrassegnato come **Miei** in **Impostazioni**, [I tuoi indirizzi](settings.md#your-addresses). Se rispondi a un’email ricevuta tramite quell’alias, la risposta parte da lì; le nuove email partono dall’indirizzo della tua casella. Subito prima dell’invio, Gmail verifica di nuovo l’indirizzo: se non lo conferma, l’email non viene inviata.
+Nel riepilogo, **Da** è un selettore che compare quando Gmail consente a questa casella di inviare email usando un tuo alias, contrassegnato come **Miei** nelle Impostazioni, [I tuoi indirizzi](settings.md#your-addresses). Una risposta a un’email ricevuta tramite quell’alias parte da lì; le nuove email partono dall’indirizzo della tua casella. Subito prima dell’invio, Gmail verifica di nuovo l’indirizzo: se non lo conferma, l’email non viene inviata.
 
-La risposta viene inserita nella conversazione dell’email a cui risponde. Se viene inviata da una casella diversa da quella che ha ricevuto l’email, l’attività te lo segnala prima dell’invio. La risposta finisce comunque nella conversazione originale.
+Una risposta viene inserita nella conversazione dell’email a cui risponde. Se parte da una tua casella diversa da quella che ha ricevuto l’email, l’attività te lo segnala prima dell’invio. La risposta finisce comunque nella conversazione originale.
 
-Dopo l’invio di una risposta, la relativa conversazione scompare dalla posta in arrivo e viene spostata sotto l’etichetta Posticipata per alcuni giorni (3, salvo diversa indicazione nell’attività). Poi ricompare, o torna prima se qualcuno risponde. Non resta mai nascosta oltre la scadenza dell’attività: ricompare il giorno lavorativo precedente; se la scadenza è oggi, resta nella posta in arrivo. La schermata di controllo te lo segnala prima dell’invio. La casella è tua: se una risposta si limita a promettere che svolgerai l’attività, questa resta aperta.
+Dopo l’invio di una risposta, la sua conversazione sparisce dalla posta in arrivo e viene contrassegnata come posticipata per alcuni giorni (3, salvo diversa indicazione nell’attività). Poi ricompare, oppure prima se qualcuno risponde. Non resta mai nascosta oltre la scadenza dell’attività: ricompare il giorno lavorativo precedente e, se la scadenza è oggi, resta nella posta in arrivo. La schermata di revisione te lo segnala prima dell’invio. Questa è la tua casella: una risposta che si limita a promettere di svolgere il lavoro lascia aperta l’attività.
 
-## Collegala
+Da qui puoi aggiungere una reazione una sola volta a un’email diretta, inviata da un indirizzo Gmail personale al tuo, se la connessione consente l’invio. Gmail la consegna come risposta e, una volta consegnata, non può essere ritirata. Le email di gruppo, quelle con destinatari in copia nascosta e quelle protette non hanno un selettore.
+
+## Collega Gmail
 
 Su una Machine ospitata:
 
-1. Apri la pagina di configurazione all’indirizzo app.themachine.computer/setup.
-2. In **Email e Calendario**, premi **Collega Google** e accedi. Nella schermata di Google compare Salesflare, l’azienda che ha creato The Machine.
+1. Apri la pagina di configurazione su app.themachine.computer/setup.
+2. In **Posta e calendario**, premi **Collega Google** e accedi. Nella schermata di Google compare Salesflare, l’azienda che sviluppa The Machine.
 3. Gmail e Google Calendar si collegano insieme.
 
-Se ti sei registrato con Google e hai autorizzato Gmail e Calendar in quella schermata, si collegano automaticamente. Le email vengono inviate solo quando premi Invia.
+Se ti sei registrato con Google e hai autorizzato Gmail e Calendar in quella schermata, si collegano automaticamente. L’invio avviene solo quando premi Invia.
 
-Oppure, nella dashboard, apri **Connessioni**, seleziona **Email**, scegli Gmail e premi **Accedi con Google**. Al termine, torni alla dashboard.
+Oppure, nella dashboard: **Connessioni**, **Email**, scegli Gmail e premi **Accedi con Google**. Al termine, torni alla dashboard.
 
-Sul tuo computer, dopo averlo [associato al tuo account](friends.md#a-machine-on-your-own-computer):
+Sul tuo computer, dopo averlo [abbinato al tuo account](friends.md#a-machine-on-your-own-computer):
 
-1. Nella dashboard, apri **Connessioni**, poi **Email**, e scegli Gmail.
+1. Nella dashboard, apri **Connessioni**, poi **Email** e scegli Gmail.
 2. Premi **Accedi con Google** e accedi nella scheda che si apre. Gmail e Google Calendar si collegano insieme.
 
-Se non hai associato la Machine o usi un tuo client OAuth di Google, apri **Usa la tua app** lì, oppure esegui `assistant connect gmail`. Premi **Apri Google**, accedi e poi incolla l’indirizzo a cui ti reindirizza Google. Si collega anche Google Calendar per lo stesso indirizzo.
+Se non hai abbinato la Machine o usi il tuo client OAuth di Google, apri **Usa la tua app** oppure esegui `assistant connect gmail`. Premi **Apri Google**, accedi e poi incolla l’indirizzo a cui Google ti reindirizza. Si collega anche Google Calendar per lo stesso indirizzo.
 
-Un amministratore di Google Workspace potrebbe dover prima autorizzare l’app nella Console di amministrazione.
+L’amministratore di Google Workspace potrebbe dover prima autorizzare l’app dalla Console di amministrazione.
 
-## Rimuovila
+## Rimuovi l’accesso
 
-- Su una Machine ospitata: premi **Disconnetti** accanto all’indirizzo nella pagina di configurazione. In questo modo rimuovi Gmail e Calendar per quell’indirizzo e la tua Machine dimentica l’accesso. Le altre tue Machine mantengono il proprio accesso. Nella dashboard, **Disconnetti ↗** in Connessioni ti porta a quella pagina. Da lì, **Riconnetti** ti permette di accedere di nuovo senza uscire dalla dashboard.
-- Sul tuo computer: apri Gmail in **Connessioni**, seleziona **Dettagli** e poi **Disconnetti**. Smette di leggere le email, ma quelle già importate restano. Se nessun altro elemento usa quell’accesso Google, la Machine lo dimentica. Le altre tue Machine mantengono il proprio accesso.
+- Su una Machine ospitata: premi **Disconnetti** accanto all’indirizzo nella pagina di configurazione. Gmail e Calendar verranno scollegati per quell’indirizzo e la tua Machine dimenticherà l’accesso. Le altre Machine manterranno il proprio. Nella dashboard, **Disconnetti ↗** in Connessioni ti porta a quella pagina. Da lì, **Riconnetti** ti permette di accedere di nuovo senza uscire dalla dashboard.
+- Sul tuo computer: apri **Connessioni**, seleziona Gmail, poi **Dettagli** e **Disconnetti**. La Machine smetterà di leggere le email. Quelle già importate resteranno. Se nessun’altra funzione usa quell’accesso Google, la Machine lo dimenticherà. Le altre Machine manterranno il proprio.
 
-## Disinstallala da Google
+## Rimuovi l’app da Google
 
-Nel tuo Account Google, apri Sicurezza, poi Le tue connessioni ad app e servizi di terze parti, e rimuovi Salesflare (Accedi con Google o Machine ospitata) oppure la tua app.
+Nel tuo Account Google, apri Sicurezza, poi Le tue connessioni ad app e servizi di terze parti e rimuovi Salesflare (Accedi con Google o Machine ospitata) oppure la tua app.
