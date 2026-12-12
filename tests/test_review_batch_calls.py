@@ -330,6 +330,29 @@ class BatchedReview(unittest.TestCase):
         self.assertEqual((result, runner.requests), ('ok', []))
         self.assertEqual(len(model.prompts), 1)
 
+    def test_a_first_looks_failed_run_stays_batched_with_smaller_calls_never_an_agent_turn(self):
+        # 2026-12-12: the retry of a failed first-look batch ran as an agent turn for 12+ minutes, its calls growing to 105k tokens
+        ids = self.commit(*[message(f'm{i}', f'Note {i}', f'Body {i}') for i in range(6)])
+        self.app.store.first_look_run = lambda run_id, db=None: True
+        sizes = []
+
+        def answering(prompt):
+            shown = [i for i in ids.values() if f'"id":{i},' in prompt.replace(' ', '')]
+            sizes.append(len(shown))
+            return {'no_todo': [{'event_id': i, 'why': 'Nothing to do'} for i in shown]}
+        with unittest.mock.patch.object(batch_review, 'BATCH_SIGNALS', 4):
+            self.review(Model('no json here', 'still none'))
+            self.assertTrue(self.app.batch_review_on())  # no agent turn next
+            self.assertEqual(self.rows("SELECT count(*) n FROM error_feed WHERE kind LIKE 'BatchReview.%'")[0]['n'], 1)
+            self.app.config['review_worker']['gap_seconds'] = 0
+            later = dt.datetime.fromisoformat(a.now()) + dt.timedelta(hours=1)
+            with patch_everywhere(a, 'now', return_value=later.isoformat()):
+                result, runner = self.review(Model(*[answering] * 3))
+        self.assertEqual((result, runner.requests), ('ok', []))
+        self.assertEqual(sizes, [2, 2, 2])  # half the messages per call after one failure
+        self.assertEqual(self.rows('SELECT count(*) n FROM events WHERE analyzed_version<version')[0]['n'], 0)
+        self.assertEqual(self.app.batch_size(), batch_review.BATCH_SIGNALS)  # back to full calls once a run ended ok
+
     def test_a_refund_is_asked_for_and_kept_on_its_promise(self):
         ids = self.commit(message('one', 'Your refund', 'We refunded EUR 42 for order A-1001. It reaches your account within 5-10 business days.',
                                   sender='help@shop.example'))
@@ -501,6 +524,56 @@ class BatchedReview(unittest.TestCase):
                 unittest.mock.patch.object(batch_review, 'clock', self.clock(0, start)):
             self.assertEqual(self.app.review_step(Runner()), 'ok')
         self.assertEqual(timeouts, [(40, 'batch_review')])
+
+    def test_a_call_that_ran_out_of_time_goes_again_in_halves(self):
+        # 2026-12-12: a first look's 40 messages took 16k output tokens (20 took 1.9k), past the Gateway's ~2-minute wait:
+        # the whole run failed, its answer thrown away, and the next run was a slower agent turn
+        ids = self.commit(*[message(f'm{i}', f'Note {i}', f'Body {i}') for i in range(5)])
+        asked = []
+
+        def answering(prompt):
+            shown = [i for i in ids.values() if f'"id":{i},' in prompt.replace(' ', '')]
+            asked.append(shown)
+            return json.dumps({'no_todo': [{'event_id': i, 'why': 'Nothing to do'} for i in shown]})
+        for late in (help_chat.too_long(), help_chat.Unavailable('Help can’t reach your model right now.')):
+            with self.subTest(error=late.args[0]):
+                asked.clear()
+                self.app.__dict__.pop('_batch_agent_next', None)
+                self.app.config['review_worker']['gap_seconds'] = 0
+                with self.store.connect() as db:
+                    db.execute('UPDATE events SET version=version+1')
+                replies = [late]
+
+                def run(config, text, model, thinking, timeout=None, usage=None, purpose=None):
+                    if replies:
+                        asked.append('ran out of time')
+                        raise replies.pop(0)
+                    return answering(text)
+                self.app.batch_turn = None
+                # can't reach: told apart from a model that is down by its having taken the Gateway's whole wait
+                with unittest.mock.patch.object(batch_review.model_service, 'run', run), \
+                        unittest.mock.patch.object(batch_review, 'clock', self.clock(0, 1, 1, 1, 200)):
+                    self.assertEqual(self.app.review_step(Runner()), 'ok')
+                self.assertEqual(asked[0], 'ran out of time')
+                self.assertEqual([len(x) for x in asked[1:]], [3, 2])  # two halves, each its own call
+                self.assertEqual(sorted(i for x in asked[1:] for i in x), sorted(ids.values()))
+                self.assertEqual(self.rows('SELECT count(*) n FROM events WHERE analyzed_version<version')[0]['n'], 0)
+                self.assertEqual(self.rows("SELECT kind FROM error_feed WHERE kind LIKE 'BatchReview.%'"), [])
+                self.assertTrue(self.app.batch_review_on())
+
+    def test_a_model_that_is_down_is_never_split(self):
+        self.commit(message('one', 'A', 'a'), message('two', 'B', 'b'))
+        with self.spending((help_chat.Unavailable('down'), None)):  # said at once: not a matter of time
+            self.assertEqual(self.app.review_step(Runner()), 'error')
+        self.assertFalse(self.app.batch_review_on())
+
+    def test_one_message_out_of_time_still_fails_the_run(self):
+        self.commit(message('one', 'A', 'a'), message('two', 'B', 'b'))
+        with unittest.mock.patch.object(batch_review, 'chunks', lambda views, **k: [[v] for v in views]), \
+                self.spending((help_chat.too_long(), None)):  # a single message: nothing left to split
+            self.assertEqual(self.app.review_step(Runner()), 'error')
+        self.assertEqual([r['kind'] for r in self.rows("SELECT kind FROM error_feed WHERE kind LIKE 'BatchReview.%'")],
+                         ['BatchReview.TooSlow.turn'])
 
     def test_runs_that_need_lookups_go_to_the_agent_turn(self):
         for key in batch_review.AGENT_PARTS:
