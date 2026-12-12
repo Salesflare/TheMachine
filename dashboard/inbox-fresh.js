@@ -14,13 +14,13 @@ function ibSent(id,body){const c=document.querySelector(`#conversations [data-ib
 const ibScroller=el=>{for(let e=el;e&&e!==document.body;e=e.parentElement){const o=getComputedStyle(e).overflowY;if(/auto|scroll/.test(o)&&e.scrollHeight>e.clientHeight)return e}return document.scrollingElement};
 async function ibFresh(){const v=$('#conversations');if(ibFreshBusy||!v||v.hidden||document.hidden)return;
  const key=ibKey(),p=pagers.get(key),rows=v.querySelector(`${IB_IN.list} .pager-rows`);if(!p||p.busy||!rows)return;
- ibFreshBusy=true;ibFreshAt=Date.now();let r;try{r=await ibLoad('0')}catch{return}finally{ibFreshBusy=false}
- if(ibKey()!==key||v.hidden||!rows.isConnected)return;
- const k=x=>x.thread||x.id,fresh=new Set(r.items.map(k)),items=[...r.items,...p.items.filter(x=>!fresh.has(k(x)))];
- if(JSON.stringify(items.slice(0,r.items.length))===JSON.stringify(p.items.slice(0,r.items.length)))return;
+ ibFreshBusy=true;ibFreshAt=Date.now();let r,items;try{r=await ibLoad('0');items=[...r.items];
+  while(r.next&&items.length<p.items.length&&ibKey()===key&&rows.isConnected){r=await ibLoad(r.next);items.push(...r.items)}
+ }catch{return}finally{ibFreshBusy=false}
+ if(ibKey()!==key||v.hidden||!rows.isConnected||p.busy||JSON.stringify(items)===JSON.stringify(p.items)&&p.next===r.next)return;
  const sc=ibScroller(rows),list=[...rows.querySelectorAll(IB_IN.item)],top=Math.max(0,sc===document.scrollingElement?0:sc.getBoundingClientRect().top),
   anchor=sc.scrollTop>0&&list.find(x=>x.getBoundingClientRect().bottom>top),was=anchor&&[anchor.dataset.ibThread,anchor.getBoundingClientRect().top];
- p.items=items;p.html=html`${items.map(x=>p.row(x))}`;setHTML(rows,p.html);
+ p.items=items;p.next=r.next;p.html=html`${items.map(x=>p.row(x))}`;setHTML(rows,p.html);pagerFootPaint(rows.parentElement,p);
  const now=was&&[...rows.querySelectorAll(IB_IN.item)].find(x=>x.dataset.ibThread===was[0]);if(now)sc.scrollTop+=now.getBoundingClientRect().top-was[1]}
 // Every few seconds: the list every 30 s, and right after a check ends
 setInterval(()=>{const v=$('#conversations');if(!v||v.hidden||document.hidden)return;const busy=checkBusy();

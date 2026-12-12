@@ -27,7 +27,7 @@ async function openReply(id,fail,inbox=fail){const n=++replyAt,h='#conversations
  // there's a keyboard: a phone's opens when they tap it, as a chat app's
  r.slack_channel?sendDraft.slack=r:replyAsk(d,id,mail);
  d.ibJump=jump;
- d.showModal();editSend(matchMedia('(pointer:fine)').matches);lazyRun('replyctx',()=>replyContext(id));lazyPart('replysent').catch(()=>{})}  // here by Send (which asks again)
+ d.showModal();if(inbox)self.ibHeader?.(d,id);editSend(matchMedia('(pointer:fine)').matches);lazyRun('replyctx',()=>replyContext(id));lazyPart('replysent').catch(()=>{})}  // here by Send (which asks again)
 // Send: what the window shows, kept as the reply's draft, then that exact revision confirmed
 async function replySend(b,later){const d=sendDraft,mail=d.kind==='email',subject=mail?$('#send-subject').value.trim():'',body=mail?mailOut(d.body):$('#send-body').value.trim();
  if(body==null){b.disabled=false;return}

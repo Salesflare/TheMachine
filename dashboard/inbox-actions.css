@@ -1,0 +1,29 @@
+/*@lazy*/
+.ib-more{position:relative;margin:0}
+.ib-more summary{display:flex;align-items:center;justify-content:center;box-sizing:border-box;height:100%;min-height:30px;padding:8px 9px 6px;border-radius:999px;list-style:none;color:var(--muted);font:var(--fw-medium) var(--fs-sm)/1 var(--sans);cursor:pointer;white-space:nowrap}
+.ib-more summary::-webkit-details-marker{display:none}.ib-more>summary::before{content:none}
+.ib-split .ib-more summary{box-shadow:inset 0 0 0 1px var(--border)}
+.ib-more:has(button[aria-pressed=true]) summary{color:var(--text);background:var(--c-line)}
+.ib-more>div{position:absolute;right:0;top:calc(100% + 6px);min-width:112px;z-index:4;display:grid;gap:2px;padding:4px;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--surface);box-shadow:var(--shadow)}
+.ib-bar .ib-more button{height:34px;text-align:start;box-shadow:none;border-radius:var(--r-sm)}
+.ib-more button:hover{background:var(--c-hover)}
+.ib-action-list .scope-filter{align-items:stretch;white-space:nowrap}.ib-action-list small{color:var(--faint)}
+.ib-channel{min-width:0;min-height:34px;border:0;border-radius:999px;background-color:var(--sunken);font-size:var(--fs-sm)}
+.ib-split .ib-channel{grid-area:1/1;place-self:center end;margin-right:12px}
+.ib-action-list .ib-item{position:relative;touch-action:pan-y}
+.ib-actions{display:inline-flex;gap:4px}
+.ib-actions button{display:grid;place-items:center;width:34px;height:34px;padding:0;border:0;border-radius:var(--r-sm);color:var(--muted);background:var(--sunken);cursor:pointer}
+.ib-actions button:hover,.ib-actions button:focus-visible{color:var(--text);background:var(--c-line)}
+.ib-actions svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ib-item>.ib-actions{position:absolute;top:6px;right:11px;opacity:0;pointer-events:none}
+.ib-item:is(:focus-within,.ib-reveal)>.ib-actions{opacity:1;pointer-events:auto}
+.ib-item:has(.ib-actions:hover,:focus-visible,.ib-actions:focus-within) .ib-at,.ib-reveal .ib-at{visibility:hidden}
+@media(hover:hover){.ib-item:hover>.ib-actions{opacity:1;pointer-events:auto}.ib-action-list .ib-item:hover .ib-at{visibility:hidden}}
+.snooze-heading>.ib-actions{margin-inline-start:auto;flex:none}
+.snooze-heading:has(>.ib-actions+.reply-kebab){column-gap:4px}.ib-actions+.reply-kebab{margin:0}
+@media(max-width:560px){
+ .ib-action-list .scope-filter button,.ib-more summary{padding-inline:4px}
+ .ib-bar .ib-more button{padding-inline:10px}
+ .ib-channel{max-width:112px;padding-inline:8px 22px;background-position:right 6px center;font-size:var(--fs-xs);text-overflow:ellipsis}
+ .ib-actions button{width:38px;height:38px}
+}

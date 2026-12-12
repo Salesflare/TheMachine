@@ -37,7 +37,7 @@ import timeutil
 import unicodedata
 from urllib.parse import urlsplit
 from machine.owner_error import OwnerError
-from machine import draft_marks, linkedin_profile, mail_quotes, new_post, step_labels
+from machine import draft_marks, inbox_gmail, linkedin_profile, mail_quotes, new_post, step_labels
 from machine.config import LOG
 from machine.kinds import SEND, TEXT_ONLY, TO_PERSON
 from shared_connectors import received
@@ -2306,7 +2306,7 @@ class ActionTransport:
 MODIFY_SCOPE = 'https://www.googleapis.com/auth/gmail.modify'
 
 
-class ThreadSnooze:
+class ThreadSnooze(inbox_gmail.InboxGmail):
     """Move a replied thread out of Gmail or Outlook's inbox, then return it when due."""
 
     def __init__(self, config, credential, read):

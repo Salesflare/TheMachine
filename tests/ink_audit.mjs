@@ -57,7 +57,8 @@ export async function inkAudit(page,where){
  const L=await page.evaluate(CAPS=>{CAPS=new RegExp(CAPS);
   // shown and in front (not under a window or screen over it)
   const vis=e=>{if(!e||!e.checkVisibility())return false;const b=e.getBoundingClientRect();if(!b.width)return false;
-   // whole in every box that scrolls or clips it (a row half under the list's edge is left out)
+   // whole in the screenshot and in every box that scrolls or clips it
+   if(b.top<0||b.bottom>innerHeight||b.left<0||b.right>innerWidth)return false;
    for(let a=e.parentElement;a&&a!==document.body;a=a.parentElement)if(/auto|scroll|hidden|clip/.test(getComputedStyle(a).overflowY)){const c=a.getBoundingClientRect();if(b.top<c.top-.5||b.bottom>c.bottom+.5)return false}
    const h=document.elementFromPoint(b.left+b.width/2,b.top+b.height/2);return !!h&&(h===e||e.contains(h)||h.contains(e))},R=e=>{const b=e.getBoundingClientRect();return {x:b.left,y:b.top,w:b.width,h:b.height}};
   // the first capital of an element's text: its own box (where to look)

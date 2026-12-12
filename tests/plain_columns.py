@@ -63,6 +63,7 @@ subs_kept.currency subs_state.name subs_state.value suggestions.deliver_after su
 suggestions.merge_offer suggestions.area suggestions.completed_from suggestions.closed_from team_asks.asked
 team_records.rid team_blobs.header team_blobs.ct team_blobs.sig team_files.mime team_learning_votes.ref team_learning_votes.vote team_sources.sign
 task_links.service task_links.origin task_links.pushed team_sources.threads team_wants.body thread_snoozes.error todo_moves.reason topic_routes.conv topic_routes.area
+inbox_state.decisions thread_snoozes.anchor thread_snoozes.operation
 topic_routes.events topic_routes.left voices.channel voices.ref voice_merges.channel voice_merges.merged_ref whatsapp_photos.mime
 whatsapp_media_left_out.rules
 entity_assertions.basis entity_assertions.change entity_identifiers.basis entity_identifiers.valid_from entity_identifiers.valid_to

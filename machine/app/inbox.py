@@ -28,39 +28,33 @@ teammate's shared messages (fleet.*) are not the owner's conversations and stay 
 no-reply address, a mail system, an unsubscribe the owner's mail app sent): those are not conversations."""
 from __future__ import annotations
 
-import hashlib
+import datetime as dt
 import heapq
 import json
+import uuid
 
-import bounces
 import chat_groups
 import check_now
-import follow_ups
 import graph
 import i18n
 import mail_senders
 import own_addresses
-import shared_graph_private
 import still_needed
 import timeutil
 from machine import cards as machine_cards, kinds as kinds_registry, todo_states
-from machine.sources.gmail import machine_notice
 from machine import reply_target
 from machine.app import handled_check
+from machine.owner_error import OwnerError
 from machine.sources.slack import slack_name_table, slack_named
-from machine.store import list_refs, message_delivery, message_view, review_whys
+from machine.store import inbox_state, list_refs, message_delivery, message_view, review_whys
 from machine.store.facts import suggestion_scope
+from machine.store.inbox_threads import (COLUMNS, EMAIL, KINDS, THREAD_IDS, THREAD_SQL,
+    _key, _latest, _meta, _thread_query, last_word, linked, thread_id)
 from machine.store.review import intercom_admin_ids, intercom_admin_names, owner_wrote
-from machine.store.review_wait import NO_REPLY
 
 PAGE = 30          # threads per page
 CHUNK = 100        # messages per account per read while walking
-THREAD_IDS = 200   # a thread's newest messages that its to-do is looked up by
-SHOWS = ('all', 'me', 'them')  # every thread; Waiting on me; Waiting on them (waits)
-EMAIL = 'email'
-# The conversations: every mail and chat kind, but a teammate's shared messages (fleet.*)
-KINDS = tuple(k for k in (*kinds_registry.of(family=kinds_registry.MAIL), *kinds_registry.of(family=kinds_registry.CHAT))
-              if not k.startswith('fleet.'))
+SHOWS = ('inbox', 'me', 'them', 'snoozed', 'done', 'all')
 FLAG = 'inbox'  # on by default; config.json "inbox": false hides the tab and disables api/inbox
 
 
@@ -89,9 +83,6 @@ def cursor_of(text):
     return at, int(event_id)
 
 
-COLUMNS = 'id,account_id,kind,occurred_at,title,metadata,history,analyzed_version,version'
-
-
 def _walk(db, account_id, kinds, before):
     """One account's conversation messages, newest first, from before (occurred_at, id) on, CHUNK at a time."""
     marks = ','.join('?' * len(kinds))
@@ -104,40 +95,6 @@ def _walk(db, account_id, kinds, before):
         if len(rows) < CHUNK:
             return
         before = (rows[-1]['occurred_at'], rows[-1]['id'])
-
-
-def _meta(row):
-    try:
-        found = json.loads(row['metadata'] or '{}')
-    except (TypeError, ValueError):
-        return {}
-    return found if isinstance(found, dict) else {}
-
-
-def _automated(kind, meta, title=''):
-    """No person wrote it to the owner: the gates Graph sharing and follow-ups use, the Machine's own notices, spam
-    and trash. A reaction is passed over too (follow_ups.automated): it never says who wrote last, nor is a row's text.
-    Nor is mail only to a program (_to_programs)."""
-    return (shared_graph_private.automated_message(meta) or follow_ups.automated(meta) or machine_notice(kind, meta)
-            or bool({'SPAM', 'TRASH'} & set(meta.get('labels') or ())) or _to_programs(kind, meta, title))
-
-
-def _to_programs(kind, meta, title):
-    """Mail that went to programs only, nobody who could answer: every address in To and Cc is a no-reply or a mail
-    system's (review_wait.NO_REPLY, bounces.system_sender: never a person), or it is an unsubscribe the owner's mail
-    app sent from their mailbox (mail_senders.list_unsubscribes' rule). A shared address (billing@, marketing@) or a
-    relay to a person (an Intercom reply address) is someone who reads it, so it stays."""
-    if check_now.source_group(kind) != EMAIL:
-        return False
-    to = [a for field in ('to', 'cc') for _, a in mail_senders.addresses(meta.get(field))]
-    return bool(to) and all(NO_REPLY.match(a) or bounces.system_sender(a) for a in to) or (
-        mail_senders.unsubscribe_like(kind, meta) and mail_senders.unsubscribe_subject(title))
-
-
-def last_word(kind, meta, title=''):
-    """Whether this message can be its thread's last word: the one its row shows. The one place that decides it:
-    the walk and an earlier page's check use it."""
-    return not _automated(kind, meta, title)
 
 
 def direct_person(db, source, key, own):
@@ -168,16 +125,6 @@ def direct_person(db, source, key, own):
     return {}
 
 
-# A thread's key as SQL, one fixed expression per key of check_now.THREAD_FIELDS: written out, so the indexes on these
-# expressions (events_thread and the like) serve the lookup, and no other text ever reaches the query
-THREAD_SQL = {key: f"json_extract(metadata,'$.{key}')" for key in ('thread_id', 'conversation_id', 'chat_id', 'channel_id')}
-# A thread's messages from a point on, oldest or newest first: one whole query per key and order, made once here.
-# +account_id: the thread key's index finds the thread's few messages; by account_id alone SQLite walked the whole
-# account's messages in time order for each row (about a quarter second per thread on tens of thousands)
-THREAD_QUERIES = {(key, order): f"SELECT {COLUMNS} FROM events WHERE +account_id=? AND deleted=0 AND " + sql + "=? "
-                  "AND kind IN (SELECT value FROM json_each(?)) AND (occurred_at,id)>=(?,?) "
-                  "ORDER BY occurred_at " + order + ",id " + order + " LIMIT ?"
-                  for key, sql in THREAD_SQL.items() for order in ('ASC', 'DESC')}
 # A filter's messages: only those of a thread an open to-do or promise has a message of (_open_threads), each found by
 # its thread key's index (or by the open message's own id), newest first, never a pass over every conversation message.
 # Without it Waiting on me / on them walked the owner's whole history to fill a page (or to show there is no next one)
@@ -194,13 +141,6 @@ def _candidates(db, account_ids, kinds, before, ids, raw):
     at, event_id = before or (None, 0)
     return db.execute(CANDIDATES, {'values': json.dumps(raw), 'ids': json.dumps(sorted(ids)), 'accounts': json.dumps(account_ids),
                                    'kinds': json.dumps(kinds), 'at': at, 'id': event_id})
-
-
-def _thread_query(db, row, field, since=('', 0), order='DESC', limit=THREAD_IDS):
-    """Up to limit messages of row's thread (field: check_now.thread_field) at or after since, in this order."""
-    group = check_now.source_group(row['kind'])
-    same = [k for k in KINDS if check_now.source_group(k) == group]
-    return db.execute(THREAD_QUERIES[field[0], order], (row['account_id'], field[1], json.dumps(same), *since, limit))
 
 
 def _shown_before(db, row, meta, cursor):
@@ -361,83 +301,130 @@ def who_with(db, row, meta, mine, names=None):
     return message_view.name_only(_who(row, meta, mine, names), names) or ''
 
 
-def _key(row, meta):
-    return check_now._thread_key(row['account_id'], row['kind'], meta, row['id'])
-
-
-def _item(db, row, meta, key, current, own, slack_ids, intercom_ids, primary):
+def _item(db, row, meta, key, current, own, slack_ids, intercom_ids, primary, saved=None):
     mine = owner_wrote(row['kind'], meta, slack_ids, own, intercom_ids, primary=primary)
+    state = inbox_state.status(saved, current.isoformat())
     found = {**outcome(db, row, mine, _thread_ids(db, row, meta), current),
-             'thread': hashlib.sha256(repr(key).encode()).hexdigest()[:12]}
+              'thread': thread_id(key), 'conversation_state': state,
+              **({'snoozed_until': saved['until']} if state == 'snoozed' else {})}
     return row, meta, mine, found
 
 
-def row_for_event(db, event, accounts, own, slack_ids=(), owner_names=()):
-    """The Inbox row for a stored message, even if its thread is past the first page. Same account and last-word
-    gates as the list. Seek by event id and then the thread's index, stopping at its newest eligible message."""
-    anchor = db.execute(f'SELECT {COLUMNS} FROM events WHERE id=? AND deleted=0', (event,)).fetchone()
-    if not anchor or anchor['kind'] not in KINDS or not any(a['id'] == anchor['account_id'] for a in accounts):
-        return None
-    meta = _meta(anchor)
-    key = _key(anchor, meta)
-    field = check_now.thread_field(anchor['kind'], meta)
-    rows = _thread_query(db, anchor, field, limit=-1) if field else [anchor]
-    for row in rows:
-        meta = _meta(row)
-        if _key(row, meta) == key and last_word(row['kind'], meta, row['title']):
-            item = _item(db, row, meta, key, timeutil.clock(), own, slack_ids,
-                         intercom_admin_ids(accounts), own_addresses.mail_primaries(accounts))
-            return _rows(db, [item], accounts, own, slack_ids, owner_names)[0]
+def anchor_for(db, event, accounts):
+    row = db.execute(f'SELECT {COLUMNS} FROM events WHERE id=? AND deleted=0', (event,)).fetchone()
+    if row and row['kind'] in KINDS and any(a['id'] == row['account_id'] for a in accounts):
+        return _latest(db, row)
     return None
 
 
-def page(db, accounts, own, slack_ids=(), cursor='', show='all', channel='', area='', current=None, owner_names=()):
+def row_for_event(db, event, accounts, own, slack_ids=(), owner_names=()):
+    """The Inbox row for a stored message, even if its thread is past the first page."""
+    if found := anchor_for(db, event, accounts):
+        row, meta, key = found
+        saved = inbox_state.get(db, thread_id(key))
+        item = _item(db, row, meta, key, timeutil.clock(), own, slack_ids,
+                     intercom_admin_ids(accounts), own_addresses.mail_primaries(accounts), saved)
+        return _rows(db, [item], accounts, own, slack_ids, owner_names)[0]
+    return None
+
+
+def page(db, accounts, own, slack_ids=(), cursor='', show='inbox', channel='', area='', current=None, owner_names=()):
     """One page of the Inbox: {'items': [...], 'next': cursor or None, 'channels': [[id, name]] the owner has}.
     accounts: the readable connected accounts; own: the owner's addresses; slack_ids: their Slack user ids;
-    show: all, me (Waiting on me) or them (Waiting on them); channel: email or a chat app; area: work or personal;
+    show: Inbox, To do (me), Waiting (them), Snoozed, Done, or All; channel: email or a chat app; area: work or personal;
     owner_names: the owner's own names (left out of a Slack group DM's title). A page holds up to PAGE matching rows; `next` is
     there only when one more matches after them, so a page is never empty with more to load."""
     if show not in SHOWS:
-        raise ValueError('show is all, me or them')
+        raise ValueError('Not an inbox filter')
     if area not in ('', 'work', 'personal'):
         raise ValueError('area is work or personal')
     current = current or timeutil.clock()
+    stamp = current.isoformat()
     before = cursor_of(cursor)
     picked = [a for a in accounts if not area or suggestion_scope([a['id']], accounts) == area]
     kinds = [k for k in KINDS if not channel or channel_of(k) == channel]
     primary = own_addresses.mail_primaries(accounts)
     intercom_ids = intercom_admin_ids(accounts)  # the owner's own Intercom admin: a conversation they wrote last in is theirs
-    if show == 'all':
-        may = None
-        walks = [_walk(db, a['id'], kinds, before) for a in picked] if kinds else []
-        rows = heapq.merge(*walks, key=lambda r: (r['occurred_at'], r['id']), reverse=True)
-    else:  # a filter reads only the threads it can show (_candidates), _may still checks each
+    picked_ids = [a['id'] for a in picked]
+    may = None
+    counts = {}
+    waits_filter = show in ('me', 'them')
+    active_filter = show in ('snoozed', 'done')
+    sort_at = lambda r: r['sort_at'] if 'sort_at' in r.keys() else r['occurred_at']
+    if not before or waits_filter:
         ids, values, raw = _open_threads(db)
+    if active_filter:
+        rows = inbox_state.latest(db, show, picked_ids, kinds, before, stamp)
+    elif waits_filter:
         may = _may(ids, values)
-        rows = _candidates(db, [a['id'] for a in picked], kinds, before, ids, raw) if kinds and picked else ()
+        rows = _candidates(db, picked_ids, kinds, before, ids, raw) if kinds and picked else ()
+    else:
+        rows = heapq.merge(*[_walk(db, a, kinds, before) for a in picked_ids if kinds],
+                           key=lambda r: (r['occurred_at'], r['id']), reverse=True)
+    if show not in ('all', 'snoozed', 'done'):
+        woken = inbox_state.woke(db, before, stamp)
+        rows = heapq.merge(rows, (r for r in woken if sort_at(r) > r['occurred_at']),
+                           key=lambda r: (sort_at(r), r['id']), reverse=True)
+    if not before:
+        counts = _counts(db, picked_ids, kinds, current, ids)
     items, seen = [], set()
     for row in rows:
+        if row['account_id'] not in picked_ids or row['kind'] not in kinds:
+            continue
         meta = _meta(row)
         key = _key(row, meta)
         # a thread's row is its newest message a person wrote: an automated one after it (a notification on the
         # thread, a bounce) is passed over, not taken as the thread's
         if key in seen or not last_word(row['kind'], meta, row['title']):
             continue
+        saved = inbox_state.get(db, thread_id(key))
+        state = inbox_state.status(saved, stamp)
+        if show != 'all' and not active_filter and state != 'open':
+            continue
+        if show not in ('all', 'snoozed', 'done') and saved and saved['state'] == 'snoozed' and 'sort_at' not in row.keys():
+            floor = (current - dt.timedelta(days=1)).isoformat()
+            if floor <= saved['until'] <= stamp and saved['until'] > saved['latest_at']:
+                continue
         seen.add(key)
         # what the row alone rules out costs no lookup; an earlier page's thread is checked next, then what came of it
         if may and not may(row, meta):
             continue
-        if before and _shown_before(db, row, meta, before):
+        if before and not active_filter and 'sort_at' not in row.keys() and _shown_before(db, row, meta, before):
             continue
-        item = _item(db, row, meta, key, current, own, slack_ids, intercom_ids, primary)
-        if show == 'all' or show in item[-1].get('waits', ()):  # a filter only leaves rows out: each row reads as in All
+        item = _item(db, row, meta, key, current, own, slack_ids, intercom_ids, primary, saved)
+        if not waits_filter or show in item[-1].get('waits', ()):
             items.append(item)
             if len(items) > PAGE:  # one more than a page: there is a next page, and it starts after this page's last row
                 break
     more = len(items) > PAGE
     items = items[:PAGE]
-    return {'items': _rows(db, items, accounts, own, slack_ids, owner_names), 'next': f"{items[-1][0]['occurred_at']}|{items[-1][0]['id']}" if more else None,
-            **({} if before else {'channels': channels(accounts)})}
+    position = (lambda r: r['until']) if show == 'snoozed' else sort_at
+    return {'items': _rows(db, items, accounts, own, slack_ids, owner_names), 'next': f"{position(items[-1][0])}|{items[-1][0]['id']}" if more else None,
+            **({} if before else {'channels': channels(accounts), 'counts': counts})}
+
+
+def _counts(db, accounts, kinds, current, ids):
+    counts = dict.fromkeys(('me', 'them', 'snoozed'), 0)
+    if not accounts or not kinds:
+        return counts
+    stamp = current.isoformat()
+    counts['snoozed'] = sum(last_word(r['kind'], _meta(r), r['title'])
+                            for r in inbox_state.latest(db, 'snoozed', accounts, kinds, after=stamp))
+    seen = set()
+    for anchor in db.execute(f'SELECT {COLUMNS} FROM events WHERE deleted=0 AND id IN (SELECT value FROM json_each(?))',
+                             (json.dumps(sorted(ids)),)):
+        if anchor['kind'] not in kinds or anchor['account_id'] not in accounts:
+            continue
+        thread = thread_id(_key(anchor, _meta(anchor)))
+        if thread in seen:
+            continue
+        seen.add(thread)
+        if inbox_state.status(inbox_state.get(db, thread), stamp) == 'open' and (latest := _latest(db, anchor)):
+            row, meta, _ = latest
+            evidence = _thread_ids(db, row, meta)
+            for side in {side for _, side in _todos(db, evidence, current)} | _promised(db, evidence):
+                counts[side] += 1
+    return counts
 
 
 def _may(ids, values):
@@ -581,19 +568,95 @@ def channels(accounts):
 
 
 class InboxApp:
-    ACTIONS = {}
+    ACTIONS = {'inbox_change': 'inbox_change'}
+
+    def inbox_accounts(self):
+        from machine.sources import browser_history
+        readable = set(browser_history.readable(self.config['accounts']))
+        return [a for a in self.config['accounts'] if a['id'] in readable]
+
+    def inbox_change(self, name, args, owner_dashboard=False):
+        """Owner dashboard only. One transaction for a conversation and every linked To-do."""
+        if not owner_dashboard or not on(self.config):
+            raise OwnerError('Inbox actions are available only on the owner dashboard')
+        choice = args.get('choice')
+        accounts = self.inbox_accounts()
+        with self.store.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            event = int(args['event'])
+            found = anchor_for(db, event, accounts)
+            if not found:
+                raise OwnerError(i18n.t('Conversation not found.'))
+            row, _, key = found
+            thread, stamp = thread_id(key), timeutil.now()
+            saved = inbox_state.get(db, thread)
+            status = inbox_state.status(saved, stamp)
+            work = suggestion_scope([row['account_id']], accounts) == 'work'
+            if choice in ('times', 'done', 'snooze') and event != row['id']:
+                raise OwnerError(i18n.t('This conversation has changed.'))
+            if choice == 'times':
+                todos = linked(db, row, todo_states.OPEN)
+                due = machine_cards.snooze_due(todos[0]['due'], todos[0]['due_at'], work) if todos else None
+                return {'choices': machine_cards.snooze_choices(work) + ([due] if due else []),
+                        'until': saved['until'] if status == 'snoozed' else None}
+            if choice in ('undo', 'reopen'):
+                if not saved or (choice == 'undo' and (args.get('undo') != saved['id'] or
+                        dt.datetime.fromisoformat(stamp) - dt.datetime.fromisoformat(saved['at']) > dt.timedelta(minutes=5))):
+                    raise OwnerError(i18n.t('This conversation has changed.'))
+                previous = db.execute('SELECT * FROM inbox_state WHERE id=?', (saved['previous_id'],)).fetchone()
+                restoring = choice == 'undo' and inbox_state.status(previous, stamp) == 'snoozed'
+                for entry in json.loads(saved['decisions']):
+                    decision_id, old_until = (entry, None) if isinstance(entry, str) else entry
+                    todo = db.execute('SELECT s.id,s.status,s.closed_decision_id,d.choice FROM suggestions s '
+                                      'JOIN decisions d ON d.suggestion_id=s.id WHERE d.id=? AND d.rowid='
+                                      '(SELECT max(rowid) FROM decisions WHERE suggestion_id=s.id)', (decision_id,)).fetchone()
+                    if not todo:
+                        continue
+                    if todo['status'] == todo_states.COMPLETED and todo['closed_decision_id'] == decision_id:
+                        action = 'undo' if choice == 'undo' else 'reopen'
+                    elif todo['status'] == todo_states.SNOOZED and todo['choice'] == 'snooze':
+                        action = 'snooze' if choice == 'undo' and old_until and old_until > stamp else 'accept'
+                    else:
+                        continue
+                    self.store._decide(db, todo['id'], action, '', 'inbox-' + uuid.uuid4().hex, 'dashboard',
+                                       snoozed_until=old_until)
+                inbox_state.end(db, saved, stamp, 'undo' if choice == 'undo' or status == 'done' else 'reopen')
+                if restoring:
+                    inbox_state.put(db, thread, row, 'snoozed', previous['until'], stamp, 'undo', json.loads(previous['decisions']))
+                elif choice == 'reopen' and status == 'snoozed':
+                    for todo in linked(db, row, (todo_states.SNOOZED,)):
+                        self.store.wake_snoozed_todo(db, todo['id'], stamp, incoming=True)
+                return {'status': 'snoozed' if restoring else 'open'}
+            if choice not in ('done', 'snooze'):
+                raise OwnerError('Not an inbox action')
+            new_state = 'done' if choice == 'done' else 'snoozed'
+            if status == 'done':
+                raise OwnerError(i18n.t('This conversation has changed.'))
+            until = (machine_cards.snooze_time(args.get('snooze_option'), machine_cards.owner_snooze_until(args.get('snoozed_until')),
+                                             work=work) if choice == 'snooze' else None)
+            decisions = []
+            touched = []
+            for todo in linked(db, row, todo_states.OPEN):
+                decision_id = 'inbox-' + uuid.uuid4().hex
+                todo_choice = 'complete' if choice == 'done' else 'snooze'
+                result = self.store._decide(db, todo['id'], todo_choice, '', decision_id,
+                                            'dashboard', snoozed_until=until, completed_from='inbox')
+                touched.append((todo['id'], todo_choice, result))
+                decisions.append([decision_id, todo['snoozed_until']])
+            undo = inbox_state.put(db, thread, row, new_state, until, stamp, 'inbox', decisions, saved)
+        for sid, todo_choice, result in touched:
+            self.after_decision({'suggestion_id': sid, 'choice': todo_choice, 'source': 'dashboard'}, result)
+        return {'status': new_state, 'until': until, 'undo': undo, 'linked': len(decisions)}
 
     def inbox_page(self, args):
         """GET api/inbox: a page of the owner's Inbox (page above), None if explicitly disabled."""
         if not on(self.config):
             return None
-        from machine.sources import browser_history
-        readable = set(browser_history.readable(self.config['accounts']))
-        accounts = [a for a in self.config['accounts'] if a['id'] in readable]
+        accounts = self.inbox_accounts()
         with self.store.connect() as db:
             own, slack = self.owner_emails(), getattr(self.store, 'owner_user_ids', ()) or ()
             names = [self.config.get('owner_name')]
             if event := args.get('event'):
                 return {'row': row_for_event(db, int(event), accounts, own, slack, names)}
-            return page(db, accounts, own, slack, args.get('cursor', ''), args.get('show') or 'all',
+            return page(db, accounts, own, slack, args.get('cursor', ''), args.get('show') or 'inbox',
                         args.get('channel', ''), args.get('area', ''), owner_names=names)

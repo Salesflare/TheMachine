@@ -1025,6 +1025,7 @@ class NothingOutsideTheSealedFields(unittest.TestCase):
         come from, and those are checked below); a sealed column given another name in a subquery or view and read by
         that name; SQL put together from pieces in different statements; sandbox/, scripts/ and the other databases'
         modules, which source_modules leaves out. A text column sealed whole (events.title) has its own test below."""
+        import check_now
         import missed_work
         import sealed_sql_scan
         from machine.store import conversation, events as event_store, message_view, review_last_look, voices
@@ -1041,7 +1042,7 @@ class NothingOutsideTheSealedFields(unittest.TestCase):
         # that a new one is looked at and one that is gone leaves this list
         RUN_TIME_KEYS = {
             'machine/app/follow_ups.py': (1, 'thread_id, channel_id, chat_id or conversation_id, picked in the line above'),
-            'machine/app/inbox.py': (1, 'a key of check_now.THREAD_FIELDS (thread_field)'),
+            'machine/store/inbox_threads.py': (1, 'a key of check_now.THREAD_FIELDS (thread_field)'),
             'machine/store/conversation.py': (2, 'a bound path made from conversation.CONTEXT_KEYS'),
             'machine/store/events.py': (1, 'a key of events.THREAD_KEYS (conversation_ids)'),
             'machine/store/message_view.py': (1, 'a key of message_view._CONVERSATION'),
@@ -1054,6 +1055,7 @@ class NothingOutsideTheSealedFields(unittest.TestCase):
                          {(file, 'events.metadata'): count for file, (count, _) in RUN_TIME_KEYS.items()})
         plain = set(message_seal.PLAIN_METADATA)
         self.assertLessEqual(set(event_store.THREAD_KEYS), plain)
+        self.assertLessEqual({key for keys in check_now.THREAD_FIELDS.values() for key in keys}, plain)
         self.assertLessEqual(set(conversation.CONTEXT_KEYS.values()), plain)
         self.assertLessEqual({key for keys in voices.CONVERSATION_KEYS.values() for key in keys}, plain)
         self.assertLessEqual({key for key, _ in missed_work.THREAD_KEYS}, plain)

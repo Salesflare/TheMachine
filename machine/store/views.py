@@ -893,7 +893,8 @@ class ViewsStore(ConversationStore):
                 "AND source IN ('telegram','dashboard') AND id NOT IN (SELECT decision_id FROM decision_annotations)", (json.dumps([c['id'] for c in cards]),))}
             # A closed to-do a new signal reopened (update_card) says when it came back, not when it first came in weeks
             # before: the time on the to-do is reopened_at then, else created_at
-            back = dict(db.execute(f"SELECT suggestion_id,max(at) FROM todo_moves WHERE reason='new_signal' AND from_status IN {todo_states.sql(todo_states.CLOSED)} "
+            back = dict(db.execute(f"SELECT suggestion_id,max(at) FROM todo_moves WHERE (reason='snooze_over' "
+                                   f"OR (reason='new_signal' AND from_status IN {todo_states.sql(todo_states.CLOSED)})) "
                                    "AND suggestion_id IN (SELECT value FROM json_each(?)) GROUP BY suggestion_id", (json.dumps([c['id'] for c in cards]),)).fetchall())
             for card in cards:
                 if card['id'] in back:

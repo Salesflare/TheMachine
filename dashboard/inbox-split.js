@@ -15,7 +15,7 @@ const IB_WIDE=matchMedia('(min-width:900px)'),IB_DIALOGS=['#send-dialog','#email
 let ibSel='',ibWant=null,ibOn=false,ibFocus=null,ibId;
 const ibItems=()=>[...document.querySelectorAll(`${IB_IN.list} ${IB_IN.item}`)],ibOf=el=>el?.closest(IB_IN.item),ibKeyOf=el=>el?.dataset.ibThread||'';
 const ibRowAt=id=>$(`[data-ib-event="${id}"]`);
-const ibShown=()=>document.querySelectorAll('.ib-in[open]'),ibHash=()=>+(/^#conversations\/(\d+)$/.exec(location.hash)?.[1]||0);
+const ibShown=()=>document.querySelectorAll('.ib-in[open]'),ibHash=()=>+location.hash.match(/^#conversations\/(\d+)$/)?.[1]||0;
 // opened before its row was drawn
 function ibMark(){if(ibSel.startsWith('e:'))ibSel=ibKeyOf(ibOf(ibRowAt(ibSel.slice(2))))||ibSel;
  for(const el of ibItems()){const on=!!ibSel&&ibKeyOf(el)===ibSel;el.classList.toggle('ib-sel',on);el.querySelector(IB_IN.row)?.toggleAttribute('aria-current',on)}}
@@ -37,7 +37,7 @@ const ibW=(...a)=>lazyRun('ibwait',()=>ibWait(...a));
 function ibOpen(id,step,target,reply){const row=target||ibRowAt(id),item=ibOf(row);
  if(!id){ibSel='';ibMark();ibW();for(const d of ibShown())d.close();return}
  if(!target&&history.state?.ibJump&&id===ibHash())return lazyRun('iblink',()=>ibLinkOpen());
- ibSel=item?ibKeyOf(item):'e:'+id;ibMark();item?.scrollIntoView({block:'nearest'});
+ ibSel=ibKeyOf(item)||'e:'+id;ibMark();item?.scrollIntoView({block:'nearest'});
  // Opened again without a tap (a late Back, the split drawn again) while the address names it and it's open: left as
  // it is, so what's open over it (Conversation info) stays. Closing and opening it again closed that too. So is one
  // still on its way (ibWant names it): Back and the Inbox shown again both open it, and the later window came in over
@@ -68,11 +68,10 @@ addEventListener('popstate',()=>ibOn&&!$('#conversations').hidden&&ibOpen(ibHash
 addEventListener('click',e=>{const b=ibOn&&e.target.closest(IB_IN.row);if(!b)return;
  e.stopPropagation();ibFocus=b;ibOpen(+b.dataset.ibEvent,1)},true);
 addEventListener('keydown',e=>{if(!ibOn||$('#conversations').hidden||modalOpen()||e.ctrlKey||e.metaKey||e.altKey)return;
- const typing=e.target.closest?.('input,textarea,select,[contenteditable]'),items=ibItems(),at=items.findIndex(x=>x.classList.contains('ib-sel'));
- if(e.key==='Escape'){const row=(items[at]||items[0])?.querySelector(IB_IN.row);if(row&&e.target.closest?.('[role=menu],[popover],#ib-pane')?.id){e.preventDefault();e.stopPropagation();row.focus()}return}
- if(typing)return;
- const step={ArrowDown:1,j:1,ArrowUp:-1,k:-1}[e.key];
- if(step){const f=items.indexOf(ibOf(e.target)),from=f<0?at:f,next=items[from<0?0:Math.min(items.length-1,Math.max(0,from+step))];if(!next)return;e.preventDefault();e.stopPropagation();
+ const typing=e.target.closest('input,textarea,select,[contenteditable],[data-ib-act]'),items=ibItems(),at=items.findIndex(x=>x.classList.contains('ib-sel'));
+ if(e.key==='Escape'){const row=(items[at]||items[0])?.querySelector(IB_IN.row);if(row&&e.target.closest('[role=menu],[popover],#ib-pane')?.id){e.preventDefault();e.stopPropagation();row.focus()}return}
+ if(typing)return;const step={ArrowDown:1,j:1,ArrowUp:-1,k:-1}[e.key];
+ if(step){const f=items.indexOf(ibOf(e.target)),from=f<0?at:f,next=items[Math.min(items.length-1,Math.max(0,from<0?0:from+step))];if(!next)return;e.preventDefault();e.stopPropagation();
   (ibFocus=next.querySelector(IB_IN.row)).focus();ibOpen(+ibFocus.dataset.ibEvent,0);return}
  // another row's Enter opens it (its click)
  if(e.key==='Enter'&&at>=0&&(ibOf(e.target)===items[at]||e.target===document.body)){

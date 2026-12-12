@@ -1,0 +1,140 @@
+"""The owner's Inbox choices, linked by the same thread key as the Inbox list."""
+import datetime as dt
+import json
+import uuid
+
+import timeutil
+from machine import todo_states
+from machine.store import inbox_threads, thread_snoozes
+
+
+def ensure(db):
+    db.execute("""CREATE TABLE IF NOT EXISTS inbox_state(
+        id TEXT PRIMARY KEY, thread TEXT NOT NULL, account_id TEXT NOT NULL,
+        event_id INTEGER NOT NULL, message_at TEXT NOT NULL,
+        latest_id INTEGER NOT NULL, latest_at TEXT NOT NULL,
+        state TEXT NOT NULL, until TEXT, at TEXT NOT NULL, source TEXT NOT NULL,
+        decisions TEXT NOT NULL, previous_id TEXT, ended_at TEXT, ended_by TEXT, ended_event INTEGER)""")
+    db.execute('CREATE UNIQUE INDEX IF NOT EXISTS inbox_state_active ON inbox_state(thread) WHERE ended_at IS NULL')
+    db.execute('CREATE INDEX IF NOT EXISTS inbox_state_filter ON inbox_state(state,until,latest_id) WHERE ended_at IS NULL')
+    db.execute('CREATE INDEX IF NOT EXISTS inbox_state_latest ON inbox_state(state,latest_at,latest_id) WHERE ended_at IS NULL')
+    db.execute('CREATE INDEX IF NOT EXISTS inbox_state_history ON inbox_state(thread,at)')
+
+
+def get(db, thread):
+    return db.execute('SELECT * FROM inbox_state WHERE thread=? AND ended_at IS NULL', (thread,)).fetchone()
+
+
+def status(row, stamp):
+    if row is None or row['state'] == 'snoozed' and row['until'] <= stamp:
+        return 'open'
+    return row['state']
+
+
+def end(db, row, stamp, why, event_id=None):
+    if row:
+        db.execute('UPDATE inbox_state SET ended_at=?,ended_by=?,ended_event=? WHERE id=?',
+                   (stamp, why, event_id, row['id']))
+        thread_snoozes.end_inbox_move(db, row['id'], stamp, why)
+
+
+def put(db, thread, row, state, until, stamp, source, decisions, previous=None):
+    end(db, previous, stamp, 'replace')
+    choice = 'inbox-' + uuid.uuid4().hex
+    db.execute("""INSERT INTO inbox_state(id,thread,account_id,event_id,message_at,latest_id,latest_at,state,until,at,source,decisions,previous_id)
+                  VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+               (choice, thread, row['account_id'], row['id'], row['occurred_at'], row['id'], row['occurred_at'],
+                state, until, stamp, source, json.dumps(decisions), previous['id'] if previous else None))
+    if row['kind'] == 'gmail.message':
+        meta = inbox_threads._meta(row)
+        if meta.get('thread_id'):  # source_id is the connector's Gmail message id
+            anchor = db.execute('SELECT source_id FROM events WHERE id=?', (row['id'],)).fetchone()[0]
+            thread_snoozes.inbox_move(db, choice, row['account_id'], meta['thread_id'], state, until, stamp, anchor,
+                                     previous['id'] if previous else None)
+    return choice
+
+
+LATEST = ('SELECT ' + ','.join('e.' + c for c in inbox_threads.COLUMNS.split(',')) +
+          ',s.until FROM inbox_state s JOIN events e ON e.id=s.latest_id '
+          'WHERE s.ended_at IS NULL AND s.state=:state AND e.deleted=0 '
+          'AND s.account_id IN (SELECT value FROM json_each(:accounts)) '
+          'AND e.kind IN (SELECT value FROM json_each(:kinds)) ')
+# Keep each sort and cursor on its own index. Construct statements once from fixed fragments.
+LATEST_QUERIES = {
+    ('snoozed', False): LATEST + 'AND s.until>:after ORDER BY s.until,s.latest_id LIMIT :limit',
+    ('snoozed', True): LATEST + 'AND s.until>:after AND (s.until,s.latest_id)>(:at,:id) ORDER BY s.until,s.latest_id LIMIT :limit',
+    ('done', False): LATEST + 'ORDER BY s.latest_at DESC,s.latest_id DESC LIMIT :limit',
+    ('done', True): LATEST + 'AND (s.latest_at,s.latest_id)<(:at,:id) ORDER BY s.latest_at DESC,s.latest_id DESC LIMIT :limit',
+}
+
+
+def latest(db, state, accounts, kinds, before=None, after=None, limit=-1):
+    """Indexed state rows joined to the newest message, never the messages of every closed thread."""
+    at, event_id = before or (None, None)
+    return db.execute(LATEST_QUERIES[state, before is not None],
+                      {'state': state, 'accounts': json.dumps(accounts), 'kinds': json.dumps(kinds),
+                       'after': after, 'at': at, 'id': event_id, 'limit': limit})
+
+
+def woke(db, before, stamp):
+    """Recently elapsed snoozes use their wake time as their Inbox position."""
+    floor = (dt.datetime.fromisoformat(stamp) - dt.timedelta(days=1)).isoformat()
+    fields = ','.join('e.' + c for c in inbox_threads.COLUMNS.split(','))
+    return db.execute(f'SELECT {fields},s.until AS sort_at FROM inbox_state s JOIN events e ON e.id=s.latest_id '
+                      'WHERE s.ended_at IS NULL AND s.state=\'snoozed\' AND e.deleted=0 AND s.until BETWEEN ? AND ? '
+                      'AND (s.until,s.latest_id)<(?,?) ORDER BY s.until DESC,s.latest_id DESC',
+                      (floor, stamp, *(before or ('9999', 0))))
+
+
+def decision(store, db, suggestion_id, choice, source, result, decision_id):
+    """Mirror owner's To-do decisions, within the decision's transaction."""
+    config = store.config or {}
+    if config.get('inbox') is False or source not in ('dashboard', 'telegram') or result.get('duplicate'):
+        return
+    if choice not in ('complete', 'snooze', 'accept', 'reopen', 'undo'):
+        return
+    stamp = timeutil.now()
+    for thread, row in inbox_threads.todo_threads(db, suggestion_id):
+        previous = get(db, thread)
+        until = result.get('snoozed_until')
+        if choice == 'complete' and result['status'] == todo_states.COMPLETED:
+            if not inbox_threads.linked(db, row, todo_states.OPEN):
+                put(db, thread, row, 'done', None, stamp, 'todo', [decision_id], previous)
+        elif choice == 'snooze' and until:
+            put(db, thread, row, 'snoozed', until, stamp, 'todo', [decision_id], previous)
+        elif previous and (choice in ('reopen', 'undo') or result.get('unsnoozed')):
+            end(db, previous, stamp, 'undo')
+            if choice == 'undo' and result['status'] == todo_states.SNOOZED:
+                until = db.execute('SELECT snoozed_until FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()[0]
+                if until and until > stamp:
+                    put(db, thread, row, 'snoozed', until, stamp, 'undo', [decision_id])
+
+
+def ingest(store, db, event, event_id):
+    """One indexed lookup per changed conversation reading. Ordinary edits and outgoing messages never wake it."""
+    config = store.config or {}
+    if event['deleted'] or config.get('inbox') is False:
+        return
+    from machine.store.review import intercom_admin_ids, owner_wrote
+    import own_addresses
+    kind, meta = event['kind'], event['metadata']
+    if kind not in inbox_threads.KINDS:
+        return
+    row = {**event, 'id': event_id}
+    previous = get(db, inbox_threads.thread_id(inbox_threads._key(row, meta)))
+    if not previous or (event['occurred_at'], event_id) <= (previous['message_at'], previous['event_id']):
+        return
+    if not inbox_threads.last_word(kind, meta, event['title']):
+        return
+    accounts = config.get('accounts', [])
+    stamp = timeutil.now()
+    if owner_wrote(kind, meta, store.owner_user_ids, intercom_ids=intercom_admin_ids(accounts),
+                   primary=own_addresses.mail_primaries(accounts)):
+        if (event['occurred_at'], event_id) > (previous['latest_at'], previous['latest_id']):
+            db.execute('UPDATE inbox_state SET latest_id=?,latest_at=? WHERE id=?',
+                       (event_id, event['occurred_at'], previous['id']))
+    else:
+        end(db, previous, stamp, 'incoming', event_id)
+        if previous['state'] == 'snoozed':
+            for todo in inbox_threads.linked(db, row, (todo_states.SNOOZED,)):
+                store.wake_snoozed_todo(db, todo['id'], stamp, incoming=True)

@@ -2,16 +2,14 @@
 // with the to-do that came of it under it, if any (a link). Rows read as a chat app's list, the same on a phone and a
 // computer: the photo with the source's one-color mark on its corner, who and the time, the subject or first words
 // under them; a tap opens the conversation (openEvent). Paged as it scrolls (pager), so only the
-// rows on screen are ever loaded. Filters: Waiting on me / Waiting on them, a channel; Work or Personal is the sidebar's.
-// Reply is the only action, the message viewer's (a reply window), on every row a send can answer: Follow up when the
-// owner wrote last.
+// rows on screen are ever loaded. To do and Waiting filter open conversations by who owes a step. The channel picker
+// and the Work or Personal sidebar narrow the list. Reply opens in the message viewer; Done and Snooze are in inbox-actions.
 // A lazy part (dashboard_parts.LAZY 'inbox'), loaded when the tab opens (shell-page-head.js).
-const ib={show:'all',channel:'',channels:[]};
+const ib={show:'inbox',channel:'',channels:[]};
 // what inbox-split.js and inbox-fresh.js find
 const IB_IN={list:'#ib-list',item:'.ib-item',row:'.ib-row'};
-const IB_SHOW=[['all','All'],['me','Waiting on me'],['them','Waiting on them']];
 // Waiting on me / on them: what the Machine judged is owed (an open to-do or promise), never who wrote last
-const IB_EMPTY={all:'No conversations yet.',me:'Nothing waits on you.',them:'You’re not waiting on anyone.'};
+const IB_EMPTY={inbox:'No open conversations.',all:'No conversations yet.',me:'Nothing waits on you.',them:'You’re not waiting on anyone.',snoozed:'No snoozed conversations.',done:'No completed conversations.'};
 // Work or Personal: the sidebar's own filter (scopeFilter), as To-dos has it
 const ibArea=()=>scopeFilter==='work'||scopeFilter==='personal'?scopeFilter:'';
 const ibKey=()=>`inbox:${ib.show}:${ib.channel}:${ibArea()}`;
@@ -24,13 +22,11 @@ const ibOut=r=>{const promise=r.state==='promise',w=promise?'Promise':r.todo&&({
 // The owner's own last word reads as theirs, as a chat app's list has it ("You: ..."). No Reply on the row: the row opens
 // the conversation, its box there (as WhatsApp's and Gmail's lists)
 function ibRow(r){const mail=r.channel==='email',who=(r.who&&sender(r.who))||t('Unknown sender'),said=chatEmoji(r.what)||(mail?t('(no subject)'):''),what=r.mine?t('You: {}',said):said;
- return html`<div class="ib-item" data-ib-thread="${r.thread||r.id}"><button type="button" class="ib-row" data-ib-event="${r.id}"${r.reply?html` data-ib-reply`:html` data-ib-why="${r.why}"`}><span class="ib-src">${personPic({name:who,profile:{photo:r.pic}})}<span class="icon">${markIco(sourceMark(r.kind,r.account))}</span></span><b class="ib-who" translate="no">${who}</b><span class="ib-what" translate="no">${ibReceipt(r)}${what}</span><time class="ib-at">${ibAt(r.at)}</time></button>${ibOut(r)}</div>`}
-function ibLoad(cursor){const q=new URLSearchParams({cursor,show:ib.show,channel:ib.channel,area:ibArea()});
- return request('api/inbox?'+q).then(r=>{if(r.channels){const had=ib.channels.length;ib.channels=r.channels;if(!had&&r.channels.length>1)ibBar()}return r})}
-function ibBar(){const bar=$('#ib-bar');if(!bar)return;
- setHTML(bar,html`<div class="scope-filter" role="group" aria-label="${t('Show')}">${IB_SHOW.map(([v,label])=>html`<button type="button" data-ib-show="${v}" aria-pressed="${ib.show===v}">${t(label)}</button>`)}</div>${ib.channels.length>1?html`<select class="ib-channel" aria-label="${t('Channel')}"><option value="">${t('All channels')}</option>${ib.channels.map(([v,name])=>html`<option value="${v}"${ib.channel===v?html` selected`:''}>${name}</option>`)}</select>`:''}`)}
+ return html`<div class="ib-item" data-ib-thread="${r.thread||r.id}"><button type="button" class="ib-row" data-ib-event="${r.id}"${r.reply?html` data-ib-reply`:html` data-ib-why="${r.why}"`}><span class="ib-src">${personPic({name:who,profile:{photo:r.pic}})}<span class="icon">${markIco(sourceMark(r.kind,r.account))}</span></span><b class="ib-who" translate="no">${who}</b><span class="ib-what" translate="no">${ibReceipt(r)}${what}</span><time class="ib-at">${ibAt(r.at)}</time></button>${ibOut(r)}${lazyIn('ibactions')?ibRowActions(r):''}</div>`}
+function ibLoad(cursor){const key=ibKey(),q=new URLSearchParams({cursor,show:ib.show,channel:ib.channel,area:ibArea()});
+ return request('api/inbox?'+q).then(r=>{if(ibKey()===key&&r.channels){const changed=String(ib.channels)!==String(r.channels);ib.channels=r.channels;ib.counts=r.counts;if(changed)ibBar();else for(const e of document.querySelectorAll('[data-ib-count]'))e.textContent=ib.counts?.[e.dataset.ibCount]??''}return r})}
 // fresh: the tab opened again, so its rows load anew
-function inboxView(fresh){const v=$('#conversations');if(!v)return;if(fresh)pagerDrop('inbox');const key=ibKey();
+function inboxView(fresh){const v=$('#conversations');if(!v)return;if(!lazyIn('ibactions'))return lazyRun('ibactions',()=>inboxView(fresh));if(fresh){pagerDrop('inbox');if($('#ib-list'))$('#ib-list').dataset.key=''}const key=ibKey();
  if(!v.firstChild)setHTML(v,html`<div class="ib-bar" id="ib-bar"></div><div id="ib-list"></div>`);ibBar();
  const p=pager(key,ibLoad,ibRow);const list=$('#ib-list');
  if(list.dataset.key!==key){list.dataset.key=key;setHTML(list,pagerSlot(key,t(IB_EMPTY[ib.show])))}
@@ -39,15 +35,13 @@ function inboxView(fresh){const v=$('#conversations');if(!v)return;if(fresh)page
  lazyRun('ibsplit',()=>ibSplit());lazyRun('ibfresh',()=>ibFreshStart())}
 // A filter changed: the list starts over from the newest
 function ibPick(k,v){if(ib[k]===v)return;ib[k]=v;pagerDrop('inbox');inboxView()}
-document.addEventListener('click',e=>{const b=e.target.closest('#conversations [data-ib-show]');if(b)ibPick('show',b.dataset.ibShow);
- if(e.target.closest('[data-scope]'))setTimeout(()=>{if(!$('#conversations').hidden)inboxView()})});
-document.addEventListener('change',e=>{if(e.target.matches('#conversations .ib-channel'))ibPick('channel',e.target.value)});
+document.addEventListener('click',e=>{if(e.target.closest('[data-scope]'))setTimeout(()=>{if(!$('#conversations').hidden)inboxView()})});
 // A row opened (here, and on the right by inbox-split.js): one that can be answered in the reply window
 // (events-reply-window.js), a chat as its chat, an email as its thread with Reply under it, nothing out until Send;
 // any other in the message viewer, a line where the box would be saying why (the row's why, machine/reply_target.py
 // answer), gone as it closes
 function ibOpenRow(row,id=+row.dataset.ibEvent,reply='ibReply' in row.dataset){if(reply)return lazyRun('replywin',()=>openReply(id,0,1));
- const d=$('#email-dialog'),w=row.dataset.ibWhy;$('.ib-why')?.remove();openEvent(''+id,row.querySelector('.ib-what').textContent);
+ const d=$('#email-dialog'),w=row.dataset.ibWhy;$('.ib-why')?.remove();ibHeader(d,id);openEvent(''+id,row.querySelector('.ib-what').textContent);
  if(w){d.append(make('p',{class:'ib-why'},w));d.addEventListener('close',()=>$('.ib-why')?.remove(),{once:true})}}
 document.addEventListener('click',e=>{const row=e.target.closest('#conversations [data-ib-event]');if(row)ibOpenRow(row)});
 // m-ib while the Inbox's list shows: the page's footer drops its line there (a page mark, shell-core.js pageMarks)
