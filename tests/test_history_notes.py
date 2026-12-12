@@ -131,15 +131,18 @@ class HistoryNotes(unittest.TestCase):
         seen = []
         found = self.learn(self.model([
             {'kind': 'fact', 'text': 'Your deposit is 30 percent on every kitchen renovation.', 'quote': 'our deposit is 30 percent on every kitchen renovation'},
+            {'kind': 'fact', 'text': 'Your deposit is 40 percent on every kitchen renovation.', 'quote': 'Our deposit is 40 percent on every kitchen renovation'},
             {'kind': 'responsibility', 'text': 'Patricia handles every supplier payment.', 'quote': 'Patricia handles every supplier payment and bank transfer for us'}],
             review=lambda prompt: {'rules': [], 'ended': [k for k, v in self.listed(prompt).items() if 'Patricia' in v]}, seen=seen))
         self.assertIn('40 percent', seen[0])  # the owner's newer synced mail is read too (it was once only checked against)
-        self.assertEqual(found['dropped'].get('newer_number'), 1)  # another number later: code alone ends it
+        self.assertEqual(found['dropped'].get('superseded'), 1)  # another number later: code alone ends it
         self.assertIn('newer, ', seen[1])  # the review turn reads the later message under the note
         self.assertIn('Morgan handles every supplier payment and bank transfer for us from this month on', seen[1])
         self.assertIn('on Learning', seen[1])
         self.assertEqual(found['dropped'].get('newer_evidence'), 1)
-        self.assertEqual([f['text'] for f in self.facts() if f['source']], [])
+        self.assertEqual([f['text'] for f in self.facts() if f['source']], ['Your deposit is 40 percent on every kitchen renovation.'])
+        with self.store.connect() as db:
+            db.execute("DELETE FROM facts WHERE source LIKE 'history:%'")
 
     def test_of_two_notes_on_one_thing_the_newer_is_kept_with_its_own_words_and_day(self):
         self.mail(140, 'Our office closes at 5 on Fridays, all year.')
@@ -172,7 +175,8 @@ class HistoryNotes(unittest.TestCase):
             {'kind': 'fact', 'text': 'The setup fee is waived for the Clients.', 'quote': 'We waive the setup fee for the Clients only', 'holds_for': 'the Clients'}]))
         facts = {f['text']: f for f in self.facts()}
         self.assertEqual(facts['Walter Client is billed quarterly in advance.']['scope'], 'with:' + WALTER)
-        self.assertEqual(facts['You send every report as a PDF attachment.']['scope'], 'area')  # told to one client: how the owner works
+        # told to one client only: it stays with them, whatever the model reads into it (only who heard it widens a note)
+        self.assertEqual(facts['You send every report as a PDF attachment.']['scope'], 'with:' + WALTER)
         self.assertEqual(facts['The setup fee is waived for the Clients.']['scope'], 'with:' + WALTER)  # "for the Clients only": the one Client
         with self.store.connect() as db:
             self.assertEqual(db.execute("SELECT node_id,by FROM fact_about").fetchall()[0][:], (WALTER, 'history'))
@@ -186,7 +190,8 @@ class HistoryNotes(unittest.TestCase):
             {'kind': 'fact', 'text': 'Reports come as a spreadsheet.', 'quote': 'your reports come as a spreadsheet', 'holds_for': ''},
             {'kind': 'fact', 'text': 'The shared folder link changes each quarter.', 'quote': 'the shared folder link changes each quarter'}]))
         facts = {f['text']: f['scope'] for f in self.facts()}
-        self.assertEqual(facts, {'Invoices go out on the 15th.': 'with:' + WALTER, 'The shared folder link changes each quarter.': 'area'})
+        # a client among who heard it: never everyone's
+        self.assertEqual(facts, {'Invoices go out on the 15th.': 'with:' + WALTER, 'The shared folder link changes each quarter.': 'with:' + WALTER})
         self.assertEqual(found['dropped'].get('no_one_to_keep_it_to'), 1)
 
     def test_several_recipients_alone_never_make_it_general(self):
@@ -236,7 +241,7 @@ class HistoryNotes(unittest.TestCase):
         self.learn(self.model([
             {'kind': 'preference', 'text': 'You keep Mondays free.', 'quote': 'I keep Mondays free, the shop is closed', 'holds_for': 'you'},
             {'kind': 'rule', 'text': 'Your crew never works after dark.', 'quote': 'our crew never works after dark', 'holds_for': 'Acme'}]))
-        self.assertEqual(sorted(f['scope'] for f in self.facts()), ['area', 'area'])
+        self.assertEqual(sorted(f['scope'] for f in self.facts()), ['with:' + WALTER, 'with:' + WALTER])  # with who heard it, never with the owner's firm
 
     def test_a_short_english_quote_gets_the_full_check_and_a_long_foreign_one_its_numbers(self):
         self.assertFalse(history_notes.supported(
@@ -334,14 +339,14 @@ class HistoryNotes(unittest.TestCase):
     def test_the_owners_firm_by_their_address_is_the_owner(self):
         self.mail(100, 'Walter, at Acme we never work after dark.', to='Walter Client <walter@client.example>')
         self.learn(self.model([{'kind': 'rule', 'text': 'You never work after dark.', 'quote': 'at Acme we never work after dark', 'holds_for': 'Acme Plumbing'}]))
-        self.assertEqual([f['scope'] for f in self.facts()], ['area'])
+        self.assertEqual([f['scope'] for f in self.facts()], ['with:' + WALTER])  # never an arrangement with their own firm; told to a client, it stays theirs
 
     def test_one_rewrite_turn_keeps_each_rule_once_with_one_messages_words(self):
         self.mail(300, 'We never take a saw or a pry bar to anyone\'s house; a contractor gets that job.')
         self.mail(200, 'We don\'t do cutouts in walls or roofs; I send homeowners to Lazlo.')
         self.mail(150, 'Our honey is warmed to 105 at most and only coarsely strained.')
         self.mail(100, 'We keep it raw: never above 105, never fine-filtered, and every jar is our own bees.')
-        self.mail(90, 'Thursday evenings are choir for me, I never miss it.', to='Hetty Friend <hetty@mail.example>')
+        self.mail(90, 'Thursday evenings are choir for me, I never miss it.')
         seen = []
 
         def consolidate(prompt):
@@ -395,8 +400,11 @@ class HistoryNotes(unittest.TestCase):
             db.execute('UPDATE facts SET removed_at=? WHERE id=?', (NOW.isoformat(), gone))
         self.learn(self.model([
             {'kind': 'fact', 'text': 'Your retainer is $1,000 a month for every client.', 'quote': 'Our retainer is $1,000 a month for every client'},
+            {'kind': 'fact', 'text': 'Your retainer is $1,500 a month for every client.', 'quote': 'our retainer is $1,500 a month for every client'},
             {'kind': 'preference', 'text': 'You never take meetings on Friday afternoons.', 'quote': 'I never take meetings on Friday afternoons'}]))
-        self.assertEqual(self.facts(), [])
+        self.assertEqual([f['text'] for f in self.facts()], ['Your retainer is $1,500 a month for every client.'])  # the newer holds; the removed never comes back
+        with self.store.connect() as db:
+            db.execute('DELETE FROM facts')
 
     def test_one_rule_said_twice_in_other_words_is_kept_once(self):
         self.mail(300, 'Lettie, our tanks only ever hold beer with the Ironbark name on it.')

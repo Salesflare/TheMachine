@@ -66,6 +66,9 @@ def load(store, case):
                 db.execute("INSERT OR IGNORE INTO graph_nodes(id,kind,name,strength,signals,info) VALUES(?,'person',?,1,0,'{}')", ('email:' + p['email'], p['name']))
             db.execute('INSERT OR IGNORE INTO identity_names(identifier,name,email,checked_at) VALUES(?,?,?,?)',
                        ('slack:' + slack_id(p['name']), p['name'], p.get('email'), NOW.isoformat()))
+            # as users.info says it: a member of the owner's own company, or a guest or another company's
+            inside = str(p.get('email') or '').rsplit('@', 1)[-1] == owner.rsplit('@', 1)[-1]
+            db.execute('INSERT OR IGNORE INTO slack_members(user_id,outside,checked_at) VALUES(?,?,?)', (slack_id(p['name']), 0 if inside else 1, NOW.isoformat()))
     ids = {}
     own_slack = {x['id']: x['user_id'] for x in case['accounts'] if x.get('user_id')}
     for n, m in enumerate(case['messages']):
@@ -79,7 +82,8 @@ def load(store, case):
                     'conversation_type': 'im' if dm else 'channel', 'user_id': own_slack.get(m['account'], OWNER_SLACK) if mine else 'U0SOMEONE9',
                     'message_ts': f'{n}.1', **({'slack_connect': True} if m.get('slack_connect') else {})}
         elif kind == 'teams.message':
-            meta = {'chat_name': 'Team chat', 'chat_kind': 'group', 'from_me': mine, 'to': [t.strip() for t in to.split(',') if t.strip()]}
+            meta = {'chat_name': 'Team chat', 'chat_kind': 'group', 'from_me': mine, 'to': [t.strip() for t in to.split(',') if t.strip()],
+                    'to_complete': True, 'quoted': False}  # every member's address known, no quoted message (connectors/teams.py)
         else:
             group = to.startswith('group:')
             meta = {'chat_name': to[6:].strip() if group else to, 'from_me': mine, **({'chat_kind': 'group'} if group else {})}

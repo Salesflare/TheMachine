@@ -208,6 +208,8 @@ def assigned(value):
 
 
 CUSTOMER = ('user', 'lead', 'contact')
+OWN_PARTS = ('comment', 'note', 'open', 'close', 'assignment')  # the parts of the owner's own that have their words
+OWN_PART_CHARS, OWN_PARTS_KEPT = 4000, 60  # each part's words, and the latest parts, the owner's own (history_notes)
 
 
 def by_person(part):
@@ -248,13 +250,18 @@ def event(account, raw, helpers):
         raise SourceError('intercom_missing_parts')
     source = raw.get('source') if isinstance(raw.get('source'), dict) else {}
     root = message_html(google_links.keep_links(source.get('body')))
-    lines, part_authors = [], []
+    lines, own_parts = [], []
+    mine = {str(account[k]) for k in ('admin_id', 'reply_admin_id') if account.get(k)}
+    opener = by_person({**source, 'created_at': raw.get('created_at')})  # a conversation the owner opened: its first message is theirs
+    if opener and opener['admin_id'] in mine and re.fullmatch(r'[0-9]{1,20}', str(source.get('id') or '')) and root:
+        own_parts.append({'id': 'source:' + str(source['id']), 'at': opener['at'], 'text': root[:OWN_PART_CHARS]})
     for part in sorted(parts, key=lambda p: (p.get('created_at') or 0, str(p.get('id', '')))):
         author = part.get('author') if isinstance(part.get('author'), dict) else {}
-        # who wrote each line, by Intercom's ids and never by a name that anyone can share: [created_at, type, admin id]
-        ai = bool(author.get('from_ai_agent') or author.get('is_ai_answer') or part.get('from_ai_agent') or part.get('is_ai_answer'))
-        part_authors.append([part.get('created_at') if type(part.get('created_at')) is int else 0, 'bot' if ai else str(author.get('type') or '')[:20],
-                             str(author.get('id') or '')[:20] if author.get('type') == 'admin' else ''])
+        person = by_person(part)  # what the owner wrote, by Intercom's ids and never by a name anyone can share
+        if person and person['admin_id'] in mine and part.get('part_type') in OWN_PARTS and re.fullmatch(r'[0-9]{1,20}', str(part.get('id') or '')):
+            text = message_html(google_links.keep_links(part.get('body')))
+            if text:
+                own_parts.append({'id': str(part['id']), 'at': person['at'], 'text': text[:OWN_PART_CHARS]})
         lines.append(f"{part.get('created_at', '')} · {author.get('name') or author.get('email') or author.get('type', '')} · "
                      f"{part.get('part_type', '')}: {message_html(google_links.keep_links(part.get('body')))}")
     history = '\n'.join(lines)
@@ -310,7 +317,7 @@ def event(account, raw, helpers):
                 'contact_ids': [str(c['id'])[:64] for c in ((raw.get('contacts') or {}).get('contacts') or [] if isinstance(raw.get('contacts'), dict) else [])
                                 if isinstance(c, dict) and c.get('id')][:10],
                 'contact_name': ' '.join(str(customer.get('name') or '').split())[:100],
-                'author_roles': roles, 'author_addresses': addresses, 'part_authors': part_authors, 'channel': str(source.get('type') or '')[:40],
+                'author_roles': roles, 'author_addresses': addresses, 'own_parts': own_parts[-OWN_PARTS_KEPT:], 'channel': str(source.get('type') or '')[:40],
                 # How the first message came: customer_initiated, admin_initiated, operator_initiated, automated, campaigns_initiated
                 'delivered_as': str(source.get('delivered_as') or '')[:40],
                 'subject': ' '.join(plain(raw.get('title') or source.get('subject') or '').split())[:300],

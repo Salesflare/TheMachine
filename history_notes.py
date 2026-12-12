@@ -38,17 +38,18 @@ And code between them, which decides over the model's words:
   or telling word the quote doesn't have); one that only made sense in its message ("the same way") goes;
 - one the owner removed from Learning comes back never, also from the same or like words of theirs again
   (like_quote); one said already is not said twice;
-- a note holds for everyone only on evidence: the model, reading what the owner means, says it holds for everyone and
-  cites the owner's words that show it (in that message, quoted_in), or the owner told it to their own colleagues only
-  (told_widely; their own Slack, not Slack Connect). Several outside recipients show nothing: they may all be one
-  customer. Else it is an arrangement with the one it holds for or was said to (a chat's other person), on their Graph
+- who heard it decides, in code alone: a note holds for everyone only when the owner told it to their own colleagues
+  only, every one known by the addresses the source gives (told_widely: mail to, cc and bcc; a Teams chat whose every
+  member has an address; a Slack DM with a member their own Slack vouches for, not Slack Connect). The model's reading
+  or a quote never widens it. Several outside recipients show nothing: they may all be one customer. Else it is an arrangement with the one it holds for or was said to (a chat's other person), on their Graph
   page, and holds only with them; one whose person or organization the Graph doesn't know (a group, a shared channel)
   is not kept at all, never broadened, except a named colleague's duty, which reads right in its area;
 - a note's words and day are always one message's (quoted_in when saved): a rule that covers several notes keeps the
   newest one whose quote says all of it, or joins their quotes (together), or is not made (consolidated);
-- the newer wins, by the message's day, never by when a pass read it: of two general notes on one thing with other
-  numbers the older goes (superseded), so does one whose number a newer message of theirs changes (changed_later), and
-  so does a note older than a general fact on Learning it disagrees with (against_learned); a newer one ends that fact
+- the newer wins, by the message's day, never by when a pass read it, through one comparison (changed) for the same
+  people (scope_of: everyone, or one client's node on every connection): of two notes on one thing with other numbers
+  the older goes (superseded), and so does a note no newer than a fact on Learning it disagrees with (against_learned);
+  a strictly newer one ends that fact
   through learning_loop.mark_outdated (set aside with Undo, never deleted); two notes that name other people are never
   the same (same).
 
@@ -65,16 +66,19 @@ from __future__ import annotations
 
 import json
 import re
+import sqlite3
+import struct
 import time
 
 import datetime as dt
 
+import embeddings
 import learning_loop
 from graph import FREEMAIL, SOMEONE_ON_SLACK, slack_dm_user, slack_ids_in, slack_names, slack_text_named
 from machine.kinds import CHAT, KINDS as EVENT_KINDS, MAIL
 from machine.store import history as history_store
 from machine.store.facts import history_fact, word_scores
-from mail_senders import owner_sent, recipients
+from mail_senders import recipients
 from shared_graph_kept import slack_places
 from machine.text import quoted_in, unquoted, without_forward
 import timeutil
@@ -301,13 +305,46 @@ def same_quote(a, b):
     return bool(x and y) and len(x & y) >= max(4, min(len(x), len(y)) * 0.5)
 
 
-REMOVED_SHOWN = 30  # REVIEW: the notes the owner removed, in the areas of the new ones, newest first
+REMOVED_SHOWN = 40  # REVIEW: the removed notes it checks the new ones against, the closest in meaning first
+REMOVED_PER_NOTE = 8  # of them, the closest to each new note before any other
 
 
-def removed_near(removed, items):
-    """The removed notes REVIEW checks the new ones against, by meaning: those in the areas the new notes are in."""
-    sides = {it['area'] for it in items}
-    return [r for r in removed if (r.get('side') or 'work') in sides][:REMOVED_SHOWN]
+def removed_near(db, removed, items, settings=None):
+    """The notes the owner removed that REVIEW checks the new ones against, by meaning: of those in a new note's area
+    that hold for the same people or for everyone (scope_of), the closest to each new note first, by the stored vectors
+    of its message and of the removed note (embeddings: no request) and by their words (word_scores), then the most
+    lately removed. However long ago one was removed, it is shown when it is close."""
+    fits = [r for r in removed if any((r.get('side') or 'work') == it['area'] and scope_of(r) in ('area', scope_of(it)) for it in items)]
+    if len(fits) <= REMOVED_SHOWN:
+        return fits
+    meaning = {}  # event id -> {fact id: cosine}
+    if settings:
+        try:
+            key, dims = f"{settings.get('model', '')}:{int(settings.get('dims', 256))}", int(settings.get('dims', 256))
+            marks = ','.join('?' for _ in fits)
+            stored = {r[0]: embeddings.unpack(r[1]) for r in db.execute(f'SELECT fact_id,vector FROM fact_vectors WHERE model=? AND fact_id IN ({marks})',
+                                                                         [key, *[r['id'] for r in fits]])}
+            events = sorted({it['event_id'] for it in items})
+            for event_id, blob in db.execute('SELECT v.event_id,v.vector FROM events e JOIN event_vectors v ON v.event_id=e.id AND v.version=e.version '
+                                             f"WHERE e.id IN ({','.join('?' for _ in events)}) AND v.model=? AND v.dims=?", [*events, settings.get('model', ''), dims]):
+                probe = embeddings.unpack(blob)
+                meaning[event_id] = {f: embeddings.cosine(v, probe) for f, v in stored.items()}
+        except (sqlite3.Error, ValueError, TypeError, struct.error):
+            meaning = {}
+    picked = []
+    for it in items:
+        mine = [r for r in fits if (r.get('side') or 'work') == it['area'] and scope_of(r) in ('area', scope_of(it))]
+        close = meaning.get(it['event_id'], {})
+        words = word_scores(mine, it['text'] + ' ' + it['quote'], mine)
+        ranked = sorted(mine, key=lambda r: (-close.get(r['id'], 0), -words.get(r['id'], 0)))
+        picked += [r['id'] for r in ranked[:REMOVED_PER_NOTE] if close.get(r['id'], 0) > 0 or words.get(r['id'], 0) > 0]
+    seen, out = set(), []
+    for fid in picked + [r['id'] for r in fits]:  # then the most lately removed
+        if fid not in seen:
+            seen.add(fid)
+            out.append(fid)
+    by = {r['id']: r for r in fits}
+    return [by[f] for f in out[:REMOVED_SHOWN]]
 
 
 def overlaps(a, b):
@@ -355,15 +392,27 @@ def topic(a, b):
     return bool(x and y) and len(x & y) >= max(3, min(len(x), len(y)) * 0.6)
 
 
+def scope_of(note):
+    """Who a note or a fact on Learning holds for: 'area' (everyone in its area) or 'with:<node>' (one person or company,
+    across all their connections: the Graph's node)."""
+    return str(note.get('scope') or 'area')
+
+
+def changed(a, b):
+    """Two notes say one thing with other numbers (a rate, a deposit, a notice period that changed): the one comparison
+    every newer-wins check makes, always within one scope (scope_of) and area."""
+    return bool(_numbers(a) and _numbers(b)) and _numbers(a) != _numbers(b) and topic(a, b)
+
+
 def superseded(items):
-    """(items, n dropped): of two general notes (no one person's arrangement) in one area on one thing whose numbers
-    differ, the older one is history: a rate or a deposit that changed is kept as it is now."""
+    """(items, n dropped): of two notes for the same people in one area on one thing whose numbers differ (changed),
+    the older one is history: a rate or a deposit that changed is kept as it is now."""
     gone = set()
     for a in items:
         for b in items:
-            if a is b or id(a) in gone or id(b) in gone or a['about'] or b['about'] or a['area'] != b['area'] or a['at'] >= b['at']:
+            if a is b or id(a) in gone or id(b) in gone or scope_of(a) != scope_of(b) or a['area'] != b['area'] or a['at'] >= b['at']:
                 continue
-            if _numbers(a['text']) and _numbers(b['text']) and _numbers(a['text']) != _numbers(b['text']) and topic(a['text'], b['text']):
+            if changed(a['text'], b['text']):
                 gone.add(id(a))
     return [it for it in items if id(it) not in gone], len(gone)
 
@@ -376,16 +425,17 @@ def fact_day(fact):
 
 
 def against_learned(items, current, replaces):
-    """(items, n dropped): a general note with a number set against the general facts on Learning on one thing in one
-    area with other numbers (topic): when the one on Learning was said later, the note is older history and goes; when
-    the note is newer, it ends that one once saved (replaces: event id -> fact ids)."""
+    """(items, n dropped): a note set against the facts on Learning for the same people (scope_of: everyone, or one
+    client across all their connections) in one area that say the same thing with other numbers (changed): when the one
+    on Learning was said the same day or later, the note is older history and goes; when the note is newer, it ends
+    that one once saved (replaces: (event id, day) -> fact ids)."""
     kept, gone = [], 0
     for it in items:
         older = False
         for f in current:
-            if it['about'] or str(f.get('scope') or '').startswith('with:') or (f.get('side') or 'work') != it['area'] or f.get('kind') != ('draft' if it['kind'] == 'rule' else 'fact'):
+            if scope_of(f) != scope_of(it) or (f.get('side') or 'work') != it['area'] or f.get('kind') != ('draft' if it['kind'] == 'rule' else 'fact'):
                 continue
-            if _numbers(it['text']) and _numbers(f['text']) and _numbers(it['text']) != _numbers(f['text']) and topic(it['text'], f['text']):
+            if changed(it['text'], f['text']):
                 if fact_day(f) >= it['at'][:10]:
                     older = True  # said the same day or later: never ended by this one
                     break
@@ -409,36 +459,6 @@ def ended_by(notes, new, listed, by, replaces):
         m = str(by.get('N' + str(n)) or by.get(str(n)) or '').upper().lstrip('N')
         if m.isdigit() and 0 < int(m) <= new and notes[int(m) - 1]['at'][:10] > fact_day(old):
             replaces.setdefault((notes[int(m) - 1]['event_id'], notes[int(m) - 1]['at'][:10]), set()).add(old['id'])
-
-
-def changed_later(items, rows):
-    """(items, n dropped): a general note with a number goes when one of the owner's newer messages says the same thing
-    with another number in one sentence (a retainer of $1,000, later $1,500): what it says is no longer what holds."""
-    def numbers(t):
-        return {n.replace(',', '') for n in NUMBER.findall(str(t)) if not YEAR.fullmatch(n)}
-
-    def near(t):  # the words next to each number: what the number is of ("$1,000 retainer", "10 days' notice")
-        words, out = re.findall(r"\S+", str(t)), set()
-        for i, w in enumerate(words):
-            if NUMBER.search(w) and not re.fullmatch(r'\W*(?:19|20)\d\d\W*', w):
-                out |= _stems(' '.join(words[max(0, i - 4):i + 5]))
-        return out - MEASURE
-    kept, gone = [], 0
-    for it in items:
-        mine, stems, of = numbers(it['quote']), _stems(it['quote']), near(it['quote'])
-        later = False
-        if mine and of and not it['about'] and len(stems) >= 3:
-            for r in rows:
-                if r['occurred_at'] <= it['at'] or r['id'] == it['event_id'] or len(stems & _stems(r['title'] + ' ' + r['text'])) < max(3, len(stems) * 0.4):
-                    continue
-                if any(numbers(s) - mine and of & near(s) for s in re.split(r'(?<=[.!?])\s+|\n', str(r['text']))):
-                    later = True
-                    break
-        if later:
-            gone += 1
-        else:
-            kept.append(it)
-    return kept, gone
 
 
 NO_SPACES = re.compile(r"[\u0e00-\u0eff\u1000-\u109f\u1780-\u17ff\u3040-\u30ff\u3400-\u9fff]")  # scripts written without spaces
@@ -485,60 +505,45 @@ def channel(kind):
     return 'email' if row.get('family') == MAIL else str(row.get('service') or kind.split('.')[0])
 
 
-INTERCOM_PART = re.compile(r'^(\d*) · (.+?) · ([a-z_]*): ?', re.M)
-
-
-def _intercom_own(body, meta, admin_ids, since=0):
-    """What the owner wrote in an Intercom conversation: [(epoch seconds, text)] of their own parts after `since` (a
-    conversation grows in place). Whose a part is comes from Intercom's ids (part_authors: an admin whose id is the
-    owner's own), never from a name anyone can share; when the lines and those ids don't line up, nothing is theirs."""
-    authors = meta.get('part_authors')
-    if not admin_ids or not isinstance(authors, list):
-        return []  # kept before Intercom's ids were (2026-12): read again once the conversation changes
-    body = str(body or '')
-    heads = list(INTERCOM_PART.finditer(body))
-    if len(heads) > len(authors):
-        return []
-    authors = authors[len(authors) - len(heads):]  # the body keeps the latest parts
+def _intercom_own(meta, done=frozenset()):
+    """What the owner wrote in an Intercom conversation and no pass read yet: [(part id, epoch seconds, text)]. Whose a
+    part is the connector worked out from Intercom's ids (own_parts: connectors/intercom.py, by_person), never from a
+    name anyone can share; which were read is kept by each part's stable id (PARTS), so a reply that syncs late, with a
+    time before the cursor, is read all the same. A conversation kept before own_parts was (2026-12) is read once it
+    changes."""
     out = []
-    for n, head in enumerate(heads):
-        who = authors[n]
-        if not isinstance(who, list) or len(who) != 3 or str(who[0]) != head.group(1):
-            return []
-        stop = heads[n + 1].start() if n + 1 < len(heads) else len(body)
-        if who[1] == 'admin' and str(who[2]) in admin_ids and head.group(3) in ('comment', 'note', 'open', 'close', 'assignment') \
-                and int(head.group(1) or 0) > since:
-            text = body[head.end():stop].strip()
-            if text:
-                out.append((int(head.group(1)), text))
+    for part in meta.get('own_parts') or ():
+        if isinstance(part, dict) and str(part.get('id') or '') and str(part['id']) not in done and type(part.get('at')) is int and str(part.get('text') or '').strip():
+            out.append((str(part['id']), part['at'], str(part['text']).strip()))
     return out
 
 
-def owner_words(row, meta, owner, since=0):
+def owner_words(row, meta, owner, done=frozenset()):
     """What the owner wrote themselves in one stored message, by what its source says and never by its words: a list
-    of {'said', 'to', 'heard', 'group', 'at'} (one per part for Intercom, else one), or [] when none is theirs.
-    owner: {'emails': their addresses, lower case; 'slack': their Slack member ids; 'names': Slack names; 'intercom':
-    {account id: their admin ids}; 'outside', 'inside', 'connect', 'slack_email': shared_graph.slack_places}.
-    Mail: sent by them (mail_senders.owner_sent: the Sent label or their own address exactly), no bulk mail, the quoted
-    mail and a forward cut. Chats: the source marks it as theirs (from_me; on Slack their own member id), never a
+    of {'said', 'to', 'heard', 'group', 'at'} (one per part for Intercom, with its 'part' id, else one), or [] when none is theirs.
+    owner: {'emails': their addresses, lower case; 'slack': their Slack member ids; 'names': Slack names;
+    'outside', 'inside', 'connect', 'slack_email': shared_graph.slack_places}.
+    Mail: what the mailbox has as sent (its Sent label or folder), no bulk mail, the quoted mail and a forward cut; who
+    heard it is to, cc and bcc. Chats: the source marks it as theirs (from_me; on Slack their own member id), never a
     forward (a Telegram message without the mirror's forward mark is not read), revoked, a one-time code or only a
-    photo; a Slack member's id is their name (slack_text_named). Intercom: only their own parts, by Intercom's ids.
+    photo; a Slack member's id is their name (slack_text_named); a Teams reply without the message it quotes.
+    Intercom: only their own parts, by Intercom's ids, that no pass read yet (done: their part ids).
     to: who heard it, as the prompt names them; heard: their addresses when the source gives them (mail, Teams, an
     Intercom contact, a Slack colleague the company's own Slack vouches for), which decide whether they are the
     owner's colleagues (told_widely); group: said in a group or a channel, never to one person; at: when it was said."""
     kind, body, title = row['kind'], row['body'] or '', row['title'] or ''
     at = row['occurred_at']
     if EVENT_KINDS.get(kind, {}).get('family') == MAIL:
-        if meta.get('list_unsubscribe') or meta.get('list_id') or not owner_sent(meta, owner['emails']):
-            return []
+        if meta.get('list_unsubscribe') or meta.get('list_id') or 'SENT' not in (meta.get('labels') or ()):
+            return []  # only what the mailbox itself has as sent (its Sent label or folder): a From line anyone can write
         to = ', '.join(recipients(meta.get('to')))
-        return [{'said': without_forward(unquoted(body, title)), 'to': to, 'heard': to, 'group': False, 'at': at}]
+        heard = ', '.join(recipients(meta.get('to')) + recipients(meta.get('cc')) + recipients(meta.get('bcc')))  # everyone who heard it
+        return [{'said': without_forward(unquoted(body, title)), 'to': to, 'heard': heard, 'group': False, 'at': at}]
     if kind == 'intercom.conversation':
         who = str(meta.get('contact_name') or meta.get('contact_email') or '')
         heard = str(meta.get('contact_email') or '')
-        return [{'said': text, 'to': who, 'heard': heard, 'group': False,
-                 'at': dt.datetime.fromtimestamp(when, dt.timezone.utc).isoformat() if when else at}
-                for when, text in _intercom_own(body, meta, owner['intercom'].get(row['account_id'], set()), since)]
+        return [{'said': text, 'to': who, 'heard': heard, 'group': False, 'part': part,
+                 'at': dt.datetime.fromtimestamp(when, dt.timezone.utc).isoformat()} for part, when, text in _intercom_own(meta, done)]
     if kind == 'slack.message':
         if not (meta.get('from_me') is True or meta.get('user_id') and meta.get('user_id') in owner['slack']) or meta.get('bot_id') \
                 or meta.get('subtype') not in (None, '', 'thread_broadcast', 'message_changed'):
@@ -556,10 +561,30 @@ def owner_words(row, meta, owner, since=0):
         return []
     if kind == 'telegram.message' and meta.get('forwarded') is not False:
         return []  # kept before the mirror marked forwards: whose words they are is not known
+    if kind == 'teams.message':
+        if meta.get('quoted') is None or meta.get('quoted') and not isinstance(meta.get('own_text'), str):
+            return []  # kept before Teams quotes were told apart, or one whose quote can't be: whose words they are is not known
+        body = meta['own_text'] if meta['quoted'] else body  # a reply without the message it quotes
     to = meta.get('to')
-    heard = ', '.join(recipients(to)) if isinstance(to, list) and to else ''
-    group = meta.get('chat_kind') == 'group' or meta.get('is_group') is True
+    heard = ', '.join(recipients(to)) if isinstance(to, list) and to and meta.get('to_complete') is True else ''  # only when the source knows all who heard it
+    group = meta.get('chat_kind') in ('group', 'channel', 'meeting') or meta.get('is_group') is True
     return [{'said': body, 'to': heard or str(meta.get('chat_name') or ''), 'heard': heard, 'group': bool(group and not heard), 'at': at}]
+
+
+PARTS = 'history_notes_parts'  # learning_state: PARTS + ':' + event id, the ids of the conversation's parts a pass read
+
+
+def parts_read(db, event_ids):
+    """{event id: the ids of its parts a pass read} (PARTS, written with the notes they gave: mark_read)."""
+    out = {}
+    for n in range(0, len(event_ids), 500):
+        chunk = event_ids[n:n + 500]
+        for key, value in db.execute(f"SELECT key,value FROM learning_state WHERE key IN ({','.join('?' for _ in chunk)})", [PARTS + ':' + str(e) for e in chunk]):
+            try:
+                out[int(key.rsplit(':', 1)[1])] = {str(p) for p in json.loads(value)}
+            except (ValueError, TypeError):
+                continue
+    return out
 
 
 def _owner(db, accounts, owner_emails, names=None):
@@ -567,16 +592,14 @@ def _owner(db, accounts, owner_emails, names=None):
     outside, connect, email, inside = slack_places(db, [a['id'] for a in accounts or () if a.get('id')])
     return {'emails': {str(e).strip().lower() for e in owner_emails if e},
             'slack': {str(a.get('user_id')) for a in accounts or () if a.get('service') == 'slack' and a.get('user_id')},
-            'intercom': {a['id']: {str(a[k]) for k in ('admin_id', 'reply_admin_id') if a.get(k)} for a in accounts or () if a.get('service') == 'intercom' and a.get('id')},
             'names': names or {}, 'outside': outside, 'inside': inside, 'connect': connect, 'slack_email': email}
 
 
-def _rows_of(db, account_ids, owner_emails, accounts, sql, args, since=None):
-    """since: (epoch seconds, event id) of the cursor: a conversation that was here already (its id at most that one)
-    gives only what the owner wrote in it after then. The owner's own messages among these event rows, each {'key',
-    'id', 'account_id', 'occurred_at', 'ingested_at', 'kind', 'channel', 'title', 'said', 'to', 'heard', 'group',
-    'text'} (key: the id, with the part for an Intercom conversation); and every row looked at, in order, as
-    (ingested_at, id)."""
+def _rows_of(db, account_ids, owner_emails, accounts, sql, args):
+    """The owner's own messages among these event rows, each {'key', 'id', 'account_id', 'occurred_at', 'ingested_at',
+    'kind', 'channel', 'title', 'said', 'to', 'heard', 'group', 'text', 'part'} (key: the id, with the part for an
+    Intercom conversation; part: that part's id, else None); and every row looked at, in order, as (ingested_at, id).
+    An Intercom conversation gives only its parts no pass read yet (parts_read)."""
     raw = []
     for row in db.execute(sql, args):
         try:
@@ -585,7 +608,8 @@ def _rows_of(db, account_ids, owner_emails, accounts, sql, args, since=None):
             meta = None
         raw.append((row, meta if isinstance(meta, dict) else None))
     owner = _owner(db, accounts, owner_emails)
-    mine = [(row, meta, owner_words(row, meta, owner, since[0] if since and row['id'] <= since[1] else 0)) for row, meta in raw if meta is not None]
+    done = parts_read(db, [row['id'] for row, meta in raw if meta is not None and row['kind'] == 'intercom.conversation'])
+    mine = [(row, meta, owner_words(row, meta, owner, done.get(row['id'], set()))) for row, meta in raw if meta is not None]
     ids = set()
     for row, meta, pieces in mine:
         if pieces and row['kind'] == 'slack.message':  # only the owner's own: nobody is looked up for a message that isn't read
@@ -601,7 +625,7 @@ def _rows_of(db, account_ids, owner_emails, accounts, sql, args, since=None):
             body = ' '.join(piece['said'].split())[:CHARS]
             if len(body.split()) < 3 and len(NO_SPACES.findall(body)) < 6:  # too short to say anything; a script without spaces by its characters
                 continue
-            out.append({'key': str(row['id']) + (f'p{n + 1}' if len(pieces) > 1 else ''), 'id': row['id'], 'account_id': row['account_id'],
+            out.append({'key': str(row['id']) + (f"p{piece['part']}" if piece.get('part') else ''), 'id': row['id'], 'account_id': row['account_id'], 'part': piece.get('part'),
                         'occurred_at': piece['at'], 'ingested_at': row['ingested_at'], 'kind': row['kind'], 'channel': channel(row['kind']),
                         'title': title, 'said': piece['said'], 'to': piece['to'], 'heard': piece['heard'], 'group': piece['group'], 'text': body})
     return out, [(row['ingested_at'], row['id']) for row, _ in raw]
@@ -642,10 +666,9 @@ def own_since(db, account_ids, owner_emails, after, accounts=None):
     marks = ','.join('?' for _ in account_ids)
     kinds = ','.join('?' for _ in READS)
     at, last = after
-    since = int(dt.datetime.fromisoformat(at).timestamp()) if at else 0
     rows, scanned = _rows_of(db, account_ids, owner_emails, accounts, 'SELECT id,account_id,kind,occurred_at,ingested_at,title,body,metadata FROM events '
                              f'WHERE deleted=0 AND kind IN ({kinds}) AND account_id IN ({marks}) AND (ingested_at>? OR ingested_at=? AND id>?) '
-                             'ORDER BY ingested_at, id LIMIT ?', [*READS, *account_ids, at, at, last, WINDOW], (since, last))
+                             'ORDER BY ingested_at, id LIMIT ?', [*READS, *account_ids, at, at, last, WINDOW])
     return rows, scanned, bool(scanned) and db.execute(
         f'SELECT 1 FROM events WHERE deleted=0 AND kind IN ({kinds}) AND account_id IN ({marks}) AND (ingested_at>? OR ingested_at=? AND id>?) LIMIT 1',
         [*READS, *account_ids, scanned[-1][0], scanned[-1][0], scanned[-1][1]]).fetchone() is not None
@@ -769,6 +792,10 @@ def mark_read(db, account_ids, found):
     kept = [{'fact': it.get('fact_id'), 'kind': it.get('kind'), 'events': [e for e, _ in sources_of(it)], 'days': [d for _, d in sources_of(it)],
              'about': it.get('about') or '', 'node': it.get('node'), 'channel': it.get('channel') or 'email'} for it in found.get('items') or ()]
     later = found.get('later')
+    if found.get('parts'):
+        done = parts_read(db, list(found['parts']))
+        for event_id, parts in found['parts'].items():
+            learning_loop.state_set(db, PARTS + ':' + str(event_id), json.dumps(sorted(done.get(event_id, set()) | set(parts))))
     for it in found.get('items') or ():  # every message a saved note's words are from, kept for good: a removed one never comes back from them
         if it.get('fact_id') and len(sources_of(it)) > 1:
             learning_loop.state_set(db, EVIDENCE + ':' + str(it['fact_id']), json.dumps(sorted({e for e, _ in sources_of(it)})))
@@ -963,17 +990,19 @@ def run(store, accounts, account_ids, owner_emails, today, ask, after=None, done
                     holds = does  # their duty or their arrangement: it holds with them, unless the owner's words make it a rule for everyone,
                     # or it is about someone else the message and the note name (a customer the colleague is to call first)
                     duty = True
-            everyone = holds.casefold() in EVERYONE or is_owner(holds)  # the owner's own time and ways hold wherever they go
+            everyone = holds.casefold() in EVERYONE or is_owner(holds)
             if holds and not everyone and _names(holds) and not _names(holds) & _names(source['title'] + ' ' + source['said'] + ' ' + source['to']):
                 holds = ''  # one the message never names: who heard it decides
-            widely = told_widely(source['heard'], own_domains)  # their own people only, by the addresses the source gives (never a guess)
+            # who heard it decides in code alone, by what the source says (never the model's reading or a quote): their own
+            # colleagues only, every one of them known, makes it how the owner works; anyone else keeps it with them
+            widely = told_widely(source['heard'], own_domains)
             colleague = widely and len(re.findall(r'@', source['heard'])) == 1
             if holds and not everyone and colleague and holds != does and item['kind'] != 'responsibility' and _names(holds) & _names(source['to']) and not _names(holds) & _names(item['text']):
                 about = ''  # the owner's own standing way, told to the one colleague who heard it: it says nothing about them
             elif holds and not everyone:
                 about = holds  # an arrangement with one person or organization, by the model's reading of the owner's words
-            elif everyone and quoted_in(item.get('because'), source['title'] + '\n' + source['said']) or widely:
-                about = ''  # how the owner works, for everyone: their words show it, or they told it to their own people or to several
+            elif widely:
+                about = ''  # told to their own people only: how the owner works, for everyone
             elif source['group']:
                 drop('no_one_to_keep_it_to', 1, item, source['id'])  # said in a group or a channel, for no one person: not kept
                 continue
@@ -985,17 +1014,25 @@ def run(store, accounts, account_ids, owner_emails, today, ask, after=None, done
                           'duty': bool(duty and about and _names(about) & _names(item['text']))})
     items, gone = one_stretch(items)
     drop('one_stretch', gone) if gone else None
-    items, gone = changed_later(items, rows + live)
-    drop('newer_number', gone) if gone else None
-    items, gone = superseded(items)  # newer evidence, in code: of two general notes on one thing with other numbers, the newer holds
+    with store.connect() as db:  # who each note holds for, before any is set against another: one client is one node on every connection
+        for it in items:
+            it['node'] = node_of(db, it['about'], it['to']) if it['about'] else None
+            it['scope'] = 'with:' + it['node'] if it['node'] else 'area'
+    for it in [it for it in items if it['about'] and not it['node'] and not it.get('duty')]:
+        drop('no_one_to_keep_it_to', 1, it)  # one person's: never everyone's because the Graph doesn't know them
+    items = [it for it in items if not it['about'] or it['node'] or it.get('duty')]
+    # a duty that names who does it ("Pat runs payroll") reads right in its area, also when the Graph has no page for them
+    items, gone = superseded(items)  # newer evidence, in code: of two notes for the same people on one thing with other numbers, the newer holds
     drop('superseded', gone) if gone else None
     replaces = {}  # (event id, day) -> the facts on Learning a newer note of it ends
     items, gone = against_learned(items, current, replaces)  # and against what a pass learned before: older history never wins
     drop('older_than_learned', gone) if gone else None
     notes = twin_notes(items, current)
     if items:  # one turn: what a newer message ended, what the owner removed already, and each rule once
+        with store.connect() as db:
+            near = removed_near(db, removed, items, embeddings.settings(getattr(store, 'config', None) or {}))
         gone_before = ''.join(f"\nR{n} ({r['side'] or 'work'}, {'for one person or company' if str(r['scope'] or '').startswith('with:') else 'for everyone'}): "
-                              f"<<<{str(r['text']).replace('>>>', '›››')}>>>" for n, r in enumerate(removed_near(removed, items), 1))
+                              f"<<<{str(r['text']).replace('>>>', '›››')}>>>" for n, r in enumerate(near, 1))
         reply = turn(REVIEW.format(today=today, notes=_listed(notes, newer_of(items, rows, live)), removed=gone_before and '\n\nRemoved:' + gone_before), REVIEW_THINKING)
         answer = _json(reply)
         if not answer and not re.search(r'\{\s*\}', str(reply or '')):
@@ -1042,12 +1079,7 @@ def run(store, accounts, account_ids, owner_emails, today, ask, after=None, done
             if any(same(it['text'], f) for f in existing) or any(same(it['text'], s['text']) for s in saved):
                 drop('duplicate', 1, it)  # an update can turn into what is there already
                 continue
-            node = node_of(db, it['about'], it['to']) if it['about'] else None
-            if it['about'] and not node and it.get('duty'):
-                pass  # a duty that names who does it ("Pat runs payroll") reads right in its area, also when the Graph has no page for them
-            elif it['about'] and not node:
-                drop('no_one_to_keep_it_to', 1, it)  # one person's: never everyone's because the Graph doesn't know them
-                continue
+            node = it.get('node')
             if any(quoted_in(q, said) is None for q, said in it.get('parts') or [(it['quote'], it['said'])]):
                 drop('quote_not_in_message', 1, it)  # the last word: a note's words are its own message's
                 continue
@@ -1056,7 +1088,7 @@ def run(store, accounts, account_ids, owner_emails, today, ask, after=None, done
                                    source='history:' + str(it.get('channel') or 'email'))
             if fact_id:
                 saved.append(dict(it, fact_id=fact_id, node=node))
-                scope = 'with:' + node if node else 'area'
+                scope = scope_of(it)
                 for old in sorted({f for s in sources_of(it) for f in replaces.get(s, ())}):  # what it ends, with Undo (learning_loop)
                     was = facts_by.get(old)
                     if not was or fact_day(was) >= it['at'][:10] or (was.get('scope') or 'area') != scope or (was.get('side') or 'work') != it['area']:
@@ -1065,7 +1097,11 @@ def run(store, accounts, account_ids, owner_emails, today, ask, after=None, done
                     learning_loop.mark_outdated(db, run_id, {'target': old, 'by': fact_id, 'why': 'A newer message of yours says otherwise.'}, {})
             else:
                 drop('not_saved', 1, it)
-        found = {'items': saved, 'dropped': dropped, 'turns': turns, 'read': sum(len(b) for b in sent[:failed]), 'seconds': round(time.monotonic() - started), 'set_aside': aside,
+        parts = {}  # the Intercom parts this pass read, by their stable ids: saved with the notes they gave (mark_read)
+        for r in (r for b in sent[:failed] for r in b):
+            if r.get('part'):
+                parts.setdefault(r['id'], []).append(r['part'])
+        found = {'items': saved, 'dropped': dropped, 'turns': turns, 'read': sum(len(b) for b in sent[:failed]), 'parts': parts, 'seconds': round(time.monotonic() - started), 'set_aside': aside,
                  'cursor': cursor, 'more': more, 'later': after is not None, 'incomplete': incomplete}
         if done:
             done(db, found)
@@ -1090,22 +1126,28 @@ def _said(note):
 
 def twin_notes(items, current):
     """The notes REVIEW reads at once: all the new ones (a restatement may share no word with what it restates), and the
-    PAIRS_PER_NOTE notes current on Learning closest to each (word_scores, its quote counting), general ones only."""
+    PAIRS_PER_NOTE notes current on Learning closest to each (word_scores, its quote counting) among those for the same
+    people (scope_of): for a client, what is on Learning for that client from any connection."""
     pool = [{'id': n, 'text': it['text'] + ' ' + it['quote']} for n, it in enumerate(items)]
-    old = [{'id': f['id'], 'text': f['text']} for f in current if not str(f.get('scope') or '').startswith('with:')]
     by = {f['id']: f for f in current}
-    near = []
-    for me in pool:
+    near, about = [], {}
+    for it, me in zip(items, pool):
+        old = [{'id': f['id'], 'text': f['text']} for f in current if scope_of(f) == scope_of(it)]
         scores = word_scores(old, me['text'], pool + old)
-        for fid, _ in sorted(scores.items(), key=lambda x: -x[1])[:PAIRS_PER_NOTE]:
+        if scope_of(it) == 'area':
+            ranked = sorted(scores, key=lambda f: -scores[f])[:PAIRS_PER_NOTE]
+        else:  # one client's: what holds with them now, also when it shares no word with the new one
+            ranked = sorted((f['id'] for f in old), key=lambda f: -scores.get(f, 0))[:2 * PAIRS_PER_NOTE]
+        for fid in ranked:
             if fid not in near:
                 near.append(fid)
-    return list(items) + [dict(by[f], current=True, quote='') for f in near[:MAX_PAIRS]]
+                about[fid] = it['about'] if scope_of(it) != 'area' else ''
+    return list(items) + [dict(by[f], current=True, quote='', about=about[f]) for f in near[:MAX_PAIRS]]
 
 
 def _listed(notes, newer=None):
     return '\n'.join(f"N{n} ({it.get('area') or it.get('side') or 'work'}, {'for ' + it['about'] if it.get('about') else 'for everyone'}"
-                     f"{', on Learning' if it.get('current') else ', ' + it['at'][:10]}): <<<{_said(it)}>>>"
+                     f"{', on Learning, ' + fact_day(it) if it.get('current') else ', ' + it['at'][:10]}): <<<{_said(it)}>>>"
                      + ''.join(f"\n  newer, {r['occurred_at'][:10]}: <<<{r['text'][:300].replace('>>>', '›››')}>>>" for r in (newer or {}).get(n, ()))
                      for n, it in enumerate(notes, 1))
 

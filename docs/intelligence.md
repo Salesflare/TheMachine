@@ -1625,12 +1625,15 @@ pass). It reads only what is stored: no source is asked anything. `history_notes
   waits for the next pass (an unreadable review answer saves nothing and moves nothing, `no_answer`). A first pass that failed is
   not marked read: it runs again after a day (`history_notes_retry:<account>`). A connection whose first pass ran
   before the cursor counts as read up to that pass's day.
-- Plain code first (`owner_words`, by structure, never by words): of mail, only what the owner sent, no bulk mail,
-  only their own lines (quoted mail and a forward cut); of a chat, only a message its source marks as the owner's
-  (`from_me`, their own Slack member id), never forwarded (Telegram by the mirror's forward mark; a message stored
-  without it is not read), revoked, a one-time code or only a photo; of mail, only an exact sender address of theirs
-  (`mail_senders.owner_sent`); of Intercom, only parts by their own admin id (`part_authors`, never a name; a
-  conversation stored without it is read after it syncs again), each with that part's own day. A Slack member is named, never by id (`graph.slack_text_named`). At most 300 messages and 60,000
+- Plain code first (`owner_words`, by structure, never by words): of mail, only what the mailbox itself has as sent
+  (its Sent label or folder, never a From line), no bulk mail, only their own lines (quoted mail and a forward cut);
+  of a chat, only a message its source marks as the owner's (`from_me`, their own Slack member id), never forwarded
+  (Telegram by the mirror's forward mark; a message stored without it is not read), revoked, a one-time code or only
+  a photo; of a Teams reply, only its own words, never the message it quotes (`own_text`; one stored before is not
+  read); of Intercom, only the parts the connector keeps as the owner's by their admin id (`own_parts`, through
+  `by_person`, never a name; a conversation stored before is read after it syncs again), each with that part's own
+  day. Which Intercom parts were read is kept by their stable ids (`history_notes_parts:<event>`), with the notes, so
+  a reply that syncs late with an older time is still read, and none twice. A Slack member is named, never by id (`graph.slack_text_named`). At most 300 messages and 60,000
   characters a pass: all of it when it fits, else the most telling across all of it, not only the newest. What is telling is read from structure, the same in every language, with no word
   list: a number, some length, words few of their messages use, and such words said to more than one recipient. A
   script written without spaces is read by its characters.
@@ -1642,11 +1645,12 @@ pass). It reads only what is stored: no source is asked anything. `history_notes
   (numbers and telling words; a note that says more keeps only the clauses its quote says, and goes when none is left); a note the owner removed never comes back, and one said already is not said twice.
   A note whose person is only "he", "him" or "her", or that starts with "they", "it" or "this is", gets that person's
   name when its message names one person only (the owner and days aside), else it is dropped (`no_referent`).
-- A note holds for everyone only on evidence: the model, reading what the owner means, says so and cites the owner's
-  words that show it, which code finds in that message; or they told it to their own colleagues only, by the
-  addresses the source gives: mail to their own domain only, or a Slack DM with a member Slack vouches for
-  (`shared_graph_kept.slack_places`: not a guest, not Slack Connect). A channel, a group or a guest's DM never widens it. Several
-  recipients alone show nothing: they may all be one customer. The owner's own standing way told to one colleague holds for everyone when the note doesn't name
+- Who heard it decides, in code alone: a note holds for everyone only when the owner told it to their own colleagues
+  only, all of them known by the addresses the source gives: mail whose to, cc and bcc are all their own domain, a
+  Teams chat whose every member has such an address, or a Slack DM with a member Slack vouches for
+  (`shared_graph_kept.slack_places`: not a guest, not Slack Connect). The model's reading or a quote never widens
+  it. A channel, a group, a guest's DM, a Teams chat with someone unknown and a mixed audience never widen it.
+  Several recipients alone show nothing: they may all be one customer. The owner's own standing way told to one colleague holds for everyone when the note doesn't name
   them ("I read client mail on Mondays"); their duties stay theirs. The model says who does it, by meaning in any language: when the owner's "you" means
   who heard it ("Ravi, the invoices are yours"), the note names them and holds with them, else it is dropped. A deal for one person or company stays theirs, also when told to a colleague. One the
   message never names is not who it holds for: who heard it decides. Else it holds only with
@@ -1654,20 +1658,24 @@ pass). It reads only what is stored: no source is asked anything. `history_notes
   except a named colleague's duty ("Pat runs payroll"), which is kept in its area.
 - One review turn, at medium effort (`REVIEW_THINKING`; the Gateway's thinking level, Claude Code's effort on a Claude
   sign-in; the extract turns at the model's own), reads all the notes at once, each with the owner's later messages
-  that share its words, history and live mail, and with the closest notes already on Learning (`word_scores`). It
+  that share its words, history and live mail, and with the closest notes already on Learning for the same people
+  (`word_scores`; for a client, what holds with them from any connection, with its day). It
   says which notes a later message or note ended (another number, who handles it, a preference, a one-off), and
   rewrites the rest as a set of unique rules, each with the notes it covers. A note on Learning it says a new note
   ends (`ended` with `by`) is set aside when the new note's message is newer than that note's day.
-- The newer wins in code too, by the message's day, never by when it was read: a general note whose number a newer
-  message changes goes, and so does one that a newer general note on the same thing with other numbers replaces. A
-  general note no newer than a general fact on Learning it disagrees with goes (`older_than_learned`; the same day
-  is not newer); a strictly newer one, for the same people in the same area, ends that fact through `learning_loop.mark_outdated` (`contradicted`: set aside with Undo under Changes, never deleted;
+- The newer wins in code too, by the message's day, never by when it was read, through one comparison (`changed`:
+  one thing, other numbers) always for the same people (`scope_of`: everyone, or one client by their Graph node on
+  every connection) in one area: of two new notes the older goes (`superseded`). A note no newer than a fact on
+  Learning it disagrees with goes (`older_than_learned`; the same day is not newer), so an old rate from one
+  connection's history never stands next to a client's newer one from another; a strictly newer one ends that fact through `learning_loop.mark_outdated` (`contradicted`: set aside with Undo under Changes, never deleted;
   one the owner kept or edited is only lowered).
 - A one-off is no note: the extract turn skips "send it tomorrow" and keeps "I never take calls before 10", judged by
   meaning in any language, never by a word list.
 - A note the owner removed never comes back, also when they say it again in the same or like words (`like_quote`),
-  in other words (the review turn sees the removed notes in the new notes' areas, at most 30, and lists the new ones
-  that say the same), or from the message it came from (its message ids kept, `history_notes_evidence:<fact>`).
+  in other words (the review turn sees up to 40 removed notes in the new notes' areas and for the same people or
+  everyone, the closest in meaning to each new note first, by the stored vectors of its message and of the removed
+  note and by their words, however long ago it was removed; it lists the new ones that say the same), or from the
+  message it came from (its message ids kept, `history_notes_evidence:<fact>`).
 - One rule said twice in other words or from two sides, or said in parts (a goal and its target, one person's duties
   in two pieces), is kept once. Code takes a rule over several notes only when they share an area and who
   they hold for (the owner's own name or firm counts as the owner; a general Work rule joins a Personal one, as

@@ -45,6 +45,7 @@ They show under **Learning**, **What I've learned**, each with where and when yo
 
 - Only your own words count. What someone else asked is not how you work.
 - Only what lasts: "I never take calls before 10" is kept, "send it tomorrow" isn't.
+- What you told one client stays with that client. Only what you told your own colleagues, and no one else, holds for everyone.
 - It reads what your Machine already has. Nothing is asked from Slack, WhatsApp or any other service for it.
 - Something you told one client stays theirs, on their Graph page, unless what you wrote shows it is how you work for everyone, or you told only your own colleagues (your own Slack counts, a channel shared with another company doesn't). Several people at one client are still one client. A deal for one client stays theirs also when you told a colleague. What you said in a group chat is kept only when it is how you work for everyone.
 - When a newer message of yours changes something, the newer one wins, and what it replaces moves out of what I've learned, with **Undo** under **Changes**. An older message that comes in later never replaces something newer.

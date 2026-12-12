@@ -138,39 +138,59 @@ class _Text(HTMLParser):
 
     def __init__(self):
         super().__init__(convert_charrefs=True)
-        self.out = []
+        self.out, self.own, self.quoting = [], [], 0  # own: the text outside any quote (a reply's quoted message)
+
+    def add(self, text):
+        self.out.append(text)
+        if not self.quoting:
+            self.own.append(text)
 
     def handle_starttag(self, tag, attrs):
+        if tag == 'blockquote':
+            self.quoting += 1
         if tag in self.BREAKS:
-            self.out.append('\n')
+            self.add('\n')
         if tag == 'li':
-            self.out.append('- ')
+            self.add('- ')
         if tag == 'emoji':
-            self.out.append(dict(attrs).get('alt') or '')
+            self.add(dict(attrs).get('alt') or '')
         if tag == 'img' and not dict(attrs).get('itemtype', '').endswith('Emoji'):
-            self.out.append('[image]')
+            self.add('[image]')
 
     def handle_endtag(self, tag):
         if tag in self.BREAKS:
-            self.out.append('\n')
+            self.add('\n')
+        if tag == 'blockquote' and self.quoting:
+            self.quoting -= 1
 
     def handle_data(self, data):
-        self.out.append(data)
+        self.add(data)
 
 
-def html_text(body):
+def _tidy(parts):
+    text = ''.join(parts).replace('\xa0', ' ')
+    text = '\n'.join(' '.join(line.split()) for line in text.splitlines())
+    return re.sub(r'\n{3,}', '\n\n', text).strip()
+
+
+def html_parts(body):
+    """(text, own) of a Teams message's body: all of it as plain text, and only what its sender wrote, without the
+    message a reply quotes (Teams' <blockquote itemtype="http://schema.skype.com/Reply">). own is None when the HTML
+    can't be read: whose words are whose is then not known."""
     content = str((body or {}).get('content') or '')
     if str((body or {}).get('contentType') or 'html').lower() != 'html':
-        return content.strip()
+        return content.strip(), content.strip()
     parser = _Text()
     try:
         parser.feed(content)
         parser.close()
     except Exception:  # noqa: BLE001 - malformed HTML: its text without tags
-        return re.sub(r'<[^>]+>', ' ', content).strip()
-    text = ''.join(parser.out).replace('\xa0', ' ')
-    text = '\n'.join(' '.join(line.split()) for line in text.splitlines())
-    return re.sub(r'\n{3,}', '\n\n', text).strip()
+        return re.sub(r'<[^>]+>', ' ', content).strip(), None
+    return _tidy(parser.out), _tidy(parser.own)
+
+
+def html_text(body):
+    return html_parts(body)[0]
 
 
 def signin(config, account, helpers):
@@ -320,7 +340,7 @@ def message_event(account, chat, raw, members, me):
         raise ValueError('not a person message')
     uid, name = who
     body = raw.get('body')
-    body = html_text({**body, 'content': google_links.keep_links(body.get('content'))} if isinstance(body, dict) else body)
+    body, own = html_parts({**body, 'content': google_links.keep_links(body.get('content'))} if isinstance(body, dict) else body)
     attachments = [a for a in raw.get('attachments') or [] if isinstance(a, dict)]
     if attachments:
         names = [str(a.get('name') or '').strip() for a in attachments if a.get('contentType') == 'reference' and a.get('name')]
@@ -329,12 +349,14 @@ def message_event(account, chat, raw, members, me):
     subject = ' '.join(str(raw.get('subject') or '').split())
     if subject:
         body = subject + '\n' + body
+        own = None if own is None else subject + '\n' + own
     gone = bool(raw.get('deletedDateTime'))  # deleted in Teams: its text goes here too (the sources guide, "Deleted at the source")
     if gone:
-        body = ''
+        body = own = ''
     email = (members.get(uid) or ('', ''))[1] or str(((raw.get('from') or {}).get('user') or {}).get('userPrincipalName') or '').lower()
     mine = uid == me
     others = [e for u, (_, e) in members.items() if u != me and e]
+    quoted = own != body or any(isinstance(a, dict) and a.get('contentType') == 'messageReference' for a in raw.get('attachments') or [])
     mentions = [m for m in raw.get('mentions') or [] if isinstance(m, dict)]
     link = teams_link(raw.get('webUrl')) or teams_link(chat.get('url'))
     first = body.splitlines()[0] if body else '(message)'
@@ -342,6 +364,10 @@ def message_event(account, chat, raw, members, me):
                 'reply_to': str(raw.get('replyToId') or '') or None, 'user_id': uid, 'from': name or email or 'Someone',
                 'sender_display': name or None, 'from_email': email or None, 'from_me': mine,
                 'to': others[:25] if chat['kind'] != 'channel' else [],
+                # who heard it is known only when every other member has an address (a channel's members are not listed)
+                'to_complete': chat['kind'] != 'channel' and bool(others) and len(others) == len([u for u in members if u != me]) <= 25,
+                # what the sender wrote, apart from a message the reply quotes: None when it can't be told apart
+                'quoted': quoted, **({'own_text': own[:BODY_CHARS] if own is not None else None} if quoted else {}),
                 'mentions_me': any(str(((m.get('mentioned') or {}).get('user') or {}).get('id') or '') == me for m in mentions),
                 'importance': raw.get('importance') if raw.get('importance') in ('high', 'urgent') else None,
                 'edited_at': raw.get('lastEditedDateTime'), 'source_url': link, 'truncated': len(body) > BODY_CHARS,

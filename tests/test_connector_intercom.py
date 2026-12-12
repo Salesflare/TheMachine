@@ -205,12 +205,18 @@ class IntercomTests(unittest.TestCase):
         self.sync(account)
         self.assertEqual(self.rows()[0]['version'], before['version'] + 1)
 
-    def test_each_part_keeps_who_wrote_it_by_intercoms_ids(self):
+    def test_the_owners_own_parts_are_kept_by_intercoms_ids_never_a_name(self):
         raw = conversation(body='<p>Hello</p>')
-        raw['source'].update(author={'type': 'user', 'id': 'u1', 'name': 'Mira Holt'})
-        raw['conversation_parts']['conversation_parts'][0].update(body='<p>Sure</p>', author={'type': 'admin', 'id': '7', 'name': 'Mira Holt'})
+        raw['source'].update(id='900', author={'type': 'user', 'id': 'u1', 'name': 'Mira Holt'})
+        raw['conversation_parts']['conversation_parts'] = [
+            {'id': '501', 'created_at': 60, 'body': '<p>Mine</p>', 'part_type': 'comment', 'author': {'type': 'admin', 'id': '42', 'name': 'Mira Holt'}},
+            {'id': '502', 'created_at': 70, 'body': '<p>A teammate</p>', 'part_type': 'comment', 'author': {'type': 'admin', 'id': '43', 'name': 'Mira Holt'}},
+            {'id': '503', 'created_at': 80, 'body': '<p>Fin</p>', 'part_type': 'comment', 'author': {'type': 'admin', 'id': '42', 'is_ai_answer': True}},
+            {'id': '504', 'created_at': 90, 'body': '<p>The customer</p>', 'part_type': 'comment', 'author': {'type': 'user', 'id': '42', 'name': 'Mira Holt'}}]
         meta = intercom.event(ACCOUNT, raw, self.helpers)['metadata']
-        self.assertEqual([a[1:] for a in meta['part_authors']], [['admin', '7']])  # the same name, told apart by type and id
+        self.assertEqual(meta['own_parts'], [{'id': '501', 'at': 60, 'text': 'Mine'}])  # the same name, told apart by type and id
+        raw['source'].update(author={'type': 'admin', 'id': '42', 'name': 'Mira Holt'})  # a conversation the owner opened
+        self.assertEqual([p['id'] for p in intercom.event(ACCOUNT, raw, self.helpers)['metadata']['own_parts']], ['source:900', '501'])
 
     def test_a_conversation_the_team_opened_says_so(self):
         # Intercom's source: {author, delivered_as} (API reference, The conversation model)
