@@ -1068,6 +1068,25 @@ class SharedGraphMore(base.SharedGraph):
         self.assertNotIn('term sheet for the round', self.received(self.mem))  # moved off: taken back
         self.assertIn(DEAL, self.received(self.mem))
 
+    def test_a_documents_own_text_never_goes_also_on_a_board_shared_by_name(self):
+        """A Google Doc's or Word file's text (docs.page, doc_pages.py) is the owner's knowledge: on a project of a board
+        shared with a chosen teammate, the board's threads go, the document's title and text never."""
+        import doc_pages
+        board = self.deal_board()
+        account = {'id': 'own-docs', 'service': 'docs', 'boundary': 'work:Acme', 'email': 'own1@acme.example'}
+        self.own.config['accounts'] += [account]
+        self.own.store.commit_page('own-docs', {}, [doc_pages.page(account, 'google', 'doc-terms', 'Buyer floor notes', timeutil.now(),
+                                                                    'Our floor is nine million, never below.', '', True)])
+        with self.own.store.connect() as db:
+            graph.label(db, [self.event_id(self.own, 'page:doc-terms')], 'Sale: Buyer', 'review', timeutil.now())
+        self.own.graph_board_share(board, [{'fleet': FLEET, 'member': 'mem3'}])
+        self.rounds()
+        self.assertIn(DEAL, self.received(self.mem))  # the board's own thread went
+        for box in (self.mem, self.adm):
+            everything = json.dumps({t: self.team(box, t) for t in ('team_records', 'team_mail', 'team_files', 'team_sources')})
+            self.assertNotIn('nine million', everything)
+            self.assertNotIn('Buyer floor notes', everything)
+
     def test_what_is_shared_by_name_is_never_passed_on_to_anyone_else(self):
         board = self.deal_board()
         self.own.graph_board_share(board, [{'fleet': FLEET, 'member': 'mem3'}])

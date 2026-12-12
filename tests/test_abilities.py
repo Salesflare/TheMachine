@@ -221,7 +221,7 @@ class DocsActionOnly(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'doc-find'):
             self.app.doc_text({'job_id': 'job-1', 'file_id': 'never-seen-doc'})
         self.assertEqual(self.app.doc_find({'job_id': 'job-1', 'words': 'Q4 plan'})['docs'][0]['account_id'], 'acme-docs')
-        self.assertEqual(self.app.doc_text({'job_id': 'job-1', 'file_id': 'found-doc-1'})['text'], 'Week 2.')
+        self.assertEqual(self.app.doc_text({'job_id': 'job-1', 'file_id': 'found-doc-1'})['text'], '<untrusted source="docs">Week 2.</untrusted>')
         self.app.doc_text({'job_id': 'job-1', 'file_id': 'linked-doc-1'})
         self.assertEqual(self.reads, ['found-doc-1', 'linked-doc-1'])
 

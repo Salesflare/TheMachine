@@ -157,7 +157,7 @@ UNDATED = frozenset({'owner.card'})  # a record the owner made about someone: wh
 # A person's identifiers, one per channel (touches) plus someone added by hand (manual_nodes): the ids Merge takes.
 PERSON_ID = re.compile(r'(?:email|wa|tg|sig|slack|li|x|gh|manual):\S+')
 DECISION_WEIGHT = {'accept': 1.0, 'send': 1.0, 'complete': 1.0, 'other': 0.5, 'reject': -0.5}
-DOC_KINDS, NOTION_KINDS, LINEAR_KINDS, TASK_APPS = of(service='docs'), of(service='notion'), of(service='linear'), service_registry.of(flag='both')
+DOC_KINDS, NOTION_KINDS, LINEAR_KINDS, TASK_APPS = tuple(k for k in of(service='docs') if not KINDS[k]['notes']), of(service='notion'), of(service='linear'), service_registry.of(flag='both')  # DOC_KINDS: a doc's messages, not its own text (docs.page)
 OPEN_CARD = todo_states.OPEN
 # Boards: projects of one kind (partner listings, buyers, onboardings) in stages. Every board ends in this row too.
 STALLED = 'Stalled or declined'

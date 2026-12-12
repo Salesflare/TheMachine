@@ -254,23 +254,30 @@ class ObsidianApp:
                 f"or draft: {'; '.join(where)}. Not when its messages already hold all it needs.")
 
     def note_live(self, row):
-        """The to-do's notes connections that also search live, beyond what was synced (a Docs connection's find: Notion)."""
-        import doc_writes
+        """The to-do's notes connections that also search live, beyond what was synced (a Docs connection's find: Notion,
+        Google Docs, Word): those that can do things in the to-do's one area as note_scope reads it (its Personal or Work
+        pin first), by the connection's own area, for a page found live has no review's verdict yet. None when the area
+        isn't known."""
         if not row:
             return []
-        area = doc_writes.area(self.config, json.loads(row['account_ids'] or '[]'))
-        return [a for a in self.doc_connections(area) if a.get('service') in NOTE_SERVICES]
+        try:
+            area = self.doc_area(row)  # the one area gate of every doc read (machine/app/docs.py)
+        except OwnerError:
+            return []
+        return [a for a in self.doc_connections(area) if a.get('service') in NOTE_SERVICES and not a.get('shared')]
 
-    def note_pages(self, job, words, shown):
+    def note_pages(self, job, row, words, shown):
         """Pages a live search of the to-do's notes connections finds (note_live) that note-find doesn't show already:
         their titles, each readable with assistant doc --file (doc_find keeps them for this run). Read-only."""
-        import ai_access
+        live = self.note_live(row)
+        if not live:
+            return [], []
         try:
-            found = self.doc_find({'job_id': job, 'words': words}, services=NOTE_SERVICES)
+            found = self.doc_find({'job_id': job, 'words': words}, connections=live)
         except (ValueError, OwnerError):
             return [], []
         have = {str((r['metadata'] if isinstance(r['metadata'], dict) else {}).get('file_id')) for r in shown}
-        pages = [{'file_id': d['file_id'], 'title': ai_access.untrusted(str(d.get('title') or '')[:300], d.get('provider') or 'notes'),
+        pages = [{'file_id': d['file_id'], 'title': d.get('title') or '',  # inside <untrusted> already (doc_find)
                   'changed': d.get('at')} for d in found.get('docs') or () if d.get('file_id') not in have]
         return pages[:10], found.get('errors') or []
 
@@ -296,7 +303,7 @@ class ObsidianApp:
             found, _ = self.related(scope[0], (), words, 30, timeout=10)
             rows = {r['id']: r for r in self.note_rows(scope, [i for i, _ in found])}
             shown = [rows[i] for i, _ in found if i in rows][:10]
-            pages, errors = self.note_pages(job, words, shown)
+            pages, errors = self.note_pages(job, row, words, shown)
             if not shown and not pages and not scope[2]:
                 raise ValueError('No notes are in this to-do’s area')
             return {'notes': [note_view(r, NOTE_SNIPPET) for r in shown], 'note': NOTES_UNTRUSTED,
@@ -349,17 +356,31 @@ def note_view(r, size, flat=False):
             'text': mark(body[:size] + ('…' if len(body) > size else ''))}
 
 
-def marked(rows):
-    """Rows for an agent (events, related): a note's name and text inside <untrusted>, as note_view marks them."""
-    import ai_access
-    return [{**r, 'title': ai_access.untrusted(r.get('title'), 'obsidian'), 'body': ai_access.untrusted(r.get('body'), 'obsidian')}
-            if r['kind'] == obsidian.KIND else r for r in rows]
+def marked(rows, run=None, whole=False, owner=False):
+    """Rows for an agent (events, related). In a to-do's run (`run`, its _prep_run) no note (every NOTE_KINDS kind: an
+    Obsidian note, a Notion page, a doc's text) at all: its notes come through note-find and note only, in the to-do's
+    own area (note_scope), never another's. A doc's text (docs.page) never, whoever asks, unless it is the owner's own
+    dashboard (`owner`): a run's shell (assistant search) carries no run of its own to tell, so note-find, which checks
+    the to-do's area, is the one way a model reads a doc's text. whole: rows handed over as they are (events --full), a
+    note's name, text and worded metadata inside <untrusted>; a page of views marks its notes itself (review_view)."""
+    from machine.store.review import untrusted_note
+    rows = [r for r in rows if not (run and r['kind'] in NOTE_KINDS) and (owner or r['kind'] != DOC_TEXT)]
+    if not whole:
+        return rows
+    out = []
+    for r in rows:
+        if r['kind'] in NOTE_KINDS:
+            view, meta = untrusted_note(r, r['metadata'] if isinstance(r['metadata'], dict) else json.loads(r['metadata'] or '{}'), NOTE_KINDS[r['kind']])
+            r = {**view, 'metadata': meta}
+        out.append(r)
+    return out
 
 
 # The notes a to-do's preparation reads (note_lines, note-find, note): every kind machine/kinds.py calls the owner's
 # notes (an Obsidian note, a Notion page with its text), with the source its text is marked untrusted as (its service)
 NOTE_KINDS = {kind: row['service'] for kind, row in kinds.KINDS.items() if row['notes']}
 NOTE_SERVICES = set(NOTE_KINDS.values())
+DOC_TEXT = 'docs.page'  # a Docs connection's document text (doc_pages.py): read by a model through note-find only
 
 
 def notes_name(config, ids):

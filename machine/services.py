@@ -34,7 +34,7 @@ A service's row:
   a call through one of them stays out (machine/sources/phone_calls.py); a call the phone made itself always comes in.
   Empty for every service today: no connection here brings in calls yet.
 - history: its connector brings in older messages or pages itself, as history (its history_page: Teams, LinkedIn, X,
-  Notion; machine/store/history.py CONNECTOR_HISTORY). False for the rest: mail, calendars, WhatsApp and Slack are
+  Notion; machine/store/history.py CONNECTOR_HISTORY; Docs while the doc_pages flag is on, kind). False for the rest: mail, calendars, WhatsApp and Slack are
   read by machine/app/history.py, and most have none.
 - reads, does: the words of its connection card's two switches (SWITCHES below).
 

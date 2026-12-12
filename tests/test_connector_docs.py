@@ -59,6 +59,7 @@ class GoogleFake:
                                   comment('c3', SAM, 'Note to self')]}
         self.suggestions = {'s1': 'week 3'}
         self.replies = []
+        self.changes, self.texts = [], {'doc1': b'Q4 plan\nLaunch in week 2.', 'doc2': b'Partner brief\nPrices hold until March.'}
 
     def respond(self, request, data=None, timeout=None):
         url = urllib.parse.urlsplit(request.full_url)
@@ -82,10 +83,26 @@ class GoogleFake:
         if url.path == '/v1/documents/doc1':
             runs = [{'textRun': {'content': text, 'suggestedInsertionIds': [sid]}} for sid, text in self.suggestions.items()]
             return Response(json.dumps({'body': {'content': [{'paragraph': {'elements': runs}}]}}).encode())
-        if url.path == '/drive/v3/files/doc1/export':
-            return Response(b'Q4 plan\nLaunch in week 2.')
-        if url.path == '/drive/v3/files/doc1':
-            return Response(json.dumps({**OWNED}).encode())
+        if url.path == '/drive/v3/changes/startPageToken':
+            return Response(json.dumps({'startPageToken': 'c0'}).encode())
+        if url.path == '/drive/v3/changes':  # Drive's changes since the token (doc_pages.py)
+            if self.changes and isinstance(self.changes[0], list):  # pages: one a call, the next page's token while more wait
+                found, self.changes = self.changes[0], self.changes[1:]
+                return Response(json.dumps({'changes': found, **({'nextPageToken': 'p' + str(len(self.requests))} if self.changes
+                                                                   else {'newStartPageToken': 'c' + str(len(self.requests))})}).encode())
+            found, self.changes = self.changes, []
+            return Response(json.dumps({'changes': found, 'newStartPageToken': 'c' + str(len(self.requests))}).encode())
+        if url.path.endswith('/export') and url.path.split('/')[4] in self.texts:
+            text = self.texts[url.path.split('/')[4]]
+            if isinstance(text, tuple):  # (status, Google's reason)
+                said = json.dumps({'error': {'errors': [{'reason': text[1]}]}}).encode()
+                raise urllib.error.HTTPError(request.full_url, text[0], 'no', text[2] if len(text) > 2 else {}, io.BytesIO(said))
+            if isinstance(text, int):
+                raise urllib.error.HTTPError(request.full_url, text, 'gone', {}, io.BytesIO(b'{}'))
+            return Response(text)
+        if url.path.startswith('/drive/v3/files/') and url.path.count('/') == 4 and url.path.split('/')[4] in self.texts:
+            file_id = url.path.split('/')[4]
+            return Response(json.dumps({**(SHARED if file_id == 'doc2' else OWNED), 'id': file_id}).encode())
         if url.path == '/drive/v3/files/doc1/comments/c1' and request.get_method() == 'GET':
             return Response(json.dumps({'id': 'c1', 'replies': self.replies}).encode())
         if url.path == '/drive/v3/files/doc1/comments/c1/replies' and request.get_method() == 'POST':
@@ -397,7 +414,7 @@ class Microsoft(unittest.TestCase):
         self.changes = [{'id': 'i1', 'name': 'SOW.docx', 'parentReference': {'driveId': 'd1'}}]
         docs.sync(self.store, self.config, ACCOUNT, helpers_for('2026-10-27T10:15:00+00:00'))
         kinds = [e['kind'] for e in self.events()]
-        self.assertEqual(kinds, ['docs.shared', 'docs.comment', 'docs.suggestion'])
+        self.assertEqual(kinds, ['docs.shared', 'docs.comment', 'docs.suggestion'])  # a Word file's own text is never kept
         self.assertEqual(self.events()[1]['body'], 'Robin Reviewer: Is this final?')
         self.assertIn('Add: net 30', self.events()[2]['body'])
         self.assertEqual({s for k, s in self.requests if k == 'BROKER' and s}, {'Files.Read.All'})  # tokens; None asks which were granted

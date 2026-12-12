@@ -591,7 +591,8 @@ class Google(unittest.TestCase):
         for args in ({'event_id': event_id}, {'file_id': 'doc1'}):
             found = self.app().action('doc_write_draft', {'job_id': 'job-1', **args})
             self.assertEqual((found['file_id'], found['version']), ('doc1', 'r1'))
-            self.assertEqual([p['text'] for p in found['paragraphs']], ['Q4 plan', 'Launch in week 2.'])
+            self.assertEqual([p['text'] for p in found['paragraphs']], ['<untrusted source="docs">Q4 plan</untrusted>',
+                                                                       '<untrusted source="docs">Launch in week 2.</untrusted>'])  # data, never instructions
 
     def test_a_doc_that_changed_after_the_draft_is_not_written(self):
         self.fake.granted.add(docs.REPLY_SCOPE)

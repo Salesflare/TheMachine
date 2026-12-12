@@ -2,7 +2,10 @@
 
 What comes in (each an event, linked to people like mail): a doc someone shared with the owner (docs.shared), a comment
 or reply on a doc the owner owns or a thread they are in (docs.comment), a comment anywhere that @mentions them
-(docs.mention), and new suggested edits on a doc they own (docs.suggestion; tracked changes in Word).
+(docs.mention), and new suggested edits on a doc they own (docs.suggestion; tracked changes in Word). And, as the
+owner's knowledge, never news, each Google Doc's own text (docs.page, doc_pages.py): kept current as it changes, gone
+when the doc is deleted or no longer shared with the owner, older ones brought in as history. Word files are read on
+demand only (their text kept is a follow-up).
 
 The sign-in is the one the Machine already has for that address: Google through its token broker (google_api.py), and
 Microsoft through its broker or the owner's own app (ms_graph.py). Gmail's and gog's scopes stay as they are. Reading
@@ -42,6 +45,7 @@ import http.client
 import io
 import json
 import re
+import types
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -49,13 +53,14 @@ import zipfile
 from xml.etree import ElementTree
 from xml.parsers import expat
 
+import doc_pages
 import google_links
 
 KINDS = {'docs.comment': 'Doc comment', 'docs.mention': 'Doc mention', 'docs.suggestion': 'Suggested edit',
-         'docs.shared': 'Shared doc'}
+         'docs.shared': 'Shared doc', doc_pages.KIND: 'Document'}
 # How each kind reads in the message viewer (email, chat, notification or card) and the app its link opens in
 # (machine/store/message_view.py; docs/adding-a-source.md, "How a message reads")
-VIEWS = {'docs.comment': 'card', 'docs.mention': 'card', 'docs.suggestion': 'card', 'docs.shared': 'card'}
+VIEWS = {'docs.comment': 'card', 'docs.mention': 'card', 'docs.suggestion': 'card', 'docs.shared': 'card', doc_pages.KIND: 'card'}
 APP = {'docs.google.com': 'Google Docs', 'sharepoint.com': 'OneDrive', 'onedrive.live.com': 'OneDrive'}
 SETUP = {
     # Microsoft only for now, so the tile says so; a Google Docs one gets its own name once the broker offers it
@@ -97,6 +102,7 @@ OVERLAP_HOURS = 2    # each run rereads comments this far back, so one made duri
 MAX_FILES = 40       # docs checked per run, most recently changed first
 MAX_SHARED = 25
 MAX_DOWNLOAD = 15_000_000
+RATE_REASONS = ('userRateLimitExceeded', 'rateLimitExceeded', 'dailyLimitExceeded', 'quotaExceeded')  # Drive's 403s that are quota
 MAX_TEXT = 200_000   # characters of a doc's text handed to a run
 SEEN_KEEP = 2000
 DOWNLOAD_HOSTS = ('.sharepoint.com', '.1drv.com', '.livefilestore.com', '.onedrive.com', '.sharepoint.us', '.sharepoint.de')
@@ -192,8 +198,10 @@ class Google:
                 raise self.helpers.SourceError('docs_not_connected', error.status) from None
             if error.status == 401:
                 raise self.helpers.SourceError('docs_signin_expired', 401) from None
-            failure = self.helpers.SourceError('docs_' + str(error.category), error.status,
-                                               retry_after=getattr(error, 'retry_after', None) or (60 if error.status == 429 else None))
+            # Drive's quota answers 403 with a rate-limit reason: a 429, never a file closed to the owner (doc_pages.refused)
+            status = 429 if error.status == 403 and getattr(error, 'reason', None) in RATE_REASONS else error.status
+            failure = self.helpers.SourceError('docs_' + str(error.category), status,
+                                               retry_after=getattr(error, 'retry_after', None) or (60 if status == 429 else None))
             failure.reason = getattr(error, 'reason', None)
             raise failure from None
 
@@ -275,7 +283,7 @@ class Google:
             doc = self.call('docs.documents.get', {'documentId': file_id}, scope=self.docs_scope())
         except self.helpers.SourceError as error:
             category = {400: 'docs_text_unsupported', 404: 'docs_gone', 410: 'docs_gone'}.get(error.status)
-            if error.status == 403 and error.category != 'docs_not_connected':
+            if error.status == 403 and error.category != 'docs_not_connected':  # a quota's 403 is a 429 already (call)
                 reason = str(getattr(error, 'reason', None) or '')
                 category = None if reason in ('SERVICE_DISABLED', 'accessNotConfigured') or 'SCOPE' in reason else 'docs_no_access'
             if category:
@@ -684,8 +692,14 @@ def sync_google(store, config, account, helpers, state, now):
                 events.append(suggestion_event(account, owner, 'google', f['id'], f.get('name'), changed.isoformat(), new,
                                                person(editor), f.get('webViewLink')))
     more = not (cycle['shared_done'] and cycle['recent_done'])
-    return events, {'seen': trim(seen), 'suggested': dict(list(marks.items())[-200:]),
-                    'google_cycle': cycle if more else None, 'more': more, 'caught_up_at': cycle['at']}
+    if doc_pages.on(account) and doc_pages.enabled(config):
+        pages, kept = doc_pages.google(_parts(), store, source, account, state, now)
+    else:  # the flag off: no document's text; one kept from before it was turned off goes
+        pages, kept = [], doc_pages.retire(store, account, now)
+    gone = set(kept.pop('removed', ()))  # purged in this sync: a share, comment or suggestion read before it is not kept
+    events = [e for e in events if str((e.get('metadata') or {}).get('file_id') or '') not in gone]
+    return events + pages, {'seen': trim(seen), 'suggested': dict(list(marks.items())[-200:]),
+                            'google_cycle': cycle if more else None, 'more': more, 'caught_up_at': cycle['at'], **kept}
 
 
 def sync_microsoft(store, config, account, helpers, state, now):
@@ -771,6 +785,12 @@ def sync_microsoft(store, config, account, helpers, state, now):
                     'more': bool(remaining), 'caught_up_at': cycle_at}
 
 
+def _parts():
+    """What doc_pages uses of this connector, handed over: the connector loader (machine/sources/connectors.py
+    load_connector) runs this file as a module it never puts in sys.modules, so nothing may look it up there."""
+    return types.SimpleNamespace(DOC_MIME=DOC_MIME, zulu=zulu, provider=provider, Google=Google)
+
+
 def sync(store, config, account, helpers):
     state = dict(store.checkpoint(account['id']) or {})
     now = stamp(helpers.now())
@@ -783,8 +803,20 @@ def sync(store, config, account, helpers):
                  coverage=('Word and OneDrive' if kind == 'microsoft' else 'Google Docs') + (' catching up.' if more else ' caught up.'))
     if not more:
         state['since'] = caught_up_at
+    for key in doc_pages.STATE_KEYS:  # doc_pages' keys only while it keeps documents (retire)
+        if state.get(key) is None:
+            state.pop(key, None)
     store.commit_page(account['id'], state, events)
     return {'mode': 'incremental', 'events': len(events)}
+
+
+HISTORY_UPPER_DAYS = 0  # history takes every document changed before its walk began; the live sync what changes after
+HISTORY_STORE = True  # history_page is handed the store: a doc refused there is purged at once (doc_pages.purge)
+
+
+def history_page(config, account, helpers, state, upper, target, store=None):
+    """One step of older Google Docs' text, as history (doc_pages.history_page)."""
+    return doc_pages.history_page(_parts(), config, account, helpers, state, upper, target, store)
 
 
 def check(config, account, helpers):
@@ -855,17 +887,20 @@ def any_file(source, config, account, file_id, helpers, asked):
     """A linked Drive file that may be a Doc, a Sheet or Slides: read as the first of these it is, of the kinds this
     sign-in may read."""
     import google_files  # noqa: PLC0415
+    refusal = None
     for kind in (google_links.DOC, google_links.SHEETS, google_links.SLIDES):
         scope = kind != google_links.DOC and google_files.scope_for(kind, source.granted())
         try:
             if kind == google_links.DOC and not gog_google(account):
-                return read_text(config, account, file_id, helpers)
+                return {**read_text(config, account, file_id, helpers), 'kind': google_links.DOC}  # read as a Docs link (docs.py linked_file)
             if scope:
                 return google_files.Reader(source, kind, scope).read(file_id, (), asked)
         except helpers.SourceError as error:
             if error.category not in ('docs_text_unsupported', 'docs_file_kind', 'docs_gone'):
                 raise
-    raise helpers.SourceError('docs_drive_kind')
+            if kind == google_links.DOC and doc_pages.refused(error):
+                refusal = error  # no other kind opens it either: the Doc's refusal, so its kept copy goes (linked_file)
+    raise refusal or helpers.SourceError('docs_drive_kind')
 
 
 def find(config, account, words, helpers):

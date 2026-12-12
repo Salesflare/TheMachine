@@ -401,7 +401,30 @@ def review_view(row, preview=REVIEW_PREVIEW_CHARS, offset=0, earlier=None, brief
         view['assigned'] = INTERCOM_TAKEN_RULE.format(assigned[1] or 'a teammate')
     elif assigned:
         view['assigned'] = INTERCOM_ASSIGNED[assigned]
+    if note_source(row['kind']):  # the owner's notes (an Obsidian note, a Notion page, a doc's text): each part inside
+        # <untrusted>, marked last, so every offset above counts the text alone and a continuation skips none of it
+        marked, meta = untrusted_note(view, view.get('metadata'), note_source(row['kind']))
+        view = {**marked, **({'metadata': meta} if 'metadata' in view else {})}
     return view
+
+
+NOTE_PLAIN = ('provider', 'file_id', 'page_id', 'source_url', 'owned', 'truncated')  # a note's metadata that is no one's words
+
+
+def note_source(kind):
+    """The service a note kind's text is marked untrusted as (machine/kinds.py notes: Obsidian, Notion, Docs), else None."""
+    from machine import kinds
+    row = kinds.KINDS.get(kind) or {}
+    return row.get('service') if row.get('notes') else None
+
+
+def untrusted_note(view, compact, source):
+    """A note's view with its title, the part of its body shown and every worded metadata value (its doc title, folder)
+    each wrapped after it was cut: a continuation (body_offset) opens with the marker too, never mid-text."""
+    import ai_access
+    mark = lambda text: ai_access.untrusted(text, source) if text else text  # noqa: E731
+    meta = {k: (v if k in NOTE_PLAIN or not isinstance(v, str) else mark(v)) for k, v in (compact or {}).items()} if isinstance(compact, dict) else compact
+    return {**view, 'title': mark(view['title']), 'body': mark(view['body'])}, meta
 
 
 def review_pages(views, budget=REVIEW_PAGE_CHARS - 4000):
