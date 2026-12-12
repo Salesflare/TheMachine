@@ -21,12 +21,11 @@ async function ibSave(id,choice,more,d){if(ibActBusy)return;ibActBusy=true;
   else toast(t(r.status==='snoozed'?'Snoozed it':'Back on the list.'))}
  catch(e){errCaught(e);if(d?.open)$('#snooze-error').textContent=e.message;else toast(e.message,true)}finally{ibActBusy=false}}
 // the snooze dialog's code is its own part (dashboard_parts.py 'snooze'): loaded on the first press
-function ibSnooze(id){lazyRun('snooze',()=>ibSnoozeOpen(id))}
-async function ibSnoozeOpen(id){const d=$('#snooze-dialog'),quick=$('.snooze-presets'),was=[...quick.childNodes];try{
+function ibSnooze(id){lazyRun('snooze',async()=>{const d=$('#snooze-dialog'),quick=$('.snooze-presets'),was=[...quick.childNodes];try{
  const r=await ibPost(id,'times');if(d.open)return;setHTML(quick,html`${r.choices.map(([o,label])=>html`<button type="button" data-snooze="${o}">${label}</button>`)}`);
  snoozePick=pick=>{try{const at=pick?!pick.includes('T')?null:pick:snoozeAt();if(at||pick)ibSave(id,'snooze',at?{snoozed_until:at}:{snooze_option:pick},d)}catch(e){$('#snooze-error').textContent=e.message}};
  d.addEventListener('close',()=>{snoozePick=null;quick.replaceChildren(...was)},{once:true});snoozeShow(r.until,false)
- }catch(e){errCaught(e);toast(e.message,true)}}
+ }catch(e){errCaught(e);toast(e.message,true)}})}
 document.addEventListener('change',e=>{if(e.target.matches('#conversations .ib-channel'))ibPick('channel',e.target.value)});
 document.addEventListener('click',e=>{const chip=e.target.closest('#conversations [data-ib-show]'),m=$('.ib-more[open]');
  if(chip)ibPick('show',chip.dataset.ibShow);if(m&&(!m.contains(e.target)||chip))m.open=false;
