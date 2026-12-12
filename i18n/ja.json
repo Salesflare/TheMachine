@@ -6207,6 +6207,7 @@
  "Snoozed until tomorrow {}.": "明日{}までスヌーズします。",
  "Snoozed until {}": "{}までスヌーズ",
  "Snoozed until {}.": "{}までスヌーズしました。",
+ "Snoozed {}": "スヌーズ済み：{}",
  "Snoozed.": "スヌーズしました。",
  "Snoozes and waits coming back": "スヌーズと待機の再開",
  "Snoozes land at": "スヌーズの通知時刻",
