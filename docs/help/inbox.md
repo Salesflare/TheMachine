@@ -32,7 +32,9 @@ Marking a conversation done or snoozing it does the same to its linked open [to-
 
 A to-do's **Snooze** also snoozes its conversation. When every open to-do of a conversation is in **Later**, wherever it was snoozed, the conversation is under **Snoozed**, not **To do** or **Waiting**. Reopening or unsnoozing the to-do brings the conversation back.
 
-When a snooze ends, the conversation and its snoozed to-do return near the top of their lists. A new incoming message brings the conversation and any linked snoozed to-dos back without waiting for a review. A completed to-do stays done unless the new message needs you to act on it again.
+When a snooze ends, the conversation and its snoozed to-do return near the top of their lists. In the Inbox, the conversation is placed by the time it came back and shows that time. Until you open it, it stands out as new with a line saying when you snoozed it, such as "Snoozed 3 days ago".
+
+A new incoming message brings the conversation and any linked snoozed to-dos back without waiting for a review. A completed to-do stays done unless the new message needs you to act on it again.
 
 If your Gmail connection already has permission to move messages, **Mark done** archives the thread there, and **Snooze** takes it out of Gmail's inbox until it returns. Without that permission, the change applies only in The Machine.
 

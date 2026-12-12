@@ -1,5 +1,4 @@
 """The owner's Inbox choices, linked by the same thread key as the Inbox list."""
-import datetime as dt
 import json
 import uuid
 
@@ -19,6 +18,8 @@ def ensure(db):
     db.execute('CREATE INDEX IF NOT EXISTS inbox_state_filter ON inbox_state(state,until,latest_id) WHERE ended_at IS NULL')
     db.execute('CREATE INDEX IF NOT EXISTS inbox_state_latest ON inbox_state(state,latest_at,latest_id) WHERE ended_at IS NULL')
     db.execute('CREATE INDEX IF NOT EXISTS inbox_state_history ON inbox_state(thread,at)')
+    if 'seen_at' not in {r[1] for r in db.execute('PRAGMA table_info(inbox_state)')}:
+        db.execute('ALTER TABLE inbox_state ADD COLUMN seen_at TEXT')  # a thread back from snooze, opened since
 
 
 def get(db, thread):
@@ -29,6 +30,17 @@ def status(row, stamp):
     if row is None or row['state'] == 'snoozed' and row['until'] <= stamp:
         return 'open'
     return row['state']
+
+
+def returned(row, stamp):
+    """The snooze ran out with nothing newer in the thread: it sits in Inbox at the time it came back, as Gmail's."""
+    return bool(row and row['state'] == 'snoozed' and row['latest_at'] < row['until'] <= stamp)
+
+
+def seen(db, row, stamp):
+    """The owner opened a thread back from snooze: it no longer reads as new."""
+    if returned(row, stamp) and not row['seen_at']:
+        db.execute('UPDATE inbox_state SET seen_at=? WHERE id=?', (stamp, row['id']))
 
 
 def end(db, row, stamp, why, event_id=None):
@@ -77,13 +89,12 @@ def latest(db, state, accounts, kinds, before=None, after=None, limit=-1):
 
 
 def woke(db, before, stamp):
-    """Recently elapsed snoozes use their wake time as their Inbox position."""
-    floor = (dt.datetime.fromisoformat(stamp) - dt.timedelta(days=1)).isoformat()
+    """Elapsed snoozes use their wake time as their Inbox position until something newer happens in the thread."""
     fields = ','.join('e.' + c for c in inbox_threads.COLUMNS.split(','))
     return db.execute(f'SELECT {fields},s.until AS sort_at FROM inbox_state s JOIN events e ON e.id=s.latest_id '
-                      'WHERE s.ended_at IS NULL AND s.state=\'snoozed\' AND e.deleted=0 AND s.until BETWEEN ? AND ? '
+                      'WHERE s.ended_at IS NULL AND s.state=\'snoozed\' AND e.deleted=0 AND s.until<=? '
                       'AND (s.until,s.latest_id)<(?,?) ORDER BY s.until DESC,s.latest_id DESC',
-                      (floor, stamp, *(before or ('9999', 0))))
+                      (stamp, *(before or ('9999', 0))))
 
 
 def decision(store, db, suggestion_id, choice, source, result, decision_id):

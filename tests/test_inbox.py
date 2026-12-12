@@ -210,6 +210,51 @@ class Inbox(unittest.TestCase):
             with self.store.connect() as db:
                 self.assertEqual(db.execute('SELECT status FROM suggestions WHERE id=?', (todo,)).fetchone()[0], 'completed')
 
+    def test_back_from_snooze_shows_the_time_it_came_back_and_reads_new_until_opened(self):
+        with pinned(NOW) as clock:
+            first, = self.add(chat('Inspect the form', 'one', 300))
+            snoozed = self.move(first, 'snooze', snooze_option='2h')
+            self.assertEqual(self.page()['counts']['snoozed'], 1)
+            clock.move(hours=1)
+            later, = self.add(chat('A newer message', 'two', -60))  # arrived while it was snoozed, before it came back
+            clock.move(hours=1, minutes=5)
+            got = self.page(current=clock.at)
+            self.assertEqual([r['id'] for r in got['items']], [first, later])  # back at the top, by the time it came back
+            back = got['items'][0]
+            self.assertEqual((back['at'], back['snoozed_at']), (snoozed['until'], NOW.isoformat()))
+            self.assertGreater(back['at'], got['items'][1]['at'])  # order and times agree
+            self.assertEqual(got['counts']['snoozed'], 0)
+            self.assertNotIn('snoozed_at', self.rows(show='all', current=clock.at)['Inspect the form'])  # All: by its message
+            # the same row when it is looked up alone (a link, the open conversation's header)
+            with self.store.connect() as db:
+                alone = inbox.row_for_event(db, first, ACCOUNTS, [OWNER])
+            self.assertEqual((alone['at'], alone['snoozed_at']), (back['at'], back['snoozed_at']))
+            clock.move(days=2)  # no cut-off: it keeps where it came back until something newer happens in it
+            self.assertEqual(self.kinds(current=clock.at), [first, later])
+            self.move(first, 'seen')
+            back = self.page(current=clock.at)['items'][0]
+            self.assertEqual((back['id'], back['at']), (first, snoozed['until']))  # opened: read, its place kept
+            self.assertNotIn('snoozed_at', back)
+            clock.move(minutes=1)
+            reply, = self.add({**chat('Here is the form', 'two'), 'occurred_at': clock.at.isoformat()})
+            news, = self.add({**chat('One more detail', 'one'), 'occurred_at': (clock.at + dt.timedelta(seconds=1)).isoformat()})
+            got = self.page(current=clock.at + dt.timedelta(seconds=1))['items']
+            self.assertEqual([r['id'] for r in got], [news, reply])  # a new message: normal order by newest activity
+            self.assertNotIn('snoozed_at', got[0])
+
+    def test_a_todo_back_from_snooze_brings_its_conversation_back_the_same_way(self):
+        with pinned(NOW) as clock:
+            first, other = self.add(chat('Please check the order', 'one', 300), chat('Sounds good', 'two', 10))
+            todo = self.todo(first)
+            self.store.decide(todo, 'snooze', '', 'later', 'dashboard', snooze_option='2h')
+            self.assertEqual(self.kinds('me'), [])
+            clock.move(hours=2, minutes=1)
+            self.store.wake_snoozed()
+            for show in ('inbox', 'me'):
+                back = self.page(show=show, current=clock.at)['items'][0]
+                self.assertEqual((back['id'], back['snoozed_at']), (first, NOW.isoformat()))
+            self.assertEqual(self.kinds(current=clock.at), [first, other])
+
     def test_synced_sent_reply_updates_a_snoozed_conversation_without_waking_it(self):
         with pinned(NOW) as clock:
             first, = self.add(chat('Please check the form', 'one', from_me=False))
