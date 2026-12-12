@@ -20,26 +20,17 @@ async function ibSave(id,choice,more,d){if(ibActBusy)return;ibActBusy=true;
    const undo=$('#toast [data-unsnooze]');delete undo.dataset.unsnooze;undo.onclick=()=>ibSave(id,'undo',{undo:r.undo})}
   else toast(t(r.status==='snoozed'?'Snoozed it':'Back on the list.'))}
  catch(e){errCaught(e);if(d?.open)$('#snooze-error').textContent=e.message;else toast(e.message,true)}finally{ibActBusy=false}}
-// the snooze dialog's code is its own part (dashboard_parts.py 'snooze'): loaded on the first press
-function ibSnooze(id){lazyRun('snooze',async()=>{const d=$('#snooze-dialog'),quick=$('.snooze-presets'),was=[...quick.childNodes];try{
- const r=await ibPost(id,'times');if(d.open)return;setHTML(quick,html`${r.choices.map(([o,label])=>html`<button type="button" data-snooze="${o}">${label}</button>`)}`);
+// the snooze dialog's code is its own part (dashboard_parts.py 'snooze'): loaded on the first press. closed: called
+// once the picker is gone, picked or not (a swiped row comes back unless it was snoozed), or didn't open
+function ibSnooze(id,closed){lazyRun('snooze',async()=>{const d=$('#snooze-dialog'),quick=$('.snooze-presets'),was=[...quick.childNodes];try{
+ const r=await ibPost(id,'times');if(d.open)return closed?.();setHTML(quick,html`${r.choices.map(([o,label])=>html`<button type="button" data-snooze="${o}">${label}</button>`)}`);
  snoozePick=pick=>{try{const at=pick?!pick.includes('T')?null:pick:snoozeAt();if(at||pick)ibSave(id,'snooze',at?{snoozed_until:at}:{snooze_option:pick},d)}catch(e){$('#snooze-error').textContent=e.message}};
- d.addEventListener('close',()=>{snoozePick=null;quick.replaceChildren(...was)},{once:true});snoozeShow(r.until,false)
- }catch(e){errCaught(e);toast(e.message,true)}})}
+ d.addEventListener('close',()=>{snoozePick=null;quick.replaceChildren(...was);closed?.()},{once:true});snoozeShow(r.until,false)
+ }catch(e){errCaught(e);toast(e.message,true);closed?.()}})}
 document.addEventListener('change',e=>{if(e.target.matches('#conversations .ib-channel'))ibPick('channel',e.target.value)});
 document.addEventListener('click',e=>{const chip=e.target.closest('#conversations [data-ib-show]'),m=$('.ib-more[open]');
  if(chip)ibPick('show',chip.dataset.ibShow);if(m&&(!m.contains(e.target)||chip))m.open=false;
  const b=e.target.closest('[data-ib-act]');if(!b)return;
  if(b.dataset.ibAct==='snooze')ibSnooze(+b.dataset.ibId);else ibSave(+b.dataset.ibId,b.dataset.ibAct)});
-// A left swipe or a press and hold reveals the same buttons as hovering. A vertical scroll stays a scroll.
-let ibTouch,ibHold,ibSwiped;
-function ibReveal(row){$('.ib-item.ib-reveal')?.classList.remove('ib-reveal');row.classList.add('ib-reveal');ibSwiped=row}
-document.addEventListener('pointerdown',e=>{ibSwiped=null;const row=e.target.closest('#ib-list .ib-row')?.parentElement;
- if(!row||e.pointerType==='mouse')return;ibTouch=[row,e.clientX,e.clientY];ibHold=setTimeout(()=>ibReveal(row),450)});
-document.addEventListener('pointermove',e=>{if(!ibTouch)return;const [row,x,y]=ibTouch;
- if(x-e.clientX>36&&Math.abs(y-e.clientY)<24){ibReveal(row);ibTouch=null}
- if(!ibTouch||Math.abs(x-e.clientX)+Math.abs(y-e.clientY)>10)clearTimeout(ibHold)});
-for(const event of ['pointerup','pointercancel'])document.addEventListener(event,()=>{clearTimeout(ibHold);ibTouch=null});
-document.addEventListener('click',e=>{if(ibSwiped&&ibSwiped.contains(e.target)&&e.target.closest('.ib-row')){e.stopImmediatePropagation();ibSwiped=null}},true);
-document.addEventListener('contextmenu',e=>{if(e.target.closest('.ib-reveal .ib-row'))e.preventDefault()});
+// A finger swipes a row instead (inbox-swipe.js): pressing one no longer shows these buttons over its words.
 document.addEventListener('keydown',e=>{const m=$('.ib-more[open]');if(m&&e.key==='Escape'){m.open=false;m.querySelector('summary').focus()}});

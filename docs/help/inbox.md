@@ -3,9 +3,9 @@ title: Inbox
 area: getting-started
 summary: Read and reply to email and chats, and see who is waiting on whom.
 covers: tab:conversations
-code: machine/app/inbox.py, dashboard/inbox-view.js, dashboard/events-reply-chat.js, dashboard/events-reply-transfer.js
+code: machine/app/inbox.py, dashboard/inbox-view.js, dashboard/inbox-swipe.js, dashboard/events-reply-chat.js, dashboard/events-reply-transfer.js
 order: 5
-keywords: inbox, conversations, to do, waiting, snoozed, done, threads, delivery status, read receipts
+keywords: inbox, conversations, to do, waiting, snoozed, done, swipe, threads, delivery status, read receipts
 ---
 ## What the Inbox shows
 
@@ -24,7 +24,9 @@ Salesflare email is listed under the customer's name, with the subject shown as 
 
 ## Mark done or snooze
 
-Hover over or focus a row on a computer. On a phone, swipe left or press and hold. Choose **Mark done** or **Snooze**. In an open conversation, both actions are in the header, beside the **⋮** menu when it's shown. Use **Undo** after either action, or **Reopen** on a done conversation.
+On a phone, swipe a row to the right to mark it done, or to the left to snooze it. Swipe past the point where the icon grows, or swipe quickly, then let go. A shorter swipe puts the row back. Snooze opens the time picker; close it without choosing and the row comes back. On a snoozed or done conversation, a left swipe brings it back.
+
+On a computer, hover over or focus a row and choose **Mark done** or **Snooze**. In an open conversation, both actions are in the header, beside the **⋮** menu when it's shown. Use **Undo** after either action, or **Reopen** on a done conversation.
 
 Marking a conversation done or snoozing it does the same to its linked open [to-dos](cards.md). A to-do's **Snooze** also snoozes its conversation. **Mark done** closes the conversation once no linked to-do is left open. Reopening or unsnoozing the to-do brings the conversation back.
 

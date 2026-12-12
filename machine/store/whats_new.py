@@ -33,6 +33,9 @@ import i18n
 from timeutil import local_day, local_tz, now
 
 ENTRIES = [
+    {'id': 'inbox-swipe', 'date': '2026-12-12', 'weight': 2, 'title': 'Swipe Inbox conversations on your phone',
+     'text': 'Swipe right to mark a conversation done, or left to snooze it.',
+     'art': 'swipe'},
     {'id': 'send-message-reactions', 'date': '2026-12-11', 'weight': 2, 'title': 'React to messages',
      'text': 'Hover over a message or press and hold it to pick an emoji. The picker appears where your connection can send a reaction.',
      'art': 'rxpick'},
