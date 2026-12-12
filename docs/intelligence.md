@@ -1716,11 +1716,11 @@ the bounds leave rules unread (7 and 12 of 20 found in the two large ones), and 
 standing rules outright.
 
 Every channel (`evals/learning-channels`), on four made-up Machines written apart (Slack, Teams, WhatsApp,
-Telegram, Signal, LinkedIn, X and email, one in Dutch, one email-only), three runs each: 84% of the key's lasting
-rules found against 26% when only email was read, at 0.88 precision against 0.93; no one-off, no other person's
-rule and no outdated value kept (main kept 2 outdated); of 12 said twice, 7 a general rule plus one client's same
-terms, 2 the same rule twice. The email-only Machine keeps the same as before. Some 4,400 tokens a connection's pass
-there; a full pass stays within its 8 turns.
+Telegram, Signal, LinkedIn, X and email, one in Dutch, one email-only), three runs each: 80% of the key's lasting
+rules found against 26% when only email was read, at 0.80 precision against 0.93; no one-off and no other person's
+rule; 2 outdated values kept over the three runs (main 2), both on the email-only Machine; 18 said twice, mostly a
+rule told to several people kept once for each of them. A group's terms are never everyone's, so a rule told only to
+a group chat is not kept. Some 4,000 tokens a connection's pass there; a full pass stays within its 8 turns.
 
 ## Import from another AI
 
