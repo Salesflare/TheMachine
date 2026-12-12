@@ -24,6 +24,11 @@ class WearBridgeService : WearableListenerService() {
         val app = applicationContext
         val nodeId = event.sourceNodeId
         val path = event.path
+        if (path == WearTalkProtocol.PATH_TALK_KEEP) {
+            // Here, inside the callback: Android allows the foreground service's renewal only while it is delivered
+            WearTalkSessionManager.keepForeground(app)
+            return
+        }
         val payload = runCatching {
             val raw = String(event.data, StandardCharsets.UTF_8)
             if (raw.isBlank()) emptyMap() else GeminiLink.plain(JSONObject(raw))
@@ -50,6 +55,7 @@ class WearBridgeService : WearableListenerService() {
     override fun onChannelOpened(channel: ChannelClient.Channel) {
         val talkSession = WearTalkProtocol.parseTalkChannelPath(channel.path)
         if (talkSession != null) {
+            WearTalkSessionManager.keepForeground(applicationContext) // a reconnecting watch's channel renews it too
             WearTalkSessionManager.handleChannel(applicationContext, channel, talkSession)
             return
         }

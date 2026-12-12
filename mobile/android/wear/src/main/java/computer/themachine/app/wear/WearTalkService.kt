@@ -258,6 +258,7 @@ class WearTalkService : Service() {
     private fun startHeartbeat() {
         Thread({
             var beats = 0
+            var keptElapsed = SystemClock.elapsedRealtime()
             while (running.get()) {
                 try {
                     Thread.sleep(HEARTBEAT_MS)
@@ -267,6 +268,10 @@ class WearTalkService : Service() {
                 if (inputStream == null) continue
                 writePing()
                 if (++beats % STATS_EVERY_BEATS == 0) writeStats()
+                if (SystemClock.elapsedRealtime() - keptElapsed >= WatchTalkProtocol.KEEP_EVERY_MS) {
+                    keptElapsed = SystemClock.elapsedRealtime()
+                    sendKeep()
+                }
                 if (SystemClock.elapsedRealtime() - lastInboundElapsed > SILENT_LOST_MS) runCatching { inputStream?.close() }
             }
         }, "MachineTalkBeat").apply {
@@ -721,6 +726,15 @@ class WearTalkService : Service() {
         val obj = JSONObject().put("op", "stats")
         for ((k, v) in s.summary(playout.underruns, playout.skips, playout.drops)) obj.put(k, v)
         writeControl(obj.toString())
+    }
+
+    /**
+     * The phone's foreground service lasts about 3 minutes on Android 14+ (shortService); this message reaches its
+     * WearBridgeService, which renews it. Not a channel frame: only a Data Layer message lets the phone renew it.
+     */
+    private fun sendKeep() {
+        val node = channel?.nodeId ?: return
+        runCatching { Wearable.getMessageClient(applicationContext).sendMessage(node, WatchTalkProtocol.PATH_TALK_KEEP, ByteArray(0)) }
     }
 
     private fun writePing() {
