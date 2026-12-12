@@ -92,7 +92,7 @@ class HistoryNotesApp:
                     history_notes.set_since(db, account_ids, after)
         except Held:
             LOG.info('history notes: held mid-pass, goes on at a later step')
-            return {'error': 'Held'}
+            return {'error': Held.__name__}
         except Exception as error:  # noqa: BLE001 - a pass that fails is tried again later, TRIES times; nothing depends on it
             # The model isn't there now: a later step tries again. Once it answered in this pass, a turn it then refused
             # counts as a try like any failure, so a pass never spends its turns again every step
