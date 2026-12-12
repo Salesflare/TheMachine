@@ -5,7 +5,7 @@ const SEND_CHATS=TEXT_SENDS,SEND_EDITABLE=SENDS;
 function sendShow(){const edit=SEND_EDITABLE.includes(sendDraft?.kind);$('#send-ask').hidden=true;$('#send-act').hidden=false;$('#send-ask-text').value='';$('#send-ask-open').hidden=!edit;
  sendStep();if(!$('#send-dialog').open)$('#send-dialog').showModal();$('#send-dialog').scrollTop=0;if(edit)editSend(matchMedia('(pointer:fine)').matches)}
 // Several ready: each shows in turn, the last Send sends all
-function sendOpenAll(id){const ready=sendReady(state.suggestions.find(s=>s.id===id));if(ready.length<2){openSend(id,ready[0]?.revision);return}
+function sendOpenAll(id){const ready=sendReady(cardOf(id));if(ready.length<2){openSend(id,ready[0]?.revision);return}
  sendBatch={id,list:ready.map(a=>a.revision),mail:ready.every(a=>a.kind==='email'),at:0,done:[]};openSend(id,ready[0].revision,1)}
 function sendStep(){const b=sendBatch;$('#send-step').hidden=!b;$('#send-later').hidden=b&&b.at<b.list.length-1||[sendDraft,...b?.done||[]].some(x=>!SOURCE_KINDS.sends[x.kind]?.send_later);if(!b)return;const n=b.list.length;
  $('#send-step').textContent=t('{} of {}',b.at+1,n);$('#send-confirm').textContent=b.at<n-1?t('Next'):t(b.mail?'Send {} emails':'Send all {}',n)}
@@ -16,9 +16,10 @@ function sendFileFirst(on){const d=$('#send-dialog'),files=$('#send-files'),labe
 function sendCaptionFit(){const el=$('#send-body');if(!$('#send-dialog').classList.contains('with-file'))return;el.style.height='auto';el.style.height=Math.min(el.scrollHeight+2,Math.round(innerHeight*.4))+'px'}
 $('#send-body').addEventListener('input',sendCaptionFit);
 function sendOpen(id,revision,step){if(!step)sendBatch=null;sendFileFirst(false);$('#send-mailapp').hidden=true;$('#send-ask').hidden=true;$('#send-bounce').hidden=true;$('#send-act').hidden=false;$('#send-ask-open').hidden=$('#send-later').hidden=true;
-const task=state.suggestions.find(s=>s.id===id),smart=taskActions(task),draft=revision?smart.find(a=>a.revision===revision):smart.find(a=>a.kind==='email');
-if(!task||task.status!=='prepared'||!SEND_KINDS.includes(draft?.kind)||(revision&&draft.revision!==revision)){toast('That draft changed. Review the current result.',true);return}
-if(snoozeConfirming(draft.state||task.action_status)){toast(t('Checking it went out…'));return}
+const task=cardOf(id),draft=taskActions(task).find(a=>revision?a.revision===revision:a.kind==='email');
+if(!task||task.status!=='prepared'||!SEND_KINDS.includes(draft?.kind)){toast('That draft changed. Review the current result.',true);return}
+const st=draft.state||task.action_status;
+if(snoozeConfirming(st))return toast(actionNote(st,draft.kind,draft));
 sendTask=id;sendRevision=draft.revision;sendDraft=draft;for(const x of ['send-editor','send-recipients','send-files'])$('#'+x).hidden=true;$('#send-confirm').hidden=$('#send-confirm').disabled=false;$('#send-cancel').textContent='Cancel';$('#send-error').textContent='';
 // A new doc or a doc edit: all of it, before and after (todos-docwrite.js)
 if(draft.kind==='doc_write'){lazyRun('docwrite',()=>openDocWrite(draft));return}
