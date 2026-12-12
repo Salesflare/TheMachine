@@ -86,6 +86,10 @@ try{
  assert.equal(await marks(page),'','a trail without a way back');
  await page.evaluate(()=>$('#t1 a').dataset.crumb='people');await settle(page);
  assert.equal(await marks(page),'m-trail');
+ await page.evaluate(()=>$('#t1').classList.add('person-crumbs'));await settle(page);
+ assert.equal(await marks(page),'m-person-trail m-trail','a person trail with a way back');
+ await page.evaluate(()=>$('#t1 a').remove());await settle(page);
+ assert.equal(await marks(page),'','a person trail without its own back link');
  await page.evaluate(()=>{$('#t1').remove();$('#people').insertAdjacentHTML('beforeend','<div class="graph-crumbs note-crumbs" id="t2"></div><div class="sub-pane" id="t3"><div class="proj-board" hidden></div></div>')});await settle(page);
  assert.equal(await marks(page),'m-note-trail');
  await page.evaluate(()=>$('#t3 .proj-board').hidden=false);await settle(page);

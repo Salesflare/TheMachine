@@ -1,12 +1,11 @@
 import assert from 'node:assert/strict';
-import {readFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {dashboardPage} from './dashboard-page.mjs';
 const {chromium}=await import('./browser.mjs');
 
 // The dashboard's shell. On a phone all clear has no count line, the robot's line stays on screen and nothing is wider than it. On a short computer
 // screen the whole sidebar scrolls, so Settings stays reachable. The lit Graph row follows the page on screen (a person
-// lights People) and goes out with Settings. A person's page keeps the section's head above its breadcrumb. The week
+// lights People) and goes out with Settings. A person's page has one back link in place of the section head. The week
 // grid's columns line up under its head also with a scrollbar that takes room, and the grid fills the window so only it scrolls. View in browser on a computer shows
 // the Machine's browser in the pane, never a new window.
 const dashboard=await dashboardPage();
@@ -48,12 +47,12 @@ try{
  const side=await page.evaluate(()=>{const s=document.querySelector('#app-side');return {scrolls:s.scrollHeight>s.clientHeight,overflow:getComputedStyle(s).overflowY}});
  assert.ok(side.scrolls&&side.overflow==='auto','the sidebar scrolls when it is taller than the screen');
  await page.locator('#open-settings').scrollIntoViewIfNeeded();await page.locator('#open-settings').click();await page.locator('#settings').waitFor();
- // Graph rows: a person lights People; Settings puts it out; the head stays on the person's page
+ // Graph rows: a person shows only the People back link and lights People; Settings puts out the row
  await page.setViewportSize({width:1440,height:900});
  await page.locator('.side-sub a[data-graph-sub="people"]').click();await page.locator('#people-view .person-item').first().waitFor();
- await page.locator('#people-view .person-item button.node, #people-view .person-item').first().click();await page.locator('.graph-crumbs [aria-current]').waitFor({state:'attached'});
- assert.equal(await page.locator('#page-head').isVisible(),true,'the head stays on a person');
- assert.equal(await page.locator('#page-head .page-title').textContent(),'People');
+ await page.locator('#people-view .person-item button.node, #people-view .person-item').first().click();await page.locator('#people-view .person-page h3').waitFor();
+ assert.equal(await page.locator('#page-head').isVisible(),false,'the person back link replaces the section head');
+ assert.deepEqual(await page.locator('#people-view .graph-crumbs a:visible').allTextContents(),['People']);
  assert.deepEqual(await page.locator('.side-sub a[aria-current]').evaluateAll(a=>a.map(x=>x.dataset.graphSub)),['people']);
  await page.locator('#open-settings').click();await page.locator('#settings').waitFor();
  assert.equal(await page.locator('.side-sub a[aria-current]').count(),0,'Settings puts the Graph row out');

@@ -122,8 +122,12 @@ function sendReview(item:any,draft:any,dashboardBase=''){
      '',draft.message?(draft.attachments?.length?t('Confirm types exactly this text on the page, attaches the files above, submits it, checks that it went through and reports back.'):t('Confirm types exactly this text on the page, attaches no file, submits it, checks that it went through and reports back.')):t('Confirm does only this last step, checks that it went through and reports back.')].join('\n'),
    buttons:edit.length?[[button(item.id,t('Confirm'),'confirm_'+draft.revision),...edit,button(item.id,t('Cancel'),'back')],...(draft.url?[[{text:t('Open page'),url:draft.url}]]:[])]
      :[[button(item.id,t('Confirm'),'confirm_'+draft.revision),...(draft.url?[{text:t('Open page'),url:draft.url}]:[]),button(item.id,t('Cancel'),'back')]]};
- if(draft.kind==='linkedin')return {text:[t('Send this LinkedIn message?'),t('To: {}',draft.to_name)+`${draft.profile?` (linkedin.com/in/${draft.profile})`:''}`,'',draft.body].join('\n'),
-   buttons:[[button(item.id,t('Send now'),'confirm_'+draft.revision),...edit,button(item.id,t('Cancel'),'back')]]};
+ if(draft.kind==='linkedin'){
+   const profile=draft.profile_link||(/^[\w%-]+$/.test(draft.profile||'')?{href:`https://www.linkedin.com/in/${draft.profile}`}:null);
+   return {text:[t('Send this LinkedIn message?'),t('To: {}',draft.to_name),'',draft.body].join('\n'),
+    buttons:[[button(item.id,t('Send now'),'confirm_'+draft.revision),...edit,button(item.id,t('Cancel'),'back')],
+     ...(profile?[[{text:profile.handle||t('LinkedIn profile'),url:profile.href}]]:[])]};
+ }
  // X: a reply shows the account and the post it answers; a DM the conversation.
  if(draft.kind==='x')return {text:(draft.reply_to?[t('Reply on X as @{}?',draft.handle),t('To: {}','@'+draft.to_screen_name)+`${draft.to_name&&draft.to_name!=='@'+draft.to_screen_name?` (${draft.to_name})`:''}`,...(draft.to_text?[`“${draft.to_text}”`]:[])]
      :[t('Send this X message?'),t('As @{} to {}',draft.handle,draft.to_name)]).concat(['',draft.body]).join('\n'),

@@ -71,12 +71,12 @@ try{
  await navClick(page.locator('nav [data-tab="people"]'));
  await page.locator('#people-view article[data-node="wa:3247000001"] button.node').click();
  await page.locator('.graph-crumbs [aria-current]').waitFor({state:'attached'});
- // A phone shows ‹ People in place of the section's head (Graph, People) and the breadcrumb (Graph › People › name),
- // which stay in the page for a desktop (test_graph_back_link_dashboard.mjs); Graph current (in the drawer on a phone)
+ // ‹ People replaces the section's head and the breadcrumb. Graph stays current in the drawer.
  assert.ok(!await page.locator('#page-head').isVisible()&&await page.locator('.graph-crumbs [data-crumb="people"]').isVisible()&&await page.locator('nav [data-tab="people"].active').count()===1);
  assert.equal(await page.locator('#page-head .page-title').textContent(),'People');assert.equal(await page.locator('#page-head .head-new').count(),0);
  assert.equal(await page.evaluate(()=>scrollY),0);
- assert.equal((await page.locator('.graph-crumbs').textContent()).replace(/\s+/g,' '),'Graph›People›Ann Example');
+ assert.equal(await page.locator('.graph-crumbs').innerText(),'People');
+ assert.equal(await page.locator('.graph-detail h3').textContent(),'Ann Example');
  assert.equal(await page.locator('.graph-back').count(),0);
  assert.ok(!await page.locator('.people-search').isVisible());
  assert.equal(new URL(page.url()).hash,'#graph/wa%3A3247000001');

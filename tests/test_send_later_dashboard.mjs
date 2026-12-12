@@ -26,7 +26,7 @@ const reset=()=>{for(const k of Object.keys(cards))delete cards[k];
  card(LATE,'Tell Sam when the roofer comes',{...late,state:asked},{action_status:asked});
  const wait=email('r'+'5'.repeat(11),'Kim','Keys','Hi Kim,\n\nThe keys are at the desk.\n\nBest,\nAlex'),queued={status:'queued'};
  card(UNREAD,'Tell Kim where the keys are',{...wait,state:queued},{action_status:queued,send_later:{send_at:now,n:1,revisions:['r'+'5'.repeat(11)],until:day(0,23),due:true,unread:true}});
- card(LINK,'Answer Lee on LinkedIn',{kind:'linkedin',revision:'r'+'6'.repeat(11),to_name:'Lee',body:'Thanks, Lee.',label:'LinkedIn message'});
+ card(LINK,'Message Lee on LinkedIn',{kind:'linkedin',revision:'r'+'6'.repeat(11),to_name:'Lee',profile:'ACoAAExample_ID-for-test',body:'Thanks, Lee.',label:'LinkedIn message'});
  const one=email('r'+'7'.repeat(11),'Ada','Quote','Hi Ada,\n\nThe quote.\n\nBest,\nAlex'),two=email('r'+'8'.repeat(11),'Max','Quote','Hi Max,\n\nThe quote.\n\nBest,\nAlex');
  card(TWO,'Send both quotes',{kind:'menu',revision:'r'+'9'.repeat(11),actions:[one,two]},{next_actions:[one,two]})};
 const calls=[];
@@ -66,6 +66,9 @@ try{
 
   // LinkedIn has no Send later; an email has it, and Send itself needs no extra step
   await send(LINK,cards[LINK].next_action.revision);assert.equal(await page.locator('#send-later').isVisible(),false);
+  const profile=page.locator('#send-head dd a');
+  assert.equal(await profile.textContent(),'LinkedIn profile');
+  assert.equal(await profile.getAttribute('href'),'https://www.linkedin.com/in/ACoAAExample_ID-for-test');
   await page.evaluate(()=>document.querySelector('#send-dialog').close());
   await send(MAIL,draft.revision);assert.equal(await page.locator('#send-later').innerText(),'Send later');
   assert.equal(await page.locator('#send-act .primary').innerText(),'Send now');

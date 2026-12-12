@@ -24,6 +24,8 @@ It reads very slowly: one page at a time, minutes apart, a few dozen pages a day
 
 A reply in [Inbox](inbox.md) when you press **Send**, or a message you approve on a to-do. Inbox replies go in order using your Machine's signed-in browser. Replies can reuse a tab in the background while your Machine reads older messages. If LinkedIn doesn't confirm a reply, your Machine checks for it without sending it again.
 
+When a draft is addressed to a profile, its send preview links to the recipient's public handle or shows **LinkedIn profile** if the handle is unknown.
+
 The LinkedIn welcome below follows its own schedule after you approve its texts.
 
 LinkedIn doesn't offer an official way to do this. Reading and an occasional message you approved is very unlikely to cause trouble; mass or automated sending can get an account blocked.

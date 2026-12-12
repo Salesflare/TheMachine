@@ -16,9 +16,9 @@ Your own changes show at once. New people, new messages on their timelines and l
 
 ## Back to where you were
 
-On a computer, a page opened from somewhere else, like a name in an Inbox conversation, has **‹ Inbox** (or **‹ To-dos**, **‹ Calendar**) at its top left. It takes you back to the same place: the same filter, the conversation still open, the list where you left it. Your browser's Back and your mouse's back button do the same.
+A person's page has one back link on both a computer and a phone: **‹ Inbox** if you opened it from an Inbox conversation, or **‹ People** to go to the People list.
 
-A page you open from the Graph itself shows the Graph's own path instead. On a phone, use **‹ People** or your phone's Back.
+**‹ Inbox** takes you back to the same filter, open conversation, and spot in the list. Your browser's Back does the same. Other Graph records can also link back to the tab you opened them from, such as **‹ To-dos** or **‹ Calendar**.
 
 ## Updated today
 
