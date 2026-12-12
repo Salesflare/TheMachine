@@ -389,16 +389,12 @@ class HistoryNotes(unittest.TestCase):
         kept, gone = history_notes.consolidated(notes, notes, {'rules': [{'text': 'x', 'from': ['N3', 'N4']}, {'text': 'y', 'from': ['N1', 'N2']}]})
         self.assertEqual(gone, 0)
 
-    def test_one_way_of_working_told_to_two_people_is_one_rule_for_everyone(self):
-        notes = [{'kind': 'rule', 'text': 'You do no free pilot projects.', 'quote': "I don't do free pilots", 'about': 'Jules', 'node': 'n1', 'scope': 'with:n1', 'area': 'work', 'at': '1'},
-                 {'kind': 'rule', 'text': 'You do no unpaid pilot work for anyone.', 'quote': 'no unpaid pilot work', 'about': 'Ben', 'node': 'n2', 'scope': 'with:n2', 'area': 'work', 'at': '2'},
-                 {'kind': 'fact', 'text': 'Carla gets two calls a month.', 'quote': 'two calls a month', 'about': 'Carla', 'node': 'n3', 'scope': 'with:n3', 'area': 'work', 'at': '3'},
-                 {'kind': 'fact', 'text': 'Tom gets three calls a month.', 'quote': 'three calls a month', 'about': 'Tom', 'node': 'n4', 'scope': 'with:n4', 'area': 'work', 'at': '4'}]
-        kept, gone = history_notes.consolidated(notes, notes, {'rules': [{'text': 'No free pilots.', 'from': ['N1', 'N2']}, {'text': 'Calls.', 'from': ['N3', 'N4']}]})
-        self.assertEqual(gone, 1)  # their own terms (each with their own numbers) stay apart
-        self.assertEqual([(n['text'], history_notes.scope_of(n), n['about']) for n in kept],
-                         [('You do no unpaid pilot work for anyone.', 'area', ''), ('Carla gets two calls a month.', 'with:n3', 'Carla'),
-                          ('Tom gets three calls a month.', 'with:n4', 'Tom')])
+    def test_the_same_private_terms_with_two_people_never_become_a_rule_for_everyone(self):
+        notes = [{'kind': 'rule', 'text': 'Jules gets 10% off every order.', 'quote': 'you get 10% off every order', 'about': 'Jules', 'node': 'n1', 'scope': 'with:n1', 'area': 'work', 'at': '1'},
+                 {'kind': 'rule', 'text': 'Ben gets 10% off every order.', 'quote': 'you get 10% off every order', 'about': 'Ben', 'node': 'n2', 'scope': 'with:n2', 'area': 'work', 'at': '2'}]
+        kept, gone = history_notes.consolidated(notes, notes, {'rules': [{'text': 'Everyone gets 10% off every order.', 'from': ['N1', 'N2']}]})
+        self.assertEqual(gone, 0)  # said in two private conversations: each stays with its own person, never widened
+        self.assertEqual([history_notes.scope_of(n) for n in kept], ['with:n1', 'with:n2'])
 
     def test_one_persons_copy_of_a_rule_for_everyone_goes_and_their_own_terms_stay(self):
         current = [{'id': 1, 'text': 'Every booking needs a 30% deposit to confirm.', 'scope': 'area'}]
@@ -567,6 +563,7 @@ class HistoryNotes(unittest.TestCase):
         app = object.__new__(a.App)
         app.store, app.config = self.store, CONFIG
         app.owner_emails = lambda: {ME}
+        app.background_pause = lambda job=None, **k: None
         self.mail(50, 'I only send contracts as PDF, never as Word files.')
         self.in_()
         return app

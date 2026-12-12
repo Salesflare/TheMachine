@@ -1607,8 +1607,11 @@ keeps their standing ways of working as notes: how they like things done, what t
 accountant is, how a kind of task goes. Later passes read what came in since, from a cursor per connection, so it keeps
 learning from new messages and from older history that arrives later (a deeper History choice). A pass reads one
 connection, or the first passes of small ones together (`first_together`, up to 40 of the owner's messages in all), so
-one review sees a rule told on two of them. Each pass on the
-background model, after `background_pause` like all background work, never while a review or a preparation runs, in
+one review sees a rule told on two of them. A first pass reads the richest sample of a long history by design and
+leaves the rest unread; a message it took and a turn did not read stays pending on the cursor and goes first next
+time. Each pass on the
+background model, after `background_pause` like all background work, never while a review or a preparation runs
+(both checked again before every turn: one that began mid-pass stops it, nothing saved and nothing marked read), in
 at most 8 turns (`MAX_TURNS`, which counts every model call of the pass; some 12,000 tokens in and 7,000 out per
 pass). It reads only what is stored: no source is asked anything. `history_notes: false` in config.json turns it off.
 
@@ -1663,7 +1666,8 @@ pass). It reads only what is stored: no source is asked anything. `history_notes
   them ("I read client mail on Mondays"); their duties stay theirs. The model says who does it, by meaning in any language: when the owner's "you" means
   who heard it ("Ravi, the invoices are yours"), the note names them and holds with them, else it is dropped. A deal for one person or company stays theirs, also when told to a colleague. One the
   message never names is not who it holds for: who heard it decides. Else it holds only with
-  the one it holds for or was said to (scope `with:<node>`, on their Graph page); one the Graph can't place is not kept,
+  the one it holds for or was said to (scope `with:<node>`, on their Graph page, found by the source's own id for who
+  it was said to, by a name only when one record has it); one the Graph can't place is not kept,
   except a named colleague's duty ("Pat runs payroll") told to the owner's own colleagues only, which is kept in its
   area. A client's terms whose person the Graph can't place are dropped, never everyone's.
 - One review turn, at low effort (`REVIEW_THINKING`; the Gateway's thinking level, Claude Code's effort on a Claude
@@ -1673,8 +1677,9 @@ pass). It reads only what is stored: no source is asked anything. `history_notes
   says which notes a later message or note ended (another number, who handles it, a preference, a one-off), and
   rewrites the rest as a set of unique rules, each with the notes it covers. A note on Learning it says a new note
   ends (`ended` with `by`) is set aside when the new note's message is newer than that note's (`newer_than`).
-- The newer wins in code too, by when the messages were sent, never by when they were read (`newer_than`: the two
-  messages' times when both are known, so a correction an hour later wins; by the day, where the same day is not
+- The newer wins in code too, by when the messages were written, never by when they were read, whichever kind
+  (rule or fact) either turn called them (`newer_than`: the two messages' times when both are known, an edited Slack
+  message's edit time for what its edit says (`version_at`), so a correction an hour later wins; by the day, where the same day is not
   newer, for a fact on Learning whose message is not stored), through one comparison (`changed`:
   one thing, other numbers) always for the same people (`scope_of`: everyone, or one client by their Graph node on
   every connection) in one area: of two new notes the older goes (`superseded`). A note no newer than a fact on
@@ -1687,9 +1692,9 @@ pass). It reads only what is stored: no source is asked anything. `history_notes
 - A note the owner removed never comes back, also when they say it again in the same or like words (`like_quote`),
   in other words (the review turn sees up to 40 removed notes in the new notes' areas and for the same people or
   everyone, the closest in meaning to each new note first, by the stored vectors of its message and of the removed
-  note and by their words, however long ago it was removed; when a vector is missing, embeddings off or not made
-  yet, it is all of them: the first 40 in the review turn and the rest in `REMOVED_CHECK` turns of 40 or more, the
-  pass keeping turns for them when more than 40 were removed, so words never decide which are checked; Forget keeps a removed fact's vector apart in
+  note and by their words, however long ago it was removed; vectors only order them, with or without embeddings it is
+  all of them: the first 40 in the review turn and the rest in `REMOVED_CHECK` turns of 40 or more, the
+  pass keeping turns for them when more than 40 were removed, so neither words nor vectors decide which are checked; Forget keeps a removed fact's vector apart in
   `forgotten_vectors`, which no search or prompt reads, for this check only; it lists the new ones that say the same), or from the
   message it came from (its message ids kept, `history_notes_evidence:<fact>`).
 - One rule said twice in other words or from two sides, or said in parts (a goal and its target, one person's duties
@@ -1701,8 +1706,7 @@ pass). It reads only what is stored: no source is asked anything. `history_notes
   each with its day, all checked again at save. Else the richest note stays as it is. One already on Learning keeps
   its wording. An answer that puts a note in two rules is not taken: the notes then stay as they are. A note for
   one person that says, with the same numbers, what a rule for everyone says goes: that rule covers them (`covered`).
-  One way of the owner's said the same to two people or more, with nothing of theirs in it and the same numbers, is
-  one rule for everyone; terms with their own numbers stay apart. Two notes from
+  The same terms in two private conversations stay with each person: repetition never widens a note. Two notes from
   one stretch of one message, for the same people, are one note before the review.
 - A note's words and day are one message's, checked again when it is saved, or, for a rule said in parts, each clause's
   words are one of its messages'.

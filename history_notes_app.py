@@ -21,6 +21,10 @@ import timeutil
 from timeutil import clock, local_tz
 
 LOG = logging.getLogger('personal-assistant')
+class Held(Exception):
+    """A gate the step checks (a review, a preparation, the budget) closed mid-pass: never counted as a failure."""
+
+
 TRIES = 3  # passes that failed on the same connections before they are left alone (a later pass: until the next day)
 PREPARATION_HOURS = 2  # a preparation started longer ago than this no longer holds the notes back
 
@@ -65,6 +69,12 @@ class HistoryNotesApp:
         answered = []
 
         def ask(prompt, thinking=None):
+            # the gates the step checked hold before every turn too: a review, a preparation or a budget hold that
+            # began mid-pass stops it, nothing saved and the cursor where it was, and it goes on at a later step
+            with self.store.connect() as db:
+                held = history_notes_busy(db)
+            if held or self.background_pause(job='history-notes'):
+                raise Held()
             reply = given(prompt, thinking=thinking) if thinking else given(prompt)
             answered.append(True)
             return reply
@@ -80,6 +90,9 @@ class HistoryNotesApp:
                 with self.store.connect() as db:
                     db.execute('BEGIN IMMEDIATE')
                     history_notes.set_since(db, account_ids, after)
+        except Held:
+            LOG.info('history notes: held mid-pass, goes on at a later step')
+            return {'error': 'Held'}
         except Exception as error:  # noqa: BLE001 - a pass that fails is tried again later, TRIES times; nothing depends on it
             # The model isn't there now: a later step tries again. Once it answered in this pass, a turn it then refused
             # counts as a try like any failure, so a pass never spends its turns again every step
