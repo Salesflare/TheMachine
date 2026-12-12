@@ -471,6 +471,11 @@ The full list, computed from the code: `python3 tests/test_architecture.py --own
   The main script and each lazy bundle are named by their contents and negotiate compression regardless of size.
   The raw `dashboard/` parts are never served. Recovery stays inline so it can offer Try again if the main script
   fails to load, and retry when the device comes back online or the page is visible again.
+- **First load:** keep the Messages page's route and the shared message openers in `events-open.js`; load its results
+  in `events-list.js` on demand. Snooze and Send later share the picker in `todos-snooze.js`. The full-size photo
+  dialog in `events-photo-zoom.js` loads on a thumbnail tap; the thumbnails can draw without it. The message
+  viewer and Conversation info share the link and media helpers in `events-message-media.js`, fetched in
+  parallel with `msgview` by `lazyPart`.
 - **A big page or script** is split before it nears 450 KiB: Aikido skips big files (some just over 500 KiB already
   go unscanned), so a bigger one ships unchecked (see the size rule below).
 - **Markup in the dashboard:** build elements with `make()`, or write markup with ``html`...` `` and put it in the page

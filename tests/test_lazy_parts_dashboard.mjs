@@ -25,6 +25,10 @@ const lazyNames=Object.fromEntries(Object.keys(files).map(f=>[f.split('-')[1],f]
 const page=(source.slice(0,cut)+`<script>self.LAZY_FILES=${JSON.stringify(lazyNames)}</script><script src="${main}"></script></html>\n`)
  .replace('__CSRF__','').replaceAll('__UI_VERSION__','v1').replace('__BASE__','/').replace('__CACHE_SCOPE__','s'.repeat(32));
 const state={suggestions:[],promises:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],review_live:{runs:[]},connectors:[{id:'mail',service:'gmail',email:'owner@example.org',display_name:'Mail',status:'ok'}],fleet:{on:false,fleets:[]},skills:{skills:[],hints:[]}};
+const photo='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+const todo={id:'2'.repeat(16),title:'Check the attachment',body:'Photo received.',status:'pending',scope:'work',event_ids:[1],
+ created_at:new Date().toISOString(),photos:[{src:photo,alt:'Sample photo'}]};
+const original={event_id:1,kind:'WhatsApp',chat:'Sample chat',body:'https://shop.example/items/small-desk-lamp',occurred_at:todo.created_at};
 // holdOnly: only the part a block is about waits (a browser asks for at most 6 at a time from one host, so with the
 // others held too, that part might never be asked for)
 let hold=null,holdOnly=null,refuse=false;const asked=[];
@@ -34,6 +38,8 @@ const server=createServer(async(req,res)=>{const url=new URL(req.url,'http://fix
  if(files[name]){asked.push(name);if(hold&&(!holdOnly||name.startsWith(holdOnly)))await hold;if(refuse){res.statusCode=404;res.end('{}');return}res.setHeader('Content-Type','text/javascript');res.end(files[name]);return}
  res.setHeader('Content-Type','application/json');if(url.pathname==='/api/status'){res.end(JSON.stringify(state));return}
  if(url.pathname==='/api/routines'){res.end(JSON.stringify({routines:[],suggested:[]}));return}
+ if(url.pathname==='/api/events'){res.end('[]');return}
+ if(url.pathname==='/api/originals'){res.end(JSON.stringify({originals:[original]}));return}
  res.statusCode=url.pathname.startsWith('/brand/')||url.pathname==='/sw.js'?404:200;res.end('{}')});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const base='http://127.0.0.1:'+server.address().port+'/';
@@ -55,7 +61,8 @@ try{
   for(const until=Date.now()+20000;!asked.length;){assert.ok(Date.now()<until,'the parts are asked for once the page is drawn');await new Promise(r=>setTimeout(r,50))}
   await new Promise(r=>setTimeout(r,1500));assert.equal(asked.length,1,'one part at a time');
   assert.equal(await p.evaluate(()=>typeof helpOpen+typeof openGame+typeof pjOpen+typeof routinesLoad+typeof talkStart+typeof openClearRun+typeof splOpen+typeof frOpen+typeof fuOpen
-   +typeof ncOpen+typeof palShow+typeof sendOpen+typeof signinOpen+typeof emailOpen+typeof micStart+typeof talkPaint+typeof renderNotify+typeof renderShare),'undefined'.repeat(18));
+   +typeof ncOpen+typeof palShow+typeof sendOpen+typeof signinOpen+typeof emailOpen+typeof micStart+typeof talkPaint+typeof renderNotify+typeof renderShare
+   +typeof evAnswer+typeof snoozeOpen+typeof openPhoto+typeof linkCard),'undefined'.repeat(22));
   const graphRules=()=>p.evaluate(()=>[document.querySelector('style[data-lazy-css="graph-pages.css"]').textContent.includes('.graph-list{'),getComputedStyle(document.body.appendChild(Object.assign(document.createElement('div'),{className:'graph-list'}))).display]);
   assert.deepEqual(await graphRules(),[false,'block']);
   await p.locator('#suggestions .all-clear .poke').click();
@@ -149,6 +156,35 @@ try{
   assert.equal(await p.locator(shown).count(),0);
   release();hold=null;holdOnly=null;await p.locator(shown).waitFor();
   await context.close()}
+ // A cold Messages link, Snooze, a thumbnail tap and a message viewer each wait for their own part.
+ {const was=state.suggestions;state.suggestions=[todo];
+  for(const group of ['messages','snooze','photozoom','msgmedia']){
+   let release;hold=new Promise(r=>release=r);holdOnly='lazy-'+group+'-';
+   const context=await browser.newContext({viewport:{width:390,height:844}});
+   await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
+   const p=await context.newPage();p.on('pageerror',e=>errors.push(group+': '+e.message+' '+e.stack));
+   await p.goto(base,{waitUntil:'load'});await wholeDrawn(p);
+   const request=p.waitForRequest(r=>r.url()===base+lazyNames[group]);
+   let drawn;
+   switch(group){
+    case 'messages':
+     await p.evaluate(()=>{location.hash='#messages'});drawn=p.locator('#results strong',{hasText:'No matching messages.'});break;
+    case 'snooze':
+     await p.evaluate(id=>{location.hash='#snooze-custom='+id},todo.id);drawn=p.locator('#snooze-dialog[open] #snooze-days [data-day]').first();break;
+    case 'photozoom':
+     await p.locator('#task-'+todo.id+' .wa-photo').click();drawn=p.locator('#wa-photo-view[open] img');break;
+    case 'msgmedia':
+     await p.evaluate(()=>{openOriginal(1,'Sample chat')});
+     // The main renderer can arrive while its helper is held, but it must wait before drawing the thread.
+     await p.waitForFunction(()=>typeof chatThreadHTML==='function');
+     drawn=p.locator('#email-content .convo-link-name',{hasText:'Small desk lamp'});break;
+   }
+   await request;assert.equal(await drawn.count(),0);
+   release();hold=null;holdOnly=null;await drawn.waitFor();
+   if(group==='photozoom')assert.equal(await drawn.getAttribute('src'),photo);
+   await context.close();
+  }
+  state.suggestions=was}
  // The Graph's part held back: a paused batch of follow-ups shows over the to-dos, and a board's review opens with its drafts
  {let release;hold=new Promise(r=>release=r);holdOnly='lazy-graph-';const was=state.suggestions;
   state.suggestions=[{id:'4'.repeat(16),title:'Follow up',body:'Text.',status:'prepared',scope:'work',created_at:new Date().toISOString(),preparation_status:'done',event_ids:[1],

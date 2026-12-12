@@ -32,7 +32,7 @@ const localeDate=(v,loc,o)=>localeFmt(v,loc,o,false),localeTime=(v,loc,o)=>local
 const fmtHM=(v,o)=>localeTime(v,H12?'en-US':'en-GB',{...(H12?{hour:'numeric',minute:'2-digit',hour12:true}:{hour:'2-digit',minute:'2-digit',hourCycle:'h23'}),...o});
 // Sat, Oct 24, 14:05
 const fmtDHM=(v,d,o)=>localeDate(v,DL,{...d,...o})+', '+fmtHM(v,o);
-let snoozeId=null,snoozeDay=null,snoozeMonth=null,snoozePick=null,lastOk=0,refreshFailed=false;
+let lastOk=0,refreshFailed=false;
 // csrf, UI_VERSION and CACHE_SCOPE: the page's own script before this one (dashboard.html)
 let state={};
 // Selectors an older browser rejects with a SyntaxError (:modal, :focus-visible): asked here, with a fallback.
@@ -180,7 +180,9 @@ const date=v=>v?fmtDHM(v,{month:'short',day:'numeric',year:'numeric'}):t('Not ye
 // there (or has no file). lazyRun(group,fn): fn now when it's there, else once it is, and once only: each to-do that
 // needs a part asks for a redraw on every draw, which queued 60 to 80 whole redraws on a first load.
 const lazyLoads={},lazyDone={},lazyWait={};let lazyAllRun=null,lazySoonRun=false;
-function lazyPart(group){const file=self.LAZY_FILES?.[group];if(!file||lazyDone[group])return Promise.resolve();
+// Message and Conversation info renderers share the media helpers. Load both files in parallel on the first open.
+function lazyPart(group){const script=lazyScript(group);return group==='msgview'&&!lazyIn('msgmedia')?Promise.all([script,lazyScript('msgmedia')]):script}
+function lazyScript(group){const file=self.LAZY_FILES?.[group];if(!file||lazyDone[group])return Promise.resolve();
  // a load that fails while the Machine restarts (seconds: unreachable or a 502-504) is tried again for a while before it says Offline
  return lazyLoads[group]??=new Promise((ok,fail)=>{const until=Date.now()+45000,no=()=>{delete lazyLoads[group];fail(new Error(t('Offline.')))},
   again=()=>navigator.onLine!==false&&Date.now()<until?setTimeout(load,3000):no(),
@@ -197,7 +199,7 @@ function lazySoon(){if(lazySoonRun||!self.LAZY_FILES)return;lazySoonRun=true;
  const go=()=>lazyAllRun||(lazyTouched=performance.now(),lazyAll());
  if(document.readyState==='complete')go();else{addEventListener('load',go,{once:true});setTimeout(go,5000)}}
 addEventListener('popstate',e=>backPop(e));  // shell-back.js
-const lazyIn=group=>!self.LAZY_FILES?.[group]||!!lazyDone[group];
+const lazyIn=group=>(!self.LAZY_FILES?.[group]||!!lazyDone[group])&&(group!=='msgview'||lazyIn('msgmedia'));
 // The browser pane's and the sign-in's frames wait in the markup as <template data-frame="<id>">, in their place, until
 // first used: each empty frame made a document and a script context of its own on every load (~50 ms of a phone's start
 // each). frameOn(id): the frame, put in its place first when it isn't there yet. Before that, $('#<id>') finds none.

@@ -55,13 +55,6 @@ dialog:not(#palette):not(#new-card)[data-line] .snooze-heading h2{flex:1;min-wid
   #help-panel:not(#_) #help-ask-pane:not([hidden]){flex:1 1 0;min-height:0;padding-bottom:calc(12px + env(safe-area-inset-bottom))}
   #help-panel:not(#_) .help-log{flex:1 1 0;min-height:0;max-height:none;overflow:auto}
   #help-panel:not(#_) #help-bug-pane:not([hidden]),#help-panel:not(#_) #bug-form{display:flex;flex-direction:column;flex:1 0 auto}
-  #snooze-dialog:not(#_):not(#_){inset:auto 0 0;height:auto;max-height:min(85dvh,var(--vv-h,100dvh));padding:24px 10px calc(14px + env(safe-area-inset-bottom));border:solid var(--border);border-width:1px 0 0;border-radius:20px 20px 0 0;background:var(--surface);box-shadow:0 -10px 40px #0006;scroll-padding:0}
-  #snooze-dialog:not(#_):not(#_)::backdrop{background:#0009;backdrop-filter:none}
-  #snooze-dialog:not(#_):not(#_)::before{content:'';position:absolute;top:9px;left:50%;width:36px;height:4px;margin-left:-18px;border-radius:2px;background:var(--border-strong,var(--border))}
-  #snooze-dialog:not(#_):not(#_) .snooze-heading{position:static;margin:0 0 4px;padding:0 0 0 14px;background:none;box-shadow:none}
-  #snooze-dialog:not(#_):not(#_) #snooze-for{margin:0 14px 10px}
-  #snooze-dialog:not(#_):not(#_):not(#_) #snooze-calendar>.snooze-footer{position:static;margin:14px 0 0;padding:0;background:none;box-shadow:none}
-  #snooze-dialog:not(#_):not(#_) #snooze-quick button{min-height:48px;padding:12px 14px;font-size:1rem}
 }`}));
 // A reply window's head (replyHead, events-reply-chat.js) stays whole as a chat app's: photo, name and the line under
 // it on one middle line with Back and ⋮, never one smaller line.

@@ -87,7 +87,7 @@ function rowRefocus(id){const k=rowMenuKeys;rowMenuKeys=null;if(!k)return;const 
  requestAnimationFrame(()=>setTimeout(()=>{const f=document.activeElement;if(gen===rowMenuGen&&(!f||f===document.body||f.closest('#side-cards')))go()},50))}
 const rowKeys=a=>{const rows=[...document.querySelectorAll('#side-cards a[href^="#chat="]')],i=rows.indexOf(a);return {next:rowId(rows[i+1]),prev:rowId(rows[i-1])}};
 async function rowAct(choice,id){const k=rowMenuKeys;rowMenuClose();
- if(choice==='snooze'){rowMenuKeys=null;openSnooze(id);if(k)$('#snooze-dialog').addEventListener('close',()=>{rowMenuKeys=k;rowRefocus(id)},{once:true});return}
+ if(choice==='snooze'){rowMenuKeys=null;openSnooze(id,false,()=>{if(k)$('#snooze-dialog').addEventListener('close',()=>{rowMenuKeys=k;rowRefocus(id)},{once:true})});return}
  try{const go=saveDecision(id,choice,'');rowMenuKeys=k;rowRefocus(id);await go}catch(err){errCaught(err);toast(err.message,true)}}
 rowMore.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();const r=rowMore.getBoundingClientRect();rowMenu(rowMore.dataset.id,r.left,r.bottom+4,null,r.top-4)});
 document.addEventListener('click',e=>{const rn=e.target.closest('[data-row-rename]'),op=e.target.closest('[data-row-open]'),act=e.target.closest('.row-menu [data-row-act]');

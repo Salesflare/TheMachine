@@ -185,33 +185,8 @@ details.tech{margin:6px 0 0;font-size:.82rem}details.tech>summary{cursor:pointer
 /* Snooze dialog */
 dialog{width:380px;max-width:calc(100% - 32px);max-height:calc(100dvh - 24px);overflow:auto;color:inherit}
 dialog::backdrop{background:#15171bb3}
-#snooze-dialog [hidden]{display:none}
 .snooze-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:14px}
 .snooze-heading button{padding:2px 10px;font-size:1.3rem;line-height:1.3;background:transparent;border-color:transparent;color:var(--muted)}
-/* Snooze is a compact menu like a to-do's …: its title, then one row per time, Choose date last and alike (it opens
-   the month in place). On a phone it is a bottom sheet like the … (shell-sheets.js). */
-#snooze-dialog{width:300px;padding:14px 6px 6px}
-#snooze-dialog .snooze-heading{margin:0 4px 6px;padding-left:8px}
-#snooze-for{display:grid;gap:6px;justify-items:start;margin:0 12px 10px;color:var(--muted);font-size:.85rem;line-height:1.35}#snooze-for:empty{display:none}
-#snooze-for>:first-child{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
-#snooze-quick,.snooze-presets{display:flex;flex-direction:column;gap:1px}
-#snooze-quick button{width:100%;min-height:0;margin:0;padding:8px 12px;border:0;border-radius:8px;background:none;box-shadow:none;color:var(--text);font:500 .92rem/1.35 var(--sans);text-align:left}
-#snooze-quick button:hover,#snooze-quick button:focus-visible{background:var(--tile)}
-#snooze-calendar,#snooze-error{padding:0 8px 6px}
-.snooze-time-row{display:flex;align-items:center;gap:12px;margin:12px 0 4px}
-.snooze-time-row input{width:auto;flex:1;min-width:0;margin:0;background:var(--sunken)}
-#snooze-error:empty{display:none}
-#later-note{margin:6px 12px 10px;color:var(--muted);font-size:.8rem;line-height:1.45}
-.snooze-footer{display:flex;justify-content:space-between;gap:8px;margin-top:14px}
-.month-nav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 8px}
-.month-nav strong{color:var(--cream)}
-.month-nav button{padding:4px 12px;background:transparent}
-.month-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
-.month-grid>span{text-align:center;font:.72rem var(--mono);color:var(--faint);padding:4px 0}
-.month-grid>button{padding:5px 0;border-radius:8px;min-width:0;min-height:36px;background:transparent;border-color:transparent;font-variant-numeric:tabular-nums}
-.month-grid>button:hover{background:var(--surface-2);border-color:var(--border-strong)}
-.month-grid>button.today{border-color:var(--amber)}
-.month-grid>button:disabled{opacity:.28;cursor:default;background:transparent}
 .settings-link{gap:6px;background:transparent;font:inherit;font-size:.85rem;cursor:pointer;min-height:36px;padding:6px 12px}.settings-link:hover{border-color:var(--mint)}
 .settings-link svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8}.settings-link .teeth{stroke-width:2.6;stroke-dasharray:3.2 3.24}
 @media(max-width:560px){.settings-link .lbl{display:none}.settings-link{padding:6px 9px}}
