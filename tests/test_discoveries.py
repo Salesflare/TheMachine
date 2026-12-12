@@ -1,4 +1,4 @@
-"""Discoveries (routine_templates.py, discoveries.py, discoveries_app.py, docs/help/routines.md "Templates"): a weekly
+"""Discoveries (routine_templates.py, discoveries.py, discoveries_app.py; the Routines help, "Templates"): a weekly
 look outside, from what the owner works on, for what could change what they do. Plain code reads the context and
 checks every query before it goes out; one small call plans, one judges; a find is a quiet to-do in its topic's area
 with its pages as sources. Nothing repeats, a run stays in its budget, and finding nothing is fine. Made-up owners,

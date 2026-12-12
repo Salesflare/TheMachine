@@ -49,7 +49,6 @@ OPEN_DAYS = 3               # a to-do open this long counts as an open problem
 QUERY_WORDS = 8
 LINE = 140                  # characters of each context line
 PROJECTS, PROBLEMS, FACTS, INTERESTS = 6, 6, 8, 8
-SEEN_DAYS = 365
 _WORD = re.compile(r"[^\W_]+(?:['’][^\W_]+)?")
 _SMALL = frozenset('the and for with from that this what how new about into your our their are was its'.split())
 
@@ -344,7 +343,6 @@ def looked_up(db, topic, area, stamp, topics):
 
 def saw(db, results, stamp):
     db.executemany('INSERT OR IGNORE INTO discover_seen(url_hash,at) VALUES(?,?)', [(url_hash(r['url']), stamp) for r in results])
-    db.execute('DELETE FROM discover_seen WHERE at<?', ((dt.datetime.fromisoformat(stamp) - dt.timedelta(days=SEEN_DAYS)).isoformat(),))
 
 
 def found(db, suggestion_id, topic_id, title, stamp):
