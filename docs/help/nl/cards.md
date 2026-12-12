@@ -107,7 +107,7 @@ Alleen mail aan jou wordt meegeteld. Je eigen antwoorden worden gelezen voor con
 
 ## De knoppen
 
-Bij een to-do staat de volgende stap, zoals **Doe het**, **Reactie schrijven** of **Nakijken en versturen**, met daarnaast **Snoozen**. Zie [Doe het](do-it.md) en [Snooze](snooze.md).
+Bij een to-do staat de volgende stap, zoals **Doe het**, **Reactie schrijven** of **Nakijken en versturen**, met daarnaast **Snoozen**. Zie [Doe het](do-it.md) en [Snoozen](snooze.md).
 
 Met **Wijzigingen vragen** geef je aan wat er moet veranderen: hoe iets moet worden gedaan of, zodra er een concept klaarstaat, wat daarin moet veranderen. Als je het tekstvak niet afmaakt, staat je tekst er nog als je terugkomt. Met **Annuleren** verwijder je de tekst.
 

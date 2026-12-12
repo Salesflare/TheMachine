@@ -1,60 +1,61 @@
 ---
 title: Microsoft Outlook und Kalender
 area: connections
-summary: Outlook-Mails und -Termine für Microsoft 365 und Outlook.com. E-Mails werden erst nach deiner Freigabe gesendet.
+summary: E-Mails und Besprechungen aus Outlook für Microsoft 365 und Outlook.com. E-Mails werden erst nach deiner Freigabe gesendet.
 covers: connector:outlook, connector:outlook_calendar
 code: ms_graph.py, ms_photos.py, onboarding.py, mail_wake.py
 site: Connect Microsoft, Copy link, I'm the admin: approve now, Disconnect, Sign in with Microsoft, Use your own app
 order: 12
-translated: 8db2a21219893604
+translated: 0d97bc7babdbf595
 ---
 ## Was gelesen wird
 
-- **Outlook**: alle deine Mails der letzten 7 Tage, wenn du die Verbindung herstellst, und danach alle neuen Mails.
-- **Outlook-Kalender**: deine Termine, nur lesend.
+- **Outlook**: alle deine E-Mails, die der letzten 7 Tage beim Verbinden und danach alle neuen.
+- **Outlook-Kalender**: deine Besprechungen, nur lesbar.
 
-Neue Mails kommen normalerweise innerhalb einer Minute an: Microsoft informiert den Hostingdienst, dass neue Mails in deinem Posteingang liegen, ohne die Mails selbst zu übermitteln. Der Hostingdienst weist deine Machine dann an, nachzusehen. Wenn das nicht eingerichtet ist, prüft deine Machine alle 5 Minuten.
+Neue E-Mails treffen meist innerhalb einer Minute ein: Microsoft informiert den Hostingdienst, dass neue E-Mails in deinem Posteingang liegen, ohne deren Inhalt zu übermitteln. Der Hostingdienst weist dann deine Machine an, nachzusehen. Falls das nicht eingerichtet ist, prüft deine Machine alle 5 Minuten.
 
-Mails unter „Sonstiges“ und Newsletter werden zunächst kurz geprüft: Absender, Betreff und ein paar Wörter. Wenn eine Mail wichtig ist, wird sie vollständig gelesen und kann zu einer Aufgabe werden.
+E-Mails unter „Sonstiges“ und Newsletter werden zuerst kurz geprüft: Absender, Betreff und ein paar Wörter. Wenn etwas wichtig ist, wird die E-Mail vollständig gelesen und kann zu einer Aufgabe werden.
 
 ## Was gesendet und geändert werden kann
 
-- Eine E-Mail aus einer Aufgabe, aber erst nachdem du sie freigegeben hast. Sie wird von der Adresse des Postfachs aus gesendet, nicht von einem Alias.
-- Eine Antwort wird in die Outlook-Unterhaltung der E-Mail eingefügt, auf die sie antwortet.
-- Nachdem eine Antwort gesendet wurde, werden die Nachrichten des Threads für einige Tage in einen Ordner für zurückgestellte Mails in Outlook verschoben (3 Tage, sofern in der Aufgabe nichts anderes steht). Danach kommen sie zurück in den Posteingang oder früher, wenn jemand antwortet. Sie bleiben nie länger als bis zum Fälligkeitsdatum der Aufgabe dort. Bei der Prüfung wird dir das vor dem Senden mitgeteilt.
+- Eine E-Mail aus einer Aufgabe, aber erst nach deiner Freigabe. Sie wird von der Adresse des Postfachs selbst gesendet, nicht von einem Alias.
+- Eine Antwort erscheint im Outlook-Unterhaltungsverlauf der E-Mail, auf die sie antwortet.
+- Sobald Outlook die Antwort bestätigt, werden die Nachrichten des Threads im Posteingang für einige Tage in einen Ordner „Zurückgestellt“ verschoben (3 Tage, sofern in der Aufgabe nichts anderes steht). Danach kommen sie zurück oder wenn jemand antwortet. Sie bleiben nie über die Frist hinaus dort.
+- Die Aufgabe bleibt unter **Für dich** und zeigt **Wird gesendet…**, während Outlook die Antwort prüft. In dieser Zeit kann sie nicht bearbeitet werden. Kann Outlook die Antwort nicht bestätigen, bleibt der Thread an Ort und Stelle und der Warnhinweis unter **Für dich** bestehen. Prüfe Outlook, bevor du die Antwort erneut sendest. Wenn die Antwort bearbeitet wurde, drücke **Als erledigt markieren**.
 
 Der Kalender wird nie geändert.
 
-Eine Gmail-Emoji-Reaktion kann in der zugehörigen E-Mail angezeigt werden. Über die Outlook-Verbindung können keine E-Mail-Reaktionen gesendet werden.
+Eine Emoji-Reaktion aus Gmail kann bei der E-Mail angezeigt werden. Über die Outlook-Verbindung lassen sich keine E-Mail-Reaktionen senden.
 
 ## Fotos von Kolleginnen, Kollegen und Kontakten
 
-Microsoft wird außerdem gebeten, grundlegende Profile in deiner Organisation (Name, E-Mail-Adresse und Foto) sowie deine Outlook-Kontakte auszulesen. Deine Machine verwendet sie nur für Fotos, Jobtitel und Unternehmen von Personen, die bereits in deinem Graph sind. Pro Tag werden höchstens 200 Fotos abgerufen. Bei Personen ohne Foto wird nach 30 Tagen erneut nachgesehen.
+Microsoft wird außerdem gebeten, grundlegende Profile in deiner Organisation (Name, E-Mail-Adresse und Foto) sowie deine Outlook-Kontakte auszulesen. Deine Machine verwendet diese Daten nur für Fotos, Jobtitel und Unternehmen von Personen, die bereits in deinem Graph sind, und für höchstens 200 Fotos pro Tag. Bei Personen ohne Foto wird nach 30 Tagen erneut nachgesehen.
 
-Möglicherweise muss die Admin-Person deiner Organisation die Fotos von Kolleginnen und Kollegen freigeben. Wenn nicht, wird Outlook trotzdem verbunden, nur ohne diese Fotos. Für ein Konto, das schon vorher verbunden wurde, gibt es eine Aufgabe: Drück **Neu verbinden** oder **Nicht nötig**, um sie endgültig zu schließen. Bei einem privaten Konto (Outlook.com, Hotmail) gibt es keine Kolleginnen und Kollegen. Deshalb fragt die Aufgabe nur nach Fotos von Kontakten.
+Der Admin deiner Organisation muss den Zugriff auf die Fotos von Kolleginnen und Kollegen möglicherweise genehmigen. Wenn nicht, wird Outlook trotzdem verbunden, nur ohne diese Fotos. Für ein Konto, das bereits vorher verbunden wurde, gibt es eine Aufgabe: Drücke **Neu verbinden** oder **Nicht nötig**, um sie endgültig zu schließen. Ein privates Konto (Outlook.com, Hotmail) hat keine Kolleginnen und Kollegen. Die Aufgabe bezieht sich dort also nur auf die Fotos deiner Kontakte.
 
-## Verbindung herstellen
+## Verbinden
 
 Auf einer gehosteten Machine:
 
 1. Öffne deine Einrichtungsseite unter app.themachine.computer/setup.
-2. Drück **Microsoft verbinden** und melde dich an.
-3. Wenn Microsoft eine Admin-Freigabe verlangt, schick den Link (**Link kopieren**) an die Admin-Person für Microsoft 365. Sobald die Freigabe erteilt ist, können alle in deiner Organisation die Verbindung herstellen. Wenn du selbst Admin bist, drück **Ich bin Admin: jetzt freigeben**.
+2. Drücke **Microsoft verbinden** und melde dich an.
+3. Wenn Microsoft eine Admin-Genehmigung anfordert, schicke deinem Microsoft 365-Admin den Link (**Link kopieren**). Sobald die Genehmigung erteilt wurde, kann sich jede Person in deiner Organisation verbinden. Wenn du Admin bist, drücke **Ich bin Admin: jetzt genehmigen**.
 
-Oder im Dashboard: Öffne **Verbindungen**, **E-Mail**, wähle Outlook aus und drück **Mit Microsoft anmelden**. Der Admin-Link steht direkt unter der Schaltfläche.
+Oder im Dashboard: **Verbindungen**, **E-Mail**, Outlook auswählen und **Mit Microsoft anmelden** drücken. Der Admin-Link steht direkt unter der Schaltfläche.
 
-Auf deinem eigenen Computer: Sobald er [mit deinem Konto gekoppelt ist](friends.md#a-machine-on-your-own-computer), öffne **Verbindungen**, dann **E-Mail**, wähle Outlook aus und drück **Mit Microsoft anmelden**. Mail und Kalender werden zusammen verbunden. Nach der Anmeldung bei Microsoft kehrst du in deinem Dashboard zu **Verbindungen** zurück.
+Auf deinem eigenen Computer, sobald er [mit deinem Konto gekoppelt ist](friends.md#a-machine-on-your-own-computer): Öffne **Verbindungen**, dann **E-Mail**, wähle Outlook aus und drücke **Mit Microsoft anmelden**. E-Mail und Kalender werden zusammen verbunden. Nach der Anmeldung bei Microsoft kehrst du im Dashboard zu **Verbindungen** zurück.
 
 Für IT-Teams mit einer eigenen Microsoft Entra-App: Öffne dort **Eigene App nutzen** oder führe `assistant connect outlook` aus.
 
 ## Verbindung entfernen
 
-- Auf einer gehosteten Machine: Drück **Trennen** neben dem Konto auf deiner Einrichtungsseite. Über **Trennen ↗** unter Verbindungen gelangst du dorthin.
-- Auf deinem eigenen Computer: Öffne **Verbindungen**, wähle das Konto aus, dann **Details** und anschließend **Trennen**.
+- Auf einer gehosteten Machine: Drücke auf deiner Einrichtungsseite neben dem Konto **Trennen**. Über **Trennen ↗** unter „Verbindungen“ gelangst du dorthin.
+- Auf deinem eigenen Computer: Öffne **Verbindungen**, wähle das Konto aus und dann **Details** und **Trennen**.
 
-## In Microsoft deinstallieren
+## Bei Microsoft entfernen
 
-Microsoft lässt uns die Anmeldung nicht widerrufen. Entferne die Verbindung deshalb auch dort:
+Microsoft lässt uns eine Anmeldung nicht widerrufen. Entferne die Verbindung deshalb auch dort:
 
-- Geschäfts- oder Schulkonto: myapps.microsoft.com
+- Geschäfts-, Schul- oder Unikonto: myapps.microsoft.com
 - Privates Konto: account.live.com/consent/Manage
