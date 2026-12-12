@@ -3,8 +3,9 @@
 What comes in (each an event, linked to people like mail): a doc someone shared with the owner (docs.shared), a comment
 or reply on a doc the owner owns or a thread they are in (docs.comment), a comment anywhere that @mentions them
 (docs.mention), and new suggested edits on a doc they own (docs.suggestion; tracked changes in Word). And, as the
-owner's knowledge, never news, each Google Doc and Word file's own text (docs.page, doc_pages.py): kept current as it
-changes, gone when the doc is deleted or no longer shared with the owner, older ones brought in as history.
+owner's knowledge, never news, each Google Doc's own text (docs.page, doc_pages.py): kept current as it changes, gone
+when the doc is deleted or no longer shared with the owner, older ones brought in as history. Word files are read on
+demand only (their text kept is a follow-up).
 
 The sign-in is the one the Machine already has for that address: Google through its token broker (google_api.py), and
 Microsoft through its broker or the owner's own app (ms_graph.py). Gmail's and gog's scopes stay as they are. Reading
@@ -333,8 +334,7 @@ class Microsoft:
 
     def delta(self, token):
         """Changed items in the owner's own drive since `token` (None: just a starting point), and the next token. A
-        token Microsoft no longer serves (410: resync required) starts over from a new starting point (`restarted`: what
-        was deleted meanwhile it never says, so doc_pages.microsoft_check asks for each document kept); what was read
+        token Microsoft no longer serves (410: resync required) starts over from a new starting point; what was read
         before stays."""
         items, params = [], ({'token': token} if token else {'token': 'latest'})
         for _ in range(20):
@@ -343,7 +343,6 @@ class Microsoft:
             except self.helpers.SourceError as error:
                 if not token or error.status != 410:
                     raise
-                self.restarted = True
                 return self.delta(None)
             items += [i for i in page.get('value') or [] if isinstance(i, dict)]
             link = page.get('@odata.nextLink')
@@ -383,8 +382,6 @@ class Microsoft:
                 data = response.read(MAX_DOWNLOAD + 1)
         except urllib.error.HTTPError as error:
             error.close()
-            if error.code == 429 or error.code >= 500:  # for a while: the sync's or history's rest, nothing skipped
-                raise self.helpers.SourceError('docs_microsoft', error.code, retry_after=60 if error.code == 429 else None) from None
             raise self.helpers.SourceError('docs_download', error.code) from None
         except (urllib.error.URLError, TimeoutError, OSError, http.client.HTTPException):
             raise self.helpers.SourceError('docs_network') from None
@@ -735,28 +732,16 @@ def sync_microsoft(store, config, account, helpers, state, now):
     own = [(str((i.get('parentReference') or {}).get('driveId') or ''), str(i['id']), True) for i in changes
            if i.get('id') and 'deleted' not in i and str(i.get('name') or '').lower().endswith(WORD)]
     pending = list(state.get('word_pending') or own + shared_docs)
-    pages, check = doc_pages.on(account), list(state.get('page_check') or [])
-    if pages and getattr(source, 'restarted', False):
-        check = doc_pages.held_pages(store, account['id'])  # deletions while the old token was stale: each kept one asked
-    if pages:  # deleted, or moved out of the owner's drive: what it said goes too
-        events += doc_pages.microsoft_gone(store, account, changes, now.isoformat())
-        found, check = doc_pages.microsoft_check(store, source, account, check, now.isoformat())
-        events += found
     for drive, item_id, owned in pending[:MAX_FILES]:
         try:
             item = source.item(drive, item_id)
             data = source.download(item)
         except helpers.SourceError as error:
-            if pages and owned and doc_pages.microsoft_refused(source, error):  # deleted or closed to the owner since listed
-                events += doc_pages.gone(store, account, now.isoformat(), [drive + '!' + item_id])
-                continue
-            if error.status in (403, 404, 410, 423) or error.category in ('docs_file_too_large', 'docs_unexpected_host', 'docs_download'):
+            if error.status in (403, 404, 423) or error.category in ('docs_file_too_large', 'docs_unexpected_host', 'docs_download'):
                 continue
             raise
         file_id = drive + '!' + item_id
         title, link = item.get('name'), item.get('webUrl')
-        if pages and owned:  # the owner's own drive only: its delta tells when a file goes, a shared list never does
-            events.append(doc_pages.microsoft_page(_parts(), account, file_id, item, data, owned, now.isoformat()))
         for c in word_comments(data):
             at = stamp(c['date']) or stamp(item.get('lastModifiedDateTime'))
             mention = owner in c['mailto']
@@ -791,15 +776,14 @@ def sync_microsoft(store, config, account, helpers, state, now):
     return events, {'seen': trim(seen), 'suggested': dict(list(marks.items())[-200:]),
                     'delta': state.get('delta') if remaining else token, 'word_pending': remaining,
                     'word_next': token if remaining else None, 'word_cycle_at': cycle_at if remaining else None,
-                    'shared_again': again.isoformat() if again and now < again else None, 'page_check': check,
+                    'shared_again': again.isoformat() if again and now < again else None,
                     'more': bool(remaining), 'caught_up_at': cycle_at}
 
 
 def _parts():
     """What doc_pages uses of this connector, handed over: the connector loader (machine/sources/connectors.py
     load_connector) runs this file as a module it never puts in sys.modules, so nothing may look it up there."""
-    return types.SimpleNamespace(DOC_MIME=DOC_MIME, WORD=WORD, word_text=word_text, link_token=link_token, zulu=zulu,
-                                 provider=provider, Google=Google, Microsoft=Microsoft)
+    return types.SimpleNamespace(DOC_MIME=DOC_MIME, zulu=zulu, provider=provider, Google=Google)
 
 
 def sync(store, config, account, helpers):
@@ -819,11 +803,12 @@ def sync(store, config, account, helpers):
 
 
 HISTORY_UPPER_DAYS = 0  # history takes every document changed before its walk began; the live sync what changes after
+HISTORY_STORE = True  # history_page is handed the store: a doc refused there is purged at once (doc_pages.purge)
 
 
-def history_page(config, account, helpers, state, upper, target):
-    """One step of older documents' text, as history (doc_pages.history_page)."""
-    return doc_pages.history_page(_parts(), config, account, helpers, state, upper, target)
+def history_page(config, account, helpers, state, upper, target, store=None):
+    """One step of older Google Docs' text, as history (doc_pages.history_page)."""
+    return doc_pages.history_page(_parts(), config, account, helpers, state, upper, target, store)
 
 
 def check(config, account, helpers):

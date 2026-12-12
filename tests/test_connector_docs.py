@@ -414,14 +414,13 @@ class Microsoft(unittest.TestCase):
         self.changes = [{'id': 'i1', 'name': 'SOW.docx', 'parentReference': {'driveId': 'd1'}}]
         docs.sync(self.store, self.config, ACCOUNT, helpers_for('2026-10-27T10:15:00+00:00'))
         kinds = [e['kind'] for e in self.events()]
-        self.assertEqual(kinds, ['docs.shared', 'docs.page', 'docs.comment', 'docs.suggestion'])  # the file's own text too (doc_pages.py)
-        self.assertEqual(self.events()[1]['body'], docs.word_text(self.file))
-        self.assertEqual(self.events()[2]['body'], 'Robin Reviewer: Is this final?')
-        self.assertIn('Add: net 30', self.events()[3]['body'])
+        self.assertEqual(kinds, ['docs.shared', 'docs.comment', 'docs.suggestion'])  # a Word file's own text is never kept
+        self.assertEqual(self.events()[1]['body'], 'Robin Reviewer: Is this final?')
+        self.assertIn('Add: net 30', self.events()[2]['body'])
         self.assertEqual({s for k, s in self.requests if k == 'BROKER' and s}, {'Files.Read.All'})  # tokens; None asks which were granted
         # the same file again: nothing twice
         docs.sync(self.store, self.config, ACCOUNT, helpers_for('2026-10-27T10:30:00+00:00'))
-        self.assertEqual(len(self.events()), 4)
+        self.assertEqual(len(self.events()), 3)
 
     def test_an_active_word_file_first_marked_long_ago_keeps_its_tracked_changes_past_200_files(self):
         docs.sync(self.store, self.config, ACCOUNT, helpers_for())
@@ -453,7 +452,7 @@ class Microsoft(unittest.TestCase):
             state = self.store.checkpoint(ACCOUNT['id'])
             self.assertEqual((state['coverage'], state['coverage_complete']), ('Word and OneDrive caught up.', True), gone)
         # the share from before stays as it was, and the owner's own files are read as before
-        self.assertEqual([e['kind'] for e in self.events()], ['docs.shared', 'docs.page', 'docs.comment', 'docs.suggestion'])
+        self.assertEqual([e['kind'] for e in self.events()], ['docs.shared', 'docs.comment', 'docs.suggestion'])
         self.assertEqual(self.events()[0], before)
         # an outage or a lost consent is still one: the owner's own files say so
         with patch.object(docs.Microsoft, 'delta', side_effect=sources.SourceError('docs_not_connected', 403)), \

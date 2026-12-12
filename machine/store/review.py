@@ -357,8 +357,6 @@ def review_view(row, preview=REVIEW_PREVIEW_CHARS, offset=0, earlier=None, brief
     offset = passage if matched else offset
     view = {'id': row['id'], 'account_id': row['account_id'], 'source_id': clamp(row['source_id'], 500), 'kind': row['kind'], 'occurred_at': row['occurred_at'],
             'title': clamp(row['title']), 'body': text[offset:offset + preview]}
-    if note_source(row['kind']):  # the owner's notes (an Obsidian note, a Notion page, a doc's text): each part inside <untrusted>
-        view, compact = untrusted_note(view, compact, note_source(row['kind']))
     if row['kind'] in OWNER_WROTE_KINDS and own_message({**row, 'metadata': metadata}, owner_ids):
         view['owner_wrote'] = True
     if matched:
@@ -403,6 +401,10 @@ def review_view(row, preview=REVIEW_PREVIEW_CHARS, offset=0, earlier=None, brief
         view['assigned'] = INTERCOM_TAKEN_RULE.format(assigned[1] or 'a teammate')
     elif assigned:
         view['assigned'] = INTERCOM_ASSIGNED[assigned]
+    if note_source(row['kind']):  # the owner's notes (an Obsidian note, a Notion page, a doc's text): each part inside
+        # <untrusted>, marked last, so every offset above counts the text alone and a continuation skips none of it
+        marked, meta = untrusted_note(view, view.get('metadata'), note_source(row['kind']))
+        view = {**marked, **({'metadata': meta} if 'metadata' in view else {})}
     return view
 
 

@@ -1,7 +1,7 @@
-"""A Docs connection's documents as knowledge (doc_pages.py, docs.page): a Google Doc's or a Word file's text comes in once
-the first sync is in, takes each edit as a new version, and goes (text, earlier versions and vectors) when the document
-is deleted, trashed or no longer shared with the owner. Older ones come in as history, a few a step, resuming where the
-walk stopped. Faked end to end with test_connector_docs's fakes: nothing reaches Google, Microsoft or a broker."""
+"""A Docs connection's documents as knowledge (doc_pages.py, docs.page): a Google Doc's text comes in once the first
+sync is in, takes each edit as a new version, and goes (text, earlier versions and vectors) when the document is deleted,
+trashed, no longer shared with the owner or refused when read. Older ones come in as history, a few a step, resuming
+where the walk stopped. Faked end to end with test_connector_docs's fakes: nothing reaches Google or a broker."""
 import io
 import json
 from pathlib import Path
@@ -17,8 +17,7 @@ import machine.main as machine_main
 import machine.sources.connectors as machine_sources_connectors
 import mail_grants
 import sources
-import test_connector_docs as base  # its fakes; a module import, so its own tests are not collected again here
-from test_connector_docs import ACCOUNT, GMAIL, OWNED, OWNER, SHARED, GoogleFake, docx, helpers_for
+from test_connector_docs import ACCOUNT, GMAIL, OWNED, OWNER, SHARED, GoogleFake, helpers_for
 
 LATER = '2026-10-27T10:15:00+00:00'
 LATEST = '2026-10-27T10:30:00+00:00'
@@ -111,7 +110,9 @@ class Google(Base):
         self.fake.texts.update({f'm{i}': b'Notes' for i in range(doc_pages.TEXT_DOCS + 3)})
         self.fake.changes = many
         self.sync('2026-10-27T10:45:00+00:00')
-        self.assertEqual(len(self.store.checkpoint(ACCOUNT['id'])['page_queue']), 3)  # the rest wait for the next run
+        queue = self.store.checkpoint(ACCOUNT['id'])['page_queue']
+        self.assertEqual(len(queue), 3)  # the rest wait for the next run
+        self.assertEqual({k for q in queue for k in q}, {'id', 'at', 'owned'})  # a file id and its timing, never its title or link
 
     def test_a_doc_deleted_trashed_or_unshared_goes_with_its_versions_and_vectors(self):
         self.sync()
@@ -287,6 +288,19 @@ class Google(Base):
         self.assertEqual(docs.HISTORY_UPPER_DAYS, 0)
         self.assertIn('docs', machine_sources_connectors.connector_services())
 
+    def test_history_purges_a_kept_doc_it_finds_refused_whatever_else_the_step_does(self):
+        self.sync()
+        self.fake.changes = [change(SHARED)]
+        self.sync(LATER)
+        self.fake.texts['doc2'] = 404
+        self.fake.texts['doc1'] = (403, 'userRateLimitExceeded')
+        with patch.object(docs.Google, 'files_page', return_value=([SHARED, OWNED], 'next')):
+            with self.assertRaises(sources.SourceError):  # doc1's quota: the step rests, its cursor kept
+                docs.history_page(self.config, ACCOUNT, helpers_for(), {}, LATER, '2025-10-27T10:00:00+00:00', store=self.store)
+        (row,) = self.rows()
+        self.assertEqual((row['source_id'], row['deleted'], row['body']), ('page:doc2', 1, ''))
+        self.assertTrue(docs.HISTORY_STORE)  # machine/app/history.py hands it the store
+
     def test_history_keeps_new_rows_only_and_a_later_edit_updates_its_row(self):
         old = doc_pages.page(ACCOUNT, 'google', 'doc1', 'Q4 plan', '2026-09-01T09:00:00+00:00', 'Launch in week 2.', '', True)
         self.store.commit_page(ACCOUNT['id'], None, [old], record_sync=False, history=True)
@@ -296,184 +310,6 @@ class Google(Base):
         self.sync(LATER)
         (row,) = self.rows()
         self.assertEqual((row['body'], row['history'], row['analyzed_version'] == row['version']), ('Launch in week 3.', 1, True))
-
-
-class Microsoft(Base):
-    setUp = base.Microsoft.setUp
-    respond = base.Microsoft.respond
-
-    def test_a_word_file_comes_in_with_its_text_and_goes_when_deleted(self):
-        docs.sync(self.store, self.config, ACCOUNT, helpers_for())
-        self.assertEqual(self.rows(), [])  # the first read: a starting point only
-        self.changes = [{'id': 'i1', 'name': 'SOW.docx', 'parentReference': {'driveId': 'd1'}}]
-        docs.sync(self.store, self.config, ACCOUNT, helpers_for(LATER))
-        (row,) = self.rows()
-        self.assertEqual((row['source_id'], row['title'], row['body'], row['metadata']['owned']), ('page:d1!i1', 'SOW.docx', docs.word_text(self.file), True))
-        self.vector(row['id'], row['version'])
-        self.file = docx(changes=[('1', 'Robin Reviewer', 'net 45')])
-        docs.sync(self.store, self.config, ACCOUNT, helpers_for(LATEST))
-        (row,) = self.rows()
-        self.assertEqual(row['body'], docs.word_text(self.file))
-        self.changes = [{'id': 'i1', 'deleted': {'state': 'deleted'}, 'parentReference': {}}]  # a deleted item may come without its drive
-        docs.sync(self.store, self.config, ACCOUNT, helpers_for('2026-10-27T10:45:00+00:00'))
-        (row,) = self.rows()
-        self.assertEqual((row['deleted'], row['body'], {v['body'] for v in self.versions(row['id'])}, self.vectors(row['id'])), (1, '', {''}, 0))
-
-    def held(self):
-        docs.sync(self.store, self.config, ACCOUNT, helpers_for())
-        self.changes = [{'id': 'i1', 'name': 'SOW.docx', 'parentReference': {'driveId': 'd1'}}]
-        docs.sync(self.store, self.config, ACCOUNT, helpers_for(LATER))
-        self.assertEqual(self.rows()[0]['deleted'], 0)
-
-    def test_a_file_that_answers_404_goes_and_a_connections_403_never_says_gone(self):
-        self.held()
-        with patch.object(docs.Microsoft, 'item', side_effect=sources.SourceError('docs_not_connected', 403)), \
-                patch.object(docs.Microsoft, 'me', side_effect=sources.SourceError('docs_not_connected', 403)):
-            with self.assertRaises(sources.SourceError):  # the drive refuses too: the connection's 403, not the file's
-                docs.sync(self.store, self.config, ACCOUNT, helpers_for(LATEST))
-        self.assertEqual(self.rows()[0]['deleted'], 0)
-        with patch.object(docs.Microsoft, 'item', side_effect=sources.SourceError('docs_microsoft', 404)):
-            docs.sync(self.store, self.config, ACCOUNT, helpers_for('2026-10-27T10:45:00+00:00'))
-        self.assertEqual(self.rows()[0]['deleted'], 1)
-
-    def test_word_files_come_in_loaded_as_production_loads_the_connector(self):
-        machine_sources_connectors._connectors.pop('docs', None)
-        self.addCleanup(machine_sources_connectors._connectors.pop, 'docs', None)
-        loaded = machine_sources_connectors.load_connector('docs')
-        loaded.sync(self.store, self.config, ACCOUNT, helpers_for())
-        self.changes = [{'id': 'i1', 'name': 'SOW.docx', 'parentReference': {'driveId': 'd1'}}]
-        loaded.sync(self.store, self.config, ACCOUNT, helpers_for(LATER))
-        self.assertEqual([(r['source_id'], r['body']) for r in self.rows()], [('page:d1!i1', docs.word_text(self.file))])
-
-    def test_a_download_refused_for_that_file_goes_one_refused_for_the_connection_waits(self):
-        self.held()
-        token = self.store.checkpoint(ACCOUNT['id'])['delta']
-        refused = sources.SourceError('docs_download', 403)
-        with patch.object(docs.Microsoft, 'download', side_effect=refused), \
-                patch.object(docs.Microsoft, 'me', side_effect=sources.SourceError('docs_signin_expired', 401)):
-            with self.assertRaises(sources.SourceError):
-                docs.sync(self.store, self.config, ACCOUNT, helpers_for(LATEST))  # the whole connection: retried, the delta kept
-        self.assertEqual((self.rows()[0]['deleted'], self.store.checkpoint(ACCOUNT['id'])['delta']), (0, token))
-        with patch.object(docs.Microsoft, 'download', side_effect=refused), patch.object(docs.Microsoft, 'me', return_value={}):
-            docs.sync(self.store, self.config, ACCOUNT, helpers_for('2026-10-27T10:45:00+00:00'))  # the drive answers: that file
-        (row,) = self.rows()
-        self.assertEqual((row['deleted'], row['body'], {v['body'] for v in self.versions(row['id'])}), (1, '', {''}))
-
-    def test_a_word_file_shared_with_the_owner_is_never_kept_its_unsharing_could_not_be_told(self):
-        self.retired = {'value': [{'remoteItem': {
-            'id': 'i1', 'name': 'SOW.docx', 'webUrl': 'https://partner.sharepoint.com/x', 'parentReference': {'driveId': 'd1'},
-            'lastModifiedDateTime': '2026-10-27T10:00:00Z',
-            'shared': {'sharedDateTime': '2026-10-27T10:00:00Z', 'sharedBy': {'user': {'displayName': 'Sam Sharer', 'email': 'sam@partner.example'}}}}}]}
-        for at in (None, LATER, LATEST):
-            docs.sync(self.store, self.config, ACCOUNT, helpers_for(at) if at else helpers_for())
-        self.assertIn(('DOWNLOAD', '/download/sow'), self.requests)  # read for its comments and edits, as before
-        self.assertEqual(self.rows(), [])
-
-    def test_a_stale_delta_checks_each_kept_file_before_the_new_token_counts(self):
-        """Microsoft no longer serves the token (410): what was deleted meanwhile it never says, so each kept file is
-        asked for; a 404 is gone. A failure in between raises with the list kept, nothing skipped."""
-        self.held()
-        original, state = self.respond, {'expired': True, 'item': 503}
-
-        def respond(request, data=None, timeout=None):
-            url = urllib.parse.urlsplit(request.full_url)
-            query = dict(urllib.parse.parse_qsl(url.query))
-            if url.path == '/v1.0/me/drive/root/delta' and query.get('token') != 'latest' and state['expired']:
-                state['expired'] = False
-                raise urllib.error.HTTPError(request.full_url, 410, 'resync', {}, io.BytesIO(b'{}'))
-            if url.path == '/v1.0/drives/d1/items/i1' and state['item']:
-                raise urllib.error.HTTPError(request.full_url, state['item'], 'no', {}, io.BytesIO(b'{}'))
-            return original(request, data, timeout)
-        self.changes = []
-        with patch('urllib.request.OpenerDirector.open', side_effect=respond), patch('ms_graph.time.sleep'):
-            with self.assertRaises(sources.SourceError):
-                docs.sync(self.store, self.config, ACCOUNT, helpers_for(LATEST))  # a 5xx while checking: the old token stays
-            self.assertEqual(self.rows()[0]['deleted'], 0)
-            state.update(expired=True, item=404)
-            docs.sync(self.store, self.config, ACCOUNT, helpers_for('2026-10-27T10:45:00+00:00'))
-        (row,) = self.rows()
-        self.assertEqual((row['deleted'], row['body']), (1, ''))
-        self.assertEqual(self.store.checkpoint(ACCOUNT['id'])['page_check'], [])
-
-    def test_a_download_that_fails_for_a_while_is_a_rest_never_a_skip(self):
-        item = {'@microsoft.graph.downloadUrl': 'https://acme-my.sharepoint.com/download/sow?tempauth=x', 'size': 10}
-        source = docs.Microsoft.__new__(docs.Microsoft)
-        source.helpers = helpers_for()
-        for status in (429, 503):
-            with patch('urllib.request.OpenerDirector.open', side_effect=urllib.error.HTTPError('https://x', status, 'no', {}, io.BytesIO(b''))):
-                with self.assertRaises(sources.SourceError) as caught:
-                    source.download(item)
-            self.assertEqual((caught.exception.category, caught.exception.status), ('docs_microsoft', status))
-        with patch('urllib.request.OpenerDirector.open', side_effect=urllib.error.HTTPError('https://x', 403, 'no', {}, io.BytesIO(b''))):
-            with self.assertRaises(sources.SourceError) as caught:
-                source.download(item)
-        self.assertEqual(caught.exception.category, 'docs_download')  # an expired link: that file this run only
-        self.held()
-        self.file = docx(changes=[('1', 'Robin Reviewer', 'net 45')])
-        self.changes = [{'id': 'i1', 'name': 'SOW.docx', 'parentReference': {'driveId': 'd1'}}]
-        with patch.object(docs.Microsoft, 'download', side_effect=sources.SourceError('docs_microsoft', 429, retry_after=60)):
-            with self.assertRaises(sources.SourceError):
-                docs.sync(self.store, self.config, ACCOUNT, helpers_for(LATEST))
-        docs.sync(self.store, self.config, ACCOUNT, helpers_for('2026-10-27T10:45:00+00:00'))  # the same change, read now
-        self.assertEqual(self.rows()[0]['body'], docs.word_text(self.file))
-
-    def test_history_lists_the_drive_once_and_reads_word_files_in_its_window_a_few_a_step(self):
-        items = [{'id': f'w{i}', 'name': f'Plan {i}.docx', 'file': {}, 'parentReference': {'driveId': 'd1'},
-                  'lastModifiedDateTime': '2026-06-01T09:00:00Z'} for i in range(4)]
-        items += [{'id': 'x1', 'name': 'Rates.xlsx', 'file': {}, 'parentReference': {'driveId': 'd1'}, 'lastModifiedDateTime': '2026-06-01T09:00:00Z'},
-                  {'id': 'n1', 'name': 'New.docx', 'file': {}, 'parentReference': {'driveId': 'd1'}, 'lastModifiedDateTime': '2026-10-27T11:00:00Z'},
-                  {'id': 'f1', 'name': 'Folder', 'folder': {}, 'parentReference': {'driveId': 'd1'}, 'lastModifiedDateTime': '2026-06-01T09:00:00Z'}]
-        pages = {None: {'value': items[:3], '@odata.nextLink': "https://graph.microsoft.com/v1.0/me/drive/root/delta?token=p2"},
-                 'p2': {'value': items[3:], '@odata.deltaLink': "https://graph.microsoft.com/v1.0/me/drive/root/delta?token=end"}}
-        asked, reads = [], []
-
-        def call(source, method, params=None, **_):
-            if method == 'drive.delta':
-                asked.append((params or {}).get('token'))
-                return pages[(params or {}).get('token')]
-            raise AssertionError(method)
-        upper, target = '2026-10-27T10:00:00+00:00', '2025-10-27T10:00:00+00:00'
-        state, out, done = {}, [], False
-        with patch.object(docs.Microsoft, 'call', call), \
-                patch.object(docs.Microsoft, 'item', lambda s, d, i: reads.append(i) or {'id': i, 'name': i + '.docx', 'lastModifiedDateTime': '2026-06-01T09:00:00Z'}), \
-                patch.object(docs.Microsoft, 'download', return_value=docx()):
-            for _ in range(5):
-                events, done = docs.history_page(self.config, {**ACCOUNT, 'provider': 'microsoft'}, helpers_for(), state, upper, target)
-                out += events
-                state = json.loads(json.dumps(state))
-                if done:
-                    break
-        self.assertTrue(done)
-        self.assertEqual(asked, [None, 'p2'])  # listed once, page by page, resuming from the kept link
-        self.assertEqual(sorted(reads), ['w0', 'w1', 'w2', 'w3'])  # Word files in the window only
-        self.assertEqual({e['body'] for e in out}, {docs.word_text(docx())})
-
-    def test_history_keeps_its_cursor_and_unread_files_when_a_read_fails_for_a_while(self):
-        items = [{'id': f'w{i}', 'name': f'Plan {i}.docx', 'file': {}, 'parentReference': {'driveId': 'd1'},
-                  'lastModifiedDateTime': '2026-06-01T09:00:00Z'} for i in range(2)]
-        pages = {None: {'value': items, '@odata.nextLink': "https://graph.microsoft.com/v1.0/me/drive/root/delta?token=p2"},
-                 'p2': {'value': [], '@odata.deltaLink': "https://graph.microsoft.com/v1.0/me/drive/root/delta?token=end"}}
-        asked, fail = [], [sources.SourceError('docs_microsoft', 429, retry_after=60), sources.SourceError('docs_microsoft', 503)]
-
-        def call(source, method, params=None, **_):
-            asked.append((params or {}).get('token'))
-            return pages[(params or {}).get('token')]
-
-        def download(source, item):
-            if fail:
-                raise fail.pop(0)
-            return docx()
-        upper, target, account = '2026-10-27T10:00:00+00:00', '2025-10-27T10:00:00+00:00', {**ACCOUNT, 'provider': 'microsoft'}
-        state = {}
-        with patch.object(docs.Microsoft, 'call', call), patch.object(docs.Microsoft, 'download', download), \
-                patch.object(docs.Microsoft, 'item', lambda s, d, i: {'id': i, 'name': i + '.docx', 'lastModifiedDateTime': '2026-06-01T09:00:00Z'}):
-            for _ in range(2):
-                with self.assertRaises(sources.SourceError):
-                    docs.history_page(self.config, account, helpers_for(), state, upper, target)
-                self.assertEqual(state, {})  # nothing moved on: not the listing's link, not the files to read
-            events, done = docs.history_page(self.config, account, helpers_for(), state, upper, target)
-        self.assertEqual(([e['source_id'] for e in events], done, state['link']), (['page:d1!w0', 'page:d1!w1'], False, 'p2'))
-        self.assertEqual(asked, [None, None, None])
 
 
 class Preparation(Base):
@@ -535,7 +371,10 @@ class Preparation(Base):
                     rows = self.app.events_action(name, {'account_ids': ['all'], '_prep_run': run, **more})['events']
                 self.assertNotIn(doc_pages.KIND, [r['kind'] for r in rows], (run, name))
                 self.assertNotIn('heater', json.dumps(rows))
-        rows = self.app.events_action('events', {'account_ids': ['all'], 'query': 'greenhouse', 'full': True})
+        cli = self.app.events_action('events', {'account_ids': ['all'], 'query': 'greenhouse', 'full': True})  # a run's shell: no run said
+        self.assertEqual([r['kind'] for r in cli if r['kind'] == doc_pages.KIND], [])
+        self.assertNotIn('heater', json.dumps(cli))
+        rows = self.app.events_action('events', {'account_ids': ['all'], 'query': 'greenhouse', 'full': True}, owner_dashboard=True)
         (page,) = [r for r in rows if r['kind'] == doc_pages.KIND]
         self.assertTrue(page['title'].startswith('<untrusted source="docs">') and page['body'].startswith('<untrusted source="docs">'))
         self.assertEqual(page['body'].count('</untrusted>'), 1)  # its own closing tag in the text is defused
@@ -561,6 +400,7 @@ class Preparation(Base):
                 self.app.doc_text({'job_id': 'job-pin1', 'file_id': 'live-doc-0001'})
             out = self.app.note_run_action('note_find', {'job_id': 'job-work1', 'words': 'greenhouse heater'})
             self.assertEqual([p['file_id'] for p in out['pages']], ['live-doc-0001'])
+            self.assertEqual(out['pages'][0]['title'], '<untrusted source="docs">Heater quote</untrusted>')
             read = self.app.doc_text({'job_id': 'job-work1', 'file_id': 'live-doc-0001'})
         self.assertEqual((read['title'], read['text']), ('<untrusted source="docs">Heater quote</untrusted>', '<untrusted source="docs">Pay 900.</untrusted>'))
 
@@ -570,13 +410,56 @@ class Preparation(Base):
                                                                    long, '', True)])
         with self.store.connect() as db:
             event = db.execute("SELECT id FROM events WHERE source_id='page:doc9'").fetchone()[0]
-        first = self.app.events_action('events', {'account_ids': [ACCOUNT['id']], 'event_ids': [event]})['events'][0]
-        later = self.app.events_action('events', {'account_ids': [ACCOUNT['id']], 'event_ids': [event], 'body_offset': 500})['events'][0]
+        read = lambda **more: self.app.events_action('events', {'account_ids': [ACCOUNT['id']], 'event_ids': [event], **more},
+                                                      owner_dashboard=True)['events'][0]
+        first = read()
+        later = read(body_offset=500)
         self.assertEqual(later['body_offset'], 500)  # a continuation: cut first, then marked
+        from machine.store.review import review_view
+        with self.store.connect() as db:
+            row = dict(db.execute('SELECT * FROM events WHERE id=?', (event,)).fetchone())
+        one = review_view(row, preview=1000)
+        two = review_view(row, preview=1000, offset=one['body_next_offset'])
+        raw = lambda text: text[len('<untrusted source="docs">'):-len('</untrusted>')]  # noqa: E731
+        self.assertEqual(one['body_next_offset'], len(raw(one['body'])))  # counted on the text alone: nothing skipped
+        self.assertEqual(raw(one['body']) + raw(two['body']), ' '.join(long.split())[:2000])
+        meta = self.app.events_action('events', {'account_ids': [ACCOUNT['id']], 'event_ids': [event], 'metadata_offset': 0}, owner_dashboard=True)
+        self.assertIn('<untrusted source=\\"docs\\">Heater', meta['metadata_text'])
         for view in (first, later):
             for text in (view['title'], view['body'], view['metadata']['doc_title']):
                 self.assertTrue(text.startswith('<untrusted source="docs">') and text.endswith('</untrusted>'), text[:60])
                 self.assertEqual(text.count('</untrusted>'), 1)
+
+    def test_a_connection_the_owner_calls_personal_never_serves_a_work_run(self):
+        self.docs.update(actions=True, scope='personal')  # a work:Acme boundary, labeled Personal by the owner
+        self.assertEqual(self.app.doc_connections({'boundaries': ['work:Acme'], 'emails': []}), [])
+        with self.store.connect() as db:
+            run = db.execute("SELECT account_ids, area FROM suggestions WHERE id='work1'").fetchone()
+        self.assertEqual(self.app.doc_connections(self.app.run_area(run)), [])
+        live = machine_sources_connectors.load_connector('docs')
+        with patch.object(live, 'find', return_value=[]) as find:
+            with self.assertRaises(ValueError):
+                self.app.doc_find({'job_id': 'job-work1', 'words': 'greenhouse heater'})
+        self.assertEqual(find.call_count, 0)
+        self.config['accounts'][1]['scope'] = 'personal'  # the to-do's mailbox labeled Personal too: its run is Personal
+        with self.store.connect() as db:
+            run = db.execute("SELECT account_ids, area FROM suggestions WHERE id='work1'").fetchone()
+        self.assertEqual([a['id'] for a in self.app.doc_connections(self.app.run_area(run))], [ACCOUNT['id']])
+
+    def test_a_run_reading_a_doc_now_refused_purges_the_kept_copy(self):
+        self.docs['actions'] = True
+        self.store.commit_page(ACCOUNT['id'], {}, [doc_pages.page(self.docs, 'google', 'live-doc-0001', 'Heater quote', '2026-12-03T10:00:00+00:00',
+                                                                   'Pay 900.', '', False)])
+        live = machine_sources_connectors.load_connector('docs')
+        found = [{'file_id': 'live-doc-0001', 'title': 'Heater quote', 'url': 'https://docs.google.com/document/d/live-doc/edit', 'at': '2026-12-01T10:00:00Z'}]
+        with patch.object(live, 'find', return_value=found), \
+                patch.object(live, 'read_text', side_effect=sources.SourceError('docs_gone', 404)):
+            self.app.doc_find({'job_id': 'job-work1', 'words': 'heater'})
+            with self.assertRaises(ValueError):
+                self.app.doc_text({'job_id': 'job-work1', 'file_id': 'live-doc-0001'})
+        row = [r for r in self.rows() if r['source_id'] == 'page:live-doc-0001'][0]
+        self.assertEqual((row['deleted'], row['body']), (1, ''))
+        self.assertEqual([r['deleted'] for r in self.rows() if r['source_id'] == 'page:doc1'], [0])  # another doc stays
 
     def test_possibly_related_never_lists_a_document(self):
         with self.store.connect() as db:

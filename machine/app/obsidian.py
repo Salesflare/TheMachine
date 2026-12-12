@@ -272,7 +272,6 @@ class ObsidianApp:
     def note_pages(self, job, row, words, shown):
         """Pages a live search of the to-do's notes connections finds (note_live) that note-find doesn't show already:
         their titles, each readable with assistant doc --file (doc_find keeps them for this run). Read-only."""
-        import ai_access
         live = self.note_live(row)
         if not live:
             return [], []
@@ -281,7 +280,7 @@ class ObsidianApp:
         except (ValueError, OwnerError):
             return [], []
         have = {str((r['metadata'] if isinstance(r['metadata'], dict) else {}).get('file_id')) for r in shown}
-        pages = [{'file_id': d['file_id'], 'title': ai_access.untrusted(str(d.get('title') or '')[:300], d.get('provider') or 'notes'),
+        pages = [{'file_id': d['file_id'], 'title': d.get('title') or '',  # inside <untrusted> already (doc_find)
                   'changed': d.get('at')} for d in found.get('docs') or () if d.get('file_id') not in have]
         return pages[:10], found.get('errors') or []
 
@@ -360,13 +359,15 @@ def note_view(r, size, flat=False):
             'text': mark(body[:size] + ('…' if len(body) > size else ''))}
 
 
-def marked(rows, run=None, whole=False):
+def marked(rows, run=None, whole=False, owner=False):
     """Rows for an agent (events, related). In a to-do's run (`run`, its _prep_run) no note (every NOTE_KINDS kind: an
     Obsidian note, a Notion page, a doc's text) at all: its notes come through note-find and note only, in the to-do's
-    own area (note_scope), never another's. whole: rows handed over as they are (events --full), a note's name, text and
-    worded metadata inside <untrusted>; a page of views marks its notes itself, after cutting (review_view)."""
+    own area (note_scope), never another's. A doc's text (docs.page) never, whoever asks, unless it is the owner's own
+    dashboard (`owner`): a run's shell (assistant search) carries no run of its own to tell, so note-find, which checks
+    the to-do's area, is the one way a model reads a doc's text. whole: rows handed over as they are (events --full), a
+    note's name, text and worded metadata inside <untrusted>; a page of views marks its notes itself (review_view)."""
     from machine.store.review import untrusted_note
-    rows = [r for r in rows if not (run and r['kind'] in NOTE_KINDS)]
+    rows = [r for r in rows if not (run and r['kind'] in NOTE_KINDS) and (owner or r['kind'] != DOC_TEXT)]
     if not whole:
         return rows
     out = []
@@ -382,6 +383,7 @@ def marked(rows, run=None, whole=False):
 # notes (an Obsidian note, a Notion page with its text), with the source its text is marked untrusted as (its service)
 NOTE_KINDS = {kind: row['service'] for kind, row in kinds.KINDS.items() if row['notes']}
 NOTE_SERVICES = set(NOTE_KINDS.values())
+DOC_TEXT = 'docs.page'  # a Docs connection's document text (doc_pages.py): read by a model through note-find only
 
 
 def notes_name(config, ids):

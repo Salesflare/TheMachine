@@ -666,7 +666,8 @@ class HistoryApp:
         module = load_connector(account.get('service'))
         if not module or not hasattr(module, 'history_page'):
             return 0, None, True
-        events, done = module.history_page(self.config, account, CONNECTOR_HELPERS, state, state['upper'], state['target'])
+        events, done = module.history_page(self.config, account, CONNECTOR_HELPERS, state, state['upper'], state['target'],
+                                           **({'store': self.store} if getattr(module, 'HISTORY_STORE', False) is True else {}))  # Docs: purges a refused doc
         kept, oldest = self.history_keep(account, [e for e in events if not e.get('deleted') and e['occurred_at'] < state['upper']])
         return kept, oldest, done
 

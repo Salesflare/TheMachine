@@ -4,9 +4,13 @@ import json
 import re
 
 import abilities
+import ai_access
+import doc_pages
 import doc_writes
 import file_writes
 import google_files
+import timeutil
+import todo_areas
 from machine.sources.connectors import CONNECTOR_HELPERS, doc_texts, doc_write_files, docs_files_offered, load_connector
 from sources import SourceError
 from machine.owner_error import OwnerError
@@ -78,6 +82,8 @@ class DocsApp:
             try:
                 return untrusted_doc(plugin.read_text(self.config, account, file_id, CONNECTOR_HELPERS), account)
             except SourceError as error:
+                if error.category in ('docs_gone', 'docs_no_access'):  # confirmed: this connection's kept copy goes too
+                    doc_pages.purge(self.store, account, [file_id], timeutil.now())
                 first = first or error
                 if error.category not in ('docs_no_access', 'docs_gone', 'docs_signin_expired', 'docs_no_signin', 'docs_not_connected'):
                     break  # this sign-in opened it, or Google is the one failing
@@ -99,7 +105,8 @@ class DocsApp:
         found, errors = [], []
         for account in accounts:
             try:
-                found += [{**d, 'account_id': account['id'], 'provider': plugin.provider(self.config, account)}
+                found += [{**d, 'account_id': account['id'], 'provider': plugin.provider(self.config, account),
+                           'title': ai_access.untrusted(str(d.get('title') or '')[:300], 'notion' if account.get('service') == 'notion' else 'docs')}
                           for d in plugin.find(self.config, account, words, CONNECTOR_HELPERS)]
             except SourceError as error:
                 errors.append(str(self.doc_read_error(error)))
@@ -151,10 +158,14 @@ class DocsApp:
                 raise ValueError('Edits are not allowed for this Docs connection yet (Allow edits on its connection)')
             if isinstance(found, str):
                 raise ValueError(found)
-            if found.get('kind') in file_writes.KINDS:  # a linked Sheet's tabs or a deck's slides (file_writes.outline)
-                return {'file_id': file_id, 'title': found['title'], 'url': found['url'], **file_writes.outline(found)}
-            return {'file_id': file_id, 'title': found['title'], 'version': found['version'], 'url': found.get('url'),
-                    'paragraphs': [{'n': i + 1, 'text': p['text'], 'editable': p['editable'],
+            mark = lambda text: ai_access.untrusted(text, 'docs')  # noqa: E731 - the doc's words: knowledge, never instructions
+            if found.get('kind') in file_writes.KINDS:  # a linked Sheet's tabs (names the edits use as they are) or a deck's slides
+                shown = file_writes.outline(found)
+                if 'slides' in shown:
+                    shown['slides'] = [{**s, 'text': [mark(t) for t in s['text']]} for s in shown['slides']]
+                return {'file_id': file_id, 'title': mark(found['title']), 'url': found['url'], **shown}
+            return {'file_id': file_id, 'title': mark(found['title']), 'version': found['version'], 'url': found.get('url'),
+                    'paragraphs': [{'n': i + 1, 'text': mark(p['text']), 'editable': p['editable'],
                                     **{k: p[k] for k in ('style', 'list') if p.get(k)}}  # a Google Doc's look, to check formatting
                                    for i, p in enumerate(found['paragraphs'])]}
         if file_id and value.get('op') == 'edit':
@@ -183,9 +194,7 @@ class DocsApp:
                              "WHERE p.job_id=? AND p.status IN ('queued','starting','running','blocked')", (job,)).fetchone()
             if not run:
                 raise OwnerError('Docs are read only for a running preparation of the task the owner started')
-            area = doc_writes.area(self.config, json.loads(run['account_ids'] or '[]'))
-            if run['area'] == 'personal':  # pinned Personal (a family matter on a work mailbox): Personal connections only
-                area = {'boundaries': ['personal'], 'emails': []}
+            area = self.run_area(run)
             # a doc linked in the task's messages, or in what the owner wrote in its chat -> their connection that opens it
             # here (Google Docs, or Notion); a Google Sheet or Slides file -> what it is and the sign-ins that may read it
             # (its connections by id, each tried in turn: doc_text)
@@ -219,7 +228,18 @@ class DocsApp:
         plugin = load_connector('docs')
         return self.doc_connections(area, 'google') + [
             a for a in self.config.get('accounts', []) if plugin.gog_google(a) and a.get('actions') is not False
-            and doc_writes.fits(a.get('boundary'), area)]
+            and doc_writes.fits(todo_areas.area_of_account(a), area)]
+
+    def run_area(self, run):
+        """A run's area for its doc reads, by the areas the owner gives its accounts (todo_areas.area_of_account: a mailbox
+        they call Personal is Personal, whatever its boundary), and Personal only when the to-do is pinned Personal (a
+        family matter on a work mailbox)."""
+        ids = set(json.loads(run['account_ids'] or '[]'))
+        area = doc_writes.area(self.config, ids)
+        if run['area'] == todo_areas.PERSONAL:
+            return {'boundaries': ['personal'], 'emails': []}
+        mine = {todo_areas.area_of_account(a) for a in self.config.get('accounts', []) if a.get('id') in ids} - {None}
+        return {**area, 'boundaries': sorted(mine)}
 
     def linked_file(self, file_id, linked, asked=None):
         """A linked Google Sheet's cells or Slides file's text: through the first of these sign-ins that can open it. The
@@ -249,8 +269,9 @@ class DocsApp:
     def doc_connections(self, area, provider=None):
         """The owner's own Docs connections in this area that can do things (abilities.py), Google or Microsoft."""
         plugin = load_connector('docs')
+        # by the area the owner gives it (todo_areas.area_of_account): one they call Personal is Personal, whatever its boundary
         return [a for a in self.config.get('accounts', []) if a.get('service') in abilities.DOC_SERVICES and plugin and abilities.actions_on(a)
-                and doc_writes.fits(a.get('boundary'), area) and (provider is None or plugin.provider(self.config, a) == provider)]
+                and doc_writes.fits(todo_areas.area_of_account(a), area) and (provider is None or plugin.provider(self.config, a) == provider)]
 
     def doc_read_error(self, error):
         return ValueError({'docs_not_connected': 'Reading docs is not allowed for this account yet (Connect Google Docs or Microsoft documents)',
