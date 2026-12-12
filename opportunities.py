@@ -5,8 +5,9 @@ check moves a quiet project along. None of them puts separate threads together: 
 another thread has the fix; a supplier's price goes up and another supplier quoted less; a date in one thread clashes
 with a booking in another; two relatives need the same thing.
 
-Off by default (config `opportunities`). Once a week (EVERY_DAYS), on a work day within the owner's hours,
-App.opportunity_step runs a pass (run_pass):
+Opt-in: the Connect the dots routine template (connect_dots_app.py) runs a pass (run_pass) each week, or on Run now.
+Before it, config `opportunities` turned on App.opportunity_step, once a week (EVERY_DAYS) on a work day within the
+owner's hours; that config now becomes the routine once, and the old step never runs while the routine exists. A pass:
 
 - plain code first, no model (threads): the last WINDOW_DAYS of signals (history=0), without bulk mail, one row per
   thread (its area, the people on it other than the owner, its last MAX_MESSAGES messages). Per area (work, personal)
@@ -686,9 +687,10 @@ def keep(made):
 
 # The pass ----------------------------------------------------------------------------------------------------------------
 
-def run_pass(connect, accounts, current, ask, language='English', dropped=None):
+def run_pass(connect, accounts, current, ask, language='English', dropped=None, dry=False):
     """(proposals to make, threads read). connect(): a store connection; ask(prompt) -> the model's answer. No connection
-    is held while the model works."""
+    is held while the model works. dry (a routine's test run): the groups judged are not kept as asked, so a real run
+    still judges them."""
     dropped = {} if dropped is None else dropped
     with connect() as db:
         found = {area: ts for area, ts in threads(db, accounts, current).items() if len(ts) >= 2}
@@ -732,7 +734,7 @@ def run_pass(connect, accounts, current, ask, language='English', dropped=None):
     with connect() as db:
         db.execute('BEGIN IMMEDIATE')
         at = current.isoformat(timespec='seconds')
-        db.executemany('INSERT OR IGNORE INTO opportunity_asked(key,at) VALUES(?,?)', [(k, at) for k in new_asked])
+        db.executemany('INSERT OR IGNORE INTO opportunity_asked(key,at) VALUES(?,?)', [] if dry else [(k, at) for k in new_asked])
         db.execute('DELETE FROM opportunity_asked WHERE at<?', ((current - dt.timedelta(days=REPEAT_DAYS)).isoformat(timespec='seconds'),))
         db.commit()
     return keep(made), sum(len(ts) for ts in found.values())

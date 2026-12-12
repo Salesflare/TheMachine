@@ -579,11 +579,15 @@ Tables: `project_stall_runs` (counts only), `project_stall_items` (which to-do w
 
 `opportunities.py` looks for work nobody asked for that only shows when separate threads are put together. For
 example, three customers report one bug and another thread has the fix, or a family date clashes with a booking. The
-review reads each message on its own, and the check above moves one project along. Off by default (config
-`opportunities`), until its eval clears its bar ([evals/opportunity-discovery](../evals/opportunity-discovery/README.md)).
+review reads each message on its own, and the check above moves one project along. Its eval
+([evals/opportunity-discovery](../evals/opportunity-discovery/README.md)) clears its bar.
 
-- Once a week, on a work day in the owner's hours (`SummariesApp.opportunity_step`), with the other background turns'
-  spacing and pause.
+- Opt-in, as the **Connect the dots** routine template (`connect_dots_app.py`): every week at 7:30 on the weekday it was
+  added, or on Run now, with the routines' pause, spacing and controls. The pass and its tables are the same as below.
+  A test run (Try it) makes no to-do and keeps no group as judged. Before it, config `opportunities` ran the pass from
+  `SummariesApp.opportunity_step` once a week on a work day in the owner's hours. At start, that config becomes the
+  routine once, its first run a week after the old step's last one, and the old step never runs while the routine
+  exists in any state, so a pass has one runner and a stopped routine stays stopped.
 - Plain code first: the last 60 days of signals without bulk mail, one row per thread with the people on it and its
   last 3 messages. Per area, the 50 most recent threads, so work mail never crowds out personal mail.
 - A ledger: a small background turn reads each thread that is new or changed since the last pass, 12 threads a turn,

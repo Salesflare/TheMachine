@@ -114,6 +114,7 @@ from subscriptions_app import SubscriptionsTemplate
 from stay_in_touch_app import StayInTouch
 from secondhand_app import SecondhandTemplate
 from reorder_app import ReorderTemplate
+from connect_dots_app import ConnectDots
 from birthdays_app import Birthdays
 from birthdays_facebook_app import BirthdaysFacebook
 from bring_in_app import BringInApp
@@ -197,7 +198,7 @@ class BirthdaysTemplate(BirthdaysFacebook, Birthdays):
 
 # Routine templates: each one's code is a routine_templates.Template, not an App mixin. The routines worker, the
 # service's start and App.action load them from this list (App.template)
-ROUTINE_TEMPLATES = (CleanupTemplate, DigestTemplate, BirthdaysTemplate, SubscriptionsTemplate, StayInTouch, SecondhandTemplate, ReorderTemplate)
+ROUTINE_TEMPLATES = (CleanupTemplate, DigestTemplate, BirthdaysTemplate, SubscriptionsTemplate, StayInTouch, SecondhandTemplate, ReorderTemplate, ConnectDots)
 
 
 def heal_timezone(config, config_path=None):
