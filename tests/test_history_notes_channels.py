@@ -300,6 +300,20 @@ class Channels(unittest.TestCase):
             self.assertEqual(history_notes.since(db, 'wa')['id'], start['id'])
         self.assertEqual(found['read'], 0)
 
+    def test_an_unreadable_review_saves_nothing_and_reads_nothing(self):
+        self.chat('wa', 'whatsapp.message', 40, 'I never book flights before 9 in the morning, too early for me.')
+        self.in_('wa')
+        self.learn('wa', self.model([]))
+        with self.store.connect() as db:
+            start = history_notes.since(db, 'wa')
+        for n in range(history_notes.MIN_NEW):
+            self.chat('wa', 'whatsapp.message', 1, f'Quick note {n}: we always invoice on the first working day of the month.')
+        extract = self.model([{'kind': 'rule', 'text': 'You always invoice on the first working day of the month.', 'quote': 'we always invoice on the first working day'}])
+        found = self.learn('wa', lambda p, thinking=None: extract(p) if p.startswith('Below are older messages') else 'I would rather not.', after=(start['at'], start['id']))
+        with self.store.connect() as db:
+            self.assertEqual(history_notes.since(db, 'wa')['id'], start['id'])
+        self.assertEqual((self.facts(), found['read']), ([], 0))
+
     def test_a_first_pass_that_fails_is_never_marked_read(self):
         self.chat('wa', 'whatsapp.message', 40, 'I never book flights before 9 in the morning, too early for me.')
         self.in_('wa')

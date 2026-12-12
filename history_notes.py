@@ -999,7 +999,8 @@ def run(store, accounts, account_ids, owner_emails, today, ask, after=None, done
         reply = turn(REVIEW.format(today=today, notes=_listed(notes, newer_of(items, rows, live)), removed=gone_before and '\n\nRemoved:' + gone_before), REVIEW_THINKING)
         answer = _json(reply)
         if not answer and not re.search(r'\{\s*\}', str(reply or '')):
-            raise ValueError('history_notes_review_unreadable')  # nothing is saved and the cursor stays: removed notes were never checked
+            drop('no_answer', len(items))  # removed notes were never checked: nothing is saved and nothing counts as read
+            items, answer, failed = [], {}, 0
 
         def numbered(key):
             return {int(n) for n in (str(x).upper().lstrip('N') for x in (answer.get(key) if isinstance(answer.get(key), list) else ()) if isinstance(x, (str, int)))

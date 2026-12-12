@@ -1622,7 +1622,7 @@ pass). It reads only what is stored: no source is asked anything. `history_notes
   20 of the owner's own messages wait, or the oldest has waited 7 days (no model turn until then), and goes at most
   once a day (hourly while a backlog waits). The cursor moves in the transaction that saves the notes, and only past
   what the pass actually read: up to the first message it never sent or whose turn gave no valid answer, so the rest
-  waits for the next pass (an unreadable review answer saves nothing and moves nothing). A first pass that failed is
+  waits for the next pass (an unreadable review answer saves nothing and moves nothing, `no_answer`). A first pass that failed is
   not marked read: it runs again after a day (`history_notes_retry:<account>`). A connection whose first pass ran
   before the cursor counts as read up to that pass's day.
 - Plain code first (`owner_words`, by structure, never by words): of mail, only what the owner sent, no bulk mail,
