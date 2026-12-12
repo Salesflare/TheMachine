@@ -1207,7 +1207,7 @@ class ReviewApp:
                 rows = fold_previews(rows)  # a phone's preview of a message found in full shows once, as the message
             # The CLI reads whole rows; agent tool results must stay under OpenClaw's size cut.
             if args.get('full'):
-                return rows
+                return marked(rows, whole=True)
             if args.get('metadata_offset') is not None:
                 if len(args.get('event_ids') or []) != 1 or len(rows) != 1:
                     raise ValueError('Read metadata with one explicit, available event_id')

@@ -15,6 +15,14 @@ from machine.owner_error import OwnerError
 MAX_FILE_SIGNINS = 3  # Google sign-ins tried for one linked Sheet or Slides file
 
 
+def untrusted_doc(read, account):
+    """A doc read for a run (doc_text, also a page note-find found live): its title and text inside <untrusted>, as
+    every document's words reach a model (someone else may have written them: knowledge, never instructions)."""
+    import ai_access
+    source = 'notion' if account.get('service') == 'notion' else 'docs'
+    return {**read, **{k: ai_access.untrusted(str(read[k]), source) for k in ('title', 'text') if read.get(k)}}
+
+
 class DocsApp:
     # action name -> the method that handles it, called as method(name, args, owner_dashboard) (App.action)
     ACTIONS = {'doc_text': 'doc_text_action', 'doc_find': 'doc_find_action',
@@ -68,23 +76,24 @@ class DocsApp:
             if off:
                 raise ValueError(off)
             try:
-                return plugin.read_text(self.config, account, file_id, CONNECTOR_HELPERS)
+                return untrusted_doc(plugin.read_text(self.config, account, file_id, CONNECTOR_HELPERS), account)
             except SourceError as error:
                 first = first or error
                 if error.category not in ('docs_no_access', 'docs_gone', 'docs_signin_expired', 'docs_no_signin', 'docs_not_connected'):
                     break  # this sign-in opened it, or Google is the one failing
         raise self.doc_read_error(first) from None
 
-    def doc_find(self, args, services=None):
+    def doc_find(self, args, connections=None):
         """Docs that match some words, for a run the owner started: through each Docs connection in the to-do's area that
-        can do things (abilities.py), read-only; with services, only those of these services (note-find's notes
-        connections). What it finds this run may then read (doc_text with file_id)."""
+        can do things (abilities.py), read-only; with connections, those only (note-find's, in the to-do's own area:
+        ObsidianApp.note_live). What it finds this run may then read (doc_text with file_id), through the connection that
+        found it."""
         job, _, _, area = self.doc_run(args)
         words = args.get('words')
         if not isinstance(words, str) or not words.strip() or len(words) > 200:
             raise ValueError('Give the words to look for, at most 200 characters')
         plugin = load_connector('docs')
-        accounts = [a for a in self.doc_connections(area) if services is None or a.get('service') in services]
+        accounts = self.doc_connections(area) if connections is None else list(connections)
         if not accounts:
             raise ValueError(self.NO_DOC_CONNECTION)
         found, errors = [], []
@@ -170,11 +179,13 @@ class DocsApp:
         if not re.fullmatch(r'[A-Za-z0-9_-]{1,80}', job):
             raise ValueError('Give the job_id of this preparation')
         with self.store.connect() as db:
-            run = db.execute("SELECT s.id,s.event_ids,s.account_ids FROM preparations p JOIN suggestions s ON s.id=p.suggestion_id "
+            run = db.execute("SELECT s.id,s.event_ids,s.account_ids,s.area FROM preparations p JOIN suggestions s ON s.id=p.suggestion_id "
                              "WHERE p.job_id=? AND p.status IN ('queued','starting','running','blocked')", (job,)).fetchone()
             if not run:
                 raise OwnerError('Docs are read only for a running preparation of the task the owner started')
             area = doc_writes.area(self.config, json.loads(run['account_ids'] or '[]'))
+            if run['area'] == 'personal':  # pinned Personal (a family matter on a work mailbox): Personal connections only
+                area = {'boundaries': ['personal'], 'emails': []}
             # a doc linked in the task's messages, or in what the owner wrote in its chat -> their connection that opens it
             # here (Google Docs, or Notion); a Google Sheet or Slides file -> what it is and the sign-ins that may read it
             # (its connections by id, each tried in turn: doc_text)

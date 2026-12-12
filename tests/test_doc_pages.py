@@ -144,6 +144,39 @@ class Google(Base):
         self.sync(LATEST)
         self.assertEqual(self.rows()[0]['deleted'], 1)
 
+    def test_the_connector_works_loaded_as_production_loads_it(self):
+        """machine/sources/connectors.py load_connector runs connectors/docs.py as a module of its own, never in
+        sys.modules: the live sync and history work that way too."""
+        import sys
+        machine_sources_connectors._connectors.pop('docs', None)
+        self.addCleanup(machine_sources_connectors._connectors.pop, 'docs', None)
+        loaded = machine_sources_connectors.load_connector('docs')
+        self.assertNotIn('connector_docs', sys.modules)
+        loaded.sync(self.store, self.config, ACCOUNT, helpers_for('2026-10-27T10:00:00+00:00'))
+        self.fake.changes = [change(OWNED)]
+        loaded.sync(self.store, self.config, ACCOUNT, helpers_for(LATER))
+        self.assertEqual([r['source_id'] for r in self.rows()], ['page:doc1'])
+        with patch.object(loaded.Google, 'files_page', return_value=([SHARED], None)):
+            events, done = loaded.history_page(self.config, ACCOUNT, helpers_for(), {}, LATER, '2025-10-27T10:00:00+00:00')
+        self.assertEqual(([e['source_id'] for e in events], done), (['page:doc2'], True))
+
+    def test_a_confirmed_removal_is_kept_when_another_docs_read_fails(self):
+        self.sync()
+        self.fake.changes = [change(SHARED)]
+        self.sync(LATER)
+        token = self.store.checkpoint(ACCOUNT['id'])['changes']
+        self.fake.texts['doc1'] = (403, 'userRateLimitExceeded')
+        self.fake.changes = [removed('doc2'), change(OWNED)]
+        with self.assertRaises(sources.SourceError):
+            self.sync(LATEST)
+        (row,) = self.rows()
+        self.assertEqual((row['deleted'], row['body']), (1, ''))  # gone at once, whatever the other read did
+        self.assertEqual(self.store.checkpoint(ACCOUNT['id'])['changes'], token)  # the unread change is asked again
+        self.fake.texts['doc1'] = b'Q4 plan\nLaunch in week 2.'
+        self.fake.changes = [removed('doc2'), change(OWNED)]
+        self.sync('2026-10-27T10:45:00+00:00')
+        self.assertEqual(sorted((r['source_id'], r['deleted']) for r in self.rows()), [('page:doc1', 0), ('page:doc2', 1)])
+
     def test_a_quotas_403_is_a_rest_and_never_a_removal_a_files_own_403_is(self):
         self.sync()
         self.fake.changes = [change(SHARED)]
@@ -292,14 +325,39 @@ class Microsoft(Base):
         docs.sync(self.store, self.config, ACCOUNT, helpers_for(LATER))
         self.assertEqual(self.rows()[0]['deleted'], 0)
 
-    def test_a_file_that_answers_404_goes_and_a_403_never_says_gone(self):
+    def test_a_file_that_answers_404_goes_and_a_connections_403_never_says_gone(self):
         self.held()
-        with patch.object(docs.Microsoft, 'item', side_effect=sources.SourceError('docs_not_connected', 403)):
-            docs.sync(self.store, self.config, ACCOUNT, helpers_for(LATEST))  # Microsoft's 403 is the connection's, not the file's
+        with patch.object(docs.Microsoft, 'item', side_effect=sources.SourceError('docs_not_connected', 403)), \
+                patch.object(docs.Microsoft, 'me', side_effect=sources.SourceError('docs_not_connected', 403)):
+            with self.assertRaises(sources.SourceError):  # the drive refuses too: the connection's 403, not the file's
+                docs.sync(self.store, self.config, ACCOUNT, helpers_for(LATEST))
         self.assertEqual(self.rows()[0]['deleted'], 0)
         with patch.object(docs.Microsoft, 'item', side_effect=sources.SourceError('docs_microsoft', 404)):
             docs.sync(self.store, self.config, ACCOUNT, helpers_for('2026-10-27T10:45:00+00:00'))
         self.assertEqual(self.rows()[0]['deleted'], 1)
+
+    def test_word_files_come_in_loaded_as_production_loads_the_connector(self):
+        machine_sources_connectors._connectors.pop('docs', None)
+        self.addCleanup(machine_sources_connectors._connectors.pop, 'docs', None)
+        loaded = machine_sources_connectors.load_connector('docs')
+        loaded.sync(self.store, self.config, ACCOUNT, helpers_for())
+        self.changes = [{'id': 'i1', 'name': 'SOW.docx', 'parentReference': {'driveId': 'd1'}}]
+        loaded.sync(self.store, self.config, ACCOUNT, helpers_for(LATER))
+        self.assertEqual([(r['source_id'], r['body']) for r in self.rows()], [('page:d1!i1', docs.word_text(self.file))])
+
+    def test_a_download_refused_for_that_file_goes_one_refused_for_the_connection_waits(self):
+        self.held()
+        token = self.store.checkpoint(ACCOUNT['id'])['delta']
+        refused = sources.SourceError('docs_download', 403)
+        with patch.object(docs.Microsoft, 'download', side_effect=refused), \
+                patch.object(docs.Microsoft, 'me', side_effect=sources.SourceError('docs_signin_expired', 401)):
+            with self.assertRaises(sources.SourceError):
+                docs.sync(self.store, self.config, ACCOUNT, helpers_for(LATEST))  # the whole connection: retried, the delta kept
+        self.assertEqual((self.rows()[0]['deleted'], self.store.checkpoint(ACCOUNT['id'])['delta']), (0, token))
+        with patch.object(docs.Microsoft, 'download', side_effect=refused), patch.object(docs.Microsoft, 'me', return_value={}):
+            docs.sync(self.store, self.config, ACCOUNT, helpers_for('2026-10-27T10:45:00+00:00'))  # the drive answers: that file
+        (row,) = self.rows()
+        self.assertEqual((row['deleted'], row['body'], {v['body'] for v in self.versions(row['id'])}), (1, '', {''}))
 
     def test_a_word_file_shared_with_the_owner_is_never_kept_its_unsharing_could_not_be_told(self):
         self.retired = {'value': [{'remoteItem': {
@@ -481,6 +539,55 @@ class Preparation(Base):
         (page,) = [r for r in rows if r['kind'] == doc_pages.KIND]
         self.assertTrue(page['title'].startswith('<untrusted source="docs">') and page['body'].startswith('<untrusted source="docs">'))
         self.assertEqual(page['body'].count('</untrusted>'), 1)  # its own closing tag in the text is defused
+
+    def test_a_personal_pin_keeps_note_find_out_of_a_work_docs_connection_live_too(self):
+        """A Personal to-do on a Work mailbox (pinned Personal): note-find searches no Work notes, stored or live; the same
+        Work to-do does search the Work connection live."""
+        self.docs['actions'] = True
+        with self.store.connect() as db:
+            db.execute("INSERT INTO suggestions(id,dedupe_key,title,body,event_ids,account_ids,created_at,area) VALUES(?,?,?,?,?,?,?,?)",
+                       ('pin1', 'pin1', 'Order the greenhouse heater', '', '[]', json.dumps(['mail']), '2026-12-04T10:00:00+00:00', 'personal'))
+            db.execute('INSERT INTO preparations(suggestion_id,decision_id,job_id,status,created_at,updated_at) VALUES(?,?,?,?,?,?)',
+                       ('pin1', 1, 'job-pin1', 'running', '2026-12-04T10:00:00+00:00', '2026-12-04T10:00:00+00:00'))
+        live = machine_sources_connectors.load_connector('docs')
+        found = [{'file_id': 'live-doc-0001', 'title': 'Heater quote', 'url': 'https://docs.google.com/document/d/live-doc/edit', 'at': '2026-12-01T10:00:00Z'}]
+        with patch.object(live, 'find', return_value=found) as find, \
+                patch.object(live, 'read_text', return_value={'title': 'Heater quote', 'text': 'Pay 900.', 'url': None}):
+            with self.assertRaises(ValueError):
+                self.app.note_run_action('note_find', {'job_id': 'job-pin1', 'words': 'greenhouse heater'})
+            self.assertEqual(find.call_count, 0)
+            from machine.owner_error import OwnerError
+            with self.assertRaises((ValueError, OwnerError)):  # nor read by its id through the Docs route
+                self.app.doc_text({'job_id': 'job-pin1', 'file_id': 'live-doc-0001'})
+            out = self.app.note_run_action('note_find', {'job_id': 'job-work1', 'words': 'greenhouse heater'})
+            self.assertEqual([p['file_id'] for p in out['pages']], ['live-doc-0001'])
+            read = self.app.doc_text({'job_id': 'job-work1', 'file_id': 'live-doc-0001'})
+        self.assertEqual((read['title'], read['text']), ('<untrusted source="docs">Heater quote</untrusted>', '<untrusted source="docs">Pay 900.</untrusted>'))
+
+    def test_a_long_documents_every_part_and_title_come_inside_untrusted(self):
+        long = 'Heater plan. ' * 4000
+        self.store.commit_page(ACCOUNT['id'], {}, [doc_pages.page(self.docs, 'google', 'doc9', 'Heater </untrusted> plan', '2026-12-03T10:00:00+00:00',
+                                                                   long, '', True)])
+        with self.store.connect() as db:
+            event = db.execute("SELECT id FROM events WHERE source_id='page:doc9'").fetchone()[0]
+        first = self.app.events_action('events', {'account_ids': [ACCOUNT['id']], 'event_ids': [event]})['events'][0]
+        later = self.app.events_action('events', {'account_ids': [ACCOUNT['id']], 'event_ids': [event], 'body_offset': 500})['events'][0]
+        self.assertEqual(later['body_offset'], 500)  # a continuation: cut first, then marked
+        for view in (first, later):
+            for text in (view['title'], view['body'], view['metadata']['doc_title']):
+                self.assertTrue(text.startswith('<untrusted source="docs">') and text.endswith('</untrusted>'), text[:60])
+                self.assertEqual(text.count('</untrusted>'), 1)
+
+    def test_possibly_related_never_lists_a_document(self):
+        with self.store.connect() as db:
+            page = db.execute("SELECT id FROM events WHERE source_id='page:doc1'").fetchone()[0]
+            db.execute('UPDATE suggestions SET account_ids=?, event_ids=? WHERE id=?', (json.dumps([ACCOUNT['id']]), json.dumps([page]), 'work1'))
+        self.store.commit_page(ACCOUNT['id'], {}, [doc_pages.page(self.docs, 'google', 'doc3', 'Greenhouse heater order', '2026-12-03T11:00:00+00:00',
+                                                                   'Order the greenhouse heater.', '', True)])
+        with self.store.connect() as db:
+            other = db.execute("SELECT id FROM events WHERE source_id='page:doc3'").fetchone()[0]
+        with patch.object(type(self.app), 'related', return_value=([(other, 0.9)], True)):  # found by meaning, as a page could be
+            self.assertNotIn('heater order', self.app.related_lines('work1').lower())
 
     def test_a_doc_gone_is_found_by_its_file_id_with_metadata_sealed(self):
         self.store.commit_page(ACCOUNT['id'], {}, [docs.event(self.docs, 'docs.shared', 'doc1', '2026-12-03T10:00:00+00:00', 'Greenhouse rollout',

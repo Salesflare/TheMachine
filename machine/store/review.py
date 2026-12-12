@@ -357,6 +357,8 @@ def review_view(row, preview=REVIEW_PREVIEW_CHARS, offset=0, earlier=None, brief
     offset = passage if matched else offset
     view = {'id': row['id'], 'account_id': row['account_id'], 'source_id': clamp(row['source_id'], 500), 'kind': row['kind'], 'occurred_at': row['occurred_at'],
             'title': clamp(row['title']), 'body': text[offset:offset + preview]}
+    if note_source(row['kind']):  # the owner's notes (an Obsidian note, a Notion page, a doc's text): each part inside <untrusted>
+        view, compact = untrusted_note(view, compact, note_source(row['kind']))
     if row['kind'] in OWNER_WROTE_KINDS and own_message({**row, 'metadata': metadata}, owner_ids):
         view['owner_wrote'] = True
     if matched:
@@ -402,6 +404,25 @@ def review_view(row, preview=REVIEW_PREVIEW_CHARS, offset=0, earlier=None, brief
     elif assigned:
         view['assigned'] = INTERCOM_ASSIGNED[assigned]
     return view
+
+
+NOTE_PLAIN = ('provider', 'file_id', 'page_id', 'source_url', 'owned', 'truncated')  # a note's metadata that is no one's words
+
+
+def note_source(kind):
+    """The service a note kind's text is marked untrusted as (machine/kinds.py notes: Obsidian, Notion, Docs), else None."""
+    from machine import kinds
+    row = kinds.KINDS.get(kind) or {}
+    return row.get('service') if row.get('notes') else None
+
+
+def untrusted_note(view, compact, source):
+    """A note's view with its title, the part of its body shown and every worded metadata value (its doc title, folder)
+    each wrapped after it was cut: a continuation (body_offset) opens with the marker too, never mid-text."""
+    import ai_access
+    mark = lambda text: ai_access.untrusted(text, source) if text else text  # noqa: E731
+    meta = {k: (v if k in NOTE_PLAIN or not isinstance(v, str) else mark(v)) for k, v in (compact or {}).items()} if isinstance(compact, dict) else compact
+    return {**view, 'title': mark(view['title']), 'body': mark(view['body'])}, meta
 
 
 def review_pages(views, budget=REVIEW_PAGE_CHARS - 4000):

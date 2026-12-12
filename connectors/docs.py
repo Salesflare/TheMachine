@@ -44,7 +44,7 @@ import http.client
 import io
 import json
 import re
-import sys
+import types
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -695,7 +695,7 @@ def sync_google(store, config, account, helpers, state, now):
                 events.append(suggestion_event(account, owner, 'google', f['id'], f.get('name'), changed.isoformat(), new,
                                                person(editor), f.get('webViewLink')))
     more = not (cycle['shared_done'] and cycle['recent_done'])
-    pages, kept = doc_pages.google(sys.modules[__name__], store, source, account, state, now) if doc_pages.on(account) else ([], {})
+    pages, kept = doc_pages.google(_parts(), store, source, account, state, now) if doc_pages.on(account) else ([], {})
     return events + pages, {'seen': trim(seen), 'suggested': dict(list(marks.items())[-200:]),
                             'google_cycle': cycle if more else None, 'more': more, 'caught_up_at': cycle['at'], **kept}
 
@@ -747,15 +747,16 @@ def sync_microsoft(store, config, account, helpers, state, now):
             item = source.item(drive, item_id)
             data = source.download(item)
         except helpers.SourceError as error:
-            if pages and owned and error.status in doc_pages.GONE:  # deleted since the delta listed it
+            if pages and owned and doc_pages.microsoft_refused(source, error):  # deleted or closed to the owner since listed
                 events += doc_pages.gone(store, account, now.isoformat(), [drive + '!' + item_id])
+                continue
             if error.status in (403, 404, 410, 423) or error.category in ('docs_file_too_large', 'docs_unexpected_host', 'docs_download'):
                 continue
             raise
         file_id = drive + '!' + item_id
         title, link = item.get('name'), item.get('webUrl')
         if pages and owned:  # the owner's own drive only: its delta tells when a file goes, a shared list never does
-            events.append(doc_pages.microsoft_page(sys.modules[__name__], account, file_id, item, data, owned, now.isoformat()))
+            events.append(doc_pages.microsoft_page(_parts(), account, file_id, item, data, owned, now.isoformat()))
         for c in word_comments(data):
             at = stamp(c['date']) or stamp(item.get('lastModifiedDateTime'))
             mention = owner in c['mailto']
@@ -794,6 +795,13 @@ def sync_microsoft(store, config, account, helpers, state, now):
                     'more': bool(remaining), 'caught_up_at': cycle_at}
 
 
+def _parts():
+    """What doc_pages uses of this connector, handed over: the connector loader (machine/sources/connectors.py
+    load_connector) runs this file as a module it never puts in sys.modules, so nothing may look it up there."""
+    return types.SimpleNamespace(DOC_MIME=DOC_MIME, WORD=WORD, word_text=word_text, link_token=link_token, zulu=zulu,
+                                 provider=provider, Google=Google, Microsoft=Microsoft)
+
+
 def sync(store, config, account, helpers):
     state = dict(store.checkpoint(account['id']) or {})
     now = stamp(helpers.now())
@@ -815,7 +823,7 @@ HISTORY_UPPER_DAYS = 0  # history takes every document changed before its walk b
 
 def history_page(config, account, helpers, state, upper, target):
     """One step of older documents' text, as history (doc_pages.history_page)."""
-    return doc_pages.history_page(sys.modules[__name__], config, account, helpers, state, upper, target)
+    return doc_pages.history_page(_parts(), config, account, helpers, state, upper, target)
 
 
 def check(config, account, helpers):

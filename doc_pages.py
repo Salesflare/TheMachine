@@ -148,6 +148,9 @@ def google(docs, store, source, account, state, now):
             break
     at = now.isoformat()
     events = gone(store, account, at, removed)
+    if events:  # confirmed now: kept whatever a read below does (a failing one keeps the token and the queue as they were)
+        store.commit_page(account['id'], None, events, record_sync=False)
+        events = []
     reads, waiting = 0, []
     for q in list(queue.values()):
         changed = stamp(q.get('at'))
@@ -179,6 +182,19 @@ def microsoft_gone(store, account, changes, at):
     return gone(store, account, at, item_ids=items)
 
 
+def microsoft_refused(source, error):
+    """Whether a Word file's read error says that file is gone or closed to the owner now. 404 and 410 say so. A 403
+    (Graph's for the item, or its download link's) may be that file or the whole connection: the owner's drive is asked
+    once more (drive.get); when that answers, it was the file. When it fails too, its error is raised: the connection
+    is retried later, the delta not moved on."""
+    if error.status in GONE:
+        return True
+    if error.status != 403 or error.category not in ('docs_not_connected', 'docs_download'):
+        return False
+    source.me()
+    return True
+
+
 def microsoft_check(store, source, account, waiting, at):
     """(tombstones, still to check) after Microsoft's delta started over (410): CHECK_DOCS of the kept documents asked
     for one by one, a 404 or 410 is gone. Another error is raised, the list kept for the next run."""
@@ -188,7 +204,7 @@ def microsoft_check(store, source, account, waiting, at):
         try:
             source.item(drive, item)
         except source.helpers.SourceError as error:
-            if error.status not in GONE:
+            if not microsoft_refused(source, error):
                 raise
             events += gone(store, account, at, [file_id])
     return events, waiting[CHECK_DOCS:]
