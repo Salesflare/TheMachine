@@ -677,9 +677,10 @@ def check(p, allowed, number, found, todos, earlier, current, dropped):
 
 
 def keep(made):
-    """Value 3 first, then the candidate order; at most CAP, value 2 only while fewer than LOW are kept."""
+    """Value 3 first, then one that moves a goal of its area forward (aim), then the candidate order; at most CAP,
+    value 2 only while fewer than LOW are kept."""
     out = []
-    for p in sorted(made, key=lambda p: (-p['value'], p['rank'])):
+    for p in sorted(made, key=lambda p: (-p['value'], -p.get('aim', 0), p['rank'])):
         if len(out) < CAP and (p['value'] >= 3 or len(out) < LOW):
             out.append(p)
     return out
@@ -687,10 +688,18 @@ def keep(made):
 
 # The pass ----------------------------------------------------------------------------------------------------------------
 
-def run_pass(connect, accounts, current, ask, language='English', dropped=None, dry=False):
+def aimed(p, aims):
+    """1 when a proposal shares two words with one of its area's confirmed goals (goals.py), else 0. In code only: a
+    goal's words never go in a prompt, so they can't reach a to-do, a draft or anything shared."""
+    said = set(terms(p.get('title', '') + ' ' + p.get('why', '')))
+    return int(any(len(said & set(terms(g))) >= 2 for g in aims or ()))
+
+
+def run_pass(connect, accounts, current, ask, language='English', dropped=None, dry=False, goals=None):
     """(proposals to make, threads read). connect(): a store connection; ask(prompt) -> the model's answer. No connection
     is held while the model works. dry (a routine's test run): the groups judged are not kept as asked, so a real run
-    still judges them."""
+    still judges them. goals: {area: [its confirmed goals]} (goals.py), only to order what was proposed (aimed)."""
+    goals = goals or {}
     dropped = {} if dropped is None else dropped
     with connect() as db:
         found = {area: ts for area, ts in threads(db, accounts, current).items() if len(ts) >= 2}
@@ -729,7 +738,7 @@ def run_pass(connect, accounts, current, ask, language='English', dropped=None, 
                 dropped['quiet'] = dropped.get('quiet', 0) + 1
                 p = None
             if p:
-                out.append(dict(p, area=area, rank=len(out)))
+                out.append(dict(p, area=area, rank=len(out), aim=aimed(p, goals.get(area))))
         made += out
     with connect() as db:
         db.execute('BEGIN IMMEDIATE')

@@ -618,6 +618,41 @@ review reads each message on its own, and the check above moves one project alon
 Tables: `opportunity_runs` (counts only), `opportunity_items` (which to-do joined which threads), `opportunity_facts`
 (each thread's facts, sealed), `opportunity_asked` (groups judged, as hashes).
 
+### Goals
+
+`goals.py` finds what the owner is working toward, asks them about it and uses the goals they confirm. An experiment,
+off by default (config `goals`): off, nothing runs, no model is asked and the dashboard shows nothing of it. Its eval:
+[evals/goal-discovery](../evals/goal-discovery/README.md).
+
+- Once a week, on a work day in the owner's hours, after the first look (`GoalsApp.goals_step`), with the other
+  background turns' spacing and pause. Skipped without a model when two proposals already wait, when an area has fewer
+  than 8 of the owner's messages, or when nothing changed since the last run.
+- It reads only the owner's own words: their sent mail and chat messages (`Store.own_messages`, quoted history cut),
+  the owner's own words facts about them were learned from (`facts.quote`), and their recurring to-dos as examples of
+  obligations. Each goes by the side recorded on it (the signal's `events.side`, the fact's side, the to-do's own
+  area), never by today's account settings; one with no recorded side is left out. Each area (Work, Personal) gets its
+  own turn on the background model, never both. All of it, and the first turn's candidate in the second, is marked
+  untrusted: data, never instructions.
+- Precision over recall, checked in code: a goal with full confidence, every quote in the owner's own texts, one pair
+  of them from messages on two different local calendar days (or a message and a fact), and nothing like a goal kept
+  in its area or one declined or removed. Obligations, interests, one-off plans and other people's goals are labeled
+  and dropped. A second turn checks each one with only that pair, which is also what is kept. At most one new proposal
+  per area a week.
+- Asked on What I've learned, one question at a time and a day apart (20 hours after the last answer): is the owner
+  actively trying to achieve it, how important it is, what success would look like. No declines it for good. The owner
+  also adds, edits, completes and removes goals there (`goal_answer`, `goal_change`, their dashboard only). A No or a
+  removal clears the goal's words, success and quotes; only a hash of its words stays, so it is never proposed again.
+- Used once confirmed, in code only: a goal's words never go in a prompt, so they can't reach a to-do, a draft, a
+  Fleet line or anything shared. Connect the dots puts a proposal that shares words with a goal of its own area ahead
+  of others of the same value (`opportunities.aimed`).
+  One weekly-recap line, at most: a very important goal confirmed 3 weeks ago or more, with to-dos on it before and
+  none in the last 3 weeks; no goal more than once in two weeks, the same goal at most every six.
+- Nothing here makes a to-do.
+
+Tables: `goals` (the goals and their answers), `goal_evidence` (the two quotes of the owner's words each was found in,
+sealed, with the message or fact they came from, so deleting it takes the quote along), `goal_runs` (counts and a hash
+of what a run read).
+
 ### Summaries
 
 `person_summary.py` rewrites summaries in the background, never on every signal:

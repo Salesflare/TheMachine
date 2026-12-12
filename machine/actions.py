@@ -372,6 +372,8 @@ OWNER_ACTIONS |= AGENT_ACTIONS
 # automatically from now on; withdrawing a sent one is theirs too.
 LEARNING_ACTIONS = {
     'bring_in_decide',
+    'goal_answer',
+    'goal_change',
     'learnings_later',
     'learnings_never',
     'learnings_share',

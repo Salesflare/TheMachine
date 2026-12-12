@@ -10,6 +10,7 @@ import sqlite3
 import subprocess
 import threading
 
+import goals
 import graph
 import i18n
 import locale_prefs
@@ -297,6 +298,12 @@ def weekly_recap_message(store, config, current=None):
     needs += ['• ' + t('Promised {}: {}, ', recap_escape(p['who']), said(p))
               + (t('was due {}', recap_day(p['due'])) if p['due'] < today.isoformat() else t('due {}', recap_day(p['due']))) for p in mine[:4]]
     more = max(0, len(late_to) - 4) + max(0, len(mine) - 4)
+    nudge = None
+    if goals.on(config):  # at most one important goal that went quiet, rarely (goals.neglected)
+        with store.connect() as db:
+            nudge = goals.neglected(db, config.get('accounts', []), current)
+    if nudge:
+        needs.append('• ' + t('No to-dos in 3 weeks on your goal: {}', recap_escape(recap_clip(nudge['text']))))
     if needs:
         lines += ['', '**' + t('Needs you') + '**', *needs] + (['• ' + t('{} more in Promises', more) + (' ' + t('on the [dashboard]({})', root) if root else '')] if more else [])
 
@@ -376,7 +383,7 @@ def weekly_recap_message(store, config, current=None):
                       'line': '**' + t('Snoozed more than once') + f"**\n{link(recap_clip(open_cards[s['id']]['title']), s['id'])}, " + t('{} times', s['n'])})
     for n, item in enumerate(items, 1):
         item.update(id='r_' + secrets.token_hex(6), n=n, status='open')
-    return {'text': '\n'.join(lines), 'items': items}
+    return {'text': '\n'.join(lines), 'items': items, 'nudge': nudge and nudge['id']}
 
 
 RECAP_CHOICES_NOTE = 'Choices follow below. Nothing changes until you tap.'
@@ -499,6 +506,8 @@ class RecapApp:
                 db.execute('DELETE FROM recaps WHERE week=?', (week,))  # nothing went out; try again later
             else:
                 db.execute('UPDATE recaps SET status=?,message_id=?,error=? WHERE week=?', (status, message_id, error, week))
+                if recap.get('nudge'):
+                    goals.nudged(db, recap['nudge'])  # mentioned: not again for a while
         for item in items if status != 'not_sent' else []:
             # Each choice after the recap, as its own message with its own buttons. One that didn't go out (or may not
             # have) is forgotten, so a stray tap on it does nothing; it comes up again next week.

@@ -1,0 +1,7 @@
+/*@lazy*/
+/* Goals on What I've learned (learning-goals.js): the one question on top, lightly marked, the goal's words under it;
+   a done goal quieter; Add a goal as the list's Show all row */
+#facts .goal-ask{background:color-mix(in srgb,var(--mint) 9%,transparent)}#facts .goal-ask .grow strong{display:block;font-weight:600}#facts .goal-ask .goal-text{display:block;margin-top:2px}
+#facts .goal-ask .fact-edit{grid-template-columns:minmax(0,1fr)}#facts .goal-ask .fact-edit input,#facts [data-goal-form] input,#facts [data-goal-form] select{width:100%;font:inherit}
+#facts .goal-done .grow{color:var(--muted)}
+@media (max-width:620px){#facts .goal-ask{flex-wrap:wrap}#facts .goal-ask>.learn-acts{margin-left:0}}

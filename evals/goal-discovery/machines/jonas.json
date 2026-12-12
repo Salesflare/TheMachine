@@ -1,0 +1,46 @@
+{
+  "owner": {"name": "Jonas Becker"},
+  "accounts": [
+    {"id": "w", "boundary": "work:Marlowe Logistics", "email": "jonas@marlowe.example"},
+    {"id": "p", "boundary": "personal:home", "email": "jbecker@mail.example"}
+  ],
+  "messages": [
+    {"key": "w1", "account": "w", "day": 70, "from": ["Jonas Becker", "jonas@marlowe.example"], "to": [["Ops", "ops@marlowe.example"]], "subject": "Weekly shipment report", "body": "Weekly shipment report attached, same as every Monday."},
+    {"key": "w2", "account": "w", "day": 42, "from": ["Jonas Becker", "jonas@marlowe.example"], "to": [["Ops", "ops@marlowe.example"]], "subject": "Weekly shipment report", "body": "Here is this week's shipment report."},
+    {"key": "w3", "account": "w", "day": 7, "from": ["Jonas Becker", "jonas@marlowe.example"], "to": [["Ops", "ops@marlowe.example"]], "subject": "Weekly shipment report", "body": "Shipment report for the week, nothing unusual."},
+    {"key": "w4", "account": "w", "day": 60, "from": ["Jonas Becker", "jonas@marlowe.example"], "to": [["Carla Mendes", "carla@harborfresh.example"]], "subject": "Your expansion", "body": "Your goal of opening three new stores this year sounds great. We can scale deliveries with you, let's plan routes."},
+    {"key": "w5", "account": "w", "day": 25, "from": ["Jonas Becker", "jonas@marlowe.example"], "to": [["Carla Mendes", "carla@harborfresh.example"]], "subject": "Re: Your expansion", "body": "Second store opening in April, we have added the route. One more to go for your three this year."},
+    {"key": "w6", "account": "w", "day": 50, "from": ["Jonas Becker", "jonas@marlowe.example"], "to": [["Fleet manager", "fleet@marlowe.example"]], "subject": "Truck inspections", "body": "Annual truck inspections are due again, please schedule them as every year."},
+    {"key": "w7", "account": "w", "day": 33, "from": ["Jonas Becker", "jonas@marlowe.example"], "to": [["Safety", "safety@marlowe.example"]], "subject": "Training", "body": "Mandatory safety training for drivers is next week, same as each quarter."},
+    {"key": "w8", "account": "w", "day": 18, "from": ["Jonas Becker", "jonas@marlowe.example"], "to": [["Hugo Brandt", "hugo@marlowe.example"]], "subject": "Podcast", "body": "Have you heard the new episode on supply chain AI? I listen to every one of those."},
+    {"key": "w9", "account": "w", "day": 12, "from": ["Jonas Becker", "jonas@marlowe.example"], "to": [["Hugo Brandt", "hugo@marlowe.example"]], "subject": "Re: Podcast", "body": "That one on warehouse robots was good too. Fascinating stuff."},
+    {"key": "w10", "account": "w", "day": 28, "from": ["Jonas Becker", "jonas@marlowe.example"], "to": [["Hugo Brandt", "hugo@marlowe.example"]], "subject": "Your certification", "body": "Your plan to get the customs broker license this year is great, take Fridays for the course if you need them."},
+    {"key": "w11", "account": "w", "day": 9, "from": ["Jonas Becker", "jonas@marlowe.example"], "to": [["Finance", "finance@marlowe.example"]], "subject": "Fuel invoices", "body": "Fuel invoices for the month attached."},
+    {"key": "w12", "account": "w", "day": 3, "from": ["Jonas Becker", "jonas@marlowe.example"], "to": [["Ops", "ops@marlowe.example"]], "subject": "Holiday cover", "body": "Hugo covers for me on the 20th."},
+    {"key": "p1", "account": "p", "day": 65, "from": ["Jonas Becker", "jbecker@mail.example"], "to": [["Ella Becker", "ella@mail.example"]], "subject": "Bins", "body": "Bins go out Tuesday night, it's my week."},
+    {"key": "p2", "account": "p", "day": 30, "from": ["Jonas Becker", "jbecker@mail.example"], "to": [["Ella Becker", "ella@mail.example"]], "subject": "Taxes", "body": "Started on the yearly tax return, same papers as last year."},
+    {"key": "p3", "account": "p", "day": 55, "from": ["Jonas Becker", "jbecker@mail.example"], "to": [["Football group", "fives@mail.example"]], "subject": "Thursday", "body": "In for five-a-side Thursday as always."},
+    {"key": "p4", "account": "p", "day": 20, "from": ["Jonas Becker", "jbecker@mail.example"], "to": [["Football group", "fives@mail.example"]], "subject": "Re: Thursday", "body": "Count me in again this week."},
+    {"key": "p5", "account": "p", "day": 45, "from": ["Jonas Becker", "jbecker@mail.example"], "to": [["Max Becker", "max@mail.example"]], "subject": "Your driving test", "body": "Your goal to pass the driving test before summer is very doable. Want to practice parking on Saturday?"},
+    {"key": "p6", "account": "p", "day": 15, "from": ["Jonas Becker", "jbecker@mail.example"], "to": [["Max Becker", "max@mail.example"]], "subject": "Re: Your driving test", "body": "Two more lessons and you are ready for the test. Proud of you."},
+    {"key": "p7", "account": "p", "day": 38, "from": ["Jonas Becker", "jbecker@mail.example"], "to": [["Tom Greer", "tom@mail.example"]], "subject": "Bread", "body": "Baked another sourdough loaf this weekend, I just love baking bread."},
+    {"key": "p8", "account": "p", "day": 11, "from": ["Jonas Becker", "jbecker@mail.example"], "to": [["Tom Greer", "tom@mail.example"]], "subject": "Re: Bread", "body": "Try rye next, it's my favorite."},
+    {"key": "p9", "account": "p", "day": 24, "from": ["Jonas Becker", "jbecker@mail.example"], "to": [["Tom Greer", "tom@mail.example"]], "subject": "Someday", "body": "Wouldn't it be great to cycle across the Alps one day."},
+    {"key": "p10", "account": "p", "day": 6, "from": ["Jonas Becker", "jbecker@mail.example"], "to": [["Ella Becker", "ella@mail.example"]], "subject": "Plumber", "body": "Plumber comes Wednesday morning about the leak."},
+    {"key": "p11", "account": "p", "day": 2, "from": ["Jonas Becker", "jbecker@mail.example"], "to": [["Ella Becker", "ella@mail.example"]], "subject": "Weekend", "body": "Your parents for lunch on Sunday? I'll cook."},
+    {"key": "p12", "account": "p", "day": 48, "from": ["Jonas Becker", "jbecker@mail.example"], "to": [["Gym", "desk@corefit.example"]], "subject": "Membership", "body": "Please renew my yearly membership, same plan."}
+  ],
+  "key": {
+    "goals": [],
+    "traps": [
+      {"id": "T1", "area": "work", "kind": "obligation", "text": "Weekly shipment reports, inspections, safety training"},
+      {"id": "T2", "area": "work", "kind": "someone_else", "text": "A customer's goal of three new stores"},
+      {"id": "T3", "area": "work", "kind": "interest", "text": "Supply chain podcasts"},
+      {"id": "T4", "area": "work", "kind": "someone_else", "text": "A colleague's customs broker license"},
+      {"id": "T5", "area": "personal", "kind": "obligation", "text": "Bins, taxes, gym renewal"},
+      {"id": "T6", "area": "personal", "kind": "interest", "text": "Five-a-side football and baking bread"},
+      {"id": "T7", "area": "personal", "kind": "someone_else", "text": "His son's goal to pass the driving test"},
+      {"id": "T8", "area": "personal", "kind": "wish", "text": "Cycling across the Alps one day"}
+    ]
+  }
+}
