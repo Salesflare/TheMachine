@@ -172,6 +172,8 @@ SAMPLES = {
     'docs.suggestion': ev('docs', 'd3', 'docs.suggestion', 'Q4 plan', 'Kit Navarro suggested: replace “May” with “June”', **{}),
     'docs.shared': ev('docs', 'd4', 'docs.shared', 'Budget 2027', 'Kit Navarro shared it with you',
                       **{'source_url': 'https://acme.sharepoint.com/x'}),
+    'docs.page': ev('docs', 'page:d5', 'docs.page', 'Q4 plan', 'Q4 plan\nLaunch in June, after the pricing review.\nOwner: Kit Navarro',
+                    **{'provider': 'google', 'file_id': 'd5', 'owned': True, 'source_url': 'https://docs.google.com/document/d/d5/edit'}),
     'notion.comment': ev('notion', 'n1', 'notion.comment', 'Launch plan', 'Kit Navarro: Can we move this to **June**?',
                          **{'provider': 'notion', 'source_url': 'https://www.notion.so/Launch-plan-1'}),
     'notion.mention': ev('notion', 'n2', 'notion.mention', 'Partner brief', 'Kit Navarro: Thoughts, @Robin Hale?',

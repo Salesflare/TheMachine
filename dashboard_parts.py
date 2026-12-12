@@ -81,6 +81,7 @@ LAZY = {
     'viewer': ('events-viewer.js',),  # a viewer's ⋮ with its Open in links, a message viewer opening on its newest
     'msgmedia': ('events-message-media.css', 'events-message-media.js'),  # fetched with msgview (shell-core.js), and first in idle order
     'msgview': ('events-message.css', 'events-message.js'),
+    'replymarks': ('events-reply-marks.js',),  # what the owner did, as lines in an email's reply window; loaded by msgview
     'convpeople': ('events-conv-people.js',),
     'cpop': ('events-person-pop.js',),
     'rx': ('events-reactions.css', 'events-reactions.js'),  # reactions on messages; not in 'msgview', which is at its budget
@@ -206,6 +207,7 @@ LAZY_WITH = {
     'replymail': ('msgview', 'replychat', 'replygm'),  # replyMore runs it, in openReply's open window (as 'replymore')
     # gmBox and gmThread run in openReply's open window, which loaded them all (replyReady); it reopens there itself
     'replygm': ('msgview', 'emailframe', 'replyin', 'convpeople'),
+    'replymarks': ('msgview',),  # loaded only by msgview, once gmThread drew its cards in an open reply window
     'replyin': ('compose', 'msgview', 'replygm', 'replybox', 'replychat'),  # gmBox runs in openReply's open window too (replyReady)
     'threadend': ('msgview', 'msgticks', 'convpeople'),  # emailOpen and replyContext load it with the message renderer
     'msgticks': ('receiptart',),

@@ -241,6 +241,12 @@ def body_reformatted(db, event_id, title, old, new, settings):
     db.execute('DELETE FROM event_passages WHERE event_id=?', (event_id,))
 
 
+def forget(db, event_id):
+    """A signal deleted at its source (or no longer shared with the owner): its vectors and passages go with its text."""
+    for table in ('event_vectors', 'event_passages', 'event_vector_skips'):
+        db.execute(f'DELETE FROM {table} WHERE event_id=?', (event_id,))
+
+
 def passage_text(body, start, chars=None):
     """The body as read from `start` (a hit's passage), `chars` long or to its end."""
     return ' '.join((body or '').split())[start:None if chars is None else start + chars]

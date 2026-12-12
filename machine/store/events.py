@@ -791,6 +791,7 @@ class EventsStore:
                         event_versions.bound(db, old['id'])
                     if how:
                         event_versions.tombstone(db, old['id'], event, values[-1], how)
+                        embeddings.forget(db, old['id'])  # what it meant goes with what it said
                 else:
                     new_id = db.execute('INSERT INTO events(kind,occurred_at,title,body,metadata,deleted,content_hash,ingested_at,account_id,source_id,history,analyzed_version,first_seen_at,'
                                         'side,side_by) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)', (*values, account, event['source_id'], int(history or settled), int(history or settled),

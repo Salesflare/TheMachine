@@ -49,6 +49,9 @@ READ = {
     'drive.files.export': ('GET', 'https://www.googleapis.com/drive/v3/files/{fileId}/export'),
     'drive.comments.list': ('GET', 'https://www.googleapis.com/drive/v3/files/{fileId}/comments'),
     'drive.comments.get': ('GET', 'https://www.googleapis.com/drive/v3/files/{fileId}/comments/{commentId}'),
+    # what changed in the owner's Drive since a page token, removals (deleted, or no longer shared) too (doc_pages.py)
+    'drive.changes.getStartPageToken': ('GET', 'https://www.googleapis.com/drive/v3/changes/startPageToken'),
+    'drive.changes.list': ('GET', 'https://www.googleapis.com/drive/v3/changes'),
     'docs.documents.get': ('GET', 'https://docs.googleapis.com/v1/documents/{documentId}'),
     'drive.files.generateIds': ('GET', 'https://www.googleapis.com/drive/v3/files/generateIds'),
     # A linked Google Sheet or Slides file (google_files.py), with spreadsheets.readonly or presentations.readonly
