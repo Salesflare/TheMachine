@@ -6529,6 +6529,7 @@
  "Telegram message sent": "Telegramのメッセージを送信しました",
  "Telegram message sent at {}.": "{}にTelegramメッセージを送信しました。",
  "Telegram message sent.": "Telegramメッセージを送信しました。",
+ "Telegram reply failed to send": "Telegramへの返信を送信できませんでした",
  "Telegram sending isn’t set up. Nothing was sent.": "Telegramの送信設定が完了していません。何も送信されませんでした。",
  "Telegram stopped accepting the app ID": "TelegramでこのアプリIDが使えなくなりました",
  "Telegram stopped accepting this Machine’s app ID. Nothing is read or sent. Reconnect with your own app ID from my.telegram.org.": "TelegramでこのMachineのアプリIDが使えなくなりました。読み取りも送信も行われません。my.telegram.orgでご自身のアプリIDを取得して、再接続してください。",

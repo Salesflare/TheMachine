@@ -1,38 +1,44 @@
 ---
 title: Gezondheid van je Machine
 area: connections
-summary: Het eigen logboek van je Machine, zodat hij problemen zelf opmerkt. Hij leest alleen mee.
+summary: Het eigen logboek van je Machine, zodat hij problemen zelf opmerkt. Hij leest alleen.
 covers: connector:gateway
 code: onboarding.py
 site: More sources, Remove
-translated: 7d66ff6a6a5d5b1d
+translated: c75c98082e880fb9
 ---
 ## Wat hij leest
 
-Het eigen logboek van je Machine: mislukte uitvoeringen, geweigerde overdrachten, Telegram-berichten die niet zijn verstuurd en fouten van The Machine zelf. Een to-do laat je weten wanneer er iets moet worden opgelost. Op je eigen computer staat daar ook **Rond de installatie van de laatste update af** bij: voor één onderdeel van een update is 's nachts een korte herstart nodig, maar dat is een paar nachten niet gelukt. Vraag het in zijn chat, dan maakt The Machine het af. De to-do verdwijnt vanzelf zodra dat onderdeel is geïnstalleerd.
+Het eigen logboek van je Machine: mislukte runs, geweigerde overdrachten, Telegram-berichten die niet zijn verzonden en fouten van The Machine zelf. Een to-do laat je weten wanneer er iets moet worden opgelost.
 
-## Fixes die een update opzij heeft gezet
+Er kan een to-do verschijnen wanneer lokale gegevens bevestigen dat je bericht in de privéchat met de Telegram-bot onbeantwoord is gebleven. The Machine is misschien gestopt voordat hij een antwoord stuurde, of Telegram heeft het bericht mogelijk niet bezorgd. De to-do vermeldt de datum en tijd waarop je het bericht schreef. Open die chat en antwoord op je oorspronkelijke bericht. De tekst van je verzoek komt niet in de controle terecht.
 
-Wanneer The Machine een update uitvoert en een van zijn eigen fixes niet meer bij de nieuwe versie past, zet de update die fix opzij en gaat verder. Zo blijft je Machine nooit op een oude versie staan. Een to-do, **Doe een fix opnieuw die de update opzij zette**, vermeldt om welke fix het gaat.
+Zolang een antwoord nog opnieuw kan worden geprobeerd of de bezorging ervan onzeker is, blijft de melding in Gezondheid van je Machine staan. Als later wordt bevestigd dat een antwoord is bezorgd, wordt de to-do vanzelf gesloten.
 
-Met **Opnieuw doen** laat je je Machine de fix opnieuw maken voor de nieuwe versie, net als bij elke eigen fix: je ziet de wijziging en tikt op **Fix mergen**. Zodra de fix is samengevoegd, wordt de oude versie verwijderd. Of sluit de to-do.
+Op je eigen computer kan Gezondheid van je Machine ook de to-do **Rond de installatie van de laatste update af** tonen: voor een deel van een update is 's nachts een korte herstart nodig, maar dat is een paar nachten niet gelukt. Vraag ernaar in de chat en The Machine rondt het af. De to-do wordt vanzelf gesloten zodra dat onderdeel is geïnstalleerd.
 
-## Je eigen bestanden die een update heeft behouden
+## Fixes die door een update opzij zijn gezet
 
-Als een nieuwe versie een bestand bevat met dezelfde naam als een bestand dat je zelf hebt toegevoegd, geeft de update jouw bestand een andere naam in plaats van het te overschrijven, en gaat verder. Een to-do vermeldt hoeveel bestanden zijn behouden en geeft van elk de oude en nieuwe naam. Sluit de to-do zodra je ze hebt gecontroleerd.
+Wanneer The Machine wordt bijgewerkt en een van zijn eigen fixes niet meer past bij de nieuwe versie, zet de update die fix opzij en gaat verder. Zo blijft je Machine altijd up-to-date. Een to-do, **Doe een fix opnieuw die de update opzij zette**, vermeldt om welke fix het gaat.
+
+Met **Opnieuw doen** maakt je Machine de fix opnieuw voor de nieuwe versie, net als bij elke eigen fix: je ziet de wijziging en tikt op **Fix samenvoegen**. Zodra de fix is samengevoegd, wordt de oude versie verwijderd. Je kunt ook de to-do sluiten.
+
+## Je eigen bestanden die een update heeft bewaard
+
+Als een nieuwe versie een bestand toevoegt met dezelfde naam als een bestand dat je zelf hebt toegevoegd, geeft de update jouw bestand een andere naam in plaats van het te overschrijven, en gaat verder. Een to-do vermeldt hoeveel bestanden zijn bewaard en geeft van elk de oude en nieuwe naam. Sluit de to-do nadat je ze hebt gecontroleerd.
 
 ## Wat hij kan doen
 
-Niets. Hij leest alleen het logboek op je eigen Machine.
+Hij controleert lokale gegevens. Hij verstuurt geen berichten opnieuw.
 
 ## Koppelen
 
-- Op een gehoste Machine staat het op je installatiepagina, onder **Meer bronnen**, als Gezondheid van je Machine. Eén per Machine.
+- Op een gehoste Machine staat hij op je installatiepagina, onder **Meer bronnen**, als Gezondheid van je Machine. Eén per Machine.
 - Op je eigen computer: **Koppelingen**, **Andere**, Gezondheid van je Machine. Of voer `assistant connect gateway` uit.
 
 ## Verwijderen
 
 - In het dashboard: **Koppelingen**, open de koppeling en kies **Details** en daarna **Ontkoppelen**.
-- Op een gehoste Machine kun je ook op **Verwijderen** ernaast drukken op je installatiepagina.
+- Op een gehoste Machine kun je ook op **Verwijderen** naast de koppeling tikken op je installatiepagina.
 
-Je hoeft het nergens anders te verwijderen.
+Je hoeft verder nergens iets te verwijderen.

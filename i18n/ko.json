@@ -6529,6 +6529,7 @@
  "Telegram message sent": "Telegram 메시지를 보냈어요",
  "Telegram message sent at {}.": "{}에 Telegram 메시지를 보냈어요.",
  "Telegram message sent.": "Telegram 메시지를 보냈어요.",
+ "Telegram reply failed to send": "Telegram 답장을 보내지 못했어요",
  "Telegram sending isn’t set up. Nothing was sent.": "Telegram 메시지 전송이 설정되지 않았어요. 아무것도 전송되지 않았어요.",
  "Telegram stopped accepting the app ID": "Telegram에서 앱 ID를 더 이상 허용하지 않아요",
  "Telegram stopped accepting this Machine’s app ID. Nothing is read or sent. Reconnect with your own app ID from my.telegram.org.": "Telegram에서 이 Machine의 앱 ID를 더 이상 허용하지 않아요. 아무것도 읽거나 보내지 않아요. my.telegram.org에서 발급한 앱 ID로 다시 연결하세요.",
