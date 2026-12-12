@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {readFileSync} from 'node:fs';
 import {createServer} from 'node:http';
+import {dashboardPage} from './dashboard-page.mjs';
 import {quiet} from './page-calls.mjs';
 
 // To do and its count (machine/app/inbox.py _owed): the owner's To do once listed rows with no To-do line, whose to-do
@@ -11,15 +12,13 @@ import {quiet} from './page-calls.mjs';
 const root=new URL('../',import.meta.url),now='2026-11-09T15:11:00Z';
 const py='import json,sys\nsys.path[:0]=[".","tests"]\nimport test_inbox\nprint(json.dumps(test_inbox.dump_views()))';
 const views=JSON.parse(execFileSync(process.env.PYTHON||'python3',['-c',py],{cwd:root,encoding:'utf8',maxBuffer:1<<24}));
-const [dashboard,scripts]=JSON.parse(execFileSync(process.env.PYTHON||'python3',['-c','import json; from machine.web.serving import dashboard_files; print(json.dumps(dashboard_files("fixture", "owner", "/")))'],
- {cwd:root,encoding:'utf8',maxBuffer:1<<24}));
+const dashboard=await dashboardPage();
 const state={suggestions:[],promises:[],decisions:[],analyses:[],deliveries:[],connectors:[],inbox:true,check:{},reminders:{},fleet:{on:false},
  locale:{locale:'en-US',language:'en',language_set:true,clock:'24'}};
 const shots=process.env.INBOX_TODO_SHOTS;
 const server=createServer((req,res)=>{const url=new URL(req.url,'http://fixture.invalid'),q=url.searchParams;
  const json=r=>{res.setHeader('Content-Type','application/json');res.end(JSON.stringify(r))};
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
- if(Object.hasOwn(scripts,url.pathname.slice(1))){res.setHeader('Content-Type','text/javascript');res.end(scripts[url.pathname.slice(1)]);return}
  if(url.pathname==='/api/status')return json(state);
  if(url.pathname==='/api/session')return json({csrf:'fixture'});
  if(url.pathname==='/api/inbox'){const show=q.get('show')||'inbox',got=views[show]||{items:[],next:null};
