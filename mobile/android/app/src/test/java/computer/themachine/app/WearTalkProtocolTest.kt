@@ -12,6 +12,16 @@ import org.junit.Test
 
 class WearTalkProtocolTest {
     @Test
+    fun keepMessageRenewsTheShortServiceWellBeforeItsThreeMinutes() {
+        // WearBridgeService's MESSAGE_RECEIVED filter takes paths under /machine; the keep message is no Talk channel
+        assertTrue(WearTalkProtocol.PATH_TALK_KEEP.startsWith("/machine/"))
+        assertNull(WearTalkProtocol.parseTalkChannelPath(WearTalkProtocol.PATH_TALK_KEEP))
+        // Android 14+ gives a shortService about 3 minutes; a renewal at 2 leaves a minute for a slow Bluetooth link
+        assertTrue(WearTalkProtocol.KEEP_EVERY_MS <= 120_000L)
+        assertTrue(WearTalkProtocol.KEEP_EVERY_MS >= 60_000L)
+    }
+
+    @Test
     fun parseTalkChannelPathAcceptsValidAndRejectsMalformed() {
         assertEquals("talk_abc12345", WearTalkProtocol.parseTalkChannelPath("/machine/wear/talk/audio/talk_abc12345"))
         assertEquals("sess-0123456789", WearTalkProtocol.parseTalkChannelPath("/machine/wear/talk/audio/sess-0123456789"))

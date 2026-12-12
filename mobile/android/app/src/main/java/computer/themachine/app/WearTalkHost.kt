@@ -431,6 +431,15 @@ internal object WearTalkSessionManager {
         sessions?.closeActive()
     }
 
+    /**
+     * Renews the foreground service's time while a Talk runs (WearTalkForeground: Android 14+ gives a shortService
+     * about 3 minutes). Call it only from a WearBridgeService callback: while Play services delivers the watch's
+     * message or channel, Android lets the app start a foreground service again.
+     */
+    fun keepForeground(context: Context) {
+        if (sessions?.busy() == true) WearTalkForeground.renew(context.applicationContext)
+    }
+
     private fun acquireWakeLock(app: Context): PowerManager.WakeLock? = runCatching {
         val pm = app.getSystemService(PowerManager::class.java) ?: return null
         pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "themachine:wear-talk-phone").apply {
