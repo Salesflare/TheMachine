@@ -4,6 +4,45 @@ What changed in The Machine, day by day: new features, improvements and fixes, i
 
 ## December 2026
 
+### December 11, 2026
+
+**Added**
+
+- The Inbox is on by default for email and chats from your connected accounts ([#2807](https://github.com/Salesflare/TheMachine/pull/2807))
+- Check when outgoing Signal, Telegram and LinkedIn messages were read in the Inbox ([#2827](https://github.com/Salesflare/TheMachine/pull/2827), [#2854](https://github.com/Salesflare/TheMachine/pull/2854))
+- WhatsApp messages in Inbox show when they are sent, delivered, or read ([#2798](https://github.com/Salesflare/TheMachine/pull/2798), [#2810](https://github.com/Salesflare/TheMachine/pull/2810), [#2815](https://github.com/Salesflare/TheMachine/pull/2815))
+- Paste screenshots and drop files into email and WhatsApp replies ([#2823](https://github.com/Salesflare/TheMachine/pull/2823))
+- Cancel a reply or to-do message while it’s still waiting to send ([#2820](https://github.com/Salesflare/TheMachine/pull/2820))
+- Open a profile or see contact details from a name in a conversation ([#2800](https://github.com/Salesflare/TheMachine/pull/2800))
+- Open a conversation in the Inbox from its menu and pick up at the same message ([#2788](https://github.com/Salesflare/TheMachine/pull/2788))
+- Post to Slack channels and reply in threads from the Inbox ([#2777](https://github.com/Salesflare/TheMachine/pull/2777))
+- Open Record meeting from the Android app's + menu ([#2834](https://github.com/Salesflare/TheMachine/pull/2834), [#2824](https://github.com/Salesflare/TheMachine/pull/2824))
+
+**Improved**
+
+- LinkedIn replies reuse the browser tab so they can send sooner ([#2817](https://github.com/Salesflare/TheMachine/pull/2817), [#2839](https://github.com/Salesflare/TheMachine/pull/2839), [#2844](https://github.com/Salesflare/TheMachine/pull/2844))
+- Salesflare email rows show the customer and subject in the Inbox, and Conversation info lists each other participant once ([#2816](https://github.com/Salesflare/TheMachine/pull/2816))
+- Inbox email stays centered, and Conversation info stays visible when there's room beside the conversation ([#2789](https://github.com/Salesflare/TheMachine/pull/2789))
+- LinkedIn welcome setup has roomier fields and a working setup button on the first visit ([#2842](https://github.com/Salesflare/TheMachine/pull/2842))
+
+**Fixed**
+
+- To-dos finished before their first notification move to Done with Undo, and finished to-dos no longer show below Inbox conversations ([#2851](https://github.com/Salesflare/TheMachine/pull/2851))
+- WhatsApp and Signal conversation replies no longer quote earlier messages automatically ([#2848](https://github.com/Salesflare/TheMachine/pull/2848))
+- Inbox replies start as soon as you press Send, and WhatsApp replies can go out while the mirror is running ([#2847](https://github.com/Salesflare/TheMachine/pull/2847))
+- Saved emails regain the spacing between paragraphs when their originals are still available ([#2814](https://github.com/Salesflare/TheMachine/pull/2814), [#2846](https://github.com/Salesflare/TheMachine/pull/2846))
+- Outlook reads new mail while catching up on mailbox changes ([#2832](https://github.com/Salesflare/TheMachine/pull/2832))
+- Read and scroll through emails while their pictures load ([#2829](https://github.com/Salesflare/TheMachine/pull/2829))
+- Background Graph work is less likely to interrupt a hosted Machine ([#2828](https://github.com/Salesflare/TheMachine/pull/2828))
+- Scheduled jobs no longer look down after one failed run, and recovered services clear their alerts sooner ([#2826](https://github.com/Salesflare/TheMachine/pull/2826))
+- Record meeting shows the timer below the toolbar and removes discarded recordings from the waiting list right away, and Sign out returns to the app's sign-in screen ([#2824](https://github.com/Salesflare/TheMachine/pull/2824))
+- Intercom conversations keep paragraph spacing, including those shared with your Fleet ([#2822](https://github.com/Salesflare/TheMachine/pull/2822))
+- Sent replies appear once and show the time from the messaging app after sync ([#2818](https://github.com/Salesflare/TheMachine/pull/2818))
+- Long conversation titles keep the menu and close controls visible, and wide email tables scroll on their own ([#2819](https://github.com/Salesflare/TheMachine/pull/2819))
+- Email keeps blank lines between paragraphs and in sign-offs ([#2814](https://github.com/Salesflare/TheMachine/pull/2814), [#2846](https://github.com/Salesflare/TheMachine/pull/2846))
+- The camera button in Android conversations opens the camera ([#2811](https://github.com/Salesflare/TheMachine/pull/2811))
+- Conversation info has even space above and below each section ([#2799](https://github.com/Salesflare/TheMachine/pull/2799))
+
 ### December 10, 2026
 
 Released in [release-20261211-0232](https://github.com/Salesflare/TheMachine/releases/tag/release-20261211-0232).

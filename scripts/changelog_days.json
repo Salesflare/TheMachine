@@ -1,4 +1,191 @@
 {
+ "2026-12-11": {
+  "added": [
+   {
+    "text": "The Inbox is on by default for email and chats from your connected accounts",
+    "refs": [
+     "o2807"
+    ]
+   },
+   {
+    "text": "Check when outgoing Signal, Telegram and LinkedIn messages were read in the Inbox",
+    "refs": [
+     "o2827",
+     "o2854"
+    ]
+   },
+   {
+    "text": "WhatsApp messages in Inbox show when they are sent, delivered, or read",
+    "refs": [
+     "o2798",
+     "o2810",
+     "o2815"
+    ]
+   },
+   {
+    "text": "Paste screenshots and drop files into email and WhatsApp replies",
+    "refs": [
+     "o2823"
+    ]
+   },
+   {
+    "text": "Cancel a reply or to-do message while it’s still waiting to send",
+    "refs": [
+     "o2820"
+    ]
+   },
+   {
+    "text": "Open a profile or see contact details from a name in a conversation",
+    "refs": [
+     "o2800"
+    ]
+   },
+   {
+    "text": "Open a conversation in the Inbox from its menu and pick up at the same message",
+    "refs": [
+     "o2788"
+    ]
+   },
+   {
+    "text": "Post to Slack channels and reply in threads from the Inbox",
+    "refs": [
+     "o2777"
+    ]
+   },
+   {
+    "text": "Open Record meeting from the Android app's + menu",
+    "refs": [
+     "o2834",
+     "o2824"
+    ]
+   }
+  ],
+  "improved": [
+   {
+    "text": "LinkedIn replies reuse the browser tab so they can send sooner",
+    "refs": [
+     "o2817",
+     "o2839",
+     "o2844"
+    ]
+   },
+   {
+    "text": "Salesflare email rows show the customer and subject in the Inbox, and Conversation info lists each other participant once",
+    "refs": [
+     "o2816"
+    ]
+   },
+   {
+    "text": "Inbox email stays centered, and Conversation info stays visible when there's room beside the conversation",
+    "refs": [
+     "o2789"
+    ]
+   },
+   {
+    "text": "LinkedIn welcome setup has roomier fields and a working setup button on the first visit",
+    "refs": [
+     "o2842"
+    ]
+   }
+  ],
+  "fixed": [
+   {
+    "text": "To-dos finished before their first notification move to Done with Undo, and finished to-dos no longer show below Inbox conversations",
+    "refs": [
+     "o2851"
+    ]
+   },
+   {
+    "text": "WhatsApp and Signal conversation replies no longer quote earlier messages automatically",
+    "refs": [
+     "o2848"
+    ]
+   },
+   {
+    "text": "Inbox replies start as soon as you press Send, and WhatsApp replies can go out while the mirror is running",
+    "refs": [
+     "o2847"
+    ]
+   },
+   {
+    "text": "Saved emails regain the spacing between paragraphs when their originals are still available",
+    "refs": [
+     "o2814",
+     "o2846"
+    ]
+   },
+   {
+    "text": "Outlook reads new mail while catching up on mailbox changes",
+    "refs": [
+     "o2832"
+    ]
+   },
+   {
+    "text": "Read and scroll through emails while their pictures load",
+    "refs": [
+     "o2829"
+    ]
+   },
+   {
+    "text": "Background Graph work is less likely to interrupt a hosted Machine",
+    "refs": [
+     "o2828"
+    ]
+   },
+   {
+    "text": "Scheduled jobs no longer look down after one failed run, and recovered services clear their alerts sooner",
+    "refs": [
+     "o2826"
+    ]
+   },
+   {
+    "text": "Record meeting shows the timer below the toolbar and removes discarded recordings from the waiting list right away, and Sign out returns to the app's sign-in screen",
+    "refs": [
+     "o2824"
+    ]
+   },
+   {
+    "text": "Intercom conversations keep paragraph spacing, including those shared with your Fleet",
+    "refs": [
+     "o2822"
+    ]
+   },
+   {
+    "text": "Sent replies appear once and show the time from the messaging app after sync",
+    "refs": [
+     "o2818"
+    ]
+   },
+   {
+    "text": "Long conversation titles keep the menu and close controls visible, and wide email tables scroll on their own",
+    "refs": [
+     "o2819"
+    ]
+   },
+   {
+    "text": "Email keeps blank lines between paragraphs and in sign-offs",
+    "refs": [
+     "o2814",
+     "o2846"
+    ]
+   },
+   {
+    "text": "The camera button in Android conversations opens the camera",
+    "refs": [
+     "o2811"
+    ]
+   },
+   {
+    "text": "Conversation info has even space above and below each section",
+    "refs": [
+     "o2799"
+    ]
+   }
+  ],
+  "cloud": true,
+  "last": "323b63a1a9d0cf5759676c79c5969aacb311628a",
+  "release": null
+ },
  "2026-12-10": {
   "added": [
    {
