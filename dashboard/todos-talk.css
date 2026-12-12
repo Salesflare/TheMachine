@@ -57,7 +57,9 @@ body.m-talk .site-footer{display:none}
 .chat-att-ico{display:grid;place-items:center;flex:none;width:38px;height:38px;border-radius:10px;background:color-mix(in srgb,var(--text) 7%,transparent);color:var(--chat-quiet)}.chat-att-ico svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round}
 .chat-att-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.chat-att-name small{display:block;color:var(--chat-quiet);font-size:.74rem}
 .chat-att-x{position:absolute;top:4px;right:4px;display:grid;place-items:center;width:20px;height:20px;min-height:0;margin:0;padding:0;border:0;border-radius:50%;background:color-mix(in srgb,var(--text) 70%,transparent);color:var(--bg);font-size:14px;line-height:1;box-shadow:none;cursor:pointer}
-.chat-att:not(.img) .chat-att-x{top:50%;right:6px;transform:translateY(-50%);background:none;color:var(--chat-quiet);font-size:18px}.chat-att:not(.img) .chat-att-x:hover{color:var(--text)}
+.chat-att:not(.img) .chat-att-x,.reply-tray .chat-att-x{background:none;color:var(--chat-quiet,var(--muted));font-size:18px}
+.chat-tray .chat-att:not(.img) .chat-att-x{top:50%;right:6px;transform:translateY(-50%)}
+.chat-att:not(.img) .chat-att-x:hover,.reply-tray .chat-att-x:hover{color:var(--text)}
 .chat-file-error{margin:0 0 8px;font-size:var(--chat-meta);color:var(--orange);font-weight:600}.chat-file-error[hidden]{display:none}
 .chat-layout.chat-drop .chat-box{border-color:var(--c-accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--c-accent) 25%,transparent)}
 .chat-drop-hint{display:none}.chat-layout.chat-drop .chat-drop-hint{display:block;margin:0 0 8px;font-size:var(--chat-meta);color:var(--c-accent);font-weight:600;text-align:center}

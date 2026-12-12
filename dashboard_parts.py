@@ -208,7 +208,7 @@ LAZY_WITH = {
     'msgtodo': ('emailframe', 'msgview'),
     'mailtodo': ('msgtodo',),  # only todoOpen loads it
     'replyattach': ('compose', 'mailtext'),  # replyMore runs it, in openReply's open window (which has both)
-    'replytransfer': ('compose',),  # replyMore runs it too; checks that the draft is still open after reading the clipboard
+    'replytransfer': ('compose', 'replyattach'),  # replyMore runs it after openReply loads both (clipboard naming and draft)
     'replysent': ('compose', 'threadend', 'sendcancel'),  # openReply loads these before replySend or the reply's redraw can run
     'keptbox': ('kept', 'newtodo'),  # waits for Kept; New to-do's chips only for its own box
     'backup': ('settings',),  # an EXPORT_OPTIONS entry: Settings, Export asks for it

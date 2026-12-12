@@ -40,6 +40,8 @@ A faded edge on an email table means more columns are out of view. Scroll sidewa
 
 In email and WhatsApp replies, tap the paperclip to pick a file, paste a screenshot into the reply with Ctrl+V (Cmd+V on a Mac), or drop files onto the conversation. In the phone app, tap the camera to take a photo. Check the attachment preview before you send.
 
+Release the files when **Drop to attach** appears in the center of the conversation. To remove an attachment, use the × at its top right. With a keyboard, Tab to the remove button and press Enter.
+
 When you paste text with a picture, the text goes into the reply. A picture is attached only if it's on the clipboard as a file. An image link by itself doesn't attach a file.
 
 On your WhatsApp messages, one gray check mark means sent, two gray check marks mean delivered, and two highlighted check marks mean read. If the status is unknown, only the time is shown. Opening the chat here doesn't send a read receipt. See [WhatsApp](whatsapp.md#what-it-reads).

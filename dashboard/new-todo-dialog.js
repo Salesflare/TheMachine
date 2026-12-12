@@ -70,7 +70,6 @@ const ncISO=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+St
 // The moment with its offset, for due_at: 2026-10-27T15:00:00+01:00
 const ncAt=d=>{const o=-d.getTimezoneOffset(),p=n=>String(Math.floor(Math.abs(n))).padStart(2,'0');return ncISO(d)+'T'+p(d.getHours())+':'+p(d.getMinutes())+':00'+(o<0?'-':'+')+p(o/60)+':'+p(o%60)};
 const ncRead=d=>localeDate(d,DL,{weekday:'short',day:'numeric',month:'short'})+(d.timed?' '+fmtHM(d):'');
-const CAMERA=html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 8.5a2 2 0 0 1 2-2h2.2l1.5-2.2h5.6l1.5 2.2h2.2a2 2 0 0 1 2 2v9.2a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/><circle cx="12" cy="12.8" r="3.6"/></svg>`;
 function ncDialog(){let d=$('#new-card');if(d)return d;d=document.createElement('dialog');d.id='new-card';d.setAttribute('aria-labelledby','new-card-title');
  setHTML(d,html`<form method="dialog"><div class="snooze-heading"><h2 id="new-card-title">New to-do</h2><button aria-label="Close">×</button></div></form><p class="nc-drop-hint">Drop to add to the to-do</p><div class="chat-tray nc-tray" id="nc-tray" hidden></div><div class="chat-box"><span class="nc-attach"><button type="button" class="chat-attach" id="nc-attach" aria-label="Add files" title="Add files">${CLIP}</button><button type="button" class="chat-attach" id="nc-camera" aria-label="Take a photo" title="Take a photo">${CAMERA}</button></span><input type="file" id="nc-file" multiple hidden accept="${CHAT_ACCEPT}"><input type="file" id="nc-camera-file" hidden accept="image/*" capture="environment"><textarea id="nc-text" spellcheck="true" autocapitalize="sentences" data-keep="new" rows="2" aria-label="${t('What needs doing?')}" placeholder="${t('What needs doing?')}" maxlength="2000" enterkeyhint="done"></textarea><div class="chat-tools">${micBtn()}<button type="button" class="chat-send" id="nc-add" aria-label="Add the to-do" title="Add the to-do" disabled>${SEND}</button></div></div><div class="nc-chips" id="nc-chips" role="group" aria-label="Optional"></div><div class="nc-pick" id="nc-pick" hidden></div><p class="nc-error" id="nc-error" role="alert"></p><p class="nc-foot"><span>Nothing is sent. I’ll fill in the rest.</span><span class="nc-keys">Enter adds it</span></p>`);
  document.body.append(d);
@@ -145,7 +144,7 @@ function ncAddFiles(list){const problems=[],draft=nc.draft;$('#nc-error').textCo
   const why=chatFileProblem(f,name);if(why){problems.push(why);continue}
   const item={key:crypto.randomUUID(),name,size:f.size,type:img?(f.type||'image/png'):(f.type||'file'),url:'',state:'up',draft};nc.files.push(item);
   (async()=>{try{const url=await chatDataUrl(f);if(img){item.url=url;ncTray()}
-    const r=await request('api/action',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf,'X-Upload':'chat-file'},body:JSON.stringify({action:'chat_upload',args:{draft,name,data:url.split(',')[1]||''}})});
+    const r=await chatUpload({draft},name,url);
     item.id=r.id;if(!nc.files.includes(item)){ncForget([item]);return}Object.assign(item,{name:r.name,type:r.type,state:'ok'})}
    catch(err){errCaught(err);nc.files=nc.files.filter(x=>x!==item);$('#nc-error').textContent=`${name}: ${(I18N.cat&&i18nLookup(err.message))||err.message}`}ncTray()})()}
  if(problems.length)$('#nc-error').textContent=problems.join(' ');ncTray();$('#nc-text')?.focus()}
