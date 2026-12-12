@@ -235,7 +235,9 @@ class LinkedInSend(unittest.TestCase):
         self.store.commit_page('li', {}, [later, own])
         with self.store.connect() as db:
             rows = {json.loads(r['metadata'])['message_id']: dict(r) for r in db.execute("SELECT * FROM events WHERE occurred_at>'2026-10-14'")}
-        replies = self.store.card_replies(list(rows.values()))
+        # card_replies looks back 60 days from now: read it the day after the send, not on today's date
+        with patch_everywhere(timeutil, 'now', return_value='2026-10-14T12:00:00+00:00'):
+            replies = self.store.card_replies(list(rows.values()))
         self.assertEqual([replies[r['id']]['suggestion_id'] for r in rows.values() if r['id'] in replies], [self.sid])
         self.assertIn(rows[later['metadata']['message_id']]['id'], replies)
 
