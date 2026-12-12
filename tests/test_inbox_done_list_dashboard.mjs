@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {execFileSync} from 'node:child_process';
+import {dashboardPage} from './dashboard-page.mjs';
 import {catalogText,readCatalog} from './i18n-catalog.mjs';
 import {createServer} from 'node:http';
 const cat=await readCatalog('en'),english=(key,...args)=>catalogText(cat,key,...args);
@@ -9,8 +9,7 @@ const cat=await readCatalog('en'),english=(key,...args)=>catalogText(cat,key,...
 // slow reload came back (minutes on a busy Machine). A list that pages (30 rows a page), on a phone and side by side.
 // INBOX_DONE_SHOTS=dir saves the list right after Done, in both themes.
 const now='2026-12-11T10:00:00Z',shots=process.env.INBOX_DONE_SHOTS;
-const [dashboard,scripts]=JSON.parse(execFileSync('python3',['-c','import json; from machine.web.serving import dashboard_files; print(json.dumps(dashboard_files("fixture", "owner", "/")))'],
- {cwd:new URL('../',import.meta.url),encoding:'utf8',maxBuffer:1<<24}));
+const dashboard=await dashboardPage();
 const state={suggestions:[],promises:[],decisions:[],analyses:[],deliveries:[],connectors:[],inbox:true,check:{},reminders:{},fleet:{on:false},
  locale:{locale:'en-US',language:'en',language_set:true,clock:'24'}};
 const make=()=>Array.from({length:70},(_,i)=>({id:i+1,thread:'thread'+(i+1),kind:'gmail.message',account:'mail',channel:'email',
@@ -22,7 +21,6 @@ const hold=()=>{held=new Promise(r=>release=()=>{held=null;r()})};
 const server=createServer(async(req,res)=>{const url=new URL(req.url,'http://fixture.invalid'),q=url.searchParams;
  const json=r=>{res.setHeader('Content-Type','application/json');res.end(JSON.stringify(r))};
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
- if(Object.hasOwn(scripts,url.pathname.slice(1))){res.setHeader('Content-Type','text/javascript');res.end(scripts[url.pathname.slice(1)]);return}
  if(url.pathname==='/api/status')return json(state);
  if(url.pathname==='/api/session')return json({csrf:'fixture'});
  if(url.pathname==='/api/inbox'){if(q.has('event'))return json({row:rows.find(r=>r.id===+q.get('event'))});
