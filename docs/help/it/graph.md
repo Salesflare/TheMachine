@@ -5,67 +5,67 @@ summary: Le persone, le organizzazioni e i progetti nei tuoi messaggi, sempre ag
 covers: tab:people
 code: graph.py, graph_updates.py, crm.py, crm_import.py, crm_fixes.py, crm_fields.py, dashboard.html
 order: 1
-translated: 07715408eb296907
+translated: a77335451c4a0391
 ---
-La tua Machine crea una mappa delle persone con cui sei in contatto e di quello che succede, partendo dai tuoi messaggi, dalle riunioni e dalle decisioni. Non devi configurare nulla e tutto resta sulla tua Machine.
+La tua Machine crea una mappa delle persone con cui hai a che fare e di quello che succede, a partire dai tuoi messaggi, dalle riunioni e dalle decisioni. Non devi configurare nulla e tutto resta sulla tua Machine.
 
 - [Persone](people.md): tutte le persone con cui sei in contatto, con un riepilogo e una cronologia per ciascuna.
 - [Organizzazioni](organizations.md): le aziende in cui lavorano, con le relative persone e i progetti.
-- [Progetti](projects.md): quello che succede, in bacheche con varie fasi, come le trattative in un CRM.
+- [Progetti](projects.md): quello che succede, organizzato in bacheche con fasi, come le trattative in un CRM.
 
-Le modifiche che apporti compaiono subito. Le nuove persone, i nuovi messaggi nelle loro cronologie e i dettagli recuperati compaiono entro 30 minuti.
+Le modifiche che fai tu compaiono subito. Le nuove persone, i nuovi messaggi nelle loro cronologie e i dettagli trovati compaiono entro 30 minuti.
 
 ## Torna a dove eri
 
-Sul computer, una pagina aperta da un’altra sezione, per esempio da un nome in una conversazione della Posta in arrivo, mostra **‹ Posta in arrivo** (o **‹ Attività**, **‹ Calendario**) in alto a sinistra. Ti riporta esattamente al punto in cui eri: allo stesso filtro, con la conversazione ancora aperta e l’elenco nella posizione in cui l’avevi lasciato. Anche il pulsante Indietro del browser e quello del mouse fanno lo stesso.
+La pagina di una persona ha un link per tornare indietro, sia da computer sia da telefono: **‹ Posta in arrivo** se l’hai aperta da una conversazione della Posta in arrivo, oppure **‹ Persone** per tornare all’elenco delle persone.
 
-Una pagina aperta dal Graph mostra invece il percorso del Graph. Sul telefono, usa **‹ Persone** oppure il pulsante Indietro del telefono.
+**‹ Posta in arrivo** ti riporta allo stesso filtro, alla stessa conversazione aperta e allo stesso punto dell’elenco. Anche il pulsante Indietro del browser fa lo stesso. Anche altri record del Graph possono rimandarti alla scheda da cui li hai aperti, per esempio **‹ Attività** o **‹ Calendario**.
 
 ## Aggiornato oggi
 
-Una riga discreta in cima a ogni elenco indica cosa ha aggiornato oggi la tua Machine, per esempio **Oggi sono state aggiornate 4 persone**. Tocca la riga per vedere chi e cosa è cambiato. Apri una pagina toccando un nome: **Modifiche recenti** è già aperto. Un puntino indica ogni riga e riquadro della bacheca modificato oggi. Vengono conteggiate solo le modifiche apportate dalla tua Machine, da mezzanotte.
+In cima a ogni elenco trovi una breve indicazione di cosa ha aggiornato oggi la tua Machine, per esempio **Aggiornate 4 persone oggi**. Tocca l’indicazione per vedere chi e cosa è cambiato. Tocca un nome per aprire la relativa pagina con **Modifiche recenti** aperto. Un piccolo punto contrassegna ogni riga e riquadro della bacheca modificato oggi. Vengono conteggiate solo le modifiche fatte dalla tua Machine, a partire dalla mezzanotte.
 
-## Filtra e ordina
+## Filtri e ordinamento
 
-**Filtra**, accanto alle schede, restringe l’elenco. Ogni elenco ha i propri filtri. Persone: grado di vicinanza, ultimo contatto, organizzazione, proprietario, tag e **Ha un progetto aperto**. Organizzazioni: settore, specializzazione, dimensione, paese, ultimo contatto, proprietario, tag e **Ha un progetto aperto**. Progetti: proprietario, bacheca, fase, tag, organizzazione, valore, data di chiusura prevista e **Senza risposta da oltre 10 giorni**.
+**Filtra**, accanto alle schede, restringe l’elenco. Ogni elenco ha i propri filtri. Persone: rapporto, ultimo contatto, organizzazione, proprietario, tag e **Ha un progetto aperto**. Organizzazioni: settore, specialità, dimensioni, paese, ultimo contatto, proprietario, tag e **Ha un progetto aperto**. Progetti: proprietario, bacheca, fase, tag, organizzazione, valore, data prevista di chiusura e **Senza risposta da oltre 10 giorni**.
 
-I filtri selezionati compaiono sopra l’elenco, con **Cancella**. Nei Progetti, elenco e bacheca condividono lo stesso filtro. Sul telefono, i filtri si aprono in un pannello.
+I filtri selezionati compaiono sopra l’elenco, insieme a **Cancella**. Per i progetti, l’elenco e la bacheca condividono lo stesso filtro. Sul telefono i filtri si aprono in un pannello.
 
-Il menu di ordinamento permette di ordinare l’elenco. Persone e Organizzazioni si possono ordinare per grado di vicinanza, contatto più recente o meno recente e nome. Le Organizzazioni si possono ordinare anche per dimensione. I Progetti si possono ordinare per ultima attività, nome, fase, **Valore** e **Data di chiusura**. **Scarica CSV**, sotto il menu di ordinamento, salva la scheda aperta come foglio di calcolo.
+Il menu di ordinamento permette di ordinare l’elenco. Persone e Organizzazioni si possono ordinare per rapporto, contatto più recente o meno recente e nome. Organizzazioni anche per dimensioni. Progetti si possono ordinare per ultima attività, nome, fase, **Valore** e **Data di chiusura**. **Scarica CSV**, sotto il menu di ordinamento, salva la scheda aperta come foglio di calcolo.
 
 ## Campi e tag
 
 Nella sezione Campi di una persona, organizzazione o progetto, fai clic su un valore per modificarlo: **Salva** o Invio conferma la modifica, **Annulla** o Esc la annulla, **Rimuovi** cancella il valore.
 
-**Gestisci campi** (**Aggiungi un campo** se non ce ne sono) aggiunge o rimuove campi per tutti i record di quel tipo. **Nuovo campo** ne aggiunge uno: testo, numero, data o una scelta da un elenco.
+**Gestisci campi** (oppure **Aggiungi un campo** se non ce ne sono) aggiunge o rimuove campi per tutti i record di quel tipo. **Nuovo campo** ne aggiunge uno: testo, numero, data o una scelta da un elenco.
 
-**+ Tag** aggiunge un tag, per esempio VIP o partner; **×** lo rimuove. I tag compaiono negli elenchi (sul telefono, i tag di una persona compaiono nella sua pagina) e puoi trovarli con **Filtra**.
+**+ Tag** aggiunge un tag, per esempio VIP o partner. **×** lo rimuove. I tag compaiono negli elenchi. Sul telefono, quelli di una persona compaiono nella sua pagina. Con **Filtra** puoi cercarli.
 
 ## Compleanno
 
-Il compleanno di una persona compare sotto Contatti, insieme alla fonte: i suoi contatti Google, un compleanno in Google Calendar (la routine Compleanni lo salva per i contatti con cui sei più in confidenza), un’importazione da Facebook, le tue note oppure tu. **Modifica** permette di inserirlo o correggerlo: mese e giorno e, se lo sai, anche l’anno. In tal caso compare anche l’età.
+Il compleanno di una persona compare sotto Contatti, insieme alla fonte: il contatto Google, un compleanno su Google Calendar (la routine Compleanni lo salva per i contatti con cui hai più confidenza), un’importazione da Facebook, le tue note oppure tu. **Modifica** permette di impostare o correggere il compleanno: mese e giorno, e anche l’anno se lo conosci. In quel caso compare anche l’età.
 
-Il compleanno che inserisci tu ha la precedenza su tutte le fonti e resta salvato. **Rimuovi** lo cancella. Non viene ripristinato da un contatto o da un’importazione.
+La data che inserisci tu ha la precedenza su tutte le altre fonti e non cambia. **Rimuovi** la cancella. Un contatto o un’importazione non la aggiungeranno di nuovo.
 
-Se il compleanno non è indicato, puoi aggiungerlo con **Aggiungi compleanno** sotto Campi. La routine Compleanni legge lo stesso compleanno mostrato nella pagina. Il compleanno è un dato personale: non viene mai condiviso con il tuo team, neanche nei record condivisi.
+Se il compleanno non è indicato, puoi aggiungerlo da Campi con **Aggiungi compleanno**. La routine Compleanni legge la stessa data mostrata nella pagina. Il compleanno è un dato personale: non viene mai condiviso con il team, nemmeno in un record condiviso.
 
 ## Importa un foglio di calcolo
 
-**Importa CSV…**, sotto il menu di ordinamento in Persone, Organizzazioni o Progetti, aggiunge un foglio di calcolo salvato in formato CSV.
+**Importa CSV…**, sotto il menu di ordinamento di Persone, Organizzazioni o Progetti, aggiunge un foglio di calcolo salvato in formato CSV.
 
-1. Controlla le colonne. La tua Machine prova a capire a cosa corrisponde ciascuna colonna in base alle intestazioni e ai contenuti. Puoi modificare qualsiasi associazione. Quando il tuo modello è disponibile, controlla anche le colonne e indica brevemente i casi in cui non è sicuro. Vede solo le intestazioni, alcuni valori per colonna e le celle che le regole non sono riuscite a leggere.
-2. Controlla le correzioni. **Rivedi** le mostra affiancate, prima e dopo: spazi in eccesso, nomi in maiuscolo, numeri di telefono nel formato internazionale, errori negli indirizzi email (gmial.com), siti web indicati con il dominio, date e valori in qualsiasi formato ("€12k" diventa 12000), più tag nella stessa cella, una fase scritta in modo diverso e la stessa riga ripetuta. Deseleziona un tipo di correzione o una riga per lasciarla invariata.
-3. Controlla l’anteprima. Ogni riga è nuova, corrisponde a un elemento già presente nel Graph oppure viene ignorata. In ogni caso, viene indicato il motivo. Una persona corrisponde in base all’email (altrimenti al nome e all’organizzazione), un’organizzazione al sito web o al nome, un progetto al nome.
-4. **Importa** aggiunge i nuovi elementi e completa quelli corrispondenti. Le celle vuote non apportano modifiche.
+1. Controlla le colonne. La tua Machine prova a riconoscerle in base alle intestazioni e ai contenuti. Puoi modificarle. Quando il modello può essere eseguito, controlla anche le colonne e indica brevemente dove non è sicuro. Il modello vede solo le intestazioni, alcuni valori per colonna e le celle che le regole non sono riuscite a leggere.
+2. Controlla le correzioni. **Rivedi** mostra il prima e il dopo: spazi in eccesso, nomi in maiuscolo, numeri di telefono nel formato internazionale, errori negli indirizzi email (gmial.com), siti web convertiti nel loro dominio, date e valori in qualsiasi formato ("€12k" diventa 12000), più tag nella stessa cella, una fase scritta in modo diverso e la stessa riga ripetuta. Deseleziona un tipo o una riga per lasciarli invariati.
+3. Controlla l’anteprima. Per ogni riga è indicato se è nuova, corrisponde a un record già presente nel tuo Graph o viene ignorata, e il motivo. Una persona corrisponde in base all’email (altrimenti al nome e all’organizzazione), un’organizzazione in base al sito web o al nome, un progetto in base al nome.
+4. **Importa** aggiunge i nuovi record e completa quelli corrispondenti. Le celle vuote non modificano nulla.
 
-Subito dopo l’importazione, puoi usare **Annulla** oppure **Annulla l’ultima importazione**, sotto il menu di ordinamento, per annullarla, purché quei record non siano stati modificati nel frattempo. Se l’annullamento sovrascriverebbe una correzione successiva, ti viene spiegato il motivo. Il file resta sulla tua Machine.
+Subito dopo l’importazione, **Annulla** oppure **Annulla l’ultima importazione**, sotto il menu di ordinamento, annulla l’ultima importazione, se i record non sono stati modificati nel frattempo. Se l’annullamento sovrascrivesse una correzione fatta in seguito, la tua Machine ti spiega il motivo. Il file resta sulla tua Machine.
 
 ## Proprietario
 
-In una Fleet di lavoro, ogni persona, organizzazione e progetto ha un proprietario. Lo trovi sotto Con te nella pagina dell’elemento. Sei tu, a meno che tu non scelga qualcuno della tua Fleet di lavoro. **Proprietario** in Filtra mostra solo gli elementi che possiedi. Ogni modifica compare nella cronologia.
+In una Fleet di lavoro, ogni persona, organizzazione e progetto ha un proprietario: trovi **Proprietario** sotto Insieme a te nella relativa pagina. Per impostazione predefinita, è assegnato a te, ma puoi scegliere una persona della tua Fleet di lavoro. Con **Proprietario** nei filtri visualizzi solo i record assegnati a te. Ogni modifica compare nella relativa cronologia.
 
 ## Team
 
-**Team**, accanto a Miei, mostra ciò che i tuoi colleghi condividono, con le stesse schede e lo stesso menu di ordinamento. **Filtra** restringe i risultati in base a chi li ha condivisi, a un’organizzazione (Persone) o allo stato (Progetti). Gli elementi che aggiungi qui restano tuoi.
+**Team**, accanto a Miei, mostra ciò che i tuoi compagni di team condividono, con le stesse schede e lo stesso menu di ordinamento. **Filtra** restringe l’elenco in base a chi ha condiviso il record, a un’organizzazione (Persone) o allo stato (Progetti). Ciò che aggiungi qui resta tuo.
 
-Il lavoro con i clienti viene condiviso con le Machine dei tuoi colleghi, insieme al proprietario, ai campi e ai tag. Anche gli elementi condivisi dai colleghi compaiono nella tua Machine. Ogni conversazione mostra **Team** o **Solo tu**. Consulta [Graph del team](team-graph.md).
+Il lavoro con i clienti viene condiviso con le Machine dei tuoi compagni di team, insieme al proprietario, ai campi e ai tag. Quello che condividono compare nella tua Machine. Ogni conversazione indica **Team** o **Solo tu**. Scopri di più in [Graph del team](team-graph.md).
