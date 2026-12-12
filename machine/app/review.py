@@ -316,6 +316,28 @@ def metadata_page(row, offset):
         length = int(length * 0.7)
 
 
+READ_IDS = 'event_ids is a list of event ids, as numbers: [123, 456]'
+
+
+def read_args(args):
+    """events and related args as an agent sends them, in the shape they are read in: an optional argument sent as null
+    is left out (a model's strict tool call sends every one; limit:null was a TypeError), one event id is a list of it,
+    and ids given as digits are numbers. ids or a query of another shape are told back in words (ValueError)."""
+    args = {k: v for k, v in args.items() if v is not None}
+    ids = args.get('event_ids')
+    if ids is not None:
+        ids = [ids] if not isinstance(ids, list) else ids
+        if not all(type(i) is int or isinstance(i, float) and i.is_integer() or isinstance(i, str) and i.strip().isdigit() for i in ids):
+            raise ValueError(READ_IDS)
+        args['event_ids'] = [int(i) for i in ids]
+    query = args.get('query')
+    if isinstance(query, list) and all(isinstance(q, str) for q in query):
+        args['query'] = ' '.join(query)
+    elif query is not None and not isinstance(query, str):
+        raise ValueError('query is words to search for, as text')
+    return args
+
+
 def first_cards_report(db, accounts=(), current=None):
     """How fast a new install got to its first useful card, for the hosted health report: per source when its first
     import was in, each first-look pass (start, end, status, reason, cards), when the first card was shown on the
@@ -1116,6 +1138,8 @@ class ReviewApp:
     def events_action(self, name, args, owner_dashboard=False):
         # reading signals (events, related) and starting a review (begin_analysis), on explicit accounts only; never
         # Browser history's: browsing reaches a model only in Search, Ask and Talk (browser_history.readable)
+        if name in ('events', 'related'):
+            args = read_args(args)
         accounts = browser_history.readable(self.config['accounts'])
         selected = args.get('account_ids', [])
         if name in ('events', 'related') and selected in ('all', ['all']):
