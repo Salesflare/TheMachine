@@ -30,7 +30,7 @@ De berichten bij de to-do blijven hier staan. Een lijst met de naam **The Machin
 
 Microsoft To Do kan geen opdrachten van andere apps uitvoeren. Daarom worden kopieën die aandacht nodig hebben als belangrijk gemarkeerd, maar wachtende en gesnoozede kopieën niet. Sorteer een lijst op belangrijkheid om ze bovenaan te zien. Pas je dit zelf aan, dan blijft je wijziging staan totdat de to-do verhuist.
 
-Als je een to-do snoozet, blijft de kopie open en verhuist die naar de dag waarop de to-do terugkomt. Als de to-do op anderen wacht, krijgt de kopie de categorie **Wachtend** en verhuist die naar het moment waarop het tijd is om weer contact op te nemen. De oorspronkelijke deadline blijft op de to-do in The Machine staan. Je eigen notities blijven zoals je ze hebt geschreven.
+Als je een to-do snoozet, blijft de kopie open en verhuist die naar de dag waarop de to-do terugkomt. Als de to-do op anderen wacht, krijgt de kopie de categorie **In afwachting** en verhuist die naar het moment waarop het tijd is om weer contact op te nemen. De oorspronkelijke deadline blijft op de to-do in The Machine staan. Je eigen notities blijven zoals je ze hebt geschreven.
 
 Een kopie die wordt vastgehouden voor een geplande melding, blijft open en krijgt die datum totdat de to-do wordt gesloten of de wachttijd eindigt. Anders wordt een to-do die afgerond lijkt in Microsoft To Do afgevinkt en gaat die weer open als hij terugkomt. Een nieuwe titel hier wordt ook naar de kopie overgenomen, tenzij je de titel sindsdien in Microsoft To Do hebt gewijzigd. Dan blijft jouw titel staan.
 
