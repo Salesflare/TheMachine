@@ -3,9 +3,9 @@ title: 호스팅형 Machine 설정하기
 area: getting-started
 summary: 로그인하고 무료 체험을 시작한 다음, 메일을 연결하고 AI를 선택하세요. 몇 분이면 끝나요.
 code: onboarding.py, dashboard.html
-site: Mail and Calendar, Your AI, Continue with Google, Continue with Microsoft, Turn on, Add more any time, More sources, Open your dashboard, Sources, Ask for a source, Build it, Add a passkey, Use an authenticator app instead, Add to Claude, Back, Start free trial, Skip for now
+site: Mail and Calendar, Your AI, Continue with Google, Continue with Microsoft, Turn on, Add more any time, More sources, Open your dashboard, Sources, Ask for a source, Build it, Add a passkey, Use an authenticator app instead, Back, Start free trial, Skip for now
 order: 1
-translated: 88d842a3c7a98d56
+translated: 4f0eac90f216ffea
 ---
 호스팅형 Machine은 EU의 클라우드에서 전용으로 실행돼요. 저희가 계속 실행하고 최신 상태로 관리해요.
 
@@ -29,7 +29,7 @@ ChatGPT 또는 Claude에서 The Machine을 사용하다 오셨나요? 패스키�
 
 설정 중에는 선택 항목이 없어요. 이후에는 설정 페이지의 **언제든지 더 추가**에서 **더 많은 소스**를 추가할 수 있어요. Slack, WhatsApp, GitHub, [Telegram](telegram.md), [Codex](hand-to-agent.md) 등이 있어요. 대시보드에서도 유용한 소스를 제안해요. 예를 들어 GitHub 관련 메일이 계속 들어오면 GitHub를 제안해요.
 
-내 Machine이 준비되면 상단에 **대시보드 열기**가 표시돼요. **Claude에 추가**를 사용하면 Claude에 메일과 할 일을 물어볼 수 있어요. 알림을 받으려면 휴대폰 홈 화면에 The Machine을 추가하세요. [앱을 설치하고 알림 켜기](phone-app.md)를 참고하세요.
+내 Machine이 준비되면 상단에 **대시보드 열기**가 표시돼요. 알림을 받으려면 휴대폰 홈 화면에 The Machine을 추가하세요. [앱을 설치하고 알림 켜기](phone-app.md)를 참고하세요.
 
 ## 소스 요청하기
 

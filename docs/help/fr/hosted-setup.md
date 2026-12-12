@@ -3,9 +3,9 @@ title: Configurer une Machine hébergée
 area: getting-started
 summary: Connectez-vous, lancez votre période d’essai gratuite, connectez votre messagerie et choisissez votre IA. Cela prend quelques minutes.
 code: onboarding.py, dashboard.html
-site: Mail and Calendar, Your AI, Continue with Google, Continue with Microsoft, Turn on, Add more any time, More sources, Open your dashboard, Sources, Ask for a source, Build it, Add a passkey, Use an authenticator app instead, Add to Claude, Back, Start free trial, Skip for now
+site: Mail and Calendar, Your AI, Continue with Google, Continue with Microsoft, Turn on, Add more any time, More sources, Open your dashboard, Sources, Ask for a source, Build it, Add a passkey, Use an authenticator app instead, Back, Start free trial, Skip for now
 order: 1
-translated: 88d842a3c7a98d56
+translated: 4f0eac90f216ffea
 ---
 Une Machine hébergée fonctionne dans le cloud, dans l’UE, rien que pour vous. Nous la maintenons en fonctionnement et à jour.
 
@@ -29,7 +29,7 @@ Vos premières tâches y apparaissent : votre Machine consulte d’abord vos e-m
 
 La configuration ne vous demande rien de facultatif. Ensuite, **Ajouter d’autres éléments à tout moment**, sur la page de configuration, vous donne accès à **Plus de sources**, comme Slack, WhatsApp, GitHub, [Telegram](telegram.md) et [Codex](hand-to-agent.md). Votre tableau de bord vous suggère aussi une source si cela peut vous aider, comme GitHub lorsque vous recevez régulièrement des e-mails à ce sujet.
 
-Quand votre Machine est prête, **Ouvrir votre tableau de bord** apparaît en haut de l’écran. **Ajouter à Claude** vous permet de poser à Claude des questions sur vos e-mails et vos tâches. Pour recevoir des notifications, ajoutez The Machine à l’écran d’accueil de votre téléphone : consultez [Installer l’app et activer les notifications](phone-app.md).
+Quand votre Machine est prête, **Ouvrir votre tableau de bord** apparaît en haut de l’écran. Pour recevoir des notifications, ajoutez The Machine à l’écran d’accueil de votre téléphone : consultez [Installer l’app et activer les notifications](phone-app.md).
 
 ## Demander une source
 

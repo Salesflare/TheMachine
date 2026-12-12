@@ -3,9 +3,9 @@ title: Configurar uma Machine na nuvem
 area: getting-started
 summary: Entre, comece seu período grátis, conecte seu e-mail e escolha sua IA. Leva só alguns minutos.
 code: onboarding.py, dashboard.html
-site: Mail and Calendar, Your AI, Continue with Google, Continue with Microsoft, Turn on, Add more any time, More sources, Open your dashboard, Sources, Ask for a source, Build it, Add a passkey, Use an authenticator app instead, Add to Claude, Back, Start free trial, Skip for now
+site: Mail and Calendar, Your AI, Continue with Google, Continue with Microsoft, Turn on, Add more any time, More sources, Open your dashboard, Sources, Ask for a source, Build it, Add a passkey, Use an authenticator app instead, Back, Start free trial, Skip for now
 order: 1
-translated: 88d842a3c7a98d56
+translated: 4f0eac90f216ffea
 ---
 Uma Machine na nuvem funciona nos servidores da UE, só para você. Nós a mantemos funcionando e atualizada.
 
@@ -29,7 +29,7 @@ Suas primeiras tarefas aparecem ali: sua Machine verifica primeiro os e-mails ma
 
 A configuração não pede nada opcional. Depois, em **Adicionar mais quando quiser**, na página de configuração, você encontra **Mais fontes**, como Slack, WhatsApp, GitHub, [Telegram](telegram.md) e [Codex](hand-to-agent.md). Seu painel também sugere fontes quando é útil, como o GitHub quando você recebe e-mails dele com frequência.
 
-Quando sua Machine estiver pronta, **Abrir seu painel** aparecerá na parte superior. **Adicionar ao Claude** permite perguntar ao Claude sobre seus e-mails e suas tarefas. Para receber notificações, adicione a The Machine à tela inicial do celular. Veja [Instalar o app e ativar notificações](phone-app.md).
+Quando sua Machine estiver pronta, **Abrir seu painel** aparecerá na parte superior. Para receber notificações, adicione a The Machine à tela inicial do celular. Veja [Instalar o app e ativar notificações](phone-app.md).
 
 ## Pedir uma fonte
 

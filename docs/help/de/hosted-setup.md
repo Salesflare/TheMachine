@@ -3,9 +3,9 @@ title: Gehostete Machine einrichten
 area: getting-started
 summary: Melde dich an, starte deine kostenlosen Tage, verbinde deine E-Mail und wähle deine KI. Das dauert nur ein paar Minuten.
 code: onboarding.py, dashboard.html
-site: Mail and Calendar, Your AI, Continue with Google, Continue with Microsoft, Turn on, Add more any time, More sources, Open your dashboard, Sources, Ask for a source, Build it, Add a passkey, Use an authenticator app instead, Add to Claude, Back, Start free trial, Skip for now
+site: Mail and Calendar, Your AI, Continue with Google, Continue with Microsoft, Turn on, Add more any time, More sources, Open your dashboard, Sources, Ask for a source, Build it, Add a passkey, Use an authenticator app instead, Back, Start free trial, Skip for now
 order: 1
-translated: 88d842a3c7a98d56
+translated: 4f0eac90f216ffea
 ---
 Eine gehostete Machine läuft in der Cloud, in der EU und nur für dich. Wir halten sie am Laufen und aktualisieren sie.
 
@@ -29,7 +29,7 @@ Dort findest du deine ersten Aufgaben: Deine Machine prüft zuerst deine neueste
 
 Bei der Einrichtung musst du keine optionalen Angaben machen. Anschließend findest du auf der Einrichtungsseite unter **Jederzeit mehr hinzufügen** die Option **Weitere Quellen**, zum Beispiel Slack, WhatsApp, GitHub, [Telegram](telegram.md) und [Codex](hand-to-agent.md). Dein Dashboard schlägt dir ebenfalls Quellen vor, wenn es sinnvoll ist, zum Beispiel GitHub, sobald regelmäßig E-Mails dazu eingehen.
 
-Sobald deine Machine bereit ist, erscheint oben **Dein Dashboard öffnen**. Mit **Zu Claude hinzufügen** kannst du Claude Fragen zu deinen E-Mails und Aufgaben stellen. Für Benachrichtigungen kannst du The Machine zum Home-Bildschirm deines Handys hinzufügen. Weitere Infos findest du unter [App installieren und Benachrichtigungen einschalten](phone-app.md).
+Sobald deine Machine bereit ist, erscheint oben **Dein Dashboard öffnen**. Für Benachrichtigungen kannst du The Machine zum Home-Bildschirm deines Handys hinzufügen. Weitere Infos findest du unter [App installieren und Benachrichtigungen einschalten](phone-app.md).
 
 ## Quelle anfragen
 

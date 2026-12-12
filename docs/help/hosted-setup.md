@@ -3,7 +3,7 @@ title: Set up a hosted Machine
 area: getting-started
 summary: Sign in, start your free days, connect your mail and pick your AI. It takes a few minutes.
 code: onboarding.py, dashboard.html
-site: Mail and Calendar, Your AI, Continue with Google, Continue with Microsoft, Turn on, Add more any time, More sources, Open your dashboard, Sources, Ask for a source, Build it, Add a passkey, Use an authenticator app instead, Add to Claude, Back, Start free trial, Skip for now
+site: Mail and Calendar, Your AI, Continue with Google, Continue with Microsoft, Turn on, Add more any time, More sources, Open your dashboard, Sources, Ask for a source, Build it, Add a passkey, Use an authenticator app instead, Back, Start free trial, Skip for now
 order: 1
 ---
 A hosted Machine runs in the cloud, in the EU, just for you. We keep it running and updated.
@@ -28,7 +28,7 @@ Your first to-dos arrive there: your Machine checks your newest mail first, then
 
 Setup asks nothing optional. Afterwards, **Add more any time** on the setup page has **More sources**, like Slack, WhatsApp, GitHub, [Telegram](telegram.md) and [Codex](hand-to-agent.md). Your dashboard also suggests one when it helps, like GitHub once its mail keeps coming in.
 
-When your Machine is ready, **Open your dashboard** shows at the top. **Add to Claude** lets you ask Claude about your mail and to-dos. For notifications, add The Machine to your phone's home screen: see [Install the app and turn on notifications](phone-app.md).
+When your Machine is ready, **Open your dashboard** shows at the top. For notifications, add The Machine to your phone's home screen: see [Install the app and turn on notifications](phone-app.md).
 
 ## Ask for a source
 

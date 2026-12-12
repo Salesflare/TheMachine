@@ -3,9 +3,9 @@ title: Configura una Machine alojada
 area: getting-started
 summary: Inicia sesión, empieza tus días gratis, conecta tu correo y elige tu IA. Solo tardarás unos minutos.
 code: onboarding.py, dashboard.html
-site: Mail and Calendar, Your AI, Continue with Google, Continue with Microsoft, Turn on, Add more any time, More sources, Open your dashboard, Sources, Ask for a source, Build it, Add a passkey, Use an authenticator app instead, Add to Claude, Back, Start free trial, Skip for now
+site: Mail and Calendar, Your AI, Continue with Google, Continue with Microsoft, Turn on, Add more any time, More sources, Open your dashboard, Sources, Ask for a source, Build it, Add a passkey, Use an authenticator app instead, Back, Start free trial, Skip for now
 order: 1
-translated: 88d842a3c7a98d56
+translated: 4f0eac90f216ffea
 ---
 Una Machine alojada funciona en la nube, en la UE y solo para ti. Nos encargamos de mantenerla en marcha y al día.
 
@@ -29,7 +29,7 @@ Allí encontrarás tus primeras tareas: tu Machine revisa primero los correos m�
 
 La configuración no te pide nada opcional. Después, en la página de configuración, **Añadir más cuando quieras** te permite acceder a **Más fuentes**, como Slack, WhatsApp, GitHub, [Telegram](telegram.md) y [Codex](hand-to-agent.md). Tu panel también te recomienda fuentes cuando resulta útil, como GitHub si sigues recibiendo correos suyos.
 
-Cuando tu Machine esté lista, verás **Abrir tu panel** en la parte superior. **Añadir a Claude** te permite preguntarle a Claude sobre tu correo y tus tareas. Para recibir notificaciones, añade The Machine a la pantalla de inicio de tu móvil. Consulta [Instala la app y activa las notificaciones](phone-app.md).
+Cuando tu Machine esté lista, verás **Abrir tu panel** en la parte superior. Para recibir notificaciones, añade The Machine a la pantalla de inicio de tu móvil. Consulta [Instala la app y activa las notificaciones](phone-app.md).
 
 ## Pide una fuente
 

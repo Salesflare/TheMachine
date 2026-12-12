@@ -3,9 +3,9 @@ title: Een Machine in de cloud instellen
 area: getting-started
 summary: Log in, start je gratis proefperiode, koppel je mail en kies je AI. Je bent binnen een paar minuten klaar.
 code: onboarding.py, dashboard.html
-site: Mail and Calendar, Your AI, Continue with Google, Continue with Microsoft, Turn on, Add more any time, More sources, Open your dashboard, Sources, Ask for a source, Build it, Add a passkey, Use an authenticator app instead, Add to Claude, Back, Start free trial, Skip for now
+site: Mail and Calendar, Your AI, Continue with Google, Continue with Microsoft, Turn on, Add more any time, More sources, Open your dashboard, Sources, Ask for a source, Build it, Add a passkey, Use an authenticator app instead, Back, Start free trial, Skip for now
 order: 1
-translated: 88d842a3c7a98d56
+translated: 4f0eac90f216ffea
 ---
 Een Machine in de cloud draait speciaal voor jou in de EU. Wij houden hem draaiend en up-to-date.
 
@@ -29,7 +29,7 @@ Je eerste to-do's verschijnen daar: je Machine controleert eerst je nieuwste mai
 
 De installatie vraagt niets wat optioneel is. Daarna vind je op je installatiepagina **Op elk moment meer toevoegen**, met **Meer bronnen**, zoals Slack, WhatsApp, GitHub, [Telegram](telegram.md) en [Codex](hand-to-agent.md). Je dashboard stelt ook een bron voor als dat handig is, bijvoorbeeld GitHub als daar steeds meer mail binnenkomt.
 
-Als je Machine klaar is, verschijnt **Open je dashboard** bovenaan. Met **Toevoegen aan Claude** kun je Claude vragen stellen over je mail en to-do's. Voeg The Machine toe aan het beginscherm van je telefoon om meldingen te ontvangen. Bekijk [Installeer de app en zet meldingen aan](phone-app.md).
+Als je Machine klaar is, verschijnt **Open je dashboard** bovenaan. Voeg The Machine toe aan het beginscherm van je telefoon om meldingen te ontvangen. Bekijk [Installeer de app en zet meldingen aan](phone-app.md).
 
 ## Een bron aanvragen
 

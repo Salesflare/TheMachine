@@ -3,9 +3,9 @@ title: ホスティング版 Machineを設定する
 area: getting-started
 summary: ログインして無料期間を始め、メールを接続してAIを選びます。数分で完了します。
 code: onboarding.py, dashboard.html
-site: Mail and Calendar, Your AI, Continue with Google, Continue with Microsoft, Turn on, Add more any time, More sources, Open your dashboard, Sources, Ask for a source, Build it, Add a passkey, Use an authenticator app instead, Add to Claude, Back, Start free trial, Skip for now
+site: Mail and Calendar, Your AI, Continue with Google, Continue with Microsoft, Turn on, Add more any time, More sources, Open your dashboard, Sources, Ask for a source, Build it, Add a passkey, Use an authenticator app instead, Back, Start free trial, Skip for now
 order: 1
-translated: 88d842a3c7a98d56
+translated: 4f0eac90f216ffea
 ---
 ホスティング版 Machineは、EU内のクラウドで専用に稼働します。稼働と更新はThe Machineが行います。
 
@@ -29,7 +29,7 @@ ChatGPTまたはClaudeでThe Machineを使っていましたか？パスキー�
 
 設定中に任意の項目を求められることはありません。設定後は、設定ページの**いつでも追加**から**その他のソース**を開き、Slack、WhatsApp、GitHub、[Telegram](telegram.md)、[Codex](hand-to-agent.md)などを追加できます。役立つ場合は、ダッシュボードにもソースが提案されます。たとえば、メールが継続して届くようになると、GitHubが提案されます。
 
-Machineの準備ができると、画面上部に**ダッシュボードを開く**が表示されます。**Claudeに追加**すると、ClaudeでメールやToDoについて質問できます。通知を受け取るには、The Machineをスマートフォンのホーム画面に追加してください。[アプリをインストールして通知をオンにする](phone-app.md)をご覧ください。
+Machineの準備ができると、画面上部に**ダッシュボードを開く**が表示されます。通知を受け取るには、The Machineをスマートフォンのホーム画面に追加してください。[アプリをインストールして通知をオンにする](phone-app.md)をご覧ください。
 
 ## ソースをリクエストする
 
