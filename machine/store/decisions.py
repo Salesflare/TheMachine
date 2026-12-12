@@ -79,10 +79,14 @@ def settle_sent(store, db, suggestion_id, job_id, label='', note=None):
     row = db.execute('SELECT * FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
     if not row or row['status'] != 'prepared':
         return False
+    # Without the snooze table, a sent job has no snooze to wait on.
+    has_snoozes = db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='thread_snoozes'").fetchone()
+    snooze_fields = 't.status snooze_status,t.account_id' if has_snoozes else 'NULL snooze_status,NULL account_id'
+    snooze_join = 'LEFT JOIN thread_snoozes t ON t.job_id=j.id' if has_snoozes else ''
     # Record acceptance above, but an Outlook reply awaiting confirmation or review is still an open step.
     finished = {r['revision']: r for r in db.execute(
-        "SELECT j.id,j.revision,j.payload,t.status snooze_status,t.account_id FROM action_jobs j "
-        "LEFT JOIN thread_snoozes t ON t.job_id=j.id WHERE j.suggestion_id=? AND j.status IN ('sent','done') ORDER BY j.rowid",
+        f'SELECT j.id,j.revision,j.payload,{snooze_fields} FROM action_jobs j {snooze_join} '
+        "WHERE j.suggestion_id=? AND j.status IN ('sent','done') ORDER BY j.rowid",
         (suggestion_id,))
         if next_actions.snooze_send_status(r['snooze_status'], r['account_id'], store.accounts) not in ('confirming', 'send_unconfirmed')}
     steps = next_actions.visible_actions(row['next_action'])

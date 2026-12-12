@@ -48,7 +48,8 @@ writes it; other modules call the owner's functions.
 The full list, computed from the code: `python3 tests/test_architecture.py --owners`.
 
 Outlook thread snoozing lives in `outlook_snooze.py`, which confirms the sent reply through `ms_graph.py` before
-moving Inbox messages. `next_actions.ThreadSnooze` still dispatches between Outlook and Gmail.
+moving Inbox messages. `next_actions.ThreadSnooze` still dispatches between Outlook and Gmail. The Store creates
+`thread_snoozes` on initialization; `settle_sent` can also finish sent jobs on a database without that table.
 
 ## Where new code goes
 
