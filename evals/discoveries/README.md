@@ -21,7 +21,8 @@ Precision: surfaced worth pages over all surfaced pages. Before is a digest that
     OPENAI_BASE_URL=... OPENAI_API_KEY=... python3 evals/discoveries/run.py --model <model> --set held-out --repeat 2
     ... --root <another checkout>    # the same cases on that code
 
-On gpt-6.1-sol, effort low, two runs each (2026-12-12):
+On gpt-6.1-sol, effort low, two runs each (2026-12-12, again with pages wrapped as web text and deny-by-default
+queries; the same numbers both times):
 
 | | Development, digest | Development, now | Held-out, digest | Held-out, now |
 | --- | --- | --- | --- | --- |
@@ -30,5 +31,7 @@ On gpt-6.1-sol, effort low, two runs each (2026-12-12):
 | no to-do when nothing qualifies | 0 of 2 | 2 of 2 | 0 of 2 | 2 of 2 |
 
 The two development pages it left out it rated "maybe" (worth 2): a feature of an app the owner may not use, and a
-parking permit for a move that may not use a van. Plans: 32 queries written, all sent, none with a private word;
-`clean_query` would have stopped any (tests/test_discoveries.py). About 19,000 tokens for the 36 calls, about 530 a call.
+parking permit for a move that may not use a van. Plans, deny by default (`search_query`: only words of
+`discover_words.txt`, digest topic words and this year or next): 38 queries written over both sets, all 38 sent, 8
+with a word left out (like "flexible" before it was added to the list), none with a private word. About 20,000
+tokens for the 36 calls, about 560 a call.

@@ -97,9 +97,13 @@ moving Inbox messages. `next_actions.ThreadSnooze` still dispatches between Outl
     `opportunities` becomes this routine once; `SummariesApp.opportunity_step` never runs while it exists.
   - `discoveries_app.py` (`DiscoverTemplate`): Discoveries, once a week: plain code reads the owner's own context
     (`discoveries.py`; never teammates' shared data), and only when there is any does one small model call plan topics
-    and queries; code checks each query (no names, addresses, numbers or to-do words), at most four searches through
-    `MeetingPrepApp.meeting_prep_search`, then one more call over pages not read before. A find is a quiet to-do with its
-    pages as sources; a per-run token budget, no repeats, Not needed mutes a topic.
+    and queries per area (Work and Personal apart, each with only its own lines and finds); code puts each query
+    together deny by default (`discoveries.search_query`: plain English words from `discover_words.txt`, digest topic
+    words and this year or next, never a Graph name, domain or capitalized context word), at most four searches through
+    `MeetingPrepApp.meeting_prep_search`, then one more call over pages not read before, each page wrapped as web text.
+    A find is a quiet to-do with its pages as sources; its preparation reads it as web text and only reads and drafts.
+    Edited, it still runs this code (`routine_templates.bound`). A per-run token budget counts every call's reported
+    use and a search on the owner's sign-in; no repeats, Not needed mutes a topic.
   - `machine/app/shop_todos.py`: an ordinary buying to-do's preparation sends a product-only query; the Machine searches the same catalog anonymously, a turn without tools picks offers by number, and they are saved with the result. The preparation agent never sees what merchants wrote. The owner picks an exact offer to open checkout via the same handoff as Reorders. Catalog evidence and the pick outcome use the preparation journal.
 - **App methods of a domain** (workers, reads, what its actions call): in its mixin when it has one. A mixin imports
   what it needs like any module, never `assistant`, and only `machine/main.py` imports it (`assistant.py` re-exports it). The mixins today:

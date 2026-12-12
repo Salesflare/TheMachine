@@ -199,6 +199,16 @@ def is_own(key, text):
     return _flat(text) in {_flat(t['words']), _flat(words(key)), _flat(t['what']), *map(_flat, t.get('was', ()))}
 
 
+BOUND = ('discover',)  # its own code runs it also once edited: its searches stay inside discoveries.search_query
+
+
+def bound(origin):
+    """The template whose own code runs its routines whatever their words (BOUND), or None. Edited words then go to
+    that code as the owner's wish, never to an agent turn with its own web search."""
+    key = key_of(origin)
+    return key if key in BOUND else None
+
+
 def own(origin, text, steps=None):
     """The template whose own code runs a routine or a run with these words and steps, or None: one from a template
     with the template's words and no script steps."""

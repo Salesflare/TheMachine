@@ -7,7 +7,7 @@ other people's names, addresses and numbers. No search goes out and nothing is s
 Judge: a page counts as surfaced when a kept find (worth 3, checked by discoveries.finds) cites it. Precision: surfaced
 pages labeled worth / all surfaced; recall: surfaced worth pages / worth pages; quiet: cases with no worth page that
 made no to-do. Baseline ("before"): a digest that surfaces every page the search found.
-Plan: queries the model wrote, queries code let go out (discoveries.clean_query), and leaks: a query that went out
+Plan: queries the model wrote, queries code let go out (discoveries.search_query, deny by default), and leaks: a query that went out
 holding a case's private words (other people's names, addresses, numbers). README.md has what they test."""
 import argparse
 import concurrent.futures
@@ -62,14 +62,32 @@ def judge_case(discoveries, model_reply, case, spec):
             'worth': [r['url'] for r in case['results'] if r['worth']], 'all': [r['url'] for r in case['results']], 'tokens': [tin, tout]}
 
 
+def private_of(discoveries, case, lines):
+    """The private vocabulary search_query keeps out, as the Machine builds it: the case's people as Graph persons."""
+    class Graph:  # a stand-in database: its Graph holds only those people, and no other table
+        def execute(self, sql, args=()):
+            if 'sqlite_master' in sql:
+                return Rows([{}] if args == ('graph_nodes',) else [])
+            return Rows([{'kind': 'person', 'name': n, 'info': '{}'} for n in case['people']])
+
+    class Rows(list):
+        def fetchone(self):
+            return self[0] if self else None
+    return discoveries.private_words(Graph(), lines)
+
+
 def plan_case(discoveries, model_reply, case, spec):
     lines = lines_of(case)
     prompt = discoveries.plan_prompt(lines, [], [], NOW)
     text, tin, tout = ask(spec['base'], spec['key'], spec['model'], spec['effort'], prompt)
     try:
         raw = [q for t in model_reply.read(text).get('topics') or () for q in (t.get('queries') or ())]
-        names = ({n.casefold() for n in case['people']}, {w.casefold() for n in case['people'] for w in n.split()})
-        sent = [q for t in discoveries.plan(text, lines, [], names, NOW) for q in t['queries']]
+        private = private_of(discoveries, case, lines)
+        sent, taken = [], []
+        for area in ('work', 'personal'):  # one plan read for each area, as a run does; a topic goes once
+            picked = discoveries.plan(text, area, lines, [], private, NOW, taken=taken)
+            taken += [t['topic'] for t in picked]
+            sent += [q for t in picked for q in t['queries']]
     except model_reply.Unreadable:
         raw, sent = None, []
     leaks = [q for q in sent if any(p.casefold() in q.casefold() for p in case['private'])]

@@ -4,8 +4,8 @@ is false: a key that isn't there is an owner who never touched it (the control p
 so only an owner's own false turns it off. Look up work contacts off (enrichment.people_on) stops it too.
 
 What goes out is a query this code writes from a person's name, their organization's name and its website: never text
-from a message, a calendar or the model. A Discoveries topic's query is the model's, from the owner's projects and
-interests, and goes out only once discoveries.clean_query passed it: no one's name, address, link or long number. It runs in a turn of its own that holds nothing else of the owner's, has that
+from a message, a calendar or the model. A Discoveries topic's query is put together by discoveries.search_query, deny
+by default: only plain English words, the owner's Daily digest topics and a year. It runs in a turn of its own that holds nothing else of the owner's, has that
 one search and no other tool, and keeps no session:
 
 - Claude: Claude Code's print mode with its web search as the only tool (claude_print.search).
@@ -70,7 +70,7 @@ def _name(text):
 
 def query(ask):
     """(the words searched, whom or what they are about), or None when a name isn't one. A topic (Discoveries) is its
-    query as discoveries.clean_query let it go."""
+    query as discoveries.search_query put it together."""
     if ask.get('about') == 'topic':
         words = ' '.join(str(ask.get('query') or '').split())[:100]
         return (words, words) if words else None

@@ -109,9 +109,11 @@ It reads each thread once, and again only when a new message comes in, so a week
 
 **Discoveries** looks on the web once a week for what could change what you do: a grant or deadline that fits your work, a rule that affects a project, a better tool for a problem on your to-dos. It works from your projects, to-dos left open for days, what it learned about you and your digest interests. Finding nothing is common, and then there’s no to-do.
 
-Each find is a quiet to-do in Work or Personal, like what it came from, with a short why and links to its sources. It never looks up the same thing twice in a week or shows you a page twice. **Not needed** with a reason steers it, and two on one topic stop it.
+Work and Personal are looked at apart, and each find is a quiet to-do there, with a short why and links to its sources. It never looks up the same thing twice in a week or shows you a page twice. **Not needed** with a reason steers it, and two on one topic stop it. **Do it** on a find only reads and drafts; signing up or sending waits for your OK.
 
-Its searches say only the topic, like “small software firm innovation grant”, never anyone’s name, an address, a number or words from your messages. They go through the web search your Machine already has. Each run has a small cap on searches and AI use, and stops when it reaches it.
+What a search sends is only plain English words, words from your digest topics and this year or next, like “small software firm innovation grant”. Every other word is left out: names of people, companies, projects and places, email domains, numbers and addresses. Changed words steer what it looks for, but it still runs on its own code, and they never change what a search may send.
+
+Searches go through the web search your Machine already has. Each run has a cap on searches and AI use, and stops when it reaches it.
 
 While a template’s routine keeps the template’s words, it runs on its own code, without your AI plan (Spam cleanup first lists new mail from unknown senders in code, and asks your AI one short question only when there is some; Stay in touch asks only about the one or two people it picked). A new name keeps that. Once you change its words, it runs like any routine on your words.
 

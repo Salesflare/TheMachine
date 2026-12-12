@@ -1,13 +1,15 @@
 """Discoveries, the App's part: its routine template (routine_templates.Template), listed in machine/main.py's
 ROUTINE_TEMPLATES (docs/code-map.md). discoveries.py has the rules.
 
-Its run (run, from routines_app.routine_template_run): plain code reads what the owner works on; nothing there ends the
-run as nothing new, without a model. Else, in a thread of its own once the usage budget allows like any background
-turn (discover_pass): one small model call picks what to look up, at most discoveries.SEARCHES web searches through
-the search meeting briefings use (MeetingPrepApp.meeting_prep_search: the provider set up in OpenClaw, else one search
-on the owner's own sign-in), and, only when they found pages not read before, one more small call keeps what could
-change what the owner does. Each find is an ordinary quiet to-do in its topic's area, its pages as its evidence. It
-never notifies, never sends and never shares anything with a Fleet. A test run only shows its finds."""
+Its run (run, from routines_app.routine_template_run, also once the owner edited its words: routine_templates.BOUND):
+plain code reads what the owner works on; nothing there ends the run as nothing new, without a model. Else, in a
+thread of its own once the usage budget allows like any background turn (discover_pass), for each area on its own:
+one small model call picks what to look up, at most discoveries.SEARCHES web searches in all through the search
+meeting briefings use (MeetingPrepApp.meeting_prep_search: the provider set up in OpenClaw, else one search on the
+owner's own sign-in), each query put together by discoveries.search_query, and, only when they found pages not read
+before, one more small call keeps what could change what the owner does. Each find is an ordinary quiet to-do in its
+area, its pages as its evidence. It never notifies, never sends and never shares anything with a Fleet. A test run
+only shows its finds. A pass that fails in any way ends its run as didn't work, once."""
 import logging
 
 import help_chat
@@ -17,12 +19,16 @@ import discoveries
 import graph
 import routine_templates
 import routines
-from machine import model_reply, openclaw_cli
+from machine import model_reply, openclaw_cli, signin_search
 from models import background_model
 import timeutil
 
 LOG = logging.getLogger('personal-assistant')
 TIMEOUT = 120  # seconds a model call may take
+
+
+class OverBudget(Exception):
+    """The run's budget (discoveries.RUN_TOKENS) can't cover the next paid call."""
 
 
 class DiscoverTemplate(routine_templates.Template):
@@ -46,16 +52,37 @@ class DiscoverTemplate(routine_templates.Template):
         self.routine_spawn(lambda _: self.discover_pass(run), run['id'])
         return True
 
-    def discover_ask(self, prompt):
-        """One small model call: its reply, or None when no model answered."""
+    def discover_spend(self, budget, cost):
+        """Takes cost from the run's budget, or raises OverBudget when what is left can't cover it."""
+        if cost > budget['left']:
+            raise OverBudget()
+        budget['left'] -= cost
+
+    def discover_ask(self, prompt, budget):
+        """One small model call within the run's budget: its reply, or None when no model answered. Counted at what the
+        model says it used, else at its length; raises OverBudget before a call the rest can't cover."""
+        need = discoveries.tokens(prompt) + discoveries.REPLY_TOKENS
+        self.discover_spend(budget, need)
         ask = getattr(self, 'discover_model', None)  # tests and the sandbox: (prompt) -> reply
+        used, reply = [], None
         try:
             if ask:
-                return ask(prompt)
-            model = background_model(self.config)
-            return model_service.run(self.config, prompt, '/'.join(model) if model else None, timeout=TIMEOUT)
+                reply = ask(prompt)
+            else:
+                model = background_model(self.config)
+                reply = model_service.run(self.config, prompt, '/'.join(model) if model else None, timeout=TIMEOUT, usage=used)
         except help_chat.Unavailable:
             return None
+        said = sum(u.get('input', 0) + u.get('output', 0) for u in used)
+        spent = said or discoveries.tokens(prompt) + discoveries.tokens(reply or '')
+        budget['left'] += need - spent  # what it really took; can go below zero, and the next call then stops
+        return reply
+
+    def discover_paid_search(self):
+        """Whether a search runs on the owner's own sign-in (a model turn, counted at discoveries.SEARCH_TOKENS)."""
+        if getattr(self, 'discover_web_search', None):
+            return bool(getattr(self, 'discover_search_paid', False))  # tests: a stand-in says
+        return signin_search.on(self.config) and signin_search.provider_set_up(self.config) is False
 
     def discover_search(self, query):
         """One web search: [{'title', 'url', 'description', 'published'}], or None. Raises openclaw_cli.SlotBusy."""
@@ -73,38 +100,87 @@ class DiscoverTemplate(routine_templates.Template):
                 routines.report(db, run['id'], text=text, nothing=text is None, why=why, stamp=self.routines_stamp())
 
     def discover_pass(self, run):
-        """Plan, search, judge, keep (discoveries.py). A reply that isn't one: didn't work, and the next run tries again."""
+        """The run's pass (discover_run); anything that goes wrong ends it as didn't work, once, so it never starts again."""
+        try:
+            self.discover_run(run)
+        except Exception as error:  # noqa: BLE001 - a run that failed is finished, never left to start again
+            LOG.error('discoveries run error=%s', type(error).__name__)
+            self.discover_end(run, error='runtime_error')
+
+    def discover_run(self, run):
+        """Plan, search, judge, keep (discoveries.py), each area on its own with only its own lines, topics and finds."""
         now, test = timeutil.clock(), routines.is_test(run)
+        accounts = self.config.get('accounts', [])
         with self.store.connect() as db:
             discoveries.ensure(db)
-            lines, less = discoveries.context(db, self.config.get('accounts', []), now)
+            lines, less = discoveries.context(db, accounts, now)
             topics, titles = discoveries.memory(db, now)
-            names = discoveries.person_names(db)
-        prompt = discoveries.plan_prompt(lines, less, topics, now)
-        while discoveries.tokens(prompt) + discoveries.REPLY_TOKENS > discoveries.RUN_TOKENS // 2 and len(lines) > 1:
-            lines = lines[:-1]  # the run's budget: the oldest context goes first
-            prompt = discoveries.plan_prompt(lines, less, topics, now)
-        spent = discoveries.tokens(prompt) + discoveries.REPLY_TOKENS
-        reply = self.discover_ask(prompt)
+            private = discoveries.private_words(db, lines)
+        words = self.routine_words(run)
+        wish = '' if routine_templates.is_own('discover', words) else words
+        areas = [a for a in ('work', 'personal') if any(x['area'] == a for x in lines)] or ['personal']
+        budget = {'left': discoveries.RUN_TOKENS}
+        state = {'searches': discoveries.SEARCHES, 'busy': False, 'paid': None, 'topics': [], 'finds': 0}
+        made, shown, why = [], [], None
+        for area in areas:
+            try:
+                found, said = self.discover_area(run, area, lines, less, topics, titles, private, wish, now, budget, state)
+            except OverBudget:
+                why = i18n.t('Stopped at this run’s budget')
+                break
+            if found is None:  # its model gave no answer: what an earlier area found still counts
+                if shown or made:
+                    break
+                return self.discover_end(run, error=said)
+            state['finds'] += len(found)
+            why = why or said
+            if test:
+                shown += [f"- **{f['title']}**: {f['why']} {f['sources'][0]['url']}" for f in found]
+            else:
+                made += [f['title'] for f in found if self.discover_todo(run, f)]
+        if shown or made:
+            return self.discover_end(run, text='\n'.join(shown or [f'- {t}' for t in made]))
+        self.discover_end(run, why=why or i18n.t('Nothing that would change what you do'))
+
+    def discover_area(self, run, area, lines, less, topics, titles, private, wish, now, budget, state):
+        """One area's plan, searches and judging: (finds, why) with finds [] and why the reason when there are none, or
+        (None, error) when its model gave no answer. state: what the run's areas share (searches left, topics picked,
+        finds made), never put in a prompt."""
+        mine = [x for x in lines if x['area'] in (area, None)]
+        if not any(x['area'] == area for x in mine) and area == 'work':
+            return [], None
+        topics = [t for t in topics if t['area'] == area]
+        earlier = [x['title'] for x in titles if x['area'] == area]
+        test = routines.is_test(run)
+        prompt = discoveries.plan_prompt(mine, less, topics, now, wish)
+        while discoveries.tokens(prompt) + discoveries.REPLY_TOKENS > discoveries.RUN_TOKENS // 4 and len(mine) > 1:
+            mine = mine[:-1]  # the run's budget: the oldest context goes first
+            prompt = discoveries.plan_prompt(mine, less, topics, now, wish)
+        reply = self.discover_ask(prompt, budget)
         try:
-            picked = discoveries.plan(reply, lines, topics, names, now)
+            picked = discoveries.plan(reply, area, mine, topics, private, now, state['searches'], state['topics'])
         except model_reply.Unreadable:
-            return self.discover_end(run, error='no_result' if reply else 'runtime_error')
+            return None, 'no_result' if reply else 'runtime_error'
         if not picked:
-            return self.discover_end(run, why=i18n.t('Nothing worth looking up this week'))
-        stopped = False
+            return [], i18n.t('Nothing worth looking up this week')
+        state['topics'] += [t['topic'] for t in picked]
         for topic in picked:  # nothing is fetched while the database is held
             topic['raw'] = []
             for query in topic['queries']:
-                if stopped:
+                if state['busy'] or state['searches'] <= 0:
                     break
+                if state['paid'] is None:
+                    state['paid'] = self.discover_paid_search()
+                if state['paid']:
+                    self.discover_spend(budget, discoveries.SEARCH_TOKENS)
                 try:
                     got = self.discover_search(query)
                 except openclaw_cli.SlotBusy:
-                    stopped = True  # another search runs: what was found is read, the rest waits for the next run
+                    state['busy'] = True  # another search runs: what was found is read, the rest waits for the next run
                     break
+                state['searches'] -= 1
                 topic['searched'] = True
-                topic['raw'] += got or []
+                topic['raw'] += [r for r in got or () if isinstance(r, dict)]
         taken = set()
         with self.store.connect() as db:
             for topic in picked:
@@ -116,49 +192,45 @@ class DiscoverTemplate(routine_templates.Template):
                 db.execute('BEGIN IMMEDIATE')
                 for topic in picked:
                     if topic.get('searched'):
-                        topic['id'] = discoveries.looked_up(db, topic['topic'], topic['area'], stamp, topics)
+                        topic['id'] = discoveries.looked_up(db, topic['topic'], area, stamp, topics)
         picked = [t for t in picked if t['results']]
-        LOG.info('discoveries topics=%d pages=%d', len(picked), sum(len(t['results']) for t in picked))
+        LOG.info('discoveries area=%s topics=%d pages=%d', area, len(picked), sum(len(t['results']) for t in picked))
         if not picked:
-            return self.discover_end(run, why=i18n.t('The searches found nothing new'))
+            return [], i18n.t('The searches found nothing new')
         reasons = [r for t in topics for r in t['reasons']]
-        prompt = discoveries.judge_prompt(lines, picked, titles, reasons, i18n.language_name())
-        while discoveries.tokens(prompt) + discoveries.REPLY_TOKENS > discoveries.RUN_TOKENS - spent:
+        prompt = discoveries.judge_prompt(mine, picked, earlier, reasons, i18n.language_name())
+        while discoveries.tokens(prompt) + discoveries.REPLY_TOKENS > budget['left']:
             last = max(picked, key=lambda t: len(t['results']))
             last['results'].pop()  # the run's budget: pages from the end, the topic with the most first
             picked = [t for t in picked if t['results']]
             if not picked:
-                return self.discover_end(run, why=i18n.t('Stopped at this run’s budget'))
-            prompt = discoveries.judge_prompt(lines, picked, titles, reasons, i18n.language_name())
-        reply = self.discover_ask(prompt)
+                raise OverBudget()
+            prompt = discoveries.judge_prompt(mine, picked, earlier, reasons, i18n.language_name())
+        reply = self.discover_ask(prompt, budget)
         try:
-            kept = discoveries.finds(reply, picked, titles)
+            kept = discoveries.finds(reply, picked, earlier)
         except model_reply.Unreadable:
-            return self.discover_end(run, error='no_result' if reply else 'runtime_error')
+            return None, 'no_result' if reply else 'runtime_error'
         if not test:
             with self.store.connect() as db:
                 db.execute('BEGIN IMMEDIATE')
                 discoveries.saw(db, [r for t in picked for r in t['results']], stamp)  # read: never read again
-        if not kept:
-            return self.discover_end(run, why=i18n.t('Nothing that would change what you do'))
-        if test:  # Try it: the finds as its result, no to-do
-            return self.discover_end(run, text='\n'.join(f"- **{f['title']}**: {f['why']} {f['sources'][0]['url']}" for f in kept))
-        made = [f['title'] for f in kept if self.discover_todo(run, f)]
-        if not made:  # no account of its area (a Work find on a Machine without Work)
-            return self.discover_end(run, why=i18n.t('Nothing that would change what you do'))
-        self.discover_end(run, text='\n'.join(f'- {t}' for t in made))
+        kept = kept[:max(0, discoveries.FINDS - state['finds'])]
+        return kept, None if kept else i18n.t('Nothing that would change what you do')
 
-    def discover_account(self, area):
-        """The account a find's to-do is filed on: one of its area's, else, for a Personal find on a Machine with only
-        Work accounts, a Work one (the to-do is pinned Personal all the same); a Work find with no Work account: None."""
+    def discover_account(self, area, cited=()):
+        """The account a find's to-do is filed on: the first of the accounts of the to-dos it came from (cited) that is
+        of its area, so it stays with that company; else one of its area's; else, for a Personal find on a Machine with
+        only Work accounts, a Work one (the to-do is pinned Personal all the same); a Work find with no Work account: None."""
         accounts = [a for a in self.config.get('accounts', []) if a.get('id')]
-        return next((a for a in accounts if graph.account_side(a) == area), None) or \
+        return next((a for i in cited for a in accounts if a['id'] == i and graph.account_side(a) == area), None) or \
+            next((a for a in accounts if graph.account_side(a) == area), None) or \
             (next((a for a in accounts if graph.account_side(a) == 'work'), None) if area == 'personal' else None)
 
     def discover_todo(self, run, find):
         """One find's quiet to-do in its topic's area, each page it rests on as its evidence; its id, or None."""
         topic = find['topic']
-        account = self.discover_account(topic['area'])
+        account = self.discover_account(topic['area'], topic.get('accounts') or ())
         if not account:
             return None
         events = []
