@@ -48,6 +48,8 @@ were.
 - `not_exported`: what could not come along, why, and what to do after the import; without keys, each key or token
   file left out by name (the first 200, then one line for the rest);
 - `left_out`: what a computer rebuilds (packages, caches, older copies, deleted conversations), with sizes.
+- `data_dir` and `workspace_dir`: where the data folder and OpenClaw's workspace were, plus `data_dir_real` and
+  `workspace_dir_real` when a symlink sits on the way (macOS's `/var`), so the import moves paths named either way.
 
 ## What is not exported
 

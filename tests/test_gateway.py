@@ -1,5 +1,5 @@
 from pathlib import Path
-import datetime as dt,json,sqlite3,tempfile,unittest
+import contextlib,datetime as dt,json,sqlite3,tempfile,unittest
 import hashlib
 import hmac
 from unittest.mock import patch
@@ -22,6 +22,13 @@ SECOND_RUN_ID='0b1e2c3d-1111-2222-3333-444455556667'
 PRIVATE_TEXT='Fixture: confidential lunch plans'
 PINNED = json.loads((Path(__file__).parent / 'fixtures/openclaw-telegram-delivery.json').read_text())
 AUDIT_COLUMNS = (*PINNED['audit'][0], 'source_id')
+
+@contextlib.contextmanager
+def opened(path):
+    """A fixture database, committed and closed on leaving: `with sqlite3.connect()` alone only commits, so the file
+    stays open until the garbage collector runs, and Windows can't remove the test's temporary folder."""
+    with contextlib.closing(sqlite3.connect(path)) as db, db:
+        yield db
 
 class FakeJournal:
  def __init__(self):self.entries=[];self.calls=[]
@@ -101,10 +108,10 @@ class GatewayReviewTests(unittest.TestCase):
         self.native.parent.mkdir()
         self.agent = Path(tmp.name) / 'agents/main/agent/openclaw-agent.sqlite'
         self.agent.parent.mkdir(parents=True)
-        with sqlite3.connect(self.agent) as db:
+        with opened(self.agent) as db:
             db.execute('CREATE TABLE transcript_event_identities(session_id,seq,event_id)')
             db.execute('CREATE TABLE transcript_events(session_id,seq,message_role,event_json)')
-        with sqlite3.connect(self.native) as db:
+        with opened(self.native) as db:
             db.execute('''CREATE TABLE plugin_state_entries(plugin_id TEXT NOT NULL, namespace TEXT NOT NULL,
                        entry_key TEXT NOT NULL, value_json TEXT NOT NULL, created_at INTEGER NOT NULL, expires_at INTEGER,
                        PRIMARY KEY(plugin_id, namespace, entry_key)) STRICT''')
@@ -128,7 +135,7 @@ class GatewayReviewTests(unittest.TestCase):
                    'from': {'id': sender, 'is_bot': bot}, 'text': words}
         if reply is not None:
             message['reply_to_message'] = {'message_id': reply}
-        with sqlite3.connect(self.native) as db:
+        with opened(self.native) as db:
             db.execute('INSERT INTO plugin_state_entries VALUES(?,?,?,?,?,NULL)',
                        ('telegram', 'telegram.message-cache', key, json.dumps({'version': 1, 'sourceMessage': message,
                                                                              'historyEligible': True}), stamp * 1000))
@@ -151,7 +158,7 @@ class GatewayReviewTests(unittest.TestCase):
                         'result_count': 0, 'error_code': 'message_delivery_failed'})
 
     def insert(self, table, row):
-        with sqlite3.connect(self.native) as db:
+        with opened(self.native) as db:
             db.execute(f"INSERT INTO {table}({','.join(row)}) VALUES({','.join('?' for _ in row)})",
                        [json.dumps(v) if isinstance(v, dict) else v for v in row.values()])
 
@@ -286,13 +293,13 @@ class GatewayReviewTests(unittest.TestCase):
         claim = self.store.begin_analysis([account['id']])
         alert, = claim['events']
         self.assertIn('unanswered_telegram_messages', alert)
-        with sqlite3.connect(self.native) as db:
+        with opened(self.native) as db:
             receipt = dict(zip(AUDIT_COLUMNS, db.execute("SELECT * FROM audit_events WHERE direction='outbound'").fetchone()))
         for outcome, status, count in [('sent', 'succeeded', 1), ('unknown', 'unknown', 0)]:
             self.insert('audit_events', {**receipt, 'message_outcome': outcome, 'status': status, 'result_count': count, 'error_code': None})
             with self.subTest(outcome=outcome):
                 self.refused(alert, 60)
-            with sqlite3.connect(self.native) as db:
+            with opened(self.native) as db:
                 db.execute('DELETE FROM audit_events WHERE message_outcome=?', (outcome,))
 
     def test_reply_to_older_request_does_not_hide_newer_request_but_unlinked_send_is_ambiguous(self):
@@ -366,7 +373,7 @@ class GatewayReviewTests(unittest.TestCase):
         self.insert('delivery_queue_entries', PINNED['queue'])
         for rec in PINNED['cached'] + [PINNED['bot']]:
             self.insert('plugin_state_entries', rec)
-        with sqlite3.connect(self.agent) as db:
+        with opened(self.agent) as db:
             for rec in PINNED['transcript']:
                 db.execute('INSERT INTO transcript_event_identities VALUES(?,?,?)',
                            (rec['session_id'], rec['seq'], rec['event_id']))
@@ -383,7 +390,7 @@ class GatewayReviewTests(unittest.TestCase):
         time_key = 'acknowledgedAt' if outcome == 'sent' else 'failedAt'
         tombstone = dict(id=queue_id, enqueuedAt=stamp, retryCount=retries, completionRetention='permanent',
                          recoveryState='completed_permanent', **{time_key: stamp})
-        with sqlite3.connect(self.native) as db:
+        with opened(self.native) as db:
             db.execute("""UPDATE delivery_queue_entries SET status=?, channel=NULL, target=NULL, account_id=NULL,
                           last_attempt_at=NULL, last_error=NULL, recovery_state='completed_permanent', enqueued_at=?,
                           failed_at=?, retry_count=?, entry_json=? WHERE id=?""",
@@ -397,7 +404,7 @@ class GatewayReviewTests(unittest.TestCase):
         turn = PINNED['queue']['entry_json']['deliveryCompletion']
         stamp = int(at.timestamp() * 1000)
         link = [turn['agentId'], turn['sessionId'], PINNED['transcript'][0]['event_id']]
-        with sqlite3.connect(self.native) as db:
+        with opened(self.native) as db:
             db.execute('INSERT INTO plugin_state_entries VALUES(?,?,?,?,?,?)',
                        ('personal-assistant-bridge', 'gateway.telegram-reply', PINNED['queue']['id'],
                         json.dumps(link), stamp, stamp + 86_400_000))
@@ -471,7 +478,7 @@ class GatewayReviewTests(unittest.TestCase):
             # to represent that turn's recovered send while the original failed queue proof is still present.
             recovered = PINNED['bot']['value_json']['promptContextProjection']['transcriptMessageId']
             first = PINNED['transcript'][0]['event_id']
-            with sqlite3.connect(self.native) as db:
+            with opened(self.native) as db:
                 db.execute("UPDATE plugin_state_entries SET value_json=json_set(value_json, '$.promptContextProjection.transcriptMessageId', ?) "
                            "WHERE json_extract(value_json,'$.promptContextProjection.transcriptMessageId')=?", (first, recovered))
             self.assertNotIn('unanswered_telegram_messages', self.store.analysis_page(claim['analysis_id'], 0)['events'][0])

@@ -3,6 +3,7 @@ import {catalogText} from './i18n-catalog.mjs';
 import {readFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {dashboardPage} from './dashboard-page.mjs';
+import {TEXT_END} from './keys.mjs';
 const {chromium}=await import('./browser.mjs');
 
 // Send later and what someone typed (dashboard/todos-send-later.js, dashboard/todos-kept.js) together, at 1440 and 390: a
@@ -52,7 +53,7 @@ const shut=async p=>{await p.waitForFunction(()=>!$('#send-dialog').open&&!ktNow
 const said=(p,text)=>p.waitForFunction(x=>document.querySelector('#toast').textContent.replace(/\s+/g,' ').includes(x),text);
 const sends=()=>posts.filter(x=>/^(confirm_action|compose_email|revise_draft)$/.test(x[0]));
 const smart=async p=>{await p.evaluate(x=>openSend(x,taskActions(state.suggestions.find(s=>s.id===x))[0].revision),E);await p.locator('#send-dialog[open]').waitFor()};
-const type=async(p,text)=>{await p.locator('#send-rich-body').click();await p.keyboard.press('Control+End');await p.keyboard.type(text)};
+const type=async(p,text)=>{await p.locator('#send-rich-body').click();await p.keyboard.press(TEXT_END);await p.keyboard.type(text)};
 // The composer not open in time: where the page is, what it asked the Machine and what it shows, to say why
 const opened=p=>p.locator('#send-dialog[open]').waitFor().catch(async e=>{const seen=await p.evaluate(()=>({url:location.href,busy:composeBusy,dialogs:[...document.querySelectorAll('dialog[open]')].map(d=>d.id),
  toast:document.querySelector('#toast')?.textContent.trim().slice(0,80),links:document.querySelectorAll('a[href^="mailto:robin"]').length})).catch(x=>x.message);
