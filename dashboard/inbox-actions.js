@@ -21,15 +21,23 @@ function ibHeader(d,id){const head=d.querySelector('.snooze-heading'),draw=r=>{i
  d.addEventListener('close',()=>head.querySelector('.ib-actions')?.remove(),{once:true})}
 // The Inbox actions may have drawn before the menu was ready.
 function ibMenu(more){const head=more.parentElement;head.ibKebab=more;const actions=head.querySelector('.ib-actions');if(actions)more.before(actions)}
+// Done, Snooze, Reopen: the row leaves at once and the rest stays while the list refreshes in place (ibFreshNow),
+// however slow the Machine; Undo puts it back. All keeps every row.
+function ibTake(id){const p=pagers.get(ibKey()),i=p?p.items.findIndex(r=>r.id===id):-1;if(ib.show==='all'||i<0)return null;
+ const [row]=p.items.splice(i,1),el=$('#ib-list [data-pager]');el?.querySelector(`.pager-rows [data-ib-event="${id}"]`)?.closest(IB_IN.item)?.remove();
+ if(el?._pager===p)pagerFootPaint(el,p);return {p,i,row}}
+function ibGive(g){const el=$('#ib-list [data-pager]'),rows=el?.querySelector('.pager-rows');
+ if(!g||el?._pager!==g.p||!rows||g.p.items.some(r=>r.id===g.row.id))return;
+ g.p.items.splice(g.i,0,g.row);g.p.html=html`${g.p.items.map(x=>g.p.row(x))}`;setHTML(rows,g.p.html);pagerFootPaint(el,g.p)}
 let ibActBusy=false;
-async function ibSave(id,choice,more,d){if(ibActBusy)return;ibActBusy=true;
+async function ibSave(id,choice,more,d,taken){if(ibActBusy)return;ibActBusy=true;const gone=choice==='undo'?null:ibTake(id);
  try{const r=await ibPost(id,choice,more);d?.close();const opened=['#send-dialog','#email-dialog'].find(x=>$(x).open&&$(x).querySelector(`[data-ib-id="${id}"]`));if(opened)$(opened).close();
-  inboxView(true);refresh().catch(errCaught);
+  ibGive(taken);lazyRun('ibfresh',ibFreshNow);refresh().catch(errCaught);
   if(r.undo){const back=r.until&&r.linked?remindBack(r.until):null;
    toastAct(back?.line||t(r.until?'Snoozed it':'Marked done'),back?.act,'inbox');
-   const undo=$('#toast [data-unsnooze]');delete undo.dataset.unsnooze;undo.onclick=()=>ibSave(id,'undo',{undo:r.undo})}
+   const undo=$('#toast [data-unsnooze]');delete undo.dataset.unsnooze;undo.onclick=()=>ibSave(id,'undo',{undo:r.undo},null,gone)}
   else toast(t(r.status==='snoozed'?'Snoozed it':'Back on the list.'))}
- catch(e){errCaught(e);if(d?.open)$('#snooze-error').textContent=e.message;else toast(e.message,true)}finally{ibActBusy=false}}
+ catch(e){errCaught(e);ibGive(gone);if(d?.open)$('#snooze-error').textContent=e.message;else toast(e.message,true)}finally{ibActBusy=false}}
 // the snooze dialog's code is its own part (dashboard_parts.py 'snooze'): loaded on the first press. closed: called
 // once the picker is gone, picked or not (a swiped row comes back unless it was snoozed), or didn't open
 function ibSnooze(id,closed){lazyRun('snooze',async()=>{const d=$('#snooze-dialog'),quick=$('.snooze-presets'),was=[...quick.childNodes];try{
