@@ -618,7 +618,7 @@ class ReviewApp:
             self.store.note_rule_files(RULE_FILES)
             self.store.note_notes_files(self.config.get('openclaw_workspace') or WORKSPACE, self.config)  # USER.md as this review gets it (note_history.py)
             memory = recall(self, 'review', {'run': run['run_id']}, PROMPT_LIMIT)  # what was learned, as one list of what it read
-            parts = dict(preferences=memory.text('history'), facts='\n'.join(filter(None, (memory.text('facts'), self.goals_text()))), slipped=self.store.slipped(run['run_id']),
+            parts = dict(preferences=memory.text('history'), facts=memory.text('facts'), slipped=self.store.slipped(run['run_id']),
                          promises=memory.text('promises'), unnamed=self.store.unnamed_text(run['run_id']), roles=self.store.role_text(run['run_id']),
                          notes=self.store.notes_to_learn(), handoffs=self.waiting_handoffs_text(),
                          sorting=self.store.sort_text(run['run_id']), sources=source_notes(account_services(self.config)) + companies_prompt(self.config),

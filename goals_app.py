@@ -43,13 +43,6 @@ class GoalsApp:
         with self.store.connect() as db:
             return goals.view(db)
 
-    def goals_text(self):
-        """The confirmed goals for the review's context; '' with goals off or none confirmed."""
-        if not goals.on(self.config):
-            return ''
-        with self.store.connect() as db:
-            return goals.review_text(db)
-
     def goals_step(self):
         """Start the week's run when it is due; it runs in its own thread. None when not started."""
         if not goals.on(self.config) or not (self.config.get('review_worker') or {}).get('enabled'):
@@ -83,7 +76,6 @@ class GoalsApp:
         stand_in = getattr(self, 'goals_model', None)  # a stand-in in the sandbox, tests and evals: (config, prompt)
         dropped = getattr(self, 'goals_dropped', None)  # evals keep the reasons over a whole run
         dropped = {} if dropped is None else dropped
-        accounts = self.config.get('accounts', [])
         made, read, error, status, hashed = 0, 0, None, None, None
 
         def ask(text):
@@ -94,14 +86,14 @@ class GoalsApp:
         try:
             messages = self.store.own_messages(goals.MESSAGES)
             with self.store.connect() as db:
-                found = goals.inputs(db, messages, accounts)
-                hashed, kept, before = goals.fingerprint(found), goals.known(db), goals.last_inputs(db)
+                found = goals.inputs(db, messages)
+                hashed, kept, hidden, before = goals.fingerprint(found), goals.known(db), goals.suppressed(db), goals.last_inputs(db)
             read = sum(len(x['messages']) for x in found.values())
             if hashed == before:
                 status = 'same'  # nothing new to read: no model
             else:
                 language = person_summary._language(locale_prefs.language_of(self.config))
-                proposals = goals.find(found, kept, ask, language, dropped)
+                proposals = goals.find(found, kept, ask, language, dropped, hidden)
                 with self.store.connect() as db:
                     db.execute('BEGIN IMMEDIATE')
                     made = goals.propose(db, proposals, current)

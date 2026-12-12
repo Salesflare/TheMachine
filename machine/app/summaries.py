@@ -324,9 +324,9 @@ class SummariesApp:
             return model_service.run(self.config, text, '/'.join(swap) if swap else None, timeout=opportunities.TIMEOUT)
         try:
             aims = {}
-            if goals.on(self.config):  # the owner's confirmed goals, each area its own (goals.py)
+            if goals.on(self.config):  # the owner's confirmed goals, each area its own: they only order what was proposed, in code
                 with self.store.connect() as db:
-                    aims = {area: goals.area_text(db, area) for area in goals.AREAS}
+                    aims = {area: [g['text'] for g in goals.confirmed(db, area)] for area in goals.AREAS}
             kept, read = opportunities.run_pass(self.store.connect, accounts, current, ask,
                                                 person_summary._language(locale_prefs.language_of(self.config)), dropped, dry, aims)
             if dry:

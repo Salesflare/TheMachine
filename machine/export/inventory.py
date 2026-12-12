@@ -75,7 +75,7 @@ _BY_PART = {
         follow_up_sends merge_effects edits_offered linkedin_welcome linkedin_welcome_people linkedin_welcome_steps'''),
     'decisions': _names('decisions decision_annotations inbox_state tool_approval_proposals'),
     'promises': _names('promises promise_log'),
-    'memories': _names('''facts fact_about fact_overturns goals goal_runs bring_in_items bring_in_lines bring_in_state person_summaries person_summary_runs gbrain_meta gbrain_notes gbrain_pages
+    'memories': _names('''facts fact_about fact_overturns goals goal_evidence goal_runs bring_in_items bring_in_lines bring_in_state person_summaries person_summary_runs gbrain_meta gbrain_notes gbrain_pages
         note_kinds memory_use note_versions'''),
     'preferences': _names('''learned_fixes learning_changes learning_signals learning_claims learning_change_signals learning_outdated learning_state rule_changes voices voice_merges voice_prefs
         pacing_prefs pacing_starts security_prefs enrich_prefs notify_prefs error_feed_prefs handoff_mail_prefs
@@ -246,6 +246,7 @@ LINKS = {line.split()[0]: tuple(line.split()[1:]) for line in '''
     follow_up_threads message:event_id
     gbrain_notes person:node_id
     gbrain_pages person:node_id
+    goal_evidence message:event_id fact:fact_id
     grant_history account:account_id
     group_asks store:chat_id
     graph_events person:node_id message:event_id

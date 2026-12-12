@@ -232,8 +232,8 @@ def load_goals(store, base):
     each written the way goals.py writes it."""
     import goals
     with store.connect() as db:
-        evidence = [{'quote': 'the partner program is my main thing this quarter', 'date': stamp(60 * 24 * 20, base)},
-                    {'quote': 'still aiming to launch partners in March', 'date': stamp(60 * 24 * 6, base)}]
+        evidence = [{'quote': 'the partner program is my main thing this quarter', 'day': stamp(60 * 24 * 20, base)[:10]},
+                    {'quote': 'still aiming to launch partners in March', 'day': stamp(60 * 24 * 6, base)[:10]}]
         goals.propose(db, [{'area': 'work', 'text': 'Launch the partner program by March', 'evidence': evidence}], stamp(60 * 30, base))
         at = stamp(60 * 24 * 30, base)
         for text, area, importance, success in (('Hire two account executives', 'work', 'high', 'Both signed by April'),

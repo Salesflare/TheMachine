@@ -45,11 +45,11 @@ MIGRATIONS = {
     23: "browser_seen, browser_hidden, browser_retired, browser_generation, browser_rules, browser_dkey, browser_reach, browser_removals and browser_ahead: Browser history's search keys, Delete shared history, key rules, deletion keys, removals' reach and visits stamped ahead (browser_history.py), new tables",
     24: 'signal_receipts: outgoing delivery and read receipts in the Signal store (signal_store.py), a new table, empty',
     25: 'inbox_state: Inbox Done and Snooze choices and their history, a new table, empty',
-    26: 'goals and goal_runs: the owner\'s goals and the weekly run that finds them (goals.py, off by default), new tables, empty',
+    26: 'goals, goal_evidence and goal_runs: the owner\'s goals, the quotes they were found in and the weekly run that finds them (goals.py, off by default), new tables, empty',
 }
 
 # tables_digest(machine/export/inventory.TABLES) at SCHEMA_VERSION
-TABLES_DIGEST = '9091b4487d193485906d1805b5848567dc93a397e0026d110bac41b335b9f481'
+TABLES_DIGEST = 'cf39278570e74fd43b8bb1c877f08b6a8ffac3a9784c32992b485b0a56432e2b'
 
 
 def tables_digest(names):

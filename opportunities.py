@@ -403,9 +403,8 @@ def _todos_for(todos, keys, found):
     return [todos[n] for n in sorted(scores, key=lambda n: -scores[n])[:TODOS_SHOWN]]
 
 
-def judge_prompt(area, found, groups, todos, promises, current, language='English', goals=''):
-    """(prompt, {thread key: number}). groups: [[thread keys]], asked as G1, G2, ...; threads numbered once. goals: the
-    area's goals the owner confirmed (goals.area_text), or ''."""
+def judge_prompt(area, found, groups, todos, promises, current, language='English'):
+    """(prompt, {thread key: number}). groups: [[thread keys]], asked as G1, G2, ...; threads numbered once."""
     number, blocks = {}, []
     for keys in groups:
         for k in keys:
@@ -419,8 +418,6 @@ def judge_prompt(area, found, groups, todos, promises, current, language='Englis
             if line not in shown:
                 shown.append(line)
     shown_promises = '\n'.join(f"- {p['direction']}: {p['who']}: {p['what']}" for p in promises[:15]) or '- none'
-    goal_block = ('\nGoals the owner confirmed (a group that moves one forward matters more; never propose only because of a goal):\n'
-                  + goals + '\n') if goals else ''
     asks = '\n'.join(f'G{n}: threads ' + ', '.join(f'T{number[k]}' for k in keys) for n, keys in enumerate(groups, 1))
     shape = ('{"G1": {"propose": false}, "G2": {"propose": true, "value": 3, "title": "verb first, at most 80 characters", "why": "what each '
              'thread shows and why together they matter, at most 300 characters", "work": "the prepared work itself: the draft(s), plan '
@@ -443,7 +440,7 @@ To-dos that may cover them:
 
 Open promises:
 {shown_promises}
-{goal_block}
+
 Threads:
 {chr(10).join(blocks)}''', number
 
@@ -457,12 +454,12 @@ def answers(text):
     return data if isinstance(data, dict) else {}
 
 
-def judged(area, found, groups, todos, promises, current, ask, language, dropped, goals=''):
+def judged(area, found, groups, todos, promises, current, ask, language, dropped):
     """[(group keys, answer, number)] for the groups both samples propose, with the lower value of the two."""
-    first, number = judge_prompt(area, found, groups, todos, promises, current, language, goals)
+    first, number = judge_prompt(area, found, groups, todos, promises, current, language)
     one = answers(ask(first))
     flipped = list(reversed(groups))
-    two = answers(ask(judge_prompt(area, found, flipped, todos, promises, current, language, goals)[0]))
+    two = answers(ask(judge_prompt(area, found, flipped, todos, promises, current, language)[0]))
     again = {tuple(keys): two.get(f'G{n}') for n, keys in enumerate(flipped, 1)}
     out = []
     for n, keys in enumerate(groups, 1):
@@ -680,9 +677,10 @@ def check(p, allowed, number, found, todos, earlier, current, dropped):
 
 
 def keep(made):
-    """Value 3 first, then the candidate order; at most CAP, value 2 only while fewer than LOW are kept."""
+    """Value 3 first, then one that moves a goal of its area forward (aim), then the candidate order; at most CAP,
+    value 2 only while fewer than LOW are kept."""
     out = []
-    for p in sorted(made, key=lambda p: (-p['value'], p['rank'])):
+    for p in sorted(made, key=lambda p: (-p['value'], -p.get('aim', 0), p['rank'])):
         if len(out) < CAP and (p['value'] >= 3 or len(out) < LOW):
             out.append(p)
     return out
@@ -690,10 +688,17 @@ def keep(made):
 
 # The pass ----------------------------------------------------------------------------------------------------------------
 
+def aimed(p, aims):
+    """1 when a proposal shares two words with one of its area's confirmed goals (goals.py), else 0. In code only: a
+    goal's words never go in a prompt, so they can't reach a to-do, a draft or anything shared."""
+    said = set(terms(p.get('title', '') + ' ' + p.get('why', '')))
+    return int(any(len(said & set(terms(g))) >= 2 for g in aims or ()))
+
+
 def run_pass(connect, accounts, current, ask, language='English', dropped=None, dry=False, goals=None):
     """(proposals to make, threads read). connect(): a store connection; ask(prompt) -> the model's answer. No connection
     is held while the model works. dry (a routine's test run): the groups judged are not kept as asked, so a real run
-    still judges them. goals: {area: its confirmed goals as text} (goals.area_text), each area's own only."""
+    still judges them. goals: {area: [its confirmed goals]} (goals.py), only to order what was proposed (aimed)."""
     goals = goals or {}
     dropped = {} if dropped is None else dropped
     with connect() as db:
@@ -726,14 +731,14 @@ def run_pass(connect, accounts, current, ask, language='English', dropped=None, 
         with connect() as db:
             todos, promises = context(db, accounts, area, current)
         out = []
-        for keys, answer, number in judged(area, ts, chosen, todos, promises, current, ask, language, dropped, goals.get(area, '')):
+        for keys, answer, number in judged(area, ts, chosen, todos, promises, current, ask, language, dropped):
             p = check(answer, set(keys), number, ts, todos + [{'title': x['title'], 'event_ids': '[]'} for x in out],
                       list(before) + [set(x['threads']) for x in out], current, dropped)
             if p and quiet and not (p['value'] >= 3 and any(_tie(ts[a], ts[b]) for a in p['threads'] for b in p['threads'] if a < b)):
                 dropped['quiet'] = dropped.get('quiet', 0) + 1
                 p = None
             if p:
-                out.append(dict(p, area=area, rank=len(out)))
+                out.append(dict(p, area=area, rank=len(out), aim=aimed(p, goals.get(area))))
         made += out
     with connect() as db:
         db.execute('BEGIN IMMEDIATE')
