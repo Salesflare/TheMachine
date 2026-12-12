@@ -3,15 +3,15 @@ title: Een Machine in de cloud instellen
 area: getting-started
 summary: Log in, start je gratis proefperiode, koppel je mail en kies je AI. Je bent binnen een paar minuten klaar.
 code: onboarding.py, dashboard.html
-site: Mail and Calendar, Your AI, Continue with Google, Continue with Microsoft, Turn on, Add more any time, More sources, Open your dashboard, Sources, Ask for a source, Build it, Add a passkey, Use an authenticator app instead, Add to Claude, Back, Start free trial
+site: Mail and Calendar, Your AI, Continue with Google, Continue with Microsoft, Turn on, Add more any time, More sources, Open your dashboard, Sources, Ask for a source, Build it, Add a passkey, Use an authenticator app instead, Add to Claude, Back, Start free trial, Skip for now
 order: 1
-translated: aa4d36f788fcae5e
+translated: 88d842a3c7a98d56
 ---
 Een Machine in de cloud draait speciaal voor jou in de EU. Wij houden hem draaiend en up-to-date.
 
 ## Account aanmaken
 
-1. Ga naar app.themachine.computer en klik op **Doorgaan met Google** of **Doorgaan met Microsoft**. Zo maak je een account aan. Bij Google vraagt hetzelfde scherm om toegang tot Gmail en Agenda. Geef toestemming en je mail wordt meteen gekoppeld, zonder een tweede Google-scherm.
+1. Ga naar app.themachine.computer en klik op **Doorgaan met Google** of **Doorgaan met Microsoft**. Zo maak je een account aan. Bij Google vraagt hetzelfde scherm om toegang tot Gmail en Agenda. Geef toestemming en je mail wordt meteen gekoppeld, zonder een tweede Google-scherm. Gmail niet aangevinkt? Het volgende scherm vraagt het nog één keer. **Nu overslaan** bewaart het voor later.
 2. Kies de grootte en het adres van je Machine. De eerste {trial_days} dagen zijn gratis. Er wordt niets in rekening gebracht voordat die periode voorbij is. Vraagt de installatie niet om een betaalkaart? Voeg er dan voor die tijd een toe op je accountpagina.
 3. Klik op **Een passkey toevoegen** en gebruik je vingerafdruk, gezicht of pincode van je apparaat. Liever een authenticator-app? Open **In plaats daarvan een authenticator-app gebruiken**, scan de code, voer de zes cijfers in en klik op **Aanzetten**.
 

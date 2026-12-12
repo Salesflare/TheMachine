@@ -3,15 +3,15 @@ title: ホスティング版 Machineを設定する
 area: getting-started
 summary: ログインして無料期間を始め、メールを接続してAIを選びます。数分で完了します。
 code: onboarding.py, dashboard.html
-site: Mail and Calendar, Your AI, Continue with Google, Continue with Microsoft, Turn on, Add more any time, More sources, Open your dashboard, Sources, Ask for a source, Build it, Add a passkey, Use an authenticator app instead, Add to Claude, Back, Start free trial
+site: Mail and Calendar, Your AI, Continue with Google, Continue with Microsoft, Turn on, Add more any time, More sources, Open your dashboard, Sources, Ask for a source, Build it, Add a passkey, Use an authenticator app instead, Add to Claude, Back, Start free trial, Skip for now
 order: 1
-translated: aa4d36f788fcae5e
+translated: 88d842a3c7a98d56
 ---
 ホスティング版 Machineは、EU内のクラウドで専用に稼働します。稼働と更新はThe Machineが行います。
 
 ## 登録する
 
-1. app.themachine.computerで、**Googleで続ける**または**Microsoftで続ける**を押します。アカウントが作成されます。Googleの場合は、同じ画面でGmailとカレンダーへのアクセスを求められます。許可すると、別のGoogle画面を開かずにメールが接続されます。
+1. app.themachine.computerで、**Googleで続ける**または**Microsoftで続ける**を押します。アカウントが作成されます。Googleの場合は、同じ画面でGmailとカレンダーへのアクセスを求められます。許可すると、別のGoogle画面を開かずにメールが接続されます。 Gmailにチェックを入れなかった場合は、次の画面でもう一度確認します。**今はスキップ**を押すと後で設定できます。
 2. Machineのサイズとアドレスを選びます。最初の{trial_days}日間は無料で、その期間が終わるまで料金は発生しません。設定中に支払いカードを求められなかった場合は、期間終了前にアカウントページでカードを追加してください。
 3. **パスキーを追加**を押し、指紋、顔認証、またはデバイスのPINを使います。認証アプリを使う場合は、**代わりに認証アプリを使う**を開いてコードをスキャンし、6桁の数字を入力して**オンにする**を押します。
 

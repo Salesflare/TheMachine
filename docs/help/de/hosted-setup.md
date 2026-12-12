@@ -3,15 +3,15 @@ title: Gehostete Machine einrichten
 area: getting-started
 summary: Melde dich an, starte deine kostenlosen Tage, verbinde deine E-Mail und wähle deine KI. Das dauert nur ein paar Minuten.
 code: onboarding.py, dashboard.html
-site: Mail and Calendar, Your AI, Continue with Google, Continue with Microsoft, Turn on, Add more any time, More sources, Open your dashboard, Sources, Ask for a source, Build it, Add a passkey, Use an authenticator app instead, Add to Claude, Back, Start free trial
+site: Mail and Calendar, Your AI, Continue with Google, Continue with Microsoft, Turn on, Add more any time, More sources, Open your dashboard, Sources, Ask for a source, Build it, Add a passkey, Use an authenticator app instead, Add to Claude, Back, Start free trial, Skip for now
 order: 1
-translated: aa4d36f788fcae5e
+translated: 88d842a3c7a98d56
 ---
 Eine gehostete Machine läuft in der Cloud, in der EU und nur für dich. Wir halten sie am Laufen und aktualisieren sie.
 
 ## Registrieren
 
-1. Öffne app.themachine.computer und klicke auf **Mit Google fortfahren** oder **Mit Microsoft fortfahren**. Damit erstellst du dein Konto. Bei Google wirst du auf demselben Bildschirm nach Gmail und Kalender gefragt. Erlaube den Zugriff, und deine E-Mail ist verbunden. Du musst dich nicht noch einmal bei Google anmelden.
+1. Öffne app.themachine.computer und klicke auf **Mit Google fortfahren** oder **Mit Microsoft fortfahren**. Damit erstellst du dein Konto. Bei Google wirst du auf demselben Bildschirm nach Gmail und Kalender gefragt. Erlaube den Zugriff, und deine E-Mail ist verbunden. Du musst dich nicht noch einmal bei Google anmelden. Gmail nicht angehakt? Der nächste Bildschirm fragt noch einmal. **Vorerst überspringen** hebt es für später auf.
 2. Wähle die Größe und Adresse deiner Machine. Die ersten {trial_days} Tage sind kostenlos. Vor Ablauf wird nichts berechnet. Wenn du bei der Einrichtung nicht nach einer Zahlungskarte gefragt wirst, füge sie vorher auf deiner Kontoseite hinzu.
 3. Klicke auf **Passkey hinzufügen** und verwende deinen Fingerabdruck, dein Gesicht oder die PIN deines Geräts. Du möchtest lieber eine Authenticator-App verwenden? Öffne **Stattdessen Authenticator-App verwenden**, scanne den Code, gib die sechs Ziffern ein und klicke auf **Einschalten**.
 

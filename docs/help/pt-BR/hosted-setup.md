@@ -3,15 +3,15 @@ title: Configurar uma Machine na nuvem
 area: getting-started
 summary: Entre, comece seu período grátis, conecte seu e-mail e escolha sua IA. Leva só alguns minutos.
 code: onboarding.py, dashboard.html
-site: Mail and Calendar, Your AI, Continue with Google, Continue with Microsoft, Turn on, Add more any time, More sources, Open your dashboard, Sources, Ask for a source, Build it, Add a passkey, Use an authenticator app instead, Add to Claude, Back, Start free trial
+site: Mail and Calendar, Your AI, Continue with Google, Continue with Microsoft, Turn on, Add more any time, More sources, Open your dashboard, Sources, Ask for a source, Build it, Add a passkey, Use an authenticator app instead, Add to Claude, Back, Start free trial, Skip for now
 order: 1
-translated: aa4d36f788fcae5e
+translated: 88d842a3c7a98d56
 ---
 Uma Machine na nuvem funciona nos servidores da UE, só para você. Nós a mantemos funcionando e atualizada.
 
 ## Criar uma conta
 
-1. Acesse app.themachine.computer e selecione **Continuar com Google** ou **Continuar com Microsoft**. Isso cria sua conta. Com o Google, a mesma tela pede acesso ao Gmail e ao Calendar. Autorize o acesso para conectar seu e-mail sem precisar passar por uma segunda tela do Google.
+1. Acesse app.themachine.computer e selecione **Continuar com Google** ou **Continuar com Microsoft**. Isso cria sua conta. Com o Google, a mesma tela pede acesso ao Gmail e ao Calendar. Autorize o acesso para conectar seu e-mail sem precisar passar por uma segunda tela do Google. Não marcou o Gmail? A próxima tela pede mais uma vez. **Pular por enquanto** deixa para depois.
 2. Escolha o tamanho e o endereço da sua Machine. Os primeiros {trial_days} dias são grátis e nenhuma cobrança é feita antes do fim desse período. Se a configuração não pedir um cartão de pagamento, adicione um na página da sua conta antes disso.
 3. Selecione **Adicionar uma chave de acesso** e use sua impressão digital, seu rosto ou o PIN do dispositivo. Prefere um app autenticador? Abra **Usar um app autenticador**; em seguida, leia o código, digite os seis dígitos e selecione **Ativar**.
 
