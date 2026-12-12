@@ -100,9 +100,33 @@ class Bills(unittest.TestCase):
         with self.store.connect() as db:
             db.row_factory = None
             self.assertNotIn(b'INV-2026', db.execute('SELECT bill FROM suggestions WHERE id=?', (sid,)).fetchone()[0])
-        with self.assertRaisesRegex(ValueError, 'bill is'):
-            self.suggest('uk', bill={'iban': 'GB00'})
         self.assertIsNone(self.card(self.suggest('eu')['id'])['bill'])
+
+    def test_a_bill_in_another_shape_is_read_and_one_it_cannot_read_never_refuses_the_to_do(self):
+        # 2026-12-12: a first look's suggest was refused for its bill alone ("suggest failed error=ValueError"): the
+        # to-do waited for another whole turn, and its messages stayed unreviewed
+        want = {'payee': 'City Water', 'invoice': 'INV-2026-0042', 'amount': '$1,250.00'}
+        for sent in (json.dumps(want), {**want, 'currency': 'USD', 'due': 'Dec 1'}, list(want.values())):
+            with self.subTest(sent=sent):
+                found = self.suggest('us', bill=sent, separate=True)
+                self.assertNotIn('bill', found)
+                self.assertEqual(json.loads(self.card(found['id'])['bill']), want)
+        self.assertEqual(json.loads(self.card(self.suggest('us', bill={'invoice': 'INV-2026-0042', 'amount': 1250})['id'])['bill']),
+                         {'invoice': 'INV-2026-0042', 'amount': '1250'})
+        for blank in ('', {}, {'payee': '', 'invoice': None, 'amount': ' '}):
+            with self.subTest(blank=blank):
+                found = self.suggest('eu', bill=blank)
+                self.assertNotIn('bill', found)
+                self.assertIsNone(self.card(found['id'])['bill'])
+        for unreadable in ({'iban': 'GB00'}, 'City Water, $1,250.00', ['City Water'], {'amount': {'value': 1250}}):
+            with self.subTest(unreadable=unreadable):
+                found = self.suggest('uk', bill=unreadable)
+                self.assertTrue(found['id'])
+                self.assertIsNone(self.card(found['id'])['bill'])
+                self.assertIn('bill is {"payee", "invoice", "amount"}', found['bill'])
+                self.assertIn(f"card_id {found['id']}", found['bill'])
+        with self.store.connect() as db:
+            self.assertEqual(db.execute('SELECT count(*) FROM review_save_failures').fetchone()[0], 0)
 
     def test_a_newer_paid_confirmation_closes_an_open_bill_to_do_by_itself_with_undo_once(self):
         sid = self.suggest('us')['id']
