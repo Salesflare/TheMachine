@@ -370,15 +370,19 @@ def who_with(db, row, meta, mine, names=None):
     return message_view.name_only(_who(row, meta, mine, names), names) or ''
 
 
-def _item(db, row, meta, key, current, own, slack_ids, intercom_ids, primary, saved=None):
+def _item(db, row, meta, key, current, own, slack_ids, intercom_ids, primary, saved=None, back=False):
+    """back: the row sits where its snooze ran out (inbox_state.returned), so its time is that one, and until opened
+    it reads as new with when it was snoozed (snoozed_at), as Gmail's."""
     mine = owner_wrote(row['kind'], meta, slack_ids, own, intercom_ids, primary=primary)
     state = inbox_state.status(saved, current.isoformat())
     found = outcome(db, row, mine, _thread_ids(db, row, meta), current)
     later = found.pop('later', None)
     until = saved['until'] if state == 'snoozed' else later if state == 'open' else None
     state = 'snoozed' if until else state  # its only work is under Later: a snoozed conversation
+    back = back and state == 'open'
     found = {**found, 'thread': thread_id(key), 'conversation_state': state,
-             **({'snoozed_until': until} if until and until != FOREVER else {})}
+             **({'snoozed_until': until} if until and until != FOREVER else {}),
+             **({'at': saved['until'], **({} if saved['seen_at'] else {'snoozed_at': saved['at']})} if back else {})}
     return row, meta, mine, found
 
 
@@ -393,9 +397,9 @@ def row_for_event(db, event, accounts, own, slack_ids=(), owner_names=()):
     """The Inbox row for a stored message, even if its thread is past the first page."""
     if found := anchor_for(db, event, accounts):
         row, meta, key = found
-        saved = inbox_state.get(db, thread_id(key))
-        item = _item(db, row, meta, key, timeutil.clock(), own, slack_ids,
-                     intercom_admin_ids(accounts), own_addresses.mail_primaries(accounts), saved)
+        saved, current = inbox_state.get(db, thread_id(key)), timeutil.clock()
+        item = _item(db, row, meta, key, current, own, slack_ids, intercom_admin_ids(accounts),
+                     own_addresses.mail_primaries(accounts), saved, inbox_state.returned(saved, current.isoformat()))
         return _rows(db, [item], accounts, own, slack_ids, owner_names)[0]
     return None
 
@@ -455,17 +459,16 @@ def page(db, accounts, own, slack_ids=(), cursor='', show='inbox', channel='', a
         state = inbox_state.status(saved, stamp)
         if show != 'all' and not active_filter and state != 'open':
             continue
-        if show not in ('all', 'snoozed', 'done') and saved and saved['state'] == 'snoozed' and 'sort_at' not in row.keys():
-            floor = (current - dt.timedelta(days=1)).isoformat()
-            if floor <= saved['until'] <= stamp and saved['until'] > saved['latest_at']:
-                continue
+        back = 'sort_at' in row.keys()
+        if show not in ('all', 'snoozed', 'done') and not back and inbox_state.returned(saved, stamp):
+            continue  # it shows where it came back (woke)
         seen.add(key)
         # what the row alone rules out costs no lookup; an earlier page's thread is checked next, then what came of it
         if may and not may(row, meta):
             continue
-        if before and not active_filter and 'sort_at' not in row.keys() and _shown_before(db, row, meta, before):
+        if before and not active_filter and not back and _shown_before(db, row, meta, before):
             continue
-        item = _item(db, row, meta, key, current, own, slack_ids, intercom_ids, primary, saved)
+        item = _item(db, row, meta, key, current, own, slack_ids, intercom_ids, primary, saved, back)
         if show == 'inbox' and item[-1]['conversation_state'] != 'open':  # its only work is under Later: Snoozed's
             continue
         if not waits_filter or show in item[-1].get('waits', ()):
@@ -708,6 +711,9 @@ class InboxApp:
                     for todo in linked(db, row, (todo_states.SNOOZED,)):
                         self.store.wake_snoozed_todo(db, todo['id'], stamp, incoming=True)
                 return {'status': 'snoozed' if restoring else 'open'}
+            if choice == 'seen':  # opened: a thread back from snooze no longer reads as new
+                inbox_state.seen(db, saved, stamp)
+                return {'status': status}
             if choice not in ('done', 'snooze'):
                 raise OwnerError('Not an inbox action')
             new_state = 'done' if choice == 'done' else 'snoozed'
