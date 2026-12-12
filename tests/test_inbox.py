@@ -492,8 +492,25 @@ class Inbox(unittest.TestCase):
         self.assertEqual({k: every[owes][k] for k in ('what', 'mine', 'state', 'todo', 'title')},
                          {'what': 'Wednesday', 'mine': False, 'state': 'todo', 'todo': todo['id'], 'title': 'Who picks up the kids on Wednesday?'})
         self.assertEqual({k: every[asked][k] for k in ('what', 'mine', 'state', 'todo')}, {'what': 'Signed form?', 'mine': True, 'state': 'waiting', 'todo': ask['id']})
-        self.assertEqual({k: every[mine][k] for k in ('what', 'mine', 'state')}, {'what': 'sure, I will add it this week', 'mine': True, 'state': 'promise'})
+        # what was promised and by whom, to open the promise itself (never the bare word "Promise")
+        self.assertEqual({k: every[mine][k] for k in ('what', 'mine', 'state', 'by', 'title')},
+                         {'what': 'sure, I will add it this week', 'mine': True, 'state': 'promise', 'by': 'me', 'title': 'add a Done button'})
+        self.assertIsInstance(every[mine]['promise'], int)
+        self.assertNotIn('promiser', every[mine])
         self.assertNotIn('todo', every[mine])  # a promise with no to-do has no to-do link
+
+    def test_their_promise_row_says_who_promised_what_and_when(self):
+        theirs, asked, both = self.add(mail('Jo Lake <jo@lake.example>', 'Receipt', 'r1', minutes_ago=60),
+                                       mail('Kim Low <kim@low.example>', 'Order form', 'o1', minutes_ago=30),
+                                       mail(f'Owner <{OWNER}>', 'Re: Order form', 'o1', minutes_ago=20, to='Kim Low <kim@low.example>', labels=('SENT',)))
+        later = self.store.promise({'direction': 'theirs', 'event_id': theirs, 'who': 'Jo Lake', 'what': 'send the receipt', 'due': '2026-12-20'})
+        self.promised(asked, who='Kim Low', what='send the signed order form')
+        self.promised(both, direction='mine', who='Kim Low', what='review the order form')
+        every = {r['id']: r for r in self.page()['items']}
+        self.assertEqual({k: every[theirs].get(k) for k in ('state', 'promise', 'by', 'promiser', 'title', 'due')},
+                         {'state': 'promise', 'promise': later['id'], 'by': 'them', 'promiser': 'Jo Lake', 'title': 'send the receipt', 'due': '2026-12-20'})
+        # the owner's own comes first: it is what waits on them
+        self.assertEqual({k: every[both].get(k) for k in ('by', 'title', 'due')}, {'by': 'me', 'title': 'review the order form', 'due': None})
 
     def test_waiting_goes_by_what_is_owed_never_by_who_wrote_last(self):
         # rows shaped like an owner's real "Waiting on them" list before: their own last word everywhere, none owed

@@ -17,9 +17,11 @@ const ibKey=()=>`inbox:${ib.show}:${ib.channel}:${ibArea()}`;
 // today's as a time, older as a day ("3 Dec")
 const ibAt=v=>{const d=new Date(v);return isNaN(d)?'':localDay(d)===localDay(new Date())?fmtHM(d):localeDate(d,DL,{day:'numeric',month:'short'})};
 // Current work and promises, plus the outcome of a Salesflare email's own to-do. The waiting tabs only filter.
-const ibOut=r=>{const promise=r.state==='promise',w=promise?'Promise':r.todo&&({todo:'To-do',waiting:'Waiting on others'}[r.state]||
+// A promise says who owes it, as the Promises list heads it ("You promised", "Sam promised"), what, and its date
+const ibPromise=r=>html`<p class="ib-out"><b>${r.by==='me'?t('You promised'):t('{} promised',String(r.promiser||'').split(/\s+/)[0]||t('Unknown sender'))}</b> <a href="${promiseHref({id:r.promise})}" translate="no">${r.title}</a>${r.due?' · '+t('due {}',localeDate(new Date(r.due+'T12:00'),DL,{day:'numeric',month:'short'})):''}</p>`;
+const ibOut=r=>{if(r.state==='promise'&&r.promise)return ibPromise(r);const w=r.todo&&({todo:'To-do',waiting:'Waiting on others'}[r.state]||
  (r.kind==='salesflare.email'&&{done:'Done',dismissed:'Not needed'}[r.state]));
- return w?html`<p class="ib-out"><b>${t(w)}</b>${promise?'':html` <a href="#card=${r.todo}" translate="no">${r.title}</a>`}</p>`:''};
+ return w?html`<p class="ib-out"><b>${t(w)}</b> <a href="#card=${r.todo}" translate="no">${r.title}</a></p>`:''};
 // The owner's own last word reads as theirs, as a chat app's list has it ("You: ..."). No Reply on the row: the row opens
 // the conversation, its box there (as WhatsApp's and Gmail's lists)
 function ibRow(r){const mail=r.channel==='email',who=(r.who&&sender(r.who))||t('Unknown sender'),said=chatEmoji(r.what)||(mail?t('(no subject)'):''),what=r.mine?t('You: {}',said):said;
