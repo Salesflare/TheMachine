@@ -3,14 +3,14 @@ title: Set up a hosted Machine
 area: getting-started
 summary: Sign in, start your free days, connect your mail and pick your AI. It takes a few minutes.
 code: onboarding.py, dashboard.html
-site: Mail and Calendar, Your AI, Continue with Google, Continue with Microsoft, Turn on, Add more any time, More sources, Open your dashboard, Sources, Ask for a source, Build it, Add a passkey, Use an authenticator app instead, Add to Claude, Back, Start free trial
+site: Mail and Calendar, Your AI, Continue with Google, Continue with Microsoft, Turn on, Add more any time, More sources, Open your dashboard, Sources, Ask for a source, Build it, Add a passkey, Use an authenticator app instead, Back, Start free trial, Skip for now
 order: 1
 ---
 A hosted Machine runs in the cloud, in the EU, just for you. We keep it running and updated.
 
 ## Sign up
 
-1. At app.themachine.computer, press **Continue with Google** or **Continue with Microsoft**. This makes your account. With Google, the same screen asks for your Gmail and Calendar. Allow them and your mail is connected, with no second Google screen.
+1. At app.themachine.computer, press **Continue with Google** or **Continue with Microsoft**. This makes your account. With Google, the same screen asks for your Gmail and Calendar. Allow them and your mail is connected, with no second Google screen. Left Gmail unticked? The next screen asks once more. **Skip for now** leaves it for later.
 2. Pick your Machine's size and address. The first {trial_days} days are free and nothing is charged before they end. If setup doesn't ask for a payment card, add one on your account page before then.
 3. Press **Add a passkey** and use your fingerprint, face or device PIN. Prefer an authenticator app? Open **Use an authenticator app instead**, scan the code, type the six digits and press **Turn on**.
 
@@ -28,7 +28,7 @@ Your first to-dos arrive there: your Machine checks your newest mail first, then
 
 Setup asks nothing optional. Afterwards, **Add more any time** on the setup page has **More sources**, like Slack, WhatsApp, GitHub, [Telegram](telegram.md) and [Codex](hand-to-agent.md). Your dashboard also suggests one when it helps, like GitHub once its mail keeps coming in.
 
-When your Machine is ready, **Open your dashboard** shows at the top. **Add to Claude** lets you ask Claude about your mail and to-dos. For notifications, add The Machine to your phone's home screen: see [Install the app and turn on notifications](phone-app.md).
+When your Machine is ready, **Open your dashboard** shows at the top. For notifications, add The Machine to your phone's home screen: see [Install the app and turn on notifications](phone-app.md).
 
 ## Ask for a source
 

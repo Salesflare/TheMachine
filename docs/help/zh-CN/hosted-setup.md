@@ -3,15 +3,15 @@ title: 设置托管版Machine
 area: getting-started
 summary: 登录、开启免费试用、连接邮箱并选择AI。几分钟即可完成。
 code: onboarding.py, dashboard.html
-site: Mail and Calendar, Your AI, Continue with Google, Continue with Microsoft, Turn on, Add more any time, More sources, Open your dashboard, Sources, Ask for a source, Build it, Add a passkey, Use an authenticator app instead, Add to Claude, Back, Start free trial
+site: Mail and Calendar, Your AI, Continue with Google, Continue with Microsoft, Turn on, Add more any time, More sources, Open your dashboard, Sources, Ask for a source, Build it, Add a passkey, Use an authenticator app instead, Back, Start free trial, Skip for now
 order: 1
-translated: aa4d36f788fcae5e
+translated: 4f0eac90f216ffea
 ---
 托管版Machine运行在欧盟的云端，仅供你使用。我们会让它持续运行并保持更新。
 
 ## 注册
 
-1. 前往app.themachine.computer，点击**使用Google继续**或**使用Microsoft继续**。系统会为你创建账号。使用Google时，同一页面会请求访问你的Gmail和日历。允许访问后，邮箱就会连接好，无需再经过Google的第二个页面。
+1. 前往app.themachine.computer，点击**使用Google继续**或**使用Microsoft继续**。系统会为你创建账号。使用Google时，同一页面会请求访问你的Gmail和日历。允许访问后，邮箱就会连接好，无需再经过Google的第二个页面。 没有勾选Gmail？下一个页面会再请求一次。点击**暂时跳过**可稍后再连接。
 2. 选择Machine的规格和地址。前{trial_days}天免费，试用期结束前不会扣费。如果设置过程中没有要求填写银行卡，请在试用期结束前前往账号页面添加。
 3. 点击**添加通行密钥**，然后使用指纹、面容或设备PIN码。如果更想使用身份验证器应用，请打开**改用身份验证器应用**，扫描二维码，输入6位数字，然后点击**开启**。
 
@@ -29,7 +29,7 @@ translated: aa4d36f788fcae5e
 
 设置过程不会询问任何可选项。之后，你可以随时在设置页面点击**随时添加更多**，查看**更多来源**，例如Slack、WhatsApp、GitHub、[Telegram](telegram.md)和[Codex](hand-to-agent.md)。有帮助时，控制面板也会推荐来源，例如邮件持续收到GitHub相关内容时，会推荐连接GitHub。
 
-Machine准备就绪后，页面顶部会显示**打开你的控制面板**。点击**添加到Claude**，即可向Claude询问邮件和待办相关内容。要接收通知，请将The Machine添加到手机主屏幕。请参阅[安装应用并开启通知](phone-app.md)。
+Machine准备就绪后，页面顶部会显示**打开你的控制面板**。要接收通知，请将The Machine添加到手机主屏幕。请参阅[安装应用并开启通知](phone-app.md)。
 
 ## 申请添加来源
 
