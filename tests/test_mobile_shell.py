@@ -897,6 +897,10 @@ class WearOsCompanionTest(unittest.TestCase):
         on_message = bridge[bridge.index('fun onMessageReceived'):bridge.index('executor.execute')]
         self.assertIn('WearTalkSessionManager.keepForeground(app)', on_message)
         self.assertIn('WatchTalkProtocol.PATH_TALK_KEEP', (self.WEAR_SRC / 'WearTalkService.kt').read_text())
+        # Each Talk channel starts (or renews) it on the callback's thread, before the executor waits for streams
+        manager = (self.APP_SRC / 'WearTalkHost.kt').read_text()
+        handle = manager[manager.index('fun handleChannel'):]
+        self.assertLess(handle.index('WearTalkForeground.start(app)'), handle.index('executor.execute'))
 
         # Phone WearTalkHost pins MachineWearTalk to the saved Machine origin, denies phone mic/camera, blocks off-origin navigation
         host = (self.APP_SRC / 'WearTalkHost.kt').read_text()

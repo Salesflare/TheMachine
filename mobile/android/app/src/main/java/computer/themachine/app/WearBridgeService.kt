@@ -55,7 +55,6 @@ class WearBridgeService : WearableListenerService() {
     override fun onChannelOpened(channel: ChannelClient.Channel) {
         val talkSession = WearTalkProtocol.parseTalkChannelPath(channel.path)
         if (talkSession != null) {
-            WearTalkSessionManager.keepForeground(applicationContext) // a reconnecting watch's channel renews it too
             WearTalkSessionManager.handleChannel(applicationContext, channel, talkSession)
             return
         }

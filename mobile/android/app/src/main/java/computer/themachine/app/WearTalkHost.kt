@@ -385,13 +385,12 @@ internal object WearTalkSessionManager {
     @Volatile
     private var sessions: WearTalkSessions? = null
 
+    /** Talk channels from their WearBridgeService callback until handled: the foreground service stays while any is. */
+    private val channelsOpen = AtomicInteger(0)
+
     private fun sessions(app: Context): WearTalkSessions = sessions ?: synchronized(this) {
         sessions ?: WearTalkSessions(
             create = {
-                // While Talk runs, the phone app is a foreground service: in the background Android slowed its audio
-                // (the crackle) and froze it after a while (the lost connection). Started while Play services still
-                // delivers the watch's channel, so Android lets it start.
-                WearTalkForeground.start(app)
                 WearTalkSessionLogic(
                     signedIn = { MachinePushService.machine(app) != null },
                     host = WearTalkHost(app),
@@ -399,7 +398,7 @@ internal object WearTalkSessionManager {
                     encodeJson = encode,
                     clockMs = { SystemClock.elapsedRealtime() },
                     onFinished = {
-                        if (sessions?.busy() != true) WearTalkForeground.stop(app)
+                        if (channelsOpen.get() == 0 && sessions?.busy() != true) WearTalkForeground.stop(app)
                         WearSync.logic(app).refreshTodos(force = true)
                     },
                 )
@@ -411,6 +410,12 @@ internal object WearTalkSessionManager {
 
     fun handleChannel(context: Context, channel: ChannelClient.Channel, sessionId: String) {
         val app = context.applicationContext
+        // While Talk runs, the phone app is a foreground service: in the background Android slowed its audio (the
+        // crackle) and froze it after a while (the lost connection). Started here, on the callback's thread while Play
+        // services still delivers the channel: Android may refuse it once the streams and first frame have arrived.
+        // On a resume this renews its time (shortService).
+        channelsOpen.incrementAndGet()
+        WearTalkForeground.start(app)
         executor.execute {
             val client = Wearable.getChannelClient(app)
             val wakeLock = acquireWakeLock(app)
@@ -423,6 +428,8 @@ internal object WearTalkSessionManager {
             } finally {
                 runCatching { Tasks.await(client.close(channel), 5, TimeUnit.SECONDS) }
                 releaseWakeLock(wakeLock)
+                // No Talk came of it (or it ended): stop, unless another channel is still being set up
+                if (channelsOpen.decrementAndGet() == 0 && sessions?.busy() != true) WearTalkForeground.stop(app)
             }
         }
     }
