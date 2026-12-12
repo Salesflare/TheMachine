@@ -18,7 +18,7 @@ Salesflare email is listed under the customer's name, with the subject shown as 
 - **Inbox** shows all open conversations, newest first.
 - **To do** shows open conversations with a to-do or promise for you to follow through on.
 - **Waiting** shows open conversations where someone else owes you a reply or a next step.
-- Open **…** for **Snoozed**, **Done**, and **All**. The **Snoozed** list shows when each conversation will return below its preview, soonest first.
+- **Snoozed**, **Done**, and **All** follow in the same row. On a narrow screen, swipe the row sideways to reach them. The **Snoozed** list shows when each conversation will return below its preview, soonest first.
 
 **To do** and **Waiting** go by what's still owed, regardless of who wrote last. The channel picker narrows any view. **All** includes open, snoozed, and done conversations.
 

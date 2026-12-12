@@ -1,6 +1,15 @@
-const IB_SHOW=[['inbox','Inbox'],['me','To do'],['them','Waiting']],IB_MORE=[['snoozed','Snoozed'],['done','Done'],['all','All']];
-function ibBar(){const more=IB_MORE.find(([id])=>id===ib.show),chip=([id,label])=>html`<button type="button" data-ib-show="${id}" aria-pressed="${ib.show===id}">${t(label)}${['me','them','snoozed'].includes(id)?html` <small data-ib-count="${id}">${ib.counts?.[id]??''}</small>`:''}</button>`;
- $('#conversations').classList.add('ib-action-list');setHTML($('#ib-bar'),html`<div class="scope-filter" role="group" aria-label="${t('Show')}">${IB_SHOW.map(chip)}<details class="ib-more"><summary aria-label="${more?t(more[1]):t('More Inbox filters')}">${more?t(more[1])+' ▾':'…'}</summary><div>${IB_MORE.map(chip)}</div></details></div>${ib.channels.length>1?html`<select class="ib-channel" aria-label="${t('Channel')}"><option value="">${t('All channels')}</option>${ib.channels.map(([v,name])=>html`<option value="${v}"${ib.channel===v?html` selected`:''}>${name}</option>`)}</select>`:''}`)}
+// Every view is a chip in one row that scrolls sideways (a mouse wheel too) when it doesn't fit.
+const IB_SHOW=[['inbox','Inbox'],['me','To do'],['them','Waiting'],['snoozed','Snoozed'],['done','Done'],['all','All']];
+function ibBar(){const chip=([id,label])=>html`<button type="button" data-ib-show="${id}" aria-pressed="${ib.show===id}">${t(label)}${['me','them','snoozed'].includes(id)?html` <small data-ib-count="${id}">${ib.counts?.[id]??''}</small>`:''}</button>`;
+ $('#conversations').classList.add('ib-action-list');setHTML($('#ib-bar'),html`<div class="scope-filter" role="group" aria-label="${t('Show')}">${IB_SHOW.map(chip)}</div>${ib.channels.length>1?html`<select class="ib-channel" aria-label="${t('Channel')}"><option value="">${t('All channels')}</option>${ib.channels.map(([v,name])=>html`<option value="${v}"${ib.channel===v?html` selected`:''}>${name}</option>`)}</select>`:''}`);
+ const row=$('#ib-bar .scope-filter');row.onscroll=()=>ibViews();
+ row.addEventListener('wheel',e=>{const was=row.scrollLeft;if(!e.deltaX&&!e.ctrlKey)row.scrollLeft+=e.deltaY;if(row.scrollLeft!==was)e.preventDefault()},{passive:false});
+ ibViews(1)}
+// The picked view in sight, and a fade on the edge that hides more.
+function ibViews(reveal){const row=$('#ib-bar .scope-filter'),on=row?.querySelector('[aria-pressed=true]');if(!on)return;
+ if(reveal){const r=row.getBoundingClientRect(),c=on.getBoundingClientRect();row.scrollLeft+=Math.min(0,c.left-r.left-24)||Math.max(0,c.right-r.right+24)}
+ const x=row.scrollLeft,k=row.classList;k.toggle('ib-fade-s',x>1);k.toggle('ib-fade-e',x<row.scrollWidth-row.clientWidth-1)}
+addEventListener('resize',()=>ibViews(1));
 // Inbox choices use the same Later picker and toast as To-dos.
 const ibPost=(event,choice,more)=>sharePost('inbox_change',{event,choice,...more});
 function ibButtons(id,status){const back=()=>ibButton(id,'reopen',status==='done'?'Reopen':'Unsnooze','M8 6H3v-5m0 5a9 9 0 1 1 0 12');return html`<span class="ib-actions">${status==='done'?back():html`${status==='snoozed'?back():ibButton(id,'snooze','Snooze','M12 6v6l4 2M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0')}${ibButton(id,'done','Mark done','m4 12 5 5L20 6')}`}</span>`}
@@ -28,9 +37,8 @@ function ibSnooze(id,closed){lazyRun('snooze',async()=>{const d=$('#snooze-dialo
  d.addEventListener('close',()=>{snoozePick=null;quick.replaceChildren(...was);closed?.()},{once:true});snoozeShow(r.until,false)
  }catch(e){errCaught(e);toast(e.message,true);closed?.()}})}
 document.addEventListener('change',e=>{if(e.target.matches('#conversations .ib-channel'))ibPick('channel',e.target.value)});
-document.addEventListener('click',e=>{const chip=e.target.closest('#conversations [data-ib-show]'),m=$('.ib-more[open]');
- if(chip)ibPick('show',chip.dataset.ibShow);if(m&&(!m.contains(e.target)||chip))m.open=false;
+document.addEventListener('click',e=>{const chip=e.target.closest('#conversations [data-ib-show]');
+ if(chip)ibPick('show',chip.dataset.ibShow);
  const b=e.target.closest('[data-ib-act]');if(!b)return;
  if(b.dataset.ibAct==='snooze')ibSnooze(+b.dataset.ibId);else ibSave(+b.dataset.ibId,b.dataset.ibAct)});
 // A finger swipes a row instead (inbox-swipe.js): pressing one no longer shows these buttons over its words.
-document.addEventListener('keydown',e=>{const m=$('.ib-more[open]');if(m&&e.key==='Escape'){m.open=false;m.querySelector('summary').focus()}});

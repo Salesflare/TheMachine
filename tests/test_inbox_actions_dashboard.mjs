@@ -76,7 +76,6 @@ if(preview){
   const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
   const item=id=>page.locator(`.ib-item:has([data-ib-event="${id}"])`);
   const chip=id=>page.locator(`[data-ib-show="${id}"]`);
-  const menu=page.locator('.ib-more summary');
   const shot=async (name,crop)=>{if(shots){await quiet(page);await page.evaluate(()=>document.fonts.ready);
    await page.waitForFunction(()=>[...document.images].every(i=>!i.getClientRects().length||i.naturalWidth>0));
    assert.equal(await page.locator('#notice').innerText(),'');
@@ -84,22 +83,33 @@ if(preview){
    await page.screenshot({path:path+'.png',animations:'disabled',scale:'css'});
    if(crop)await crop.screenshot({path:path+'-3x.png',animations:'disabled',scale:'device'})}};
   const toast=text=>page.locator('#toast.show').filter({hasText:english(text)});
-  const fit=()=>page.evaluate(()=>{const b=document.querySelector('#ib-bar'),c=b.querySelector('.scope-filter'),s=b.querySelector('select');const a=c.getBoundingClientRect(),z=s.getBoundingClientRect(),m=b.querySelector('summary');return a.right<=z.left&&z.right<=innerWidth&&Math.abs(a.top-z.top)<6&&getComputedStyle(m,'::before').content==='none'});
+  // Every view is a chip (no "…" menu), the same height as the channel, the picked one in sight inside the row (which
+  // scrolls sideways), and a fade only on a side that has more. On a phone the row and the channel share one center line.
+  const fit=()=>page.evaluate(mobile=>{const b=document.querySelector('#ib-bar'),row=b.querySelector('.scope-filter'),s=b.querySelector('select');
+   const a=row.getBoundingClientRect(),z=s.getBoundingClientRect(),chips=[...row.querySelectorAll('button')].map(c=>c.getBoundingClientRect()),on=row.querySelector('[aria-pressed=true]').getBoundingClientRect();
+   const mid=r=>r.top+r.height/2,max=row.scrollWidth-row.clientWidth;
+   return {ok:(!mobile||a.right<=z.left&&chips.every(c=>Math.abs(mid(c)-mid(z))<0.5))&&z.right<=innerWidth&&chips.every(c=>Math.abs(c.height-z.height)<0.5)&&on.left>=a.left-0.5&&on.right<=a.right+0.5,
+    chips:chips.length,text:row.innerText,start:row.classList.contains('ib-fade-s')===row.scrollLeft>1,end:row.classList.contains('ib-fade-e')===row.scrollLeft<max-1}},mobile);
+  const fits=async()=>{await page.waitForFunction(()=>{const row=document.querySelector('#ib-bar .scope-filter'),on=row?.querySelector('[aria-pressed=true]');if(!on)return false;
+   const a=row.getBoundingClientRect(),c=on.getBoundingClientRect();return c.left>=a.left-0.5&&c.right<=a.right+0.5});const f=await fit();assert.ok(f.ok&&f.start&&f.end,JSON.stringify(f));assert.equal(f.chips,6);assert.doesNotMatch(f.text,/…|\.\.\./)};
   await page.goto(`http://127.0.0.1:${server.address().port}/`);
   await page.locator('#tab-inbox:not([hidden])').waitFor({state:'attached'});
   await page.locator('#tab-inbox').evaluate(el=>el.click());
   await item(1).waitFor();await page.locator('.ib-channel').waitFor();
   await item(4).locator('.msg-tick[data-delivery="read"]').waitFor();
-  if(mobile)assert.ok(await fit(),'filters and channel fit in one line');
+  await fits();
   assert.equal(await chip('me').locator('small').textContent(),'2');
   assert.equal(await chip('them').locator('small').textContent(),'1');
+  if(!mobile){const row=page.locator('#ib-bar .scope-filter'),box=await row.boundingBox();await page.mouse.move(box.x+box.width/2,box.y+box.height/2);
+   await page.mouse.wheel(0,200);await page.waitForFunction(()=>document.querySelector('#ib-bar .scope-filter').scrollLeft>0);
+   assert.match(await row.getAttribute('class'),/ib-fade-s/,'a mouse wheel scrolls the views sideways');await row.evaluate(r=>{r.scrollLeft=0})}
   await shot('inbox');
   await chip('me').click();await item(3).waitFor();assert.equal(await page.locator('#ib-list .ib-item').count(),2);await shot('to-do');
   await chip('them').click();await item(2).waitFor();assert.equal(await page.locator('#ib-list .ib-item').count(),1);
-  await menu.click();assert.equal(await chip('snoozed').locator('small').textContent(),'1');await shot('menu');
-  await chip('snoozed').click();await item(5).waitFor();assert.match(await menu.innerText(),/Snoozed/);
+  assert.equal(await chip('snoozed').locator('small').textContent(),'1');
+  await chip('snoozed').click();await item(5).waitFor();assert.equal(await chip('snoozed').getAttribute('aria-pressed'),'true');
   assert.equal(await item(5).locator('.ib-event').innerText(),english('Snoozed until {}','today 12:00'));
-  if(mobile)assert.ok(await fit(),'active Snoozed chip and channel fit in one line');
+  await fits();
   await page.mouse.move(10,100);await shot('snoozed',page.locator('#ib-bar .scope-filter'));
   await chip('inbox').click();await item(1).waitFor();
   if(mobile){
@@ -176,7 +186,7 @@ if(preview){
   }
   const done=toast('Marked done').getByRole('button',{name:english('Undo')});
   await done.waitFor();await shot('mark-done-toast');
-  await menu.click();await chip('done').click();await item(1).waitFor();await shot('done');
+  await chip('done').click();await item(1).waitFor();await fits();await shot('done');
   await chip('inbox').click();await item(2).waitFor();
   await item(2).locator('.ib-row').click();
   const email=page.locator('#send-dialog[open]');await email.locator('.mg-subject').waitFor();
