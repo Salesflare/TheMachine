@@ -1,25 +1,27 @@
 ---
 title: X
 area: connections
-summary: Tus menciones, respuestas y mensajes directos en X, desde el navegador de tu Machine. Solo se envían cuando los apruebas.
+summary: Tus menciones, respuestas y mensajes directos en X, en el navegador de tu Machine. Solo envía cuando lo apruebas.
 covers: connector:x
 code: connectors/x.py, integrations/x_inbox.py
 site: Connect, More sources, Remove
-translated: 312c9243079d65e0
+translated: fb0c25064edfc2fe
 ---
 ## Qué lee
 
-Tus menciones, respuestas y mensajes directos en X, desde el navegador de tu Machine, con tu sesión iniciada. No marca nada como leído y no puede leer los chats cifrados de X Chat.
+Tus menciones, respuestas y mensajes directos en X, en el navegador de tu Machine, con tu sesión iniciada. No marca nada como leído y no puede leer los mensajes cifrados de X Chat.
 
 ## Qué puede enviar
 
-Un mensaje directo cuando pulsas **Enviar** en [Bandeja de entrada](inbox.md), o una respuesta o un mensaje directo que apruebes en una tarea. Tu Machine usa la cuenta conectada a la conversación y espera si todavía está cambiando de cuenta por otra solicitud de X.
+Un mensaje directo cuando pulsas **Enviar** en [Bandeja de entrada](inbox.md), o una respuesta o un mensaje directo que apruebas en una tarea. Tu Machine usa la cuenta conectada a la conversación y espera si todavía está cambiando de cuenta para atender otra solicitud de X.
 
-X está trasladando las cuentas a una nueva aplicación web. Si ya tienes acceso, tu Machine todavía no puede enviar respuestas, así que una respuesta que apruebes se detiene antes de publicarse y te lo indica. Los mensajes directos se siguen enviando.
+X está trasladando las cuentas a una nueva aplicación web. Si tu cuenta ya la tiene, tu Machine todavía no puede enviar respuestas. Por eso, una respuesta que apruebes se detiene antes de publicarse y te avisa. Los mensajes directos sí se envían.
 
-Esto no se hace a través de la API oficial de X. Leer y enviar alguna respuesta que hayas aprobado es muy poco probable que cause problemas; el envío masivo o automatizado puede hacer que bloqueen una cuenta.
+Esto no usa la API oficial de X. Es muy poco probable que leer y enviar alguna respuesta que hayas aprobado cause problemas; los envíos masivos o automatizados pueden hacer que bloqueen una cuenta.
 
-## Conectarlo
+Usa X para reaccionar a un mensaje directo. Esta conexión no puede enviar reacciones.
+
+## Conectarla
 
 En una Machine alojada:
 
@@ -29,8 +31,8 @@ En una Machine alojada:
 En tu propio ordenador:
 
 1. En el panel, abre **Conexiones**, luego **Chat** y elige X.
-2. Elige **Trabajo** con su empresa o **Personal**, escribe tu nombre de usuario sin la @ y pulsa **Conectar**.
-3. Pulsa **Iniciar sesión en X** e inicia sesión desde el navegador de tu Machine. Se conectará automáticamente cuando hayas iniciado sesión.
+2. Elige **Trabajo** y su empresa, o **Personal**. Escribe tu nombre de usuario sin la @ y pulsa **Conectar**.
+3. Pulsa **Iniciar sesión en X** e inicia sesión en el navegador de tu Machine. La conexión se establece automáticamente cuando hayas iniciado sesión.
 
 También puedes ejecutar `assistant connect x` en un terminal.
 
@@ -38,9 +40,9 @@ Si X cierra la sesión de tu Machine, consulta [Se cerró la sesión en un sitio
 
 ## Quitarla
 
-- En el panel: abre **Conexiones**, selecciona X, pulsa **Detalles** y luego **Desconectar**. Dejará de leer. Lo que ya haya importado se conservará.
-- Si tienes una Machine alojada, también puedes pulsar **Quitar** junto a X en tu página de configuración.
+- En el panel: abre **Conexiones**, selecciona X y pulsa **Detalles** y, después, **Desconectar**. Dejará de leer. Lo que ya haya importado se conserva.
+- En una Machine alojada, también puedes pulsar **Quitar** junto a X en tu página de configuración.
 
-## Cerrar la sesión en X
+## Cerrar su sesión en X
 
 En X, abre Ajustes, Seguridad y acceso a la cuenta, Aplicaciones y sesiones, Sesiones y cierra la sesión del navegador de tu Machine.
