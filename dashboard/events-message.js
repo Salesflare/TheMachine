@@ -52,6 +52,11 @@ const pageChangesHTML=o=>html`<div class="email-text page-changes">${o.changes.m
 function foldLong(box){if(box.classList.contains('msg-fold-open')||box.nextElementSibling?.classList.contains('msg-more'))return;box.classList.add('msg-folded');
  if(box.scrollHeight<=box.clientHeight+40){box.classList.remove('msg-folded');return}
  const b=document.createElement('button');b.type='button';b.classList.add('link','msg-more');b.textContent=t('Show more');b.onclick=()=>{box.classList.remove('msg-folded');box.classList.add('msg-fold-open');b.remove()};box.after(b)}
+// msgRoute's message (key, o: as eventsFor), and whether it opens in the viewer (read only, or not one to answer here):
+// then what the viewer draws with (emailOpen's parts) and an email's full text are here first, so it opens drawn,
+// never growing or moving after it slid in.
+async function viewReady(key,o,read){await lazyPart('emailframe');const [f]=await eventsFor(key,o);
+ return [f,(read||!f?.reply)&&await Promise.all([...['mailtext','rx','msgcall','msgticks','threadend','replywin','convpeople'].map(lazyPart),f?.kind==='email'&&emailViewFor('',f.event_id)])]}
 async function fillMessage(container,o,id){
 const box=container.querySelector('.email-body');if(!box||box.dataset.filled)return;box.dataset.filled='1';
 // an invite's raw guest addresses: the meeting's With has them by name

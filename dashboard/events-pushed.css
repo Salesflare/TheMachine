@@ -10,4 +10,6 @@ dialog.push-screen .snooze-heading>button:last-child::before{content:'';display:
 @media(prefers-reduced-motion:no-preference){
 dialog.push-screen{translate:100% 0;transition:translate .25s ease-out,display .25s allow-discrete,overlay .25s allow-discrete}
 dialog.push-screen[open]{translate:0}
-@starting-style{dialog.push-screen[open]{translate:100% 0}}}}
+@starting-style{dialog.push-screen[open]{translate:100% 0}}
+/* the list stays under it as it slides in, as it does as it slides out (else the page went blank first) */
+dialog.push-screen:not(#_):not(#_):not(#_)::backdrop{background:transparent}}}

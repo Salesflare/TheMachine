@@ -12,17 +12,18 @@
 //   Draft it for me (✨) inside it on the left, where a chat app has its emoji, Send round outside it on the right.
 // - ⋮ at the top right of the reply window and the viewer: Conversation info, Open in its app (the thread's own link, no
 //   longer a line in it), and the reply window's Send later.
-async function msgRoute({ev,title,raw,local,run,docked}){const d=$('#email-dialog'),key='event='+ev,o={ids:(''+ev).split(',').map(Number),title,raw,local,run};let shown=0;
+async function msgRoute({ev,title,raw,local,run,docked,read}){const d=$('#email-dialog'),key='event='+ev,o={ids:(''+ev).split(',').map(Number),title,raw,local,run,read};let shown=0;
  // Focus the viewer itself so opening it doesn't put a ring on its Back button.
  const view=()=>{if(shown++)return;mailDialog(title);if(d.contains(document.activeElement)){d.tabIndex=-1;d.classList.add('reply-viewed');d.focus({preventScroll:true})}
   lazyPart('emailframe').then(()=>emailOpen(key,{ev:o})).then(()=>viewMore(o.ids[0]),e=>{errCaught(e);setHTML($('#email-content'),html`<p class="muted">${e.message}</p>`)})};
  if(raw||d.ibJump)return view();
  // The Inbox pane already shows Loading. Let the actual viewer or reply take the pane, not a placeholder.
- const slow=!docked&&setTimeout(view,400);let first;
- try{await lazyPart('msgview');await lazyPart('emailframe');[first]=await eventsFor(key,o)}catch{}clearTimeout(slow);
+ const slow=!docked&&setTimeout(view,400);let first,v=1;
+ // the message, and the viewer opens once what it shows is here (viewReady): one slide, Loading only on a slow line
+ try{await lazyPart('msgview');[first,v]=await viewReady(key,o,read)}catch{}clearTimeout(slow);
  if(docked&&docked()!=ev)return;
- // not one to answer here: the viewer (an email that can be answered: its thread, Reply under it)
- if(!first?.reply)return view();
+ // read only (a cleanup's mail) or not one to answer here: the viewer (viewReady)
+ if(v)return view();
  if(shown)d.close();lazyRun('replywin',()=>openReply(first.event_id))}
 const replyReady=id=>Promise.all(['compose','kept','replyctx','replybox','replymore','replymail','replygm','replyin','replyattach','replyinfo','pushed','msgview','mailtext','rx','msgcall','msgticks','threadend'].map(lazyPart).concat(lazyPart('emailframe').then(()=>originals.get('event='+id)||eventsFor('event='+id,{ids:[id]}))));
 // Draft it for me, a small ✨: beside a chat's box (replyChat puts it in the pill), in an email's toolbar
