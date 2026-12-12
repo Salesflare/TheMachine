@@ -547,23 +547,8 @@ class Scope(shared_graph_private.Kept):
                 self.private_ids.add('@' + info['domain'])
 
     def _slack_load(self, db):
-        """Who is outside the company's own Slack: members of another company or guests (slack_members, from users.info),
-        and conversations shared with another company (Slack Connect, marked when the conversations are listed). With
-        each member's email, so a Slack Connect conversation goes through the same client checks as mail."""
-        self.slack_outside, self.slack_connect, self.slack_email = set(), set(), {}
-        try:
-            self.slack_outside = {r[0] for r in db.execute('SELECT user_id FROM slack_members WHERE outside=1')}
-            self.slack_email = {r[0][6:]: str(r[1]).lower() for r in db.execute(
-                "SELECT identifier,email FROM identity_names WHERE identifier LIKE 'slack:%' AND email LIKE '%@%'")}
-            for (state,) in db.execute('SELECT state FROM checkpoints WHERE account_id IN (SELECT value FROM json_each(?))',
-                                       (json.dumps(sorted(self.accounts)),)):
-                try:
-                    channels = (json.loads(state or '{}') or {}).get('channels') or []
-                except (ValueError, AttributeError):
-                    continue
-                self.slack_connect |= {str(c.get('id')) for c in channels if isinstance(c, dict) and c.get('external')}
-        except sqlite3.OperationalError:
-            pass  # no Slack read yet
+        """Who is outside the company's own Slack and which conversations are shared (slack_places)."""
+        self.slack_outside, self.slack_connect, self.slack_email, _ = shared_graph_kept.slack_places(db, self.accounts)
 
     def slack_shared(self, metadata):
         """A Slack message in a conversation with someone outside the company's own Slack (Slack Connect, another

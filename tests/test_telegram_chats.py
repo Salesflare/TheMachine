@@ -440,6 +440,14 @@ class Mirroring(unittest.TestCase):
         row = self.rows('SELECT * FROM messages WHERE msg_id=4')[0]
         self.assertEqual((row['edited'], row['deleted'], row['text']), (1, 1, None))
 
+    def test_a_forward_keeps_that_it_was_forwarded(self):
+        asyncio.run(self.mirror.refresh_chats())
+        forward = Message(11, 'Read this', out=True)
+        forward.fwd_from = types.SimpleNamespace(from_name='Someone')
+        asyncio.run(self.mirror.on_message(7, forward))
+        asyncio.run(self.mirror.on_message(7, Message(12, 'My own words', out=True)))
+        self.assertEqual({r['msg_id']: r['forwarded'] for r in self.rows('SELECT msg_id, forwarded FROM messages WHERE msg_id IN (11, 12)')}, {11: 1, 12: 0})
+
     def test_someone_deleted_permanently_leaves_the_store_and_stays_out(self):
         seen = asyncio.run(self.mirror.refresh_chats())
         asyncio.run(self.mirror.backfill(seen))

@@ -174,6 +174,8 @@ def telegram_event(account, raw):
                 'coverage': 'Private chats and small groups the mirror reads; channels, bots, muted and archived chats are skipped.'}
     if raw.get('reactions') is not None:
         metadata['reaction_counts'] = raw['reactions']
+    if raw.get('forwarded') is not None:  # Telegram's forward mark; absent for a message kept before the mirror asked
+        metadata['forwarded'] = bool(raw['forwarded'])
     identity = hashlib.sha256(encoded([chat, mid, from_me]).encode()).hexdigest()
     return {'account_id': account['id'], 'source_id': identity, 'kind': 'telegram.message',
             'occurred_at': stamp.astimezone(dt.timezone.utc).isoformat(),

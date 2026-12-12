@@ -248,9 +248,13 @@ def event(account, raw, helpers):
         raise SourceError('intercom_missing_parts')
     source = raw.get('source') if isinstance(raw.get('source'), dict) else {}
     root = message_html(google_links.keep_links(source.get('body')))
-    lines = []
+    lines, part_authors = [], []
     for part in sorted(parts, key=lambda p: (p.get('created_at') or 0, str(p.get('id', '')))):
         author = part.get('author') if isinstance(part.get('author'), dict) else {}
+        # who wrote each line, by Intercom's ids and never by a name that anyone can share: [created_at, type, admin id]
+        ai = bool(author.get('from_ai_agent') or author.get('is_ai_answer') or part.get('from_ai_agent') or part.get('is_ai_answer'))
+        part_authors.append([part.get('created_at') if type(part.get('created_at')) is int else 0, 'bot' if ai else str(author.get('type') or '')[:20],
+                             str(author.get('id') or '')[:20] if author.get('type') == 'admin' else ''])
         lines.append(f"{part.get('created_at', '')} · {author.get('name') or author.get('email') or author.get('type', '')} · "
                      f"{part.get('part_type', '')}: {message_html(google_links.keep_links(part.get('body')))}")
     history = '\n'.join(lines)
@@ -306,7 +310,7 @@ def event(account, raw, helpers):
                 'contact_ids': [str(c['id'])[:64] for c in ((raw.get('contacts') or {}).get('contacts') or [] if isinstance(raw.get('contacts'), dict) else [])
                                 if isinstance(c, dict) and c.get('id')][:10],
                 'contact_name': ' '.join(str(customer.get('name') or '').split())[:100],
-                'author_roles': roles, 'author_addresses': addresses, 'channel': str(source.get('type') or '')[:40],
+                'author_roles': roles, 'author_addresses': addresses, 'part_authors': part_authors, 'channel': str(source.get('type') or '')[:40],
                 # How the first message came: customer_initiated, admin_initiated, operator_initiated, automated, campaigns_initiated
                 'delivered_as': str(source.get('delivered_as') or '')[:40],
                 'subject': ' '.join(plain(raw.get('title') or source.get('subject') or '').split())[:300],

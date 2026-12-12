@@ -205,6 +205,13 @@ class IntercomTests(unittest.TestCase):
         self.sync(account)
         self.assertEqual(self.rows()[0]['version'], before['version'] + 1)
 
+    def test_each_part_keeps_who_wrote_it_by_intercoms_ids(self):
+        raw = conversation(body='<p>Hello</p>')
+        raw['source'].update(author={'type': 'user', 'id': 'u1', 'name': 'Mira Holt'})
+        raw['conversation_parts']['conversation_parts'][0].update(body='<p>Sure</p>', author={'type': 'admin', 'id': '7', 'name': 'Mira Holt'})
+        meta = intercom.event(ACCOUNT, raw, self.helpers)['metadata']
+        self.assertEqual([a[1:] for a in meta['part_authors']], [['admin', '7']])  # the same name, told apart by type and id
+
     def test_a_conversation_the_team_opened_says_so(self):
         # Intercom's source: {author, delivered_as} (API reference, The conversation model)
         raw = conversation(body='<p>The fair’s program is out</p>')

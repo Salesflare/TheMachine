@@ -93,7 +93,7 @@ class HistoryNotesApp:
                 tries.pop(key)
                 with self.store.connect() as db:
                     db.execute('BEGIN IMMEDIATE')
-                    if after is None:  # a first pass is left alone; a later one tries the same messages again in a day
+                    if after is None:  # a first pass is never marked read when it failed: it runs again after RETRY_HOURS
                         history_notes.mark_read(db, account_ids, {'error': type(error).__name__})
                     else:
                         history_notes.set_since(db, account_ids, after)
